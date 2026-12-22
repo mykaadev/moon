@@ -101,6 +101,9 @@ TResult<FCommandResult> MEditor::RunUndo()
 {
     const FString Title = GetTransactions().GetInfo(GetTransactions().GetDoneCount() - 1).Title;
     ENGINE_RETURN_IF_ERROR(GetTransactions().Undo());
+
+    // What shows a file that came back reads it again at once, so the next change does not bring the undone value back
+    Application->GetSubsystem<MAssetRegistry>().PollSoon();
     return FCommandResult(FString::Format("Undid {}.", Title));
 }
 
@@ -108,6 +111,7 @@ TResult<FCommandResult> MEditor::RunRedo()
 {
     const FString Title = GetTransactions().GetInfo(GetTransactions().GetDoneCount()).Title;
     ENGINE_RETURN_IF_ERROR(GetTransactions().Redo());
+    Application->GetSubsystem<MAssetRegistry>().PollSoon();
     return FCommandResult(FString::Format("Redid {}.", Title));
 }
 

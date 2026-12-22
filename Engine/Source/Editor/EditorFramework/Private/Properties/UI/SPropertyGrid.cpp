@@ -151,7 +151,7 @@ void SPropertyGrid::DrawMixed(const FPropertyRowView& Row, const FPropertyGridCo
     {
         Context.OnRevealMixed(Row.Path);
     }
-    SUI::Tooltip("The selected entities have different values here; click to set one value for all of them");
+    SUI::Tooltip("They have different values here; click to set one value for all of them");
 }
 
 bool SPropertyGrid::DrawValueRow(
@@ -162,6 +162,8 @@ bool SPropertyGrid::DrawValueRow(
     bool bChanged = DrawValue(Row, Context, SUI::GetAvailableSize().X - ResetWidth, OnBeforeEdit);
     if (Row.bChanged)
     {
+        // Every row has the same arrow, so each needs an id of its own
+        const SUIIdScope ResetScope(Row.Id);
         SUI::SameLine();
         SUI::AlignRight(SUI::GetFieldHeight());
         if (SUI::IconButton(EUIIcon::RotateCcw, Row.ResetTooltip))

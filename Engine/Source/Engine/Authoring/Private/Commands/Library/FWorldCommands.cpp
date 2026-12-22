@@ -79,12 +79,22 @@ TResult<FPropertyTarget> FWorldCommands::FindProperty(const MComponentRegistry& 
             : MakeError("'{}' has no {} component.", Entity.GetName(), Names[0]);
     }
 
-    // Each name after the component is a property, with a bracketed index for lists
+    TResult<FPropertyTarget> Target = FindProperty(*Part->Type->Struct, Part->Object, Path.RightChop(Names[0].Len() + 1));
+    if (Target.IsOk())
+    {
+        Target->Component = Part->Type;
+    }
+    return Target;
+}
+
+TResult<FPropertyTarget> FWorldCommands::FindProperty(const FStructInfo& Struct, void* Object, FStringView Path)
+{
+    // Each name is a property, with a bracketed index for lists
+    const TArray<FString> Names = FString(Path).Split(".");
     FPropertyTarget Target;
-    Target.Component = Part->Type;
-    Target.Owner = Part->Type->Struct;
-    Target.Object = Part->Object;
-    for (int32 Index = 1; Index < Names.Num(); ++Index)
+    Target.Owner = &Struct;
+    Target.Object = Object;
+    for (int32 Index = 0; Index < Names.Num(); ++Index)
     {
         FStringView Name = Names[Index].View();
         TOptional<int32> Element;

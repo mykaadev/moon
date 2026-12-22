@@ -1,3 +1,4 @@
+#include "Jobs/MJobSystem.h"
 #include "MAuthoringTestProject.h"
 #include "Transactions/Library/FFileEdits.h"
 
@@ -30,4 +31,36 @@ TEST_CASE("Undo leaves a file alone that another program changed since")
     CHECK(Project.Transactions.Undo().IsError());
     CHECK(*FFileSystem::ReadTextFile(File) == "by hand");
     CHECK(Project.Transactions.GetDoneCount() == Done);
+}
+
+TEST_CASE("Many files written at the same time all change, or none when one of them cannot be written")
+{
+    const MAuthoringTestProject Project;
+    MJobSystem Jobs(3);
+    TArray<FFileEdit> Edits;
+    for (int32 Index = 0; Index < 40; ++Index)
+    {
+        const FString File = FPath::Combine(Project.Content, FString::Format("File{}.material", Index));
+        REQUIRE(FFileSystem::WriteTextFile(File, FString::Format("old {}", Index)).IsOk());
+        Edits.Add(FFileEdit(File, FString::Format("old {}", Index), FString::Format("new {}", Index)));
+    }
+    const auto CheckAll = [&Edits](bool bAfter)
+    {
+        for (const FFileEdit& Edit : Edits)
+        {
+            CHECK(*FFileSystem::ReadTextFile(Edit.Path) == (bAfter ? Edit.After : Edit.Before));
+        }
+    };
+    REQUIRE(FFileEdits::Write(Edits, false, &Jobs).IsOk());
+    CheckAll(true);
+    REQUIRE(FFileEdits::Write(Edits, true, &Jobs).IsOk());
+    CheckAll(false);
+
+    // The data of an asset file that is not there has no place to go
+    TArray<FFileEdit> Failing = Edits;
+    Failing.Insert(FFileEdit(FPath::Combine(Project.Content, "Missing.asset"), "old", "new"), 20);
+    CHECK(FFileEdits::Write(Failing, false, &Jobs).IsError());
+    CheckAll(false);
+    CHECK(FFileEdits::Write(Failing, false).IsError());
+    CheckAll(false);
 }

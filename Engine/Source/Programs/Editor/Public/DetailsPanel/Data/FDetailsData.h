@@ -29,7 +29,7 @@ struct FDetailsData final
     TArray<MEntity> RevealedFor;
 
     /** The values changed while the current component's grid drew, for other entities */
-    TArray<FDetailsChangedValue> ChangedNow;
+    TArray<FPropertyChange> ChangedNow;
 
     /** The entity whose property label was right-clicked */
     MEntity ContextEntity;

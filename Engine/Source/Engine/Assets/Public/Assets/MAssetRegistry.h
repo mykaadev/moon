@@ -29,8 +29,8 @@ public: // Functions
     /** Starts watching the project's content folder for changes outside Shipping builds */
     void WatchFiles();
 
-    /** Finds the files that changed since the last call; call once per frame */
-    void PollChanges();
+    /** Finds the files that changed since the last call; call once per frame. With Jobs it reads many of them at the same time */
+    void PollChanges(class MJobSystem* Jobs = nullptr);
 
     /** Has the next PollChanges find what changed until now */
     void PollSoon();

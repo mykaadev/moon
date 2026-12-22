@@ -5,16 +5,6 @@
 #include "UI/UITypes.h"
 #include "World/MEntity.h"
 
-// A value the current component's grid changes this frame, on its way to other entities
-struct FDetailsChangedValue final
-{
-    /** The property's path from the component on, such as "Transform.Local.Location" */
-    FString Path;
-
-    /** The numbers a value of several numbers had before; empty when the whole value goes */
-    TArray<float> Before;
-};
-
 // What Details shows
 enum class EDetailsPage : uint8
 {

@@ -28,6 +28,9 @@ public: // Functions
     [[nodiscard]] static TResult<FPropertyTarget> FindProperty(
         const class MComponentRegistry& Types, MEntity Entity, FStringView Path);
 
+    /** The property Path names in Object, an instance of Struct, such as "Local.Location" or "Stops[0].Wait" */
+    [[nodiscard]] static TResult<FPropertyTarget> FindProperty(const FStructInfo& Struct, void* Object, FStringView Path);
+
     /** Why Name cannot be an entity's name */
     [[nodiscard]] static TResult<void> CheckName(FStringView Name);
 

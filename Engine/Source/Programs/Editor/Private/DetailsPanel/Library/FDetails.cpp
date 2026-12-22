@@ -12,6 +12,7 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "PlayChanges/Library/FPlayChanges.h"
+#include "Properties/Library/FPropertyChanges.h"
 #include "Scenes/Library/FScene.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/Widgets/SUI.h"
@@ -160,7 +161,7 @@ void FDetails::AfterEdit(FDetailsData& Data, MEditor& Editor)
     const TArray<MEntity> Selected = Editor.GetSelectedEntities();
     const MEntity Primary = Editor.GetSelection();
     const MComponentRegistry& Types = Editor.GetApplication().GetComponentTypes();
-    for (const FDetailsChangedValue& Change : Data.ChangedNow)
+    for (const FPropertyChange& Change : Data.ChangedNow)
     {
         const FString& Path = Change.Path;
         const TResult<FPropertyTarget> Own = FWorldCommands::FindProperty(Types, Primary, Path);
@@ -173,7 +174,7 @@ void FDetails::AfterEdit(FDetailsData& Data, MEditor& Editor)
             const TResult<FPropertyTarget> Theirs = FWorldCommands::FindProperty(Types, Other, Path);
             if (Own.IsOk() && Theirs.IsOk())
             {
-                FDetailsSteps::CopyChange(Change, *Own, *Theirs);
+                FPropertyChanges::Copy(Change, *Own, *Theirs);
             }
         }
         if (Selected.Num() > 1)

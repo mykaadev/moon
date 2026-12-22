@@ -1,4 +1,5 @@
 #include "EditorRegistries/MAssetEditors.h"
+#include "EditorRegistries/MAssetValues.h"
 #include "EditorRegistries/MComponentEditors.h"
 #include "EditorRegistries/MEditorTools.h"
 #include "EditorRegistries/MPropertyOptions.h"
@@ -12,6 +13,7 @@ public: // Functions
     void Register(MRegistries& Registries) override
     {
         Registries.AddRegistry<MAssetEditors>();
+        Registries.AddRegistry<MAssetValues>();
         Registries.AddRegistry<MComponentEditors>();
         Registries.AddRegistry<MPropertyOptions>();
         Registries.AddRegistry<MEditorTools>();

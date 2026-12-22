@@ -89,6 +89,11 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
         AddOpenItems(Items, Editor, *Entry, bChanges, Explain("Stop playing to open it."));
         Items.Add(FMenus::Separator());
     }
+    else
+    {
+        Add("Edit Together", EContentAction::EditTogether, true, "Shows the properties they share; a change goes to all of them.");
+        Items.Add(FMenus::Separator());
+    }
 
     // Changing, finding, and the delete last
     Add("Rename", EContentAction::Rename, bChanges && bOne, Explain(bFolder ? "Renames the folder; every reference keeps working." : "Renames the file; every reference keeps working."));
@@ -213,6 +218,10 @@ TResult<FString> FContentBrowser::Run(FContentBrowserData& Data, MEditor& Editor
             return FString();
         }
         return Open(Editor, Data.Selected);
+    case EContentAction::EditTogether:
+        (void)Editor.RunCommand("asset.editTogether",
+            MCommandArguments().SetArgument("asset", FContentBrowserSteps::GetSelectionText(Data)));
+        return FString();
     case EContentAction::PlaceInScene:
         if (Entry != nullptr && (Entry->Type == FWorldAssetTypes::Scene || Entry->Type == FWorldAssetTypes::Prefab))
         {

@@ -213,6 +213,7 @@ struct FContentMoveChoiceView final
 enum class EContentAction : uint8
 {
     Open,
+    EditTogether,
     PlaceInScene,
     ShowInFileManager,
     Rename,

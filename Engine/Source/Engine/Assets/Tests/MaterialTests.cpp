@@ -58,6 +58,23 @@ TEST_CASE("Materials based on each other in a circle are an error that names the
     CHECK(FMaterials::Load(*Registry, Self).IsError());
 }
 
+TEST_CASE("A material cannot be based on itself or on one that is based on it, which is known before its file changes")
+{
+    const MTemporaryDirectory Directory;
+    const FAssetId A = WriteMaterial(Directory, "A", "");
+    const FAssetId B = WriteMaterial(Directory, "B", FString::Format("BasedOn = \"{}\"\n", A));
+    const FAssetId C = WriteMaterial(Directory, "C", FString::Format("BasedOn = \"{}\"\n", B));
+    const TUniquePtr<MAssetRegistry> Registry = MakeRegistry(Directory);
+
+    CHECK(FMaterials::CheckBase(*Registry, A, A).IsError());
+    const TResult<void> Circle = FMaterials::CheckBase(*Registry, A, C);
+    REQUIRE(Circle.IsError());
+    CHECK(Circle.GetError().Message.Contains("'A' would be based on itself"));
+    CHECK(FMaterials::CheckBase(*Registry, C, A).IsOk());
+    CHECK(FMaterials::CheckBase(*Registry, A, FAssetId()).IsOk());
+    CHECK(FMaterials::CheckBase(*Registry, A, FAssetId::New()).IsError());
+}
+
 TEST_CASE("A material without its file, or based on a missing one, is an error")
 {
     const MTemporaryDirectory Directory;

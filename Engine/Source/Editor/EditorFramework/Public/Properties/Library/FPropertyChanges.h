@@ -1,0 +1,31 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Properties/PropertiesTypes.h"
+
+// Carries a change of one object's property over to other objects that are edited with it
+class FPropertyChanges final
+{
+public: // Functions
+    FPropertyChanges() = delete;
+
+    /** The numbers of Target's value as the grid shows them; empty for other values */
+    [[nodiscard]] static TArray<float> GetNumbers(const struct FPropertyTarget& Target);
+
+    /** Gives To what Change changed in From: the whole value, or only the differing numbers */
+    static void Copy(const FPropertyChange& Change, const struct FPropertyTarget& From, const struct FPropertyTarget& To);
+
+    /** The paths of the values in which an object of Others differs from Object, all of them of Struct */
+    [[nodiscard]] static TArray<FString> FindMixed(const FStructInfo& Struct, const void* Object, TArrayView<const void* const> Others);
+
+private: // Functions
+    /** Writes numbers that GetNumbers gave back into Target's value */
+    static void SetNumbers(const struct FPropertyTarget& Target, const TArray<float>& Numbers);
+
+    /** Adds to Paths those of FindMixed, each after Prefix */
+    static void AddMixed(TArray<FString>& Paths, FStringView Prefix, const FStructInfo& Struct, const void* Object, const void* Other);
+
+private: // Variables
+    /** The least a number must change by to count as changed */
+    static constexpr float NumberTolerance = 1.0e-3f;
+};

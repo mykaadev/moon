@@ -12,15 +12,19 @@ public: // Functions
     /** Fails when a file of Edits no longer holds its before text, or after with bBack */
     [[nodiscard]] static TResult<void> Check(const TArray<FFileEdit>& Edits, bool bBack);
 
-    /** Writes each edit's after text, or its before text with bBack; failures restore the others */
-    [[nodiscard]] static TResult<void> Write(const TArray<FFileEdit>& Edits, bool bBack);
+    /**
+     * Writes each edit's after text, or its before text with bBack; failures restore the others.
+     * With Jobs it writes many files at the same time, and then each edit must be of another file
+     */
+    [[nodiscard]] static TResult<void> Write(const TArray<FFileEdit>& Edits, bool bBack, class MJobSystem* Jobs = nullptr);
 
     /** Writes After into the file at Path as a change titled Title, which undo takes back */
     [[nodiscard]] static TResult<void> Change(
         class MTransactions& Transactions, FStringView Title, EChangeSource Source, FStringView Path, FStringView After);
 
-    /** Keeps already-written Edits in Transactions as a change titled Title */
-    static void Record(class MTransactions& Transactions, FStringView Title, EChangeSource Source, TArray<FFileEdit> Edits);
+    /** Keeps already-written Edits in Transactions as a change titled Title; undo and redo write with Jobs, as Write does */
+    static void Record(class MTransactions& Transactions, FStringView Title, EChangeSource Source, TArray<FFileEdit> Edits,
+        class MJobSystem* Jobs = nullptr);
 
     /** The text of Path that an edit changes: an asset file's head or data, or another file whole */
     [[nodiscard]] static TResult<FString> ReadPart(FStringView Path, bool bHead);

@@ -213,6 +213,7 @@ The editor closes at the end. Its exit code is `1` if a line failed, and the rep
 | `capture.screenshot --file=A.png --matches=Pictures/A.png` | Save a picture, then fail if it does not look like the stored one. The path of the stored picture starts at the folder of the script |
 | `play.start`, `play.stop` | Start or stop the game |
 | `asset.view Sounds/Hit.wav`, `asset.play` | Open a sound in its own tab and play it |
+| `asset.editTogether Rock,Tree` | Show the properties that several assets share, to change them at once |
 | `asset.open Rock`, `asset.references Rock` | Open an asset in its own tab, or show what uses it |
 | `test.run`, `test.stop` | Run the tests of the project. `--failed` runs only those that failed |
 | `build.share` | Make the zip for a friend |

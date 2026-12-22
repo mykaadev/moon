@@ -13,6 +13,9 @@ public: // Functions
     /** The material Id with all values, base materials first; fails on a read error or a circle */
     [[nodiscard]] static TResult<FMaterial> Load(const class MAssetRegistry& Registry, FAssetId Id);
 
+    /** Fails when the material Id cannot be based on BasedOn, because that one is based on Id, straight or through others */
+    [[nodiscard]] static TResult<void> CheckBase(const class MAssetRegistry& Registry, FAssetId Id, FAssetId BasedOn);
+
     /** Puts the values that the .material file's Text holds over Material's */
     [[nodiscard]] static TResult<void> Read(FMaterial& Material, FStringView Text, FStringView FileName);
 

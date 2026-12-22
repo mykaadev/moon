@@ -26,6 +26,19 @@ struct FPropertyEdit final
     bool bReset = false;
 };
 
+// A value that the grid changes in one of several objects edited together, on its way to the others
+struct FPropertyChange final
+{
+    /** The property's path, such as "Local.Location" */
+    FString Path;
+
+    /** The numbers a value of several numbers had before; empty when the whole value goes */
+    TArray<float> Before;
+
+    /** True when the property went back to its default */
+    bool bReset = false;
+};
+
 // Called before the grid writes a value, while the value from before is still there
 using FPropertyEditFunction = TFunction<void(const FPropertyEdit& Edit)>;
 

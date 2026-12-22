@@ -10,7 +10,8 @@ SAssetFields::SAssetFields(FAssetFieldsData& InData, float InWidth)
 {
 }
 
-bool SAssetFields::Draw(FStringView Name, const FStructInfo& Struct, void* Object, FPropertyGridContext Context)
+bool SAssetFields::Draw(FStringView Name, const FStructInfo& Struct, void* Object, FPropertyGridContext Context,
+    const FPropertyEditFunction& OnBeforeEdit)
 {
     {
         const SUICanvas Header(FString::Format("Facts.{}Header", Name), FVector2(Width, SUI::Scaled(SUI::GetStyle().Metrics.RowHeight)));
@@ -18,7 +19,7 @@ bool SAssetFields::Draw(FStringView Name, const FStructInfo& Struct, void* Objec
     }
     Context.Search = Data.Search;
     const SUIDisabledScope Disabled(Data.bReadOnly);
-    return !IsFolded(Data, Name) && SPropertyGrid::Draw(FString::Format("Facts.{}", Name), Struct, Object, Context);
+    return !IsFolded(Data, Name) && SPropertyGrid::Draw(FString::Format("Facts.{}", Name), Struct, Object, Context, OnBeforeEdit);
 }
 
 void SAssetFields::DrawHeader(const SUICanvas& Canvas, FStringView Name, float Top)

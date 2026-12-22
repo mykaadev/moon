@@ -106,16 +106,10 @@ TSharedPtr<MSound> FAssetThumbnails::FindSound(MEditor& Editor, FAssetId Id)
 void FAssetThumbnails::ForgetChanged(MEditor& Editor)
 {
     FAssetThumbnailData& Data = GetData(Editor);
-    for (const FFileChange& Change : Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetChangedFiles())
+    for (const FAssetId Id : Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetChangedAssets())
     {
-        for (const FAssetEntry& Entry : Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetEntries())
-        {
-            if (Entry.Type == FAudioAssetTypes::Sound && FPath::Normalize(Entry.File) == Change.Path)
-            {
-                Data.Sounds.Remove(Entry.Id);
-                Data.Waveforms.Remove(Entry.Id);
-            }
-        }
+        Data.Sounds.Remove(Id);
+        Data.Waveforms.Remove(Id);
     }
 }
 

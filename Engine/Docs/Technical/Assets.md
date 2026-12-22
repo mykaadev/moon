@@ -113,6 +113,18 @@ Registries.GetRegistry<MAssetEditors>().Register(MoveTemp(Desc));
 
 `DrawView` draws the asset, and `DrawFields` draws the fields beside it. The tab saves a change when the field is let go.
 
+To let people change many assets of the type at once in **Shared Properties**, tell the editor how to read and write their values. Register this in `MAssetValues`:
+
+```cpp
+FAssetValuesDesc Desc;
+Desc.Type = FQuestAssetTypes::Quest;
+Desc.Read = &FQuestValues::Read;         // The values of one asset, as a reflected struct
+Desc.MakeEdit = &FQuestValues::MakeEdit; // The new text of its file; it writes nothing
+Registries.GetRegistry<MAssetValues>().Register(MoveTemp(Desc));
+```
+
+`Show` and `OnSaved` are optional. `Show` runs while a value is dragged, so that the viewport can follow. `OnSaved` runs once the files are written.
+
 A new file in `Content` becomes a `.asset` file in the programs that link the project's modules: the editor, and `<Project>CLI` when it starts. The game never imports, so a build that starts the game first runs `<Project>CLI` with no command.
 
 ## Common tasks
@@ -182,6 +194,21 @@ The settings are in the head of the `.asset` file, only when they differ from th
 [Import]
 Scale = 0.01
 ```
+
+### Change several assets at once
+
+1. Select the assets in the **Content Browser**. Hold `Ctrl` or `Shift` to select more than one.
+2. Right-click them and select **Edit Together**. The small **Shared Properties** window opens.
+3. Change a value. All of the assets get it, and what else differs between them stays.
+
+It works on meshes, textures, materials and data files. Assets of different types each get a section of their own, such as **Material · 5**.
+
+- **Multiple Values** shows where the assets differ. Click it to give all of them one value.
+- The arrow beside a value gives each asset its own default back. For a material that is based on another one, that is the value of the other one.
+- `Ctrl Z` takes the change back in all of the assets.
+- If one file cannot be written, no file changes.
+
+The window keeps its assets when you select others, so you can drag an asset from the **Content Browser** onto a field.
 
 ### Rename, move or delete an asset
 

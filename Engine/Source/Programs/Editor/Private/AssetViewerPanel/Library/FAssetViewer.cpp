@@ -135,42 +135,73 @@ TResult<FString> FAssetViewer::SaveImport(FAssetViewerData& Data, MEditor& Edito
         Meta.MeshImport = Data.Meta.MeshImport;
         Meta.TextureImport = Data.Meta.TextureImport;
     }));
-    CookClusters(Editor, Data.Asset);
+    CookClusters(Editor, {Data.Asset});
     return FString::Format("Saved the import settings of {}.", Title);
 }
 
-void FAssetViewer::CookClusters(MEditor& Editor, FAssetId Id)
+void FAssetViewer::CookClusters(MEditor& Editor, const TArray<FAssetId>& Assets)
 {
     // The clusters are part of the cooked data alone, so the mesh draws whole until it is there
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const FAssetEntry* const Entry = Registry.FindAsset(Id);
-    if (Entry == nullptr || Entry->Type != FAssetsAssetTypes::Mesh || !FCookedFile::CanCook(Entry->File)
-        || !FAssetFile::LoadMetaOf(Entry->File).MeshImport.bSelene)
+    struct FMeshToCook
+    {
+        FAssetId Id;
+        FString File;
+    };
+    TArray<FMeshToCook> Meshes;
+    for (const FAssetId Id : Assets)
+    {
+        const FAssetEntry* const Entry = Registry.FindAsset(Id);
+        if (Entry != nullptr && Entry->Type == FAssetsAssetTypes::Mesh && FCookedFile::CanCook(Entry->File)
+            && FAssetFile::LoadMetaOf(Entry->File).MeshImport.bSelene)
+        {
+            FMeshToCook& Mesh = Meshes.Emplace();
+            Mesh.Id = Id;
+            Mesh.File = Entry->File;
+        }
+    }
+    if (Meshes.IsEmpty())
     {
         return;
     }
     MJobSystem& Jobs = Editor.GetApplication().GetSubsystem<MJobSystem>();
     const TSharedPtr<TOptional<TResult<FCook::FReport>>> Report = MakeShared<TOptional<TResult<FCook::FReport>>>();
-    const FJobHandle Job = Jobs.Start(1, 1,
-        [Report, &Jobs, File = Entry->File, Folder = FCookedFile::GetDirectory(Registry.GetContentDirectory())](
-            int32, int32, int32)
+    const TFunction<FJobHandle(const FString&)> Start = [Report, &Jobs, Folder = FCookedFile::GetDirectory(Registry.GetContentDirectory())](const FString& File)
+    {
+        Report->Reset();
+        return Jobs.Start(1, 1, [Report, &Jobs, File, Folder](int32, int32, int32)
         {
             Report->Emplace(FCook::CookModel(File, Folder, Jobs));
         });
+    };
     FEditorTask Task;
-    Task.Text = FString::Format("Cutting {} into clusters", FPath::GetBaseFileName(Entry->File));
-    Task.Update = [&Editor, Report, Job, Id](FEditorTask& Running)
+    Task.Text = Meshes.Num() == 1 ? FString::Format("Cutting {} into clusters", FPath::GetBaseFileName(Meshes[0].File))
+                                  : FString::Format("Cutting {} meshes into clusters", Meshes.Num());
+    Task.Total = Meshes.Num() == 1 ? 0 : Meshes.Num();
+    Task.Update = [&Editor, Report, Start, Meshes, Job = Start(Meshes[0].File), Index = 0, Errors = TArray<FString>()](FEditorTask& Running) mutable
     {
         if (!MJobSystem::IsDone(Job))
         {
             return true;
         }
+
+        // A mesh that fails does not keep the others from it
         if (Report->GetValue().IsError())
         {
-            Running.Error = Report->GetValue().GetError().Message;
-            return false;
+            Errors.Add(Report->GetValue().GetError().Message);
         }
-        Editor.GetApplication().GetSubsystem<MRenderAssets>().ReloadMesh(Id);
+        else
+        {
+            Editor.GetApplication().GetSubsystem<MRenderAssets>().ReloadMesh(Meshes[Index].Id);
+        }
+        ++Index;
+        Running.Done = Index;
+        if (Index < Meshes.Num())
+        {
+            Job = Start(Meshes[Index].File);
+            return true;
+        }
+        Running.Error = FString::Join(Errors, "\n");
         return false;
     };
     FEditorTasks::Start(Editor, MoveTemp(Task));

@@ -42,6 +42,9 @@ struct FEditorPanels final
     /** The Reference Viewer, the links between assets */
     static constexpr FName References = FName("Editor.References");
 
+    /** The Shared Properties window, the values that several assets share */
+    static constexpr FName SharedProperties = FName("Editor.SharedProperties");
+
     /** The Tests panel, the tests of the game and of the engine */
     static constexpr FName Tests = FName("Debug.Tests");
 

@@ -12,6 +12,7 @@
 #include "MEditor.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Properties/Library/FProperties.h"
+#include "Properties/Library/FPropertyChanges.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "UI/Widgets/SUI.h"
 #include "World/MBehavior.h"
@@ -124,7 +125,7 @@ void FDetailsSteps::AddEditHooks(
 
 void FDetailsSteps::KeepBefore(FDetailsData& Data, MEditor& Editor, MEntity Entity, const FString& Path, bool bReset)
 {
-    const auto IsThis = [&Path](const FDetailsChangedValue& Value)
+    const auto IsThis = [&Path](const FPropertyChange& Value)
     {
         return Value.Path == Path;
     };
@@ -132,87 +133,16 @@ void FDetailsSteps::KeepBefore(FDetailsData& Data, MEditor& Editor, MEntity Enti
     {
         return;
     }
-    FDetailsChangedValue Value;
+    FPropertyChange Value;
     Value.Path = Path;
 
     // A reset takes the whole value back, so the whole value goes to the others
     const TResult<FPropertyTarget> Target = FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Entity, Path);
     if (!bReset && Target.IsOk())
     {
-        Value.Before = GetNumbers(*Target);
+        Value.Before = FPropertyChanges::GetNumbers(*Target);
     }
     Data.ChangedNow.Add(MoveTemp(Value));
-}
-
-TArray<float> FDetailsSteps::GetNumbers(const FPropertyTarget& Target)
-{
-    const void* const Address = Target.Property->GetAddress(Target.Object);
-    switch (Target.Property->Type)
-    {
-    case EPropertyType::Vector2:
-    {
-        const FVector2& Value = *static_cast<const FVector2*>(Address);
-        return {Value.X, Value.Y};
-    }
-    case EPropertyType::Vector:
-    {
-        const FVector& Value = *static_cast<const FVector*>(Address);
-        return {Value.X, Value.Y, Value.Z};
-    }
-    case EPropertyType::Rotation:
-    {
-        const FRotator Value = static_cast<const FQuat*>(Address)->ToRotator();
-        return {Value.Roll, Value.Pitch, Value.Yaw};
-    }
-    default:
-        return {};
-    }
-}
-
-void FDetailsSteps::SetNumbers(const FPropertyTarget& Target, const TArray<float>& Numbers)
-{
-    void* const Address = Target.Property->GetAddress(Target.Object);
-    switch (Target.Property->Type)
-    {
-    case EPropertyType::Vector2:
-        *static_cast<FVector2*>(Address) = FVector2(Numbers[0], Numbers[1]);
-        break;
-    case EPropertyType::Vector:
-        *static_cast<FVector*>(Address) = FVector(Numbers[0], Numbers[1], Numbers[2]);
-        break;
-    case EPropertyType::Rotation:
-    {
-        FRotator Value;
-        Value.Roll = Numbers[0];
-        Value.Pitch = Numbers[1];
-        Value.Yaw = Numbers[2];
-        *static_cast<FQuat*>(Address) = Value.ToQuat();
-        break;
-    }
-    default:
-        break;
-    }
-}
-
-void FDetailsSteps::CopyChange(const FDetailsChangedValue& Change, const FPropertyTarget& From, const FPropertyTarget& To)
-{
-    if (Change.Before.IsEmpty())
-    {
-        FReflection::Copy(*From.Property, To.Object, From.Object);
-        return;
-    }
-
-    // Typing X leaves the Y and Z of the others alone
-    const TArray<float> Now = GetNumbers(From);
-    TArray<float> Theirs = GetNumbers(To);
-    for (int32 Index = 0; Index < Now.Num(); ++Index)
-    {
-        if (!FMath::IsNearlyEqual(Now[Index], Change.Before[Index], NumberTolerance))
-        {
-            Theirs[Index] = Now[Index];
-        }
-    }
-    SetNumbers(To, Theirs);
 }
 
 bool FDetailsSteps::HaveAll(const TArray<MEntity>& Selected, const TArray<FComponentType>& Types, const FStructInfo* Struct)

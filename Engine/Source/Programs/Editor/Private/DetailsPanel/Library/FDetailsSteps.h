@@ -9,9 +9,6 @@ class FDetailsSteps final
 public: // Functions
     FDetailsSteps() = delete;
 
-    /** The least a number must change by to count as changed */
-    static constexpr float NumberTolerance = 1.0e-3f;
-
     /** Adds or removes a component: at once in play, through an undoable command in edit */
     static void AddOrRemove(class MEditor& Editor, MEntity Entity, FStringView Name, bool bAdd);
 
@@ -32,15 +29,6 @@ public: // Functions
 
     /** Remembers the value at Path of Entity before the grid writes it, once a frame */
     static void KeepBefore(FDetailsData& Data, class MEditor& Editor, MEntity Entity, const FString& Path, bool bReset);
-
-    /** The numbers of Target's value as the grid shows them; empty for other values */
-    [[nodiscard]] static TArray<float> GetNumbers(const struct FPropertyTarget& Target);
-
-    /** Writes numbers that GetNumbers gave back into Target's value */
-    static void SetNumbers(const struct FPropertyTarget& Target, const TArray<float>& Numbers);
-
-    /** Gives To what Change changed in From: the whole value, or only the differing numbers */
-    static void CopyChange(const FDetailsChangedValue& Change, const struct FPropertyTarget& From, const struct FPropertyTarget& To);
 
     /** The property menu's Reset to Default for Target at Path of the entity Reference */
     [[nodiscard]] static FMenuItem GetResetItem(

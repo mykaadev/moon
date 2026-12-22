@@ -11,6 +11,7 @@
 #include "DebugDrawPanel/UI/SDebugDrawPanel.h"
 #include "DetailsPanel/UI/SDetailsPanel.h"
 #include "EditorRegistries/MAssetEditors.h"
+#include "EditorRegistries/MAssetValues.h"
 #include "EditorRegistries/MEditorTools.h"
 #include "FlipbookEditor/MFlipbookAssetEditor.h"
 #include "GameUI/FGameUIAssetTypes.h"
@@ -33,6 +34,8 @@
 #include "ReferencesPanel/UI/SReferencesPanel.h"
 #include "SceneDialogs/MSceneDialogsTool.h"
 #include "Scripts/MScriptsTool.h"
+#include "SharedPropertiesPanel/Library/FAssetValueTypes.h"
+#include "SharedPropertiesPanel/UI/SSharedPropertiesPanel.h"
 #include "SoundEditor/MSoundAssetEditor.h"
 #include "SpriteEditor/MSpriteAssetEditor.h"
 #include "StyleEditor/MStyleAssetEditor.h"
@@ -71,6 +74,7 @@ public: // Functions
         RegisterTool<MProblemsTool>(Tools);
         RegisterTool<SPrefabInstancesPanel>(Tools);
         RegisterTool<SReferencesPanel>(Tools);
+        RegisterTool<SSharedPropertiesPanel>(Tools);
         RegisterTool<SAudioMixerPanel>(Tools);
         RegisterTool<SLightsPanel>(Tools);
         RegisterTool<SPhysicsPanel>(Tools);
@@ -81,6 +85,7 @@ public: // Functions
         // Command files run last each frame, once the tasks advanced
         RegisterTool<MScriptsTool>(Tools);
 
+        FAssetValueTypes::Register(Registries.GetRegistry<MAssetValues>());
         MAssetEditors& AssetEditors = Registries.GetRegistry<MAssetEditors>();
         RegisterAssetEditor<MInputAssetEditor>(AssetEditors, FInputAssetTypes::InputActions);
         RegisterAssetEditor<MDataAssetEditor>(AssetEditors, FAssetsAssetTypes::Data);

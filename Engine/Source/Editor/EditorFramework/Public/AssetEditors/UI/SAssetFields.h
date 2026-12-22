@@ -2,6 +2,7 @@
 
 #include "AssetEditors/Data/FAssetFieldsData.h"
 #include "CoreMinimal.h"
+#include "Properties/PropertiesTypes.h"
 
 // The column beside an open asset: sections that fold, each over the fields of one struct
 class SAssetFields final
@@ -10,8 +11,9 @@ public: // Functions
     /** The column of InData, InWidth pixels wide */
     SAssetFields(FAssetFieldsData& InData, float InWidth);
 
-    /** Draws the section Name over the fields of Struct in Object; true when a value changed */
-    [[nodiscard]] bool Draw(FStringView Name, const struct FStructInfo& Struct, void* Object, struct FPropertyGridContext Context);
+    /** Draws the section Name over the fields of Struct in Object; true when a value changed, after OnBeforeEdit */
+    [[nodiscard]] bool Draw(FStringView Name, const struct FStructInfo& Struct, void* Object, FPropertyGridContext Context,
+        const FPropertyEditFunction& OnBeforeEdit = {});
 
     /** Draws the header row of the section Name at Top; a click folds or opens it */
     void DrawHeader(const class SUICanvas& Canvas, FStringView Name, float Top);

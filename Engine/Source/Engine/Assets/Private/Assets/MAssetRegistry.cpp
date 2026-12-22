@@ -4,6 +4,7 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "FileSystem/MFileWatcher.h"
+#include "Jobs/MJobSystem.h"
 
 static constexpr FLogCategory LogAssetRegistry = FLogCategory("Assets");
 
@@ -45,7 +46,7 @@ void MAssetRegistry::WatchFiles()
 #endif
 }
 
-void MAssetRegistry::PollChanges()
+void MAssetRegistry::PollChanges(MJobSystem* Jobs)
 {
     ChangedFiles.SetNum(0);
     ChangedAssets.SetNum(0);
@@ -61,6 +62,7 @@ void MAssetRegistry::PollChanges()
 
     // A file in an asset's own folder, such as a scene's entity, changes that asset and not the index
     bool bRescan = false;
+    TArray<FStringView> Modified;
     for (const FFileChange& Change : ChangedFiles)
     {
         if (const FAssetId Owner = FindOwner(Change.Path); Owner.IsValid())
@@ -68,7 +70,38 @@ void MAssetRegistry::PollChanges()
             ChangedAssets.AddUnique(Owner);
             continue;
         }
-        bRescan = bRescan || Change.Change != EFileChange::Modified || HasNewHead(Change.Path);
+        if (Change.Change == EFileChange::Modified)
+        {
+            Modified.Add(Change.Path);
+        }
+        else
+        {
+            bRescan = true;
+        }
+    }
+    if (!bRescan && !Modified.IsEmpty())
+    {
+        // The first read of a file just written is slow on Windows, which adds up when many change together
+        TAtomic<bool> bNewHead(false);
+        const auto CheckHeads = [this, &Modified, &bNewHead](int32 Begin, int32 End, int32)
+        {
+            for (int32 Index = Begin; Index < End; ++Index)
+            {
+                if (HasNewHead(Modified[Index]))
+                {
+                    bNewHead = true;
+                }
+            }
+        };
+        if (Jobs != nullptr && Modified.Num() > 1)
+        {
+            Jobs->ParallelFor(Modified.Num(), 1, CheckHeads);
+        }
+        else
+        {
+            CheckHeads(0, Modified.Num(), 0);
+        }
+        bRescan = bNewHead;
     }
     if (bRescan)
     {
@@ -95,20 +128,18 @@ void MAssetRegistry::PollChanges()
         }
     }
 
-    // A file whose contents changed names the assets to load fresh
-    const TArray<FAssetEntry> Sorted = GetEntries();
+    // A file whose contents changed names the assets to load fresh; each path is found once, as many files can change together
+    TMap<FString, FAssetId> Files;
+    for (const auto& [Id, Entry] : Entries)
+    {
+        Files.Add(FPath::Normalize(Entry.File), Id);
+    }
     for (const FFileChange& Change : ChangedFiles)
     {
-        if (Change.Change != EFileChange::Modified)
+        const FAssetId* const Id = Change.Change == EFileChange::Modified ? Files.Find(Change.Path) : nullptr;
+        if (Id != nullptr)
         {
-            continue;
-        }
-        for (const FAssetEntry& Entry : Sorted)
-        {
-            if (FPath::Normalize(Entry.File) == Change.Path)
-            {
-                ChangedAssets.AddUnique(Entry.Id);
-            }
+            ChangedAssets.AddUnique(*Id);
         }
     }
 }

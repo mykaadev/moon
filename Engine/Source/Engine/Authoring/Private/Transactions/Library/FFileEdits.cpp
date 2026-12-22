@@ -2,6 +2,7 @@
 
 #include "Assets/Library/FAssetFile.h"
 #include "FileSystem/Library/FFileSystem.h"
+#include "Jobs/MJobSystem.h"
 #include "Transactions/MScopedTransaction.h"
 
 TResult<void> FFileEdits::Check(const TArray<FFileEdit>& Edits, bool bBack)
@@ -17,22 +18,50 @@ TResult<void> FFileEdits::Check(const TArray<FFileEdit>& Edits, bool bBack)
     return {};
 }
 
-TResult<void> FFileEdits::Write(const TArray<FFileEdit>& Edits, bool bBack)
+TResult<void> FFileEdits::Write(const TArray<FFileEdit>& Edits, bool bBack, MJobSystem* Jobs)
 {
+    TArray<TOptional<TResult<void>>> Results;
+    Results.SetNum(Edits.Num());
+    const auto WriteOne = [&Edits, &Results, bBack](int32 Index)
+    {
+        const FFileEdit& Edit = Edits[Index];
+        Results[Index].Emplace(WritePart(Edit.Path, Edit.bHead, bBack ? Edit.Before : Edit.After));
+        return Results[Index]->IsOk();
+    };
+    if (Jobs != nullptr)
+    {
+        Jobs->ParallelFor(Edits.Num(), 1, [&WriteOne](int32 Begin, int32 End, int32)
+        {
+            for (int32 Index = Begin; Index < End; ++Index)
+            {
+                (void)WriteOne(Index);
+            }
+        });
+    }
+    else
+    {
+        for (int32 Index = 0; Index < Edits.Num() && WriteOne(Index); ++Index)
+        {
+        }
+    }
+
+    // One that failed takes back those that were written
+    const TOptional<TResult<void>>* const Failed = Results.FindByPredicate([](const TOptional<TResult<void>>& Result)
+    {
+        return Result.IsSet() && Result->IsError();
+    });
+    if (Failed == nullptr)
+    {
+        return {};
+    }
     for (int32 Index = 0; Index < Edits.Num(); ++Index)
     {
-        const TResult<void> Written = WritePart(Edits[Index].Path, Edits[Index].bHead, bBack ? Edits[Index].Before : Edits[Index].After);
-        if (Written.IsOk())
+        if (Results[Index].IsSet() && Results[Index]->IsOk())
         {
-            continue;
+            (void)WritePart(Edits[Index].Path, Edits[Index].bHead, bBack ? Edits[Index].After : Edits[Index].Before);
         }
-        for (int32 Earlier = 0; Earlier < Index; ++Earlier)
-        {
-            (void)WritePart(Edits[Earlier].Path, Edits[Earlier].bHead, bBack ? Edits[Earlier].After : Edits[Earlier].Before);
-        }
-        return Written;
     }
-    return {};
+    return **Failed;
 }
 
 TResult<void> FFileEdits::Change(
@@ -49,7 +78,7 @@ TResult<void> FFileEdits::Change(
     return {};
 }
 
-void FFileEdits::Record(MTransactions& Transactions, FStringView Title, EChangeSource Source, TArray<FFileEdit> Edits)
+void FFileEdits::Record(MTransactions& Transactions, FStringView Title, EChangeSource Source, TArray<FFileEdit> Edits, MJobSystem* Jobs)
 {
     TArray<FFileEdit> Changed;
     for (FFileEdit& Edit : Edits)
@@ -63,10 +92,10 @@ void FFileEdits::Record(MTransactions& Transactions, FStringView Title, EChangeS
     {
         return;
     }
-    const auto WriteChecked = [Changed = MoveTemp(Changed)](bool bBack) -> TResult<void>
+    const auto WriteChecked = [Changed = MoveTemp(Changed), Jobs](bool bBack) -> TResult<void>
     {
         ENGINE_RETURN_IF_ERROR(Check(Changed, bBack));
-        return Write(Changed, bBack);
+        return Write(Changed, bBack, Jobs);
     };
     const MScopedTransaction Transaction(Transactions, Title, Source);
     FTransactionStep Step;

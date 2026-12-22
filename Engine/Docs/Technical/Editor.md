@@ -27,6 +27,7 @@ A small window with the moon shows at once. It names the step that the editor is
 | **Audio Mixer** | Set the volume of the music, the effects and the interface, and see what plays |
 | **Lights** | See each light of the scene in one table. Change its values there, or turn it off. |
 | **Physics** | See each body, and what touches now. Use it while the game plays. |
+| **Shared Properties** | Change one value in many assets at once. Refer to [Change several assets at once](Assets.md#change-several-assets-at-once). |
 | **Reference Viewer** | See what an asset uses, and what uses it, before you delete it |
 | **Tests** | Run the tests of your game, and see why one failed |
 | **Debug Draw** | Draw colliders, light ranges and more over the scene. **Hide All** turns all of it off. |

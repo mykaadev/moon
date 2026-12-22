@@ -54,6 +54,27 @@ TResult<FMaterial> FMaterials::Load(const MAssetRegistry& Registry, FAssetId Id)
     return Material;
 }
 
+TResult<void> FMaterials::CheckBase(const MAssetRegistry& Registry, FAssetId Id, FAssetId BasedOn)
+{
+    TArray<FAssetId> Ids;
+    for (FAssetId Next = BasedOn; Next.IsValid() && !Ids.Contains(Next);)
+    {
+        if (Next == Id)
+        {
+            const FAssetEntry* const Entry = Registry.FindAsset(Id);
+            return MakeError("The material '{}' would be based on itself. Base it on another material.",
+                Entry != nullptr ? MAssetRegistry::GetDisplayName(*Entry) : Id.ToString());
+        }
+        Ids.Add(Next);
+        const TResult<FString> Text = Registry.LoadText(Next, FAssetsAssetTypes::Material);
+        ENGINE_RETURN_IF_ERROR(Text);
+        FMaterial Base;
+        ENGINE_RETURN_IF_ERROR(Read(Base, *Text, MAssetRegistry::GetDisplayName(*Registry.FindAsset(Next))));
+        Next = Base.BasedOn;
+    }
+    return {};
+}
+
 TResult<void> FMaterials::Read(FMaterial& Material, FStringView Text, FStringView FileName)
 {
     if (const TResult<void> Read = FPropertyText::Read(FReflection::GetStruct<FMaterial>(), &Material, Text, Table); Read.IsError())

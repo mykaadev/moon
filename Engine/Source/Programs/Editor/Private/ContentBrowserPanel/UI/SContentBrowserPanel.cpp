@@ -528,6 +528,11 @@ void SContentBrowserPanel::DrawAssetButtons(const FContentDetailsView& Details)
         SUI::Tooltip(Tip);
         SUI::SameLine(4.0f);
     };
+    if (!Details.bCanRename)
+    {
+        Button("Edit Together", "Edit Together\nShows the properties they share; a change goes to all of them.", EContentAction::EditTogether);
+        SUI::Space(0.0f);
+    }
     {
         const SUIDisabledScope Disabled(!Details.bCanEdit);
         if (Details.bCanRename && !bKept)

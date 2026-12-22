@@ -4,6 +4,7 @@
 #include "Reflection/Library/FPropertyText.h"
 #include "Misc/Library/FSystem.h"
 #include "AssetRegistryTestTypes.h"
+#include "Jobs/MJobSystem.h"
 
 TEST_CASE("An asset file is found by its id without a registry")
 {
@@ -81,6 +82,55 @@ TEST_CASE("The asset registry reports an asset removed and restored under the sa
     REQUIRE(ReportsId());
     REQUIRE(Registry.FindAsset(Id) != nullptr);
     CHECK(Registry.FindAsset(Id)->File.EndsWith("Moved.asset"));
+}
+
+TEST_CASE("The asset registry names every asset of many that change together, and scans again only for a new head")
+{
+    const MTemporaryDirectory Temporary;
+    TArray<FAssetId> Ids;
+    for (int32 Index = 0; Index < 30; ++Index)
+    {
+        Ids.Add(FAssetId::New());
+        Temporary.WriteAsset(FString::Format("Image{}.asset", Index), "Texture", Ids.Last(), "first");
+    }
+    TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Temporary.GetPath(), FAssetsTestTypes::Get());
+    REQUIRE(Created.IsOk());
+    MAssetRegistry& Registry = *Created.GetValue();
+    Registry.WatchFiles();
+    MJobSystem Jobs(3);
+    const auto ReportsAll = [&Registry, &Jobs](const TArray<FAssetId>& Wanted)
+    {
+        TArray<FAssetId> Seen;
+        for (int32 Attempt = 0; Attempt < 100 && Seen.Num() < Wanted.Num(); ++Attempt)
+        {
+            Registry.PollChanges(&Jobs);
+            for (const FAssetId Id : Registry.GetChangedAssets())
+            {
+                Seen.AddUnique(Id);
+            }
+            FSystem::Sleep(0.05);
+        }
+        return !Wanted.ContainsByPredicate([&Seen](FAssetId Id)
+        {
+            return !Seen.Contains(Id);
+        });
+    };
+
+    const uint64 Scans = Registry.GetScanCount();
+    for (int32 Index = 0; Index < Ids.Num(); ++Index)
+    {
+        Temporary.WriteAsset(FString::Format("Image{}.asset", Index), "Texture", Ids[Index], "second image");
+    }
+    CHECK(ReportsAll(Ids));
+    CHECK(Registry.GetScanCount() == Scans);
+
+    // One of two changed files has the head of another asset now
+    const FAssetId Other = FAssetId::New();
+    Temporary.WriteAsset("Image0.asset", "Texture", Ids[0], "third image");
+    Temporary.WriteAsset("Image1.asset", "Texture", Other, "third image");
+    CHECK(ReportsAll({Ids[0], Ids[1], Other}));
+    CHECK(Registry.FindAsset(Ids[1]) == nullptr);
+    CHECK(Registry.FindAsset(Other) != nullptr);
 }
 #endif
 

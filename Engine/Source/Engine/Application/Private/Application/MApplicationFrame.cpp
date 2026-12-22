@@ -200,7 +200,7 @@ void MApplication::RenderFrame(MApplicationClient& Client, float DeltaTime)
     {
         ENGINE_TRACE_SCOPE("Render");
         // Each cache drops or reloads the assets whose files changed
-        AssetRegistry->PollChanges();
+        AssetRegistry->PollChanges(Jobs.Get());
         Session.RunPhase(EFramePhase::BeforeRender, DeltaTime);
         Renderer->BeginFrame(DeltaTime);
         if (Desc.bDrawWorld)
