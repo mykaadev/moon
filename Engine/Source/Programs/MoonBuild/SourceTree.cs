@@ -143,6 +143,7 @@ partial class SourceTree
             Unit.Include.Add($"{Place}/Public");
         }
         Unit.PrivateInclude.Add($"{Place}/Private");
+        Unit.Views.AddRange(Files.Find(Place, ".natvis"));
         if (Kind == UnitKind.EditorModule)
         {
             // Build & Run starts the engine's build

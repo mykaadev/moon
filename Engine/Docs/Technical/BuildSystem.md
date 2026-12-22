@@ -67,7 +67,7 @@ Each build writes a solution, so your code editor knows the code:
 | You use | Open |
 | --- | --- |
 | Rider or Visual Studio | `Sandbox.sln` in the folder of the project, or `Engine\Moon.sln` for the engine |
-| Visual Studio Code | The folder of the project. `Ctrl Shift B` builds it, and `F5` starts the editor of the game in a debugger. |
+| Visual Studio Code | The folder of the project, or `Engine` for the engine. `Ctrl Shift B` builds it, and `F5` starts the editor of the game, or the Launcher, in a debugger. |
 
 Select `Development`, then one of these, and press the Run button:
 
@@ -91,9 +91,18 @@ To open the code with one click, select **Development > Open Code in IDE** in th
 
 The same setting opens a line of code from the [UI inspector](ToolUI.md).
 
-To step through code, open the solution in Rider or Visual Studio, pick **Debug**, and press F5 on `<Name>Editor`. Debug and Development builds write a `.pdb` file beside each program, which Rider, Visual Studio and Visual Studio Code read.
-
 Each build writes the solution again, so do not change it and do not add it to git. The files for Visual Studio Code are yours after the first build.
+
+## Debug the code
+
+1. Select `Debug`. `Development` stops on lines too, but does not show the values of variables.
+2. Start `<Name>Editor` with the debugger: **Debug** in Rider, `F5` in Visual Studio and in Visual Studio Code. It builds first, so the program is never older than the code.
+
+Visual Studio Code needs the extension **C/C++** of Microsoft, and asks to install it when you open the folder. To debug a program that already runs, attach to it. In Visual Studio Code, that is **Attach to a running program**.
+
+When a [check](CoreTypes.md#checks) fails, the debugger stops on its line.
+
+The `.pdb` file beside each program holds what a debugger needs: the lines, the variables, and how to show the types of the engine. A `TArray` shows its elements, an `FString` its text. To show a type of your own module in the same way, put a `.natvis` file beside the `.cs` file of the module. [Core.natvis](../../Source/Engine/Core/Core.natvis) is an example.
 
 ## The files of a project
 

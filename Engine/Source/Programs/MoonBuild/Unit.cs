@@ -59,6 +59,9 @@ class Unit
     /** The shaders it compiles into itself */
     public List<string> Shaders = [];
 
+    /** The .natvis files that tell debuggers how to show its types */
+    public List<string> Views = [];
+
     /** The name of the program's file, which is another than Name for a game */
     public string FileName;
 

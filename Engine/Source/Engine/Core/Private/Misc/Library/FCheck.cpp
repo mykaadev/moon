@@ -1,10 +1,11 @@
 #include "Misc/Library/FCheck.h"
 
 #include "Logging/Library/FLog.h"
+#include "Misc/Library/FSystem.h"
 
 #include <cstdlib>
 
-void FCheck::Fail(const char* Expression, const char* File, int32 Line, const char* Message)
+bool FCheck::Report(const char* Expression, const char* File, int32 Line, const char* Message)
 {
     if (Message == nullptr || Message[0] == '\0')
     {
@@ -15,6 +16,10 @@ void FCheck::Fail(const char* Expression, const char* File, int32 Line, const ch
         FLog::Error(LogCore, "Check failed: {} ({}:{}). {}", Expression, File, Line, Message);
     }
 
-    // Under a debugger this stops here, with the failing call on the stack
+    return FSystem::IsDebuggerAttached();
+}
+
+void FCheck::Stop()
+{
     std::abort();
 }

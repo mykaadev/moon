@@ -3,6 +3,9 @@
 #include "Misc/FGuid.h"
 #include "TestHelpers.h"
 
+#include <array>
+#include <cstring>
+
 TEST_CASE("TMap adds, finds, replaces and removes")
 {
     TMap<FString, int32> Scores;
@@ -65,4 +68,22 @@ TEST_CASE("TMap and TSet accept engine types as keys")
     CHECK(Visited.Num() == 2);
     CHECK(Visited.Remove("Start"));
     CHECK(Visited.ToArray() == TArray<FString>{"Forest"});
+}
+
+TEST_CASE("Core.natvis finds what TMap and TSet hold")
+{
+    // The views of the debuggers read both by position, so a new C++ library that moves these must fail here
+    const auto CheckViews = []<typename ContainerType>(const ContainerType& Container, int32 Expected)
+    {
+        std::array<uint64, sizeof(ContainerType) / sizeof(uint64)> Words = {};
+        std::memcpy(Words.data(), &Container, sizeof(ContainerType));
+        CHECK(Words[4] == static_cast<uint64>(Container.Num()));
+        uint64 Value = 0;
+        std::memcpy(&Value, reinterpret_cast<const uint8*>(Words[3]) + sizeof(void*), sizeof(Value));
+        CHECK(static_cast<int32>(Value) == Expected);
+    };
+    TMap<int32, int32> Map;
+    Map.Add(42, 7);
+    CheckViews(Map, 42);
+    CheckViews(TSet<int32>({42}), 42);
 }

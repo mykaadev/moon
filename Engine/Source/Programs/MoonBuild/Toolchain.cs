@@ -19,8 +19,8 @@ static class Toolchain
     public const string CCompiler = "clang";
     public const string Archiver = "llvm-ar";
 
-    /** -static: programs start without the compiler's files beside them; -pthread: the threads library; a .pdb beside each for debuggers */
-    public static string GetLinkFlags(Configuration Configuration) => Configuration == Configuration.Shipping ? "-fuse-ld=lld -static -pthread" : "-fuse-ld=lld -static -pthread -Wl,--pdb=";
+    /** -static: programs start without the compiler's files beside them; -pthread: the threads library; a .pdb beside each for debuggers, without the other format that the compiler's libraries bring */
+    public static string GetLinkFlags(Configuration Configuration) => Configuration == Configuration.Shipping ? "-fuse-ld=lld -static -pthread" : "-fuse-ld=lld -static -pthread -Wl,--pdb= -Wl,--strip-debug";
 
     public static string GetShaderCompiler(string EngineFolder) => $"{Libraries.GetFolder(EngineFolder, "Slang")}/bin/slangc.exe";
 

@@ -44,18 +44,19 @@ static class Solution
         }
         File.Delete($"{Tree.Folder}/{Name}.slnx");
 
-        // Only the widest target builds with the solution, as two builds at once share a folder
-        string Built = Tree.ProjectName == null ? "Engine" : $"{Name}Editor";
+        // The widest target builds first: a rebuild then cleans once, and the others find all of it ready
+        string Widest = GetWidest(Tree);
         StringBuilder Text = new("\nMicrosoft Visual Studio Solution File, Format Version 12.00\n# Visual Studio Version 17\n"
             + "VisualStudioVersion = 17.0.31903.59\nMinimumVisualStudioVersion = 10.0.40219.1\n");
         StringBuilder Mapped = new();
         foreach (string Each in Written)
         {
             string Target = Path.GetFileNameWithoutExtension(Each), Id = MakeId(Target);
-            Text.Append($"Project(\"{{{CppType}}}\") = \"{Target}\", \"{Each.Replace('/', '\\')}\", \"{{{Id}}}\"\nEndProject\n");
+            Text.Append($"Project(\"{{{CppType}}}\") = \"{Target}\", \"{Each.Replace('/', '\\')}\", \"{{{Id}}}\"\n"
+                + (Target == Widest ? "" : $"\tProjectSection(ProjectDependencies) = postProject\n\t\t{{{MakeId(Widest)}}} = {{{MakeId(Widest)}}}\n\tEndProjectSection\n") + "EndProject\n");
             foreach (string Configuration in Enum.GetNames<Configuration>())
             {
-                Mapped.Append($"\t\t{{{Id}}}.{Configuration}|x64.ActiveCfg = {Configuration}|x64\n" + (Target == Built ? $"\t\t{{{Id}}}.{Configuration}|x64.Build.0 = {Configuration}|x64\n" : ""));
+                Mapped.Append($"\t\t{{{Id}}}.{Configuration}|x64.ActiveCfg = {Configuration}|x64\n\t\t{{{Id}}}.{Configuration}|x64.Build.0 = {Configuration}|x64\n");
             }
         }
 
@@ -74,10 +75,7 @@ static class Solution
         Text.Append($"\tEndGlobalSection\n\tGlobalSection(ProjectConfigurationPlatforms) = postSolution\n{Mapped}\tEndGlobalSection\n"
             + "\tGlobalSection(SolutionProperties) = preSolution\n\t\tHideSolutionNode = FALSE\n\tEndGlobalSection\nEndGlobal\n");
         Files.WriteIfChanged($"{Tree.Folder}/{Name}.sln", Text.ToString().Replace("\n", "\r\n"));
-        if (Tree.ProjectName != null)
-        {
-            WriteVsCode(Tree);
-        }
+        WriteVsCode(Tree);
     }
 
     /** Writes a project of Code that builds Target, all for "", and starts Program */
@@ -92,12 +90,14 @@ static class Solution
         {
             Text.Append($"    <ProjectConfiguration Include=\"{Each}|x64\">\n      <Configuration>{Each}</Configuration>\n      <Platform>x64</Platform>\n    </ProjectConfiguration>\n");
         }
-        Text.Append($"  </ItemGroup>\n  <PropertyGroup Label=\"Globals\">\n    <ProjectGuid>{{{MakeId(Name)}}}</ProjectGuid>\n    <Keyword>MakeFileProj</Keyword>\n  </PropertyGroup>\n"
+        Text.Append($"  </ItemGroup>\n  <PropertyGroup Label=\"Globals\">\n    <ProjectGuid>{{{MakeId(Name)}}}</ProjectGuid>\n    <Keyword>MakeFileProj</Keyword>\n"
+            // Only the build knows all files a program is made of, so code editors always ask it
+            + $"    <DisableFastUpToDateCheck>true</DisableFastUpToDateCheck>\n  </PropertyGroup>\n"
             + GetImport("Microsoft.Cpp.Default.props") + "  <PropertyGroup Label=\"Configuration\">\n"
             + "    <ConfigurationType>Makefile</ConfigurationType>\n    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>\n  </PropertyGroup>\n"
             + GetImport("Microsoft.Cpp.props") + "  <PropertyGroup>\n"
             + $"    <NMakeBuildCommandLine>{SecurityElement.Escape(Command)}</NMakeBuildCommandLine>\n"
-            + $"    <NMakeReBuildCommandLine>{SecurityElement.Escape(Command)} --clean</NMakeReBuildCommandLine>\n");
+            + $"    <NMakeReBuildCommandLine>{SecurityElement.Escape(Command)}{(Name == GetWidest(Tree) ? " --clean" : "")}</NMakeReBuildCommandLine>\n");
         if (Code.Count > 0)
         {
             IEnumerable<string> Paths = Code.SelectMany(Each => Each.PrivateInclude.Concat(Each.Include).Concat(Each.GetSeen().SelectMany(Seen => Seen.Include)));
@@ -110,7 +110,8 @@ static class Solution
         Text.Append("  </PropertyGroup>\n  <ItemGroup>\n");
         foreach (string Each in Code.SelectMany(Unit => Files.Find(Unit.Directory).Where(Each => IsCode(Each, Unit.Directory))))
         {
-            Text.Append($"    <{(Each.EndsWith(".cpp") ? "ClCompile" : Each.EndsWith(".h") ? "ClInclude" : "None")} Include=\"{SecurityElement.Escape(Each)}\" />\n");
+            string Item = Path.GetExtension(Each) switch { ".cpp" => "ClCompile", ".h" => "ClInclude", ".natvis" => "Natvis", _ => "None" };
+            Text.Append($"    <{Item} Include=\"{SecurityElement.Escape(Each)}\" />\n");
         }
 
         // Our own targets, as only Visual Studio brings those for C++
@@ -123,56 +124,79 @@ static class Solution
         return Place;
     }
 
+    /** The target that builds what all others of the solution need */
+    static string GetWidest(SourceTree Tree) => Tree.ProjectName == null ? "Engine" : $"{Tree.ProjectName}Editor";
+
     /** The units of a tree with code of their own, without libraries and tests */
     static List<Unit> GetCode(SourceTree Tree) => [.. Tree.Units.Where(Each => !Each.IsLibrary && Each.Kind != UnitKind.Tests && Directory.Exists($"{Each.Directory}/Private"))];
 
     /** The line that takes a file of Visual Studio into a project, where there is one */
     static string GetImport(string Name) => $"  <Import Project=\"$(VCTargetsPath)\\{Name}\" Condition=\"Exists('$(VCTargetsPath)\\{Name}')\" />\n";
-    /** The Build and Start buttons of VS Code for a project, unless it has its own */
+
+    /** The Build and Start buttons of VS Code, and the extension they need, unless the folder has its own */
     static void WriteVsCode(SourceTree Tree)
     {
-        string Build = $"{Tree.Engine.Folder}/Build.bat";
         string Folder = $"{Tree.Folder}/.vscode";
-        if (!File.Exists($"{Folder}/tasks.json"))
+        void WriteOnce(string Name, string Text)
         {
-            Files.WriteIfChanged($"{Folder}/tasks.json", $$"""
-                {
-                    "version": "2.0.0",
-                    "tasks": [
-                        {
-                            "label": "Build",
-                            "type": "process",
-                            "command": "{{Build}}",
-                            "args": ["Debug", "--project", "${workspaceFolder}"],
-                            "group": { "kind": "build", "isDefault": true },
-                            "problemMatcher": "$gcc"
-                        }
-                    ]
-                }
-
-                """.Replace("\r", ""));
+            if (!File.Exists($"{Folder}/{Name}"))
+            {
+                Files.WriteIfChanged($"{Folder}/{Name}", Text.Replace("\r", "") + "\n");
+            }
         }
-        if (!File.Exists($"{Folder}/launch.json"))
-        {
-            string Start(string Title, string Program) => $$"""
-                        {
-                            "name": "{{Title}}",
-                            "type": "cppvsdbg",
-                            "request": "launch",
-                            "program": "${workspaceFolder}/Binaries/Debug/{{Program}}.exe",
-                            "cwd": "${workspaceFolder}",
-                            "preLaunchTask": "Build"
-                        }
-                """.Replace("\r", "");
-            Files.WriteIfChanged($"{Folder}/launch.json", "{\n    \"version\": \"0.2.0\",\n    \"configurations\": [\n"
-                + $"{Start("Editor", $"{Tree.ProjectName}Editor")},\n{Start("Game", Tree.ProjectName!)}\n    ]\n}}\n");
-        }
+        string Project = Tree.ProjectName == null ? "" : ", \"--project\", \"${workspaceFolder}\"";
+        WriteOnce("tasks.json", $$"""
+            {
+                "version": "2.0.0",
+                "tasks": [
+                    {
+                        "label": "Build",
+                        "type": "process",
+                        "command": "{{Tree.Engine.Folder}}/Build.bat",
+                        "args": ["Debug"{{Project}}],
+                        "group": { "kind": "build", "isDefault": true },
+                        "problemMatcher": "$gcc"
+                    }
+                ]
+            }
+            """);
+        string Start(string Title, string Program) => $$"""
+                    {
+                        "name": "{{Title}}",
+                        "type": "cppvsdbg",
+                        "request": "launch",
+                        "program": "${workspaceFolder}/Binaries/Debug/{{Program}}.exe",
+                        "cwd": "${workspaceFolder}",
+                        "preLaunchTask": "Build"
+                    },
+            """;
+        string Starts = Tree.ProjectName == null ? $"{Start("Launcher", "Launcher")}\n{Start("Insights", "Insights")}"
+            : $"{Start("Editor", $"{Tree.ProjectName}Editor")}\n{Start("Game", Tree.ProjectName)}";
+        WriteOnce("launch.json", $$"""
+            {
+                "version": "0.2.0",
+                "configurations": [
+            {{Starts}}
+                    {
+                        "name": "Attach to a running program",
+                        "type": "cppvsdbg",
+                        "request": "attach",
+                        "processId": "${command:pickProcess}"
+                    }
+                ]
+            }
+            """);
+        WriteOnce("extensions.json", """
+            {
+                "recommendations": ["ms-vscode.cpptools"]
+            }
+            """);
     }
 
     static bool IsCode(string Name, string Folder)
     {
         string Inside = Name[(Folder.Length + 1)..];
-        return !Inside.StartsWith("Content/") && (Inside.EndsWith(".cpp") || Inside.EndsWith(".h") || Inside.EndsWith(".cs") || Inside.EndsWith(".slang"));
+        return !Inside.StartsWith("Content/") && (Inside.EndsWith(".cpp") || Inside.EndsWith(".h") || Inside.EndsWith(".cs") || Inside.EndsWith(".slang") || Inside.EndsWith(".natvis"));
     }
 
     /** The same id for the same name, so the solution does not change at each build */

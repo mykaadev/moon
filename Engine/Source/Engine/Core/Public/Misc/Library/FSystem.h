@@ -63,4 +63,7 @@ public: // Functions
 
     /** The value of the environment variable Name, empty when it is not set */
     [[nodiscard]] static FString GetEnvironmentValue(FStringView Name);
+
+    /** True while a debugger watches the program */
+    [[nodiscard]] static bool IsDebuggerAttached();
 };

@@ -15,6 +15,7 @@ Source/Weather/
     Config/Layouts/         Preset window layouts, if the module has any
     Content/                Assets that come with the module, if it has any
     Tests/                  Tests, if the module has any
+    Weather.natvis          How debuggers show its types, if it has any that need it
 ```
 
 ## Make a module

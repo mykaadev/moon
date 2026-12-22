@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- How debuggers show the types of Core. Visual Studio, Visual Studio Code and Rider read this file from the .pdb or the solution -->
+<AutoVisualizer xmlns="http://schemas.microsoft.com/vstudio/debugger/natvis/2010">
+  <Type Name="TArray&lt;*&gt;">
+    <DisplayString>{{Num={Elements._M_impl._M_finish - Elements._M_impl._M_start}}}</DisplayString>
+    <Expand>
+      <ArrayItems>
+        <Size>Elements._M_impl._M_finish - Elements._M_impl._M_start</Size>
+        <ValuePointer>Elements._M_impl._M_start</ValuePointer>
+      </ArrayItems>
+    </Expand>
+  </Type>
+  <Type Name="TArrayView&lt;*&gt;">
+    <DisplayString>{{Num={Elements._M_extent._M_extent_value}}}</DisplayString>
+    <Expand>
+      <ArrayItems>
+        <Size>Elements._M_extent._M_extent_value</Size>
+        <ValuePointer>Elements._M_ptr</ValuePointer>
+      </ArrayItems>
+    </Expand>
+  </Type>
+  <Type Name="TStaticArray&lt;*,*&gt;">
+    <DisplayString>{{Num={$T2}}}</DisplayString>
+    <Expand>
+      <ArrayItems>
+        <Size>$T2</Size>
+        <ValuePointer>Elements._M_elems</ValuePointer>
+      </ArrayItems>
+    </Expand>
+  </Type>
+  <!-- By position, as the debugger of Rider computes wrong addresses for the names inside std::_Hashtable: 3 is the first node, 4 the count -->
+  <Type Name="TMap&lt;*,*&gt;">
+    <DisplayString>{{Num={((unsigned long long*)&amp;Pairs)[4]}}}</DisplayString>
+    <Expand>
+      <LinkedListItems>
+        <Size>((unsigned long long*)&amp;Pairs)[4]</Size>
+        <HeadPointer>((std::__detail::_Hash_node_base**)&amp;Pairs)[3]</HeadPointer>
+        <NextPointer>_M_nxt</NextPointer>
+        <ValueNode>*(std::pair&lt;const $T1,$T2&gt;*)(this + 1)</ValueNode>
+      </LinkedListItems>
+    </Expand>
+  </Type>
+  <Type Name="TSet&lt;*&gt;">
+    <DisplayString>{{Num={((unsigned long long*)&amp;Elements)[4]}}}</DisplayString>
+    <Expand>
+      <LinkedListItems>
+        <Size>((unsigned long long*)&amp;Elements)[4]</Size>
+        <HeadPointer>((std::__detail::_Hash_node_base**)&amp;Elements)[3]</HeadPointer>
+        <NextPointer>_M_nxt</NextPointer>
+        <ValueNode>*($T1*)(this + 1)</ValueNode>
+      </LinkedListItems>
+    </Expand>
+  </Type>
+  <Type Name="std::pair&lt;*,*&gt;">
+    <DisplayString>{first} = {second}</DisplayString>
+  </Type>
+  <Type Name="FString">
+    <DisplayString>{Data._M_dataplus._M_p,[Data._M_string_length]s8}</DisplayString>
+    <StringView>Data._M_dataplus._M_p,[Data._M_string_length]s8</StringView>
+  </Type>
+  <Type Name="FStringView">
+    <DisplayString>{View._M_str,[View._M_len]s8}</DisplayString>
+    <StringView>View._M_str,[View._M_len]s8</StringView>
+  </Type>
+  <Type Name="FName">
+    <DisplayString>{Text}</DisplayString>
+  </Type>
+  <Type Name="TOptional&lt;*&gt;">
+    <DisplayString Condition="!Storage._M_payload._M_engaged">Not set</DisplayString>
+    <DisplayString>{Storage._M_payload._M_payload._M_value}</DisplayString>
+    <Expand>
+      <ExpandedItem Condition="Storage._M_payload._M_engaged">Storage._M_payload._M_payload._M_value</ExpandedItem>
+    </Expand>
+  </Type>
+  <Type Name="TUniquePtr&lt;*&gt;">
+    <DisplayString Condition="*($T1**)this == 0">Empty</DisplayString>
+    <DisplayString>{**($T1**)this}</DisplayString>
+    <Expand>
+      <ExpandedItem Condition="*($T1**)this != 0">*($T1**)this</ExpandedItem>
+    </Expand>
+  </Type>
+  <Type Name="TSharedPtr&lt;*&gt;">
+    <DisplayString Condition="Pointer._M_ptr == 0">Empty</DisplayString>
+    <DisplayString>{*Pointer._M_ptr}</DisplayString>
+    <Expand>
+      <ExpandedItem Condition="Pointer._M_ptr != 0">Pointer._M_ptr</ExpandedItem>
+    </Expand>
+  </Type>
+  <Type Name="TWeakPtr&lt;*&gt;">
+    <DisplayString Condition="Pointer._M_refcount._M_pi == 0">Empty</DisplayString>
+    <DisplayString Condition="Pointer._M_refcount._M_pi-&gt;_M_use_count == 0">Destroyed</DisplayString>
+    <DisplayString>{*Pointer._M_ptr}</DisplayString>
+    <Expand>
+      <ExpandedItem Condition="Pointer._M_refcount._M_pi != 0 &amp;&amp; Pointer._M_refcount._M_pi-&gt;_M_use_count != 0">Pointer._M_ptr</ExpandedItem>
+    </Expand>
+  </Type>
+  <Type Name="FGuid">
+    <DisplayString>{A,xb}-{(unsigned short)(B &gt;&gt; 16),xb}-{(unsigned short)B,xb}-{(unsigned short)(C &gt;&gt; 16),xb}-{(unsigned short)C,xb}{D,xb}</DisplayString>
+  </Type>
+  <Type Name="TResult&lt;void&gt;">
+    <DisplayString Condition="!Error.Storage._M_payload._M_engaged">Ok</DisplayString>
+    <DisplayString>Failed: {Error}</DisplayString>
+  </Type>
+  <Type Name="TResult&lt;*&gt;">
+    <DisplayString Condition="Storage._M_index == 0">{*($T1*)&amp;Storage._M_u._M_first._M_storage}</DisplayString>
+    <DisplayString>Failed: {*(FError*)&amp;Storage._M_u._M_rest._M_first._M_storage}</DisplayString>
+    <Expand>
+      <ExpandedItem Condition="Storage._M_index == 0">*($T1*)&amp;Storage._M_u._M_first._M_storage</ExpandedItem>
+      <ExpandedItem Condition="Storage._M_index != 0">*(FError*)&amp;Storage._M_u._M_rest._M_first._M_storage</ExpandedItem>
+    </Expand>
+  </Type>
+</AutoVisualizer>

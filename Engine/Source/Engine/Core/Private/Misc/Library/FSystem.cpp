@@ -6,6 +6,13 @@
 #include <functional>
 #include <thread>
 
+#if defined(_WIN32)
+    #include <windows.h>
+#else
+    #include <fstream>
+    #include <string>
+#endif
+
 uint64 FSystem::GetMonotonicNanoseconds()
 {
     const std::chrono::steady_clock::duration SinceStart = std::chrono::steady_clock::now().time_since_epoch();
@@ -76,4 +83,22 @@ FString FSystem::GetEnvironmentValue(FStringView Name)
 {
     const char* const Value = std::getenv(FString(Name).GetCStr());
     return FString(Value);
+}
+
+bool FSystem::IsDebuggerAttached()
+{
+#if defined(_WIN32)
+    return IsDebuggerPresent() != 0;
+#else
+    // Linux names the process that traces this one, 0 for none
+    std::ifstream Status = std::ifstream("/proc/self/status");
+    for (std::string Line; std::getline(Status, Line);)
+    {
+        if (Line.starts_with("TracerPid:"))
+        {
+            return Line.find_first_of("123456789") != std::string::npos;
+        }
+    }
+    return false;
+#endif
 }

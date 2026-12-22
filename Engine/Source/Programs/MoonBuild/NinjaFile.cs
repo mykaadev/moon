@@ -65,7 +65,7 @@ class NinjaFile
 
         // Windows allows renaming a running program but not writing it, so the editor can rebuild
         Text.Append($"rule link\n  command = cmd /c \"(if exist $old move /y $old $old.old >nul) && {Toolchain.CppCompiler} {Toolchain.GetFlags(Tree.Configuration)} -o $out @$out.rsp {Toolchain.GetLinkFlags(Tree.Configuration)} $system && (if exist $old.old del /q $old.old >nul 2>nul & ver >nul)\"\n"
-            + "  rspfile = $out.rsp\n  rspfile_content = $in $archives\n  description = Linking $name\n\n");
+            + "  rspfile = $out.rsp\n  rspfile_content = $in $archives $views\n  description = Linking $name\n\n");
         // Every module's shaders may import the engine's: Common, PostProcess and the rest
         string EngineShaders = $"{Tree.Engine.Folder}/Source/Engine/Rendering/Shaders";
         Text.Append($"rule shader\n  command = {Escape(Quote(Toolchain.GetShaderCompiler(Tree.Engine.Folder)))} $in -I {Escape(Quote(EngineShaders))} -target spirv -fvk-use-entrypoint-name -O2 -o $spirv "
@@ -121,7 +121,12 @@ class NinjaFile
         string Waits = string.Concat(Archives.Select(Each => " " + EscapePath(Each)));
         string Files = string.Concat(Archives.Select(Each => " " + Escape(Quote(Each))));
         string System = string.Concat(Linked.SelectMany(Each => Each.System).Distinct().Select(Each => $" -l{Each}"));
-        Text.Append($"build {EscapePath(GetProgram(Unit))}: link{Objects} |{Waits}\n  archives ={Files}\n  system ={System}\n  name = {Unit.FileName}\n  old = {Escape(Quote(GetProgram(Unit).Replace('/', '\\')))}\n"
+
+        // The .pdb carries how to show our types, so every debugger that reads it knows them
+        List<string> Views = Tree.Configuration == Configuration.Shipping ? [] : [.. Linked.Append(Unit).SelectMany(Each => Each.Views)];
+        Waits += string.Concat(Views.Select(Each => " " + EscapePath(Each)));
+        string Shown = string.Concat(Views.Select(Each => " -Xlinker " + Escape(Quote($"-Xlink=-natvis:{Each}"))));
+        Text.Append($"build {EscapePath(GetProgram(Unit))}: link{Objects} |{Waits}\n  archives ={Files}\n  views ={Shown}\n  system ={System}\n  name = {Unit.FileName}\n  old = {Escape(Quote(GetProgram(Unit).Replace('/', '\\')))}\n"
             + $"build {Unit.Name}: phony {EscapePath(GetProgram(Unit))}\n");
     }
 

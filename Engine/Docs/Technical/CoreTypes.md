@@ -293,6 +293,8 @@ ENGINE_CHECK(Target != nullptr);
 ENGINE_CHECKF(Count > 0, "Count must be above 0, not {}.", Count);
 ```
 
+In a debugger, the program stops on the line of the check. A `Debug` build also shows the values that made it fail.
+
 Use checks only for mistakes in code. For a missing file or bad input, use `TResult`.
 
 CAUTION: Shipping builds do not run checks. Do not put code in a check that the game needs.
