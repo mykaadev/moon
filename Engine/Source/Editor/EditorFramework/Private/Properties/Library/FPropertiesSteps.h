@@ -60,6 +60,21 @@ public: // Functions
     /** Adds a list property's row with its count, then its elements one level in */
     static void AddListRows(TArray<FPropertyRowView>& Rows, FPropertyRowView&& Row, const FPropertyGridContext& Context, int32 Depth);
 
+    /** Adds the row of a value of any type, then the properties of its type one level in, as Inner has them */
+    static void AddAnyRows(TArray<FPropertyRowView>& Rows, FPropertyRowView&& Row, FPropertyGridContext Inner, int32 Depth);
+
+    /** What a value of any type holds, in a few words, such as "Heal (Amount 25)" */
+    [[nodiscard]] static FString DescribeAny(const class FAnyValue& Value, const FPropertyGridContext& Context);
+
+    /** The types of Kind, in the order a menu offers them: by category, then by name */
+    [[nodiscard]] static TArray<const struct FKindEntry*> GetTypeChoices(const class FKindInfo& Kind);
+
+    /** Adds the types of Kind to a picker's menu */
+    static void AddTypes(FPropertyPickerView& View, const class FKindInfo& Kind);
+
+    /** Describes the picker of a type: the type's name, and a menu of the types of its kind */
+    static void DescribeTypePicker(FPropertyPickerView& View, const FPropertyRowView& Row);
+
     /** Adds a value's row: read-only, the same for every entity edited together, or not */
     static void AddValueRow(TArray<FPropertyRowView>& Rows, FPropertyRowView&& Row, const FPropertyGridContext& Context);
 

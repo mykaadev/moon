@@ -229,3 +229,16 @@ TEST_CASE("Property text names the keys a type does not have, inside structs and
     CHECK(Unknown == TArray<FString>{"Sped", "Stops[1].Place.Locaton", "Stops[1].Wiat"});
     CHECK(Value.Stops.Num() == 2);
 }
+
+TEST_CASE("A struct in a list on one line keeps values that are its type's defaults, but not its owner's")
+{
+    const FPropertyInfo& Stops = FReflection::GetStruct<FSavedHighRoute>().Properties[0];
+    FSavedHighRoute Route;
+    Route.Stops.SetNum(1);
+    Route.Stops[0].Place.Location = FVector(0.0f, 0.0f, 0.0f);
+    const FString Text = FPropertyText::WriteValue(Stops, &Route.Stops);
+    CHECK(Text == "[{ Place = { Location = [0.0, 0.0, 0.0] } }]");
+    FSavedHighRoute Read;
+    REQUIRE(FPropertyText::ReadValue(Stops, &Read.Stops, Text).IsOk());
+    CHECK(Read.Stops[0].Place.Location == FVector(0.0f, 0.0f, 0.0f));
+}

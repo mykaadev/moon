@@ -1,6 +1,7 @@
 #include "Properties/Library/FPropertyChanges.h"
 
 #include "Commands/AuthoringCommandsTypes.h"
+#include "Reflection/FAnyValue.h"
 #include "Reflection/Library/FReflection.h"
 
 TArray<float> FPropertyChanges::GetNumbers(const FPropertyTarget& Target)
@@ -74,6 +75,17 @@ void FPropertyChanges::Copy(const FPropertyChange& Change, const FPropertyTarget
     SetNumbers(To, Theirs);
 }
 
+bool FPropertyChanges::IsMixed(const FPropertyInfo& Property, const void* Object, const void* Other)
+{
+    if (Property.Type == EPropertyType::AnyOf)
+    {
+        const FAnyValue& Value = Property.GetValue<FAnyValue>(Object);
+        const FAnyValue& Theirs = Property.GetValue<FAnyValue>(Other);
+        return Value.GetStruct() != Theirs.GetStruct() || Value.GetKeptText() != Theirs.GetKeptText();
+    }
+    return !FReflection::IsEqual(Property, Object, Other);
+}
+
 TArray<FString> FPropertyChanges::FindMixed(const FStructInfo& Struct, const void* Object, TArrayView<const void* const> Others)
 {
     TArray<FString> Paths;
@@ -98,6 +110,13 @@ void FPropertyChanges::AddMixed(TArray<FString>& Paths, FStringView Prefix, cons
         {
             AddMixed(Paths, FString::Format("{}.", Path), *Property.Struct,
                 Property.GetAddress(const_cast<void*>(Object)), Property.GetAddress(const_cast<void*>(Other)));
+            continue;
+        }
+        if (Property.Type == EPropertyType::AnyOf && !IsMixed(Property, Object, Other))
+        {
+            // Both hold one type, so only its properties differ
+            const FAnyValue& Value = Property.GetValue<FAnyValue>(Object);
+            AddMixed(Paths, FString::Format("{}.", Path), *Value.GetStruct(), Value.GetAddress(), Property.GetValue<FAnyValue>(Other).GetAddress());
             continue;
         }
         Paths.AddUnique(Path);

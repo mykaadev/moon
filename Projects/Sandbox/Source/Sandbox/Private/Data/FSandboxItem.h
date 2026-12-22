@@ -3,6 +3,7 @@
 #include "Assets/FAssetId.h"
 #include "Assets/FAssetsAssetTypes.h"
 #include "CoreMinimal.h"
+#include "Data/SandboxItemEffects.h"
 #include "Reflection/Library/FReflection.h"
 
 // How often an item is found
@@ -59,4 +60,8 @@ struct FSandboxItem final
     /** Other names of it */
     MPROPERTY(EditAnywhere)
     TArray<FString> OtherNames;
+
+    /** What it does when it is used, each an effect of any type */
+    MPROPERTY(EditAnywhere)
+    TArray<TAnyOf<FSandboxItemEffect>> OnUse;
 };

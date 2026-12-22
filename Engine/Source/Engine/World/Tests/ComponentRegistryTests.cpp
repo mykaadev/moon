@@ -1,5 +1,6 @@
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
+#include "DataFiles/Library/FDataFiles.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "World/FEntityRef.h"
 #include "World/MWorld.h"
@@ -94,4 +95,38 @@ TEST_CASE("Entity references inside a list of structs follow the ids they map to
     CHECK(Holder.GetComponent<FRegistryTestLinksComponent>().Links[0].Target.Id == New);
     CHECK_FALSE(Holder.GetComponent<FRegistryTestLinksComponent>().Links[1].Target.IsSet());
     CHECK(Holder.GetComponent<FRegistryTestLinksComponent>().Links[2].Target.Id == Other);
+}
+
+TEST_CASE("Entity references inside values of any type follow the ids they map to")
+{
+    MComponentRegistry Types;
+    Types.Register<FRegistryTestActsComponent>();
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const FEntityId Old = FEntityId::New();
+    const FEntityId New = FEntityId::New();
+    const MEntity Holder = World->CreateEntity("Holder");
+    FRegistryTestActsComponent& Acts = Holder.AddComponent<FRegistryTestActsComponent>();
+    Acts.Then.SetNum(2);
+    TMap<FEntityId, FEntityId> Ids;
+    Ids.Add(Old, New);
+    CHECK_FALSE(Types.HasReferencesTo(Holder, Ids));
+
+    Holder.EditComponent<FRegistryTestActsComponent>().First.Set<FRegistryTestGoTo>().Target.Id = Old;
+    Holder.EditComponent<FRegistryTestActsComponent>().Then[1].Set<FRegistryTestGoTo>().Target.Id = Old;
+    CHECK(Types.HasReferencesTo(Holder, Ids));
+    Types.RemapReferences(Holder, Ids);
+    const FRegistryTestActsComponent& Changed = Holder.GetComponent<FRegistryTestActsComponent>();
+    CHECK(Changed.First.Find<FRegistryTestGoTo>()->Target.Id == New);
+    CHECK_FALSE(Changed.Then[0].IsSet());
+    CHECK(Changed.Then[1].Find<FRegistryTestGoTo>()->Target.Id == New);
+}
+
+TEST_CASE("A data file with a value of an unknown type is read, and written again as it was")
+{
+    const FStructInfo& Struct = FReflection::GetStruct<FRegistryTestActsComponent>();
+    const FString Text = FString::Format("[{}]\nFirst = {{ Type = \"Jump\", Height = 2.5 }}\n", MComponentRegistry::GetKey(Struct));
+    FRegistryTestActsComponent Acts;
+    REQUIRE(FDataFiles::Read(Struct, &Acts, Text, "Acts").IsOk());
+    CHECK_FALSE(Acts.First.IsSet());
+    CHECK(FDataFiles::Write(Struct, &Acts, Text) == Text);
 }

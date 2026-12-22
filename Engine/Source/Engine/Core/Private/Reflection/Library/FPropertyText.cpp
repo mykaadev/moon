@@ -1,5 +1,6 @@
 #include "Reflection/Library/FPropertyText.h"
 
+#include "Reflection/FAnyValue.h"
 #include "Toml/FTomlNode.h"
 #include "Toml/Library/FTomlWriter.h"
 
@@ -186,8 +187,102 @@ public: // Functions
             return MakeError("{} must be a table of values.", Key);
         case EPropertyType::List:
             return ReadList(*Property.List, Value, Node, Key, OutUnknownKeys);
+        case EPropertyType::AnyOf:
+            ReadAny(*Property.Kind, *static_cast<FAnyValue*>(Value), Node, Key, OutUnknownKeys);
+            return {};
         }
         return {};
+    }
+
+    /** Reads a value of a type of Kind from Node into Value, which keeps the text of what it cannot read */
+    static void ReadAny(const FKindInfo& Kind, FAnyValue& Value, const FTomlNode& Node, FStringView Key, TArray<FString>* OutUnknownKeys)
+    {
+        Value.Reset();
+        const FString Text = WriteKept(Node);
+        const TOptional<FString> TypeName = Node[FKindEntry::TypeKey].GetString();
+        if (!TypeName.IsSet())
+        {
+            if (!Node.IsTable() || !Node.GetKeys().IsEmpty())
+            {
+                Value.Keep(Text, "needs a table with a Type in quotes, such as { Type = \"Name\" }");
+            }
+            return;
+        }
+        const FKindEntry* const Entry = Kind.Find(*TypeName);
+        if (Entry == nullptr)
+        {
+            Value.Keep(Text, FString::Format("names the type '{}', which {} does not have", *TypeName, Kind.GetBase().DisplayName));
+            return;
+        }
+
+        // A bad value loses the object, but not the text, and not what is around it in the file
+        const FStructInfo& Struct = *Entry->Type->Struct;
+        TArray<FString> Unknown;
+        Value.SetType(*Entry->Type);
+        if (const TResult<void> Read = ReadProperties(Struct, Value.GetAddress(), Node, "", &Unknown); Read.IsError())
+        {
+            Value.Reset();
+            Value.Keep(Text, FString::Format("cannot read its {}: {}", Struct.DisplayName, Read.GetError().Message.LeftChop(1)));
+            return;
+        }
+        TArray<FString> Kept;
+        TArray<FString> Names;
+        KeepUnknown(Struct, Node, "", Kept, Names);
+        if (!Kept.IsEmpty())
+        {
+            Value.Keep(FString::Join(Kept, ", "), FString::Format("has '{}', which {} does not have", FString::Join(Names, "', '"), Struct.DisplayName));
+        }
+
+        // The keys of an element of a list have no place to be kept in
+        for (const FString& Name : Unknown)
+        {
+            if (OutUnknownKeys != nullptr && Name.Contains("["))
+            {
+                OutUnknownKeys->Add(FString::Format("{}.{}", Key, Name));
+            }
+        }
+    }
+
+    /** Adds the text and the name of each key in Table that Struct lacks, also inside its structs */
+    static void KeepUnknown(const FStructInfo& Struct, const FTomlNode& Table, FStringView Prefix, TArray<FString>& OutTexts, TArray<FString>& OutNames)
+    {
+        for (const FString& Name : Table.GetKeys())
+        {
+            const FPropertyInfo* const Property = Struct.Properties.FindByPredicate([&Name](const FPropertyInfo& Each)
+            {
+                return Each.Name == Name || (!Each.Redirect.IsEmpty() && Each.Redirect == Name);
+            });
+            const FString Key = FString::Format("{}{}", Prefix, FTomlWriter::Key(Name));
+            if (Property == nullptr && Key != FKindEntry::TypeKey)
+            {
+                OutTexts.Add(FString::Format("{} = {}", Key, Table[Name].ToText()));
+                OutNames.Add(Key);
+            }
+            else if (Property != nullptr && Property->Type == EPropertyType::Struct)
+            {
+                KeepUnknown(*Property->Struct, Table[Name], FString::Format("{}.", FTomlWriter::Key(Property->Name)), OutTexts, OutNames);
+            }
+        }
+    }
+
+    /** Node as text on one line, with the name of its type first */
+    [[nodiscard]] static FString WriteKept(const FTomlNode& Node)
+    {
+        const FTomlNode Type = Node[FKindEntry::TypeKey];
+        if (!Type.IsValid())
+        {
+            return Node.ToText();
+        }
+        TArray<FString> Values;
+        Values.Add(FString::Format("{} = {}", FKindEntry::TypeKey, Type.ToText()));
+        for (const FString& Key : Node.GetKeys())
+        {
+            if (Key != FKindEntry::TypeKey)
+            {
+                Values.Add(FString::Format("{} = {}", FTomlWriter::Key(Key), Node[Key].ToText()));
+            }
+        }
+        return FString::Format("{{ {} }}", FString::Join(Values, ", "));
     }
 
     /** Replaces the elements of Value, a list of List's elements, with those of the array Node */
@@ -286,24 +381,128 @@ void FPropertyText::WriteProperties(const FStructInfo& Struct, const void* Objec
             }
             continue;
         }
-        Out.Append(FString::Format("{} = {}\n", Key, WriteValue(Property, Value)));
+        if (List != nullptr && List->Element.Type == EPropertyType::AnyOf && Count > 0)
+        {
+            // One element a line, so a change of one element is a change of one line
+            Out.Append(FString::Format("{} = [\n", Key));
+            for (int32 Index = 0; Index < Count; ++Index)
+            {
+                Out.Append(FString::Format("    {},\n", WriteValue(List->Element, List->GetElement(const_cast<void*>(Value), Index), bForSaveGame)));
+            }
+            Out.Append("]\n");
+            continue;
+        }
+        Out.Append(FString::Format("{} = {}\n", Key, WriteValue(Property, Value, bForSaveGame)));
     }
 }
 
 FString FPropertyText::WriteInlineTable(const FStructInfo& Struct, const void* Object)
 {
+    return WriteInlineTable(Struct, Object, Struct.Defaults, true);
+}
+
+FString FPropertyText::WriteInlineTable(const FStructInfo& Struct, const void* Object, const void* Defaults, bool bForSaveGame)
+{
     TArray<FString> Values;
     for (const FPropertyInfo& Property : Struct.Properties)
     {
-        if (!Property.bTransient && !FReflection::IsEqual(Property, Object, Struct.Defaults))
+        if (Property.bTransient || (Property.bSaveGame && !bForSaveGame) || FReflection::IsEqual(Property, Object, Defaults))
         {
-            Values.Add(FString::Format("{} = {}", Property.Name, WriteValue(Property, Property.GetAddress(const_cast<void*>(Object)))));
+            continue;
         }
+        const void* const Value = Property.GetAddress(const_cast<void*>(Object));
+        Values.Add(FString::Format("{} = {}", Property.Name, Property.Type == EPropertyType::Struct
+                ? WriteInlineTable(*Property.Struct, Value, Property.GetAddress(const_cast<void*>(Defaults)), bForSaveGame)
+                : WriteValue(Property, Value, bForSaveGame)));
     }
     return Values.IsEmpty() ? FString("{}") : FString::Format("{{ {} }}", FString::Join(Values, ", "));
 }
 
-FString FPropertyText::WriteValue(const FPropertyInfo& Property, const void* Value)
+void FPropertyText::AddInlineValues(const FStructInfo& Struct, const void* Object, const void* Defaults, FStringView Prefix, bool bForSaveGame, TArray<FString>& OutValues)
+{
+    for (const FPropertyInfo& Property : Struct.Properties)
+    {
+        if (Property.bTransient || (Property.bSaveGame && !bForSaveGame) || FReflection::IsEqual(Property, Object, Defaults))
+        {
+            continue;
+        }
+        const void* const Value = Property.GetAddress(const_cast<void*>(Object));
+        const FString Key = FString::Format("{}{}", Prefix, Property.Name);
+        if (Property.Type == EPropertyType::Struct)
+        {
+            AddInlineValues(*Property.Struct, Value, Property.GetAddress(const_cast<void*>(Defaults)), FString::Format("{}.", Key), bForSaveGame, OutValues);
+        }
+        else
+        {
+            OutValues.Add(FString::Format("{} = {}", Key, WriteValue(Property, Value, bForSaveGame)));
+        }
+    }
+}
+
+FString FPropertyText::WriteAny(const FKindInfo& Kind, const FAnyValue& Value, bool bForSaveGame)
+{
+    if (!Value.IsSet())
+    {
+        return Value.GetKeptText().IsEmpty() ? FString("{}") : Value.GetKeptText();
+    }
+    const FStructInfo& Struct = *Value.GetStruct();
+    const FKindEntry* const Entry = Kind.FindByStruct(Struct);
+    ENGINE_CHECKF(Entry != nullptr, "{} is written as a type of {}, but no module registered it. Register it with MKindRegistry.", Struct.Name, Kind.GetBase().Name);
+    TArray<FString> Values;
+    Values.Add(FString::Format("{} = {}", FKindEntry::TypeKey, Quote(Entry != nullptr ? Entry->Name : Struct.Name)));
+    AddInlineValues(Struct, Value.GetAddress(), Struct.Defaults, "", bForSaveGame, Values);
+    if (!Value.GetKeptText().IsEmpty())
+    {
+        Values.Add(Value.GetKeptText());
+    }
+    return FString::Format("{{ {} }}", FString::Join(Values, ", "));
+}
+
+TArray<FPropertyProblem> FPropertyText::FindProblems(const FStructInfo& Struct, const void* Object, FStringView Path)
+{
+    TArray<FPropertyProblem> Problems;
+    for (const FPropertyInfo& Property : Struct.Properties)
+    {
+        const FString Key = Path.IsEmpty() ? Property.Name : FString::Format("{}.{}", Path, Property.Name);
+        Problems.Append(FindProblems(Property, Property.GetAddress(const_cast<void*>(Object)), Key));
+    }
+    return Problems;
+}
+
+TArray<FPropertyProblem> FPropertyText::FindProblems(const FPropertyInfo& Property, const void* Value, FStringView Path)
+{
+    TArray<FPropertyProblem> Problems;
+    if (Property.Type == EPropertyType::Struct)
+    {
+        Problems = FindProblems(*Property.Struct, Value, Path);
+    }
+    else if (Property.Type == EPropertyType::List)
+    {
+        for (int32 Index = 0; Index < Property.List->GetNum(Value); ++Index)
+        {
+            const void* const Element = Property.List->GetElement(const_cast<void*>(Value), Index);
+            Problems.Append(FindProblems(Property.List->Element, Element, FString::Format("{}[{}]", Path, Index)));
+        }
+    }
+    else if (Property.Type == EPropertyType::AnyOf)
+    {
+        const FAnyValue& Any = *static_cast<const FAnyValue*>(Value);
+        if (!Any.GetProblem().IsEmpty())
+        {
+            FPropertyProblem Problem;
+            Problem.Path = FString(Path);
+            Problem.Message = Any.GetProblem();
+            Problems.Add(MoveTemp(Problem));
+        }
+        if (Any.IsSet())
+        {
+            Problems.Append(FindProblems(*Any.GetStruct(), Any.GetAddress(), Path));
+        }
+    }
+    return Problems;
+}
+
+FString FPropertyText::WriteValue(const FPropertyInfo& Property, const void* Value, bool bForSaveGame)
 {
     switch (Property.Type)
     {
@@ -347,16 +546,18 @@ FString FPropertyText::WriteValue(const FPropertyInfo& Property, const void* Val
         return Found != IndexNone ? Quote(Property.Enum->Names[Found]) : FString::Format("{}", Number);
     }
     case EPropertyType::Struct:
-        return WriteInlineTable(*Property.Struct, Value);
+        return WriteInlineTable(*Property.Struct, Value, Property.Struct->Defaults, bForSaveGame);
     case EPropertyType::List:
     {
         TArray<FString> Elements;
         for (int32 Index = 0; Index < Property.List->GetNum(Value); ++Index)
         {
-            Elements.Add(WriteValue(Property.List->Element, Property.List->GetElement(const_cast<void*>(Value), Index)));
+            Elements.Add(WriteValue(Property.List->Element, Property.List->GetElement(const_cast<void*>(Value), Index), bForSaveGame));
         }
         return FString::Format("[{}]", FString::Join(Elements, ", "));
     }
+    case EPropertyType::AnyOf:
+        return WriteAny(*Property.Kind, *static_cast<const FAnyValue*>(Value), bForSaveGame);
     }
     return FString();
 }

@@ -161,47 +161,10 @@ FString FSceneText::WriteTableValues(const FTomlNode& Table, FStringView Prefix,
         }
         else if (!Value.IsTable())
         {
-            Text.Append(FString::Format("{} = {}\n", Key, WriteNode(Value)));
+            Text.Append(FString::Format("{} = {}\n", Key, Value.ToText()));
         }
     }
     return Text;
-}
-
-FString FSceneText::WriteNode(const FTomlNode& Node)
-{
-    if (Node.IsTable())
-    {
-        TArray<FString> Values;
-        for (const FString& Key : Node.GetKeys())
-        {
-            Values.Add(FString::Format("{} = {}", FTomlWriter::Key(Key), WriteNode(Node[Key])));
-        }
-        return FString::Format("{{ {} }}", FString::Join(Values, ", "));
-    }
-    if (Node.IsArray())
-    {
-        TArray<FString> Items;
-        for (const FTomlNode& Item : Node.GetItems())
-        {
-            Items.Add(WriteNode(Item));
-        }
-        return FString::Format("[{}]", FString::Join(Items, ", "));
-    }
-    if (const TOptional<bool> Switch = Node.GetBool())
-    {
-        return FTomlWriter::Bool(*Switch);
-    }
-    if (const TOptional<int64> Whole = Node.GetInteger())
-    {
-        return FTomlWriter::Integer(*Whole);
-    }
-    if (const TOptional<double> Number = Node.GetNumber())
-    {
-        // TOML reads a number without a point or an exponent as a whole number
-        const FString Text = FString::Format("{}", *Number);
-        return Text.Contains(".") || Text.Contains("e") || Text.Contains("n") ? Text : Text + ".0";
-    }
-    return FTomlWriter::String(Node.GetString().Get(FString()));
 }
 
 TResult<MEntity> FSceneText::ReadObject(MWorld& World, const MComponentRegistry& Types, FStringView Object, MPrefabLibrary* Prefabs, FString& OutParent)
@@ -292,6 +255,10 @@ TResult<void> FSceneText::ReadComponents(MEntity Entity, const MComponentRegistr
         for (const FString& UnknownKey : Unknown)
         {
             FLog::Warning(FScene::LogScene, "'{}' has '{}.{}', which {} does not have. The value is ignored; check its spelling.", Entity.GetName(), Key, UnknownKey, Part->Type->Struct->DisplayName);
+        }
+        for (const FPropertyProblem& Problem : FPropertyText::FindProblems(*Part->Type->Struct, Part->Object, Key))
+        {
+            FLog::Warning(FScene::LogScene, "'{}': {} {}. It has no effect; saving the scene keeps it.", Entity.GetName(), Problem.Path, Problem.Message);
         }
     }
     Entity.MarkChanged();

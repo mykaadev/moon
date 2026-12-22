@@ -34,6 +34,10 @@ TResult<void> FDataFiles::Read(const FStructInfo& Struct, void* OutValues, FStri
     {
         FLog::Warning(LogDataFiles, "'{}' has '{}', which {} does not have. The value is ignored; check its spelling.", Name, Key, Struct.DisplayName);
     }
+    for (const FPropertyProblem& Problem : FPropertyText::FindProblems(Struct, OutValues))
+    {
+        FLog::Warning(LogDataFiles, "'{}': {} {}. It has no effect; saving the file keeps it.", Name, Problem.Path, Problem.Message);
+    }
     return {};
 }
 

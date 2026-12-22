@@ -4,6 +4,7 @@
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "Reflection/FAnyValue.h"
 #include "Reflection/Library/FPropertyText.h"
 
 void FWorldCommands::Register(MCommands& Commands, const FAuthoringCommandContext& Context)
@@ -119,15 +120,33 @@ TResult<FPropertyTarget> FWorldCommands::FindProperty(const FStructInfo& Struct,
         }
         if (Index + 1 < Names.Num())
         {
-            if (Target.Property->Type != EPropertyType::Struct)
-            {
-                return MakeError("{} holds no properties of its own.", Name);
-            }
-            Target.Object = Target.Property->GetAddress(Target.Object);
-            Target.Owner = Target.Property->Struct;
+            ENGINE_RETURN_IF_ERROR(EnterProperty(Target, Name));
         }
     }
     return Target;
+}
+
+TResult<void> FWorldCommands::EnterProperty(FPropertyTarget& Target, FStringView Name)
+{
+    void* const Value = Target.Property->GetAddress(Target.Object);
+    if (Target.Property->Type == EPropertyType::Struct)
+    {
+        Target.Object = Value;
+        Target.Owner = Target.Property->Struct;
+        return {};
+    }
+    if (Target.Property->Type != EPropertyType::AnyOf)
+    {
+        return MakeError("{} holds no properties of its own.", Name);
+    }
+    FAnyValue& Any = *static_cast<FAnyValue*>(Value);
+    if (!Any.IsSet())
+    {
+        return MakeError("{} holds nothing. Give it a type first, such as {{ Type = \"Name\" }}.", Name);
+    }
+    Target.Object = Any.GetAddress();
+    Target.Owner = Any.GetStruct();
+    return {};
 }
 
 TResult<void> FWorldCommands::EnterElement(FPropertyTarget& Target, FStringView Name, int32 Element)

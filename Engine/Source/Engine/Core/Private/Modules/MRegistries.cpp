@@ -1,12 +1,14 @@
 #include "Modules/MRegistries.h"
 
 #include "Commands/MCommands.h"
+#include "Modules/MKindRegistry.h"
 #include "Settings/MSettings.h"
 
 MRegistries::MRegistries()
 {
     AddRegistry<MCommands>();
     AddRegistry<MSettings>();
+    AddRegistry<MKindRegistry>();
 }
 
 MRegistries::~MRegistries()

@@ -189,8 +189,18 @@ TResult<FCommandResult> MWorldCommandRunner::SetProperty(const MCommandArguments
     const FString Old = bStruct ? FString() : FPropertyText::WriteValue(Property, Value);
     const TResult<FString> Text = GetValueText(Property, Arguments.GetArgument("value"));
     ENGINE_RETURN_IF_ERROR(Text);
+    const TArray<FPropertyProblem> Before = FPropertyText::FindProblems(Property, Value, Path);
     const TResult<void> Read = FPropertyText::ReadValue(Property, Value, *Text);
-    const TResult<void> Kept = Read.IsError() ? Read : FWorldCommands::CheckLimits(Property, Value, Path);
+    TResult<void> Kept = Read.IsError() ? Read : FWorldCommands::CheckLimits(Property, Value, Path);
+    if (Kept.IsOk())
+    {
+        // Text that a file held may stay, but a command adds none that nothing can read
+        const TArray<FPropertyProblem> After = FPropertyText::FindProblems(Property, Value, Path);
+        if (After.Num() > Before.Num())
+        {
+            Kept = MakeError("{} {}.", After.Last().Path, After.Last().Message);
+        }
+    }
     if (Kept.IsError())
     {
         if (!bStruct)

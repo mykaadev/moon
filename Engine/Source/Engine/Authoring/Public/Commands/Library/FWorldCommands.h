@@ -81,6 +81,9 @@ public: // Functions
     [[nodiscard]] static FCommandInput GetEntitiesInput();
 
 private: // Functions
+    /** Points Target, whose property is a struct or a value of any type called Name, into that value */
+    [[nodiscard]] static TResult<void> EnterProperty(FPropertyTarget& Target, FStringView Name);
+
     /** Points Target, whose property is a list called Name, at the list's element number Element */
     [[nodiscard]] static TResult<void> EnterElement(FPropertyTarget& Target, FStringView Name, int32 Element);
 };

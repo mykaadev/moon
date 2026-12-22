@@ -4,6 +4,7 @@
 #include "Commands/Library/FWorldCommands.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
+#include "Reflection/FAnyValue.h"
 #include "Reflection/Library/FReflection.h"
 #include "World/FEntityRef.h"
 
@@ -67,8 +68,17 @@ void FSceneProblems::FindInValue(MEntity Entity, const FPropertyInfo& Property, 
         return;
     }
 
-    // A reference that points at nothing; the fix sets it back to its default
+    // A reference that points at nothing, or text that no type can read; the fix sets it back to its default
     FString Message;
+    if (Property.Type == EPropertyType::AnyOf)
+    {
+        const FAnyValue& Any = *static_cast<const FAnyValue*>(Value);
+        Message = Any.GetProblem().IsEmpty() ? FString() : Any.GetProblem() + ".";
+        if (Any.IsSet())
+        {
+            FindInProperties(Entity, *Any.GetStruct(), Any.GetAddress(), Path, Assets, Problems);
+        }
+    }
     if (Property.Type == EPropertyType::AssetId && Property.ToText != nullptr)
     {
         const FString Id = Property.ToText(Value);

@@ -1,0 +1,51 @@
+# An item's effects are values of any type: the plus asks for the type, and each type has values of its own
+asset.duplicate --asset=Items/Crystal --folder=Content/Trial
+asset.view Trial/Crystal
+script.wait --frames=12
+capture.screenshot --file=ItemEffects/Start.png --panel=Asset.Trial/Crystal
+script.wait --frames=4
+# The plus of the list opens the types, by group
+script.mouse --panel=Asset.Trial/Crystal --at=1858,470
+script.wait --frames=6
+capture.screenshot --file=ItemEffects/Types.png --panel=window
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/Crystal --at=1860,574
+script.wait --frames=10
+script.expect --asset=Trial/Crystal --holds=    { Type = "Warm" },
+capture.screenshot --file=ItemEffects/Added.png --panel=Asset.Trial/Crystal
+edit.undo
+script.wait --frames=10
+script.expect --asset=Trial/Crystal --holds=    { Type = "Warm" }, --missing
+# Another type for the first effect
+script.mouse --panel=Asset.Trial/Crystal --at=1815,493
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/Crystal --at=1840,598
+script.wait --frames=10
+script.expect --asset=Trial/Crystal --holds=    { Type = "Heal" },
+script.expect --asset=Trial/Crystal --holds=PlaySound --missing
+edit.undo
+script.wait --frames=10
+script.expect --asset=Trial/Crystal --holds={ Type = "PlaySound", Sound =
+# A closed effect says what is in it
+script.mouse --panel=Asset.Trial/Crystal --at=1640,493
+script.wait --frames=6
+capture.screenshot --file=ItemEffects/Closed.png --panel=Asset.Trial/Crystal
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/Crystal --at=1662,493 --do=right
+script.wait --frames=6
+capture.screenshot --file=ItemEffects/Menu.png --panel=window
+script.wait --frames=4
+# Duplicate
+script.mouse --panel=Asset.Trial/Crystal --at=1718,534
+script.wait --frames=10
+capture.screenshot --file=ItemEffects/Twice.png --panel=Asset.Trial/Crystal
+script.wait --frames=4
+edit.undo
+script.wait --frames=10
+# Two items at once
+asset.editTogether --asset=Trial/Crystal,Items/Iron
+script.wait --frames=12
+capture.screenshot --file=ItemEffects/Together.png --panel=Editor.SharedProperties
+script.wait --frames=4
+folder.delete --folder=Content/Trial --force
+script.wait --frames=10

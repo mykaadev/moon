@@ -34,6 +34,9 @@ public: // Functions
     /** What a picker row shows, and the menu of choices; make it only while the menu is open */
     [[nodiscard]] static FPropertyPickerView DescribePicker(const FPropertyRowView& Row, const FPropertyGridContext& Context);
 
+    /** The menu of types that a list row of values of any type can add */
+    [[nodiscard]] static FPropertyPickerView DescribeTypes(const FPropertyRowView& Row);
+
     /** True when the row is an asset field that takes the asset whose id is Payload: one of its type */
     [[nodiscard]] static bool CanDrop(const FPropertyRowView& Row, const FPropertyGridContext& Context, FStringView Payload);
 
@@ -74,6 +77,18 @@ public: // Functions
 
     /** Adds a default element at the end of a list row's list, after OnBeforeEdit */
     static bool AppendElement(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit);
+
+    /** Adds an element of the type at Index of DescribeTypes at the end of a list row's list; false for no such type */
+    static bool AppendType(const FPropertyRowView& Row, int32 Index, const FPropertyEditFunction& OnBeforeEdit);
+
+    /** Adds a copy of an element row's element after it */
+    static bool DuplicateElement(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit);
+
+    /** True when Text is a value of any type that the list of an element row can hold */
+    [[nodiscard]] static bool CanPasteElement(const FPropertyRowView& Row, FStringView Text);
+
+    /** Adds the value that Text holds after an element row's element; false when the list cannot hold it */
+    static bool PasteElement(const FPropertyRowView& Row, FStringView Text, const FPropertyEditFunction& OnBeforeEdit);
 
     /** Removes an element row's element from its list */
     static bool RemoveElement(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit);

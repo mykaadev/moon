@@ -4,7 +4,9 @@
 #include "Assets/MAssetRegistry.h"
 #include "Components/MComponentRegistry.h"
 #include "Properties/Library/FProperties.h"
+#include "Reflection/FAnyValue.h"
 #include "Reflection/Library/FPropertyText.h"
+#include "Toml/FTomlNode.h"
 #include "World/FEntityRef.h"
 #include "World/MWorld.h"
 
@@ -32,8 +34,21 @@ bool FPropertiesSteps::IsShown(
     {
         return false;
     }
-    return Context.Search.IsEmpty() || Property.DisplayName.Contains(Context.Search, ECaseSensitivity::Insensitive)
-        || Property.Category.Contains(Context.Search, ECaseSensitivity::Insensitive);
+    if (Context.Search.IsEmpty() || Property.DisplayName.Contains(Context.Search, ECaseSensitivity::Insensitive)
+        || Property.Category.Contains(Context.Search, ECaseSensitivity::Insensitive))
+    {
+        return true;
+    }
+
+    // A value of any type shows for a property of its type too
+    const FAnyValue* const Any = Property.Type == EPropertyType::AnyOf ? &Property.GetValue<FAnyValue>(Object) : nullptr;
+    if (Any == nullptr || !Any->IsSet())
+    {
+        return false;
+    }
+    FPropertyGridContext Inner = MakeInnerContext(Property, Context);
+    Inner.bChangedOnly = false;
+    return FProperties::HasShown(*Any->GetStruct(), Any->GetAddress(), Inner);
 }
 
 TArray<MEntity> FPropertiesSteps::GetEntityChoices(const FPropertyInfo& Property, const FPropertyGridContext& Context)
@@ -85,6 +100,10 @@ FString FPropertiesSteps::DescribeReadOnly(const FPropertyInfo& Property, const 
     {
         const MEntity Entity = Context.World != nullptr ? static_cast<const FEntityRef*>(Value)->Resolve(*Context.World) : MEntity();
         return Entity.IsValid() ? FString(Entity.GetName()) : FString("None");
+    }
+    if (Property.Type == EPropertyType::AnyOf)
+    {
+        return DescribeAny(*static_cast<const FAnyValue*>(Value), Context);
     }
     return FPropertyText::WriteValue(Property, Value);
 }
@@ -148,6 +167,7 @@ float FPropertiesSteps::GetColumnWidth(const FPropertyInfo& Property)
     case EPropertyType::Vector2:
     case EPropertyType::String:
     case EPropertyType::EntityRef:
+    case EPropertyType::AnyOf:
         return 150.0f;
     case EPropertyType::Vector:
     case EPropertyType::Rotation:
@@ -195,6 +215,15 @@ void FPropertiesSteps::AddElementRows(TArray<FPropertyRowView>& Rows, FStringVie
     Row.List = &List;
     Row.ListValue = ListValue;
     Row.ListPath = FString(ListPath);
+    FPropertyGridContext Inner = Context;
+    Inner.HiddenProperty = {};
+    Inner.Search = {};
+    Inner.Base = nullptr;
+    if (List.Element.Type == EPropertyType::AnyOf)
+    {
+        AddAnyRows(Rows, MoveTemp(Row), MoveTemp(Inner), Depth);
+        return;
+    }
     if (List.Element.Type != EPropertyType::Struct)
     {
         Rows.Add(MoveTemp(Row));
@@ -208,10 +237,6 @@ void FPropertiesSteps::AddElementRows(TArray<FPropertyRowView>& Rows, FStringVie
     const FString InnerPrefix = FString::Format("{}.", Row.Path);
     const FString InnerId = Row.Id;
     Rows.Add(MoveTemp(Row));
-    FPropertyGridContext Inner = Context;
-    Inner.HiddenProperty = {};
-    Inner.Search = {};
-    Inner.Base = nullptr;
     AddRows(Rows, InnerId, InnerPrefix, *List.Element.Struct, Element, Inner, Depth + 1);
 }
 
@@ -247,6 +272,120 @@ void FPropertiesSteps::AddListRows(TArray<FPropertyRowView>& Rows, FPropertyRowV
     {
         AddElementRows(Rows, ListId, ListPath, List, ListValue, Index, Context, Depth + 1);
     }
+}
+
+void FPropertiesSteps::AddAnyRows(TArray<FPropertyRowView>& Rows, FPropertyRowView&& Row, FPropertyGridContext Inner, int32 Depth)
+{
+    FAnyValue& Value = *static_cast<FAnyValue*>(Row.Value);
+    Row.Type = EPropertyRow::AnyOf;
+    Row.Text = DescribeAny(Value, Inner);
+    const FString InnerPrefix = FString::Format("{}.", Row.Path);
+    const FString InnerId = Row.Id;
+    const int32 Place = Rows.Num();
+    FPropertyRowView Kept = Row;
+    Rows.Add(MoveTemp(Row));
+    if (!Value.GetProblem().IsEmpty())
+    {
+        Kept.Type = EPropertyRow::ReadOnly;
+        Kept.Label = FString("Kept as Text");
+        Kept.Tooltip = FString::Format("The file {}. This text has no effect, but saving writes it back.", Value.GetProblem());
+        Kept.Id = FString::Format("{}.Kept", InnerId);
+        Kept.Text = Value.GetKeptText();
+        Kept.Depth = Depth + 1;
+        Kept.ElementIndex = IndexNone;
+        Rows.Add(MoveTemp(Kept));
+    }
+    if (Value.IsSet())
+    {
+        // The values compare with those of a base only when it holds the same type
+        const FAnyValue* const Base = static_cast<const FAnyValue*>(Inner.Base);
+        Inner.Base = Base != nullptr && Base->GetStruct() == Value.GetStruct() ? Base->GetAddress() : nullptr;
+        AddRows(Rows, InnerId, InnerPrefix, *Value.GetStruct(), Value.GetAddress(), Inner, Depth + 1);
+    }
+    Rows[Place].bFolds = Rows.Num() > Place + 1;
+}
+
+FString FPropertiesSteps::DescribeAny(const FAnyValue& Value, const FPropertyGridContext& Context)
+{
+    if (!Value.IsSet())
+    {
+        return Value.GetKeptText().IsEmpty()
+            ? FString("None")
+            : FTomlNode::ParseValue(Value.GetKeptText())[FKindEntry::TypeKey].GetString().Get(FString("Unreadable"));
+    }
+
+    // The first two values that say something short
+    static constexpr int32 MaxValues = 2;
+    static constexpr int32 MaxLength = 24;
+    const FStructInfo& Struct = *Value.GetStruct();
+    TArray<FString> Values;
+    for (const FPropertyInfo& Property : Struct.Properties)
+    {
+        const bool bPlain = Property.Type != EPropertyType::Struct && Property.Type != EPropertyType::List && Property.Type != EPropertyType::Curve;
+        if (!bPlain || !Property.bVisible || Values.Num() == MaxValues || FReflection::IsDefault(Struct, Property, Value.GetAddress()))
+        {
+            continue;
+        }
+        const void* const Address = Property.GetAddress(const_cast<void*>(Value.GetAddress()));
+        const FString Text = Property.Type == EPropertyType::AssetId
+            ? FProperties::DescribeAssetField(*static_cast<const FAssetId*>(Address), Context).Label
+            : DescribeReadOnly(Property, Address, Context);
+        if (Text.Len() <= MaxLength)
+        {
+            Values.Add(FString::Format("{} {}", Property.DisplayName, Text));
+        }
+    }
+    return Values.IsEmpty() ? Struct.DisplayName : FString::Format("{} ({})", Struct.DisplayName, FString::Join(Values, ", "));
+}
+
+TArray<const FKindEntry*> FPropertiesSteps::GetTypeChoices(const FKindInfo& Kind)
+{
+    TArray<const FKindEntry*> Choices;
+    for (const FKindEntry& Entry : Kind.GetEntries())
+    {
+        Choices.Add(&Entry);
+    }
+    Choices.Sort([](const FKindEntry* A, const FKindEntry* B)
+    {
+        const FStructInfo& First = *A->Type->Struct;
+        const FStructInfo& Second = *B->Type->Struct;
+        return First.Category == Second.Category ? First.DisplayName < Second.DisplayName : First.Category < Second.Category;
+    });
+    return Choices;
+}
+
+void FPropertiesSteps::AddTypes(FPropertyPickerView& View, const FKindInfo& Kind)
+{
+    // A short menu needs no search
+    static constexpr int32 MaxWithoutSearch = 10;
+    for (const FKindEntry* const Entry : GetTypeChoices(Kind))
+    {
+        View.Choices.Add(Entry->Type->Struct->DisplayName);
+        View.Groups.Add(Entry->Type->Struct->Category);
+        View.Tooltips.Add(Entry->Type->Struct->Tooltip);
+    }
+    View.SearchHint = View.Choices.Num() > MaxWithoutSearch ? FString("Search types") : FString();
+}
+
+void FPropertiesSteps::DescribeTypePicker(FPropertyPickerView& View, const FPropertyRowView& Row)
+{
+    const FAnyValue& Value = FProperties::Read<FAnyValue>(Row);
+    const FKindInfo& Kind = *Row.Property->Kind;
+    View.Choices.Add(FString("None"));
+    View.Groups.Add(FString());
+    View.Tooltips.Add(FString());
+    AddTypes(View, Kind);
+    View.Chosen = Value.IsSet() || !Value.GetKeptText().IsEmpty() ? IndexNone : 0;
+    const TArray<const FKindEntry*> Types = GetTypeChoices(Kind);
+    for (int32 Index = 0; Index < Types.Num(); ++Index)
+    {
+        View.Chosen = Types[Index]->Type->Struct == Value.GetStruct() ? Index + 1 : View.Chosen;
+    }
+    View.bMissing = !Value.GetProblem().IsEmpty();
+    View.Label = Value.IsSet() ? Value.GetStruct()->DisplayName : DescribeAny(Value, FPropertyGridContext());
+    View.Tooltip = View.bMissing ? FString::Format("The file {}. Its text stays in the file until you pick a type.", Value.GetProblem())
+        : Value.IsSet() && !Value.GetStruct()->Tooltip.IsEmpty() ? Value.GetStruct()->Tooltip
+                                                                  : FString::Format("Pick a type of {}", Kind.GetBase().DisplayName);
 }
 
 void FPropertiesSteps::AddValueRow(TArray<FPropertyRowView>& Rows, FPropertyRowView&& Row, const FPropertyGridContext& Context)
@@ -290,6 +429,13 @@ void FPropertiesSteps::AddPropertyRows(TArray<FPropertyRowView>& Rows, FStringVi
     else if (Property.Type == EPropertyType::List && Property.bEditable && !(Context.IsMixed && Context.IsMixed(Row.Path)))
     {
         AddListRows(Rows, MoveTemp(Row), Context, Depth);
+    }
+    else if (Property.Type == EPropertyType::AnyOf && Property.bEditable && !(Context.IsMixed && Context.IsMixed(Row.Path)))
+    {
+        Row.bChanged = !IsUnchanged(Struct, Property, Object, Context.Base);
+        Row.ResetTooltip = FString(Context.Base != nullptr ? FStringView("Back to the prefab's value")
+                                                           : FStringView("Back to the default value"));
+        AddAnyRows(Rows, MoveTemp(Row), MakeInnerContext(Property, Context), Depth);
     }
     else
     {

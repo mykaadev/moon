@@ -89,11 +89,17 @@ int32 SAssetPicker::DrawMenu(FStringView Id, const FPropertyPickerView& Picker)
         Search.Emplace(Picker.SearchHint, SUI::Scaled(250.0f));
     }
     int32 Picked = IndexNone;
+    FString Group;
     for (int32 Index = 0; Index < Picker.Choices.Num(); ++Index)
     {
         if (Search.IsSet() && !Search->Shows(Picker.Choices[Index]))
         {
             continue;
+        }
+        if (Picker.Groups.IsValidIndex(Index) && Picker.Groups[Index] != Group)
+        {
+            Group = Picker.Groups[Index];
+            SUI::TextInFont(Group.ToUpper(), EUIFont::Section, EUITone::Faint);
         }
         const bool bClicked = Picker.Thumbnails.IsEmpty()
             ? SUI::MenuItem(Picker.Choices[Index], "", Index == Picker.Chosen)
@@ -101,6 +107,10 @@ int32 SAssetPicker::DrawMenu(FStringView Id, const FPropertyPickerView& Picker)
         if (bClicked || (Search.IsSet() && Search->WasPicked()))
         {
             Picked = Index;
+        }
+        if (Picker.Tooltips.IsValidIndex(Index) && !Picker.Tooltips[Index].IsEmpty())
+        {
+            SUI::Tooltip(Picker.Tooltips[Index]);
         }
     }
     return Picked;

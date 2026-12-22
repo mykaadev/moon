@@ -1,6 +1,7 @@
 #include "Commands/Library/FIdSearch.h"
 
 #include "Components/MComponentRegistry.h"
+#include "Reflection/Data/FKindInfo.h"
 #include "Toml/FTomlNode.h"
 
 TResult<TArray<FFoundId>> FIdSearch::FindInObject(FStringView Text, EPropertyType Kind, const MComponentRegistry* Types)
@@ -78,7 +79,14 @@ void FIdSearch::AddValue(FSearch& Search, const FTomlNode& Value, const FString&
 {
     if (Value.IsTable())
     {
-        AddTable(Search, Value, Field, Property != nullptr ? Property->Struct : nullptr);
+        // A value of any type says which type it is of
+        const FStructInfo* Struct = Property != nullptr ? Property->Struct : nullptr;
+        if (Property != nullptr && Property->Kind != nullptr)
+        {
+            const FKindEntry* const Entry = Property->Kind->Find(Value[FKindEntry::TypeKey].GetString().Get(FString()));
+            Struct = Entry != nullptr ? Entry->Type->Struct : nullptr;
+        }
+        AddTable(Search, Value, Field, Struct);
     }
     else if (Value.IsArray())
     {

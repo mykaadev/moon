@@ -28,7 +28,8 @@ enum class EPropertyType : uint8
     Curve,     // FCurve, a value that changes over a range
     Name,      // a value written as one name, such as the input "Keyboard.W"
     Struct,    // a type with properties of its own
-    List,      // TArray of one of the types above, but List and Bool
+    List,      // TArray of one of the other types, but List and Bool
+    AnyOf,     // TAnyOf, a value of any type of a kind, or nothing
 };
 
 // The type of a value type a property may hold; modules specialize it to add their own

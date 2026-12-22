@@ -7,6 +7,7 @@
 #include "Properties/Library/FPropertiesSteps.h"
 #include "Properties/UI/SAssetPicker.h"
 #include "Reflection/Data/FReflectionInfo.h"
+#include "Reflection/Library/FPropertyText.h"
 #include "Thumbnails/UI/SAssetThumbnail.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/Widgets/SUI.h"
@@ -23,8 +24,11 @@ bool SPropertyGrid::Draw(FStringView Id, const FStructInfo& Struct, void* Object
     }
     bool bChanged = false;
     int32 FoldedDepth = IndexNone;
-    for (const FPropertyRowView& Row : FProperties::BuildRows(Id, Struct, Object, Context))
+    TArray<FPropertyRowView> Rows = FProperties::BuildRows(Id, Struct, Object, Context);
+    for (int32 Index = 0; Index < Rows.Num(); ++Index)
     {
+        const FPropertyRowView& Row = Rows[Index];
+
         // The rows under a folded struct stay hidden
         if (FoldedDepth != IndexNone && Row.Depth > FoldedDepth)
         {
@@ -40,8 +44,8 @@ bool SPropertyGrid::Draw(FStringView Id, const FStructInfo& Struct, void* Object
             SUI::Unindent(GetIndent(Row));
             continue;
         }
-        bChanged = DrawLabel(Row, Context, OnBeforeEdit) || bChanged;
-        switch (Row.Type)
+        bool bRowChanged = DrawLabel(Row, Context, OnBeforeEdit);
+        switch (bRowChanged ? EPropertyRow::Category : Row.Type)
         {
         case EPropertyRow::Struct:
             FoldedDepth = GetFoldedRows().Contains(Row.Id) ? Row.Depth : IndexNone;
@@ -53,13 +57,24 @@ bool SPropertyGrid::Draw(FStringView Id, const FStructInfo& Struct, void* Object
             DrawMixed(Row, Context);
             break;
         case EPropertyRow::Value:
-            bChanged = DrawValueRow(Row, Context, OnBeforeEdit) || bChanged;
+            bRowChanged = DrawValueRow(Row, Context, OnBeforeEdit);
             break;
         case EPropertyRow::List:
-            bChanged = DrawListRow(Row, OnBeforeEdit) || bChanged;
+            bRowChanged = DrawListRow(Row, OnBeforeEdit);
+            break;
+        case EPropertyRow::AnyOf:
+            FoldedDepth = GetFoldedRows().Contains(Row.Id) ? Row.Depth : IndexNone;
+            bRowChanged = DrawValueRow(Row, Context, OnBeforeEdit);
             break;
         case EPropertyRow::Category:
             break;
+        }
+        bChanged = bChanged || bRowChanged;
+
+        // The rows after a changed list or type point at values that may be gone
+        if (bRowChanged && (Row.Type == EPropertyRow::List || Row.Type == EPropertyRow::AnyOf || Row.ElementIndex != IndexNone))
+        {
+            Rows = FProperties::BuildRows(Id, Struct, Object, Context);
         }
     }
     SUI::EndProperties();
@@ -73,9 +88,9 @@ bool SPropertyGrid::DrawLabel(const FPropertyRowView& Row, const FPropertyGridCo
     SUI::TableColumn();
     SUI::Indent(GetIndent(Row));
     bool bRightClicked = false;
-    if (Row.Type == EPropertyRow::Struct)
+    if (Row.Type == EPropertyRow::Struct || Row.bFolds)
     {
-        // A struct's row folds the rows under it
+        // It folds the rows under it
         const bool bFolded = GetFoldedRows().Contains(Row.Id);
         const SUIIdScope FoldScope(Row.Id);
         if (SUI::IconButton(bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, bFolded ? "Unfold" : "Fold"))
@@ -183,9 +198,27 @@ bool SPropertyGrid::DrawListRow(const FPropertyRowView& Row, const FPropertyEdit
     SUI::SameLine();
     SUI::AlignRight(ButtonsWidth - SUI::GetItemSpacing().X);
     bool bChanged = false;
+    const bool bPicksType = Row.Property->List->Element.Type == EPropertyType::AnyOf;
     if (SUI::IconButton(EUIIcon::Plus, "Add an element at the end"))
     {
-        bChanged = FProperties::AppendElement(Row, OnBeforeEdit);
+        if (bPicksType)
+        {
+            SUI::OpenPopupMenu("Types");
+        }
+        else
+        {
+            bChanged = FProperties::AppendElement(Row, OnBeforeEdit);
+        }
+    }
+    if (bPicksType && SUI::BeginPopupMenu("Types"))
+    {
+        const int32 Picked = SAssetPicker::DrawMenu(Row.Id, FProperties::DescribeTypes(Row));
+        if (Picked != IndexNone)
+        {
+            SUI::ClosePopup();
+        }
+        SUI::EndPopupMenu();
+        bChanged = Picked != IndexNone && FProperties::AppendType(Row, Picked, OnBeforeEdit);
     }
     if (Row.bChanged)
     {
@@ -304,6 +337,7 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
     case EPropertyType::Enum:
     case EPropertyType::AssetId:
     case EPropertyType::EntityRef:
+    case EPropertyType::AnyOf:
         return DrawChoices(Row, Context, Width, OnBeforeEdit);
     case EPropertyType::Struct:
     case EPropertyType::List:
@@ -351,12 +385,17 @@ bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGrid
     // The value's name, and a menu of what it can be; the choices are made only while the menu is open
     const FPropertyInfo& Property = *Row.Property;
     const FStringView Id = Row.Id;
-    const FPropertyPickerView Picker = FProperties::DescribeField(Row, Context);
+    FPropertyPickerView Picker = FProperties::DescribeField(Row, Context);
+    if (Row.bFolds && GetFoldedRows().Contains(Row.Id))
+    {
+        // A folded value says what is in it
+        Picker.Label = Row.Text;
+    }
     // An entity field shows the plain entity icon, an asset field its type's icon in the type's color
     const FUIColors& Colors = SUI::GetStyle().Colors;
     EUIIcon Icon = EUIIcon::Box;
     FColor IconColor = Colors.EntityOther;
-    if (Property.Type == EPropertyType::Enum || Property.Type == EPropertyType::String)
+    if (Property.Type == EPropertyType::Enum || Property.Type == EPropertyType::String || Property.Type == EPropertyType::AnyOf)
     {
         Icon = EUIIcon::Ellipsis;
         IconColor = Colors.TextMuted;
@@ -430,6 +469,23 @@ bool SPropertyGrid::DrawElementMenu(FStringView MenuId, const FPropertyRowView& 
     if (SUI::MenuItem("Remove"))
     {
         bEdited = FProperties::RemoveElement(Row, OnBeforeEdit);
+    }
+    if (SUI::MenuItem("Duplicate"))
+    {
+        bEdited = FProperties::DuplicateElement(Row, OnBeforeEdit);
+    }
+    if (Row.List->Element.Type == EPropertyType::AnyOf)
+    {
+        // Also from and to another list of the same kind
+        if (SUI::MenuItem("Copy"))
+        {
+            SUI::CopyToClipboard(FPropertyText::WriteValue(*Row.Property, Row.Value));
+        }
+        const FString Clipboard(SUI::GetClipboard().View().TrimStartAndEnd());
+        if (SUI::MenuItem("Paste Below", "", false, FProperties::CanPasteElement(Row, Clipboard)))
+        {
+            bEdited = FProperties::PasteElement(Row, Clipboard, OnBeforeEdit);
+        }
     }
     if (SUI::MenuItem("Move Up", "", false, Row.ElementIndex > 0))
     {

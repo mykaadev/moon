@@ -66,6 +66,9 @@ public: // Functions
     /** The text of a string */
     [[nodiscard]] TOptional<FString> GetString() const;
 
+    /** The value as TOML on one line, such as 1.5 or { Name = "Ship" }, with the keys of tables sorted */
+    [[nodiscard]] FString ToText() const;
+
 private: // Functions
     /** Constructor */
     FTomlNode(const TSharedPtr<const struct FTomlDocument>& InDocument, const void* InNode);

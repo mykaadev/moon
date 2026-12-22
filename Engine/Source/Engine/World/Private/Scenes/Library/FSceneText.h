@@ -48,9 +48,6 @@ private:
     /** The values of Table as "Key = value" lines, nested tables as dotted keys */
     [[nodiscard]] static FString WriteTableValues(const class FTomlNode& Table, FStringView Prefix, FStringView Skip = "");
 
-    /** One value of a document as TOML, a table as an inline one */
-    [[nodiscard]] static FString WriteNode(const class FTomlNode& Node);
-
     /** The entity at Path of the instance whose root is Root, or an invalid handle */
     [[nodiscard]] static MEntity FindMember(MEntity Root, FStringView Path);
 

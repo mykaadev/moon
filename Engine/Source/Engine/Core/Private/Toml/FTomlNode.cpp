@@ -1,7 +1,9 @@
 #include "Toml/FTomlNode.h"
 
 #include "FileSystem/Library/FFileSystem.h"
+#include "Toml/Library/FTomlWriter.h"
 
+#include <sstream>
 #include <toml.hpp>
 #include <utility>
 
@@ -196,4 +198,55 @@ TOptional<FString> FTomlNode::GetString() const
 {
     const std::optional<std::string_view> Text = FTomlDocument::View(Node).value_exact<std::string_view>();
     return Text ? TOptional<FString>(FString(FStringView(*Text))) : TOptional<FString>();
+}
+
+FString FTomlNode::ToText() const
+{
+    if (IsTable())
+    {
+        TArray<FString> Values;
+        for (const FString& Key : GetKeys())
+        {
+            Values.Add(FString::Format("{} = {}", FTomlWriter::Key(Key), (*this)[Key].ToText()));
+        }
+        return Values.IsEmpty() ? FString("{}") : FString::Format("{{ {} }}", FString::Join(Values, ", "));
+    }
+    if (IsArray())
+    {
+        TArray<FString> Items;
+        for (const FTomlNode& Item : GetItems())
+        {
+            Items.Add(Item.ToText());
+        }
+        return FString::Format("[{}]", FString::Join(Items, ", "));
+    }
+    if (const TOptional<bool> Switch = GetBool())
+    {
+        return FTomlWriter::Bool(*Switch);
+    }
+    if (const TOptional<int64> Whole = GetInteger())
+    {
+        return FTomlWriter::Integer(*Whole);
+    }
+    if (const TOptional<double> Number = GetNumber())
+    {
+        // TOML reads a number without a point or an exponent as a whole number
+        const FString Text = FString::Format("{}", *Number);
+        return Text.Contains(".") || Text.Contains("e") || Text.Contains("n") ? Text : Text + ".0";
+    }
+    if (const TOptional<FString> Text = GetString())
+    {
+        return FTomlWriter::String(*Text);
+    }
+
+    // A date or a time, which the engine never writes itself
+    std::ostringstream Stream;
+    FTomlDocument::View(Node).visit([&Stream](const auto& Value)
+    {
+        if constexpr (toml::is_date<decltype(Value)> || toml::is_time<decltype(Value)> || toml::is_date_time<decltype(Value)>)
+        {
+            Stream << Value.get();
+        }
+    });
+    return FString(FStringView(Stream.str()));
 }

@@ -56,11 +56,25 @@ void FPlayChanges::Note(MEditor& Editor, MEntity Entity, FStringView Path)
     {
         return;
     }
+    FPlayChangesData& Data = GetData(Editor);
+    for (FPlayChange& Known : Data.Changes)
+    {
+        // A list or a type that changed before keeps what changes inside it now, whose path the scene may not have
+        const bool bInside = Known.Entity == Entity.GetId()
+            && (Path.StartsWith(FString::Format("{}.", Known.Path)) || Path.StartsWith(FString::Format("{}[", Known.Path)));
+        const TResult<FPropertyTarget> Whole = bInside
+            ? FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Entity, Known.Path)
+            : TResult<FPropertyTarget>(MakeError("It is another value."));
+        if (Whole.IsOk())
+        {
+            Known.Value = FPropertyText::WriteValue(*Whole->Property, Whole->Property->GetAddress(Whole->Object));
+            return;
+        }
+    }
     FPlayChange Change;
     Change.Entity = Entity.GetId();
     Change.Path = FString(Path);
     Change.Value = FPropertyText::WriteValue(*Target->Property, Target->Property->GetAddress(Target->Object));
-    FPlayChangesData& Data = GetData(Editor);
     const int32 Known = Data.Changes.IndexOfByPredicate([&Change](const FPlayChange& Other)
     {
         return Other.Entity == Change.Entity && Other.Path == Change.Path;

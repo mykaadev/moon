@@ -3,7 +3,9 @@
 #include "Assets/MAssetTypes.h"
 #include "Components/Data/Components.h"
 #include "Flipbooks/Components/FlipbookComponents.h"
+#include "Modules/MKindRegistry.h"
 #include "Modules/MRegistries.h"
+#include "Reflection/FAnyValue.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Strings/Library/FChar.h"
 #include "World/FEntityRef.h"
@@ -99,6 +101,11 @@ bool MComponentRegistry::RemapValue(const FPropertyInfo& Property, void* Value, 
         }
         return bFound;
     }
+    if (Property.Type == EPropertyType::AnyOf)
+    {
+        FAnyValue& Any = *static_cast<FAnyValue*>(Value);
+        return Any.IsSet() && RemapReferences(*Any.GetStruct(), Any.GetAddress(), Ids, bOnlyFind);
+    }
     if (Property.Type != EPropertyType::EntityRef)
     {
         return false;
@@ -128,6 +135,10 @@ void MComponentRegistry::Validate(const MRegistries& AllRegistries) const
         ValidateAssetTypes(*Type.Struct, AssetTypes);
     }
     for (const FStructInfo* const Struct : Structs)
+    {
+        ValidateAssetTypes(*Struct, AssetTypes);
+    }
+    for (const FStructInfo* const Struct : AllRegistries.GetRegistry<MKindRegistry>().GetStructs())
     {
         ValidateAssetTypes(*Struct, AssetTypes);
     }

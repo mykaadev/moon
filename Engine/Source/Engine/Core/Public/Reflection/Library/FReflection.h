@@ -5,6 +5,7 @@
 #include "Math/FQuat.h"
 #include "Math/FVector.h"
 #include "Math/FVector2.h"
+#include "Reflection/Data/FKindInfo.h"
 #include "Reflection/Data/FReflectionInfo.h"
 #include "Reflection/PropertyMarkers.h"
 #include "Reflection/ReflectionTypes.h"
@@ -59,6 +60,21 @@ public: // Functions
         return Info;
     }
 
+    /** The kind of BaseType: the types that a TAnyOf of it can hold */
+    template <typename BaseType>
+    [[nodiscard]] static const FKindInfo& GetKind()
+    {
+        return GetKindStorage<BaseType>();
+    }
+
+    /** How to handle objects of Type, a type of the kind of BaseType */
+    template <typename BaseType, typename Type>
+    [[nodiscard]] static const FKindType& GetKindType()
+    {
+        static const FKindType KindType = DescribeKindType<BaseType, Type>();
+        return KindType;
+    }
+
     /** A property's name for people: "MaxHealth" becomes "Max Health" */
     [[nodiscard]] static FString MakePropertyDisplayName(FStringView Name, bool bIsBool);
 
@@ -70,6 +86,9 @@ public: // Functions
 
     /** Copies Property's value from From to To, two instances of its type */
     static void Copy(const FPropertyInfo& Property, void* To, const void* From);
+
+    /** Copies to To each property that its type and the type of From have under one name and with one form */
+    static void CopyShared(const FStructInfo& ToStruct, void* To, const FStructInfo& FromStruct, const void* From);
 
     /** The property of Struct named Name, or null when it has none */
     [[nodiscard]] static const FPropertyInfo* FindProperty(const FStructInfo& Struct, FStringView Name);
@@ -115,6 +134,8 @@ public: // Functions
             return "Struct";
         case EPropertyType::List:
             return "List";
+        case EPropertyType::AnyOf:
+            return "Any of a kind";
         }
         return "";
     }
@@ -131,6 +152,34 @@ public: // Functions
 private:
     template <typename, typename, auto>
     friend struct TReflectedMember;
+
+    /** Adds types to the kinds */
+    friend class MKindRegistry;
+
+    /** The kind of BaseType, to add types to */
+    template <typename BaseType>
+    [[nodiscard]] static FKindInfo& GetKindStorage()
+    {
+        static FKindInfo Kind(&GetStruct<BaseType>);
+        return Kind;
+    }
+
+    /** Fills in how to handle objects of Type, a type of the kind of BaseType */
+    template <typename BaseType, typename Type>
+    [[nodiscard]] static FKindType DescribeKindType()
+    {
+        FKindType KindType;
+        KindType.Struct = &GetStruct<Type>();
+        KindType.CopyObject = [](const void* Object) -> void*
+        {
+            return new Type(*static_cast<const Type*>(Object));
+        };
+        KindType.GetBase = [](void* Object) -> void*
+        {
+            return static_cast<BaseType*>(static_cast<Type*>(Object));
+        };
+        return KindType;
+    }
 
     /** Builds the description of Type from the build's table */
     template <typename Type>
@@ -168,7 +217,7 @@ private:
     /** Names the type; its display name follows unless a specifier gives one */
     static void SetTypeName(FMemberList& List, FStringView Name);
 
-    /** Applies a type's specifier; only DisplayName matters to a type */
+    /** Applies a type's specifier: its display name, category or tooltip */
     static void ApplyTypeSpecifier(FMemberList& List, const FPropertySpecifier& Specifier);
 
     /** Starts the facts of Property */
@@ -421,6 +470,10 @@ void FReflection::DescribeValue(FPropertyInfo& Property)
         {
             Property.ToText = &ToTextAs<ValueType>;
             Property.FromText = &FromTextAs<ValueType>;
+        }
+        if constexpr (requires { TPropertyType<ValueType>::GetKind; })
+        {
+            Property.Kind = &TPropertyType<ValueType>::GetKind();
         }
         if constexpr (requires { TPropertyType<ValueType>::GetRequiredType; })
         {

@@ -5,6 +5,7 @@
 #include "Assets/MAssetRegistry.h"
 #include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FPath.h"
+#include "Reflection/FAnyValue.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "World/FEntityRef.h"
 #include "World/MWorld.h"
@@ -159,6 +160,17 @@ FPropertyPickerView FProperties::DescribePicker(const FPropertyRowView& Row, con
     {
         FPropertiesSteps::DescribeEntityPicker(View, Row, Context);
     }
+    else if (Property.Type == EPropertyType::AnyOf)
+    {
+        FPropertiesSteps::DescribeTypePicker(View, Row);
+    }
+    return View;
+}
+
+FPropertyPickerView FProperties::DescribeTypes(const FPropertyRowView& Row)
+{
+    FPropertyPickerView View;
+    FPropertiesSteps::AddTypes(View, *Row.Property->List->Element.Kind);
     return View;
 }
 
@@ -238,6 +250,26 @@ bool FProperties::Pick(const FPropertyRowView& Row, const FPropertyGridContext& 
         Write(Row, Picked, OnBeforeEdit);
         return true;
     }
+    if (Property.Type == EPropertyType::AnyOf)
+    {
+        FAnyValue& Value = *static_cast<FAnyValue*>(Row.Value);
+        const TArray<const FKindEntry*> Types = FPropertiesSteps::GetTypeChoices(*Property.Kind);
+        const FKindType* const Picked = Index > 0 && Index <= Types.Num() ? Types[Index - 1]->Type : nullptr;
+        if (Value.GetProblem().IsEmpty() && Value.GetStruct() == (Picked != nullptr ? Picked->Struct : nullptr))
+        {
+            return false;
+        }
+        FPropertiesSteps::NotifyBeforeEdit(OnBeforeEdit, FPropertyEdit(Row.Path));
+        if (Picked != nullptr)
+        {
+            Value.ChangeType(*Picked);
+        }
+        else
+        {
+            Value.Reset();
+        }
+        return true;
+    }
     return false;
 }
 
@@ -276,6 +308,52 @@ bool FProperties::AppendElement(const FPropertyRowView& Row, const FPropertyEdit
     FPropertiesSteps::NotifyBeforeEdit(OnBeforeEdit, FPropertyEdit(Row.Path));
     const FListInfo& List = *Row.Property->List;
     List.SetNum(Row.Value, List.GetNum(Row.Value) + 1);
+    return true;
+}
+
+bool FProperties::AppendType(const FPropertyRowView& Row, int32 Index, const FPropertyEditFunction& OnBeforeEdit)
+{
+    const FListInfo& List = *Row.Property->List;
+    const TArray<const FKindEntry*> Types = FPropertiesSteps::GetTypeChoices(*List.Element.Kind);
+    if (!Types.IsValidIndex(Index))
+    {
+        return false;
+    }
+    (void)AppendElement(Row, OnBeforeEdit);
+    static_cast<FAnyValue*>(List.GetElement(Row.Value, List.GetNum(Row.Value) - 1))->SetType(*Types[Index]->Type);
+    return true;
+}
+
+bool FProperties::DuplicateElement(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit)
+{
+    FPropertiesSteps::NotifyBeforeEdit(OnBeforeEdit, FPropertyEdit(Row.ListPath));
+    const FListInfo& List = *Row.List;
+    const int32 Count = List.GetNum(Row.ListValue);
+    List.SetNum(Row.ListValue, Count + 1);
+    FReflection::Copy(List.Element, List.GetElement(Row.ListValue, Count), List.GetElement(Row.ListValue, Row.ElementIndex));
+    List.MoveElement(Row.ListValue, Count, Row.ElementIndex + 1);
+    return true;
+}
+
+bool FProperties::CanPasteElement(const FPropertyRowView& Row, FStringView Text)
+{
+    FAnyValue Value;
+    return Row.List->Element.Type == EPropertyType::AnyOf && FPropertyText::ReadValue(Row.List->Element, &Value, Text).IsOk()
+        && Value.IsSet() && Value.GetProblem().IsEmpty();
+}
+
+bool FProperties::PasteElement(const FPropertyRowView& Row, FStringView Text, const FPropertyEditFunction& OnBeforeEdit)
+{
+    if (!CanPasteElement(Row, Text))
+    {
+        return false;
+    }
+    FPropertiesSteps::NotifyBeforeEdit(OnBeforeEdit, FPropertyEdit(Row.ListPath));
+    const FListInfo& List = *Row.List;
+    const int32 Count = List.GetNum(Row.ListValue);
+    List.SetNum(Row.ListValue, Count + 1);
+    (void)FPropertyText::ReadValue(List.Element, List.GetElement(Row.ListValue, Count), Text);
+    List.MoveElement(Row.ListValue, Count, Row.ElementIndex + 1);
     return true;
 }
 

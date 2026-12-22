@@ -15,6 +15,9 @@ public: // Functions
     /** Gives To what Change changed in From: the whole value, or only the differing numbers */
     static void Copy(const FPropertyChange& Change, const struct FPropertyTarget& From, const struct FPropertyTarget& To);
 
+    /** True when Object and Other differ in Property itself, and not only in values inside it that have rows of their own */
+    [[nodiscard]] static bool IsMixed(const FPropertyInfo& Property, const void* Object, const void* Other);
+
     /** The paths of the values in which an object of Others differs from Object, all of them of Struct */
     [[nodiscard]] static TArray<FString> FindMixed(const FStructInfo& Struct, const void* Object, TArrayView<const void* const> Others);
 

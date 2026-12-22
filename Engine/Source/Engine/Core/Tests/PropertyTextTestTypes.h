@@ -13,6 +13,12 @@ enum class ESavedSize : uint8
 // Where a thing starts, held by FSavedThing
 struct FSavedPlace final
 {
+    FSavedPlace() = default;
+    explicit FSavedPlace(const FVector& InLocation)
+        : Location(InLocation)
+    {
+    }
+
     MPROPERTY(EditAnywhere)
     FVector Location;
 
@@ -65,6 +71,20 @@ struct FSavedStop final
 
     MPROPERTY(EditAnywhere)
     FSavedPlace Place;
+};
+
+// A stop that gives its place other values than the place's own defaults
+struct FSavedHighStop final
+{
+    MPROPERTY(EditAnywhere)
+    FSavedPlace Place = FSavedPlace(FVector(0.0f, 0.0f, 500.0f));
+};
+
+// A type with a list of structs whose own structs have other defaults
+struct FSavedHighRoute final
+{
+    MPROPERTY(EditAnywhere)
+    TArray<FSavedHighStop> Stops;
 };
 
 // A type with lists of values and of structs

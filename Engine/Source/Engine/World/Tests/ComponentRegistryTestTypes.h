@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Reflection/TAnyOf.h"
 #include "World/FEntityRef.h"
 
 // One stop of FRegistryTestGameSettings' list
@@ -37,4 +38,28 @@ struct FRegistryTestLinksComponent final
     /** The links */
     MPROPERTY(EditAnywhere)
     TArray<FRegistryTestLink> Links;
+};
+
+// A kind with one type, which points at an entity
+struct MSTRUCT() FRegistryTestAct
+{
+};
+
+struct FRegistryTestGoTo final : public FRegistryTestAct
+{
+    /** The entity to go to */
+    MPROPERTY(EditAnywhere)
+    FEntityRef Target;
+};
+
+// A component with entity references inside values of any type
+struct FRegistryTestActsComponent final
+{
+    /** One act */
+    MPROPERTY(EditAnywhere)
+    TAnyOf<FRegistryTestAct> First;
+
+    /** The acts after it */
+    MPROPERTY(EditAnywhere)
+    TArray<TAnyOf<FRegistryTestAct>> Then;
 };

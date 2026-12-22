@@ -77,6 +77,9 @@ public: // Variables
     /** Its elements and how to change their number when Type is List; null otherwise */
     const struct FListInfo* List = nullptr;
 
+    /** The types it can hold when Type is AnyOf; null otherwise */
+    const class FKindInfo* Kind = nullptr;
+
     /** True when the editor may change it: EditAnywhere */
     bool bEditable = false;
 
@@ -195,6 +198,12 @@ struct FStructInfo final
 
     /** The name for people: the DisplayName specifier, or the type's name without its prefix */
     FString DisplayName;
+
+    /** The group its type shows under where a tool offers types, or empty */
+    FString Category;
+
+    /** What the type is for, shown when the mouse rests on it, or empty */
+    FString Tooltip;
 
     /** The properties, in declaration order */
     TArray<FPropertyInfo> Properties;

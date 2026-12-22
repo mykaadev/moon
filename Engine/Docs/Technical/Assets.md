@@ -145,6 +145,8 @@ Use this for the values of your game, such as items and enemies. Each file holds
 2. Build the project and open the editor.
 3. Make a new **Data** asset, open it, and select **Item**.
 
+When each item needs values of its own kind, such as effects, give the struct a list of `TAnyOf`. Refer to [Properties](Reflection.md#hold-a-value-of-any-type-of-a-kind).
+
 The tab shows the values of the file beside a table of all your items. You can change both. **New Item** makes the next one.
 
 Your game reads a file through `MDataLibrary`:

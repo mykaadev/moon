@@ -91,7 +91,7 @@ bool SPropertyTable::DrawCell(const TArray<FPropertyRowView>& Values, FStringVie
     {
         return false;
     }
-    if (Value->Type == EPropertyRow::Value)
+    if (Value->Type == EPropertyRow::Value || Value->Type == EPropertyRow::AnyOf)
     {
         return SPropertyGrid::DrawValue(*Value, Context, SUI::GetAvailableSize().X, OnBeforeEdit);
     }

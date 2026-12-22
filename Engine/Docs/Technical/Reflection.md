@@ -114,6 +114,68 @@ MPROPERTY(EditAnywhere)
 TArray<FLandingLeg> Legs;
 ```
 
+### Hold a value of any type of a kind
+
+Sometimes each element of a list needs its own values: an item heals, plays a sound or gives warmth. Make a **kind**: an empty struct, and a type for each thing that a value can be.
+
+```cpp
+struct MSTRUCT(DisplayName("Item Effect")) FItemEffect
+{
+};
+
+struct MSTRUCT(DisplayName("Heal"), Category("Body"), Tooltip("Gives health back")) FHealEffect final : public FItemEffect
+{
+    MPROPERTY(EditAnywhere, ClampMin(1))
+    int32 Amount = 10;
+};
+```
+
+Register the types in your module, each with its name in files. Another module or a plugin can add types to the same kind:
+
+```cpp
+#include "Modules/MKindRegistry.h"
+
+void Register(MRegistries& Registries) override
+{
+    Registries.GetRegistry<MKindRegistry>().Register<FItemEffect, FHealEffect>("Heal");
+}
+```
+
+A property holds one value of the kind, or a list of them:
+
+```cpp
+#include "Reflection/TAnyOf.h"
+
+MPROPERTY(EditAnywhere)
+TAnyOf<FItemEffect> OnUse;
+
+MPROPERTY(EditAnywhere)
+TArray<TAnyOf<FItemEffect>> OnEat;
+```
+
+The editor shows a field to select the type, and the properties of that type below it. When you select a different type, the properties that both types have keep their values. The **+** of a list asks for the type first. Right-click an element to duplicate it, or to copy it to another list of the same kind.
+
+Your code asks for a type:
+
+```cpp
+if (const FHealEffect* const Heal = OnUse.Find<FHealEffect>())
+{
+    Health += Heal->Amount;
+}
+```
+
+| Function | Result |
+| --- | --- |
+| `Find<FHealEffect>()` | The value, or null when it is of another type or empty |
+| `Get()` | The value as the struct of the kind, or null. Use it when that struct has virtual functions |
+| `IsSet()` | False when it is empty |
+| `OnUse = FHealEffect()`, `Set<FHealEffect>()` | Holds a value of that type |
+| `Reset()` | Holds nothing |
+
+A copy has a value of its own. A type of the kind can hold values of the same kind, for example an effect that runs other effects. `Projects/Sandbox` has an example in `SandboxItemEffects.h` and in the item `Items/Crystal`.
+
+Each value is a block of memory of its own. When code reads thousands of them each frame, copy what it needs into an array when the game starts.
+
 ### Give a type a different name in the editor
 
 ```cpp
@@ -144,6 +206,7 @@ Files contain the names of your properties and types. When you change a name in 
 | A property | Add `Redirect` with the old name |
 | A component or a behavior | Replace the old name in the files of `Content/` |
 | An enum value | Replace the old name in the files of `Content/` |
+| A type of a kind | Register it with the old name too: `Register<FItemEffect, FHealEffect>("Mend", {"Heal"})` |
 
 `Redirect` reads the old name, and the next save writes the new name:
 
@@ -163,8 +226,11 @@ If you forget, this is the result:
 | A property | A warning. The property gets its default |
 | A component or a behavior | A warning. The entity loads without it |
 | An enum value | An error. The scene does not load |
+| A type of a kind, or a property or enum value in one | A warning. The value has no effect, but the file keeps its text |
 
-**Caution:** do not save a scene that gave such a warning. The save removes the old values from the file.
+**Caution:** do not save a scene that gave a warning for a property, a component or a behavior. The save removes the old values from the file.
+
+A value of a kind is safer: a save writes the text back as it was. This also helps when a plugin is off for a time. **Problems** lists such a value, and Details shows its text until you select a type. One case is not safe: a property that is gone from a struct in a list inside such a value.
 
 ## Reference
 
@@ -190,7 +256,7 @@ If you forget, this is the result:
 | `ReadAtStart` | Settings | The setting is read one time, at the start |
 | `Cheat` | Settings | Shipping builds use the default of the setting |
 
-`MSTRUCT` takes only `DisplayName`.
+`MSTRUCT` takes only `DisplayName`, and `Category` and `Tooltip` for a type of a kind.
 
 ### Types
 
@@ -210,6 +276,7 @@ If you forget, this is the result:
 | `FInputSource` | `"Keyboard.W"` |
 | An enum | `"Large"` |
 | A struct with properties | One key for each of its values: `BankSound.Volume = 0.7` |
+| `TAnyOf` | `{ Type = "Heal", Amount = 25 }`. `{}` for none |
 | `TArray` of one of the above, but not of `bool` | `[1.0, 2.0]` |
 
 Other types, such as `int64`, `double` and `TMap`, do not compile as properties. Put a list of lists in a struct.
@@ -242,6 +309,7 @@ Private and protected properties work too. Enums get a table of their values. A 
 - A component without properties needs `MSTRUCT()` before its name, so tools can register it.
 - A type with properties needs a constructor without arguments.
 - A class template cannot have properties.
+- A type of a kind can be copied, and has no property with the name `Type`.
 - A type that has no table is a link error that names it: `undefined symbol: FReflection::DescribeMembers<FMyType>`. Give it `MSTRUCT()`.
 
 ## Source
@@ -253,6 +321,8 @@ Private and protected properties work too. Enums get a table of their values. A 
 | `HeaderReader`, `ReflectionTables` | In the build tool: read the markers and write the tables |
 | `FPropertyInfo`, `FStructInfo`, `FEnumInfo` | Describe one property, one type or one enum |
 | `FPropertyText` | Reads and writes properties as text |
+| `TAnyOf`, `FAnyValue` | Hold a value of any type of a kind; the second is for code that does not know the kind |
+| `MKindRegistry`, `FKindInfo` | The types of each kind, with their names in files |
 | `TPropertyType` | Specialize it to make a property of your own value type |
 
 The code is in `Engine/Source/Engine/Core`, in `Reflection`, and in `Engine/Source/Programs/MoonBuild`.

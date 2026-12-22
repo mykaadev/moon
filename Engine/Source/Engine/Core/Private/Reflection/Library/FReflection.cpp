@@ -77,6 +77,30 @@ void FReflection::Copy(const FPropertyInfo& Property, void* To, const void* From
     }
 }
 
+void FReflection::CopyShared(const FStructInfo& ToStruct, void* To, const FStructInfo& FromStruct, const void* From)
+{
+    for (const FPropertyInfo& Property : ToStruct.Properties)
+    {
+        const FPropertyInfo* const Source = FindProperty(FromStruct, Property.Name);
+        const bool bSameForm = Source != nullptr && Source->Type == Property.Type && Source->Struct == Property.Struct
+            && Source->Enum == Property.Enum && Source->Kind == Property.Kind && Source->CopyValue == Property.CopyValue;
+        if (!bSameForm)
+        {
+            continue;
+        }
+        void* const ValueTo = Property.GetAddress(To);
+        const void* const ValueFrom = Source->GetAddress(const_cast<void*>(From));
+        if (Property.Type == EPropertyType::Struct)
+        {
+            CopyShared(*Property.Struct, ValueTo, *Property.Struct, ValueFrom);
+        }
+        else
+        {
+            Property.CopyValue(ValueTo, ValueFrom);
+        }
+    }
+}
+
 bool FReflection::IsEqual(const FPropertyInfo& Property, const void* A, const void* B)
 {
     void* const ValueA = Property.GetAddress(const_cast<void*>(A));
@@ -168,9 +192,19 @@ void FReflection::SetTypeName(FMemberList& List, FStringView Name)
 
 void FReflection::ApplyTypeSpecifier(FMemberList& List, const FPropertySpecifier& Specifier)
 {
-    if (Specifier.Kind == EPropertySpecifier::DisplayName)
+    switch (Specifier.Kind)
     {
+    case EPropertySpecifier::DisplayName:
         List.Info.DisplayName = FString(Specifier.Text);
+        break;
+    case EPropertySpecifier::Category:
+        List.Info.Category = FString(Specifier.Text);
+        break;
+    case EPropertySpecifier::Tooltip:
+        List.Info.Tooltip = FString(Specifier.Text);
+        break;
+    default:
+        break;
     }
 }
 

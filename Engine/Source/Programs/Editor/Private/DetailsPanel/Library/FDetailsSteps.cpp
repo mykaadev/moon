@@ -173,7 +173,7 @@ bool FDetailsSteps::IsMixed(const FDetailsData& Data, MEditor& Editor, const FSt
             continue;
         }
         const TResult<FPropertyTarget> Theirs = FWorldCommands::FindProperty(Registry, Other, Path);
-        if (Own.IsOk() && Theirs.IsOk() && !FReflection::IsEqual(*Own->Property, Own->Object, Theirs->Object))
+        if (Own.IsOk() && Theirs.IsOk() && FPropertyChanges::IsMixed(*Own->Property, Own->Object, Theirs->Object))
         {
             return true;
         }

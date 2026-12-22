@@ -97,6 +97,7 @@ enum class EPropertyRow : uint8
     ReadOnly, // A property that cannot change, behind a lock
     Mixed,    // A property whose value differs between the entities edited together
     List,     // A list's name, its count and a button that adds an element; its elements follow, one level in
+    AnyOf,    // A value of any type of a kind, with a field that picks the type; its properties follow, one level in
 };
 
 // One row of the property grid
@@ -138,8 +139,11 @@ struct FPropertyRowView final
     /** The object the value compares with, such as a prefab's; null for the defaults */
     const void* Base = nullptr;
 
-    /** For a struct: its type's name. For a read-only value: its text */
+    /** For a struct: its type's name. For a read-only value: its text. For a value of any type: what is in it */
     FString Text;
+
+    /** For a value of any type: true when rows follow it, which it can fold */
+    bool bFolds = false;
 
     /** For a read-only value: true when it is never saved */
     bool bTransient = false;
@@ -243,6 +247,12 @@ struct FPropertyPickerView final
 
     /** For assets the grid can picture, each entry's path */
     TArray<FString> Paths;
+
+    /** For types: the group of each entry, whose name stands over its first one; empty otherwise */
+    TArray<FString> Groups;
+
+    /** For types: what each entry says when the mouse rests on it; empty otherwise */
+    TArray<FString> Tooltips;
 
     /** For an asset, the picture of the one in use */
     TOptional<FAssetThumbnailView> Current;
