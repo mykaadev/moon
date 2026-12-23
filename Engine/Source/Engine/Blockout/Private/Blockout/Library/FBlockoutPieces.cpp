@@ -14,6 +14,12 @@ static double Dot(const FDoubleVector& A, const FDoubleVector& B)
     return A.X * B.X + A.Y * B.Y + A.Z * B.Z;
 }
 
+/** The product of A and B across both */
+static FDoubleVector Cross(const FDoubleVector& A, const FDoubleVector& B)
+{
+    return FDoubleVector(A.Y * B.Z - A.Z * B.Y, A.Z * B.X - A.X * B.Z, A.X * B.Y - A.Y * B.X);
+}
+
 FBlockoutSolid FBlockoutPieces::Combine(const FBlockoutSolid& First, const FBlockoutSolid& Second, EBlockoutCombine How)
 {
     TArray<FPiece> A = MakePieces(First, 0);
@@ -81,11 +87,18 @@ TArray<FBlockoutPieces::FPiece> FBlockoutPieces::MakePieces(const FBlockoutSolid
     {
         const FBlockoutFace& Source = Solid.Faces[Face];
         FPiece Piece;
-        Piece.Plane.Normal = FDoubleVector::From(FBlockoutSolids::GetNormal(Solid, Face));
-        Piece.Plane.Offset = Dot(Piece.Plane.Normal, FDoubleVector::From(FBlockoutSolids::GetCenter(Solid, Face)));
+        for (const int32 Corner : Source.Corners)
+        {
+            Piece.Corners.Add(FDoubleVector::From(Solid.Points[Corner]));
+        }
+        Piece.Plane = GetPlane(Piece.Corners);
         Piece.Source = FirstSource + Face;
         Piece.Material = Source.Material;
         Piece.Side = Source.Side;
+        const bool bBent = Piece.Corners.ContainsByPredicate([&Piece](const FDoubleVector& Corner)
+        {
+            return FMath::Abs(Dot(Piece.Plane.Normal, Corner) - Piece.Plane.Offset) > PlaneError;
+        });
         bool bInward = false;
         const int32 Count = Source.Corners.Num();
         for (int32 Corner = 0; Corner < Count; ++Corner)
@@ -96,15 +109,15 @@ TArray<FBlockoutPieces::FPiece> FBlockoutPieces::MakePieces(const FBlockoutSolid
             bInward = bInward
                 || Dot(FDoubleVector::From(FVector::CrossProduct(Before.GetSafeNormal(), After.GetSafeNormal())), Piece.Plane.Normal)
                     < -1.0e-4;
-            Piece.Corners.Add(FDoubleVector::From(Point));
         }
-        if (!bInward)
+        if (!bInward && !bBent)
         {
             Pieces.Add(MoveTemp(Piece));
             continue;
         }
 
-        // Cutting works on outlines that bend inward nowhere; triangles never do
+        // Cutting works on flat outlines that bend inward nowhere; triangles always are. Beside a plane that its own
+        // corners lie off, a solid would seem to go on without end
         const TArray<int32> Triangles = FBlockoutSolids::Fill(Solid, Face);
         for (int32 Index = 0; Index + 2 < Triangles.Num(); Index += 3)
         {
@@ -113,10 +126,39 @@ TArray<FBlockoutPieces::FPiece> FBlockoutPieces::MakePieces(const FBlockoutSolid
             {
                 Piece.Corners.Add(FDoubleVector::From(Solid.Points[Corner]));
             }
+            if (bBent)
+            {
+                Piece.Plane = GetPlane(Piece.Corners);
+            }
+            if (Piece.Plane.Normal == FDoubleVector())
+            {
+                // Corners on one line cover nothing, and have no plane
+                continue;
+            }
             Pieces.Add(Piece);
         }
     }
     return Pieces;
+}
+
+FBlockoutPieces::FPiecePlane FBlockoutPieces::GetPlane(const TArray<FDoubleVector>& Corners)
+{
+    // From all corners, so that no single corner decides
+    FDoubleVector Sum;
+    FDoubleVector Normal;
+    for (int32 Index = 0; Index < Corners.Num(); ++Index)
+    {
+        Sum += Corners[Index];
+        if (Index > 1)
+        {
+            Normal += Cross(Corners[Index - 1] - Corners[0], Corners[Index] - Corners[0]);
+        }
+    }
+    FPiecePlane Plane;
+    const double Length = Normal.Length();
+    Plane.Normal = Length > 0.0 ? Normal * (1.0 / Length) : FDoubleVector();
+    Plane.Offset = Dot(Plane.Normal, Sum) / static_cast<double>(FMath::Max(Corners.Num(), 1));
+    return Plane;
 }
 
 void FBlockoutPieces::Invert(TArray<FPiece>& Pieces)
@@ -205,19 +247,20 @@ TArray<FBlockoutPieces::FNode> FBlockoutPieces::MakeTree(const TArray<FPiece>& P
     Open.Add(FWaiting(0, Pieces));
     while (!Open.IsEmpty())
     {
+        // The plane stands for the first piece, even one that lies a little off it, so each place uses up a piece
         const FWaiting Waiting = Open.Pop();
         const FPiecePlane Plane = Waiting.Pieces[0].Plane;
         TArray<FPiece> Front;
         TArray<FPiece> Back;
-        for (const FPiece& Piece : Waiting.Pieces)
+        for (int32 Index = 1; Index < Waiting.Pieces.Num(); ++Index)
         {
             const int32 HadFront = Front.Num();
             const int32 HadBack = Back.Num();
             bool bInPlane = false;
-            Split(Piece, Plane, Front, Back, bInPlane);
+            Split(Waiting.Pieces[Index], Plane, Front, Back, bInPlane);
             if (bInPlane)
             {
-                // The plane stands for it already
+                // The plane stands for this one too
                 Front.SetNum(HadFront);
                 Back.SetNum(HadBack);
             }

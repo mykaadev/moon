@@ -180,6 +180,35 @@ TEST_CASE("Solids join without what is inside, and Keep leaves only what both sh
     CHECK(GetVolume(Twice) < GetVolume(Bored) - 0.1f);
 }
 
+TEST_CASE("Solids whose faces are a little bent cut, join and keep like others")
+{
+    const FBlockoutSolid Block = MakeBox(FVector(50.0f, 50.0f, 100.0f), FVector(100.0f, 100.0f, 200.0f));
+    const auto Check = [](const FBlockoutSolid& Solid, float Volume)
+    {
+        CHECK(FBlockoutSolids::IsClosed(Solid));
+        CHECK(GetVolume(Solid) == doctest::Approx(Volume).epsilon(0.001));
+    };
+    for (const float Raise : {0.02f, 0.05f, 0.07f})
+    {
+        // One corner up by less than a millimeter: the whole top lies a little off its plane, too little for triangles
+        FBlockoutSolid Bent = MakeBox(FVector(0.0f, 0.0f, 0.0f), FVector(200.0f, 200.0f, 200.0f));
+        const int32 Raised = Bent.Faces[FindFace(Bent, FVector::Up())].Corners[0];
+        FBlockoutSolids::MovePoints(Bent, {Raised}, FVector(0.0f, 0.0f, Raise));
+        REQUIRE(Bent.Faces.Num() == 6);
+        Check(FBlockoutSolids::Combine(Bent, Block, EBlockoutCombine::Cut), 7.0f);
+        Check(FBlockoutSolids::Combine(Bent, Block, EBlockoutCombine::Join), 9.0f);
+        Check(FBlockoutSolids::Combine(Bent, Block, EBlockoutCombine::Keep), 1.0f);
+        Check(FBlockoutSolids::Combine(Block, Bent, EBlockoutCombine::Cut), 1.0f);
+    }
+
+    // The way through a place five kilometers off rounds every corner
+    const FTransform Far(FVector(500000.0f, 300000.0f, 1000.0f), FQuat::FromAxisAngle(FVector::Up(), 0.3f), FVector::One());
+    const FBlockoutSolid Pillar = FBlockoutCylinder().Make(FVector(200.0f, 200.0f, 200.0f));
+    const FBlockoutSolid Rounded = FBlockoutSolids::InverseTransform(FBlockoutSolids::Transform(Pillar, Far), Far);
+    const FBlockoutSolid Slab = MakeBox(FVector(-200.0f, -200.0f, 100.0f), FVector(400.0f, 400.0f, 200.0f));
+    Check(FBlockoutSolids::Combine(Rounded, Slab, EBlockoutCombine::Cut), GetVolume(Pillar) * 0.5f);
+}
+
 TEST_CASE("Faces are pulled, framed, sliced and taken away")
 {
     FBlockoutSolid Box = MakeBox(FVector(0.0f, 0.0f, 0.0f), FVector(200.0f, 200.0f, 200.0f));

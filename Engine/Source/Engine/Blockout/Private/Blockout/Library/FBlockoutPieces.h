@@ -55,6 +55,9 @@ private: // Functions
     /** The faces of Solid as pieces, the first numbered FirstSource */
     [[nodiscard]] static TArray<FPiece> MakePieces(const FBlockoutSolid& Solid, int32 FirstSource);
 
+    /** The plane through the middle of Corners that lies along them; without a normal when they are on one line */
+    [[nodiscard]] static FPiecePlane GetPlane(const TArray<FDoubleVector>& Corners);
+
     /** Turns every piece around */
     static void Invert(TArray<FPiece>& Pieces);
 
