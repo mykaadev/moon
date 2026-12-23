@@ -122,7 +122,7 @@ The behaviors that come from the prefab run first, in the order of the prefab. T
 
 ### Change the prefab
 
-Double-click the prefab in the **Content Browser**. It opens in its own tab. When you save it, each instance takes the new values that it did not override. It also gets the components that you added, and loses those that you removed.
+Double-click the prefab in the **Content Browser**. It opens in its own tab. When you save it, each instance takes the new values that it did not override. It also gets the components and entities that you added, and loses those that you removed. If a scene put its own entities below a removed one, they go below the root of the instance and stay at their place.
 
 **Apply to Prefab** on an instance changes the prefab and all its other instances at one time. `Ctrl Z` takes back the prefab and the instances together, and `Ctrl Y` applies the change again. If another program changed the files of the prefab after that, the undo stops with a message and changes nothing.
 

@@ -30,6 +30,9 @@ public: // Functions
     /** Registers the commands that copy, paste, reset and order whole components */
     static void RegisterValueCommands(MCommands& Commands, const TSharedPtr<MWorldCommandRunner>& Runner);
 
+    /** Puts an entity under Parent, or under none, without moving it in the world */
+    static void MoveUnder(MEntity Entity, MEntity Parent);
+
 private: // Functions
     /** Registers edit.copy and edit.paste */
     static void RegisterClipboardCommands(MCommands& Commands, const TSharedPtr<MWorldCommandRunner>& Runner);
@@ -111,9 +114,6 @@ private: // Functions
 
     /** Why an entity cannot go under another parent */
     [[nodiscard]] static TResult<void> CheckCanMove(MEntity Entity);
-
-    /** Puts an entity under Parent, or under none, without moving it in the world */
-    static void MoveUnder(MEntity Entity, MEntity Parent);
 
     /** component.copy */
     [[nodiscard]] TResult<FCommandResult> CopyValues(const MCommandArguments& Arguments);

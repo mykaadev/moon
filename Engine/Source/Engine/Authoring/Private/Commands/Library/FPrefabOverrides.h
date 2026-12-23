@@ -43,6 +43,9 @@ private: // Types
         /** Its differences from the prefab as text, by the key of each part; all of a part that it added */
         TMap<FString, FString> Differences;
 
+        /** For a root, the text of its object when that changes inner entities; else empty */
+        FString Object;
+
         /** True when its name is the prefab's, for an entity inside the instance */
         bool bFollowsName = false;
 
@@ -54,6 +57,16 @@ private: // Functions
     /** Adds to Followers what each instance entity changed against its prefab; skips Exclude's */
     static void CaptureFollowers(MWorld& World, const class MComponentRegistry& Types, class MPrefabLibrary& Prefabs,
         FEntityId Exclude, TArray<FFollower>& Followers);
+
+    /** Gives the instance at Root the entities of its prefab as it is now, under their parents there, and takes away the others */
+    static void FollowEntities(const class MComponentRegistry& Types, class MPrefabLibrary& Prefabs, const FFollower& Root);
+
+    /** The inner entities of the instance at Root that its prefab does not have now; what the scene put under them goes under Root */
+    [[nodiscard]] static TArray<MEntity> ReleaseGone(MEntity Root, const TMap<FEntityId, FEntityId>& Ids);
+
+    /** The instance at Root read again in a world of its own; null unless its file may change one of Ids that is not in its world */
+    [[nodiscard]] static TUniquePtr<MWorld> ReadUnread(const class MComponentRegistry& Types,
+        class MPrefabLibrary& Prefabs, const FFollower& Root, const TMap<FEntityId, FEntityId>& Ids);
 
     /** Gives each follower its prefab's parts and values, then its own changes again */
     static void RestoreFollowers(
