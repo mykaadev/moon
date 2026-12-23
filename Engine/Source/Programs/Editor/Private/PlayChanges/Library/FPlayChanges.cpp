@@ -122,15 +122,21 @@ TResult<FCommandResult> FPlayChanges::Keep(MEditor& Editor)
 {
     const TArray<FPlayChange> Changes = GetDifferent(Editor);
     MTransactions& Transactions = Editor.GetTransactions();
+    TArray<MEntity> Entities;
+    for (const FPlayChange& Change : Changes)
+    {
+        Entities.Add(Transactions.GetWorld().FindById(Change.Entity));
+    }
+    const TArray<FString> References = FWorldCommands::GetReferences(Entities);
     int32 Kept = 0;
     TOptional<FError> Failed;
     Transactions.Begin("Keep Changes Made While Playing", EChangeSource::Editor);
-    for (const FPlayChange& Change : Changes)
+    for (int32 Index = 0; Index < Changes.Num(); ++Index)
     {
-        const MEntity Entity = Transactions.GetWorld().FindById(Change.Entity);
+        const FPlayChange& Change = Changes[Index];
         const TResult<FCommandResult> Set = Editor.GetCommands().Run("property.set",
             MCommandArguments()
-                .SetArgument("entity", FWorldCommands::GetReference(Entity))
+                .SetArgument("entity", References[Index])
                 .SetArgument("path", Change.Path)
                 .SetArgument("value", Change.Value),
             EChangeSource::Editor);
