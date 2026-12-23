@@ -31,16 +31,23 @@ void MEditor::FollowContentChanges()
         return;
     }
 
-    // New files become assets, as if they were imported
-    const auto IsNewFile = [](const FFileChange& Change)
+    // New files become assets, as if they were imported. The registry already scanned the new assets and entities
+    const auto IsAdded = [](const FFileChange& Change)
     {
-        return Change.Change == EFileChange::Added && !Change.Path.EndsWith(".meta");
+        return Change.Change == EFileChange::Added;
+    };
+    const auto IsNewFile = [&IsAdded](const FFileChange& Change)
+    {
+        return IsAdded(Change) && !FAssetFile::IsAssetPath(Change.Path) && !FScene::IsEntityFile(Change.Path);
     };
     if (Changes.ContainsByPredicate(IsNewFile))
     {
         OnSceneFilesAdded();
+    }
 
-        // A prefab that is back could not be found by its id before
+    // A prefab that is back could not be found by its id before
+    if (Changes.ContainsByPredicate(IsAdded))
+    {
         FollowChangedPrefabs();
     }
 
