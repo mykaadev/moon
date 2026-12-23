@@ -44,7 +44,7 @@ The panel draws a grid with the properties of each component. The grid calls OnB
 
 ## Before a value changes
 
-<!-- stop {"id": "edit-hook", "file": "Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp", "from": "Block.OnBeforeEdit = [", "to": "    };", "mark": ["FPropertyChanges::Keep(", "FEntityEdits::Record("], "checked": "b3509a371f1d"} -->
+<!-- stop {"id": "edit-hook", "file": "Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp", "from": "Block.OnBeforeEdit = [", "to": "    };", "mark": ["FPropertyChanges::Keep(", "FEntityEdits::Record("], "checked": "e57687b72868"} -->
 
 Details gives the change to the library that records edits, while the old value is still there. Other panels with fields, such as Lights, use the same library.
 
@@ -52,9 +52,11 @@ Details gives the change to the library that records edits, while the old value 
 
 ## Beginning an undo step
 
-<!-- stop {"id": "begin-edit", "file": "Engine/Source/Programs/Editor/Private/Common/Library/FEntityEdits.cpp", "from": "void FEntityEdits::Record(", "to": null, "mark": ["MarkChanged", "Begin("], "checked": "c15e6fa21a44"} -->
+<!-- stop {"id": "begin-edit", "file": "Engine/Source/Programs/Editor/Private/Common/Library/FEntityEdits.cpp", "from": "void FEntityEdits::Record(", "to": null, "mark": ["MarkChanged", "Begin("], "checked": "6c4b64bf8c90"} -->
 
 The editor marks the entity as changed, so that the picture follows. Then it opens an undo step, which keeps the entity as it was. While you drag a slider, the step stays open, so one drag is one undo step. Text that you type is written once, when you leave the field, so it is one step too.
+
+While a game plays, no undo step opens, because the play world goes away at the end. The editor only notes the edit, so that you can keep the new value after you stop.
 
 [`Engine/Source/Programs/Editor/Private/Common/Library/FEntityEdits.cpp`](../../Source/Programs/Editor/Private/Common/Library/FEntityEdits.cpp)
 
@@ -68,11 +70,11 @@ The undo step keeps the entity as text, in the format of the scene file. This wo
 
 ## Ending an undo step
 
-<!-- stop {"id": "end-edit", "file": "Engine/Source/Engine/Authoring/Private/Transactions/MTransactions.cpp", "from": "void MTransactions::End()", "to": null, "mark": ["CaptureOpen()", "if (!bChanged)", "Records.Add"], "checked": "2aee26739d02"} -->
+<!-- stop {"id": "end-edit", "file": "Engine/Source/Engine/Authoring/Private/Transactions/MTransactions.cpp", "from": "void MTransactions::End()", "to": null, "mark": ["CaptureOpen()", "if (!bChanged)", "Records.Add"], "checked": "b2d3697d1853"} -->
 
-The editor records the entity again after the edit. If an entity or a file changed, the step goes into the history. If not, the editor deletes it.
+The editor records the entity again after the edit. If an entity or a file changed, the step goes into the history, which holds the last 100 steps. If not, the editor deletes it.
 
-If you press `Esc` during the edit, the field takes its old value back, so nothing changed and the history stays the same.
+If you press `Esc` during a drag or a stroke, the entities go back to how they were, and the history stays the same. The editor then cancels the open step, or finds that nothing changed.
 
 [`Engine/Source/Engine/Authoring/Private/Transactions/MTransactions.cpp`](../../Source/Engine/Authoring/Private/Transactions/MTransactions.cpp)
 
@@ -90,8 +92,18 @@ Undo is a command, the same as the others. It has an id, a shortcut and a functi
 
 ## Undo
 
-<!-- stop {"id": "undo", "file": "Engine/Source/Engine/Authoring/Private/Transactions/MTransactions.cpp", "from": "TResult<void> MTransactions::Undo()", "to": null, "mark": ["--DoneCount", "Apply("], "checked": "ac0134e163b2"} -->
+<!-- stop {"id": "undo", "file": "Engine/Source/Engine/Authoring/Private/Transactions/MTransactions.cpp", "from": "TResult<void> MTransactions::Undo()", "to": null, "mark": ["--DoneCount", "Apply("], "checked": "d56a9d7b47f1"} -->
 
 The editor goes back one step in the history and puts the entities back as they were. This also brings back deleted entities. If the step also changed files, such as those of a prefab, they go back first.
 
 [`Engine/Source/Engine/Authoring/Private/Transactions/MTransactions.cpp`](../../Source/Engine/Authoring/Private/Transactions/MTransactions.cpp)
+
+## Undo for your own edit
+
+<!-- stop {"id": "undo-own", "file": "Engine/Source/Editor/SplineEditor/Private/SplinePanel/Library/FSplineEdits.cpp", "from": "void FSplineEdits::Change(", "to": null, "mark": ["Transactions.Begin", "Transactions.Modify", "EditComponent", "Transactions.End"], "checked": "bf57d76395c8"} -->
+
+Each edit of the Spline panel goes through this function. These four calls are all that undo needs: begin a step with its name, say which entity will change, change it, and end the step.
+
+Call Modify before the change, because it captures the entity and its children as they are. For an entity that you make, call Created after you make it. A step that begins inside another one becomes a part of it. A command with `bUndoable` needs no Begin and End, because MCommands::Run calls them. [Editor](../Technical/Editor.md#add-a-command) shows such a command.
+
+[`Engine/Source/Editor/SplineEditor/Private/SplinePanel/Library/FSplineEdits.cpp`](../../Source/Editor/SplineEditor/Private/SplinePanel/Library/FSplineEdits.cpp)

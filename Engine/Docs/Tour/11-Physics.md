@@ -18,10 +18,6 @@ Physics runs in each fixed step of the world. It reads the entities, moves the b
 
 <!-- stop {"id": "create"} -->
 
-## [StartProject](02-Startup.md#startproject)
-
-<!-- stop {"id": "project"} -->
-
 ## [StartModules](02-Startup.md#startmodules)
 
 <!-- stop {"id": "modules-start"} -->
@@ -29,6 +25,10 @@ Physics runs in each fixed step of the world. It reads the entities, moves the b
 ## [An engine module](03-Modules.md#an-engine-module)
 
 <!-- stop {"id": "mod-physics"} -->
+
+## [StartProject](02-Startup.md#startproject)
+
+<!-- stop {"id": "project"} -->
 
 ## Physics joins the world
 
@@ -56,7 +56,7 @@ Physics joins the world as a subsystem. The world makes it only when an entity h
 
 ## One physics step
 
-<!-- stop {"id": "phys-step", "file": "Engine/Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp", "from": "void MPhysics3D::OnFixedUpdate(", "to": null, "mark": ["TakeFromEntities", "StepPhysicsWorld", "WriteToEntities", "FireEvents"], "checked": "ca19e4dc4a31"} -->
+<!-- stop {"id": "phys-step", "file": "Engine/Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp", "from": "void MPhysics3D::OnFixedUpdate(", "to": null, "mark": ["TakeFromEntities", "StepPhysicsWorld", "WriteToEntities", "FireEvents"], "checked": "398652c646f8"} -->
 
 One step reads the entities and pushes the bodies that your code asked to push. The Box3D library simulates them. Then the step writes the results back and reports the collisions.
 
@@ -64,9 +64,9 @@ One step reads the entities and pushes the bodies that your code asked to push. 
 
 ## Entities to bodies
 
-<!-- stop {"id": "phys-take", "file": "Engine/Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp", "from": "void MPhysics3D::TakeFromEntities(", "to": null, "mark": ["WatchChanges", "TakeChanges", "TakeEntity(Entity"], "checked": "d7fed5643787"} -->
+<!-- stop {"id": "phys-take", "file": "Engine/Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp", "from": "void MPhysics3D::TakeFromEntities(", "to": null, "mark": ["WatchChanges", "TakeChanges", "TakeEntity(Entity"], "checked": "cf769d5d0c92"} -->
 
-The world gives physics a list of the entities that changed. Physics reads only these, so a large scene that does not move costs little.
+The world gives physics a list of the entities that changed. Physics reads only these, so a large scene that does not move costs little. When the gravity of the scene changes, the bodies at rest that it pulls wake up.
 
 [`Engine/Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp`](../../Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp)
 

@@ -32,9 +32,9 @@ A mesh goes from the world to a list of instances, and from there to the GPU and
 
 ## The world as plain data
 
-<!-- stop {"id": "frame-data", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Library/FRenderFrames.cpp", "from": "FRenderFrame FRenderFrames::Build(", "to": null, "mark": ["AddCamera", "AddLights", "AddSprites"], "checked": "37866daa3895"} -->
+<!-- stop {"id": "frame-data", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Library/FRenderFrames.cpp", "from": "FRenderFrame FRenderFrames::Build(", "to": null, "mark": ["AddCamera", "AddLights", "AddSprites"], "checked": "9cbcbba83b1e"} -->
 
-The engine copies the camera, the lights and the sprites of the world into one structure, with the view mode to draw in. After that, the code that draws them does not need the world.
+The engine copies the camera, the lights and the sprites of the world into one structure, with the view mode to draw in and the post processes of the camera. After that, the code that draws them does not need the world.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Library/FRenderFrames.cpp`](../../Source/Engine/Rendering/Private/Rendering/Library/FRenderFrames.cpp)
 
@@ -56,17 +56,17 @@ The renderer sends only the meshes that changed since the last frame. A mesh tha
 
 ## Sending one mesh
 
-<!-- stop {"id": "send-mesh", "file": "Engine/Source/Engine/Rendering/Private/Rendering/MWorldRenderer.cpp", "from": "void MWorldRenderer::SendMesh(", "to": null, "mark": ["Assets.FindMesh", "RequestMesh", "Pending.Add", "Renderer.SetInstance"], "checked": "b81ceaeadbe3"} -->
+<!-- stop {"id": "send-mesh", "file": "Engine/Source/Engine/Rendering/Private/Rendering/MWorldRenderer.cpp", "from": "void MWorldRenderer::SendMesh(", "to": null, "mark": ["Assets.FindMesh", "RequestMesh", "Pending.Add", "Renderer.SetInstance"], "checked": "67852fb08aa6"} -->
 
-If the mesh is not loaded, the engine asks for it and draws nothing yet. If it is loaded, the renderer gets the mesh and its position.
+If the mesh is not loaded, the engine asks for it and draws nothing yet. If it is loaded, the renderer gets the mesh and its position. A mesh that code made is there at once.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/MWorldRenderer.cpp`](../../Source/Engine/Rendering/Private/Rendering/MWorldRenderer.cpp)
 
 ## The instance list
 
-<!-- stop {"id": "instance-set", "file": "Engine/Source/Engine/Rendering/Private/Rendering/MInstanceScene.cpp", "from": "void MInstanceScene::Set(", "to": null, "mark": ["Primitives[Slot] = Primitive", "MarkChanged", "MarkCaster"], "checked": "fe1f4f33a0bf"} -->
+<!-- stop {"id": "instance-set", "file": "Engine/Source/Engine/Rendering/Private/Rendering/MInstanceScene.cpp", "from": "void MInstanceScene::Set(", "to": null, "mark": ["Primitives[Slot] = Primitive", "MarkChanged", "MarkCaster"], "checked": "804bc030522a"} -->
 
-This list holds each mesh in the scene, in the form that the GPU uses. When one moves, only its data and the shadows near it are made again.
+This list holds each mesh in the scene, in the form that the GPU uses. When one moves, only its data and the shadows at its old and its new place are made again.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/MInstanceScene.cpp`](../../Source/Engine/Rendering/Private/Rendering/MInstanceScene.cpp)
 
@@ -76,7 +76,7 @@ This list holds each mesh in the scene, in the form that the GPU uses. When one 
 
 ## The passes of a lit scene
 
-<!-- stop {"id": "record-lit", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanScene.cpp", "from": "void MVulkanScene::RecordLit(", "to": null, "mark": ["FVulkanShadows::Plan", "FVulkanCulling::Record", "FVulkanShadows::Record", "FVulkanMeshPass::Record", "RecordExposure", "RecordBloom"], "checked": "43b2eb48222b"} -->
+<!-- stop {"id": "record-lit", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanScene.cpp", "from": "FVulkanSky::RecordTables(Pass);", "to": "FVulkanPostProcess::RecordPostProcesses(Pass);", "mark": ["FVulkanCulling::Record(", "FVulkanShadows::Record(", "FVulkanMeshPass::Record(", "RecordExposure", "RecordBloom", "RecordPostProcesses"], "checked": "6d619adbe758"} -->
 
 This is the order of a frame in 3D: the GPU finds what is visible, draws the shadows, and draws the meshes and the sky. Then it adds the water, the clouds, haze and fog, and the glass, smooths the edges, and calculates exposure and bloom. The post processes come last.
 
@@ -84,9 +84,9 @@ This is the order of a frame in 3D: the GPU finds what is visible, draws the sha
 
 ## The mesh pass
 
-<!-- stop {"id": "mesh-pass", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Library/FVulkanMeshPass.cpp", "from": "void FVulkanMeshPass::RecordPass(", "to": null, "mark": ["BeginRendering", "PushConstants", "DrawBatches", "vkCmdEndRendering"], "checked": "7343be3b8958"} -->
+<!-- stop {"id": "mesh-pass", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Library/FVulkanMeshPass.cpp", "from": "void FVulkanMeshPass::RecordPass(", "to": null, "mark": ["BeginRendering", "PushConstants", "DrawBatches", "vkCmdEndRendering"], "checked": "d298b740f0e0"} -->
 
-This pass selects the image to draw into, tells the shader where its data is, and draws the meshes in batches. The sky comes last.
+This pass selects the image to draw into, tells the shader where its data is, and draws the meshes in batches. When the GPU skips hidden meshes, the pass runs two times: first for the meshes that the last frame showed, then for those that came into view. The sky comes after it, so the GPU works out the sky only where there is no mesh.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Library/FVulkanMeshPass.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/Library/FVulkanMeshPass.cpp)
 

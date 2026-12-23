@@ -197,10 +197,9 @@ if (MDebugDraw* const Debug = World.FindSubsystem<MDebugDraw>())
 }
 ```
 
-A category is off at the start. To see it, type `show ai.paths` in the command bar, or turn on **AI Paths** in the **Show** menu of the viewport.
+A category is off at the start. To see it, type `show ai.paths` in the command bar, or turn on **AI Paths** in the **Show** menu of the viewport. Categories with `bCollision` switch together with the viewport's **Collision** toggle.
 
 A shape stays until the next fixed step. To keep it longer, give a number of seconds as the last argument.
-A mode with `BarOrder` above 0 is also a button on the viewport's bar. Categories with `bCollision` switch together with the viewport's **Collision** toggle.
 A subsystem that shows its data in each frame, such as the colliders of the physics, overrides `AddDebugShapes(World, Debug, Alpha, Out)` instead. Each frame of the game and of the editor's viewport calls it, and draws the shapes that gameplay asked for on top. Shipping builds skip it.
 In a Shipping build `MDebugDraw` is there but keeps no shapes, so nothing is drawn. `FindSubsystem<MDebugDraw>` can still return null in a world without a session, so check the pointer.
 
@@ -268,7 +267,7 @@ The game draws each frame in this order:
 
 The textures load in the background. A sprite appears when its texture is ready.
 
-The engine sends neighbors in the draw order to the GPU together when they have the same texture. If you draw thousands of sprites, put many images into one texture.
+The engine draws the sprites with very few draw calls, also when their textures differ. It prepares neighbors in the draw order together when they have the same texture. If you draw thousands of sprites, put many images into one texture to save work on the CPU.
 
 ## Debug
 

@@ -48,7 +48,7 @@ The button only runs a command. The keyboard shortcut and the command bar run th
 
 ## MCommands::Run
 
-<!-- stop {"id": "run-command", "file": "Engine/Source/Engine/Core/Private/Commands/MCommands.cpp", "from": "TResult<FCommandResult> MCommands::Run(FStringView Id, const", "to": null, "mark": ["FindCommand(Id)", "CanRun()", "History->Begin", "Function(Arguments)"], "checked": "d2d33e15c3f5"} -->
+<!-- stop {"id": "run-command", "file": "Engine/Source/Engine/Core/Private/Commands/MCommands.cpp", "from": "TResult<FCommandResult> MCommands::Run(FStringView Id, const", "to": null, "mark": ["FindCommand(Id)", "CanRun()", "History->Begin", "Function(Arguments)"], "checked": "778f5fa5e19b"} -->
 
 All editor commands run through this function. It checks the inputs, checks that the command can run now, and records an undo step if the command needs one.
 
@@ -96,7 +96,7 @@ The application steps the editor, and the editor steps the game. When you pause,
 
 ## Drawing the game in the viewport
 
-<!-- stop {"id": "render-game", "file": "Engine/Source/Programs/Editor/Private/ViewportPanel/UI/SViewportPanelRendering.cpp", "from": "void SViewportPanel::RenderGame(", "to": null, "mark": ["FGameDrawing::Draw"], "checked": "2900b4d273fa"} -->
+<!-- stop {"id": "render-game", "file": "Engine/Source/Programs/Editor/Private/ViewportPanel/UI/SViewportPanelRendering.cpp", "from": "void SViewportPanel::RenderGame(", "to": null, "mark": ["FGameDrawing::Draw"], "checked": "806babc69edb"} -->
 
 The viewport draws the game with the same function as the game program. What you see in the editor is thus what the player sees.
 
@@ -104,8 +104,18 @@ The viewport draws the game with the same function as the game program. What you
 
 ## MEditor::Stop
 
-<!-- stop {"id": "stop", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::Stop()", "to": null, "mark": ["Game->OnShutdown", "ResetWorld();", "Game.Reset();"], "checked": "29a207dbfa28"} -->
+<!-- stop {"id": "stop", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::Stop()", "to": null, "mark": ["Game->OnShutdown", "ResetWorld();", "Game.Reset();"], "checked": "7951725a48d3"} -->
 
-The editor shuts down the game, removes its world and its input actions, gives back a freed mouse, and then deletes the game. The game goes last because behaviors in its world can still use it.
+The editor shuts down the game, removes its world and its input actions, gives back a freed mouse, and then deletes the game. The game goes last because behaviors in its world can still use it. A prefab that you simulate has no game, so only its world and its actions go.
 
 [`Engine/Source/Programs/Editor/Private/MEditor.cpp`](../../Source/Programs/Editor/Private/MEditor.cpp)
+
+## Your own game class
+
+<!-- stop {"id": "play-own", "file": "Projects/Playground/Source/Playground/Private/Game/MPlaygroundGame.cpp", "from": "void MPlaygroundGame::OnUpdate(", "to": null, "mark": ["WasActionPressed(QuitAction)", "QuitGame()", "Restart(Application)"], "checked": "30e3dd86e7ca"} -->
+
+A game class is for what the whole program does. The class of the Playground game asks in each frame if the player quits, or starts again after the finish. In the editor, QuitGame stops Play. When the game runs alone, the program ends.
+
+To add one, write a class that derives from MGame, and override what you need, such as OnStart, OnUpdate and OnDrawUI. Put `IMPLEMENT_GAME(MMyGame)` in one `.cpp` file of the game module, at the start of a line. Without it, the ready-made game of the engine runs. The world that your class gets is a copy during Play, so it can change everything in it. [Architecture](../Technical/Architecture.md#where-your-code-goes) tells what belongs in this class.
+
+[`Projects/Playground/Source/Playground/Private/Game/MPlaygroundGame.cpp`](../../../Projects/Playground/Source/Playground/Private/Game/MPlaygroundGame.cpp)

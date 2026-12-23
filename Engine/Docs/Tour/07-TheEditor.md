@@ -68,7 +68,7 @@ The editor opens the startup scene of the project. If there is none, if it comes
 
 ## UpdateFrame
 
-<!-- stop {"id": "update", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::UpdateFrame(", "to": null, "mark": ["Client.OnUpdate", "GameWorld->Update"], "checked": "fa2f5d23ab39"} -->
+<!-- stop {"id": "update", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::UpdateFrame(", "to": null, "mark": ["Client.OnUpdate", "GameWorld->Update"], "checked": "f589b765c15f"} -->
 
 This function runs one time in each frame. It updates the client, then the world, then the session subsystems that run after the world, such as the sound. If the game called QuitGame, the client hears it here: a game alone exits, and the editor stops Play.
 
@@ -76,9 +76,9 @@ This function runs one time in each frame. It updates the client, then the world
 
 ## MEditor::OnUpdate
 
-<!-- stop {"id": "ed-update", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::OnUpdate(", "to": null, "mark": ["RunShortcuts();", "Tool->DrawOverlay();", "Game->OnUpdate", "EditUpdate"], "checked": "cbcf6115ca00"} -->
+<!-- stop {"id": "ed-update", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::OnUpdate(", "to": null, "mark": ["RunShortcuts();", "Tool->DrawOverlay();", "Game->OnUpdate", "EditUpdate"], "checked": "e89f50e828cf"} -->
 
-The editor updates its tools, runs its shortcuts and lets each tool draw its bars and dialogs, and during play it also updates the game.
+The editor updates its tools, runs its shortcuts and lets each tool draw its bars and dialogs. During play it also updates the game, but not while you pause it. When nothing plays, it updates each open scene instead, so that the subsystems with an edit update, such as the terrain, follow your edits.
 
 [`Engine/Source/Programs/Editor/Private/MEditor.cpp`](../../Source/Programs/Editor/Private/MEditor.cpp)
 
@@ -100,8 +100,18 @@ The viewport draws a world into an image, and the panel shows that image. During
 
 ## Your own colors
 
-<!-- stop {"id": "ui-colors", "file": "Engine/Source/Engine/UI/Private/UI/MUIContext.cpp", "from": "void MUIContext::SetUserColors(", "to": null, "mark": ["ApplyStyle();", "bColorsDirty = true;"], "checked": "7ae06ca9ff4b"} -->
+<!-- stop {"id": "ui-colors", "file": "Engine/Source/Engine/UI/Private/UI/MUIContext.cpp", "from": "void MUIContext::SetUserColors(", "to": null, "mark": ["ApplyStyle();", "bColorsDirty = true;"], "checked": "909ecbf32e2a"} -->
 
-The colors that a person picks in Settings go into the style at once, then into one small file beside their settings. Every program that draws panels reads that file when it starts, so the Launcher and Insights look the same as the editor.
+The colors that a person picks in Settings go into the style at once. A moment after the last change, they go into one small file beside the settings. Every program that draws panels reads that file when it starts, so the Launcher and Insights look the same as the editor.
 
 [`Engine/Source/Engine/UI/Private/UI/MUIContext.cpp`](../../Source/Engine/UI/Private/UI/MUIContext.cpp)
+
+## Your own mode
+
+<!-- stop {"id": "editor-own", "file": "Engine/Source/Editor/BlockoutEditor/Private/MBlockoutEditorModule.cpp", "from": "class MBlockoutEditorModule", "to": "IMPLEMENT_MODULE", "mark": ["Desc.Create", "Mode.Id", "Mode.Panel"], "checked": "9c9c0dc4e8db"} -->
+
+A mode is a button in the viewport that opens a panel. This is the whole module of Blockout mode: it registers a tool, which makes the panel, and the mode that opens it. The code of the editor itself does not know this mode.
+
+To add a mode, make a folder with a rule that derives from `EditorModule`, and register the two in the same way. `Order` gives the place of the button. The mode also gets a command, such as `mode.blockout`, and the next free key from `Alt 2` to `Alt 9`. [Editor](../Technical/Editor.md#add-a-mode) shows each step.
+
+[`Engine/Source/Editor/BlockoutEditor/Private/MBlockoutEditorModule.cpp`](../../Source/Editor/BlockoutEditor/Private/MBlockoutEditorModule.cpp)

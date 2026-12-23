@@ -8,7 +8,7 @@ A game opens its window, finds its assets, loads its first scene, and then runs 
 
 ## main() of the game
 
-<!-- stop {"id": "main-game", "file": "Engine/Source/Programs/MoonBuild/Programs.cs", "from": "static Unit AddGame(", "to": null, "mark": ["GetCreateFunction(", "RunGameProgram("], "checked": "db1c239033fe"} -->
+<!-- stop {"id": "main-game", "file": "Engine/Source/Programs/MoonBuild/Programs.cs", "from": "static Unit AddGame(", "to": 6, "mark": ["GetCreateFunction(", "RunGameProgram("], "checked": "13d6d87cb07d"} -->
 
 The build writes the main() function of a game. Its one call names the function that makes the project's game, so the engine can run it and does not need to know its class.
 
@@ -16,7 +16,7 @@ The build writes the main() function of a game. Its one call names the function 
 
 ## RunGameProgram
 
-<!-- stop {"id": "run-game", "file": "Engine/Source/Programs/Game/Private/GameProgram.cpp", "from": "int RunGameProgram(", "to": null, "mark": ["MakeProjectApplicationDesc", "MApplication::Create", "CreateGameFunction();", "Run(*Game)"], "checked": "7646d323e1e7"} -->
+<!-- stop {"id": "run-game", "file": "Engine/Source/Programs/Game/Private/GameProgram.cpp", "from": "int RunGameProgram(", "to": null, "mark": ["MakeProjectApplicationDesc", "MApplication::Create", "CreateGameFunction();", "Run(*Game)"], "checked": "a3d6584b2c02"} -->
 
 A game starts in four steps: read the project, create the application, create the game, and run it.
 
@@ -34,23 +34,7 @@ This function turns the project file into settings: the title, the content folde
 
 <!-- stop {"id": "create", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<TUniquePtr<MApplication>> MApplication::Create(", "to": null, "mark": ["StartModules", "StartPlatform", "StartProject", "StartUI"], "checked": "06446ef2c68a"} -->
 
-The editor shows a splash first, which closes after the first frame. Then the modules register what they add, and startup has three parts, always in this order: the platform, the project, and the interface. If one part fails, startup stops and returns the error.
-
-[`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
-
-## StartPlatform
-
-<!-- stop {"id": "platform", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartPlatform()", "to": null, "mark": ["MWindow::Create", "MRenderer::Create", "MUIContext::Create", "MJobSystem>"], "checked": "fdb3f8e050a4"} -->
-
-The engine opens the window, starts the Vulkan renderer and the interface, and starts the worker threads. The renderer takes its settings, such as r.VSync, and follows their changes.
-
-[`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
-
-## StartProject
-
-<!-- stop {"id": "project", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartProject()", "to": null, "mark": ["MAssetRegistry::Create", "WatchFiles", "StartSession();", "ResetWorld();"], "checked": "db529cb3ff56"} -->
-
-The engine finds the assets of the project and of its modules, and starts the session. StartSession seeds the session with the application's own objects, such as the jobs and the assets. Then the session makes its registered subsystems, such as the audio, and initializes them, and they find those objects through the session. The world comes after them because it uses the registered types and the session.
+The editor shows a splash first, which stays until its window has a picture. Then the modules register what they add, and startup has three parts, always in this order: the platform, the project, and the interface. If one part fails, startup stops and returns the error.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
 
@@ -62,11 +46,27 @@ The application makes the modules and calls each of them once, to register what 
 
 [`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
 
+## StartPlatform
+
+<!-- stop {"id": "platform", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartPlatform()", "to": null, "mark": ["MWindow::Create", "MRenderer::Create", "MUIContext::Create", "MJobSystem>"], "checked": "2250aa590c8b"} -->
+
+The engine opens the window, starts the Vulkan renderer and the interface, and starts the worker threads. The renderer takes its settings, such as r.VSync, and follows their changes. It also takes the post processes that the modules registered.
+
+[`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
+
+## StartProject
+
+<!-- stop {"id": "project", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartProject()", "to": null, "mark": ["MAssetRegistry::Create", "WatchFiles", "StartSession();", "ResetWorld();"], "checked": "36b4691063d3"} -->
+
+The engine finds the assets of the project and of its modules, and starts the session. StartSession seeds the session with the application's own objects, such as the jobs and the assets. Then the session makes its registered subsystems, such as the audio, and initializes them, and they find those objects through the session. The world comes after them because it uses the registered types and the session.
+
+[`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
+
 ## StartUI
 
-<!-- stop {"id": "ui", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartUI()", "to": null, "mark": ["ListenTo(*Window", "LoadLayouts", "SDeveloperTools::Create"], "checked": "9c2d646b7c6c"} -->
+<!-- stop {"id": "ui", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartUI()", "to": null, "mark": ["ListenTo(*Window", "LoadLayouts", "SDeveloperTools::Create"], "checked": "873e7b1e9d7a"} -->
 
-The engine lets the input hear the window, after the interface, and loads the saved layouts. The panels of the developer tools, such as Stats, Output Log and Insights, are already there: session subsystems added them when the session started. SDeveloperTools brings the command bar, opened with the key below Escape. Shipping builds do not contain the developer tools.
+The engine lets the input hear the window, after the interface, and loads the saved layouts. The panels of the developer tools, such as Stats, Output Log and Insights, are already there: session subsystems added them when the session started. SDeveloperTools brings the command bar, which opens in a game with the key below Escape. Shipping builds do not contain the developer tools.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
 
@@ -88,7 +88,7 @@ The application adds the input actions of the project, loads the first scene, an
 
 ## LoadScene
 
-<!-- stop {"id": "load-scene", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<int32> MApplication::LoadScene(", "to": null, "mark": ["FindFile", "GetEntitiesDirectory", "FScene::Load"], "checked": "9881adc19e3a"} -->
+<!-- stop {"id": "load-scene", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<int32> MApplication::LoadScene(", "to": null, "mark": ["FindFile", "GetEntitiesDirectory", "FScene::Load"], "checked": "73b0e4ad541f"} -->
 
 A scene has an id, not a fixed path. The asset registry finds the scene for the id, and the engine loads its entity files into the world.
 
@@ -96,7 +96,7 @@ A scene has an id, not a fixed path. The asset registry finds the scene for the 
 
 ## The game starts
 
-<!-- stop {"id": "game-start", "file": "Engine/Source/Programs/ReadyGame/Private/ReadyGame.cpp", "from": "void MReadyGame::OnStart(", "to": null, "mark": ["::OnStart(", "Teleport("], "checked": "b147e890bbae"} -->
+<!-- stop {"id": "game-start", "file": "Engine/Source/Programs/ReadyGame/Private/ReadyGame.cpp", "from": "void MReadyGame::OnStart(", "to": null, "mark": ["::OnStart(", "Teleport("], "checked": "05eb342da341"} -->
 
 This is the game class of a project that writes none. It has the same functions in the game and in the editor. When you select Play from Here in the editor, it moves the player to that place. A project with its own class names it with IMPLEMENT_GAME.
 
@@ -104,8 +104,8 @@ This is the game class of a project that writes none. It has the same functions 
 
 ## RunFrame
 
-<!-- stop {"id": "frame", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::RunFrame(", "to": null, "mark": ["PumpEvents(", "RunPhase(EFramePhase::BeginFrame", "RunFixedSteps(Client", "UpdateFrame(Client", "RenderFrame(Client", "Renderer->EndFrame"], "checked": "344d1bd58127"} -->
+<!-- stop {"id": "frame", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::RunFrame(", "to": null, "mark": ["PumpEvents(", "RunPhase(EFramePhase::BeginFrame", "RunFixedSteps(Client", "UpdateFrame(Client", "RenderFrame(Client", "Renderer->EndFrame"], "checked": "15fb16c19c39"} -->
 
-One frame reads the input, runs the fixed steps, updates the game, and draws the picture. Session subsystems with a frame phase run at three points of it, with real time. The input updates its actions in the first. While the window is minimized, the engine waits, draws nothing and holds the sounds. The first frame ends the splash and shows the window.
+One frame reads the input, runs the fixed steps, updates the game, and draws the picture. Session subsystems with a frame phase run at three points of it, with real time. The input updates its actions in the first. While the window is minimized, the engine waits, draws nothing and holds the sounds. At the end of the first frame the window shows. If there is a splash, it closes one frame later.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp`](../../Source/Engine/Application/Private/Application/MApplicationFrame.cpp)

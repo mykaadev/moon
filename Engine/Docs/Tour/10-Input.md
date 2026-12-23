@@ -52,7 +52,7 @@ The engine stores if each key is up or down. It compares this with the frame bef
 
 ## Finding the actions
 
-<!-- stop {"id": "camera-input", "file": "Engine/Source/Engine/Gameplay/Private/Cameras/MFreeCamera.cpp", "from": "void MFreeCamera::OnSetup(", "to": null, "mark": ["FindAction("], "checked": "7f548fc45871"} -->
+<!-- stop {"id": "camera-input", "file": "Engine/Source/Engine/Gameplay/Private/Cameras/MFreeCamera.cpp", "from": "void MFreeCamera::OnSetup(", "to": null, "mark": ["FindAction("], "checked": "af46f02739fb"} -->
 
 The free camera finds its actions by name and knows no keys. The same code thus works with a keyboard and with a gamepad.
 
@@ -61,3 +61,13 @@ The free camera finds its actions by name and knows no keys. The same code thus 
 ## [A behavior's update](04-Behaviors.md#a-behaviors-update)
 
 <!-- stop {"id": "camera-cpp"} -->
+
+## Your own action
+
+<!-- stop {"id": "input-own", "file": "Projects/Playground/Source/Playground/Private/Game/MPlaygroundGame.cpp", "from": "TResult<void> MPlaygroundGame::SetUp(", "to": null, "mark": ["RequireActions", "FindAction(\"Quit\")", "ActivateContext"], "checked": "a254fe15110c"} -->
+
+The Playground game needs a few actions, and stops with an error if the input file does not have them. It finds each action once and keeps its id. An action works only while its context is on, so the game also turns on its context.
+
+To add an action, open the input asset of your project in the Content Browser, add the action to a context, and give it keys. In your code, call FindAction one time, and then ask in each update, such as with WasActionPressed or GetAxis2D. FindAction gives an invalid id for a name that no file has. [Input](../Technical/Input.md#add-an-action) shows each step.
+
+[`Projects/Playground/Source/Playground/Private/Game/MPlaygroundGame.cpp`](../../../Projects/Playground/Source/Playground/Private/Game/MPlaygroundGame.cpp)

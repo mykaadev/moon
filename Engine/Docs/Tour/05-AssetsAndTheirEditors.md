@@ -24,9 +24,11 @@ The engine gives each content file an id and a type, loads it, and reloads it wh
 
 ## Finding the assets
 
-<!-- stop {"id": "rescan", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp", "from": "TResult<void> MAssetRegistry::ScanFolder(", "to": null, "mark": ["ListFiles(Directory", "IsAssetPath", "AssetTypes.FindDesc", "Entries.Add"], "checked": "d2aa73aa390c"} -->
+<!-- stop {"id": "rescan", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp", "from": "TResult<void> MAssetRegistry::ScanFolder(", "to": null, "mark": ["ListFiles(Directory", "IsAssetPath", "AssetTypes.FindDesc", "Entries.Add"], "checked": "9246072493ac"} -->
 
-Each asset is one .asset file: a head with its id and type, then its data. The registry reads every head, so you can move or rename a file and nothing loses it. Rescan calls this for the Content folder of the project, then for the one of each module that has assets. If no module registered the type, the registry keeps the asset under that type name and warns once per type.
+Each asset is one .asset file: a head with its id and type, then its data. Worker threads read many heads at the same time, and a head whose file did not change is not read again. The id is in the file, so you can move or rename a file and nothing loses it. Two files with the same id are an error.
+
+This function runs for the Content folder of the project, then for the one of each module that has assets. If no module registered the type, the registry keeps the asset under that type name and warns once per type.
 
 [`Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp`](../../Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp)
 
@@ -48,9 +50,9 @@ The world registers its types, and the text that a new scene starts with. A scen
 
 ## Importing
 
-<!-- stop {"id": "importer", "file": "Engine/Source/Engine/Authoring/Private/AssetImport/Library/FAssetImporter.cpp", "from": "TResult<int32> FAssetImporter::ImportNewFiles", "to": "return Created", "mark": ["FindByExtension", "IsEntityFile", "FAssetFile::Create"], "checked": "7ffaf9a94539"} -->
+<!-- stop {"id": "importer", "file": "Engine/Source/Engine/Authoring/Private/AssetImport/Library/FAssetImporter.cpp", "from": "int32 Created = 0;", "to": "return Created", "mark": ["FindByExtension", "FAssetFile::Create"], "checked": "c11fc20d44de"} -->
 
-When you add a file whose extension a registered type claims, the importer turns it into a .asset file with a new id. The importer skips other extensions and logs each one time. A `.gltf` that keeps its data in other files cannot be one asset file, so it stays where it is, with the files it names, and the log says so.
+When you add a file whose extension a registered type claims, the importer turns it into a .asset file with a new id. The importer skips other extensions and logs each one time. A `.gltf` that keeps its data in other files cannot be one asset file, so it stays where it is, with the files it names, and the log says so. A file that another program still writes waits for the next time.
 
 Before all this, it takes back a change of asset files that a crash cut off. Without this, an asset cut off halfway through a move would be lost, and the scenes that use it would lose it.
 
@@ -119,3 +121,23 @@ Each type of asset has its own color and icon. The module that registers the typ
 The tab of an asset is a panel of a tool. The tool adds the panel to the registry, as all other tools do, and removes it when the tab closes.
 
 [`Engine/Source/Editor/EditorFramework/Private/Panels/MEditorTool.cpp`](../../Source/Editor/EditorFramework/Private/Panels/MEditorTool.cpp)
+
+## Your own asset type
+
+<!-- stop {"id": "asset-type-own", "file": "Engine/Source/Engine/Audio/Private/Audio/FAudioAssetTypes.cpp", "from": "void FAudioAssetTypes::Register", "to": null, "mark": ["SoundDesc.Name", "SoundDesc.Extensions", "AssetTypes.Register"], "checked": "efd95f3245f0"} -->
+
+This is all that the asset registry and the editor need to know about sounds. The two extensions are enough for the import: a `.wav` or `.ogg` file in the Content folder becomes a sound.
+
+To add a type, call a function like this one from the Register of your module. Give the type a name, an icon and a color. Give it NewText if people must be able to make a new one in the Content Browser. If its file is text that names other assets, set `bTextReferences`. Two types cannot have the same name or the same extension. [Assets](../Technical/Assets.md#make-your-own-data-type) has a simpler way for values that a table can hold, with no new type.
+
+[`Engine/Source/Engine/Audio/Private/Audio/FAudioAssetTypes.cpp`](../../Source/Engine/Audio/Private/Audio/FAudioAssetTypes.cpp)
+
+## Your own asset editor
+
+<!-- stop {"id": "asset-editor-own", "file": "Engine/Source/Programs/Editor/Private/MEditorShellModule.cpp", "from": "static void RegisterAssetEditor(", "to": "AssetEditors.Register(MoveTemp(Desc));", "mark": ["Desc.Type = Type;", "Desc.Create", "AssetEditors.Register"], "checked": "4061bcf0ccf9"} -->
+
+An asset editor is a class that derives from `MAssetEditor`. It reads the asset, draws its view and its fields, says if there is a change, and saves. The tab does the rest.
+
+To add one, register a desc like this one in `MAssetEditors`, from an editor module: the type of the asset, and a function that makes your class. A type without an editor still opens in a tab, which shows its size and what uses it.
+
+[`Engine/Source/Programs/Editor/Private/MEditorShellModule.cpp`](../../Source/Programs/Editor/Private/MEditorShellModule.cpp)

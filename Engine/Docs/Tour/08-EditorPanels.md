@@ -69,3 +69,21 @@ SUI::Button draws a button, and returns true when you click it. The panel only d
 The Window menu reads each panel's description. `bListed` says if the menu shows the panel, `MenuOrder` gives its place, and `bMainSection` puts it at the top or under Debug.
 
 [`Engine/Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp`](../../Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp)
+
+## Your own panel
+
+<!-- stop {"id": "panel-own", "file": "Engine/Source/Editor/SplineEditor/Private/SplinePanel/UI/SSplinePanel.cpp", "from": "SSplinePanel::SSplinePanel(", "to": null, "mark": ["FUIPanelDesc Panel", "Panel.Draw", "RegisterPanel(", "RegisterCommands()"], "checked": "4109314b69ba"} -->
+
+The code of the editor itself does not know the Spline panel: an editor module adds it. Its constructor describes the panel, as Problems does, and adds the commands of the panel.
+
+To make one, write a class that derives from MEditorTool in an editor module with `"EditorFramework"` and `"UI"` in its Dependencies. Without `bMainSection`, the panel is in **Window > Debug**. Change the scene only through commands or undo steps, or people cannot undo it. [Editor](../Technical/Editor.md#add-a-panel) shows each step, and [Tool Panels](../Technical/ToolUI.md#widgets) lists what a panel can draw.
+
+[`Engine/Source/Editor/SplineEditor/Private/SplinePanel/UI/SSplinePanel.cpp`](../../Source/Editor/SplineEditor/Private/SplinePanel/UI/SSplinePanel.cpp)
+
+## Making it with the editor
+
+<!-- stop {"id": "panel-own-tool", "file": "Engine/Source/Editor/SplineEditor/Private/MSplineEditorModule.cpp", "from": "class MSplineEditorModule", "to": "IMPLEMENT_MODULE", "mark": ["Desc.Id", "Desc.Create", "GetRegistry<MEditorTools>()"], "checked": "fbff76ccb63c"} -->
+
+The module registers the panel as a tool: an id, and a function that makes it. CreateTools calls that function when the editor starts. The panel and its commands go when the editor stops, so you write no code to remove them.
+
+[`Engine/Source/Editor/SplineEditor/Private/MSplineEditorModule.cpp`](../../Source/Editor/SplineEditor/Private/MSplineEditorModule.cpp)

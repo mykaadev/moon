@@ -1,0 +1,109 @@
+# Shaders that reload
+
+<!-- route {"id": "shaders", "family": "picture"} -->
+
+*From a .slang file to the GPU, and again while the game runs.*
+
+The build compiles each shader and puts it into the program, together with a list of where its data is. While the game runs, the engine watches the shader files, and a saved shader is on the screen a moment later.
+
+## [main() of the game](02-Startup.md#main-of-the-game)
+
+<!-- stop {"id": "main-game"} -->
+
+## [RunGameProgram](02-Startup.md#rungameprogram)
+
+<!-- stop {"id": "run-game"} -->
+
+## [StartPlatform](02-Startup.md#startplatform)
+
+<!-- stop {"id": "platform"} -->
+
+## The shader is in the program
+
+<!-- stop {"id": "shaders-embed", "file": "Engine/Source/Programs/MoonBuild/Shaders.cs", "from": "public static void Embed(", "to": 27, "mark": ["Base + \".spv.h\"", "Spirv[]", "AddFields(", "Layout[]"], "checked": "663a352eff39"} -->
+
+A program needs no shader files beside it. The build compiles each .slang file that has an entry point, and this function writes the result as two C++ headers. The first holds the compiled code as one array of numbers. The second lists the fields of each struct that the shader reads, with their place and size. When the renderer starts, it makes its pipelines from these arrays. The headers are written only when they change, so the C++ files that include them do not compile again without need.
+
+[`Engine/Source/Programs/MoonBuild/Shaders.cs`](../../Source/Programs/MoonBuild/Shaders.cs)
+
+## One struct in two languages
+
+<!-- stop {"id": "shaders-match", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanScenePipelines.cpp", "from": "// Each struct the scene's shaders read places its fields where they do", "to": "Matches<FDrawLight>(", "mark": ["FSceneConstants", "FDrawLight", "MeshLayout"], "checked": "0b47526538b2"} -->
+
+C++ fills a struct, and the shader reads the same bytes. If someone adds a field on one side only, all later fields are wrong, and the picture shows strange things with no error. So the compiler compares the C++ struct with the list from the header. It finds the places of the members without any macro on them. A mistake stops the build and does not reach the screen. The check is part of the build only, so build again after you change such a struct, and do not only save the shader.
+
+[`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanScenePipelines.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanScenePipelines.cpp)
+
+## [MApplication::Run](02-Startup.md#mapplicationrun)
+
+<!-- stop {"id": "run"} -->
+
+## [RunFrame](02-Startup.md#runframe)
+
+<!-- stop {"id": "frame"} -->
+
+## [RenderFrame](09-OneFrame.md#renderframe)
+
+<!-- stop {"id": "render"} -->
+
+## Changed files, each frame
+
+<!-- stop {"id": "shaders-poll", "file": "Engine/Source/Engine/Rendering/Private/Rendering/MRenderer.cpp", "from": "if (ShaderReloader.IsValid())", "to": 14, "mark": ["ShaderReloader->Update()", "Frames->ReloadShader(", "FLog::Error"], "checked": "b7f13c65f47e"} -->
+
+The renderer asks at the start of each frame if a shader is ready. When something is wrong, the log has the message and the old shader stays, so a typing mistake does not stop the game. Only the shaders of the engine reload. A Shipping build has none of this.
+
+[`Engine/Source/Engine/Rendering/Private/Rendering/MRenderer.cpp`](../../Source/Engine/Rendering/Private/Rendering/MRenderer.cpp)
+
+## Shared shader code
+
+<!-- stop {"id": "shaders-find", "file": "Engine/Source/Engine/Rendering/Private/Rendering/MShaderReloader.cpp", "from": "TArray<FString> MShaderReloader::FindShadersToCompile(", "to": "Shaders.AddUnique(Shader);", "mark": ["Contains(\"[shader(\")", "import {};", "FindShadersToCompile(File)"], "checked": "b0f95ad83145"} -->
+
+Most lighting code is in files that other shaders import. Such a file has no entry point, so it cannot be compiled alone. The engine then looks for the files that import it, and for the files that import those, and compiles each shader that it finds. That is why a change in `Lighting.slang` reloads more than one shader.
+
+[`Engine/Source/Engine/Rendering/Private/Rendering/MShaderReloader.cpp`](../../Source/Engine/Rendering/Private/Rendering/MShaderReloader.cpp)
+
+## Compiling beside the game
+
+<!-- stop {"id": "shaders-compile", "file": "Engine/Source/Engine/Rendering/Private/Rendering/MShaderReloader.cpp", "from": "void MShaderReloader::StartCompile(", "to": null, "mark": ["->Kill()", "Desc.Arguments", "MProcess::Create(Desc)", "Running.Add("], "checked": "5805dcdc11fc"} -->
+
+The compiler is its own program, so the game goes on while it works. If you save again before it is done, the engine stops the old run, because its result is already out of date. The target and the optimization are the same as in the build, so the shader that you see now is the one that you get when you build.
+
+[`Engine/Source/Engine/Rendering/Private/Rendering/MShaderReloader.cpp`](../../Source/Engine/Rendering/Private/Rendering/MShaderReloader.cpp)
+
+## All pipelines or none
+
+<!-- stop {"id": "shaders-swap", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanScenePipelines.cpp", "from": "TArray<VkPipeline> Created;", "to": null, "mark": ["FVulkanPipelines::Create(", "return Result;", "vkDeviceWaitIdle(", "*Matching[Made] = Created[Made];"], "checked": "87781a841319"} -->
+
+One shader file can serve many pipelines. The new ones are all made first, and only when each of them works do they take the place of the old ones. So the picture is never half old and half new. The GPU must finish its work before the old pipelines go. This wait is acceptable here, because it happens only when a file changes.
+
+[`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanScenePipelines.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanScenePipelines.cpp)
+
+## Images from the old shader
+
+<!-- stop {"id": "shaders-kept", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanScene.cpp", "from": "TResult<void> MVulkanScene::ReloadShader(", "to": null, "mark": ["State.ShadowKey.Reset()", "State.SkyAir.Reset()", "CloudNoise.bDrawn = false"], "checked": "972eabbc80ef"} -->
+
+Some images are kept over many frames: shadow pages, sky tables, the noise of the clouds. A new shader would change nothing on the screen while its old result is still there. So the engine forgets those images, and the next frame makes them again. If you add a pass that keeps an image, add its shader here.
+
+[`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanScene.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanScene.cpp)
+
+## The smallest full screen shader
+
+<!-- stop {"id": "shaders-own-shader", "file": "Engine/Source/Engine/Rendering/Shaders/PostComposite.slang", "from": "import PostProcess;", "to": 18, "mark": ["import PostProcess;", "ConstantBuffer<FPostProcessInput>", "ScreenTriangle(", "ReadPicture("], "checked": "98f4ef31e5a5"} -->
+
+This shader draws one triangle that covers the picture, and copies the picture that it gets. Start your own post process from it. Put the file in the `Shaders` folder of your module, under a name that no other shader has, and change the color before you return it. For values from the game, use `FPostProcessConstants` with a struct of your own, which has room for 96 bytes.
+
+[`Engine/Source/Engine/Rendering/Shaders/PostComposite.slang`](../../Source/Engine/Rendering/Shaders/PostComposite.slang)
+
+[`Engine/Docs/Technical/Renderer.md`](../Technical/Renderer.md#add-a-post-process-from-a-module)
+
+## Add a post process from a module
+
+<!-- stop {"id": "shaders-own", "file": "Engine/Source/Engine/Rendering/Tests/PostProcessTests.cpp", "from": "static FPostProcessDesc MakePass(", "to": null, "mark": ["Desc.Shader", "Desc.Order", "Desc.Gather", "Out.Set(Parameters)"], "checked": "7454e40188ff"} -->
+
+This is the description of a pass, from a test of the engine. `Gather` runs one time each frame. It decides if the pass runs, and fills the struct that the shader reads. For your own pass, set `Shader` to the name of your file without its ending. Include the two headers of your shader, set `Spirv` to the array from the first, and compare your struct with the second by `FShaderLayout::Matches`. Then register the description with `MPostProcesses` in the `Register` function of your module. The passes run after the tonemapper, sorted by `Order`, and each one gets the picture of the one before.
+
+Post processes show in the Lit view of the game camera. A shader of a module changes when you build, not when you save. For a pass inside the renderer, before the tonemapper, the technical page has the steps.
+
+[`Engine/Source/Engine/Rendering/Tests/PostProcessTests.cpp`](../../Source/Engine/Rendering/Tests/PostProcessTests.cpp)
+
+[`Engine/Docs/Technical/Renderer.md`](../Technical/Renderer.md#add-a-pass)

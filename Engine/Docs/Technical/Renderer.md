@@ -365,7 +365,7 @@ FRenderViews::AddMode(Registries, MoveTemp(Terrain));
 `AddMode` also registers the mode's debug category, with its legend. A frame reads the mode from `MRenderViews` when `FRenderFrames::Build` makes it. A new shader output needs more:
 
 1. Add a value to `ESceneViewMode`.
-2. Add the color to `DebugViews.slang`.
+2. Add a constant with the same number and the color to `DebugViews.slang`.
 3. Choose its pipeline in `FVulkanMeshPass::GetPipeline`.
 4. Choose its tonemapping in `FVulkanPostProcess::GetTonemapMode`.
 5. Register a mode that draws with it.

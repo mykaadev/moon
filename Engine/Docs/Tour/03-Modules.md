@@ -12,7 +12,7 @@ Each engine feature is a module, and so is your game. The build lists the module
 
 ## RunEditorShell
 
-<!-- stop {"id": "run-ed", "file": "Engine/Source/Programs/Editor/Private/EditorShell.cpp", "from": "int RunEditorShell(", "to": null, "mark": ["bDrawWorld = false", "bSetUpGame = false", "MApplication::Create", "MEditor Editor", "Run(Editor)"], "checked": "1d069e4f8e87"} -->
+<!-- stop {"id": "run-ed", "file": "Engine/Source/Programs/Editor/Private/EditorShell.cpp", "from": "int RunEditorShell(", "to": null, "mark": ["bDrawWorld = false", "bSetUpGame = false", "MApplication::Create", "MEditor Editor", "Run(Editor)"], "checked": "0b68d66f5918"} -->
 
 The editor and the game run the same MApplication, with a different client. Here the editor tells the application not to draw the world, and not to load the first scene and the input actions. The editor does this itself. It also names its splash, which shows while it starts.
 
@@ -22,13 +22,13 @@ The editor and the game run the same MApplication, with a different client. Here
 
 <!-- stop {"id": "create"} -->
 
-## [StartProject](02-Startup.md#startproject)
-
-<!-- stop {"id": "project"} -->
-
 ## [StartModules](02-Startup.md#startmodules)
 
 <!-- stop {"id": "modules-start"} -->
+
+## [StartProject](02-Startup.md#startproject)
+
+<!-- stop {"id": "project"} -->
 
 ## [The module list](01-FromSourceToProgram.md#the-module-list)
 
@@ -64,9 +64,9 @@ This is the module that a project gets with its first C++ code. Its components a
 
 ## A module's types
 
-<!-- stop {"id": "types-list", "file": "Engine/Source/Programs/MoonBuild/Generated.cs", "from": "public static void AddFoundTypes(", "to": "Unit.bFoundTypes = true;", "mark": ["HeaderReader.Get(Each)", "RegisterFoundBehavior", "RegisterFoundComponent"], "checked": "b37baf15e6bf"} -->
+<!-- stop {"id": "types-list", "file": "Engine/Source/Programs/MoonBuild/Generated.cs", "from": "foreach (string Each in ReflectionTables.GetHeaders(Unit))", "to": "Calls.Append(string.Concat(Lines));", "mark": ["HeaderReader.Get(Each)", "RegisterFoundBehavior", "RegisterFoundComponent"], "checked": "3a20c7c02851"} -->
 
-Nobody lists a module's types by hand. The build reads the module's headers and writes one file that registers each behavior and component they define. Then scenes can load them and the editor can show them.
+Nobody lists a module's types by hand. The build reads the module's headers and writes one file that registers each behavior and component they define. A behavior is a class that derives from `MBehavior`, and a component is a struct named `F...Component` with at least one MPROPERTY. Then scenes can load them and the editor can show them.
 
 [`Engine/Source/Programs/MoonBuild/Generated.cs`](../../Source/Programs/MoonBuild/Generated.cs)
 
@@ -88,8 +88,18 @@ The editor opens a document for the scene, takes the commands, makes its tools w
 
 ## Module commands
 
-<!-- stop {"id": "mod-commands", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "void MEditor::RegisterCommands()", "to": null, "mark": ["RegisterEditCommands();", "RegisterConsoleCommands();"], "checked": "6293e5b70124"} -->
+<!-- stop {"id": "mod-commands", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "void MEditor::RegisterCommands()", "to": null, "mark": ["RegisterEditCommands();", "RegisterConsoleCommands();"], "checked": "d222a2a02cb9"} -->
 
 The editor adds its commands in groups, to the same list that the modules use. Its tools add their own commands when they are made. You can run each command from the command bar.
 
 [`Engine/Source/Programs/Editor/Private/MEditorCommands.cpp`](../../Source/Programs/Editor/Private/MEditorCommands.cpp)
+
+## Your own module
+
+<!-- stop {"id": "modules-own", "file": "Projects/Playground/Source/Playground/Private/MPlaygroundModule.cpp", "from": "class MPlaygroundModule", "to": "IMPLEMENT_MODULE", "mark": ["RegisterStruct<", "RegisterSubsystem(", "IMPLEMENT_MODULE"], "checked": "6f7d18a34c7d"} -->
+
+This is the module of the Playground game. It registers only two things: the settings of the game, and the subsystem that counts the coins.
+
+To add a module of your own, such as `Weather`, make the folder `Source/Weather` with the rule `Weather.cs` and the file `Private/MWeatherModule.cpp`. The file has a class like this one, with IMPLEMENT_MODULE at the end. Then add `"Weather"` to the Dependencies of the module that uses it, and build. Register everything here, because the registries close when the last module is done. [Modules](../Technical/Modules.md#make-a-module) shows each step.
+
+[`Projects/Playground/Source/Playground/Private/MPlaygroundModule.cpp`](../../../Projects/Playground/Source/Playground/Private/MPlaygroundModule.cpp)

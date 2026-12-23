@@ -18,13 +18,13 @@ A behavior is a C++ class that runs on an entity. The editor shows its propertie
 
 <!-- stop {"id": "create"} -->
 
-## [StartProject](02-Startup.md#startproject)
-
-<!-- stop {"id": "project"} -->
-
 ## [StartModules](02-Startup.md#startmodules)
 
 <!-- stop {"id": "modules-start"} -->
+
+## [StartProject](02-Startup.md#startproject)
+
+<!-- stop {"id": "project"} -->
 
 ## [Registering](03-Modules.md#registering)
 
@@ -40,7 +40,7 @@ A behavior is a C++ class that runs on an entity. The editor shows its propertie
 
 ## Register<T>()
 
-<!-- stop {"id": "register-type", "file": "Engine/Source/Engine/World/Public/Components/MComponentRegistry.h", "from": "void Register()", "to": 28, "mark": ["GetStruct<ComponentType>", "TIsDerivedFrom<ComponentType, MBehavior>", "Type.Find = &FindOn"], "checked": "0a45bd57c8a5"} -->
+<!-- stop {"id": "register-type", "file": "Engine/Source/Engine/World/Public/Components/MComponentRegistry.h", "from": "void Register()", "to": "Types.Add(Type);", "mark": ["GetStruct<ComponentType>", "TIsDerivedFrom<ComponentType, MBehavior>", "Type.Find = &FindOn"], "checked": "b9272955e56e"} -->
 
 The registry stores how to find, add and remove one type on an entity. With that, the editor and the scene loader can use a component by its name.
 
@@ -64,7 +64,7 @@ The build reads each MPROPERTY from your headers and writes a table for each typ
 
 ## The Details panel
 
-<!-- stop {"id": "details-blocks", "file": "Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp", "from": "    // One block for each component, then", "to": "AddEditHooks(Data", "mark": ["Types.GetParts(Entity)", ".Struct = Type.Struct", ".Component = Part.Object", "AddEditHooks"], "checked": "507de46d17aa"} -->
+<!-- stop {"id": "details-blocks", "file": "Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp", "from": "    // One block for each component, then", "to": "AddEditHooks(Data", "mark": ["Types.GetParts(Entity)", ".Struct = Type.Struct", ".Component = Part.Object", "AddEditHooks"], "checked": "66e3c424e1b1"} -->
 
 The Details panel makes one block for each component of the selected entity. It reads the list of properties, so a new component needs no interface code.
 
@@ -93,3 +93,13 @@ The subsystems run first, and then the behaviors, in the order that you added th
 The behavior reads its input actions, and then turns and moves the camera. EditComponent gives the component to change, and marks it as changed.
 
 [`Engine/Source/Engine/Gameplay/Private/Cameras/MFreeCamera.cpp`](../../Source/Engine/Gameplay/Private/Cameras/MFreeCamera.cpp)
+
+## Your own behavior
+
+<!-- stop {"id": "behavior-own", "file": "Projects/Playground/Source/Playground/Private/Round/MHint.h", "from": "class MHint", "to": null, "mark": [": public MBehavior", "void OnSetup()", "MPROPERTY("], "checked": "e57d20d19f31"} -->
+
+This behavior of the Playground game shows a text while the player is near. The text is an MPROPERTY, so each hint in the scene has its own.
+
+To add one of your own, make a header and a `.cpp` file in your module. Write a class that starts with `M` and derives from MBehavior, override the events that you need, and mark the values to edit with MPROPERTY. Build, and select **Add Component** in the Details panel. There is no list to change. [World](../Technical/World.md#write-a-behavior) shows each step, and [Properties](../Technical/Reflection.md) has all the marks.
+
+[`Projects/Playground/Source/Playground/Private/Round/MHint.h`](../../../Projects/Playground/Source/Playground/Private/Round/MHint.h)

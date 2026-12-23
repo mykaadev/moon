@@ -15,7 +15,7 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 | [Selene](Selene.md) clusters | Skips the parts of a mesh that are out of view, face away or are hidden, and uses fewer triangles for its far parts. For every mesh | Little gain when most of the mesh shows from close by | `show clustercull`, `show clusterlevels`, `show detailerror`, `r.DetailError` |
 | Instances | One draw call draws all copies of a mesh | The copies must have the same mesh and material | `show draws`, `show instances` |
 | Scene on the GPU | The CPU sends only the meshes that changed | A mesh that moves in each frame is sent in each frame | `show uploaded`, `Render.InstancesUploaded` |
-| Sprite batches | One draw call draws many sprites | Only sprites that follow each other in the draw order and have the same texture | `show draws`, `Render.SpriteBatches` |
+| Sprite batches | One draw call draws many sprites. The CPU prepares sprites with the same texture together | Together only when they follow each other in the draw order | `show draws`, `Render.SpriteBatches` |
 | Mip levels | A distant texture uses less memory bandwidth and does not flicker | One third more memory. Not for sprites | `show mips` |
 | [Visibility buffer](Renderer.md#how-a-pixel-gets-its-light) | The light of a pixel is worked out once, however many meshes lie on top of each other there | An extra pass that grows with the number of pixels. Slower for thousands of tiny meshes | `GPU.Meshes.Resolve`, `r.VisibilityBuffer` |
 | Light grid | A pixel tests only the lamps that reach its part of the view | Many lamps in one place are still slow. At most 4096 in a view, and 256 in one cell | `show lights.cells`, `Render.Lights.Dropped`, `Render.Lights.FullCells` |
@@ -110,7 +110,6 @@ The CPU and the GPU work at the same time, and the slower one sets the frame rat
 ### 4. If there are too many draw calls
 
 - Use the same few meshes and materials many times.
-- Put small sprites together in one texture, and give sprites of one texture the same `DrawOrder`.
 
 ### 5. If the game stops for a moment
 

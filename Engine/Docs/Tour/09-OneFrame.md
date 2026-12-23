@@ -32,17 +32,17 @@ The window collects every event since the last frame and hands each to the windo
 
 ## From keys to actions
 
-<!-- stop {"id": "actions", "file": "Engine/Source/Engine/Input/Private/Input/MInputActions.cpp", "from": "void MInputActions::Update(", "to": null, "mark": ["GetReadOrder()", "ReadBinding", "UpdateBinding", "FinishAction"], "checked": "07f0dc65fadd"} -->
+<!-- stop {"id": "actions", "file": "Engine/Source/Engine/Input/Private/Input/MInputActions.cpp", "from": "void MInputActions::Update(", "to": null, "mark": ["GetReadOrder()", "ReadBinding", "UpdateBinding", "FinishAction"], "checked": "7aedf8a3e97a"} -->
 
-The engine reads the active contexts in order of priority, and calculates the value of each action. A context can hide a key from the contexts below it.
+The engine reads the active contexts in order of priority, and calculates the value of each action. A context can hide a key from the contexts below it. The actions of one context can share a key.
 
 [`Engine/Source/Engine/Input/Private/Input/MInputActions.cpp`](../../Source/Engine/Input/Private/Input/MInputActions.cpp)
 
 ## RunFixedSteps
 
-<!-- stop {"id": "fixed", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::RunFixedSteps(", "to": null, "mark": ["TakeFixedSteps", "Client.OnFixedUpdate", "GameWorld->FixedUpdate"], "checked": "e5bc542ab575"} -->
+<!-- stop {"id": "fixed", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::RunFixedSteps(", "to": null, "mark": ["TakeFixedSteps", "Client.OnFixedUpdate", "GameWorld->FixedUpdate"], "checked": "166d91f19fb4"} -->
 
-Physics and game rules run in steps of the same length, at any frame rate. A slow frame runs more steps, and a fast frame can run none.
+Physics and game rules run in steps of the same length, at any frame rate. A slow frame runs more steps, and a fast frame can run none. The engine keeps how far the time is between two steps, and the picture shows moving entities at that point, so they move smoothly.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp`](../../Source/Engine/Application/Private/Application/MApplicationFrame.cpp)
 
@@ -72,7 +72,7 @@ The engine finds the files that changed. The prefab library and the render asset
 
 ## FGameDrawing::Draw
 
-<!-- stop {"id": "game-draw", "file": "Engine/Source/Engine/Application/Private/Application/Library/FGameDrawing.cpp", "from": "FRenderFrame FGameDrawing::Draw(", "to": null, "mark": ["FRenderFrames::Build", "DrawMeshes(World, Frame)", "DrawSprites", "Client.OnRender(Renderer)"], "checked": "5f6a9331c3c2"} -->
+<!-- stop {"id": "game-draw", "file": "Engine/Source/Engine/Application/Private/Application/Library/FGameDrawing.cpp", "from": "FRenderFrame FGameDrawing::Draw(", "to": null, "mark": ["FRenderFrames::Build", "DrawMeshes(World, Frame)", "DrawSprites", "Client.OnRender(Renderer)"], "checked": "b2af40c68926"} -->
 
 This function draws a game: the 3D meshes first, then the backdrop that the game draws itself, the sprites, and what the game draws over them. Debug shapes come last. The editor viewport uses the same function.
 
@@ -80,8 +80,8 @@ This function draws a game: the 3D meshes first, then the backdrop that the game
 
 ## Submitting the frame
 
-<!-- stop {"id": "submit", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanFrames.cpp", "from": "void MVulkanFrames::Submit(", "to": "SubmitCommands(Slot)", "mark": ["BeginCommands", "RecordPasses", "RecordUI", "vkEndCommandBuffer", "SubmitCommands"], "checked": "1c38cab70963"} -->
+<!-- stop {"id": "submit", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanFrames.cpp", "from": "void MVulkanFrames::Submit(", "to": "SubmitCommands(Slot)", "mark": ["BeginCommands", "RecordPasses", "RecordUI", "vkEndCommandBuffer", "SubmitCommands"], "checked": "cf41b65cdef5"} -->
 
-Here the engine records the commands for the GPU: the passes, the interface, and the copy to the window. Then it sends them all at the same time.
+Here the engine records the commands for the GPU: the copies of new data, the passes, the interface, and the copy to the window. Then it sends them all at the same time.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanFrames.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanFrames.cpp)

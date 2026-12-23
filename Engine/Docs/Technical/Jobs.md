@@ -127,7 +127,7 @@ The lock ends at the end of the block.
 
 ### Keep data for each thread
 
-The third number that your function gets is the worker index. The thread that started the job is `0`, and the workers are `1` to `GetWorkerCount()`. Use it to select an element in an array, so that threads do not share data:
+The third number that your function gets is the worker index. The main thread is `0`, and the workers are `1` to `GetWorkerCount()`. A worker that starts or waits for a job keeps its own number. Use it to select an element in an array, so that threads do not share data:
 
 ```cpp
 TArray<int32> Counts;

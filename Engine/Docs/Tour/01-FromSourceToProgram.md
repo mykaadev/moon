@@ -16,7 +16,7 @@ One command builds everything. It finds the C++ compiler and .NET, or downloads 
 
 ## One engine, many projects
 
-<!-- stop {"id": "build-project", "file": "Engine/Source/Programs/MoonBuild/MoonBuild.cs", "from": "SourceTree Engine = new(EngineFolder", "to": "Solution.Write(Tree);", "mark": ["SourceTree.HasCode(ProjectFolder)", "Tree = new(ProjectFolder, Engine, Chosen)"], "checked": "6cdfcb7eeef6"} -->
+<!-- stop {"id": "build-project", "file": "Engine/Source/Programs/MoonBuild/MoonBuild.cs", "from": "SourceTree Engine = new(EngineFolder", "to": "Solution.Write(Tree);", "mark": ["SourceTree.HasCode(ProjectFolder)", "Tree = new(ProjectFolder, Engine, Chosen)"], "checked": "60bf34753805"} -->
 
 The tool reads the engine first, then the project on top of it. The engine is built one time, in its own folder, and every project uses that. A project without code stops here: the programs of the engine open it.
 
@@ -32,15 +32,15 @@ A module gives its name and the modules that it uses. This is all that one write
 
 ## The files of a module
 
-<!-- stop {"id": "build-files", "file": "Engine/Source/Programs/MoonBuild/SourceTree.cs", "from": "void AddModule(", "to": null, "mark": ["/Private/Developer/", "Unit.Include.Add(", "/Shaders"], "checked": "ef0bc2db0c80"} -->
+<!-- stop {"id": "build-files", "file": "Engine/Source/Programs/MoonBuild/SourceTree.cs", "from": "void AddModule(", "to": 39, "mark": ["/Private/Developer/", "Unit.Include.Add(", "/Shaders"], "checked": "085c48114629"} -->
 
-The tool finds the files of a module by their folders, so you can add a file and change no list. Shipping builds leave out the files in `Private/Developer/`.
+The tool finds the files of a module by their folders, so you can add a file and change no list. A module needs at least one `.cpp` file in `Private/`. Shipping builds leave out the files in `Private/Developer/`.
 
 [`Engine/Source/Programs/MoonBuild/SourceTree.cs`](../../Source/Programs/MoonBuild/SourceTree.cs)
 
 ## A missing dependency
 
-<!-- stop {"id": "build-check", "file": "Engine/Source/Programs/MoonBuild/SourceTree.cs", "from": "void CheckIncludes(", "to": null, "mark": ["GetIncludes(Name)", "Wrong.Add("], "checked": "eaf4c72e356e"} -->
+<!-- stop {"id": "build-check", "file": "Engine/Source/Programs/MoonBuild/SourceTree.cs", "from": "void CheckIncludes(", "to": 16, "mark": ["GetIncludes(Name)", "Wrong.Add("], "checked": "2db508670c39"} -->
 
 A file can only include the modules that its rule names. The tool looks before it compiles anything, and tells you the name to add.
 
@@ -48,15 +48,15 @@ A file can only include the modules that its rule names. The tool looks before i
 
 ## Three programs
 
-<!-- stop {"id": "engine-project", "file": "Engine/Source/Programs/MoonBuild/Programs.cs", "from": "static void AddThree(", "to": null, "mark": ["AddGame(", "RunEditorShell(", "RunCliProgram("], "checked": "2fdbfecd1b4d"} -->
+<!-- stop {"id": "engine-project", "file": "Engine/Source/Programs/MoonBuild/Programs.cs", "from": "static void AddThree(", "to": 19, "mark": ["AddGame(", "RunEditorShell(", "RunCliProgram("], "checked": "f83866cf1cb3"} -->
 
-A project becomes a game, an editor and a command-line tool. The game links only the runtime modules. The other two also link the editor modules, and Shipping builds do not make them.
+A project becomes a game, an editor and a command-line tool. The game links only the runtime modules. The other two also link the editor modules, those of the project and those of the engine, such as the brushes of the terrain. Shipping builds do not make these two.
 
 [`Engine/Source/Programs/MoonBuild/Programs.cs`](../../Source/Programs/MoonBuild/Programs.cs)
 
 ## Generating the list
 
-<!-- stop {"id": "lists", "file": "Engine/Source/Programs/MoonBuild/Generated.cs", "from": "public static void AddModuleList(", "to": null, "mark": ["CreateModule{Each.Name}", "GetContentFolders()", "WriteLayouts("], "checked": "672e89cde1b6"} -->
+<!-- stop {"id": "lists", "file": "Engine/Source/Programs/MoonBuild/Generated.cs", "from": "public static void AddModuleList(", "to": 45, "mark": ["CreateModule{Each.Name}", "GetContentFolders()", "WriteLayouts("], "checked": "c470ec83786b"} -->
 
 The tool writes a C++ file for each program, with one line for each module that has startup code or components and behaviors to register. The order puts each module after the modules that it uses. The file also names the `Content/` folder of each module that has one. A program that links the UI module also gets the preset layouts of its modules.
 
@@ -72,7 +72,7 @@ CreateLinked makes one object for each module in the program that has something 
 
 ## main() of the editor
 
-<!-- stop {"id": "main-ed", "file": "Engine/Source/Programs/MoonBuild/Generated.cs", "from": "public static string WriteMain(", "to": null, "mark": ["int main("], "checked": "8b0fe0a1cabe"} -->
+<!-- stop {"id": "main-ed", "file": "Engine/Source/Programs/MoonBuild/Generated.cs", "from": "public static string WriteMain(", "to": 6, "mark": ["int main("], "checked": "8613f73b0144"} -->
 
 The tool writes this file too. Its one call gets the name of the project and the function that makes its game. So the editor can run a game that it does not know.
 
@@ -80,17 +80,17 @@ The tool writes this file too. Its one call gets the name of the project and the
 
 ## Running the tests
 
-<!-- stop {"id": "build-tests", "file": "Engine/Source/Programs/MoonBuild/TestList.cs", "from": "public static bool Run(SourceTree Tree, string Filter)", "to": null, "mark": ["Choose(GetNames(Tree, All), Filter)", "RunOne(Each.Name, Each.Run)", "Parallel.ForEach("], "checked": "e39691078cbe"} -->
+<!-- stop {"id": "build-tests", "file": "Engine/Source/Programs/MoonBuild/TestList.cs", "from": "public static bool Run(SourceTree Tree, string Filter)", "to": 40, "mark": ["Choose(GetNames(Tree, All), Filter)", "RunOne(Each.Name, Each.Run)", "Parallel.ForEach("], "checked": "07f04173604c"} -->
 
-Each test is a program that ends with a good or a bad result. Those that open no window run at the same time, and the others one by one. The tool prints one line for each, and the Tests panel of the editor reads these lines.
+The checks of the code and of the build run first. Each test after them is a program that ends with a good or a bad result. Those that open no window run at the same time, and the others one by one. The tool prints one line for each, and the Tests panel of the editor reads these lines.
 
 [`Engine/Source/Programs/MoonBuild/TestList.cs`](../../Source/Programs/MoonBuild/TestList.cs)
 
 ## The zip for a friend
 
-<!-- stop {"id": "build-share", "file": "Engine/Source/Programs/MoonBuild/Shared.cs", "from": "public static void Make(", "to": null, "mark": ["Content.FindLeftOut(", "ProgramStamp.Write(", "Trial.Run()", "ZipFile.CreateFromDirectory("], "checked": "edf1c05c1964"} -->
+<!-- stop {"id": "build-share", "file": "Engine/Source/Programs/MoonBuild/Shared.cs", "from": "BeginStep(\"Pack\");", "to": "Ready to share", "mark": ["Content.FindLeftOut(", "ProgramStamp.Write(", "Trial.Run()", "ZipFile.CreateFromDirectory("], "checked": "0ae0119b6c76"} -->
 
-A shared game is the Shipping program with its content in one folder. The tool leaves out the scenes that you did not pick, and writes the icon and the name into the program. Then it starts the game from that folder. Only a game that starts becomes a zip.
+A shared game is the Shipping program with its content in one folder. The tool leaves out the scenes that you did not pick, and writes the icon and the name into the program. It also adds the cooked files of the meshes, so the game does not have to cut the meshes when it loads them. Then it starts the game from that folder. Only a game that starts becomes a zip.
 
 [`Engine/Source/Programs/MoonBuild/Shared.cs`](../../Source/Programs/MoonBuild/Shared.cs)
 

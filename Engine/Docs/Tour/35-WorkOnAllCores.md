@@ -1,0 +1,121 @@
+# Work on all cores
+
+<!-- route {"id": "all-cores", "family": "start"} -->
+
+*From one long loop to pieces that every core works on, and how to write your own.*
+
+One loop over ten thousand things keeps one core busy while the others wait. The job system cuts such a loop into batches, and all threads take them from one queue. A thread that waits for a job takes batches too, so waiting is also work.
+
+## [main() of the game](02-Startup.md#main-of-the-game)
+
+<!-- stop {"id": "main-game"} -->
+
+## [RunGameProgram](02-Startup.md#rungameprogram)
+
+<!-- stop {"id": "run-game"} -->
+
+## [MApplication::Create](02-Startup.md#mapplicationcreate)
+
+<!-- stop {"id": "create"} -->
+
+## [StartPlatform](02-Startup.md#startplatform)
+
+<!-- stop {"id": "platform"} -->
+
+## [The worker threads](16-BackgroundLoading.md#the-worker-threads)
+
+<!-- stop {"id": "jobs"} -->
+
+## A job and its batches
+
+<!-- stop {"id": "cores-batch", "file": "Engine/Source/Engine/Core/Private/Jobs/MJobSystem.cpp", "from": "struct FJobState final", "to": 19, "mark": ["TAtomic<int32> Remaining", "TSharedPtr<FJobState> State", "int32 Begin"], "checked": "95e8ec9a4f93"} -->
+
+A job is a function and a count of the batches that are not finished. A batch is a range of items, from `Begin` up to `End`. Each batch shares the ownership of its job, so the function lives until the last batch ran, also when nobody holds the handle any more. A thread that ends a batch takes one off the atomic count, and at zero the job is done.
+
+[`Engine/Source/Engine/Core/Private/Jobs/MJobSystem.cpp`](../../Source/Engine/Core/Private/Jobs/MJobSystem.cpp)
+
+## Cutting the work
+
+<!-- stop {"id": "cores-cut", "file": "Engine/Source/Engine/Core/Private/Jobs/MJobSystem.cpp", "from": "// Without workers the job runs now", "to": "return FJobHandle(State);", "mark": ["Queue->Workers.IsEmpty()", "Threads * 4", "std::scoped_lock", "notify_one", "notify_all"], "checked": "bcdfebf95f0e"} -->
+
+The size of a batch decides how well the cores share. One batch for each thread is bad: all wait for the slowest. Thus the engine makes about four for each thread, and a thread that ends early takes another one. `MinBatch` keeps the batches large enough to be worth the trip through the queue. A job of few batches wakes only that many workers. With no workers, the same call does all the work at once, so your code has one path.
+
+[`Engine/Source/Engine/Core/Private/Jobs/MJobSystem.cpp`](../../Source/Engine/Core/Private/Jobs/MJobSystem.cpp)
+
+## Waiting is also work
+
+<!-- stop {"id": "cores-wait", "file": "Engine/Source/Engine/Core/Private/Jobs/MJobSystem.cpp", "from": "// Take the job's own batches first, else any other when allowed", "to": null, "mark": ["It->State == Job.State", "bAnyJob", "RunBatch(Batch)", "FSystem::YieldThread()"], "checked": "9ad5a65eb794"} -->
+
+A thread that waits takes the batches of its own job first. `Wait` then takes any other batch from the queue. `WaitOwn` does not, because a long job of another system would hold it up. Since a thread that waits runs the batches itself, a job may start a second job and wait for it: even when all workers wait, the work goes on. When there is no batch to take, the thread gives its time to others and looks again, until the count is zero.
+
+[`Engine/Source/Engine/Core/Private/Jobs/MJobSystem.cpp`](../../Source/Engine/Core/Private/Jobs/MJobSystem.cpp)
+
+## [StartProject](02-Startup.md#startproject)
+
+<!-- stop {"id": "project"} -->
+
+## A result for each item
+
+<!-- stop {"id": "cores-own-results", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp", "from": "TArray<MAssetRegistry::FAssetHead> MAssetRegistry::ReadHeads(", "to": null, "mark": ["Read.SetNum(Files.Num())", "Read[Index] = ReadHead(Files[Index])", "WaitOwn"], "checked": "c529cffa7f3a"} -->
+
+When the engine finds the assets of a project, it reads the start of each file on the workers. There is no lock here. The array gets its full size first, and then each item writes only its own element, so no two threads touch the same data. The order of the result is also the order of the files, whichever thread was faster. A loop that gives one result for each item can always have this form.
+
+[`Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp`](../../Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp)
+
+## [MApplication::Run](02-Startup.md#mapplicationrun)
+
+<!-- stop {"id": "run"} -->
+
+## [RunFrame](02-Startup.md#runframe)
+
+<!-- stop {"id": "frame"} -->
+
+## [RunFixedSteps](09-OneFrame.md#runfixedsteps)
+
+<!-- stop {"id": "fixed"} -->
+
+## [One physics step](11-Physics.md#one-physics-step)
+
+<!-- stop {"id": "phys-step"} -->
+
+## Physics on the same workers
+
+<!-- stop {"id": "cores-physics", "file": "Engine/Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp", "from": "void MPhysics3D::MakePhysicsWorld()", "to": null, "mark": ["GetWorkerCount() + 1", "bSplitsStep", "StartTask", "WaitOwn"], "checked": "429bb0fbaa3d"} -->
+
+Box3D, the physics library, can split its step, but it has no threads of its own here. It asks the engine to start each task, and to wait for it. So physics, assets and your code share one set of threads, and do not compete for the cores. A step with few moving bodies and contacts does not split: it would take longer to hand out the work than to do it.
+
+[`Engine/Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp`](../../Source/Engine/Physics3D/Private/Physics3D/MPhysics3D.cpp)
+
+## The end of the owner
+
+<!-- stop {"id": "cores-owner", "file": "Engine/Source/Engine/MeshPartition/Private/Partition/MMeshPartition.cpp", "from": "MMeshPartition::~MMeshPartition()", "to": null, "mark": ["Running", "Jobs->Wait(Job)"], "checked": "7b66a12a422d"} -->
+
+A job cannot be stopped, so what it uses must live longer than the job. The surface of a terrain or a river keeps the handles of its running jobs, and its destructor waits for them. The other way is to give the job copies and shared pointers, so that it needs no owner. Choose one of the two each time you start a job and do not wait for it at once.
+
+[`Engine/Source/Engine/MeshPartition/Private/Partition/MMeshPartition.cpp`](../../Source/Engine/MeshPartition/Private/Partition/MMeshPartition.cpp)
+
+## A job of your own
+
+<!-- stop {"id": "cores-own-job", "file": "Engine/Source/Programs/Editor/Private/Autosave/Library/FAutosaves.cpp", "from": "// A worker writes the file, so the frame does not wait for the disk", "to": "    });", "mark": ["GetSubsystem<MJobSystem>()", "Jobs.Wait(Data.WriteJob)", "[Text, File = GetFile(Data, Editor)]", "Jobs.Start(1, 1"], "checked": "e44cb2a0d15b"} -->
+
+The safety copy of the editor is a full example of work in the background. To write one like it:
+
+1. Include `Jobs/MJobSystem.h`, and get the job system with `GetSubsystem<MJobSystem>()` from the application. A subsystem calls `Session.FindSubsystem<MJobSystem>()` in its `Initialize`, and that can be null.
+
+2. Collect what the job needs on the main thread. Entities, components, assets and the renderer are not for jobs, so copy their data.
+
+3. Give the copies to the function by value, and call `Start` with one item.
+
+4. Keep the `FJobHandle`. Here, the next copy waits for the one before, so two jobs never write the same file. Wait for the last job before your program or its data ends.
+
+`MJobSystem::IsDone` tells you when the result is ready, without waiting. See [Jobs](../Technical/Jobs.md).
+
+[`Engine/Source/Programs/Editor/Private/Autosave/Library/FAutosaves.cpp`](../../Source/Programs/Editor/Private/Autosave/Library/FAutosaves.cpp)
+
+## A parallel loop of your own
+
+<!-- stop {"id": "cores-own-loop", "file": "Engine/Source/Engine/Authoring/Private/AssetImport/Library/FCook.cpp", "from": "void FCook::EncodeMip(", "to": null, "mark": ["Jobs.ParallelFor(BlocksY, 4", "int32 Begin, int32 End, int32", "uint8 Block[16 * 4]", "Blocks +"], "checked": "a34c205eea70"} -->
+
+This loop compresses an image, one row of blocks an item. `ParallelFor` starts the job and returns when it is done, so the function may use the variables around it by reference. To change a loop of yours into this form, move its body into the function, run it from `Begin` to `End`, and keep each temporary value inside, like `Block` here. Each row writes its own part of `Blocks`. Then select the least batch: large for small items, 1 for an item that takes long. To see each batch in [Insights](../Technical/Profiling.md), include `Profiling/MTraceScope.h` and put `ENGINE_TRACE_SCOPE("YourName")` in the function.
+
+[`Engine/Source/Engine/Authoring/Private/AssetImport/Library/FCook.cpp`](../../Source/Engine/Authoring/Private/AssetImport/Library/FCook.cpp)

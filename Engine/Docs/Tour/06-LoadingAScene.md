@@ -32,7 +32,7 @@ A scene is a folder with one text file for each entity. The engine reads the fil
 
 ## Reading the files
 
-<!-- stop {"id": "object-files", "file": "Engine/Source/Engine/World/Private/Scenes/Library/FScene.cpp", "from": "TResult<TArray<FString>> FScene::ReadObjectTexts(", "to": null, "mark": ["FindEntityFiles", "ReadTextFiles"], "checked": "be3b2ffb8d5e"} -->
+<!-- stop {"id": "object-files", "file": "Engine/Source/Engine/World/Private/Scenes/Library/FScene.cpp", "from": "TResult<TArray<FString>> FScene::ReadObjectTexts(", "to": null, "mark": ["FindEntityFiles", "ReadTextFiles"], "checked": "a48c0a7c6ed6"} -->
 
 A scene has one text file for each entity, in `Content/<scene id>/__Entities__`. The engine reads all the files before it makes an entity. The worker threads read many files at the same time.
 
@@ -56,12 +56,22 @@ If the file names a prefab, the engine makes a copy of the prefab. If not, it ma
 
 ## From text to components
 
-<!-- stop {"id": "read-components", "file": "Engine/Source/Engine/World/Private/Scenes/Library/FSceneText.cpp", "from": "TResult<void> FSceneText::ReadComponents(", "to": null, "mark": ["FindOrAddPart", "FPropertyText::Read", "is skipped"], "checked": "6974aea9c40e"} -->
+<!-- stop {"id": "read-components", "file": "Engine/Source/Engine/World/Private/Scenes/Library/FSceneText.cpp", "from": "TResult<void> FSceneText::ReadComponents(", "to": null, "mark": ["FindOrAddPart", "FPropertyText::Read", "is skipped"], "checked": "88486d387d07"} -->
 
-The engine finds each component by its name, adds it to the entity, and sets its values. If it does not know a name, it logs a warning and continues.
+The engine finds each component by its name, adds it to the entity, and sets its values. If it does not know a name, it logs a warning and continues. The behaviors of an entity run in the order that the file has.
 
 [`Engine/Source/Engine/World/Private/Scenes/Library/FSceneText.cpp`](../../Source/Engine/World/Private/Scenes/Library/FSceneText.cpp)
 
 ## [StartNew](04-Behaviors.md#startnew)
 
 <!-- stop {"id": "start-new"} -->
+
+## Your own component
+
+<!-- stop {"id": "scene-own", "file": "Engine/Source/Engine/Terrain/Public/Terrain/Components/TerrainComponents.h", "from": "struct MSTRUCT(DisplayName(\"Area\")) FAreaComponent", "to": null, "mark": ["FAreaComponent", "MPROPERTY("], "checked": "743a4ba71bad"} -->
+
+An entity with this component, below a terrain, cuts away the ground in a circle or a strip. The component is only data: two numbers, each with an MPROPERTY. That is enough for the build to register it, for the scene file to save it, and for the Details panel to show it.
+
+To add one, write such a struct in a header of your module, with a name that starts with `F` and ends with `Component`, and build. The file of an entity then has a part such as `[Components.Area]`, with the values that are not the default. A component does nothing by itself: a behavior or a subsystem reads it. [World](../Technical/World.md#write-a-component) shows how.
+
+[`Engine/Source/Engine/Terrain/Public/Terrain/Components/TerrainComponents.h`](../../Source/Engine/Terrain/Public/Terrain/Components/TerrainComponents.h)
