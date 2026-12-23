@@ -120,3 +120,45 @@ TEST_CASE("A widget reads a component's property by its name")
     const FWidgetBindingName Wrong = FWidgetBindingName("TestHealth.Curent", EWidgetBinding::Text);
     CHECK(FWidgetPaths::Parse(Wrong, Types).IsError());
 }
+
+/** Where the widgets of Tree go on a screen of its own size, with texts that take no room */
+static TArray<FWidgetRect> ArrangeWidgets(const FWidgetTree& Tree, const FWidgetBindings& Bindings)
+{
+    return FWidgetLayout::Arrange(Tree, FVector2(1920.0f, 1080.0f), 1.0f, Bindings, [](const FWidgetNode&, FStringView)
+    {
+        return FVector2();
+    });
+}
+
+TEST_CASE("A button that hides gives the focus to the first one that shows")
+{
+    const MWidgetTypes Types;
+    const FWidgetTree Tree = *FWidgetFile::ParseTree("[[Node]]\nName = \"Main\"\nVisible = \"Main\"\n\n"
+                                                     "[[Node]]\nName = \"Play\"\nType = \"Button\"\nParent = \"Main\"\n\n"
+                                                     "[[Node]]\nName = \"Options\"\nType = \"Button\"\nParent = \"Main\"\n\n"
+                                                     "[[Node]]\nName = \"Back\"\nType = \"Button\"\nVisible = \"!Main\"\n\n"
+                                                     "[[Node]]\nName = \"Sound\"\nType = \"Button\"\nVisible = \"!Main\"\n",
+        "Menu.widget", Types);
+    FWidgetBindings Bindings;
+    Bindings.Flags.Add("Main", true);
+    const TArray<FWidgetRect> Main = ArrangeWidgets(Tree, Bindings);
+    CHECK(FWidgetLayout::MoveFocus(Tree, Main, -1, 0) == 1);
+    CHECK(FWidgetLayout::MoveFocus(Tree, Main, 1, 1) == 2);
+    CHECK(FWidgetLayout::MoveFocus(Tree, Main, 1, -1) == 2);
+    CHECK(FWidgetLayout::MoveFocus(Tree, Main, 2, 1) == 1);
+
+    // A focus that still shows stays, and the one in the box that hid moves
+    CHECK(FWidgetLayout::MoveFocus(Tree, Main, 2, 0) == 2);
+    Bindings.Flags.Add("Main", false);
+    const TArray<FWidgetRect> Options = ArrangeWidgets(Tree, Bindings);
+    CHECK(FWidgetLayout::MoveFocus(Tree, Options, 2, 0) == 3);
+    CHECK(FWidgetLayout::MoveFocus(Tree, Options, 4, 0) == 4);
+
+    // No button shows
+    TArray<FWidgetRect> Hidden = Options;
+    for (FWidgetRect& Rect : Hidden)
+    {
+        Rect.bShown = false;
+    }
+    CHECK(FWidgetLayout::MoveFocus(Tree, Hidden, 4, 0) == -1);
+}

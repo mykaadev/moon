@@ -163,7 +163,7 @@ Style = "Button"
 Text = "QUIT"
 ```
 
-The mouse works without code. For keys and gamepads, make [input actions](Input.md) that move the focus. The focus is the button that is selected.
+The mouse works without code. For keys and gamepads, make [input actions](Input.md) that move the focus. The focus is the button that is selected. When that button hides, the focus goes to the first button that shows.
 
 ```cpp
 if (Input.WasActionPressed(MenuUpAction))

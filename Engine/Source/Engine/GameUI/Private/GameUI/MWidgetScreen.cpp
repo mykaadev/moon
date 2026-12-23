@@ -163,31 +163,21 @@ void MWidgetScreen::Draw(const SUICanvas& Canvas, const FWidgetBindings& GameBin
 
     // The mouse focuses the button it moves onto, and a click chooses it
     const int32 Under = Canvas.IsHovered() ? FWidgetLayout::FindButton(Tree, Rects, Canvas.GetMousePosition()) : IndexNone;
-    const FString Hovered = Under != IndexNone ? Tree.Nodes[Under].Name : FString();
-    if (!Hovered.IsEmpty() && Canvas.HasMouseMoved())
+    if (Under != IndexNone && Canvas.HasMouseMoved())
     {
-        Focus(Hovered);
+        Focused = Under;
     }
-    ClickedButton = Canvas.WasClicked() ? Hovered : FString();
-    if (Focused < 0)
-    {
-        MoveFocus(0);
-    }
+    ClickedButton = Under != IndexNone && Canvas.WasClicked() ? Tree.Nodes[Under].Name : FString();
+
+    // A button that hid since the last drawing gives the focus to one that shows
+    MoveFocus(0);
 
     SWidgetScreen::DrawWidgets(Canvas, *this, Bindings, GetScale(Canvas.GetSize().Y));
 }
 
 void MWidgetScreen::MoveFocus(int32 Step)
 {
-    const TArray<int32> Buttons = FWidgetLayout::GetShownButtons(Tree, Rects);
-    if (Buttons.IsEmpty())
-    {
-        Focused = -1;
-        return;
-    }
-    const int32 Place = Buttons.Find(Focused);
-    const int32 Next = Place == IndexNone ? 0 : ((Place + Step) % Buttons.Num() + Buttons.Num()) % Buttons.Num();
-    Focused = Buttons[Next];
+    Focused = FWidgetLayout::MoveFocus(Tree, Rects, Focused, Step);
 }
 
 void MWidgetScreen::Focus(FStringView Name)

@@ -26,6 +26,9 @@ public: // Functions
     /** The shown buttons of Tree, by their place in it, in the tree's order */
     [[nodiscard]] static TArray<int32> GetShownButtons(const FWidgetTree& Tree, const TArray<FWidgetRect>& Rects);
 
+    /** The place in Tree of the shown button Step on from Focused, around the ends; the first one when Focused does not show, or -1 for none */
+    [[nodiscard]] static int32 MoveFocus(const FWidgetTree& Tree, const TArray<FWidgetRect>& Rects, int32 Focused, int32 Step);
+
     /** The place in Tree of the first shown button at Point, or -1 */
     [[nodiscard]] static int32 FindButton(const FWidgetTree& Tree, const TArray<FWidgetRect>& Rects, FVector2 Point);
 

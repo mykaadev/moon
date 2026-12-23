@@ -111,6 +111,18 @@ TArray<int32> FWidgetLayout::GetShownButtons(const FWidgetTree& Tree, const TArr
     return Buttons;
 }
 
+int32 FWidgetLayout::MoveFocus(const FWidgetTree& Tree, const TArray<FWidgetRect>& Rects, int32 Focused, int32 Step)
+{
+    const TArray<int32> Buttons = GetShownButtons(Tree, Rects);
+    if (Buttons.IsEmpty())
+    {
+        return -1;
+    }
+    const int32 Place = Buttons.Find(Focused);
+    const int32 Next = Place == IndexNone ? 0 : ((Place + Step) % Buttons.Num() + Buttons.Num()) % Buttons.Num();
+    return Buttons[Next];
+}
+
 int32 FWidgetLayout::FindButton(const FWidgetTree& Tree, const TArray<FWidgetRect>& Rects, FVector2 Point)
 {
     for (int32 Index = 0; Index < Tree.Nodes.Num() && Index < Rects.Num(); ++Index)
