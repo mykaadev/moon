@@ -306,6 +306,7 @@ TResult<FCommandResult> MPrefabCommandRunner::Unpack(const MCommandArguments& Ar
     // One level: nested instances stay instances, the rest become plain entities
     const FAssetId Prefab = Root.GetComponent<FPrefabLinkComponent>().Prefab;
     const TArray<MEntity> Members = MPrefabLibrary::GetInstanceEntities(Root);
+    TMap<FEntityId, FEntityId> NewIds;
     int32 Plain = 0;
     for (const MEntity Member : Members)
     {
@@ -322,7 +323,21 @@ TResult<FCommandResult> MPrefabCommandRunner::Unpack(const MCommandArguments& Ar
         FPrefabLinkComponent NestedLink = *InnerLink;
         NestedLink.Root = MPrefabLibrary::GetInstanceId(Root.GetId(), NestedRoot);
         Member.EditComponent<FPrefabLinkComponent>() = NestedLink;
+        if (const FEntityId Id = MPrefabLibrary::GetInstanceId(NestedLink.Root, NestedLink.Path); Id != Member.GetId())
+        {
+            NewIds.Add(Member.GetId(), Id);
+        }
     }
+
+    // The entities of an instance have the ids that its own root gives them each time the scene opens
+    for (const MEntity Member : Members)
+    {
+        if (const FEntityId* const Id = NewIds.Find(Member.GetId()))
+        {
+            Member.SetId(*Id);
+        }
+    }
+    MoveReferences(NewIds);
 
     // The changes to entities that the prefab does not have are named by their paths in it
     if (Root.HasComponent<FUnreadObjectComponent>())

@@ -112,3 +112,44 @@ TEST_CASE("A reference that is reverted or reset names the instance's entity, an
     REQUIRE(MTurretTest::GetTarget(Next).IsValid());
     CHECK(MTurretTest::GetTarget(Next) == MTurretTest::GetChild(Next, "Barrel"));
 }
+
+TEST_CASE("What a scene hangs on the instances inside an unpacked prefab is still there when it opens again")
+{
+    // The prefab Ship holds a turret
+    MTurretTest Test;
+    MAuthoringTestProject& Project = Test.Project;
+    const TUniquePtr<MWorld> Source = MWorld::Create();
+    const MEntity Hull = MAuthoringTestProject::AddSprite(*Source, "Ship", MAuthoringTestProject::Gray);
+    const FAssetId TurretId = Project.Registry->Resolve("Turret", FWorldAssetTypes::Prefab)->Id;
+    REQUIRE(Project.Library->Instantiate(*Source, TurretId, Hull).IsOk());
+    (void)Project.WritePrefab("Ship", *Source);
+    Project.ReadContentAgain();
+
+    // In the scene, a spark is a child of the turret's muzzle and a camera aims at the muzzle
+    const MEntity Ship = Project.Place("Ship");
+    const MEntity Turret = MTurretTest::GetChild(Ship, "Turret");
+    const MEntity Muzzle = MTurretTest::GetChild(Turret, "Muzzle");
+    const MEntity Spark = MAuthoringTestProject::AddSprite(*Project.World, "Spark", MAuthoringTestProject::Gray);
+    REQUIRE(Spark.SetParent(Muzzle));
+    const MEntity Camera = MAuthoringTestProject::AddSprite(*Project.World, "Camera", MAuthoringTestProject::Gray);
+    Camera.AddComponent<FAimTestComponent>().Target = FEntityRef::To(Muzzle);
+    const FEntityId OldId = Muzzle.GetId();
+
+    REQUIRE(Project.Run(FString::Format("prefab.unpack --entity=#{}", Ship.GetNumber())).IsOk());
+    CHECK(MTurretTest::GetTarget(Camera) == Muzzle);
+    CHECK(MTurretTest::GetTarget(Turret) == Muzzle);
+    CHECK(Test.ListOverrides(Turret).IsEmpty());
+    REQUIRE(Project.Transactions.Undo().IsOk());
+    CHECK(Muzzle.GetId() == OldId);
+    CHECK(MTurretTest::GetTarget(Camera) == Muzzle);
+    REQUIRE(Project.Transactions.Redo().IsOk());
+    CHECK(MTurretTest::GetTarget(Camera) == Muzzle);
+
+    REQUIRE(Project.Run("scene.saveAs Arena").IsOk());
+    Project.Reopen();
+    const MEntity NewMuzzle = Project.World->FindEntity("Muzzle");
+    REQUIRE(NewMuzzle.IsValid());
+    CHECK(Project.World->FindEntity("Spark").GetParent() == NewMuzzle);
+    CHECK(MTurretTest::GetTarget(Project.World->FindEntity("Camera")) == NewMuzzle);
+    CHECK(MTurretTest::GetTarget(Project.World->FindEntity("Turret")) == NewMuzzle);
+}

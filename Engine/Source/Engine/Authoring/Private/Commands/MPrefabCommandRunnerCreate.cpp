@@ -129,14 +129,7 @@ TResult<MEntity> MPrefabCommandRunner::ReplaceWithInstance(
     Instance->SetFolder(RootFolder);
 
     // References elsewhere in the scene to the old entities point at the instance's
-    for (const MEntity Other : GetWorld().GetAuthoredEntities())
-    {
-        if (Context.Types->HasReferencesTo(Other, InstanceIds))
-        {
-            GetTransactions().Modify(Other);
-            Context.Types->RemapReferences(Other, InstanceIds);
-        }
-    }
+    MoveReferences(InstanceIds);
     if (FTransformComponent* const Transform = Instance->FindComponentToEdit<FTransformComponent>();
         Transform != nullptr && Place.IsSet())
     {
@@ -146,6 +139,18 @@ TResult<MEntity> MPrefabCommandRunner::ReplaceWithInstance(
     GetWorld().RefreshTransforms();
     FWorldCommands::Select(Context.Select, *Instance);
     return Instance;
+}
+
+void MPrefabCommandRunner::MoveReferences(const TMap<FEntityId, FEntityId>& NewIds) const
+{
+    for (const MEntity Entity : GetWorld().GetAuthoredEntities())
+    {
+        if (Context.Types->HasReferencesTo(Entity, NewIds))
+        {
+            GetTransactions().Modify(Entity);
+            Context.Types->RemapReferences(Entity, NewIds);
+        }
+    }
 }
 
 TResult<FCommandResult> MPrefabCommandRunner::Place(const MCommandArguments& Arguments)

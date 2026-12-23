@@ -58,6 +58,9 @@ private: // Functions
     [[nodiscard]] TResult<MEntity> ReplaceWithInstance(
         const TArray<MEntity>& Entities, FAssetId Prefab, const TMap<FEntityId, FEntityId>& InstanceIds) const;
 
+    /** Points each reference in the world to an id that is in NewIds at its new id */
+    void MoveReferences(const TMap<FEntityId, FEntityId>& NewIds) const;
+
     /** prefab.place */
     [[nodiscard]] TResult<FCommandResult> Place(const MCommandArguments& Arguments);
 
