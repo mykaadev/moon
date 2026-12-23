@@ -34,6 +34,9 @@ class HeaderType
     /** True for a class template, which reflection cannot describe */
     public bool bTemplate;
 
+    /** True for a type inside another type, not for one in a namespace */
+    public bool bInner;
+
     /** The #if it sits in, or null */
     public string? Condition;
 }
@@ -496,7 +499,7 @@ static class HeaderReader
             ++Place;
             Scope Outer = Scopes[^1];
             string Qualified = string.Join("::", Scopes.Select(Each => Each.Name).Where(Each => Each != "").Append(Name));
-            HeaderType Type = new() { Name = Name, Qualified = Qualified, File = File, Bases = Bases, Specifiers = Specifiers, bTemplate = bIsTemplate || Scopes.Any(Each => Each.Type?.bTemplate == true), Condition = Condition };
+            HeaderType Type = new() { Name = Name, Qualified = Qualified, File = File, Bases = Bases, Specifiers = Specifiers, bTemplate = bIsTemplate || Scopes.Any(Each => Each.Type?.bTemplate == true), bInner = Scopes.Any(Each => Each.Type != null), Condition = Condition };
             bool bReachable = Outer.bReachable && Outer.bPublic;
             if (Outer.bReachable)
             {

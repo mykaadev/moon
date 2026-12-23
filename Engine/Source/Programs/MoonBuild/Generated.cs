@@ -77,7 +77,7 @@ static class Generated
         foreach (string Each in ReflectionTables.GetHeaders(Unit))
         {
             // Inner types and templates are not registered by themselves
-            List<HeaderType> Types = [.. HeaderReader.Get(Each).Types.Where(Type => !Type.Qualified.Contains("::") && ReflectionTables.HasTable(Type, Unit))];
+            List<HeaderType> Types = [.. HeaderReader.Get(Each).Types.Where(Type => !Type.bInner && ReflectionTables.HasTable(Type, Unit))];
             List<string> Lines = [];
             foreach (HeaderType Type in Types)
             {
@@ -87,7 +87,7 @@ static class Generated
                 if (Function != null)
                 {
                     // A type inside #if is not in every configuration
-                    Lines.Add($"{ReflectionTables.Begin(Type.Condition)}    Types.{Function}<{Type.Name}>();\n{ReflectionTables.End(Type.Condition)}");
+                    Lines.Add($"{ReflectionTables.Begin(Type.Condition)}    Types.{Function}<{Type.Qualified}>();\n{ReflectionTables.End(Type.Condition)}");
                 }
             }
             if (Lines.Count > 0)

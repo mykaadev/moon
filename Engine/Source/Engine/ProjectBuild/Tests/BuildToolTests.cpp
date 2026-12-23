@@ -88,4 +88,21 @@ TEST_CASE("A behavior or component inside #if is registered inside the same #if"
     CHECK(Types.Contains("#if (!ENGINE_BUILD_SHIPPING)\n    Types.RegisterFoundBehavior<MDebugFly>();\n#endif\n"));
     CHECK(Types.Contains("#if (!ENGINE_BUILD_SHIPPING)\n    Types.RegisterFoundComponent<FDebugComponent>();\n#endif\n"));
 }
+
+TEST_CASE("A behavior or component in a namespace is registered, and one inside a class is not")
+{
+    const MCodeProject Project("#pragma once\n"
+                               "namespace Racing::Cars\n{\n"
+                               "struct MSTRUCT() FWheelComponent\n{\n};\n"
+                               "class MCar final : public MBehavior\n{\n"
+                               "public:\n"
+                               "    struct MSTRUCT() FInnerComponent\n    {\n    };\n"
+                               "};\n"
+                               "}\n");
+    const FString Types = Project.ReadTypes();
+    INFO(Types);
+    CHECK(Types.Contains("    Types.RegisterFoundComponent<Racing::Cars::FWheelComponent>();\n"));
+    CHECK(Types.Contains("    Types.RegisterFoundBehavior<Racing::Cars::MCar>();\n"));
+    CHECK_FALSE(Types.Contains("FInnerComponent"));
+}
 #endif
