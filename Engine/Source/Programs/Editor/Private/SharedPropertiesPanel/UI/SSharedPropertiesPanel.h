@@ -15,9 +15,6 @@ public: // Functions
     /** The panel of InEditor */
     explicit SSharedPropertiesPanel(class MEditor& InEditor);
 
-    /** Reads the values again when their files changed */
-    void Update() override;
-
 private: // Functions
     /** Draws the panel */
     void Draw();

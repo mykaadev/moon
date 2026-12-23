@@ -15,7 +15,7 @@ public: // Functions
     /** Shows the values of Assets instead of those shown now */
     static void Show(FSharedPropertiesData& Data, class MEditor& Editor, TArray<FAssetId> Assets);
 
-    /** Reads the values again when a file of the assets changed; a change that is being made comes first */
+    /** Reads the values again when a file of the assets changed since the last look; a change that is being made comes first */
     static void Refresh(FSharedPropertiesData& Data, class MEditor& Editor);
 
     /** What heads the fields of Group, such as "Material \xC2\xB7 12" */

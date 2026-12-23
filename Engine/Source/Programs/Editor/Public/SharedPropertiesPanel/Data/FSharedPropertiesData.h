@@ -59,6 +59,9 @@ struct FSharedPropertiesData final
     /** The group with a change that its files do not have yet, or IndexNone */
     int32 Changed = IndexNone;
 
+    /** The registry's change count when the window last looked for changed files */
+    uint64 SeenChanges = 0;
+
     /** The search and the folded groups */
     FAssetFieldsData Fields;
 };

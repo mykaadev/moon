@@ -52,11 +52,13 @@ void FSharedProperties::Refresh(FSharedPropertiesData& Data, MEditor& Editor)
     {
         return;
     }
-    const TArray<FAssetId>& Changed = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetChangedAssets();
-    if (Changed.ContainsByPredicate([&Data](FAssetId Id)
-        {
-            return Data.Assets.Contains(Id);
-        }))
+    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    const bool bChanged = Registry.GetChangedAssets(Data.SeenChanges).ContainsByPredicate([&Data](FAssetId Id)
+    {
+        return Data.Assets.Contains(Id);
+    });
+    Data.SeenChanges = Registry.GetChangeCount();
+    if (bChanged)
     {
         Read(Data, Editor);
     }
@@ -275,6 +277,7 @@ void FSharedProperties::Read(FSharedPropertiesData& Data, MEditor& Editor)
     Data.Groups.Clear();
     Data.ChangedNow.Clear();
     Data.Changed = IndexNone;
+    Data.SeenChanges = Registry.GetChangeCount();
     Data.Assets.RemoveAll([&Registry](FAssetId Id)
     {
         return Registry.FindAsset(Id) == nullptr;

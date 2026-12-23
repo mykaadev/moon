@@ -21,13 +21,10 @@ SSharedPropertiesPanel::SSharedPropertiesPanel(MEditor& InEditor)
     RegisterPanel(MoveTemp(Panel));
 }
 
-void SSharedPropertiesPanel::Update()
-{
-    FSharedProperties::Refresh(Data, Editor);
-}
-
 void SSharedPropertiesPanel::Draw()
 {
+    // Not in Update, as many files can change while nobody sees the window
+    FSharedProperties::Refresh(Data, Editor);
     if (!Data.Assets.IsEmpty())
     {
         DrawHeader();
