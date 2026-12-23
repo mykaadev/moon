@@ -57,12 +57,14 @@ void SProjectBrowser::DrawNewProjectForm(FProjectBrowserData& Data, MApplication
     }
     SUI::Space(8.0f);
     {
-        const SUIDisabledScope Disabled(Check.IsError() || Data.NewProjectFolder.IsEmpty());
+        const bool bBuilding = FProjectBrowser::IsBuilding(Data);
+        const SUIDisabledScope Disabled(Check.IsError() || Data.NewProjectFolder.IsEmpty() || bBuilding);
         if (SUI::Button("Create Project", EUIButton::Primary))
         {
             FProjectBrowser::CreateProject(Data);
         }
-        SUI::Tooltip("Create Project\nCopies the template into the folder. Open it from the list.");
+        SUI::Tooltip(bBuilding ? "Create Project\nA build is running. Wait until it ends, or cancel it under Projects."
+                               : "Create Project\nCopies the template into the folder. Open it from the list.");
     }
     SUI::SameLine();
     if (SUI::Button("Cancel"))

@@ -268,6 +268,10 @@ void FProjectBrowser::CancelBuild(FProjectBrowserData& Data)
 
 void FProjectBrowser::CreateProject(FProjectBrowserData& Data)
 {
+    if (IsBuilding(Data))
+    {
+        return;
+    }
     const FString Folder = FPath::Normalize(Data.NewProjectFolder);
     const TResult<FString> ProjectFile = FProjects::CreateFromTemplate(Data.Templates[Data.SelectedTemplate], Data.NewProjectName, Folder, Data.EngineDirectory);
     if (ProjectFile.IsError())
