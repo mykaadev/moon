@@ -7,7 +7,8 @@
 
 void MWorld::RefreshTransforms()
 {
-    UpdateWorldTransforms();
+    // The next step looks for a change nobody marked: in Debug that walks every entity, too slow for each edit
+    UpdateWorldTransforms(false);
 
     // An edit world keeps its moves marked until its next update, so a view can show what tools moved
     if (WorldType == EWorldType::Game)

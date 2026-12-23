@@ -324,6 +324,10 @@ TEST_CASE("A transform written without Edit is found stale, and marking it bring
 
     const_cast<FTransformComponent&>(Entity.GetComponent<FTransformComponent>()).Local.Location = FVector(3.0f, 0.0f, 0.0f);
     CHECK(World->FindStaleTransform() == Entity);
+
+    // A refresh between two steps leaves it for the next step to report, also in Debug
+    World->RefreshTransforms();
+    CHECK(World->FindStaleTransform() == Entity);
     Entity.MarkChanged();
     World->RefreshTransforms();
     CHECK(!World->FindStaleTransform().IsValid());
