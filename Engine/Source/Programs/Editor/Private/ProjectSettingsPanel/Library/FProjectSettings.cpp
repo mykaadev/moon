@@ -7,6 +7,7 @@
 #include "Panels/FEditorPanels.h"
 #include "Panels/MEditorTool.h"
 #include "Settings/MSettings.h"
+#include "Strings/Library/FTextSearch.h"
 #include "UI/MUIContext.h"
 
 void FProjectSettings::RegisterCommands(MEditorTool& Tool, FProjectSettingsData& Data, MEditor& Editor)
@@ -203,11 +204,7 @@ TArray<FShortcutRowView> FProjectSettings::GetShortcutRows(const FProjectSetting
         {
             continue;
         }
-        const bool bMatches = Data.Search.IsEmpty()
-            || Command.Title.Contains(Data.Search, ECaseSensitivity::Insensitive)
-            || Command.Id.Contains(Data.Search, ECaseSensitivity::Insensitive)
-            || Command.Shortcut.Contains(Data.Search, ECaseSensitivity::Insensitive);
-        if (!bMatches)
+        if (!FTextSearch::Matches(Data.Search, {Command.Title, Command.Id, Command.Shortcut}))
         {
             continue;
         }

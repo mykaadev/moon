@@ -1,6 +1,7 @@
 #include "Strings/FString.h"
 #include "Strings/FStringView.h"
 #include "Strings/Library/FChar.h"
+#include "Strings/Library/FTextSearch.h"
 #include "TestHelpers.h"
 
 TEST_CASE("FString builds and compares text")
@@ -97,6 +98,21 @@ TEST_CASE("FStringView views text without copying")
     CHECK(View.Mid(6) == "text");
     CHECK(View.FindChar('t') == 6);
     CHECK(View.FindLastChar('t') == 9);
+}
+
+TEST_CASE("A search finds what holds each of its words, in any order, in any of the texts")
+{
+    CHECK(FTextSearch::Matches("", {"Dark Rock"}));
+    CHECK(FTextSearch::Matches("  ", {"Dark Rock"}));
+    CHECK(FTextSearch::Matches("", {""}));
+    CHECK_FALSE(FTextSearch::Matches("rock", {""}));
+    CHECK(FTextSearch::Matches("ROCK", {"Dark Rock"}));
+    CHECK(FTextSearch::Matches(" rock ", {"Dark Rock"}));
+    CHECK(FTextSearch::Matches("rock  dark", {"Dark Rock"}));
+    CHECK_FALSE(FTextSearch::Matches("rock light", {"Dark Rock"}));
+    CHECK_FALSE(FTextSearch::Matches("darkrock", {"Dark Rock"}));
+    CHECK(FTextSearch::Matches("shadow bias", {"render.ShadowOffset", "The bias of a light"}));
+    CHECK_FALSE(FTextSearch::Matches("shadow bias", {"render.Shadow", "Offset"}));
 }
 
 TEST_CASE("Text reads as a number only when all of it is one")

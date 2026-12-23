@@ -6,6 +6,7 @@
 #include "Common/Library/FEditorText.h"
 #include "MEditor.h"
 #include "Settings/SettingsTypes.h"
+#include "Strings/Library/FTextSearch.h"
 
 // A strip's group and the setting that holds its volume
 struct FAudioStrip final
@@ -55,7 +56,7 @@ FAudioMixerView FAudioMixer::GetView(FAudioMixerData& Data, MEditor& Editor, flo
         const FAssetEntry* const Entry = Assets.FindAsset(Sound.Asset);
         FAudioSoundView Row;
         Row.Name = Entry != nullptr ? MAssetRegistry::GetDisplayName(*Entry) : FString("Sound");
-        if (!Row.Name.Contains(Data.Search, ECaseSensitivity::Insensitive) && !Sound.Bus.Contains(Data.Search, ECaseSensitivity::Insensitive))
+        if (!FTextSearch::Matches(Data.Search, {Row.Name, Sound.Bus}))
         {
             continue;
         }

@@ -25,9 +25,6 @@ private: // Fields
     /** The words and the choice, kept while the menu is open */
     struct FUIMenuSearch& Search;
 
-    /** The typed words, apart */
-    TArray<FString> Words;
-
     /** How many rows this frame has shown */
     int32 Shown = 0;
 

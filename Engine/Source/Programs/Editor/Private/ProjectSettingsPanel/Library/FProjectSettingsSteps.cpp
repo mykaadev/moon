@@ -6,6 +6,7 @@
 #include "MEditor.h"
 #include "Projects/Library/FProjects.h"
 #include "Settings/MSettings.h"
+#include "Strings/Library/FTextSearch.h"
 
 FString FProjectSettingsSteps::GetSectionOf(const FSettingInfo& Info)
 {
@@ -93,9 +94,7 @@ bool FProjectSettingsSteps::IsListed(const FProjectSettingsData& Data, const FSe
     {
         return Section == Data.Section;
     }
-    return Info.Name.Contains(Data.Search, ECaseSensitivity::Insensitive)
-        || Info.Description.Contains(Data.Search, ECaseSensitivity::Insensitive)
-        || Section.Contains(Data.Search, ECaseSensitivity::Insensitive);
+    return FTextSearch::Matches(Data.Search, {Info.Name, Info.Description, Section});
 }
 
 void FProjectSettingsSteps::SetField(FSettingRowView& Row, const FSettingInfo& Info)

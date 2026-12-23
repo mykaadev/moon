@@ -11,6 +11,7 @@
 #include "Properties/UI/SAssetPicker.h"
 #include "Properties/UI/SPropertyGrid.h"
 #include "Reflection/Library/FReflection.h"
+#include "Strings/Library/FTextSearch.h"
 #include "UI/Library/FUIColorGroups.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
@@ -170,7 +171,7 @@ void SProjectSettingsPanel::DrawColors()
         TArray<const FPropertyInfo*> Shown;
         for (const FPropertyInfo& Property : Struct.Properties)
         {
-            if (FUIColorGroups::GetGroup(Property.Name) == Group && (Data.ColorSearch.IsEmpty() || Property.DisplayName.Contains(Data.ColorSearch, ECaseSensitivity::Insensitive)))
+            if (FUIColorGroups::GetGroup(Property.Name) == Group && FTextSearch::Matches(Data.ColorSearch, {Property.DisplayName}))
             {
                 Shown.Add(&Property);
             }

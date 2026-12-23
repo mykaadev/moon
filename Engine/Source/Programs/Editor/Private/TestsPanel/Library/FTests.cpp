@@ -13,6 +13,7 @@
 #include "ProjectBuild/MProjectBuildTask.h"
 #include "Rendering/MRenderer.h"
 #include "Rendering/MTexture.h"
+#include "Strings/Library/FTextSearch.h"
 #include "Tasks/Library/FEditorTasks.h"
 #include "UI/MUIContext.h"
 
@@ -247,7 +248,7 @@ bool FTests::IsBusy(const FTestsData& Data)
 
 bool FTests::IsShown(const FTestsData& Data, const FTestEntry& Test)
 {
-    return Data.Search.IsEmpty() || Test.Name.Contains(Data.Search, ECaseSensitivity::Insensitive);
+    return FTextSearch::Matches(Data.Search, {Test.Name});
 }
 
 int32 FTests::Count(const FTestsData& Data, ETestState State)

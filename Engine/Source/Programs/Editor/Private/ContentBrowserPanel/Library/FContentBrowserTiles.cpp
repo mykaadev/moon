@@ -5,6 +5,7 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
+#include "Strings/Library/FTextSearch.h"
 
 void FContentBrowserSteps::Refresh(FContentBrowserData& Data, MEditor& Editor, bool bPressed)
 {
@@ -134,8 +135,8 @@ TArray<FContentTileView> FContentBrowserSteps::GatherTiles(const FContentBrowser
 {
     TArray<FContentTileView> Tiles;
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const FString Search = Data.Search.Replace(" ", "");
-    const bool bSearching = !Search.IsEmpty() || FContentBrowser::HasFilters(Data);
+    const bool bTyped = !Data.Search.View().TrimStart().IsEmpty();
+    const bool bSearching = bTyped || FContentBrowser::HasFilters(Data);
 
     // A folder shows what is right in it: its folders, then its assets
     for (const FContentFolderView& Folder : Data.Folders)
@@ -158,9 +159,10 @@ TArray<FContentTileView> FContentBrowserSteps::GatherTiles(const FContentBrowser
         const FString Folder = GetFolderOf(Editor, Entry);
         const bool bHere = bEverywhere || (bSearching ? IsInFolder(Folder, Data.Folder) : Folder == Data.Folder);
         const bool bType = Data.TypeFilters.IsEmpty() || Data.TypeFilters.Contains(Entry.Type);
-        const bool bName = Search.IsEmpty()
-            || MAssetRegistry::GetDisplayName(Entry).Replace(" ", "").Contains(Search, ECaseSensitivity::Insensitive)
-            || Entry.Id.ToString().Contains(Data.Search, ECaseSensitivity::Insensitive);
+
+        // The name is without its spaces, so that "darkrock" finds Dark Rock. The id counts alone, as most ids hold the 2 of "Rock 2"
+        const bool bName = !bTyped || FTextSearch::Matches(Data.Search, {MAssetRegistry::GetDisplayName(Entry).Replace(" ", "")})
+            || FTextSearch::Matches(Data.Search, {Entry.Id.ToString()});
         if (bHere && bType && bName)
         {
             FContentTileView Tile;

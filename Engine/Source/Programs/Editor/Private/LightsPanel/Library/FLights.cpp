@@ -5,6 +5,7 @@
 #include "Components/Data/Components.h"
 #include "MEditor.h"
 #include "Reflection/Library/FReflection.h"
+#include "Strings/Library/FTextSearch.h"
 
 FLightsView FLights::GetView(const FLightsData& Data, MEditor& Editor)
 {
@@ -68,7 +69,7 @@ void FLights::Finish(FLightsTableView& Table, FStringView Search, int32& Count, 
     for (int32 Index = 0; Index < Table.Rows.Num(); ++Index)
     {
         Off += Table.Rows[Index].bOn.Get(true) ? 0 : 1;
-        if (Table.Rows[Index].Name.Contains(Search, ECaseSensitivity::Insensitive))
+        if (FTextSearch::Matches(Search, {Table.Rows[Index].Name}))
         {
             Order.Add(Index);
         }

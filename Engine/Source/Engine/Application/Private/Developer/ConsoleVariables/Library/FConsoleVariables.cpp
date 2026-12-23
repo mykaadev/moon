@@ -1,12 +1,14 @@
 #include "Developer/ConsoleVariables/Library/FConsoleVariables.h"
 
+#include "Strings/Library/FTextSearch.h"
+
 TArray<FSettingInfo> FConsoleVariables::GetShownSettings(const FConsoleVariablesData& Data, const MSettings& Settings)
 {
     TArray<FSettingInfo> Shown;
     for (const FSettingInfo& Setting : Settings.GetSettings())
     {
         const bool bTypeShown = Data.Type == 0 || (Data.Type == 1 && Setting.bCheat) || (Data.Type == 2 && Setting.bReadOnly);
-        if (bTypeShown && (Data.Filter.IsEmpty() || Setting.Name.Contains(Data.Filter, ECaseSensitivity::Insensitive)))
+        if (bTypeShown && FTextSearch::Matches(Data.Filter, {Setting.Name}))
         {
             Shown.Add(Setting);
         }

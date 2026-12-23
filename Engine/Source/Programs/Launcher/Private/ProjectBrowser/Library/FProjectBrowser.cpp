@@ -15,6 +15,7 @@
 #include "ProjectBuild/Library/FProjectCode.h"
 #include "Projects/Library/FProjects.h"
 #include "Rendering/MRenderer.h"
+#include "Strings/Library/FTextSearch.h"
 
 static constexpr FLogCategory LogLauncher = FLogCategory("Launcher");
 
@@ -176,7 +177,7 @@ void FProjectBrowser::SetNewProjectDescription(FProjectBrowserData& Data, FStrin
 
 bool FProjectBrowser::IsShown(const FProjectBrowserData& Data, const FProjectEntry& Project)
 {
-    return Data.Search.IsEmpty() || Project.Name.Contains(Data.Search, ECaseSensitivity::Insensitive);
+    return FTextSearch::Matches(Data.Search, {Project.Name});
 }
 
 int32 FProjectBrowser::GetConfiguration(const FProjectBrowserData& Data)

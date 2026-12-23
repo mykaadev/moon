@@ -161,6 +161,9 @@ TEST_CASE("A search and the changed values of a base reach into a value of any t
     CHECK(Test.HasRow("Shape.Weight"));
     CHECK_FALSE(Test.HasRow("Shape.Size"));
     CHECK_FALSE(Test.HasRow("Title"));
+    Test.Context.Search = "weight ";
+    CHECK(Test.HasRow("Shape.Weight"));
+    CHECK_FALSE(Test.HasRow("Shape.Size"));
     Test.Context.Search = {};
 
     FChangesTestValues Base;

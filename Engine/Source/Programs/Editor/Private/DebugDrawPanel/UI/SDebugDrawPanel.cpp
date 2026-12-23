@@ -3,6 +3,7 @@
 #include "Common/Library/FDebugToggles.h"
 #include "Debug/MDebugDraw.h"
 #include "MEditor.h"
+#include "Strings/Library/FTextSearch.h"
 #include "UI/Widgets/SUI.h"
 
 SDebugDrawPanel::SDebugDrawPanel(MEditor& InEditor)
@@ -60,7 +61,7 @@ bool SDebugDrawPanel::DrawGroup(const MDebugDraw& Debug, FStringView Group)
     for (const FDebugCategory& Category : Debug.GetCategories())
     {
         // The view modes are chosen on the viewport's bar
-        if (Category.bMode || Category.Group != Group || !Category.Label.Contains(Search, ECaseSensitivity::Insensitive))
+        if (Category.bMode || Category.Group != Group || !FTextSearch::Matches(Search, {Category.Label}))
         {
             continue;
         }

@@ -7,6 +7,7 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "ProblemsPanel/Library/FProblems.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "Strings/Library/FTextSearch.h"
 
 void FOutlinerSteps::KeepSortNames(FOutlinerList& List, const FOutlinerList& Last)
 {
@@ -99,10 +100,10 @@ bool FOutlinerSteps::Matches(const FOutlinerData& Data, const FOutlinerRow& Row)
         return bPasses;
     }
 
-    // Every entity comes here each frame, so its text is made only for a search
-    const FString Text = FString::Format("{} {} {}", Row.Entity.GetName(), Row.Type,
-        Row.Entity.GetId().IsValid() ? Row.Entity.GetId().ToString() : FString());
-    return Text.Contains(Data.Search, ECaseSensitivity::Insensitive);
+    // Every entity comes here each frame, so the text of its id is made only when needed. The id counts alone, as most
+    // ids hold the 2 of "Crate 2"
+    return FTextSearch::Matches(Data.Search, {Row.Entity.GetName(), Row.Type})
+        || (Row.Entity.GetId().IsValid() && FTextSearch::Matches(Data.Search, {Row.Entity.GetId().ToString()}));
 }
 
 void FOutlinerSteps::LinkRows(FOutlinerList& List)

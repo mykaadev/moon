@@ -1,5 +1,7 @@
 #include "Developer/OutputLog/Library/FOutputLog.h"
 
+#include "Strings/Library/FTextSearch.h"
+
 void FOutputLog::AddLine(FOutputLogData& Data, const FLogLine& Line)
 {
     if (Data.Lines.Num() >= FOutputLogData::MaxLines)
@@ -16,7 +18,7 @@ FOutputLogView FOutputLog::GetLog(const FOutputLogData& Data)
     for (const FLogLine& Line : Data.Lines)
     {
         const bool bLevelShown = Data.LevelFilter == 0 || (Data.LevelFilter == 1 && Line.Level >= ELogLevel::Warning) || Line.Level == ELogLevel::Error;
-        if (bLevelShown && (Data.Filter.IsEmpty() || Line.Category.Contains(Data.Filter, ECaseSensitivity::Insensitive) || Line.Message.Contains(Data.Filter, ECaseSensitivity::Insensitive)))
+        if (bLevelShown && FTextSearch::Matches(Data.Filter, {Line.Category, Line.Message}))
         {
             View.Shown.Add(Line);
         }

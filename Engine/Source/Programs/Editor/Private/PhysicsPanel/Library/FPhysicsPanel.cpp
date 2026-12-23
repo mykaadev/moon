@@ -4,6 +4,7 @@
 #include "Physics2D/MPhysics2D.h"
 #include "Physics3D/MPhysics3D.h"
 #include "Reflection/Library/FReflection.h"
+#include "Strings/Library/FTextSearch.h"
 
 FPhysicsPanelView FPhysicsPanel::GetView(const FPhysicsPanelData& Data, MEditor& Editor)
 {
@@ -19,7 +20,7 @@ FPhysicsPanelView FPhysicsPanel::GetView(const FPhysicsPanelData& Data, MEditor&
     }
     const auto Matches = [&Data](MEntity Entity)
     {
-        return Data.Search.IsEmpty() || FStringView(Entity.GetName()).Contains(Data.Search, ECaseSensitivity::Insensitive);
+        return FTextSearch::Matches(Data.Search, {Entity.GetName()});
     };
     FPhysicsPanelView View;
     int32 Awake = 0;

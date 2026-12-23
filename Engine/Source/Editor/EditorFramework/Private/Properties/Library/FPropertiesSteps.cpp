@@ -6,6 +6,7 @@
 #include "Properties/Library/FProperties.h"
 #include "Reflection/FAnyValue.h"
 #include "Reflection/Library/FPropertyText.h"
+#include "Strings/Library/FTextSearch.h"
 #include "Toml/FTomlNode.h"
 #include "World/FEntityRef.h"
 #include "World/MWorld.h"
@@ -34,8 +35,7 @@ bool FPropertiesSteps::IsShown(
     {
         return false;
     }
-    if (Context.Search.IsEmpty() || Property.DisplayName.Contains(Context.Search, ECaseSensitivity::Insensitive)
-        || Property.Category.Contains(Context.Search, ECaseSensitivity::Insensitive))
+    if (FTextSearch::Matches(Context.Search, {Property.DisplayName, Property.Category}))
     {
         return true;
     }
@@ -123,7 +123,7 @@ FPropertyGridContext FPropertiesSteps::MakeInnerContext(const FPropertyInfo& Pro
 {
     FPropertyGridContext Inner = Context;
     Inner.HiddenProperty = {};
-    Inner.Search = Property.DisplayName.Contains(Context.Search, ECaseSensitivity::Insensitive) ? FStringView() : Context.Search;
+    Inner.Search = FTextSearch::Matches(Context.Search, {Property.DisplayName}) ? FStringView() : Context.Search;
     Inner.Base = Context.Base != nullptr ? Property.GetAddress(const_cast<void*>(Context.Base)) : nullptr;
     return Inner;
 }

@@ -1,5 +1,6 @@
 #include "UI/Widgets/SUIMenuSearch.h"
 
+#include "Strings/Library/FTextSearch.h"
 #include "UI/Library/FUIImGui.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
@@ -30,7 +31,6 @@ SUIMenuSearch::SUIMenuSearch(FStringView Hint, float Width)
         Search.Chosen = Search.Text.IsEmpty() ? IndexNone : 0;
         bMoved = true;
     }
-    Words = Search.Text.Split(" ", true);
 
     SUI::Space(2.0f);
 
@@ -53,15 +53,7 @@ bool SUIMenuSearch::Shows(FStringView Text) const
 {
     // The part of a label after ## is its id, which no one sees
     const int32 IdStart = Text.Find("##");
-    const FStringView Label = IdStart == IndexNone ? Text : Text.Left(IdStart);
-    for (const FString& Word : Words)
-    {
-        if (!Label.Contains(Word, ECaseSensitivity::Insensitive))
-        {
-            return false;
-        }
-    }
-    return true;
+    return FTextSearch::Matches(Search.Text, {IdStart == IndexNone ? Text : Text.Left(IdStart)});
 }
 
 bool SUIMenuSearch::WasPicked()

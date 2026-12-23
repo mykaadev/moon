@@ -15,6 +15,7 @@
 #include "Properties/Library/FProperties.h"
 #include "Properties/Library/FPropertyChanges.h"
 #include "Reflection/Library/FPropertyText.h"
+#include "Strings/Library/FTextSearch.h"
 #include "Transactions/MScopedTransaction.h"
 #include "UI/Widgets/SUI.h"
 #include "World/MBehavior.h"
@@ -61,7 +62,7 @@ FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEdito
             continue;
         }
         const FString DisplayName = MComponentRegistry::GetDisplayName(Part);
-        const bool bNameMatches = !Search.IsEmpty() && DisplayName.Contains(Search, ECaseSensitivity::Insensitive);
+        const bool bNameMatches = !Search.IsEmpty() && FTextSearch::Matches(Search, {DisplayName});
         const bool bRootPlace = bInstanceRoot && Type.Struct == &FReflection::GetStruct<FTransformComponent>();
         FDetailsComponentView Block;
         Block.Key = Part.Key;
