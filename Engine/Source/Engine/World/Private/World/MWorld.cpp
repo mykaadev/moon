@@ -139,6 +139,12 @@ MWorld::~MWorld()
     InitializeOrder.Clear();
     Subsystems.Clear();
     NewSubsystems.Clear();
+
+    // The session goes on, so its subsystems start again in the world after this one
+    if (MSession* const Running = GetRunSession())
+    {
+        Running->ForgetStarts();
+    }
 }
 
 MEntity MWorld::CreateEntity(FStringView Name)

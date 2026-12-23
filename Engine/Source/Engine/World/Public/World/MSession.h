@@ -76,6 +76,9 @@ private:
     /** Marks each unstarted subsystem of a tick group as started and adds it to OutStarting */
     void TakeUnstarted(TArray<MSubsystem*>& OutStarting);
 
+    /** Marks every subsystem as unstarted, as the world they started in ended */
+    void ForgetStarts();
+
     /** Makes the subsystem for AddSubsystem, in Phase or else in Group */
     template <typename SubsystemType, typename... ArgumentTypes>
     SubsystemType& AddNewSubsystem(ETickGroup Group, TOptional<EFramePhase> Phase, ArgumentTypes&&... Arguments);

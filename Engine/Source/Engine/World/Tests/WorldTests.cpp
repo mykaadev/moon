@@ -288,6 +288,12 @@ TEST_CASE("Subsystems are found by type; a session subsystem outlives its world 
     TUniquePtr<MWorld> Next = MWorld::Create(nullptr, EWorldType::Game, &Session);
     CHECK(Next->FindSubsystem<MScoreKeeper>()->Score == 7);
 
+    // It starts once in this world too, before its first step here
+    Next->FixedUpdate(1.0f / 60.0f);
+    Next->FixedUpdate(1.0f / 60.0f);
+    CHECK(Scores.Starts == 2);
+    CHECK(Scores.Steps == 4);
+
     // A world subsystem of the same type goes first, and lives only as long as its world
     MScoreKeeper& Own = Next->AddSubsystem<MScoreKeeper>(ETickGroup::Late);
     CHECK(Next->FindSubsystem<MScoreKeeper>() == &Own);

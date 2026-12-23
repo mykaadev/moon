@@ -99,6 +99,14 @@ void MSession::TakeUnstarted(TArray<MSubsystem*>& OutStarting)
     }
 }
 
+void MSession::ForgetStarts()
+{
+    for (FSubsystemEntry& Entry : Subsystems)
+    {
+        Entry.bStarted = false;
+    }
+}
+
 void MSession::AddEntry(FSubsystemEntry Entry)
 {
     MSubsystem& Subsystem = *Entry.Subsystem;

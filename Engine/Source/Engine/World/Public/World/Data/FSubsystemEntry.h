@@ -32,6 +32,6 @@ struct FSubsystemEntry final
     /** Its run order within its group, lowest first; added subsystems get the largest number */
     int32 Order = INT32_MAX;
 
-    /** True once OnStart has run; one with a frame phase never starts in a world */
+    /** True once OnStart has run in the world there is now; one with a frame phase never starts in a world */
     bool bStarted = false;
 };
