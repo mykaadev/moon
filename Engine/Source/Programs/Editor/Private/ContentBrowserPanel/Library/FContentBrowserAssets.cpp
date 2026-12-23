@@ -450,7 +450,7 @@ TResult<FString> FContentBrowser::DropAsset(
     FContentBrowserData& Data, MEditor& Editor, FStringView Payload, FStringView Folder)
 {
     const TOptional<FAssetId> Id = FAssetId::Parse(Payload);
-    const bool bSelected = Id.IsSet() && Data.SelectedAssets.Contains(Id.GetValue());
+    const bool bSelected = Id.IsSet() && Data.SelectedSet.Contains(Id.GetValue());
     const FString Ids = bSelected ? FContentBrowserSteps::GetSelectionText(Data) : FString(Payload);
     return FContentBrowserSteps::MoveAssets(Data, Editor, Ids, Folder);
 }

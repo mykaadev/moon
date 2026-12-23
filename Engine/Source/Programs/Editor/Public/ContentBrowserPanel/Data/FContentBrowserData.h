@@ -25,6 +25,9 @@ struct FContentBrowserData final
     /** Every selected asset */
     TArray<FAssetId> SelectedAssets;
 
+    /** The same assets, to ask for one of many; FContentBrowserSteps::SetSelection sets both */
+    TSet<FAssetId> SelectedSet;
+
     /** The selected folder, such as Content/Sprites; empty while assets or nothing are selected */
     FString SelectedFolder;
 
@@ -67,8 +70,11 @@ struct FContentBrowserData final
     /** A line about the selected asset */
     FString Info;
 
-    /** The selection that the references and the lines were found for, as GetSelectionText gives it */
-    FString ReferencesOf;
+    /** The selected assets that the references and the lines were found for */
+    TArray<FAssetId> ReferencesOf;
+
+    /** The selected folder that they were found for */
+    FString ReferencesOfFolder;
 
     /** The change count they were found at; the largest value finds them again */
     uint64 ReferencesAt = UINT64_MAX;

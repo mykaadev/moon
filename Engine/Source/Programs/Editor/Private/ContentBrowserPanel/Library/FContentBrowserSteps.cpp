@@ -64,8 +64,9 @@ FString FContentBrowserSteps::Describe(MEditor& Editor, const FAssetEntry& Entry
 void FContentBrowserSteps::RefreshReferences(FContentBrowserData& Data, MEditor& Editor)
 {
     const uint64 Changes = Editor.GetTransactions().GetChangeCount();
-    const FString Selection = GetSelectionText(Data);
-    if (Data.ReferencesOf == Selection && Data.ReferencesAt == Changes && !Data.bInfoPending)
+    const bool bFound = Data.ReferencesAt == Changes && Data.ReferencesOf == Data.SelectedAssets
+        && Data.ReferencesOfFolder == Data.SelectedFolder;
+    if (bFound && !Data.bInfoPending)
     {
         return;
     }
@@ -73,7 +74,7 @@ void FContentBrowserSteps::RefreshReferences(FContentBrowserData& Data, MEditor&
     const TArray<FAssetId> Targets = GetTargets(Data, Editor);
 
     // While a mesh is read only its lines change
-    if (Data.ReferencesOf != Selection || Data.ReferencesAt != Changes)
+    if (!bFound)
     {
         Data.Users = FAssetCommands::FindUsers(Targets, Context);
         Data.Dependencies.Clear();
@@ -82,7 +83,8 @@ void FContentBrowserSteps::RefreshReferences(FContentBrowserData& Data, MEditor&
             Data.Dependencies = FAssetCommands::FindDependencies(Data.Selected, Context);
         }
     }
-    Data.ReferencesOf = Selection;
+    Data.ReferencesOf = Data.SelectedAssets;
+    Data.ReferencesOfFolder = Data.SelectedFolder;
     Data.ReferencesAt = Changes;
     Data.InfoMore.Clear();
     Data.InfoWarnings.Clear();
@@ -147,6 +149,11 @@ void FContentBrowserSteps::SetSelection(
 {
     Data.SelectedFolder = Folder;
     Data.SelectedAssets = MoveTemp(Assets);
+    Data.SelectedSet.Clear();
+    for (const FAssetId Id : Data.SelectedAssets)
+    {
+        Data.SelectedSet.Add(Id);
+    }
     Data.Selected = Primary;
     Data.Pressed = FAssetId();
     Data.bRenaming = false;

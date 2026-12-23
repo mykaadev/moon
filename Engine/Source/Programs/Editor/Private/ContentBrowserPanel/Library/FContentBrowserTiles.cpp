@@ -42,15 +42,16 @@ void FContentBrowserSteps::ForgetWhatIsGone(FContentBrowserData& Data, MEditor& 
         }
     }
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const int32 Gone = Data.SelectedAssets.RemoveAll([&Registry](FAssetId Id)
+    TArray<FAssetId> Left = Data.SelectedAssets;
+    const int32 Gone = Left.RemoveAll([&Registry](FAssetId Id)
     {
         return Registry.FindAsset(Id) == nullptr;
     });
     const bool bFolderGone = !Data.SelectedFolder.IsEmpty() && !HasFolder(Data, Data.SelectedFolder);
     if (Gone > 0 || bFolderGone)
     {
-        const TArray<FAssetId> Left = Data.SelectedAssets;
-        SetSelection(Data, Left, Left.IsEmpty() ? FAssetId() : Left.Last(), bFolderGone ? FString() : Data.SelectedFolder);
+        const FAssetId Primary = Left.IsEmpty() ? FAssetId() : Left.Last();
+        SetSelection(Data, MoveTemp(Left), Primary, bFolderGone ? FString() : Data.SelectedFolder);
     }
 }
 

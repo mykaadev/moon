@@ -292,7 +292,7 @@ bool FContentBrowser::TakeRevealFolder(FContentBrowserData& Data, const FContent
 
 bool FContentBrowser::IsSelected(const FContentBrowserData& Data, const FContentTileView& Tile)
 {
-    return Tile.Id.IsValid() ? Data.SelectedAssets.Contains(Tile.Id) : Tile.Folder == Data.SelectedFolder;
+    return Tile.Id.IsValid() ? Data.SelectedSet.Contains(Tile.Id) : Tile.Folder == Data.SelectedFolder;
 }
 
 bool FContentBrowser::IsCut(const FContentBrowserData& Data, const FContentTileView& Tile)

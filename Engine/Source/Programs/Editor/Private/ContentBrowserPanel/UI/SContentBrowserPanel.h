@@ -26,7 +26,7 @@ public: // Functions
     [[nodiscard]] FAssetId GetSelected() const { return Data.Selected; }
 
     /** True when the asset Id is selected, alone or with others */
-    [[nodiscard]] bool IsSelected(FAssetId Id) const { return Data.SelectedAssets.Contains(Id); }
+    [[nodiscard]] bool IsSelected(FAssetId Id) const { return Data.SelectedSet.Contains(Id); }
 
 private:
     /** Draws the panel */
