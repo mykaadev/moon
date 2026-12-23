@@ -4,6 +4,10 @@
 
 #include <SDL3/SDL.h>
 
+MFileDialog::MFileDialog() = default;
+
+MFileDialog::~MFileDialog() = default;
+
 void MFileDialog::OpenFile(const MWindow& Window, FStringView InFilterName, FStringView InFilterPattern, FStringView InDefaultLocation)
 {
     ShowFiles(Window, InFilterName, InFilterPattern, InDefaultLocation, false);
@@ -28,8 +32,8 @@ void MFileDialog::ShowFiles(const MWindow& Window, FStringView InFilterName, FSt
     FilterPattern = FString(InFilterPattern);
     DefaultLocation = FString(InDefaultLocation);
 
-    const SDL_DialogFileFilter Filter = SDL_DialogFileFilter(FilterName.GetCStr(), FilterPattern.GetCStr());
-    SDL_ShowOpenFileDialog(&MFileDialog::OnDialogClosed, this, Window.GetPlatformHandle(), &Filter, 1,
+    Filter = MakeUnique<SDL_DialogFileFilter>(FilterName.GetCStr(), FilterPattern.GetCStr());
+    SDL_ShowOpenFileDialog(&MFileDialog::OnDialogClosed, this, Window.GetPlatformHandle(), Filter.Get(), 1,
         DefaultLocation.IsEmpty() ? nullptr : DefaultLocation.GetCStr(), bMany);
 }
 

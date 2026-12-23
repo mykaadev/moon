@@ -7,7 +7,10 @@ class MFileDialog final
 {
 public: // Functions
     /** Constructor */
-    MFileDialog() = default;
+    MFileDialog();
+
+    /** Destructor */
+    ~MFileDialog();
 
     MFileDialog(const MFileDialog&) = delete;
     MFileDialog& operator=(const MFileDialog&) = delete;
@@ -59,6 +62,9 @@ private: // Variables
 
     /** The filter pattern, kept alive while the dialog reads it */
     FString FilterPattern;
+
+    /** The filter itself, kept alive while the dialog reads it */
+    TUniquePtr<struct SDL_DialogFileFilter> Filter;
 
     /** The start location, kept alive while the dialog reads it */
     FString DefaultLocation;
