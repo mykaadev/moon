@@ -72,6 +72,9 @@ struct FWidgetEditorData final
     /** Points on the display per unit of the screen, as last drawn */
     float PictureScale = 1.0f;
 
+    /** Where the picture was pressed in the last frame; it waits a frame, so that a field that is left stores its text in the old widget */
+    TOptional<FVector2> Press;
+
     /** What the mouse does now */
     EWidgetDrag Drag = EWidgetDrag::None;
 

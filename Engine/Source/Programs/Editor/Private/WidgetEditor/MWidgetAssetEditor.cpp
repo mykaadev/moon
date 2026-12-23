@@ -19,7 +19,11 @@ MWidgetAssetEditor::MWidgetAssetEditor(MEditor& InEditor, FAssetId Asset)
 
 void MWidgetAssetEditor::Read()
 {
-    FWidgetEditor::Read(Data, Editor);
+    // A drag goes on, such as one whose press ended a field and so saved the file; Refresh reads it once the drag ended
+    if (Data.Drag == EWidgetDrag::None)
+    {
+        FWidgetEditor::Read(Data, Editor);
+    }
 }
 
 TResult<FString> MWidgetAssetEditor::Save()

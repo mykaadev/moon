@@ -28,8 +28,11 @@ private:
     /** Zooms, moves the view, and picks and draws pieces with the mouse */
     void HandleMouse(const class SUICanvas& Canvas, FVector2 Corner, float Scale, FVector2 PictureSize);
 
+    /** Chooses what Press hit on the picture drawn at Scale, and starts to draw, move or resize a piece there */
+    void RunPress(const struct FSpritePress& Press, float Scale);
+
     /** Chooses the piece at Index; Ctrl adds it and Shift takes all up to it */
-    void PickByMouse(int32 Index);
+    void PickByMouse(int32 Index, bool bCtrl, bool bShift);
 
     /** Draws the table of the pieces with what can be made of the chosen ones */
     void DrawTable(FVector2 Size);

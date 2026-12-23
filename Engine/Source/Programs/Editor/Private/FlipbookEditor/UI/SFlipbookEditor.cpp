@@ -257,13 +257,14 @@ void SFlipbookEditor::DrawFrames()
             Canvas.FillCircle(FVector2(Min.X + SUI::Scaled(5.0f), Bottom + SUI::Scaled(EventHeight * 0.5f)), SUI::Scaled(3.0f), Colors.Warning);
             Canvas.Text(FVector2(Min.X + SUI::Scaled(12.0f), Bottom + SUI::Scaled(2.0f)), Frame.Event, Colors.TextMuted);
         }
-        if (Canvas.WasClicked() && Mouse.Y >= Top && Mouse.X >= Min.X && Mouse.X < Max.X + 2.0f)
+        if (Data.Press.IsSet() && Data.Press->Y >= Top && Data.Press->X >= Min.X && Data.Press->X < Max.X + 2.0f)
         {
             Data.Selected = Index;
             FFlipbookEditor::GoTo(Data, Start);
         }
         Start += Steps;
     }
+    Data.Press = Canvas.WasClicked() ? TOptional<FVector2>(Mouse) : TOptional<FVector2>();
 
     // The playhead, which a drag on the ruler moves
     const float Head = StepWidth * (static_cast<float>(Place) + 0.5f);

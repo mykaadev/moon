@@ -33,6 +33,21 @@ script.expect --asset=Trial/Hero --holds=Position = [128.0, 48.0]
 script.mouse --panel=Asset.Trial/Hero --at=866,251
 script.wait --frames=10
 script.expect --asset=Trial/Hero --holds=Size = [30.0, 46.0] --missing
+# A name goes to the piece it was typed for, also when a click on another piece ends it
+script.mouse --panel=Asset.Trial/Hero --at=1811,368
+script.wait --frames=4
+script.key Ctrl A
+script.wait --frames=2
+script.type Hero_Kick
+script.wait --frames=2
+script.mouse --panel=Asset.Trial/Hero --at=604,207
+script.wait --frames=10
+script.expect --asset=Trial/Hero --holds=Name = "Hero_Kick"
+script.expect --asset=Trial/Hero --holds=Name = "Hero_Run_0"
+script.expect --asset=Trial/Hero --holds=Name = "Hero_Run_4" --missing
+edit.undo
+script.wait --frames=10
+script.expect --asset=Trial/Hero --holds=Name = "Hero_Run_4"
 # A box where nothing is
 script.mouse --panel=Asset.Trial/Hero --at=939,99 --do=down
 script.wait --frames=3

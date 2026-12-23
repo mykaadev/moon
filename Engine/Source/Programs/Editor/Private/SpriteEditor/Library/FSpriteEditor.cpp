@@ -25,6 +25,7 @@ void FSpriteEditor::Read(FSpriteEditorData& Data, MEditor& Editor)
     const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.Asset);
     Data.Sheet = Entry != nullptr ? FAssetFile::LoadMetaOf(Entry->File).Sprites : FSpriteSheet();
     Data.bChanged = false;
+    Data.bReadWaits = false;
     Data.Drag = ESpriteDrag::None;
     Data.Image = nullptr;
     Data.bFindCells = true;

@@ -22,6 +22,9 @@ struct FFlipbookEditorData final
     /** The chosen frame, by its place, or IndexNone */
     int32 Selected = IndexNone;
 
+    /** Where the timeline was pressed in the last frame; it waits a frame, so that a field that is left stores its text in the old frame */
+    TOptional<FVector2> Press;
+
     /** True while it plays */
     bool bPlaying = true;
 

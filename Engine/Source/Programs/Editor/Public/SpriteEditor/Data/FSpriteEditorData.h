@@ -23,6 +23,17 @@ enum class ESpriteDrag : uint8
     Resize,
 };
 
+// A press of the left mouse button on the picture
+struct FSpritePress final
+{
+    /** The pixel under the mouse, with its fraction */
+    FVector2 Pixel;
+
+    /** The keys that were held */
+    bool bCtrl = false;
+    bool bShift = false;
+};
+
 // The sprite editor's state. Its library writes it; its view reads it to draw
 struct FSpriteEditorData final
 {
@@ -65,10 +76,16 @@ struct FSpriteEditorData final
     /** The pixel in the middle of the view */
     FVector2 Center;
 
+    /** The press of the last frame; it waits a frame, so that a field that is left stores its text in the old piece */
+    TOptional<FSpritePress> Press;
+
     /** What the mouse does now */
     ESpriteDrag Drag = ESpriteDrag::None;
 
     /** The pixel that the drag started at, and the piece before it */
     FVector2 DragStart;
     FSpritePiece Before;
+
+    /** True when the file changed during a drag, so it is read once the drag ended */
+    bool bReadWaits = false;
 };

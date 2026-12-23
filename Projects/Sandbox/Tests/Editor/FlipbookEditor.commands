@@ -4,6 +4,27 @@ asset.view Trial/Hero_Run
 script.wait --frames=20
 script.key Space
 script.wait --frames=4
+# A text goes to the frame it was typed for, the second, also when a click on another frame ends it: the text stays when
+# that other one, the fourth, is deleted
+script.mouse --panel=Asset.Trial/Hero_Run --at=125,639
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/Hero_Run --at=1811,408
+script.wait --frames=4
+script.key Ctrl A
+script.wait --frames=2
+script.type Step
+script.wait --frames=2
+script.mouse --panel=Asset.Trial/Hero_Run --at=269,639
+script.wait --frames=10
+script.expect --asset=Trial/Hero_Run --holds=Event = "Step"
+script.key Del
+script.wait --frames=10
+script.expect --asset=Trial/Hero_Run --holds=Piece = "Hero_Run_3" --missing
+script.expect --asset=Trial/Hero_Run --holds=Event = "Step"
+edit.undo
+edit.undo
+script.wait --frames=10
+script.expect --asset=Trial/Hero_Run --holds=Event = "Step" --missing
 # The second frame, longer, then one place on
 script.mouse --panel=Asset.Trial/Hero_Run --at=125,639
 script.wait --frames=4

@@ -22,6 +22,12 @@ MSpriteAssetEditor::MSpriteAssetEditor(MEditor& InEditor, FAssetId Asset)
 
 void MSpriteAssetEditor::Read()
 {
+    // A drag goes on, such as one whose press ended a field and so saved the file
+    if (Data.Drag != ESpriteDrag::None)
+    {
+        Data.bReadWaits = true;
+        return;
+    }
     FSpriteEditor::Read(Data, Editor);
 }
 
@@ -33,6 +39,10 @@ TResult<FString> MSpriteAssetEditor::Save()
 void MSpriteAssetEditor::DrawView(FVector2 Size)
 {
     SSpriteEditor(Editor, Data).Draw(Size);
+    if (Data.bReadWaits && Data.Drag == ESpriteDrag::None && !Data.bChanged)
+    {
+        Read();
+    }
 }
 
 void MSpriteAssetEditor::DrawFields(SAssetFields& Fields)

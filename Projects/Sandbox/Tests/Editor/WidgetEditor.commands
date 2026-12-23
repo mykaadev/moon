@@ -67,6 +67,24 @@ edit.undo
 edit.undo
 script.wait --frames=10
 script.expect --asset=Trial/Status --holds=Name = "Health"
+# A name goes to the widget it was typed for, also when a click on another widget ends it
+script.mouse --panel=Asset.Trial/Status --at=69,97
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/Status --at=1804,324
+script.wait --frames=4
+script.key Ctrl A
+script.wait --frames=2
+script.type Heading
+script.wait --frames=2
+script.mouse --panel=Asset.Trial/Status --at=1381,610
+script.wait --frames=10
+script.expect --asset=Trial/Status --holds=Name = "Heading"
+script.expect --asset=Trial/Status --holds=Name = "Speed"
+edit.undo
+script.wait --frames=10
+script.expect --asset=Trial/Status --holds=Name = "Title"
+script.mouse --panel=Asset.Trial/Status --at=900,400
+script.wait --frames=4
 # The menu adds a widget
 script.mouse --panel=Asset.Trial/Status --at=208,48
 script.wait --frames=6

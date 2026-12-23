@@ -277,17 +277,17 @@ void SWidgetEditor::DrawSelection(const SUICanvas& Picture) const
 void SWidgetEditor::HandleMouse(const SUICanvas& Canvas, FVector2 Corner)
 {
     const FVector2 Point = Canvas.GetMousePosition() - Corner;
-    if (Canvas.WasClicked())
+    if (Data.Press.IsSet())
     {
         // The handle of the chosen widget is over every widget
         const FWidgetNode* const Chosen = FWidgetEditor::FindSelected(Data);
         const FVector2 Handle = Chosen != nullptr ? FWidgetEditor::GetHandle(Data.Screen->GetRects()[Data.Selected], Chosen->Anchor) : FVector2();
         const float Reach = SUI::Scaled(HandleHalf * 1.5f);
-        const bool bHandle = Chosen != nullptr && Chosen->Anchor != EWidgetAnchor::Fill && FMath::Abs(Point.X - Handle.X) <= Reach
-            && FMath::Abs(Point.Y - Handle.Y) <= Reach;
+        const bool bHandle = Chosen != nullptr && Chosen->Anchor != EWidgetAnchor::Fill && FMath::Abs(Data.Press->X - Handle.X) <= Reach
+            && FMath::Abs(Data.Press->Y - Handle.Y) <= Reach;
         if (!bHandle)
         {
-            FWidgetEditor::SelectAt(Data, Point);
+            FWidgetEditor::SelectAt(Data, *Data.Press);
         }
         FWidgetEditor::StartDrag(Data, bHandle ? EWidgetDrag::Resize : EWidgetDrag::Move);
     }
@@ -296,6 +296,7 @@ void SWidgetEditor::HandleMouse(const SUICanvas& Canvas, FVector2 Corner)
         FWidgetEditor::SelectAt(Data, Point);
         OpenMenu = Data.Selected != IndexNone ? WidgetMenuId : AddMenuId;
     }
+    Data.Press = Canvas.WasClicked() ? TOptional<FVector2>(Point) : TOptional<FVector2>();
     if (Canvas.IsDragging(EUIMouseButton::Left))
     {
         FWidgetEditor::DragBy(Data, Canvas.GetMouseDelta() * (1.0f / Data.PictureScale));

@@ -183,27 +183,18 @@ void SSpriteEditor::HandleMouse(const SUICanvas& Canvas, FVector2 Corner, float 
         }
         bOpenMenu = !Data.Selected.IsEmpty();
     }
+    if (Data.Press.IsSet())
+    {
+        RunPress(*Data.Press, Scale);
+        Data.Press.Reset();
+    }
     if (Canvas.WasClicked())
     {
-        const FSpritePiece* const Chosen = FSpriteEditor::FindChosen(Data);
-        const FVector2 Handle = Chosen != nullptr ? Corner + (Chosen->Position + Chosen->Size) * Scale : FVector2();
-        const float Reach = SUI::Scaled(HandleHalf * 1.5f);
-        const bool bHand = Data.Cut == static_cast<int32>(ESpriteCut::Hand);
-        if (Chosen != nullptr && FMath::Abs(Mouse.X - Handle.X) <= Reach && FMath::Abs(Mouse.Y - Handle.Y) <= Reach)
-        {
-            FSpriteEditor::StartDrag(Data, Editor, ESpriteDrag::Resize, Pixel);
-        }
-        else if (Under == IndexNone && bHand)
-        {
-            FSpriteEditor::StartDrag(Data, Editor, ESpriteDrag::Draw, Pixel);
-        }
-        else
-        {
-            // A drag moves the piece that shows its fields, so only when that is the one under the mouse
-            PickByMouse(Under);
-            const bool bMoves = bHand && !Data.Selected.IsEmpty() && Data.Selected.Last() == Under;
-            FSpriteEditor::StartDrag(Data, Editor, bMoves ? ESpriteDrag::Move : ESpriteDrag::None, Pixel);
-        }
+        FSpritePress Press;
+        Press.Pixel = Pixel;
+        Press.bCtrl = SUI::IsCtrlDown();
+        Press.bShift = SUI::IsShiftDown();
+        Data.Press = Press;
     }
     if (Data.Drag == ESpriteDrag::None)
     {
@@ -219,14 +210,38 @@ void SSpriteEditor::HandleMouse(const SUICanvas& Canvas, FVector2 Corner, float 
     }
 }
 
-void SSpriteEditor::PickByMouse(int32 Index)
+void SSpriteEditor::RunPress(const FSpritePress& Press, float Scale)
 {
-    if (SUI::IsShiftDown() && Index != IndexNone)
+    const FSpritePiece* const Chosen = FSpriteEditor::FindChosen(Data);
+    const FVector2 Handle = Chosen != nullptr ? Chosen->Position + Chosen->Size : FVector2();
+    const float Reach = SUI::Scaled(HandleHalf * 1.5f) / Scale;
+    const bool bHand = Data.Cut == static_cast<int32>(ESpriteCut::Hand);
+    const int32 Under = FSpriteEditor::FindAt(Data, Press.Pixel);
+    if (Chosen != nullptr && FMath::Abs(Press.Pixel.X - Handle.X) <= Reach && FMath::Abs(Press.Pixel.Y - Handle.Y) <= Reach)
+    {
+        FSpriteEditor::StartDrag(Data, Editor, ESpriteDrag::Resize, Press.Pixel);
+    }
+    else if (Under == IndexNone && bHand)
+    {
+        FSpriteEditor::StartDrag(Data, Editor, ESpriteDrag::Draw, Press.Pixel);
+    }
+    else
+    {
+        // A drag moves the piece that shows its fields, so only when that is the one under the mouse
+        PickByMouse(Under, Press.bCtrl, Press.bShift);
+        const bool bMoves = bHand && !Data.Selected.IsEmpty() && Data.Selected.Last() == Under;
+        FSpriteEditor::StartDrag(Data, Editor, bMoves ? ESpriteDrag::Move : ESpriteDrag::None, Press.Pixel);
+    }
+}
+
+void SSpriteEditor::PickByMouse(int32 Index, bool bCtrl, bool bShift)
+{
+    if (bShift && Index != IndexNone)
     {
         FSpriteEditor::PickTo(Data, Index);
         return;
     }
-    FSpriteEditor::Pick(Data, Index, SUI::IsCtrlDown());
+    FSpriteEditor::Pick(Data, Index, bCtrl);
 }
 
 void SSpriteEditor::DrawTable(FVector2 Size)
@@ -267,7 +282,7 @@ void SSpriteEditor::DrawTable(FVector2 Size)
     Data.bChanged |= Event.Changed != IndexNone;
     if (Event.Picked != IndexNone)
     {
-        PickByMouse(Event.Picked);
+        PickByMouse(Event.Picked, SUI::IsCtrlDown(), SUI::IsShiftDown());
     }
     if (Event.Menu != IndexNone)
     {
