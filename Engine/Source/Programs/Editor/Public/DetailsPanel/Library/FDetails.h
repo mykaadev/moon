@@ -90,7 +90,7 @@ public: // Functions
     /** The menu under the top row's More button; empty with nothing selected */
     [[nodiscard]] static TArray<FMenuItem> BuildMoreMenu(class MEditor& Editor);
 
-    /** The menu under a component's More button, empty when it has nothing to offer */
+    /** The menu under the More button of a component of the selected entity */
     [[nodiscard]] static TArray<FMenuItem> BuildComponentMenu(class MEditor& Editor, const struct FDetailsComponentView& Block);
 
     /** True once after a property's label was right-clicked, so its menu opens */

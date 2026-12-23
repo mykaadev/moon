@@ -73,8 +73,8 @@ struct FDetailsComponentView final
     /** True while its properties are folded */
     bool bFolded = false;
 
-    /** True when its menu offers Remove */
-    bool bRemovable = false;
+    /** True on the page of one entity, where it has a menu to reset, copy and remove it */
+    bool bHasMenu = false;
 
     /** Its reflected struct */
     const FStructInfo* Struct = nullptr;

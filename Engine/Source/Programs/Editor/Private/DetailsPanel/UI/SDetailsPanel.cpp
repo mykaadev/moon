@@ -255,8 +255,7 @@ bool SDetailsPanel::DrawComponentHeader(const FDetailsComponentView& Block)
         SUI::SameLine(2.0f);
     }
     SUI::Heading(Block.DisplayName);
-    const TArray<FMenuItem> Items = FDetails::BuildComponentMenu(Editor, Block);
-    if (Items.IsEmpty())
+    if (!Block.bHasMenu)
     {
         return true;
     }
@@ -274,6 +273,7 @@ bool SDetailsPanel::DrawComponentHeader(const FDetailsComponentView& Block)
             bKept = static_cast<EDetailsAction>(Item.Action) != EDetailsAction::RemoveComponent;
             return FDetails::RunMenuItem(Data, Editor, Item);
         };
+        const TArray<FMenuItem> Items = FDetails::BuildComponentMenu(Editor, Block);
         SMenuList::DrawAndRun(Items, Run);
         SUI::EndPopupMenu();
     }

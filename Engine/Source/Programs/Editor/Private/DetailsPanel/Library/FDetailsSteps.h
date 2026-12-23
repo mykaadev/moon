@@ -14,7 +14,7 @@ public: // Functions
 
     /** The components of Entity as blocks, with the property grid's context and the edit hooks */
     [[nodiscard]] static FDetailsComponentsView BuildComponents(
-        FDetailsData& Data, class MEditor& Editor, MEntity Entity, bool bRemovable, bool bFiltered);
+        FDetailsData& Data, class MEditor& Editor, MEntity Entity, bool bHasMenu, bool bFiltered);
 
     /** Gives Block the property menu on a right-clicked label, and a transaction per change */
     static void AddEditHooks(FDetailsData& Data, class MEditor& Editor, MEntity Entity,

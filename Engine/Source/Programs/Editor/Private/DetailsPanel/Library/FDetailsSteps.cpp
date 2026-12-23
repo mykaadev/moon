@@ -36,7 +36,7 @@ void FDetailsSteps::AddOrRemove(MEditor& Editor, MEntity Entity, FStringView Nam
         MCommandArguments().SetArgument("entity", FWorldCommands::GetReference(Entity)).SetArgument("component", Name));
 }
 
-FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEditor& Editor, MEntity Entity, bool bRemovable, bool bFiltered)
+FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEditor& Editor, MEntity Entity, bool bHasMenu, bool bFiltered)
 {
     FDetailsComponentsView View;
     MApplication& Application = Editor.GetApplication();
@@ -62,7 +62,7 @@ FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEdito
         FDetailsComponentView Block;
         Block.Key = Part.Key;
         Block.DisplayName = DisplayName;
-        Block.bRemovable = bRemovable;
+        Block.bHasMenu = bHasMenu;
         Block.Struct = Type.Struct;
         Block.Component = Part.Object;
         Block.Context = FEditorFields::MakeContext(Editor);
