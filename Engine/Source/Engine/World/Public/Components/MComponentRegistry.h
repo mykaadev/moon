@@ -28,9 +28,13 @@ public: // Functions
     {
         const FStructInfo& Struct = FReflection::GetStruct<ComponentType>();
         CheckRegister(FName::FromRuntime(Struct.Name), nullptr, FStringView());
-        if (FindComponentType(Struct.Name) != nullptr)
+        for (const FComponentType& Each : Types)
         {
-            return;
+            if (Each.Struct == &Struct)
+            {
+                return;
+            }
+            CheckKey(Struct, *Each.Struct);
         }
         FComponentType Type;
         Type.Struct = &Struct;
@@ -89,7 +93,15 @@ public: // Functions
     {
         const FStructInfo& Struct = FReflection::GetStruct<SettingsType>();
         CheckRegister(FName::FromRuntime(Struct.Name), nullptr, FStringView());
-        Structs.AddUnique(&Struct);
+        for (const FStructInfo* const Each : Structs)
+        {
+            if (Each == &Struct)
+            {
+                return;
+            }
+            CheckKey(Struct, *Each);
+        }
+        Structs.Add(&Struct);
     }
 
     /** The registered struct of settings whose key is Key, or null */
@@ -187,6 +199,14 @@ public: // Functions
     void Validate(const MRegistries& AllRegistries) const override;
 
 private:
+    /** Checks that Struct has another key than Taken, as files name a type by its key, without its namespace */
+    void CheckKey(const FStructInfo& Struct, const FStructInfo& Taken) const
+    {
+        ENGINE_CHECKF(GetKey(Struct) != GetKey(Taken),
+            "The module '{}' registers '{}', and files name it '{}', as they name another '{}'. Give one of them another name.",
+            GetRegisteringModule(), Struct.Name, GetKey(Struct), Taken.Name);
+    }
+
     /** The component of Entity, or null */
     template <typename ComponentType>
     [[nodiscard]] static void* FindOn(MEntity Entity)

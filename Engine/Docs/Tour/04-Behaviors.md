@@ -40,7 +40,7 @@ A behavior is a C++ class that runs on an entity. The editor shows its propertie
 
 ## Register<T>()
 
-<!-- stop {"id": "register-type", "file": "Engine/Source/Engine/World/Public/Components/MComponentRegistry.h", "from": "void Register()", "to": 24, "mark": ["GetStruct<ComponentType>", "TIsDerivedFrom<ComponentType, MBehavior>", "Type.Find = &FindOn"], "checked": "0a45bd57c8a5"} -->
+<!-- stop {"id": "register-type", "file": "Engine/Source/Engine/World/Public/Components/MComponentRegistry.h", "from": "void Register()", "to": 28, "mark": ["GetStruct<ComponentType>", "TIsDerivedFrom<ComponentType, MBehavior>", "Type.Find = &FindOn"], "checked": "0a45bd57c8a5"} -->
 
 The registry stores how to find, add and remove one type on an entity. With that, the editor and the scene loader can use a component by its name.
 

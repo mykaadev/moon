@@ -385,6 +385,7 @@ A new behavior starts at the next step, not at the moment that you add it.
 - All gameplay code runs on the main thread.
 - In `Each`, do not add or remove the components that the loop reads. Collect the entities first, and change them after the loop.
 - A subsystem that a module registers with `UsedWith` does not exist before the first such component does. `FindSubsystem` is null until then.
+- Two components or behaviors cannot have the same name, also not in two namespaces, because files name them without `M`, `F` and `Component`. The engine checks this at startup.
 - An entity that you make in code has no lasting id, so an `FEntityRef` cannot refer to it. Keep its `MEntity`.
 
 ## Source
