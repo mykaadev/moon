@@ -34,4 +34,7 @@ struct FProjectSettingsData final
 
     /** True when GameSettingsText has edits that its file does not have yet */
     bool bGameSettingsChanged = false;
+
+    /** The registry's change count when the page last looked for a changed game settings file */
+    uint64 SeenChanges = 0;
 };

@@ -150,6 +150,18 @@ TResult<void> FProjectSettings::EditGameSettings(FProjectSettingsData& Data, MEd
     MApplication& Application = Editor.GetApplication();
     const MComponentRegistry& Types = Application.GetComponentTypes();
 
+    // The file can change elsewhere, such as in its own tab, also while this page is hidden; an edit that is being made comes first
+    if (!Data.bGameSettingsChanged)
+    {
+        const MAssetRegistry& Registry = Application.GetSubsystem<MAssetRegistry>();
+        const bool bFileChanged = Registry.GetChangedAssets(Data.SeenChanges).Contains(Data.GameSettingsId);
+        Data.SeenChanges = Registry.GetChangeCount();
+        if (bFileChanged)
+        {
+            Data.GameSettingsId = FAssetId();
+        }
+    }
+
     // The project's named file becomes the draft, read again when it changes or until it reads
     if (Data.GameSettingsId != Project->GameSettings)
     {
