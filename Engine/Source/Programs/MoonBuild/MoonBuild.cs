@@ -129,12 +129,11 @@ static class MoonBuild
         {
             if (!SourceTree.HasCode(ProjectFolder))
             {
-                Lock.Dispose();
                 if (bList)
                 {
                     return true;
                 }
-                return BuildReady(Engine, Path.GetFileNameWithoutExtension(SourceTree.FindProjectFile(ProjectFolder)));
+                return BuildReady(Engine, Path.GetFileNameWithoutExtension(SourceTree.FindProjectFile(ProjectFolder)), Lock);
             }
             Tree = new(ProjectFolder, Engine, Chosen);
             Programs.Add(Tree);
@@ -193,8 +192,8 @@ static class MoonBuild
         return !bRun || Toolchain.Run(NinjaFile.GetProgram(Tree.Units.First(Each => Each.Name == Started)), [], Tree.Folder) == 0;
     }
 
-    /** Builds the programs that open a project without C++, for the project Name */
-    static bool BuildReady(SourceTree Engine, string Name)
+    /** Builds the programs that open a project without C++, for the project Name, then lets other builds go on with Lock */
+    static bool BuildReady(SourceTree Engine, string Name, FileStream Lock)
     {
         string[] Ready = [Programs.ReadyGame, Programs.ReadyEditor, Programs.ReadyCommandLine];
         string[] Own = [$"{Name}Game", $"{Name}Editor", $"{Name}CLI"];
@@ -213,6 +212,7 @@ static class MoonBuild
         {
             Game = Programs.ShipReady(Engine, ProjectFolder!, Name);
         }
+        Lock.Dispose();
         if (bShare)
         {
             Shared.EndStep("The ready-made game, as there is no C++");
