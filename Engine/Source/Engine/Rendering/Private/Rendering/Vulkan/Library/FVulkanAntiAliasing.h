@@ -19,7 +19,7 @@ public: // Functions
     static void Record(FVulkanScenePass& Pass);
 
     /** What the images of the view need before meshes are drawn that write how far they moved */
-    static void AddAccesses(FVulkanScenePass& Pass, struct FGpuAccess* Accesses, int32& Count);
+    static void AddAccesses(const FVulkanScenePass& Pass, TArrayView<struct FGpuAccess> Accesses, int32& Count);
 
 private:
     /** True for a view whose edges are smoothed: one with perspective that shows its light */

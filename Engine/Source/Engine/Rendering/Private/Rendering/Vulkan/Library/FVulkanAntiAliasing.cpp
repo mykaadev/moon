@@ -113,7 +113,7 @@ void FVulkanAntiAliasing::Record(FVulkanScenePass& Pass)
     ++State.HistoryFrames;
 }
 
-void FVulkanAntiAliasing::AddAccesses(FVulkanScenePass& Pass, FGpuAccess* Accesses, int32& Count)
+void FVulkanAntiAliasing::AddAccesses(const FVulkanScenePass& Pass, TArrayView<FGpuAccess> Accesses, int32& Count)
 {
     if (Pass.State->bSmoothed)
     {
