@@ -215,6 +215,77 @@ Bindings = [{ Input = "Mouse.Motion" }]
     CHECK(Test.Actions.GetAxis(Test.Actions.FindAction("Spin")) == 0.0f);
 }
 
+TEST_CASE("Input - a key held while a menu closes or opens is not pressed again")
+{
+    MInputActionsTest Test(R"(
+[Contexts.Play.Actions.Jump]
+Bindings = [{ Input = "Keyboard.Space", Trigger = "Pressed" }]
+[Contexts.Menu]
+Priority = 1
+[Contexts.Menu.Actions.Accept]
+bConsume = true
+Bindings = [{ Input = "Keyboard.Space", Trigger = "Pressed" }]
+)");
+    const FInputActionId Jump = Test.Actions.FindAction("Jump");
+    const FInputActionId Accept = Test.Actions.FindAction("Accept");
+    FInputDeviceState Space;
+    Space.Keys[static_cast<int32>(EKey::Space)] = true;
+
+    // The menu closes on the press, over a play context that stayed on
+    REQUIRE(Test.Actions.ActivateContext("Menu"));
+    Test.Read(Space);
+    CHECK(Test.Actions.WasPressed(Accept));
+    CHECK_FALSE(Test.Actions.IsActive(Jump));
+    Test.Actions.DeactivateContext("Menu");
+    Test.Read(Space);
+    CHECK_FALSE(Test.Actions.IsActive(Jump));
+    Test.Read({});
+    Test.Read(Space);
+    CHECK(Test.Actions.WasPressed(Jump));
+
+    // The menu opens on that press
+    REQUIRE(Test.Actions.ActivateContext("Menu"));
+    Test.Read(Space);
+    CHECK_FALSE(Test.Actions.IsActive(Accept));
+
+    // The menu closes on a press, and the play context was off meanwhile
+    Test.Actions.DeactivateContext("Play");
+    Test.Read({});
+    Test.Read(Space);
+    CHECK(Test.Actions.WasPressed(Accept));
+    Test.Actions.DeactivateContext("Menu");
+    REQUIRE(Test.Actions.ActivateContext("Play"));
+    Test.Read(Space);
+    CHECK_FALSE(Test.Actions.IsActive(Jump));
+}
+
+TEST_CASE("Input - a context that goes on again forgets how its keys were before")
+{
+    MInputActionsTest Test(R"(
+[Contexts.Play.Actions.Throw]
+Bindings = [{ Input = "Keyboard.R", Trigger = "Released" }]
+[Contexts.Play.Actions.Open]
+Bindings = [{ Input = "Keyboard.F", Trigger = "Hold", HoldSeconds = 0.25 }]
+)");
+    const FInputActionId Throw = Test.Actions.FindAction("Throw");
+    const FInputActionId Open = Test.Actions.FindAction("Open");
+    FInputDeviceState Keys;
+    Keys.Keys[static_cast<int32>(EKey::R)] = true;
+    Keys.Keys[static_cast<int32>(EKey::F)] = true;
+    Test.Read(Keys, 0.2f);
+    Test.Actions.DeactivateContext("Play");
+
+    // Both keys went up while it was off, and F went down again as it went on
+    Test.Read({});
+    REQUIRE(Test.Actions.ActivateContext("Play"));
+    Keys.Keys[static_cast<int32>(EKey::R)] = false;
+    Test.Read(Keys, 0.1f);
+    CHECK_FALSE(Test.Actions.IsActive(Throw));
+    CHECK_FALSE(Test.Actions.IsActive(Open));
+    Test.Read(Keys, 0.2f);
+    CHECK(Test.Actions.WasPressed(Open));
+}
+
 TEST_CASE("Input - the wheel counts every notch of a frame once")
 {
     MInput Input;

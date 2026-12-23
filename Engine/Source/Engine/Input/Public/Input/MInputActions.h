@@ -74,7 +74,7 @@ private:
         /** What the binding is */
         FInputBinding Binding;
 
-        /** True when its input was down in the last update */
+        /** True when it saw its input down in the last update */
         bool bWasDown = false;
 
         /** How long its input has been down, in seconds */
@@ -166,8 +166,8 @@ private:
     /** The active contexts in read order: highest priority first, then the newer */
     [[nodiscard]] TArray<FContext*> GetReadOrder();
 
-    /** Advances the binding State by one frame with its input's value Raw */
-    static void UpdateBinding(FBindingState& State, FAction& Action, FVector2 Raw, float DeltaTime);
+    /** Advances the binding State by one frame with its input's value Raw and the devices of the last frame */
+    static void UpdateBinding(FBindingState& State, FAction& Action, FVector2 Raw, const FInputDeviceState& Previous, float DeltaTime);
 
     /** Limits Action's summed value to its type's range and records when it started or ended */
     void FinishAction(FAction& Action);

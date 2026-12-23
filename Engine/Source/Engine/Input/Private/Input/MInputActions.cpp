@@ -86,6 +86,16 @@ bool MInputActions::ActivateContext(FStringView Name)
     {
         Context->bActive = true;
         Context->ActivationNumber = NextActivationNumber++;
+
+        // What its inputs did before it went off is over, so nothing counts as released or held since then
+        for (FMapping& Mapping : Context->Mappings)
+        {
+            for (FBindingState& State : Mapping.Bindings)
+            {
+                State.bWasDown = false;
+                State.DownSeconds = 0.0f;
+            }
+        }
     }
     return true;
 }
@@ -142,7 +152,7 @@ void MInputActions::Update(const FInputDeviceState& Current, const FInputDeviceS
 
                 // A consumed input reads as released, so its binding stops firing
                 const FVector2 Raw = Blocker == nullptr ? ReadBinding(State.Binding, Current) : FVector2::Zero();
-                UpdateBinding(State, Action, Raw, DeltaTime);
+                UpdateBinding(State, Action, Raw, Previous, DeltaTime);
             }
             if (!Mapping.bConsume)
             {
@@ -328,7 +338,7 @@ TArray<MInputActions::FContext*> MInputActions::GetReadOrder()
     return Order;
 }
 
-void MInputActions::UpdateBinding(FBindingState& State, FAction& Action, FVector2 Raw, float DeltaTime)
+void MInputActions::UpdateBinding(FBindingState& State, FAction& Action, FVector2 Raw, const FInputDeviceState& Previous, float DeltaTime)
 {
     const FInputBinding& Binding = State.Binding;
     const bool bDown = Raw.Length() >= PressThreshold;
@@ -336,11 +346,13 @@ void MInputActions::UpdateBinding(FBindingState& State, FAction& Action, FVector
 
     // A value follows a stick or a trigger from the end of its dead zone
     const bool bFollows = Binding.Input.IsAnalog() && Action.Type != EInputValueType::Bool;
+
+    // The devices tell a press: a binding that was off or hidden did not see that its input was already down
     bool bFires = false;
     switch (Binding.Trigger)
     {
     case EInputTrigger::Held:     bFires = bFollows ? Raw != FVector2::Zero() : bDown; break;
-    case EInputTrigger::Pressed:  bFires = bDown && !State.bWasDown; break;
+    case EInputTrigger::Pressed:  bFires = bDown && ReadBinding(Binding, Previous).Length() < PressThreshold; break;
     case EInputTrigger::Released: bFires = !bDown && State.bWasDown; break;
     case EInputTrigger::Hold:     bFires = bDown && State.DownSeconds >= Binding.HoldSeconds; break;
     case EInputTrigger::Count:    break;
