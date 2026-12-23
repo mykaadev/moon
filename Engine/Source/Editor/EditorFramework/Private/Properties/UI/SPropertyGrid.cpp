@@ -24,51 +24,23 @@ bool SPropertyGrid::Draw(FStringView Id, const FStructInfo& Struct, void* Object
     }
     bool bChanged = false;
     int32 FoldedDepth = IndexNone;
+    const bool bPopupOpen = SUI::IsPopupOpen();
     TArray<FPropertyRowView> Rows = FProperties::BuildRows(Id, Struct, Object, Context);
     for (int32 Index = 0; Index < Rows.Num(); ++Index)
     {
         const FPropertyRowView& Row = Rows[Index];
 
-        // The rows under a folded struct stay hidden
+        // The rows under a folded one stay hidden
         if (FoldedDepth != IndexNone && Row.Depth > FoldedDepth)
         {
             continue;
         }
-        FoldedDepth = IndexNone;
-        if (Row.Type == EPropertyRow::Category)
-        {
-            SUI::TableRow();
-            SUI::TableColumn();
-            SUI::Indent(GetIndent(Row));
-            SUI::TextInFont(Row.Label, EUIFont::Section, EUITone::Faint);
-            SUI::Unindent(GetIndent(Row));
-            continue;
-        }
-        bool bRowChanged = DrawLabel(Row, Context, OnBeforeEdit);
-        switch (bRowChanged ? EPropertyRow::Category : Row.Type)
-        {
-        case EPropertyRow::Struct:
-            FoldedDepth = GetFoldedRows().Contains(Row.Id) ? Row.Depth : IndexNone;
-            break;
-        case EPropertyRow::ReadOnly:
-            DrawReadOnly(Row);
-            break;
-        case EPropertyRow::Mixed:
-            DrawMixed(Row, Context);
-            break;
-        case EPropertyRow::Value:
-            bRowChanged = DrawValueRow(Row, Context, OnBeforeEdit);
-            break;
-        case EPropertyRow::List:
-            bRowChanged = DrawListRow(Row, OnBeforeEdit);
-            break;
-        case EPropertyRow::AnyOf:
-            FoldedDepth = GetFoldedRows().Contains(Row.Id) ? Row.Depth : IndexNone;
-            bRowChanged = DrawValueRow(Row, Context, OnBeforeEdit);
-            break;
-        case EPropertyRow::Category:
-            break;
-        }
+
+        // A row out of view stays empty, but not the one of an open menu, nor a curve, whose row is taller than the others
+        SUI::TableRow();
+        const bool bCurve = Row.Property != nullptr && Row.Property->Type == EPropertyType::Curve;
+        const bool bRowChanged = (bCurve || bPopupOpen || SUI::IsRowVisible()) && DrawRow(Row, Context, OnBeforeEdit);
+        FoldedDepth = IsFolded(Row) ? Row.Depth : IndexNone;
         bChanged = bChanged || bRowChanged;
 
         // The rows after a changed list or type point at values that may be gone
@@ -81,17 +53,50 @@ bool SPropertyGrid::Draw(FStringView Id, const FStructInfo& Struct, void* Object
     return bChanged;
 }
 
+bool SPropertyGrid::DrawRow(const FPropertyRowView& Row, const FPropertyGridContext& Context, const FPropertyEditFunction& OnBeforeEdit)
+{
+    if (Row.Type == EPropertyRow::Category)
+    {
+        SUI::TableColumn();
+        SUI::Indent(GetIndent(Row));
+        SUI::TextInFont(Row.Label, EUIFont::Section, EUITone::Faint);
+        SUI::Unindent(GetIndent(Row));
+        return false;
+    }
+    if (DrawLabel(Row, Context, OnBeforeEdit))
+    {
+        return true;
+    }
+    switch (Row.Type)
+    {
+    case EPropertyRow::ReadOnly:
+        DrawReadOnly(Row);
+        return false;
+    case EPropertyRow::Mixed:
+        DrawMixed(Row, Context);
+        return false;
+    case EPropertyRow::Value:
+    case EPropertyRow::AnyOf:
+        return DrawValueRow(Row, Context, OnBeforeEdit);
+    case EPropertyRow::List:
+        return DrawListRow(Row, OnBeforeEdit);
+    case EPropertyRow::Category:
+    case EPropertyRow::Struct:
+        return false;
+    }
+    return false;
+}
+
 bool SPropertyGrid::DrawLabel(const FPropertyRowView& Row, const FPropertyGridContext& Context, const FPropertyEditFunction& OnBeforeEdit)
 {
     // Reads the label before the value's cell begins, which forgets it
-    SUI::TableRow();
     SUI::TableColumn();
     SUI::Indent(GetIndent(Row));
     bool bRightClicked = false;
     if (Row.Type == EPropertyRow::Struct || Row.bFolds)
     {
         // It folds the rows under it
-        const bool bFolded = GetFoldedRows().Contains(Row.Id);
+        const bool bFolded = IsFolded(Row);
         const SUIIdScope FoldScope(Row.Id);
         if (SUI::IconButton(bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, bFolded ? "Unfold" : "Fold"))
         {
@@ -143,6 +148,11 @@ TSet<FString>& SPropertyGrid::GetFoldedRows()
 {
     static TSet<FString> Folded;
     return Folded;
+}
+
+bool SPropertyGrid::IsFolded(const FPropertyRowView& Row)
+{
+    return (Row.Type == EPropertyRow::Struct || Row.bFolds) && GetFoldedRows().Contains(Row.Id);
 }
 
 void SPropertyGrid::DrawReadOnly(const FPropertyRowView& Row)
@@ -398,7 +408,7 @@ bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGrid
     const FPropertyInfo& Property = *Row.Property;
     const FStringView Id = Row.Id;
     FPropertyPickerView Picker = FProperties::DescribeField(Row, Context);
-    if (Row.bFolds && GetFoldedRows().Contains(Row.Id))
+    if (IsFolded(Row))
     {
         // A folded value says what is in it
         Picker.Label = Row.Text;

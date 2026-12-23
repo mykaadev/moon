@@ -260,6 +260,7 @@ void FPropertiesSteps::AddListRows(TArray<FPropertyRowView>& Rows, FPropertyRowV
     Row.Type = EPropertyRow::List;
     Row.bChanged = !IsUnchanged(*Row.Struct, *Row.Property, Row.Object, Context.Base);
     Row.Text = FString::FormatCount(Count, "item", "items");
+    Row.bFolds = Count > 0;
     Row.ResetTooltip = FString(Context.Base != nullptr ? FStringView("Back to the prefab's list")
                                                        : FStringView("Back to the default list"));
     const FString ListPath = Row.Path;

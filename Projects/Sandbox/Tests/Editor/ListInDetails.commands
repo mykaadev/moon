@@ -1,0 +1,69 @@
+# A long list in Details draws only its rows in view, and folds. The scene is never saved, so the test leaves the project as it was
+scene.open --scene=Scenes/Rendering/LightReference
+entity.create First --location=[0, 400, 100]
+component.add --entity=First --component=Spline
+property.set --entity=First --path=Spline.Points --value=[{ Width = 1.0 }, { Width = 2.0 }, { Width = 3.0 }, { Width = 4.0 }, { Width = 5.0 }, { Width = 6.0 }, { Width = 7.0 }, { Width = 8.0 }, { Width = 9.0 }, { Width = 10.0 }, { Width = 11.0 }, { Width = 12.0 }, { Width = 13.0 }, { Width = 14.0 }, { Width = 15.0 }, { Width = 16.0 }, { Width = 17.0 }, { Width = 18.0 }, { Width = 19.0 }, { Width = 20.0 }, { Width = 21.0 }, { Width = 22.0 }, { Width = 23.0 }, { Width = 24.0 }, { Width = 25.0 }, { Width = 26.0 }, { Width = 27.0 }, { Width = 28.0 }, { Width = 29.0 }, { Width = 30.0 }, { Width = 31.0 }, { Width = 32.0 }, { Width = 33.0 }, { Width = 34.0 }, { Width = 35.0 }, { Width = 36.0 }, { Width = 37.0 }, { Width = 38.0 }, { Width = 39.0 }, { Width = 40.0 }]
+select First
+script.wait --frames=6
+# The width of the first point, four rows under the spline's name
+script.mouse --panel=Scene.Details --at=330,304 --do=double
+script.wait --frames=4
+script.key Ctrl A
+script.wait --frames=2
+script.type 500
+script.wait --frames=2
+script.key Return
+script.wait --frames=6
+script.expect --entity=First --path=Spline.Points[0].Width --value=500.0
+edit.undo
+script.wait --frames=4
+# Far down and back, the rows are where they were
+script.mouse --panel=Scene.Details --at=100,330 --wheel=-20
+script.wait --frames=10
+script.mouse --panel=Scene.Details --at=100,330 --wheel=100
+script.wait --frames=10
+script.mouse --panel=Scene.Details --at=270,304 --do=double
+script.wait --frames=4
+script.key Ctrl A
+script.wait --frames=2
+script.type 600
+script.wait --frames=2
+script.key Return
+script.wait --frames=6
+script.expect --entity=First --path=Spline.Points[0].Width --value=600.0
+edit.undo
+script.wait --frames=4
+# The menu of the first point stays open while its row scrolls out of view, and removes that point
+script.mouse --panel=Scene.Details --at=56,258 --do=right
+script.wait --frames=4
+script.mouse --panel=Scene.Details --at=330,330 --wheel=-20
+script.wait --frames=10
+script.mouse --panel=Scene.Details --at=86,274
+script.wait --frames=6
+script.expect --entity=First --path=Spline.Points[0].Width --value=2.0
+edit.undo
+script.expect --entity=First --path=Spline.Points[0].Width --value=1.0
+script.mouse --panel=Scene.Details --at=100,330 --wheel=100
+script.wait --frames=10
+# Folded, the value after the list is the next row; its box is off, and a click turns it on
+script.mouse --panel=Scene.Details --at=24,235
+script.wait --frames=4
+script.mouse --panel=Scene.Details --at=218,258
+script.wait --frames=4
+script.expect --entity=First --path=Spline.bClosed --value=true
+edit.undo
+script.wait --frames=4
+# Unfolded again, the first point is there
+script.mouse --panel=Scene.Details --at=24,235
+script.wait --frames=4
+script.mouse --panel=Scene.Details --at=390,304 --do=double
+script.wait --frames=4
+script.key Ctrl A
+script.wait --frames=2
+script.type 700
+script.wait --frames=2
+script.key Return
+script.wait --frames=6
+script.expect --entity=First --path=Spline.Points[0].Width --value=700.0
+edit.undo
+script.expect --entity=First --path=Spline.Points[0].Width --value=1.0

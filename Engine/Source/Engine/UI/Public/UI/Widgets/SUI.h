@@ -461,6 +461,9 @@ public: // Functions
     /** Ends BeginPopupMenu */
     static void EndPopupMenu();
 
+    /** True while a popup of the panel being drawn is open; what opened it has to be drawn in each frame, or it closes */
+    [[nodiscard]] static bool IsPopupOpen();
+
     /** Closes the popup menu being drawn, such as after a button in it was pressed */
     static void ClosePopup();
 

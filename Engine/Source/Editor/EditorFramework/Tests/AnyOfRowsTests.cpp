@@ -132,6 +132,15 @@ TEST_CASE("A list of values of any type adds a picked type, and copies, pastes a
     CHECK(Test.Edited == TArray<FString>{"Shapes", "Shapes", "Shapes"});
 }
 
+TEST_CASE("A list folds once it has elements")
+{
+    MShapesTest Test;
+    CHECK_FALSE(Test.GetRow("Shapes").bFolds);
+    CHECK(FProperties::AppendType(Test.GetRow("Shapes"), 1, Test.OnBeforeEdit));
+    CHECK(Test.GetRow("Shapes").bFolds);
+    CHECK(Test.GetRow("Shapes[0]").Depth > Test.GetRow("Shapes").Depth);
+}
+
 TEST_CASE("Text that no type can read is a row of its own, until a type is picked")
 {
     MShapesTest Test;

@@ -179,7 +179,7 @@ Every asset field looks the same, in Details, Settings and the other panels. It 
 
 Right-click a value to copy it, paste it, or set it back to its default.
 
-A value made of several values, such as **Local** in **Transform**, has an arrow that folds it. Its values sit one step to the right.
+A value made of several values, such as **Local** in **Transform**, has an arrow that folds it. Its values sit one step to the right. A list with elements has the arrow too.
 
 The menu on a component's header does the same for all its values:
 

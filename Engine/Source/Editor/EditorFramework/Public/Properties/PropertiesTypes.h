@@ -155,7 +155,7 @@ struct FPropertyRowView final
     /** For a struct: its type's name. For a read-only value: its text. For a value of any type: what is in it */
     FString Text;
 
-    /** For a value of any type: true when rows follow it, which it can fold */
+    /** For a list and a value of any type: true when rows follow it, which it can fold */
     bool bFolds = false;
 
     /** For a read-only value: true when it is never saved */

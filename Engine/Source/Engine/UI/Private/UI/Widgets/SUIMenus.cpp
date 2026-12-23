@@ -145,6 +145,19 @@ bool SUI::IsPopupAppearing()
     return ImGui::IsWindowAppearing();
 }
 
+bool SUI::IsPopupOpen()
+{
+    const ImGuiWindow* const Window = ImGui::GetCurrentWindow();
+    for (const ImGuiPopupData& Popup : ImGui::GetCurrentContext()->OpenPopupStack)
+    {
+        if (Popup.Window != nullptr && Popup.Window->ParentWindow == Window)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 void SUI::EndPopupMenu()
 {
     EndRecordedContainer();

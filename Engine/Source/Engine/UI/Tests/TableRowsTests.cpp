@@ -81,6 +81,42 @@ private: // Variables
     bool bScrollToEnd = false;
 };
 
+TEST_CASE("Table rows: a panel knows that a popup of its own is open, and not that of another panel")
+{
+    bool bOpen = false;
+    bool bOpenNow = false;
+    bool bOther = false;
+    MUITest Test([&]()
+    {
+        SUI::BeginRegion("Other", FVector2(100.0f, 50.0f));
+        bOther = SUI::IsPopupOpen();
+        SUI::EndRegion();
+        SUI::BeginRegion("Own", FVector2(100.0f, 50.0f));
+        bOpen = SUI::IsPopupOpen();
+        if (bOpenNow)
+        {
+            SUI::OpenPopupMenu("Menu");
+            bOpenNow = false;
+        }
+        if (SUI::BeginPopupMenu("Menu"))
+        {
+            (void)SUI::MenuItem("Item");
+            SUI::EndPopupMenu();
+        }
+        SUI::EndRegion();
+    });
+    if (!Test.IsValid())
+    {
+        return;
+    }
+    Test.Draw(2);
+    CHECK_FALSE(bOpen);
+    bOpenNow = true;
+    Test.Draw(3);
+    CHECK(bOpen);
+    CHECK_FALSE(bOther);
+}
+
 TEST_CASE("Table rows: only the rows in view are drawn, at any place of the list")
 {
     FTestTable Table;
