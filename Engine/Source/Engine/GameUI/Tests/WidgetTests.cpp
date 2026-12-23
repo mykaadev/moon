@@ -1,6 +1,7 @@
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "CoreMinimal.h"
+#include "GameUI/Data/FWidgetClick.h"
 #include "GameUI/Library/FWidgetFile.h"
 #include "GameUI/Library/FWidgetLayout.h"
 #include "GameUI/Library/FWidgetPaths.h"
@@ -177,4 +178,18 @@ TEST_CASE("Where buttons overlap, the one drawn on top is found")
     CHECK(FWidgetLayout::FindButton(Tree, Rects, Middle) == 1);
     CHECK(FWidgetLayout::FindButton(Tree, Rects, FVector2(800.0f, 540.0f)) == 0);
     CHECK(FWidgetLayout::FindButton(Tree, Rects, FVector2(10.0f, 10.0f)) == -1);
+}
+
+TEST_CASE("A click on a button that closes its menu is heard once")
+{
+    // The frame that draws the click ends, and the game's next update hears it
+    FWidgetClick Click;
+    Click.Button = "Play";
+    Click.Frame = 7;
+    CHECK(Click.GetButton(7) == "Play");
+    CHECK(Click.GetButton(8) == "Play");
+
+    // The closed menu is not drawn again, also not when it opens much later
+    CHECK(Click.GetButton(9).IsEmpty());
+    CHECK(Click.GetButton(900).IsEmpty());
 }

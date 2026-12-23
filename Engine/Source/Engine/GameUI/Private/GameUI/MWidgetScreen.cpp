@@ -170,12 +170,19 @@ void MWidgetScreen::Draw(const SUICanvas& Canvas, const FWidgetBindings& GameBin
     {
         Focused = Under;
     }
-    ClickedButton = Under != IndexNone && Canvas.WasClicked() ? Tree.Nodes[Under].Name : FString();
+    Click.Button = Under != IndexNone && Canvas.WasClicked() ? Tree.Nodes[Under].Name : FString();
+    Click.Frame = Application.GetFrameCount();
 
     // A button that hid since the last drawing gives the focus to one that shows
     MoveFocus(0);
 
     SWidgetScreen::DrawWidgets(Canvas, *this, Bindings, GetScale(Canvas.GetSize().Y));
+}
+
+const FString& MWidgetScreen::GetClickedButton() const
+{
+    // A click often closes the menu, and then no later Draw takes the click back
+    return Click.GetButton(Application.GetFrameCount());
 }
 
 void MWidgetScreen::MoveFocus(int32 Step)

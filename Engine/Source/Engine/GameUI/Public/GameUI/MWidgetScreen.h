@@ -2,6 +2,7 @@
 
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
+#include "GameUI/Data/FWidgetClick.h"
 #include "GameUI/Data/FWidgetPath.h"
 #include "GameUI/Data/FWidgetStyleSet.h"
 #include "GameUI/Data/FWidgetTree.h"
@@ -25,8 +26,8 @@ public: // Functions
     /** Draws the screen as it is with Bindings alone, for a tool: no mouse, focus or world */
     void DrawPreview(const class SUICanvas& Canvas, const FWidgetBindings& Bindings);
 
-    /** The button clicked during the last Draw; empty for none */
-    [[nodiscard]] const FString& GetClickedButton() const { return ClickedButton; }
+    /** The button clicked during the Draw of this frame or the one before; empty for none */
+    [[nodiscard]] const FString& GetClickedButton() const;
 
     /** Moves the focus Step buttons on among the shown ones, and wraps around */
     void MoveFocus(int32 Step);
@@ -108,8 +109,8 @@ private: // Variables
     /** What the game gave with what the components give, kept to reuse its memory */
     FWidgetBindings AllBindings;
 
-    /** The button clicked during the last Draw */
-    FString ClickedButton;
+    /** The click during the last Draw */
+    FWidgetClick Click;
 
     /** Where each widget was last drawn, in points */
     TArray<FWidgetRect> Rects;

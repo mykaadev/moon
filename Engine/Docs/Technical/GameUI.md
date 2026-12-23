@@ -190,7 +190,7 @@ else if (Chosen == "Quit")
 }
 ```
 
-Put this in `OnUpdate`, and call `Menu->Draw` in `OnDrawUI` while the menu is open.
+Put this in `OnUpdate`, and call `Menu->Draw` in `OnDrawUI` while the menu is open. `GetClickedButton` gives a click only in the update after the drawing, so a click that closes the menu counts once.
 
 ### Show or hide a widget
 
