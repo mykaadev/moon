@@ -1,4 +1,14 @@
+#include "Assets/Library/FAssetFile.h"
+#include "Assets/MAssetRegistry.h"
+#include "Assets/MAssetTypes.h"
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
+#include "Flipbooks/Components/FlipbookComponents.h"
 #include "Flipbooks/Library/FFlipbooks.h"
+#include "Flipbooks/MFlipbookLibrary.h"
+#include "Flipbooks/MFlipbooks.h"
+#include "World/FWorldAssetTypes.h"
+#include "World/MWorld.h"
 
 #include <doctest/doctest.h>
 
@@ -59,6 +69,67 @@ TEST_CASE("A frame fires its event once each time that it starts")
     CHECK(FFlipbooks::GetEventAtStep(Flipbook, 5) == "Footstep");
     Flipbook.bLoop = false;
     CHECK(FFlipbooks::GetEventAtStep(Flipbook, 5).IsEmpty());
+}
+
+// Counts the events of the flipbook on its entity
+class MFrameEventCounter final : public MBehavior
+{
+public: // Functions
+    /** Counts one more event */
+    void OnFrameEvent(const FString&) { ++Heard; }
+
+public: // Variables
+    /** How many events it heard */
+    int32 Heard = 0;
+};
+
+TEST_CASE("A flipbook whose time stands still at its start fires the event of its first frame only once it goes on")
+{
+    const FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonFlipbookTest-{}", FGuid::NewGuid()));
+    REQUIRE(FFileSystem::CreateDirectories(Directory).IsOk());
+    FFlipbook Flipbook = MakeTestFlipbook();
+    Flipbook.Frames[0].Event = "Footstep";
+    FAssetMeta Meta;
+    Meta.Id = FAssetId::New();
+    Meta.Type = "Flipbook";
+    REQUIRE(FAssetFile::Save(FPath::Combine(Directory, "Walk.asset"), Meta, FFlipbooks::Write(Flipbook)).IsOk());
+    MAssetTypes AssetTypes;
+    FWorldAssetTypes::Register(AssetTypes);
+    const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create(Directory, AssetTypes).StealValue();
+    MSession Session;
+    Session.Seed(*Registry);
+    Session.AddSubsystem<MFlipbookLibrary>(EFramePhase::BeforeRender);
+    Session.Start();
+    {
+        TUniquePtr<MWorld> World = MWorld::Create(nullptr, EWorldType::Game, &Session);
+        World->AddSubsystem<MFlipbooks>(ETickGroup::Late);
+        const MEntity Hero = World->CreateEntity("Hero");
+        FFlipbookComponent& Player = Hero.AddComponent<FFlipbookComponent>();
+        Player.Flipbook = Meta.Id;
+        Player.Speed = 0.0f;
+        MFrameEventCounter& Counter = Hero.AddBehavior<MFrameEventCounter>();
+        Hero.AddComponent<FFlipbookEvents>().OnFrameEvent.Add(&Counter, &MFrameEventCounter::OnFrameEvent);
+
+        // The hero stands, then the game's clock does
+        for (int32 Frame = 0; Frame < 10; ++Frame)
+        {
+            World->Update(0.01f);
+        }
+        CHECK(Counter.Heard == 0);
+        Hero.EditComponent<FFlipbookComponent>().Speed = 1.0f;
+        World->Update(0.0f);
+        CHECK(Counter.Heard == 0);
+
+        // The first frame starts once, and again after the round of 4 steps of 0.1 seconds
+        World->Update(0.01f);
+        CHECK(Counter.Heard == 1);
+        World->Update(0.01f);
+        CHECK(Counter.Heard == 1);
+        World->Update(0.4f);
+        CHECK(Counter.Heard == 2);
+    }
+    Session.Stop();
+    (void)FFileSystem::DeleteDirectoryRecursively(Directory);
 }
 
 TEST_CASE("A flipbook reads back as it was written, and a bad one names its file")

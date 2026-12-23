@@ -43,12 +43,15 @@ void MFlipbooks::FireEvents(MWorld& World, float DeltaTime)
     Waiting.SetNum(0);
     const auto Collect = [this, DeltaTime](MEntity Entity, const FFlipbookComponent& Player, const FFlipbookEvents& Events)
     {
-        const FFlipbook* const Flipbook = Player.bPlaying && !Events.OnFrameEvent.IsEmpty() ? Library->FindFlipbook(Player.Flipbook) : nullptr;
+        // No frame starts while the time stands still, also not the first one
+        const float Moved = DeltaTime * Player.Speed;
+        const bool bMoves = Player.bPlaying && Moved > 0.0f;
+        const FFlipbook* const Flipbook = bMoves && !Events.OnFrameEvent.IsEmpty() ? Library->FindFlipbook(Player.Flipbook) : nullptr;
         if (Flipbook == nullptr)
         {
             return;
         }
-        const float Before = Player.Time - DeltaTime * Player.Speed;
+        const float Before = Player.Time - Moved;
         const int32 Last = FFlipbooks::GetStepAt(*Flipbook, Player.Time);
         const int32 First = Before <= 0.0f ? 0 : FFlipbooks::GetStepAt(*Flipbook, Before) + 1;
 
