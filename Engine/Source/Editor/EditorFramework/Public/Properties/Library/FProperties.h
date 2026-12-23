@@ -45,6 +45,10 @@ public: // Functions
     static bool Pick(const FPropertyRowView& Row, const FPropertyGridContext& Context, int32 Index,
         const FPropertyEditFunction& OnBeforeEdit);
 
+    /** Pick from Picker, as DescribePicker made it when the menu opened: false too when what it lists at Index is gone by now */
+    static bool Pick(const FPropertyRowView& Row, const FPropertyGridContext& Context, const FPropertyPickerView& Picker, int32 Index,
+        const FPropertyEditFunction& OnBeforeEdit);
+
     /** The row's value, a ValueType */
     template <typename ValueType>
     [[nodiscard]] static const ValueType& Read(const FPropertyRowView& Row)

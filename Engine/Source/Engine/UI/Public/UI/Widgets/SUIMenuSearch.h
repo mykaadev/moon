@@ -15,6 +15,9 @@ public: // Functions
     SUIMenuSearch(const SUIMenuSearch&) = delete;
     SUIMenuSearch& operator=(const SUIMenuSearch&) = delete;
 
+    /** The words typed; the rows that Shows keeps stay the same while they do */
+    [[nodiscard]] const FString& GetText() const;
+
     /** Whether every typed word is in the text of a row */
     [[nodiscard]] bool Shows(FStringView Text) const;
 

@@ -175,6 +175,39 @@ TEST_CASE("A choice of the open menu sets the asset that the menu showed there")
     }
 }
 
+TEST_CASE("A menu picks what it showed, also when the project changed since it opened")
+{
+    // The mesh that comes first is gone, so every place in a list made now is another one
+    MPickerTest Test;
+    const FPropertyRowView Mesh = Test.GetRow("Mesh");
+    const FPropertyPickerView Meshes = FProperties::DescribePicker(Mesh, Test.Context);
+    REQUIRE(FFileSystem::DeleteFile(FPath::Combine(Test.Folder, "B/Barrel.asset")).IsOk());
+    REQUIRE(Test.Registry->Rescan().IsOk());
+    CHECK(FProperties::Pick(Mesh, Test.Context, Meshes, 2, {}));
+    CHECK(Test.Settings.Mesh == Test.Rock);
+
+    // What is gone is not picked
+    CHECK_FALSE(FProperties::Pick(Mesh, Test.Context, Meshes, 1, {}));
+    CHECK_FALSE(FProperties::Pick(Mesh, Test.Context, Meshes, 4, {}));
+    CHECK(Test.Settings.Mesh == Test.Rock);
+    CHECK(FProperties::Pick(Mesh, Test.Context, Meshes, 0, {}));
+    CHECK_FALSE(Test.Settings.Mesh.IsValid());
+
+    const FPropertyRowView Target = Test.GetRow("Target");
+    const FPropertyPickerView Entities = FProperties::DescribePicker(Target, Test.Context);
+    REQUIRE(Entities.Entities.Num() == 3);
+    const FEntityId Door = Test.World->FindEntity("Door").GetId();
+    const FEntityId Lamp = Test.World->FindEntity("Lamp").GetId();
+    Test.World->DestroyEntity(Test.World->FindEntity("Door"));
+    Test.World->CreateEntity("Tree").SetId(FEntityId::New());
+    CHECK(FProperties::Pick(Target, Test.Context, Entities, Entities.Entities.Find(Lamp), {}));
+    CHECK(Test.Settings.Target.Id == Lamp);
+    CHECK_FALSE(FProperties::Pick(Target, Test.Context, Entities, Entities.Entities.Find(Door), {}));
+    CHECK(Test.Settings.Target.Id == Lamp);
+    CHECK(FProperties::Pick(Target, Test.Context, Entities, 0, {}));
+    CHECK_FALSE(Test.Settings.Target.IsSet());
+}
+
 TEST_CASE("A closed field says when its asset is gone or not set")
 {
     MPickerTest Test;

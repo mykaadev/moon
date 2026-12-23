@@ -5,6 +5,7 @@
 #include "Reflection/ReflectionTypes.h"
 #include "Thumbnails/ThumbnailsTypes.h"
 #include "UI/UITypes.h"
+#include "World/FEntityId.h"
 
 // A change the property grid is about to make
 struct FPropertyEdit final
@@ -287,4 +288,7 @@ struct FPropertyPickerView final
 
     /** For assets, each entry's asset; none for the None entry */
     TArray<FAssetId> Assets;
+
+    /** For entities, each entry's entity; none for the None entry */
+    TArray<FEntityId> Entities;
 };

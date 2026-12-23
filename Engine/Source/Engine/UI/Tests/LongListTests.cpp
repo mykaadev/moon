@@ -123,6 +123,38 @@ TEST_CASE("Long lists: the empty rows are exactly as tall as the drawn ones")
     CHECK(Tiles.ScrollRange == Range);
 }
 
+TEST_CASE("Long lists: the empty menu items are exactly as tall as the drawn ones")
+{
+    int32 Drawn = 0;
+    const auto Measure = [&Drawn](bool bAll)
+    {
+        float Range = 0.0f;
+        MUITest Test([bAll, &Range, &Drawn]()
+        {
+            Drawn = 0;
+            SUI::BeginRegion("Items", FVector2(300.0f, 200.0f));
+            for (int32 Row = 0; Row < 100; ++Row)
+            {
+                if (bAll || !SUILongList::SkipMenuItem())
+                {
+                    (void)SUI::MenuItem(FString::Format("Item {}", Row));
+                    ++Drawn;
+                }
+            }
+            Range = ImGui::GetScrollMaxY();
+            SUI::EndRegion();
+        });
+        if (Test.IsValid())
+        {
+            Test.Draw(3);
+        }
+        return Range;
+    };
+    const float Range = Measure(true);
+    CHECK(Measure(false) == Range);
+    CHECK(Drawn < 20);
+}
+
 TEST_CASE("Long lists: a tile that the mouse holds is drawn and held while its row is scrolled away")
 {
     FTestTiles Tiles(false);

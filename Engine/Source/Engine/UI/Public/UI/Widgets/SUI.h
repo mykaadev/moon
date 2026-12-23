@@ -452,6 +452,9 @@ public: // Functions
     /** Starts the popup menu Id while it is open; true when MenuItem calls can follow */
     [[nodiscard]] static bool BeginPopupMenu(FStringView Id, FUISite Site = FUISite::Here());
 
+    /** True in the first frame of the popup menu being drawn, so what it lists can be made once */
+    [[nodiscard]] static bool IsPopupAppearing();
+
     /** Ends BeginPopupMenu */
     static void EndPopupMenu();
 

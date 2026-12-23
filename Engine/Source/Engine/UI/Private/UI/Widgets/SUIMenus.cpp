@@ -140,6 +140,11 @@ bool SUI::BeginPopupMenu(FStringView Id, FUISite Site)
     return bOpen;
 }
 
+bool SUI::IsPopupAppearing()
+{
+    return ImGui::IsWindowAppearing();
+}
+
 void SUI::EndPopupMenu()
 {
     EndRecordedContainer();

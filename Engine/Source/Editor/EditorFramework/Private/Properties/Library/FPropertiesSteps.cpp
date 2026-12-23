@@ -544,17 +544,14 @@ void FPropertiesSteps::DescribeEntityPicker(FPropertyPickerView& View, const FPr
     const MEntity Entity = Context.World != nullptr ? Reference.Resolve(*Context.World) : MEntity();
     View = DescribeEntityField(Row, Context);
     View.Choices.Add(FString("None"));
+    View.Entities.Add(FEntityId());
     View.Chosen = Reference.IsSet() ? IndexNone : 0;
     for (const MEntity Candidate : GetEntityChoices(*Row.Property, Context))
     {
         View.Chosen = Candidate == Entity ? View.Choices.Num() : View.Chosen;
         View.Choices.Add(FString::Format("{}##{}", Candidate.GetName(), Candidate.GetNumber()));
+        View.Entities.Add(Candidate.GetId());
     }
-}
-
-TArray<FAssetEntry> FPropertiesSteps::GetAssetChoices(const FPropertyInfo& Property, const FPropertyGridContext& Context)
-{
-    return GetAssetChoices(GetAssetType(Property), Context);
 }
 
 TOptional<FAssetId> FPropertiesSteps::FindDropped(const MAssetRegistry& Assets, FName Type, FStringView Payload)

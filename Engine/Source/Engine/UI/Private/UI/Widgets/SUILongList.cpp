@@ -1,6 +1,7 @@
 #include "UI/Widgets/SUILongList.h"
 
 #include "UI/Library/FUIImGui.h"
+#include "UI/Widgets/SUIDraw.h"
 
 #include <imgui_internal.h>
 
@@ -14,4 +15,9 @@ bool SUILongList::SkipRow(float Height)
     }
     ImGui::Dummy(ImVec2(0.0f, Height));
     return true;
+}
+
+bool SUILongList::SkipMenuItem()
+{
+    return SkipRow(SUIDraw::GetMenuRowHeight());
 }

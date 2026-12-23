@@ -45,3 +45,88 @@ script.wait --frames=4
 script.expect --entity=Crate --path=StaticMesh.Mesh --value="56d10ac6-8ac4-4faf-a792-c3e3eb0e5ace"
 edit.undo
 script.expect --entity=Crate --path=StaticMesh.Mesh --value="08021b42-dda3-4325-8dfa-a3a978b69d34"
+# Other words show other rows: the lamp is not among those of the first word
+script.mouse --panel=Scene.Details --at=340,235
+script.wait --frames=4
+script.type metal
+script.wait --frames=4
+script.key Ctrl A
+script.wait --frames=2
+script.type lamp
+script.wait --frames=4
+script.key Return
+script.wait --frames=4
+script.expect --entity=Crate --path=StaticMesh.Mesh --value="c259dea0-c7a3-4ea9-8953-a3a54ff0aa3f"
+edit.undo
+script.wait --frames=4
+# The arrows go on to a row that was out of view: more than ten meshes have a c in their name, and past the last one they stay on it
+script.mouse --panel=Scene.Details --at=300,235
+script.wait --frames=4
+script.type c
+script.wait --frames=4
+script.key Down
+script.wait --frames=2
+script.key Down
+script.wait --frames=2
+script.key Down
+script.wait --frames=2
+script.key Down
+script.wait --frames=2
+script.key Down
+script.wait --frames=2
+script.key Down
+script.wait --frames=2
+script.key Down
+script.wait --frames=2
+script.key Down
+script.wait --frames=2
+script.key Down
+script.wait --frames=2
+script.key Down
+script.wait --frames=2
+script.key Down
+script.wait --frames=2
+script.key Down
+script.wait --frames=2
+script.key Down
+script.wait --frames=2
+script.key Down
+script.wait --frames=2
+script.key Down
+script.wait --frames=2
+script.key Down
+script.wait --frames=2
+script.key Down
+script.wait --frames=2
+script.key Down
+script.wait --frames=2
+script.key Down
+script.wait --frames=2
+script.key Down
+script.wait --frames=2
+script.key Return
+script.wait --frames=4
+script.expect --entity=Crate --path=StaticMesh.Mesh --value="3af5b6f6-d533-4c91-b6ea-11eba362b4f7"
+edit.undo
+script.expect --entity=Crate --path=StaticMesh.Mesh --value="08021b42-dda3-4325-8dfa-a3a978b69d34"
+# A menu lists what there is as it opens: after one that closed without a pick, it finds the entity made meanwhile
+component.add --entity=First --component=Joint3D
+select First
+script.wait --frames=6
+script.mouse --panel=Scene.Details --at=340,258
+script.wait --frames=4
+script.key Escape
+script.wait --frames=4
+script.key Escape
+script.wait --frames=4
+entity.create Newcomer
+select First
+script.wait --frames=6
+script.expect --entity=First --path=Joint3D.Other --value=""
+script.mouse --panel=Scene.Details --at=300,258
+script.wait --frames=4
+script.type newcomer
+script.wait --frames=4
+script.key Return
+script.wait --frames=4
+script.expect --entity=First --path=Joint3D.Other --value="" --missing

@@ -22,11 +22,15 @@ void SUIDraw::Chip(FStringView Text, const FUIChipColors& Colors, float Rounding
     ImGui::Dummy(ImVec2(Size.x, FMath::Max(Size.y, ImGui::GetFrameHeight())));
 }
 
+float SUIDraw::GetMenuRowHeight()
+{
+    return SUI::Scaled(SUI::GetStyle().Metrics.RowHeight + 2.0f) - ImGui::GetStyle().ItemSpacing.y;
+}
+
 bool SUIDraw::MenuRow(FStringView Id, EUIMenuMark Mark, FStringView Title, FStringView Note, bool bEnabled, EUITone Tone, FStringView Badge)
 {
     const FUIStyle& Style = SUI::GetStyle();
-    const float Pitch = SUI::Scaled(Style.Metrics.RowHeight + 2.0f);
-    const float Height = Pitch - ImGui::GetStyle().ItemSpacing.y;
+    const float Height = GetMenuRowHeight();
     const float MarkWidth = SUI::Scaled(12.0f);
     const float Gap = SUI::Scaled(8.0f);
     const float TitleWidth = ImGui::CalcTextSize(FUIImGui::Begin(Title), FUIImGui::End(Title)).x;

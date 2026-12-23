@@ -11,7 +11,7 @@ SUIMenuSearch::SUIMenuSearch(FStringView Hint, float Width)
     : Search(MUIContext::GetCurrent().MenuSearch)
 {
     // Each menu opens with an empty search, ready to type in
-    if (ImGui::IsWindowAppearing())
+    if (SUI::IsPopupAppearing())
     {
         Search = FUIMenuSearch();
         SUI::FocusNext();
@@ -47,6 +47,11 @@ SUIMenuSearch::~SUIMenuSearch()
     }
     Search.Shown = Shown;
     ImGui::EndChild();
+}
+
+const FString& SUIMenuSearch::GetText() const
+{
+    return Search.Text;
 }
 
 bool SUIMenuSearch::Shows(FStringView Text) const

@@ -394,7 +394,7 @@ bool SPropertyGrid::DrawFloat(const FPropertyRowView& Row, float Width, const FP
 bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width,
     const FPropertyEditFunction& OnBeforeEdit)
 {
-    // The value's name, and a menu of what it can be; the choices are made only while the menu is open
+    // The value's name, and a menu of what it can be; the choices of a long list are made once, as the menu opens
     const FPropertyInfo& Property = *Row.Property;
     const FStringView Id = Row.Id;
     FPropertyPickerView Picker = FProperties::DescribeField(Row, Context);
@@ -448,13 +448,18 @@ bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGrid
     {
         return false;
     }
-    const int32 Picked = SAssetPicker::DrawMenu(Id, FProperties::DescribePicker(Row, Context));
+    const TFunction<FPropertyPickerView()> GetPicker = [&Row, &Context]()
+    {
+        return FProperties::DescribePicker(Row, Context);
+    };
+    FPropertyPickerView Choices;
+    const int32 Picked = SAssetPicker::DrawMenu(Id, GetPicker, Choices);
     if (Picked != IndexNone)
     {
         SUI::ClosePopup();
     }
     SUI::EndPopupMenu();
-    return Picked != IndexNone && FProperties::Pick(Row, Context, Picked, OnBeforeEdit);
+    return Picked != IndexNone && FProperties::Pick(Row, Context, Choices, Picked, OnBeforeEdit);
 }
 
 void SPropertyGrid::DrawBrowseButton(const FPropertyRowView& Row, const FPropertyGridContext& Context)

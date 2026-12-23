@@ -1,10 +1,13 @@
 #include "Properties/UI/SAssetPicker.h"
 
+#include "Assets/MAssetRegistry.h"
 #include "Menus/FEditorMenus.h"
+#include "Properties/Data/FPropertyPickerMenu.h"
 #include "Properties/Library/FPropertiesSteps.h"
 #include "Thumbnails/UI/SAssetThumbnail.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
+#include "UI/Widgets/SUILongList.h"
 #include "UI/Widgets/SUIMenuSearch.h"
 #include "UI/Widgets/SUIScopes.h"
 
@@ -32,14 +35,21 @@ TOptional<FAssetId> SAssetPicker::Draw(FStringView Id, const FPropertyPickerView
     {
         return {};
     }
-    const FPropertyPickerView Picker = GetPicker();
-    const int32 Picked = DrawMenu(Id, Picker);
+    FPropertyPickerView Picker;
+    const int32 Picked = DrawMenu(Id, GetPicker, Picker);
     if (Picked != IndexNone)
     {
         SUI::ClosePopup();
     }
     SUI::EndPopupMenu();
-    return Picker.Assets.IsValidIndex(Picked) ? TOptional<FAssetId>(Picker.Assets[Picked]) : TOptional<FAssetId>();
+
+    // An asset may be gone since the menu opened
+    if (!Picker.Assets.IsValidIndex(Picked)
+        || (Assets != nullptr && Picker.Assets[Picked].IsValid() && Assets->FindAsset(Picker.Assets[Picked]) == nullptr))
+    {
+        return {};
+    }
+    return Picker.Assets[Picked];
 }
 
 bool SAssetPicker::DrawField(FStringView Id, EUIIcon Icon, FColor IconColor, FStringView Label, bool bMissing, float Width,
@@ -89,23 +99,82 @@ int32 SAssetPicker::DrawMenu(FStringView Id, const FPropertyPickerView& Picker)
     {
         Search.Emplace(Picker.SearchHint, SUI::Scaled(250.0f));
     }
+    SUIMenuSearch* const Used = Search.IsSet() ? &Search.GetValue() : nullptr;
+    return DrawRows(Id, Picker, Used, FindShown(Picker, Used));
+}
+
+int32 SAssetPicker::DrawMenu(FStringView Id, const TFunction<FPropertyPickerView()>& GetPicker, FPropertyPickerView& OutPicker)
+{
+    // A short list is made in every frame, as what it lists may still load
+    FPropertyPickerMenu& Menu = GetOpenMenu();
+    const bool bMade = SUI::IsPopupAppearing() || Menu.Id != Id || Menu.Picker.SearchHint.IsEmpty();
+    if (bMade)
+    {
+        Menu.Id = FString(Id);
+        Menu.Picker = GetPicker();
+    }
     int32 Picked = IndexNone;
-    FString Group;
+    if (Menu.Picker.SearchHint.IsEmpty())
+    {
+        Picked = DrawMenu(Id, Menu.Picker);
+    }
+    else
+    {
+        SUIMenuSearch Search(Menu.Picker.SearchHint, SUI::Scaled(250.0f));
+        if (bMade || Menu.Search != Search.GetText())
+        {
+            Menu.Search = Search.GetText();
+            Menu.Shown = FindShown(Menu.Picker, &Search);
+        }
+        Picked = DrawRows(Id, Menu.Picker, &Search, Menu.Shown);
+    }
+    if (Picked != IndexNone)
+    {
+        OutPicker = MoveTemp(Menu.Picker);
+        Menu = FPropertyPickerMenu();
+    }
+    return Picked;
+}
+
+FPropertyPickerMenu& SAssetPicker::GetOpenMenu()
+{
+    static FPropertyPickerMenu Menu;
+    return Menu;
+}
+
+TArray<int32> SAssetPicker::FindShown(const FPropertyPickerView& Picker, const SUIMenuSearch* Search)
+{
+    TArray<int32> Shown;
     for (int32 Index = 0; Index < Picker.Choices.Num(); ++Index)
     {
-        if (Search.IsSet() && !Search->Shows(Picker.Choices[Index]))
+        if (Search == nullptr || Search->Shows(Picker.Choices[Index]))
         {
-            continue;
+            Shown.Add(Index);
         }
+    }
+    return Shown;
+}
+
+int32 SAssetPicker::DrawRows(FStringView Id, const FPropertyPickerView& Picker, SUIMenuSearch* Search, const TArray<int32>& Shown)
+{
+    // Without a search the menu is as wide as its widest row, and a group's name takes room of its own: then every row is drawn
+    const bool bNames = Picker.Thumbnails.IsEmpty() && !Picker.DescribeAsset;
+    const bool bSkips = Search != nullptr && Picker.Groups.IsEmpty();
+    int32 Picked = IndexNone;
+    FString Group;
+    for (const int32 Index : Shown)
+    {
         if (Picker.Groups.IsValidIndex(Index) && Picker.Groups[Index] != Group)
         {
             Group = Picker.Groups[Index];
             SUI::TextInFont(Group.ToUpper(), EUIFont::Section, EUITone::Faint);
         }
-        const bool bClicked = Picker.Thumbnails.IsEmpty() && !Picker.DescribeAsset
-            ? SUI::MenuItem(Picker.Choices[Index], "", Index == Picker.Chosen)
-            : DrawRow(Id, Picker, Index);
-        if (bClicked || (Search.IsSet() && Search->WasPicked()))
+        bool bClicked = false;
+        if (!bSkips || !(bNames ? SUILongList::SkipMenuItem() : SUILongList::SkipRow(GetRowSize().Y)))
+        {
+            bClicked = bNames ? SUI::MenuItem(Picker.Choices[Index], "", Index == Picker.Chosen) : DrawRow(Id, Picker, Index);
+        }
+        if (bClicked || (Search != nullptr && Search->WasPicked()))
         {
             Picked = Index;
         }
@@ -122,7 +191,7 @@ bool SAssetPicker::DrawRow(FStringView Id, const FPropertyPickerView& Picker, in
     bool bClicked = false;
     {
         // A row out of view only takes its room, so its picture is not loaded
-        const SUICanvas Row(FString::Format("{}.Choice{}", Id, Index), FVector2(SUI::Scaled(250.0f), SUI::Scaled(36.0f)));
+        const SUICanvas Row(FString::Format("{}.Choice{}", Id, Index), GetRowSize());
         if (Row.IsVisible())
         {
             DrawRowContent(Row, Picker, Index);
@@ -144,6 +213,11 @@ bool SAssetPicker::DrawRow(FStringView Id, const FPropertyPickerView& Picker, in
         SUI::EndTooltipPanel();
     }
     return bClicked;
+}
+
+FVector2 SAssetPicker::GetRowSize()
+{
+    return FVector2(SUI::Scaled(250.0f), SUI::Scaled(36.0f));
 }
 
 FPropertyPickerAsset SAssetPicker::DescribeRow(const FPropertyPickerView& Picker, int32 Index)

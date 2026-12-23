@@ -162,6 +162,12 @@ bool FProperties::Drop(const FPropertyRowView& Row, const FPropertyGridContext& 
 bool FProperties::Pick(const FPropertyRowView& Row, const FPropertyGridContext& Context, int32 Index,
     const FPropertyEditFunction& OnBeforeEdit)
 {
+    return Pick(Row, Context, DescribePicker(Row, Context), Index, OnBeforeEdit);
+}
+
+bool FProperties::Pick(const FPropertyRowView& Row, const FPropertyGridContext& Context, const FPropertyPickerView& Picker, int32 Index,
+    const FPropertyEditFunction& OnBeforeEdit)
+{
     const FPropertyInfo& Property = *Row.Property;
     if (Property.Type == EPropertyType::Enum)
     {
@@ -176,37 +182,34 @@ bool FProperties::Pick(const FPropertyRowView& Row, const FPropertyGridContext& 
     }
     if (Property.Type == EPropertyType::AssetId)
     {
-        FAssetId Picked;
-        const TArray<FAssetEntry> Choices = FPropertiesSteps::GetAssetChoices(Property, Context);
-        if (Index > 0 && Index - 1 < Choices.Num())
+        if (!Picker.Assets.IsValidIndex(Index)
+            || (Picker.Assets[Index].IsValid() && Context.Assets->FindAsset(Picker.Assets[Index]) == nullptr))
         {
-            Picked = Choices[Index - 1].Id;
+            return false;
         }
-        Write(Row, Picked, OnBeforeEdit);
+        Write(Row, FAssetId(Picker.Assets[Index]), OnBeforeEdit);
         return true;
     }
     if (Property.Type == EPropertyType::String)
     {
-        const TOptional<TArray<FString>> Found =
-            Property.MeshPartOf.IsEmpty() ? FPropertiesSteps::GetTextChoices(Row, Context) : FPropertiesSteps::GetPartChoices(Row, Context);
-        const TArray<FString> Texts = Found.Get(TArray<FString>());
-        if (Index < 0 || Index > Texts.Num())
+        // The first entry, None or Body, is no name
+        if (!Picker.Choices.IsValidIndex(Index))
         {
             return false;
         }
-        Write(Row, Index == 0 ? FString() : Texts[Index - 1], OnBeforeEdit);
+        Write(Row, Index == 0 ? FString() : FString(Picker.Choices[Index]), OnBeforeEdit);
         return true;
     }
     if (Property.Type == EPropertyType::EntityRef)
     {
-        FEntityRef Picked;
-        if (Index > 0)
+        if (!Picker.Entities.IsValidIndex(Index))
         {
-            const TArray<MEntity> Entities = FPropertiesSteps::GetEntityChoices(Property, Context);
-            if (Index - 1 < Entities.Num())
-            {
-                Picked = FEntityRef::To(Entities[Index - 1]);
-            }
+            return false;
+        }
+        const FEntityRef Picked(Picker.Entities[Index]);
+        if (Picked.IsSet() && !Picked.Resolve(*Context.World).IsValid())
+        {
+            return false;
         }
         Write(Row, Picked, OnBeforeEdit);
         return true;

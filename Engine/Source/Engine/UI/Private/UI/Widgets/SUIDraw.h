@@ -31,6 +31,9 @@ public: // Functions
     [[nodiscard]] static bool MenuRow(FStringView Id, EUIMenuMark Mark, FStringView Title, FStringView Note, bool bEnabled,
         EUITone Tone = EUITone::Normal, FStringView Badge = {});
 
+    /** The height of every menu row, in pixels */
+    [[nodiscard]] static float GetMenuRowHeight();
+
     /** Draws a group label in a menu: small capitals, always shown */
     static void MenuSection(FStringView Text);
 
