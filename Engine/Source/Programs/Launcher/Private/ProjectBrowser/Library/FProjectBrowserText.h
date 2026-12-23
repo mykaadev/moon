@@ -9,7 +9,7 @@ class FProjectBrowserText final
 public: // Functions
     FProjectBrowserText() = delete;
 
-    /** The Output panel: the build's state, its progress and its log */
+    /** The Output panel's header: the build's state and its progress */
     [[nodiscard]] static FOutputView GetOutput(const FProjectBrowserData& Data);
 
     /** The tone a line of build output is shown in, from what it tells */

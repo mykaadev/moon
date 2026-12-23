@@ -22,6 +22,7 @@ void FProjectBrowser::Start(FProjectBrowserData& Data, FStringView EngineDirecto
 {
     Data.EngineDirectory = FString(EngineDirectory);
     Data.SettingsPath = FString(SettingsPath);
+    Data.OutputLines = {FOutputLine("A project with C++ is built before it opens; the build output appears here.", EUITone::Faint)};
     if (!Data.SettingsPath.IsEmpty())
     {
         Data.Settings = FLauncherSettingsFile::Load(Data.SettingsPath);
@@ -53,7 +54,7 @@ bool FProjectBrowser::Update(FProjectBrowserData& Data, const MSettings& Setting
     }
     const bool bWasBuilding = Data.OpenTask->IsBuilding();
     Data.OpenTask->Update();
-    RefreshLogLines(Data);
+    TakeLogLines(Data);
     if (!bWasBuilding || Data.OpenTask->IsBuilding())
     {
         return false;
@@ -217,10 +218,8 @@ void FProjectBrowser::OpenProject(FProjectBrowserData& Data, FStringView Project
         return;
     }
     Data.OpenTask = Task.StealValue();
-    Data.LogLines.Clear();
-    Data.LogLength = 0;
-    Data.OutputNote.Clear();
-    RefreshLogLines(Data);
+    Data.OutputLines.Clear();
+    TakeLogLines(Data);
 
     FLauncherSettingsFile::AddRecentProject(Data.Settings, ProjectFile, FSystem::GetUnixSeconds());
     SaveSettings(Data);
@@ -296,9 +295,8 @@ void FProjectBrowser::CreateProject(FProjectBrowserData& Data)
 
     // Output says what happened, in place of the last build's log
     Data.OpenTask.Reset();
-    Data.LogLines.Clear();
-    Data.LogLength = 0;
-    Data.OutputNote = FString::Format("Created {} in {}. Press Open in Editor to start.", Data.NewProjectName, FProjectBrowserText::ShortenPath(Data, FPath::GetDirectory(ProjectFile.GetValue())));
+    const FString Created = FString::Format("Created {} in {}. Press Open in Editor to start.", Data.NewProjectName, FProjectBrowserText::ShortenPath(Data, FPath::GetDirectory(ProjectFile.GetValue())));
+    Data.OutputLines = {FOutputLine(Created, EUITone::Ok)};
     Data.NewProjectName = "MyGame";
     Data.NewProjectDescription.Clear();
     Data.View = EBrowserView::Projects;
@@ -332,10 +330,8 @@ void FProjectBrowser::OpenSelectedCode(FProjectBrowserData& Data)
     }
     Data.CodeProjectFile = Project->File;
     Data.OpenTask = Task.StealValue();
-    Data.LogLines.Clear();
-    Data.LogLength = 0;
-    Data.OutputNote.Clear();
-    RefreshLogLines(Data);
+    Data.OutputLines.Clear();
+    TakeLogLines(Data);
 }
 
 void FProjectBrowser::ShowSelectedInFolder(FProjectBrowserData& Data)
@@ -471,15 +467,20 @@ void FProjectBrowser::RefreshTemplates(FProjectBrowserData& Data)
     Data.SelectedTemplate = FMath::Clamp(Data.SelectedTemplate, 0, FMath::Max(Data.Templates.Num() - 1, 0));
 }
 
-void FProjectBrowser::RefreshLogLines(FProjectBrowserData& Data)
+void FProjectBrowser::TakeLogLines(FProjectBrowserData& Data)
 {
-    if (!Data.OpenTask.IsValid() || Data.OpenTask->GetLog().Len() == Data.LogLength)
+    for (const FString& Line : Data.OpenTask->TakeNewLines())
     {
-        return;
+        if (Line.IsEmpty())
+        {
+            continue;
+        }
+        if (Data.OutputLines.Num() >= FProjectBrowserData::MaxOutputLines)
+        {
+            Data.OutputLines.RemoveAt(0);
+        }
+        Data.OutputLines.Add(FOutputLine(Line, FProjectBrowserText::GetLineTone(Line)));
     }
-    const FString& Log = Data.OpenTask->GetLog();
-    Data.LogLength = Log.Len();
-    Data.LogLines = Log.Split("\n", true);
 }
 
 void FProjectBrowser::AddProjectsNextToEngine(FProjectBrowserData& Data)

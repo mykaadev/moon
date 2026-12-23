@@ -70,14 +70,11 @@ struct FProjectBrowserData final
     /** The missing .project file that the open dialog is finding again */
     FString LocatingProjectFile;
 
-    /** A note shown in Output in place of a build log */
-    FString OutputNote;
+    /** The lines of Output: the build log, or a note while there is none */
+    TArray<FOutputLine> OutputLines;
 
-    /** The build log split into lines */
-    TArray<FString> LogLines;
-
-    /** How long the log was when it was split */
-    int32 LogLength = 0;
+    /** The most lines that Output keeps */
+    static constexpr int32 MaxOutputLines = 10000;
 
     /** Messages waiting to be shown */
     TArray<FBrowserNotice> Notices;

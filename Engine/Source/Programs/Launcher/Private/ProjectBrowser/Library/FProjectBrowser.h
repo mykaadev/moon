@@ -118,8 +118,8 @@ private: // Functions
     /** Finds the template folders again */
     static void RefreshTemplates(FProjectBrowserData& Data);
 
-    /** Splits the build log into lines when it grew */
-    static void RefreshLogLines(FProjectBrowserData& Data);
+    /** Adds the lines that the build finished since the last call to Output */
+    static void TakeLogLines(FProjectBrowserData& Data);
 
     /** Adds every project in the Projects folder next to the engine */
     static void AddProjectsNextToEngine(FProjectBrowserData& Data);

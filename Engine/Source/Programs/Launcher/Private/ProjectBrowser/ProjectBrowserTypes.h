@@ -88,7 +88,7 @@ struct FOutputLine final
     EUITone Tone = EUITone::Muted;
 };
 
-// The Output panel's header and its lines
+// The Output panel's header
 struct FOutputView final
 {
     /** What the build is doing */
@@ -105,7 +105,4 @@ struct FOutputView final
 
     /** True while a build runs, so it can be canceled */
     bool bCanCancel = false;
-
-    /** The log lines; or, without them, one note in its tone */
-    TArray<FOutputLine> Lines;
 };

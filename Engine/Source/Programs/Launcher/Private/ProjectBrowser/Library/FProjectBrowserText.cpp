@@ -5,7 +5,6 @@
 
 FOutputView FProjectBrowserText::GetOutput(const FProjectBrowserData& Data)
 {
-    // The header: the state in its tone, and the progress
     FOutputView Output;
     if (Data.OpenTask.IsValid())
     {
@@ -35,23 +34,6 @@ FOutputView FProjectBrowserText::GetOutput(const FProjectBrowserData& Data)
             Output.BarTone = EUITone::Warning;
             break;
         }
-    }
-
-    // The lines, each in the tone of what it tells; a note while there are none
-    if (!Data.OpenTask.IsValid() || Data.LogLines.IsEmpty())
-    {
-        if (Data.OutputNote.IsEmpty())
-        {
-            Output.Lines.Add(FOutputLine("A project with C++ is built before it opens; the build output appears here.", EUITone::Faint));
-        }
-        else
-        {
-            Output.Lines.Add(FOutputLine(Data.OutputNote, EUITone::Ok));
-        }
-    }
-    for (const FString& Line : Data.LogLines)
-    {
-        Output.Lines.Add(FOutputLine(Line, GetLineTone(Line)));
     }
     return Output;
 }

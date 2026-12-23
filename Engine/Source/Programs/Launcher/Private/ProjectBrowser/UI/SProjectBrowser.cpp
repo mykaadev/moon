@@ -463,7 +463,7 @@ void SProjectBrowser::DrawOutput(FProjectBrowserData& Data, FVector2 Size)
     SUI::Separator();
 
     SUI::BeginLog("BuildLog", FVector2(0.0f, 0.0f), EUILog::Plain);
-    for (const FOutputLine& Line : Output.Lines)
+    for (const FOutputLine& Line : Data.OutputLines)
     {
         SUI::LogLine(Line.Text, Line.Tone);
     }
