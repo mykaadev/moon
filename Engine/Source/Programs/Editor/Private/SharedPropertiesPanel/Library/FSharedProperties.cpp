@@ -231,6 +231,7 @@ TResult<TArray<FAssetId>> FSharedProperties::Write(MEditor& Editor, const FShare
         ENGINE_RETURN_IF_ERROR(Edit);
         if (Edit->Before != Edit->After)
         {
+            Edit->Asset = Asset.Id;
             Edits.Add(MoveTemp(*Edit));
             Changed.Add(Asset.Id);
         }
@@ -239,7 +240,7 @@ TResult<TArray<FAssetId>> FSharedProperties::Write(MEditor& Editor, const FShare
     ENGINE_RETURN_IF_ERROR(FFileEdits::Write(Edits, false, &Jobs));
     FFileEdits::Record(Editor.GetTransactions(),
         FString::Format("Change {} of {}", Group.Name, FString::FormatCount(Changed.Num(), "Asset", "Assets")), EChangeSource::Editor,
-        MoveTemp(Edits), &Jobs);
+        MoveTemp(Edits), &Registry, &Jobs);
     return Changed;
 }
 

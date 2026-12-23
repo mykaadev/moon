@@ -18,13 +18,16 @@ public: // Functions
      */
     [[nodiscard]] static TResult<void> Write(const TArray<FFileEdit>& Edits, bool bBack, class MJobSystem* Jobs = nullptr);
 
-    /** Writes After into the file at Path as a change titled Title, which undo takes back */
-    [[nodiscard]] static TResult<void> Change(
-        class MTransactions& Transactions, FStringView Title, EChangeSource Source, FStringView Path, FStringView After);
+    /** Writes After as the data of Entry, an asset of Assets, as a change titled Title, which undo takes back */
+    [[nodiscard]] static TResult<void> Change(class MTransactions& Transactions, const class MAssetRegistry& Assets, FStringView Title,
+        EChangeSource Source, const struct FAssetEntry& Entry, FStringView After);
 
-    /** Keeps already-written Edits in Transactions as a change titled Title; undo and redo write with Jobs, as Write does */
+    /**
+     * Keeps already-written Edits in Transactions as a change titled Title. Undo and redo find the files of assets in Assets,
+     * wherever they moved, and write with Jobs, as Write does
+     */
     static void Record(class MTransactions& Transactions, FStringView Title, EChangeSource Source, TArray<FFileEdit> Edits,
-        class MJobSystem* Jobs = nullptr);
+        const class MAssetRegistry* Assets = nullptr, class MJobSystem* Jobs = nullptr);
 
     /** The text of Path that an edit changes: an asset file's head or data, or another file whole */
     [[nodiscard]] static TResult<FString> ReadPart(FStringView Path, bool bHead);

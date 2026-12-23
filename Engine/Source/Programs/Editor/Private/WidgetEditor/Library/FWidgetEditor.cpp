@@ -97,7 +97,7 @@ TResult<FString> FWidgetEditor::Save(FWidgetEditorData& Data, MEditor& Editor)
     TResult<void> Written = MAssetRegistry::CheckCanChange(*Entry);
     if (Written.IsOk() && Before.IsOk())
     {
-        Written = FFileEdits::Change(Editor.GetTransactions(), FString::Format("Change {}", Name), EChangeSource::Editor, Entry->File,
+        Written = FFileEdits::Change(Editor.GetTransactions(), Registry, FString::Format("Change {}", Name), EChangeSource::Editor, *Entry,
             FWidgetFile::WriteTree(Data.Screen->GetTree(), FTomlNode::ReadComment(*Before)));
     }
 

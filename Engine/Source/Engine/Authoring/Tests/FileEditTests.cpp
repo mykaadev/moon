@@ -33,6 +33,31 @@ TEST_CASE("Undo leaves a file alone that another program changed since")
     CHECK(Project.Transactions.GetDoneCount() == Done);
 }
 
+TEST_CASE("The change of an asset is undone and done again after the asset got another name")
+{
+    MAuthoringTestProject Project;
+    const FString Old = FPath::Combine(Project.Content, "Speeds.asset");
+    const FString New = FPath::Combine(Project.Content, "Fast.asset");
+    const FAssetId Id = MAuthoringTestProject::WriteAsset(Old, "Data", "Value = 1\n");
+    REQUIRE(Project.Registry->Rescan().IsOk());
+    REQUIRE(FFileEdits::Change(Project.Transactions, *Project.Registry, "Change Speeds", EChangeSource::Editor,
+        *Project.Registry->FindAsset(Id), "Value = 2\n").IsOk());
+    REQUIRE(Project.Run("asset.rename Speeds --name=Fast").IsOk());
+
+    // Only the change, while the asset keeps its new name
+    REQUIRE(Project.Transactions.Undo().IsOk());
+    CHECK(*FAssetFile::LoadText(New) == "Value = 1\n");
+    REQUIRE(Project.Transactions.Redo().IsOk());
+    CHECK(*FAssetFile::LoadText(New) == "Value = 2\n");
+    CHECK_FALSE(FFileSystem::IsFile(Old));
+
+    // The name first, then the change
+    REQUIRE(Project.Run("asset.undo").IsOk());
+    REQUIRE(Project.Transactions.Undo().IsOk());
+    CHECK(*FAssetFile::LoadText(Old) == "Value = 1\n");
+    CHECK_FALSE(FFileSystem::IsFile(New));
+}
+
 TEST_CASE("Many files written at the same time all change, or none when one of them cannot be written")
 {
     const MAuthoringTestProject Project;

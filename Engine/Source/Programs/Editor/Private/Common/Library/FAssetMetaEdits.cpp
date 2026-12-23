@@ -19,6 +19,7 @@ TResult<void> FAssetMetaEdits::Change(
     FFileEdit File;
     File.Path = Entry->File;
     File.bHead = true;
+    File.Asset = Asset;
     const TResult<FString> Before = FAssetFile::LoadHead(File.Path);
     ENGINE_RETURN_IF_ERROR(Before);
     TResult<FAssetMeta> Meta = FAssetFile::LoadMeta(File.Path);
@@ -31,7 +32,7 @@ TResult<void> FAssetMetaEdits::Change(
     {
         File.Before = *Before;
         File.After = *After;
-        FFileEdits::Record(Editor.GetTransactions(), Title, EChangeSource::Editor, {File});
+        FFileEdits::Record(Editor.GetTransactions(), Title, EChangeSource::Editor, {File}, &Registry);
         Registry.PollSoon();
     }
     return {};

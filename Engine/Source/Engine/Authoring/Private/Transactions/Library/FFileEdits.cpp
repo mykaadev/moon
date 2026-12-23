@@ -1,6 +1,7 @@
 #include "Transactions/Library/FFileEdits.h"
 
 #include "Assets/Library/FAssetFile.h"
+#include "Assets/MAssetRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "Jobs/MJobSystem.h"
 #include "Transactions/MScopedTransaction.h"
@@ -64,21 +65,18 @@ TResult<void> FFileEdits::Write(const TArray<FFileEdit>& Edits, bool bBack, MJob
     return **Failed;
 }
 
-TResult<void> FFileEdits::Change(
-    MTransactions& Transactions, FStringView Title, EChangeSource Source, FStringView Path, FStringView After)
+TResult<void> FFileEdits::Change(MTransactions& Transactions, const MAssetRegistry& Assets, FStringView Title, EChangeSource Source,
+    const FAssetEntry& Entry, FStringView After)
 {
-    const TResult<FString> Before = ReadPart(Path, false);
+    const TResult<FString> Before = ReadPart(Entry.File, false);
     ENGINE_RETURN_IF_ERROR(Before);
-    ENGINE_RETURN_IF_ERROR(WritePart(Path, false, After));
-    FFileEdit Edit;
-    Edit.Path = FString(Path);
-    Edit.Before = *Before;
-    Edit.After = FString(After);
-    Record(Transactions, Title, Source, {Edit});
+    ENGINE_RETURN_IF_ERROR(WritePart(Entry.File, false, After));
+    Record(Transactions, Title, Source, {FFileEdit(Entry.File, *Before, FString(After), false, Entry.Id)}, &Assets);
     return {};
 }
 
-void FFileEdits::Record(MTransactions& Transactions, FStringView Title, EChangeSource Source, TArray<FFileEdit> Edits, MJobSystem* Jobs)
+void FFileEdits::Record(MTransactions& Transactions, FStringView Title, EChangeSource Source, TArray<FFileEdit> Edits,
+    const MAssetRegistry* Assets, MJobSystem* Jobs)
 {
     TArray<FFileEdit> Changed;
     for (FFileEdit& Edit : Edits)
@@ -92,10 +90,18 @@ void FFileEdits::Record(MTransactions& Transactions, FStringView Title, EChangeS
     {
         return;
     }
-    const auto WriteChecked = [Changed = MoveTemp(Changed), Jobs](bool bBack) -> TResult<void>
+    const auto WriteChecked = [Kept = MakeShared<TArray<FFileEdit>>(MoveTemp(Changed)), Assets, Jobs](bool bBack) -> TResult<void>
     {
-        ENGINE_RETURN_IF_ERROR(Check(Changed, bBack));
-        return Write(Changed, bBack, Jobs);
+        // An asset may have another name or folder since then
+        for (FFileEdit& Edit : *Kept)
+        {
+            if (const FAssetEntry* const Entry = Assets != nullptr ? Assets->FindAsset(Edit.Asset) : nullptr)
+            {
+                Edit.Path = Entry->File;
+            }
+        }
+        ENGINE_RETURN_IF_ERROR(Check(*Kept, bBack));
+        return Write(*Kept, bBack, Jobs);
     };
     const MScopedTransaction Transaction(Transactions, Title, Source);
     FTransactionStep Step;

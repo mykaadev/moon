@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/FAssetId.h"
 #include "Commands/CommandsTypes.h"
 #include "CoreMinimal.h"
 
@@ -17,6 +18,9 @@ struct FFileEdit final
 
     /** True when the text is an asset file's head, else its data; a file of another kind is whole */
     bool bHead = false;
+
+    /** The asset whose file it is, by which undo finds the file after a move; invalid for another file */
+    FAssetId Asset;
 };
 
 // A part of a change that lies outside the world, such as files that a command wrote

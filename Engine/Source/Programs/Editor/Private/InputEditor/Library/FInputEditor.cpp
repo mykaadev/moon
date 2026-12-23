@@ -68,13 +68,13 @@ TResult<FString> FInputEditor::Save(FInputEditorData& Data, MEditor& Editor, FSt
 {
     Data.bChanged = false;
     ShareType(Data);
-    const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.Asset);
+    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    const FAssetEntry* const Entry = Registry.FindAsset(Data.Asset);
     if (Entry == nullptr)
     {
         return MakeError("The asset is gone.");
     }
     const FString Name = MAssetRegistry::GetDisplayName(*Entry);
-    const FString Path = Entry->File;
     const FString After = FInputActionFile::Write(Data.Set, Data.Comment);
     TResult<void> Saved = MAssetRegistry::CheckCanChange(*Entry);
     if (const TResult<FInputActionSet> Checked = FInputActionFile::Parse(After, Name); Saved.IsOk() && Checked.IsError())
@@ -83,7 +83,7 @@ TResult<FString> FInputEditor::Save(FInputEditorData& Data, MEditor& Editor, FSt
     }
     if (Saved.IsOk())
     {
-        Saved = FFileEdits::Change(Editor.GetTransactions(), Title, EChangeSource::Editor, Path, After);
+        Saved = FFileEdits::Change(Editor.GetTransactions(), Registry, Title, EChangeSource::Editor, *Entry, After);
     }
 
     // What the file says counts, also after a change that failed

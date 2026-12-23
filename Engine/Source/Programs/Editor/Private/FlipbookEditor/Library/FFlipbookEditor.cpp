@@ -36,7 +36,7 @@ TResult<FString> FFlipbookEditor::Save(FFlipbookEditorData& Data, MEditor& Edito
     TResult<void> Written = MAssetRegistry::CheckCanChange(*Entry);
     if (Written.IsOk() && Before.IsOk())
     {
-        Written = FFileEdits::Change(Editor.GetTransactions(), FString::Format("Change {}", Name), EChangeSource::Editor, Entry->File,
+        Written = FFileEdits::Change(Editor.GetTransactions(), Registry, FString::Format("Change {}", Name), EChangeSource::Editor, *Entry,
             FFlipbooks::Write(Data.Flipbook, FTomlNode::ReadComment(*Before)));
     }
 
