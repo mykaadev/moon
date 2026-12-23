@@ -82,6 +82,8 @@ Select `Development`, then one of these, and press the Run button:
 | `Sandbox.sln` | `SandboxGame` | The game |
 | `Sandbox.sln` | `Engine` | Builds the editor, then starts it with the project open. It holds the code of every engine module and program, so you can read it and stop in it. |
 
+`Shipping` has no editor. There, each target of `Sandbox.sln` builds only the game.
+
 To open the code with one click, select **Development > Open Code in IDE** in the editor, or **More (…) > Open Code in IDE** in the Launcher. It writes the solution and opens it in the code editor of **Settings > Editor > Code Editor**:
 
 | Code Editor | Opens |

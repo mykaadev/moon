@@ -81,8 +81,14 @@ static class Solution
     /** Writes a project of Code that builds Target, all for "", and starts Program */
     static string WriteProject(SourceTree Tree, string Name, List<Unit> Code, string Target, string Program)
     {
-        string Command = $"\"{Tree.Engine.Folder}/Build.bat\"".Replace('/', '\\') + " $(Configuration)"
-            + (Tree.ProjectName == null ? "" : $" --project \"{Tree.Folder}\"") + (Target == "" ? "" : $" --target {Target}");
+        // The commands that build Built, where Condition holds
+        string GetCommands(string Built, string Condition)
+        {
+            string Command = SecurityElement.Escape($"\"{Tree.Engine.Folder}/Build.bat\"".Replace('/', '\\') + " $(Configuration)"
+                + (Tree.ProjectName == null ? "" : $" --project \"{Tree.Folder}\"") + (Built == "" ? "" : $" --target {Built}"));
+            return $"    <NMakeBuildCommandLine{Condition}>{Command}</NMakeBuildCommandLine>\n"
+                + $"    <NMakeReBuildCommandLine{Condition}>{Command}{(Name == GetWidest(Tree) ? " --clean" : "")}</NMakeReBuildCommandLine>\n";
+        }
         string Output = $"{Tree.Folder}/Binaries/$(Configuration)";
         StringBuilder Text = new("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<Project DefaultTargets=\"Build\" xmlns=\"http://schemas.microsoft.com/developer/msbuild/2003\">\n");
         Text.Append("  <ItemGroup Label=\"ProjectConfigurations\">\n");
@@ -96,8 +102,12 @@ static class Solution
             + GetImport("Microsoft.Cpp.Default.props") + "  <PropertyGroup Label=\"Configuration\">\n"
             + "    <ConfigurationType>Makefile</ConfigurationType>\n    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>\n  </PropertyGroup>\n"
             + GetImport("Microsoft.Cpp.props") + "  <PropertyGroup>\n"
-            + $"    <NMakeBuildCommandLine>{SecurityElement.Escape(Command)}</NMakeBuildCommandLine>\n"
-            + $"    <NMakeReBuildCommandLine>{SecurityElement.Escape(Command)}{(Name == GetWidest(Tree) ? " --clean" : "")}</NMakeReBuildCommandLine>\n");
+            + GetCommands(Target, ""));
+        if (Tree.ProjectName != null && Target == GetWidest(Tree))
+        {
+            // Shipping has no editor, so the game is built in its place
+            Text.Append(GetCommands($"{Tree.ProjectName}Game", $" Condition=\"'$(Configuration)'=='{Configuration.Shipping}'\""));
+        }
         if (Code.Count > 0)
         {
             IEnumerable<string> Paths = Code.SelectMany(Each => Each.PrivateInclude.Concat(Each.Include).Concat(Each.GetSeen().SelectMany(Seen => Seen.Include)));

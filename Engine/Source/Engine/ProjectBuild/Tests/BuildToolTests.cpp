@@ -66,6 +66,21 @@ private: // Variables
     FString Root;
 };
 
+TEST_CASE("The solution of a project builds the game in Shipping, which has no editor")
+{
+    const MCodeProject Project("#pragma once\n");
+    for (const FStringView Target : {FStringView("RacerEditor"), FStringView("Engine")})
+    {
+        const FString Text = Project.Read(FString::Format("Solution/{}.vcxproj", Target));
+        INFO(Text);
+        const int32 Start = Text.Find("<NMakeBuildCommandLine Condition=\"'$(Configuration)'=='Shipping'\">");
+        REQUIRE(Start >= 0);
+        const FString Shipping = Text.Mid(Start);
+        CHECK(Text.Left(Start).Contains(" --target RacerEditor</NMakeBuildCommandLine>"));
+        CHECK(Shipping.Left(Shipping.Find("\n")).EndsWith(" --target RacerGame</NMakeBuildCommandLine>"));
+    }
+}
+
 TEST_CASE("The build tool finds nothing wrong with itself")
 {
     const TArray<FString> Arguments = {FString("check")};
