@@ -41,11 +41,6 @@ SContentBrowserPanel::SContentBrowserPanel(MEditor& InEditor)
     RegisterPanel(MoveTemp(Panel));
 }
 
-SContentBrowserPanel::~SContentBrowserPanel()
-{
-    FContentBrowser::Stop(Editor);
-}
-
 void SContentBrowserPanel::Update()
 {
     SMenuList::Notify(FContentBrowser::TakeFiles(Data, Editor));

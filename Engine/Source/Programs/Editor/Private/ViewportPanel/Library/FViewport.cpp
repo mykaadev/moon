@@ -7,6 +7,7 @@
 #include "Common/Library/FEntityIcons.h"
 #include "Components/Data/Components.h"
 #include "Documents/MEditorDocument.h"
+#include "EditorSettings/Data/FEditorSettings.h"
 #include "Input/MInput.h"
 #include "MEditor.h"
 #include "Profiling/MTraceScope.h"
@@ -26,17 +27,11 @@
 #include "ViewportPanel/Library/FViewportSnaps.h"
 #include "World/FScenePlane.h"
 
-// How far one notch of the wheel moves the strip of tabs, in pixels
-
-// The settings the viewport keeps between runs
-static constexpr FStringView ViewportSettings[] = {
-    "editor.ViewportShown", "editor.ViewportPanes", "editor.FlySpeed"};
-
 void FViewport::Start(MEditorTool& Tool, FViewportData& Data, MEditor& Editor)
 {
     // The shown things, the layout, the bookmarks and the fly speed last between runs
-    MSettings& Settings = Editor.GetApplication().GetSubsystem<MSettings>();
-    FViewportMenus::LoadShown(Data, Editor);
+    const MSettings& Settings = Editor.GetApplication().GetSubsystem<MSettings>();
+    FViewportMenus::ReadShown(Data, Editor);
     Data.bKeepBookmarks = !Settings.GetFile(ESettingLayer::User).IsEmpty();
     if (Data.bKeepBookmarks)
     {
@@ -53,13 +48,7 @@ void FViewport::Start(MEditorTool& Tool, FViewportData& Data, MEditor& Editor)
                     Bookmarks.GetError().Message));
         }
     }
-    FSettingDesc PaneCount;
-    PaneCount.Name = "editor.ViewportPanes";
-    PaneCount.Description = "How many panes the viewport shows: 1, 2 or 4";
-    PaneCount.Section = "Editor";
-    PaneCount.bPreference = true;
-    const TSetting<int32> PaneSetting = Settings.Register<int32>(MoveTemp(PaneCount), 1);
-    Data.Layout = GetLayout(PaneSetting.Get());
+    Data.Layout = GetLayout(Settings.GetSettings<FEditorSettings>().ViewportPanes);
     while (Data.Panes.Num() < GetPaneCount(Data))
     {
         static constexpr EEditorView FirstViews[] = {EEditorView::Top, EEditorView::Front, EEditorView::Right, EEditorView::Perspective};
@@ -69,13 +58,7 @@ void FViewport::Start(MEditorTool& Tool, FViewportData& Data, MEditor& Editor)
         Pane.View.MoveTo(Pose);
         Data.Panes.Add(Pane);
     }
-    FSettingDesc FlySpeed;
-    FlySpeed.Name = "editor.FlySpeed";
-    FlySpeed.Description = "How fast the editor's perspective view flies, in centimeters per second";
-    FlySpeed.Section = "Editor";
-    FlySpeed.bPreference = true;
-    const TSetting<float> FlySpeedSetting = Settings.Register<float>(MoveTemp(FlySpeed), FViewportData().FlySpeed);
-    Data.FlySpeed = FViewportNavigation::ClampFlySpeed(FlySpeedSetting.Get());
+    Data.FlySpeed = FViewportNavigation::ReadSavedFlySpeed(Editor);
 
     FViewportSnaps::RegisterSettings(Data, Editor);
     FViewportCommands::Register(Tool, Data, Editor);
@@ -83,10 +66,6 @@ void FViewport::Start(MEditorTool& Tool, FViewportData& Data, MEditor& Editor)
 
 void FViewport::Stop(MEditor& Editor)
 {
-    for (const FStringView Name : ViewportSettings)
-    {
-        Editor.GetApplication().GetSubsystem<MSettings>().Unregister(Name);
-    }
     FViewportSnaps::UnregisterSettings(Editor);
 }
 
@@ -101,7 +80,7 @@ void FViewport::BeginFrame(FViewportData& Data, MEditor& Editor, FVector2 Size, 
     FViewportPane& Pane = Data.GetPane();
     Pane.PictureSize = Size * Density;
     Data.Density = Density;
-    FViewportMenus::ReadShown(Data);
+    FViewportMenus::ReadShown(Data, Editor);
     // Ejecting keeps what the game's camera showed; Simulate keeps the editor's view
     Data.bPlayCameraShown = Data.bPlayCameraShown && Editor.IsPlaying();
     if (Editor.IsEjected() != Data.bWasEjected)

@@ -2,9 +2,8 @@
 
 #include "Builds/BuildsTypes.h"
 #include "CoreMinimal.h"
-#include "Settings/MSettings.h"
 
-// The editor's builds: the latest one, its configuration and its first errors
+// The editor's builds: the latest one and its first errors
 struct FEditorBuildData final
 {
     /** The latest build, running or finished, or null */
@@ -15,9 +14,6 @@ struct FEditorBuildData final
 
     /** True while a build runs that restarts the editor once it is done */
     bool bRestartAfterBuild = false;
-
-    /** The configuration of Build and Build & Run Game */
-    TSetting<FString> Configuration;
 
     /** The first lines of the latest build that report errors */
     TArray<FString> Errors;

@@ -16,9 +16,6 @@ public: // Functions
     /** The content browser of InEditor */
     explicit SContentBrowserPanel(class MEditor& InEditor);
 
-    /** Releases the pictures */
-    ~SContentBrowserPanel() override;
-
     /** Takes the files that came in, whether the panel shows or not */
     void Update() override;
 

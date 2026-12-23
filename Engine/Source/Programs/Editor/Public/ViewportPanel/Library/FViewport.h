@@ -9,10 +9,10 @@ class FViewport final
 public: // Functions
     FViewport() = delete;
 
-    /** Registers the viewport's settings and commands */
+    /** Reads what the user's settings keep, and registers the snaps' settings and the commands */
     static void Start(class MEditorTool& Tool, FViewportData& Data, class MEditor& Editor);
 
-    /** Removes the viewport's settings */
+    /** Removes the snaps' settings */
     static void Stop(class MEditor& Editor);
 
     /** The world point at the middle of the view, on the ground */

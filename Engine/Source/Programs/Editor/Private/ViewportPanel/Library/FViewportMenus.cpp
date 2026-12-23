@@ -9,6 +9,7 @@
 #include "Common/Library/FSelectionCommands.h"
 #include "Components/Data/Components.h"
 #include "Debug/MDebugDraw.h"
+#include "EditorSettings/Data/FEditorSettings.h"
 #include "MEditor.h"
 #include "Menus/FEditorMenus.h"
 #include "OutlinerPanel/Library/FOutliner.h"
@@ -94,26 +95,13 @@ static constexpr FViewportPlaceChoice PlaceLights[] = {
     {"Spot Light", "Spot", "SpotLight", "[0, 0.7071, 0, 0.7071]"},
 };
 
-void FViewportMenus::LoadShown(FViewportData& Data, MEditor& Editor)
+void FViewportMenus::ReadShown(FViewportData& Data, MEditor& Editor)
 {
-    FSettingDesc Shown;
-    Shown.Name = "editor.ViewportShown";
-    Shown.Description = "What the editor's viewport shows: Grid, Sprites, Icons, CameraFrames, Bounds";
-    Shown.Section = "Editor";
-    Shown.bPreference = true;
-    Data.ShowSetting = Editor.GetApplication().GetSubsystem<MSettings>().Register<FString>(
-        MoveTemp(Shown), FString("Grid,Sprites,Icons,CameraFrames"));
-    Data.ShownRead.Reset();
-    ReadShown(Data);
-}
-
-void FViewportMenus::ReadShown(FViewportData& Data)
-{
-    if (!Data.ShowSetting.IsValid() || (Data.ShownRead.IsSet() && Data.ShownRead.GetValue() == Data.ShowSetting.Get()))
+    const FString& Shown = Editor.GetApplication().GetSubsystem<MSettings>().GetSettings<FEditorSettings>().ViewportShown;
+    if (Data.ShownRead.IsSet() && Data.ShownRead.GetValue() == Shown)
     {
         return;
     }
-    const FString& Shown = Data.ShowSetting.Get();
     Data.ShownRead = Shown;
     for (const FViewportShownThing& Thing : ShownThings)
     {
@@ -341,7 +329,7 @@ TArray<FMenuItem> FViewportMenus::BuildViewMenu(const FViewportData& Data, MEdit
 
     // The camera: its speed, one from this view, and the view's bookmarks
     Items.Add(FMenus::Separator());
-    const float Speed = FViewportNavigation::ReadSavedFlySpeed(Editor, Data.FlySpeed);
+    const float Speed = FViewportNavigation::ReadSavedFlySpeed(Editor);
     Items.Add(FMenus::SubmenuBegin("Camera Speed"));
     for (const int32 Meters : CameraSpeeds)
     {

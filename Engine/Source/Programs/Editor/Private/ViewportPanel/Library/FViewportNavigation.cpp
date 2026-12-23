@@ -2,6 +2,7 @@
 
 #include "Application/MApplication.h"
 #include "Components/Data/Components.h"
+#include "EditorSettings/Data/FEditorSettings.h"
 #include "Input/MInput.h"
 #include "MEditor.h"
 #include "SceneEditing/MSceneDocument.h"
@@ -104,7 +105,7 @@ void FViewportNavigation::Fly(FViewportData& Data, MEditor& Editor, FVector2 Del
         // Every view starts a flight at the speed last kept, so a change in one reaches the others
         Data.bFlying = true;
         Data.bFlew = false;
-        Data.FlySpeed = ReadSavedFlySpeed(Editor, Data.FlySpeed);
+        Data.FlySpeed = ReadSavedFlySpeed(Editor);
     }
     const auto Axis = [](FStringView Positive, FStringView Negative)
     {
@@ -455,9 +456,7 @@ FStringView FViewportNavigation::GetMoveKeys(const FViewportData& Data)
     return "Right-drag + WASD: fly \xC2\xB7 Alt-drag: orbit \xC2\xB7 Wheel: zoom";
 }
 
-float FViewportNavigation::ReadSavedFlySpeed(MEditor& Editor, float Current)
+float FViewportNavigation::ReadSavedFlySpeed(MEditor& Editor)
 {
-    const TOptional<FSettingInfo> Setting = Editor.GetApplication().GetSubsystem<MSettings>().FindSetting("editor.FlySpeed");
-    const TOptional<double> Speed = Setting.IsSet() ? Setting->Value.View().ToDouble() : TOptional<double>();
-    return ClampFlySpeed(Speed.IsSet() ? static_cast<float>(Speed.GetValue()) : Current);
+    return ClampFlySpeed(Editor.GetApplication().GetSubsystem<MSettings>().GetSettings<FEditorSettings>().FlySpeed);
 }

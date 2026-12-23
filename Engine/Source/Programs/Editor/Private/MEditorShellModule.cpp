@@ -14,6 +14,8 @@
 #include "EditorRegistries/MAssetEditors.h"
 #include "EditorRegistries/MAssetValues.h"
 #include "EditorRegistries/MEditorTools.h"
+#include "EditorSettings/Data/FContentBrowserSettings.h"
+#include "EditorSettings/Data/FEditorSettings.h"
 #include "FlipbookEditor/MFlipbookAssetEditor.h"
 #include "GameUI/FGameUIAssetTypes.h"
 #include "HistoryPanel/UI/SHistoryPanel.h"
@@ -35,6 +37,7 @@
 #include "ReferencesPanel/UI/SReferencesPanel.h"
 #include "SceneDialogs/MSceneDialogsTool.h"
 #include "Scripts/MScriptsTool.h"
+#include "Settings/MSettings.h"
 #include "SharedPropertiesPanel/Library/FAssetValueTypes.h"
 #include "SharedPropertiesPanel/UI/SSharedPropertiesPanel.h"
 #include "SoundEditor/MSoundAssetEditor.h"
@@ -53,6 +56,10 @@ class MEditorShellModule final : public MModule
 public: // Functions
     void Register(MRegistries& Registries) override
     {
+        MSettings& Settings = Registries.GetRegistry<MSettings>();
+        Settings.Register<FEditorSettings>();
+        Settings.Register<FContentBrowserSettings>();
+
         // The editor makes, updates and draws tools in this order and destroys them in reverse
         MEditorTools& Tools = Registries.GetRegistry<MEditorTools>();
         RegisterTool<MMainWindowTool>(Tools);

@@ -12,11 +12,8 @@ class FViewportMenus final
 public: // Functions
     FViewportMenus() = delete;
 
-    /** Registers the setting that keeps the shown things between runs, and reads them into Data */
-    static void LoadShown(FViewportData& Data, class MEditor& Editor);
-
     /** Reads the shown things into Data when their setting's text changed */
-    static void ReadShown(FViewportData& Data);
+    static void ReadShown(FViewportData& Data, class MEditor& Editor);
 
     /** The view mode every view draws, such as "lit" or "wireframe"; empty without debug drawing */
     [[nodiscard]] static FStringView GetMode(class MEditor& Editor);

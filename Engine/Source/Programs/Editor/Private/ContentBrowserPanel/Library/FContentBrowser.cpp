@@ -4,6 +4,7 @@
 #include "Assets/MAssetRegistry.h"
 #include "Commands/MCommands.h"
 #include "ContentBrowserPanel/Library/FContentBrowserSteps.h"
+#include "EditorSettings/Data/FContentBrowserSettings.h"
 #include "FileSystem/Library/FPath.h"
 #include "ImportDialog/MImportDialogTool.h"
 #include "MEditor.h"
@@ -14,37 +15,10 @@
 
 void FContentBrowser::Start(FContentBrowserData& Data, MEditor& Editor)
 {
-    MSettings& Settings = Editor.GetApplication().GetSubsystem<MSettings>();
-    FSettingDesc FoldersWidth;
-    FoldersWidth.Name = FString(FContentBrowserSteps::FoldersWidthSetting);
-    FoldersWidth.Description = "The width of the Content Browser's folders, in pixels before scaling";
-    FoldersWidth.Section = "Editor";
-    FoldersWidth.bPreference = true;
-    Data.FoldersWidth = Settings.Register<float>(MoveTemp(FoldersWidth), 170.0f).Get();
-
-    FSettingDesc DetailsWidth;
-    DetailsWidth.Name = FString(FContentBrowserSteps::DetailsWidthSetting);
-    DetailsWidth.Description = "The width of the Content Browser's details, in pixels before scaling";
-    DetailsWidth.Section = "Editor";
-    DetailsWidth.bPreference = true;
-    Data.DetailsWidth = Settings.Register<float>(MoveTemp(DetailsWidth), 270.0f).Get();
-
-    FSettingDesc TileSize;
-    TileSize.Name = FString(FContentBrowserSteps::TilesSetting);
-    TileSize.Description = "How big the Content Browser's tiles are: Small, Medium or Large";
-    TileSize.Section = "Editor";
-    TileSize.bPreference = true;
-    const FString Tiles = Settings.Register<FString>(MoveTemp(TileSize), FString("Medium")).Get();
-    Data.TileSize = Tiles == "Small" ? EContentTileSize::Small : (Tiles == "Large" ? EContentTileSize::Large : EContentTileSize::Medium);
-}
-
-void FContentBrowser::Stop(MEditor& Editor)
-{
-    for (const FStringView Name : {FContentBrowserSteps::FoldersWidthSetting, FContentBrowserSteps::DetailsWidthSetting,
-             FContentBrowserSteps::TilesSetting})
-    {
-        Editor.GetApplication().GetSubsystem<MSettings>().Unregister(Name);
-    }
+    const FContentBrowserSettings& Settings = Editor.GetApplication().GetSubsystem<MSettings>().GetSettings<FContentBrowserSettings>();
+    Data.FoldersWidth = Settings.FoldersWidth;
+    Data.DetailsWidth = Settings.DetailsWidth;
+    Data.TileSize = Settings.Tiles == "Small" ? EContentTileSize::Small : (Settings.Tiles == "Large" ? EContentTileSize::Large : EContentTileSize::Medium);
 }
 
 void FContentBrowser::Update(FContentBrowserData& Data, MEditor& Editor, bool bPressed)

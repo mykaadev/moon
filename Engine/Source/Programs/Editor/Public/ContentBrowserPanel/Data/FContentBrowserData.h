@@ -105,10 +105,10 @@ struct FContentBrowserData final
     FAssetId Replacing;
 
     /** The width of the folders, in pixels before scaling */
-    float FoldersWidth = 170.0f;
+    float FoldersWidth = 0.0f;
 
     /** The width of the details, in pixels before scaling */
-    float DetailsWidth = 270.0f;
+    float DetailsWidth = 0.0f;
 
     /** How big the tiles are */
     EContentTileSize TileSize = EContentTileSize::Medium;

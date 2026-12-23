@@ -12,6 +12,7 @@
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "DetailsPanel/Library/FDetails.h"
 #include "Documents/MEditorDocument.h"
+#include "EditorSettings/EditorSettingsTypes.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "HistoryPanel/Library/FHistory.h"
@@ -622,7 +623,7 @@ TArray<FMenuItem> FMainWindow::BuildBuildMenu(MEditor& Editor)
         Items.Add(FMenus::Command(Editor, "build.cancel"));
     }
     Items.Add(FMenus::Separator());
-    for (const FStringView Configuration : MProjectBuildTask::Configurations)
+    for (const FString& Configuration : FReflection::GetEnum<EBuildConfiguration>().Names)
     {
         Items.Add(Action(Configuration, EMainWindowAction::SetConfiguration, Configuration, true,
             FEditorBuilds::GetConfiguration(Editor) == Configuration));

@@ -31,8 +31,8 @@ public: // Functions
     /** Makes the perspective view fly at Speed and keeps it in the user's settings */
     static void SetFlySpeed(FViewportData& Data, class MEditor& Editor, float Speed);
 
-    /** The fly speed the user keeps in the settings, within its limits, or Current when there is none */
-    [[nodiscard]] static float ReadSavedFlySpeed(class MEditor& Editor, float Current);
+    /** The fly speed the user keeps in the settings, within its limits */
+    [[nodiscard]] static float ReadSavedFlySpeed(class MEditor& Editor);
 
     /** A fly speed brought within its limits */
     [[nodiscard]] static float ClampFlySpeed(float Speed);

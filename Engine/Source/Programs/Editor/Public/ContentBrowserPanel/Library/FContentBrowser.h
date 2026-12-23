@@ -15,9 +15,6 @@ public: // Functions
     /** Reads the columns and view options from the settings into Data */
     static void Start(FContentBrowserData& Data, class MEditor& Editor);
 
-    /** Removes the settings */
-    static void Stop(class MEditor& Editor);
-
     /** Each frame, before drawing: finds the folders and tiles again after a scan */
     static void Update(FContentBrowserData& Data, class MEditor& Editor, bool bPressed);
 

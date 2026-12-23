@@ -5,6 +5,7 @@
 #include "Builds/Library/FShareSteps.h"
 #include "Builds/MBuildsTool.h"
 #include "Commands/MCommands.h"
+#include "EditorSettings/Data/FEditorSettings.h"
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"
@@ -15,6 +16,7 @@
 #include "ProjectBuild/MProjectBuildTask.h"
 #include "Projects/Library/FProjects.h"
 #include "Scripts/Library/FEditorScripts.h"
+#include "Settings/MSettings.h"
 #include "Tasks/Library/FEditorTasks.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
@@ -237,7 +239,8 @@ FEditorBuildData& FEditorBuilds::GetData(const MEditor& Editor)
 
 FString FEditorBuilds::GetConfiguration(const MEditor& Editor)
 {
-    return GetData(Editor).Configuration.Get();
+    const MSettings& Settings = Editor.GetApplication().GetSubsystem<MSettings>();
+    return FReflection::GetEnum<EBuildConfiguration>().Names[static_cast<int32>(Settings.GetSettings<FEditorSettings>().BuildConfiguration)];
 }
 
 const MProjectBuildTask* FEditorBuilds::GetTask(const MEditor& Editor)

@@ -80,7 +80,7 @@ struct FViewportData final
     TSetting<float> SnapSizes[static_cast<int32>(EViewportSnap::Count)];
 
 
-    /** The shown things, and the setting that keeps them */
+    /** The shown things */
     bool bShowGrid = true;
     bool bShowSprites = true;
     bool bShowIcons = true;
@@ -89,9 +89,6 @@ struct FViewportData final
 
     /** True while a prefab's origin, where an instance's place is, shows in its tab */
     bool bShowPivot = true;
-
-    /** The setting that keeps the shown things between runs */
-    TSetting<FString> ShowSetting;
 
     /** The setting's text the shown things were last read from, so only a new text changes them */
     TOptional<FString> ShownRead;
@@ -133,7 +130,7 @@ struct FViewportData final
     float PressTravel = 0.0f;
 
     /** How fast the perspective view flies, in centimeters per second */
-    float FlySpeed = 1000.0f;
+    float FlySpeed = 0.0f;
 
     /** True once the wheel changed the fly speed and the user's settings do not have it yet */
     bool bFlySpeedChanged = false;
