@@ -3,10 +3,12 @@
 #include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FAssetCommands.h"
+#include "Commands/Library/FAssetFiles.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "SceneEditing/MSceneDocument.h"
 #include "Scenes/Library/FScene.h"
 #include "World/FWorldAssetTypes.h"
 
@@ -153,6 +155,20 @@ void MPrefabCommandRunner::MoveReferences(const TMap<FEntityId, FEntityId>& NewI
     }
 }
 
+TResult<void> MPrefabCommandRunner::CheckCanHold(
+    const FAuthoringCommandContext& InContext, const MWorld& World, FAssetId Placed)
+{
+    const TArray<const MSceneDocument*> Documents = FAssetFiles::GetDocuments(InContext);
+    for (const MSceneDocument* const Document : Documents)
+    {
+        if (&Document->GetWorld() == &World)
+        {
+            return Document->CheckCanHold(Placed, Documents);
+        }
+    }
+    return {};
+}
+
 TResult<FCommandResult> MPrefabCommandRunner::Place(const MCommandArguments& Arguments)
 {
     static constexpr FName Placeable[] = {FWorldAssetTypes::Prefab, FWorldAssetTypes::Scene};
@@ -162,6 +178,7 @@ TResult<FCommandResult> MPrefabCommandRunner::Place(const MCommandArguments& Arg
     ENGINE_RETURN_IF_ERROR(Parent);
     const TResult<FVector> Location = FWorldCommands::ReadLocation(Arguments, Context.GetNewLocation);
     ENGINE_RETURN_IF_ERROR(Location);
+    ENGINE_RETURN_IF_ERROR(CheckCanHold(Context, GetWorld(), Entry->Id));
     const TResult<MEntity> Root = Context.Prefabs->Instantiate(GetWorld(), Entry->Id, *Parent);
     ENGINE_RETURN_IF_ERROR(Root);
     FWorldCommands::RecordCreated(GetTransactions(), *Root);

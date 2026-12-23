@@ -134,8 +134,8 @@ void FContentBrowser::AddOpenItems(
     Items.Add(MoveTemp(Open));
     if (Entry.Type == FWorldAssetTypes::Scene)
     {
-        // A scene goes into another as an instance; not into itself
-        const bool bOpen = FPath::Normalize(Entry.File) == FPath::Normalize(Editor.GetActiveFile().GetSceneFile());
+        // A scene goes into the open scene as an instance, also while a prefab's tab shows; not into itself
+        const bool bOpen = Entry.Id == Editor.GetSceneDocument().GetAssetId();
         Items.Add(FMenus::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit && !bOpen, {},
             bOpen ? "This scene is open: a scene cannot hold itself."
                   : "Places this scene as an instance: its entities under a new root, without its World Settings."));

@@ -1,6 +1,8 @@
 #include "Commands/MWorldCommandRunner.h"
 
 #include "Commands/Library/FAuthoringCommands.h"
+#include "Commands/Library/FIdSearch.h"
+#include "Commands/MPrefabCommandRunner.h"
 #include "Components/Data/Components.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Scenes/Library/FScene.h"
@@ -66,6 +68,7 @@ TResult<FCommandResult> MWorldCommandRunner::Paste(const MCommandArguments& Argu
 
     // New ids for all objects and instance entities, with references between them kept
     const TArray<FString> Texts = FString(Text.View().Mid(ClipboardHeader.Len())).Split(ObjectSeparator, true);
+    ENGINE_RETURN_IF_ERROR(CheckCanHold(Texts));
     const TResult<TArray<MEntity>> Made = FScene::ReadObjectsAsNew(GetWorld(), *Context.Types, Texts, Context.Prefabs);
     ENGINE_RETURN_IF_ERROR(Made);
 
@@ -92,6 +95,33 @@ TResult<FCommandResult> MWorldCommandRunner::Paste(const MCommandArguments& Argu
     SelectMade(Roots);
     return FCommandResult(
         FString::Format("Pasted {} {}.", Count, Count == 1 ? "entity" : "entities"), Roots.Last().GetNumber());
+}
+
+TResult<void> MWorldCommandRunner::CheckCanHold(TArrayView<const FString> Objects) const
+{
+    // Each prefab once, as many copies may be of one
+    TArray<FAssetId> Placed;
+    for (const FString& Object : Objects)
+    {
+        const TResult<TArray<FFoundId>> Ids = FIdSearch::FindInObject(Object, EPropertyType::AssetId, Context.Types);
+        if (Ids.IsError())
+        {
+            // The read that follows says what is wrong with the text
+            continue;
+        }
+        for (const FFoundId& Found : *Ids)
+        {
+            if (Found.Field == "Prefab")
+            {
+                Placed.AddUnique(FAssetId(Found.Id));
+            }
+        }
+    }
+    for (const FAssetId Prefab : Placed)
+    {
+        ENGINE_RETURN_IF_ERROR(MPrefabCommandRunner::CheckCanHold(Context, GetWorld(), Prefab));
+    }
+    return {};
 }
 
 void MWorldCommandRunner::StepAside(TArrayView<const MEntity> Made, TArrayView<const MEntity> Roots) const

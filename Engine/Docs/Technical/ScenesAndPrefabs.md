@@ -134,7 +134,7 @@ If a prefab is missing or its files are damaged, each of its instances shows onl
 
 Open a prefab and drag a different prefab into it. A ship prefab can contain a flame prefab, for example. When the flame changes, each ship gets the new flame.
 
-A prefab cannot contain itself.
+A prefab cannot contain itself, directly or through a different prefab. The editor refuses to place or paste such an instance, and a scene follows the same rule.
 
 ### Make a variant
 

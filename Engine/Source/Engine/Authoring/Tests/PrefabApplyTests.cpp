@@ -80,6 +80,59 @@ TEST_CASE("Undoing an apply is refused when the prefab's files changed since, an
     CHECK(Project.Transactions.GetDoneCount() == Done);
 }
 
+TEST_CASE("A prefab is not placed or pasted in itself, nor in a prefab that it holds at any depth")
+{
+    MAuthoringTestProject Project;
+    const auto WriteHolder = [&Project](FStringView Name, FAssetId Held)
+    {
+        const TUniquePtr<MWorld> Source = MWorld::Create();
+        const MEntity Top = MAuthoringTestProject::AddSprite(*Source, Name, MAuthoringTestProject::Gray);
+        REQUIRE(Project.Library->Instantiate(*Source, Held, Top).IsOk());
+        const FAssetId Id = Project.WritePrefab(Name, *Source);
+        Project.ReadContentAgain();
+        return Id;
+    };
+    (void)WriteHolder("Range", WriteHolder("Hill", Project.RockId));
+    const TUniquePtr<MWorld> Plain = MWorld::Create();
+    (void)MAuthoringTestProject::AddSprite(*Plain, "Cliff", MAuthoringTestProject::Gray);
+    (void)Project.WritePrefab("Cliff", *Plain);
+    Project.ReadContentAgain();
+
+    // Copied in a scene, which can hold them all
+    const MEntity Range = Project.Place("Range");
+    REQUIRE(Project.Run(FString::Format("edit.copy --entities=#{}", Range.GetNumber())).IsOk());
+    REQUIRE(Project.Run("edit.paste").IsOk());
+
+    REQUIRE(Project.Run("prefab.edit Rock --discard").IsOk());
+    const int32 Count = Project.World->GetAuthoredEntities().Num();
+    const int32 Done = Project.Transactions.GetDoneCount();
+    for (const FStringView Line : {"prefab.place Rock", "prefab.place Hill", "prefab.place Range", "edit.paste"})
+    {
+        INFO(Line);
+        const TResult<FCommandResult> Placed = Project.Run(Line);
+        REQUIRE(Placed.IsError());
+        CHECK(Placed.GetError().Message.Contains("a prefab cannot contain itself"));
+        CHECK(Project.World->GetAuthoredEntities().Num() == Count);
+    }
+    CHECK(Project.Transactions.GetDoneCount() == Done);
+
+    // Cliff holds it only in its own tab, which is not saved yet
+    const TUniquePtr<MWorld> OtherWorld = MWorld::Create();
+    MTransactions OtherHistory(*OtherWorld, Project.Types);
+    MSceneDocument Other(OtherHistory, Project.Types, Project.Content, Project.Library);
+    REQUIRE(Other.Open(Project.GetPrefabFile("Cliff")).IsOk());
+    REQUIRE(Project.Library->Instantiate(*OtherWorld, Project.RockId, OtherWorld->FindEntity("Cliff")).IsOk());
+    Project.Other = &Other;
+    const TResult<FCommandResult> Placed = Project.Run("prefab.place Cliff");
+    REQUIRE(Placed.IsError());
+    CHECK(Placed.GetError().Message.Contains("a prefab cannot contain itself"));
+
+    // The other way round is no circle
+    REQUIRE(Project.Run("prefab.edit Range").IsOk());
+    CHECK(Project.Run("prefab.place Rock").IsOk());
+    CHECK(Project.Run("prefab.place Hill").IsOk());
+}
+
 TEST_CASE("The instances in another open document follow an applied change, its undo and a saved prefab")
 {
     MAuthoringTestProject Project;

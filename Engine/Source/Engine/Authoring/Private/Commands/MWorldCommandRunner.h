@@ -136,6 +136,9 @@ private: // Functions
     /** edit.paste */
     [[nodiscard]] TResult<FCommandResult> Paste(const MCommandArguments& Arguments);
 
+    /** Fails when one of Objects, the texts of copied entities, is an instance that would put the open document in itself */
+    [[nodiscard]] TResult<void> CheckCanHold(TArrayView<const FString> Objects) const;
+
     /** Moves the pasted Roots of Made sideways until none stands in another's place */
     void StepAside(TArrayView<const MEntity> Made, TArrayView<const MEntity> Roots) const;
 

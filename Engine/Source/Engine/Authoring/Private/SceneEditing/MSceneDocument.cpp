@@ -241,6 +241,53 @@ FString MSceneDocument::GetName() const
     return IsUntitled() ? FString("Untitled") : FPath::GetBaseFileName(SceneFile);
 }
 
+TResult<void> MSceneDocument::CheckCanHold(FAssetId Placed, TArrayView<const MSceneDocument* const> Open) const
+{
+    // Nothing can hold a document without a file
+    if (!AssetId.IsValid() || Prefabs == nullptr)
+    {
+        return {};
+    }
+    const FStringView Noun = IsPrefab() ? "prefab" : "scene";
+    if (Placed == AssetId)
+    {
+        return MakeError("'{}' cannot be placed in itself: a {} cannot contain itself.", GetName(), Noun);
+    }
+
+    // Placed and what it holds, once each. An instance links to its own prefab only, so each prefab found is asked too
+    TArray<FAssetId> Held = {Placed};
+    const auto AddHeld = [&Held](MWorld& World)
+    {
+        World.Each<FPrefabLinkComponent>([&Held](MEntity, const FPrefabLinkComponent& Link)
+        {
+            Held.AddUnique(Link.Prefab);
+        });
+    };
+    for (int32 Index = 0; Index < Held.Num(); ++Index)
+    {
+        if (MWorld* const World = Prefabs->GetWorld(Held[Index]))
+        {
+            AddHeld(*World);
+        }
+
+        // An open document may hold more than its file does yet
+        for (const MSceneDocument* const Document : Open)
+        {
+            if (Document->GetAssetId() == Held[Index])
+            {
+                AddHeld(Document->GetWorld());
+            }
+        }
+    }
+    if (Held.Contains(AssetId))
+    {
+        const TResult<FString> File = Prefabs->GetFile(Placed);
+        ENGINE_RETURN_IF_ERROR(File);
+        return MakeError("'{}' holds '{}': a {} cannot contain itself.", FPath::GetBaseFileName(*File), GetName(), Noun);
+    }
+    return {};
+}
+
 FString MSceneDocument::GetReference() const
 {
     if (IsUntitled())

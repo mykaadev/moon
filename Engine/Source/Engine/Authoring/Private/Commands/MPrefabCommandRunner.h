@@ -22,6 +22,10 @@ public: // Functions
     /** Registers the prefab commands */
     static void RegisterCommands(MCommands& Commands, const TSharedPtr<MPrefabCommandRunner>& Runner);
 
+    /** Fails when an instance of Placed in World would put the document open there in itself */
+    [[nodiscard]] static TResult<void> CheckCanHold(
+        const FAuthoringCommandContext& InContext, const MWorld& World, FAssetId Placed);
+
 private: // Functions
     /** The world */
     [[nodiscard]] MWorld& GetWorld() const { return MTransactions::FromCommands(Commands).GetWorld(); }

@@ -66,6 +66,9 @@ public: // Functions
     /** The asset id of the scene or prefab, from its file; invalid for an untitled scene */
     [[nodiscard]] FAssetId GetAssetId() const { return AssetId; }
 
+    /** Fails when an instance of Placed here would put the document in itself, at any depth, as saved or as it is in Open */
+    [[nodiscard]] TResult<void> CheckCanHold(FAssetId Placed, TArrayView<const MSceneDocument* const> Open = {}) const;
+
     /** Reads the asset id again from the document's file */
     void ReadAssetId();
 

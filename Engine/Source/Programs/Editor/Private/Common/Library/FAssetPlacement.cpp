@@ -6,7 +6,6 @@
 #include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommands.h"
 #include "Components/Data/Components.h"
-#include "FileSystem/Library/FPath.h"
 #include "Flipbooks/Components/FlipbookComponents.h"
 #include "Flipbooks/Data/FFlipbook.h"
 #include "Flipbooks/MFlipbookLibrary.h"
@@ -32,13 +31,9 @@ bool FAssetPlacement::CanPlace(MEditor& Editor, const FAssetEntry& Entry)
     {
         return Editor.GetApplication().GetSubsystem<MFlipbookLibrary>().FindFlipbook(Entry.Id) != nullptr;
     }
-    if (Entry.Type == FWorldAssetTypes::Prefab)
+    if (Entry.Type == FWorldAssetTypes::Prefab || Entry.Type == FWorldAssetTypes::Scene)
     {
-        return !Editor.IsPlaying();
-    }
-    if (Entry.Type == FWorldAssetTypes::Scene)
-    {
-        return !Editor.IsPlaying() && FPath::Normalize(Entry.File) != FPath::Normalize(Editor.GetActiveFile().GetSceneFile());
+        return !Editor.IsPlaying() && Editor.GetActiveFile().CheckCanHold(Entry.Id).IsOk();
     }
     return false;
 }
