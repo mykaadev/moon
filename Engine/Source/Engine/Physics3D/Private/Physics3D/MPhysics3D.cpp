@@ -186,14 +186,15 @@ bool MPhysics3D::WantsBody(MEntity Entity)
 void MPhysics3D::TakeEntity(MEntity Entity, float StepTime)
 {
     // An entity that is gone or lacks a body or collider loses its body
+    const bool bWanted = WantsBody(Entity);
     const int32* Index = BodyIndices.Find(Entity.GetNumber());
-    if (Index != nullptr && (Bodies[*Index].Entity != Entity || !WantsBody(Entity)))
+    if (Index != nullptr && (Bodies[*Index].Entity != Entity || !bWanted))
     {
         RemoveBody(*Index);
         ++TakenCount;
         Index = nullptr;
     }
-    if (!WantsBody(Entity))
+    if (!bWanted)
     {
         return;
     }
@@ -342,7 +343,8 @@ void MPhysics3D::ChangeBody(FBody& Body, const FBody3DComponent* Settings,
     const bool bMeshChanged = bMesh
         && (Body.Transform.Scale != Scale || Body.MeshKey != MeshKey
             || (OldType == b3_staticBody) != (Type == b3_staticBody));
-    if (!HasSameGeometry(Body.Collider, NewCollider) || bMeshChanged)
+    const bool bSameCollider = Body.Collider.IsSet() == NewCollider.IsSet() && (!NewCollider.IsSet() || *Body.Collider == *NewCollider);
+    if (bMeshChanged || (!bSameCollider && !HasSameGeometry(Body.Collider, NewCollider)))
     {
         Body.Collider = NewCollider;
         Body.Transform.Scale = Scale;
@@ -351,7 +353,7 @@ void MPhysics3D::ChangeBody(FBody& Body, const FBody3DComponent* Settings,
         return;
     }
     Body.Transform.Scale = Scale;
-    if (NewCollider.IsSet() && *NewCollider != *Body.Collider)
+    if (!bSameCollider)
     {
         ChangeMaterial(Body, *NewCollider);
     }
