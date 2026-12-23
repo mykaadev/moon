@@ -74,7 +74,8 @@ int RunCliProgram(int ArgumentCount, char** Arguments, FStringView ProjectName)
     }
     else if (Scene.GetUnsavedCount() > 0)
     {
-        FLog::Warning(LogCli, "{} {} of {} not saved: run file.saveAll, or add -Save.", Scene.GetUnsavedCount(), Scene.GetUnsavedCount() == 1 ? "change was" : "changes were", Scene.GetName());
+        FLog::Warning(LogCli, "{} of {} not saved: run file.saveAll, or add -Save.",
+            FString::FormatCount(Scene.GetUnsavedCount(), "change", "changes"), Scene.GetName());
     }
     return bAllWorked ? 0 : 1;
 }
