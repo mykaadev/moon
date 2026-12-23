@@ -3,7 +3,10 @@
 #include "Audio/MSound.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Misc/Library/FSystem.h"
+#include "World/MSession.h"
 
+#include <SDL3/SDL_hints.h>
 #include <doctest/doctest.h>
 
 // Makes the sounds these tests play; the audio has no device, so only Update moves the time
@@ -132,4 +135,31 @@ TEST_CASE("Samples that wait to play change sides with their sound")
     CHECK(Played[1] == doctest::Approx(0.0f));
     Panned.Reset();
     SDL_DestroyAudioStream(Source);
+}
+
+TEST_CASE("Held sounds wait on the device and go on afterwards")
+{
+    // SDL's dummy device takes the samples as fast as speakers do, and nobody hears them
+    SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
+    MSession Session;
+    MAudio Audio;
+    Audio.Initialize(Session);
+    SDL_ResetHint(SDL_HINT_AUDIO_DRIVER);
+    REQUIRE(Audio.HasDevice());
+
+    // The last tenth of a second is still there after three times as long
+    Audio.SetHeld(true);
+    const FSoundHandle Handle = Audio.Play(FAudioTest::MakeSound());
+    Audio.Seek(Handle, 0.9f);
+    FSystem::Sleep(0.3);
+    Audio.Update(0.0f);
+    CHECK(Audio.IsPlaying(Handle));
+
+    Audio.SetHeld(false);
+    for (int32 Attempt = 0; Attempt < 100 && Audio.IsPlaying(Handle); ++Attempt)
+    {
+        FSystem::Sleep(0.05);
+        Audio.Update(0.0f);
+    }
+    CHECK_FALSE(Audio.IsPlaying(Handle));
 }

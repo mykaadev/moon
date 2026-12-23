@@ -126,6 +126,8 @@ Application.SetUserSetting("audio.MusicVolume", "0.5");
 
 The sounds of the world hold while the game pauses, and continue when it goes on. `SetMuted(true)` stops them and prevents new ones.
 
+While the window is minimized, the game runs no frames, and all sounds hold, also the music. They continue where they were when the window is back.
+
 ### Change a sound that plays
 
 | Call | Meaning |

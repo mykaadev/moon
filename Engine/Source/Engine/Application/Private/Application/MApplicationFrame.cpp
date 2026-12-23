@@ -108,8 +108,10 @@ void MApplication::RunFrame(MApplicationClient& Client)
         return;
     }
 
-    // A minimized window shows nothing, so wait instead of spinning
-    if (Window->IsMinimized())
+    // A minimized window shows nothing, so wait instead of spinning; the sounds wait too, as loops need frames to go on
+    const bool bMinimized = Window->IsMinimized();
+    Session.GetSubsystem<MAudio>().SetHeld(bMinimized);
+    if (bMinimized)
     {
         FSystem::Sleep(0.01);
         Clock.Skip();

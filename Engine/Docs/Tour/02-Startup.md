@@ -106,6 +106,6 @@ This is the game class of a project that writes none. It has the same functions 
 
 <!-- stop {"id": "frame", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::RunFrame(", "to": null, "mark": ["PumpEvents(", "RunPhase(EFramePhase::BeginFrame", "RunFixedSteps(Client", "UpdateFrame(Client", "RenderFrame(Client", "Renderer->EndFrame"], "checked": "344d1bd58127"} -->
 
-One frame reads the input, runs the fixed steps, updates the game, and draws the picture. Session subsystems with a frame phase run at three points of it, with real time. The input updates its actions in the first. While the window is minimized, the engine waits and draws nothing. The first frame ends the splash and shows the window.
+One frame reads the input, runs the fixed steps, updates the game, and draws the picture. Session subsystems with a frame phase run at three points of it, with real time. The input updates its actions in the first. While the window is minimized, the engine waits, draws nothing and holds the sounds. The first frame ends the splash and shows the window.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp`](../../Source/Engine/Application/Private/Application/MApplicationFrame.cpp)

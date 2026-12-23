@@ -48,6 +48,9 @@ public: // Functions
     /** Holds the sound of Handle where it is, or lets it go on */
     void SetPaused(FSoundHandle Handle, bool bPaused);
 
+    /** Holds every sound where it is while the application runs no frames, or lets them go on */
+    void SetHeld(bool bInHeld);
+
     /** Changes how loud the sound of Handle plays, from 0 to 1 */
     void SetVolume(FSoundHandle Handle, float Volume);
 
@@ -186,6 +189,9 @@ private: // Variables
 
     /** True when this object started SDL's audio, so it stops it */
     bool bSubsystemStarted = false;
+
+    /** True while the device takes no samples, so every sound stays where it is */
+    bool bHeld = false;
 
     /** The sounds that play, in the order they started */
     TArray<FVoice> Voices;

@@ -367,6 +367,24 @@ void MAudio::SetPaused(FSoundHandle Handle, bool bPaused)
     }
 }
 
+void MAudio::SetHeld(bool bInHeld)
+{
+    // Without a device, only Update moves the sounds
+    if (Device == 0 || bHeld == bInHeld)
+    {
+        return;
+    }
+    bHeld = bInHeld;
+    if (bHeld)
+    {
+        SDL_PauseAudioDevice(Device);
+    }
+    else
+    {
+        SDL_ResumeAudioDevice(Device);
+    }
+}
+
 void MAudio::StopAll()
 {
     for (FVoice& Voice : Voices)
