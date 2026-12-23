@@ -164,6 +164,20 @@ If the scene has no such settings, you get the defaults of the struct.
 
 The library reads the files of a prefab at its first use, together with those of the prefabs in it. When a scene loads, it reads all the prefabs of the scene. To read a prefab before its first use, call `Prefabs.GetProblem(RockPrefab)` when the level starts. It returns the reason when the prefab cannot load.
 
+When the prefab has a Collider 3D with the shape `Mesh`, the 3D physics reads the model and builds its collision at the first spawn. For a model of 200,000 triangles, this takes about 0.14 seconds. To do it when the level starts:
+
+```cpp
+MPhysics3D* const Physics = GetWorld().FindSubsystem<MPhysics3D>();
+MWorld* const Rock = Prefabs.GetWorld(RockPrefab);
+if (Physics != nullptr && Rock != nullptr)
+{
+    const TArray<MEntity> Entities = Rock->GetAuthoredEntities();
+    Physics->Prepare(Entities);
+}
+```
+
+The physics keeps the collision until the world ends, so call it again after `ResetWorld`. For many prefabs, put their entities in one array and call `Prepare` once: the models then build side by side.
+
 ## Reference
 
 ### Files

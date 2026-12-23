@@ -62,6 +62,33 @@ TEST_CASE(
     CHECK(Test.Physics.GetShapeCount(Gate) == 1);
 }
 
+TEST_CASE("The collision that a prefab's entities need is there before the first copy of it is made")
+{
+    // The rock of a prefab is in a world of its own, which takes no steps
+    const FAssetId Mesh = FAssetId::New();
+    const MPhysics3DTest Test;
+    Test.Loader->Acquire(Mesh);
+    Test.Loader->AddMeshData(Mesh, MPhysics3DTest::MakeBoxes({FVector(0.0f, 0.0f, 0.0f)}, 50.0f));
+    const TUniquePtr<MWorld> Prefab = MWorld::Create();
+    const MEntity Pattern = Prefab->CreateEntity("Rock");
+    Pattern.SetId(FEntityId::New());
+    Pattern.AddComponent<FTransformComponent>();
+    Pattern.AddComponent(MPhysics3DTest::MakeMeshCollider(Mesh));
+    const TArray<MEntity> Entities = Prefab->GetAuthoredEntities();
+    REQUIRE(Entities.Num() == 1);
+    Test.Physics.Prepare(Entities);
+    CHECK(Test.Physics.GetBodyCount() == 0);
+
+    // With the mesh gone, only what was prepared can give a body its shape
+    Test.Loader->Release(Mesh);
+    REQUIRE_FALSE(Test.Loader->FindMeshData(Mesh).IsValid());
+    const MEntity Rock = Test.Make("Rock", FVector(0.0f, 0.0f, 0.0f));
+    Rock.AddComponent(MPhysics3DTest::MakeMeshCollider(Mesh));
+    Test.Step();
+    CHECK(Test.Physics.GetShapeCount(Rock) == 1);
+    CHECK(Test.Physics.CastRay(FVector(0.0f, 0.0f, 500.0f), FVector(0.0f, 0.0f, -500.0f)).IsSet());
+}
+
 TEST_CASE("A Mesh collider takes the art's collision pieces, each placed by its node, and the body weighs their sum")
 {
     // A box on the mesh itself, a box on a node 200 cm ahead, and a ball on a node 200 cm behind

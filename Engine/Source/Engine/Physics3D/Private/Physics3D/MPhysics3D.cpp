@@ -136,6 +136,11 @@ void MPhysics3D::OnEditUpdate(MWorld& World, float)
     }
 }
 
+void MPhysics3D::Prepare(TArrayView<const MEntity> Entities)
+{
+    Collisions->Prepare(Entities);
+}
+
 void MPhysics3D::TakeFromEntities(MWorld& World, float StepTime)
 {
     ENGINE_TRACE_SCOPE("Physics3D.Take");

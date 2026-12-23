@@ -30,6 +30,9 @@ public: // Functions
     /** In an editor's world, makes, changes and removes bodies to follow entities, without a step */
     void OnEditUpdate(MWorld& World, float DeltaTime) override;
 
+    /** Reads and builds the collision that Entities' Mesh colliders need, and keeps it, so bodies made later, such as copies of a prefab, have it at once */
+    void Prepare(TArrayView<const MEntity> Entities);
+
     /** The pairs that began to touch in the last step */
     [[nodiscard]] TArrayView<const FContact3D> GetContacts() const { return Contacts; }
 
