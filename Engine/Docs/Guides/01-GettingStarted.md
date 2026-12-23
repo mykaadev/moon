@@ -4,7 +4,7 @@
 
 In this guide, you build moon and play a sample game. You need about half an hour, and most of it is the computer's work.
 
-The thirteen guides are one course. From guide 2 to guide 11, you make *CoinPilot*, a small 2D game. The player flies a ship and collects coins.
+The twelve guides are one course. From guide 2 to guide 11, you make *CoinPilot*, a small 2D game. The player flies a ship and collects coins.
 
 ## Before you start
 
@@ -43,7 +43,7 @@ If the build stops, its window stays open. Read the last lines: usually the netw
 2. Select **Development**. This is the usual type of build: fast, and with the tools to find mistakes.
 3. Click **Build and Play Game**.
 
-The **Output** area shows the build. Then the game opens:
+The **Output** area shows the build. Then the game opens, and the Launcher closes:
 
 ![A small blue figure in a green valley, with a rocket on its left and two huts on its right](Images/Guide-Playground.png)
 
@@ -51,9 +51,11 @@ The **Output** area shows the build. Then the game opens:
 5. Go to the rocket and press `E` to get in. Hold `Space` to fly up, and press `R` to fly home.
 6. Press `Escape` to leave.
 
+To open the Launcher again, double-click `LaunchMoon.bat`.
+
 ## Result
 
-You have a Launcher and a game that runs. Your computer is ready for the rest of the course.
+You have a Launcher, and you played a game. Your computer is ready for the rest of the course.
 
 ## Next
 

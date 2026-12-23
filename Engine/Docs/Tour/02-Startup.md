@@ -26,7 +26,7 @@ A game starts in four steps: read the project, create the application, create th
 
 <!-- stop {"id": "desc", "file": "Engine/Source/Programs/Game/Private/GameProgram.cpp", "from": "TResult<FApplicationDesc> MakeProjectApplicationDesc", "to": null, "mark": ["FProjects::LoadDescriptor", "ContentDirectory =", "StartupScene =", "FApplicationCommandLine::Apply"], "checked": "ad2940895ebf"} -->
 
-This function turns the project file into settings: the title, the content folder, the first scene, the file with the keys, and the folder for saved games. The command line comes last, so it can change each of them.
+This function turns the project file into settings: the title, the content folder, the first scene, the file with the keys, and the folder for saved games. The command line comes last, so it can change some of them, such as the first scene and the size of the window.
 
 [`Engine/Source/Programs/Game/Private/GameProgram.cpp`](../../Source/Programs/Game/Private/GameProgram.cpp)
 
@@ -50,7 +50,7 @@ The engine opens the window, starts the Vulkan renderer and the interface, and s
 
 <!-- stop {"id": "project", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartProject()", "to": null, "mark": ["MAssetRegistry::Create", "WatchFiles", "StartSession();", "ResetWorld();"], "checked": "db529cb3ff56"} -->
 
-The engine finds the assets of the project and of its modules, and starts the session. StartSession seeds the session with the application's own objects, such as the jobs and the assets. Then the session makes its registered subsystems, such as the audio, and initializes them, and they find those objects through the session. The world comes last because it uses the registered types and the session.
+The engine finds the assets of the project and of its modules, and starts the session. StartSession seeds the session with the application's own objects, such as the jobs and the assets. Then the session makes its registered subsystems, such as the audio, and initializes them, and they find those objects through the session. The world comes after them because it uses the registered types and the session.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
 

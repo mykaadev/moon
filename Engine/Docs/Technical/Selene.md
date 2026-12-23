@@ -49,7 +49,7 @@ A part gets simpler when that changes the picture by less than about one pixel. 
 | `1` | The default. Outlines look the same, and fine shading can change a little |
 | `2` and more | Fewer triangles, and you can see the changes |
 
-Shadows use the detail of the camera, so a mesh and its shadow have the same shape.
+Shadows pick their own detail: a mesh may stray from its full shape by about one point of the [shadow map](Shadows.md#how-it-works), which is about as wide as a pixel. With `0`, shadows have the full shape too.
 
 `show clusterlevels` gives each cluster the color of its level. `show detailerror` shows how many pixels it is away from the full mesh. See [View Modes](Views.md#cluster-levels).
 
@@ -64,59 +64,25 @@ If the model file has simpler copies made by hand, such as `Rock_LOD1`, the engi
 
 ## What it gives and what it costs
 
-Measured with the scenes of the [Sandbox](../../../Projects/Sandbox/README.md), at 1280 x 720 on an RTX 3050 Laptop, in a Development build. The columns show the same mesh drawn whole, as the engine could do before Selene drew every mesh, with clusters but always the full detail (`r.DetailError 0`), and with clusters that get simpler (the default).
+Selene helps the most when:
 
-"Culling" is the time to find what shows. Nothing moves in these scenes, so their [shadows](Shadows.md#what-costs-time) are not drawn again and take under 0.1 ms. The graphics chip runs slower when it has little to do, so times near 1 ms change by up to a quarter from run to run. These tables are older than the [visibility buffer](Renderer.md#how-a-pixel-gets-its-light), which has its own. They are also older than the rule that a rough surface keeps its small triangles longer. With it, the default draws 0.48 million triangles in `Clusters` and 1.25 million in `GiantRocks`. The count in `SmallMeshes` stays the same. The times have not been measured again on a quiet computer.
+- **Meshes are far away.** A mesh with many triangles that is only a few pixels large costs only its simplest clusters.
+- **Large meshes are close by.** Most of their clusters are out of view, behind other things, or show their backs.
+- **A scene has many copies of a detailed mesh.** The cost grows much slower than the number of triangles in the scene. It does grow: each far mesh still needs at least one cluster, and each one is tested on its own.
 
-**`Selene/Clusters`**: 24 cliffs of 130,000 triangles, close to the camera and in front of each other.
+Two things keep the tests cheap. Blocks of clusters help large meshes close by, where most clusters are out of view. Testing small meshes together helps scenes with thousands of far meshes.
 
-| | Whole | Full detail | Default |
-| --- | --- | --- | --- |
-| Triangles in the picture | 3.17 million | 0.59 million | 0.35 million |
-| Whole frame on the GPU | **2.17 ms** | **1.32 ms** | **1.38 ms** |
-
-Here the simpler clusters bring nothing: the time goes into the pixels, not into the triangles.
-
-**`Selene/SmallMeshes`**: 10,000 boulders of 2,000 triangles, most of them only a few pixels large.
-
-| | Whole | Full detail | Default |
-| --- | --- | --- | --- |
-| Triangles in the picture | 20.3 million | 14.1 million | 1.3 million |
-| Whole frame on the GPU | **7.54 ms** | **6.05 ms** | **1.32 ms** |
-
-**`Selene/ClusterField`**: copies of a rock with a million triangles, on a square kilometer. Drawn whole, this scene is far too much for the GPU.
-
-| Copies | Triangles in the scene | Triangles in the picture | Culling | Whole frame on the GPU |
-| --- | --- | --- | --- | --- |
-| 250 | 250 million | 0.10 million | 0.06 ms | 0.82 ms |
-| 1,000 | 1 billion | 0.22 million | 0.06 ms | 0.81 ms |
-| 4,000 | 4 billion | 0.70 million | 0.09 ms | 1.31 ms |
-| 16,000 | 16 billion | 2.59 million | 0.36 ms | 3.36 ms |
-| 40,000 | 40 billion | 6.08 million | 0.81 ms | 6.92 ms |
-
-The cost grows much slower than the scene, but it does grow. Each far rock still needs at least one cluster of about 100 triangles, and each one is tested on its own.
-
-**`Selene/GiantRocks`**: 64 of the same rocks, five times as large, with the camera between them. The frame takes 1.17 ms for 0.41 million triangles in the picture.
-
-Two things keep the tests cheap. Each was measured on its own when it was made, as the whole frame on the GPU, before shadows had pages:
-
-| | `GiantRocks` | `SmallMeshes` | 40,000 copies in `ClusterField` |
-| --- | --- | --- | --- |
-| Each cluster and each mesh alone | 1.67 ms | 1.58 ms | 11.4 ms |
-| Blocks of clusters first | 1.28 ms | 1.57 ms | 8.63 ms |
-| And small meshes tested together | 1.31 ms | 1.19 ms | 7.63 ms |
-
-Blocks help large meshes close by, where most clusters are out of view. Testing small meshes together helps scenes with thousands of far meshes. The first step in `ClusterField` is mostly a better rock: its seams were closed at the same time, so its far copies use fewer triangles.
+When most time goes into the pixels and not into the triangles, simpler clusters bring little.
 
 Selene helps less, or not at all, when:
 
-- **The mesh is small or simple.** Culling its clusters costs about as much as drawing them. In `Selene/Shapes`, with six meshes near the camera, the frame takes from 0.7 to 1.0 ms with clusters and without them. There is no clear difference. A part of a mesh with up to 128 triangles is one cluster, and draws without the tests for clusters.
-- **Everything shows, close to the camera.** Then all of the full mesh is drawn, and the tests come on top. See `Shadows/MovingCasters` for such a scene.
-- **The surface is very rough.** The triangles of a cluster then face many ways, so few clusters show only backs. In `Selene/Clusters` this skips one cluster in sixty.
+- **The mesh is small or simple.** Culling its clusters costs about as much as drawing them. A part of a mesh with up to 128 triangles is one cluster, and draws without the tests for clusters.
+- **Everything shows, close to the camera.** Then all of the full mesh is drawn, and the tests come on top.
+- **The surface is very rough.** The triangles of a cluster then face many ways, so few clusters show only backs.
 
-It also takes space. The simpler clusters add about as many triangles as the full mesh has, so the index buffer is twice as large. Each cluster takes 48 bytes, each group 32 bytes and each block 48 bytes. The cooked file of a cliff is 8.0 MB, and was 6.3 MB without simpler clusters. Each cluster that a view could draw needs 24 bytes of room.
+It also takes space. The simpler clusters add about as many triangles as the full mesh has, so the index buffer is about twice as large. Each cluster takes 48 bytes, each group 32 bytes and each block 48 bytes. The cooked file of a mesh gets larger too. Each cluster that a view could draw needs 24 bytes of room.
 
-Cooking takes longer: about 4 seconds for a mesh with a million triangles.
+A mesh with more triangles takes longer to cook.
 
 ## Settings
 
@@ -149,19 +115,13 @@ With a perspective camera, steps 2 to 5 run two times, as for whole meshes. The 
 
 A cluster's cone is tested in the space of its mesh, so it is right for a mesh that is stretched or mirrored.
 
-**Why neighbors share a draw.** Three ways to draw the visible clusters were measured, on the shadows of `Selene/Clusters` at full detail, when these were still drawn whole in each frame. Without clusters they take 2.25 ms:
-
-| Way | Shadows |
-| --- | --- |
-| A draw for each cluster, with shared corners | 1.95 ms |
-| One draw for all clusters, with three corners for each triangle | 1.77 ms |
-| A draw for each row of neighbors, with shared corners | **1.48 ms** |
+**Why neighbors share a draw.** A draw for each cluster means many draws. One draw for all clusters needs three corners for each triangle, because corners cannot be shared. A draw for each row of neighbors shares the corners and needs few draws. The engine draws them this way.
 
 The code is in `FVulkanClusters`, beside the other passes of the [renderer](Renderer.md).
 
 ## Limits
 
-- A mesh never gets simpler than its last cluster, about 100 triangles. Thousands of meshes that are only a few pixels large still cost that much each.
+- A mesh never gets simpler than its last cluster, which has up to 128 triangles. Thousands of meshes that are only a few pixels large still cost that much each.
 - The border between two materials of a mesh stays detailed. A mesh with many small materials gets less simple.
 - These draw without clusters: a part of up to 128 triangles, a mesh whose [round edges](Rendering3D.md) keep their size when it is stretched, and what does not fit in `r.MostClusters`.
 - **Zip Project** puts the cooked meshes in the zip. If you copy a game by hand, copy `Intermediate/Cooked` too. Without it the game cuts its meshes each time it loads them.

@@ -67,20 +67,20 @@ A setting can have a value in many places. The last one in this table wins:
 | --- | --- | --- |
 | Default | Your code | All |
 | Project | `Config/Project.ini` | The whole team |
-| Platform | `Config/Platforms/Linux.ini` or `Windows.ini` | All who run on this system |
+| Platform | `Config/Platforms/Windows.ini` | All who run on this system |
 | User | A file on your computer | You only. Shipping builds and automated runs do not read it |
 | Command line | `-r.VSync=false` | This run only |
 | Console | Typed in the console | This run only |
 
-The file of the user layer is in `~/.local/share/Engine/Settings/` on Linux and `%APPDATA%\Engine\Settings\` on Windows. The game and its editor have different files, such as `Playground.ini` and `PlaygroundEditor.ini`.
+The file of the user layer is in `%APPDATA%\Engine\Settings\`. The game and its editor have different files, such as `Playground.ini` and `PlaygroundEditor.ini`.
 
 ## Add your own setting
 
 Put the settings of a module in one struct, and mark each one with `Setting`. Give the struct a `Prefix` and a `Section`, and register it in `Register` of the module. Each member becomes a setting with the name `<Prefix>.<Member>`, and its `Tooltip` is its description. A `bool` member keeps its `b` out of the name, so `bVSync` is `r.VSync`:
 
 ```cpp
-#include "Modules/MRegistries.h"
-#include "Settings/MSettings.h"
+// In a header, such as FSpawnSettings.h
+#include "CoreMinimal.h"
 
 struct FSpawnSettings final
 {
@@ -91,6 +91,10 @@ struct FSpawnSettings final
     float SpawnRate = 10.0f;
 };
 
+// In the .cpp file of the module
+#include "Modules/MRegistries.h"
+#include "Settings/MSettings.h"
+
 void Register(MRegistries& Registries) override
 {
     Registries.GetRegistry<MSettings>().Register<FSpawnSettings>();
@@ -100,6 +104,8 @@ void Register(MRegistries& Registries) override
 The settings keep the values of the struct up to date. A session subsystem reads them in its `Initialize`, and again in `OnSettingsChanged`, which runs after each change:
 
 ```cpp
+#include "World/MSession.h"
+
 void MSpawner::Initialize(MSession& Session)
 {
     Settings = &Session.GetSubsystem<MSettings>().GetSettings<FSpawnSettings>();
@@ -107,7 +113,10 @@ void MSpawner::Initialize(MSession& Session)
 
 void MSpawner::OnSettingsChanged(const FStructInfo& Struct)
 {
-    if (&Struct == &FReflection::GetStruct<FSpawnSettings>()) { ... }
+    if (&Struct == &FReflection::GetStruct<FSpawnSettings>())
+    {
+        // Settings has the new values here
+    }
 }
 ```
 
@@ -121,6 +130,7 @@ A setting can be a `bool`, an `int32`, a `float`, an `FString` or an enum. `Sect
 | `Tooltip("...")` | One line of help. Each setting needs one |
 | `ReadAtStart` | Read the value one time, at the start. The console cannot change it |
 | `Cheat` | Shipping builds always use the default |
+| `Preference` | A person's own choice. **Edit > Settings** shows it in the Editor group and saves it in the user file. The settings of one section are all preferences, or none are |
 
 For one value that only the console uses, register a single setting. It gives a `TSetting` handle. Read it with `Get()`:
 
@@ -138,6 +148,8 @@ A single setting with `bPreference` set to true is a person's own choice, such a
 Register a command when the game starts, and remove it when the game stops. The editor starts and stops your game each time that you play, and two commands cannot have the same name.
 
 ```cpp
+#include "Console/MConsole.h"
+
 void MMyGame::OnStart(MApplication& Application)
 {
     FConsoleCommandDesc GiveOre;
@@ -191,7 +203,11 @@ Settings are for single values. For the values that make your game, such as its 
 
 ```cpp
 const TResult<FMyGameSettings> Settings = Application.ReadGameSettings<FMyGameSettings>();
-ENGINE_RETURN_IF_ERROR(Settings);
+if (Settings.IsError())
+{
+    FLog::Error(LogGame, "{}", Settings.GetError().Message);
+    return;
+}
 ```
 
 ## Reference
@@ -249,8 +265,8 @@ Each area is a settings struct of the module that owns it: `FRenderSettings`, `F
 | `-Screenshot=File.png` | Save the last frame. Needs `-ExitAfterFrames` |
 | `-Offscreen` | Run without a window |
 | `-Size=1920x1080` | Open the window with this width and height |
-| `-Benchmark=30` | Measure the game for this number of seconds. Refer to [Profiling](Profiling.md) |
-| `-BenchmarkReport=File` | Write the result of the benchmark to this file |
+| `-Benchmark=30` | Measure the game for this number of seconds. Without a number, 30. Refer to [Profiling](Profiling.md) |
+| `-BenchmarkReport=File` | Write the result of the benchmark to this file. Needs `-Benchmark` |
 | `-Golden=File` | Do a picture test. `-GoldenOutput=Folder` selects where the pictures go |
 | `-Validation` | Check the calls to the graphics card. Debug builds always do this |
 | `-ShowPanels=Id,Id` | Open these tool panels |

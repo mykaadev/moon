@@ -21,11 +21,13 @@ None of them knows what your game makes. They give you numbers, points and place
 A noise gives a smooth random value from -1 to 1 at each place. Keep the settings of each field as a property, so that you can tune it in the editor:
 
 ```cpp
+// In the header
 #include "Noise/Library/FNoise.h"
 
 MPROPERTY(EditAnywhere)
 FNoiseSettings Height;
 
+// In the .cpp file
 const float Value = FNoise::Sample(Height, Seed, FVector2(X, Y)); // X and Y in centimeters
 ```
 
@@ -52,9 +54,13 @@ A noise settings struct can also be a data file, so that several generators shar
 A noise value is rarely the height that you want. To shape it, give it to a curve, such as flat plains below 0 and steep mountains above 0.5:
 
 ```cpp
+// In the header
+#include "Math/FCurve.h"
+
 MPROPERTY(EditAnywhere)
 FCurve HeightByNoise = FCurve::MakeLine(-1.0f, 0.0f, 1.0f, 5000.0f);
 
+// In the .cpp file
 const float Ground = HeightByNoise.Evaluate(FNoise::Sample(Height, Seed, Location));
 ```
 
@@ -98,6 +104,9 @@ const float Here = Heights.Sample(FVector2(1234.0f, 567.0f)); // Blends the four
 `FFieldImages` makes a picture of a field: `FromValues` in grays, `FromIndices` in a color for each index, and `FromNoise` for a noise settings struct. Save it with `FImageFile::SavePng` to look at it while you tune:
 
 ```cpp
+#include "Fields/Library/FFieldImages.h"
+#include "Images/Library/FImageFile.h"
+
 (void)FImageFile::SavePng("Saved/Height.png", FFieldImages::FromValues(Heights, 0.0f, 5000.0f));
 ```
 
@@ -115,7 +124,7 @@ const float Values[] = {Temperature, Wetness, Height};
 const int32 Biome = FParameterPick::Pick(Climates, Values);
 ```
 
-A choice only takes room from its neighbors, so you can add one without moving the others far away. A value outside a choice's stretches is as far from it as the gaps add up to. An `Offset` makes a choice farther from every place, so it becomes rarer where it borders others.
+A choice only takes room from its neighbors, so you can add one without moving the others far away. The farther a value lies outside a choice's stretches, the farther the choice is. An `Offset` makes a choice farther from every place, so it becomes rarer where it borders others.
 
 To blend the edges, such as the color of the grass, use `FParameterPick::Blend(Climates, Values, Softness)`. It gives the choices near the place and their shares, which add up to 1. A larger `Softness` makes wider edges.
 
@@ -197,7 +206,7 @@ for (const FPlacementSite& Site : FPlacementGrid::FindSites(Villages, Seed, Worl
 }
 ```
 
-A finite world asks for all its starts at once. An endless world asks only near the player, and gets the same starts. Give each kind of thing its own `Salt`. `Chance` leaves some squares without a start, and `Centered` keeps starts nearer the middle of the free part of their squares.
+A finite world asks for all its starts at once. An endless world asks only near the player, and gets the same starts. Give each kind of thing its own `Salt`. `Chance` leaves some squares without a start, and `Spread` set to `Centered` keeps starts nearer the middle of the free part of their squares.
 
 ### Make a world region by region
 
@@ -227,6 +236,8 @@ A piece has a box of room that it takes, sockets where other pieces join it, and
 ```cpp
 #include "Assembly/Library/FAssembly.h"
 #include "Assembly/Library/FAssemblyPrefabs.h"
+#include "DataFiles/MDataLibrary.h"
+#include "Prefabs/MPrefabLibrary.h"
 
 const FPieceSet* const Village = Data->Find<FPieceSet>(VillageSet);
 const FPieceSet Pieces = FAssemblyPrefabs::Resolve(*Village, Prefabs); // Reads the sockets of prefab pieces
@@ -240,7 +251,7 @@ for (const FAssemblyPlacedItem& Item : FAssembly::GetItems(Pieces, Result)) // T
 }
 ```
 
-`Data` is the `MDataLibrary` and `Prefabs` the `MPrefabLibrary`, both from `GetWorld().FindSubsystem<T>()`. A pool's `Fallback` names a pool that closes its sockets where the structure is as deep as it may grow, or where none of its own pieces fits, such as dead ends for streets. `Weight` makes a piece more common than the others of its pool, and `MaxCount` limits how many of it one structure has.
+`Data` is the `MDataLibrary*` from `GetWorld().FindSubsystem<MDataLibrary>()`. `Prefabs` is the `MPrefabLibrary&` from `*GetWorld().FindSubsystem<MPrefabLibrary>()`. A pool's `Fallback` names a pool that closes its sockets where the structure is as deep as it may grow, or where none of its own pieces fits, such as dead ends for streets. `Weight` makes a piece more common than the others of its pool, and `MaxCount` limits how many of it one structure has.
 
 | Limit | Default | Effect |
 | --- | --- | --- |

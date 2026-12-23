@@ -45,6 +45,7 @@ A **style** is a font, a size and a color with a name. A **widget** file is a sc
 ![The widget editor with one text at the top left of the screen, and its fields on the right](Images/Guide-Score.png)
 
 The editor saves each change. The code will replace `{Coins}` with a number.
+
 ## 3. Show it
 
 A project can have a class for the game itself. It starts with the game, and it can draw on the screen.

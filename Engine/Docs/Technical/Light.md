@@ -43,7 +43,7 @@ If a lamp has no visible effect in daylight, it is correct: the sun is much brig
 
 ### Make a material shine
 
-Give the material an emissive color in the model file. Bloom adds a soft glow around it.
+Give the material an emissive color in the model file, or set `EmissiveStrength` in a [material of your own](Rendering3D.md#give-a-mesh-another-material). Bloom adds a soft glow around it.
 
 An emissive material does not light the things near it. If you need that, add a Point Light.
 
@@ -83,7 +83,7 @@ The tonemapper fits a wide range of light into the colors of the screen. Set `Ex
 | `Color` | white | The color |
 | `bCastShadows` | true | Casts shadows. See [Shadows](Shadows.md) |
 
-Only the brightest Directional Light in a scene has an effect.
+Only the brightest Directional Light in a scene has an effect. In a scene with a [Sky](Sky.md), it is the one on the entity of the Sky. While that sun is down, a [moon](Sky.md#add-stars-and-a-moon) lights the scene.
 
 ### Sky Light
 
@@ -152,7 +152,7 @@ To compare or turn off lights, open **Window > Debug > Lights**. Each light of t
 
 ## Limits
 
-- Only the sun casts shadows. Lamps and the sky shine through walls.
+- Only the sun casts shadows, and at night the moon of a [Sky](Sky.md). Lamps and the light of the sky shine through walls.
 - A view shows at most 4096 lamps, and at most 256 reach one place. The nearest ones win. See [Use many lamps](Rendering3D.md#use-many-lamps).
 - Light does not bounce from one surface to another.
 

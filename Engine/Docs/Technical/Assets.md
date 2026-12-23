@@ -16,7 +16,7 @@ Type = "Mesh"
 #~ data
 ```
 
-`Content` holds only `.asset` files, so the id can never be lost or split from its asset. The **Import** button keeps the path of the file you imported in `Source`, to import it again later.
+The id and the asset are in one file, so the id can never be lost or split from its asset. An asset that you import with **Import…** also keeps the path of its file, as `Source`. After you change that file, the command `asset.reimport` imports it again. An asset made from a file in `Content` has no `Source`.
 
 A module can bring assets too. They are in a folder with the name of the module, and you can use them but not change them. Refer to [Modules](Modules.md#give-a-module-its-own-assets).
 
@@ -26,6 +26,7 @@ Give your behavior or component a property. The engine then shows a list in **De
 
 ```cpp
 #include "Assets/FAssetId.h"
+#include "Assets/FAssetsAssetTypes.h"
 
 MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Mesh))
 FAssetId CrateMesh;
@@ -56,6 +57,8 @@ An id is all that most code needs. The next table shows how to load each type.
 Most of these functions return a `TResult`, because the file can be missing or incorrect. Check it before you use the value:
 
 ```cpp
+#include "Prefabs/MPrefabLibrary.h"
+
 const TResult<MEntity> Crate = Application.GetSubsystem<MPrefabLibrary>().Instantiate(World, CratePrefab);
 if (Crate.IsError())
 {
@@ -68,7 +71,7 @@ if (Crate.IsError())
 | Type | Imported from | What it is |
 | --- | --- | --- |
 | `Texture` | `.png` | An image. See [2D Rendering](Rendering.md#cut-a-texture-into-pieces) to cut it into sprites |
-| `Mesh` | `.glb`, `.gltf` | A 3D model with its materials |
+| `Mesh` | `.glb`, `.gltf` | A 3D model with its materials. A `.gltf` must hold all its data itself; if other files hold a part of it, export one `.glb` |
 | `Material` | `.material` | The look of a surface. See [3D Rendering](Rendering3D.md#give-a-mesh-another-material) |
 | `Sound` | `.wav`, `.ogg` | A sound or music |
 | `Font` | `.ttf` | A font |
@@ -78,6 +81,7 @@ if (Crate.IsError())
 | `Widget` | `.widget` | A screen of game UI |
 | `Style` | `.style` | The fonts and colors of game UI |
 | `Flipbook` | `.flipbook` | A sprite animation. See [2D Rendering](Rendering.md#play-an-animation) |
+| `TerrainSculpt` | made in the editor | What the brushes changed on a [terrain](Terrain.md) |
 | `Data` | `.toml` | Your own data |
 
 Each type belongs to the module that loads it. The module registers the type in `MAssetTypes` and keeps its name as a constant, such as `FAudioAssetTypes::Sound` or `FAssetsAssetTypes::Texture`. Code and the `AssetType` marker use the constant, so a misspelled type does not compile. Include the header of the constant, such as `Audio/FAudioAssetTypes.h`.
@@ -85,6 +89,9 @@ Each type belongs to the module that loads it. The module registers the type in 
 A module that loads a new type registers it in the `Register` of its `F<Module>AssetTypes`, which the module's `Register` calls:
 
 ```cpp
+#include "Assets/MAssetTypes.h"
+#include "Audio/FAudioAssetTypes.h"
+
 FAssetTypeDesc SoundDesc;
 SoundDesc.Name = FAudioAssetTypes::Sound;
 SoundDesc.Extensions = {"wav", "ogg"};
@@ -102,6 +109,9 @@ The icon, hue, tone and summary are how the **Content Browser** and the tab of a
 An open asset shows a preview and its facts. For more, an editor module gives the type an editor of its own: a class made from `MAssetEditor`, registered in `MAssetEditors`:
 
 ```cpp
+#include "AssetEditors/MAssetEditor.h"
+#include "EditorRegistries/MAssetEditors.h"
+
 FAssetEditorDesc Desc;
 Desc.Type = FQuestAssetTypes::Quest;
 Desc.Create = [](MEditorContext& Editor, FAssetId Asset) -> TUniquePtr<MAssetEditor>
@@ -111,11 +121,13 @@ Desc.Create = [](MEditorContext& Editor, FAssetId Asset) -> TUniquePtr<MAssetEdi
 Registries.GetRegistry<MAssetEditors>().Register(MoveTemp(Desc));
 ```
 
-`DrawView` draws the asset, and `DrawFields` draws the fields beside it. The tab saves a change when the field is let go.
+`DrawView` draws the asset, and `DrawFields` draws the fields beside it. The tab saves a change when the field is let go. Your class must also have `Read`, which reads the asset again, `HasChange`, which tells if there is a change to save, and `Save`, which writes it to the file.
 
 To let people change many assets of the type at once in **Shared Properties**, tell the editor how to read and write their values. Register this in `MAssetValues`:
 
 ```cpp
+#include "EditorRegistries/MAssetValues.h"
+
 FAssetValuesDesc Desc;
 Desc.Type = FQuestAssetTypes::Quest;
 Desc.Read = &FQuestValues::Read;         // The values of one asset, as a reflected struct
@@ -152,6 +164,8 @@ The tab shows the values of the file beside a table of all your items. You can c
 Your game reads a file through `MDataLibrary`:
 
 ```cpp
+#include "DataFiles/MDataLibrary.h"
+
 // In a behavior, with MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Data)) FAssetId Item;
 if (const FItem* const Values = GetWorld().FindSubsystem<MDataLibrary>()->Find<FItem>(Item))
 {
@@ -213,7 +227,7 @@ The window keeps its assets when you select others, so you can drag an asset fro
 
 ### Rename, move or delete an asset
 
-All of these work in the **Content Browser**, on one asset, on several, and on a folder:
+These work in the **Content Browser**. You can move, copy and delete several assets at once, and rename one at a time. A folder can be renamed, dragged onto a different folder, and deleted:
 
 | To do this | Do this |
 | --- | --- |
@@ -242,7 +256,7 @@ Export a `.glb` file from your 3D program. The engine converts its axes and unit
 | Name | Purpose |
 | --- | --- |
 | `COL_Box_`, `COL_Sphere_`, `COL_Capsule_` or `COL_Hull_` at the start | A shape for collision. See [3D Physics](Physics3D.md) |
-| `_LOD1` to `_LOD7` at the end | A simpler version that the engine draws from far away |
+| `_LOD1` to `_LOD9` at the end | A simpler copy for far away. The engine leaves it out, because it makes simpler copies itself |
 | `PART_` at the start | A part that moves separately, such as a wheel |
 
 ### Load without a pause
@@ -250,6 +264,9 @@ Export a `.glb` file from your 3D program. The engine converts its axes and unit
 `LoadTexture` waits until the file is loaded, which can stop the game for a moment. To load in the background, request the texture first:
 
 ```cpp
+#include "Rendering/MRenderAssets.h"
+#include "Rendering/MTexture.h"
+
 MRenderAssets& Assets = Application.GetSubsystem<MRenderAssets>();
 Assets.RequestTexture(Id);
 
@@ -265,6 +282,7 @@ A game can paint its own images while it runs, such as a map that shows where th
 
 ```cpp
 #include "Assets/MAssetLoader.h"
+#include "Terrain/Components/TerrainComponents.h"
 
 MAssetLoader& Loader = *GetWorld().FindSubsystem<MAssetLoader>();
 
@@ -278,6 +296,8 @@ Loader.Acquire(MapId);
 ENGINE_RETURN_IF_ERROR(Loader.AddImage(MapId, MoveTemp(Map)));
 GetEntity().EditComponent<FTerrainComponent>().ColorMap = MapId;
 ```
+
+`ENGINE_RETURN_IF_ERROR` needs a function that returns a `TResult`. In a function that returns nothing, such as `OnStart`, check `IsError()`. See [errors](CoreTypes.md#an-operation-that-can-fail).
 
 To change a part of it later, give the new pixels and the place of their top left corner. Pixels outside the image are left out, so a brush can reach past the border:
 
@@ -320,7 +340,7 @@ A game needs some assets that belong to no entity, such as its first menu. Put t
 
 - If the head of one `.asset` file is incorrect, the project does not start. The message lists each problem.
 - An `.asset` file whose type no linked module registers keeps its asset under that raw type name, with one warning per type. The asset is listed and found, and `asset.*` commands save its file back unchanged.
-- You cannot rename, move or delete the scene that is open.
+- You cannot rename, move or delete the scene that is open. For a scene or prefab that is open in a tab of its own, close the tab first.
 
 ## Source
 

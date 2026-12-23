@@ -101,6 +101,8 @@ The tab of a flipbook has a timeline:
 Give the frame an **Event**, such as `Footstep`. Then listen for it in a behavior of the same entity:
 
 ```cpp
+#include "Flipbooks/Components/FlipbookComponents.h"
+
 void MHero::OnSetup()
 {
     GetEntity().FindOrAddComponent<FFlipbookEvents>().OnFrameEvent.Add(this, &MHero::OnFrameEvent);
@@ -114,6 +116,7 @@ void MHero::OnFrameEvent(const FString& Event)
     }
 }
 ```
+
 ### Control the camera
 
 A scene can have many cameras. The game uses the active camera with the highest `Priority`. Give two active cameras different priorities, because the order of a scene does not decide between equal ones.
@@ -131,6 +134,9 @@ To follow the player, set the location of the camera each frame.
 Your game class can override `OnDrawUI`. It draws over the world each frame:
 
 ```cpp
+#include "Rendering/FCameraView.h"
+#include "UI/Widgets/SUICanvas.h"
+
 void MMyGame::OnDrawUI(const SUICanvas& Canvas, const TOptional<FCameraView>& View)
 {
     Canvas.Text(FVector2(20.0f, 20.0f), "Score 1200", FColor::White());
@@ -157,6 +163,8 @@ if (View.IsSet())
 Override `OnRenderBackground` to draw behind all sprites, and `OnRender` to draw over them. Both give you an `MRenderer`:
 
 ```cpp
+#include "Rendering/MRenderer.h"
+
 void MMyGame::OnRenderBackground(MRenderer& Renderer)
 {
     Renderer.DrawWorldCircle(FVector2(0.0f, 0.0f), 500.0f, FColor::FromHex(0x202632));
@@ -171,6 +179,8 @@ void MMyGame::OnRenderBackground(MRenderer& Renderer)
 Debug shapes show what your code does, such as the path of an enemy. First, get `MDebugDraw` and add a category:
 
 ```cpp
+#include "Debug/MDebugDraw.h"
+
 if (MDebugDraw* const Debug = World.FindSubsystem<MDebugDraw>())
 {
     Debug->AddCategory(FDebugCategory("ai.paths", "AI Paths", "My Game", FColor::FromHex(0xF0AC46)));
@@ -192,7 +202,7 @@ A category is off at the start. To see it, type `show ai.paths` in the command b
 A shape stays until the next fixed step. To keep it longer, give a number of seconds as the last argument.
 A mode with `BarOrder` above 0 is also a button on the viewport's bar. Categories with `bCollision` switch together with the viewport's **Collision** toggle.
 A subsystem that shows its data in each frame, such as the colliders of the physics, overrides `AddDebugShapes(World, Debug, Alpha, Out)` instead. Each frame of the game and of the editor's viewport calls it, and draws the shapes that gameplay asked for on top. Shipping builds skip it.
-In a Shipping build `MDebugDraw` is there but empty: it has no categories and keeps no shapes. `FindSubsystem<MDebugDraw>` can still return null in a world without a session, so check the pointer.
+In a Shipping build `MDebugDraw` is there but keeps no shapes, so nothing is drawn. `FindSubsystem<MDebugDraw>` can still return null in a world without a session, so check the pointer.
 
 ## Reference
 

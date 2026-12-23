@@ -25,7 +25,7 @@ You can also open **Sandbox** in the Launcher. Press `Tab` and select a scene.
 | Developer panels | `F1` | |
 | Console | `` ` `` | |
 
-The square is only in `Input/Square`, which has no camera.
+The square is only in `Input/Square`, which has no camera. The camera stands still in the `Atmosphere` scenes, in `Materials/BlockoutColors`, in `Materials/ImageMaterial` and in `Physics2D/BouncingCrates`.
 
 ## Measure the scenes
 
@@ -50,10 +50,14 @@ The reports go into a new folder in `Saved/Benchmarks`.
 
 | Scene | What it has |
 | --- | --- |
-| `Assets/Loading` | One copy of each model. The benchmark also measures the cook, and the load from source files |
+| `Assets/Loading` | One copy of most models. The benchmark also measures the cook, and the load from source files |
 | `Assets/MeshSwap` | 6,000 objects, of which 600 change their mesh in each step |
+| `Atmosphere/Noon`, `LowSun`, `Sunset`, `Dusk`, `OpenSky` | The sky at different times of the day |
+| `Atmosphere/CloudsDay`, `CloudsSunset` | Clouds by day and at sunset |
+| `Atmosphere/NightMoon`, `NightStars`, `NightSpace` | The moon and the stars, from the ground and from space |
+| `Atmosphere/Fog...` | Fog in a valley, between walls, with and without light shafts, without a sky, and from space |
 | `Audio/SoundSwarm` | 64 sound loops, and 16 short sounds in each step |
-| `CullingAndLod/CrateField` | 10,000 crates and pillars and 1,000 spheres on a square of 400 m |
+| `CullingAndLod/CrateField` | 10,000 crates, pillars and spheres on a square of 400 m |
 | `CullingAndLod/OcclusionWall` | The same field, behind a wall |
 | `Input/Square` | A square that you move |
 | `Lights/LightField` | 1,024 point lights over 4,096 crates, seen from low above |
@@ -62,6 +66,7 @@ The reports go into a new folder in `Saved/Benchmarks`.
 | `Lights/SkyLight` | The sky light |
 | `Materials/BlockoutColors` | Each color of the Blockout module, and its grid on ramps, a ball and a turned wall |
 | `Materials/Fence` | A material with holes |
+| `Materials/ImageMaterial` | A material made of images, on a ball, a box, a cylinder and the ground |
 | `Materials/MaterialProbes` | Shapes and cards with different materials |
 | `Materials/MaterialSample` | A material with each type of image |
 | `Materials/NormalMap` | A normal image |
@@ -71,7 +76,7 @@ The reports go into a new folder in `Saved/Benchmarks`.
 | `Rendering/GlassAndWater` | Panes of glass and a pool, with things behind and in them |
 | `Rendering/LightReference` | A reference to compare light with |
 | `Rendering/SphereField` | 2,500 spheres with many triangles |
-| `Selene/ClusterField` | 4,000 copies of a rock with a million triangles, which code makes at the start. |
+| `Selene/ClusterField` | 4,000 copies of a rock with a million triangles, which code makes at the start |
 | `Selene/ClusterCulling` | Which clusters the engine skips and why, seen from the side |
 | `Selene/Clusters` | 24 cliffs of 130,000 triangles, with crates behind them |
 | `Selene/GiantRocks` | 64 large rocks with a million triangles each, with the camera between them |
@@ -89,7 +94,7 @@ The reports go into a new folder in `Saved/Benchmarks`.
 | `Terrain/PaintedMap` | A brush that paints an image made in code, on a terrain and on a ball |
 | `Terrain/RoadAndHills` | Hills, a road and painted surfaces that modifiers make |
 | `UI/NameTags` | 2,500 name tags, with 500 objects that move |
-| `Views/ViewTour` | Each debug view, one after the other |
+| `Views/ViewTour` | Many debug views, one after the other |
 | `World/Churn` | 10,000 objects, of which 500 are replaced in each step |
 
 ## Add a scene
@@ -106,6 +111,7 @@ The scene shows in the scene menu and in the benchmarks.
 | --- | --- |
 | **Stress Grid** | Puts many copies of a mesh on a grid. It can move, replace or light them, or give them bodies |
 | **Rock Field** | Makes a very detailed rock in code, and puts many copies of it on a field |
+| **Painted Map** | Paints an image made in code with a brush that goes around, and shows it on its terrain and on a ball |
 | **Sound Swarm** | Plays loops and short sounds at the copies of the grid |
 | **Name Tag Load** | Puts a name tag and a bar above copies of the grid |
 | **Camera Path** | Moves the camera during a benchmark |
@@ -140,6 +146,13 @@ The scene shows in the scene menu and in the benchmarks.
 
 | Behavior | Property | Default | Meaning |
 | --- | --- | --- | --- |
+| **Rock Field** | `Side` | 289 | Squares along the edge of each of the rock's six sides. 289 makes a million triangles |
+| | `Count` | 4000 | Rocks on the field |
+| | `Size` | 100000 cm | Side of the field |
+| | `Scale` | 1 | How many times larger than the rock each copy is, on average |
+| **Painted Map** | `Size` | 2048 | Pixels along each side of the image |
+| | `Radius` | 160 px | Radius of the brush |
+| | `bSharpPixels` | off | Shows the pixels with sharp edges |
 | **Sound Swarm** | `LoopSound`, `ShotSound` | empty | The sounds |
 | | `Loops` | 0 | Loops that play at the same time |
 | | `Shots` | 0 | Short sounds that start in each step |
@@ -160,5 +173,9 @@ Put **Sound Swarm** and **Name Tag Load** on the same entity as a **Stress Grid*
 | `Source/Sandbox/Private/Game` | The game class, the scene menu and the name tags |
 | `Source/Sandbox/Private/Behaviors` | The behaviors |
 | `Source/Sandbox/Private/Benchmarks` | The benchmark of all scenes |
+| `Source/Sandbox/Private/Commands` | A command of the project, which the editor also shows in its menus |
+| `Source/Sandbox/Private/Data` | A struct for data assets |
+| `Source/Sandbox/Private/PostProcesses` | A post process that reads the depth |
+| `Source/Sandbox/Private/Widgets` | A round gauge, as an example of your own widget |
 | `Source/Sandbox/Tests` | The tests |
 | `Content` | The [assets](Content/README.md) |

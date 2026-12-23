@@ -100,7 +100,7 @@ The viewport draws a world into an image, and the panel shows that image. During
 
 ## Your own colors
 
-<!-- stop {"id": "ui-colors", "file": "Engine/Source/Engine/UI/Private/UI/MUIContext.cpp", "from": "void MUIContext::SetUserColors(", "to": null, "mark": ["ApplyStyle();", "SaveUserColors();"], "checked": "7ae06ca9ff4b"} -->
+<!-- stop {"id": "ui-colors", "file": "Engine/Source/Engine/UI/Private/UI/MUIContext.cpp", "from": "void MUIContext::SetUserColors(", "to": null, "mark": ["ApplyStyle();", "bColorsDirty = true;"], "checked": "7ae06ca9ff4b"} -->
 
 The colors that a person picks in Settings go into the style at once, then into one small file beside their settings. Every program that draws panels reads that file when it starts, so the Launcher and Insights look the same as the editor.
 

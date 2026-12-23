@@ -20,8 +20,8 @@ The UI module puts these fonts into the program. Each file holds only the charac
 
 | Font | Characters |
 | --- | --- |
-| Inter | U+0020 to U+007E, U+00A0 to U+00FF. Dashes, quotes, bullet, ellipsis, ‹ ›, ↺, minus, ×, ▲ ▼ ▶ ◀ ▸ ▾, ✓, ✕, ⌘ ⌥ ⇧. The kerning and ligature features stay |
-| JetBrains Mono | The same as Inter, and the box drawing characters U+2500 to U+257F |
+| Inter | U+0020 to U+007E, U+00A0 to U+00FF without the soft hyphen. Dashes, quotes, bullet, ellipsis, ‹ ›, € ™, ← ↑ → ↓, ↺, minus, ▲ ▼ ▶ ◀, ✓, ⌘ ⌥ ⇧. The kerning and ligature features stay |
+| JetBrains Mono | The same as Inter with the soft hyphen but without ↺, and ▴ ▸ ▾, ✕ and the box drawing characters U+2500 to U+257F. It has no kerning or ligature features |
 | Lucide | The icons with a name in `EUIIcon`. `ChevronLeft` is `ChevronRight` mirrored in the file, and `ChevronUp` is `ChevronDown` mirrored |
 
 ## Add a character or an icon

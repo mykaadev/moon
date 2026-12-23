@@ -5,7 +5,7 @@ A terrain is a large area of ground, such as hills or the surface of a moon. You
 ## Make a terrain
 
 1. In the viewport, click the button with the mountain. This starts Terrain mode, and its panel opens on the left.
-2. Click **Create Terrain**.
+2. Set **Size** and **Points**, and click **Make a Terrain**.
 3. Drag over the ground with the left button.
 
 You can also press `Alt 2`, or type `mode.terrain` in the command bar. To stop, click the arrow at the left of the mode buttons.
@@ -18,7 +18,9 @@ Put the mouse on a button to read what it does. The panel has three parts, each 
 | **Paint** | Paint surfaces, such as sand and rock |
 | **Pieces** | Put hills, roads, caves and water on the ground. You can move them later |
 
-A new terrain is 500 m wide with a point each 2 m or so. To change this, select the terrain and set **Size** and **Resolution** in **Details**. Do this before you sculpt: the sculpt keeps the number of points that it began with.
+**Size** is the length of each side, 500 m at first. **Points** is the number of points along each side: 513 of them over 500 m give a point about each meter. The new terrain is flat and has four plain surfaces: Grass, Rock, Sand and Dirt.
+
+To change the two numbers later, select the terrain and set **Size** and **Resolution** in **Details**. Do this before you sculpt: the sculpt keeps the number of points that it began with.
 
 ## Sculpt the ground
 
@@ -51,7 +53,7 @@ Two terrains with the same **Sculpt** have the same shape. To change only one of
 ## Paint the ground
 
 1. In the Terrain panel, click **Paint**.
-2. Select a surface in the list.
+2. Select a surface in the list, or click **Add Surface** for a new one.
 3. Drag over the ground.
 
 The list shows the **Layers** of the terrain. A terrain can have 16 of them. The first one covers all ground that nothing else covers.
@@ -60,7 +62,7 @@ The list shows the **Layers** of the terrain. A terrain can have 16 of them. The
 | --- | --- |
 | **Steepest**, **Flattest** | Paint only ground whose slope is between these, in degrees. For example, paint rock only where it is steeper than 35 |
 
-**Unpaint** takes back what the brush painted. The paint is in the same file as the sculpt.
+**Unpaint** takes back what the brush painted. Hold `Shift` to switch between **Paint** and **Unpaint**. The paint is in the same file as the sculpt.
 
 ## Put pieces on the ground
 
@@ -80,7 +82,7 @@ The line of a road, a river or a tunnel is a [spline](Splines.md). Select the en
 
 ### Change the order
 
-The panel lists all pieces of the terrain. They work from the top to the bottom, so a road below a mountain in the list cuts through it. The arrows move a piece up or down. The switch turns it off, but keeps it.
+The panel lists the pieces that change the ground. They work from the top to the bottom, so a road below a mountain in the list cuts through it. Tunnels, caves, arches and cellars have a list of their own, and work after all the others. The arrows move a piece up or down. The switch turns it off, but keeps it.
 
 ### Make a piece of your own
 
@@ -104,7 +106,7 @@ A piece is an entity with a **Terrain Modifier**, under the terrain. The modifie
 | **Smooth** | Evens out bumps |
 | **Paint** | Paints a surface, also only between two slopes |
 
-**Falloff** sets how far the edge fades out. In C++, a type that comes from `FTerrainArea` or `FTerrainAction` appears in these lists by itself. To add a button to the panel, register an `FTerrainPieceDesc` in `MTerrainPieces`. The water does this from its own module.
+**Falloff** sets how far the edge fades out. In C++, derive a type from `FTerrainArea` or `FTerrainAction` and [register it](Reflection.md#hold-a-value-of-any-type-of-a-kind) in your module. It then appears in these lists. To add a button to the panel, register an `FTerrainPieceDesc` in `MTerrainPieces`. The water does this from its own module.
 
 ## Dig caves and tunnels
 
@@ -157,12 +159,17 @@ The detail comes from the number of points and the size of the ground. For examp
 A game can make its terrain when a level starts, such as from the noise of [Procedural Content](ProceduralContent.md):
 
 ```cpp
+#include "Noise/Library/FNoise.h"
+#include "Terrain/Components/TerrainComponents.h"
 #include "Terrain/Library/FTerrainFill.h"
 #include "Terrain/MTerrainSculpts.h"
 
-MTerrainSculpts& Sculpts = GetSubsystem<MTerrainSculpts>();
+MTerrainSculpts& Sculpts = *GetWorld().FindSubsystem<MTerrainSculpts>();
 TResult<FTerrainGround> Ground = Sculpts.GetGround(Terrain.GetComponent<FTerrainComponent>());
-ENGINE_RETURN_IF_ERROR(Ground);
+if (Ground.IsError())
+{
+    return;
+}
 
 FTerrainFill::Shape(*Ground, [&](const FVector& Point)
 {
@@ -171,6 +178,8 @@ FTerrainFill::Shape(*Ground, [&](const FVector& Point)
 FTerrainFill::Carve(*Ground, River, FTerrainCarve(), Jobs);
 Sculpts.Show(Terrain, *Ground);
 ```
+
+`Terrain` is the entity with the **Terrain** component. `Jobs` is the `MJobSystem*` from `GetWorld().FindSubsystem<MJobSystem>()`.
 
 | Function | What it does |
 | --- | --- |
@@ -184,7 +193,7 @@ You can call `Show` again at any time. Only the parts of the ground that changed
 
 ### Give the ground a surface
 
-Without a surface, the ground is white. In the **Material** properties of the terrain:
+A terrain from the panel has four plain surfaces. Without a surface, the ground is white. To add one, go to the **Material** properties of the terrain:
 
 1. Add an item to **Layers**.
 2. Set **Base Color** to an image of the surface, such as sand.
@@ -217,6 +226,8 @@ Bodies fall through the hole. Its edge follows the squares of the ground, so cov
 Use a ray from above:
 
 ```cpp
+#include "Physics3D/MPhysics3D.h"
+
 const FVector Down = Location - FVector::Up() * 10000.0f;
 const TOptional<FHit3D> Hit = Physics->CastRay(Location, Down);
 ```
@@ -250,10 +261,10 @@ const TOptional<FHit3D> Hit = Physics->CastRay(Location, Down);
 | Command | What it does |
 | --- | --- |
 | `mode.terrain` | Starts Terrain mode |
-| `terrain.create` | Makes a terrain |
+| `terrain.create --size=50000 --points=513` | Makes a terrain. The size is in centimeters |
 | `terrain.add Mountain --at=0,0` | Puts a piece on the ground |
 | `terrain.sculpt --on=true` | Turns sculpting in the viewport on or off |
-| `terrain.brush --kind=Noise --radius=500 --strength=0.5` | Sets the brush. Also takes `--falloff`, `--bumps` and `--along-ground` |
+| `terrain.brush --kind=Noise --radius=500 --strength=0.5` | Sets the brush. Also takes `--falloff`, `--bumps`, `--along-ground`, `--surface`, `--flattest` and `--steepest` |
 | `terrain.stroke --entity=Ground --from=0,-800 --to=0,800 --time=2` | Works the brush along a line, in the space of the terrain. It is one step to undo |
 
 ### Area
@@ -286,11 +297,11 @@ Type `show areas` in the command bar to see the outline of each hole. `show coll
 - Brushes work on the ground, not on the walls of a cave. Paint the walls with **Surface**, and shape them with **Roughness**.
 - A wall shows one surface, and does not blend several.
 - `FindHeight` and `FTerrainSurface::SampleHeight` give the height of the open ground, without caves and arches. Cast a ray to find the floor of a cave.
-- In a corner of a sharp box, the edge can be cut off by up to a third of **Cave Detail**.
-- A terrain with a cave uses triangles for its collision, which take more memory than its heights alone.
+- In a corner of a sharp box, the edge can be cut off a little. A smaller **Cave Detail** makes this smaller.
+- Only a height image without a sculpt, pieces or caves uses its heights for collision. All other ground uses triangles, which take more memory.
 - The brush measures in the space of the terrain. On a terrain with a scale, its radius scales too.
 - The sculpt keeps its own number of points. A height image of another size gets less exact below it.
-- A sensor does not find the ground of a height image without a sculpt.
+- A sensor does not find the ground.
 
 ## Source
 

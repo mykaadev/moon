@@ -25,6 +25,9 @@ In the **Outliner**, an instance is one folded row. Click its arrow to see its p
 ### 1. Make a property for the prefab
 
 ```cpp
+#include "Assets/FAssetId.h"
+#include "World/FWorldAssetTypes.h"
+
 MPROPERTY(EditAnywhere, AssetType(FWorldAssetTypes::Prefab))
 FAssetId RockPrefab;
 ```
@@ -39,7 +42,11 @@ You can now select the prefab in the editor.
 #include "Prefabs/MPrefabLibrary.h"
 
 const TResult<MEntity> Rock = Prefabs.Instantiate(World, RockPrefab);
-ENGINE_RETURN_IF_ERROR(Rock);
+if (Rock.IsError())
+{
+    FLog::Error(LogGame, "{}", Rock.GetError().Message);
+    return;
+}
 Rock->EditComponent<FTransformComponent>().Local.Location = FVector(500.0f, 0.0f, 100.0f);
 ```
 
@@ -49,32 +56,13 @@ To attach the instance to another entity, give that entity as the third argument
 
 ### Spawn from a behavior
 
-A behavior cannot get the application. Give the prefab library to a subsystem, and let your behaviors ask that subsystem:
+A behavior finds the prefab library through its world:
 
 ```cpp
-class MSpawner final : public MSubsystem
-{
-public: // Functions
-    MSpawner(MWorld& InWorld, MPrefabLibrary& InPrefabs)
-        : World(InWorld), Prefabs(InPrefabs)
-    {
-    }
+#include "Prefabs/MPrefabLibrary.h"
 
-    TResult<MEntity> Spawn(FAssetId Prefab) { return Prefabs.Instantiate(World, Prefab); }
-
-private: // Variables
-    MWorld& World;
-    MPrefabLibrary& Prefabs;
-};
-```
-
-```cpp
-// In OnStart of the game
-MWorld& World = Application.GetWorld();
-World.AddSubsystem<MSpawner>(ETickGroup::PrePhysics, World, Application.GetSubsystem<MPrefabLibrary>());
-
-// In a behavior
-const TResult<MEntity> Rock = GetWorld().FindSubsystem<MSpawner>()->Spawn(RockPrefab);
+MPrefabLibrary& Prefabs = *GetWorld().FindSubsystem<MPrefabLibrary>();
+const TResult<MEntity> Rock = Prefabs.Instantiate(GetWorld(), RockPrefab);
 ```
 
 [World](World.md) explains subsystems.
@@ -138,7 +126,7 @@ A prefab cannot contain itself, directly or through a different prefab. The edit
 
 ### Make a variant
 
-Place an instance, change it, then select **Make Prefab** on its root. The new prefab follows the first one, with your changes.
+Place an instance, change it, and give its root a new name. Search **Make Prefab** in the top bar and press `Enter`. The bar then waits for the entity: type the name of the root, and press `Enter` again. The new prefab has the name of the root. It follows the first one, with your changes.
 
 ### Put a scene in a scene
 
@@ -149,12 +137,16 @@ Place a scene in the same way as a prefab. Its entities come below a new entity 
 Make a struct for values that a scene holds one time, such as the length of a level. Register it in the module of your game:
 
 ```cpp
+#include "Components/MComponentRegistry.h"
+
 Types.RegisterSceneSettings<FLevelSettings>();
 ```
 
 The editor shows it with the world settings, in **Details** when you select nothing. Read it in the game:
 
 ```cpp
+#include "Scenes/Library/FScene.h"
+
 const FLevelSettings Settings = FScene::GetSettings<FLevelSettings>(GetWorld());
 ```
 
@@ -167,6 +159,8 @@ The library reads the files of a prefab at its first use, together with those of
 When the prefab has a Collider 3D with the shape `Mesh`, the 3D physics reads the model and builds its collision at the first spawn. For a model of 200,000 triangles, this takes about 0.14 seconds. To do it when the level starts:
 
 ```cpp
+#include "Physics3D/MPhysics3D.h"
+
 MPhysics3D* const Physics = GetWorld().FindSubsystem<MPhysics3D>();
 MWorld* const Rock = Prefabs.GetWorld(RockPrefab);
 if (Physics != nullptr && Rock != nullptr)

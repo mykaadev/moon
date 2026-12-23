@@ -30,7 +30,7 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 | Shadow pages | Shadows are as sharp as the screen can show, at any distance. Only the parts in view exist | A full map makes all shadows softer | `show shadow.levels` |
 | Kept shadows | The engine draws again only the pages that changed or came into view | No benefit while the sun turns quickly | `show shadow.updates`, `r.ShadowCache` |
 | Shadow culling | Skips meshes and clusters that touch no page of the frame, and meshes that are too small to see | A very small object can lose its shadow | `Render.ShadowDraws` |
-| Simpler shadow meshes | Shadows use fewer triangles for far meshes too | A shadow is as detailed as the mesh that the camera shows | `Render.ShadowTriangles` |
+| Simpler shadow meshes | Shadows use fewer triangles for far meshes too | The shape of a shadow can differ from its mesh by about one point of the shadow map | `Render.ShadowTriangles` |
 
 ## World
 
@@ -77,8 +77,8 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 
 | Method | Benefit | Cost or limit | See it |
 | --- | --- | --- | --- |
-| Widget records on request | Widgets record their box, state and code line only while the UI inspector is open. Shipping leaves the inspector out | Closed, each widget still makes one check, not yet measured by a benchmark. In Shipping the check and the code lines compile to nothing | `ui.inspect` |
-| Settings structs | Code reads a setting as a plain struct member, with no lookup by name | Every file that includes `MSettings.h` also compiles the reflection templates. The build time this adds is not measured | **Edit > Settings** |
+| Widget records on request | Widgets record their box, state and code line only while the UI inspector is open. Shipping leaves the inspector out | While the inspector is closed, each widget still makes one small check. In Shipping the check and the code lines compile to nothing | `ui.inspect` |
+| Settings structs | Code reads a setting as a plain struct member, with no lookup by name | Every file that includes `MSettings.h` also compiles the reflection templates | **Edit > Settings** |
 
 ## Make your game faster
 
@@ -102,7 +102,7 @@ The CPU and the GPU work at the same time, and the slower one sets the frame rat
 
 - Type `show complexity`. Where many transparent things overlap, use fewer.
 - Type `show clusterlevels`. A far mesh that stays red has parts that cannot get simpler, such as many small materials. See [Selene](Selene.md#limits).
-- Turn off `bCastShadows` on small objects, and decrease `Shadows.Distance` or `Shadows.Resolution`. See [Shadows](Shadows.md).
+- Turn off `bCastShadows` on small objects, and decrease `Shadows.Distance` or `Shadows.Sharpness`. See [Shadows](Shadows.md).
 - Type `show lights.cells`. Where it is orange or red, use fewer lamps, or shorter ranges.
 - If `GPU.AntiAliasing` is wide on a slow computer, turn off `r.AntiAliasing`. See [Smooth Edges](AntiAliasing.md).
 - Use cut-out materials only where necessary. They also make shadows slower.

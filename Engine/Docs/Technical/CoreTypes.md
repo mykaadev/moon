@@ -56,7 +56,7 @@ Debug and Development builds stop when an index is wrong.
 
 To give a function a list that it only reads, use `TArrayView<const T>`. To keep a fixed number of items, use `TStaticArray<T, 4>`.
 
-CAUTION: When an array changes, a pointer to one of its items can become invalid. Maps and sets have the same limit.
+CAUTION: When an array changes, a pointer to one of its items can become invalid. A pointer to a value in a map becomes invalid when you remove its key.
 
 ## Maps and sets
 
@@ -132,6 +132,8 @@ To return nothing, write `return {};`.
 `TResult` holds a value or an error message. Functions that read files or load assets return it.
 
 ```cpp
+#include "FileSystem/Library/FFileSystem.h"
+
 TResult<FString> ReadName(FStringView Path)
 {
     const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
@@ -196,6 +198,7 @@ const int32 Four = Double(2);
 ```cpp
 #include "World/TBehaviorEvent.h"
 
+// In the header, in your component
 TBehaviorEvent<int32> OnDamaged;
 
 // In the OnStart of a behavior

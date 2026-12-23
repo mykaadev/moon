@@ -40,7 +40,7 @@ In each frame, the editor looks for the command whose shortcut you pressed, unle
 
 ## Writing only what changed
 
-<!-- stop {"id": "write-changes", "file": "Engine/Source/Engine/Authoring/Private/SceneEditing/MSceneDocument.cpp", "from": "TResult<int32> MSceneDocument::WriteChanges()", "to": null, "mark": ["WriteObjects()", "*Before == Text", "WriteTextFile", "DeleteFile"], "checked": "6b81518f2d46"} -->
+<!-- stop {"id": "write-changes", "file": "Engine/Source/Engine/Authoring/Private/SceneEditing/MSceneDocument.cpp", "from": "TResult<int32> MSceneDocument::WriteChanges()", "to": null, "mark": ["FScene::WriteObject(", "*Before == Text", "WriteTextFile", "DeleteFile"], "checked": "6b81518f2d46"} -->
 
 The editor compares the text of each entity with the last save. It writes only the files that are different, so your version control shows only your changes.
 
@@ -66,6 +66,6 @@ The file holds only the values that are different from the default. This keeps t
 
 <!-- stop {"id": "autosave", "file": "Engine/Source/Programs/Editor/Private/Autosave/Library/FAutosaves.cpp", "from": "int32 FAutosaves::Copy(", "to": null, "mark": ["WriteBackup()", "FPropertyText::WriteDocument", "Jobs.Start("], "checked": "7a8418e38087"} -->
 
-Unsaved work also goes to one file of its own, every 2 minutes and before each Play. After a crash, the editor offers it back. Your scenes do not change until you save. Another thread writes the file, so the editor does not stop for the disk.
+Unsaved work also goes to one file of its own, every 2 minutes (you can change this in the settings) and before each Play. After a crash, the editor offers it back. Your scenes do not change until you save. Another thread writes the file, so the editor does not stop for the disk.
 
 [`Engine/Source/Programs/Editor/Private/Autosave/Library/FAutosaves.cpp`](../../Source/Programs/Editor/Private/Autosave/Library/FAutosaves.cpp)

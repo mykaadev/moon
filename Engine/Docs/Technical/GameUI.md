@@ -52,6 +52,8 @@ The first entity with the component gives the value. For other values, use a nam
 Add a property to a component or to the settings of your game, and select the file in the editor:
 
 ```cpp
+#include "GameUI/FGameUIAssetTypes.h"
+
 MPROPERTY(EditAnywhere, AssetType(FGameUIAssetTypes::Widget))
 FAssetId HudScreen;
 ```
@@ -75,6 +77,9 @@ Hud = Loaded.StealValue();
 Override `OnDrawUI` in your game class. The engine calls it in each frame.
 
 ```cpp
+#include "Rendering/FCameraView.h"
+#include "UI/Widgets/SUICanvas.h"
+
 void MMyGame::OnDrawUI(const SUICanvas& Canvas, const TOptional<FCameraView>& View)
 {
     FWidgetBindings Bindings;
@@ -93,7 +98,7 @@ You can edit both files while the game runs. The screen changes when you save.
 
 You can also write both as text. A `.style` or `.widget` file that you put in `Content` becomes a `.asset` file, and its text goes below the `#~ data` line. The editor keeps the comment at the top.
 
-Put a font in your project, such as `Content/Fonts/Main.ttf`, which becomes `Main.asset`. Then make the file `Content/UI/Game.style`, which becomes `Game.asset`. Replace the id with the id of your font: right-click it in the Content Browser and select **Copy Id**.
+Put a font in your project, such as `Content/Fonts/Main.ttf`, which becomes `Main.asset`. Then make the file `Content/UI/Game.style`, which becomes `Game.asset`. Replace the id with the id of your font: select the font in the Content Browser, then search **Copy Asset Id** in the top bar and press `Enter`.
 
 ```toml
 [[Style]]
@@ -166,6 +171,8 @@ Text = "QUIT"
 The mouse works without code. For keys and gamepads, make [input actions](Input.md) that move the focus. The focus is the button that is selected. When that button hides, the focus goes to the first button that shows.
 
 ```cpp
+#include "Input/MInput.h"
+
 if (Input.WasActionPressed(MenuUpAction))
 {
     Menu->MoveFocus(-1);
@@ -245,7 +252,7 @@ if (View.IsSet())
 
 ### Make a widget of your own
 
-For a shape that the widgets cannot make, such as a speed dial, write a class:
+For a shape that the widgets cannot make, such as a speed dial, write a class in a header:
 
 ```cpp
 #include "GameUI/MWidget.h"
@@ -268,6 +275,8 @@ private: // Variables
 Register it in your module:
 
 ```cpp
+#include "GameUI/MWidgetTypes.h"
+
 Registries.GetRegistry<MWidgetTypes>().Register<MSpeedDial>();
 ```
 
@@ -278,8 +287,6 @@ It is now in the **Add Widget** menu, and its properties are fields in the edito
 To draw something once, such as a compass, draw on `Canvas`:
 
 ```cpp
-#include "UI/Widgets/SUICanvas.h"
-
 Canvas.FillRect(FVector2(20.0f, 20.0f), FVector2(120.0f, 40.0f), FColor::White());
 ```
 
@@ -317,7 +324,7 @@ In the `[Widget]` section, `Styles` is the id of the style file. `Height` is the
 | `Name` | necessary | The name of the style |
 | `Font` | empty | The id of a font. Empty is the font of the tools |
 | `FontSize` | `24` | The height of the text, in units |
-| `Color` | white | The color of the text |
+| `Color` | white | The color of the text, and the tint of an image |
 | `Background` | transparent | The color behind the widget |
 | `Fill` | white | The color of the full part of a bar |
 | `FocusBackground` | `"#FFFFFF28"` | The color behind the focused button |
@@ -326,7 +333,7 @@ In the `[Widget]` section, `Styles` is the id of the style file. `Height` is the
 ## Debug
 
 - If a text shows `{Score}`, your code did not add that binding.
-- If a name in **Preview Values** has a warning, the component has no such property. Point at it to see why.
+- If a name in **Preview Values** has a warning, the component has no such property, or one of the wrong type. Point at it to see why.
 - If a widget does not find its style after you rename the style, select the style again.
 - If a file has an error, the screen keeps its last correct version. The log tells you what is wrong.
 - To find a widget on the screen, open the UI inspector (`ui.inspect`) and pick it. It shows the widget's anchor, text, style and flags, and **Open Code** opens its line in the widget's `.asset` file. See [Tool UI](ToolUI.md).

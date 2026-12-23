@@ -63,6 +63,7 @@ The guides are one course. You make a small game, and each guide adds one part t
 | [Clouds](Technical/Clouds.md) | a layer of clouds, their weather and shadows |
 | [Fog and haze](Technical/Fog.md) | distance, fog and beams of sunlight |
 | [Shadows](Technical/Shadows.md) | how to set up shadows and correct their problems |
+| [Smooth Edges](Technical/AntiAliasing.md) | how moon smooths the edges of meshes, and how to turn that off |
 | [Terrain](Technical/Terrain.md) | large ground that you sculpt and paint, with hills, roads and caves on it, or that code makes |
 | [Water](Technical/Water.md) | rivers, lakes, an ocean and waterfalls |
 | [Splines](Technical/Splines.md) | lines that roads, rivers and paths follow |

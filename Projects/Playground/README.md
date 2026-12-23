@@ -60,7 +60,8 @@ The rocket hovers when you press nothing. You can get out when it stands.
 | --- | --- |
 | Character, player control and camera | The prefabs `Player` and `Camera`, which have no code of this game |
 | Terrain with a material, layers and a hole | `Terrain` and `Cellar Hole` in the scene |
-| One material for everything | Each part uses `Blockout` from the module of the same name, and its own **Tint** |
+| Simple materials | Most parts use a material of the module `Blockout`. Some have their own **Tint** |
+| Sky | `Sky`, `Clouds`, `Stars`, `Moon` and `Fog` in the scene |
 | Movers | The platform, and the door of the store |
 | 3D physics and joints | The crate, and the door of the hut |
 | Wheels | `MCart` and the prefab `Cart` |

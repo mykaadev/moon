@@ -16,6 +16,8 @@ A new project from the 3D template has a sky already. If your game has C++ code 
 In C++, put a Sky and a Directional Light on one entity. The light is the sun:
 
 ```cpp
+#include "Atmosphere/Components/AtmosphereComponents.h"
+
 MEntity Sky = GetWorld().CreateEntity("Sky");
 Sky.AddComponent<FTransformComponent>();
 Sky.AddComponent<FDirectionalLightComponent>();
@@ -75,7 +77,7 @@ Drag **Clouds** from `Atmosphere/Prefabs` into the scene. See [Clouds](Clouds.md
 | No sky and no sun | Deactivate the entity |
 | No sky in the whole game | Remove `"Atmosphere"` from the `Dependencies` of your game module |
 
-The color behind the scene is then `Background` in the Scene Settings. A scene without a sky has no cost for it.
+The color behind the scene is then `Background` in the **World Settings**. A scene without a sky has no cost for it.
 
 ## Reference
 
@@ -119,7 +121,7 @@ The sky is calculated from the way that air scatters sunlight, with the measured
 1. Three small images keep how the air changes light. They are made again only when the properties of the Sky change.
 2. One small image keeps the sky and the ground around the camera. It is made in each frame.
 3. The light of the scene is the sum of this image: one color for surfaces that face up, and one for surfaces that face down.
-4. The sky is drawn last, only where no mesh is. The moon and the Milky Way are part of it.
+4. The sky is drawn after the meshes, only where no mesh is. The moon and the Milky Way are part of it.
 5. The stars are drawn over the sky, one small dot each: the 282 real ones that make the constellations, and 5200 dim ones that the engine makes up.
 
 The method is from Sebastien Hillaire, "A Scalable and Production Ready Sky and Atmosphere Rendering Technique" (2020).

@@ -35,7 +35,7 @@ Shadows.Distance = 150000.0
 | A gap between an object and its shadow | Decrease `DepthBias` and `NormalBias` |
 | Shadows stop in the distance | Increase `Distance` |
 | Shadows are fully black | Add a Sky Light or a [Sky](Sky.md). See [Light and Exposure](Light.md) |
-| A lamp has no shadow | Only the Directional Light casts shadows |
+| A lamp has no shadow | Only the sun and the moon cast shadows |
 | `GPU.Shadows` is wide in each frame | See [What costs time](#what-costs-time) |
 
 ## What costs time
@@ -51,20 +51,7 @@ The engine keeps the shadows that it drew. A scene that stands still draws none,
 
 So let a sun of a day and night cycle turn slowly. A sun that turns more than a tenth of a degree each second draws all shadows in each frame. `show shadow.updates` shows in red what the engine drew in this frame.
 
-Measured with the scenes of the [Sandbox](../../../Projects/Sandbox/README.md), at 1280 x 720 on an RTX 3050 Laptop, in a Development build. "Before" is the engine with four shadow maps of fixed size, which were less sharp in most places. The times are the whole frame on the GPU, and the shadows alone:
-
-| Scene | What moves | Frame before | Frame now | Shadows before | Shadows now |
-|---|---|---|---|---|---|
-| `Rendering/SphereField` | Nothing | 2.88 ms | **1.62 ms** | 1.51 ms | 0.04 ms |
-| `Selene/Clusters` | Nothing | 1.71 ms | **1.38 ms** | 0.74 ms | 0.06 ms |
-| `CullingAndLod/CrateField` | The camera | 1.66 ms | **1.16 ms** | 0.96 ms | 0.18 ms |
-| `Assets/MeshSwap` | 600 of 6,000 meshes change | 3.08 ms | **2.34 ms** | 2.22 ms | 1.32 ms |
-| `Shadows/MovingCasters` | All 2,500 objects, and the camera | **1.51 ms** | 1.58 ms | 0.80 ms | 0.43 ms |
-| `World/Churn` | 500 of 10,000 objects are replaced | **1.60 ms** | 1.95 ms | 0.90 ms | 1.05 ms |
-| `Physics3D/CrateStacks` | 2,000 bodies that fall | **1.20 ms** | 1.52 ms | 0.44 ms | 0.58 ms |
-| `Shadows/TurningSun` | The sun, quickly | **1.44 ms** | 2.02 ms | 0.67 ms | 1.18 ms |
-
-So shadows cost almost nothing where little changes, and more than before where everything does. To look up a page also takes each lit pixel a little longer. In these scenes the pass that draws the picture takes up to 0.3 ms more. A part of that is the graphics chip itself, which runs slower when it has less to do.
+So shadows cost almost nothing where little changes. They cost the most where everything moves, or where the sun turns quickly. To look up a page also takes each lit pixel a little time.
 
 ## Reference
 
@@ -112,7 +99,7 @@ A page is thus there one frame after the camera first needs it. Until then a pix
 
 When the camera needs more pages than the pool has, all shadows get coarser in steps of a quarter of a level, until they fit. They get sharp again when there is room.
 
-At 1280 x 720 the pool takes 40 MB and the tiles 61 MB. At 1920 x 1080 the pool takes 88 MB.
+At 1280 x 720 the pool takes 40 MB and the tiles 58 MB. At 1920 x 1080 the pool takes 88 MB.
 
 ## Debug
 
@@ -127,7 +114,7 @@ At 1280 x 720 the pool takes 40 MB and the tiles 61 MB. At 1920 x 1080 the pool 
 ## Limits
 
 - Point Lights, Spot Lights, and Sky Lights do not cast shadows.
-- Only the brightest Directional Light casts shadows.
+- Only one sun casts shadows: the brightest Directional Light, or the one on the entity of a [Sky](Sky.md). At night, the moon of the sky casts them.
 - The number of points of the map is as high as the screen needs, so an edge can move by a pixel when the camera comes closer.
 - The sun turns in steps of a tenth of a degree for the shadows, as long as it turns slowly.
 

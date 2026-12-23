@@ -15,6 +15,8 @@ You need a [Sky](Sky.md) in the scene. It gives the clouds their light.
 In C++:
 
 ```cpp
+#include "Atmosphere/Components/AtmosphereComponents.h"
+
 MEntity Clouds = GetWorld().CreateEntity("Clouds");
 Clouds.AddComponent<FTransformComponent>();
 FCloudsComponent Layer;
@@ -41,7 +43,7 @@ The clouds move in the game, and stand still in the editor. Rotate the entity to
 
 ### Make them faster
 
-Set `r.FastClouds` to `true`. The clouds then cost half, and their edges look a little rougher. See [Settings and Console](SettingsAndConsole.md).
+Set `r.FastClouds` to `true`. The engine then takes fewer steps through the clouds. They cost much less, and their edges look a little rougher. See [Settings and Console](SettingsAndConsole.md).
 
 ### Turn them off
 
@@ -77,14 +79,7 @@ No step uses older frames, so a fast camera leaves no trails.
 
 ### Cost
 
-On an RTX 4060 at 1080p:
-
-| The camera is | Time on the GPU | With `r.FastClouds` |
-|---|---|---|
-| On the ground | 0.65 ms | 0.33 ms |
-| Inside a cloud | 1.05 ms | 0.52 ms |
-
-Clouds also make the zone `GPU.Fog` about 0.1 to 0.2 ms longer.
+Clouds cost the most when the camera is inside one. The cost grows with the number of pixels. Clouds also make the zone `GPU.Fog` a little longer.
 
 ## Debug
 

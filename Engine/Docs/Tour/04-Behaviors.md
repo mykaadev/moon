@@ -90,6 +90,6 @@ The subsystems run first, and then the behaviors, in the order that you added th
 
 <!-- stop {"id": "camera-cpp", "file": "Engine/Source/Engine/Gameplay/Private/Cameras/MFreeCamera.cpp", "from": "void MFreeCamera::OnUpdate(", "to": null, "mark": ["EditComponent<FTransformComponent>()", "Local.Location +="], "checked": "fbce2bfdb645"} -->
 
-The behavior reads its input actions, and then turns and moves the camera. Edit gives the component to change, and marks it as changed.
+The behavior reads its input actions, and then turns and moves the camera. EditComponent gives the component to change, and marks it as changed.
 
 [`Engine/Source/Engine/Gameplay/Private/Cameras/MFreeCamera.cpp`](../../Source/Engine/Gameplay/Private/Cameras/MFreeCamera.cpp)

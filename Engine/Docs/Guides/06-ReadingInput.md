@@ -82,11 +82,11 @@ private: // Variables
 4. Add the **Ship** behavior.
 5. Save the scene and play.
 
-The ship flies with `WASD`. It goes through the coin, because neither of them is solid yet.
+The ship flies with `WASD`. The arrow keys and the left stick of a gamepad work too, because *Move* has them. It goes through the coin, because neither of them is solid yet.
 
 ## Result
 
-You control the ship. [Input](../Technical/Input.md) shows how to add a gamepad.
+You control the ship. [Input](../Technical/Input.md) shows how to add your own actions and keys.
 
 ## Next
 

@@ -11,11 +11,14 @@ The engine is a set of modules. A module is a folder of code that does one job, 
  ----------------------------------------------------------------
  Programs         Game         Editor         CLI
  ----------------------------------------------------------------
+ Game UI          GameUI: the menus and the HUD of a game
+ ----------------------------------------------------------------
  Application      the window, the frame loop, the console
  ----------------------------------------------------------------
- Features         Rendering    GameUI     Input      Audio
-                  Physics2D    Physics3D  Terrain    Gameplay
-                  Atmosphere
+ Features         Rendering    Input      Audio      Atmosphere
+                  Physics2D    Physics3D  Gameplay   Blockout
+                  Terrain      Water      MeshPartition
+                  ProceduralContent
  ----------------------------------------------------------------
  World            entities, components, behaviors, subsystems
  ----------------------------------------------------------------
@@ -24,7 +27,7 @@ The engine is a set of modules. A module is a folder of code that does one job, 
  Core             containers, strings, math, files, jobs
 ```
 
-The editor and the CLI also use two modules that are not in a game: `Authoring`, which changes scenes and assets, and `ProjectBuild`, which builds projects. The CLI is the [command-line program](CommandLine.md) of a project.
+The editor and the CLI also use modules that are not in a game: `Authoring`, which changes scenes and assets, and the [editor modules](Modules.md#editor-modules). The editor and the Launcher use `ProjectBuild`, which builds projects. The CLI is the [command-line program](CommandLine.md) of a project.
 
 You can add modules to your project. Each module registers its own components, behaviors, subsystems and commands, and no central list names it. See [Modules](Modules.md).
 
@@ -40,7 +43,7 @@ A project is a folder. The folder of a game named `MyGame` contains:
 | `Config/` | The settings of the project |
 | `Tests/` | The tests of the project |
 
-The build adds three folders that you can delete: `Binaries` for the programs, `Intermediate` for temporary files, and `Saved` for files such as reports.
+The build and the programs add three folders: `Binaries` for the programs, `Intermediate` for temporary files, and `Saved` for files such as reports, copies of unsaved work and deleted assets. You can delete all three. Without `Saved`, you cannot bring back a deleted asset, or unsaved work after a crash.
 
 A project without C++ code opens in the programs of the engine. With code, one build makes three programs, which all contain it:
 
@@ -57,9 +60,9 @@ A Shipping build makes only the game.
 | Code | Put it in |
 | --- | --- |
 | How one thing acts, such as a door | A behavior. See [World](World.md) |
-| A system of one scene, such as a score | A scene subsystem. See [World](World.md) |
+| A system of one world, such as a score | A world subsystem. See [World](World.md) |
 | Data that designers change | A component or a property. See [Properties](Reflection.md) |
-| What exists before any scene, such as the input files | Your `MGame` class |
+| What the whole program does, such as the choice of the next scene | Your `MGame` class |
 
 `MGame` is the main class of your game. It has functions such as `OnStart`, `OnUpdate` and `OnShutdown`. One line tells the engine which class to use:
 
@@ -67,20 +70,22 @@ A Shipping build makes only the game.
 IMPLEMENT_GAME(MMyGame)
 ```
 
-Most of a game is in behaviors and subsystems, so this class usually stays small.
+`MGame` is in `Application/MGame.h`. Code that uses `Application` includes `Application/MApplication.h`, and code that uses `GetWorld()` includes `World/MWorld.h`. The [components of every game](World.md#components-of-every-game), such as `FTransformComponent`, are in `Components/Data/Components.h`.
+
+A project without this line uses the ready-made class of the engine. Most of a game is in behaviors and subsystems, so this class usually stays small.
 
 The engine uses the same rule for its own features. [Choose what to write](Modules.md#choose-what-to-write) has the full table.
 
 ## From main() to the first frame
 
-You do not write `main()`. The build makes one for each program, and it calls `RunGameProgram`:
+You do not write `main()`. The build makes one for each program. The one of the game calls `RunGameProgram`:
 
 1. Read the command line and find the `.project` file.
 2. Read the [settings](SettingsAndConsole.md).
 3. Create each module and let it register its types, settings and debug categories. A module registers after the modules that it uses.
-4. Open the window, and start the renderer and the worker threads.
+4. Open the window, and start the renderer, the UI and the worker threads.
 5. Make a list of the files in `Content/`.
-6. Create the empty world and the UI.
+6. Start the session subsystems, such as the input and the sound, and create the empty world.
 7. Create your `MGame`.
 8. Load the first scene and call `OnStart`.
 9. Run frames until something calls `RequestExit`.
@@ -139,7 +144,9 @@ Use the world, its entities and the renderer only on the main thread. `FLog` wor
 | --- | --- |
 | Entities, behaviors and scenes | [World](World.md), [Scenes and Prefabs](ScenesAndPrefabs.md) |
 | Files in `Content/` | [Assets](Assets.md) |
-| What you see | [2D Rendering](Rendering.md), [3D Rendering](Rendering3D.md), [Light and Exposure](Light.md), [Sky](Sky.md), [Clouds](Clouds.md), [Fog and haze](Fog.md), [Shadows](Shadows.md), [Smooth Edges](AntiAliasing.md), [Terrain](Terrain.md), [Mesh Partition](MeshPartition.md) |
+| What you see | [2D Rendering](Rendering.md), [3D Rendering](Rendering3D.md), [Light and Exposure](Light.md), [Sky](Sky.md), [Clouds](Clouds.md), [Fog and haze](Fog.md), [Shadows](Shadows.md), [Smooth Edges](AntiAliasing.md) |
+| Landscapes and buildings | [Terrain](Terrain.md), [Water](Water.md), [Splines](Splines.md), [Blockout](Blockout.md), [Procedural Content](ProceduralContent.md) |
+| How the engine draws | [Inside the Renderer](Renderer.md), [Selene](Selene.md), [Mesh Partition](MeshPartition.md), [View Modes](Views.md) |
 | Physics, sound and input | [2D Physics](Physics2D.md), [3D Physics](Physics3D.md), [Audio](Audio.md), [Input](Input.md) |
 | Ready-made parts for 3D games | [Gameplay Parts](Gameplay.md) |
 | Menus and tools | [Game UI](GameUI.md), [Tool Panels](ToolUI.md) |
@@ -152,7 +159,8 @@ Use the world, its entities and the renderer only on the main thread. `FLog` wor
 | Folder | Contents |
 | --- | --- |
 | `Engine/Source/Engine` | The modules of the engine |
-| `Engine/Source/Programs` | The game, the editor, the CLI, Insights and the project browser |
+| `Engine/Source/Editor` | The modules that only the editor and the CLI use |
+| `Engine/Source/Programs` | The game, the editor, the CLI, Insights and the Launcher |
 | `Engine/ThirdParty` | Code from other authors |
 | `Engine/Source/Programs/MoonBuild` | The build tool, in C# |
 | `Engine/Templates` | The files of a new project |

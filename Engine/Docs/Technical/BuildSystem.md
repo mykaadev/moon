@@ -60,7 +60,7 @@ If some code must not be in the released game, put it between these lines:
 
 The compiler is Clang with its linker, LLD. `Debug` and `Development` write a `.pdb` file beside each program, for debuggers.
 
-These two also compile `CoreMinimal.h` once for all files of the engine or a project, which saves about a third of the build. So a file that forgets to include it still builds there. `Shipping` and the code editor go without, and show the mistake.
+These two also compile `CoreMinimal.h` once for all files of the engine or a project, which makes the build faster. So a file that forgets to include it still builds there. `Shipping` and the code editor go without, and show the mistake.
 
 ## Open the code
 
@@ -149,6 +149,7 @@ Moon Walk/
 ├─ Sandbox.project
 ├─ Config/                  if the project has it
 ├─ Content/
+├─ Intermediate/Cooked/     meshes that load faster, if the project has any
 ├─ Modules/                 the content of the engine
 └─ ThirdPartyNotices.txt
 ```
@@ -160,7 +161,7 @@ The `.project` file says what goes in:
 | `Title` | The name that players see. Without it, the name of the project |
 | `Icon` | The id of a PNG or JPG picture. The build makes every size that Windows needs |
 | `Version` | Goes in the name of the zip and in the properties of the program |
-| `Scenes` | The ids of the scenes that go in. Without it, every scene |
+| `Scenes` | The ids of the scenes that go in. The first scene of the game always goes in. Without this key, every scene |
 
 A scene that stays out takes along what only it uses. An asset that no file uses stays in, because your code can load it by name.
 
@@ -228,7 +229,7 @@ Use only a library with one of these licenses: MIT, BSD, zlib, ISC, Boost, Apach
    }
    ```
 
-   `Hash` is the SHA-256 hash of the file. The build stops if a download does not agree with it. `Engine/Source/Programs/MoonBuild/Rules.cs` lists all that a library can set.
+   `Hash` is the SHA-256 hash of the file. The build stops if a download does not agree with it. `Settings`, at the top of `Engine/Source/Programs/MoonBuild/Libraries.cs`, lists all that a library can set.
 
 2. Put the text of its license in `Engine/ThirdParty/Licenses/<Library>-LICENSE.txt`. The build adds it to `ThirdPartyNotices.txt`.
 
@@ -238,7 +239,8 @@ Use only a library with one of these licenses: MIT, BSD, zlib, ISC, Boost, Apach
 
 | Message or problem | What to do |
 | --- | --- |
-| `Could not get` | Make sure that the network works, then build again |
+| `Could not get` or `Could not download` | Make sure that the network works, then build again |
+| `the engine's folder is ... letters long` | Move moon to a folder with a short path, such as `C:\moon`. The path can have 70 letters at most |
 | `There must be one .project file in` | Give `--project` the folder of one project |
 | `has no .cpp file in` | Add a `.cpp` file to `Private` of the module |
 | `which does not exist. Did you mean` | Correct the name in the `Dependencies` of the module |

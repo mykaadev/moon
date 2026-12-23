@@ -10,7 +10,7 @@ Almost everything in the Editor is a **command**. A click on **Save All** runs t
 
 - Use the project from [guide 8](08-MakingAPrefab.md) or later. The examples need its coin prefab.
 - Save the scene and close the Editor.
-- Build the project, to get its command-line tool. In File Explorer, right-click the `moon` folder, select **Open in Terminal**, and run:
+- Build the project, to get its command-line tool. In File Explorer, right-click the `moon` folder and select **Open in Terminal**. In Windows 10, hold `Shift`, right-click and select **Open PowerShell window here**. Then run:
 
 ```powershell
 Engine\Build.bat --project Projects\CoinPilot
@@ -32,12 +32,14 @@ $CLI = "Projects\CoinPilot\Binaries\Development\CoinPilotCLI.exe"
 & $CLI "entity.list"
 ```
 
-3. See all the commands, then the help of one:
+3. See the commands of this program, then the help of one:
 
 ```powershell
 & $CLI "help"
 & $CLI "help prefab.place"
 ```
+
+The Editor has more commands, such as `script.expect` in part 3. [Command Line](../Technical/CommandLine.md#commands-for-scripts) shows many of them.
 
 ## 2. Change the scene
 
@@ -80,12 +82,12 @@ $env:SDL_VIDEO_DRIVER = "offscreen"
 Projects\CoinPilot\Binaries\Development\CoinPilotEditor.exe "-RunFile=Check.commands" "-RunReport=Report.json"
 ```
 
-The Editor runs one line after the other, then it closes. `script.expect Ship` fails when the scene has no entity called *Ship*. `Report.json` has the result of each line.
+The Editor runs one line after the other, then it closes. `script.expect Ship` fails when the scene has no entity called *Ship*. `Report.json` has the result of each line. It and the picture `Field.png` go into the `moon` folder.
 
 The program's exit code is 1 when a line fails. So a script can stop when something is wrong.
 
 > [!TIP]
-> To learn the name of a command, search for it in the top bar of the Editor.
+> To learn the name of a command, search for it in the top bar of the Editor and press `Tab`. The name fills the field.
 
 ## Result
 

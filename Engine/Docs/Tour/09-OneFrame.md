@@ -26,7 +26,7 @@ In each frame, the engine reads the input, moves the world, and draws it.
 
 <!-- stop {"id": "poll-events", "file": "Engine/Source/Engine/Platform/Private/Platform/MWindow.cpp", "from": "bool MWindow::PumpEvents(", "to": null, "mark": ["HandOutQueued", "SDL_PollEvent", "SDL_EVENT_QUIT", "HandOut(Event)", "ApplyHoldMouse"], "checked": "7e5144ce096e"} -->
 
-Collects every event since the last frame and hands each to the window's listeners: the interface, then the input. Keys and text queued by an automated run go first, as if typed. The interface records what it keeps, and the input skips those presses, so typing in a text box does not reach the game.
+The window collects every event since the last frame and hands each to the window's listeners: the interface, then the input. Keys and text queued by an automated run go first, as if typed. The interface records what it keeps, and the input skips those presses, so typing in a text box does not reach the game.
 
 [`Engine/Source/Engine/Platform/Private/Platform/MWindow.cpp`](../../Source/Engine/Platform/Private/Platform/MWindow.cpp)
 
@@ -50,7 +50,7 @@ Physics and game rules run in steps of the same length, at any frame rate. A slo
 
 <!-- stop {"id": "run-step", "file": "Engine/Source/Engine/World/Private/World/MWorldSteps.cpp", "from": "void MWorld::RunStep(", "to": null, "mark": ["StartNew();", "PrePhysics", "ETickGroup::Physics", "PostPhysics", "ETickGroup::Late", "ApplyPendingDestroys"], "checked": "0c9fce1050dc"} -->
 
-One step of the world starts the new behaviors, and then runs four groups: before physics, physics, after physics, and late. The world calculates the places of what moved between the groups, and once more at the end. A camera that moves last thus shows at the correct place. Entities leave the world only at the end, so no code uses one that is gone.
+One step of the world starts the new behaviors, and then runs four groups: before physics, physics, after physics, and late. The world calculates the places of what moved before the physics group, before the late group, and once more at the end. A camera that moves last thus shows at the correct place. Entities leave the world only at the end, so no code uses one that is gone.
 
 [`Engine/Source/Engine/World/Private/World/MWorldSteps.cpp`](../../Source/Engine/World/Private/World/MWorldSteps.cpp)
 
@@ -74,7 +74,7 @@ The engine finds the files that changed. The prefab library and the render asset
 
 <!-- stop {"id": "game-draw", "file": "Engine/Source/Engine/Application/Private/Application/Library/FGameDrawing.cpp", "from": "FRenderFrame FGameDrawing::Draw(", "to": null, "mark": ["FRenderFrames::Build", "DrawMeshes(World, Frame)", "DrawSprites", "Client.OnRender(Renderer)"], "checked": "5f6a9331c3c2"} -->
 
-This function draws a game: the 3D meshes first, then the sprites, then the drawing of the game itself. The editor viewport uses the same function.
+This function draws a game: the 3D meshes first, then the backdrop that the game draws itself, the sprites, and what the game draws over them. Debug shapes come last. The editor viewport uses the same function.
 
 [`Engine/Source/Engine/Application/Private/Application/Library/FGameDrawing.cpp`](../../Source/Engine/Application/Private/Application/Library/FGameDrawing.cpp)
 

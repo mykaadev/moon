@@ -16,7 +16,7 @@ The input system connects keys, the mouse and gamepads to your game. You give ea
 ### 1. Make the action
 
 1. In the **Content Browser**, open the `Input` folder and double-click `Play`.
-2. Click **+** over the actions, type a name such as `Jump`, and press `Enter`.
+2. Click **+** over the actions, type a name such as `Crouch`, and press `Enter`. A new project already has `Move`, `Run`, `Jump` and `Look`.
 3. Press the key for it.
 
 That is all: the editor saves each change at once, and `Ctrl Z` takes it back. The dot beside an action turns green while its key is down, so you can try it without starting the game.
@@ -26,11 +26,11 @@ That is all: the editor saves each change at once, and `Ctrl Z` takes it back. T
 | Add another key | Click **+** over the keys, then press it |
 | Use a mouse button | Click **Press a key…** itself with that button |
 | Use the mouse's motion, or an input you do not have at hand | Click the arrow beside a key |
-| Change what a key drives, such as left or right | Click **Up**, **Left**, **Down** or **Right** in its row |
+| Change what a key drives, such as left or right | Click **Up**, **Left**, **Down** or **Right** in its row. Each click goes to the next one |
 | Change when a key fires, a dead zone or a scale | Click its row, then use the **Key** section |
 | Rename or delete | `F2` or `Del` |
 
-The result is the file `Content/Input/Play.asset`. You can also write its text by hand, below the `#~ data` line:
+The actions are in the file `Content/Input/Play.asset`. You can also write its text by hand, below the `#~ data` line, such as this:
 
 ```toml
 [Contexts.Play]
@@ -61,6 +61,8 @@ The editor sorts the contexts and actions by name, and keeps the comment at the 
 
 ### 2. Name the file in the project
 
+A new project already names `Play`. For another file:
+
 1. In the editor, open **Edit > Settings > Scenes & Startup**.
 2. Set **Input Actions** to your input file.
 
@@ -71,6 +73,8 @@ The engine loads the file before your game starts. In the editor, it loads the f
 The actions of a context do nothing until the context is on. Turn it on in `OnStart` of your game. `Application` is the `MApplication` that your game receives.
 
 ```cpp
+#include "Input/MInput.h"
+
 Application.GetSubsystem<MInput>().ActivateContext("Play");
 ```
 
@@ -81,6 +85,8 @@ A [Player Control](Gameplay.md#player-control) turns on `Play` for you. With one
 Find each action one time, in `OnSetup`. Then read it in `OnUpdate`.
 
 ```cpp
+#include "Input/MInput.h"
+
 void MPlayer::OnSetup()
 {
     Input = GetWorld().FindSubsystem<MInput>();

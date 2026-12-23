@@ -11,10 +11,10 @@ In this guide, you make a zip of CoinPilot that a friend can play.
 ## 1. Zip it
 
 1. Click **Development**, at the top right of the Editor, and select **Zip Project**.
-2. Wait for the notice *CoinPilot.zip is ready to share*. The first time takes a few minutes, the next ones some seconds.
+2. Wait for the notice *CoinPilot is ready to share.* The first time takes longer than the next ones.
 3. Click **Show Zip**.
 
-Send `CoinPilot.zip` to your friend.
+Send `CoinPilot 0.1.0.zip` to your friend. The name has the title and the version of the game.
 
 The editor saves everything first. Then it builds the game for players: smaller and faster, without the command bar and the editor. At the end it starts the copy for a moment, so you know that it works.
 
@@ -44,7 +44,7 @@ Your friend sees the name of the project and a plain icon. To choose your own:
 
 Somebody else can play your game. That is the end of CoinPilot: you made a game from nothing and shared it. [Build system](../Technical/BuildSystem.md) tells you more about the configurations.
 
-The last two guides are about other parts of moon.
+The last guide is about another part of moon.
 
 ## Next
 

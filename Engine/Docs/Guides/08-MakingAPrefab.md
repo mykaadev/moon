@@ -26,7 +26,7 @@ The coin in your scene is now the first instance. Details shows some new buttons
 4. Press `Alt P` and collect them.
 
 > [!TIP]
-> To copy the selected coin, press `Ctrl D`. Then drag the copy to a new place.
+> To copy a coin, click it in the Viewport and press `Ctrl D`. Then drag the copy to a new place.
 
 ## 3. Change them all
 

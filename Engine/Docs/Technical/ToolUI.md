@@ -62,7 +62,7 @@ Do this when the game ends:
 
 You can drag a panel by its tab to a different place. The engine saves the layout.
 
-A preset layout is an `.ini` file, with TOML inside, in a module's or a program's `Config/Layouts/` folder. The build embeds in each program the presets of that program and of the modules it links. No code registers them, and a game gets no editor preset. The file's `[Layout]` table must give its `Name` and its `Order` in **Window > Layout**. Both are unique, and a missing or broken one stops the program. The file names panels by their ids. The ids of the engine's developer panels are in `FApplicationPanels`. The editor command `layout.check` fails when a preset names an id that no registered panel has.
+A preset layout is an `.ini` file, with TOML inside, in a module's or a program's `Config/Layouts/` folder. The build embeds in each program the presets of that program and of the modules it links. No code registers them, and a game gets no editor preset. The file's `[Layout]` table must give its `Name` and its `Order`, a number that sorts the presets. Both are unique, and a missing or broken one stops the program. A program starts with the preset that its `FApplicationDesc::DefaultLayout` names, or with the one of `-Layout=Name` on its command line. **Window > Layout** lists **Default** and the layouts that the user saved. The file names panels by their ids. The ids of the engine's developer panels are in `FApplicationPanels`. The editor command `layout.check` fails when a preset names an id that no registered panel has.
 
 ## Common tasks
 
@@ -118,7 +118,7 @@ if (SUI::BeginTable("Enemies", Columns))
 SUI::Text("Out of fuel", EUITone::Error);
 ```
 
-The tones are `Normal`, `Muted`, `Faint`, `Accent`, `Ok`, `Warning` and `Error`.
+The tones are `Normal`, `Muted`, `Faint`, `Quiet`, `Dim`, `Accent`, `Ok`, `Warning`, `Error`, `Special` and `Code`.
 
 ### Use two buttons with the same label
 
@@ -248,13 +248,14 @@ See [Editor](Editor.md) for the whole example.
 | --- | --- | --- |
 | `Id` | necessary | An `FName` that no other panel has. The saved layout uses it, so do not change it. Lookups ignore letter case |
 | `Title` | necessary | The text on the tab |
-| `Group` | `General` | The section of the **Window** menu, such as `FUIPanelGroups::Debug`, or a name of your own |
+| `Group` | `General` | The section of the **Window** menu over a game, such as `FUIPanelGroups::Debug`, or a name of your own. The editor's **Window** menu uses `bMainSection` instead |
 | `bMainSection` | off | The editor lists the panel at the top of its **Window** menu. All other listed panels are in **Window > Debug** |
 | `MenuOrder` | `100` | The place in the editor's **Window** menu. Lower numbers come first. Equal numbers keep the order of registration |
 | `bListed` | on | The editor's **Window** menu shows the panel. Turn it off for a panel that other places open |
 | `ToggleCommand` | none | The command that opens and closes the panel. The editor's **Window** menu shows this command and its keys |
 | `Icon` | none | The icon on the tab |
-| `DefaultDock` | `Right` | Where the panel docks when it is open by default, or after **Reset to Default Place**: `Left`, `Right`, `RightTop`, `RightBottom`, `Bottom`, `Center` or `Floating`. Other panels open floating |
+| `DefaultDock` | `Right` | Where the panel docks when it is open by default, or after **Reset to Default Place**: `Left`, `Right`, `RightTop`, `RightBottom`, `Bottom`, `Center` or `Floating`. Other panels float the first time that they open |
+| `bDocksWhenOpened` | off | The panel docks at `DefaultDock` the first time that it opens, and does not float |
 | `DefaultSize` | `320, 240` | The size of the panel the first time that it floats |
 | `bOpenByDefault` | off | The panel is open the first time |
 | `bCanClose` | on | The user can close the panel |
@@ -291,6 +292,8 @@ All of these are functions of `SUI`.
 Use `ValueField` for all text that you keep. It returns `EUIFieldEvent::Submitted` once, when the person leaves the field. `Esc` gives back the old text. `FUIValueField::Check` tells why a text cannot be used, and the field shows that reason:
 
 ```cpp
+#include "Commands/Library/FWorldCommands.h"
+
 FUIValueField Options;
 Options.Check = FWorldCommands::CheckName;
 if (SUI::ValueField("Name", Name, Options) == EUIFieldEvent::Submitted)
@@ -299,7 +302,7 @@ if (SUI::ValueField("Name", Name, Options) == EUIFieldEvent::Submitted)
 }
 ```
 
-Each `Begin` function has an `End` function. Call `End` only if `Begin` returned true. `BeginRegion` is different: always call `EndRegion`.
+Each `Begin` function has an `End` function. Call `End` only if `Begin` returned true. `BeginRegion` and `BeginLog` are different: they return nothing, so always call `EndRegion` and `EndLog`.
 
 The last parameter of most widgets is `Site`, the line of code that draws the widget, for the UI inspector. Leave it out: it fills itself in. In Shipping it stays empty, so no source paths go into a game.
 
@@ -307,7 +310,7 @@ The last parameter of most widgets is `Site`, the line of code that draws the wi
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `ui.Scale` | `1` | The size of all panels |
+| `ui.Scale` | `1` | The size of all panels, from `0.5` to `3` |
 
 ### Colors
 

@@ -49,7 +49,7 @@ A panel can also float over the window. Drag its tab out, or right-click the tab
 | Maximize | Fills the room of the documents, under their row. The same button, or a double click on the title bar, brings it back. |
 | Close | Closes it. In a dialog, this is **Cancel**. |
 
-To open a closed panel, use the **Window** menu. It opens floating; drag its title onto a dock to dock it. **Lights**, **Physics**, **Tests** and the other tools are in **Window > Debug**. In **Lights** and **Physics**, click a row to select its entity, or double-click it to see it in the viewport. To open **History**, select **Edit > Undo History**. To open **Scenes**, search **Scenes** in the top bar.
+To open a closed panel, use the **Window** menu. It opens where it was last. Most panels float the first time; drag the title onto a dock to dock it. **Lights**, **Physics**, **Tests** and the other tools are in **Window > Debug**. In **Lights** and **Physics**, click a row to select its entity, or double-click it to see it in the viewport. To open **History**, select **Edit > Undo History**. To open **Scenes**, type `> panel.show Scene.Scenes` in the top bar.
 
 ## Find anything
 
@@ -62,7 +62,7 @@ Click **Search or run** in the top bar and type. One search finds assets, comman
 | `/` | Assets |
 | `@` | Entities of the open scene |
 
-A command that needs a value waits for it: type the value and press `Enter`. `Up` brings back the last line. `Ctrl B` shows the chosen asset in the **Content Browser**. With no text, you see the open and the recent assets.
+A command that needs a value waits for it: type the value and press `Enter`. With no text, `Up` brings back the last line. `Ctrl B` shows the chosen asset in the **Content Browser**. With no text, you see the open and the recent assets.
 
 ## Look around
 
@@ -496,7 +496,7 @@ If the panel needs the selection or the open scene, make it an editor tool in yo
 
    The editor makes each registered tool when it starts, in this order, and destroys it when it stops. The panels and commands that the tool registered (`RegisterPanel`, `RegisterCommand`) go with it.
 
-3. Build the project and start its editor. The panel is in the **Window** menu, with the other scene panels.
+3. Build the project and start its editor. The panel is in **Window > Debug**. To put it at the top of the **Window** menu, with **Outliner** and **Details**, set `Panel.bMainSection = true`.
 
 To work on the scene with the mouse, such as with a brush, override these functions of `MEditorTool`:
 

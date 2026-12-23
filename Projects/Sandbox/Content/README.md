@@ -4,6 +4,10 @@
 | --- | --- |
 | `Scenes/<Feature>/<Scene>` | The scenes. The scene menu and `-Open=Feature/Scene` find them by this layout |
 | `Meshes` | The models |
+| `Materials` | Bricks and their images, glass, and the water of the pool |
+| `Sprites` | `Hero`, and its animation `Hero_Run` |
+| `Items` | Small data assets |
+| `UI` | A status screen and its style |
 | `Terrain` | `Heights` and `Tint` |
 | `Prefabs` | A marker prefab |
 | `Sounds` | `Hit` and `Thrust` |
@@ -15,5 +19,5 @@ Each asset is one `.asset` file that holds its id. A scene or prefab keeps its e
 
 | Content | Source |
 | --- | --- |
-| Models | Original, made for the Sandbox with Blender scripts |
+| Models | Original, made for the Sandbox |
 | Sounds | Original, synthesized for `moon` |

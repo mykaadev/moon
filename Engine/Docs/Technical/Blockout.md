@@ -11,7 +11,7 @@ For ready-made parts, such as a pillar that you only place, see [basic shapes](G
 3. Drag over the ground for what the box covers. Then move the mouse up for the height, and click.
 4. Click **Cut**, and draw a box on a wall. Push it in, and click. This is a door.
 
-Everything keeps to the **Grid**. A shape draws on any face, not only on the ground.
+Everything keeps to the **Grid**, which is 50 centimeters at first. `0` turns it off, and `Ctrl` leaves it while you draw. A shape draws on any face of a blockout mesh, such as a wall. On other things it lies flat.
 
 | Shape | What you get |
 | --- | --- |
@@ -26,14 +26,14 @@ Everything keeps to the **Grid**. A shape draws on any face, not only on the gro
 | Result | What becomes of the shape |
 | --- | --- |
 | **New** | It is an entity of its own |
-| **Join** | It becomes part of the mesh that you draw it on |
+| **Join** | It becomes part of the mesh that you draw it on, or else of the selected mesh. With neither, it is an entity of its own |
 | **Cut** | It cuts a hole in each mesh that it reaches into |
 
 `Esc` stops. `Ctrl Z` takes back each step.
 
 ## Change a shape
 
-Select what you want to move, in the row under **Change**: whole **objects**, **faces**, **edges** or **points**. Then drag it.
+Select what you want to move, in the row under **Change**: **Object** for a whole mesh, **Faces**, **Edges** or **Points**. Then drag it.
 
 | To | Do this |
 | --- | --- |
@@ -50,9 +50,11 @@ Select what you want to move, in the row under **Change**: whole **objects**, **
 
 ## Make a shape of your own
 
-A shape is a type that comes from `FBlockoutForm`. It appears in the panel by itself, with its properties below the buttons:
+A shape is a type that comes from `FBlockoutForm`. Put it in a header:
 
 ```cpp
+#include "Blockout/BlockoutForms.h"
+
 // A block with one corner cut off
 struct MSTRUCT(DisplayName("Wedge"), Tooltip("A block with one corner cut off")) FWedge final : public FBlockoutForm
 {
@@ -61,6 +63,16 @@ struct MSTRUCT(DisplayName("Wedge"), Tooltip("A block with one corner cut off"))
     FStringView GetDrawing() const override { return "M 4 20 L 20 20 L 20 10 L 10 4 L 4 4 Z"; }
 };
 ```
+
+Then register it in `Register` of your [module](Modules.md):
+
+```cpp
+#include "Modules/MKindRegistry.h"
+
+Registries.GetRegistry<MKindRegistry>().Register<FBlockoutForm, FWedge>("Wedge");
+```
+
+The shape is now in the panel, with its properties below the buttons.
 
 `GetDrawing` gives the lines of its button. See [draw an icon](ToolUI.md#draw-an-icon). `FBlockoutSolids` has functions to make and to change a solid, also in a game while it runs.
 
@@ -81,7 +93,8 @@ struct MSTRUCT(DisplayName("Wedge"), Tooltip("A block with one corner cut off"))
 | Command | What it does |
 | --- | --- |
 | `mode.blockout` | Starts Blockout mode |
-| `blockout.add` | Adds a shape without the mouse |
+| `blockout.draw Box` | Starts to draw a shape. `--result` is `New`, `Join` or `Cut`, and `--grid` sets the grid |
+| `blockout.add Box` | Adds a shape without the mouse. Inputs: `--size`, `--at`, `--turn`, `--join` and `--cut` |
 | `blockout.extrude`, `blockout.inset`, `blockout.deleteFaces` | Change faces |
 | `blockout.setMaterial`, `blockout.turnInsideOut` | Change a mesh |
 | `blockout.combine` | Joins the selected meshes |

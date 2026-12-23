@@ -55,6 +55,9 @@ Other conditions are `"!bHasShadow"` for false, and `"Shape == Box | Sphere"` fo
 ### Select an asset
 
 ```cpp
+#include "Assets/FAssetId.h"
+#include "Assets/FAssetsAssetTypes.h"
+
 MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture))
 FAssetId Icon;
 ```
@@ -66,6 +69,9 @@ The editor offers only textures. Each module that owns a type of asset keeps its
 ### Select another entity
 
 ```cpp
+#include "World/FEntityRef.h"
+#include "World/TBehaviorRef.h"
+
 MPROPERTY(EditAnywhere)
 FEntityRef Target;
 

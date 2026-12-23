@@ -88,7 +88,7 @@ The main thread takes the result from the worker, and the mesh is ready to draw.
 
 ## Files that change
 
-<!-- stop {"id": "poll", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp", "from": "void MAssetRegistry::PollChanges()", "to": null, "mark": ["Watcher->Poll()", "Rescan()", "ChangedAssets.Add"], "checked": "ddfad63c14c3"} -->
+<!-- stop {"id": "poll", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp", "from": "void MAssetRegistry::PollChanges(", "to": null, "mark": ["Watcher->Poll()", "Rescan()", "ChangedAssets.Add"], "checked": "ddfad63c14c3"} -->
 
 When an asset file changes, or an entity file of a scene or prefab, its asset goes on a list. Each cache reads the list and loads the new file.
 

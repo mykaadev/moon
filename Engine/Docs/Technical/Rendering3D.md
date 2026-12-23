@@ -62,7 +62,8 @@ Over the picture, choose what the material sits on and how it is lit:
 - **Sphere**, **Cube**, **Plane** and **Cylinder** are 2 m wide. **Mesh** picks a mesh of your project.
 - **Studio** is the same light for every material. **Scene** is the sun and the sky of the open scene.
 - **Show** has **Checker**, which puts squares behind the material.
-- **Changed only** hides the values that are the same as in `BasedOn`.
+
+Beside the picture, **Changed only** hides the values that are the same as in `BasedOn`.
 
 ### Put images on a material
 
@@ -83,7 +84,8 @@ Set **Kind** of a material:
 | **Glass** | Shows what lies behind it, tinted by the color. **Opacity** sets how much it hides |
 | **Water** | Has waves, and the ground below fades into its color with depth. See [how water looks](Water.md#change-how-it-looks) |
 
-- Only the nearest surface shows. You do not see one glass through another.
+- You see one glass through another, but the engine does not sort them by distance, so a far one can lie over a near one.
+- Behind water, you do not see other water or glass.
 - Glass and water cast no shadow.
 - Fog covers glass, but the haze of the sky does not.
 
@@ -106,7 +108,7 @@ Set them in your 3D editor, and the engine reads them on import:
 | Emissive color and strength | Yes |
 | Alpha mask | Yes |
 | Double-sided | Yes |
-| Alpha blend, for glass or water | No. The engine draws it as an alpha mask at 50%. Use a [material of the engine](#glass-and-water) instead |
+| Alpha blend | Yes, as [glass](#glass-and-water), when the alpha of the base color is below 1. When the alpha comes only from an image, the engine draws an alpha mask at 50% |
 
 If a model uses something that the engine cannot draw, the tab of the mesh shows a warning. Double-click the mesh to open its tab.
 
@@ -137,9 +139,9 @@ Some models have parts that move, such as a wheel or a door:
 
 1. In the 3D editor, name the part `PART_Wheel`.
 2. In the editor, add a child entity to the model.
-3. Add a Static Mesh component with the same mesh, and set `Part` to `Wheel`.
+3. Add a Static Mesh component with the same mesh, and set `Part` to `PART_Wheel`.
 
-Now move the child entity to move the part.
+Now move the child entity to move the part. The command `mesh.addparts` makes a child entity for each part of the selected model.
 
 ### Add collision and sockets to a model
 
@@ -229,6 +231,9 @@ For ground that covers kilometers, see [Terrain](Terrain.md).
 | `Color` | white | The color of the surface |
 | `Metallic` | 0 | 0 for most surfaces, 1 for bare metal |
 | `Roughness` | 0.8 | 0 for a mirror, 1 for chalk |
+| `Kind` | `Solid` | `Solid`, `Glass` or `Water`. See [Glass and water](#glass-and-water) |
+| `Opacity` | 0.1 | Glass only: how much it hides of what lies behind it, from 0 to 1 |
+| `Water` | | Water only: the clearness, the waves, the flow and the foam. See [how water looks](Water.md#change-how-it-looks) |
 | `ColorMap` | none | The image that the color multiplies |
 | `NormalMap` | none | The image with the bumps of the surface |
 | `NormalStrength` | 1 | How strong the bumps are. 0 is flat |
@@ -265,7 +270,7 @@ The rendering module registers these settings as the struct `FRenderSettings`, i
 | A black mesh | The scene has no light, or the exposure is wrong |
 | A block of the picture is too dark | More than 256 lamps reach that place. See [Use many lamps](#use-many-lamps) |
 | No mesh | The mesh is not loaded yet, `bVisible` is off, or `Part` has a name that is not in the file. The log shows a warning for a wrong name |
-| A solid mesh that must be transparent | The engine does not read alpha blend from a model. Give the mesh a material with **Kind** set to Glass |
+| A solid mesh that must be transparent | Its alpha comes from an image, which the engine draws as a mask. Give the mesh a material with **Kind** set to Glass |
 | A wrong size | The 3D editor did not export in meters, the unit of glTF |
 
 [View Modes](Views.md) shows how to see wireframes, clusters, and more.

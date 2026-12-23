@@ -16,11 +16,4 @@ The tour explains how the engine works, one function at a time. Select a route, 
 | Update | once a frame | [Play in the editor](12-PlayInTheEditor.md), [Undo](13-Undo.md), [Saving](14-Saving.md) |
 | Render | at the end of a frame | [Rendering a mesh](15-RenderingAMesh.md), [Background loading](16-BackgroundLoading.md) |
 
-You can also read the tour in a web browser, on the `/moon/` page of the portfolio, with the code beside the text.
-
-## Writing it
-
-- Each route is one page. Each stop is one heading with 1 to 3 short sentences.
-- The hidden comment below a heading selects the lines of code that the stop shows. Keep it.
-- A heading that is a link goes to a stop that a different route explains.
-- Write for a visitor who does not know the engine. Write only about the engine.
+A heading that is a link goes to a stop that a different route explains.

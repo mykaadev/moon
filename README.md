@@ -28,18 +28,18 @@
 </div>
 
 ## 🌙 What is moon
-moon is game engine, made with love and shared with everyone who wants to make games with it. It has its own editor, renderer and physics, and it grows a little every day.
+moon is a game engine, made with love and shared with everyone who wants to make games with it. It has its own editor, renderer and physics.
 
 You build your game in the editor: scenes, sprites, lights, sound and screens. When you want more, you write a small C++ behavior, press `Ctrl Alt R`, and the editor builds it and opens again where you were.
 
 <div align="center">
- <img src="Engine/Docs/Images/Editor.png" alt="The editor, with a rocket in front of the sun" width="750">
+ <img src="Engine/Docs/Images/Editor.png" alt="The editor, with a rocket in a green valley" width="750">
 </div>
 
 ## ✨ Why moon
 - **Made to be understood.** Each part of the engine has its own page, and the [tour](https://mykaadev.github.io/moon/tour/) walks through the real source code, from `main()` to the first frame.
 - **Docs that keep up.** The guides change with the engine, pictures included. A wrong step is a bug.
-- **Everything is a command.** Each button in the editor is a command that you can search with **Ctrl K**, run from a script, or test.
+- **Everything is a command.** Each button in the editor is a command that you can find with **Search or run** in the top bar, run from a script, or test.
 - **Built for speed.** Thousands of objects on screen, and a profiler inside the editor that shows where each millisecond goes.
 - **Yours to keep.** MIT license. Make games with it, sell them, change the engine. No fees and no royalties.
 
@@ -58,6 +58,7 @@ You build your game in the editor: scenes, sprites, lights, sound and screens. W
 ## 📦 What's inside
 **🛠️ Make it**
 - **Editor**: Scenes, prefabs, undo, and a Play button that runs the game right there.
+- **Blockout**: Rooms, walls and stairs that you draw in a scene to try a level early.
 - **Asset editors**: Materials, sprites, animations, input keys, game screens and data of your own.
 - **Behaviors**: Small C++ scripts that you attach to things in a scene. moon finds them on its own.
 
@@ -65,6 +66,7 @@ You build your game in the editor: scenes, sprites, lights, sound and screens. W
 - **Renderer**: Vulkan, with lights in real-world units, sun shadows, exposure and bloom.
 - **Sky**: Sunsets, clouds, fog with light shafts, stars and a moon, from the ground up to space.
 - **Terrain**: Hills that you sculpt with brushes, start from a height map or make in code, with layers of material and holes for caves.
+- **Water**: Rivers, lakes, an ocean and waterfalls.
 - **Big scenes**: Thousands of copies of a model on screen, and nothing drawn that is hidden.
 
 **🎮 Play it**
@@ -76,7 +78,7 @@ You build your game in the editor: scenes, sprites, lights, sound and screens. W
 - **Insights**: A profiler that shows each frame, and the parts that made it slow.
 
 ## 🚀 Getting Started
-You need Windows 10 or 11 and a graphics card with Vulkan. Nothing else: the first build downloads its own C++ compiler and .NET, about 750 MB, into `Engine\Intermediate\Toolchain`.
+You need Windows 10 or 11 and a graphics card with Vulkan. Nothing else: the first build downloads its own C++ compiler, .NET and some libraries, about 750 MB, into `Engine\Intermediate`.
 
 1. **Clone** or download this repository.
 2. Double-click `Engine\LaunchMoon.bat`. The first time, it builds the engine, which takes a few minutes. Get a coffee; after that, the Launcher opens at once.
@@ -113,10 +115,10 @@ Engine\Build.bat --project Projects\Sandbox --run
 | 🌔 [**Technical**](https://mykaadev.github.io/moon/technical/) | How each part of the engine works, to look things up |
 
 ## 🧭 Where moon is now
-moon is still young, and it grows fast. That is the fun part, and it also means:
-- Things change often, and each week brings something new. The guides always follow the newest version.
-- Only Windows works for now. Linux comes later.
-- The [commits](https://github.com/mykaadev/moon/commits/main) and [issues](https://github.com/mykaadev/moon/issues) show what is being made right now.
+moon is still young. That means:
+- Things change often. The guides always follow the newest version.
+- Only Windows works.
+- The [commits](https://github.com/mykaadev/moon/commits/main) show each change, and the [issues](https://github.com/mykaadev/moon/issues) show the known problems and tasks.
 
 ## ❤️ Credits
 Thank you to everyone who builds with moon, tests it, breaks it and tells us.
@@ -125,7 +127,7 @@ Thank you to everyone who builds with moon, tests it, breaks it and tells us.
 
 ## 📞 Support
 moon is better with people around it. Here is how to be part of it:
-- **Join the Discord.** Show what you make, ask anything, and share ideas for what comes next.
+- **Join the Discord.** Show what you make, ask anything, and share ideas.
 - **Found a bug?** [Open an issue](https://github.com/mykaadev/moon/issues/new/choose). The form asks only what is needed to fix it.
 - **Want to write code?** Pull requests are welcome. For something big, talk about it on Discord first, so no work is lost.
 - **Tell a friend.** A ⭐ or a post helps other people find moon.

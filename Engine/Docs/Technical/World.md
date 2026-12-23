@@ -57,6 +57,8 @@ void MBalloon::OnFixedUpdate(float FixedDeltaTime)
 }
 ```
 
+Code that uses `GetWorld()`, or the components of an entity, includes `World/MWorld.h`. Code that uses `Application` includes `Application/MApplication.h`. The [components of every game](#components-of-every-game), such as `FTransformComponent`, are in `Components/Data/Components.h`. The other examples do not repeat these three.
+
 `MPROPERTY` shows `Speed` in the editor and saves it with the scene. [Properties](Reflection.md) tells you more.
 
 ### 2. Build
@@ -150,6 +152,8 @@ GetWorld().Each<FTransformComponent, FHealthComponent>(
 Select an entity in the editor with a property:
 
 ```cpp
+#include "World/FEntityRef.h"
+
 MPROPERTY(EditAnywhere)
 FEntityRef Target;
 ```
@@ -181,6 +185,8 @@ The turret now moves with the ship, and `Local` is relative to the ship. `SetPar
 Use a subsystem for data that belongs to no single entity, such as the score.
 
 ```cpp
+#include "World/MSubsystem.h"
+
 class MScore final : public MSubsystem
 {
 public: // Functions
@@ -213,6 +219,8 @@ The table shows the places to add a subsystem:
 `Type` is an `FSubsystemType`. It says when the subsystem runs:
 
 ```cpp
+#include "Components/MComponentRegistry.h"
+
 void Register(MRegistries& Registries) override
 {
     FSubsystemType Type;
@@ -232,6 +240,8 @@ A tool that needs only a few session subsystems seeds its objects, adds them wit
 Some systems call you when something happens. Connect the event to a function of your behavior:
 
 ```cpp
+#include "Physics3D/Components/Physics3DComponents.h"
+
 void MDeliveryBay::OnSetup()
 {
     GetEntity().FindOrAddComponent<FBody3DEvents>().OnTouchBegin.Add(this, &MDeliveryBay::OnTouchBegin);
@@ -249,6 +259,8 @@ The connection ends with the behavior. To offer an event of your own, make a `TB
 `MTweens` changes a value during some time. This makes an entity grow and shrink one time:
 
 ```cpp
+#include "Tweens/MTweens.h"
+
 MTweens* Tweens = GetWorld().FindSubsystem<MTweens>();
 Tweens->Create(1.0f, 1.3f, 0.15f)
     .WithEase(EEase::OutQuad)

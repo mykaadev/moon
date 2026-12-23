@@ -10,7 +10,7 @@ In this guide, you open CoinPilot in the Editor and make its first scene. A **sc
 
 ## 1. Open the Editor
 
-1. Select **CoinPilot** in the Launcher.
+1. Open the Launcher and select **CoinPilot**.
 2. Click **Open in Editor**.
 
 A window with four main panels opens:

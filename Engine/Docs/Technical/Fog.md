@@ -25,6 +25,8 @@ Haze is the air itself, from the ground up to space. It is thin: with a clean sk
 In C++:
 
 ```cpp
+#include "Atmosphere/Components/AtmosphereComponents.h"
+
 MEntity Fog = GetWorld().CreateEntity("Fog");
 Fog.AddComponent<FTransformComponent>().Local.Location = FVector(0.0f, 0.0f, 100.0f);
 FFogComponent Mist;
@@ -97,13 +99,7 @@ No step uses older frames, so a moving camera leaves no trails.
 
 ### Cost
 
-On an RTX 4060 at 1080p:
-
-| What is on | Time on the GPU |
-|---|---|
-| Haze | 0.09 ms |
-| Haze and fog | 0.17 ms |
-| Haze, fog and beams | 0.58 ms |
+Beams cost the most. Fog without beams costs much less, and haze alone the least. The cost grows with the number of pixels.
 
 Beams also need about 4 MB of GPU memory for each view at 1080p.
 
@@ -121,7 +117,7 @@ The cost is in the zones `GPU.Fog` and `GPU.LightShafts`. `GPU.Fog` contains the
 
 ## Limits
 
-- Beams come only from the sun. Point lights and spot lights light meshes in the fog, but not the fog.
+- Beams come only from the sun, or from the moon at night. Point lights and spot lights light meshes in the fog, but not the fog.
 - Fog has one thickness over the whole level. It has no shapes, and it does not move with the wind. For shapes in the sky, use [Clouds](Clouds.md).
 - The edges of beams are soft, about 8 pixels wide. Objects thinner than that make weak beams.
 - The light of the sky reaches fog everywhere, also inside a closed room.

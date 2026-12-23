@@ -23,7 +23,9 @@ Press `` ` `` to open the command bar and type `stat unit`. The game shows these
 | Render | The preparation of the picture |
 | UI | The tool panels |
 
-Type `stat none` to hide them. `stat fps` shows only the frame rate.
+The line **Steps** shows how many fixed steps the frame ran, and the most that one frame can run.
+
+Type `stat none` to hide them. `stat fps` shows only the frame rate and the time of a frame.
 
 ### 2. Open Insights
 
@@ -36,7 +38,7 @@ The graph at the top has one bar for each frame. A red bar is a hitch: a frame t
 4. Look at the timeline. It has one row for each thread, and one for the GPU. A wide block is slow.
 5. Click a block to see its name and its time.
 
-The **Timers** tab shows the same data as a list. Sort it by **Exclusive** to see which zone does the most work itself.
+The **Timers** tab shows the same data as a list, with the longest **Inclusive** time first. A large **Exclusive** time shows a zone that does much work itself.
 
 | Column | Meaning |
 | --- | --- |
@@ -96,7 +98,7 @@ A trace is a file with the recorded frames. Save one to compare later, or to sen
 | `trace.export` | Save in a format that Chrome and Perfetto open. In Chrome, go to `chrome://tracing` |
 | `trace.live` | Go back to the program that you run |
 
-Traces are in `~/.local/share/Engine/Traces` on Linux and in `%APPDATA%\Engine\Traces` on Windows.
+Traces are in `%APPDATA%\Engine\Traces`.
 
 ### Profile from outside the game
 
@@ -121,6 +123,8 @@ The `30` is a time in seconds. Compare only reports of the same size: the cost o
 You can add facts about your game to the report. `GetBenchmark` returns null in a normal run.
 
 ```cpp
+#include "Benchmark/MBenchmark.h"
+
 if (MBenchmark* const Benchmark = Application.GetBenchmark())
 {
     Benchmark->AddNote("Enemies", FString::Format("{}", Enemies.Num()));

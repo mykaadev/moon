@@ -41,8 +41,10 @@ You can play the same sound many times at once. When a sound cannot be read, the
 For a sound that continues while something happens, such as an engine, keep a handle as a member. Then call `SetLooping` in each update:
 
 ```cpp
-FSoundHandle EngineLoop;   // a member of the behavior
+// In the header, in your behavior
+FSoundHandle EngineLoop;
 
+// In OnUpdate
 Sounds->SetLooping(EngineLoop, EngineSound, bThrust);
 ```
 
@@ -63,6 +65,8 @@ void MShip::OnDisable()
 Give a position, and the sound becomes quieter with distance. It also moves to the left or right speaker. Both follow the sound and the camera while it plays.
 
 ```cpp
+#include "World/FScenePlane.h"
+
 const FVector Location = GetEntity().ComputeWorldTransform().Location;
 Sounds->Play(HitSound, FScenePlane::Of(GetWorld()).ToPlane(Location));
 ```
@@ -72,6 +76,8 @@ The position is a point on the 2D plane of the scene, and `ToPlane` calculates i
 To change how far sounds carry:
 
 ```cpp
+#include "Audio/MAudio.h"
+
 FAudioHearing Hearing;
 Hearing.Near = 800.0f;
 Hearing.Far = 4000.0f;
@@ -86,6 +92,8 @@ A sound has full volume up to `Near` and is silent after `Far`. At `PanWidth` to
 Load the sound in your game class and play it as a loop on the `Music` bus:
 
 ```cpp
+#include "Assets/MAssetRegistry.h"
+
 MAudio& Audio = Application.GetSubsystem<MAudio>();
 const TResult<TSharedPtr<MSound>> Music = Audio.LoadSound(Application.GetSubsystem<MAssetRegistry>(), MusicId);
 if (Music.IsOk())
@@ -118,6 +126,8 @@ Each sound plays on a bus, which is a group with its own volume. The player can 
 Application.SetUserSetting("audio.MusicVolume", "0.5");
 ```
 
+A Shipping build has no user file, so there the change lasts until the game closes. Keep the volume in a [save game](SaveGames.md) too, and set it again when the game starts.
+
 | Bus | What plays on it |
 | --- | --- |
 | `Effects` | Everything from `MSoundPlayer`, and the default for `MAudio` |
@@ -126,7 +136,7 @@ Application.SetUserSetting("audio.MusicVolume", "0.5");
 
 ### Stop the sounds in a menu
 
-The sounds of the world hold while the game pauses, and continue when it goes on. `SetMuted(true)` stops them and prevents new ones.
+The sounds of the world hold while the game pauses, and continue when it goes on. `SetMuted(true)` of `MSoundPlayer` stops them and prevents new ones.
 
 While the window is minimized, the game runs no frames, and all sounds hold, also the music. They continue where they were when the window is back.
 

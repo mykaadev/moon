@@ -91,7 +91,7 @@ A project cannot change the files of a module, because other projects use the sa
 
 When you run from the editor, the files are read from the folder of the module. A `Shipping` build copies them to the folder `Modules` beside the game. [Zip Project](Editor.md#zip-your-project) gives that folder to the player too.
 
-The module `Blockout` is an example. It has no code, only the shapes to build a first level with. A module needs at least one `.cpp` file, so it has an empty module class.
+The module `Blockout` is an example: its `Content` folder has the shapes to build a first level with, and their materials. A module needs at least one `.cpp` file, so a module that has only assets has an empty module class.
 
 ## Choose what to write
 
@@ -104,7 +104,7 @@ Every feature of the engine and of a game has the same shape. Take the first row
 | Data that several systems read, that makes other entities, or that shows while you edit | A component, and one world subsystem that uses it | Body 3D, with `MPhysics3D` |
 | A service of one world that belongs to no entity | A world subsystem | `MSoundPlayer`, a score |
 | A service of the whole program | A session subsystem | `MInput`, `MAudio` |
-| Something that a game does before any scene | `MGame` | |
+| Something that the whole program does, such as the choice of the next scene | `MGame` | |
 
 These rules keep all of them alike:
 
@@ -123,6 +123,8 @@ Your module class overrides one function, `Register`. In it, you add commands, p
 ### Types
 
 ```cpp
+#include "Components/MComponentRegistry.h"
+
 void Register(MRegistries& Registries) override
 {
     MComponentRegistry& Types = Registries.GetRegistry<MComponentRegistry>();
@@ -133,8 +135,8 @@ void Register(MRegistries& Registries) override
 
 Components and behaviors need no line. When it builds, the build finds each one that a header of the module defines, and registers it just before the module's `Register`:
 
-1. A behavior: a class that derives from `MBehavior`, is not abstract, and has a constructor without arguments.
-2. A component: a struct whose name ends in `Component` and that has at least one `MPROPERTY`.
+1. A behavior: a class that derives from `MBehavior`, whose name starts with `M`. It is not abstract, and has a constructor without arguments.
+2. A component: a struct whose name starts with `F` and ends in `Component`, and that has at least one `MPROPERTY` or an `MSTRUCT`.
 
 A type that a person selects in a property, such as one more effect of an item, goes into a kind: `Registries.GetRegistry<MKindRegistry>().Register<FItemEffect, FHealEffect>("Heal");`. Refer to [Properties](Reflection.md#hold-a-value-of-any-type-of-a-kind).
 
@@ -189,6 +191,7 @@ A panel that needs the editor, such as its selection or its open scene, is part 
 
 ```cpp
 #include "EditorRegistries/MEditorTools.h"
+#include "WeatherPanel/UI/SWeatherPanel.h"
 
 void Register(MRegistries& Registries) override
 {
@@ -206,7 +209,8 @@ A tool that keeps data is an `M` class, such as `MProblemsTool`. It owns the dat
 ### Settings
 
 ```cpp
-#include "Settings/MSettings.h"
+// In a header, such as FWeatherSettings.h
+#include "CoreMinimal.h"
 
 struct FWeatherSettings final
 {
@@ -216,6 +220,9 @@ struct FWeatherSettings final
     MPROPERTY(Setting, Tooltip("The speed of the wind"))
     float Wind = 5.0f;
 };
+
+// In the .cpp file of the module
+#include "Settings/MSettings.h"
 
 void Register(MRegistries& Registries) override
 {
@@ -238,12 +245,14 @@ void Register(MRegistries& Registries) override
 
 The category is then in the debug menus and in the `show` command. A name belongs to one module: a second category with the same name stops the program and names both modules. World registers the categories that the 2D and 3D physics share, such as `MDebugCategories::Colliders`.
 
-A view mode registers with `FRenderViews::AddMode(Registries, ...)`, which adds it to `MRenderViews` and adds its category. A bar order above 0 puts it on the viewport bar. A subsystem draws its debug shapes in its override of `AddDebugShapes`. Refer to [Rendering](Rendering.md).
+A view mode registers with `FRenderViews::AddMode(Registries, ...)`, which adds it to `MRenderViews` and adds its category. A bar order above 0 puts it on the viewport bar. A subsystem draws its debug shapes in its override of `AddDebugShapes`. Refer to [Rendering](Rendering.md) and [Add a view mode](Renderer.md#add-a-view-mode).
 
 ### Asset types
 
 ```cpp
 // Weather/Private/Weather/FWeatherAssetTypes.cpp
+#include "Assets/MAssetTypes.h"
+
 void FWeatherAssetTypes::Register(MAssetTypes& AssetTypes)
 {
     FAssetTypeDesc Type;
@@ -261,7 +270,7 @@ The module keeps the name as a `static constexpr FName` in `F<Module>AssetTypes`
 
 ### Subsystems
 
-A subsystem is code that the engine makes and runs for you. A world subsystem runs in each world. A session subsystem lives as long as the program and runs in one phase of each frame, also when no world runs. To learn how to write one, refer to [World](World.md).
+A subsystem is code that the engine makes and runs for you. A world subsystem runs in each world. A session subsystem lives as long as the program. With a `Phase`, it runs in that phase of each frame, also when no world runs. To learn how to write one, refer to [World](World.md).
 
 ```cpp
 void Register(MRegistries& Registries) override
@@ -295,7 +304,7 @@ The subsystem finds the audio, the asset loader, the jobs and the other systems 
 | `Assets` | Finds and loads assets | `Core` |
 | `World` | Entities, components, scenes, prefabs | `Core`, `Assets` |
 | `Platform` | The window, processes, file dialogs | `Core` |
-| `UI` | Panels of the editor and of developer tools | `Core` |
+| `UI` | Panels of the editor and of developer tools | `Core`, `Platform` |
 | `Input` | Keyboard, mouse and gamepad | `World`, `Platform`, `UI` (for the Input Monitor only) |
 | `Audio` | Sounds and music | `World` |
 | `Physics2D` | 2D collision and movement | `World` |
@@ -308,18 +317,18 @@ The subsystem finds the audio, the asset loader, the jobs and the other systems 
 | `ProceduralContent` | Noise, grids, scatter, tubes, placement and assembly for content that code makes from a seed | `World`, `Assets` |
 | `Blockout` | Simple shapes to build a first level with, and meshes that you draw in Blockout mode | `World`, `MeshPartition`, `Physics3D` |
 | `Rendering` | Draws the world | `World`, `UI`, `Platform` |
-| `GameUI` | The menus and the HUD of a game | `Input`, `Rendering`, `UI` |
+| `GameUI` | The menus and the HUD of a game | `Input`, `Rendering`, `UI`, `Application` |
 | `Application` | The main loop and `MGame` | All modules above but `MeshPartition`, `Terrain`, `Water`, `Atmosphere`, `Gameplay`, `ProceduralContent`, `Blockout` and `GameUI` |
 | `Authoring` | Changes scenes, imports assets, undo | `World`, `Physics3D`, `MeshPartition` |
 | `Projects` | Reads and makes project files | `Assets` |
-| `ProjectBuild` | Builds a project from the editor or the Launcher | `Platform`, `Projects`, `Authoring` |
+| `ProjectBuild` | Builds a project from the editor or the Launcher | `Platform`, `Projects` |
 | `EditorFramework` | The base of the editor: panels, menus, the property grid, the editor registries | `Application`, `Authoring` |
 | `TerrainEditor` | Terrain mode: its brushes and pieces, in the editor only | `EditorFramework`, `Terrain` |
 | `WaterEditor` | The water in the pieces of Terrain mode, in the editor only | `TerrainEditor`, `Water` |
 | `SplineEditor` | Draws splines in the viewport, in the editor only | `EditorFramework` |
 | `BlockoutEditor` | Blockout mode, in the editor only | `EditorFramework`, `Blockout` |
 
-A game module usually uses `Application`. It also names each feature module it uses: `Physics2D`, `Physics3D`, `MeshPartition`, `Terrain`, `Water`, `Atmosphere`, `Gameplay`, `ProceduralContent`, `Blockout` or `GameUI`. A program registers only the modules it links, so a game without `Terrain` has no terrain components, settings or debug categories. The editor links the physics and terrain modules for its own tools.
+A game module usually uses `Application`. It also names each feature module it uses: `Physics2D`, `Physics3D`, `MeshPartition`, `Terrain`, `Water`, `Atmosphere`, `Gameplay`, `ProceduralContent`, `Blockout` or `GameUI`. A program registers only the modules it links, so a game without `Terrain` has no terrain components, settings or debug categories. The editor links more modules for its own tools, such as the physics, the terrain, the water and the blockout.
 
 ## Editor modules
 
@@ -366,7 +375,7 @@ The command-line program of a project uses the same order. Refer to [Command Lin
 
 | Problem | Cause |
 | --- | --- |
-| **Add Component** in **Details** does not show your component | `Register` does not register it, or the editor is not built again |
+| **Add Component** in **Details** does not show your component | Its name does not end in `Component`, it has no `MPROPERTY`, it is not in a header, or the editor is not built again |
 | The module class never runs | The file does not have the name `Private/M<Module>Module.cpp`, or `IMPLEMENT_MODULE` is missing |
 | "Weather uses 'Wrld', which does not exist. Did you mean 'World'?" | The name in `Weather.cs` is incorrect |
 | "Weather uses 'EditorFramework', which only editors have." | A runtime module uses an editor module. Move the code to an editor module, or make the class an `EditorModule`. |

@@ -78,13 +78,15 @@ All of the engine picks detail by the same rule: **a level is fine enough when i
 `FDetailView` holds that rule for one view. It turns pixels into the centimeters that a surface may stray at a distance. `FMeshDetail` picks the level:
 
 ```cpp
+#include "Meshes/Library/FMeshClusters.h"
 #include "Meshes/Library/FMeshDetail.h"
 
 const float Allowed = FMeshDetail::GetAllowedError(Views, Center, Radius);
-const int32 Level = FMeshDetail::PickLevel(FMeshClusters::GetLevelErrors(Mesh), Allowed);
+const TArray<float> Errors = FMeshClusters::GetLevelErrors(Mesh);
+const int32 Level = FMeshDetail::PickLevel(Errors, Allowed);
 ```
 
-The renderer uses `FDetailView` for the camera, with the pixels of [`r.DetailError`](SettingsAndConsole.md), and gives the result to its shadow views. Clusters use the same rule. See [Clusters with levels](#clusters-with-levels).
+The renderer uses `FDetailView` for the camera, with the pixels of [`r.DetailError`](SettingsAndConsole.md). Shadows measure in the points of the shadow map in place of pixels. Clusters use the same rule. See [Clusters with levels](#clusters-with-levels).
 
 These types are in the module `Assets`, so the renderer and tools can use them without `MeshPartition`.
 
@@ -161,6 +163,7 @@ Where two materials meet, the border stays as it is. An open edge, such as the s
 | Function | Result |
 | --- | --- |
 | `SetPieces(Pieces, Build)` | Sets the pieces. Only those with a new key are built |
+| `SetMaterials(Materials, Key)` | Gives all pieces these materials, from the next `SetPieces` on. When only the materials change, give another `Key`: the pieces keep their shape and are not built again |
 | `SetViews(Views)` | Sets what looks at the pieces |
 | `Update()` | Takes the finished meshes. Gives the pieces that have a new mesh |
 | `Finish()` | Waits until each piece shows its last key |
@@ -168,7 +171,7 @@ Where two materials meet, the border stays as it is. An open edge, such as the s
 | `GetFirstLevel(Piece)` | How many times the triangles that a piece keeps are halved at least. 0 for full detail |
 | `HasEveryMesh()` | True when each piece has a mesh to show |
 | `IsBuilding()` | True while a piece waits for its last mesh |
-| `GetBuildCount()` | How many meshes it built so far, for tests and debug |
+| `GetBuildCount()` | How many meshes it built so far. Meshes that only got other materials do not count |
 
 ### FMeshClusters
 

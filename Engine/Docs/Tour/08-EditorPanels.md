@@ -38,7 +38,7 @@ A panel describes itself to a registry, and then draws its content in each frame
 
 <!-- stop {"id": "maketabs", "file": "Engine/Source/Programs/Editor/Private/ProblemsPanel/MProblemsTool.cpp", "from": "MProblemsTool::MProblemsTool(", "to": null, "mark": ["FUIPanelDesc", "\"Problems\"", ".DefaultDock", ".Draw"], "checked": "a4298039369c"} -->
 
-The problems tool holds the problems and registers the Problems panel. This is the complete description of the panel: an id, a title, its group, section and place in the Window menu, an icon, its first position, and a function that draws it.
+The problems tool holds the problems and registers the Problems panel. This is the complete description of the panel: an id, a title, its group, section and place in the Window menu, an icon, its first position, if it is open at first, a function that draws it, and one that gives the count on its tab.
 
 [`Engine/Source/Programs/Editor/Private/ProblemsPanel/MProblemsTool.cpp`](../../Source/Programs/Editor/Private/ProblemsPanel/MProblemsTool.cpp)
 

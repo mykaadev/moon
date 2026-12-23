@@ -95,6 +95,8 @@ void MMyGame::OnShutdown(MApplication& Application)
 A subsystem cannot reach `MApplication`. It finds the job system in its `Initialize`, through the session, and keeps a pointer to it:
 
 ```cpp
+#include "World/MSession.h"
+
 void MMySubsystem::Initialize(MSession& Session)
 {
     Jobs = Session.FindSubsystem<MJobSystem>();
@@ -141,6 +143,7 @@ Jobs.ParallelFor(Points.Num(), 64, [&](int32 Begin, int32 End, int32 WorkerIndex
 | Function | Effect |
 | --- | --- |
 | `Start(Count, MinBatch, Work)` | Start a job and return immediately |
+| `StartTask(Task, Handles)` | Start a function one time, and add its handle to an array |
 | `ParallelFor(Count, MinBatch, Work)` | Start a job and return when it ends |
 | `Wait(Job)` | Return when the job ends. The thread helps with all jobs while it waits |
 | `WaitOwn(Job)` | Return when the job ends. The thread helps only with that job |
@@ -150,8 +153,6 @@ Jobs.ParallelFor(Points.Num(), 64, [&](int32 Begin, int32 End, int32 WorkerIndex
 ## Debug
 
 Open the **Insights** panel to see what each worker does. Put `ENGINE_TRACE_SCOPE` in your job, so that its name shows in the timeline. See [Profiling](Profiling.md).
-
-A Debug build also finds many memory errors, such as a job that uses a destroyed object.
 
 ## Limits
 

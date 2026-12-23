@@ -20,7 +20,7 @@ struct FProgress final
 };
 ```
 
-The engine saves each variable with `MPROPERTY`. [Properties](Reflection.md) lists the types that you can use. You do not register the struct.
+Put the struct in a header. The engine saves each variable with `MPROPERTY`. [Properties](Reflection.md) lists the types that you can use. You do not register the struct.
 
 ### 2. Load it when the game starts
 
@@ -67,9 +67,12 @@ const bool bUsed = Application.GetSaveGames().Exists(Slot);
 
 ### Save from a behavior
 
-A behavior cannot get the application. Put the save in a subsystem that lives as long as the program. The subsystem finds the saves and loads when it starts, and each behavior can find it:
+A behavior finds the saves with `GetWorld().FindSubsystem<MSaveGames>()`. To load them one time and share the values between behaviors, put the save in a subsystem that lives as long as the program. The subsystem loads when it starts, and each behavior can find it:
 
 ```cpp
+#include "World/MSession.h"
+#include "World/MSubsystem.h"
+
 class MRecords final : public MSubsystem
 {
 public: // Functions
@@ -130,10 +133,7 @@ Remove its `MPROPERTY`, or add `Transient`.
 
 ### Where the files are
 
-| System | Folder |
-| --- | --- |
-| Linux | `~/.local/share/<Project>/SaveGames/` |
-| Windows | `%APPDATA%\<Project>\SaveGames\` |
+Each slot is one file in `%APPDATA%\<Project>\SaveGames\`, such as `Progress.sav`.
 
 The editor uses the same folder as the game. The file is text, so you can read it:
 

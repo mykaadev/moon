@@ -49,20 +49,20 @@ A green mark means that a test is good.
 
 > [!TIP]
 > You can do the same without the Editor: `Engine\Build.bat --project Projects\CoinPilot --test`.
+
 ## 3. Find slow frames
 
 A game draws a picture, called a **frame**, many times each second. For 60 frames each second, a frame has 16.7 milliseconds. **Insights** is the tool that shows where this time goes.
 
 1. Open CoinPilot in the Editor.
 2. Press `Alt P`.
-3. Select **Window > Debug > Insights**.
-4. Click **Record**.
-5. Wait some seconds, then click **Stop Recording**.
+3. Select **Window > Debug > Insights**. It records already.
+4. Wait some seconds, then click **Stop Recording**. To record again, click **Record**.
 
 ![Insights, with a row of bars for the frames and a list of timers below it](Images/Guide-Insights.png)
 
-6. Click the tallest bar. Each bar is one frame, and a tall bar is a slow frame.
-7. Read the **Timers** list. It shows the parts of that frame and the time of each one.
+5. Click the tallest bar. Each bar is one frame, and a tall bar is a slow frame.
+6. Read the **Timers** list. It shows the parts of that frame and the time of each one.
 
 > [!TIP]
 > Ignore `Present` when you look for a problem. Usually it is only the game's wait for the screen.

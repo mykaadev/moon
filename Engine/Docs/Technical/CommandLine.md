@@ -41,7 +41,7 @@ Binaries/Development/MyGameEditor -Scene=Arena -Play
 
 ## Change a scene without the editor
 
-Each project has a command-line program, `MyGameCLI`. It runs the commands of the editor and opens no window. Use it in scripts, such as one that adds a hundred entities.
+Each project has a command-line program, `MyGameCLI`. It opens no window. It runs the commands for scenes, entities, prefabs and assets, and those that your modules add. The commands for panels, for play and for scripts are only in the editor. Use it in scripts, such as one that adds a hundred entities.
 
 ### 1. Run commands
 
@@ -89,8 +89,6 @@ A session continues after a failure. It ends at the end of the file, or at `quit
 The exit code is `0` if all commands succeeded, and `1` if one failed.
 
 CAUTION: The program does not save your changes unless you run `file.saveAll` or use `-Save`.
-
-CAUTION: Make sure that the name in `-Scene` is correct. If no scene has that name, the program shows a warning and changes the first scene of the project.
 
 ## Write a command
 
@@ -148,7 +146,7 @@ Binaries/Development/MyGameCLI "help property.set"
 | `asset.import <file>` | Copy a file into `Content/`. Put a vertical bar between several. `--replace` gives a file with the same name the new contents, and it keeps its id |
 | `asset.reimport <asset>` | Import the asset again from the file it was imported from. It keeps its id and settings |
 | `asset.rename Rock --name=Stone`, `asset.move <asset>`, `asset.delete <asset>` | Change the file of an asset. References stay correct |
-| `asset.duplicate <asset>` | Copy an asset. It fails for a scene or prefab whose folder has a different asset in it |
+| `asset.duplicate <asset>` | Copy an asset. The copy gets `_2` after its name. Input: `--folder` |
 | `asset.cook` | Prepare models so that they load faster |
 
 Your modules can add commands. The CLI and the editor then show them in the same lists. See [Modules](Modules.md).
@@ -187,7 +185,7 @@ The editor runs one line in each frame. Before each line, it waits for the scene
 Binaries/Development/MyGameEditor -RunFile=Shots.commands -RunReport=Shots.json
 ```
 
-The editor closes at the end. Its exit code is `1` if a line failed, and the report tells you which one. If the editor is already open, type `script.run Shots.commands` in its console.
+The editor closes at the end. Its exit code is `1` if a line failed, and the report tells you which one. If the editor is already open, type `> script.run Shots.commands` in its top bar.
 
 ### Commands for scripts
 
@@ -212,7 +210,7 @@ The editor closes at the end. Its exit code is `1` if a line failed, and the rep
 | `capture.screenshot --file=A.png --panel=window` | Save a picture of the full window |
 | `capture.screenshot --file=A.png --matches=Pictures/A.png` | Save a picture, then fail if it does not look like the stored one. The path of the stored picture starts at the folder of the script |
 | `play.start`, `play.stop` | Start or stop the game |
-| `asset.view Sounds/Hit.wav`, `asset.play` | Open a sound in its own tab and play it |
+| `asset.view Sounds/Hit`, `asset.play` | Open a sound in its own tab and play it |
 | `asset.editTogether Rock,Tree` | Show the properties that several assets share, to change them at once |
 | `asset.open Rock`, `asset.references Rock` | Open an asset in its own tab, or show what uses it |
 | `test.run`, `test.stop` | Run the tests of the project. `--failed` runs only those that failed |
@@ -239,7 +237,6 @@ Engine/Binaries/Development/Launcher -NewProject=MyGame -Location=Projects
 | Option | Effect |
 | --- | --- |
 | `-Template=Name` | Use this template. The default is `Blank` |
-| `-NoSettings` | Do not read or write the settings file of the project browser |
 
 ## Source
 

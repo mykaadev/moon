@@ -72,7 +72,7 @@ The undo step keeps the entity as text, in the format of the scene file. This wo
 
 The editor records the entity again after the edit. If an entity or a file changed, the step goes into the history. If not, the editor deletes it.
 
-If you press `Esc` during the edit, `MTransactions::Cancel` puts the entities back instead, and the history does not change.
+If you press `Esc` during the edit, the field takes its old value back, so nothing changed and the history stays the same.
 
 [`Engine/Source/Engine/Authoring/Private/Transactions/MTransactions.cpp`](../../Source/Engine/Authoring/Private/Transactions/MTransactions.cpp)
 

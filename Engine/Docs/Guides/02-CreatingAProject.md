@@ -7,7 +7,7 @@ In this guide, you make a new project called *CoinPilot* and open it. It is an e
 ## Before you start
 
 - Finish [guide 1](01-GettingStarted.md).
-- Open the Launcher. If you closed it, double-click `Engine\LaunchMoon.bat`.
+- Open the Launcher: double-click `Engine\LaunchMoon.bat`. It closes each time that it starts a game or the Editor.
 
 ## 1. Make the project
 
@@ -39,8 +39,11 @@ Open the folder `Projects\CoinPilot`. A new project is small:
 CoinPilot/
 ├─ CoinPilot.project          the name and the settings of the game
 └─ Content/                   pictures, sounds and everything that is not code
-   └─ Input/Play.asset        the keys of the player
+   ├─ Input/Play.asset        the keys of the player
+   └─ README.md               which files you can put in Content
 ```
+
+The files whose names start with a dot, such as `.gitignore`, are for Git and for code editors.
 
 There is no code yet, so there is nothing to build. You add code in [guide 5](05-YourFirstBehavior.md).
 

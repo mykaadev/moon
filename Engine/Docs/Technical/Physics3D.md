@@ -18,7 +18,7 @@ An entity with only a collider does not move. Use it for walls and floors.
 1. Make an entity for the floor and add a **Collider 3D** component.
 2. Set **Shape** to `Box` and **Size** to `(2000, 2000, 20)`.
 3. Make an entity for the crate, above the floor.
-4. Add a **Static Mesh** component, so that you can see the crate.
+4. Add a **Static Mesh** component and set its **Mesh** to a model, such as **Box**, so that you can see the crate.
 5. Add a **Body 3D** component.
 6. Add a **Collider 3D** component and set **Shape** to `Box`.
 7. Click **Play**.
@@ -26,6 +26,8 @@ An entity with only a collider does not move. Use it for walls and floors.
 The crate falls onto the floor. The same crate in code:
 
 ```cpp
+#include "Physics3D/Components/Physics3DComponents.h"
+
 const MEntity Crate = World.CreateEntity("Crate");
 Crate.AddComponent<FTransformComponent>().Local.Location = FVector(0.0f, 0.0f, 500.0f);
 Crate.AddComponent<FBody3DComponent>();
@@ -74,6 +76,8 @@ GetEntity().EditComponent<FBody3DComponent>().Velocity = FVector::Up() * 500.0f;
 To push it, use `MPhysics3D`. A heavy body moves less than a light one:
 
 ```cpp
+#include "Physics3D/MPhysics3D.h"
+
 MPhysics3D& Physics = *GetWorld().FindSubsystem<MPhysics3D>();
 Physics.AddImpulse(Crate, Forward * 50000.0f);          // One hit
 Physics.AddImpulseAt(Crate, Forward * 50000.0f, Point); // One hit at a point, which also turns it
@@ -258,8 +262,10 @@ void MPatrol::OnOriginShifted(const FVector& Offset)
 | `Radius` | `50` | For a sphere or a capsule, in centimeters |
 | `Height` | `200` | For a capsule, from end to end |
 | `Size` | `(100, 100, 100)` | For a box or a height field |
-| `Offset` | `(0, 0, 0)` | The center of the shape, measured from the entity. |
+| `Offset` | `(0, 0, 0)` | The center of the shape, measured from the entity. It has no effect on a mesh shape |
 | `Mesh` | empty | For a mesh shape. Empty uses the **Static Mesh** |
+| `HeightMap` | empty | For a height field: a 16-bit grayscale image |
+| `HeightRange` | `(0, 1000)` | For a height field: the heights of black and white, in centimeters from the entity |
 | `Density` | `1000` | Mass, in kilograms for each cubic meter. Water is 1000 |
 | `Friction` | `0.6` | The grip. `0` is ice |
 | `Restitution` | `0` | The bounce, from `0` to `1`. The larger value of the two shapes applies |

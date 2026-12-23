@@ -49,21 +49,25 @@ The CPU can prepare one frame while the GPU draws the one before it.
 |---|---|---|
 | Upload | | The meshes that changed go to the GPU |
 | Sky tables | `GPU.SkyTables`, `GPU.SkyLight` | The sky around the camera, and its light. Only with a [Sky](Sky.md) |
-| Culling | `GPU.Culling` | The list of meshes to draw |
-| Shadows | `GPU.Shadows` | The pages of the shadow map that changed or came into view |
 | Clouds' shadow | `GPU.CloudShadow` | How much light the clouds let through. Only made again after a change |
+| Shadow pages | `GPU.Shadows.Pages` | Which pages of the shadow map must be drawn: those that changed or came into view |
+| Culling | `GPU.Culling` | The list of meshes to draw, for the camera and for those pages |
+| Shadows | `GPU.Shadows` | The pages of the shadow map |
 | Meshes | `GPU.Meshes` | Which triangle each pixel shows, and the depth |
 | Light | `GPU.Meshes.Resolve` | The light of each pixel, and how far the meshes that moved did so |
 | Sky | `GPU.Sky`, `GPU.Stars` | The sky, where no mesh is, and the stars over it |
+| Shadow marks | `GPU.Shadows.Mark` | The shadow pages that the picture needs, for the next frame |
+| Water | `GPU.CopyBehind`, `GPU.Water` | A copy of the picture and its depth, then the water over it. Only when the scene has water or glass |
 | Clouds | `GPU.Clouds` | The clouds, in an image of half the size. See [Clouds](Clouds.md) |
 | Fog | `GPU.Fog`, `GPU.LightShafts` | Haze, fog, beams of sunlight and the clouds over the picture. See [Fog and haze](Fog.md) |
+| Glass | `GPU.Glass` | The glass, over the picture |
 | Smooth edges | `GPU.AntiAliasing` | The frame, blended into the ones before. See [Smooth Edges](AntiAliasing.md) |
 | Exposure | `GPU.Exposure` | The brightness of the picture |
 | Bloom | `GPU.Bloom` | The glow |
 | Post processes | `GPU.PostProcess` | The tonemapped picture in an image, then changed by each pass that modules add. A pass can also read the depth. Only when the view runs some |
 | Tonemap | `GPU.Tonemap` | The final colors, in the target. With post processes, the last picture they made |
 
-The grid of the editor, sprites, debug shapes, and the UI draw into the target after the tonemap. The grid is one triangle over the picture. Its shader, `Grid.slang`, works out where each pixel sees the ground and which lines are there, so nothing is made on the CPU. `GridPattern.slang` draws the lines. The mesh shader uses it too, for materials with a grid. The zone is `GPU.Grid`.
+The grid and the outlines of the editor, sprites, debug shapes, and the UI draw into the target after the tonemap. The grid is one triangle over the picture. Its shader, `Grid.slang`, works out where each pixel sees the ground and which lines are there, so nothing is made on the CPU. `GridPattern.slang` draws the lines. The mesh shader uses it too, for materials with a grid. The zone is `GPU.Grid`.
 
 The light image stores colors as 16-bit floats, so it can hold very bright and very dark light. In the depth image, 1 is near and 0 is infinitely far. This gives good precision at long distances.
 
@@ -104,21 +108,7 @@ So the light of a pixel is worked out once, however many meshes were drawn on to
 
 `r.VisibilityBuffer` turns it off. The engine then works out the light while it draws each triangle, also where a nearer one covers it later. Wireframe, Complexity and Overdraw always draw that way, because they show the drawing itself.
 
-The whole frame on the GPU, in milliseconds, with scenes of the [Sandbox](../../../Projects/Sandbox/README.md) on an RTX 3050 Laptop. Each number is the middle one of three runs:
-
-| Scene | 1280 x 720, off | On | 1920 x 1080, off | On |
-| --- | --- | --- | --- | --- |
-| `MicroDetail`: triangles smaller than a pixel | 3.08 | **2.00** | 5.53 | **3.65** |
-| `MovingCasters` | 2.60 | **1.75** | | |
-| `GiantRocks` | 1.52 | **1.18** | | |
-| `Clusters` | 1.38 | **1.26** | 2.38 | **2.19** |
-| `CrateField` | 1.53 | **1.43** | 2.77 | **2.56** |
-| `LightField` | 1.22 | **1.14** | | |
-| `TurningSun` | 2.36 | **2.27** | | |
-| `OcclusionWall` | **1.04** | 1.08 | | |
-| `SmallMeshes`: 10,000 tiny meshes | **1.37** | 1.44 | **1.91** | 2.18 |
-
-The second pass costs 0.3 to 0.5 ms at 1280 x 720, and 0.7 to 1.0 ms at 1920 x 1080. The other scenes win it back, because less light is worked out twice. The last two do not, so compare both ways in a scene of your own. `GPU.Meshes.Resolve` is the time of this pass.
+The second pass costs time for each pixel of the picture. It wins that time back where many meshes cover each other, or where triangles are smaller than a pixel, because less light is worked out twice. With few meshes on top of each other, or with thousands of tiny meshes, the frame can take a little longer. So compare both ways in a scene of your own. `GPU.Meshes.Resolve` is the time of this pass.
 
 ## How point and spot lights work
 
@@ -175,41 +165,41 @@ A struct that C++ sends to a shader exists in both languages. A `static_assert` 
 
 ## Add a pass
 
-This example adds a pass named `Outline`. It draws one triangle that covers the picture, reads the depth, and blends dark lines over the light where the depth changes.
+This example adds a pass named `Contours`. It draws one triangle that covers the picture, reads the depth, and blends dark lines over the light where the depth changes.
 
-1. Write `Shaders/Outline.slang`. Start from `Bloom.slang`, which also covers the picture.
+1. Write `Shaders/Contours.slang`. Start from `Bloom.slang`, which also covers the picture. Name its functions `VertexMain` and `FragmentMain`.
 2. Build. The build finds the new shader.
 3. Add the constants of the shader to `Vulkan/VulkanShaderTypes.h`, with the same fields.
-4. Add `Outline` to the `EScenePipeline` enum.
-5. In `MVulkanScenePipelines.cpp`, include the two files that the build makes: `Shaders/Outline.spv.h` and `Shaders/Outline.layout.h`.
+4. Add `Contours` to the `EScenePipeline` enum.
+5. In `MVulkanScenePipelines.cpp`, include the two files that the build makes: `Shaders/Contours.spv.h` and `Shaders/Contours.layout.h`.
 6. In the same file, check the constants:
 
    ```cpp
-   static_assert(FShaderLayout::Matches<FOutlineConstants>(OutlineLayout, "FOutlineConstants"));
+   static_assert(FShaderLayout::Matches<FContoursConstants>(ContoursLayout, "FContoursConstants"));
    ```
 
 7. In `DescribeAll`, describe the pipeline:
 
    ```cpp
-   const FShaderCode Outline = FShaderCode("Outline", OutlineSpirv);
-   AddFullScreen(EScenePipeline::Outline, "Outline", Outline, LightFormat).Blend = EBlend::Over;
+   const FShaderCode Contours = FShaderCode("Contours", ContoursSpirv);
+   AddFullScreen(EScenePipeline::Contours, "Contours", Contours, LightFormat).Blend = EBlend::Over;
    ```
 
 8. Write a function that records the pass:
 
    ```cpp
-   void FVulkanOutline::Record(FVulkanScenePass& Pass, const FOutlineConstants& Constants)
+   void FVulkanContours::Record(FVulkanScenePass& Pass, const FContoursConstants& Constants)
    {
-       const MGpuZone Zone(*Pass.Frames, Pass.Commands, "GPU.Outline");
+       const MGpuZone Zone(*Pass.Frames, Pass.Commands, "GPU.Contours");
        FVulkanImage& Light = *Pass.Images->Light;
        const FGpuAccess Used[] = {
            FGpuAccess(*Pass.Images->Depth, EGpuUse::ShaderRead), FGpuAccess(Light, EGpuUse::ColorTarget)};
        FVulkanBarriers::Use(Pass.Commands, Pass.Frame, Used);
-       FVulkanSceneDraws::DrawOver(Pass, Light, EScenePipeline::Outline, Constants, true);
+       FVulkanSceneDraws::DrawOver(Pass, Light, EScenePipeline::Contours, Constants, true);
    }
    ```
 
-9. In `MVulkanScene::RecordLit`, call your function after the meshes and before the exposure.
+9. In `MVulkanScene::RecordLit`, call your function after the meshes and before `FVulkanAntiAliasing::Record`. After that, the picture is in another image.
 
 Call `FVulkanBarriers::Use` before you access an image or a buffer. You say how the pass uses it, and the engine makes the barrier.
 
@@ -274,6 +264,9 @@ This example adds `Posterize`, which keeps fewer shades of each color.
 4. Register the pass in your module's `Register`. `Gather` runs once a frame for the view's camera. It says if the pass runs and fills what the shader reads. Keep the settings on a component of your own on the camera, so the editor shows them:
 
    ```cpp
+   #include "Rendering/MPostProcesses.h"
+   #include "World/MWorld.h"
+
    FPostProcessDesc Posterize;
    Posterize.Name = "game.posterize";
    Posterize.Label = "Posterize";
@@ -351,7 +344,7 @@ float4 FragmentMain(FScreenOutput Input) : SV_Target
 - [Smooth edges](AntiAliasing.md) draw each frame a part of a pixel aside. The functions correct for this, so positions stay on their surface. But the point that a pixel shows still moves by up to half a pixel from frame to frame, and post processes run after the smoothing. Give the edges of an effect a width of more than a pixel, or they can flicker.
 - Clouds, fog, sprites and the grid are not in the depth image. A pixel of a cloud has the depth of what is behind it.
 
-What a post process cannot do yet:
+What a post process cannot do:
 
 - Read the scene's light. It reads only the picture and the depth.
 - Reload while the program runs. A module's shader changes when you build again; only the engine's own shaders reload when you save them.
@@ -361,6 +354,9 @@ What a post process cannot do yet:
 A mode that draws with an output the shaders already have is one registration in a module's `Register`:
 
 ```cpp
+#include "Rendering/Data/FRenderViewDesc.h"
+#include "Rendering/Library/FRenderViews.h"
+
 FRenderViewDesc Terrain("terrain.detail", "Terrain Detail", ESceneViewMode::ClusterLevels);
 Terrain.Ramp = DetailColors;
 FRenderViews::AddMode(Registries, MoveTemp(Terrain));
@@ -393,7 +389,7 @@ The mode then appears in the **Show** menu and in the `show` command. [View Mode
 | `MRenderer` | The public class for drawing |
 | `MVulkanFrames` | Records and sends the GPU commands |
 | `MVulkanScene` | Runs the 3D passes |
-| `FVulkanCulling`, `FVulkanShadows`, `FVulkanMeshPass`, `FVulkanSky`, `FVulkanFog`, `FVulkanPostProcess` | The passes |
+| `FVulkanCulling`, `FVulkanShadows`, `FVulkanMeshPass`, `FVulkanSky`, `FVulkanClouds`, `FVulkanFog`, `FVulkanSeeThrough`, `FVulkanAntiAliasing`, `FVulkanPostProcess` | The passes. `FVulkanSeeThrough` draws water and glass |
 | `MVulkanScenePipelines` | The shaders and pipelines of the 3D passes, and of the post processes that modules add |
 | `MPostProcesses`, `FPostProcessDesc` | The post processes that modules register |
 | `MVulkanAssetStore` | Meshes, materials, and textures on the GPU |

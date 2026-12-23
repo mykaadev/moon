@@ -38,6 +38,8 @@ Click **Play**. The ball falls and bounces. Restitution is the part of the speed
 You can make the same entities in code:
 
 ```cpp
+#include "Physics2D/Components/Physics2DComponents.h"
+
 const MEntity Ball = World.CreateEntity("Ball");
 Ball.AddComponent<FTransformComponent>();
 Ball.AddComponent<FBody2DComponent>();
@@ -64,7 +66,7 @@ void MShip::OnFixedUpdate(float FixedDeltaTime)
 }
 ```
 
-To put a body in a different place immediately, change the location in its transform.
+To put a body in a different place immediately, change the location in its transform and set `bTeleport`. Without `bTeleport`, the picture shows the body as it slides to the new place.
 
 ### Know when two things touch
 
@@ -101,6 +103,8 @@ void MCoin::OnTouchBegin(const FTouch2D& Touch)
 ### Find what is in contact now
 
 ```cpp
+#include "Physics2D/MPhysics2D.h"
+
 const MPhysics2D* const Physics = GetWorld().FindSubsystem<MPhysics2D>();
 if (Physics != nullptr)
 {

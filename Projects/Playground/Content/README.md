@@ -7,11 +7,12 @@
 | `Input` | The input actions and their keys |
 | `UI` | The HUD and its style |
 | `Settings` | The values that the game class needs |
-| `Meshes` | The rock, and the parts of the rocket, one for each color |
-| `Materials` | The flame of the rocket. Everything else uses the material `Blockout/Materials/Blockout` with a **Tint** |
+| `Meshes` | The rock, the rim of the cellar, and the parts of the rocket, one for each color |
+| `Materials` | The flame of the rocket. Everything else uses the materials of the module `Blockout`, some with a **Tint** |
 | `Terrain` | The heights of the valley, the three ground images, and the image with the place of each |
 | `Sounds` | The sounds |
 | `Fonts` | JetBrains Mono Bold |
+| `Icons` | The icon of the project |
 
 In `Terrain/ValleyLayers`, red is grass, green is rock and blue is dirt.
 

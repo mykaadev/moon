@@ -17,7 +17,7 @@ Your project has no code yet.
 
 1. Click **Development**, at the top right of the Editor, and select **Add C++ Code and Restart**.
 
-The Editor makes a folder `Source`, builds it, and opens again at the same scene. The first time, this takes about a minute.
+The Editor makes a folder `Source`, builds it, and opens again at the same scene. The first build takes longer than the next ones.
 
 2. Click **Development** again and select **Open Code in IDE**. It opens `CoinPilot.sln` in Rider or Visual Studio, or the folder in Visual Studio Code. To choose which, go to **Settings > Editor > Code Editor**.
 

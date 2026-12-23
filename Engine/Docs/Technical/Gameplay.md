@@ -77,6 +77,8 @@ A character walks, runs, jumps and falls. It slides along walls, walks up steps 
 Get the character of an entity, and tell it what to do:
 
 ```cpp
+#include "Characters/MCharacter.h"
+
 MCharacter& Guard = *GetEntity().FindBehavior<MCharacter>();
 Guard.Move(ToPlayer.GetSafeNormal());    // Until the next call
 Guard.SetRunning(true);
@@ -153,6 +155,8 @@ The player control turns the context on and off, so your code does not do it.
 Turn the player control off. The character stops, and the camera lets go of the mouse:
 
 ```cpp
+#include "Characters/MPlayerControl.h"
+
 if (MPlayerControl* const Player = MPlayerControl::FindPlayer(GetWorld()))
 {
     Player->SetEnabled(false);
@@ -198,6 +202,8 @@ The player turns the camera with the action `Look` in the context `Play`. The ca
 ### Control it from code
 
 ```cpp
+#include "Cameras/MFollowCamera.h"
+
 MFollowCamera& Follow = *Camera.FindBehavior<MFollowCamera>();
 Follow.Follow(Boss);          // Until you call it with an empty entity
 Follow.Look(90.0f, -10.0f);   // Degrees about up, and above level
@@ -244,6 +250,8 @@ When a lift has child entities with their own colliders, give each child a kinem
 Turn off **Loops**, and call the mover:
 
 ```cpp
+#include "Movers/MMover.h"
+
 Door.FindBehavior<MMover>()->GoToEnd();     // Opens it
 Door.FindBehavior<MMover>()->GoToStart();   // Closes it
 ```

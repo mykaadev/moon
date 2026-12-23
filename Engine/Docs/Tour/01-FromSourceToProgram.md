@@ -2,9 +2,9 @@
 
 <!-- route {"id": "build", "family": "start"} -->
 
-*From a project folder to two programs.*
+*From a project folder to three programs.*
 
-A project without C++ code needs no build. With code, the build compiles its modules and writes a main() function for the game and one for the editor. It also runs the tests, and makes the zip that players get.
+A project without C++ code needs no build. With code, the build compiles its modules and writes a main() function for the game, the editor and the command-line tool. It can also run the tests, and make the zip that players get.
 
 ## Build.bat
 
@@ -66,7 +66,7 @@ The tool writes a C++ file for each program, with one line for each module that 
 
 <!-- stop {"id": "linked", "file": "Engine/Source/Engine/Core/Public/Modules/MModule.h", "from": "Makes one of each linked module", "to": "CreateLinked()", "mark": ["CreateLinked()"], "checked": "30b17da873de"} -->
 
-CreateLinked makes one object for each module in the program. The build writes this function, so the list always agrees with the code that is linked.
+CreateLinked makes one object for each module in the program that has something to register. The build writes this function, so the list always agrees with the code that is linked.
 
 [`Engine/Source/Engine/Core/Public/Modules/MModule.h`](../../Source/Engine/Core/Public/Modules/MModule.h)
 
@@ -80,7 +80,7 @@ The tool writes this file too. Its one call gets the name of the project and the
 
 ## Running the tests
 
-<!-- stop {"id": "build-tests", "file": "Engine/Source/Programs/MoonBuild/TestList.cs", "from": "public static bool Run(SourceTree Tree, string Filter)", "to": null, "mark": ["Choose(GetNames(Tree, All), Filter)", "Each.Run()", "Parallel.ForEach("], "checked": "e39691078cbe"} -->
+<!-- stop {"id": "build-tests", "file": "Engine/Source/Programs/MoonBuild/TestList.cs", "from": "public static bool Run(SourceTree Tree, string Filter)", "to": null, "mark": ["Choose(GetNames(Tree, All), Filter)", "RunOne(Each.Name, Each.Run)", "Parallel.ForEach("], "checked": "e39691078cbe"} -->
 
 Each test is a program that ends with a good or a bad result. Those that open no window run at the same time, and the others one by one. The tool prints one line for each, and the Tests panel of the editor reads these lines.
 
