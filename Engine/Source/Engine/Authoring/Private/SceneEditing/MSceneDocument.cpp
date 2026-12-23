@@ -150,15 +150,18 @@ TArray<FString> MSceneDocument::GetConflicts()
         Names.Add(FString::Format("{} (deleted)", FPath::GetFileName(SceneFile)));
         return Names;
     }
-    const TMap<FString, FString> Now = WriteObjects();
     const TMap<FString, FString> Disk = ReadDisk(EntitiesDirectory);
     for (const auto& [Id, Text] : Disk)
     {
         const FString* const Known = OnDisk.Find(Id);
-        const FString* const Mine = Now.Find(Id);
-        const bool bKnown = Known != nullptr && *Known == Text;
-        const bool bSame = Mine != nullptr && *Mine == Text;
-        if (bKnown || bSame)
+        if (Known != nullptr && *Known == Text)
+        {
+            continue;
+        }
+
+        // The other program may have made the same change
+        const MEntity Mine = FindObject(Id);
+        if (Mine.IsValid() && FScene::WriteObject(Mine, Types, Prefabs) == Text)
         {
             continue;
         }
@@ -169,7 +172,7 @@ TArray<FString> MSceneDocument::GetConflicts()
     // A file that is gone is no conflict when the object was deleted here too
     for (const auto& [Id, Text] : OnDisk)
     {
-        if (Disk.Find(Id) == nullptr && Now.Find(Id) != nullptr)
+        if (Disk.Find(Id) == nullptr && FindObject(Id).IsValid())
         {
             Names.Add(FString::Format("{} (deleted)", ReadObjectName(Text, Id)));
         }
@@ -247,25 +250,19 @@ int32 MSceneDocument::GetUnsavedCount()
     {
         return UnsavedCount;
     }
-    const TMap<FString, FString> Now = WriteObjects();
-    int32 Count = 0;
     UnsavedIds.Clear();
-    for (const auto& [Id, Text] : Now)
+    for (const MEntity Entity : FScene::GetObjectEntities(GetWorld()))
     {
+        FString Id = Entity.GetId().ToString();
         const FString* const Before = Saved.Find(Id);
-        if (Before == nullptr || *Before != Text)
+        if (Before == nullptr || *Before != FScene::WriteObject(Entity, Types, Prefabs))
         {
-            UnsavedIds.Add(Id);
-            ++Count;
+            UnsavedIds.Add(MoveTemp(Id));
         }
     }
-    for (const auto& [Id, Text] : Saved)
-    {
-        Count += Now.Find(Id) == nullptr ? 1 : 0;
-    }
     CountedAt = Transactions.GetChangeCount();
-    UnsavedCount = Count;
-    return Count;
+    UnsavedCount = UnsavedIds.Num() + FindDeleted().Num();
+    return UnsavedCount;
 }
 
 bool MSceneDocument::IsUnsaved(MEntity Entity)
@@ -284,24 +281,19 @@ bool MSceneDocument::IsUnsaved(MEntity Entity)
 TArray<FString> MSceneDocument::GetUnsavedNames() const
 {
     TArray<FString> Names;
-    const TMap<FString, FString> Now = WriteObjects();
-    for (const MEntity Entity : FScene::GetObjectEntities(Transactions.GetWorld()))
+    for (const MEntity Entity : FScene::GetObjectEntities(GetWorld()))
     {
         const FString* const Before = Saved.Find(Entity.GetId().ToString());
-        const FString* const Text = Now.Find(Entity.GetId().ToString());
-        if (Before == nullptr || (Text != nullptr && *Before != *Text))
+        if (Before == nullptr || *Before != FScene::WriteObject(Entity, Types, Prefabs))
         {
             Names.Add(FString(Entity.GetName()));
         }
     }
 
     // A deleted object's name is in its saved text
-    for (const auto& [Id, Text] : Saved)
+    for (const FString& Id : FindDeleted())
     {
-        if (Now.Find(Id) == nullptr)
-        {
-            Names.Add(FString::Format("{} (deleted)", ReadObjectName(Text, Id)));
-        }
+        Names.Add(FString::Format("{} (deleted)", ReadObjectName(Saved.FindChecked(Id), Id)));
     }
     Names.Sort();
     return Names;
@@ -313,26 +305,21 @@ FSceneBackup MSceneDocument::WriteBackup()
     FSceneBackup Backup;
     Backup.Asset = AssetId;
     Backup.Name = GetName();
-    TSet<FString> Alive;
     for (const MEntity Entity : FScene::GetObjectEntities(GetWorld()))
     {
         FSceneBackupObject Object;
         Object.Id = Entity.GetId().ToString();
-        Alive.Add(Object.Id);
         if (UnsavedIds.Contains(Object.Id))
         {
             Object.Text = FScene::WriteObject(Entity, Types, Prefabs);
             Backup.Objects.Add(MoveTemp(Object));
         }
     }
-    for (const auto& [Id, Text] : Saved)
+    for (const FString& Id : FindDeleted())
     {
-        if (!Alive.Contains(Id))
-        {
-            FSceneBackupObject Deleted;
-            Deleted.Id = Id;
-            Backup.Objects.Add(MoveTemp(Deleted));
-        }
+        FSceneBackupObject Deleted;
+        Deleted.Id = Id;
+        Backup.Objects.Add(MoveTemp(Deleted));
     }
     return Backup;
 }
@@ -507,13 +494,37 @@ TMap<FString, FString> MSceneDocument::WriteObjects() const
     return Texts;
 }
 
+MEntity MSceneDocument::FindObject(FStringView Id) const
+{
+    const TOptional<FEntityId> Parsed = FEntityId::Parse(Id);
+    const MEntity Entity = Parsed.IsSet() ? GetWorld().FindById(*Parsed) : MEntity();
+
+    // A file named in capital letters has the same id, but a save writes the object under its own name
+    const bool bSaved = Entity.IsValid() && MPrefabLibrary::IsSavedAsObject(Entity) && Entity.GetId().ToString() == Id;
+    return bSaved ? Entity : MEntity();
+}
+
+TArray<FString> MSceneDocument::FindDeleted() const
+{
+    TArray<FString> Deleted;
+    for (const auto& [Id, Text] : Saved)
+    {
+        if (!FindObject(Id).IsValid())
+        {
+            Deleted.Add(Id);
+        }
+    }
+    return Deleted;
+}
+
 TResult<int32> MSceneDocument::WriteChanges()
 {
     // Each file is replaced at once, so a failure leaves whole files
-    const TMap<FString, FString> Now = WriteObjects();
     int32 Changed = 0;
-    for (const auto& [Id, Text] : Now)
+    for (const MEntity Entity : FScene::GetObjectEntities(GetWorld()))
     {
+        const FString Id = Entity.GetId().ToString();
+        const FString Text = FScene::WriteObject(Entity, Types, Prefabs);
         const FString* const Before = Saved.Find(Id);
         if (Before != nullptr && *Before == Text)
         {
@@ -526,15 +537,7 @@ TResult<int32> MSceneDocument::WriteChanges()
         OnDisk.Add(Id, Text);
         ++Changed;
     }
-    TArray<FString> Deleted;
-    for (const auto& [Id, Text] : Saved)
-    {
-        if (Now.Find(Id) == nullptr)
-        {
-            Deleted.Add(Id);
-        }
-    }
-    for (const FString& Id : Deleted)
+    for (const FString& Id : FindDeleted())
     {
         const FString File = GetObjectFile(Id);
         if (FFileSystem::Exists(File))

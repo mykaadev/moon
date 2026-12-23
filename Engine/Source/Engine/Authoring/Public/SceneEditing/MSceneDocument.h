@@ -115,6 +115,12 @@ private: // Functions
     /** The text of each authored entity of the world now, by its id */
     [[nodiscard]] TMap<FString, FString> WriteObjects() const;
 
+    /** The entity that is saved as the object Id, or an invalid handle */
+    [[nodiscard]] MEntity FindObject(FStringView Id) const;
+
+    /** The ids of the saved objects that the world no longer has */
+    [[nodiscard]] TArray<FString> FindDeleted() const;
+
     /** Writes the changed objects to SceneFile and removes the deleted ones */
     TResult<int32> WriteChanges();
 
