@@ -65,6 +65,16 @@ TArray<FFileChange> MFileWatcher::Poll()
     {
         CompareStamps(Changes);
     }
+
+    if (!Changes.IsEmpty())
+    {
+        // AddChange leaves an entry without a path for a file that came and went
+        Changes.RemoveAll([](const FFileChange& Each)
+        {
+            return Each.Path.IsEmpty();
+        });
+        ChangePlaces.Clear();
+    }
     return Changes;
 }
 
@@ -301,27 +311,28 @@ void MFileWatcher::CompareFolder(FStringView Folder, TArray<FFileChange>& Change
 
 void MFileWatcher::AddChange(TArray<FFileChange>& Changes, FStringView Path, EFileChange Change)
 {
-    for (int32 Index = 0; Index < Changes.Num(); ++Index)
+    const FString Key(Path);
+    const int32* const Place = ChangePlaces.Find(Key);
+    if (Place == nullptr)
     {
-        if (Changes[Index].Path != Path)
-        {
-            continue;
-        }
-
-        // A file that came and went in one poll never was; one that came and changed came
-        const EFileChange Earlier = Changes[Index].Change;
-        if (Earlier == EFileChange::Added && Change == EFileChange::Removed)
-        {
-            Changes.RemoveAt(Index);
-        }
-        else if (!(Earlier == EFileChange::Added && Change == EFileChange::Modified))
-        {
-            Changes[Index].Change = Earlier == EFileChange::Removed && Change != EFileChange::Removed ? EFileChange::Modified : Change;
-        }
+        ChangePlaces.Add(Key, Changes.Num());
+        FFileChange NewChange;
+        NewChange.Path = Key;
+        NewChange.Change = Change;
+        Changes.Add(MoveTemp(NewChange));
         return;
     }
-    FFileChange NewChange;
-    NewChange.Path = FString(Path);
-    NewChange.Change = Change;
-    Changes.Add(MoveTemp(NewChange));
+
+    // A file that came and went in one poll never was; one that came and changed came
+    FFileChange& Known = Changes[*Place];
+    if (Known.Change == EFileChange::Added && Change == EFileChange::Removed)
+    {
+        // The entry stays until the end of the poll, so that the places of the others do
+        Known.Path.Clear();
+        ChangePlaces.Remove(Key);
+    }
+    else if (!(Known.Change == EFileChange::Added && Change == EFileChange::Modified))
+    {
+        Known.Change = Known.Change == EFileChange::Removed && Change != EFileChange::Removed ? EFileChange::Modified : Change;
+    }
 }

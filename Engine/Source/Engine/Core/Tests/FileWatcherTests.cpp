@@ -149,6 +149,43 @@ TEST_CASE("A renamed file or folder is the old one gone and the new one there, a
     }
 }
 
+TEST_CASE("A poll with many changes names each file once, with what happened to it")
+{
+    static constexpr int32 Count = 300;
+    for (const bool bCompareStamps : {false, true})
+    {
+        CAPTURE(bCompareStamps);
+        const MTemporaryDirectory Temporary;
+        const MTemporaryDirectory Elsewhere;
+        const FString Root = FPath::Normalize(Temporary.GetPath());
+        for (int32 Index = 0; Index < Count; ++Index)
+        {
+            FFileWatcherTest::Write(Elsewhere.GetPath(), FString::Format("New/{:04}.asset", Index), "1");
+        }
+        FFileWatcherTest::Write(Root, "Old/Gone.asset", "1");
+        FFileWatcherTest::Write(Root, "Old/Rock.asset", "1");
+        const TUniquePtr<MFileWatcher> Watcher = MFileWatcher::Create(Root, bCompareStamps).StealValue();
+
+        // A whole folder comes, one file changes and one goes
+        REQUIRE(FFileSystem::Move(FPath::Combine(Elsewhere.GetPath(), "New"), FPath::Combine(Root, "New")).IsOk());
+        FFileWatcherTest::Write(Root, "Old/Rock.asset", "12345");
+        REQUIRE(FFileSystem::DeleteFile(FPath::Combine(Root, "Old/Gone.asset")).IsOk());
+        TArray<FString> Wanted;
+        for (int32 Index = 0; Index < Count; ++Index)
+        {
+            Wanted.Add(FString::Format("+ New/{:04}.asset", Index));
+        }
+        Wanted.Add("* Old/Rock.asset");
+        Wanted.Add("- Old/Gone.asset");
+        Wanted.Sort();
+        CHECK(FFileWatcherTest::CollectChanges(*Watcher, Root) == Wanted);
+
+        // The next poll knows nothing of the changes of the last one
+        FFileWatcherTest::Move(Root, "New", "Later");
+        CHECK(FFileWatcherTest::CollectChanges(*Watcher, Root).Num() == Count * 2);
+    }
+}
+
 TEST_CASE("A file that another file takes the place of is one change, and a file written in parts is one change when it is whole")
 {
     const MTemporaryDirectory Temporary;

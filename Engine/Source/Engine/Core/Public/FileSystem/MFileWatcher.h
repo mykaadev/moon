@@ -70,7 +70,7 @@ private:
     void CompareFolder(FStringView Folder, TArray<FFileChange>& Changes);
 
     /** Adds the change of Path to Changes, merged with an earlier change of the same file */
-    static void AddChange(TArray<FFileChange>& Changes, FStringView Path, EFileChange Change);
+    void AddChange(TArray<FFileChange>& Changes, FStringView Path, EFileChange Change);
 
 private: // Variables
     /** The watched folder */
@@ -93,6 +93,9 @@ private: // Variables
 
     /** The files known to exist, with their stamps when the watcher compares them */
     TMap<FString, uint64> Stamps;
+
+    /** The place of each file in the changes of the running Poll; empty between polls */
+    TMap<FString, int32> ChangePlaces;
 
     /** When the stamps were last compared, in nanoseconds of a steady clock */
     uint64 ComparedAt = 0;
