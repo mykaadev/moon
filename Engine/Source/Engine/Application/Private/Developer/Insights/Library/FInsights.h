@@ -1,9 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Insights/Data/FInsightsData.h"
-
-#if !ENGINE_BUILD_SHIPPING
+#include "Developer/Insights/Data/FInsightsData.h"
 
 // Insights' work: the shown trace and its sessions, the selection, and the timeline's window
 class FInsights final
@@ -11,20 +9,14 @@ class FInsights final
 public: // Functions
     FInsights() = delete;
 
-    /** Names this program for the live link, and shows the trace that -Trace names */
-    static TResult<void> Start(FInsightsData& Data, class MApplication& Application);
-
-    /** Waits for the live link's writing and removes this program's live file */
-    static void Stop(FInsightsData& Data, class MApplication& Application);
-
-    /** Refreshes the frames, runs the live link and opens a chosen trace; returns an error once */
-    [[nodiscard]] static TOptional<FString> Update(FInsightsData& Data, class MApplication& Application);
+    /** Refreshes the frames, runs the live link and opens a chosen trace, at Now; returns an error once */
+    [[nodiscard]] static TOptional<FString> Update(FInsightsData& Data, class MJobSystem& Jobs, double Now);
 
     /** Notes that the panel was drawn this frame */
     static void MarkPanelDrawn(FInsightsData& Data);
 
-    /** This program's trace, other programs' live files, and the saved traces */
-    [[nodiscard]] static TArray<FInsightsSession> GetSessions(const FInsightsData& Data, const class MApplication& Application);
+    /** This program's trace, other programs' live files as they are at Now, and the saved traces */
+    [[nodiscard]] static TArray<FInsightsSession> GetSessions(const FInsightsData& Data, double Now);
 
     /** Shows Session */
     static TResult<void> ShowSession(FInsightsData& Data, const FInsightsSession& Session);
@@ -35,14 +27,14 @@ public: // Functions
     /** Shows this program's trace, following new frames */
     static void ShowLiveTrace(FInsightsData& Data);
 
-    /** Opens the Open Trace dialog in the traces folder */
-    static void OpenTraceDialog(FInsightsData& Data, class MApplication& Application);
+    /** Opens the Open Trace dialog over Window, in the traces folder */
+    static void OpenTraceDialog(FInsightsData& Data, class MWindow& Window);
 
     /** Starts or stops following new frames; for a saved file, shows this program's trace again */
     static void ToggleFollowing(FInsightsData& Data);
 
     /** The shown trace's name */
-    [[nodiscard]] static FString GetShownName(const FInsightsData& Data, const class MApplication& Application);
+    [[nodiscard]] static FString GetShownName(const FInsightsData& Data);
 
     /** True when the shown trace gets new frames: this program's, or a live file */
     [[nodiscard]] static bool CanFollow(const FInsightsData& Data);
@@ -106,7 +98,7 @@ private:
     static void Show(FInsightsData& Data, MTraceRecording Recording, FStringView Path, bool bLive);
 
     /** Takes new frames and lists the saved traces, four times a second while the panel is open */
-    static void Refresh(FInsightsData& Data, class MApplication& Application);
+    static void Refresh(FInsightsData& Data, double Now);
 
     /** Lists the trace files in the traces folder */
     static void ListSavedTraces(FInsightsData& Data);
@@ -121,5 +113,3 @@ private: // Variables
     /** The most the timeline zooms in */
     static constexpr double MaxZoom = 64.0;
 };
-
-#endif

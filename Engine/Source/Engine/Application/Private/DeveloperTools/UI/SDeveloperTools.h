@@ -3,7 +3,6 @@
 #include "CommandBar/UI/SCommandBar.h"
 #include "CoreMinimal.h"
 #include "DeveloperTools/Data/FDeveloperToolsData.h"
-#include "Insights/UI/SInsights.h"
 
 #if !ENGINE_BUILD_SHIPPING
 
@@ -16,9 +15,6 @@ public: // Functions
 
     /** Starts the developer tools the description asks for; null when it turns them off */
     [[nodiscard]] static TUniquePtr<SDeveloperTools> Create(class MApplication& Application, const struct FApplicationDesc& Desc);
-
-    /** Stops Insights */
-    ~SDeveloperTools();
 
     SDeveloperTools(const SDeveloperTools&) = delete;
     SDeveloperTools& operator=(const SDeveloperTools&) = delete;
@@ -42,9 +38,6 @@ private: // Variables
 
     /** The command bar */
     SCommandBar CommandBar;
-
-    /** The Insights panel */
-    SInsights Insights;
 };
 
 #endif

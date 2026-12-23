@@ -1,9 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Insights/Data/FInsightsData.h"
-
-#if !ENGINE_BUILD_SHIPPING
+#include "Developer/Insights/Data/FInsightsData.h"
 
 // The middle of the Insights panel: frame graph, timeline and tabs
 class SInsightsFrames final
@@ -67,5 +65,3 @@ private: // Variables
     /** The width of the timeline's column of thread names */
     static constexpr float LabelColumnWidth = 110.0f;
 };
-
-#endif

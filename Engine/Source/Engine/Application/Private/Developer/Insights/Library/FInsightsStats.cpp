@@ -1,9 +1,7 @@
-#include "Insights/Library/FInsightsStats.h"
+#include "Developer/Insights/Library/FInsightsStats.h"
 
-#if !ENGINE_BUILD_SHIPPING
-
-    #include "Insights/Library/FInsights.h"
-    #include "UI/Library/FUIStyles.h"
+#include "Developer/Insights/Library/FInsights.h"
+#include "UI/Library/FUIStyles.h"
 
 TArray<FTraceTimer> FInsightsStats::GetTimers(const FInsightsData& Data)
 {
@@ -290,5 +288,3 @@ bool FInsightsStats::Contains(const FTraceZone& Outer, const FTraceZone& Inner)
 {
     return &Outer != &Inner && Outer.Thread == Inner.Thread && Outer.Depth < Inner.Depth && Outer.StartNanoseconds <= Inner.StartNanoseconds && Outer.EndNanoseconds >= Inner.EndNanoseconds;
 }
-
-#endif

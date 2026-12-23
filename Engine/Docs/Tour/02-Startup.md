@@ -66,7 +66,7 @@ The application makes the modules and calls each of them once, to register what 
 
 <!-- stop {"id": "ui", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartUI()", "to": null, "mark": ["ListenTo(*Window", "LoadLayouts", "SDeveloperTools::Create"], "checked": "9c2d646b7c6c"} -->
 
-The engine lets the input hear the window, after the interface, and loads the saved layouts. The Stats, Output Log and Input panels are already there: session subsystems added them when the session started. The developer tools bring the command bar, opened with the key below Escape. Shipping builds do not contain the developer tools.
+The engine lets the input hear the window, after the interface, and loads the saved layouts. The panels of the developer tools, such as Stats, Output Log and Insights, are already there: session subsystems added them when the session started. SDeveloperTools brings the command bar, opened with the key below Escape. Shipping builds do not contain the developer tools.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
 

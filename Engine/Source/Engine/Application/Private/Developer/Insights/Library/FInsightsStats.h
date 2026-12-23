@@ -1,10 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Insights/Data/FInsightsData.h"
+#include "Developer/Insights/Data/FInsightsData.h"
 #include "UI/Data/FUIStyle.h"
-
-#if !ENGINE_BUILD_SHIPPING
 
 // What Insights shows about the shown frames
 class FInsightsStats final
@@ -71,5 +69,3 @@ private:
     /** True when Inner lies inside Outer on the same thread, one level deeper or more */
     [[nodiscard]] static bool Contains(const FTraceZone& Outer, const FTraceZone& Inner);
 };
-
-#endif

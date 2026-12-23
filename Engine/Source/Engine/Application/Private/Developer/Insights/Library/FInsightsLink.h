@@ -1,9 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Insights/Data/FInsightsData.h"
-
-#if !ENGINE_BUILD_SHIPPING
+#include "Developer/Insights/Data/FInsightsData.h"
 
 // The live link between programs through files in the traces folder's Live folder
 class FInsightsLink final
@@ -11,14 +9,14 @@ class FInsightsLink final
 public: // Functions
     FInsightsLink() = delete;
 
-    /** Gives this program its name in other programs' Sessions lists */
-    static void Start(FInsightsData& Data, const class MApplication& Application);
+    /** Names this program Program, here and in other programs' Sessions lists */
+    static void Start(FInsightsData& Data, const FString& Program);
 
     /** Waits for the writing job and removes this program's live file */
-    static void Stop(FInsightsData& Data, class MApplication& Application);
+    static void Stop(FInsightsData& Data, class MJobSystem& Jobs);
 
-    /** Listens, answers a listener, and watches other programs' live files, once a second */
-    static void Update(FInsightsData& Data, class MApplication& Application);
+    /** Listens, answers a listener, and watches other programs' live files, once a second of Now */
+    static void Update(FInsightsData& Data, class MJobSystem& Jobs, double Now);
 
     /** Other programs' live files, the live ones first */
     [[nodiscard]] static TArray<FInsightsSession> GetSessions(const FInsightsData& Data, double Now);
@@ -40,7 +38,7 @@ private:
     [[nodiscard]] static bool IsListened(FInsightsData& Data, FStringView Folder, double Now);
 
     /** Writes this program's newest frames to its live file on a worker */
-    static void Publish(FInsightsData& Data, class MApplication& Application, FStringView Folder, bool bListened);
+    static void Publish(FInsightsData& Data, class MJobSystem& Jobs, FStringView Folder, bool bListened);
 
     /** Notes which live files changed, and removes those that stopped long ago */
     static void WatchLiveFiles(FInsightsData& Data, FStringView Folder, double Now);
@@ -57,5 +55,3 @@ private:
     /** How long after its last change a live file is removed, in seconds */
     static constexpr double ForgetSeconds = 30.0;
 };
-
-#endif

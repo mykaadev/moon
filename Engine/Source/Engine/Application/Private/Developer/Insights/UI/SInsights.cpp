@@ -1,125 +1,15 @@
-#include "Insights/UI/SInsights.h"
+#include "Developer/Insights/UI/SInsights.h"
 
-#if !ENGINE_BUILD_SHIPPING
+#include "Developer/Insights/Library/FInsights.h"
+#include "Developer/Insights/Library/FInsightsStats.h"
+#include "Developer/Insights/UI/SInsightsFrames.h"
+#include "UI/Widgets/SUI.h"
+#include "UI/Widgets/SUICanvas.h"
 
-    #include "Application/Data/FApplicationPanels.h"
-    #include "Application/MApplication.h"
-    #include "Insights/Library/FInsights.h"
-    #include "Insights/Library/FInsightsStats.h"
-    #include "Insights/UI/SInsightsFrames.h"
-    #include "UI/MUIContext.h"
-    #include "UI/Widgets/SUI.h"
-    #include "UI/Widgets/SUICanvas.h"
-
-static constexpr FLogCategory LogInsights = FLogCategory("Insights");
-
-SInsights::SInsights(MApplication& InApplication)
-    : Application(InApplication)
-{
-}
-
-SInsights::~SInsights()
-{
-    ENGINE_CHECKF(!Data.bStarted, "Call Stop before destroying the Insights panel.");
-}
-
-void SInsights::Start()
-{
-    FUIPanelDesc Insights(FApplicationPanels::Insights, "Insights");
-    Insights.Group = FUIPanelGroups::Debug;
-    Insights.MenuOrder = 20;
-    Insights.Icon = EUIIcon::History;
-    Insights.DefaultDock = EUIDock::Bottom;
-    Insights.bOpenByDefault = false;
-    Insights.Draw = [this]()
-    {
-        DrawPanel();
-    };
-    Application.GetUI().GetPanels().Register(MoveTemp(Insights));
-    RegisterCommands();
-    if (const TResult<void> Started = FInsights::Start(Data, Application); Started.IsError())
-    {
-        FLog::Error(LogInsights, "{}", Started.GetError().Message);
-    }
-    if (Application.GetCommandLine().GetValue("Trace").IsSet())
-    {
-        Application.GetUI().FocusPanel(FApplicationPanels::Insights);
-    }
-}
-
-void SInsights::Stop()
-{
-    if (!Data.bStarted)
-    {
-        return;
-    }
-    Application.GetUI().GetPanels().Unregister(FApplicationPanels::Insights);
-    for (const FStringView Name : CommandNames)
-    {
-        Application.GetConsole().UnregisterCommand(Name);
-    }
-    FInsights::Stop(Data, Application);
-}
-
-void SInsights::Update()
-{
-    if (const TOptional<FString> Error = FInsights::Update(Data, Application))
-    {
-        SUI::Notify(EUINotify::Error, Error.GetValue());
-    }
-}
-
-void SInsights::RegisterCommands()
-{
-    MConsole& Target = Application.GetConsole();
-    FConsoleCommandDesc SaveCommand;
-    SaveCommand.Name = FString(CommandNames[0]);
-    SaveCommand.Description = "Save the frames Insights shows as an .mtrace file in the traces folder";
-    SaveCommand.Run = [this](MConsole& Out, TArrayView<const FString>)
-    {
-        Out.PrintResult(FInsights::SaveTrace(Data), "Saved");
-    };
-    Target.RegisterCommand(MoveTemp(SaveCommand));
-
-    FConsoleCommandDesc OpenCommand;
-    OpenCommand.Name = FString(CommandNames[1]);
-    OpenCommand.Arguments = "<file>";
-    OpenCommand.Description = "Show a saved trace in Insights: a path, or a name in the traces folder";
-    OpenCommand.Run = [this](MConsole& Out, TArrayView<const FString> Arguments)
-    {
-        if (Arguments.IsEmpty())
-        {
-            Out.Print("trace.open needs a file, such as Frames-1-600.mtrace", EConsoleTone::Error);
-            return;
-        }
-        Out.PrintResult(FInsights::OpenTrace(Data, Arguments[0]), FString::Format("Showing {}", Arguments[0]));
-        Application.GetUI().FocusPanel(FApplicationPanels::Insights);
-    };
-    Target.RegisterCommand(MoveTemp(OpenCommand));
-
-    FConsoleCommandDesc ExportCommand;
-    ExportCommand.Name = FString(CommandNames[2]);
-    ExportCommand.Description = "Write the frames Insights shows as a Chrome trace JSON file, for chrome://tracing and Perfetto";
-    ExportCommand.Run = [this](MConsole& Out, TArrayView<const FString>)
-    {
-        Out.PrintResult(FInsights::ExportTrace(Data), "Exported");
-    };
-    Target.RegisterCommand(MoveTemp(ExportCommand));
-
-    FConsoleCommandDesc LiveCommand;
-    LiveCommand.Name = FString(CommandNames[3]);
-    LiveCommand.Description = "Show this program's trace in Insights again";
-    LiveCommand.Run = [this](MConsole&, TArrayView<const FString>)
-    {
-        FInsights::ShowLiveTrace(Data);
-    };
-    Target.RegisterCommand(MoveTemp(LiveCommand));
-}
-
-void SInsights::DrawPanel()
+void SInsights::Draw(FInsightsData& Data, MWindow& Window, double Now)
 {
     FInsights::MarkPanelDrawn(Data);
-    DrawToolbar();
+    DrawToolbar(Data, Window);
 
     // Lays out sessions, frames and details; a narrow panel drops sessions, then details
     const FVector2 Room = SUI::GetAvailableSize();
@@ -137,20 +27,20 @@ void SInsights::DrawPanel()
     }
     if (Left > 0.0f)
     {
-        DrawSessions(Left, Room.Y);
+        DrawSessions(Data, Now, Left, Room.Y);
         SUI::SameLine();
     }
     SInsightsFrames::Draw(Data, Room.X - Left - Right - (Left > 0.0f ? Spacing : 0.0f) - (Right > 0.0f ? Spacing : 0.0f), Room.Y);
     if (Right > 0.0f)
     {
         SUI::SameLine();
-        DrawDetails(Right, Room.Y);
+        DrawDetails(Data, Right, Room.Y);
     }
 }
 
-void SInsights::DrawToolbar()
+void SInsights::DrawToolbar(FInsightsData& Data, MWindow& Window)
 {
-    SUI::Tag(FInsights::GetShownName(Data, Application), EUITone::Accent);
+    SUI::Tag(FInsights::GetShownName(Data), EUITone::Accent);
     SUI::SameLine();
     const bool bCanFollow = FInsights::CanFollow(Data);
     const FStringView Status = !bCanFollow ? FStringView("saved trace") : (!Data.bFollowing ? FStringView("paused") : (Data.bShownLive ? FStringView("live") : FStringView("recording")));
@@ -165,7 +55,7 @@ void SInsights::DrawToolbar()
     SUI::SameLine();
     if (SUI::Button("Open Trace\xE2\x80\xA6", EUIButton::Outline, EUIIcon::FolderOpen))
     {
-        FInsights::OpenTraceDialog(Data, Application);
+        FInsights::OpenTraceDialog(Data, Window);
     }
     SUI::Tooltip("Show an .mtrace file (trace.open)");
     SUI::SameLine();
@@ -181,10 +71,10 @@ void SInsights::DrawToolbar()
         SUI::Notify(Exported.IsOk() ? EUINotify::Success : EUINotify::Error, Exported.IsOk() ? FString::Format("Exported {}", Exported.GetValue()) : Exported.GetError().Message);
     }
     SUI::SameLine(16.0f);
-    DrawWindowButtons();
+    DrawWindowButtons(Data);
 }
 
-void SInsights::DrawWindowButtons()
+void SInsights::DrawWindowButtons(FInsightsData& Data)
 {
     if (SUI::ToolButton("\xE2\x88\x92", EUIIcon::None, EUITone::Muted, SUI::GetFieldHeight()))
     {
@@ -231,12 +121,12 @@ void SInsights::DrawWindowButtons()
     SUI::Tooltip("Select the next frame slower than 16.7 ms.");
 }
 
-void SInsights::DrawSessions(float Width, float Height)
+void SInsights::DrawSessions(FInsightsData& Data, double Now, float Width, float Height)
 {
     SUI::BeginRegion("Sessions", FVector2(Width, Height), true);
     const FUIColors& Colors = SUI::GetStyle().Colors;
     SUI::SectionLabel("Sessions");
-    const TArray<FInsightsSession> Sessions = FInsights::GetSessions(Data, Application);
+    const TArray<FInsightsSession> Sessions = FInsights::GetSessions(Data, Now);
     for (int32 Index = 0; Index < Sessions.Num(); ++Index)
     {
         const FInsightsSession& Session = Sessions[Index];
@@ -292,7 +182,7 @@ void SInsights::DrawSessions(float Width, float Height)
     SUI::EndRegion();
 }
 
-void SInsights::DrawDetails(float Width, float Height)
+void SInsights::DrawDetails(FInsightsData& Data, float Width, float Height)
 {
     SUI::BeginRegion("Details", FVector2(Width, Height), true);
     const FInsightsDetails Details = FInsightsStats::GetDetails(Data);
@@ -330,7 +220,7 @@ void SInsights::DrawDetails(float Width, float Height)
     }
     if (!Details.Children.IsEmpty())
     {
-        DrawChildren(Details.Children);
+        DrawChildren(Data, Details.Children);
     }
     if (!Details.Hint.IsEmpty())
     {
@@ -340,7 +230,7 @@ void SInsights::DrawDetails(float Width, float Height)
     SUI::EndRegion();
 }
 
-void SInsights::DrawChildren(TArrayView<const int32> Children)
+void SInsights::DrawChildren(FInsightsData& Data, TArrayView<const int32> Children)
 {
     SUI::Space(6.0f);
     SUI::SectionLabel("Children");
@@ -403,5 +293,3 @@ void SInsights::DrawBudget(const FInsightsDetails& Details)
         SUI::TextInFont(FString::Format("{} {}", Part.Name, FInsightsStats::FormatMilliseconds(Part.Milliseconds)), EUIFont::Small, EUITone::Muted);
     }
 }
-
-#endif

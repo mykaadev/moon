@@ -172,6 +172,7 @@ void MApplication::StartModules()
 void MApplication::StartSession()
 {
     // The program's objects, which the subsystems find through the session
+    Session.Seed(static_cast<const FApplicationDesc&>(Desc));
     Session.Seed(static_cast<const MFrameClock&>(Clock));
     Session.Seed(*Jobs);
     Session.Seed(Settings);

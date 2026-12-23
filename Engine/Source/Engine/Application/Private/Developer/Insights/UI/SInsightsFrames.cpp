@@ -1,12 +1,10 @@
-#include "Insights/UI/SInsightsFrames.h"
+#include "Developer/Insights/UI/SInsightsFrames.h"
 
-#if !ENGINE_BUILD_SHIPPING
-
-    #include "Insights/Library/FInsights.h"
-    #include "Insights/Library/FInsightsStats.h"
-    #include "UI/Library/FUIStyles.h"
-    #include "UI/Widgets/SUI.h"
-    #include "UI/Widgets/SUICanvas.h"
+#include "Developer/Insights/Library/FInsights.h"
+#include "Developer/Insights/Library/FInsightsStats.h"
+#include "UI/Library/FUIStyles.h"
+#include "UI/Widgets/SUI.h"
+#include "UI/Widgets/SUICanvas.h"
 
 void SInsightsFrames::Draw(FInsightsData& Data, float Width, float Height)
 {
@@ -487,5 +485,3 @@ FColor SInsightsFrames::GetSpeedColor(EFrameSpeed Speed)
     }
     return FColor::Lerp(Colors.Base, Colors.Ok, 0.55f);
 }
-
-#endif

@@ -1,36 +1,15 @@
-#include "Insights/Library/FInsights.h"
+#include "Developer/Insights/Library/FInsights.h"
 
-#if !ENGINE_BUILD_SHIPPING
+#include "Developer/Insights/Library/FInsightsLink.h"
+#include "Developer/Insights/Library/FInsightsStats.h"
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
+#include "Platform/Library/FPlatformPaths.h"
 
-    #include "Application/MApplication.h"
-    #include "FileSystem/Library/FFileSystem.h"
-    #include "FileSystem/Library/FPath.h"
-    #include "Insights/Library/FInsightsLink.h"
-    #include "Insights/Library/FInsightsStats.h"
-    #include "Platform/Library/FPlatformPaths.h"
-    #include "Platform/MWindow.h"
-
-TResult<void> FInsights::Start(FInsightsData& Data, MApplication& Application)
+TOptional<FString> FInsights::Update(FInsightsData& Data, MJobSystem& Jobs, double Now)
 {
-    FInsightsLink::Start(Data, Application);
-    Data.bStarted = true;
-    if (const TOptional<FString> Trace = Application.GetCommandLine().GetValue("Trace"))
-    {
-        return OpenTrace(Data, Trace.GetValue());
-    }
-    return {};
-}
-
-void FInsights::Stop(FInsightsData& Data, MApplication& Application)
-{
-    FInsightsLink::Stop(Data, Application);
-    Data.bStarted = false;
-}
-
-TOptional<FString> FInsights::Update(FInsightsData& Data, MApplication& Application)
-{
-    Refresh(Data, Application);
-    FInsightsLink::Update(Data, Application);
+    Refresh(Data, Now);
+    FInsightsLink::Update(Data, Jobs, Now);
     Data.bPanelDrawn = false;
     if (const TOptional<FString> Chosen = Data.OpenDialog.TakeResult())
     {
@@ -47,16 +26,16 @@ void FInsights::MarkPanelDrawn(FInsightsData& Data)
     Data.bPanelDrawn = true;
 }
 
-TArray<FInsightsSession> FInsights::GetSessions(const FInsightsData& Data, const MApplication& Application)
+TArray<FInsightsSession> FInsights::GetSessions(const FInsightsData& Data, double Now)
 {
     TArray<FInsightsSession> Sessions;
     FInsightsSession ThisProgram;
-    ThisProgram.Name = FString::Format("{} \xC2\xB7 this program", Application.GetTitle());
+    ThisProgram.Name = FString::Format("{} \xC2\xB7 this program", Data.Program);
     ThisProgram.Detail = Data.ShownPath.IsEmpty() && Data.bFollowing ? FString("recording") : FString("live");
     ThisProgram.Type = EInsightsSessionType::ThisProgram;
     ThisProgram.bShown = Data.ShownPath.IsEmpty();
     Sessions.Add(MoveTemp(ThisProgram));
-    Sessions.Append(FInsightsLink::GetSessions(Data, Application.GetRunSeconds()));
+    Sessions.Append(FInsightsLink::GetSessions(Data, Now));
     for (const FString& File : Data.SavedTraces)
     {
         FInsightsSession Saved;
@@ -104,10 +83,10 @@ void FInsights::ShowLiveTrace(FInsightsData& Data)
     Show(Data, MTraceRecording::Capture(), "", false);
 }
 
-void FInsights::OpenTraceDialog(FInsightsData& Data, MApplication& Application)
+void FInsights::OpenTraceDialog(FInsightsData& Data, MWindow& Window)
 {
     const TResult<FString> Folder = GetTracesDirectory();
-    Data.OpenDialog.OpenFile(Application.GetSubsystem<MWindow>(), "Traces", MTraceRecording::FileExtension, Folder.IsOk() ? FStringView(Folder.GetValue()) : FStringView());
+    Data.OpenDialog.OpenFile(Window, "Traces", MTraceRecording::FileExtension, Folder.IsOk() ? FStringView(Folder.GetValue()) : FStringView());
 }
 
 void FInsights::ToggleFollowing(FInsightsData& Data)
@@ -127,11 +106,11 @@ void FInsights::ToggleFollowing(FInsightsData& Data)
     }
 }
 
-FString FInsights::GetShownName(const FInsightsData& Data, const MApplication& Application)
+FString FInsights::GetShownName(const FInsightsData& Data)
 {
     if (Data.ShownPath.IsEmpty())
     {
-        return Application.GetTitle();
+        return Data.Program;
     }
     return FPath::GetFileName(Data.ShownPath);
 }
@@ -342,10 +321,9 @@ void FInsights::Show(FInsightsData& Data, MTraceRecording Recording, FStringView
     Data.Zoom = 1.0;
 }
 
-void FInsights::Refresh(FInsightsData& Data, MApplication& Application)
+void FInsights::Refresh(FInsightsData& Data, double Now)
 {
     // It copies every frame of the history and reads a folder, so a closed panel must not cost that
-    const double Now = Application.GetRunSeconds();
     if (Data.bPanelDrawn && Now >= Data.NextRefreshSeconds)
     {
         Data.NextRefreshSeconds = Now + 0.25;
@@ -422,5 +400,3 @@ double FInsights::GetFocus(const FInsightsData& Data, const FTraceFrame& Frame)
     const FInsightsWindow Window = GetWindow(Data, Frame);
     return (Window.Start + Window.End) * 0.5;
 }
-
-#endif

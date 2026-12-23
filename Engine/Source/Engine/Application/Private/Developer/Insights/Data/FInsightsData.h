@@ -5,8 +5,6 @@
 #include "Platform/MFileDialog.h"
 #include "Profiling/MTraceRecording.h"
 
-#if !ENGINE_BUILD_SHIPPING
-
 // How fast a frame was, against the frame budgets
 enum class EFrameSpeed : uint8
 {
@@ -207,8 +205,8 @@ struct FInsightsWatch final
 // Insights' state: what it shows, what is selected, and the live link between programs
 struct FInsightsData final
 {
-    /** True between Start and Stop */
-    bool bStarted = false;
+    /** This program's name, as in its window title */
+    FString Program;
 
     /** The frames shown */
     TSharedPtr<MTraceRecording> Shown;
@@ -276,5 +274,3 @@ struct FInsightsData final
     /** Other programs' live files, by path */
     TMap<FString, FInsightsWatch> LiveFiles;
 };
-
-#endif

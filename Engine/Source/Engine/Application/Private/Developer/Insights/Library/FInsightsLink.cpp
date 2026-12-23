@@ -1,16 +1,14 @@
-#include "Insights/Library/FInsightsLink.h"
+#include "Developer/Insights/Library/FInsightsLink.h"
 
-#if !ENGINE_BUILD_SHIPPING
+#include "Developer/Insights/Library/FInsights.h"
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
+#include "Jobs/MJobSystem.h"
 
-    #include "Application/MApplication.h"
-    #include "FileSystem/Library/FFileSystem.h"
-    #include "FileSystem/Library/FPath.h"
-    #include "Insights/Library/FInsights.h"
-    #include "Jobs/MJobSystem.h"
-
-void FInsightsLink::Start(FInsightsData& Data, const MApplication& Application)
+void FInsightsLink::Start(FInsightsData& Data, const FString& Program)
 {
-    FString Name = Application.GetTitle().IsEmpty() ? FString("Program") : Application.GetTitle();
+    Data.Program = Program;
+    FString Name = Program.IsEmpty() ? FString("Program") : Program;
     for (const FStringView Unsafe : {"/", "\\", ":", "*", "?", "\"", "<", ">", "|"})
     {
         Name = Name.Replace(Unsafe, "-");
@@ -18,9 +16,9 @@ void FInsightsLink::Start(FInsightsData& Data, const MApplication& Application)
     Data.LinkName = FString::Format("{} {}", Name, FGuid::NewGuid().ToString().Left(8));
 }
 
-void FInsightsLink::Stop(FInsightsData& Data, MApplication& Application)
+void FInsightsLink::Stop(FInsightsData& Data, MJobSystem& Jobs)
 {
-    Application.GetSubsystem<MJobSystem>().Wait(Data.PublishJob);
+    Jobs.Wait(Data.PublishJob);
     if (Data.bPublishing)
     {
         if (const TResult<FString> Folder = GetLiveDirectory(); Folder.IsOk())
@@ -31,9 +29,8 @@ void FInsightsLink::Stop(FInsightsData& Data, MApplication& Application)
     }
 }
 
-void FInsightsLink::Update(FInsightsData& Data, MApplication& Application)
+void FInsightsLink::Update(FInsightsData& Data, MJobSystem& Jobs, double Now)
 {
-    const double Now = Application.GetRunSeconds();
     if (Now < Data.NextLinkSeconds)
     {
         return;
@@ -50,7 +47,7 @@ void FInsightsLink::Update(FInsightsData& Data, MApplication& Application)
         WatchLiveFiles(Data, Folder.GetValue(), Now);
     }
     const bool bListened = IsListened(Data, Folder.GetValue(), Now);
-    Publish(Data, Application, Folder.GetValue(), bListened);
+    Publish(Data, Jobs, Folder.GetValue(), bListened);
 }
 
 TArray<FInsightsSession> FInsightsLink::GetSessions(const FInsightsData& Data, double Now)
@@ -127,7 +124,7 @@ bool FInsightsLink::IsListened(FInsightsData& Data, FStringView Folder, double N
     return true;
 }
 
-void FInsightsLink::Publish(FInsightsData& Data, MApplication& Application, FStringView Folder, bool bListened)
+void FInsightsLink::Publish(FInsightsData& Data, MJobSystem& Jobs, FStringView Folder, bool bListened)
 {
     if (!MJobSystem::IsDone(Data.PublishJob))
     {
@@ -151,7 +148,7 @@ void FInsightsLink::Publish(FInsightsData& Data, MApplication& Application, FStr
         const int32 First = FMath::Max(0, Frames.Num() - PublishedFrames);
         Recording = MakeShared<MTraceRecording>(MTraceRecording::FromFrames(TArrayView<const FTraceFrame>(Frames.GetData() + First, Frames.Num() - First)));
     });
-    Data.PublishJob = Application.GetSubsystem<MJobSystem>().Start(1, 1, [Recording, LivePath](int32, int32, int32)
+    Data.PublishJob = Jobs.Start(1, 1, [Recording, LivePath](int32, int32, int32)
     {
         const FString Temporary = FString::Format("{}.tmp", LivePath);
         if (Recording->Save(Temporary).IsOk())
@@ -215,5 +212,3 @@ uint32 FInsightsLink::GetChannelMask()
     }
     return Mask;
 }
-
-#endif
