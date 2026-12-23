@@ -1,5 +1,6 @@
 #include "SceneEditing/Library/FSceneProblems.h"
 
+#include "Assets/FAssetId.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Components/Data/Components.h"
@@ -39,11 +40,23 @@ TArray<FSceneProblem> FSceneProblems::Find(MWorld& World, const MComponentRegist
     return Problems;
 }
 
+bool FSceneProblems::CanHaveProblem(const FPropertyInfo& Property)
+{
+    // A list by its elements
+    const EPropertyType Type = Property.List != nullptr ? Property.List->Element.Type : Property.Type;
+    return Type == EPropertyType::AssetId || Type == EPropertyType::EntityRef || Type == EPropertyType::Struct
+        || Type == EPropertyType::AnyOf;
+}
+
 void FSceneProblems::FindInProperties(MEntity Entity, const FStructInfo& Struct, const void* Object, FStringView Prefix,
     const MAssetRegistry& Assets, TArray<FSceneProblem>& Problems)
 {
     for (const FPropertyInfo& Property : Struct.Properties)
     {
+        if (!CanHaveProblem(Property))
+        {
+            continue;
+        }
         const void* const Value = Property.GetAddress(const_cast<void*>(Object));
         FindInValue(Entity, Property, Value, FString::Format("{}.{}", Prefix, Property.Name), Assets, Problems);
     }
@@ -79,13 +92,12 @@ void FSceneProblems::FindInValue(MEntity Entity, const FPropertyInfo& Property, 
             FindInProperties(Entity, *Any.GetStruct(), Any.GetAddress(), Path, Assets, Problems);
         }
     }
-    if (Property.Type == EPropertyType::AssetId && Property.ToText != nullptr)
+    if (Property.Type == EPropertyType::AssetId)
     {
-        const FString Id = Property.ToText(Value);
-        const TOptional<FAssetId> Asset = FAssetId::Parse(Id);
-        if (Asset.IsSet() && Asset->IsValid() && Assets.FindAsset(Asset.GetValue()) == nullptr)
+        const FAssetId& Asset = *static_cast<const FAssetId*>(Value);
+        if (Asset.IsValid() && Assets.FindAsset(Asset) == nullptr)
         {
-            Message = FString::Format("points at the asset {}, which no longer exists.", Id);
+            Message = FString::Format("points at the asset {}, which no longer exists.", Asset);
         }
     }
     else if (Property.Type == EPropertyType::EntityRef)
