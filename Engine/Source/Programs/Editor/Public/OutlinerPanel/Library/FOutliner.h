@@ -160,6 +160,6 @@ public: // Functions
     /** True while scenes can be opened and made: the game does not play */
     [[nodiscard]] static bool CanChangeScene(class MEditor& Editor);
 
-    /** Opens the scene Scene, asking first when work would be lost */
+    /** Shows the scene Scene when it is the open one; opens it otherwise, asking first when work would be lost */
     static void OpenScene(class MEditor& Editor, FAssetId Scene);
 };

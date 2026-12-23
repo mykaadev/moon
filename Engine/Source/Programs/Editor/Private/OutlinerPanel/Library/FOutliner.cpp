@@ -12,6 +12,7 @@
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "UI/MUIContext.h"
+#include "ViewportPanel/Library/FViewport.h"
 
 void FOutliner::RegisterCommands(MEditorTool& Tool, FOutlinerData& Data, MEditor& Editor)
 {
@@ -400,7 +401,7 @@ FString FOutliner::DescribeScenes(TArrayView<const FSceneChoice> Scenes)
 
 FStringView FOutliner::GetScenesNote(MEditor& Editor)
 {
-    return Editor.GetActiveFile().IsUntitled() ? FStringView("The open scene is not saved yet.") : FStringView();
+    return Editor.GetSceneDocument().IsUntitled() ? FStringView("The open scene is not saved yet.") : FStringView();
 }
 
 bool FOutliner::CanChangeScene(MEditor& Editor)
@@ -410,8 +411,11 @@ bool FOutliner::CanChangeScene(MEditor& Editor)
 
 void FOutliner::OpenScene(MEditor& Editor, FAssetId Scene)
 {
-    if (Scene != Editor.GetActiveFile().GetAssetId())
+    // The open scene may be behind a prefab's tab, and opening it again would lose its unsaved work
+    if (Scene == Editor.GetSceneDocument().GetAssetId())
     {
-        FSceneDialogs::Open(Editor, Scene.ToString());
+        FViewport::ActivateDocument(Editor, 0);
+        return;
     }
+    FSceneDialogs::Open(Editor, Scene.ToString());
 }

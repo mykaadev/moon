@@ -1,0 +1,16 @@
+# A click on the open scene in the Scenes list, while a prefab's tab is in front, shows the scene as it is: nothing is read
+# again from the files, so the unsaved work and its history stay
+scene.open --scene=Scenes/Atmosphere/CloudsDay
+script.wait --frames=6
+property.set --entity=Block --path=Transform.Local.Location --value=[10, 20, 30]
+prefab.edit --prefab=Prefabs/Editor/Marker
+script.expect --document=Marker
+panel.show --panel=Scene.Scenes --dock=Bottom
+script.wait --frames=10
+# The third row
+script.mouse --panel=Scene.Scenes --at=120,102
+script.wait --frames=6
+script.expect --document=CloudsDay
+script.expect --entity=Block --path=Transform.Local.Location --value=[10.0, 20.0, 30.0]
+edit.undo
+script.expect --entity=Block --path=Transform.Local.Location --value=[10.0, 20.0, 30.0] --missing

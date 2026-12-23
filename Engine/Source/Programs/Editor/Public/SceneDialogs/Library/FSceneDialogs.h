@@ -75,7 +75,7 @@ public: // Functions
     /** Saves the scene under the typed name, and the rest when Save All asked; then does what waited */
     static void ConfirmSaveAs(class MEditor& Editor);
 
-    /** The project's scenes, sorted by path, with the active document's marked open */
+    /** The project's scenes, sorted by path, with the open one marked, also while a prefab is in front */
     [[nodiscard]] static TArray<FSceneChoice> GetScenes(class MEditor& Editor);
 
     /** The scene chosen in Open Scene */

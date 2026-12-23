@@ -258,7 +258,7 @@ void FSceneDialogs::ConfirmSaveAs(MEditor& Editor)
 TArray<FSceneChoice> FSceneDialogs::GetScenes(MEditor& Editor)
 {
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const FAssetId Open = Editor.GetActiveFile().GetAssetId();
+    const FAssetId Open = Editor.GetSceneDocument().GetAssetId();
     TArray<FSceneChoice> Scenes;
     for (const FAssetEntry& Entry : Registry.GetEntries(FWorldAssetTypes::Scene))
     {
