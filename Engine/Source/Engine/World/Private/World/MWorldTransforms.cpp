@@ -82,13 +82,17 @@ void MWorld::UpdateWorldTransforms([[maybe_unused]] bool bCheckStale)
     ++TransformPass;
 
     // Nothing in the pass adds to the list, so it can be walked in place, then emptied
-    const FChangeList& Changes = ChangeLists[TransformChanges];
+    FChangeList& Changes = ChangeLists[TransformChanges];
     ENGINE_TRACE_COUNTER("World.TransformsChanged", Changes.Entities.Num());
     for (int32 Index = 0; Index < Changes.Entities.Num(); ++Index)
     {
         UpdateListedTransform(Changes.Entities[Index].Handle);
     }
-    (void)TakeList(TransformChanges);
+
+    // The list gets its memory back, as it fills again each step
+    TArray<MEntity> Done = TakeList(TransformChanges);
+    Done.Clear();
+    Changes.Entities = MoveTemp(Done);
 #if ENGINE_BUILD_DEBUG
     const MEntity Stale = bCheckStale ? FindStaleTransform() : MEntity();
     ENGINE_CHECKF(!Stale.IsValid(), "'{}' moved without being marked as changed. Change components with Edit, or call MarkChanged after writing them another way.", Stale.GetName());
