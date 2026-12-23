@@ -9,15 +9,22 @@ class NinjaFile
     /** Where the headers of shaders are in the build folder */
     public const string ShaderHeaders = "Generated/Shaders";
 
+    /** CoreMinimal.h, compiled once for all files of a tree */
+    const string SharedHeader = "Shared.pch";
+
     readonly SourceTree Tree;
     readonly string Version;
     readonly StringBuilder Text = new();
     readonly List<Dictionary<string, string>> Commands = [];
 
+    /** Shipping goes without: there a file that forgot to include what it uses is still found */
+    readonly bool bShareHeader;
+
     NinjaFile(SourceTree Tree, string Version)
     {
         this.Tree = Tree;
         this.Version = Version;
+        bShareHeader = Tree.Configuration != Configuration.Shipping;
     }
 
     /** The folder of the programs of Tree */
@@ -43,6 +50,7 @@ class NinjaFile
     {
         NinjaFile File = new(Tree, Version);
         File.WriteRules();
+        File.WriteSharedHeader();
         foreach (Unit Each in Tree.Units)
         {
             File.WriteUnit(Each);
@@ -60,6 +68,7 @@ class NinjaFile
         string Compile = $"{Toolchain.SystemFlags} $flags -fdiagnostics-color=always -MD -MF $out.d -c $in -o $out";
         Text.Append("# Generated file. Changes are overwritten on the next build.\n\nninja_required_version = 1.10\nbuilddir = .\n\n");
         Text.Append($"rule cpp\n  command = {Toolchain.CppCompiler} {Toolchain.GetFlags(Tree.Configuration)} {Toolchain.CppFlags} {Compile}\n  deps = gcc\n  depfile = $out.d\n  description = Compiling $name\n\n");
+        Text.Append($"rule header\n  command = {Toolchain.CppCompiler} {Toolchain.GetFlags(Tree.Configuration)} {Toolchain.CppFlags} -x c++-header -fpch-instantiate-templates {Compile}\n  deps = gcc\n  depfile = $out.d\n  description = Compiling $name for all files\n\n");
         Text.Append($"rule c\n  command = {Toolchain.CCompiler} {Toolchain.GetFlags(Tree.Configuration)} {Compile}\n  deps = gcc\n  depfile = $out.d\n  description = Compiling $name\n\n");
         Text.Append($"rule archive\n  command = cmd /c \"(if exist $old del $old) && {Toolchain.Archiver} qcs --thin $out @$out.rsp\"\n  rspfile = $out.rsp\n  rspfile_content = $in\n  description = Collecting $name\n\n");
 
@@ -71,6 +80,15 @@ class NinjaFile
         Text.Append($"rule shader\n  command = {Escape(Quote(Toolchain.GetShaderCompiler(Tree.Engine.Folder)))} $in -I {Escape(Quote(EngineShaders))} -target spirv -fvk-use-entrypoint-name -O2 -o $spirv "
             + "-reflection-json $reflection -depfile $spirv.d\n  depfile = $spirv.d\n  description = Compiling the shader $name\n\n");
         Text.Append($"rule embed\n  command = {Escape(Quote(DotNet))} {Escape(Quote(Tool))} embed $name $in\n  restat = 1\n  description = Embedding the shader $name\n\n");
+    }
+
+    void WriteSharedHeader()
+    {
+        if (bShareHeader)
+        {
+            Unit Core = Tree.Engine.Units.First(Each => Each.Name == "Core");
+            Text.Append($"build {SharedHeader}: header {EscapePath($"{Core.Directory}/Public/CoreMinimal.h")}\n  flags = {Escape(GetFlags(Core))}\n  name = CoreMinimal.h\n\n");
+        }
     }
 
     void WriteUnit(Unit Unit)
@@ -85,8 +103,9 @@ class NinjaFile
             string Object = GetObject(Unit, Source);
             Objects.Add(Object);
             string Own = Path.GetFileName(Source) == $"M{Unit.Name}Module.cpp" ? $" -DENGINE_MODULE_NAME={Unit.Name}" : "";
-            Text.Append($"build {EscapePath(Object)}: {(bCpp ? "cpp" : "c")} {EscapePath(Source)}{(Headers == "" ? "" : " ||" + Headers)}\n"
-                + $"  flags = ${{{Unit.Name}Flags}}{Own}\n  name = {Path.GetFileName(Source)}\n");
+            bool bShared = bShareHeader && bCpp && !Unit.IsLibrary;
+            Text.Append($"build {EscapePath(Object)}: {(bCpp ? "cpp" : "c")} {EscapePath(Source)}{(bShared ? " | " + SharedHeader : "")}{(Headers == "" ? "" : " ||" + Headers)}\n"
+                + $"  flags = ${{{Unit.Name}Flags}}{Own}{(bShared ? " -include-pch " + SharedHeader : "")}\n  name = {Path.GetFileName(Source)}\n");
             if (!Unit.IsLibrary)
             {
                 Dictionary<string, string> Command = [];

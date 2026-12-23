@@ -60,6 +60,8 @@ If some code must not be in the released game, put it between these lines:
 
 The compiler is Clang with its linker, LLD. `Debug` and `Development` write a `.pdb` file beside each program, for debuggers.
 
+These two also compile `CoreMinimal.h` once for all files of the engine or a project, which saves about a third of the build. So a file that forgets to include it still builds there. `Shipping` and the code editor go without, and show the mistake.
+
 ## Open the code
 
 Each build writes a solution, so your code editor knows the code:
