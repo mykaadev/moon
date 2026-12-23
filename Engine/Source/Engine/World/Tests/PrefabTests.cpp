@@ -142,6 +142,54 @@ TEST_CASE("A new instance is drawn where its spawner puts it, and what moved in 
     CHECK(Runner.ComputeDrawnTransform().Location == FVector(5.0f, 0.0f, 0.0f));
 }
 
+TEST_CASE("The entities of an instance are found by their ids as a search through the world finds them")
+{
+    FPrefabTestContent Test;
+    const TUniquePtr<MWorld> Source = MWorld::Create();
+    const MEntity Top = Source->CreateEntity("Hill");
+    Top.SetId(FEntityId::New());
+    Top.AddComponent<FTransformComponent>();
+    REQUIRE(Test.Library->Instantiate(*Source, Test.PrefabId, Top).IsOk());
+    REQUIRE(Test.Library->Instantiate(*Source, Test.PrefabId, Top).IsOk());
+    TArray<FString> Objects;
+    for (const MEntity Entity : FScene::GetObjectEntities(*Source))
+    {
+        Objects.Add(FScene::WriteObject(Entity, Test.Types, Test.Library));
+    }
+    const TResult<FAssetId> HillId = FScene::CreateFile(FAssetFile::GetPath(FPath::Combine(Test.Content, "Prefabs"), "Hill"), FWorldAssetTypes::Prefab, Test.Content, Objects);
+    REQUIRE(HillId.IsOk());
+    REQUIRE(Test.Registry->Rescan().IsOk());
+
+    const TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Rock = *Test.Library->Instantiate(*World, Test.PrefabId);
+    const MEntity Hill = *Test.Library->Instantiate(*World, *HillId);
+    const MEntity OtherHill = *Test.Library->Instantiate(*World, *HillId, Hill);
+    const auto IsSame = [&Test](MEntity Root, int32 Count)
+    {
+        const TArray<MEntity> Found = Test.Library->FindInstanceEntities(Root);
+        CHECK(Found.Num() == Count);
+        CHECK(Found[0] == Root);
+        CHECK(Found == MPrefabLibrary::GetInstanceEntities(Root));
+    };
+    IsSame(Rock, 2);
+    IsSame(Hill, 5);
+    IsSame(OtherHill, 5);
+
+    // One of its entities is gone
+    MPrefabLibrary::GetInstanceEntities(Rock)[1].Destroy();
+    IsSame(Rock, 1);
+
+    // A plain entity has none, and an instance whose prefab was never there is its root alone
+    CHECK(Test.Library->FindInstanceEntities(World->CreateEntity("Plain")).IsEmpty());
+    const MEntity Lost = World->CreateEntity("Lost");
+    Lost.SetId(FEntityId::New());
+    FPrefabLinkComponent Link;
+    Link.Prefab = FAssetId::New();
+    Link.Root = Lost.GetId();
+    Lost.AddComponent(MoveTemp(Link));
+    IsSame(Lost, 1);
+}
+
 TEST_CASE("A scene saves only an instance's differences, and a prefab change reaches the values it did not change")
 {
     FPrefabTestContent Test;

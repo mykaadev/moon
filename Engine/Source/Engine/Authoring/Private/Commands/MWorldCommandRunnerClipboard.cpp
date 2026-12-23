@@ -77,7 +77,7 @@ TResult<FCommandResult> MWorldCommandRunner::Paste(const MCommandArguments& Argu
     int32 Count = 0;
     for (const MEntity Entity : *Made)
     {
-        Count += FWorldCommands::RecordCreated(GetTransactions(), Entity);
+        Count += FWorldCommands::RecordCreated(GetTransactions(), Entity, Context.Prefabs);
         if (Entity.GetParent().IsValid() && Made->Contains(Entity.GetParent()))
         {
             continue;

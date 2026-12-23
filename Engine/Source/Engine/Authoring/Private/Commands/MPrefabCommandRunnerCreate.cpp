@@ -126,7 +126,7 @@ TResult<MEntity> MPrefabCommandRunner::ReplaceWithInstance(
     Root.Destroy();
     const TResult<MEntity> Instance = Context.Prefabs->Instantiate(GetWorld(), Prefab, Parent, RootId);
     ENGINE_RETURN_IF_ERROR(Instance);
-    FWorldCommands::RecordCreated(GetTransactions(), *Instance);
+    FWorldCommands::RecordCreated(GetTransactions(), *Instance, Context.Prefabs);
     Instance->SetName(RootName);
     Instance->SetFolder(RootFolder);
 
@@ -181,7 +181,7 @@ TResult<FCommandResult> MPrefabCommandRunner::Place(const MCommandArguments& Arg
     ENGINE_RETURN_IF_ERROR(CheckCanHold(Context, GetWorld(), Entry->Id));
     const TResult<MEntity> Root = Context.Prefabs->Instantiate(GetWorld(), Entry->Id, *Parent);
     ENGINE_RETURN_IF_ERROR(Root);
-    FWorldCommands::RecordCreated(GetTransactions(), *Root);
+    FWorldCommands::RecordCreated(GetTransactions(), *Root, Context.Prefabs);
     FWorldCommands::GiveFreeName(*Root);
     if (FTransformComponent* const Transform = Root->FindComponentToEdit<FTransformComponent>())
     {

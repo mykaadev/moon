@@ -459,7 +459,7 @@ TResult<void> MSceneDocument::RestoreBackup(const FSceneBackup& Backup)
     }
     for (const MEntity Entity : *Made)
     {
-        (void)FWorldCommands::RecordCreated(Transactions, Entity);
+        (void)FWorldCommands::RecordCreated(Transactions, Entity, Prefabs);
     }
     Transactions.End();
     return {};

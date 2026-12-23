@@ -59,8 +59,8 @@ public: // Functions
     [[nodiscard]] static TResult<FVector> ReadLocation(
         const MCommandArguments& Arguments, const TFunction<FVector()>& GetNewLocation);
 
-    /** Records Made, or every entity of its instance, as made in Transactions */
-    static int32 RecordCreated(MTransactions& Transactions, MEntity Made);
+    /** Records Made, or every entity of its instance, as made in Transactions; Prefabs finds those without a search through the world */
+    static int32 RecordCreated(MTransactions& Transactions, MEntity Made, class MPrefabLibrary* Prefabs = nullptr);
 
     /** Hands Entity to OnSelect, when the tool gave one */
     static void Select(const TFunction<void(MEntity)>& OnSelect, MEntity Entity);

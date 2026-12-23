@@ -171,7 +171,7 @@ TResult<MEntity> MWorldCommandRunner::DuplicateOne(MEntity Source) const
     ENGINE_RETURN_IF_ERROR(Made);
     for (const MEntity Entity : *Made)
     {
-        FWorldCommands::RecordCreated(GetTransactions(), Entity);
+        FWorldCommands::RecordCreated(GetTransactions(), Entity, Context.Prefabs);
     }
     const MEntity Copy = (*Made)[0];
     Copy.SetName(Name);

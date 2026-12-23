@@ -380,6 +380,33 @@ MEntity MPrefabLibrary::FindInstanceRoot(MEntity Entity)
     return Link != nullptr ? Entity.GetWorld()->FindById(Link->Root) : MEntity();
 }
 
+TArray<MEntity> MPrefabLibrary::FindInstanceEntities(MEntity Root)
+{
+    TArray<MEntity> Entities;
+    const FPrefabLinkComponent* const Link = Root.FindComponent<FPrefabLinkComponent>();
+    if (Link == nullptr)
+    {
+        return Entities;
+    }
+    Entities.Add(Root);
+    const FLoadedPrefab* const Found = FindLastRead(Link->Prefab);
+    if (Found == nullptr)
+    {
+        return Entities;
+    }
+
+    // Each by its id, which its path gives. One that is not there, or is Root, is left out
+    for (const FPrefabMember& Member : Found->Members)
+    {
+        const MEntity Entity = Root.GetWorld()->FindById(GetInstanceId(Link->Root, Member.Path));
+        if (Entity.IsValid() && Entity != Root && FindInstanceRoot(Entity) == Root)
+        {
+            Entities.Add(Entity);
+        }
+    }
+    return Entities;
+}
+
 TArray<MEntity> MPrefabLibrary::GetInstanceEntities(MEntity Root)
 {
     // The root, then the other entities of its instance, by path

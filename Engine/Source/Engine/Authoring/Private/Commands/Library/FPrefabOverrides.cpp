@@ -39,7 +39,7 @@ TArray<FPrefabOverride> FPrefabOverrides::ListOverrides(
 {
     TArray<FPrefabOverride> Overrides;
     MPrefabValues Values(Prefabs, Types);
-    for (const MEntity Member : MPrefabLibrary::GetInstanceEntities(Root))
+    for (const MEntity Member : Prefabs.FindInstanceEntities(Root))
     {
         const MEntity Base = Values.Find(Member.GetComponent<FPrefabLinkComponent>());
         if (Base.IsValid())

@@ -227,7 +227,7 @@ TResult<MEntity> FScene::MakeCopy(MEntity Source, MWorld& Into, MPrefabLibrary* 
     {
         const TResult<MEntity> Instance = Prefabs->Instantiate(Into, Link->Prefab, MEntity(), NewId);
         ENGINE_RETURN_IF_ERROR(Instance);
-        OutMembers = MPrefabLibrary::GetInstanceEntities(Source);
+        OutMembers = Prefabs->FindInstanceEntities(Source);
         for (const MEntity Member : OutMembers)
         {
             Ids.Add(Member.GetId(), MPrefabLibrary::GetInstanceId(NewId, Member.GetComponent<FPrefabLinkComponent>().Path));

@@ -66,7 +66,10 @@ public: // Functions
     /** The root of the instance that Entity belongs to; invalid when Entity is not part of one */
     [[nodiscard]] static MEntity FindInstanceRoot(MEntity Entity);
 
-    /** The entities of the instance whose root is Root, the root first */
+    /** The entities of the instance whose root is Root that its prefab has, the root first; quick in a world of many instances */
+    [[nodiscard]] TArray<MEntity> FindInstanceEntities(MEntity Root);
+
+    /** The entities of the instance whose root is Root, the root first, from a search through every instance of the world */
     [[nodiscard]] static TArray<MEntity> GetInstanceEntities(MEntity Root);
 
     /** True for an entity a scene saves as its own object */

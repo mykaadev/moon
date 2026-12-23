@@ -316,10 +316,13 @@ TResult<FVector> FWorldCommands::ReadLocation(
     return Location;
 }
 
-int32 FWorldCommands::RecordCreated(MTransactions& Transactions, MEntity Made)
+int32 FWorldCommands::RecordCreated(MTransactions& Transactions, MEntity Made, MPrefabLibrary* Prefabs)
 {
-    const TArray<MEntity> Members =
-        Made.HasComponent<FPrefabLinkComponent>() ? MPrefabLibrary::GetInstanceEntities(Made) : TArray<MEntity>{Made};
+    TArray<MEntity> Members = {Made};
+    if (Made.HasComponent<FPrefabLinkComponent>())
+    {
+        Members = Prefabs != nullptr ? Prefabs->FindInstanceEntities(Made) : MPrefabLibrary::GetInstanceEntities(Made);
+    }
     for (const MEntity Member : Members)
     {
         Transactions.Created(Member);
