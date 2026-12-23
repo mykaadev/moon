@@ -154,6 +154,11 @@ void MInputActions::Update(const FInputDeviceState& Current, const FInputDeviceS
                 const FVector2 Raw = Blocker == nullptr ? ReadBinding(State.Binding, Current) : FVector2::Zero();
                 UpdateBinding(State, Action, Raw, Previous, DeltaTime);
             }
+        }
+
+        // Only now, so the actions of one context can share an input
+        for (const FMapping& Mapping : Context->Mappings)
+        {
             if (!Mapping.bConsume)
             {
                 continue;

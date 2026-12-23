@@ -286,6 +286,40 @@ Bindings = [{ Input = "Keyboard.F", Trigger = "Hold", HoldSeconds = 0.25 }]
     CHECK(Test.Actions.WasPressed(Open));
 }
 
+TEST_CASE("Input - an action that consumes a key leaves it to the other actions of its context")
+{
+    MInputActionsTest Test(R"(
+[Contexts.Play.Actions.Fire]
+Bindings = [{ Input = "Keyboard.Enter" }]
+[Contexts.Menu]
+Priority = 1
+[Contexts.Menu.Actions.Accept]
+bConsume = true
+Bindings = [{ Input = "Keyboard.Enter" }]
+[Contexts.Menu.Actions.SkipIntro]
+Bindings = [{ Input = "Keyboard.Enter" }, { Input = "Keyboard.Space" }]
+)");
+    REQUIRE(Test.Actions.ActivateContext("Menu"));
+    FInputDeviceState Devices;
+    Devices.Keys[static_cast<int32>(EKey::Enter)] = true;
+    Test.Read(Devices);
+    CHECK(Test.Actions.IsActive(Test.Actions.FindAction("Accept")));
+    CHECK(Test.Actions.IsActive(Test.Actions.FindAction("SkipIntro")));
+    CHECK_FALSE(Test.Actions.IsActive(Test.Actions.FindAction("Fire")));
+
+    // Only the play context is told that something took its key
+    int32 Blocked = 0;
+    for (const FInputActionEvent& Event : Test.Actions.GetEvents())
+    {
+        if (Event.Change == EInputActionChange::Blocked)
+        {
+            ++Blocked;
+            CHECK(Event.Action == "Fire");
+        }
+    }
+    CHECK(Blocked == 1);
+}
+
 TEST_CASE("Input - the wheel counts every notch of a frame once")
 {
     MInput Input;
