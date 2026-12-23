@@ -32,6 +32,15 @@ public: // Functions
         return Entity;
     }
 
+    /** A static box 2000 cm wide whose top is at Y 0 */
+    [[nodiscard]] MEntity MakeFloor() const
+    {
+        const MEntity Floor = Make("Floor", FVector2(0.0f, -50.0f));
+        Floor.EditComponent<FTransformComponent>().Local.Rotation = FScenePlane().FromPlaneAngle(0.0f);
+        Floor.AddComponent(MakeBoxCollider(FVector2(2000.0f, 100.0f)));
+        return Floor;
+    }
+
     /** A box collider of Size, in centimeters */
     [[nodiscard]] static FCollider2DComponent MakeBoxCollider(FVector2 Size)
     {
@@ -93,6 +102,17 @@ public: // Functions
         });
         FTrace::Clear();
         return Total / static_cast<double>(Steps);
+    }
+
+    /** True when the body of Entity sleeps */
+    [[nodiscard]] bool IsAsleep(MEntity Entity) const
+    {
+        FDebugBodies Found;
+        Physics.AddDebugBodies(Found);
+        return Found.Bodies.ContainsByPredicate([Entity](const FDebugBody& Body)
+        {
+            return Body.Entity == Entity && !Body.bAwake;
+        });
     }
 
     /** Where Entity is on the 2D plane, in centimeters */
@@ -584,7 +604,7 @@ TEST_CASE("A body at rest is told of no more, and still follows gameplay and a p
     CHECK_FALSE(Bodies.Bodies[0].bAwake);
     CHECK_FALSE(Bodies.Bodies[1].bAwake);
 
-    // Set somewhere else while asleep: the body is there, on the plane, and stays asleep
+    // Set somewhere else while asleep: the body is there, on the plane
     FTransform& Local = Alone.EditComponent<FTransformComponent>().Local;
     Local.Location = FScenePlane().FromPlane(FVector2(700.0f, 80.0f));
     Holder.EditComponent<FTransformComponent>().Local.Location = FScenePlane().FromPlane(FVector2(900.0f, 0.0f));
@@ -596,6 +616,24 @@ TEST_CASE("A body at rest is told of no more, and still follows gameplay and a p
     Alone.EditComponent<FBody2DComponent>().Velocity = FVector2(60.0f, 0.0f);
     Test.Step(60);
     CHECK(FPhysicsTest::GetPosition(Alone).X == doctest::Approx(760.0f).epsilon(0.01));
+}
+
+TEST_CASE("A body at rest that gameplay sets in the air falls from there, and stops touching its floor")
+{
+    const FPhysicsTest Test(FVector2(0.0f, -980.0f));
+    const MEntity Floor = Test.MakeFloor();
+    const MEntity Ball = Test.Make("Ball", FVector2(0.0f, 50.0f));
+    Ball.AddComponent<FBody2DComponent>();
+    Ball.AddComponent<FCollider2DComponent>().Radius = 50.0f;
+    Test.Step(120);
+    REQUIRE(Test.IsAsleep(Ball));
+    REQUIRE(Test.Physics.IsTouching(Ball, Floor));
+
+    // Half a second of free fall is 122.5 cm
+    Ball.EditComponent<FTransformComponent>().Local.Location = FScenePlane().FromPlane(FVector2(0.0f, 550.0f));
+    Test.Step(30);
+    CHECK(FPhysicsTest::GetPosition(Ball).Y == doctest::Approx(550.0f - 122.5f).epsilon(0.01));
+    CHECK_FALSE(Test.Physics.IsTouching(Ball, Floor));
 }
 
 TEST_CASE("On the side plane, gravity pulls along world -Z and the depth is kept")

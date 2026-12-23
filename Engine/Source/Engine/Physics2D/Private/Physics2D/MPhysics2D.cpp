@@ -212,6 +212,9 @@ void MPhysics2D::TakeEntity(MEntity Entity)
     if (Placed.Location != Body->Transform.Location || Placed.Rotation != Body->Transform.Rotation)
     {
         b2Body_SetTransform(Id, FBox2D::GetPosition(Plane, Placed), FBox2D::GetRotation(Plane, Placed));
+
+        // A sleeping body set somewhere else wakes, so it falls from there and its old contacts end
+        b2Body_SetAwake(Id, true);
         Body->Transform = Placed;
     }
     if (Settings != nullptr && Settings->Velocity != Body->Velocity)
