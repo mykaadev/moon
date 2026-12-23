@@ -43,6 +43,7 @@ static constexpr float LabelShare = 0.44f;
 SAssetViewerPanel::SAssetViewerPanel(MEditor& InEditor, const FAssetEntry& Entry)
     : Editor(InEditor), PanelId(FString::Format("Asset.{}", Entry.Id.ToString()))
 {
+    SeenChanges = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetChangeCount();
     FAssetViewer::Open(Data, Editor, Entry);
 }
 
@@ -71,6 +72,7 @@ void SAssetViewerPanel::Draw()
     {
         return;
     }
+    ReadMissed();
     DrawBar();
     const FVector2 Room = SUI::GetAvailableSize();
     const float Column = FMath::Round(FMath::Min(SUI::Scaled(ColumnWidth), Room.X * MaxColumnShare));
@@ -85,6 +87,26 @@ void SAssetViewerPanel::Draw()
     }
     SUI::SameLine(0.0f);
     DrawFacts(FVector2(Column, Room.Y));
+}
+
+void SAssetViewerPanel::ReadMissed()
+{
+    // The library follows what changed in this frame; a tab behind another one is not drawn, so it missed the frames before
+    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    const bool bMissed = Registry.GetChangedAssets(SeenChanges).Contains(Data.Asset) && !Registry.GetChangedAssets().Contains(Data.Asset);
+    SeenChanges = Registry.GetChangeCount();
+    if (!bMissed)
+    {
+        return;
+    }
+    if (!Data.bImportChanged)
+    {
+        FAssetViewer::ReadImport(Data, Editor);
+    }
+    if (Data.AssetEditor.IsValid() && !Data.AssetEditor->HasChange())
+    {
+        Data.AssetEditor->Read();
+    }
 }
 
 void SAssetViewerPanel::DrawPicture(FVector2 Size)

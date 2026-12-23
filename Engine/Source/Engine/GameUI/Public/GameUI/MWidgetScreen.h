@@ -65,7 +65,7 @@ private: // Functions
     /** A screen of WidgetId in InApplication, not loaded yet */
     MWidgetScreen(class MApplication& InApplication, FAssetId InWidgetId);
 
-    /** Reads the files again when one changed in this frame */
+    /** Reads the files again when one changed since the last drawing */
     void Refresh();
 
     /** Places each widget on a picture of Size with Bindings */
@@ -79,9 +79,6 @@ private: // Functions
 
     /** The font of each style of StyleSet that names one, by the style's name */
     [[nodiscard]] TResult<TMap<FString, FUIFont>> LoadFonts(const FWidgetStyleSet& StyleSet) const;
-
-    /** True when a file of the screen changed this frame */
-    [[nodiscard]] bool HasChangedFiles() const;
 
 private: // Variables
     /** The application, whose world gives the values of components */
@@ -120,9 +117,12 @@ private: // Variables
     /** The focused button, by its place in the tree; -1 for none */
     int32 Focused = -1;
 
-    /** The .widget source file, to notice when it changes */
+    /** The registry's change count when the screen last looked for changed files */
+    uint64 SeenChanges;
+
+    /** The .widget source file, which the UI inspector opens */
     FString WidgetFile;
 
-    /** The .style source file, to notice when it changes; empty for none */
+    /** The .style source file, which the UI inspector names; empty for none */
     FString StyleFile;
 };

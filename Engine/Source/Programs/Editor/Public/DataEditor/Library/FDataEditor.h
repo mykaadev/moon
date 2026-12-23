@@ -12,7 +12,7 @@ public: // Functions
     /** Reads the open file again, with every other file of its struct */
     static void Read(FDataEditorData& Data, class MEditor& Editor);
 
-    /** Reads again when a file of the table changed on the disk */
+    /** Reads again when a file of the table changed on the disk, also while the table did not show */
     static void Refresh(FDataEditorData& Data, class MEditor& Editor);
 
     /** The open file among the files of the table, or null */

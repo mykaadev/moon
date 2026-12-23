@@ -49,6 +49,7 @@ void FWidgetEditor::Read(FWidgetEditorData& Data, MEditor& Editor)
     Data.bChanged = false;
     Data.Drag = EWidgetDrag::None;
     Data.Selected = IndexNone;
+    Data.SeenChanges = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetChangeCount();
     TResult<TUniquePtr<MWidgetScreen>> Loaded = MWidgetScreen::Load(Editor.GetApplication(), Data.Asset);
     Data.Problem = Loaded.IsOk() ? FString() : Loaded.GetError().Message;
     Data.Screen = Loaded.IsOk() ? Loaded.StealValue() : TUniquePtr<MWidgetScreen>();
@@ -65,13 +66,19 @@ void FWidgetEditor::Read(FWidgetEditorData& Data, MEditor& Editor)
 
 void FWidgetEditor::Refresh(FWidgetEditorData& Data, MEditor& Editor)
 {
+    // A change that is being made comes first
+    if (Data.bChanged || Data.Drag != EWidgetDrag::None)
+    {
+        return;
+    }
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const bool bStyles = Registry.GetChangedAssets().ContainsByPredicate([&Registry, &Data](FAssetId Id)
+    const bool bStyles = Registry.GetChangedAssets(Data.SeenChanges).ContainsByPredicate([&Registry, &Data](FAssetId Id)
     {
         const FAssetEntry* const Entry = Registry.FindAsset(Id);
         return Id == Data.Asset || (Entry != nullptr && (Entry->Type == FGameUIAssetTypes::Style || Entry->Type == FGameUIAssetTypes::Font));
     });
-    if (bStyles && !Data.bChanged && Data.Drag == EWidgetDrag::None)
+    Data.SeenChanges = Registry.GetChangeCount();
+    if (bStyles)
     {
         Read(Data, Editor);
     }

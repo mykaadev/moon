@@ -13,7 +13,7 @@ public: // Functions
     /** Reads the file again; the chosen widget stays so when its name is still there */
     static void Read(FWidgetEditorData& Data, class MEditor& Editor);
 
-    /** Reads again when the file or a style file changed on the disk */
+    /** Reads again when the file or a style file changed on the disk, also while the editor did not show */
     static void Refresh(FWidgetEditorData& Data, class MEditor& Editor);
 
     /** Writes the widgets into the file, as a change that undo takes back */

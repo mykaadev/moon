@@ -41,6 +41,12 @@ public: // Functions
     /** The ids whose file changed, or that a scan found new, moved or gone, as of the last PollChanges */
     [[nodiscard]] const TArray<FAssetId>& GetChangedAssets() const { return ChangedAssets; }
 
+    /** How often PollChanges found changed assets; whoever does not look every frame keeps it to ask later what changed since */
+    [[nodiscard]] uint64 GetChangeCount() const { return ChangeCount; }
+
+    /** The ids of GetChangedAssets of every poll after GetChangeCount was Since, each once */
+    [[nodiscard]] TArray<FAssetId> GetChangedAssets(uint64 Since) const;
+
     /** The text of asset Id's data, read now after checking it is of type Expected */
     [[nodiscard]] TResult<FString> LoadText(FAssetId Id, FName Expected) const;
 
@@ -159,4 +165,10 @@ private: // Variables
 
     /** The assets that changed since then, which the next PollChanges gives out */
     TArray<FAssetId> NextChangedAssets;
+
+    /** How often PollChanges found changed assets */
+    uint64 ChangeCount = 0;
+
+    /** The ChangeCount of each asset's last change; an asset that never changed has none */
+    TMap<FAssetId, uint64> LastChanges;
 };

@@ -3,7 +3,6 @@
 #include "Application/MApplication.h"
 #include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetRegistry.h"
-#include "FileSystem/FileSystemTypes.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "GameUI/FGameUIAssetTypes.h"
@@ -26,7 +25,8 @@ TResult<TUniquePtr<MWidgetScreen>> MWidgetScreen::Load(MApplication& Application
 }
 
 MWidgetScreen::MWidgetScreen(MApplication& InApplication, FAssetId InWidgetId)
-    : Application(InApplication), Assets(InApplication.GetSubsystem<MRenderAssets>()), UI(InApplication.GetUI()), WidgetId(InWidgetId)
+    : Application(InApplication), Assets(InApplication.GetSubsystem<MRenderAssets>()), UI(InApplication.GetUI()), WidgetId(InWidgetId),
+      SeenChanges(Assets.GetRegistry().GetChangeCount())
 {
 }
 
@@ -123,7 +123,10 @@ TResult<TMap<FString, FUIFont>> MWidgetScreen::LoadFonts(const FWidgetStyleSet& 
 
 void MWidgetScreen::Refresh()
 {
-    if (HasChangedFiles())
+    // A screen that was not drawn for a while also hears what changed meanwhile
+    const TArray<FAssetId> Changed = Assets.GetRegistry().GetChangedAssets(SeenChanges);
+    SeenChanges = Assets.GetRegistry().GetChangeCount();
+    if (Changed.Contains(WidgetId) || Changed.Contains(Tree.Styles))
     {
         if (const TResult<void> Reloaded = Reload(); Reloaded.IsError())
         {
@@ -205,16 +208,4 @@ FUIFont MWidgetScreen::GetStyleFont(FStringView Name) const
 {
     const FUIFont* const Font = Fonts.Find(FString(Name));
     return Font != nullptr ? *Font : UI.GetToolFont(EUIFont::Text);
-}
-
-bool MWidgetScreen::HasChangedFiles() const
-{
-    for (const FFileChange& Change : Assets.GetRegistry().GetChangedFiles())
-    {
-        if (Change.Path == WidgetFile || (!StyleFile.IsEmpty() && Change.Path == StyleFile))
-        {
-            return true;
-        }
-    }
-    return false;
 }

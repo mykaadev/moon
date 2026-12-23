@@ -53,6 +53,42 @@ TEST_CASE("The next poll after a scan names each asset that came, went, moved, c
     CHECK(Registry->GetChangedAssets() == TArray<FAssetId>({Same}));
 }
 
+TEST_CASE("Whoever did not look for some polls still hears what changed since")
+{
+    const MTemporaryDirectory Temporary;
+    const FAssetId First = FAssetId::New();
+    const FAssetId Second = FAssetId::New();
+    const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create(Temporary.GetPath(), FAssetsTestTypes::Get()).StealValue();
+    const uint64 Start = Registry->GetChangeCount();
+    Registry->PollChanges();
+    CHECK(Registry->GetChangeCount() == Start);
+    CHECK(Registry->GetChangedAssets(Start).IsEmpty());
+
+    Temporary.WriteAsset("First.asset", "Texture", First);
+    REQUIRE(Registry->Rescan().IsOk());
+    Registry->PollChanges();
+    const uint64 Between = Registry->GetChangeCount();
+    Temporary.WriteAsset("Second.asset", "Texture", Second);
+    REQUIRE(Registry->Rescan().IsOk());
+    Registry->PollChanges();
+    Registry->PollChanges();
+
+    // The last poll found nothing, and the ones before are not forgotten
+    CHECK(Registry->GetChangedAssets().IsEmpty());
+    CHECK(Registry->GetChangedAssets(Start).Num() == 2);
+    CHECK(Registry->GetChangedAssets(Start).Contains(First));
+    CHECK(Registry->GetChangedAssets(Between) == TArray<FAssetId>({Second}));
+    CHECK(Registry->GetChangedAssets(Registry->GetChangeCount()).IsEmpty());
+
+    // One that changes again is new for whoever looked in between
+    const uint64 Looked = Registry->GetChangeCount();
+    REQUIRE(FFileSystem::DeleteFile(FPath::Combine(Temporary.GetPath(), "First.asset")).IsOk());
+    REQUIRE(Registry->Rescan().IsOk());
+    Registry->PollChanges();
+    Registry->PollChanges();
+    CHECK(Registry->GetChangedAssets(Looked) == TArray<FAssetId>({First}));
+}
+
 #if !ENGINE_BUILD_SHIPPING
 TEST_CASE("An asset that a scan found before the watcher saw its file is named too")
 {

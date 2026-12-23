@@ -38,6 +38,9 @@ public: // Functions
     [[nodiscard]] TResult<FString> Play();
 
 private: // Functions
+    /** Reads the asset's file again when it changed while the tab did not show; a change made here comes first */
+    void ReadMissed();
+
     /** Draws the picture Size pixels big, the sockets' names over it, and the mouse's work */
     void DrawPicture(FVector2 Size);
 
@@ -74,6 +77,9 @@ private: // Variables
 
     /** The tab's state, which its library writes and this panel reads */
     FAssetViewerData Data;
+
+    /** The registry's change count when the tab was last drawn */
+    uint64 SeenChanges = 0;
 
     /** Draws the mesh and the debug drawing; made for the first picture */
     TUniquePtr<class MWorldRenderer> WorldRenderer;

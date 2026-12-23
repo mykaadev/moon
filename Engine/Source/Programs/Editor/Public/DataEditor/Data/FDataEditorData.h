@@ -37,4 +37,7 @@ struct FDataEditorData final
 
     /** The file with a change that is not saved yet, or IndexNone */
     int32 Changed = IndexNone;
+
+    /** The registry's change count when the table last looked for changed files */
+    uint64 SeenChanges = 0;
 };

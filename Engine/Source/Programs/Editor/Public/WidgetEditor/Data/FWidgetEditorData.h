@@ -81,4 +81,7 @@ struct FWidgetEditorData final
     /** The widget's offset and size before the drag */
     FVector2 OffsetBefore;
     FVector2 SizeBefore;
+
+    /** The registry's change count when the editor last looked for changed files */
+    uint64 SeenChanges = 0;
 };

@@ -120,6 +120,31 @@ void MAssetRegistry::PollChanges(MJobSystem* Jobs)
         }
     }
     ChangedAssets = MoveTemp(NextChangedAssets);
+    if (!ChangedAssets.IsEmpty())
+    {
+        ++ChangeCount;
+        for (const FAssetId Id : ChangedAssets)
+        {
+            LastChanges.Add(Id, ChangeCount);
+        }
+    }
+}
+
+TArray<FAssetId> MAssetRegistry::GetChangedAssets(uint64 Since) const
+{
+    TArray<FAssetId> Changed;
+    if (Since == ChangeCount)
+    {
+        return Changed;
+    }
+    for (const auto& [Id, Count] : LastChanges)
+    {
+        if (Count > Since)
+        {
+            Changed.Add(Id);
+        }
+    }
+    return Changed;
 }
 
 FAssetId MAssetRegistry::FindOwner(FStringView Path) const

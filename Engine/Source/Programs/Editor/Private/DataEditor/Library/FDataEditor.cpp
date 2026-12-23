@@ -21,6 +21,7 @@ void FDataEditor::Read(FDataEditorData& Data, MEditor& Editor)
     Data.Files.Clear();
     Data.Changed = IndexNone;
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    Data.SeenChanges = Registry.GetChangeCount();
     const MComponentRegistry& Types = Editor.GetApplication().GetComponentTypes();
     const TResult<FString> Own = Registry.LoadText(Data.Asset, FAssetsAssetTypes::Data);
     if (Own.IsError())
@@ -75,13 +76,19 @@ void FDataEditor::Read(FDataEditorData& Data, MEditor& Editor)
 
 void FDataEditor::Refresh(FDataEditorData& Data, MEditor& Editor)
 {
+    // A change that is being made comes first
+    if (Data.Changed != IndexNone)
+    {
+        return;
+    }
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const bool bData = Registry.GetChangedAssets().ContainsByPredicate([&Registry](FAssetId Id)
+    const bool bData = Registry.GetChangedAssets(Data.SeenChanges).ContainsByPredicate([&Registry](FAssetId Id)
     {
         const FAssetEntry* const Entry = Registry.FindAsset(Id);
         return Entry == nullptr || Entry->Type == FAssetsAssetTypes::Data;
     });
-    if (bData && Data.Changed == IndexNone)
+    Data.SeenChanges = Registry.GetChangeCount();
+    if (bData)
     {
         Read(Data, Editor);
     }
