@@ -29,15 +29,31 @@ int RunCliProgram(int ArgumentCount, char** Arguments, FStringView ProjectName)
         FLog::Error(LogCli, "{}", Started.GetError().Message);
         return 1;
     }
+
+    // Each argument that is not an option is a command
+    TArray<FStringView> Commands;
+    for (int32 Index = 1; Index < ArgumentCount; ++Index)
+    {
+        if (const FStringView Argument(Arguments[Index]); !Argument.StartsWith("-"))
+        {
+            Commands.Add(Argument);
+        }
+    }
+
+    // Build & Run gives no command: the start has imported the new content files, and no scene is needed
+    const bool bReadsLines = CommandLine.HasFlag("Session");
+    if (Commands.IsEmpty() && !bReadsLines && !CommandLine.HasFlag("Scene"))
+    {
+        return 0;
+    }
     if (const TResult<void> Opened = Session.OpenScene(*Desc); Opened.IsError())
     {
         FLog::Error(LogCli, "{}", Opened.GetError().Message);
         return 1;
     }
 
-    // The commands: each argument that is not an option, or each line of standard input
     bool bAllWorked = true;
-    if (CommandLine.HasFlag("Session"))
+    if (bReadsLines)
     {
         while (const TOptional<FString> Line = FTerminal::ReadLine())
         {
@@ -51,13 +67,9 @@ int RunCliProgram(int ArgumentCount, char** Arguments, FStringView ProjectName)
     }
     else
     {
-        for (int32 Index = 1; Index < ArgumentCount && bAllWorked; ++Index)
+        for (int32 Index = 0; Index < Commands.Num() && bAllWorked; ++Index)
         {
-            const FStringView Argument(Arguments[Index]);
-            if (!Argument.StartsWith("-"))
-            {
-                bAllWorked = Session.Run(Argument);
-            }
+            bAllWorked = Session.Run(Commands[Index]);
         }
     }
 
