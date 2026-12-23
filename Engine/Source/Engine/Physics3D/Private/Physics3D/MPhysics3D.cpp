@@ -270,13 +270,17 @@ void MPhysics3D::TakeEnabled(FBody& Body)
         return;
     }
     Body.bEnabled = !Body.bEnabled;
+    const b3BodyId Id = b3LoadBodyId(Body.BodyId);
     if (Body.bEnabled)
     {
-        b3Body_Enable(b3LoadBodyId(Body.BodyId));
+        b3Body_Enable(Id);
+        FBox3D::WakeAround(Id);
     }
     else
     {
-        b3Body_Disable(b3LoadBodyId(Body.BodyId));
+        // Box3D wakes what touches the body, but not what a joint holds on it
+        FBox3D::WakeAround(Id);
+        b3Body_Disable(Id);
         ForgetTouches(Body.Entity);
     }
 }
@@ -315,12 +319,18 @@ void MPhysics3D::TakeTransform(FBody& Body, const FTransformComponent& Transform
                 "and pushes what it meets.",
                 Body.Entity.GetName());
         }
-        b3Body_SetTransform(Id, Where.p, Where.q);
 
-        // What sleeps wakes, so it falls from there and its old contacts end. A static body never sleeps: what it held up wakes
-        if (Type == b3_staticBody && Body.bEnabled)
+        // What sleeps wakes, so it falls from there and its old contacts end. A static body never sleeps: what it leaves
+        // and what it meets wakes
+        const bool bWakesOthers = Type == b3_staticBody && Body.bEnabled;
+        if (bWakesOthers)
         {
-            FBox3D::WakeHeld(Id);
+            FBox3D::WakeAround(Id);
+        }
+        b3Body_SetTransform(Id, Where.p, Where.q);
+        if (bWakesOthers)
+        {
+            FBox3D::WakeAround(Id);
         }
         else if (Body.bEnabled)
         {

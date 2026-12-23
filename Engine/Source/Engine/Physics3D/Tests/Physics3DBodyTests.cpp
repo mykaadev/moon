@@ -313,6 +313,44 @@ TEST_CASE("What rests on a floor without a body falls when the floor moves away,
     CHECK(Test.IsAsleep(Apart));
 }
 
+TEST_CASE("A wall without a body that is set into a body at rest, or switched on there, pushes it out, and a sensor lets it sleep")
+{
+    const MPhysics3DTest Test(FVector(0.0f, 0.0f, -980.0f));
+    Test.MakeGround();
+    const MEntity Crate = Test.Make("Crate", FVector(0.0f, 0.0f, 50.0f));
+    const MEntity Other = Test.Make("Other", FVector(0.0f, 1000.0f, 50.0f));
+    const MEntity Wall = Test.Make("Wall", FVector(500.0f, 0.0f, 50.0f));
+    const MEntity Gate = Test.Make("Gate", FVector(80.0f, 1000.0f, 50.0f));
+    for (const MEntity Entity : {Crate, Other, Wall, Gate})
+    {
+        Entity.AddComponent(MPhysics3DTest::MakeBoxCollider(FVector(100.0f, 100.0f, 100.0f)));
+    }
+    Crate.AddComponent<FBody3DComponent>();
+    Other.AddComponent<FBody3DComponent>();
+    Gate.SetActive(false);
+    Test.Step(120);
+    REQUIRE(Test.IsAsleep(Crate));
+    REQUIRE(Test.IsAsleep(Other));
+
+    // A sensor notices the crate without a touch
+    const MEntity Sensor = Test.Make("Sensor", FVector(-500.0f, 0.0f, 50.0f));
+    Sensor.AddComponent(MPhysics3DTest::MakeBoxCollider(FVector(100.0f, 100.0f, 100.0f))).bSensor = true;
+    Test.Step(1);
+    Sensor.EditComponent<FTransformComponent>().Local.Location.X = 0.0f;
+    Test.Step(1);
+    CHECK(Test.Physics.IsTouching(Sensor, Crate));
+    CHECK(Test.IsAsleep(Crate));
+
+    // Each wall reaches 20 cm into its crate
+    Wall.EditComponent<FTransformComponent>().Local.Location.X = 80.0f;
+    Test.Step(60);
+    CHECK(MPhysics3DTest::GetLocation(Crate).X == doctest::Approx(-20.0f).epsilon(0.1));
+    CHECK(Test.IsAsleep(Other));
+    Gate.SetActive(true);
+    Test.Step(60);
+    CHECK(MPhysics3DTest::GetLocation(Other).X == doctest::Approx(-20.0f).epsilon(0.1));
+}
+
 TEST_CASE("A body that hovers asleep falls once its gravity scale is set")
 {
     const MPhysics3DTest Test(FVector(0.0f, 0.0f, -980.0f));

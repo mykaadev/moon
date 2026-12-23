@@ -168,16 +168,17 @@ TArray<b3JointId> FBox3D::GetJoints(b3BodyId Id)
     return Joints;
 }
 
-void FBox3D::WakeHeld(b3BodyId Id)
+void FBox3D::WakeAround(b3BodyId Id)
 {
-    // Read before any body wakes. Either side of a contact can be the static body, on which waking does nothing
-    TArray<b3ContactData> Held;
-    Held.SetNum(b3Body_GetContactCapacity(Id));
-    const int32 Count = b3Body_GetContactData(Id, Held.GetData(), Held.Num());
-    for (int32 Index = 0; Index < Count; ++Index)
+    // Box3D looks for no touch between a static body and one that sleeps. On the static ones found, waking does nothing
+    if (const TArray<b3ShapeId> Own = GetShapes(Id); !Own.IsEmpty() && !b3Shape_IsSensor(Own[0]))
     {
-        b3Body_SetAwake(b3Shape_GetBody(Held[Index].shapeIdA), true);
-        b3Body_SetAwake(b3Shape_GetBody(Held[Index].shapeIdB), true);
+        TArray<uint64> Shapes;
+        b3World_OverlapAABB(b3Body_GetWorld(Id), b3Body_ComputeAABB(Id), b3DefaultQueryFilter(), &OnOverlap, &Shapes);
+        for (const uint64 Shape : Shapes)
+        {
+            b3Body_SetAwake(b3Shape_GetBody(b3LoadShapeId(Shape)), true);
+        }
     }
     for (const b3JointId Joint : GetJoints(Id))
     {

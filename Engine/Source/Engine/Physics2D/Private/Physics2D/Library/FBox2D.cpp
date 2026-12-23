@@ -90,6 +90,17 @@ void FBox2D::AddShape(b2BodyId Body, const FCollider2DComponent& Collider)
     b2CreatePolygonShape(Body, &Shape, &Box);
 }
 
+void FBox2D::WakeAround(b2BodyId Body)
+{
+    const auto Wake = [](b2ShapeId Shape, void*)
+    {
+        b2Body_SetAwake(b2Shape_GetBody(Shape), true);
+        return true;
+    };
+    b2World_OverlapAABB(
+        b2Body_GetWorld(Body), b2Pos_zero, b2Body_ComputeBounds(Body), b2DefaultQueryFilter(), Wake, nullptr);
+}
+
 FContact2D FBox2D::MakeContact(MEntity A, MEntity B, const b2ContactBeginTouchEvent& Event)
 {
     const b2BodyId BodyA = b2Shape_GetBody(Event.shapeIdA);

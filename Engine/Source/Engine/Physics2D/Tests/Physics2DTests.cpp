@@ -655,6 +655,38 @@ TEST_CASE("What rests on a floor without a body falls when the floor moves away"
     CHECK_FALSE(Test.Physics.IsTouching(Ball, Trapdoor));
 }
 
+TEST_CASE("A wall without a body that is set into a body at rest pushes it out, and a sensor lets it sleep")
+{
+    const FPhysicsTest Test(FVector2(0.0f, -980.0f));
+    const MEntity Floor = Test.MakeFloor();
+    const MEntity Crate = Test.Make("Crate", FVector2(0.0f, 50.0f));
+    const MEntity Wall = Test.Make("Wall", FVector2(500.0f, 50.0f));
+    Crate.AddComponent<FBody2DComponent>();
+    for (const MEntity Entity : {Crate, Wall})
+    {
+        Entity.EditComponent<FTransformComponent>().Local.Rotation = FScenePlane().FromPlaneAngle(0.0f);
+        Entity.AddComponent(FPhysicsTest::MakeBoxCollider(FVector2(100.0f, 100.0f)));
+    }
+    Test.Step(120);
+    REQUIRE(Test.IsAsleep(Crate));
+    REQUIRE(Test.Physics.IsTouching(Crate, Floor));
+
+    // A sensor notices the crate without a touch
+    const MEntity Sensor = Test.Make("Sensor", FVector2(-500.0f, 50.0f));
+    Sensor.AddComponent(FPhysicsTest::MakeSensorCollider(50.0f));
+    Test.Step(1);
+    Sensor.EditComponent<FTransformComponent>().Local.Location = FScenePlane().FromPlane(FVector2(0.0f, 50.0f));
+    Test.Step(1);
+    CHECK(Test.Physics.IsTouching(Sensor, Crate));
+    CHECK(Test.IsAsleep(Crate));
+
+    // The wall reaches 20 cm into the crate
+    Wall.EditComponent<FTransformComponent>().Local.Location = FScenePlane().FromPlane(FVector2(80.0f, 50.0f));
+    Test.Step(60);
+    CHECK(FPhysicsTest::GetPosition(Crate).X == doctest::Approx(-20.0f).epsilon(0.1));
+    CHECK(Test.Physics.IsTouching(Crate, Wall));
+}
+
 TEST_CASE("A new gravity in the scene moves the bodies that sleep, but not one that no gravity pulls")
 {
     const FPhysicsTest Test;

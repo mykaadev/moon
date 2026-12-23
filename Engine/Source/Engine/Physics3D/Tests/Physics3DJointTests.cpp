@@ -318,6 +318,39 @@ TEST_CASE("A fixed joint holds a body on its parent's body, or on another entity
     CHECK(MPhysics3DTest::GetLocation(Sign).Z < 350.0f);
 }
 
+TEST_CASE("What a joint holds at rest falls when the entity it hangs on is switched off, with a body or without")
+{
+    const MPhysics3DTest Test(FVector(0.0f, 0.0f, -980.0f));
+    const MEntity Post = Test.Make("Post", FVector(0.0f, 0.0f, 200.0f));
+    const MEntity Lift = Test.Make("Lift", FVector(0.0f, 1000.0f, 200.0f));
+    Lift.AddComponent<FBody3DComponent>().Type = EBody3DType::Kinematic;
+    TArray<MEntity> Signs;
+    for (const MEntity Holder : {Post, Lift})
+    {
+        // The sign touches nothing: only its joint holds it
+        Holder.SetId(FEntityId::New());
+        Holder.AddComponent(MPhysics3DTest::MakeBoxCollider(FVector(10.0f, 10.0f, 400.0f)));
+        const MEntity Sign = Test.Make("Sign", MPhysics3DTest::GetLocation(Holder) + FVector(60.0f, 0.0f, 100.0f));
+        Sign.AddComponent<FBody3DComponent>();
+        Sign.AddComponent(MPhysics3DTest::MakeBoxCollider(FVector(40.0f, 4.0f, 30.0f)));
+        FJoint3DComponent Held;
+        Held.Type = EJoint3DType::Fixed;
+        Held.Other = FEntityRef::To(Holder);
+        Sign.AddComponent(Held);
+        Signs.Add(Sign);
+    }
+    Test.Step(120);
+    REQUIRE(Test.IsAsleep(Signs[0]));
+    REQUIRE(Test.IsAsleep(Signs[1]));
+
+    // Half a second of free fall is 122.5 cm
+    Post.SetActive(false);
+    Lift.SetActive(false);
+    Test.Step(30);
+    CHECK(MPhysics3DTest::GetLocation(Signs[0]).Z == doctest::Approx(300.0f - 122.5f).epsilon(0.02));
+    CHECK(MPhysics3DTest::GetLocation(Signs[1]).Z == doctest::Approx(300.0f - 122.5f).epsilon(0.02));
+}
+
 TEST_CASE("A joint whose other entity has no body yet waits, and holds once that entity gets one")
 {
     const MPhysics3DTest Test(FVector(0.0f, 0.0f, -980.0f));

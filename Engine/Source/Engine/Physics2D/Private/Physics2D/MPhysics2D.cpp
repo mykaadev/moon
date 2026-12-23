@@ -222,10 +222,15 @@ void MPhysics2D::TakeEntity(MEntity Entity)
     {
         b2Body_SetTransform(Id, FBox2D::GetPosition(Plane, Placed), FBox2D::GetRotation(Plane, Placed));
 
-        // What sleeps wakes, so it falls from there and its old contacts end. A static body never sleeps: what it held up wakes
+        // What sleeps wakes, so it falls from there and its old contacts end. A static body never sleeps: what it held up
+        // wakes, and what it meets, as Box2D looks for no touch between a static body and one that sleeps
         if (b2Body_GetType(Id) == b2_staticBody)
         {
             b2Body_WakeTouching(Id);
+            if (Collider != nullptr && !Collider->bSensor)
+            {
+                FBox2D::WakeAround(Id);
+            }
         }
         else
         {

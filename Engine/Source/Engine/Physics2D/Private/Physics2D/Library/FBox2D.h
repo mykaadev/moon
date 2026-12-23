@@ -40,6 +40,9 @@ public: // Functions
     /** Adds Collider's shape to the body Body */
     static void AddShape(b2BodyId Body, const FCollider2DComponent& Collider);
 
+    /** Wakes the bodies in the box around the body Body */
+    static void WakeAround(b2BodyId Body);
+
     /** The contact of A and B that Event began */
     [[nodiscard]] static FContact2D MakeContact(MEntity A, MEntity B, const b2ContactBeginTouchEvent& Event);
 
