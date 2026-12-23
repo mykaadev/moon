@@ -17,6 +17,9 @@ public: // Functions
     /** A per-user directory for the settings and saved data of ApplicationName. Created when missing */
     [[nodiscard]] static TResult<FString> GetUserDataDirectory(FStringView ApplicationName);
 
+    /** The per-user directory that the programs of the engine share, for settings, layouts, traces and more. Created when missing */
+    [[nodiscard]] static TResult<FString> GetEngineUserDirectory() { return GetUserDataDirectory("Engine"); }
+
     /** The home directory of the current user */
     [[nodiscard]] static FString GetHomeDirectory();
 

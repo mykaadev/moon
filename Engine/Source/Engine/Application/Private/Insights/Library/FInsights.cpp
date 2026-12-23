@@ -170,7 +170,7 @@ FInsightsChannel FInsights::MakeChannel(FStringView Name, ETraceChannel Channel)
 
 TResult<FString> FInsights::GetTracesDirectory()
 {
-    const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory("Engine");
+    const TResult<FString> UserData = FPlatformPaths::GetEngineUserDirectory();
     ENGINE_RETURN_IF_ERROR(UserData);
     return FPath::Combine(UserData.GetValue(), "Traces");
 }

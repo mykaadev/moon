@@ -60,7 +60,7 @@ void FApplicationSettings::LoadLayouts(const FApplicationDesc& Desc, MUIContext&
 
 TResult<FString> FApplicationSettings::GetUserFile(const FApplicationDesc& Desc, FStringView Folder)
 {
-    const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory("Engine");
+    const TResult<FString> UserData = FPlatformPaths::GetEngineUserDirectory();
     ENGINE_RETURN_IF_ERROR(UserData);
     const FString& Name = Desc.UserFileName.IsEmpty() ? Desc.Title : Desc.UserFileName;
     return FPath::Combine(UserData.GetValue(), FString::Format("{}/{}.ini", Folder, Name));

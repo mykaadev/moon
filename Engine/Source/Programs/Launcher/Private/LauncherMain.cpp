@@ -91,7 +91,7 @@ int main(int ArgumentCount, char** Arguments)
     FString SettingsPath;
     if (!CommandLine.HasFlag("NoSettings"))
     {
-        const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory("Engine");
+        const TResult<FString> UserData = FPlatformPaths::GetEngineUserDirectory();
         if (UserData.IsOk())
         {
             SettingsPath = FPath::Combine(UserData.GetValue(), "Launcher.ini");

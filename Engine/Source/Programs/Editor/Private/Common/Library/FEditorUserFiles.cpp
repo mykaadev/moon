@@ -6,7 +6,7 @@
 
 TResult<FString> FEditorUserFiles::GetFile(FStringView Folder, FStringView ProjectName)
 {
-    const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory("Engine");
+    const TResult<FString> UserData = FPlatformPaths::GetEngineUserDirectory();
     ENGINE_RETURN_IF_ERROR(UserData);
     return FPath::Combine(UserData.GetValue(), FString::Format("{}/{}Editor.ini", Folder, ProjectName));
 }

@@ -317,7 +317,7 @@ void MBenchmark::Finish(FStringView Program, FStringView ReportPath) const
     FString Path(ReportPath);
     if (Path.IsEmpty())
     {
-        const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory("Engine");
+        const TResult<FString> UserData = FPlatformPaths::GetEngineUserDirectory();
         if (UserData.IsError())
         {
             FLog::Error(LogBenchmark, "The benchmark report cannot be written: {}", UserData.GetError().Message);
