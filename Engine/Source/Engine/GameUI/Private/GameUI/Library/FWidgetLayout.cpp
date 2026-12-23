@@ -125,7 +125,8 @@ int32 FWidgetLayout::MoveFocus(const FWidgetTree& Tree, const TArray<FWidgetRect
 
 int32 FWidgetLayout::FindButton(const FWidgetTree& Tree, const TArray<FWidgetRect>& Rects, FVector2 Point)
 {
-    for (int32 Index = 0; Index < Tree.Nodes.Num() && Index < Rects.Num(); ++Index)
+    // Later widgets are drawn over the ones before
+    for (int32 Index = FMath::Min(Tree.Nodes.Num(), Rects.Num()) - 1; Index >= 0; --Index)
     {
         if (Tree.Nodes[Index].Type == EWidgetType::Button && Rects[Index].bShown && Rects[Index].Contains(Point))
         {

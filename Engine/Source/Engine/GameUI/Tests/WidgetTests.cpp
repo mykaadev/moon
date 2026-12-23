@@ -162,3 +162,19 @@ TEST_CASE("A button that hides gives the focus to the first one that shows")
     }
     CHECK(FWidgetLayout::MoveFocus(Tree, Hidden, 4, 0) == -1);
 }
+
+TEST_CASE("Where buttons overlap, the one drawn on top is found")
+{
+    const MWidgetTypes Types;
+    const FWidgetTree Tree = *FWidgetFile::ParseTree("[[Node]]\nName = \"Under\"\nType = \"Button\"\nAnchor = \"Center\"\nSize = [400.0, 200.0]\n\n"
+                                                     "[[Node]]\nName = \"Over\"\nType = \"Button\"\nAnchor = \"Center\"\nSize = [100.0, 50.0]\nVisible = \"Asked\"\n",
+        "Menu.widget", Types);
+    const FVector2 Middle = FVector2(960.0f, 540.0f);
+    FWidgetBindings Bindings;
+    CHECK(FWidgetLayout::FindButton(Tree, ArrangeWidgets(Tree, Bindings), Middle) == 0);
+    Bindings.Flags.Add("Asked", true);
+    const TArray<FWidgetRect> Rects = ArrangeWidgets(Tree, Bindings);
+    CHECK(FWidgetLayout::FindButton(Tree, Rects, Middle) == 1);
+    CHECK(FWidgetLayout::FindButton(Tree, Rects, FVector2(800.0f, 540.0f)) == 0);
+    CHECK(FWidgetLayout::FindButton(Tree, Rects, FVector2(10.0f, 10.0f)) == -1);
+}

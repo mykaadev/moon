@@ -29,7 +29,7 @@ public: // Functions
     /** The place in Tree of the shown button Step on from Focused, around the ends; the first one when Focused does not show, or -1 for none */
     [[nodiscard]] static int32 MoveFocus(const FWidgetTree& Tree, const TArray<FWidgetRect>& Rects, int32 Focused, int32 Step);
 
-    /** The place in Tree of the first shown button at Point, or -1 */
+    /** The place in Tree of the topmost shown button at Point, or -1 */
     [[nodiscard]] static int32 FindButton(const FWidgetTree& Tree, const TArray<FWidgetRect>& Rects, FVector2 Point);
 
     /** The style named Name in Styles, or a plain one when there is none */
