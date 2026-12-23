@@ -34,7 +34,7 @@ public: // Functions
     [[nodiscard]] TOptional<FString> GetProblem(FAssetId Prefab);
 
     /** True when Prefab was read for an instance or a tool, so there may be entities made from it */
-    [[nodiscard]] bool HasRead(FAssetId Prefab) const { return Loaded.Contains(Prefab) || LastRead.Contains(Prefab); }
+    [[nodiscard]] bool HasRead(FAssetId Prefab) const { return Loaded.Contains(Prefab) || LastRead.Contains(Prefab) || Ahead.Contains(Prefab); }
 
     /** The file of Prefab: a prefab, or a scene placed as an instance */
     [[nodiscard]] TResult<FString> GetFile(FAssetId Prefab) const;
@@ -117,7 +117,13 @@ private: // Types
         FString Problem;
     };
 
-private:
+private: // Functions
+    /** Reads ahead the prefabs of a scene */
+    friend class FScene;
+
+    /** Reads the files of the prefabs that Objects place, and of those in them, on the worker threads, for the Load that follows */
+    void ReadAhead(TArrayView<const FString> Objects);
+
     /** Reads Prefab's files and makes its entities, unless it did already; null when it cannot */
     FLoadedPrefab* Load(FAssetId Prefab);
 
@@ -148,6 +154,12 @@ private: // Variables
 
     /** The registered components */
     const class MComponentRegistry* Types = nullptr;
+
+    /** The worker threads, or null */
+    class MJobSystem* Jobs = nullptr;
+
+    /** The object texts of prefabs read ahead, until Load takes them or the library forgets */
+    TMap<FAssetId, TArray<FString>> Ahead;
 
     /** Each prefab read so far */
     TMap<FAssetId, FLoadedPrefab> Loaded;

@@ -33,6 +33,7 @@ TResult<void> MCliSession::Start()
     Commands.SetHistory(*Transactions);
     Session.Seed(*Assets);
     Session.Seed(Types);
+    Session.Seed(Jobs);
     Prefabs = &Session.AddSubsystem<MPrefabLibrary>(EFramePhase::BeforeRender);
     Session.Start();
     Scene = MakeUnique<MSceneDocument>(*Transactions, Types, ContentDirectory, Prefabs, &Jobs);

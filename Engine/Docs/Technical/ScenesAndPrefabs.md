@@ -162,7 +162,7 @@ If the scene has no such settings, you get the defaults of the struct.
 
 ### Prevent a pause at the first spawn
 
-The library reads the files of a prefab at its first use. To read them before that, call `Prefabs.GetProblem(RockPrefab)` when the level starts. It returns the reason when the prefab cannot load.
+The library reads the files of a prefab at its first use, together with those of the prefabs in it. When a scene loads, it reads all the prefabs of the scene. To read a prefab before its first use, call `Prefabs.GetProblem(RockPrefab)` when the level starts. It returns the reason when the prefab cannot load.
 
 ## Reference
 

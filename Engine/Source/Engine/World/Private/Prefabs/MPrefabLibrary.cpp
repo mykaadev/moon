@@ -5,7 +5,9 @@
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FPath.h"
+#include "Jobs/MJobSystem.h"
 #include "Scenes/Library/FScene.h"
+#include "Scenes/Library/FSceneText.h"
 #include "World/FWorldAssetTypes.h"
 #include "World/MSession.h"
 
@@ -21,6 +23,7 @@ void MPrefabLibrary::Initialize(MSession& Session)
 {
     Assets = &Session.GetSubsystem<const MAssetRegistry>();
     Types = &Session.GetSubsystem<const MComponentRegistry>();
+    Jobs = Session.FindSubsystem<MJobSystem>();
 }
 
 FString MPrefabLibrary::MakePrefabFileText()
@@ -78,14 +81,73 @@ FEntityId MPrefabLibrary::GetInstanceId(FEntityId RootId, FStringView Path)
     return Path.IsEmpty() ? RootId : FEntityId::Derive(RootId, Path);
 }
 
+void MPrefabLibrary::ReadAhead(TArrayView<const FString> Objects)
+{
+    if (Jobs == nullptr)
+    {
+        return;
+    }
+
+    // Each entity is a small file, so many small prefabs take as long as a large one unless they are read together
+    TArray<FAssetId> Found;
+    TSet<FAssetId> Seen;
+    const auto FindNew = [this, &Found, &Seen](TArrayView<const FString> Texts)
+    {
+        for (const FString& Text : Texts)
+        {
+            const FAssetId Prefab = FSceneText::GetPrefab(Text);
+            if (Prefab.IsValid() && !Seen.Contains(Prefab) && !Loaded.Contains(Prefab) && !Ahead.Contains(Prefab) && !Loading.Contains(Prefab))
+            {
+                Seen.Add(Prefab);
+                Found.Add(Prefab);
+            }
+        }
+    };
+    FindNew(Objects);
+    for (int32 First = 0; First < Found.Num();)
+    {
+        // The texts just read name the prefabs of the next round
+        TArray<TArray<FString>> Texts;
+        Texts.SetNum(Found.Num() - First);
+        const auto ReadBatch = [this, First, &Found, &Texts](int32 Begin, int32 End, int32)
+        {
+            for (int32 Index = Begin; Index < End; ++Index)
+            {
+                const TResult<FString> Folder = GetEntitiesDirectory(Found[First + Index]);
+                if (Folder.IsError())
+                {
+                    continue;
+                }
+                if (TResult<TArray<FString>> Read = FScene::ReadObjectTexts(*Folder, Jobs); Read.IsOk())
+                {
+                    Texts[Index] = Read.StealValue();
+                }
+            }
+        };
+        Jobs->WaitOwn(Jobs->Start(Texts.Num(), 1, ReadBatch));
+        for (TArray<FString>& Read : Texts)
+        {
+            // A prefab without texts, or with a file that cannot be read, is left to Load, which says why
+            FindNew(Read);
+            if (!Read.IsEmpty())
+            {
+                Ahead.Add(Found[First], MoveTemp(Read));
+            }
+            ++First;
+        }
+    }
+}
+
 TResult<void> MPrefabLibrary::Read(FAssetId Prefab, FLoadedPrefab& Into)
 {
     const TResult<FString> File = GetFile(Prefab);
     ENGINE_RETURN_IF_ERROR(File);
     const TResult<FString> EntityFolder = GetEntitiesDirectory(Prefab);
     ENGINE_RETURN_IF_ERROR(EntityFolder);
-    const TResult<TArray<FString>> Texts = FScene::ReadObjectTexts(*EntityFolder);
+    TArray<FString>* const Known = Ahead.Find(Prefab);
+    const TResult<TArray<FString>> Texts = Known != nullptr ? TResult<TArray<FString>>(MoveTemp(*Known)) : FScene::ReadObjectTexts(*EntityFolder, Jobs);
     ENGINE_RETURN_IF_ERROR(Texts);
+    Ahead.Remove(Prefab);
 
     // The objects, with the instances among them made through this library
     Loading.Add(Prefab);
@@ -212,6 +274,7 @@ void MPrefabLibrary::Forget()
         }
     }
     Loaded.Clear();
+    Ahead.Clear();
     ++ForgetCount;
 }
 

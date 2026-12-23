@@ -17,6 +17,9 @@ public: // Functions
     /** The [Object] table of Entity, naming Prefab for an instance's root */
     [[nodiscard]] static FString WriteHeader(MEntity Entity, FStringView Prefab);
 
+    /** The prefab that object text Object names for an instance's root; invalid without one */
+    [[nodiscard]] static FAssetId GetPrefab(FStringView Object);
+
     /** The component tables of Entity under Prefix; with a Base, its prefab's values, only differences */
     [[nodiscard]] static FString WriteComponents(MEntity Entity, MEntity Base, const MComponentRegistry& Types, FStringView Prefix);
 
@@ -31,6 +34,9 @@ public: // Functions
 
     /** Makes in World the entity that object text Object describes */
     [[nodiscard]] static TResult<MEntity> ReadObject(MWorld& World, const MComponentRegistry& Types, FStringView Object, MPrefabLibrary* Prefabs, FString& OutParent);
+
+    /** The text in quotes after the first place of Start, such as "\nId = \"", in Object; empty without one */
+    [[nodiscard]] static FString FindQuoted(FStringView Object, FStringView Start);
 
 private:
     /** What an instance's Overrides table holds of Entity besides its components, as Entity is now */

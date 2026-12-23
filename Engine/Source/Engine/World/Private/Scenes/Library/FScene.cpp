@@ -76,14 +76,7 @@ FString FScene::Tidy(FStringView Object)
 FString FScene::GetObjectId(FStringView Object)
 {
     // The id is the first Id line after [Object]
-    const int32 Found = Object.Find("\nId = \"");
-    if (Found == IndexNone)
-    {
-        return FString();
-    }
-    const int32 Start = Found + 7;
-    const int32 End = Object.Find("\"", ECaseSensitivity::Sensitive, Start);
-    return End == IndexNone ? FString() : FString(Object.Mid(Start, End - Start));
+    return FSceneText::FindQuoted(Object, "\nId = \"");
 }
 
 TResult<FAssetId> FScene::CreateFile(FStringView Path, FName Type, FStringView ContentRoot, TArrayView<const FString> Objects, FAssetId Id)
@@ -336,6 +329,10 @@ TResult<TArray<MEntity>> FScene::ReadObjects(MWorld& World, const MComponentRegi
 
 TResult<TArray<MEntity>> FScene::ReadEntities(MWorld& World, const MComponentRegistry& Types, TArrayView<const FString> Objects, MPrefabLibrary* Prefabs, TArray<FString>& OutParents)
 {
+    if (Prefabs != nullptr)
+    {
+        Prefabs->ReadAhead(Objects);
+    }
     TArray<MEntity> Entities;
     for (const FString& Object : Objects)
     {

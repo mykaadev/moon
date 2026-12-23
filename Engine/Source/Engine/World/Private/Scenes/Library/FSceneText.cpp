@@ -27,6 +27,26 @@ FString FSceneText::WriteHeader(MEntity Entity, FStringView Prefab)
     return FString::Format("[Object]\n{}", FPropertyText::Write(FReflection::GetStruct<FSceneObjectHeader>(), &Header, false, "Object"));
 }
 
+FString FSceneText::FindQuoted(FStringView Object, FStringView Start)
+{
+    const int32 Found = Object.Find(Start);
+    if (Found == IndexNone)
+    {
+        return FString();
+    }
+    const int32 Begin = Found + Start.Len();
+    const int32 End = Object.Find("\"", ECaseSensitivity::Sensitive, Begin);
+    return End == IndexNone ? FString() : FString(Object.Mid(Begin, End - Begin));
+}
+
+FAssetId FSceneText::GetPrefab(FStringView Object)
+{
+    // Only the header names it; a component may have a property of that name
+    const int32 HeaderEnd = Object.Find("\n[");
+    const FStringView Header = HeaderEnd == IndexNone ? Object : Object.Left(HeaderEnd);
+    return FAssetId::Parse(FindQuoted(Header, "\nPrefab = \"")).Get(FAssetId());
+}
+
 FSceneOverrideHeader FSceneText::MakeOverrideHeader(MEntity Entity)
 {
     FSceneOverrideHeader Header;

@@ -5,6 +5,7 @@
 #include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Jobs/MJobSystem.h"
 #include "Modules/FTestRegistries.h"
 #include "Modules/MRegistries.h"
 #include "Prefabs/MPrefabLibrary.h"
@@ -380,4 +381,103 @@ TEST_CASE("Prefabs nest, a change to the inner prefab reaches through, and a sce
     CHECK(Test.Library->IsScene(ArenaMeta.Id));
     CHECK(MPrefabLibrary::GetInstanceEntities(*Scene).Num() == 4);
     CHECK_FALSE(FScene::FindSettings(*Next).IsValid());
+}
+
+TEST_CASE("The prefabs of a scene that are read ahead on the worker threads give what reading them one by one gives")
+{
+    FPrefabTestContent Test;
+    MJobSystem Jobs(3);
+    MSession Session;
+    Session.Seed(*Test.Registry);
+    Session.Seed(Test.Types);
+    Session.Seed(Jobs);
+    MPrefabLibrary& Library = Session.AddSubsystem<MPrefabLibrary>(EFramePhase::BeforeRender);
+    Session.Start();
+
+    // Twelve prefabs, each with the one before in it; the first holds the last, a rock and a prefab that is gone
+    const auto MakeObject = [](FStringView Name, FEntityId Parent, FAssetId Prefab)
+    {
+        const FString ParentText = Parent.IsValid() ? Parent.ToString() : FString();
+        const FString PrefabText = Prefab.IsValid() ? Prefab.ToString() : FString();
+        return FString::Format("[Object]\nId = \"{}\"\nName = \"{}\"\nFormat = {}\nParent = \"{}\"\nPrefab = \"{}\"\n\n[Components.Transform]\n",
+            FEntityId::New().ToString(), Name, FScene::FileFormat, ParentText, PrefabText);
+    };
+    const FAssetId Gone = FAssetId::New();
+    TArray<FAssetId> Prefabs;
+    for (int32 Index = 0; Index < 12; ++Index)
+    {
+        Prefabs.Add(FAssetId::New());
+    }
+    for (int32 Index = 0; Index < Prefabs.Num(); ++Index)
+    {
+        TArray<FString> Objects;
+        Objects.Add(MakeObject(FString::Format("Root{}", Index), FEntityId(), FAssetId()));
+        const FEntityId Root = FEntityId::Parse(FScene::GetObjectId(Objects[0])).GetValue();
+        Objects.Add(MakeObject("Inner", Root, Index == 0 ? Prefabs.Last() : Prefabs[Index - 1]));
+        if (Index == 0)
+        {
+            Objects.Add(MakeObject("Rock", Root, Test.PrefabId));
+            Objects.Add(MakeObject("Gone", Root, Gone));
+        }
+        const FString File = FPath::Combine(Test.Content, FString::Format("Prefabs/P{}.asset", Index));
+        REQUIRE(FScene::CreateFile(File, FWorldAssetTypes::Prefab, Test.Content, Objects, Prefabs[Index]).IsOk());
+    }
+
+    // One has two roots, so it cannot load
+    const FAssetId Broken = FAssetId::New();
+    const FString TwoRoots[] = {MakeObject("One", FEntityId(), Test.PrefabId), MakeObject("Two", FEntityId(), FAssetId())};
+    REQUIRE(FScene::CreateFile(FPath::Combine(Test.Content, "Prefabs/Broken.asset"), FWorldAssetTypes::Prefab, Test.Content, TwoRoots, Broken).IsOk());
+    REQUIRE(Test.Registry->Rescan().IsOk());
+
+    TArray<FString> Objects;
+    for (const FAssetId Prefab : {Prefabs[5], Prefabs[11], Broken, Gone, Prefabs[5], Test.PrefabId, FAssetId()})
+    {
+        Objects.Add(MakeObject("Placed", FEntityId(), Prefab));
+    }
+    const auto Read = [&Test, &Objects](MPrefabLibrary& From)
+    {
+        const TUniquePtr<MWorld> World = MWorld::Create();
+        REQUIRE(FScene::ReadObjects(*World, Test.Types, Objects, &From).IsOk());
+        TArray<FString> Texts;
+        for (const MEntity Entity : World->GetAuthoredEntities())
+        {
+            Texts.Add(FScene::WriteEntity(Entity, Test.Types));
+        }
+        return Texts;
+    };
+    const TArray<FString> Expected = Read(*Test.Library);
+    CHECK(Expected.Num() > 20);
+    CHECK(Read(Library) == Expected);
+    for (const FAssetId Prefab : {Prefabs[0], Prefabs[11], Broken, Gone})
+    {
+        CHECK(Library.GetProblem(Prefab) == Test.Library->GetProblem(Prefab));
+    }
+}
+
+TEST_CASE("Forgetting the prefabs drops those that were read ahead for a scene that then did not load")
+{
+    FPrefabTestContent Test;
+    MJobSystem Jobs(3);
+    MSession Session;
+    Session.Seed(*Test.Registry);
+    Session.Seed(Test.Types);
+    Session.Seed(Jobs);
+    MPrefabLibrary& Library = Session.AddSubsystem<MPrefabLibrary>(EFramePhase::BeforeRender);
+    Session.Start();
+
+    // The first object stops the scene, so nothing takes the prefab of the second
+    const TUniquePtr<MWorld> World = MWorld::Create();
+    const TResult<MEntity> Rock = Test.Library->Instantiate(*World, Test.PrefabId);
+    REQUIRE(Rock.IsOk());
+    const FString Objects[] = {FString("[Object]\nId = 5\n"), FScene::WriteObject(*Rock, Test.Types, Test.Library)};
+    const TUniquePtr<MWorld> Failed = MWorld::Create();
+    CHECK_FALSE(Library.HasRead(Test.PrefabId));
+    REQUIRE(FScene::ReadObjects(*Failed, Test.Types, Objects, &Library).IsError());
+    CHECK(Library.HasRead(Test.PrefabId));
+
+    const MEntity Source = Test.Library->FindPath(Test.PrefabId, "");
+    Source.SetName("Boulder");
+    ReplaceObject(Test.Content, Test.PrefabFile, FScene::WriteObject(Source, Test.Types));
+    Library.Forget();
+    CHECK(Library.FindPath(Test.PrefabId, "").GetName() == "Boulder");
 }
