@@ -146,6 +146,9 @@ TResult<FString> FOutliner::RunMenuItem(FOutlinerData& Data, MEditor& Editor, co
     {
         return FMenus::Run(Editor, Item);
     }
+
+    // Nearly all of them change what the list shows
+    Data.ListKey.Reset();
     switch (static_cast<EOutlinerAction>(Item.Action))
     {
     case EOutlinerAction::ToggleOnlyUnsaved:

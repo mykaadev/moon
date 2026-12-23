@@ -34,7 +34,7 @@ void FOutlinerSteps::SortRows(FOutlinerList& List, const FOutlinerList& Last)
         return List.Rows[Left].Entity.GetNumber() < List.Rows[Right].Entity.GetNumber();
     };
 
-    // The order of the last frame is nearly always right still, which one look at each row tells
+    // The order of the last list is nearly always right still, which one look at each row tells
     List.Order = Last.Order;
     bool bSorted = List.Order.Num() == List.Rows.Num();
     for (int32 Index = 1; bSorted && Index < List.Order.Num(); ++Index)
@@ -100,7 +100,7 @@ bool FOutlinerSteps::Matches(const FOutlinerData& Data, const FOutlinerRow& Row)
         return bPasses;
     }
 
-    // Every entity comes here each frame, so the text of its id is made only when needed. The id counts alone, as most
+    // Every entity comes here, so the text of its id is made only when needed. The id counts alone, as most
     // ids hold the 2 of "Crate 2"
     return FTextSearch::Matches(Data.Search, {Row.Entity.GetName(), Row.Type})
         || (Row.Entity.GetId().IsValid() && FTextSearch::Matches(Data.Search, {Row.Entity.GetId().ToString()}));
@@ -198,6 +198,11 @@ bool FOutlinerSteps::IsFolded(const FOutlinerData& Data, MEntity Entity)
 
 void FOutlinerSteps::SetFolded(FOutlinerData& Data, MEntity Entity, bool bFolded)
 {
+    if (IsFolded(Data, Entity) == bFolded)
+    {
+        return;
+    }
+    Data.ListKey.Reset();
     const bool bPrefab = IsInstanceRoot(Entity);
     TSet<uint32>& Listed = bPrefab ? Data.OpenPrefabs : Data.FoldedEntities;
     if (bFolded != bPrefab)

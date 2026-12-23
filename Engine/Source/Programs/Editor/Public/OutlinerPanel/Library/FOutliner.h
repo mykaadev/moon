@@ -17,7 +17,7 @@ public: // Functions
 
     // The list
 
-    /** Gathers this frame's list into Data and scrolls the selection into view when it changed */
+    /** Gathers the list into Data again when what it shows may have changed, and scrolls the selection into view when it changed */
     static void Refresh(FOutlinerData& Data, class MEditor& Editor, bool bPressed);
 
     /** Takes the selection change Serial; true once per unseen change */
@@ -80,7 +80,7 @@ public: // Functions
     [[nodiscard]] static const FString& GetSearch(const FOutlinerData& Data) { return Data.Search; }
 
     /** Sets the search */
-    static void SetSearch(FOutlinerData& Data, FStringView Text) { Data.Search = FString(Text); }
+    static void SetSearch(FOutlinerData& Data, FStringView Text);
 
     /** True while the Type column shows */
     [[nodiscard]] static bool AreTypesShown(const FOutlinerData& Data) { return Data.bShowTypes; }

@@ -1,0 +1,47 @@
+# The Outliner keeps its rows while nothing changes, and shows every change at once: a name, a folder, an undo, a
+# deletion, and the end of a game. Rows are 23 points tall and the first one is at 64
+scene.new
+entity.create Bbb
+entity.create Ccc
+script.wait --frames=80
+script.mouse --panel=Scene.Outliner --at=200,87
+script.wait --frames=4
+script.expect --selected=Ccc
+# A new name sorts its row before the other
+entity.rename --entity=Ccc --name=Aaa
+script.wait --frames=4
+script.mouse --panel=Scene.Outliner --at=260,87
+script.wait --frames=4
+script.expect --selected=Bbb
+edit.undo
+script.wait --frames=4
+script.mouse --panel=Scene.Outliner --at=200,87
+script.wait --frames=4
+script.expect --selected=Ccc
+# A folder takes the first row, with its entity under it
+entity.move --entities=Bbb --folder=Zone
+script.wait --frames=4
+script.mouse --panel=Scene.Outliner --at=260,87
+script.wait --frames=4
+script.expect --selected=Bbb
+edit.undo
+script.wait --frames=4
+script.mouse --panel=Scene.Outliner --at=200,87
+script.wait --frames=4
+script.expect --selected=Ccc
+# The game's rows are its own, and the scene's come back after it
+play.start
+script.wait --frames=8
+play.stop
+script.wait --frames=8
+script.mouse --panel=Scene.Outliner --at=200,64
+script.wait --frames=4
+script.expect --selected=Bbb
+script.expect --selected=Ccc --missing
+entity.delete Bbb
+script.wait --frames=4
+select.none
+script.wait --frames=4
+script.mouse --panel=Scene.Outliner --at=260,64
+script.wait --frames=4
+script.expect --selected=Ccc

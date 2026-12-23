@@ -1,6 +1,7 @@
 #include "OutlinerPanel/Library/FOutliner.h"
 
 #include "Application/MApplication.h"
+#include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Common/Library/FEntityIcons.h"
 #include "Components/Data/Components.h"
@@ -116,7 +117,17 @@ void FOutliner::Refresh(FOutlinerData& Data, MEditor& Editor, bool bPressed)
     // A new selection unfolds the way to its primary entity once
     const MEntity Primary = Editor.GetSelection();
     const bool bFollow = Follow(Data, Editor.GetSelectionSerial(), Primary);
-    Data.List = GatherList(Data, Editor, bPressed);
+
+    // A game changes its world in any frame, and so does a change that is still being made
+    FOutlinerKey Key;
+    Key.Scene = Editor.GetActiveFile().MakeKey(Editor.GetApplication().GetSubsystem<MAssetRegistry>());
+    Key.bPressed = bPressed;
+    const bool bChanging = Editor.IsPlaying() || Key.Scene.bChanging;
+    if (bChanging || Data.ListKey != Key)
+    {
+        Data.List = GatherList(Data, Editor, bPressed);
+        Data.ListKey = bChanging ? TOptional<FOutlinerKey>() : TOptional<FOutlinerKey>(Key);
+    }
     Data.RevealLine = bFollow ? FindSelectionLine(Data.List, Primary, Editor.GetSelectedFolder()) : IndexNone;
 }
 
@@ -149,9 +160,9 @@ void FOutliner::UnfoldTo(FOutlinerData& Data, MEntity Entity)
         FOutlinerSteps::SetFolded(Data, Parent, false);
         Root = Parent;
     }
-    if (Data.bShowFolders)
+    if (Data.bShowFolders && Data.FoldedFolders.Remove(FString(Root.GetFolder())) > 0)
     {
-        Data.FoldedFolders.Remove(FString(Root.GetFolder()));
+        Data.ListKey.Reset();
     }
 }
 
@@ -285,6 +296,12 @@ int32 FOutliner::CountFilters(const FOutlinerData& Data)
     return (Data.bOnlyUnsaved ? 1 : 0) + (Data.bOnlyProblems ? 1 : 0) + (Data.bOnlyPrefabs ? 1 : 0) + Data.HiddenTypes.Num();
 }
 
+void FOutliner::SetSearch(FOutlinerData& Data, FStringView Text)
+{
+    Data.Search = FString(Text);
+    Data.ListKey.Reset();
+}
+
 void FOutliner::ClearFilters(FOutlinerData& Data)
 {
     Data.bOnlyUnsaved = false;
@@ -292,6 +309,7 @@ void FOutliner::ClearFilters(FOutlinerData& Data)
     Data.bOnlyPrefabs = false;
     Data.HiddenTypes.SetNum(0);
     Data.Search.Clear();
+    Data.ListKey.Reset();
 }
 
 void FOutliner::AddEntity(MEditor& Editor)
@@ -357,6 +375,7 @@ void FOutliner::ToggleFolded(FOutlinerData& Data, FStringView Folder)
     {
         Data.FoldedFolders.Add(FString(Folder));
     }
+    Data.ListKey.Reset();
 }
 
 void FOutliner::StartRename(FOutlinerData& Data, MEditor& Editor)

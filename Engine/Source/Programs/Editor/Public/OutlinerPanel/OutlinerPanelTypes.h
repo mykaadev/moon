@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "SceneEditing/Data/FSceneKey.h"
 #include "UI/UITypes.h"
 #include "World/MEntity.h"
 
@@ -51,7 +52,19 @@ struct FOutlinerLine final
     bool bFolded = false;
 };
 
-// The Outliner's list, gathered again each frame from the shown world
+// What the Outliner's list was gathered from; the list is gathered again when any of it changes
+struct FOutlinerKey final
+{
+    /** The document, whose world, unsaved objects and problems the list shows */
+    FSceneKey Scene;
+
+    /** True while the mouse was pressed in the panel, which keeps the rows in their order */
+    bool bPressed = false;
+
+    [[nodiscard]] bool operator==(const FOutlinerKey& Other) const = default;
+};
+
+// The Outliner's list, gathered from the shown world
 struct FOutlinerList final
 {
     /** Every entity but the scene's settings, sorted by label */

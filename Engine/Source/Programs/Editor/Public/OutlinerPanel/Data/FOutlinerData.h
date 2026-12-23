@@ -40,8 +40,11 @@ struct FOutlinerData final
     /** The names of the folded folders */
     TArray<FString> FoldedFolders;
 
-    /** The list of this frame: its rows, and the lines in the order they are drawn */
+    /** The list: its rows, and the lines in the order they are drawn */
     FOutlinerList List;
+
+    /** What the list was gathered from. Whatever changes the search, the filters or the folds above unsets it */
+    TOptional<FOutlinerKey> ListKey;
 
     /** The selection change that the list followed last */
     uint64 SeenSelection = 0;
