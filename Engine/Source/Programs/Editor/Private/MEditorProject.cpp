@@ -124,8 +124,9 @@ bool MEditor::ReopenChangedDocument(int32 Index, const TArray<FFileChange>& Chan
         return false;
     }
 
-    // The active document keeps its selection, by the entities' lasting ids
-    const bool bActive = Index == ActiveDocument;
+    // The active document keeps its selection, by the entities' lasting ids. While the game plays the selection is in the
+    // game's world, and Stop finds the entities again in the reopened one
+    const bool bActive = Index == ActiveDocument && !IsPlaying();
     TArray<FEntityId> Ids;
     for (const MEntity Entity : bActive ? GetSelectedEntities() : TArray<MEntity>())
     {

@@ -1,0 +1,34 @@
+# A scene that is read again from the disk during Play leaves the selection in the game alone, so Details edits the game and
+# not the scene behind it. A missing prefab that comes back makes the editor read the scene again
+asset.duplicate --asset=Prefabs/Editor/Marker --folder=Content/Trial
+asset.create Returning --type=Scene --folder=Content/Trial
+script.wait --frames=5
+scene.open --scene=Trial/Returning --discard
+prefab.place --prefab=Trial/Marker --location=[0, 0, 0]
+entity.create --name=Tuned --location=[0, 0, 100]
+file.saveAll
+asset.delete Trial/Marker --force
+script.wait --frames=10
+scene.open --scene=Trial/Returning --discard
+script.wait --frames=4
+select Tuned
+# The file is back in the first frame of the game
+asset.undo
+play.start
+script.wait --frames=30
+script.expect --selected=Tuned
+script.mouse --panel=Scene.Details --at=250,182 --do=double
+script.wait --frames=6
+script.key Ctrl A
+script.type 4
+script.key Return
+script.wait --frames=5
+script.expect --entity=Tuned --path=Transform.Local.Scale --value=[4.0, 1.0, 1.0]
+play.stop
+script.wait --frames=4
+script.expect --selected=Tuned
+script.expect --entity=Tuned --path=Transform.Local.Scale --value=[1.0, 1.0, 1.0]
+scene.open --scene=Scenes/Rendering/LightReference --discard
+folder.delete --folder=Content/Trial --force
+script.wait --frames=10
+script.expect --asset=Trial/Returning --missing
