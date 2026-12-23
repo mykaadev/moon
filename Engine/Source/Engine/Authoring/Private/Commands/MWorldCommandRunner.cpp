@@ -38,6 +38,10 @@ TResult<TArray<MEntity>> MWorldCommandRunner::GetEntities(const MCommandArgument
                 Entities.Add(*Found);
             }
         }
+        if (Entities.IsEmpty())
+        {
+            return MakeError("--entities names no entity.");
+        }
         return Entities;
     }
 

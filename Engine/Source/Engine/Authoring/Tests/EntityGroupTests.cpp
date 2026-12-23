@@ -188,6 +188,12 @@ TEST_CASE("A list of entities takes each once, and the first name that is missin
     REQUIRE(Missing.IsError());
     CHECK(Missing.GetError().Message == "No entity is named 'Gone'.");
     CHECK(A.IsValid());
+    for (const char* Line : {"entity.delete --entities=", "entity.delete --entities=,", "entity.duplicate --entities= , "})
+    {
+        CAPTURE(Line);
+        CHECK(Project.Run(Line).IsError());
+        CHECK(A.IsValid());
+    }
 
     const TResult<FCommandResult> Deleted =
         Project.Run(FString::Format("entity.delete --entities=B, A,B,#{}", A.GetNumber()));
