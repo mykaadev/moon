@@ -12,6 +12,7 @@
 
 #include "Strings/FString.h"
 #include "Strings/FStringView.h"
+#include "Strings/FText.h"
 #include "Strings/Library/FChar.h"
 
 #include "Templates/TFunction.h"
