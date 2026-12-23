@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// A job's work: one range [Begin, End) run by WorkerIndex, which is 0 on the waiting thread
+// A job's work: one range [Begin, End) run by WorkerIndex, which is 0 on the main thread
 using FJobWork = TFunction<void(int32 Begin, int32 End, int32 WorkerIndex)>;
 
 // A started job; wait on it to know its work is done; an empty handle is already finished

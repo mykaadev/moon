@@ -435,7 +435,7 @@ private: // Variables
 template <typename ComponentType, typename... ArgumentTypes>
 ComponentType& MEntity::AddComponent(ArgumentTypes&&... Arguments) const
 {
-    ENGINE_CHECKF(IsValid(), "MEntity::Add was called on an invalid entity.");
+    ENGINE_CHECKF(IsValid(), "MEntity::AddComponent was called on an invalid entity.");
     ENGINE_CHECKF(!HasComponent<ComponentType>(), "The entity {} already has this component.", Handle);
     if constexpr (TIsAggregate<ComponentType>)
     {
@@ -450,7 +450,7 @@ ComponentType& MEntity::AddComponent(ArgumentTypes&&... Arguments) const
 template <typename ComponentType>
 ComponentType& MEntity::AddComponent(ComponentType Value) const
 {
-    ENGINE_CHECKF(IsValid(), "MEntity::Add was called on an invalid entity.");
+    ENGINE_CHECKF(IsValid(), "MEntity::AddComponent was called on an invalid entity.");
     ENGINE_CHECKF(!HasComponent<ComponentType>(), "The entity {} already has this component.", Handle);
     return World->Registry.emplace<ComponentType>(MWorld::ToStorage(Handle), MoveTemp(Value));
 }
@@ -502,7 +502,7 @@ ComponentType* MEntity::FindComponentToEdit() const
 template <typename ComponentType>
 ComponentType& MEntity::FindOrAddComponent() const
 {
-    ENGINE_CHECKF(IsValid(), "MEntity::FindOrAdd was called on an invalid entity.");
+    ENGINE_CHECKF(IsValid(), "MEntity::FindOrAddComponent was called on an invalid entity.");
     if (HasComponent<ComponentType>())
     {
         return World->Registry.patch<ComponentType>(MWorld::ToStorage(Handle));
