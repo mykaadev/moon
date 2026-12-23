@@ -153,3 +153,85 @@ TEST_CASE("What a scene hangs on the instances inside an unpacked prefab is stil
     CHECK(MTurretTest::GetTarget(Project.World->FindEntity("Camera")) == NewMuzzle);
     CHECK(MTurretTest::GetTarget(Project.World->FindEntity("Turret")) == NewMuzzle);
 }
+
+TEST_CASE("Open instances lose and gain the components that a saved prefab loses and gains, and keep what they added")
+{
+    MTurretTest Test;
+    MAuthoringTestProject& Project = Test.Project;
+    Project.Types.Register<MFollowTestHum>();
+    Project.Types.Register<MFollowTestGlow>();
+    Project.Types.Register<MFollowTestSway>();
+    const TUniquePtr<MWorld> Source = MWorld::Create();
+    const MEntity Made = MAuthoringTestProject::AddSprite(*Source, "Lamp", MAuthoringTestProject::Gray);
+    Made.AddComponent<FPointLightComponent>();
+    Made.AddBehavior<MFollowTestHum>().Rate = 2.0f;
+    Made.AddBehavior<MFollowTestGlow>().Rate = 3.0f;
+    (void)Project.WritePrefab("Lamp", *Source);
+    Project.ReadContentAgain();
+
+    // The instance has its own place, changes its light, and adds a hum of its own
+    const MEntity Placed = Project.Place("Lamp");
+    const FEntityId Id = Placed.GetId();
+    Placed.EditComponent<FTransformComponent>().Local.Location = FVector(100.0f, 0.0f, 0.0f);
+    Placed.EditComponent<FPointLightComponent>().Range = 7.0f;
+    Placed.AddBehavior<MFollowTestHum>().Rate = 5.0f;
+    REQUIRE(Project.Run("scene.saveAs Arena").IsOk());
+    CHECK(Project.ReadObject(Id).Contains("[Components.PointLight]"));
+
+    // In its own tab, the prefab loses its place, its light and its hum, and gains an aim and a sway that runs before the glow
+    const TUniquePtr<MWorld> OtherWorld = MWorld::Create();
+    MTransactions OtherHistory(*OtherWorld, Project.Types);
+    MSceneDocument Other(OtherHistory, Project.Types, Project.Content, Project.Library);
+    REQUIRE(Other.Open(Project.GetPrefabFile("Lamp")).IsOk());
+    Project.Other = &Other;
+    const MEntity Edited = OtherWorld->FindEntity("Lamp");
+    Edited.RemoveComponent<FTransformComponent>();
+    Edited.RemoveComponent<FPointLightComponent>();
+    Edited.AddComponent<FAimTestComponent>().Range = 3.0f;
+    Edited.RemoveBehavior(*Edited.FindBehavior<MFollowTestHum>());
+    Edited.RemoveBehavior(*Edited.FindBehavior<MFollowTestGlow>());
+    Edited.AddBehavior<MFollowTestSway>().Rate = 4.0f;
+    Edited.AddBehavior<MFollowTestGlow>().Rate = 3.0f;
+    REQUIRE(Project.Run("file.saveAll").IsOk());
+
+    const auto CheckLamp = [&Project, Id]()
+    {
+        const MEntity Lamp = Project.World->FindById(Id);
+        REQUIRE(Lamp.IsValid());
+        REQUIRE(Lamp.HasComponent<FTransformComponent>());
+        CHECK(Lamp.GetComponent<FTransformComponent>().Local.Location == FVector(100.0f, 0.0f, 0.0f));
+        CHECK_FALSE(Lamp.HasComponent<FPointLightComponent>());
+        REQUIRE(Lamp.HasComponent<FAimTestComponent>());
+        CHECK(Lamp.GetComponent<FAimTestComponent>().Range == 3.0f);
+        const TArray<MBehavior*> Behaviors = Lamp.GetBehaviors();
+        REQUIRE(Behaviors.Num() == 3);
+        CHECK(dynamic_cast<const MFollowTestSway*>(Behaviors[0]) != nullptr);
+        CHECK(dynamic_cast<const MFollowTestGlow*>(Behaviors[1]) != nullptr);
+        const MFollowTestHum* const Hum = dynamic_cast<const MFollowTestHum*>(Behaviors[2]);
+        REQUIRE(Hum != nullptr);
+        CHECK(Hum->Rate == 5.0f);
+    };
+    CheckLamp();
+
+    // The scene does not take the light as its own
+    REQUIRE(Project.Run("file.saveAll").IsOk());
+    CHECK_FALSE(Project.ReadObject(Id).Contains("[Components.PointLight]"));
+    Project.Reopen();
+    CheckLamp();
+}
+
+TEST_CASE("A component that is applied to a prefab comes to its other instances, and undo takes it back")
+{
+    MTurretTest Test;
+    MAuthoringTestProject& Project = Test.Project;
+    const MEntity Rock = Project.Place("Rock");
+    const MEntity Other = Project.Place("Rock");
+    REQUIRE(Project.Run(FString::Format("component.add --entity=#{} --component=AimTest", Rock.GetNumber())).IsOk());
+    REQUIRE(Project.Run(FString::Format("prefab.apply --entity=#{}", Rock.GetNumber())).IsOk());
+    CHECK(Other.HasComponent<FAimTestComponent>());
+    REQUIRE(Project.Transactions.Undo().IsOk());
+    CHECK_FALSE(Other.HasComponent<FAimTestComponent>());
+    CHECK(Rock.HasComponent<FAimTestComponent>());
+    REQUIRE(Project.Transactions.Redo().IsOk());
+    CHECK(Other.HasComponent<FAimTestComponent>());
+}

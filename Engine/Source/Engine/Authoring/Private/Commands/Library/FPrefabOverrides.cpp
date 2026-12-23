@@ -4,6 +4,7 @@
 #include "Prefabs/MPrefabLibrary.h"
 #include "Prefabs/MPrefabValues.h"
 #include "Reflection/Library/FPropertyText.h"
+#include "World/Data/FBehaviorListComponent.h"
 
 TResult<int32> FPrefabOverrides::FollowPrefabs(TArrayView<MWorld* const> Worlds, const MComponentRegistry& Types,
     MPrefabLibrary& Prefabs, FEntityId Exclude, const TFunction<TResult<int32>()>& ChangePrefabs, int32& OutFollowers)
@@ -100,11 +101,14 @@ void FPrefabOverrides::CaptureFollowers(MWorld& World, const MComponentRegistry&
         Follower.bFollowsActive = !Link.Path.IsEmpty() && Other.IsActiveSelf() == Base.IsActiveSelf();
         for (const FComponentPart& Own : Types.GetParts(Other))
         {
-            if (const TOptional<FComponentPart> BasePart = Types.FindPart(Base, Own.Key))
+            const TOptional<FComponentPart> BasePart = Types.FindPart(Base, Own.Key);
+            if (BasePart.IsSet())
             {
-                Follower.Differences.Add(
-                    Own.Key, FPropertyText::WriteDifferences(*Own.Type->Struct, Own.Object, BasePart->Object));
+                Follower.PrefabParts.Add(Own.Key);
             }
+            Follower.Differences.Add(Own.Key,
+                BasePart.IsSet() ? FPropertyText::WriteDifferences(*Own.Type->Struct, Own.Object, BasePart->Object)
+                                 : FPropertyText::Write(*Own.Type->Struct, Own.Object));
         }
         Followers.Add(MoveTemp(Follower));
     });
@@ -129,10 +133,13 @@ void FPrefabOverrides::RestoreFollowers(
         {
             Follower.Entity.SetActive(Base.IsActiveSelf());
         }
-        CopyComponents(Types, Base, Follower.Entity, Follower.Link.Path.IsEmpty(), false);
+        FollowParts(Types, Base, Follower);
+
+        // A part that only the follower has was not touched, and may have another key now
         for (const auto& [Key, Difference] : Follower.Differences)
         {
-            const TOptional<FComponentPart> Own = Types.FindPart(Follower.Entity, Key);
+            const TOptional<FComponentPart> Own =
+                Types.FindPart(Base, Key).IsSet() ? Types.FindPart(Follower.Entity, Key) : TOptional<FComponentPart>();
             if (Own.IsSet() && !Difference.IsEmpty())
             {
                 (void)FPropertyText::Read(*Own->Type->Struct, Own->Object, Difference);
@@ -140,6 +147,38 @@ void FPrefabOverrides::RestoreFollowers(
         }
         Follower.Entity.MarkChanged();
         MComponentRegistry::ValidateBehaviors(Follower.Entity);
+    }
+}
+
+void FPrefabOverrides::FollowParts(const MComponentRegistry& Types, MEntity Base, const FFollower& Follower)
+{
+    // A root keeps the place that it has, also when the prefab has none now
+    const MEntity Entity = Follower.Entity;
+    const bool bKeepTransform = Follower.Link.Path.IsEmpty() && Entity.HasComponent<FTransformComponent>();
+    for (const FComponentPart& Own : Types.GetParts(Entity))
+    {
+        if (Follower.PrefabParts.Contains(Own.Key) && !Types.FindPart(Base, Own.Key).IsSet()
+            && !(bKeepTransform && IsTransform(*Own.Type)))
+        {
+            MComponentRegistry::RemovePart(Entity, Own);
+        }
+    }
+    CopyComponents(Types, Base, Entity, bKeepTransform, true);
+
+    // The prefab's behaviors run first and in its order, as when the scene opens
+    int32 Place = 0;
+    for (const FComponentPart& Part : Types.GetParts(Base))
+    {
+        if (Part.Behavior == nullptr)
+        {
+            continue;
+        }
+        TArray<TUniquePtr<MBehavior>>& Behaviors = Entity.EditComponent<FBehaviorListComponent>().Behaviors;
+        for (int32 Index = Entity.GetBehaviors().Find(Types.FindPart(Entity, Part.Key)->Behavior); Index > Place; --Index)
+        {
+            std::swap(Behaviors[Index], Behaviors[Index - 1]);
+        }
+        ++Place;
     }
 }
 

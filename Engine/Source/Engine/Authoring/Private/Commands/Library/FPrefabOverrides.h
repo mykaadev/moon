@@ -37,7 +37,10 @@ private: // Types
         /** Its link to the prefab */
         FPrefabLinkComponent Link;
 
-        /** Its differences from the prefab as text, by the key of each part */
+        /** The keys of the parts that the prefab gives it */
+        TArray<FString> PrefabParts;
+
+        /** Its differences from the prefab as text, by the key of each part; all of a part that it added */
         TMap<FString, FString> Differences;
 
         /** True when its name is the prefab's, for an entity inside the instance */
@@ -52,9 +55,12 @@ private: // Functions
     static void CaptureFollowers(MWorld& World, const class MComponentRegistry& Types, class MPrefabLibrary& Prefabs,
         FEntityId Exclude, TArray<FFollower>& Followers);
 
-    /** Gives each follower its prefab's values, then its own changes again */
+    /** Gives each follower its prefab's parts and values, then its own changes again */
     static void RestoreFollowers(
         const class MComponentRegistry& Types, class MPrefabLibrary& Prefabs, const TArray<FFollower>& Followers);
+
+    /** Gives Follower the parts of Base, its prefab's entity now, and takes away those that Base no longer has */
+    static void FollowParts(const class MComponentRegistry& Types, MEntity Base, const FFollower& Follower);
 
     /** Adds what Member holds differently from Base, which has its prefab's values, to Overrides */
     static void AddOverrides(const class MComponentRegistry& Types, MEntity Member, MEntity Base, bool bRoot,
