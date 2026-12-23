@@ -99,7 +99,7 @@ TResult<void> MSettings::SaveFile(ESettingLayer Layer) const
         return FFileSystem::Exists(Files[Index]) ? FFileSystem::DeleteFile(Files[Index]) : TResult<void>();
     }
 
-    // Sorted by name, with one table for each area
+    // Sorted by name
     TArray<FLayerValue> Values;
     for (const auto& [Key, Value] : Layers[Index])
     {
@@ -110,24 +110,31 @@ TResult<void> MSettings::SaveFile(ESettingLayer Layer) const
         return Left.Name.ToLower() < Right.Name.ToLower();
     });
 
-    FString Text = FString::Format("# Settings of the {} layer. Each table is an area: [r] VSync = false sets r.VSync\n", GetLayerName(Layer));
-    FString Area;
+    // One table for each area, where its first setting is: editor.ContentBrowser.Tiles stands between two settings of [editor]
+    TArray<FString> Areas;
+    TArray<FString> Tables;
     for (const FLayerValue& Value : Values)
     {
         const int32 Dot = Value.Name.FindLast(".");
-        const FString ValueArea = Value.Name.Left(Dot);
-        if (Area.IsEmpty() || !ValueArea.Equals(Area, ECaseSensitivity::Insensitive))
+        const FStringView Area = Value.Name.View().Left(Dot);
+        int32 Table = Areas.IndexOfByPredicate([Area](const FString& Each)
         {
-            Area = ValueArea;
-            Text += FString::Format("\n[{}]\n", Area);
+            return Each.Equals(Area, ECaseSensitivity::Insensitive);
+        });
+        if (Table == IndexNone)
+        {
+            Table = Areas.Num();
+            Areas.Add(FString(Area));
+            Tables.Add(FString::Format("\n[{}]\n", Area));
         }
-        Text += FString::Format("{} = ", Value.Name.RightChop(Dot + 1));
 
         // The type of the registered setting decides how the value is written; text is the fallback
         const FEntry* const Entry = FindEntry(Value.Name);
-        Text += ToTomlValue(Entry != nullptr ? Entry->Type : ESettingType::Text, Value.Text);
-        Text += '\n';
+        Tables[Table] += FString::Format("{} = {}\n", Value.Name.RightChop(Dot + 1),
+            ToTomlValue(Entry != nullptr ? Entry->Type : ESettingType::Text, Value.Text));
     }
+    const FString Text = FString::Format("# Settings of the {} layer. Each table is an area: [r] VSync = false sets r.VSync\n{}", GetLayerName(Layer),
+        FString::Join(Tables, ""));
 
     return FFileSystem::WriteTextFile(Files[Index], Text);
 }

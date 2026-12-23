@@ -317,3 +317,33 @@ TEST_CASE("A member of a settings struct marked Preference is a person's own cho
     CHECK(Settings.FindSetting("look.ListWidth")->bPreference);
     CHECK_FALSE(Settings.FindSetting("audio.Volume")->bPreference);
 }
+
+TEST_CASE("An area whose settings stand on both sides of another area is one table, so its file can be read again")
+{
+    const MTemporaryDirectory Directory;
+    const FString File = FPath::Combine(Directory.GetPath(), "User.ini");
+    static constexpr FStringView Names[] = {"look.Bold", "look.Colors.Back", "look.Dark"};
+    const auto Open = [&File](MSettings& Settings)
+    {
+        for (const FStringView Name : Names)
+        {
+            FSettingDesc Desc;
+            Desc.Name = FString(Name);
+            (void)Settings.Register<int32>(MoveTemp(Desc), 1);
+        }
+        return Settings.LoadFile(ESettingLayer::User, File).IsOk();
+    };
+    MSettings Settings;
+    REQUIRE(Open(Settings));
+    for (const FStringView Name : Names)
+    {
+        REQUIRE(Settings.SetAndSave(Name, "7", ESettingLayer::User).IsOk());
+    }
+
+    MSettings Again;
+    CHECK(Open(Again));
+    for (const FStringView Name : Names)
+    {
+        CHECK(Again.FindSetting(Name)->Value == "7");
+    }
+}
