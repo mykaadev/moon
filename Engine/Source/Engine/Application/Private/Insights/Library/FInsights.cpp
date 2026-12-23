@@ -29,7 +29,7 @@ void FInsights::Stop(FInsightsData& Data, MApplication& Application)
 
 TOptional<FString> FInsights::Update(FInsightsData& Data, MApplication& Application)
 {
-    RefreshShown(Data, Application);
+    Refresh(Data, Application);
     FInsightsLink::Update(Data, Application);
     Data.bPanelDrawn = false;
     if (const TOptional<FString> Chosen = Data.OpenDialog.TakeResult())
@@ -57,24 +57,15 @@ TArray<FInsightsSession> FInsights::GetSessions(const FInsightsData& Data, const
     ThisProgram.bShown = Data.ShownPath.IsEmpty();
     Sessions.Add(MoveTemp(ThisProgram));
     Sessions.Append(FInsightsLink::GetSessions(Data, Application.GetRunSeconds()));
-    const TResult<FString> Folder = GetTracesDirectory();
-    const TResult<TArray<FString>> Files = Folder.IsOk() ? FFileSystem::ListFiles(Folder.GetValue()) : TResult<TArray<FString>>(Folder.GetError());
-    if (Files.IsOk())
+    for (const FString& File : Data.SavedTraces)
     {
-        for (int32 Index = Files->Num() - 1; Index >= 0; --Index)
-        {
-            const FString& File = (*Files)[Index];
-            if (File.EndsWith(FString::Format(".{}", MTraceRecording::FileExtension)))
-            {
-                FInsightsSession Saved;
-                Saved.Name = FPath::GetBaseFileName(File);
-                Saved.Detail = "saved trace";
-                Saved.Path = File;
-                Saved.Type = EInsightsSessionType::Saved;
-                Saved.bShown = Data.ShownPath == File;
-                Sessions.Add(MoveTemp(Saved));
-            }
-        }
+        FInsightsSession Saved;
+        Saved.Name = FPath::GetBaseFileName(File);
+        Saved.Detail = "saved trace";
+        Saved.Path = File;
+        Saved.Type = EInsightsSessionType::Saved;
+        Saved.bShown = Data.ShownPath == File;
+        Sessions.Add(MoveTemp(Saved));
     }
     return Sessions;
 }
@@ -351,14 +342,34 @@ void FInsights::Show(FInsightsData& Data, MTraceRecording Recording, FStringView
     Data.Zoom = 1.0;
 }
 
-void FInsights::RefreshShown(FInsightsData& Data, MApplication& Application)
+void FInsights::Refresh(FInsightsData& Data, MApplication& Application)
 {
-    // It copies every frame of the history, so a closed panel must not cost that
+    // It copies every frame of the history and reads a folder, so a closed panel must not cost that
     const double Now = Application.GetRunSeconds();
     if (Data.bPanelDrawn && Now >= Data.NextRefreshSeconds)
     {
         Data.NextRefreshSeconds = Now + 0.25;
         TakeFrames(Data);
+        ListSavedTraces(Data);
+    }
+}
+
+void FInsights::ListSavedTraces(FInsightsData& Data)
+{
+    Data.SavedTraces.Clear();
+    const TResult<FString> Folder = GetTracesDirectory();
+    const TResult<TArray<FString>> Files = Folder.IsOk() ? FFileSystem::ListFiles(Folder.GetValue()) : TResult<TArray<FString>>(Folder.GetError());
+    if (Files.IsError())
+    {
+        return;
+    }
+    const FString Extension = FString::Format(".{}", MTraceRecording::FileExtension);
+    for (int32 Index = Files->Num() - 1; Index >= 0; --Index)
+    {
+        if (const FString& File = (*Files)[Index]; File.EndsWith(Extension))
+        {
+            Data.SavedTraces.Add(File);
+        }
     }
 }
 

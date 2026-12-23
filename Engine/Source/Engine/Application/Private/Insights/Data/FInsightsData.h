@@ -225,8 +225,11 @@ struct FInsightsData final
     /** The shown live file's change stamp when it was read */
     TOptional<uint64> ShownStamp;
 
-    /** When the shown frames are next refreshed, in run seconds */
+    /** When the shown frames and the saved traces are next refreshed, in run seconds */
     double NextRefreshSeconds = 0.0;
+
+    /** The trace files in the traces folder, the last by name first */
+    TArray<FString> SavedTraces;
 
     /** The selected frame's number; 0 for the newest */
     uint64 SelectedFrameIndex = 0;

@@ -105,8 +105,11 @@ private:
     /** Shows Recording from Path, with nothing selected */
     static void Show(FInsightsData& Data, MTraceRecording Recording, FStringView Path, bool bLive);
 
-    /** Takes new frames four times a second while the panel is open */
-    static void RefreshShown(FInsightsData& Data, class MApplication& Application);
+    /** Takes new frames and lists the saved traces, four times a second while the panel is open */
+    static void Refresh(FInsightsData& Data, class MApplication& Application);
+
+    /** Lists the trace files in the traces folder */
+    static void ListSavedTraces(FInsightsData& Data);
 
     /** Reads this program's frames, or the shown live file when it changed, while following */
     static void TakeFrames(FInsightsData& Data);
