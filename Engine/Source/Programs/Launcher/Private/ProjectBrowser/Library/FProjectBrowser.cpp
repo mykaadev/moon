@@ -218,6 +218,8 @@ void FProjectBrowser::OpenProject(FProjectBrowserData& Data, FStringView Project
         return;
     }
     Data.OpenTask = Task.StealValue();
+    // A canceled Open Code in IDE leaves its project here, and this build is another
+    Data.CodeProjectFile.Clear();
     Data.OutputLines.Clear();
     TakeLogLines(Data);
 
