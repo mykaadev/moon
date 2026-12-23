@@ -240,8 +240,7 @@ FDetailsComponentsView FDetails::GetSharedComponents(FDetailsData& Data, MEditor
     });
     for (FDetailsComponentView& Block : View.Components)
     {
-        // Compared with the defaults; where the others differ, "Multiple Values" until clicked
-        Block.Context.Base = nullptr;
+        // Where the others differ, "Multiple Values" until clicked
         const FString ComponentName = Block.DisplayName;
         Block.Context.IsMixed = [&Data, &Editor, ComponentName](FStringView Path)
         {

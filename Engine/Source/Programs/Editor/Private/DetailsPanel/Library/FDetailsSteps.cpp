@@ -45,8 +45,9 @@ FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEdito
     const MComponentRegistry& Types = Application.GetComponentTypes();
     const FStringView Search = bFiltered ? Data.Search.View() : FStringView();
 
-    // An instance's values compare with its prefab's; its root's place is its own
-    const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>();
+    // An instance's values compare with its prefab's; its root's place is its own. Several entities have no one prefab,
+    // so their values compare with the defaults, and a reset goes there
+    const FPrefabLinkComponent* const Link = Data.EditOthers.IsEmpty() ? Entity.FindComponent<FPrefabLinkComponent>() : nullptr;
     Data.PrefabValues = Link != nullptr ? MakeShared<MPrefabValues>(Application.GetSubsystem<MPrefabLibrary>(), Types) : TSharedPtr<MPrefabValues>();
     const MEntity PrefabSource = Link != nullptr ? Data.PrefabValues->Find(*Link) : MEntity();
     const bool bInstanceRoot = PrefabSource.IsValid() && Link->Path.IsEmpty();
