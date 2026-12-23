@@ -19,13 +19,24 @@ TResult<TArray<MEntity>> MWorldCommandRunner::GetEntities(const MCommandArgument
         Entities.Add(*One);
         return Entities;
     }
+
+    // Each once, also when it is named or selected twice
+    TSet<uint32> Numbers;
     if (const FString* const List = Arguments.FindArgument("entities"))
     {
-        for (const FString& Reference : List->Split(",", true))
+        const TArray<FString> Parts = List->Split(",", true);
+        TArray<FStringView> References;
+        for (const FString& Part : Parts)
         {
-            const TResult<MEntity> Found = FWorldCommands::FindEntity(GetWorld(), Reference.View().TrimStartAndEnd());
+            References.Add(Part.View().TrimStartAndEnd());
+        }
+        for (const TResult<MEntity>& Found : FWorldCommands::FindEntities(GetWorld(), References))
+        {
             ENGINE_RETURN_IF_ERROR(Found);
-            Entities.AddUnique(*Found);
+            if (Numbers.Add(Found->GetNumber()))
+            {
+                Entities.Add(*Found);
+            }
         }
         return Entities;
     }
@@ -35,9 +46,9 @@ TResult<TArray<MEntity>> MWorldCommandRunner::GetEntities(const MCommandArgument
     {
         for (const MEntity Entity : Context.GetSelectedEntities())
         {
-            if (Entity.IsValid() && Entity.GetWorld() == &GetWorld())
+            if (Entity.IsValid() && Entity.GetWorld() == &GetWorld() && Numbers.Add(Entity.GetNumber()))
             {
-                Entities.AddUnique(Entity);
+                Entities.Add(Entity);
             }
         }
         if (!Entities.IsEmpty())

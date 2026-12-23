@@ -148,6 +148,55 @@ TEST_CASE("The references of many entities are those of each, also with equal, o
     CHECK(FWorldCommands::GetReferences({}).IsEmpty());
 }
 
+TEST_CASE("Many entities are found as each alone is, also by equal, odd, missing and doubled names")
+{
+    MAuthoringTestProject Project;
+    TArray<MEntity> Entities;
+    for (const FStringView Name : {"Lamp", "Camera", "Lamp", "#1", " Edge ", "Lamp"})
+    {
+        Entities.Add(AddAt(Project, Name, FVector(0.0f, 0.0f, 0.0f)));
+    }
+    const FString Number = FString::Format("#{}", Entities[2].GetNumber());
+    const TArray<FStringView> References = {"Camera", "Lamp", "Nowhere", Number, "#1", "#x", "#", "", " Edge ", "camera", "Lamp", "Nowhere"};
+    const TArray<TResult<MEntity>> Found = FWorldCommands::FindEntities(*Project.World, References);
+    REQUIRE(Found.Num() == References.Num());
+    for (int32 Index = 0; Index < References.Num(); ++Index)
+    {
+        const TResult<MEntity> Alone = FWorldCommands::FindEntity(*Project.World, References[Index]);
+        REQUIRE(Found[Index].IsOk() == Alone.IsOk());
+        if (Alone.IsOk())
+        {
+            CHECK(*Found[Index] == *Alone);
+        }
+        else
+        {
+            CHECK(Found[Index].GetError().Message == Alone.GetError().Message);
+        }
+    }
+    CHECK(*Found[0] == Entities[1]);
+    CHECK(*Found[3] == Entities[2]);
+    CHECK(Found[2].GetError().Message == "No entity is named 'Nowhere'.");
+    CHECK(FWorldCommands::FindEntities(*Project.World, {}).IsEmpty());
+}
+
+TEST_CASE("A list of entities takes each once, and the first name that is missing stops it")
+{
+    MAuthoringTestProject Project;
+    const MEntity A = AddAt(Project, "A", FVector(0.0f, 0.0f, 0.0f));
+    const MEntity B = AddAt(Project, "B", FVector(0.0f, 0.0f, 0.0f));
+    const TResult<FCommandResult> Missing = Project.Run("entity.delete --entities=A,Gone,Lost");
+    REQUIRE(Missing.IsError());
+    CHECK(Missing.GetError().Message == "No entity is named 'Gone'.");
+    CHECK(A.IsValid());
+
+    const TResult<FCommandResult> Deleted =
+        Project.Run(FString::Format("entity.delete --entities=B, A,B,#{}", A.GetNumber()));
+    REQUIRE(Deleted.IsOk());
+    CHECK(Deleted->Message == "Deleted 2 entities.");
+    CHECK(!A.IsValid());
+    CHECK(!B.IsValid());
+}
+
 TEST_CASE("Cut entities come back with paste")
 {
     MAuthoringTestProject Project;

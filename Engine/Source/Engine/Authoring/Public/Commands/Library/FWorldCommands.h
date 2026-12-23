@@ -18,6 +18,9 @@ public: // Functions
     /** The entity that Reference names in World: a name, or "#" and a number */
     [[nodiscard]] static TResult<MEntity> FindEntity(MWorld& World, FStringView Reference);
 
+    /** FindEntity of each of References, for one walk over the names of World */
+    [[nodiscard]] static TArray<TResult<MEntity>> FindEntities(MWorld& World, TArrayView<const FStringView> References);
+
     /** The entity of World that Result is about, or an invalid handle when it is about none */
     [[nodiscard]] static MEntity GetResultEntity(MWorld& World, const FCommandResult& Result);
 
@@ -84,6 +87,12 @@ public: // Functions
     [[nodiscard]] static FCommandInput GetEntitiesInput();
 
 private: // Functions
+    /** The first entity of World with each of Names, as MWorld::FindEntity finds it; an invalid handle for a name that none has */
+    [[nodiscard]] static TMap<FStringView, MEntity> FindFirsts(MWorld& World, TArrayView<const FStringView> Names);
+
+    /** The entity that Reference names in World, when First is the first entity of World with that name */
+    [[nodiscard]] static TResult<MEntity> ReadReference(MWorld& World, FStringView Reference, MEntity First);
+
     /** The reference of Entity, when First is the first entity of its world with its name */
     [[nodiscard]] static FString MakeReference(MEntity Entity, MEntity First);
 

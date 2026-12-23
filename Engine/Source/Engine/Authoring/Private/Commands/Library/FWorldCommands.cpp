@@ -32,6 +32,23 @@ FString FWorldCommands::GetCopiedComponent(FStringView Text)
 
 TResult<MEntity> FWorldCommands::FindEntity(MWorld& World, FStringView Reference)
 {
+    return ReadReference(World, Reference, Reference.StartsWith("#") ? MEntity() : World.FindEntity(Reference));
+}
+
+TArray<TResult<MEntity>> FWorldCommands::FindEntities(MWorld& World, TArrayView<const FStringView> References)
+{
+    const TMap<FStringView, MEntity> Firsts = FindFirsts(World, References);
+    TArray<TResult<MEntity>> Entities;
+    Entities.Reserve(References.Num());
+    for (const FStringView Reference : References)
+    {
+        Entities.Add(ReadReference(World, Reference, Firsts.FindChecked(Reference)));
+    }
+    return Entities;
+}
+
+TResult<MEntity> FWorldCommands::ReadReference(MWorld& World, FStringView Reference, MEntity First)
+{
     if (Reference.StartsWith("#"))
     {
         const TOptional<int64> Number = Reference.Mid(1).ToInt64();
@@ -44,12 +61,11 @@ TResult<MEntity> FWorldCommands::FindEntity(MWorld& World, FStringView Reference
         }
         return Entity;
     }
-    const MEntity Entity = World.FindEntity(Reference);
-    if (!Entity.IsValid())
+    if (!First.IsValid())
     {
         return MakeError("No entity is named '{}'.", Reference);
     }
-    return Entity;
+    return First;
 }
 
 MEntity FWorldCommands::GetResultEntity(MWorld& World, const FCommandResult& Result)
@@ -64,28 +80,18 @@ FString FWorldCommands::GetReference(MEntity Entity)
 
 TArray<FString> FWorldCommands::GetReferences(TArrayView<const MEntity> Entities)
 {
-    // The first entity with each name, as FindEntity finds it
-    TMap<FStringView, MEntity> Firsts;
+    TArray<FStringView> Names;
+    Names.Reserve(Entities.Num());
     MWorld* World = nullptr;
     for (const MEntity Entity : Entities)
     {
         if (Entity.IsValid())
         {
-            Firsts.Add(Entity.GetName(), MEntity());
+            Names.Add(Entity.GetName());
             World = Entity.GetWorld();
         }
     }
-    if (World != nullptr)
-    {
-        World->Each<FNameComponent>([&Firsts](MEntity Entity, const FNameComponent& Name)
-        {
-            MEntity* const First = Firsts.Find(Name.Name);
-            if (First != nullptr && !First->IsValid())
-            {
-                *First = Entity;
-            }
-        });
-    }
+    const TMap<FStringView, MEntity> Firsts = World != nullptr ? FindFirsts(*World, Names) : TMap<FStringView, MEntity>();
     TArray<FString> References;
     References.Reserve(Entities.Num());
     for (const MEntity Entity : Entities)
@@ -93,6 +99,24 @@ TArray<FString> FWorldCommands::GetReferences(TArrayView<const MEntity> Entities
         References.Add(Entity.IsValid() ? MakeReference(Entity, Firsts.FindChecked(Entity.GetName())) : FString());
     }
     return References;
+}
+
+TMap<FStringView, MEntity> FWorldCommands::FindFirsts(MWorld& World, TArrayView<const FStringView> Names)
+{
+    TMap<FStringView, MEntity> Firsts;
+    for (const FStringView Name : Names)
+    {
+        Firsts.Add(Name, MEntity());
+    }
+    World.Each<FNameComponent>([&Firsts](MEntity Entity, const FNameComponent& Name)
+    {
+        MEntity* const First = Firsts.Find(Name.Name);
+        if (First != nullptr && !First->IsValid())
+        {
+            *First = Entity;
+        }
+    });
+    return Firsts;
 }
 
 FString FWorldCommands::MakeReference(MEntity Entity, MEntity First)
