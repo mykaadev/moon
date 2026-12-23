@@ -167,6 +167,11 @@ FString MUIContext::GetSavedLayoutDirectory() const
 
 void MUIContext::SaveSettings()
 {
+    if (bColorsDirty)
+    {
+        SaveUserColors();
+    }
+
     // Also without a file, or when it cannot be written: the layout is looked at again only after a change
     bSettingsDirty = false;
     SecondsDirty = 0.0f;

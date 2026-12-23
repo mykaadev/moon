@@ -26,7 +26,7 @@ public: // Functions
     [[nodiscard]] static TResult<TUniquePtr<MUIContext>> Create(class MSettings& Settings, MUIPanelRegistry& Panels,
         class MWindow& Window);
 
-    /** Saves the layout and destroys the ImGui context */
+    /** Saves the layout and the colors, and destroys the ImGui context */
     ~MUIContext();
 
     MUIContext(const MUIContext&) = delete;
@@ -41,7 +41,7 @@ public: // Functions
     /** The colors this user picked; every program that draws a UI shares them */
     [[nodiscard]] const FUIColors& GetUserColors() const { return UserColors; }
 
-    /** Uses Colors from now on, and keeps them for this user in every program */
+    /** Uses Colors from now on, and keeps them for this user in every program a moment later */
     void SetUserColors(const FUIColors& Colors);
 
     /** Puts every color back to its default and forgets the user's colors */
@@ -199,10 +199,10 @@ private: // Functions
     /** The place of a mouse press in the input list that leaves the field typed in; or IndexNone */
     [[nodiscard]] static int32 FindLeavingPress();
 
-    /** Draws panels, dialogs and notifications on top and saves the layout when it changed */
+    /** Draws panels, dialogs and notifications on top and saves the layout and the colors when they changed */
     void DrawOverlays();
 
-    /** Writes the layout file a moment after the last change, not on every frame of a drag */
+    /** Writes the layout and the colors a moment after a change, not on every frame of a drag */
     void SaveSettingsWhenSettled();
 
     /** Counts down the notifications' time on screen and removes those whose time is up */
@@ -307,7 +307,7 @@ private: // Functions
     /** The folder of the user's saved layouts, or empty when layouts are not kept */
     [[nodiscard]] FString GetSavedLayoutDirectory() const;
 
-    /** Writes the layout file, when there is one */
+    /** Writes the colors when they changed, and the layout file when there is one */
     void SaveSettings();
 
     /** The ImGui id of the dock space that holds the panels */
@@ -347,6 +347,9 @@ private: // Variables
     /** The colors the user picked, put into every style the settings make */
     FUIColors UserColors;
 
+    /** True when the colors changed since their file was written */
+    bool bColorsDirty = false;
+
     /** Seconds that a notification stays on screen */
     static constexpr float NotificationSeconds = 4.0f;
 
@@ -362,7 +365,7 @@ private: // Variables
     /** The most notifications on screen at once */
     static constexpr int32 MaxNotifications = 4;
 
-    /** Seconds to wait after a change before the layout file is written */
+    /** Seconds to wait after a change before the layout and the colors are written */
     static constexpr float SaveDelaySeconds = 1.0f;
 
     /** The look in use */
@@ -419,10 +422,10 @@ private: // Variables
     /** The layout file, or empty when the layout is not kept */
     FString SettingsPath;
 
-    /** True when the layout file is out of date */
+    /** True when the layout file or the colors file is out of date */
     bool bSettingsDirty = false;
 
-    /** Seconds since the layout file went out of date */
+    /** Seconds since the layout file went out of date, or since the last change of a color */
     float SecondsDirty = 0.0f;
 
     /** The panel revision that the layout file has */

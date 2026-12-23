@@ -14,6 +14,8 @@
 #include <imgui_impl_sdl3.h>
 #include <imgui_internal.h>
 
+static constexpr FLogCategory LogUI = FLogCategory("UI");
+
 TResult<TUniquePtr<MUIContext>> MUIContext::Create(MSettings& Settings, MUIPanelRegistry& Panels, MWindow& Window)
 {
     IMGUI_CHECKVERSION();
@@ -209,7 +211,11 @@ void MUIContext::SetUserColors(const FUIColors& Colors)
     UserColors = Colors;
     Style.Colors = Colors;
     ApplyStyle();
-    SaveUserColors();
+
+    // A picker gives new colors in each frame of a drag, so the wait starts again
+    bColorsDirty = true;
+    bSettingsDirty = true;
+    SecondsDirty = 0.0f;
 }
 
 void MUIContext::ResetUserColors()
@@ -236,6 +242,7 @@ void MUIContext::LoadUserColors()
 
 void MUIContext::SaveUserColors()
 {
+    bColorsDirty = false;
     const FString File = GetUserColorsFile();
     if (File.IsEmpty())
     {
@@ -253,6 +260,8 @@ void MUIContext::SaveUserColors()
     }
     if (const TResult<void> Written = FFileSystem::WriteTextFile(File, FPropertyText::WriteDocument(Struct, &UserColors, "Colors")); Written.IsError())
     {
+        // No message shows anymore when the UI ends, so the log has it too
+        FLog::Warning(LogUI, "{}", Written.GetError().Message);
         Notify(EUINotify::Error, Written.GetError().Message);
     }
 }
