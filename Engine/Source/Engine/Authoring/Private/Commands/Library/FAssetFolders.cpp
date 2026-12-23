@@ -2,6 +2,7 @@
 
 #include "Commands/Library/FAssetFiles.h"
 #include "Commands/Library/FAssetMoves.h"
+#include "Commands/MFreePaths.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Scenes/Library/FScene.h"
@@ -62,7 +63,8 @@ TResult<FCommandResult> FAssetFolders::Delete(const MCommandArguments& Arguments
     ENGINE_RETURN_IF_ERROR(Broken);
     const FString Path = FPath::Combine(Context.Assets->GetContentDirectory(), *Folder);
     TArray<FAssetMove> Moves;
-    Moves.Add(FAssetMoves::MakeDelete(Path, EAssetMoveType::Folder, Context));
+    MFreePaths Paths;
+    Moves.Add(FAssetMoves::MakeDelete(Path, EAssetMoveType::Folder, Context, Paths));
 
     // The entity folders of its scenes and prefabs go with it
     for (const FAssetEntry& Entry : Assets)
@@ -70,7 +72,7 @@ TResult<FCommandResult> FAssetFolders::Delete(const MCommandArguments& Arguments
         const FString Owned = FAssetFiles::GetOwnFolder(Entry, Context);
         if (!Owned.IsEmpty() && FFileSystem::IsDirectory(Owned))
         {
-            Moves.Add(FAssetMoves::MakeDelete(Owned, EAssetMoveType::Folder, Context));
+            Moves.Add(FAssetMoves::MakeDelete(Owned, EAssetMoveType::Folder, Context, Paths));
         }
     }
     const FString Label = FString::Format("Delete {}", FPath::GetFileName(*Folder));

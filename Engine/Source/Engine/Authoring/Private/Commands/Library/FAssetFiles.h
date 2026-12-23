@@ -58,9 +58,9 @@ public: // Functions
     [[nodiscard]] static TOptional<FAssetEntry> FindNamed(
         FStringView Path, FName Type, const FAuthoringCommandContext& Context);
 
-    /** Makes File an asset in Folder or in its replaced one's place */
+    /** Makes File an asset in Folder, at a path of Paths, or in its replaced one's place */
     [[nodiscard]] static TResult<FAssetId> ImportOne(const FAssetImport& File, FStringView Folder,
-        const FAuthoringCommandContext& Context, TArray<FAssetMove>& OutMoves);
+        const FAuthoringCommandContext& Context, class MFreePaths& Paths, TArray<FAssetMove>& OutMoves);
 
     /** Fails for a file that cannot be one asset file, such as a .gltf with its data in other files */
     [[nodiscard]] static TResult<void> CheckImportable(FStringView Source);
@@ -90,16 +90,16 @@ public: // Functions
     [[nodiscard]] static TResult<FCommandResult> Duplicate(
         const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
 
-    /** Copies Entry into Folder as a new asset, and adds what it did to OutMoves. Gives the new id */
+    /** Copies Entry into Folder as a new asset at a path of Paths, and adds what it did to OutMoves. Gives the new id */
     [[nodiscard]] static TResult<FAssetId> DuplicateOne(const FAssetEntry& Entry, FStringView Folder,
-        const FAuthoringCommandContext& Context, TArray<FAssetMove>& OutMoves);
+        const FAuthoringCommandContext& Context, class MFreePaths& Paths, TArray<FAssetMove>& OutMoves);
 
     /** The folder named by Entry's id that holds its entity files; empty for a type without them */
     [[nodiscard]] static FString GetOwnFolder(const FAssetEntry& Entry, const FAuthoringCommandContext& Context);
 
-    /** Copies Entry's files into Folder under a free name and adds the moves to OutMoves */
+    /** Copies Entry's files into Folder under a free name of Paths and adds the moves to OutMoves */
     [[nodiscard]] static TResult<void> CopyFiles(const FAssetEntry& Entry, FStringView Folder,
-        const FAuthoringCommandContext& Context, TArray<FAssetMove>& OutMoves);
+        const FAuthoringCommandContext& Context, class MFreePaths& Paths, TArray<FAssetMove>& OutMoves);
 
     /** asset.move */
     [[nodiscard]] static TResult<FCommandResult> Move(

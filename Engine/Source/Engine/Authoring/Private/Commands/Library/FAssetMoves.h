@@ -23,8 +23,9 @@ public: // Functions
     /** Takes back a change that failed with Error; Error, and what could not go back yet */
     [[nodiscard]] static FError Fail(const FError& Error, const FAuthoringCommandContext& Context);
 
-    /** The move that puts the files at Source in Saved/Deleted, under the same path and a free name */
-    [[nodiscard]] static FAssetMove MakeDelete(FStringView Source, EAssetMoveType Type, const FAuthoringCommandContext& Context);
+    /** The move that puts the files at Source in Saved/Deleted, under the same path and a free name of Paths */
+    [[nodiscard]] static FAssetMove MakeDelete(
+        FStringView Source, EAssetMoveType Type, const FAuthoringCommandContext& Context, class MFreePaths& Paths);
 
     /** Fails when Path, or a file under it, is open in a tab, whose document would keep the old path */
     [[nodiscard]] static TResult<void> CheckNotOpen(FStringView Path, const FAuthoringCommandContext& Context);
@@ -38,9 +39,6 @@ public: // Functions
         const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
 
 private: // Functions
-    /** Gives each file or folder that Moves deletes a place of its own in Saved/Deleted */
-    static void SeparateDeleted(TArray<FAssetMove>& Moves, const FAuthoringCommandContext& Context);
-
     /** Says where undo puts each asset that Moves made: in Saved/Deleted */
     static void FillMade(TArray<FAssetMove>& Moves, const FAuthoringCommandContext& Context);
 

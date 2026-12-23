@@ -2,6 +2,7 @@
 
 #include "Assets/Library/FAssetFile.h"
 #include "Commands/Library/FAssetChangeFile.h"
+#include "Commands/MFreePaths.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "SceneEditing/MSceneDocument.h"
@@ -16,7 +17,6 @@ TResult<void> FAssetMoves::Run(
     {
         ENGINE_RETURN_IF_ERROR(CheckNotOpen(Move.Before, Context));
     }
-    SeparateDeleted(Moves, Context);
     ENGINE_RETURN_IF_ERROR(MoveAll(Moves, false, Context));
     Remember(FAssetChange(FString(Label), MoveTemp(Moves), Asset), Context);
     return {};
@@ -58,11 +58,12 @@ FError FAssetMoves::Fail(const FError& Error, const FAuthoringCommandContext& Co
     return Back.IsOk() ? Error : MakeError("{} {}", Error.Message, Back.GetError().Message);
 }
 
-FAssetMove FAssetMoves::MakeDelete(FStringView Source, EAssetMoveType Type, const FAuthoringCommandContext& Context)
+FAssetMove FAssetMoves::MakeDelete(
+    FStringView Source, EAssetMoveType Type, const FAuthoringCommandContext& Context, MFreePaths& Paths)
 {
     FAssetMove Move;
     Move.Before = FString(Source);
-    Move.After = FAssetChangeFile::FindDeletedPath(Context.Assets->GetContentDirectory(), Source, Type == EAssetMoveType::File);
+    Move.After = FAssetChangeFile::TakeDeletedPath(Context.Assets->GetContentDirectory(), Source, Type == EAssetMoveType::File, Paths);
     Move.Type = Type;
     return Move;
 }
@@ -138,36 +139,15 @@ TResult<FCommandResult> FAssetMoves::Replay(bool bRedo, const FAuthoringCommandC
     return Result;
 }
 
-void FAssetMoves::SeparateDeleted(TArray<FAssetMove>& Moves, const FAuthoringCommandContext& Context)
-{
-    // Each place was free on the disk, but an older Rock there sends Rock to Rock_2, where Rock_2 wants to go too
-    const FStringView Content = Context.Assets->GetContentDirectory();
-    const FString Deleted = FString::Format("{}/", FAssetChangeFile::GetDeletedDirectory(Content));
-    TSet<FString> Taken;
-    for (FAssetMove& Move : Moves)
-    {
-        if (!Move.After.StartsWith(Deleted))
-        {
-            continue;
-        }
-        if (Taken.Contains(Move.After.ToLower()))
-        {
-            Move.After = FAssetChangeFile::FindDeletedPath(Content, Move.Before, Move.Type == EAssetMoveType::File, Taken);
-        }
-        Taken.Add(Move.After.ToLower());
-    }
-}
-
 void FAssetMoves::FillMade(TArray<FAssetMove>& Moves, const FAuthoringCommandContext& Context)
 {
     const FStringView Content = Context.Assets->GetContentDirectory();
-    TSet<FString> Taken;
+    MFreePaths Paths;
     for (FAssetMove& Move : Moves)
     {
         if (Move.Before.IsEmpty())
         {
-            Move.Before = FAssetChangeFile::FindDeletedPath(Content, Move.After, Move.Type == EAssetMoveType::File, Taken);
-            Taken.Add(Move.Before.ToLower());
+            Move.Before = FAssetChangeFile::TakeDeletedPath(Content, Move.After, Move.Type == EAssetMoveType::File, Paths);
         }
     }
 }

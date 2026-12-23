@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Commands/Data/FTakenNumbers.h"
 #include "CoreMinimal.h"
 #include "World/MEntity.h"
 
@@ -17,15 +18,9 @@ public: // Functions
     void Rename(MEntity Entity);
 
 private:
-    // Numbers of one stem that are all taken, so that a search goes past them in one step
-    struct FTakenNumbers final
-    {
-        int32 First = 0;
-        int32 Last = 0;
-    };
-
     /** How many entities have each name */
     TMap<FString, int32> Uses;
 
+    /** The taken numbers of each stem */
     TMap<FString, FTakenNumbers> TakenNumbers;
 };

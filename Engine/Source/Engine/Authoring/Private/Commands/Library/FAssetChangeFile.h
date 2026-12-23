@@ -21,16 +21,11 @@ public: // Functions
     /** Takes back the change written there and clears it; true when there was one */
     static TResult<bool> TakeBack(FStringView ContentDirectory);
 
-    /** A path in Directory with Base and Extension that nothing uses, nor Taken has in lowercase, adding _2, _3 and so on */
-    [[nodiscard]] static FString FindFreePath(
-        FStringView Directory, FStringView Base, FStringView Extension, const TSet<FString>& Taken = TSet<FString>());
-
     /** The folder of the deleted files, Saved/Deleted */
     [[nodiscard]] static FString GetDeletedDirectory(FStringView ContentDirectory);
 
-    /** A free place in Saved/Deleted for the file or folder at Path, which Taken does not have in lowercase */
-    [[nodiscard]] static FString FindDeletedPath(
-        FStringView ContentDirectory, FStringView Path, bool bFile, const TSet<FString>& Taken = TSet<FString>());
+    /** A free place in Saved/Deleted for the file or folder at Path, taken from Paths */
+    [[nodiscard]] static FString TakeDeletedPath(FStringView ContentDirectory, FStringView Path, bool bFile, class MFreePaths& Paths);
 
 private: // Functions
     /** Where the change is written */
@@ -42,8 +37,8 @@ private: // Functions
     /** The moves that File holds, with whole paths */
     [[nodiscard]] static TResult<TArray<FAssetMove>> Read(FStringView File, FStringView Project);
 
-    /** Takes back what was made of Move */
-    [[nodiscard]] static TResult<void> TakeBackOne(const FAssetMove& Move, FStringView ContentDirectory);
+    /** Takes back what was made of Move; something new goes to a path of Paths */
+    [[nodiscard]] static TResult<void> TakeBackOne(const FAssetMove& Move, FStringView ContentDirectory, class MFreePaths& Paths);
 
     /** Moves the file or folder at From to To, when From is there and To is not */
     [[nodiscard]] static TResult<void> PutBack(FStringView From, FStringView To);

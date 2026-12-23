@@ -5,8 +5,8 @@
 #include "Assets/Library/FAssetFile.h"
 #include "Assets/Library/FCookedFile.h"
 #include "Assets/MAssetTypes.h"
-#include "Commands/Library/FAssetChangeFile.h"
 #include "Commands/Library/FAssetMoves.h"
+#include "Commands/MFreePaths.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Jobs/MJobSystem.h"
@@ -219,11 +219,12 @@ TResult<FCommandResult> FAssetFiles::Import(const MCommandArguments& Arguments, 
 
     // All of them or none, as one step to undo
     TArray<FAssetMove> Moves;
+    MFreePaths Paths;
     FAssetId Last;
     int32 Replaced = 0;
     for (const FAssetImport& File : *Files)
     {
-        const TResult<FAssetId> Id = ImportOne(File, *Folder, Context, Moves);
+        const TResult<FAssetId> Id = ImportOne(File, *Folder, Context, Paths, Moves);
         if (Id.IsError())
         {
             return FAssetMoves::Fail(Id.GetError(), Context);
@@ -392,29 +393,30 @@ TOptional<FAssetEntry> FAssetFiles::FindNamed(FStringView Path, FName Type, cons
 }
 
 TResult<FAssetId> FAssetFiles::ImportOne(const FAssetImport& File, FStringView Folder,
-    const FAuthoringCommandContext& Context, TArray<FAssetMove>& OutMoves)
+    const FAuthoringCommandContext& Context, MFreePaths& Paths, TArray<FAssetMove>& OutMoves)
 {
     // One that takes another's place keeps its id
+    const FString Dot = FString::Format(".{}", FAssetFile::Extension);
     FAssetMeta Meta = File.Meta;
-    FString Directory = FString(Folder);
-    FString Name = FPath::GetBaseFileName(File.Source);
+    FAssetMove Made;
     if (File.Replaced.IsSet())
     {
-        Directory = FPath::GetDirectory(File.Replaced->File);
-        Name = FPath::GetBaseFileName(File.Replaced->File);
-        ENGINE_RETURN_IF_ERROR(FAssetMoves::Make(
-            OutMoves, FAssetMoves::MakeDelete(File.Replaced->File, EAssetMoveType::File, Context), Context));
+        const FString& Old = File.Replaced->File;
+        ENGINE_RETURN_IF_ERROR(FAssetMoves::Make(OutMoves, FAssetMoves::MakeDelete(Old, EAssetMoveType::File, Context, Paths), Context));
+
+        // The place that just got free, which another file of this import may have had before
+        Made.After = MFreePaths().Take(FPath::GetDirectory(Old), FPath::GetBaseFileName(Old), Dot);
     }
     else
     {
         Meta.Id = FAssetId::New();
+        Made.After = Paths.Take(Folder, FPath::GetBaseFileName(File.Source), Dot);
     }
+
     // The asset file holds the original's bytes and where it was; the original is only read
     const TResult<FString> Bytes = FFileSystem::ReadTextFile(File.Source);
     ENGINE_RETURN_IF_ERROR(Bytes);
     Meta.Source = File.Source;
-    FAssetMove Made;
-    Made.After = FAssetChangeFile::FindFreePath(Directory, Name, FString::Format(".{}", FAssetFile::Extension));
     ENGINE_RETURN_IF_ERROR(FAssetMoves::Make(OutMoves, Made, Context));
     ENGINE_RETURN_IF_ERROR(FAssetFile::Save(Made.After, Meta, *Bytes));
     return Meta.Id;
@@ -502,7 +504,7 @@ TResult<FCommandResult> FAssetFiles::Create(const MCommandArguments& Arguments, 
     ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(*Folder));
     FAssetMove Made;
     Made.Type = EAssetMoveType::File;
-    Made.After = FAssetChangeFile::FindFreePath(*Folder, Name, FString::Format(".{}", FAssetFile::Extension));
+    Made.After = MFreePaths().Take(*Folder, Name, FString::Format(".{}", FAssetFile::Extension));
     const FString Target = Made.After;
     TArray<FAssetMove> Moves;
     ENGINE_RETURN_IF_ERROR(FAssetMoves::Make(Moves, MoveTemp(Made), Context));
@@ -556,10 +558,11 @@ TResult<FCommandResult> FAssetFiles::Duplicate(
     }
     const FString Name = Describe(*Entries);
     TArray<FAssetMove> Moves;
+    MFreePaths Paths;
     FAssetId Last;
     for (const FAssetEntry& Entry : *Entries)
     {
-        const TResult<FAssetId> Copy = DuplicateOne(Entry, Folder, Context, Moves);
+        const TResult<FAssetId> Copy = DuplicateOne(Entry, Folder, Context, Paths, Moves);
         if (Copy.IsError())
         {
             return FAssetMoves::Fail(Copy.GetError(), Context);
@@ -576,12 +579,12 @@ TResult<FCommandResult> FAssetFiles::Duplicate(
 }
 
 TResult<FAssetId> FAssetFiles::DuplicateOne(const FAssetEntry& Entry, FStringView Folder,
-    const FAuthoringCommandContext& Context, TArray<FAssetMove>& OutMoves)
+    const FAuthoringCommandContext& Context, MFreePaths& Paths, TArray<FAssetMove>& OutMoves)
 {
     // The copy is a new asset, with an id of its own and the original's import settings
     const TResult<FAssetMeta> Original = FAssetFile::LoadMeta(Entry.File);
     ENGINE_RETURN_IF_ERROR(Original);
-    ENGINE_RETURN_IF_ERROR(CopyFiles(Entry, Folder, Context, OutMoves));
+    ENGINE_RETURN_IF_ERROR(CopyFiles(Entry, Folder, Context, Paths, OutMoves));
     FAssetMeta Copy = Original.GetValue();
     Copy.Id = FAssetId::New();
     ENGINE_RETURN_IF_ERROR(FAssetFile::SaveMeta(OutMoves.Last().After, Copy));
@@ -600,7 +603,7 @@ TResult<FAssetId> FAssetFiles::DuplicateOne(const FAssetEntry& Entry, FStringVie
 }
 
 TResult<void> FAssetFiles::CopyFiles(const FAssetEntry& Entry, FStringView Folder,
-    const FAuthoringCommandContext& Context, TArray<FAssetMove>& OutMoves)
+    const FAuthoringCommandContext& Context, MFreePaths& Paths, TArray<FAssetMove>& OutMoves)
 {
     const FString Dot = FPath::GetDottedExtension(Entry.File);
     const FString Base = FPath::GetBaseFileName(Entry.File);
@@ -612,7 +615,7 @@ TResult<void> FAssetFiles::CopyFiles(const FAssetEntry& Entry, FStringView Folde
     ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(Directory));
     FAssetMove Made;
     Made.Type = EAssetMoveType::File;
-    Made.After = FAssetChangeFile::FindFreePath(Directory, Base, Dot);
+    Made.After = Paths.Take(Directory, Base, Dot);
     ENGINE_RETURN_IF_ERROR(FAssetMoves::Make(OutMoves, Made, Context));
     return FFileSystem::CopyFile(Entry.File, Made.After);
 }
@@ -658,13 +661,14 @@ TResult<FCommandResult> FAssetFiles::Delete(const MCommandArguments& Arguments, 
 
     // The files go to Saved/Deleted, under the same path, from where undo puts them back
     TArray<FAssetMove> Moves;
+    MFreePaths Paths;
     for (const FAssetEntry& Entry : *Entries)
     {
-        Moves.Add(FAssetMoves::MakeDelete(Entry.File, EAssetMoveType::File, Context));
+        Moves.Add(FAssetMoves::MakeDelete(Entry.File, EAssetMoveType::File, Context, Paths));
         const FString Owned = GetOwnFolder(Entry, Context);
         if (!Owned.IsEmpty() && FFileSystem::IsDirectory(Owned))
         {
-            Moves.Add(FAssetMoves::MakeDelete(Owned, EAssetMoveType::Folder, Context));
+            Moves.Add(FAssetMoves::MakeDelete(Owned, EAssetMoveType::Folder, Context, Paths));
         }
     }
     const FString Name = Describe(*Entries);

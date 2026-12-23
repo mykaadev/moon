@@ -18,26 +18,14 @@ FString MFreeNames::Take(FStringView Base)
     if (Uses.FindRef(Name) > 0)
     {
         const FNumberedName Parts(Base, ' ');
-        FTakenNumbers& Taken = TakenNumbers.FindOrAdd(FString(Parts.Stem));
-        int32 First = Parts.Number + 1;
-        int32 Number = First;
-        do
+        const auto GetName = [&Parts](int32 Number)
         {
-            if (Number >= Taken.First && Number <= Taken.Last)
-            {
-                Number = Taken.Last + 1;
-            }
-            Name = FString::Format("{} {}", Parts.Stem, Number);
-            ++Number;
-        } while (Uses.FindRef(Name) > 0);
-
-        // All from First on are taken now, and those known before when they touch
-        if (First > Taken.First && First <= Taken.Last + 1)
+            return FString::Format("{} {}", Parts.Stem, Number);
+        };
+        Name = GetName(TakenNumbers.FindOrAdd(FString(Parts.Stem)).Take(Parts.Number + 1, [this, &GetName](int32 Number)
         {
-            First = Taken.First;
-        }
-        Taken.First = First;
-        Taken.Last = Number - 1;
+            return Uses.FindRef(GetName(Number)) > 0;
+        }));
     }
     ++Uses.FindOrAdd(Name);
     return Name;

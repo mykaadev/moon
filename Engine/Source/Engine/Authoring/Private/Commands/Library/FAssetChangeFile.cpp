@@ -1,6 +1,6 @@
 #include "Commands/Library/FAssetChangeFile.h"
 
-#include "Commands/Library/FWorldCommands.h"
+#include "Commands/MFreePaths.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Toml/FTomlNode.h"
@@ -62,9 +62,10 @@ TResult<bool> FAssetChangeFile::TakeBack(FStringView ContentDirectory)
 
     // The last one first. One that another program holds does not stop the others
     TResult<void> Result;
+    MFreePaths Paths;
     for (int32 Index = Moves->Num() - 1; Index >= 0; --Index)
     {
-        if (TResult<void> Back = TakeBackOne((*Moves)[Index], ContentDirectory); Back.IsError())
+        if (TResult<void> Back = TakeBackOne((*Moves)[Index], ContentDirectory, Paths); Back.IsError())
         {
             Result = MoveTemp(Back);
         }
@@ -78,37 +79,20 @@ TResult<bool> FAssetChangeFile::TakeBack(FStringView ContentDirectory)
     return true;
 }
 
-FString FAssetChangeFile::FindFreePath(
-    FStringView Directory, FStringView Base, FStringView Extension, const TSet<FString>& Taken)
-{
-    const auto GetPath = [&](FStringView Name)
-    {
-        return FPath::Combine(Directory, FString::Format("{}{}", Name, Extension));
-    };
-    const FString Name = FWorldCommands::FindFreeName(Base, '_',
-        [&](FStringView Candidate)
-    {
-        const FString Path = GetPath(Candidate);
-        return Taken.Contains(Path.ToLower()) || FFileSystem::Exists(Path);
-    });
-    return GetPath(Name);
-}
-
 FString FAssetChangeFile::GetDeletedDirectory(FStringView ContentDirectory)
 {
     return FPath::Combine(FPath::GetDirectory(FPath::Normalize(ContentDirectory)), "Saved/Deleted");
 }
 
-FString FAssetChangeFile::FindDeletedPath(
-    FStringView ContentDirectory, FStringView Path, bool bFile, const TSet<FString>& Taken)
+FString FAssetChangeFile::TakeDeletedPath(FStringView ContentDirectory, FStringView Path, bool bFile, MFreePaths& Paths)
 {
     const FString Content = FPath::Normalize(ContentDirectory);
     const FString Moved = FPath::Normalize(Path);
     const FString Deleted = GetDeletedDirectory(Content);
     const FString Place = FPath::GetDirectory(Moved.Mid(Content.Len() + 1));
     const FString Directory = Place.IsEmpty() ? Deleted : FPath::Combine(Deleted, Place);
-    return FindFreePath(Directory, bFile ? FPath::GetBaseFileName(Moved) : FPath::GetFileName(Moved),
-        bFile ? FPath::GetDottedExtension(Moved) : FString(), Taken);
+    return Paths.Take(Directory, bFile ? FPath::GetBaseFileName(Moved) : FPath::GetFileName(Moved),
+        bFile ? FPath::GetDottedExtension(Moved) : FString());
 }
 
 FString FAssetChangeFile::GetFile(FStringView ContentDirectory)
@@ -156,12 +140,14 @@ TResult<TArray<FAssetMove>> FAssetChangeFile::Read(FStringView File, FStringView
     return Moves;
 }
 
-TResult<void> FAssetChangeFile::TakeBackOne(const FAssetMove& Move, FStringView ContentDirectory)
+TResult<void> FAssetChangeFile::TakeBackOne(const FAssetMove& Move, FStringView ContentDirectory, MFreePaths& Paths)
 {
-    // Something new, perhaps half of it, goes to the deleted files
+    // Something new, perhaps half of it, goes to the deleted files; what was not made takes no place there
     if (Move.Before.IsEmpty())
     {
-        return PutBack(Move.After, FindDeletedPath(ContentDirectory, Move.After, Move.Type == EAssetMoveType::File));
+        return FFileSystem::Exists(Move.After)
+            ? PutBack(Move.After, TakeDeletedPath(ContentDirectory, Move.After, Move.Type == EAssetMoveType::File, Paths))
+            : TResult<void>();
     }
     return PutBack(Move.After, Move.Before);
 }
