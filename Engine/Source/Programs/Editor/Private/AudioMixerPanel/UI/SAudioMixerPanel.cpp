@@ -142,21 +142,21 @@ void SAudioMixerPanel::DrawFader(const FAudioStripView& Strip, int32 Index, FVec
     Canvas.FillRect(FVector2(Middle - SUI::Scaled(9.0f), Handle - SUI::Scaled(4.0f)), FVector2(Middle + SUI::Scaled(9.0f), Handle + SUI::Scaled(4.0f)),
         Strip.bMuted ? Colors.TextQuiet : Colors.Accent, SUI::Scaled(2.0f));
 
-    // A press anywhere over the strip takes the fader; a double click puts it at full volume
+    // A left press anywhere over the strip takes the fader; a double click puts it at full volume
     const float Volume = FAudioMixer::GetVolume((Bottom - Canvas.GetMousePosition().Y) / Reach);
     if (Canvas.WasDoubleClicked())
     {
         Data.Dragged = IndexNone;
         SMenuList::Notify(FAudioMixer::SaveVolume(Editor, Index, 1.0f));
     }
-    else if (Canvas.WasPressed())
+    else if (Canvas.WasClicked())
     {
         Data.Dragged = Index;
     }
     if (Data.Dragged == Index)
     {
         FAudioMixer::HearVolume(Editor, Index, Volume);
-        if (!Canvas.IsDragging(EUIMouseButton::Left) && !Canvas.WasPressed())
+        if (!Canvas.IsDragging(EUIMouseButton::Left) && !Canvas.WasClicked())
         {
             // Saved once, when it is let go
             Data.Dragged = IndexNone;

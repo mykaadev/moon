@@ -19,6 +19,12 @@ script.wait --frames=2
 script.mouse --panel=Debug.AudioMixer --at=166,150 --do=up
 script.wait --frames=3
 script.expect --setting=audio.MusicVolume --value=0.151
+# The other buttons do not take the fader
+script.mouse --panel=Debug.AudioMixer --at=166,90 --do=right
+script.wait --frames=6
+script.mouse --panel=Debug.AudioMixer --at=166,90 --do=middle
+script.wait --frames=6
+script.expect --setting=audio.MusicVolume --value=0.151
 # Mute leaves the volume alone
 script.mouse --panel=Debug.AudioMixer --at=247,284
 script.wait --frames=3
