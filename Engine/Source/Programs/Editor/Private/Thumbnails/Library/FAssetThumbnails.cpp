@@ -95,10 +95,12 @@ TSharedPtr<MTexture> FAssetThumbnails::FindPicture(MEditor& Editor, FAssetId Id)
 TSharedPtr<MSound> FAssetThumbnails::FindSound(MEditor& Editor, FAssetId Id)
 {
     FAssetThumbnailData& Data = GetData(Editor);
-    if (const TSharedPtr<MSound>* const Found = Data.Sounds.Find(Id))
+    if (const TSharedPtr<MSound>* const Found = Data.Sounds.Find(Id); Found != nullptr && !Found->IsValid())
     {
-        return *Found;
+        return nullptr;
     }
+
+    // One that is held costs nothing to load again, and fails once a worker found it damaged
     TResult<TSharedPtr<MSound>> Loaded = Editor.GetApplication().GetSubsystem<MAudio>().LoadSound(Editor.GetApplication().GetSubsystem<MAssetRegistry>(), Id);
     return Data.Sounds.Add(Id, Loaded.IsOk() ? Loaded.StealValue() : TSharedPtr<MSound>());
 }

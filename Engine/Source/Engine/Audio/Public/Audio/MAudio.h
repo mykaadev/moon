@@ -33,10 +33,10 @@ public: // Functions
     /** Forgets sounds whose files changed, keeps loops going and drops finished sounds */
     void OnFrame(float DeltaTime) override;
 
-    /** The sound asset Id of Assets, loaded once while anything still holds it */
+    /** The sound asset Id of Assets, loaded once while anything still holds it; a long .ogg file decodes on a worker afterwards */
     [[nodiscard]] TResult<TSharedPtr<class MSound>> LoadSound(const class MAssetRegistry& Assets, FAssetId Id);
 
-    /** Starts Sound with Params, and returns its handle; an invalid handle when Sound is null */
+    /** Starts Sound with Params, as soon as it is decoded, and returns its handle; an invalid handle when it is null or damaged */
     FSoundHandle Play(const TSharedPtr<class MSound>& Sound, const FSoundParams& Params = {});
 
     /** Stops the sound of Handle at once */
@@ -142,6 +142,9 @@ private: // Types
         /** True while it is held */
         bool bPaused = false;
 
+        /** False while it waits for its sound to be decoded */
+        bool bStarted = false;
+
         /** Seconds it has played since its start; a loop counts on */
         float Elapsed = 0.0f;
     };
@@ -152,6 +155,9 @@ private:
 
     /** Stops every sound, closes the device and stops SDL's audio when this object started it */
     void Close();
+
+    /** Puts Voice's decoded sound on the device, when there is one; false after a warning when it cannot play */
+    [[nodiscard]] bool StartVoice(FVoice& Voice);
 
     /** Ends Voice's streams */
     static void Release(FVoice& Voice);
@@ -213,6 +219,9 @@ private: // Variables
 
     /** The session's asset registry, whose changed sound files are forgotten */
     const class MAssetRegistry* AssetRegistry = nullptr;
+
+    /** Decodes long files, or null to decode them while they load */
+    class MJobSystem* Jobs = nullptr;
 
     /** The session's settings, which hold FAudioSettings; null without settings or before Initialize */
     const class MSettings* Settings = nullptr;

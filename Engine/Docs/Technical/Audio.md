@@ -108,6 +108,8 @@ Audio.Stop(MusicLoop);
 
 A handle stays safe after its sound ends. The calls then do nothing.
 
+A worker decodes an `.ogg` file of more than 64 KB, so the game does not stop for it. The music starts as soon as it is decoded: about a third of a second later for a song of four minutes. The handle works in the meantime. To start the music without this delay, call `LoadSound` some seconds earlier and keep the result until you play it.
+
 ### Let the player change the volume
 
 Each sound plays on a bus, which is a group with its own volume. The player can make the music quiet and keep the effects loud. To change a volume and save it for the next run:
@@ -216,7 +218,7 @@ On a computer with no audio device, sounds are silent but start and end at the u
 | --- | --- |
 | `MAudio` | Loads and plays sounds through the audio device. It is a session subsystem |
 | `MSoundPlayer` | Plays the sounds of one world |
-| `MSound` | One sound in memory |
+| `MSound` | One sound in memory. A long `.ogg` file may still decode on a worker |
 | `FSoundCue` | A sound and its volume, as a property |
 
 The module is in `Engine/Source/Engine/Audio`.

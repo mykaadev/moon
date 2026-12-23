@@ -1,11 +1,9 @@
 #include "Audio/MSound.h"
 
 #include "Assets/Library/FAssetFile.h"
-#include "Misc/Library/FMemory.h"
+#include "Jobs/MJobSystem.h"
 
 #include <SDL3/SDL.h>
-
-#include <cstdlib>
 
 #define STB_VORBIS_HEADER_ONLY
 #include <stb_vorbis.c>
@@ -13,56 +11,133 @@
 // How long the moment is that GetLevel listens to, in seconds
 static constexpr float LevelSeconds = 0.03f;
 
-TResult<TUniquePtr<MSound>> MSound::Load(FStringView Path)
+// From how many bytes on an Ogg file decodes on a worker: a few seconds of sound, whose decoding takes a good part of a frame
+static constexpr int32 LongFileBytes = 64 * 1024;
+
+// The most samples of a channel that one Ogg frame can hold
+static constexpr int32 MaxOggFrame = 4096;
+
+TResult<TUniquePtr<MSound>> MSound::Load(FStringView Path, MJobSystem* Jobs)
 {
     // An asset file holds the sound's file; an Ogg file starts with OggS
-    const TResult<TArray<uint8>> Bytes = FAssetFile::ReadBytes(Path);
+    TResult<TArray<uint8>> Bytes = FAssetFile::ReadBytes(Path);
     ENGINE_RETURN_IF_ERROR(Bytes);
     if (Bytes->Num() >= 4 && FStringView(reinterpret_cast<const char*>(Bytes->GetData()), 4) == "OggS")
     {
-        return LoadOgg(Bytes.GetValue(), Path);
+        return LoadOgg(Bytes.StealValue(), Path, Jobs);
     }
     SDL_AudioSpec Spec;
-    Uint8* Samples = nullptr;
-    Uint32 ByteCount = 0;
+    TSharedPtr<FSampleData> Samples = MakeShared<FSampleData>();
     SDL_IOStream* const Stream = SDL_IOFromConstMem(Bytes->GetData(), static_cast<size_t>(Bytes->Num()));
-    if (Stream == nullptr || !SDL_LoadWAV_IO(Stream, true, &Spec, &Samples, &ByteCount))
+    if (Stream == nullptr || !SDL_LoadWAV_IO(Stream, true, &Spec, &Samples->Data, &Samples->ByteCount))
     {
         return MakeError("The sound '{}' cannot be read: {}", Path, SDL_GetError());
     }
-    return TUniquePtr<MSound>(new MSound(Samples, ByteCount, static_cast<int32>(Spec.format), Spec.channels, Spec.freq));
+    return TUniquePtr<MSound>(new MSound(MoveTemp(Samples), static_cast<int32>(Spec.format), Spec.channels, Spec.freq));
 }
 
-TResult<TUniquePtr<MSound>> MSound::LoadOgg(TArrayView<const uint8> Bytes, FStringView Path)
+TResult<TUniquePtr<MSound>> MSound::LoadOgg(TArray<uint8> Bytes, FStringView Path, MJobSystem* Jobs)
 {
-    // The whole file decodes at once into 16-bit samples, which SDL's memory then keeps
-    int Channels = 0;
-    int SampleRate = 0;
-    short* Decoded = nullptr;
-    const int Frames = stb_vorbis_decode_memory(Bytes.GetData(), Bytes.Num(), &Channels, &SampleRate, &Decoded);
-    if (Frames <= 0 || Decoded == nullptr)
+    // The start of the file says how its samples come, and its end how many there are
+    const bool bLong = Bytes.Num() > LongFileBytes;
+    TSharedPtr<FSampleData> Samples = MakeShared<FSampleData>();
+    Samples->File = MoveTemp(Bytes);
+    stb_vorbis* const Ogg = stb_vorbis_open_memory(Samples->File.GetData(), Samples->File.Num(), nullptr, nullptr);
+    if (Ogg == nullptr)
     {
-        std::free(Decoded);
         return MakeError("The sound '{}' cannot be read: it is not an Ogg Vorbis file, or it is damaged.", Path);
     }
-    const uint32 ByteCount = static_cast<uint32>(Frames) * static_cast<uint32>(Channels) * sizeof(short);
-    uint8* const Samples = static_cast<uint8*>(SDL_malloc(ByteCount));
-    if (Samples == nullptr)
+    const stb_vorbis_info Info = stb_vorbis_get_info(Ogg);
+    TUniquePtr<MSound> Sound(
+        new MSound(Samples, static_cast<int32>(SDL_AUDIO_S16), Info.channels, static_cast<int32>(Info.sample_rate)));
+    Sound->FileFrames = Jobs != nullptr && bLong ? stb_vorbis_stream_length_in_samples(Ogg) : 0;
+    if (Sound->FileFrames > 0)
     {
-        std::free(Decoded);
-        return MakeError("The sound '{}' needs more memory than there is.", Path);
+        Sound->Jobs = Jobs;
+        Sound->Decoding = Jobs->Start(1, 1, [Samples, Ogg, File = FString(Path)](int32, int32, int32)
+        {
+            DecodeOgg(Ogg, File, *Samples);
+        });
+        return Sound;
     }
-    FMemory::Copy(Samples, Decoded, ByteCount);
-    std::free(Decoded);
-    return TUniquePtr<MSound>(new MSound(Samples, ByteCount, static_cast<int32>(SDL_AUDIO_S16), Channels, SampleRate));
+    DecodeOgg(Ogg, Path, *Samples);
+    if (!Samples->Error.IsEmpty())
+    {
+        return MakeError("{}", Samples->Error);
+    }
+    return Sound;
 }
 
-MSound::MSound(uint8* InSamples, uint32 InByteCount, int32 InFormatCode, int32 InChannels, int32 InSampleRate)
-    : Samples(InSamples), ByteCount(InByteCount), FormatCode(InFormatCode), Channels(InChannels), SampleRate(InSampleRate)
+void MSound::DecodeOgg(stb_vorbis* Ogg, FStringView Path, FSampleData& Into)
+{
+    // The memory doubles whenever the next frame may not fit, and is cut to size at the end
+    const int32 Channels = stb_vorbis_get_info(Ogg).channels;
+    const int32 Room = Channels * MaxOggFrame;
+    short* Decoded = nullptr;
+    int32 Size = 0;
+    int32 Used = 0;
+    int32 Frames = 0;
+    do
+    {
+        if (Used + Room > Size)
+        {
+            Size = FMath::Max(Size * 2, Room);
+            short* const Larger = static_cast<short*>(SDL_realloc(Decoded, static_cast<size_t>(Size) * sizeof(short)));
+            if (Larger == nullptr)
+            {
+                Into.Error = FString::Format("The sound '{}' needs more memory than there is.", Path);
+                break;
+            }
+            Decoded = Larger;
+        }
+        Frames = stb_vorbis_get_frame_short_interleaved(Ogg, Channels, Decoded + Used, Size - Used);
+        Used += Frames * Channels;
+    } while (Frames > 0);
+    stb_vorbis_close(Ogg);
+    Into.File = TArray<uint8>();
+    if (Into.Error.IsEmpty() && Used == 0)
+    {
+        Into.Error = FString::Format("The sound '{}' cannot be read: it is not an Ogg Vorbis file, or it is damaged.", Path);
+    }
+    if (!Into.Error.IsEmpty())
+    {
+        SDL_free(Decoded);
+        return;
+    }
+    Into.ByteCount = static_cast<uint32>(Used) * sizeof(short);
+    void* const Cut = SDL_realloc(Decoded, Into.ByteCount);
+    Into.Data = static_cast<uint8*>(Cut != nullptr ? Cut : Decoded);
+}
+
+MSound::FSampleData::~FSampleData()
+{
+    SDL_free(Data);
+}
+
+MSound::MSound(TSharedPtr<FSampleData> InSamples, int32 InFormatCode, int32 InChannels, int32 InSampleRate)
+    : Samples(MoveTemp(InSamples)), FormatCode(InFormatCode), Channels(InChannels), SampleRate(InSampleRate)
+{
+}
+
+bool MSound::IsDecoded() const
+{
+    return MJobSystem::IsDone(Decoding);
+}
+
+FStringView MSound::GetProblem() const
+{
+    return IsDecoded() ? FStringView(Samples->Error) : FStringView();
+}
+
+float MSound::GetDuration() const
 {
     const int32 FrameBytes = GetFrameBytes();
-    const bool bHasFrames = FrameBytes > 0 && SampleRate > 0;
-    Duration = bHasFrames ? static_cast<float>(ByteCount) / static_cast<float>(FrameBytes * SampleRate) : 0.0f;
+    if (FrameBytes <= 0 || SampleRate <= 0)
+    {
+        return 0.0f;
+    }
+    const uint32 ByteCount = IsDecoded() ? Samples->ByteCount : FileFrames * static_cast<uint32>(FrameBytes);
+    return static_cast<float>(ByteCount) / static_cast<float>(FrameBytes * SampleRate);
 }
 
 TArray<float> MSound::GetPeaks(int32 Count) const
@@ -74,6 +149,10 @@ TArray<float> MSound::GetPeaks(int32 Count) const
         return Peaks;
     }
     Peaks.SetNum(Count, 0.0f);
+    if (!IsDecoded())
+    {
+        Jobs->WaitOwn(Decoding);
+    }
     SDL_AudioSpec Source;
     Source.format = static_cast<SDL_AudioFormat>(FormatCode);
     Source.channels = Channels;
@@ -84,7 +163,7 @@ TArray<float> MSound::GetPeaks(int32 Count) const
     Mono.freq = SampleRate;
     Uint8* Converted = nullptr;
     int ConvertedBytes = 0;
-    if (!SDL_ConvertAudioSamples(&Source, Samples, static_cast<int>(ByteCount), &Mono, &Converted, &ConvertedBytes))
+    if (!SDL_ConvertAudioSamples(&Source, Samples->Data, static_cast<int>(Samples->ByteCount), &Mono, &Converted, &ConvertedBytes))
     {
         return Peaks;
     }
@@ -106,8 +185,12 @@ int32 MSound::GetFrameBytes() const
 
 FVector2 MSound::GetLevel(float Time) const
 {
+    if (!IsDecoded())
+    {
+        return FVector2::Zero();
+    }
     const int32 FrameBytes = GetFrameBytes();
-    const int32 FrameCount = FrameBytes > 0 ? static_cast<int32>(ByteCount) / FrameBytes : 0;
+    const int32 FrameCount = FrameBytes > 0 ? static_cast<int32>(Samples->ByteCount) / FrameBytes : 0;
     const int32 First = FMath::Max(static_cast<int32>(Time * static_cast<float>(SampleRate)), 0);
     const int32 Count = FMath::Min(static_cast<int32>(LevelSeconds * static_cast<float>(SampleRate)), FrameCount - First);
     if (Count <= 0)
@@ -124,7 +207,7 @@ FVector2 MSound::GetLevel(float Time) const
     Stereo.freq = SampleRate;
     Uint8* Converted = nullptr;
     int ConvertedBytes = 0;
-    if (!SDL_ConvertAudioSamples(&Source, Samples + static_cast<size_t>(First) * static_cast<size_t>(FrameBytes), Count * FrameBytes, &Stereo,
+    if (!SDL_ConvertAudioSamples(&Source, Samples->Data + static_cast<size_t>(First) * static_cast<size_t>(FrameBytes), Count * FrameBytes, &Stereo,
             &Converted, &ConvertedBytes))
     {
         return FVector2::Zero();
@@ -138,9 +221,4 @@ FVector2 MSound::GetLevel(float Time) const
     }
     SDL_free(Converted);
     return Level;
-}
-
-MSound::~MSound()
-{
-    SDL_free(Samples);
 }

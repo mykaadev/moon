@@ -1,8 +1,10 @@
 #include "Audio/MAudio.h"
 #include "Audio/MPannedStream.h"
 #include "Audio/MSound.h"
+#include "FLongOggFile.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Jobs/MJobSystem.h"
 #include "Misc/Library/FSystem.h"
 #include "World/MSession.h"
 
@@ -135,6 +137,135 @@ TEST_CASE("Samples that wait to play change sides with their sound")
     CHECK(Played[1] == doctest::Approx(0.0f));
     Panned.Reset();
     SDL_DestroyAudioStream(Source);
+}
+
+// A job system whose only worker is busy until it is let go, so what else it gets to do waits
+struct FBusyWorker final
+{
+    /** Gives the worker its work */
+    FBusyWorker()
+        : Work(Jobs.Start(1, 1, [this](int32, int32, int32)
+          {
+              while (bBusy.Load())
+              {
+                  FSystem::YieldThread();
+              }
+          }))
+    {
+    }
+
+    /** Lets the worker go */
+    ~FBusyWorker() { bBusy.Store(false); }
+
+    /** True until the worker may go on */
+    TAtomic<bool> bBusy = true;
+
+    /** The worker; it goes before bBusy, once its jobs are done */
+    MJobSystem Jobs = MJobSystem(1);
+
+    /** What keeps the worker busy */
+    FJobHandle Work;
+};
+
+TEST_CASE("A long Ogg file is there at once, and plays from its start once it is decoded")
+{
+    const FLongOggFile File;
+    TResult<TUniquePtr<MSound>> Now = MSound::Load(File.Path);
+    REQUIRE(Now.IsOk());
+    FBusyWorker Worker;
+    TResult<TUniquePtr<MSound>> Later = MSound::Load(File.Path, &Worker.Jobs);
+    REQUIRE(Later.IsOk());
+    const TSharedPtr<MSound> Sound(Later.StealValue());
+    CHECK(Sound->GetDuration() == doctest::Approx(FLongOggFile::Duration));
+    CHECK(Sound->GetChannels() == 1);
+    CHECK(Sound->GetSampleRate() == 8000);
+
+    // Three wait for the samples: one goes on from its middle, one is held, and one is stopped before they come
+    MAudio Audio;
+    const FSoundHandle Whole = Audio.Play(Sound);
+    const FSoundHandle Half = Audio.Play(Sound);
+    const FSoundHandle Held = Audio.Play(Sound);
+    const FSoundHandle Stopped = Audio.Play(Sound);
+    Audio.Seek(Half, 0.128f);
+    Audio.SetPaused(Held, true);
+    Audio.Update(10.0f);
+    Audio.Stop(Stopped);
+    CHECK(Audio.GetPlayingCount() == 3);
+    CHECK(Audio.GetTime(Whole).Get(1.0f) == 0.0f);
+    CHECK(Audio.GetPlaying()[0].Level.X == 0.0f);
+
+    // Whoever needs the samples now waits for them, and they are the same
+    const TArray<float> Peaks = Sound->GetPeaks(8);
+    CHECK(Peaks == Now.GetValue()->GetPeaks(8));
+    CHECK(Peaks[0] > 0.1f);
+    CHECK(Sound->GetDuration() == Now.GetValue()->GetDuration());
+    CHECK(Sound->GetLevel(0.1f).X == Now.GetValue()->GetLevel(0.1f).X);
+    Audio.Update(0.1f);
+    CHECK(Audio.GetTime(Whole).Get(0.0f) == doctest::Approx(0.1f));
+    CHECK(Audio.GetTime(Half).Get(0.0f) == doctest::Approx(0.228f));
+    CHECK(Audio.GetTime(Held).Get(1.0f) == 0.0f);
+    Audio.SetPaused(Held, false);
+    Audio.Update(0.1f);
+    CHECK(Audio.IsPlaying(Whole));
+    CHECK_FALSE(Audio.IsPlaying(Half));
+    CHECK(Audio.GetTime(Held).Get(0.0f) == doctest::Approx(0.1f));
+    Audio.Update(0.1f);
+    CHECK_FALSE(Audio.IsPlaying(Whole));
+}
+
+TEST_CASE("A long Ogg file that turns out to be damaged ends, and does not play again")
+{
+    const FLongOggFile File(true);
+    CHECK(MSound::Load(File.Path).IsError());
+    FBusyWorker Worker;
+    TResult<TUniquePtr<MSound>> Later = MSound::Load(File.Path, &Worker.Jobs);
+    REQUIRE(Later.IsOk());
+    const TSharedPtr<MSound> Sound(Later.StealValue());
+    MAudio Audio;
+    FSoundParams Params;
+    Params.bLoop = true;
+    const FSoundHandle Handle = Audio.Play(Sound, Params);
+    CHECK(Audio.IsPlaying(Handle));
+    CHECK(Sound->GetPeaks(1)[0] == 0.0f);
+    Audio.Update(0.1f);
+    CHECK_FALSE(Audio.IsPlaying(Handle));
+    CHECK_FALSE(Audio.Play(Sound, Params).IsValid());
+}
+
+TEST_CASE("A long Ogg file is heard to its end on the device")
+{
+    const FLongOggFile File;
+    SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
+    MSession Session;
+    MAudio Audio;
+    Audio.Initialize(Session);
+    SDL_ResetHint(SDL_HINT_AUDIO_DRIVER);
+    REQUIRE(Audio.HasDevice());
+    FBusyWorker Worker;
+    TResult<TUniquePtr<MSound>> Later = MSound::Load(File.Path, &Worker.Jobs);
+    REQUIRE(Later.IsOk());
+    const TSharedPtr<MSound> Sound(Later.StealValue());
+    const FSoundHandle Handle = Audio.Play(Sound);
+    Audio.Update(0.0f);
+    CHECK(Audio.IsPlaying(Handle));
+    (void)Sound->GetPeaks(1);
+    Audio.Update(0.0f);
+    CHECK(Audio.IsPlaying(Handle));
+    for (int32 Attempt = 0; Attempt < 100 && Audio.IsPlaying(Handle); ++Attempt)
+    {
+        FSystem::Sleep(0.05);
+        Audio.Update(0.0f);
+    }
+    CHECK_FALSE(Audio.IsPlaying(Handle));
+}
+
+TEST_CASE("A sound may go while a worker still decodes it")
+{
+    const FLongOggFile File;
+    FBusyWorker Worker;
+    TResult<TUniquePtr<MSound>> Later = MSound::Load(File.Path, &Worker.Jobs);
+    REQUIRE(Later.IsOk());
+    Later.StealValue().Reset();
 }
 
 TEST_CASE("Held sounds wait on the device and go on afterwards")

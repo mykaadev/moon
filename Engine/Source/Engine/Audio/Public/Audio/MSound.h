@@ -3,22 +3,20 @@
 #include "Assets/TAssetRef.h"
 #include "Audio/FAudioAssetTypes.h"
 #include "CoreMinimal.h"
+#include "Jobs/JobsTypes.h"
 
 // A sound in memory: its samples, ready to play any number of times at once
 class MSound final
 {
 public: // Functions
-    /** Reads the sound at Path: an asset file, or a .wav or .ogg file */
-    [[nodiscard]] static TResult<TUniquePtr<MSound>> Load(FStringView Path);
-
-    /** Frees the samples */
-    ~MSound();
+    /** Reads the sound at Path: an asset file, or a .wav or .ogg file. With Jobs, a worker decodes a long .ogg file afterwards */
+    [[nodiscard]] static TResult<TUniquePtr<MSound>> Load(FStringView Path, class MJobSystem* Jobs = nullptr);
 
     MSound(const MSound&) = delete;
     MSound& operator=(const MSound&) = delete;
 
     /** How long the sound lasts, in seconds */
-    [[nodiscard]] float GetDuration() const { return Duration; }
+    [[nodiscard]] float GetDuration() const;
 
     /** How many channels: 1 for mono, 2 for stereo */
     [[nodiscard]] int32 GetChannels() const { return Channels; }
@@ -26,31 +24,70 @@ public: // Functions
     /** Samples per second, for each channel */
     [[nodiscard]] int32 GetSampleRate() const { return SampleRate; }
 
-    /** The loudest sample in each of Count equal parts of the sound */
+    /** The loudest sample in each of Count equal parts of the sound; waits for a file that still decodes */
     [[nodiscard]] TArray<float> GetPeaks(int32 Count) const;
 
-    /** The loudest sample left and right in the moment after Time, in seconds */
+    /** The loudest sample left and right in the moment after Time, in seconds; 0 while the file still decodes */
     [[nodiscard]] FVector2 GetLevel(float Time) const;
 
-private:
+private: // Types
+    /** The samples, which a worker may still decode */
+    struct FSampleData final
+    {
+        FSampleData() = default;
+        FSampleData(const FSampleData&) = delete;
+        FSampleData& operator=(const FSampleData&) = delete;
+
+        /** Frees the samples */
+        ~FSampleData();
+
+        /** The samples, as the file holds them, or decoded from it; SDL's memory */
+        uint8* Data = nullptr;
+
+        /** How many bytes the samples take */
+        uint32 ByteCount = 0;
+
+        /** Why the file cannot be decoded, when it cannot */
+        FString Error;
+
+        /** The Ogg file, until it is decoded */
+        TArray<uint8> File;
+    };
+
+private: // Functions
     /** How many bytes one sample of every channel takes */
     [[nodiscard]] int32 GetFrameBytes() const;
 
-    /** Decodes Bytes, the Ogg Vorbis file at Path, into 16-bit samples */
-    [[nodiscard]] static TResult<TUniquePtr<MSound>> LoadOgg(TArrayView<const uint8> Bytes, FStringView Path);
+    /** The sound of Bytes, the Ogg Vorbis file at Path; a long one decodes on Jobs, when set */
+    [[nodiscard]] static TResult<TUniquePtr<MSound>> LoadOgg(TArray<uint8> Bytes, FStringView Path, class MJobSystem* Jobs);
+
+    /** Decodes Ogg, the file at Path that Into holds, into 16-bit samples, and closes it */
+    static void DecodeOgg(struct stb_vorbis* Ogg, FStringView Path, FSampleData& Into);
 
     // The audio plays the samples
     friend class MAudio;
 
-    /** A sound of the samples Samples, ByteCount bytes long, in the format SDL names FormatCode */
-    MSound(uint8* InSamples, uint32 InByteCount, int32 InFormatCode, int32 InChannels, int32 InSampleRate);
+    /** A sound of the samples InSamples, in the format SDL names InFormatCode */
+    MSound(TSharedPtr<FSampleData> InSamples, int32 InFormatCode, int32 InChannels, int32 InSampleRate);
+
+    /** True once the samples are there, or the file turned out to be damaged; no worker touches them any more */
+    [[nodiscard]] bool IsDecoded() const;
+
+    /** Why the file could not be decoded; empty when it could, or while it still decodes */
+    [[nodiscard]] FStringView GetProblem() const;
 
 private: // Variables
-    /** The samples, as the file holds them, or decoded from it; SDL's memory */
-    uint8* Samples = nullptr;
+    /** The samples; only to be read once IsDecoded */
+    TSharedPtr<FSampleData> Samples;
 
-    /** How many bytes the samples take */
-    uint32 ByteCount = 0;
+    /** The job that decodes the file; empty for a file that Load decoded */
+    FJobHandle Decoding;
+
+    /** Runs Decoding */
+    class MJobSystem* Jobs = nullptr;
+
+    /** How many samples of each channel the file says it has, until it is decoded */
+    uint32 FileFrames = 0;
 
     /** The sample format, as SDL numbers it */
     int32 FormatCode = 0;
@@ -60,9 +97,6 @@ private: // Variables
 
     /** Samples per second, for each channel */
     int32 SampleRate = 0;
-
-    /** How long the sound lasts, in seconds */
-    float Duration = 0.0f;
 
     /** The asset it was loaded from; invalid for a sound without one */
     FAssetId Asset;

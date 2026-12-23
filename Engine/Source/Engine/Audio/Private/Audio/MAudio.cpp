@@ -7,6 +7,7 @@
 #include "Audio/MPannedStream.h"
 #include "Audio/MSound.h"
 #include "Components/MComponentRegistry.h"
+#include "Jobs/MJobSystem.h"
 #include "Settings/MSettings.h"
 #include "World/MSession.h"
 
@@ -32,6 +33,7 @@ MAudio::~MAudio()
 void MAudio::Initialize(MSession& Session)
 {
     AssetRegistry = Session.FindSubsystem<MAssetRegistry>();
+    Jobs = Session.FindSubsystem<MJobSystem>();
     Settings = Session.FindSubsystem<MSettings>();
     ApplySettings();
 
@@ -121,20 +123,24 @@ SDL_AudioStream* MAudio::GetDeviceStream(const FVoice& Voice)
 
 TResult<TSharedPtr<MSound>> MAudio::LoadSound(const MAssetRegistry& Assets, FAssetId Id)
 {
-    if (const TWeakPtr<MSound>* const Cached = Sounds.Find(Id))
+    const TWeakPtr<MSound>* const Cached = Sounds.Find(Id);
+    TSharedPtr<MSound> Sound = Cached != nullptr ? Cached->Pin() : TSharedPtr<MSound>();
+    if (!Sound.IsValid())
     {
-        if (TSharedPtr<MSound> Alive = Cached->Pin())
-        {
-            return Alive;
-        }
+        const TResult<FString> SourcePath = Assets.FindFile(Id, FAudioAssetTypes::Sound);
+        ENGINE_RETURN_IF_ERROR(SourcePath);
+        TResult<TUniquePtr<MSound>> Loaded = MSound::Load(SourcePath.GetValue(), Jobs);
+        ENGINE_RETURN_IF_ERROR(Loaded);
+        Sound = TSharedPtr<MSound>(Loaded.StealValue());
+        Sound->Asset = Id;
+        Sounds.Add(Id, TWeakPtr<MSound>(Sound));
     }
-    const TResult<FString> SourcePath = Assets.FindFile(Id, FAudioAssetTypes::Sound);
-    ENGINE_RETURN_IF_ERROR(SourcePath);
-    TResult<TUniquePtr<MSound>> Loaded = MSound::Load(SourcePath.GetValue());
-    ENGINE_RETURN_IF_ERROR(Loaded);
-    TSharedPtr<MSound> Sound(Loaded.StealValue());
-    Sound->Asset = Id;
-    Sounds.Add(Id, TWeakPtr<MSound>(Sound));
+
+    // A file that a worker found damaged fails from then on like one that Load finds damaged
+    if (const FStringView Problem = Sound->GetProblem(); !Problem.IsEmpty())
+    {
+        return MakeError("{}", Problem);
+    }
     return Sound;
 }
 
@@ -152,13 +158,33 @@ FSoundHandle MAudio::Play(const TSharedPtr<MSound>& Sound, const FSoundParams& P
     Voice.Position = Params.Position;
     Voice.bLoop = Params.bLoop;
 
+    // Update starts a voice whose sound still decodes
+    if (Sound->IsDecoded() && !StartVoice(Voice))
+    {
+        return {};
+    }
+    FSoundHandle Handle;
+    Handle.Id = Voice.Id;
+    Voices.Add(MoveTemp(Voice));
+    return Handle;
+}
+
+bool MAudio::StartVoice(FVoice& Voice)
+{
+    const MSound& Sound = *Voice.Sound;
+    if (const FStringView Problem = Sound.GetProblem(); !Problem.IsEmpty())
+    {
+        FLog::Warning(LogAudio, "{}", Problem);
+        return false;
+    }
+
     // A stream that converts the samples to the device's format; a loop starts with two copies
     if (Device != 0)
     {
         SDL_AudioSpec Source;
-        Source.format = static_cast<SDL_AudioFormat>(Sound->FormatCode);
-        Source.channels = Sound->Channels;
-        Source.freq = Sound->SampleRate;
+        Source.format = static_cast<SDL_AudioFormat>(Sound.FormatCode);
+        Source.channels = Sound.Channels;
+        Source.freq = Sound.SampleRate;
         SDL_AudioSpec Output;
         if (!SDL_GetAudioDeviceFormat(Device, &Output, nullptr))
         {
@@ -173,26 +199,24 @@ FSoundHandle MAudio::Play(const TSharedPtr<MSound>& Sound, const FSoundParams& P
         {
             FLog::Warning(LogAudio, "A sound cannot play: {}", SDL_GetError());
             Release(Voice);
-            return {};
+            return false;
         }
         ApplyGain(Voice);
         FillStream(Voice);
         SDL_BindAudioStream(Device, GetDeviceStream(Voice));
     }
-    FLog::Verbose(LogAudio, "Sound {} plays: {:.2f} s{}, at volume {:.2f}, on {}.", Voice.Id, Sound->GetDuration(),
+    FLog::Verbose(LogAudio, "Sound {} plays: {:.2f} s{}, at volume {:.2f}, on {}.", Voice.Id, Sound.GetDuration(),
         Voice.bLoop ? " in a loop" : "", Voice.Volume, Voice.Bus);
-    FSoundHandle Handle;
-    Handle.Id = Voice.Id;
-    Voices.Add(MoveTemp(Voice));
-    return Handle;
+    Voice.bStarted = true;
+    return true;
 }
 
 void MAudio::QueueSamples(const FVoice& Voice, float From)
 {
     const MSound& Sound = *Voice.Sound;
-    const int32 ByteCount = static_cast<int32>(Sound.ByteCount);
+    const int32 ByteCount = static_cast<int32>(Sound.Samples->ByteCount);
     const int32 Skipped = FMath::Min(static_cast<int32>(From * static_cast<float>(Sound.SampleRate)) * Sound.GetFrameBytes(), ByteCount);
-    SDL_PutAudioStreamData(Voice.Stream, Sound.Samples + Skipped, ByteCount - Skipped);
+    SDL_PutAudioStreamData(Voice.Stream, Sound.Samples->Data + Skipped, ByteCount - Skipped);
 }
 
 void MAudio::FillStream(const FVoice& Voice)
@@ -443,12 +467,17 @@ void MAudio::SetMasterVolume(float Volume)
 
 void MAudio::Update(float DeltaTime)
 {
-    // Refills loops when under one copy is left, follows the listener, and drops finished sounds
+    // Starts what waited for its samples, refills loops when under one copy is left, follows the listener, and drops finished sounds
     for (int32 Index = Voices.Num() - 1; Index >= 0; --Index)
     {
         FVoice& Voice = Voices[Index];
-        if (Voice.bPaused)
+        if (Voice.bPaused || !Voice.Sound->IsDecoded())
         {
+            continue;
+        }
+        if (!Voice.bStarted && !StartVoice(Voice))
+        {
+            Voices.RemoveAt(Index);
             continue;
         }
         Voice.Elapsed += DeltaTime;
@@ -456,7 +485,7 @@ void MAudio::Update(float DeltaTime)
         if (Voice.Stream != nullptr)
         {
             const int32 Queued = SDL_GetAudioStreamQueued(Voice.Stream);
-            if (Voice.bLoop && Queued < static_cast<int32>(Voice.Sound->ByteCount))
+            if (Voice.bLoop && Queued < static_cast<int32>(Voice.Sound->Samples->ByteCount))
             {
                 QueueSamples(Voice);
             }
