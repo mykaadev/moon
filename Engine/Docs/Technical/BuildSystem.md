@@ -246,6 +246,7 @@ Use only a library with one of these licenses: MIT, BSD, zlib, ISC, Boost, Apach
 | `Waiting for another build to end` | Another build runs. This one starts when it is done. |
 | `MPROPERTY and MSTRUCT work in headers only` | Move the type to a `.h` file beside the `.cpp` |
 | `undefined symbol: FReflection::DescribeMembers<...>` | Give the type `MSTRUCT()`, or a property |
+| `missing and no known rule to make it`, for a project in a folder with letters such as `é` | A Ninja on your `PATH` cannot read such names. Get [Ninja](https://github.com/ninja-build/ninja/releases) from its authors, or take yours off `PATH` so that the build gets its own |
 | You get errors that make no sense | Build with `--clean` |
 
 ## Source

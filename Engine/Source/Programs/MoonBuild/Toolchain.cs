@@ -42,6 +42,34 @@ static class Toolchain
         $"ENGINE_VERSION_TEXT=\"{Version}\"",
     ];
 
+    /**
+     * Makes the Ninja that Build.bat downloads read UTF-8, as the build writes it. Without asking Windows for that, a program names files
+     * in the code page of the computer, and finds none in a folder such as C:/Users/José. A copy that asks goes first on PATH.
+     * A Ninja that was on this computer already stays as it is: the one from its authors asks by itself
+     */
+    public static void PrepareNinja(string EngineFolder)
+    {
+        string Search = Environment.GetEnvironmentVariable("PATH")!;
+        string Downloaded = Files.Full(Search.Split(';')[0], "ninja.exe"), Folder = $"{EngineFolder}/Intermediate/Ninja", Copy = $"{Folder}/ninja.exe";
+        if (!Downloaded.StartsWith($"{EngineFolder}/Intermediate/Toolchain/", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        // The copy has the time of its original, so another toolchain makes it again; it gets its name when it is whole
+        DateTime Time = File.GetLastWriteTimeUtc(Downloaded);
+        if (File.GetLastWriteTimeUtc(Copy) != Time)
+        {
+            string Partial = Copy + ".partial";
+            Directory.CreateDirectory(Folder);
+            File.Copy(Downloaded, Partial, true);
+            ProgramStamp.WriteManifest(Partial);
+            File.SetLastWriteTimeUtc(Partial, Time);
+            File.Move(Partial, Copy, true);
+        }
+        Environment.SetEnvironmentVariable("PATH", $"{Folder};{Search}");
+    }
+
     /** Runs Program with Arguments in Folder and gives its exit code. Written gets each line of its output, which goes to ours without it */
     public static int Run(string Program, IEnumerable<string> Arguments, string Folder, Action<string>? Written = null)
     {

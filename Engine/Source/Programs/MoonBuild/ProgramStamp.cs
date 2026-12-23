@@ -4,14 +4,14 @@ using System.Text;
 
 namespace MoonBuild;
 
-// Writes the icon, the name and the version of a game into its finished program
+// Writes the icon, the name and the version of a game into its finished program, or how Windows treats a tool
 static class ProgramStamp
 {
     // The sizes that Windows shows an icon in, in pixels
     static readonly int[] IconSizes = [16, 20, 24, 32, 40, 48, 64, 128, 256];
 
     // The types of resource, and the language: English, as the engine's own texts
-    const int IconType = 3, IconGroupType = 14, VersionType = 16;
+    const int IconType = 3, IconGroupType = 14, VersionType = 16, ManifestType = 24;
     const ushort Language = 0x0409;
 
     /** Writes Facts into Program, with the picture IconFile as its icon unless it is null */
@@ -32,13 +32,28 @@ static class ProgramStamp
         Check(EndUpdateResourceW(Update, false), Program);
     }
 
+    /**
+     * Makes Windows give Program all text in UTF-8 and take the names of files from it so, also paths over 260 letters where the computer
+     * allows them. Whatever else is stamped on Program goes
+     */
+    public static void WriteManifest(string Program)
+    {
+        const string Manifest = "<assembly xmlns=\"urn:schemas-microsoft-com:asm.v1\" manifestVersion=\"1.0\"><application xmlns=\"urn:schemas-microsoft-com:asm.v3\"><windowsSettings>"
+            + "<activeCodePage xmlns=\"http://schemas.microsoft.com/SMI/2019/WindowsSettings\">UTF-8</activeCodePage>"
+            + "<longPathAware xmlns=\"http://schemas.microsoft.com/SMI/2016/WindowsSettings\">true</longPathAware></windowsSettings></application></assembly>";
+        nint Update = BeginUpdateResourceW(Program, true);
+        Check(Update != 0, Program);
+        Add(Update, ManifestType, 1, Encoding.UTF8.GetBytes(Manifest), Program);
+        Check(EndUpdateResourceW(Update, false), Program);
+    }
+
     static void Add(nint Update, int Type, int Id, byte[] Data, string Program) => Check(UpdateResourceW(Update, Type, Id, Language, Data, Data.Length), Program);
 
     static void Check(bool bGood, string Program)
     {
         if (!bGood)
         {
-            throw new BuildException($"The icon and the version cannot be written to '{Program}': {new Win32Exception().Message}");
+            throw new BuildException($"The icon, the version or the manifest cannot be written to '{Program}': {new Win32Exception().Message}");
         }
     }
 

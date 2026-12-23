@@ -12,7 +12,7 @@ static class ToolCheck
         Directory.CreateDirectory(Folder);
         try
         {
-            return [.. CheckReplace(Folder), .. CheckMirror(Folder)];
+            return [.. CheckReplace(Folder), .. CheckMirror(Folder), .. CheckLetters(Folder)];
         }
         finally
         {
@@ -90,5 +90,16 @@ static class ToolCheck
         File.Delete($"{From}/Meshes/tree.asset");
         Check("Meshes/Rock.asset");
         return Wrong;
+    }
+
+    /** Ninja finds the files of a project whose folder has letters of any language in its name */
+    static List<string> CheckLetters(string Folder)
+    {
+        string Place = $"{Folder}/José Жук", Source = $"{Place}/Rock.txt";
+        Files.WriteIfChanged(Source, "Rock");
+        Files.WriteIfChanged($"{Place}/build.ninja", $"rule copy\n  command = cmd /c copy /y \"{Source.Replace('/', '\\')}\" Copy.txt\nbuild Copy.txt: copy {NinjaFile.EscapePath(Source)}\n");
+        List<string> Lines = [];
+        int Ended = Toolchain.Run("ninja", ["-C", Place], Folder, Lines.Add);
+        return Ended == 0 && File.Exists($"{Place}/Copy.txt") ? [] : [$"A build in {Place} ended with {Ended}:", .. Lines];
     }
 }

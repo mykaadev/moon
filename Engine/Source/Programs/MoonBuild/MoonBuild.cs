@@ -35,6 +35,7 @@ static class MoonBuild
             }
             if (Arguments is ["check"])
             {
+                Toolchain.PrepareNinja(EngineFolder);
                 List<string> Wrong = ToolCheck.Run();
                 Wrong.ForEach(Console.Error.WriteLine);
                 return Wrong.Count == 0 ? 0 : 1;
@@ -137,6 +138,7 @@ static class MoonBuild
         {
             Clean(ProjectFolder ?? EngineFolder);
         }
+        Toolchain.PrepareNinja(EngineFolder);
         SourceTree Engine = new(EngineFolder, null, Chosen);
         Programs.Add(Engine);
         NinjaFile.Write(Engine, Version);

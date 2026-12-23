@@ -203,5 +203,5 @@ class NinjaFile
 
     /** Text as Ninja reads it in a setting, and a path as it reads it in a list */
     static string Escape(string Text) => Text.Replace("$", "$$");
-    static string EscapePath(string Text) => Escape(Text).Replace(":", "$:").Replace(" ", "$ ");
+    public static string EscapePath(string Text) => Escape(Text).Replace(":", "$:").Replace(" ", "$ ");
 }
