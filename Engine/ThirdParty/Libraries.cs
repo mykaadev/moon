@@ -8,15 +8,13 @@ class SDL3 : Library
     string[] Sources =
     [
         "src/*.c", "src/atomic/*.c", "src/audio/*.c", "src/audio/directsound/*.c", "src/audio/disk/*.c", "src/audio/dummy/*.c", "src/audio/wasapi/*.c",
-        "src/camera/*.c", "src/camera/dummy/*.c", "src/camera/mediafoundation/*.c", "src/core/*.c", "src/core/windows/*.c*", "src/cpuinfo/*.c",
+        "src/camera/*.c", "src/core/*.c", "src/core/windows/*.c*", "src/cpuinfo/*.c",
         "src/dialog/*.c", "src/dialog/windows/*.c", "src/dynapi/*.c", "src/events/*.c", "src/filesystem/*.c", "src/filesystem/windows/*.c",
-        "src/gpu/*.c", "src/gpu/d3d12/*.c", "src/gpu/vulkan/*.c", "src/haptic/*.c", "src/haptic/hidapi/*.c", "src/haptic/windows/*.c", "src/hidapi/*.c",
+        "src/gpu/*.c", "src/haptic/*.c", "src/haptic/hidapi/*.c", "src/haptic/windows/*.c", "src/hidapi/*.c",
         "src/io/*.c", "src/io/generic/*.c", "src/io/windows/*.c", "src/joystick/*.c", "src/joystick/hidapi/*.c", "src/joystick/virtual/*.c",
         "src/joystick/windows/*.c*", "src/libm/*.c", "src/loadso/windows/*.c", "src/locale/*.c", "src/locale/windows/*.c", "src/main/*.c",
         "src/main/generic/*.c", "src/main/windows/*.c", "src/misc/*.c", "src/misc/windows/*.c", "src/power/*.c", "src/power/windows/*.c",
-        "src/process/*.c", "src/process/windows/*.c", "src/render/*.c", "src/render/direct3d/*.c", "src/render/direct3d11/*.c",
-        "src/render/direct3d12/SDL_render_d3d12.c", "src/render/direct3d12/SDL_shaders_d3d12.c", "src/render/gpu/*.c", "src/render/opengl/*.c",
-        "src/render/opengles2/*.c", "src/render/software/*.c", "src/render/vulkan/*.c", "src/sensor/*.c", "src/sensor/windows/*.c", "src/stdlib/*.c",
+        "src/process/*.c", "src/process/windows/*.c", "src/render/*.c", "src/sensor/*.c", "src/sensor/windows/*.c", "src/stdlib/*.c",
         "src/storage/*.c", "src/storage/generic/*.c", "src/storage/steam/*.c", "src/thread/*.c", "src/thread/generic/SDL_syscond.c",
         "src/thread/generic/SDL_sysrwlock.c", "src/thread/windows/*.c", "src/time/*.c", "src/time/windows/*.c", "src/timer/*.c", "src/timer/windows/*.c",
         "src/tray/*.c", "src/tray/windows/*.c", "src/video/*.c", "src/video/dummy/*.c", "src/video/offscreen/*.c", "src/video/windows/*.c*",
@@ -24,8 +22,11 @@ class SDL3 : Library
     ];
     string[] Include = ["include"];
     string[] PrivateInclude = ["../../../ThirdParty/SDL3", "src"];
+
+    // The engine draws with Vulkan itself and opens no camera, so SDL's own ways to draw and its cameras are left out
     string[] PrivateDefines =
     [
+        "SDL_RENDER_DISABLED", "SDL_GPU_DISABLED", "SDL_CAMERA_DISABLED",
         "SDL_BUILD_MAJOR_VERSION=3", "SDL_BUILD_MINOR_VERSION=4", "SDL_BUILD_MICRO_VERSION=20", "SDL_STATIC_LIB", "USING_GENERATED_CONFIG_H",
     ];
     string[] Flags = ["-fno-strict-aliasing", "-idirafter", "{Folder}/src/video/khronos"];
