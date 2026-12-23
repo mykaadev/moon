@@ -393,11 +393,6 @@ void FOutliner::EndRename(FOutlinerData& Data, MEditor& Editor, FStringView Name
     }
 }
 
-TArray<FSceneChoice> FOutliner::GetScenes(MEditor& Editor)
-{
-    return FSceneDialogs::GetScenes(Editor);
-}
-
 FString FOutliner::DescribeScenes(TArrayView<const FSceneChoice> Scenes)
 {
     return FString::Format("{} in Content/Scenes", FString::FormatCount(Scenes.Num(), "scene", "scenes"));
@@ -419,14 +414,4 @@ void FOutliner::OpenScene(MEditor& Editor, FAssetId Scene)
     {
         FSceneDialogs::Open(Editor, Scene.ToString());
     }
-}
-
-void FOutliner::NewScene(MEditor& Editor)
-{
-    FSceneDialogs::New(Editor);
-}
-
-void FOutliner::SaveSceneAs(MEditor& Editor)
-{
-    FSceneDialogs::ShowSaveAs(Editor);
 }

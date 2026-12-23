@@ -151,9 +151,6 @@ public: // Functions
 
     // The Scenes panel
 
-    /** The project's scenes, the open one marked */
-    [[nodiscard]] static TArray<FSceneChoice> GetScenes(class MEditor& Editor);
-
     /** The line over the scenes, such as "2 scenes in Content/Scenes" */
     [[nodiscard]] static FString DescribeScenes(TArrayView<const FSceneChoice> Scenes);
 
@@ -165,10 +162,4 @@ public: // Functions
 
     /** Opens the scene Scene, asking first when work would be lost */
     static void OpenScene(class MEditor& Editor, FAssetId Scene);
-
-    /** Starts a new scene, asking first when work would be lost */
-    static void NewScene(class MEditor& Editor);
-
-    /** Asks for a new name and saves the open scene under it */
-    static void SaveSceneAs(class MEditor& Editor);
 };

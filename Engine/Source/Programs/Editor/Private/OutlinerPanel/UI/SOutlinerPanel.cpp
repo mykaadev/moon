@@ -6,6 +6,7 @@
 #include "Menus/UI/SMenuList.h"
 #include "OutlinerPanel/Library/FOutliner.h"
 #include "Panels/FEditorPanels.h"
+#include "SceneDialogs/Library/FSceneDialogs.h"
 #include "UI/Widgets/SUI.h"
 
 // The ids of the panels and of their menus
@@ -362,7 +363,7 @@ void SOutlinerPanel::DrawRenameField(MEntity Entity)
 void SOutlinerPanel::DrawScenes()
 {
     // The project's scenes: the open one marked; a click opens one
-    const TArray<FSceneChoice> Scenes = FOutliner::GetScenes(Editor);
+    const TArray<FSceneChoice> Scenes = FSceneDialogs::GetScenes(Editor);
     const bool bCanChange = FOutliner::CanChangeScene(Editor);
     SUI::TextInFont(FOutliner::DescribeScenes(Scenes), EUIFont::Small, EUITone::Faint);
     for (const FSceneChoice& Scene : Scenes)
@@ -381,13 +382,13 @@ void SOutlinerPanel::DrawScenes()
     SUI::Space(4.0f);
     if (SUI::Button("New Scene", EUIButton::Ghost, EUIIcon::Plus))
     {
-        FOutliner::NewScene(Editor);
+        FSceneDialogs::New(Editor);
     }
     SUI::Tooltip("New Scene (Ctrl N)\nStarts an empty scene, and asks first when work would be lost.");
     SUI::SameLine();
     if (SUI::Button("Save Scene As\xE2\x80\xA6", EUIButton::Ghost))
     {
-        FOutliner::SaveSceneAs(Editor);
+        FSceneDialogs::ShowSaveAs(Editor);
     }
     SUI::Tooltip("Save Scene As\nAsks for a new name and saves the open scene under it.");
 }
