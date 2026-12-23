@@ -36,8 +36,11 @@ private:
     /** The instance roots of Prefab in the scene, by name */
     [[nodiscard]] static TArray<class MEntity> FindInstances(class MEditor& Editor, FAssetId Prefab);
 
-    /** The other scenes that hold instances of the key's prefab, looked up again */
-    static void RefreshOtherScenes(FPrefabInstancesData& Data, class MEditor& Editor, const struct FPrefabInstancesKey& Key);
+    /** What the instances in the other scenes depend on now */
+    [[nodiscard]] static struct FPrefabScenesKey MakeScenesKey(class MEditor& Editor);
+
+    /** Looks up the other scenes that hold instances of the key's prefab, unless Key is still the same */
+    static void RefreshOtherScenes(FPrefabInstancesData& Data, class MEditor& Editor, const struct FPrefabScenesKey& Key);
 
     /** The overrides of the instance at Index in the open scene; nothing when there is none */
     [[nodiscard]] static TArray<struct FPrefabOverride> GetOverrides(class MEditor& Editor, int32 Index);

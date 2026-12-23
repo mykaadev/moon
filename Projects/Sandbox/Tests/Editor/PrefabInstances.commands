@@ -1,0 +1,24 @@
+# The Prefab Instances panel follows the scene: the open row of an instance shows the value that a command overrides, and
+# its button takes the prefab's value back. The test works in a folder of its own, which it deletes at the end
+scene.new
+entity.create Wagon --location=[0, 400, 100]
+component.add --entity=Wagon --component=PointLight
+prefab.create Wagon --folder=Content/Trial
+select Wagon
+panel.show --panel=Scene.PrefabInstances --dock=Bottom
+script.wait --frames=10
+script.expect --front=Scene.PrefabInstances
+# A click opens the row while nothing is overridden
+script.mouse --panel=Scene.PrefabInstances --at=100,74
+script.wait --frames=4
+property.set --entity=Wagon --path=PointLight.Intensity --value=250
+script.wait --frames=4
+script.expect --entity=Wagon --path=PointLight.Intensity --value=250.0
+capture.screenshot --file=PrefabInstances/Override.png --panel=Scene.PrefabInstances
+# Revert to Prefab, in the row under the instance
+script.mouse --panel=Scene.PrefabInstances --at=530,97
+script.wait --frames=4
+script.expect --entity=Wagon --path=PointLight.Intensity --value=100.0
+folder.delete --folder=Content/Trial --force
+script.wait --frames=10
+script.expect --asset=Trial/Wagon --missing
