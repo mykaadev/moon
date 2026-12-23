@@ -33,28 +33,6 @@ TArray<FPropertyColumnView> FProperties::BuildColumns(TArrayView<const FProperty
     return Columns;
 }
 
-int32 FProperties::CountChanged(const FStructInfo& Struct, const void* Object, const void* Base)
-{
-    int32 Count = 0;
-    for (const FPropertyInfo& Property : Struct.Properties)
-    {
-        if (!Property.bVisible)
-        {
-            continue;
-        }
-        if (Property.Type == EPropertyType::Struct)
-        {
-            Count += CountChanged(*Property.Struct, Property.GetAddress(const_cast<void*>(Object)),
-                Base != nullptr ? Property.GetAddress(const_cast<void*>(Base)) : nullptr);
-        }
-        else
-        {
-            Count += FPropertiesSteps::IsUnchanged(Struct, Property, Object, Base) ? 0 : 1;
-        }
-    }
-    return Count;
-}
-
 bool FProperties::HasShown(const FStructInfo& Struct, const void* Object, const FPropertyGridContext& Context)
 {
     for (const FPropertyInfo& Property : Struct.Properties)

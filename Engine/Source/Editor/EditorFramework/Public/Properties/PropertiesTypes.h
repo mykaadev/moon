@@ -115,7 +115,7 @@ struct FPropertyRowView final
     /** The label's tooltip */
     FString Tooltip;
 
-    /** True when the value differs from its default, or from the prefab's */
+    /** True when the value differs from its default, or from the prefab's; a struct leaves it to the rows under it */
     bool bChanged = false;
 
     /** The path from the drawn struct, such as "Local.Location" */

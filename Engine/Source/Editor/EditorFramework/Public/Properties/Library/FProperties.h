@@ -16,9 +16,6 @@ public: // Functions
     /** A column for each property that the types of Rows have; one that two types share comes once */
     [[nodiscard]] static TArray<FPropertyColumnView> BuildColumns(TArrayView<const FPropertyTableRow> Rows);
 
-    /** How many visible values in Object differ from their defaults, or from Base's */
-    [[nodiscard]] static int32 CountChanged(const FStructInfo& Struct, const void* Object, const void* Base = nullptr);
-
     /** True when at least one property of Object shows with Context's search and filter */
     [[nodiscard]] static bool HasShown(const FStructInfo& Struct, const void* Object, const FPropertyGridContext& Context);
 

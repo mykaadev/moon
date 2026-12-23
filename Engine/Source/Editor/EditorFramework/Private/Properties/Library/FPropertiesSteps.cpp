@@ -233,7 +233,6 @@ void FPropertiesSteps::AddElementRows(TArray<FPropertyRowView>& Rows, FStringVie
     // A struct element compares its values with its type's defaults
     Row.Type = EPropertyRow::Struct;
     Row.Text = List.Element.Struct->DisplayName;
-    Row.bChanged = FProperties::CountChanged(*List.Element.Struct, Element) > 0;
     const FString InnerPrefix = FString::Format("{}.", Row.Path);
     const FString InnerId = Row.Id;
     Rows.Add(MoveTemp(Row));
@@ -246,7 +245,6 @@ void FPropertiesSteps::AddStructRows(
     const FPropertyInfo& Property = *Row.Property;
     const FPropertyGridContext Inner = MakeInnerContext(Property, Context);
     Row.Type = EPropertyRow::Struct;
-    Row.bChanged = FProperties::CountChanged(*Property.Struct, Row.Value, Inner.Base) > 0;
     Row.Text = Property.Struct->DisplayName;
     const FString InnerPrefix = FString::Format("{}.", Row.Path);
     const FString InnerId = Row.Id;
