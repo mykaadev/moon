@@ -1,7 +1,9 @@
 #include "EditorRegistries/MAssetEditors.h"
 #include "EditorRegistries/MAssetValues.h"
 #include "EditorRegistries/MComponentEditors.h"
+#include "EditorRegistries/MEditorModes.h"
 #include "EditorRegistries/MEditorTools.h"
+#include "EditorRegistries/MGroundFinders.h"
 #include "EditorRegistries/MPropertyOptions.h"
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
@@ -17,6 +19,8 @@ public: // Functions
         Registries.AddRegistry<MComponentEditors>();
         Registries.AddRegistry<MPropertyOptions>();
         Registries.AddRegistry<MEditorTools>();
+        Registries.AddRegistry<MEditorModes>();
+        Registries.AddRegistry<MGroundFinders>();
     }
 };
 

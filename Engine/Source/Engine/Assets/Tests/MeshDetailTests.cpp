@@ -2,7 +2,7 @@
 
 #include <doctest/doctest.h>
 
-TEST_CASE("A level of detail is as simple as the pixels of a view allow")
+TEST_CASE("Detail is as simple as the pixels of a view allow")
 {
     // A pixel covers a centimeter 1000 centimeters away
     const TArray<float> Errors = {0.0f, 1.0f, 4.0f};

@@ -44,7 +44,7 @@ struct FUIPanelDesc final
     /** The icon in menus */
     EUIIcon Icon = EUIIcon::None;
 
-    /** Where the panel docks when open by default, or on Reset to Default Place; other panels open floating */
+    /** Where the panel docks when open by default, when bDocksWhenOpened, or on Reset to Default Place; others open floating */
     EUIDock DefaultDock = EUIDock::Right;
 
     /** The size, in design pixels, of the panel the first time it floats */
@@ -52,6 +52,9 @@ struct FUIPanelDesc final
 
     /** True when the panel is open the first time a user sees it */
     bool bOpenByDefault = false;
+
+    /** True for a panel that opens at DefaultDock the first time, not floating */
+    bool bDocksWhenOpened = false;
 
     /** False for a panel that must stay open, such as the scene viewport of an editor */
     bool bCanClose = true;

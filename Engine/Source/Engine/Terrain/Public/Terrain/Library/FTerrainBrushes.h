@@ -24,6 +24,9 @@ public: // Functions
     /** The direction the ground within Radius of Center faces on average */
     [[nodiscard]] static FVector GetNormal(const FTerrainGround& Ground, const FVector& Center, float Radius);
 
+    /** How much of ground that faces Normal lies within Slope degrees, from 0 to 1 */
+    [[nodiscard]] static float GetSlopeShare(FVector2 Slope, const FVector& Normal);
+
     /** The name of Kind, as commands and people write it */
     [[nodiscard]] static FStringView GetName(ETerrainBrush Kind);
 
@@ -32,8 +35,9 @@ public: // Functions
 
 public: // Variables
     /** Every kind of brush, in the order people see them */
-    static constexpr TStaticArray<ETerrainBrush, 6> Kinds = {ETerrainBrush::Raise, ETerrainBrush::Lower,
-        ETerrainBrush::Smooth, ETerrainBrush::Flatten, ETerrainBrush::Noise, ETerrainBrush::Erase};
+    static constexpr TStaticArray<ETerrainBrush, 8> Kinds = {ETerrainBrush::Raise, ETerrainBrush::Lower,
+        ETerrainBrush::Smooth, ETerrainBrush::Flatten, ETerrainBrush::Noise, ETerrainBrush::Erase,
+        ETerrainBrush::Paint, ETerrainBrush::Unpaint};
 
 private: // Types
     /** The samples that a brush works on */
@@ -52,6 +56,10 @@ private: // Types
 private: // Functions
     /** The samples of Ground under Brush at Center */
     [[nodiscard]] static FWork Gather(const FTerrainGround& Ground, const FTerrainBrush& Brush, const FVector& Center);
+
+    /** Paints Sculpt, or takes its paint off, under Brush for Stamp's time */
+    static void Paint(const FTerrainGround& Ground, const FTerrainBrush& Brush, const FTerrainStamp& Stamp,
+        const FWork& Work, FTerrainSculpt& Sculpt);
 
     /** Moves Work's points toward the middle of the samples Step away on each side */
     static void Smooth(FWork& Work, const FTerrainGround& Ground, int32 Step, float Rate);

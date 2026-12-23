@@ -22,7 +22,7 @@ public: // Functions
     /** The texture of the image asset Id, loaded now if it is not loaded yet */
     [[nodiscard]] TResult<TSharedPtr<class MTexture>> LoadTexture(FAssetId Id);
 
-    /** Starts loading texture Id on a worker, unless loaded, loading or failed */
+    /** Starts loading texture Id on a worker, unless loaded, loading or failed; one made in code is ready at once */
     void RequestTexture(FAssetId Id);
 
     /** The texture Id when it is loaded, else null */
@@ -139,6 +139,12 @@ private: // Types
     };
 
 private: // Functions
+    /** Makes the image Id the texture for Use when it was made in code; false for the image of a file */
+    bool TakeCodeImage(FAssetId Id, ETextureUse Use);
+
+    /** Shows what changed in the images made in code */
+    void ShowImageChanges();
+
     /** Turns the images that workers decoded into textures */
     void FinishTextures();
 
@@ -182,7 +188,7 @@ private: // Functions
     /** Notes why Loaded cannot be drawn; true when it was drawn until now */
     static bool FailMaterial(FLoadedMaterial& Loaded, FStringView Error);
 
-    /** Reads the image Id again for the materials that show it */
+    /** Reads the image Id again for the materials that show it, those that meshes made in code bring along too */
     void ReloadMaterialImage(FAssetId Id);
 
 private: // Variables

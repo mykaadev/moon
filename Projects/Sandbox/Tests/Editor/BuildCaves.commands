@@ -1,0 +1,93 @@
+# A tunnel through a hill, a cave, an arch and a cellar with the mouse alone. They keep their place in the order and undo
+scene.new
+script.wait --frames=5
+mode.terrain
+script.wait --frames=10
+script.mouse --panel=Scene.Terrain --at=68,160
+script.wait --frames=6
+script.wait --frames=200
+script.key Alt --down
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=566,366 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=566,366 --do=down
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=566,374 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=566,382 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=566,390 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=566,398 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=566,406 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=566,414 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=566,422 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=566,430 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=566,430 --do=up
+script.wait --frames=8
+script.key Alt --up
+script.wait --frames=30
+script.mouse --panel=Scene.Viewport --at=566,366 --wheel=9
+script.wait --frames=40
+script.mouse --panel=Scene.Terrain --at=101,44
+script.wait --frames=6
+script.mouse --panel=Scene.Terrain --at=25,117
+script.wait --frames=6
+script.mouse --panel=Scene.Viewport --at=560,330 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=560,330
+script.wait --frames=8
+script.wait --frames=60
+script.expect --selected=Hill
+# A tunnel goes from point to point, and the ground around it opens
+script.mouse --panel=Scene.Terrain --at=25,185
+script.wait --frames=6
+script.mouse --panel=Scene.Viewport --at=480,400 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=480,400
+script.wait --frames=8
+script.mouse --panel=Scene.Viewport --at=680,330 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=680,330
+script.wait --frames=8
+script.key Enter
+script.wait --frames=60
+script.expect --selected=Tunnel
+script.expect --entity=Tunnel --path=TerrainVolume.Shape.Height --value=400.0
+script.mouse --panel=Scene.Terrain --at=63,185
+script.wait --frames=6
+script.mouse --panel=Scene.Viewport --at=560,390 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=560,390
+script.wait --frames=8
+script.wait --frames=60
+script.expect --selected=Cave
+script.mouse --panel=Scene.Terrain --at=101,185
+script.wait --frames=6
+script.mouse --panel=Scene.Viewport --at=330,420 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=330,420
+script.wait --frames=8
+script.wait --frames=60
+script.expect --selected=Arch
+script.mouse --panel=Scene.Terrain --at=139,185
+script.wait --frames=6
+script.mouse --panel=Scene.Viewport --at=780,450 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=780,450
+script.wait --frames=8
+script.wait --frames=60
+script.expect --selected=Cellar
+script.wait --frames=30
+capture.screenshot --file=BuildCaves/Caves.png --panel=window
+edit.undo
+script.wait --frames=30
+script.expect --entity=Cellar --missing
+edit.redo
+script.wait --frames=30
+script.expect --entity=Cellar

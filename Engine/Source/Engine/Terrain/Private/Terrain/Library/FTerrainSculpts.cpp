@@ -2,10 +2,12 @@
 
 #include "Binary/Library/FBinary.h"
 #include "Misc/Library/FHash.h"
+#include "Terrain/Library/FTerrainPaints.h"
 
-/** The first number of a sculpt's file, and the version of what follows */
+/** The first number of a sculpt's file, the version of what follows, and the last version without paint */
 static constexpr uint32 SculptMark = 0x54434C53;
-static constexpr int32 SculptVersion = 1;
+static constexpr int32 SculptVersion = 2;
+static constexpr int32 UnpaintedVersion = 1;
 
 /** The most samples a file can have along a side */
 static constexpr int32 MostSamples = 32769;
@@ -65,6 +67,16 @@ void FTerrainSculpts::Write(FTerrainSculpt& Sculpt, const FTerrainRect& Rect, TA
     });
 }
 
+void FTerrainSculpts::SetTile(FTerrainSculpt& Sculpt, int32 Index, TArray<FVector> Offsets)
+{
+    const TSharedPtr<const FTerrainTile> Made = MakeTile(MoveTemp(Offsets));
+    TSharedPtr<const FTerrainTile>& Tile = Sculpt.Tiles[Index];
+    if (!Made.IsValid() || !Tile.IsValid() || Tile->Key != Made->Key)
+    {
+        Tile = Made;
+    }
+}
+
 TSharedPtr<const FTerrainTile> FTerrainSculpts::MakeTile(TArray<FVector> Offsets)
 {
     float ReachSquared = 0.0f;
@@ -112,6 +124,20 @@ uint64 FTerrainSculpts::GetKey(uint64 Seed, const FTerrainSculpt& Sculpt, const 
 
 uint64 FTerrainSculpts::GetKey(const FTerrainSculpt& Sculpt)
 {
+    const uint64 Paint = FTerrainPaints::GetKey(Sculpt);
+    return Paint == 0 ? GetShapeKey(Sculpt) : HashCombine(GetShapeKey(Sculpt), Paint);
+}
+
+bool FTerrainSculpts::HasMoved(const FTerrainSculpt& Sculpt)
+{
+    return Sculpt.Tiles.ContainsByPredicate([](const TSharedPtr<const FTerrainTile>& Tile)
+    {
+        return Tile.IsValid();
+    });
+}
+
+uint64 FTerrainSculpts::GetShapeKey(const FTerrainSculpt& Sculpt)
+{
     FTerrainRect Whole;
     Whole.Columns = Sculpt.Columns;
     Whole.Rows = Sculpt.Rows;
@@ -158,7 +184,54 @@ TArray<uint8> FTerrainSculpts::ToBytes(const FTerrainSculpt& Sculpt)
             }
         }
     }
+    int32 Painted = 0;
+    for (const TSharedPtr<const FTerrainPaintTile>& Tile : Sculpt.PaintTiles)
+    {
+        Painted += Tile.IsValid() ? 1 : 0;
+    }
+    FBinary::Write(Bytes, Painted);
+    for (int32 Index = 0; Index < Sculpt.PaintTiles.Num(); ++Index)
+    {
+        if (const FTerrainPaintTile* const Tile = Sculpt.PaintTiles[Index].Get())
+        {
+            FBinary::Write(Bytes, Index);
+            FBinary::Write(Bytes, Tile->Surfaces);
+            Bytes.Append(Tile->Weights);
+        }
+    }
     return Bytes;
+}
+
+/** Reads the painted tiles of a file into Sculpt; false when the data ends early or makes no sense */
+static bool ReadPaint(FBinary::FReader& Reader, FTerrainSculpt& Sculpt)
+{
+    static constexpr int32 Samples = FTerrainTile::Side * FTerrainTile::Side;
+    int32 Count = 0;
+    if (!FBinary::Read(Reader, Count))
+    {
+        return false;
+    }
+    for (int32 Read = 0; Read < Count; ++Read)
+    {
+        int32 Index = 0;
+        uint32 Surfaces = 0;
+        if (!FBinary::Read(Reader, Index) || !Sculpt.PaintTiles.IsValidIndex(Index) || !FBinary::Read(Reader, Surfaces)
+            || Surfaces >> FTerrainPaints::MaxSurfaces != 0)
+        {
+            return false;
+        }
+        TArray<uint8> Weights;
+        Weights.SetNum(FTerrainPaints::MaxSurfaces * Samples);
+        for (int32 Surface = 0; Surface < FTerrainPaints::MaxSurfaces; ++Surface)
+        {
+            if ((Surfaces >> Surface & 1u) != 0 && !Reader.Take(&Weights[Surface * Samples], Samples))
+            {
+                return false;
+            }
+        }
+        Sculpt.PaintTiles[Index] = FTerrainPaints::MakeTile(Weights);
+    }
+    return true;
 }
 
 TResult<FTerrainSculpt> FTerrainSculpts::FromBytes(TArrayView<const uint8> Bytes)
@@ -172,7 +245,7 @@ TResult<FTerrainSculpt> FTerrainSculpts::FromBytes(TArrayView<const uint8> Bytes
     {
         return MakeError("The file is not a terrain sculpt.");
     }
-    if (Version != SculptVersion)
+    if (Version != SculptVersion && Version != UnpaintedVersion)
     {
         return MakeError("The terrain sculpt has format {}, and this engine reads format {}.", Version, SculptVersion);
     }
@@ -205,6 +278,10 @@ TResult<FTerrainSculpt> FTerrainSculpts::FromBytes(TArrayView<const uint8> Bytes
             }
         }
         Sculpt.Tiles[Index] = MakeTile(MoveTemp(Offsets));
+    }
+    if (Version != UnpaintedVersion && !ReadPaint(Reader, Sculpt))
+    {
+        return MakeError("{}", Damaged);
     }
     return Sculpt;
 }

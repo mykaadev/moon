@@ -11,6 +11,7 @@
 #include "Rendering/Vulkan/Library/FVulkanNight.h"
 #include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
+#include "Rendering/Vulkan/Library/FVulkanSeeThrough.h"
 #include "Rendering/Vulkan/Library/FVulkanShadows.h"
 #include "Rendering/Vulkan/Library/FVulkanSky.h"
 #include "Rendering/Vulkan/Library/FVulkanVisibility.h"
@@ -61,6 +62,7 @@ void FVulkanMeshPass::WriteConstants(FVulkanScenePass& Pass, const FVulkanShadow
     FVulkanNight::WriteConstants(Pass, Constants);
     FVulkanClouds::WriteConstants(Pass, Constants.Clouds);
     FVulkanAntiAliasing::WriteConstants(Pass, Constants);
+    FVulkanSeeThrough::WriteConstants(Pass, Constants);
     FVulkanBuffer& Buffer = *Pass.GetSlot().Constants;
     std::memcpy(Buffer.Mapped, &Constants, sizeof(Constants));
     Pass.Device->FlushBuffer(Buffer);
@@ -101,13 +103,13 @@ EScenePipeline FVulkanMeshPass::GetPipeline(ESceneViewMode Mode)
     case ESceneViewMode::ShadowUpdates:
     case ESceneViewMode::ShadowPages:
     case ESceneViewMode::Moved:
-    case ESceneViewMode::Lod:
+    case ESceneViewMode::ClusterLevels:
     case ESceneViewMode::Uploaded:
     case ESceneViewMode::Occlusion:
     case ESceneViewMode::LightCells:
     case ESceneViewMode::Clusters:
     case ESceneViewMode::ClusterCull:
-    case ESceneViewMode::LodError:
+    case ESceneViewMode::DetailError:
     case ESceneViewMode::ClusterBlocks:
     case ESceneViewMode::Velocity:
     case ESceneViewMode::Triangles:
@@ -143,12 +145,25 @@ FMeshConstants FVulkanMeshPass::MakeConstants(const FVulkanScenePass& Pass, cons
     return Constants;
 }
 
+void FVulkanMeshPass::AddDrawAccesses(const FVulkanScenePass& Pass, TArrayView<FGpuAccess> Accesses, int32& Count)
+{
+    if (!Pass.Batches.IsEmpty())
+    {
+        Accesses[Count++] = FGpuAccess(*Pass.GetSlot().DrawCommands, EGpuUse::IndirectRead);
+        Accesses[Count++] = FGpuAccess(*Pass.GetSlot().Visible, EGpuUse::ShaderRead);
+        Accesses[Count++] = FGpuAccess(*Pass.Gpu->Primitives, EGpuUse::ShaderRead);
+        Accesses[Count++] = FGpuAccess(*Pass.Gpu->Sections, EGpuUse::ShaderRead);
+        Accesses[Count++] = FGpuAccess(*Pass.Gpu->LastPrimitives, EGpuUse::ShaderRead);
+        FVulkanClusters::AddAccesses(Pass, Accesses, Count);
+    }
+    FVulkanShadows::AddReadAccesses(Pass, Accesses, Count);
+}
+
 void FVulkanMeshPass::RecordPass(FVulkanScenePass& Pass, const FCullConstants& Cull, int32 MeshPass)
 {
     const VkCommandBuffer Commands = Pass.Commands;
     const FVulkanViewState& State = *Pass.State;
     const FVulkanSceneImages& Images = *Pass.Images;
-    const FVulkanGpuScene& Gpu = *Pass.Gpu;
     const bool bDraws = !Pass.Batches.IsEmpty();
     const bool bShown = FVulkanVisibility::IsUsed(Pass);
     FVulkanImage& Target = bShown ? *Images.Shown : *Images.Light;
@@ -158,16 +173,7 @@ void FVulkanMeshPass::RecordPass(FVulkanScenePass& Pass, const FCullConstants& C
         FGpuAccess(*State.Exposure, EGpuUse::ShaderRead),
     };
     int32 AccessCount = 3;
-    if (bDraws)
-    {
-        Accesses[AccessCount++] = FGpuAccess(*Pass.GetSlot().DrawCommands, EGpuUse::IndirectRead);
-        Accesses[AccessCount++] = FGpuAccess(*Pass.GetSlot().Visible, EGpuUse::ShaderRead);
-        Accesses[AccessCount++] = FGpuAccess(*Gpu.Primitives, EGpuUse::ShaderRead);
-        Accesses[AccessCount++] = FGpuAccess(*Gpu.Sections, EGpuUse::ShaderRead);
-        Accesses[AccessCount++] = FGpuAccess(*Gpu.LastPrimitives, EGpuUse::ShaderRead);
-        FVulkanClusters::AddAccesses(Pass, Accesses, AccessCount);
-    }
-    FVulkanShadows::AddReadAccesses(Pass, Accesses, AccessCount);
+    AddDrawAccesses(Pass, Accesses, AccessCount);
     const bool bMoving = State.bSmoothed && !bShown;
     if (bMoving)
     {

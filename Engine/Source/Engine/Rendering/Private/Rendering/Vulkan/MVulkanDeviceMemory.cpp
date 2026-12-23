@@ -66,46 +66,6 @@ TUniquePtr<FVulkanImage> MVulkanDevice::MakeTarget(
     return Target;
 }
 
-TResult<void> MVulkanDevice::UploadImage(FVulkanImage& Image, const FImage& Source)
-{
-    // One region per size, each right after the last; block formats round up to whole blocks
-    const VkDeviceSize Bytes = static_cast<VkDeviceSize>(Source.Pixels.Num());
-    TArray<VkBufferImageCopy> Regions;
-    VkDeviceSize Offset = 0;
-    for (uint32 Level = 0; Level < Image.MipLevels && Level < 32; ++Level)
-    {
-        const uint32 Width = FMath::Max(Image.Extent.width >> Level, 1u);
-        const uint32 Height = FMath::Max(Image.Extent.height >> Level, 1u);
-        VkBufferImageCopy Region;
-        Region.bufferOffset = Offset;
-        Region.imageSubresource = VkImageSubresourceLayers(VK_IMAGE_ASPECT_COLOR_BIT, Level, 0, 1);
-        Region.imageExtent = VkExtent3D(Width, Height, 1);
-        Regions.Add(Region);
-        Offset += static_cast<VkDeviceSize>(
-            FImages::GetByteCount(static_cast<int32>(Width), static_cast<int32>(Height), 1, Source.Format));
-    }
-    if (Offset != Bytes || Regions.Num() != static_cast<int32>(Image.MipLevels))
-    {
-        return MakeError("{} bytes of {} do not fill the {} sizes of a {}x{} image.", Bytes,
-            FImages::GetFormatName(Source.Format), Image.MipLevels, Image.Extent.width, Image.Extent.height);
-    }
-
-    TResult<TUniquePtr<FVulkanBuffer>> Staging = CreateStagingBuffer(Bytes);
-    ENGINE_RETURN_IF_ERROR(Staging);
-    FVulkanBuffer& Copied = *Staging.GetValue();
-    std::memcpy(Copied.Mapped, Source.Pixels.GetData(), Source.Pixels.Num());
-    FlushBuffer(Copied);
-    const TResult<void> Result = SubmitNow([this, &Image, &Regions, &Copied](VkCommandBuffer Commands)
-    {
-        FVulkanBarriers::Use(Commands, CurrentFrame, FGpuAccess(Image, EGpuUse::TransferWrite));
-        vkCmdCopyBufferToImage(Commands, Copied.Buffer, Image.Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-            static_cast<uint32>(Regions.Num()), Regions.GetData());
-        FVulkanBarriers::Use(Commands, CurrentFrame, FGpuAccess(Image, EGpuUse::ShaderRead));
-    });
-    DestroyBuffer(Copied);
-    return Result;
-}
-
 uint64 MVulkanDevice::GetImageBytes(const FVulkanImage& Image) const
 {
     VmaAllocationInfo Allocation;
@@ -229,16 +189,7 @@ TResult<void> MVulkanDevice::Upload(TArrayView<const uint8> Data, TArrayView<con
     const TResult<void> Result = SubmitNow(
         [&Copied, Copies](VkCommandBuffer Commands)
     {
-        VkDeviceSize Start = 0;
-        for (const FVulkanCopy& Copy : Copies)
-        {
-            if (Copy.Size > 0)
-            {
-                const VkBufferCopy Region = VkBufferCopy(Start, Copy.TargetOffset, Copy.Size);
-                vkCmdCopyBuffer(Commands, Copied.Buffer, Copy.Target, 1, &Region);
-            }
-            Start += Copy.Size;
-        }
+        RecordRuns(Commands, Copied, Copies);
     });
     DestroyBuffer(Copied);
     return Result;

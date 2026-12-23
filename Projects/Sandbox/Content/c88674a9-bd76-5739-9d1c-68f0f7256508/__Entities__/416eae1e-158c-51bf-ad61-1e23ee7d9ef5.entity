@@ -1,0 +1,17 @@
+[Object]
+Id = "416eae1e-158c-51bf-ad61-1e23ee7d9ef5"
+Name = "Yard"
+Format = 1
+Parent = "191b5a74-6561-5cc9-ae67-9919d91405cc"
+
+[Components.Transform]
+Local.Location = [-7500.0, -8500.0, 350.0]
+
+[Components.TerrainModifier]
+Area = { Type = "Box", Size = [2600.0, 2600.0] }
+Actions = [
+    { Type = "Flatten" },
+    { Type = "Paint", Surface = 3, Ragged = 80.0 },
+]
+Falloff = 600.0
+Order = 4

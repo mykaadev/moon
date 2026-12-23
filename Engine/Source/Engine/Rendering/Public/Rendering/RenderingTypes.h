@@ -66,8 +66,8 @@ enum class ESceneViewMode : uint8
     /** The meshes that moved this step in red, over the others in gray */
     Moved,
 
-    /** The level of detail each cluster or mesh draws, from the full mesh through simpler and simpler */
-    Lod,
+    /** How often the triangles of each cluster were made simpler, from the full mesh on */
+    ClusterLevels,
 
     /** The meshes sent to the GPU this frame in orange, over the others in gray */
     Uploaded,
@@ -84,8 +84,8 @@ enum class ESceneViewMode : uint8
     /** The clusters the camera draws, and those it culls by why; for a camera with frozen culling */
     ClusterCull,
 
-    /** How many pixels each cluster or mesh strays from its full shape at the level of detail it draws */
-    LodError,
+    /** How many pixels each cluster strays from the full mesh */
+    DetailError,
 
     /** Each block of clusters, which culling can skip as one, in a color of its own */
     ClusterBlocks,
@@ -304,6 +304,12 @@ struct FSceneView final
 
     /** The nearest distance seen, in centimeters */
     float NearClip = 10.0f;
+
+    /** The time that waves go by, in seconds, from 0 to TimeAround */
+    float Time = 0.0f;
+
+    /** After this many seconds the time starts again at 0, with every wave where it began */
+    static constexpr float TimeAround = 4096.0f;
 
     /** The direction the sun's light travels */
     FVector SunDirection = FVector(0.0f, 0.0f, -1.0f);

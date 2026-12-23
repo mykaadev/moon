@@ -1,0 +1,214 @@
+#include "Terrain/Library/FTerrainPaints.h"
+
+#include "Images/Data/FImage.h"
+#include "Misc/Library/FHash.h"
+
+/** How many samples a tile has */
+static constexpr int32 TileSamples = FTerrainTile::Side * FTerrainTile::Side;
+
+void FTerrainPaints::Cover(
+    FTerrainSculpt& Sculpt, const FTerrainRect& Rect, int32 Surface, TArrayView<const float> Shares, uint64 Seed)
+{
+    if (Surface >= 0 && Surface < MaxSurfaces)
+    {
+        Blend(Sculpt, Rect, Surface, Shares, Seed);
+    }
+}
+
+void FTerrainPaints::Uncover(
+    FTerrainSculpt& Sculpt, const FTerrainRect& Rect, TArrayView<const float> Shares, uint64 Seed)
+{
+    Blend(Sculpt, Rect, IndexNone, Shares, Seed);
+}
+
+void FTerrainPaints::Blend(
+    FTerrainSculpt& Sculpt, const FTerrainRect& Rect, int32 Surface, TArrayView<const float> Shares, uint64 Seed)
+{
+    static constexpr int32 Side = FTerrainTile::Side;
+    if (Rect.IsEmpty() || !Sculpt.HasGrid())
+    {
+        return;
+    }
+    const int32 Across = Sculpt.GetTilesAcross();
+    const int32 FirstRow = FMath::Max(Rect.Row, 0);
+    const int32 FirstColumn = FMath::Max(Rect.Column, 0);
+    const int32 EndRow = FMath::Min(Rect.Row + Rect.Rows, Sculpt.Rows);
+    const int32 EndColumn = FMath::Min(Rect.Column + Rect.Columns, Sculpt.Columns);
+    for (int32 TileY = FirstRow / Side; TileY * Side < EndRow; ++TileY)
+    {
+        for (int32 TileX = FirstColumn / Side; TileX * Side < EndColumn; ++TileX)
+        {
+            // Every surface's weights side by side while they change, then only those that are left
+            TSharedPtr<const FTerrainPaintTile>& Tile = Sculpt.PaintTiles[TileY * Across + TileX];
+            TArray<uint8> Weights;
+            Weights.SetNum(MaxSurfaces * TileSamples);
+            for (int32 Each = 0; Each < MaxSurfaces && Tile.IsValid(); ++Each)
+            {
+                for (int32 Index = 0; Index < TileSamples && (Tile->Surfaces >> Each & 1u) != 0; ++Index)
+                {
+                    Weights[Each * TileSamples + Index] = Tile->GetWeight(Each, Index);
+                }
+            }
+            bool bChanged = false;
+            for (int32 Row = FMath::Max(TileY * Side, FirstRow); Row < FMath::Min((TileY + 1) * Side, EndRow); ++Row)
+            {
+                for (int32 Column = FMath::Max(TileX * Side, FirstColumn);
+                    Column < FMath::Min((TileX + 1) * Side, EndColumn); ++Column)
+                {
+                    const float Share =
+                        FMath::Clamp(Shares[(Row - Rect.Row) * Rect.Columns + Column - Rect.Column], 0.0f, 1.0f);
+                    if (Share <= 0.0f)
+                    {
+                        continue;
+                    }
+                    const int32 Index = (Row - TileY * Side) * Side + Column - TileX * Side;
+                    const uint64 Place = HashCombine(Seed, static_cast<uint64>(Row) << 32 | static_cast<uint32>(Column));
+                    int32 Others = 0;
+                    for (int32 Each = 0; Each < MaxSurfaces; ++Each)
+                    {
+                        uint8& Weight = Weights[Each * TileSamples + Index];
+                        if (Each == Surface || Weight == 0)
+                        {
+                            continue;
+                        }
+                        const int32 Lost = RoundByChance(static_cast<float>(Weight) * Share, Place);
+                        bChanged = bChanged || Lost > 0;
+                        Weight = static_cast<uint8>(static_cast<int32>(Weight) - Lost);
+                        Others += Weight;
+                    }
+                    if (Surface != IndexNone)
+                    {
+                        uint8& Weight = Weights[Surface * TileSamples + Index];
+                        const int32 Before = Weight;
+                        const int32 Gained = RoundByChance(static_cast<float>(255 - Before) * Share, Place);
+                        const int32 After = FMath::Min(Before + Gained, 255 - Others);
+                        bChanged = bChanged || After != Before;
+                        Weight = static_cast<uint8>(After);
+                    }
+                }
+            }
+            if (bChanged)
+            {
+                Tile = MakeTile(Weights);
+            }
+        }
+    }
+}
+
+TArray<uint8> FTerrainPaints::Read(const FTerrainSculpt& Sculpt, const FTerrainRect& Rect, int32 Surface)
+{
+    TArray<uint8> Weights;
+    Weights.Reserve(FMath::Max(Rect.Columns * Rect.Rows, 0));
+    for (int32 Row = Rect.Row; Row < Rect.Row + Rect.Rows; ++Row)
+    {
+        for (int32 Column = Rect.Column; Column < Rect.Column + Rect.Columns; ++Column)
+        {
+            Weights.Add(Sculpt.GetPaint(Surface, Column, Row));
+        }
+    }
+    return Weights;
+}
+
+int32 FTerrainPaints::FindSurface(const FTerrainSculpt& Sculpt, int32 Column, int32 Row)
+{
+    int32 Best = IndexNone;
+    int32 Most = 0;
+    int32 Sum = 0;
+    for (int32 Surface = 0; Surface < MaxSurfaces; ++Surface)
+    {
+        const int32 Weight = Sculpt.GetPaint(Surface, Column, Row);
+        Sum += Weight;
+        if (Weight > Most)
+        {
+            Most = Weight;
+            Best = Surface;
+        }
+    }
+    return Sum >= 128 ? Best : IndexNone;
+}
+
+bool FTerrainPaints::HasPaint(const FTerrainSculpt& Sculpt)
+{
+    return Sculpt.PaintTiles.ContainsByPredicate([](const TSharedPtr<const FTerrainPaintTile>& Tile)
+    {
+        return Tile.IsValid();
+    });
+}
+
+uint64 FTerrainPaints::GetKey(const FTerrainSculpt& Sculpt)
+{
+    uint64 Key = 0;
+    for (int32 Index = 0; Index < Sculpt.PaintTiles.Num(); ++Index)
+    {
+        if (Sculpt.PaintTiles[Index].IsValid())
+        {
+            Key = HashCombine(HashCombine(Key, static_cast<uint64>(Index)), Sculpt.PaintTiles[Index]->Key);
+        }
+    }
+    return Key;
+}
+
+FImage FTerrainPaints::MakeImage(const FTerrainSculpt& Sculpt, const FTerrainRect& Rect, int32 Group)
+{
+    FImage Image;
+    Image.Width = Rect.Columns;
+    Image.Height = Rect.Rows;
+    Image.Pixels.SetNum(Rect.Columns * Rect.Rows * 4);
+    for (int32 Row = 0; Row < Rect.Rows; ++Row)
+    {
+        for (int32 Column = 0; Column < Rect.Columns; ++Column)
+        {
+            for (int32 Channel = 0; Channel < 4; ++Channel)
+            {
+                Image.Pixels[(Row * Rect.Columns + Column) * 4 + Channel] =
+                    Sculpt.GetPaint(Group * 4 + Channel, Rect.Column + Column, Rect.Row + Row);
+            }
+        }
+    }
+    return Image;
+}
+
+void FTerrainPaints::SetTile(FTerrainSculpt& Sculpt, int32 Index, TArrayView<const uint8> Weights)
+{
+    const TSharedPtr<const FTerrainPaintTile> Made = MakeTile(Weights);
+    TSharedPtr<const FTerrainPaintTile>& Tile = Sculpt.PaintTiles[Index];
+    if (!Made.IsValid() || !Tile.IsValid() || Tile->Key != Made->Key)
+    {
+        Tile = Made;
+    }
+}
+
+TSharedPtr<const FTerrainPaintTile> FTerrainPaints::MakeTile(TArrayView<const uint8> Weights)
+{
+    const TSharedPtr<FTerrainPaintTile> Tile = MakeShared<FTerrainPaintTile>();
+    for (int32 Surface = 0; (Surface + 1) * TileSamples <= Weights.Num(); ++Surface)
+    {
+        const TArrayView<const uint8> Own(Weights.GetData() + Surface * TileSamples, TileSamples);
+        bool bAny = false;
+        for (const uint8 Weight : Own)
+        {
+            bAny = bAny || Weight != 0;
+        }
+        if (bAny)
+        {
+            Tile->Surfaces |= 1u << static_cast<uint32>(Surface);
+            for (const uint8 Weight : Own)
+            {
+                Tile->Weights.Add(Weight);
+            }
+        }
+    }
+    if (Tile->Surfaces == 0)
+    {
+        return {};
+    }
+    Tile->Key = FHash::Bytes(Tile->Surfaces, Tile->Weights);
+    return Tile;
+}
+
+int32 FTerrainPaints::RoundByChance(float Value, uint64 Seed)
+{
+    const float Whole = FMath::Floor(Value);
+    const float Chance = static_cast<float>(FHash::Bytes(Seed, {}) >> 40) / static_cast<float>(1 << 24);
+    return static_cast<int32>(Whole) + (Value - Whole > Chance ? 1 : 0);
+}

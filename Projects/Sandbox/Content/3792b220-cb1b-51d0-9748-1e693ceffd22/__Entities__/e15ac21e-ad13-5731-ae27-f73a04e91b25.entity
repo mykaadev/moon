@@ -1,0 +1,41 @@
+[Object]
+Id = "e15ac21e-ad13-5731-ae27-f73a04e91b25"
+Name = "Terrain"
+Format = 1
+Folder = "Ground"
+
+[Components.Transform]
+
+[Components.Terrain]
+Size = [30000.0, 30000.0]
+Resolution = 513
+
+[[Components.Terrain.Layers]]
+Name = "Grass"
+Color = "#5E7A3AFF"
+Roughness = 0.95
+
+[[Components.Terrain.Layers]]
+Name = "Rock"
+Color = "#77726CFF"
+Roughness = 0.8
+
+[[Components.Terrain.Layers]]
+Name = "Gravel"
+Color = "#A99A80FF"
+Roughness = 0.9
+
+[[Components.Terrain.Layers]]
+Name = "Sand"
+Color = "#C9B98AFF"
+Roughness = 0.95
+
+[[Components.Terrain.Layers]]
+Name = "Snow"
+Color = "#F2F5F8FF"
+Roughness = 0.6
+
+[[Components.Terrain.Layers]]
+Name = "Clay"
+Color = "#9B5A3CFF"
+Roughness = 0.85

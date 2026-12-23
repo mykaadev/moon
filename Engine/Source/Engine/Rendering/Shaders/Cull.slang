@@ -14,7 +14,7 @@ struct FCullConstants
     uint* Visible;
     FCullView* Views;
 
-    // By batch: its draw and its level's errors
+    // By batch: its draw and its clusters
     FBatchDraw* Draws;
 
     // Where culling counts what it lets through; null for no count
@@ -42,20 +42,6 @@ struct FCullConstants
 
 [[vk::push_constant]]
 ConstantBuffer<FCullConstants> Constants;
-
-// True when Batch holds the level that View shows of Primitive
-bool IsLevelShown(FCullView View, FPrimitive Primitive, FSection Section, FBatchDraw Batch, float4 Sphere)
-{
-    if (((Section.Lod >> 8) & 0xFFu) <= 1)
-    {
-        return true;
-    }
-    const float3 Axes = AxisLengths(Primitive);
-    const float LargestScale = sqrt(max(Axes.x, max(Axes.y, Axes.z)));
-    const float Distance = max(length(Sphere.xyz) - Sphere.w, 0.0);
-    const float Allowed = (View.LodBase + View.LodPerDistance * Distance) / max(LargestScale, 1e-6);
-    return !(Allowed < Batch.LodError || Allowed >= Batch.NextLodError);
-}
 
 // What occlusion culling's second pass finds about a placed mesh
 static const uint SeenNot = 0;
@@ -225,24 +211,14 @@ void CullSection(uint Index, uint SeenBy)
     }
     FOcclusion* Occlusion = Constants.Occlusion;
     const FBatchDraw Batch = Constants.Draws[Section.Batch];
-    const bool bSelene = (Primitive.Flags & InstanceKeepsRoundEdges) == 0;
-    const bool bClusters = bSelene && Batch.ClusterCount > 0;
 
-    // The clusters of the full mesh show every level, so levels made by hand are left out
-    if (bSelene && (Batch.ClusterFlags & ClusterReplaced) != 0)
-    {
-        return;
-    }
+    // A cube that keeps its round edges is stretched where it is drawn, out of the spheres of its clusters
+    const bool bClusters = (Primitive.Flags & InstanceKeepsRoundEdges) == 0 && Batch.ClusterCount > 0;
 
     // A view of what is culled shows the clusters of meshes that are culled whole, too
     const bool bShowCulled = bClusters && SeenBy == 0 && Constants.Pass != 1 && Constants.Clusters.ShowCulled != 0;
     const bool bInView = IsInView(View, Constants.Shadows, Sphere);
     if (!bInView && !bShowCulled)
-    {
-        return;
-    }
-    if (!(bSelene && (Batch.ClusterFlags & ClusterLevels) != 0)
-        && !IsLevelShown(View, Primitive, Section, Batch, Sphere))
     {
         return;
     }

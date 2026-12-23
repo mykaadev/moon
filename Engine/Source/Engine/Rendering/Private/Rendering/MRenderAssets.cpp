@@ -82,6 +82,14 @@ TResult<TSharedPtr<MTexture>> MRenderAssets::LoadTexture(FAssetId Id)
             return MakeError("The texture {} could not be created; see the log.", Id);
         }
     }
+    if (TakeCodeImage(Id, ETextureUse::Sprite))
+    {
+        if (const TSharedPtr<MTexture> Made = FindTexture(Id))
+        {
+            return Made;
+        }
+        return MakeError("The texture {} could not be created; see the log.", Id);
+    }
 
     const TResult<FString> SourcePath = Registry->FindFile(Id, FAssetsAssetTypes::Texture);
     ENGINE_RETURN_IF_ERROR(SourcePath);
@@ -105,7 +113,7 @@ void MRenderAssets::RequestTexture(FAssetId Id)
     if (PendingTextures.ContainsByPredicate([Id](const FPendingTexture& Pending)
     {
         return Pending.Id == Id && Pending.Use == ETextureUse::Sprite;
-    }))
+    }) || TakeCodeImage(Id, ETextureUse::Sprite))
     {
         return;
     }
@@ -163,8 +171,12 @@ TArray<FAssetId> MRenderAssets::RequestImages(TArrayView<const FMeshMaterial> Su
         {
             return;
         }
-        Waiting.AddUnique(Id);
         const ETextureUse Use = bSrgb ? ETextureUse::MeshColor : ETextureUse::MeshLinear;
+        if (TakeCodeImage(Id, Use))
+        {
+            return;
+        }
+        Waiting.AddUnique(Id);
         for (const FPendingTexture& Pending : PendingTextures)
         {
             if (Pending.Id == Id && Pending.Use == Use)
@@ -187,6 +199,14 @@ TArray<FAssetId> MRenderAssets::RequestImages(TArrayView<const FMeshMaterial> Su
         Request(Material.NormalMap, false);
         Request(Material.OrmMap, false);
         Request(Material.LayerWeights, false);
+        for (const FAssetId Weights : Material.MoreLayerWeights)
+        {
+            Request(Weights, false);
+        }
+        for (const FAssetId Paint : Material.LayerPaint)
+        {
+            Request(Paint, false);
+        }
         for (const FMaterialLayer& Layer : Material.Layers)
         {
             Request(Layer.BaseColor, true);
@@ -223,16 +243,81 @@ void MRenderAssets::OnFrame([[maybe_unused]] float DeltaTime)
     {
         ApplyChanges();
     }
-    FinishTextures();
-    Loader->Update();
-    FinishMeshes();
 
-    // A mesh made in code that went away frees its pages once the frames in flight are done with them
+    // What was made in code and went away frees its memory once the frames in flight are done with it
     for (const FAssetId Id : Loader->TakeRemoved())
     {
         Meshes.Remove(Id);
         PendingMeshes.Remove(Id);
         FailedMeshes.Remove(Id);
+        Textures.Remove(Id);
+        for (const ETextureUse Use : {ETextureUse::Sprite, ETextureUse::MeshColor, ETextureUse::MeshLinear})
+        {
+            KeptTextures.Remove(FTextureKey(Id, Use));
+        }
+        FailedTextures.Remove(Id);
+    }
+    ShowImageChanges();
+    FinishTextures();
+    Loader->Update();
+    FinishMeshes();
+}
+
+bool MRenderAssets::TakeCodeImage(FAssetId Id, ETextureUse Use)
+{
+    const FImage* const Image = Loader->FindImage(Id);
+    if (Image == nullptr)
+    {
+        return false;
+    }
+
+    // The field that names it says what its values are, as for the image of a file
+    TResult<TUniquePtr<MTexture>> Created = Renderer->CreateChangingTexture(
+        *Image, Use == ETextureUse::MeshColor, Use != ETextureUse::Sprite, FString::Format("{} made in code", Id));
+    if (Created.IsError())
+    {
+        FLog::Error(LogRenderAssets, "An image made in code cannot be shown: {}", Created.GetError().Message);
+        FailedTextures.Add(Id);
+        return true;
+    }
+    KeptTextures.Add(FTextureKey(Id, Use), TSharedPtr<MTexture>(Created.StealValue()));
+    return true;
+}
+
+void MRenderAssets::ShowImageChanges()
+{
+    for (const FImageChange& Change : Loader->TakeImageChanges())
+    {
+        const FAssetId Id = Change.Id;
+        if (!Change.bNew)
+        {
+            // The same textures take the new pixels, so nothing that shows them is made again
+            for (const ETextureUse Use : {ETextureUse::Sprite, ETextureUse::MeshColor, ETextureUse::MeshLinear})
+            {
+                const TSharedPtr<MTexture>* const Kept = KeptTextures.Find(FTextureKey(Id, Use));
+                const TResult<void> Changed = Kept != nullptr
+                    ? Renderer->ChangeTexture(**Kept, *Loader->FindImage(Id), Change.Areas) : TResult<void>();
+                if (Changed.IsError())
+                {
+                    FLog::Error(LogRenderAssets, "An image made in code cannot be changed: {}", Changed.GetError().Message);
+                }
+            }
+            continue;
+        }
+
+        // Holders of the texture show the new image; materials and meshes that name it are made again
+        FailedTextures.Remove(Id);
+        if (const TSharedPtr<MTexture> Shown = FindTexture(Id))
+        {
+            KeptTextures.Remove(FTextureKey(Id, ETextureUse::Sprite));
+            (void)TakeCodeImage(Id, ETextureUse::Sprite);
+            if (const TSharedPtr<MTexture>* const Made = KeptTextures.Find(FTextureKey(Id, ETextureUse::Sprite)))
+            {
+                Shown->SwapImage(**Made);
+            }
+            KeptTextures.Add(FTextureKey(Id, ETextureUse::Sprite), Shown);
+        }
+        ReloadMaterialImage(Id);
     }
 }
 
@@ -494,7 +579,31 @@ void MRenderAssets::ReloadMaterialImage(FAssetId Id)
             Reloads += PlaceMaterial(Loaded) ? 1 : 0;
         }
     }
+
+    // Only meshes made in code, such as a terrain's, name image assets
+    TArray<FAssetId> Shown;
+    for (const auto& [Mesh, Loaded] : Meshes)
+    {
+        const TSharedPtr<const FMeshData> Data = Loader->FindMeshData(Mesh);
+        if (Data.IsValid() && Data->Materials.ContainsByPredicate([Id](const FMeshMaterial& Material)
+        {
+            return Material.ColorMap == Id || Material.NormalMap == Id || Material.OrmMap == Id
+                || Material.LayerWeights == Id || Material.MoreLayerWeights.Contains(Id)
+                || Material.LayerPaint.Contains(Id) || Material.Layers.ContainsByPredicate([Id](const FMaterialLayer& Layer)
+            {
+                return Layer.BaseColor == Id || Layer.Normal == Id || Layer.Orm == Id;
+            });
+        }))
+        {
+            Shown.Add(Mesh);
+        }
+    }
+    for (const FAssetId Mesh : Shown)
+    {
+        ReloadMesh(Mesh);
+    }
 }
+
 void MRenderAssets::ReloadMaterials()
 {
     for (auto& [Id, Loaded] : Materials)
@@ -518,6 +627,11 @@ void MRenderAssets::ApplyChanges()
     // A changed texture reloads where it is used; a changed mesh is read again
     for (const FAssetId Id : Registry->GetChangedAssets())
     {
+        // An image made in code stands in for the file with its id
+        if (Loader->FindImage(Id) != nullptr)
+        {
+            continue;
+        }
         const FAssetEntry* const Entry = Registry->FindAsset(Id);
         if (Entry == nullptr || Entry->Type != FAssetsAssetTypes::Texture)
         {

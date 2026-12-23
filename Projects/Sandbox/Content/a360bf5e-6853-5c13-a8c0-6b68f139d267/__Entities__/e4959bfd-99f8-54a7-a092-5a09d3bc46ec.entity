@@ -1,0 +1,12 @@
+[Object]
+Id = "e4959bfd-99f8-54a7-a092-5a09d3bc46ec"
+Name = "Clear Pane"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-120, -300, 100.0]
+Local.Scale = [0.06, 2.2, 2.2]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "a7aef31a-c3d2-5a6e-b468-71540fe430d7"

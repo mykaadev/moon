@@ -40,7 +40,7 @@ static class Shared
         Files.Mirror($"{Project}/Config", $"{Folder}/Config");
         Files.Mirror($"{Built}/{Generated.ShippedContent}", $"{Folder}/{Generated.ShippedContent}");
 
-        string Whole = CookSelene(Project, Name, Folder);
+        string Whole = CookMeshes(Project, Name, Folder);
 
         // Always a fresh copy, as the icon is written into it
         File.Copy($"{Built}/{Name}.exe", Program, true);
@@ -67,17 +67,17 @@ static class Shared
     }
 
     /**
-     * Puts the clusters of the meshes with Selene on into the game in Folder, as a game cannot make them.
+     * Puts the cooked meshes into the game in Folder, so that it does not cut them each time it loads them.
      * Gives what a player misses, or nothing
      */
-    static string CookSelene(string Project, string Name, string Folder)
+    static string CookMeshes(string Project, string Name, string Folder)
     {
         string Cooked = $"{Folder}/Intermediate/Cooked";
         if (Directory.Exists(Cooked))
         {
             Directory.Delete(Cooked, true);
         }
-        if (!Files.Find($"{Project}/Content", ".asset").Any(IsCut))
+        if (!Files.Find($"{Project}/Content", ".asset").Any(IsMesh))
         {
             return "";
         }
@@ -88,28 +88,27 @@ static class Shared
         string? Tool = Tools.Where(File.Exists).MaxBy(File.GetLastWriteTimeUtc);
         if (Tool == null)
         {
-            return ". Meshes with Selene draw whole: build the project for Development, then share again";
+            return ". Meshes load slowly: build the project for Development, then share again";
         }
-        ProcessStartInfo Info = new(Tool, [$"-Project={Project}/{Name}.project", "asset.cook --selene"]);
+        ProcessStartInfo Info = new(Tool, [$"-Project={Project}/{Name}.project", "asset.cook"]);
         Info.RedirectStandardOutput = true;
         Info.Environment["MOON_COOKED_DATA"] = Cooked;
         using Process Started = Process.Start(Info)!;
         string Text = Started.StandardOutput.ReadToEnd();
         Started.WaitForExit();
-        return Started.ExitCode == 0 ? "" : throw new BuildException($"{Text}\nerror: The meshes with Selene cannot be prepared.");
+        return Started.ExitCode == 0 ? "" : throw new BuildException($"{Text}\nerror: The meshes cannot be prepared.");
     }
 
-    /** True when the asset file at Name is a mesh, and its head does not turn Selene off */
-    static bool IsCut(string Name)
+    /** True when the asset file at Name is a mesh */
+    static bool IsMesh(string Name)
     {
         using StreamReader Reader = new(Name, System.Text.Encoding.Latin1);
-        bool bMesh = false, bSelene = true;
+        bool bMesh = false;
         while (Reader.ReadLine() is string Line && !Line.StartsWith("#~ data"))
         {
             bMesh |= Line.Replace(" ", "") == "Type=\"Mesh\"";
-            bSelene &= Line.Replace(" ", "") != "bSelene=false";
         }
-        return bMesh && bSelene;
+        return bMesh;
     }
 
     static string GetSize(long Bytes) => FormattableString.Invariant($"{Bytes / 1048576.0:0.0} MB");

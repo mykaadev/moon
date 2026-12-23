@@ -90,7 +90,7 @@ TArray<int32> FVulkanOutline::FindSections(const MInstanceScene& Instances, TArr
     for (int32 Index = 0; Index < Sections.Num(); ++Index)
     {
         const MInstanceScene::FSection& Section = Sections[Index];
-        if (Section.Primitive != MInstanceScene::FreeRecord && (Section.Lod & 0xFFu) == 0
+        if (Section.Primitive != MInstanceScene::FreeRecord
             && Wanted.Contains(Primitives[static_cast<int32>(Section.Primitive)].Id))
         {
             Found.Add(Index);

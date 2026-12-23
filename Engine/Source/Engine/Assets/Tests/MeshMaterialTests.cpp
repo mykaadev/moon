@@ -48,7 +48,7 @@ TEST_CASE("A material keeps each image with its scale and strength, its cutoff, 
     // A normal map means every corner gets a tangent
     CHECK(Mesh.Tangents.Num() == Mesh.Vertices.Num());
 
-    // See-through draws cut out at half, and cells that make no sense are left out
+    // An alpha that comes from an image draws cut out at half, and cells that make no sense are left out
     const FMeshMaterial& Glass = Mesh.Materials[1];
     CHECK(Glass.AlphaCutoff == doctest::Approx(0.5f));
     CHECK(Glass.CellColumns == 1);
@@ -62,7 +62,7 @@ TEST_CASE("A material keeps each image with its scale and strength, its cutoff, 
     const TArray<FString>& Warnings = Mesh.Warnings;
     CHECK(Warnings.ContainsByPredicate(
         [](const FString& Warning)
-    { return Warning.Contains("'Glass' is see-through"); }));
+    { return Warning.Contains("'Glass' takes its alpha from an image"); }));
     CHECK(Warnings.ContainsByPredicate([](const FString& Warning)
     { return Warning.Contains("'Glass' has Cells"); }));
     CHECK(Warnings.Contains(FString("Material feature ignored: second texture coordinates.")));
@@ -194,6 +194,21 @@ TEST_CASE("Images in a model are PNG or JPEG, decoded with all their sizes once 
     CHECK(Decoded->Pixels.Num() == 8 * 8 * 4);
 }
 
+TEST_CASE("A see-through material whose alpha is even is glass")
+{
+    const MTemporaryDirectory Directory;
+    MGltfTestModel Model;
+    const int32 Positions = Model.AddFloats({1, 0, 0, 0, 1, 0, 0, 0, 1}, 3);
+    const FString Path = Model.Save(Directory.GetPath(), "Window",
+        FString::Format(R"("scene": 0, "scenes": [{{"nodes": [0]}}], "nodes": [{{"mesh": 0}}],
+        "materials": [{{"alphaMode": "BLEND", "pbrMetallicRoughness": {{"baseColorFactor": [1, 1, 1, 0.2]}}}}],
+        "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}, "material": 0}}]}}])", Positions));
+    const FMeshData Mesh = FMeshImportTest::Load(Path);
+    CHECK(Mesh.Materials[0].Kind == EMaterialKind::Glass);
+    CHECK(Mesh.Materials[0].BaseColor.A == doctest::Approx(0.2f));
+    CHECK(Mesh.Materials[0].AlphaCutoff == 0.0f);
+}
+
 TEST_CASE(
     "A cut-out's base color image keeps the cutoff its alpha is cut at, so one picture used both ways is two images")
 {
@@ -224,7 +239,7 @@ TEST_CASE(
     CHECK(Leaf.EmissiveImage != Leaf.BaseColorImage);
     CHECK(Mesh.Images[Leaf.EmissiveImage].FileImage == Mesh.Images[Leaf.BaseColorImage].FileImage);
 
-    // A see-through material is cut at half, with the same image as the cut-out
+    // Alpha from an image is cut at half, with the same image as the cut-out
     const FMeshMaterial& Glass = Mesh.Materials[1];
     CHECK(Glass.AlphaCutoff == doctest::Approx(0.5f));
     CHECK(Glass.BaseColorImage == Leaf.BaseColorImage);

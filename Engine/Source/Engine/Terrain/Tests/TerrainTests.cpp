@@ -1,5 +1,6 @@
 #include "Assets/Library/FAssetFile.h"
 #include "MTerrainTest.h"
+#include "Meshes/Library/FMeshClusters.h"
 #include "Physics3D/Components/Physics3DComponents.h"
 #include "Terrain/Library/FTerrainChunks.h"
 
@@ -14,58 +15,47 @@ static int32 CountChunks(MEntity Terrain)
     return Count;
 }
 
-TEST_CASE("A chunk leaves out its finest levels, but its collision keeps the full surface")
+TEST_CASE("Chunks beside each other share their border, however simple each of them is")
 {
+    // A hill over the border of two chunks
     FTerrainGround Ground = MTerrainTest::MakeGround();
     FTerrainBrush Brush;
     MTerrainTest::Sculpt(Ground, Brush, FVector(-3000.0f, 3000.0f, 0.0f), 1.0f);
-    const FMeshData Full = FTerrainChunks::Build(Ground, 0, 0, 16);
-    CHECK(Full.Sections.Num() == 3);
-    CHECK(Full.LodErrors.Num() == 3);
-    CHECK(Full.Vertices.Num() == 17 * 17 + 4 * 17);
-    CHECK(Full.LodErrors[0] == 0.0f);
-    CHECK(Full.LodErrors[1] > 0.0f);
+    TArray<FVector> Border[2];
+    for (int32 Chunk = 0; Chunk < 2; ++Chunk)
+    {
+        FMeshData Mesh = FTerrainChunks::Build(Ground, Chunk, 0, 16);
+        CHECK(Mesh.Vertices.Num() == 17 * 17);
+        CHECK(Mesh.Indices.Num() == 16 * 16 * 6);
 
-    const FMeshData Far = FTerrainChunks::Build(Ground, 0, 0, 16, 1);
-    CHECK(Far.Sections.Num() == 2);
-    CHECK(Far.Vertices.Num() == 9 * 9 + 4 * 9);
-    CHECK(Far.LodErrors[0] == doctest::Approx(Full.LodErrors[1]));
+        // One as it is, the other as simple as it gets
+        FMeshClusters::Cut(Mesh, nullptr, true);
+        FMeshClusters::Trim(Mesh, Chunk == 0 ? 0.0f : FMath::MaxFloat * 0.5f);
+        const FVector Origin = FTerrainChunks::GetChunkOrigin(Ground, Chunk, 0, 16);
+        const float Side = FTerrainChunks::GetChunkOrigin(Ground, 1, 0, 16).Y;
+        for (const FMeshVertex& Vertex : Mesh.Vertices)
+        {
+            const FVector Place = Vertex.Position + Origin;
+            if (FMath::Abs(Place.Y - Side) < 0.5f)
+            {
+                Border[Chunk].Add(Place);
+            }
+        }
+        Border[Chunk].Sort([](const FVector& A, const FVector& B)
+        {
+            return A.X < B.X;
+        });
+    }
+    REQUIRE(Border[0].Num() == 17);
+    REQUIRE(Border[1].Num() == 17);
+    for (int32 Index = 0; Index < 17; ++Index)
+    {
+        CHECK(Border[0][Index].Equals(Border[1][Index], 0.01f));
+    }
 
     const FMeshData Solid = FTerrainChunks::BuildCollision(Ground, 0, 0, 16);
     CHECK(Solid.Vertices.Num() == 17 * 17);
     CHECK(Solid.Indices.Num() == 16 * 16 * 6);
-}
-
-TEST_CASE("The skirt around a chunk shows its front to the chunks beside it, in every level")
-{
-    const FTerrainGround Ground = MTerrainTest::MakeGround();
-    const FMeshData Mesh = FTerrainChunks::Build(Ground, 1, 1, 16);
-    const FVector Middle = (Mesh.BoundsMin + Mesh.BoundsMax) * 0.5f;
-    int32 Skirts = 0;
-    int32 Inward = 0;
-    for (int32 At = 0; At < Mesh.Indices.Num(); At += 3)
-    {
-        const FVector A = Mesh.Vertices[static_cast<int32>(Mesh.Indices[At])].Position;
-        const FVector B = Mesh.Vertices[static_cast<int32>(Mesh.Indices[At + 1])].Position;
-        const FVector C = Mesh.Vertices[static_cast<int32>(Mesh.Indices[At + 2])].Position;
-
-        // The ground's own triangles face up, so this is the front of the others too
-        const FVector Front = FVector::CrossProduct(C - A, B - A).GetSafeNormal();
-        if (FMath::Abs(Front.Z) < 0.5f)
-        {
-            ++Skirts;
-            Inward += FVector::DotProduct(Front, A - Middle) > 0.0f ? 0 : 1;
-        }
-        else
-        {
-            CHECK(Front.Z > 0.5f);
-        }
-    }
-    CHECK(Inward == 0);
-
-    // One in a corner of the terrain has none toward the outside: half as many
-    CHECK(Skirts > 0);
-    CHECK(FTerrainChunks::Build(Ground, 0, 0, 16).Indices.Num() == Mesh.Indices.Num() - Skirts / 2 * 3);
 }
 
 TEST_CASE("A stroke builds only the chunks under the brush")
@@ -197,7 +187,7 @@ TEST_CASE("Far chunks give up the detail that the camera cannot show while a gam
     {
         const TSharedPtr<const FMeshData> Mesh = Test.Loader->FindMeshData(Child.GetComponent<FStaticMeshComponent>().Mesh);
         REQUIRE(Mesh.IsValid());
-        Coarse += Mesh->Sections.Num() < 4 ? 1 : 0;
+        Coarse += Mesh->Sections[0].IndexCount < 32 * 32 * 6 ? 1 : 0;
     }
     CHECK(Coarse > 0);
     CHECK(Coarse < 16);

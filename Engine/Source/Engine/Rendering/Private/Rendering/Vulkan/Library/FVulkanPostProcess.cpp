@@ -272,13 +272,13 @@ ETonemapMode FVulkanPostProcess::GetTonemapMode(ESceneViewMode Mode)
     case ESceneViewMode::ShadowUpdates:
     case ESceneViewMode::ShadowPages:
     case ESceneViewMode::Moved:
-    case ESceneViewMode::Lod:
+    case ESceneViewMode::ClusterLevels:
     case ESceneViewMode::Uploaded:
     case ESceneViewMode::Occlusion:
     case ESceneViewMode::LightCells:
     case ESceneViewMode::Clusters:
     case ESceneViewMode::ClusterCull:
-    case ESceneViewMode::LodError:
+    case ESceneViewMode::DetailError:
     case ESceneViewMode::ClusterBlocks:
     case ESceneViewMode::Velocity:
     case ESceneViewMode::History:

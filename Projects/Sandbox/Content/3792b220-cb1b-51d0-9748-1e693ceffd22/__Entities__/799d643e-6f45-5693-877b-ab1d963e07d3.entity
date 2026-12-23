@@ -1,0 +1,16 @@
+[Object]
+Id = "799d643e-6f45-5693-877b-ab1d963e07d3"
+Name = "Cliffs"
+Format = 1
+Parent = "e15ac21e-ad13-5731-ae27-f73a04e91b25"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+
+[Components.TerrainModifier]
+Area = { Type = "Everywhere" }
+Actions = [
+    { Type = "Paint", Surface = 2, Slope = [32.0, 90.0], Seam = 0.0 },
+]
+Falloff = 0.0
+Order = 2

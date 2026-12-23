@@ -37,7 +37,7 @@ FVulkanShadowFrame FVulkanShadows::Plan(FVulkanScenePass& Pass, const MInstanceS
     Shadows.PageCount = FShadowPages::GetPageCount(Pass.Size.width, Pass.Size.height);
 
     // Casters may stray by two texels, which the biases cover
-    Shadows.CasterTexels = Scene.LodError > 0.0f ? FMath::Min(2.0f, View.Shadows.DepthBias + View.Shadows.NormalBias) : 0.0f;
+    Shadows.CasterTexels = Scene.DetailError > 0.0f ? FMath::Min(2.0f, View.Shadows.DepthBias + View.Shadows.NormalBias) : 0.0f;
     FVulkanShadowKey Now;
     Now.Scene = Instances.GetSerial();
     Now.Changes = Instances.GetChangeSerial();
@@ -46,7 +46,6 @@ FVulkanShadowFrame FVulkanShadows::Plan(FVulkanScenePass& Pass, const MInstanceS
     Now.LevelCount = Shadows.LevelCount;
     Now.PageCount = Shadows.PageCount;
     Now.CasterTexels = Shadows.CasterTexels;
-    Now.bSelene = Scene.bSelene;
     const FShadowPages::FAxes Axes = FShadowPages::GetAxes(Shadows.Sun);
     for (int32 Level = 0; Level < Shadows.LevelCount; ++Level)
     {
@@ -60,8 +59,7 @@ FVulkanShadowFrame FVulkanShadows::Plan(FVulkanScenePass& Pass, const MInstanceS
     Shadows.bForgetAll = !bKept || Last.LevelCount != Now.LevelCount || Last.PageCount != Now.PageCount;
     Shadows.bTurned = !(Last.Sun == Now.Sun);
     const bool bSameCasters = Last.Scene == Now.Scene && (Last.Changes == Now.Changes || Last.Changes + 1 == Now.Changes);
-    const bool bSameMap = !Shadows.bTurned && Last.Distance == Now.Distance && Last.CasterTexels == Now.CasterTexels
-        && Last.bSelene == Now.bSelene;
+    const bool bSameMap = !Shadows.bTurned && Last.Distance == Now.Distance && Last.CasterTexels == Now.CasterTexels;
     Shadows.bForgetPages = Shadows.bForgetAll || !Scene.bShadowCache || !bSameCasters || !bSameMap;
 
     // The casters that changed, whose pages are drawn again
@@ -410,7 +408,7 @@ void FVulkanShadows::AddReadAccesses(const FVulkanScenePass& Pass, TArrayView<FG
     Accesses[Count++] = FGpuAccess(*Pass.State->ShadowMemory, EGpuUse::ShaderRead);
 }
 
-void FVulkanShadows::Mark(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows)
+void FVulkanShadows::Mark(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows, bool bMore)
 {
     if (!Shadows.bDrawn)
     {
@@ -419,8 +417,11 @@ void FVulkanShadows::Mark(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shad
     const VkCommandBuffer Commands = Pass.Commands;
     FVulkanBuffer& Memory = *Pass.State->ShadowMemory;
     const MGpuZone Zone(*Pass.Frames, Commands, "GPU.Shadows.Mark");
-    FVulkanBarriers::Use(Commands, Pass.Frame, FGpuAccess(Memory, EGpuUse::TransferWrite));
-    Empty(Pass, 0, GetLayout(Shadows.LevelCount, Shadows.PageCount).Table);
+    if (!bMore)
+    {
+        FVulkanBarriers::Use(Commands, Pass.Frame, FGpuAccess(Memory, EGpuUse::TransferWrite));
+        Empty(Pass, 0, GetLayout(Shadows.LevelCount, Shadows.PageCount).Table);
+    }
     const FGpuAccess Marked[] = {
         FGpuAccess(Memory, EGpuUse::ShaderWrite), FGpuAccess(*Pass.Images->Depth, EGpuUse::ShaderRead)};
     FVulkanBarriers::Use(Commands, Pass.Frame, Marked);

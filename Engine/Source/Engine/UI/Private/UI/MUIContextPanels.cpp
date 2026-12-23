@@ -45,9 +45,13 @@ void MUIContext::FocusPanel(FName Id)
     if (!Panel->bOpen && bDockTreeBuilt)
     {
         const ImGuiWindow* const Window = ImGui::FindWindowByName(FUIDockTrees::GetWindowName(Panel->Desc).GetCStr());
-        if (Window != nullptr && Window->DockId != 0 && ImGui::DockBuilderGetNode(Window->DockId) == nullptr)
+        const bool bDocks = Panel->Desc.bDocument || Panel->Desc.bDocksWhenOpened;
+        const bool bPlaceGone =
+            Window != nullptr && Window->DockId != 0 && ImGui::DockBuilderGetNode(Window->DockId) == nullptr;
+        const bool bFirst = Panel->Desc.bDocksWhenOpened && Window == nullptr && PendingFloating.Contains(Panel->Desc.Id);
+        if (bPlaceGone || bFirst)
         {
-            MovePanel(Id, Panel->Desc.bDocument ? Panel->Desc.DefaultDock : EUIDock::Floating);
+            MovePanel(Id, bDocks ? Panel->Desc.DefaultDock : EUIDock::Floating);
         }
     }
     Panels.SetOpen(Id, true);

@@ -6,7 +6,7 @@
 #include <mikktspace.h>
 
 TResult<void> FGltfReader::AddPrimitive(FGltfImport& Import, const cgltf_primitive& Primitive, const FMatrix44& World,
-    int32 Lod, int32 Part, FStringView Name)
+    int32 Part, FStringView Name)
 {
     FMeshData& Mesh = Import.Mesh;
     if (Primitive.type != cgltf_primitive_type_triangles)
@@ -34,7 +34,6 @@ TResult<void> FGltfReader::AddPrimitive(FGltfImport& Import, const cgltf_primiti
     }
 
     FGltfRun Run;
-    Run.Lod = Lod;
     Run.Material = Material;
     Run.Part = Part;
     Run.FirstVertex = Mesh.Vertices.Num();
@@ -175,14 +174,10 @@ void FGltfReader::AddSections(FGltfImport& Import)
     FMeshData& Mesh = Import.Mesh;
     Import.Runs.StableSort([](const FGltfRun& Left, const FGltfRun& Right)
     {
-        if (Left.Lod != Right.Lod)
-        {
-            return Left.Lod < Right.Lod;
-        }
         return Left.Part != Right.Part ? Left.Part < Right.Part : Left.Material < Right.Material;
     });
 
-    // The corners move into the same order, so the full mesh's corners come first
+    // The corners move into the same order
     TArray<FMeshVertex> Vertices;
     TArray<FMeshTangent> Tangents;
     TArray<uint8> FileTangents;
@@ -193,14 +188,13 @@ void FGltfReader::AddSections(FGltfImport& Import)
         {
             continue;
         }
-        const bool bNewSection = Mesh.Sections.IsEmpty() || Mesh.Sections.Last().Lod != Run.Lod
-            || Mesh.Sections.Last().Part != Run.Part || Mesh.Sections.Last().Material != Run.Material;
+        const bool bNewSection = Mesh.Sections.IsEmpty() || Mesh.Sections.Last().Part != Run.Part
+            || Mesh.Sections.Last().Material != Run.Material;
         if (bNewSection)
         {
             FMeshSection Section;
             Section.FirstIndex = static_cast<uint32>(Mesh.Indices.Num());
             Section.Material = Run.Material;
-            Section.Lod = Run.Lod;
             Section.Part = Run.Part;
             Mesh.Sections.Add(Section);
         }

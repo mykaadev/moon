@@ -1,0 +1,14 @@
+[Object]
+Id = "edee1e75-fa21-59be-96b0-988998d7cd7c"
+Name = "Waterfall"
+Format = 1
+Parent = "e15ac21e-ad13-5731-ae27-f73a04e91b25"
+
+[Components.Transform]
+Local.Location = [850.0, -8700.0, 1655.0]
+Local.Rotation = [0.0, 0.0, 1.0, 0.0]
+
+[Components.Water]
+Body = { Type = "Waterfall", Width = 560.0, Drop = 1560.0, Speed = 330.0 }
+Color = "#8FB5B3FF"
+Look = { Clearness = 60.0, WaveHeight = 6.0, WaveLength = 120.0, Flow = 900.0, Foam = 10.0 }

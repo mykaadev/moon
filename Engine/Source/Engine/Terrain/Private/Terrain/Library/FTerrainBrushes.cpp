@@ -1,6 +1,7 @@
 #include "Terrain/Library/FTerrainBrushes.h"
 
 #include "Noise/Library/FNoise.h"
+#include "Terrain/Library/FTerrainPaints.h"
 #include "Terrain/Library/FTerrainSculpts.h"
 #include "Terrain/Library/FTerrainSurface.h"
 
@@ -22,6 +23,9 @@ static constexpr float LongestTouch = 1.0f / 30.0f;
 /** The most touches that one move of the mouse makes */
 static constexpr int32 MostTouches = 256;
 
+/** Over how many degrees paint fades out where the ground gets too steep or too flat for it */
+static constexpr float SlopeFade = 5.0f;
+
 FTerrainRect FTerrainBrushes::Apply(
     const FTerrainGround& Ground, const FTerrainBrush& Brush, const FTerrainStamp& Stamp, FTerrainSculpt& Sculpt)
 {
@@ -29,6 +33,11 @@ FTerrainRect FTerrainBrushes::Apply(
     if (Work.Rect.IsEmpty() || Brush.Strength <= 0.0f || Stamp.Time <= 0.0f)
     {
         return FTerrainRect();
+    }
+    if (Brush.Kind == ETerrainBrush::Paint || Brush.Kind == ETerrainBrush::Unpaint)
+    {
+        Paint(Ground, Brush, Stamp, Work, Sculpt);
+        return Work.Rect;
     }
     const TArray<FVector> Before = Work.Points;
     const FVector Push = Brush.Push == ETerrainPush::Up ? FVector::Up() : GetNormal(Ground, Stamp.Center, Brush.Radius);
@@ -78,6 +87,9 @@ FTerrainRect FTerrainBrushes::Apply(
         case ETerrainBrush::Erase:
             Point -= Offsets[Index] * GetShare(Rate, Weight);
             break;
+        case ETerrainBrush::Paint:
+        case ETerrainBrush::Unpaint:
+            break;
         }
     }
     for (int32 Index = 0; Index < Offsets.Num(); ++Index)
@@ -92,6 +104,45 @@ FTerrainRect FTerrainBrushes::Apply(
     }
     FTerrainSculpts::Write(Sculpt, Work.Rect, Offsets);
     return Work.Rect;
+}
+
+void FTerrainBrushes::Paint(const FTerrainGround& Ground, const FTerrainBrush& Brush, const FTerrainStamp& Stamp,
+    const FWork& Work, FTerrainSculpt& Sculpt)
+{
+    const float Rate = SettleRate * Brush.Strength * Stamp.Time;
+    const bool bEverySlope = Brush.Slope.X <= 0.0f && Brush.Slope.Y >= 90.0f;
+    TArray<float> Shares;
+    Shares.Reserve(Work.Weights.Num());
+    for (int32 Index = 0; Index < Work.Weights.Num(); ++Index)
+    {
+        float Weight = Work.Weights[Index];
+        if (Weight > 0.0f && !bEverySlope)
+        {
+            Weight *= GetSlopeShare(Brush.Slope, FTerrainSurface::GetNormal(Ground, Work.Rect.Column + Index % Work.Rect.Columns,
+                Work.Rect.Row + Index / Work.Rect.Columns));
+        }
+        Shares.Add(GetShare(Rate, Weight));
+    }
+
+    // Each touch rounds by another chance, so a weak brush gets there too
+    const uint64 Seed = HashCombine(HashCombine(Stamp.Seed, FMath::BitCast<uint32>(Stamp.Center.X)),
+        HashCombine(FMath::BitCast<uint32>(Stamp.Center.Y), FTerrainPaints::GetKey(Sculpt)));
+    if (Brush.Kind == ETerrainBrush::Paint)
+    {
+        FTerrainPaints::Cover(Sculpt, Work.Rect, Brush.Surface, Shares, Seed);
+    }
+    else
+    {
+        FTerrainPaints::Uncover(Sculpt, Work.Rect, Shares, Seed);
+    }
+}
+
+float FTerrainBrushes::GetSlopeShare(FVector2 Slope, const FVector& Normal)
+{
+    const float Steep = FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(Normal.Z, -1.0f, 1.0f)));
+    const float Above = Slope.X <= 0.0f ? 1.0f : FMath::Clamp((Steep - Slope.X) / SlopeFade + 1.0f, 0.0f, 1.0f);
+    const float Below = Slope.Y >= 90.0f ? 1.0f : FMath::Clamp((Slope.Y - Steep) / SlopeFade + 1.0f, 0.0f, 1.0f);
+    return Above * Below;
 }
 
 void FTerrainBrushes::ApplyLine(
@@ -167,6 +218,10 @@ FStringView FTerrainBrushes::GetName(ETerrainBrush Kind)
         return "Noise";
     case ETerrainBrush::Erase:
         return "Erase";
+    case ETerrainBrush::Paint:
+        return "Paint";
+    case ETerrainBrush::Unpaint:
+        return "Unpaint";
     }
     return "Raise";
 }

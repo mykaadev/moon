@@ -1,6 +1,7 @@
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "World/MBehavior.h"
+#include "World/MSession.h"
 #include "World/MWorld.h"
 #include "SubsystemTypeTestTypes.h"
 
@@ -168,6 +169,19 @@ TEST_CASE("A registered subsystem made in the middle of a step starts in time fo
     World->AddSubsystem<MSpawningTestSubsystem>(ETickGroup::PrePhysics);
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Log == TArray<FString>{"Used"});
+}
+
+TEST_CASE("A world finds what its session holds, also a service that is no subsystem, and an Edit world does not")
+{
+    struct FPlainService final
+    {
+    };
+    FPlainService Service;
+    MSession Session;
+    Session.Seed(Service);
+    CHECK(MWorld::Create(nullptr, EWorldType::Game, &Session)->FindSubsystem<FPlainService>() == &Service);
+    CHECK(MWorld::Create(nullptr, EWorldType::Edit, &Session)->FindSubsystem<FPlainService>() == nullptr);
+    CHECK(MWorld::Create()->FindSubsystem<FPlainService>() == nullptr);
 }
 
 TEST_CASE("An Edit world makes only the subsystems made for the editor, and runs them between edits")

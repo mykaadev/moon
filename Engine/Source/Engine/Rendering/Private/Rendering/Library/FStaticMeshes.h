@@ -19,11 +19,8 @@ public: // Functions
         TArray<TSharedPtr<class MTexture>>& OutTextures);
 
 private:
-    /** The drawn levels of detail of Data, in order; fills each one's error into Mesh */
-    static TArray<int32> GetDrawnLevels(const struct FMeshData& Data, FStringView Name, class MStaticMesh& Mesh);
-
     /** Adds a section per drawn section of Data to Mesh; returns their materials */
-    static TArray<struct FGpuMaterial> AddSections(const struct FMeshData& Data, const TArray<int32>& Levels,
+    static TArray<struct FGpuMaterial> AddSections(const struct FMeshData& Data,
         TArrayView<const uint32> ImageTextures, const FFindAssetTexture& FindAssetTexture, class MStaticMesh& Mesh);
 
     /** Adds Material and then its layers to Materials; returns the material's slot */

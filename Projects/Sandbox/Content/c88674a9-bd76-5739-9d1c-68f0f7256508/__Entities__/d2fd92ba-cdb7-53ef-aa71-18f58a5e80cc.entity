@@ -1,0 +1,41 @@
+[Object]
+Id = "d2fd92ba-cdb7-53ef-aa71-18f58a5e80cc"
+Name = "Road"
+Format = 1
+Parent = "191b5a74-6561-5cc9-ae67-9919d91405cc"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+
+[Components.TerrainModifier]
+Area = { Type = "AlongSpline" }
+Actions = [
+    { Type = "Flatten" },
+    { Type = "Paint", Surface = 3, Ragged = 30.0, Seam = 60.0 },
+]
+Falloff = 700.0
+Order = 4
+
+[[Components.Spline.Points]]
+Location = [-14500, -6500, 250]
+Width = 700
+
+[[Components.Spline.Points]]
+Location = [-8000, -5500, 300]
+Width = 700
+
+[[Components.Spline.Points]]
+Location = [-3000, -8000, 500]
+Width = 700
+
+[[Components.Spline.Points]]
+Location = [3000, -6000, 450]
+Width = 700
+
+[[Components.Spline.Points]]
+Location = [4000, -3000, 350]
+Width = 700
+
+[[Components.Spline.Points]]
+Location = [14500, -3800, 500]
+Width = 700

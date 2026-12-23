@@ -120,6 +120,11 @@ void MVulkanFrames::Submit(const FDrawList& List, ImDrawData* UI, bool bReadBack
     }
     {
         const MGpuZone FrameZone(*this, Commands, "GPU.Frame");
+        if (Device.HasCopies())
+        {
+            const MGpuZone UploadZone(*this, Commands, "GPU.Upload");
+            Device.RecordCopies(Commands);
+        }
         {
             ENGINE_TRACE_SCOPE("Render.Record");
             {

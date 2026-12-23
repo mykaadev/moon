@@ -6,6 +6,7 @@
 #include "Meshes/MeshesTypes.h"
 #include "Partition/MMeshPartition.h"
 #include "Terrain/Data/FTerrainGround.h"
+#include "Terrain/MTerrainModifiers.h"
 #include "Terrain/MTerrainSculpts.h"
 #include "World/MEntity.h"
 #include "World/MSubsystem.h"
@@ -34,8 +35,13 @@ public: // Functions
     /** True while the workers still build the chunks of a terrain */
     [[nodiscard]] bool IsLoading() const override;
 
-    /** The ground of Terrain as it was last made, with its holes; null before that */
+    /** The ground of Terrain as it was last made, with its modifiers and holes; null before that. To change it, start
+     * from MTerrainSculpts::GetGround, which leaves the modifiers out */
     [[nodiscard]] TSharedPtr<const FTerrainGround> FindGround(MEntity Terrain) const;
+
+    /** The height of Terrain at Point, in its space and seen from above, as if Ignored were no modifier; unset without
+     * ground. Caves and arches do not count: cast a ray to stand in or on one */
+    [[nodiscard]] TOptional<float> FindHeight(MEntity Terrain, FVector2 Point, MEntity Ignored) const;
 
     /** How many chunks of Terrain were built so far, to see how little a change costs */
     [[nodiscard]] int32 GetBuildCount(MEntity Terrain) const;
@@ -65,13 +71,19 @@ private: // Types
         /** The ground the chunks are made from */
         TSharedPtr<const FTerrainGround> Ground;
 
+        /** The modifiers under it, whose result is the ground's sculpt */
+        TUniquePtr<MTerrainModifiers> Modifiers;
+
         /** The hash of the height image's pixels, and the image it belongs to */
         uint64 PixelHash = 0;
         TSharedPtr<const FGrayImage> Hashed;
 
-        /** The hash of the sculpt, and the sculpt it belongs to */
+        /** The hash of what the sculpt moves, 0 for nothing, and the sculpt it belongs to */
         uint64 SculptKey = 0;
         TSharedPtr<const FTerrainSculpt> Keyed;
+
+        /** The hash of what is painted; 0 for nothing */
+        uint64 PaintKey = 0;
 
         /** The holes and what they were made from, and a hash of those in each chunk */
         uint64 HolesKey = 0;
@@ -97,6 +109,9 @@ private: // Types
         /** The terrain's material with its layers, which every chunk draws with */
         FMeshMaterial Surface;
 
+        /** The images of what is painted on it; null without layers */
+        TSharedPtr<FTerrainPaintImages> Paint;
+
         /** The images of that material, which a terrain without layers shows; unset for none */
         TOptional<FMaterialLayer> Images;
 
@@ -114,8 +129,11 @@ private: // Functions
     /** Finds Made's ground, without its holes; false, with the reason in the log, when there is none */
     [[nodiscard]] bool ReadGround(FMade& Made, FTerrainGround& Ground);
 
+    /** True when a modifier of a terrain changed or moved since the ground was made */
+    [[nodiscard]] bool HaveModifiersChanged();
+
     /** Makes Made's Surface from its material and layers */
-    void UpdateSurface(FMade& Made, bool bReload) const;
+    void UpdateSurface(FMade& Made, const FTerrainGround& Ground, bool bReload) const;
 
     /** Moves the images of the material that Made's Surface holds into its Images */
     static void TakeImages(FMade& Made);
@@ -140,6 +158,9 @@ private: // Functions
 
     /** Takes the chunks that were built, and shows them */
     void FinishBuilds();
+
+    /** What the chunks of Made draw with: its ground, then each surface that the walls of its caves show. Sets a hash */
+    [[nodiscard]] static TArray<FMeshMaterial> MakeMaterials(const FMade& Made, uint64& OutKey);
 
     /** The pieces of Made's partitions, one for each chunk, with keys that continue Seed */
     [[nodiscard]] static TArray<FMeshPiece> MakePieces(const FMade& Made, uint64 Seed);

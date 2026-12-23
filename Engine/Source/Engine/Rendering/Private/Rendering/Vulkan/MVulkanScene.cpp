@@ -14,6 +14,7 @@
 #include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 #include "Rendering/Vulkan/Library/FVulkanPostProcess.h"
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
+#include "Rendering/Vulkan/Library/FVulkanSeeThrough.h"
 #include "Rendering/Vulkan/Library/FVulkanShadows.h"
 #include "Rendering/Vulkan/Library/FVulkanShapes.h"
 #include "Rendering/Vulkan/Library/FVulkanSky.h"
@@ -257,6 +258,7 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
     const FVulkanShadowFrame Shadows = FVulkanShadows::Plan(Pass, Instances);
     Pass.ShadowLevels = Shadows.LevelCount;
     Pass.SectionCount = Instances.GetSections().Num();
+    FVulkanSeeThrough::Plan(Pass, Instances);
     FVulkanMeshPass::WriteConstants(Pass, Shadows);
 
     // The draws: a set for the camera and one for the shadow pages, with the second pass's set last
@@ -283,10 +285,17 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
         FVulkanShadows::Record(Pass, Shadows);
     }
     FVulkanMeshPass::Record(Pass, Cull);
-    FVulkanShadows::Mark(Pass, Shadows);
+    FVulkanShadows::Mark(Pass, Shadows, false);
     FVulkanCulling::Finish(Pass, Instances, bDraws);
+    FVulkanSeeThrough::RecordWater(Pass, Cull);
+    if (Pass.bWater)
+    {
+        // The shadows on the water, beside those on the ground below it
+        FVulkanShadows::Mark(Pass, Shadows, true);
+    }
     FVulkanClouds::Record(Pass);
     FVulkanFog::Record(Pass, Shadows);
+    FVulkanSeeThrough::RecordGlass(Pass, Cull);
     FVulkanAntiAliasing::Record(Pass);
     FVulkanPostProcess::RecordExposure(Pass);
     FVulkanPostProcess::RecordBloom(Pass);
@@ -505,8 +514,9 @@ FVulkanSceneImages& MVulkanScene::FindImages(VkExtent2D Size, uint64 Frame)
     }
 
     // Depth is also read by later drawing, so it is kept and sampled
-    Set.Light = Device.MakeTarget(Size, MVulkanScenePipelines::LightFormat, "Scene light");
-    Set.Depth = Device.MakeTarget(Size, MVulkanScenePipelines::DepthFormat, "Scene depth");
+    static constexpr VkImageUsageFlags Copied = VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
+    Set.Light = Device.MakeTarget(Size, MVulkanScenePipelines::LightFormat, "Scene light", Copied);
+    Set.Depth = Device.MakeTarget(Size, MVulkanScenePipelines::DepthFormat, "Scene depth", Copied);
     return Set;
 }
 

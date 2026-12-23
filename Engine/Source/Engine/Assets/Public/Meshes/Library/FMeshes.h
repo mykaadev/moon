@@ -12,7 +12,7 @@ public: // Functions
 
     FMeshes() = delete;
 
-    /** Sets Data's box and tree of boxes, and estimates missing level errors */
+    /** Sets Data's box and tree of boxes */
     static void Finish(FMeshData& Data);
 
     /** A round ball of Radius that stands on the origin, its image once around it, with one material */
@@ -37,13 +37,13 @@ public: // Functions
     /** The part called Name among Data's, or -1; ignores case */
     [[nodiscard]] static int32 FindPart(const FMeshData& Data, FStringView Name);
 
-    /** The names of Data's parts without a level of detail's ending, parents first */
+    /** The names of Data's parts, parents first */
     [[nodiscard]] static TArray<FString> GetPartNames(const FMeshData& Data);
 
     /** A part's name for people: Name without PartPrefix, such as "Dish" for PART_Dish */
     [[nodiscard]] static FStringView GetPartDisplayName(FStringView Name);
 
-    /** The key of the part called Name, the same at every level of detail; never 0, the body */
+    /** The key of the part called Name; never 0, the body */
     [[nodiscard]] static uint64 GetPartKey(FStringView Name);
 
     /** Where Node sits in the mesh's space at rest; identity for -1 */
@@ -55,14 +55,8 @@ public: // Functions
     /** The triangle numbers of the full mesh's part Part (-1 is the body) */
     [[nodiscard]] static TArray<int32> GetFullTriangles(const FMeshData& Data, int32 Part = -1);
 
-    /** The level of detail a node called Name holds, or 0 */
-    [[nodiscard]] static int32 GetLod(FStringView Name);
-
     /** True when Section has triangles, all of them within Data's indices */
     [[nodiscard]] static bool HasTriangles(const FMeshData& Data, const FMeshSection& Section);
-
-    /** The levels of detail that Data's sections with triangles use, in order */
-    [[nodiscard]] static TArray<int32> GetDrawnLevels(const FMeshData& Data);
 
     /** Where the line enters the box, in direction lengths; 0 inside, unset on a miss */
     [[nodiscard]] static TOptional<float> IntersectBox(const FVector& Start, const FVector& InverseDirection,
@@ -96,24 +90,6 @@ private:
 
     /** Sets the box around each of Data's parts, in the part's own space */
     static void FinishParts(FMeshData& Data);
-
-    /** Name without a level of detail's ending such as _LOD1 */
-    [[nodiscard]] static FStringView GetBaseName(FStringView Name);
-
-    /** Sets each simpler level's error from the full surface */
-    static void EstimateLodErrors(FMeshData& Data);
-
-    /** A copy of Data holding only the sections of level Level and part Part */
-    [[nodiscard]] static FMeshData CopyPiece(const FMeshData& Data, int32 Level, int32 Part);
-
-    /** The farthest a sampled corner of From lies from Onto's full body, at most Reach */
-    [[nodiscard]] static float MeasureCorners(const FMeshData& From, const FMeshData& Onto, float Reach);
-
-    /** How far Point is from Data's full body, at most MaxDistance; needs the box tree */
-    [[nodiscard]] static float GetSurfaceDistance(const FMeshData& Data, const FVector& Point, float MaxDistance);
-
-    /** The squared distance from Point to the box Node, 0 inside it */
-    [[nodiscard]] static float GetBoxDistanceSquared(const FMeshBvhNode& Node, const FVector& Point);
 
     /** The point of the line from A to B nearest to Point */
     [[nodiscard]] static FVector GetClosestOnSegment(const FVector& Point, const FVector& A, const FVector& B);

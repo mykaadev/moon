@@ -153,6 +153,36 @@ if (Canvas.WasClicked())
 
 Positions start at the top left of the area. `SUI::Scaled` makes a size follow the UI scale of the user.
 
+### Show a row of tools
+
+`SUI::Tools` draws a row of icon buttons. It returns the one that was pressed, or `IndexNone`:
+
+```cpp
+#include "UI/Data/FUITool.h"
+
+const TArray<FUITool> Shown = {
+    FUITool("Rain", "Makes it rain where you drag", "M 12 3 C 7 10 6 13 6 15 C 6 23 18 23 18 15 C 18 13 17 10 12 3 Z", bRain),
+    FUITool("Undo", "Takes back the last stroke", EUIIcon::Undo),
+};
+const int32 Pressed = SUI::Tools("Garden.Tools", Shown);
+```
+
+The name and the description show with the mouse on the button. The row breaks when the panel is narrow.
+
+### Draw an icon
+
+An icon is a line of text, so a module can bring its own without a font or an image. It is drawn on a square of 24 by 24, with the start at the top left:
+
+| Text | What it draws |
+| --- | --- |
+| `M x y` | Goes to a place |
+| `L x y` | A line to a place |
+| `C x y x y x y` | A curve to the last place, with two handles |
+| `Z` | A line back to where this part began |
+| `O x y r` | A circle around a place |
+
+Leave 3 or 4 free on each side.
+
 ### Ask a question in a dialog
 
 Open it once with `OpenConfirm`, and draw it in each frame:
@@ -245,6 +275,7 @@ All of these are functions of `SUI`.
 | --- | --- |
 | Text | `Text`, `TextMono`, `TextWrapped`, `Heading`, `SectionLabel`, `Badge`, `Link` |
 | A button | `Button`, `IconButton` |
+| A row of tools with icons | `Tools` |
 | A choice | `Checkbox`, `Switch`, `Segmented` |
 | A number | `DragFloat`, `DragInt`, `SliderFloat` |
 | A name or a value that people type | `ValueField` |

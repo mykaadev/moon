@@ -13,8 +13,8 @@ class FVulkanClusters final
 public: // Functions
     FVulkanClusters() = delete;
 
-    /** True when the sections of Batch are drawn in clusters in Pass */
-    [[nodiscard]] static bool HasClusters(const FVulkanScenePass& Pass, const MInstanceScene::FBatch& Batch);
+    /** True when Batch has clusters; a run of one alone is drawn as it is */
+    [[nodiscard]] static bool HasClusters(const MInstanceScene::FBatch& Batch);
 
     /** Gives each run of Draws with clusters a bin in Pass's plan; bSecondCamera when the last view is the camera's */
     static void Plan(FVulkanScenePass& Pass, TArrayView<const MInstanceScene::FBatch> Batches, int32 ViewCount,
@@ -35,6 +35,9 @@ public: // Functions
     /** Adds what drawing the clusters reads to Accesses, after the Count that it holds */
     static void AddAccesses(const FVulkanScenePass& Pass, TArrayView<FGpuAccess> Accesses, int32& Count);
 
+    /** Copies out how much room each bin took, for the frame that has this slot next */
+    static void CopyUsed(FVulkanScenePass& Pass);
+
     /** Records the draw of the clusters of the run that starts at Command, with the pipeline and the page bound */
     static void Draw(FVulkanScenePass& Pass, int32 Command);
 
@@ -51,7 +54,13 @@ public: // Variables
     /** The most of those tested at once: 32 MB */
     static constexpr uint32 MostSingles = 4 * 1024 * 1024;
 
+    /** The most bins whose use is read back; scenes have a few dozen */
+    static constexpr int32 MostUsedBins = 4096;
+
 private: // Functions
+    /** How much room each bin took when this slot was last drawn; empty when it had other bins than BinCount */
+    [[nodiscard]] static TArray<uint64> ReadUsed(FVulkanScenePass& Pass, int32 BinCount);
+
     /** Culls whole blocks of clusters, which adds the tasks for the clusters of the others */
     static void RecordBlocks(FVulkanScenePass& Pass, const FCullConstants& Cull);
 

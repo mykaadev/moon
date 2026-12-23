@@ -1,0 +1,16 @@
+[Object]
+Id = "a992e4a2-ce46-5d13-b57d-33c9f33bd5a7"
+Name = "Cellar"
+Format = 1
+Parent = "f7ccd10c-cd34-5cec-8788-5f037fa0c099"
+
+[Components.Transform]
+Local.Location = [-3700, -2900, 0]
+
+[Components.TerrainVolume]
+Shape = { Type = "Box", Size = [900.0, 900.0, 500.0], Rounding = 0.0 }
+Surface = 2
+Order = 3
+Blend = 0.0
+Roughness = 0.0
+Seam = 0.0

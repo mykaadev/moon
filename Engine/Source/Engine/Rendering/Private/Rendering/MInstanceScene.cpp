@@ -7,8 +7,6 @@
 #include "Rendering/Vulkan/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
 
-#include <cfloat>
-
 MInstanceScene::MInstanceScene(uint64 InSerial) : Serial(InSerial)
 {
 }
@@ -86,20 +84,14 @@ TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(
             continue;
         }
 
-        // The last level is kept however much error a view allows
-        const bool bLast = Section.Lod + 1 >= Mesh.LodCount;
         FMeshSection Run;
         Run.Page = Mesh.Range->Page;
         Run.VertexOffset = static_cast<int32>(Mesh.Range->FirstVertex);
         Run.FirstIndex = Mesh.Range->FirstIndex + Section.FirstIndex;
         Run.IndexCount = Section.IndexCount;
-        Run.State = static_cast<uint8>(
-            (Section.bMasked && Material == nullptr ? StateMasked : 0) | (Section.bTwoSided ? StateTwoSided : 0));
+        Run.State = static_cast<uint8>((Section.bMasked && Material == nullptr ? StateMasked : 0)
+            | (Section.bTwoSided ? StateTwoSided : 0) | GetKindState(Material != nullptr ? Material->Kind : Section.Kind));
         Run.Material = Material != nullptr ? Material->Range->FirstMaterial : Section.Material;
-        Run.Lod = static_cast<uint32>(Section.Lod) | static_cast<uint32>(Mesh.LodCount) << 8;
-        Run.LodError = Mesh.LodErrors.IsValidIndex(Section.Lod) ? Mesh.LodErrors[Section.Lod] : 0.0f;
-        Run.NextLodError =
-            bLast || !Mesh.LodErrors.IsValidIndex(Section.Lod + 1) ? FLT_MAX : Mesh.LodErrors[Section.Lod + 1];
         Run.Corner = Corner;
 
         // A single cluster is the whole run, which is culled as a mesh already
@@ -114,10 +106,6 @@ TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(
             Run.Blocks = Mesh.Range->ClusterBlocks + static_cast<uint64>(Section.FirstBlock) * sizeof(FGpuClusterBlock);
             Run.DetailCenter = Section.DetailCenter;
             Run.DetailRadius = Section.DetailRadius;
-        }
-        if (Mesh.bClusterLevels)
-        {
-            Run.ClusterFlags |= Section.Lod == 0 ? HasLevels : Replaced;
         }
         Sections.Add(Run);
     }
@@ -168,7 +156,6 @@ void MInstanceScene::AddSections(int32 Slot, TArrayView<const FMeshSection> InSe
         Placed.Primitive = static_cast<uint32>(Slot);
         Placed.Batch = static_cast<uint32>(Batch);
         Placed.Material = Section.Material;
-        Placed.Lod = Section.Lod;
         Placed.SeenClusters = TakeSeenWords(Section.ClusterCount);
         MarkChanged(Record, ChangedSections, SectionMarks);
         (Last == IndexNone ? FirstSections[Slot] : NextSections[Last]) = Record;
@@ -292,8 +279,8 @@ bool MInstanceScene::HasSameSections(int32 Index, TArrayView<const FMeshSection>
         }
         const FBatch& Batch = Batches[static_cast<int32>(Sections[Record].Batch)];
         const bool bSame = Batch.Run.Page == Section.Page && Batch.Run.FirstIndex == Section.FirstIndex
-            && Batch.Run.State == (Section.State | Mirrored) && Batch.Run.Clusters == Section.Clusters && Sections[Record].Material == Section.Material
-            && Sections[Record].Lod == Section.Lod;
+            && Batch.Run.State == (Section.State | Mirrored) && Batch.Run.Clusters == Section.Clusters
+            && Sections[Record].Material == Section.Material;
         if (!bSame)
         {
             return false;
@@ -403,6 +390,20 @@ int32 MInstanceScene::FindBatch(const FMeshSection& Section, uint8 State)
 
 uint64 MInstanceScene::GetBatchKey(int32 Page, uint32 FirstIndex, uint8 State)
 {
-    // Three bits of state, then 32 of first index, then the page
-    return (static_cast<uint64>(Page) << 35) | (static_cast<uint64>(FirstIndex) << 3) | State;
+    // Five bits of state, then 32 of first index, then the page
+    return (static_cast<uint64>(Page) << 37) | (static_cast<uint64>(FirstIndex) << 5) | State;
+}
+
+uint8 MInstanceScene::GetKindState(EMaterialKind Kind)
+{
+    switch (Kind)
+    {
+    case EMaterialKind::Solid:
+        return 0;
+    case EMaterialKind::Glass:
+        return StateGlass;
+    case EMaterialKind::Water:
+        return StateWater;
+    }
+    return 0;
 }

@@ -1,0 +1,9 @@
+[Object]
+Id = "470c4d0f-daa5-5300-901e-b5f433667d17"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "Glass that is clear, tinted, frosted and mirroring, before a pool. Their materials are of the kinds Glass and Water."

@@ -40,6 +40,7 @@ void MEditor::RegisterCommands()
     RegisterRestartCommands();
     RegisterAssetCommands();
     RegisterWindowCommands();
+    RegisterModeCommands();
     RegisterConsoleCommands();
 }
 

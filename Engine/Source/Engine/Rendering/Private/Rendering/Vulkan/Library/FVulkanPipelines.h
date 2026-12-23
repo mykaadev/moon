@@ -61,6 +61,9 @@ struct FPipelineDesc final
     /** False to draw every triangle over the depth target without testing or writing depth */
     bool bDepthTest = true;
 
+    /** False to test depth without writing it, for glass */
+    bool bWritesDepth = true;
+
     /** True to write depth whatever is there */
     bool bReplaceDepth = false;
 

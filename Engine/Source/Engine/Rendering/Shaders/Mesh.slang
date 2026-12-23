@@ -5,6 +5,7 @@ import DebugViews;
 import Instance;
 import Lighting;
 import MeshSurface;
+import SeeThrough;
 
 struct FVertexOutput
 {
@@ -103,6 +104,43 @@ float4 FragmentMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_
 float4 MaskedMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_Target
 {
     return Lit(GetSurface(Input, bFrontFace, true));
+}
+
+// Water, over what lies behind it
+[shader("fragment")]
+float4 WaterMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace) : SV_Target
+{
+    return LitWater(GetPoint(Input), GetChange(Input), bFrontFace);
+}
+
+// Water in a view whose edges are smoothed
+[shader("fragment")]
+FMovingPixel MovingWaterMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace)
+{
+    FMovingPixel Pixel;
+    Pixel.Light = LitWater(GetPoint(Input), GetChange(Input), bFrontFace);
+    Pixel.Velocity = GetOwnVelocity(GetPoint(Input));
+    return Pixel;
+}
+
+// What glass adds to a pixel, and how much of it stays
+struct FGlassPixel
+{
+    [[vk::location(0), vk::index(0)]]
+    float4 Added : SV_Target0;
+    [[vk::location(0), vk::index(1)]]
+    float4 Kept : SV_Target1;
+};
+
+// Glass, over what lies behind it
+[shader("fragment")]
+FGlassPixel GlassMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace)
+{
+    const FGlassLight Light = LitGlass(GetPoint(Input), GetChange(Input), bFrontFace);
+    FGlassPixel Pixel;
+    Pixel.Added = float4(Light.Added, 0.0);
+    Pixel.Kept = float4(Light.Kept, 1.0);
+    return Pixel;
 }
 
 // What the debug views read of a vertex

@@ -3,6 +3,7 @@
 #include "Assets/FAssetId.h"
 #include "Assets/FAssetsAssetTypes.h"
 #include "CoreMinimal.h"
+#include "Materials/MaterialsTypes.h"
 
 // How a surface looks, as a .material file holds it
 struct MSTRUCT(DisplayName("Material")) FMaterial final
@@ -23,6 +24,21 @@ struct MSTRUCT(DisplayName("Material")) FMaterial final
     /** 0 for a mirror, 1 for chalk */
     MPROPERTY(EditAnywhere, Category("Surface"), ClampMin(0.0f), ClampMax(1.0f), Tooltip("0 for a mirror, 1 for chalk"))
     float Roughness = 0.8f;
+
+    /** What the surface is made of */
+    MPROPERTY(EditAnywhere, Category("Surface"),
+        Tooltip("Solid hides what lies behind. Glass shows it, tinted by the color. Water has waves, and the ground "
+                "below fades into its color with depth"))
+    EMaterialKind Kind = EMaterialKind::Solid;
+
+    /** How much of what lies behind glass it hides, from 0 for clear to 1 for frosted paint */
+    MPROPERTY(EditAnywhere, Category("Surface"), EditCondition("Kind == Glass"), ClampMin(0.0f), ClampMax(1.0f),
+        Tooltip("How much it hides of what lies behind it"))
+    float Opacity = 0.1f;
+
+    /** What it looks like as water */
+    MPROPERTY(EditAnywhere, Category("Water"), EditCondition("Kind == Water"))
+    FWaterLook Water;
 
     /** The image that the color multiplies; empty for the color alone */
     MPROPERTY(EditAnywhere, Category("Images"), AssetType(FAssetsAssetTypes::Texture), Tooltip("The image that the color multiplies"))

@@ -2,26 +2,24 @@
 
 Selene draws a mesh in small parts, called **clusters**. The GPU skips each cluster that you cannot see, and uses simpler clusters for what is far away. A mesh then costs what the picture can show of it, and not what it has.
 
-Every mesh that you import uses Selene. You do not make levels of detail. The engine makes them when it cooks the mesh.
+Selene draws every mesh of the engine: imported ones, [terrain](Terrain.md), and those that your code makes, also while the game runs. There is nothing to turn on, and you never make simpler copies by hand.
 
 ## When a mesh gets its clusters
 
-The editor cuts a mesh into clusters in the background, the first time that it reads the mesh and after each change. The mesh draws whole until its clusters are ready. The task shows in the status bar.
+| Mesh | Its clusters are made |
+| --- | --- |
+| Imported | By the editor in the background, the first time that it reads the mesh and after each change. The task shows in the status bar |
+| Imported, but not cooked yet | On the worker that reads it, each time. The mesh appears a little later |
+| Piece of a [mesh partition](MeshPartition.md), such as a chunk of terrain | On the worker that builds the piece |
+| Given to the engine by your code | When it is drawn for the first time, on the main thread. For a large mesh, call `FMeshClusters::Cut` in a [job](Jobs.md) first |
 
 When you [share](../Guides/11-SharingAGame.md) a game, its meshes are cooked too. On a build machine, or before you start a game without the editor, cook the models yourself:
 
 ```powershell
-Binaries\Development\MyGameCLI.exe "asset.cook --selene"
+Binaries\Development\MyGameCLI.exe "asset.cook"
 ```
 
-This skips the models that are cooked already, and those with Selene off. A mesh with no cooked data still draws, whole, and the log tells you to cook it.
-
-## Turn it off for a mesh
-
-1. Double-click the mesh in the asset browser.
-2. In the **Import** section of its tab, turn off **Selene**.
-
-Do this to use levels of detail that you made by hand, or when a [measurement](#what-it-gives-and-what-it-costs) shows that the mesh is faster without it.
+This skips the models that are cooked already.
 
 ## What the engine skips
 
@@ -43,9 +41,9 @@ A mesh with thousands of clusters would take long to ask them all. So the engine
 
 The engine makes simpler versions of small parts of the mesh, not of the whole mesh. So the near side of a cliff can have all its triangles while its far side has few.
 
-A part gets simpler when that changes the picture by less than about one pixel. `r.LodError` sets how many pixels. It is the same setting as for other meshes:
+A part gets simpler when that changes the picture by less than about one pixel. `r.DetailError` sets how many pixels:
 
-| `r.LodError` | Result |
+| `r.DetailError` | Result |
 | --- | --- |
 | `0` | Always the full shape. Flat parts can still use fewer triangles |
 | `1` | The default. Outlines look the same, and fine shading can change a little |
@@ -53,19 +51,26 @@ A part gets simpler when that changes the picture by less than about one pixel. 
 
 Shadows use the detail of the camera, so a mesh and its shadow have the same shape.
 
-`show lod` gives each cluster the color of its level. `show loderror` shows how many pixels it is away from the full mesh. See [View Modes](Views.md#levels-of-detail).
+`show clusterlevels` gives each cluster the color of its level. `show detailerror` shows how many pixels it is away from the full mesh. See [View Modes](Views.md#cluster-levels).
 
-If the model file has levels made by hand, such as `Rock_LOD1`, Selene uses its own. Yours draw when Selene is off for that mesh, or when `r.Selene` is off.
+### What counts as a change
+
+Two things make a part stray from its full shape:
+
+- **Its surface moves.** This is the distance between the simpler triangles and the full ones.
+- **Its light changes.** A rough rock is almost as flat as a smooth one from a few meters away, but each small facet catches the light another way. The engine measures how much the directions of the surface differ from what is left of them, and how large the triangles are that hide it. So a rough rock keeps its small triangles longer than a smooth wall.
+
+If the model file has simpler copies made by hand, such as `Rock_LOD1`, the engine leaves them out.
 
 ## What it gives and what it costs
 
-Measured with the scenes of the [Sandbox](../../../Projects/Sandbox/README.md), at 1280 x 720 on an RTX 3050 Laptop, in a Development build. The columns show the same mesh with `r.Selene` off, with clusters but always the full detail (`r.LodError 0`), and with clusters that get simpler (the default).
+Measured with the scenes of the [Sandbox](../../../Projects/Sandbox/README.md), at 1280 x 720 on an RTX 3050 Laptop, in a Development build. The columns show the same mesh drawn whole, as the engine could do before Selene drew every mesh, with clusters but always the full detail (`r.DetailError 0`), and with clusters that get simpler (the default).
 
-"Culling" is the time to find what shows. Nothing moves in these scenes, so their [shadows](Shadows.md#what-costs-time) are not drawn again and take under 0.1 ms. The graphics chip runs slower when it has little to do, so times near 1 ms change by up to a quarter from run to run. These tables are older than the [visibility buffer](Renderer.md#how-a-pixel-gets-its-light), which has its own.
+"Culling" is the time to find what shows. Nothing moves in these scenes, so their [shadows](Shadows.md#what-costs-time) are not drawn again and take under 0.1 ms. The graphics chip runs slower when it has little to do, so times near 1 ms change by up to a quarter from run to run. These tables are older than the [visibility buffer](Renderer.md#how-a-pixel-gets-its-light), which has its own. They are also older than the rule that a rough surface keeps its small triangles longer. With it, the default draws 0.48 million triangles in `Clusters` and 1.25 million in `GiantRocks`. The count in `SmallMeshes` stays the same. The times have not been measured again on a quiet computer.
 
 **`Selene/Clusters`**: 24 cliffs of 130,000 triangles, close to the camera and in front of each other.
 
-| | Without | Full detail | Default |
+| | Whole | Full detail | Default |
 | --- | --- | --- | --- |
 | Triangles in the picture | 3.17 million | 0.59 million | 0.35 million |
 | Whole frame on the GPU | **2.17 ms** | **1.32 ms** | **1.38 ms** |
@@ -74,12 +79,12 @@ Here the simpler clusters bring nothing: the time goes into the pixels, not into
 
 **`Selene/SmallMeshes`**: 10,000 boulders of 2,000 triangles, most of them only a few pixels large.
 
-| | Without | Full detail | Default |
+| | Whole | Full detail | Default |
 | --- | --- | --- | --- |
 | Triangles in the picture | 20.3 million | 14.1 million | 1.3 million |
 | Whole frame on the GPU | **7.54 ms** | **6.05 ms** | **1.32 ms** |
 
-**`Selene/ClusterField`**: copies of a rock with a million triangles, on a square kilometer. Without Selene this scene is far too much for the GPU, so do not turn it off there.
+**`Selene/ClusterField`**: copies of a rock with a million triangles, on a square kilometer. Drawn whole, this scene is far too much for the GPU.
 
 | Copies | Triangles in the scene | Triangles in the picture | Culling | Whole frame on the GPU |
 | --- | --- | --- | --- | --- |
@@ -105,8 +110,8 @@ Blocks help large meshes close by, where most clusters are out of view. Testing 
 
 Selene helps less, or not at all, when:
 
-- **The mesh is small or simple.** Culling its clusters costs about as much as drawing them. In `Selene/Shapes`, with six meshes near the camera, the frame takes from 0.7 to 1.0 ms with Selene and without it. There is no clear difference.
-- **Everything shows, close to the camera.** Then all of the full mesh is drawn, and the tests come on top. In `Shadows/MovingCasters`, with cubes and a ground of a few triangles, the frame takes 2.7 ms with Selene on for every mesh and 2.0 ms without it.
+- **The mesh is small or simple.** Culling its clusters costs about as much as drawing them. In `Selene/Shapes`, with six meshes near the camera, the frame takes from 0.7 to 1.0 ms with clusters and without them. There is no clear difference. A part of a mesh with up to 128 triangles is one cluster, and draws without the tests for clusters.
+- **Everything shows, close to the camera.** Then all of the full mesh is drawn, and the tests come on top. See `Shadows/MovingCasters` for such a scene.
 - **The surface is very rough.** The triangles of a cluster then face many ways, so few clusters show only backs. In `Selene/Clusters` this skips one cluster in sixty.
 
 It also takes space. The simpler clusters add about as many triangles as the full mesh has, so the index buffer is twice as large. Each cluster takes 48 bytes, each group 32 bytes and each block 48 bytes. The cooked file of a cliff is 8.0 MB, and was 6.3 MB without simpler clusters. Each cluster that a view could draw needs 24 bytes of room.
@@ -117,10 +122,10 @@ Cooking takes longer: about 4 seconds for a mesh with a million triangles.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `r.Selene` | `true` | `false` draws every mesh whole. Use it to compare |
+| `r.DetailError` | `1` | How many pixels a mesh may stray from its full shape |
 | `r.MostClusters` | `1048576` | The most clusters that one view has room for, its shadows included |
 
-A mesh that does not fit in that room draws whole, so nothing goes missing. The counter `Render.Clusters.DrawnWhole` shows how many did.
+The engine shares this room between the camera and the shadows, by what each of them used in the frame before. A mesh that does not fit in that room draws whole, so nothing goes missing. The counter `Render.Clusters.DrawnWhole` shows how many did.
 
 ## Counters
 
@@ -134,8 +139,8 @@ A mesh that does not fit in that room draws whole, so nothing goes missing. The 
 
 ## How it works
 
-1. `FMeshClusters::Cut` cuts the mesh when it is cooked. It puts the triangles in the order of their clusters, so each cluster is one range of the index buffer. Then it makes simpler clusters from groups of clusters, again and again, until few are left. See [Clusters with levels](MeshPartition.md#clusters-with-levels). The cooked file keeps a sphere, a cone of directions and the two groups of each cluster.
-2. `Cull.slang` tests whole meshes, as for any mesh. For a mesh with clusters it writes **tasks** instead of a draw. A task is up to 64 clusters of one mesh for one view. The simplest clusters come first in the list, so a far mesh needs only the first few of them. A quick search finds how many. A mesh that needs more than two blocks gets tasks of 64 blocks instead. A mesh that needs 16 clusters or fewer, as most far ones do, puts them in a list of **single clusters**.
+1. `FMeshClusters::Cut` cuts the mesh. It puts the triangles in the order of their clusters, so each cluster is one range of the index buffer. Then it makes simpler clusters from groups of clusters, again and again, until few are left. See [Clusters with levels](MeshPartition.md#clusters-with-levels). The cooked file keeps a sphere, a cone of directions and the two groups of each cluster.
+2. `Cull.slang` tests whole meshes, as for any mesh. It writes **tasks** instead of a draw, but for a part of a mesh that is one cluster. A task is up to 64 clusters of one mesh for one view. The simplest clusters come first in the list, so a far mesh needs only the first few of them. A quick search finds how many. A mesh that needs more than two blocks gets tasks of 64 blocks instead. A mesh that needs 16 clusters or fewer, as most far ones do, puts them in a list of **single clusters**.
 3. `BlockCull.slang` tests those blocks. A block has a sphere around its clusters, and the largest and the smallest error of their levels. So one test tells that all of them are out of view, hidden, too fine or too simple. Each other block becomes a task of 64 clusters.
 4. `ClusterCull.slang` runs one group for each task of clusters, and one for each 64 single clusters, whatever mesh they come from. So no group of the GPU runs almost empty. It first tests if the cluster has the right level: it is good enough, and the next simpler one is not. Then it tests if the cluster shows, and writes one draw for each row of clusters that follow each other.
 5. One indirect call draws all of them, for each view and each kind of material. The vertex and pixel shaders are the ones of every other mesh, so all view modes work.
@@ -156,9 +161,7 @@ The code is in `FVulkanClusters`, beside the other passes of the [renderer](Rend
 
 ## Limits
 
-- Opaque meshes only. Materials with holes draw whole.
 - A mesh never gets simpler than its last cluster, about 100 triangles. Thousands of meshes that are only a few pixels large still cost that much each.
 - The border between two materials of a mesh stays detailed. A mesh with many small materials gets less simple.
-- A mesh with levels made by hand and a material with holes gets no simpler clusters. It uses the levels made by hand.
-- Only cooked meshes have clusters. For a mesh that your code makes, call `FMeshClusters::Cut` on its data before you give it to the engine.
-- A game does not cut meshes itself. **Zip Project** puts the clusters in the zip. If you copy a game by hand, copy `Intermediate/Cooked` too.
+- These draw without clusters: a part of up to 128 triangles, a mesh whose [round edges](Rendering3D.md) keep their size when it is stretched, and what does not fit in `r.MostClusters`.
+- **Zip Project** puts the cooked meshes in the zip. If you copy a game by hand, copy `Intermediate/Cooked` too. Without it the game cuts its meshes each time it loads them.

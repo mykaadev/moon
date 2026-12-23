@@ -1,0 +1,14 @@
+[Object]
+Id = "bcbb5e5d-c23f-5ce9-818c-f16dec96be9d"
+Name = "Terrain"
+Format = 1
+Folder = "Ground"
+
+[Components.Transform]
+
+[Components.Terrain]
+Heights = "afbf59ff-15fe-4db9-be5c-b1845459fbca"
+Size = [40000.0, 40000.0]
+HeightRange = [-500.0, 2500.0]
+
+[Components.PaintedMap]

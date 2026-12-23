@@ -7,8 +7,8 @@
 #include "Images/Library/FImages.h"
 #include "Jobs/MJobSystem.h"
 #include "Meshes/Library/FGltfFile.h"
+#include "Meshes/Library/FMeshClusters.h"
 #include "Misc/Library/FMemory.h"
-#include "Partition/Library/FMeshClusters.h"
 
 #include <bc7enc.h>
 
@@ -35,7 +35,6 @@ TResult<FCook::FReport> FCook::CookModel(FStringView SourcePath, FStringView Dir
     const FMeshImportSettings Settings = FAssetFile::LoadMetaOf(SourcePath).MeshImport;
     TResult<FMeshData> Data = FGltfFile::Load(SourcePath, Settings.Scale);
     ENGINE_RETURN_IF_ERROR(Data);
-    if (Settings.bSelene)
     {
         ENGINE_TRACE_SCOPE("Cook.Clusters");
         FMeshClusters::Cut(Data.GetValue(), &Jobs);

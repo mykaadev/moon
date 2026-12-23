@@ -290,3 +290,230 @@ TEST_CASE("A mesh made in code draws in the frame that asks for it, so one that 
     CHECK(Assets.FindMesh(Id).IsValid());
     CHECK_FALSE(Assets.IsLoading());
 }
+
+// Render assets with nothing in their content, for images and meshes made in code
+struct FCodeImageTest final
+{
+public: // Functions
+    /** Makes the render assets of Renderer */
+    explicit FCodeImageTest(MRenderer& InRenderer)
+        : Renderer(InRenderer), Jobs(0)
+    {
+        FAssetsAssetTypes::Register(Types);
+        Registry = MAssetRegistry::Create("RenderAssetTests-NoContent", Types).StealValue();
+        Loader = MakeUnique<MAssetLoader>(*Registry, &Jobs);
+        Session.Seed(Renderer);
+        Session.Seed(Jobs);
+        Session.Seed(*Registry);
+        Session.Seed(*Loader);
+        Assets.Initialize(Session);
+    }
+
+    /** An image of Width by Height pixels of one color */
+    [[nodiscard]] static FImage MakeImage(int32 Width, int32 Height, FColor Color)
+    {
+        FImage Image;
+        Image.Width = Width;
+        Image.Height = Height;
+        Image.Pixels.SetNum(Width * Height * 4);
+        FColor* const Pixels = reinterpret_cast<FColor*>(Image.Pixels.GetData());
+        for (int32 Pixel = 0; Pixel < Width * Height; ++Pixel)
+        {
+            Pixels[Pixel] = Color;
+        }
+        return Image;
+    }
+
+    /** The window with Texture drawn over its top left Size by Size pixels */
+    [[nodiscard]] FImage Draw(const MTexture& Texture, float Size)
+    {
+        Renderer.BeginFrame(0.0f);
+        Renderer.DrawTexture(Texture, FVector2(0.0f, 0.0f), FVector2(Size, Size));
+        TResult<FImage> Captured = Renderer.CaptureFrame();
+        Renderer.EndFrame();
+        REQUIRE(Captured.IsOk());
+        return Captured.StealValue();
+    }
+
+    /** The red of the pixel X, Y of Image */
+    [[nodiscard]] static int32 GetRed(const FImage& Image, int32 X, int32 Y)
+    {
+        return Image.Pixels[(Y * Image.Width + X) * 4];
+    }
+
+public: // Variables
+    /** Draws the images */
+    MRenderer& Renderer;
+
+    /** What the render assets use */
+    MAssetTypes Types;
+    TUniquePtr<MAssetRegistry> Registry;
+    MJobSystem Jobs;
+    TUniquePtr<MAssetLoader> Loader;
+    MSession Session;
+
+    /** The render assets */
+    MRenderAssets Assets;
+};
+
+TEST_CASE("An image made in code draws at once, and the same texture shows what changes in it")
+{
+    const FTestRenderer Test;
+    if (!Test.Renderer.IsValid())
+    {
+        return;
+    }
+    FCodeImageTest Made(*Test.Renderer);
+    const FAssetId Id = FAssetId::New();
+    REQUIRE(Made.Loader->AddImage(Id, FCodeImageTest::MakeImage(32, 32, FColor(200, 0, 0, 255))).IsOk());
+    Made.Assets.RequestTexture(Id);
+    const TSharedPtr<MTexture> Texture = Made.Assets.FindTexture(Id);
+    REQUIRE(Texture.IsValid());
+    CHECK_FALSE(Made.Assets.IsLoading());
+    CHECK(FCodeImageTest::GetRed(Made.Draw(*Texture, 32.0f), 10, 10) == 200);
+
+    // Two parts far from each other, and only they change
+    REQUIRE(Made.Loader->ChangeImage(Id, FCodeImageTest::MakeImage(4, 4, FColor(50, 0, 0, 255)), 8, 8).IsOk());
+    REQUIRE(Made.Loader->ChangeImage(Id, FCodeImageTest::MakeImage(4, 4, FColor(90, 0, 0, 255)), 24, 28).IsOk());
+    Made.Assets.OnFrame(0.0f);
+    CHECK(Made.Assets.FindTexture(Id) == Texture);
+    const FImage Drawn = Made.Draw(*Texture, 32.0f);
+    CHECK(FCodeImageTest::GetRed(Drawn, 7, 8) == 200);
+    CHECK(FCodeImageTest::GetRed(Drawn, 8, 8) == 50);
+    CHECK(FCodeImageTest::GetRed(Drawn, 11, 11) == 50);
+    CHECK(FCodeImageTest::GetRed(Drawn, 12, 11) == 200);
+    CHECK(FCodeImageTest::GetRed(Drawn, 24, 28) == 90);
+    CHECK(FCodeImageTest::GetRed(Drawn, 27, 31) == 90);
+    CHECK(FCodeImageTest::GetRed(Drawn, 28, 31) == 200);
+
+    // Another size, and sharp pixels: whoever holds the texture shows the new image
+    FImage Sharp = FCodeImageTest::MakeImage(2, 1, FColor(10, 0, 0, 255));
+    Sharp.Pixels[4] = 250;
+    Sharp.bSharpPixels = true;
+    REQUIRE(Made.Loader->AddImage(Id, Sharp).IsOk());
+    Made.Assets.OnFrame(0.0f);
+    CHECK(Made.Assets.FindTexture(Id) == Texture);
+    CHECK(Texture->GetSize().X == 2.0f);
+    CHECK(Texture->HasSharpPixels());
+    const FImage Squares = Made.Draw(*Texture, 32.0f);
+    CHECK(FCodeImageTest::GetRed(Squares, 15, 5) == 10);
+    CHECK(FCodeImageTest::GetRed(Squares, 16, 5) == 250);
+
+    // Many changes while no frame draws end as the last one
+    REQUIRE(Made.Loader->AddImage(Id, FCodeImageTest::MakeImage(1024, 1024, FColor(1, 0, 0, 255))).IsOk());
+    for (int32 Change = 0; Change < 40; ++Change)
+    {
+        const FColor Color(static_cast<uint8>(100 + Change), 0, 0, 255);
+        REQUIRE(Made.Loader->AddImage(Id, FCodeImageTest::MakeImage(1024, 1024, Color)).IsOk());
+        Made.Assets.OnFrame(0.0f);
+    }
+    CHECK(FCodeImageTest::GetRed(Made.Draw(*Texture, 32.0f), 20, 20) == 139);
+
+    // It goes with its last holder, and what waits to be copied into it goes too
+    Made.Loader->Acquire(Id);
+    REQUIRE(Made.Loader->ChangeImage(Id, FCodeImageTest::MakeImage(4, 4, FColor(50, 0, 0, 255)), 8, 8).IsOk());
+    Made.Assets.OnFrame(0.0f);
+    Made.Loader->Release(Id);
+    Made.Assets.OnFrame(0.0f);
+    CHECK_FALSE(Made.Assets.FindTexture(Id).IsValid());
+    CHECK(Made.Assets.LoadTexture(Id).IsError());
+}
+
+TEST_CASE("The smaller sizes of a changing texture are made in linear light and follow its changes")
+{
+    const FTestRenderer Test;
+    if (!Test.Renderer.IsValid())
+    {
+        return;
+    }
+    FCodeImageTest Made(*Test.Renderer);
+    FImage Checks = FCodeImageTest::MakeImage(256, 256, FColor(255, 255, 255, 255));
+    for (int32 Pixel = 0; Pixel < 256 * 256; ++Pixel)
+    {
+        Checks.Pixels[Pixel * 4] = (Pixel % 256 + Pixel / 256) % 2 == 0 ? 255 : 0;
+    }
+    for (const bool bSrgb : {false, true})
+    {
+        TResult<TUniquePtr<MTexture>> Created = Made.Renderer.CreateChangingTexture(Checks, bSrgb, true, "Checks");
+        REQUIRE(Created.IsOk());
+
+        // Half of the light, whichever way it is stored
+        CHECK(FMath::Abs(FCodeImageTest::GetRed(Made.Draw(*Created.GetValue(), 4.0f), 1, 1) - 128) <= 3);
+        const FImage Black = FCodeImageTest::MakeImage(256, 256, FColor(0, 0, 0, 255));
+        const FImageArea Left(0, 0, 128, 256);
+        REQUIRE(Made.Renderer.ChangeTexture(*Created.GetValue(), Black, TArrayView<const FImageArea>(&Left, 1)).IsOk());
+        const FImage Drawn = Made.Draw(*Created.GetValue(), 4.0f);
+        CHECK(FCodeImageTest::GetRed(Drawn, 0, 1) <= 2);
+        CHECK(FMath::Abs(FCodeImageTest::GetRed(Drawn, 3, 1) - 128) <= 3);
+    }
+    CHECK(Made.Renderer.CreateChangingTexture(FImage(), true, true, "Nothing").IsError());
+}
+
+TEST_CASE("Meshes that name an image made in code stay when its pixels change, and are made again for another size")
+{
+    const FTestRenderer Test;
+    if (!Test.Renderer.IsValid())
+    {
+        return;
+    }
+    FCodeImageTest Made(*Test.Renderer);
+    const FAssetId Image = FAssetId::New();
+    const auto AddBox = [&Made](const TFunction<void(FMeshMaterial&)>& SetImage)
+    {
+        FMeshData Box = FMeshes::MakeBox(100.0f);
+        Box.Materials.SetNum(1);
+        SetImage(Box.Materials[0]);
+        const FAssetId Id = FAssetId::New();
+        Made.Loader->AddMeshData(Id, MoveTemp(Box));
+        Made.Assets.RequestMesh(Id);
+        return Id;
+    };
+
+    // One asks before the image is there, one names it as color, one as weights, one in a layer, and one not at all
+    const FAssetId Early = AddBox([Image](FMeshMaterial& Material) { Material.ColorMap = Image; });
+    Made.Assets.OnFrame(0.0f);
+    const TSharedPtr<MStaticMesh> WithoutImage = Made.Assets.FindMesh(Early);
+    REQUIRE(WithoutImage.IsValid());
+    REQUIRE(Made.Loader->AddImage(Image, FCodeImageTest::MakeImage(16, 16, FColor(9, 9, 9, 255))).IsOk());
+    Made.Assets.OnFrame(0.0f);
+    CHECK(Made.Assets.FindMesh(Early) != WithoutImage);
+    const TArray<FAssetId> Showing = {Early,
+        AddBox([Image](FMeshMaterial& Material) { Material.ColorMap = Image; }),
+        AddBox([Image](FMeshMaterial& Material) { Material.LayerWeights = Image; }),
+        AddBox([Image](FMeshMaterial& Material)
+    {
+        Material.Layers.SetNum(1);
+        Material.Layers[0].BaseColor = Image;
+    })};
+    const FAssetId Plain = AddBox([](FMeshMaterial&) {});
+    const auto GetMeshes = [&]
+    {
+        TArray<TSharedPtr<MStaticMesh>> Found;
+        for (const FAssetId Id : Showing)
+        {
+            Found.Add(Made.Assets.FindMesh(Id));
+            CHECK(Found.Last().IsValid());
+        }
+        return Found;
+    };
+    const TArray<TSharedPtr<MStaticMesh>> First = GetMeshes();
+    const TSharedPtr<MStaticMesh> FirstPlain = Made.Assets.FindMesh(Plain);
+    const uint32 Reloads = Made.Assets.GetReloads();
+
+    REQUIRE(Made.Loader->ChangeImage(Image, FCodeImageTest::MakeImage(4, 4, FColor(1, 1, 1, 255)), 2, 2).IsOk());
+    Made.Assets.OnFrame(0.0f);
+    REQUIRE(Made.Loader->AddImage(Image, FCodeImageTest::MakeImage(16, 16, FColor(5, 5, 5, 255))).IsOk());
+    Made.Assets.OnFrame(0.0f);
+    CHECK(GetMeshes() == First);
+    CHECK(Made.Assets.GetReloads() == Reloads);
+
+    REQUIRE(Made.Loader->AddImage(Image, FCodeImageTest::MakeImage(32, 16, FColor(5, 5, 5, 255))).IsOk());
+    Made.Assets.OnFrame(0.0f);
+    const TArray<TSharedPtr<MStaticMesh>> Second = GetMeshes();
+    for (int32 Index = 0; Index < First.Num(); ++Index)
+    {
+        CHECK(Second[Index] != First[Index]);
+    }
+    CHECK(Made.Assets.FindMesh(Plain) == FirstPlain);
+    CHECK(Made.Assets.GetReloads() > Reloads);
+}

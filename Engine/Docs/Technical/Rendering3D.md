@@ -73,6 +73,20 @@ Over the picture, choose what the material sits on and how it is lit:
 
 The images use the texture coordinates of the mesh. A mesh without them shows one color of each image. The normal map has its tilt in red and green, with green up. The ORM map has occlusion in red, roughness in green and metalness in blue, and it multiplies `Roughness` and `Metallic`.
 
+### Glass and water
+
+Set **Kind** of a material:
+
+| Kind | What you see |
+| --- | --- |
+| **Solid** | Hides what lies behind it |
+| **Glass** | Shows what lies behind it, tinted by the color. **Opacity** sets how much it hides |
+| **Water** | Has waves, and the ground below fades into its color with depth. See [how water looks](Water.md#change-how-it-looks) |
+
+- Only the nearest surface shows. You do not see one glass through another.
+- Glass and water cast no shadow.
+- Fog covers glass, but the haze of the sky does not.
+
 ### Draw a grid on a mesh
 
 Set `Square` in a material file to draw squares on every mesh that uses it. You can then read sizes from the picture: with `Square = 100.0`, a wall of 3 m has three squares.
@@ -92,7 +106,7 @@ Set them in your 3D editor, and the engine reads them on import:
 | Emissive color and strength | Yes |
 | Alpha mask | Yes |
 | Double-sided | Yes |
-| Alpha blend, for glass or water | No. The engine draws it as an alpha mask at 50% |
+| Alpha blend, for glass or water | No. The engine draws it as an alpha mask at 50%. Use a [material of the engine](#glass-and-water) instead |
 
 If a model uses something that the engine cannot draw, the tab of the mesh shows a warning. Double-click the mesh to open its tab.
 
@@ -107,19 +121,15 @@ One mesh can show different images, such as numbers on doors:
    Its value is the number of columns and rows, such as `[4, 2]`.
 3. Set `Cell` on each Static Mesh component. Cell 0 is at the top left, and the numbers go across first.
 
-### Add levels of detail
+### Use as many triangles as you like
 
-A far mesh does not need all its triangles. [Selene](Selene.md) is on for each mesh you import and makes its simpler versions itself. You can also turn it off for a mesh and make them by hand. Add simpler copies to the model file and name them after the mesh:
+A far mesh does not need all its triangles. [Selene](Selene.md) draws every mesh of the engine, and uses fewer triangles for the parts that are far away. You do nothing for it: make the model as detailed as it should look from close by.
 
-- `Rock`
-- `Rock_LOD1`
-- `Rock_LOD2`
+Do not add simpler copies for far away. The engine leaves out the nodes of a model whose names end in `_LOD1` to `_LOD9`, and warns you about them.
 
-You can add up to seven copies. The engine uses the simplest one that looks the same from the current distance. A mesh with Selene uses its own versions instead of yours.
+The `r.DetailError` setting controls how much error is acceptable, in pixels. The default is 1. A higher value is faster and less exact. A value of 0 always draws the full mesh.
 
-The `r.LodError` setting controls how much error is acceptable, in pixels. The default is 1. A higher value is faster and less exact. A value of 0 always draws the full mesh.
-
-To see which level each mesh uses, type `show lod` in the command bar.
+To see how detailed each part is drawn, type `show clusterlevels` in the command bar.
 
 ### Move a part of a model
 
@@ -139,7 +149,7 @@ The name of a node in the model file tells the engine its purpose:
 |---|---|
 | `COL_Box_...`, `COL_Sphere_...`, `COL_Capsule_...`, `COL_Hull_...` | A collision shape. The engine does not draw it |
 | `PART_...` | A part that moves |
-| `..._LOD1` to `..._LOD7` | A level of detail |
+| `..._LOD1` to `..._LOD9` | A simpler copy for another program. The engine leaves it out |
 | An empty node | A socket: a named place to attach things |
 
 Point and spot lights in the model file also become lights in the scene.
@@ -235,9 +245,8 @@ In C++, the values are the struct `FMaterial`, and `FMaterials` reads and writes
 
 | Setting | Default | Effect |
 |---|---|---|
-| `r.LodError` | 1 | The acceptable error of a level of detail, in pixels |
+| `r.DetailError` | 1 | How far a mesh may stray from its full shape, in pixels. See [Selene](Selene.md) |
 | `r.OcclusionCulling` | true | Does not draw meshes that other meshes hide |
-| `r.Selene` | true | Draws meshes that have clusters cluster by cluster. See [Selene](Selene.md) |
 | `r.MostClusters` | 1048576 | The most clusters that one view has room for, its shadows included |
 | `r.VisibilityBuffer` | true | Works out the light of each pixel once, after all meshes are drawn. See [Inside the Renderer](Renderer.md#how-a-pixel-gets-its-light) |
 | `r.ShadowCache` | true | Keeps shadows from frame to frame |
@@ -256,10 +265,10 @@ The rendering module registers these settings as the struct `FRenderSettings`, i
 | A black mesh | The scene has no light, or the exposure is wrong |
 | A block of the picture is too dark | More than 256 lamps reach that place. See [Use many lamps](#use-many-lamps) |
 | No mesh | The mesh is not loaded yet, `bVisible` is off, or `Part` has a name that is not in the file. The log shows a warning for a wrong name |
-| A solid mesh that must be transparent | The engine does not support alpha blend |
+| A solid mesh that must be transparent | The engine does not read alpha blend from a model. Give the mesh a material with **Kind** set to Glass |
 | A wrong size | The 3D editor did not export in meters, the unit of glTF |
 
-[View Modes](Views.md) shows how to see wireframes, levels of detail, and more.
+[View Modes](Views.md) shows how to see wireframes, clusters, and more.
 
 ## Source
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Panels/Data/FToolViewHit.h"
 
 // What the mouse does over the picture of the viewport in a frame, for a tool that works on the scene
 struct FToolViewInput final
@@ -23,4 +24,20 @@ struct FToolViewInput final
 
     /** How long the frame is, in seconds */
     float DeltaTime = 0.0f;
+
+    /** How many centimeters a pixel of the screen covers where the sight line starts, and how many more with each
+     * centimeter along it */
+    float PixelSize = 0.0f;
+    float PixelGrowth = 0.0f;
+
+    /** Finds what the sight line meets first; water lets it through. It looks through the scene, so ask only when needed */
+    TFunction<TOptional<FToolViewHit>()> FindHit{};
+
+    /** How many pixels of the screen lie between the mouse and Point */
+    [[nodiscard]] float GetPixels(const FVector& Point) const
+    {
+        const float Along = FMath::Max(FVector::DotProduct(Point - RayStart, RayDirection), 0.0f);
+        const float Size = FMath::Max(PixelSize + PixelGrowth * Along, 1.0e-6f);
+        return (Point - (RayStart + RayDirection * Along)).Length() / Size;
+    }
 };

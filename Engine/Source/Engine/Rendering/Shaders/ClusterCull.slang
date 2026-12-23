@@ -1,5 +1,5 @@
 // Culling of clusters: each group tests up to 64 clusters of one placed mesh for one view and adds a draw
-// for each one the view sees at the level of detail it allows
+// for each one the view sees with the detail it needs
 
 import Common;
 import Culling;
@@ -87,7 +87,7 @@ void Count(bool bCamera, bool bLast, bool bKept, uint Reason, uint Triangles)
 // By cluster the group tests: its first index plus 1 when it is drawn, else 0
 groupshared uint DrawnClusters[64];
 
-// Why a cluster is not drawn, besides what a view of culling shows: another level of detail takes its place
+// Why a cluster is not drawn, besides what a view of culling shows: a finer or a simpler one takes its place
 static const uint ClusterOtherLevel = 4;
 
 // Where the clusters drawn before each one end, so that neighbors in the index buffer are known

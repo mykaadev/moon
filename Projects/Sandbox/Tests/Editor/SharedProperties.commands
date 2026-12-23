@@ -42,7 +42,7 @@ script.expect --asset=Trial/Bricks --holds=Metallic --missing
 script.expect --asset=Trial/Bricks_2 --holds=Metallic --missing
 script.expect --asset=Trial/Bricks_2 --holds=Roughness = 0.5
 # A reset goes to both too
-script.mouse --panel=Editor.SharedProperties --at=365,339
+script.mouse --panel=Editor.SharedProperties --at=365,362
 script.wait --frames=10
 script.expect --asset=Trial/Bricks --holds=Tiling --missing
 script.expect --asset=Trial/Bricks_2 --holds=Tiling --missing

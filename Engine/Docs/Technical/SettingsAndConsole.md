@@ -201,9 +201,8 @@ ENGINE_RETURN_IF_ERROR(Settings);
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `r.VSync` | `true` | Wait for the display between frames |
-| `r.LodError` | `1` | The error in pixels that a simpler mesh can have. `0` draws only full meshes |
+| `r.DetailError` | `1` | How far a mesh may stray from its full shape, in pixels. `0` draws every triangle. See [Selene](Selene.md) |
 | `r.OcclusionCulling` | `true` | Do not draw meshes that other things hide |
-| `r.Selene` | `true` | Draw meshes with [clusters](Selene.md) cluster by cluster, skip those that do not show, and use simpler ones far away |
 | `r.MostClusters` | `1048576` | The most clusters that one view has room for, its shadows included. Meshes that do not fit draw whole |
 | `r.VisibilityBuffer` | `true` | Work out the light of each pixel once, after all meshes are drawn. See [Inside the Renderer](Renderer.md#how-a-pixel-gets-its-light) |
 | `r.ShadowCache` | `true` | Keep shadows from frame to frame |

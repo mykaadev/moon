@@ -190,27 +190,27 @@ TEST_CASE("A mesh's import settings go under [Import] only when they differ from
     CHECK_FALSE(Plain->Contains("[Import]"));
     const TResult<FAssetMeta> On = FAssetFile::LoadMeta(MetaPath);
     REQUIRE(On.IsOk());
-    CHECK(On->MeshImport.bSelene);
+    CHECK(On->MeshImport.Scale == 1.0f);
 
-    Rock.MeshImport.bSelene = false;
+    Rock.MeshImport.Scale = 2.5f;
     REQUIRE(FAssetFile::SaveMeta(MetaPath, Rock).IsOk());
     const TResult<FString> Text = FFileSystem::ReadTextFile(MetaPath);
     REQUIRE(Text.IsOk());
-    CHECK(Text->Contains("[Import]\nbSelene = false"));
+    CHECK(Text->Contains("[Import]\nScale = 2.5"));
     const TResult<FAssetMeta> Off = FAssetFile::LoadMeta(MetaPath);
     REQUIRE(Off.IsOk());
-    CHECK_FALSE(Off->MeshImport.bSelene);
+    CHECK(Off->MeshImport.Scale == 2.5f);
 
     // A picture has its own, and takes none of a mesh's
     FAssetMeta Picture;
     Picture.Id = FAssetId::New();
     Picture.Type = "Texture";
-    Picture.MeshImport.bSelene = false;
+    Picture.MeshImport.Scale = 2.5f;
     Picture.TextureImport.bSharpPixels = true;
     REQUIRE(FAssetFile::SaveMeta(MetaPath, Picture).IsOk());
     const TResult<FAssetMeta> Read = FAssetFile::LoadMeta(MetaPath);
     REQUIRE(Read.IsOk());
-    CHECK(Read->MeshImport.bSelene);
+    CHECK(Read->MeshImport.Scale == 1.0f);
     CHECK(Read->TextureImport.bSharpPixels);
 }
 
@@ -221,22 +221,22 @@ TEST_CASE("A mesh whose [Import] cannot be read keeps its id, with the default s
     const FAssetId Id = FAssetId::New();
     const FString Header = FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n\n[Import]\n", Id);
 
-    REQUIRE(FFileSystem::WriteTextFile(MetaPath, Header + "bSelene = \"yes\"\n#~ data\n").IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(MetaPath, Header + "Scale = \"yes\"\n#~ data\n").IsOk());
     TArray<FString> Warnings;
     const TResult<FAssetMeta> Bad = FAssetFile::LoadMeta(MetaPath, &Warnings);
     REQUIRE(Bad.IsOk());
     CHECK(Bad->Id == Id);
-    CHECK(Bad->MeshImport.bSelene);
+    CHECK(Bad->MeshImport.Scale == 1.0f);
     CHECK(Warnings.Num() == 1);
 
     // A key it does not know is named, and the rest still reads
-    REQUIRE(FFileSystem::WriteTextFile(MetaPath, Header + "bSelene = false\nbSlene = true\n#~ data\n").IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(MetaPath, Header + "Scale = 2.5\nScael = 3.0\n#~ data\n").IsOk());
     Warnings.Clear();
     const TResult<FAssetMeta> Typo = FAssetFile::LoadMeta(MetaPath, &Warnings);
     REQUIRE(Typo.IsOk());
-    CHECK_FALSE(Typo->MeshImport.bSelene);
+    CHECK(Typo->MeshImport.Scale == 2.5f);
     REQUIRE(Warnings.Num() == 1);
-    CHECK(Warnings[0].Contains("bSlene"));
+    CHECK(Warnings[0].Contains("Scael"));
 }
 
 TEST_CASE("The registry finds assets by id, also after a move")

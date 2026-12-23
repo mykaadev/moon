@@ -16,10 +16,10 @@ public: // Functions
     /** Records the haze, the fog and the clouds over the scene's light. Nothing for a view without any */
     static void Record(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows);
 
-private: // Functions
     /** What the shaders get for Pass, without the light shafts */
     [[nodiscard]] static struct FFogConstants GetConstants(const FVulkanScenePass& Pass);
 
+private: // Functions
     /** Records the share of the picture that is fog in shadow, for Constants to read */
     static void RecordShafts(FVulkanScenePass& Pass, struct FFogConstants& Constants);
 };

@@ -1,0 +1,8 @@
+# A river into a lake, and a stream that falls off a cliff into a pool, each with the modifier that digs its bed
+[Golden]
+Scene = "3792b220-cb1b-51d0-9748-1e693ceffd22"
+Frames = 30
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

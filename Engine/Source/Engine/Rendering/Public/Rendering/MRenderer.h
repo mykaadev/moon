@@ -54,6 +54,15 @@ public: // Functions
     /** A texture of Image with all its sizes; main thread only */
     [[nodiscard]] TResult<TUniquePtr<class MTexture>> CreateTexture(const struct FImage& Image, FStringView Name);
 
+    /** A texture of Image, RGBA8 pixels of one size, that ChangeTexture may change; bSrgb reads its colors as sRGB, and
+     * bSmallerSizes makes its smaller sizes on the GPU. Never waits for the GPU; main thread only */
+    [[nodiscard]] TResult<TUniquePtr<class MTexture>> CreateChangingTexture(
+        const struct FImage& Image, bool bSrgb, bool bSmallerSizes, FStringView Name);
+
+    /** Shows Areas of Image, as large as Texture, in it from the next frame that is sent on */
+    TResult<void> ChangeTexture(
+        class MTexture& Texture, const struct FImage& Image, TArrayView<const struct FImageArea> Areas);
+
     /** The textures made from images that are still loaded, largest first */
     [[nodiscard]] TArray<FResidentTexture> GetResidentTextures() const;
 
@@ -265,10 +274,14 @@ private:
     /** The part of the current target drawn into */
     [[nodiscard]] FViewportArea GetViewport() const;
 
+    /** An image on the GPU for Image with MipLevels sizes, not filled yet; fails when its bytes or size are wrong */
+    [[nodiscard]] TResult<TUniquePtr<struct FVulkanImage>> MakeTextureImage(
+        const struct FImage& Image, bool bSrgb, int32 MipLevels, bool bChanges, FStringView Name);
+
     /** Sends the frame to the GPU; with bReadBack it can be read back after */
     void Submit(bool bReadBack);
 
-    /** Takes the vsync, shadow cache, occlusion and level of detail values */
+    /** Takes the vsync, shadow cache, occlusion and detail values */
     void ApplySettings();
 
 private: // Variables
@@ -326,9 +339,6 @@ private: // Variables
     /** True when the camera skips meshes hidden behind others */
     bool bOcclusionCulling = true;
 
-    /** True when meshes cut into clusters draw only the clusters in sight */
-    bool bSelene = true;
-
     /** True when each pixel's light is worked out once, after all meshes are drawn */
     bool bVisibilityBuffer = true;
 
@@ -341,8 +351,8 @@ private: // Variables
     /** The most clusters that one view has room for, its shadows included */
     int32 MostClusters = 1048576;
 
-    /** The most pixels a simpler level of detail may stray from the full mesh on screen */
-    float LodError = 1.0f;
+    /** The most pixels that what is drawn may stray from the full mesh */
+    float DetailError = 1.0f;
 
     /** The color that each frame starts with */
     FColor ClearColor = FColor::Black();

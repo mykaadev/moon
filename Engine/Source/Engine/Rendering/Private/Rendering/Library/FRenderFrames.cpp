@@ -171,6 +171,8 @@ void FRenderFrames::AddCamera(MWorld& World, float Alpha, FRenderFrame& Frame)
     View.FieldOfView = Camera.FieldOfView;
     View.ViewSize = FMath::Max(Camera.ViewSize, 1.0f);
     View.NearClip = Camera.NearClip;
+    static constexpr double Around = static_cast<double>(FSceneView::TimeAround);
+    View.Time = static_cast<float>(World.GetTime() - FMath::Floor(World.GetTime() / Around) * Around);
     View.Exposure = Camera.Exposure;
     View.BloomIntensity = Camera.BloomIntensity;
 }

@@ -1,0 +1,55 @@
+[Object]
+Id = "38980a6d-8202-5969-b62b-f2c8c4aefc92"
+Name = "Pool"
+Format = 1
+Parent = "e15ac21e-ad13-5731-ae27-f73a04e91b25"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 150.0]
+
+[Components.Water]
+Body = { Type = "Lake" }
+Level = -50.0
+Color = "#1C5F5CFF"
+Look = { Clearness = 260.0, WaveHeight = 6.0, WaveLength = 180.0, Foam = 30.0 }
+
+[Components.TerrainModifier]
+Area = { Type = "InsideSpline" }
+Actions = [
+    { Type = "Flatten" },
+    { Type = "Carve", Depth = 500.0, Bank = 600.0 },
+    { Type = "Paint", Surface = 3, Ragged = 150.0 },
+]
+Falloff = 500.0
+Order = 3
+
+[Components.Spline]
+bClosed = true
+
+[[Components.Spline.Points]]
+Location = [800, -8700, 0]
+Width = 400
+
+[[Components.Spline.Points]]
+Location = [235, -7527, 0]
+Width = 400
+
+[[Components.Spline.Points]]
+Location = [-1034, -7238, 0]
+Width = 400
+
+[[Components.Spline.Points]]
+Location = [-2051, -8049, 0]
+Width = 400
+
+[[Components.Spline.Points]]
+Location = [-2051, -9351, 0]
+Width = 400
+
+[[Components.Spline.Points]]
+Location = [-1034, -10162, 0]
+Width = 400
+
+[[Components.Spline.Points]]
+Location = [235, -9873, 0]
+Width = 400

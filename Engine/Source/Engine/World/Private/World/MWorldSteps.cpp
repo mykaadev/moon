@@ -10,6 +10,7 @@ void MWorld::FixedUpdate(float FixedDeltaTime)
 void MWorld::Update(float DeltaTime, float Blend)
 {
     DrawnBlend = Blend;
+    Time += static_cast<double>(DeltaTime);
     KeepOriginNearCamera();
     RunStep(EStep::Frame, DeltaTime);
 }
@@ -76,6 +77,7 @@ void MWorld::EditUpdate(float DeltaTime)
 {
     ENGINE_CHECKF(WorldType == EWorldType::Edit, "MWorld::EditUpdate runs only an Edit world; a game's world takes steps.");
     bStepping = true;
+    Time += static_cast<double>(DeltaTime);
     StartNewSubsystems();
 
     // Subsystems see world transforms changed by tools since the last update

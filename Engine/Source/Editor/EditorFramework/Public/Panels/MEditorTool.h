@@ -4,6 +4,7 @@
 #include "CoreMinimal.h"
 #include "Panels/Data/FToolViewInput.h"
 #include "UI/Data/FUIPanelDesc.h"
+#include "World/MEntity.h"
 
 // A tool of the editor, such as the Viewport; made at start and destroyed in reverse at stop
 class MEditorTool
@@ -24,11 +25,16 @@ public: // Functions
     /** Draws what the tool shows into its pictures once a frame after layout; nothing by default */
     virtual void Render(class MRenderer& /*Renderer*/) {}
 
-    /** Uses the mouse over the viewport, each frame; true keeps the left button from selecting. False by default */
+    /** Uses the mouse over the viewport, each frame; true keeps the left button from selecting, and the tools after
+     * this one see the mouse elsewhere. False by default */
     virtual bool HandleViewInput(const FToolViewInput& /*Input*/) { return false; }
 
     /** Adds what the tool shows in the viewport's scene, such as the ring of a brush; nothing by default */
     virtual void AddViewShapes(TArray<struct FDebugShape>& /*Out*/) const {}
+
+    /** Sets the box around what Entity makes, in the world's space, for the view to frame; false when the tool knows none.
+     * For entities without a mesh of their own, such as a cave in a terrain */
+    virtual bool FindBounds(MEntity /*Entity*/, FVector& /*OutMin*/, FVector& /*OutMax*/) const { return false; }
 
     /** Registers the command Desc, which the tool removes when it goes */
     void RegisterCommand(FCommandDesc Desc);

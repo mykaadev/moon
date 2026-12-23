@@ -57,13 +57,16 @@ The guides are one course. You make a small game, and each guide adds one part t
 | Page | What it covers |
 | --- | --- |
 | [2D Rendering](Technical/Rendering.md) | sprites, animation, text and cameras |
-| [3D Rendering](Technical/Rendering3D.md) | meshes, materials and levels of detail |
+| [3D Rendering](Technical/Rendering3D.md) | meshes and materials |
 | [Light and Exposure](Technical/Light.md) | lights, brightness and bloom |
 | [Sky](Technical/Sky.md) | the sky, the time of day, the stars and the moon |
 | [Clouds](Technical/Clouds.md) | a layer of clouds, their weather and shadows |
 | [Fog and haze](Technical/Fog.md) | distance, fog and beams of sunlight |
 | [Shadows](Technical/Shadows.md) | how to set up shadows and correct their problems |
-| [Terrain](Technical/Terrain.md) | large ground that you sculpt with brushes, start from an image or make in code |
+| [Terrain](Technical/Terrain.md) | large ground that you sculpt and paint, with hills, roads and caves on it, or that code makes |
+| [Water](Technical/Water.md) | rivers, lakes, an ocean and waterfalls |
+| [Splines](Technical/Splines.md) | lines that roads, rivers and paths follow |
+| [Blockout](Technical/Blockout.md) | rooms, walls and stairs that you draw in the editor |
 | [Selene](Technical/Selene.md) | meshes with very many triangles, drawn in small parts so that only what shows costs time |
 | [Mesh Partition](Technical/MeshPartition.md) | meshes cut into clusters, and large surfaces kept as pieces that build and simplify on their own |
 | [View Modes](Technical/Views.md) | views that show how a scene is drawn |

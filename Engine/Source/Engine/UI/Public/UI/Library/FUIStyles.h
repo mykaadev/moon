@@ -119,5 +119,6 @@ private: // Variables
         0xE0D0, // Film
         0xE198, // Type
         0xE471, // LayoutPanelTop
+        0xE070, // ChevronUp
     };
 };

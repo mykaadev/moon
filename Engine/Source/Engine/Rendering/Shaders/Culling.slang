@@ -36,9 +36,9 @@ public struct FCullView
     // Casters with a smaller bounding radius cover less than a texel and are skipped
     public float MinRadius;
 
-    // How far a simpler level of detail may stray, in centimeters
-    public float LodBase;
-    public float LodPerDistance;
+    // How far a simpler cluster may stray, in centimeters
+    public float DetailBase;
+    public float DetailPerDistance;
 
     // How many of Planes it tests
     public uint PlaneCount;
@@ -291,11 +291,11 @@ public float GetAllowedError(FCullView View, FPrimitive Primitive, float3 Eye, f
     const float3 Axes = AxisLengths(Primitive);
     precise const float Scale = sqrt(max(Axes.x, max(Axes.y, Axes.z)));
     precise const float Distance = max(length(PlacePoint(Primitive, Eye, Center)) - Radius * Scale, 0.0);
-    precise const float Allowed = (View.LodBase + View.LodPerDistance * Distance) / max(Scale, 1e-6);
+    precise const float Allowed = (View.DetailBase + View.DetailPerDistance * Distance) / max(Scale, 1e-6);
     return Allowed;
 }
 
-// True when View may show clusters of Block, a block of Primitive, at their level of detail
+// True when View may show clusters of Block, a block of Primitive, that are as fine as it needs
 public bool MayShowBlock(FCullView View, FPrimitive Primitive, float3 Eye, FClusterBlock Block)
 {
     // The near side of the sphere allows least, its far side most; a little is left over for rounding
@@ -303,7 +303,7 @@ public bool MayShowBlock(FCullView View, FPrimitive Primitive, float3 Eye, FClus
     const float Scale = sqrt(max(Axes.x, max(Axes.y, Axes.z)));
     const float Farthest = length(PlacePoint(Primitive, Eye, Block.DetailCenter)) + Block.DetailRadius * Scale;
     const float Least = GetAllowedError(View, Primitive, Eye, Block.DetailCenter, Block.DetailRadius);
-    const float Most = (View.LodBase + View.LodPerDistance * Farthest) / max(Scale, 1e-6);
+    const float Most = (View.DetailBase + View.DetailPerDistance * Farthest) / max(Scale, 1e-6);
     return Block.MostError > Least * 0.999 && Block.LeastError <= Most * 1.001;
 }
 

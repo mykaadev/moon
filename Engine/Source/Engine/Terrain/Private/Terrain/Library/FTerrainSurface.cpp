@@ -3,6 +3,7 @@
 #include "Meshes/Library/FMeshes.h"
 #include "Terrain/Library/FAreas.h"
 #include "Terrain/Library/FTerrainSculpts.h"
+#include "Terrain/Library/FTerrainVolumes.h"
 
 /** Higher and lower than any ground, in centimeters */
 static constexpr float HighestGround = 1.0e9f;
@@ -177,6 +178,10 @@ TOptional<float> FTerrainSurface::Raycast(
             }
         }
     }
+    if (const TOptional<float> Wall = FTerrainVolumes::Raycast(Ground, Start, Direction, Nearest); Wall.IsSet())
+    {
+        Nearest = *Wall;
+    }
     return Nearest < MaxDistance ? TOptional<float>(Nearest) : TOptional<float>();
 }
 
@@ -211,6 +216,18 @@ void FTerrainSurface::RaycastBlock(const FTerrainGround& Ground, const FTerrainR
     // Measured from where the line enters the block: from afar, rounding would open gaps between the triangles
     const FVector Near = Start + Direction * *Enter;
     float FromNear = Nearest - *Enter;
+    const auto Meet = [&Ground, &Near, &Direction, &FromNear](const FVector& A, const FVector& B, const FVector& C)
+    {
+        // What a cave took away, or an arch covers, lets the line through
+        float Distance = FromNear;
+        RaycastTriangle(A, B, C, Near, Direction, Distance);
+        bool bChanged = false;
+        if (Distance < FromNear && Ground.Volumes.IsValid())
+        {
+            (void)FTerrainVolumes::Sample(Ground, Near + Direction * Distance, bChanged);
+        }
+        FromNear = bChanged ? FromNear : Distance;
+    };
     for (int32 Row = 0; Row < Rect.Rows - 1; ++Row)
     {
         for (int32 Column = 0; Column < Rect.Columns - 1; ++Column)
@@ -222,8 +239,8 @@ void FTerrainSurface::RaycastBlock(const FTerrainGround& Ground, const FTerrainR
             const int32 At = Row * Rect.Columns + Column;
             const FVector& TopRight = Points[At + 1];
             const FVector& BottomLeft = Points[At + Rect.Columns];
-            RaycastTriangle(Points[At], BottomLeft, TopRight, Near, Direction, FromNear);
-            RaycastTriangle(Points[At + Rect.Columns + 1], TopRight, BottomLeft, Near, Direction, FromNear);
+            Meet(Points[At], BottomLeft, TopRight);
+            Meet(Points[At + Rect.Columns + 1], TopRight, BottomLeft);
         }
     }
     Nearest = FMath::Min(Nearest, *Enter + FromNear);

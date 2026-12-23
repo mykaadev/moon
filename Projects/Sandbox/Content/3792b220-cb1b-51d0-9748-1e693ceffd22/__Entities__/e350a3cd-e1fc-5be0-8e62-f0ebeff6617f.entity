@@ -1,0 +1,9 @@
+[Object]
+Id = "e350a3cd-e1fc-5be0-8e62-f0ebeff6617f"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "A river runs down from a mountain into a lake, and a stream falls off a cliff into a pool. Each has a Water component and the Terrain Modifier that digs its bed, on one spline."

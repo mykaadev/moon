@@ -15,7 +15,7 @@ public: // Functions
     [[nodiscard]] TOptional<FString> TakeCommand();
 
 private: // Variables
-    /** The console commands, in the order they run, such as "show lod" */
+    /** The console commands, in the order they run, such as "show clusters" */
     MPROPERTY(EditAnywhere)
     TArray<FString> Commands;
 

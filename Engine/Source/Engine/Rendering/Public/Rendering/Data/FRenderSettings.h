@@ -26,17 +26,13 @@ struct FRenderSettings final
     MPROPERTY(Setting, Tooltip("Skip meshes hidden behind what the camera saw last frame, tested against a depth pyramid in a second culling pass"))
     bool bOcclusionCulling = true;
 
-    /** True when meshes that were cut into clusters draw only the clusters in sight */
-    MPROPERTY(Setting, Tooltip("Draw only the clusters in sight of the meshes that have Selene on; false draws those meshes whole"))
-    bool bSelene = true;
-
     /** The most clusters that one view has room for, its shadows included; meshes past it draw whole */
     MPROPERTY(Setting, Tooltip("The most clusters that one view has room for, its shadows included. Meshes that do not fit draw whole. 1048576 take up to 24 MB of GPU memory"))
     int32 MostClusters = 1048576;
 
-    /** The most pixels a simpler level of detail may stray from the full mesh on screen */
-    MPROPERTY(Setting, Tooltip("The most pixels a simpler level of detail may stray from the full mesh on screen; 0 draws only full meshes"))
-    float LodError = 1.0f;
+    /** The most pixels that what is drawn may stray from the full mesh */
+    MPROPERTY(Setting, Tooltip("The most pixels that a mesh may stray from its full detail on screen; 0 draws every triangle"))
+    float DetailError = 1.0f;
 
     /** True when each pixel's light is worked out once, after all meshes are drawn */
     MPROPERTY(Setting, Tooltip("Draw which triangle each pixel shows first, then work out each pixel's light once; false lights every triangle as it is drawn"))

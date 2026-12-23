@@ -1,0 +1,16 @@
+[Object]
+Id = "325e4787-4c77-56da-9bf7-5b2f72ffd505"
+Name = "Cliff"
+Format = 1
+Parent = "f7ccd10c-cd34-5cec-8788-5f037fa0c099"
+
+[Components.Transform]
+Local.Location = [2600, 3600, 0]
+
+[Components.TerrainModifier]
+Area = { Type = "Circle", Radius = 1000.0 }
+Actions = [
+    { Type = "Raise", Height = 1500.0 },
+]
+Falloff = 1500.0
+Order = 2

@@ -96,7 +96,7 @@ public: // Functions
     /** Adds the sound's length, channels and rate to Section */
     static void AddSoundFacts(FAssetFactSectionView& Section, const FAssetViewerData& Data, class MEditor& Editor);
 
-    /** Adds Mesh's Geometry, LODs, Materials, Collision and Warnings to Sections */
+    /** Adds Mesh's Geometry, Materials, Collision and Warnings to Sections */
     static void AddMeshFacts(TArray<FAssetFactSectionView>& Sections, const FMeshData& Mesh, const FAssetViewerData& Data);
 
     /** The background color of the preview's picture, near black as the scene view's */

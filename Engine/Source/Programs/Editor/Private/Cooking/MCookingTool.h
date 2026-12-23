@@ -6,7 +6,7 @@
 #include "Jobs/JobsTypes.h"
 #include "Panels/MEditorTool.h"
 
-// Cuts the meshes with Selene on into clusters in the background, as they are first read
+// Cooks meshes in the background as they are first read, so that they load fast from then on
 class MCookingTool final : public MEditorTool
 {
 public: // Functions

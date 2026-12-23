@@ -158,6 +158,21 @@ TEST_CASE("A material becomes a mesh's material in linear light")
     CHECK(Surface.Tiling == 1.0f);
 }
 
+TEST_CASE("Glass hides by its opacity, and water takes its look along")
+{
+    FMaterial Material;
+    Material.Kind = EMaterialKind::Glass;
+    Material.Opacity = 0.25f;
+    CHECK(FMaterials::MakeMeshMaterial(Material).Kind == EMaterialKind::Glass);
+    CHECK(FMaterials::MakeMeshMaterial(Material).BaseColor.A == 0.25f);
+    Material.Kind = EMaterialKind::Water;
+    Material.Water.WaveHeight = 9.0f;
+    const FMeshMaterial Surface = FMaterials::MakeMeshMaterial(Material);
+    CHECK(Surface.Kind == EMaterialKind::Water);
+    CHECK(Surface.Water == Material.Water);
+    CHECK(Surface.BaseColor.A == 1.0f);
+}
+
 TEST_CASE("The images of a material file reach the mesh material")
 {
     FMaterial Material;

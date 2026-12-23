@@ -1,0 +1,8 @@
+# Clear, green and frosted glass before a pool, each a material of the kind Glass or Water
+[Golden]
+Scene = "a360bf5e-6853-5c13-a8c0-6b68f139d267"
+Frames = 30
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

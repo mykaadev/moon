@@ -7,7 +7,7 @@
 // A 3D model as the CPU holds it: triangles, materials, nodes, lamps and collision shapes
 struct FMeshData final
 {
-    /** The corners of every drawn triangle, at every level of detail */
+    /** The corners of every triangle */
     TArray<FMeshVertex> Vertices;
 
     /** Three per triangle, each naming a corner */
@@ -16,13 +16,10 @@ struct FMeshData final
     /** One per corner, or none when no material has a normal map */
     TArray<FMeshTangent> Tangents;
 
-    /** The runs of triangles, one per level of detail, part and material, full mesh first */
+    /** The runs of triangles, one for each part and material */
     TArray<FMeshSection> Sections;
 
-    /** The most each level of detail strays from the full mesh, in centimeters */
-    TArray<float> LodErrors;
-
-    /** The clusters it is drawn in, each a run of its triangles and those of a section in a row; none when it is not cut */
+    /** The clusters it is drawn in, each a run of its triangles and those of a section in a row; none before it is cut */
     TArray<FMeshCluster> Clusters;
 
     /** The groups of clusters with simpler copies, those of a section in a row, the one that strays most first */

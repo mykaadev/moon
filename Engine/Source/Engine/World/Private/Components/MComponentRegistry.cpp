@@ -7,6 +7,7 @@
 #include "Modules/MRegistries.h"
 #include "Reflection/FAnyValue.h"
 #include "Reflection/Library/FPropertyText.h"
+#include "Splines/Components/SplineComponents.h"
 #include "Strings/Library/FChar.h"
 #include "World/FEntityRef.h"
 #include "World/MBehavior.h"
@@ -24,6 +25,7 @@ MComponentRegistry::MComponentRegistry()
     Register<FSpotLightComponent>();
     RegisterSceneSettings<FSceneSettingsComponent>();
     Register<FFlipbookComponent>();
+    Register<FSplineComponent>();
 }
 
 void MComponentRegistry::CopyParts(MEntity From, MEntity To, const TMap<FEntityId, FEntityId>& Ids) const

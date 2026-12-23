@@ -96,6 +96,18 @@ The view button in the viewport toolbar changes between the perspective view and
 - A bookmark keeps a view. Press `Ctrl Shift 1` to set one, and `Shift 1` to go back to it.
 - The mode bar and the **Show** menu help you find problems of light and speed. Refer to [View Modes](Views.md).
 
+## Change the mode
+
+A mode gives the viewport tools for one kind of work. The buttons are at the top left of the viewport. Put the mouse on one to read its name.
+
+| Mode | Keys | What you do in it |
+| --- | --- | --- |
+| **Select** | `Alt 1` | Select entities and move them |
+| **Terrain** | `Alt 2` | Shape and paint the ground, and put hills, roads, caves and water on it. See [Terrain](Terrain.md) |
+| **Blockout** | `Alt 3` | Draw rooms, walls and stairs. See [Blockout](Blockout.md) |
+
+A mode opens its panel on the left. Close the panel, or go back to **Select**, to end the mode. A module can [add a mode](#add-a-mode) of its own.
+
 ## Edit a scene
 
 ### Open or make a scene
@@ -329,6 +341,7 @@ To change a shortcut, open **Edit > Settings > Keyboard Shortcuts**, click its k
 | `7`, `Ctrl 7` | Top view, bottom view |
 | `1`, `Ctrl 1` | Front view, back view |
 | `3`, `Ctrl 3` | Right view, left view |
+| `Alt 1` to `Alt 9` | Change the [mode](#change-the-mode) |
 | `Ctrl Shift 1` to `Ctrl Shift 9` | Set a bookmark |
 | `Shift 1` to `Shift 9` | Go to a bookmark |
 | `F9` | Save a picture of the viewport |
@@ -485,14 +498,37 @@ If the panel needs the selection or the open scene, make it an editor tool in yo
 
 3. Build the project and start its editor. The panel is in the **Window** menu, with the other scene panels.
 
-To work on the scene with the mouse, such as with a brush, override two functions of `MEditorTool`:
+To work on the scene with the mouse, such as with a brush, override these functions of `MEditorTool`:
 
 | Function | Use |
 | --- | --- |
 | `HandleViewInput(Input)` | Gets the sight line under the mouse and the left button, each frame. Return true to keep the button from selecting and from moving the gizmo |
 | `AddViewShapes(Out)` | Adds lines and shapes to the scene in the viewport, such as the ring of a brush |
+| `FindBounds(Entity, OutMin, OutMax)` | Gives the box around an entity without a mesh of its own, such as a cave, so that `F` can show it |
+
+`Input.FindHit` gives what the sight line meets first. `Input.GetPixels(Point)` tells how far a point is from the mouse on the screen, to grab a handle. When your tool brings a new kind of ground, register an `FGroundFinderDesc` in `MGroundFinders`: then new entities, splines and pieces lie on it.
 
 The Terrain panel works this way. See `STerrainPanel` and `FTerrainStrokes` in `Engine/Source/Editor/TerrainEditor`.
+
+### Add a mode
+
+A mode is a button in the viewport that opens a panel. Register it beside the tool that makes the panel:
+
+```cpp
+#include "EditorRegistries/MEditorModes.h"
+
+FEditorModeDesc Mode;
+Mode.Id = FName("Weather");
+Mode.Name = "Weather";
+Mode.Description = "Paint where it rains";
+Mode.Drawing = "M 7 16 C 2 16 3 9 8 10 C 9 4 17 5 17 10 C 22 10 21 16 17 16 Z M 9 19 L 8 21 M 14 19 L 13 21";
+Mode.Panel = SWeatherPanel::ToolId;
+Registries.GetRegistry<MEditorModes>().Register(MoveTemp(Mode));
+```
+
+`Drawing` gives the lines of the button. See [draw an icon](ToolUI.md#draw-an-icon). The mode has a command, here `mode.weather`, and the next free one of the keys `Alt 2` to `Alt 9`.
+
+### Change the scene from a panel
 
 A panel must change the scene only through commands, or the user cannot undo the change:
 

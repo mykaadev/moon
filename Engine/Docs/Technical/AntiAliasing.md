@@ -13,7 +13,7 @@ Type `r.AntiAliasing false` in the command bar. To keep it off in your project, 
 AntiAliasing = false
 ```
 
-Views without perspective, such as 2D games and the flat views of the editor, are never smoothed. The [view modes](Views.md) that show data, such as `show lod`, are not smoothed either.
+Views without perspective, such as 2D games and the flat views of the editor, are never smoothed. The [view modes](Views.md) that show data, such as `show clusterlevels`, are not smoothed either.
 
 ## Fix a problem
 
@@ -64,7 +64,7 @@ Each frame draws the scene a part of a pixel aside. There are eight places, spre
 
 This happens after the fog and before the exposure and the bloom, so these work on the smooth picture. The grid, the outlines, the debug shapes and the UI draw later and are not blended.
 
-Culling, levels of detail and the light grid use the view without the shift. With it, things at a border would come and go.
+Culling, the choice of detail and the light grid use the view without the shift. With it, things at a border would come and go.
 
 A picture test starts the smoothing anew when its assets are there. So its picture is the same in each run.
 

@@ -63,7 +63,11 @@ bool SUI::Link(FStringView Text, EUIFont Font, FUISite Site)
         const SUIFontScope Scope(Font);
         const ImVec2 Min = ImGui::GetCursorScreenPos();
         const ImVec2 Size = ImGui::CalcTextSize(FUIImGui::Begin(Text), FUIImGui::End(Text));
-        bHovered = ImGui::IsWindowHovered() && ImGui::IsMouseHoveringRect(Min, ImVec2(Min.x + Size.x, Min.y + Size.y));
+
+        // In a row that can be selected, the row takes the press first, and the link still counts it
+        const bool bPressed = ImGui::IsMouseClicked(ImGuiMouseButton_Left);
+        const ImGuiHoveredFlags Flags = bPressed ? ImGuiHoveredFlags_AllowWhenBlockedByActiveItem : ImGuiHoveredFlags_None;
+        bHovered = ImGui::IsWindowHovered(Flags) && ImGui::IsMouseHoveringRect(Min, ImVec2(Min.x + Size.x, Min.y + Size.y));
     }
     ColoredTextInFont(Text, Font, bHovered ? Colors.Text : Colors.TextCode);
     if (!bHovered)

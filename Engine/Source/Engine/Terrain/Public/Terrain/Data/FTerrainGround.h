@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Images/Data/FGrayImage.h"
 #include "Terrain/Data/FTerrainSculpt.h"
+#include "Terrain/Data/FTerrainVolumeSet.h"
 
 // Everything the shape of a terrain comes from. It is only read, so workers can share it
 struct FTerrainGround final
@@ -25,4 +26,10 @@ struct FTerrainGround final
 
     /** One byte for each square between samples, 1 for a hole; null for no holes */
     TSharedPtr<const TArray<uint8>> Holes;
+
+    /** Its caves, tunnels and arches; null for none */
+    TSharedPtr<const FTerrainVolumeSet> Volumes;
+
+    /** True when the sculpt holds what the terrain's modifiers did too, so it must not become what brushes made */
+    bool bModified = false;
 };

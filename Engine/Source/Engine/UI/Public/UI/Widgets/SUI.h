@@ -5,6 +5,7 @@
 #include "UI/Data/FUIDragFloat.h"
 #include "UI/Data/FUIDrop.h"
 #include "UI/Data/FUISite.h"
+#include "UI/Data/FUITool.h"
 #include "UI/Data/FUIValueField.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/UITypes.h"
@@ -142,6 +143,11 @@ public: // Functions
     /** Draws options side by side with one selected */
     static bool Segmented(FStringView Id, TArrayView<const FStringView> Options, int32& Selected, TArrayView<const FStringView> Tooltips = {}, float Width = 0.0f,
         FUISite Site = FUISite::Here());
+
+    /** Draws a square button with an icon alone for each of Shown, in as many rows as they need, or in one on a bar. The
+     * name shows under the mouse. The place of the one that was pressed in this frame, or IndexNone */
+    [[nodiscard]] static int32 Tools(
+        FStringView Id, TArrayView<const FUITool> Shown, bool bOnBar = false, FUISite Site = FUISite::Here());
 
     /** The width of a segmented control with Options, in pixels */
     [[nodiscard]] static float GetSegmentedWidth(TArrayView<const FStringView> Options);

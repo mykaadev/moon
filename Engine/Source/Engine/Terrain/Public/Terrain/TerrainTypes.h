@@ -42,6 +42,8 @@ enum class ETerrainBrush : uint8
     Flatten, // Moves the ground onto the plane where the stroke began
     Noise,   // Adds bumps
     Erase,   // Takes the sculpt away, back to the height image
+    Paint,   // Covers the ground with one of the terrain's surfaces
+    Unpaint, // Takes paint off, back to what the terrain shows without it
 };
 
 // Which way a brush moves the ground
@@ -71,6 +73,12 @@ struct FTerrainBrush final
 
     /** The size of the bumps of Noise, in centimeters */
     float NoiseScale = 800.0f;
+
+    /** The surface that Paint covers the ground with, counted from 0 */
+    int32 Surface = 0;
+
+    /** Paint works only on ground from X to Y degrees steep: 0 is flat, 90 a wall */
+    FVector2 Slope = FVector2(0.0f, 90.0f);
 };
 
 // One touch of a brush

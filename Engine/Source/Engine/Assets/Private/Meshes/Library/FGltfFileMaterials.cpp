@@ -31,10 +31,18 @@ FMeshMaterial FGltfReader::ReadMaterial(FGltfImport& Import, const cgltf_materia
     }
     else if (Source.alpha_mode == cgltf_alpha_mode_blend)
     {
-        // See-through surfaces are not drawn yet; cutting out at half coverage keeps their shape
-        Material.AlphaCutoff = 0.5f;
-        Import.Mesh.Warnings.AddUnique(FString::Format(
-            "The material '{}' is see-through, which draws as cut out where its coverage is below half.", Name));
+        // An even alpha is glass. One from an image is mostly leaves or hair, which cut out look better than see-through
+        const float Opacity = Source.has_pbr_metallic_roughness ? Source.pbr_metallic_roughness.base_color_factor[3] : 1.0f;
+        if (Opacity < 1.0f)
+        {
+            Material.Kind = EMaterialKind::Glass;
+        }
+        else
+        {
+            Material.AlphaCutoff = 0.5f;
+            Import.Mesh.Warnings.AddUnique(FString::Format(
+                "The material '{}' takes its alpha from an image, so it draws as cut out where that is below half.", Name));
+        }
     }
     if (Source.has_pbr_metallic_roughness)
     {

@@ -1,0 +1,17 @@
+[Object]
+Id = "5c7e95e2-81ab-5103-afe8-45c83c4e3854"
+Name = "Rolling Ground"
+Format = 1
+Parent = "f7ccd10c-cd34-5cec-8788-5f037fa0c099"
+
+[Components.Transform]
+Local.Location = [0, 0, 0]
+
+[Components.TerrainModifier]
+Area = { Type = "Circle", Radius = 20000.0 }
+Actions = [
+    { Type = "Raise", Height = 0.0 },
+    { Type = "Noise", Height = 150.0, Noise.Scale = 5000.0, Noise.Octaves = 4 },
+]
+Falloff = 0.0
+Order = 0

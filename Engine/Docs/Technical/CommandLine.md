@@ -149,7 +149,7 @@ Binaries/Development/MyGameCLI "help property.set"
 | `asset.reimport <asset>` | Import the asset again from the file it was imported from. It keeps its id and settings |
 | `asset.rename Rock --name=Stone`, `asset.move <asset>`, `asset.delete <asset>` | Change the file of an asset. References stay correct |
 | `asset.duplicate <asset>` | Copy an asset. It fails for a scene or prefab whose folder has a different asset in it |
-| `asset.cook` | Prepare models so that they load faster. `--selene` prepares only the models with [Selene](Selene.md) on |
+| `asset.cook` | Prepare models so that they load faster |
 
 Your modules can add commands. The CLI and the editor then show them in the same lists. See [Modules](Modules.md).
 
@@ -203,7 +203,7 @@ The editor closes at the end. Its exit code is `1` if a line failed, and the rep
 | `script.expect --sound` | Fail if no sound plays |
 | `script.expect --vsync` | Fail unless frames wait for the display, as `r.VSync` asks |
 | `script.key --key=W` | Press a key and let go, through the window events. `--down` or `--up` does one half |
-| `script.mouse --at=120,60` | Click there. `--panel` counts from the corner of that panel, `--do` picks another button or a drag, and `--wheel` turns the wheel |
+| `script.mouse --at=120,60` | Click there. `--panel` counts from the corner of that panel, `--do` picks another button, or `down`, `move` and `up` for a drag, and `--wheel` turns the wheel |
 | `script.type --text=Probe` | Type text into the field you edit |
 | `script.drop --file=A.png` | Drop a file on the window. The path starts at the folder of the script |
 | `script.expect --asset=Ship --path=Scale --value=1.0` | Fail if this import setting of the asset is different |

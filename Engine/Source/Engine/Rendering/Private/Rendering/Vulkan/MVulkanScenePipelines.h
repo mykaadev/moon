@@ -36,6 +36,11 @@ enum class EScenePipeline : uint8
     MovingResolve,
     DebugResolve,
 
+    /** Water over what lies behind it, the same with how far it moved, and glass */
+    Water,
+    MovingWater,
+    Glass,
+
     /** Meshes in a debug view mode, their edges, their layers added up, and how often a pixel was drawn over */
     MeshDebug,
     MeshWire,

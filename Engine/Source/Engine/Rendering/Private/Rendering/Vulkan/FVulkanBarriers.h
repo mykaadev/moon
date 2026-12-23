@@ -90,6 +90,9 @@ public: // Functions
     /** Records a barrier for an untracked color image, as the window's, from use Before to After */
     static void UseUntracked(VkCommandBuffer Commands, VkImage Image, EGpuUse Before, EGpuUse After);
 
+    /** Records a barrier for the size Level of a color image alone, from use Before to After; its last use stays */
+    static void UseLevel(VkCommandBuffer Commands, VkImage Image, uint32 Level, EGpuUse Before, EGpuUse After);
+
     /** Records the barriers Memory and Images in one call */
     static void Record(VkCommandBuffer Commands, TArrayView<const VkMemoryBarrier2> Memory,
         TArrayView<const VkImageMemoryBarrier2> Images);

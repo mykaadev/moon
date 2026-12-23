@@ -27,11 +27,15 @@
 #include "ViewportPanel/Library/FViewportGizmo.h"
 #include "ViewportPanel/Library/FViewportMenus.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
+#include "ViewportPanel/Library/FViewportScene.h"
 
 // The navigation disc in the bottom-left corner: its radius, ball reach and edge distance
 static constexpr float NavigationRadius = 40.0f;
 static constexpr float NavigationReach = 28.0f;
 static constexpr float NavigationMargin = 6.0f;
+
+// How far along the sight line the size of a pixel is measured again, in centimeters
+static constexpr float PixelGrowthStep = 1000.0f;
 
 SViewportPanel::SViewportPanel(MEditor& InEditor)
     : MEditorTool(InEditor), Editor(InEditor)
@@ -250,10 +254,24 @@ bool SViewportPanel::ShareMouseWithTools(const SUICanvas& Canvas, const FViewpor
     View.bShift = SUI::IsShiftDown();
     View.bCtrl = Input.bCtrl;
     View.DeltaTime = FViewportNavigation::GetFrameSeconds(Editor);
+    const FCameraView Camera = Pane.View.GetCameraView();
+    View.PixelSize = FViewportGizmo::GetWorldPerPixel(Camera, Pane.PictureSize, Ray.Start) * Data.Density;
+    const FVector Farther = Ray.Start + Ray.Direction * PixelGrowthStep;
+    View.PixelGrowth =
+        (FViewportGizmo::GetWorldPerPixel(Camera, Pane.PictureSize, Farther) * Data.Density - View.PixelSize) / PixelGrowthStep;
+    View.FindHit = [this, Ray]()
+    {
+        return FViewportScene::FindToolHit(Editor, Ray);
+    };
     bool bTaken = false;
     for (const TUniquePtr<MEditorTool>& Tool : Editor.GetTools())
     {
-        bTaken = Tool->HandleViewInput(View) || bTaken;
+        if (Tool->HandleViewInput(View))
+        {
+            bTaken = true;
+            View.bOver = false;
+            View.bHeld = false;
+        }
     }
     return bTaken;
 }

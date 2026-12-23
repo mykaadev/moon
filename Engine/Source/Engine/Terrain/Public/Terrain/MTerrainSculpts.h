@@ -3,6 +3,7 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "Terrain/Data/FTerrainGround.h"
+#include "Terrain/MTerrainPaintImages.h"
 #include "World/MEntity.h"
 #include "World/MSubsystem.h"
 
@@ -28,10 +29,11 @@ public: // Functions
     /** Writes the sculpt Id to its asset file */
     TResult<void> Save(FAssetId Id);
 
-    /** Gives Terrain, an entity with a Terrain component, the shape of Ground; its asset file stays as it is */
+    /** Gives Terrain, an entity with a Terrain component, the shape and the paint of Ground, which started as what
+     * GetGround gave; its asset file stays as it is */
     void Show(MEntity Terrain, const FTerrainGround& Ground);
 
-    /** The ground of Terrain as it is now, without its holes. Fails when its image or sculpt cannot be read */
+    /** The ground of Terrain as brushes and code made it, without its modifiers and holes. Fails when its image or sculpt cannot be read */
     [[nodiscard]] TResult<FTerrainGround> GetGround(const struct FTerrainComponent& Terrain);
 
     /** Counts one more terrain that shows the sculpt Id */
@@ -42,6 +44,9 @@ public: // Functions
 
     /** Grows each time a sculpt changes */
     [[nodiscard]] uint64 GetRevision() const { return Revision; }
+
+    /** The images that show what is painted; null in a session without assets */
+    [[nodiscard]] MTerrainPaintImages* GetPaintImages() const { return PaintImages.Get(); }
 
 private: // Types
     /** A sculpt that was asked for or made */
@@ -76,6 +81,9 @@ private: // Variables
 
     /** Reads the height images; the application owns it */
     class MAssetLoader* Loader = nullptr;
+
+    /** The images of the paint that terrains show */
+    TUniquePtr<MTerrainPaintImages> PaintImages;
 
     /** The sculpts, by asset */
     TMap<FAssetId, FEntry> Entries;

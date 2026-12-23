@@ -183,9 +183,9 @@ static partial class TestList
         Tests.Add(new Test($"{Name}Game.Benchmark", Game, ["-Benchmark=1", "-assets.ReadCooked=false", $"-BenchmarkReport={Output}/Benchmark/Benchmark.toml"],
             "dummy", $"{Output}/Benchmark"));
 
-        // Meshes with Selene on draw whole until they are cooked, so those are cooked before the first picture
+        // Meshes that are not cooked are cut each time they load, so they are cooked once before the first picture
         string Cli = $"{Programs}/{Name}CLI.exe";
-        Lazy<string?> Cooked = new(() => File.Exists(Cli) ? new Test($"{Name}CLI.Cook", Cli, ["asset.cook --selene"]).Run() : null);
+        Lazy<string?> Cooked = new(() => File.Exists(Cli) ? new Test($"{Name}CLI.Cook", Cli, ["asset.cook"]).Run() : null);
 
         // Each Tests/Golden/<Test>.toml draws a scene and compares it with <Test>.png beside it
         foreach (string Golden in Files.Find($"{Tree.Folder}/Tests/Golden", ".toml"))

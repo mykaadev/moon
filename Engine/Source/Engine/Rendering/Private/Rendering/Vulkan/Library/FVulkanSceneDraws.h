@@ -61,7 +61,7 @@ public: // Functions
         vkCmdDispatch(Pass.Commands, Groups.width, Groups.height, 1);
     }
 
-    /** Where the run of Batches from Start ends; bShadows counts only the cut-out state bit */
+    /** Where the run of Batches from Start ends; bShadows counts only the bits of cut-out, glass and water */
     [[nodiscard]] static int32 GetRunEnd(TArrayView<const MInstanceScene::FBatch> Batches, int32 Start, bool bShadows);
 
 private:
@@ -74,6 +74,9 @@ private:
     /** Marks each of one view's draws from FirstDraw on with the draw that starts its run */
     static void MarkRuns(TArrayView<const MInstanceScene::FBatch> Batches, bool bShadows,
         TArray<struct FDrawCommand>& Draws, int32 FirstDraw);
+
+    /** True when Pipeline draws batches of State: solid ones, or water, or glass; the debug views draw all */
+    [[nodiscard]] static bool IsDrawnBy(uint8 State, EScenePipeline Pipeline);
 
     /** The pipeline a run of draws with Pipeline binds, cut-out for a cut-out run */
     [[nodiscard]] static EScenePipeline GetRunPipeline(EScenePipeline Pipeline, bool bMasked);

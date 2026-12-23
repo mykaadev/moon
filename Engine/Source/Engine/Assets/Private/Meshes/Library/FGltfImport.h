@@ -7,9 +7,6 @@
 // The triangles of one glTF primitive, before they are put in order
 struct FGltfRun final
 {
-    /** Its level of detail */
-    int32 Lod = 0;
-
     /** Its material among the mesh's */
     int32 Material = 0;
 
@@ -62,9 +59,6 @@ struct FGltfImport final
 
     /** True when a material has a normal map, so every corner needs a tangent */
     bool bTangents = false;
-
-    /** The levels of detail beside the full mesh that nodes hold, one bit each */
-    uint8 LodMask = 0;
 
     /** Centimeters in one of glTF's meters */
     static constexpr float CentimetersPerMeter = 100.0f;
@@ -153,9 +147,6 @@ class FGltfReader final
 public: // Functions
     FGltfReader() = delete;
 
-    /** Moves the levels of detail down to close the gaps, warning about each */
-    static void CloseLodGaps(FGltfImport& Import);
-
     /** Reads every material, then a plain one for the primitives that name none */
     static void AddMaterials(FGltfImport& Import);
 
@@ -181,7 +172,7 @@ public: // Functions
 
     /** Adds Node under the mesh's node Parent, then its children */
     static TResult<void> AddNode(FGltfImport& Import, const struct cgltf_node& Node, int32 Parent,
-        int32 ParentLod, int32 ParentPart, TOptional<EMeshCollisionShape> ParentCollision);
+        int32 ParentPart, TOptional<EMeshCollisionShape> ParentCollision);
 
     /** Gets the part that the node called Name starts or joins */
     [[nodiscard]] static int32 GetPart(
@@ -194,12 +185,12 @@ public: // Functions
     static void WarnIfMirrored(FGltfImport& Import, const FMatrix44& World, FStringView Name);
 
     /** Adds a point or spot Light at World */
-    static void AddLight(FGltfImport& Import, const struct cgltf_light& Light, const FMatrix44& World, int32 Lod,
+    static void AddLight(FGltfImport& Import, const struct cgltf_light& Light, const FMatrix44& World,
         FStringView Name);
 
-    /** Adds one primitive of a mesh at the level of detail Lod, in part Part */
+    /** Adds one primitive of a mesh, in part Part */
     static TResult<void> AddPrimitive(FGltfImport& Import, const struct cgltf_primitive& Primitive,
-        const FMatrix44& World, int32 Lod, int32 Part, FStringView Name);
+        const FMatrix44& World, int32 Part, FStringView Name);
 
     /** The corner lists of Primitive */
     [[nodiscard]] static FGltfAttributes FindAttributes(const struct cgltf_primitive& Primitive);
@@ -219,11 +210,14 @@ public: // Functions
     static void AddCollision(FGltfImport& Import, const struct cgltf_node& Node, EMeshCollisionShape Shape,
         int32 NodeIndex, int32 Part, FStringView Name);
 
-    /** Orders triangles by level of detail, part, material, then node, with a section for each */
+    /** Orders triangles by part, material, then node, with a section for each */
     static void AddSections(FGltfImport& Import);
 
     /** Makes the tangents of the corners that the file gives none */
     static void MakeTangents(FGltfImport& Import);
+
+    /** True when a node called Name holds a simpler copy for far away, as its ending _LOD1 to _LOD9 says */
+    [[nodiscard]] static bool IsSimplerCopy(FStringView Name);
 
     /** The shape a node called Name stands for, when it is a collision node */
     [[nodiscard]] static TOptional<EMeshCollisionShape> GetCollisionShape(FStringView Name);

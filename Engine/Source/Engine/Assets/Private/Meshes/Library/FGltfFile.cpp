@@ -23,13 +23,12 @@ TResult<FMeshData> FGltfFile::Load(FStringView FilePath, float Scale)
         : (Data.Get().scenes_count > 0 ? &Data.Get().scenes[0] : nullptr);
     for (cgltf_size Index = 0; Scene != nullptr && Index < Scene->nodes_count; ++Index)
     {
-        if (TResult<void> Added = FGltfReader::AddNode(Import, *Scene->nodes[Index], -1, 0, -1, {}); Added.IsError())
+        if (TResult<void> Added = FGltfReader::AddNode(Import, *Scene->nodes[Index], -1, -1, {}); Added.IsError())
         {
             return MakeError("The glTF model '{}': {}", FilePath, Added.GetError().Message);
         }
     }
 
-    FGltfReader::CloseLodGaps(Import);
     FGltfReader::AddSections(Import);
     if (Import.bTangents)
     {
@@ -105,41 +104,22 @@ TResult<void> MGltfData::Open(FStringView FilePath)
     return {};
 }
 
-void FGltfReader::CloseLodGaps(FGltfImport& Import)
-{
-    for (int32 Lod = 1; (Import.LodMask >> Lod) != 0; ++Lod)
-    {
-        if ((Import.LodMask & (1u << Lod)) == 0)
-        {
-            Import.Mesh.Warnings.AddUnique(
-                FString::Format("No node holds the level of detail _LOD{}, though higher ones exist.", Lod));
-        }
-    }
-
-    // A level's new number is how many levels below it are held
-    for (FGltfRun& Run : Import.Runs)
-    {
-        int32 Present = 0;
-        for (int32 Below = 0; Below < Run.Lod; ++Below)
-        {
-            Present += static_cast<int32>((Import.LodMask >> Below) & 1u);
-        }
-        Run.Lod = Present;
-    }
-}
-
-TResult<void> FGltfReader::AddNode(FGltfImport& Import, const cgltf_node& Node, int32 Parent, int32 ParentLod,
+TResult<void> FGltfReader::AddNode(FGltfImport& Import, const cgltf_node& Node, int32 Parent,
     int32 ParentPart, TOptional<EMeshCollisionShape> ParentCollision)
 {
-    const int32 Index = Import.Mesh.Nodes.Num();
     const FString Name =
         Node.name != nullptr ? FString(Node.name) : FString::Format("Node {}", cgltf_node_index(Import.Data, &Node));
+    if (IsSimplerCopy(Name))
+    {
+        Import.Mesh.Warnings.AddUnique("The nodes whose names end in _LOD1 to _LOD9 are left out, with all below them: "
+                                       "the engine makes the simpler copies for far away itself.");
+        return {};
+    }
+    const int32 Index = Import.Mesh.Nodes.Num();
 
     // A node's own name gives its role; without one it keeps the role of the node above it
     const TOptional<EMeshCollisionShape> OwnCollision = GetCollisionShape(Name);
     const TOptional<EMeshCollisionShape> Collision = OwnCollision.IsSet() ? OwnCollision : ParentCollision;
-    const int32 OwnLod = FMeshes::GetLod(Name);
-    const int32 Lod = OwnLod > 0 ? OwnLod : ParentLod;
     FMatrix44 Local;
     cgltf_node_transform_local(&Node, &Local.M[0][0]);
     const bool bSocket = Node.mesh == nullptr && Node.children_count == 0 && !Collision.IsSet();
@@ -169,21 +149,20 @@ TResult<void> FGltfReader::AddNode(FGltfImport& Import, const cgltf_node& Node, 
     {
         if (Node.light != nullptr)
         {
-            AddLight(Import, *Node.light, World, Lod, Name);
+            AddLight(Import, *Node.light, World, Name);
         }
         if (Node.mesh != nullptr)
         {
-            Import.LodMask |= static_cast<uint8>(1u << Lod);
             WarnIfMirrored(Import, World, Name);
         }
         for (cgltf_size Primitive = 0; Node.mesh != nullptr && Primitive < Node.mesh->primitives_count; ++Primitive)
         {
-            ENGINE_RETURN_IF_ERROR(AddPrimitive(Import, Node.mesh->primitives[Primitive], Placed, Lod, Part, Name));
+            ENGINE_RETURN_IF_ERROR(AddPrimitive(Import, Node.mesh->primitives[Primitive], Placed, Part, Name));
         }
     }
     for (cgltf_size Child = 0; Child < Node.children_count; ++Child)
     {
-        ENGINE_RETURN_IF_ERROR(AddNode(Import, *Node.children[Child], Index, Lod, Part, Collision));
+        ENGINE_RETURN_IF_ERROR(AddNode(Import, *Node.children[Child], Index, Part, Collision));
     }
     return {};
 }
@@ -196,7 +175,7 @@ int32 FGltfReader::GetPart(
         return ParentPart;
     }
 
-    // A part is known by its name without the level of detail, so its simpler levels join it
+    // Nodes of one name are one part
     const int32 Found = FMeshes::FindPart(Import.Mesh, Name);
     if (Found >= 0)
     {
@@ -235,7 +214,7 @@ void FGltfReader::WarnIfMirrored(FGltfImport& Import, const FMatrix44& World, FS
 }
 
 void FGltfReader::AddLight(
-    FGltfImport& Import, const cgltf_light& Light, const FMatrix44& World, int32 Lod, FStringView Name)
+    FGltfImport& Import, const cgltf_light& Light, const FMatrix44& World, FStringView Name)
 {
     if (Light.type != cgltf_light_type_point && Light.type != cgltf_light_type_spot)
     {
@@ -244,14 +223,6 @@ void FGltfReader::AddLight(
             Name));
         return;
     }
-    if (Lod > 0)
-    {
-        Import.Mesh.Warnings.AddUnique(FString::Format("The node '{}' holds a light under a level of detail, which is "
-                                                       "left out; the full mesh's lights shine at every distance.",
-            Name));
-        return;
-    }
-
     // A light shines along its node's -Z; a range of 0 means none was given
     const FVector Axis = ToEngine(-World.GetColumn(2), 1.0f);
     const float Length = Axis.Length();
@@ -298,6 +269,15 @@ void FGltfReader::AddCollision(FGltfImport& Import, const cgltf_node& Node, EMes
         return;
     }
     Import.Mesh.Collision.Add(MoveTemp(Collision));
+}
+
+bool FGltfReader::IsSimplerCopy(FStringView Name)
+{
+    // _LOD1 to _LOD9: five characters at the end
+    static constexpr int32 EndingLength = 5;
+    const char Digit = Name.Len() >= EndingLength ? Name[Name.Len() - 1] : '\0';
+    return Digit >= '1' && Digit <= '9'
+        && Name.Mid(Name.Len() - EndingLength, 4).Equals("_LOD", ECaseSensitivity::Insensitive);
 }
 
 TOptional<EMeshCollisionShape> FGltfReader::GetCollisionShape(FStringView Name)

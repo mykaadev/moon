@@ -23,3 +23,15 @@ int32 MStaticMesh::FindPart(uint64 Key) const
         return Part.Key == Key;
     });
 }
+
+bool MStaticMesh::IsWater() const
+{
+    for (const FSection& Section : Sections)
+    {
+        if (Section.Kind != EMaterialKind::Water)
+        {
+            return false;
+        }
+    }
+    return !Sections.IsEmpty();
+}

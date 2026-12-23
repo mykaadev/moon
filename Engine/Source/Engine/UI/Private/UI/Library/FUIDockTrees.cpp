@@ -169,10 +169,12 @@ bool FUIDockTrees::IsNodeUsed(const FBuild& Build, int32 NodeId)
 
 uint32 FUIDockTrees::EnsureNode(FUIDockTree& Tree, uint32 DockSpaceId, EUIDock Dock, float Scale)
 {
+    // A side that a layout has in its central area gets a place of its own there
     const int32 Slot = static_cast<int32>(Dock);
-    if (Tree.Nodes[Slot] != 0 && ImGui::DockBuilderGetNode(Tree.Nodes[Slot]) != nullptr)
+    const ImGuiDockNode* const Kept = Tree.Nodes[Slot] != 0 ? ImGui::DockBuilderGetNode(Tree.Nodes[Slot]) : nullptr;
+    if (Kept != nullptr && (Dock == EUIDock::Center || !Kept->IsCentralNode()))
     {
-        return Tree.Nodes[Slot];
+        return Kept->ID;
     }
 
     // Right, upper right and lower right share one side until the layout splits it

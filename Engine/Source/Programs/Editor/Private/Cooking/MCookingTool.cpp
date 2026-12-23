@@ -17,7 +17,7 @@ MCookingTool::MCookingTool(MEditor& InEditor)
 void MCookingTool::Update()
 {
     const bool bRunning = !Waiting.IsEmpty();
-    for (const FAssetId Id : Editor.GetApplication().GetSubsystem<MAssetLoader>().TakeUncut())
+    for (const FAssetId Id : Editor.GetApplication().GetSubsystem<MAssetLoader>().TakeUncooked())
     {
         Waiting.AddUnique(Id);
     }
@@ -27,7 +27,7 @@ void MCookingTool::Update()
     }
     Done = 0;
     FEditorTask Task;
-    Task.Text = "Cutting meshes into clusters";
+    Task.Text = "Cooking meshes";
     Task.Update = [this](FEditorTask& Running)
     {
         return Advance(Running);
@@ -66,7 +66,7 @@ bool MCookingTool::Advance(FEditorTask& Task)
         return true;
     }
 
-    // One that cannot be cooked stays whole, and the others still get their clusters
+    // One that cannot be cooked is cut each time it loads, and the others still get their files
     if (Report->GetValue().IsError())
     {
         Task.Error = Report->GetValue().GetError().Message;

@@ -110,10 +110,10 @@ TEST_CASE("The tree of nodes is kept, with sockets, and places nodes as their pa
     CHECK(Mesh.Vertices[2].Position.Equals(FVector(0.0f, -150.0f, 100.0f), 0.01f));
 }
 
-TEST_CASE("Point and spot lights in a model are kept in centimeters and degrees at their nodes; a directional light, "
-          "and one under a level of detail, are warned about")
+TEST_CASE("Point and spot lights in a model are kept in centimeters and degrees at their nodes; a directional light "
+          "is warned about, and what is under a node for far away is left out")
 {
-    // A body, a spot light, a lamp, a sun and a lamp under a level of detail
+    // A body, a spot light, a lamp, a sun and a lamp at a node for far away
     const MTemporaryDirectory Directory;
     MGltfTestModel Model;
     const int32 Positions = Model.AddFloats({1, 0, 0, 0, 1, 0, 0, 0, 1}, 3);
@@ -155,9 +155,10 @@ TEST_CASE("Point and spot lights in a model are kept in centimeters and degrees 
     CHECK(Lamp.OuterConeAngle == doctest::Approx(180.0f));
 
     REQUIRE(Mesh.Warnings.Num() == 2);
-    CHECK(Mesh.Warnings[0].Contains("'Sun'"));
-    CHECK(Mesh.Warnings[0].Contains("directional light"));
-    CHECK(Mesh.Warnings[1].Contains("'Far_LOD1'"));
+    CHECK(Mesh.Warnings.ContainsByPredicate([](const FString& Warning)
+    { return Warning.Contains("'Sun'") && Warning.Contains("directional light"); }));
+    CHECK(Mesh.Warnings.ContainsByPredicate([](const FString& Warning)
+    { return Warning.Contains("_LOD1"); }));
 }
 
 TEST_CASE("Normals turn with the inverse transpose of a node's matrix, and a mirrored node turns its triangles around")
@@ -206,10 +207,10 @@ TEST_CASE("Normals turn with the inverse transpose of a node's matrix, and a mir
     }
 }
 
-TEST_CASE("Triangles with the same level of detail and material share one section; collision and levels of detail come "
-          "from node names")
+TEST_CASE("Triangles with the same material share one section; collision comes from node names, and nodes for far "
+          "away are left out")
 {
-    // Two nodes of material 0, one of material 1, a simpler level, and a box for collision
+    // Two nodes of material 0, one of material 1, one for far away, and a box for collision
     const MTemporaryDirectory Directory;
     MGltfTestModel Model;
     const int32 Positions = Model.AddFloats({1, 0, 0, 0, 1, 0, 0, 0, 1}, 3);
@@ -226,27 +227,17 @@ TEST_CASE("Triangles with the same level of detail and material share one sectio
             Positions, Positions, Box));
     const FMeshData Mesh = FMeshImportTest::Load(Path);
     const TArray<FString>& Warnings = Mesh.Warnings;
-    CHECK(Warnings.IsEmpty());
+    REQUIRE(Warnings.Num() == 1);
+    CHECK(Warnings[0].Contains("_LOD1"));
 
-    // The full mesh first, by material, then the simpler level; the collision box is not drawn
-    REQUIRE(Mesh.Sections.Num() == 3);
-    CHECK(Mesh.Sections[0].Lod == 0);
+    // By material; the collision box is not drawn
+    REQUIRE(Mesh.Sections.Num() == 2);
     CHECK(Mesh.Sections[0].Material == 0);
     CHECK(Mesh.Sections[0].IndexCount == 6);
-    CHECK(Mesh.Sections[1].Lod == 0);
     CHECK(Mesh.Sections[1].Material == 1);
     CHECK(Mesh.Sections[1].IndexCount == 3);
-    CHECK(Mesh.Sections[2].Lod == 1);
-    CHECK(Mesh.Sections[2].IndexCount == 3);
-    CHECK(Mesh.Vertices.Num() == 12);
+    CHECK(Mesh.Vertices.Num() == 9);
     CHECK(Mesh.BvhTriangles.Num() == 3);
-
-    // The full mesh's corners come first, though the simpler level's node comes first in the file
-    for (int32 Index = 0; Index < 9; ++Index)
-    {
-        CHECK(Mesh.Indices[Index] < 9);
-    }
-    CHECK(Mesh.Indices[9] >= 9);
 
     // The box's corners, in the node's own space, as engine centimeters
     REQUIRE(Mesh.Collision.Num() == 1);
@@ -267,31 +258,30 @@ TEST_CASE(
     const int32 Shared = Model.AddFloats({0, 0, 0, 1, 0, 0, 0, 0, 0}, 3);
     const FString Path = Model.Save(Directory.GetPath(), "Rock",
         FString::Format(R"("scene": 0, "scenes": [{{"nodes": [0, 1, 3, 5]}}],
-        "nodes": [{{"name": "Rock", "mesh": 0}}, {{"name": "rock_lod1", "children": [2]}}, {{"name": "Piece",
+        "nodes": [{{"name": "Rock", "mesh": 0}}, {{"name": "rock_lod1", "children": [2]}}, {{"name": "Copy",
         "mesh": 0}},
             {{"name": "col_box_Rock", "children": [4]}}, {{"name": "Part", "mesh": 1}}, {{"name": "Hand"}}],
         "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}}}]}},
         {{"primitives": [{{"attributes": {{"POSITION": {}}}}}]}}])",
             Positions, Shared));
     const FMeshData Mesh = FMeshImportTest::Load(Path);
-    CHECK(Mesh.Warnings.IsEmpty());
+    CHECK(Mesh.Warnings.Num() == 1);
 
-    // The piece under the empty level-1 node is level 1
-    REQUIRE(Mesh.Sections.Num() == 2);
-    CHECK(Mesh.Sections[0].Lod == 0);
-    CHECK(Mesh.Sections[1].Lod == 1);
+    // The copy under the empty node for far away is left out with it
+    REQUIRE(Mesh.Sections.Num() == 1);
+    CHECK(Mesh.Sections[0].IndexCount == 3);
     REQUIRE(Mesh.Collision.Num() == 1);
     CHECK(Mesh.Collision[0].Shape == EMeshCollisionShape::Box);
     CHECK(Mesh.Nodes[Mesh.Collision[0].Node].Name == "Part");
     CHECK(Mesh.Collision[0].Points.Num() == 2);
 
     // Only the empty node without children is a socket
-    REQUIRE(Mesh.Nodes.Num() == 6);
-    for (int32 Node = 0; Node < 5; ++Node)
+    REQUIRE(Mesh.Nodes.Num() == 4);
+    for (int32 Node = 0; Node < 3; ++Node)
     {
         CHECK_FALSE(Mesh.Nodes[Node].bSocket);
     }
-    CHECK(Mesh.Nodes[5].bSocket);
+    CHECK(Mesh.Nodes[3].bSocket);
 }
 
 TEST_CASE("What a model leaves out is warned about, each once")
@@ -315,19 +305,14 @@ TEST_CASE("What a model leaves out is warned about, each once")
     CHECK(Warnings.ContainsByPredicate([](const FString& Warning)
     { return Warning.Contains("'Again'") && Warning.Contains("no texture coordinates"); }));
     CHECK(Warnings.ContainsByPredicate([](const FString& Warning)
-    { return Warning.Contains("'Body_LOD2'") && Warning.Contains("no texture coordinates"); }));
-    CHECK(Warnings.ContainsByPredicate([](const FString& Warning)
     { return Warning.Contains("COL_Hull_Empty"); }));
     CHECK(Warnings.ContainsByPredicate(
         [](const FString& Warning)
     { return Warning.Contains("'Dots'") && Warning.Contains("points or lines"); }));
     CHECK(Warnings.ContainsByPredicate([](const FString& Warning)
     { return Warning.Contains("_LOD1"); }));
-    CHECK(Warnings.Num() == 6);
-    REQUIRE(Mesh.Sections.Num() == 2);
-
-    // _LOD2 moves down to close the gap of the missing _LOD1
-    CHECK(Mesh.Sections[1].Lod == 1);
+    CHECK(Warnings.Num() == 5);
+    REQUIRE(Mesh.Sections.Num() == 1);
 
     // The image is left out: it stays empty, and decoding says why
     TArray<FString> ImageWarnings;
@@ -340,10 +325,10 @@ TEST_CASE("What a model leaves out is warned about, each once")
     CHECK(ImageWarnings[0].Contains("text inside the model"));
 }
 
-TEST_CASE("PART_ nodes become parts with sections of their own in their own space; a part's simpler level joins it, "
-          "and collision under a part moves with it")
+TEST_CASE("PART_ nodes become parts with sections of their own in their own space, and collision under a part "
+          "moves with it")
 {
-    // A body, a mount holding a bolt and a dish, the dish's simpler level, and two boxes
+    // A body, a mount holding a bolt and a dish, a dish for far away, and two boxes
     const MTemporaryDirectory Directory;
     MGltfTestModel Model;
     const int32 Positions = Model.AddFloats({1, 0, 0, 0, 1, 0, 0, 0, 1}, 3);
@@ -373,25 +358,19 @@ TEST_CASE("PART_ nodes become parts with sections of their own in their own spac
     CHECK((Mesh.Parts[1].BoundsMax - Mesh.BoundsMax).Length() < 0.01f);
     CHECK((Mesh.Parts[0].BoundsMax - Mesh.BoundsMax).Length() < 0.01f);
 
-    // Sections run full detail first, then the dish's simpler level that shares its part
-    REQUIRE(Mesh.Sections.Num() == 4);
-    CHECK(Mesh.Sections[0].Lod == 0);
+    // One section for the body and one for each part
+    REQUIRE(Mesh.Sections.Num() == 3);
     CHECK(Mesh.Sections[0].Part == -1);
     CHECK(Mesh.Sections[0].IndexCount == 3);
-    CHECK(Mesh.Sections[1].Lod == 0);
     CHECK(Mesh.Sections[1].Part == 0);
     CHECK(Mesh.Sections[1].IndexCount == 6);
-    CHECK(Mesh.Sections[2].Lod == 0);
     CHECK(Mesh.Sections[2].Part == 1);
-    CHECK(Mesh.Sections[3].Lod == 1);
-    CHECK(Mesh.Sections[3].Part == 1);
 
-    // Names match without regard to case or a level of detail's ending
+    // Names match without regard to case
     CHECK(FMeshes::FindPart(Mesh, "part_dish") == 1);
-    CHECK(FMeshes::FindPart(Mesh, "PART_DISH_LOD1") == 1);
     CHECK(FMeshes::FindPart(Mesh, "PART_Mount") == 0);
     CHECK(FMeshes::FindPart(Mesh, "Base") == -1);
-    CHECK(FMeshes::GetPartKey("PART_Dish") == FMeshes::GetPartKey("part_dish_lod1"));
+    CHECK(FMeshes::GetPartKey("PART_Dish") == FMeshes::GetPartKey("part_dish"));
     CHECK(FMeshes::GetPartKey("PART_Dish") != FMeshes::GetPartKey("PART_Mount"));
     CHECK(FMeshes::GetPartKey("PART_Dish") != 0);
 
@@ -401,5 +380,5 @@ TEST_CASE("PART_ nodes become parts with sections of their own in their own spac
     CHECK(Mesh.Collision[0].Part == 1);
     CHECK(Mesh.Nodes[Mesh.Collision[1].Node].Name == "COL_Box_Base");
     CHECK(Mesh.Collision[1].Part == -1);
-    CHECK(Mesh.Warnings.IsEmpty());
+    CHECK(Mesh.Warnings.Num() == 1);
 }

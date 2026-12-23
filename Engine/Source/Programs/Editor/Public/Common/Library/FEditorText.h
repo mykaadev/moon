@@ -17,8 +17,8 @@ public: // Functions
     /** Two lines that describe what Mesh holds, from triangles and draws to collision */
     [[nodiscard]] static TArray<FString> DescribeMesh(const struct FMeshData& Mesh);
 
-    /** Each level of detail's triangles in Mesh, the full mesh first; parts left out */
-    [[nodiscard]] static TArray<int32> CountLodTriangles(const struct FMeshData& Mesh);
+    /** How many triangles Mesh has at full detail, its parts included */
+    [[nodiscard]] static int32 CountTriangles(const struct FMeshData& Mesh);
 
     /** How many images Mesh's materials show, each once */
     [[nodiscard]] static int32 CountImages(const struct FMeshData& Mesh);

@@ -1,0 +1,8 @@
+# Seven modifiers on a flat terrain with six painted surfaces: hills, a mountain, terraces, a river bed, a road, a yard
+[Golden]
+Scene = "c88674a9-bd76-5739-9d1c-68f0f7256508"
+Frames = 30
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

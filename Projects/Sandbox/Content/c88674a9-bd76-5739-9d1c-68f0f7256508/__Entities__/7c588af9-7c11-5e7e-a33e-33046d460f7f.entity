@@ -1,0 +1,38 @@
+[Object]
+Id = "7c588af9-7c11-5e7e-a33e-33046d460f7f"
+Name = "River Bed"
+Format = 1
+Parent = "191b5a74-6561-5cc9-ae67-9919d91405cc"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+
+[Components.TerrainModifier]
+Area = { Type = "AlongSpline", Extra = 300.0 }
+Actions = [
+    { Type = "Flatten", bFill = false },
+    { Type = "Carve", Depth = 350.0, Bank = 500.0 },
+    { Type = "Paint", Surface = 4, Ragged = 150.0 },
+]
+Falloff = 900.0
+Order = 3
+
+[[Components.Spline.Points]]
+Location = [14500, 1000, 300]
+Width = 900
+
+[[Components.Spline.Points]]
+Location = [8000, -1500, 100]
+Width = 1000
+
+[[Components.Spline.Points]]
+Location = [2500, 1500, -100]
+Width = 1200
+
+[[Components.Spline.Points]]
+Location = [-3500, -500, -250]
+Width = 1300
+
+[[Components.Spline.Points]]
+Location = [-14500, 3500, -450]
+Width = 1600

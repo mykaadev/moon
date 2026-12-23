@@ -51,9 +51,7 @@ TArray<MInstanceScene::FBatch> FVulkanSceneDraws::WriteDraws(
         FBatchDraw BatchDraw;
         BatchDraw.Corner = Batch.Run.Corner;
         BatchDraw.Draw = static_cast<uint32>(Draw);
-        BatchDraw.LodError = Batch.Run.LodError;
-        BatchDraw.NextLodError = Batch.Run.NextLodError;
-        if (FVulkanClusters::HasClusters(Pass, Batch))
+        if (FVulkanClusters::HasClusters(Batch))
         {
             BatchDraw.Clusters = Batch.Run.Clusters;
             BatchDraw.ClusterCount = Batch.Run.ClusterCount;
@@ -64,7 +62,7 @@ TArray<MInstanceScene::FBatch> FVulkanSceneDraws::WriteDraws(
             BatchDraw.DetailCenter = Batch.Run.DetailCenter;
             BatchDraw.DetailRadius = Batch.Run.DetailRadius;
         }
-        BatchDraw.ClusterFlags = Pass.Scene->bSelene ? Batch.Run.ClusterFlags : 0;
+        BatchDraw.ClusterFlags = Batch.Run.ClusterFlags;
         BatchDraws[Order[Draw]] = BatchDraw;
         FirstInstance += static_cast<uint32>(Batch.Count);
         Batches.Add(Batch);
@@ -112,6 +110,11 @@ void FVulkanSceneDraws::DrawBatches(FVulkanScenePass& Pass, int32 FirstCommand, 
     {
         const MInstanceScene::FBatch& First = Batches[Start];
         const int32 End = GetRunEnd(Batches, Start, bShadows);
+        if (!IsDrawnBy(First.Run.State, Pipeline))
+        {
+            Start = End;
+            continue;
+        }
         const bool bMasked = (First.Run.State & MInstanceScene::StateMasked) != 0;
         const EScenePipeline RunPipeline = GetRunPipeline(Pipeline, bMasked);
         if (!Bound.IsSet() || Bound.GetValue() != RunPipeline)
@@ -203,7 +206,8 @@ int32 FVulkanSceneDraws::GetRunEnd(TArrayView<const MInstanceScene::FBatch> Batc
 {
     // Batches are sorted by page, then state, the cut-out ones last
     static constexpr int32 MostDrawsPerCall = 65535;
-    const uint8 Bits = bShadows ? MInstanceScene::StateMasked : 0xFF;
+    static constexpr uint8 ShadowBits = MInstanceScene::StateMasked | MInstanceScene::StateSeeThrough;
+    const uint8 Bits = bShadows ? ShadowBits : 0xFF;
     const MInstanceScene::FBatch& First = Batches[Start];
     int32 End = Start + 1;
     while (End < Batches.Num() && End - Start < MostDrawsPerCall && Batches[End].Run.Page == First.Run.Page
@@ -225,6 +229,26 @@ void FVulkanSceneDraws::MarkRuns(
             Draws[FirstDraw + Batch].RunStart = static_cast<uint32>(Start);
         }
         Start = End;
+    }
+}
+
+bool FVulkanSceneDraws::IsDrawnBy(uint8 State, EScenePipeline Pipeline)
+{
+    const uint8 Kind = State & MInstanceScene::StateSeeThrough;
+    switch (Pipeline)
+    {
+    case EScenePipeline::Water:
+    case EScenePipeline::MovingWater:
+        return Kind == MInstanceScene::StateWater;
+    case EScenePipeline::Glass:
+        return Kind == MInstanceScene::StateGlass;
+    case EScenePipeline::Mesh:
+    case EScenePipeline::MovingMesh:
+    case EScenePipeline::Visible:
+    case EScenePipeline::Shadow:
+        return Kind == 0;
+    default:
+        return true;
     }
 }
 

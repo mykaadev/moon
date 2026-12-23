@@ -16,8 +16,10 @@
 #include "Terrain/Components/TerrainComponents.h"
 #include "Terrain/Library/FAreas.h"
 #include "Terrain/Library/FTerrainChunks.h"
+#include "Terrain/Library/FTerrainPaints.h"
 #include "Terrain/Library/FTerrainSculpts.h"
 #include "Terrain/Library/FTerrainSurface.h"
+#include "Terrain/Library/FTerrainVolumes.h"
 #include "Terrain/MTerrainSculpts.h"
 #include "World/MWorld.h"
 
@@ -62,7 +64,7 @@ MTerrain::~MTerrain()
 void MTerrain::OnStart(MWorld& World)
 {
     // Before the first physics step, so the ground is there from the start
-    Changes = World.WatchChanges<FTerrainComponent, FAreaComponent>();
+    Changes = World.WatchChanges<FTerrainComponent, FAreaComponent, FTerrainModifierComponent, FTerrainVolumeComponent, FSplineComponent>();
     Refresh(World);
     FinishBuilds();
     static_cast<void>(World.TakeChanges(Changes));
@@ -76,7 +78,7 @@ void MTerrain::OnUpdate(MWorld& World, float)
     }
     FinishBuilds();
     const bool bSculpted = Sculpts != nullptr && Sculpts->GetRevision() != SeenSculpts;
-    if (!World.TakeChanges(Changes).IsEmpty() || bSculpted)
+    if (!World.TakeChanges(Changes).IsEmpty() || bSculpted || HaveModifiersChanged())
     {
         Refresh(World);
     }
@@ -86,6 +88,20 @@ void MTerrain::OnEditUpdate(MWorld& World, float)
 {
     Refresh(World);
     FinishBuilds();
+}
+
+bool MTerrain::HaveModifiersChanged()
+{
+    // Moving an entity is no change of its components, so those of the few modifiers are looked at
+    bool bChanged = false;
+    for (const FMade& Made : Terrains)
+    {
+        if (Made.Modifiers.IsValid() && !Made.Modifiers->IsEmpty() && Made.Terrain.IsValid())
+        {
+            bChanged = Made.Modifiers->Gather(Made.Terrain) || bChanged;
+        }
+    }
+    return bChanged;
 }
 
 bool MTerrain::IsLoading() const
@@ -101,6 +117,25 @@ TSharedPtr<const FTerrainGround> MTerrain::FindGround(MEntity Terrain) const
 {
     const FMade* const Made = FindMade(Terrain);
     return Made != nullptr ? Made->Ground : TSharedPtr<const FTerrainGround>();
+}
+
+TOptional<float> MTerrain::FindHeight(MEntity Terrain, FVector2 Point, MEntity Ignored) const
+{
+    const FMade* const Made = FindMade(Terrain);
+    if (Made == nullptr || !Made->Ground.IsValid())
+    {
+        return {};
+    }
+    if (!Made->Ground->bModified || !Made->Modifiers.IsValid())
+    {
+        return FTerrainSurface::SampleHeight(*Made->Ground, Point);
+    }
+    const TResult<FTerrainGround> Sculpted = Sculpts->GetGround(Terrain.GetComponent<FTerrainComponent>());
+    if (Sculpted.IsError())
+    {
+        return {};
+    }
+    return Made->Modifiers->SampleHeight(*Sculpted, Point, Ignored);
 }
 
 int32 MTerrain::GetBuildCount(MEntity Terrain) const
@@ -208,7 +243,7 @@ void MTerrain::RefreshTerrain(MWorld& World, FMade& Made, bool bReload)
     {
         return;
     }
-    UpdateSurface(Made, bReload);
+    UpdateSurface(Made, Ground, bReload);
     const FTerrainComponent& Terrain = Made.Terrain.GetComponent<FTerrainComponent>();
     const int32 ChunkQuads = FTerrainChunks::GetChunkQuads(Terrain.ChunkQuads);
     const TArray<float> Places = {
@@ -227,7 +262,8 @@ void MTerrain::RefreshTerrain(MWorld& World, FMade& Made, bool bReload)
     {
         Values.Append(TArray<float>{Hole.Start.X, Hole.Start.Y, Hole.End.X, Hole.End.Y, Hole.Radius});
     }
-    const uint64 Shape = HashCombine(HashCombine(Layout, Made.PixelHash), Made.SculptKey);
+    const uint64 VolumeKey = Ground.Volumes.IsValid() ? Ground.Volumes->Key : 0;
+    const uint64 Shape = HashCombine(HashCombine(HashCombine(Layout, Made.PixelHash), Made.SculptKey), VolumeKey);
     const uint64 Inputs = FHash::Floats(HashCombine(Shape, GetSurfaceHash(Made.Surface)), Values) | 1;
     if (Inputs == Made.Inputs)
     {
@@ -285,6 +321,14 @@ bool MTerrain::ReadGround(FMade& Made, FTerrainGround& Ground)
         return false;
     }
     Ground = Read.StealValue();
+    if (!Made.Modifiers.IsValid())
+    {
+        Made.Modifiers = MakeUnique<MTerrainModifiers>();
+    }
+    (void)Made.Modifiers->Gather(Made.Terrain);
+    Made.Modifiers->AddVolumes(Ground, Terrain.CaveDetail, FMath::Min(Terrain.Layers.Num(), FMeshMaterial::MaxLayers));
+    Made.Modifiers->Apply(Ground, Jobs, *Loader);
+    Ground.bModified = !Made.Modifiers->IsEmpty();
     if (Ground.Heights != Made.Hashed)
     {
         Made.Hashed = Ground.Heights;
@@ -293,12 +337,15 @@ bool MTerrain::ReadGround(FMade& Made, FTerrainGround& Ground)
     if (Ground.Sculpt != Made.Keyed)
     {
         Made.Keyed = Ground.Sculpt;
-        Made.SculptKey = Ground.Sculpt.IsValid() ? FTerrainSculpts::GetKey(*Ground.Sculpt) : 0;
+        Made.SculptKey = Ground.Sculpt.IsValid() && FTerrainSculpts::HasMoved(*Ground.Sculpt)
+            ? FTerrainSculpts::GetShapeKey(*Ground.Sculpt)
+            : 0;
+        Made.PaintKey = Ground.Sculpt.IsValid() ? FTerrainPaints::GetKey(*Ground.Sculpt) : 0;
     }
     return true;
 }
 
-void MTerrain::UpdateSurface(FMade& Made, bool bReload) const
+void MTerrain::UpdateSurface(FMade& Made, const FTerrainGround& Ground, bool bReload) const
 {
     const FTerrainComponent& Terrain = Made.Terrain.GetComponent<FTerrainComponent>();
     const bool bLayered = !Terrain.Layers.IsEmpty();
@@ -337,6 +384,27 @@ void MTerrain::UpdateSurface(FMade& Made, bool bReload) const
         Surface.Layers.Add(Made.Images.GetValue());
     }
     Surface.LayerWeights = Terrain.LayerWeights;
+    Surface.MoreLayerWeights = Terrain.MoreLayerWeights;
+    Surface.LayerSpan = Terrain.Size;
+    Surface.LayerHeightBlend = Terrain.HeightBlend;
+    Surface.LayerPaint.Clear();
+    if (MTerrainPaintImages* const Images = Sculpts != nullptr ? Sculpts->GetPaintImages() : nullptr)
+    {
+        FTerrainPaintSource Source;
+        Source.Owner = Made.Terrain.GetId().Guid.GetTypeHash();
+        Source.Sculpt = Ground.Sculpt.Get();
+        Source.Key = Made.PaintKey;
+        Source.Columns = Ground.Columns;
+        Source.Rows = Ground.Rows;
+        Source.Surfaces = bLayered ? Surface.Layers.Num() : 0;
+        Images->Show(Made.Paint, Source);
+        if (Made.Paint.IsValid())
+        {
+            Surface.LayerPaint = Made.Paint->Images;
+            Surface.PaintColumns = Ground.Columns;
+            Surface.PaintRows = Ground.Rows;
+        }
+    }
     Surface.ColorMap = Terrain.ColorMap;
 }
 
@@ -388,31 +456,57 @@ void MTerrain::CutHoles(FMade& Made, FTerrainGround& Ground, TArrayView<const FA
 uint64 MTerrain::GetChunkKey(const FMade& Made, uint64 Seed, int32 Chunk)
 {
     const FTerrainGround& Ground = *Made.Ground;
-    const uint64 Key = HashCombine(HashCombine(Seed, static_cast<uint64>(Chunk)), Made.ChunkHoles[Chunk]);
-    if (!Ground.Sculpt.IsValid())
-    {
-        return Key;
-    }
+    uint64 Key = HashCombine(HashCombine(Seed, static_cast<uint64>(Chunk)), Made.ChunkHoles[Chunk]);
     const FTerrainRect Rect =
         FTerrainChunks::GetChunkRect(Ground, Chunk % Made.Across, Chunk / Made.Across, Made.ChunkQuads);
-    return FTerrainSculpts::GetKey(Key, *Ground.Sculpt, Rect);
+    if (Ground.Volumes.IsValid())
+    {
+        FVector2 Min;
+        FVector2 Max;
+        FTerrainVolumes::GetBox(Ground, Rect, Min, Max);
+        Key = FTerrainVolumes::GetKey(Key, *Ground.Volumes, Min, Max);
+    }
+    return Made.SculptKey == 0 ? Key : FTerrainSculpts::GetKey(Key, *Ground.Sculpt, Rect);
 }
 
 void MTerrain::SetChunks(FMade& Made)
 {
     // Only what a chunk is made from goes in its key, so a stroke builds the chunks under the brush and no others
     const TArray<float> Range = {Made.Ground->HeightRange.X, Made.Ground->HeightRange.Y};
-    const uint64 Seed = HashCombine(
-        FHash::Floats(HashCombine(Made.Layout, Made.PixelHash), Range), GetSurfaceHash(Made.Surface));
-    FPieceBuild Build = [Ground = Made.Ground, Surface = Made.Surface, Across = Made.Across, Quads = Made.ChunkQuads](
-                            int32 Chunk, int32 FirstLevel)
+    const uint64 Seed = FHash::Floats(HashCombine(Made.Layout, Made.PixelHash), Range);
+    FPieceBuild Build = [Ground = Made.Ground, Across = Made.Across, Quads = Made.ChunkQuads](int32 Chunk)
     {
-        FMeshData Mesh = FTerrainChunks::Build(*Ground, Chunk % Across, Chunk / Across, Quads, FirstLevel);
-        Mesh.Materials = {Surface};
-        return Mesh;
+        return FTerrainChunks::Build(*Ground, Chunk % Across, Chunk / Across, Quads);
     };
     MMeshPartition& Chunks = Made.NextChunks.IsValid() ? *Made.NextChunks : *Made.Chunks;
+    uint64 MaterialKey = 0;
+    TArray<FMeshMaterial> Materials = MakeMaterials(Made, MaterialKey);
+    Chunks.SetMaterials(MoveTemp(Materials), MaterialKey);
     Chunks.SetPieces(MakePieces(Made, Seed), MoveTemp(Build));
+}
+
+TArray<FMeshMaterial> MTerrain::MakeMaterials(const FMade& Made, uint64& OutKey)
+{
+    TArray<FMeshMaterial> Materials;
+    Materials.Add(Made.Surface);
+    OutKey = GetSurfaceHash(Made.Surface);
+    if (!Made.Ground->Volumes.IsValid())
+    {
+        return Materials;
+    }
+    for (const int32 Surface : Made.Ground->Volumes->Surfaces)
+    {
+        // The walls of a cave lie under other ground, so what is painted there says nothing about them
+        FMeshMaterial Wall = Made.Surface;
+        Wall.Layers.SetNum(0);
+        Wall.Layers.Add(Made.Surface.Layers[Surface - 1]);
+        Wall.LayerWeights = FAssetId();
+        Wall.MoreLayerWeights.Clear();
+        Wall.LayerPaint.Clear();
+        Materials.Add(MoveTemp(Wall));
+        OutKey = HashCombine(OutKey, static_cast<uint64>(Surface));
+    }
+    return Materials;
 }
 
 TArray<FMeshPiece> MTerrain::MakePieces(const FMade& Made, uint64 Seed)
@@ -430,12 +524,12 @@ TArray<FMeshPiece> MTerrain::MakePieces(const FMade& Made, uint64 Seed)
 
 void MTerrain::SetCollision(MWorld& World, FMade& Made)
 {
-    // A height field is the smallest and fastest ground, but only the image alone is one
+    // A height field is the smallest and fastest ground, but only the image alone is one, without caves
     const FTerrainComponent& Terrain = Made.Terrain.GetComponent<FTerrainComponent>();
     const FTerrainGround& Ground = *Made.Ground;
     const FAssetId OldCollider = Made.Collider;
     Made.Collider = FAssetId();
-    if (Ground.Heights.IsValid() && !Ground.Sculpt.IsValid())
+    if (Ground.Heights.IsValid() && Made.SculptKey == 0 && !Ground.Volumes.IsValid())
     {
         FAssetId Heights = Terrain.Heights;
         if (Ground.Holes.IsValid())
@@ -469,9 +563,9 @@ void MTerrain::SetCollision(MWorld& World, FMade& Made)
     const bool bFirst = !Made.Collision.IsValid();
     if (bFirst)
     {
-        Made.Collision = MakeUnique<MMeshPartition>(Jobs, *Loader);
+        Made.Collision = MakeUnique<MMeshPartition>(Jobs, *Loader, EPieceUse::Collide);
     }
-    FPieceBuild Build = [Shared = Made.Ground, Across = Made.Across, Quads = Made.ChunkQuads](int32 Chunk, int32)
+    FPieceBuild Build = [Shared = Made.Ground, Across = Made.Across, Quads = Made.ChunkQuads](int32 Chunk)
     {
         return FTerrainChunks::BuildCollision(*Shared, Chunk % Across, Chunk / Across, Quads);
     };
@@ -655,6 +749,10 @@ void MTerrain::ReleaseAll(FMade& Made)
     if (Sculpts != nullptr)
     {
         Sculpts->Release(Made.Sculpt);
+        if (Sculpts->GetPaintImages() != nullptr)
+        {
+            Sculpts->GetPaintImages()->Release(Made.Paint);
+        }
     }
     Made.Collider = FAssetId();
     Made.Sculpt = FAssetId();
@@ -672,13 +770,27 @@ uint64 MTerrain::GetSurfaceHash(const FMeshMaterial& Surface)
         Surface.Emissive.G,
         Surface.Emissive.B,
         Surface.Square,
+        Surface.LayerSpan.X,
+        Surface.LayerSpan.Y,
+        Surface.LayerHeightBlend,
+        static_cast<float>(Surface.PaintColumns),
+        static_cast<float>(Surface.PaintRows),
     };
     uint64 Seed = HashCombine(Surface.LayerWeights.GetTypeHash(), Surface.ColorMap.GetTypeHash());
+    for (const TArray<FAssetId>* const Images : {&Surface.MoreLayerWeights, &Surface.LayerPaint})
+    {
+        for (const FAssetId Image : *Images)
+        {
+            Seed = HashCombine(Seed, Image.GetTypeHash());
+        }
+        Seed = HashCombine(Seed, static_cast<uint64>(Images->Num()));
+    }
     for (const FMaterialLayer& Layer : Surface.Layers)
     {
         Seed = HashCombine(HashCombine(Seed, Layer.BaseColor.GetTypeHash()),
             HashCombine(Layer.Normal.GetTypeHash(), Layer.Orm.GetTypeHash()));
-        Seed = HashCombine(Seed, FMath::BitCast<uint32>(Layer.Tiling));
+        Seed = HashCombine(HashCombine(Seed, FMath::BitCast<uint32>(Layer.Tiling)), FMath::BitCast<uint32>(Layer.Color));
+        Seed = HashCombine(HashCombine(Seed, FMath::BitCast<uint32>(Layer.Roughness)), Layer.bWrapSteep ? 1 : 0);
     }
     return FHash::Floats(HashCombine(Seed, FMath::BitCast<uint32>(Surface.LineColor)), Values);
 }

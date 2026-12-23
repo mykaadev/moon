@@ -1,0 +1,16 @@
+[Object]
+Id = "1ddd35ff-0880-5cab-9297-53ca441e1a01"
+Name = "Rolling Hills"
+Format = 1
+Parent = "191b5a74-6561-5cc9-ae67-9919d91405cc"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+
+[Components.TerrainModifier]
+Area = { Type = "Everywhere" }
+Actions = [
+    { Type = "Noise", Height = 700.0, Noise = { Scale = 7000.0, Octaves = 5 } },
+]
+Falloff = 0.0
+Order = 0

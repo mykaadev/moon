@@ -63,6 +63,10 @@ struct FVulkanViewSlot final
     /** What the culling of clusters reads: FClusterWork, and the bins its draws go into */
     TUniquePtr<FVulkanBuffer> ClusterWork;
     TUniquePtr<FVulkanBuffer> ClusterBins;
+
+    /** The bins copied out for the CPU, and how many: what they took tells what the next frame needs */
+    TUniquePtr<FVulkanBuffer> UsedBins;
+    int32 UsedBinCount = 0;
 };
 
 // What the image of the clouds' shadow was made for, so it is made again only when that changes
@@ -95,9 +99,8 @@ struct FVulkanShadowKey final
     int32 PageCount = 0;
     FShadowPageLevel Levels[FShadowPages::MaxLevels];
 
-    /** How far casters may stray, in texels, and whether they are drawn in clusters */
+    /** How far casters may stray, in texels */
     float CasterTexels = 0.0f;
-    bool bSelene = false;
 };
 
 // What one view keeps from frame to frame
@@ -212,6 +215,10 @@ struct FVulkanSceneImages final
     /** Scene light and depth */
     TUniquePtr<FVulkanImage> Light;
     TUniquePtr<FVulkanImage> Depth;
+
+    /** Copies of the light and depth of what is solid, which water and glass show; made the first time a view has some */
+    TUniquePtr<FVulkanImage> BehindLight;
+    TUniquePtr<FVulkanImage> BehindDepth;
 
     /** The visibility buffer: which triangle each pixel shows; made the first time a view needs it */
     TUniquePtr<FVulkanImage> Shown;
@@ -365,6 +372,10 @@ struct FVulkanScenePass final
 
     /** True when the camera's meshes are drawn in two passes, the second after occlusion culling */
     bool bTwoPasses = false;
+
+    /** True when water, or glass, is drawn after everything solid */
+    bool bWater = false;
+    bool bGlass = false;
 
     /** The camera's second set of draws: after its first and that of the shadow pages */
     int32 SecondView = 0;

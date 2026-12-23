@@ -9,9 +9,9 @@ There are two sizes of part:
 | Part | Size | Use it for |
 | --- | --- | --- |
 | **Piece** | Thousands of triangles. Each piece is a mesh | A surface that changes, or that is too large to keep in full detail |
-| **Cluster** | Up to 128 triangles. A mesh has many clusters | Data for a graphics card, to skip or simplify small parts of a mesh |
+| **Cluster** | Up to 128 triangles. A mesh has many clusters | The parts that the graphics card skips or draws simpler |
 
-The renderer draws clusters for meshes with [Selene](Selene.md) on. Pieces draw as whole meshes. See [Limits](#limits).
+[Selene](Selene.md) draws each piece in its clusters, as it draws every mesh. The partition cuts them on the worker that builds the piece.
 
 To use it, add `"MeshPartition"` to the `Dependencies` of your module.
 
@@ -32,9 +32,9 @@ for (int32 Index = 0; Index < Count; ++Index)
     Piece.Origin = PlaceOf(Index);
     Pieces.Add(Piece);
 }
-Partition.SetPieces(Pieces, [Surface](int32 Piece, int32 FirstLevel)
+Partition.SetPieces(Pieces, [Surface](int32 Piece)
 {
-    return BuildPiece(*Surface, Piece, FirstLevel);
+    return BuildPiece(*Surface, Piece);
 });
 
 // Once each frame
@@ -52,11 +52,15 @@ A key is a hash of all that the mesh depends on, such as the points and the mate
 
 The build function runs on a worker thread. Give it its own copy of what it reads, such as a shared pointer to data that never changes. It must not read the world.
 
+Build each piece in full detail. Give two pieces beside each other the same corners along their border. The partition keeps those corners at every distance, so no gap opens between a near piece and a far one.
+
+For pieces that only physics uses, give `EPieceUse::Collide` to the constructor. They are not cut.
+
 Without a job system, `Update` builds at once. `Finish` waits until all pieces are ready, such as before a level starts.
 
 ## Keep only the detail that shows
 
-Tell the partition what looks at the surface. Each piece then leaves out the levels of detail that are too fine for any view:
+Tell the partition what looks at the surface. Each piece then leaves out of memory the clusters that are too fine for any view:
 
 ```cpp
 #include "Components/Library/FCameras.h"
@@ -65,9 +69,7 @@ Tell the partition what looks at the surface. Each piece then leaves out the lev
 Partition.SetViews({FCameras::GetDetailView(Camera, 1.0f).ToLocal(SurfaceTransform)});
 ```
 
-`FirstLevel` in your build function is the number of levels to leave out. When the camera comes near, the piece is built again with more detail. Without views, each piece keeps every level.
-
-Your mesh must set `LodErrors`: how far each level strays from the full mesh, in centimeters. The partition reads them from the first full build of a piece.
+When the camera comes near, the piece is built again with more detail. When it goes away, the partition takes the clusters to keep from the mesh that it has. Without views, each piece keeps all of them.
 
 ## One rule for detail
 
@@ -79,10 +81,10 @@ All of the engine picks detail by the same rule: **a level is fine enough when i
 #include "Meshes/Library/FMeshDetail.h"
 
 const float Allowed = FMeshDetail::GetAllowedError(Views, Center, Radius);
-const int32 Level = FMeshDetail::PickLevel(Mesh.LodErrors, Allowed);
+const int32 Level = FMeshDetail::PickLevel(FMeshClusters::GetLevelErrors(Mesh), Allowed);
 ```
 
-The renderer uses `FDetailView` for the camera, with the pixels of [`r.LodError`](SettingsAndConsole.md), and gives the result to its shadow views. Clusters use the same rule. See [Clusters with levels](#clusters-with-levels).
+The renderer uses `FDetailView` for the camera, with the pixels of [`r.DetailError`](SettingsAndConsole.md), and gives the result to its shadow views. Clusters use the same rule. See [Clusters with levels](#clusters-with-levels).
 
 These types are in the module `Assets`, so the renderer and tools can use them without `MeshPartition`.
 
@@ -91,16 +93,16 @@ These types are in the module `Assets`, so the renderer and tools can use them w
 `FMeshClusters` cuts a mesh that you have already:
 
 ```cpp
-#include "Partition/Library/FMeshClusters.h"
+#include "Meshes/Library/FMeshClusters.h"
 
 const FMeshClusterSet Clusters = FMeshClusters::Split(Mesh);          // Up to 128 triangles in each
 const FMeshClusterSet Pieces = FMeshClusters::SplitPieces(Mesh, 4000); // Up to 4000 triangles in each
-const FMeshData First = FMeshClusters::MakeMesh(Mesh, Pieces, 0, 4);  // The first piece, with 4 levels of detail
+const FMeshData First = FMeshClusters::MakeMesh(Mesh, Pieces, 0);      // The first piece
 ```
 
-- `Split` cuts each section of the mesh apart. A cluster has one material, one part and one level of detail.
+- `Split` cuts each section of the mesh apart. A cluster has one material and one part.
 - `SplitPieces` cuts the full mesh. A piece can have several materials.
-- `MakeMesh` keeps the border of a piece the same in all levels of detail, so two pieces beside each other always fit.
+- `MakeMesh` makes a piece a mesh of its own, with only the corners that it uses.
 
 The same mesh always gives the same clusters.
 
@@ -127,6 +129,8 @@ After you move points of the mesh, call `Update` with the box around the change.
 FMeshClusters::Cut(Mesh, &Jobs);
 ```
 
+You only need this to choose when the work happens. A mesh that is not cut when it is drawn for the first time is cut then, on the main thread, which can take longer than a frame for a large mesh.
+
 It works from the full mesh up:
 
 1. It puts about 16 clusters that lie side by side in a **group**.
@@ -142,11 +146,13 @@ Each group has one sphere and one error. All its clusters ask the same question 
 if (FMeshDetail::IsClusterShown(Mesh, Index, View))
 ```
 
-`Cut` keeps the triangles of each section in one row, so you can still draw the mesh whole. The simpler triangles come after all sections.
+`Cut` keeps the full triangles of each section in one row. The simpler triangles come after all sections.
 
 The simplest groups come first in each section, so a far view reads only the first clusters. After those, groups that lie together in space also lie together in the list. `FMeshDetail::GetClusterBlocks` gives the blocks of 64 clusters that follow each other, and `FMeshDetail::MayShowBlock` tells if a view can show any cluster of one.
 
-`Cut` makes no levels for materials with holes. Where two materials meet, the border stays as it is.
+Where two materials meet, the border stays as it is. An open edge, such as the side of a flat ground, gets simpler too. Set `bKeepBorder` when another mesh must fit there.
+
+`Trim` leaves out the clusters that are finer than some error, to save memory. `GetLevelErrors` tells which errors make a difference.
 
 ## Reference
 
@@ -159,7 +165,7 @@ The simplest groups come first in each section, so a far view reads only the fir
 | `Update()` | Takes the finished meshes. Gives the pieces that have a new mesh |
 | `Finish()` | Waits until each piece shows its last key |
 | `GetMesh(Piece)` | The mesh to show, as an asset id for a **Static Mesh** |
-| `GetFirstLevel(Piece)` | How many of its finest levels a piece leaves out |
+| `GetFirstLevel(Piece)` | How many times the triangles that a piece keeps are halved at least. 0 for full detail |
 | `HasEveryMesh()` | True when each piece has a mesh to show |
 | `IsBuilding()` | True while a piece waits for its last mesh |
 | `GetBuildCount()` | How many meshes it built so far, for tests and debug |
@@ -170,15 +176,17 @@ The simplest groups come first in each section, so a far view reads only the fir
 | --- | --- |
 | `Split(Mesh, MaxTriangles)` | The clusters of a mesh. At most 512 triangles in each |
 | `SplitPieces(Mesh, MaxTriangles)` | The pieces of the full mesh |
-| `Cut(Mesh, Jobs)` | Cuts a mesh for drawing, with levels of detail. Keeps the clusters and their groups in the mesh |
+| `Cut(Mesh, Jobs, bKeepBorder)` | Cuts a mesh for drawing, with simpler clusters. Keeps the clusters and their groups in the mesh |
+| `GetLevelErrors(Mesh)` | How far the clusters of each level stray from the full mesh, in centimeters |
+| `Trim(Mesh, Error)` | Leaves out the clusters that are finer than a view with this error shows |
 | `Update(Set, Mesh, Min, Max)` | Measures the clusters in a box again. Gives those that changed |
 | `FindInBox(Set, Min, Max)` | The clusters that touch a box |
 | `FacesAway(Cluster, Eye)` | True when a camera at `Eye` sees only the backs of its triangles |
-| `MakeMesh(Mesh, Set, Piece, Levels)` | One piece as a mesh with levels of detail |
+| `MakeMesh(Mesh, Set, Piece)` | One piece as a mesh |
 
 ## Limits
 
-- The renderer draws each piece as a whole mesh. Only a mesh that `Cut` prepared draws in clusters: a cooked one with [Selene](Selene.md) on, or one from your code.
+- A piece never has fewer triangles than its border needs. A far surface of many small pieces draws more than one of a few large pieces.
 - A piece that changes is built in full first, because its errors are not known before. Then it is built again with less detail if it is far away.
 - `Update` of `FMeshClusters` does not follow a mesh that gets or loses triangles.
 - The meshes are in memory. The partition does not read them from disk piece by piece.
@@ -190,8 +198,8 @@ The simplest groups come first in each section, so a far view reads only the fir
 | `FMeshCluster`, `FMeshClusterGroup` | `Assets` | One cluster of a mesh, and clusters that get simpler together |
 | `FDetailView`, `FMeshDetail` | `Assets` | The rule that picks detail |
 | `FCameras` | `World` | The rule for a camera of the world |
-| `FMeshClusters` | `MeshPartition` | Splits a mesh |
-| `FClusterLevels` | `MeshPartition` | Makes the simpler clusters |
+| `FMeshClusters` | `Assets` | Splits, cuts and trims a mesh |
+| `FClusterLevels` | `Assets` | Makes the simpler clusters |
 | `MMeshPartition` | `MeshPartition` | Builds and keeps the pieces of a surface |
 
 The module is in `Engine/Source/Engine/MeshPartition`. It uses only `Core` and `Assets`.

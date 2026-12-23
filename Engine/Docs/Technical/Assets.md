@@ -185,7 +185,6 @@ You can do this at any time after the import, in the **Import** section of the a
 | Type | Setting | Use it for |
 | --- | --- | --- |
 | Mesh | **Scale** | A model with the wrong size. `0.01` is right for a model made in centimeters |
-| Mesh | **Selene** | A model with many thousands of triangles. The engine draws only the parts that show. See [Selene](Selene.md) |
 | Texture | **Sharp Pixels** | Pixel art: each pixel stays a sharp square |
 
 The change shows in the open scenes at once, and `Ctrl Z` takes it back. The tab asks about a mesh longer than 100 m or smaller than 2 cm, with one button that fixes it.
@@ -260,11 +259,51 @@ const TSharedPtr<MTexture> Texture = Assets.FindTexture(Id);
 
 `FindTexture` returns null until the texture is ready. Meshes have the same functions, `RequestMesh` and `FindMesh`.
 
+### Make an image in code
+
+A game can paint its own images while it runs, such as a map that shows where the player has been. Give the pixels an id, and use the id like that of any other image:
+
+```cpp
+#include "Assets/MAssetLoader.h"
+
+MAssetLoader& Loader = *GetWorld().FindSubsystem<MAssetLoader>();
+
+FImage Map;
+Map.Width = 1024;
+Map.Height = 1024;
+Map.Pixels = MoveTemp(Pixels); // Red, green, blue and alpha of each pixel, one byte each
+
+const FAssetId MapId = FAssetId::New();
+Loader.Acquire(MapId);
+ENGINE_RETURN_IF_ERROR(Loader.AddImage(MapId, MoveTemp(Map)));
+GetEntity().EditComponent<FTerrainComponent>().ColorMap = MapId;
+```
+
+To change a part of it later, give the new pixels and the place of their top left corner. Pixels outside the image are left out, so a brush can reach past the border:
+
+```cpp
+ENGINE_RETURN_IF_ERROR(Loader.ChangeImage(MapId, Brush, X, Y));
+```
+
+| Function | What it does |
+| --- | --- |
+| `AddImage` | Makes the image. Call it again to replace all pixels |
+| `ChangeImage` | Replaces a rectangle of pixels |
+| `FindImage` | The pixels as they are now, such as to paint over them |
+| `Acquire`, `Release` | Count who uses the image. The last `Release` removes it |
+
+- Sprites, game UI, terrains and meshes made in code show the image in the next frame. A change does not make any of them again, unless the image gets another size.
+- The property that names the image decides how its values are read, as for a file. **Color Map** and **Base Color** read colors, and **Layer Weights** reads plain numbers.
+- Set `bSharpPixels` of the image to show its pixels as sharp squares.
+- `AddImage` and `ChangeImage` are for the main thread only.
+
+The scene `Terrain/PaintedMap` in the Sandbox project shows an example.
+
 ### Make models load faster
 
 The editor cooks each mesh the first time that it reads it: it stores the mesh in a form that loads faster, with its [clusters](Selene.md), in `Intermediate/Cooked`. Your game uses the stored data while it matches the model, and the original file after the model changes.
 
-Type `asset.cook` in the command bar to cook every mesh of the project at once. Your game also runs without cooked data, but it loads slower and draws each mesh whole.
+Type `asset.cook` in the command bar to cook every mesh of the project at once. Your game also runs without cooked data, but it loads slower, because it cuts each mesh again.
 
 ### Give a whole game its assets
 
@@ -293,7 +332,7 @@ A game needs some assets that belong to no entity, such as its first menu. Put t
 | `TAssetRef` | A reference to one type of asset, such as `TAssetRef<MSound>` |
 | `MRenderAssets` | A session subsystem that loads textures and meshes, keeps them, and reloads changed ones before each frame draws |
 | `MDataLibrary` | Reads data files into your structs, and reads them again when they change |
-| `MAssetLoader` | Reads the CPU data of meshes and height maps. Find it with `Application.GetSubsystem<MAssetLoader>()` |
+| `MAssetLoader` | Reads the CPU data of meshes and height maps, and keeps meshes, height maps and images made in code. Find it with `Application.GetSubsystem<MAssetLoader>()` |
 | `FCook` | Cooks models |
 
 The module is in `Engine/Source/Engine/Assets`.

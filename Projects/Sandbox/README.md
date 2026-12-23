@@ -68,12 +68,13 @@ The reports go into a new folder in `Saved/Benchmarks`.
 | `Physics2D/BouncingCrates` | 3,000 bodies between four walls |
 | `Physics3D/CrateStacks` | 200 stacks of 10 crates that fall |
 | `Rendering/DepthCheck` | A post process that reads the scene's depth and checks it. Green is right, blue has nothing, and other colors are wrong |
+| `Rendering/GlassAndWater` | Panes of glass and a pool, with things behind and in them |
 | `Rendering/LightReference` | A reference to compare light with |
 | `Rendering/SphereField` | 2,500 spheres with many triangles |
-| `Selene/ClusterField` | 4,000 copies of a rock with a million triangles, which code makes at the start. Keep `r.Selene` on here |
+| `Selene/ClusterField` | 4,000 copies of a rock with a million triangles, which code makes at the start. |
 | `Selene/ClusterCulling` | Which clusters the engine skips and why, seen from the side |
 | `Selene/Clusters` | 24 cliffs of 130,000 triangles, with crates behind them |
-| `Selene/GiantRocks` | 64 large rocks with a million triangles each, with the camera between them. Keep `r.Selene` on here |
+| `Selene/GiantRocks` | 64 large rocks with a million triangles each, with the camera between them |
 | `Selene/MicroDetail` | 900 rocks with a million triangles each, close behind each other. Most triangles are about as large as a pixel |
 | `Selene/Shapes` | Open, mirrored, stretched and flat meshes in clusters |
 | `Selene/Shimmer` | Wires, a fence and small rocks, which flicker without smooth edges |
@@ -82,7 +83,11 @@ The reports go into a new folder in `Saved/Benchmarks`.
 | `Shadows/CutoutShadow` | The shadow of a material with holes |
 | `Shadows/MovingCasters` | 2,500 objects that move and cast shadows |
 | `Shadows/TurningSun` | A sun that turns over 2,500 objects, so all shadows are drawn in each frame |
+| `Terrain/CavesAndArches` | A hill with a tunnel, a cave, a cellar and an arch |
 | `Terrain/Hills` | A terrain of 400 m |
+| `Terrain/LakeAndRiver` | A lake, a river, and a stream that falls into a pool |
+| `Terrain/PaintedMap` | A brush that paints an image made in code, on a terrain and on a ball |
+| `Terrain/RoadAndHills` | Hills, a road and painted surfaces that modifiers make |
 | `UI/NameTags` | 2,500 name tags, with 500 objects that move |
 | `Views/ViewTour` | Each debug view, one after the other |
 | `World/Churn` | 10,000 objects, of which 500 are replaced in each step |

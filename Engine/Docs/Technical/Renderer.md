@@ -83,8 +83,7 @@ Because all meshes share the same buffers, the GPU can draw many of them with on
 The CPU does not decide which meshes to draw. The `Cull` compute shader does it for each section:
 
 1. It compares the bounding sphere with the view of the camera, and with the shadow pages that are drawn in this frame.
-2. It chooses the simplest level of detail with an error below `r.LodError` pixels.
-3. It writes a draw command.
+2. It finds the clusters of the section that the view may need, or writes a draw command when it has only one.
 
 Occlusion culling then skips the meshes that are behind other meshes. It works in perspective views:
 
@@ -92,7 +91,7 @@ Occlusion culling then skips the meshes that are behind other meshes. It works i
 2. It makes a depth pyramid: a chain of smaller depth images, which each keep the farthest depth.
 3. It tests all other meshes against the pyramid, and draws the ones that are visible.
 
-A mesh with [Selene](Selene.md) on is culled in small parts, its clusters, with the same tests. Two more compute shaders do this after `Cull`: `BlockCull` tests blocks of 64 clusters, and `ClusterCull` the clusters of the blocks that are left.
+[Selene](Selene.md) culls each mesh in small parts, its clusters, with the same tests. Two more compute shaders do this after `Cull`: `BlockCull` tests blocks of 64 clusters, and `ClusterCull` the clusters of the blocks that are left. It draws the simplest clusters that stray less than `r.DetailError` pixels from the full mesh.
 
 ## How a pixel gets its light
 
@@ -362,8 +361,8 @@ What a post process cannot do yet:
 A mode that draws with an output the shaders already have is one registration in a module's `Register`:
 
 ```cpp
-FRenderViewDesc Terrain("terrain.lod", "Terrain Detail", ESceneViewMode::Lod);
-Terrain.Ramp = LodColors;
+FRenderViewDesc Terrain("terrain.detail", "Terrain Detail", ESceneViewMode::ClusterLevels);
+Terrain.Ramp = DetailColors;
 FRenderViews::AddMode(Registries, MoveTemp(Terrain));
 ```
 

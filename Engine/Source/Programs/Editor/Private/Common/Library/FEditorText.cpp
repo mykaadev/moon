@@ -22,40 +22,28 @@ FString FEditorText::FormatAge(double Time)
 
 TArray<FString> FEditorText::DescribeMesh(const FMeshData& Mesh)
 {
-    // The full mesh: its triangles, draws, images and nodes, and each level's triangles
-    const TArray<int32> LodTriangles = CountLodTriangles(Mesh);
-    const int32 Triangles = LodTriangles[0];
-    int32 Draws = 0;
-    for (const FMeshSection& Section : Mesh.Sections)
-    {
-        Draws += Section.Lod == 0 ? 1 : 0;
-    }
+    // Its triangles, draws, images and nodes
     int32 Sockets = 0;
     for (const FMeshNode& Node : Mesh.Nodes)
     {
         Sockets += Node.bSocket ? 1 : 0;
     }
     const FString CountParts[] = {
-        FString::FormatCount(Triangles, "triangle", "triangles"),
-        FString::FormatCount(Draws, "draw", "draws"),
+        FString::FormatCount(CountTriangles(Mesh), "triangle", "triangles"),
+        FString::FormatCount(Mesh.Sections.Num(), "draw", "draws"),
         FString::FormatCount(CountImages(Mesh), "image", "images"),
         FString::FormatCount(Mesh.Nodes.Num(), "node", "nodes"),
         FString::FormatCount(Sockets, "socket", "sockets"),
     };
     const FString Counts = FString::Join(CountParts, Separator);
 
-    // Then how a body collides on it, and only what it has of simpler levels and warnings
+    // Then how a body collides on it, and only what it has of clusters, parts and warnings
     TArray<FString> More;
     More.Add(Mesh.Collision.IsEmpty() ? FString("collides on its triangles, or a hull when moving")
                                       : FString::FormatCount(Mesh.Collision.Num(), "collision shape", "collision shapes"));
-    if (LodTriangles.Num() > 1)
+    if (!Mesh.Clusters.IsEmpty())
     {
-        TArray<FString> Levels;
-        for (const int32 Count : LodTriangles)
-        {
-            Levels.Add(FString::GroupDigits(Count));
-        }
-        More.Add(FString::Format("{} LODs: {} triangles", LodTriangles.Num(), FString::Join(Levels, " / ")));
+        More.Add(FString::FormatCount(Mesh.Clusters.Num(), "cluster", "clusters"));
     }
     if (!Mesh.Parts.IsEmpty())
     {
@@ -71,19 +59,14 @@ TArray<FString> FEditorText::DescribeMesh(const FMeshData& Mesh)
     return {Counts, FString::Join(More, Separator)};
 }
 
-TArray<int32> FEditorText::CountLodTriangles(const FMeshData& Mesh)
+int32 FEditorText::CountTriangles(const FMeshData& Mesh)
 {
-    TArray<int32> LodTriangles;
-    LodTriangles.Add(0);
+    int32 Triangles = 0;
     for (const FMeshSection& Section : Mesh.Sections)
     {
-        while (LodTriangles.Num() <= Section.Lod)
-        {
-            LodTriangles.Add(0);
-        }
-        LodTriangles[Section.Lod] += static_cast<int32>(Section.IndexCount / 3);
+        Triangles += static_cast<int32>(Section.IndexCount / 3);
     }
-    return LodTriangles;
+    return Triangles;
 }
 
 int32 FEditorText::CountImages(const FMeshData& Mesh)

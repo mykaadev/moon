@@ -80,6 +80,7 @@ TResult<FMeshRange> MVulkanAssetStore::AllocateMesh(TArrayView<const FMeshVertex
     }
     if (Result.IsError())
     {
+        Device.DropCopies(Range.Serial);
         FreeMesh(Range);
         return Result.GetError();
     }
@@ -89,10 +90,13 @@ TResult<FMeshRange> MVulkanAssetStore::AllocateMesh(TArrayView<const FMeshVertex
 TResult<FMeshRange> MVulkanAssetStore::AllocateMaterial(const FGpuMaterial& Material)
 {
     FMeshRange Range;
+    Range.Serial = NextMeshSerial++;
     ENGINE_RETURN_IF_ERROR(AllocateMaterials(Range, 1));
     const TArrayView<const uint8> Bytes(reinterpret_cast<const uint8*>(&Material), sizeof(FGpuMaterial));
-    if (const TResult<void> Uploaded =
-            Device.Upload(*MaterialBuffer, Bytes, Range.FirstMaterial * sizeof(FGpuMaterial)); Uploaded.IsError())
+    const FVulkanCopy Copy =
+        FVulkanCopy(MaterialBuffer->Buffer, Range.FirstMaterial * sizeof(FGpuMaterial), sizeof(FGpuMaterial));
+    if (const TResult<void> Uploaded = Device.UploadLater(Range.Serial, Bytes, TArrayView<const FVulkanCopy>(&Copy, 1));
+        Uploaded.IsError())
     {
         FreeMesh(Range);
         return Uploaded.GetError();
@@ -190,7 +194,7 @@ TResult<void> MVulkanAssetStore::UploadMesh(const FMeshRange& Range, TArrayView<
         FVulkanCopy(Page.Indices->Buffer, Range.FirstIndex * sizeof(uint32), IndexBytes),
         FVulkanCopy(MaterialBuffer->Buffer, Range.FirstMaterial * sizeof(FGpuMaterial), MaterialBytes),
     };
-    return Device.Upload(Data, Copies);
+    return Device.UploadLater(Range.Serial, Data, Copies);
 }
 
 TResult<void> MVulkanAssetStore::UploadClusters(FMeshRange& Range, const FMeshData& Data)
@@ -269,7 +273,8 @@ TResult<void> MVulkanAssetStore::UploadClusters(FMeshRange& Range, const FMeshDa
         ClusterBytes + GroupBytes + BlockBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Mesh clusters");
     ENGINE_RETURN_IF_ERROR(Buffer);
     TUniquePtr<FVulkanBuffer> Made = Buffer.StealValue();
-    ENGINE_RETURN_IF_ERROR(Device.Upload(*Made, Bytes, 0));
+    const FVulkanCopy Copy = FVulkanCopy(Made->Buffer, 0, static_cast<VkDeviceSize>(Bytes.Num()));
+    ENGINE_RETURN_IF_ERROR(Device.UploadLater(Range.Serial, Bytes, TArrayView<const FVulkanCopy>(&Copy, 1)));
     Range.Clusters = Made->Address;
     Range.ClusterGroups = Made->Address + ClusterBytes;
     Range.ClusterBlocks = Range.ClusterGroups + GroupBytes;
@@ -292,6 +297,7 @@ void MVulkanAssetStore::FreeMesh(const FMeshRange& Range)
 
 void MVulkanAssetStore::ReleaseLater(const FMeshRange& Range)
 {
+    Device.DropCopies(Range.Serial);
     if (TUniquePtr<FVulkanBuffer>* const Clusters = ClusterBuffers.Find(Range.Serial))
     {
         Device.ReleaseLater(MoveTemp(*Clusters));
@@ -380,16 +386,21 @@ uint64 MVulkanAssetStore::GetMaterialBytes() const
 TResult<void> MVulkanAssetStore::UploadTexture(FVulkanImage& Image, const FImage& Source, FStringView Name)
 {
     ENGINE_RETURN_IF_ERROR(Device.UploadImage(Image, Source));
+    CountTexture(Image, Source.Format, Source.bSrgb, Name);
+    return {};
+}
+
+void MVulkanAssetStore::CountTexture(const FVulkanImage& Image, EImageFormat Format, bool bSrgb, FStringView Name)
+{
     FResidentTexture Resident;
     Resident.Name = FString(Name);
-    Resident.Format = Source.Format;
-    Resident.bSrgb = Source.bSrgb;
-    Resident.Width = Source.Width;
-    Resident.Height = Source.Height;
-    Resident.MipCount = Source.MipCount;
+    Resident.Format = Format;
+    Resident.bSrgb = bSrgb;
+    Resident.Width = static_cast<int32>(Image.Extent.width);
+    Resident.Height = static_cast<int32>(Image.Extent.height);
+    Resident.MipCount = static_cast<int32>(Image.MipLevels);
     Resident.Bytes = static_cast<int64>(Device.GetImageBytes(Image));
     ResidentTextures.Add(Image.Serial, MoveTemp(Resident));
-    return {};
 }
 
 void MVulkanAssetStore::ReleaseTexture(TUniquePtr<FVulkanImage> Image)
@@ -398,6 +409,7 @@ void MVulkanAssetStore::ReleaseTexture(TUniquePtr<FVulkanImage> Image)
     {
         return;
     }
+    Device.DropCopies(*Image);
     const uint64 Serial = Image->Serial;
     Device.ReleaseLater(MoveTemp(Image));
     Device.ReleaseLater([this, Serial]

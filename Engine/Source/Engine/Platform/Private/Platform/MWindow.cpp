@@ -177,6 +177,13 @@ void MWindow::QueueMouseWheel(float Notches)
     QueuedInputs.Add(MoveTemp(Input));
 }
 
+void MWindow::QueueMouseMotion(FVector2 Motion)
+{
+    FQueuedInput Input;
+    Input.Motion = Motion;
+    QueuedInputs.Add(MoveTemp(Input));
+}
+
 void MWindow::QueueDrop(FStringView Path)
 {
     FQueuedInput Input;
@@ -238,6 +245,17 @@ void MWindow::HandOutQueued()
             Made.wheel.x = 0.0f;
             Made.wheel.y = Input.Wheel.GetValue();
             Made.wheel.direction = SDL_MOUSEWHEEL_NORMAL;
+        }
+        else if (Input.Motion.IsSet())
+        {
+            Made.type = SDL_EVENT_MOUSE_MOTION;
+            Made.motion.windowID = SDL_GetWindowID(Handle);
+            Made.motion.which = 0;
+            Made.motion.state = 0;
+            Made.motion.x = 0.0f;
+            Made.motion.y = 0.0f;
+            Made.motion.xrel = Input.Motion->X;
+            Made.motion.yrel = Input.Motion->Y;
         }
         else if (Input.Dropped.IsSet())
         {

@@ -12,8 +12,7 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 | --- | --- | --- | --- |
 | GPU culling | The GPU skips each part of a mesh that is out of view. The CPU does not test objects | Does not apply to sprites | `show culling.freeze` |
 | Occlusion culling | Skips meshes that are behind other things | An extra GPU pass. Perspective cameras only | `show occlusion`, `r.OcclusionCulling` |
-| [Selene](Selene.md) clusters | Skips the parts of a dense mesh that are out of view, face away or are hidden, and uses fewer triangles for its far parts | Little or no gain for small meshes, and when most of the mesh shows. The mesh must be cooked | `show clustercull`, `r.Selene` |
-| Levels of detail | A distant mesh uses fewer triangles | You must make the simpler versions. Terrain and Selene make their own | `show lod`, `show loderror`, `r.LodError` |
+| [Selene](Selene.md) clusters | Skips the parts of a mesh that are out of view, face away or are hidden, and uses fewer triangles for its far parts. For every mesh | Little gain when most of the mesh shows from close by | `show clustercull`, `show clusterlevels`, `show detailerror`, `r.DetailError` |
 | Instances | One draw call draws all copies of a mesh | The copies must have the same mesh and material | `show draws`, `show instances` |
 | Scene on the GPU | The CPU sends only the meshes that changed | A mesh that moves in each frame is sent in each frame | `show uploaded`, `Render.InstancesUploaded` |
 | Sprite batches | One draw call draws many sprites | Only sprites that follow each other in the draw order and have the same texture | `show draws`, `Render.SpriteBatches` |
@@ -31,7 +30,7 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 | Shadow pages | Shadows are as sharp as the screen can show, at any distance. Only the parts in view exist | A full map makes all shadows softer | `show shadow.levels` |
 | Kept shadows | The engine draws again only the pages that changed or came into view | No benefit while the sun turns quickly | `show shadow.updates`, `r.ShadowCache` |
 | Shadow culling | Skips meshes and clusters that touch no page of the frame, and meshes that are too small to see | A very small object can lose its shadow | `Render.ShadowDraws` |
-| Simpler shadow meshes | Shadows also use levels of detail | Needs the levels of detail of the mesh | `Render.ShadowTriangles` |
+| Simpler shadow meshes | Shadows use fewer triangles for far meshes too | A shadow is as detailed as the mesh that the camera shows | `Render.ShadowTriangles` |
 
 ## World
 
@@ -63,9 +62,9 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 
 | Method | Benefit | Cost or limit | See it |
 | --- | --- | --- | --- |
-| Chunks | Each piece of terrain has its own culling and detail | More pieces to draw | `show lod`, `Terrain.Chunks` |
+| Chunks | Each piece of terrain has its own culling and detail | More pieces to draw | `show clusterlevels`, `Terrain.Chunks` |
 | Worker threads | Terrain changes do not stop the game | A change appears a little later | The worker rows in Insights |
-| Kept chunks | Only the chunks that changed build again | A chunk with a hole always has full detail | `show lod` |
+| Kept chunks | Only the chunks that changed build again | The border of a chunk keeps its corners at every distance | `Terrain.Chunks` |
 
 ## Memory
 
@@ -102,8 +101,7 @@ The CPU and the GPU work at the same time, and the slower one sets the frame rat
 ### 3. If the GPU is slow
 
 - Type `show complexity`. Where many transparent things overlap, use fewer.
-- Type `show lod`. Give detailed meshes [levels of detail](Rendering3D.md).
-- Keep [Selene](Selene.md) on for meshes with many thousands of triangles. New meshes have it on.
+- Type `show clusterlevels`. A far mesh that stays red has parts that cannot get simpler, such as many small materials. See [Selene](Selene.md#limits).
 - Turn off `bCastShadows` on small objects, and decrease `Shadows.Distance` or `Shadows.Resolution`. See [Shadows](Shadows.md).
 - Type `show lights.cells`. Where it is orange or red, use fewer lamps, or shorter ranges.
 - If `GPU.AntiAliasing` is wide on a slow computer, turn off `r.AntiAliasing`. See [Smooth Edges](AntiAliasing.md).

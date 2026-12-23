@@ -1,0 +1,17 @@
+[Object]
+Id = "0dae5f51-5d43-51bf-b7b9-713c8303fd7d"
+Name = "Mountain"
+Format = 1
+Parent = "e15ac21e-ad13-5731-ae27-f73a04e91b25"
+
+[Components.Transform]
+Local.Location = [11500.0, 4500.0, 0.0]
+
+[Components.TerrainModifier]
+Area = { Type = "Circle", Radius = 1200.0 }
+Actions = [
+    { Type = "Raise", Height = 4500.0 },
+    { Type = "Noise", Height = 900.0, Noise = { Scale = 4000.0, Octaves = 6, Fractal = "Ridged" } },
+]
+Falloff = 6000.0
+Order = 1

@@ -251,7 +251,7 @@ void FPhysics3DDebug::AddMeshDataCollision(
     // The body and each part without own pieces: the full mesh's triangles, dimmer
     const auto IsMade = [&Pieced](const FMeshSection& Section)
     {
-        return Section.Lod == 0 && Pieced.IsValidIndex(Section.Part + 1) && Pieced[Section.Part + 1] == 0;
+        return Pieced.IsValidIndex(Section.Part + 1) && Pieced[Section.Part + 1] == 0;
     };
     const FColor Made = FColor::Lerp(Color, FColor::Black(), MadeDimming);
     int32 Count = 0;

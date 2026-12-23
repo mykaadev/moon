@@ -5,12 +5,6 @@
 // The most triangles a leaf of the tree of boxes holds
 static constexpr int32 MostLeafTriangles = 4;
 
-// The most simpler levels of detail a mesh has, named _LOD1 to _LOD7
-static constexpr int32 MostSimplerLods = 7;
-
-// The most corners of one level of detail that its error estimate measures
-static constexpr int32 MostErrorSamples = 4096;
-
 // Room for the boxes a raycast still has to visit; halving keeps the tree under 32 levels
 static constexpr int32 MostTreeDepth = 64;
 
@@ -36,7 +30,6 @@ void FMeshes::Finish(FMeshData& Data)
     Data.BoundsMin = Data.BvhNodes[0].Min;
     Data.BoundsMax = Data.BvhNodes[0].Max;
     FinishParts(Data);
-    EstimateLodErrors(Data);
 }
 
 FMeshData FMeshes::MakeBall(float Radius)
@@ -288,127 +281,6 @@ void FMeshes::FinishParts(FMeshData& Data)
     }
 }
 
-void FMeshes::EstimateLodErrors(FMeshData& Data)
-{
-    int32 LevelCount = 1;
-    for (const FMeshSection& Section : Data.Sections)
-    {
-        LevelCount = FMath::Max(LevelCount, Section.Lod + 1);
-    }
-    if (Data.LodErrors.Num() == LevelCount)
-    {
-        return;
-    }
-
-    // Body and parts are measured apart; a level takes their largest error
-    Data.LodErrors.Clear();
-    Data.LodErrors.SetNum(LevelCount);
-    for (int32 Part = -1; Part < Data.Parts.Num() && LevelCount > 1; ++Part)
-    {
-        const FMeshData Full = CopyPiece(Data, 0, Part);
-        if (Full.BvhNodes.IsEmpty())
-        {
-            continue;
-        }
-        const float Reach = FMath::Max((Full.BoundsMax - Full.BoundsMin).Length(), 1.0f);
-        for (int32 Level = 1; Level < LevelCount; ++Level)
-        {
-            const FMeshData Simpler = CopyPiece(Data, Level, Part);
-            const float Error = FMath::Max(MeasureCorners(Simpler, Full, Reach), MeasureCorners(Full, Simpler, Reach));
-            Data.LodErrors[Level] = FMath::Max(Data.LodErrors[Level], Error);
-        }
-    }
-}
-
-FMeshData FMeshes::CopyPiece(const FMeshData& Data, int32 Level, int32 Part)
-{
-    FMeshData Piece;
-    Piece.Vertices = Data.Vertices;
-    Piece.Indices = Data.Indices;
-    for (const FMeshSection& Section : Data.Sections)
-    {
-        if (Section.Lod == Level && Section.Part == Part)
-        {
-            FMeshSection& Added = Piece.Sections[Piece.Sections.Add(Section)];
-            Added.Lod = 0;
-            Added.Part = -1;
-        }
-    }
-    Finish(Piece);
-    return Piece;
-}
-
-float FMeshes::MeasureCorners(const FMeshData& From, const FMeshData& Onto, float Reach)
-{
-    float Error = 0.0f;
-    for (const FMeshSection& Section : From.Sections)
-    {
-        if (Section.Lod != 0 || Section.Part >= 0)
-        {
-            continue;
-        }
-        const int32 Stride = FMath::Max(static_cast<int32>(Section.IndexCount) / MostErrorSamples, 1);
-        for (uint32 Index = Section.FirstIndex;
-            Index < Section.FirstIndex + Section.IndexCount && Index < static_cast<uint32>(From.Indices.Num());
-            Index += static_cast<uint32>(Stride))
-        {
-            const int32 Corner = static_cast<int32>(From.Indices[Index]);
-            if (From.Vertices.IsValidIndex(Corner))
-            {
-                Error = FMath::Max(Error, GetSurfaceDistance(Onto, From.Vertices[Corner].Position, Reach));
-            }
-        }
-    }
-    return Error;
-}
-
-float FMeshes::GetSurfaceDistance(const FMeshData& Data, const FVector& Point, float MaxDistance)
-{
-    if (Data.BvhNodes.IsEmpty())
-    {
-        return MaxDistance;
-    }
-    float Best = MaxDistance * MaxDistance;
-    int32 Pending[MostTreeDepth];
-    int32 PendingCount = 0;
-    Pending[PendingCount++] = 0;
-    while (PendingCount > 0)
-    {
-        // A box farther than the nearest point found so far cannot hold a nearer one
-        const FMeshBvhNode& Node = Data.BvhNodes[Pending[--PendingCount]];
-        if (GetBoxDistanceSquared(Node, Point) > Best)
-        {
-            continue;
-        }
-        if (Node.Count == 0)
-        {
-            // The nearer child is opened first, so the nearest point found early rules out most other boxes
-            const int32 Near = Node.FirstOrChild;
-            const bool bSecondNearer = GetBoxDistanceSquared(Data.BvhNodes[Near + 1], Point)
-                < GetBoxDistanceSquared(Data.BvhNodes[Near], Point);
-            Pending[PendingCount++] = bSecondNearer ? Near : Near + 1;
-            Pending[PendingCount++] = bSecondNearer ? Near + 1 : Near;
-            continue;
-        }
-        for (int32 Index = Node.FirstOrChild; Index < Node.FirstOrChild + Node.Count; ++Index)
-        {
-            const int32 Triangle = Data.BvhTriangles[Index];
-            const FVector Closest = GetClosestOnTriangle(
-                Point, GetCorner(Data, Triangle, 0), GetCorner(Data, Triangle, 1), GetCorner(Data, Triangle, 2));
-            Best = FMath::Min(Best, (Closest - Point).LengthSquared());
-        }
-    }
-    return FMath::Sqrt(Best);
-}
-
-float FMeshes::GetBoxDistanceSquared(const FMeshBvhNode& Node, const FVector& Point)
-{
-    const FVector Outside = FVector(FMath::Max(FMath::Max(Node.Min.X - Point.X, Point.X - Node.Max.X), 0.0f),
-        FMath::Max(FMath::Max(Node.Min.Y - Point.Y, Point.Y - Node.Max.Y), 0.0f),
-        FMath::Max(FMath::Max(Node.Min.Z - Point.Z, Point.Z - Node.Max.Z), 0.0f));
-    return Outside.LengthSquared();
-}
-
 FVector FMeshes::GetClosestOnTriangle(const FVector& Point, const FVector& A, const FVector& B, const FVector& C)
 {
     // A near-zero-area triangle is a line, and the regions below cannot tell its sides apart
@@ -535,11 +407,10 @@ int32 FMeshes::FindNode(const FMeshData& Data, FStringView Name)
 
 int32 FMeshes::FindPart(const FMeshData& Data, FStringView Name)
 {
-    const FStringView Base = GetBaseName(Name);
-    return Data.Parts.IndexOfByPredicate([&Data, Base](const FMeshPart& Part)
+    return Data.Parts.IndexOfByPredicate([&Data, Name](const FMeshPart& Part)
     {
         return Data.Nodes.IsValidIndex(Part.Node)
-            && GetBaseName(Data.Nodes[Part.Node].Name).Equals(Base, ECaseSensitivity::Insensitive);
+            && Data.Nodes[Part.Node].Name.Equals(Name, ECaseSensitivity::Insensitive);
     });
 }
 
@@ -553,7 +424,7 @@ TArray<FString> FMeshes::GetPartNames(const FMeshData& Data)
     TArray<FString> Names;
     for (const FMeshPart& Part : Data.Parts)
     {
-        Names.Add(Data.Nodes.IsValidIndex(Part.Node) ? FString(GetBaseName(Data.Nodes[Part.Node].Name)) : FString());
+        Names.Add(Data.Nodes.IsValidIndex(Part.Node) ? Data.Nodes[Part.Node].Name : FString());
     }
     return Names;
 }
@@ -563,34 +434,14 @@ uint64 FMeshes::GetPartKey(FStringView Name)
     // FNV-1a over the name in lower case, so no string is made for entities that move every frame
     static constexpr uint64 Offset = 14695981039346656037ull;
     static constexpr uint64 Prime = 1099511628211ull;
-    const FStringView Base = GetBaseName(Name);
     uint64 Key = Offset;
-    for (int32 Index = 0; Index < Base.Len(); ++Index)
+    for (int32 Index = 0; Index < Name.Len(); ++Index)
     {
-        const char Character = Base[Index];
+        const char Character = Name[Index];
         Key = (Key ^ static_cast<uint8>(Character >= 'A' && Character <= 'Z' ? Character - 'A' + 'a' : Character))
             * Prime;
     }
     return Key != 0 ? Key : 1;
-}
-
-int32 FMeshes::GetLod(FStringView Name)
-{
-    // _LOD1 to _LOD7: five characters at the end
-    static constexpr int32 EndingLength = 5;
-    const char Digit = Name.Len() >= EndingLength ? Name[Name.Len() - 1] : '\0';
-    if (Digit >= '1' && Digit <= '0' + MostSimplerLods
-        && Name.Mid(Name.Len() - EndingLength, 4).Equals("_LOD", ECaseSensitivity::Insensitive))
-    {
-        return Digit - '0';
-    }
-    return 0;
-}
-
-FStringView FMeshes::GetBaseName(FStringView Name)
-{
-    // A level of detail's ending is five characters
-    return GetLod(Name) > 0 ? Name.LeftChop(5) : Name;
 }
 
 FTransform FMeshes::GetNodeTransform(const FMeshData& Data, int32 Node)
@@ -642,7 +493,7 @@ TArray<int32> FMeshes::GetFullTriangles(const FMeshData& Data, int32 Part)
     TArray<int32> Triangles;
     for (const FMeshSection& Section : Data.Sections)
     {
-        if (Section.Lod != 0 || Section.Part != Part)
+        if (Section.Part != Part)
         {
             continue;
         }
@@ -662,20 +513,6 @@ TArray<int32> FMeshes::GetFullTriangles(const FMeshData& Data, int32 Part)
 bool FMeshes::HasTriangles(const FMeshData& Data, const FMeshSection& Section)
 {
     return Section.IndexCount > 0 && Section.FirstIndex + Section.IndexCount <= static_cast<uint32>(Data.Indices.Num());
-}
-
-TArray<int32> FMeshes::GetDrawnLevels(const FMeshData& Data)
-{
-    TArray<int32> Levels;
-    for (const FMeshSection& Section : Data.Sections)
-    {
-        if (HasTriangles(Data, Section))
-        {
-            Levels.AddUnique(FMath::Max(Section.Lod, 0));
-        }
-    }
-    Levels.Sort();
-    return Levels;
 }
 
 TOptional<float> FMeshes::IntersectTriangle(

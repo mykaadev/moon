@@ -1,0 +1,40 @@
+[Object]
+Id = "1f20e798-a9ac-5ef6-9621-6a942204b622"
+Name = "Stream"
+Format = 1
+Parent = "e15ac21e-ad13-5731-ae27-f73a04e91b25"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+
+[Components.Water]
+Body = { Type = "River", Extra = 60.0 }
+Level = -40.0
+Color = "#2C5A4CFF"
+Look = { Clearness = 150.0, WaveHeight = 4.0, WaveLength = 160.0, Flow = 200.0, Foam = 12.0 }
+
+[Components.TerrainModifier]
+Area = { Type = "AlongSpline", Extra = 120.0 }
+Actions = [
+    { Type = "Flatten", bFill = false },
+    { Type = "Carve", Depth = 140.0, Bank = 150.0 },
+    { Type = "Paint", Surface = 3, Ragged = 60.0 },
+]
+Falloff = 300.0
+Order = 4
+
+[[Components.Spline.Points]]
+Location = [6500, -9300, 1700]
+Width = 350
+
+[[Components.Spline.Points]]
+Location = [4000, -8200, 1700]
+Width = 400
+
+[[Components.Spline.Points]]
+Location = [2000, -8800, 1700]
+Width = 450
+
+[[Components.Spline.Points]]
+Location = [930, -8700, 1700]
+Width = 500

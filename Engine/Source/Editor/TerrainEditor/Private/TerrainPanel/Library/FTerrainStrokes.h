@@ -32,15 +32,25 @@ public: // Functions
     /** The ring of Data's brush on the ground, and the dot in its middle */
     static void AddShapes(const FTerrainPanelData& Data, FColor Color, TArray<struct FDebugShape>& Out);
 
-    /** The terrain that Entity is, or whose ground it is a part of; invalid when neither */
-    [[nodiscard]] static MEntity FindTerrain(MEntity Entity);
+    /** Where the sight line of Input meets the ground of a terrain that Hit is on, without what Entity does to it */
+    [[nodiscard]] static TOptional<FVector> FindGroundPlace(
+        MEntity Entity, const FToolViewHit& Hit, const FToolViewInput& Input);
+
+    /** True while the terrain tool has the left button in the viewport */
+    [[nodiscard]] static bool IsOn(const class MEditorContext& Editor);
+
+    /** Gives the left button to the terrain tool, or back to the selection */
+    static void SetOn(FTerrainPanelData& Data, class MEditorContext& Editor, bool bOn);
 
     /** The sculpts of the session */
     [[nodiscard]] static class MTerrainSculpts& GetSculpts(const class MEditorContext& Editor);
 
 private: // Functions
-    /** The ground of Terrain as its world shows it, or null */
-    [[nodiscard]] static TSharedPtr<const FTerrainGround> FindGround(MEntity Terrain);
+    /** Waits for the click that places Data's piece */
+    static void HandlePlacing(FTerrainPanelData& Data, class MEditorContext& Editor, const FToolViewInput& Input, bool bPressed);
+
+    /** Point on the ground that shows, as the place on the ground that brushes made, which modifiers hide */
+    [[nodiscard]] static FVector ToSculpted(const FTerrainStroke& Stroke, const FVector& Point);
 
     /** Makes a sculpt asset for Terrain, or takes its empty one, and names it in the component, inside the open transaction */
     [[nodiscard]] static TResult<void> MakeAsset(class MEditorContext& Editor, MEntity Terrain);

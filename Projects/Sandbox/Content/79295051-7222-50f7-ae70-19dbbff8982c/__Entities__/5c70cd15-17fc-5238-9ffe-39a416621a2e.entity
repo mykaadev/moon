@@ -1,0 +1,27 @@
+[Object]
+Id = "5c70cd15-17fc-5238-9ffe-39a416621a2e"
+Name = "Tunnel"
+Format = 1
+Parent = "f7ccd10c-cd34-5cec-8788-5f037fa0c099"
+
+[Components.Transform]
+Local.Location = [-2300, -1300, 40]
+
+[Components.TerrainVolume]
+Shape = { Type = "Tunnel", Height = 520.0, Roundness = 0.9, Beyond = 500.0 }
+Surface = 2
+Order = 0
+
+[Components.Spline]
+
+[[Components.Spline.Points]]
+Location = [0.0, 0.0, 0.0]
+Width = 620.0
+
+[[Components.Spline.Points]]
+Location = [3400.0, 700.0, 60.0]
+Width = 520.0
+
+[[Components.Spline.Points]]
+Location = [7600.0, 200.0, 40.0]
+Width = 620.0

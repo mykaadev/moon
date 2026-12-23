@@ -282,10 +282,10 @@ FViewportOverlayView FViewportDrawing::GetOverlay(const FViewportData& Data, MEd
     // What the selection shows in 3D: a camera's frustum, a sun's direction, a mesh's box
     FViewportScene::AddSelectionLines(Overlay.Lines, Data, Editor, Accent, Muted);
 
-    // The gizmo of the tool on the selection, with the handle in use lit
+    // The gizmo of the tool on the selection, with the handle in use lit. A tool that has the left button leaves it no use
     const MEntity Selection = Editor.GetSelection();
     const FTransformComponent* const Transform = Selection.IsValid() ? Selection.FindComponent<FTransformComponent>() : nullptr;
-    if (Transform != nullptr && Data.Tool != EViewportTool::Select)
+    if (Transform != nullptr && Data.Tool != EViewportTool::Select && Editor.GetViewTool().IsEmpty())
     {
         const FCameraView Camera = Pane.View.GetCameraView();
         const FGizmoFrame Frame = FViewportGizmo::MakeFrame(Camera, Pane.PictureSize, Transform->World, Data.Space,

@@ -114,9 +114,6 @@ struct FDrawScene final
     /** True when the camera skips meshes hidden behind what it saw last frame */
     bool bOcclusionCulling = true;
 
-    /** True when meshes cut into clusters draw only the clusters in sight */
-    bool bSelene = true;
-
     /** True when each pixel's light is worked out once, after all meshes are drawn */
     bool bVisibilityBuffer = true;
 
@@ -129,8 +126,8 @@ struct FDrawScene final
     /** The most clusters that the view has room for, its shadows included */
     int32 MostClusters = 1048576;
 
-    /** The most pixels a simpler level of detail may stray from the full mesh */
-    float LodError = 1.0f;
+    /** The most pixels that what is drawn may stray from the full mesh */
+    float DetailError = 1.0f;
 
     /** The meshes, kept from frame to frame */
     class MInstanceScene* Instances = nullptr;

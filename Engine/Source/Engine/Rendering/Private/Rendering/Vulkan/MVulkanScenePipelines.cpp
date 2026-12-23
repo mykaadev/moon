@@ -362,6 +362,11 @@ void MVulkanScenePipelines::DescribeMeshes()
     AddMesh(EScenePipeline::MaskedMesh, "Masked meshes", "MaskedMain");
     AddMesh(EScenePipeline::MovingMesh, "Moving meshes", "MovingMain").Second = VelocityFormat;
     AddMesh(EScenePipeline::MovingMaskedMesh, "Moving masked meshes", "MovingMaskedMain").Second = VelocityFormat;
+    AddMesh(EScenePipeline::Water, "Water", "WaterMain");
+    AddMesh(EScenePipeline::MovingWater, "Moving water", "MovingWaterMain").Second = VelocityFormat;
+    FPipelineDesc& Glass = AddMesh(EScenePipeline::Glass, "Glass", "GlassMain");
+    Glass.Blend = EBlend::Through;
+    Glass.bWritesDepth = false;
     AddMesh(EScenePipeline::MeshDebug, "Meshes in a view mode", "FragmentDebug").Vertex = "DebugVertexMain";
     FPipelineDesc& Wire = AddMesh(EScenePipeline::MeshWire, "Meshes' edges", "FragmentDebug");
     Wire.Vertex = "DebugVertexMain";

@@ -4,17 +4,15 @@
 #include "CoreMinimal.h"
 #include "Terrain/Data/FTerrainGround.h"
 #include "Terrain/TerrainTypes.h"
+#include "TerrainPieces/Data/FTerrainSpot.h"
 #include "World/MEntity.h"
 
-// A place on a terrain that a sight line meets
-struct FTerrainSpot final
+// The parts of the Terrain panel
+enum class ETerrainSection : uint8
 {
-    /** The terrain */
-    MEntity Terrain;
-
-    /** The place in the terrain's space, and the way the ground faces there */
-    FVector Point;
-    FVector Normal = FVector::Up();
+    Sculpt, // Brushes that shape the ground
+    Paint,  // Brushes that paint its surfaces
+    Pieces, // What is put on it, such as hills, roads and rivers, and their order
 };
 
 // A stroke of the brush, from the press of the button to its release
@@ -43,8 +41,18 @@ struct FTerrainStroke final
 // What the Terrain panel remembers
 struct FTerrainPanelData final
 {
-    /** True while the left button sculpts in the viewport instead of selecting */
-    bool bSculpting = false;
+    /** The part that shows */
+    ETerrainSection Section = ETerrainSection::Sculpt;
+
+    /** The piece that the next click in the viewport places; empty while the button works the brush */
+    FName Piece;
+
+    /** What the button of a new terrain makes: how long it is on each side in meters, and its points along a side */
+    float NewSize = 500.0f;
+    int32 NewResolution = 513;
+
+    /** The terrain that the button made, which the view turns to once its ground is there; invalid for none */
+    MEntity New;
 
     /** The brush, as the panel sets it */
     FTerrainBrush Brush;

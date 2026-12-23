@@ -201,8 +201,7 @@ TResult<TArray<FString>> FAssetFiles::GetModelsToCook(
     }
     for (const FAssetEntry& Entry : Context.Assets->GetEntries())
     {
-        if (Entry.Type == FAssetsAssetTypes::Mesh && FCookedFile::CanCook(Entry.File)
-            && (!Arguments.IsOn("selene") || FAssetFile::LoadMetaOf(Entry.File).MeshImport.bSelene))
+        if (Entry.Type == FAssetsAssetTypes::Mesh && FCookedFile::CanCook(Entry.File))
         {
             Models.Add(Entry.File);
         }

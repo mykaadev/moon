@@ -41,8 +41,8 @@ static constexpr FColor MipRamp[] = {
 };
 static constexpr FStringView MipLabels[] = {"0", "1", "2", "3", "4", "5", "6", "7+"};
 
-// The level of detail view's labels: the full mesh, then each simpler level
-static constexpr FStringView LodLabels[] = {"Full", "1", "2", "3", "4", "5", "6", "7 and up"};
+// The cluster level view's labels: the full mesh, then each simpler level
+static constexpr FStringView ClusterLevelLabels[] = {"Full", "1", "2", "3", "4", "5", "6", "7 and up"};
 
 // The labels of the shadow level view: how wide a texel of each level is
 static constexpr FStringView ShadowLevelLabels[] = {
@@ -83,8 +83,8 @@ static constexpr FColor ClusterCullRamp[] = {FColor::FromHex(0x4CB848), FColor::
     FColor::FromHex(0xF08C2E), FColor::FromHex(0xDE3A2E)};
 static constexpr FStringView ClusterCullLabels[] = {"Drawn", "Outside", "Facing away", "Hidden"};
 
-// The labels of the view of how many pixels a level of detail strays, in the light grid view's colors
-static constexpr FStringView LodErrorLabels[] = {"< 1/8", "1/8", "1/4", "1/2", "1", "2", "4 and more"};
+// The labels of the view of how many pixels a cluster strays, in the light grid view's colors
+static constexpr FStringView DetailErrorLabels[] = {"< 1/8", "1/8", "1/4", "1/2", "1", "2", "4 and more"};
 
 // The labels of the view of how many pixels a frame moves things, in the light grid view's colors
 static constexpr FStringView VelocityLabels[] = {"< 1/2", "1/2", "1", "2", "4", "8", "16 and more"};
@@ -161,14 +161,14 @@ void FRenderViews::RegisterViews(MRegistries& Registries)
     Moved.Labels = MovedLabels;
     AddMode(Registries, MoveTemp(Moved));
 
-    FRenderViewDesc Levels("lod", "Levels of Detail", ESceneViewMode::Lod);
+    FRenderViewDesc Levels("clusterlevels", "Cluster Levels", ESceneViewMode::ClusterLevels);
     Levels.Ramp = MipRamp;
-    Levels.Labels = LodLabels;
+    Levels.Labels = ClusterLevelLabels;
     AddMode(Registries, MoveTemp(Levels));
 
-    FRenderViewDesc LevelErrors("loderror", "Pixels Astray", ESceneViewMode::LodError);
+    FRenderViewDesc LevelErrors("detailerror", "Pixels Astray", ESceneViewMode::DetailError);
     LevelErrors.Ramp = LightCellRamp;
-    LevelErrors.Labels = LodErrorLabels;
+    LevelErrors.Labels = DetailErrorLabels;
     LevelErrors.bNoValue = true;
     AddMode(Registries, MoveTemp(LevelErrors));
 

@@ -101,10 +101,15 @@ void FMeshDetail::Enclose(FVector& Center, float& Radius, const FVector& Other, 
     // From the far side of one to the far side of the other
     const FVector Way = Other - Center;
     const float Distance = Way.Length();
-    if (Distance + OtherRadius > Radius)
+    if (Distance + Radius <= OtherRadius)
     {
-        const float Whole = FMath::Max((Distance + OtherRadius + Radius) * 0.5f, OtherRadius);
-        Center += Distance > 0.0f ? Way * ((Whole - Radius) / Distance) : FVector::Zero();
+        Center = Other;
+        Radius = OtherRadius * SphereMargin;
+    }
+    else if (Distance + OtherRadius > Radius)
+    {
+        const float Whole = (Distance + OtherRadius + Radius) * 0.5f;
+        Center += Way * ((Whole - Radius) / Distance);
         Radius = Whole * SphereMargin;
     }
 }

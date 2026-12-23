@@ -389,8 +389,32 @@ struct FSceneConstants final
     /** The picture's size, and how far this frame draws the scene to the right and down, in pixels */
     FVector2 PictureSize;
     FVector2 Shift;
+
+    /** The images of the light and the depth behind see-through surfaces; 0 when the view has no water */
+    uint32 BehindLight = 0;
+    uint32 BehindDepth = 0;
+
+    /** The nearest distance seen, in centimeters, and the time in seconds that waves go by */
+    float NearClip = 0.0f;
+    float Time = 0.0f;
+
+    /** The view of the sky, 0 without a sky, and where the eye is over the planet, in kilometers */
+    uint32 SkyView = 0;
+    float SkyHeight = 0.0f;
+    float SkyRadius = 0.0f;
+
+    /** How high the eye is above the thickest fog, in centimeters */
+    float FogAbove = 0.0f;
+
+    /** The share of light that fog sends on per color, and its loss per centimeter at its thickest; 0 for no fog */
+    FVector FogColor;
+    float FogLoss = 0.0f;
+
+    /** The height that fog thins over, in centimeters */
+    float FogHeight = 1.0f;
+    uint32 Unused14[3] = {};
 };
-static_assert(sizeof(FSceneConstants) == 832, "The mesh shader reads 832 bytes of scene constants");
+static_assert(sizeof(FSceneConstants) == 896, "The mesh shader reads 896 bytes of scene constants");
 
 // What the mesh shader gets
 struct FMeshConstants final
@@ -472,9 +496,9 @@ struct FCullView final
     /** Casters with a smaller bounding radius are skipped, in centimeters */
     float MinRadius = 0.0f;
 
-    /** Allowed detail error in centimeters: LodBase plus LodPerDistance per cm from the eye */
-    float LodBase = 0.0f;
-    float LodPerDistance = 0.0f;
+    /** Allowed detail error in centimeters: DetailBase plus DetailPerDistance per cm from the eye */
+    float DetailBase = 0.0f;
+    float DetailPerDistance = 0.0f;
 
     /** How many of Planes it tests */
     uint32 PlaneCount = 0;
@@ -522,10 +546,6 @@ struct FBatchDraw final
     /** Its draw, counted within a view */
     uint32 Draw = 0;
 
-    /** How far its level of detail strays from the full mesh, and the next level, in centimeters */
-    float LodError = 0.0f;
-    float NextLodError = 0.0f;
-
     /** Where its triangles' clusters are, how many, and what holds for them, as MInstanceScene's cluster flags */
     VkDeviceAddress Clusters = 0;
     uint32 ClusterCount = 0;
@@ -533,7 +553,6 @@ struct FBatchDraw final
 
     /** The most of them that one view can show */
     uint32 MostShown = 0;
-
 
     /** How many groups its clusters have, and where the groups and the blocks are */
     uint32 GroupCount = 0;
@@ -544,7 +563,7 @@ struct FBatchDraw final
     FVector DetailCenter;
     float DetailRadius = 0.0f;
 };
-static_assert(sizeof(FBatchDraw) == 80, "The culling and mesh shaders read 80 bytes per batch");
+static_assert(sizeof(FBatchDraw) == 72, "The culling and mesh shaders read 72 bytes per batch");
 
 // What the culling shader gets
 struct FCullConstants final
@@ -644,7 +663,7 @@ struct FGpuClusterGroup final
     /** How far their simpler copy strays from the full mesh, in centimeters */
     float Error = 0.0f;
 
-    /** The level of detail of their simpler copy */
+    /** How often the triangles of their simpler copy were made simpler */
     uint32 Level = 0;
 
     /** The first of them among their section's clusters, and the most error of this group and all after it */
@@ -1361,7 +1380,7 @@ struct FGpuMaterial final
     /** How many layers follow in the next slots; 0 for a plain material */
     uint32 LayerCount = 0;
 
-    /** The image whose channels weigh the layers in order; 0 weighs them equally */
+    /** The image whose channels weigh the first four layers, or, in every fourth layer, it and the next three; 0 for none */
     uint32 LayerWeightsTexture = 0;
 
     /** The color of the grid's lines, packed, as display values */
@@ -1369,5 +1388,29 @@ struct FGpuMaterial final
 
     /** How wide a square of the grid is, in centimeters; 0 for no grid */
     float Square = 0.0f;
+
+    /** In every fourth layer, the image over the weights of it and the next three; 0 for none */
+    uint32 PaintTexture = 0;
+
+    /** The columns and rows of the layers' paint images whose outer pixels lie on the edges; 1 for plain images */
+    uint32 PaintColumns = 1;
+    uint32 PaintRows = 1;
+
+    /** How much the height in the layers' alpha sharpens the seams between them */
+    float HeightBlend = 0.0f;
+
+    /** How many times a layer repeats for each centimeter along X and Y on steep ground; 0 stretches it from above */
+    float SideRepeatX = 0.0f;
+    float SideRepeatY = 0.0f;
+
+    /** FWaterLook, for water */
+    float Clearness = 0.0f;
+    float WaveHeight = 0.0f;
+    float WaveLength = 0.0f;
+    float Flow = 0.0f;
+    float Foam = 0.0f;
+
+    /** Fills up to a multiple of 16 bytes */
+    uint32 Padding[1] = {};
 };
-static_assert(sizeof(FGpuMaterial) == 96, "The mesh shader reads 96 bytes per material");
+static_assert(sizeof(FGpuMaterial) == 144, "The mesh shader reads 144 bytes per material");

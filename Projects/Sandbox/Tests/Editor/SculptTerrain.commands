@@ -4,12 +4,11 @@ view.perspective
 entity.create --name=TrialGround --location=[0, 0, 0]
 component.add --entity=TrialGround --component=Terrain
 property.set --entity=TrialGround --path=Terrain.Size --value=[4000, 4000]
-panel.show Scene.Terrain
 select TrialGround
 script.wait --frames=10
 view.focus
 script.wait --frames=100
-# While sculpting is off, the left button leaves the ground alone
+# Outside Terrain mode, the left button leaves the ground alone
 script.mouse --panel=Scene.Viewport --at=650,360 --do=move
 script.wait --frames=3
 script.mouse --panel=Scene.Viewport --at=650,360 --do=down
@@ -21,11 +20,12 @@ select TrialGround
 # The first stroke makes the file that keeps it
 terrain.brush --kind=Raise --radius=500 --strength=1
 terrain.sculpt --on=true
-script.mouse --panel=Scene.Viewport --at=650,360 --do=down
+script.wait --frames=10
+script.mouse --panel=Scene.Viewport --at=500,360 --do=down
 script.wait --frames=200
-script.mouse --panel=Scene.Viewport --at=600,350 --do=move
+script.mouse --panel=Scene.Viewport --at=450,350 --do=move
 script.wait --frames=20
-script.mouse --panel=Scene.Viewport --at=600,350 --do=up
+script.mouse --panel=Scene.Viewport --at=450,350 --do=up
 script.wait --frames=6
 script.expect --asset=Terrain/TrialGround Sculpt --holds=SLCT
 script.expect --selected=TrialGround
@@ -39,11 +39,11 @@ script.expect --asset=Terrain/TrialGround Sculpt --holds=SLCT
 edit.undo
 script.wait --frames=6
 # Esc takes back the stroke going on, and the next one still works
-script.mouse --panel=Scene.Viewport --at=650,360 --do=down
+script.mouse --panel=Scene.Viewport --at=500,360 --do=down
 script.wait --frames=30
 script.key Escape
 script.wait --frames=6
-script.mouse --panel=Scene.Viewport --at=650,360 --do=up
+script.mouse --panel=Scene.Viewport --at=500,360 --do=up
 script.wait --frames=6
 # Every brush works on its own, from a command too
 terrain.stroke --entity=TrialGround --from=0,-800 --to=0,800 --time=1

@@ -297,13 +297,13 @@ void MWorldRenderer::DrawSprites(const FRenderFrame& Frame)
 
 const MTexture* MWorldRenderer::FindTexture(FAssetId Id)
 {
-    // A texture that is not loaded yet is requested, and drawn once a worker has decoded it
+    // A texture that is not loaded yet is requested, and drawn once a worker has decoded it; one made in code at once
     if (const TSharedPtr<MTexture> Texture = Assets.FindTexture(Id))
     {
         return Texture.Get();
     }
     Assets.RequestTexture(Id);
-    return nullptr;
+    return Assets.FindTexture(Id).Get();
 }
 
 void MWorldRenderer::DrawDebug(const FRenderFrame& Frame)

@@ -101,7 +101,10 @@ private:
     /** Draws the strip that names the piloted camera, with the way out */
     void DrawPilotStrip(const FSceneStripView& Strip);
 
-    /** Draws the bar of tools, snaps, gizmo space, view, view modes and the Show menu */
+    /** Draws the switch between the editor's modes, such as Select and Terrain */
+    void DrawModes();
+
+    /** Draws the bar of modes, tools, snaps, gizmo space, view, view modes and the Show menu */
     void DrawToolBar();
 
     /** Draws the location, rotation and scale snaps, each with a menu of sizes */

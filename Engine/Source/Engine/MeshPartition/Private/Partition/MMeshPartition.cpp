@@ -2,13 +2,15 @@
 
 #include "Assets/MAssetLoader.h"
 #include "Jobs/MJobSystem.h"
+#include "Meshes/Library/FMeshClusters.h"
 #include "Meshes/Library/FMeshDetail.h"
 #include "Profiling/Library/FTrace.h"
 #include "Profiling/MTraceScope.h"
 
-MMeshPartition::MMeshPartition(MJobSystem* InJobs, MAssetLoader& InLoader)
+MMeshPartition::MMeshPartition(MJobSystem* InJobs, MAssetLoader& InLoader, EPieceUse InUse)
     : Jobs(InJobs)
     , Loader(InLoader)
+    , Use(InUse)
 {
 }
 
@@ -49,6 +51,15 @@ void MMeshPartition::SetPieces(const TArray<FMeshPiece>& InPieces, FPieceBuild B
     BuildMesh = MakeShared<const FPieceBuild>(MoveTemp(Build));
 }
 
+void MMeshPartition::SetMaterials(TArray<FMeshMaterial> InMaterials, uint64 InKey)
+{
+    if (InKey != MaterialKey || !Materials.IsValid())
+    {
+        MaterialKey = InKey;
+        Materials = MakeShared<const TArray<FMeshMaterial>>(MoveTemp(InMaterials));
+    }
+}
+
 TArray<int32> MMeshPartition::Update()
 {
     Running.RemoveAll([](const FJobHandle& Job)
@@ -71,7 +82,7 @@ TArray<int32> MMeshPartition::Update()
             {
                 Loader.AddMeshData(Build->Id, MoveTemp(Build->Mesh));
             }
-            Show(Piece, Build->Id);
+            Show(Piece, Build->Id, Build->Key, Build->Level);
         }
         Measure(Piece);
         PickDetail(Piece);
@@ -79,16 +90,13 @@ TArray<int32> MMeshPartition::Update()
         {
             if (Loader.FindMeshData(Piece.Wanted).IsValid())
             {
-                Show(Piece, Piece.Wanted);
+                Show(Piece, Piece.Wanted, Piece.Source.Key, Piece.Level);
                 Measure(Piece);
                 PickDetail(Piece);
             }
             else
             {
-                Piece.Build = MakeShared<FBuild>();
-                Piece.Build->Piece = Index;
-                Piece.Build->Level = Piece.Level;
-                Piece.Build->Id = Piece.Wanted;
+                Piece.Build = MakeBuild(Index);
                 Waiting.Add(Piece.Build);
             }
         }
@@ -142,8 +150,31 @@ bool MMeshPartition::IsBuilding() const
     });
 }
 
-void MMeshPartition::Show(FPiece& Piece, FAssetId Id)
+TSharedPtr<MMeshPartition::FBuild> MMeshPartition::MakeBuild(int32 Index) const
 {
+    const FPiece& Piece = Pieces[Index];
+    TSharedPtr<FBuild> Build = MakeShared<FBuild>();
+    Build->Piece = Index;
+    Build->Key = Piece.Source.Key;
+    Build->Level = Piece.Level;
+    Build->Id = Piece.Wanted;
+    Build->Error = Piece.Errors.IsValidIndex(Piece.Level) ? Piece.Errors[Piece.Level] : 0.0f;
+
+    Build->Materials = Materials;
+
+    // Less detail and other materials are quickly taken from the mesh that shows
+    if (Piece.Shown.IsValid() && Piece.ShownKey == Piece.Source.Key && Piece.ShownLevel <= Piece.Level)
+    {
+        Build->Source = Loader.FindMeshData(Piece.Shown);
+        Build->Error = Piece.ShownLevel < Piece.Level ? Build->Error : 0.0f;
+    }
+    return Build;
+}
+
+void MMeshPartition::Show(FPiece& Piece, FAssetId Id, uint64 Key, int32 Level)
+{
+    Piece.ShownKey = Key;
+    Piece.ShownLevel = Level;
     if (Piece.Shown == Id)
     {
         return;
@@ -170,11 +201,7 @@ void MMeshPartition::Measure(FPiece& Piece) const
     {
         return;
     }
-    Piece.Errors = Mesh->LodErrors;
-    if (Piece.Errors.IsEmpty())
-    {
-        Piece.Errors.Add(0.0f);
-    }
+    Piece.Errors = FMeshClusters::GetLevelErrors(*Mesh);
     const FVector Middle = (Mesh->BoundsMin + Mesh->BoundsMax) * 0.5f;
     Piece.Center = Piece.Source.Origin + Middle;
     Piece.Radius = (Mesh->BoundsMax - Middle).Length();
@@ -191,20 +218,37 @@ void MMeshPartition::PickDetail(FPiece& Piece) const
         const float Allowed = FMeshDetail::GetAllowedError(Views, Piece.Center, Piece.Radius);
         Piece.Level = FMeshDetail::PickLevel(Piece.Errors, Allowed, Piece.Level);
     }
-    Piece.Wanted = FAssetId::FromHash(HashCombine(Piece.Source.Key, static_cast<uint64>(Piece.Level)));
+    const uint64 Kind = static_cast<uint64>(Piece.Level) * 2 + static_cast<uint64>(Use);
+    Piece.Wanted = FAssetId::FromHash(HashCombine(HashCombine(Piece.Source.Key, MaterialKey), Kind));
 }
 
 void MMeshPartition::Start(TArray<TSharedPtr<FBuild>> Builds)
 {
     const int32 Count = Builds.Num();
-    BuildCount += Count;
-    const FJobWork Work = [Builds = MoveTemp(Builds), Make = BuildMesh](int32 Begin, int32 End, int32)
+    for (const TSharedPtr<FBuild>& Build : Builds)
+    {
+        BuildCount += Build->Source.IsValid() && Build->Error == 0.0f ? 0 : 1;
+    }
+    const FJobWork Work = [Builds = MoveTemp(Builds), Make = BuildMesh, bCut = Use == EPieceUse::Draw](int32 Begin, int32 End, int32)
     {
         for (int32 Index = Begin; Index < End; ++Index)
         {
             ENGINE_TRACE_SCOPE("MeshPartition.Build");
             FBuild& Build = *Builds[Index];
-            Build.Mesh = (*Make)(Build.Piece, Build.Level);
+            Build.Mesh = Build.Source.IsValid() ? *Build.Source : (*Make)(Build.Piece);
+            if (Build.Materials.IsValid())
+            {
+                Build.Mesh.Materials = *Build.Materials;
+            }
+            if (bCut && Build.Mesh.Clusters.IsEmpty())
+            {
+                FMeshClusters::Cut(Build.Mesh, nullptr, true);
+            }
+            if (Build.Error > 0.0f)
+            {
+                FMeshClusters::Trim(Build.Mesh, Build.Error);
+            }
+            Build.Source.Reset();
             Build.bDone.Store(true);
         }
     };

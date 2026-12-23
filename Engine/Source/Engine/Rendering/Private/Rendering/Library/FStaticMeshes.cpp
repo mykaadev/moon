@@ -8,13 +8,10 @@
 #include "Rendering/Vulkan/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
 
-static constexpr FLogCategory LogRendering = FLogCategory("Rendering");
-
 TResult<void> FStaticMeshes::Fill(MStaticMesh& Mesh, const FMeshData& Data, TArrayView<const uint32> ImageTextures,
     const FFindAssetTexture& FindAssetTexture, FStringView Name)
 {
-    const TArray<int32> Levels = GetDrawnLevels(Data, Name, Mesh);
-    const TArray<FGpuMaterial> Materials = AddSections(Data, Levels, ImageTextures, FindAssetTexture, Mesh);
+    const TArray<FGpuMaterial> Materials = AddSections(Data, ImageTextures, FindAssetTexture, Mesh);
 
     const TArrayView<const FMeshTangent> Tangents = Data.Tangents.Num() == Data.Vertices.Num()
         ? TArrayView<const FMeshTangent>(Data.Tangents)
@@ -45,36 +42,8 @@ TResult<void> FStaticMeshes::Fill(MStaticMesh& Mesh, const FMeshData& Data, TArr
     return {};
 }
 
-TArray<int32> FStaticMeshes::GetDrawnLevels(const FMeshData& Data, FStringView Name, MStaticMesh& Mesh)
-{
-    // Levels with triangles are numbered again in order, so bad runs leave no gap
-    TArray<int32> Levels = FMeshes::GetDrawnLevels(Data);
-    if (Levels.Num() > MStaticMesh::MostLods)
-    {
-        FLog::Warning(LogRendering, "The mesh '{}' has {} levels of detail; only the first {} are drawn.", Name,
-            Levels.Num(), MStaticMesh::MostLods);
-        Levels.SetNum(MStaticMesh::MostLods);
-    }
-
-    // Culling picks a level by its error, so each strays at least as far as the one before
-    Mesh.LodErrors.Add(0.0f);
-    for (int32 Level = 1; Level < Levels.Num(); ++Level)
-    {
-        if (!Data.LodErrors.IsValidIndex(Levels[Level]))
-        {
-            FLog::Warning(LogRendering,
-                "The mesh '{}' draws only its first {} levels of detail: level {} has no measured error.", Name, Level,
-                Levels[Level]);
-            Levels.SetNum(Level);
-            break;
-        }
-        Mesh.LodErrors.Add(FMath::Max(Data.LodErrors[Levels[Level]], Mesh.LodErrors.Last()));
-    }
-    return Levels;
-}
-
-TArray<FGpuMaterial> FStaticMeshes::AddSections(const FMeshData& Data, const TArray<int32>& Levels,
-    TArrayView<const uint32> ImageTextures, const FFindAssetTexture& FindAssetTexture, MStaticMesh& Mesh)
+TArray<FGpuMaterial> FStaticMeshes::AddSections(const FMeshData& Data, TArrayView<const uint32> ImageTextures,
+    const FFindAssetTexture& FindAssetTexture, MStaticMesh& Mesh)
 {
     // The clusters of a section lie side by side, and so do their groups and blocks
     TArray<MStaticMesh::FSection> Cut;
@@ -84,7 +53,7 @@ TArray<FGpuMaterial> FStaticMeshes::AddSections(const FMeshData& Data, const TAr
         MStaticMesh::FSection& Section = Cut[Data.Clusters[Index].Section];
         Section.FirstCluster = Section.ClusterCount == 0 ? Index : Section.FirstCluster;
         ++Section.ClusterCount;
-        Section.MostShown += Data.Clusters[Index].Level == 0 ? 1 : 0;
+        Section.MostShown += Data.Clusters[Index].Group == -1 ? 1 : 0;
     }
     for (int32 Index = Data.ClusterGroups.Num() - 1; Index >= 0; --Index)
     {
@@ -105,15 +74,13 @@ TArray<FGpuMaterial> FStaticMeshes::AddSections(const FMeshData& Data, const TAr
         }
         FMeshDetail::Enclose(Section.DetailCenter, Section.DetailRadius, Block.DetailCenter, Block.DetailRadius);
     }
-    Mesh.bClusterLevels = !Data.ClusterGroups.IsEmpty();
 
     // One material slot per section, side by side, filled once
     TArray<FGpuMaterial> Materials;
     for (int32 Index = 0; Index < Data.Sections.Num(); ++Index)
     {
         const FMeshSection& Section = Data.Sections[Index];
-        const int32 Lod = FMeshes::HasTriangles(Data, Section) ? Levels.Find(FMath::Max(Section.Lod, 0)) : IndexNone;
-        if (Lod == IndexNone)
+        if (!FMeshes::HasTriangles(Data, Section))
         {
             continue;
         }
@@ -123,14 +90,13 @@ TArray<FGpuMaterial> FStaticMeshes::AddSections(const FMeshData& Data, const TAr
         Drawn.FirstIndex = Section.FirstIndex;
         Drawn.IndexCount = Section.IndexCount;
         Drawn.Material = AddMaterial(Material, ImageTextures, FindAssetTexture, Mesh, Materials);
-        Drawn.Lod = Lod;
         Drawn.bMasked = Material.AlphaCutoff > 0.0f;
+        Drawn.Kind = Material.Kind;
         Drawn.bTwoSided = Material.bDoubleSided;
         Drawn.Part = Data.Parts.IsValidIndex(Section.Part) ? Section.Part : -1;
         Drawn.bClosed = Section.bClosed;
         Mesh.Sections.Add(Drawn);
-        Mesh.TriangleCount += Lod == 0 ? static_cast<int32>(Section.IndexCount / 3) : 0;
-        Mesh.LodCount = FMath::Max(Mesh.LodCount, Lod + 1);
+        Mesh.TriangleCount += static_cast<int32>(Section.IndexCount / 3);
     }
     return Materials;
 }
@@ -176,6 +142,14 @@ FGpuMaterial FStaticMeshes::MakeMaterial(const FMeshMaterial& Material, TArrayVi
     Gpu.LayerWeightsTexture = GetAssetTexture(Material.LayerWeights, false, FindAssetTexture, OutTextures);
     Gpu.LineColor = Material.LineColor.GetPacked();
     Gpu.Square = Material.Square;
+    Gpu.PaintColumns = static_cast<uint32>(FMath::Max(Material.PaintColumns, 1));
+    Gpu.PaintRows = static_cast<uint32>(FMath::Max(Material.PaintRows, 1));
+    Gpu.HeightBlend = FMath::Clamp(Material.LayerHeightBlend, 0.0f, 1.0f);
+    Gpu.Clearness = FMath::Max(Material.Water.Clearness, 1.0f);
+    Gpu.WaveHeight = FMath::Max(Material.Water.WaveHeight, 0.0f);
+    Gpu.WaveLength = FMath::Max(Material.Water.WaveLength, 1.0f);
+    Gpu.Flow = Material.Water.Flow;
+    Gpu.Foam = FMath::Max(Material.Water.Foam, 0.0f);
     return Gpu;
 }
 
@@ -191,12 +165,30 @@ uint32 FStaticMeshes::AddMaterial(const FMeshMaterial& Material, TArrayView<cons
         // Without an ORM image a layer reads white: fully rough and not metal
         const FMaterialLayer& Layer = Material.Layers[Index];
         FGpuMaterial Gpu;
+        Gpu.BaseColor = FLinearColor::FromColor(Layer.Color);
         Gpu.Metallic = Layer.Orm.IsValid() ? 1.0f : 0.0f;
-        Gpu.Roughness = 1.0f;
+        Gpu.Roughness = Layer.Roughness;
         Gpu.BaseColorTexture = GetAssetTexture(Layer.BaseColor, true, FindAssetTexture, Mesh.AssetTextures);
         Gpu.NormalTexture = GetAssetTexture(Layer.Normal, false, FindAssetTexture, Mesh.AssetTextures);
         Gpu.MetalRoughTexture = GetAssetTexture(Layer.Orm, false, FindAssetTexture, Mesh.AssetTextures);
         Gpu.Tiling = FMath::Max(Layer.Tiling, 0.001f);
+        if (Layer.bWrapSteep && Material.LayerSpan.X > 0.0f && Material.LayerSpan.Y > 0.0f)
+        {
+            Gpu.SideRepeatX = Gpu.Tiling / Material.LayerSpan.X;
+            Gpu.SideRepeatY = Gpu.Tiling / Material.LayerSpan.Y;
+        }
+        if (Index % 4 == 0)
+        {
+            // The first of each four carries the images that weigh all of them
+            const auto FindImage = [&](const TArray<FAssetId>& Images, int32 Place)
+            {
+                return Images.IsValidIndex(Place)
+                    ? GetAssetTexture(Images[Place], false, FindAssetTexture, Mesh.AssetTextures)
+                    : 0u;
+            };
+            Gpu.LayerWeightsTexture = FindImage(Material.MoreLayerWeights, Index / 4 - 1);
+            Gpu.PaintTexture = FindImage(Material.LayerPaint, Index / 4);
+        }
         Materials.Add(Gpu);
     }
     return Slot;

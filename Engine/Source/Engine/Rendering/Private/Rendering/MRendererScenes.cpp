@@ -21,12 +21,11 @@ void MRenderer::StartScene(const FSceneView& View, int32 InstanceScene)
     Scene.bShadowCache = bShadowCache;
     Scene.bFastClouds = bFastClouds;
     Scene.bOcclusionCulling = bOcclusionCulling;
-    Scene.bSelene = bSelene;
     Scene.bVisibilityBuffer = bVisibilityBuffer;
     Scene.bAntiAliasing = bAntiAliasing;
     Scene.SmoothingStart = SmoothingStart;
     Scene.MostClusters = MostClusters;
-    Scene.LodError = LodError;
+    Scene.DetailError = DetailError;
     Scene.Instances = &GetInstanceScene(InstanceScene);
     DrawList->Passes.Last().Scene = MoveTemp(Scene);
 }

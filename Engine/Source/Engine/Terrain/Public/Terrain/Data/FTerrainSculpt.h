@@ -19,8 +19,34 @@ struct FTerrainTile final
     float Reach = 0.0f;
 };
 
-// What brushes and code changed on a terrain: how far each sample of its grid is moved, in any direction. Only the
-// tiles with moved samples exist, and a copy shares them, so an undo step or a background build costs little
+// A small square of painted samples: how much of each surface lies over what the terrain shows there without paint
+struct FTerrainPaintTile final
+{
+    /** How much Surface, counted from 0, covers the sample Index of the tile, from 0 to 255 */
+    [[nodiscard]] uint8 GetWeight(int32 Surface, int32 Index) const
+    {
+        const uint32 Bit = 1u << static_cast<uint32>(Surface);
+        if ((Surfaces & Bit) == 0)
+        {
+            return 0;
+        }
+        const int32 Before = FMath::CountBits(Surfaces & (Bit - 1));
+        return Weights[Before * FTerrainTile::Side * FTerrainTile::Side + Index];
+    }
+
+    /** The surfaces that have weights here, a bit for each */
+    uint32 Surfaces = 0;
+
+    /** For each of those surfaces in order, one byte for each sample, row after row. A sample's sum is 255 at most */
+    TArray<uint8> Weights;
+
+    /** A hash of the surfaces and the weights */
+    uint64 Key = 0;
+};
+
+// What brushes and code changed on a terrain: how far each sample of its grid is moved, in any direction, and which
+// surfaces are painted on it. Only the tiles with changes exist, and a copy shares them, so an undo step or a
+// background build costs little
 struct FTerrainSculpt final
 {
 public: // Functions
@@ -32,6 +58,7 @@ public: // Functions
         : Columns(InColumns), Rows(InRows)
     {
         Tiles.SetNum(GetTilesAcross() * GetTilesDown());
+        PaintTiles.SetNum(Tiles.Num());
     }
 
     /** True when it has a grid of samples */
@@ -47,6 +74,16 @@ public: // Functions
     [[nodiscard]] const FTerrainTile* GetTile(int32 Column, int32 Row) const
     {
         return Tiles[Row / FTerrainTile::Side * GetTilesAcross() + Column / FTerrainTile::Side].Get();
+    }
+
+    /** How much Surface, counted from 0, is painted on the sample at Column and Row, from 0 to 255 */
+    [[nodiscard]] uint8 GetPaint(int32 Surface, int32 Column, int32 Row) const
+    {
+        const FTerrainPaintTile* const Tile =
+            PaintTiles[Row / FTerrainTile::Side * GetTilesAcross() + Column / FTerrainTile::Side].Get();
+        return Tile != nullptr
+            ? Tile->GetWeight(Surface, Row % FTerrainTile::Side * FTerrainTile::Side + Column % FTerrainTile::Side)
+            : uint8{0};
     }
 
     /** How far the sample at Column and Row is moved */
@@ -65,4 +102,7 @@ public: // Variables
 
     /** The tiles, row after row; null for one with nothing moved */
     TArray<TSharedPtr<const FTerrainTile>> Tiles;
+
+    /** The painted tiles, in the same places; null for one without paint */
+    TArray<TSharedPtr<const FTerrainPaintTile>> PaintTiles;
 };

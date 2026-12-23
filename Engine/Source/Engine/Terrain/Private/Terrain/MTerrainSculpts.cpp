@@ -25,6 +25,10 @@ void MTerrainSculpts::Initialize(MSession& Session)
 {
     Registry = Session.FindSubsystem<MAssetRegistry>();
     Loader = Session.FindSubsystem<MAssetLoader>();
+    if (Loader != nullptr)
+    {
+        PaintImages = MakeUnique<MTerrainPaintImages>(*Loader);
+    }
 }
 
 void MTerrainSculpts::OnFrame(float)
@@ -91,6 +95,14 @@ TResult<void> MTerrainSculpts::Save(FAssetId Id)
 
 void MTerrainSculpts::Show(MEntity Terrain, const FTerrainGround& Ground)
 {
+    if (Ground.bModified)
+    {
+        FLog::Error(LogTerrainSculpts, "The ground of '{}' is not changed: it holds what modifiers did, which would then "
+                                       "work twice. Start from what GetGround gives.",
+            Terrain.GetName());
+        return;
+    }
+
     // The first time it gets an id of its own, so a painted sculpt never changes while a game plays
     const FAssetId Id = Terrain.GetComponent<FTerrainComponent>().Sculpt;
     const FEntry* const Known = Entries.Find(Id);

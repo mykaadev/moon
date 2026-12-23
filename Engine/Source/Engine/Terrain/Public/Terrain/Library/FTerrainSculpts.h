@@ -16,14 +16,23 @@ public: // Functions
     /** Sets how far each sample of Rect is moved; makes new tiles only where something differs */
     static void Write(FTerrainSculpt& Sculpt, const FTerrainRect& Rect, TArrayView<const FVector> Offsets);
 
+    /** Sets how far each sample of tile Index is moved, row after row; a tile that stays the same is kept */
+    static void SetTile(FTerrainSculpt& Sculpt, int32 Index, TArray<FVector> Offsets);
+
     /** The farthest that a sample in a tile that touches Rect is moved sideways, in centimeters */
     [[nodiscard]] static float GetReach(const FTerrainSculpt& Sculpt, const FTerrainRect& Rect);
 
-    /** A hash of the tiles that touch Rect, continuing Seed */
+    /** A hash of the moved tiles that touch Rect, continuing Seed; paint is no part of it */
     [[nodiscard]] static uint64 GetKey(uint64 Seed, const FTerrainSculpt& Sculpt, const FTerrainRect& Rect);
 
-    /** A hash of the whole sculpt; equal sculpts give equal hashes */
+    /** A hash of what is moved and painted; equal sculpts give equal hashes */
     [[nodiscard]] static uint64 GetKey(const FTerrainSculpt& Sculpt);
+
+    /** A hash of what is moved, without the paint */
+    [[nodiscard]] static uint64 GetShapeKey(const FTerrainSculpt& Sculpt);
+
+    /** True when it moves a sample */
+    [[nodiscard]] static bool HasMoved(const FTerrainSculpt& Sculpt);
 
     /** Sculpt as the bytes of an asset file */
     [[nodiscard]] static TArray<uint8> ToBytes(const FTerrainSculpt& Sculpt);

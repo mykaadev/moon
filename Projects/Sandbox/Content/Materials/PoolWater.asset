@@ -1,0 +1,9 @@
+[Asset]
+Id = "d2ebe6f7-cd06-5702-8902-56c70e3e9c8e"
+Type = "Material"
+#~ data
+[Material]
+Color = "#1E7A86FF"
+Kind = "Water"
+Roughness = 0.03
+Water = { Clearness = 400.0, WaveHeight = 1.5, WaveLength = 120.0, Foam = 4.0 }

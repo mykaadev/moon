@@ -3,6 +3,7 @@
 #include "Assets/FAssetId.h"
 #include "Assets/FAssetsAssetTypes.h"
 #include "CoreMinimal.h"
+#include "Materials/MaterialsTypes.h"
 #include "Math/FLinearColor.h"
 
 // A corner of a mesh's triangles
@@ -47,6 +48,10 @@ struct FMeshImage final
 // One blended surface layer, such as rock or sand, repeated Tiling times across the mesh
 struct MSTRUCT(DisplayName("Material Layer")) FMaterialLayer final
 {
+    /** What people call it, such as Sand */
+    MPROPERTY(EditAnywhere, Tooltip("What the Terrain panel calls it, such as Sand"))
+    FString Name;
+
     /** The color image, display-encoded; empty for white */
     MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture))
     FAssetId BaseColor;
@@ -60,9 +65,21 @@ struct MSTRUCT(DisplayName("Material Layer")) FMaterialLayer final
         Tooltip("Ambient occlusion in red, roughness in green, metalness in blue. Empty: fully rough, not metal"))
     FAssetId Orm;
 
+    /** A color that multiplies the color image */
+    MPROPERTY(EditAnywhere, Tooltip("Multiplies the color image, or is the color where there is none"))
+    FColor Color = FColor::White();
+
+    /** 0 for a mirror, 1 for chalk; the ORM image multiplies it */
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(1.0f))
+    float Roughness = 1.0f;
+
     /** How many times the images repeat across the mesh's texture coordinates */
     MPROPERTY(EditAnywhere, ClampMin(0.001f), Tooltip("How many times the images repeat across the whole surface"))
     float Tiling = 1.0f;
+
+    /** True when steep ground shows the images from the side, where from above they would stretch */
+    MPROPERTY(EditAnywhere, Tooltip("Steep ground shows the images from the side, so they do not stretch down a cliff"))
+    bool bWrapSteep = true;
 
     /** True when both name the same images the same way */
     [[nodiscard]] bool operator==(const FMaterialLayer& Other) const = default;
@@ -71,7 +88,7 @@ struct MSTRUCT(DisplayName("Material Layer")) FMaterialLayer final
 // How a surface reflects and gives off light
 struct FMeshMaterial final
 {
-    /** The color of diffuse light for non-metals, of reflections for metals; linear */
+    /** The color of diffuse light for non-metals, of reflections for metals; linear. Alpha is the opacity of glass */
     FLinearColor BaseColor = FLinearColor(1.0f, 1.0f, 1.0f, 1.0f);
 
     /** 0 for non-metals, 1 for metals */
@@ -107,6 +124,12 @@ struct FMeshMaterial final
     /** Points whose coverage is below this are cut out; 0 for a surface drawn whole */
     float AlphaCutoff = 0.0f;
 
+    /** What the surface is made of; glass hides what lies behind it by the alpha of the base color */
+    EMaterialKind Kind = EMaterialKind::Solid;
+
+    /** What it looks like as water */
+    FWaterLook Water;
+
     /** True when both sides are drawn */
     bool bDoubleSided = true;
 
@@ -119,8 +142,24 @@ struct FMeshMaterial final
     /** Up to MaxLayers surfaces blended by LayerWeights; the values above multiply their result */
     TArray<FMaterialLayer> Layers;
 
-    /** The image asset whose channels weigh the layers in order; empty weighs them equally */
+    /** The image asset whose channels weigh layers 1 to 4; empty shows the first alone */
     FAssetId LayerWeights;
+
+    /** The image assets whose channels weigh layers 5 to 8, 9 to 12 and 13 to 16 */
+    TArray<FAssetId> MoreLayerWeights;
+
+    /** Image assets for four layers each that lie over the weights: where their sum is below 1, the weights show */
+    TArray<FAssetId> LayerPaint;
+
+    /** The columns and rows of LayerPaint when its outer pixels lie on the edges of the texture coordinates */
+    int32 PaintColumns = 1;
+    int32 PaintRows = 1;
+
+    /** How many centimeters along the mesh's X and Y the texture coordinates grow by 1; 0 wraps no steep layer */
+    FVector2 LayerSpan;
+
+    /** How much the height in the alpha of the ORM images sharpens the seams between layers, from 0 to 1 */
+    float LayerHeightBlend = 0.0f;
 
     /** A display-encoded image that multiplies the base color instead of BaseColorImage */
     FAssetId ColorMap;
@@ -141,10 +180,10 @@ struct FMeshMaterial final
     float Square = 0.0f;
 
     /** The most layers a material blends */
-    static constexpr int32 MaxLayers = 4;
+    static constexpr int32 MaxLayers = 16;
 };
 
-// A run of triangles with one material, at one level of detail
+// A run of triangles with one material
 struct FMeshSection final
 {
     /** The first of its indices */
@@ -156,13 +195,10 @@ struct FMeshSection final
     /** Its material among the mesh's */
     int32 Material = 0;
 
-    /** Its level of detail: 0 for the full mesh, higher for simpler ones seen from farther away */
-    int32 Lod = 0;
-
     /** The part it belongs to among the mesh's, or -1 for the body */
     int32 Part = -1;
 
-    /** True when its part's triangles at its level close a solid, so no light finds a back first; found by the cook */
+    /** True when its part's triangles close a solid, so no light finds a back first; found when it is cut */
     bool bClosed = false;
 };
 

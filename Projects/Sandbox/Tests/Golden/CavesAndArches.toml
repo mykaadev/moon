@@ -1,0 +1,8 @@
+# A tunnel through a hill, a cave in a slope, an arch of rock and a cellar in a terrain, with rock around their openings
+[Golden]
+Scene = "79295051-7222-50f7-ae70-19dbbff8982c"
+Frames = 30
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

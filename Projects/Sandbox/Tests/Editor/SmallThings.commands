@@ -50,9 +50,9 @@ entity.delete
 edit.paste
 script.expect --entity=RowD --path=Transform.Local.Location --value=[0.0, 600.0, 100.0]
 # A right click on a snap picks its size, and ] takes the next one; the gizmo then moves in those steps
-script.mouse --panel=Scene.Viewport --at=155,17 --do=right
+script.mouse --panel=Scene.Viewport --at=225,17 --do=right
 script.wait --frames=5
-script.mouse --panel=Scene.Viewport --at=180,182
+script.mouse --panel=Scene.Viewport --at=250,182
 script.wait --frames=5
 script.expect --setting=editor.SnapLocation --value=64
 script.key ]

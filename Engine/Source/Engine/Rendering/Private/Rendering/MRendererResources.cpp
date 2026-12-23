@@ -1,6 +1,9 @@
 #include "Rendering/MRenderer.h"
 
+#include "Meshes/Library/FMeshClusters.h"
+
 #include "Images/Data/FImage.h"
+#include "Images/Data/FImageArea.h"
 #include "Images/Library/FImages.h"
 #include "Meshes/Data/FMeshData.h"
 #include "Rendering/Library/FStaticMeshes.h"
@@ -14,7 +17,8 @@
 
 static constexpr FLogCategory LogRendering = FLogCategory("Rendering");
 
-TResult<TUniquePtr<MTexture>> MRenderer::CreateTexture(const FImage& Image, FStringView Name)
+TResult<TUniquePtr<FVulkanImage>> MRenderer::MakeTextureImage(
+    const FImage& Image, bool bSrgb, int32 MipLevels, bool bChanges, FStringView Name)
 {
     if (Image.Width <= 0 || Image.Height <= 0 || Image.MipCount < 1
         || Image.MipCount > FImages::GetMipCount(Image.Width, Image.Height)
@@ -29,10 +33,21 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateTexture(const FImage& Image, FStr
         return MakeError("The image '{}' is {}x{} pixels; this GPU takes at most {}x{}. Make it smaller.", Name,
             Image.Width, Image.Height, Largest, Largest);
     }
-    const VkFormat Format = MVulkanDevice::GetTextureFormat(Image.Format, Image.bSrgb);
+    const VkImageUsageFlags Usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT
+        | (bChanges ? static_cast<VkImageUsageFlags>(VK_IMAGE_USAGE_TRANSFER_SRC_BIT) : 0u);
     TResult<TUniquePtr<FVulkanImage>> Created =
-        Device->CreateImage(static_cast<uint32>(Image.Width), static_cast<uint32>(Image.Height), Format,
-            VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT, Name, static_cast<uint32>(Image.MipCount));
+        Device->CreateImage(static_cast<uint32>(Image.Width), static_cast<uint32>(Image.Height),
+            MVulkanDevice::GetTextureFormat(Image.Format, bSrgb), Usage, Name, static_cast<uint32>(MipLevels));
+    if (Created.IsOk())
+    {
+        Created.GetValue()->bSharpPixels = Image.bSharpPixels;
+    }
+    return Created;
+}
+
+TResult<TUniquePtr<MTexture>> MRenderer::CreateTexture(const FImage& Image, FStringView Name)
+{
+    TResult<TUniquePtr<FVulkanImage>> Created = MakeTextureImage(Image, Image.bSrgb, Image.MipCount, false, Name);
     ENGINE_RETURN_IF_ERROR(Created);
     TUniquePtr<FVulkanImage> GpuImage = Created.StealValue();
     if (const TResult<void> Uploaded = Store->UploadTexture(*GpuImage, Image, Name); Uploaded.IsError())
@@ -40,10 +55,44 @@ TResult<TUniquePtr<MTexture>> MRenderer::CreateTexture(const FImage& Image, FStr
         Device->ReleaseLater(MoveTemp(GpuImage));
         return MakeError("Cannot upload '{}': {}", Name, Uploaded.GetError().Message);
     }
-    GpuImage->bSharpPixels = Image.bSharpPixels;
     Device->AddTexture(*GpuImage);
     return TUniquePtr<MTexture>(
         new MTexture(*Store, MoveTemp(GpuImage), FVector2(static_cast<float>(Image.Width), static_cast<float>(Image.Height))));
+}
+
+TResult<TUniquePtr<MTexture>> MRenderer::CreateChangingTexture(
+    const FImage& Image, bool bSrgb, bool bSmallerSizes, FStringView Name)
+{
+    if (Image.Format != EImageFormat::Rgba8 || Image.MipCount != 1)
+    {
+        return MakeError("The texture '{}' can only change when it is made of RGBA8 pixels of one size.", Name);
+    }
+    const int32 MipLevels = bSmallerSizes ? FImages::GetMipCount(Image.Width, Image.Height) : 1;
+    TResult<TUniquePtr<FVulkanImage>> Created = MakeTextureImage(Image, bSrgb, MipLevels, true, Name);
+    ENGINE_RETURN_IF_ERROR(Created);
+    TUniquePtr<FVulkanImage> GpuImage = Created.StealValue();
+    const FImageArea Whole(0, 0, Image.Width, Image.Height);
+    if (const TResult<void> Copied = Device->ChangeImage(*GpuImage, Image, TArrayView<const FImageArea>(&Whole, 1));
+        Copied.IsError())
+    {
+        Device->ReleaseLater(MoveTemp(GpuImage));
+        return MakeError("Cannot upload '{}': {}", Name, Copied.GetError().Message);
+    }
+    Store->CountTexture(*GpuImage, Image.Format, bSrgb, Name);
+    Device->AddTexture(*GpuImage);
+    return TUniquePtr<MTexture>(
+        new MTexture(*Store, MoveTemp(GpuImage), FVector2(static_cast<float>(Image.Width), static_cast<float>(Image.Height))));
+}
+
+TResult<void> MRenderer::ChangeTexture(MTexture& Texture, const FImage& Image, TArrayView<const FImageArea> Areas)
+{
+    if (Texture.GetSize() != FVector2(static_cast<float>(Image.Width), static_cast<float>(Image.Height))
+        || Image.Format != EImageFormat::Rgba8)
+    {
+        return MakeError("A texture of {}x{} pixels does not take the pixels of a {}x{} {} image.", Texture.GetSize().X,
+            Texture.GetSize().Y, Image.Width, Image.Height, FImages::GetFormatName(Image.Format));
+    }
+    return Device->ChangeImage(*Texture.Image, Image, Areas);
 }
 
 TArray<FResidentTexture> MRenderer::GetResidentTextures() const
@@ -104,7 +153,6 @@ bool MRenderer::FitRenderTarget(TUniquePtr<MTexture>& Texture, FVector2 Size)
 TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TArrayView<const FImage> Images,
     const FFindAssetTexture& FindAssetTexture, FStringView Name)
 {
-    // Every level of detail goes to GPU memory; culling picks one per view
     const int32 VertexCount = Data.Vertices.Num();
     const bool bInRange = !Data.Indices.ContainsByPredicate(
         [VertexCount](uint32 Index)
@@ -115,9 +163,19 @@ TResult<TUniquePtr<MStaticMesh>> MRenderer::CreateMesh(const FMeshData& Data, TA
     {
         return MakeError("The mesh '{}' has no triangles.", Name);
     }
+
+    // Everything draws in clusters. What was read or built on a worker is cut there already
+    FMeshData Cut;
+    if (Data.Clusters.IsEmpty())
+    {
+        ENGINE_TRACE_SCOPE("Renderer.CutMesh");
+        Cut = Data;
+        FMeshClusters::Cut(Cut);
+    }
+    const FMeshData& Clustered = Data.Clusters.IsEmpty() ? Cut : Data;
     TUniquePtr<MStaticMesh> Mesh(new MStaticMesh(*Store));
     const TArray<uint32> ImageTextures = CreateImageTextures(Images, Name, *Mesh);
-    ENGINE_RETURN_IF_ERROR(FStaticMeshes::Fill(*Mesh, Data, ImageTextures, FindAssetTexture, Name));
+    ENGINE_RETURN_IF_ERROR(FStaticMeshes::Fill(*Mesh, Clustered, ImageTextures, FindAssetTexture, Name));
     return Mesh;
 }
 
@@ -127,7 +185,7 @@ TResult<TUniquePtr<MMaterial>> MRenderer::CreateMaterial(
     TArray<TSharedPtr<MTexture>> Textures;
     const TResult<FMeshRange> Range = Store->AllocateMaterial(FStaticMeshes::MakeMaterial(Material, {}, FindAssetTexture, Textures));
     ENGINE_RETURN_IF_ERROR(Range);
-    return TUniquePtr<MMaterial>(new MMaterial(*Store, Range.GetValue(), MoveTemp(Textures)));
+    return TUniquePtr<MMaterial>(new MMaterial(*Store, Range.GetValue(), MoveTemp(Textures), Material.Kind));
 }
 
 TArray<uint32> MRenderer::CreateImageTextures(TArrayView<const FImage> Images, FStringView Name, MStaticMesh& Mesh)

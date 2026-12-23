@@ -22,7 +22,7 @@ public: // Functions
             {FVector(-1.0f, 0.5f, 0.0f), FVector(0.0f, 1.0f, 0.0f), FVector2(1.0f, 0.0f)}, {}};
         Data.Indices = {0, 1, 2};
         Data.Tangents = {{FVector(1.0f, 0.0f, 0.0f), -1.0f}, {}, {}};
-        Data.Sections = {{0, 3, 0, 0, -1}, {0, 3, 1, 1, 0}};
+        Data.Sections = {{0, 3, 0, -1}, {0, 3, 1, 0}};
         Data.Sections[0].bClosed = true;
         FMeshCluster Cluster;
         Cluster.TriangleCount = 1;
@@ -271,7 +271,7 @@ TEST_CASE("A model cooks to the same bytes as before, so a change to reading mod
     static constexpr uint8 Pebble[] = {
 #embed "Data/Pebble.glb"
     };
-    static constexpr uint64 Golden = 0xBBF13458D03D8108ull;
+    static constexpr uint64 Golden = 0x674A9E86FCAD2C3Dull;
     const MTemporaryDirectory Directory;
     const FString Path = FPath::Combine(Directory.GetPath(), "Pebble.glb");
     REQUIRE(FFileSystem::WriteBinaryFile(Path, Pebble).IsOk());
@@ -326,7 +326,7 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
         REQUIRE(Data.IsOk());
         CHECK((*Data)->Warnings.Contains("Read from the cooked data."));
         CHECK(Loader.GetCookedHits() == 1);
-        CHECK(Loader.TakeUncut().IsEmpty());
+        CHECK(Loader.TakeUncooked().IsEmpty());
     }
 
     // With bReadCooked off, the loader reads the source whatever cooked data is there
@@ -338,7 +338,7 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
         REQUIRE(Data.IsOk());
         CHECK_FALSE((*Data)->Warnings.Contains("Read from the cooked data."));
         CHECK(Loader.GetCookedHits() == 0);
-        CHECK(Loader.TakeUncut().IsEmpty());
+        CHECK(Loader.TakeUncooked().IsEmpty());
     }
 
     // Images that were not cooked come from the source; the data still comes from the cooked file
@@ -360,8 +360,8 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
         REQUIRE(Data.IsOk());
         CHECK_FALSE((*Data)->Warnings.Contains("Read from the cooked data."));
         CHECK(Loader.GetCookedMisses() == 1);
-        CHECK(Loader.TakeUncut() == TArray<FAssetId>{Id});
-        CHECK(Loader.TakeUncut().IsEmpty());
+        CHECK(Loader.TakeUncooked() == TArray<FAssetId>{Id});
+        CHECK(Loader.TakeUncooked().IsEmpty());
     }
     REQUIRE(FFileSystem::WriteBinaryFile(MeshFile, Cooked).IsOk());
     Project.WriteFile("Content/Pebble.asset", FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n# changed\n#~ data\n{}", Id, Bytes));

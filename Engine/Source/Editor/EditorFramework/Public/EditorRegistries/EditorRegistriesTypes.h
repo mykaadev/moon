@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Reflection/MStructObject.h"
 #include "Strings/FName.h"
+#include "Style/StyleNames.h"
 #include "Transactions/TransactionsTypes.h"
 
 // What an editor module tells the editor about one asset type it owns
@@ -64,6 +65,42 @@ struct FPropertyOptionsDesc final
 {
     /** The name that Options(...) markers use */
     FName Name;
+};
+
+// A kind of ground that things lie on, such as a terrain, whose shape can come from the things on it
+struct FGroundFinderDesc final
+{
+    /** The kind's id */
+    FName Id;
+
+    /** Where the sight line of Input meets this ground without what Entity does to it, such as the bed that a river digs.
+     * Unset when what it hit is not such ground. Entity may be invalid */
+    TFunction<TOptional<FVector>(class MEntity Entity, const struct FToolViewHit& Hit, const struct FToolViewInput& Input)> Find{};
+};
+
+// A mode of the editor, such as Terrain: a panel of tools that take over the viewport while it is on
+struct FEditorModeDesc final
+{
+    /** The mode's id, as mode.<id> starts it */
+    FName Id;
+
+    /** Its name, which shows with the mouse on its button */
+    FString Name;
+
+    /** What it is for, in one sentence */
+    FString Description;
+
+    /** The icon on its button, drawn from lines as FUIDrawings says; empty for Icon */
+    FString Drawing;
+
+    /** One of the UI's own icons, when Drawing is empty */
+    EUIIcon Icon = EUIIcon::None;
+
+    /** The panel that shows its tools. It opens with the mode, and closing it ends the mode */
+    FName Panel;
+
+    /** Where its button is: lower numbers first. The first eight have the keys Alt 2 to Alt 9 */
+    int32 Order = 100;
 };
 
 // A tool that an editor module adds to the editor, such as a panel and the state behind it

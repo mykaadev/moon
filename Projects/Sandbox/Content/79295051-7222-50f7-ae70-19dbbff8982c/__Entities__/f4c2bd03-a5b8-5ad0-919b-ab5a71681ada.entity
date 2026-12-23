@@ -1,0 +1,16 @@
+[Object]
+Id = "f4c2bd03-a5b8-5ad0-919b-ab5a71681ada"
+Name = "Hill"
+Format = 1
+Parent = "f7ccd10c-cd34-5cec-8788-5f037fa0c099"
+
+[Components.Transform]
+Local.Location = [1500, -900, 0]
+
+[Components.TerrainModifier]
+Area = { Type = "Circle", Radius = 1400.0 }
+Actions = [
+    { Type = "Raise", Height = 1900.0 },
+]
+Falloff = 2600.0
+Order = 1

@@ -3,6 +3,7 @@
 #include "Assets/FAssetsAssetTypes.h"
 #include "Assets/TAssetRef.h"
 #include "CoreMinimal.h"
+#include "Materials/MaterialsTypes.h"
 
 // A material in GPU memory that draws any mesh in place of its own
 class MMaterial final
@@ -19,8 +20,9 @@ private:
     friend class MRenderer;
     friend class MInstanceScene;
 
-    /** The material placed at InRange in InStore, which shows InTextures */
-    MMaterial(class MVulkanAssetStore& InStore, const struct FMeshRange& InRange, TArray<TSharedPtr<class MTexture>> InTextures);
+    /** The material placed at InRange in InStore, which shows InTextures and is made of InKind */
+    MMaterial(class MVulkanAssetStore& InStore, const struct FMeshRange& InRange,
+        TArray<TSharedPtr<class MTexture>> InTextures, EMaterialKind InKind);
 
 private: // Variables
     /** The store that gives its space back */
@@ -28,6 +30,9 @@ private: // Variables
 
     /** Where it lies in the GPU's material buffer */
     TUniquePtr<struct FMeshRange> Range;
+
+    /** What it is made of */
+    EMaterialKind Kind = EMaterialKind::Solid;
 
     /** Its images, shared with whatever else shows them */
     TArray<TSharedPtr<class MTexture>> Textures;

@@ -184,9 +184,9 @@ script.key Ctrl Z
 script.wait --frames=4
 script.expect --asset=Trial/CellCard
 # Enter in a field of a popup or a menu does what the button next to it does
-script.mouse --at=1812,947
+script.mouse --at=1812,960
 script.wait --frames=8
-script.mouse --at=1720,931
+script.mouse --at=1720,944
 script.wait --frames=4
 script.key Ctrl A
 script.wait --frames=2

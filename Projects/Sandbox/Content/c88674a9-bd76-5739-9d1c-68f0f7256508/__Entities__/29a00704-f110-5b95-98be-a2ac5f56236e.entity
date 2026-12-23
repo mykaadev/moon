@@ -1,0 +1,18 @@
+[Object]
+Id = "29a00704-f110-5b95-98be-a2ac5f56236e"
+Name = "Terraces"
+Format = 1
+Parent = "191b5a74-6561-5cc9-ae67-9919d91405cc"
+
+[Components.Transform]
+Local.Location = [7000.0, -7500.0, 0.0]
+
+[Components.TerrainModifier]
+Area = { Type = "Box", Size = [4500.0, 5000.0] }
+Actions = [
+    { Type = "Raise", Height = 1800.0 },
+    { Type = "Terrace", Step = 450.0, Sharpness = 0.6 },
+    { Type = "Paint", Surface = 6, Ragged = 200.0 },
+]
+Falloff = 2500.0
+Order = 1

@@ -47,7 +47,7 @@ TResult<VkPipeline> FVulkanPipelines::CreateGraphics(
     VkPipelineDepthStencilStateCreateInfo DepthState;
     DepthState.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;
     DepthState.depthTestEnable = Desc.Depth != VK_FORMAT_UNDEFINED && Desc.bDepthTest;
-    DepthState.depthWriteEnable = DepthState.depthTestEnable;
+    DepthState.depthWriteEnable = DepthState.depthTestEnable && Desc.bWritesDepth;
     DepthState.depthCompareOp = Desc.bReplaceDepth ? VK_COMPARE_OP_ALWAYS : VK_COMPARE_OP_GREATER_OR_EQUAL;
     const bool bColor = Desc.Color != VK_FORMAT_UNDEFINED;
     const uint32 ColorCount = !bColor ? 0u : (Desc.Second != VK_FORMAT_UNDEFINED ? 2u : 1u);

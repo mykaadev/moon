@@ -79,6 +79,14 @@ void FVulkanBarriers::UseUntracked(VkCommandBuffer Commands, VkImage Image, EGpu
     Record(Commands, TArrayView<const VkMemoryBarrier2>(), TArrayView<const VkImageMemoryBarrier2>(&Barrier, 1));
 }
 
+void FVulkanBarriers::UseLevel(VkCommandBuffer Commands, VkImage Image, uint32 Level, EGpuUse Before, EGpuUse After)
+{
+    VkImageMemoryBarrier2 Barrier = MakeImageBarrier(Plan(Before, After), Image, VK_IMAGE_ASPECT_COLOR_BIT);
+    Barrier.subresourceRange.baseMipLevel = Level;
+    Barrier.subresourceRange.levelCount = 1;
+    Record(Commands, TArrayView<const VkMemoryBarrier2>(), TArrayView<const VkImageMemoryBarrier2>(&Barrier, 1));
+}
+
 void FVulkanBarriers::Record(VkCommandBuffer Commands, TArrayView<const VkMemoryBarrier2> Memory,
     TArrayView<const VkImageMemoryBarrier2> Images)
 {

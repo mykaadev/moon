@@ -1,0 +1,9 @@
+[Object]
+Id = "3ba3956e-31cb-5c62-9944-9e7619fee989"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "A flat terrain and seven modifiers under it: hills, a mountain with terraces, a river bed, a road and a yard. Move one, or switch it off, and the ground follows."

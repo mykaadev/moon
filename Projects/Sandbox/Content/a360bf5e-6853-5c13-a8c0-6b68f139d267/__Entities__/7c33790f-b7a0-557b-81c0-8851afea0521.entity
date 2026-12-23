@@ -1,0 +1,12 @@
+[Object]
+Id = "7c33790f-b7a0-557b-81c0-8851afea0521"
+Name = "Green Pane"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-100, 0, 100.0]
+Local.Scale = [0.06, 2.2, 2.2]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "39b7d003-7be7-59dd-93b5-91175635a32c"

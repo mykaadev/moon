@@ -41,6 +41,18 @@ public: // Functions
     /** Selects Entity alone, or nothing when invalid */
     virtual void Select(MEntity Entity) = 0;
 
+    /** The mode that is on, one of MEditorModes; empty while the viewport only selects and moves */
+    [[nodiscard]] virtual FName GetMode() const = 0;
+
+    /** Turns the mode Id on, which opens its panel and ends the mode before it; empty selects again */
+    virtual void SetMode(FName Id) = 0;
+
+    /** The tool that has the left button in the viewport, such as a brush; empty while the button selects */
+    [[nodiscard]] virtual FName GetViewTool() const = 0;
+
+    /** Gives the left button in the viewport to the tool Id, which ends the mode of another one; empty selects again */
+    virtual void SetViewTool(FName Id) = 0;
+
     /** The open documents, the scene first; keep none across frames */
     [[nodiscard]] virtual TArray<class MEditorDocument*> GetDocuments() const = 0;
 

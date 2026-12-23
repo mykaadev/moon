@@ -24,6 +24,12 @@ struct FEditorScriptData final
     /** True while the next line waits for every background task to end */
     bool bWaitForTasks = false;
 
+    /** True while the script holds a mouse button, so the lines of its drag do not wait for what the drag changes */
+    bool bMouseHeld = false;
+
+    /** Where script.mouse last put the mouse, in the window */
+    FVector2 MousePlace;
+
     /** When the current wait began, in monotonic nanoseconds; 0 when not waiting */
     uint64 WaitStart = 0;
 

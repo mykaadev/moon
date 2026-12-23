@@ -226,3 +226,98 @@ TEST_CASE("A reload while a read runs replaces it, and the newer file wins")
     CHECK(Loaded.GetValue()->BoundsMax.X == doctest::Approx(600.0f));
     CHECK_FALSE(Loader.IsLoading());
 }
+
+TEST_CASE("The loader keeps an image made in code, and hands over what changed in it once")
+{
+    const FAssetLoaderTest Test;
+    MAssetLoader Loader(*Test.Registry, nullptr);
+    const auto MakeImage = [](int32 Width, int32 Height, uint8 Value)
+    {
+        FImage Image;
+        Image.Width = Width;
+        Image.Height = Height;
+        Image.Pixels.SetNum(Width * Height * 4);
+        for (uint8& Channel : Image.Pixels)
+        {
+            Channel = Value;
+        }
+        return Image;
+    };
+    const FAssetId Id = FAssetId::New();
+    CHECK(Loader.FindImage(Id) == nullptr);
+    CHECK(Loader.ChangeImage(Id, MakeImage(1, 1, 1), 0, 0).IsError());
+    FImage Short = MakeImage(4, 4, 1);
+    Short.Pixels.SetNum(60);
+    CHECK(Loader.AddImage(Id, Short).IsError());
+    CHECK(Loader.AddImage(Id, FImage()).IsError());
+    CHECK(Loader.FindImage(Id) == nullptr);
+
+    // A new one is new until it is taken, whatever changes in it before
+    REQUIRE(Loader.AddImage(Id, MakeImage(8, 4, 10)).IsOk());
+    REQUIRE(Loader.ChangeImage(Id, MakeImage(2, 2, 20), 1, 1).IsOk());
+    TArray<FImageChange> Changes = Loader.TakeImageChanges();
+    REQUIRE(Changes.Num() == 1);
+    CHECK(Changes[0].Id == Id);
+    CHECK(Changes[0].bNew);
+    CHECK(Changes[0].Areas.IsEmpty());
+    CHECK(Loader.TakeImageChanges().IsEmpty());
+
+    // A part that reaches past the corner changes what lies inside, and one outside changes nothing
+    FImage Part = MakeImage(3, 3, 0);
+    for (int32 Pixel = 0; Pixel < 9; ++Pixel)
+    {
+        Part.Pixels[Pixel * 4] = static_cast<uint8>(100 + Pixel);
+    }
+    REQUIRE(Loader.ChangeImage(Id, Part, -1, -2).IsOk());
+    REQUIRE(Loader.ChangeImage(Id, Part, 8, 0).IsOk());
+    REQUIRE(Loader.ChangeImage(Id, Part, 6, 3).IsOk());
+    const FImage& Kept = *Loader.FindImage(Id);
+    CHECK(Kept.Pixels[0] == 107);
+    CHECK(Kept.Pixels[4] == 108);
+    CHECK(Kept.Pixels[8] == 10);
+    CHECK(Kept.Pixels[(3 * 8 + 6) * 4] == 100);
+    CHECK(Kept.Pixels[(3 * 8 + 7) * 4] == 101);
+    CHECK(Kept.Pixels[(1 * 8 + 1) * 4] == 20);
+    Changes = Loader.TakeImageChanges();
+    REQUIRE(Changes.Num() == 1);
+    CHECK_FALSE(Changes[0].bNew);
+    CHECK(Changes[0].Areas == TArray<FImageArea>{FImageArea(0, 0, 2, 1), FImageArea(6, 3, 2, 1)});
+
+    // Areas that overlap, and very many, become one
+    REQUIRE(Loader.ChangeImage(Id, MakeImage(4, 4, 1), 0, 0).IsOk());
+    REQUIRE(Loader.ChangeImage(Id, MakeImage(4, 4, 1), 2, 0).IsOk());
+    Changes = Loader.TakeImageChanges();
+    REQUIRE(Changes.Num() == 1);
+    CHECK(Changes[0].Areas == TArray<FImageArea>{FImageArea(0, 0, 6, 4)});
+
+    // The same size keeps the image and another makes a new one; sharpness is part of it
+    REQUIRE(Loader.AddImage(Id, MakeImage(8, 4, 3)).IsOk());
+    Changes = Loader.TakeImageChanges();
+    REQUIRE(Changes.Num() == 1);
+    CHECK_FALSE(Changes[0].bNew);
+    CHECK(Changes[0].Areas == TArray<FImageArea>{FImageArea(0, 0, 8, 4)});
+    FImage Sharp = MakeImage(8, 4, 3);
+    Sharp.bSharpPixels = true;
+    REQUIRE(Loader.AddImage(Id, Sharp).IsOk());
+    CHECK(Loader.TakeImageChanges()[0].bNew);
+    REQUIRE(Loader.AddImage(Id, MakeImage(200, 1, 3)).IsOk());
+    CHECK(Loader.TakeImageChanges()[0].bNew);
+    for (int32 Index = 0; Index < 80; ++Index)
+    {
+        REQUIRE(Loader.ChangeImage(Id, MakeImage(1, 1, 4), Index * 2, 0).IsOk());
+    }
+    CHECK(Loader.TakeImageChanges()[0].Areas.Num() <= 64);
+
+    // It outlives a scene change, and goes with its last holder
+    Loader.ReleaseUnused();
+    CHECK(Loader.FindImage(Id) != nullptr);
+    Loader.Acquire(Id);
+    Loader.Acquire(Id);
+    Loader.Release(Id);
+    CHECK(Loader.FindImage(Id) != nullptr);
+    REQUIRE(Loader.ChangeImage(Id, MakeImage(1, 1, 5), 0, 0).IsOk());
+    Loader.Release(Id);
+    CHECK(Loader.FindImage(Id) == nullptr);
+    CHECK(Loader.TakeRemoved() == TArray<FAssetId>{Id});
+    CHECK(Loader.TakeImageChanges().IsEmpty());
+}

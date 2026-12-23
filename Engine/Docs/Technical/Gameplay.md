@@ -16,6 +16,8 @@ If your game has C++ code and the parts are not there, add `"Gameplay"` to the `
 
 ## Basic shapes
 
+These are ready-made parts that you place. To draw rooms and walls of any shape in the viewport, use [Blockout mode](Blockout.md).
+
 A new project uses the module `Blockout`, which has simple parts to build a level before you have your own models. In the **Content Browser**, its folder is below `Content`:
 
 | Folder | What it has |

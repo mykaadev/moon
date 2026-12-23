@@ -687,16 +687,12 @@ void FAssetViewer::AddSoundFacts(FAssetFactSectionView& Section, const FAssetVie
 void FAssetViewer::AddMeshFacts(TArray<FAssetFactSectionView>& Sections, const FMeshData& Mesh, const FAssetViewerData& Data)
 {
     // Geometry: the full mesh's counts and size
-    const TArray<int32> LodTriangles = FEditorText::CountLodTriangles(Mesh);
-    int32 Draws = 0;
-    for (const FMeshSection& Section : Mesh.Sections)
-    {
-        Draws += Section.Lod == 0 ? 1 : 0;
-    }
     const FVector Size = Mesh.BoundsMax - Mesh.BoundsMin;
     FAssetFactSectionView Geometry = FAssetFactSectionView("Geometry");
-    AddFact(Geometry, "Triangles", FString::GroupDigits(LodTriangles[0]));
-    AddFact(Geometry, "Draws", FString::GroupDigits(Draws));
+    AddFact(Geometry, "Triangles", FString::GroupDigits(FEditorText::CountTriangles(Mesh)));
+    AddFact(Geometry, "Clusters", FString::GroupDigits(Mesh.Clusters.Num()),
+        "The groups of up to 128 triangles that it draws in, those of its simpler copies included");
+    AddFact(Geometry, "Draws", FString::GroupDigits(Mesh.Sections.Num()));
     AddFact(Geometry, "Images", FString::GroupDigits(FEditorText::CountImages(Mesh)));
     AddFact(Geometry, "Nodes", FString::GroupDigits(Mesh.Nodes.Num()));
     AddFact(Geometry, "Size", FEditorText::FormatSize(Size), "Length, width and height");
@@ -705,17 +701,6 @@ void FAssetViewer::AddMeshFacts(TArray<FAssetFactSectionView>& Sections, const F
         AddFact(Geometry, "File Size", FEditorText::FormatBytes(Data.FileBytes.GetValue()));
     }
     Sections.Add(MoveTemp(Geometry));
-
-    // Each level of detail past the full mesh
-    if (LodTriangles.Num() > 1)
-    {
-        FAssetFactSectionView Lods = FAssetFactSectionView("LODs");
-        for (int32 Level = 0; Level < LodTriangles.Num(); ++Level)
-        {
-            AddFact(Lods, FString::Format("LOD {}", Level), FString::FormatCount(LodTriangles[Level], "triangle", "triangles"));
-        }
-        Sections.Add(MoveTemp(Lods));
-    }
 
     // Each material by slot: its images, and metal and roughness in the tooltip
     FAssetFactSectionView Materials = FAssetFactSectionView("Materials");

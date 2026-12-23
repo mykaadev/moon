@@ -127,6 +127,7 @@ void MEditor::OnFixedUpdate(MApplication& InApplication, float FixedDeltaTime)
 
 void MEditor::OnUpdate(MApplication& InApplication, float DeltaTime)
 {
+    UpdateMode();
     for (const TUniquePtr<MEditorTool>& Tool : Tools)
     {
         Tool->Update();
@@ -328,13 +329,13 @@ void MEditor::SwapDebugDrawing()
     }
     bGameDebug = IsViewingGame();
     const FString Shown = Debug->GetShownList();
-    const FString Mode = FString(Debug->GetMode());
+    const FString ShownMode = FString(Debug->GetMode());
     Debug->SetShownList(OtherDebugShown);
 
     // Leaving a mode goes back to the normal picture
-    Debug->SetShown(OtherDebugMode.IsEmpty() ? Mode : OtherDebugMode, !OtherDebugMode.IsEmpty());
+    Debug->SetShown(OtherDebugMode.IsEmpty() ? ShownMode : OtherDebugMode, !OtherDebugMode.IsEmpty());
     OtherDebugShown = Shown;
-    OtherDebugMode = Mode;
+    OtherDebugMode = ShownMode;
 }
 
 float MEditor::GetTimeScale() const

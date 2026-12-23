@@ -7,9 +7,12 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Images/Library/FImageFile.h"
+#include "Images/Library/FImages.h"
 #include "Jobs/MJobSystem.h"
 #include "Meshes/Library/FGltfFile.h"
+#include "Meshes/Library/FMeshClusters.h"
 #include "Meshes/Library/FMeshes.h"
+#include "Misc/Library/FMemory.h"
 
 static constexpr FLogCategory LogAssetLoader = FLogCategory("Assets");
 
@@ -34,8 +37,8 @@ struct FMeshRead final
     /** True when it decodes the images */
     bool bImages = false;
 
-    /** True when Selene is on for the mesh, but its clusters are not cooked */
-    bool bUncut = false;
+    /** True when its cooked file is missing or old, so its clusters were cut now */
+    bool bUncooked = false;
 
     /** Set when cooked data was looked for: true when everything it read came from it */
     TOptional<bool> bCookedHit;
@@ -136,6 +139,112 @@ void MAssetLoader::AddHeightMap(FAssetId Id, FGrayImage Image)
     Entry.bMadeInCode = true;
 }
 
+TResult<void> MAssetLoader::AddImage(FAssetId Id, FImage Image)
+{
+    if (Image.Format != EImageFormat::Rgba8 || Image.MipCount != 1 || Image.Width <= 0 || Image.Height <= 0
+        || Image.Pixels.Num() != FImages::GetByteCount(Image.Width, Image.Height, 1))
+    {
+        return MakeError("An image made in code takes the RGBA8 pixels of one size: {} bytes in {} sizes of {} are not "
+                         "{}x{} pixels.",
+            Image.Pixels.Num(), Image.MipCount, FImages::GetFormatName(Image.Format), Image.Width, Image.Height);
+    }
+    FImageEntry& Entry = CodeImages.FindOrAdd(Id);
+    const bool bSame = Entry.Image.Width == Image.Width && Entry.Image.Height == Image.Height
+        && Entry.Image.bSharpPixels == Image.bSharpPixels;
+    Entry.Image = MoveTemp(Image);
+    Entry.Change.Id = Id;
+    Entry.Change.bNew |= !bSame;
+    NoteChange(Entry, FImageArea(0, 0, Entry.Image.Width, Entry.Image.Height));
+    return {};
+}
+
+TResult<void> MAssetLoader::ChangeImage(FAssetId Id, const FImage& Part, int32 X, int32 Y)
+{
+    FImageEntry* const Entry = CodeImages.Find(Id);
+    if (Entry == nullptr)
+    {
+        return MakeError("No image made in code has the id {}. Make it with AddImage first.", Id);
+    }
+    if (Part.Format != EImageFormat::Rgba8 || Part.Width < 0 || Part.Height < 0
+        || Part.Pixels.Num() < FImages::GetByteCount(Part.Width, Part.Height, 1))
+    {
+        return MakeError("The {} bytes of {} do not make a part of {}x{} RGBA8 pixels.", Part.Pixels.Num(),
+            FImages::GetFormatName(Part.Format), Part.Width, Part.Height);
+    }
+
+    // A brush at the border reaches past it
+    FImage& Image = Entry->Image;
+    const int32 Left = FMath::Max(X, 0);
+    const int32 Top = FMath::Max(Y, 0);
+    const int32 Right = static_cast<int32>(FMath::Min(static_cast<int64>(X) + Part.Width, static_cast<int64>(Image.Width)));
+    const int32 Bottom = static_cast<int32>(FMath::Min(static_cast<int64>(Y) + Part.Height, static_cast<int64>(Image.Height)));
+    if (Right <= Left || Bottom <= Top)
+    {
+        return {};
+    }
+    for (int32 Row = Top; Row < Bottom; ++Row)
+    {
+        FMemory::Copy(&Image.Pixels[(Row * Image.Width + Left) * 4], &Part.Pixels[((Row - Y) * Part.Width + Left - X) * 4],
+            static_cast<size_t>(Right - Left) * 4);
+    }
+    NoteChange(*Entry, FImageArea(Left, Top, Right - Left, Bottom - Top));
+    return {};
+}
+
+const FImage* MAssetLoader::FindImage(FAssetId Id) const
+{
+    const FImageEntry* const Entry = CodeImages.Find(Id);
+    return Entry != nullptr ? &Entry->Image : nullptr;
+}
+
+TArray<FImageChange> MAssetLoader::TakeImageChanges()
+{
+    TArray<FImageChange> Taken;
+    for (auto& [Id, Entry] : CodeImages)
+    {
+        if (Entry.Change.bNew || !Entry.Change.Areas.IsEmpty())
+        {
+            Taken.Add(MoveTemp(Entry.Change));
+            Entry.Change = FImageChange();
+            Entry.Change.Id = Id;
+        }
+    }
+    return Taken;
+}
+
+void MAssetLoader::NoteChange(FImageEntry& Entry, const FImageArea& Area)
+{
+    // A new image is sent whole
+    TArray<FImageArea>& Areas = Entry.Change.Areas;
+    if (Entry.Change.bNew)
+    {
+        Areas.Clear();
+        return;
+    }
+    Areas.Add(Area);
+
+    // Areas that overlap, or that are many, become the one around them
+    static constexpr int32 MostAreas = 64;
+    int64 Pixels = 0;
+    int32 Left = Area.X;
+    int32 Top = Area.Y;
+    int32 Right = Area.X + Area.Width;
+    int32 Bottom = Area.Y + Area.Height;
+    for (const FImageArea& Each : Areas)
+    {
+        Pixels += Each.GetPixelCount();
+        Left = FMath::Min(Left, Each.X);
+        Top = FMath::Min(Top, Each.Y);
+        Right = FMath::Max(Right, Each.X + Each.Width);
+        Bottom = FMath::Max(Bottom, Each.Y + Each.Height);
+    }
+    const FImageArea Around(Left, Top, Right - Left, Bottom - Top);
+    if (Areas.Num() > MostAreas || Pixels >= Around.GetPixelCount())
+    {
+        Areas = {Around};
+    }
+}
+
 void MAssetLoader::Acquire(FAssetId Id)
 {
     if (Id.IsValid())
@@ -154,7 +263,8 @@ void MAssetLoader::Release(FAssetId Id)
     Holders.Remove(Id);
     const FMeshEntry* const Mesh = Meshes.Find(Id);
     const FHeightMapEntry* const HeightMap = HeightMaps.Find(Id);
-    if ((Mesh == nullptr || !Mesh->bMadeInCode) && (HeightMap == nullptr || !HeightMap->bMadeInCode))
+    const bool bImage = CodeImages.Remove(Id);
+    if (!bImage && (Mesh == nullptr || !Mesh->bMadeInCode) && (HeightMap == nullptr || !HeightMap->bMadeInCode))
     {
         return;
     }
@@ -176,10 +286,10 @@ TArray<FAssetId> MAssetLoader::TakeRemoved()
     return Taken;
 }
 
-TArray<FAssetId> MAssetLoader::TakeUncut()
+TArray<FAssetId> MAssetLoader::TakeUncooked()
 {
-    TArray<FAssetId> Taken = MoveTemp(Uncut);
-    Uncut.Clear();
+    TArray<FAssetId> Taken = MoveTemp(Uncooked);
+    Uncooked.Clear();
     return Taken;
 }
 
@@ -297,9 +407,9 @@ void MAssetLoader::StartRead(FAssetId Id, FMeshEntry& Entry, bool bData, bool bI
         ? FCookedFile::GetDirectory(Registry.GetContentDirectory())
         : FString();
     const TSharedPtr<const FMeshData> Earlier = Entry.Data;
-    const auto Work = [Read, File, Cooked, Earlier](int32, int32, int32)
+    const auto Work = [Read, File, Cooked, Earlier, Workers = Jobs](int32, int32, int32)
     {
-        ReadOnWorker(*Read, File, Cooked, Earlier.Get());
+        ReadOnWorker(*Read, File, Cooked, Earlier.Get(), Workers);
     };
     if (Jobs != nullptr)
     {
@@ -313,7 +423,7 @@ void MAssetLoader::StartRead(FAssetId Id, FMeshEntry& Entry, bool bData, bool bI
 }
 
 void MAssetLoader::ReadOnWorker(
-    FMeshRead& Read, FStringView File, FStringView CookedDirectory, const FMeshData* Earlier)
+    FMeshRead& Read, FStringView File, FStringView CookedDirectory, const FMeshData* Earlier, MJobSystem* Workers)
 {
     if (!CookedDirectory.IsEmpty())
     {
@@ -328,7 +438,8 @@ void MAssetLoader::ReadOnWorker(
             Read.Error = Data.GetError().Message;
             return;
         }
-        Read.bUncut = Settings.bSelene && !CookedDirectory.IsEmpty();
+        FMeshClusters::Cut(Data.GetValue(), Workers);
+        Read.bUncooked = !CookedDirectory.IsEmpty();
         Read.Data = Data.StealValue();
     }
     if (Read.bImages && !Read.Images.IsSet())
@@ -409,10 +520,11 @@ void MAssetLoader::FinishRead(FAssetId Id, FMeshEntry& Entry)
             FLog::Warning(LogAssetLoader, "The mesh {}: {}", Id, Warning);
         }
     }
-    if (Read->bUncut)
+    if (Read->bUncooked)
     {
-        FLog::Info(LogAssetLoader, "The mesh {} draws whole until it is cooked, by the editor or by 'asset.cook'.", Id);
-        Uncut.AddUnique(Id);
+        FLog::Info(LogAssetLoader,
+            "The mesh {} is cut into clusters each time it loads, until the editor or 'asset.cook' cooks it.", Id);
+        Uncooked.AddUnique(Id);
     }
     if (Read->Images.IsSet())
     {

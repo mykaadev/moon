@@ -1,6 +1,6 @@
 # View Modes
 
-A view mode changes how the picture looks, to show you one thing: the light, the triangles, the levels of detail.
+A view mode changes how the picture looks, to show you one thing: the light, the triangles, how detailed far meshes are.
 An overlay adds lines or text on top of the picture.
 Use them to find out why something looks wrong or draws slowly.
 
@@ -30,9 +30,9 @@ A Shipping build has no view modes.
 |---|---|
 | Why is this too dark or too bright? | `exposure`, `probe` |
 | Why does this shadow look bad? | `shadow.levels`, `shadow.pages` |
-| Why is the frame slow? | `complexity`, `overdraw`, `triangles`, `draws`, `lod`, `occlusion` |
+| Why is the frame slow? | `complexity`, `overdraw`, `triangles`, `draws`, `clusterlevels`, `occlusion` |
 | Does this mesh draw in clusters, and which of them does the engine skip? | `clusters`, `clusterblocks`, `clustercull` |
-| How exact is the shape of this far mesh? | `lod`, `loderror` |
+| How exact is the shape of this far mesh? | `clusterlevels`, `detailerror` |
 | Is this texture too large? | `mips`, `textures` |
 | Why does something change each frame? | `moved`, `uploaded`, `shadow.updates` |
 | Why does this edge flicker, or leave a trail? | `velocity`, `history` |
@@ -90,23 +90,23 @@ Large yellow or white areas are slow. Look for many sprites or meshes on top of 
 
 `show triangles` gives one color to each triangle. When you see only noise, the triangles are smaller than a pixel. Then the mesh has more detail than the picture can show. See [Selene](Selene.md#how-detail-changes-with-distance).
 
-## Levels of Detail
+## Cluster Levels
 
-`show lod` shows which version of a mesh the GPU uses. A mesh with [Selene](Selene.md) has a color for each cluster, because its near side can use more triangles than its far side.
+`show clusterlevels` shows how detailed each part of a mesh is drawn. [Selene](Selene.md) picks the detail for each cluster, so the near side of a mesh can use more triangles than its far side.
 
-| Color | Version |
+| Color | Triangles |
 |---|---|
 | Red | The full mesh |
-| Orange | Level 1 |
-| Yellow | Level 2 |
-| Green | Level 3 |
-| Cyan, blue, violet, purple | Levels 4 to 7. Purple is also any level above 7 |
+| Orange | Made simpler once, to about half |
+| Yellow | Twice |
+| Green | Three times |
+| Cyan, blue, violet, purple | Four to seven times. Purple is also anything above |
 
-A small, far mesh in red needs levels of detail. Turn on [Selene](Selene.md) for it, or [make simpler copies](Rendering3D.md).
+A mesh of up to 128 triangles in each material is one cluster and stays red.
 
 ## Pixels Astray
 
-`show loderror` shows how far each cluster or mesh is from its full shape, in pixels.
+`show detailerror` shows how far each cluster is from the full mesh, in pixels.
 
 | Color | Error |
 |---|---|
@@ -115,7 +115,7 @@ A small, far mesh in red needs levels of detail. Turn on [Selene](Selene.md) for
 | Yellow | From 1 to 2 pixels |
 | Orange, red | More than 2 pixels |
 
-With the default `r.LodError` of 1 nothing is yellow, orange or red. If a mesh is, it has no simpler version that is good enough, or `r.LodError` is higher.
+With the default `r.DetailError` of 1 nothing is yellow, orange or red.
 
 ## Mip Levels
 
@@ -180,9 +180,9 @@ The blocks that you see are the cells of the light grid. See [Inside the Rendere
 
 ## Clusters and Cluster Culling
 
-These modes show the parts that a mesh with [Selene](Selene.md) is cut into.
+These modes show the parts that [Selene](Selene.md) cuts each mesh into.
 
-`show clusters` gives one color to each cluster. A mesh that draws whole is gray.
+`show clusters` gives one color to each cluster. A mesh of one cluster is gray.
 
 `show clusterblocks` gives one color to each block of 64 clusters. The engine tests a block first, and its clusters only when the block can show. So a block should be one patch of the mesh, not many small spots.
 
@@ -194,7 +194,7 @@ These modes show the parts that a mesh with [Selene](Selene.md) is cut into.
 | Blue | Outside of the view |
 | Orange | All its triangles face away from the camera |
 | Red | Behind other things |
-| Gray | The mesh has no clusters |
+| Gray | The mesh is one cluster |
 
 From the camera itself almost all is green, because you cannot see what is skipped. Type `show culling.freeze` and move the camera to look from the side.
 

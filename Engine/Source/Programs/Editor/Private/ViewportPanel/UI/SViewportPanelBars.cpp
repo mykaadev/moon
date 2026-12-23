@@ -1,5 +1,8 @@
+#include "Application/MApplication.h"
 #include "Debug/MDebugDraw.h"
+#include "EditorRegistries/MEditorModes.h"
 #include "MEditor.h"
+#include "Modules/MRegistries.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
@@ -69,8 +72,34 @@ void SViewportPanel::DrawPilotStrip(const FSceneStripView& Strip)
     SUI::Tooltip("Stop Looking Through Camera\nGives the viewport back its own view; the camera stays where it is.");
 }
 
+void SViewportPanel::DrawModes()
+{
+    const TArray<const FEditorModeDesc*> Modes =
+        Editor.GetApplication().GetRegistries().GetRegistry<MEditorModes>().GetOrdered();
+    if (Modes.IsEmpty())
+    {
+        return;
+    }
+    const bool bSelects = Editor.GetMode().IsEmpty();
+    TArray<FUITool> Buttons;
+    Buttons.Add(FUITool("Select Mode", "The viewport only selects and moves", EUIIcon::MousePointer, bSelects));
+    for (const FEditorModeDesc* const Desc : Modes)
+    {
+        FUITool Button(FString::Format("{} Mode", Desc->Name), Desc->Description, Desc->Drawing, Desc->Id == Editor.GetMode());
+        Button.Icon = Desc->Icon;
+        Buttons.Add(MoveTemp(Button));
+    }
+    if (const int32 Pressed = SUI::Tools("Viewport.EditorMode", Buttons, true); Pressed != IndexNone)
+    {
+        Editor.SetMode(Pressed > 0 ? Modes[Pressed - 1]->Id : FName());
+    }
+    SUI::SameLine(10.0f);
+}
+
 void SViewportPanel::DrawToolBar()
 {
+    DrawModes();
+
     // The tools, each lit while chosen
     for (const FViewportToolView& Tool : FViewportCommands::GetTools(Data))
     {

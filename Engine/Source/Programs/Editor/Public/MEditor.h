@@ -175,6 +175,18 @@ public: // Functions
     /** The scene, the first document, whichever document is active */
     [[nodiscard]] class MSceneDocument& GetSceneDocument() const;
 
+    /** The mode that is on; empty while the viewport only selects and moves */
+    [[nodiscard]] FName GetMode() const override { return Mode; }
+
+    /** Turns the mode Id on, which opens its panel and ends the mode before it; empty selects again */
+    void SetMode(FName Id) override;
+
+    /** The tool that has the left button in the viewport; empty while the button selects */
+    [[nodiscard]] FName GetViewTool() const override { return ViewTool; }
+
+    /** Gives the left button in the viewport to the tool Id; empty selects again */
+    void SetViewTool(FName Id) override { ViewTool = Id; }
+
     /** The open documents, the scene first */
     [[nodiscard]] TArray<class MEditorDocument*> GetDocuments() const override;
 
@@ -258,6 +270,9 @@ private: // Functions
     /** Selects Entities, the last one primary, or the folder Folder */
     void SetSelection(TArray<MEntity> Entities, FStringView Folder);
 
+    /** Keeps the mode and its panel together: opening the panel turns the mode on, closing it ends the mode */
+    void UpdateMode();
+
     /** Remembers the selection in the active document; not while playing */
     void KeepSelection();
 
@@ -314,6 +329,9 @@ private: // Functions
 
     /** Registers the panel, layout, tab and quit commands */
     void RegisterWindowCommands();
+
+    /** Registers a command for each mode, with the keys Alt 1 to Alt 9 */
+    void RegisterModeCommands();
 
     /** Registers each command in the console by its id, and the console's select */
     void RegisterConsoleCommands();
@@ -423,6 +441,12 @@ private: // Variables
 
     /** The document that the panels show */
     int32 ActiveDocument = 0;
+
+    /** The mode that is on; empty for none */
+    FName Mode;
+
+    /** The tool that has the left button in the viewport; empty for none */
+    FName ViewTool;
 
     /** Counts document switches, so a change of document can be told apart */
     uint64 ActivationCount = 0;

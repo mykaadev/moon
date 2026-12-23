@@ -138,8 +138,8 @@ float3 MappedNormal(FSurfacePoint Input, FMaterial Material, bool bMirrored, flo
 }
 
 // The normal tilted by Tilt along a frame from the texture coordinate
-float3 TiltedNormal(float3 Normal, float3 PositionAcrossX, float3 PositionAcrossY, float2 AcrossX,
-                    float2 AcrossY, float2 Tilt)
+public float3 TiltedNormal(float3 Normal, float3 PositionAcrossX, float3 PositionAcrossY, float2 AcrossX,
+                           float2 AcrossY, float2 Tilt)
 {
     // The surface directions in which U and V grow, from how position and coordinate change
     const float3 PerpendicularY = cross(PositionAcrossY, Normal);
@@ -158,46 +158,248 @@ float3 TiltedNormal(float3 Normal, float3 PositionAcrossX, float3 PositionAcross
     return normalize(AlongU * (Scale * Tilt.x) - AlongV * (Scale * Tilt.y) + Normal * Up);
 }
 
-// Blends the layers after Material's slot into Surface; gives the blended normal tilt
-float2 BlendLayers(inout FSurface Surface, FMaterial Material, uint Slot, float2 Coordinate,
-                   float2 AcrossX, float2 AcrossY)
-{
-    const uint Count = min(Material.LayerCount, 4u);
-    float4 Weights = SampleImage(Material.LayerWeightsTexture, Coordinate, AcrossX, AcrossY);
-    Weights.x += 1e-4;
-    const float Total = Weights.x + (Count > 1 ? Weights.y : 0.0) + (Count > 2 ? Weights.z : 0.0)
-                        + (Count > 3 ? Weights.w : 0.0);
-    float3 Color = 0.0;
-    float Roughness = 0.0;
-    float Metallic = 0.0;
-    float Occlusion = 0.0;
-    float2 Tilt = 0.0;
-    for (uint Index = 0; Index < Count; ++Index)
-    {
-        const FMaterial Layer = Draw.Materials[Slot + 1 + Index];
-        const float Weight = Weights[Index] / Total;
-        const float2 LayerCoordinate = Coordinate * Layer.Tiling;
-        const float2 LayerAcrossX = AcrossX * Layer.Tiling;
-        const float2 LayerAcrossY = AcrossY * Layer.Tiling;
-        const float3 Sampled = SampleImage(Layer.BaseColorTexture, LayerCoordinate, LayerAcrossX, LayerAcrossY).rgb;
-        Color += Weight * Sampled * Layer.BaseColor.rgb;
+// The most layers a material has, and the most that show at one point
+static const uint MaxLayers = 16;
+static const uint MaxShown = 4;
 
-        // Occlusion in red, roughness in green, metalness in blue
-        const float3 Packed = SampleImage(Layer.MetalRoughTexture, LayerCoordinate, LayerAcrossX, LayerAcrossY).rgb;
-        Roughness += Weight * Layer.Roughness * Packed.g;
-        Metallic += Weight * Layer.Metallic * Packed.b;
-        Occlusion += Weight * (1.0 + Layer.OcclusionStrength * (Packed.r - 1.0));
-        if (Layer.NormalTexture != 0)
+// How much a surface faces along an axis before a layer is seen from there, from 0 to 1
+static const float FacingShown = 0.55;
+
+// The layers that show at a point, and the share of each
+struct FLayerMix
+{
+    uint4 Layers;
+    float4 Shares;
+};
+
+// Where a point lies on its mesh, for images that are seen from the side
+struct FLayerPlace
+{
+    // How much the images show from above, along the texture coordinates
+    float Above;
+
+    // The two sides, facing along X and along Y: how much each shows, the point on it in centimeters, and how that changes
+    float2 Beside;
+    float2 Points[2];
+    float2 AcrossX[2];
+    float2 AcrossY[2];
+
+    // The world directions of the mesh's axes
+    float3 Ways[3];
+};
+
+// What a layer's images say at a point
+struct FLayerSample
+{
+    float3 Color;
+
+    // Occlusion, roughness, metalness and height
+    float4 Packed;
+
+    // How the normal tilts along the texture coordinates, and in the world
+    float2 Tilt;
+    float3 Bend;
+};
+
+// How much of each layer of Material shows at Coordinate: the four that show most
+FLayerMix FindLayers(FMaterial Material, uint Slot, float2 Coordinate, float2 AcrossX, float2 AcrossY)
+{
+    // The weights first, then the paint, which covers them by its own sum. Without weights, the first layer shows
+    const uint Count = min(Material.LayerCount, MaxLayers);
+    const float2 PaintSize = float2(Material.PaintColumns, Material.PaintRows);
+    const float2 PaintScale = select(PaintSize > 1.0, (PaintSize - 1.0) / PaintSize, 1.0);
+    const float2 PaintCoordinate = Coordinate * PaintScale + (1.0 - PaintScale) * 0.5;
+    float4 Weights[MaxLayers / 4];
+    float4 Paint[MaxLayers / 4];
+    float Total = 0.0;
+    float Painted = 0.0;
+    uint First;
+    for (First = 0; First < Count; First += 4)
+    {
+        const FMaterial Group = Draw.Materials[Slot + 1 + First];
+        const float4 Used = select(uint4(0, 1, 2, 3) < Count - First, 1.0, 0.0);
+        const uint Texture = First == 0 ? Material.LayerWeightsTexture : Group.LayerWeightsTexture;
+        float4 Under = 0.0;
+        if (Texture != 0)
         {
-            const float2 Stored = SampleImage(Layer.NormalTexture, LayerCoordinate, LayerAcrossX, LayerAcrossY).rg;
-            Tilt += Weight * Layer.NormalScale * (Stored * 2.0 - 1.0);
+            Under = SampleImage(Texture, Coordinate, AcrossX, AcrossY) * Used;
+        }
+        Under.x += First == 0 ? 1e-4 : 0.0;
+        float4 Over = 0.0;
+        if (Group.PaintTexture != 0)
+        {
+            Over = SampleImage(Group.PaintTexture, PaintCoordinate, AcrossX, AcrossY) * Used;
+        }
+        Weights[First / 4] = Under;
+        Paint[First / 4] = Over;
+        Total += dot(Under, 1.0);
+        Painted += dot(Over, 1.0);
+    }
+    const float Left = saturate(1.0 - Painted) / Total;
+    const float Kept = 1.0 / max(Painted, 1.0);
+    FLayerMix Mix;
+    Mix.Layers = uint4(0, 1, 2, 3);
+    Mix.Shares = Weights[0] * Left + Paint[0] * Kept;
+    if (Count <= MaxShown)
+    {
+        return Mix;
+    }
+
+    // The least of the four gives way to each that shows more
+    for (First = 4; First < Count; First += 4)
+    {
+        const float4 Shares = Weights[First / 4] * Left + Paint[First / 4] * Kept;
+        for (uint Index = 0; Index < 4; ++Index)
+        {
+            uint Least = Mix.Shares.x <= Mix.Shares.y ? 0 : 1;
+            Least = Mix.Shares[Least] <= Mix.Shares.z ? Least : 2;
+            Least = Mix.Shares[Least] <= Mix.Shares.w ? Least : 3;
+            if (Shares[Index] > Mix.Shares[Least])
+            {
+                Mix.Shares[Least] = Shares[Index];
+                Mix.Layers[Least] = First + Index;
+            }
+        }
+    }
+    Mix.Shares /= max(dot(Mix.Shares, 1.0), 1e-6);
+    return Mix;
+}
+
+// Where Position lies on the mesh of Rows, whose grid starts at Corner, and from which sides it shows
+FLayerPlace FindLayerPlace(float4 Rows[3], float3 Corner, float3 Position, float3 AcrossX, float3 AcrossY, float3 Normal)
+{
+    const float3 Origin = float3(Rows[0].w, Rows[1].w, Rows[2].w);
+    FLayerPlace Place;
+    float3 Point;
+    float3 PointAcrossX;
+    float3 PointAcrossY;
+    float3 Facing;
+    for (int Axis = 0; Axis < 3; ++Axis)
+    {
+        const float3 Column = float3(Rows[0][Axis], Rows[1][Axis], Rows[2][Axis]);
+        const float Length = max(length(Column), 1e-4);
+        const float3 Way = Column / Length;
+        Place.Ways[Axis] = Way;
+        Point[Axis] = (dot(Way, Draw.Eye - Origin) + dot(Way, Position)) / Length - Corner[Axis];
+        PointAcrossX[Axis] = dot(Way, AcrossX) / Length;
+        PointAcrossY[Axis] = dot(Way, AcrossY) / Length;
+        Facing[Axis] = max(abs(dot(Way, Normal)) - FacingShown, 0.0);
+    }
+    Facing /= dot(Facing, 1.0);
+    Place.Above = Facing.z;
+    Place.Beside = Facing.xy;
+
+    // An image's top points up
+    Place.Points[0] = float2(Point.y, -Point.z);
+    Place.AcrossX[0] = float2(PointAcrossX.y, -PointAcrossX.z);
+    Place.AcrossY[0] = float2(PointAcrossY.y, -PointAcrossY.z);
+    Place.Points[1] = float2(Point.x, -Point.z);
+    Place.AcrossX[1] = float2(PointAcrossX.x, -PointAcrossX.z);
+    Place.AcrossY[1] = float2(PointAcrossY.x, -PointAcrossY.z);
+    return Place;
+}
+
+// Adds what the images of Layer say at Coordinate to Sample, Weight of it; gives the tilt they store
+float2 AddLayerImages(inout FLayerSample Sample, FMaterial Layer, float Weight, float2 Coordinate, float2 AcrossX, float2 AcrossY)
+{
+    Sample.Color += Weight * SampleImage(Layer.BaseColorTexture, Coordinate, AcrossX, AcrossY).rgb;
+    Sample.Packed += Weight * SampleImage(Layer.MetalRoughTexture, Coordinate, AcrossX, AcrossY);
+    if (Layer.NormalTexture == 0)
+    {
+        return 0.0;
+    }
+    return Weight * (SampleImage(Layer.NormalTexture, Coordinate, AcrossX, AcrossY).rg * 2.0 - 1.0);
+}
+
+// What Layer shows at a point: from above along the texture coordinates, and from the side where it is steep
+FLayerSample SampleLayer(FMaterial Layer, FLayerPlace Place, float2 Coordinate, float2 AcrossX, float2 AcrossY)
+{
+    FLayerSample Sample;
+    Sample.Color = 0.0;
+    Sample.Packed = 0.0;
+    Sample.Tilt = 0.0;
+    Sample.Bend = 0.0;
+    const bool bWraps = Layer.SideRepeatX > 0.0;
+    const float Above = bWraps ? Place.Above : 1.0;
+    if (Above > 0.0)
+    {
+        const float Tiling = Layer.Tiling;
+        Sample.Tilt = AddLayerImages(Sample, Layer, Above, Coordinate * Tiling, AcrossX * Tiling, AcrossY * Tiling);
+    }
+    if (!bWraps)
+    {
+        return Sample;
+    }
+    for (int Side = 0; Side < 2; ++Side)
+    {
+        if (Place.Beside[Side] > 0.0)
+        {
+            const float Repeat = Side == 0 ? Layer.SideRepeatY : Layer.SideRepeatX;
+            const float2 Tilt = AddLayerImages(Sample, Layer, Place.Beside[Side], Place.Points[Side] * Repeat,
+                                               Place.AcrossX[Side] * Repeat, Place.AcrossY[Side] * Repeat);
+            Sample.Bend += Place.Ways[1 - Side] * Tilt.x + Place.Ways[2] * Tilt.y;
+        }
+    }
+    return Sample;
+}
+
+// Blends the layers after Material's slot into Surface, and tilts Normal by their normal images
+float3 BlendLayers(inout FSurface Surface, FMaterial Material, uint Slot, FLayerPlace Place, float2 Coordinate,
+                   FSurfaceChange Change, float3 Normal)
+{
+    const float2 AcrossX = Change.CoordinateAcrossX;
+    const float2 AcrossY = Change.CoordinateAcrossY;
+    const FLayerMix Mix = FindLayers(Material, Slot, Coordinate, AcrossX, AcrossY);
+    FLayerSample Samples[MaxShown];
+    float4 Shares = Mix.Shares;
+    float4 Heights = 0.0;
+    uint Index;
+    for (Index = 0; Index < MaxShown; ++Index)
+    {
+        if (Shares[Index] > 0.0)
+        {
+            const FMaterial Layer = Draw.Materials[Slot + 1 + Mix.Layers[Index]];
+            Samples[Index] = SampleLayer(Layer, Place, Coordinate, AcrossX, AcrossY);
+            Heights[Index] = Shares[Index] + Samples[Index].Packed.a;
+        }
+    }
+    if (Material.HeightBlend > 0.0)
+    {
+        // What stands out covers what lies lower, as stones do sand
+        static const float Depth = 0.2;
+        const float Top = max(max(Heights.x, Heights.y), max(Heights.z, Heights.w)) - Depth;
+        const float4 Standing = max(Heights - Top, 0.0) * select(Shares > 0.0, 1.0, 0.0);
+        Shares = lerp(Shares, Standing / dot(Standing, 1.0), Material.HeightBlend * saturate(Shares * 8.0));
+        Shares /= dot(Shares, 1.0);
+    }
+    float3 Color = 0.0;
+    float3 Packed = 0.0;
+    float2 Tilt = 0.0;
+    float3 Bend = 0.0;
+    for (Index = 0; Index < MaxShown; ++Index)
+    {
+        if (Shares[Index] > 0.0)
+        {
+            const FMaterial Layer = Draw.Materials[Slot + 1 + Mix.Layers[Index]];
+            const FLayerSample Sample = Samples[Index];
+            const float Share = Shares[Index];
+            Color += Share * Sample.Color * Layer.BaseColor.rgb;
+            Packed.r += Share * (1.0 + Layer.OcclusionStrength * (Sample.Packed.r - 1.0));
+            Packed.g += Share * Layer.Roughness * Sample.Packed.g;
+            Packed.b += Share * Layer.Metallic * Sample.Packed.b;
+            Tilt += Share * Layer.NormalScale * Sample.Tilt;
+            Bend += Share * Layer.NormalScale * Sample.Bend;
         }
     }
     Surface.BaseColor *= Color;
-    Surface.Roughness *= Roughness;
-    Surface.Metallic *= Metallic;
-    Surface.Occlusion *= Occlusion;
-    return Tilt;
+    Surface.Occlusion *= Packed.r;
+    Surface.Roughness *= Packed.g;
+    Surface.Metallic *= Packed.b;
+    if (any(Tilt != 0.0))
+    {
+        Normal = TiltedNormal(Normal, Change.PositionAcrossX, Change.PositionAcrossY, AcrossX, AcrossY, Tilt);
+    }
+    return any(Bend != 0.0) ? normalize(Normal + Bend) : Normal;
 }
 
 // Multiplies Surface's roughness, metalness, occlusion and emission by Material's images
@@ -218,6 +420,16 @@ void ReadMaterialImages(inout FSurface Surface, FMaterial Material, float2 Coord
     {
         Surface.Emissive *= SampleImage(Material.EmissiveTexture, Coordinate, AcrossX, AcrossY).rgb;
     }
+}
+
+// How much of what lies behind Input's pixel its glass hides, from 0 to 1
+public float GetOpacity(FSurfacePoint Input, FSurfaceChange Change)
+{
+    const FSection Section = Draw.Sections[Input.Section];
+    const FMaterial Material = Draw.Materials[Section.Material];
+    const float2 Coordinate = CellCoordinate(Input.TextureCoordinate, Material, Draw.Primitives[Section.Primitive].Cell);
+    return Material.BaseColor.a * SampleImage(Material.BaseColorTexture, Coordinate, Change.CoordinateAcrossX * Material.Tiling,
+                                              Change.CoordinateAcrossY * Material.Tiling).a;
 }
 
 // The surface of Input's instance at its pixel; bMasked cuts pixels below the alpha cutoff
@@ -262,11 +474,10 @@ public FSurface EvaluateSurface(FSurfacePoint Input, FSurfaceChange Change, bool
                                  PositionAcrossX, PositionAcrossY);
     if (Material.LayerCount != 0)
     {
-        const float2 Tilt = BlendLayers(Surface, Material, Section.Material, Coordinate, AcrossX, AcrossY);
-        if (any(Tilt != 0.0))
-        {
-            Normal = TiltedNormal(Normal, PositionAcrossX, PositionAcrossY, AcrossX, AcrossY, Tilt);
-        }
+        // With layers the material repeats once, so its coordinates are the mesh's
+        const FLayerPlace Place = FindLayerPlace(Instance.Rows, Draw.Batches[Section.Batch].Corner, Input.WorldPosition,
+                                                 PositionAcrossX, PositionAcrossY, VertexNormal);
+        Normal = BlendLayers(Surface, Material, Section.Material, Place, Coordinate, Change, Normal);
     }
 
     // A back face, seen only on a two-sided material, turns its normal around
@@ -331,33 +542,31 @@ void FindShadow(float3 Position, inout FDebugPixel Pixel)
     }
 }
 
-// Sets which level of detail Pixel shows, and how many pixels that level strays from the full mesh
+// Sets how often the triangles at Pixel were made simpler, and how many pixels they stray from the full mesh
 void FindDetail(FSection Section, FPrimitive Primitive, uint Shown, inout FDebugPixel Pixel)
 {
     const FBatchDraw Batch = Draw.Batches[Section.Batch];
     const float3 Axes = AxisLengths(Primitive);
     const float Scale = sqrt(max(Axes.x, max(Axes.y, Axes.z)));
-    float Error = Batch.LodError * Scale;
-    float Distance = length(Primitive.Sphere.xyz - Draw.Eye) - Primitive.Sphere.w;
-    Pixel.Lod = Section.Lod & 0xFFu;
+    float Error = 0.0;
+    float Distance = 0.0;
+    Pixel.Level = 0;
     if (Shown != NoCluster)
     {
         // A cluster of the full mesh has no group and strays by nothing
         const uint Group = Batch.Clusters[Shown & ((1u << ClusterReasonShift) - 1)].Group;
-        Pixel.Lod = 0;
-        Error = 0.0;
         if (Group != NoGroup)
         {
             const FClusterGroup Finer = Batch.Groups[Group];
-            Pixel.Lod = Finer.Level;
+            Pixel.Level = Finer.Level;
             Error = Finer.Error * Scale;
             Distance = length(PlacePoint(Primitive, Draw.Eye, Finer.Center)) - Finer.Radius * Scale;
         }
     }
-    Pixel.LodError = 0.0;
+    Pixel.DetailError = 0.0;
     if (Draw.Clusters != nullptr && Error > 0.0)
     {
-        Pixel.LodError =
+        Pixel.DetailError =
             Error / max(Draw.Clusters.PixelBase + Draw.Clusters.PixelPerDistance * max(Distance, 0.0), 1e-9);
     }
 }

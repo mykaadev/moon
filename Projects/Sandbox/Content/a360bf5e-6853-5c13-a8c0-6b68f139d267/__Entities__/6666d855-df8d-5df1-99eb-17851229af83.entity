@@ -1,0 +1,12 @@
+[Object]
+Id = "6666d855-df8d-5df1-99eb-17851229af83"
+Name = "Pool Edge Near"
+Format = 1
+
+[Components.Transform]
+Local.Location = [80.0, 0.0, 5.0]
+Local.Scale = [0.2, 10.0, 0.5]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "b5cfa34f-ac4d-4d01-a70f-f63aa1d99858"

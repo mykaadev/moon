@@ -99,6 +99,30 @@ struct FSceneConstants
     // The picture's size, and how far this frame draws the scene to the right and down, in pixels
     float2 PictureSize;
     float2 Shift;
+
+    // The images of the light and the depth behind see-through surfaces; 0 when the view has no water
+    uint BehindLight;
+    uint BehindDepth;
+
+    // The nearest distance seen, in centimeters, and the time in seconds that waves go by
+    float NearClip;
+    float Time;
+
+    // The view of the sky, 0 without a sky, and where the eye is over the planet, in kilometers
+    uint SkyView;
+    float SkyHeight;
+    float SkyRadius;
+
+    // How high the eye is above the thickest fog, in centimeters
+    float FogAbove;
+
+    // The share of light that fog sends on per color, and its loss per centimeter at its thickest; 0 for no fog
+    float3 FogColor;
+    float FogLoss;
+
+    // The height that fog thins over, in centimeters
+    float FogHeight;
+    uint3 Unused14;
 };
 
 // One point of a surface, as lighting sees it

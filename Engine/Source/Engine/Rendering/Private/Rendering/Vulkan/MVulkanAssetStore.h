@@ -109,6 +109,9 @@ public: // Functions
     /** Copies Source into Image for shaders and counts it as texture Name; waits for the GPU */
     TResult<void> UploadTexture(FVulkanImage& Image, const struct FImage& Source, FStringView Name);
 
+    /** Counts Image, which holds Format, as texture Name */
+    void CountTexture(const FVulkanImage& Image, EImageFormat Format, bool bSrgb, FStringView Name);
+
     /** Releases Image and takes it off the textures once the frames using it end */
     void ReleaseTexture(TUniquePtr<FVulkanImage> Image);
 

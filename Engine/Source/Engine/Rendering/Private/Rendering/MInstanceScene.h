@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Materials/MaterialsTypes.h"
 
 // The meshes one scene draws, kept by the renderer between frames in records the GPU reads
 class MInstanceScene final
@@ -46,9 +47,6 @@ public: // Types
         /** Its material's slot in the material buffer */
         uint32 Material = 0;
 
-        /** Its level of detail in the low 8 bits, how many levels its mesh has in the next 8 */
-        uint32 Lod = 0;
-
         /** Where the bits start that say which of its clusters the camera saw, in words of 32 */
         uint32 SeenClusters = 0;
     };
@@ -64,18 +62,11 @@ public: // Types
         uint32 FirstIndex = 0;
         uint32 IndexCount = 0;
 
-        /** How its material draws it, as StateMasked and StateTwoSided bits */
+        /** How its material draws it, as StateMasked, StateTwoSided, StateGlass and StateWater bits */
         uint8 State = 0;
 
         /** Its material's slot in the material buffer */
         uint32 Material = 0;
-
-        /** Its level of detail in the low 8 bits, how many levels its mesh has in the next 8 */
-        uint32 Lod = 0;
-
-        /** How far its level strays from the full mesh, in centimeters */
-        float LodError = 0.0f;
-        float NextLodError = 0.0f;
 
         /** The lowest corner of the box around its part, in the mesh's own space */
         FVector Corner;
@@ -84,10 +75,10 @@ public: // Types
         uint64 Clusters = 0;
         uint32 ClusterCount = 0;
 
-        /** What holds for its clusters, as ConeCamera, ConeShadow, HasLevels and Replaced bits */
+        /** What holds for its clusters, as ConeCamera and ConeShadow bits */
         uint32 ClusterFlags = 0;
 
-        /** The most of its clusters that one view can show: those of the full mesh */
+        /** The most of its clusters that one view can show: the finest ones */
         uint32 MostShown = 0;
 
         /** Where the groups and the blocks of its clusters are in GPU memory, and how many groups */
@@ -198,17 +189,23 @@ public: // Variables
     /** A batch state bit: the material cuts out pixels below an alpha cutoff */
     static constexpr uint8 StateMasked = 4;
 
+    /** A batch state bit: what lies behind its material shows through, with nothing in between */
+    static constexpr uint8 StateGlass = 8;
+
+    /** A batch state bit: its material is water */
+    static constexpr uint8 StateWater = 16;
+
+    /** The batch state bits of what is drawn after everything solid */
+    static constexpr uint8 StateSeeThrough = StateGlass | StateWater;
+
+    /** The batch state bits that say what Kind is */
+    [[nodiscard]] static uint8 GetKindState(EMaterialKind Kind);
+
     /** A cluster flag: its material shows one side, so the camera skips clusters that face away */
     static constexpr uint32 ConeCamera = 1;
 
     /** A cluster flag: it closes a solid, so shadows skip clusters that face away from the light */
     static constexpr uint32 ConeShadow = 2;
-
-    /** The cluster flag of a run that shows at any distance, as its clusters hold every level of detail */
-    static constexpr uint32 HasLevels = 4;
-
-    /** The cluster flag of a level made by hand that clusters with levels take the place of */
-    static constexpr uint32 Replaced = 8;
 
     /** The primitive of a free section */
     static constexpr uint32 FreeRecord = 0xFFFFFFFFu;

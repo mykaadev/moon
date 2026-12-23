@@ -1,0 +1,17 @@
+[Object]
+Id = "5c6db4a1-8801-5dbd-a858-7a3da23015ae"
+Name = "Plateau"
+Format = 1
+Parent = "e15ac21e-ad13-5731-ae27-f73a04e91b25"
+
+[Components.Transform]
+Local.Location = [4000.0, -8500.0, 1700.0]
+
+[Components.TerrainModifier]
+Area = { Type = "Box", Size = [6000.0, 5000.0] }
+Actions = [
+    { Type = "Flatten" },
+    { Type = "Noise", Height = 120.0, Noise = { Scale = 900.0, Octaves = 4 } },
+]
+Falloff = 500.0
+Order = 1

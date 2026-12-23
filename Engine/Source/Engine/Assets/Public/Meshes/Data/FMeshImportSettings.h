@@ -10,11 +10,6 @@ struct MSTRUCT(DisplayName("Import")) FMeshImportSettings final
         Tooltip("How many times larger than in the file. The file is in meters: for a model made in centimeters, 0.01"))
     float Scale = 1.0f;
 
-    /** True when the cook cuts the mesh into clusters, of which only those in sight are drawn */
-    MPROPERTY(EditAnywhere, DisplayName("Selene"),
-        Tooltip("Cut the mesh into small groups of triangles, draw only the groups in sight, and use simpler ones far away"))
-    bool bSelene = true;
-
     /** True when both import the mesh the same way */
     [[nodiscard]] bool operator==(const FMeshImportSettings& Other) const = default;
 };

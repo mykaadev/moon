@@ -1,0 +1,18 @@
+[Object]
+Id = "ae6772c9-def6-5485-bbf4-c483409daa79"
+Name = "Arch"
+Format = 1
+Parent = "f7ccd10c-cd34-5cec-8788-5f037fa0c099"
+
+[Components.Transform]
+Local.Location = [-1900, 1500, 40]
+Local.Rotation = [0.0, 0.0, 0.1736482, 0.9848078]
+
+[Components.TerrainVolume]
+Shape = { Type = "Arch", Width = 1700.0, Height = 1150.0, Thickness = 330.0 }
+Surface = 2
+Order = 2
+Use = "Add"
+Blend = 220.0
+Roughness = 90.0
+Bumps = 420.0

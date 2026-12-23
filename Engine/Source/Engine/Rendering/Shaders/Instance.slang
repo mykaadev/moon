@@ -47,9 +47,6 @@ public struct FSection
     // Its material's slot in the material buffer
     public uint Material;
 
-    // Its level of detail in the low 8 bits, how many levels its mesh has in the next 8
-    public uint Lod;
-
     // Where the bits start that say which of its clusters the camera saw, in words of 32
     public uint SeenClusters;
 };
@@ -85,7 +82,7 @@ public struct FClusterGroup
     // How far their simpler copy strays from the full mesh, in centimeters
     public float Error;
 
-    // The level of detail of their simpler copy
+    // How often the triangles of their simpler copy were made simpler
     public uint Level;
 
     // The first of them among their section's clusters, and the most error of this group and all after it
@@ -121,11 +118,6 @@ public static const uint NoGroup = 0xFFFFFFFFu;
 public static const uint ClusterConeCamera = 1;
 public static const uint ClusterConeShadow = 2;
 
-// Its clusters hold every level of detail, so it is shown at any distance; and a level made by hand that
-// such clusters take the place of
-public static const uint ClusterLevels = 4;
-public static const uint ClusterReplaced = 8;
-
 // One draw of a scene: a run of one mesh's triangles, with every section that shows it
 public struct FBatchDraw
 {
@@ -135,18 +127,13 @@ public struct FBatchDraw
     // Its draw, counted within a view
     public uint Draw;
 
-    // How far its level strays from the full mesh, and how far the next simpler one does
-    public float LodError;
-    public float NextLodError;
-
     // Its triangles' clusters, how many, and what may be left out of them, as ClusterCone bits
     public FCluster* Clusters;
     public uint ClusterCount;
     public uint ClusterFlags;
 
-    // The most of them that one view can show: those of the full mesh
+    // The most of them that one view can show: the finest ones
     public uint MostShown;
-
 
     // The groups and the blocks of its clusters, and how many groups
     public uint GroupCount;
@@ -277,7 +264,7 @@ public struct FMaterial
     // How many layers follow in the next slots; 0 for a plain material
     public uint LayerCount;
 
-    // The image whose channels weigh the layers in order; 0 weighs them equally
+    // The image whose channels weigh the first four layers, or, in every fourth layer, it and the next three; 0 for none
     public uint LayerWeightsTexture;
 
     // The color of the grid's lines, packed, as display values
@@ -285,6 +272,30 @@ public struct FMaterial
 
     // How wide a square of the grid is, in centimeters; 0 for no grid
     public float Square;
+
+    // In every fourth layer, the image over the weights of it and the next three; 0 for none
+    public uint PaintTexture;
+
+    // The columns and rows of the layers' paint images whose outer pixels lie on the edges; 1 for plain images
+    public uint PaintColumns;
+    public uint PaintRows;
+
+    // How much the height in the layers' alpha sharpens the seams between them
+    public float HeightBlend;
+
+    // How many times a layer repeats for each centimeter along X and Y on steep ground; 0 stretches it from above
+    public float SideRepeatX;
+    public float SideRepeatY;
+
+    // For water: how deep one sees into it, its largest waves, how fast it flows, and how deep foam reaches, in centimeters
+    public float Clearness;
+    public float WaveHeight;
+    public float WaveLength;
+    public float Flow;
+    public float Foam;
+
+    // Fills up to a multiple of 16 bytes
+    public uint Padding;
 };
 
 // One vertex of a mesh as the pages store it: the position in one stream, the rest in a second

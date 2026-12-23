@@ -4,6 +4,6 @@ class {{ProjectName}} : Game
     string[] Dependencies =
     [
         "Application", "Atmosphere", "Audio", "Blockout", "GameUI", "Gameplay", "Input", "MeshPartition",
-        "Physics2D", "Physics3D", "ProceduralContent", "Terrain",
+        "Physics2D", "Physics3D", "ProceduralContent", "Terrain", "Water",
     ];
 }

@@ -6,6 +6,8 @@
 #include "Debug/Library/FDebugLines.h"
 #include "MEditor.h"
 #include "Meshes/Library/FMeshes.h"
+#include "Panels/Data/FToolViewHit.h"
+#include "Panels/MEditorTool.h"
 #include "Profiling/MTraceScope.h"
 #include "Rendering/Library/FRenderFrames.h"
 #include "Rendering/Library/FRenderViews.h"
@@ -177,6 +179,35 @@ TOptional<FMeshHit> FViewportScene::TraceMeshes(
         }
     }
     return Best;
+}
+
+TOptional<FToolViewHit> FViewportScene::FindToolHit(MEditor& Editor, const FViewRay& Ray)
+{
+    // Water lets the mouse through to the ground under it
+    MWorld& World = Editor.GetShownWorld();
+    MRenderAssets& Assets = Editor.GetApplication().GetSubsystem<MRenderAssets>();
+    TArray<MEntity> Waters;
+    World.Each<FStaticMeshComponent>([&Assets, &Waters](MEntity Entity, const FStaticMeshComponent& Component)
+    {
+        const TSharedPtr<MStaticMesh> Mesh = Component.Mesh.IsValid() ? Assets.FindMesh(Component.Mesh) : TSharedPtr<MStaticMesh>();
+        if (Mesh.IsValid() && Mesh->IsWater())
+        {
+            Waters.Add(Entity);
+        }
+    });
+    FToolViewHit Hit;
+    if (const TOptional<FMeshHit> Found = TraceMeshes(Editor, World, Ray, Waters, true); Found.IsSet())
+    {
+        Hit.Entity = Found->Entity;
+        Hit.Location = Found->Location;
+        return Hit;
+    }
+    if (FMath::Abs(Ray.Direction.Z) < 1.0e-4f || Ray.Start.Z / Ray.Direction.Z > 0.0f)
+    {
+        return {};
+    }
+    Hit.Location = Ray.Start - Ray.Direction * (Ray.Start.Z / Ray.Direction.Z);
+    return Hit;
 }
 
 TArray<FViewportScene::FMeshCandidate> FViewportScene::GatherMeshCandidates(
@@ -354,7 +385,10 @@ bool FViewportScene::GetEntityBounds(MEditor& Editor, MEntity Entity, FVector& O
             Min = Transform->World.Location - FVector(Half, Half, Half);
             Max = Transform->World.Location + FVector(Half, Half, Half);
         }
-        else
+        else if (!Editor.GetTools().ContainsByPredicate([Member, &Min, &Max](const TUniquePtr<MEditorTool>& Tool)
+                 {
+                     return Tool->FindBounds(Member, Min, Max);
+                 }))
         {
             continue;
         }

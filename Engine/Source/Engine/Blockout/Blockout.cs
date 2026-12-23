@@ -1,4 +1,4 @@
 class Blockout : Module
 {
-    string[] Dependencies = ["Core"];
+    string[] Dependencies = ["Core", "Assets", "World", "MeshPartition", "Physics3D"];
 }

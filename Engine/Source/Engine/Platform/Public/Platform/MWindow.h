@@ -69,6 +69,9 @@ public: // Functions
     /** Queues a mouse wheel turn, in notches away from the user */
     void QueueMouseWheel(float Notches);
 
+    /** Queues mouse motion in pixels, which is all that a window that holds the mouse reads of it */
+    void QueueMouseMotion(FVector2 Motion);
+
     /** Queues the drop of the file at Path on the window for the next PumpEvents */
     void QueueDrop(FStringView Path);
 #endif
@@ -120,6 +123,9 @@ private:
 
         /** The wheel's turn, in notches; unset when it is none */
         TOptional<float> Wheel;
+
+        /** The mouse's motion, in pixels; unset when it is none */
+        TOptional<FVector2> Motion;
 
         /** True to leave it and all after it for the PumpEvents after the next one */
         bool bWaits = false;

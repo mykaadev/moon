@@ -8,11 +8,16 @@
 #include "Debug/DebugTypes.h"
 #include "EditorContext/MEditorContext.h"
 #include "FileSystem/Library/FPath.h"
+#include "Modules/MRegistries.h"
 #include "Terrain/Components/TerrainComponents.h"
 #include "Terrain/Library/FTerrainBrushes.h"
 #include "Terrain/Library/FTerrainSurface.h"
+#include "Terrain/Library/FTerrainVolumes.h"
 #include "Terrain/MTerrain.h"
 #include "Terrain/MTerrainSculpts.h"
+#include "TerrainPanel/UI/STerrainPanel.h"
+#include "TerrainPieces/Library/FTerrainPieces.h"
+#include "TerrainPieces/MTerrainPieces.h"
 #include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
 #include "World/MWorld.h"
@@ -27,16 +32,32 @@ static constexpr float FarthestGround = 1.0e8f;
 static constexpr int32 RingCorners = 64;
 static constexpr float RingLift = 4.0f;
 
+/** The side of the mark that shows where a piece goes, in pixels */
+static constexpr float PlaceMark = 14.0f;
+
+/** How often a place is moved along the sight line to find the ground under something */
+static constexpr int32 GroundTries = 8;
+
 bool FTerrainStrokes::HandleInput(FTerrainPanelData& Data, MEditorContext& Editor, const FToolViewInput& Input)
 {
     const bool bPressed = Input.bHeld && !Data.bWasHeld;
     Data.bWasHeld = Input.bHeld;
     const bool bStroking = Data.Stroke.Terrain.IsValid();
-    if (!Data.bSculpting || Editor.IsPlaying())
+    if (!IsOn(Editor) || Editor.IsPlaying())
     {
+        if (!IsOn(Editor))
+        {
+            Data.Piece = FName();
+        }
         End(Data, Editor);
         Data.Hover.Reset();
         return false;
+    }
+    if (!Data.Piece.IsEmpty())
+    {
+        End(Data, Editor);
+        HandlePlacing(Data, Editor, Input, bPressed);
+        return true;
     }
     if (bStroking && !Input.bHeld)
     {
@@ -53,9 +74,11 @@ bool FTerrainStrokes::HandleInput(FTerrainPanelData& Data, MEditorContext& Edito
         }
     }
     Data.Hover = Input.bOver || bStroking ? FindSpot(Editor, Input) : TOptional<FTerrainSpot>();
-    if (!Data.Hover.IsSet())
+    if (!Data.Hover.IsSet() || Data.Hover->bOnWall)
     {
-        // Beside the ground, a click still selects, and a stroke waits for the ground to come back
+        Data.Hover.Reset();
+
+        // Beside the ground and on the walls of caves, a click still selects, and a stroke waits for the ground to come back
         return bStroking;
     }
     if (bPressed && Input.bOver && !bStroking)
@@ -77,14 +100,107 @@ bool FTerrainStrokes::HandleInput(FTerrainPanelData& Data, MEditorContext& Edito
         {
             Brush.Kind = ETerrainBrush::Raise;
         }
+        else if (Input.bShift && Brush.Kind == ETerrainBrush::Paint)
+        {
+            Brush.Kind = ETerrainBrush::Unpaint;
+        }
+        else if (Input.bShift && Brush.Kind == ETerrainBrush::Unpaint)
+        {
+            Brush.Kind = ETerrainBrush::Paint;
+        }
         Continue(Data, Editor, Brush, Data.Hover->Point, FMath::Min(Input.DeltaTime, LongestFrame));
     }
     return true;
 }
 
+void FTerrainStrokes::HandlePlacing(
+    FTerrainPanelData& Data, MEditorContext& Editor, const FToolViewInput& Input, bool bPressed)
+{
+    SUI::HoldShortcut("Esc");
+    if (SUI::IsShortcutPressed("Esc", true))
+    {
+        SetOn(Data, Editor, false);
+        return;
+    }
+    Data.Hover = Input.bOver ? FindSpot(Editor, Input) : TOptional<FTerrainSpot>();
+    if (!bPressed || !Data.Hover.IsSet())
+    {
+        return;
+    }
+    const FTerrainPieceDesc* const Desc =
+        Editor.GetApplication().GetRegistries().GetRegistry<MTerrainPieces>().FindDesc(Data.Piece);
+    SetOn(Data, Editor, false);
+    if (Desc == nullptr)
+    {
+        return;
+    }
+    if (const TResult<MEntity> Placed = FTerrainPieces::Place(Editor, *Desc, *Data.Hover); Placed.IsError())
+    {
+        SUI::Notify(EUINotify::Error, Placed.GetError().Message);
+    }
+    Data.Hover.Reset();
+}
+
+bool FTerrainStrokes::IsOn(const MEditorContext& Editor)
+{
+    return Editor.GetViewTool() == STerrainPanel::ToolId;
+}
+
+void FTerrainStrokes::SetOn(FTerrainPanelData& Data, MEditorContext& Editor, bool bOn)
+{
+    Data.Piece = FName();
+    if (bOn && Editor.GetMode() != STerrainPanel::ModeId)
+    {
+        Editor.SetMode(STerrainPanel::ModeId);
+    }
+    if (bOn || IsOn(Editor))
+    {
+        Editor.SetViewTool(bOn ? STerrainPanel::ToolId : FName());
+    }
+}
+
+TOptional<FVector> FTerrainStrokes::FindGroundPlace(MEntity Entity, const FToolViewHit& Hit, const FToolViewInput& Input)
+{
+    const MEntity Terrain = Hit.Entity.IsValid() && Hit.Entity.HasComponent<FGeneratedComponent>()
+        ? FTerrainPieces::FindTerrain(Hit.Entity)
+        : MEntity();
+    const MTerrain* const Terrains = Terrain.IsValid() ? Terrain.GetWorld()->FindSubsystem<MTerrain>() : nullptr;
+    if (Terrains == nullptr)
+    {
+        return {};
+    }
+
+    // The ground without Entity can be higher or lower than what shows, so the place moves along the sight line to it
+    const FTransform Space = Terrain.ComputeWorldTransform();
+    FVector Point = Space.InverseTransformPosition(Hit.Location);
+    const FVector Direction = Space.InverseTransformPosition(Hit.Location + Input.RayDirection) - Point;
+    for (int32 Try = 0; Try < GroundTries; ++Try)
+    {
+        const TOptional<float> Height = Terrains->FindHeight(Terrain, FVector2(Point.X, Point.Y), Entity);
+        if (!Height.IsSet())
+        {
+            return {};
+        }
+        const float Off = *Height - Point.Z;
+        const bool bLevel = FMath::Abs(Direction.Z) < 0.05f * Direction.Length();
+        if (FMath::Abs(Off) < 0.5f || bLevel || Try == GroundTries - 1)
+        {
+            Point.Z = *Height;
+            break;
+        }
+
+        // Half of the way each time, so that a steep slope does not throw it back and forth
+        Point = Point + Direction * (Off / Direction.Z * 0.7f);
+    }
+
+    // To a tenth of a millimeter, so that flat ground gives round heights
+    const FVector Place = Space.TransformPosition(Point);
+    return FVector(Place.X, Place.Y, FMath::Round(Place.Z * 100.0f) * 0.01f);
+}
+
 TResult<void> FTerrainStrokes::Begin(FTerrainPanelData& Data, MEditorContext& Editor, const FTerrainSpot& Spot)
 {
-    if (!FindGround(Spot.Terrain).IsValid())
+    if (!FTerrainPieces::FindGround(Spot.Terrain).IsValid())
     {
         return MakeError("The terrain has no ground to sculpt.");
     }
@@ -111,8 +227,9 @@ TResult<void> FTerrainStrokes::Begin(FTerrainPanelData& Data, MEditorContext& Ed
     Stroke.Sculpt = Sculpt;
     Stroke.Before = GetSculpts(Editor).Find(Sculpt);
     Stroke.Ground = Ground.StealValue();
-    Stroke.Last = Spot.Point;
+    Stroke.Last = ToSculpted(Stroke, Spot.Point);
     Stroke.Start = Spot;
+    Stroke.Start.Point = Stroke.Last;
     Stroke.Seed = ++Data.Strokes;
     Data.Stroke = MoveTemp(Stroke);
     return {};
@@ -126,15 +243,28 @@ void FTerrainStrokes::Continue(
     {
         return;
     }
+    const FVector Center = ToSculpted(Stroke, Point);
     FTerrainStamp Stamp;
-    Stamp.Center = Point;
+    Stamp.Center = Center;
     Stamp.PlanePoint = Stroke.Start.Point;
     Stamp.PlaneNormal = Stroke.Start.Normal;
     Stamp.Time = Time;
     Stamp.Seed = Stroke.Seed;
     FTerrainBrushes::ApplyLine(Stroke.Ground, Brush, Stroke.Last, Stamp);
-    Stroke.Last = Point;
+    Stroke.Last = Center;
     GetSculpts(Editor).Change(Stroke.Sculpt, *Stroke.Ground.Sculpt);
+}
+
+FVector FTerrainStrokes::ToSculpted(const FTerrainStroke& Stroke, const FVector& Point)
+{
+    const TSharedPtr<const FTerrainGround> Shown = FTerrainPieces::FindGround(Stroke.Terrain);
+    if (!Shown.IsValid() || !Shown->bModified)
+    {
+        return Point;
+    }
+    const FVector2 Place(Point.X, Point.Y);
+    const float Below = FTerrainSurface::SampleHeight(*Shown, Place) - FTerrainSurface::SampleHeight(Stroke.Ground, Place);
+    return Point - FVector(0.0f, 0.0f, Below);
 }
 
 void FTerrainStrokes::End(FTerrainPanelData& Data, MEditorContext& Editor)
@@ -192,7 +322,7 @@ void FTerrainStrokes::Cancel(FTerrainPanelData& Data, MEditorContext& Editor)
 TOptional<FTerrainSpot> FTerrainStrokes::FindSpot(MEditorContext& Editor, const FToolViewInput& Input)
 {
     TArray<MEntity> Terrains;
-    if (const MEntity Selected = FindTerrain(Editor.GetSelection()); Selected.IsValid())
+    if (const MEntity Selected = FTerrainPieces::FindTerrain(Editor.GetSelection()); Selected.IsValid())
     {
         Terrains.Add(Selected);
     }
@@ -207,7 +337,7 @@ TOptional<FTerrainSpot> FTerrainStrokes::FindSpot(MEditorContext& Editor, const 
     float Nearest = FarthestGround;
     for (const MEntity Terrain : Terrains)
     {
-        const TSharedPtr<const FTerrainGround> Ground = FindGround(Terrain);
+        const TSharedPtr<const FTerrainGround> Ground = FTerrainPieces::FindGround(Terrain);
         if (!Ground.IsValid())
         {
             continue;
@@ -228,6 +358,10 @@ TOptional<FTerrainSpot> FTerrainStrokes::FindSpot(MEditorContext& Editor, const 
         Spot.Point = Start + Direction * *Distance;
         const FVector2 Cell = FTerrainSurface::GetCellSize(*Ground);
         Spot.Normal = FTerrainBrushes::GetNormal(*Ground, Spot.Point, FMath::Max(Cell.X, Cell.Y) * 2.0f);
+        if (Ground->Volumes.IsValid())
+        {
+            (void)FTerrainVolumes::Sample(*Ground, Spot.Point, Spot.bOnWall);
+        }
         Best = Spot;
     }
     return Best;
@@ -236,13 +370,23 @@ TOptional<FTerrainSpot> FTerrainStrokes::FindSpot(MEditorContext& Editor, const 
 void FTerrainStrokes::AddShapes(const FTerrainPanelData& Data, FColor Color, TArray<FDebugShape>& Out)
 {
     const TSharedPtr<const FTerrainGround> Ground =
-        Data.Hover.IsSet() ? FindGround(Data.Hover->Terrain) : TSharedPtr<const FTerrainGround>();
+        Data.Hover.IsSet() ? FTerrainPieces::FindGround(Data.Hover->Terrain) : TSharedPtr<const FTerrainGround>();
     if (!Ground.IsValid())
     {
         return;
     }
     const FTerrainSpot& Spot = *Data.Hover;
     const FTransform Space = Spot.Terrain.ComputeWorldTransform();
+    if (!Data.Piece.IsEmpty())
+    {
+        FDebugShape& Mark = Out.Emplace();
+        Mark.Type = EDebugShape::Point3D;
+        Mark.From = Space.TransformPosition(Spot.Point);
+        Mark.Thickness = PlaceMark;
+        Mark.bOnTop = true;
+        Mark.Color = Color;
+        return;
+    }
     const bool bUp = Data.Brush.Push == ETerrainPush::Up;
 
     // The outer ring is how far the brush reaches, the inner one where it starts to fade
@@ -280,24 +424,6 @@ void FTerrainStrokes::AddShapes(const FTerrainPanelData& Data, FColor Color, TAr
             Before = Point;
         }
     }
-}
-
-MEntity FTerrainStrokes::FindTerrain(MEntity Entity)
-{
-    for (MEntity Each = Entity; Each.IsValid(); Each = Each.GetParent())
-    {
-        if (Each.HasComponent<FTerrainComponent>())
-        {
-            return Each;
-        }
-    }
-    return MEntity();
-}
-
-TSharedPtr<const FTerrainGround> FTerrainStrokes::FindGround(MEntity Terrain)
-{
-    const MTerrain* const Terrains = Terrain.IsValid() ? Terrain.GetWorld()->FindSubsystem<MTerrain>() : nullptr;
-    return Terrains != nullptr ? Terrains->FindGround(Terrain) : TSharedPtr<const FTerrainGround>();
 }
 
 MTerrainSculpts& FTerrainStrokes::GetSculpts(const MEditorContext& Editor)

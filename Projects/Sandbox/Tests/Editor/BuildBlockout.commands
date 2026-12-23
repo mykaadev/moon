@@ -1,0 +1,301 @@
+# A level from nothing with the mouse alone: a box, pulled, framed, pushed in and sliced, an outline, an arch, stairs that
+# join it and a door cut through a wall. Each step undoes
+scene.new
+script.wait --frames=5
+mode.blockout
+view.perspective
+script.wait --frames=10
+# From above and aside
+script.key Alt --down
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=560,430 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=560,430 --do=down
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=578,439 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=595,448 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=612,456 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=630,465 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=648,474 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=665,482 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=682,491 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=700,500 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=700,500 --do=up
+script.wait --frames=8
+script.key Alt --up
+# A box: drag what it covers, move the mouse for the height and click
+script.mouse --panel=Scene.Blockout --at=25,60
+script.wait --frames=6
+script.mouse --panel=Scene.Viewport --at=300,460 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=300,460 --do=down
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=352,455 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=405,450 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=458,445 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=510,440 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=562,435 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=615,430 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=668,425 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=720,420 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=720,420 --do=up
+script.wait --frames=8
+script.mouse --panel=Scene.Viewport --at=720,330 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=720,330
+script.wait --frames=8
+script.wait --frames=20
+script.expect --selected=Box
+script.expect --entity=Box --path=Transform.Local.Location --value=[25.0, -100.0, 0.0]
+script.wait --frames=30
+capture.screenshot --file=BuildBlockout/Box.png --panel=window
+# Shift pulls new faces out of the top, a frame leaves a smaller top, and that goes in
+script.mouse --panel=Scene.Blockout --at=63,260
+script.wait --frames=6
+script.key Shift --down
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=520,300 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=520,300 --do=down
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=520,288 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=520,275 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=520,262 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=520,250 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=520,238 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=520,225 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=520,212 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=520,200 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=520,200 --do=up
+script.wait --frames=8
+script.key Shift --up
+script.expect --entity=Box --path=BlockoutMesh.Solid.Faces[9].Side --value=1
+script.mouse --panel=Scene.Blockout --at=63,312
+script.wait --frames=6
+script.expect --entity=Box --path=BlockoutMesh.Solid.Faces[13].Side --value=0
+script.mouse --panel=Scene.Viewport --at=490,210 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=490,210 --do=down
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=490,220 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=490,230 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=490,240 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=490,250 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=490,260 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=490,270 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=490,280 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=490,290 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=490,290 --do=up
+script.wait --frames=8
+script.wait --frames=30
+capture.screenshot --file=BuildBlockout/Pushed.png --panel=window
+# Slicing cuts all around, and a corner and a side go where they are dragged
+script.mouse --panel=Scene.Blockout --at=25,312
+script.wait --frames=6
+script.mouse --panel=Scene.Viewport --at=254,340 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=254,340
+script.wait --frames=8
+script.wait --frames=5
+script.expect --entity=Box --path=BlockoutMesh.Solid.Faces[17].Side --value=4
+script.mouse --panel=Scene.Blockout --at=139,260
+script.wait --frames=6
+script.mouse --panel=Scene.Viewport --at=467,365 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=467,365 --do=down
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=467,373 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=467,381 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=467,389 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=467,398 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=467,406 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=467,414 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=467,422 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=467,430 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=467,430 --do=up
+script.wait --frames=8
+script.mouse --panel=Scene.Blockout --at=101,260
+script.wait --frames=6
+script.mouse --panel=Scene.Viewport --at=610,317 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=610,317 --do=down
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=618,311 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=625,305 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=632,299 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=640,294 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=648,288 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=655,282 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=662,276 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=670,270 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=670,270 --do=up
+script.wait --frames=8
+script.wait --frames=30
+capture.screenshot --file=BuildBlockout/Dragged.png --panel=window
+script.key Ctrl Z
+script.wait --frames=10
+script.key Ctrl Z
+script.wait --frames=10
+script.key Ctrl Z
+script.wait --frames=10
+script.wait --frames=30
+capture.screenshot --file=BuildBlockout/Undone.png --panel=window
+# Beside it an outline, corner by corner, that Enter closes
+script.mouse --panel=Scene.Blockout --at=253,60
+script.wait --frames=6
+script.mouse --panel=Scene.Viewport --at=800,560 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=800,560
+script.wait --frames=8
+script.mouse --panel=Scene.Viewport --at=960,480 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=960,480
+script.wait --frames=8
+script.mouse --panel=Scene.Viewport --at=1080,560 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=1080,560
+script.wait --frames=8
+script.mouse --panel=Scene.Viewport --at=960,640 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=960,640
+script.wait --frames=8
+script.key Enter
+script.wait --frames=5
+script.mouse --panel=Scene.Viewport --at=960,560 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=960,560
+script.wait --frames=8
+script.wait --frames=20
+script.expect --selected=Outline
+# Esc forgets what is being drawn
+script.mouse --panel=Scene.Blockout --at=25,60
+script.wait --frames=6
+script.mouse --panel=Scene.Viewport --at=800,250 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=800,250 --do=down
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=812,246 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=825,242 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=838,239 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=850,235 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=862,231 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=875,228 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=888,224 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=900,220 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=900,220 --do=up
+script.wait --frames=8
+script.key Esc
+script.wait --frames=5
+script.mouse --panel=Scene.Viewport --at=900,150 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=900,150
+script.wait --frames=8
+script.wait --frames=5
+script.expect --entity=Box 2 --missing
+# A door cut through a side of the box, pushed in
+script.mouse --panel=Scene.Blockout --at=25,60
+script.wait --frames=6
+script.wait --frames=3
+script.mouse --panel=Scene.Blockout --at=25,60
+script.wait --frames=6
+script.mouse --panel=Scene.Blockout --at=101,128
+script.wait --frames=6
+script.mouse --panel=Scene.Viewport --at=600,520 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=600,520 --do=down
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=608,508 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=615,495 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=622,482 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=630,470 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=638,458 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=645,445 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=652,432 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=660,420 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=660,420 --do=up
+script.wait --frames=8
+script.mouse --panel=Scene.Viewport --at=660,250 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=660,250
+script.wait --frames=8
+script.wait --frames=20
+script.wait --frames=30
+capture.screenshot --file=BuildBlockout/Door.png --panel=window
+# The gizmo has the button again for whole objects, and playing keeps the mode
+script.mouse --panel=Scene.Blockout --at=25,260
+script.wait --frames=6
+script.wait --frames=5
+script.wait --frames=30
+capture.screenshot --file=BuildBlockout/Object.png --panel=window
+play.start
+script.wait --frames=30
+play.stop
+script.wait --frames=10
+mode.select
+script.wait --frames=10
+script.wait --frames=30
+capture.screenshot --file=BuildBlockout/End.png --panel=window

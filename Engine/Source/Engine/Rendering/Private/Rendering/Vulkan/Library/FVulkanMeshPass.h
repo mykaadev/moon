@@ -23,6 +23,9 @@ public: // Functions
     /** What the shaders of the meshes get while they draw for Pass, culled with Cull */
     [[nodiscard]] static struct FMeshConstants MakeConstants(const FVulkanScenePass& Pass, const struct FCullConstants& Cull);
 
+    /** Adds to Accesses, of which there are Count, what drawing the meshes reads */
+    static void AddDrawAccesses(const FVulkanScenePass& Pass, TArrayView<struct FGpuAccess> Accesses, int32& Count);
+
 private:
     /** Draws the sky and the stars where no mesh is */
     static void RecordSky(FVulkanScenePass& Pass);

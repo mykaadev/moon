@@ -31,7 +31,7 @@ public: // Functions
     static void AddReadAccesses(const FVulkanScenePass& Pass, TArrayView<FGpuAccess> Accesses, int32& Count);
 
     /** Marks the pages that the finished picture shows, for the next frame */
-    static void Mark(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows);
+    static void Mark(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows, bool bMore);
 
 private: // Types
     /** Where the parts of the pages' memory start, in bytes */

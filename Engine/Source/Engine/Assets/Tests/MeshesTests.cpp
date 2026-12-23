@@ -66,13 +66,12 @@ public: // Functions
         return Vertex;
     }
 
-    /** A run of IndexCount indices from FirstIndex, at the level of detail Lod, in the part Part */
-    [[nodiscard]] static FMeshSection MakeSection(uint32 FirstIndex, uint32 IndexCount, int32 Lod = 0, int32 Part = -1)
+    /** A run of IndexCount indices from FirstIndex, in the part Part */
+    [[nodiscard]] static FMeshSection MakeSection(uint32 FirstIndex, uint32 IndexCount, int32 Part = -1)
     {
         FMeshSection Section;
         Section.FirstIndex = FirstIndex;
         Section.IndexCount = IndexCount;
-        Section.Lod = Lod;
         Section.Part = Part;
         return Section;
     }
@@ -161,16 +160,15 @@ TEST_CASE("A line meets a box where it enters it, at 0 from inside, and misses o
     CHECK(Inside.GetValue() == doctest::Approx(0.0f));
 }
 
-TEST_CASE(
-    "Only the full mesh is hit and makes the hull; simpler levels are left out, and their error is measured against it")
+TEST_CASE("Only the full mesh is hit and makes the hull; triangles in no section, as of simpler clusters, are left out")
 {
-    // A triangle at X = 10 for the full mesh, and the same one at X = 5 for a simpler level
+    // A triangle at X = 10 for the full mesh, and the same one at X = 5 in no section
     FMeshData Mesh;
     Mesh.Vertices = {FMeshesTest::MakeVertex(FVector(10.0f, -5.0f, -5.0f)), FMeshesTest::MakeVertex(FVector(10.0f, 5.0f, -5.0f)),
         FMeshesTest::MakeVertex(FVector(10.0f, 0.0f, 5.0f)), FMeshesTest::MakeVertex(FVector(5.0f, -5.0f, -5.0f)),
         FMeshesTest::MakeVertex(FVector(5.0f, 5.0f, -5.0f)), FMeshesTest::MakeVertex(FVector(5.0f, 0.0f, 5.0f))};
     Mesh.Indices = {0, 1, 2, 3, 4, 5};
-    Mesh.Sections = {FMeshesTest::MakeSection(0, 3), FMeshesTest::MakeSection(3, 3, 1)};
+    Mesh.Sections = {FMeshesTest::MakeSection(0, 3)};
     FMeshes::Finish(Mesh);
     const TOptional<float> Hit = FMeshes::Raycast(Mesh, FVector(0.0f, 0.0f, 0.0f), FVector(1.0f, 0.0f, 0.0f), 100.0f);
     REQUIRE(Hit.IsSet());
@@ -179,83 +177,22 @@ TEST_CASE(
     CHECK(FMeshes::GetFullTriangles(Mesh).Num() == 1);
     CHECK(Mesh.BoundsMin.X == doctest::Approx(10.0f));
 
-    // The simpler level lies 5 cm from the full mesh
-    REQUIRE(Mesh.LodErrors.Num() == 2);
-    CHECK(Mesh.LodErrors[0] == doctest::Approx(0.0f));
-    CHECK(Mesh.LodErrors[1] == doctest::Approx(5.0f));
-
-    // A simpler level on the full surface still counts the dropped spike, 20 cm away
-    FMeshData Spiked;
-    Spiked.Vertices = {FMeshesTest::MakeVertex(FVector(10.0f, -5.0f, -5.0f), FVector(-1.0f, 0.0f, 0.0f)),
-        FMeshesTest::MakeVertex(FVector(10.0f, 5.0f, -5.0f), FVector(-1.0f, 0.0f, 0.0f)),
-        FMeshesTest::MakeVertex(FVector(10.0f, 0.0f, 5.0f), FVector(-1.0f, 0.0f, 0.0f)),
-        FMeshesTest::MakeVertex(FVector(10.0f, -1.0f, -1.0f), FVector(-1.0f, 0.0f, 0.0f)),
-        FMeshesTest::MakeVertex(FVector(10.0f, 1.0f, -1.0f), FVector(-1.0f, 0.0f, 0.0f)),
-        FMeshesTest::MakeVertex(FVector(30.0f, 0.0f, 0.0f), FVector(1.0f, 0.0f, 0.0f))};
-    Spiked.Indices = {0, 1, 2, 3, 4, 5, 0, 1, 2};
-    Spiked.Sections = {FMeshesTest::MakeSection(0, 6), FMeshesTest::MakeSection(6, 3, 1)};
-    FMeshes::Finish(Spiked);
-    REQUIRE(Spiked.LodErrors.Num() == 2);
-    CHECK(Spiked.LodErrors[1] == doctest::Approx(20.0f));
-
-    // A corner past a cut edge is measured to the full mesh's nearest point
-    FMeshData Cut;
-    Cut.Vertices = {FMeshesTest::MakeVertex(FVector(0.0f, 0.0f, 0.0f)), FMeshesTest::MakeVertex(FVector(10.0f, 0.0f, 0.0f)),
-        FMeshesTest::MakeVertex(FVector(0.0f, 10.0f, 0.0f)), FMeshesTest::MakeVertex(FVector(-100.0f, -100.0f, -500.0f)),
-        FMeshesTest::MakeVertex(FVector(100.0f, -100.0f, -500.0f)), FMeshesTest::MakeVertex(FVector(0.0f, 100.0f, -500.0f)),
-        FMeshesTest::MakeVertex(FVector(10.0f, 10.0f, 0.0f))};
-    Cut.Indices = {0, 1, 2, 3, 4, 5, 0, 1, 6, 3, 4, 5};
-    Cut.Sections = {FMeshesTest::MakeSection(0, 6), FMeshesTest::MakeSection(6, 6, 1)};
-    FMeshes::Finish(Cut);
-    REQUIRE(Cut.LodErrors.Num() == 2);
-    CHECK(Cut.LodErrors[1] == doctest::Approx(FMath::Sqrt(50.0f)));
-
-    // A part's simpler level is measured against the part's own full level
-    FMeshData Parted;
-    Parted.Vertices = {FMeshesTest::MakeVertex(FVector(0.0f, 0.0f, 0.0f)), FMeshesTest::MakeVertex(FVector(10.0f, 0.0f, 0.0f)),
-        FMeshesTest::MakeVertex(FVector(0.0f, 10.0f, 0.0f)), FMeshesTest::MakeVertex(FVector(0.0f, 0.0f, 2.0f)),
-        FMeshesTest::MakeVertex(FVector(10.0f, 0.0f, 2.0f)), FMeshesTest::MakeVertex(FVector(0.0f, 10.0f, 2.0f))};
-    Parted.Indices = {0, 1, 2, 3, 4, 5};
-    FMeshPart Piece;
-    Piece.Node = 0;
-    Parted.Parts = {Piece};
-    Parted.Sections = {FMeshesTest::MakeSection(0, 3), FMeshesTest::MakeSection(0, 3, 1),
-        FMeshesTest::MakeSection(0, 3, 0, 0), FMeshesTest::MakeSection(3, 3, 1, 0)};
-    FMeshes::Finish(Parted);
-    REQUIRE(Parted.LodErrors.Num() == 2);
-    CHECK(Parted.LodErrors[1] == doctest::Approx(2.0f));
-
-    // A part missing from a simpler level vanishes there
-    FMeshData Dropped = Parted;
-    Dropped.LodErrors.Clear();
-    Dropped.Sections.Pop();
-    FMeshes::Finish(Dropped);
-    REQUIRE(Dropped.LodErrors.Num() == 2);
-    CHECK(Dropped.LodErrors[1] == doctest::Approx(FMath::Sqrt(200.0f)));
-
     // A mesh without its tree of boxes is not hit
     FMeshData Unfinished = Mesh;
     Unfinished.BvhNodes.Clear();
     CHECK_FALSE(FMeshes::Raycast(Unfinished, FVector(0.0f, 0.0f, 0.0f), FVector(1.0f, 0.0f, 0.0f), 100.0f).IsSet());
 }
 
-TEST_CASE("A level of detail without triangles leaves no gap: the levels after it draw one level sooner")
+TEST_CASE("A run of triangles without any, or past the end of the indices, has none to draw")
 {
-    // Levels 0 and 2 have a triangle each; level 1 has two broken runs
     FMeshData Mesh;
     Mesh.Vertices = {FMeshesTest::MakeVertex(FVector(0.0f, 0.0f, 0.0f)), FMeshesTest::MakeVertex(FVector(1.0f, 0.0f, 0.0f)),
         FMeshesTest::MakeVertex(FVector(0.0f, 1.0f, 0.0f))};
     Mesh.Indices = {0, 1, 2, 0, 1, 2};
-    Mesh.Sections = {FMeshesTest::MakeSection(0, 3), FMeshesTest::MakeSection(3, 0, 1),
-        FMeshesTest::MakeSection(3, 6, 1), FMeshesTest::MakeSection(3, 3, 2)};
+    Mesh.Sections = {FMeshesTest::MakeSection(0, 3), FMeshesTest::MakeSection(3, 0), FMeshesTest::MakeSection(3, 6)};
     CHECK(FMeshes::HasTriangles(Mesh, Mesh.Sections[0]));
     CHECK_FALSE(FMeshes::HasTriangles(Mesh, Mesh.Sections[1]));
     CHECK_FALSE(FMeshes::HasTriangles(Mesh, Mesh.Sections[2]));
-    const TArray<int32> Levels = FMeshes::GetDrawnLevels(Mesh);
-    REQUIRE(Levels.Num() == 2);
-    CHECK(Levels.Find(0) == 0);
-    CHECK(Levels.Find(2) == 1);
-    CHECK(Levels.Find(1) == IndexNone);
 }
 
 TEST_CASE("A node's place adds up the places of the nodes above it")

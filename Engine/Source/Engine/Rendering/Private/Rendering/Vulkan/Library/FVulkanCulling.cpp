@@ -150,6 +150,10 @@ void FVulkanCulling::Finish(FVulkanScenePass& Pass, const MInstanceScene& Instan
         State.SeenScene = Instances.GetSerial();
     }
     State.bSeenValid = bTwoPasses;
+    if (bDrew)
+    {
+        FVulkanClusters::CopyUsed(Pass);
+    }
 
     // The counts copied out, for the CPU to read once the frame is done
     FVulkanBuffer* const Counter = State.VisibleCounter.Get();
@@ -276,10 +280,10 @@ uint32 FVulkanCulling::GetPyramidLevels(VkExtent2D Size, uint32& OutLevelCount, 
 void FVulkanCulling::WriteViews(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows)
 {
     const FDrawScene& Scene = *Pass.Scene;
-    const FDetailView Detail = GetDetailView(Scene, Scene.LodError);
+    const FDetailView Detail = GetDetailView(Scene, Scene.DetailError);
     FCullView Camera;
-    Camera.LodBase = Detail.Base;
-    Camera.LodPerDistance = Detail.PerDistance;
+    Camera.DetailBase = Detail.Base;
+    Camera.DetailPerDistance = Detail.PerDistance;
     Camera.PlaneCount = 6;
 
     // Frozen culling keeps looking from where it froze
@@ -317,7 +321,7 @@ FCullView FVulkanCulling::MakeShadowView(const FVulkanShadowFrame& Shadows, int3
     View.FlagMask = MInstanceScene::FlagCastsShadows;
     View.FlagMatch = MInstanceScene::FlagCastsShadows;
     View.MinRadius = 0.5f * Texel;
-    View.LodBase = Shadows.CasterTexels * Texel;
+    View.DetailBase = Shadows.CasterTexels * Texel;
     View.Viewer = Shadows.Sun;
     View.ShadowLevel = static_cast<uint32>(1 + Level);
     return View;

@@ -29,6 +29,9 @@ public: // Functions
     [[nodiscard]] static TOptional<FMeshHit> TraceMeshes(
         class MEditor& Editor, MWorld& World, const FViewRay& Ray, TArrayView<const MEntity> Ignored, bool bWait);
 
+    /** What Ray meets first in the shown world for a tool, water left out: a mesh, or the plane at height 0 */
+    [[nodiscard]] static TOptional<struct FToolViewHit> FindToolHit(class MEditor& Editor, const FViewRay& Ray);
+
     /** Where something placed at Pixel in World lands: on a mesh, else the ground, else the plane */
     [[nodiscard]] static FVector FindPlacePoint(const FViewportData& Data, class MEditor& Editor, MWorld& World, FVector2 Pixel);
 

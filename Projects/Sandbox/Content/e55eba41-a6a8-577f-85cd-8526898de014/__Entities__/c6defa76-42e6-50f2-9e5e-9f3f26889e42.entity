@@ -1,0 +1,9 @@
+[Object]
+Id = "c6defa76-42e6-50f2-9e5e-9f3f26889e42"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "A brush paints an image made in code while you watch. The terrain and the ball show the same image."

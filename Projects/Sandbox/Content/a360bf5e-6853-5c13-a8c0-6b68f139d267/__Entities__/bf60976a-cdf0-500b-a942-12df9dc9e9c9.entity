@@ -1,0 +1,12 @@
+[Object]
+Id = "bf60976a-cdf0-500b-a942-12df9dc9e9c9"
+Name = "Frosted Pane"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-80, 300, 100.0]
+Local.Scale = [0.06, 2.2, 2.2]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "046a5840-63d5-5ba9-aafc-ea60c2eccc6a"

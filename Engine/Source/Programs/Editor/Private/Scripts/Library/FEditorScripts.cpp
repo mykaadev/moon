@@ -180,7 +180,7 @@ void FEditorScripts::RegisterExpect(MEditorTool& Tool, MEditor& Editor)
     Inputs.Add(FCommandInput::MakeOptional("playing", "bool", "Expect the game or a simulation playing; with --missing, stopped"));
     Inputs.Add(FCommandInput::MakeOptional("action", "text", "While playing: an input action of the game that fires in this frame, such as Fire"));
     Inputs.Add(FCommandInput::MakeOptional("sound", "bool", "Expect a sound playing; with --missing, none"));
-    Inputs.Add(FCommandInput::MakeOptional("drawing", "text", "Debug drawing or a view mode that is on, such as lights or lod"));
+    Inputs.Add(FCommandInput::MakeOptional("drawing", "text", "Debug drawing or a view mode that is on, such as lights or clusters"));
     Inputs.Add(FCommandInput::MakeOptional("vsync", "bool", "Expect frames to wait for the display; with --missing, not"));
     Inputs.Add(FCommandInput::MakeOptional("section", "text",
         "A section of Project Settings as Group/Name, such as Project/Rendering; with --index, at that place"));
@@ -360,6 +360,13 @@ TResult<FCommandResult> FEditorScripts::RunMouse(MEditor& Editor, const MCommand
         return MakeError("--do takes left, right, middle, double, down, up or move, not '{}'.", What);
     }
     UI.AddMousePosition(Place);
+
+    // While the view holds the mouse to turn or move, only the way it went counts
+    if (Window.IsHoldingMouse())
+    {
+        Window.QueueMouseMotion(Place - GetData(Editor).MousePlace);
+    }
+    GetData(Editor).MousePlace = Place;
     for (int32 Index = 0; Index < Clicks; ++Index)
     {
         Window.QueueMouseButton(Button, true);
@@ -368,6 +375,7 @@ TResult<FCommandResult> FEditorScripts::RunMouse(MEditor& Editor, const MCommand
     if (What == "down" || What == "up")
     {
         Window.QueueMouseButton(Button, What == "down");
+        GetData(Editor).bMouseHeld = What == "down";
     }
     return FCommandResult(FString::Format("Mouse {} at {:.0f}, {:.0f}.", What, Place.X, Place.Y));
 }
@@ -716,7 +724,7 @@ void FEditorScripts::Update(MEditor& Editor)
 
     // Each line runs on a scene that is all there, as a person sees it
     const FString& Line = Data.Lines[Data.NextLine];
-    if (Editor.GetApplication().IsLoading())
+    if (Editor.GetApplication().IsLoading() && !Data.bMouseHeld)
     {
         if (!HasWaited(Data, MaxLoadSeconds))
         {

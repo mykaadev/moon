@@ -2,13 +2,13 @@
 # that the user picked, and come back when the view is freed or the game stops
 scene.open --scene=Scenes/Rendering/LightReference
 script.wait --frames=3
-show lod
+show clusterlevels
 script.expect --drawing=lights
-script.expect --drawing=lod
+script.expect --drawing=clusterlevels
 play.start
 script.wait --frames=3
 script.expect --drawing=lights --missing
-script.expect --drawing=lod --missing
+script.expect --drawing=clusterlevels --missing
 script.expect --drawing=lit
 # What is turned on in the game shows there
 show colliders
@@ -18,7 +18,7 @@ script.expect --drawing=colliders
 script.key F8
 script.wait --frames=3
 script.expect --drawing=lights
-script.expect --drawing=lod
+script.expect --drawing=clusterlevels
 script.expect --drawing=colliders --missing
 script.key F8
 script.wait --frames=3
@@ -27,7 +27,7 @@ script.expect --drawing=lights --missing
 play.stop
 script.wait --frames=3
 script.expect --drawing=lights
-script.expect --drawing=lod
+script.expect --drawing=clusterlevels
 script.expect --drawing=colliders --missing
 # The next game starts with nothing on again
 play.start

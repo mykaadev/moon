@@ -1,0 +1,8 @@
+# An image made in code and painted for a second, as the color map of a terrain and of a ball: a light path on dark ground
+[Golden]
+Scene = "e55eba41-a6a8-577f-85cd-8526898de014"
+Frames = 60
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

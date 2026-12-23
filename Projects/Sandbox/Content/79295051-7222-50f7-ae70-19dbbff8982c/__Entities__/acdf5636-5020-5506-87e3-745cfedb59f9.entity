@@ -1,0 +1,9 @@
+[Object]
+Id = "acdf5636-5020-5506-87e3-745cfedb59f9"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "A tunnel through a hill, a cave with an opening in its slope, an arch of rock and a cellar with straight walls. Each is an entity under the terrain: move one, or switch it off, and the ground closes again."

@@ -1,0 +1,8 @@
+[Asset]
+Id = "046a5840-63d5-5ba9-aafc-ea60c2eccc6a"
+Type = "Material"
+#~ data
+[Material]
+Kind = "Glass"
+Roughness = 0.6
+Opacity = 0.55

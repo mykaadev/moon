@@ -3,8 +3,8 @@
 #include "Assets/MAssetLoader.h"
 #include "Jobs/MJobSystem.h"
 #include "Meshes/Data/FMeshData.h"
+#include "Meshes/Library/FMeshClusters.h"
 #include "Noise/Library/FNoise.h"
-#include "Partition/Library/FMeshClusters.h"
 #include "World/MSession.h"
 
 void MRockMaker::Initialize(MSession& Session)

@@ -2,13 +2,14 @@
 
 #include "Assets/AssetsTypes.h"
 #include "Assets/Data/FAssetSettings.h"
+#include "Assets/Data/FImageChange.h"
 #include "CoreMinimal.h"
 #include "Images/Data/FGrayImage.h"
 #include "Images/Data/FImage.h"
 #include "Jobs/JobsTypes.h"
 #include "Meshes/Data/FMeshData.h"
 
-// Reads mesh and height map CPU data once each on workers and shares it; main thread only
+// Reads mesh and height map CPU data once each and shares it, and keeps data made in code; main thread only
 class MAssetLoader final
 {
 public: // Functions
@@ -27,7 +28,8 @@ public: // Functions
     /** Gets the mesh Id, waiting for or doing its read when needed */
     [[nodiscard]] TResult<TSharedPtr<const FMeshData>> LoadMeshData(FAssetId Id, bool bWithImages = false);
 
-    /** Makes Data, built in code, the mesh Id; it has no images and only Release forgets it */
+    /** Makes Data, built in code, the mesh Id; it has no images and only Release forgets it.
+     * Drawing cuts it into clusters: for a large one, call FMeshClusters::Cut on a worker first */
     void AddMeshData(FAssetId Id, FMeshData Data);
 
     /** The heights of the image Id, read now the first time. Fails, each time, when it cannot be read */
@@ -35,6 +37,18 @@ public: // Functions
 
     /** Makes Image, made in code, the height map Id */
     void AddHeightMap(FAssetId Id, FGrayImage Image);
+
+    /** Makes Image, RGBA8 pixels of one size made in code, the image Id; again with the same size, changes all pixels */
+    TResult<void> AddImage(FAssetId Id, FImage Image);
+
+    /** Writes Part into the image made in code Id, from the pixel X, Y; what lies outside is left out */
+    TResult<void> ChangeImage(FAssetId Id, const FImage& Part, int32 X, int32 Y);
+
+    /** The image made in code Id, until the next one is added or released; null when there is none */
+    [[nodiscard]] const FImage* FindImage(FAssetId Id) const;
+
+    /** What changed in the images made in code since the last call, handed over once */
+    [[nodiscard]] TArray<FImageChange> TakeImageChanges();
 
     /** Counts one more holder of Id; worlds that make the same data share it this way */
     void Acquire(FAssetId Id);
@@ -45,8 +59,8 @@ public: // Functions
     /** The ids that Release forgot since the last call, handed over once */
     [[nodiscard]] TArray<FAssetId> TakeRemoved();
 
-    /** The meshes with Selene on that were read without clusters since the last call, handed over once */
-    [[nodiscard]] TArray<FAssetId> TakeUncut();
+    /** The meshes read since the last call whose cooked file is missing or old, handed over once */
+    [[nodiscard]] TArray<FAssetId> TakeUncooked();
 
     /** Hands over the mesh Id's images once; unset while being read or when the read failed */
     [[nodiscard]] TOptional<TArray<FImage>> TakeImages(FAssetId Id);
@@ -111,12 +125,26 @@ private:
         bool bMadeInCode = false;
     };
 
+    /** An image made in code */
+    struct FImageEntry final
+    {
+        /** The pixels of its full size */
+        FImage Image;
+
+        /** What changed since the changes were taken */
+        FImageChange Change;
+    };
+
+    /** Notes that Area of Entry changed */
+    static void NoteChange(FImageEntry& Entry, const FImageArea& Area);
+
     /** Starts the read of mesh Id into Entry on a worker */
     void StartRead(FAssetId Id, FMeshEntry& Entry, bool bData, bool bImages);
 
     /** Fills Read from the cooked data in CookedDirectory if given, then from the source File */
     static void ReadOnWorker(
-        struct FMeshRead& Read, FStringView File, FStringView CookedDirectory, const FMeshData* Earlier);
+        struct FMeshRead& Read, FStringView File, FStringView CookedDirectory, const FMeshData* Earlier,
+        class MJobSystem* Workers);
 
     /** Fills Read from the data cooked for File in Directory when it matches File as it is now */
     static void ReadCooked(struct FMeshRead& Read, FStringView File, FStringView Directory);
@@ -137,6 +165,9 @@ private: // Variables
     /** The height maps asked for, by asset */
     TMap<FAssetId, FHeightMapEntry> HeightMaps;
 
+    /** The images made in code, by asset */
+    TMap<FAssetId, FImageEntry> CodeImages;
+
     /** How many reads took everything from cooked data */
     int32 CookedHits = 0;
 
@@ -152,8 +183,8 @@ private: // Variables
     /** The ids made in code that were removed, until they are taken */
     TArray<FAssetId> Removed;
 
-    /** The meshes with Selene on whose clusters are not cooked, until they are taken */
-    TArray<FAssetId> Uncut;
+    /** The meshes whose cooked file is missing or old, until they are taken */
+    TArray<FAssetId> Uncooked;
 
     /** How many times a mesh got new data */
     uint32 MeshReads = 0;

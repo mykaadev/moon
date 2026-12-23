@@ -27,6 +27,9 @@ public: // Functions
     MStaticMesh(const MStaticMesh&) = delete;
     MStaticMesh& operator=(const MStaticMesh&) = delete;
 
+    /** True when it has triangles and all of them are water */
+    [[nodiscard]] bool IsWater() const;
+
     /** The corner of the box around the mesh with the smallest coordinates, in centimeters */
     [[nodiscard]] FVector GetBoundsMin() const { return BoundsMin; }
 
@@ -36,9 +39,6 @@ public: // Functions
     /** How many triangles its full detail has */
     [[nodiscard]] int32 GetTriangleCount() const { return TriangleCount; }
 
-    /** How many levels of detail it has, the full mesh included */
-    [[nodiscard]] int32 GetLodCount() const { return LodCount; }
-
     /** The lamps inside it, in its own space */
     [[nodiscard]] TArrayView<const FMeshLight> GetLights() const { return Lights; }
 
@@ -47,10 +47,6 @@ public: // Functions
 
     /** The part whose key is Key among its parts, or -1 */
     [[nodiscard]] int32 FindPart(uint64 Key) const;
-
-public: // Variables
-    /** The most levels of detail a mesh draws, the full mesh included */
-    static constexpr int32 MostLods = 8;
 
 private: // Types
     /** A run of triangles and the material it is drawn with */
@@ -63,11 +59,11 @@ private: // Types
         /** Its material's slot in the GPU's material buffer */
         uint32 Material = 0;
 
-        /** Its level of detail: 0 for the full mesh */
-        int32 Lod = 0;
-
         /** True when its material cuts out pixels below an alpha cutoff */
         bool bMasked = false;
+
+        /** What its material is made of */
+        EMaterialKind Kind = EMaterialKind::Solid;
 
         /** True when its material shows both sides of each triangle */
         bool bTwoSided = true;
@@ -75,11 +71,11 @@ private: // Types
         /** The part it belongs to among the mesh's, or -1 for the body */
         int32 Part = -1;
 
-        /** Its clusters among the mesh's; none when it always draws whole */
+        /** Its clusters among the mesh's */
         int32 FirstCluster = 0;
         int32 ClusterCount = 0;
 
-        /** How many of them the full mesh has, the most that one view can show */
+        /** How many of them are the finest, the most that one view can show */
         int32 MostShown = 0;
 
         /** Its groups of clusters among the mesh's, and its first block of clusters */
@@ -91,7 +87,7 @@ private: // Types
         FVector DetailCenter;
         float DetailRadius = 0.0f;
 
-        /** True when it closes a solid with the others of its part and level */
+        /** True when it closes a solid with the others of its part */
         bool bClosed = false;
     };
 
@@ -107,9 +103,6 @@ private:
 private: // Variables
     /** The store that gives its space back */
     class MVulkanAssetStore* Store = nullptr;
-
-    /** True when its clusters hold every level of detail, so that levels made by hand are left out with them */
-    bool bClusterLevels = false;
 
     /** Where its corners and indices lie among the GPU's mesh pages */
     TUniquePtr<struct FMeshRange> Range;
@@ -138,12 +131,6 @@ private: // Variables
 
     /** How many triangles its full detail has */
     int32 TriangleCount = 0;
-
-    /** How many levels of detail it has */
-    int32 LodCount = 1;
-
-    /** How far each level of detail strays from the full mesh, in centimeters */
-    TArray<float> LodErrors;
 };
 
 // A reference to a mesh holds a Mesh asset

@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "Meshes/Data/FDetailView.h"
 
-// Picks levels of detail by how far they stray, as every view of the engine does: meshes, clusters and shadows
+// Picks detail by how far it strays from the full mesh, as every view of the engine does
 class FMeshDetail final
 {
 public: // Functions

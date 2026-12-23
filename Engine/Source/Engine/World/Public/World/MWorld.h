@@ -114,6 +114,9 @@ public: // Functions
     /** Runs a frame of an Edit world between edits; behaviors do not run */
     void EditUpdate(float DeltaTime);
 
+    /** How many seconds of frames the world ran, which waves and other pictures that move by themselves go by */
+    [[nodiscard]] double GetTime() const { return Time; }
+
     /** The active camera with the highest priority, or an invalid handle */
     [[nodiscard]] MEntity FindViewCamera();
 
@@ -410,6 +413,9 @@ private: // Variables
     /** How far this frame's picture is from the step before, 0, to the last step, 1 */
     float DrawnBlend = 1.0f;
 
+    /** How many seconds of frames it ran */
+    double Time = 0.0;
+
     /** True during FixedUpdate and Update, when destruction waits */
     bool bStepping = false;
 
@@ -540,9 +546,13 @@ SubsystemType& MWorld::AddSubsystem(ETickGroup Group, ArgumentTypes&&... Argumen
 template <typename SubsystemType>
 SubsystemType* MWorld::FindSubsystem() const
 {
-    if (const FSubsystemEntry* const Entry = FindOwnSubsystem(&SubsystemTypeKey<SubsystemType>))
+    // A session also holds services that are no subsystems, such as the asset loader; a world has none of its own
+    if constexpr (TIsDerivedFrom<SubsystemType, MSubsystem>)
     {
-        return static_cast<SubsystemType*>(Entry->Subsystem.Get());
+        if (const FSubsystemEntry* const Entry = FindOwnSubsystem(&SubsystemTypeKey<SubsystemType>))
+        {
+            return static_cast<SubsystemType*>(Entry->Subsystem.Get());
+        }
     }
     const MSession* const Running = GetRunSession();
     return Running != nullptr ? Running->FindSubsystem<SubsystemType>() : nullptr;

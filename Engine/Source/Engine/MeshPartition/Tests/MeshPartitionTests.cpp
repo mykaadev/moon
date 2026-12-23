@@ -4,6 +4,7 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Jobs/MJobSystem.h"
+#include "Meshes/Library/FMeshClusters.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Partition/MMeshPartition.h"
 
@@ -39,28 +40,13 @@ public: // Functions
     /** Makes a box, as large as its piece's number plus Size */
     [[nodiscard]] static FPieceBuild MakeBoxes(float Size)
     {
-        return [Size](int32 Piece, int32) { return FMeshes::MakeBox(Size + static_cast<float>(Piece)); };
+        return [Size](int32 Piece) { return FMeshes::MakeBox(Size + static_cast<float>(Piece)); };
     }
 
-    /** Makes a box that has three levels of detail, which stray 0, 1 and 4 centimeters */
-    [[nodiscard]] static FPieceBuild MakeLevels()
+    /** Makes a ball that is lumpy enough to have simpler copies */
+    [[nodiscard]] static FPieceBuild MakeBalls()
     {
-        return [](int32, int32 FirstLevel)
-        {
-            static constexpr float Errors[] = {0.0f, 1.0f, 4.0f};
-            FMeshData Box = FMeshes::MakeBox(100.0f);
-            const FMeshSection Full = Box.Sections[0];
-            Box.Sections.Clear();
-            Box.LodErrors.Clear();
-            for (int32 Level = FirstLevel; Level < 3; ++Level)
-            {
-                FMeshSection Section = Full;
-                Section.Lod = Level - FirstLevel;
-                Box.Sections.Add(Section);
-                Box.LodErrors.Add(Errors[Level]);
-            }
-            return Box;
-        };
+        return [](int32) { return FMeshes::MakeBall(100.0f); };
     }
 
     /** How large the shown mesh of piece Index is */
@@ -154,30 +140,53 @@ TEST_CASE("On workers, a piece keeps its old mesh until the new one is ready, an
     CHECK(Partition.GetBuildCount() <= 60);
 }
 
-TEST_CASE("Each piece keeps only the levels that its views can show")
+TEST_CASE("A piece to draw is cut into clusters, and one to collide with is left as it is")
+{
+    const MMeshPartitionTest Test;
+    for (const EPieceUse Use : {EPieceUse::Draw, EPieceUse::Collide})
+    {
+        MMeshPartition Partition(nullptr, *Test.Loader, Use);
+        Partition.SetPieces(MMeshPartitionTest::MakePieces({static_cast<uint64>(Use) + 70}), MMeshPartitionTest::MakeBalls());
+        (void)Partition.Update();
+        CHECK(Test.Loader->FindMeshData(Partition.GetMesh(0))->Clusters.IsEmpty() == (Use == EPieceUse::Collide));
+    }
+}
+
+TEST_CASE("Each piece keeps only the clusters that its views can show")
 {
     const MMeshPartitionTest Test;
     MMeshPartition Partition(nullptr, *Test.Loader);
     TArray<FMeshPiece> Pieces = MMeshPartitionTest::MakePieces({1, 2, 3});
     Pieces[1].Origin = FVector(2000.0f, 0.0f, 0.0f);
-    Pieces[2].Origin = FVector(90000.0f, 0.0f, 0.0f);
+    Pieces[2].Origin = FVector(900000.0f, 0.0f, 0.0f);
     const auto LookFrom = [&Partition](float X)
     {
         // A pixel covers a centimeter 1000 centimeters away
         Partition.SetViews({FDetailView::Perspective(FVector(X, 0.0f, 0.0f), 0.001f, 1.0f)});
         return Partition.Update();
     };
-    Partition.SetPieces(Pieces, MMeshPartitionTest::MakeLevels());
+    FMeshData Whole = FMeshes::MakeBall(100.0f);
+    FMeshClusters::Cut(Whole, nullptr, true);
+    const int32 Last = FMeshClusters::GetLevelErrors(Whole).Num() - 1;
+    REQUIRE(Last > 1);
+    const auto CountClusters = [&](int32 Index)
+    {
+        return Test.Loader->FindMeshData(Partition.GetMesh(Index))->Clusters.Num();
+    };
+    Partition.SetPieces(Pieces, MMeshPartitionTest::MakeBalls());
     CHECK(LookFrom(0.0f).Num() == 3);
     CHECK(Partition.GetFirstLevel(0) == 0);
-    CHECK(Partition.GetFirstLevel(1) == 1);
-    CHECK(Partition.GetFirstLevel(2) == 2);
-    CHECK(Test.Loader->FindMeshData(Partition.GetMesh(2))->Sections.Num() == 1);
+    CHECK(Partition.GetFirstLevel(1) > 0);
+    CHECK(Partition.GetFirstLevel(1) < Last);
+    CHECK(Partition.GetFirstLevel(2) == Last);
+    CHECK(CountClusters(0) == Whole.Clusters.Num());
+    CHECK(CountClusters(1) < CountClusters(0));
+    CHECK(CountClusters(2) < CountClusters(1));
     CHECK_FALSE(Partition.IsBuilding());
     CHECK(LookFrom(0.0f).IsEmpty());
 
     // Coming near brings the detail back, and with two views the nearest counts
-    CHECK(LookFrom(90000.0f).Num() == 3);
+    CHECK(LookFrom(900000.0f).Num() == 3);
     CHECK(Partition.GetFirstLevel(2) == 0);
     Partition.SetViews({FDetailView::Perspective(FVector::Zero(), 0.001f, 1.0f),
         FDetailView::Perspective(Pieces[2].Origin, 0.001f, 1.0f)});
@@ -188,14 +197,40 @@ TEST_CASE("Each piece keeps only the levels that its views can show")
     // A piece that changes starts from its full mesh, and nothing looking keeps all of it
     (void)LookFrom(0.0f);
     Pieces[2].Key = 33;
-    Partition.SetPieces(Pieces, MMeshPartitionTest::MakeLevels());
+    Partition.SetPieces(Pieces, MMeshPartitionTest::MakeBalls());
     CHECK(Partition.GetFirstLevel(2) == 0);
     (void)Partition.Update();
-    CHECK(Partition.GetFirstLevel(2) == 2);
+    CHECK(Partition.GetFirstLevel(2) == Last);
     Partition.SetViews({});
     (void)Partition.Update();
     CHECK(Partition.GetFirstLevel(2) == 0);
+    CHECK(CountClusters(2) == Whole.Clusters.Num());
+}
 
-    // Even levels that do not stray at all stay when nothing looks
-    CHECK(Test.Loader->FindMeshData(Partition.GetMesh(2))->Sections.Num() == 3);
+TEST_CASE("Other materials reach every piece without building its mesh again")
+{
+    const MMeshPartitionTest Test;
+    MMeshPartition Partition(nullptr, *Test.Loader);
+    const TArray<FMeshPiece> Pieces = MMeshPartitionTest::MakePieces({1, 2});
+    const auto Show = [&](float Roughness, uint64 Key)
+    {
+        FMeshMaterial Material;
+        Material.Roughness = Roughness;
+        Partition.SetMaterials({Material}, Key);
+        Partition.SetPieces(Pieces, MMeshPartitionTest::MakeBalls());
+        return Partition.Update().Num();
+    };
+    CHECK(Show(0.25f, 5) == 2);
+    CHECK(Partition.GetBuildCount() == 2);
+    const FAssetId Before = Partition.GetMesh(0);
+    const int32 Clusters = Test.Loader->FindMeshData(Before)->Clusters.Num();
+    CHECK(Test.Loader->FindMeshData(Before)->Materials[0].Roughness == 0.25f);
+
+    CHECK(Show(0.75f, 6) == 2);
+    CHECK(Partition.GetBuildCount() == 2);
+    CHECK(Partition.GetMesh(0) != Before);
+    CHECK_FALSE(Test.Loader->FindMeshData(Before).IsValid());
+    CHECK(Test.Loader->FindMeshData(Partition.GetMesh(0))->Materials[0].Roughness == 0.75f);
+    CHECK(Test.Loader->FindMeshData(Partition.GetMesh(0))->Clusters.Num() == Clusters);
+    CHECK(Show(0.75f, 6) == 0);
 }
