@@ -39,6 +39,9 @@ public: // Functions
     /** Replaces the file's contents with Text via a temporary file */
     static TResult<void> WriteTextFile(FStringView Path, FStringView Text);
 
+    /** Adds Text at the end of the file, and makes the file when it does not exist; a crash can leave a part of Text */
+    static TResult<void> AppendTextFile(FStringView Path, FStringView Text);
+
     /** Replaces the contents of the file with Bytes, through a temporary file as WriteTextFile does */
     static TResult<void> WriteBinaryFile(FStringView Path, TArrayView<const uint8> Bytes);
 

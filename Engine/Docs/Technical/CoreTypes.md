@@ -253,6 +253,7 @@ const TResult<void> Written = FFileSystem::WriteTextFile(Path, "Hello");
 | Function of `FFileSystem` | Effect |
 | --- | --- |
 | `ReadTextFile`, `WriteTextFile` | Read or write text |
+| `AppendTextFile` | Add text at the end of a file |
 | `ReadTextFiles(Paths, Jobs)` | Read many files on the worker threads |
 | `GetChangeStamps(Paths, Jobs)` | Find out which of many files changed, without reading them |
 | `ReadBinaryFile`, `WriteBinaryFile` | Read or write bytes |

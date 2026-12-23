@@ -132,6 +132,16 @@ TEST_CASE("FFileSystem writes a file into a folder it creates")
     CHECK(FFileSystem::ReadTextFile(File).GetValue() == FString("made"));
 }
 
+TEST_CASE("FFileSystem adds text at the end of a file")
+{
+    const MTemporaryDirectory Temporary;
+    const FString File = FPath::Combine(Temporary.GetPath(), "Added.txt");
+    REQUIRE(FFileSystem::AppendTextFile(File, "one\n").IsOk());
+    REQUIRE(FFileSystem::AppendTextFile(File, "two ✓\n").IsOk());
+    CHECK(FFileSystem::ReadTextFile(File).GetValue() == "one\ntwo ✓\n");
+    CHECK(FFileSystem::AppendTextFile(FPath::Combine(Temporary.GetPath(), "Missing/Added.txt"), "one").IsError());
+}
+
 /** Makes Link lead to the folder Target, as a junction on Windows, which needs no rights */
 static void MakeLink(const FString& Target, const FString& Link)
 {

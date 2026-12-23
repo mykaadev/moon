@@ -110,6 +110,58 @@ TEST_CASE("A move that a crash cuts off at any point is taken back at the next s
     }
 }
 
+/** The record of the asset file change that is under way */
+static FString GetRecord(const MAuthoringTestProject& Project)
+{
+    return FPath::Combine(Project.Directory, "Saved/AssetChange.toml");
+}
+
+TEST_CASE("Moves that are written down one by one are all taken back, also when a crash cuts off the last one")
+{
+    MAuthoringTestProject Project;
+    const FAssetId First = WriteData(Project, "First.asset");
+    const FAssetId Second = WriteData(Project, "Second.asset");
+    const TArray<FAssetMove> Moves = {MakeMove(Project, "First.asset", "To/First.asset", EAssetMoveType::File)};
+    REQUIRE(FAssetChangeFile::Write(Project.Content, Moves).IsOk());
+    const int32 FirstLength = FFileSystem::ReadTextFile(GetRecord(Project)).GetValue().Len();
+    REQUIRE(FAssetChangeFile::Append(
+        Project.Content, MakeMove(Project, "Second.asset", "To/Second.asset", EAssetMoveType::File)).IsOk());
+    const FString Record = FFileSystem::ReadTextFile(GetRecord(Project)).GetValue();
+    MoveInContent(Project, "First.asset", "To/First.asset");
+    MoveInContent(Project, "Second.asset", "To/Second.asset");
+    Restart(Project);
+    CHECK(GetPlace(Project, First) == "First.asset");
+    CHECK(GetPlace(Project, Second) == "Second.asset");
+
+    // A move is made only after the whole of its record is written
+    for (int32 Length = FirstLength; Length < Record.Len(); ++Length)
+    {
+        CAPTURE(Length);
+        REQUIRE(FFileSystem::WriteTextFile(GetRecord(Project), Record.Left(Length)).IsOk());
+        MoveInContent(Project, "First.asset", "To/First.asset");
+        REQUIRE(FAssetChangeFile::TakeBack(Project.Content).IsOk());
+        CHECK(FFileSystem::IsFile(FPath::Combine(Project.Content, "First.asset")));
+        CHECK_FALSE(FFileSystem::Exists(GetRecord(Project)));
+    }
+}
+
+TEST_CASE("The record that an editor of before left is taken back, and one that is not whole is told")
+{
+    MAuthoringTestProject Project;
+    const FAssetId First = WriteData(Project, "First.asset");
+    const FAssetId Second = WriteData(Project, "Second.asset");
+    const FString Before = "[Change]\nBefore = [\"Content/First.asset\", \"Content/Second.asset\"]\n";
+    REQUIRE(FFileSystem::WriteTextFile(GetRecord(Project),
+        FString::Format("{}After = [\"Content/To/First.asset\", \"Content/To/Second.asset\"]\nTypes = [\"File\", \"File\"]\n", Before)).IsOk());
+    MoveInContent(Project, "First.asset", "To/First.asset");
+    MoveInContent(Project, "Second.asset", "To/Second.asset");
+    Restart(Project);
+    CHECK(GetPlace(Project, First) == "First.asset");
+    CHECK(GetPlace(Project, Second) == "Second.asset");
+    REQUIRE(FFileSystem::WriteTextFile(GetRecord(Project), Before).IsOk());
+    CHECK(FAssetChangeFile::TakeBack(Project.Content).IsError());
+}
+
 TEST_CASE("A prefab whose new name a crash cuts off keeps its name and its id")
 {
     for (int32 Cut = 0; Cut <= 1; ++Cut)

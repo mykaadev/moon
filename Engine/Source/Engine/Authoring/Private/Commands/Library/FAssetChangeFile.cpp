@@ -9,7 +9,21 @@
 /** The names of EAssetMoveType in the file, by its values */
 static constexpr FStringView TypeNames[] = {"File", "Folder"};
 
+/** Ends each record, so one that a crash cut off is told from a whole one */
+static constexpr FStringView RecordEnd = "\n\n";
+
 TResult<void> FAssetChangeFile::Write(FStringView ContentDirectory, TArrayView<const FAssetMove> Moves)
+{
+    return FFileSystem::WriteTextFile(GetFile(ContentDirectory), MakeRecord(ContentDirectory, Moves));
+}
+
+TResult<void> FAssetChangeFile::Append(FStringView ContentDirectory, const FAssetMove& Move)
+{
+    return FFileSystem::AppendTextFile(
+        GetFile(ContentDirectory), MakeRecord(ContentDirectory, TArrayView<const FAssetMove>(&Move, 1)));
+}
+
+FString FAssetChangeFile::MakeRecord(FStringView ContentDirectory, TArrayView<const FAssetMove> Moves)
 {
     // The paths start at the project, so a moved project still gets its files back
     const FString Project = FString::Format("{}/", FPath::GetDirectory(FPath::Normalize(ContentDirectory)));
@@ -24,11 +38,11 @@ TResult<void> FAssetChangeFile::Write(FStringView ContentDirectory, TArrayView<c
         After.Add(To.StartsWith(Project) ? To.Mid(Project.Len()) : To);
         Types.Add(FString(TypeNames[static_cast<int32>(Move.Type)]));
     }
-    FString Text = FTomlWriter::Table("Change", true);
+    FString Text = "[[Change]]\n";
     Text += FTomlWriter::Line("Before", FTomlWriter::Strings(Before));
     Text += FTomlWriter::Line("After", FTomlWriter::Strings(After));
-    Text += FTomlWriter::Line("Types", FTomlWriter::Strings(Types));
-    return FFileSystem::WriteTextFile(GetFile(ContentDirectory), Text);
+    Text += FString::Format("Types = {}{}", FTomlWriter::Strings(Types), RecordEnd);
+    return Text;
 }
 
 TResult<void> FAssetChangeFile::Clear(FStringView ContentDirectory)
@@ -104,12 +118,25 @@ FString FAssetChangeFile::GetFile(FStringView ContentDirectory)
 
 TResult<TArray<FAssetMove>> FAssetChangeFile::Read(FStringView File, FStringView Project)
 {
-    const TResult<FTomlNode> Root = FTomlNode::ReadFile(File);
+    const TResult<FString> Text = FFileSystem::ReadTextFile(File);
+    ENGINE_RETURN_IF_ERROR(Text);
+
+    // The move of a record that was cut off was never made, as each is made after its record
+    const int32 End = Text->FindLast(RecordEnd);
+    const TResult<FTomlNode> Root = FTomlNode::Parse(End == IndexNone ? Text->View() : Text->View().Left(End + 1), File);
     ENGINE_RETURN_IF_ERROR(Root);
-    const FTomlNode Change = (*Root)["Change"];
-    const TArray<FString> Before = Change["Before"].GetStrings();
-    const TArray<FString> After = Change["After"].GetStrings();
-    const TArray<FString> Types = Change["Types"].GetStrings();
+
+    // Editors before this one wrote a single record, as a table of its own
+    const FTomlNode Changes = (*Root)["Change"];
+    TArray<FString> Before;
+    TArray<FString> After;
+    TArray<FString> Types;
+    for (const FTomlNode& Change : Changes.IsTable() ? TArray<FTomlNode>({Changes}) : Changes.GetItems())
+    {
+        Before.Append(Change["Before"].GetStrings());
+        After.Append(Change["After"].GetStrings());
+        Types.Append(Change["Types"].GetStrings());
+    }
     if (Before.Num() != After.Num() || Before.Num() != Types.Num())
     {
         return MakeError("'{}' does not name each move whole. Delete it when the project's assets are as you want them.", File);

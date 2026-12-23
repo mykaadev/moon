@@ -189,6 +189,22 @@ TResult<void> FFileSystem::WriteTextFile(FStringView Path, FStringView Text)
     return {};
 }
 
+TResult<void> FFileSystem::AppendTextFile(FStringView Path, FStringView Text)
+{
+    std::ofstream File(FStdPathConversion::ToStdPath(Path), std::ios::binary | std::ios::app);
+    if (!File)
+    {
+        return MakeError("Cannot open '{}' for writing. Make sure that its directory exists and is writable.", Path);
+    }
+    File.write(Text.GetData(), Text.Len());
+    File.flush();
+    if (!File)
+    {
+        return MakeError("Cannot write '{}'.", Path);
+    }
+    return {};
+}
+
 TResult<void> FFileSystem::WriteBinaryFile(FStringView Path, TArrayView<const uint8> Bytes)
 {
     // The text writer writes its bytes as they are

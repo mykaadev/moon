@@ -12,6 +12,9 @@ public: // Functions
     /** Writes that Moves are being made in the project of ContentDirectory */
     [[nodiscard]] static TResult<void> Write(FStringView ContentDirectory, TArrayView<const FAssetMove> Moves);
 
+    /** Adds that Move is being made to what Write wrote, which costs the same however many moves there are */
+    [[nodiscard]] static TResult<void> Append(FStringView ContentDirectory, const FAssetMove& Move);
+
     /** The change is complete, so nothing has to be taken back */
     static TResult<void> Clear(FStringView ContentDirectory);
 
@@ -32,6 +35,9 @@ public: // Functions
 private: // Functions
     /** Where the change is written */
     [[nodiscard]] static FString GetFile(FStringView ContentDirectory);
+
+    /** Moves as one record of the file */
+    [[nodiscard]] static FString MakeRecord(FStringView ContentDirectory, TArrayView<const FAssetMove> Moves);
 
     /** The moves that File holds, with whole paths */
     [[nodiscard]] static TResult<TArray<FAssetMove>> Read(FStringView File, FStringView Project);

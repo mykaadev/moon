@@ -36,7 +36,8 @@ TResult<void> FAssetMoves::Make(TArray<FAssetMove>& Moves, FAssetMove Move, cons
         ENGINE_RETURN_IF_ERROR(CheckMove(Move));
     }
     Moves.Add(MoveTemp(Move));
-    ENGINE_RETURN_IF_ERROR(FAssetChangeFile::Write(Content, Moves));
+    ENGINE_RETURN_IF_ERROR(
+        Moves.Num() == 1 ? FAssetChangeFile::Write(Content, Moves) : FAssetChangeFile::Append(Content, Moves.Last()));
     return bNew ? TResult<void>() : MoveOne(Moves.Last());
 }
 
