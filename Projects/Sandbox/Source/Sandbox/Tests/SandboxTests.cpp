@@ -1,4 +1,5 @@
 #include "Assets/Library/FAssetFile.h"
+#include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetTypes.h"
 #include "Benchmark/MBenchmark.h"
 #include "Benchmarks/Library/FSceneBenchmarkReport.h"
@@ -6,7 +7,13 @@
 #include "ContentChecks/Library/FPhysics3DContentCheck.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "GameUI/FGameUIAssetTypes.h"
+#include "GameUI/Library/FWidgetFile.h"
+#include "GameUI/Library/FWidgetTrees.h"
+#include "GameUI/MWidgetTypes.h"
 #include "Jobs/MJobSystem.h"
+#include "Localization/FLocalizationAssetTypes.h"
+#include "Localization/Library/FLanguageFile.h"
 #include "Misc/FGuid.h"
 #include "Modules/FTestRegistries.h"
 #include "Modules/MRegistries.h"
@@ -26,6 +33,38 @@ TEST_CASE("Every mesh of the Sandbox content works in the physics")
 
     // The light reference's meshes; no collider names a height map
     CHECK(Checked.GetValue() > 0);
+}
+
+TEST_CASE("The Sandbox has a name for its own language, and the words of the status screen in French")
+{
+    const FString ContentDirectory = FPath::Combine(FPlatformPaths::GetExecutableDirectory(), "../../Content");
+    const TResult<TUniquePtr<MAssetRegistry>> Assets = MAssetRegistry::Create(ContentDirectory, FTestRegistries::GetLinked().GetRegistry<MAssetTypes>());
+    REQUIRE(Assets.IsOk());
+    const TResult<FAssetEntry> File = (*Assets)->Resolve("Languages/French", FLocalizationAssetTypes::Language);
+    const TResult<FAssetEntry> Screen = (*Assets)->Resolve("UI/Status", FGameUIAssetTypes::Widget);
+    REQUIRE(File.IsOk());
+    REQUIRE(Screen.IsOk());
+    const TResult<FAssetEntry> SourceFile = (*Assets)->Resolve("Languages/English", FLocalizationAssetTypes::Language);
+    REQUIRE(SourceFile.IsOk());
+    const TResult<FLanguage> English = FLanguageFile::Load(**Assets, SourceFile->Id);
+    REQUIRE(English.IsOk());
+    CHECK(English->Code == "en");
+    CHECK(English->Name == "English");
+    const TResult<FLanguage> French = FLanguageFile::Load(**Assets, File->Id);
+    REQUIRE(French.IsOk());
+    const TResult<FString> Text = (*Assets)->LoadText(Screen->Id, Screen->Type);
+    REQUIRE(Text.IsOk());
+    const TResult<FWidgetTree> Tree = FWidgetFile::ParseTree(*Text, "Status", FTestRegistries::GetLinked().GetRegistry<MWidgetTypes>());
+    REQUIRE(Tree.IsOk());
+    const FString Id = FText::MakeId(FWidgetTrees::GetCategory(*Tree, Screen->File), "Field of view {Camera.FieldOfView}");
+    CHECK(Tree->Nodes.ContainsByPredicate([](const FWidgetNode& Node)
+    {
+        return Node.Text == "Field of view {Camera.FieldOfView}";
+    }));
+    CHECK(French->Texts.ContainsByPredicate([&Id](const FLanguageText& Entry)
+    {
+        return Entry.Id == Id && !Entry.Text.IsEmpty();
+    }));
 }
 
 TEST_CASE("A test bench scene is found by its path, in any case")

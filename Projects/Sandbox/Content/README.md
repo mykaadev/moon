@@ -8,6 +8,7 @@
 | `Sprites` | `Hero`, and its animation `Hero_Run` |
 | `Items` | Small data assets |
 | `UI` | A status screen and its style |
+| `Languages` | The name of English, and the French words of the status screen |
 | `Terrain` | `Heights` and `Tint` |
 | `Prefabs` | A marker prefab |
 | `Sounds` | `Hit` and `Thrust` |
