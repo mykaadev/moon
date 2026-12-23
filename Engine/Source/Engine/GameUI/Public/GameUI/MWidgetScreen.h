@@ -37,9 +37,6 @@ public: // Functions
     /** The focused button's name; empty when the screen has none shown */
     [[nodiscard]] FString GetFocusedButton() const;
 
-    /** The shown button at Point, in points from the canvas's corner, as last drawn; empty for none */
-    [[nodiscard]] FString FindButton(FVector2 Point) const;
-
     /** The widgets */
     [[nodiscard]] const FWidgetTree& GetTree() const { return Tree; }
 
@@ -57,9 +54,6 @@ public: // Functions
 
     /** The font of the style Name; the font of the tools when it has none */
     [[nodiscard]] FUIFont GetStyleFont(FStringView Name) const;
-
-    /** The font size of the style Name on a picture of PictureHeight points */
-    [[nodiscard]] float GetStyleFontSize(FStringView Name, float PictureHeight) const;
 
     /** Points per unit of the screen on a picture of PictureHeight points */
     [[nodiscard]] float GetScale(float PictureHeight) const { return PictureHeight / Tree.Height; }

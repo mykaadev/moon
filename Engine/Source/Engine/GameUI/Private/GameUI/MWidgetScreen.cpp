@@ -162,7 +162,8 @@ void MWidgetScreen::Draw(const SUICanvas& Canvas, const FWidgetBindings& GameBin
     Arrange(Canvas.GetSize(), Bindings);
 
     // The mouse focuses the button it moves onto, and a click chooses it
-    const FString Hovered = Canvas.IsHovered() ? FindButton(Canvas.GetMousePosition()) : FString();
+    const int32 Under = Canvas.IsHovered() ? FWidgetLayout::FindButton(Tree, Rects, Canvas.GetMousePosition()) : IndexNone;
+    const FString Hovered = Under != IndexNone ? Tree.Nodes[Under].Name : FString();
     if (!Hovered.IsEmpty() && Canvas.HasMouseMoved())
     {
         Focus(Hovered);
@@ -205,20 +206,9 @@ FString MWidgetScreen::GetFocusedButton() const
     return Tree.Nodes.IsValidIndex(Focused) ? Tree.Nodes[Focused].Name : FString();
 }
 
-FString MWidgetScreen::FindButton(FVector2 Point) const
-{
-    const int32 Index = FWidgetLayout::FindButton(Tree, Rects, Point);
-    return Index >= 0 ? Tree.Nodes[Index].Name : FString();
-}
-
 FColor MWidgetScreen::GetStyleColor(FStringView Name) const
 {
     return FWidgetLayout::FindStyle(Styles, Name).Color;
-}
-
-float MWidgetScreen::GetStyleFontSize(FStringView Name, float PictureHeight) const
-{
-    return FWidgetLayout::FindStyle(Styles, Name).FontSize * GetScale(PictureHeight);
 }
 
 FUIFont MWidgetScreen::GetStyleFont(FStringView Name) const
