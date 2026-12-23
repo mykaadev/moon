@@ -72,7 +72,7 @@ public: // Functions
     /** Whether the typed name can be used, and what the line under the field says */
     [[nodiscard]] static FSceneNameCheck CheckName(class MEditor& Editor);
 
-    /** Saves the scene under the typed name, then does what waited for it */
+    /** Saves the scene under the typed name, and the rest when Save All asked; then does what waited */
     static void ConfirmSaveAs(class MEditor& Editor);
 
     /** The project's scenes, sorted by path, with the active document's marked open */
@@ -99,6 +99,9 @@ private:
 
     /** Adds a line to List: Document and the first of Names */
     static void AddNames(FString& List, FStringView Document, const TArray<FString>& Names);
+
+    /** How many objects of Documents are not saved */
+    [[nodiscard]] static int32 CountUnsaved(const TArray<class MEditorDocument*>& Documents);
 
     /** Asks before the waiting action when the scene has unsaved changes, or runs it now */
     static void AskOrRun(class MEditor& Editor);

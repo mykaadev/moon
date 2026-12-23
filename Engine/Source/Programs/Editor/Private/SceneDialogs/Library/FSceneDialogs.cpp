@@ -67,6 +67,7 @@ void FSceneDialogs::SaveAll(MEditor& Editor)
     if (Editor.GetSceneDocument().IsUntitled())
     {
         ShowSaveAs(Editor);
+        GetData(Editor).bSaveAll = true;
         return;
     }
 
@@ -154,6 +155,7 @@ void FSceneDialogs::ShowSaveAs(MEditor& Editor)
     FSceneDialogsData& Data = GetData(Editor);
     Data.Name = Editor.GetSceneDocument().IsUntitled() ? FString("NewScene")
                                                        : FString::Format("{}Copy", Editor.GetSceneDocument().GetName());
+    Data.bSaveAll = false;
     Data.OpenNext = FString(SaveAsDialogId);
 }
 
@@ -237,6 +239,13 @@ void FSceneDialogs::ConfirmSaveAs(MEditor& Editor)
         Result.IsSet())
     {
         SUI::Notify(EUINotify::Success, Result->Message);
+
+        // Only the scene is saved now; the changed prefabs follow, and then what waited
+        if (Data.bSaveAll && CountUnsaved(Editor.GetDocuments()) > 0)
+        {
+            SaveAll(Editor);
+            return;
+        }
         if (Data.Pending != ESceneDialogsPending::None)
         {
             RunPending(Editor);
@@ -282,13 +291,19 @@ void FSceneDialogs::OpenChosen(MEditor& Editor)
     Open(Editor, GetData(Editor).Chosen.ToString());
 }
 
+int32 FSceneDialogs::CountUnsaved(const TArray<MEditorDocument*>& Documents)
+{
+    int32 Count = 0;
+    for (const MEditorDocument* const Document : Documents)
+    {
+        Count += Document->GetFile().GetUnsavedCount();
+    }
+    return Count;
+}
+
 void FSceneDialogs::AskOrRun(MEditor& Editor)
 {
-    int32 Unsaved = 0;
-    for (MEditorDocument* const Document : GetClosing(Editor))
-    {
-        Unsaved += Document->GetFile().GetUnsavedCount();
-    }
+    const int32 Unsaved = CountUnsaved(GetClosing(Editor));
     if (Unsaved > 0 && FEditorScripts::IsRunning(Editor))
     {
         // A command file is not there to answer the question, so its line fails instead

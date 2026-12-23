@@ -1,0 +1,29 @@
+# Save All asks an untitled scene for its name, and then saves the changed prefabs too. The test works in a folder of its
+# own, and deletes the folder and the scene that it saves at the end
+asset.duplicate --asset=Prefabs/Editor/Marker --folder=Content/Trial
+script.wait --frames=5
+scene.new --discard
+prefab.edit --prefab=Trial/Marker
+property.set --entity=Marker --path=Transform.Local.Location --value=[10, 20, 30]
+script.wait --frames=3
+script.key Ctrl S
+script.wait --frames=6
+# Enter takes the name that the dialog gives
+script.key Return
+script.wait --frames=10
+script.expect --asset=Scenes/NewScene
+# The prefab has nothing unsaved, so its tab closes without a question
+script.expect --document=Marker
+file.close
+script.wait --frames=4
+script.expect --document=NewScene
+prefab.edit --prefab=Trial/Marker
+script.expect --entity=Marker --path=Transform.Local.Location --value=[10.0, 20.0, 30.0]
+file.close
+scene.new --discard
+script.wait --frames=4
+asset.delete Scenes/NewScene --force
+folder.delete --folder=Content/Trial --force
+script.wait --frames=10
+script.expect --asset=Scenes/NewScene --missing
+script.expect --asset=Trial/Marker --missing

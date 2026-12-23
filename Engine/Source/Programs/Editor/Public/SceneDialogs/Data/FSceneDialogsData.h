@@ -25,6 +25,9 @@ struct FSceneDialogsData final
     /** The name typed in Save Scene As */
     FString Name;
 
+    /** True when Save All asked for the name, so the other documents are saved too */
+    bool bSaveAll = false;
+
     /** The scene chosen in Open Scene */
     FAssetId Chosen;
 };
