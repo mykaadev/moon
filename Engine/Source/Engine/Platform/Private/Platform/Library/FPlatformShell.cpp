@@ -2,6 +2,7 @@
 
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Strings/Library/FWideText.h"
 
 #include "Platform/Library/FPlatformPaths.h"
 
@@ -35,14 +36,8 @@ TResult<void> FPlatformShell::OpenFilesWithThisProgram(FStringView Extension, FS
 TResult<void> FPlatformShell::SetClassValue([[maybe_unused]] FStringView Key, [[maybe_unused]] FStringView Value)
 {
 #if defined(_WIN32)
-    const auto ToWide = [](FStringView Text)
-    {
-        std::wstring Wide(static_cast<size_t>(Text.Len()), L'\0');
-        Wide.resize(static_cast<size_t>(MultiByteToWideChar(CP_UTF8, 0, Text.GetData(), Text.Len(), Wide.data(), Text.Len())));
-        return Wide;
-    };
-    const std::wstring WideKey = L"Software\\Classes\\" + ToWide(Key);
-    const std::wstring WideValue = ToWide(Value);
+    const std::wstring WideKey = L"Software\\Classes\\" + FWideText::FromUtf8(Key);
+    const std::wstring WideValue = FWideText::FromUtf8(Value);
     const DWORD Size = static_cast<DWORD>((WideValue.size() + 1) * sizeof(wchar_t));
     if (const LSTATUS Result = RegSetKeyValueW(HKEY_CURRENT_USER, WideKey.c_str(), nullptr, REG_SZ, WideValue.c_str(), Size); Result != ERROR_SUCCESS)
     {
@@ -55,8 +50,8 @@ TResult<void> FPlatformShell::SetClassValue([[maybe_unused]] FStringView Key, [[
 bool FPlatformShell::HasProgramFor([[maybe_unused]] FStringView Extension)
 {
 #if defined(_WIN32)
-    const FString Key = FString::Format(".{}", Extension);
-    return RegGetValueA(HKEY_CLASSES_ROOT, Key.GetCStr(), nullptr, RRF_RT_REG_SZ, nullptr, nullptr, nullptr) == ERROR_SUCCESS;
+    const std::wstring Key = L"." + FWideText::FromUtf8(Extension);
+    return RegGetValueW(HKEY_CLASSES_ROOT, Key.c_str(), nullptr, RRF_RT_REG_SZ, nullptr, nullptr, nullptr) == ERROR_SUCCESS;
 #else
     return false;
 #endif

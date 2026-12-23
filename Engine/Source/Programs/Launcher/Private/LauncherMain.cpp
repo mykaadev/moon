@@ -57,7 +57,7 @@ public: // Functions
 /** The launcher entry point */
 int main(int ArgumentCount, char** Arguments)
 {
-    const MCommandLine CommandLine = MCommandLine::Parse(ArgumentCount, Arguments);
+    const MCommandLine CommandLine = MCommandLine::FromMain(ArgumentCount, Arguments);
     if (CommandLine.HasFlag("Verbose"))
     {
         FLog::SetMinimumLevel(ELogLevel::Verbose);

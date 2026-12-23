@@ -1,4 +1,6 @@
 #include "Misc/Library/FSystem.h"
+#include "Misc/MCommandLine.h"
+#include "Platform/Library/FPlatformPaths.h"
 #include "Platform/MProcess.h"
 
 #include <doctest/doctest.h>
@@ -102,6 +104,35 @@ private: // Variables
     /** The system's handle of ping */
     HANDLE Ping = nullptr;
 };
+
+TEST_CASE("A program reads its arguments with every letter")
+{
+    static constexpr const char* Folder = "C:/Users/Jos\xC3\xA9/\xD0\x96\xE2\x82\xAC";
+    const MCommandLine Own = MCommandLine::FromMain(0, nullptr);
+    if (const TOptional<FString> Given = Own.GetValue("Folder"))
+    {
+        // This is the program that the test starts below
+        CHECK(*Given == Folder);
+        CHECK(Own.GetWords() == TArray<FString>{"say \"a b\"", ""});
+        return;
+    }
+
+    FProcessDesc Desc;
+    Desc.Arguments = {FPlatformPaths::GetExecutablePath(), "-test-case=A program reads its arguments with every letter", FString::Format("-Folder={}", Folder),
+        "say \"a b\"", ""};
+    const TResult<TUniquePtr<MProcess>> Started = MProcess::Create(Desc);
+    REQUIRE(Started.IsOk());
+    FString Output;
+    const uint64 Start = FSystem::GetMonotonicNanoseconds();
+    while (!Started.GetValue()->GetExitCode().IsSet() && FSystem::GetSecondsSince(Start) < 30.0)
+    {
+        Output.Append(Started.GetValue()->ReadOutput());
+        FSystem::Sleep(0.01);
+    }
+    Output.Append(Started.GetValue()->ReadOutput());
+    INFO(Output.GetCStr());
+    CHECK(Started.GetValue()->GetExitCode() == 0);
+}
 
 TEST_CASE("Killing a program stops the programs it started")
 {

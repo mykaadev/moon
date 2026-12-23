@@ -2,6 +2,7 @@
 
 #include "Misc/Library/FSystem.h"
 #include "Platform/Library/FSplashPicture.h"
+#include "Strings/Library/FWideText.h"
 #include "Threading/MMutex.h"
 
 #include <string>
@@ -54,9 +55,6 @@ public: // Functions
     void Run();
 
 private: // Functions
-    /** Text as Windows wants it */
-    [[nodiscard]] static std::wstring ToWide(FStringView Text);
-
     /** A font Size points high */
     [[nodiscard]] HFONT MakeFont(const wchar_t* Name, int32 Weight, float Size) const;
 
@@ -137,7 +135,7 @@ MSplashWindow::MSplashWindow(FSplashState& InState)
     RegisterClassExW(&Class);
 
     // It opens on its screen first, which tells the scale, then takes its size
-    const std::wstring Title = ToWide(State.Desc.Title);
+    const std::wstring Title = FWideText::FromUtf8(State.Desc.Title);
     Window = CreateWindowExW(WS_EX_TOOLWINDOW, Class.lpszClassName, Title.c_str(), WS_POPUP, Screen.rcWork.left, Screen.rcWork.top, 1, 1, nullptr,
         nullptr, Class.hInstance, nullptr);
     Picture = FSplashPicture::Make(static_cast<float>(GetDpiForWindow(Window)) / 96.0f);
@@ -244,7 +242,7 @@ void MSplashWindow::WriteName(float X, float Seconds)
 
 float MSplashWindow::Write(HFONT Font, FStringView Text, float X, float Y, uint32 Color, UINT Align)
 {
-    const std::wstring Wide = ToWide(Text);
+    const std::wstring Wide = FWideText::FromUtf8(Text);
     SelectObject(Canvas, Font);
     SetTextAlign(Canvas, Align | TA_BASELINE);
     SetTextColor(Canvas, RGB(Color >> 16, (Color >> 8) & 0xFF, Color & 0xFF));
@@ -254,7 +252,7 @@ float MSplashWindow::Write(HFONT Font, FStringView Text, float X, float Y, uint3
 
 float MSplashWindow::Measure(HFONT Font, FStringView Text)
 {
-    const std::wstring Wide = ToWide(Text);
+    const std::wstring Wide = FWideText::FromUtf8(Text);
     SIZE Size;
     SelectObject(Canvas, Font);
     GetTextExtentPoint32W(Canvas, Wide.c_str(), static_cast<int>(Wide.size()), &Size);
@@ -265,13 +263,6 @@ HFONT MSplashWindow::MakeFont(const wchar_t* Name, int32 Weight, float Size) con
 {
     return CreateFontW(-FMath::RoundToInt(Size * Picture.Scale), 0, 0, 0, Weight, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS,
         CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, DEFAULT_PITCH, Name);
-}
-
-std::wstring MSplashWindow::ToWide(FStringView Text)
-{
-    std::wstring Wide(static_cast<size_t>(Text.Len()), L'\0');
-    Wide.resize(static_cast<size_t>(MultiByteToWideChar(CP_UTF8, 0, Text.GetData(), Text.Len(), Wide.data(), Text.Len())));
-    return Wide;
 }
 
 #endif

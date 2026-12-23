@@ -10,7 +10,10 @@
 class MCommandLine final
 {
 public: // Functions
-    /** Reads the arguments that main receives */
+    /** Reads the arguments that main receives, with every letter that was typed */
+    [[nodiscard]] static MCommandLine FromMain(int32 ArgumentCount, const char* const* Arguments);
+
+    /** Reads Arguments, in UTF-8. The first is the program itself */
     [[nodiscard]] static MCommandLine Parse(int32 ArgumentCount, const char* const* Arguments);
 
     /** Adds the arguments in Text, separated by spaces, after the ones already given, so they win */
@@ -28,6 +31,9 @@ public: // Functions
     /** The names of the arguments, without their dashes, in the order given */
     [[nodiscard]] TArray<FString> GetNames() const;
 
+    /** The arguments that do not start with '-', in the order given */
+    [[nodiscard]] const TArray<FString>& GetWords() const { return Words; }
+
 private:
     /** One parsed argument */
     struct FEntry final
@@ -42,7 +48,7 @@ private:
         bool bHasValue = false;
     };
 
-    /** Adds one argument; text that does not start with '-' is ignored */
+    /** Adds one argument */
     void AddArgument(FStringView Argument);
 
     /** The last entry called Name, or null */
@@ -51,4 +57,7 @@ private:
 private: // Variables
     /** The arguments, in the order given */
     TArray<FEntry> Entries;
+
+    /** The arguments that do not start with '-' */
+    TArray<FString> Words;
 };

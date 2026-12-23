@@ -8,7 +8,7 @@ static constexpr FLogCategory LogCli = FLogCategory("CLI");
 
 int RunCliProgram(int ArgumentCount, char** Arguments, FStringView ProjectName)
 {
-    const MCommandLine CommandLine = MCommandLine::Parse(ArgumentCount, Arguments);
+    const MCommandLine CommandLine = MCommandLine::FromMain(ArgumentCount, Arguments);
 
     // The log keeps to warnings and errors, so standard output holds only the results
     if (!CommandLine.HasFlag("Verbose"))
@@ -31,14 +31,7 @@ int RunCliProgram(int ArgumentCount, char** Arguments, FStringView ProjectName)
     }
 
     // Each argument that is not an option is a command
-    TArray<FStringView> Commands;
-    for (int32 Index = 1; Index < ArgumentCount; ++Index)
-    {
-        if (const FStringView Argument(Arguments[Index]); !Argument.StartsWith("-"))
-        {
-            Commands.Add(Argument);
-        }
-    }
+    const TArray<FString>& Commands = CommandLine.GetWords();
 
     // Build & Run gives no command: the start has imported the new content files, and no scene is needed
     const bool bReadsLines = CommandLine.HasFlag("Session");

@@ -1,7 +1,9 @@
+#include "FileSystem/Library/FFileErrors.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Jobs/MJobSystem.h"
 #include "Misc/Library/FSystem.h"
+#include "Strings/Library/FWideText.h"
 #include "TestHelpers.h"
 
 #include <cstdlib>
@@ -116,7 +118,7 @@ static void MakeLink(const FString& Target, const FString& Link)
 {
 #if defined(_WIN32)
     const FString Command = FString::Format("mklink /J \"{}\" \"{}\" > nul", Link.Replace("/", "\\"), Target.Replace("/", "\\"));
-    REQUIRE(std::system(Command.GetCStr()) == 0);
+    REQUIRE(_wsystem(FWideText::FromUtf8(Command).c_str()) == 0);
 #else
     std::filesystem::create_directory_symlink(Target.GetCStr(), Link.GetCStr());
 #endif
@@ -189,6 +191,20 @@ TEST_CASE("FPath shows the home folder as ~")
         CHECK(FPath::ToDisplayPath(FPath::Combine(Home, "Moon/Layout.toml")) == FString("~/Moon/Layout.toml"));
     }
     CHECK(FPath::ToDisplayPath("/elsewhere/Layout.toml") == FString("/elsewhere/Layout.toml"));
+}
+
+TEST_CASE("FFileErrors gives the reason of an error as a part of a sentence")
+{
+    const FString Missing = FFileErrors::GetReason(std::make_error_code(std::errc::no_such_file_or_directory));
+    CHECK(Missing == "No such file or directory");
+
+    // The text of Windows is in the language of the person
+    const std::error_code Refused = std::error_code(5, std::system_category());
+    const FString Reason = FFileErrors::GetReason(Refused);
+    CHECK_FALSE(Reason.IsEmpty());
+    CHECK_FALSE(Reason.EndsWith("."));
+    CHECK_FALSE(Reason.Contains("\n"));
+    CHECK(FFileErrors::GetReason(Refused.default_error_condition()) == Refused.default_error_condition().message().c_str());
 }
 
 TEST_CASE("FFileSystem reports errors instead of failing silently")

@@ -1,5 +1,28 @@
 #include "Misc/MCommandLine.h"
 
+#include "Strings/Library/FWideText.h"
+
+#if defined(_WIN32)
+    #include <corecrt_startup.h>
+    #include <cstdlib>
+#endif
+
+MCommandLine MCommandLine::FromMain([[maybe_unused]] int32 ArgumentCount, [[maybe_unused]] const char* const* Arguments)
+{
+#if defined(_WIN32)
+    // Those of main are in the code page of the computer. The C library also splits the line in UTF-16, by the same rules
+    _configure_wide_argv(_crt_argv_unexpanded_arguments);
+    MCommandLine CommandLine;
+    for (int32 Index = 1; Index < __argc; ++Index)
+    {
+        CommandLine.AddArgument(FWideText::ToUtf8(__wargv[Index]));
+    }
+    return CommandLine;
+#else
+    return Parse(ArgumentCount, Arguments);
+#endif
+}
+
 MCommandLine MCommandLine::Parse(int32 ArgumentCount, const char* const* Arguments)
 {
     MCommandLine CommandLine;
@@ -25,6 +48,7 @@ void MCommandLine::AddArgument(FStringView Argument)
 {
     if (!Argument.StartsWith("-"))
     {
+        Words.Emplace(Argument);
         return;
     }
     Argument = Argument.RightChop(Argument.StartsWith("--") ? 2 : 1);

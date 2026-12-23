@@ -105,6 +105,8 @@ const FString Time = FString::Format("{:.1f} s", Seconds);
 | `ToUpper()`, `ToLower()`, `TrimStartAndEnd()` | Copy with a change |
 | `ToInt32()`, `ToFloat()` | Read a number. The result is empty if the text is not a number |
 
+Text from Windows is UTF-8 too: `FSystem::GetEnvironmentValue()`, and the arguments that `MCommandLine::FromMain()` reads. If you call a function of Windows yourself, take the one that ends in `W`, and convert with `FWideText::FromUtf8()` and `FWideText::ToUtf8()`.
+
 Use `FStringView` for a function parameter. It accepts an `FString` or text in quotes and does not copy it. Do not store it: the text must live longer than the view.
 
 ## A value that can be empty

@@ -1,6 +1,7 @@
 #include "Platform/Library/FPlatformPaths.h"
 
 #include "FileSystem/Library/FPath.h"
+#include "Strings/Library/FWideText.h"
 
 #include <SDL3/SDL.h>
 
@@ -25,9 +26,7 @@ FString FPlatformPaths::GetExecutablePath()
     {
         return FString();
     }
-    char Utf8[MAX_PATH * 12] = {};
-    const int32 Length = WideCharToMultiByte(CP_UTF8, 0, Wide, static_cast<int>(WideLength), Utf8, static_cast<int>(std::size(Utf8)), nullptr, nullptr);
-    return Length > 0 ? FPath::Normalize(FStringView(Utf8, Length)) : FString();
+    return FPath::Normalize(FWideText::ToUtf8(std::wstring_view(Wide, WideLength)));
 #else
     char Path[4096] = {};
     const ssize_t Length = readlink("/proc/self/exe", Path, sizeof(Path) - 1);

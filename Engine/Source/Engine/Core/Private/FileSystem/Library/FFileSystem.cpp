@@ -1,5 +1,6 @@
 #include "FileSystem/Library/FFileSystem.h"
 
+#include "FileSystem/Library/FFileErrors.h"
 #include "FileSystem/Library/FFileStamps.h"
 #include "FileSystem/Library/FFolderListing.h"
 #include "FileSystem/Library/FStdPathConversion.h"
@@ -46,7 +47,7 @@ TResult<void> FFileSystem::CreateDirectories(FStringView Path)
     std::filesystem::create_directories(FStdPathConversion::ToStdPath(Path), Error);
     if (Error)
     {
-        return MakeError("Cannot create the directory '{}': {}.", Path, Error.message());
+        return MakeError("Cannot create the directory '{}': {}.", Path, FFileErrors::GetReason(Error));
     }
     return {};
 }
@@ -146,7 +147,7 @@ TResult<void> FFileSystem::WriteTextFile(FStringView Path, FStringView Text)
         std::filesystem::create_directories(Target.parent_path(), Error);
         if (Error)
         {
-            return MakeError("Cannot create the directory of '{}': {}.", Path, Error.message());
+            return MakeError("Cannot create the directory of '{}': {}.", Path, FFileErrors::GetReason(Error));
         }
     }
     // Without the target's name, so that a path near the 260 characters of Windows still has room for it
@@ -174,7 +175,7 @@ TResult<void> FFileSystem::WriteTextFile(FStringView Path, FStringView Text)
     {
         std::error_code Ignored;
         std::filesystem::remove(Temporary, Ignored);
-        return MakeError("Cannot replace '{}': {}.", Path, Error.message());
+        return MakeError("Cannot replace '{}': {}.", Path, FFileErrors::GetReason(Error));
     }
     return {};
 }
@@ -192,7 +193,7 @@ TResult<void> FFileSystem::CopyFile(FStringView Source, FStringView Destination)
         std::filesystem::copy_options::overwrite_existing, Error);
     if (Error)
     {
-        return MakeError("Cannot copy '{}' to '{}': {}.", Source, Destination, Error.message());
+        return MakeError("Cannot copy '{}' to '{}': {}.", Source, Destination, FFileErrors::GetReason(Error));
     }
     return {};
 }
@@ -209,7 +210,7 @@ TResult<void> FFileSystem::CopyDirectory(FStringView Source, FStringView Destina
         std::filesystem::copy_options::recursive, Error);
     if (Error)
     {
-        return MakeError("Cannot copy '{}' to '{}': {}.", Source, Destination, Error.message());
+        return MakeError("Cannot copy '{}' to '{}': {}.", Source, Destination, FFileErrors::GetReason(Error));
     }
     return {};
 }
@@ -225,7 +226,7 @@ TResult<void> FFileSystem::Move(FStringView Source, FStringView Destination)
     std::filesystem::rename(FStdPathConversion::ToStdPath(Source), FStdPathConversion::ToStdPath(Destination), Error);
     if (Error)
     {
-        return MakeError("Cannot move '{}' to '{}': {}.", Source, Destination, Error.message());
+        return MakeError("Cannot move '{}' to '{}': {}.", Source, Destination, FFileErrors::GetReason(Error));
     }
     return {};
 }
@@ -236,7 +237,7 @@ TResult<void> FFileSystem::Replace(FStringView Source, FStringView Destination)
     std::filesystem::rename(FStdPathConversion::ToStdPath(Source), FStdPathConversion::ToStdPath(Destination), Error);
     if (Error)
     {
-        return MakeError("Cannot move '{}' over '{}': {}.", Source, Destination, Error.message());
+        return MakeError("Cannot move '{}' over '{}': {}.", Source, Destination, FFileErrors::GetReason(Error));
     }
     return {};
 }
@@ -269,7 +270,7 @@ TResult<void> FFileSystem::DeleteDirectoryRecursively(FStringView Path)
 {
     if (const std::error_code Error = DeleteAll(FStdPathConversion::ToStdPath(Path)); Error)
     {
-        return MakeError("Cannot delete '{}': {}.", Path, Error.message());
+        return MakeError("Cannot delete '{}': {}.", Path, FFileErrors::GetReason(Error));
     }
     return {};
 }
@@ -280,7 +281,7 @@ TResult<void> FFileSystem::DeleteFile(FStringView Path)
     std::filesystem::remove(FStdPathConversion::ToStdPath(Path), Error);
     if (Error)
     {
-        return MakeError("Cannot delete '{}': {}.", Path, Error.message());
+        return MakeError("Cannot delete '{}': {}.", Path, FFileErrors::GetReason(Error));
     }
     return {};
 }
@@ -341,7 +342,7 @@ TResult<TArray<FString>> FFileSystem::ListFiles(FStringView Directory, bool bRec
             {
                 continue;
             }
-            return MakeError("Cannot list the files in '{}': {}.", Directory, Error.default_error_condition().message());
+            return MakeError("Cannot list the files in '{}': {}.", Directory, FFileErrors::GetReason(Error.default_error_condition()));
         }
         for (FFolderItem& Item : Items)
         {
@@ -369,7 +370,7 @@ TResult<TArray<FString>> FFileSystem::ListDirectories(FStringView Directory)
     TArray<FFolderItem> Items;
     if (const std::error_code Error = FFolderListing::List(FStdPathConversion::ToStdPath(Directory), Items); Error)
     {
-        return MakeError("Cannot list the directories in '{}': {}.", Directory, Error.default_error_condition().message());
+        return MakeError("Cannot list the directories in '{}': {}.", Directory, FFileErrors::GetReason(Error.default_error_condition()));
     }
     TArray<FString> Directories;
     for (FFolderItem& Item : Items)

@@ -15,7 +15,7 @@ int main(int ArgumentCount, char** Arguments)
     FLog::Error(LogInsightsMain, "The Insights viewer needs a Debug or Development build: Shipping builds have no profiler.");
     return 1;
 #else
-    const MCommandLine CommandLine = MCommandLine::Parse(ArgumentCount, Arguments);
+    const MCommandLine CommandLine = MCommandLine::FromMain(ArgumentCount, Arguments);
     FApplicationDesc Desc;
     Desc.Title = "Insights";
     Desc.UserFileName = "Insights";

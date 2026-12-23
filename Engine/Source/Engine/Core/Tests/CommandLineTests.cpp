@@ -15,6 +15,7 @@ TEST_CASE("MCommandLine reads flags and values")
 
     CHECK_FALSE(CommandLine.HasFlag("SandboxGame")); // the program path is not an argument
     CHECK_FALSE(CommandLine.HasFlag("ignored"));     // no leading '-'
+    CHECK(CommandLine.GetWords() == TArray<FString>{"ignored"});
     CHECK_FALSE(CommandLine.HasFlag("Missing"));
 }
 

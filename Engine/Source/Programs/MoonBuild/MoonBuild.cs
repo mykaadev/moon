@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 
 namespace MoonBuild;
 
@@ -19,6 +20,7 @@ static class MoonBuild
 
     static int Main(string[] Arguments)
     {
+        WriteUtf8();
         try
         {
             if (Arguments is ["embed", string Name, string Spirv, string Reflection])
@@ -51,6 +53,20 @@ static class MoonBuild
         {
             Console.Error.WriteLine(Error.Message);
             return 1;
+        }
+    }
+
+    /** Makes a program that reads what the build writes, such as the editor, get UTF-8 and not the code page of the computer */
+    static void WriteUtf8()
+    {
+        static StreamWriter Open(Stream Output) => new(Output, new UTF8Encoding(false)) { AutoFlush = true };
+        if (Console.IsOutputRedirected)
+        {
+            Console.SetOut(Open(Console.OpenStandardOutput()));
+        }
+        if (Console.IsErrorRedirected)
+        {
+            Console.SetError(Open(Console.OpenStandardError()));
         }
     }
 

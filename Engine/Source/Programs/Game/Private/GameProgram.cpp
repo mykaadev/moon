@@ -41,7 +41,7 @@ TResult<FApplicationDesc> MakeProjectApplicationDesc(const MCommandLine& Command
 
 int RunGameProgram(int ArgumentCount, char** Arguments, FStringView ProjectName, FCreateGameFunction CreateGameFunction)
 {
-    const MCommandLine CommandLine = MCommandLine::Parse(ArgumentCount, Arguments);
+    const MCommandLine CommandLine = MCommandLine::FromMain(ArgumentCount, Arguments);
     TResult<FApplicationDesc> Desc = MakeProjectApplicationDesc(CommandLine, ProjectName);
     if (Desc.IsError())
     {

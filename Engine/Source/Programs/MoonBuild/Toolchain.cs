@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text;
 
 namespace MoonBuild;
 
@@ -47,6 +48,7 @@ static class Toolchain
         ProcessStartInfo Info = new(Program, Arguments);
         Info.WorkingDirectory = Folder;
         Info.RedirectStandardOutput = Written != null;
+        Info.StandardOutputEncoding = Written != null ? Encoding.UTF8 : null;
         try
         {
             using Process Started = Process.Start(Info)!;

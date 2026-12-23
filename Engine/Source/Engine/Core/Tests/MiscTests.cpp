@@ -2,6 +2,7 @@
 #include "Misc/Library/FMemory.h"
 #include "Misc/Library/FSystem.h"
 #include "Misc/TResult.h"
+#include "Strings/Library/FWideText.h"
 #include "Templates/TUniquePtr.h"
 #include "TestHelpers.h"
 
@@ -119,6 +120,27 @@ TEST_CASE("FGuid creates, prints and parses identifiers")
     CHECK(FGuid::FromHash(42) != FGuid::FromHash(43));
     CHECK(FGuid::FromHash(0).IsValid());
 }
+
+#if defined(_WIN32)
+TEST_CASE("FSystem gives an environment value with every letter")
+{
+    _wputenv_s(L"MOON_TEST_FOLDER", L"C:/Users/Jos\u00E9/\u0416\u20AC");
+    const FString Value = FSystem::GetEnvironmentValue("MOON_TEST_FOLDER");
+    _wputenv_s(L"MOON_TEST_FOLDER", L"");
+    CHECK(Value == "C:/Users/Jos\xC3\xA9/\xD0\x96\xE2\x82\xAC");
+    CHECK(FSystem::GetEnvironmentValue("MOON_TEST_FOLDER").IsEmpty());
+}
+
+TEST_CASE("FWideText keeps text the same on the way to Windows and back")
+{
+    // Letters of one to four bytes in UTF-8, the last of which takes two parts in UTF-16
+    const FString Text = "a\xC3\xA9\xE2\x82\xAC\xF0\x9F\x8C\x99";
+    CHECK(FWideText::FromUtf8(Text) == L"a\u00E9\u20AC\U0001F319");
+    CHECK(FWideText::ToUtf8(FWideText::FromUtf8(Text)) == Text);
+    CHECK(FWideText::FromUtf8("").empty());
+    CHECK(FWideText::ToUtf8(L"").IsEmpty());
+}
+#endif
 
 TEST_CASE("FSystem reads the clocks, the calendar and the environment")
 {

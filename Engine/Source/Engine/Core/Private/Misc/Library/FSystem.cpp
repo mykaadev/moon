@@ -1,5 +1,7 @@
 #include "Misc/Library/FSystem.h"
 
+#include "Strings/Library/FWideText.h"
+
 #include <chrono>
 #include <cstdlib>
 #include <ctime>
@@ -81,8 +83,12 @@ int32 FSystem::GetLogicalCoreCount()
 
 FString FSystem::GetEnvironmentValue(FStringView Name)
 {
-    const char* const Value = std::getenv(FString(Name).GetCStr());
-    return FString(Value);
+#if defined(_WIN32)
+    const wchar_t* const Value = _wgetenv(FWideText::FromUtf8(Name).c_str());
+    return Value != nullptr ? FWideText::ToUtf8(Value) : FString();
+#else
+    return FString(std::getenv(FString(Name).GetCStr()));
+#endif
 }
 
 bool FSystem::IsDebuggerAttached()

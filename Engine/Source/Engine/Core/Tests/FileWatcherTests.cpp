@@ -1,5 +1,6 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "FileSystem/Library/FStdPathConversion.h"
 #include "FileSystem/MFileWatcher.h"
 #include "Misc/Library/FSystem.h"
 #include "TestHelpers.h"
@@ -172,7 +173,7 @@ TEST_CASE("A file that another file takes the place of is one change, and a file
     REQUIRE(FFileSystem::CreateDirectories(FPath::Combine(Root, "Trees")).IsOk());
     for (int32 Part = 0; Part < 15; ++Part)
     {
-        std::ofstream(FPath::Combine(Root, "Trees/Oak.asset").GetCStr(), std::ios::app) << "part";
+        std::ofstream(FStdPathConversion::ToStdPath(FPath::Combine(Root, "Trees/Oak.asset")), std::ios::app) << "part";
         Early.Append(Watcher->Poll());
         FSystem::Sleep(0.01);
     }
