@@ -150,6 +150,15 @@ void MPhysics2D::TakeFromEntities(MWorld& World)
     {
         Gravity = WantedGravity;
         b2World_SetGravity(b2LoadWorldId(WorldId), FBox2D::ToMeters(Gravity));
+
+        // Box2D wakes nothing for a new gravity, so what it pulls would hang where it sleeps
+        for (const FBody& Body : Bodies)
+        {
+            if (Body.Settings.IsSet() && Body.Settings->Type == EBody2DType::Dynamic && Body.Settings->GravityScale != 0.0f)
+            {
+                b2Body_SetAwake(b2LoadBodyId(Body.BodyId), true);
+            }
+        }
     }
 
     TakenCount = 0;

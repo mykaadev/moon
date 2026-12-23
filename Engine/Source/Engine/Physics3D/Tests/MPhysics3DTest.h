@@ -4,6 +4,7 @@
 #include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetTypes.h"
 #include "Components/Data/Components.h"
+#include "Debug/Data/FDebugBodies.h"
 #include "Debug/MDebugCategories.h"
 #include "Debug/MDebugDraw.h"
 #include "Jobs/MJobSystem.h"
@@ -113,6 +114,17 @@ public: // Functions
         {
             World->FixedUpdate(1.0f / 60.0f);
         }
+    }
+
+    /** True when the body of Entity sleeps */
+    [[nodiscard]] bool IsAsleep(MEntity Entity) const
+    {
+        FDebugBodies Found;
+        Physics.AddDebugBodies(Found);
+        return Found.Bodies.ContainsByPredicate([Entity](const FDebugBody& Body)
+        {
+            return Body.Entity == Entity && !Body.bAwake;
+        });
     }
 
     /** Where Entity is in the world, in centimeters */

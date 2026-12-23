@@ -322,7 +322,9 @@ void FBox3D::SetChangedSettings(
     }
     if (Now.GravityScale != Was.GravityScale)
     {
+        // A body that hovers asleep wakes to fall
         b3Body_SetGravityScale(Id, Now.GravityScale);
+        b3Body_SetAwake(Id, true);
     }
     if (Now.bBullet != Was.bBullet)
     {

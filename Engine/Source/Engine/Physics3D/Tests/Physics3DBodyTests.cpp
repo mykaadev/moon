@@ -2,6 +2,7 @@
 #include "MPhysics3DTest.h"
 #include "Modules/FTestRegistries.h"
 #include "Modules/MRegistries.h"
+#include "Scenes/Library/FScene.h"
 
 TEST_CASE("A dynamic body falls with the Moon's gravity, in centimeters, and rests on a static box")
 {
@@ -281,6 +282,43 @@ TEST_CASE("A body changed in place keeps sleeping and touching, also after the o
     Test.Step(120);
     CHECK(Test.Physics.GetBodyCount() == 2);
     CHECK(MPhysics3DTest::GetLocation(Ball).Z == doctest::Approx(60.0f).epsilon(0.02));
+}
+
+TEST_CASE("A body that hovers asleep falls once its gravity scale is set")
+{
+    const MPhysics3DTest Test(FVector(0.0f, 0.0f, -980.0f));
+    const MEntity Crate = Test.Make("Crate", FVector(0.0f, 0.0f, 500.0f));
+    Crate.AddComponent<FBody3DComponent>().GravityScale = 0.0f;
+    Crate.AddComponent<FCollider3DComponent>().Shape = ECollider3DShape::Box;
+    Test.Step(60);
+    REQUIRE(Test.IsAsleep(Crate));
+
+    // Half a second of free fall is 122.5 cm
+    Crate.EditComponent<FBody3DComponent>().GravityScale = 1.0f;
+    Test.Step(30);
+    CHECK(MPhysics3DTest::GetLocation(Crate).Z == doctest::Approx(500.0f - 122.5f).epsilon(0.01));
+}
+
+TEST_CASE("A new gravity in the scene moves the bodies that sleep, but not one that no gravity pulls")
+{
+    const MPhysics3DTest Test;
+    const MEntity Crate = Test.Make("Crate", FVector(0.0f, 0.0f, 500.0f));
+    Crate.AddComponent<FBody3DComponent>();
+    const MEntity Balloon = Test.Make("Balloon", FVector(300.0f, 0.0f, 500.0f));
+    Balloon.AddComponent<FBody3DComponent>().GravityScale = 0.0f;
+    for (const MEntity Entity : {Crate, Balloon})
+    {
+        Entity.AddComponent<FCollider3DComponent>().Shape = ECollider3DShape::Box;
+    }
+    Test.Step(60);
+    REQUIRE(Test.IsAsleep(Crate));
+
+    // Half a second of free fall is 122.5 cm
+    FScene::FindSettings(*Test.World).EditComponent<FPhysics3DSettings>().Gravity = FVector(0.0f, 0.0f, -980.0f);
+    Test.Step(30);
+    CHECK(MPhysics3DTest::GetLocation(Crate).Z == doctest::Approx(500.0f - 122.5f).epsilon(0.01));
+    CHECK(MPhysics3DTest::GetLocation(Balloon).Z == 500.0f);
+    CHECK(Test.IsAsleep(Balloon));
 }
 
 TEST_CASE(

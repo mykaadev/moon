@@ -146,6 +146,15 @@ void MPhysics3D::TakeFromEntities(MWorld& World, float StepTime)
     {
         Gravity = Settings.Gravity;
         b3World_SetGravity(b3LoadWorldId(WorldId), FBox3D::ToMeters(Gravity));
+
+        // Box3D wakes nothing for a new gravity, so what it pulls would hang where it sleeps
+        for (const FBody& Body : Bodies)
+        {
+            if (Body.Settings.IsSet() && Body.Settings->Type == EBody3DType::Dynamic && Body.Settings->GravityScale != 0.0f)
+            {
+                b3Body_SetAwake(b3LoadBodyId(Body.BodyId), true);
+            }
+        }
     }
     if (Settings.MaxSpeed != MaxSpeed)
     {

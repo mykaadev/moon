@@ -5,6 +5,7 @@
 #include "Jobs/MJobSystem.h"
 #include "Physics2D/Library/FPhysics2DDebug.h"
 #include "Physics2D/MPhysics2D.h"
+#include "Scenes/Library/FScene.h"
 #include "World/FScenePlane.h"
 
 #include <doctest/doctest.h>
@@ -634,6 +635,28 @@ TEST_CASE("A body at rest that gameplay sets in the air falls from there, and st
     Test.Step(30);
     CHECK(FPhysicsTest::GetPosition(Ball).Y == doctest::Approx(550.0f - 122.5f).epsilon(0.01));
     CHECK_FALSE(Test.Physics.IsTouching(Ball, Floor));
+}
+
+TEST_CASE("A new gravity in the scene moves the bodies that sleep, but not one that no gravity pulls")
+{
+    const FPhysicsTest Test;
+    const MEntity Ball = Test.Make("Ball", FVector2(0.0f, 500.0f));
+    Ball.AddComponent<FBody2DComponent>();
+    const MEntity Balloon = Test.Make("Balloon", FVector2(300.0f, 500.0f));
+    Balloon.AddComponent<FBody2DComponent>().GravityScale = 0.0f;
+    for (const MEntity Entity : {Ball, Balloon})
+    {
+        Entity.AddComponent<FCollider2DComponent>().Radius = 50.0f;
+    }
+    Test.Step(60);
+    REQUIRE(Test.IsAsleep(Ball));
+
+    // Half a second of free fall is 122.5 cm
+    FScene::FindSettings(*Test.World).EditComponent<FPhysics2DSettings>().Gravity = FVector2(0.0f, -980.0f);
+    Test.Step(30);
+    CHECK(FPhysicsTest::GetPosition(Ball).Y == doctest::Approx(500.0f - 122.5f).epsilon(0.01));
+    CHECK(FPhysicsTest::GetPosition(Balloon).Y == 500.0f);
+    CHECK(Test.IsAsleep(Balloon));
 }
 
 TEST_CASE("On the side plane, gravity pulls along world -Z and the depth is kept")
