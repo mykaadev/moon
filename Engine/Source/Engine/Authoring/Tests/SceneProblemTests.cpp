@@ -31,3 +31,34 @@ TEST_CASE("Missing assets and entities are found in properties, structs, lists a
     CHECK(Problems[0].Message == FString::Format("points at the asset {}, which no longer exists.", Gone.ToString()));
     CHECK(Problems[1].Message == FString::Format("points at the entity {}, which is not in the scene.", Nowhere.Id.ToString()));
 }
+
+TEST_CASE("The fix of a problem goes to its own entity, also when others have the same name")
+{
+    MAuthoringTestProject Project;
+    const FAssetId Gone = FAssetId::New();
+    TArray<MEntity> Entities;
+    for (const FStringView Name : {"Rock", "Rock", "Lamp, red", "Tree"})
+    {
+        const MEntity Entity = MAuthoringTestProject::AddSprite(*Project.World, Name, MAuthoringTestProject::Gray);
+        Entity.EditComponent<FSpriteComponent>().Texture = Gone;
+        Entity.RemoveComponent<FTransformComponent>();
+        Entities.Add(Entity);
+    }
+
+    const TArray<FSceneProblem> Problems = FSceneProblems::Find(*Project.World, Project.Types, *Project.Registry);
+    REQUIRE(Problems.Num() == 2 * Entities.Num());
+    for (const FSceneProblem& Problem : Problems)
+    {
+        const FString Reference = FWorldCommands::GetReference(Problem.Entity);
+        CHECK(Problem.FixLine == (Problem.FixLabel == "Clear"
+                ? FString::Format("property.reset --entity={} --path=Sprite.Texture", Reference)
+                : FString::Format("component.add --entity={} --component=Transform", Reference)));
+        REQUIRE(Project.Run(Problem.FixLine).IsOk());
+    }
+    for (const MEntity Entity : Entities)
+    {
+        CHECK(!Entity.GetComponent<FSpriteComponent>().Texture.IsValid());
+        CHECK(Entity.HasComponent<FTransformComponent>());
+    }
+    CHECK(FSceneProblems::Find(*Project.World, Project.Types, *Project.Registry).IsEmpty());
+}

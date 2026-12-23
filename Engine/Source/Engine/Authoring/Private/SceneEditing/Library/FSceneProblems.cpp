@@ -25,14 +25,6 @@ TArray<FSceneProblem> FSceneProblems::Find(MWorld& World, const MComponentRegist
             const int32 First = Problems.Num();
             FindInProperties(Entity, *Part.Type->Struct, Part.Object, Assets, Problems);
             AddToPaths(Problems, First, Part.Index > 0 ? Part.Key : Part.Type->Struct->DisplayName);
-            for (int32 Index = First; Index < Problems.Num(); ++Index)
-            {
-                FSceneProblem& Problem = Problems[Index];
-                if (!Problem.FixLabel.IsEmpty())
-                {
-                    Problem.FixLine = FString::Format("property.reset --entity={} --path={}", FWorldCommands::GetReference(Entity), Problem.Path);
-                }
-            }
         }
         if (Entity.HasComponent<FSpriteComponent>() && !Entity.HasComponent<FTransformComponent>())
         {
@@ -40,13 +32,35 @@ TArray<FSceneProblem> FSceneProblems::Find(MWorld& World, const MComponentRegist
             Unplaced.Entity = Entity;
             Unplaced.Path = "Sprite";
             Unplaced.Message = "has a sprite but no transform, so it is never drawn.";
-            Unplaced.FixLabel = "Add Transform";
-            Unplaced.FixLine = FString::Format(
-                "component.add --entity={} --component=Transform", FWorldCommands::GetReference(Entity));
+            Unplaced.FixLabel = FString(AddTransformLabel);
             Problems.Add(MoveTemp(Unplaced));
         }
     });
+    AddFixLines(Problems);
     return Problems;
+}
+
+void FSceneProblems::AddFixLines(TArray<FSceneProblem>& Problems)
+{
+    TArray<MEntity> Entities;
+    Entities.Reserve(Problems.Num());
+    for (const FSceneProblem& Problem : Problems)
+    {
+        Entities.Add(Problem.Entity);
+    }
+    const TArray<FString> References = FWorldCommands::GetReferences(Entities);
+    for (int32 Index = 0; Index < Problems.Num(); ++Index)
+    {
+        FSceneProblem& Problem = Problems[Index];
+        if (Problem.FixLabel == ClearLabel)
+        {
+            Problem.FixLine = FString::Format("property.reset --entity={} --path={}", References[Index], Problem.Path);
+        }
+        else if (Problem.FixLabel == AddTransformLabel)
+        {
+            Problem.FixLine = FString::Format("component.add --entity={} --component=Transform", References[Index]);
+        }
+    }
 }
 
 bool FSceneProblems::CanHaveProblem(const FPropertyInfo& Property)
@@ -143,7 +157,7 @@ void FSceneProblems::FindInValue(MEntity Entity, const FPropertyInfo& Property, 
     Dangling.Message = MoveTemp(Message);
     if (Property.bEditable)
     {
-        Dangling.FixLabel = "Clear";
+        Dangling.FixLabel = FString(ClearLabel);
     }
     Problems.Add(MoveTemp(Dangling));
 }

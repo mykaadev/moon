@@ -14,7 +14,10 @@ public: // Functions
     [[nodiscard]] static TArray<FSceneProblem> Find(
         MWorld& World, const class MComponentRegistry& Types, const class MAssetRegistry& Assets);
 
-private:
+private: // Functions
+    /** Gives each problem of Problems that has a fix the command for it, for one walk over the names of the world */
+    static void AddFixLines(TArray<FSceneProblem>& Problems);
+
     /** True when Property holds a reference or text that can be wrong, or a value with properties of its own */
     [[nodiscard]] static bool CanHaveProblem(const struct FPropertyInfo& Property);
 
@@ -28,4 +31,11 @@ private:
     /** Adds the problems of Value, one value of Property, their paths starting there */
     static void FindInValue(MEntity Entity, const struct FPropertyInfo& Property, const void* Value,
         const class MAssetRegistry& Assets, TArray<FSceneProblem>& Problems);
+
+private: // Variables
+    /** The fix that sets a value back to its default */
+    static constexpr FStringView ClearLabel = "Clear";
+
+    /** The fix of a sprite without a transform */
+    static constexpr FStringView AddTransformLabel = "Add Transform";
 };
