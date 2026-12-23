@@ -11,7 +11,7 @@
     #include "UI/Widgets/SUICanvas.h"
 
 SDeveloperTools::SDeveloperTools(MApplication& InApplication, TOptional<EKey> InToggleKey, TOptional<EKey> InBarKey)
-    : Application(InApplication), CommandBar(InApplication, InBarKey), Console(InApplication), Insights(InApplication)
+    : Application(InApplication), CommandBar(InApplication, InBarKey), Insights(InApplication)
 {
     Data.ToggleKey = InToggleKey;
 }
@@ -26,20 +26,13 @@ TUniquePtr<SDeveloperTools> SDeveloperTools::Create(MApplication& Application, c
     // The overlay toggles with its key and draws its menu bar; docked panels always show
     const bool bOverlay = Desc.DeveloperTools == EDeveloperTools::Overlay;
     TUniquePtr<SDeveloperTools> Tools = MakeUnique<SDeveloperTools>(Application, bOverlay ? Desc.DeveloperKey : TOptional<EKey>(), Desc.CommandBarKey);
-    Tools->Start();
+    Tools->Insights.Start();
     Application.GetUI().SetPanelsVisible(!bOverlay);
     return Tools;
 }
 
-void SDeveloperTools::Start()
-{
-    Console.Start();
-    Insights.Start();
-}
-
 SDeveloperTools::~SDeveloperTools()
 {
-    Console.Stop();
     Insights.Stop();
 }
 
@@ -51,7 +44,6 @@ void SDeveloperTools::Update()
         DrawMenuBar();
     }
     CommandBar.Update();
-    Console.Update();
     Insights.Update();
 }
 

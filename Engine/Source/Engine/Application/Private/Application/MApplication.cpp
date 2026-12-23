@@ -171,6 +171,7 @@ void MApplication::StartSession()
     Session.Seed(static_cast<const MFrameClock&>(Clock));
     Session.Seed(*Jobs);
     Session.Seed(Settings);
+    Session.Seed(Console);
     Session.Seed(*AssetRegistry);
     Session.Seed(*Window);
     Session.Seed(*Renderer);

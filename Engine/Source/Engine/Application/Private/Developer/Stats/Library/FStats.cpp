@@ -3,6 +3,7 @@
 #include "Application/Data/FTimeSettings.h"
 #include "Application/MFrameClock.h"
 #include "Misc/Library/FBuild.h"
+#include "Profiling/Library/FTrace.h"
 #include "Rendering/MRenderer.h"
 #include "Settings/MSettings.h"
 
@@ -19,4 +20,57 @@ TArray<FStatRow> FStats::GetRows(const MFrameClock& Clock, const MSettings& Sett
     Rows.Add(FStatRow("UI scale", FString::Format("{:.2f}", UIScale)));
     Rows.Add(FStatRow("Build", FString(FBuild::GetConfigurationName())));
     return Rows;
+}
+
+TArray<FString> FStats::GetCornerLines(const FStatsCorner& Corner, const MFrameClock& Clock, const MSettings& Settings)
+{
+    TArray<FString> Lines;
+    const float FrameRate = Clock.GetFrameRate();
+    if (Corner.bFrameRate)
+    {
+        Lines.Add(FrameRate > 0.0f ? FString::Format("{:.0f} fps  {:.2f} ms", FrameRate, 1000.0f / FrameRate) : FString("measuring\xE2\x80\xA6"));
+    }
+    if (!Corner.bFrameTimes)
+    {
+        return Lines;
+    }
+
+    // The newest complete frame of the trace: the loop records its own zones
+    const FString MaxSteps = FString::Format("{}", Settings.GetSettings<FTimeSettings>().MaxStepsPerFrame);
+    FTrace::ReadFrames([&Lines, &MaxSteps](TArrayView<const FTraceFrame> Frames)
+    {
+        if (Frames.IsEmpty())
+        {
+            return;
+        }
+        const FTraceFrame& Frame = Frames[Frames.Num() - 1];
+        double Game = 0.0;
+        double Render = 0.0;
+        double Tools = 0.0;
+        int32 Steps = 0;
+        for (const FTraceTimer& Timer : FTrace::ComputeTimers(Frame))
+        {
+            if (Timer.Name == "Update" || Timer.Name == "FixedUpdate")
+            {
+                Game += Timer.InclusiveMilliseconds;
+            }
+            Render += Timer.Name == "Render" ? Timer.InclusiveMilliseconds : 0.0;
+            Tools += Timer.Name == "UI" ? Timer.InclusiveMilliseconds : 0.0;
+            Steps += Timer.Name == "FixedUpdate" ? Timer.Count : 0;
+        }
+        Lines.Add(FString::Format("Frame  {:6.2f} ms", Frame.GetMilliseconds()));
+        Lines.Add(FString::Format("Game   {:6.2f} ms", Game));
+        Lines.Add(FString::Format("Render {:6.2f} ms", Render));
+        Lines.Add(FString::Format("UI     {:6.2f} ms", Tools));
+        Lines.Add(FString::Format("Steps  {} / {}", Steps, MaxSteps));
+    });
+    if (Lines.Num() <= (Corner.bFrameRate ? 1 : 0))
+    {
+        Lines.Add("measuring\xE2\x80\xA6");
+    }
+    if (!FTrace::IsRecording())
+    {
+        Lines.Add(FString(PausedLine));
+    }
+    return Lines;
 }
