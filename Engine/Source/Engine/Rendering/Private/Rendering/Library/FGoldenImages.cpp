@@ -2,11 +2,7 @@
 
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
-
-#include <toml.hpp>
-
-#include <optional>
-#include <string>
+#include "Toml/FTomlNode.h"
 
 TResult<FGoldenImage> FGoldenImages::Load(FStringView FilePath)
 {
@@ -17,13 +13,10 @@ TResult<FGoldenImage> FGoldenImages::Load(FStringView FilePath)
 
 TResult<FGoldenImage> FGoldenImages::Parse(FStringView Text, FStringView FilePath)
 {
-    const toml::parse_result Parsed = toml::parse(std::string(Text.ToStdView()), std::string(FilePath.ToStdView()));
-    if (!Parsed)
-    {
-        return MakeError("{}:{}: {}.", FilePath, Parsed.error().source().begin.line, Parsed.error().description());
-    }
-    const toml::table* const Table = Parsed.table()["Golden"].as_table();
-    if (Table == nullptr)
+    const TResult<FTomlNode> Parsed = FTomlNode::Parse(Text, FilePath);
+    ENGINE_RETURN_IF_ERROR(Parsed);
+    const FTomlNode Table = (*Parsed)["Golden"];
+    if (!Table.IsTable())
     {
         return MakeError("'{}' has no [Golden] table.", FilePath);
     }
@@ -31,9 +24,8 @@ TResult<FGoldenImage> FGoldenImages::Parse(FStringView Text, FStringView FilePat
     static constexpr FStringView Keys[] = {
         "Scene", "Frames", "Width", "Height", "Exec", "NeedsConsole", "Arguments", "Tolerance", "MaxDifferentPercent", "Probes",
         "ProbeTolerance"};
-    for (const auto& [Key, Node] : *Table)
+    for (const FString& Name : Table.GetKeys())
     {
-        const FStringView Name(Key.str().data(), static_cast<int32>(Key.str().size()));
         bool bKnown = false;
         for (const FStringView Candidate : Keys)
         {
@@ -50,54 +42,54 @@ TResult<FGoldenImage> FGoldenImages::Parse(FStringView Text, FStringView FilePat
     FGoldenImage Golden;
     Golden.Name = FPath::GetBaseFileName(FilePath);
     Golden.ReferencePath = FPath::Combine(FPath::GetDirectory(FilePath), FString::Format("{}.png", Golden.Name));
-    const std::optional<std::string> Scene = (*Table)["Scene"].value<std::string>();
-    const TOptional<FAssetId> SceneId = Scene ? FAssetId::Parse(FStringView(Scene->c_str())) : TOptional<FAssetId>();
+    const TOptional<FAssetId> SceneId = FAssetId::Parse(Table["Scene"].GetString().Get(FString()));
     if (!SceneId.IsSet())
     {
         return MakeError("'{}' needs Scene, the asset id of the scene to draw.", FilePath);
     }
     Golden.Scene = SceneId.GetValue();
-    const int64 Frames = (*Table)["Frames"].value_or(static_cast<int64>(Golden.Frames));
-    const int64 Width = (*Table)["Width"].value_or(static_cast<int64>(Golden.Width));
-    const int64 Height = (*Table)["Height"].value_or(static_cast<int64>(Golden.Height));
-    const int64 Tolerance = (*Table)["Tolerance"].value_or(static_cast<int64>(Golden.Tolerance));
+
+    // A value that is not a whole number reads as -1, which none of the keys takes
+    const auto ReadWhole = [&Table](FStringView Key, int64 Default)
+    {
+        const FTomlNode Node = Table[Key];
+        return Node.IsValid() ? Node.GetInteger().Get(-1) : Default;
+    };
+    const int64 Frames = ReadWhole("Frames", static_cast<int64>(Golden.Frames));
+    const int64 Width = ReadWhole("Width", Golden.Width);
+    const int64 Height = ReadWhole("Height", Golden.Height);
+    const int64 Tolerance = ReadWhole("Tolerance", Golden.Tolerance);
     if (Frames <= 0 || Width < 16 || Height < 16 || Width > 8192 || Height > 8192 || Tolerance < 0 || Tolerance > 255)
     {
-        return MakeError(
-            "'{}': Frames must be positive, Width and Height from 16 to 8192, and Tolerance from 0 to 255.", FilePath);
+        return MakeError("'{}': Frames must be positive, Width and Height from 16 to 8192, and Tolerance from 0 to 255, "
+                         "all whole numbers without a point.",
+            FilePath);
     }
     Golden.Frames = static_cast<uint64>(Frames);
     Golden.Width = static_cast<int32>(Width);
     Golden.Height = static_cast<int32>(Height);
     Golden.Tolerance = static_cast<int32>(Tolerance);
-    Golden.MaxDifferentPercent =
-        static_cast<float>((*Table)["MaxDifferentPercent"].value_or(static_cast<double>(Golden.MaxDifferentPercent)));
-    Golden.Exec = FString((*Table)["Exec"].value_or(std::string()).c_str());
-    Golden.bNeedsConsole = (*Table)["NeedsConsole"].value_or(false);
-    Golden.Arguments = FString((*Table)["Arguments"].value_or(std::string()).c_str());
-    Golden.ProbeTolerance =
-        static_cast<float>((*Table)["ProbeTolerance"].value_or(static_cast<double>(Golden.ProbeTolerance)));
-    if (const toml::array* const Probes = (*Table)["Probes"].as_array())
+    Golden.MaxDifferentPercent = Table["MaxDifferentPercent"].GetFloat().Get(Golden.MaxDifferentPercent);
+    Golden.Exec = Table["Exec"].GetString().Get(FString());
+    Golden.bNeedsConsole = Table["NeedsConsole"].GetBool().Get(false);
+    Golden.Arguments = Table["Arguments"].GetString().Get(FString());
+    Golden.ProbeTolerance = Table["ProbeTolerance"].GetFloat().Get(Golden.ProbeTolerance);
+    for (const FTomlNode& Probe : Table["Probes"].GetItems())
     {
-        for (const toml::node& Node : *Probes)
+        const TArray<FTomlNode> Pixel = Probe["Pixel"].GetItems();
+        const int64 X = Pixel.Num() == 2 ? Pixel[0].GetInteger().Get(-1) : -1;
+        const int64 Y = Pixel.Num() == 2 ? Pixel[1].GetInteger().Get(-1) : -1;
+        const float Nits = Probe["Nits"].GetFloat().Get(-1.0f);
+        if (X < 0 || Y < 0 || X >= Width || Y >= Height || Nits < 0.0f)
         {
-            const toml::table* const Probe = Node.as_table();
-            const toml::array* const Pixel = Probe != nullptr ? (*Probe)["Pixel"].as_array() : nullptr;
-            const bool bPair = Pixel != nullptr && Pixel->size() == 2;
-            const std::optional<double> Nits = Probe != nullptr ? (*Probe)["Nits"].value<double>() : std::nullopt;
-            const std::optional<int64> X = bPair ? (*Pixel)[0].value<int64>() : std::nullopt;
-            const std::optional<int64> Y = bPair ? (*Pixel)[1].value<int64>() : std::nullopt;
-            if (!X || !Y || !Nits || *X < 0 || *Y < 0 || *X >= Width || *Y >= Height || *Nits < 0.0)
-            {
-                return MakeError("'{}': each probe is {{Pixel = [X, Y], Nits = N}}, with the pixel inside the picture "
-                                 "and N at least 0.",
-                    FilePath);
-            }
-            FGoldenProbe Wanted;
-            Wanted.Pixel = FVector2(static_cast<float>(*X), static_cast<float>(*Y));
-            Wanted.Nits = static_cast<float>(*Nits);
-            Golden.Probes.Add(Wanted);
+            return MakeError("'{}': each probe is {{Pixel = [X, Y], Nits = N}}, with the pixel inside the picture "
+                             "and N at least 0.",
+                FilePath);
         }
+        FGoldenProbe Wanted;
+        Wanted.Pixel = FVector2(static_cast<float>(X), static_cast<float>(Y));
+        Wanted.Nits = Nits;
+        Golden.Probes.Add(Wanted);
     }
     return Golden;
 }
