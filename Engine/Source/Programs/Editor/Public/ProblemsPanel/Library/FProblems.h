@@ -10,7 +10,7 @@ class FProblems final
 public: // Functions
     FProblems() = delete;
 
-    /** The problems of the edit world, found again when it changed or a second has passed */
+    /** The problems of the edit world, found again when it or the project's assets changed */
     [[nodiscard]] static const TArray<FSceneProblem>& Get(class MEditor& Editor);
 
     /** How many problems the edit world has */
@@ -28,8 +28,4 @@ public: // Functions
 private: // Functions
     /** The problems as found last, held by the problems tool */
     [[nodiscard]] static FProblemsData& GetData(const class MEditor& Editor);
-
-private: // Variables
-    /** Frames between two searches when nothing changed: a second at 60 frames a second */
-    static constexpr uint64 SearchFrames = 60;
 };

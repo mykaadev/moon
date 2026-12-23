@@ -131,8 +131,8 @@ void MTransactions::Cancel()
     {
         return;
     }
-    const TArray<FEntityState> Current = CaptureOpen();
-    const FRecord Dropped = MoveTemp(Open);
+    FRecord Dropped = MoveTemp(Open);
+    Dropped.After = CaptureOpen();
     Open = FRecord();
     OpenEntities.Clear();
     OpenNumbers.Clear();
@@ -140,7 +140,13 @@ void MTransactions::Cancel()
 
     // A step that cannot be taken back stays made, and says so itself
     (void)RunSteps(Dropped, true);
-    Apply(Dropped.Before, Current);
+    Apply(Dropped.Before, Dropped.After);
+
+    // An entity that was removed came back as another one, so whoever keeps entities looks again
+    if (!Dropped.Steps.IsEmpty() || !(Dropped.After == Dropped.Before))
+    {
+        AddChange(Dropped);
+    }
 }
 
 TArray<MTransactions::FEntityState> MTransactions::CaptureOpen()

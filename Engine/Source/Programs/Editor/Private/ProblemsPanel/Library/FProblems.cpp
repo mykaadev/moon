@@ -4,23 +4,17 @@
 #include "Assets/MAssetRegistry.h"
 #include "MEditor.h"
 #include "ProblemsPanel/MProblemsTool.h"
-#include "Transactions/MTransactions.h"
+#include "SceneEditing/MSceneDocument.h"
 
 const TArray<FSceneProblem>& FProblems::Get(MEditor& Editor)
 {
     FProblemsData& Data = GetData(Editor);
-    const MTransactions& Transactions = Editor.GetTransactions();
-    MApplication& Application = Editor.GetApplication();
-    const uint64 Frame = Application.GetFrameCount();
-    // Searched again for another document, a change, or after a while
-    const MWorld* const World = &Transactions.GetWorld();
-    if (Data.World != World || Data.ChangeCount != Transactions.GetChangeCount() || Frame >= Data.Frame + SearchFrames)
+    const MSceneDocument& Document = Editor.GetActiveFile();
+    const MAssetRegistry& Assets = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    if (const FSceneKey Key = Document.MakeKey(Assets); Data.Key != Key)
     {
-        Data.Problems =
-            FSceneProblems::Find(Transactions.GetWorld(), Application.GetComponentTypes(), Application.GetSubsystem<MAssetRegistry>());
-        Data.World = World;
-        Data.ChangeCount = Transactions.GetChangeCount();
-        Data.Frame = Frame;
+        Data.Problems = FSceneProblems::Find(Document.GetWorld(), Document.GetTypes(), Assets);
+        Data.Key = Key;
     }
     return Data.Problems;
 }

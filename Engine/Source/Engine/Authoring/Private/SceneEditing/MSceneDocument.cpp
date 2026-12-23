@@ -1,6 +1,7 @@
 #include "SceneEditing/MSceneDocument.h"
 
 #include "Assets/Library/FAssetFile.h"
+#include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
@@ -533,6 +534,18 @@ TArray<FString> MSceneDocument::RemoveForBackup(const FSceneBackup& Backup)
     return Texts;
 }
 
+FSceneKey MSceneDocument::MakeKey(const MAssetRegistry& Assets) const
+{
+    FSceneKey Key;
+    Key.World = GetWorld().GetSerial();
+    Key.Changes = Transactions.GetChangeCount();
+    Key.bChanging = Transactions.IsOpen();
+    Key.Saves = SaveCount;
+    Key.Reloads = GetPrefabCount();
+    Key.Scans = Assets.GetScanCount();
+    return Key;
+}
+
 MWorld& MSceneDocument::GetWorld() const
 {
     return Transactions.GetWorld();
@@ -659,6 +672,7 @@ TResult<int32> MSceneDocument::WriteChanges()
 
     // Each file is replaced at once, so a failure leaves whole files; which ones is found out by comparing all
     CountedAt = UINT64_MAX;
+    ++SaveCount;
     int32 Changed = 0;
     for (const MEntity Entity : FScene::GetObjectEntities(GetWorld()))
     {

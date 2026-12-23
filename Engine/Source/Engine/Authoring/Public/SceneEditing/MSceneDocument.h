@@ -4,6 +4,7 @@
 #include "Commands/MCommands.h"
 #include "CoreMinimal.h"
 #include "SceneEditing/Data/FSceneBackup.h"
+#include "SceneEditing/Data/FSceneKey.h"
 #include "SceneEditing/ScenesTypes.h"
 #include "Transactions/MTransactions.h"
 
@@ -92,6 +93,9 @@ public: // Functions
 
     /** A number that grows each time a scene opens or a new one starts, so views can follow */
     [[nodiscard]] uint64 GetOpenCount() const { return OpenCount; }
+
+    /** What a view of the document depends on, with the assets of Assets; a view keeps what it made while this is the same */
+    [[nodiscard]] FSceneKey MakeKey(const class MAssetRegistry& Assets) const;
 
     /** The entity that holds the scene's settings */
     [[nodiscard]] MEntity GetSettings() const;
@@ -226,4 +230,7 @@ private: // Variables
 
     /** Grows with each New and Open */
     uint64 OpenCount = 0;
+
+    /** Grows each time the objects are written */
+    uint64 SaveCount = 0;
 };
