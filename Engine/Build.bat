@@ -14,7 +14,9 @@ rem
 rem The work is done by Source\Programs\MoonBuild, a C# program that this file compiles when it changed. It needs
 rem Clang 23 with LLD, Ninja and the .NET 10 SDK. Those that are missing are downloaded once, checked, and put in
 rem Engine\Intermediate\Toolchain; nothing is installed
-setlocal EnableDelayedExpansion
+rem
+rem Without delayed expansion, which would take each "!" out of the folders of the engine and of a project
+setlocal
 
 set "EngineDirectory=%~dp0"
 set "EngineDirectory=%EngineDirectory:~0,-1%"
@@ -32,12 +34,10 @@ if not exist "%Tool%" call :CompileTool || exit /b 1
 set "Result=%errorlevel%"
 
 rem The tool says 99 when its own code changed
-if "%Result%"=="99" (
-    call :CompileTool || exit /b 1
-    "%DotNet%" "%Tool%" %*
-    set "Result=!errorlevel!"
-)
-exit /b %Result%
+if not "%Result%"=="99" exit /b %Result%
+call :CompileTool || exit /b 1
+"%DotNet%" "%Tool%" %*
+exit /b %errorlevel%
 
 :CompileTool
 echo Compiling the build tool...
@@ -116,6 +116,6 @@ rem Succeeds when the file exists and has the hash: <file> <kind of hash> <hash>
 if not exist "%~1" exit /b 1
 set "FileHash="
 for /f "skip=1 delims=" %%H in ('certutil -hashfile "%~1" %2') do if not defined FileHash set "FileHash=%%H"
-set "FileHash=!FileHash: =!"
-if /I "!FileHash!"=="%~3" exit /b 0
+set "FileHash=%FileHash: =%"
+if /I "%FileHash%"=="%~3" exit /b 0
 exit /b 1

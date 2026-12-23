@@ -89,6 +89,16 @@ TEST_CASE("The build tool finds nothing wrong with itself")
     CHECK(Task->GetState() == EBuildState::Succeeded);
 }
 
+TEST_CASE("The build tool gets the folder of a project with an exclamation mark in it as it is")
+{
+    // The folder is not there, so the tool says which one it looked for and stops
+    const FString Name = FString::Format("Fun! {}", FGuid::NewGuid());
+    const TArray<FString> Arguments = {FString("--share"), FString("--project"), FPath::Combine(FFileSystem::GetTempDirectory(), Name)};
+    const TUniquePtr<MProjectBuildTask> Task = RunBuildTool(Arguments);
+    CHECK(Task->GetState() == EBuildState::Failed);
+    CHECK(Task->GetLog().Contains(FString::Format("{}; there are 0.", Name)));
+}
+
 TEST_CASE("A behavior or component inside #if is registered inside the same #if")
 {
     const MCodeProject Project("#pragma once\n"
