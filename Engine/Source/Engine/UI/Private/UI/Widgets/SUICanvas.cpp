@@ -137,6 +137,12 @@ void SUICanvas::ImagePart(
 
 void SUICanvas::SetSharpPixels(bool bSharp) const
 {
+    if (bSharp == bSharpPixels)
+    {
+        return;
+    }
+    bSharpPixels = bSharp;
+
     // Without a renderer, as in tests, there is nothing to tell
     const ImGuiPlatformIO& Platform = ImGui::GetPlatformIO();
     const ImDrawCallback Sampler = bSharp ? Platform.DrawCallback_SetSamplerNearest : Platform.DrawCallback_SetSamplerLinear;

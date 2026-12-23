@@ -141,6 +141,9 @@ private: // Variables
     /** Where the shapes go */
     struct ImDrawList* DrawList = nullptr;
 
+    /** Whether textures keep sharp pixels now. ImGui starts a new draw for each change, so only real ones are told */
+    mutable bool bSharpPixels = false;
+
     /** The canvas's widget id, for drops; 0 for a canvas over an area */
     uint32 WidgetId = 0;
 
