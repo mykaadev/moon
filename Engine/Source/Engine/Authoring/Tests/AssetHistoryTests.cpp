@@ -292,6 +292,42 @@ TEST_CASE("A folder moves, and is deleted and brought back, with everything in i
     CHECK(Project.Run("folder.delete Content").IsError());
 }
 
+#if defined(_WIN32)
+TEST_CASE("A folder named in other capitals is the same folder, with its assets and what uses them")
+{
+    MAuthoringTestProject Project;
+    (void)Project.Place("Rock");
+    REQUIRE(Project.Run("scene.saveAs Arena").IsOk());
+    const FString Entities = MAuthoringTestProject::GetEntities(Project.GetPrefabFile("Rock"));
+    const TResult<FCommandResult> Refused = Project.Run("folder.delete PREFABS");
+    REQUIRE(Refused.IsError());
+    CHECK(Refused.GetError().Message.Contains("--force"));
+    CHECK(GetPlace(Project, Project.RockId) == "Prefabs/Rock.asset");
+
+    // The open scene is in a folder that moves, and a folder goes into itself
+    CHECK(Project.Run("folder.move scenes --to=Levels").IsError());
+    CHECK(FFileSystem::IsFile(FPath::Combine(Project.Content, "Scenes/Arena.asset")));
+    const TResult<FCommandResult> Inside = Project.Run("folder.move Prefabs --to=prefabs/New/Old");
+    REQUIRE(Inside.IsError());
+    CHECK(Inside.GetError().Message.Contains("into itself"));
+    CHECK_FALSE(FFileSystem::Exists(FPath::Combine(Project.Content, "Prefabs/New")));
+
+    // The entities of the prefab go and come back with its folder
+    const TResult<FCommandResult> Deleted = Project.Run("folder.delete --folder=prefabs --force");
+    REQUIRE(Deleted.IsOk());
+    CHECK(Deleted->Message.Contains("Content/Prefabs with 1 asset"));
+    CHECK_FALSE(FFileSystem::Exists(Entities));
+    REQUIRE(Project.Run("asset.undo").IsOk());
+    CHECK(GetPlace(Project, Project.RockId) == "Prefabs/Rock.asset");
+    CHECK(FFileSystem::ListFiles(Entities, false).GetValue().Num() == 2);
+
+    // Only its capitals may change
+    REQUIRE(Project.Run("folder.move prefabs --to=PREFABS").IsOk());
+    CHECK(GetPlace(Project, Project.RockId) == "PREFABS/Rock.asset");
+    CHECK(Project.Run("folder.delete Nothing").IsError());
+}
+#endif
+
 TEST_CASE("The folder with the entities of a prefab moves and goes only with the prefab, and other folders in it are free")
 {
     MAuthoringTestProject Project;

@@ -25,18 +25,22 @@ TResult<FCommandResult> FAssetFolders::Create(const MCommandArguments& Arguments
 
 TResult<FCommandResult> FAssetFolders::Move(const MCommandArguments& Arguments, const FAuthoringCommandContext& Context)
 {
-    const TResult<FString> Folder = GetFolder(Arguments, "folder", Context);
+    const TResult<FString> Folder = FindFolder(Arguments, Context);
     ENGINE_RETURN_IF_ERROR(Folder);
     const TResult<FString> Target = GetFolder(Arguments, "to", Context);
     ENGINE_RETURN_IF_ERROR(Target);
-    ENGINE_RETURN_IF_ERROR(CheckIsFolder(*Folder, Context));
     if (*Folder == *Target)
     {
         return FCommandResult("The folder is there already.");
     }
-    if (Target->StartsWith(FString::Format("{}/", *Folder)))
+    if (Target->Mid(Folder->Len()).StartsWith("/"))
     {
-        return MakeError("A folder cannot go into itself.");
+        // It may name the folder in other capitals, which only the disk can tell
+        const TResult<FString> Above = FindOnDisk(Target->Left(Folder->Len()), Context);
+        if (Above.IsOk() && *Above == *Folder)
+        {
+            return MakeError("A folder cannot go into itself.");
+        }
     }
     const FString Content(Context.Assets->GetContentDirectory());
     FAssetMove Move;
@@ -51,9 +55,8 @@ TResult<FCommandResult> FAssetFolders::Move(const MCommandArguments& Arguments, 
 
 TResult<FCommandResult> FAssetFolders::Delete(const MCommandArguments& Arguments, const FAuthoringCommandContext& Context)
 {
-    const TResult<FString> Folder = GetFolder(Arguments, "folder", Context);
+    const TResult<FString> Folder = FindFolder(Arguments, Context);
     ENGINE_RETURN_IF_ERROR(Folder);
-    ENGINE_RETURN_IF_ERROR(CheckIsFolder(*Folder, Context));
     const TArray<FAssetEntry> Assets = GetAssetsIn(*Folder, Context);
     const TResult<FString> Broken = FAssetFiles::CheckReferences(Assets, Arguments, Context);
     ENGINE_RETURN_IF_ERROR(Broken);
@@ -91,14 +94,43 @@ TResult<FString> FAssetFolders::GetFolder(
     return Folder;
 }
 
-TResult<void> FAssetFolders::CheckIsFolder(FStringView Folder, const FAuthoringCommandContext& Context)
+TResult<FString> FAssetFolders::FindFolder(const MCommandArguments& Arguments, const FAuthoringCommandContext& Context)
 {
-    const FString Path = FPath::Normalize(FPath::Combine(Context.Assets->GetContentDirectory(), Folder));
-    if (!FFileSystem::IsDirectory(Path))
-    {
-        return MakeError("There is no folder Content/{}.", Folder);
-    }
+    const TResult<FString> Typed = GetFolder(Arguments, "folder", Context);
+    ENGINE_RETURN_IF_ERROR(Typed);
+    TResult<FString> Folder = FindOnDisk(*Typed, Context);
+    ENGINE_RETURN_IF_ERROR(Folder);
+    ENGINE_RETURN_IF_ERROR(CheckIsFree(*Folder, Context));
+    return Folder;
+}
 
+TResult<FString> FAssetFolders::FindOnDisk(FStringView Folder, const FAuthoringCommandContext& Context)
+{
+    // Windows finds a folder by its name in other capitals, but the assets in it are known by the name on the disk
+    FString Path = FPath::Normalize(Context.Assets->GetContentDirectory());
+    const int32 Start = Path.Len() + 1;
+    for (const FString& Part : FString(Folder).Split("/"))
+    {
+        const FString Typed = FPath::Combine(Path, Part);
+        const TResult<TArray<FString>> Folders = FFileSystem::ListDirectories(Path);
+        const auto IsTyped = [&Typed](const FString& Other)
+        {
+            return Other.Equals(Typed, ECaseSensitivity::Insensitive);
+        };
+        const FString* const Found = Folders.IsOk() && FFileSystem::IsDirectory(Typed) ? Folders->FindByPredicate(IsTyped) : nullptr;
+        if (Found == nullptr)
+        {
+            return MakeError("There is no folder Content/{}.", Folder);
+        }
+
+        // Where capitals matter both may be there, and the one that was typed is meant
+        Path = Folders->Contains(Typed) ? Typed : *Found;
+    }
+    return Path.Mid(Start);
+}
+
+TResult<void> FAssetFolders::CheckIsFree(FStringView Folder, const FAuthoringCommandContext& Context)
+{
     // The first folder may be named by a scene or prefab, whose entities go only with it
     const int32 Slash = Folder.Find("/");
     const TOptional<FAssetId> Id = FAssetId::Parse(Slash == IndexNone ? Folder : Folder.Left(Slash));
@@ -110,6 +142,7 @@ TResult<void> FAssetFolders::CheckIsFolder(FStringView Folder, const FAuthoringC
     }
 
     // Other folders in there are the project's own
+    const FString Path = FPath::Normalize(FPath::Combine(Context.Assets->GetContentDirectory(), Folder));
     const FString Entities = FString::Format("{}/{}/", Owned, FScene::EntitiesFolder);
     if (Path.Equals(Owned, ECaseSensitivity::Insensitive)
         || FString::Format("{}/", Path).StartsWith(Entities, ECaseSensitivity::Insensitive))
