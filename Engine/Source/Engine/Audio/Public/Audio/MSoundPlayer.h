@@ -55,7 +55,7 @@ private:
     /** Stops every sound the world started */
     void StopAll();
 
-    /** The sound of Reference, loaded on first use; null when it cannot load */
+    /** The sound of Reference, loaded on first use; null when it cannot load, which the log says once until its file changes */
     [[nodiscard]] TSharedPtr<MSound> FindSound(const TAssetRef<MSound>& Reference);
 
 private: // Variables
@@ -67,6 +67,12 @@ private: // Variables
 
     /** Keeps the world's sounds alive between plays */
     TMap<FAssetId, TSharedPtr<MSound>> Loaded;
+
+    /** The sounds that could not load, not tried again until their files change */
+    TSet<FAssetId> Failed;
+
+    /** The registry's change count when Failed was last looked through */
+    uint64 SeenChanges = 0;
 
     /** The sounds the world started that may still play */
     TArray<FSoundHandle> Playing;

@@ -121,11 +121,24 @@ TSharedPtr<MSound> MSoundPlayer::FindSound(const TAssetRef<MSound>& Reference)
     {
         return nullptr;
     }
+
+    // A sound that failed is tried again once its file changed
+    for (const FAssetId Changed : Assets->GetChangedAssets(SeenChanges))
+    {
+        Failed.Remove(Changed);
+    }
+    SeenChanges = Assets->GetChangeCount();
+    if (Failed.Contains(Reference.Id))
+    {
+        return nullptr;
+    }
+
     // Audio owns the lookup; the world keeps the sound alive so short effects are not reloaded
     TResult<TSharedPtr<MSound>> Sound = Audio->LoadSound(*Assets, Reference.Id);
     if (Sound.IsError())
     {
         Loaded.Remove(Reference.Id);
+        Failed.Add(Reference.Id);
         FLog::Warning(LogSounds, "{}", Sound.GetError().Message);
         return nullptr;
     }

@@ -32,7 +32,7 @@ if (MSoundPlayer* const Sounds = GetWorld().FindSubsystem<MSoundPlayer>())
 }
 ```
 
-You can play the same sound many times at once.
+You can play the same sound many times at once. When a sound cannot be read, the log says so once, and the game tries it again after its file changed.
 
 ## Common tasks
 

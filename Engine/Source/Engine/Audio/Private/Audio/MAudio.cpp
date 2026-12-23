@@ -32,7 +32,6 @@ MAudio::~MAudio()
 
 void MAudio::Initialize(MSession& Session)
 {
-    AssetRegistry = Session.FindSubsystem<MAssetRegistry>();
     Jobs = Session.FindSubsystem<MJobSystem>();
     Settings = Session.FindSubsystem<MSettings>();
     ApplySettings();
@@ -79,14 +78,6 @@ void MAudio::Deinitialize()
 
 void MAudio::OnFrame(float DeltaTime)
 {
-    // Sounds whose files changed load fresh the next time
-    if (AssetRegistry != nullptr)
-    {
-        for (const FAssetId Id : AssetRegistry->GetChangedAssets())
-        {
-            Sounds.Remove(Id);
-        }
-    }
     Update(DeltaTime);
 }
 
@@ -123,6 +114,12 @@ SDL_AudioStream* MAudio::GetDeviceStream(const FVoice& Voice)
 
 TResult<TSharedPtr<MSound>> MAudio::LoadSound(const MAssetRegistry& Assets, FAssetId Id)
 {
+    // Sounds whose files changed load fresh
+    for (const FAssetId Changed : Assets.GetChangedAssets(SeenChanges))
+    {
+        Sounds.Remove(Changed);
+    }
+    SeenChanges = Assets.GetChangeCount();
     const TWeakPtr<MSound>* const Cached = Sounds.Find(Id);
     TSharedPtr<MSound> Sound = Cached != nullptr ? Cached->Pin() : TSharedPtr<MSound>();
     if (!Sound.IsValid())

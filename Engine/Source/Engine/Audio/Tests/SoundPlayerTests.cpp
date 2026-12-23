@@ -4,14 +4,36 @@
 #include "Audio/FAudioAssetTypes.h"
 #include "Audio/MAudio.h"
 #include "Audio/MSoundPlayer.h"
+#include "FLongOggFile.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Jobs/MJobSystem.h"
+#include "Logging/Library/FLog.h"
 #include "Misc/Library/FSystem.h"
 #include "World/MSession.h"
 
 #include <doctest/doctest.h>
 
 #if !ENGINE_BUILD_SHIPPING
+// Counts the warnings that sounds give while it lives
+class FSoundWarnings final : public ILogListener
+{
+public: // Functions
+    FSoundWarnings() { FLog::AddListener(*this); }
+    ~FSoundWarnings() override { FLog::RemoveListener(*this); }
+
+    //~ Begin ILogListener
+    void OnLogLine(const FLogLine& Line) override
+    {
+        Count += Line.Level == ELogLevel::Warning && (Line.Category == "Sounds" || Line.Category == "Audio") ? 1 : 0;
+    }
+    //~ End ILogListener
+
+public: // Variables
+    /** How many there were */
+    int32 Count = 0;
+};
+
 TEST_CASE("A world sound follows reloads and retries a repaired file")
 {
     const FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonSoundTest-{}", FGuid::NewGuid()));
@@ -43,8 +65,10 @@ TEST_CASE("A world sound follows reloads and retries a repaired file")
     REQUIRE(Created.IsOk());
     TUniquePtr<MAssetRegistry> Assets = Created.StealValue();
     Assets->WatchFiles();
+    MJobSystem Jobs(1);
     MSession Session;
     Session.Seed(*Assets);
+    Session.Seed(Jobs);
     MAudio Audio;
     Audio.Initialize(Session);
     Session.Seed(Audio);
@@ -77,9 +101,41 @@ TEST_CASE("A world sound follows reloads and retries a repaired file")
         return false;
     };
 
+    // A sound that fails says so once, however often it is asked for
+    FSoundWarnings Warnings;
+    FSoundHandle Loop;
     REQUIRE(FAssetFile::SaveData(SoundFile, FString(reinterpret_cast<const char*>(Broken), static_cast<int32>(sizeof(Broken)))).IsOk());
     REQUIRE(Changed());
     CHECK_FALSE(Player.Play(Cue).IsValid());
+    for (int32 Frame = 0; Frame < 3; ++Frame)
+    {
+        Player.SetLooping(Loop, Cue, true);
+    }
+    CHECK_FALSE(Loop.IsValid());
+    CHECK(Warnings.Count == 1);
+    REQUIRE(FAssetFile::SaveData(SoundFile, WavData).IsOk());
+    REQUIRE(Changed());
+    CHECK(Player.Play(Cue).IsValid());
+
+    // A long file that a worker finds damaged ends its loop, which does not start again; the test holds the sound meanwhile
+    const FLongOggFile Damaged(true);
+    const TResult<TArray<uint8>> OggData = FFileSystem::ReadBinaryFile(Damaged.Path);
+    REQUIRE(OggData.IsOk());
+    REQUIRE(FAssetFile::SaveData(SoundFile, FString(reinterpret_cast<const char*>(OggData->GetData()), OggData->Num())).IsOk());
+    REQUIRE(Changed());
+    Player.SetLooping(Loop, Cue, true);
+    Loaded = Audio.LoadSound(*Assets, Id);
+    if (Loaded.IsOk())
+    {
+        (void)Loaded.GetValue()->GetPeaks(1);
+    }
+    Audio.OnFrame(0.0f);
+    CHECK_FALSE(Audio.IsPlaying(Loop));
+    Player.SetLooping(Loop, Cue, true);
+    const int32 Said = Warnings.Count;
+    Player.SetLooping(Loop, Cue, true);
+    CHECK_FALSE(Player.IsPlaying(Loop));
+    CHECK(Warnings.Count == Said);
     REQUIRE(FAssetFile::SaveData(SoundFile, WavData).IsOk());
     REQUIRE(Changed());
     CHECK(Player.Play(Cue).IsValid());

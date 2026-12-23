@@ -30,7 +30,7 @@ public: // Functions
     /** Stops every sound and closes the device */
     void Deinitialize() override;
 
-    /** Forgets sounds whose files changed, keeps loops going and drops finished sounds */
+    /** Keeps loops going and drops finished sounds */
     void OnFrame(float DeltaTime) override;
 
     /** The sound asset Id of Assets, loaded once while anything still holds it; a long .ogg file decodes on a worker afterwards */
@@ -217,8 +217,8 @@ private: // Variables
     /** The buses that are silenced */
     TArray<FString> MutedBuses;
 
-    /** The session's asset registry, whose changed sound files are forgotten */
-    const class MAssetRegistry* AssetRegistry = nullptr;
+    /** The asset registry's change count when Sounds was last looked through */
+    uint64 SeenChanges = 0;
 
     /** Decodes long files, or null to decode them while they load */
     class MJobSystem* Jobs = nullptr;
