@@ -4,6 +4,7 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "EditorRegistries/EditorRegistriesTypes.h"
+#include "Properties/MMixedValues.h"
 #include "Properties/PropertiesTypes.h"
 
 // One asset that is edited together with others
@@ -25,8 +26,8 @@ struct FSharedGroup final
     /** The assets, the one the fields show last */
     TArray<FSharedAsset> Assets;
 
-    /** The paths of the values that differ between the assets */
-    TArray<FString> Mixed;
+    /** The values that differ between the assets */
+    TSharedPtr<MMixedValues> Mixed;
 };
 
 // The state of the Shared Properties window. Its library writes it; its view reads it to draw

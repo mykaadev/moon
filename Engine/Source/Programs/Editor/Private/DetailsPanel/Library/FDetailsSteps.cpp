@@ -118,7 +118,8 @@ void FDetailsSteps::AddEditHooks(
     Block.OnBeforeEdit = [&Data, &Editor, Entity, ComponentName, bFromPrefab](const FPropertyEdit& Change)
     {
         const FString Full = FString::Format("{}.{}", ComponentName, Change.Path);
-        KeepBefore(Data, Editor, Entity, Full, Change);
+        FPropertyChanges::Keep(Data.ChangedNow, Full, Change,
+            FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Entity, Full));
         FEntityChange Made;
         Made.Path = Full;
         Made.bReset = Change.bReset;
@@ -126,29 +127,6 @@ void FDetailsSteps::AddEditHooks(
         const FString Title = Change.bReset ? FString::Format("Reset {}", Full) : FString::Format("Edit {}", ComponentName);
         FEntityEdits::Record(Data.Edit, Editor, Entity, Data.EditOthers, Title, MoveTemp(Made));
     };
-}
-
-void FDetailsSteps::KeepBefore(FDetailsData& Data, MEditor& Editor, MEntity Entity, const FString& Path, const FPropertyEdit& Edit)
-{
-    const auto IsThis = [&Path](const FPropertyChange& Value)
-    {
-        return Value.Path == Path;
-    };
-    if (Data.ChangedNow.ContainsByPredicate(IsThis))
-    {
-        return;
-    }
-    FPropertyChange Value;
-    Value.Path = Path;
-    Value.EnteredNumber = Edit.EnteredNumber;
-
-    // A reset takes the whole value back, so the whole value goes to the others
-    const TResult<FPropertyTarget> Target = FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Entity, Path);
-    if (!Edit.bReset && Target.IsOk())
-    {
-        Value.Before = FPropertyChanges::GetNumbers(*Target);
-    }
-    Data.ChangedNow.Add(MoveTemp(Value));
 }
 
 bool FDetailsSteps::HaveAll(const TArray<MEntity>& Selected, const TArray<FComponentType>& Types, const FStructInfo* Struct)

@@ -164,6 +164,55 @@ TEST_CASE("The mixed values are found at the first question, and again after a c
     CHECK(Finds == 2);
 }
 
+TEST_CASE("The grid shows Multiple Values also for a value in an opened list, until it is clicked")
+{
+    FChangesTestValues Shown;
+    FChangesTestValues Other;
+    Shown.Numbers = {1, 2};
+    Other.Numbers = {1, 3};
+    TArray<FString> Revealed = {"Values.Numbers"};
+    FPropertyGridContext Context;
+    const auto FindOthers = [&Other]()
+    {
+        TArray<const void*> Found;
+        Found.Add(&Other);
+        return Found;
+    };
+    MMixedValues::SetHooks(
+        Context, MakeShared<MMixedValues>(FReflection::GetStruct<FChangesTestValues>(), &Shown, FindOthers), "Values", Revealed);
+    CHECK_FALSE(Context.IsMixed("Numbers"));
+    CHECK(Context.IsRevealedMixed("Numbers"));
+    CHECK_FALSE(Context.IsMixed("Numbers[0]"));
+    CHECK(Context.IsMixed("Numbers[1]"));
+    CHECK_FALSE(Context.IsRevealedMixed("Numbers[1]"));
+    Context.OnRevealMixed("Numbers[1]");
+    CHECK_FALSE(Context.IsMixed("Numbers[1]"));
+    CHECK(Context.IsRevealedMixed("Numbers[1]"));
+    CHECK(Revealed == TArray<FString>{"Values.Numbers", "Values.Numbers[1]"});
+}
+
+TEST_CASE("A change is kept once for each path, and a reset without the numbers from before")
+{
+    FChangesTestValues Shown;
+    Shown.Place.Location = FVector(1.0f, 2.0f, 3.0f);
+    TArray<FPropertyChange> Changes;
+    FPropertyEdit Edit("Place.Location");
+    Edit.EnteredNumber = 1;
+    FPropertyChanges::Keep(Changes, "Transform.Place.Location", Edit, FindValue(Shown, Edit.Path));
+    Shown.Place.Location.X = 5.0f;
+    FPropertyChanges::Keep(Changes, "Transform.Place.Location", FPropertyEdit(Edit.Path), FindValue(Shown, Edit.Path));
+    REQUIRE(Changes.Num() == 1);
+    CHECK(Changes[0].Path == "Transform.Place.Location");
+    CHECK(Changes[0].Before == TArray<float>{1.0f, 2.0f, 3.0f});
+    CHECK(Changes[0].EnteredNumber == 1);
+    CHECK_FALSE(Changes[0].bReset);
+
+    FPropertyChanges::Keep(Changes, "Place.Location", FPropertyEdit(Edit.Path, true), FindValue(Shown, Edit.Path));
+    REQUIRE(Changes.Num() == 2);
+    CHECK(Changes[1].bReset);
+    CHECK(Changes[1].Before.IsEmpty());
+}
+
 TEST_CASE("A path that leads nowhere is an error")
 {
     FChangesTestValues Values;

@@ -16,6 +16,10 @@ public: // Functions
     /** Finds them again at the next question; for a change of the objects */
     void Forget();
 
+    /** Gives Context what the grid asks and tells about them. Revealed keeps the paths of the values whose field shows, each after Name */
+    static void SetHooks(
+        struct FPropertyGridContext& Context, const TSharedPtr<MMixedValues>& Mixed, FStringView Name, TArray<FString>& Revealed);
+
 private: // Functions
     /** True when Path leads into a list or a value of any type that differs as a whole, so that what is at Path may be equal */
     [[nodiscard]] bool IsInMixed(FStringView Path) const;

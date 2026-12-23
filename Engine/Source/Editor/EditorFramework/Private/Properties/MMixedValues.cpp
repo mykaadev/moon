@@ -2,6 +2,7 @@
 
 #include "Commands/Library/FWorldCommands.h"
 #include "Properties/Library/FPropertyChanges.h"
+#include "Properties/PropertiesTypes.h"
 
 MMixedValues::MMixedValues(const FStructInfo& InStruct, const void* InObject, TFunction<TArray<const void*>()> InFindOthers)
     : Struct(InStruct)
@@ -39,6 +40,24 @@ bool MMixedValues::Contains(FStringView Path)
 void MMixedValues::Forget()
 {
     bFound = false;
+}
+
+void MMixedValues::SetHooks(
+    FPropertyGridContext& Context, const TSharedPtr<MMixedValues>& Mixed, FStringView Name, TArray<FString>& Revealed)
+{
+    const FString Prefix = FString::Format("{}.", Name);
+    Context.IsMixed = [Mixed, Prefix, &Revealed](FStringView Path)
+    {
+        return Mixed->Contains(Path) && !Revealed.Contains(FString::Format("{}{}", Prefix, Path));
+    };
+    Context.IsRevealedMixed = [Mixed, Prefix, &Revealed](FStringView Path)
+    {
+        return Mixed->Contains(Path) && Revealed.Contains(FString::Format("{}{}", Prefix, Path));
+    };
+    Context.OnRevealMixed = [Prefix, &Revealed](FStringView Path)
+    {
+        Revealed.AddUnique(FString::Format("{}{}", Prefix, Path));
+    };
 }
 
 bool MMixedValues::IsInMixed(FStringView Path) const

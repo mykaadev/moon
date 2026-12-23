@@ -28,9 +28,6 @@ public: // Functions
     [[nodiscard]] static TArray<const void*> FindOthers(
         const FDetailsData& Data, const class MComponentRegistry& Types, const FStructInfo& Struct, FStringView Key);
 
-    /** Remembers the value at Path of Entity before the grid makes Edit there, once a frame */
-    static void KeepBefore(FDetailsData& Data, class MEditor& Editor, MEntity Entity, const FString& Path, const struct FPropertyEdit& Edit);
-
     /** The entities the property menu is about: the selected ones that have the property, or the one it was opened for */
     [[nodiscard]] static TArray<MEntity> GetContextEntities(const FDetailsData& Data, class MEditor& Editor);
 

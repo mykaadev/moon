@@ -54,6 +54,30 @@ void FPropertyChanges::SetNumbers(const FPropertyTarget& Target, const TArray<fl
     }
 }
 
+void FPropertyChanges::Keep(
+    TArray<FPropertyChange>& Changes, FStringView Path, const FPropertyEdit& Edit, const TResult<FPropertyTarget>& Target)
+{
+    const bool bKnown = Changes.ContainsByPredicate([Path](const FPropertyChange& Known)
+    {
+        return Known.Path == Path;
+    });
+    if (bKnown)
+    {
+        return;
+    }
+    FPropertyChange Change;
+    Change.Path = FString(Path);
+    Change.bReset = Edit.bReset;
+    Change.EnteredNumber = Edit.EnteredNumber;
+
+    // A reset takes the whole value back, so the whole value goes to the others
+    if (!Edit.bReset && Target.IsOk())
+    {
+        Change.Before = GetNumbers(*Target);
+    }
+    Changes.Add(MoveTemp(Change));
+}
+
 void FPropertyChanges::Copy(const FPropertyChange& Change, const FPropertyTarget& From, const FPropertyTarget& To)
 {
     if (Change.Before.IsEmpty())

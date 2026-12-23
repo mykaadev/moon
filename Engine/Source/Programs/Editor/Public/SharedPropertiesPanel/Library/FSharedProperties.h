@@ -43,9 +43,6 @@ private: // Functions
     /** Reads the values of Entry, which must be able to change */
     [[nodiscard]] static TResult<FAssetValues> ReadValues(class MEditor& Editor, const struct FAssetEntry& Entry);
 
-    /** Finds which values differ between the assets of Group */
-    static void FindMixed(FSharedGroup& Group);
-
     /** Writes the files of Group; the ids of those that changed, all of them or none */
     [[nodiscard]] static TResult<TArray<FAssetId>> Write(class MEditor& Editor, const FSharedGroup& Group);
 };

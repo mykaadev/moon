@@ -74,43 +74,14 @@ FPropertyGridContext FSharedProperties::MakeContext(FSharedPropertiesData& Data,
     const FSharedGroup& Group = Data.Groups[Index];
     FPropertyGridContext Context = FEditorFields::MakeContext(Editor);
     Context.Base = Group.Assets.Last().Values.Base.Get();
-    Context.IsMixed = [&Data, Index](FStringView Path)
-    {
-        const FSharedGroup& Shown = Data.Groups[Index];
-        return Shown.Mixed.Contains(FString(Path)) && !Data.Revealed.Contains(FString::Format("{}.{}", Shown.Name, Path));
-    };
-    Context.IsRevealedMixed = [&Data, Index](FStringView Path)
-    {
-        const FSharedGroup& Shown = Data.Groups[Index];
-        return Shown.Mixed.Contains(FString(Path)) && Data.Revealed.Contains(FString::Format("{}.{}", Shown.Name, Path));
-    };
-    Context.OnRevealMixed = [&Data, Index](FStringView Path)
-    {
-        Data.Revealed.AddUnique(FString::Format("{}.{}", Data.Groups[Index].Name, Path));
-    };
+    MMixedValues::SetHooks(Context, Group.Mixed, Group.Name, Data.Revealed);
     return Context;
 }
 
 void FSharedProperties::BeforeEdit(FSharedPropertiesData& Data, int32 Index, const FPropertyEdit& Edit)
 {
-    if (Data.ChangedNow.ContainsByPredicate([&Edit](const FPropertyChange& Known)
-        {
-            return Known.Path == Edit.Path;
-        }))
-    {
-        return;
-    }
-    FPropertyChange Change;
-    Change.Path = Edit.Path;
-    Change.bReset = Edit.bReset;
-    Change.EnteredNumber = Edit.EnteredNumber;
     const MStructObject& Shown = Data.Groups[Index].Assets.Last().Values.Values;
-    if (const TResult<FPropertyTarget> Target = FWorldCommands::FindProperty(*Shown.GetStruct(), Shown.Get(), Edit.Path);
-        !Edit.bReset && Target.IsOk())
-    {
-        Change.Before = FPropertyChanges::GetNumbers(*Target);
-    }
-    Data.ChangedNow.Add(MoveTemp(Change));
+    FPropertyChanges::Keep(Data.ChangedNow, Edit.Path, Edit, FWorldCommands::FindProperty(*Shown.GetStruct(), Shown.Get(), Edit.Path));
 }
 
 void FSharedProperties::AfterEdit(FSharedPropertiesData& Data, MEditor& Editor, int32 Index)
@@ -145,7 +116,7 @@ void FSharedProperties::AfterEdit(FSharedPropertiesData& Data, MEditor& Editor, 
     }
     Data.ChangedNow.Clear();
     Data.Changed = Index;
-    FindMixed(Group);
+    Group.Mixed->Forget();
 
     // What shows the assets, such as the viewport, follows while a value is dragged
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
@@ -310,9 +281,19 @@ void FSharedProperties::Read(FSharedPropertiesData& Data, MEditor& Editor)
         Asset.Values = MoveTemp(*Values);
         Group->Assets.Add(MoveTemp(Asset));
     }
-    for (FSharedGroup& Group : Data.Groups)
+    for (int32 Index = 0; Index < Data.Groups.Num(); ++Index)
     {
-        FindMixed(Group);
+        const MStructObject& Shown = Data.Groups[Index].Assets.Last().Values.Values;
+        Data.Groups[Index].Mixed = MakeShared<MMixedValues>(*Shown.GetStruct(), Shown.Get(), [&Data, Index]()
+        {
+            const TArray<FSharedAsset>& Assets = Data.Groups[Index].Assets;
+            TArray<const void*> Others;
+            for (int32 Other = 0; Other + 1 < Assets.Num(); ++Other)
+            {
+                Others.Add(Assets[Other].Values.Values.Get());
+            }
+            return Others;
+        });
     }
     Data.Title = FString::FormatCount(Data.Assets.Num(), "asset", "assets");
     Data.Names = FString::Join(Names, "\n");
@@ -329,15 +310,4 @@ TResult<FAssetValues> FSharedProperties::ReadValues(MEditor& Editor, const FAsse
     }
     ENGINE_RETURN_IF_ERROR(MAssetRegistry::CheckCanChange(Entry));
     return Type->Read(Editor, Entry);
-}
-
-void FSharedProperties::FindMixed(FSharedGroup& Group)
-{
-    const MStructObject& Shown = Group.Assets.Last().Values.Values;
-    TArray<const void*> Others;
-    for (int32 Index = 0; Index + 1 < Group.Assets.Num(); ++Index)
-    {
-        Others.Add(Group.Assets[Index].Values.Values.Get());
-    }
-    Group.Mixed = FPropertyChanges::FindMixed(*Shown.GetStruct(), Shown.Get(), Others);
 }

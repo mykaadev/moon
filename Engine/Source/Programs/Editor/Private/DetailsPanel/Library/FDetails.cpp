@@ -177,7 +177,12 @@ void FDetails::AfterEdit(FDetailsData& Data, MEditor& Editor)
                 FPropertyChanges::Copy(Change, *Own, *Theirs);
             }
         }
-        if (Selected.Num() > 1)
+        if (Change.bReset)
+        {
+            // All have the default now, so an undo shows "Multiple Values" again
+            Data.RevealedPaths.Remove(Path);
+        }
+        else if (Selected.Num() > 1)
         {
             Data.RevealedPaths.AddUnique(Path);
         }
@@ -231,28 +236,16 @@ FDetailsComponentsView FDetails::GetSharedComponents(FDetailsData& Data, MEditor
     for (FDetailsComponentView& Block : View.Components)
     {
         // Where the others differ, "Multiple Values" until clicked. A folded block never asks, so its values are not compared
-        const FString ComponentName = Block.PathName;
         const TSharedPtr<MMixedValues> Mixed = MakeShared<MMixedValues>(*Block.Struct, Block.Component,
             [&Data, &Types, &Struct = *Block.Struct, Key = Block.Key]()
         {
             return FDetailsSteps::FindOthers(Data, Types, Struct, Key);
         });
-        Block.Context.IsMixed = [&Data, Mixed, ComponentName](FStringView Path)
-        {
-            return Mixed->Contains(Path) && !Data.RevealedPaths.Contains(FString::Format("{}.{}", ComponentName, Path));
-        };
-        Block.Context.IsRevealedMixed = [&Data, Mixed, ComponentName](FStringView Path)
-        {
-            return Mixed->Contains(Path) && Data.RevealedPaths.Contains(FString::Format("{}.{}", ComponentName, Path));
-        };
+        MMixedValues::SetHooks(Block.Context, Mixed, Block.PathName, Data.RevealedPaths);
         Block.OnBeforeEdit = [Mixed, OnBeforeEdit = MoveTemp(Block.OnBeforeEdit)](const FPropertyEdit& Edit)
         {
             Mixed->Forget();
             OnBeforeEdit(Edit);
-        };
-        Block.Context.OnRevealMixed = [&Data, ComponentName](FStringView Path)
-        {
-            Data.RevealedPaths.AddUnique(FString::Format("{}.{}", ComponentName, Path));
         };
     }
     return View;

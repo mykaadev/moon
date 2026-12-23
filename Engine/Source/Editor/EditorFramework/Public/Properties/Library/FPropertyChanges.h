@@ -12,6 +12,10 @@ public: // Functions
     /** The numbers of Target's value as the grid shows them; empty for other values */
     [[nodiscard]] static TArray<float> GetNumbers(const struct FPropertyTarget& Target);
 
+    /** Notes in Changes that Edit is about to change Target, the value at Path, with the numbers it has now; each path once */
+    static void Keep(
+        TArray<FPropertyChange>& Changes, FStringView Path, const FPropertyEdit& Edit, const TResult<struct FPropertyTarget>& Target);
+
     /** Gives To what Change changed in From: the whole value, or only the numbers that differ or that Enter set */
     static void Copy(const FPropertyChange& Change, const struct FPropertyTarget& From, const struct FPropertyTarget& To);
 
