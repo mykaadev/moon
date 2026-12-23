@@ -24,15 +24,15 @@ A game starts in four steps: read the project, create the application, create th
 
 ## The description of a run
 
-<!-- stop {"id": "desc", "file": "Engine/Source/Programs/Game/Private/GameProgram.cpp", "from": "TResult<FApplicationDesc> MakeProjectApplicationDesc", "to": null, "mark": ["FProjects::LoadDescriptor", "ContentDirectory =", "StartupScene =", "FApplicationCommandLine::Apply"], "checked": "ad2940895ebf"} -->
+<!-- stop {"id": "desc", "file": "Engine/Source/Programs/Game/Private/GameProgram.cpp", "from": "TResult<FApplicationDesc> MakeProjectApplicationDesc", "to": null, "mark": ["FProjects::LoadDescriptor", "ContentDirectory =", "StartupScene =", "FApplicationCommandLine::Apply"], "checked": "d0748fbe03fc"} -->
 
-This function turns the project file into settings: the title, the content folder, the first scene, the file with the keys, and the folder for saved games. The command line comes last, so it can change some of them, such as the first scene and the size of the window.
+This function turns the project file into settings: the title, the content folder, the first scene, the file with the keys, and the folder for saved games. In a released game, the options of the player are in a file beside them. The command line comes last, so it can change some of them, such as the first scene and the size of the window.
 
 [`Engine/Source/Programs/Game/Private/GameProgram.cpp`](../../Source/Programs/Game/Private/GameProgram.cpp)
 
 ## MApplication::Create
 
-<!-- stop {"id": "create", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<TUniquePtr<MApplication>> MApplication::Create(", "to": null, "mark": ["StartModules", "StartPlatform", "StartProject", "StartUI"], "checked": "06446ef2c68a"} -->
+<!-- stop {"id": "create", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<TUniquePtr<MApplication>> MApplication::Create(", "to": null, "mark": ["StartModules", "StartPlatform", "StartProject", "StartUI"], "checked": "1bd1689a50bc"} -->
 
 The editor shows a splash first, which stays until its window has a picture. Then the modules register what they add, and startup has three parts, always in this order: the platform, the project, and the interface. If one part fails, startup stops and returns the error.
 

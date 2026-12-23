@@ -26,4 +26,8 @@ public: // Functions
 
     /** Writes Values, an instance of Struct, to the game settings file */
     [[nodiscard]] static TResult<void> WriteGameSettings(const class MAssetRegistry& Registry, FAssetId GameSettings, const struct FStructInfo& Struct, const void* Values);
+
+private:
+    /** Loads the player's options from Path; a damaged file goes aside, so that the game can save new ones */
+    static void LoadPlayerFile(class MSettings& Settings, const FString& Path);
 };

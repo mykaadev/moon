@@ -218,8 +218,8 @@ TResult<void> MSettings::CheckValue(FStringView Name, FStringView Text) const
         switch (Entry->Type)
         {
         case ESettingType::Bool:  return MakeError("{} takes true or false, not '{}'.", Entry->Desc.Name, Text);
-        case ESettingType::Int:   return MakeError("{} takes a whole number, not '{}'.", Entry->Desc.Name, Text);
-        case ESettingType::Float: return MakeError("{} takes a number, not '{}'.", Entry->Desc.Name, Text);
+        case ESettingType::Int:   return MakeError("{} takes a whole number{}, not '{}'.", Entry->Desc.Name, GetRangeText(*Entry), Text);
+        case ESettingType::Float: return MakeError("{} takes a number{}, not '{}'.", Entry->Desc.Name, GetRangeText(*Entry), Text);
         case ESettingType::Text:  return MakeError("{} takes one of {}, not '{}'.", Entry->Desc.Name, FString::Join(Entry->Desc.Options, ", "), Text);
         }
     }
@@ -355,7 +355,7 @@ MSettings::FEntry& MSettings::AddEntry(FSettingDesc Desc, ESettingType Type, FSt
     NewEntry->DefaultText = MoveTemp(DefaultText);
     NewEntry->Property = Property;
     NewEntry->Field = Field;
-    ENGINE_CHECKF(Normalize(*NewEntry, NewEntry->DefaultText).IsSet(), "The default of {} is not one of its options.", NewEntry->Desc.Name);
+    ENGINE_CHECKF(Normalize(*NewEntry, NewEntry->DefaultText).IsSet(), "The default of {} is not one of its options, or is outside its ClampMin and ClampMax.", NewEntry->Desc.Name);
     FEntry& Entry = *Entries.Add(Key, MoveTemp(NewEntry));
 
     // Values that were loaded before the setting existed are checked now, once
@@ -585,13 +585,13 @@ TOptional<FString> MSettings::Normalize(const FEntry& Entry, FStringView Text)
         }
         return {};
     case ESettingType::Int:
-        if (const TOptional<int32> Value = Text.ToInt32())
+        if (const TOptional<int32> Value = Text.ToInt32(); Value && IsInRange(Entry, *Value))
         {
             return ToText(*Value);
         }
         return {};
     case ESettingType::Float:
-        if (const TOptional<float> Value = Text.ToFloat(); Value && FMath::IsFinite(*Value))
+        if (const TOptional<float> Value = Text.ToFloat(); Value && FMath::IsFinite(*Value) && IsInRange(Entry, *Value))
         {
             return ToText(*Value);
         }
@@ -613,6 +613,32 @@ TOptional<FString> MSettings::Normalize(const FEntry& Entry, FStringView Text)
     }
     }
     return {};
+}
+
+bool MSettings::IsInRange(const FEntry& Entry, double Value)
+{
+    if (Entry.Property == nullptr)
+    {
+        return true;
+    }
+    const TOptional<float>& Min = Entry.Property->ClampMin;
+    const TOptional<float>& Max = Entry.Property->ClampMax;
+    return (!Min.IsSet() || Value >= *Min) && (!Max.IsSet() || Value <= *Max);
+}
+
+FString MSettings::GetRangeText(const FEntry& Entry)
+{
+    const TOptional<float> Min = Entry.Property != nullptr ? Entry.Property->ClampMin : TOptional<float>();
+    const TOptional<float> Max = Entry.Property != nullptr ? Entry.Property->ClampMax : TOptional<float>();
+    if (Min.IsSet() && Max.IsSet())
+    {
+        return FString::Format(" from {} to {}", *Min, *Max);
+    }
+    if (Min.IsSet())
+    {
+        return FString::Format(" of at least {}", *Min);
+    }
+    return Max.IsSet() ? FString::Format(" of at most {}", *Max) : FString();
 }
 
 TArray<MSettings::FLayerValue> MSettings::ReadTable(const FTomlNode& Table, FStringView Prefix, FStringView Path)

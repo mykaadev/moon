@@ -57,7 +57,7 @@ A setting without a value gets `true`.
 Application.SetUserSetting("audio.MusicVolume", "0.5");
 ```
 
-This changes the value and saves it in your user file. In a Shipping build, which has no user file, the change lasts until the game closes. For the options menu of a released game, also keep the values in a [save game](SaveGames.md), and set them again when the game starts.
+This changes the value and saves it for the next start: in your user file while you develop, and in the player's own file in a released game. If the file cannot be written, a message says why, and the change lasts until the game closes.
 
 ## Which value wins
 
@@ -68,11 +68,15 @@ A setting can have a value in many places. The last one in this table wins:
 | Default | Your code | All |
 | Project | `Config/Project.ini` | The whole team |
 | Platform | `Config/Platforms/Windows.ini` | All who run on this system |
-| User | A file on your computer | You only. Shipping builds and automated runs do not read it |
+| User | A file on your computer | You only. In a released game, the options of the player. Automated runs do not read it |
 | Command line | `-r.VSync=false` | This run only |
 | Console | Typed in the console | This run only |
 
 The file of the user layer is in `%APPDATA%\Engine\Settings\`. The game and its editor have different files, such as `Playground.ini` and `PlaygroundEditor.ini`.
+
+A Shipping build of the game reads and writes `%APPDATA%\<Project>\Settings.ini`, beside the [save games](SaveGames.md). `<Project>` is the name of the `.project` file, not the title: two games with the same project name use the same file. The file is not in the folder of the game, so a zip of the game never holds your options, and a new version of the game keeps those of the player.
+
+If the player's file is damaged, the game starts without it. It says so in the log, and renames the file to `Settings.damaged.ini`.
 
 ## Add your own setting
 
@@ -128,6 +132,7 @@ A setting can be a `bool`, an `int32`, a `float`, an `FString` or an enum. `Sect
 | --- | --- |
 | `Setting` | The member is a setting |
 | `Tooltip("...")` | One line of help. Each setting needs one |
+| `ClampMin(0.0f)`, `ClampMax(1.0f)` | The smallest and the largest number that the setting takes |
 | `ReadAtStart` | Read the value one time, at the start. The console cannot change it |
 | `Cheat` | Shipping builds always use the default |
 | `Preference` | A person's own choice. **Edit > Settings** shows it in the Editor group and saves it in the user file. The settings of one section are all preferences, or none are |
@@ -224,7 +229,7 @@ if (Settings.IsError())
 | `r.ShadowCache` | `true` | Keep shadows from frame to frame |
 | `r.AntiAliasing` | `true` | [Smooth the edges](AntiAliasing.md) of 3D views with perspective |
 | `r.FastClouds` | `false` | Draw the clouds with fewer steps, for slower computers |
-| `p.FixedStepRate` | `60` | Fixed steps in each second. Read at the start |
+| `p.FixedStepRate` | `60` | Fixed steps in each second, at least `1`. Read at the start |
 | `p.MaxStepsPerFrame` | `5` | The most fixed steps in one frame |
 | `p.TimeScale` | `1` | The speed of the game, from `0` to `10`. A cheat |
 | `audio.Volume` | `1` | The volume of all sounds, from `0` to `1` |
@@ -278,6 +283,7 @@ Capital letters in an argument name are not important, and `--Name` is the same 
 
 ## Limits
 
+- A value of the wrong type, or outside `ClampMin` and `ClampMax`, gives a warning in the log. The layer below it counts.
 - If you write a wrong name in a file, the game gives no message. Use `cvars` to check the name.
 - `p.FixedStepRate` and other read-only settings change only when the game starts again.
 - Register each setting one time. If you register it in `OnStart` of your game, the second play in the editor stops with an error.

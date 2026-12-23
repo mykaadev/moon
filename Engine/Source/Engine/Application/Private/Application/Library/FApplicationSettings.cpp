@@ -5,6 +5,7 @@
 #include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetRegistry.h"
 #include "DataFiles/Library/FDataFiles.h"
+#include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Reflection/Library/FReflection.h"
@@ -27,9 +28,14 @@ void FApplicationSettings::LoadFiles(MSettings& Settings, const FApplicationDesc
         LoadFile(ESettingLayer::Project, FPath::Combine(Desc.ConfigDirectory, "Project.ini"));
         LoadFile(ESettingLayer::Platform, FPath::Combine(Desc.ConfigDirectory, FString::Format("Platforms/{}.ini", FPlatformPaths::GetPlatformName())));
     }
+
+    // Automated runs read no file of a person, so they act the same everywhere
+    if (!Desc.IsAutomated() && !Desc.PlayerSettingsFile.IsEmpty())
+    {
+        LoadPlayerFile(Settings, Desc.PlayerSettingsFile);
+    }
 #if !ENGINE_BUILD_SHIPPING
-    // Shipping builds skip user development settings
-    if (!Desc.IsAutomated())
+    else if (!Desc.IsAutomated())
     {
         if (const TResult<FString> UserFile = GetUserFile(Desc, "Settings"); UserFile.IsOk())
         {
@@ -38,6 +44,30 @@ void FApplicationSettings::LoadFiles(MSettings& Settings, const FApplicationDesc
     }
 #endif
     Settings.LoadCommandLine(Desc.CommandLine);
+}
+
+void FApplicationSettings::LoadPlayerFile(MSettings& Settings, const FString& Path)
+{
+    const TResult<void> Loaded = Settings.LoadFile(ESettingLayer::User, Path);
+    if (Loaded.IsOk())
+    {
+        return;
+    }
+
+    // A player does not correct a file, and the settings never write over one that cannot be read
+    const FString Aside = FPath::Combine(FPath::GetDirectory(Path), FString::Format("{}.damaged.ini", FPath::GetBaseFileName(Path)));
+    TResult<void> Moved = FFileSystem::DeleteFile(Aside);
+    if (Moved.IsOk())
+    {
+        Moved = FFileSystem::Move(Path, Aside);
+    }
+    if (Moved.IsError())
+    {
+        FLog::Warning(LogApplication, "{} {} The game starts without the player's options, and does not save new ones.", Loaded.GetError().Message, Moved.GetError().Message);
+        return;
+    }
+    FLog::Warning(LogApplication, "{} The game starts without the player's options, and the file is now '{}'.", Loaded.GetError().Message, Aside);
+    static_cast<void>(Settings.LoadFile(ESettingLayer::User, Path));
 }
 
 void FApplicationSettings::LoadLayouts(const FApplicationDesc& Desc, MUIContext& UI)

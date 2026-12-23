@@ -433,6 +433,23 @@ TEST_CASE("A settings struct registers a setting for each member marked Setting 
     CHECK(Changed.IsEmpty());
 }
 
+TEST_CASE("A number outside the ClampMin and ClampMax of its member is not a value of the setting")
+{
+    MSettings Settings;
+    const char* Arguments[] = {"Game", "-audio.Volume=1.5", "-audio.MaxVoices=0"};
+    Settings.LoadCommandLine(MCommandLine::Parse(3, Arguments));
+    const FTestSoundSettings& Sound = Settings.Register<FTestSoundSettings>();
+    CHECK(Sound.Volume == 1.0f);
+    CHECK(Sound.MaxVoices == 32);
+
+    const TResult<void> Loud = Settings.SetValue("audio.Volume", "2", ESettingLayer::Console);
+    REQUIRE(Loud.IsError());
+    CHECK(Loud.GetError().Message == "audio.Volume takes a number from 0 to 1, not '2'.");
+    CHECK(Settings.CheckValue("audio.MaxVoices", "0").GetError().Message == "audio.MaxVoices takes a whole number of at least 1, not '0'.");
+    CHECK(Settings.SetValue("audio.Volume", "0", ESettingLayer::Console).IsOk());
+    CHECK(Sound.Volume == 0.0f);
+}
+
 TEST_CASE("A member of a settings struct marked Preference is a person's own choice, and the others are the project's")
 {
     MSettings Settings;

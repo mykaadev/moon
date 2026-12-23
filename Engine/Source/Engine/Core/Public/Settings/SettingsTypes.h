@@ -26,7 +26,7 @@ enum class ESettingLayer : uint8
     /** The project's settings file for the current platform */
     Platform,
 
-    /** The user's own settings file. Shipping builds do not read it */
+    /** The user's own settings file; in a released game, the player's */
     User,
 
     /** -area.Name=Value arguments */

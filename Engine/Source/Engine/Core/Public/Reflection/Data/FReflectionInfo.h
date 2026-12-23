@@ -104,10 +104,10 @@ public: // Variables
     /** True for a setting that is a person's own choice: Preference */
     bool bPreference = false;
 
-    /** The smallest value the editor accepts, for numbers */
+    /** The smallest value the editor and a setting accept, for numbers */
     TOptional<float> ClampMin;
 
-    /** The largest value the editor accepts, for numbers */
+    /** The largest value the editor and a setting accept, for numbers */
     TOptional<float> ClampMax;
 
     /** The address of the property in an instance of its type */

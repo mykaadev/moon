@@ -135,7 +135,9 @@ Remove its `MPROPERTY`, or add `Transient`.
 
 Each slot is one file in `%APPDATA%\<Project>\SaveGames\`, such as `Progress.sav`.
 
-The editor uses the same folder as the game. The file is text, so you can read it:
+The editor uses the same folder as the game. `<Project>` is the name of the `.project` file, so two games with the same project name share their saves. A released game keeps the options of the player in the same place, in `Settings.ini`. See [Settings and Console](SettingsAndConsole.md#which-value-wins).
+
+A save is text, so you can read it:
 
 ```toml
 [SaveGame]

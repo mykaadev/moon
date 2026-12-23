@@ -103,4 +103,7 @@ struct FApplicationDesc final
 
     /** The folder of the game's save slots; empty, or in automated runs, keeps them in memory */
     FString SaveDirectory;
+
+    /** The file of the player's options in a released game; when empty, only builds that are not Shipping read a user file */
+    FString PlayerSettingsFile;
 };

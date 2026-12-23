@@ -19,7 +19,7 @@ struct FTestSoundSettings final
     static constexpr FStringView Section = "Audio";
 
     /** How loud every sound plays */
-    MPROPERTY(Setting, Tooltip("How loud every sound plays"))
+    MPROPERTY(Setting, ClampMin(0.0f), ClampMax(1.0f), Tooltip("How loud every sound plays"))
     float Volume = 1.0f;
 
     /** True to play sounds */
@@ -27,7 +27,7 @@ struct FTestSoundSettings final
     bool bEnabled = true;
 
     /** The most sounds at once */
-    MPROPERTY(Setting, ReadAtStart, Tooltip("The most sounds at once"))
+    MPROPERTY(Setting, ReadAtStart, ClampMin(1.0f), Tooltip("The most sounds at once"))
     int32 MaxVoices = 32;
 
     /** The output device */

@@ -111,7 +111,7 @@ public: // Functions
     /** Replaces the game's world with an empty one; session subsystems stay */
     void ResetWorld();
 
-    /** Sets Name to Value in the user's settings and saves them; a failure shows as a notice */
+    /** Sets Name to Value in the user's settings, or the player's in a released game, and saves them; a failure shows as a notice */
     void SetUserSetting(FStringView Name, FStringView Value);
 
     /** Sets Name to Value in Layer and saves the file */

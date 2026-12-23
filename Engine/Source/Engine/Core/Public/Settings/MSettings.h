@@ -240,6 +240,12 @@ private:
     /** The value in Text as canonical text of Type; empty when Text is not such a value */
     [[nodiscard]] static TOptional<FString> Normalize(const FEntry& Entry, FStringView Text);
 
+    /** True when Value is within the ClampMin and ClampMax of Entry's member */
+    [[nodiscard]] static bool IsInRange(const FEntry& Entry, double Value);
+
+    /** The numbers that Entry takes, such as " from 0 to 1"; empty when it takes all */
+    [[nodiscard]] static FString GetRangeText(const FEntry& Entry);
+
     /** Every single value under Table, named after the tables above it, such as r.VSync */
     [[nodiscard]] static TArray<FLayerValue> ReadTable(const FTomlNode& Table, FStringView Prefix, FStringView Path);
 

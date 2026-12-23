@@ -31,8 +31,8 @@ enum class EPropertySpecifier : uint8
     EditCondition,   // the sibling bool or enum value that shows the property in the editor
     Units,           // the unit a number is in, shown next to it
     MeshPartOf,      // the sibling asset id whose mesh's parts a string names
-    ClampMin,        // the smallest value the editor accepts
-    ClampMax,        // the largest value the editor accepts
+    ClampMin,        // the smallest value the editor and a setting accept
+    ClampMax,        // the largest value the editor and a setting accept
 };
 
 // One specifier of MPROPERTY or MSTRUCT, with its text or number
@@ -108,9 +108,9 @@ public: // Functions
     /** For a mesh part name, the sibling asset id that holds the mesh */
     static constexpr FPropertySpecifier MeshPartOf(FStringView MeshProperty) { return FPropertySpecifier(EPropertySpecifier::MeshPartOf, MeshProperty); }
 
-    /** The smallest value the editor accepts */
+    /** The smallest value the editor and a setting accept */
     static constexpr FPropertySpecifier ClampMin(float Value) { return FPropertySpecifier(EPropertySpecifier::ClampMin, FStringView(), Value); }
 
-    /** The largest value the editor accepts */
+    /** The largest value the editor and a setting accept */
     static constexpr FPropertySpecifier ClampMax(float Value) { return FPropertySpecifier(EPropertySpecifier::ClampMax, FStringView(), Value); }
 };

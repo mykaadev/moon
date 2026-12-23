@@ -126,7 +126,7 @@ Each sound plays on a bus, which is a group with its own volume. The player can 
 Application.SetUserSetting("audio.MusicVolume", "0.5");
 ```
 
-A Shipping build has no user file, so there the change lasts until the game closes. Keep the volume in a [save game](SaveGames.md) too, and set it again when the game starts.
+This also works in a released game. See [From code](SettingsAndConsole.md#from-code).
 
 | Bus | What plays on it |
 | --- | --- |

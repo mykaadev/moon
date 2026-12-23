@@ -20,9 +20,9 @@ You type `r.VSync false`, and the picture changes in the next frames. A setting 
 
 ## The files come first
 
-<!-- stop {"id": "settings-files", "file": "Engine/Source/Engine/Application/Private/Application/Library/FApplicationSettings.cpp", "from": "void FApplicationSettings::LoadFiles(", "to": null, "mark": ["Project.ini", "GetPlatformName()", "Desc.IsAutomated()", "LoadCommandLine"], "checked": "9c5f00500f27"} -->
+<!-- stop {"id": "settings-files", "file": "Engine/Source/Engine/Application/Private/Application/Library/FApplicationSettings.cpp", "from": "void FApplicationSettings::LoadFiles(", "to": null, "mark": ["Project.ini", "GetPlatformName()", "Desc.IsAutomated()", "LoadCommandLine"], "checked": "bb1e014fe359"} -->
 
-Before any module registers a setting, the application reads the files: the one of the project, the one for this system, and your own. The command line comes after them. Each source fills one layer with names and texts, and nothing checks yet whether such a setting exists. For this reason the order never matters: a setting has its right value from the moment it registers. Shipping builds and automated runs do not read your own file, so they act the same for all.
+Before any module registers a setting, the application reads the files: the one of the project, the one for this system, and your own. The command line comes after them. Each source fills one layer with names and texts, and nothing checks yet whether such a setting exists. For this reason the order never matters: a setting has its right value from the moment it registers. In a released game, the file of the player takes the place of yours. A damaged one goes aside, so that the game starts and can save new options. Automated runs read neither file, so they act the same for all.
 
 [`Engine/Source/Engine/Application/Private/Application/Library/FApplicationSettings.cpp`](../../Source/Engine/Application/Private/Application/Library/FApplicationSettings.cpp)
 

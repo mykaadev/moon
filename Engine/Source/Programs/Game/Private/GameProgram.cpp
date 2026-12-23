@@ -34,6 +34,13 @@ TResult<FApplicationDesc> MakeProjectApplicationDesc(const MCommandLine& Command
     if (const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory(Project->Name); UserData.IsOk())
     {
         Desc.SaveDirectory = FPath::Combine(UserData.GetValue(), "SaveGames");
+#if ENGINE_BUILD_SHIPPING
+        Desc.PlayerSettingsFile = FPath::Combine(UserData.GetValue(), "Settings.ini");
+#endif
+    }
+    else
+    {
+        FLog::Warning(LogGameProgram, "{} Saved games and options last until the game closes.", UserData.GetError().Message);
     }
     ENGINE_RETURN_IF_ERROR(FApplicationCommandLine::Apply(Desc, CommandLine));
     return Desc;

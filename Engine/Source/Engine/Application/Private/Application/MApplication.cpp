@@ -46,10 +46,6 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
         Application->Splash = MSplash::Open(*Desc.Splash);
     }
     Application->StartModules();
-    if (const float Rate = Application->Settings.GetSettings<FTimeSettings>().FixedStepRate; Rate <= 0.0f)
-    {
-        return MakeError("p.FixedStepRate must be above 0, not {}.", Rate);
-    }
     ENGINE_RETURN_IF_ERROR(Application->StartPlatform());
     ENGINE_RETURN_IF_ERROR(Application->StartProject());
     ENGINE_RETURN_IF_ERROR(Application->StartUI());

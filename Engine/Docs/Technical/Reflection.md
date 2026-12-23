@@ -192,7 +192,7 @@ Without `MSTRUCT`, the editor removes the prefix and the word `Component` from t
 
 ### Keep a value in range
 
-`ClampMin` and `ClampMax` work in the editor only. A file or your code can still set a different value. To be sure, or to calculate one value from others, override `OnValidate` in a behavior:
+`ClampMin` and `ClampMax` work in the editor and for [settings](SettingsAndConsole.md#add-your-own-setting). A scene file or your code can still set a different value. To be sure, or to calculate one value from others, override `OnValidate` in a behavior:
 
 ```cpp
 void MDoor::OnValidate()
@@ -253,8 +253,8 @@ A value of a kind is safer: a save writes the text back as it was. This also hel
 | `Tooltip("Text")` | All | The help text in the editor |
 | `EditCondition("Text")` | All | Shows the property only when another property has a value |
 | `Redirect("OldName")` | All | Reads the old name of a property from files |
-| `ClampMin(0.0f)` | Numbers | The smallest value that the editor accepts |
-| `ClampMax(1.0f)` | Numbers | The largest value that the editor accepts |
+| `ClampMin(0.0f)` | Numbers | The smallest value that the editor and a setting accept |
+| `ClampMax(1.0f)` | Numbers | The largest value that the editor and a setting accept |
 | `Units("cm")` | Numbers | The unit that the editor shows. It does not convert the value |
 | `AssetType(FAssetsAssetTypes::Texture)` | `FAssetId` | The type of asset that you can select |
 | `MeshPartOf("Mesh")` | `FString` | Offers the parts of the mesh that the property `Mesh` selects |
