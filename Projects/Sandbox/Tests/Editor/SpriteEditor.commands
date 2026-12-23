@@ -23,9 +23,17 @@ script.expect --asset=Trial/Hero --holds=Pivot = [0.0, 0.0]
 edit.undo
 script.wait --frames=10
 script.expect --asset=Trial/Hero --holds=Pivot = [0.0, 0.0] --missing
-# By hand: a box where nothing is
+# By hand: a click in the lower right half of a pixel, 145.77 by 70.71, chooses a piece and leaves it where it is
 script.mouse --panel=Asset.Trial/Hero --at=126,49
 script.wait --frames=4
+script.mouse --panel=Asset.Trial/Hero --at=843,208
+script.wait --frames=10
+script.expect --asset=Trial/Hero --holds=Position = [128.0, 48.0]
+# So does a click on its handle, a little beside its corner, at 158.28 by 94.10
+script.mouse --panel=Asset.Trial/Hero --at=866,251
+script.wait --frames=10
+script.expect --asset=Trial/Hero --holds=Size = [30.0, 46.0] --missing
+# A box where nothing is
 script.mouse --panel=Asset.Trial/Hero --at=939,99 --do=down
 script.wait --frames=3
 script.mouse --panel=Asset.Trial/Hero --at=998,158 --do=move

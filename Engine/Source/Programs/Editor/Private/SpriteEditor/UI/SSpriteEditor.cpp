@@ -199,8 +199,10 @@ void SSpriteEditor::HandleMouse(const SUICanvas& Canvas, FVector2 Corner, float 
         }
         else
         {
+            // A drag moves the piece that shows its fields, so only when that is the one under the mouse
             PickByMouse(Under);
-            FSpriteEditor::StartDrag(Data, Editor, bHand && Under != IndexNone ? ESpriteDrag::Move : ESpriteDrag::None, Pixel);
+            const bool bMoves = bHand && !Data.Selected.IsEmpty() && Data.Selected.Last() == Under;
+            FSpriteEditor::StartDrag(Data, Editor, bMoves ? ESpriteDrag::Move : ESpriteDrag::None, Pixel);
         }
     }
     if (Data.Drag == ESpriteDrag::None)

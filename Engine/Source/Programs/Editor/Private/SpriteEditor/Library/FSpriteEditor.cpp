@@ -202,15 +202,22 @@ void FSpriteEditor::DragTo(FSpriteEditorData& Data, FVector2 Pixel, FVector2 Pic
         return;
     }
     const FVector2 End = FVector2(FMath::Clamp(FMath::Round(Pixel.X), 0.0f, PictureSize.X), FMath::Clamp(FMath::Round(Pixel.Y), 0.0f, PictureSize.Y));
+    const FVector2 Moved = FVector2(FMath::Floor(Pixel.X), FMath::Floor(Pixel.Y)) - Data.DragStart;
     const FSpritePiece Last = *Chosen;
     if (Data.Drag == ESpriteDrag::Draw)
     {
         Chosen->Position = FVector2(FMath::Min(Data.DragStart.X, End.X), FMath::Min(Data.DragStart.Y, End.Y));
         Chosen->Size = FVector2(FMath::Abs(End.X - Data.DragStart.X), FMath::Abs(End.Y - Data.DragStart.Y));
     }
+    else if (Moved == FVector2::Zero())
+    {
+        // In the pixel that it pressed the mouse only clicks, which leaves the piece as it was
+        Chosen->Position = Data.Before.Position;
+        Chosen->Size = Data.Before.Size;
+    }
     else if (Data.Drag == ESpriteDrag::Move)
     {
-        const FVector2 Place = Data.Before.Position + End - Data.DragStart;
+        const FVector2 Place = Data.Before.Position + Moved;
         Chosen->Position = FVector2(FMath::Clamp(Place.X, 0.0f, FMath::Max(PictureSize.X - Chosen->Size.X, 0.0f)),
             FMath::Clamp(Place.Y, 0.0f, FMath::Max(PictureSize.Y - Chosen->Size.Y, 0.0f)));
     }
