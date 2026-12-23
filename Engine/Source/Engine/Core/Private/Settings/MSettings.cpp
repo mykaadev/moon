@@ -57,6 +57,7 @@ TResult<void> MSettings::LoadFile(ESettingLayer Layer, FStringView Path)
     ENGINE_CHECKF(Layer != ESettingLayer::Default, "The default layer comes from the code, not from a file.");
     const int32 Index = static_cast<int32>(Layer);
     Files[Index] = FString(Path);
+    LoadErrors[Index].Clear();
     Layers[Index].Clear();
     if (!FFileSystem::IsFile(Path))
     {
@@ -65,7 +66,11 @@ TResult<void> MSettings::LoadFile(ESettingLayer Layer, FStringView Path)
     }
 
     const TResult<FTomlNode> Parsed = FTomlNode::ReadFile(Path);
-    ENGINE_RETURN_IF_ERROR(Parsed);
+    if (Parsed.IsError())
+    {
+        LoadErrors[Index] = Parsed.GetError().Message;
+        return Parsed.GetError();
+    }
 
     for (FLayerValue& Value : ReadTable(Parsed.GetValue(), "", Path))
     {
@@ -91,6 +96,12 @@ TResult<void> MSettings::SaveFile(ESettingLayer Layer) const
     if (Files[Index].IsEmpty())
     {
         return MakeError("The {} layer has no settings file.", GetLayerName(Layer));
+    }
+
+    // The layer lacks the values of a file that was not read, so writing or deleting the file would lose them
+    if (!LoadErrors[Index].IsEmpty())
+    {
+        return MakeError("{} The {} settings are not saved until you correct that file and start again.", LoadErrors[Index], GetLayerName(Layer));
     }
 
     // A layer without values needs no file

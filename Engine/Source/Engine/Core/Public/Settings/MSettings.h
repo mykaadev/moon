@@ -83,7 +83,7 @@ public: // Functions
     /** Replaces the values of Layer with the TOML file at Path; a missing file leaves it empty */
     TResult<void> LoadFile(ESettingLayer Layer, FStringView Path);
 
-    /** Writes the values of Layer to its file, or removes the file when none is left; fails without one */
+    /** Writes the values of Layer to its file, or removes it when none is left; fails without a file, or after a LoadFile that failed */
     TResult<void> SaveFile(ESettingLayer Layer) const;
 
     /** Puts the -area.Name=Value arguments of CommandLine into the command-line layer */
@@ -317,6 +317,9 @@ private: // Variables
 
     /** The file of each layer, or empty */
     TStaticArray<FString, LayerCount> Files;
+
+    /** Why the file of each layer could not be read, or empty */
+    TStaticArray<FString, LayerCount> LoadErrors;
 
     /** The registered settings structs, in the order they were registered */
     TArray<TUniquePtr<FStructEntry>> Structs;

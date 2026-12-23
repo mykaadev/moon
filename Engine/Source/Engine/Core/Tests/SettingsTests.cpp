@@ -164,6 +164,41 @@ TEST_CASE("A broken settings file is refused with its line, and a missing one is
     CHECK(Settings.GetFile(ESettingLayer::Platform).EndsWith("Missing.ini"));
 }
 
+TEST_CASE("A settings file that could not be read is neither overwritten nor deleted")
+{
+    const MTemporaryDirectory Directory;
+    const FString File = FPath::Combine(Directory.GetPath(), "Project.ini");
+    const FString Broken = "[ui]\nScale = 2.0\n[r]\nVSync = \n";
+    REQUIRE(FFileSystem::WriteTextFile(File, Broken).IsOk());
+
+    MSettings Settings;
+    FSettingDesc Desc;
+    Desc.Name = "audio.Volume";
+    (void)Settings.Register<float>(Desc, 1.0f);
+    REQUIRE(Settings.LoadFile(ESettingLayer::Project, File).IsError());
+
+    // The error names the file, so a person knows what to correct
+    const TResult<void> Set = Settings.SetAndSave("audio.Volume", "0.5", ESettingLayer::Project);
+    REQUIRE(Set.IsError());
+    CHECK(Set.GetError().Message.Contains("Project.ini:4"));
+    CHECK(FFileSystem::ReadTextFile(File).GetValue() == Broken);
+
+    // A layer without values removes its file, but not this one
+    CHECK(Settings.ResetAndSave("audio.Volume", ESettingLayer::Project).IsError());
+    REQUIRE(FFileSystem::Exists(File));
+    CHECK(FFileSystem::ReadTextFile(File).GetValue() == Broken);
+
+    // Corrected and read again, the file takes changes and keeps its other values
+    REQUIRE(FFileSystem::WriteTextFile(File, "[ui]\nScale = 2.0\n[r]\nVSync = false\n").IsOk());
+    REQUIRE(Settings.LoadFile(ESettingLayer::Project, File).IsOk());
+    REQUIRE(Settings.SetAndSave("audio.Volume", "0.5", ESettingLayer::Project).IsOk());
+    const TResult<FString> Text = FFileSystem::ReadTextFile(File);
+    REQUIRE(Text.IsOk());
+    CHECK(Text->Contains("[audio]\nVolume = 0.5\n"));
+    CHECK(Text->Contains("[ui]\nScale = "));
+    CHECK(Text->Contains("[r]\nVSync = "));
+}
+
 TEST_CASE("A settings file goes away with its last value")
 {
     const MTemporaryDirectory Directory;
