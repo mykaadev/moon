@@ -148,7 +148,8 @@ static class Generated
     {
         StringBuilder Arrays = new(), Entries = new();
         int Index = 0;
-        foreach (Unit Owner in Linked.Where(Each => !Each.IsLibrary).Prepend(Program))
+        // The tests of a module are in its folder, whose layouts count once
+        foreach (Unit Owner in Linked.Where(Each => !Each.IsLibrary).Prepend(Program).DistinctBy(Each => Each.Directory))
         {
             foreach (string Each in Files.Find($"{Owner.Directory}/Config/Layouts", ".ini"))
             {
