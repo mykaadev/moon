@@ -34,6 +34,39 @@ script.key Del
 script.wait --frames=10
 script.expect --asset=Trial/Status --holds=Name = "Health2" --missing
 capture.screenshot --file=WidgetEditor/Edited.png --panel=Asset.Trial/Status
+# A click on the handle of a text that fits its words gives it no size. The widgets that have one go first, so that a size
+# in the file can only be the text's
+script.mouse --panel=Asset.Trial/Status --at=60,74
+script.wait --frames=4
+script.key Del
+script.wait --frames=10
+script.mouse --panel=Asset.Trial/Status --at=60,74
+script.wait --frames=4
+script.key Del
+script.wait --frames=10
+script.expect --asset=Trial/Status --holds=Size = [ --missing
+script.mouse --panel=Asset.Trial/Status --at=60,74
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/Status --at=1001,631
+script.wait --frames=6
+script.key Right
+script.wait --frames=10
+script.expect --asset=Trial/Status --holds=Offset = [1.0, 30.0]
+script.expect --asset=Trial/Status --holds=Size = [ --missing
+# A drag of the same handle does
+script.mouse --panel=Asset.Trial/Status --at=1001,631 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/Status --at=1021,611 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/Status --at=1021,611 --do=up
+script.wait --frames=10
+script.expect --asset=Trial/Status --holds=Size = [
+edit.undo
+edit.undo
+edit.undo
+edit.undo
+script.wait --frames=10
+script.expect --asset=Trial/Status --holds=Name = "Health"
 # The menu adds a widget
 script.mouse --panel=Asset.Trial/Status --at=208,48
 script.wait --frames=6

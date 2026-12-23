@@ -343,9 +343,8 @@ void FWidgetEditor::StartDrag(FWidgetEditorData& Data, EWidgetDrag Drag)
     Data.Drag = Drag;
     Data.Dragged = FVector2::Zero();
     Data.OffsetBefore = Chosen->Offset;
-
-    // A text that fits its words starts from the size it has on the picture
-    Data.SizeBefore = Drag == EWidgetDrag::Resize ? Rects[Data.Selected].Size * (1.0f / Data.PictureScale) : Chosen->Size;
+    Data.SizeBefore = Chosen->Size;
+    Data.ShownBefore = Rects[Data.Selected].Size * (1.0f / Data.PictureScale);
 }
 
 int32 FWidgetEditor::GetSide(EWidgetAnchor Anchor, int32 Axis)
@@ -361,6 +360,13 @@ void FWidgetEditor::DragBy(FWidgetEditorData& Data, FVector2 Delta)
         return;
     }
     Data.Dragged = Data.Dragged + Delta;
+    if (Data.Dragged == FVector2::Zero())
+    {
+        // Until the mouse moves it only clicks, which leaves the widget as it was
+        Chosen->Offset = Data.OffsetBefore;
+        Chosen->Size = Data.SizeBefore;
+        return;
+    }
     const int32 Column = GetSide(Chosen->Anchor, 1);
     const int32 Row = GetSide(Chosen->Anchor, 3);
 
@@ -378,7 +384,9 @@ void FWidgetEditor::DragBy(FWidgetEditorData& Data, FVector2 Delta)
         Chosen->Offset = FVector2(MoveAlong(Data.OffsetBefore.X, Data.Dragged.X, Column), MoveAlong(Data.OffsetBefore.Y, Data.Dragged.Y, Row));
         return;
     }
-    Chosen->Size = FVector2(GrowAlong(Data.SizeBefore.X, Data.Dragged.X, Column), GrowAlong(Data.SizeBefore.Y, Data.Dragged.Y, Row));
+
+    // A text that fits its words grows from the size it has on the picture
+    Chosen->Size = FVector2(GrowAlong(Data.ShownBefore.X, Data.Dragged.X, Column), GrowAlong(Data.ShownBefore.Y, Data.Dragged.Y, Row));
 }
 
 void FWidgetEditor::EndDrag(FWidgetEditorData& Data)

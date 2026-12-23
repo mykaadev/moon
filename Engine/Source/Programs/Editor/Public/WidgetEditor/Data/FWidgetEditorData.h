@@ -78,9 +78,12 @@ struct FWidgetEditorData final
     /** How far the mouse went since the press, in units of the screen */
     FVector2 Dragged;
 
-    /** The widget's offset and size before the drag */
+    /** The widget's offset and size before the drag; a size of 0 fits the words */
     FVector2 OffsetBefore;
     FVector2 SizeBefore;
+
+    /** The size on the picture before the drag, in units of the screen, which a resize starts from */
+    FVector2 ShownBefore;
 
     /** The registry's change count when the editor last looked for changed files */
     uint64 SeenChanges = 0;
