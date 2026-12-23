@@ -116,6 +116,7 @@ TResult<void> FApplicationCommandLine::ApplySize(FApplicationDesc& Desc, const M
     }
     Desc.WindowWidth = Width;
     Desc.WindowHeight = Height;
+    Desc.bWindowSettings = false;
     return {};
 }
 

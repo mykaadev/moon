@@ -23,6 +23,7 @@ int RunEditorShell(int ArgumentCount, char** Arguments, FStringView ProjectName,
     Desc->UserFileName = FString::Format("{}Editor", Name);
     Desc->WindowWidth = 1600;
     Desc->WindowHeight = 900;
+    Desc->bWindowSettings = false;
     Desc->DeveloperTools = EDeveloperTools::Docked;
     Desc->DefaultLayout = "Level design";
     Desc->bDrawWorld = false;

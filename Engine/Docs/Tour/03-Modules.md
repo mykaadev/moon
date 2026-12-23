@@ -12,7 +12,7 @@ Each engine feature is a module, and so is your game. The build lists the module
 
 ## RunEditorShell
 
-<!-- stop {"id": "run-ed", "file": "Engine/Source/Programs/Editor/Private/EditorShell.cpp", "from": "int RunEditorShell(", "to": null, "mark": ["bDrawWorld = false", "bSetUpGame = false", "MApplication::Create", "MEditor Editor", "Run(Editor)"], "checked": "0b68d66f5918"} -->
+<!-- stop {"id": "run-ed", "file": "Engine/Source/Programs/Editor/Private/EditorShell.cpp", "from": "int RunEditorShell(", "to": null, "mark": ["bDrawWorld = false", "bSetUpGame = false", "MApplication::Create", "MEditor Editor", "Run(Editor)"], "checked": "84500414a461"} -->
 
 The editor and the game run the same MApplication, with a different client. Here the editor tells the application not to draw the world, and not to load the first scene and the input actions. The editor does this itself. It also names its splash, which shows while it starts.
 

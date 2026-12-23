@@ -21,6 +21,7 @@
 #include "Jobs/MJobSystem.h"
 #include "Misc/Library/FTerminal.h"
 #include "Modules/MModule.h"
+#include "Platform/Data/FWindowSettings.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Platform/MSplash.h"
 #include "Platform/MWindow.h"
@@ -52,7 +53,8 @@ TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& D
 
     // The program has its own window now; a start that fails says why in the terminal
     FTerminal::CloseOwnWindow();
-    FLog::Info(LogApplication, "Opened '{}' ({}x{}) with the {} video driver.", Desc.Title, Desc.WindowWidth, Desc.WindowHeight, MWindow::GetVideoDriver());
+    const FVector2 Size = Application->Window->GetSizeInPixels();
+    FLog::Info(LogApplication, "Opened '{}' ({:.0f}x{:.0f}) with the {} video driver.", Desc.Title, Size.X, Size.Y, MWindow::GetVideoDriver());
     return Application;
 }
 
@@ -81,10 +83,19 @@ TResult<void> MApplication::StartPlatform()
     WindowDesc.Height = Desc.WindowHeight;
     WindowDesc.bGpuSurface = true;
     WindowDesc.bOffscreen = Desc.bOffscreen;
-    WindowDesc.bHidden = Splash.IsValid();
+    WindowDesc.bHidden = Splash.IsValid() || Desc.FollowsWindowSettings();
     TResult<TUniquePtr<MWindow>> NewWindow = MWindow::Create(WindowDesc);
     ENGINE_RETURN_IF_ERROR(NewWindow);
     Window = NewWindow.StealValue();
+    if (Desc.FollowsWindowSettings())
+    {
+        // Still hidden, so it is first seen in its size
+        Window->ApplySettings(Settings.GetSettings<FWindowSettings>());
+        if (!Splash.IsValid())
+        {
+            Window->Show();
+        }
+    }
 
     TResult<TUniquePtr<MRenderer>> NewRenderer = MRenderer::Create(*Window, Settings, Desc.bValidation);
     ENGINE_RETURN_IF_ERROR(NewRenderer);

@@ -12,6 +12,7 @@
 #include "DeveloperTools/UI/SDeveloperTools.h"
 #include "Input/MInput.h"
 #include "Misc/Library/FSystem.h"
+#include "Platform/Data/FWindowSettings.h"
 #include "Platform/MSplash.h"
 #include "Platform/MWindow.h"
 #include "Rendering/Data/FRenderFrame.h"
@@ -116,6 +117,12 @@ void MApplication::RunFrame(MApplicationClient& Client)
         FSystem::Sleep(0.01);
         Clock.Skip();
         return;
+    }
+
+    // Between two frames, so all of one is drawn in one size
+    if (Desc.FollowsWindowSettings())
+    {
+        Window->ApplySettings(Settings.GetSettings<FWindowSettings>());
     }
 
     // Actions use real time and game time uses p.TimeScale; benchmarks use a fixed step

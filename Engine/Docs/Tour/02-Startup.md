@@ -24,7 +24,7 @@ A game starts in four steps: read the project, create the application, create th
 
 ## The description of a run
 
-<!-- stop {"id": "desc", "file": "Engine/Source/Programs/Game/Private/GameProgram.cpp", "from": "TResult<FApplicationDesc> MakeProjectApplicationDesc", "to": null, "mark": ["FProjects::LoadDescriptor", "ContentDirectory =", "StartupScene =", "FApplicationCommandLine::Apply"], "checked": "d0748fbe03fc"} -->
+<!-- stop {"id": "desc", "file": "Engine/Source/Programs/Game/Private/GameProgram.cpp", "from": "TResult<FApplicationDesc> MakeProjectApplicationDesc", "to": null, "mark": ["FProjects::LoadDescriptor", "ContentDirectory =", "StartupScene =", "FApplicationCommandLine::Apply"], "checked": "d209bcdbd3ee"} -->
 
 This function turns the project file into settings: the title, the content folder, the first scene, the file with the keys, and the folder for saved games. In a released game, the options of the player are in a file beside them. The command line comes last, so it can change some of them, such as the first scene and the size of the window.
 
@@ -32,7 +32,7 @@ This function turns the project file into settings: the title, the content folde
 
 ## MApplication::Create
 
-<!-- stop {"id": "create", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<TUniquePtr<MApplication>> MApplication::Create(", "to": null, "mark": ["StartModules", "StartPlatform", "StartProject", "StartUI"], "checked": "1bd1689a50bc"} -->
+<!-- stop {"id": "create", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<TUniquePtr<MApplication>> MApplication::Create(", "to": null, "mark": ["StartModules", "StartPlatform", "StartProject", "StartUI"], "checked": "797860caf832"} -->
 
 The editor shows a splash first, which stays until its window has a picture. Then the modules register what they add, and startup has three parts, always in this order: the platform, the project, and the interface. If one part fails, startup stops and returns the error.
 
@@ -48,9 +48,9 @@ The application makes the modules and calls each of them once, to register what 
 
 ## StartPlatform
 
-<!-- stop {"id": "platform", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartPlatform()", "to": null, "mark": ["MWindow::Create", "MRenderer::Create", "MUIContext::Create", "MJobSystem>"], "checked": "2250aa590c8b"} -->
+<!-- stop {"id": "platform", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartPlatform()", "to": null, "mark": ["MWindow::Create", "MRenderer::Create", "MUIContext::Create", "MJobSystem>"], "checked": "01bdef94a00d"} -->
 
-The engine opens the window, starts the Vulkan renderer and the interface, and starts the worker threads. The renderer takes its settings, such as r.VSync, and follows their changes. It also takes the post processes that the modules registered.
+The engine opens the window, in a game with the mode and the size of the window settings, starts the Vulkan renderer and the interface, and starts the worker threads. The renderer takes its settings, such as r.VSync, and follows their changes. It also takes the post processes that the modules registered.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
 
@@ -104,8 +104,8 @@ This is the game class of a project that writes none. It has the same functions 
 
 ## RunFrame
 
-<!-- stop {"id": "frame", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::RunFrame(", "to": null, "mark": ["PumpEvents(", "RunPhase(EFramePhase::BeginFrame", "RunFixedSteps(Client", "UpdateFrame(Client", "RenderFrame(Client", "Renderer->EndFrame"], "checked": "15fb16c19c39"} -->
+<!-- stop {"id": "frame", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::RunFrame(", "to": null, "mark": ["PumpEvents(", "RunPhase(EFramePhase::BeginFrame", "RunFixedSteps(Client", "UpdateFrame(Client", "RenderFrame(Client", "Renderer->EndFrame"], "checked": "cf6c54291159"} -->
 
-One frame reads the input, runs the fixed steps, updates the game, and draws the picture. Session subsystems with a frame phase run at three points of it, with real time. The input updates its actions in the first. While the window is minimized, the engine waits, draws nothing and holds the sounds. At the end of the first frame the window shows. If there is a splash, it closes one frame later.
+One frame reads the input, runs the fixed steps, updates the game, and draws the picture. Session subsystems with a frame phase run at three points of it, with real time. The input updates its actions in the first. While the window is minimized, the engine waits, draws nothing and holds the sounds. A new size or mode from the window settings comes between two frames. At the end of the first frame the window shows. If there is a splash, it closes one frame later.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp`](../../Source/Engine/Application/Private/Application/MApplicationFrame.cpp)

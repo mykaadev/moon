@@ -78,6 +78,51 @@ A Shipping build of the game reads and writes `%APPDATA%\<Project>\Settings.ini`
 
 If the player's file is damaged, the game starts without it. It says so in the log, and renames the file to `Settings.damaged.ini`.
 
+## Make an options menu
+
+These settings of the engine are made for the options of a game. Change them with `SetUserSetting`, and each one holds at once and at the next start:
+
+| Setting | Offer the player |
+| --- | --- |
+| `window.Mode` | `Windowed` or `BorderlessFullScreen` |
+| `window.Width`, `window.Height` | The size of the window while it is not full screen |
+| `r.VSync` | Wait for the display, or draw as fast as possible |
+| `r.AntiAliasing`, `r.FastClouds` | Smooth edges, and simpler clouds for slower computers |
+| `audio.Volume` | The volume of all sounds, from `0` to `1` |
+| `audio.MusicVolume`, `audio.EffectsVolume`, `audio.UIVolume` | The volume of one type of sound |
+
+```cpp
+void MMyGame::SetFullScreen(MApplication& Application, bool bFullScreen)
+{
+    Application.SetUserSetting("window.Mode", bFullScreen ? "BorderlessFullScreen" : "Windowed");
+}
+
+void MMyGame::SetWindowSize(MApplication& Application, int32 Width, int32 Height)
+{
+    Application.SetUserSetting("window.Width", FString::Format("{}", Width));
+    Application.SetUserSetting("window.Height", FString::Format("{}", Height));
+}
+```
+
+To show the current values, read the settings structs:
+
+```cpp
+#include "Platform/Data/FWindowSettings.h"
+
+const FWindowSettings& Window = Application.GetSubsystem<MSettings>().GetSettings<FWindowSettings>();
+const bool bFullScreen = Window.Mode == EWindowMode::BorderlessFullScreen;
+```
+
+To go back to the value of your project, use `Application.ResetSetting("window.Mode", ESettingLayer::User)`. For the first start of a game, set the values in **Edit > Settings > Window**.
+
+The window settings work like this:
+
+- The size does not include the title bar and the borders. If the display has less room, the window gets smaller, but the setting keeps its value.
+- A window that leaves full screen gets the size and the place that it had before.
+- A size that you set during full screen waits until the window leaves it.
+- If the player drags the window to a different size, the settings do not change. The window then ignores the size that the settings already have, until you set a different one.
+- They are for the window of the game only. The editor, runs with `-Offscreen` and automated runs do not follow them. With `-Size`, the window has that size and follows no window setting.
+
 ## Add your own setting
 
 Put the settings of a module in one struct, and mark each one with `Setting`. Give the struct a `Prefix` and a `Section`, and register it in `Register` of the module. Each member becomes a setting with the name `<Prefix>.<Member>`, and its `Tooltip` is its description. A `bool` member keeps its `b` out of the name, so `bVSync` is `r.VSync`:
@@ -221,6 +266,8 @@ if (Settings.IsError())
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
+| `window.Mode` | `Windowed` | How the window of the game stands on the screen: `Windowed` or `BorderlessFullScreen` |
+| `window.Width`, `window.Height` | `1280`, `720` | The size of the window while it is not full screen. At least `320` and `240` |
 | `r.VSync` | `true` | Wait for the display between frames |
 | `r.DetailError` | `1` | How far a mesh may stray from its full shape, in pixels. `0` draws every triangle. See [Selene](Selene.md) |
 | `r.OcclusionCulling` | `true` | Do not draw meshes that other things hide |
@@ -241,7 +288,7 @@ if (Settings.IsError())
 
 The colors of the tool panels are not settings: each person picks them under **Settings › Appearance › Colors**. See [Tool UI](ToolUI.md#colors).
 
-Each area is a settings struct of the module that owns it: `FRenderSettings`, `FTimeSettings`, `FAudioSettings`, `FAssetSettings`, `FLogSettings` and `FWorldDebugSettings`. The editor adds its own settings, which start with `editor.` and `keys.`.
+Each area is a settings struct of the module that owns it: `FWindowSettings`, `FRenderSettings`, `FTimeSettings`, `FAudioSettings`, `FAssetSettings`, `FLogSettings` and `FWorldDebugSettings`. The editor adds its own settings, which start with `editor.` and `keys.`.
 
 ### Console commands
 
@@ -269,7 +316,7 @@ Each area is a settings struct of the module that owns it: `FRenderSettings`, `F
 | `-ExitAfterFrames=60` | Stop after this number of frames |
 | `-Screenshot=File.png` | Save the last frame. Needs `-ExitAfterFrames` |
 | `-Offscreen` | Run without a window |
-| `-Size=1920x1080` | Open the window with this width and height |
+| `-Size=1920x1080` | Open the window with this width and height, and do not follow the `window` settings |
 | `-Benchmark=30` | Measure the game for this number of seconds. Without a number, 30. Refer to [Profiling](Profiling.md) |
 | `-BenchmarkReport=File` | Write the result of the benchmark to this file. Needs `-Benchmark` |
 | `-Golden=File` | Do a picture test. `-GoldenOutput=Folder` selects where the pictures go |

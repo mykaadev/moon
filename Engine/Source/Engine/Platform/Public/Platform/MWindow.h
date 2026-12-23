@@ -19,6 +19,9 @@ public: // Functions
     /** The size of the window's drawable area, in pixels */
     [[nodiscard]] FVector2 GetSizeInPixels() const;
 
+    /** Gives the window the mode and the size of Settings, as far as they changed since the last call; call it between frames */
+    void ApplySettings(const struct FWindowSettings& Settings);
+
     /** Shows a window that was opened hidden, in front of the others */
     void Show();
 
@@ -143,6 +146,12 @@ private:
     void HandOutQueued();
 #endif
 
+    /** Fills the display with the window, or gives it back the size and the place from before */
+    void SetFullScreen(bool bInFullScreen);
+
+    /** Gives the window this size in the middle of its display, or as much of it as the display has room for */
+    void SetSize(int32 Width, int32 Height);
+
     /** Hides the cursor and reads only mouse motion, or puts the cursor back */
     void ApplyHoldMouse(bool bHold);
 
@@ -152,6 +161,15 @@ private: // Variables
 
     /** The platform's window; null until it opens */
     struct SDL_Window* Handle = nullptr;
+
+    /** True after SetFullScreen(true) */
+    bool bFullScreen = false;
+
+    /** The width that SetSize was last asked for; 0 before the first time */
+    int32 AskedWidth = 0;
+
+    /** The height that SetSize was last asked for; 0 before the first time */
+    int32 AskedHeight = 0;
 
     /** The files dropped on the window, until they are taken */
     TArray<FString> DroppedFiles;

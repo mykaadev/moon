@@ -1,5 +1,7 @@
 #include "Platform/MWindow.h"
 
+#include "Platform/Data/FWindowSettings.h"
+
 #include <SDL3/SDL.h>
 
 static constexpr FLogCategory LogWindow = FLogCategory("Window");
@@ -55,6 +57,79 @@ FVector2 MWindow::GetSizeInPixels() const
     int Height = 0;
     SDL_GetWindowSizeInPixels(Handle, &Width, &Height);
     return FVector2(static_cast<float>(Width), static_cast<float>(Height));
+}
+
+void MWindow::ApplySettings(const FWindowSettings& Settings)
+{
+    // The system takes no size while the window is full screen: a new one waits until it is not
+    const bool bWantsFullScreen = Settings.Mode == EWindowMode::BorderlessFullScreen;
+    if (bFullScreen && !bWantsFullScreen)
+    {
+        SetFullScreen(false);
+    }
+    if (!bFullScreen && (Settings.Width != AskedWidth || Settings.Height != AskedHeight))
+    {
+        SetSize(Settings.Width, Settings.Height);
+    }
+    if (!bFullScreen && bWantsFullScreen)
+    {
+        SetFullScreen(true);
+    }
+}
+
+void MWindow::SetFullScreen(bool bInFullScreen)
+{
+    bFullScreen = bInFullScreen;
+    if (!SDL_SetWindowFullscreen(Handle, bFullScreen))
+    {
+        FLog::Warning(LogWindow, "The window cannot {} full screen: {}.", bFullScreen ? "become" : "leave", SDL_GetError());
+    }
+
+    // Some systems answer later, and a size only counts after that
+    SDL_SyncWindow(Handle);
+}
+
+void MWindow::SetSize(int32 Width, int32 Height)
+{
+    AskedWidth = Width;
+    AskedHeight = Height;
+    if ((SDL_GetWindowFlags(Handle) & SDL_WINDOW_MAXIMIZED) != 0)
+    {
+        SDL_RestoreWindow(Handle);
+        SDL_SyncWindow(Handle);
+    }
+
+    // The title bar and the borders need room too; a system that does not tell their size has none
+    SDL_Rect Room;
+    if (!SDL_GetDisplayUsableBounds(SDL_GetDisplayForWindow(Handle), &Room))
+    {
+        FLog::Warning(LogWindow, "The window cannot change its size: {}.", SDL_GetError());
+        return;
+    }
+    int Top = 0;
+    int Left = 0;
+    int Bottom = 0;
+    int Right = 0;
+    SDL_GetWindowBordersSize(Handle, &Top, &Left, &Bottom, &Right);
+    Width = FMath::Clamp(Width, 1, FMath::Max(Room.w - Left - Right, 1));
+    Height = FMath::Clamp(Height, 1, FMath::Max(Room.h - Top - Bottom, 1));
+
+    // A window that has the size already stays where it is
+    int OldWidth = 0;
+    int OldHeight = 0;
+    SDL_GetWindowSize(Handle, &OldWidth, &OldHeight);
+    if (Width == OldWidth && Height == OldHeight)
+    {
+        return;
+    }
+    if (!SDL_SetWindowSize(Handle, Width, Height))
+    {
+        FLog::Warning(LogWindow, "The window cannot change its size: {}.", SDL_GetError());
+        return;
+    }
+
+    // Not every system lets a program place its window, and there the system chooses
+    SDL_SetWindowPosition(Handle, Room.x + Left + (Room.w - Left - Right - Width) / 2, Room.y + Top + (Room.h - Top - Bottom - Height) / 2);
 }
 
 void MWindow::Show()

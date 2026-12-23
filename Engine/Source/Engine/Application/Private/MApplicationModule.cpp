@@ -3,9 +3,10 @@
 #include "Developer/FApplicationDeveloper.h"
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
+#include "Platform/Data/FWindowSettings.h"
 #include "Settings/MSettings.h"
 
-// The application: its time and log settings, and the developer tools
+// The application: its time, log and window settings, and the developer tools
 class MApplicationModule final : public MModule
 {
 public: // Functions
@@ -14,6 +15,7 @@ public: // Functions
         MSettings& Settings = Registries.GetRegistry<MSettings>();
         static_cast<void>(Settings.Register<FTimeSettings>());
         static_cast<void>(Settings.Register<FLogSettings>());
+        static_cast<void>(Settings.Register<FWindowSettings>());
         FApplicationDeveloper::Register(Registries);
     }
 };

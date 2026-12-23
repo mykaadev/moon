@@ -20,6 +20,9 @@ struct FApplicationDesc final
     /** Requested window height, in screen points */
     int32 WindowHeight = 720;
 
+    /** True when the window settings decide the size and the mode of the window, as in a game */
+    bool bWindowSettings = false;
+
     /** The splash that shows until the first frame is there; unset for none. Automated runs show none */
     TOptional<FSplashDesc> Splash;
 
@@ -49,6 +52,9 @@ struct FApplicationDesc final
 
     /** True for a machine-started run: it reads none of the user's settings and saves nothing */
     [[nodiscard]] bool IsAutomated() const { return ExitAfterFrames.IsSet() || BenchmarkSeconds.IsSet() || bScripted; }
+
+    /** True when the window follows the window settings: not without a window, and not in automated runs, whose pictures need their size */
+    [[nodiscard]] bool FollowsWindowSettings() const { return bWindowSettings && !bOffscreen && !IsAutomated(); }
 
     /** True when the last frame is saved: a screenshot or a golden-image test */
     [[nodiscard]] bool CapturesLastFrame() const { return !ScreenshotPath.IsEmpty() || Golden.IsSet(); }

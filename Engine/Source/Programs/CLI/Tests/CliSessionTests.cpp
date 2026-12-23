@@ -59,11 +59,14 @@ TEST_CASE("An explicit missing CLI scene never falls back to the startup scene")
 TEST_CASE("-Size opens the window that large, and refuses what is not a size")
 {
     FApplicationDesc Desc;
+    Desc.bWindowSettings = true;
+    CHECK(Desc.FollowsWindowSettings());
     MCommandLine CommandLine;
     CommandLine.AddArguments("-Size=1920x1080");
     REQUIRE(FApplicationCommandLine::Apply(Desc, CommandLine).IsOk());
     CHECK(Desc.WindowWidth == 1920);
     CHECK(Desc.WindowHeight == 1080);
+    CHECK_FALSE(Desc.FollowsWindowSettings());
     for (const char* const Wrong : {"-Size", "-Size=1920", "-Size=0x1080", "-Size=WidexHigh"})
     {
         FApplicationDesc Same;
@@ -71,5 +74,18 @@ TEST_CASE("-Size opens the window that large, and refuses what is not a size")
         WrongLine.AddArguments(Wrong);
         CHECK(FApplicationCommandLine::Apply(Same, WrongLine).IsError());
         CHECK(Same.WindowWidth == 1280);
+    }
+}
+
+TEST_CASE("The window settings do nothing without a window and in automated runs")
+{
+    for (const char* const Argument : {"-Offscreen", "-ExitAfterFrames=10", "-Benchmark=1"})
+    {
+        FApplicationDesc Desc;
+        Desc.bWindowSettings = true;
+        MCommandLine CommandLine;
+        CommandLine.AddArguments(Argument);
+        REQUIRE(FApplicationCommandLine::Apply(Desc, CommandLine).IsOk());
+        CHECK_FALSE(Desc.FollowsWindowSettings());
     }
 }
