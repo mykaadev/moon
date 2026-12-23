@@ -1,4 +1,5 @@
 #include "MPhysics3DTest.h"
+#include "Meshes/Library/FMeshes.h"
 
 TEST_CASE("A moving Mesh collider without collision pieces is one hull, which follows the entity's scale")
 {
@@ -60,6 +61,51 @@ TEST_CASE(
     Test.Step(120);
     CHECK(MPhysics3DTest::GetLocation(Caught).Z == doctest::Approx(120.0f).epsilon(0.02));
     CHECK(Test.Physics.GetShapeCount(Gate) == 1);
+}
+
+TEST_CASE("A static mesh is solid from the sides that it shows, mirrored too")
+{
+    // A box around the origin, with its corners in the order of every mesh that is imported or built
+    const FAssetId Block = FAssetId::New();
+    MPhysics3DTest Test(FVector(0.0f, 0.0f, -980.0f));
+    FMeshData Mesh = FMeshes::MakeBox(200.0f);
+    for (FMeshVertex& Vertex : Mesh.Vertices)
+    {
+        Vertex.Position.Z -= 100.0f;
+    }
+    Test.Loader->AddMeshData(Block, MoveTemp(Mesh));
+    for (const float Side : {1.0f, -1.0f})
+    {
+        const MEntity Still = Test.Make("Still", FVector(0.0f, Side * 500.0f, 0.0f));
+        Still.EditComponent<FTransformComponent>().Local.Scale.X = Side;
+        Still.AddComponent(MPhysics3DTest::MakeMeshCollider(Block));
+        const MEntity Ball = Test.Make("Ball", FVector(0.0f, Side * 500.0f + 50.0f, 200.0f));
+        Ball.AddComponent<FBody3DComponent>();
+        Ball.AddComponent<FCollider3DComponent>().Radius = 20.0f;
+        FCharacterMove3D Move;
+        Move.Location = FVector(-50.0f, Side * 500.0f, 250.0f);
+        for (int32 Index = 0; Index < 60; ++Index)
+        {
+            Test.Step();
+            Move.Velocity = FVector(0.0f, 0.0f, -300.0f);
+            Move.Location = Test.Physics.MoveCharacter(Move, 1.0f / 60.0f).Location;
+        }
+        CHECK(MPhysics3DTest::GetLocation(Ball).Z == doctest::Approx(120.0f).epsilon(0.02));
+        CHECK(Move.Location.Z == doctest::Approx(190.0f).epsilon(0.02));
+
+        // A line meets each side from outside, and leaves from inside
+        const FVector Middle(0.0f, Side * 500.0f, 0.0f);
+        for (const FVector& Way : {FVector::Up(), -FVector::Up(), FVector::Right(), -FVector::Right(), FVector::Forward(), -FVector::Forward()})
+        {
+            // Beside the ball that lies on top
+            const FVector From = Middle + FVector(30.0f, -50.0f, 30.0f);
+            const TOptional<FHit3D> In = Test.Physics.CastRay(From + Way * 400.0f, From - Way * 400.0f);
+            REQUIRE(In.IsSet());
+            CHECK(FVector::DotProduct(In->Point - Middle, Way) == doctest::Approx(100.0f));
+            CHECK(FVector::DotProduct(In->Normal, Way) == doctest::Approx(1.0f));
+            CHECK_FALSE(Test.Physics.CastRay(From, From + Way * 400.0f).IsSet());
+        }
+    }
 }
 
 TEST_CASE("The collision that a prefab's entities need is there before the first copy of it is made")

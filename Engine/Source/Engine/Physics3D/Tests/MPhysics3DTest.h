@@ -215,7 +215,7 @@ public: // Functions
     [[nodiscard]] static FMeshData MakeBoxes(const TArray<FVector>& Centers, float Half)
     {
         static constexpr uint32 Faces[] = {
-            0, 2, 3, 0, 3, 1, 4, 5, 7, 4, 7, 6, 0, 1, 5, 0, 5, 4, 2, 6, 7, 2, 7, 3, 0, 4, 6, 0, 6, 2, 1, 3, 7, 1, 7, 5};
+            0, 3, 2, 0, 1, 3, 4, 7, 5, 4, 6, 7, 0, 5, 1, 0, 4, 5, 2, 7, 6, 2, 3, 7, 0, 6, 4, 0, 2, 6, 1, 7, 3, 1, 5, 7};
         FMeshData Mesh;
         for (const FVector& Center : Centers)
         {

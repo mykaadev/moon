@@ -51,7 +51,7 @@ The first three shapes are the fastest.
 Set **Shape** to `Mesh`. The collider uses the **Static Mesh** of the entity, or the mesh that you select in the collider. What it collides with depends on the model:
 
 - If the model contains collision objects, the collider uses them.
-- If it contains none and the body does not move, the collider uses each triangle of the model.
+- If it contains none and the body does not move, the collider uses each triangle of the model. A triangle stops things only from the side that it shows.
 - If it contains none and the body moves, the collider uses the convex hull. This is the shape of a sheet pulled tight around the model, so holes and hollows become solid.
 
 To add collision objects, make simple objects in your 3D program and name them with one of these prefixes. The engine does not draw them.

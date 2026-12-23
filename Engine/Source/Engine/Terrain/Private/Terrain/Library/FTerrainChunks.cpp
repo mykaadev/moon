@@ -44,13 +44,7 @@ FMeshData FTerrainChunks::Build(const FTerrainGround& Ground, int32 ChunkX, int3
 
 FMeshData FTerrainChunks::BuildCollision(const FTerrainGround& Ground, int32 ChunkX, int32 ChunkY, int32 ChunkQuads)
 {
-    // The physics takes a triangle's front the other way around than the renderer does
-    FMeshData Data = MakeSurface(Ground, ChunkX, ChunkY, FMath::Max(ChunkQuads, 1));
-    for (int32 Corner = 0; Corner < Data.Indices.Num(); Corner += 3)
-    {
-        Swap(Data.Indices[Corner + 1], Data.Indices[Corner + 2]);
-    }
-    return Data;
+    return MakeSurface(Ground, ChunkX, ChunkY, FMath::Max(ChunkQuads, 1));
 }
 
 FMeshData FTerrainChunks::MakeSurface(const FTerrainGround& Ground, int32 ChunkX, int32 ChunkY, int32 Quads)

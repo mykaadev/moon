@@ -1,20 +1,7 @@
-#include "Assets/FAssetsAssetTypes.h"
-#include "Assets/MAssetLoader.h"
-#include "Assets/MAssetRegistry.h"
-#include "Assets/MAssetTypes.h"
-#include "Blockout/BlockoutForms.h"
 #include "Blockout/Library/FBlockoutMeshes.h"
 #include "Blockout/Library/FBlockoutSolids.h"
-#include "Blockout/MBlockout.h"
-#include "Components/Data/Components.h"
-#include "Components/Library/FGeneratedChildren.h"
-#include "FileSystem/Library/FFileSystem.h"
-#include "FileSystem/Library/FPath.h"
+#include "MBlockoutTest.h"
 #include "Physics3D/Components/Physics3DComponents.h"
-#include "World/MSession.h"
-#include "World/MWorld.h"
-
-#include <doctest/doctest.h>
 
 /** The room inside Solid, in cubic meters */
 static float GetVolume(const FBlockoutSolid& Solid)
@@ -255,65 +242,57 @@ TEST_CASE("Faces are pulled, framed, sliced and taken away")
 
 TEST_CASE("A blockout mesh draws one mesh for each material, and only a game world gives it collision")
 {
-    const FString Path = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()));
-    REQUIRE(FFileSystem::CreateDirectories(Path).IsOk());
-    MAssetTypes Types;
-    FAssetsAssetTypes::Register(Types);
+    for (const EWorldType Kind : {EWorldType::Game, EWorldType::Edit})
     {
-        const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create(Path, Types).StealValue();
-        MAssetLoader Loader(*Registry, nullptr);
-        MSession Session;
-        Session.Seed(*Registry);
-        Session.Seed(Loader);
-        Session.Start();
-        for (const EWorldType Kind : {EWorldType::Game, EWorldType::Edit})
+        const MBlockoutTest Test(Kind);
+        const MEntity Entity = Test.MakeBox(FVector::Zero(), FVector(200.0f, 100.0f, 300.0f));
+        FBlockoutMeshComponent& Mesh = Entity.EditComponent<FBlockoutMeshComponent>();
+        Mesh.Solid.Faces[0].Material = FAssetId::FromHash(7);
+        Mesh.Friction = 0.25f;
+        Test.Step(3);
+        TArray<MEntity> Children = FGeneratedChildren::Gather(Entity);
+        REQUIRE(Children.Num() == 2);
+        const FStaticMeshComponent& Top = Children[0].GetComponent<FStaticMeshComponent>();
+        CHECK(Top.Material == FAssetId::FromHash(7));
+        const TSharedPtr<const FMeshData> Data = Test.Loader->LoadMeshData(Top.Mesh).GetValue();
+        CHECK(Data->Vertices.Num() == 4);
+        CHECK(Data->BoundsMin.Z == doctest::Approx(300.0f));
+        CHECK(Data->Vertices[0].TextureCoordinate.X == doctest::Approx(FMath::Round(Data->Vertices[0].TextureCoordinate.X)));
+        CHECK(!Data->Clusters.IsEmpty());
+        CHECK(Children[1].HasComponent<FCollider3DComponent>() == (Kind == EWorldType::Game));
+        if (Kind == EWorldType::Game)
         {
-            TUniquePtr<MWorld> World = MWorld::Create(nullptr, Kind, &Session);
-            World->AddSubsystem<MBlockout>(ETickGroup::PrePhysics);
-            const MEntity Entity = World->CreateEntity("Wall");
-            Entity.AddComponent<FTransformComponent>();
-            FBlockoutMeshComponent Mesh;
-            Mesh.Solid = FBlockoutBox().Make(FVector(200.0f, 100.0f, 300.0f));
-            Mesh.Solid.Faces[0].Material = FAssetId::FromHash(7);
-            Mesh.Friction = 0.25f;
-            Entity.AddComponent(Mesh);
-            const auto Step = [&World, Kind]()
-            {
-                for (int32 Index = 0; Index < 3; ++Index)
-                {
-                    if (Kind == EWorldType::Edit)
-                    {
-                        World->EditUpdate(1.0f / 60.0f);
-                        continue;
-                    }
-                    World->FixedUpdate(1.0f / 60.0f);
-                    World->Update(1.0f / 60.0f);
-                }
-            };
-            Step();
-            TArray<MEntity> Children = FGeneratedChildren::Gather(Entity);
-            REQUIRE(Children.Num() == 2);
-            const FStaticMeshComponent& Top = Children[0].GetComponent<FStaticMeshComponent>();
-            CHECK(Top.Material == FAssetId::FromHash(7));
-            const TSharedPtr<const FMeshData> Data = Loader.LoadMeshData(Top.Mesh).GetValue();
-            CHECK(Data->Vertices.Num() == 4);
-            CHECK(Data->BoundsMin.Z == doctest::Approx(300.0f));
-            CHECK(Data->Vertices[0].TextureCoordinate.X == doctest::Approx(FMath::Round(Data->Vertices[0].TextureCoordinate.X)));
-            CHECK(!Data->Clusters.IsEmpty());
-            CHECK(Children[1].HasComponent<FCollider3DComponent>() == (Kind == EWorldType::Game));
-            if (Kind == EWorldType::Game)
-            {
-                CHECK(Children[1].GetComponent<FCollider3DComponent>().Friction == 0.25f);
-            }
-
-            // With one material again, only one mesh is left
-            Entity.EditComponent<FBlockoutMeshComponent>().Solid.Faces[0].Material = FAssetId();
-            Step();
-            Children = FGeneratedChildren::Gather(Entity);
-            REQUIRE(Children.Num() == 1);
-            CHECK(Loader.LoadMeshData(Children[0].GetComponent<FStaticMeshComponent>().Mesh).GetValue()->Vertices.Num() == 24);
+            CHECK(Children[1].GetComponent<FCollider3DComponent>().Friction == 0.25f);
         }
-        Session.Stop();
+
+        // With one material again, only one mesh is left
+        Entity.EditComponent<FBlockoutMeshComponent>().Solid.Faces[0].Material = FAssetId();
+        Test.Step(3);
+        Children = FGeneratedChildren::Gather(Entity);
+        REQUIRE(Children.Num() == 1);
+        CHECK(Test.CountCorners(Children[0]) == 24);
     }
-    (void)FFileSystem::DeleteDirectoryRecursively(Path);
+}
+
+TEST_CASE("Bodies and lines meet a blockout mesh from outside")
+{
+    const MBlockoutTest Test;
+    Test.World->CreateEntity("World Settings").AddComponent<FPhysics3DSettings>().Gravity = FVector(0.0f, 0.0f, -980.0f);
+    (void)Test.MakeBox(FVector::Zero(), FVector(1000.0f, 1000.0f, 60.0f));
+    TArray<MEntity> Bodies;
+    for (const ECollider3DShape Shape : {ECollider3DShape::Sphere, ECollider3DShape::Capsule, ECollider3DShape::Box})
+    {
+        Bodies.Add(Test.MakeBody(FVector(static_cast<float>(Bodies.Num()) * 250.0f - 250.0f, 0.0f, 200.0f), Shape));
+    }
+    Test.Step(60);
+    for (const MEntity Body : Bodies)
+    {
+        CHECK(Body.ComputeWorldTransform().Location.Z == doctest::Approx(110.0f).epsilon(0.02));
+    }
+    const TOptional<FHit3D> Top = Test.Physics->CastRay(FVector(0.0f, 300.0f, 500.0f), FVector(0.0f, 300.0f, -500.0f));
+    REQUIRE(Top.IsSet());
+    CHECK(Top->Point.Z == doctest::Approx(60.0f));
+    const TOptional<FHit3D> Side = Test.Physics->CastRay(FVector(-900.0f, 300.0f, 30.0f), FVector(900.0f, 300.0f, 30.0f));
+    REQUIRE(Side.IsSet());
+    CHECK(Side->Point.X == doctest::Approx(-500.0f));
 }

@@ -450,7 +450,8 @@ b3MeshData* FBox3D::MakeTriangles(const FMeshData& Mesh, int32 Part)
     TArray<int32> Indices;
     for (const int32 Triangle : Triangles)
     {
-        for (int32 Corner = 0; Corner < 3; ++Corner)
+        // Box3D takes the front of a triangle the other way around than the renderer does
+        for (const int32 Corner : {0, 2, 1})
         {
             const int32 Vertex = static_cast<int32>(Mesh.Indices[Triangle * 3 + Corner]);
             if (Remap[Vertex] == IndexNone)
