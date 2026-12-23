@@ -22,25 +22,38 @@ void FOutlinerSteps::KeepSortNames(FOutlinerList& List, const FOutlinerList& Las
     }
 }
 
-void FOutlinerSteps::SortRows(FOutlinerList& List)
+void FOutlinerSteps::SortRows(FOutlinerList& List, const FOutlinerList& Last)
 {
-    // Sorted through their places, so each name is lowered once
-    TArray<int32> Order;
-    for (int32 Index = 0; Index < List.Rows.Num(); ++Index)
-    {
-        Order.Add(Index);
-    }
-    Order.Sort(
-        [&List](int32 Left, int32 Right)
+    const auto IsBefore = [&List](int32 Left, int32 Right)
     {
         if (List.Rows[Left].SortName != List.Rows[Right].SortName)
         {
             return List.Rows[Left].SortName < List.Rows[Right].SortName;
         }
         return List.Rows[Left].Entity.GetNumber() < List.Rows[Right].Entity.GetNumber();
-    });
+    };
+
+    // The order of the last frame is nearly always right still, which one look at each row tells
+    List.Order = Last.Order;
+    bool bSorted = List.Order.Num() == List.Rows.Num();
+    for (int32 Index = 1; bSorted && Index < List.Order.Num(); ++Index)
+    {
+        bSorted = IsBefore(List.Order[Index - 1], List.Order[Index]);
+    }
+    if (!bSorted)
+    {
+        List.Order.SetNum(0);
+        for (int32 Index = 0; Index < List.Rows.Num(); ++Index)
+        {
+            List.Order.Add(Index);
+        }
+        List.Order.Sort(IsBefore);
+    }
+
+    // Sorted through their places, so each name is lowered once
     TArray<FOutlinerRow> Sorted;
-    for (const int32 Index : Order)
+    Sorted.Reserve(List.Rows.Num());
+    for (const int32 Index : List.Order)
     {
         Sorted.Add(MoveTemp(List.Rows[Index]));
     }

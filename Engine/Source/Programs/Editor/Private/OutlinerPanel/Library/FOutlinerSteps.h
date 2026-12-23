@@ -14,8 +14,8 @@ public: // Functions
     /** Sorts each row under the name it had in Last, so that no row moves under the mouse */
     static void KeepSortNames(FOutlinerList& List, const FOutlinerList& Last);
 
-    /** Sorts the rows of List A to Z by their lowered names, then by entity number */
-    static void SortRows(FOutlinerList& List);
+    /** Sorts the rows of List A to Z by their lowered names, then by entity number; at once when the order of Last is still right */
+    static void SortRows(FOutlinerList& List, const FOutlinerList& Last);
 
     /** The first problem of each entity that has one, as a line, by the entity's number */
     [[nodiscard]] static TMap<uint32, FString> GetProblems(class MEditor& Editor);

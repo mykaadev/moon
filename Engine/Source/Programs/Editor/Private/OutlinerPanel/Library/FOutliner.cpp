@@ -54,7 +54,7 @@ FOutlinerList FOutliner::GatherList(const FOutlinerData& Data, MEditor& Editor, 
     {
         FOutlinerSteps::KeepSortNames(List, Data.List);
     }
-    FOutlinerSteps::SortRows(List);
+    FOutlinerSteps::SortRows(List, Data.List);
     FOutlinerSteps::MarkRows(Data, Editor, List);
     FOutlinerSteps::LinkRows(List);
 

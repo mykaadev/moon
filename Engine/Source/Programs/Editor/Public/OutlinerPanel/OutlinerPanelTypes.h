@@ -57,6 +57,9 @@ struct FOutlinerList final
     /** Every entity but the scene's settings, sorted by label */
     TArray<FOutlinerRow> Rows;
 
+    /** For each of Rows, its place in the order the world gave the entities in */
+    TArray<int32> Order;
+
     /** The places in Rows of each entity's children, by the parent's number, in the order of Rows */
     TMap<uint32, TArray<int32>> Children;
 
