@@ -89,6 +89,61 @@ TEST_CASE("The component registry finds, adds and removes reflected components b
     CHECK(Registry.GetTypes().Num() == Count);
 }
 
+TEST_CASE("The behaviors that stay keep their order when others are destroyed, wherever those stand")
+{
+    // Destroys the entities named in Gone one by one, or together in one loop over the world, and gives the order of those that still run
+    const auto RunWithout = [](const TArray<int32>& Gone, bool bTogether)
+    {
+        TArray<FString> Log;
+        const TUniquePtr<MWorld> World = MWorld::Create();
+        TArray<MEntity> Entities;
+        for (int32 Index = 0; Index < 8; ++Index)
+        {
+            Entities.Add(World->CreateEntity(FString::Format("{}", Index)));
+            Entities.Last().AddBehavior<MCount>(Log, FString::Format("{}", Index));
+        }
+        World->FixedUpdate(0.1f);
+        if (bTogether)
+        {
+            // A loop over the world holds them back until it ends
+            World->Each<FNameComponent>([&Entities, &Gone](MEntity Entity, const FNameComponent&)
+            {
+                if (Entity == Entities[0])
+                {
+                    for (const int32 Index : Gone)
+                    {
+                        Entities[Index].Destroy();
+                    }
+                }
+            });
+        }
+        else
+        {
+            for (const int32 Index : Gone)
+            {
+                Entities[Index].Destroy();
+            }
+        }
+
+        // One that comes after them runs last
+        (void)World->CreateEntity("New").AddBehavior<MCount>(Log, "New");
+        World->FixedUpdate(0.1f);
+        Log.Clear();
+        World->FixedUpdate(0.1f);
+        return FString::Join(Log, " ");
+    };
+    for (const bool bTogether : {false, true})
+    {
+        CHECK(RunWithout({}, bTogether) == "0 1 2 3 4 5 6 7 New");
+        CHECK(RunWithout({0}, bTogether) == "1 2 3 4 5 6 7 New");
+        CHECK(RunWithout({7}, bTogether) == "0 1 2 3 4 5 6 New");
+        CHECK(RunWithout({3}, bTogether) == "0 1 2 4 5 6 7 New");
+        CHECK(RunWithout({6, 1, 4}, bTogether) == "0 2 3 5 7 New");
+        CHECK(RunWithout({7, 0, 2, 3}, bTogether) == "1 4 5 6 New");
+        CHECK(RunWithout({0, 1, 2, 3, 4, 5, 6, 7}, bTogether) == "New");
+    }
+}
+
 TEST_CASE("Behaviors sit on entities, start once, and run in each tick group in the order they were added")
 {
     TArray<FString> Log;

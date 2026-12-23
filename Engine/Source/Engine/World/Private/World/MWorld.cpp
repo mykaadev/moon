@@ -360,16 +360,54 @@ void MWorld::DetachBehavior(MBehavior& Behavior)
     bStepping = bWasStepping;
 }
 
+/** The place of the first of Behaviors, which are in the order of their serials, whose serial is not below Serial */
+static int32 FindPlace(TArrayView<MBehavior* const> Behaviors, uint64 Serial)
+{
+    int32 Low = 0;
+    int32 High = Behaviors.Num();
+    while (Low < High)
+    {
+        const int32 Middle = (Low + High) / 2;
+        if (Behaviors[Middle]->GetSerial() < Serial)
+        {
+            Low = Middle + 1;
+        }
+        else
+        {
+            High = Middle;
+        }
+    }
+    return Low;
+}
+
 void MWorld::ReleaseRemovedBehaviors()
 {
-    if (!Removed.IsEmpty())
+    if (Removed.IsEmpty())
     {
-        Scheduled.RemoveAll([](const MBehavior* Behavior)
-        {
-            return Behavior->bRemoved;
-        });
-        Removed.Clear();
+        return;
     }
+    uint64 Lowest = Removed[0]->Serial;
+    uint64 Highest = Lowest;
+    for (const TUniquePtr<MBehavior>& Behavior : Removed)
+    {
+        Lowest = FMath::Min(Lowest, Behavior->Serial);
+        Highest = FMath::Max(Highest, Behavior->Serial);
+    }
+
+    // Behaviors are scheduled in the order of their serials, so only those between the first and the last removed one are
+    // looked at. The later ones move down unseen, which keeps one destroy quick among many behaviors
+    int32 Kept = FindPlace(Scheduled, Lowest);
+    const int32 Last = FindPlace(Scheduled, Highest);
+    for (int32 Index = Kept; Index < Scheduled.Num(); ++Index)
+    {
+        if (Index > Last || !Scheduled[Index]->bRemoved)
+        {
+            Scheduled[Kept] = Scheduled[Index];
+            ++Kept;
+        }
+    }
+    Scheduled.SetNum(Kept);
+    Removed.Clear();
 }
 
 void MWorld::ApplyPendingDestroys()
