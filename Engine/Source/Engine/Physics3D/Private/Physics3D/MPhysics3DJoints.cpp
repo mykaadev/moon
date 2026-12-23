@@ -25,12 +25,16 @@ void MPhysics3D::TakeWheel(FBody& Body)
     const bool bWanted =
         Wheel != nullptr && Parent != nullptr && bDynamic && b3Body_GetShapeCount(b3LoadBodyId(Body.BodyId)) > 0;
     const bool bAlive = Body.WheelJointId != 0 && b3Joint_IsValid(b3LoadJointId(Body.WheelJointId));
-    if (bAlive && bWanted && Body.WheelParentId == Parent->BodyId && HasSameJoint(*Body.Wheel, *Wheel))
+    if (bAlive && bWanted && Body.WheelParentId == Parent->BodyId)
     {
-        // Only what gameplay drives with changed
-        const b3JointId Joint = b3LoadJointId(Body.WheelJointId);
-        FBox3D::SetChangedWheelDrive(Joint, *Body.Wheel, *Wheel, FBox3D::GetSteering(*Wheel));
-        Body.Wheel = *Wheel;
+        // Changed in place: a new joint would take the wheel's present turn and height as straight and at rest
+        if (*Body.Wheel != *Wheel)
+        {
+            const b3JointId Joint = b3LoadJointId(Body.WheelJointId);
+            FBox3D::SetWheel(Joint, *Wheel);
+            b3Joint_WakeBodies(Joint);
+            Body.Wheel = *Wheel;
+        }
         return;
     }
     DestroyWheel(Body);
@@ -40,9 +44,11 @@ void MPhysics3D::TakeWheel(FBody& Body)
     }
 
     // The wheel's frame lines up with the parent's where the wheel is now
-    const b3WheelJointDef Definition = FBox3D::MakeWheelJointDef(*Wheel, Body.Entity.GetNumber(),
-        b3LoadBodyId(Body.BodyId), Body.Transform, b3LoadBodyId(Parent->BodyId), Parent->Transform);
-    Body.WheelJointId = b3StoreJointId(b3CreateWheelJoint(b3LoadWorldId(WorldId), &Definition));
+    const b3WheelJointDef Definition = FBox3D::MakeWheelJointDef(Body.Entity.GetNumber(), b3LoadBodyId(Body.BodyId),
+        Body.Transform, b3LoadBodyId(Parent->BodyId), Parent->Transform);
+    const b3JointId Made = b3CreateWheelJoint(b3LoadWorldId(WorldId), &Definition);
+    FBox3D::SetWheel(Made, *Wheel);
+    Body.WheelJointId = b3StoreJointId(Made);
     Body.WheelParentId = Parent->BodyId;
     Body.Wheel = *Wheel;
 }
@@ -55,8 +61,13 @@ void MPhysics3D::TakeJoint(FBody& Body)
     const bool bAlive = Body.JointId != 0 && b3Joint_IsValid(b3LoadJointId(Body.JointId));
     if (bAlive && bWanted && OtherId == Body.JointOtherId && HasSameJoint(*Body.Joint, *Joint))
     {
-        // Only what gameplay drives a hinge with changed
-        FBox3D::SetChangedHingeDrive(b3LoadJointId(Body.JointId), *Body.Joint, *Joint);
+        // Changed in place: a new joint would count the limits from where the hinge is open to now
+        if (Joint->Type == EJoint3DType::Hinge && *Body.Joint != *Joint)
+        {
+            const b3JointId Hinge = b3LoadJointId(Body.JointId);
+            FBox3D::SetHinge(Hinge, *Joint);
+            b3Joint_WakeBodies(Hinge);
+        }
         Body.Joint = *Joint;
         return;
     }
@@ -134,13 +145,9 @@ void MPhysics3D::MakeJoint(FBody& Body, const FJoint3DComponent& Joint, uint64 O
     {
         b3RevoluteJointDef Definition = b3DefaultRevoluteJointDef();
         Join(Definition.base);
-        Definition.enableLimit = Joint.bLimited;
-        Definition.lowerAngle = FMath::DegreesToRadians(FMath::Min(Joint.LowerAngle, 0.0f));
-        Definition.upperAngle = FMath::DegreesToRadians(FMath::Max(Joint.UpperAngle, 0.0f));
-        Definition.enableMotor = Joint.MaxMotorTorque > 0.0f;
-        Definition.maxMotorTorque = Joint.MaxMotorTorque;
-        Definition.motorSpeed = FMath::DegreesToRadians(Joint.MotorSpeed);
-        Body.JointId = b3StoreJointId(b3CreateRevoluteJoint(b3LoadWorldId(WorldId), &Definition));
+        const b3JointId Hinge = b3CreateRevoluteJoint(b3LoadWorldId(WorldId), &Definition);
+        FBox3D::SetHinge(Hinge, Joint);
+        Body.JointId = b3StoreJointId(Hinge);
     }
     Body.JointOtherId = OtherId;
     Body.Joint = Joint;
@@ -173,21 +180,9 @@ void MPhysics3D::DestroyJoint(FBody& Body)
     Body.Joint = TOptional<FJoint3DComponent>();
 }
 
-bool MPhysics3D::HasSameJoint(const FWheel3DComponent& A, const FWheel3DComponent& B)
-{
-    FWheel3DComponent Steered = B;
-    Steered.MotorSpeed = A.MotorSpeed;
-    Steered.MaxMotorTorque = A.MaxMotorTorque;
-    Steered.SteeringAngle = A.SteeringAngle;
-    return A == Steered;
-}
-
 bool MPhysics3D::HasSameJoint(const FJoint3DComponent& A, const FJoint3DComponent& B)
 {
-    FJoint3DComponent Driven = B;
-    Driven.MotorSpeed = A.MotorSpeed;
-    Driven.MaxMotorTorque = A.MaxMotorTorque;
-    return A == Driven;
+    return A.Type == B.Type && A.Other == B.Other && A.Axis == B.Axis && A.bCollideConnected == B.bCollideConnected;
 }
 
 float MPhysics3D::GetWheelSpinSpeed(MEntity Wheel) const

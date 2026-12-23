@@ -193,8 +193,8 @@ b3BodyDef FBox3D::MakeBodyDef(const FDoubleVector& Origin, const FTransform& Pla
     return Definition;
 }
 
-b3WheelJointDef FBox3D::MakeWheelJointDef(const FWheel3DComponent& Wheel, uint32 Number, b3BodyId Own,
-    const FTransform& Placed, b3BodyId Parent, const FTransform& ParentPlaced)
+b3WheelJointDef FBox3D::MakeWheelJointDef(
+    uint32 Number, b3BodyId Own, const FTransform& Placed, b3BodyId Parent, const FTransform& ParentPlaced)
 {
     // The frame on the parent springs along x and turns about z
     b3Matrix3 Axes;
@@ -202,8 +202,6 @@ b3WheelJointDef FBox3D::MakeWheelJointDef(const FWheel3DComponent& Wheel, uint32
     Axes.cy = b3Vec3(1.0f, 0.0f, 0.0f);
     Axes.cz = b3Vec3(0.0f, 1.0f, 0.0f);
     const b3Quat FrameOnParent = b3MakeQuatFromMatrix(&Axes);
-    const float Travel = Wheel.SuspensionFrequency > 0.0f ? ToMeters(Wheel.SuspensionTravel) : 0.0f;
-    const float MaxSteering = FMath::DegreesToRadians(Wheel.MaxSteeringAngle);
     const FVector OnParent = ParentPlaced.Rotation.Inverse().RotateVector(Placed.Location - ParentPlaced.Location);
     b3WheelJointDef Definition = b3DefaultWheelJointDef();
     Definition.base.userData = ToUserData(Number);
@@ -214,29 +212,9 @@ b3WheelJointDef FBox3D::MakeWheelJointDef(const FWheel3DComponent& Wheel, uint32
     Definition.base.localFrameB.p = b3Vec3(0.0f, 0.0f, 0.0f);
     Definition.base.localFrameB.q =
         b3InvMulQuat(ToQuat(Placed.Rotation), b3MulQuat(ToQuat(ParentPlaced.Rotation), FrameOnParent));
-    Definition.enableSuspensionSpring = Wheel.SuspensionFrequency > 0.0f;
-    Definition.suspensionHertz = Wheel.SuspensionFrequency;
-    Definition.suspensionDampingRatio = Wheel.SuspensionDamping;
     Definition.enableSuspensionLimit = true;
-    Definition.lowerSuspensionLimit = -Travel;
-    Definition.upperSuspensionLimit = Travel;
-    Definition.enableSpinMotor = Wheel.MaxMotorTorque > 0.0f;
-    Definition.maxSpinTorque = Wheel.MaxMotorTorque;
-    Definition.spinSpeed = FMath::DegreesToRadians(Wheel.MotorSpeed);
-    Definition.enableSteering = Wheel.bSteering;
-    Definition.steeringHertz = Wheel.SteeringFrequency;
-    Definition.maxSteeringTorque = Wheel.MaxSteeringTorque;
-    Definition.targetSteeringAngle = GetSteering(Wheel);
     Definition.enableSteeringLimit = true;
-    Definition.lowerSteeringLimit = -MaxSteering;
-    Definition.upperSteeringLimit = MaxSteering;
     return Definition;
-}
-
-float FBox3D::GetSteering(const FWheel3DComponent& Wheel)
-{
-    const float MaxSteering = FMath::DegreesToRadians(Wheel.MaxSteeringAngle);
-    return FMath::Clamp(FMath::DegreesToRadians(Wheel.SteeringAngle), -MaxSteering, MaxSteering);
 }
 
 void* FBox3D::ToUserData(uint32 Number)
@@ -348,40 +326,37 @@ void FBox3D::SetChangedSettings(
     }
 }
 
-void FBox3D::SetChangedWheelDrive(
-    b3JointId Joint, const FWheel3DComponent& Old, const FWheel3DComponent& New, float Steering)
+void FBox3D::SetWheel(b3JointId Joint, const FWheel3DComponent& Wheel)
 {
-    if (New.MotorSpeed != Old.MotorSpeed)
-    {
-        b3WheelJoint_SetSpinMotorSpeed(Joint, FMath::DegreesToRadians(New.MotorSpeed));
-        b3Joint_WakeBodies(Joint);
-    }
-    if (New.MaxMotorTorque != Old.MaxMotorTorque)
-    {
-        b3WheelJoint_EnableSpinMotor(Joint, New.MaxMotorTorque > 0.0f);
-        b3WheelJoint_SetMaxSpinTorque(Joint, New.MaxMotorTorque);
-        b3Joint_WakeBodies(Joint);
-    }
-    if (New.SteeringAngle != Old.SteeringAngle)
-    {
-        b3WheelJoint_SetTargetSteeringAngle(Joint, Steering);
-        b3Joint_WakeBodies(Joint);
-    }
+    // Without a spring the wheel is held rigidly, so it has no travel either
+    const bool bSprings = Wheel.SuspensionFrequency > 0.0f;
+    const float Travel = bSprings ? ToMeters(Wheel.SuspensionTravel) : 0.0f;
+    b3WheelJoint_EnableSuspension(Joint, bSprings);
+    b3WheelJoint_SetSuspensionHertz(Joint, Wheel.SuspensionFrequency);
+    b3WheelJoint_SetSuspensionDampingRatio(Joint, Wheel.SuspensionDamping);
+    b3WheelJoint_SetSuspensionLimits(Joint, -Travel, Travel);
+    b3WheelJoint_EnableSpinMotor(Joint, Wheel.MaxMotorTorque > 0.0f);
+    b3WheelJoint_SetMaxSpinTorque(Joint, Wheel.MaxMotorTorque);
+    b3WheelJoint_SetSpinMotorSpeed(Joint, FMath::DegreesToRadians(Wheel.MotorSpeed));
+
+    // It steers no further than its largest angle
+    const float MaxSteering = FMath::DegreesToRadians(Wheel.MaxSteeringAngle);
+    const float Steering = FMath::Clamp(FMath::DegreesToRadians(Wheel.SteeringAngle), -MaxSteering, MaxSteering);
+    b3WheelJoint_EnableSteering(Joint, Wheel.bSteering);
+    b3WheelJoint_SetSteeringHertz(Joint, Wheel.SteeringFrequency);
+    b3WheelJoint_SetMaxSteeringTorque(Joint, Wheel.MaxSteeringTorque);
+    b3WheelJoint_SetSteeringLimits(Joint, -MaxSteering, MaxSteering);
+    b3WheelJoint_SetTargetSteeringAngle(Joint, Steering);
 }
 
-void FBox3D::SetChangedHingeDrive(b3JointId Joint, const FJoint3DComponent& Old, const FJoint3DComponent& New)
+void FBox3D::SetHinge(b3JointId Joint, const FJoint3DComponent& Hinge)
 {
-    if (New.MotorSpeed != Old.MotorSpeed)
-    {
-        b3RevoluteJoint_SetMotorSpeed(Joint, FMath::DegreesToRadians(New.MotorSpeed));
-        b3Joint_WakeBodies(Joint);
-    }
-    if (New.MaxMotorTorque != Old.MaxMotorTorque)
-    {
-        b3RevoluteJoint_EnableMotor(Joint, New.MaxMotorTorque > 0.0f);
-        b3RevoluteJoint_SetMaxMotorTorque(Joint, New.MaxMotorTorque);
-        b3Joint_WakeBodies(Joint);
-    }
+    b3RevoluteJoint_EnableLimit(Joint, Hinge.bLimited);
+    b3RevoluteJoint_SetLimits(Joint, FMath::DegreesToRadians(FMath::Min(Hinge.LowerAngle, 0.0f)),
+        FMath::DegreesToRadians(FMath::Max(Hinge.UpperAngle, 0.0f)));
+    b3RevoluteJoint_EnableMotor(Joint, Hinge.MaxMotorTorque > 0.0f);
+    b3RevoluteJoint_SetMaxMotorTorque(Joint, Hinge.MaxMotorTorque);
+    b3RevoluteJoint_SetMotorSpeed(Joint, FMath::DegreesToRadians(Hinge.MotorSpeed));
 }
 
 double FBox3D::GetInertiaDensityScale(b3BodyId Id)

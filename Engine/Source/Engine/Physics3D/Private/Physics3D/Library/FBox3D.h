@@ -92,12 +92,9 @@ public: // Functions
     [[nodiscard]] static b3BodyDef MakeBodyDef(const FDoubleVector& Origin, const FTransform& Placed, uint32 Number,
         const TOptional<FBody3DComponent>& Settings, const TOptional<FCollider3DComponent>& Collider, bool bWheel);
 
-    /** The definition of Wheel's joint: it springs along the parent's up axis */
-    [[nodiscard]] static b3WheelJointDef MakeWheelJointDef(const FWheel3DComponent& Wheel, uint32 Number, b3BodyId Own,
-        const FTransform& Placed, b3BodyId Parent, const FTransform& ParentPlaced);
-
-    /** Wheel's steering angle, in radians, within its largest one */
-    [[nodiscard]] static float GetSteering(const FWheel3DComponent& Wheel);
+    /** The definition of a wheel's joint: it springs along the parent's up axis from where Own is placed */
+    [[nodiscard]] static b3WheelJointDef MakeWheelJointDef(
+        uint32 Number, b3BodyId Own, const FTransform& Placed, b3BodyId Parent, const FTransform& ParentPlaced);
 
     /** The physics' type of body for Settings and Collider */
     [[nodiscard]] static b3BodyType GetType(
@@ -142,12 +139,11 @@ public: // Functions
     static void SetChangedSettings(
         b3BodyId Id, const TOptional<FBody3DComponent>& Old, const TOptional<FBody3DComponent>& New);
 
-    /** Sets on the wheel joint what gameplay drives it with, where Old and New differ */
-    static void SetChangedWheelDrive(
-        b3JointId Joint, const FWheel3DComponent& Old, const FWheel3DComponent& New, float Steering);
+    /** Gives the wheel joint Joint every setting of Wheel; where the wheel was placed stays its zero */
+    static void SetWheel(b3JointId Joint, const FWheel3DComponent& Wheel);
 
-    /** Sets on the hinge Joint what gameplay drives a hinge with, where it differs between Old and New */
-    static void SetChangedHingeDrive(b3JointId Joint, const FJoint3DComponent& Old, const FJoint3DComponent& New);
+    /** Gives the hinge Joint the motor and the limits of Hinge; where it was placed stays its zero */
+    static void SetHinge(b3JointId Joint, const FJoint3DComponent& Hinge);
 
     /** The share of density the body Id's shapes keep so inertia fits Box3D; 1 when it fits */
     [[nodiscard]] static double GetInertiaDensityScale(b3BodyId Id);

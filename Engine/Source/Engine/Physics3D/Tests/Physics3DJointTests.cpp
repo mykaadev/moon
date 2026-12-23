@@ -174,6 +174,76 @@ TEST_CASE("A hinge to the world swings about its axis and keeps its pivot; limit
     }
 }
 
+TEST_CASE("A hinge's limits that change while it is open still count from where it was placed")
+{
+    // A door on a hinge about up, without gravity, which its motor opens to 30 degrees in 20 steps
+    const MPhysics3DTest Test;
+    const MEntity Door = Test.Make("Door", FVector(0.0f, 0.0f, 100.0f));
+    Door.AddComponent<FBody3DComponent>();
+    FCollider3DComponent Leaf = MPhysics3DTest::MakeBoxCollider(FVector(100.0f, 10.0f, 200.0f));
+    Leaf.Offset = FVector(50.0f, 0.0f, 0.0f);
+    Leaf.Density = 100.0f;
+    Door.AddComponent(Leaf);
+    FJoint3DComponent Hinge;
+    Hinge.bLimited = true;
+    Hinge.LowerAngle = 0.0f;
+    Hinge.UpperAngle = 45.0f;
+    Hinge.MotorSpeed = 90.0f;
+    Hinge.MaxMotorTorque = 1000.0f;
+    Door.AddComponent(Hinge);
+    const auto GetAngle = [Door]()
+    {
+        const FVector Ahead = Door.ComputeWorldTransform().Rotation.RotateVector(FVector::Forward());
+        return FMath::RadiansToDegrees(FMath::Atan2(Ahead.Y, Ahead.X));
+    };
+    Test.Step(20);
+    REQUIRE(GetAngle() == doctest::Approx(30.0f).epsilon(0.05));
+
+    // It opens on to the new limit, and closes to where it was placed
+    Door.EditComponent<FJoint3DComponent>().UpperAngle = 90.0f;
+    Test.Step(120);
+    CHECK(GetAngle() == doctest::Approx(90.0f).epsilon(0.02));
+    Door.EditComponent<FJoint3DComponent>().MotorSpeed = -90.0f;
+    Test.Step(120);
+    CHECK(FMath::Abs(GetAngle()) < 1.0f);
+}
+
+TEST_CASE("A steered wheel whose springs or largest angle change still steers from straight ahead")
+{
+    // A wheel on a floating rover: its axle on the rover says how far it steers
+    const MPhysics3DTest Test;
+    const MEntity Rover = Test.Make("Rover", {});
+    Rover.AddComponent<FBody3DComponent>();
+    Rover.AddComponent(MPhysics3DTest::MakeBoxCollider(FVector(200.0f, 120.0f, 30.0f)));
+    const MEntity Wheel = Test.Make("Wheel", FVector(70.0f, 100.0f, 0.0f));
+    REQUIRE(Wheel.SetParent(Rover));
+    Wheel.AddComponent<FBody3DComponent>();
+    Wheel.AddComponent<FCollider3DComponent>().Radius = 30.0f;
+    FWheel3DComponent Steered;
+    Steered.bSteering = true;
+    Steered.SteeringAngle = 30.0f;
+    Steered.MaxSteeringAngle = 20.0f;
+    Wheel.AddComponent(Steered);
+    const auto GetSteering = [Wheel]()
+    {
+        const FVector Axle = Wheel.GetComponent<FTransformComponent>().Local.Rotation.RotateVector(FVector::Right());
+        return FMath::RadiansToDegrees(FMath::Atan2(-Axle.X, Axle.Y));
+    };
+    Test.Step(120);
+    REQUIRE(GetSteering() == doctest::Approx(20.0f).epsilon(0.02));
+
+    // A larger angle lets it turn on to the 30 degrees it is asked for
+    Wheel.EditComponent<FWheel3DComponent>().MaxSteeringAngle = 45.0f;
+    Test.Step(120);
+    CHECK(GetSteering() == doctest::Approx(30.0f).epsilon(0.02));
+
+    // A stiffer suspension leaves straight ahead where it is
+    Wheel.EditComponent<FWheel3DComponent>().SuspensionFrequency = 8.0f;
+    Wheel.EditComponent<FWheel3DComponent>().SteeringAngle = 0.0f;
+    Test.Step(120);
+    CHECK(FMath::Abs(GetSteering()) < 0.5f);
+}
+
 TEST_CASE("A hinge's axis and limits are in the entity's own frame, under a turned parent")
 {
     // A static base turned a quarter about up, with an arm hinged about the base's right

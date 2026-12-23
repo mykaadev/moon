@@ -175,10 +175,10 @@ private: // Types
         TOptional<FBody3DComponent> Settings;
         TOptional<FCollider3DComponent> Collider;
 
-        /** The wheel settings the joint was made with */
+        /** The wheel settings the joint has now */
         TOptional<FWheel3DComponent> Wheel;
 
-        /** The Joint 3D settings the joint was made with */
+        /** The Joint 3D settings the joint has now */
         TOptional<FJoint3DComponent> Joint;
 
         /** The mesh and part whose collision a Mesh collider's shapes come from; none for other shapes */
@@ -416,10 +416,7 @@ private: // Functions
     [[nodiscard]] static bool HasSameGeometry(
         const TOptional<FCollider3DComponent>& A, const TOptional<FCollider3DComponent>& B);
 
-    /** True when A and B make the same joint, ignoring motor speed, torque and steering angle */
-    [[nodiscard]] static bool HasSameJoint(const FWheel3DComponent& A, const FWheel3DComponent& B);
-
-    /** True when A and B make the same joint: everything but the motor's speed and torque is the same */
+    /** True when A and B make the same joint: only a hinge's motor and limits may differ */
     [[nodiscard]] static bool HasSameJoint(const FJoint3DComponent& A, const FJoint3DComponent& B);
 
     /** True when Entity should have a body: it is placed and has a body or a collider */
