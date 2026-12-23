@@ -57,8 +57,8 @@ private: // Variables
     /** The names of the zones and counters; each one stays where it is as more are added */
     TArray<TUniquePtr<FString>> Names;
 
-    /** Where each name is in Names */
-    TMap<FString, int32> NameIndices;
+    /** Where each name is in Names, by the text there */
+    TMap<FStringView, int32> NameIndices;
 
     /** The frames, whose names point into Names */
     TArray<FTraceFrame> Frames;

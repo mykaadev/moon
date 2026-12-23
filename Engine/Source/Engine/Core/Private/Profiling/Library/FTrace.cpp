@@ -1,8 +1,8 @@
 #include "Profiling/Library/FTrace.h"
 
-#include "Misc/Library/FCheck.h"
-
+#include "Containers/TMap.h"
 #include "Math/Library/FMath.h"
+#include "Misc/Library/FCheck.h"
 #include "Misc/Library/FSystem.h"
 
 MMutex FTrace::Mutex;
@@ -26,46 +26,82 @@ double FTraceZone::GetMilliseconds() const
     return static_cast<double>(EndNanoseconds - StartNanoseconds) / 1.0e6;
 }
 
-TArray<FTraceTimer> FTrace::ComputeTimers(const FTraceFrame& Frame)
+TArray<FTraceTimer> FTrace::ComputeTimers(TArrayView<const FTraceFrame> SomeFrames)
 {
-    // Each zone's children time: zones one level deeper inside it on the same thread
     TArray<FTraceTimer> Timers;
-    for (const FTraceZone& Zone : Frame.Zones)
+    TMap<FStringView, int32> Places;
+    TArray<const FTraceZone*> Zones;
+    TArray<uint64> Children;
+    TArray<int32> Open;
+    for (const FTraceFrame& Frame : SomeFrames)
     {
-        uint64 ChildNanoseconds = 0;
-        for (const FTraceZone& Other : Frame.Zones)
+        // By thread and by when they began, so a zone comes after the one that it is in
+        Zones.Clear();
+        for (const FTraceZone& Zone : Frame.Zones)
         {
-            if (Other.Thread == Zone.Thread && Other.Depth == Zone.Depth + 1 && Other.StartNanoseconds >= Zone.StartNanoseconds && Other.EndNanoseconds <= Zone.EndNanoseconds)
+            Zones.Add(&Zone);
+        }
+        Zones.Sort([](const FTraceZone* First, const FTraceZone* Second)
+        {
+            if (First->Thread != Second->Thread)
             {
-                ChildNanoseconds += Other.EndNanoseconds - Other.StartNanoseconds;
+                return First->Thread < Second->Thread;
             }
-        }
-        const uint64 Duration = Zone.EndNanoseconds - Zone.StartNanoseconds;
-        const double Inclusive = static_cast<double>(Duration) / 1.0e6;
-        const double Exclusive = static_cast<double>(Duration - FMath::Min(ChildNanoseconds, Duration)) / 1.0e6;
-
-        const FStringView Name(Zone.Name);
-        FTraceTimer* Timer = Timers.FindByPredicate([Name](const FTraceTimer& Candidate)
-        {
-            return Candidate.Name == Name;
+            if (First->StartNanoseconds != Second->StartNanoseconds)
+            {
+                return First->StartNanoseconds < Second->StartNanoseconds;
+            }
+            return First->Depth != Second->Depth ? First->Depth < Second->Depth : First->EndNanoseconds < Second->EndNanoseconds;
         });
-        if (Timer == nullptr)
+
+        // The time of the zones that are directly in each. Open has the last zone of each depth, down to the current one
+        Children.Clear();
+        Children.SetNum(Zones.Num(), 0);
+        Open.Clear();
+        for (int32 Index = 0; Index < Zones.Num(); ++Index)
         {
-            FTraceTimer NewTimer;
-            NewTimer.Name = Name;
-            Timers.Add(NewTimer);
-            Timer = &Timers.Last();
+            const FTraceZone& Zone = *Zones[Index];
+            while (!Open.IsEmpty() && (Zones[Open.Last()]->Thread != Zone.Thread || Zones[Open.Last()]->Depth >= Zone.Depth))
+            {
+                Open.Pop();
+            }
+            if (!Open.IsEmpty() && Zones[Open.Last()]->Depth + 1 == Zone.Depth && Zones[Open.Last()]->EndNanoseconds >= Zone.EndNanoseconds)
+            {
+                Children[Open.Last()] += Zone.EndNanoseconds - Zone.StartNanoseconds;
+            }
+            Open.Add(Index);
         }
-        Timer->Count += 1;
-        Timer->InclusiveMilliseconds += Inclusive;
-        Timer->ExclusiveMilliseconds += Exclusive;
-        Timer->MaxMilliseconds = FMath::Max(Timer->MaxMilliseconds, Inclusive);
+
+        for (int32 Index = 0; Index < Zones.Num(); ++Index)
+        {
+            const FStringView Name(Zones[Index]->Name);
+            const int32* const Place = Places.Find(Name);
+            if (Place == nullptr)
+            {
+                Places.Add(Name, Timers.Num());
+                FTraceTimer NewTimer;
+                NewTimer.Name = Name;
+                Timers.Add(NewTimer);
+            }
+            FTraceTimer& Timer = Place != nullptr ? Timers[*Place] : Timers.Last();
+            const uint64 Duration = Zones[Index]->EndNanoseconds - Zones[Index]->StartNanoseconds;
+            const double Inclusive = static_cast<double>(Duration) / 1.0e6;
+            Timer.Count += 1;
+            Timer.InclusiveMilliseconds += Inclusive;
+            Timer.ExclusiveMilliseconds += static_cast<double>(Duration - FMath::Min(Children[Index], Duration)) / 1.0e6;
+            Timer.MaxMilliseconds = FMath::Max(Timer.MaxMilliseconds, Inclusive);
+        }
     }
     Timers.Sort([](const FTraceTimer& First, const FTraceTimer& Second)
     {
         return First.InclusiveMilliseconds > Second.InclusiveMilliseconds;
     });
     return Timers;
+}
+
+TArray<FTraceTimer> FTrace::ComputeTimers(const FTraceFrame& Frame)
+{
+    return ComputeTimers(TArrayView<const FTraceFrame>(&Frame, 1));
 }
 
 void FTrace::BeginFrame()

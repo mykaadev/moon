@@ -49,6 +49,42 @@ TEST_CASE("Frame timers sum inclusive and exclusive time per zone name")
     CHECK(Timers[4].MaxMilliseconds == doctest::Approx(1.0));
 }
 
+TEST_CASE("Only the zones directly inside a zone take from its own time, over all frames")
+{
+    // Update ends when the next one begins, a zone of no length begins with the second, and the worker's zones overlap them
+    FTraceFrame First;
+    First.Zones = {
+        FTraceTest::MakeZone("Deep", 1.0, 2.0, 2),
+        FTraceTest::MakeZone("Step", 0.0, 3.0, 1),
+        FTraceTest::MakeZone("Update", 0.0, 4.0, 0),
+        FTraceTest::MakeZone("Empty", 4.0, 4.0, 0),
+        FTraceTest::MakeZone("Step", 4.0, 6.0, 1),
+        FTraceTest::MakeZone("Update", 4.0, 8.0, 0),
+        FTraceTest::MakeZone("Load", 1.0, 7.0, 0, 1),
+        FTraceTest::MakeZone("Step", 2.0, 4.0, 1, 1),
+    };
+    FTraceFrame Second;
+    Second.Zones = {FTraceTest::MakeZone("Update", 10.0, 15.0, 0)};
+    const FTraceFrame Frames[] = {First, Second};
+
+    const TArray<FTraceTimer> Timers = FTrace::ComputeTimers(TArrayView<const FTraceFrame>(Frames));
+    REQUIRE(Timers.Num() == 5);
+    CHECK(Timers[0].Name == "Update");
+    CHECK(Timers[0].Count == 3);
+    CHECK(Timers[0].InclusiveMilliseconds == doctest::Approx(13.0));
+    CHECK(Timers[0].ExclusiveMilliseconds == doctest::Approx(8.0));
+    CHECK(Timers[0].MaxMilliseconds == doctest::Approx(5.0));
+    CHECK(Timers[1].Name == "Step");
+    CHECK(Timers[1].Count == 3);
+    CHECK(Timers[1].InclusiveMilliseconds == doctest::Approx(7.0));
+    CHECK(Timers[1].ExclusiveMilliseconds == doctest::Approx(6.0));
+    CHECK(Timers[2].Name == "Load");
+    CHECK(Timers[2].ExclusiveMilliseconds == doctest::Approx(4.0));
+    CHECK(Timers[3].Name == "Deep");
+    CHECK(Timers[4].Name == "Empty");
+    CHECK(FTrace::ComputeTimers(TArrayView<const FTraceFrame>()).IsEmpty());
+}
+
 TEST_CASE("Zones are recorded with their nesting in the frame they ran in")
 {
     FTrace::SetRecording(true);

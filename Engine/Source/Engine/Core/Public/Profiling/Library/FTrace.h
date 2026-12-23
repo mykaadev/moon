@@ -13,7 +13,10 @@
 class FTrace final
 {
 public: // Functions
-    /** Frame's time per zone name */
+    /** The time of SomeFrames for each zone name, the longest first */
+    [[nodiscard]] static TArray<FTraceTimer> ComputeTimers(TArrayView<const FTraceFrame> SomeFrames);
+
+    /** The same for one frame */
     [[nodiscard]] static TArray<FTraceTimer> ComputeTimers(const FTraceFrame& Frame);
 
     FTrace() = delete;

@@ -184,8 +184,9 @@ TResult<FString> FInsights::GetTracesDirectory()
     return FPath::Combine(UserData.GetValue(), "Traces");
 }
 
-TResult<FString> FInsights::SaveTrace(const FInsightsData& Data)
+TResult<FString> FInsights::SaveTrace(FInsightsData& Data)
 {
+    TakeFrames(Data);
     const TArrayView<const FTraceFrame> Frames = GetFrames(Data);
     if (Frames.IsEmpty())
     {
@@ -206,8 +207,9 @@ TResult<FString> FInsights::SaveTrace(const FInsightsData& Data)
     return Path;
 }
 
-TResult<FString> FInsights::ExportTrace(const FInsightsData& Data)
+TResult<FString> FInsights::ExportTrace(FInsightsData& Data)
 {
+    TakeFrames(Data);
     const TArrayView<const FTraceFrame> Frames = GetFrames(Data);
     if (Frames.IsEmpty())
     {
@@ -351,16 +353,21 @@ void FInsights::Show(FInsightsData& Data, MTraceRecording Recording, FStringView
 
 void FInsights::RefreshShown(FInsightsData& Data, MApplication& Application)
 {
+    // It copies every frame of the history, so a closed panel must not cost that
     const double Now = Application.GetRunSeconds();
-    if (!Data.Shown.IsValid())
+    if (Data.bPanelDrawn && Now >= Data.NextRefreshSeconds)
     {
-        ShowLiveTrace(Data);
+        Data.NextRefreshSeconds = Now + 0.25;
+        TakeFrames(Data);
     }
-    if (!Data.bFollowing || Now < Data.NextRefreshSeconds)
+}
+
+void FInsights::TakeFrames(FInsightsData& Data)
+{
+    if (!Data.bFollowing)
     {
         return;
     }
-    Data.NextRefreshSeconds = Now + 0.25;
     if (Data.ShownPath.IsEmpty())
     {
         Data.Shown = MakeShared<MTraceRecording>(MTraceRecording::Capture());

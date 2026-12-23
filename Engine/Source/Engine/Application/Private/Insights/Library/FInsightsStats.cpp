@@ -18,36 +18,8 @@ TArray<FTraceTimer> FInsightsStats::GetTimers(const FInsightsData& Data)
         return FTrace::ComputeTimers(Frames[Selected]);
     }
 
-    // Each frame's timers, added up by name
-    const int32 First = FMath::Clamp(Selected - TimerFrames / 2, 0, FMath::Max(Frames.Num() - TimerFrames, 0));
-    const int32 Last = FMath::Min(First + TimerFrames, Frames.Num());
-    TArray<FTraceTimer> Timers;
-    for (int32 Place = First; Place < Last; ++Place)
-    {
-        for (const FTraceTimer& Timer : FTrace::ComputeTimers(Frames[Place]))
-        {
-            FTraceTimer* Sum = Timers.FindByPredicate([&Timer](const FTraceTimer& Candidate)
-            {
-                return Candidate.Name == Timer.Name;
-            });
-            if (Sum == nullptr)
-            {
-                FTraceTimer NewTimer;
-                NewTimer.Name = Timer.Name;
-                Timers.Add(NewTimer);
-                Sum = &Timers.Last();
-            }
-            Sum->Count += Timer.Count;
-            Sum->InclusiveMilliseconds += Timer.InclusiveMilliseconds;
-            Sum->ExclusiveMilliseconds += Timer.ExclusiveMilliseconds;
-            Sum->MaxMilliseconds = FMath::Max(Sum->MaxMilliseconds, Timer.MaxMilliseconds);
-        }
-    }
-    Timers.Sort([](const FTraceTimer& Left, const FTraceTimer& Right)
-    {
-        return Left.InclusiveMilliseconds > Right.InclusiveMilliseconds;
-    });
-    return Timers;
+    const int32 Count = FMath::Min(TimerFrames, Frames.Num());
+    return FTrace::ComputeTimers(Frames.Slice(FMath::Clamp(Selected - TimerFrames / 2, 0, Frames.Num() - Count), Count));
 }
 
 TArray<FInsightsCounter> FInsightsStats::GetCounters(const FInsightsData& Data)

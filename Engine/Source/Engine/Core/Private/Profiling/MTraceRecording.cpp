@@ -166,13 +166,12 @@ MTraceRecording MTraceRecording::FromFrames(TArrayView<const FTraceFrame> Frames
 
 const char* MTraceRecording::Keep(FStringView Name)
 {
-    const FString Key(Name);
-    if (const int32* const Found = NameIndices.Find(Key))
+    if (const int32* const Found = NameIndices.Find(Name))
     {
         return Names[*Found]->GetCStr();
     }
-    NameIndices.Add(Key, Names.Num());
-    Names.Add(MakeUnique<FString>(Key));
+    Names.Add(MakeUnique<FString>(Name));
+    NameIndices.Add(*Names.Last(), Names.Num() - 1);
     return Names.Last()->GetCStr();
 }
 
@@ -189,7 +188,7 @@ TArray<uint8> MTraceRecording::Write() const
     }
     const auto IndexOf = [this](const char* Name)
     {
-        const int32* const Found = NameIndices.Find(FString(Name != nullptr ? FStringView(Name) : FStringView()));
+        const int32* const Found = NameIndices.Find(Name != nullptr ? FStringView(Name) : FStringView());
         return Found != nullptr ? static_cast<uint32>(*Found) : 0u;
     };
     FTraceFileBytes::Put<uint32>(Bytes, static_cast<uint32>(Frames.Num()));

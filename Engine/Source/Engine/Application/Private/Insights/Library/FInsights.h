@@ -54,10 +54,10 @@ public: // Functions
     [[nodiscard]] static TResult<FString> GetTracesDirectory();
 
     /** Saves the shown frames in the traces folder, and returns the file's path */
-    static TResult<FString> SaveTrace(const FInsightsData& Data);
+    static TResult<FString> SaveTrace(FInsightsData& Data);
 
     /** Writes the shown frames as a Chrome trace in the traces folder, and returns the file's path */
-    static TResult<FString> ExportTrace(const FInsightsData& Data);
+    static TResult<FString> ExportTrace(FInsightsData& Data);
 
     /** The shown frames, oldest first */
     [[nodiscard]] static TArrayView<const FTraceFrame> GetFrames(const FInsightsData& Data);
@@ -105,8 +105,11 @@ private:
     /** Shows Recording from Path, with nothing selected */
     static void Show(FInsightsData& Data, MTraceRecording Recording, FStringView Path, bool bLive);
 
-    /** Reads this program's frames, or the shown live file when it changed, while following */
+    /** Takes new frames four times a second while the panel is open */
     static void RefreshShown(FInsightsData& Data, class MApplication& Application);
+
+    /** Reads this program's frames, or the shown live file when it changed, while following */
+    static void TakeFrames(FInsightsData& Data);
 
     /** The middle of the selected zone, or of the window, in milliseconds into the frame */
     [[nodiscard]] static double GetFocus(const FInsightsData& Data, const FTraceFrame& Frame);
