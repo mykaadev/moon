@@ -159,6 +159,16 @@ bool SUI::Checkbox(FStringView Label, bool& bValue, FUISite Site)
     return ImGui::Checkbox(Text.GetCStr(), &bValue);
 }
 
+SUIMixedScope::SUIMixedScope(bool bMixed)
+{
+    ImGui::PushItemFlag(ImGuiItemFlags_MixedValue, bMixed);
+}
+
+SUIMixedScope::~SUIMixedScope()
+{
+    ImGui::PopItemFlag();
+}
+
 bool SUI::Switch(FStringView Label, bool& bValue, FUISite Site)
 {
     const FUIRecordScope Record("Switch", Label, "Accent, ControlLine, TextFaint, OnAccent, Text", Site);

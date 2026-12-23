@@ -242,7 +242,9 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
     {
     case EPropertyType::Bool:
     {
-        bool bEdited = FProperties::Read<bool>(Row);
+        // While others differ, the box is neither on nor off, and a click switches all of them on
+        const SUIMixedScope Mixed(Row.bOthersDiffer);
+        bool bEdited = !Row.bOthersDiffer && FProperties::Read<bool>(Row);
         if (!SUI::Checkbox(FString::Format("##{}", Id), bEdited))
         {
             return false;

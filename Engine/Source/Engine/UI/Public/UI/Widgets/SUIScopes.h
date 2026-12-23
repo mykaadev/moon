@@ -31,6 +31,20 @@ public: // Functions
     SUIDisabledScope& operator=(const SUIDisabledScope&) = delete;
 };
 
+// Shows every checkbox drawn while it exists half full, neither on nor off, when bMixed is true
+class SUIMixedScope final
+{
+public: // Functions
+    /** Constructor */
+    explicit SUIMixedScope(bool bMixed);
+
+    /** Shows them on or off again */
+    ~SUIMixedScope();
+
+    SUIMixedScope(const SUIMixedScope&) = delete;
+    SUIMixedScope& operator=(const SUIMixedScope&) = delete;
+};
+
 // Keeps widgets made while it lives apart from same-labeled widgets elsewhere
 class SUIIdScope final
 {

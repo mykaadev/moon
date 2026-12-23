@@ -59,5 +59,27 @@ script.expect --asset=Trial/Bricks_2 --holds=Roughness = 0.5
 edit.undo
 script.wait --frames=10
 script.expect --asset=Trial/Bricks --holds=Roughness = 1.0
+# A checkbox: the first of two pictures blends its pixels, and the last, whose values the fields show, keeps them sharp
+asset.duplicate --asset=Sprites/Hero --folder=Content/Trial
+asset.duplicate --asset=Trial/Hero
+asset.editTogether --asset=Trial/Hero_2
+script.wait --frames=12
+script.mouse --panel=Editor.SharedProperties --at=188,109
+script.wait --frames=10
+script.expect --asset=Trial/Hero_2 --holds=bSharpPixels = true --missing
+script.expect --asset=Trial/Hero --holds=bSharpPixels = true
+asset.editTogether --asset=Trial/Hero_2,Trial/Hero
+script.wait --frames=12
+script.mouse --panel=Editor.SharedProperties --at=260,109
+script.wait --frames=10
+# The first click on the box switches both on, and the next both off
+script.mouse --panel=Editor.SharedProperties --at=185,109
+script.wait --frames=20
+script.expect --asset=Trial/Hero --holds=bSharpPixels = true
+script.expect --asset=Trial/Hero_2 --holds=bSharpPixels = true
+script.mouse --panel=Editor.SharedProperties --at=190,109
+script.wait --frames=20
+script.expect --asset=Trial/Hero --holds=bSharpPixels = true --missing
+script.expect --asset=Trial/Hero_2 --holds=bSharpPixels = true --missing
 folder.delete --folder=Content/Trial --force
 script.wait --frames=10
