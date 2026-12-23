@@ -168,6 +168,12 @@ void MApplication::RunFixedSteps(MApplicationClient& Client, float DeltaTime)
             bWorldStepPending = false;
         }
     }
+
+    // The clock goes on for the client while the world is stopped, but the world's picture stands still
+    if (bWorldRunning)
+    {
+        WorldBlend = GetFixedStepAlpha();
+    }
     ENGINE_TRACE_COUNTER("Application.FixedSteps", Steps);
 }
 
@@ -184,7 +190,7 @@ void MApplication::UpdateFrame(MApplicationClient& Client, float DeltaTime, floa
     if (bWorldRunning)
     {
         ENGINE_TRACE_SCOPE("World.Update");
-        GameWorld->Update(GameDeltaTime, GetFixedStepAlpha());
+        GameWorld->Update(GameDeltaTime, WorldBlend);
     }
     Session.RunPhase(EFramePhase::AfterWorld, DeltaTime);
 #if !ENGINE_BUILD_SHIPPING
@@ -233,7 +239,7 @@ void MApplication::DrawWorld(MApplicationClient& Client)
     const MRenderViews& Views = Registries.GetRegistry<MRenderViews>();
     ENGINE_TRACE_COUNTER("World.Entities", GameWorld->GetEntityCount());
     FGameDrawOptions Options;
-    Options.Alpha = GetFixedStepAlpha();
+    Options.Alpha = WorldBlend;
     Options.PictureSize = GamePixels;
     Options.PostProcesses = &Registries.GetRegistry<MPostProcesses>();
     const FRenderFrame Frame = FGameDrawing::Draw(Client, *GameWorld, Debug, Views, *Renderer, *WorldRenderer, Options, FrozenCulling);

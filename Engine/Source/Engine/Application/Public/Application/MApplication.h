@@ -311,6 +311,9 @@ private: // Variables
     /** True when a stopped world takes one fixed step at the next fixed step */
     bool bWorldStepPending = false;
 
+    /** How far the game's world is drawn from its step before, 0, to its last step, 1; held while it is stopped */
+    float WorldBlend = 1.0f;
+
     /** Draws the game's world */
     TUniquePtr<class MWorldRenderer> WorldRenderer;
 
