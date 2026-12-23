@@ -40,7 +40,7 @@ void MSceneDocument::Clear()
     SceneFile.Clear();
     AssetId = FAssetId();
     EntitiesDirectory = FString();
-    Saved = TMap<FString, FString>();
+    Saved = TMap<FEntityId, FString>();
     OnDisk = TMap<FString, FString>();
 }
 
@@ -224,7 +224,7 @@ TResult<int32> MSceneDocument::SaveAs(FStringView Name)
     ENGINE_RETURN_IF_ERROR(FScene::CreateFile(File, FWorldAssetTypes::Scene, ContentDirectory, TArrayView<const FString>()));
     SceneFile = File;
     ReadAssetId();
-    Saved = TMap<FString, FString>();
+    Saved = TMap<FEntityId, FString>();
     OnDisk = TMap<FString, FString>();
     return WriteChanges();
 }
@@ -239,7 +239,7 @@ TResult<void> MSceneDocument::WriteDocumentFile()
     ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(FPath::GetDirectory(SceneFile)));
     ENGINE_RETURN_IF_ERROR(FAssetFile::Save(SceneFile, Meta, IsPrefab() ? MPrefabLibrary::MakePrefabFileText() : FScene::MakeSceneFileText()));
     ReadAssetId();
-    Saved = TMap<FString, FString>();
+    Saved = TMap<FEntityId, FString>();
     return {};
 }
 
@@ -308,8 +308,13 @@ FString MSceneDocument::GetReference() const
 
 int32 MSceneDocument::GetUnsavedCount()
 {
+    if (IsCounted())
+    {
+        return UnsavedIds.Num();
+    }
+
     // An object is saved when it is as its file, or when neither is there
-    for (const FString& Id : FindTouched())
+    for (const FEntityId Id : FindTouched())
     {
         const MEntity Object = FindObject(Id);
         const FString* const Before = Saved.Find(Id);
@@ -327,21 +332,20 @@ int32 MSceneDocument::GetUnsavedCount()
     return UnsavedIds.Num();
 }
 
-TSet<FString> MSceneDocument::FindTouched() const
+TSet<FEntityId> MSceneDocument::FindTouched() const
 {
     // What the history changed, unless a prefab changed too: any instance may differ in another way then
-    TSet<FString> Ids;
-    const bool bSamePrefabs = Prefabs == nullptr || Prefabs->GetForgetCount() == CountedPrefabs;
-    const TOptional<TSet<FEntityId>> Changed = bSamePrefabs ? Transactions.FindChangedSince(CountedAt) : TOptional<TSet<FEntityId>>();
+    TSet<FEntityId> Ids;
+    const TOptional<TSet<FEntityId>> Changed = GetPrefabCount() == CountedPrefabs ? Transactions.FindChangedSince(CountedAt) : TOptional<TSet<FEntityId>>();
     if (Changed.IsSet())
     {
         for (const FEntityId Id : *Changed)
         {
             // The entity may be gone, or be in an instance now and not before
-            Ids.Add(Id.ToString());
+            Ids.Add(Id);
             if (const MEntity Object = GetObject(GetWorld().FindById(Id)); Object.IsValid())
             {
-                Ids.Add(Object.GetId().ToString());
+                Ids.Add(Object.GetId());
             }
         }
         return Ids;
@@ -350,23 +354,33 @@ TSet<FString> MSceneDocument::FindTouched() const
     // Everything there is and everything there was
     for (const MEntity Entity : FScene::GetObjectEntities(GetWorld()))
     {
-        Ids.Add(Entity.GetId().ToString());
+        Ids.Add(Entity.GetId());
     }
     for (const auto& [Id, Text] : Saved)
     {
         Ids.Add(Id);
     }
-    for (const FString& Id : UnsavedIds)
+    for (const FEntityId Id : UnsavedIds)
     {
         Ids.Add(Id);
     }
     return Ids;
 }
 
+bool MSceneDocument::IsCounted() const
+{
+    return CountedAt == Transactions.GetChangeCount() && CountedPrefabs == GetPrefabCount();
+}
+
 void MSceneDocument::SetCounted()
 {
     CountedAt = Transactions.GetChangeCount();
-    CountedPrefabs = Prefabs != nullptr ? Prefabs->GetForgetCount() : 0;
+    CountedPrefabs = GetPrefabCount();
+}
+
+uint64 MSceneDocument::GetPrefabCount() const
+{
+    return Prefabs != nullptr ? Prefabs->GetForgetCount() : 0;
 }
 
 bool MSceneDocument::IsUnsaved(MEntity Entity)
@@ -378,7 +392,7 @@ bool MSceneDocument::IsUnsaved(MEntity Entity)
     }
 
     const MEntity Object = GetObject(Entity);
-    return Object.IsValid() && UnsavedIds.Contains(Object.GetId().ToString());
+    return Object.IsValid() && UnsavedIds.Contains(Object.GetId());
 }
 
 MEntity MSceneDocument::GetObject(MEntity Entity)
@@ -393,7 +407,7 @@ TArray<FString> MSceneDocument::GetUnsavedNames() const
     TArray<FString> Names;
     for (const MEntity Entity : FScene::GetObjectEntities(GetWorld()))
     {
-        const FString* const Before = Saved.Find(Entity.GetId().ToString());
+        const FString* const Before = Saved.Find(Entity.GetId());
         if (Before == nullptr || *Before != FScene::WriteObject(Entity, Types, Prefabs))
         {
             Names.Add(FString(Entity.GetName()));
@@ -401,9 +415,9 @@ TArray<FString> MSceneDocument::GetUnsavedNames() const
     }
 
     // A deleted object's name is in its saved text
-    for (const FString& Id : FindDeleted())
+    for (const FEntityId Id : FindDeleted())
     {
-        Names.Add(FString::Format("{} (deleted)", ReadObjectName(Saved.FindChecked(Id), Id)));
+        Names.Add(FString::Format("{} (deleted)", ReadObjectName(Saved.FindChecked(Id), Id.ToString())));
     }
     Names.Sort();
     return Names;
@@ -417,18 +431,18 @@ FSceneBackup MSceneDocument::WriteBackup()
     Backup.Name = GetName();
     for (const MEntity Entity : FScene::GetObjectEntities(GetWorld()))
     {
-        FSceneBackupObject Object;
-        Object.Id = Entity.GetId().ToString();
-        if (UnsavedIds.Contains(Object.Id))
+        if (UnsavedIds.Contains(Entity.GetId()))
         {
+            FSceneBackupObject Object;
+            Object.Id = Entity.GetId().ToString();
             Object.Text = FScene::WriteObject(Entity, Types, Prefabs);
             Backup.Objects.Add(MoveTemp(Object));
         }
     }
-    for (const FString& Id : FindDeleted())
+    for (const FEntityId Id : FindDeleted())
     {
         FSceneBackupObject Deleted;
-        Deleted.Id = Id;
+        Deleted.Id = Id.ToString();
         Backup.Objects.Add(MoveTemp(Deleted));
     }
     return Backup;
@@ -534,7 +548,7 @@ void MSceneDocument::EnsureSettings()
     {
         if (Types.AddSceneSettings(Settings))
         {
-            Saved.Add(Settings.GetId().ToString(), FScene::WriteObject(Settings, Types, Prefabs));
+            Saved.Add(Settings.GetId(), FScene::WriteObject(Settings, Types, Prefabs));
             CountedAt = UINT64_MAX;
         }
         return;
@@ -542,7 +556,7 @@ void MSceneDocument::EnsureSettings()
     Settings = Transactions.GetWorld().CreateEntity("World Settings");
     Settings.SetId(FEntityId::New());
     (void)Types.AddSceneSettings(Settings);
-    Saved.Add(Settings.GetId().ToString(), FScene::WriteObject(Settings, Types, Prefabs));
+    Saved.Add(Settings.GetId(), FScene::WriteObject(Settings, Types, Prefabs));
     CountedAt = UINT64_MAX;
 }
 
@@ -594,29 +608,32 @@ TResult<void> MSceneDocument::ValidateName(FStringView Name)
     return {};
 }
 
-TMap<FString, FString> MSceneDocument::WriteObjects() const
+TMap<FEntityId, FString> MSceneDocument::WriteObjects() const
 {
-    TMap<FString, FString> Texts;
+    TMap<FEntityId, FString> Texts;
     for (const MEntity Entity : FScene::GetObjectEntities(Transactions.GetWorld()))
     {
-        Texts.Add(Entity.GetId().ToString(), FScene::WriteObject(Entity, Types, Prefabs));
+        Texts.Add(Entity.GetId(), FScene::WriteObject(Entity, Types, Prefabs));
     }
     return Texts;
 }
 
 MEntity MSceneDocument::FindObject(FStringView Id) const
 {
-    const TOptional<FEntityId> Parsed = FEntityId::Parse(Id);
-    const MEntity Entity = Parsed.IsSet() ? GetWorld().FindById(*Parsed) : MEntity();
-
     // A file named in capital letters has the same id, but a save writes the object under its own name
-    const bool bSaved = Entity.IsValid() && MPrefabLibrary::IsSavedAsObject(Entity) && Entity.GetId().ToString() == Id;
-    return bSaved ? Entity : MEntity();
+    const TOptional<FEntityId> Parsed = FEntityId::Parse(Id);
+    return Parsed.IsSet() && Parsed->ToString() == Id ? FindObject(*Parsed) : MEntity();
 }
 
-TArray<FString> MSceneDocument::FindDeleted() const
+MEntity MSceneDocument::FindObject(FEntityId Id) const
 {
-    TArray<FString> Deleted;
+    const MEntity Entity = GetWorld().FindById(Id);
+    return Entity.IsValid() && MPrefabLibrary::IsSavedAsObject(Entity) ? Entity : MEntity();
+}
+
+TArray<FEntityId> MSceneDocument::FindDeleted() const
+{
+    TArray<FEntityId> Deleted;
     for (const auto& [Id, Text] : Saved)
     {
         if (!FindObject(Id).IsValid())
@@ -634,28 +651,29 @@ TResult<int32> MSceneDocument::WriteChanges()
     int32 Changed = 0;
     for (const MEntity Entity : FScene::GetObjectEntities(GetWorld()))
     {
-        const FString Id = Entity.GetId().ToString();
         const FString Text = FScene::WriteObject(Entity, Types, Prefabs);
-        const FString* const Before = Saved.Find(Id);
+        const FString* const Before = Saved.Find(Entity.GetId());
         if (Before != nullptr && *Before == Text)
         {
             continue;
         }
+        const FString Id = Entity.GetId().ToString();
         const FString File = GetObjectFile(Id);
         ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(EntitiesDirectory));
         ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(File, Text));
-        Saved.Add(Id, Text);
+        Saved.Add(Entity.GetId(), Text);
         OnDisk.Add(Id, Text);
         ++Changed;
     }
-    for (const FString& Id : FindDeleted())
+    for (const FEntityId DeletedId : FindDeleted())
     {
+        const FString Id = DeletedId.ToString();
         const FString File = GetObjectFile(Id);
         if (FFileSystem::Exists(File))
         {
             ENGINE_RETURN_IF_ERROR(FFileSystem::DeleteFile(File));
         }
-        Saved.Remove(Id);
+        Saved.Remove(DeletedId);
         OnDisk.Remove(Id);
         ++Changed;
     }

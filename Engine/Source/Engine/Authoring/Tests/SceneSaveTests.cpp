@@ -65,6 +65,38 @@ TEST_CASE("Saving a counted scene writes each entity as text once")
     CHECK(Test.Project.Document->GetUnsavedCount() == 0);
 }
 
+TEST_CASE("Each entity knows whether it is saved, and all of an instance goes with its root")
+{
+    MSaveTest Test;
+    const MEntity Rock = Test.Project.Place("Rock");
+    REQUIRE(Rock.GetChildren().Num() > 0);
+    const MEntity Part = Rock.GetChildren()[0];
+    const MEntity Loose = Test.Project.World->CreateEntity("Loose");
+    MSceneDocument& Document = *Test.Project.Document;
+    const auto IsUnsaved = [&Test, &Document](FEntityId Id)
+    {
+        return Document.IsUnsaved(Test.Project.World->FindById(Id));
+    };
+    CHECK(Document.IsUnsaved(Rock));
+    CHECK(Document.IsUnsaved(Part));
+    CHECK_FALSE(IsUnsaved(Test.Lamp));
+    CHECK_FALSE(Document.IsUnsaved(Loose));
+
+    REQUIRE(Document.Save().IsOk());
+    CHECK_FALSE(Document.IsUnsaved(Rock));
+    CHECK_FALSE(Document.IsUnsaved(Part));
+
+    // Asked after each change, the answer is never the one from before
+    Test.Change("Lamp");
+    CHECK(IsUnsaved(Test.Lamp));
+    CHECK_FALSE(IsUnsaved(Test.Door));
+    CHECK(MSaveTest::GetWrites() == 0);
+    REQUIRE(Test.Project.Transactions.Undo().IsOk());
+    CHECK_FALSE(IsUnsaved(Test.Lamp));
+    REQUIRE(Test.Project.Transactions.Redo().IsOk());
+    CHECK(IsUnsaved(Test.Lamp));
+}
+
 TEST_CASE("Looking for conflicts writes only the entities whose files another program changed")
 {
     MSaveTest Test;
@@ -278,6 +310,17 @@ TEST_CASE("However a scene is edited, undone and saved, the unsaved count is tha
             CAPTURE(Step);
             CAPTURE(Kind);
             REQUIRE(Project.Document->GetUnsavedCount() == Project.Document->GetUnsavedNames().Num());
+            int32 Living = 0;
+            for (const FString& Name : Project.Document->GetUnsavedNames())
+            {
+                Living += Name.EndsWith(" (deleted)") ? 0 : 1;
+            }
+            int32 Marked = 0;
+            for (const MEntity Object : FScene::GetObjectEntities(*Project.World))
+            {
+                Marked += Project.Document->IsUnsaved(Object) ? 1 : 0;
+            }
+            REQUIRE(Marked == Living);
         }
     }
     for (const int32 Count : Done)

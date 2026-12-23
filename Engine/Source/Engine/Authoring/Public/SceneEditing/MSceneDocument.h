@@ -119,22 +119,31 @@ public: // Functions
 
 private: // Functions
     /** The text of each authored entity of the world now, by its id */
-    [[nodiscard]] TMap<FString, FString> WriteObjects() const;
+    [[nodiscard]] TMap<FEntityId, FString> WriteObjects() const;
 
     /** The entity that is saved as the object Id, or an invalid handle */
+    [[nodiscard]] MEntity FindObject(FEntityId Id) const;
+
+    /** The entity whose file has the name Id, or an invalid handle */
     [[nodiscard]] MEntity FindObject(FStringView Id) const;
 
     /** The ids of the objects that may differ from their files in another way than when they were last compared */
-    [[nodiscard]] TSet<FString> FindTouched() const;
+    [[nodiscard]] TSet<FEntityId> FindTouched() const;
 
     /** The entity that Entity is saved in: itself, or the root of its instance; invalid when it is not saved */
     [[nodiscard]] static MEntity GetObject(MEntity Entity);
 
+    /** True when neither the history nor a prefab changed anything since the unsaved ids were found */
+    [[nodiscard]] bool IsCounted() const;
+
     /** Notes that the unsaved ids are right for the world as it is now */
     void SetCounted();
 
+    /** How often the prefabs were forgotten so far */
+    [[nodiscard]] uint64 GetPrefabCount() const;
+
     /** The ids of the saved objects that the world no longer has */
-    [[nodiscard]] TArray<FString> FindDeleted() const;
+    [[nodiscard]] TArray<FEntityId> FindDeleted() const;
 
     /** Writes the changed objects to SceneFile and removes the deleted ones */
     TResult<int32> WriteChanges();
@@ -189,7 +198,7 @@ private: // Variables
     FString EntitiesDirectory;
 
     /** Each object's text as it was last loaded or saved, by its id */
-    TMap<FString, FString> Saved;
+    TMap<FEntityId, FString> Saved;
 
     /** Each object file's text as last read or written here */
     TMap<FString, FString> OnDisk;
@@ -207,7 +216,7 @@ private: // Variables
     class MJobSystem* Jobs = nullptr;
 
     /** The ids of the objects that differ from their files then: changed, added or deleted */
-    TSet<FString> UnsavedIds;
+    TSet<FEntityId> UnsavedIds;
 
     /** Grows with each New and Open */
     uint64 OpenCount = 0;
