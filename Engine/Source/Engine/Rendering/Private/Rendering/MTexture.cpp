@@ -5,6 +5,8 @@
 
 #include <imgui_impl_vulkan.h>
 
+static constexpr FLogCategory LogRendering = FLogCategory("Rendering");
+
 MTexture::MTexture(MVulkanAssetStore& InStore, TUniquePtr<FVulkanImage> InImage, FVector2 InSize)
     : Store(&InStore),
       Image(MoveTemp(InImage)),
@@ -34,6 +36,11 @@ uint64 MTexture::GetUITextureId() const
     if (Image->UIDescriptor == VK_NULL_HANDLE)
     {
         Image->UIDescriptor = ImGui_ImplVulkan_AddTexture(Image->View, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        if (Image->UIDescriptor == VK_NULL_HANDLE && !bToldNoUIRoom)
+        {
+            FLog::Error(LogRendering, "The UI has no room for more textures; a picture of {:.0f}x{:.0f} pixels does not show.", Size.X, Size.Y);
+            bToldNoUIRoom = true;
+        }
     }
     return reinterpret_cast<uint64>(Image->UIDescriptor);
 }

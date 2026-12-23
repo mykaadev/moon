@@ -23,7 +23,7 @@ public: // Functions
     /** True when its pixels stay sharp squares where it draws larger than it is */
     [[nodiscard]] bool HasSharpPixels() const;
 
-    /** The handle that the UI draws this texture with, as in SUI::Image */
+    /** The handle that the UI draws this texture with, as in SUI::Image; 0, with an error in the log, when the UI has no room for it */
     [[nodiscard]] uint64 GetUITextureId() const;
 
 private:
@@ -43,6 +43,9 @@ private: // Variables
 
     /** Width and height, in pixels */
     FVector2 Size;
+
+    /** True after the log said that the UI has no room for it, as the UI asks again in each frame */
+    mutable bool bToldNoUIRoom = false;
 };
 
 // A reference to a texture holds a Texture asset

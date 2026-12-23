@@ -110,6 +110,11 @@ void SUICanvas::ShareInput() const
 
 void SUICanvas::Image(uint64 TextureId, FVector2 Min, FVector2 Max, FColor Tint, float Angle) const
 {
+    // The UI had no room for the texture, and the graphics card must not draw with an empty handle
+    if (TextureId == 0)
+    {
+        return;
+    }
     const ImTextureRef Texture(static_cast<ImTextureID>(TextureId));
     if (Angle == 0.0f)
     {
@@ -131,6 +136,10 @@ void SUICanvas::Image(uint64 TextureId, FVector2 Min, FVector2 Max, FColor Tint,
 void SUICanvas::ImagePart(
     uint64 TextureId, FVector2 Min, FVector2 Max, FVector2 UvMin, FVector2 UvMax, FColor Tint) const
 {
+    if (TextureId == 0)
+    {
+        return;
+    }
     DrawList->AddImage(ImTextureRef(static_cast<ImTextureID>(TextureId)), FUIImGui::ToVec2(Origin + Min),
         FUIImGui::ToVec2(Origin + Max), FUIImGui::ToVec2(UvMin), FUIImGui::ToVec2(UvMax), FUIImGui::ToU32(Tint));
 }
