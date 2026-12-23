@@ -12,6 +12,30 @@
 #include <string>
 #include <system_error>
 
+/** Asks the disk about Count files, on the worker threads of Jobs when it is given */
+static void ForEachFile(int32 Count, MJobSystem* Jobs, const TFunction<void(int32)>& Ask)
+{
+    const auto AskBatch = [&Ask](int32 Begin, int32 End, int32)
+    {
+        for (int32 Index = Begin; Index < End; ++Index)
+        {
+            Ask(Index);
+        }
+    };
+
+    // The disk takes far longer than handing a file to a thread
+    static constexpr int32 MinBatch = 8;
+    if (Jobs != nullptr)
+    {
+        // Only these files, as another system's long job would hold up the caller
+        Jobs->WaitOwn(Jobs->Start(Count, MinBatch, AskBatch));
+    }
+    else
+    {
+        AskBatch(0, Count, 0);
+    }
+}
+
 bool FFileSystem::Exists(FStringView Path)
 {
     std::error_code Error;
@@ -63,25 +87,10 @@ TArray<TResult<FString>> FFileSystem::ReadTextFiles(TArrayView<const FString> Pa
 {
     TArray<TResult<FString>> Texts;
     Texts.SetNum(Paths.Num(), FString());
-    const auto Read = [Paths, &Texts](int32 Begin, int32 End, int32)
+    ForEachFile(Paths.Num(), Jobs, [Paths, &Texts](int32 Index)
     {
-        for (int32 Index = Begin; Index < End; ++Index)
-        {
-            Texts[Index] = ReadTextFile(Paths[Index]);
-        }
-    };
-
-    // Opening a file takes far longer than handing it to a thread
-    static constexpr int32 MinBatch = 8;
-    if (Jobs != nullptr)
-    {
-        // Only these files, as another system's long job would hold up the caller
-        Jobs->WaitOwn(Jobs->Start(Paths.Num(), MinBatch, Read));
-    }
-    else
-    {
-        Read(0, Paths.Num(), 0);
-    }
+        Texts[Index] = ReadTextFile(Paths[Index]);
+    });
     return Texts;
 }
 
@@ -288,16 +297,18 @@ TResult<void> FFileSystem::DeleteFile(FStringView Path)
 
 TOptional<uint64> FFileSystem::GetChangeStamp(FStringView Path)
 {
-    const std::filesystem::path File = FStdPathConversion::ToStdPath(Path);
-    const TOptional<std::chrono::system_clock::time_point> Time = FFileStamps::FindTime(File);
-    if (!Time.IsSet())
+    return FFileStamps::FindStamp(FStdPathConversion::ToStdPath(Path));
+}
+
+TArray<TOptional<uint64>> FFileSystem::GetChangeStamps(TArrayView<const FString> Paths, MJobSystem* Jobs)
+{
+    TArray<TOptional<uint64>> Stamps;
+    Stamps.SetNum(Paths.Num());
+    ForEachFile(Paths.Num(), Jobs, [Paths, &Stamps](int32 Index)
     {
-        return {};
-    }
-    std::error_code Error;
-    const uintmax_t Size = std::filesystem::file_size(File, Error);
-    const uint64 Ticks = static_cast<uint64>(Time->time_since_epoch().count());
-    return HashCombine(Ticks, Error ? 0ull : static_cast<uint64>(Size));
+        Stamps[Index] = GetChangeStamp(Paths[Index]);
+    });
+    return Stamps;
 }
 
 TOptional<uint64> FFileSystem::GetFileSize(FStringView Path)

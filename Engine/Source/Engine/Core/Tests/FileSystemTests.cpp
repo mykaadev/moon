@@ -180,6 +180,14 @@ TEST_CASE("FFileSystem reads many files on worker threads, each text or error in
             CHECK((Texts[Index].IsError() || *Texts[Index] == FString::Format("text {}", Index)));
         }
         CHECK(Texts[57].GetError().Message.Contains("57.txt"));
+
+        const TArray<TOptional<uint64>> Stamps = FFileSystem::GetChangeStamps(Paths, Jobs);
+        REQUIRE(Stamps.Num() == 100);
+        for (int32 Index = 0; Index < 100; ++Index)
+        {
+            CHECK(Stamps[Index].IsSet() == (Index != 57));
+            CHECK(Stamps[Index] == FFileSystem::GetChangeStamp(Paths[Index]));
+        }
     }
 }
 

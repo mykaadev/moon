@@ -154,6 +154,9 @@ private: // Functions
     /** The text of each of the document's entity files now, by the object's id; empty when unreadable */
     [[nodiscard]] TMap<FString, FString> ReadDisk() const;
 
+    /** True when the file of the object Id has the Stamp that it had as it was last read or written here, so OnDisk has its text */
+    [[nodiscard]] bool IsAsKnown(FStringView Id, const TOptional<uint64>& Stamp) const;
+
     /** The content folder that holds File and the entity folder of Id; the project's when none does */
     [[nodiscard]] FString FindContentRoot(FStringView File, const FAssetId& Id) const;
 
@@ -202,6 +205,9 @@ private: // Variables
 
     /** Each object file's text as last read or written here */
     TMap<FString, FString> OnDisk;
+
+    /** The change stamp of each of those files then, so that a file that did not change is not read again */
+    TMap<FString, uint64> Stamps;
 
     /** The history's change count when the objects were last compared with their files, or the largest number when all must be */
     uint64 CountedAt = UINT64_MAX;

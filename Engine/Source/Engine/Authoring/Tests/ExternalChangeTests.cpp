@@ -127,3 +127,40 @@ TEST_CASE("Files written by hand, the document's own saves and equal texts are n
     Project.WriteObject(Arena.Lamp, SameEdit);
     CHECK(Project.Run("file.saveAll").IsOk());
 }
+
+TEST_CASE("A document knows its own saves from what another program changes in its folder")
+{
+    FOpenArena Arena;
+    MAuthoringTestProject& Project = Arena.Project;
+    const FString Folder = MAuthoringTestProject::GetEntities(Project.Document->GetSceneFile());
+    const auto IsChanged = [&Project, &Folder](FEntityId Id)
+    {
+        return Project.Document->IsChangedOnDisk(FScene::GetEntityFile(Folder, Id));
+    };
+    CHECK_FALSE(IsChanged(Arena.Lamp));
+    CHECK_FALSE(IsChanged(FEntityId::New()));
+
+    // The size stays the same, so only the time tells
+    Arena.TintOnDisk(Arena.Lamp, "#00FF00FF");
+    CHECK(IsChanged(Arena.Lamp));
+    CHECK_FALSE(IsChanged(Arena.Door));
+
+    // Written back, it holds again what the document knows
+    Project.WriteObject(Arena.Lamp, Arena.Read(Arena.Lamp).Replace("#00FF00FF", "#808080FF"));
+    CHECK_FALSE(IsChanged(Arena.Lamp));
+
+    REQUIRE(FFileSystem::DeleteFile(FScene::GetEntityFile(Folder, Arena.Wall)).IsOk());
+    CHECK(IsChanged(Arena.Wall));
+    const FEntityId New = FEntityId::New();
+    REQUIRE(FFileSystem::WriteTextFile(FScene::GetEntityFile(Folder, New),
+        Arena.Read(Arena.Door).Replace(Arena.Door.ToString(), New.ToString()))
+            .IsOk());
+    CHECK(IsChanged(New));
+
+    // Opened again, what the other program wrote is known
+    REQUIRE(Project.Document->Open(FString(Project.Document->GetSceneFile())).IsOk());
+    CHECK_FALSE(IsChanged(Arena.Wall));
+    CHECK_FALSE(IsChanged(New));
+    Arena.TintOnDisk(Arena.Door, "#00FF00FF");
+    CHECK(IsChanged(Arena.Door));
+}

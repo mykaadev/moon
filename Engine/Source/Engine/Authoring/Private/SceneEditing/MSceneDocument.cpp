@@ -42,6 +42,7 @@ void MSceneDocument::Clear()
     EntitiesDirectory = FString();
     Saved = TMap<FEntityId, FString>();
     OnDisk = TMap<FString, FString>();
+    Stamps = TMap<FString, uint64>();
 }
 
 bool MSceneDocument::IsChangedOnDisk(FStringView Path) const
@@ -58,7 +59,7 @@ bool MSceneDocument::IsChangedOnDisk(FStringView Path) const
     {
         return Known != nullptr;
     }
-    return Known == nullptr || *Known != MakeDiskText(FFileSystem::ReadTextFile(Path));
+    return Known == nullptr || (!IsAsKnown(Id, FFileSystem::GetChangeStamp(Path)) && *Known != MakeDiskText(FFileSystem::ReadTextFile(Path)));
 }
 
 bool MSceneDocument::HasReturnedPrefab() const
@@ -89,6 +90,7 @@ TResult<int32> MSceneDocument::Open(FStringView InFile)
     ENGINE_RETURN_IF_ERROR(Files);
     TArray<FString> Texts;
     TMap<FString, FString> Disk;
+    const TArray<TOptional<uint64>> Found = FFileSystem::GetChangeStamps(*Files, Jobs);
     TArray<TResult<FString>> Read = FFileSystem::ReadTextFiles(*Files, Jobs);
     for (int32 Index = 0; Index < Read.Num(); ++Index)
     {
@@ -110,6 +112,10 @@ TResult<int32> MSceneDocument::Open(FStringView InFile)
     ReadAssetId();
     Saved = WriteObjects();
     OnDisk = MoveTemp(Disk);
+    for (int32 Index = 0; Index < Files->Num(); ++Index)
+    {
+        Stamps.Add(FPath::GetBaseFileName((*Files)[Index]), Found[Index].Get(0));
+    }
     EnsureSettings();
     CountedAt = UINT64_MAX;
     ++OpenCount;
@@ -226,6 +232,7 @@ TResult<int32> MSceneDocument::SaveAs(FStringView Name)
     ReadAssetId();
     Saved = TMap<FEntityId, FString>();
     OnDisk = TMap<FString, FString>();
+    Stamps = TMap<FString, uint64>();
     return WriteChanges();
 }
 
@@ -663,6 +670,7 @@ TResult<int32> MSceneDocument::WriteChanges()
         ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(File, Text));
         Saved.Add(Entity.GetId(), Text);
         OnDisk.Add(Id, Text);
+        Stamps.Add(Id, FFileSystem::GetChangeStamp(File).Get(0));
         ++Changed;
     }
     for (const FEntityId DeletedId : FindDeleted())
@@ -675,6 +683,7 @@ TResult<int32> MSceneDocument::WriteChanges()
         }
         Saved.Remove(DeletedId);
         OnDisk.Remove(Id);
+        Stamps.Remove(Id);
         ++Changed;
     }
     UnsavedIds.Clear();
@@ -687,12 +696,32 @@ TMap<FString, FString> MSceneDocument::ReadDisk() const
     TMap<FString, FString> Disk;
     const TResult<TArray<FString>> Found = FScene::FindEntityFiles(EntitiesDirectory);
     const TArray<FString> Files = Found.IsOk() ? *Found : TArray<FString>();
-    const TArray<TResult<FString>> Texts = FFileSystem::ReadTextFiles(Files, Jobs);
+    const TArray<TOptional<uint64>> Now = FFileSystem::GetChangeStamps(Files, Jobs);
+    TArray<FString> Changed;
     for (int32 Index = 0; Index < Files.Num(); ++Index)
     {
-        Disk.Add(FPath::GetBaseFileName(Files[Index]), MakeDiskText(Texts[Index]));
+        const FString Id = FPath::GetBaseFileName(Files[Index]);
+        if (IsAsKnown(Id, Now[Index]))
+        {
+            Disk.Add(Id, OnDisk.FindChecked(Id));
+        }
+        else
+        {
+            Changed.Add(Files[Index]);
+        }
+    }
+    const TArray<TResult<FString>> Texts = FFileSystem::ReadTextFiles(Changed, Jobs);
+    for (int32 Index = 0; Index < Changed.Num(); ++Index)
+    {
+        Disk.Add(FPath::GetBaseFileName(Changed[Index]), MakeDiskText(Texts[Index]));
     }
     return Disk;
+}
+
+bool MSceneDocument::IsAsKnown(FStringView Id, const TOptional<uint64>& Stamp) const
+{
+    const uint64* const Known = Stamps.Find(FString(Id));
+    return Known != nullptr && Stamp == *Known;
 }
 
 FString MSceneDocument::MakeDiskText(const TResult<FString>& Text)

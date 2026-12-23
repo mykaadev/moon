@@ -13,6 +13,12 @@ static uint64 GetTicks(const FILETIME& Time)
 {
     return (static_cast<uint64>(Time.dwHighDateTime) << 32) | Time.dwLowDateTime;
 }
+
+/** The stamp of a file that Windows told all about in one question */
+static uint64 MakeStamp(const WIN32_FILE_ATTRIBUTE_DATA& Data)
+{
+    return FFolderListing::MakeStamp(GetTicks(Data.ftLastWriteTime), (static_cast<uint64>(Data.nFileSizeHigh) << 32) | Data.nFileSizeLow);
+}
 #endif
 
 void FFileStamps::List(FStringView Folder, TMap<FString, uint64>& OutStamps)
@@ -56,13 +62,34 @@ FFileState FFileStamps::Find(FStringView Path)
     }
     State.bExists = true;
     State.bFolder = (Data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
-    State.Stamp = State.bFolder ? 0 : FFolderListing::MakeStamp(GetTicks(Data.ftLastWriteTime), (static_cast<uint64>(Data.nFileSizeHigh) << 32) | Data.nFileSizeLow);
+    State.Stamp = State.bFolder ? 0 : MakeStamp(Data);
 #else
     State.bFolder = FFileSystem::IsDirectory(Path);
     State.bExists = State.bFolder || FFileSystem::IsFile(Path);
     State.Stamp = State.bExists && !State.bFolder ? FFileSystem::GetChangeStamp(Path).Get(0) : 0;
 #endif
     return State;
+}
+
+TOptional<uint64> FFileStamps::FindStamp(const std::filesystem::path& Path)
+{
+#if defined(_WIN32)
+    WIN32_FILE_ATTRIBUTE_DATA Data;
+    if (GetFileAttributesExW(Path.c_str(), GetFileExInfoStandard, &Data) == 0)
+    {
+        return {};
+    }
+    return MakeStamp(Data);
+#else
+    const TOptional<std::chrono::system_clock::time_point> Time = FindTime(Path);
+    if (!Time.IsSet())
+    {
+        return {};
+    }
+    std::error_code Error;
+    const uintmax_t Size = std::filesystem::file_size(Path, Error);
+    return FFolderListing::MakeStamp(static_cast<uint64>(Time->time_since_epoch().count()), Error ? 0ull : static_cast<uint64>(Size));
+#endif
 }
 
 TOptional<std::chrono::system_clock::time_point> FFileStamps::FindTime(const std::filesystem::path& Path)

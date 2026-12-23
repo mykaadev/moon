@@ -72,6 +72,9 @@ public: // Functions
     /** A stamp of the file's modification time and size */
     [[nodiscard]] static TOptional<uint64> GetChangeStamp(FStringView Path);
 
+    /** GetChangeStamp of each of Paths, on the worker threads of Jobs when it is given */
+    [[nodiscard]] static TArray<TOptional<uint64>> GetChangeStamps(TArrayView<const FString> Paths, class MJobSystem* Jobs);
+
     /** The file's size in bytes, or nothing when it does not exist */
     [[nodiscard]] static TOptional<uint64> GetFileSize(FStringView Path);
 

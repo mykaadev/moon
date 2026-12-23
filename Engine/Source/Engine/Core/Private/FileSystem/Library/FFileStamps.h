@@ -30,6 +30,9 @@ public: // Functions
     /** What is at Path now */
     [[nodiscard]] static FFileState Find(FStringView Path);
 
+    /** The stamp of the file at Path; nothing when it is not there */
+    [[nodiscard]] static TOptional<uint64> FindStamp(const std::filesystem::path& Path);
+
     /** When what is at Path last changed, as exact as the system knows it; nothing when nothing is there */
     [[nodiscard]] static TOptional<std::chrono::system_clock::time_point> FindTime(const std::filesystem::path& Path);
 };
