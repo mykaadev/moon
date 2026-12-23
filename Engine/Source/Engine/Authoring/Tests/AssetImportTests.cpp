@@ -1,3 +1,4 @@
+#include "AssetImport/Library/FAssetImporter.h"
 #include "MAuthoringTestProject.h"
 
 /** Writes a file named Name with Text outside Content; its path */
@@ -39,6 +40,43 @@ TEST_CASE("Several files are imported, and go, as one step")
     REQUIRE(Project.Run("asset.undo").IsOk());
     CHECK(ReadInside(Project, "Art/Hero.asset").IsEmpty());
     CHECK(Project.Run("asset.undo").IsError());
+}
+
+TEST_CASE("A .gltf in Content that names other files stays there with them, and the files beside it become assets")
+{
+    MAuthoringTestProject Project;
+    const FString Model = FPath::Combine(Project.Content, "Models/Rock.gltf");
+    const FString Image = FPath::Combine(Project.Content, "Models/Images/Rock Color.png");
+    const FString Other = FPath::Combine(Project.Content, "Models/Other.png");
+    const FString Whole = FPath::Combine(Project.Content, "Models/Whole.gltf");
+    REQUIRE(FFileSystem::CreateDirectories(FPath::GetDirectory(Image)).IsOk());
+    const FString Shared = FPath::Combine(Project.Content, "Shared.png");
+    REQUIRE(FFileSystem::WriteTextFile(Model, R"("buffers": [ "uri": "Rock.bin" ], "images": [ "uri" : "./images/Rock%20Color.png", "uri": "../Shared.png" ])").IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(Image, "color").IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(Shared, "shared").IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(Other, "other").IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(Whole, R"("buffers": [ "uri": "data:whole" ])").IsOk());
+    const TResult<int32> Imported = FAssetImporter::ImportNewFiles(Project.Content, Project.AssetTypes);
+    REQUIRE(Imported.IsOk());
+    CHECK(*Imported == 2);
+    CHECK(FFileSystem::IsFile(Model));
+    CHECK(FFileSystem::IsFile(Image));
+    CHECK(FFileSystem::IsFile(Shared));
+    CHECK_FALSE(FFileSystem::Exists(FPath::Combine(Project.Content, "Models/Rock.asset")));
+    CHECK_FALSE(FFileSystem::Exists(FPath::Combine(Project.Content, "Models/Images/Rock Color.asset")));
+    CHECK(ReadInside(Project, "Models/Other.asset") == "other");
+    CHECK(ReadInside(Project, "Models/Whole.asset").Contains("data:whole"));
+}
+
+TEST_CASE("A .gltf in Content that names a file in bytes that are no text stays there too")
+{
+    MAuthoringTestProject Project;
+    const FString Model = FPath::Combine(Project.Content, "Street.gltf");
+    REQUIRE(FFileSystem::WriteTextFile(Model, R"("images": [ "uri": "Stra%DFe.png" ])").IsOk());
+    const TResult<int32> Imported = FAssetImporter::ImportNewFiles(Project.Content, Project.AssetTypes);
+    REQUIRE(Imported.IsOk());
+    CHECK(*Imported == 0);
+    CHECK(FFileSystem::IsFile(Model));
 }
 
 TEST_CASE("Reimport reads the file again from where it was imported, keeping the asset's id")

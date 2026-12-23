@@ -3,9 +3,11 @@
 #include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetTypes.h"
 #include "Commands/Library/FAssetChangeFile.h"
+#include "Commands/Library/FAssetFiles.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Scenes/Library/FScene.h"
+#include "Strings/Library/FChar.h"
 
 static constexpr FLogCategory LogAssetImporter = FLogCategory("Authoring");
 
@@ -25,14 +27,20 @@ TResult<int32> FAssetImporter::ImportNewFiles(FStringView ContentDirectory, cons
     }
 
     // A new file of a known type becomes an asset file
-    const TResult<TArray<FString>> Files = FFileSystem::ListFiles(ContentDirectory, true);
+    TResult<TArray<FString>> Files = FFileSystem::ListFiles(ContentDirectory, true);
     ENGINE_RETURN_IF_ERROR(Files);
+    Files->RemoveAll([](const FString& File)
+    {
+        return FAssetFile::IsAssetPath(File) || FScene::IsEntityFile(File);
+    });
+    const TResult<TArray<FString>> SplitModels = FindSplitModels(*Files);
+    ENGINE_RETURN_IF_ERROR(SplitModels);
     int32 Created = 0;
     TArray<FString> Skipped;
     for (const FString& File : Files.GetValue())
     {
         const FString Extension = FPath::GetExtension(File).ToLower();
-        if (FAssetFile::IsAssetPath(File) || FScene::IsEntityFile(File))
+        if (SplitModels->Contains(File.ToLower()))
         {
             continue;
         }
@@ -62,4 +70,85 @@ TResult<int32> FAssetImporter::ImportNewFiles(FStringView ContentDirectory, cons
         ++Created;
     }
     return Created;
+}
+
+TResult<TArray<FString>> FAssetImporter::FindSplitModels(TArrayView<const FString> Files)
+{
+    // Its images would become assets, and the model could not find them any more
+    TArray<FString> Found;
+    for (const FString& File : Files)
+    {
+        const TResult<void> Importable = FAssetFiles::CheckImportable(File);
+        if (Importable.IsOk())
+        {
+            continue;
+        }
+        const TResult<FString> Text = FFileSystem::ReadTextFile(File);
+        ENGINE_RETURN_IF_ERROR(Text);
+        FLog::Warning(LogAssetImporter, "{} It stays where it is, with the files it names.", Importable.GetError().Message);
+        Found.Add(File.ToLower());
+        Found.Append(FindNamedFiles(File, *Text));
+    }
+    return Found;
+}
+
+TArray<FString> FAssetImporter::FindNamedFiles(FStringView File, FStringView Text)
+{
+    // Images and buffers name their files as "uri": "Rock.png", from the folder of the model
+    static constexpr FStringView Key = "\"uri\"";
+    const FString Folder = FPath::GetDirectory(File);
+    TArray<FString> Named;
+    for (int32 At = Text.Find(Key); At != IndexNone; At = Text.Find(Key, ECaseSensitivity::Sensitive, At + 1))
+    {
+        const int32 Begin = Text.Find("\"", ECaseSensitivity::Sensitive, At + Key.Len());
+        const int32 End = Begin != IndexNone ? Text.Find("\"", ECaseSensitivity::Sensitive, Begin + 1) : IndexNone;
+        if (End == IndexNone)
+        {
+            break;
+        }
+        const FStringView Uri = Text.Mid(Begin + 1, End - Begin - 1);
+        if (!Uri.StartsWith("data:"))
+        {
+            Named.Add(FindUri(Folder, Uri).ToLower());
+        }
+    }
+    return Named;
+}
+
+FString FAssetImporter::FindUri(FStringView Folder, FStringView Uri)
+{
+    // Only as text: a uri may hold bytes that no path can have, and FPath stops the program on them
+    TArray<FString> Parts = FString(Folder).Split("/");
+    for (const FString& Part : DecodeUri(Uri).Replace("\\", "/").Split("/", true))
+    {
+        if (Part == ".." && !Parts.IsEmpty())
+        {
+            (void)Parts.Pop();
+        }
+        else if (Part != ".")
+        {
+            Parts.Add(Part);
+        }
+    }
+    return FString::Join(Parts, "/");
+}
+
+FString FAssetImporter::DecodeUri(FStringView Uri)
+{
+    // Two hex digits behind a percent sign are one byte
+    FString Decoded;
+    for (int32 Index = 0; Index < Uri.Len(); ++Index)
+    {
+        const bool bEscaped = Uri[Index] == '%' && Index + 2 < Uri.Len();
+        const int32 High = bEscaped ? FChar::GetHexValue(Uri[Index + 1]) : -1;
+        const int32 Low = bEscaped ? FChar::GetHexValue(Uri[Index + 2]) : -1;
+        if (High < 0 || Low < 0)
+        {
+            Decoded.AppendChar(Uri[Index]);
+            continue;
+        }
+        Decoded.AppendChar(static_cast<char>((High << 4) | Low));
+        Index += 2;
+    }
+    return Decoded;
 }

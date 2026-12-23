@@ -50,7 +50,7 @@ The world registers its types, and the text that a new scene starts with. A scen
 
 <!-- stop {"id": "importer", "file": "Engine/Source/Engine/Authoring/Private/AssetImport/Library/FAssetImporter.cpp", "from": "TResult<int32> FAssetImporter::ImportNewFiles", "to": "return Created", "mark": ["FindByExtension", "IsEntityFile", "FAssetFile::Create"], "checked": "7ffaf9a94539"} -->
 
-When you add a file whose extension a registered type claims, the importer turns it into a .asset file with a new id. The importer skips other extensions and logs each one time.
+When you add a file whose extension a registered type claims, the importer turns it into a .asset file with a new id. The importer skips other extensions and logs each one time. A `.gltf` that keeps its data in other files cannot be one asset file, so it stays where it is, with the files it names, and the log says so.
 
 First it takes back a move of asset files that a crash cut off. Without this, an asset cut off halfway through a move would be lost, and the scenes that use it would lose it.
 
