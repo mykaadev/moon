@@ -56,8 +56,42 @@ TEST_CASE("A child that is chosen with its parent is duplicated once")
     const MEntity B = AddAt(Project, "B", FVector(0.0f, 0.0f, 0.0f));
     REQUIRE(B.SetParent(A));
     REQUIRE(Project.Run("entity.duplicate --entities=A,B").IsOk());
-    CHECK(FScene::GetObjectEntities(*Project.World).Num() == 4);
+    CHECK(FScene::GetObjectEntities(*Project.World).Num() == 5);
     CHECK(A.GetChildren().Num() == 1);
+    const TArray<MEntity> Children = Project.World->FindEntity("A 2").GetChildren();
+    REQUIRE(Children.Num() == 1);
+    CHECK(Children[0].GetName() == "B");
+    REQUIRE(Project.Transactions.Undo().IsOk());
+    CHECK(FScene::GetObjectEntities(*Project.World).Num() == 3);
+}
+
+TEST_CASE("Duplicate copies a group with its instances whole and with what stands under them")
+{
+    MAuthoringTestProject Project;
+    const MEntity Rock = Project.Place("Rock");
+    const MEntity Moss = AddAt(Project, "Moss", FVector(0.0f, 0.0f, 0.0f));
+    REQUIRE(Moss.SetParent(Rock.GetChildren()[0]));
+    REQUIRE(Project.Run(FString::Format("entity.group --entities={}", FWorldCommands::GetReference(Rock))).IsOk());
+    REQUIRE(Project.Run("entity.duplicate Group").IsOk());
+    const TArray<MEntity> Rocks = Project.World->FindEntity("Group 2").GetChildren();
+    REQUIRE(Rocks.Num() == 1);
+    CHECK(MPrefabLibrary::GetInstanceEntities(Rocks[0]).Num() == 2);
+    const TArray<MEntity> Crystals = Rocks[0].GetChildren();
+    REQUIRE(Crystals.Num() == 1);
+    REQUIRE(Crystals[0].GetChildren().Num() == 1);
+    CHECK(Crystals[0].GetChildren()[0].GetName() == "Moss");
+    CHECK(Moss.GetParent() == Rock.GetChildren()[0]);
+}
+
+TEST_CASE("Duplicate makes nothing when an instance in the group has no prefab any more")
+{
+    MAuthoringTestProject Project;
+    const MEntity Rock = Project.Place("Rock");
+    REQUIRE(Project.Run(FString::Format("entity.group --entities={}", FWorldCommands::GetReference(Rock))).IsOk());
+    const int32 Count = Project.World->GetAuthoredEntities().Num();
+    Project.HidePrefab("Rock", true);
+    CHECK(Project.Run("entity.duplicate Group").IsError());
+    CHECK(Project.World->GetAuthoredEntities().Num() == Count);
 }
 
 TEST_CASE("Cut entities come back with paste")

@@ -188,7 +188,15 @@ TResult<TArray<MEntity>> FScene::CopyObjects(TArrayView<const MEntity> AllSource
     for (const MEntity Source : Sources)
     {
         const TResult<MEntity> Copy = MakeCopy(Source, Into, Prefabs, Ids, Members.Emplace());
-        ENGINE_RETURN_IF_ERROR(Copy);
+        if (Copy.IsError())
+        {
+            // The caller knows none of the copies made so far, so they go again
+            for (const MEntity Entity : Made)
+            {
+                Entity.Destroy();
+            }
+            return Copy.GetError();
+        }
         Made.Add(*Copy);
     }
 

@@ -16,14 +16,9 @@ TResult<FCommandResult> MWorldCommandRunner::Copy(const MCommandArguments& Argum
     {
         FWorldCommands::AddHierarchy(Root, Copied);
     }
-    // An instance is its root's object; entities copied without their root are copied plain
     TArray<FString> Texts;
-    for (const MEntity Entity : Copied)
+    for (const MEntity Entity : GetObjects(Copied))
     {
-        if (!MPrefabLibrary::IsSavedAsObject(Entity) && Copied.Contains(MPrefabLibrary::FindInstanceRoot(Entity)))
-        {
-            continue;
-        }
         if (!Entity.GetId().IsValid())
         {
             Entity.SetId(FEntityId::New());
@@ -37,6 +32,20 @@ TResult<FCommandResult> MWorldCommandRunner::Copy(const MCommandArguments& Argum
     }
     Clipboard = Text;
     return FCommandResult(FString::Format("Copied {} {}.", Copied.Num(), Copied.Num() == 1 ? "entity" : "entities"));
+}
+
+TArray<MEntity> MWorldCommandRunner::GetObjects(TArrayView<const MEntity> Entities)
+{
+    // An instance is its root's object; entities copied without their root are copied plain
+    TArray<MEntity> Objects;
+    for (const MEntity Entity : Entities)
+    {
+        if (MPrefabLibrary::IsSavedAsObject(Entity) || !Entities.Contains(MPrefabLibrary::FindInstanceRoot(Entity)))
+        {
+            Objects.Add(Entity);
+        }
+    }
+    return Objects;
 }
 
 TResult<FCommandResult> MWorldCommandRunner::Cut(const MCommandArguments& Arguments)

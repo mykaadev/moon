@@ -162,13 +162,18 @@ TResult<MEntity> MWorldCommandRunner::DuplicateOne(MEntity Source) const
         return MakeError("'{}' was made by a subsystem or tool, which makes it again; duplicate what made it instead.",
             Source.GetName());
     }
-    // An instance's root makes a whole new instance with the same values
+    // The entities under it come too; an instance's root makes a whole new instance with the same values
     const FString Name = FWorldCommands::MakeUniqueName(GetWorld(), Source.GetName());
-    const MEntity Sources[] = {Source};
-    const TResult<TArray<MEntity>> Made = FScene::CopyObjects(Sources, GetWorld(), *Context.Types, Context.Prefabs);
+    TArray<MEntity> Family;
+    FWorldCommands::AddHierarchy(Source, Family);
+    const TArray<MEntity> Objects = GetObjects(Family);
+    const TResult<TArray<MEntity>> Made = FScene::CopyObjects(Objects, GetWorld(), *Context.Types, Context.Prefabs);
     ENGINE_RETURN_IF_ERROR(Made);
+    for (const MEntity Entity : *Made)
+    {
+        FWorldCommands::RecordCreated(GetTransactions(), Entity);
+    }
     const MEntity Copy = (*Made)[0];
-    FWorldCommands::RecordCreated(GetTransactions(), Copy);
     Copy.SetName(Name);
     Copy.SetParent(Source.GetParent());
     return Copy;
@@ -358,8 +363,8 @@ void MWorldCommandRunner::RegisterEntityCommands(MCommands& Commands, const TSha
 
     FCommandDesc Duplicate("entity.duplicate", "Duplicate");
     Duplicate.Category = "Entity";
-    Duplicate.Description = "Adds a copy of an entity and its registered components, under the same parent; with no "
-        "entity named, a copy of each selected entity.";
+    Duplicate.Description = "Adds a copy of an entity and its children, with their registered components, under the same parent; "
+        "with no entity named, a copy of each selected entity.";
     Duplicate.Shortcut = "Ctrl D";
     Duplicate.Inputs = {Entity, FWorldCommands::GetEntitiesInput()};
     FAuthoringCommands::RegisterEdit(Commands, MoveTemp(Duplicate), Context,

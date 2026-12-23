@@ -64,7 +64,7 @@ private: // Functions
     /** entity.duplicate */
     [[nodiscard]] TResult<FCommandResult> Duplicate(const MCommandArguments& Arguments);
 
-    /** A copy of Source beside it, recorded as made in the open transaction */
+    /** A copy of Source and the entities under it, beside it, recorded as made in the open transaction */
     [[nodiscard]] TResult<MEntity> DuplicateOne(MEntity Source) const;
 
     /** Selects the entities that a command made together, the last one primary */
@@ -93,6 +93,9 @@ private: // Functions
 
     /** edit.copy */
     [[nodiscard]] TResult<FCommandResult> Copy(const MCommandArguments& Arguments);
+
+    /** The entities of Entities that are copied one by one; an instance whose root is among them is its root alone */
+    [[nodiscard]] static TArray<MEntity> GetObjects(TArrayView<const MEntity> Entities);
 
     /** edit.cut */
     [[nodiscard]] TResult<FCommandResult> Cut(const MCommandArguments& Arguments);
