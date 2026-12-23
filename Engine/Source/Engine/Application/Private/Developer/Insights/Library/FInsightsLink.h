@@ -9,8 +9,8 @@ class FInsightsLink final
 public: // Functions
     FInsightsLink() = delete;
 
-    /** Names this program Program, here and in other programs' Sessions lists */
-    static void Start(FInsightsData& Data, const FString& Program);
+    /** Names this program Program, here and in other programs' Sessions lists, which share the folder LiveDirectory */
+    static void Start(FInsightsData& Data, const FString& Program, FStringView LiveDirectory);
 
     /** Waits for the writing job and removes this program's live file */
     static void Stop(FInsightsData& Data, class MJobSystem& Jobs);
@@ -34,8 +34,11 @@ private:
     /** Writes the Listening file with this program's name and channels */
     static void Listen(FInsightsData& Data, FStringView Folder);
 
-    /** Reads the Listening file when it changed; true while another program listens */
+    /** Reads the Listening file; true while another program listens, also when this one does */
     [[nodiscard]] static bool IsListened(FInsightsData& Data, FStringView Folder, double Now);
+
+    /** Records the channels that a listener wrote as Text */
+    static void TakeChannels(FInsightsData& Data, FStringView Text);
 
     /** Writes this program's newest frames to its live file on a worker */
     static void Publish(FInsightsData& Data, class MJobSystem& Jobs, FStringView Folder, bool bListened);

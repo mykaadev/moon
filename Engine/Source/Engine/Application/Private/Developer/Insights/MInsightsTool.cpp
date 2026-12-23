@@ -43,7 +43,8 @@ void MInsightsTool::Initialize(MSession& Session)
     RegisterCommands();
 
     const FApplicationDesc& Program = Session.GetSubsystem<const FApplicationDesc>();
-    FInsightsLink::Start(Data, Program.Title);
+    const TResult<FString> LiveDirectory = FInsightsLink::GetLiveDirectory();
+    FInsightsLink::Start(Data, Program.Title, LiveDirectory.IsOk() ? FStringView(*LiveDirectory) : FStringView());
     if (const TOptional<FString> Trace = Program.CommandLine.GetValue("Trace"))
     {
         bFocusPanel = true;

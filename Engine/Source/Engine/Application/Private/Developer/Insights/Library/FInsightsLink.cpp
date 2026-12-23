@@ -5,9 +5,10 @@
 #include "FileSystem/Library/FPath.h"
 #include "Jobs/MJobSystem.h"
 
-void FInsightsLink::Start(FInsightsData& Data, const FString& Program)
+void FInsightsLink::Start(FInsightsData& Data, const FString& Program, FStringView LiveDirectory)
 {
     Data.Program = Program;
+    Data.LiveDirectory = FString(LiveDirectory);
     FString Name = Program.IsEmpty() ? FString("Program") : Program;
     for (const FStringView Unsafe : {"/", "\\", ":", "*", "?", "\"", "<", ">", "|"})
     {
@@ -21,10 +22,7 @@ void FInsightsLink::Stop(FInsightsData& Data, MJobSystem& Jobs)
     Jobs.Wait(Data.PublishJob);
     if (Data.bPublishing)
     {
-        if (const TResult<FString> Folder = GetLiveDirectory(); Folder.IsOk())
-        {
-            (void)FFileSystem::DeleteFile(GetLivePath(Data, Folder.GetValue()));
-        }
+        (void)FFileSystem::DeleteFile(GetLivePath(Data, Data.LiveDirectory));
         Data.bPublishing = false;
     }
 }
@@ -36,18 +34,19 @@ void FInsightsLink::Update(FInsightsData& Data, MJobSystem& Jobs, double Now)
         return;
     }
     Data.NextLinkSeconds = Now + BeatSeconds;
-    const TResult<FString> Folder = GetLiveDirectory();
-    if (Folder.IsError() || FFileSystem::CreateDirectories(Folder.GetValue()).IsError())
+    if (Data.LiveDirectory.IsEmpty() || FFileSystem::CreateDirectories(Data.LiveDirectory).IsError())
     {
         return;
     }
+
+    // All programs write the same file, so it is read before this one writes over what another wrote
+    const bool bListened = IsListened(Data, Data.LiveDirectory, Now);
     if (Data.bPanelDrawn)
     {
-        Listen(Data, Folder.GetValue());
-        WatchLiveFiles(Data, Folder.GetValue(), Now);
+        Listen(Data, Data.LiveDirectory);
+        WatchLiveFiles(Data, Data.LiveDirectory, Now);
     }
-    const bool bListened = IsListened(Data, Folder.GetValue(), Now);
-    Publish(Data, Jobs, Folder.GetValue(), bListened);
+    Publish(Data, Jobs, Data.LiveDirectory, bListened);
 }
 
 TArray<FInsightsSession> FInsightsLink::GetSessions(const FInsightsData& Data, double Now)
@@ -86,42 +85,42 @@ TResult<FString> FInsightsLink::GetLiveDirectory()
 void FInsightsLink::Listen(FInsightsData& Data, FStringView Folder)
 {
     ++Data.ListeningBeats;
-    const FString Text = FString::Format("{}\n{}\n{}\n", Data.LinkName, GetChannelMask(), Data.ListeningBeats);
+    Data.SharedChannels = GetChannelMask();
+    const FString Text = FString::Format("{}\n{}\n{}\n", Data.LinkName, *Data.SharedChannels, Data.ListeningBeats);
     (void)FFileSystem::WriteTextFile(FPath::Combine(Folder, "Listening"), Text);
 }
 
 bool FInsightsLink::IsListened(FInsightsData& Data, FStringView Folder, double Now)
 {
-    // A stamp seen for the first time may be an old file, so only a change counts as listening
-    const FString Path = FPath::Combine(Folder, "Listening");
-    const TOptional<uint64> Stamp = FFileSystem::GetChangeStamp(Path);
-    if (!Stamp.IsSet())
-    {
-        return false;
-    }
-    if (Data.Listening.Stamp != Stamp)
-    {
-        Data.Listening.ChangedSeconds = Data.Listening.Stamp.IsSet() ? Now : -AliveSeconds * 2.0;
-        Data.Listening.Stamp = Stamp;
-    }
-    if (Now - Data.Listening.ChangedSeconds > AliveSeconds)
-    {
-        return false;
-    }
-    const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
+    const TResult<FString> Text = FFileSystem::ReadTextFile(FPath::Combine(Folder, "Listening"));
     const TArray<FString> Lines = Text.IsOk() ? Text.GetValue().Split("\n", true) : TArray<FString>();
-    if (Lines.Num() < 2 || Lines[0] == Data.LinkName)
+    if (Lines.Num() >= 2 && Lines[0] != Data.LinkName && *Text != Data.Heard)
     {
-        return false;
-    }
-    if (const TOptional<int64> Mask = Lines[1].ToInt64(); Mask.IsSet() && static_cast<uint32>(Mask.GetValue()) != GetChannelMask())
-    {
-        for (const ETraceChannel Channel : {ETraceChannel::Cpu, ETraceChannel::Counters, ETraceChannel::Log})
+        // What is seen for the first time may be an old file, so only a change counts as listening
+        if (!Data.Heard.IsEmpty())
         {
-            FTrace::SetChannel(Channel, (Mask.GetValue() & (1ll << static_cast<int32>(Channel))) != 0);
+            Data.HeardSeconds = Now;
+            TakeChannels(Data, Lines[1]);
         }
+        Data.Heard = *Text;
     }
-    return true;
+    return Data.HeardSeconds.IsSet() && Now - *Data.HeardSeconds <= AliveSeconds;
+}
+
+void FInsightsLink::TakeChannels(FInsightsData& Data, FStringView Text)
+{
+    // Two programs that show the panel follow each other, so only what the other one changed is taken
+    const TOptional<int64> Typed = Text.ToInt64();
+    const uint32 Mask = static_cast<uint32>(Typed.Get(0));
+    if (!Typed.IsSet() || (Data.bPanelDrawn && Data.SharedChannels == Mask))
+    {
+        return;
+    }
+    Data.SharedChannels = Mask;
+    for (const ETraceChannel Channel : {ETraceChannel::Cpu, ETraceChannel::Counters, ETraceChannel::Log})
+    {
+        FTrace::SetChannel(Channel, (Mask & (1u << static_cast<uint32>(Channel))) != 0);
+    }
 }
 
 void FInsightsLink::Publish(FInsightsData& Data, MJobSystem& Jobs, FStringView Folder, bool bListened)

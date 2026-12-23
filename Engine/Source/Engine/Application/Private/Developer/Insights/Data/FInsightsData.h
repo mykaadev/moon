@@ -256,14 +256,23 @@ struct FInsightsData final
     /** This program's name in other programs' Sessions lists, and its live file's base name */
     FString LinkName;
 
+    /** The folder of the live files, or empty when there is none */
+    FString LiveDirectory;
+
     /** When the live link next runs, in run seconds */
     double NextLinkSeconds = 0.0;
 
     /** How many times this program wrote the listening file */
     uint64 ListeningBeats = 0;
 
-    /** The listening file, as this program watches it */
-    FInsightsWatch Listening;
+    /** What another program last wrote in the listening file */
+    FString Heard;
+
+    /** When that last changed, in run seconds; unset before a change was seen */
+    TOptional<double> HeardSeconds;
+
+    /** The channels that this program last wrote in the listening file or took from it */
+    TOptional<uint32> SharedChannels;
 
     /** True while this program writes its live file */
     bool bPublishing = false;
