@@ -152,7 +152,7 @@ FString FScene::WriteObject(MEntity Entity, const MComponentRegistry& Types, MPr
 
     // An instance root: the prefab in the header, then its differences from the prefab
     MPrefabValues Values(*Prefabs, Types);
-    return Header + FSceneText::WriteComponents(Entity, Values.Find(*Link), Types, "Components") + FSceneText::WriteOverrides(Entity, Types, Values)
+    return Header + FSceneText::WriteComponents(Entity, Values.Find(*Link), Types, "Components") + FSceneText::WriteOverrides(Entity, Types, *Prefabs, Values)
         + (Unread != nullptr ? FSceneText::WriteUnreadOverrides(Entity, *Unread) : FString());
 }
 

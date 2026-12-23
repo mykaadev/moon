@@ -55,14 +55,19 @@ FString FSceneText::WriteComponents(MEntity Entity, MEntity Base, const MCompone
     return Text;
 }
 
-FString FSceneText::WriteOverrides(MEntity Root, const MComponentRegistry& Types, MPrefabValues& Values)
+FString FSceneText::WriteOverrides(MEntity Root, const MComponentRegistry& Types, MPrefabLibrary& Prefabs, MPrefabValues& Values)
 {
+    // Each entity by its id, as a search through all instances of the world would take longer with each one
     FString Text;
-    for (const MEntity Member : MPrefabLibrary::GetInstanceEntities(Root))
+    for (const FString& Path : Prefabs.GetPaths(Root.GetComponent<FPrefabLinkComponent>().Prefab))
     {
-        const FPrefabLinkComponent& Link = Member.GetComponent<FPrefabLinkComponent>();
-        const FString& Path = Link.Path;
-        const MEntity Base = Path.IsEmpty() ? MEntity() : Values.Find(Link);
+        // The root, with the empty path, has its values in the object itself
+        const MEntity Member = Path.IsEmpty() ? MEntity() : FindMember(Root, Path);
+        if (!Member.IsValid())
+        {
+            continue;
+        }
+        const MEntity Base = Values.Find(Member.GetComponent<FPrefabLinkComponent>());
         if (!Base.IsValid())
         {
             continue;

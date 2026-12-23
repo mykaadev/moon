@@ -21,7 +21,7 @@ public: // Functions
     [[nodiscard]] static FString WriteComponents(MEntity Entity, MEntity Base, const MComponentRegistry& Types, FStringView Prefix);
 
     /** The Overrides tables of the instance rooted at Root, by prefab path */
-    [[nodiscard]] static FString WriteOverrides(MEntity Root, const MComponentRegistry& Types, class MPrefabValues& Values);
+    [[nodiscard]] static FString WriteOverrides(MEntity Root, const MComponentRegistry& Types, MPrefabLibrary& Prefabs, class MPrefabValues& Values);
 
     /** The Components and Overrides tables of Root, whose prefab was missing when read */
     [[nodiscard]] static FString WriteUnreadInstance(MEntity Root, const struct FUnreadObjectComponent& Unread, const MComponentRegistry& Types);
