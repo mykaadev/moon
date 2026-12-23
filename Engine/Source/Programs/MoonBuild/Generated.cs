@@ -82,13 +82,12 @@ static class Generated
             foreach (HeaderType Type in Types)
             {
                 bool bBehavior = ReflectionTables.IsBehavior(Type, Unit);
-                if (bBehavior && Type.Name.Length > 1 && Type.Name[0] == 'M' && char.IsUpper(Type.Name[1]))
+                string? Function = bBehavior && Type.Name.Length > 1 && Type.Name[0] == 'M' && char.IsUpper(Type.Name[1]) ? "RegisterFoundBehavior"
+                    : !bBehavior && Type.Name.StartsWith('F') && Type.Name.EndsWith("Component") ? "RegisterFoundComponent" : null;
+                if (Function != null)
                 {
-                    Lines.Add($"    Types.RegisterFoundBehavior<{Type.Name}>();\n");
-                }
-                else if (!bBehavior && Type.Name.StartsWith('F') && Type.Name.EndsWith("Component"))
-                {
-                    Lines.Add($"    Types.RegisterFoundComponent<{Type.Name}>();\n");
+                    // A type inside #if is not in every configuration
+                    Lines.Add($"{ReflectionTables.Begin(Type.Condition)}    Types.{Function}<{Type.Name}>();\n{ReflectionTables.End(Type.Condition)}");
                 }
             }
             if (Lines.Count > 0)
@@ -110,7 +109,7 @@ static class Generated
         }
         string TypesFile = $"{Folder}/{Unit.Name}Types.cpp";
         Files.WriteIfChanged(TypesFile, $"{Header}#include \"Components/MComponentRegistry.h\"\n#include \"Modules/MRegistries.h\"\n{Includes}\n"
-            + $"void RegisterTypesOf{Unit.Name}(MComponentRegistry& Types)\n{{\n{Calls}}}\n\n"
+            + $"void RegisterTypesOf{Unit.Name}([[maybe_unused]] MComponentRegistry& Types)\n{{\n{Calls}}}\n\n"
             + $"void RegisterModuleTypesOf{Unit.Name}(MRegistries& Registries)\n{{\n    RegisterTypesOf{Unit.Name}(Registries.GetRegistry<MComponentRegistry>());\n}}\n");
         Unit.Sources.Add(TypesFile);
         Unit.bFoundTypes = true;

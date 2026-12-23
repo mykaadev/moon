@@ -1,3 +1,7 @@
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
+#include "Misc/FGuid.h"
+#include "Misc/Library/FBuild.h"
 #include "Misc/Library/FSystem.h"
 #include "ProjectBuild/MProjectBuildTask.h"
 
@@ -19,11 +23,69 @@ static TUniquePtr<MProjectBuildTask> RunBuildTool(TArrayView<const FString> Argu
     return Task;
 }
 
+// A project "Racer" with C++ of its own, for which the build tool writes its files without a build
+class MCodeProject final
+{
+public: // Functions
+    /** Constructor. Writes the project, whose module has Header in Public */
+    explicit MCodeProject(FStringView Header)
+        : Root(FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("Moon Racer {}", FGuid::NewGuid())))
+    {
+        const FString Module = FPath::Combine(Root, "Source/Racer");
+        REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Root, "Racer.project"), "[Project]\nName = \"Racer\"\n").IsOk());
+        REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Module, "Racer.cs"), "class Racer : Game\n{\n    string[] Dependencies = [\"Core\", \"World\"];\n}\n").IsOk());
+        REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Module, "Private/Racer.cpp"), "#include \"Parts.h\"\n").IsOk());
+        REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Module, "Public/Parts.h"), Header).IsOk());
+
+        // The configuration of this test, whose files of the engine are there and stay as they are
+        const TArray<FString> Arguments = {FString(FBuild::GetConfigurationName()), FString("--files"), FString("--project"), Root};
+        const TUniquePtr<MProjectBuildTask> Task = RunBuildTool(Arguments);
+        INFO(Task->GetLog());
+        REQUIRE(Task->GetState() == EBuildState::Succeeded);
+    }
+
+    /** Deletes the files */
+    ~MCodeProject() { (void)FFileSystem::DeleteDirectoryRecursively(Root); }
+
+    MCodeProject(const MCodeProject&) = delete;
+    MCodeProject& operator=(const MCodeProject&) = delete;
+
+    /** The text of the file Name, a path in the project's Intermediate folder */
+    [[nodiscard]] FString Read(FStringView Name) const
+    {
+        const TResult<FString> Text = FFileSystem::ReadTextFile(FPath::Combine(FPath::Combine(Root, "Intermediate"), Name));
+        REQUIRE(Text.IsOk());
+        return Text.GetValue();
+    }
+
+    /** The code that registers the components and behaviors of the project */
+    [[nodiscard]] FString ReadTypes() const { return Read(FString::Format("Build/{}/Generated/RacerTypes.cpp", FBuild::GetConfigurationName())); }
+
+private: // Variables
+    /** The folder of the project */
+    FString Root;
+};
+
 TEST_CASE("The build tool finds nothing wrong with itself")
 {
     const TArray<FString> Arguments = {FString("check")};
     const TUniquePtr<MProjectBuildTask> Task = RunBuildTool(Arguments);
     INFO(Task->GetLog());
     CHECK(Task->GetState() == EBuildState::Succeeded);
+}
+
+TEST_CASE("A behavior or component inside #if is registered inside the same #if")
+{
+    const MCodeProject Project("#pragma once\n"
+                               "class MCar final : public MBehavior\n{\n};\n"
+                               "#if !ENGINE_BUILD_SHIPPING\n"
+                               "class MDebugFly final : public MBehavior\n{\n};\n"
+                               "struct MSTRUCT() FDebugComponent\n{\n};\n"
+                               "#endif\n");
+    const FString Types = Project.ReadTypes();
+    INFO(Types);
+    CHECK(Types.Contains("{\n    Types.RegisterFoundBehavior<MCar>();\n#if"));
+    CHECK(Types.Contains("#if (!ENGINE_BUILD_SHIPPING)\n    Types.RegisterFoundBehavior<MDebugFly>();\n#endif\n"));
+    CHECK(Types.Contains("#if (!ENGINE_BUILD_SHIPPING)\n    Types.RegisterFoundComponent<FDebugComponent>();\n#endif\n"));
 }
 #endif

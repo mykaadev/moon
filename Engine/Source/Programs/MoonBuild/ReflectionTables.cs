@@ -202,9 +202,9 @@ static partial class ReflectionTables
     }
 
     /** The #if line of Condition, as its header has it; nothing without one; an inner one only when it differs */
-    static string Begin(string? Condition) => Condition != null ? $"#if {Condition}\n" : "";
+    public static string Begin(string? Condition) => Condition != null ? $"#if {Condition}\n" : "";
 
-    static string End(string? Condition) => Condition != null ? "#endif\n" : "";
+    public static string End(string? Condition) => Condition != null ? "#endif\n" : "";
 
     /** The specifiers as arguments, each named in FPropertySpecifiers */
     static string GetSpecifiers(List<string> Specifiers) => string.Concat(Specifiers.Select(Each => $", FPropertySpecifiers::{Each}"));
