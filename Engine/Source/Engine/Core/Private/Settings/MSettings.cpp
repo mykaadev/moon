@@ -579,22 +579,11 @@ TOptional<FString> MSettings::Normalize(const FEntry& Entry, FStringView Text)
     switch (Entry.Type)
     {
     case ESettingType::Bool:
-    {
-        static constexpr FStringView TrueWords[] = {"true", "1", "on", "yes"};
-        static constexpr FStringView FalseWords[] = {"false", "0", "off", "no"};
-        for (int32 Index = 0; Index < 4; ++Index)
+        if (const TOptional<bool> Value = Text.ToBool())
         {
-            if (Text.Equals(TrueWords[Index], ECaseSensitivity::Insensitive))
-            {
-                return ToText(true);
-            }
-            if (Text.Equals(FalseWords[Index], ECaseSensitivity::Insensitive))
-            {
-                return ToText(false);
-            }
+            return ToText(*Value);
         }
         return {};
-    }
     case ESettingType::Int:
         if (const TOptional<int32> Value = Text.ToInt32())
         {

@@ -285,15 +285,11 @@ TResult<FCommandResult> MWorldCommandRunner::SetActive(const MCommandArguments& 
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
     ENGINE_RETURN_IF_ERROR(Entity);
-    const FString& Value = Arguments.GetArgument("active");
-    if (Value != "true" && Value != "false")
-    {
-        return MakeError("--active must be true or false.");
-    }
+    const bool bActive = Arguments.IsOn("active");
     GetTransactions().Modify(*Entity);
-    Entity->SetActive(Value == "true");
+    Entity->SetActive(bActive);
     return FCommandResult(
-        FString::Format("Switched '{}' {}.", Entity->GetName(), Value == "true" ? "on" : "off"), Entity->GetNumber());
+        FString::Format("Switched '{}' {}.", Entity->GetName(), bActive ? "on" : "off"), Entity->GetNumber());
 }
 
 TResult<FCommandResult> MWorldCommandRunner::RenameFolder(const MCommandArguments& Arguments)

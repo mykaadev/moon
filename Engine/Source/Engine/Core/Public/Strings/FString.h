@@ -200,6 +200,9 @@ public: // Functions
     /** The text as a single-precision number, or nothing when not exactly one */
     [[nodiscard]] TOptional<float> ToFloat() const { return View().ToFloat(); }
 
+    /** True for true, 1, on and yes, false for false, 0, off and no, in any capitals; nothing for any other text */
+    [[nodiscard]] TOptional<bool> ToBool() const { return View().ToBool(); }
+
     /** The text as a standard string, for calls into the standard library */
     [[nodiscard]] const std::string& ToStdString() const { return Data; }
 

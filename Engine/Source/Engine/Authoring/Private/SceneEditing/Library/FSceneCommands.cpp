@@ -145,7 +145,7 @@ TResult<FCommandResult> FSceneCommands::SaveAll(
     MSceneDocument& Scene = Context.GetScene();
     const TArray<MSceneDocument*> Documents =
         Context.GetDocuments ? Context.GetDocuments() : TArray<MSceneDocument*>{&Scene};
-    const bool bForce = Arguments.GetArgumentOr("force", "false") == "true";
+    const bool bForce = Arguments.IsOn("force");
 
     // Every document is checked before the first is written, so a refused save writes nothing
     TArray<MSceneDocument*> Checked;
@@ -214,9 +214,8 @@ TResult<int32> FSceneCommands::Save(
 
 TResult<void> FSceneCommands::CheckDiscard(MSceneDocument& Document, const MCommandArguments& Arguments)
 {
-    const bool bDiscard = Arguments.GetArgumentOr("discard", "false") == "true";
     const int32 Unsaved = Document.GetUnsavedCount();
-    if (Unsaved > 0 && !bDiscard)
+    if (Unsaved > 0 && !Arguments.IsOn("discard"))
     {
         return MakeError("{} has {} unsaved {}: save with file.saveAll, or add --discard.", Document.GetName(), Unsaved,
             Unsaved == 1 ? "object" : "objects");

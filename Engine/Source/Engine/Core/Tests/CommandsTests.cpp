@@ -132,3 +132,42 @@ TEST_CASE("Command ids compare as names, and a removed command leaves the others
     CHECK(Commands.SetShortcut("test.second", "Ctrl D"));
     CHECK(Commands.GetCommands()[0].Shortcut == "Ctrl D");
 }
+
+TEST_CASE("A switch is on or off by its word, and any other word is an error that tells the usage")
+{
+    MCommands Commands;
+    FCommandDesc Delete;
+    Delete.Id = "test.delete";
+    Delete.Title = "Delete";
+    Delete.Category = "Test";
+    Delete.Description = "Tells whether it is forced.";
+    Delete.Inputs = {FCommandInput::MakeRequired("name", "text", ""), FCommandInput::MakeOptional("force", "bool", "")};
+    Delete.Run = [](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    {
+        return FCommandResult(Arguments.IsOn("force") ? "forced" : "careful");
+    };
+    Commands.Register(Delete);
+
+    const auto Run = [&Commands](FStringView Line)
+    {
+        const TResult<FCommandResult> Result = Commands.RunLine(Line, EChangeSource::Console);
+        return Result.IsOk() ? Result->Message : Result.GetError().Message;
+    };
+    for (const char* Line : {"test.delete Rock --force", "test.delete Rock --force=true", "test.delete Rock --force=YES"})
+    {
+        CAPTURE(Line);
+        CHECK(Run(Line) == "forced");
+    }
+    for (const char* Line : {"test.delete Rock", "test.delete Rock --force=no", "test.delete Rock --force=0",
+             "test.delete Rock --force=False"})
+    {
+        CAPTURE(Line);
+        CHECK(Run(Line) == "careful");
+    }
+    CHECK(Run("test.delete Rock --force=maybe")
+        == "--force must be true or false, not 'maybe'. Use: test.delete <name> [--force=<bool>]");
+
+    // Words after a switch belong to its value
+    CHECK(Run("test.delete --force Rock")
+        == "--force must be true or false, not 'true Rock'. Use: test.delete <name> [--force=<bool>]");
+}

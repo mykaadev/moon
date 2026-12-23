@@ -104,6 +104,7 @@ const FString Time = FString::Format("{:.1f} s", Seconds);
 | `Split(Delimiter)`, `FString::Join(Parts, Separator)` | Divide the text, or put it together |
 | `ToUpper()`, `ToLower()`, `TrimStartAndEnd()` | Copy with a change |
 | `ToInt32()`, `ToFloat()` | Read a number. The result is empty if the text is not a number |
+| `ToBool()` | Read `true`, `1`, `on` or `yes`, and `false`, `0`, `off` or `no`, in any capitals. The result is empty for other text |
 
 Text from Windows is UTF-8 too: `FSystem::GetEnvironmentValue()`, and the arguments that `MCommandLine::FromMain()` reads. If you call a function of Windows yourself, take the one that ends in `W`, and convert with `FWideText::FromUtf8()` and `FWideText::ToUtf8()`.
 

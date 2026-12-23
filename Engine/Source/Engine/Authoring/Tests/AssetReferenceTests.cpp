@@ -128,6 +128,8 @@ TEST_CASE("A file that cannot be understood is told, hides no other user, and st
     const FAssetUsers Both = FAssetCommands::FindUsers(Image, Context);
     CHECK(Both.References.Num() == 1);
     CHECK(Both.Unread.Num() == 1);
+    CHECK(Project.Run("asset.delete Image --force=no").IsError());
+    REQUIRE(Project.Registry->FindAsset(Image) != nullptr);
     const TResult<FCommandResult> Forced = Project.Run("asset.delete Image --force");
     REQUIRE(Forced.IsOk());
     CHECK(Forced->Message.Contains("1 reference now points at nothing."));

@@ -24,7 +24,7 @@ public: // Functions
     /** The value of Name, or Default when it was not given */
     [[nodiscard]] FString GetArgumentOr(FStringView Name, FStringView Default) const;
 
-    /** True when the switch Name was given, as --name alone or with any value but "false" */
+    /** True when the switch Name was given as --name alone, or with a value that FStringView::ToBool reads as true */
     [[nodiscard]] bool IsOn(FStringView Name) const;
 
     /** Every argument, in the order they were given */

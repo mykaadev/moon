@@ -107,6 +107,24 @@ TEST_CASE("A forced save of a scene whose file is gone writes the whole scene ag
     CHECK(Project.World->FindById(Arena.Wall).IsValid());
 }
 
+TEST_CASE("The switches of scenes and entities take every word for on and off")
+{
+    FOpenArena Arena;
+    MAuthoringTestProject& Project = Arena.Project;
+    REQUIRE(Project.Run("entity.setActive --entity=Lamp --active=off").IsOk());
+    CHECK_FALSE(Project.World->FindById(Arena.Lamp).IsActiveSelf());
+    CHECK(Project.Run("entity.setActive --entity=Lamp --active=dim").IsError());
+    CHECK(Project.Run("scene.open Arena --discard=no").IsError());
+    REQUIRE(Project.Run("scene.open Arena --discard=yes").IsOk());
+    CHECK(Project.World->FindById(Arena.Lamp).IsActiveSelf());
+
+    // Over a file that another program changed
+    REQUIRE(Project.Run("property.set --entity=Lamp --path=Sprite.Size --value=[9, 9]").IsOk());
+    Arena.TintOnDisk(Arena.Lamp, "#00FF00FF");
+    CHECK(Project.Run("file.saveAll --force=0").IsError());
+    CHECK(Project.Run("file.saveAll --force=1").IsOk());
+}
+
 TEST_CASE("Files written by hand, the document's own saves and equal texts are no change from outside")
 {
     FOpenArena Arena;

@@ -96,7 +96,7 @@ FString MCommandArguments::GetArgumentOr(FStringView Name, FStringView Default) 
 bool MCommandArguments::IsOn(FStringView Name) const
 {
     const FString* const Value = FindArgument(Name);
-    return Value != nullptr && *Value != "false";
+    return Value != nullptr && Value->ToBool().Get(false);
 }
 
 FString MCommandArguments::ToString() const
@@ -201,18 +201,22 @@ TResult<FCommandResult> MCommands::Run(FStringView Id, const MCommandArguments& 
         return CountRun(Line, Source, MakeError("There is no command '{}'.", Id));
     }
 
-    // The arguments must be inputs of the command, and the required inputs must be there
+    // The arguments must be inputs of the command, a switch must be on or off, and the required inputs must be there
     for (const FCommandArgument& Argument : Arguments.GetValues())
     {
-        bool bKnown = false;
-        for (const FCommandInput& Input : Command->Inputs)
+        const FCommandInput* const Known = Command->Inputs.FindByPredicate([&Argument](const FCommandInput& Input)
         {
-            bKnown = bKnown || Input.Name == Argument.Name;
-        }
-        if (!bKnown)
+            return Input.Name == Argument.Name;
+        });
+        if (Known == nullptr)
         {
             return CountRun(
                 Line, Source, MakeError("{} has no input --{}. Use: {}", Id, Argument.Name, GetUsage(*Command)));
+        }
+        if (Known->Type == "bool" && !Argument.Value.ToBool().IsSet())
+        {
+            return CountRun(Line, Source, MakeError("--{} must be true or false, not '{}'. Use: {}", Argument.Name,
+                Argument.Value, GetUsage(*Command)));
         }
     }
     for (const FCommandInput& Input : Command->Inputs)

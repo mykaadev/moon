@@ -129,6 +129,25 @@ TEST_CASE("Text reads as a number only when all of it is one")
     CHECK(FChar::GetHexValue('g') == -1);
 }
 
+TEST_CASE("Text reads as on or off in eight words, in any capitals")
+{
+    for (const char* Word : {"true", "1", "on", "yes", "TRUE", "Yes"})
+    {
+        CAPTURE(Word);
+        CHECK(FStringView(Word).ToBool() == true);
+    }
+    for (const char* Word : {"false", "0", "off", "no", "False", "NO"})
+    {
+        CAPTURE(Word);
+        CHECK(FString(Word).ToBool() == false);
+    }
+    for (const char* Word : {"", "maybe", "2", "true ", "tru"})
+    {
+        CAPTURE(Word);
+        CHECK_FALSE(FStringView(Word).ToBool().IsSet());
+    }
+}
+
 TEST_CASE("A count reads with its digits grouped by threes and the word that fits it")
 {
     CHECK(FString::FormatCount(1, "draw", "draws") == "1 draw");

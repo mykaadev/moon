@@ -46,6 +46,24 @@ TOptional<float> FStringView::ToFloat() const
     return FStringNumbers::Parse<float>(*this);
 }
 
+TOptional<bool> FStringView::ToBool() const
+{
+    static constexpr FStringView TrueWords[] = {"true", "1", "on", "yes"};
+    static constexpr FStringView FalseWords[] = {"false", "0", "off", "no"};
+    for (int32 Index = 0; Index < 4; ++Index)
+    {
+        if (Equals(TrueWords[Index], ECaseSensitivity::Insensitive))
+        {
+            return true;
+        }
+        if (Equals(FalseWords[Index], ECaseSensitivity::Insensitive))
+        {
+            return false;
+        }
+    }
+    return {};
+}
+
 FString FString::Join(TArrayView<const FString> Parts, FStringView Separator)
 {
     FString Result;
