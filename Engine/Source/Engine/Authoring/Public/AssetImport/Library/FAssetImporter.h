@@ -10,7 +10,7 @@ class FAssetImporter final
 public: // Functions
     FAssetImporter() = delete;
 
-    /** Takes back a crashed change, then imports new files in Content; a .gltf with its data in other files stays, and so do those */
+    /** Takes back a crashed change, then imports new files; a .gltf with its data in other files stays with those, and a file that another program holds waits */
     static TResult<int32> ImportNewFiles(FStringView ContentDirectory, const MAssetTypes& AssetTypes);
 
 private: // Functions

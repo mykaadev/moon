@@ -1,6 +1,11 @@
 #include "AssetImport/Library/FAssetImporter.h"
 #include "MAuthoringTestProject.h"
 
+#include <fstream>
+#if defined(_WIN32)
+#include <share.h>
+#endif
+
 /** Writes a file named Name with Text outside Content; its path */
 static FString WriteOutside(const MAuthoringTestProject& Project, FStringView Name, FStringView Text)
 {
@@ -78,6 +83,56 @@ TEST_CASE("A .gltf in Content that names a file in bytes that are no text stays 
     CHECK(*Imported == 0);
     CHECK(FFileSystem::IsFile(Model));
 }
+
+#if defined(_WIN32)
+TEST_CASE("A new file in Content that another program has open waits, and does not stop the files behind it")
+{
+    MAuthoringTestProject Project;
+    const FString Shot = FPath::Combine(Project.Content, "New/Shot.png");
+    REQUIRE(FFileSystem::CreateDirectories(FPath::GetDirectory(Shot)).IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(Shot, "shot").IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Project.Content, "New/Wall.png"), "wall").IsOk());
+    {
+        // It can be read, but not deleted
+        const std::ifstream Holder = std::ifstream(Shot.GetCStr(), std::ios::binary);
+        REQUIRE(Holder.is_open());
+        const TResult<int32> First = FAssetImporter::ImportNewFiles(Project.Content, Project.AssetTypes);
+        REQUIRE(First.IsOk());
+        CHECK(*First == 1);
+        const TResult<int32> Second = FAssetImporter::ImportNewFiles(Project.Content, Project.AssetTypes);
+        REQUIRE(Second.IsOk());
+        CHECK(*Second == 0);
+        CHECK(FFileSystem::ListFiles(FPath::GetDirectory(Shot)).GetValue().Num() == 2);
+        CHECK(FFileSystem::IsFile(Shot));
+        CHECK(ReadInside(Project, "New/Wall.asset") == "wall");
+    }
+    REQUIRE(FAssetImporter::ImportNewFiles(Project.Content, Project.AssetTypes).IsOk());
+    CHECK(ReadInside(Project, "New/Shot.asset") == "shot");
+    CHECK_FALSE(FFileSystem::Exists(Shot));
+}
+
+TEST_CASE("Beside a .gltf that cannot be read yet no new file becomes an asset, as the model may name it")
+{
+    MAuthoringTestProject Project;
+    const FString Model = FPath::Combine(Project.Content, "New/Rock.gltf");
+    const FString Image = FPath::Combine(Project.Content, "New/Color.png");
+    REQUIRE(FFileSystem::CreateDirectories(FPath::GetDirectory(Model)).IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(Image, "color").IsOk());
+    {
+        // A program that writes the model and shares nothing
+        std::FILE* const Holder = _fsopen(Model.GetCStr(), "wb", _SH_DENYRW);
+        REQUIRE(Holder != nullptr);
+        const TResult<int32> Imported = FAssetImporter::ImportNewFiles(Project.Content, Project.AssetTypes);
+        std::fclose(Holder);
+        REQUIRE(Imported.IsOk());
+        CHECK(*Imported == 0);
+        CHECK(FFileSystem::IsFile(Image));
+    }
+    REQUIRE(FFileSystem::WriteTextFile(Model, R"("images": [ "uri": "Color.png" ])").IsOk());
+    REQUIRE(FAssetImporter::ImportNewFiles(Project.Content, Project.AssetTypes).IsOk());
+    CHECK(FFileSystem::IsFile(Image));
+}
+#endif
 
 TEST_CASE("Reimport reads the file again from where it was imported, keeping the asset's id")
 {

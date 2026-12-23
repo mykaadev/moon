@@ -31,14 +31,15 @@ void MEditor::FollowContentChanges()
         return;
     }
 
-    // New files become assets, as if they were imported. The registry already scanned the new assets and entities
+    // New files become assets, as if they were imported. The registry already scanned the new assets and entities.
+    // One that changed is still there because the program that wrote it had it open
     const auto IsAdded = [](const FFileChange& Change)
     {
         return Change.Change == EFileChange::Added;
     };
-    const auto IsNewFile = [&IsAdded](const FFileChange& Change)
+    const auto IsNewFile = [](const FFileChange& Change)
     {
-        return IsAdded(Change) && !FAssetFile::IsAssetPath(Change.Path) && !FScene::IsEntityFile(Change.Path);
+        return Change.Change != EFileChange::Removed && !FAssetFile::IsAssetPath(Change.Path) && !FScene::IsEntityFile(Change.Path);
     };
     if (Changes.ContainsByPredicate(IsNewFile))
     {

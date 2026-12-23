@@ -34,7 +34,12 @@ TResult<int32> FAssetImporter::ImportNewFiles(FStringView ContentDirectory, cons
         return FAssetFile::IsAssetPath(File) || FScene::IsEntityFile(File);
     });
     const TResult<TArray<FString>> SplitModels = FindSplitModels(*Files);
-    ENGINE_RETURN_IF_ERROR(SplitModels);
+    if (SplitModels.IsError())
+    {
+        // Any new file may be one that this model names, and must stay beside it then
+        FLog::Warning(LogAssetImporter, "{} New files become assets once it can be read.", SplitModels.GetError().Message);
+        return 0;
+    }
     int32 Created = 0;
     TArray<FString> Skipped;
     for (const FString& File : Files.GetValue())
@@ -57,7 +62,11 @@ TResult<int32> FAssetImporter::ImportNewFiles(FStringView ContentDirectory, cons
 
         // The file's bytes go into an asset file beside it, which takes its place
         const TResult<FString> Bytes = FFileSystem::ReadTextFile(File);
-        ENGINE_RETURN_IF_ERROR(Bytes);
+        if (Bytes.IsError())
+        {
+            FLog::Warning(LogAssetImporter, "{} It is not an asset yet.", Bytes.GetError().Message);
+            continue;
+        }
         FString Target = FAssetFile::GetPath(FPath::GetDirectory(File), FPath::GetBaseFileName(File));
         for (int32 Number = 2; FFileSystem::Exists(Target); ++Number)
         {
@@ -65,7 +74,13 @@ TResult<int32> FAssetImporter::ImportNewFiles(FStringView ContentDirectory, cons
         }
         const TResult<FAssetMeta> Meta = FAssetFile::Create(Target, Type->Name.GetText(), *Bytes);
         ENGINE_RETURN_IF_ERROR(Meta);
-        ENGINE_RETURN_IF_ERROR(FFileSystem::DeleteFile(File));
+        if (const TResult<void> Deleted = FFileSystem::DeleteFile(File); Deleted.IsError())
+        {
+            // Another program has it open. The asset goes again, or each later import would make one more
+            ENGINE_RETURN_IF_ERROR(FFileSystem::DeleteFile(Target));
+            FLog::Warning(LogAssetImporter, "{} It is not an asset yet.", Deleted.GetError().Message);
+            continue;
+        }
         FLog::Info(LogAssetImporter, "Imported '{}' as {} {}.", File, Meta->Type, Meta->Id);
         ++Created;
     }
