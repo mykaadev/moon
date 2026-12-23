@@ -172,6 +172,9 @@ private: // Functions
     /** True when the open transaction already keeps Entity */
     [[nodiscard]] bool IsKept(MEntity Entity) const;
 
+    /** Keeps State as what Entity was before the open transaction */
+    void Keep(MEntity Entity, FEntityState State);
+
 private: // Variables
     /** The world */
     MWorld& World;
@@ -190,6 +193,9 @@ private: // Variables
 
     /** The entities of the open transaction, in the order of its states */
     TArray<MEntity> OpenEntities;
+
+    /** Their numbers, to find one among many at once */
+    TSet<uint32> OpenNumbers;
 
     /** How many Begin calls wait for their End */
     int32 Depth = 0;

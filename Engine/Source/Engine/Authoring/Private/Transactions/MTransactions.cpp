@@ -66,8 +66,7 @@ void MTransactions::Modify(MEntity Entity)
     {
         if (!IsKept(Member))
         {
-            Open.Before.Add(Capture(Member));
-            OpenEntities.Add(Member);
+            Keep(Member, Capture(Member));
         }
     }
 }
@@ -78,8 +77,7 @@ void MTransactions::Created(MEntity Entity)
     {
         return;
     }
-    Open.Before.Add(FEntityState());
-    OpenEntities.Add(Entity);
+    Keep(Entity, FEntityState());
 }
 
 void MTransactions::AddStep(FTransactionStep Step)
@@ -110,6 +108,7 @@ void MTransactions::End()
     Open.After = CaptureOpen();
     const bool bChanged = !Open.Steps.IsEmpty() || !(Open.After == Open.Before);
     OpenEntities.Clear();
+    OpenNumbers.Clear();
     if (!bChanged)
     {
         Open = FRecord();
@@ -136,6 +135,7 @@ void MTransactions::Cancel()
     const FRecord Dropped = MoveTemp(Open);
     Open = FRecord();
     OpenEntities.Clear();
+    OpenNumbers.Clear();
     Depth = 0;
 
     // A step that cannot be taken back stays made, and says so itself
@@ -420,5 +420,12 @@ void MTransactions::ApplyPlacement(MEntity Entity, const FEntityState& State)
 
 bool MTransactions::IsKept(MEntity Entity) const
 {
-    return OpenEntities.Contains(Entity);
+    return OpenNumbers.Contains(Entity.GetNumber());
+}
+
+void MTransactions::Keep(MEntity Entity, FEntityState State)
+{
+    Open.Before.Add(MoveTemp(State));
+    OpenEntities.Add(Entity);
+    OpenNumbers.Add(Entity.GetNumber());
 }
