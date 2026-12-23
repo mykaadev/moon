@@ -13,6 +13,7 @@
 #include "SceneEditing/MSceneDocument.h"
 #include "Settings/MSettings.h"
 #include "Transactions/MTransactions.h"
+#include "UI/Widgets/SUI.h"
 
 // The log category of the safety copies
 static constexpr FLogCategory LogAutosave = FLogCategory("Autosave");
@@ -25,6 +26,16 @@ struct FAutosaveInterval final
 
     /** The seconds between copies */
     double Seconds;
+};
+
+// A copy that an earlier editor left
+struct FKeptAutosave final
+{
+    /** Its file */
+    FString File;
+
+    /** How many seconds ago it was written */
+    double Age;
 };
 
 // The choices of the interval setting
@@ -50,8 +61,8 @@ void FAutosaves::Stop(FAutosaveData& Data, MEditor& Editor)
 {
     Editor.GetApplication().GetSubsystem<MSettings>().Unregister(IntervalName);
 
-    // The editor closes in order, so nothing is lost; a copy still asked about stays
-    if (Data.Lock.IsValid() && !Data.Found.IsSet())
+    // The editor closes in order, so nothing is lost; what an earlier one left is in files of its own and stays
+    if (Data.Lock.IsValid())
     {
         RemoveFile(Data, Editor);
     }
@@ -61,7 +72,7 @@ void FAutosaves::Stop(FAutosaveData& Data, MEditor& Editor)
 
 void FAutosaves::Update(FAutosaveData& Data, MEditor& Editor)
 {
-    if (!Data.bWorks || Data.Found.IsSet() || (!Data.Lock.IsValid() && !TakeLock(Data, Editor)))
+    if (!Data.bWorks || (!Data.Lock.IsValid() && !TakeLock(Data, Editor)))
     {
         return;
     }
@@ -96,7 +107,7 @@ void FAutosaves::Update(FAutosaveData& Data, MEditor& Editor)
 
 void FAutosaves::CopyBefore(FAutosaveData& Data, MEditor& Editor)
 {
-    if (Data.Lock.IsValid() && !Data.Found.IsSet() && GetInterval(Data) > 0.0 && GetState(Editor) != Data.Copied)
+    if (Data.Lock.IsValid() && GetInterval(Data) > 0.0 && GetState(Editor) != Data.Copied)
     {
         (void)Copy(Data, Editor);
     }
@@ -138,26 +149,63 @@ int32 FAutosaves::Copy(FAutosaveData& Data, MEditor& Editor)
     return Autosave.Documents.Num();
 }
 
+bool FAutosaves::CanCopy(const FAutosaveData& Data, MEditor& Editor)
+{
+    return (!Data.bWorks || Data.Lock.IsValid()) && !Editor.IsPlaying();
+}
+
 TResult<bool> FAutosaves::Find(FAutosaveData& Data, MEditor& Editor)
 {
-    if (Data.bAskLater)
-    {
-        Data.bAskLater = false;
-        return true;
-    }
-    Editor.GetApplication().GetSubsystem<MJobSystem>().Wait(Data.WriteJob);
-    const FString File = GetFile(Data, Editor);
-    if (!FFileSystem::IsFile(File))
+    ENGINE_RETURN_IF_ERROR(SetAside(Data, Editor));
+    const FString Folder = GetKeptFolder(Data, Editor);
+    if (!FFileSystem::IsDirectory(Folder))
     {
         return false;
     }
+    const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Folder);
+    ENGINE_RETURN_IF_ERROR(Files);
+    TArray<FKeptAutosave> Copies;
+    for (const FString& File : *Files)
+    {
+        FKeptAutosave Copy;
+        Copy.File = File;
+        Copy.Age = FFileSystem::GetSecondsSinceChange(File).Get(0.0);
+        Copies.Add(MoveTemp(Copy));
+    }
+    Copies.StableSort([](const FKeptAutosave& Left, const FKeptAutosave& Right)
+    {
+        return Left.Age < Right.Age;
+    });
+
+    // The newest first. One that cannot be read does not hide the work in the others
+    TResult<bool> Result = false;
+    for (const FKeptAutosave& Copy : Copies)
+    {
+        const TResult<void> Read = ReadKept(Data, Copy.File);
+        if (Read.IsOk())
+        {
+            return true;
+        }
+        if (Result.IsOk())
+        {
+            Result = Read.GetError();
+        }
+    }
+    return Result;
+}
+
+TResult<void> FAutosaves::ReadKept(FAutosaveData& Data, const FString& File)
+{
     const TResult<FString> Text = FFileSystem::ReadTextFile(File);
     ENGINE_RETURN_IF_ERROR(Text);
     FAutosave Found;
-    ENGINE_RETURN_IF_ERROR(FPropertyText::ReadDocument(FReflection::GetStruct<FAutosave>(), &Found, *Text, "Autosave"));
+    if (const TResult<void> Read = FPropertyText::ReadDocument(FReflection::GetStruct<FAutosave>(), &Found, *Text, "Autosave"); Read.IsError())
+    {
+        return MakeError("'{}': {}", File, Read.GetError().Message);
+    }
     if (Found.Documents.IsEmpty())
     {
-        return false;
+        return MakeError("'{}' holds no unsaved work.", File);
     }
 
     // The time of day, with the date when it was not today
@@ -167,16 +215,14 @@ TResult<bool> FAutosaves::Find(FAutosaveData& Data, MEditor& Editor)
     const FString Time = FString::Format("{:02}:{:02}", Kept.Hour, Kept.Minute);
     Data.FoundAt = Kept.DayNumber == Today.DayNumber ? Time : FString::Format("{:04}-{:02}-{:02} {}", Kept.Year, Kept.Month, Kept.Day, Time);
     Data.Found = MoveTemp(Found);
-    return true;
+    Data.FoundFile = File;
+    return {};
 }
 
 bool FAutosaves::CanFind(const FAutosaveData& Data, MEditor& Editor)
 {
-    if (Data.bAskLater)
-    {
-        return !Editor.IsPlaying();
-    }
-    return !Data.Found.IsSet() && !Editor.IsPlaying() && CountUnsaved(Editor) == 0 && (Data.bHasFile || FFileSystem::IsFile(GetFile(Data, Editor)));
+    return CanCopy(Data, Editor) && !Data.Found.IsSet() && CountUnsaved(Editor) == 0
+        && (Data.bHasFile || FFileSystem::IsFile(GetFile(Data, Editor)) || HasKept(Data, Editor));
 }
 
 TResult<void> FAutosaves::Restore(FAutosaveData& Data, MEditor& Editor)
@@ -184,6 +230,13 @@ TResult<void> FAutosaves::Restore(FAutosaveData& Data, MEditor& Editor)
     if (!Data.Found.IsSet())
     {
         return MakeError("There is no unsaved work to restore.");
+    }
+
+    // The question may open while a value is typed or dragged, and that change is kept too
+    if (CountUnsaved(Editor) > 0)
+    {
+        KeepForLater(Data);
+        return MakeError("Save your work first, then run Restore Unsaved Work again: the older work is still kept.");
     }
     const FAutosave Found = MoveTemp(Data.Found.GetValue());
     Data.Found.Reset();
@@ -200,18 +253,29 @@ TResult<void> FAutosaves::Restore(FAutosaveData& Data, MEditor& Editor)
 
     // What cannot be put back is never thrown away
     const FString File = GetFile(Data, Editor);
-    const FString Aside = FPath::Combine(FPath::GetDirectory(File), "AutosaveNotRestored.toml");
+    const FString Aside = GetFreeFile(FPath::GetDirectory(File), "AutosaveNotRestored");
     if (!Problems.IsEmpty())
     {
-        ENGINE_RETURN_IF_ERROR(FFileSystem::CopyFile(File, Aside));
+        ENGINE_RETURN_IF_ERROR(FFileSystem::CopyFile(Data.FoundFile, Aside));
     }
-    if (Data.bWorks)
+
+    // It is the unsaved work of this editor now, so it becomes its copy: on the disk at every moment
+    Editor.GetApplication().GetSubsystem<MJobSystem>().Wait(Data.WriteJob);
+    if (const TResult<void> Moved = FFileSystem::Replace(Data.FoundFile, File); Moved.IsError())
     {
-        (void)Copy(Data, Editor);
+        FLog::Warning(LogAutosave, "{}", Moved.GetError().Message);
     }
     else
     {
+        Data.bHasFile = true;
+    }
+    if (!Data.bWorks)
+    {
         RemoveFile(Data, Editor);
+    }
+    if (HasKept(Data, Editor))
+    {
+        NotifyKept();
     }
     if (!Problems.IsEmpty())
     {
@@ -223,8 +287,22 @@ TResult<void> FAutosaves::Restore(FAutosaveData& Data, MEditor& Editor)
 void FAutosaves::Discard(FAutosaveData& Data, MEditor& Editor)
 {
     Data.Found.Reset();
-    Data.bHasFile = true;
-    RemoveFile(Data, Editor);
+    if (const TResult<void> Deleted = FFileSystem::DeleteFile(Data.FoundFile); Deleted.IsError())
+    {
+        FLog::Warning(LogAutosave, "{}", Deleted.GetError().Message);
+        return;
+    }
+
+    // An older crash may have left work too
+    if (CanFind(Data, Editor))
+    {
+        FindOrWarn(Data, Editor);
+    }
+}
+
+void FAutosaves::KeepForLater(FAutosaveData& Data)
+{
+    Data.Found.Reset();
 }
 
 TResult<void> FAutosaves::RestoreDocument(MEditor& Editor, const FSceneBackup& Backup)
@@ -259,6 +337,38 @@ void FAutosaves::RemoveFile(FAutosaveData& Data, MEditor& Editor)
     Data.bHasFile = false;
 }
 
+TResult<void> FAutosaves::SetAside(FAutosaveData& Data, MEditor& Editor)
+{
+    Editor.GetApplication().GetSubsystem<MJobSystem>().Wait(Data.WriteJob);
+    const FString File = GetFile(Data, Editor);
+    if (FFileSystem::IsFile(File))
+    {
+        const FString Folder = GetKeptFolder(Data, Editor);
+        ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(Folder));
+        ENGINE_RETURN_IF_ERROR(FFileSystem::Move(File, GetFreeFile(Folder, "Autosave")));
+    }
+    Data.bHasFile = false;
+    return {};
+}
+
+bool FAutosaves::HasKept(const FAutosaveData& Data, MEditor& Editor)
+{
+    return !FFileSystem::IsDirectoryEmpty(GetKeptFolder(Data, Editor));
+}
+
+void FAutosaves::FindOrWarn(FAutosaveData& Data, MEditor& Editor)
+{
+    if (const TResult<bool> Found = Find(Data, Editor); Found.IsError())
+    {
+        FLog::Warning(LogAutosave, "The work that was kept cannot be read: {}", Found.GetError().Message);
+    }
+}
+
+void FAutosaves::NotifyKept()
+{
+    SUI::Notify(EUINotify::Info, "Unsaved work of an earlier session is kept. Save this, then search or run Restore Unsaved Work in the top bar to see it.");
+}
+
 bool FAutosaves::TakeLock(FAutosaveData& Data, MEditor& Editor)
 {
     const uint64 Now = FSystem::GetMonotonicNanoseconds();
@@ -278,17 +388,23 @@ bool FAutosaves::TakeLock(FAutosaveData& Data, MEditor& Editor)
     {
         return false;
     }
-    Data.Lock = Lock.StealValue();
-    Data.Copied = GetState(Editor);
-    Data.Seen = Data.Copied;
 
-    // A file here means that the editor before this one did not close in order
-    const TResult<bool> Found = Find(Data, Editor);
-    if (Found.IsError())
+    // A file here means that the editor before this one did not close in order. No copy may go over it
+    if (const TResult<void> Kept = SetAside(Data, Editor); Kept.IsError())
     {
-        FLog::Warning(LogAutosave, "The work that was kept cannot be read: {}", Found.GetError().Message);
+        FLog::Warning(LogAutosave, "The work that was kept cannot be set aside: {}", Kept.GetError().Message);
+        return false;
     }
-    return Found.IsOk() && !*Found;
+    Data.Lock = Lock.StealValue();
+    if (CanFind(Data, Editor))
+    {
+        FindOrWarn(Data, Editor);
+    }
+    else if (HasKept(Data, Editor))
+    {
+        NotifyKept();
+    }
+    return true;
 }
 
 uint64 FAutosaves::GetState(MEditor& Editor)
@@ -330,4 +446,20 @@ FString FAutosaves::GetFile(const FAutosaveData& Data, MEditor& Editor)
 {
     const FString Folder = FPath::Combine(FPath::GetDirectory(Editor.GetProjectFile()), "Saved");
     return FPath::Combine(Folder, Data.bWorks ? FStringView("Autosave.toml") : FStringView("AutosaveScript.toml"));
+}
+
+FString FAutosaves::GetKeptFolder(const FAutosaveData& Data, MEditor& Editor)
+{
+    const FString Folder = FPath::Combine(FPath::GetDirectory(Editor.GetProjectFile()), "Saved");
+    return FPath::Combine(Folder, Data.bWorks ? FStringView("AutosaveKept") : FStringView("AutosaveScriptKept"));
+}
+
+FString FAutosaves::GetFreeFile(FStringView Folder, FStringView Name)
+{
+    FString File = FPath::Combine(Folder, FString::Format("{}.toml", Name));
+    for (int32 Number = 2; FFileSystem::Exists(File); ++Number)
+    {
+        File = FPath::Combine(Folder, FString::Format("{}{}.toml", Name, Number));
+    }
+    return File;
 }

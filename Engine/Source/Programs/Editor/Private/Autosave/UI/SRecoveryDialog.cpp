@@ -12,7 +12,7 @@
 
 void SRecoveryDialog::Draw(FAutosaveData& Data, MEditor& Editor)
 {
-    if (!Data.Found.IsSet() || Data.bAskLater)
+    if (!Data.Found.IsSet())
     {
         return;
     }
@@ -46,7 +46,7 @@ void SRecoveryDialog::Draw(FAutosaveData& Data, MEditor& Editor)
 
     if (bLater)
     {
-        Data.bAskLater = true;
+        FAutosaves::KeepForLater(Data);
         SUI::Notify(EUINotify::Info, "The unsaved work is kept. Search or run Restore Unsaved Work in the top bar to see it again.");
     }
     else if (bDiscard)

@@ -38,7 +38,7 @@ void MAutosaveTool::RegisterCommands()
     Copy.Description = "Saves a safety copy in Saved; your files do not change.";
     Copy.CanRun = [this]()
     {
-        return !Data.Found.IsSet() && !Editor.IsPlaying();
+        return FAutosaves::CanCopy(Data, Editor);
     };
     Copy.Run = [this](const MCommandArguments&)
     {

@@ -33,17 +33,17 @@ struct FAutosaveData final
     /** When the first change that the copy does not hold was made; 0 without one */
     uint64 WaitingSince = 0;
 
-    /** True while the copy's file exists */
+    /** True while the file of this editor's copy exists */
     bool bHasFile = false;
 
     /** The file being written */
     FJobHandle WriteJob;
 
-    /** The work that a crash left, until the person chooses */
+    /** The work that a crash left and that is asked about, until the person chooses */
     TOptional<FAutosave> Found;
 
-    /** True when the question was closed, so it waits for the next start */
-    bool bAskLater = false;
+    /** The kept file that Found was read from */
+    FString FoundFile;
 
     /** When that work was kept, such as "22:41" */
     FString FoundAt;

@@ -20,8 +20,42 @@ capture.screenshot --file=Autosave/Restored.png --panel=window
 # One undo takes all of it away
 edit.undo
 script.expect --entity=Lamp
-# A copy that is thrown away does not come back
-edit.redo
+# The question closes without an answer. New work is copied as before, and does not go over the older copy
+property.set --entity=Crate --path=Transform.Local.Location --value=[10, 20, 30]
+file.autosave
+scene.open --scene=Scenes/Rendering/LightReference --discard
+file.restoreUnsaved
+script.wait --frames=4
+script.mouse --at=1177,338
+script.wait --frames=4
+property.set --entity=Crate --path=Transform.Local.Location --value=[40, 50, 60]
+file.autosave
+# While there is unsaved work the question does not open, so Enter has nothing to put over it
+script.mouse --at=1440,16
+script.wait --frames=4
+script.type >file.restoreUnsaved
+script.wait --frames=4
+script.key Return
+script.wait --frames=6
+script.key Return
+script.wait --frames=6
+script.expect --entity=Crate --path=Transform.Local.Location --value=[40.0, 50.0, 60.0]
+# Both copies come back, the newest first
+scene.open --scene=Scenes/Rendering/LightReference --discard
+file.restoreUnsaved
+script.wait --frames=4
+script.key Return
+script.wait --frames=6
+script.expect --entity=Crate --path=Transform.Local.Location --value=[40.0, 50.0, 60.0]
+scene.open --scene=Scenes/Rendering/LightReference --discard
+file.restoreUnsaved
+script.wait --frames=4
+script.key Return
+script.wait --frames=6
+script.expect --entity=Crate --path=Transform.Local.Location --value=[10.0, 20.0, 30.0]
+# A copy that is thrown away does not come back. This is last, for a copy that a broken run left is asked about after it
+scene.open --scene=Scenes/Rendering/LightReference --discard
+entity.delete Lamp
 file.autosave
 scene.open --scene=Scenes/Rendering/LightReference --discard
 file.restoreUnsaved

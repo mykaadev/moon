@@ -12,7 +12,7 @@ public: // Functions
     /** Registers the setting; an editor that a person uses starts copying */
     static void Start(FAutosaveData& Data, class MEditor& Editor);
 
-    /** Ends the copies; work that nobody chose about yet stays */
+    /** Ends the copies and removes this editor's; what an earlier editor left stays */
     static void Stop(FAutosaveData& Data, class MEditor& Editor);
 
     /** Copies the work when it is time, and removes the copy when all is saved */
@@ -24,23 +24,50 @@ public: // Functions
     /** Copies the unsaved work now; how many documents have some */
     static int32 Copy(FAutosaveData& Data, class MEditor& Editor);
 
-    /** Reads the copy that an editor left and asks what to do with it; false without one */
+    /** True while this editor may write the project's copy: no other editor does, and no game plays */
+    [[nodiscard]] static bool CanCopy(const FAutosaveData& Data, class MEditor& Editor);
+
+    /** Reads the newest copy that an editor left and asks what to do with it; false without one */
     static TResult<bool> Find(FAutosaveData& Data, class MEditor& Editor);
 
     /** True when a copy could be brought back now: there is one, and nothing is unsaved */
     [[nodiscard]] static bool CanFind(const FAutosaveData& Data, class MEditor& Editor);
 
-    /** Opens what was open and puts the unsaved work back; the files stay as they are */
+    /** Opens what was open and puts the unsaved work back; the files stay as they are. Fails while there is newer unsaved work */
     static TResult<void> Restore(FAutosaveData& Data, class MEditor& Editor);
 
-    /** Throws the copy away */
+    /** Throws the copy that is asked about away, and asks about the one before it */
     static void Discard(FAutosaveData& Data, class MEditor& Editor);
 
+    /** Ends the question. The copy stays for the next start, or until Find reads it again */
+    static void KeepForLater(FAutosaveData& Data);
+
 private:
-    /** The file of the copy; a scripted editor has its own */
+    /** The file of this editor's copy; a scripted editor has its own */
     [[nodiscard]] static FString GetFile(const FAutosaveData& Data, class MEditor& Editor);
 
-    /** Takes the project's lock and looks for work that a crash left; false while another editor has it */
+    /** The folder of the copies that earlier editors left, which no new copy goes over */
+    [[nodiscard]] static FString GetKeptFolder(const FAutosaveData& Data, class MEditor& Editor);
+
+    /** A file in Folder that does not exist yet: Name, or Name and a number */
+    [[nodiscard]] static FString GetFreeFile(FStringView Folder, FStringView Name);
+
+    /** Moves the copy's file to the kept ones */
+    [[nodiscard]] static TResult<void> SetAside(FAutosaveData& Data, class MEditor& Editor);
+
+    /** True when an earlier editor left a copy */
+    [[nodiscard]] static bool HasKept(const FAutosaveData& Data, class MEditor& Editor);
+
+    /** Reads the kept copy File, to ask about it */
+    [[nodiscard]] static TResult<void> ReadKept(FAutosaveData& Data, const FString& File);
+
+    /** Finds, and logs a copy that cannot be read */
+    static void FindOrWarn(FAutosaveData& Data, class MEditor& Editor);
+
+    /** Tells the person that there is kept work, when it cannot be asked about now */
+    static void NotifyKept();
+
+    /** Takes the project's lock and asks about work that a crash left; false while another editor has it */
     [[nodiscard]] static bool TakeLock(FAutosaveData& Data, class MEditor& Editor);
 
     /** A number that changes whenever the documents or their unsaved work do */
