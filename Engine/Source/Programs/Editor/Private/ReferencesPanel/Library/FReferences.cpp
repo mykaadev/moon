@@ -117,49 +117,60 @@ void FReferences::AddColumn(FReferencesData& Data, MEditor& Editor, int32 Column
     const bool bUsers = Column < 0;
     const int32 Inner = bUsers ? Column + 1 : Column - 1;
     const int32 Before = Data.Nodes.Num();
-    int32 Rows = 0;
+
+    // Thousands of assets can use one, so the links of all nearer boxes are found in one pass
+    TMap<FAssetId, TArray<const FAssetLink*>> LinksOf;
+    for (const FReferenceNode& Node : Data.Nodes)
+    {
+        if (Node.Column == Inner && Node.Id.IsValid())
+        {
+            LinksOf.FindOrAdd(Node.Id);
+        }
+    }
+    for (const FAssetLink& Link : Data.Links.Links)
+    {
+        TArray<const FAssetLink*>* const Links = LinksOf.Find(bUsers ? Link.Used : Link.From.Holder);
+        if (Links != nullptr && (bUsers ? Link.From.Holder : Link.Used) != Data.Asset)
+        {
+            Links->Add(&Link);
+        }
+    }
+
+    // An asset has one box in a column, however many links it has. A place that is no asset is told by its name
+    TMap<FString, int32> Boxes;
     for (int32 Near = 0; Near < Before; ++Near)
     {
-        const FAssetId NearId = Data.Nodes[Near].Id;
-        if (Data.Nodes[Near].Column != Inner || !NearId.IsValid())
+        if (Data.Nodes[Near].Column != Inner || !Data.Nodes[Near].Id.IsValid())
         {
             continue;
         }
-        for (const FAssetLink& Link : Data.Links.Links)
+        TSet<int32> Joined;
+        for (const FAssetLink* const Link : LinksOf.FindChecked(Data.Nodes[Near].Id))
         {
-            const FAssetId Id = bUsers ? Link.From.Holder : Link.Used;
-            if ((bUsers ? Link.Used : Link.From.Holder) != NearId || Id == Data.Asset)
+            const FAssetId Id = bUsers ? Link->From.Holder : Link->Used;
+            FReferenceNode Node = MakeNode(Editor, Id, Link->From.Where);
+            const FString Key = Id.IsValid() ? Id.ToString() : Node.Name;
+            const int32* const Known = Boxes.Find(Key);
+            const int32 Index = Known != nullptr ? *Known : Data.Nodes.Num();
+            if (Known == nullptr)
             {
-                continue;
-            }
-
-            // An asset has one box in a column, however many links it has
-            FReferenceNode Node = MakeNode(Editor, Id, Link.From.Where);
-            int32 Index = IndexNone;
-            for (int32 Other = Before; Other < Data.Nodes.Num(); ++Other)
-            {
-                if (Data.Nodes[Other].Id == Id && (Id.IsValid() || Data.Nodes[Other].Name == Node.Name))
-                {
-                    Index = Other;
-                    break;
-                }
-            }
-            if (Index == IndexNone)
-            {
-                Index = Data.Nodes.Num();
                 Node.Column = Column;
-                Node.Row = Rows++;
+                Node.Row = Boxes.Num();
                 Data.Nodes.Add(MoveTemp(Node));
+                Boxes.Add(Key, Index);
             }
-            const FString Field = FString::Format("\n{}", Link.From.Field);
+            const FString Field = FString::Format("\n{}", Link->From.Field);
             if (FString& Tooltip = Data.Nodes[Index].Tooltip; !Tooltip.Contains(Field))
             {
                 Tooltip.Append(Field);
             }
-            Data.Edges.AddUnique(bUsers ? FReferenceEdge(Index, Near) : FReferenceEdge(Near, Index));
+            if (Joined.Add(Index))
+            {
+                Data.Edges.Add(bUsers ? FReferenceEdge(Index, Near) : FReferenceEdge(Near, Index));
+            }
         }
     }
-    Data.MostRows = FMath::Max(Data.MostRows, Rows);
+    Data.MostRows = FMath::Max(Data.MostRows, Boxes.Num());
 }
 
 FReferenceNode FReferences::MakeNode(MEditor& Editor, FAssetId Id, FStringView Where)
@@ -214,11 +225,16 @@ TArray<FString> FReferences::GetNames(const FReferencesData& Data, int32 Column)
 TArray<FString> FReferences::FindUserNames(const FReferencesData& Data, MEditor& Editor)
 {
     TArray<FString> Names;
+    TSet<FString> Known;
     for (const FAssetLink& Link : Data.Links.Links)
     {
         if (Link.Used == Data.Asset)
         {
-            Names.AddUnique(MakeNode(Editor, Link.From.Holder, Link.From.Where).Name);
+            FString Name = MakeNode(Editor, Link.From.Holder, Link.From.Where).Name;
+            if (Known.Add(Name))
+            {
+                Names.Add(MoveTemp(Name));
+            }
         }
     }
     return Names;
