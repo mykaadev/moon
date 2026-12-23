@@ -177,9 +177,20 @@ TResult<void> FWorldCommands::CheckName(FStringView Name)
 
 FString FWorldCommands::MakeUniqueName(MWorld& World, FStringView Base)
 {
-    return FindFreeName(Base, ' ', [&World](FStringView Name)
+    if (!World.FindEntity(Base).IsValid())
     {
-        return World.FindEntity(Name).IsValid();
+        return FString(Base);
+    }
+
+    // The names once, as a search through the world for each number would take ever longer
+    TSet<FString> Names;
+    World.Each<FNameComponent>([&Names](MEntity, const FNameComponent& Name)
+    {
+        Names.Add(Name.Name);
+    });
+    return FindFreeName(Base, ' ', [&Names](FStringView Name)
+    {
+        return Names.Contains(FString(Name));
     });
 }
 
