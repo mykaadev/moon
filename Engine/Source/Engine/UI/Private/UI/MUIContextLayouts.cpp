@@ -167,8 +167,10 @@ FString MUIContext::GetSavedLayoutDirectory() const
 
 void MUIContext::SaveSettings()
 {
+    // Also without a file, or when it cannot be written: the layout is looked at again only after a change
     bSettingsDirty = false;
     SecondsDirty = 0.0f;
+    SavedPanelRevision = Panels.GetRevision();
     if (SettingsPath.IsEmpty())
     {
         return;
@@ -179,7 +181,5 @@ void MUIContext::SaveSettings()
     if (const TResult<void> Saved = FUILayouts::WriteFile(Layout, SettingsPath); Saved.IsError())
     {
         FLog::Warning(LogUI, "{}", Saved.GetError().Message);
-        return;
     }
-    SavedPanelRevision = Panels.GetRevision();
 }
