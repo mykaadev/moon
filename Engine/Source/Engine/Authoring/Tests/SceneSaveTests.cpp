@@ -218,3 +218,15 @@ TEST_CASE("However a scene is edited, undone and saved, the unsaved count is tha
         CHECK(Count > 0);
     }
 }
+
+TEST_CASE("Two scenes in one folder have different references, and each names its scene")
+{
+    MAuthoringTestProject Project;
+    MSceneDocument& Document = *Project.Document;
+    REQUIRE(Document.SaveAs("North").IsOk());
+    CHECK(Document.GetReference() == "Scenes/North");
+    REQUIRE(Document.SaveAs("South").IsOk());
+    CHECK(Document.GetReference() == "Scenes/South");
+    CHECK(FPath::Normalize(MSceneDocument::GetSceneFile(Document.GetContentDirectory(), Document.GetReference()))
+        == FPath::Normalize(Document.GetSceneFile()));
+}

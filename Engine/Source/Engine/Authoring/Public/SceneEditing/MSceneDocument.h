@@ -54,7 +54,7 @@ public: // Functions
     /** The scene's name, such as "Arena", or "Untitled" */
     [[nodiscard]] FString GetName() const;
 
-    /** The scene's folder under the content folder, such as "Scenes/Arena" */
+    /** The scene file under the content folder without its extension, such as "Scenes/Arena" */
     [[nodiscard]] FString GetReference() const;
 
     /** The scene file, or empty for an untitled scene */

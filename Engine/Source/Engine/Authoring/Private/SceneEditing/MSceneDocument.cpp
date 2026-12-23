@@ -238,9 +238,9 @@ FString MSceneDocument::GetReference() const
     {
         return FString();
     }
-    const FString Folder = FPath::Normalize(FPath::GetDirectory(SceneFile));
-    const FString Content = FPath::Normalize(ContentDirectory);
-    return Folder.StartsWith(Content) && Folder.Len() > Content.Len() + 1 ? Folder.Mid(Content.Len() + 1) : Folder;
+    const FString Scene = FPath::Normalize(FPath::Combine(FPath::GetDirectory(SceneFile), GetName()));
+    const FString Content = FString::Format("{}/", FPath::Normalize(ContentDirectory));
+    return Scene.StartsWith(Content) ? Scene.Mid(Content.Len()) : Scene;
 }
 
 int32 MSceneDocument::GetUnsavedCount()
