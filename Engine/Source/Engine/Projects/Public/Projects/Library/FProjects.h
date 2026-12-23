@@ -19,6 +19,9 @@ public: // Functions
     /** Checks that Name can name a project, as a folder, C++ prefix and target name */
     [[nodiscard]] static TResult<void> ValidateName(FStringView Name);
 
+    /** Checks that Name can name a project that gets C++ code; ValidateName allows more, so older projects still open */
+    [[nodiscard]] static TResult<void> ValidateNewName(FStringView Name);
+
     /** The build target of the game for ProjectName, such as "SandboxGame" */
     [[nodiscard]] static FString GetGameTargetName(FStringView ProjectName);
 
@@ -55,6 +58,9 @@ private: // Functions
 
     /** The names of the engine's modules, programs and third-party libraries, which the build writes */
     [[nodiscard]] static TArrayView<const FStringView> GetReservedNames();
+
+    /** The names that the C# rule of a module cannot have, which the build writes */
+    [[nodiscard]] static TArrayView<const FStringView> GetReservedRuleNames();
 
 private: // Variables
     /** The longest project name, in characters */

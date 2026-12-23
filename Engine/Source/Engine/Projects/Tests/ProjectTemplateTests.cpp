@@ -66,6 +66,34 @@ TEST_CASE("Projects - a new project gets the entity folders of its template, als
     CHECK(FFileSystem::DeleteDirectoryRecursively(Root).IsOk());
 }
 
+TEST_CASE("Projects - a new project does not get a name that its C++ code could not have")
+{
+    const FString Root = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonNameTest-{}", FGuid::NewGuid()));
+    const FString Templates = FPath::Combine(Root, "Templates");
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Templates, "Walk/Template.toml"), "[Template]\nName = \"Walk\"\n").IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Templates, "Walk/__ProjectName__.project"), "[Project]\nName = \"{{ProjectName}}\"\n").IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Templates, "Code/Source/__ProjectName__/__ProjectName__.cs"), "class {{ProjectName}} : Game {}").IsOk());
+    const TResult<TArray<FProjectTemplate>> Found = FProjects::FindTemplates(Templates);
+    REQUIRE(Found.IsOk());
+    REQUIRE(Found->Num() == 1);
+    for (const FStringView Name : {FStringView("Game"), FStringView("Module"), FStringView("MoonBuild"), FStringView("Dependencies"), FStringView("event"), FStringView("file")})
+    {
+        CAPTURE(Name);
+        CHECK(FProjects::CreateFromTemplate((*Found)[0], Name, Root, "Engine").IsError());
+        CHECK_FALSE(FFileSystem::Exists(FPath::Combine(Root, Name)));
+
+        // A project that has the name already opens as before, and stays without the code that could not be built
+        const FString Project = FPath::Combine(Root, FString::Format("Older/{}", Name));
+        const FString ProjectFile = FPath::Combine(Project, FString::Format("{}.project", Name));
+        REQUIRE(FFileSystem::WriteTextFile(ProjectFile, FString::Format("[Project]\nName = \"{}\"\n", Name)).IsOk());
+        CHECK(FProjects::LoadDescriptor(ProjectFile).IsOk());
+        CHECK(FProjects::AddCode(Project, Name, Root).IsError());
+        CHECK_FALSE(FProjects::HasCode(Project));
+    }
+    CHECK(FProjects::CreateFromTemplate((*Found)[0], "Event", Root, "Engine").IsOk());
+    CHECK(FFileSystem::DeleteDirectoryRecursively(Root).IsOk());
+}
+
 TEST_CASE("Projects - a project has no code until it is given a module, and gets one only once")
 {
     const FString Root = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonCodeTest-{}", FGuid::NewGuid()));

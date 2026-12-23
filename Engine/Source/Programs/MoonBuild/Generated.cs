@@ -1,4 +1,5 @@
 using System.Text;
+using Microsoft.CodeAnalysis.CSharp;
 
 namespace MoonBuild;
 
@@ -115,13 +116,20 @@ static class Generated
         Unit.bFoundTypes = true;
     }
 
-    /** The names a project may not take, as the engine has a part with that name */
+    /** The names a project may not take, as the engine has a part with that name, and those the rule of its module cannot have */
     public static string WriteReservedNames(IEnumerable<string> Names, string Folder)
     {
-        string Quoted = string.Concat(Names.Append("Engine").Distinct().Order(StringComparer.OrdinalIgnoreCase).Select(Each => $"        \"{Each}\",\n"));
+        // A rule is a class: one named Game would be its own base, Module would hide the base of other rules, MoonBuild all of them,
+        // and Dependencies cannot hold a field of that name. The rest are words of C#
+        IEnumerable<string> RuleNames = SyntaxFacts.GetReservedKeywordKinds().Select(SyntaxFacts.GetText)
+            .Concat([nameof(Game), nameof(Module), nameof(EditorModule), nameof(MoonBuild), "Dependencies", "extension", "file", "required", "scoped"]);
+        string GetFunction(string Name, IEnumerable<string> Listed)
+        {
+            string Quoted = string.Concat(Listed.Distinct().Order(StringComparer.OrdinalIgnoreCase).Select(Each => $"        \"{Each}\",\n"));
+            return $"TArrayView<const FStringView> FProjects::{Name}()\n{{\n    static constexpr FStringView Names[] = {{\n{Quoted}    }};\n    return Names;\n}}\n";
+        }
         string NamesFile = $"{Folder}/ProjectsReservedNames.cpp";
-        Files.WriteIfChanged(NamesFile, $"{Header}#include \"Projects/Library/FProjects.h\"\n\nTArrayView<const FStringView> FProjects::GetReservedNames()\n{{\n"
-            + $"    static constexpr FStringView Names[] = {{\n{Quoted}    }};\n    return Names;\n}}\n");
+        Files.WriteIfChanged(NamesFile, $"{Header}#include \"Projects/Library/FProjects.h\"\n\n{GetFunction("GetReservedNames", Names.Append("Engine"))}\n{GetFunction("GetReservedRuleNames", RuleNames)}");
         return NamesFile;
     }
 

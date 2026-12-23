@@ -167,6 +167,16 @@ TResult<void> FProjects::ValidateName(FStringView Name)
     return {};
 }
 
+TResult<void> FProjects::ValidateNewName(FStringView Name)
+{
+    ENGINE_RETURN_IF_ERROR(ValidateName(Name));
+    if (GetReservedRuleNames().Contains(Name))
+    {
+        return MakeError("A project named '{}' cannot have C++ code, as the name has a meaning in the rules of the build. Choose another project name.", Name);
+    }
+    return {};
+}
+
 FString FProjects::GetGameTargetName(FStringView ProjectName)
 {
     return FString::Format("{}Game", ProjectName);
@@ -216,6 +226,7 @@ TResult<void> FProjects::AddCode(FStringView ProjectDirectory, FStringView Proje
     {
         return MakeError("{} has C++ code already, in its Source folder.", ProjectName);
     }
+    ENGINE_RETURN_IF_ERROR(ValidateNewName(ProjectName));
     FProjectTemplate Code;
     Code.Directory = FPath::Combine(EngineDirectory, CodeFolder);
     ENGINE_RETURN_IF_ERROR(AddTemplateFiles(Code.Files, Code.Directory));
@@ -281,7 +292,7 @@ TResult<void> FProjects::AddTemplateFiles(TArray<FString>& Files, FStringView Di
 
 TResult<FString> FProjects::CreateFromTemplate(const FProjectTemplate& Template, FStringView ProjectName, FStringView ParentDirectory, FStringView EngineDirectory)
 {
-    ENGINE_RETURN_IF_ERROR(ValidateName(ProjectName));
+    ENGINE_RETURN_IF_ERROR(ValidateNewName(ProjectName));
     if (ParentDirectory.IsEmpty())
     {
         return MakeError("No folder was chosen. Choose a folder to create the project in.");
