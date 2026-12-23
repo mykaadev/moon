@@ -400,16 +400,21 @@ TEST_CASE("Destroying inside a step waits for its end, and takes the children al
     const MEntity Flame = World->CreateEntity("Flame");
     REQUIRE(Flame.SetParent(Ship));
     Ship.AddComponent<FCounterComponent>();
+    World->CreateEntity("Rock");
 
+    // Destroying more than once, or a child too, is the same as once
     int32 SeenInLoop = 0;
-    World->Each<FCounterComponent>([&SeenInLoop](MEntity Entity, const FCounterComponent&)
+    World->Each<FCounterComponent>([&SeenInLoop, Flame](MEntity Entity, const FCounterComponent&)
     {
+        Entity.Destroy();
+        Flame.Destroy();
         Entity.Destroy();
         SeenInLoop += Entity.IsValid() ? 1 : 0;
     });
     CHECK(SeenInLoop == 1);
     CHECK_FALSE(Ship.IsValid());
     CHECK_FALSE(Flame.IsValid());
+    CHECK(World->GetEntityCount() == 1);
 }
 
 TEST_CASE("World transforms follow the parent, children are found by name, loops are refused, and the step before is kept")

@@ -205,7 +205,8 @@ void MWorld::DestroyEntity(MEntity Entity)
     }
     if (bStepping || IterationDepth > 0)
     {
-        PendingDestroys.AddUnique(Entity);
+        // Not searched for Entity: one that is queued twice is no longer valid at its second turn
+        PendingDestroys.Add(Entity);
         return;
     }
     DestroyNow(Entity);
