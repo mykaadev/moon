@@ -107,6 +107,7 @@ void FDetailsSteps::AddEditHooks(
     FDetailsData& Data, MEditor& Editor, MEntity Entity, const FComponentPart& Part, FDetailsComponentView& Block)
 {
     const FString ComponentName = Part.Index > 0 ? Part.Key : Part.Type->Struct->DisplayName;
+    Block.PathName = ComponentName;
     Block.Context.OnContextMenu = [&Data, Entity, ComponentName](FStringView Path)
     {
         Data.ContextEntity = Entity;
@@ -162,24 +163,23 @@ bool FDetailsSteps::HaveAll(const TArray<MEntity>& Selected, const TArray<FCompo
     });
 }
 
-bool FDetailsSteps::IsMixed(MEditor& Editor, const FString& Path)
+TArray<const void*> FDetailsSteps::FindOthers(const FDetailsData& Data, const MComponentRegistry& Types, const FStructInfo& Struct, FStringView Key)
 {
-    const MComponentRegistry& Registry = Editor.GetApplication().GetComponentTypes();
-    const MEntity Main = Editor.GetSelection();
-    const TResult<FPropertyTarget> Own = FWorldCommands::FindProperty(Registry, Main, Path);
-    for (const MEntity Other : Editor.GetSelectedEntities())
+    // All of them have the type, or its block would not show, but the second behavior of a type may be missing
+    const FComponentType& Type = *Types.FindByStruct(Struct);
+    TArray<const void*> Objects;
+    for (const MEntity Other : Data.EditOthers)
     {
-        if (Other == Main)
+        if (!Type.bBehavior)
         {
-            continue;
+            Objects.Add(Type.Find(Other));
         }
-        const TResult<FPropertyTarget> Theirs = FWorldCommands::FindProperty(Registry, Other, Path);
-        if (Own.IsOk() && Theirs.IsOk() && FPropertyChanges::IsMixed(*Own->Property, Own->Object, Theirs->Object))
+        else if (const TOptional<FComponentPart> Part = Types.FindPart(Other, Key); Part.IsSet())
         {
-            return true;
+            Objects.Add(Part->Object);
         }
     }
-    return false;
+    return Objects;
 }
 
 TArray<MEntity> FDetailsSteps::GetContextEntities(const FDetailsData& Data, MEditor& Editor)

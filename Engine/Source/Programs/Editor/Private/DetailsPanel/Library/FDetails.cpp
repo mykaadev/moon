@@ -13,6 +13,7 @@
 #include "SceneEditing/MSceneDocument.h"
 #include "PlayChanges/Library/FPlayChanges.h"
 #include "Properties/Library/FPropertyChanges.h"
+#include "Properties/MMixedValues.h"
 #include "Scenes/Library/FScene.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/Widgets/SUI.h"
@@ -233,24 +234,32 @@ FDetailsComponentsView FDetails::GetSharedComponents(FDetailsData& Data, MEditor
         }
     }
     FDetailsComponentsView View = FDetailsSteps::BuildComponents(Data, Editor, Primary, false, true);
-    const TArray<FComponentType>& Types = Editor.GetApplication().GetComponentTypes().GetTypes();
+    const MComponentRegistry& Types = Editor.GetApplication().GetComponentTypes();
     View.Components.RemoveAll([&Selected, &Types](const FDetailsComponentView& Block)
     {
-        return !FDetailsSteps::HaveAll(Selected, Types, Block.Struct);
+        return !FDetailsSteps::HaveAll(Selected, Types.GetTypes(), Block.Struct);
     });
     for (FDetailsComponentView& Block : View.Components)
     {
-        // Where the others differ, "Multiple Values" until clicked
-        const FString ComponentName = Block.DisplayName;
-        Block.Context.IsMixed = [&Data, &Editor, ComponentName](FStringView Path)
+        // Where the others differ, "Multiple Values" until clicked. A folded block never asks, so its values are not compared
+        const FString ComponentName = Block.PathName;
+        const TSharedPtr<MMixedValues> Mixed = MakeShared<MMixedValues>(*Block.Struct, Block.Component,
+            [&Data, &Types, &Struct = *Block.Struct, Key = Block.Key]()
         {
-            const FString Full = FString::Format("{}.{}", ComponentName, Path);
-            return !Data.RevealedPaths.Contains(Full) && FDetailsSteps::IsMixed(Editor, Full);
+            return FDetailsSteps::FindOthers(Data, Types, Struct, Key);
+        });
+        Block.Context.IsMixed = [&Data, Mixed, ComponentName](FStringView Path)
+        {
+            return Mixed->Contains(Path) && !Data.RevealedPaths.Contains(FString::Format("{}.{}", ComponentName, Path));
         };
-        Block.Context.IsRevealedMixed = [&Data, &Editor, ComponentName](FStringView Path)
+        Block.Context.IsRevealedMixed = [&Data, Mixed, ComponentName](FStringView Path)
         {
-            const FString Full = FString::Format("{}.{}", ComponentName, Path);
-            return Data.RevealedPaths.Contains(Full) && FDetailsSteps::IsMixed(Editor, Full);
+            return Mixed->Contains(Path) && Data.RevealedPaths.Contains(FString::Format("{}.{}", ComponentName, Path));
+        };
+        Block.OnBeforeEdit = [Mixed, OnBeforeEdit = MoveTemp(Block.OnBeforeEdit)](const FPropertyEdit& Edit)
+        {
+            Mixed->Forget();
+            OnBeforeEdit(Edit);
         };
         Block.Context.OnRevealMixed = [&Data, ComponentName](FStringView Path)
         {

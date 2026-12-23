@@ -89,36 +89,65 @@ bool FPropertyChanges::IsMixed(const FPropertyInfo& Property, const void* Object
 TArray<FString> FPropertyChanges::FindMixed(const FStructInfo& Struct, const void* Object, TArrayView<const void* const> Others)
 {
     TArray<FString> Paths;
-    for (const void* const Other : Others)
-    {
-        AddMixed(Paths, {}, Struct, Object, Other);
-    }
+    AddMixed(Paths, {}, Struct, Object, Others);
     return Paths;
 }
 
-void FPropertyChanges::AddMixed(TArray<FString>& Paths, FStringView Prefix, const FStructInfo& Struct, const void* Object, const void* Other)
+void FPropertyChanges::AddMixed(
+    TArray<FString>& Paths, FStringView Prefix, const FStructInfo& Struct, const void* Object, TArrayView<const void* const> Others)
 {
+    // Property by property. Most values are the same, and those cost no text
     for (const FPropertyInfo& Property : Struct.Properties)
     {
-        // Most values are the same, and those cost no text
-        if (FReflection::IsEqual(Property, Object, Other))
+        const bool bHasInner = Property.Type == EPropertyType::Struct || Property.Type == EPropertyType::AnyOf;
+        TArray<const void*> Differing;
+        for (int32 Index = 0; Index < Others.Num() && (bHasInner || Differing.IsEmpty()); ++Index)
+        {
+            if (!FReflection::IsEqual(Property, Object, Others[Index]))
+            {
+                Differing.Add(Others[Index]);
+            }
+        }
+        if (Differing.IsEmpty())
         {
             continue;
         }
         const FString Path = FString::Format("{}{}", Prefix, Property.Name);
+        TArray<const void*> Inner;
+        bool bMixed = false;
+        for (const void* const Other : Differing)
+        {
+            // In a struct, and in an object of the same type, only values inside it differ
+            if (Property.Type == EPropertyType::Struct)
+            {
+                Inner.Add(Property.GetAddress(const_cast<void*>(Other)));
+            }
+            else if (IsMixed(Property, Object, Other))
+            {
+                bMixed = true;
+            }
+            else
+            {
+                Inner.Add(Property.GetValue<FAnyValue>(Other).GetAddress());
+            }
+        }
+        if (bMixed)
+        {
+            Paths.Add(Path);
+        }
+        if (Inner.IsEmpty())
+        {
+            continue;
+        }
+        const FString InnerPrefix = FString::Format("{}.", Path);
         if (Property.Type == EPropertyType::Struct)
         {
-            AddMixed(Paths, FString::Format("{}.", Path), *Property.Struct,
-                Property.GetAddress(const_cast<void*>(Object)), Property.GetAddress(const_cast<void*>(Other)));
-            continue;
+            AddMixed(Paths, InnerPrefix, *Property.Struct, Property.GetAddress(const_cast<void*>(Object)), Inner);
         }
-        if (Property.Type == EPropertyType::AnyOf && !IsMixed(Property, Object, Other))
+        else
         {
-            // Both hold one type, so only its properties differ
             const FAnyValue& Value = Property.GetValue<FAnyValue>(Object);
-            AddMixed(Paths, FString::Format("{}.", Path), *Value.GetStruct(), Value.GetAddress(), Property.GetValue<FAnyValue>(Other).GetAddress());
-            continue;
+            AddMixed(Paths, InnerPrefix, *Value.GetStruct(), Value.GetAddress(), Inner);
         }
-        Paths.AddUnique(Path);
     }
 }

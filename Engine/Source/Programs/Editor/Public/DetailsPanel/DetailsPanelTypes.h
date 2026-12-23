@@ -70,6 +70,9 @@ struct FDetailsComponentView final
     /** Its name for people */
     FString DisplayName;
 
+    /** Its name before the paths of its properties, as commands show them */
+    FString PathName;
+
     /** True while its properties are folded */
     bool bFolded = false;
 

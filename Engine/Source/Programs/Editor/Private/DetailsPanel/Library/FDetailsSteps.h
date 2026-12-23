@@ -24,8 +24,9 @@ public: // Functions
     [[nodiscard]] static bool HaveAll(
         const TArray<MEntity>& Selected, const TArray<struct FComponentType>& Types, const FStructInfo* Struct);
 
-    /** True when the selected entities hold different values at the property Path */
-    [[nodiscard]] static bool IsMixed(class MEditor& Editor, const FString& Path);
+    /** The component of Struct of each other entity edited together, which all have one; for a behavior that named Key, where there is one */
+    [[nodiscard]] static TArray<const void*> FindOthers(
+        const FDetailsData& Data, const class MComponentRegistry& Types, const FStructInfo& Struct, FStringView Key);
 
     /** Remembers the value at Path of Entity before the grid makes Edit there, once a frame */
     static void KeepBefore(FDetailsData& Data, class MEditor& Editor, MEntity Entity, const FString& Path, const struct FPropertyEdit& Edit);

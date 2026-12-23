@@ -26,7 +26,7 @@ private: // Functions
     static void SetNumbers(const struct FPropertyTarget& Target, const TArray<float>& Numbers);
 
     /** Adds to Paths those of FindMixed, each after Prefix */
-    static void AddMixed(TArray<FString>& Paths, FStringView Prefix, const FStructInfo& Struct, const void* Object, const void* Other);
+    static void AddMixed(TArray<FString>& Paths, FStringView Prefix, const FStructInfo& Struct, const void* Object, TArrayView<const void* const> Others);
 
 private: // Variables
     /** The least a number must change by to count as changed */
