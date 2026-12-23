@@ -341,6 +341,20 @@ TEST_CASE("Bodies and lines meet a blockout mesh from outside")
     CHECK(Side->Point.X == doctest::Approx(-500.0f));
 }
 
+TEST_CASE("A blockout floor that comes while a game runs is solid in the next step, whoever builds it")
+{
+    MJobSystem Workers(1);
+    for (MJobSystem* const Jobs : {static_cast<MJobSystem*>(nullptr), &Workers})
+    {
+        const MBlockoutTest Test(EWorldType::Game, Jobs);
+        Test.Step();
+        const MEntity Floor = Test.MakeBox(FVector::Zero(), FVector(1000.0f, 1000.0f, 60.0f));
+        Test.World->FixedUpdate(1.0f / 60.0f);
+        CHECK(Test.Physics->CastRay(FVector(0.0f, 0.0f, 500.0f), FVector(0.0f, 0.0f, -500.0f)).IsSet());
+        CHECK(FGeneratedChildren::Gather(Floor).Num() == 1);
+    }
+}
+
 TEST_CASE("A blockout mesh keeps its look and its collision until the meshes for other materials are all built")
 {
     const FAssetId Red = FAssetId::FromHash(7);

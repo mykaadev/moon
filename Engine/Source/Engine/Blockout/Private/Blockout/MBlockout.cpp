@@ -30,19 +30,27 @@ void MBlockout::OnStart(MWorld& World)
 {
     Changes = World.WatchChanges<FBlockoutMeshComponent>();
     Refresh(World);
-
-    // Floors must be there before anything falls through them; later changes come as they are built
     ShowFinished(true);
     static_cast<void>(World.TakeChanges(Changes));
 }
 
+void MBlockout::OnFixedUpdate(MWorld& World, float)
+{
+    // What came since the last frame must be solid before the physics takes its step
+    if (!World.TakeChanges(Changes).IsEmpty())
+    {
+        Refresh(World);
+        ShowFinished();
+    }
+}
+
 void MBlockout::OnUpdate(MWorld& World, float)
 {
-    ShowFinished();
     if (!World.TakeChanges(Changes).IsEmpty())
     {
         Refresh(World);
     }
+    ShowFinished();
 }
 
 void MBlockout::OnEditUpdate(MWorld& World, float)
@@ -149,7 +157,9 @@ void MBlockout::ShowFinished(bool bWait)
         }
         if (Made.Next.Meshes.IsValid())
         {
-            if (bWait)
+            // A floor must be there before anything falls through it; later changes come as they are built
+            const bool bNewFloor = !Made.Shown.Meshes.IsValid() && Collides(Made);
+            if (bWait || bNewFloor)
             {
                 Made.Next.Meshes->Finish();
             }
@@ -194,6 +204,12 @@ void MBlockout::ShowAll(const FMade& Made)
     }
 }
 
+bool MBlockout::Collides(const FMade& Made)
+{
+    // An edited world has no bodies on it
+    return Made.Values.bCollides && Made.Entity.GetWorld()->GetType() != EWorldType::Edit;
+}
+
 void MBlockout::ShowPiece(const FMade& Made, int32 Piece)
 {
     const MEntity Child = FGeneratedChildren::FindOrMake(
@@ -208,9 +224,7 @@ void MBlockout::ShowPiece(const FMade& Made, int32 Piece)
     Child.SetIfChanged(&FStaticMeshComponent::Mesh, Mesh);
     Child.SetIfChanged(&FStaticMeshComponent::Material, Own.IsValid() ? Own : Values.Material);
     Child.SetIfChanged(&FStaticMeshComponent::bCastShadows, Values.bCastShadows);
-
-    // An edited world has no bodies on it
-    if (!Values.bCollides || Child.GetWorld()->GetType() == EWorldType::Edit)
+    if (!Collides(Made))
     {
         if (Child.HasComponent<FCollider3DComponent>())
         {

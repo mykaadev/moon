@@ -19,6 +19,7 @@ public: // Functions
 
     void Initialize(class MSession& Session) override;
     void OnStart(MWorld& World) override;
+    void OnFixedUpdate(MWorld& World, float FixedDeltaTime) override;
     void OnUpdate(MWorld& World, float DeltaTime) override;
     void OnEditUpdate(MWorld& World, float DeltaTime) override;
 
@@ -58,7 +59,7 @@ private: // Functions
     /** Gives Made the pieces of what it is made from */
     void SetPieces(FMade& Made) const;
 
-    /** Shows the meshes that are finished; bWait waits for all */
+    /** Shows the meshes that are finished, and waits for those of a new floor; bWait waits for all */
     void ShowFinished(bool bWait = false);
 
     /** Shows the next pieces of Made instead of the last ones */
@@ -66,6 +67,9 @@ private: // Functions
 
     /** Shows every piece of Made */
     static void ShowAll(const FMade& Made);
+
+    /** True when bodies meet Made */
+    [[nodiscard]] static bool Collides(const FMade& Made);
 
     /** Shows the mesh of piece Piece of Made */
     static void ShowPiece(const FMade& Made, int32 Piece);
