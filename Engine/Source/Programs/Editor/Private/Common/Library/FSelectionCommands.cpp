@@ -165,10 +165,22 @@ FString FSelectionCommands::ToggleHidden(MEditor& Editor)
 void FSelectionCommands::Isolate(MEditor& Editor)
 {
     // A parent hides its children, so what is over a selected entity stays
-    const TArray<MEntity> Selected = Editor.GetSelectedEntities();
-    const auto IsUnder = [](MEntity Entity, MEntity Above)
+    TSet<uint32> Selected;
+    TSet<uint32> Above;
+    for (const MEntity Entity : Editor.GetSelectedEntities())
     {
-        while (Entity.IsValid() && Entity != Above)
+        Selected.Add(Entity.GetNumber());
+
+        // What is over a parent that is known was added with it
+        MEntity Parent = Entity.GetParent();
+        while (Parent.IsValid() && Above.Add(Parent.GetNumber()))
+        {
+            Parent = Parent.GetParent();
+        }
+    }
+    const auto IsInSelected = [&Selected](MEntity Entity)
+    {
+        while (Entity.IsValid() && !Selected.Contains(Entity.GetNumber()))
         {
             Entity = Entity.GetParent();
         }
@@ -177,11 +189,7 @@ void FSelectionCommands::Isolate(MEditor& Editor)
     TArray<MEntity> Hidden;
     for (const MEntity Entity : GetAll(Editor))
     {
-        const bool bKept = Selected.ContainsByPredicate([&IsUnder, Entity](MEntity Each)
-        {
-            return IsUnder(Entity, Each) || IsUnder(Each, Entity);
-        });
-        if (!bKept)
+        if (!Above.Contains(Entity.GetNumber()) && !IsInSelected(Entity))
         {
             Hidden.Add(Entity);
         }

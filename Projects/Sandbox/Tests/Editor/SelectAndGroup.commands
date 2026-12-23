@@ -71,6 +71,24 @@ script.expect --selected=Crate --missing
 select Crate
 view.lock
 script.wait --frames=4
+# An isolated child keeps its parent, which would hide it, and an isolated parent keeps its child: a click finds the crate
+entity.group
+select Crate
+view.isolate
+select.none
+script.mouse --at=682,424
+script.wait --frames=8
+script.expect --selected=Crate
+select Group
+view.isolate
+select.none
+script.mouse --at=698,436
+script.wait --frames=8
+script.expect --selected=Crate
+view.showAll
+edit.undo
+select Crate
+script.wait --frames=4
 # The menu under a component's header
 script.mouse --panel=Scene.Details --at=455,87
 script.wait --frames=4
