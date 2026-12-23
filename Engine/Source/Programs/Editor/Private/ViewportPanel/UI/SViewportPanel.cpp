@@ -340,6 +340,9 @@ void SViewportPanel::DrawDrop(const SUICanvas& Canvas, int32 Index, FVector2 Siz
         FViewport::EndDropPreview(Data);
         FViewport::ActivatePane(Data, Index);
         FViewport::Drop(Data, Editor, Drop.Payload, Canvas.GetMousePosition());
+
+        // The keys go on with what was placed, not with the asset in the Content Browser
+        Editor.GetApplication().GetUI().FocusPanel(FEditorPanels::Viewport);
     }
 }
 

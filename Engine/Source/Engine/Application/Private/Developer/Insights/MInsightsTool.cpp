@@ -34,6 +34,7 @@ void MInsightsTool::Initialize(MSession& Session)
     Insights.MenuOrder = 20;
     Insights.Icon = EUIIcon::History;
     Insights.DefaultDock = EUIDock::Bottom;
+    Insights.DefaultSize = FVector2(1100.0f, 560.0f);
     Insights.bOpenByDefault = false;
     Insights.Draw = [this, &Window = Session.GetSubsystem<MWindow>()]()
     {

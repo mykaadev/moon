@@ -27,6 +27,7 @@ SProjectSettingsPanel::SProjectSettingsPanel(MEditor& InEditor)
     Panel.bListed = false;
     Panel.Icon = EUIIcon::Settings;
     Panel.DefaultDock = EUIDock::Center;
+    Panel.DefaultSize = FVector2(960.0f, 640.0f);
     Panel.Draw = [this]()
     {
         Draw();

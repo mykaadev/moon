@@ -1,0 +1,20 @@
+# A mesh is dragged from the Content Browser into the viewport. The keys then go on with the new entity: Ctrl D copies
+# it, and not the mesh's file. The scene is never saved, so the test leaves the project as it was
+scene.open --scene=Scenes/Rendering/LightReference
+content.browse --asset=Meshes/Boulder
+script.wait --frames=6
+script.mouse --panel=Assets.ContentBrowser --at=223,60 --do=move
+script.wait --frames=2
+script.mouse --panel=Assets.ContentBrowser --at=223,60 --do=down
+script.wait --frames=2
+script.mouse --panel=Assets.ContentBrowser --at=300,50 --do=move
+script.wait --frames=2
+script.mouse --panel=Scene.Viewport --at=700,450 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=700,450 --do=up
+script.wait --frames=6
+script.expect --selected=Boulder
+script.key Ctrl D
+script.wait --frames=6
+script.expect --selected=Boulder 2
+script.expect --asset=Meshes/Boulder_2 --missing
