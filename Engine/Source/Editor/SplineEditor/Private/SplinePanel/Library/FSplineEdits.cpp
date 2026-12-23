@@ -342,7 +342,9 @@ void FSplineEdits::EndDrag(FSplinePanelData& Data, MEditorContext& Editor, bool 
 
 void FSplineEdits::AddShapes(const FSplinePanelData& Data, MEditorContext& Editor, FColor Color, TArray<FDebugShape>& Out)
 {
-    if (!Data.Entity.IsValid() || Editor.IsPlaying())
+    // An undo, or another panel, can take the spline away after the last look at the mouse
+    const MEntity Entity = FindEntity(Editor);
+    if (!Entity.IsValid() || Entity != Data.Entity || Editor.IsPlaying())
     {
         return;
     }

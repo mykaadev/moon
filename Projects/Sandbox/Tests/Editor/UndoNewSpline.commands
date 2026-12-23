@@ -1,0 +1,21 @@
+# An undo takes the Spline of the selected entity away while the viewport shows its line and points. The scene is never
+# saved, so the test leaves the project as it was
+scene.open --scene=Scenes/Rendering/LightReference
+entity.create First --location=[0, 400, 100]
+component.add --entity=First --component=Spline
+spline.addPoint --entity=First --location=[0, 0, 0]
+spline.addPoint --entity=First --location=[500, 0, 0]
+select First
+script.wait --frames=6
+edit.undo
+edit.undo
+edit.undo
+script.wait --frames=6
+script.expect --selected=First
+edit.redo
+script.wait --frames=6
+edit.undo
+script.wait --frames=6
+edit.undo
+script.wait --frames=6
+script.expect --entity=First --missing
