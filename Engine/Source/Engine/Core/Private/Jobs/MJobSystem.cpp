@@ -148,7 +148,19 @@ FJobHandle MJobSystem::Start(int32 Count, int32 MinBatch, FJobWork Work)
             Queue->Batches.push_back(FJobBatch(State, Begin, FMath::Min(Begin + BatchSize, Count)));
         }
     }
-    Queue->Wake.notify_all();
+
+    // One sleeping worker for each batch, as more would find nothing; one that is awake looks in the queue before it sleeps
+    if (BatchCount < GetWorkerCount())
+    {
+        for (int32 Batch = 0; Batch < BatchCount; ++Batch)
+        {
+            Queue->Wake.notify_one();
+        }
+    }
+    else
+    {
+        Queue->Wake.notify_all();
+    }
     return FJobHandle(State);
 }
 
@@ -170,9 +182,11 @@ void MJobSystem::WaitFor(const FJobHandle& Job, bool bAnyJob)
     }
 
     // Take the job's own batches first, else any other when allowed
+    bool bMayFind = true;
     while (Job.State->Remaining.Load() > 0)
     {
         FJobBatch Batch;
+        if (bMayFind)
         {
             const std::scoped_lock Lock(Queue->Mutex);
             auto Found = Queue->Batches.end();
@@ -193,6 +207,9 @@ void MJobSystem::WaitFor(const FJobHandle& Job, bool bAnyJob)
                 Batch = MoveTemp(*Found);
                 Queue->Batches.erase(Found);
             }
+
+            // A job queues all its batches at once, so when none is left none will come
+            bMayFind = bAnyJob || Batch.State.IsValid();
         }
         if (Batch.State.IsValid())
         {

@@ -47,6 +47,33 @@ TEST_CASE("A started job runs while the starter works, and its worker indices st
     CHECK(MJobSystem::GetCurrentWorkerIndex() == 0);
 }
 
+TEST_CASE("Small jobs wake as many workers as they have batches")
+{
+    // The parts of a round wait for each other and this thread runs none, so a round ends only when every worker woke.
+    // Many rounds, as the workers are then on their way to sleep when the next round starts
+    static constexpr int32 Workers = 3;
+    MJobSystem Jobs(Workers);
+    const auto Meet = [](TAtomic<int32>& Arrived)
+    {
+        Arrived.FetchAdd(1);
+        while (Arrived.Load() < Workers)
+        {
+            FSystem::YieldThread();
+        }
+    };
+    for (int32 Round = 0; Round < 2000; ++Round)
+    {
+        TAtomic<int32> Arrived;
+        const FJobHandle Two = Jobs.Start(2, 1, [&Arrived, &Meet](int32, int32, int32) { Meet(Arrived); });
+        const FJobHandle One = Jobs.Start(1, 1, [&Arrived, &Meet](int32, int32, int32) { Meet(Arrived); });
+        while (!MJobSystem::IsDone(Two) || !MJobSystem::IsDone(One))
+        {
+            FSystem::YieldThread();
+        }
+        REQUIRE(Arrived.Load() == Workers);
+    }
+}
+
 TEST_CASE("Waiting on its own job runs no other job on the waiting thread")
 {
     // The only worker takes the own job, which lasts a while; a foreign job queues behind it
