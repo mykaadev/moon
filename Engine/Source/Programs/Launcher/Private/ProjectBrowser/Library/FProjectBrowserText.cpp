@@ -65,6 +65,11 @@ FString FProjectBrowserText::GetBuildCommand(const FProjectBrowserData& Data, co
     for (FString& Argument : Arguments)
     {
         Argument = ShortenPath(Data, Argument);
+        if (Argument.Contains(" "))
+        {
+            // Without quotes, a shell cuts a folder at its first space
+            Argument = FString::Format("\"{}\"", Argument);
+        }
     }
     return FString::Join(Arguments, " ");
 }
@@ -74,7 +79,7 @@ FString FProjectBrowserText::GetCreateCommand(const FProjectBrowserData& Data)
     const FString Launcher = ShortenPath(Data, FPath::Combine(Data.EngineDirectory, FString::Format("Binaries/{}/Launcher", Data.Settings.BuildConfiguration)));
     const FStringView Template = Data.Templates.IsValidIndex(Data.SelectedTemplate) ? FStringView(Data.Templates[Data.SelectedTemplate].Name) : FStringView("Blank");
     const FString Name = Data.NewProjectName.IsEmpty() ? FString("MyGame") : Data.NewProjectName;
-    return FString::Format("{} -NewProject={} -Location={} \"-Template={}\"", Launcher, Name, FPath::Normalize(Data.NewProjectFolder), Template);
+    return FString::Format("{} -NewProject={} \"-Location={}\" \"-Template={}\"", Launcher, Name, FPath::Normalize(Data.NewProjectFolder), Template);
 }
 
 FString FProjectBrowserText::GetNewProjectTree(const FProjectBrowserData& Data)
