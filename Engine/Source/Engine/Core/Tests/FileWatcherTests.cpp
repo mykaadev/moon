@@ -5,6 +5,7 @@
 #include "TestHelpers.h"
 
 #include <doctest/doctest.h>
+#include <fstream>
 
 // Helpers for the tests in this file
 class FFileWatcherTest final
@@ -166,6 +167,17 @@ TEST_CASE("A file that another file takes the place of is one change, and a file
     }
     CHECK(Early.IsEmpty());
     CHECK(FFileWatcherTest::CollectChanges(*Watcher, Root) == TArray<FString>{"+ Tree.asset"});
+
+    // Also inside a new folder, which is quiet before the file is
+    REQUIRE(FFileSystem::CreateDirectories(FPath::Combine(Root, "Trees")).IsOk());
+    for (int32 Part = 0; Part < 15; ++Part)
+    {
+        std::ofstream(FPath::Combine(Root, "Trees/Oak.asset").GetCStr(), std::ios::app) << "part";
+        Early.Append(Watcher->Poll());
+        FSystem::Sleep(0.01);
+    }
+    CHECK(Early.IsEmpty());
+    CHECK(FFileWatcherTest::CollectChanges(*Watcher, Root) == TArray<FString>{"+ Trees/Oak.asset"});
 
     // Who asks for all changes gets them at once
     FFileWatcherTest::Write(Root, "Tree.asset", "whole");

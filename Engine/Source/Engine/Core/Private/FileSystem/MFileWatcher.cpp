@@ -274,21 +274,20 @@ void MFileWatcher::CompareFolder(FStringView Folder, TArray<FFileChange>& Change
     const TMap<FString, uint64> Current = TakeStamps(Folder);
     for (const auto& [Path, Stamp] : Current)
     {
+        // A file with events of its own is looked at when it is quiet, as it may be half written
         const uint64* const Before = Stamps.Find(Path);
-        if (Before == nullptr)
+        if (Touched.Contains(Path) || (Before != nullptr && *Before == Stamp))
         {
-            AddChange(Changes, Path, EFileChange::Added);
+            continue;
         }
-        else if (*Before != Stamp)
-        {
-            AddChange(Changes, Path, EFileChange::Modified);
-        }
+        AddChange(Changes, Path, Before == nullptr ? EFileChange::Added : EFileChange::Modified);
+        Stamps.Add(Path, Stamp);
     }
     const FString Inside = FString::Format("{}/", Folder);
     TArray<FString> Gone;
     for (const auto& [Path, Stamp] : Stamps)
     {
-        if (Path.StartsWith(Inside) && !Current.Contains(Path))
+        if (Path.StartsWith(Inside) && !Current.Contains(Path) && !Touched.Contains(Path))
         {
             Gone.Add(Path);
         }
@@ -297,10 +296,6 @@ void MFileWatcher::CompareFolder(FStringView Folder, TArray<FFileChange>& Change
     {
         AddChange(Changes, Path, EFileChange::Removed);
         Stamps.Remove(Path);
-    }
-    for (const auto& [Path, Stamp] : Current)
-    {
-        Stamps.Add(Path, Stamp);
     }
 }
 

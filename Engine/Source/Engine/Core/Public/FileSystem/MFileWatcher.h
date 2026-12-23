@@ -66,7 +66,7 @@ private:
     /** Compares the files' stamps with the last ones once a second, into Changes */
     void CompareStamps(TArray<FFileChange>& Changes);
 
-    /** Compares the stamps of the files under Folder with the last ones, into Changes */
+    /** Compares the stamps of the files under Folder with the last ones, into Changes, but not of files that are touched */
     void CompareFolder(FStringView Folder, TArray<FFileChange>& Changes);
 
     /** Adds the change of Path to Changes, merged with an earlier change of the same file */
