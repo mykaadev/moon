@@ -140,6 +140,13 @@ FStringView MInput::GetKeyName(EKey Key)
         "`",
         "Left", "Right", "Up", "Down",
         "Left Shift", "Right Shift", "Left Ctrl", "Right Ctrl", "Left Alt", "Right Alt",
+        "-", "=", "[", "]", "\\",
+        ";", "'", ",", ".", "/",
+        "Intl \\",
+        "Caps Lock",
+        "Insert", "Delete", "Home", "End", "Page Up", "Page Down",
+        "Num 0", "Num 1", "Num 2", "Num 3", "Num 4", "Num 5", "Num 6", "Num 7", "Num 8", "Num 9",
+        "Num .", "Num +", "Num -", "Num *", "Num /", "Num Enter",
     };
     // clang-format on
     static_assert(GetArrayCount(Names) == KeyCount, "Every key in EKey needs a name, in the order of EKey.");
@@ -492,6 +499,26 @@ TOptional<EKey> MInput::FindKey(uint32 Scancode)
         {EKey::LeftShift, SDL_SCANCODE_LSHIFT}, {EKey::RightShift, SDL_SCANCODE_RSHIFT},
         {EKey::LeftControl, SDL_SCANCODE_LCTRL}, {EKey::RightControl, SDL_SCANCODE_RCTRL},
         {EKey::LeftAlt, SDL_SCANCODE_LALT}, {EKey::RightAlt, SDL_SCANCODE_RALT},
+
+        {EKey::Minus, SDL_SCANCODE_MINUS}, {EKey::Equals, SDL_SCANCODE_EQUALS},
+        {EKey::LeftBracket, SDL_SCANCODE_LEFTBRACKET}, {EKey::RightBracket, SDL_SCANCODE_RIGHTBRACKET},
+        {EKey::Backslash, SDL_SCANCODE_BACKSLASH}, {EKey::Semicolon, SDL_SCANCODE_SEMICOLON},
+        {EKey::Apostrophe, SDL_SCANCODE_APOSTROPHE}, {EKey::Comma, SDL_SCANCODE_COMMA},
+        {EKey::Period, SDL_SCANCODE_PERIOD}, {EKey::Slash, SDL_SCANCODE_SLASH},
+        {EKey::IntlBackslash, SDL_SCANCODE_NONUSBACKSLASH}, {EKey::CapsLock, SDL_SCANCODE_CAPSLOCK},
+
+        {EKey::Insert, SDL_SCANCODE_INSERT}, {EKey::Delete, SDL_SCANCODE_DELETE},
+        {EKey::Home, SDL_SCANCODE_HOME}, {EKey::End, SDL_SCANCODE_END},
+        {EKey::PageUp, SDL_SCANCODE_PAGEUP}, {EKey::PageDown, SDL_SCANCODE_PAGEDOWN},
+
+        {EKey::Numpad0, SDL_SCANCODE_KP_0}, {EKey::Numpad1, SDL_SCANCODE_KP_1},
+        {EKey::Numpad2, SDL_SCANCODE_KP_2}, {EKey::Numpad3, SDL_SCANCODE_KP_3},
+        {EKey::Numpad4, SDL_SCANCODE_KP_4}, {EKey::Numpad5, SDL_SCANCODE_KP_5},
+        {EKey::Numpad6, SDL_SCANCODE_KP_6}, {EKey::Numpad7, SDL_SCANCODE_KP_7},
+        {EKey::Numpad8, SDL_SCANCODE_KP_8}, {EKey::Numpad9, SDL_SCANCODE_KP_9},
+        {EKey::NumpadPeriod, SDL_SCANCODE_KP_PERIOD}, {EKey::NumpadAdd, SDL_SCANCODE_KP_PLUS},
+        {EKey::NumpadSubtract, SDL_SCANCODE_KP_MINUS}, {EKey::NumpadMultiply, SDL_SCANCODE_KP_MULTIPLY},
+        {EKey::NumpadDivide, SDL_SCANCODE_KP_DIVIDE}, {EKey::NumpadEnter, SDL_SCANCODE_KP_ENTER},
     };
     // clang-format on
 

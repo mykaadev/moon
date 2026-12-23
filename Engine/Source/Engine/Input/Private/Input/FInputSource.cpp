@@ -14,6 +14,13 @@ static constexpr FStringView KeyNames[] = {
     "Grave",
     "Left", "Right", "Up", "Down",
     "LeftShift", "RightShift", "LeftControl", "RightControl", "LeftAlt", "RightAlt",
+    "Minus", "Equals", "LeftBracket", "RightBracket", "Backslash",
+    "Semicolon", "Apostrophe", "Comma", "Period", "Slash",
+    "IntlBackslash",
+    "CapsLock",
+    "Insert", "Delete", "Home", "End", "PageUp", "PageDown",
+    "Numpad0", "Numpad1", "Numpad2", "Numpad3", "Numpad4", "Numpad5", "Numpad6", "Numpad7", "Numpad8", "Numpad9",
+    "NumpadPeriod", "NumpadAdd", "NumpadSubtract", "NumpadMultiply", "NumpadDivide", "NumpadEnter",
 };
 
 /** The names of the mouse inputs in files, in the order of EMouseInput */

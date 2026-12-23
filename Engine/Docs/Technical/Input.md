@@ -227,7 +227,9 @@ When two active contexts have the same priority, the one that you activated last
 
 | Device | Names |
 | --- | --- |
-| `Keyboard` | `A` to `Z`, `Num0` to `Num9`, `F1` to `F12`, `Left`, `Right`, `Up`, `Down`, `Space`, `Enter`, `Escape`, `Tab`, `Backspace`, `Grave`, `LeftShift`, `RightShift`, `LeftControl`, `RightControl`, `LeftAlt`, `RightAlt` |
+| `Keyboard` | `A` to `Z`, `Num0` to `Num9`, `F1` to `F12`, `Left`, `Right`, `Up`, `Down`, `Space`, `Enter`, `Escape`, `Tab`, `Backspace`, `Grave`, `LeftShift`, `RightShift`, `LeftControl`, `RightControl`, `LeftAlt`, `RightAlt`, `CapsLock`, `Insert`, `Delete`, `Home`, `End`, `PageUp`, `PageDown` |
+| `Keyboard` signs | `Minus`, `Equals`, `LeftBracket`, `RightBracket`, `Backslash`, `Semicolon`, `Apostrophe`, `Comma`, `Period`, `Slash`, `IntlBackslash` for the key beside the left Shift that a US keyboard does not have |
+| `Keyboard` number pad | `Numpad0` to `Numpad9`, `NumpadPeriod`, `NumpadAdd`, `NumpadSubtract`, `NumpadMultiply`, `NumpadDivide`, `NumpadEnter` |
 | `Mouse` buttons | `Left`, `Right`, `Middle`, `Back`, `Forward` |
 | `Mouse` movement | `MotionX`, `MotionY`, `Motion` for both, `Wheel`. Only for `Delta` actions |
 | `Gamepad` buttons | `South`, `East`, `West`, `North`, `Back`, `Guide`, `Start`, `LeftShoulder`, `RightShoulder`, `LeftStickButton`, `RightStickButton`, `DPadUp`, `DPadDown`, `DPadLeft`, `DPadRight` |

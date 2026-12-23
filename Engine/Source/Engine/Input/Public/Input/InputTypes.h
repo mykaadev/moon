@@ -21,6 +21,16 @@ enum class EKey : uint8
 
     LeftShift, RightShift, LeftControl, RightControl, LeftAlt, RightAlt,
 
+    Minus, Equals, LeftBracket, RightBracket, Backslash,
+    Semicolon, Apostrophe, Comma, Period, Slash,
+    IntlBackslash, // The key right of the left Shift on an ISO keyboard; a US one has none
+    CapsLock,
+
+    Insert, Delete, Home, End, PageUp, PageDown,
+
+    Numpad0, Numpad1, Numpad2, Numpad3, Numpad4, Numpad5, Numpad6, Numpad7, Numpad8, Numpad9,
+    NumpadPeriod, NumpadAdd, NumpadSubtract, NumpadMultiply, NumpadDivide, NumpadEnter,
+
     Count, // The number of keys; not a key
 };
 // clang-format on

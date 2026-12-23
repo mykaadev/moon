@@ -441,6 +441,63 @@ Bindings = [{ Input = "Gamepad.South" }]
     CHECK(FInputSource::FromGamepad(EGamepadInput::LeftStick).GetLabel() == "Left Stick");
     CHECK(FInputSource::FromKey(EKey::F1).GetLabel() == "F1");
     CHECK(FInputSource::FromKey(EKey::Num1).GetLabel() == "1");
+    CHECK(FInputSource::FromKey(EKey::PageDown).GetLabel() == "Page Down");
+    CHECK(FInputSource::FromKey(EKey::Numpad1).GetLabel() == "Num 1");
+}
+
+TEST_CASE("Input - every key has a place on the keyboard, and a name of its own in files and for people")
+{
+    // More numbers than the platform has keys
+    static constexpr uint32 ScancodeCount = 512;
+    TArray<FInputSource> Found;
+    for (uint32 Scancode = 0; Scancode < ScancodeCount; ++Scancode)
+    {
+        MInput Input;
+        Input.BeginFrame();
+        Input.OnKeyEvent(Scancode, true);
+        if (const TOptional<FInputSource> Pressed = Input.FindPressed(true))
+        {
+            Found.AddUnique(*Pressed);
+        }
+    }
+    CHECK(Found.Num() == static_cast<int32>(EKey::Count));
+
+    TArray<FString> Labels;
+    for (const FInputSource& Key : Found)
+    {
+        CHECK(FInputSource::FromName(Key.GetName()) == Key);
+        Labels.AddUnique(Key.GetLabel());
+    }
+    CHECK(Labels.Num() == Found.Num());
+}
+
+TEST_CASE("Input - the keys that the platform numbers beside the letters are the ones their names say")
+{
+    // The numbers of the USB standard, which the platform uses
+    struct FNumberedKey final
+    {
+        uint32 Scancode;
+        FStringView Name;
+    };
+    static constexpr FNumberedKey Keys[] = {
+        {45, "Keyboard.Minus"},
+        {54, "Keyboard.Comma"},
+        {76, "Keyboard.Delete"},
+        {78, "Keyboard.PageDown"},
+        {88, "Keyboard.NumpadEnter"},
+        {89, "Keyboard.Numpad1"},
+        {98, "Keyboard.Numpad0"},
+        {100, "Keyboard.IntlBackslash"},
+    };
+    for (const FNumberedKey& Key : Keys)
+    {
+        MInput Input;
+        Input.BeginFrame();
+        Input.OnKeyEvent(Key.Scancode, true);
+        const TOptional<FInputSource> Pressed = Input.FindPressed(true);
+        REQUIRE(Pressed.IsSet());
+        CHECK(Pressed->GetName() == Key.Name);
+    }
 }
 
 TEST_CASE("Input - a set that is written reads back the same, with the comment at the top")
