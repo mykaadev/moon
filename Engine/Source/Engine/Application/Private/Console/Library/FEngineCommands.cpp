@@ -67,7 +67,11 @@ void FEngineCommands::RunStartCommands(MConsole& Console, const FApplicationDesc
     for (const FString& Command : Commands)
     {
         Console.Execute(Command);
-        FLog::Info(LogApplication, "-Exec: {}", Console.GetLines().Last().Text);
+        // The clear command leaves no answer to log
+        if (!Console.GetLines().IsEmpty())
+        {
+            FLog::Info(LogApplication, "-Exec: {}", Console.GetLines().Last().Text);
+        }
     }
 }
 
