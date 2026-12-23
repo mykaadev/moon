@@ -171,25 +171,31 @@ void MEditorBarSource::AddPanels(FCommandBarSearch& Search)
 
 void MEditorBarSource::AddEntities(FCommandBarSearch& Search)
 {
-    Editor.GetShownWorld().Each<FNameComponent>([&Search](MEntity Entity, const FNameComponent& Name)
+    TArray<MEntity> Found;
+    Editor.GetShownWorld().Each<FNameComponent>([&Search, &Found](MEntity Entity, const FNameComponent& Name)
     {
         // Only a match is worth its text
         int32 Rank = 0;
         TArray<int32> Lit;
-        if (Entity.HasComponent<FSceneSettingsComponent>() || Entity.HasComponent<FGeneratedComponent>() || !Search.Matches(Name.Name, Rank, Lit))
+        if (!Entity.HasComponent<FSceneSettingsComponent>() && !Entity.HasComponent<FGeneratedComponent>() && Search.Matches(Name.Name, Rank, Lit))
         {
-            return;
+            Found.Add(Entity);
         }
+    });
+    const TArray<FString> References = FWorldCommands::GetReferences(Found);
+    for (int32 Index = 0; Index < Found.Num(); ++Index)
+    {
+        const MEntity Entity = Found[Index];
         FCommandBarItem Item;
         Item.Kind = FEditorBarKinds::Entity;
-        Item.Id = FWorldCommands::GetReference(Entity);
+        Item.Id = References[Index];
         Item.Name = FString(Entity.GetName());
         Item.Context = FString(Entity.GetParent().IsValid() ? Entity.GetParent().GetName() : Entity.GetFolder());
         Item.Tip = FString(FEntityIcons::GetName(FEntityIcons::GetType(Entity)));
         Item.Icon = FEntityIcons::GetIcon(Entity);
         Item.IconColor = FEntityIcons::GetColor(Entity);
         Search.Add(MoveTemp(Item));
-    });
+    }
 }
 
 TOptional<TResult<FString>> MEditorBarSource::Run(const FCommandBarItem& Item)
