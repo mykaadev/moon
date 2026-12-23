@@ -26,10 +26,14 @@ static class Libraries
         Fetch(Rule, Name, Folder, Engine.Folder);
 
         Unit Unit = new(Name, UnitKind.Library, Folder, Engine);
+        string[] Patterns = RuleLoader.Get<string[]>(Rule, "Sources", []);
         string[] Without = RuleLoader.Get<string[]>(Rule, "Without", []);
-        foreach (string Pattern in RuleLoader.Get<string[]>(Rule, "Sources", []))
+
+        // Listed once for all patterns, as some libraries have thousands of files
+        List<string> All = Patterns.Length > 0 ? Files.Find(Folder, ".c", ".cpp") : [];
+        foreach (string Pattern in Patterns)
         {
-            List<string> Found = [.. Files.Find(Folder, ".c", ".cpp")
+            List<string> Found = [.. All
                 .Where(Each => Files.Fits(Each[(Folder.Length + 1)..], Pattern) && !Without.Any(Not => Files.Fits(Each[(Folder.Length + 1)..], Not)))];
             if (Found.Count == 0)
             {
