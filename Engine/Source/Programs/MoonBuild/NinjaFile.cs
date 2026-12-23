@@ -72,8 +72,8 @@ class NinjaFile
         Text.Append($"rule c\n  command = {Toolchain.CCompiler} {Toolchain.GetFlags(Tree.Configuration)} {Compile}\n  deps = gcc\n  depfile = $out.d\n  description = Compiling $name\n\n");
         Text.Append($"rule archive\n  command = cmd /c \"(if exist $old del $old) && {Toolchain.Archiver} qcs --thin $out @$out.rsp\"\n  rspfile = $out.rsp\n  rspfile_content = $in\n  description = Collecting $name\n\n");
 
-        // Windows allows renaming a running program but not writing it, so the editor can rebuild
-        Text.Append($"rule link\n  command = cmd /c \"(if exist $old move /y $old $old.old >nul) && {Toolchain.CppCompiler} {Toolchain.GetFlags(Tree.Configuration)} -o $out @$out.rsp {Toolchain.GetLinkFlags(Tree.Configuration)} $system && (if exist $old.old del /q $old.old >nul 2>nul & ver >nul)\"\n"
+        string Link = $"{Toolchain.CppCompiler} {Toolchain.GetFlags(Tree.Configuration)} -o $out @$out.rsp {Toolchain.GetLinkFlags(Tree.Configuration)} $system";
+        Text.Append($"rule link\n  command = cmd /c \"{GetReplaceCommand("$old", Link)}\"\n"
             + "  rspfile = $out.rsp\n  rspfile_content = $in $archives $views\n  description = Linking $name\n\n");
         // Every module's shaders may import the engine's: Common, PostProcess and the rest
         string EngineShaders = $"{Tree.Engine.Folder}/Source/Engine/Rendering/Shaders";
@@ -81,6 +81,14 @@ class NinjaFile
             + "-reflection-json $reflection -depfile $spirv.d\n  depfile = $spirv.d\n  description = Compiling the shader $name\n\n");
         Text.Append($"rule embed\n  command = {Escape(Quote(DotNet))} {Escape(Quote(Tool))} embed $name $in\n  restat = 1\n  description = Embedding the shader $name\n\n");
     }
+
+    /**
+     * The command for the shell that makes Program again with Make, also while Program runs: Windows allows renaming
+     * a running program but not writing it. An older one may still run too, so each gets a new name, and those that
+     * no longer run are deleted. RANDOM alone is the same for a whole second
+     */
+    public static string GetReplaceCommand(string Program, string Make) =>
+        $"(if exist {Program} move /y {Program} {Program}.%RANDOM%%TIME:~-2%.old >nul) && {Make} && (del /q {Program}*.old >nul 2>nul & ver >nul)";
 
     void WriteSharedHeader()
     {

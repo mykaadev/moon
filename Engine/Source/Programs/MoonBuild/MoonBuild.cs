@@ -31,6 +31,12 @@ static class MoonBuild
             {
                 return IsOld;
             }
+            if (Arguments is ["check"])
+            {
+                List<string> Wrong = ToolCheck.Run();
+                Wrong.ForEach(Console.Error.WriteLine);
+                return Wrong.Count == 0 ? 0 : 1;
+            }
             Read(Arguments);
 
             // Windows refuses paths over 260 letters, and the deepest build files sit 175 below the engine
