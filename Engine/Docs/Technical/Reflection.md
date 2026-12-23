@@ -255,6 +255,7 @@ A value of a kind is safer: a save writes the text back as it was. This also hel
 | `Setting` | Settings structs | The property is a setting. Refer to [Settings and Console](SettingsAndConsole.md) |
 | `ReadAtStart` | Settings | The setting is read one time, at the start |
 | `Cheat` | Settings | Shipping builds use the default of the setting |
+| `Preference` | Settings | The setting is a person's own choice. The editor saves it in the user file, not in the project |
 
 `MSTRUCT` takes only `DisplayName`, and `Category` and `Tooltip` for a type of a kind.
 

@@ -278,3 +278,12 @@ TEST_CASE("A settings struct registers a setting for each member marked Setting 
     CHECK(Sound.Volume == 1.0f);
     CHECK(Changed.IsEmpty());
 }
+
+TEST_CASE("A member of a settings struct marked Preference is a person's own choice, and the others are the project's")
+{
+    MSettings Settings;
+    Settings.Register<FTestSoundSettings>();
+    Settings.Register<FTestLookSettings>();
+    CHECK(Settings.FindSetting("look.ListWidth")->bPreference);
+    CHECK_FALSE(Settings.FindSetting("audio.Volume")->bPreference);
+}

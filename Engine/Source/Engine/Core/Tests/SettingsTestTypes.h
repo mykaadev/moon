@@ -42,3 +42,17 @@ struct FTestSoundSettings final
     MPROPERTY()
     float Hidden = 2.0f;
 };
+
+// What a person chose in a test program
+struct FTestLookSettings final
+{
+    /** The area of these settings */
+    static constexpr FStringView Prefix = "look";
+
+    /** The section of the settings panels that shows them */
+    static constexpr FStringView Section = "Look";
+
+    /** How wide the list is */
+    MPROPERTY(Setting, Preference, Tooltip("How wide the list is"))
+    float ListWidth = 170.0f;
+};

@@ -101,6 +101,9 @@ public: // Variables
     /** True for a setting read once, at start: ReadAtStart */
     bool bReadAtStart = false;
 
+    /** True for a setting that is a person's own choice: Preference */
+    bool bPreference = false;
+
     /** The smallest value the editor accepts, for numbers */
     TOptional<float> ClampMin;
 

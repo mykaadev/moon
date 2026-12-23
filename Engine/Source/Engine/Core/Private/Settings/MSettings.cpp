@@ -336,6 +336,7 @@ void MSettings::AddStruct(const FStructInfo& Struct, FStringView Prefix, FString
         Setting.Section = FString(Section);
         Setting.bReadOnly = Property.bReadAtStart;
         Setting.bCheat = Property.bCheat;
+        Setting.bPreference = Property.bPreference;
         Setting.OnChanged = [this, &Struct]()
         {
             NotifyStructChanged(Struct);

@@ -241,6 +241,9 @@ void FReflection::ApplySpecifier(FMemberList& List, FPropertyInfo& Property, con
     case EPropertySpecifier::ReadAtStart:
         Property.bReadAtStart = true;
         break;
+    case EPropertySpecifier::Preference:
+        Property.bPreference = true;
+        break;
     case EPropertySpecifier::Category:
         Property.Category = Text;
         break;

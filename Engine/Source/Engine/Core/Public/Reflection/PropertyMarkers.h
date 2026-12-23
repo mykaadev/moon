@@ -22,6 +22,7 @@ enum class EPropertySpecifier : uint8
     Setting,         // a setting: files, the command line and the console change it
     Cheat,           // a setting that Shipping builds keep at its default
     ReadAtStart,     // a setting read once, at start
+    Preference,      // a setting that is a person's own choice
     Category,        // the group the property shows under
     DisplayName,     // the name shown in place of the member's or the type's own
     Tooltip,         // the text shown when the mouse rests on it
@@ -78,6 +79,9 @@ public: // Variables
 
     /** A setting read once, at start */
     static constexpr FPropertySpecifier ReadAtStart = FPropertySpecifier(EPropertySpecifier::ReadAtStart);
+
+    /** A setting that is a person's own choice, saved in the user's file */
+    static constexpr FPropertySpecifier Preference = FPropertySpecifier(EPropertySpecifier::Preference);
 
 public: // Functions
     /** The group the property shows under in the editor */
