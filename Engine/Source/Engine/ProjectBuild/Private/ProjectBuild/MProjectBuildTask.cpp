@@ -10,8 +10,7 @@ static constexpr FLogCategory LogProjectBuild = FLogCategory("Build");
 
 TArray<FString> MProjectBuildTask::GetBuildArguments(FStringView EngineDirectory, FStringView ProjectDirectory, FStringView Configuration, FStringView GameTarget)
 {
-    TArray<FString> Arguments = {"cmd.exe", "/c", FPath::Combine(EngineDirectory, "Build.bat")};
-    Arguments.Append({FString(Configuration), "--project", FString(ProjectDirectory)});
+    TArray<FString> Arguments = {FPath::Combine(EngineDirectory, "Build.bat"), FString(Configuration), "--project", FString(ProjectDirectory)};
     if (!GameTarget.IsEmpty())
     {
         Arguments.Append({"--target", FString(GameTarget)});
@@ -66,7 +65,7 @@ TResult<TUniquePtr<MProjectBuildTask>> MProjectBuildTask::CreateTool(FStringView
     Task->ProjectName = FString(Name);
     Task->EngineDirectory = FString(EngineDirectory);
     Task->Target = EBuildTarget::Tool;
-    TArray<FString> Line = {"cmd.exe", "/c", FPath::Combine(EngineDirectory, "Build.bat")};
+    TArray<FString> Line = {FPath::Combine(EngineDirectory, "Build.bat")};
     for (const FString& Argument : Arguments)
     {
         Line.Add(Argument);

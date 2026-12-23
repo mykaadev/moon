@@ -154,11 +154,12 @@ TResult<SDL_Process*> MProcess::CreatePlatformProcess(const FProcessDesc& Desc, 
     SDL_SetPointerProperty(Properties, SDL_PROP_PROCESS_CREATE_ARGS_POINTER, ArgumentPointers.GetData());
     if (Program.EndsWith(".cmd") || Program.EndsWith(".bat"))
     {
-        // SDL breaks a batch file whose folder has spaces, so the shell gets the whole line
+        // SDL breaks a batch file whose folder has spaces, so the shell gets the whole line. A quote in an argument is
+        // written twice, which programs read as one
         FString Line = FString::Format("\"{}\"", Program);
         for (int32 Index = 1; Index < Desc.Arguments.Num(); ++Index)
         {
-            Line.Append(FString::Format(" \"{}\"", Desc.Arguments[Index]));
+            Line.Append(FString::Format(" \"{}\"", Desc.Arguments[Index].Replace("\"", "\"\"")));
         }
         SDL_SetStringProperty(Properties, SDL_PROP_PROCESS_CREATE_CMDLINE_STRING, FString::Format("cmd.exe /d /s /c \"{}\"", Line).GetCStr());
     }
