@@ -1,73 +1,30 @@
-#include "CoreMinimal.h"
-#include "Platform/MWindow.h"
-#include "Settings/MSettings.h"
-#include "UI/MUIContext.h"
-#include "UI/MUIPanelRegistry.h"
-#include "UI/Widgets/SUI.h"
-
-#include <doctest/doctest.h>
-#include <imgui.h>
+#include "MUITest.h"
 
 // A table of 100 rows with room for 10, which draws only the rows SUI::IsRowVisible asks for
 struct FTestTable final
 {
 public: // Functions
-    /** Makes the UI in a window without a screen, and shows the table */
+    /** Shows the table */
     FTestTable()
     {
-        FWindowDesc Desc;
-        Desc.Title = "Table test";
-        Desc.bOffscreen = true;
-        TResult<TUniquePtr<MWindow>> Created = MWindow::Create(Desc);
-        if (Created.IsError())
+        if (Test.IsValid())
         {
-            MESSAGE("Offscreen window unavailable: ", Created.GetError().Message.GetCStr());
-            return;
+            Test.Draw(3);
         }
-        Window = Created.StealValue();
-        TResult<TUniquePtr<MUIContext>> Made = MUIContext::Create(Settings, Panels, *Window);
-        REQUIRE(Made.IsOk());
-        UI = Made.StealValue();
-
-        // A renderer says this once it draws; here the letters are only measured
-        ImGui::GetIO().BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
-        Draw(3);
-    }
-
-    /** Draws Frames frames, and keeps what the last one drew */
-    void Draw(int32 Frames)
-    {
-        for (int32 Frame = 0; Frame < Frames; ++Frame)
-        {
-            UI->BeginFrame();
-            SUI::BeginFullWindow("Test");
-            DrawTable();
-            SUI::EndFullWindow();
-            (void)UI->EndFrame();
-        }
-    }
-
-    /** Presses Key, lets go, and draws until the table has followed */
-    void Press(ImGuiKey Key)
-    {
-        ImGui::GetIO().AddKeyEvent(Key, true);
-        Draw(1);
-        ImGui::GetIO().AddKeyEvent(Key, false);
-        Draw(3);
     }
 
     /** Gives the first row the keyboard */
     void FocusFirstRow()
     {
         bFocusFirst = true;
-        Draw(4);
+        Test.Draw(4);
     }
 
     /** Scrolls the table down to its end */
     void ScrollToEnd()
     {
         bScrollToEnd = true;
-        Draw(3);
+        Test.Draw(3);
     }
 
 private: // Functions
@@ -107,17 +64,8 @@ private: // Functions
     }
 
 public: // Variables
-    /** The settings the UI reads */
-    MSettings Settings;
-
-    /** The panels of the UI: none */
-    MUIPanelRegistry Panels;
-
-    /** The window the UI belongs to */
-    TUniquePtr<MWindow> Window;
-
-    /** The UI; null without an offscreen window */
-    TUniquePtr<MUIContext> UI;
+    /** The UI that shows the table */
+    MUITest Test = MUITest([this]() { DrawTable(); });
 
     /** The rows the last frame drew */
     TArray<int32> Drawn;
@@ -136,7 +84,7 @@ private: // Variables
 TEST_CASE("Table rows: only the rows in view are drawn, at any place of the list")
 {
     FTestTable Table;
-    if (!Table.UI.IsValid())
+    if (!Table.Test.IsValid())
     {
         return;
     }
@@ -153,7 +101,7 @@ TEST_CASE("Table rows: only the rows in view are drawn, at any place of the list
 TEST_CASE("Table rows: the keyboard moves past the rows in view, and back from a row out of view")
 {
     FTestTable Table;
-    if (!Table.UI.IsValid())
+    if (!Table.Test.IsValid())
     {
         return;
     }
@@ -161,21 +109,21 @@ TEST_CASE("Table rows: the keyboard moves past the rows in view, and back from a
     REQUIRE(Table.Focused == 0);
     for (int32 Row = 1; Row <= 20; ++Row)
     {
-        Table.Press(ImGuiKey_DownArrow);
+        Table.Test.Press(ImGuiKey_DownArrow);
         REQUIRE(Table.Focused == Row);
     }
 
     // The row with the keyboard is scrolled away, and still has it
     Table.ScrollToEnd();
     CHECK(Table.Focused == 20);
-    Table.Press(ImGuiKey_UpArrow);
+    Table.Test.Press(ImGuiKey_UpArrow);
     CHECK(Table.Focused == 19);
     CHECK_FALSE(Table.Drawn.Contains(99));
 
-    Table.Press(ImGuiKey_PageDown);
+    Table.Test.Press(ImGuiKey_PageDown);
     CHECK(Table.Focused > 24);
-    Table.Press(ImGuiKey_End);
+    Table.Test.Press(ImGuiKey_End);
     CHECK(Table.Focused == 99);
-    Table.Press(ImGuiKey_Home);
+    Table.Test.Press(ImGuiKey_Home);
     CHECK(Table.Focused == 0);
 }

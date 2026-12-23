@@ -90,9 +90,13 @@ bool SUI::IsShortcutPressed(FStringView Shortcut, bool bWhileTyping)
     bool bCtrl = false;
     bool bShift = false;
     bool bAlt = false;
-    ImGuiKey Key = ImGuiKey_None;
-    for (const FString& Word : FString(Shortcut).Split(" ", true))
+    FStringView KeyName;
+    for (int32 Start = 0; Start < Shortcut.Len();)
     {
+        const int32 Space = Shortcut.Find(" ", ECaseSensitivity::Sensitive, Start);
+        const int32 End = Space == IndexNone ? Shortcut.Len() : Space;
+        const FStringView Word = Shortcut.Mid(Start, End - Start);
+        Start = End + 1;
         if (Word == "Ctrl")
         {
             bCtrl = true;
@@ -105,13 +109,18 @@ bool SUI::IsShortcutPressed(FStringView Shortcut, bool bWhileTyping)
         {
             bAlt = true;
         }
-        else
+        else if (!Word.IsEmpty())
         {
-            Key = static_cast<ImGuiKey>(FindKey(Word));
+            KeyName = Word;
         }
     }
     const ImGuiIO& IO = ImGui::GetIO();
-    return Key != ImGuiKey_None && IO.KeyCtrl == bCtrl && IO.KeyShift == bShift && IO.KeyAlt == bAlt && ImGui::IsKeyPressed(Key, false);
+    if (IO.KeyCtrl != bCtrl || IO.KeyShift != bShift || IO.KeyAlt != bAlt)
+    {
+        return false;
+    }
+    const ImGuiKey Key = static_cast<ImGuiKey>(FindKey(KeyName));
+    return Key != ImGuiKey_None && ImGui::IsKeyPressed(Key, false);
 }
 
 void SUI::HoldShortcut(FStringView Shortcut)
