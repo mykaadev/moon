@@ -19,7 +19,10 @@ TArray<FAssemblySocket> FAssemblyPrefabs::ReadSockets(MPrefabLibrary& Prefabs, F
     {
         return Sockets;
     }
-    const FTransform RootPlace = Root.ComputeWorldTransform();
+
+    // A placed piece keeps the scale of its root, so its sockets are as far from the root as here
+    FTransform RootPlace = Root.ComputeWorldTransform();
+    RootPlace.Scale = FVector::One();
     TArray<FString> Paths;
     World->Each<FAssemblySocketComponent>([&](MEntity Entity, const FAssemblySocketComponent& Marker)
     {

@@ -260,7 +260,7 @@ TEST_CASE("The items of placed pieces turn and move with their piece")
 
 TEST_CASE("A piece made of a prefab takes its sockets from the prefab's socket entities, and spawns at its place")
 {
-    // A prefab with a root and two sockets, one in front facing forward and one at the right facing right
+    // A prefab with a scaled root and two sockets, one in front facing forward and one at the right facing right
     MComponentRegistry Types;
     Types.Register<FAssemblySocketComponent>();
     const FString Content = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()));
@@ -269,7 +269,9 @@ TEST_CASE("A piece made of a prefab takes its sockets from the prefab's socket e
         const TUniquePtr<MWorld> Source = MWorld::Create();
         const MEntity Root = Source->CreateEntity("Room");
         Root.SetId(FEntityId::New());
-        Root.AddComponent<FTransformComponent>();
+        FTransformComponent RootTransform;
+        RootTransform.Local.Scale = FVector(2.0f, 3.0f, 1.0f);
+        Root.AddComponent(RootTransform);
         const auto AddSocket = [&](FStringView Name, const FVector& Location, float Yaw)
         {
             const MEntity Socket = Source->CreateEntity(Name);
@@ -285,8 +287,8 @@ TEST_CASE("A piece made of a prefab takes its sockets from the prefab's socket e
             REQUIRE(Socket.SetParent(Root));
             return Socket;
         };
-        const MEntity Front = AddSocket("A Front", FVector(300.0f, 0.0f, 0.0f), 0.0f);
-        const MEntity Side = AddSocket("B Side", FVector(0.0f, 300.0f, 0.0f), 90.0f);
+        const MEntity Front = AddSocket("A Front", FVector(150.0f, 0.0f, 0.0f), 0.0f);
+        const MEntity Side = AddSocket("B Side", FVector(0.0f, 100.0f, 0.0f), 90.0f);
         const FString Objects[] = {FScene::WriteObject(Root, Types), FScene::WriteObject(Front, Types), FScene::WriteObject(Side, Types)};
         REQUIRE(FScene::CreateFile(FPath::Combine(Content, "Room.asset"), FWorldAssetTypes::Prefab, Content, Objects, PrefabId).IsOk());
     }
@@ -331,6 +333,7 @@ TEST_CASE("A piece made of a prefab takes its sockets from the prefab's socket e
         REQUIRE(Made[0].IsValid());
         const FTransform Place = Made[0].ComputeWorldTransform();
         CHECK(Place.Location.X == doctest::Approx(500.0f));
+        CHECK(Place.Scale.Y == doctest::Approx(3.0f));
         CHECK(Place.Rotation.RotateVector(FVector::Forward()).Y == doctest::Approx(1.0f));
     }
     (void)FFileSystem::DeleteDirectoryRecursively(Content);
