@@ -469,7 +469,8 @@ void SProjectSettingsPanel::DrawProjectAsset(FStringView Id, EProjectField Field
         return FProjectSettings::DescribeProjectAssets(Editor, Field);
     };
     const TOptional<FAssetId> Picked = SAssetPicker::Draw(
-        Id, Asset, GetAssets, Icon, SUI::GetStyle().Colors.TextMuted, FMath::Min(SUI::GetAvailableSize().X, SUI::Scaled(280.0f)));
+        Id, Asset, GetAssets, Icon, SUI::GetStyle().Colors.TextMuted, FMath::Min(SUI::GetAvailableSize().X, SUI::Scaled(280.0f)),
+        &Editor.GetApplication().GetSubsystem<MAssetRegistry>(), FProjectSettings::GetAssetType(Field));
     if (Picked.IsSet())
     {
         SMenuList::Notify(FProjectSettings::SetProjectAsset(Data, Editor, Field, Picked.GetValue()));

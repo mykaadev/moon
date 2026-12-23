@@ -386,7 +386,8 @@ void SAssetViewerPanel::DrawMaterialBar()
         return FProperties::DescribeAssets(FAssetsAssetTypes::Mesh, Data.ShapeMesh, Context, false);
     };
     const TOptional<FAssetId> Picked = SAssetPicker::Draw(
-        "AssetViewer.Mesh", Mesh, GetMeshes, EUIIcon::Box, SUI::GetStyle().Colors.TypeMesh, SUI::Scaled(170.0f));
+        "AssetViewer.Mesh", Mesh, GetMeshes, EUIIcon::Box, SUI::GetStyle().Colors.TypeMesh, SUI::Scaled(170.0f),
+        Context.Assets, FAssetsAssetTypes::Mesh);
     if (Picked.IsSet())
     {
         FAssetViewer::ShowOn(Data, Editor, EMaterialShape::Mesh, Picked.GetValue());

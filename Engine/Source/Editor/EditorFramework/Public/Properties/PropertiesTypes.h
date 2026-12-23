@@ -230,6 +230,19 @@ struct FPropertyTableEvent final
     int32 Toggled = IndexNone;
 };
 
+// What the row of an asset in a picker's menu shows beside its name
+struct FPropertyPickerAsset final
+{
+    /** Its picture */
+    FAssetThumbnailView Thumbnail;
+
+    /** Its type's name */
+    FString Note;
+
+    /** Its path; empty for the None entry */
+    FString Path;
+};
+
 // The label of a picker field (an enum, an asset or an entity), and the menu it opens
 struct FPropertyPickerView final
 {
@@ -251,13 +264,16 @@ struct FPropertyPickerView final
     /** What the menu's search says while it is empty; a short menu has no search */
     FString SearchHint;
 
-    /** For assets, when the grid can picture them: a picture for each entry; empty otherwise */
+    /** For assets, when the grid can picture them: describes the entry of Asset, which may load its file, so only an entry in view asks; null otherwise */
+    TFunction<FPropertyPickerAsset(const FAssetId& Asset)> DescribeAsset{};
+
+    /** For a picker without DescribeAsset that has its pictures already: one for each entry; empty otherwise */
     TArray<FAssetThumbnailView> Thumbnails;
 
-    /** For assets, when the grid can picture them: the type's name for each entry; empty otherwise */
+    /** With Thumbnails, the type's name for each entry */
     TArray<FString> Notes;
 
-    /** For assets the grid can picture, each entry's path */
+    /** With Thumbnails, each entry's path */
     TArray<FString> Paths;
 
     /** For types: the group of each entry, whose name stands over its first one; empty otherwise */

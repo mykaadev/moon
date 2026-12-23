@@ -557,6 +557,31 @@ TArray<FAssetEntry> FPropertiesSteps::GetAssetChoices(const FPropertyInfo& Prope
     return GetAssetChoices(GetAssetType(Property), Context);
 }
 
+TOptional<FAssetId> FPropertiesSteps::FindDropped(const MAssetRegistry& Assets, FName Type, FStringView Payload)
+{
+    const TOptional<FAssetId> Id = FAssetId::Parse(Payload);
+    const FAssetEntry* const Entry = Id.IsSet() ? Assets.FindAsset(Id.GetValue()) : nullptr;
+    return Entry != nullptr && (Type.IsEmpty() || Entry->Type == Type) ? Id : TOptional<FAssetId>();
+}
+
+FPropertyPickerAsset FPropertiesSteps::DescribeAssetEntry(const FAssetId& Asset, FName Type, const MAssetRegistry* Assets,
+    const TFunction<FAssetThumbnailView(const FAssetEntry& Entry)>& DescribeAsset)
+{
+    FPropertyPickerAsset View;
+    if (const FAssetEntry* const Entry = Assets != nullptr ? Assets->FindAsset(Asset) : nullptr)
+    {
+        View.Thumbnail = DescribeAsset(*Entry);
+        View.Note = Assets->GetLabel(Entry->Type);
+        View.Path = Assets->GetDisplayPath(*Entry);
+        return View;
+    }
+    View.Thumbnail.Color = FColor::FromHex(0x8A919E);
+    View.Thumbnail.Background = FColor::FromHex(0x1B1E24);
+    View.Thumbnail.Icon = EUIIcon::X;
+    View.Note = Type.IsEmpty() ? FString("No asset") : FString::Format("No {}", Assets != nullptr ? Assets->GetLabel(Type) : FString(Type.GetText()));
+    return View;
+}
+
 TArray<FAssetEntry> FPropertiesSteps::GetAssetChoices(FName Type, const FPropertyGridContext& Context)
 {
     TArray<FAssetEntry> Choices;

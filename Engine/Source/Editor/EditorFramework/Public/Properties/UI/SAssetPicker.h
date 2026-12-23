@@ -12,9 +12,11 @@ public: // Functions
     SAssetPicker() = delete;
 
     /** Draws Field, Width pixels wide, and its menu while open; returns the asset picked or dropped, unset for none.
-        GetPicker makes the choices, and runs only while the menu is open or an asset is dragged */
+        GetPicker makes the choices, and runs only while the menu is open. An asset dropped is one of Assets, of Type or of any
+        type when that is empty; without Assets, it is one of the choices */
     [[nodiscard]] static TOptional<FAssetId> Draw(FStringView Id, const FPropertyPickerView& Field,
-        const TFunction<FPropertyPickerView()>& GetPicker, EUIIcon Icon, FColor IconColor, float Width);
+        const TFunction<FPropertyPickerView()>& GetPicker, EUIIcon Icon, FColor IconColor, float Width,
+        const class MAssetRegistry* Assets = nullptr, FName Type = FName());
 
     /** Draws a field-like button with an icon or thumbnail and Label; true when clicked */
     [[nodiscard]] static bool DrawField(FStringView Id, EUIIcon Icon, FColor IconColor, FStringView Label, bool bMissing, float Width,
@@ -27,6 +29,13 @@ public: // Functions
     [[nodiscard]] static bool DrawRow(FStringView Id, const FPropertyPickerView& Picker, int32 Index);
 
 private: // Functions
-    /** The asset dragged over the window when the picker that GetPicker makes has it; unset when not */
-    [[nodiscard]] static TOptional<FAssetId> FindDragged(const TFunction<FPropertyPickerView()>& GetPicker);
+    /** The asset dragged over the window when Draw takes it; unset when not */
+    [[nodiscard]] static TOptional<FAssetId> FindDragged(
+        const TFunction<FPropertyPickerView()>& GetPicker, const class MAssetRegistry* Assets, FName Type);
+
+    /** What the asset row Index of Picker shows beside its name */
+    [[nodiscard]] static FPropertyPickerAsset DescribeRow(const FPropertyPickerView& Picker, int32 Index);
+
+    /** Draws what is in an asset row: the picture, then the name over the type in its color; the one in use is marked */
+    static void DrawRowContent(const class SUICanvas& Row, const FPropertyPickerView& Picker, int32 Index);
 };

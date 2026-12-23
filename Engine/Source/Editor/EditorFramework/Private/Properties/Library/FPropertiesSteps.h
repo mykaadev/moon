@@ -110,4 +110,11 @@ public: // Functions
 
     /** The assets of Type, or all when empty, by name */
     [[nodiscard]] static TArray<FAssetEntry> GetAssetChoices(FName Type, const FPropertyGridContext& Context);
+
+    /** The asset whose id is Payload, when a field for assets of Type takes it, or for all when empty; unset otherwise */
+    [[nodiscard]] static TOptional<FAssetId> FindDropped(const class MAssetRegistry& Assets, FName Type, FStringView Payload);
+
+    /** What the entry of Asset shows in a menu of assets of Type, or of all when empty; without an asset, the crossed tile of None */
+    [[nodiscard]] static FPropertyPickerAsset DescribeAssetEntry(const FAssetId& Asset, FName Type, const class MAssetRegistry* Assets,
+        const TFunction<FAssetThumbnailView(const FAssetEntry& Entry)>& DescribeAsset);
 };

@@ -80,7 +80,7 @@ void SReferencesPanel::DrawBar()
         return FProperties::DescribeAssets(FName(), Data.Asset, Context, false);
     };
     const TOptional<FAssetId> Picked = SAssetPicker::Draw(
-        "References.Pick", Asset, GetAssets, EUIIcon::Search, SUI::GetStyle().Colors.TextMuted, SUI::Scaled(200.0f));
+        "References.Pick", Asset, GetAssets, EUIIcon::Search, SUI::GetStyle().Colors.TextMuted, SUI::Scaled(200.0f), Context.Assets);
     if (Picked.IsSet())
     {
         FReferences::Show(Data, Editor, Picked.GetValue());

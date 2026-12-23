@@ -34,13 +34,14 @@ FProjectFileView FProjectSettings::GetProjectFile(MEditor& Editor)
     View.Description = Loaded->Description;
     View.StartupScene = FProperties::DescribeAssetField(Loaded->StartupScene, Context);
     const FPropertyPickerView Scenes = FProperties::DescribeAssets(FWorldAssetTypes::Scene, Loaded->StartupScene, Context);
+    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
     View.bEveryScene = Loaded->Scenes.IsEmpty();
     for (int32 Index = 1; Index < Scenes.Assets.Num(); ++Index)
     {
         FAssetChoiceView& Shared = View.SharedScenes.Emplace();
         Shared.Id = Scenes.Assets[Index];
         Shared.Label = Scenes.Choices[Index];
-        Shared.Path = Scenes.Paths.IsValidIndex(Index) ? Scenes.Paths[Index] : FString();
+        Shared.Path = Registry.GetDisplayPath(*Registry.FindAsset(Shared.Id));
         Shared.bChosen = Loaded->HasScene(Shared.Id);
         Shared.bLocked = Shared.Id == Loaded->StartupScene;
     }
@@ -56,6 +57,26 @@ FProjectFileView FProjectSettings::GetProjectFile(MEditor& Editor)
     return View;
 }
 
+FName FProjectSettings::GetAssetType(EProjectField Field)
+{
+    switch (Field)
+    {
+    case EProjectField::Icon:
+        return FAssetsAssetTypes::Texture;
+    case EProjectField::StartupScene:
+        return FWorldAssetTypes::Scene;
+    case EProjectField::InputActions:
+        return FInputAssetTypes::InputActions;
+    case EProjectField::GameSettings:
+        return FAssetsAssetTypes::Data;
+    case EProjectField::Title:
+    case EProjectField::Version:
+    case EProjectField::Description:
+        break;
+    }
+    return FName();
+}
+
 FPropertyPickerView FProjectSettings::DescribeProjectAssets(MEditor& Editor, EProjectField Field)
 {
     const TResult<FProjectDescriptor> Loaded = FProjects::LoadDescriptor(Editor.GetProjectFile());
@@ -67,13 +88,13 @@ FPropertyPickerView FProjectSettings::DescribeProjectAssets(MEditor& Editor, EPr
     switch (Field)
     {
     case EProjectField::Icon:
-        return FProperties::DescribeAssets(FAssetsAssetTypes::Texture, Loaded->Icon, Context);
+        return FProperties::DescribeAssets(GetAssetType(Field), Loaded->Icon, Context);
     case EProjectField::StartupScene:
-        return FProperties::DescribeAssets(FWorldAssetTypes::Scene, Loaded->StartupScene, Context);
+        return FProperties::DescribeAssets(GetAssetType(Field), Loaded->StartupScene, Context);
     case EProjectField::InputActions:
-        return FProperties::DescribeAssets(FInputAssetTypes::InputActions, Loaded->InputActions, Context);
+        return FProperties::DescribeAssets(GetAssetType(Field), Loaded->InputActions, Context);
     case EProjectField::GameSettings:
-        return FProperties::DescribeAssets(FAssetsAssetTypes::Data, Loaded->GameSettings, Context);
+        return FProperties::DescribeAssets(GetAssetType(Field), Loaded->GameSettings, Context);
     case EProjectField::Title:
     case EProjectField::Version:
     case EProjectField::Description:

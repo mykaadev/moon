@@ -1,6 +1,7 @@
 #include "Properties/UI/SAssetPicker.h"
 
 #include "Menus/FEditorMenus.h"
+#include "Properties/Library/FPropertiesSteps.h"
 #include "Thumbnails/UI/SAssetThumbnail.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
@@ -8,11 +9,11 @@
 #include "UI/Widgets/SUIScopes.h"
 
 TOptional<FAssetId> SAssetPicker::Draw(FStringView Id, const FPropertyPickerView& Field,
-    const TFunction<FPropertyPickerView()>& GetPicker, EUIIcon Icon, FColor IconColor, float Width)
+    const TFunction<FPropertyPickerView()>& GetPicker, EUIIcon Icon, FColor IconColor, float Width, const MAssetRegistry* Assets, FName Type)
 {
     // The field, then its menu while open; a pick closes the menu
     const FString MenuId = FString::Format("{}.Choices", Id);
-    const TOptional<FAssetId> Dragged = FindDragged(GetPicker);
+    const TOptional<FAssetId> Dragged = FindDragged(GetPicker, Assets, Type);
     FUIDrop Drop;
     if (DrawField(FString::Format("{}.Picker", Id), Icon, IconColor, Field.Label, Field.bMissing, Width,
             Field.Current.IsSet() ? &Field.Current.GetValue() : nullptr, Dragged.IsSet(), Drop))
@@ -101,7 +102,7 @@ int32 SAssetPicker::DrawMenu(FStringView Id, const FPropertyPickerView& Picker)
             Group = Picker.Groups[Index];
             SUI::TextInFont(Group.ToUpper(), EUIFont::Section, EUITone::Faint);
         }
-        const bool bClicked = Picker.Thumbnails.IsEmpty()
+        const bool bClicked = Picker.Thumbnails.IsEmpty() && !Picker.DescribeAsset
             ? SUI::MenuItem(Picker.Choices[Index], "", Index == Picker.Chosen)
             : DrawRow(Id, Picker, Index);
         if (bClicked || (Search.IsSet() && Search->WasPicked()))
@@ -118,36 +119,13 @@ int32 SAssetPicker::DrawMenu(FStringView Id, const FPropertyPickerView& Picker)
 
 bool SAssetPicker::DrawRow(FStringView Id, const FPropertyPickerView& Picker, int32 Index)
 {
-    const FUIColors& Colors = SUI::GetStyle().Colors;
-    const float RowHeight = SUI::Scaled(36.0f);
-    const float RowWidth = SUI::Scaled(250.0f);
-    const float Inset = SUI::Scaled(3.0f);
-    const float PictureSide = RowHeight - Inset * 2.0f;
-    // A row: the picture, then the name over the type in its color; the one in use is marked
     bool bClicked = false;
     {
-        const SUICanvas Row(FString::Format("{}.Choice{}", Id, Index), FVector2(RowWidth, RowHeight));
-        const FVector2 Size = Row.GetSize();
-        const bool bChosen = Index == Picker.Chosen;
-        if (bChosen || Row.IsHovered())
+        // A row out of view only takes its room, so its picture is not loaded
+        const SUICanvas Row(FString::Format("{}.Choice{}", Id, Index), FVector2(SUI::Scaled(250.0f), SUI::Scaled(36.0f)));
+        if (Row.IsVisible())
         {
-            Row.FillRect(FVector2(0.0f, 0.0f), Size, bChosen ? Colors.Accent.WithAlpha(46) : Colors.Hover, SUI::Scaled(3.0f));
-        }
-        SAssetThumbnail::Draw(Row, Picker.Thumbnails[Index], FVector2(Inset, Inset),
-            FVector2(Inset + PictureSide, Inset + PictureSide), SUI::Scaled(3.0f));
-        const float TextLeft = Inset * 3.0f + PictureSide;
-        const float NameTop = (Size.Y - SUI::GetLineHeight(EUIFont::Text) - SUI::GetLineHeight(EUIFont::Small)) * 0.5f;
-        Row.TextInBox(FVector2(TextLeft, NameTop), FVector2(Size.X - Inset, NameTop + SUI::GetLineHeight(EUIFont::Text)),
-            Picker.Choices[Index], Colors.Text);
-        {
-            const SUIFontScope Small(EUIFont::Small);
-            Row.Text(FVector2(TextLeft, NameTop + SUI::GetLineHeight(EUIFont::Text)), Picker.Notes[Index],
-                Picker.Thumbnails[Index].Color);
-        }
-        if (bChosen)
-        {
-            Row.Text(FVector2(Size.X - SUI::Scaled(20.0f), (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f),
-                SUI::IconText(EUIIcon::Check), Colors.Accent);
+            DrawRowContent(Row, Picker, Index);
         }
         bClicked = Row.WasClicked();
     }
@@ -156,21 +134,67 @@ bool SAssetPicker::DrawRow(FStringView Id, const FPropertyPickerView& Picker, in
     const bool bAsset = Picker.Assets.IsValidIndex(Index) ? Picker.Assets[Index].IsValid() : Index > 0;
     if (bAsset && SUI::BeginTooltipPanel())
     {
+        const FPropertyPickerAsset Asset = DescribeRow(Picker, Index);
         {
             const float Side = SUI::Scaled(128.0f);
             const SUICanvas Preview(FString::Format("{}.Preview", Id), FVector2(Side, Side));
-            SAssetThumbnail::Draw(Preview, Picker.Thumbnails[Index], FVector2(0.0f, 0.0f), FVector2(Side, Side), SUI::Scaled(4.0f));
+            SAssetThumbnail::Draw(Preview, Asset.Thumbnail, FVector2(0.0f, 0.0f), FVector2(Side, Side), SUI::Scaled(4.0f));
         }
-        SUI::TextInFont(Picker.Paths[Index], EUIFont::Small, EUITone::Muted);
+        SUI::TextInFont(Asset.Path, EUIFont::Small, EUITone::Muted);
         SUI::EndTooltipPanel();
     }
     return bClicked;
 }
 
-TOptional<FAssetId> SAssetPicker::FindDragged(const TFunction<FPropertyPickerView()>& GetPicker)
+FPropertyPickerAsset SAssetPicker::DescribeRow(const FPropertyPickerView& Picker, int32 Index)
 {
-    // An asset dragged from the Content Browser that is one of the picker's
+    if (Picker.DescribeAsset)
+    {
+        return Picker.DescribeAsset(Picker.Assets[Index]);
+    }
+    FPropertyPickerAsset Asset;
+    Asset.Thumbnail = Picker.Thumbnails[Index];
+    Asset.Note = Picker.Notes[Index];
+    Asset.Path = Picker.Paths[Index];
+    return Asset;
+}
+
+void SAssetPicker::DrawRowContent(const SUICanvas& Row, const FPropertyPickerView& Picker, int32 Index)
+{
+    const FUIColors& Colors = SUI::GetStyle().Colors;
+    const FPropertyPickerAsset Asset = DescribeRow(Picker, Index);
+    const FVector2 Size = Row.GetSize();
+    const float Inset = SUI::Scaled(3.0f);
+    const float PictureSide = Size.Y - Inset * 2.0f;
+    const bool bChosen = Index == Picker.Chosen;
+    if (bChosen || Row.IsHovered())
+    {
+        Row.FillRect(FVector2(0.0f, 0.0f), Size, bChosen ? Colors.Accent.WithAlpha(46) : Colors.Hover, SUI::Scaled(3.0f));
+    }
+    SAssetThumbnail::Draw(Row, Asset.Thumbnail, FVector2(Inset, Inset), FVector2(Inset + PictureSide, Inset + PictureSide), SUI::Scaled(3.0f));
+    const float TextLeft = Inset * 3.0f + PictureSide;
+    const float NameTop = (Size.Y - SUI::GetLineHeight(EUIFont::Text) - SUI::GetLineHeight(EUIFont::Small)) * 0.5f;
+    Row.TextInBox(FVector2(TextLeft, NameTop), FVector2(Size.X - Inset, NameTop + SUI::GetLineHeight(EUIFont::Text)),
+        Picker.Choices[Index], Colors.Text);
+    {
+        const SUIFontScope Small(EUIFont::Small);
+        Row.Text(FVector2(TextLeft, NameTop + SUI::GetLineHeight(EUIFont::Text)), Asset.Note, Asset.Thumbnail.Color);
+    }
+    if (bChosen)
+    {
+        Row.Text(FVector2(Size.X - SUI::Scaled(20.0f), (Size.Y - SUI::GetLineHeight(EUIFont::Text)) * 0.5f),
+            SUI::IconText(EUIIcon::Check), Colors.Accent);
+    }
+}
+
+TOptional<FAssetId> SAssetPicker::FindDragged(const TFunction<FPropertyPickerView()>& GetPicker, const MAssetRegistry* Assets, FName Type)
+{
+    // An asset dragged from the Content Browser that the field takes
     const TOptional<FString> Dragged = SUI::GetDragged(FEditorMenus::AssetDrag.GetText());
+    if (Assets != nullptr)
+    {
+        return Dragged.IsSet() ? FPropertiesSteps::FindDropped(*Assets, Type, Dragged.GetValue()) : TOptional<FAssetId>();
+    }
     const TOptional<FAssetId> Id = Dragged.IsSet() ? FAssetId::Parse(Dragged.GetValue()) : TOptional<FAssetId>();
     return Id.IsSet() && Id->IsValid() && GetPicker().Assets.Contains(Id.GetValue()) ? Id : TOptional<FAssetId>();
 }

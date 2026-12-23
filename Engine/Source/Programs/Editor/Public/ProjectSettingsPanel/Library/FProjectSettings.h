@@ -88,6 +88,9 @@ public: // Functions
     /** The project file's fields */
     [[nodiscard]] static FProjectFileView GetProjectFile(class MEditor& Editor);
 
+    /** The type of the assets that Field takes; empty for a field of text */
+    [[nodiscard]] static FName GetAssetType(EProjectField Field);
+
     /** The picker of an asset field of the project file, with every asset it can be */
     [[nodiscard]] static FPropertyPickerView DescribeProjectAssets(class MEditor& Editor, EProjectField Field);
 

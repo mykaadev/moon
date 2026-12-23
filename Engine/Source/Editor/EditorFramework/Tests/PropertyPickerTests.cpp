@@ -22,7 +22,7 @@ public: // Functions
         Rock = AddAsset("A/Rock.asset", FAssetsAssetTypes::Mesh);
         Barrel = AddAsset("B/Barrel.asset", FAssetsAssetTypes::Mesh);
         OtherRock = AddAsset("C/Rock.asset", FAssetsAssetTypes::Mesh);
-        AddAsset("A/Paint.asset", FAssetsAssetTypes::Material);
+        Paint = AddAsset("A/Paint.asset", FAssetsAssetTypes::Material);
         FAssetsAssetTypes::Register(Types);
         TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Folder, Types);
         REQUIRE(Created.IsOk());
@@ -31,10 +31,12 @@ public: // Functions
         World->CreateEntity("Lamp").SetId(FEntityId::New());
         Context.Assets = Registry.Get();
         Context.World = World.Get();
-        Context.DescribeAsset = [this](const FAssetEntry&)
+        Context.DescribeAsset = [this](const FAssetEntry& Entry)
         {
             ++Pictures;
-            return FAssetThumbnailView();
+            FAssetThumbnailView View;
+            View.PictureId = Entry.Id == Barrel ? 7 : 8;
+            return View;
         };
     }
 
@@ -87,6 +89,9 @@ public: // Variables
     FAssetId Barrel;
     FAssetId OtherRock;
 
+    /** The material */
+    FAssetId Paint;
+
     /** The object whose fields are drawn */
     FPickerTestSettings Settings;
 
@@ -97,7 +102,7 @@ public: // Variables
     int32 Pictures = 0;
 };
 
-TEST_CASE("A closed asset field asks for its own asset only, and an open one for every asset of its type")
+TEST_CASE("A closed asset field and an open one ask for the picture of their own asset only")
 {
     MPickerTest Test;
     Test.Settings.Mesh = Test.Barrel;
@@ -116,6 +121,46 @@ TEST_CASE("A closed asset field asks for its own asset only, and an open one for
     const TArray<FAssetId> Expected = {FAssetId(), Test.Barrel, Test.Rock, Test.OtherRock};
     CHECK(Picker.Assets == Expected);
     CHECK(Picker.Chosen == 1);
+    CHECK(Test.Pictures == 2);
+}
+
+TEST_CASE("Each entry of the open menu gives its picture, its type and its path when it is asked, and None a crossed tile")
+{
+    MPickerTest Test;
+    const FPropertyPickerView Picker = FProperties::DescribePicker(Test.GetRow("Mesh"), Test.Context);
+    CHECK(Test.Pictures == 0);
+    REQUIRE(Picker.DescribeAsset);
+    REQUIRE(Picker.Assets.Num() == 4);
+    const FPropertyPickerAsset None = Picker.DescribeAsset(Picker.Assets[0]);
+    CHECK(None.Thumbnail.Icon == EUIIcon::X);
+    CHECK(None.Note == FString::Format("No {}", Test.Registry->GetLabel(FAssetsAssetTypes::Mesh)));
+    CHECK(None.Path.IsEmpty());
+    CHECK(Test.Pictures == 0);
+    const FPropertyPickerAsset Barrel = Picker.DescribeAsset(Picker.Assets[1]);
+    CHECK(Barrel.Thumbnail.PictureId == 7);
+    CHECK(Barrel.Note == Test.Registry->GetLabel(FAssetsAssetTypes::Mesh));
+    CHECK(Barrel.Path == Test.Registry->GetDisplayPath(*Test.Registry->FindAsset(Test.Barrel)));
+    CHECK(Test.Pictures == 1);
+
+    // Two assets with one name are told apart
+    CHECK(Picker.DescribeAsset(Picker.Assets[2]).Path == Test.Registry->GetDisplayPath(*Test.Registry->FindAsset(Test.Rock)));
+    CHECK(Picker.DescribeAsset(Picker.Assets[3]).Path == Test.Registry->GetDisplayPath(*Test.Registry->FindAsset(Test.OtherRock)));
+
+    // A menu whose assets have no pictures lists names only
+    Test.Context.DescribeAsset = {};
+    CHECK_FALSE(FProperties::DescribePicker(Test.GetRow("Mesh"), Test.Context).DescribeAsset);
+}
+
+TEST_CASE("An asset field takes a dragged asset of its type only")
+{
+    MPickerTest Test;
+    const FPropertyRowView Row = Test.GetRow("Mesh");
+    CHECK(FProperties::CanDrop(Row, Test.Context, Test.Rock.ToString()));
+    CHECK_FALSE(FProperties::CanDrop(Row, Test.Context, Test.Paint.ToString()));
+    CHECK_FALSE(FProperties::CanDrop(Row, Test.Context, FAssetId::New().ToString()));
+    CHECK_FALSE(FProperties::CanDrop(Row, Test.Context, FAssetId().ToString()));
+    CHECK_FALSE(FProperties::CanDrop(Row, Test.Context, "Rock"));
+    CHECK_FALSE(FProperties::CanDrop(Test.GetRow("Target"), Test.Context, Test.Rock.ToString()));
 }
 
 TEST_CASE("A choice of the open menu sets the asset that the menu showed there")

@@ -66,36 +66,26 @@ FPropertyPickerView FProperties::DescribeAssetField(const FAssetId& Current, con
 FPropertyPickerView FProperties::DescribeAssets(FName Type, const FAssetId& Current, const FPropertyGridContext& Context, bool bNone)
 {
     FPropertyPickerView View = DescribeAssetField(Current, Context);
-    const bool bPictured = static_cast<bool>(Context.DescribeAsset);
+    if (Context.DescribeAsset)
+    {
+        View.DescribeAsset = [Type, Assets = Context.Assets, DescribeAsset = Context.DescribeAsset](const FAssetId& Asset)
+        {
+            return FPropertiesSteps::DescribeAssetEntry(Asset, Type, Assets, DescribeAsset);
+        };
+    }
 
-    // None first, with a crossed tile, then each asset by name
+    // None first, then each asset by name
     if (bNone)
     {
         View.Choices.Add(FString("None"));
         View.Assets.Add(FAssetId());
         View.Chosen = Current.IsValid() ? IndexNone : 0;
-        if (bPictured)
-        {
-            FAssetThumbnailView NoAsset;
-            NoAsset.Color = FColor::FromHex(0x8A919E);
-            NoAsset.Background = FColor::FromHex(0x1B1E24);
-            NoAsset.Icon = EUIIcon::X;
-            View.Thumbnails.Add(MoveTemp(NoAsset));
-            View.Notes.Add(Type.IsEmpty() ? FString("No asset") : FString::Format("No {}", Context.Assets != nullptr ? Context.Assets->GetLabel(Type) : FString(Type.GetText())));
-            View.Paths.Add(FString());
-        }
     }
     for (const FAssetEntry& Candidate : FPropertiesSteps::GetAssetChoices(Type, Context))
     {
         View.Chosen = Candidate.Id == Current ? View.Choices.Num() : View.Chosen;
         View.Choices.Add(MAssetRegistry::GetDisplayName(Candidate));
         View.Assets.Add(Candidate.Id);
-        if (bPictured)
-        {
-            View.Thumbnails.Add(Context.DescribeAsset(Candidate));
-            View.Notes.Add(Context.Assets->GetLabel(Candidate.Type));
-            View.Paths.Add(Context.Assets->GetDisplayPath(Candidate));
-        }
     }
     return View;
 }
@@ -154,15 +144,8 @@ FPropertyPickerView FProperties::DescribeTypes(const FPropertyRowView& Row)
 
 bool FProperties::CanDrop(const FPropertyRowView& Row, const FPropertyGridContext& Context, FStringView Payload)
 {
-    // An asset of the field's type, or of any type when it names none
-    if (Row.Property->Type != EPropertyType::AssetId || Context.Assets == nullptr)
-    {
-        return false;
-    }
-    const TOptional<FAssetId> Id = FAssetId::Parse(Payload);
-    const FAssetEntry* const Entry = Id.IsSet() ? Context.Assets->FindAsset(Id.GetValue()) : nullptr;
-    const FName Type = FPropertiesSteps::GetAssetType(*Row.Property);
-    return Entry != nullptr && (Type.IsEmpty() || Entry->Type == Type);
+    return Row.Property->Type == EPropertyType::AssetId && Context.Assets != nullptr
+        && FPropertiesSteps::FindDropped(*Context.Assets, FPropertiesSteps::GetAssetType(*Row.Property), Payload).IsSet();
 }
 
 bool FProperties::Drop(const FPropertyRowView& Row, const FPropertyGridContext& Context, FStringView Payload,
