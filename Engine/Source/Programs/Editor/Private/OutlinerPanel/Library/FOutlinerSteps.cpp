@@ -78,12 +78,18 @@ void FOutlinerSteps::MarkRows(const FOutlinerData& Data, MEditor& Editor, FOutli
 
 bool FOutlinerSteps::Matches(const FOutlinerData& Data, const FOutlinerRow& Row)
 {
-    const FString Text = FString::Format("{} {} {}", Row.Entity.GetName(), Row.Type,
-        Row.Entity.GetId().IsValid() ? Row.Entity.GetId().ToString() : FString());
-    return (Data.Search.IsEmpty() || Text.Contains(Data.Search, ECaseSensitivity::Insensitive))
-        && (!Data.bOnlyUnsaved || Row.bUnsaved) && (!Data.bOnlyProblems || !Row.Problem.IsEmpty())
+    const bool bPasses = (!Data.bOnlyUnsaved || Row.bUnsaved) && (!Data.bOnlyProblems || !Row.Problem.IsEmpty())
         && (!Data.bOnlyPrefabs || Row.Entity.HasComponent<FPrefabLinkComponent>())
         && !Data.HiddenTypes.Contains(FString(Row.Type));
+    if (!bPasses || Data.Search.IsEmpty())
+    {
+        return bPasses;
+    }
+
+    // Every entity comes here each frame, so its text is made only for a search
+    const FString Text = FString::Format("{} {} {}", Row.Entity.GetName(), Row.Type,
+        Row.Entity.GetId().IsValid() ? Row.Entity.GetId().ToString() : FString());
+    return Text.Contains(Data.Search, ECaseSensitivity::Insensitive);
 }
 
 void FOutlinerSteps::LinkRows(FOutlinerList& List)
