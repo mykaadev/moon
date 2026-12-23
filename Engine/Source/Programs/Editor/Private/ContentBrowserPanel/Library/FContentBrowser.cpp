@@ -288,7 +288,7 @@ float FContentBrowser::GetPictureHeight(const FContentBrowserData& Data)
 
 FStringView FContentBrowser::GetNoTilesText(const FContentBrowserData& Data, MEditor& Editor)
 {
-    if (Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetEntries().IsEmpty())
+    if (Editor.GetApplication().GetSubsystem<MAssetRegistry>().Num() == 0)
     {
         return "The project has no assets yet. Import a file, or put files in its Content folder.";
     }

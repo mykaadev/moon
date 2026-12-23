@@ -76,7 +76,7 @@ void SUIInspectorPanel::DrawToolbar()
         const SUIDisabledScope Disabled(!bShown);
         bOpen = SUI::Button("Open Code", EUIButton::Secondary, EUIIcon::Code);
     }
-    if (bShown)
+    if (bShown && SUI::IsHovered())
     {
         SUI::Tooltip(FString::Format("Open Code (Ctrl Shift O)\n{}:{} in {}", FUIInspector::GetShortFile(Data.ShownFile), Data.ShownLine,
             FCodeEditor::GetName(Tool.GetSettings())));
