@@ -39,9 +39,9 @@ private: // Functions
     [[nodiscard]] static TResult<FCommandResult> SaveAll(
         const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
 
-    /** Saves Document; other documents' prefab instances follow */
+    /** Saves Document, looking for conflicts unless bChecked or bForce; other documents' prefab instances follow */
     [[nodiscard]] static TResult<int32> Save(
-        class MSceneDocument& Document, const TArray<class MSceneDocument*>& Documents, bool bForce);
+        class MSceneDocument& Document, const TArray<class MSceneDocument*>& Documents, bool bForce, bool bChecked);
 
     /** Why Document cannot be left: it has unsaved changes and --discard is not given */
     [[nodiscard]] static TResult<void> CheckDiscard(

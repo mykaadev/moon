@@ -148,9 +148,14 @@ TResult<FCommandResult> FSceneCommands::SaveAll(
     const bool bForce = Arguments.GetArgumentOr("force", "false") == "true";
 
     // Every document is checked before the first is written, so a refused save writes nothing
-    for (int32 Index = 0; Index < Documents.Num() && Documents.Num() > 1 && !bForce; ++Index)
+    TArray<MSceneDocument*> Checked;
+    for (MSceneDocument* const Document : Documents)
     {
-        ENGINE_RETURN_IF_ERROR(Documents[Index]->CheckConflicts());
+        if (!bForce && Document->GetUnsavedCount() > 0)
+        {
+            ENGINE_RETURN_IF_ERROR(Document->CheckConflicts());
+            Checked.Add(Document);
+        }
     }
     int32 Written = 0;
     TArray<FString> Names;
@@ -160,7 +165,9 @@ TResult<FCommandResult> FSceneCommands::SaveAll(
         {
             continue;
         }
-        const TResult<int32> Saved = Save(*Document, Documents, bForce);
+
+        // One without changes may get some as it follows a prefab saved before it, and is checked then
+        const TResult<int32> Saved = Save(*Document, Documents, bForce, Checked.Contains(Document));
         ENGINE_RETURN_IF_ERROR(Saved);
         if (*Saved > 0)
         {
@@ -180,8 +187,13 @@ TResult<FCommandResult> FSceneCommands::SaveAll(
     return FCommandResult(FString::Format("Saved {} ({} {}).", FString::Join(Names, ", "), Written, FileNoun));
 }
 
-TResult<int32> FSceneCommands::Save(MSceneDocument& Document, const TArray<MSceneDocument*>& Documents, bool bForce)
+TResult<int32> FSceneCommands::Save(
+    MSceneDocument& Document, const TArray<MSceneDocument*>& Documents, bool bForce, bool bChecked)
 {
+    const auto Write = [&Document, bForce, bChecked]()
+    {
+        return bChecked ? Document.SaveChecked() : Document.Save(bForce);
+    };
     TArray<MWorld*> Others;
     for (const MSceneDocument* const Other : Documents)
     {
@@ -195,13 +207,9 @@ TResult<int32> FSceneCommands::Save(MSceneDocument& Document, const TArray<MScen
     MPrefabLibrary* const Prefabs = Document.GetPrefabs();
     if (Others.IsEmpty() || Prefabs == nullptr || !(Document.IsPrefab() || Prefabs->HasRead(Document.GetAssetId())))
     {
-        return Document.Save(bForce);
+        return Write();
     }
-    return FPrefabCommands::FollowPrefabs(Others, Document.GetTypes(), *Prefabs,
-        [&Document, bForce]()
-    {
-        return Document.Save(bForce);
-    });
+    return FPrefabCommands::FollowPrefabs(Others, Document.GetTypes(), *Prefabs, Write);
 }
 
 TResult<void> FSceneCommands::CheckDiscard(MSceneDocument& Document, const MCommandArguments& Arguments)

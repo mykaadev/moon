@@ -70,13 +70,6 @@ void FSceneDialogs::SaveAll(MEditor& Editor)
         GetData(Editor).bSaveAll = true;
         return;
     }
-
-    // A command file is not there to answer, so its save fails with the reason instead
-    if (!FEditorScripts::IsRunning(Editor) && FindConflicts(Editor))
-    {
-        GetData(Editor).OpenNext = FString(ConflictPromptId);
-        return;
-    }
     RunSaveAll(Editor, false);
 }
 
@@ -116,7 +109,8 @@ void FSceneDialogs::RunSaveAll(MEditor& Editor, bool bForce)
     {
         Arguments.SetArgument("force", "true");
     }
-    if (const TOptional<FCommandResult> Result = Editor.RunCommand("file.saveAll", Arguments); Result.IsSet())
+    const TResult<FCommandResult> Result = Editor.GetCommands().Run("file.saveAll", Arguments, EChangeSource::Editor);
+    if (Result.IsOk())
     {
         SUI::Notify(EUINotify::Success, Result->Message);
         if (GetData(Editor).Pending != ESceneDialogsPending::None)
@@ -125,6 +119,15 @@ void FSceneDialogs::RunSaveAll(MEditor& Editor, bool bForce)
         }
         return;
     }
+
+    // The save itself looks for conflicts, so they are listed only when it was refused, and what waits still waits for
+    // the answer. A command file is not there to answer, so its save fails with the reason instead
+    if (!bForce && !FEditorScripts::IsRunning(Editor) && FindConflicts(Editor))
+    {
+        GetData(Editor).OpenNext = FString(ConflictPromptId);
+        return;
+    }
+    SUI::Notify(EUINotify::Warning, Result.GetError().Message);
     Cancel(Editor);
 }
 

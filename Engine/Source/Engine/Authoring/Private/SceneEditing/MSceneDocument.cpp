@@ -118,17 +118,30 @@ TResult<int32> MSceneDocument::Open(FStringView InFile)
 
 TResult<int32> MSceneDocument::Save(bool bForce)
 {
-    if (IsUntitled())
-    {
-        return MakeError("The scene has no file yet: save it with a name, as scene.saveAs --name=Arena does.");
-    }
     if (!bForce)
     {
         ENGINE_RETURN_IF_ERROR(CheckConflicts());
     }
-    else if (!FFileSystem::IsFile(SceneFile))
+    else if (!IsUntitled() && !FFileSystem::IsFile(SceneFile))
     {
         ENGINE_RETURN_IF_ERROR(WriteDocumentFile());
+    }
+    const TResult<int32> Written = SaveChecked();
+    ENGINE_RETURN_IF_ERROR(Written);
+
+    // What other programs changed in the files that were not written is not in the world yet
+    if (bForce && ReadDisk() != OnDisk)
+    {
+        ENGINE_RETURN_IF_ERROR(Open(SceneFile));
+    }
+    return Written;
+}
+
+TResult<int32> MSceneDocument::SaveChecked()
+{
+    if (IsUntitled())
+    {
+        return MakeError("The scene has no file yet: save it with a name, as scene.saveAs --name=Arena does.");
     }
     const TResult<int32> Written = WriteChanges();
     ENGINE_RETURN_IF_ERROR(Written);
@@ -137,12 +150,6 @@ TResult<int32> MSceneDocument::Save(bool bForce)
     if (*Written > 0 && Prefabs != nullptr && (IsPrefab() || Prefabs->HasRead(AssetId)))
     {
         Prefabs->Forget();
-    }
-
-    // What other programs changed in the files that were not written is not in the world yet
-    if (bForce && ReadDisk() != OnDisk)
-    {
-        ENGINE_RETURN_IF_ERROR(Open(SceneFile));
     }
     return Written;
 }

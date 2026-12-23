@@ -78,6 +78,73 @@ TEST_CASE("Looking for conflicts writes only the entities whose files another pr
     CHECK(MSaveTest::GetWrites() == 1);
 }
 
+TEST_CASE("Save All looks for conflicts once, also with several documents open")
+{
+    MSaveTest Test;
+    MAuthoringTestProject& Project = Test.Project;
+    const TUniquePtr<MWorld> OtherWorld = MWorld::Create();
+    MTransactions OtherHistory(*OtherWorld, Project.Types);
+    MSceneDocument Other(OtherHistory, Project.Types, Project.Content, Project.Library);
+    Other.New();
+    Project.Other = &Other;
+
+    // Another program made the same change, which each look compares with the text of the entity
+    Test.Change("Lamp");
+    Project.WriteObject(Test.Lamp, FScene::WriteObject(Project.World->FindById(Test.Lamp), Project.Types, Project.Library));
+    MSaveTest::GetWrites() = 0;
+    REQUIRE(Project.Run("file.saveAll").IsOk());
+    CHECK(MSaveTest::GetWrites() == 1 + 3);
+    CHECK(Project.Document->GetUnsavedCount() == 0);
+}
+
+TEST_CASE("Save All writes nothing when one of several documents has a conflict")
+{
+    MSaveTest Test;
+    MAuthoringTestProject& Project = Test.Project;
+    const TUniquePtr<MWorld> OtherWorld = MWorld::Create();
+    MTransactions OtherHistory(*OtherWorld, Project.Types);
+    MSceneDocument Other(OtherHistory, Project.Types, Project.Content, Project.Library);
+    const FString RockFile = Project.GetPrefabFile("Rock");
+    REQUIRE(Other.Open(RockFile).IsOk());
+    Project.Other = &Other;
+    Test.Change("Lamp");
+    const MEntity Rock = OtherWorld->FindEntity("Rock");
+    Rock.EditComponent<FSpriteComponent>().Tint = MAuthoringTestProject::Red;
+    const FString Changed = Project.ReadObject(RockFile, Rock.GetId()).Replace("#808080FF", "#00FF00FF");
+    Project.WriteObject(RockFile, Rock.GetId(), Changed);
+    const TResult<FCommandResult> Saved = Project.Run("file.saveAll");
+    REQUIRE(Saved.IsError());
+    CHECK(Saved.GetError().Message.Contains("Rock is not saved"));
+    CHECK_FALSE(Project.ReadObject(Test.Lamp).Contains("[9.0, 9.0]"));
+    CHECK(Project.ReadObject(RockFile, Rock.GetId()) == Changed);
+}
+
+TEST_CASE("A scene that changes only as it follows a prefab saved with it is not written over the changes of another program")
+{
+    // The rock of the scene is red. When the prefab becomes red too, that is no difference any more
+    MAuthoringTestProject Project;
+    const FEntityId Lamp = MAuthoringTestProject::AddSprite(*Project.World, "Lamp", MAuthoringTestProject::Gray).GetId();
+    const MEntity Placed = Project.Place("Rock");
+    const FEntityId Id = Placed.GetId();
+    Placed.EditComponent<FSpriteComponent>().Tint = MAuthoringTestProject::Red;
+    REQUIRE(Project.Run("scene.saveAs Arena").IsOk());
+    const FString Arena = Project.Document->GetSceneFile();
+    const TUniquePtr<MWorld> OtherWorld = MWorld::Create();
+    MTransactions OtherHistory(*OtherWorld, Project.Types);
+    MSceneDocument Other(OtherHistory, Project.Types, Project.Content, Project.Library);
+    REQUIRE(Other.Open(Arena).IsOk());
+    REQUIRE(Other.GetUnsavedCount() == 0);
+    REQUIRE(Project.Run("prefab.edit Rock").IsOk());
+    Project.Other = &Other;
+    Project.World->FindEntity("Rock").EditComponent<FSpriteComponent>().Tint = MAuthoringTestProject::Red;
+    const FString Before = Project.ReadObject(Arena, Id);
+    Project.WriteObject(Arena, Lamp, Project.ReadObject(Arena, Lamp).Replace("#808080FF", "#00FF00FF"));
+    const TResult<FCommandResult> Saved = Project.Run("file.saveAll");
+    REQUIRE(Saved.IsError());
+    CHECK(Saved.GetError().Message.Contains("Lamp"));
+    CHECK(Project.ReadObject(Arena, Id) == Before);
+}
+
 TEST_CASE("An object that was never saved counts as unsaved without its text, and a deleted one counts too")
 {
     MSaveTest Test;

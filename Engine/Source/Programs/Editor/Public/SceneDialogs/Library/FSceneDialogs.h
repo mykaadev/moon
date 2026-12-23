@@ -91,7 +91,7 @@ private:
     /** The documents that the waiting action closes */
     [[nodiscard]] static TArray<class MEditorDocument*> GetClosing(class MEditor& Editor);
 
-    /** Runs file.saveAll, with --force when bForce, then does what waited */
+    /** Runs file.saveAll, with --force when bForce, then does what waited, or asks which changes to keep */
     static void RunSaveAll(class MEditor& Editor, bool bForce);
 
     /** Finds the documents that both this editor and another program changed */

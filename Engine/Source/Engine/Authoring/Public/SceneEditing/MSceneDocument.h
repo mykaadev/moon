@@ -27,6 +27,9 @@ public: // Functions
     /** Writes the objects that changed and removes the files of the deleted ones */
     TResult<int32> Save(bool bForce = false);
 
+    /** Writes them as Save does, right after CheckConflicts found nothing: it does not read the files again */
+    TResult<int32> SaveChecked();
+
     /** The sorted names of objects whose files changed outside; identical files are no conflict */
     [[nodiscard]] TArray<FString> GetConflicts();
 
