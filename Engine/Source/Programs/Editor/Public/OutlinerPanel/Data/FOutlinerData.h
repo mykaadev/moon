@@ -32,10 +32,10 @@ struct FOutlinerData final
     bool bShowIds = false;
 
     /** The numbers of the folded entities */
-    TArray<uint32> FoldedEntities;
+    TSet<uint32> FoldedEntities;
 
     /** The numbers of the prefab instances opened to show their parts; the others show as one line */
-    TArray<uint32> OpenPrefabs;
+    TSet<uint32> OpenPrefabs;
 
     /** The names of the folded folders */
     TArray<FString> FoldedFolders;

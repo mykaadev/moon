@@ -179,7 +179,7 @@ TResult<FString> FOutliner::RunMenuItem(FOutlinerData& Data, MEditor& Editor, co
         FOutlinerSteps::FoldAll(Data);
         break;
     case EOutlinerAction::UnfoldAll:
-        Data.FoldedEntities.SetNum(0);
+        Data.FoldedEntities.Clear();
         Data.FoldedFolders.SetNum(0);
         for (const FOutlinerRow& Row : Data.List.Rows)
         {

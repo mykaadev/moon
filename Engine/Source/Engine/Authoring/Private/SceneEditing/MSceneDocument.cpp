@@ -271,6 +271,11 @@ int32 MSceneDocument::GetUnsavedCount()
 bool MSceneDocument::IsUnsaved(MEntity Entity)
 {
     (void)GetUnsavedCount();
+    if (UnsavedIds.IsEmpty())
+    {
+        return false;
+    }
+
     // An entity inside an instance is saved in its root's object
     const MEntity Object = MPrefabLibrary::IsSavedAsObject(Entity) ? Entity : MPrefabLibrary::FindInstanceRoot(Entity);
     return Object.IsValid() && Object.GetId().IsValid() && UnsavedIds.Contains(Object.GetId().ToString());

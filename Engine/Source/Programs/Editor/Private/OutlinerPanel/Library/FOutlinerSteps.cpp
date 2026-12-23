@@ -159,8 +159,8 @@ int32 FOutlinerSteps::CountType(const FOutlinerList& List, FStringView Type)
 void FOutlinerSteps::FoldAll(FOutlinerData& Data)
 {
     // Every parent and every folder of a root, hidden folders too
-    Data.FoldedEntities.SetNum(0);
-    Data.OpenPrefabs.SetNum(0);
+    Data.FoldedEntities.Clear();
+    Data.OpenPrefabs.Clear();
     for (const FOutlinerRow& Row : Data.List.Rows)
     {
         if (Data.List.Children.Find(Row.Entity.GetNumber()) != nullptr)
@@ -184,12 +184,15 @@ bool FOutlinerSteps::IsFolded(const FOutlinerData& Data, MEntity Entity)
 
 void FOutlinerSteps::SetFolded(FOutlinerData& Data, MEntity Entity, bool bFolded)
 {
-    TArray<uint32>& List = IsInstanceRoot(Entity) ? Data.OpenPrefabs : Data.FoldedEntities;
-    const bool bListed = IsInstanceRoot(Entity) ? !bFolded : bFolded;
-    List.Remove(Entity.GetNumber());
-    if (bListed)
+    const bool bPrefab = IsInstanceRoot(Entity);
+    TSet<uint32>& Listed = bPrefab ? Data.OpenPrefabs : Data.FoldedEntities;
+    if (bFolded != bPrefab)
     {
-        List.Add(Entity.GetNumber());
+        Listed.Add(Entity.GetNumber());
+    }
+    else
+    {
+        Listed.Remove(Entity.GetNumber());
     }
 }
 
