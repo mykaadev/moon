@@ -64,7 +64,8 @@ FString FProjectBrowserText::GetBuildCommand(const FProjectBrowserData& Data, co
     TArray<FString> Arguments = MProjectBuildTask::GetBuildArguments(Data.EngineDirectory, Project.Directory, Data.Settings.BuildConfiguration);
     for (FString& Argument : Arguments)
     {
-        Argument = ShortenPath(Data, Argument);
+        // cmd.exe takes a / for the start of an option, and PowerShell reads both
+        Argument = ShortenPath(Data, Argument).Replace("/", "\\");
         if (Argument.Contains(" "))
         {
             // Without quotes, a shell cuts a folder at its first space
@@ -76,7 +77,9 @@ FString FProjectBrowserText::GetBuildCommand(const FProjectBrowserData& Data, co
 
 FString FProjectBrowserText::GetCreateCommand(const FProjectBrowserData& Data)
 {
-    const FString Launcher = ShortenPath(Data, FPath::Combine(Data.EngineDirectory, FString::Format("Binaries/{}/Launcher", Data.Settings.BuildConfiguration)));
+    // With \ for cmd.exe, as in the build command
+    const FString Program = FPath::Combine(Data.EngineDirectory, FString::Format("Binaries/{}/Launcher", Data.Settings.BuildConfiguration));
+    const FString Launcher = ShortenPath(Data, Program).Replace("/", "\\");
     const FStringView Template = Data.Templates.IsValidIndex(Data.SelectedTemplate) ? FStringView(Data.Templates[Data.SelectedTemplate].Name) : FStringView("Blank");
     const FString Name = Data.NewProjectName.IsEmpty() ? FString("MyGame") : Data.NewProjectName;
     return FString::Format("{} -NewProject={} \"-Location={}\" \"-Template={}\"", Launcher, Name, FPath::Normalize(Data.NewProjectFolder), Template);
