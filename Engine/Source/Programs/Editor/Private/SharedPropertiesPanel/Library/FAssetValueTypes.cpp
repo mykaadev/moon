@@ -83,12 +83,11 @@ TResult<FFileEdit> FAssetValueTypes::EditImport(const FAssetEntry& Entry, const 
     {
         FReflection::Copy(Property, Import.Values, Values.Values.Get());
     }
-    const FString Head = FAssetFile::WriteMeta(*Meta);
     FFileEdit Edit;
     Edit.Path = Entry.File;
     Edit.bHead = true;
     Edit.Before = *Before;
-    Edit.After = FString(Head.View().Left(Head.View().Find(FAssetFile::DataMark)));
+    Edit.After = FAssetFile::WriteMeta(*Meta);
     return Edit;
 }
 

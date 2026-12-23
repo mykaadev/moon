@@ -83,10 +83,7 @@ TResult<FString> FFileEdits::ChangeAssetHead(MTransactions& Transactions, MAsset
         TResult<FAssetMeta> Meta = FAssetFile::ParseMeta(Before, Assets.FindAsset(Asset)->File);
         ENGINE_RETURN_IF_ERROR(Meta);
         Edit(*Meta);
-
-        // Without the last line, the data mark. A name in the head may hold the mark's text too
-        const FString Head = FAssetFile::WriteMeta(*Meta);
-        return FString(Head.View().LeftChop(FAssetFile::DataMark.Len() + 1));
+        return FAssetFile::WriteMeta(*Meta);
     });
 }
 

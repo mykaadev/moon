@@ -170,7 +170,7 @@ TResult<FAssetMeta> FAssetFile::Create(FStringView Path, FStringView Type, FStri
 
 FString FAssetFile::MakeText(const FAssetMeta& Meta, FStringView Data)
 {
-    return WriteMeta(Meta) + FString(Data);
+    return FString::Format("{}{}\n{}", WriteMeta(Meta), DataMark, Data);
 }
 
 FString FAssetFile::WriteMeta(const FAssetMeta& Meta)
@@ -197,7 +197,6 @@ FString FAssetFile::WriteMeta(const FAssetMeta& Meta)
         Text += FTomlWriter::Table("Sprites");
         Text += Sprites;
     }
-    Text += FString::Format("{}\n", DataMark);
     return Text;
 }
 

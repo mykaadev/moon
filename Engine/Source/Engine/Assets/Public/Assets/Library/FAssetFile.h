@@ -54,7 +54,7 @@ public: // Functions
     /** The text of a whole asset file with Meta and Data */
     [[nodiscard]] static FString MakeText(const FAssetMeta& Meta, FStringView Data);
 
-    /** The head text of Meta, up to and with the line that starts the data */
+    /** The head text of Meta, before the line that starts the data */
     [[nodiscard]] static FString WriteMeta(const FAssetMeta& Meta);
 
     /** The asset file in Directory with the asset Id, for tools without a registry; empty when none */
