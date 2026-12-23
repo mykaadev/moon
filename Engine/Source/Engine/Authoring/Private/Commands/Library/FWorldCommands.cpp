@@ -1,5 +1,7 @@
 #include "Commands/Library/FWorldCommands.h"
 
+#include "Commands/Data/FNumberedName.h"
+#include "Commands/MFreeNames.h"
 #include "Commands/MWorldCommandRunner.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
@@ -210,21 +212,7 @@ TResult<void> FWorldCommands::CheckName(FStringView Name)
 
 FString FWorldCommands::MakeUniqueName(MWorld& World, FStringView Base)
 {
-    if (!World.FindEntity(Base).IsValid())
-    {
-        return FString(Base);
-    }
-
-    // The names once, as a search through the world for each number would take ever longer
-    TSet<FString> Names;
-    World.Each<FNameComponent>([&Names](MEntity, const FNameComponent& Name)
-    {
-        Names.Add(Name.Name);
-    });
-    return FindFreeName(Base, ' ', [&Names](FStringView Name)
-    {
-        return Names.Contains(FString(Name));
-    });
+    return World.FindEntity(Base).IsValid() ? MFreeNames(World).Take(Base) : FString(Base);
 }
 
 FString FWorldCommands::FindFreeName(
@@ -236,21 +224,10 @@ FString FWorldCommands::FindFreeName(
     }
 
     // A number at the end of the name counts on from there
-    int32 Digits = 0;
-    while (Digits < Base.Len() && FChar::IsDigit(Base[Base.Len() - 1 - Digits]))
+    const FNumberedName Parts(Base, Separator);
+    for (int32 Number = Parts.Number + 1;; ++Number)
     {
-        ++Digits;
-    }
-    FStringView Stem = Base;
-    int32 Number = 2;
-    if (Digits > 0 && Digits < Base.Len() && Base[Base.Len() - 1 - Digits] == Separator)
-    {
-        Number = static_cast<int32>(Base.Right(Digits).ToInt64().Get(1)) + 1;
-        Stem = Base.Left(Base.Len() - Digits - 1);
-    }
-    for (;; ++Number)
-    {
-        const FString Name = FString::Format("{}{}{}", Stem, Separator, Number);
+        const FString Name = FString::Format("{}{}{}", Parts.Stem, Separator, Number);
         if (!IsTaken(Name))
         {
             return Name;
@@ -260,9 +237,7 @@ FString FWorldCommands::FindFreeName(
 
 void FWorldCommands::GiveFreeName(MEntity Entity)
 {
-    const FString Base(Entity.GetName());
-    Entity.SetName("");
-    Entity.SetName(MakeUniqueName(*Entity.GetWorld(), Base));
+    MFreeNames(*Entity.GetWorld()).Rename(Entity);
 }
 
 TResult<void> FWorldCommands::CheckLimits(const FPropertyInfo& Property, const void* Value, FStringView Path)

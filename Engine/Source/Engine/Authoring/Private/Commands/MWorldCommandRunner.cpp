@@ -2,6 +2,7 @@
 
 #include "Commands/Library/FIdSearch.h"
 #include "Commands/Library/FAuthoringCommands.h"
+#include "Commands/MFreeNames.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "Prefabs/MPrefabLibrary.h"
@@ -129,9 +130,10 @@ TResult<FCommandResult> MWorldCommandRunner::Duplicate(const MCommandArguments& 
     ENGINE_RETURN_IF_ERROR(Sources);
     const TArray<MEntity> Roots = GetRoots(*Sources);
     TArray<MEntity> Copies;
+    MFreeNames Names(GetWorld());
     for (const MEntity Source : Roots)
     {
-        const TResult<MEntity> Copy = DuplicateOne(Source);
+        const TResult<MEntity> Copy = DuplicateOne(Source, Names);
         ENGINE_RETURN_IF_ERROR(Copy);
         Copies.Add(*Copy);
     }
@@ -155,7 +157,7 @@ void MWorldCommandRunner::SelectMade(TArrayView<const MEntity> Made) const
     }
 }
 
-TResult<MEntity> MWorldCommandRunner::DuplicateOne(MEntity Source) const
+TResult<MEntity> MWorldCommandRunner::DuplicateOne(MEntity Source, MFreeNames& Names) const
 {
     if (Source.HasComponent<FGeneratedComponent>())
     {
@@ -163,7 +165,6 @@ TResult<MEntity> MWorldCommandRunner::DuplicateOne(MEntity Source) const
             Source.GetName());
     }
     // The entities under it come too; an instance's root makes a whole new instance with the same values
-    const FString Name = FWorldCommands::MakeUniqueName(GetWorld(), Source.GetName());
     TArray<MEntity> Family;
     FWorldCommands::AddHierarchy(Source, Family);
     const TArray<MEntity> Objects = GetObjects(Family);
@@ -174,7 +175,7 @@ TResult<MEntity> MWorldCommandRunner::DuplicateOne(MEntity Source) const
         FWorldCommands::RecordCreated(GetTransactions(), Entity, Context.Prefabs);
     }
     const MEntity Copy = (*Made)[0];
-    Copy.SetName(Name);
+    Copy.SetName(Names.Take(Source.GetName()));
     Copy.SetParent(Source.GetParent());
     return Copy;
 }

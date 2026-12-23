@@ -2,6 +2,7 @@
 
 #include "Commands/Library/FAuthoringCommands.h"
 #include "Commands/Library/FIdSearch.h"
+#include "Commands/MFreeNames.h"
 #include "Commands/MPrefabCommandRunner.h"
 #include "Components/Data/Components.h"
 #include "Prefabs/MPrefabLibrary.h"
@@ -75,6 +76,7 @@ TResult<FCommandResult> MWorldCommandRunner::Paste(const MCommandArguments& Argu
     // The pasted roots go under --parent, or stay beside the originals, with names of their own
     TArray<MEntity> Roots;
     int32 Count = 0;
+    MFreeNames Names(GetWorld());
     for (const MEntity Entity : *Made)
     {
         Count += FWorldCommands::RecordCreated(GetTransactions(), Entity, Context.Prefabs);
@@ -83,7 +85,7 @@ TResult<FCommandResult> MWorldCommandRunner::Paste(const MCommandArguments& Argu
             continue;
         }
         Roots.Add(Entity);
-        FWorldCommands::GiveFreeName(Entity);
+        Names.Rename(Entity);
         if (Parent->IsValid())
         {
             Entity.SetParent(*Parent);

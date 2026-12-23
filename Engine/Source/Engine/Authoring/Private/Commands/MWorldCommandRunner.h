@@ -67,8 +67,8 @@ private: // Functions
     /** entity.duplicate */
     [[nodiscard]] TResult<FCommandResult> Duplicate(const MCommandArguments& Arguments);
 
-    /** A copy of Source and the entities under it, beside it, recorded as made in the open transaction */
-    [[nodiscard]] TResult<MEntity> DuplicateOne(MEntity Source) const;
+    /** A copy of Source and the entities under it, beside it, named by Names and recorded as made in the open transaction */
+    [[nodiscard]] TResult<MEntity> DuplicateOne(MEntity Source, class MFreeNames& Names) const;
 
     /** Selects the entities that a command made together, the last one primary */
     void SelectMade(TArrayView<const MEntity> Made) const;
