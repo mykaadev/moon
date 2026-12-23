@@ -241,11 +241,33 @@ TResult<void> FFileSystem::Replace(FStringView Source, FStringView Destination)
     return {};
 }
 
+/** Deletes a file, a link without what it leads to, or a folder with what is in it */
+static std::error_code DeleteAll(const std::filesystem::path& Path)
+{
+    // On Windows, std::filesystem::remove_all also empties the folders that links lead to
+    std::error_code Error;
+    std::filesystem::remove(Path, Error);
+    std::error_code Unknown;
+    if (!Error || FFolderListing::IsLink(Path) || !std::filesystem::is_directory(Path, Unknown))
+    {
+        return Error;
+    }
+    TArray<FFolderItem> Items;
+    Error = FFolderListing::List(Path, Items);
+    for (int32 Index = 0; !Error && Index < Items.Num(); ++Index)
+    {
+        Error = DeleteAll(FStdPathConversion::ToStdPath(Items[Index].Path));
+    }
+    if (!Error)
+    {
+        std::filesystem::remove(Path, Error);
+    }
+    return Error;
+}
+
 TResult<void> FFileSystem::DeleteDirectoryRecursively(FStringView Path)
 {
-    std::error_code Error;
-    std::filesystem::remove_all(FStdPathConversion::ToStdPath(Path), Error);
-    if (Error)
+    if (const std::error_code Error = DeleteAll(FStdPathConversion::ToStdPath(Path)); Error)
     {
         return MakeError("Cannot delete '{}': {}.", Path, Error.message());
     }

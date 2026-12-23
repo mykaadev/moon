@@ -4,7 +4,31 @@
 
 #if defined(_WIN32)
     #include <windows.h>
+
+/** True when Found is a link, and not another special file such as one that is only in the cloud */
+static bool IsLinkEntry(const WIN32_FIND_DATAW& Found)
+{
+    return (Found.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0
+        && (Found.dwReserved0 == IO_REPARSE_TAG_SYMLINK || Found.dwReserved0 == IO_REPARSE_TAG_MOUNT_POINT);
+}
 #endif
+
+bool FFolderListing::IsLink(const std::filesystem::path& Path)
+{
+#if defined(_WIN32)
+    WIN32_FIND_DATAW Found;
+    const HANDLE Search = FindFirstFileW(Path.c_str(), &Found);
+    if (Search == INVALID_HANDLE_VALUE)
+    {
+        return false;
+    }
+    FindClose(Search);
+    return IsLinkEntry(Found);
+#else
+    std::error_code Unknown;
+    return std::filesystem::is_symlink(Path, Unknown);
+#endif
+}
 
 std::error_code FFolderListing::List(const std::filesystem::path& Folder, TArray<FFolderItem>& OutItems)
 {
@@ -32,8 +56,7 @@ std::error_code FFolderListing::List(const std::filesystem::path& Folder, TArray
         FFolderItem Item;
         Item.Path = FStdPathConversion::FromStdPath(Folder / Name);
         Item.bFolder = (Found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
-        Item.bLink = (Found.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0
-            && (Found.dwReserved0 == IO_REPARSE_TAG_SYMLINK || Found.dwReserved0 == IO_REPARSE_TAG_MOUNT_POINT);
+        Item.bLink = IsLinkEntry(Found);
         if (!Item.bFolder)
         {
             const uint64 Ticks = (static_cast<uint64>(Found.ftLastWriteTime.dwHighDateTime) << 32) | Found.ftLastWriteTime.dwLowDateTime;

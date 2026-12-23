@@ -57,7 +57,7 @@ public: // Functions
     /** Moves the file Source over Destination in one step, replacing it when it exists */
     static TResult<void> Replace(FStringView Source, FStringView Destination);
 
-    /** Deletes a directory and everything in it. Succeeds when it does not exist */
+    /** Deletes a directory and everything in it, but not what its links lead to. Succeeds when it does not exist */
     static TResult<void> DeleteDirectoryRecursively(FStringView Path);
 
     /** Deletes a file. Succeeds when it does not exist */

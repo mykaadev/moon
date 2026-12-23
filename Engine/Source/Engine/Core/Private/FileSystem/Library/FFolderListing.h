@@ -30,6 +30,9 @@ public: // Functions
     /** Adds what is directly in Folder to OutItems, in any order, until an error */
     static std::error_code List(const std::filesystem::path& Folder, TArray<FFolderItem>& OutItems);
 
+    /** True when Path is a link to a file or folder */
+    [[nodiscard]] static bool IsLink(const std::filesystem::path& Path);
+
     /** The stamp of a file with a time and a size */
     [[nodiscard]] static uint64 MakeStamp(uint64 Ticks, uint64 Size) { return HashCombine(Ticks, Size); }
 };

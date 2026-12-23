@@ -147,10 +147,11 @@ TEST_CASE("FFileSystem lists a folder whose links lead elsewhere, nowhere or bac
     // A link back up ends too
     MakeLink(Folder, FPath::Combine(Folder, "Own/Up"));
     CHECK(FFileSystem::ListFiles(Folder, true).IsOk());
-    for (const FStringView Link : {"ToShared", "ToNothing", "Own/Up"})
-    {
-        CHECK(std::filesystem::remove(*FPath::Combine(Folder, Link)));
-    }
+
+    // The links go with the folder, and what they lead to stays
+    REQUIRE(FFileSystem::DeleteDirectoryRecursively(Folder).IsOk());
+    CHECK_FALSE(FFileSystem::Exists(Folder));
+    CHECK(FFileSystem::IsFile(FPath::Combine(Shared, "B.txt")));
 }
 
 TEST_CASE("FFileSystem reads many files on worker threads, each text or error in its place")
