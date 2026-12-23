@@ -209,6 +209,38 @@ TEST_CASE("At depth 0 the start piece is closed by the fallback, and a refusal l
     CHECK(FAssembly::Build(Set, "towers", FVector::Zero(), 0.0f, Limits, 8).Pieces.IsEmpty());
 }
 
+TEST_CASE("A socket tries its pool before the fallback, each in the order that the seed draws")
+{
+    FPieceSet Set;
+    for (const FStringView Name : {"start", "abc", "xyz"})
+    {
+        FPiecePool Pool;
+        Pool.Name = FString(Name);
+        Set.Pools.Add(Pool);
+    }
+    Set.Pools[1].Fallback = "xyz";
+    FAssemblyPiece Start = MakePiece("Start", FVector(-100.0f, -100.0f, 0.0f), FVector(100.0f, 100.0f, 300.0f));
+    Start.Sockets.Add(MakeSocket("end", "end", "abc", FVector(100.0f, 0.0f, 0.0f), 0.0f));
+    Set.Pools[0].Pieces.Add(Start);
+    for (const FStringView Name : {"A", "B", "C", "X", "Y", "Z"})
+    {
+        FAssemblyPiece Piece = MakePiece(Name, FVector(0.0f, -100.0f, 0.0f), FVector(200.0f, 100.0f, 300.0f));
+        Piece.Sockets.Add(MakeSocket("end", "", "", FVector::Zero(), 180.0f));
+        Set.Pools[Name < "X" ? 1 : 2].Pieces.Add(Piece);
+    }
+
+    // Refusing every piece shows them all. The order never changes, as every structure made from a seed would with it
+    FString Tried;
+    const FAssemblyAccept OnlyFirst = [&Tried](const FAssemblyPlacement& Placement, const FAssemblyPiece& Piece)
+    {
+        Tried.Append(Piece.Name);
+        return Placement.Parent == IndexNone;
+    };
+    const FAssemblyResult Result = FAssembly::Build(Set, "start", FVector::Zero(), 0.0f, FAssemblyLimits(), 2, OnlyFirst);
+    CHECK(Tried == "StartCABZYX");
+    CHECK(Result.OpenSockets.Num() == 1);
+}
+
 TEST_CASE("The items of placed pieces turn and move with their piece")
 {
     FPieceSet Set = MakeHalls();

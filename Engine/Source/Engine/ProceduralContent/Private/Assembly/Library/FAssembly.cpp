@@ -38,9 +38,6 @@ namespace
 
         /** The random key that weighted it; the largest goes first */
         float Key = 0.0f;
-
-        /** True when it comes from a fallback pool */
-        bool bFallback = false;
     };
 
     // A socket waiting for a piece
@@ -123,14 +120,14 @@ namespace
         return true;
     }
 
-    /** The pieces of Pool in a random order in which a heavier piece tends to come first; none of weight 0 */
-    void AddCandidates(const FPieceSet& Set, int32 Pool, bool bFallback, MRandomStream& Random, TArray<FCandidate>& Into)
+    /** The pieces of Pool, if there is one, in a random order in which a heavier piece tends to come first; none of weight 0 */
+    TArray<FCandidate> DrawCandidates(const FPieceSet& Set, int32 Pool, MRandomStream& Random)
     {
+        TArray<FCandidate> Pieces;
         if (Pool == IndexNone)
         {
-            return;
+            return Pieces;
         }
-        TArray<FCandidate> Pieces;
         const TArray<FAssemblyPiece>& All = Set.Pools[Pool].Pieces;
         for (int32 Index = 0; Index < All.Num(); ++Index)
         {
@@ -141,15 +138,11 @@ namespace
                 Candidate.Pool = Pool;
                 Candidate.Piece = Index;
                 Candidate.Key = FMath::Pow(FMath::Max(Random.Fraction(), 1.0e-7f), 1.0f / All[Index].Weight);
-                Candidate.bFallback = bFallback;
                 Pieces.Add(Candidate);
             }
         }
         Pieces.StableSort([](const FCandidate& A, const FCandidate& B) { return A.Key > B.Key; });
-        for (const FCandidate& Candidate : Pieces)
-        {
-            Into.Add(Candidate);
-        }
+        return Pieces;
     }
 
     /** The key of a piece in the counts of a structure */
@@ -220,9 +213,7 @@ FAssemblyResult FAssembly::Build(const FPieceSet& Set, FStringView StartPool, co
     };
 
     // The first piece
-    TArray<FCandidate> Firsts;
-    AddCandidates(Set, Start, false, Random, Firsts);
-    for (const FCandidate& Candidate : Firsts)
+    for (const FCandidate& Candidate : DrawCandidates(Set, Start, Random))
     {
         const FAssemblyPiece& Piece = Set.Pools[Candidate.Pool].Pieces[Candidate.Piece];
         FAssemblyPlacement First;
@@ -242,10 +233,6 @@ FAssemblyResult FAssembly::Build(const FPieceSet& Set, FStringView StartPool, co
     {
         const FOpen Open = Queue[Head];
         const FAssemblyPlacement Parent = Result.Pieces[Open.Placement];
-        if (Joined[Open.Placement][Open.Socket] != 0)
-        {
-            continue;
-        }
         const FAssemblySocket& Socket = GetPiece(Set, Parent).Sockets[Open.Socket];
         const int32 Pool = Set.FindPool(Socket.Pool);
         if (Pool == IndexNone)
@@ -261,12 +248,8 @@ FAssemblyResult FAssembly::Build(const FPieceSet& Set, FStringView StartPool, co
         {
             Missing.AddUnique(Set.Pools[Pool].Fallback);
         }
-        TArray<FCandidate> Candidates;
-        if (!bAtEdge)
-        {
-            AddCandidates(Set, Pool, false, Random, Candidates);
-        }
-        AddCandidates(Set, Fallback, true, Random, Candidates);
+        TArray<FCandidate> Candidates = DrawCandidates(Set, bAtEdge ? IndexNone : Pool, Random);
+        Candidates.Append(DrawCandidates(Set, Fallback, Random));
 
         FVector SocketLocation;
         float SocketYaw = 0.0f;
