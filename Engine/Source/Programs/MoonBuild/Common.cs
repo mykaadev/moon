@@ -52,16 +52,17 @@ static class Files
     /** Makes the folder To hold the same files as From but not those in Skipped, and no others */
     public static void Mirror(string From, string To, HashSet<string>? Skipped = null)
     {
-        HashSet<string> Kept = [];
-        foreach (string Name in Find(From).Where(Each => Skipped == null || !Skipped.Contains(Each)))
-        {
-            string Place = To + Name[From.Length..];
-            Kept.Add(Place);
-            Copy(Name, Place);
-        }
+        List<string> Wanted = [.. Find(From).Where(Each => Skipped == null || !Skipped.Contains(Each))];
+        HashSet<string> Kept = [.. Wanted.Select(Each => To + Each[From.Length..])];
+
+        // Windows takes rock.asset and Rock.asset for one file, so an old name goes before the new one comes
         foreach (string Name in Find(To).Where(Each => !Kept.Contains(Each)))
         {
             File.Delete(Name);
+        }
+        foreach (string Name in Wanted)
+        {
+            Copy(Name, To + Name[From.Length..]);
         }
     }
 

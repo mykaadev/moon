@@ -12,7 +12,7 @@ static class ToolCheck
         Directory.CreateDirectory(Folder);
         try
         {
-            return [.. CheckReplace(Folder)];
+            return [.. CheckReplace(Folder), .. CheckMirror(Folder)];
         }
         finally
         {
@@ -60,6 +60,35 @@ static class ToolCheck
         {
             Wrong.Add("A build leaves older programs behind that no longer run.");
         }
+        return Wrong;
+    }
+
+    /** A copied folder follows its original, also when only upper and lower case of a name change */
+    static List<string> CheckMirror(string Folder)
+    {
+        string From = $"{Folder}/Content", To = $"{Folder}/Share/Content";
+        List<string> Wrong = [];
+        void Check(params string[] Expected)
+        {
+            Files.Mirror(From, To);
+            string[] Found = [.. Files.Find(To).Select(Each => Each[(To.Length + 1)..])];
+
+            // A folder that is there already keeps its name, which Windows reads as the same
+            if (!Found.SequenceEqual(Expected, StringComparer.OrdinalIgnoreCase))
+            {
+                Wrong.Add($"The copy of a folder with {string.Join(", ", Expected)} has {(Found.Length == 0 ? "nothing" : string.Join(", ", Found))}.");
+            }
+        }
+        Files.WriteIfChanged($"{From}/meshes/rock.asset", "Rock");
+        Files.WriteIfChanged($"{From}/meshes/tree.asset", "Tree");
+        Check("meshes/rock.asset", "meshes/tree.asset");
+        File.Move($"{From}/meshes/rock.asset", $"{From}/meshes/Rock.asset");
+        Check("meshes/Rock.asset", "meshes/tree.asset");
+        Directory.Move($"{From}/meshes", $"{From}/Moved");
+        Directory.Move($"{From}/Moved", $"{From}/Meshes");
+        Check("Meshes/Rock.asset", "Meshes/tree.asset");
+        File.Delete($"{From}/Meshes/tree.asset");
+        Check("Meshes/Rock.asset");
         return Wrong;
     }
 }
