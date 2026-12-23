@@ -198,20 +198,19 @@ public: // Functions
     static void ReadAny(const FKindInfo& Kind, FAnyValue& Value, const FTomlNode& Node, FStringView Key, TArray<FString>* OutUnknownKeys)
     {
         Value.Reset();
-        const FString Text = WriteKept(Node);
         const TOptional<FString> TypeName = Node[FKindEntry::TypeKey].GetString();
         if (!TypeName.IsSet())
         {
             if (!Node.IsTable() || !Node.GetKeys().IsEmpty())
             {
-                Value.Keep(Text, "needs a table with a Type in quotes, such as { Type = \"Name\" }");
+                Value.Keep(WriteKept(Node), "needs a table with a Type in quotes, such as { Type = \"Name\" }");
             }
             return;
         }
         const FKindEntry* const Entry = Kind.Find(*TypeName);
         if (Entry == nullptr)
         {
-            Value.Keep(Text, FString::Format("names the type '{}', which {} does not have", *TypeName, Kind.GetBase().DisplayName));
+            Value.Keep(WriteKept(Node), FString::Format("names the type '{}', which {} does not have", *TypeName, Kind.GetBase().DisplayName));
             return;
         }
 
@@ -222,7 +221,7 @@ public: // Functions
         if (const TResult<void> Read = ReadProperties(Struct, Value.GetAddress(), Node, "", &Unknown); Read.IsError())
         {
             Value.Reset();
-            Value.Keep(Text, FString::Format("cannot read its {}: {}", Struct.DisplayName, Read.GetError().Message.LeftChop(1)));
+            Value.Keep(WriteKept(Node), FString::Format("cannot read its {}: {}", Struct.DisplayName, Read.GetError().Message.LeftChop(1)));
             return;
         }
         TArray<FString> Kept;
@@ -458,11 +457,21 @@ FString FPropertyText::WriteAny(const FKindInfo& Kind, const FAnyValue& Value, b
     return FString::Format("{{ {} }}", FString::Join(Values, ", "));
 }
 
+/** True for a value of a chosen type, which alone can have a problem, and for one that may have such a value inside */
+static bool CanHaveProblems(EPropertyType Type)
+{
+    return Type == EPropertyType::Struct || Type == EPropertyType::List || Type == EPropertyType::AnyOf;
+}
+
 TArray<FPropertyProblem> FPropertyText::FindProblems(const FStructInfo& Struct, const void* Object, FStringView Path)
 {
     TArray<FPropertyProblem> Problems;
     for (const FPropertyInfo& Property : Struct.Properties)
     {
+        if (!CanHaveProblems(Property.Type))
+        {
+            continue;
+        }
         const FString Key = Path.IsEmpty() ? Property.Name : FString::Format("{}.{}", Path, Property.Name);
         Problems.Append(FindProblems(Property, Property.GetAddress(const_cast<void*>(Object)), Key));
     }
@@ -478,7 +487,8 @@ TArray<FPropertyProblem> FPropertyText::FindProblems(const FPropertyInfo& Proper
     }
     else if (Property.Type == EPropertyType::List)
     {
-        for (int32 Index = 0; Index < Property.List->GetNum(Value); ++Index)
+        const int32 Count = CanHaveProblems(Property.List->Element.Type) ? Property.List->GetNum(Value) : 0;
+        for (int32 Index = 0; Index < Count; ++Index)
         {
             const void* const Element = Property.List->GetElement(const_cast<void*>(Value), Index);
             Problems.Append(FindProblems(Property.List->Element, Element, FString::Format("{}[{}]", Path, Index)));

@@ -39,8 +39,8 @@ private:
     /** Makes the entity of an object with Header and Id; a whole instance if possible */
     [[nodiscard]] static MEntity MakeEntity(MWorld& World, const struct FSceneObjectHeader& Header, FEntityId Id, MPrefabLibrary* Prefabs, bool& bOutInstance);
 
-    /** Reads the component tables under Prefix of Object into Entity, adding missing ones */
-    [[nodiscard]] static TResult<void> ReadComponents(MEntity Entity, const MComponentRegistry& Types, FStringView Object, FStringView Prefix);
+    /** Reads the tables of Components into Entity, adding missing ones; Name says which table it is in an error */
+    [[nodiscard]] static TResult<void> ReadComponents(MEntity Entity, const MComponentRegistry& Types, const class FTomlNode& Components, FStringView Name);
 
     /** The values of Object that Kept gives and Written lacks, as "Key = value" lines */
     [[nodiscard]] static FString WriteKeptValues(const struct FStructInfo& Struct, const void* Object, const class FTomlNode& Kept, const class FTomlNode& Written, FStringView Prefix);
@@ -51,6 +51,6 @@ private:
     /** The entity at Path of the instance whose root is Root, or an invalid handle */
     [[nodiscard]] static MEntity FindMember(MEntity Root, FStringView Path);
 
-    /** Reads Object's Overrides tables into the instance rooted at Root */
-    [[nodiscard]] static TResult<void> ReadOverrides(MEntity Root, const MComponentRegistry& Types, FStringView Object);
+    /** Reads the tables of Overrides into the instance rooted at Root, which keeps the whole text Object when an entity is missing */
+    [[nodiscard]] static TResult<void> ReadOverrides(MEntity Root, const MComponentRegistry& Types, const class FTomlNode& Overrides, FStringView Object);
 };

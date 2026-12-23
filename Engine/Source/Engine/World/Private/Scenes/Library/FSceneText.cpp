@@ -169,8 +169,18 @@ FString FSceneText::WriteTableValues(const FTomlNode& Table, FStringView Prefix,
 
 TResult<MEntity> FSceneText::ReadObject(MWorld& World, const MComponentRegistry& Types, FStringView Object, MPrefabLibrary* Prefabs, FString& OutParent)
 {
+    const TResult<FTomlNode> Document = FTomlNode::Parse(Object);
+    if (Document.IsError())
+    {
+        return MakeError("An object cannot be read: The text is not TOML: {}", Document.GetError().Message);
+    }
+    const FTomlNode HeaderTable = (*Document)["Object"];
+    if (!HeaderTable.IsTable())
+    {
+        return MakeError("An object cannot be read: There is no table [Object].");
+    }
     FSceneObjectHeader Header;
-    if (const TResult<void> Read = FPropertyText::Read(FReflection::GetStruct<FSceneObjectHeader>(), &Header, Object, "Object"); Read.IsError())
+    if (const TResult<void> Read = FPropertyText::Read(FReflection::GetStruct<FSceneObjectHeader>(), &Header, HeaderTable); Read.IsError())
     {
         return MakeError("An object cannot be read: {}", Read.GetError().Message);
     }
@@ -191,10 +201,10 @@ TResult<MEntity> FSceneText::ReadObject(MWorld& World, const MComponentRegistry&
     const MEntity Entity = MakeEntity(World, Header, Id.GetValue(), Prefabs, bInstance);
     Entity.SetFolder(Header.Folder);
     Entity.SetActive(Header.bActive);
-    ENGINE_RETURN_IF_ERROR(ReadComponents(Entity, Types, Object, "Components"));
+    ENGINE_RETURN_IF_ERROR(ReadComponents(Entity, Types, (*Document)["Components"], "Components"));
     if (bInstance)
     {
-        ENGINE_RETURN_IF_ERROR(ReadOverrides(Entity, Types, Object));
+        ENGINE_RETURN_IF_ERROR(ReadOverrides(Entity, Types, (*Document)["Overrides"], Object));
     }
     else if (Prefabs != nullptr && Entity.HasComponent<FPrefabLinkComponent>())
     {
@@ -235,12 +245,19 @@ MEntity FSceneText::MakeEntity(MWorld& World, const FSceneObjectHeader& Header, 
     return Entity;
 }
 
-TResult<void> FSceneText::ReadComponents(MEntity Entity, const MComponentRegistry& Types, FStringView Object, FStringView Prefix)
+TResult<void> FSceneText::ReadComponents(MEntity Entity, const MComponentRegistry& Types, const FTomlNode& Components, FStringView Name)
 {
-    const TResult<TArray<FString>> Keys = FPropertyText::GetTableNames(Object, Prefix);
-    ENGINE_RETURN_IF_ERROR(Keys);
-    for (const FString& Key : *Keys)
+    if (Components.IsValid() && !Components.IsTable())
     {
+        return MakeError("{} must be a table.", Name);
+    }
+    for (const FString& Key : Components.GetKeys())
+    {
+        const FTomlNode Table = Components[Key];
+        if (!Table.IsTable())
+        {
+            continue;
+        }
         const TOptional<FComponentPart> Part = Types.FindOrAddPart(Entity, Key);
         if (!Part.IsSet())
         {
@@ -248,7 +265,7 @@ TResult<void> FSceneText::ReadComponents(MEntity Entity, const MComponentRegistr
             continue;
         }
         TArray<FString> Unknown;
-        if (const TResult<void> Read = FPropertyText::Read(*Part->Type->Struct, Part->Object, Object, FString::Format("{}.{}", Prefix, Key), &Unknown); Read.IsError())
+        if (const TResult<void> Read = FPropertyText::Read(*Part->Type->Struct, Part->Object, Table, &Unknown); Read.IsError())
         {
             return MakeError("'{}' cannot read its {}: {}", Entity.GetName(), Key, Read.GetError().Message);
         }
@@ -266,12 +283,19 @@ TResult<void> FSceneText::ReadComponents(MEntity Entity, const MComponentRegistr
     return {};
 }
 
-TResult<void> FSceneText::ReadOverrides(MEntity Root, const MComponentRegistry& Types, FStringView Object)
+TResult<void> FSceneText::ReadOverrides(MEntity Root, const MComponentRegistry& Types, const FTomlNode& Overrides, FStringView Object)
 {
-    const TResult<TArray<FString>> Paths = FPropertyText::GetTableNames(Object, "Overrides");
-    ENGINE_RETURN_IF_ERROR(Paths);
-    for (const FString& Path : *Paths)
+    if (Overrides.IsValid() && !Overrides.IsTable())
     {
+        return MakeError("Overrides must be a table.");
+    }
+    for (const FString& Path : Overrides.GetKeys())
+    {
+        const FTomlNode Table = Overrides[Path];
+        if (!Table.IsTable())
+        {
+            continue;
+        }
         const MEntity Entity = FindMember(Root, Path);
         if (!Entity.IsValid())
         {
@@ -279,15 +303,14 @@ TResult<void> FSceneText::ReadOverrides(MEntity Root, const MComponentRegistry& 
             Root.FindOrAddComponent<FUnreadObjectComponent>().Object = FString(Object);
             continue;
         }
-        const FString Table = FString::Format("Overrides.{}", Path);
         FSceneOverrideHeader Header = MakeOverrideHeader(Entity);
-        if (const TResult<void> Read = FPropertyText::Read(FReflection::GetStruct<FSceneOverrideHeader>(), &Header, Object, Table); Read.IsError())
+        if (const TResult<void> Read = FPropertyText::Read(FReflection::GetStruct<FSceneOverrideHeader>(), &Header, Table); Read.IsError())
         {
             return MakeError("'{}' cannot read what it changes on {}: {}", Root.GetName(), Path, Read.GetError().Message);
         }
         Entity.SetName(Header.Name);
         Entity.SetActive(Header.bActive);
-        ENGINE_RETURN_IF_ERROR(ReadComponents(Entity, Types, Object, FString::Format("{}.Components", Table)));
+        ENGINE_RETURN_IF_ERROR(ReadComponents(Entity, Types, Table["Components"], FString::Format("Overrides.{}.Components", Path)));
     }
     return {};
 }
