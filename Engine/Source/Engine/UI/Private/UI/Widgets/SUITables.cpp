@@ -124,29 +124,8 @@ void SUI::TableRow(float Height)
 bool SUI::IsRowVisible()
 {
     const ImGuiTable* const Table = ImGui::GetCurrentTable();
-    if (Table == nullptr)
-    {
-        return true;
-    }
-    const float Top = Table->RowPosY1;
-    const float Bottom = Top + Table->RowMinHeight;
-    if (Top <= Table->InnerClipRect.Max.y && Bottom >= Table->InnerClipRect.Min.y)
-    {
-        return true;
-    }
-
-    // The keyboard only finds drawn rows: the one it is on, those beside it, those up to a page away, and any with Tab
-    const ImGuiContext& Context = *ImGui::GetCurrentContext();
-    ImGuiWindow* const Window = Table->InnerWindow;
-    if (Context.NavWindow != Window)
-    {
-        return false;
-    }
-    ImRect Keys = ImGui::WindowRectRelToAbs(Window, Window->NavRectRel[ImGuiNavLayer_Main]);
-    Keys.Add(Context.NavScoringRect);
-    Keys.Add(Context.NavScoringNoClipRect);
-    return (Context.NavMoveFlags & ImGuiNavMoveFlags_IsTabbing) != 0
-        || (Top <= Keys.Max.y + Table->RowMinHeight && Bottom >= Keys.Min.y - Table->RowMinHeight);
+    return Table == nullptr
+        || FUIImGui::IsRowNeeded(Table->RowPosY1, Table->RowPosY1 + Table->RowMinHeight, Table->InnerClipRect);
 }
 
 void SUI::TableColumn()

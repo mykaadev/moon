@@ -26,8 +26,8 @@ struct FHistoryRowView final
     /** True when it shows its command lines */
     bool bExpanded = false;
 
-    /** Its command lines */
-    TArray<FString> Commands;
+    /** Its command lines, which the transaction holds */
+    TArrayView<const FString> Commands;
 
     /** True when the line that marks where the world is now goes under it */
     bool bHereBelow = false;

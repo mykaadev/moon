@@ -3,6 +3,8 @@
 #include "UI/Data/FUIDrop.h"
 #include "UI/Library/FUIFonts.h"
 
+#include <imgui_internal.h>
+
 ImGuiStyle FUIImGui::ToStyle(const FUIStyle& Style, float Scale)
 {
     ImGuiStyle Target;
@@ -144,6 +146,28 @@ bool FUIImGui::TextField(const FString& Label, FStringView Hint, FString& Text, 
         Text = FString(Edit.Letters.GetData());
     }
     return bResult;
+}
+
+bool FUIImGui::IsRowNeeded(float Top, float Bottom, const ImRect& Clip)
+{
+    if (Top <= Clip.Max.y && Bottom >= Clip.Min.y)
+    {
+        return true;
+    }
+
+    // The keyboard only finds drawn rows: the one it is on, those beside it, those up to a page away, and any with Tab.
+    // A button that is held is where the keyboard is
+    const ImGuiContext& Context = *ImGui::GetCurrentContext();
+    ImGuiWindow* const Window = ImGui::GetCurrentWindow();
+    if (Context.NavWindow != Window)
+    {
+        return false;
+    }
+    ImRect Keys = ImGui::WindowRectRelToAbs(Window, Window->NavRectRel[ImGuiNavLayer_Main]);
+    Keys.Add(Context.NavScoringRect);
+    Keys.Add(Context.NavScoringNoClipRect);
+    const float Height = Bottom - Top;
+    return (Context.NavMoveFlags & ImGuiNavMoveFlags_IsTabbing) != 0 || (Top <= Keys.Max.y + Height && Bottom >= Keys.Min.y - Height);
 }
 
 FUIDrop FUIImGui::TakeDrop(FStringView Type, bool bHide)

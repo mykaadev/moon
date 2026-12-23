@@ -50,6 +50,9 @@ public: // Functions
     /** Style as ImGui's style, with every size multiplied by Scale */
     [[nodiscard]] static ImGuiStyle ToStyle(const FUIStyle& Style, float Scale);
 
+    /** True when a row of the current window, from Top to Bottom, has to be drawn: Clip shows it, or the keyboard or a held button needs it */
+    [[nodiscard]] static bool IsRowNeeded(float Top, float Bottom, const struct ImRect& Clip);
+
     /** Inside a begun drop target, takes what of type Type is dragged over it */
     [[nodiscard]] static struct FUIDrop TakeDrop(FStringView Type, bool bHide);
 

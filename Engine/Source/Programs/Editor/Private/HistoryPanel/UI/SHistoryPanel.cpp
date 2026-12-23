@@ -8,6 +8,7 @@
 #include "Profiling/Library/FTrace.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
+#include "UI/Widgets/SUILongList.h"
 
 SHistoryPanel::SHistoryPanel(MEditor& InEditor)
     : MEditorTool(InEditor), Editor(InEditor)
@@ -136,8 +137,14 @@ bool SHistoryPanel::DrawRow(const FHistoryRowView& Info, int32 Row)
     if (bExpanded)
     {
         SUI::Indent(60.0f);
+        const float LineHeight = SUI::GetLineHeight(EUIFont::MonoSmall);
         for (const FString& Command : Info.Commands)
         {
+            // A command with several lines is as tall as its text, so it is always drawn
+            if (!Command.Contains("\n") && SUILongList::SkipRow(LineHeight))
+            {
+                continue;
+            }
             SUI::TextInFont(Command, EUIFont::MonoSmall, EUITone::Muted);
         }
         if (Info.Commands.IsEmpty())
