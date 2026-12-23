@@ -21,7 +21,8 @@ TResult<TUniquePtr<MAssetRegistry>> MAssetRegistry::Create(
 
 MAssetRegistry::MAssetRegistry(
     FStringView InContentDirectory, const MAssetTypes& InAssetTypes, TArray<FModuleContent> InModuleContent)
-    : AssetTypes(InAssetTypes), ContentDirectory(InContentDirectory), ModuleContent(MoveTemp(InModuleContent))
+    : AssetTypes(InAssetTypes), ContentDirectory(InContentDirectory),
+      WatchedRoot(FString::Format("{}/", FPath::Normalize(InContentDirectory))), ModuleContent(MoveTemp(InModuleContent))
 {
 }
 
@@ -102,21 +103,25 @@ void MAssetRegistry::PollChanges(MJobSystem* Jobs)
         }
     }
 
-    // A file whose contents changed names the assets to load fresh; each path is found once, as many files can change together
-    if (!ChangedFiles.IsEmpty())
+    // An asset file whose contents changed names the asset to load fresh. The paths are listed once and only for such a file,
+    // as many files can change together and most are not asset files
+    TMap<FString, FAssetId> Files;
+    for (const FFileChange& Change : ChangedFiles)
     {
-        TMap<FString, FAssetId> Files;
-        for (const auto& [Id, Entry] : Entries)
+        if (Change.Change != EFileChange::Modified || !FAssetFile::IsAssetPath(Change.Path))
         {
-            Files.Add(FPath::Normalize(Entry.File), Id);
+            continue;
         }
-        for (const FFileChange& Change : ChangedFiles)
+        if (Files.IsEmpty())
         {
-            const FAssetId* const Id = Change.Change == EFileChange::Modified ? Files.Find(Change.Path) : nullptr;
-            if (Id != nullptr)
+            for (const auto& [Id, Entry] : Entries)
             {
-                NextChangedAssets.AddUnique(*Id);
+                Files.Add(FPath::Normalize(Entry.File), Id);
             }
+        }
+        if (const FAssetId* const Id = Files.Find(Change.Path))
+        {
+            NextChangedAssets.AddUnique(*Id);
         }
     }
     ChangedAssets = MoveTemp(NextChangedAssets);
@@ -150,13 +155,11 @@ TArray<FAssetId> MAssetRegistry::GetChangedAssets(uint64 Since) const
 FAssetId MAssetRegistry::FindOwner(FStringView Path) const
 {
     // Content/<asset id>/...: the first folder in Content names the asset
-    const FString File = FPath::Normalize(Path);
-    const FString Root = FString::Format("{}/", FPath::Normalize(ContentDirectory));
-    if (!File.StartsWith(Root, ECaseSensitivity::Insensitive))
+    if (!Path.StartsWith(WatchedRoot, ECaseSensitivity::Insensitive))
     {
         return FAssetId();
     }
-    const FStringView Inside = File.View().Mid(Root.Len());
+    const FStringView Inside = Path.Mid(WatchedRoot.Len());
     const int32 Slash = Inside.Find("/");
     const TOptional<FAssetId> Id = Slash == IndexNone ? TOptional<FAssetId>() : FAssetId::Parse(Inside.Left(Slash));
     return Id.IsSet() && Entries.Contains(*Id) ? *Id : FAssetId();

@@ -126,7 +126,7 @@ private:
     /** True when Wanted names the asset at Path, by name or path */
     [[nodiscard]] static bool IsNamedBy(FStringView Path, FStringView Wanted);
 
-    /** The project asset whose own folder, Content/<asset id>, holds Path; invalid when none does */
+    /** The project asset whose own folder, Content/<asset id>, holds Path, as the watcher gives it; invalid when none does */
     [[nodiscard]] FAssetId FindOwner(FStringView Path) const;
 
     /** True when the asset file Path names another id or type than the scan found */
@@ -141,6 +141,9 @@ private: // Variables
 
     /** The project's content folder */
     FString ContentDirectory;
+
+    /** What the paths of the watcher start with: the content folder, normalized, and a slash */
+    FString WatchedRoot;
 
     /** The Content folders of the modules */
     TArray<FModuleContent> ModuleContent;

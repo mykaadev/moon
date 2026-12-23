@@ -90,6 +90,62 @@ TEST_CASE("Whoever did not look for some polls still hears what changed since")
 }
 
 #if !ENGINE_BUILD_SHIPPING
+TEST_CASE("A changed file names the asset whose own folder holds it, and an asset file also itself")
+{
+    const MTemporaryDirectory Temporary;
+    const FAssetId Scene = FAssetId::New();
+    const FAssetId Inner = FAssetId::New();
+    const FAssetId Outer = FAssetId::New();
+    const FString InnerFile = FString::Format("{}/Rock.asset", Scene);
+    const FString EntityFile = FString::Format("{}/__Entities__/Rock.entity", Scene);
+    Temporary.WriteAsset("Scene.asset", "Scene", Scene);
+    Temporary.WriteAsset("Outer.asset", "Texture", Outer);
+    Temporary.WriteAsset(InnerFile, "Texture", Inner);
+    Temporary.WriteFile(EntityFile, "1");
+    Temporary.WriteFile("Notes.txt", "1");
+
+    // The folder is given with a part that a path of the watcher lacks
+    const FString Content = FString::Format("{}/{}/..", Temporary.GetPath(), Scene);
+    const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create(Content, FAssetsTestTypes::Get()).StealValue();
+    Registry->WatchFiles();
+    Registry->PollChanges();
+    const uint64 Scans = Registry->GetScanCount();
+
+    const auto CollectChanged = [&Registry](int32 Files)
+    {
+        TArray<FAssetId> Changed;
+        for (int32 Attempt = 0; Attempt < 100 && Files > 0; ++Attempt)
+        {
+            Registry->PollSoon();
+            Registry->PollChanges();
+            Files -= Registry->GetChangedFiles().Num();
+            for (const FAssetId Id : Registry->GetChangedAssets())
+            {
+                Changed.AddUnique(Id);
+            }
+            FSystem::Sleep(0.02);
+        }
+        CHECK(Files <= 0);
+        return Changed;
+    };
+    Temporary.WriteFile(EntityFile, "12345");
+    CHECK(CollectChanged(1) == TArray<FAssetId>({Scene}));
+    Temporary.WriteFile("Notes.txt", "12345");
+    CHECK(CollectChanged(1).IsEmpty());
+    Temporary.WriteAsset(InnerFile, "Texture", Inner, "other bytes");
+    const TArray<FAssetId> Both = CollectChanged(1);
+    CHECK(Both.Num() == 2);
+    CHECK(Both.Contains(Scene));
+    CHECK(Both.Contains(Inner));
+    Temporary.WriteFile(EntityFile, "1");
+    Temporary.WriteAsset("Outer.asset", "Texture", Outer, "other bytes");
+    const TArray<FAssetId> Mixed = CollectChanged(2);
+    CHECK(Mixed.Num() == 2);
+    CHECK(Mixed.Contains(Scene));
+    CHECK(Mixed.Contains(Outer));
+    CHECK(Registry->GetScanCount() == Scans);
+}
+
 TEST_CASE("An asset that a scan found before the watcher saw its file is named too")
 {
     const MTemporaryDirectory Temporary;
