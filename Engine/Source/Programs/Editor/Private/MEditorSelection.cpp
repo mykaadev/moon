@@ -9,6 +9,7 @@
 #include "UI/MUIContext.h"
 #include "ViewportPanel/Library/FViewport.h"
 #include "ViewportPanel/UI/SViewportPanel.h"
+#include "World/FScenePlane.h"
 
 MWorld& MEditor::GetShownWorld()
 {
@@ -34,7 +35,10 @@ MEntity MEditor::AddEntity(const FVector& Location)
 
 FVector MEditor::GetViewCenter() const
 {
-    return GetTool<SViewportPanel>().GetViewCenter();
+    // On the scene's 2D plane: the ground from above, and at the height that is seen in a side view
+    MWorld& World = IsPlaying() ? Application->GetWorld() : Documents[ActiveDocument]->GetWorld();
+    const FScenePlane Plane = FScenePlane::Of(World);
+    return Plane.FromPlane(Plane.ToPlane(GetTool<SViewportPanel>().GetViewCenter()));
 }
 
 MEntity MEditor::GetSelection() const

@@ -71,7 +71,7 @@ void FViewport::Stop(MEditor& Editor)
 
 FVector FViewport::GetViewCenter(const FViewportData& Data)
 {
-    return FVector(Data.GetPane().View.GetPose().Target.X, Data.GetPane().View.GetPose().Target.Y, 0.0f);
+    return Data.GetPane().View.GetPose().Target;
 }
 
 void FViewport::BeginFrame(FViewportData& Data, MEditor& Editor, FVector2 Size, float Density)

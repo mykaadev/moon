@@ -1,0 +1,17 @@
+# A new entity goes to the middle of the view, also in the height of a side-view scene
+scene.new --discard
+property.set --entity=World Settings --path=SceneSettings.Plane --value="Side"
+script.wait --frames=4
+view.plane
+# Looking through a flat camera puts the view at its place at once
+entity.create --name=Eye --location=[0, 300, 2000]
+component.add --entity=Eye --component=Camera
+property.set --entity=Eye --path=Camera.Projection --value="Orthographic"
+script.wait --frames=4
+view.pilot --entity=Eye
+entity.create --name=Placed
+script.expect --entity=Placed --path=Transform.Local.Location --value=[0.0, 300.0, 2000.0]
+# In a scene seen from above, new entities stay on the ground
+property.set --entity=World Settings --path=SceneSettings.Plane --value="TopDown"
+entity.create --name=Ground
+script.expect --entity=Ground --path=Transform.Local.Location --value=[0.0, 300.0, 0.0]

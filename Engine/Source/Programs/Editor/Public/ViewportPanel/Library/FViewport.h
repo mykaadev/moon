@@ -15,7 +15,7 @@ public: // Functions
     /** Removes the snaps' settings */
     static void Stop(class MEditor& Editor);
 
-    /** The world point at the middle of the view, on the ground */
+    /** The world point that the view looks at, in its middle */
     [[nodiscard]] static FVector GetViewCenter(const FViewportData& Data);
 
     /** Chooses the tool */
