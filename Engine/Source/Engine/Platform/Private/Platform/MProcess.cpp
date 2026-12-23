@@ -6,6 +6,10 @@
 
 #include <SDL3/SDL.h>
 
+#if defined(_WIN32)
+    #include <windows.h>
+#endif
+
 TResult<TUniquePtr<MProcess>> MProcess::Create(const FProcessDesc& Desc)
 {
     const TResult<SDL_Process*> Created = CreatePlatformProcess(Desc, true);
@@ -22,12 +26,20 @@ TResult<void> MProcess::Launch(const FProcessDesc& Desc)
 }
 
 MProcess::MProcess(SDL_Process& InProcess)
-    : Process(&InProcess)
+    : Process(&InProcess),
+      Job(MakeJob(InProcess))
 {
 }
 
 MProcess::~MProcess()
 {
+#if defined(_WIN32)
+    // The programs in the job run on without it
+    if (Job != nullptr)
+    {
+        CloseHandle(Job);
+    }
+#endif
     SDL_DestroyProcess(Process);
 }
 
@@ -69,7 +81,37 @@ TOptional<int32> MProcess::GetExitCode()
 
 void MProcess::Kill()
 {
+#if defined(_WIN32)
+    if (Job != nullptr && TerminateJobObject(Job, 1))
+    {
+        return;
+    }
+#endif
     SDL_KillProcess(Process, true);
+}
+
+void* MProcess::MakeJob([[maybe_unused]] SDL_Process& Started)
+{
+#if defined(_WIN32)
+    // SDL_KillProcess stops one program only: a killed cmd.exe leaves what it started. A job takes in every program that
+    // its programs start from now on; SDL cannot start a program paused, so one it starts at this very moment is missed
+    const Sint64 Id = SDL_GetNumberProperty(SDL_GetProcessProperties(&Started), SDL_PROP_PROCESS_PID_NUMBER, 0);
+    const HANDLE Program = OpenProcess(PROCESS_SET_QUOTA | PROCESS_TERMINATE, FALSE, static_cast<DWORD>(Id));
+    if (Program == nullptr)
+    {
+        return nullptr;
+    }
+    HANDLE NewJob = CreateJobObjectW(nullptr, nullptr);
+    if (NewJob != nullptr && !AssignProcessToJobObject(NewJob, Program))
+    {
+        CloseHandle(NewJob);
+        NewJob = nullptr;
+    }
+    CloseHandle(Program);
+    return NewJob;
+#else
+    return nullptr;
+#endif
 }
 
 FString MProcess::FindProgram(FStringView Name)

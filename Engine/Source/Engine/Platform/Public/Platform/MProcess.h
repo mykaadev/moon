@@ -13,7 +13,7 @@ public: // Functions
     /** Starts a program that runs on its own, with no output captured */
     static TResult<void> Launch(const FProcessDesc& Desc);
 
-    /** Stops tracking the program. Does not stop the program itself */
+    /** Stops tracking the program. Does not stop the program itself, nor those it started */
     ~MProcess();
 
     MProcess(const MProcess&) = delete;
@@ -25,12 +25,15 @@ public: // Functions
     /** The exit code once the program has finished; empty while it runs. Never waits */
     [[nodiscard]] TOptional<int32> GetExitCode();
 
-    /** Forces the program to stop */
+    /** Forces the program to stop; on Windows, the programs it started stop with it */
     void Kill();
 
 private:
     /** Constructor */
     explicit MProcess(struct SDL_Process& InProcess);
+
+    /** Puts a program that just started into a Windows job of its own; null when there is none */
+    [[nodiscard]] static void* MakeJob(struct SDL_Process& Started);
 
     /** The file of a program named without a folder; Windows alone does not find .cmd and .bat files */
     [[nodiscard]] static FString FindProgram(FStringView Name);
@@ -41,6 +44,9 @@ private:
 private: // Variables
     /** The platform process. This object owns the tracking handle and releases it */
     struct SDL_Process* Process = nullptr;
+
+    /** The Windows job with the program and all that it starts, or null */
+    void* Job = nullptr;
 
     /** The exit code, once the program has finished */
     TOptional<int32> ExitCode;
