@@ -19,7 +19,7 @@ private:
     /** True when the scene outlines something and its mask was drawn */
     [[nodiscard]] static bool IsDrawn(const FVulkanScenePass& Pass);
 
-    /** The sections of Instances to outline: those at full detail whose primitive's number Ids holds */
+    /** The sections of Instances to outline: those whose primitive's number Ids holds */
     [[nodiscard]] static TArray<int32> FindSections(const class MInstanceScene& Instances, TArrayView<const uint32> Ids);
 
     /** Records the draws of Sections into the bound mask as the outline Group, 0 for the full one */

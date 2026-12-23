@@ -30,7 +30,7 @@ void FAssetCommands::Register(MCommands& Commands, const FAuthoringCommandContex
         FCommandInput::MakeOptional("replace", "bool", "A file of the folder with the same name takes the new contents and "
             "keeps its id and settings; left out, the new one gets _2 after its name"),
         FCommandInput::MakeOptional("asset", "asset", "The asset that the file takes the place of, whatever its name"),
-        FCommandInput::MakeOptional("settings", "text", "How the new ones are imported, as in a .meta file, such as "
+        FCommandInput::MakeOptional("settings", "text", "How the new ones are imported, as at the top of an .asset file, such as "
             "Scale=0.01; left out, as their neighbors are"),
     };
     Import.CanRun = Context.CanEdit;
@@ -61,8 +61,7 @@ void FAssetCommands::Register(MCommands& Commands, const FAuthoringCommandContex
 
     FCommandDesc Rename("asset.rename", "Rename Asset");
     Rename.Category = "Asset";
-    Rename.Description = "Renames an asset's file, and its .meta file with it, so it keeps its id and every reference "
-        "to it.";
+    Rename.Description = "Renames an asset's file. It keeps its id, so every reference to it still leads there.";
     Rename.Inputs = {Asset, FCommandInput::MakeRequired("name", "text", "The new name, without the extension")};
     Rename.CanRun = Context.CanEdit;
     Rename.Run = MCommands::Bind(&FAssetFiles::Rename, Context);

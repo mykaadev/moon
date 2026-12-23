@@ -169,7 +169,7 @@ void FEditorScripts::RegisterExpect(MEditorTool& Tool, MEditor& Editor)
     Inputs.Add(FCommandInput::MakeOptional(
         "browsed", "asset", "An asset the Content Browser has selected, such as Meshes/CellCard"));
     Inputs.Add(FCommandInput::MakeOptional("asset", "asset", "An asset the project has, such as Meshes/CellCard"));
-    Inputs.Add(FCommandInput::MakeOptional("holds", "text", "With --asset: text that its file or its .meta has, such as bConsume = true"));
+    Inputs.Add(FCommandInput::MakeOptional("holds", "text", "With --asset: text that its file has, such as bConsume = true"));
     Inputs.Add(FCommandInput::MakeOptional(
         "document", "text", "The name of the scene or prefab in front, such as CrateStack"));
     Inputs.Add(FCommandInput::MakeOptional(

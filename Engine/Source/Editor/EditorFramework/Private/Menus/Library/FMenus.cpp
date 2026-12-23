@@ -122,7 +122,7 @@ void FMenus::AddPrefabs(TArray<FMenuItem>& Items, MEditorContext& Editor, FStrin
     }
     if (Count == 0)
     {
-        Items.Add(Unavailable("No prefabs yet", "Make one with Prefab \xE2\x86\x92 Make Prefab from This on an entity"));
+        Items.Add(Unavailable("No prefabs yet", "Make one with Prefab \xE2\x86\x92 Make Prefab on an entity"));
     }
 }
 

@@ -40,7 +40,7 @@ struct FAssetViewerData final
     /** The size of the mesh the view was fitted to, in centimeters; zero before it loaded */
     FVector FramedSize;
 
-    /** What the shown asset's .meta file says, with how a mesh or a texture is imported */
+    /** What the head of the shown asset's file says, with how a mesh or a texture is imported */
     FAssetMeta Meta;
 
     /** True while Meta has a change that the file does not have yet, such as while a value is dragged */

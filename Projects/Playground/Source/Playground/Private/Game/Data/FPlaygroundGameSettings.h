@@ -5,7 +5,7 @@
 #include "GameUI/FGameUIAssetTypes.h"
 #include "Reflection/PropertyMarkers.h"
 
-// What the game needs from the content, in Content/Settings/Playground.toml
+// What the game needs from the content, in Content/Settings/Playground.asset
 struct FPlaygroundGameSettings final
 {
     /** The screen with the coins, the time and the hints */

@@ -57,7 +57,7 @@ public: // Functions
     /** The behavior with the serial number Serial while it is on its entity, or null */
     [[nodiscard]] MBehavior* FindBehavior(uint64 Serial) const;
 
-    /** Adds the scene subsystem SubsystemType to Group, or returns the one already there */
+    /** Adds the world subsystem SubsystemType to Group, or returns the one already there */
     template <typename SubsystemType, typename... ArgumentTypes>
     SubsystemType& AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments);
 
@@ -368,13 +368,13 @@ private: // Variables
     /** The world's hookups to the registry's signals; after it, so they let go before it ends */
     TArray<entt::scoped_connection> Connections;
 
-    /** The started scene subsystems, in run order: by Order, then in the order they were added */
+    /** The started world subsystems, in run order: by Order, then in the order they were added */
     TArray<FSubsystemEntry> Subsystems;
 
-    /** The scene subsystems made since the last start, which join before the next tick group */
+    /** The world subsystems made since the last start, which join before the next tick group */
     TArray<FSubsystemEntry> NewSubsystems;
 
-    /** Every scene subsystem in the order it was initialized, so they deinitialize in reverse */
+    /** Every world subsystem in the order it was initialized, so they deinitialize in reverse */
     TArray<MSubsystem*> InitializeOrder;
 
     /** The registered subsystems the world makes when a component they are used with is first added */

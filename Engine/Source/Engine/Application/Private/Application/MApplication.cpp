@@ -37,19 +37,6 @@
 
 static constexpr FLogCategory LogApplication = FLogCategory("Application");
 
-#if defined(__SANITIZE_ADDRESS__)
-// Ignores only leaks shown as "<unknown module>", which graphics drivers free at exit
-extern "C" const char* __lsan_default_suppressions()
-{
-    return "leak:<unknown module>\n";
-}
-
-extern "C" const char* __lsan_default_options()
-{
-    return "print_suppressions=0";
-}
-#endif
-
 TResult<TUniquePtr<MApplication>> MApplication::Create(const FApplicationDesc& Desc)
 {
     // From here on, an early return is safe: the destructor releases what exists

@@ -93,7 +93,7 @@ void SProjectBrowser::DrawNewProjectName(FProjectBrowserData& Data, const TResul
     {
         SUI::Icon(EUIIcon::Check, EUITone::Ok);
         SUI::SameLine(6.0f);
-        SUI::TextInFont(FString::Format("Becomes the folder, module, executable and the class M{}Game.", Data.NewProjectName), EUIFont::Small, EUITone::Ok);
+        SUI::TextInFont("Becomes the name of the folder and of the programs.", EUIFont::Small, EUITone::Ok);
     }
     SUI::Space(4.0f);
 }

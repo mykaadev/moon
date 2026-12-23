@@ -306,7 +306,7 @@ void SProjectBrowser::DrawConfiguration(FProjectBrowserData& Data)
     // The configuration takes the whole width, without a label
     int32 Configuration = FProjectBrowser::GetConfiguration(Data);
     static constexpr FStringView ConfigurationTips[] = {
-        "Debug\nSlow, but catches memory bugs.",
+        "Debug\nSlow, but a debugger can follow each line.",
         "Development\nFast, with checks and the debug tools.",
         "Shipping\nWhat players get: no debug tools and no checks.",
     };

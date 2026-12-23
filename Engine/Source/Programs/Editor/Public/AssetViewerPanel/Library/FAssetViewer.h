@@ -26,7 +26,7 @@ public: // Functions
     /** Reads how the shown asset is imported into Data */
     static void ReadImport(FAssetViewerData& Data, class MEditor& Editor);
 
-    /** Writes Data.Meta's import settings into the shown asset's .meta file as an undoable change */
+    /** Writes Data.Meta's import settings into the head of the shown asset's file as an undoable change */
     [[nodiscard]] static TResult<FString> SaveImport(FAssetViewerData& Data, class MEditor& Editor);
 
     /** What looks wrong with the shown mesh's size and how to fix it */

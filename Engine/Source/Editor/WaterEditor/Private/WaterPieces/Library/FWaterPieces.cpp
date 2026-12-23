@@ -70,7 +70,7 @@ void FWaterPieces::RegisterPieces(MTerrainPieces& Pieces)
         "A lake whose shore you draw point by point. It digs its own bed", FillLake, 400.0f, true,
         false);
     Add("Ocean", "M 2 7 C 5 3 7 11 12 7 C 17 3 19 11 22 7 M 2 13 C 5 9 7 17 12 13 C 17 9 19 17 22 13 M 2 19 C 5 15 7 23 12 19 C 17 15 19 23 22 19",
-        "Water in every direction, as high as where you click", FillOcean, 0.0f, false, false);
+        "Water for 10 km in every direction, as high as where you click", FillOcean, 0.0f, false, false);
     Add("Waterfall", "M 2 4 L 12 4 C 17 4 19 6 19 11 L 19 16 M 2 9 L 9 9 C 13 9 14 10 14 14 L 14 16 M 9 21 C 11 18.5 13 22.5 15.5 20.5 C 18 18.5 20 22.5 22 20.5",
         "Water that falls off the edge where you click, down the slope", FillWaterfall,
         0.0f, false, true);

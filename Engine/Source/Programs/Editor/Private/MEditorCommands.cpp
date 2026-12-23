@@ -88,7 +88,7 @@ void MEditor::RegisterEditCommands()
 
     FCommandDesc BarCommand("bar.open", "Search or Run");
     BarCommand.Category = "Edit";
-    BarCommand.Description = "Opens the command bar, which finds assets, commands, settings, panels and entities. Backtick opens it too.";
+    BarCommand.Description = "Opens the command bar, which finds assets, commands, settings, panels and entities.";
     BarCommand.Inputs.Add(FCommandInput::MakeOptional("search", "text", "What to search for, such as \"@Crate\""));
     BarCommand.Run = [this](const MCommandArguments& Arguments)
     {

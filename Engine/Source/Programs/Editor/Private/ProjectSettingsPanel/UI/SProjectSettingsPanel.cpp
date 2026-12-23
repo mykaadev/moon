@@ -381,7 +381,7 @@ void SProjectSettingsPanel::DrawProjectFile(bool bGeneral)
         SUI::Tooltip("Startup Scene\nThe scene the game starts in, and the editor opens; File \xE2\x86\x92 Set as Startup Scene picks the open one.");
         DrawProjectAsset("StartupScene", EProjectField::StartupScene, File.StartupScene, EUIIcon::Map);
         SUI::Property("Input Actions");
-        SUI::Tooltip("Input Actions\nThe .input file with the player's actions, which are there when the game starts.");
+        SUI::Tooltip("Input Actions\nThe input file with the player's actions, which are there when the game starts.");
         DrawProjectAsset("InputActions", EProjectField::InputActions, File.InputActions, EUIIcon::File);
         SUI::Property("Game Settings");
         SUI::Tooltip("Game Settings\nThe data file of the game's settings, which the game reads when it starts; edited below.");

@@ -1,5 +1,5 @@
 @echo off
-rem Builds the engine, the editor and the Launcher; the first build also gets the tools, about 600 MB
+rem Builds the engine, the editor and the Launcher; the first build also gets the tools and libraries, about 750 MB
 rem
 rem   Engine\BuildEngine.bat [Debug|Development|Shipping]
 rem

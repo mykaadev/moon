@@ -204,7 +204,7 @@ void FVulkanMeshPass::RecordPass(FVulkanScenePass& Pass, const FCullConstants& C
 
 void FVulkanMeshPass::RecordSky(FVulkanScenePass& Pass)
 {
-    // Last, so that the sky is worked out only where no mesh is, and the stars over it
+    // After the meshes, so that the sky is worked out only where no mesh is, and the stars over it
     const VkCommandBuffer Commands = Pass.Commands;
     const FVulkanSceneImages& Images = *Pass.Images;
     const FGpuAccess Drawn[] = {

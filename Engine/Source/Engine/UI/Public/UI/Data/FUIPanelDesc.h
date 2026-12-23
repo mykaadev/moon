@@ -26,7 +26,7 @@ struct FUIPanelDesc final
     /** The title on the panel's tab */
     FString Title;
 
-    /** The group the panel is listed under in the Window menu, one of FUIPanelGroups */
+    /** The group the panel is listed under in the Window menu over a game, one of FUIPanelGroups; the editor's menu uses bMainSection */
     FName Group = FUIPanelGroups::General;
 
     /** True for a panel an editor lists in the Window menu's top section */

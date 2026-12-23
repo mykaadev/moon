@@ -84,7 +84,6 @@ TArray<int32> FVulkanOutline::FindSections(const MInstanceScene& Instances, TArr
         Wanted.Add(Id);
     }
 
-    // Only the full mesh: its simpler levels cover the same shape
     const TArrayView<const MInstanceScene::FPrimitive> Primitives = Instances.GetPrimitives();
     const TArrayView<const MInstanceScene::FSection> Sections = Instances.GetSections();
     for (int32 Index = 0; Index < Sections.Num(); ++Index)

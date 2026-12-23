@@ -28,7 +28,7 @@ void MPlayerControl::OnSetup()
     {
         FLog::Warning(LogPlayerControl,
             "The player cannot walk '{}': the project's input actions have no '{}'. Choose an input file that has it in "
-            "Project Settings.",
+            "Edit > Settings > Scenes & Startup.",
             GetEntity().GetName(), FGameplayActions::Move);
     }
 }

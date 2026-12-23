@@ -482,7 +482,7 @@ FBuildFailedView FMainWindow::GetBuildFailed(MEditor& Editor)
 FAboutView FMainWindow::GetAbout(MEditor& Editor)
 {
     FAboutView View;
-    View.Version = FString::Format("Version 0.1 \xC2\xB7 {}", GetBuildText());
+    View.Version = FString::Format("Version {} \xC2\xB7 {}", ENGINE_VERSION_TEXT, GetBuildText());
     View.Project = FString(Editor.GetProjectName());
     View.EngineFolder = FString(ENGINE_DIRECTORY);
     return View;

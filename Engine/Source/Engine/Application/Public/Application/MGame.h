@@ -8,7 +8,7 @@ class MGame : public MApplicationClient
 {
 };
 
-/** Creates the game. Each game project implements it exactly once, with IMPLEMENT_GAME */
+/** Creates the game. A project implements it at most once, with IMPLEMENT_GAME; without it, the engine's ready-made game runs */
 TUniquePtr<MGame> CreateGame();
 
 // Declares GameClass as the project's game; put it in one .cpp file of the project

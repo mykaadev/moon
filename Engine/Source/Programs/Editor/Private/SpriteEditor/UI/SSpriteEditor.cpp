@@ -271,7 +271,7 @@ void SSpriteEditor::DrawTable(FVector2 Size)
     }
     if (Data.Sheet.Pieces.IsEmpty())
     {
-        SUI::TextWrapped("Choose the size of a cell on the right and press Cut, or let Auto find each thing that is drawn.", EUITone::Faint);
+        SUI::TextWrapped("Choose the size of a cell on the right and click Slice Picture, or let Auto find each thing that is drawn.", EUITone::Faint);
         SUI::EndRegion();
         return;
     }

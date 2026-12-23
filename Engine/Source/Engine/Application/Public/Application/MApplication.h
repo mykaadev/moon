@@ -93,7 +93,7 @@ public: // Functions
     /** The game's world, stepped after the game's own callbacks */
     [[nodiscard]] MWorld& GetWorld() { return *GameWorld; }
 
-    /** The component types and scene subsystems that tools can show, edit and save */
+    /** The component types and world subsystems that tools can show, edit and save */
     [[nodiscard]] MComponentRegistry& GetComponentTypes() { return Registries.GetRegistry<MComponentRegistry>(); }
 
     /** Stops or resumes stepping the game's world and holds its sounds */

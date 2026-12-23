@@ -11,7 +11,8 @@ void FCodeEditor::Register(MSettings& Settings)
 {
     FSettingDesc EditorDesc;
     EditorDesc.Name = FString(EditorSetting);
-    EditorDesc.Description = "The program that opens code: Automatic takes the first of Rider, Visual Studio and VS Code that is installed";
+    EditorDesc.Description = "The program that opens code: Automatic opens a line in the first of Rider, Visual Studio and VS Code that is installed, and a project in the "
+        "program for .sln files, or else in VS Code";
     EditorDesc.Section = FString("Editor");
     EditorDesc.Options = {FString(Automatic), FString(Rider), FString(VisualStudio), FString(VsCode), FString(Command)};
     EditorDesc.bPreference = true;

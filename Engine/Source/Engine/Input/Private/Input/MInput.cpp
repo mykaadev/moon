@@ -67,7 +67,7 @@ TResult<void> MInput::RequireActions(TArrayView<const FStringView> Names) const
     {
         if (!FindAction(Name).IsValid())
         {
-            return MakeError("The input actions have no '{}'. Add it to the game's .input file.", Name);
+            return MakeError("The input actions have no '{}'. Add it to the game's input file.", Name);
         }
     }
     return {};

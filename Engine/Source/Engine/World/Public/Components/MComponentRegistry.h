@@ -57,7 +57,7 @@ public: // Functions
         Types.Add(Type);
     }
 
-    /** Adds scene subsystem SubsystemType, made in new worlds at once or with its first component */
+    /** Adds world subsystem SubsystemType, made in new worlds at once or with its first component */
     template <typename SubsystemType>
     void RegisterSubsystem(FSubsystemType Type)
     {
@@ -285,7 +285,7 @@ private: // Variables
     /** The types, in the order they were registered */
     TArray<FComponentType> Types;
 
-    /** The scene subsystems, in the order they were registered */
+    /** The world subsystems, in the order they were registered */
     TArray<FSubsystemType> SubsystemTypes;
 
     /** The structs of settings that data files hold, in the order they were registered */

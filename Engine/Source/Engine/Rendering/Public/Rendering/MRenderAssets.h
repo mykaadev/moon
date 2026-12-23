@@ -58,8 +58,6 @@ public: // Functions
     /** True while a worker is still reading a texture or a mesh */
     [[nodiscard]] bool IsLoading() const override;
 
-    /** The CPU data of meshes and height maps, shared by drawing, physics and tools */
-
     /** The index of every asset of the project */
     [[nodiscard]] const class MAssetRegistry& GetRegistry() const { return *Registry; }
 

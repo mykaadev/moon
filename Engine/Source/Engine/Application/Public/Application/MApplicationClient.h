@@ -15,7 +15,7 @@ public: // Functions
     /** Called zero or more times per frame, each call advancing FixedDeltaTime seconds */
     virtual void OnFixedUpdate(class MApplication& /*Application*/, float /*FixedDeltaTime*/) {}
 
-    /** Called once per frame, with the real seconds since the previous frame */
+    /** Called once per frame, with the seconds of the game since the previous frame, which p.TimeScale changes */
     virtual void OnUpdate(class MApplication& /*Application*/, float /*DeltaTime*/) {}
 
     /** Called once per frame before the world is drawn, for backdrops such as a starfield */

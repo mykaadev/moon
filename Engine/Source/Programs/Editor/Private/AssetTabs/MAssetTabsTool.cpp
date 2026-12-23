@@ -195,7 +195,7 @@ TResult<FCommandResult> MAssetTabsTool::RunPlay()
     }
     if (Found == nullptr)
     {
-        return MakeError("No sound is open: open one first, such as asset.view Sounds/Hit.wav.");
+        return MakeError("No sound is open: open one first, such as asset.view Sounds/Hit.");
     }
     ENGINE_RETURN_IF_ERROR(Found->Play());
     return FCommandResult(FString::Format("Playing {}.", MAssetRegistry::GetDisplayName(*Registry.FindAsset(Found->GetAsset()))));

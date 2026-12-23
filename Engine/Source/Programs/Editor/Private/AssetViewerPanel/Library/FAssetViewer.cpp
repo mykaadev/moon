@@ -124,7 +124,7 @@ void FAssetViewer::ReadImport(FAssetViewerData& Data, MEditor& Editor)
 
 TResult<FString> FAssetViewer::SaveImport(FAssetViewerData& Data, MEditor& Editor)
 {
-    // The .meta file is read again, so only the import settings change
+    // The head of the asset's file is read again, so only the import settings change
     Data.bImportChanged = false;
     const FString Title = GetTitle(Data, Editor);
     ENGINE_RETURN_IF_ERROR(FAssetMetaEdits::Change(Editor, Data.Asset, FString::Format("Import Settings of {}", Title), [&Data](FAssetMeta& Meta)

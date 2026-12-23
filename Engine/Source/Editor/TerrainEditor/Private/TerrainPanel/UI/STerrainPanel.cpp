@@ -296,7 +296,7 @@ FStringView STerrainPanel::GetDescription(ETerrainBrush Kind)
     case ETerrainBrush::Raise: return "Pushes the ground out";
     case ETerrainBrush::Lower: return "Pushes the ground in";
     case ETerrainBrush::Smooth: return "Evens out bumps";
-    case ETerrainBrush::Flatten: return "Makes the ground as high as where the stroke begins";
+    case ETerrainBrush::Flatten: return "Makes the ground as even as the slope where the stroke begins";
     case ETerrainBrush::Noise: return "Makes the ground rough";
     case ETerrainBrush::Erase: return "Takes back what brushes sculpted";
     case ETerrainBrush::Paint: return "Paints the surface that is chosen below";

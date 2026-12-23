@@ -9,5 +9,5 @@ Background = "#9DB8D9FF"
 Notes = "Every debug view mode in turn, half a second each, over 2500 crates with 250 sphere meshes among them, 100 of them bobbing: a look at each view and a measure of what each costs."
 
 [Components.ViewTour]
-Commands = ["show lighting", "show complexity", "show draws", "show instances", "show lod", "show mips", "show cascades", "show shadow.regions", "show moved", "show uploaded", "show occlusion", "show exposure", "show unlit", "show wireframe", "show lit"]
+Commands = ["show lighting", "show complexity", "show draws", "show instances", "show clusterlevels", "show mips", "show shadow.levels", "show shadow.updates", "show moved", "show uploaded", "show occlusion", "show exposure", "show unlit", "show wireframe", "show lit"]
 Seconds = 0.5

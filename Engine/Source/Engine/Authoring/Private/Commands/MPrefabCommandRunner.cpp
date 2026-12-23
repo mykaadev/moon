@@ -33,7 +33,7 @@ void MPrefabCommandRunner::RegisterCommands(MCommands& Commands, const TSharedPt
     FAuthoringCommands::RegisterEdit(Commands, MoveTemp(Place), Context,
         MCommands::Bind(Runner, &MPrefabCommandRunner::Place));
 
-    FCommandDesc Apply("prefab.apply", "Apply Overrides to Prefab");
+    FCommandDesc Apply("prefab.apply", "Apply to Prefab");
     Apply.Category = "Prefab";
     Apply.Description = "Writes an instance's values, or one of its properties, into its prefab; every "
         "other instance follows them where it did not change a value itself. Undo takes back the instances and the "

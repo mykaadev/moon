@@ -261,7 +261,7 @@ void FPropertiesSteps::AddListRows(TArray<FPropertyRowView>& Rows, FPropertyRowV
     Row.bChanged = !IsUnchanged(*Row.Struct, *Row.Property, Row.Object, Context.Base);
     Row.Text = FString::FormatCount(Count, "item", "items");
     Row.bFolds = Count > 0;
-    Row.ResetTooltip = FString(Context.Base != nullptr ? FStringView("Back to the prefab's list")
+    Row.ResetTooltip = FString(Context.Base != nullptr ? FStringView("Back to the list it is based on")
                                                        : FStringView("Back to the default list"));
     const FString ListPath = Row.Path;
     const FString ListId = Row.Id;
@@ -391,7 +391,7 @@ void FPropertiesSteps::AddValueRow(TArray<FPropertyRowView>& Rows, FPropertyRowV
 {
     const FPropertyInfo& Property = *Row.Property;
     Row.bChanged = !IsUnchanged(*Row.Struct, Property, Row.Object, Context.Base);
-    Row.ResetTooltip = FString(Context.Base != nullptr ? FStringView("Back to the prefab's value")
+    Row.ResetTooltip = FString(Context.Base != nullptr ? FStringView("Back to the value it is based on")
                                                        : FStringView("Back to the default value"));
     if (!Property.bEditable)
     {
@@ -437,7 +437,7 @@ void FPropertiesSteps::AddPropertyRows(TArray<FPropertyRowView>& Rows, FStringVi
     {
         Row.bOthersDiffer = Context.IsRevealedMixed && Context.IsRevealedMixed(Row.Path);
         Row.bChanged = !IsUnchanged(Struct, Property, Object, Context.Base);
-        Row.ResetTooltip = FString(Context.Base != nullptr ? FStringView("Back to the prefab's value")
+        Row.ResetTooltip = FString(Context.Base != nullptr ? FStringView("Back to the value it is based on")
                                                            : FStringView("Back to the default value"));
         AddAnyRows(Rows, MoveTemp(Row), MakeInnerContext(Property, Context), Depth);
     }

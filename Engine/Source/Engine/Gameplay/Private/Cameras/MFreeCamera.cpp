@@ -24,7 +24,7 @@ void MFreeCamera::OnSetup()
     {
         FLog::Warning(LogFreeCamera,
             "The Free Camera on '{}' stays still: the game's input has no FreeCameraMove, FreeCameraLift, FreeCameraLook "
-            "and FreeCameraFast actions. Add them to a FreeCamera context in the game's .input file.",
+            "and FreeCameraFast actions. Add them to a FreeCamera context in the game's input file.",
             GetEntity().GetName());
     }
 }
