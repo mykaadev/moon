@@ -68,28 +68,18 @@ TResult<FString> FInputEditor::Save(FInputEditorData& Data, MEditor& Editor, FSt
 {
     Data.bChanged = false;
     ShareType(Data);
-    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const FAssetEntry* const Entry = Registry.FindAsset(Data.Asset);
-    if (Entry == nullptr)
+    MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    const TResult<FString> Saved = FFileEdits::ChangeAsset(Editor.GetTransactions(), Registry, Title, Data.Asset, FInputAssetTypes::InputActions,
+        [&Data, &Registry](const FString&) -> TResult<FString>
     {
-        return MakeError("The asset is gone.");
-    }
-    const FString Name = MAssetRegistry::GetDisplayName(*Entry);
-    const FString After = FInputActionFile::Write(Data.Set, Data.Comment);
-    TResult<void> Saved = MAssetRegistry::CheckCanChange(*Entry);
-    if (const TResult<FInputActionSet> Checked = FInputActionFile::Parse(After, Name); Saved.IsOk() && Checked.IsError())
-    {
-        Saved = Checked.GetError();
-    }
-    if (Saved.IsOk())
-    {
-        Saved = FFileEdits::Change(Editor.GetTransactions(), Registry, Title, EChangeSource::Editor, *Entry, After);
-    }
+        const FString After = FInputActionFile::Write(Data.Set, Data.Comment);
+        ENGINE_RETURN_IF_ERROR(FInputActionFile::Parse(After, MAssetRegistry::GetDisplayName(*Registry.FindAsset(Data.Asset))));
+        return After;
+    });
 
     // What the file says counts, also after a change that failed
     Read(Data, Editor);
-    ENGINE_RETURN_IF_ERROR(Saved);
-    return FString::Format("Saved {}.", Name);
+    return Saved;
 }
 
 TResult<FString> FInputEditor::BeginFrame(FInputEditorData& Data, MEditor& Editor)

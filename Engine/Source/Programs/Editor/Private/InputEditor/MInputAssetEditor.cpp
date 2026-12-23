@@ -1,8 +1,6 @@
 #include "InputEditor/MInputAssetEditor.h"
 
-#include "Application/MApplication.h"
 #include "AssetEditors/UI/SAssetFields.h"
-#include "Assets/MAssetRegistry.h"
 #include "InputEditor/Library/FInputEditor.h"
 #include "InputEditor/UI/SInputEditor.h"
 #include "MEditor.h"
@@ -22,9 +20,7 @@ void MInputAssetEditor::Read()
 
 TResult<FString> MInputAssetEditor::Save()
 {
-    const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Data.Asset);
-    const FString Name = Entry != nullptr ? MAssetRegistry::GetDisplayName(*Entry) : FString("Input");
-    return FInputEditor::Save(Data, Editor, FString::Format("Change {}", Name));
+    return FInputEditor::Save(Data, Editor, "");
 }
 
 void MInputAssetEditor::DrawView(FVector2 Size)

@@ -65,14 +65,50 @@ TResult<void> FFileEdits::Write(const TArray<FFileEdit>& Edits, bool bBack, MJob
     return **Failed;
 }
 
-TResult<void> FFileEdits::Change(MTransactions& Transactions, const MAssetRegistry& Assets, FStringView Title, EChangeSource Source,
-    const FAssetEntry& Entry, FStringView After)
+TResult<FString> FFileEdits::ChangeAsset(MTransactions& Transactions, MAssetRegistry& Assets, FStringView Title, FAssetId Asset, FName Type,
+    const TFunction<TResult<FString>(const FString& Before)>& MakeText)
 {
-    const TResult<FString> Before = ReadPart(Entry.File, false);
+    return ChangePart(Transactions, Assets, Title, Asset, false, [&Assets, Asset, Type, &MakeText](const FString& Before) -> TResult<FString>
+    {
+        ENGINE_RETURN_IF_ERROR(Assets.FindFile(Asset, Type));
+        return MakeText(Before);
+    });
+}
+
+TResult<FString> FFileEdits::ChangeAssetHead(MTransactions& Transactions, MAssetRegistry& Assets, FStringView Title, FAssetId Asset,
+    const TFunction<void(FAssetMeta& Meta)>& Edit)
+{
+    return ChangePart(Transactions, Assets, Title, Asset, true, [&Assets, Asset, &Edit](const FString& Before) -> TResult<FString>
+    {
+        TResult<FAssetMeta> Meta = FAssetFile::ParseMeta(Before, Assets.FindAsset(Asset)->File);
+        ENGINE_RETURN_IF_ERROR(Meta);
+        Edit(*Meta);
+
+        // Without the last line, the data mark. A name in the head may hold the mark's text too
+        const FString Head = FAssetFile::WriteMeta(*Meta);
+        return FString(Head.View().LeftChop(FAssetFile::DataMark.Len() + 1));
+    });
+}
+
+TResult<FString> FFileEdits::ChangePart(MTransactions& Transactions, MAssetRegistry& Assets, FStringView Title, FAssetId Asset, bool bHead,
+    const TFunction<TResult<FString>(const FString& Before)>& MakeText)
+{
+    const FAssetEntry* const Entry = Assets.FindAsset(Asset);
+    if (Entry == nullptr)
+    {
+        return MakeError("The asset is gone.");
+    }
+    ENGINE_RETURN_IF_ERROR(MAssetRegistry::CheckCanChange(*Entry));
+    const TResult<FString> Before = ReadPart(Entry->File, bHead);
     ENGINE_RETURN_IF_ERROR(Before);
-    ENGINE_RETURN_IF_ERROR(WritePart(Entry.File, false, After));
-    Record(Transactions, Title, Source, {FFileEdit(Entry.File, *Before, FString(After), false, Entry.Id)}, &Assets);
-    return {};
+    const TResult<FString> After = MakeText(*Before);
+    ENGINE_RETURN_IF_ERROR(After);
+    ENGINE_RETURN_IF_ERROR(WritePart(Entry->File, bHead, *After));
+    const FString Name = MAssetRegistry::GetDisplayName(*Entry);
+    Record(Transactions, Title.IsEmpty() ? FString::Format("Change {}", Name) : FString(Title), EChangeSource::Editor,
+        {FFileEdit(Entry->File, *Before, *After, bHead, Asset)}, &Assets);
+    Assets.PollSoon();
+    return FString::Format("Saved {}.", Name);
 }
 
 void FFileEdits::Record(MTransactions& Transactions, FStringView Title, EChangeSource Source, TArray<FFileEdit> Edits,

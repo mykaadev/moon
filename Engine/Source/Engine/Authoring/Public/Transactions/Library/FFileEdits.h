@@ -18,9 +18,16 @@ public: // Functions
      */
     [[nodiscard]] static TResult<void> Write(const TArray<FFileEdit>& Edits, bool bBack, class MJobSystem* Jobs = nullptr);
 
-    /** Writes After as the data of Entry, an asset of Assets, as a change titled Title, which undo takes back */
-    [[nodiscard]] static TResult<void> Change(class MTransactions& Transactions, const class MAssetRegistry& Assets, FStringView Title,
-        EChangeSource Source, const struct FAssetEntry& Entry, FStringView After);
+    /**
+     * Gives Asset, of the type Type, the data that MakeText makes of its data now, as a change by the editor that undo takes back.
+     * Title names it, or is empty for "Change" and the asset's name. The text to show, or why nothing changed
+     */
+    [[nodiscard]] static TResult<FString> ChangeAsset(class MTransactions& Transactions, class MAssetRegistry& Assets, FStringView Title,
+        FAssetId Asset, FName Type, const TFunction<TResult<FString>(const FString& Before)>& MakeText);
+
+    /** Runs Edit on the head of Asset, whatever its type, and saves it as ChangeAsset does */
+    [[nodiscard]] static TResult<FString> ChangeAssetHead(class MTransactions& Transactions, class MAssetRegistry& Assets,
+        FStringView Title, FAssetId Asset, const TFunction<void(struct FAssetMeta& Meta)>& Edit);
 
     /**
      * Keeps already-written Edits in Transactions as a change titled Title. Undo and redo find the files of assets in Assets,
@@ -34,4 +41,9 @@ public: // Functions
 
     /** Writes Text as the part of Path that ReadPart reads */
     [[nodiscard]] static TResult<void> WritePart(FStringView Path, bool bHead, FStringView Text);
+
+private: // Functions
+    /** Changes the head of Asset, or its data, to what MakeText makes of it now */
+    [[nodiscard]] static TResult<FString> ChangePart(class MTransactions& Transactions, class MAssetRegistry& Assets, FStringView Title,
+        FAssetId Asset, bool bHead, const TFunction<TResult<FString>(const FString& Before)>& MakeText);
 };

@@ -176,17 +176,10 @@ TArray<FPropertyTableRow> FDataEditor::GetRows(const FDataEditorData& Data, MEdi
 
 TResult<FString> FDataEditor::Write(MEditor& Editor, FAssetId Asset, const FStructInfo& Struct, const void* Values)
 {
-    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const FAssetEntry* const Entry = Registry.FindAsset(Asset);
-    if (Entry == nullptr)
+    MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    return FFileEdits::ChangeAsset(
+        Editor.GetTransactions(), Registry, "", Asset, FAssetsAssetTypes::Data, [&Struct, Values](const FString& Before)
     {
-        return MakeError("The asset is gone.");
-    }
-    ENGINE_RETURN_IF_ERROR(MAssetRegistry::CheckCanChange(*Entry));
-    const TResult<FString> Before = Registry.LoadText(Asset, FAssetsAssetTypes::Data);
-    ENGINE_RETURN_IF_ERROR(Before);
-    const FString Name = MAssetRegistry::GetDisplayName(*Entry);
-    ENGINE_RETURN_IF_ERROR(FFileEdits::Change(Editor.GetTransactions(), Registry, FString::Format("Change {}", Name), EChangeSource::Editor,
-        *Entry, FDataFiles::Write(Struct, Values, *Before)));
-    return FString::Format("Saved {}.", Name);
+        return FDataFiles::Write(Struct, Values, Before);
+    });
 }

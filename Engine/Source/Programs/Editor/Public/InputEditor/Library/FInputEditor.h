@@ -16,7 +16,7 @@ public: // Functions
     /** Reads the file again, and keeps what is chosen while it is still there */
     static void Read(FInputEditorData& Data, class MEditor& Editor);
 
-    /** Writes the change Title into the file for undo; the text to show, or why it was dropped */
+    /** Writes the change Title, which may be empty, into the file for undo; the text to show, or why it was dropped */
     [[nodiscard]] static TResult<FString> Save(FInputEditorData& Data, class MEditor& Editor, FStringView Title);
 
     /** Reads the devices for a frame, and gives the waiting key the pressed input */

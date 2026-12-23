@@ -79,9 +79,7 @@ void FWidgetEditor::Refresh(FWidgetEditorData& Data, MEditor& Editor)
 
 TResult<FString> FWidgetEditor::Save(FWidgetEditorData& Data, MEditor& Editor)
 {
-    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const FAssetEntry* const Entry = Registry.FindAsset(Data.Asset);
-    if (Entry == nullptr || !Data.Screen.IsValid())
+    if (!Data.Screen.IsValid())
     {
         return MakeError("The asset is gone.");
     }
@@ -92,20 +90,16 @@ TResult<FString> FWidgetEditor::Save(FWidgetEditorData& Data, MEditor& Editor)
         const FStringView Typed = FStringView(Chosen->Name).TrimStartAndEnd();
         Chosen->Name = FWidgetTrees::MakeName(Data.Screen->GetTree(), Typed.IsEmpty() ? FStringView("Widget") : Typed, Data.Selected);
     }
-    const FString Name = MAssetRegistry::GetDisplayName(*Entry);
-    const TResult<FString> Before = Registry.LoadText(Data.Asset, FGameUIAssetTypes::Widget);
-    TResult<void> Written = MAssetRegistry::CheckCanChange(*Entry);
-    if (Written.IsOk() && Before.IsOk())
+    MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    const TResult<FString> Saved = FFileEdits::ChangeAsset(
+        Editor.GetTransactions(), Registry, "", Data.Asset, FGameUIAssetTypes::Widget, [&Data](const FString& Before)
     {
-        Written = FFileEdits::Change(Editor.GetTransactions(), Registry, FString::Format("Change {}", Name), EChangeSource::Editor, *Entry,
-            FWidgetFile::WriteTree(Data.Screen->GetTree(), FTomlNode::ReadComment(*Before)));
-    }
+        return FWidgetFile::WriteTree(Data.Screen->GetTree(), FTomlNode::ReadComment(Before));
+    });
 
     // What the file says counts, also after a change that failed
     Read(Data, Editor);
-    ENGINE_RETURN_IF_ERROR(Before);
-    ENGINE_RETURN_IF_ERROR(Written);
-    return FString::Format("Saved {}.", Name);
+    return Saved;
 }
 
 void FWidgetEditor::MarkChanged(FWidgetEditorData& Data, MEditor& Editor)

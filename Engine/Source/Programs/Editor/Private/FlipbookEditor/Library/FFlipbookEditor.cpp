@@ -25,26 +25,16 @@ void FFlipbookEditor::Read(FFlipbookEditorData& Data, MEditor& Editor)
 
 TResult<FString> FFlipbookEditor::Save(FFlipbookEditorData& Data, MEditor& Editor)
 {
-    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const FAssetEntry* const Entry = Registry.FindAsset(Data.Asset);
-    if (Entry == nullptr)
+    MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    const TResult<FString> Saved = FFileEdits::ChangeAsset(
+        Editor.GetTransactions(), Registry, "", Data.Asset, FWorldAssetTypes::Flipbook, [&Data](const FString& Before)
     {
-        return MakeError("The asset is gone.");
-    }
-    const FString Name = MAssetRegistry::GetDisplayName(*Entry);
-    const TResult<FString> Before = Registry.LoadText(Data.Asset, FWorldAssetTypes::Flipbook);
-    TResult<void> Written = MAssetRegistry::CheckCanChange(*Entry);
-    if (Written.IsOk() && Before.IsOk())
-    {
-        Written = FFileEdits::Change(Editor.GetTransactions(), Registry, FString::Format("Change {}", Name), EChangeSource::Editor, *Entry,
-            FFlipbooks::Write(Data.Flipbook, FTomlNode::ReadComment(*Before)));
-    }
+        return FFlipbooks::Write(Data.Flipbook, FTomlNode::ReadComment(Before));
+    });
 
     // What the file says counts, also after a change that failed
     Read(Data, Editor);
-    ENGINE_RETURN_IF_ERROR(Before);
-    ENGINE_RETURN_IF_ERROR(Written);
-    return FString::Format("Saved {}.", Name);
+    return Saved;
 }
 
 void FFlipbookEditor::Update(FFlipbookEditorData& Data, MEditor& Editor)

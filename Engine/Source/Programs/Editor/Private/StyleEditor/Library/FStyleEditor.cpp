@@ -32,33 +32,22 @@ void FStyleEditor::Refresh(FStyleEditorData& Data, MEditor& Editor)
 
 TResult<FString> FStyleEditor::Save(FStyleEditorData& Data, MEditor& Editor)
 {
-    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const FAssetEntry* const Entry = Registry.FindAsset(Data.Asset);
-    if (Entry == nullptr)
-    {
-        return MakeError("The asset is gone.");
-    }
-
     // Two styles never share a name, so a widget always finds the one it picked
     if (FWidgetStyle* const Chosen = FindSelected(Data))
     {
         const FStringView Typed = FStringView(Chosen->Name).TrimStartAndEnd();
         Chosen->Name = MakeName(Data, Typed.IsEmpty() ? FStringView("Style") : Typed, Data.Selected);
     }
-    const FString Name = MAssetRegistry::GetDisplayName(*Entry);
-    const TResult<FString> Before = Registry.LoadText(Data.Asset, FGameUIAssetTypes::Style);
-    TResult<void> Written = MAssetRegistry::CheckCanChange(*Entry);
-    if (Written.IsOk() && Before.IsOk())
+    MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    const TResult<FString> Saved = FFileEdits::ChangeAsset(
+        Editor.GetTransactions(), Registry, "", Data.Asset, FGameUIAssetTypes::Style, [&Data](const FString& Before)
     {
-        Written = FFileEdits::Change(Editor.GetTransactions(), Registry, FString::Format("Change {}", Name), EChangeSource::Editor, *Entry,
-            FWidgetFile::WriteStyles(Data.Set, FTomlNode::ReadComment(*Before)));
-    }
+        return FWidgetFile::WriteStyles(Data.Set, FTomlNode::ReadComment(Before));
+    });
 
     // What the file says counts, also after a change that failed
     Read(Data, Editor);
-    ENGINE_RETURN_IF_ERROR(Before);
-    ENGINE_RETURN_IF_ERROR(Written);
-    return FString::Format("Saved {}.", Name);
+    return Saved;
 }
 
 FWidgetStyle* FStyleEditor::FindSelected(FStyleEditorData& Data)

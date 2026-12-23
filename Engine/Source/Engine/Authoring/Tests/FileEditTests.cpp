@@ -2,6 +2,15 @@
 #include "MAuthoringTestProject.h"
 #include "Transactions/Library/FFileEdits.h"
 
+/** Gives the data asset Id the text After as the change Title */
+static TResult<FString> ChangeData(MAuthoringTestProject& Project, FAssetId Id, FStringView After, FStringView Title = "")
+{
+    return FFileEdits::ChangeAsset(Project.Transactions, *Project.Registry, Title, Id, FAssetsAssetTypes::Data, [After](const FString&)
+    {
+        return FString(After);
+    });
+}
+
 TEST_CASE("A change of a file is undone and done again, and one that changed nothing is not kept")
 {
     MAuthoringTestProject Project;
@@ -40,8 +49,7 @@ TEST_CASE("The change of an asset is undone and done again after the asset got a
     const FString New = FPath::Combine(Project.Content, "Fast.asset");
     const FAssetId Id = MAuthoringTestProject::WriteAsset(Old, "Data", "Value = 1\n");
     REQUIRE(Project.Registry->Rescan().IsOk());
-    REQUIRE(FFileEdits::Change(Project.Transactions, *Project.Registry, "Change Speeds", EChangeSource::Editor,
-        *Project.Registry->FindAsset(Id), "Value = 2\n").IsOk());
+    REQUIRE(ChangeData(Project, Id, "Value = 2\n").IsOk());
     REQUIRE(Project.Run("asset.rename Speeds --name=Fast").IsOk());
 
     // Only the change, while the asset keeps its new name
@@ -56,6 +64,71 @@ TEST_CASE("The change of an asset is undone and done again after the asset got a
     REQUIRE(Project.Transactions.Undo().IsOk());
     CHECK(*FAssetFile::LoadText(Old) == "Value = 1\n");
     CHECK_FALSE(FFileSystem::IsFile(New));
+}
+
+TEST_CASE("A change of an asset's data keeps its head, and is named after the asset or by its title")
+{
+    MAuthoringTestProject Project;
+    const FString File = FPath::Combine(Project.Content, "Speeds.asset");
+    const FAssetId Id = MAuthoringTestProject::WriteAsset(File, "Data", "Value = 1\n");
+    REQUIRE(Project.Registry->Rescan().IsOk());
+    const FString Head = *FAssetFile::LoadHead(File);
+    const TResult<FString> Saved = FFileEdits::ChangeAsset(
+        Project.Transactions, *Project.Registry, "", Id, FAssetsAssetTypes::Data, [](const FString& Before)
+    {
+        return FString::Format("# Kept\n{}", Before);
+    });
+    REQUIRE(Saved.IsOk());
+    CHECK(*Saved == "Saved Speeds.");
+    CHECK(*FAssetFile::LoadText(File) == "# Kept\nValue = 1\n");
+    CHECK(*FAssetFile::LoadHead(File) == Head);
+    REQUIRE(ChangeData(Project, Id, "Value = 2\n", "Turn Speeds").IsOk());
+    REQUIRE(Project.Transactions.GetDoneCount() == 2);
+    CHECK(Project.Transactions.GetInfo(0).Title == "Change Speeds");
+    CHECK(Project.Transactions.GetInfo(1).Title == "Turn Speeds");
+}
+
+TEST_CASE("A change of an asset's head keeps its data, and is undone after the asset got another name")
+{
+    MAuthoringTestProject Project;
+    const FString Old = FPath::Combine(Project.Content, "Speeds.asset");
+    const FString New = FPath::Combine(Project.Content, "Fast.asset");
+    const FAssetId Id = MAuthoringTestProject::WriteAsset(Old, "Data", "Value = 1\n");
+    REQUIRE(Project.Registry->Rescan().IsOk());
+    const FString Whole = *FFileSystem::ReadTextFile(Old);
+    FAssetMeta Expected = FAssetFile::LoadMetaOf(Old);
+    Expected.Source = "Speeds #~ data.csv";
+    REQUIRE(FFileEdits::ChangeAssetHead(Project.Transactions, *Project.Registry, "Source of Speeds", Id, [](FAssetMeta& Meta)
+    {
+        Meta.Source = "Speeds #~ data.csv";
+    }).IsOk());
+    CHECK(*FFileSystem::ReadTextFile(Old) == FAssetFile::MakeText(Expected, "Value = 1\n"));
+    REQUIRE(Project.Run("asset.rename Speeds --name=Fast").IsOk());
+    REQUIRE(Project.Transactions.Undo().IsOk());
+    CHECK(*FFileSystem::ReadTextFile(New) == Whole);
+}
+
+TEST_CASE("A change that an asset cannot take says why, and leaves its file and the history alone")
+{
+    MAuthoringTestProject Project;
+    const FString Own = FPath::Combine(Project.Content, "Speeds.asset");
+    const FString Linked = FPath::Combine(Project.ModuleContent, "Values.asset");
+    const FAssetId OwnId = MAuthoringTestProject::WriteAsset(Own, "Data", "Value = 1\n");
+    const FAssetId LinkedId = MAuthoringTestProject::WriteAsset(Linked, "Data", "Value = 1\n");
+    REQUIRE(Project.Registry->Rescan().IsOk());
+
+    CHECK(ChangeData(Project, FAssetId::New(), "Value = 2\n").GetError().Message == "The asset is gone.");
+    CHECK(ChangeData(Project, LinkedId, "Value = 2\n").GetError().Message.Contains("belongs to the module Kit"));
+    CHECK(ChangeData(Project, Project.RockId, "Value = 2\n").GetError().Message.Contains("not a Data"));
+    const TResult<FString> Refused = FFileEdits::ChangeAsset(
+        Project.Transactions, *Project.Registry, "", OwnId, FAssetsAssetTypes::Data, [](const FString&) -> TResult<FString>
+    {
+        return MakeError("It has no name.");
+    });
+    CHECK(Refused.GetError().Message == "It has no name.");
+    CHECK(*FAssetFile::LoadText(Own) == "Value = 1\n");
+    CHECK(*FAssetFile::LoadText(Linked) == "Value = 1\n");
+    CHECK(Project.Transactions.Num() == 0);
 }
 
 TEST_CASE("Many files written at the same time all change, or none when one of them cannot be written")
