@@ -3,12 +3,15 @@
 #include "CoreMinimal.h"
 #include "Logging/Library/FLog.h"
 
-// The Output Log's kept lines, through its filters
+// The rows of the Output Log to draw, and how many there are
 struct FOutputLogView final
 {
-    /** The lines that pass the filters, oldest first */
-    TArray<FLogLine> Shown;
+    /** The lines to draw, oldest first */
+    TArray<FLogLine> Lines;
 
-    /** How many lines are kept in all */
-    int32 Total = 0;
+    /** The row of each of Lines among those that pass the filters */
+    TArray<int32> Rows;
+
+    /** How many lines pass the filters */
+    int32 Shown = 0;
 };

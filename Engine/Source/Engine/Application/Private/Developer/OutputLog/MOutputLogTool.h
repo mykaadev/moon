@@ -28,23 +28,29 @@ public: // Functions
     void OnLogLine(const FLogLine& Line) override;
     //~ End ILogListener
 
-    /** The kept lines that pass the filters */
-    [[nodiscard]] FOutputLogView GetLog() const;
+    /** Of the kept lines that pass the filters, Count from the row First on, and the taller ones that reach these or the end */
+    [[nodiscard]] FOutputLogView GetLog(int32 First, int32 Count) const;
+
+    /** How many lines pass the filters, and how many are kept */
+    [[nodiscard]] FString GetCountText() const;
+
+    /** Sets the text filter */
+    void SetFilter(FStringView Filter);
+
+    /** Sets the level filter: 0 all, 1 warnings and errors, 2 errors */
+    void SetLevel(int32 Level);
 
     /** Forgets every kept line */
     void Clear();
 
-    /** The filters, to read */
+    /** The filters, to read; the lines are only read under the lock */
     [[nodiscard]] const FOutputLogData& GetData() const { return Data; }
-
-    /** The filters, for the FOutputLog library to change; the lines change only under the lock */
-    [[nodiscard]] FOutputLogData& GetData() { return Data; }
 
 private: // Variables
     /** The panels the panel was added to; null while it is not added */
     class MUIPanelRegistry* Panels = nullptr;
 
-    /** Guards the kept lines of Data */
+    /** Guards Data; the filters change only on the main thread, which may read them without it */
     mutable MMutex Mutex;
 
     /** The kept lines and the filters */

@@ -15,4 +15,7 @@ public: // Functions
 private: // Variables
     /** The tool, which holds the lines and the filters */
     class MOutputLogTool& Tool;
+
+    /** The width of the widest line drawn since the filters changed, so that the scroll bar below keeps its size */
+    float Width = 0.0f;
 };

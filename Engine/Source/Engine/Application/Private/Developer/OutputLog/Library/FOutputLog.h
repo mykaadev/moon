@@ -10,11 +10,14 @@ class FOutputLog final
 public: // Functions
     FOutputLog() = delete;
 
-    /** Keeps Line in Data, forgetting the oldest line when Data is full */
+    /** Keeps Line in Data, forgetting old lines when Data is full: warnings and errors only when there is little else */
     static void AddLine(FOutputLogData& Data, const FLogLine& Line);
 
-    /** The lines of Data that pass its filters */
-    [[nodiscard]] static FOutputLogView GetLog(const FOutputLogData& Data);
+    /** Of the lines of Data that pass its filters, Count from the row First on, and the taller ones that reach these or the end */
+    [[nodiscard]] static FOutputLogView GetLog(const FOutputLogData& Data, int32 First, int32 Count);
+
+    /** How many lines of Data pass its filters, and how many there are */
+    [[nodiscard]] static FString GetCountText(const FOutputLogData& Data);
 
     /** Sets the text filter */
     static void SetFilter(FOutputLogData& Data, FStringView Filter);
@@ -24,4 +27,14 @@ public: // Functions
 
     /** Forgets the kept lines */
     static void Clear(FOutputLogData& Data);
+
+private: // Functions
+    /** Forgets a quarter of the most lines kept */
+    static void ForgetOld(FOutputLogData& Data);
+
+    /** Finds the rows of Data again */
+    static void FindShown(FOutputLogData& Data);
+
+    /** Adds the line at Place to the rows of Data when it passes the filters */
+    static void AddShown(FOutputLogData& Data, int32 Place);
 };

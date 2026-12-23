@@ -203,7 +203,7 @@ void SUI::LogEntry(FStringView Time, FStringView Category, FStringView Message, 
 {
     const FUIColors& Colors = GetStyle().Colors;
     const EUILog Type = static_cast<EUILog>(ImGui::GetStateStorage()->GetInt(ImGui::GetID("##LogType"), 0));
-    const float LineHeight = Type == EUILog::Rows ? Scaled(20.0f) : FMath::Round(ImGui::GetTextLineHeight() * 1.55f);
+    const float LineHeight = GetLogLineHeight();
     const ImVec2 Min = ImGui::GetCursorScreenPos();
     const ImVec2 Max(Min.x + FMath::Max(ImGui::GetContentRegionAvail().x, ImGui::GetWindowWidth()), Min.y + LineHeight);
     const int32 Index = static_cast<int32>(ImGui::GetCursorPosY() / LineHeight);
@@ -237,6 +237,12 @@ void SUI::LogEntry(FStringView Time, FStringView Category, FStringView Message, 
     SUIDraw::ColoredText(Message, Color);
     ImGui::SetCursorScreenPos(ImVec2(Min.x, Max.y));
     ImGui::Dummy(ImVec2(0.0f, 0.0f));
+}
+
+float SUI::GetLogLineHeight()
+{
+    const EUILog Type = static_cast<EUILog>(ImGui::GetStateStorage()->GetInt(ImGui::GetID("##LogType"), 0));
+    return Type == EUILog::Rows ? FMath::Floor(Scaled(20.0f)) : FMath::Round(ImGui::GetTextLineHeight() * 1.55f);
 }
 
 void SUI::EndLog(bool bFollow)

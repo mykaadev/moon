@@ -405,6 +405,9 @@ public: // Functions
     /** Adds a log line in three columns: quiet time, category and message */
     static void LogEntry(FStringView Time, FStringView Category, FStringView Message, EUITone Tone = EUITone::Normal);
 
+    /** The height of each line of the log being drawn, in whole pixels; a message with line breaks reaches into the lines below */
+    [[nodiscard]] static float GetLogLineHeight();
+
     /** Ends BeginLog; with bFollow, the log stays scrolled to the newest line */
     static void EndLog(bool bFollow);
 

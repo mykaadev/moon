@@ -155,6 +155,71 @@ TEST_CASE("Long lists: the empty menu items are exactly as tall as the drawn one
     CHECK(Drawn < 20);
 }
 
+TEST_CASE("Long lists: a log that draws only the lines in view looks the same as one that draws all")
+{
+    // The place of each line drawn, by its number, and how far the log scrolls both ways
+    struct FTestLog final
+    {
+        TArray<int32> Lines;
+        TArray<float> Places;
+        FVector2 Range;
+    };
+    const auto Draw = [](bool bAll, float Scroll)
+    {
+        FTestLog Log;
+        float Width = 0.0f;
+        float NextScroll = 0.0f;
+        MUITest Test([&]()
+        {
+            Log = FTestLog();
+            SUI::BeginLog("Lines", FVector2(300.0f, 200.0f), EUILog::Rows);
+            ImGui::SetScrollY(NextScroll);
+            const float Height = SUI::GetLogLineHeight();
+            int32 First = 0;
+            int32 Count = 1000;
+            if (!bAll)
+            {
+                SUILongList::FindRows(Height, First, Count);
+            }
+            const int32 End = FMath::Min(First + Count, 1000);
+            SUILongList::LeaveRows(First, Height);
+            for (int32 Line = First; Line < End; ++Line)
+            {
+                Log.Lines.Add(Line);
+                Log.Places.Add(ImGui::GetCursorScreenPos().y);
+                SUI::LogEntry("0.000", "Test", Line == 3 ? FStringView("The widest line of this log, wider than the log is") : FStringView("Short"));
+            }
+            SUILongList::LeaveRows(1000 - End, Height);
+            SUILongList::KeepWidth(Width);
+            Log.Range = FVector2(ImGui::GetScrollMaxX(), ImGui::GetScrollMaxY());
+            SUI::EndLog(false);
+        });
+        if (Test.IsValid())
+        {
+            Test.Draw(3);
+            NextScroll = Scroll;
+            Test.Draw(3);
+        }
+        return Log;
+    };
+    for (const float Scroll : {0.0f, 95.0f, 7000.0f, 1000000.0f})
+    {
+        const FTestLog All = Draw(true, Scroll);
+        const FTestLog Some = Draw(false, Scroll);
+        CHECK(Some.Range == All.Range);
+        CHECK(Some.Lines.Num() < 15);
+        for (int32 Index = 0; Index < Some.Lines.Num(); ++Index)
+        {
+            CHECK(Some.Places[Index] == All.Places[Some.Lines[Index]]);
+        }
+        if (!All.Lines.IsEmpty())
+        {
+            CHECK(All.Range.X > 0.0f);
+            CHECK_FALSE(Some.Lines.IsEmpty());
+        }
+    }
+}
+
 TEST_CASE("Long lists: a tile that the mouse holds is drawn and held while its row is scrolled away")
 {
     FTestTiles Tiles(false);

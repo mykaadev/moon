@@ -50,10 +50,28 @@ void MOutputLogTool::OnLogLine(const FLogLine& Line)
     FOutputLog::AddLine(Data, Line);
 }
 
-FOutputLogView MOutputLogTool::GetLog() const
+FOutputLogView MOutputLogTool::GetLog(int32 First, int32 Count) const
 {
     const MScopeLock Lock(Mutex);
-    return FOutputLog::GetLog(Data);
+    return FOutputLog::GetLog(Data, First, Count);
+}
+
+FString MOutputLogTool::GetCountText() const
+{
+    const MScopeLock Lock(Mutex);
+    return FOutputLog::GetCountText(Data);
+}
+
+void MOutputLogTool::SetFilter(FStringView Filter)
+{
+    const MScopeLock Lock(Mutex);
+    FOutputLog::SetFilter(Data, Filter);
+}
+
+void MOutputLogTool::SetLevel(int32 Level)
+{
+    const MScopeLock Lock(Mutex);
+    FOutputLog::SetLevel(Data, Level);
 }
 
 void MOutputLogTool::Clear()
