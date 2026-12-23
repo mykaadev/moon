@@ -133,8 +133,8 @@ TResult<int32> MSceneDocument::Save(bool bForce)
     const TResult<int32> Written = WriteChanges();
     ENGINE_RETURN_IF_ERROR(Written);
 
-    // A saved prefab is read again the next time it is placed or followed
-    if (*Written > 0 && IsPrefab() && Prefabs != nullptr)
+    // A saved prefab or placed scene is read again the next time it is placed or followed
+    if (*Written > 0 && Prefabs != nullptr && (IsPrefab() || Prefabs->HasRead(AssetId)))
     {
         Prefabs->Forget();
     }

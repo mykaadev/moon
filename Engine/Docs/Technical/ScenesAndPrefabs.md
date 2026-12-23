@@ -142,7 +142,7 @@ Place an instance, change it, then select **Make Prefab** on its root. The new p
 
 ### Put a scene in a scene
 
-Place a scene in the same way as a prefab. Its entities come below a new entity with the name of the scene, and its world settings do not come with it. This is a good way to build a large level from parts.
+Place a scene in the same way as a prefab. Its entities come below a new entity with the name of the scene, and its world settings do not come with it. This is a good way to build a large level from parts. When you save the placed scene, or it changes on disk, the open scenes that hold it follow it, as they follow a prefab.
 
 ### Add settings to each scene
 

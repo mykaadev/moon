@@ -33,6 +33,9 @@ public: // Functions
     /** Why Prefab cannot be read, or nothing when it can */
     [[nodiscard]] TOptional<FString> GetProblem(FAssetId Prefab);
 
+    /** True when Prefab was read for an instance or a tool, so there may be entities made from it */
+    [[nodiscard]] bool HasRead(FAssetId Prefab) const { return Loaded.Contains(Prefab) || LastRead.Contains(Prefab); }
+
     /** The file of Prefab: a prefab, or a scene placed as an instance */
     [[nodiscard]] TResult<FString> GetFile(FAssetId Prefab) const;
 

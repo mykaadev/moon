@@ -73,19 +73,23 @@ void MEditor::FollowContentChanges()
 
 void MEditor::FollowChangedPrefabs()
 {
-    // A changed prefab is its asset file or one of its entity files
+    // A changed prefab is its asset file or one of its entity files. So is a scene, which has instances only when it was read
     const MAssetRegistry& Assets = Application->GetSubsystem<MAssetRegistry>();
-    const auto IsPrefabFile = [&Assets](const FFileChange& Change)
+    MPrefabLibrary& Prefabs = Application->GetSubsystem<MPrefabLibrary>();
+    const auto IsPrefabFile = [&Assets, &Prefabs](const FFileChange& Change)
     {
         if (FScene::IsEntityFile(Change.Path))
         {
             const FAssetEntry* const Owner = Assets.FindAsset(FScene::GetOwner(Change.Path));
-            return Owner != nullptr && Owner->Type == FWorldAssetTypes::Prefab;
+            return Owner != nullptr && (Owner->Type == FWorldAssetTypes::Prefab || Prefabs.HasRead(Owner->Id));
         }
-        return FAssetFile::IsAssetPath(Change.Path) && FFileSystem::IsFile(Change.Path)
-            && FAssetFile::LoadMetaOf(Change.Path).Type == FWorldAssetTypes::Prefab.GetText();
+        if (!FAssetFile::IsAssetPath(Change.Path) || !FFileSystem::IsFile(Change.Path))
+        {
+            return false;
+        }
+        const FAssetMeta Meta = FAssetFile::LoadMetaOf(Change.Path);
+        return Meta.Type == FWorldAssetTypes::Prefab.GetText() || Prefabs.HasRead(Meta.Id);
     };
-    MPrefabLibrary& Prefabs = Application->GetSubsystem<MPrefabLibrary>();
     if (!Assets.GetChangedFiles().ContainsByPredicate(IsPrefabFile))
     {
         Prefabs.Forget();

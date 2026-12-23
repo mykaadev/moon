@@ -1,3 +1,4 @@
+#include "Commands/Library/FPrefabCommands.h"
 #include "MAuthoringTestProject.h"
 
 // The prefab Rock open in a document of its own beside the scene, as in the editor's tab
@@ -65,6 +66,58 @@ TEST_CASE("Open instances get the entities that a saved prefab gains, under thei
     CHECK(Project.FindMember(RootId, Beetle.GetId().ToString()).GetParent() == Project.World->FindById(RootId));
     CHECK(Project.FindMember(RootId, Moss.GetId().ToString()).GetParent() == Project.FindMember(RootId, Beetle.GetId().ToString()));
     CHECK(Project.Document->GetUnsavedCount() == 0);
+}
+
+TEST_CASE("Open instances of a scene follow it when it is saved and when another program changes it")
+{
+    // The scene City holds an instance of the scene Room, which has a lamp
+    MAuthoringTestProject Project;
+    const FEntityId LampId = MAuthoringTestProject::AddSprite(*Project.World, "Lamp", MAuthoringTestProject::Gray).GetId();
+    REQUIRE(Project.Run("scene.saveAs Room").IsOk());
+    const FString RoomFile = Project.Document->GetSceneFile();
+    REQUIRE(Project.Run("scene.new").IsOk());
+    const FEntityId RoomId = Project.Place("Room").GetId();
+    REQUIRE(Project.Run("scene.saveAs City").IsOk());
+    const auto GetSize = [&Project, RoomId, LampId]()
+    {
+        const MEntity Lamp = Project.FindMember(RoomId, LampId.ToString());
+        REQUIRE(Lamp.IsValid());
+        return Lamp.GetComponent<FSpriteComponent>().Size;
+    };
+
+    // Saved as another open document
+    const TUniquePtr<MWorld> OtherWorld = MWorld::Create();
+    MTransactions OtherHistory(*OtherWorld, Project.Types);
+    MSceneDocument Other(OtherHistory, Project.Types, Project.Content, Project.Library);
+    REQUIRE(Other.Open(RoomFile).IsOk());
+    Project.Other = &Other;
+    OtherWorld->FindEntity("Lamp").EditComponent<FSpriteComponent>().Size = FVector2(5.0f, 5.0f);
+    const FEntityId BenchId = MAuthoringTestProject::AddSprite(*OtherWorld, "Bench", MAuthoringTestProject::Gray).GetId();
+    REQUIRE(Project.Run("file.saveAll").IsOk());
+    CHECK(GetSize() == FVector2(5.0f, 5.0f));
+    CHECK(Project.FindMember(RoomId, BenchId.ToString()).IsValid());
+    CHECK(Project.Document->GetUnsavedCount() == 0);
+
+    // Changed on disk, as the editor follows it
+    const FString Text = MAuthoringTestProject::ReadObject(RoomFile, LampId);
+    REQUIRE(Text.Contains("[5.0, 5.0]"));
+    MAuthoringTestProject::WriteObject(RoomFile, LampId, Text.Replace("[5.0, 5.0]", "[6.0, 6.0]"));
+    CHECK(Project.Library->HasRead(Other.GetAssetId()));
+    CHECK_FALSE(Project.Library->HasRead(Project.Document->GetAssetId()));
+    MWorld* const World = Project.World.Get();
+    REQUIRE(FPrefabCommands::FollowPrefabs(TArrayView<MWorld* const>(&World, 1), Project.Types, *Project.Library, []()
+    {
+        return TResult<int32>(0);
+    }).IsOk());
+    CHECK(GetSize() == FVector2(6.0f, 6.0f));
+    CHECK(Project.Document->GetUnsavedCount() == 0);
+
+    // Without a second document the library still reads the saved scene again
+    Project.Other = nullptr;
+    REQUIRE(Project.Document->Open(RoomFile).IsOk());
+    Project.World->FindEntity("Lamp").EditComponent<FSpriteComponent>().Size = FVector2(7.0f, 7.0f);
+    REQUIRE(Project.Run("file.saveAll").IsOk());
+    CHECK(Project.Library->FindPath(Project.Document->GetAssetId(), LampId.ToString()).GetComponent<FSpriteComponent>().Size == FVector2(7.0f, 7.0f));
 }
 
 TEST_CASE("Open instances lose the entities that a saved prefab loses, and what the scene put under one stays in its place")

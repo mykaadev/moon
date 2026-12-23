@@ -4,6 +4,7 @@
 #include "Commands/Library/FPrefabCommands.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Prefabs/MPrefabLibrary.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "World/FWorldAssetTypes.h"
 
@@ -189,11 +190,14 @@ TResult<int32> FSceneCommands::Save(MSceneDocument& Document, const TArray<MScen
             Others.Add(&Other->GetWorld());
         }
     }
-    if (!Document.IsPrefab() || Others.IsEmpty() || Document.GetPrefabs() == nullptr)
+
+    // A scene that was not read has no instances
+    MPrefabLibrary* const Prefabs = Document.GetPrefabs();
+    if (Others.IsEmpty() || Prefabs == nullptr || !(Document.IsPrefab() || Prefabs->HasRead(Document.GetAssetId())))
     {
         return Document.Save(bForce);
     }
-    return FPrefabCommands::FollowPrefabs(Others, Document.GetTypes(), *Document.GetPrefabs(),
+    return FPrefabCommands::FollowPrefabs(Others, Document.GetTypes(), *Prefabs,
         [&Document, bForce]()
     {
         return Document.Save(bForce);
