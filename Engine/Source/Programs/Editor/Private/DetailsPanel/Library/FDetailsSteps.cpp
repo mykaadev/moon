@@ -192,10 +192,11 @@ FMenuItem FDetailsSteps::MakeValueItem(
 void FDetailsSteps::RunForEach(const FDetailsData& Data, MEditor& Editor, const FMenuItem& Item)
 {
     const MScopedTransaction Transaction(Editor.GetTransactions(), Item.Label, EChangeSource::Editor);
-    for (const MEntity Entity : GetContextEntities(Data, Editor))
+    const TArray<MEntity> Entities = GetContextEntities(Data, Editor);
+    for (const FString& Reference : FWorldCommands::GetReferences(Entities))
     {
         MCommandArguments Arguments = Item.Arguments;
-        Arguments.SetArgument("entity", FWorldCommands::GetReference(Entity));
+        Arguments.SetArgument("entity", Reference);
         if (!Editor.RunCommand(Item.CommandId, Arguments).IsSet())
         {
             // It told why, which is the same for the others
