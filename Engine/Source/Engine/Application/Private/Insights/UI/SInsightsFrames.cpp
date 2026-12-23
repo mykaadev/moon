@@ -241,10 +241,10 @@ int32 SInsightsFrames::DrawZones(const SUICanvas& Canvas, const FInsightsData& D
         }
 
         // The name and the time when they fit; otherwise the name, cut where the bar ends
-        const FString Label = FString::Format("{}  {}", Name, FInsightsStats::FormatMilliseconds(Zone.GetMilliseconds()));
         const float Room = Max.X - Min.X - SUI::Scaled(8.0f);
         if (Room >= SUI::Scaled(6.0f))
         {
+            const FString Label = FString::Format("{}  {}", Name, FInsightsStats::FormatMilliseconds(Zone.GetMilliseconds()));
             const FVector2 TextPosition = FVector2(Min.X + SUI::Scaled(4.0f), Min.Y + (ZoneHeight - SUI::GetLineHeight(EUIFont::Small)) * 0.5f);
             Canvas.TextInBox(TextPosition, FVector2(Max.X - SUI::Scaled(4.0f), Max.Y),
                 SUI::MeasureText(Label, EUIFont::Small) <= Room ? FStringView(Label) : Name, Colors.Text);
@@ -334,6 +334,10 @@ void SInsightsFrames::DrawTimers(FInsightsData& Data)
     {
         SUI::TableRow();
         SUI::TableColumn();
+        if (!SUI::IsRowVisible())
+        {
+            continue;
+        }
         if (SUI::SelectableRow(Timer.Name, Timer.Name == Data.HighlightedTimer))
         {
             FInsights::HighlightTimer(Data, Timer.Name);
@@ -448,9 +452,15 @@ void SInsightsFrames::DrawLog(FInsightsData& Data)
     for (int32 Index = 0; Index < Lines.Num(); ++Index)
     {
         const FInsightsLogLine& Line = Lines[Index];
-        const EUITone Tone = Line.Message->Level == ELogLevel::Error ? EUITone::Error : (Line.Message->Level == ELogLevel::Warning ? EUITone::Warning : EUITone::Normal);
         SUI::TableRow();
         SUI::TableColumn();
+
+        // A message of more than one line makes its row higher, so it is drawn out of view too
+        if (!SUI::IsRowVisible() && !Line.Message->Text.Contains("\n"))
+        {
+            continue;
+        }
+        const EUITone Tone = Line.Message->Level == ELogLevel::Error ? EUITone::Error : (Line.Message->Level == ELogLevel::Warning ? EUITone::Warning : EUITone::Normal);
         if (SUI::SelectableRow(FString::Format("Log.{}", Index), Selected != nullptr && Selected->Index == Line.Frame))
         {
             FInsights::SelectFrame(Data, Line.Frame);
