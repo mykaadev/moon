@@ -65,9 +65,8 @@ private: // Types
         /** The entity */
         MEntity Entity;
 
-        /** The physics body and its shape, as stored ids; the shape is 0 when there is no collider */
+        /** The physics body, as a stored id */
         uint64 BodyId = 0;
-        uint64 ShapeId = 0;
 
         /** The settings the body was made with, to notice when they change */
         TOptional<FBody2DComponent> Settings;

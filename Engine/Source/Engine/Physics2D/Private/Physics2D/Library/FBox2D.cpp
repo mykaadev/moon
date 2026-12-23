@@ -67,7 +67,7 @@ b2BodyDef FBox2D::MakeBodyDef(
     return Definition;
 }
 
-uint64 FBox2D::AddShape(b2BodyId Body, const FCollider2DComponent& Collider)
+void FBox2D::AddShape(b2BodyId Body, const FCollider2DComponent& Collider)
 {
     // Every shape reports what it touches, and is noticed by sensors
     b2ShapeDef Shape = b2DefaultShapeDef();
@@ -82,11 +82,12 @@ uint64 FBox2D::AddShape(b2BodyId Body, const FCollider2DComponent& Collider)
         b2Circle Circle;
         Circle.center = ToMeters(Collider.Offset);
         Circle.radius = ToMeters(Collider.Radius);
-        return b2StoreShapeId(b2CreateCircleShape(Body, &Shape, &Circle));
+        b2CreateCircleShape(Body, &Shape, &Circle);
+        return;
     }
     const FVector2 HalfSize = Collider.Size * ToMeters(0.5f);
     const b2Polygon Box = b2MakeOffsetBox(HalfSize.X, HalfSize.Y, ToMeters(Collider.Offset), b2Rot_identity);
-    return b2StoreShapeId(b2CreatePolygonShape(Body, &Shape, &Box));
+    b2CreatePolygonShape(Body, &Shape, &Box);
 }
 
 FContact2D FBox2D::MakeContact(MEntity A, MEntity B, const b2ContactBeginTouchEvent& Event)

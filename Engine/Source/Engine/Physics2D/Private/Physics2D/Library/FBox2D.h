@@ -37,8 +37,8 @@ public: // Functions
     [[nodiscard]] static b2BodyDef MakeBodyDef(
         const FScenePlane& Plane, const FTransform& Placed, const TOptional<FBody2DComponent>& Settings, uint32 Number);
 
-    /** Adds Collider's shape to the body Body, and returns it as a stored id */
-    [[nodiscard]] static uint64 AddShape(b2BodyId Body, const FCollider2DComponent& Collider);
+    /** Adds Collider's shape to the body Body */
+    static void AddShape(b2BodyId Body, const FCollider2DComponent& Collider);
 
     /** The contact of A and B that Event began */
     [[nodiscard]] static FContact2D MakeContact(MEntity A, MEntity B, const b2ContactBeginTouchEvent& Event);

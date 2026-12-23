@@ -253,7 +253,10 @@ void MPhysics2D::MakeBody(FBody& Body, const FTransform& WorldTransform)
     const b2BodyDef Definition = FBox2D::MakeBodyDef(Plane, WorldTransform, Body.Settings, Body.Entity.GetNumber());
     const b2BodyId Id = b2CreateBody(b2LoadWorldId(WorldId), &Definition);
     Body.BodyId = b2StoreBodyId(Id);
-    Body.ShapeId = Collider != nullptr ? FBox2D::AddShape(Id, *Collider) : 0;
+    if (Collider != nullptr)
+    {
+        FBox2D::AddShape(Id, *Collider);
+    }
 }
 
 void MPhysics2D::DestroyBody(const FBody& Body)
