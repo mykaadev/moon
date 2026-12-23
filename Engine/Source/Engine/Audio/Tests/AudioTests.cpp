@@ -1,4 +1,5 @@
 #include "Audio/MAudio.h"
+#include "Audio/MPannedStream.h"
 #include "Audio/MSound.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
@@ -99,4 +100,36 @@ TEST_CASE("A placed sound says how far it is and on which side")
     const FPlayingSound Sound = Audio.GetPlaying()[0];
     CHECK(Sound.Distance.Get(0.0f) == doctest::Approx(800.0f));
     CHECK(Sound.Pan.Get(0.0f) == doctest::Approx(0.5f));
+}
+
+TEST_CASE("Samples that wait to play change sides with their sound")
+{
+    // Eight samples of both speakers at full height wait before the side is set; no device is needed to take them
+    SDL_AudioSpec Stereo;
+    Stereo.format = SDL_AUDIO_F32;
+    Stereo.channels = 2;
+    Stereo.freq = 48000;
+    SDL_AudioStream* const Source = SDL_CreateAudioStream(&Stereo, &Stereo);
+    REQUIRE(Source != nullptr);
+    float Waiting[16];
+    for (float& Sample : Waiting)
+    {
+        Sample = 1.0f;
+    }
+    REQUIRE(SDL_PutAudioStreamData(Source, Waiting, sizeof(Waiting)));
+    TUniquePtr<MPannedStream> Panned = MPannedStream::Create(*Source, Stereo);
+    REQUIRE(Panned.IsValid());
+
+    // Half of them play on the right, and the other half on the left
+    float Played[8];
+    Panned->SetPan(1.0f);
+    REQUIRE(SDL_GetAudioStreamData(Panned->GetStream(), Played, sizeof(Played)) == static_cast<int>(sizeof(Played)));
+    CHECK(Played[6] == doctest::Approx(0.0f));
+    CHECK(Played[7] == doctest::Approx(1.0f));
+    Panned->SetPan(-1.0f);
+    REQUIRE(SDL_GetAudioStreamData(Panned->GetStream(), Played, sizeof(Played)) == static_cast<int>(sizeof(Played)));
+    CHECK(Played[0] == doctest::Approx(1.0f));
+    CHECK(Played[1] == doctest::Approx(0.0f));
+    Panned.Reset();
+    SDL_DestroyAudioStream(Source);
 }

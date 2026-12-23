@@ -13,7 +13,7 @@ public: // Functions
     static void RegisterSubsystem(class MComponentRegistry& Types);
 
     /** An audio that plays silently until Initialize opens the device */
-    MAudio() = default;
+    MAudio();
 
     /** Stops every sound and closes the device */
     ~MAudio() override;
@@ -118,8 +118,11 @@ private: // Types
         /** The sound */
         TSharedPtr<class MSound> Sound;
 
-        /** The stream that carries it to the device, or null without a device */
+        /** The stream that holds its samples, or null without a device */
         struct SDL_AudioStream* Stream = nullptr;
+
+        /** For a placed sound, what carries Stream to the device on the sound's side; null when Stream goes there itself */
+        TUniquePtr<class MPannedStream> Panned;
 
         /** Its own volume */
         float Volume = 1.0f;
@@ -129,9 +132,6 @@ private: // Types
 
         /** Where it sounds, or unset for a sound with no place */
         TOptional<FVector2> Position;
-
-        /** For a placed sound, its 32-bit stereo samples with side gains; empty plays the originals */
-        TArray<uint8> Placed;
 
         /** True while it loops */
         bool bLoop = false;
@@ -150,11 +150,11 @@ private:
     /** Stops every sound, closes the device and stops SDL's audio when this object started it */
     void Close();
 
-    /** Ends Voice's stream */
+    /** Ends Voice's streams */
     static void Release(FVoice& Voice);
 
-    /** For a placed Voice, makes its stereo samples with the side's gains from the listener now */
-    void PlaceSamples(FVoice& Voice) const;
+    /** The stream of Voice that goes on the device; null without a device */
+    [[nodiscard]] static struct SDL_AudioStream* GetDeviceStream(const FVoice& Voice);
 
     /** Queues one copy of Voice's samples on its stream, from From seconds on */
     static void QueueSamples(const FVoice& Voice, float From = 0.0f);
@@ -168,10 +168,10 @@ private:
     /** The gain of Voice's stream */
     [[nodiscard]] float GetGain(const FVoice& Voice) const;
 
-    /** Sets Voice's stream to its gain now, when it has a stream */
+    /** Sets Voice's stream to its gain and side now, when it has a stream */
     void ApplyGain(const FVoice& Voice) const;
 
-    /** Sets every stream to its gain now, after a bus or the master volume changed */
+    /** Sets every stream to its gain and side now, after a bus or the master volume changed */
     void ApplyGains() const;
 
     /** The index of the playing sound of Handle, or IndexNone */

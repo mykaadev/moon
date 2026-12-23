@@ -60,7 +60,7 @@ void MShip::OnDisable()
 
 ### Play a sound at a place
 
-Give a position, and the sound becomes quieter with distance. It also moves to the left or right speaker.
+Give a position, and the sound becomes quieter with distance. It also moves to the left or right speaker. Both follow the sound and the camera while it plays.
 
 ```cpp
 const FVector Location = GetEntity().ComputeWorldTransform().Location;

@@ -4,9 +4,9 @@
 #include "Audio/Data/FAudioSettings.h"
 #include "Audio/FAudioAssetTypes.h"
 #include "Audio/Library/FAudioSpace.h"
+#include "Audio/MPannedStream.h"
 #include "Audio/MSound.h"
 #include "Components/MComponentRegistry.h"
-#include "Misc/Library/FMemory.h"
 #include "Settings/MSettings.h"
 #include "World/MSession.h"
 
@@ -21,6 +21,8 @@ void MAudio::RegisterSubsystem(MComponentRegistry& Types)
     Type.Phase = EFramePhase::AfterWorld;
     Types.RegisterSubsystem<MAudio>(Type);
 }
+
+MAudio::MAudio() = default;
 
 MAudio::~MAudio()
 {
@@ -103,11 +105,18 @@ void MAudio::Close()
 
 void MAudio::Release(FVoice& Voice)
 {
+    // The panned stream takes from the other one, so it goes first
+    Voice.Panned.Reset();
     if (Voice.Stream != nullptr)
     {
         SDL_DestroyAudioStream(Voice.Stream);
         Voice.Stream = nullptr;
     }
+}
+
+SDL_AudioStream* MAudio::GetDeviceStream(const FVoice& Voice)
+{
+    return Voice.Panned.IsValid() ? Voice.Panned->GetStream() : Voice.Stream;
 }
 
 TResult<TSharedPtr<MSound>> MAudio::LoadSound(const MAssetRegistry& Assets, FAssetId Id)
@@ -142,34 +151,33 @@ FSoundHandle MAudio::Play(const TSharedPtr<MSound>& Sound, const FSoundParams& P
     Voice.Bus = Params.Bus;
     Voice.Position = Params.Position;
     Voice.bLoop = Params.bLoop;
-    PlaceSamples(Voice);
 
     // A stream that converts the samples to the device's format; a loop starts with two copies
     if (Device != 0)
     {
-        SDL_AudioSpec Recorded;
-        Recorded.format = static_cast<SDL_AudioFormat>(Sound->FormatCode);
-        Recorded.channels = Sound->Channels;
-        Recorded.freq = Sound->SampleRate;
-        SDL_AudioSpec Placed;
-        Placed.format = SDL_AUDIO_F32;
-        Placed.channels = 2;
-        Placed.freq = Sound->SampleRate;
-        const SDL_AudioSpec Source = Voice.Placed.IsEmpty() ? Recorded : Placed;
+        SDL_AudioSpec Source;
+        Source.format = static_cast<SDL_AudioFormat>(Sound->FormatCode);
+        Source.channels = Sound->Channels;
+        Source.freq = Sound->SampleRate;
         SDL_AudioSpec Output;
         if (!SDL_GetAudioDeviceFormat(Device, &Output, nullptr))
         {
             Output = Source;
         }
         Voice.Stream = SDL_CreateAudioStream(&Source, &Output);
-        if (Voice.Stream == nullptr)
+        if (Voice.Stream != nullptr && Voice.Position.IsSet())
+        {
+            Voice.Panned = MPannedStream::Create(*Voice.Stream, Output);
+        }
+        if (Voice.Stream == nullptr || Voice.Position.IsSet() != Voice.Panned.IsValid())
         {
             FLog::Warning(LogAudio, "A sound cannot play: {}", SDL_GetError());
+            Release(Voice);
             return {};
         }
         ApplyGain(Voice);
         FillStream(Voice);
-        SDL_BindAudioStream(Device, Voice.Stream);
+        SDL_BindAudioStream(Device, GetDeviceStream(Voice));
     }
     FLog::Verbose(LogAudio, "Sound {} plays: {:.2f} s{}, at volume {:.2f}, on {}.", Voice.Id, Sound->GetDuration(),
         Voice.bLoop ? " in a loop" : "", Voice.Volume, Voice.Bus);
@@ -179,54 +187,12 @@ FSoundHandle MAudio::Play(const TSharedPtr<MSound>& Sound, const FSoundParams& P
     return Handle;
 }
 
-void MAudio::PlaceSamples(FVoice& Voice) const
-{
-    if (!Voice.Position.IsSet())
-    {
-        return;
-    }
-
-    // The sound as 32-bit stereo, then each speaker's gain for the sound's side
-    const MSound& Sound = *Voice.Sound;
-    SDL_AudioSpec Source;
-    Source.format = static_cast<SDL_AudioFormat>(Sound.FormatCode);
-    Source.channels = Sound.Channels;
-    Source.freq = Sound.SampleRate;
-    SDL_AudioSpec Stereo;
-    Stereo.format = SDL_AUDIO_F32;
-    Stereo.channels = 2;
-    Stereo.freq = Sound.SampleRate;
-    Uint8* Converted = nullptr;
-    int ConvertedBytes = 0;
-    if (!SDL_ConvertAudioSamples(&Source, Sound.Samples, static_cast<int>(Sound.ByteCount), &Stereo, &Converted, &ConvertedBytes))
-    {
-        Voice.Placed.SetNum(0);
-        return;
-    }
-    float Left = 1.0f;
-    float Right = 1.0f;
-    FAudioSpace::GetSpeakerGains(FAudioSpace::GetPan(Listener, Voice.Position.GetValue(), Hearing), Left, Right);
-    float* const Samples = reinterpret_cast<float*>(Converted);
-    const int32 Frames = ConvertedBytes / static_cast<int32>(sizeof(float) * 2);
-    for (int32 Frame = 0; Frame < Frames; ++Frame)
-    {
-        Samples[Frame * 2] *= Left;
-        Samples[Frame * 2 + 1] *= Right;
-    }
-    Voice.Placed.SetNum(ConvertedBytes);
-    FMemory::Copy(Voice.Placed.GetData(), Converted, static_cast<size_t>(ConvertedBytes));
-    SDL_free(Converted);
-}
-
 void MAudio::QueueSamples(const FVoice& Voice, float From)
 {
     const MSound& Sound = *Voice.Sound;
-    const bool bPlaced = !Voice.Placed.IsEmpty();
-    const uint8* const Bytes = bPlaced ? Voice.Placed.GetData() : Sound.Samples;
-    const int32 ByteCount = bPlaced ? Voice.Placed.Num() : static_cast<int32>(Sound.ByteCount);
-    const int32 FrameBytes = bPlaced ? static_cast<int32>(sizeof(float) * 2) : Sound.GetFrameBytes();
-    const int32 Skipped = FMath::Min(static_cast<int32>(From * static_cast<float>(Sound.SampleRate)) * FrameBytes, ByteCount);
-    SDL_PutAudioStreamData(Voice.Stream, Bytes + Skipped, ByteCount - Skipped);
+    const int32 ByteCount = static_cast<int32>(Sound.ByteCount);
+    const int32 Skipped = FMath::Min(static_cast<int32>(From * static_cast<float>(Sound.SampleRate)) * Sound.GetFrameBytes(), ByteCount);
+    SDL_PutAudioStreamData(Voice.Stream, Sound.Samples + Skipped, ByteCount - Skipped);
 }
 
 void MAudio::FillStream(const FVoice& Voice)
@@ -271,6 +237,10 @@ void MAudio::ApplyGain(const FVoice& Voice) const
     if (Voice.Stream != nullptr)
     {
         SDL_SetAudioStreamGain(Voice.Stream, GetGain(Voice));
+    }
+    if (Voice.Panned.IsValid())
+    {
+        Voice.Panned->SetPan(FAudioSpace::GetPan(Listener, Voice.Position.GetValue(), Hearing));
     }
 }
 
@@ -389,11 +359,11 @@ void MAudio::SetPaused(FSoundHandle Handle, bool bPaused)
     // A stream taken off the device keeps what it has queued until it goes back on
     if (Voice->Stream != nullptr && bPaused)
     {
-        SDL_UnbindAudioStream(Voice->Stream);
+        SDL_UnbindAudioStream(GetDeviceStream(*Voice));
     }
     else if (Voice->Stream != nullptr)
     {
-        SDL_BindAudioStream(Device, Voice->Stream);
+        SDL_BindAudioStream(Device, GetDeviceStream(*Voice));
     }
 }
 
@@ -468,15 +438,13 @@ void MAudio::Update(float DeltaTime)
         if (Voice.Stream != nullptr)
         {
             const int32 Queued = SDL_GetAudioStreamQueued(Voice.Stream);
-            const int32 Copy = Voice.Placed.IsEmpty() ? static_cast<int32>(Voice.Sound->ByteCount) : Voice.Placed.Num();
-            if (Voice.bLoop && Queued < Copy)
+            if (Voice.bLoop && Queued < static_cast<int32>(Voice.Sound->ByteCount))
             {
-                PlaceSamples(Voice);
                 QueueSamples(Voice);
             }
             if (Voice.Position.IsSet())
             {
-                SDL_SetAudioStreamGain(Voice.Stream, GetGain(Voice));
+                ApplyGain(Voice);
             }
             bFinished = !Voice.bLoop && Queued <= 0 && SDL_GetAudioStreamAvailable(Voice.Stream) <= 0;
         }
