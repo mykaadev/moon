@@ -284,6 +284,35 @@ TEST_CASE("A body changed in place keeps sleeping and touching, also after the o
     CHECK(MPhysics3DTest::GetLocation(Ball).Z == doctest::Approx(60.0f).epsilon(0.02));
 }
 
+TEST_CASE("What rests on a floor without a body falls when the floor moves away, listened to or not")
+{
+    const MPhysics3DTest Test(FVector(0.0f, 0.0f, -980.0f));
+    const MEntity Trapdoor = Test.MakeGround();
+    const MEntity Crate = Test.Make("Crate", FVector(0.0f, 0.0f, 50.0f));
+    const MEntity Heard = Test.Make("Heard", FVector(500.0f, 0.0f, 50.0f));
+    Heard.AddComponent<FBody3DEvents>();
+    const MEntity Apart = Test.Make("Apart", FVector(0.0f, 9000.0f, 50.0f));
+    const MEntity Shelf = Test.Make("Shelf", FVector(0.0f, 9000.0f, -50.0f));
+    Shelf.AddComponent(MPhysics3DTest::MakeBoxCollider(FVector(100.0f, 100.0f, 100.0f)));
+    for (const MEntity Entity : {Crate, Heard, Apart})
+    {
+        Entity.AddComponent<FBody3DComponent>();
+        Entity.AddComponent<FCollider3DComponent>().Shape = ECollider3DShape::Box;
+    }
+    Test.Step(120);
+    REQUIRE(Test.IsAsleep(Crate));
+    REQUIRE(Test.IsAsleep(Heard));
+    REQUIRE(Test.Physics.IsTouching(Heard, Trapdoor));
+
+    // Half a second of free fall is 122.5 cm; what lies on another floor sleeps on
+    Trapdoor.EditComponent<FTransformComponent>().Local.Location.X = 20000.0f;
+    Test.Step(30);
+    CHECK(MPhysics3DTest::GetLocation(Crate).Z == doctest::Approx(50.0f - 122.5f).epsilon(0.05));
+    CHECK(MPhysics3DTest::GetLocation(Heard).Z == doctest::Approx(50.0f - 122.5f).epsilon(0.05));
+    CHECK_FALSE(Test.Physics.IsTouching(Heard, Trapdoor));
+    CHECK(Test.IsAsleep(Apart));
+}
+
 TEST_CASE("A body that hovers asleep falls once its gravity scale is set")
 {
     const MPhysics3DTest Test(FVector(0.0f, 0.0f, -980.0f));

@@ -637,6 +637,24 @@ TEST_CASE("A body at rest that gameplay sets in the air falls from there, and st
     CHECK_FALSE(Test.Physics.IsTouching(Ball, Floor));
 }
 
+TEST_CASE("What rests on a floor without a body falls when the floor moves away")
+{
+    const FPhysicsTest Test(FVector2(0.0f, -980.0f));
+    const MEntity Trapdoor = Test.MakeFloor();
+    const MEntity Ball = Test.Make("Ball", FVector2(0.0f, 50.0f));
+    Ball.AddComponent<FBody2DComponent>();
+    Ball.AddComponent<FCollider2DComponent>().Radius = 50.0f;
+    Test.Step(120);
+    REQUIRE(Test.IsAsleep(Ball));
+    REQUIRE(Test.Physics.IsTouching(Ball, Trapdoor));
+
+    // Half a second of free fall is 122.5 cm
+    Trapdoor.EditComponent<FTransformComponent>().Local.Location = FScenePlane().FromPlane(FVector2(5000.0f, -50.0f));
+    Test.Step(30);
+    CHECK(FPhysicsTest::GetPosition(Ball).Y == doctest::Approx(50.0f - 122.5f).epsilon(0.05));
+    CHECK_FALSE(Test.Physics.IsTouching(Ball, Trapdoor));
+}
+
 TEST_CASE("A new gravity in the scene moves the bodies that sleep, but not one that no gravity pulls")
 {
     const FPhysicsTest Test;

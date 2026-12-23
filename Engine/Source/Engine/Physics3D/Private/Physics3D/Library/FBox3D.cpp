@@ -168,6 +168,23 @@ TArray<b3JointId> FBox3D::GetJoints(b3BodyId Id)
     return Joints;
 }
 
+void FBox3D::WakeHeld(b3BodyId Id)
+{
+    // Read before any body wakes. Either side of a contact can be the static body, on which waking does nothing
+    TArray<b3ContactData> Held;
+    Held.SetNum(b3Body_GetContactCapacity(Id));
+    const int32 Count = b3Body_GetContactData(Id, Held.GetData(), Held.Num());
+    for (int32 Index = 0; Index < Count; ++Index)
+    {
+        b3Body_SetAwake(b3Shape_GetBody(Held[Index].shapeIdA), true);
+        b3Body_SetAwake(b3Shape_GetBody(Held[Index].shapeIdB), true);
+    }
+    for (const b3JointId Joint : GetJoints(Id))
+    {
+        b3Joint_WakeBodies(Joint);
+    }
+}
+
 b3BodyDef FBox3D::MakeBodyDef(const FDoubleVector& Origin, const FTransform& Placed, uint32 Number,
     const TOptional<FBody3DComponent>& Settings, const TOptional<FCollider3DComponent>& Collider, bool bWheel)
 {

@@ -317,8 +317,12 @@ void MPhysics3D::TakeTransform(FBody& Body, const FTransformComponent& Transform
         }
         b3Body_SetTransform(Id, Where.p, Where.q);
 
-        // A sleeping body set somewhere else wakes, so it falls from there and its old contacts end
-        if (Type != b3_staticBody && Body.bEnabled)
+        // What sleeps wakes, so it falls from there and its old contacts end. A static body never sleeps: what it held up wakes
+        if (Type == b3_staticBody && Body.bEnabled)
+        {
+            FBox3D::WakeHeld(Id);
+        }
+        else if (Body.bEnabled)
         {
             b3Body_SetAwake(Id, true);
         }

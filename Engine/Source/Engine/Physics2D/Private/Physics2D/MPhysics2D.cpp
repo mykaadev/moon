@@ -222,8 +222,15 @@ void MPhysics2D::TakeEntity(MEntity Entity)
     {
         b2Body_SetTransform(Id, FBox2D::GetPosition(Plane, Placed), FBox2D::GetRotation(Plane, Placed));
 
-        // A sleeping body set somewhere else wakes, so it falls from there and its old contacts end
-        b2Body_SetAwake(Id, true);
+        // What sleeps wakes, so it falls from there and its old contacts end. A static body never sleeps: what it held up wakes
+        if (b2Body_GetType(Id) == b2_staticBody)
+        {
+            b2Body_WakeTouching(Id);
+        }
+        else
+        {
+            b2Body_SetAwake(Id, true);
+        }
         Body->Transform = Placed;
     }
     if (Settings != nullptr && Settings->Velocity != Body->Velocity)

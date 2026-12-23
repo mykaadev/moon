@@ -112,6 +112,9 @@ public: // Functions
     /** The joints on the body Id */
     [[nodiscard]] static TArray<b3JointId> GetJoints(b3BodyId Id);
 
+    /** Wakes the bodies that touch the static body Id, or that a joint holds on it */
+    static void WakeHeld(b3BodyId Id);
+
     /** The user data that names the entity with the number Number */
     [[nodiscard]] static void* ToUserData(uint32 Number);
 

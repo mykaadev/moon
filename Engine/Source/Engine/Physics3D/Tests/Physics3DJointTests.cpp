@@ -307,9 +307,15 @@ TEST_CASE("A fixed joint holds a body on its parent's body, or on another entity
     Sign.AddComponent(Held);
     Test.Step(60);
     CHECK((MPhysics3DTest::GetLocation(Sign) - FVector(30.0f, 0.0f, 300.0f)).Length() < 1.0f);
+
+    // The post set higher takes the sign along, though it sleeps
+    REQUIRE(Test.IsAsleep(Sign));
+    Post.EditComponent<FTransformComponent>().Local.Location.Z = 300.0f;
+    Test.Step(60);
+    CHECK((MPhysics3DTest::GetLocation(Sign) - FVector(30.0f, 0.0f, 400.0f)).Length() < 1.0f);
     Post.Destroy();
     Test.Step(30);
-    CHECK(MPhysics3DTest::GetLocation(Sign).Z < 250.0f);
+    CHECK(MPhysics3DTest::GetLocation(Sign).Z < 350.0f);
 }
 
 TEST_CASE("A joint whose other entity has no body yet waits, and holds once that entity gets one")
