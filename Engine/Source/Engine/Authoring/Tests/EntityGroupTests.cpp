@@ -94,6 +94,30 @@ TEST_CASE("Duplicate makes nothing when an instance in the group has no prefab a
     CHECK(Project.World->GetAuthoredEntities().Num() == Count);
 }
 
+TEST_CASE("The reference of an entity leads back to it whatever its name is, also in a list")
+{
+    MAuthoringTestProject Project;
+    const MEntity Camera = AddAt(Project, "Camera", FVector(0.0f, 0.0f, 0.0f));
+    AddAt(Project, "Lamp", FVector(0.0f, 0.0f, 0.0f));
+    AddAt(Project, "red", FVector(0.0f, 0.0f, 0.0f));
+    CHECK(FWorldCommands::GetReference(Camera) == "Camera");
+    TArray<FString> References;
+    for (const FString& Name : {FString::Format("#{}", Camera.GetNumber()), FString("Lamp, red"), FString(" Edge ")})
+    {
+        const MEntity Named = AddAt(Project, Name, FVector(0.0f, 0.0f, 0.0f));
+        References.Add(FWorldCommands::GetReference(Named));
+        const TResult<MEntity> Found = FWorldCommands::FindEntity(*Project.World, References.Last());
+        REQUIRE(Found.IsOk());
+        CHECK(*Found == Named);
+    }
+    REQUIRE(Project.Run(FString::Format("entity.delete --entities={}", FString::Join(References, ","))).IsOk());
+    CHECK(Project.World->FindEntity("Camera").IsValid());
+    CHECK(Project.World->FindEntity("Lamp").IsValid());
+    CHECK(Project.World->FindEntity("red").IsValid());
+    CHECK(!Project.World->FindEntity("Lamp, red").IsValid());
+    CHECK(!Project.World->FindEntity(" Edge ").IsValid());
+}
+
 TEST_CASE("Cut entities come back with paste")
 {
     MAuthoringTestProject Project;

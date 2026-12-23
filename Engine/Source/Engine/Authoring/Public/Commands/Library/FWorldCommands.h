@@ -21,7 +21,7 @@ public: // Functions
     /** The entity of World that Result is about, or an invalid handle when it is about none */
     [[nodiscard]] static MEntity GetResultEntity(MWorld& World, const FCommandResult& Result);
 
-    /** How commands name Entity: its name, or "#" and its number if shared */
+    /** How commands name Entity, also in a list: its name, or "#" and its number when the name would not lead back to it */
     [[nodiscard]] static FString GetReference(MEntity Entity);
 
     /** The property Path names on Entity, such as "Sprite.Tint" */

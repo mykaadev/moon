@@ -61,8 +61,11 @@ FString FWorldCommands::GetReference(MEntity Entity)
     {
         return FString();
     }
-    return Entity.GetWorld()->FindEntity(Entity.GetName()) == Entity ? FString(Entity.GetName())
-                                                                     : FString::Format("#{}", Entity.GetNumber());
+
+    // A name that reads as a number or as a list, or that loses its outer spaces, leads elsewhere
+    const FStringView Name = Entity.GetName();
+    const bool bPlain = !Name.StartsWith("#") && !Name.Contains(",") && Name == Name.TrimStartAndEnd();
+    return bPlain && Entity.GetWorld()->FindEntity(Name) == Entity ? FString(Name) : FString::Format("#{}", Entity.GetNumber());
 }
 
 TResult<FPropertyTarget> FWorldCommands::FindProperty(const MComponentRegistry& Types, MEntity Entity, FStringView Path)
