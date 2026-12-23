@@ -118,6 +118,36 @@ TEST_CASE("The reference of an entity leads back to it whatever its name is, als
     CHECK(!Project.World->FindEntity(" Edge ").IsValid());
 }
 
+TEST_CASE("The references of many entities are those of each, also with equal, odd and missing names")
+{
+    MAuthoringTestProject Project;
+    TArray<MEntity> Entities;
+    for (const FStringView Name : {"Lamp", "Camera", "Lamp", "#1", "Lamp, red", " Edge ", "", "", "Lamp"})
+    {
+        Entities.Add(AddAt(Project, Name, FVector(0.0f, 0.0f, 0.0f)));
+    }
+    Entities.Add(MEntity());
+    Entities.Add(Entities[1]);
+    const TArray<FString> References = FWorldCommands::GetReferences(Entities);
+    REQUIRE(References.Num() == Entities.Num());
+    int32 Lamps = 0;
+    for (int32 Index = 0; Index < Entities.Num(); ++Index)
+    {
+        CHECK(References[Index] == FWorldCommands::GetReference(Entities[Index]));
+        Lamps += References[Index] == "Lamp" ? 1 : 0;
+    }
+    CHECK(Lamps == 1);
+    CHECK(References[1] == "Camera");
+    CHECK(References[3] == FString::Format("#{}", Entities[3].GetNumber()));
+    CHECK(References[9].IsEmpty());
+    CHECK(References[10] == "Camera");
+
+    // Some of the entities with a name, and not the first of them
+    const TArray<MEntity> Some = {Entities[2]};
+    CHECK(FWorldCommands::GetReferences(Some)[0] == FWorldCommands::GetReference(Entities[2]));
+    CHECK(FWorldCommands::GetReferences({}).IsEmpty());
+}
+
 TEST_CASE("Cut entities come back with paste")
 {
     MAuthoringTestProject Project;

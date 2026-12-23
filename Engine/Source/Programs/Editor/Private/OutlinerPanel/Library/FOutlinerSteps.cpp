@@ -223,11 +223,7 @@ void FOutlinerSteps::AddLine(const FOutlinerData& Data, FOutlinerList& List, int
 
 FString FOutlinerSteps::JoinReferences(TArrayView<const MEntity> Entities)
 {
-    TArray<FString> References;
-    for (const MEntity Entity : Entities)
-    {
-        References.Add(FWorldCommands::GetReference(Entity));
-    }
+    const TArray<FString> References = FWorldCommands::GetReferences(Entities);
     return FString::Join(References, ",");
 }
 

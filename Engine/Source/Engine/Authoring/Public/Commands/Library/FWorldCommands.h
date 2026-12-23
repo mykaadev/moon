@@ -24,6 +24,9 @@ public: // Functions
     /** How commands name Entity, also in a list: its name, or "#" and its number when the name would not lead back to it */
     [[nodiscard]] static FString GetReference(MEntity Entity);
 
+    /** GetReference of each of Entities, which are all in one world, for one walk over the names of that world */
+    [[nodiscard]] static TArray<FString> GetReferences(TArrayView<const MEntity> Entities);
+
     /** The property Path names on Entity, such as "Sprite.Tint" */
     [[nodiscard]] static TResult<FPropertyTarget> FindProperty(
         const class MComponentRegistry& Types, MEntity Entity, FStringView Path);
@@ -81,6 +84,9 @@ public: // Functions
     [[nodiscard]] static FCommandInput GetEntitiesInput();
 
 private: // Functions
+    /** The reference of Entity, when First is the first entity of its world with its name */
+    [[nodiscard]] static FString MakeReference(MEntity Entity, MEntity First);
+
     /** Points Target, whose property is a struct or a value of any type called Name, into that value */
     [[nodiscard]] static TResult<void> EnterProperty(FPropertyTarget& Target, FStringView Name);
 

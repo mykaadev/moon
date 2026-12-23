@@ -57,15 +57,48 @@ MEntity FWorldCommands::GetResultEntity(MWorld& World, const FCommandResult& Res
 
 FString FWorldCommands::GetReference(MEntity Entity)
 {
-    if (!Entity.IsValid())
-    {
-        return FString();
-    }
+    return Entity.IsValid() ? MakeReference(Entity, Entity.GetWorld()->FindEntity(Entity.GetName())) : FString();
+}
 
+TArray<FString> FWorldCommands::GetReferences(TArrayView<const MEntity> Entities)
+{
+    // The first entity with each name, as FindEntity finds it
+    TMap<FStringView, MEntity> Firsts;
+    MWorld* World = nullptr;
+    for (const MEntity Entity : Entities)
+    {
+        if (Entity.IsValid())
+        {
+            Firsts.Add(Entity.GetName(), MEntity());
+            World = Entity.GetWorld();
+        }
+    }
+    if (World != nullptr)
+    {
+        World->Each<FNameComponent>([&Firsts](MEntity Entity, const FNameComponent& Name)
+        {
+            MEntity* const First = Firsts.Find(Name.Name);
+            if (First != nullptr && !First->IsValid())
+            {
+                *First = Entity;
+            }
+        });
+    }
+    TArray<FString> References;
+    References.Reserve(Entities.Num());
+    for (const MEntity Entity : Entities)
+    {
+        References.Add(Entity.IsValid() ? MakeReference(Entity, Firsts.FindChecked(Entity.GetName())) : FString());
+    }
+    return References;
+}
+
+FString FWorldCommands::MakeReference(MEntity Entity, MEntity First)
+{
     // A name that reads as a number or as a list, or that loses its outer spaces, leads elsewhere
     const FStringView Name = Entity.GetName();
     const bool bPlain = !Name.StartsWith("#") && !Name.Contains(",") && Name == Name.TrimStartAndEnd();
-    return bPlain && Entity.GetWorld()->FindEntity(Name) == Entity ? FString(Name) : FString::Format("#{}", Entity.GetNumber());
+    return bPlain && First == Entity ? FString(Name) : FString::Format("#{}", Entity.GetNumber());
 }
 
 TResult<FPropertyTarget> FWorldCommands::FindProperty(const MComponentRegistry& Types, MEntity Entity, FStringView Path)
