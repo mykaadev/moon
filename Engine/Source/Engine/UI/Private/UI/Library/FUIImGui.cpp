@@ -1,6 +1,5 @@
 #include "UI/Library/FUIImGui.h"
 
-#include "Misc/Library/FMemory.h"
 #include "UI/Data/FUIDrop.h"
 #include "UI/Library/FUIFonts.h"
 
@@ -112,13 +111,39 @@ void FUIImGui::SetColors(const FUIColors& Colors, ImGuiStyle& Target)
     Slots[ImGuiCol_ModalWindowDimBg] = ToVec4(FColor::Black().WithAlpha(140));
 }
 
-FUITextBuffer FUIImGui::ToTextBuffer(FStringView Text)
+bool FUIImGui::TextField(const FString& Label, FStringView Hint, FString& Text, ImGuiInputTextFlags Flags,
+    const TFunction<void(ImGuiInputTextCallbackData&)>& OnEvent)
 {
-    FUITextBuffer Buffer;
-    const int32 Length = FMath::Min(Text.Len(), Buffer.Num() - 1);
-    FMemory::Copy(Buffer.GetData(), Text.GetData(), static_cast<size_t>(Length));
-    Buffer[Length] = '\0';
-    return Buffer;
+    struct FEdit
+    {
+        const TFunction<void(ImGuiInputTextCallbackData&)>& OnEvent;
+        TArray<char> Letters = {};
+        bool bWritten = false;
+    };
+    FEdit Edit = FEdit(OnEvent);
+    Edit.Letters.Append(Text.GetCStr(), Text.Len() + 1);
+
+    // ImGui asks for room right before it writes a changed text
+    const ImGuiInputTextCallback HandleEvent = [](ImGuiInputTextCallbackData* Data) -> int
+    {
+        FEdit& Edited = *static_cast<FEdit*>(Data->UserData);
+        if (Data->EventFlag != ImGuiInputTextFlags_CallbackResize)
+        {
+            Edited.OnEvent(*Data);
+            return 0;
+        }
+        Edited.Letters.SetNum(Data->BufSize);
+        Data->Buf = Edited.Letters.GetData();
+        Edited.bWritten = true;
+        return 0;
+    };
+    const bool bResult = ImGui::InputTextWithHint(Label.GetCStr(), FString(Hint).GetCStr(), Edit.Letters.GetData(),
+        static_cast<size_t>(Edit.Letters.Num()), Flags | ImGuiInputTextFlags_CallbackResize, HandleEvent, &Edit);
+    if (Edit.bWritten)
+    {
+        Text = FString(Edit.Letters.GetData());
+    }
+    return bResult;
 }
 
 FUIDrop FUIImGui::TakeDrop(FStringView Type, bool bHide)

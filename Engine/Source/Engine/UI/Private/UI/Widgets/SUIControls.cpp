@@ -263,20 +263,12 @@ bool SUI::Segmented(FStringView Id, TArrayView<const FStringView> Options, int32
 bool SUI::TextField(FStringView Id, FString& Value, FStringView Hint, EUIFont Font, EUITone Tone, FUISite Site)
 {
     const FUIRecordScope Record("TextField", Id, "Field, Line, Text, FramePadding, Rounding, TextSize", Site);
-    FUITextBuffer Buffer = FUIImGui::ToTextBuffer(Value);
-
     const SUIFontScope Scope(Font);
-    const FString Label = FString::Format("##{}", Id);
-    const FString HintText(Hint);
     // An error also colors the border, so the field that needs fixing stands out
     ImGui::PushStyleColor(ImGuiCol_Text, FUIImGui::ToVec4(Tone == EUITone::Normal ? GetStyle().Colors.Text : FUIStyles::GetToneColor(GetStyle(), Tone)));
     ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(Tone == EUITone::Error ? GetStyle().Colors.Error.WithAlpha(180) : GetStyle().Colors.Line));
-    const bool bChanged = ImGui::InputTextWithHint(Label.GetCStr(), HintText.GetCStr(), Buffer.GetData(), static_cast<size_t>(Buffer.Num()));
+    const bool bChanged = FUIImGui::TextField(FString::Format("##{}", Id), Hint, Value);
     ImGui::PopStyleColor(2);
-    if (bChanged)
-    {
-        Value = FString(FStringView(Buffer.GetData()));
-    }
     return bChanged;
 }
 
@@ -284,8 +276,6 @@ EUIFieldEvent SUI::ValueField(FStringView Id, FString& Value, const FUIValueFiel
 {
     const FUIRecordScope Record("ValueField", Id, "Field, Line, Text, FramePadding, Rounding, TextSize", Site);
     const FString Label = FString::Format("##{}", Id);
-    const FString HintText(Options.Hint);
-    FUITextBuffer Buffer = FUIImGui::ToTextBuffer(Value);
     const auto FindProblem = [&Value, &Options](FStringView Typed)
     {
         const TResult<void> Checked = Options.Check && Typed != Value ? Options.Check(Typed) : TResult<void>();
@@ -312,7 +302,8 @@ EUIFieldEvent SUI::ValueField(FStringView Id, FString& Value, const FUIValueFiel
     ImGui::PushStyleColor(ImGuiCol_Text, FUIImGui::ToVec4(Problem.IsEmpty() ? Colors.Text : Colors.Error));
     ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(Problem.IsEmpty() ? Colors.Line : Colors.Error.WithAlpha(180)));
     ImGui::PushItemFlag(ImGuiItemFlags_LiveEditOnInputText, false);
-    (void)ImGui::InputTextWithHint(Label.GetCStr(), HintText.GetCStr(), Buffer.GetData(), static_cast<size_t>(Buffer.Num()), ImGuiInputTextFlags_AutoSelectAll);
+    FString Edited = Value;
+    FUIImGui::TextField(Label, Options.Hint, Edited, ImGuiInputTextFlags_AutoSelectAll);
     ImGui::PopItemFlag();
     ImGui::PopStyleColor(2);
     if (ImGui::IsItemActive())
@@ -326,12 +317,11 @@ EUIFieldEvent SUI::ValueField(FStringView Id, FString& Value, const FUIValueFiel
     }
 
     // Left: a text that cannot be the value goes, as with Escape
-    const FStringView Typed(Buffer.GetData());
-    if (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || !FindProblem(Typed).IsEmpty())
+    if (ImGui::IsKeyPressed(ImGuiKey_Escape, false) || !FindProblem(Edited).IsEmpty())
     {
         return EUIFieldEvent::Cancelled;
     }
-    Value = FString(Typed);
+    Value = MoveTemp(Edited);
     return EUIFieldEvent::Submitted;
 }
 
@@ -358,60 +348,45 @@ bool SUI::WasEntered()
         && (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false));
 }
 
-// What the command field's callback works with
-struct FUICommandFieldState final
-{
-    /** Asks the owner about Tab, Up and Down */
-    const TFunction<TOptional<FString>(EUIFieldKey)>* OnKey = nullptr;
-
-    /** Where it is kept that the cursor must go to the end */
-    int* ToEnd = nullptr;
-};
-
 EUIFieldEvent SUI::CommandField(FStringView Id, FString& Value, FStringView Hint, bool bFocus,
     const TFunction<TOptional<FString>(EUIFieldKey)>& OnKey, EUIFont Font)
 {
-    FUITextBuffer Buffer = FUIImGui::ToTextBuffer(Value);
-
     const SUIFontScope Scope(Font);
     const FString Label = FString::Format("##{}", Id);
-    const FString HintText(Hint);
-    FUICommandFieldState State;
-    State.OnKey = &OnKey;
-    State.ToEnd = ImGui::GetStateStorage()->GetIntRef(ImGui::GetID(Label.GetCStr()), 0);
+
+    // Kept until the field has the keyboard: the cursor must go to the end
+    int* const ToEnd = ImGui::GetStateStorage()->GetIntRef(ImGui::GetID(Label.GetCStr()), 0);
     if (bFocus)
     {
         ImGui::SetKeyboardFocusHere();
-        *State.ToEnd = 1;
+        *ToEnd = 1;
     }
     const ImGuiInputTextFlags Flags = ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_CallbackCompletion
         | ImGuiInputTextFlags_CallbackHistory | ImGuiInputTextFlags_CallbackAlways;
 
     // Hands Tab, Up and Down to the owner, and replaces the text when the owner returns some
-    const ImGuiInputTextCallback HandleKey = [](ImGuiInputTextCallbackData* Data) -> int
+    const auto HandleKey = [&OnKey, ToEnd](ImGuiInputTextCallbackData& Data)
     {
-        const FUICommandFieldState& Field = *static_cast<const FUICommandFieldState*>(Data->UserData);
-        if (Data->EventFlag == ImGuiInputTextFlags_CallbackAlways)
+        if (Data.EventFlag == ImGuiInputTextFlags_CallbackAlways)
         {
-            if (*Field.ToEnd != 0)
+            if (*ToEnd != 0)
             {
-                *Field.ToEnd = 0;
-                Data->CursorPos = Data->BufTextLen;
-                Data->ClearSelection();
+                *ToEnd = 0;
+                Data.CursorPos = Data.BufTextLen;
+                Data.ClearSelection();
             }
-            return 0;
+            return;
         }
         EUIFieldKey Key = EUIFieldKey::Tab;
-        if (Data->EventFlag == ImGuiInputTextFlags_CallbackHistory)
+        if (Data.EventFlag == ImGuiInputTextFlags_CallbackHistory)
         {
-            Key = Data->EventKey == ImGuiKey_UpArrow ? EUIFieldKey::Up : EUIFieldKey::Down;
+            Key = Data.EventKey == ImGuiKey_UpArrow ? EUIFieldKey::Up : EUIFieldKey::Down;
         }
-        if (const TOptional<FString> Text = (*Field.OnKey)(Key))
+        if (const TOptional<FString> Text = OnKey(Key))
         {
-            Data->DeleteChars(0, Data->BufTextLen);
-            Data->InsertChars(0, Text->GetCStr());
+            Data.DeleteChars(0, Data.BufTextLen);
+            Data.InsertChars(0, Text->GetCStr());
         }
-        return 0;
     };
 
     // A command line has no frame: it sits on the surface it types into
@@ -420,11 +395,9 @@ EUIFieldEvent SUI::CommandField(FStringView Id, FString& Value, FStringView Hint
     ImGui::PushStyleColor(ImGuiCol_FrameBgActive, FUIImGui::ToVec4(FColor::Transparent()));
     ImGui::PushStyleColor(ImGuiCol_NavCursor, FUIImGui::ToVec4(FColor::Transparent()));
     ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
-    const bool bSubmitted = ImGui::InputTextWithHint(Label.GetCStr(), HintText.GetCStr(), Buffer.GetData(), static_cast<size_t>(Buffer.Num()), Flags,
-        HandleKey, &State);
+    const bool bSubmitted = FUIImGui::TextField(Label, Hint, Value, Flags, HandleKey);
     ImGui::PopStyleVar();
     ImGui::PopStyleColor(4);
-    Value = FString(FStringView(Buffer.GetData()));
     if (bSubmitted)
     {
         return EUIFieldEvent::Submitted;

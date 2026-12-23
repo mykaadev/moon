@@ -138,21 +138,20 @@ void SUI::CommandLine(FStringView Command)
 {
     TextInFont("Same as running", EUIFont::Small, EUITone::Faint);
 
-    FUITextBuffer Buffer = FUIImGui::ToTextBuffer(Command);
-
     ImGui::PushID(FUIImGui::Begin(Command), FUIImGui::End(Command));
     const float CopyWidth = ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x;
     {
         const SUIFontScope Scope(EUIFont::Mono);
         ImGui::PushStyleColor(ImGuiCol_Text, FUIImGui::ToVec4(GetStyle().Colors.TextCode));
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x - CopyWidth);
-        ImGui::InputText("##Command", Buffer.GetData(), static_cast<size_t>(Buffer.Num()), ImGuiInputTextFlags_ReadOnly);
+        FString Shown(Command);
+        FUIImGui::TextField("##Command", "", Shown, ImGuiInputTextFlags_ReadOnly);
         ImGui::PopStyleColor();
     }
     ImGui::SameLine(0.0f, ImGui::GetStyle().ItemInnerSpacing.x);
     if (IconButton(EUIIcon::Copy, "Copy the command"))
     {
-        ImGui::SetClipboardText(Buffer.GetData());
+        CopyToClipboard(Command);
         Notify(EUINotify::Success, "Copied the command.");
     }
     ImGui::PopID();

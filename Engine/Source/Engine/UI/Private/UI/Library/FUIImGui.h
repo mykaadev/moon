@@ -6,17 +6,15 @@
 #include <cfloat>
 #include <imgui.h>
 
-// The characters of a text field, with room for the closing zero
-using FUITextBuffer = TStaticArray<char, 1024>;
-
 // Converts engine types to and from ImGui types, inside the UI module only
 class FUIImGui final
 {
 public: // Functions
     FUIImGui() = delete;
 
-    /** Text in a buffer that ImGui's text fields edit, cut to the buffer's length */
-    [[nodiscard]] static FUITextBuffer ToTextBuffer(FStringView Text);
+    /** Draws ImGui's text field of Text, which can have any length, and returns what ImGui does. OnEvent gets the callbacks of Flags */
+    static bool TextField(const FString& Label, FStringView Hint, FString& Text, ImGuiInputTextFlags Flags = ImGuiInputTextFlags_None,
+        const TFunction<void(ImGuiInputTextCallbackData&)>& OnEvent = {});
 
     /** A width that makes an item reach the right edge of its region */
     static constexpr float FillWidth = -FLT_MIN;
