@@ -22,6 +22,9 @@ struct FPlayChangesData final
     /** Each value once, as it was set last */
     TArray<FPlayChange> Changes;
 
+    /** The indices in Changes of each entity's values. Both only grow, and empty together at Play */
+    TMap<FEntityId, TArray<int32>> Places;
+
     /** The file of the scene or prefab that played */
     FString File;
 

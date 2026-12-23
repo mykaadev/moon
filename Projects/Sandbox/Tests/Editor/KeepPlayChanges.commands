@@ -65,3 +65,36 @@ play.keep
 script.expect --entity=Lamp Near --path=PointLight.Intensity --value=250.0
 edit.undo
 script.expect --entity=Lamp Near --path=PointLight.Intensity --value=100.0
+
+# Two entities changed at once, then one of them again: each keeps the value it had last, and one undo takes back both
+scene.open --scene=Scenes/Rendering/LightReference --discard
+entity.create --name=First --location=[0, 400, 100]
+entity.create --name=Second --location=[0, 600, 100]
+select First, Second
+play.start
+script.wait --frames=4
+script.mouse --panel=Scene.Details --at=250,159 --do=double
+script.wait --frames=6
+script.key Ctrl A
+script.type 3
+script.key Return
+script.wait --frames=5
+script.expect --entity=First --path=Transform.Local.Scale --value=[3.0, 1.0, 1.0]
+script.expect --entity=Second --path=Transform.Local.Scale --value=[3.0, 1.0, 1.0]
+select First
+script.wait --frames=4
+script.mouse --panel=Scene.Details --at=330,182 --do=double
+script.wait --frames=6
+script.key Ctrl A
+script.type 5
+script.key Return
+script.wait --frames=5
+script.expect --entity=First --path=Transform.Local.Scale --value=[3.0, 5.0, 1.0]
+play.stop
+script.wait --frames=4
+play.keep
+script.expect --entity=First --path=Transform.Local.Scale --value=[3.0, 5.0, 1.0]
+script.expect --entity=Second --path=Transform.Local.Scale --value=[3.0, 1.0, 1.0]
+edit.undo
+script.expect --entity=First --path=Transform.Local.Scale --value=[1.0, 1.0, 1.0]
+script.expect --entity=Second --path=Transform.Local.Scale --value=[1.0, 1.0, 1.0]

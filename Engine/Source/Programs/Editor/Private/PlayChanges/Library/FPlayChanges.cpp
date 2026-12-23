@@ -39,6 +39,7 @@ void FPlayChanges::Update(MEditor& Editor)
     if (bPlaying)
     {
         Data.Changes.SetNum(0);
+        Data.Places.Clear();
         Data.File = Editor.GetActiveFile().GetSceneFile();
         return;
     }
@@ -57,14 +58,17 @@ void FPlayChanges::Note(MEditor& Editor, MEntity Entity, FStringView Path)
         return;
     }
     FPlayChangesData& Data = GetData(Editor);
-    for (FPlayChange& Known : Data.Changes)
+    TArray<int32>& Places = Data.Places.FindOrAdd(Entity.GetId());
+    for (const int32 Place : Places)
     {
         // A list or a type that changed before keeps what changes inside it now, whose path the scene may not have
-        const bool bInside = Known.Entity == Entity.GetId()
-            && (Path.StartsWith(FString::Format("{}.", Known.Path)) || Path.StartsWith(FString::Format("{}[", Known.Path)));
-        const TResult<FPropertyTarget> Whole = bInside
-            ? FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Entity, Known.Path)
-            : TResult<FPropertyTarget>(MakeError("It is another value."));
+        FPlayChange& Known = Data.Changes[Place];
+        if (!Path.StartsWith(FString::Format("{}.", Known.Path)) && !Path.StartsWith(FString::Format("{}[", Known.Path)))
+        {
+            continue;
+        }
+        const TResult<FPropertyTarget> Whole =
+            FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Entity, Known.Path);
         if (Whole.IsOk())
         {
             Known.Value = FPropertyText::WriteValue(*Whole->Property, Whole->Property->GetAddress(Whole->Object));
@@ -75,15 +79,15 @@ void FPlayChanges::Note(MEditor& Editor, MEntity Entity, FStringView Path)
     Change.Entity = Entity.GetId();
     Change.Path = FString(Path);
     Change.Value = FPropertyText::WriteValue(*Target->Property, Target->Property->GetAddress(Target->Object));
-    const int32 Known = Data.Changes.IndexOfByPredicate([&Change](const FPlayChange& Other)
+    for (const int32 Place : Places)
     {
-        return Other.Entity == Change.Entity && Other.Path == Change.Path;
-    });
-    if (Known != IndexNone)
-    {
-        Data.Changes[Known] = MoveTemp(Change);
-        return;
+        if (Data.Changes[Place].Path == Change.Path)
+        {
+            Data.Changes[Place] = MoveTemp(Change);
+            return;
+        }
     }
+    Places.Add(Data.Changes.Num());
     Data.Changes.Add(MoveTemp(Change));
 }
 
