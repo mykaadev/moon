@@ -35,11 +35,9 @@ public: // Functions
     [[nodiscard]] static FVector Warp(const FNoiseSettings& Settings, uint64 Seed, const FVector& Point);
 
 private: // Functions
-    /** One octave of Type at Point, in units of its lumps, from -1 to 1 */
-    [[nodiscard]] static float DrawOctave(ENoiseType Type, uint64 Seed, FVector2 Point);
-
-    /** One octave of Type at Point in space, from -1 to 1 */
-    [[nodiscard]] static float DrawOctave(ENoiseType Type, uint64 Seed, const FVector& Point);
+    /** One octave of Type at Point, an FVector2 or FVector in units of its lumps, from -1 to 1 */
+    template <typename PointType>
+    [[nodiscard]] static float DrawOctave(ENoiseType Type, uint64 Seed, const PointType& Point);
 
     /** The octaves of Settings added up, PointType being FVector2 or FVector in units of the lumps */
     template <typename PointType>

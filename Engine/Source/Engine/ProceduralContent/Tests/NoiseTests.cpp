@@ -96,6 +96,21 @@ TEST_CASE("A warp moves points before the field draws, and changes nothing witho
     CHECK(Moved != Point);
     CHECK(FVector2::Distance(Moved, Point) <= 1000.0f * 1.42f);
     CHECK(FNoise::Warp(Settings, 1, Point) == Moved);
+
+    // Only its strength, scale and salt shape the push, which is two plain octaves of gradient noise along each axis
+    FNoiseSettings Other = Settings;
+    Other.Type = ENoiseType::Cellular;
+    Other.Fractal = ENoiseFractal::Ridged;
+    Other.Octaves = 7;
+    Other.Lacunarity = 3.0f;
+    Other.Gain = 0.9f;
+    CHECK(FNoise::Warp(Other, 1, Point) == Moved);
+    const uint64 PushSeed = FSeed::Combine(FSeed::Combine(1, 0), 0x5741525058ull);
+    const FVector2 Lumps = Point / Settings.WarpScale;
+    const float Push = (FNoise::Gradient(FSeed::Combine(PushSeed, 0), Lumps) + FNoise::Gradient(FSeed::Combine(PushSeed, 1), Lumps * 2.0f) * 0.5f) / 1.5f;
+    CHECK(Moved.X == Point.X + Push * Settings.WarpStrength);
+    const FVector Space = FVector(500.0f, 700.0f, 900.0f);
+    CHECK(FNoise::Warp(Other, 1, Space) == FNoise::Warp(Settings, 1, Space));
 }
 
 TEST_CASE("Seeds mix names and places into numbers that look random, and weighted picks follow their weights")

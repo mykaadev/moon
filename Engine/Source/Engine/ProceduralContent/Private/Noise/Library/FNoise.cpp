@@ -9,8 +9,17 @@ namespace
     constexpr uint64 WarpSaltY = 0x5741525059ull;
     constexpr uint64 WarpSaltZ = 0x574152505Aull;
 
-    /** The octaves of a warp's pushing noise */
-    constexpr int32 WarpOctaves = 2;
+    /** The noise that pushes a warp's points about. It names each value, so new defaults never move a warped field */
+    constexpr FNoiseSettings PushSettings = []()
+    {
+        FNoiseSettings Settings;
+        Settings.Type = ENoiseType::Gradient;
+        Settings.Fractal = ENoiseFractal::Plain;
+        Settings.Octaves = 2;
+        Settings.Lacunarity = 2.0f;
+        Settings.Gain = 0.5f;
+        return Settings;
+    }();
 
     /** 2D gradient noise with unit slopes reaches at most half the square root of 2; this brings it to 1 */
     constexpr float Gradient2DScale = 1.41421356f;
@@ -41,23 +50,6 @@ namespace
         const float U = Pick < 8 ? X : Y;
         const float V = Pick < 4 ? Y : (Pick == 12 || Pick == 14 ? X : Z);
         return ((Pick & 1) != 0 ? -U : U) + ((Pick & 2) != 0 ? -V : V);
-    }
-
-    /** Plain octaves of gradient noise at Point, from -1 to 1 */
-    template <typename PointType>
-    float SumGradient(uint64 Seed, PointType Point, int32 Octaves)
-    {
-        float Sum = 0.0f;
-        float Amplitude = 1.0f;
-        float Total = 0.0f;
-        for (int32 Octave = 0; Octave < Octaves; ++Octave)
-        {
-            Sum += FNoise::Gradient(FSeed::Combine(Seed, static_cast<uint64>(Octave)), Point) * Amplitude;
-            Total += Amplitude;
-            Amplitude *= 0.5f;
-            Point = Point * 2.0f;
-        }
-        return Sum / Total;
     }
 
     /** The seed of the field that Settings draws from the world's seed */
@@ -215,8 +207,8 @@ FVector2 FNoise::Warp(const FNoiseSettings& Settings, uint64 Seed, FVector2 Poin
     }
     const uint64 FieldSeed = GetFieldSeed(Settings, Seed);
     const FVector2 Lumps = Point / FMath::Max(Settings.WarpScale, 1.0f);
-    const FVector2 Push = FVector2(SumGradient(FSeed::Combine(FieldSeed, WarpSaltX), Lumps, WarpOctaves),
-        SumGradient(FSeed::Combine(FieldSeed, WarpSaltY), Lumps, WarpOctaves));
+    const FVector2 Push = FVector2(AddOctaves(PushSettings, FSeed::Combine(FieldSeed, WarpSaltX), Lumps),
+        AddOctaves(PushSettings, FSeed::Combine(FieldSeed, WarpSaltY), Lumps));
     return Point + Push * Settings.WarpStrength;
 }
 
@@ -228,30 +220,14 @@ FVector FNoise::Warp(const FNoiseSettings& Settings, uint64 Seed, const FVector&
     }
     const uint64 FieldSeed = GetFieldSeed(Settings, Seed);
     const FVector Lumps = Point / FMath::Max(Settings.WarpScale, 1.0f);
-    const FVector Push = FVector(SumGradient(FSeed::Combine(FieldSeed, WarpSaltX), Lumps, WarpOctaves),
-        SumGradient(FSeed::Combine(FieldSeed, WarpSaltY), Lumps, WarpOctaves),
-        SumGradient(FSeed::Combine(FieldSeed, WarpSaltZ), Lumps, WarpOctaves));
+    const FVector Push = FVector(AddOctaves(PushSettings, FSeed::Combine(FieldSeed, WarpSaltX), Lumps),
+        AddOctaves(PushSettings, FSeed::Combine(FieldSeed, WarpSaltY), Lumps),
+        AddOctaves(PushSettings, FSeed::Combine(FieldSeed, WarpSaltZ), Lumps));
     return Point + Push * Settings.WarpStrength;
 }
 
-float FNoise::DrawOctave(ENoiseType Type, uint64 Seed, FVector2 Point)
-{
-    switch (Type)
-    {
-    case ENoiseType::Cellular:
-        return FMath::Clamp(Cellular(Seed, Point).Nearest * 2.0f - 1.0f, -1.0f, 1.0f);
-    case ENoiseType::CellEdges:
-    {
-        const FCellularSample Cells = Cellular(Seed, Point);
-        return FMath::Clamp((Cells.Second - Cells.Nearest) * 2.0f - 1.0f, -1.0f, 1.0f);
-    }
-    case ENoiseType::Gradient:
-    default:
-        return Gradient(Seed, Point);
-    }
-}
-
-float FNoise::DrawOctave(ENoiseType Type, uint64 Seed, const FVector& Point)
+template <typename PointType>
+float FNoise::DrawOctave(ENoiseType Type, uint64 Seed, const PointType& Point)
 {
     switch (Type)
     {
