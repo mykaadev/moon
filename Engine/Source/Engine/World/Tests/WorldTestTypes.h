@@ -80,6 +80,42 @@ private: // Variables
     bool bAddPartner = false;
 };
 
+// A behavior that loops over the world and destroys a helper when it goes, and logs when it went and when it was freed
+class MFarewell final : public MBehavior
+{
+public: // Functions
+    /** A behavior that writes into InLog and takes InHelper along; bInDestroysItself destroys its entity in a step */
+    MFarewell(TArray<FString>& InLog, MEntity InHelper, bool bInDestroysItself)
+        : Log(InLog), Helper(InHelper), bDestroysItself(bInDestroysItself)
+    {
+    }
+
+    ~MFarewell() override { Log.Add("freed"); }
+
+    void OnFixedUpdate(float) override
+    {
+        if (bDestroysItself)
+        {
+            GetEntity().Destroy();
+        }
+    }
+
+    void OnDestroy() override
+    {
+        // Not read from the behavior after the loop, so a test sees a wrong order and not a crash
+        TArray<FString>& Lines = Log;
+        const MEntity Taken = Helper;
+        GetWorld().Each<FCounterComponent>([](MEntity, const FCounterComponent&) {});
+        Taken.Destroy();
+        Lines.Add("went");
+    }
+
+private: // Variables
+    TArray<FString>& Log;
+    MEntity Helper;
+    bool bDestroysItself = false;
+};
+
 // Settings of a test service
 struct FTestServiceSettings final
 {

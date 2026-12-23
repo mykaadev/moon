@@ -245,6 +245,6 @@ void MEntity::RemoveBehavior(MBehavior& Behavior) const
     World->DetachBehavior(Behavior);
     if (!World->bStepping && World->IterationDepth == 0)
     {
-        World->ReleaseRemovedBehaviors();
+        World->ApplyPendingDestroys();
     }
 }

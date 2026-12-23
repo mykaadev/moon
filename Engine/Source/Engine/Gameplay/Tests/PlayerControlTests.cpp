@@ -41,6 +41,17 @@ TEST_CASE("Gameplay - a jump asked for in a frame without a step still comes")
     CHECK_FALSE(Player.IsOnGround());
 }
 
+TEST_CASE("Gameplay - the actions are off once the player is destroyed")
+{
+    const MGameplayTest Test;
+    const MCharacter& Player = Test.MakePlayer({});
+    Test.Step(2);
+    REQUIRE(Test.Input.IsContextActive("Play"));
+    Player.GetEntity().Destroy();
+    CHECK_FALSE(Test.Input.IsContextActive("Play"));
+    CHECK(MPlayerControl::FindPlayer(*Test.World) == nullptr);
+}
+
 TEST_CASE("Gameplay - the control passes from one character to another, in either order")
 {
     for (const bool bOffFirst : {true, false})

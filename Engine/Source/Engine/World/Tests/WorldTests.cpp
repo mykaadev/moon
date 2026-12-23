@@ -218,6 +218,43 @@ TEST_CASE("A behavior is set up, enabled and started in rounds, follows its swit
     CHECK(Log == TArray<FString>{"engine disable", "engine destroy", "shield disable", "shield destroy", "engine's partner disable", "engine's partner destroy"});
 }
 
+TEST_CASE("A behavior is freed only after its OnDestroy ended, also when that loops over the world and destroys others")
+{
+    for (const FStringView Way : {FStringView("Step"), FStringView("Destroy"), FStringView("Loop"), FStringView("Remove"), FStringView("Clear")})
+    {
+        CAPTURE(Way);
+        TArray<FString> Log;
+        TUniquePtr<MWorld> World = MWorld::Create();
+        const MEntity Helper = World->CreateEntity("Helper");
+        const MEntity Ship = World->CreateEntity("Ship");
+        Ship.AddComponent<FCounterComponent>();
+        MFarewell& Farewell = Ship.AddBehavior<MFarewell>(Log, Helper, Way == "Step");
+        World->FixedUpdate(1.0f / 60.0f);
+        if (Way == "Destroy")
+        {
+            Ship.Destroy();
+        }
+        else if (Way == "Loop")
+        {
+            World->Each<FCounterComponent>([](MEntity Entity, const FCounterComponent&)
+            {
+                Entity.Destroy();
+            });
+        }
+        else if (Way == "Remove")
+        {
+            Ship.RemoveBehavior(Farewell);
+        }
+        else if (Way == "Clear")
+        {
+            World->Clear();
+        }
+        CHECK(Log == TArray<FString>{"went", "freed"});
+        CHECK_FALSE(Helper.IsValid());
+        CHECK(Ship.IsValid() == (Way == "Remove"));
+    }
+}
+
 // A subsystem that keeps a score, and counts the steps it ran
 class MScoreKeeper final : public MSubsystem
 {

@@ -166,7 +166,7 @@ void MWorld::Clear()
     {
         DestroyNow(Entity);
     }
-    ReleaseRemovedBehaviors();
+    ApplyPendingDestroys();
 }
 
 MEntity MWorld::FindById(FEntityId Id)
@@ -203,14 +203,13 @@ void MWorld::DestroyEntity(MEntity Entity)
     {
         return;
     }
-    if (bStepping || IterationDepth > 0)
+
+    // Not searched for Entity: one that is queued twice is no longer valid at its second turn
+    PendingDestroys.Add(Entity);
+    if (!bStepping && IterationDepth == 0)
     {
-        // Not searched for Entity: one that is queued twice is no longer valid at its second turn
-        PendingDestroys.Add(Entity);
-        return;
+        ApplyPendingDestroys();
     }
-    DestroyNow(Entity);
-    ReleaseRemovedBehaviors();
 }
 
 int32 MWorld::GetEntityCount() const
@@ -339,6 +338,10 @@ void MWorld::DetachBehavior(MBehavior& Behavior)
             break;
         }
     }
+
+    // As inside a step, so a loop or a destroy in these calls never frees the behavior that runs them
+    const bool bWasStepping = bStepping;
+    bStepping = true;
     if (Behavior.bRunning)
     {
         Behavior.bRunning = false;
@@ -348,6 +351,7 @@ void MWorld::DetachBehavior(MBehavior& Behavior)
     {
         Behavior.OnDestroy();
     }
+    bStepping = bWasStepping;
 }
 
 void MWorld::ReleaseRemovedBehaviors()
@@ -364,11 +368,14 @@ void MWorld::ReleaseRemovedBehaviors()
 
 void MWorld::ApplyPendingDestroys()
 {
-    // Destroying runs OnDestroy, which may queue more; those wait for the next step
-    const TArray<MEntity> Destroys = MoveTemp(PendingDestroys);
-    for (const MEntity Entity : Destroys)
+    // Destroying runs OnDestroy, which may queue more; those go in the next round, until none is left
+    while (!PendingDestroys.IsEmpty())
     {
-        DestroyNow(Entity);
+        const TArray<MEntity> Destroys = MoveTemp(PendingDestroys);
+        for (const MEntity Entity : Destroys)
+        {
+            DestroyNow(Entity);
+        }
     }
     ReleaseRemovedBehaviors();
 }
