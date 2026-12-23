@@ -199,6 +199,95 @@ TEST_CASE("A settings file that could not be read is neither overwritten nor del
     CHECK(Text->Contains("[r]\nVSync = "));
 }
 
+TEST_CASE("A save keeps what others changed in the settings file since it was read")
+{
+    const MTemporaryDirectory Directory;
+    const FString File = FPath::Combine(Directory.GetPath(), "Project.ini");
+    REQUIRE(FFileSystem::WriteTextFile(File, "[ui]\nScale = 2.0\n").IsOk());
+    MSettings Settings;
+    FSettingDesc Desc;
+    Desc.Name = "ui.Scale";
+    const TSetting<float> Scale = Settings.Register<float>(Desc, 1.0f);
+    int32 Changes = 0;
+    Desc.Name = "audio.Volume";
+    Desc.OnChanged = [&Changes]()
+    {
+        ++Changes;
+    };
+    const TSetting<float> Volume = Settings.Register<float>(Desc, 1.0f);
+    Desc.OnChanged = TFunction<void()>();
+    Desc.Name = "r.VSync";
+    (void)Settings.Register<bool>(Desc, true);
+    REQUIRE(Settings.LoadFile(ESettingLayer::Project, File).IsOk());
+
+    // Others change one value and add another
+    REQUIRE(FFileSystem::WriteTextFile(File, "[ui]\nScale = 3.0\n[audio]\nVolume = 0.5\n").IsOk());
+    REQUIRE(Settings.SetAndSave("r.VSync", "false", ESettingLayer::Project).IsOk());
+    CHECK(Scale.Get() == 3.0f);
+    CHECK(Volume.Get() == 0.5f);
+    CHECK(Changes == 1);
+    FString Text = FFileSystem::ReadTextFile(File).GetValue();
+    CHECK(Text.Contains("[ui]\nScale = 3.0\n"));
+    CHECK(Text.Contains("[audio]\nVolume = 0.5\n"));
+    CHECK(Text.Contains("[r]\nVSync = false\n"));
+
+    // The same values read again are no change
+    REQUIRE(Settings.LoadFile(ESettingLayer::Project, File).IsOk());
+    CHECK(Changes == 1);
+
+    // The last value goes, but not the file, as it has a new one
+    REQUIRE(FFileSystem::WriteTextFile(File, "[r]\nVSync = false\n").IsOk());
+    REQUIRE(Settings.ResetAndSave("audio.Volume", ESettingLayer::Project).IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(File, "[r]\nVSync = false\n[game]\nSeed = 7\n").IsOk());
+    REQUIRE(Settings.ResetAndSave("r.VSync", ESettingLayer::Project).IsOk());
+    REQUIRE(FFileSystem::Exists(File));
+    CHECK(FFileSystem::ReadTextFile(File).GetValue().Contains("[game]\nSeed = "));
+
+    // Values that move into a layer join those of its file
+    REQUIRE(FFileSystem::WriteTextFile(File, "[game]\nSeed = 8\n").IsOk());
+    REQUIRE(Settings.SetValue("audio.Volume", "0.25", ESettingLayer::Console).IsOk());
+    Settings.MoveValues(ESettingLayer::Console, ESettingLayer::Project);
+    REQUIRE(Settings.SaveFile(ESettingLayer::Project).IsOk());
+    Text = FFileSystem::ReadTextFile(File).GetValue();
+    CHECK(Text.Contains("[audio]\nVolume = 0.25\n"));
+    CHECK(Text.Contains("[game]\nSeed = \"8\"\n"));
+
+    // A file that others removed holds only the new value
+    REQUIRE(FFileSystem::DeleteFile(File).IsOk());
+    REQUIRE(Settings.SetAndSave("ui.Scale", "2", ESettingLayer::Project).IsOk());
+    CHECK_FALSE(FFileSystem::ReadTextFile(File).GetValue().Contains("Volume"));
+}
+
+TEST_CASE("A settings file that others broke is not overwritten, and takes changes again once it is corrected")
+{
+    const MTemporaryDirectory Directory;
+    const FString File = FPath::Combine(Directory.GetPath(), "Project.ini");
+    MSettings Settings;
+    FSettingDesc Desc;
+    Desc.Name = "ui.Scale";
+    const TSetting<float> Scale = Settings.Register<float>(Desc, 1.0f);
+    Desc.Name = "audio.Volume";
+    (void)Settings.Register<float>(Desc, 1.0f);
+    REQUIRE(Settings.LoadFile(ESettingLayer::Project, File).IsOk());
+    REQUIRE(Settings.SetAndSave("ui.Scale", "2", ESettingLayer::Project).IsOk());
+
+    const FString Broken = "[ui]\nScale = \n[audio]\nVolume = 0.5\n";
+    REQUIRE(FFileSystem::WriteTextFile(File, Broken).IsOk());
+    for (int32 Try = 0; Try < 2; ++Try)
+    {
+        const TResult<void> Set = Settings.SetAndSave("audio.Volume", "0.75", ESettingLayer::Project);
+        REQUIRE(Set.IsError());
+        CHECK(Set.GetError().Message.Contains("Project.ini:2"));
+        CHECK(FFileSystem::ReadTextFile(File).GetValue() == Broken);
+        CHECK(Scale.Get() == 2.0f);
+    }
+
+    REQUIRE(FFileSystem::WriteTextFile(File, "[ui]\nScale = 3.0\n").IsOk());
+    REQUIRE(Settings.SetAndSave("audio.Volume", "0.75", ESettingLayer::Project).IsOk());
+    CHECK(Scale.Get() == 3.0f);
+    CHECK(FFileSystem::ReadTextFile(File).GetValue().Contains("[ui]\nScale = 3.0\n"));
+}
+
 TEST_CASE("A settings file goes away with its last value")
 {
     const MTemporaryDirectory Directory;

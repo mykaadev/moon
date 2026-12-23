@@ -57,22 +57,44 @@ TResult<void> MSettings::LoadFile(ESettingLayer Layer, FStringView Path)
     ENGINE_CHECKF(Layer != ESettingLayer::Default, "The default layer comes from the code, not from a file.");
     const int32 Index = static_cast<int32>(Layer);
     Files[Index] = FString(Path);
+    FileTexts[Index].Reset();
     LoadErrors[Index].Clear();
     Layers[Index].Clear();
-    if (!FFileSystem::IsFile(Path))
+    ReadChangedFile(Layer);
+    return LoadErrors[Index].IsEmpty() ? TResult<void>() : MakeError("{}", LoadErrors[Index]);
+}
+
+void MSettings::ReadChangedFile(ESettingLayer Layer)
+{
+    const int32 Index = static_cast<int32>(Layer);
+    const FString& File = Files[Index];
+    if (File.IsEmpty())
     {
-        ResolveAll();
-        return {};
+        return;
     }
 
-    const TResult<FTomlNode> Parsed = FTomlNode::ReadFile(Path);
+    // A missing file is an empty one
+    const TResult<FString> Text = FFileSystem::IsFile(File) ? FFileSystem::ReadTextFile(File) : TResult<FString>(FString());
+    if (Text.IsError())
+    {
+        LoadErrors[Index] = Text.GetError().Message;
+        return;
+    }
+    if (FileTexts[Index] == *Text && LoadErrors[Index].IsEmpty())
+    {
+        return;
+    }
+    FileTexts[Index] = *Text;
+
+    const TResult<FTomlNode> Parsed = FTomlNode::Parse(*Text, File);
     if (Parsed.IsError())
     {
         LoadErrors[Index] = Parsed.GetError().Message;
-        return Parsed.GetError();
+        return;
     }
-
-    for (FLayerValue& Value : ReadTable(Parsed.GetValue(), "", Path))
+    LoadErrors[Index].Clear();
+    Layers[Index].Clear();
+    for (FLayerValue& Value : ReadTable(Parsed.GetValue(), "", File))
     {
         FString Key = MakeKey(Value.Name);
         Layers[Index].Add(MoveTemp(Key), MoveTemp(Value));
@@ -83,11 +105,10 @@ TResult<void> MSettings::LoadFile(ESettingLayer Layer, FStringView Path)
     {
         if (const FEntry* const Entry = FindEntry(Value.Name); Entry != nullptr && !Normalize(*Entry, Value.Text).IsSet())
         {
-            FLog::Warning(LogSettings, "{}: '{}' is not a valid value for {}. It is ignored.", Path, Value.Text, Entry->Desc.Name);
+            FLog::Warning(LogSettings, "{}: '{}' is not a valid value for {}. It is ignored.", File, Value.Text, Entry->Desc.Name);
         }
     }
     ResolveAll();
-    return {};
 }
 
 TResult<void> MSettings::SaveFile(ESettingLayer Layer) const
@@ -101,13 +122,18 @@ TResult<void> MSettings::SaveFile(ESettingLayer Layer) const
     // The layer lacks the values of a file that was not read, so writing or deleting the file would lose them
     if (!LoadErrors[Index].IsEmpty())
     {
-        return MakeError("{} The {} settings are not saved until you correct that file and start again.", LoadErrors[Index], GetLayerName(Layer));
+        return MakeError("{} The {} settings are not saved until you correct that file.", LoadErrors[Index], GetLayerName(Layer));
     }
 
     // A layer without values needs no file
     if (Layers[Index].IsEmpty())
     {
-        return FFileSystem::Exists(Files[Index]) ? FFileSystem::DeleteFile(Files[Index]) : TResult<void>();
+        if (FFileSystem::Exists(Files[Index]))
+        {
+            ENGINE_RETURN_IF_ERROR(FFileSystem::DeleteFile(Files[Index]));
+        }
+        FileTexts[Index] = FString();
+        return {};
     }
 
     // Sorted by name
@@ -147,7 +173,9 @@ TResult<void> MSettings::SaveFile(ESettingLayer Layer) const
     const FString Text = FString::Format("# Settings of the {} layer. Each table is an area: [r] VSync = false sets r.VSync\n{}", GetLayerName(Layer),
         FString::Join(Tables, ""));
 
-    return FFileSystem::WriteTextFile(Files[Index], Text);
+    ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(Files[Index], Text));
+    FileTexts[Index] = Text;
+    return {};
 }
 
 void MSettings::LoadCommandLine(const MCommandLine& CommandLine)
@@ -234,6 +262,7 @@ void MSettings::ResetValue(FStringView Name, ESettingLayer Layer)
 
 TResult<void> MSettings::SetAndSave(FStringView Name, FStringView Text, ESettingLayer Layer)
 {
+    ReadChangedFile(Layer);
     ENGINE_RETURN_IF_ERROR(SetValue(Name, Text, Layer));
 
     // Automated runs have no user file, and keep the change for this run only
@@ -242,12 +271,14 @@ TResult<void> MSettings::SetAndSave(FStringView Name, FStringView Text, ESetting
 
 TResult<void> MSettings::ResetAndSave(FStringView Name, ESettingLayer Layer)
 {
+    ReadChangedFile(Layer);
     ResetValue(Name, Layer);
     return GetFile(Layer).IsEmpty() ? TResult<void>() : SaveFile(Layer);
 }
 
 void MSettings::MoveValues(ESettingLayer From, ESettingLayer To)
 {
+    ReadChangedFile(To);
     TMap<FString, FLayerValue>& Source = Layers[static_cast<int32>(From)];
     for (const auto& [Key, Value] : Source)
     {

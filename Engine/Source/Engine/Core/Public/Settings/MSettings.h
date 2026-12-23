@@ -98,10 +98,10 @@ public: // Functions
     /** Removes the value of Name from Layer, so the layers below decide again */
     void ResetValue(FStringView Name, ESettingLayer Layer);
 
-    /** Does SetValue, then saves Layer's file; a run without that file keeps the value until it ends */
+    /** Does SetValue, then saves Layer's file with what others changed in it; a run without that file keeps the value until it ends */
     [[nodiscard]] TResult<void> SetAndSave(FStringView Name, FStringView Text, ESettingLayer Layer);
 
-    /** Does ResetValue, then saves Layer's file, when the run has one */
+    /** Does ResetValue, then saves Layer's file with what others changed in it, when the run has one */
     [[nodiscard]] TResult<void> ResetAndSave(FStringView Name, ESettingLayer Layer);
 
     /** Moves every value of From into To, for example to keep the console's changes in the user's file */
@@ -200,6 +200,9 @@ private:
 
     /** The number of layers */
     static constexpr int32 LayerCount = static_cast<int32>(ESettingLayer::Console) + 1;
+
+    /** Reads the file of Layer again when its text is not the one last read or written, so that a save keeps what others changed */
+    void ReadChangedFile(ESettingLayer Layer);
 
     /** Adds the entry of a new setting and gives it its value */
     FEntry& AddEntry(FSettingDesc Desc, ESettingType Type, FString DefaultText, const FPropertyInfo* Property = nullptr, void* Field = nullptr);
@@ -317,6 +320,9 @@ private: // Variables
 
     /** The file of each layer, or empty */
     TStaticArray<FString, LayerCount> Files;
+
+    /** The text of each layer's file as it was last read or written; unset before the first read */
+    mutable TStaticArray<TOptional<FString>, LayerCount> FileTexts;
 
     /** Why the file of each layer could not be read, or empty */
     TStaticArray<FString, LayerCount> LoadErrors;
