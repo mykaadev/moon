@@ -25,10 +25,10 @@ void MWorld::ShiftOrigin(const FVector& Offset)
     }
     Origin += FDoubleVector::From(Offset);
 
-    // Children move with parents, so only top entities move
+    // Children move with their parents, but one whose parent has no transform hangs from nothing
     for (const auto [Handle, Transform] : Registry.view<FTransformComponent>().each())
     {
-        if (!Registry.all_of<FParentComponent>(Handle))
+        if (!MEntity(this, ToHandle(Handle)).GetParent().HasComponent<FTransformComponent>())
         {
             Transform.Local.Location -= Offset;
         }

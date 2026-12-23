@@ -638,6 +638,26 @@ TEST_CASE("Moving the origin moves every top entity the other way, keeps childre
     CHECK(World->FromUniverse(FDoubleVector(100010.0, 0.0, 0.0)).Equals(FVector(10.0f, 0.0f, 0.0f)));
 }
 
+TEST_CASE("Moving the origin moves an entity whose parent has no transform like a top entity")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Group = World->CreateEntity("Rocks");
+    const MEntity Rock = World->CreateEntity("Rock");
+    Rock.AddComponent<FTransformComponent>().Local.Location = FVector(1000.0f, 0.0f, 0.0f);
+    REQUIRE(Rock.SetParent(Group));
+    const MEntity Moss = World->CreateEntity("Moss");
+    Moss.AddComponent<FTransformComponent>().Local.Location = FVector(10.0f, 0.0f, 0.0f);
+    REQUIRE(Moss.SetParent(Rock));
+    World->FixedUpdate(1.0f / 60.0f);
+
+    World->ShiftOrigin(FVector(1000.0f, 0.0f, 0.0f));
+    CHECK(Rock.GetComponent<FTransformComponent>().World.Location.Equals(FVector::Zero()));
+    CHECK(Rock.GetComponent<FTransformComponent>().PreviousWorld.Location.Equals(FVector::Zero()));
+    CHECK(World->ToUniverse(Rock.GetComponent<FTransformComponent>().World.Location) == FDoubleVector(1000.0, 0.0, 0.0));
+    CHECK(Moss.GetComponent<FTransformComponent>().Local.Location.Equals(FVector(10.0f, 0.0f, 0.0f)));
+    CHECK(Moss.GetComponent<FTransformComponent>().World.Location.Equals(FVector(10.0f, 0.0f, 0.0f)));
+}
+
 TEST_CASE("With a shift distance set, the origin follows the view camera in whole meters")
 {
     TUniquePtr<MWorld> World = MWorld::Create();

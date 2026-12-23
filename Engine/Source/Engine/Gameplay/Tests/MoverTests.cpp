@@ -4,14 +4,18 @@
 
 TEST_CASE("Gameplay - a mover arrives on time, waits and comes back, also after the origin moved")
 {
-    for (const bool bOnParent : {false, true})
+    for (const char* const Parent : {"None", "Moves", "Name Only"})
     {
-        CAPTURE(bOnParent);
+        CAPTURE(Parent);
         const MGameplayTest Test;
         const MEntity Platform = Test.Make("Platform", FVector(100.0f, 0.0f, 0.0f));
-        if (bOnParent)
+        if (FStringView(Parent) == "Moves")
         {
-            Platform.SetParent(Test.Make("Parent", FVector(0.0f, 50.0f, 0.0f)));
+            Platform.SetParent(Test.Make(Parent, FVector(0.0f, 50.0f, 0.0f)));
+        }
+        else if (FStringView(Parent) == "Name Only")
+        {
+            Platform.SetParent(Test.World->CreateEntity(Parent));
         }
         const FVector Start = Platform.ComputeWorldTransform().Location;
         MMover& Mover = Platform.AddBehavior<MMover>();

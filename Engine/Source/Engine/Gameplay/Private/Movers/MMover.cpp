@@ -40,8 +40,8 @@ void MMover::OnFixedUpdate(float FixedDeltaTime)
 
 void MMover::OnOriginShifted(const FVector& Offset)
 {
-    // On a parent its place does not change
-    if (!GetEntity().GetParent().IsValid())
+    // On a parent with a transform its place does not change
+    if (!GetEntity().GetParent().HasComponent<FTransformComponent>())
     {
         Start -= Offset;
     }
