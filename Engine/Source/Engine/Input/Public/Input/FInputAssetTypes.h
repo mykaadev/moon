@@ -5,7 +5,7 @@
 
 class MAssetTypes;
 
-// The names of the asset types the input owns, as .meta files write them
+// The names of the asset types the input owns, as asset files write them
 struct FInputAssetTypes final
 {
 public: // Functions

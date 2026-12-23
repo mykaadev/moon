@@ -47,7 +47,7 @@ public: // Variables
     /** The member's previous name, which old files may still use, or empty */
     FString Redirect;
 
-    /** The type of asset an asset id may hold, as .meta files name it; empty for any type */
+    /** The type of asset an asset id may hold, as asset files name it; empty for any type */
     FString AssetType;
 
     /** The unit a number is in, such as "cm", shown next to it; empty for none */

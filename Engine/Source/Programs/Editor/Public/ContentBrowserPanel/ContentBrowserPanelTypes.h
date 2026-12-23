@@ -233,7 +233,7 @@ enum class EContentAction : uint8
     TilesSmall,
     TilesMedium,
     TilesLarge,
-    ToggleType, // Value: the type's name, as .meta files write it
+    ToggleType, // Value: the type's name, as asset files write it
     ClearFilters,
 };
 

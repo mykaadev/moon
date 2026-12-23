@@ -9,10 +9,10 @@ class FSpriteEditor final
 public: // Functions
     FSpriteEditor() = delete;
 
-    /** Reads the pieces from the .meta file again */
+    /** Reads the pieces from the asset file again */
     static void Read(FSpriteEditorData& Data, class MEditor& Editor);
 
-    /** Writes the pieces into the .meta file for undo; the text to show, or why it failed */
+    /** Writes the pieces into the asset file for undo; the text to show, or why it failed */
     [[nodiscard]] static TResult<FString> Save(FSpriteEditorData& Data, class MEditor& Editor);
 
     /** Cuts the picture by the grid or around its shapes; a piece in its old place keeps its name */

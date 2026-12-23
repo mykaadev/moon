@@ -36,7 +36,7 @@ void FSceneCommands::Register(MCommands& Commands, const FAuthoringCommandContex
 
     FCommandDesc SaveAs("scene.saveAs", "Save Scene As\xE2\x80\xA6");
     SaveAs.Category = "Scene";
-    SaveAs.Description = "Gives the scene a file, Scenes/Name/Name.scene, and writes every object.";
+    SaveAs.Description = "Gives the scene a file, Scenes/Name.asset, and writes every object.";
     SaveAs.Inputs = {FCommandInput::MakeRequired("name", "text", "Letters, digits, _ and -, starting with a letter")};
     SaveAs.CanRun = Context.CanEdit;
     SaveAs.Run = MCommands::Bind(&FSceneCommands::SaveAs, Context);

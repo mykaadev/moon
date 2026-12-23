@@ -182,7 +182,7 @@ FReferenceNode FReferences::MakeNode(MEditor& Editor, FAssetId Id, FStringView W
         Node.bMissing = true;
         Node.Name = Id.ToString();
         Node.Type = "Missing";
-        Node.Tooltip = "The asset was deleted, or its .meta file is gone";
+        Node.Tooltip = "No asset file has this id: the asset was deleted, or its file is not in Content";
         Node.Color = Colors.Error;
         Node.Icon = EUIIcon::TriangleAlert;
     }

@@ -5,7 +5,7 @@
 
 class MAssetTypes;
 
-// The asset types the audio owns, named as .meta files write them
+// The asset types the audio owns, named as asset files write them
 struct FAudioAssetTypes final
 {
 public: // Functions

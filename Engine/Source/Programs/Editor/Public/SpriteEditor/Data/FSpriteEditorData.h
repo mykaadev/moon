@@ -32,7 +32,7 @@ struct FSpriteEditorData final
     /** The pieces, with a change that is being made */
     FSpriteSheet Sheet;
 
-    /** True when the .meta file does not have the last change yet */
+    /** True when the asset file does not have the last change yet */
     bool bChanged = false;
 
     /** The chosen pieces, by their places; the last one shows its fields */

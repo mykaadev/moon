@@ -52,7 +52,7 @@ FPropertyPickerView FProperties::DescribeAssetField(const FAssetId& Current, con
     View.bMissing = Current.IsValid() && Entry == nullptr;
     View.Label = !Current.IsValid() ? FString("None") : (Entry != nullptr ? MAssetRegistry::GetDisplayName(*Entry) : FString("Missing"));
     View.Tooltip = View.bMissing
-        ? FString::Format("Missing asset {}: it was deleted, or its .meta file is gone.", Current.ToString())
+        ? FString::Format("Missing asset {}: no asset file has this id. It was deleted, or its file is not in Content.", Current.ToString())
         : Entry != nullptr ? Context.Assets->Describe(*Entry)
                            : FString();
     View.SearchHint = FString("Search assets");

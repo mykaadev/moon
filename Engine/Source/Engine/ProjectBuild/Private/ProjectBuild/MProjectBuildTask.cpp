@@ -257,13 +257,13 @@ void MProjectBuildTask::Cancel()
 
 void MProjectBuildTask::StartImport()
 {
-    // The game never imports: new content files get their .meta files first
+    // The game never imports: new content files become assets first
     FProcessDesc Import;
     Import.Arguments = GetProgram("CLI");
     Import.WorkingDirectory = ProjectDirectory;
     if (!FFileSystem::IsFile(Import.Arguments[0]))
     {
-        AppendLog(FString::Format("There is no '{}', so new content files get no .meta files.\n", Import.Arguments[0]));
+        AppendLog(FString::Format("There is no '{}', so new content files are not imported.\n", Import.Arguments[0]));
         LaunchTarget();
         return;
     }
@@ -271,7 +271,7 @@ void MProjectBuildTask::StartImport()
     TResult<TUniquePtr<MProcess>> Process = MProcess::Create(Import);
     if (Process.IsError())
     {
-        AppendLog(FString::Format("New content files get no .meta files: {}\n", Process.GetError().Message));
+        AppendLog(FString::Format("New content files are not imported: {}\n", Process.GetError().Message));
         LaunchTarget();
         return;
     }

@@ -50,7 +50,7 @@ private: // Functions
     /** prefab.create */
     [[nodiscard]] TResult<FCommandResult> Create(const MCommandArguments& Arguments);
 
-    /** Copies Entities into a new prefab file named Name, with its .meta; returns the prefab id */
+    /** Copies Entities into a new prefab file named Name; returns the prefab id */
     [[nodiscard]] TResult<FAssetId> WritePrefab(const FString& File, const FString& Name,
         const TArray<MEntity>& Entities, TMap<FEntityId, FEntityId>& InstanceIds) const;
 

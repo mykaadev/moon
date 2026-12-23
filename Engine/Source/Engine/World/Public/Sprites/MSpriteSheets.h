@@ -5,7 +5,7 @@
 #include "Images/Data/FSpriteSheet.h"
 #include "World/MSubsystem.h"
 
-// The pieces of the project's textures, each read once from its .meta and kept until that changes
+// The pieces of the project's textures, each read once from its file and kept until that changes
 class MSpriteSheets final : public MSubsystem
 {
 public: // Functions
@@ -31,7 +31,7 @@ private: // Types
     /** A texture's sheet with its pieces by name */
     struct FReadSheet final
     {
-        /** What its .meta says */
+        /** What its file says */
         FSpriteSheet Sheet;
 
         /** The place of each piece in the sheet, by its name */

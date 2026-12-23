@@ -5,7 +5,7 @@
 
 class MAssetTypes;
 
-// The names of the asset types the game UI owns, as .meta files write them
+// The names of the asset types the game UI owns, as asset files write them
 struct FGameUIAssetTypes final
 {
 public: // Functions

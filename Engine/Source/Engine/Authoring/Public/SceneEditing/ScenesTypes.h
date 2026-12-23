@@ -6,8 +6,8 @@
 // What type of file a document is
 enum class EDocumentType : uint8
 {
-    Scene,  // A .scene: a level, with its World Settings
-    Prefab, // A .prefab: entities that scenes place as instances
+    Scene,  // A level, with its World Settings
+    Prefab, // Entities that scenes place as instances
 };
 
 // Something wrong with an entity of a scene, and the command that fixes it

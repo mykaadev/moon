@@ -33,7 +33,7 @@ public: // Functions
     /** Why Save would fail because of conflicts, or nothing */
     [[nodiscard]] TResult<void> CheckConflicts();
 
-    /** Gives the scene a new file Scenes/Name/Name.scene with a .meta, and writes every object */
+    /** Gives the scene a new file Scenes/Name.asset, and writes every object */
     TResult<int32> SaveAs(FStringView Name);
 
     /** What type of document this is */
@@ -63,10 +63,10 @@ public: // Functions
     /** The folder of the document's entity files, or empty when untitled */
     [[nodiscard]] const FString& GetEntitiesDirectory() const { return EntitiesDirectory; }
 
-    /** The asset id of the scene or prefab file, from its .meta file; invalid for an untitled scene */
+    /** The asset id of the scene or prefab, from its file; invalid for an untitled scene */
     [[nodiscard]] FAssetId GetAssetId() const { return AssetId; }
 
-    /** Reads the asset id again from the .meta file beside the document's file */
+    /** Reads the asset id again from the document's file */
     void ReadAssetId();
 
     /** How many objects differ from their files: changed, added or deleted */
@@ -133,7 +133,7 @@ private: // Functions
     /** Writes the changed objects to SceneFile and removes the deleted ones */
     TResult<int32> WriteChanges();
 
-    /** Rewrites the document's file and .meta with the same id */
+    /** Rewrites the document's file with the same id */
     TResult<void> WriteDocumentFile();
 
     /** The text of each entity file in Directory now, by the object's id */
