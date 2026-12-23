@@ -178,7 +178,8 @@ FTransactionStep MPrefabCommandRunner::MakeFileStep(FEntityId Applied, TArray<FF
 
 TResult<void> MPrefabCommandRunner::ApplyProperty(MEntity Entity, FAssetId Prefab, FStringView Path) const
 {
-    const MEntity Target = Context.Prefabs->FindPath(Prefab, Entity.GetComponent<FPrefabLinkComponent>().Path);
+    const FPrefabLinkComponent& Link = Entity.GetComponent<FPrefabLinkComponent>();
+    const MEntity Target = Context.Prefabs->FindPath(Prefab, Link.Path);
     if (Target.IsValid() && Path == "Name")
     {
         Target.SetName(Entity.GetName());
@@ -201,6 +202,7 @@ TResult<void> MPrefabCommandRunner::ApplyProperty(MEntity Entity, FAssetId Prefa
         return MakeError("The prefab has no {}.", Path);
     }
     FReflection::Copy(*Own->Property, Into->Object, Own->Object);
+    Context.Types->RemapReferences(Target, FPrefabOverrides::GetPrefabIds(*Context.Prefabs, Prefab, Link.Root));
     Target.MarkChanged();
     return {};
 }

@@ -3,6 +3,7 @@
 #include "Commands/Library/FAuthoringCommands.h"
 #include "Components/Data/Components.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "Prefabs/MPrefabValues.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "World/Data/FBehaviorListComponent.h"
 
@@ -69,9 +70,10 @@ TResult<FCommandResult> MWorldCommandRunner::ResetValues(const MCommandArguments
     // An instance goes back to its prefab's values; a root's place is its own
     const FPrefabLinkComponent* const Link = Entity->FindComponent<FPrefabLinkComponent>();
     const bool bOwnPlace = Link != nullptr && Link->Path.IsEmpty() && &Struct == &FReflection::GetStruct<FTransformComponent>();
-    const MEntity Base = Link != nullptr && Context.Prefabs != nullptr && !bOwnPlace
-        ? Context.Prefabs->FindPath(Link->Prefab, Link->Path)
-        : MEntity();
+    const TUniquePtr<MPrefabValues> Values = Link != nullptr && Context.Prefabs != nullptr && !bOwnPlace
+        ? MakeUnique<MPrefabValues>(*Context.Prefabs, *Context.Types)
+        : TUniquePtr<MPrefabValues>();
+    const MEntity Base = Values ? Values->Find(*Link) : MEntity();
     const TOptional<FComponentPart> From = Base.IsValid() ? Context.Types->FindPart(Base, Part->Key) : TOptional<FComponentPart>();
     GetTransactions().Modify(*Entity);
     for (const FPropertyInfo& Property : Struct.Properties)

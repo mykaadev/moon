@@ -11,6 +11,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "Prefabs/MPrefabValues.h"
 #include "Properties/Library/FProperties.h"
 #include "Properties/Library/FPropertyChanges.h"
 #include "Reflection/Library/FPropertyText.h"
@@ -45,7 +46,8 @@ FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEdito
 
     // An instance's values compare with its prefab's; its root's place is its own
     const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>();
-    const MEntity PrefabSource = Link != nullptr ? Application.GetSubsystem<MPrefabLibrary>().FindPath(Link->Prefab, Link->Path) : MEntity();
+    Data.PrefabValues = Link != nullptr ? MakeShared<MPrefabValues>(Application.GetSubsystem<MPrefabLibrary>(), Types) : TSharedPtr<MPrefabValues>();
+    const MEntity PrefabSource = Link != nullptr ? Data.PrefabValues->Find(*Link) : MEntity();
     const bool bInstanceRoot = PrefabSource.IsValid() && Link->Path.IsEmpty();
 
     // One block for each component, then each behavior in the order they run
@@ -264,7 +266,8 @@ TOptional<FMenuItem> FDetailsSteps::GetPrefabItem(
     {
         return {};
     }
-    const MEntity Source = Link != nullptr ? Editor.GetApplication().GetSubsystem<MPrefabLibrary>().FindPath(Link->Prefab, Link->Path) : MEntity();
+    MPrefabValues Values(Editor.GetApplication().GetSubsystem<MPrefabLibrary>(), Editor.GetApplication().GetComponentTypes());
+    const MEntity Source = Link != nullptr ? Values.Find(*Link) : MEntity();
     const FAssetEntry* const Prefab = Link != nullptr ? Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Link->Prefab) : nullptr;
     if (!Source.IsValid() || Prefab == nullptr)
     {

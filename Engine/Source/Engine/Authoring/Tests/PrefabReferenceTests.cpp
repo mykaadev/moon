@@ -82,3 +82,33 @@ TEST_CASE("Open instances follow a reference that changes in their prefab, unles
     CHECK(MTurretTest::GetTarget(Changed) == Changed);
     CHECK(Test.ListOverrides(Untouched).IsEmpty());
 }
+
+TEST_CASE("A reference that is reverted or reset names the instance's entity, and one that is applied the prefab's")
+{
+    MTurretTest Test;
+    MAuthoringTestProject& Project = Test.Project;
+    const MEntity Turret = Project.Place("Turret");
+    const MEntity Muzzle = MTurretTest::GetChild(Turret, "Muzzle");
+    const MEntity Barrel = MTurretTest::GetChild(Turret, "Barrel");
+    MTurretTest::Aim(Turret, Barrel);
+    REQUIRE(Project.Run(FString::Format("prefab.revert --entity=#{} --path=AimTest.Target", Turret.GetNumber())).IsOk());
+    CHECK(MTurretTest::GetTarget(Turret) == Muzzle);
+    CHECK(Test.ListOverrides(Turret).IsEmpty());
+    MTurretTest::Aim(Turret, Barrel);
+    REQUIRE(Project.Run(FString::Format("component.reset --entity=#{} --component=AimTest", Turret.GetNumber())).IsOk());
+    CHECK(MTurretTest::GetTarget(Turret) == Muzzle);
+    MTurretTest::Aim(Turret, Barrel);
+    REQUIRE(Project.Run(FString::Format("prefab.revert --entity=#{}", Turret.GetNumber())).IsOk());
+    CHECK(MTurretTest::GetTarget(Turret) == Muzzle);
+
+    // Applied alone, the instances that are there and the next one aim at their own barrels
+    const MEntity Other = Project.Place("Turret");
+    MTurretTest::Aim(Turret, Barrel);
+    REQUIRE(Project.Run(FString::Format("prefab.apply --entity=#{} --path=AimTest.Target", Turret.GetNumber())).IsOk());
+    CHECK(MTurretTest::GetTarget(Turret) == Barrel);
+    CHECK(Test.ListOverrides(Turret).IsEmpty());
+    CHECK(MTurretTest::GetTarget(Other) == MTurretTest::GetChild(Other, "Barrel"));
+    const MEntity Next = Project.Place("Turret");
+    REQUIRE(MTurretTest::GetTarget(Next).IsValid());
+    CHECK(MTurretTest::GetTarget(Next) == MTurretTest::GetChild(Next, "Barrel"));
+}

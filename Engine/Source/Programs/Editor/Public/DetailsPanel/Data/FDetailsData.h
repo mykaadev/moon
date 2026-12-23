@@ -3,6 +3,7 @@
 #include "Common/Data/FEntityEdit.h"
 #include "CoreMinimal.h"
 #include "DetailsPanel/DetailsPanelTypes.h"
+#include "Prefabs/MPrefabValues.h"
 #include "Properties/PropertiesTypes.h"
 #include "UI/UITypes.h"
 #include "World/MWorld.h"
@@ -27,6 +28,9 @@ struct FDetailsData final
 
     /** The selection the revealed paths belong to */
     TArray<MEntity> RevealedFor;
+
+    /** What the prefab gives the shown entity, which its properties compare with while they draw; null for no instance */
+    TSharedPtr<MPrefabValues> PrefabValues;
 
     /** The values changed while the current component's grid drew, for other entities */
     TArray<FPropertyChange> ChangedNow;
