@@ -27,7 +27,7 @@ public: // Functions
     [[nodiscard]] static FAssetMove MakeDelete(FStringView Source, EAssetMoveType Type, const FAuthoringCommandContext& Context);
 
     /** Fails when Path, or a file under it, is open in a tab, whose document would keep the old path */
-    [[nodiscard]] static TResult<void> CheckNotOpen(FStringView Path, EAssetMoveType Type, const FAuthoringCommandContext& Context);
+    [[nodiscard]] static TResult<void> CheckNotOpen(FStringView Path, const FAuthoringCommandContext& Context);
 
     /** asset.undo */
     [[nodiscard]] static TResult<FCommandResult> Undo(

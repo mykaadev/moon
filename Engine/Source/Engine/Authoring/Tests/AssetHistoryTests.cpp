@@ -328,6 +328,25 @@ TEST_CASE("A folder named in other capitals is the same folder, with its assets 
 }
 #endif
 
+TEST_CASE("An open scene stays where it is after another program changed the capitals of its file")
+{
+    MAuthoringTestProject Project;
+    REQUIRE(Project.Run("scene.saveAs Arena").IsOk());
+    const FAssetId Id = Project.Document->GetAssetId();
+    REQUIRE(FFileSystem::Move(FPath::Combine(Project.Content, "Scenes/Arena.asset"),
+        FPath::Combine(Project.Content, "Scenes/ARENA.asset")).IsOk());
+    Project.ReadContentAgain();
+    REQUIRE(GetPlace(Project, Id) == "Scenes/ARENA.asset");
+    for (const char* Line : {"asset.delete ARENA", "asset.move ARENA --folder=Levels", "folder.delete Scenes", "folder.move Scenes --to=Levels"})
+    {
+        CAPTURE(Line);
+        const TResult<FCommandResult> Refused = Project.Run(Line);
+        REQUIRE(Refused.IsError());
+        CHECK(Refused.GetError().Message.Contains("is the open scene"));
+    }
+    CHECK(GetPlace(Project, Id) == "Scenes/ARENA.asset");
+}
+
 TEST_CASE("The folder with the entities of a prefab moves and goes only with the prefab, and other folders in it are free")
 {
     MAuthoringTestProject Project;

@@ -135,17 +135,15 @@ TResult<void> FAssetFolders::CheckIsFree(FStringView Folder, const FAuthoringCom
     const int32 Slash = Folder.Find("/");
     const TOptional<FAssetId> Id = FAssetId::Parse(Slash == IndexNone ? Folder : Folder.Left(Slash));
     const FAssetEntry* const Owner = Id.IsSet() ? Context.Assets->FindAsset(*Id) : nullptr;
-    const FString Owned = Owner != nullptr ? FPath::Normalize(FAssetFiles::GetOwnFolder(*Owner, Context)) : FString();
+    const FString Owned = Owner != nullptr ? FAssetFiles::GetOwnFolder(*Owner, Context) : FString();
     if (Owned.IsEmpty())
     {
         return {};
     }
 
     // Other folders in there are the project's own
-    const FString Path = FPath::Normalize(FPath::Combine(Context.Assets->GetContentDirectory(), Folder));
-    const FString Entities = FString::Format("{}/{}/", Owned, FScene::EntitiesFolder);
-    if (Path.Equals(Owned, ECaseSensitivity::Insensitive)
-        || FString::Format("{}/", Path).StartsWith(Entities, ECaseSensitivity::Insensitive))
+    const FString Path = FPath::Combine(Context.Assets->GetContentDirectory(), Folder);
+    if (FPath::IsSame(Path, Owned) || FPath::IsInside(Path, FPath::Combine(Owned, FScene::EntitiesFolder)))
     {
         return MakeError("Content/{} holds the entities of {}: move or delete that asset instead.", Folder,
             Context.Assets->GetDisplayPath(*Owner));
@@ -155,6 +153,7 @@ TResult<void> FAssetFolders::CheckIsFree(FStringView Folder, const FAuthoringCom
 
 TArray<FAssetEntry> FAssetFolders::GetAssetsIn(FStringView Folder, const FAuthoringCommandContext& Context)
 {
+    // In the capitals of the disk: where they matter, a folder that differs in them keeps its assets
     const FString Start = FString::Format("{}/", FPath::Normalize(FPath::Combine(Context.Assets->GetContentDirectory(), Folder)));
     TArray<FAssetEntry> Assets;
     for (const FAssetEntry& Entry : Context.Assets->GetEntries())

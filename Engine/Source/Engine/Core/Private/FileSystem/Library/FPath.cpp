@@ -82,6 +82,28 @@ FString FPath::Normalize(FStringView Path)
     return Result;
 }
 
+bool FPath::IsSame(FStringView Left, FStringView Right)
+{
+    // Where capitals make two files, a check that is too careful costs less than one that misses
+    return Normalize(Left).Equals(Normalize(Right), ECaseSensitivity::Insensitive);
+}
+
+bool FPath::IsInside(FStringView Path, FStringView Folder)
+{
+    if (Folder.IsEmpty())
+    {
+        return false;
+    }
+
+    // The '/' keeps Ships2 out of Ships; only the root ends with it already
+    FString Start = Normalize(Folder);
+    if (!Start.EndsWith("/"))
+    {
+        Start.AppendChar('/');
+    }
+    return FString::Format("{}/", Normalize(Path)).StartsWith(Start, ECaseSensitivity::Insensitive);
+}
+
 bool FPath::IsAbsolute(FStringView Path)
 {
     if (Path.StartsWith("/") || Path.StartsWith("\\"))

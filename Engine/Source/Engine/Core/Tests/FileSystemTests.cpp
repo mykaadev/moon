@@ -29,6 +29,25 @@ TEST_CASE("FPath splits and joins path text")
     CHECK(FPath::IsAbsolute(FPath::MakeAbsolute("Content")));
 }
 
+TEST_CASE("Two paths are the same file, or one is in a folder, in any capitals and spelling")
+{
+    CHECK(FPath::IsSame("Content/Maps/Main.scene", "content/MAPS/main.Scene"));
+    CHECK(FPath::IsSame("Content\\Maps", "Content/Maps/"));
+    CHECK(FPath::IsSame("Content/Art/../Maps", "Content/./Maps"));
+    CHECK_FALSE(FPath::IsSame("Content/Maps", "Content/Maps2"));
+    CHECK_FALSE(FPath::IsSame("", "Content"));
+
+    CHECK(FPath::IsInside("Content/Ships/Red/Hull.asset", "content/ships"));
+    CHECK(FPath::IsInside("Content\\Ships\\Hull.asset", "Content/Ships/"));
+    CHECK(FPath::IsInside("Content/SHIPS", "Content/Ships"));
+    CHECK(FPath::IsInside("/Content/Ships", "/"));
+    CHECK_FALSE(FPath::IsInside("Content/Ships2/Hull.asset", "Content/Ships"));
+    CHECK_FALSE(FPath::IsInside("Content/Ships/../Hull.asset", "Content/Ships"));
+    CHECK_FALSE(FPath::IsInside("Content", "Content/Ships"));
+    CHECK_FALSE(FPath::IsInside("", "Content"));
+    CHECK_FALSE(FPath::IsInside("/Content", ""));
+}
+
 TEST_CASE("FFileSystem writes, reads and lists files")
 {
     const MTemporaryDirectory Temporary;

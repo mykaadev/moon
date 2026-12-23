@@ -265,6 +265,8 @@ const TResult<void> Written = FFileSystem::WriteTextFile(Path, "Hello");
 | `GetFileName` | `Ship.png` |
 | `GetBaseFileName` | `Ship` |
 | `GetDirectory` | `Art` |
+| `IsSame(Path, "art/ship.png")` | `true`. Capitals do not count, as on Windows |
+| `IsInside(Path, "Art")` | `true` |
 
 Use `/` in paths on all systems. To read data in the TOML format, use `FTomlNode`, in `Toml/FTomlNode.h`. For files of your game, use [assets](Assets.md) and [save games](SaveGames.md).
 

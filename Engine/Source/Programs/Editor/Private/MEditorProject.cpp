@@ -304,24 +304,15 @@ TResult<FCommandResult> MEditor::Restart(bool bRebuild)
 TResult<FCommandResult> MEditor::SetStartupScene()
 {
     // The scene's asset, then the project file beside the content folder
-    const MAssetRegistry& Registry = Application->GetSubsystem<MAssetRegistry>();
-    const FString SceneFile = FPath::Normalize(GetSceneDocument().GetSceneFile());
-    TOptional<FAssetId> Scene;
-    for (const FAssetEntry& Entry : Registry.GetEntries())
-    {
-        if (FPath::Normalize(Entry.File) == SceneFile)
-        {
-            Scene = Entry.Id;
-        }
-    }
-    if (!Scene.IsSet())
+    const FAssetEntry* const Scene = FindDocumentAsset(GetSceneDocument());
+    if (Scene == nullptr)
     {
         return MakeError("{} is not an asset yet; save it with a name first.", GetSceneDocument().GetName());
     }
     const FString ProjectFile = GetProjectFile();
     TResult<FProjectDescriptor> Project = FProjects::LoadDescriptor(ProjectFile);
     ENGINE_RETURN_IF_ERROR(Project);
-    Project->StartupScene = *Scene;
+    Project->StartupScene = Scene->Id;
     ENGINE_RETURN_IF_ERROR(FProjects::SaveDescriptor(*Project, ProjectFile));
     return FCommandResult(FString::Format("{} is the startup scene of {}.", GetSceneDocument().GetName(), ProjectName));
 }

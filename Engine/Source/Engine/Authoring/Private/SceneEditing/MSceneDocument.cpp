@@ -48,8 +48,7 @@ void MSceneDocument::Clear()
 bool MSceneDocument::IsChangedOnDisk(FStringView Path) const
 {
     // Only the document's own object files, named by their objects' ids
-    if (SceneFile.IsEmpty() || !FScene::IsEntityFile(Path)
-        || FPath::Normalize(FPath::GetDirectory(Path)) != FPath::Normalize(EntitiesDirectory))
+    if (SceneFile.IsEmpty() || !FScene::IsEntityFile(Path) || !FPath::IsSame(FPath::GetDirectory(Path), EntitiesDirectory))
     {
         return false;
     }

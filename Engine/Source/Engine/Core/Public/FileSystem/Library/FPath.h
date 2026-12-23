@@ -30,6 +30,12 @@ public: // Functions
     /** The path with '/' separators, without "." and "dir/.." parts or duplicate separators */
     [[nodiscard]] static FString Normalize(FStringView Path);
 
+    /** True when both paths name one file: Windows finds a file by its name in other capitals too */
+    [[nodiscard]] static bool IsSame(FStringView Left, FStringView Right);
+
+    /** True for Folder itself and for all below it, in any capitals. Nothing is inside an empty path */
+    [[nodiscard]] static bool IsInside(FStringView Path, FStringView Folder);
+
     /** True when the path does not depend on the current directory */
     [[nodiscard]] static bool IsAbsolute(FStringView Path);
 

@@ -14,7 +14,7 @@ TResult<void> FAssetMoves::Run(
 {
     for (const FAssetMove& Move : Moves)
     {
-        ENGINE_RETURN_IF_ERROR(CheckNotOpen(Move.Before, Move.Type, Context));
+        ENGINE_RETURN_IF_ERROR(CheckNotOpen(Move.Before, Context));
     }
     SeparateDeleted(Moves, Context);
     ENGINE_RETURN_IF_ERROR(MoveAll(Moves, false, Context));
@@ -66,24 +66,16 @@ FAssetMove FAssetMoves::MakeDelete(FStringView Source, EAssetMoveType Type, cons
     return Move;
 }
 
-TResult<void> FAssetMoves::CheckNotOpen(
-    FStringView Path, EAssetMoveType Type, const FAuthoringCommandContext& Context)
+TResult<void> FAssetMoves::CheckNotOpen(FStringView Path, const FAuthoringCommandContext& Context)
 {
     TArray<MSceneDocument*> Documents = Context.GetDocuments ? Context.GetDocuments() : TArray<MSceneDocument*>();
     if (Context.GetScene)
     {
         Documents.AddUnique(&Context.GetScene());
     }
-    const FString Moved = FPath::Normalize(Path);
     for (const MSceneDocument* const Document : Documents)
     {
-        if (Document == nullptr || Document->IsUntitled())
-        {
-            continue;
-        }
-        const FString File = FPath::Normalize(Document->GetSceneFile());
-        const bool bInside = Type == EAssetMoveType::Folder && File.StartsWith(FString::Format("{}/", Moved));
-        if (File != Moved && !bInside)
+        if (Document == nullptr || Document->IsUntitled() || !FPath::IsInside(Document->GetSceneFile(), Path))
         {
             continue;
         }
@@ -120,7 +112,7 @@ TResult<FCommandResult> FAssetMoves::Replay(bool bRedo, const FAuthoringCommandC
     FAssetChange Change = From.Last();
     for (const FAssetMove& Move : Change.Moves)
     {
-        ENGINE_RETURN_IF_ERROR(CheckNotOpen(bRedo ? Move.Before : Move.After, Move.Type, Context));
+        ENGINE_RETURN_IF_ERROR(CheckNotOpen(bRedo ? Move.Before : Move.After, Context));
     }
     FillMade(Change.Moves, Context);
 
@@ -227,9 +219,8 @@ TResult<void> FAssetMoves::CheckMove(const FAssetMove& Move)
         return MakeError("There is nothing at '{}' any more.", Moved);
     }
 
-    // A name that changes only its capitals is the same file to the disk
-    const bool bSame = FPath::Normalize(Moved).Equals(FPath::Normalize(Target), ECaseSensitivity::Insensitive);
-    if (!bSame && FFileSystem::Exists(Target))
+    // A name that changes only its capitals finds itself
+    if (!FPath::IsSame(Moved, Target) && FFileSystem::Exists(Target))
     {
         return MakeError("'{}' exists already.", Target);
     }

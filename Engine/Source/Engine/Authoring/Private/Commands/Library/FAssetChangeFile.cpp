@@ -142,8 +142,7 @@ TResult<void> FAssetChangeFile::TakeBackOne(const FAssetMove& Move, FStringView 
 TResult<void> FAssetChangeFile::PutBack(FStringView From, FStringView To)
 {
     // A name that changes only its capitals finds itself
-    const bool bSame = FPath::Normalize(From).Equals(FPath::Normalize(To), ECaseSensitivity::Insensitive);
-    if (!FFileSystem::Exists(From) || (!bSame && FFileSystem::Exists(To)))
+    if (!FFileSystem::Exists(From) || (!FPath::IsSame(From, To) && FFileSystem::Exists(To)))
     {
         return {};
     }

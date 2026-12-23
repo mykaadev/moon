@@ -71,7 +71,7 @@ TResult<void> FInsights::OpenTrace(FInsightsData& Data, FStringView Path)
     }
     TResult<MTraceRecording> Opened = MTraceRecording::Open(File);
     ENGINE_RETURN_IF_ERROR(Opened);
-    const bool bLive = !Data.LiveDirectory.IsEmpty() && FPath::Normalize(FPath::GetDirectory(File)) == FPath::Normalize(Data.LiveDirectory);
+    const bool bLive = !Data.LiveDirectory.IsEmpty() && FPath::IsSame(FPath::GetDirectory(File), Data.LiveDirectory);
     Show(Data, Opened.StealValue(), File, bLive);
     Data.ShownStamp = FFileSystem::GetChangeStamp(File);
     return {};
