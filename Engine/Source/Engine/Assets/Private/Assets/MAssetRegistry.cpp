@@ -15,7 +15,7 @@ TResult<TUniquePtr<MAssetRegistry>> MAssetRegistry::Create(
     FStringView ContentDirectory, const MAssetTypes& InAssetTypes, TArray<FModuleContent> ModuleContent)
 {
     TUniquePtr<MAssetRegistry> Registry(new MAssetRegistry(ContentDirectory, InAssetTypes, MoveTemp(ModuleContent)));
-    ENGINE_RETURN_IF_ERROR(Registry->Rescan());
+    ENGINE_RETURN_IF_ERROR(Registry->Scan());
     return Registry;
 }
 
@@ -48,18 +48,8 @@ void MAssetRegistry::WatchFiles()
 
 void MAssetRegistry::PollChanges(MJobSystem* Jobs)
 {
-    ChangedFiles.SetNum(0);
-    ChangedAssets.SetNum(0);
-    if (!Watcher.IsValid())
-    {
-        return;
-    }
     ENGINE_TRACE_SCOPE("Assets.PollChanges");
-    ChangedFiles = Watcher->Poll();
-    if (ChangedFiles.IsEmpty())
-    {
-        return;
-    }
+    ChangedFiles = Watcher.IsValid() ? Watcher->Poll() : TArray<FFileChange>();
 
     // A file in an asset's own folder, such as a scene's entity, changes that asset and not the index
     bool bRescan = false;
@@ -68,7 +58,7 @@ void MAssetRegistry::PollChanges(MJobSystem* Jobs)
     {
         if (const FAssetId Owner = FindOwner(Change.Path); Owner.IsValid())
         {
-            ChangedAssets.AddUnique(Owner);
+            NextChangedAssets.AddUnique(Owner);
             continue;
         }
         if (Change.Change == EFileChange::Modified)
@@ -106,43 +96,30 @@ void MAssetRegistry::PollChanges(MJobSystem* Jobs)
     }
     if (bRescan)
     {
-        const TMap<FAssetId, FAssetEntry> Before = Entries;
         if (const TResult<void> Scanned = Rescan(); Scanned.IsError())
         {
             FLog::Warning(LogAssetRegistry, "{}", Scanned.GetError().Message);
         }
-        // Caches must hear when an id disappears, returns, changes type or moves too.
-        for (const auto& [Id, Old] : Before)
-        {
-            const FAssetEntry* const Now = FindAsset(Id);
-            if (Now == nullptr || Now->Type != Old.Type || FPath::Normalize(Now->File) != FPath::Normalize(Old.File))
-            {
-                ChangedAssets.AddUnique(Id);
-            }
-        }
-        for (const auto& [Id, Now] : Entries)
-        {
-            if (!Before.Contains(Id))
-            {
-                ChangedAssets.AddUnique(Id);
-            }
-        }
     }
 
     // A file whose contents changed names the assets to load fresh; each path is found once, as many files can change together
-    TMap<FString, FAssetId> Files;
-    for (const auto& [Id, Entry] : Entries)
+    if (!ChangedFiles.IsEmpty())
     {
-        Files.Add(FPath::Normalize(Entry.File), Id);
-    }
-    for (const FFileChange& Change : ChangedFiles)
-    {
-        const FAssetId* const Id = Change.Change == EFileChange::Modified ? Files.Find(Change.Path) : nullptr;
-        if (Id != nullptr)
+        TMap<FString, FAssetId> Files;
+        for (const auto& [Id, Entry] : Entries)
         {
-            ChangedAssets.AddUnique(*Id);
+            Files.Add(FPath::Normalize(Entry.File), Id);
+        }
+        for (const FFileChange& Change : ChangedFiles)
+        {
+            const FAssetId* const Id = Change.Change == EFileChange::Modified ? Files.Find(Change.Path) : nullptr;
+            if (Id != nullptr)
+            {
+                NextChangedAssets.AddUnique(*Id);
+            }
         }
     }
+    ChangedAssets = MoveTemp(NextChangedAssets);
 }
 
 FAssetId MAssetRegistry::FindOwner(FStringView Path) const
@@ -405,7 +382,31 @@ bool MAssetRegistry::IsNamedBy(FStringView Path, FStringView Wanted)
 
 TResult<void> MAssetRegistry::Rescan()
 {
+    const TMap<FAssetId, FAssetEntry> Before = MoveTemp(Entries);
     Entries.Clear();
+    const TResult<void> Scanned = Scan();
+
+    // Caches must hear when an id disappears, returns, changes type or moves, also after a scan with problems
+    for (const auto& [Id, Old] : Before)
+    {
+        const FAssetEntry* const Now = FindAsset(Id);
+        if (Now == nullptr || Now->Type != Old.Type || Now->File != Old.File)
+        {
+            NextChangedAssets.AddUnique(Id);
+        }
+    }
+    for (const auto& [Id, Now] : Entries)
+    {
+        if (!Before.Contains(Id))
+        {
+            NextChangedAssets.AddUnique(Id);
+        }
+    }
+    return Scanned;
+}
+
+TResult<void> MAssetRegistry::Scan()
+{
     ++ScanCount;
     TArray<FString> Problems;
     ENGINE_RETURN_IF_ERROR(ScanFolder(ContentDirectory, FStringView(), Problems));

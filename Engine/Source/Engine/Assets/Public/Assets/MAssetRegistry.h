@@ -20,7 +20,7 @@ public: // Functions
     MAssetRegistry(const MAssetRegistry&) = delete;
     MAssetRegistry& operator=(const MAssetRegistry&) = delete;
 
-    /** Scans the content folders again, for example after files were added */
+    /** Scans the content folders again, for example after files were added; the next PollChanges names what changed */
     TResult<void> Rescan();
 
     /** How often the content folders were scanned */
@@ -38,7 +38,7 @@ public: // Functions
     /** The content files that changed outside the program, as the last PollChanges found them */
     [[nodiscard]] const TArray<FFileChange>& GetChangedFiles() const { return ChangedFiles; }
 
-    /** The ids whose file changed in the last PollChanges */
+    /** The ids whose file changed, or that a scan found new, moved or gone, as of the last PollChanges */
     [[nodiscard]] const TArray<FAssetId>& GetChangedAssets() const { return ChangedAssets; }
 
     /** The text of asset Id's data, read now after checking it is of type Expected */
@@ -111,6 +111,9 @@ private:
     /** Constructor */
     MAssetRegistry(FStringView InContentDirectory, const MAssetTypes& InAssetTypes, TArray<FModuleContent> InModuleContent);
 
+    /** Fills the empty Entries from the content folders; fails with every problem found */
+    TResult<void> Scan();
+
     /** Adds the assets of Directory; problems go to Problems */
     TResult<void> ScanFolder(FStringView Directory, FStringView Module, TArray<FString>& Problems);
 
@@ -151,6 +154,9 @@ private: // Variables
     /** The files that changed, as the last PollChanges found them */
     TArray<FFileChange> ChangedFiles;
 
-    /** The assets whose files changed, as the last PollChanges found them */
+    /** The assets that changed, as the last PollChanges gave them out */
     TArray<FAssetId> ChangedAssets;
+
+    /** The assets that changed since then, which the next PollChanges gives out */
+    TArray<FAssetId> NextChangedAssets;
 };

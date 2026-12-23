@@ -24,12 +24,12 @@
 
 void MEditor::FollowContentChanges()
 {
+    FAssetThumbnails::ForgetChanged(*this);
     const TArray<FFileChange>& Changes = Application->GetSubsystem<MAssetRegistry>().GetChangedFiles();
     if (Changes.IsEmpty())
     {
         return;
     }
-    FAssetThumbnails::ForgetChanged(*this);
 
     // New files become assets, as if they were imported
     const auto IsNewFile = [](const FFileChange& Change)

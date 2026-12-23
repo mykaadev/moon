@@ -60,6 +60,34 @@ TEST_CASE("A data file is read once into its struct, and again after it changed"
     (void)FFileSystem::DeleteDirectoryRecursively(Directory);
 }
 
+TEST_CASE("A data file that was missing is read once a scan of the content found it, also when no files are watched")
+{
+    const FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonDataTest-{}", FGuid::NewGuid()));
+    REQUIRE(FFileSystem::CreateDirectories(Directory).IsOk());
+    MAssetTypes AssetTypes;
+    FAssetsAssetTypes::Register(AssetTypes);
+    const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create(Directory, AssetTypes).StealValue();
+    MSession Session;
+    Session.Seed(*Registry);
+    MDataLibrary& Library = Session.AddSubsystem<MDataLibrary>(EFramePhase::BeforeRender);
+    Session.Start();
+    FAssetMeta Meta;
+    Meta.Id = FAssetId::New();
+    Meta.Type = "Data";
+    CHECK(Library.Find<FDataTestItem>(Meta.Id) == nullptr);
+
+    // The library keeps the failure until the registry says that the asset changed
+    REQUIRE(FAssetFile::Save(FPath::Combine(Directory, "Iron.asset"), Meta, "[DataTestItem]\nPrice = 25\n").IsOk());
+    REQUIRE(Registry->Rescan().IsOk());
+    Registry->PollChanges();
+    Session.RunPhase(EFramePhase::BeforeRender, 0.016f);
+    const FDataTestItem* const Item = Library.Find<FDataTestItem>(Meta.Id);
+    REQUIRE(Item != nullptr);
+    CHECK(Item->Price == 25);
+    Session.Stop();
+    (void)FFileSystem::DeleteDirectoryRecursively(Directory);
+}
+
 TEST_CASE("A data file written again keeps its comment and names the struct it needs when it has none")
 {
     MComponentRegistry Types;
