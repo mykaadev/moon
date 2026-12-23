@@ -1,6 +1,7 @@
 #include "FileSystem/Library/FFileSystem.h"
 
 #include "FileSystem/Library/FFileStamps.h"
+#include "FileSystem/Library/FFolderListing.h"
 #include "FileSystem/Library/FStdPathConversion.h"
 #include "Misc/FGuid.h"
 
@@ -272,34 +273,43 @@ TOptional<double> FFileSystem::GetSecondsSinceChange(FStringView Path)
 
 TResult<TArray<FString>> FFileSystem::ListFiles(FStringView Directory, bool bRecursive)
 {
-    const std::filesystem::path Root = FStdPathConversion::ToStdPath(Directory);
-    std::error_code Error;
+#if defined(_WIN32)
+    // Projects share folders through links here
+    static constexpr bool bFollowLinks = true;
+#else
+    static constexpr bool bFollowLinks = false;
+#endif
     TArray<FString> Files;
-
-    if (bRecursive)
+    TArray<FString> Folders;
+    Folders.Emplace(Directory);
+    for (int32 Index = 0; Index < Folders.Num(); ++Index)
     {
-        for (std::filesystem::recursive_directory_iterator It(Root, Error), End; !Error && It != End; It.increment(Error))
+        TArray<FFolderItem> Items;
+        if (const std::error_code Error = FFolderListing::List(FStdPathConversion::ToStdPath(Folders[Index]), Items); Error)
         {
-            if (It->is_regular_file(Error))
+            // A link to nothing, a path too long to open, or a folder that was just deleted has no files
+            if (Index > 0 && Error == std::errc::no_such_file_or_directory)
             {
-                Files.Add(FStdPathConversion::FromStdPath(It->path()));
+                continue;
+            }
+            return MakeError("Cannot list the files in '{}': {}.", Directory, Error.default_error_condition().message());
+        }
+        for (FFolderItem& Item : Items)
+        {
+            if (!Item.bFolder)
+            {
+                // A long path may be one that Windows cannot open
+                static constexpr int32 LongPath = 260;
+                if (Item.Path.Len() < LongPath || Exists(Item.Path))
+                {
+                    Files.Add(MoveTemp(Item.Path));
+                }
+            }
+            else if (bRecursive && (bFollowLinks || !Item.bLink))
+            {
+                Folders.Add(MoveTemp(Item.Path));
             }
         }
-    }
-    else
-    {
-        for (std::filesystem::directory_iterator It(Root, Error), End; !Error && It != End; It.increment(Error))
-        {
-            if (It->is_regular_file(Error))
-            {
-                Files.Add(FStdPathConversion::FromStdPath(It->path()));
-            }
-        }
-    }
-
-    if (Error)
-    {
-        return MakeError("Cannot list the files in '{}': {}.", Directory, Error.message());
     }
     Files.Sort();
     return Files;
@@ -307,21 +317,18 @@ TResult<TArray<FString>> FFileSystem::ListFiles(FStringView Directory, bool bRec
 
 TResult<TArray<FString>> FFileSystem::ListDirectories(FStringView Directory)
 {
-    std::error_code Error;
-    TArray<FString> Directories;
-
-    for (std::filesystem::directory_iterator It(FStdPathConversion::ToStdPath(Directory), Error), End;
-        !Error && It != End; It.increment(Error))
+    TArray<FFolderItem> Items;
+    if (const std::error_code Error = FFolderListing::List(FStdPathConversion::ToStdPath(Directory), Items); Error)
     {
-        if (It->is_directory(Error))
-        {
-            Directories.Add(FStdPathConversion::FromStdPath(It->path()));
-        }
+        return MakeError("Cannot list the directories in '{}': {}.", Directory, Error.default_error_condition().message());
     }
-
-    if (Error)
+    TArray<FString> Directories;
+    for (FFolderItem& Item : Items)
     {
-        return MakeError("Cannot list the directories in '{}': {}.", Directory, Error.message());
+        if (Item.bFolder)
+        {
+            Directories.Add(MoveTemp(Item.Path));
+        }
     }
     Directories.Sort();
     return Directories;

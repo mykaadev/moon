@@ -3,6 +3,9 @@
 #include "Misc/Library/FSystem.h"
 #include "TestHelpers.h"
 
+#include <cstdlib>
+#include <filesystem>
+
 TEST_CASE("FPath splits and joins path text")
 {
     CHECK(FPath::Combine("Content", "Maps") == "Content/Maps");
@@ -105,6 +108,48 @@ TEST_CASE("FFileSystem writes a file into a folder it creates")
     const FString File = FPath::Combine(Temporary.GetPath(), "Made/On/Write.txt");
     REQUIRE(FFileSystem::WriteTextFile(File, "made").IsOk());
     CHECK(FFileSystem::ReadTextFile(File).GetValue() == FString("made"));
+}
+
+/** Makes Link lead to the folder Target, as a junction on Windows, which needs no rights */
+static void MakeLink(const FString& Target, const FString& Link)
+{
+#if defined(_WIN32)
+    const FString Command = FString::Format("mklink /J \"{}\" \"{}\" > nul", Link.Replace("/", "\\"), Target.Replace("/", "\\"));
+    REQUIRE(std::system(Command.GetCStr()) == 0);
+#else
+    std::filesystem::create_directory_symlink(Target.GetCStr(), Link.GetCStr());
+#endif
+}
+
+TEST_CASE("FFileSystem lists a folder whose links lead elsewhere, nowhere or back up")
+{
+    const MTemporaryDirectory Temporary;
+    const FString Folder = FPath::Combine(Temporary.GetPath(), "Listed");
+    const FString Shared = FPath::Combine(Temporary.GetPath(), "Shared");
+    const FString Gone = FPath::Combine(Temporary.GetPath(), "Gone");
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Folder, "Own/A.txt"), "a").IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Shared, "B.txt"), "b").IsOk());
+    REQUIRE(FFileSystem::CreateDirectories(Gone).IsOk());
+    MakeLink(Shared, FPath::Combine(Folder, "ToShared"));
+    MakeLink(Gone, FPath::Combine(Folder, "ToNothing"));
+    REQUIRE(FFileSystem::DeleteDirectoryRecursively(Gone).IsOk());
+
+    // Windows follows links, and one that leads to nothing is no error
+    const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Folder, true);
+    REQUIRE(Files.IsOk());
+    CHECK(Files->Contains(FPath::Combine(Folder, "Own/A.txt")));
+#if defined(_WIN32)
+    CHECK(Files->Contains(FPath::Combine(Folder, "ToShared/B.txt")));
+#endif
+    CHECK(FFileSystem::ListDirectories(Folder)->Contains(FPath::Combine(Folder, "ToShared")));
+
+    // A link back up ends too
+    MakeLink(Folder, FPath::Combine(Folder, "Own/Up"));
+    CHECK(FFileSystem::ListFiles(Folder, true).IsOk());
+    for (const FStringView Link : {"ToShared", "ToNothing", "Own/Up"})
+    {
+        CHECK(std::filesystem::remove(*FPath::Combine(Folder, Link)));
+    }
 }
 
 TEST_CASE("FPath shows the home folder as ~")

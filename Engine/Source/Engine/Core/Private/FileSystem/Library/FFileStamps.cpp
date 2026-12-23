@@ -1,6 +1,7 @@
 #include "FileSystem/Library/FFileStamps.h"
 
 #include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FFolderListing.h"
 #include "FileSystem/Library/FPath.h"
 #include "FileSystem/Library/FStdPathConversion.h"
 
@@ -12,58 +13,25 @@ static uint64 GetTicks(const FILETIME& Time)
 {
     return (static_cast<uint64>(Time.dwHighDateTime) << 32) | Time.dwLowDateTime;
 }
-
-/** The stamp of a file with a time and a size, as Windows gives them */
-static uint64 MakeStamp(const FILETIME& Time, DWORD SizeHigh, DWORD SizeLow)
-{
-    return HashCombine(GetTicks(Time), (static_cast<uint64>(SizeHigh) << 32) | SizeLow);
-}
 #endif
 
 void FFileStamps::List(FStringView Folder, TMap<FString, uint64>& OutStamps)
 {
-#if defined(_WIN32)
-    // One listing has the times and sizes of a whole folder, where asking for each file opens it
-    WIN32_FIND_DATAW Found;
-    const std::filesystem::path Pattern = FStdPathConversion::ToStdPath(FPath::Combine(Folder, "*"));
-    const HANDLE Search = FindFirstFileExW(Pattern.c_str(), FindExInfoBasic, &Found, FindExSearchNameMatch, nullptr, FIND_FIRST_EX_LARGE_FETCH);
-    if (Search == INVALID_HANDLE_VALUE)
+    // A folder that cannot be listed has nothing to compare
+    TArray<FFolderItem> Items;
+    (void)FFolderListing::List(FStdPathConversion::ToStdPath(Folder), Items);
+    for (const FFolderItem& Item : Items)
     {
-        return;
-    }
-    do
-    {
-        const std::wstring_view Name = Found.cFileName;
-        if (Name == L"." || Name == L"..")
+        if (!Item.bFolder)
         {
-            continue;
+            OutStamps.Add(Item.Path, Item.Stamp != 0 ? Item.Stamp : FFileSystem::GetChangeStamp(Item.Path).Get(0));
         }
-        const FString Path = FPath::Combine(Folder, FStdPathConversion::FromStdPath(std::filesystem::path(Name)));
-        if ((Found.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0)
+        else if (!Item.bLink)
         {
-            OutStamps.Add(Path, MakeStamp(Found.ftLastWriteTime, Found.nFileSizeHigh, Found.nFileSizeLow));
-            continue;
-        }
-
-        // A link to a folder can lead back up, so it is not followed
-        const bool bLink = (Found.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0
-            && (Found.dwReserved0 == IO_REPARSE_TAG_SYMLINK || Found.dwReserved0 == IO_REPARSE_TAG_MOUNT_POINT);
-        if (!bLink)
-        {
-            List(Path, OutStamps);
-        }
-    } while (FindNextFileW(Search, &Found) != 0);
-    FindClose(Search);
-#else
-    if (const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Folder, true); Files.IsOk())
-    {
-        for (const FString& File : Files.GetValue())
-        {
-            const FString Path = FPath::Normalize(File);
-            OutStamps.Add(Path, FFileSystem::GetChangeStamp(Path).Get(0));
+            // A link to a folder can lead back up, so it is not followed
+            List(Item.Path, OutStamps);
         }
     }
-#endif
 }
 
 FFileState FFileStamps::Find(FStringView Path)
@@ -88,7 +56,7 @@ FFileState FFileStamps::Find(FStringView Path)
     }
     State.bExists = true;
     State.bFolder = (Data.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
-    State.Stamp = State.bFolder ? 0 : MakeStamp(Data.ftLastWriteTime, Data.nFileSizeHigh, Data.nFileSizeLow);
+    State.Stamp = State.bFolder ? 0 : FFolderListing::MakeStamp(GetTicks(Data.ftLastWriteTime), (static_cast<uint64>(Data.nFileSizeHigh) << 32) | Data.nFileSizeLow);
 #else
     State.bFolder = FFileSystem::IsDirectory(Path);
     State.bExists = State.bFolder || FFileSystem::IsFile(Path);
