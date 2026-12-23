@@ -260,7 +260,7 @@ public: // Functions
             }
             else if (Property != nullptr && Property->Type == EPropertyType::Struct)
             {
-                KeepUnknown(*Property->Struct, Table[Name], FString::Format("{}.", FTomlWriter::Key(Property->Name)), OutTexts, OutNames);
+                KeepUnknown(*Property->Struct, Table[Name], FString::Format("{}{}.", Prefix, FTomlWriter::Key(Property->Name)), OutTexts, OutNames);
             }
         }
     }

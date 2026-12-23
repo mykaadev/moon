@@ -12,6 +12,13 @@ struct MSTRUCT(DisplayName("Item Effect")) FTestEffect
     [[nodiscard]] virtual int32 GetScore() const { return 0; }
 };
 
+// The part of a floor where an effect works, a struct inside a struct
+struct FTestEffectCorner final
+{
+    MPROPERTY(EditAnywhere)
+    int32 Number = 1;
+};
+
 // Where an effect works, a struct inside a type of the kind
 struct FTestEffectPlace final
 {
@@ -27,6 +34,9 @@ struct FTestEffectPlace final
 
     MPROPERTY(EditAnywhere)
     int32 Floor = 3;
+
+    MPROPERTY(EditAnywhere)
+    FTestEffectCorner Corner;
 };
 
 // Gives health back

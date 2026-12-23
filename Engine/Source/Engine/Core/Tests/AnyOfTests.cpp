@@ -185,12 +185,12 @@ TEST_CASE("A value of any type keeps the keys that its type does not have")
 {
     const FTestEffects Effects;
     TArray<FString> Unknown;
-    const FString Text = "OnUse = { Type = \"Heal\", Amount = 3, Amout = 25, Place.Room = \"Hall\" }\n";
+    const FString Text = "OnUse = { Type = \"Heal\", Amount = 3, Amout = 25, Place.Corner.Side = 2, Place.Room = \"Hall\" }\n";
     FTestEffectItem Item = FTestEffects::Read(Text, &Unknown);
     CHECK(Unknown.IsEmpty());
     REQUIRE(Item.OnUse.Find<FTestHeal>() != nullptr);
     CHECK(Item.OnUse.Find<FTestHeal>()->Amount == 3);
-    CHECK(FTestEffects::FindProblems(Item)[0].Message == "has 'Amout', 'Place.Room', which Heal does not have");
+    CHECK(FTestEffects::FindProblems(Item)[0].Message == "has 'Amout', 'Place.Corner.Side', 'Place.Room', which Heal does not have");
     CHECK(FTestEffects::Write(Item) == Text);
 
     // It is there after a change of a value too, but not after another type
