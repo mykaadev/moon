@@ -5,6 +5,7 @@
 #include "Reflection/Library/FPropertyText.h"
 #include "SaveGame/Data/FSaveGameHeader.h"
 #include "Strings/Library/FChar.h"
+#include "Toml/FTomlNode.h"
 
 MSaveGames::MSaveGames(FString InDirectory)
     : Directory(MoveTemp(InDirectory))
@@ -35,9 +36,25 @@ TResult<bool> MSaveGames::LoadStruct(FStringView Slot, const FStructInfo& Struct
         return false;
     }
 
+    // The text is parsed once for its two tables, as a save can be large
+    const TResult<FTomlNode> Root = FTomlNode::Parse(Text->GetValue());
+    if (Root.IsError())
+    {
+        return MakeError("The save '{}' cannot be read: The text is not TOML: {}", Slot, Root.GetError().Message);
+    }
+    const auto ReadTable = [&Root](FStringView Name, const FStructInfo& Type, void* Target) -> TResult<void>
+    {
+        const FTomlNode Table = (*Root)[Name];
+        if (!Table.IsTable())
+        {
+            return MakeError("There is no table [{}].", Name);
+        }
+        return FPropertyText::Read(Type, Target, Table);
+    };
+
     // The header must name the same type, so one save is never read as another
     FSaveGameHeader Header;
-    if (const TResult<void> Read = FPropertyText::Read(FReflection::GetStruct<FSaveGameHeader>(), &Header, Text->GetValue(), "SaveGame"); Read.IsError())
+    if (const TResult<void> Read = ReadTable("SaveGame", FReflection::GetStruct<FSaveGameHeader>(), &Header); Read.IsError())
     {
         return MakeError("The save '{}' cannot be read: {}", Slot, Read.GetError().Message);
     }
@@ -45,7 +62,7 @@ TResult<bool> MSaveGames::LoadStruct(FStringView Slot, const FStructInfo& Struct
     {
         return MakeError("The save '{}' holds a {}, not a {}.", Slot, Header.Type.IsEmpty() ? FString("save of no type") : Header.Type, Struct.Name);
     }
-    if (const TResult<void> Read = FPropertyText::Read(Struct, Object, Text->GetValue(), "Values"); Read.IsError())
+    if (const TResult<void> Read = ReadTable("Values", Struct, Object); Read.IsError())
     {
         return MakeError("The save '{}': {}", Slot, Read.GetError().Message);
     }
