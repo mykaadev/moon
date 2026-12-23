@@ -4,6 +4,7 @@
 #include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommandArguments.h"
 #include "MEditor.h"
+#include "PlayChanges/Library/FPlayChanges.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Transactions/MTransactions.h"
 #include "UI/Widgets/SUI.h"
@@ -21,15 +22,13 @@ void FEntityEdits::Record(TOptional<FEntityEdit>& Edit, MEditor& Editor, MEntity
     {
         End(Edit, Editor);
     }
-    if (!Edit.IsSet() && !Editor.IsPlaying())
+    if (!Edit.IsSet())
     {
         Edit = Begin(Editor, Entity, Others, Title);
     }
-    if (Edit.IsSet())
-    {
-        // A drag changes one property in every frame, and the end of it writes one line for them all
-        Edit->Changes.AddUnique(Change);
-    }
+
+    // A drag changes one property in every frame, and the end of it writes one line for them all
+    Edit->Changes.AddUnique(Change);
 }
 
 void FEntityEdits::Cancel(TOptional<FEntityEdit>& Edit, MEditor& Editor)
@@ -47,9 +46,14 @@ void FEntityEdits::End(TOptional<FEntityEdit>& Edit, MEditor& Editor)
     {
         return;
     }
-    MTransactions& Transactions = Editor.GetTransactions();
     const FEntityEdit Ended = MoveTemp(Edit.GetValue());
     Edit.Reset();
+    if (Ended.bPlaying)
+    {
+        NotePlay(Editor, Ended);
+        return;
+    }
+    MTransactions& Transactions = Editor.GetTransactions();
     if (!Transactions.IsOpen())
     {
         return;
@@ -66,7 +70,18 @@ void FEntityEdits::End(TOptional<FEntityEdit>& Edit, MEditor& Editor)
 
 void FEntityEdits::EndFrame(TOptional<FEntityEdit>& Edit, MEditor& Editor, bool bFieldHeld)
 {
-    if (!Edit.IsSet() || bFieldHeld)
+    if (!Edit.IsSet())
+    {
+        return;
+    }
+
+    // In play each frame's changes count at once, as the game itself may change the values in the next one
+    if (Edit->bPlaying)
+    {
+        End(Edit, Editor);
+        return;
+    }
+    if (bFieldHeld)
     {
         return;
     }
@@ -97,6 +112,15 @@ void FEntityEdits::SetActive(MEditor& Editor, MEntity Entity, bool bActive)
 
 FEntityEdit FEntityEdits::Begin(MEditor& Editor, MEntity Entity, const TArray<MEntity>& Others, FStringView Title)
 {
+    FEntityEdit Edit;
+    Edit.Entity = Entity;
+    Edit.Others = Others;
+    Edit.bPlaying = Editor.IsPlaying();
+    if (Edit.bPlaying)
+    {
+        return Edit;
+    }
+    Edit.Reference = FWorldCommands::GetReference(Entity);
     MTransactions& Transactions = Editor.GetTransactions();
     Transactions.Begin(Title, EChangeSource::Editor);
     Transactions.Modify(Entity);
@@ -104,11 +128,19 @@ FEntityEdit FEntityEdits::Begin(MEditor& Editor, MEntity Entity, const TArray<ME
     {
         Transactions.Modify(Other);
     }
-    FEntityEdit Edit;
-    Edit.Entity = Entity;
-    Edit.Reference = FWorldCommands::GetReference(Entity);
-    Edit.Others = Others;
     return Edit;
+}
+
+void FEntityEdits::NotePlay(MEditor& Editor, const FEntityEdit& Ended)
+{
+    for (const FEntityChange& Change : Ended.Changes)
+    {
+        FPlayChanges::Note(Editor, Ended.Entity, Change.Path);
+        for (const MEntity Other : Ended.Others)
+        {
+            FPlayChanges::Note(Editor, Other, Change.Path);
+        }
+    }
 }
 
 TArray<FString> FEntityEdits::GetChangeCommands(MEditor& Editor, const FEntityEdit& Ended)

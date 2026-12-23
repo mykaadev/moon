@@ -43,3 +43,25 @@ play.stop
 script.wait --frames=4
 play.keep
 edit.undo
+
+# The same for a light tuned in the Lights panel, whose fields are in a table
+scene.open --scene=LocalLights --discard
+script.wait --frames=20
+panel.show --panel=Scene.Lights --dock=Bottom
+script.wait --frames=10
+play.start
+script.wait --frames=4
+script.mouse --panel=Scene.Lights --at=270,118 --do=double
+script.wait --frames=3
+script.key Ctrl A
+script.type 250
+script.key Return
+script.wait --frames=4
+script.expect --entity=Lamp Near --path=PointLight.Intensity --value=250.0
+play.stop
+script.wait --frames=4
+script.expect --entity=Lamp Near --path=PointLight.Intensity --value=100.0
+play.keep
+script.expect --entity=Lamp Near --path=PointLight.Intensity --value=250.0
+edit.undo
+script.expect --entity=Lamp Near --path=PointLight.Intensity --value=100.0

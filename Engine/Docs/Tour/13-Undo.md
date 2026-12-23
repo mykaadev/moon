@@ -52,7 +52,7 @@ Details gives the change to the library that records edits, while the old value 
 
 ## Beginning an undo step
 
-<!-- stop {"id": "begin-edit", "file": "Engine/Source/Programs/Editor/Private/Common/Library/FEntityEdits.cpp", "from": "void FEntityEdits::Record(", "to": null, "mark": ["MarkChanged", "Editor.IsPlaying()", "Begin("], "checked": "ac20cf69ba9c"} -->
+<!-- stop {"id": "begin-edit", "file": "Engine/Source/Programs/Editor/Private/Common/Library/FEntityEdits.cpp", "from": "void FEntityEdits::Record(", "to": null, "mark": ["MarkChanged", "Begin("], "checked": "c15e6fa21a44"} -->
 
 The editor marks the entity as changed, so that the picture follows. Then it opens an undo step, which keeps the entity as it was. While you drag a slider, the step stays open, so one drag is one undo step. Text that you type is written once, when you leave the field, so it is one step too.
 

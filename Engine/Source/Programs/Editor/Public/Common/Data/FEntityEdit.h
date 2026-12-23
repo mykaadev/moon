@@ -21,7 +21,7 @@ public: // Variables
     bool bFromPrefab = false;
 };
 
-// A change of an entity's values in a panel: one transaction, open while a field is held
+// A change of an entity's values in a panel: one transaction, open while a field is held; in play, the changes of one frame
 struct FEntityEdit final
 {
     /** The entity */
@@ -35,4 +35,7 @@ struct FEntityEdit final
 
     /** The properties that changed, each way once */
     TArray<FEntityChange> Changes;
+
+    /** True for a change of the playing world, which has no transaction and ends with its frame */
+    bool bPlaying = false;
 };

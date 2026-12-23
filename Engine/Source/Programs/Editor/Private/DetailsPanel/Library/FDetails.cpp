@@ -11,7 +11,6 @@
 #include "MEditor.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "SceneEditing/MSceneDocument.h"
-#include "PlayChanges/Library/FPlayChanges.h"
 #include "Properties/Library/FPropertyChanges.h"
 #include "Properties/MMixedValues.h"
 #include "Scenes/Library/FScene.h"
@@ -158,7 +157,7 @@ void FDetails::ToggleFolded(FDetailsData& Data, FStringView Key)
 
 void FDetails::AfterEdit(FDetailsData& Data, MEditor& Editor)
 {
-    // What changed goes to the other selected entities and the play world
+    // What changed goes to the other selected entities
     const TArray<MEntity> Selected = Editor.GetSelectedEntities();
     const MEntity Primary = Editor.GetSelection();
     const MComponentRegistry& Types = Editor.GetApplication().GetComponentTypes();
@@ -181,16 +180,6 @@ void FDetails::AfterEdit(FDetailsData& Data, MEditor& Editor)
         if (Selected.Num() > 1)
         {
             Data.RevealedPaths.AddUnique(Path);
-        }
-
-        // With nothing selected the scene's own settings show
-        if (Selected.IsEmpty())
-        {
-            FPlayChanges::Note(Editor, FScene::FindSettings(Editor.GetShownWorld()), Path);
-        }
-        for (const MEntity Entity : Selected)
-        {
-            FPlayChanges::Note(Editor, Entity, Path);
         }
     }
     Data.ChangedNow.SetNum(0);
