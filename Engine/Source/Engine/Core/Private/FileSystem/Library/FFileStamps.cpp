@@ -7,11 +7,16 @@
 #if defined(_WIN32)
     #include <windows.h>
 
+/** The ticks of a time as Windows gives it, tenths of microseconds since the year 1601 */
+static uint64 GetTicks(const FILETIME& Time)
+{
+    return (static_cast<uint64>(Time.dwHighDateTime) << 32) | Time.dwLowDateTime;
+}
+
 /** The stamp of a file with a time and a size, as Windows gives them */
 static uint64 MakeStamp(const FILETIME& Time, DWORD SizeHigh, DWORD SizeLow)
 {
-    const uint64 Ticks = (static_cast<uint64>(Time.dwHighDateTime) << 32) | Time.dwLowDateTime;
-    return HashCombine(Ticks, (static_cast<uint64>(SizeHigh) << 32) | SizeLow);
+    return HashCombine(GetTicks(Time), (static_cast<uint64>(SizeHigh) << 32) | SizeLow);
 }
 #endif
 
@@ -90,4 +95,28 @@ FFileState FFileStamps::Find(FStringView Path)
     State.Stamp = State.bExists && !State.bFolder ? FFileSystem::GetChangeStamp(Path).Get(0) : 0;
 #endif
     return State;
+}
+
+TOptional<std::chrono::system_clock::time_point> FFileStamps::FindTime(const std::filesystem::path& Path)
+{
+#if defined(_WIN32)
+    // std::filesystem knows only the whole second here, and two files or two changes often share one
+    WIN32_FILE_ATTRIBUTE_DATA Data;
+    if (GetFileAttributesExW(Path.c_str(), GetFileExInfoStandard, &Data) == 0)
+    {
+        return {};
+    }
+    using FTicks = std::chrono::duration<int64, std::ratio<1, 10'000'000>>;
+    static constexpr int64 TicksTo1970 = 116'444'736'000'000'000;
+    const FTicks Since1970 = FTicks(static_cast<int64>(GetTicks(Data.ftLastWriteTime)) - TicksTo1970);
+    return std::chrono::system_clock::time_point(std::chrono::duration_cast<std::chrono::system_clock::duration>(Since1970));
+#else
+    std::error_code Error;
+    const std::filesystem::file_time_type Time = std::filesystem::last_write_time(Path, Error);
+    if (Error)
+    {
+        return {};
+    }
+    return std::chrono::time_point_cast<std::chrono::system_clock::duration>(std::chrono::file_clock::to_sys(Time));
+#endif
 }

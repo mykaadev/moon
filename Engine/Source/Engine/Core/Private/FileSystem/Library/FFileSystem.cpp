@@ -1,5 +1,6 @@
 #include "FileSystem/Library/FFileSystem.h"
 
+#include "FileSystem/Library/FFileStamps.h"
 #include "FileSystem/Library/FStdPathConversion.h"
 #include "Misc/FGuid.h"
 
@@ -237,14 +238,14 @@ TResult<void> FFileSystem::DeleteFile(FStringView Path)
 TOptional<uint64> FFileSystem::GetChangeStamp(FStringView Path)
 {
     const std::filesystem::path File = FStdPathConversion::ToStdPath(Path);
-    std::error_code Error;
-    const std::filesystem::file_time_type Time = std::filesystem::last_write_time(File, Error);
-    if (Error)
+    const TOptional<std::chrono::system_clock::time_point> Time = FFileStamps::FindTime(File);
+    if (!Time.IsSet())
     {
         return {};
     }
+    std::error_code Error;
     const uintmax_t Size = std::filesystem::file_size(File, Error);
-    const uint64 Ticks = static_cast<uint64>(Time.time_since_epoch().count());
+    const uint64 Ticks = static_cast<uint64>(Time->time_since_epoch().count());
     return HashCombine(Ticks, Error ? 0ull : static_cast<uint64>(Size));
 }
 
@@ -261,13 +262,12 @@ TOptional<uint64> FFileSystem::GetFileSize(FStringView Path)
 
 TOptional<double> FFileSystem::GetSecondsSinceChange(FStringView Path)
 {
-    std::error_code Error;
-    const std::filesystem::file_time_type Time = std::filesystem::last_write_time(FStdPathConversion::ToStdPath(Path), Error);
-    if (Error)
+    const TOptional<std::chrono::system_clock::time_point> Time = FFileStamps::FindTime(FStdPathConversion::ToStdPath(Path));
+    if (!Time.IsSet())
     {
         return {};
     }
-    return std::chrono::duration<double>(std::filesystem::file_time_type::clock::now() - Time).count();
+    return std::chrono::duration<double>(std::chrono::system_clock::now() - *Time).count();
 }
 
 TResult<TArray<FString>> FFileSystem::ListFiles(FStringView Directory, bool bRecursive)

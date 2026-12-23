@@ -72,6 +72,20 @@ TEST_CASE("FFileSystem writes, reads and lists files")
     CHECK(Age.GetValue() < 60.0);
     CHECK_FALSE(FFileSystem::GetSecondsSinceChange(Newer).IsSet());
 
+    // Of two files written in one second, the first is older
+    FSystem::Sleep(0.02);
+    REQUIRE(FFileSystem::WriteTextFile(Newer, "newest").IsOk());
+    const double Later = FFileSystem::GetSecondsSinceChange(Newer).Get(1000.0);
+    CHECK(FFileSystem::GetSecondsSinceChange(File).Get(0.0) > Later);
+    CHECK(Later < 0.5);
+
+    // A change within the same second is seen, also when the size stays
+    const TOptional<uint64> Before = FFileSystem::GetChangeStamp(Newer);
+    FSystem::Sleep(0.02);
+    REQUIRE(FFileSystem::WriteTextFile(Newer, "neweST").IsOk());
+    CHECK(FFileSystem::GetChangeStamp(Newer).Get(0) != Before.Get(0));
+    REQUIRE(FFileSystem::DeleteFile(Newer).IsOk());
+
     const TResult<TArray<FString>> TopLevel = FFileSystem::ListFiles(Temporary.GetPath());
     REQUIRE(TopLevel.IsOk());
     CHECK(TopLevel.GetValue() == TArray<FString>{Copy});

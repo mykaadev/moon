@@ -2,6 +2,9 @@
 
 #include "CoreMinimal.h"
 
+#include <chrono>
+#include <filesystem>
+
 // What the disk has at a path
 struct FFileState final
 {
@@ -26,4 +29,7 @@ public: // Functions
 
     /** What is at Path now */
     [[nodiscard]] static FFileState Find(FStringView Path);
+
+    /** When what is at Path last changed, as exact as the system knows it; nothing when nothing is there */
+    [[nodiscard]] static TOptional<std::chrono::system_clock::time_point> FindTime(const std::filesystem::path& Path);
 };
