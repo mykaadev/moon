@@ -25,6 +25,16 @@ public: // Functions
     [[nodiscard]] bool IsLoading() const override;
 
 private: // Types
+    /** The pieces of a blockout mesh, one for each material */
+    struct FPieces final
+    {
+        /** Their materials */
+        TArray<FAssetId> Materials;
+
+        /** Their meshes, or null */
+        TUniquePtr<MMeshPartition> Meshes;
+    };
+
     /** One blockout mesh */
     struct FMade final
     {
@@ -34,11 +44,11 @@ private: // Types
         /** What it is made from */
         FBlockoutMeshComponent Values;
 
-        /** The materials of its pieces, in their order */
-        TArray<FAssetId> Materials;
+        /** What it shows */
+        FPieces Shown;
 
-        /** Its meshes, one for each material */
-        TUniquePtr<MMeshPartition> Pieces;
+        /** With other materials, what it shows together once every mesh is built */
+        FPieces Next;
     };
 
 private: // Functions
@@ -50,6 +60,12 @@ private: // Functions
 
     /** Shows the meshes that are finished; bWait waits for all */
     void ShowFinished(bool bWait = false);
+
+    /** Shows the next pieces of Made instead of the last ones */
+    static void ShowNext(FMade& Made);
+
+    /** Shows every piece of Made */
+    static void ShowAll(const FMade& Made);
 
     /** Shows the mesh of piece Piece of Made */
     static void ShowPiece(const FMade& Made, int32 Piece);

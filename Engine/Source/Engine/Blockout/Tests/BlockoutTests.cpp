@@ -1,7 +1,51 @@
 #include "Blockout/Library/FBlockoutMeshes.h"
 #include "Blockout/Library/FBlockoutSolids.h"
 #include "MBlockoutTest.h"
+#include "Misc/Library/FSystem.h"
 #include "Physics3D/Components/Physics3DComponents.h"
+#include "Threading/TAtomic.h"
+
+// Keeps a worker busy for as long as it lives, so that what is started meanwhile waits
+class MBusyWorker final
+{
+public: // Functions
+    /** Takes a worker of InJobs */
+    explicit MBusyWorker(MJobSystem& InJobs)
+        : Jobs(InJobs)
+        , Job(Jobs.Start(1, 1, [this](int32, int32, int32) { Hold(); }))
+    {
+    }
+
+    MBusyWorker(const MBusyWorker&) = delete;
+    MBusyWorker& operator=(const MBusyWorker&) = delete;
+
+    /** Lets the worker go */
+    ~MBusyWorker()
+    {
+        bBusy.Store(false);
+        Jobs.Wait(Job);
+    }
+
+private: // Functions
+    /** Returns once the worker may go */
+    void Hold() const
+    {
+        while (bBusy.Load())
+        {
+            FSystem::YieldThread();
+        }
+    }
+
+private: // Variables
+    /** True until the worker may go */
+    TAtomic<bool> bBusy = true;
+
+    /** What the worker belongs to */
+    MJobSystem& Jobs;
+
+    /** What keeps it busy */
+    FJobHandle Job;
+};
 
 /** The room inside Solid, in cubic meters */
 static float GetVolume(const FBlockoutSolid& Solid)
@@ -295,4 +339,68 @@ TEST_CASE("Bodies and lines meet a blockout mesh from outside")
     const TOptional<FHit3D> Side = Test.Physics->CastRay(FVector(-900.0f, 300.0f, 30.0f), FVector(900.0f, 300.0f, 30.0f));
     REQUIRE(Side.IsSet());
     CHECK(Side->Point.X == doctest::Approx(-500.0f));
+}
+
+TEST_CASE("A blockout mesh keeps its look and its collision until the meshes for other materials are all built")
+{
+    const FAssetId Red = FAssetId::FromHash(7);
+    const FAssetId Blue = FAssetId::FromHash(8);
+    MJobSystem Jobs(1);
+    const MBlockoutTest Test(EWorldType::Game, &Jobs);
+    const MEntity Entity = Test.MakeBox(FVector::Zero(), FVector(200.0f, 200.0f, 200.0f));
+    Test.Step(2);
+    REQUIRE(FGeneratedChildren::Gather(Entity).Num() == 1);
+
+    // Changes the mesh while the only worker is busy, looks at it, and lets the worker go on
+    const auto Change = [&](const auto& Edit, const auto& CheckBefore)
+    {
+        {
+            const MBusyWorker Busy(Jobs);
+            Edit(Entity.EditComponent<FBlockoutMeshComponent>());
+            Test.Step(2);
+            CHECK(Test.Blockout->IsLoading());
+            CheckBefore(FGeneratedChildren::Gather(Entity));
+        }
+        while (Test.Blockout->IsLoading())
+        {
+            Test.Step();
+        }
+    };
+
+    // One face gets a material, and what is set for the whole mesh shows at once
+    const auto Paint = [Red, Blue](FBlockoutMeshComponent& Mesh)
+    {
+        Mesh.Solid.Faces[0].Material = Red;
+        Mesh.Material = Blue;
+        Mesh.Friction = 0.25f;
+    };
+    Change(Paint, [&](const TArray<MEntity>& Children)
+    {
+        REQUIRE(Children.Num() == 1);
+        CHECK(Children[0].GetComponent<FStaticMeshComponent>().Material == Blue);
+        CHECK(Children[0].GetComponent<FCollider3DComponent>().Friction == 0.25f);
+        CHECK(Test.CountCorners(Children[0]) == 24);
+    });
+    TArray<MEntity> Children = FGeneratedChildren::Gather(Entity);
+    REQUIRE(Children.Num() == 2);
+    CHECK(Children[0].GetComponent<FStaticMeshComponent>().Material == Red);
+    CHECK(Test.CountCorners(Children[0]) == 4);
+    CHECK(Children[1].GetComponent<FStaticMeshComponent>().Material == Blue);
+    CHECK(Test.CountCorners(Children[1]) == 20);
+
+    // Taken away again, with another shape: no face goes missing meanwhile
+    const auto Clear = [](FBlockoutMeshComponent& Mesh)
+    {
+        Mesh.Solid = FBlockoutBox().Make(FVector(200.0f, 200.0f, 400.0f));
+    };
+    Change(Clear, [&](const TArray<MEntity>& Kept)
+    {
+        REQUIRE(Kept.Num() == 2);
+        CHECK(Kept[0].GetComponent<FStaticMeshComponent>().Material == Red);
+        CHECK(Test.CountCorners(Kept[0]) + Test.CountCorners(Kept[1]) == 24);
+    });
+    Children = FGeneratedChildren::Gather(Entity);
+    REQUIRE(Children.Num() == 1);
+    CHECK(Children[0].GetComponent<FStaticMeshComponent>().Material == Blue);
+    CHECK(Test.CountCorners(Children[0]) == 24);
 }

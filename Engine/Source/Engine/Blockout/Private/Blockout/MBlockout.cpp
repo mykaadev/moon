@@ -55,7 +55,7 @@ bool MBlockout::IsLoading() const
 {
     return Meshes.ContainsByPredicate([](const FMade& Made)
     {
-        return Made.Pieces.IsValid() && Made.Pieces->IsBuilding();
+        return Made.Next.Meshes.IsValid() || (Made.Shown.Meshes.IsValid() && Made.Shown.Meshes->IsBuilding());
     });
 }
 
@@ -109,60 +109,88 @@ void MBlockout::SetPieces(FMade& Made) const
     {
         return;
     }
-    if (!Made.Pieces.IsValid())
+    const TArray<FAssetId> Materials = FBlockoutMeshes::GetMaterials(Made.Values.Solid);
+    const bool bSameMaterials = Made.Shown.Meshes.IsValid() && Made.Shown.Materials == Materials;
+    if (bSameMaterials)
     {
-        Made.Pieces = MakeUnique<MMeshPartition>(Jobs, *Loader);
+        Made.Next = FPieces();
     }
-    Made.Materials = FBlockoutMeshes::GetMaterials(Made.Values.Solid);
+    else if (!Made.Next.Meshes.IsValid() || Made.Next.Materials != Materials)
+    {
+        // A piece never changes its material, as its last mesh has the faces of the old one until the new mesh is built
+        Made.Next.Materials = Materials;
+        Made.Next.Meshes = MakeUnique<MMeshPartition>(Jobs, *Loader);
+    }
     TArray<FMeshPiece> Pieces;
-    for (const FAssetId Material : Made.Materials)
+    for (const FAssetId Material : Materials)
     {
         FMeshPiece Piece;
         Piece.Key = FBlockoutMeshes::GetKey(Made.Values.Solid, Material);
         Pieces.Add(Piece);
     }
     const TSharedPtr<const FBlockoutSolid> Shared = MakeShared<const FBlockoutSolid>(Made.Values.Solid);
-    Made.Pieces->SetPieces(Pieces, [Shared, Materials = Made.Materials](int32 Piece)
+    const FPieces& Changed = bSameMaterials ? Made.Shown : Made.Next;
+    Changed.Meshes->SetPieces(Pieces, [Shared, Materials](int32 Piece)
     {
         return FBlockoutMeshes::Build(*Shared, Materials[Piece]);
     });
-    for (const MEntity Child : FGeneratedChildren::Gather(Made.Entity))
-    {
-        if (Child.GetComponent<FGeneratedComponent>().Key >= static_cast<uint64>(Pieces.Num()))
-        {
-            Child.Destroy();
-        }
-    }
-    for (int32 Piece = 0; Piece < Pieces.Num(); ++Piece)
-    {
-        if (Made.Pieces->GetMesh(Piece).IsValid())
-        {
-            ShowPiece(Made, Piece);
-        }
-    }
+
+    // What needs no new mesh, such as the friction, changes at once
+    ShowAll(Made);
 }
 
 void MBlockout::ShowFinished(bool bWait)
 {
-    for (const FMade& Made : Meshes)
+    for (FMade& Made : Meshes)
     {
-        if (!Made.Pieces.IsValid() || !Made.Entity.IsValid())
+        if (!Made.Entity.IsValid())
         {
             continue;
         }
-        if (bWait)
+        if (Made.Next.Meshes.IsValid())
         {
-            Made.Pieces->Finish();
-            for (int32 Piece = 0; Piece < Made.Pieces->Num(); ++Piece)
+            if (bWait)
             {
-                ShowPiece(Made, Piece);
+                Made.Next.Meshes->Finish();
+            }
+            (void)Made.Next.Meshes->Update();
+            if (Made.Next.Meshes->HasEveryMesh())
+            {
+                ShowNext(Made);
             }
             continue;
         }
-        for (const int32 Piece : Made.Pieces->Update())
+        if (Made.Shown.Meshes.IsValid())
         {
-            ShowPiece(Made, Piece);
+            for (const int32 Piece : Made.Shown.Meshes->Update())
+            {
+                ShowPiece(Made, Piece);
+            }
         }
+    }
+}
+
+void MBlockout::ShowNext(FMade& Made)
+{
+    // The old meshes stay until the children show the new ones
+    const FPieces Old = MoveTemp(Made.Shown);
+    Made.Shown = MoveTemp(Made.Next);
+    Made.Next = FPieces();
+    for (const MEntity Child : FGeneratedChildren::Gather(Made.Entity))
+    {
+        if (Child.GetComponent<FGeneratedComponent>().Key >= static_cast<uint64>(Made.Shown.Meshes->Num()))
+        {
+            Child.Destroy();
+        }
+    }
+    ShowAll(Made);
+}
+
+void MBlockout::ShowAll(const FMade& Made)
+{
+    for (int32 Piece = 0; Piece < Made.Shown.Materials.Num(); ++Piece)
+    {
+        ShowPiece(Made, Piece);
     }
 }
 
@@ -171,8 +199,8 @@ void MBlockout::ShowPiece(const FMade& Made, int32 Piece)
     const MEntity Child = FGeneratedChildren::FindOrMake(
         Made.Entity, static_cast<uint64>(Piece), FString::Format("{} Mesh {}", Made.Entity.GetName(), Piece));
     const FBlockoutMeshComponent& Values = Made.Values;
-    const FAssetId Mesh = Made.Pieces->GetMesh(Piece);
-    const FAssetId Own = Made.Materials[Piece];
+    const FAssetId Mesh = Made.Shown.Meshes->GetMesh(Piece);
+    const FAssetId Own = Made.Shown.Materials[Piece];
     if (!Child.HasComponent<FStaticMeshComponent>())
     {
         Child.AddComponent<FStaticMeshComponent>();
