@@ -114,6 +114,18 @@ TResult<FCommandResult> MWorldCommandRunner::MoveBehavior(const MCommandArgument
     {
         return MakeError("It is already {}.", To == "up" ? "first" : "last");
     }
+
+    // An instance's file does not hold the order of the behaviors that its prefab gives it
+    const MBehavior* const Neighbor = Entity->GetBehaviors()[Place];
+    for (const FComponentPart& Swapped : Context.Types->GetParts(*Entity))
+    {
+        if ((Swapped.Behavior == Part->Behavior || Swapped.Behavior == Neighbor) && IsFromPrefab(*Entity, Swapped.Key))
+        {
+            return MakeError("{} comes from the prefab of '{}', whose behaviors run first and in its order: change the "
+                             "order in the prefab, or unpack the instance first with prefab.unpack.",
+                MComponentRegistry::GetDisplayName(Swapped), Entity->GetName());
+        }
+    }
     GetTransactions().Modify(*Entity);
     TArray<TUniquePtr<MBehavior>>& Behaviors = Entity->EditComponent<FBehaviorListComponent>().Behaviors;
     std::swap(Behaviors[From], Behaviors[Place]);

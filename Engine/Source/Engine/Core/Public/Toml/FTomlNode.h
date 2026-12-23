@@ -48,6 +48,9 @@ public: // Functions
     /** The keys of a table, sorted; empty for anything else */
     [[nodiscard]] TArray<FString> GetKeys() const;
 
+    /** The keys of a table, in the order of the text; empty for anything else */
+    [[nodiscard]] TArray<FString> GetKeysInOrder() const;
+
     /** The value of a boolean */
     [[nodiscard]] TOptional<bool> GetBool() const;
 

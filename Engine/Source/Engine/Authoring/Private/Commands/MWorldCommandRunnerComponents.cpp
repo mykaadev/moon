@@ -127,19 +127,24 @@ TResult<void> MWorldCommandRunner::CheckComponentChange(MEntity Entity, FStringV
     }
 
     // An instance keeps the components its prefab gives it, so the prefab's changes still reach them
-    const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>();
-    if (bAdd || Link == nullptr || Context.Prefabs == nullptr)
-    {
-        return {};
-    }
-    const MEntity Base = Context.Prefabs->FindPath(Link->Prefab, Link->Path);
-    if (Base.IsValid() && Context.Types->FindPart(Base, Part->Key).IsSet())
+    if (!bAdd && IsFromPrefab(Entity, Part->Key))
     {
         return MakeError("{} comes from the prefab of '{}': remove it in the prefab, or unpack the instance first with "
                          "prefab.unpack.",
             MComponentRegistry::GetDisplayName(*Part), Entity.GetName());
     }
     return {};
+}
+
+bool MWorldCommandRunner::IsFromPrefab(MEntity Entity, FStringView Key) const
+{
+    const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>();
+    if (Link == nullptr || Context.Prefabs == nullptr)
+    {
+        return false;
+    }
+    const MEntity Base = Context.Prefabs->FindPath(Link->Prefab, Link->Path);
+    return Base.IsValid() && Context.Types->FindPart(Base, Key).IsSet();
 }
 
 TResult<FPropertyTarget> MWorldCommandRunner::FindEditable(MEntity Entity, FStringView Path) const

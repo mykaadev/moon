@@ -150,6 +150,9 @@ private: // Functions
     [[nodiscard]] TResult<void> CheckComponentChange(MEntity Entity, FStringView Name,
         const TOptional<FComponentPart>& Part, const FComponentType* Type, bool bAdd) const;
 
+    /** True when the prefab of Entity gives it the part with Key, or false without a prefab */
+    [[nodiscard]] bool IsFromPrefab(MEntity Entity, FStringView Key) const;
+
     /** property.set */
     [[nodiscard]] TResult<FCommandResult> SetProperty(const MCommandArguments& Arguments);
 

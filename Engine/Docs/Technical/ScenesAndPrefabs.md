@@ -118,6 +118,8 @@ You can also add components and child entities to an instance.
 
 You cannot delete an entity or a component that comes from the prefab. Turn the entity off instead.
 
+The behaviors that come from the prefab run first, in the order of the prefab. To change that order, use **Move Up** and **Move Down** in the prefab. In an instance, you can move only the behaviors that you added to it.
+
 ### Change the prefab
 
 Double-click the prefab in the **Content Browser**. It opens in its own tab. When you save it, each instance takes the new values that it did not override.
@@ -197,7 +199,7 @@ Local.Location = [0.0, 120.0, 0.0]
 [Components.Sprite]
 ```
 
-The name of a component table is the name of the type without `F`, `M` and `Component`. A second behavior of the same type gets `-2` after its name.
+The name of a component table is the name of the type without `F`, `M` and `Component`. A second behavior of the same type gets `-2` after its name. The behaviors run in the order of their tables.
 
 | `[Object]` key | Meaning |
 | --- | --- |

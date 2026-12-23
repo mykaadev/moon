@@ -121,3 +121,48 @@ TEST_CASE("A behavior runs earlier or later than the others, and undo puts it ba
     REQUIRE(Project.Transactions.Redo().IsOk());
     CHECK(dynamic_cast<const MGroupTestSecond*>(Back.GetBehaviors()[0]) != nullptr);
 }
+
+TEST_CASE("The order of behaviors stays when the scene opens again, and an instance keeps the order of its prefab")
+{
+    MAuthoringTestProject Project;
+    Project.Types.Register<MGroupTestFirst>();
+    Project.Types.Register<MGroupTestSecond>();
+    const auto IsSecondFirst = [&Project](FStringView Name)
+    {
+        return dynamic_cast<const MGroupTestSecond*>(Project.World->FindEntity(Name).GetBehaviors()[0]) != nullptr;
+    };
+    const MEntity A = AddAt(Project, "A", FVector(0.0f, 0.0f, 0.0f));
+    A.AddBehavior<MGroupTestFirst>();
+    A.AddBehavior<MGroupTestSecond>();
+    REQUIRE(Project.Run("component.move --entity=A --component=GroupTestSecond --to=up").IsOk());
+    REQUIRE(Project.Run("scene.saveAs Arena").IsOk());
+    Project.Reopen();
+    CHECK(IsSecondFirst("A"));
+
+    // A prefab with the second one first gives its instances that order
+    const TUniquePtr<MWorld> Source = MWorld::Create();
+    const MEntity Fan = MAuthoringTestProject::AddSprite(*Source, "Fan", MAuthoringTestProject::Gray);
+    Fan.AddBehavior<MGroupTestSecond>();
+    Fan.AddBehavior<MGroupTestFirst>();
+    (void)Project.WritePrefab("Fan", *Source);
+    Project.ReadContentAgain();
+    const MEntity Placed = Project.Place("Fan");
+    REQUIRE(Placed.IsValid());
+    CHECK(IsSecondFirst("Fan"));
+
+    // Its file cannot hold another order, so the move is refused; what the instance added moves
+    const TResult<FCommandResult> Refused = Project.Run("component.move --entity=Fan --component=GroupTestFirst --to=up");
+    REQUIRE(Refused.IsError());
+    CHECK(Refused.GetError().Message.Contains("comes from the prefab"));
+    CHECK(IsSecondFirst("Fan"));
+    REQUIRE(Project.Run("component.add --entity=Fan --component=GroupTestFirst").IsOk());
+    REQUIRE(Project.Run("component.add --entity=Fan --component=GroupTestSecond").IsOk());
+    CHECK(Project.Run("component.move --entity=Fan --component=GroupTestFirst-2 --to=up").IsError());
+    REQUIRE(Project.Run("component.move --entity=Fan --component=GroupTestSecond-2 --to=up").IsOk());
+    REQUIRE(Project.Run("file.saveAll").IsOk());
+    Project.Reopen();
+    const TArray<MBehavior*> Behaviors = Project.World->FindEntity("Fan").GetBehaviors();
+    REQUIRE(Behaviors.Num() == 4);
+    CHECK(dynamic_cast<const MGroupTestSecond*>(Behaviors[2]) != nullptr);
+    CHECK(dynamic_cast<const MGroupTestFirst*>(Behaviors[3]) != nullptr);
+}

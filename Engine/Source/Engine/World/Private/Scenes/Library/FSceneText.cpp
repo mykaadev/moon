@@ -140,7 +140,7 @@ FString FSceneText::WriteUnreadOverrides(MEntity Root, const FUnreadObjectCompon
             Text.Append(FString::Format("\n[{}]\n{}", Table, Own));
         }
         const FTomlNode Components = Overrides[Path]["Components"];
-        for (const FString& Key : Components.GetKeys())
+        for (const FString& Key : Components.GetKeysInOrder())
         {
             Text.Append(FString::Format("\n[{}.Components.{}]\n{}", Table, FTomlWriter::Key(Key), WriteTableValues(Components[Key], "")));
         }
@@ -251,7 +251,9 @@ TResult<void> FSceneText::ReadComponents(MEntity Entity, const MComponentRegistr
     {
         return MakeError("{} must be a table.", Name);
     }
-    for (const FString& Key : Components.GetKeys())
+
+    // Behaviors run in the order in which they are added, which is that of the file
+    for (const FString& Key : Components.GetKeysInOrder())
     {
         const FTomlNode Table = Components[Key];
         if (!Table.IsTable())

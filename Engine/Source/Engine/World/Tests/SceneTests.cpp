@@ -205,6 +205,34 @@ TEST_CASE("A scene saves an entity's behaviors with their variables, in the enti
     CHECK(LoadedMoon.GetBehaviors().Num() == 1);
 }
 
+TEST_CASE("Behaviors run in the order of the file, also when it is not that of their names")
+{
+    MComponentRegistry Types;
+    Types.Register<MSceneTestSpinner>();
+    Types.Register<MSceneTestBlinker>();
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Moon = World->CreateEntity("Moon");
+    Moon.SetId(FEntityId::New());
+    Moon.AddBehavior<MSceneTestSpinner>().Speed = 10.0f;
+    Moon.AddBehavior<MSceneTestBlinker>();
+    Moon.AddBehavior<MSceneTestSpinner>().Speed = 20.0f;
+
+    TUniquePtr<MWorld> Loaded = MWorld::Create();
+    const FString Texts[] = {FScene::WriteObject(Moon, Types)};
+    const TResult<TArray<MEntity>> Read = FScene::ReadObjects(*Loaded, Types, Texts);
+    REQUIRE(Read.IsOk());
+    const TArray<MBehavior*> Behaviors = (*Read)[0].GetBehaviors();
+    REQUIRE(Behaviors.Num() == 3);
+    const MSceneTestSpinner* const First = dynamic_cast<const MSceneTestSpinner*>(Behaviors[0]);
+    const MSceneTestSpinner* const Last = dynamic_cast<const MSceneTestSpinner*>(Behaviors[2]);
+    REQUIRE(First != nullptr);
+    REQUIRE(Last != nullptr);
+    CHECK(First->Speed == 10.0f);
+    CHECK(dynamic_cast<const MSceneTestBlinker*>(Behaviors[1]) != nullptr);
+    CHECK(Last->Speed == 20.0f);
+    CHECK(FScene::WriteObject((*Read)[0], Types) == Texts[0]);
+}
+
 TEST_CASE("A scene saves two behaviors of one type apart, and reads them back in their order")
 {
     MComponentRegistry Types;

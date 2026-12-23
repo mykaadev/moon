@@ -158,6 +158,30 @@ TArray<FString> FTomlNode::GetKeys() const
     return Keys;
 }
 
+TArray<FString> FTomlNode::GetKeysInOrder() const
+{
+    TArray<const toml::key*> Found;
+    if (const toml::table* const Table = FTomlDocument::View(Node).as_table())
+    {
+        Found.Reserve(static_cast<int32>(Table->size()));
+        for (const auto& [Key, Value] : *Table)
+        {
+            Found.Add(&Key);
+        }
+    }
+    Found.Sort([](const toml::key* A, const toml::key* B)
+    {
+        return A->source().begin < B->source().begin;
+    });
+    TArray<FString> Keys;
+    Keys.Reserve(Found.Num());
+    for (const toml::key* const Key : Found)
+    {
+        Keys.Add(FString(FStringView(Key->str())));
+    }
+    return Keys;
+}
+
 TOptional<bool> FTomlNode::GetBool() const
 {
     return FTomlDocument::ToOptional(FTomlDocument::View(Node).value_exact<bool>());

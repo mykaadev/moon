@@ -34,6 +34,18 @@ TEST_CASE("A TOML node reads tables, arrays and values, and missing paths read a
     CHECK((*Root)["Missing"].GetItems().IsEmpty());
 }
 
+TEST_CASE("The keys of a TOML table come sorted, or in the order of the text")
+{
+    const TResult<FTomlNode> Root = FTomlNode::Parse("[Parts.Turn]\nSpeed = 1\n[Parts.Aim]\nZoom = 2\nAngle = 1\n[Parts.Turn.More]\nA = 1\n[Parts.Blink]\n");
+    REQUIRE(Root.IsOk());
+    const FTomlNode Parts = (*Root)["Parts"];
+    CHECK(Parts.GetKeys() == TArray<FString>{"Aim", "Blink", "Turn"});
+    CHECK(Parts.GetKeysInOrder() == TArray<FString>{"Turn", "Aim", "Blink"});
+    CHECK(Parts["Aim"].GetKeysInOrder() == TArray<FString>{"Zoom", "Angle"});
+    CHECK(Parts["Aim"]["Zoom"].GetKeysInOrder().IsEmpty());
+    CHECK((*Root)["Missing"].GetKeysInOrder().IsEmpty());
+}
+
 TEST_CASE("A TOML parse error names the source and the line")
 {
     const TResult<FTomlNode> Named = FTomlNode::Parse("A = 1\nB = \n", "Game.toml");
