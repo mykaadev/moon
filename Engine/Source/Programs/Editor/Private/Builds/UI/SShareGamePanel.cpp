@@ -1,9 +1,12 @@
 #include "Builds/UI/SShareGamePanel.h"
 
+#include "Application/MApplication.h"
 #include "Builds/Library/FEditorBuilds.h"
 #include "Builds/Library/FShareGame.h"
 #include "Commands/MCommands.h"
 #include "MEditor.h"
+#include "Rendering/MTexture.h"
+#include "Thumbnails/Library/FAssetThumbnails.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUIScopes.h"
 
@@ -26,20 +29,26 @@ SShareGamePanel::SShareGamePanel(MEditor& InEditor)
 
 void SShareGamePanel::Draw()
 {
-    const FShareGameView View = FShareGame::GetView(Editor);
-    DrawGame(View);
+    // The project file changes rarely, so the disk is asked once a second
+    if (const double Now = Editor.GetApplication().GetRunSeconds(); Now >= NextReadSeconds)
+    {
+        NextReadSeconds = Now + 1.0;
+        FShareGame::ReadProject(View, Editor);
+    }
+    FShareGame::ReadBuild(View, Editor);
+    DrawGame();
     SUI::Space(8.0f);
     DrawSteps(View.Steps);
-    DrawErrors(View);
+    DrawErrors();
     SUI::Space(8.0f);
     SUI::CommandLine(View.CommandLine);
 }
 
-void SShareGamePanel::DrawGame(const FShareGameView& View)
+void SShareGamePanel::DrawGame()
 {
-    if (View.IconId != 0)
+    if (const TSharedPtr<MTexture> Icon = View.Icon.IsValid() ? FAssetThumbnails::FindPicture(Editor, View.Icon) : nullptr; Icon.IsValid())
     {
-        SUI::Image(View.IconId, FVector2(SUI::Scaled(IconSize), SUI::Scaled(IconSize)));
+        SUI::Image(Icon->GetUITextureId(), FVector2(SUI::Scaled(IconSize), SUI::Scaled(IconSize)));
         SUI::SameLine(10.0f);
     }
     SUI::BeginGroup();
@@ -110,7 +119,7 @@ void SShareGamePanel::DrawSteps(const TArray<FShareStep>& Steps)
     SUI::EndTable();
 }
 
-void SShareGamePanel::DrawErrors(const FShareGameView& View)
+void SShareGamePanel::DrawErrors()
 {
     if (View.Errors.IsEmpty())
     {

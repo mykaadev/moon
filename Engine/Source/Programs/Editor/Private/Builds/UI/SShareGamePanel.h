@@ -20,13 +20,13 @@ private: // Functions
     void Draw();
 
     /** The icon, the name and the version, with the buttons on the right */
-    void DrawGame(const FShareGameView& View);
+    void DrawGame();
 
     /** One row for each step */
     static void DrawSteps(const TArray<FShareStep>& Steps);
 
     /** Why it stopped, and the button that shows where to fix it */
-    void DrawErrors(const FShareGameView& View);
+    void DrawErrors();
 
     /** Runs Line and tells when it fails */
     void Run(FStringView Line);
@@ -34,4 +34,10 @@ private: // Functions
 private: // Variables
     /** The editor */
     class MEditor& Editor;
+
+    /** What the window shows */
+    FShareGameView View;
+
+    /** When the project file is next read, in run seconds */
+    double NextReadSeconds = 0.0;
 };

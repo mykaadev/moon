@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 
 // Where a step of Zip Project is
@@ -42,8 +43,8 @@ struct FShareGameView final
     /** The version and the scenes in one line */
     FString Facts;
 
-    /** The icon, as the UI draws it; 0 when it has none */
-    uint64 IconId = 0;
+    /** The picture that is its icon; not valid when it has none */
+    FAssetId Icon;
 
     /** The steps, in order */
     TArray<FShareStep> Steps;

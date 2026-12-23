@@ -9,8 +9,11 @@ class FShareGame final
 public: // Functions
     FShareGame() = delete;
 
-    /** What the window of Editor shows now */
-    [[nodiscard]] static FShareGameView GetView(class MEditor& Editor);
+    /** Reads the game's name, facts and icon from the project file, and whether it was shared, into View */
+    static void ReadProject(FShareGameView& View, const class MEditor& Editor);
+
+    /** Reads how the latest share goes into View */
+    static void ReadBuild(FShareGameView& View, const class MEditor& Editor);
 
 private: // Functions
     /** The note of Step with how far the build is, while it runs */

@@ -8,27 +8,34 @@
 #include "MEditor.h"
 #include "ProjectBuild/MProjectBuildTask.h"
 #include "Projects/Library/FProjects.h"
-#include "Rendering/MTexture.h"
-#include "Thumbnails/Library/FAssetThumbnails.h"
 #include "World/FWorldAssetTypes.h"
 
-FShareGameView FShareGame::GetView(MEditor& Editor)
+void FShareGame::ReadProject(FShareGameView& View, const MEditor& Editor)
 {
-    FShareGameView View;
     const FString File = Editor.GetProjectFile();
     const TResult<FProjectDescriptor> Project = FProjects::LoadDescriptor(File);
     if (Project.IsOk())
     {
         View.Title = Project->GetTitle();
         View.Facts = DescribeGame(Editor, *Project);
-        const TSharedPtr<MTexture> Icon = Project->Icon.IsValid() ? FAssetThumbnails::FindPicture(Editor, Project->Icon) : nullptr;
-        View.IconId = Icon.IsValid() ? Icon->GetUITextureId() : 0;
+        View.Icon = Project->Icon;
     }
     else
     {
         View.Title = Editor.GetProjectName();
         View.Facts = Project.GetError().Message;
+        View.Icon = FAssetId();
     }
+    const FString Directory = FPath::GetDirectory(File);
+    View.CommandLine = FString::Format("Build.bat --project \"{}\" --share", Directory);
+    View.bShared = FFileSystem::IsDirectory(MProjectBuildTask::GetShareFolder(Directory));
+}
+
+void FShareGame::ReadBuild(FShareGameView& View, const MEditor& Editor)
+{
+    View.bBuilding = FEditorBuilds::IsBuilding(Editor);
+    View.Errors.Clear();
+    View.Fix.Clear();
     View.Steps = FEditorBuilds::GetShareSteps(Editor);
     for (FShareStep& Step : View.Steps)
     {
@@ -47,11 +54,6 @@ FShareGameView FShareGame::GetView(MEditor& Editor)
             View.Fix = FEditorBuilds::GetShareFix(Editor);
         }
     }
-    const FString Directory = FPath::GetDirectory(File);
-    View.CommandLine = FString::Format("Build.bat --project \"{}\" --share", Directory);
-    View.bBuilding = FEditorBuilds::IsBuilding(Editor);
-    View.bShared = FFileSystem::IsDirectory(MProjectBuildTask::GetShareFolder(Directory));
-    return View;
 }
 
 void FShareGame::AddProgress(FShareStep& Step, const MEditor& Editor)
