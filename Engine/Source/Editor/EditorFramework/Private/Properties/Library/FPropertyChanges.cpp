@@ -67,7 +67,7 @@ void FPropertyChanges::Copy(const FPropertyChange& Change, const FPropertyTarget
     TArray<float> Theirs = GetNumbers(To);
     for (int32 Index = 0; Index < Now.Num(); ++Index)
     {
-        if (!FMath::IsNearlyEqual(Now[Index], Change.Before[Index], NumberTolerance))
+        if (Index == Change.EnteredNumber || !FMath::IsNearlyEqual(Now[Index], Change.Before[Index], NumberTolerance))
         {
             Theirs[Index] = Now[Index];
         }

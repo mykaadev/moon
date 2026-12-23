@@ -42,6 +42,8 @@ private:
     /** Draws a list row; true when the list changed */
     [[nodiscard]] static bool DrawListRow(const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit);
 
+    /** True when Enter ended the field just drawn, and the value it shows is new to others edited together with it */
+    [[nodiscard]] static bool WasSetForOthers(const FPropertyRowView& Row);
 
     /** Draws a float field, a slider when limited on both sides */
     [[nodiscard]] static bool DrawFloat(const FPropertyRowView& Row, float Width, const FPropertyEditFunction& OnBeforeEdit);
@@ -56,7 +58,11 @@ private:
     /** Draws an element row's right-click menu to remove or move it; true when the list changed */
     static bool DrawElementMenu(FStringView MenuId, const FPropertyRowView& Row, const FPropertyEditFunction& OnBeforeEdit);
 
-    /** Draws Count numbers side by side, each with its axis's color; true when one changed */
-    [[nodiscard]] static bool DrawNumbers(FStringView Id, float* Values, int32 Count, float Speed, FStringView Unit,
-        const FPropertyInfo& Property, float Width);
+    /** Draws the Count numbers of Row side by side, each with its axis's color, and tells OutEntered which one Enter set for
+        others; true when one changed or was set */
+    [[nodiscard]] static bool DrawNumbers(const FPropertyRowView& Row, float* Values, int32 Count, float Speed, FStringView Unit,
+        float Width, int32& OutEntered);
+
+    /** OnBeforeEdit, told that Enter set the number Entered */
+    [[nodiscard]] static FPropertyEditFunction NameEntered(const FPropertyEditFunction& OnBeforeEdit, int32 Entered);
 };

@@ -255,7 +255,7 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
         int32 Edited = FProperties::Read<int32>(Row);
         const int32 Min = Property.ClampMin.IsSet() ? static_cast<int32>(Property.ClampMin.GetValue()) : INT32_MIN;
         const int32 Max = Property.ClampMax.IsSet() ? static_cast<int32>(Property.ClampMax.GetValue()) : INT32_MAX;
-        if (!SUI::DragInt(Id, Edited, Min, Max))
+        if (!SUI::DragInt(Id, Edited, Min, Max) && !WasSetForOthers(Row))
         {
             return false;
         }
@@ -272,7 +272,7 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
         }
         const FString& Before = FProperties::Read<FString>(Row);
         FString Edited = Before;
-        if (SUI::ValueField(Id, Edited) != EUIFieldEvent::Submitted || Edited == Before)
+        if (SUI::ValueField(Id, Edited) != EUIFieldEvent::Submitted || (Edited == Before && !WasSetForOthers(Row)))
         {
             return false;
         }
@@ -282,37 +282,40 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
     case EPropertyType::Vector2:
     {
         FVector2 Edited = FProperties::Read<FVector2>(Row);
-        if (!DrawNumbers(Id, &Edited.X, 2, 1.0f, Property.Units, Property, Width))
+        int32 Entered = IndexNone;
+        if (!DrawNumbers(Row, &Edited.X, 2, 1.0f, Property.Units, Width, Entered))
         {
             return false;
         }
-        FProperties::Write(Row, Edited, OnBeforeEdit);
+        FProperties::Write(Row, Edited, NameEntered(OnBeforeEdit, Entered));
         return true;
     }
     case EPropertyType::Vector:
     {
         FVector Edited = FProperties::Read<FVector>(Row);
-        if (!DrawNumbers(Id, &Edited.X, 3, 1.0f, Property.Units, Property, Width))
+        int32 Entered = IndexNone;
+        if (!DrawNumbers(Row, &Edited.X, 3, 1.0f, Property.Units, Width, Entered))
         {
             return false;
         }
-        FProperties::Write(Row, Edited, OnBeforeEdit);
+        FProperties::Write(Row, Edited, NameEntered(OnBeforeEdit, Entered));
         return true;
     }
     case EPropertyType::Rotation:
     {
         FVector Angles = FProperties::GetAngles(Row);
-        if (!DrawNumbers(Id, &Angles.X, 3, 0.5f, "\xC2\xB0", Property, Width))
+        int32 Entered = IndexNone;
+        if (!DrawNumbers(Row, &Angles.X, 3, 0.5f, "\xC2\xB0", Width, Entered))
         {
             return false;
         }
-        FProperties::SetAngles(Row, Angles, OnBeforeEdit);
+        FProperties::SetAngles(Row, Angles, NameEntered(OnBeforeEdit, Entered));
         return true;
     }
     case EPropertyType::Color:
     {
         FColor Edited = FProperties::Read<FColor>(Row);
-        if (!SUI::ColorHexField(Id, Edited))
+        if (!SUI::ColorHexField(Id, Edited) && !WasSetForOthers(Row))
         {
             return false;
         }
@@ -346,6 +349,12 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
     return false;
 }
 
+bool SPropertyGrid::WasSetForOthers(const FPropertyRowView& Row)
+{
+    // A field that is only clicked and left sets nothing
+    return Row.bOthersDiffer && SUI::WasEntered();
+}
+
 bool SPropertyGrid::DrawFloat(const FPropertyRowView& Row, float Width, const FPropertyEditFunction& OnBeforeEdit)
 {
     // Limited on both sides: a slider, with the number beside it
@@ -372,11 +381,12 @@ bool SPropertyGrid::DrawFloat(const FPropertyRowView& Row, float Width, const FP
         Options.Speed = 0.1f;
         bEdited = SUI::DragFloat(Id, Edited, Options);
     }
-    if (bEdited)
+    if (!bEdited && !WasSetForOthers(Row))
     {
-        FProperties::Write(Row, Edited, OnBeforeEdit);
+        return false;
     }
-    return bEdited;
+    FProperties::Write(Row, Edited, OnBeforeEdit);
+    return true;
 }
 
 bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width,
@@ -499,10 +509,21 @@ bool SPropertyGrid::DrawElementMenu(FStringView MenuId, const FPropertyRowView& 
     return bEdited;
 }
 
-bool SPropertyGrid::DrawNumbers(FStringView Id, float* Values, int32 Count, float Speed, FStringView Unit,
-    const FPropertyInfo& Property, float Width)
+FPropertyEditFunction SPropertyGrid::NameEntered(const FPropertyEditFunction& OnBeforeEdit, int32 Entered)
+{
+    return [&OnBeforeEdit, Entered](const FPropertyEdit& Edit)
+    {
+        FPropertyEdit Named = Edit;
+        Named.EnteredNumber = Entered;
+        FPropertiesSteps::NotifyBeforeEdit(OnBeforeEdit, Named);
+    };
+}
+
+bool SPropertyGrid::DrawNumbers(const FPropertyRowView& Row, float* Values, int32 Count, float Speed, FStringView Unit,
+    float Width, int32& OutEntered)
 {
     // Each number has its axis's color on its left edge: X red, Y green, Z blue
+    const FPropertyInfo& Property = *Row.Property;
     const FUIColors& Colors = SUI::GetStyle().Colors;
     const FColor Edges[] = {Colors.AxisX, Colors.AxisY, Colors.AxisZ};
     const float Spacing = SUI::GetItemSpacing().X;
@@ -522,8 +543,9 @@ bool SPropertyGrid::DrawNumbers(FStringView Id, float* Values, int32 Count, floa
         }
         SUI::SetNextWidth(FieldWidth);
         Options.Edge = Edges[FMath::Min(Index, 2)];
-        bChanged = SUI::DragFloat(FString::Format("{}.{}", Id, Index), Values[Index], Options) || bChanged;
+        bChanged = SUI::DragFloat(FString::Format("{}.{}", Row.Id, Index), Values[Index], Options) || bChanged;
+        OutEntered = WasSetForOthers(Row) ? Index : OutEntered;
     }
-    return bChanged;
+    return bChanged || OutEntered != IndexNone;
 }
 

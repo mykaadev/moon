@@ -41,7 +41,7 @@ public: // Functions
     static bool Drop(const FPropertyRowView& Row, const FPropertyGridContext& Context, FStringView Payload,
         const FPropertyEditFunction& OnBeforeEdit);
 
-    /** Sets a picker row to menu choice Index after OnBeforeEdit; false when nothing changes */
+    /** Sets a picker row to menu choice Index after OnBeforeEdit; false when nothing changes, neither in it nor in others edited with it */
     static bool Pick(const FPropertyRowView& Row, const FPropertyGridContext& Context, int32 Index,
         const FPropertyEditFunction& OnBeforeEdit);
 

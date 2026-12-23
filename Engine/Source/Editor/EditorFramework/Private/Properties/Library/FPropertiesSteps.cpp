@@ -402,6 +402,10 @@ void FPropertiesSteps::AddValueRow(TArray<FPropertyRowView>& Rows, FPropertyRowV
     {
         Row.Type = EPropertyRow::Mixed;
     }
+    else
+    {
+        Row.bOthersDiffer = Context.IsRevealedMixed && Context.IsRevealedMixed(Row.Path);
+    }
     Rows.Add(MoveTemp(Row));
 }
 
@@ -430,6 +434,7 @@ void FPropertiesSteps::AddPropertyRows(TArray<FPropertyRowView>& Rows, FStringVi
     }
     else if (Property.Type == EPropertyType::AnyOf && Property.bEditable && !(Context.IsMixed && Context.IsMixed(Row.Path)))
     {
+        Row.bOthersDiffer = Context.IsRevealedMixed && Context.IsRevealedMixed(Row.Path);
         Row.bChanged = !IsUnchanged(Struct, Property, Object, Context.Base);
         Row.ResetTooltip = FString(Context.Base != nullptr ? FStringView("Back to the prefab's value")
                                                            : FStringView("Back to the default value"));

@@ -25,10 +25,10 @@ public: // Functions
         const TArray<MEntity>& Selected, const TArray<struct FComponentType>& Types, const FStructInfo* Struct);
 
     /** True when the selected entities hold different values at the property Path */
-    [[nodiscard]] static bool IsMixed(const FDetailsData& Data, class MEditor& Editor, const FString& Path);
+    [[nodiscard]] static bool IsMixed(class MEditor& Editor, const FString& Path);
 
-    /** Remembers the value at Path of Entity before the grid writes it, once a frame */
-    static void KeepBefore(FDetailsData& Data, class MEditor& Editor, MEntity Entity, const FString& Path, bool bReset);
+    /** Remembers the value at Path of Entity before the grid makes Edit there, once a frame */
+    static void KeepBefore(FDetailsData& Data, class MEditor& Editor, MEntity Entity, const FString& Path, const struct FPropertyEdit& Edit);
 
     /** The property menu's Reset to Default for Target at Path of the entity Reference */
     [[nodiscard]] static FMenuItem GetResetItem(

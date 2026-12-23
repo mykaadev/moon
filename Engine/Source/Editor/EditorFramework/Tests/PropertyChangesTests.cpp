@@ -46,6 +46,22 @@ TEST_CASE("A change of one number of a value leaves the other numbers of the oth
     CHECK(Other.Place.Location == FVector(5.0f, 8.0f, 9.0f));
 }
 
+TEST_CASE("A number that Enter set goes to the other objects also when it stayed the same")
+{
+    FChangesTestValues Shown;
+    FChangesTestValues Other;
+    Shown.Place.Location = FVector(1.0f, 2.0f, 3.0f);
+    Other.Place.Location = FVector(7.0f, 8.0f, 9.0f);
+    FPropertyChange Change;
+    Change.Path = "Place.Location";
+    Change.Before = FPropertyChanges::GetNumbers(FindValue(Shown, Change.Path));
+    FPropertyChanges::Copy(Change, FindValue(Shown, Change.Path), FindValue(Other, Change.Path));
+    CHECK(Other.Place.Location == FVector(7.0f, 8.0f, 9.0f));
+    Change.EnteredNumber = 1;
+    FPropertyChanges::Copy(Change, FindValue(Shown, Change.Path), FindValue(Other, Change.Path));
+    CHECK(Other.Place.Location == FVector(7.0f, 2.0f, 9.0f));
+}
+
 TEST_CASE("A change of a text or a list goes to the other objects whole")
 {
     FChangesTestValues Shown;

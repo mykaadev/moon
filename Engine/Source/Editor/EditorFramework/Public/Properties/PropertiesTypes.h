@@ -24,6 +24,9 @@ struct FPropertyEdit final
 
     /** True when the property goes back to its default */
     bool bReset = false;
+
+    /** Which number of a value of several numbers Enter set, so that others take it also when it stays the same here, or IndexNone */
+    int32 EnteredNumber = IndexNone;
 };
 
 // A value that the grid changes in one of several objects edited together, on its way to the others
@@ -37,6 +40,9 @@ struct FPropertyChange final
 
     /** True when the property went back to its default */
     bool bReset = false;
+
+    /** The number that goes to the others also when it is the same as before, or IndexNone */
+    int32 EnteredNumber = IndexNone;
 };
 
 // Called before the grid writes a value, while the value from before is still there
@@ -84,6 +90,9 @@ struct FPropertyGridContext final
     /** Told when "Multiple Values" is clicked, with its path */
     TFunction<void(FStringView Path)> OnRevealMixed{};
 
+    /** True for a property path whose field shows after that click while the value still differs; may be null */
+    TFunction<bool(FStringView Path)> IsRevealedMixed{};
+
     /** Called when Show in Content Browser is clicked, with the field's asset; null leaves the button out */
     TFunction<void(const struct FAssetId& Asset)> OnBrowseAsset{};
 };
@@ -117,6 +126,9 @@ struct FPropertyRowView final
 
     /** True when the value differs from its default, or from the prefab's; a struct leaves it to the rows under it */
     bool bChanged = false;
+
+    /** True when others edited together with it hold another value, so that setting the one it shows is a change too */
+    bool bOthersDiffer = false;
 
     /** The path from the drawn struct, such as "Local.Location" */
     FString Path;

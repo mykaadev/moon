@@ -12,7 +12,7 @@ public: // Functions
     /** The numbers of Target's value as the grid shows them; empty for other values */
     [[nodiscard]] static TArray<float> GetNumbers(const struct FPropertyTarget& Target);
 
-    /** Gives To what Change changed in From: the whole value, or only the differing numbers */
+    /** Gives To what Change changed in From: the whole value, or only the numbers that differ or that Enter set */
     static void Copy(const FPropertyChange& Change, const struct FPropertyTarget& From, const struct FPropertyTarget& To);
 
     /** True when Object and Other differ in Property itself, and not only in values inside it that have rows of their own */

@@ -245,7 +245,13 @@ FDetailsComponentsView FDetails::GetSharedComponents(FDetailsData& Data, MEditor
         const FString ComponentName = Block.DisplayName;
         Block.Context.IsMixed = [&Data, &Editor, ComponentName](FStringView Path)
         {
-            return FDetailsSteps::IsMixed(Data, Editor, FString::Format("{}.{}", ComponentName, Path));
+            const FString Full = FString::Format("{}.{}", ComponentName, Path);
+            return !Data.RevealedPaths.Contains(Full) && FDetailsSteps::IsMixed(Editor, Full);
+        };
+        Block.Context.IsRevealedMixed = [&Data, &Editor, ComponentName](FStringView Path)
+        {
+            const FString Full = FString::Format("{}.{}", ComponentName, Path);
+            return Data.RevealedPaths.Contains(Full) && FDetailsSteps::IsMixed(Editor, Full);
         };
         Block.Context.OnRevealMixed = [&Data, ComponentName](FStringView Path)
         {

@@ -85,6 +85,28 @@ TEST_CASE("A value of any type has a menu of the types of its kind, and rows for
     CHECK_FALSE(Test.Values.Shape.IsSet());
 }
 
+TEST_CASE("A row whose value differs in others takes the choice that it already shows")
+{
+    MShapesTest Test;
+    Test.Values.Shape = FChangesTestBall();
+    Test.Values.Shape.Find<FChangesTestBall>()->Size = 3.0f;
+    CHECK_FALSE(FProperties::Pick(Test.GetRow("Feel"), Test.Context, 1, Test.OnBeforeEdit));
+    CHECK_FALSE(FProperties::Pick(Test.GetRow("Shape"), Test.Context, 2, Test.OnBeforeEdit));
+    CHECK(Test.Edited.IsEmpty());
+
+    // The change goes to the others, and the value that is there stays as it is
+    Test.Context.IsRevealedMixed = [](FStringView Path)
+    {
+        return Path == "Feel" || Path == "Shape";
+    };
+    CHECK(FProperties::Pick(Test.GetRow("Feel"), Test.Context, 1, Test.OnBeforeEdit));
+    CHECK(Test.Values.Feel == EChangesTestFeel::Hard);
+    CHECK(FProperties::Pick(Test.GetRow("Shape"), Test.Context, 2, Test.OnBeforeEdit));
+    REQUIRE(Test.Values.Shape.Find<FChangesTestBall>() != nullptr);
+    CHECK(Test.Values.Shape.Find<FChangesTestBall>()->Size == 3.0f);
+    CHECK(Test.Edited == TArray<FString>{"Feel", "Shape"});
+}
+
 TEST_CASE("A list of values of any type adds a picked type, and copies, pastes and moves its elements")
 {
     MShapesTest Test;

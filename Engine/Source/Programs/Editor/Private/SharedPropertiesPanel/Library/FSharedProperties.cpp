@@ -77,6 +77,11 @@ FPropertyGridContext FSharedProperties::MakeContext(FSharedPropertiesData& Data,
         const FSharedGroup& Shown = Data.Groups[Index];
         return Shown.Mixed.Contains(FString(Path)) && !Data.Revealed.Contains(FString::Format("{}.{}", Shown.Name, Path));
     };
+    Context.IsRevealedMixed = [&Data, Index](FStringView Path)
+    {
+        const FSharedGroup& Shown = Data.Groups[Index];
+        return Shown.Mixed.Contains(FString(Path)) && Data.Revealed.Contains(FString::Format("{}.{}", Shown.Name, Path));
+    };
     Context.OnRevealMixed = [&Data, Index](FStringView Path)
     {
         Data.Revealed.AddUnique(FString::Format("{}.{}", Data.Groups[Index].Name, Path));
@@ -96,6 +101,7 @@ void FSharedProperties::BeforeEdit(FSharedPropertiesData& Data, int32 Index, con
     FPropertyChange Change;
     Change.Path = Edit.Path;
     Change.bReset = Edit.bReset;
+    Change.EnteredNumber = Edit.EnteredNumber;
     const MStructObject& Shown = Data.Groups[Index].Assets.Last().Values.Values;
     if (const TResult<FPropertyTarget> Target = FWorldCommands::FindProperty(*Shown.GetStruct(), Shown.Get(), Edit.Path);
         !Edit.bReset && Target.IsOk())

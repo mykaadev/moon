@@ -16,6 +16,13 @@ struct FChangesTestPlace final
     float Size = 1.0f;
 };
 
+// How a thing feels
+enum class EChangesTestFeel : uint8
+{
+    Soft,
+    Hard,
+};
+
 // A kind with types to pick from
 struct MSTRUCT(DisplayName("Test Shape")) FChangesTestShape
 {
@@ -61,4 +68,8 @@ struct FChangesTestValues final
     /** A list of values of any type */
     MPROPERTY(EditAnywhere)
     TArray<TAnyOf<FChangesTestShape>> Shapes;
+
+    /** One of a few values */
+    MPROPERTY(EditAnywhere)
+    EChangesTestFeel Feel = EChangesTestFeel::Hard;
 };

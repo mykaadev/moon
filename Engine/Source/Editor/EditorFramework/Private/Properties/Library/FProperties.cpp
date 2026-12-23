@@ -183,7 +183,7 @@ bool FProperties::Pick(const FPropertyRowView& Row, const FPropertyGridContext& 
     if (Property.Type == EPropertyType::Enum)
     {
         const FEnumInfo& Enum = *Property.Enum;
-        if (Index < 0 || Index >= Enum.Values.Num() || Enum.Find(Enum.GetValue(Row.Value)) == Index)
+        if (Index < 0 || Index >= Enum.Values.Num() || (Enum.Find(Enum.GetValue(Row.Value)) == Index && !Row.bOthersDiffer))
         {
             return false;
         }
@@ -233,11 +233,17 @@ bool FProperties::Pick(const FPropertyRowView& Row, const FPropertyGridContext& 
         FAnyValue& Value = *static_cast<FAnyValue*>(Row.Value);
         const TArray<const FKindEntry*> Types = FPropertiesSteps::GetTypeChoices(*Property.Kind);
         const FKindType* const Picked = Index > 0 && Index <= Types.Num() ? Types[Index - 1]->Type : nullptr;
-        if (Value.GetProblem().IsEmpty() && Value.GetStruct() == (Picked != nullptr ? Picked->Struct : nullptr))
+        const bool bSame = Value.GetProblem().IsEmpty() && Value.GetStruct() == (Picked != nullptr ? Picked->Struct : nullptr);
+        if (bSame && !Row.bOthersDiffer)
         {
             return false;
         }
         FPropertiesSteps::NotifyBeforeEdit(OnBeforeEdit, FPropertyEdit(Row.Path));
+        if (bSame)
+        {
+            // The others take it as it is
+            return true;
+        }
         if (Picked != nullptr)
         {
             Value.ChangeType(*Picked);
