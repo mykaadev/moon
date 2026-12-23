@@ -24,7 +24,7 @@ TResult<void> MCliSession::Start()
     MModule::RegisterAll(Modules, Registries);
     const MAssetTypes& AssetTypes = Registries.GetRegistry<MAssetTypes>();
     ENGINE_RETURN_IF_ERROR(FAssetImporter::ImportNewFiles(ContentDirectory, AssetTypes));
-    TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(ContentDirectory, AssetTypes, MModule::GetContentFolders());
+    TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(ContentDirectory, AssetTypes, MModule::GetContentFolders(), &Jobs);
     ENGINE_RETURN_IF_ERROR(Registry);
     Assets = Registry.StealValue();
     Meshes = MakeUnique<MAssetLoader>(*Assets, nullptr);
@@ -35,7 +35,7 @@ TResult<void> MCliSession::Start()
     Session.Seed(Types);
     Prefabs = &Session.AddSubsystem<MPrefabLibrary>(EFramePhase::BeforeRender);
     Session.Start();
-    Scene = MakeUnique<MSceneDocument>(*Transactions, Types, ContentDirectory, Prefabs);
+    Scene = MakeUnique<MSceneDocument>(*Transactions, Types, ContentDirectory, Prefabs, &Jobs);
     FAuthoringCommands::RegisterAll(Commands, MakeCommandContext());
     return {};
 }

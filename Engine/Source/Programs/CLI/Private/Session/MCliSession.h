@@ -5,6 +5,7 @@
 #include "Commands/MCommands.h"
 #include "Components/MComponentRegistry.h"
 #include "CoreMinimal.h"
+#include "Jobs/MJobSystem.h"
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
 #include "Prefabs/MPrefabLibrary.h"
@@ -72,6 +73,9 @@ private: // Variables
 
     /** The editor's commands, which the registries own */
     MCommands& Commands = Registries.GetRegistry<MCommands>();
+
+    /** The threads that read the project's files */
+    MJobSystem Jobs = MJobSystem(MJobSystem::GetDefaultWorkerCount());
 
     /** The project's assets */
     TUniquePtr<MAssetRegistry> Assets;

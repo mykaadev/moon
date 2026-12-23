@@ -93,17 +93,17 @@ TEST_CASE("The asset registry names every asset of many that change together, an
         Ids.Add(FAssetId::New());
         Temporary.WriteAsset(FString::Format("Image{}.asset", Index), "Texture", Ids.Last(), "first");
     }
-    TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Temporary.GetPath(), FAssetsTestTypes::Get());
+    MJobSystem Jobs(3);
+    TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Temporary.GetPath(), FAssetsTestTypes::Get(), {}, &Jobs);
     REQUIRE(Created.IsOk());
     MAssetRegistry& Registry = *Created.GetValue();
     Registry.WatchFiles();
-    MJobSystem Jobs(3);
-    const auto ReportsAll = [&Registry, &Jobs](const TArray<FAssetId>& Wanted)
+    const auto ReportsAll = [&Registry](const TArray<FAssetId>& Wanted)
     {
         TArray<FAssetId> Seen;
         for (int32 Attempt = 0; Attempt < 100 && Seen.Num() < Wanted.Num(); ++Attempt)
         {
-            Registry.PollChanges(&Jobs);
+            Registry.PollChanges();
             for (const FAssetId Id : Registry.GetChangedAssets())
             {
                 Seen.AddUnique(Id);

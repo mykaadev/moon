@@ -10,9 +10,9 @@
 class MAssetRegistry final
 {
 public: // Functions
-    /** Scans ContentDirectory; fails with every problem found */
-    [[nodiscard]] static TResult<TUniquePtr<MAssetRegistry>> Create(
-        FStringView ContentDirectory, const MAssetTypes& InAssetTypes, TArray<FModuleContent> ModuleContent = {});
+    /** Scans ContentDirectory; fails with every problem found. The threads of InJobs read the files when it is given */
+    [[nodiscard]] static TResult<TUniquePtr<MAssetRegistry>> Create(FStringView ContentDirectory, const MAssetTypes& InAssetTypes,
+        TArray<FModuleContent> ModuleContent = {}, class MJobSystem* InJobs = nullptr);
 
     /** Stops watching */
     ~MAssetRegistry();
@@ -20,7 +20,7 @@ public: // Functions
     MAssetRegistry(const MAssetRegistry&) = delete;
     MAssetRegistry& operator=(const MAssetRegistry&) = delete;
 
-    /** Scans the content folders again, for example after files were added; the next PollChanges names what changed */
+    /** Scans the content folders again and reads the files that are new or changed; the next PollChanges names what is different */
     TResult<void> Rescan();
 
     /** How often the content folders were scanned */
@@ -29,8 +29,8 @@ public: // Functions
     /** Starts watching the project's content folder for changes outside Shipping builds */
     void WatchFiles();
 
-    /** Finds the files that changed since the last call; call once per frame. With Jobs it reads many of them at the same time */
-    void PollChanges(class MJobSystem* Jobs = nullptr);
+    /** Finds the files that changed since the last call; call once per frame */
+    void PollChanges();
 
     /** Has the next PollChanges find what changed until now */
     void PollSoon();
@@ -113,15 +113,39 @@ public: // Functions
     /** The types the registry knows */
     [[nodiscard]] const MAssetTypes& GetAssetTypes() const { return AssetTypes; }
 
-private:
+private: // Types
+    /** What the head of an asset file said when it was last read */
+    struct FAssetHead
+    {
+        /** The file, as the watcher names it */
+        FString Path;
+
+        /** The asset's id; invalid when the head cannot be read */
+        FAssetId Id;
+
+        /** The name of the asset's type */
+        FString Type;
+
+        /** Why the head cannot be read, or empty */
+        FString Problem;
+
+        /** What else is wrong with it */
+        TArray<FString> Warnings;
+
+        /** The file's change stamp then; not set when something is wrong, so that each scan reads the file and tells it again */
+        TOptional<uint64> Stamp;
+    };
+
+private: // Functions
     /** Constructor */
-    MAssetRegistry(FStringView InContentDirectory, const MAssetTypes& InAssetTypes, TArray<FModuleContent> InModuleContent);
+    MAssetRegistry(FStringView InContentDirectory, const MAssetTypes& InAssetTypes, TArray<FModuleContent> InModuleContent,
+        class MJobSystem* InJobs);
 
     /** Fills the empty Entries from the content folders; fails with every problem found */
     TResult<void> Scan();
 
-    /** Adds the assets of Directory; problems go to Problems */
-    TResult<void> ScanFolder(FStringView Directory, FStringView Module, TArray<FString>& Problems);
+    /** Adds the assets of Directory; problems go to Problems, and the heads of its files to OutHeads */
+    TResult<void> ScanFolder(FStringView Directory, FStringView Module, TArray<FString>& Problems, TMap<FString, FAssetHead>& OutHeads);
 
     /** True when Wanted names the asset at Path, by name or path */
     [[nodiscard]] static bool IsNamedBy(FStringView Path, FStringView Wanted);
@@ -129,8 +153,14 @@ private:
     /** The project asset whose own folder, Content/<asset id>, holds Path, as the watcher gives it; invalid when none does */
     [[nodiscard]] FAssetId FindOwner(FStringView Path) const;
 
-    /** True when the asset file Path names another id or type than the scan found */
-    [[nodiscard]] bool HasNewHead(FStringView Path) const;
+    /** The asset whose file is at Path, as the watcher gives it; null when it is of none */
+    [[nodiscard]] const FAssetEntry* FindAssetAt(const FString& Path) const;
+
+    /** The head of each of Files, in their order */
+    [[nodiscard]] TArray<FAssetHead> ReadHeads(TArrayView<const FString> Files) const;
+
+    /** The head of File, read only when the known one is not of the file as it is now */
+    [[nodiscard]] FAssetHead ReadHead(const FString& File) const;
 
     /** The name of Type, a type no module registered, kept by the registry */
     [[nodiscard]] FName GetUnknownType(const FString& Type);
@@ -138,6 +168,9 @@ private:
 private: // Variables
     /** The types the registry knows */
     const MAssetTypes& AssetTypes;
+
+    /** The worker threads, or null */
+    class MJobSystem* Jobs = nullptr;
 
     /** The project's content folder */
     FString ContentDirectory;
@@ -150,6 +183,9 @@ private: // Variables
 
     /** The assets, by id */
     TMap<FAssetId, FAssetEntry> Entries;
+
+    /** The head of each asset file that the last scan or a later poll found, by its path */
+    TMap<FString, FAssetHead> Heads;
 
     /** How often the content folders were scanned */
     uint64 ScanCount = 0;

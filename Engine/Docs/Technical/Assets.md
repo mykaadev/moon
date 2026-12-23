@@ -311,7 +311,7 @@ A game needs some assets that belong to no entity, such as its first menu. Put t
 
 ## How it works
 
-1. At startup, each module registers its types of asset. Then `MAssetRegistry` reads the head of each `.asset` file in `Content`.
+1. At startup, each module registers its types of asset. Then `MAssetRegistry` reads the head of each `.asset` file in `Content`, many at the same time. Later it reads only the files that are new or changed.
 2. It keeps a list of ids with the path of each file.
 3. When something uses an id, the engine finds the path, loads the file and keeps the result in memory.
 4. When a file changes on disk, the engine loads it again. The system tells the engine about each change, so this costs almost no time. A drive that cannot do this, such as some network drives, is compared once a second. Shipping builds do not reload.

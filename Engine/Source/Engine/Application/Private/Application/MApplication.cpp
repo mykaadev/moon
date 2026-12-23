@@ -125,7 +125,7 @@ TResult<void> MApplication::StartProject()
         Content.Directory = FPath::Combine(FPlatformPaths::GetExecutableDirectory(), Content.Directory);
     }
     TResult<TUniquePtr<MAssetRegistry>> NewRegistry =
-        MAssetRegistry::Create(Desc.ContentDirectory, Registries.GetRegistry<MAssetTypes>(), MoveTemp(ModuleContent));
+        MAssetRegistry::Create(Desc.ContentDirectory, Registries.GetRegistry<MAssetTypes>(), MoveTemp(ModuleContent), Jobs.Get());
     ENGINE_RETURN_IF_ERROR(NewRegistry);
     AssetRegistry = NewRegistry.StealValue();
     FLog::Info(LogApplication, "Found {} asset(s) in '{}' and the modules.", AssetRegistry->Num(), Desc.ContentDirectory);

@@ -1,6 +1,10 @@
 #include "Assets/MAssetRegistry.h"
 #include "AssetsTestHelpers.h"
+#include "Jobs/MJobSystem.h"
 #include "Misc/Library/FSystem.h"
+
+#include <chrono>
+#include <filesystem>
 
 TEST_CASE("The next poll after a scan names each asset that came, went, moved, changed type or is mended, once")
 {
@@ -51,6 +55,49 @@ TEST_CASE("The next poll after a scan names each asset that came, went, moved, c
     REQUIRE(Registry->Rescan().IsOk());
     Registry->PollChanges();
     CHECK(Registry->GetChangedAssets() == TArray<FAssetId>({Same}));
+}
+
+TEST_CASE("A scan reads an asset file again only when its time or size is new, and tells what is wrong with one each time")
+{
+    const MTemporaryDirectory Temporary;
+    const FString Path = FPath::Combine(Temporary.GetPath(), "Ship.asset");
+
+    // Whole seconds, as some systems keep no more than those
+    const std::filesystem::file_time_type Now = std::chrono::floor<std::chrono::seconds>(std::filesystem::file_time_type::clock::now());
+    const auto Write = [&Temporary, &Path, Now](FAssetId Id, int32 Age)
+    {
+        Temporary.WriteAsset("Ship.asset", "Texture", Id);
+        std::filesystem::last_write_time(Path.GetCStr(), Now - std::chrono::seconds(Age));
+    };
+    const FAssetId First = FAssetId::New();
+    const FAssetId Second = FAssetId::New();
+    Write(First, 60);
+    MJobSystem Jobs(3);
+    const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create(Temporary.GetPath(), FAssetsTestTypes::Get(), {}, &Jobs).StealValue();
+
+    // Both files are as long, so with the same time nothing tells them apart
+    Write(Second, 60);
+    REQUIRE(Registry->Rescan().IsOk());
+    CHECK(Registry->FindAsset(First) != nullptr);
+    Write(Second, 40);
+    REQUIRE(Registry->Rescan().IsOk());
+    CHECK(Registry->FindAsset(First) == nullptr);
+    CHECK(Registry->FindAsset(Second) != nullptr);
+
+    // A file with a problem is named until it is mended, and so are two files with one id
+    Temporary.WriteFile("Broken.asset", "no head");
+    const TResult<void> Broken = Registry->Rescan();
+    REQUIRE(Broken.IsError());
+    CHECK(Broken.GetError().Message.Contains("Broken.asset"));
+    CHECK(Registry->Rescan().GetError().Message == Broken.GetError().Message);
+    Temporary.WriteAsset("Broken.asset", "Texture", Second);
+    const TResult<void> Twice = Registry->Rescan();
+    REQUIRE(Twice.IsError());
+    CHECK(Twice.GetError().Message.Contains("same asset id"));
+    CHECK(Registry->Rescan().GetError().Message == Twice.GetError().Message);
+    REQUIRE(FFileSystem::DeleteFile(FPath::Combine(Temporary.GetPath(), "Broken.asset")).IsOk());
+    CHECK(Registry->Rescan().IsOk());
+    CHECK(Registry->Num() == 1);
 }
 
 TEST_CASE("Whoever did not look for some polls still hears what changed since")
@@ -144,6 +191,66 @@ TEST_CASE("A changed file names the asset whose own folder holds it, and an asse
     CHECK(Mixed.Contains(Scene));
     CHECK(Mixed.Contains(Outer));
     CHECK(Registry->GetScanCount() == Scans);
+}
+
+TEST_CASE("The watcher starts no scan for files that a scan has already seen, and one poll takes in new, changed and deleted ones")
+{
+    const MTemporaryDirectory Temporary;
+    const FAssetId Kept = FAssetId::New();
+    const FAssetId Moved = FAssetId::New();
+    const FAssetId Gone = FAssetId::New();
+    const FAssetId Added = FAssetId::New();
+    Temporary.WriteAsset("Kept.asset", "Texture", Kept);
+    Temporary.WriteAsset("Moved.asset", "Texture", Moved);
+    Temporary.WriteAsset("Gone.asset", "Texture", Gone);
+    MJobSystem Jobs(3);
+    const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create(Temporary.GetPath(), FAssetsTestTypes::Get(), {}, &Jobs).StealValue();
+    Registry->WatchFiles();
+    Registry->PollChanges();
+    const auto WaitForFiles = [&Registry](int32 Files)
+    {
+        for (int32 Attempt = 0; Attempt < 100 && Files > 0; ++Attempt)
+        {
+            Registry->PollSoon();
+            Registry->PollChanges();
+            Files -= Registry->GetChangedFiles().Num();
+            FSystem::Sleep(0.02);
+        }
+        CHECK(Files <= 0);
+    };
+    const auto GetPath = [&Temporary](FStringView Name)
+    {
+        return FPath::Combine(Temporary.GetPath(), Name);
+    };
+
+    // As a command does it: the files, then a scan. A move is two files to the watcher
+    Temporary.WriteAsset("Added.asset", "Texture", Added);
+    REQUIRE(FFileSystem::Move(GetPath("Moved.asset"), GetPath("Other.asset")).IsOk());
+    REQUIRE(FFileSystem::DeleteFile(GetPath("Gone.asset")).IsOk());
+    REQUIRE(Registry->Rescan().IsOk());
+    const uint64 Scans = Registry->GetScanCount();
+    WaitForFiles(4);
+    CHECK(Registry->GetScanCount() == Scans);
+    CHECK(Registry->Num() == 3);
+
+    // As another program does it
+    const FAssetId New = FAssetId::New();
+    const uint64 Start = Registry->GetChangeCount();
+    Temporary.WriteAsset("New.asset", "Texture", New);
+    Temporary.WriteAsset("Kept.asset", "Texture", Kept, "other bytes");
+    REQUIRE(FFileSystem::DeleteFile(GetPath("Added.asset")).IsOk());
+    WaitForFiles(3);
+    CHECK(Registry->GetScanCount() > Scans);
+    CHECK(Registry->Num() == 3);
+    CHECK(Registry->FindAsset(Added) == nullptr);
+    REQUIRE(Registry->FindAsset(New) != nullptr);
+    CHECK(Registry->FindAsset(New)->File.EndsWith("New.asset"));
+    const TArray<FAssetId> Changed = Registry->GetChangedAssets(Start);
+    for (const FAssetId Id : {New, Kept, Added})
+    {
+        CHECK(Changed.Contains(Id));
+    }
+    CHECK_FALSE(Changed.Contains(Moved));
 }
 
 TEST_CASE("An asset that a scan found before the watcher saw its file is named too")

@@ -12,16 +12,16 @@ static constexpr FLogCategory LogAssetRegistry = FLogCategory("Assets");
 static constexpr FStringView ProjectRoot = "Content";
 
 TResult<TUniquePtr<MAssetRegistry>> MAssetRegistry::Create(
-    FStringView ContentDirectory, const MAssetTypes& InAssetTypes, TArray<FModuleContent> ModuleContent)
+    FStringView ContentDirectory, const MAssetTypes& InAssetTypes, TArray<FModuleContent> ModuleContent, MJobSystem* InJobs)
 {
-    TUniquePtr<MAssetRegistry> Registry(new MAssetRegistry(ContentDirectory, InAssetTypes, MoveTemp(ModuleContent)));
+    TUniquePtr<MAssetRegistry> Registry(new MAssetRegistry(ContentDirectory, InAssetTypes, MoveTemp(ModuleContent), InJobs));
     ENGINE_RETURN_IF_ERROR(Registry->Scan());
     return Registry;
 }
 
 MAssetRegistry::MAssetRegistry(
-    FStringView InContentDirectory, const MAssetTypes& InAssetTypes, TArray<FModuleContent> InModuleContent)
-    : AssetTypes(InAssetTypes), ContentDirectory(InContentDirectory),
+    FStringView InContentDirectory, const MAssetTypes& InAssetTypes, TArray<FModuleContent> InModuleContent, MJobSystem* InJobs)
+    : AssetTypes(InAssetTypes), Jobs(InJobs), ContentDirectory(InContentDirectory),
       WatchedRoot(FString::Format("{}/", FPath::Normalize(InContentDirectory))), ModuleContent(MoveTemp(InModuleContent))
 {
 }
@@ -47,53 +47,42 @@ void MAssetRegistry::WatchFiles()
 #endif
 }
 
-void MAssetRegistry::PollChanges(MJobSystem* Jobs)
+void MAssetRegistry::PollChanges()
 {
     ENGINE_TRACE_SCOPE("Assets.PollChanges");
     ChangedFiles = Watcher.IsValid() ? Watcher->Poll() : TArray<FFileChange>();
 
     // A file in an asset's own folder, such as a scene's entity, changes that asset and not the index
     bool bRescan = false;
-    TArray<FStringView> Modified;
+    TArray<FString> Present;
     for (const FFileChange& Change : ChangedFiles)
     {
         if (const FAssetId Owner = FindOwner(Change.Path); Owner.IsValid())
         {
             NextChangedAssets.AddUnique(Owner);
-            continue;
         }
-        if (Change.Change == EFileChange::Modified)
+        else if (!FAssetFile::IsAssetPath(Change.Path))
         {
-            Modified.Add(Change.Path);
+            // It may have brought a folder, or taken one along
+            bRescan = bRescan || Change.Change != EFileChange::Modified;
+        }
+        else if (Change.Change == EFileChange::Removed)
+        {
+            // The scan after a command has already left out what the command deleted or moved
+            bRescan = bRescan || FindAssetAt(Change.Path) != nullptr;
         }
         else
         {
-            bRescan = true;
+            Present.Add(Change.Path);
         }
     }
-    if (!bRescan && !Modified.IsEmpty())
+
+    // An asset file needs a scan only when it names another id or type than the last one found, or cannot be read
+    for (const FAssetHead& Head : ReadHeads(Present))
     {
-        // The first read of a file just written is slow on Windows, which adds up when many change together
-        TAtomic<bool> bNewHead(false);
-        const auto CheckHeads = [this, &Modified, &bNewHead](int32 Begin, int32 End, int32)
-        {
-            for (int32 Index = Begin; Index < End; ++Index)
-            {
-                if (HasNewHead(Modified[Index]))
-                {
-                    bNewHead = true;
-                }
-            }
-        };
-        if (Jobs != nullptr && Modified.Num() > 1)
-        {
-            Jobs->ParallelFor(Modified.Num(), 1, CheckHeads);
-        }
-        else
-        {
-            CheckHeads(0, Modified.Num(), 0);
-        }
-        bRescan = bNewHead;
+        Heads.Add(Head.Path, Head);
+        const FAssetEntry* const Entry = FindAssetAt(Head.Path);
+        bRescan = bRescan || Entry == nullptr || !Entry->Type.GetText().Equals(Head.Type, ECaseSensitivity::Insensitive);
     }
     if (bRescan)
     {
@@ -103,25 +92,13 @@ void MAssetRegistry::PollChanges(MJobSystem* Jobs)
         }
     }
 
-    // An asset file whose contents changed names the asset to load fresh. The paths are listed once and only for such a file,
-    // as many files can change together and most are not asset files
-    TMap<FString, FAssetId> Files;
+    // An asset file whose contents changed names the asset to load fresh
     for (const FFileChange& Change : ChangedFiles)
     {
-        if (Change.Change != EFileChange::Modified || !FAssetFile::IsAssetPath(Change.Path))
+        const FAssetEntry* const Entry = Change.Change == EFileChange::Modified ? FindAssetAt(Change.Path) : nullptr;
+        if (Entry != nullptr)
         {
-            continue;
-        }
-        if (Files.IsEmpty())
-        {
-            for (const auto& [Id, Entry] : Entries)
-            {
-                Files.Add(FPath::Normalize(Entry.File), Id);
-            }
-        }
-        if (const FAssetId* const Id = Files.Find(Change.Path))
-        {
-            NextChangedAssets.AddUnique(*Id);
+            NextChangedAssets.AddUnique(Entry->Id);
         }
     }
     ChangedAssets = MoveTemp(NextChangedAssets);
@@ -191,17 +168,63 @@ TResult<TArray<uint8>> MAssetRegistry::LoadData(FAssetId Id, FName Expected) con
     return FAssetFile::LoadData(Path.GetValue());
 }
 
-bool MAssetRegistry::HasNewHead(FStringView Path) const
+const FAssetEntry* MAssetRegistry::FindAssetAt(const FString& Path) const
 {
-    // Only an asset file has a head; a bad head is found by the scan
-    if (!FAssetFile::IsAssetPath(Path))
+    // Of two files with one id, only the first is the asset
+    const FAssetHead* const Head = Heads.Find(Path);
+    const FAssetEntry* const Entry = Head != nullptr ? FindAsset(Head->Id) : nullptr;
+    return Entry != nullptr && FPath::Normalize(Entry->File) == Path ? Entry : nullptr;
+}
+
+TArray<MAssetRegistry::FAssetHead> MAssetRegistry::ReadHeads(TArrayView<const FString> Files) const
+{
+    // The first read of a file just written is slow on Windows, which adds up when many are new together
+    TArray<FAssetHead> Read;
+    Read.SetNum(Files.Num());
+    const auto ReadBatch = [this, Files, &Read](int32 Begin, int32 End, int32)
     {
-        return false;
+        for (int32 Index = Begin; Index < End; ++Index)
+        {
+            Read[Index] = ReadHead(Files[Index]);
+        }
+    };
+    if (Jobs != nullptr && Files.Num() > 1)
+    {
+        // Only these files, as another system's long job would hold up the caller
+        Jobs->WaitOwn(Jobs->Start(Files.Num(), 1, ReadBatch));
     }
-    const TResult<FAssetMeta> Meta = FAssetFile::LoadMeta(Path);
-    const FAssetEntry* const Entry = Meta.IsOk() ? FindAsset(Meta->Id) : nullptr;
-    return Entry == nullptr || FPath::Normalize(Entry->File) != FPath::Normalize(Path)
-        || !Entry->Type.GetText().Equals(Meta->Type, ECaseSensitivity::Insensitive);
+    else
+    {
+        ReadBatch(0, Files.Num(), 0);
+    }
+    return Read;
+}
+
+MAssetRegistry::FAssetHead MAssetRegistry::ReadHead(const FString& File) const
+{
+    FAssetHead Head;
+    Head.Path = FPath::Normalize(File);
+
+    // Asked before the read, so that a change right after it is found the next time
+    const TOptional<uint64> Stamp = FFileSystem::GetChangeStamp(File);
+    const FAssetHead* const Known = Heads.Find(Head.Path);
+    if (Known != nullptr && Stamp.IsSet() && Known->Stamp == Stamp)
+    {
+        return *Known;
+    }
+    const TResult<FAssetMeta> Meta = FAssetFile::LoadMeta(File, &Head.Warnings);
+    if (Meta.IsError())
+    {
+        Head.Problem = Meta.GetError().Message;
+        return Head;
+    }
+    Head.Id = Meta->Id;
+    Head.Type = Meta->Type;
+    if (Head.Warnings.IsEmpty())
+    {
+        Head.Stamp = Stamp;
+    }
+    return Head;
 }
 
 static void SortByFile(TArray<FAssetEntry>& Entries)
@@ -437,11 +460,15 @@ TResult<void> MAssetRegistry::Scan()
 {
     ++ScanCount;
     TArray<FString> Problems;
-    ENGINE_RETURN_IF_ERROR(ScanFolder(ContentDirectory, FStringView(), Problems));
+    TMap<FString, FAssetHead> Found;
+    ENGINE_RETURN_IF_ERROR(ScanFolder(ContentDirectory, FStringView(), Problems, Found));
     for (const FModuleContent& Content : ModuleContent)
     {
-        ENGINE_RETURN_IF_ERROR(ScanFolder(Content.Directory, Content.Module, Problems));
+        ENGINE_RETURN_IF_ERROR(ScanFolder(Content.Directory, Content.Module, Problems, Found));
     }
+
+    // A file that is gone takes its head along
+    Heads = MoveTemp(Found);
     if (!Problems.IsEmpty())
     {
         return MakeError("The content in '{}' has {} problem(s):\n{}", ContentDirectory, Problems.Num(),
@@ -450,43 +477,45 @@ TResult<void> MAssetRegistry::Scan()
     return {};
 }
 
-TResult<void> MAssetRegistry::ScanFolder(FStringView Directory, FStringView Module, TArray<FString>& Problems)
+TResult<void> MAssetRegistry::ScanFolder(
+    FStringView Directory, FStringView Module, TArray<FString>& Problems, TMap<FString, FAssetHead>& OutHeads)
 {
     if (!FFileSystem::IsDirectory(Directory))
     {
         return {};
     }
 
-    const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Directory, true);
+    TResult<TArray<FString>> Files = FFileSystem::ListFiles(Directory, true);
     ENGINE_RETURN_IF_ERROR(Files);
-    for (const FString& File : Files.GetValue())
+    Files->RemoveAll([](const FString& File)
     {
-        if (!FAssetFile::IsAssetPath(File))
-        {
-            continue;
-        }
-
-        TArray<FString> Warnings;
-        const TResult<FAssetMeta> Meta = FAssetFile::LoadMeta(File, &Warnings);
-        for (const FString& Warning : Warnings)
+        return !FAssetFile::IsAssetPath(File);
+    });
+    const TArray<FAssetHead> Read = ReadHeads(*Files);
+    for (int32 Index = 0; Index < Read.Num(); ++Index)
+    {
+        const FString& File = (*Files)[Index];
+        const FAssetHead& Head = Read[Index];
+        OutHeads.Add(Head.Path, Head);
+        for (const FString& Warning : Head.Warnings)
         {
             FLog::Warning(LogAssetRegistry, "{}", Warning);
         }
-        if (Meta.IsError())
+        if (!Head.Problem.IsEmpty())
         {
-            Problems.Add(Meta.GetError().Message);
+            Problems.Add(Head.Problem);
             continue;
         }
 
-        if (const FAssetEntry* const Existing = Entries.Find(Meta->Id))
+        if (const FAssetEntry* const Existing = Entries.Find(Head.Id))
         {
             Problems.Add(FString::Format("'{}' and '{}' have the same asset id {}. Give one of them a new id.",
-                Existing->File, File, Meta->Id));
+                Existing->File, File, Head.Id));
             continue;
         }
 
-        const FAssetTypeDesc* const Type = AssetTypes.FindDesc(FName::FromRuntime(Meta->Type));
-        Entries.Add(Meta->Id, FAssetEntry(Meta->Id, Type != nullptr ? Type->Name : GetUnknownType(Meta->Type), File, FString(Module)));
+        const FAssetTypeDesc* const Type = AssetTypes.FindDesc(FName::FromRuntime(Head.Type));
+        Entries.Add(Head.Id, FAssetEntry(Head.Id, Type != nullptr ? Type->Name : GetUnknownType(Head.Type), File, FString(Module)));
     }
     return {};
 }
