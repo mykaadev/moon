@@ -20,12 +20,18 @@ public: // Functions
     /** The sound of the asset Id, loaded once; null when it cannot be read */
     [[nodiscard]] static TSharedPtr<class MSound> FindSound(class MEditor& Editor, FAssetId Id);
 
+    /** True while a worker still makes a waveform */
+    [[nodiscard]] static bool IsLoading(const class MEditor& Editor);
+
     /** Forgets the sounds, and the textures that could not load, whose files changed, so they are read again */
     static void ForgetChanged(class MEditor& Editor);
 
 private:
     /** The texture of the asset Id once a worker read it, which this asks for; null until then, and when it cannot load */
     [[nodiscard]] static TSharedPtr<class MTexture> RequestPicture(class MEditor& Editor, FAssetId Id);
+
+    /** The waveform of the sound Entry, made once by a worker; empty until then */
+    [[nodiscard]] static TArray<float> FindWaveform(class MEditor& Editor, const struct FAssetEntry& Entry);
 
     /** Shows the flipbook Entry's frame of now in View: its sheet, and the frame's part of it */
     static void ShowFlipbook(class MEditor& Editor, const struct FAssetEntry& Entry, FAssetThumbnailView& View);

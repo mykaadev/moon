@@ -26,6 +26,7 @@
 #include "Scenes/Library/FScene.h"
 #include "Scripts/Library/FEditorScripts.h"
 #include "Settings/MSettings.h"
+#include "Thumbnails/Library/FAssetThumbnails.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 
@@ -227,6 +228,11 @@ void MEditor::OnShutdown(MApplication& InApplication)
 
 bool MEditor::IsLoading() const
 {
+    if (FAssetThumbnails::IsLoading(*this))
+    {
+        return true;
+    }
+
     // Edit worlds stand still during Play, so only their builds between plays count
     if (IsPlaying())
     {

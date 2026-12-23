@@ -11,6 +11,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "Flipbooks/Library/FFlipbooks.h"
 #include "Flipbooks/MFlipbookLibrary.h"
+#include "Jobs/MJobSystem.h"
 #include "MEditor.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/MRenderAssets.h"
@@ -21,6 +22,9 @@
 #include "UI/Widgets/SUI.h"
 #include "World/FScenePlane.h"
 #include "World/FWorldAssetTypes.h"
+
+/** How many bars the waveform of a sound has */
+static constexpr int32 WaveformBars = 40;
 
 FAssetThumbnailView FAssetThumbnails::Describe(MEditor& Editor, const FAssetEntry& Entry)
 {
@@ -67,15 +71,7 @@ FAssetThumbnailView FAssetThumbnails::Describe(MEditor& Editor, const FAssetEntr
     }
     else if (Entry.Type == FAudioAssetTypes::Sound)
     {
-        if (const TArray<float>* const Found = GetData(Editor).Waveforms.Find(Entry.Id))
-        {
-            View.Waveform = *Found;
-        }
-        else
-        {
-            const TSharedPtr<MSound> Sound = FindSound(Editor, Entry.Id);
-            View.Waveform = GetData(Editor).Waveforms.Add(Entry.Id, Sound.IsValid() ? Sound->GetPeaks(40) : TArray<float>());
-        }
+        View.Waveform = FindWaveform(Editor, Entry);
     }
     return View;
 }
@@ -113,6 +109,40 @@ TSharedPtr<MSound> FAssetThumbnails::FindSound(MEditor& Editor, FAssetId Id)
     // One that is held costs nothing to load again, and fails once a worker found it damaged
     TResult<TSharedPtr<MSound>> Loaded = Editor.GetApplication().GetSubsystem<MAudio>().LoadSound(Editor.GetApplication().GetSubsystem<MAssetRegistry>(), Id);
     return Data.Sounds.Add(Id, Loaded.IsOk() ? Loaded.StealValue() : TSharedPtr<MSound>());
+}
+
+TArray<float> FAssetThumbnails::FindWaveform(MEditor& Editor, const FAssetEntry& Entry)
+{
+    FAssetThumbnailData& Data = GetData(Editor);
+    if (const FAssetWaveform* const Found = Data.Waveforms.Find(Entry.Id))
+    {
+        return MJobSystem::IsDone(Found->Job) ? *Found->Bars : TArray<float>();
+    }
+
+    // The worker lets go of the sound itself, as a tile needs only its bars
+    FAssetWaveform Waveform;
+    Waveform.Bars = MakeShared<TArray<float>>();
+    Waveform.Job = Editor.GetApplication().GetSubsystem<MJobSystem>().Start(1, 1, [Bars = Waveform.Bars, File = Entry.File](int32, int32, int32)
+    {
+        if (const TResult<TUniquePtr<MSound>> Sound = MSound::Load(File); Sound.IsOk())
+        {
+            *Bars = Sound.GetValue()->GetPeaks(WaveformBars);
+        }
+    });
+    Data.Waveforms.Add(Entry.Id, MoveTemp(Waveform));
+    return {};
+}
+
+bool FAssetThumbnails::IsLoading(const MEditor& Editor)
+{
+    for (const auto& [Id, Waveform] : GetData(Editor).Waveforms)
+    {
+        if (!MJobSystem::IsDone(Waveform.Job))
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 void FAssetThumbnails::ForgetChanged(MEditor& Editor)
