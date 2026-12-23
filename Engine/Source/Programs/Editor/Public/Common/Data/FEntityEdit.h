@@ -6,6 +6,11 @@
 // One property that an edit of an entity changed
 struct FEntityChange final
 {
+public: // Functions
+    /** True when both change the property in the same way */
+    [[nodiscard]] bool operator==(const FEntityChange& Other) const = default;
+
+public: // Variables
     /** The component and the property, such as "Sprite.Size" */
     FString Path;
 
@@ -28,6 +33,6 @@ struct FEntityEdit final
     /** The other selected entities, which take the same changes */
     TArray<MEntity> Others;
 
-    /** The properties that changed */
+    /** The properties that changed, each way once */
     TArray<FEntityChange> Changes;
 };

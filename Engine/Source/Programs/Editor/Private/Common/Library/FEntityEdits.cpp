@@ -27,7 +27,8 @@ void FEntityEdits::Record(TOptional<FEntityEdit>& Edit, MEditor& Editor, MEntity
     }
     if (Edit.IsSet())
     {
-        Edit->Changes.Add(MoveTemp(Change));
+        // A drag changes one property in every frame, and the end of it writes one line for them all
+        Edit->Changes.AddUnique(Change);
     }
 }
 
@@ -115,13 +116,16 @@ TArray<FString> FEntityEdits::GetChangeCommands(MEditor& Editor, const FEntityEd
     TArray<FString> Lines;
     TArray<MEntity> Edited = {Ended.Entity};
     Edited.Append(Ended.Others);
-    for (const MEntity Target : Edited)
+    TArray<FString> References = {Ended.Reference};
+    References.Append(FWorldCommands::GetReferences(Ended.Others));
+    for (int32 Index = 0; Index < Edited.Num(); ++Index)
     {
+        const MEntity Target = Edited[Index];
+        const FString& Reference = References[Index];
         if (!Target.IsValid())
         {
             continue;
         }
-        const FString Reference = Target == Ended.Entity ? Ended.Reference : FWorldCommands::GetReference(Target);
         for (const FEntityChange& Change : Ended.Changes)
         {
             const TResult<FPropertyTarget> Property =
@@ -130,12 +134,11 @@ TArray<FString> FEntityEdits::GetChangeCommands(MEditor& Editor, const FEntityEd
             {
                 continue;
             }
-            const FString Line = Change.bReset
+            Lines.Add(Change.bReset
                 ? FString::Format("{} --entity={} --path={}", Change.bFromPrefab ? "prefab.revert" : "property.reset",
                       Reference, Change.Path)
                 : FString::Format("property.set --entity={} --path={} --value={}", Reference, Change.Path,
-                      FPropertyText::WriteValue(*Property->Property, Property->Property->GetAddress(Property->Object)));
-            Lines.AddUnique(Line);
+                      FPropertyText::WriteValue(*Property->Property, Property->Property->GetAddress(Property->Object))));
         }
     }
     return Lines;

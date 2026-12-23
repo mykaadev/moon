@@ -121,7 +121,7 @@ void FDetailsSteps::AddEditHooks(
         FEntityChange Made;
         Made.Path = Full;
         Made.bReset = Change.bReset;
-        Made.bFromPrefab = bFromPrefab;
+        Made.bFromPrefab = Change.bReset && bFromPrefab;
         const FString Title = Change.bReset ? FString::Format("Reset {}", Full) : FString::Format("Edit {}", ComponentName);
         FEntityEdits::Record(Data.Edit, Editor, Entity, Data.EditOthers, Title, MoveTemp(Made));
     };
