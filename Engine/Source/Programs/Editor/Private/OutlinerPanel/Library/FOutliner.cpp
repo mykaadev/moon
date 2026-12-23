@@ -213,6 +213,11 @@ bool FOutliner::TakeReveal(FOutlinerData& Data, int32 Line)
     return true;
 }
 
+bool FOutliner::IsRenaming(const FOutlinerData& Data, const FOutlinerLine& Line)
+{
+    return !Line.bFolder && Data.List.Rows[Line.Index].Entity == Data.Renaming;
+}
+
 FOutlinerEntityView FOutliner::DescribeEntity(const FOutlinerData& Data, MEditor& Editor, const FOutlinerLine& Line)
 {
     const FOutlinerRow& Row = Data.List.Rows[Line.Index];
@@ -230,7 +235,7 @@ FOutlinerEntityView FOutliner::DescribeEntity(const FOutlinerData& Data, MEditor
     View.bUnsaved = Row.bUnsaved;
     View.bHasChildren = Line.bHasChildren;
     View.bFolded = Line.bFolded;
-    View.bRenaming = Data.Renaming == Entity;
+    View.bRenaming = IsRenaming(Data, Line);
     View.Problem = Row.Problem;
     if (Data.bShowIds)
     {

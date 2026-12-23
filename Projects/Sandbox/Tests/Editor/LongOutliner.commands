@@ -1,0 +1,65 @@
+# A long list in the Outliner draws only its rows in view: the row that is selected, renamed or clicked is still found
+scene.new
+entity.create Row
+script.wait --frames=4
+select.all
+edit.copy
+edit.paste
+select.all
+edit.copy
+edit.paste
+select.all
+edit.copy
+edit.paste
+select.all
+edit.copy
+edit.paste
+select.all
+edit.copy
+edit.paste
+select.all
+edit.copy
+edit.paste
+entity.create Aaa
+entity.create Zzz
+# The selection scrolls into view from the other end of the list, so the first row is out of view
+select Aaa
+script.wait --frames=8
+select Zzz
+script.wait --frames=8
+script.mouse --panel=Scene.Outliner --at=200,64
+script.wait --frames=4
+script.expect --selected=Zzz --missing
+script.expect --selected=Aaa --missing
+# A rename scrolls to its row, and goes on while the row is scrolled away
+select Aaa
+script.wait --frames=8
+script.mouse --panel=Scene.Outliner --at=200,110 --wheel=-60
+script.wait --frames=6
+script.key F2
+script.wait --frames=6
+script.mouse --panel=Scene.Outliner --at=200,110 --wheel=-60
+script.wait --frames=6
+script.key Ctrl A
+script.wait --frames=2
+script.type Abc
+script.wait --frames=4
+script.key Return
+script.wait --frames=4
+script.expect --entity=Abc
+script.expect --entity=Aaa --missing
+# A range starts at a row that is out of view when it ends
+script.mouse --panel=Scene.Outliner --at=200,110 --wheel=60
+script.wait --frames=6
+script.mouse --panel=Scene.Outliner --at=200,64
+script.wait --frames=4
+script.expect --selected=Abc
+script.mouse --panel=Scene.Outliner --at=200,110 --wheel=-60
+script.wait --frames=6
+script.key Shift --down
+script.mouse --panel=Scene.Outliner --at=200,110
+script.wait --frames=4
+script.key Shift --up
+script.expect --selected=Abc
+script.expect --selected=Row
+script.expect --selected=Zzz --missing

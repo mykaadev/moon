@@ -124,7 +124,14 @@ void SOutlinerPanel::DrawTable(const FOutlinerList& List)
     }
     for (int32 Index = 0; Index < List.Lines.Num(); ++Index)
     {
+        // A row out of view only takes its room, unless it is scrolled to or holds the rename field
         const FOutlinerLine& Line = List.Lines[Index];
+        const bool bReveal = FOutliner::TakeReveal(Data, Index);
+        SUI::TableRow();
+        if (!SUI::IsRowVisible() && !bReveal && !FOutliner::IsRenaming(Data, Line))
+        {
+            continue;
+        }
         if (Line.bFolder)
         {
             DrawFolderRow(FOutliner::DescribeFolder(Data, Editor, Line));
@@ -133,7 +140,7 @@ void SOutlinerPanel::DrawTable(const FOutlinerList& List)
         {
             DrawEntityRow(FOutliner::DescribeEntity(Data, Editor, Line), Line.Depth);
         }
-        if (FOutliner::TakeReveal(Data, Index))
+        if (bReveal)
         {
             SUI::RevealLast();
         }
@@ -215,7 +222,6 @@ void SOutlinerPanel::DrawMenu(const TArray<FMenuItem>& Items)
 
 void SOutlinerPanel::DrawFolderRow(const FOutlinerFolderView& Folder)
 {
-    SUI::TableRow();
     SUI::TableColumn();
     if (SUI::SelectableRow(FString::Format("Folder.{}", Folder.Folder), Folder.bSelected))
     {
@@ -252,7 +258,6 @@ void SOutlinerPanel::DrawFolderRow(const FOutlinerFolderView& Folder)
 void SOutlinerPanel::DrawEntityRow(const FOutlinerEntityView& Row, int32 Depth)
 {
     // A click selects; with Ctrl or Shift, the library adds to the selection
-    SUI::TableRow();
     SUI::TableColumn();
     if (SUI::SelectableRow(FString::Format("Entity.{}", Row.Entity.GetNumber()), Row.bSelected))
     {

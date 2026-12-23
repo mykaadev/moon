@@ -140,6 +140,8 @@ public: // Functions
     /** True when the rename can start: an entity is selected and the game does not play */
     [[nodiscard]] static bool CanRename(class MEditor& Editor);
 
+    /** True when Line, a line of the list in Data, is the entity being renamed */
+    [[nodiscard]] static bool IsRenaming(const FOutlinerData& Data, const FOutlinerLine& Line);
 
     /** True once after a rename starts, so the field takes the keyboard */
     [[nodiscard]] static bool TakeRenameFocus(FOutlinerData& Data);

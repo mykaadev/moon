@@ -40,13 +40,13 @@ private:
     /** Draws a menu that the library built, and hands what was chosen back to it */
     void DrawMenu(const TArray<struct FMenuItem>& Items);
 
-    /** Draws the row of an entity, Depth steps in */
+    /** Draws the cells of an entity's row, Depth steps in */
     void DrawEntityRow(const FOutlinerEntityView& Row, int32 Depth);
 
     /** Draws the label cell of an entity's row, Depth steps in */
     void DrawEntityLabel(const FOutlinerEntityView& Row, int32 Depth);
 
-    /** Draws the row of a folder */
+    /** Draws the cells of a folder's row */
     void DrawFolderRow(const FOutlinerFolderView& Folder);
 
     /** Draws the field that renames Entity in place */

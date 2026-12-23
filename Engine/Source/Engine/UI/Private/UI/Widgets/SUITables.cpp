@@ -115,7 +115,7 @@ void SUI::TableRow(float Height)
 
     // The stripe reaches into the gutter, as the table draws it on the row
     const ImGuiTable* const Table = ImGui::GetCurrentTable();
-    if (Table != nullptr && (Table->Flags & ImGuiTableFlags_RowBg) != 0)
+    if (Table != nullptr && (Table->Flags & ImGuiTableFlags_RowBg) != 0 && IsRowVisible())
     {
         SUIRowGutter::Paint(ImGui::GetColorU32((Table->RowBgColorCounter & 1) != 0 ? ImGuiCol_TableRowBgAlt : ImGuiCol_TableRowBg));
     }
@@ -124,8 +124,29 @@ void SUI::TableRow(float Height)
 bool SUI::IsRowVisible()
 {
     const ImGuiTable* const Table = ImGui::GetCurrentTable();
-    return Table == nullptr
-        || (Table->RowPosY1 <= Table->InnerClipRect.Max.y && Table->RowPosY1 + Table->RowMinHeight >= Table->InnerClipRect.Min.y);
+    if (Table == nullptr)
+    {
+        return true;
+    }
+    const float Top = Table->RowPosY1;
+    const float Bottom = Top + Table->RowMinHeight;
+    if (Top <= Table->InnerClipRect.Max.y && Bottom >= Table->InnerClipRect.Min.y)
+    {
+        return true;
+    }
+
+    // The keyboard only finds drawn rows: the one it is on, those beside it, those up to a page away, and any with Tab
+    const ImGuiContext& Context = *ImGui::GetCurrentContext();
+    ImGuiWindow* const Window = Table->InnerWindow;
+    if (Context.NavWindow != Window)
+    {
+        return false;
+    }
+    ImRect Keys = ImGui::WindowRectRelToAbs(Window, Window->NavRectRel[ImGuiNavLayer_Main]);
+    Keys.Add(Context.NavScoringRect);
+    Keys.Add(Context.NavScoringNoClipRect);
+    return (Context.NavMoveFlags & ImGuiNavMoveFlags_IsTabbing) != 0
+        || (Top <= Keys.Max.y + Table->RowMinHeight && Bottom >= Keys.Min.y - Table->RowMinHeight);
 }
 
 void SUI::TableColumn()
