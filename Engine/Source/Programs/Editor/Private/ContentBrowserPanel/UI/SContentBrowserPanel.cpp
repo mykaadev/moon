@@ -9,6 +9,7 @@
 #include "Thumbnails/UI/SAssetThumbnail.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
+#include "UI/Widgets/SUILongList.h"
 
 /** The narrowest the folders may be, in pixels before scaling */
 static constexpr float MinFoldersWidth = 90.0f;
@@ -21,6 +22,12 @@ static constexpr FStringView FolderDrag = "Content.Folder";
 
 /** The room the tiles keep between the folders and the details, in pixels before scaling */
 static constexpr float MinTilesWidth = 120.0f;
+
+/** The space around the content of a tile, in pixels before scaling */
+static constexpr float TilePadding = 4.0f;
+
+/** The space between a tile's picture and its name, in pixels before scaling */
+static constexpr float TileNameGap = 3.0f;
 
 SContentBrowserPanel::SContentBrowserPanel(MEditor& InEditor)
     : MEditorTool(InEditor), Editor(InEditor)
@@ -301,20 +308,37 @@ void SContentBrowserPanel::DrawTiles(float Width, float Height)
     const FContentTileView* Opened = nullptr;
     const TArray<FContentTileView>& Tiles = FContentBrowser::GetTiles(Data);
     bool bOpenMenu = false;
-    for (int32 Index = 0; Index < Tiles.Num(); ++Index)
+
+    // Only the rows in view are drawn, and those with a selected tile to open, to name or to scroll to
+    const bool bNeedsSelected = bEnter || Data.bRenaming || Data.bRevealSelected;
+    const float TileHeight = GetTileHeight();
+    for (int32 First = 0; First < Tiles.Num(); First += Columns)
     {
-        if (Index % Columns != 0)
+        const int32 End = FMath::Min(First + Columns, Tiles.Num());
+        bool bNeeded = false;
+        for (int32 Index = First; bNeedsSelected && Index < End; ++Index)
         {
-            SUI::SameLine(6.0f);
+            bNeeded |= FContentBrowser::IsSelected(Data, Tiles[Index]);
         }
-        const bool bDoubleClicked = DrawTile(Tiles[Index], TileWidth, bOpenMenu);
-        if (bDoubleClicked || (bEnter && FContentBrowser::IsSelected(Data, Tiles[Index])))
+        if (!bNeeded && SUILongList::SkipRow(TileHeight))
         {
-            Opened = &Tiles[Index];
+            continue;
         }
-        if (FContentBrowser::TakeReveal(Data, Tiles[Index]))
+        for (int32 Index = First; Index < End; ++Index)
         {
-            SUI::RevealLast();
+            if (Index > First)
+            {
+                SUI::SameLine(6.0f);
+            }
+            const bool bDoubleClicked = DrawTile(Tiles[Index], TileWidth, bOpenMenu);
+            if (bDoubleClicked || (bEnter && FContentBrowser::IsSelected(Data, Tiles[Index])))
+            {
+                Opened = &Tiles[Index];
+            }
+            if (FContentBrowser::TakeReveal(Data, Tiles[Index]))
+            {
+                SUI::RevealLast();
+            }
         }
     }
     if (Tiles.IsEmpty())
@@ -333,16 +357,23 @@ void SContentBrowserPanel::DrawTiles(float Width, float Height)
     }
 }
 
+float SContentBrowserPanel::GetTileHeight() const
+{
+    // The picture, the name in up to two lines and the type
+    return SUI::Scaled(TilePadding) + SUI::Scaled(FContentBrowser::GetPictureHeight(Data)) + SUI::Scaled(TilePadding)
+        + SUI::Scaled(TileNameGap) + SUI::GetLineHeight(EUIFont::Small) * 3.0f;
+}
+
 bool SContentBrowserPanel::DrawTile(const FContentTileView& Tile, float Width, bool& bOutOpenMenu)
 {
     const FUIColors& Colors = SUI::GetStyle().Colors;
     const bool bFolder = !Tile.Folder.IsEmpty();
     const bool bRenaming = FContentBrowser::IsRenaming(Data, Tile);
-    const float Padding = SUI::Scaled(4.0f);
+    const float Padding = SUI::Scaled(TilePadding);
     const float PictureHeight = SUI::Scaled(FContentBrowser::GetPictureHeight(Data));
     const float PictureBottom = Padding + PictureHeight;
     const float LineHeight = SUI::GetLineHeight(EUIFont::Small);
-    const float Height = bRenaming ? PictureBottom : PictureBottom + Padding + SUI::Scaled(3.0f) + LineHeight * 3.0f;
+    const float Height = bRenaming ? PictureBottom : GetTileHeight();
     SUI::BeginGroup();
     bool bDoubleClicked = false;
     {
@@ -371,7 +402,7 @@ bool SContentBrowserPanel::DrawTile(const FContentTileView& Tile, float Width, b
             // The name in up to two lines, then the type in its color, or where it is
             if (!bRenaming)
             {
-                const float NameTop = PictureBottom + SUI::Scaled(3.0f);
+                const float NameTop = PictureBottom + SUI::Scaled(TileNameGap);
                 const SUIFontScope Small(EUIFont::Small);
                 const float NameHeight = Canvas.TextLines(FVector2(Padding, NameTop), Size.X - Padding * 2.0f, 2, Tile.Name, Colors.Text);
                 Canvas.TextInBox(FVector2(Padding, NameTop + NameHeight), FVector2(Size.X - Padding, NameTop + NameHeight + LineHeight),
@@ -579,6 +610,13 @@ void SContentBrowserPanel::DrawReferences(const FContentDetailsView& Details)
     for (int32 Index = 0; Index < Details.References.Num(); ++Index)
     {
         const FContentReferenceView& Reference = Details.References[Index];
+
+        // A row to click is as tall as a field, another as its text. The last one can end the panel's content, so it is always drawn
+        const float Height = Reference.Holder.IsValid() ? SUI::GetFieldHeight() : SUI::GetLineHeight(EUIFont::Text);
+        if (Index + 1 < Details.References.Num() && SUILongList::SkipRow(Height))
+        {
+            continue;
+        }
         if (Reference.Holder.IsValid())
         {
             if (SUI::SelectableRow(FString::Format("Reference.{}", Index), false))

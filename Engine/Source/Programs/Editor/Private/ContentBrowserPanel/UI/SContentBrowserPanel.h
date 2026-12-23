@@ -53,6 +53,9 @@ private:
     /** Draws the tiles of the shown folder or the search */
     void DrawTiles(float Width, float Height);
 
+    /** The height of a tile, in pixels, unless its name is typed */
+    [[nodiscard]] float GetTileHeight() const;
+
     /** Draws one tile Width pixels wide; true when double-clicked */
     [[nodiscard]] bool DrawTile(const FContentTileView& Tile, float Width, bool& bOutOpenMenu);
 

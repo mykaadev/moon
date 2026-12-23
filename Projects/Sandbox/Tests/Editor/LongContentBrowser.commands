@@ -1,0 +1,82 @@
+# A folder with many assets draws only its tiles in view: the one that is selected, renamed or clicked is still found. The
+# test works in a folder of its own, which it deletes at the end
+folder.create --folder=Content/Many
+asset.duplicate --asset=Meshes/CellCard --folder=Content/Many
+content.browse --asset=Many/CellCard
+script.wait --frames=6
+script.mouse --panel=Assets.ContentBrowser --at=223,60
+script.wait --frames=6
+script.key Ctrl A
+script.wait --frames=2
+script.key Ctrl D
+script.wait --frames=8
+script.key Ctrl A
+script.wait --frames=2
+script.key Ctrl D
+script.wait --frames=8
+script.key Ctrl A
+script.wait --frames=2
+script.key Ctrl D
+script.wait --frames=8
+script.key Ctrl A
+script.wait --frames=2
+script.key Ctrl D
+script.wait --frames=8
+script.key Ctrl A
+script.wait --frames=2
+script.key Ctrl D
+script.wait --frames=8
+script.key Ctrl A
+script.wait --frames=2
+script.key Ctrl D
+script.wait --frames=8
+script.expect --asset=Many/CellCard_64
+# All are selected, also those out of view
+script.key Ctrl A
+script.wait --frames=4
+script.expect --browsed=Many/CellCard
+script.expect --browsed=Many/CellCard_64
+asset.rename --asset=Many/CellCard_2 --name=Aaa
+asset.rename --asset=Many/CellCard_3 --name=Zzz
+# A jump to the last tile scrolls to it, so the first is out of view
+content.browse --asset=Many/Zzz
+script.wait --frames=8
+script.mouse --panel=Assets.ContentBrowser --at=215,55
+script.wait --frames=6
+script.expect --browsed=Many/Aaa --missing
+content.browse --asset=Many/Aaa
+script.wait --frames=8
+script.mouse --panel=Assets.ContentBrowser --at=235,72
+script.wait --frames=6
+script.expect --browsed=Many/Aaa
+# A rename scrolls to its tile, and goes on while the tile is scrolled away
+script.mouse --panel=Assets.ContentBrowser --at=235,72 --wheel=-60
+script.wait --frames=6
+script.key F2
+script.wait --frames=6
+script.mouse --panel=Assets.ContentBrowser --at=235,72 --wheel=-60
+script.wait --frames=6
+script.key Ctrl A
+script.wait --frames=2
+script.type Abc
+script.wait --frames=4
+script.key Return
+script.wait --frames=8
+script.expect --asset=Many/Abc
+script.expect --asset=Many/Aaa --missing
+# A range starts at a tile that is out of view when it ends
+content.browse --asset=Many/Abc
+script.wait --frames=8
+script.mouse --panel=Assets.ContentBrowser --at=215,55
+script.wait --frames=6
+script.mouse --panel=Assets.ContentBrowser --at=215,55 --wheel=-60
+script.wait --frames=6
+script.key Shift --down
+script.mouse --panel=Assets.ContentBrowser --at=235,72
+script.wait --frames=4
+script.key Shift --up
+script.expect --browsed=Many/Abc
+script.expect --browsed=Many/CellCard_20
+script.expect --browsed=Many/Zzz --missing
+folder.delete --folder=Content/Many --force
+script.expect --asset=Many/Abc --missing
