@@ -77,6 +77,9 @@ private: // Types
         FTransform Transform;
         FVector2 Velocity;
         float AngularVelocity = 0.0f;
+
+        /** True when gameplay changed it or it is awake, so it is written back after the step */
+        bool bMoved = false;
     };
 
     /** A touching pair, and how many of their shapes touch */

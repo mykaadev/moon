@@ -169,14 +169,15 @@ bool MPhysics2D::WantsBody(MEntity Entity)
 void MPhysics2D::TakeEntity(MEntity Entity)
 {
     // An entity that is gone, switched off, or lacks a body or collider loses its body
+    const bool bWanted = WantsBody(Entity);
     const int32* Index = BodyIndices.Find(Entity.GetNumber());
-    if (Index != nullptr && (Bodies[*Index].Entity != Entity || !WantsBody(Entity)))
+    if (Index != nullptr && (Bodies[*Index].Entity != Entity || !bWanted))
     {
         RemoveBody(*Index);
         ++TakenCount;
         Index = nullptr;
     }
-    if (!WantsBody(Entity))
+    if (!bWanted)
     {
         return;
     }
@@ -223,6 +224,7 @@ void MPhysics2D::TakeEntity(MEntity Entity)
         b2Body_SetAngularVelocity(Id, FMath::DegreesToRadians(Settings->AngularVelocity));
         Body->AngularVelocity = Settings->AngularVelocity;
     }
+    Body->bMoved = true;
 }
 
 void MPhysics2D::RemoveBody(int32 Index)
@@ -279,10 +281,22 @@ void MPhysics2D::WriteToEntities()
 {
     ENGINE_TRACE_SCOPE("Physics2D.Write");
 
-    // Static bodies stay where gameplay puts them; the others write where the step took them
+    // Box2D tells which bodies are awake: the others are where they were
+    const b2BodyEvents Moves = b2World_GetBodyEvents(b2LoadWorldId(WorldId));
+    for (int32 Event = 0; Event < Moves.moveCount; ++Event)
+    {
+        if (const int32* const Index = BodyIndices.Find(FBox2D::FromUserData(Moves.moveEvents[Event].userData)))
+        {
+            Bodies[*Index].bMoved = true;
+        }
+    }
+
+    // Static bodies stay where gameplay puts them; the others write where the step took them, a child also when its parent moved
     for (FBody& Body : Bodies)
     {
-        if (!Body.Settings.IsSet() || Body.Settings->Type == EBody2DType::Static)
+        const bool bMoved = Body.bMoved || Body.Entity.GetParent().IsValid();
+        Body.bMoved = false;
+        if (!bMoved || !Body.Settings.IsSet() || Body.Settings->Type == EBody2DType::Static)
         {
             continue;
         }

@@ -50,10 +50,10 @@ public: // Functions
     /** The entity of World whose body the shape Shape belongs to, or an invalid handle */
     [[nodiscard]] static MEntity FindEntity(class MWorld& World, b2ShapeId Shape);
 
+    /** The number of the entity that user data UserData names */
+    [[nodiscard]] static uint32 FromUserData(void* UserData);
+
 private:
     /** The user data that names the entity with the number Number */
     [[nodiscard]] static void* ToUserData(uint32 Number);
-
-    /** The number of the entity that user data UserData names */
-    [[nodiscard]] static uint32 FromUserData(void* UserData);
 };

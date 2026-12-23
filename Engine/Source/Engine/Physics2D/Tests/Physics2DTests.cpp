@@ -565,6 +565,39 @@ TEST_CASE("A body under a parent is simulated where it is in the world, and writ
     CHECK(Test.Physics.IsTouching(Ball, Floor));
 }
 
+TEST_CASE("A body at rest is told of no more, and still follows gameplay and a parent that moves")
+{
+    const FPhysicsTest Test(FVector2(0.0f, 0.0f));
+    const MEntity Holder = Test.Make("Holder", FVector2(300.0f, 0.0f));
+    const MEntity Child = Test.Make("Child", FVector2(0.0f, 500.0f));
+    REQUIRE(Child.SetParent(Holder));
+    const MEntity Alone = Test.Make("Alone", FVector2(0.0f, 0.0f));
+    for (const MEntity Entity : {Child, Alone})
+    {
+        Entity.AddComponent<FBody2DComponent>();
+        Entity.AddComponent<FCollider2DComponent>().Radius = 50.0f;
+    }
+    Test.Step(120);
+    FDebugBodies Bodies;
+    Test.Physics.AddDebugBodies(Bodies);
+    REQUIRE(Bodies.Bodies.Num() == 2);
+    CHECK_FALSE(Bodies.Bodies[0].bAwake);
+    CHECK_FALSE(Bodies.Bodies[1].bAwake);
+
+    // Set somewhere else while asleep: the body is there, on the plane, and stays asleep
+    FTransform& Local = Alone.EditComponent<FTransformComponent>().Local;
+    Local.Location = FScenePlane().FromPlane(FVector2(700.0f, 80.0f));
+    Holder.EditComponent<FTransformComponent>().Local.Location = FScenePlane().FromPlane(FVector2(900.0f, 0.0f));
+    Test.Step(2);
+    CHECK(FPhysicsTest::GetPosition(Alone).Equals(FVector2(700.0f, 80.0f), 0.01f));
+    CHECK(FScenePlane().ToPlane(Child.ComputeWorldTransform().Location).Equals(FVector2(900.0f, 500.0f), 0.01f));
+
+    // Pushed: it wakes, and its entity moves with it
+    Alone.EditComponent<FBody2DComponent>().Velocity = FVector2(60.0f, 0.0f);
+    Test.Step(60);
+    CHECK(FPhysicsTest::GetPosition(Alone).X == doctest::Approx(760.0f).epsilon(0.01));
+}
+
 TEST_CASE("On the side plane, gravity pulls along world -Z and the depth is kept")
 {
     const FPhysicsTest Test(FVector2(0.0f, -980.0f), nullptr, EScenePlane::Side);
