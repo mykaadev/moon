@@ -53,16 +53,87 @@ public: // Variables
     FEntityId Wall;
 };
 
-TEST_CASE("Saving a counted scene writes each entity as text once")
+TEST_CASE("Saving a counted scene writes only the changed entity as text, and once")
 {
     MSaveTest Test;
     Test.Change("Lamp");
     const TResult<int32> Saved = Test.Project.Document->Save();
     REQUIRE(Saved.IsOk());
     CHECK(*Saved == 1);
-    CHECK(MSaveTest::GetWrites() == 3);
+    CHECK(MSaveTest::GetWrites() == 1);
     CHECK(Test.Project.ReadObject(Test.Lamp).Contains("[9.0, 9.0]"));
     CHECK(Test.Project.Document->GetUnsavedCount() == 0);
+}
+
+TEST_CASE("A scene that is counted is written whole under a new name, and again when its files are gone")
+{
+    MSaveTest Test;
+    MSceneDocument& Document = *Test.Project.Document;
+    const auto GetFileCount = [&Document]()
+    {
+        return FScene::FindEntityFiles(Document.GetEntitiesDirectory())->Num();
+    };
+
+    // The three entities and the settings of the scene
+    const FString First = Document.GetSceneFile();
+    Test.Change("Lamp");
+    REQUIRE(Document.SaveAs("Second").IsOk());
+    CHECK(GetFileCount() == 4);
+    CHECK(Document.GetUnsavedCount() == 0);
+    CHECK_FALSE(Test.Project.ReadObject(First, Test.Lamp).Contains("[9.0, 9.0]"));
+    CHECK(Test.Project.ReadObject(Test.Lamp).Contains("[9.0, 9.0]"));
+
+    // The folder of the entities is made again too
+    Test.Change("Door");
+    REQUIRE(FFileSystem::DeleteDirectoryRecursively(Document.GetEntitiesDirectory()).IsOk());
+    REQUIRE(FFileSystem::DeleteFile(Document.GetSceneFile()).IsOk());
+    REQUIRE(Document.Save(true).IsOk());
+    CHECK(GetFileCount() == 4);
+    CHECK(Document.GetUnsavedCount() == 0);
+}
+
+TEST_CASE("A save that cannot write one file leaves what it did not write unsaved")
+{
+    MSaveTest Test;
+    MSceneDocument& Document = *Test.Project.Document;
+    const FEntityId Ids[] = {Test.Lamp, Test.Door, Test.Wall};
+    for (const FStringView Name : {"Lamp", "Door", "Wall"})
+    {
+        REQUIRE(Test.Project.Run(FString::Format("property.set --entity={} --path=Sprite.Size --value=[9, 9]", Name)).IsOk());
+    }
+    REQUIRE(Document.GetUnsavedCount() == 3);
+
+    // A folder with a file in it cannot be replaced
+    const FString DoorFile = FScene::GetEntityFile(Document.GetEntitiesDirectory(), Test.Door);
+    REQUIRE(FFileSystem::DeleteFile(DoorFile).IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(DoorFile, "Note.txt"), "note").IsOk());
+    REQUIRE(Document.Save(true).IsError());
+    CHECK(Document.IsUnsaved(Test.Project.World->FindById(Test.Door)));
+    CHECK(Document.GetUnsavedCount() == Document.GetUnsavedNames().Num());
+    for (const FEntityId Id : Ids)
+    {
+        const bool bWritten = Id != Test.Door && Test.Project.ReadObject(Id).Contains("[9.0, 9.0]");
+        CHECK(Document.IsUnsaved(Test.Project.World->FindById(Id)) != bWritten);
+    }
+
+    REQUIRE(FFileSystem::DeleteDirectoryRecursively(DoorFile).IsOk());
+    REQUIRE(Document.Save(true).IsOk());
+    CHECK(Document.GetUnsavedCount() == 0);
+    for (const FEntityId Id : Ids)
+    {
+        CHECK(Test.Project.ReadObject(Id).Contains("[9.0, 9.0]"));
+    }
+}
+
+TEST_CASE("A scene whose file lost its id is not saved, and its changes stay unsaved")
+{
+    MSaveTest Test;
+    MSceneDocument& Document = *Test.Project.Document;
+    Test.Change("Lamp");
+    REQUIRE(FFileSystem::WriteTextFile(Document.GetSceneFile(), "no head").IsOk());
+    Document.ReadAssetId();
+    CHECK(Document.Save(true).IsError());
+    CHECK(Document.GetUnsavedCount() == 1);
 }
 
 TEST_CASE("Each entity knows whether it is saved, and all of an instance goes with its root")
@@ -125,7 +196,7 @@ TEST_CASE("Save All looks for conflicts once, also with several documents open")
     Project.WriteObject(Test.Lamp, FScene::WriteObject(Project.World->FindById(Test.Lamp), Project.Types, Project.Library));
     MSaveTest::GetWrites() = 0;
     REQUIRE(Project.Run("file.saveAll").IsOk());
-    CHECK(MSaveTest::GetWrites() == 1 + 3);
+    CHECK(MSaveTest::GetWrites() == 1 + 1);
     CHECK(Project.Document->GetUnsavedCount() == 0);
 }
 

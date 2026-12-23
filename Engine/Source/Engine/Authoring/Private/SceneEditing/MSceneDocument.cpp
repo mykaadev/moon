@@ -232,6 +232,7 @@ TResult<int32> MSceneDocument::SaveAs(FStringView Name)
     Saved = TMap<FEntityId, FString>();
     OnDisk = TMap<FString, FString>();
     Stamps = TMap<FString, uint64>();
+    CountedAt = UINT64_MAX;
     return WriteChanges();
 }
 
@@ -246,6 +247,7 @@ TResult<void> MSceneDocument::WriteDocumentFile()
     ENGINE_RETURN_IF_ERROR(FAssetFile::Save(SceneFile, Meta, IsPrefab() ? MPrefabLibrary::MakePrefabFileText() : FScene::MakeSceneFileText()));
     ReadAssetId();
     Saved = TMap<FEntityId, FString>();
+    CountedAt = UINT64_MAX;
     return {};
 }
 
@@ -652,20 +654,26 @@ TArray<FEntityId> MSceneDocument::FindDeleted() const
 
 TResult<int32> MSceneDocument::WriteChanges()
 {
+    // Only the objects that differ from their files are made into text again
+    (void)GetUnsavedCount();
+
     // Each file is replaced at once, so a failure leaves whole files; which ones is found out by comparing all
     CountedAt = UINT64_MAX;
     int32 Changed = 0;
     for (const MEntity Entity : FScene::GetObjectEntities(GetWorld()))
     {
-        const FString Text = FScene::WriteObject(Entity, Types, Prefabs);
-        const FString* const Before = Saved.Find(Entity.GetId());
-        if (Before != nullptr && *Before == Text)
+        if (!UnsavedIds.Contains(Entity.GetId()))
         {
             continue;
         }
+        if (Changed == 0)
+        {
+            // Fails when the document's file names no id, as there is no folder then
+            ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(EntitiesDirectory));
+        }
+        const FString Text = FScene::WriteObject(Entity, Types, Prefabs);
         const FString Id = Entity.GetId().ToString();
         const FString File = GetObjectFile(Id);
-        ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(EntitiesDirectory));
         ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(File, Text));
         Saved.Add(Entity.GetId(), Text);
         OnDisk.Add(Id, Text);
