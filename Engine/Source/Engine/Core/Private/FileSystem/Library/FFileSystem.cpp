@@ -3,6 +3,7 @@
 #include "FileSystem/Library/FFileStamps.h"
 #include "FileSystem/Library/FFolderListing.h"
 #include "FileSystem/Library/FStdPathConversion.h"
+#include "Jobs/MJobSystem.h"
 #include "Misc/FGuid.h"
 
 #include <chrono>
@@ -55,6 +56,32 @@ TResult<FString> FFileSystem::ReadTextFile(FStringView Path)
     const TResult<TArray<uint8>> Bytes = ReadBinaryFile(Path);
     ENGINE_RETURN_IF_ERROR(Bytes);
     return FString(FStringView(reinterpret_cast<const char*>(Bytes->GetData()), Bytes->Num()));
+}
+
+TArray<TResult<FString>> FFileSystem::ReadTextFiles(TArrayView<const FString> Paths, MJobSystem* Jobs)
+{
+    TArray<TResult<FString>> Texts;
+    Texts.SetNum(Paths.Num(), FString());
+    const auto Read = [Paths, &Texts](int32 Begin, int32 End, int32)
+    {
+        for (int32 Index = Begin; Index < End; ++Index)
+        {
+            Texts[Index] = ReadTextFile(Paths[Index]);
+        }
+    };
+
+    // Opening a file takes far longer than handing it to a thread
+    static constexpr int32 MinBatch = 8;
+    if (Jobs != nullptr)
+    {
+        // Only these files, as another system's long job would hold up the caller
+        Jobs->WaitOwn(Jobs->Start(Paths.Num(), MinBatch, Read));
+    }
+    else
+    {
+        Read(0, Paths.Num(), 0);
+    }
+    return Texts;
 }
 
 TResult<FString> FFileSystem::ReadTextFileUntil(FStringView Path, FStringView Mark)

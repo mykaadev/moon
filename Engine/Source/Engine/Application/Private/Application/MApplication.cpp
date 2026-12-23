@@ -296,7 +296,7 @@ TResult<int32> MApplication::LoadScene(FAssetId Scene)
     const TResult<FString> SceneFile = AssetRegistry->FindFile(Scene, FWorldAssetTypes::Scene);
     ENGINE_RETURN_IF_ERROR(SceneFile);
     const FString Entities = FScene::GetEntitiesDirectory(*AssetRegistry, *AssetRegistry->FindAsset(Scene));
-    const TResult<int32> Loaded = FScene::Load(*GameWorld, GetComponentTypes(), Entities, &Session.GetSubsystem<MPrefabLibrary>());
+    const TResult<int32> Loaded = FScene::Load(*GameWorld, GetComponentTypes(), Entities, &Session.GetSubsystem<MPrefabLibrary>(), Jobs.Get());
     if (Loaded.IsOk())
     {
         ApplySceneBackground();

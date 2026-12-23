@@ -1,5 +1,6 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Jobs/MJobSystem.h"
 #include "Misc/Library/FSystem.h"
 #include "TestHelpers.h"
 
@@ -149,6 +150,33 @@ TEST_CASE("FFileSystem lists a folder whose links lead elsewhere, nowhere or bac
     for (const FStringView Link : {"ToShared", "ToNothing", "Own/Up"})
     {
         CHECK(std::filesystem::remove(*FPath::Combine(Folder, Link)));
+    }
+}
+
+TEST_CASE("FFileSystem reads many files on worker threads, each text or error in its place")
+{
+    const MTemporaryDirectory Temporary;
+    TArray<FString> Paths;
+    for (int32 Index = 0; Index < 100; ++Index)
+    {
+        Paths.Add(FPath::Combine(Temporary.GetPath(), FString::Format("{}.txt", Index)));
+        if (Index != 57)
+        {
+            REQUIRE(FFileSystem::WriteTextFile(Paths.Last(), FString::Format("text {}", Index)).IsOk());
+        }
+    }
+    MJobSystem Workers(3);
+    MJobSystem* const Ways[] = {nullptr, &Workers};
+    for (MJobSystem* const Jobs : Ways)
+    {
+        const TArray<TResult<FString>> Texts = FFileSystem::ReadTextFiles(Paths, Jobs);
+        REQUIRE(Texts.Num() == 100);
+        for (int32 Index = 0; Index < 100; ++Index)
+        {
+            REQUIRE(Texts[Index].IsOk() == (Index != 57));
+            CHECK((Texts[Index].IsError() || *Texts[Index] == FString::Format("text {}", Index)));
+        }
+        CHECK(Texts[57].GetError().Message.Contains("57.txt"));
     }
 }
 

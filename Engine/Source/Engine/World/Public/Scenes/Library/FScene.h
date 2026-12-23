@@ -67,11 +67,14 @@ public: // Functions
     /** Reads Objects as ReadObjects does, but as new entities with new ids */
     static TResult<TArray<MEntity>> ReadObjectsAsNew(MWorld& World, const class MComponentRegistry& Types, TArrayView<const FString> Objects, class MPrefabLibrary* Prefabs = nullptr);
 
-    /** The texts of the entity files in Directory, in the order of their ids; none when it is not there */
-    [[nodiscard]] static TResult<TArray<FString>> ReadObjectTexts(FStringView Directory);
+    /** The entity files in Directory, in the order of their ids; none when it is not there */
+    [[nodiscard]] static TResult<TArray<FString>> FindEntityFiles(FStringView Directory);
 
-    /** Adds the entities of the entity files in Directory to World, reading instances through Prefabs */
-    static TResult<int32> Load(MWorld& World, const class MComponentRegistry& Types, FStringView Directory, class MPrefabLibrary* Prefabs = nullptr);
+    /** The texts of the entity files in Directory, in the same order, read on the threads of Jobs when it is given */
+    [[nodiscard]] static TResult<TArray<FString>> ReadObjectTexts(FStringView Directory, class MJobSystem* Jobs = nullptr);
+
+    /** Adds the entities of the entity files in Directory to World, reading instances through Prefabs and files on the threads of Jobs */
+    static TResult<int32> Load(MWorld& World, const class MComponentRegistry& Types, FStringView Directory, class MPrefabLibrary* Prefabs = nullptr, class MJobSystem* Jobs = nullptr);
 
     /** The entity of World that holds the scene's settings, or an invalid handle */
     [[nodiscard]] static MEntity FindSettings(MWorld& World);

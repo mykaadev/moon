@@ -250,6 +250,7 @@ const TResult<void> Written = FFileSystem::WriteTextFile(Path, "Hello");
 | Function of `FFileSystem` | Effect |
 | --- | --- |
 | `ReadTextFile`, `WriteTextFile` | Read or write text |
+| `ReadTextFiles(Paths, Jobs)` | Read many files on the worker threads |
 | `ReadBinaryFile`, `WriteBinaryFile` | Read or write bytes |
 | `Exists`, `IsFile`, `IsDirectory` | Examine a path |
 | `ListFiles(Directory, bRecursive)` | List the files in a folder |

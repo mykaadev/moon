@@ -113,15 +113,11 @@ TResult<void> FScene::WriteObjects(FStringView Directory, TArrayView<const FStri
         ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(File, Tidy(Object)));
         Written.Add(File);
     }
-    if (!FFileSystem::IsDirectory(Directory))
-    {
-        return {};
-    }
-    const TResult<TArray<FString>> Files = FFileSystem::ListFiles(Directory);
+    const TResult<TArray<FString>> Files = FindEntityFiles(Directory);
     ENGINE_RETURN_IF_ERROR(Files);
     for (const FString& File : *Files)
     {
-        if (IsEntityFile(File) && !Written.Contains(FPath::Normalize(File)))
+        if (!Written.Contains(FPath::Normalize(File)))
         {
             ENGINE_RETURN_IF_ERROR(FFileSystem::DeleteFile(File));
         }
@@ -352,33 +348,38 @@ TResult<TArray<MEntity>> FScene::ReadEntities(MWorld& World, const MComponentReg
     return Entities;
 }
 
-TResult<TArray<FString>> FScene::ReadObjectTexts(FStringView Directory)
+TResult<TArray<FString>> FScene::FindEntityFiles(FStringView Directory)
 {
     // A scene without entities has no folder
-    TArray<FString> Objects;
     if (!FFileSystem::IsDirectory(Directory))
     {
-        return Objects;
+        return TArray<FString>();
     }
     TResult<TArray<FString>> Files = FFileSystem::ListFiles(Directory);
     ENGINE_RETURN_IF_ERROR(Files);
-    Files->Sort();
-    for (const FString& File : *Files)
+    Files->RemoveAll([](const FString& File)
     {
-        if (!IsEntityFile(File))
-        {
-            continue;
-        }
-        TResult<FString> Text = FFileSystem::ReadTextFile(File);
+        return !IsEntityFile(File);
+    });
+    return Files;
+}
+
+TResult<TArray<FString>> FScene::ReadObjectTexts(FStringView Directory, MJobSystem* Jobs)
+{
+    const TResult<TArray<FString>> Files = FindEntityFiles(Directory);
+    ENGINE_RETURN_IF_ERROR(Files);
+    TArray<FString> Objects;
+    for (TResult<FString>& Text : FFileSystem::ReadTextFiles(*Files, Jobs))
+    {
         ENGINE_RETURN_IF_ERROR(Text);
         Objects.Add(Text.StealValue());
     }
     return Objects;
 }
 
-TResult<int32> FScene::Load(MWorld& World, const MComponentRegistry& Types, FStringView Directory, MPrefabLibrary* Prefabs)
+TResult<int32> FScene::Load(MWorld& World, const MComponentRegistry& Types, FStringView Directory, MPrefabLibrary* Prefabs, MJobSystem* Jobs)
 {
-    const TResult<TArray<FString>> Texts = ReadObjectTexts(Directory);
+    const TResult<TArray<FString>> Texts = ReadObjectTexts(Directory, Jobs);
     ENGINE_RETURN_IF_ERROR(Texts);
     const TResult<TArray<MEntity>> Entities = ReadObjects(World, Types, *Texts, Prefabs);
     if (Entities.IsError())

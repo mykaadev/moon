@@ -16,11 +16,12 @@
 static constexpr int32 MaxListedConflicts = 6;
 
 MSceneDocument::MSceneDocument(MTransactions& InTransactions, const MComponentRegistry& InTypes,
-    FStringView InContentDirectory, MPrefabLibrary* InPrefabs)
+    FStringView InContentDirectory, MPrefabLibrary* InPrefabs, MJobSystem* InJobs)
     : Transactions(InTransactions),
       Types(InTypes),
       ContentDirectory(InContentDirectory),
-      Prefabs(InPrefabs)
+      Prefabs(InPrefabs),
+      Jobs(InJobs)
 {
 }
 
@@ -57,7 +58,7 @@ bool MSceneDocument::IsChangedOnDisk(FStringView Path) const
     {
         return Known != nullptr;
     }
-    return Known == nullptr || *Known != ReadDiskText(Path);
+    return Known == nullptr || *Known != MakeDiskText(FFileSystem::ReadTextFile(Path));
 }
 
 bool MSceneDocument::HasReturnedPrefab() const
@@ -82,15 +83,23 @@ TResult<int32> MSceneDocument::Open(FStringView InFile)
     const TResult<FAssetMeta> Meta = FAssetFile::LoadMeta(File);
     ENGINE_RETURN_IF_ERROR(Meta);
     const EDocumentType NewType = FName::FromRuntime(Meta->Type) == FWorldAssetTypes::Prefab ? EDocumentType::Prefab : EDocumentType::Scene;
-    // Read before the objects, so a change in between counts as not in the document
-    const FString EntityFolder = FScene::GetEntitiesDirectory(FindContentRoot(File, Meta->Id), Meta->Id);
-    TMap<FString, FString> Disk = ReadDisk(EntityFolder);
-    const TResult<TArray<FString>> Texts = FScene::ReadObjectTexts(EntityFolder);
-    ENGINE_RETURN_IF_ERROR(Texts);
+
+    // Each file is read once, so what the document knows of the disk is what it opens
+    const TResult<TArray<FString>> Files = FScene::FindEntityFiles(FScene::GetEntitiesDirectory(FindContentRoot(File, Meta->Id), Meta->Id));
+    ENGINE_RETURN_IF_ERROR(Files);
+    TArray<FString> Texts;
+    TMap<FString, FString> Disk;
+    TArray<TResult<FString>> Read = FFileSystem::ReadTextFiles(*Files, Jobs);
+    for (int32 Index = 0; Index < Read.Num(); ++Index)
+    {
+        ENGINE_RETURN_IF_ERROR(Read[Index]);
+        Disk.Add(FPath::GetBaseFileName((*Files)[Index]), MakeDiskText(Read[Index]));
+        Texts.Add(Read[Index].StealValue());
+    }
 
     // The world empties first; a scene that fails to load stays empty and untitled
     Clear();
-    const TResult<TArray<MEntity>> Entities = FScene::ReadObjects(Transactions.GetWorld(), Types, *Texts, Prefabs);
+    const TResult<TArray<MEntity>> Entities = FScene::ReadObjects(Transactions.GetWorld(), Types, Texts, Prefabs);
     if (Entities.IsError())
     {
         New();
@@ -131,7 +140,7 @@ TResult<int32> MSceneDocument::Save(bool bForce)
     }
 
     // What other programs changed in the files that were not written is not in the world yet
-    if (bForce && ReadDisk(EntitiesDirectory) != OnDisk)
+    if (bForce && ReadDisk() != OnDisk)
     {
         ENGINE_RETURN_IF_ERROR(Open(SceneFile));
     }
@@ -150,7 +159,7 @@ TArray<FString> MSceneDocument::GetConflicts()
         Names.Add(FString::Format("{} (deleted)", FPath::GetFileName(SceneFile)));
         return Names;
     }
-    const TMap<FString, FString> Disk = ReadDisk(EntitiesDirectory);
+    const TMap<FString, FString> Disk = ReadDisk();
     for (const auto& [Id, Text] : Disk)
     {
         const FString* const Known = OnDisk.Find(Id);
@@ -601,23 +610,21 @@ TResult<int32> MSceneDocument::WriteChanges()
     return Changed;
 }
 
-TMap<FString, FString> MSceneDocument::ReadDisk(FStringView Directory)
+TMap<FString, FString> MSceneDocument::ReadDisk() const
 {
-    TMap<FString, FString> Texts;
-    const TResult<TArray<FString>> Files = FFileSystem::IsDirectory(Directory) ? FFileSystem::ListFiles(Directory) : TResult<TArray<FString>>(TArray<FString>());
-    for (const FString& Path : Files.IsOk() ? *Files : TArray<FString>())
+    TMap<FString, FString> Disk;
+    const TResult<TArray<FString>> Found = FScene::FindEntityFiles(EntitiesDirectory);
+    const TArray<FString> Files = Found.IsOk() ? *Found : TArray<FString>();
+    const TArray<TResult<FString>> Texts = FFileSystem::ReadTextFiles(Files, Jobs);
+    for (int32 Index = 0; Index < Files.Num(); ++Index)
     {
-        if (FScene::IsEntityFile(Path))
-        {
-            Texts.Add(FPath::GetBaseFileName(Path), ReadDiskText(Path));
-        }
+        Disk.Add(FPath::GetBaseFileName(Files[Index]), MakeDiskText(Texts[Index]));
     }
-    return Texts;
+    return Disk;
 }
 
-FString MSceneDocument::ReadDiskText(FStringView Path)
+FString MSceneDocument::MakeDiskText(const TResult<FString>& Text)
 {
-    const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
     return Text.IsOk() ? Text->Replace("\r\n", "\n") : FString();
 }
 

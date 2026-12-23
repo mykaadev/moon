@@ -30,6 +30,9 @@ public: // Functions
     /** The whole file as text */
     [[nodiscard]] static TResult<FString> ReadTextFile(FStringView Path);
 
+    /** The text or the error of each of Paths, read on the worker threads of Jobs when it is given */
+    [[nodiscard]] static TArray<TResult<FString>> ReadTextFiles(TArrayView<const FString> Paths, class MJobSystem* Jobs);
+
     /** The text of Path before its first line that is Mark, or all of it when none is */
     [[nodiscard]] static TResult<FString> ReadTextFileUntil(FStringView Path, FStringView Mark);
 

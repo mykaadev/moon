@@ -11,9 +11,9 @@
 class MSceneDocument final
 {
 public: // Functions
-    /** The scene of InTransactions's world, in InContentDirectory */
+    /** The scene of InTransactions's world, in InContentDirectory; InJobs reads its files when it is given */
     MSceneDocument(MTransactions& InTransactions, const class MComponentRegistry& InTypes,
-        FStringView InContentDirectory, class MPrefabLibrary* InPrefabs = nullptr);
+        FStringView InContentDirectory, class MPrefabLibrary* InPrefabs = nullptr, class MJobSystem* InJobs = nullptr);
 
     MSceneDocument(const MSceneDocument&) = delete;
     MSceneDocument& operator=(const MSceneDocument&) = delete;
@@ -136,14 +136,14 @@ private: // Functions
     /** Rewrites the document's file with the same id */
     TResult<void> WriteDocumentFile();
 
-    /** The text of each entity file in Directory now, by the object's id */
-    [[nodiscard]] static TMap<FString, FString> ReadDisk(FStringView Directory);
+    /** The text of each of the document's entity files now, by the object's id; empty when unreadable */
+    [[nodiscard]] TMap<FString, FString> ReadDisk() const;
 
     /** The content folder that holds File and the entity folder of Id; the project's when none does */
     [[nodiscard]] FString FindContentRoot(FStringView File, const FAssetId& Id) const;
 
-    /** The object file Path's text with \n line ends; empty when unreadable */
-    [[nodiscard]] static FString ReadDiskText(FStringView Path);
+    /** Text of an object file with \n line ends, to compare; empty when the file was unreadable */
+    [[nodiscard]] static FString MakeDiskText(const TResult<FString>& Text);
 
     /** The name in the object text Text, or Id when it has none */
     [[nodiscard]] static FString ReadObjectName(FStringView Text, FStringView Id);
@@ -196,6 +196,9 @@ private: // Variables
 
     /** The project's prefabs, or null */
     class MPrefabLibrary* Prefabs = nullptr;
+
+    /** The worker threads, or null */
+    class MJobSystem* Jobs = nullptr;
 
     /** The ids of the objects that differ from their files then: changed, added or deleted */
     TSet<FString> UnsavedIds;
