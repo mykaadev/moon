@@ -4,6 +4,7 @@
 #include "Commands/Library/FAssetMoves.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Scenes/Library/FScene.h"
 
 TResult<FCommandResult> FAssetFolders::Create(const MCommandArguments& Arguments, const FAuthoringCommandContext& Context)
 {
@@ -96,6 +97,25 @@ TResult<void> FAssetFolders::CheckIsFolder(FStringView Folder, const FAuthoringC
     if (!FFileSystem::IsDirectory(Path))
     {
         return MakeError("There is no folder Content/{}.", Folder);
+    }
+
+    // The first folder may be named by a scene or prefab, whose entities go only with it
+    const int32 Slash = Folder.Find("/");
+    const TOptional<FAssetId> Id = FAssetId::Parse(Slash == IndexNone ? Folder : Folder.Left(Slash));
+    const FAssetEntry* const Owner = Id.IsSet() ? Context.Assets->FindAsset(*Id) : nullptr;
+    const FString Owned = Owner != nullptr ? FPath::Normalize(FAssetFiles::GetOwnFolder(*Owner, Context)) : FString();
+    if (Owned.IsEmpty())
+    {
+        return {};
+    }
+
+    // Other folders in there are the project's own
+    const FString Entities = FString::Format("{}/{}/", Owned, FScene::EntitiesFolder);
+    if (Path.Equals(Owned, ECaseSensitivity::Insensitive)
+        || FString::Format("{}/", Path).StartsWith(Entities, ECaseSensitivity::Insensitive))
+    {
+        return MakeError("Content/{} holds the entities of {}: move or delete that asset instead.", Folder,
+            Context.Assets->GetDisplayPath(*Owner));
     }
     return {};
 }

@@ -224,6 +224,23 @@ TEST_CASE("A folder moves, and is deleted and brought back, with everything in i
     CHECK(Project.Run("folder.delete Content").IsError());
 }
 
+TEST_CASE("The folder with the entities of a prefab moves and goes only with the prefab, and other folders in it are free")
+{
+    MAuthoringTestProject Project;
+    const FString Own = Project.RockId.ToString();
+    const FString Entities = MAuthoringTestProject::GetEntities(Project.GetPrefabFile("Rock"));
+    const FAssetId Id = WriteData(Project, FString::Format("{}/Data/Speeds.asset", Own));
+    const TResult<FCommandResult> Deleted = Project.Run(FString::Format("folder.delete {}", Own));
+    REQUIRE(Deleted.IsError());
+    CHECK(Deleted.GetError().Message.Contains("Content/Prefabs/Rock"));
+    CHECK(Project.Run(FString::Format("folder.delete {}/__Entities__", Own)).IsError());
+    CHECK(Project.Run(FString::Format("folder.move {} --to=Stone", Own.ToUpper())).IsError());
+    CHECK(FFileSystem::ListFiles(Entities, false).GetValue().Num() == 2);
+
+    REQUIRE(Project.Run(FString::Format("folder.move {}/Data --to=Data", Own)).IsOk());
+    CHECK(GetPlace(Project, Id) == "Data/Speeds.asset");
+}
+
 TEST_CASE("A prefab that is open stays where it is, also inside a folder that moves")
 {
     MAuthoringTestProject Project;

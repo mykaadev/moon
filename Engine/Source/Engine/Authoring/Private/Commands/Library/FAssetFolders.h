@@ -26,7 +26,7 @@ private: // Functions
     [[nodiscard]] static TResult<FString> GetFolder(
         const MCommandArguments& Arguments, FStringView Input, const FAuthoringCommandContext& Context);
 
-    /** Fails when the folder Folder in Content is not there, or is the folder of a scene or a prefab */
+    /** Fails when the folder Folder in Content is not there, or holds the entities of a scene or a prefab */
     [[nodiscard]] static TResult<void> CheckIsFolder(FStringView Folder, const FAuthoringCommandContext& Context);
 
     /** The project's assets in the folder Folder of Content and under it */
