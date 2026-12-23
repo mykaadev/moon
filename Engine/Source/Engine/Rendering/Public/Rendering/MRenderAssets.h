@@ -22,8 +22,8 @@ public: // Functions
     /** The texture of the image asset Id, loaded now if it is not loaded yet */
     [[nodiscard]] TResult<TSharedPtr<class MTexture>> LoadTexture(FAssetId Id);
 
-    /** Starts loading texture Id on a worker, unless loaded, loading or failed; one made in code is ready at once */
-    void RequestTexture(FAssetId Id);
+    /** Starts loading texture Id on a worker, unless loaded, loading or failed; one made in code is ready at once. True while it loads */
+    bool RequestTexture(FAssetId Id);
 
     /** The texture Id when it is loaded, else null */
     [[nodiscard]] TSharedPtr<class MTexture> FindTexture(FAssetId Id) const;

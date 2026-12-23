@@ -11,24 +11,27 @@ class FAssetThumbnails final
 public: // Functions
     FAssetThumbnails() = delete;
 
-    /** The picture of Entry, loading what it needs once */
+    /** The picture of Entry; the icon of its type while workers read what it needs */
     [[nodiscard]] static FAssetThumbnailView Describe(class MEditor& Editor, const struct FAssetEntry& Entry);
 
-    /** The texture of the asset Id, loaded once; null when it cannot load */
+    /** The texture of the asset Id, loaded now the first time; null when it cannot load */
     [[nodiscard]] static TSharedPtr<class MTexture> FindPicture(class MEditor& Editor, FAssetId Id);
 
     /** The sound of the asset Id, loaded once; null when it cannot be read */
     [[nodiscard]] static TSharedPtr<class MSound> FindSound(class MEditor& Editor, FAssetId Id);
 
-    /** Forgets the sounds whose files changed, so they are read again */
+    /** Forgets the sounds, and the textures that could not load, whose files changed, so they are read again */
     static void ForgetChanged(class MEditor& Editor);
 
 private:
+    /** The texture of the asset Id once a worker read it, which this asks for; null until then, and when it cannot load */
+    [[nodiscard]] static TSharedPtr<class MTexture> RequestPicture(class MEditor& Editor, FAssetId Id);
+
     /** Shows the flipbook Entry's frame of now in View: its sheet, and the frame's part of it */
     static void ShowFlipbook(class MEditor& Editor, const struct FAssetEntry& Entry, FAssetThumbnailView& View);
 
-    /** Shows the prefab Entry's sprites in View, as the prefab places them, fitted into a square */
-    static void ShowPrefab(class MEditor& Editor, const struct FAssetEntry& Entry, FAssetThumbnailView& View);
+    /** Shows the prefab Entry's sprites in View, as the prefab places them, fitted into a square, once all are read; false when it has none to show */
+    [[nodiscard]] static bool ShowPrefab(class MEditor& Editor, const struct FAssetEntry& Entry, FAssetThumbnailView& View);
 
     /** Shows the picture of the mesh or prefab Entry drawn in View, asking for it until drawn */
     static void ShowDrawn(class MEditor& Editor, const struct FAssetEntry& Entry, bool bPrefab, FAssetThumbnailView& View);

@@ -112,19 +112,22 @@ TEST_CASE("A synchronous texture load joins a pending request")
     MRenderAssets Assets;
     Assets.Initialize(Session);
 
-    Assets.RequestTexture(Id);
+    CHECK(Assets.RequestTexture(Id));
+    CHECK(Assets.RequestTexture(Id));
     const TResult<TSharedPtr<MTexture>> Loaded = Assets.LoadTexture(Id);
     REQUIRE(Loaded.IsOk());
     Assets.OnFrame(0.0f);
     CHECK(Assets.FindTexture(Id) == Loaded.GetValue());
+    CHECK_FALSE(Assets.RequestTexture(Id));
     const TResult<TSharedPtr<MTexture>> Again = Assets.LoadTexture(Id);
     REQUIRE(Again.IsOk());
     CHECK(Again.GetValue() == Loaded.GetValue());
 
-    Assets.RequestTexture(BrokenId);
+    CHECK(Assets.RequestTexture(BrokenId));
     const TResult<TSharedPtr<MTexture>> Failed = Assets.LoadTexture(BrokenId);
     REQUIRE(Failed.IsError());
     CHECK_FALSE(Failed.GetError().Message.IsEmpty());
+    CHECK_FALSE(Assets.RequestTexture(BrokenId));
 
 #if !ENGINE_BUILD_SHIPPING
     Registry.GetValue()->WatchFiles();
@@ -147,6 +150,13 @@ TEST_CASE("A synchronous texture load joins a pending request")
     REQUIRE(Changed(PendingId));
     CHECK_FALSE(Assets.FindTexture(PendingId).IsValid());
     CHECK(Assets.LoadTexture(PendingId).IsError());
+
+    // One that failed is asked for again once its file is good
+    REQUIRE(FAssetFile::SaveData(FPath::Combine(Directory, "Broken.asset"), PngData).IsOk());
+    REQUIRE(Changed(BrokenId));
+    CHECK(Assets.RequestTexture(BrokenId));
+    Assets.OnFrame(0.0f);
+    CHECK(Assets.FindTexture(BrokenId).IsValid());
 
     const FString PixelAsset = FPath::Combine(Directory, "Pixel.asset");
     const FString Whole = *FFileSystem::ReadTextFile(PixelAsset);

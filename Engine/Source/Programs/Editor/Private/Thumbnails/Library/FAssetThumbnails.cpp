@@ -33,7 +33,7 @@ FAssetThumbnailView FAssetThumbnails::Describe(MEditor& Editor, const FAssetEntr
     View.Icon = Type != nullptr ? Type->Icon : EUIIcon::File;
     if (Entry.Type == FAssetsAssetTypes::Texture)
     {
-        if (const TSharedPtr<MTexture> Picture = FindPicture(Editor, Entry.Id); Picture.IsValid())
+        if (const TSharedPtr<MTexture> Picture = RequestPicture(Editor, Entry.Id); Picture.IsValid())
         {
             View.PictureId = Picture->GetUITextureId();
             View.PictureSize = Picture->GetSize();
@@ -60,8 +60,7 @@ FAssetThumbnailView FAssetThumbnails::Describe(MEditor& Editor, const FAssetEntr
     else if (Entry.Type == FWorldAssetTypes::Prefab)
     {
         // Sprites lay out flat; a prefab without them is drawn from its meshes, if it has any
-        ShowPrefab(Editor, Entry, View);
-        if (View.Parts.IsEmpty())
+        if (!ShowPrefab(Editor, Entry, View))
         {
             ShowDrawn(Editor, Entry, true, View);
         }
@@ -79,6 +78,17 @@ FAssetThumbnailView FAssetThumbnails::Describe(MEditor& Editor, const FAssetEntr
         }
     }
     return View;
+}
+
+TSharedPtr<MTexture> FAssetThumbnails::RequestPicture(MEditor& Editor, FAssetId Id)
+{
+    if (!Id.IsValid())
+    {
+        return nullptr;
+    }
+    MRenderAssets& Assets = Editor.GetApplication().GetSubsystem<MRenderAssets>();
+    Assets.RequestTexture(Id);
+    return Assets.FindTexture(Id);
 }
 
 TSharedPtr<MTexture> FAssetThumbnails::FindPicture(MEditor& Editor, FAssetId Id)
@@ -112,13 +122,19 @@ void FAssetThumbnails::ForgetChanged(MEditor& Editor)
     {
         Data.Sounds.Remove(Id);
         Data.Waveforms.Remove(Id);
+
+        // A texture that loaded takes the new picture by itself
+        if (const TSharedPtr<MTexture>* const Found = Data.Pictures.Find(Id); Found != nullptr && !Found->IsValid())
+        {
+            Data.Pictures.Remove(Id);
+        }
     }
 }
 
 void FAssetThumbnails::ShowFlipbook(MEditor& Editor, const FAssetEntry& Entry, FAssetThumbnailView& View)
 {
     const FFlipbook* const Flipbook = Editor.GetApplication().GetSubsystem<MFlipbookLibrary>().FindFlipbook(Entry.Id);
-    const TSharedPtr<MTexture> Sheet = Flipbook != nullptr ? FindPicture(Editor, Flipbook->Texture) : TSharedPtr<MTexture>();
+    const TSharedPtr<MTexture> Sheet = Flipbook != nullptr ? RequestPicture(Editor, Flipbook->Texture) : TSharedPtr<MTexture>();
     if (!Sheet.IsValid())
     {
         return;
@@ -139,7 +155,7 @@ void FAssetThumbnails::ShowFlipbook(MEditor& Editor, const FAssetEntry& Entry, F
     View.PictureUvMax = FVector2((Piece->Position.X + Piece->Size.X) / SheetSize.X, (Piece->Position.Y + Piece->Size.Y) / SheetSize.Y);
 }
 
-void FAssetThumbnails::ShowPrefab(MEditor& Editor, const FAssetEntry& Entry, FAssetThumbnailView& View)
+bool FAssetThumbnails::ShowPrefab(MEditor& Editor, const FAssetEntry& Entry, FAssetThumbnailView& View)
 {
     MPrefabLibrary& Prefabs = Editor.GetApplication().GetSubsystem<MPrefabLibrary>();
     if (MWorld* const World = Prefabs.GetWorld(Entry.Id))
@@ -151,6 +167,8 @@ void FAssetThumbnails::ShowPrefab(MEditor& Editor, const FAssetEntry& Entry, FAs
     FVector2 Low = FVector2(FMath::MaxFloat, FMath::MaxFloat);
     FVector2 High = FVector2(-FMath::MaxFloat, -FMath::MaxFloat);
     TArray<FAssetPicturePart> Parts;
+    bool bLoading = false;
+    MRenderAssets& Assets = Editor.GetApplication().GetSubsystem<MRenderAssets>();
     const TArray<FString> Paths = Prefabs.GetPaths(Entry.Id);
     const bool bAnyShown = Paths.ContainsByPredicate([&Prefabs, &Entry](const FString& Path)
     {
@@ -162,10 +180,12 @@ void FAssetThumbnails::ShowPrefab(MEditor& Editor, const FAssetEntry& Entry, FAs
         const MEntity Member = Prefabs.FindPath(Entry.Id, Path);
         const FSpriteComponent* const Sprite = Member.IsValid() ? Member.FindComponent<FSpriteComponent>() : nullptr;
         const FTransformComponent* const Transform = Member.IsValid() ? Member.FindComponent<FTransformComponent>() : nullptr;
-        const TSharedPtr<MTexture> Picture =
-            Sprite != nullptr && (Sprite->bVisible || !bAnyShown) && Transform != nullptr
-            ? FindPicture(Editor, Sprite->Texture)
-            : TSharedPtr<MTexture>();
+        if (Sprite == nullptr || (!Sprite->bVisible && bAnyShown) || Transform == nullptr || !Sprite->Texture.IsValid())
+        {
+            continue;
+        }
+        bLoading = Assets.RequestTexture(Sprite->Texture) || bLoading;
+        const TSharedPtr<MTexture> Picture = Assets.FindTexture(Sprite->Texture);
         if (!Picture.IsValid())
         {
             continue;
@@ -190,9 +210,9 @@ void FAssetThumbnails::ShowPrefab(MEditor& Editor, const FAssetEntry& Entry, FAs
         High = FVector2(FMath::Max(High.X, Part.Max.X), FMath::Max(High.Y, Part.Max.Y));
         Parts.Add(Part);
     }
-    if (Parts.IsEmpty())
+    if (Parts.IsEmpty() || bLoading)
     {
-        return;
+        return bLoading;
     }
 
     // From the plane to the picture's box, from 0 to 1, keeping the prefab's shape
@@ -204,6 +224,7 @@ void FAssetThumbnails::ShowPrefab(MEditor& Editor, const FAssetEntry& Entry, FAs
         Part.Max = (Part.Max - Low + Offset) * (1.0f / Span);
     }
     View.Parts = MoveTemp(Parts);
+    return true;
 }
 
 void FAssetThumbnails::ShowDrawn(MEditor& Editor, const FAssetEntry& Entry, bool bPrefab, FAssetThumbnailView& View)

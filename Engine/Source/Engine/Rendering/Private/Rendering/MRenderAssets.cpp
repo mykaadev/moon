@@ -104,28 +104,33 @@ TResult<TSharedPtr<MTexture>> MRenderAssets::LoadTexture(FAssetId Id)
     return Texture;
 }
 
-void MRenderAssets::RequestTexture(FAssetId Id)
+bool MRenderAssets::RequestTexture(FAssetId Id)
 {
     if (FindTexture(Id).IsValid() || FailedTextures.Contains(Id))
     {
-        return;
+        return false;
     }
     if (PendingTextures.ContainsByPredicate([Id](const FPendingTexture& Pending)
     {
         return Pending.Id == Id && Pending.Use == ETextureUse::Sprite;
-    }) || TakeCodeImage(Id, ETextureUse::Sprite))
+    }))
     {
-        return;
+        return true;
+    }
+    if (TakeCodeImage(Id, ETextureUse::Sprite))
+    {
+        return false;
     }
     const TResult<FString> SourcePath = Registry->FindFile(Id, FAssetsAssetTypes::Texture);
     if (SourcePath.IsError())
     {
         FLog::Error(LogRenderAssets, "A texture cannot be loaded: {}", SourcePath.GetError().Message);
         FailedTextures.Add(Id);
-        return;
+        return false;
     }
 
     StartDecode(Id, SourcePath.GetValue(), ETextureUse::Sprite, false);
+    return true;
 }
 
 void MRenderAssets::StartDecode(FAssetId Id, FStringView Path, ETextureUse Use, bool bReload)
