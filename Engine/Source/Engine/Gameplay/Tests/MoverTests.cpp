@@ -60,6 +60,23 @@ TEST_CASE("Gameplay - a mover that does not loop goes where code sends it, and t
     CHECK(MGameplayTest::GetLocation(Door).X == doctest::Approx(200.0f));
 }
 
+TEST_CASE("Gameplay - a mover goes where code sent it before its first step")
+{
+    const MGameplayTest Test;
+    MMover& Door = Test.Make("Door", {}).AddBehavior<MMover>();
+    MGameplayTest::Set(Door, "TravelTime = 1.0\nEndOffset = [200, 0, 0]\nbLoops = false");
+    MMover& Gate = Test.Make("Gate", {}).AddBehavior<MMover>();
+    MGameplayTest::Set(Gate, "TravelTime = 1.0\nEndOffset = [200, 0, 0]\nbLoops = false\nStartProgress = 1.0");
+    Door.GoToEnd();
+    Gate.GoToStart();
+    Test.Step(30);
+    CHECK(MGameplayTest::GetLocation(Door).X == doctest::Approx(100.0f).epsilon(0.01));
+    CHECK(MGameplayTest::GetLocation(Gate).X == doctest::Approx(100.0f).epsilon(0.01));
+    Test.Step(60);
+    CHECK(MGameplayTest::GetLocation(Door).X == doctest::Approx(200.0f));
+    CHECK(MGameplayTest::GetLocation(Gate).X == doctest::Approx(0.0f));
+}
+
 TEST_CASE("Gameplay - a lift of two boxes carries a crate up, and turns it along while it spins")
 {
     const MGameplayTest Test;

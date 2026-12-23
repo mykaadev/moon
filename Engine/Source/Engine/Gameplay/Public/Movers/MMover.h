@@ -59,4 +59,7 @@ private: // Variables
 
     /** How long it still waits, in seconds; below 0 when it is late for the way back */
     float WaitLeft = 0.0f;
+
+    /** True once code sent it somewhere, which its start then keeps */
+    bool bSent = false;
 };

@@ -10,9 +10,14 @@ void MMover::OnStart()
     FTransformComponent& Transform = GetEntity().EditComponent<FTransformComponent>();
     Start = Transform.Local.Location;
     Progress = StartProgress;
-    Goal = Progress < 1.0f ? 1.0f : 0.0f;
-    Goal = bLoops ? Goal : Progress;
-    WaitLeft = Progress <= 0.0f || Progress >= 1.0f ? WaitTime : 0.0f;
+
+    // Code may have sent it before its first step, such as a door that a script opens as the level starts
+    if (!bSent)
+    {
+        Goal = Progress < 1.0f ? 1.0f : 0.0f;
+        Goal = bLoops ? Goal : Progress;
+        WaitLeft = Progress <= 0.0f || Progress >= 1.0f ? WaitTime : 0.0f;
+    }
     Transform.Local.Location = ComputeLocation();
     Transform.bTeleport = true;
 }
@@ -51,6 +56,7 @@ void MMover::GoTo(float InGoal)
 {
     Goal = InGoal;
     WaitLeft = 0.0f;
+    bSent = true;
 }
 
 FVector MMover::ComputeLocation() const
