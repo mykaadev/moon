@@ -106,6 +106,12 @@ TEST_CASE("Seeds mix names and places into numbers that look random, and weighte
     CHECK(FSeed::Hash(1, 2, 3) != FSeed::Hash(1, 3, 2));
     CHECK(FSeed::Hash(1, 2, 3, 4) != FSeed::Hash(1, 2, 3, 5));
 
+    // The numbers never change, as every world made from a seed would change with them
+    CHECK(FSeed::Combine(1, "Rivers") == 0x32567F40B5EFAC6Full);
+    CHECK(FSeed::Combine(1, 2) == 0xF893A2EEFB32555Eull);
+    CHECK(FSeed::Hash(1, -2, 3) == 0xE402455AB239F644ull);
+    CHECK(FSeed::Hash(1, -2, 3, -4) == 0xACBD01F27DFC4C31ull);
+
     const float Weights[] = {1.0f, 0.0f, 3.0f};
     int32 Counts[3] = {0, 0, 0};
     for (int32 Index = 0; Index < 4000; ++Index)
