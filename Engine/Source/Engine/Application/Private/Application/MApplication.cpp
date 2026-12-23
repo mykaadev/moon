@@ -277,12 +277,12 @@ void MApplication::SetUserSetting(FStringView Name, FStringView Value)
 
 TResult<void> MApplication::SetSetting(FStringView Name, FStringView Value, ESettingLayer Layer)
 {
-    return FApplicationSettings::SetSetting(Settings, Name, Value, Layer);
+    return Settings.SetAndSave(Name, Value, Layer);
 }
 
 TResult<void> MApplication::ResetSetting(FStringView Name, ESettingLayer Layer)
 {
-    return FApplicationSettings::ResetSetting(Settings, Name, Layer);
+    return Settings.ResetAndSave(Name, Layer);
 }
 
 TResult<int32> MApplication::LoadScene(FAssetId Scene)

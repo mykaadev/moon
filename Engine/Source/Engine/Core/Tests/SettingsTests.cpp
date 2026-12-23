@@ -182,6 +182,36 @@ TEST_CASE("A settings file goes away with its last value")
     CHECK(Settings.SaveFile(ESettingLayer::Project).IsOk());
 }
 
+TEST_CASE("Setting and saving a value writes its layer's file, and a run without that file keeps the value")
+{
+    const MTemporaryDirectory Directory;
+    const FString File = FPath::Combine(Directory.GetPath(), "User.ini");
+    MSettings Settings;
+    FSettingDesc Desc;
+    Desc.Name = "ui.Scale";
+    const TSetting<float> Scale = Settings.Register<float>(Desc, 1.0f);
+    CHECK(Settings.SetAndSave("ui.Scale", "1.5", ESettingLayer::User).IsOk());
+    CHECK(Scale.Get() == 1.5f);
+    CHECK(Settings.ResetAndSave("ui.Scale", ESettingLayer::User).IsOk());
+    CHECK(Scale.Get() == 1.0f);
+
+    REQUIRE(Settings.LoadFile(ESettingLayer::User, File).IsOk());
+    REQUIRE(Settings.SetAndSave("ui.Scale", "2", ESettingLayer::User).IsOk());
+    const TResult<FString> Text = FFileSystem::ReadTextFile(File);
+    REQUIRE(Text.IsOk());
+    CHECK(Text->Contains("[ui]\nScale = 2.0\n"));
+
+    // A value that is refused changes nothing
+    CHECK(Settings.SetAndSave("ui.Scale", "big", ESettingLayer::User).IsError());
+    CHECK(Scale.Get() == 2.0f);
+    REQUIRE(Settings.ResetAndSave("ui.Scale", ESettingLayer::User).IsOk());
+    CHECK_FALSE(FFileSystem::Exists(File));
+
+    // A file that cannot be written is an error: here a folder has its name
+    REQUIRE(FFileSystem::CreateDirectories(FPath::Combine(File, "Folder")).IsOk());
+    CHECK(Settings.SetAndSave("ui.Scale", "3", ESettingLayer::User).IsError());
+}
+
 TEST_CASE("A setting's info tells what each layer holds")
 {
     MSettings Settings;

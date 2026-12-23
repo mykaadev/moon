@@ -214,6 +214,20 @@ void MSettings::ResetValue(FStringView Name, ESettingLayer Layer)
     }
 }
 
+TResult<void> MSettings::SetAndSave(FStringView Name, FStringView Text, ESettingLayer Layer)
+{
+    ENGINE_RETURN_IF_ERROR(SetValue(Name, Text, Layer));
+
+    // Automated runs have no user file, and keep the change for this run only
+    return GetFile(Layer).IsEmpty() ? TResult<void>() : SaveFile(Layer);
+}
+
+TResult<void> MSettings::ResetAndSave(FStringView Name, ESettingLayer Layer)
+{
+    ResetValue(Name, Layer);
+    return GetFile(Layer).IsEmpty() ? TResult<void>() : SaveFile(Layer);
+}
+
 void MSettings::MoveValues(ESettingLayer From, ESettingLayer To)
 {
     TMap<FString, FLayerValue>& Source = Layers[static_cast<int32>(From)];

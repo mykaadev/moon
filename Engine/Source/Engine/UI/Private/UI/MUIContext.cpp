@@ -182,7 +182,11 @@ void MUIContext::SetStyle(const FUIStyle& InStyle)
 
 void MUIContext::SetScale(float Scale)
 {
-    SetUserValue("ui.Scale", FString::Format("{}", FMath::Clamp(Scale, FUIStyles::MinScale, FUIStyles::MaxScale)));
+    const FString Value = FString::Format("{}", FMath::Clamp(Scale, FUIStyles::MinScale, FUIStyles::MaxScale));
+    if (const TResult<void> Set = Settings->SetAndSave("ui.Scale", Value, ESettingLayer::User); Set.IsError())
+    {
+        Notify(EUINotify::Error, Set.GetError().Message);
+    }
 }
 
 void MUIContext::RegisterSettings()
@@ -270,25 +274,6 @@ FString MUIContext::GetUserColorsFile() const
 {
     const FString& UserFile = Settings->GetFile(ESettingLayer::User);
     return UserFile.IsEmpty() ? FString() : FPath::Combine(FPath::GetDirectory(UserFile), "Colors.ini");
-}
-
-void MUIContext::SetUserValue(FStringView Name, FStringView Value)
-{
-    if (const TResult<void> Set = Settings->SetValue(Name, Value, ESettingLayer::User); Set.IsError())
-    {
-        Notify(EUINotify::Error, Set.GetError().Message);
-        return;
-    }
-
-    // Automated runs have no user file, and keep the change for this run only
-    if (Settings->GetFile(ESettingLayer::User).IsEmpty())
-    {
-        return;
-    }
-    if (const TResult<void> Saved = Settings->SaveFile(ESettingLayer::User); Saved.IsError())
-    {
-        Notify(EUINotify::Error, Saved.GetError().Message);
-    }
 }
 
 void MUIContext::SetDisplayScale(float InDisplayScale)

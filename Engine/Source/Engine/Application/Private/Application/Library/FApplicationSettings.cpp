@@ -58,28 +58,6 @@ void FApplicationSettings::LoadLayouts(const FApplicationDesc& Desc, MUIContext&
     }
 }
 
-TResult<void> FApplicationSettings::SetSetting(MSettings& Settings, FStringView Name, FStringView Value, ESettingLayer Layer)
-{
-    ENGINE_RETURN_IF_ERROR(Settings.SetValue(Name, Value, Layer));
-
-    // Automated runs have no user file, and keep the change for this run only
-    if (Settings.GetFile(Layer).IsEmpty())
-    {
-        return {};
-    }
-    return Settings.SaveFile(Layer);
-}
-
-TResult<void> FApplicationSettings::ResetSetting(MSettings& Settings, FStringView Name, ESettingLayer Layer)
-{
-    Settings.ResetValue(Name, Layer);
-    if (Settings.GetFile(Layer).IsEmpty())
-    {
-        return {};
-    }
-    return Settings.SaveFile(Layer);
-}
-
 TResult<FString> FApplicationSettings::GetUserFile(const FApplicationDesc& Desc, FStringView Folder)
 {
     const TResult<FString> UserData = FPlatformPaths::GetUserDataDirectory("Engine");

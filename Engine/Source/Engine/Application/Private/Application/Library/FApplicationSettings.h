@@ -2,7 +2,6 @@
 
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
-#include "Settings/SettingsTypes.h"
 
 // Reads an application's settings from all its sources
 class FApplicationSettings final
@@ -18,12 +17,6 @@ public: // Functions
 
     /** Loads the user's panel layouts unless the run is automated */
     static void LoadLayouts(const struct FApplicationDesc& Desc, class MUIContext& UI);
-
-    /** Sets Name to Value in Layer of Settings and saves the layer's file, when the run has one */
-    [[nodiscard]] static TResult<void> SetSetting(class MSettings& Settings, FStringView Name, FStringView Value, ESettingLayer Layer);
-
-    /** Takes Name's value out of Layer of Settings and saves the layer's file, when the run has one */
-    [[nodiscard]] static TResult<void> ResetSetting(class MSettings& Settings, FStringView Name, ESettingLayer Layer);
 
     /** Finds the struct whose table the game settings file holds */
     [[nodiscard]] static TResult<const struct FStructInfo*> FindGameSettingsStruct(const class MAssetRegistry& Registry, const class MComponentRegistry& Types, FAssetId GameSettings);

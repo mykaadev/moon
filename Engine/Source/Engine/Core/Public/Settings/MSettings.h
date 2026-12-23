@@ -98,6 +98,12 @@ public: // Functions
     /** Removes the value of Name from Layer, so the layers below decide again */
     void ResetValue(FStringView Name, ESettingLayer Layer);
 
+    /** Does SetValue, then saves Layer's file; a run without that file keeps the value until it ends */
+    [[nodiscard]] TResult<void> SetAndSave(FStringView Name, FStringView Text, ESettingLayer Layer);
+
+    /** Does ResetValue, then saves Layer's file, when the run has one */
+    [[nodiscard]] TResult<void> ResetAndSave(FStringView Name, ESettingLayer Layer);
+
     /** Moves every value of From into To, for example to keep the console's changes in the user's file */
     void MoveValues(ESettingLayer From, ESettingLayer To);
 

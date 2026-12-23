@@ -223,9 +223,6 @@ private: // Functions
     /** The file of the user's colors, beside the user's settings; empty for runs without one */
     [[nodiscard]] FString GetUserColorsFile() const;
 
-    /** Sets the user's value of the setting Name, and saves the user's settings file when there is one */
-    void SetUserValue(FStringView Name, FStringView Value);
-
     /** Writes the style, at the current scale, into the ImGui style */
     void ApplyStyle();
 
