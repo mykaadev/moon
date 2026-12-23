@@ -371,7 +371,6 @@ TResult<MEntity> MPrefabLibrary::Instantiate(MWorld& World, FAssetId Prefab, MEn
     {
         (void)Root.SetParent(Parent);
     }
-    World.RefreshTransforms();
     return Root;
 }
 

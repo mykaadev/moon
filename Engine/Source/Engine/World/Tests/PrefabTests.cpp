@@ -119,6 +119,29 @@ TEST_CASE("A prefab instance has new ids, links to the prefab, and keeps its chi
     CHECK(MPrefabLibrary::GetInstanceEntities(*Same)[1].GetId() == Crystal.GetId());
 }
 
+TEST_CASE("A new instance is drawn where its spawner puts it, and what moved in the last step is still drawn on its way")
+{
+    FPrefabTestContent Test;
+    const TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Runner = World->CreateEntity("Runner");
+    Runner.AddComponent<FTransformComponent>();
+    World->FixedUpdate(0.1f);
+    Runner.EditComponent<FTransformComponent>().Local.Location = FVector(10.0f, 0.0f, 0.0f);
+    World->FixedUpdate(0.1f);
+
+    // Spawned after the step, as from a game's OnUpdate, and placed at once
+    const FVector Place(500.0f, 0.0f, 100.0f);
+    const MEntity Rock = *Test.Library->Instantiate(*World, Test.PrefabId);
+    Rock.EditComponent<FTransformComponent>().Local.Location = Place;
+    World->Update(0.1f, 0.5f);
+    const MEntity Crystal = MPrefabLibrary::GetInstanceEntities(Rock)[1];
+    CHECK(Rock.GetComponent<FTransformComponent>().World.Location == Place);
+    CHECK(Rock.ComputeDrawnTransform().Location == Place);
+    CHECK(Crystal.ComputeDrawnTransform().Location == Place);
+    CHECK(Runner.GetComponent<FTransformComponent>().PreviousWorld.Location == FVector::Zero());
+    CHECK(Runner.ComputeDrawnTransform().Location == FVector(5.0f, 0.0f, 0.0f));
+}
+
 TEST_CASE("A scene saves only an instance's differences, and a prefab change reaches the values it did not change")
 {
     FPrefabTestContent Test;

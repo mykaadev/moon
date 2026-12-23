@@ -144,6 +144,9 @@ MEntity FAssetPlacement::BuildPreview(MEditor& Editor, const FAssetEntry& Entry,
         return {};
     }
     const TResult<MEntity> Instance = Editor.GetApplication().GetSubsystem<MPrefabLibrary>().Instantiate(World, Entry.Id);
+
+    // No update runs in the preview's world
+    World.RefreshTransforms();
     return Instance.IsOk() ? Instance.GetValue() : MEntity();
 }
 

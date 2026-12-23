@@ -48,7 +48,7 @@ public: // Functions
     /** True when Prefab is a scene placed as an instance, whose root is made, not read */
     [[nodiscard]] bool IsScene(FAssetId Prefab) const;
 
-    /** Makes an instance of Prefab in World with RootId or a new id, under Parent when given */
+    /** Makes an instance of Prefab in World with RootId or a new id, under Parent when given; the next update finds its places */
     TResult<MEntity> Instantiate(MWorld& World, FAssetId Prefab, MEntity Parent = {}, FEntityId RootId = {});
 
     /** Forgets every prefab read so far, so the next use reads their files again */
