@@ -92,6 +92,10 @@ struct FWidgetTree final
     MPROPERTY(EditAnywhere, ClampMin(1.0f), Tooltip("How many units high the screen is, at every resolution"))
     float Height = 720.0f;
 
+    /** The category of its words in the language files, as FWidgetTrees::GetCategory gives it */
+    MPROPERTY(EditAnywhere, Tooltip("The category of its words in the language files, such as Menu.Pause. Empty is the name of this file"))
+    FString Category;
+
     /** The widgets, each parent before its children */
     TArray<FWidgetNode> Nodes;
 

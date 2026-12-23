@@ -1,0 +1,113 @@
+#include "Assets/Library/FAssetFile.h"
+#include "Assets/MAssetRegistry.h"
+#include "Assets/MAssetTypes.h"
+#include "FileSystem/Library/FFileSystem.h"
+#include "FileSystem/Library/FPath.h"
+#include "GameUI/Library/FWidgetFile.h"
+#include "GameUI/Library/FWidgetLayout.h"
+#include "GameUI/Library/FWidgetPaths.h"
+#include "GameUI/Library/FWidgetTrees.h"
+#include "GameUI/MWidgetTypes.h"
+#include "GameUI/MWidgetWords.h"
+#include "Localization/Data/FTextSettings.h"
+#include "Localization/FLocalizationAssetTypes.h"
+#include "Localization/MLocalization.h"
+#include "Settings/MSettings.h"
+#include "World/MSession.h"
+
+#include <doctest/doctest.h>
+
+static constexpr FStringView Hud = "[Widget]\n\n"
+                                   "[[Node]]\nName = \"Play\"\nType = \"Button\"\nText = \"PLAY\"\n\n"
+                                   "[[Node]]\nName = \"Coins\"\nType = \"Text\"\nText = \"{Coins} {Coins|one:coin|other:coins}\"\n\n"
+                                   "[[Node]]\nName = \"Hint\"\nType = \"Text\"\nText = \"{Hint}\"\n";
+
+TEST_CASE("Widgets show the language of the player, and their file keeps the source texts")
+{
+    // A game with a French file for the screen Hud and for one text of its code
+    const FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonWidgetWordsTest-{}", FGuid::NewGuid()));
+    REQUIRE(FFileSystem::CreateDirectories(Directory).IsOk());
+    const auto MakeEntry = [](FStringView Id, FStringView Text)
+    {
+        return FString::Format("\n[Texts.\"{}\"]\nText = \"{}\"\n", Id, Text);
+    };
+    const FString French = FString("[Language]\nCode = \"fr\"\n") + MakeEntry(FText::MakeId("Hud", "PLAY"), "JOUER")
+        + MakeEntry(FText::MakeId("Hud", "{Coins} {Coins|one:coin|other:coins}"), "{Coins} {Coins|one:pièce|other:pièces}")
+        + MakeEntry("Hints.Jump", "Appuyez sur {Key}");
+    REQUIRE(FAssetFile::Create(FAssetFile::GetPath(Directory, "French"), "Language", French).IsOk());
+    MAssetTypes AssetTypes;
+    FLocalizationAssetTypes::Register(AssetTypes);
+    const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create(Directory, AssetTypes).StealValue();
+    MSettings Settings;
+    (void)Settings.Register<FTextSettings>();
+    REQUIRE(Settings.SetValue("text.Language", "en", ESettingLayer::Console).IsOk());
+    MSession Session;
+    Session.Seed(*Registry);
+    Session.Seed(Settings);
+    const MLocalization& Localization = Session.AddSubsystem<MLocalization>(EFramePhase::BeforeRender);
+    Session.Start();
+
+    const MWidgetTypes Types;
+    FWidgetTree Tree = *FWidgetFile::ParseTree(Hud, "Hud.widget", Types);
+    MWidgetWords Words;
+    const auto Show = [&Tree, &Words, &Localization](FStringView Path)
+    {
+        FWidgetBindings Bindings;
+        Bindings.Texts.Add("Coins", "0");
+        Bindings.LocalizedTexts.Add("Hint", MTEXT("Hints.Jump", "Press {Key}").With("Key", "Space"));
+        Words.Translate(Tree, Path, Localization);
+        Words.AddLocalizedTexts(Bindings, Localization);
+        Words.Fill(Bindings);
+        return Words.GetShown(0) + ", " + Words.GetShown(1) + ", " + Words.GetShown(2);
+    };
+    CHECK(Show("Content/UI/Hud.asset") == "PLAY, 0 coins, Press Space");
+
+    // What is on the screen changes with the language, and the tree does not
+    REQUIRE(Settings.SetValue("text.Language", "fr", ESettingLayer::Console).IsOk());
+    CHECK(Show("Content/UI/Hud.asset") == "JOUER, 0 pièce, Appuyez sur Space");
+    CHECK(FWidgetFile::WriteTree(Tree) == Hud);
+
+    // A tool that draws the screen sees the texts of the file, and the game draws its language after it
+    Words.TakeSource(Tree, Localization);
+    Words.Fill(FWidgetBindings());
+    CHECK(Words.GetShown(0) == "PLAY");
+    CHECK(Show("Content/UI/Hud.asset").StartsWith("JOUER"));
+
+    // A changed text has no translation yet
+    Tree.Nodes[0].Text = "START";
+    CHECK(Show("Content/UI/Hud.asset").StartsWith("START"));
+    Tree.Nodes[0].Text = "PLAY";
+    CHECK(Show("Content/UI/Hud.asset").StartsWith("JOUER"));
+
+    // Languages find a text by its category too, which the file gives or its name
+    Tree.Category = "Menu.Pause";
+    CHECK(Show("Content/UI/Hud.asset").StartsWith("PLAY"));
+    Tree.Category = "Hud";
+    CHECK(Show("Content/UI/Info.asset").StartsWith("JOUER"));
+    Tree.Category.Clear();
+    CHECK(Show("Content/UI/Info.asset").StartsWith("PLAY"));
+    Session.Stop();
+    (void)FFileSystem::DeleteDirectoryRecursively(Directory);
+}
+
+TEST_CASE("The words of a screen have the category that it gives, or the name of its file")
+{
+    const MWidgetTypes Types;
+    CHECK(FWidgetTrees::GetCategory(*FWidgetFile::ParseTree(Hud, "Hud.widget", Types), "C:/Game/Content/UI/Hud.asset") == "Hud");
+    const FWidgetTree Pause = *FWidgetFile::ParseTree("[Widget]\nCategory = \"Menu.Pause\"\n", "Pause.widget", Types);
+    CHECK(FWidgetTrees::GetCategory(Pause, "C:/Game/Content/UI/Pause.asset") == "Menu.Pause");
+}
+
+TEST_CASE("A choice in a widget is made by a bound text, and by the property of a component")
+{
+    FWidgetBindings Bindings;
+    Bindings.Texts.Add("Health.Current", "1");
+    CHECK(FWidgetLayout::ResolveText("{Health.Current} {Health.Current|one:life|other:lives}", "en", Bindings) == "1 life");
+    CHECK(FWidgetLayout::ResolveText("SCORE {Score}", "en", Bindings) == "SCORE {Score}");
+
+    const MWidgetTypes Types;
+    const FWidgetTree Tree = *FWidgetFile::ParseTree("[[Node]]\nName = \"A\"\nType = \"Text\"\nText = \"{Health.Current|one:life|other:lives}\"\n", "A.widget", Types);
+    const TArray<FWidgetBindingName> Names = FWidgetPaths::GetNames(Tree);
+    REQUIRE(Names.Num() == 1);
+    CHECK(Names[0].Name == "Health.Current");
+}

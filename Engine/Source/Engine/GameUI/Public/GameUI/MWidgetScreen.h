@@ -7,6 +7,7 @@
 #include "GameUI/Data/FWidgetStyleSet.h"
 #include "GameUI/Data/FWidgetTree.h"
 #include "GameUI/GameUITypes.h"
+#include "GameUI/MWidgetWords.h"
 #include "UI/Data/FUIFont.h"
 #include "UI/UITypes.h"
 
@@ -20,10 +21,10 @@ public: // Functions
     MWidgetScreen(const MWidgetScreen&) = delete;
     MWidgetScreen& operator=(const MWidgetScreen&) = delete;
 
-    /** Lays the screen out on the canvas's area and draws it with Bindings and the world's values */
+    /** Lays the screen out on the canvas's area and draws it with Bindings and the world's values, in the language of the player */
     void Draw(const class SUICanvas& Canvas, const FWidgetBindings& Bindings);
 
-    /** Draws the screen as it is with Bindings alone, for a tool: no mouse, focus or world */
+    /** Draws the screen as it is with Bindings alone, for a tool: in the source language, with no mouse, focus or world */
     void DrawPreview(const class SUICanvas& Canvas, const FWidgetBindings& Bindings);
 
     /** The button clicked during the Draw of this frame or the one before; empty for none */
@@ -60,7 +61,7 @@ public: // Functions
     [[nodiscard]] float GetScale(float PictureHeight) const { return PictureHeight / Tree.Height; }
 
 private: // Functions
-    // The screen's drawing reads its tree, rects, styles, focus and assets
+    // The screen's drawing reads its tree, rects, words, styles, focus and assets
     friend class SWidgetScreen;
 
     /** A screen of WidgetId in InApplication, not loaded yet */
@@ -69,7 +70,7 @@ private: // Functions
     /** Reads the files again when one changed since the last drawing */
     void Refresh();
 
-    /** Places each widget on a picture of Size with Bindings */
+    /** Places each widget, and the words it shows, on a picture of Size with Bindings */
     void Arrange(FVector2 Size, const FWidgetBindings& Bindings);
 
     /** Reads the files and loads the fonts; keeps the screen as it was when one fails */
@@ -91,11 +92,17 @@ private: // Variables
     /** The UI layer that holds its fonts */
     class MUIContext& UI;
 
+    /** Gives the words in the language of the player */
+    const class MLocalization& Localization;
+
     /** The .widget asset */
     FAssetId WidgetId;
 
-    /** The widgets */
+    /** The widgets, whose texts stay in the source language */
     FWidgetTree Tree;
+
+    /** The words that the widgets show */
+    MWidgetWords Words;
 
     /** The styles the widgets name */
     FWidgetStyleSet Styles;
@@ -106,7 +113,7 @@ private: // Variables
     /** The names that components give by themselves */
     TArray<FWidgetPath> Paths;
 
-    /** What the game gave with what the components give, kept to reuse its memory */
+    /** What the game gave, with the words of its localized texts and what the components give, kept to reuse its memory */
     FWidgetBindings AllBindings;
 
     /** The click during the last Draw */

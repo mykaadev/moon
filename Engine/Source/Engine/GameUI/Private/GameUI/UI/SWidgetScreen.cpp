@@ -125,7 +125,7 @@ void SWidgetScreen::DrawWidget(const SUICanvas& Canvas, const MWidgetScreen& Scr
     case EWidgetType::Custom:
         if (Node.Object.Widget != nullptr)
         {
-            Node.Object.Widget->OnDraw(Canvas, Rect, Bindings, Scale);
+            Node.Object.Widget->OnDraw(Canvas, Rect, Bindings, Screen.Localization, Scale);
         }
         break;
     case EWidgetType::Bar:
@@ -142,7 +142,7 @@ void SWidgetScreen::DrawWidget(const SUICanvas& Canvas, const MWidgetScreen& Scr
     case EWidgetType::Button:
     {
         const FColor Color = bFocused ? Style.FocusColor : (Bound != nullptr ? *Bound : Style.Color);
-        DrawText(Canvas, Screen.GetStyleFont(Node.Style), Node.Align, Rect, FWidgetLayout::ResolveText(Node.Text, Bindings), Style.FontSize * Scale, Color);
+        DrawText(Canvas, Screen.GetStyleFont(Node.Style), Node.Align, Rect, Screen.Words.GetShown(Index), Style.FontSize * Scale, Color);
         break;
     }
     }

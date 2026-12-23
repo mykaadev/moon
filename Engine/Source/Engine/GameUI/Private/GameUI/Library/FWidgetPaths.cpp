@@ -3,6 +3,7 @@
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "GameUI/MWidget.h"
+#include "Strings/Library/FTextFormat.h"
 #include "World/MWorld.h"
 
 // Drawings between two searches of the whole world for a component that nothing has
@@ -13,16 +14,9 @@ TArray<FWidgetBindingName> FWidgetPaths::GetNames(const FWidgetTree& Tree)
     TArray<FWidgetBindingName> Names;
     for (const FWidgetNode& Node : Tree.Nodes)
     {
-        int32 Open = Node.Text.Find("{");
-        while (Open != IndexNone)
+        for (const FString& Name : FTextFormat::GetPlaceholders(Node.Text))
         {
-            const int32 Close = Node.Text.Find("}", ECaseSensitivity::Sensitive, Open + 1);
-            if (Close == IndexNone)
-            {
-                break;
-            }
-            AddName(Names, FStringView(Node.Text).Mid(Open + 1, Close - Open - 1), EWidgetBinding::Text);
-            Open = Node.Text.Find("{", ECaseSensitivity::Sensitive, Close + 1);
+            AddName(Names, Name, EWidgetBinding::Text);
         }
         AddName(Names, Node.Value, EWidgetBinding::Number);
         AddName(Names, Node.Visible.StartsWith("!") ? FStringView(Node.Visible).Mid(1) : FStringView(Node.Visible), EWidgetBinding::Flag);

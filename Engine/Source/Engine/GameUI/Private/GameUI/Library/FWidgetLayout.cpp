@@ -1,6 +1,8 @@
 #include "GameUI/Library/FWidgetLayout.h"
 
-TArray<FWidgetRect> FWidgetLayout::Arrange(const FWidgetTree& Tree, FVector2 Screen, float Scale, const FWidgetBindings& Bindings, const TFunction<FVector2(const FWidgetNode&, FStringView)>& MeasureText)
+#include "Strings/Library/FTextFormat.h"
+
+TArray<FWidgetRect> FWidgetLayout::Arrange(const FWidgetTree& Tree, FVector2 Screen, float Scale, const FWidgetBindings& Bindings, const TFunction<FVector2(int32)>& MeasureText)
 {
     // Laid out in the tree's own units, then scaled to the screen's pixels
     TArray<FWidgetRect> Rects;
@@ -15,7 +17,7 @@ TArray<FWidgetRect> FWidgetLayout::Arrange(const FWidgetTree& Tree, FVector2 Scr
         FVector2 Size = Node.Size;
         if ((Node.Type == EWidgetType::Text || Node.Type == EWidgetType::Button) && (Size.X <= 0.0f || Size.Y <= 0.0f))
         {
-            const FVector2 Measured = MeasureText ? MeasureText(Node, ResolveText(Node.Text, Bindings)) : FVector2();
+            const FVector2 Measured = MeasureText ? MeasureText(Rects.Num()) : FVector2();
             Size = FVector2(Size.X > 0.0f ? Size.X : Measured.X, Size.Y > 0.0f ? Size.Y : Measured.Y);
         }
 
@@ -76,26 +78,19 @@ bool FWidgetLayout::IsShown(const FWidgetNode& Node, const FWidgetBindings& Bind
     return bNot ? !bOn : bOn;
 }
 
-FString FWidgetLayout::ResolveText(FStringView Text, const FWidgetBindings& Bindings)
+FString FWidgetLayout::ResolveText(FStringView Text, FStringView Language, const FWidgetBindings& Bindings)
 {
-    FString Out;
-    int32 Index = 0;
-    while (Index < Text.Len())
+    return FTextFormat::Format(Text, Language, [&Bindings](FStringView Name)
     {
-        const int32 Open = Text.Find("{", ECaseSensitivity::Sensitive, Index);
-        const int32 Close = Open >= 0 ? Text.Find("}", ECaseSensitivity::Sensitive, Open + 1) : -1;
-        if (Open < 0 || Close < 0)
+        const FString* const Bound = Bindings.Texts.Find(FString(Name));
+        if (Bound == nullptr)
         {
-            Out.Append(Text.Mid(Index));
-            break;
+            return TOptional<FTextValue>();
         }
-        Out.Append(Text.Mid(Index, Open - Index));
-        const FString Name(Text.Mid(Open + 1, Close - Open - 1));
-        const FString* const Bound = Bindings.Texts.Find(Name);
-        Out.Append(Bound != nullptr ? FStringView(*Bound) : Text.Mid(Open, Close - Open + 1));
-        Index = Close + 1;
-    }
-    return Out;
+        FTextValue Value;
+        Value.Words = *Bound;
+        return TOptional<FTextValue>(MoveTemp(Value));
+    });
 }
 
 TArray<int32> FWidgetLayout::GetShownButtons(const FWidgetTree& Tree, const TArray<FWidgetRect>& Rects)

@@ -11,6 +11,7 @@
 #include "GameUI/Library/FWidgetPaths.h"
 #include "GameUI/MWidgetTypes.h"
 #include "GameUI/UI/SWidgetScreen.h"
+#include "Localization/MLocalization.h"
 #include "Rendering/MRenderAssets.h"
 #include "UI/MUIContext.h"
 #include "UI/Widgets/SUICanvas.h"
@@ -25,8 +26,8 @@ TResult<TUniquePtr<MWidgetScreen>> MWidgetScreen::Load(MApplication& Application
 }
 
 MWidgetScreen::MWidgetScreen(MApplication& InApplication, FAssetId InWidgetId)
-    : Application(InApplication), Assets(InApplication.GetSubsystem<MRenderAssets>()), UI(InApplication.GetUI()), WidgetId(InWidgetId),
-      SeenChanges(Assets.GetRegistry().GetChangeCount())
+    : Application(InApplication), Assets(InApplication.GetSubsystem<MRenderAssets>()), UI(InApplication.GetUI()),
+      Localization(InApplication.GetSubsystem<MLocalization>()), WidgetId(InWidgetId), SeenChanges(Assets.GetRegistry().GetChangeCount())
 {
 }
 
@@ -137,15 +138,19 @@ void MWidgetScreen::Refresh()
 
 void MWidgetScreen::Arrange(FVector2 Size, const FWidgetBindings& Bindings)
 {
-    Rects = FWidgetLayout::Arrange(Tree, Size, GetScale(Size.Y), Bindings, [this](const FWidgetNode& Node, FStringView Text)
+    Words.Fill(Bindings);
+    Rects = FWidgetLayout::Arrange(Tree, Size, GetScale(Size.Y), Bindings, [this](int32 Index)
     {
-        return SUICanvas::MeasureText(GetStyleFont(Node.Style), FWidgetLayout::FindStyle(Styles, Node.Style).FontSize, Text);
+        const FString& Style = Tree.Nodes[Index].Style;
+        return SUICanvas::MeasureText(GetStyleFont(Style), FWidgetLayout::FindStyle(Styles, Style).FontSize, Words.GetShown(Index));
     });
 }
 
 void MWidgetScreen::DrawPreview(const SUICanvas& Canvas, const FWidgetBindings& Bindings)
 {
+    // A person who edits a text sees that text, not its translation
     Focused = -1;
+    Words.TakeSource(Tree, Localization);
     Arrange(Canvas.GetSize(), Bindings);
     SWidgetScreen::DrawWidgets(Canvas, *this, Bindings, GetScale(Canvas.GetSize().Y));
 }
@@ -154,11 +159,13 @@ void MWidgetScreen::Draw(const SUICanvas& Canvas, const FWidgetBindings& GameBin
 {
     // What the game gives counts before what a component has
     Refresh();
+    Words.Translate(Tree, WidgetFile, Localization);
     const FWidgetBindings* Given = &GameBindings;
-    if (!Paths.IsEmpty())
+    if (!Paths.IsEmpty() || !GameBindings.LocalizedTexts.IsEmpty())
     {
         AllBindings = GameBindings;
         FWidgetPaths::AddValues(Paths, Application.GetWorld(), AllBindings);
+        Words.AddLocalizedTexts(AllBindings, Localization);
         Given = &AllBindings;
     }
     const FWidgetBindings& Bindings = *Given;

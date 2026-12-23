@@ -70,7 +70,7 @@ If its widgets or its styles are in the list, it reads the files again. So you m
 
 ## Layout in one pass
 
-<!-- stop {"id": "hud-layout", "file": "Engine/Source/Engine/GameUI/Private/GameUI/Library/FWidgetLayout.cpp", "from": "TArray<FWidgetRect> FWidgetLayout::Arrange(", "to": null, "mark": ["Rects[Node.ParentIndex]", "MeasureText(Node", "Rect.Position *= Scale"], "checked": "51cfb884e4b1"} -->
+<!-- stop {"id": "hud-layout", "file": "Engine/Source/Engine/GameUI/Private/GameUI/Library/FWidgetLayout.cpp", "from": "TArray<FWidgetRect> FWidgetLayout::Arrange(", "to": null, "mark": ["Rects[Node.ParentIndex]", "MeasureText(Rects", "Rect.Position *= Scale"], "checked": "51cfb884e4b1"} -->
 
 A widget sits at an anchor of its parent, such as the top right corner, with an offset inward. In the file a parent is always before its children, so one walk through the list is enough: the box of the parent is known when a child asks for it.
 
@@ -104,7 +104,7 @@ The game and the tools share one mouse. Behind the panels, the canvas sees it on
 
 <!-- stop {"id": "hud-own", "file": "Engine/Source/Engine/GameUI/Public/GameUI/MWidget.h", "from": "class MWidget", "to": null, "mark": ["virtual void OnDraw", "virtual void AddNames"], "checked": "6d8846a48720"} -->
 
-For a shape that the ready widgets cannot make, such as a dial, derive a class from MWidget in a header and draw in OnDraw. You get the canvas, the box where the layout put you, the values of the game, and the scale: multiply sizes in units of the screen by it.
+For a shape that the ready widgets cannot make, such as a dial, derive a class from MWidget in a header and draw in OnDraw. You get the canvas, the box where the layout put you, the values of the game, the localization, which gives words in the language of the player, and the scale: multiply sizes in units of the screen by it.
 
 Variables with MPROPERTY become fields in the widget editor. A class without one needs `MSTRUCT()` before its name. If you read values by name, list the names in AddNames, so that components can fill them too.
 

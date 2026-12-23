@@ -6,7 +6,7 @@
 static constexpr float Start = 2.4f;
 static constexpr float Turn = 4.6f;
 
-void MSandboxDial::OnDraw(const SUICanvas& Canvas, const FWidgetRect& Rect, const FWidgetBindings& Bindings, float Scale)
+void MSandboxDial::OnDraw(const SUICanvas& Canvas, const FWidgetRect& Rect, const FWidgetBindings& Bindings, const MLocalization& /*Localization*/, float Scale)
 {
     const FVector2 Center = Rect.Position + Rect.Size * 0.5f;
     const float Radius = FMath::Min(Rect.Size.X, Rect.Size.Y) * 0.5f;

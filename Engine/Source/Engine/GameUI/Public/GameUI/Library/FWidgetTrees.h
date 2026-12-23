@@ -9,6 +9,9 @@ class FWidgetTrees final
 public: // Functions
     FWidgetTrees() = delete;
 
+    /** The category of the words of Tree in the language files: its own, or the name of its file at Path */
+    [[nodiscard]] static FString GetCategory(const FWidgetTree& Tree, FStringView Path);
+
     /** How many widgets the widget at Index sits in */
     [[nodiscard]] static int32 GetDepth(const FWidgetTree& Tree, int32 Index);
 

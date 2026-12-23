@@ -89,6 +89,9 @@ struct FWidgetBindings final
     /** Texts, such as Score = "480" */
     TMap<FString, FString> Texts;
 
+    /** Texts that follow the language of the player, such as Hint = MTEXT("Hud.Jump", "Press {Key} to jump"); they count before Texts */
+    TMap<FString, FText> LocalizedTexts;
+
     /** Numbers, such as Oxygen = 0.4 */
     TMap<FString, float> Numbers;
 

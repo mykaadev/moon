@@ -125,7 +125,7 @@ TEST_CASE("A widget reads a component's property by its name")
 /** Where the widgets of Tree go on a screen of its own size, with texts that take no room */
 static TArray<FWidgetRect> ArrangeWidgets(const FWidgetTree& Tree, const FWidgetBindings& Bindings)
 {
-    return FWidgetLayout::Arrange(Tree, FVector2(1920.0f, 1080.0f), 1.0f, Bindings, [](const FWidgetNode&, FStringView)
+    return FWidgetLayout::Arrange(Tree, FVector2(1920.0f, 1080.0f), 1.0f, Bindings, [](int32)
     {
         return FVector2();
     });

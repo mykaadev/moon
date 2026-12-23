@@ -8,7 +8,7 @@
 class MSandboxDial final : public MWidget
 {
 public: // Functions
-    void OnDraw(const SUICanvas& Canvas, const FWidgetRect& Rect, const FWidgetBindings& Bindings, float Scale) override;
+    void OnDraw(const SUICanvas& Canvas, const FWidgetRect& Rect, const FWidgetBindings& Bindings, const MLocalization& Localization, float Scale) override;
 
     void AddNames(TArray<FWidgetBindingName>& Names) const override { Names.Emplace(Value, EWidgetBinding::Number); }
 

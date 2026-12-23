@@ -261,7 +261,7 @@ For a shape that the widgets cannot make, such as a speed dial, write a class in
 class MSpeedDial final : public MWidget
 {
 public: // Functions
-    void OnDraw(const SUICanvas& Canvas, const FWidgetRect& Rect, const FWidgetBindings& Bindings, float Scale) override;
+    void OnDraw(const SUICanvas& Canvas, const FWidgetRect& Rect, const FWidgetBindings& Bindings, const MLocalization& Localization, float Scale) override;
 
     void AddNames(TArray<FWidgetBindingName>& Names) const override { Names.Emplace(Value, EWidgetBinding::Number); }
 
@@ -281,6 +281,12 @@ Registries.GetRegistry<MWidgetTypes>().Register<MSpeedDial>();
 ```
 
 It is now in the **Add Widget** menu, and its properties are fields in the editor. `AddNames` tells which names it reads, so `Vehicle.Speed` works in it too. In the file it is `Type = "Custom"`, with `Class = "SpeedDial"` and `Values = { Value = "Speed" }`.
+
+To draw words in the language of the player, ask `Localization` for them. Include `Localization/MLocalization.h`, and add `"Localization"` to the `Dependencies` of your module:
+
+```cpp
+const FString Title = Localization.GetText(MTEXT("Hud.Speed", "Speed"));
+```
 
 ### Draw without a widget
 

@@ -7,7 +7,7 @@
 class MTestDial final : public MWidget
 {
 public:
-    void OnDraw(const SUICanvas&, const FWidgetRect&, const FWidgetBindings&, float) override {}
+    void OnDraw(const SUICanvas&, const FWidgetRect&, const FWidgetBindings&, const MLocalization&, float) override {}
 
     /** How far it turns */
     MPROPERTY(EditAnywhere)

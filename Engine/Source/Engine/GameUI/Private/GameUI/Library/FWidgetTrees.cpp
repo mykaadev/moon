@@ -1,6 +1,12 @@
 #include "GameUI/Library/FWidgetTrees.h"
 
+#include "FileSystem/Library/FPath.h"
 #include "Reflection/Library/FReflection.h"
+
+FString FWidgetTrees::GetCategory(const FWidgetTree& Tree, FStringView Path)
+{
+    return Tree.Category.IsEmpty() ? FPath::GetBaseFileName(Path) : Tree.Category;
+}
 
 int32 FWidgetTrees::GetDepth(const FWidgetTree& Tree, int32 Index)
 {
