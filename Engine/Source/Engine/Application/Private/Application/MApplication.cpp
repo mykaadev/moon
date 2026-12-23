@@ -107,6 +107,10 @@ TResult<void> MApplication::StartPlatform()
     ENGINE_RETURN_IF_ERROR(NewRenderer);
     Renderer = NewRenderer.StealValue();
     ENGINE_RETURN_IF_ERROR(Renderer->AddPostProcesses(Registries.GetRegistry<MPostProcesses>()));
+
+    TResult<TUniquePtr<MUIContext>> NewUIContext = MUIContext::Create(Settings, Registries.GetRegistry<MUIPanelRegistry>(), *Window);
+    ENGINE_RETURN_IF_ERROR(NewUIContext);
+    UIContext = NewUIContext.StealValue();
     Jobs = MakeUnique<MJobSystem>(MJobSystem::GetDefaultWorkerCount());
     return {};
 }
@@ -176,6 +180,8 @@ void MApplication::StartSession()
     Session.Seed(*Window);
     Session.Seed(*Renderer);
     Session.Seed(*AssetLoader);
+    Session.Seed(*SaveGames);
+    Session.Seed(*UIContext);
     Session.Seed(GetComponentTypes());
     Session.Seed(Registries.GetRegistry<MDebugCategories>());
 
@@ -190,9 +196,6 @@ void MApplication::StartSession()
 TResult<void> MApplication::StartUI()
 {
     ShowStartStep("Preparing the panels", 0.6f);
-    TResult<TUniquePtr<MUIContext>> NewUIContext = MUIContext::Create(Settings, Registries.GetRegistry<MUIPanelRegistry>(), *Window);
-    ENGINE_RETURN_IF_ERROR(NewUIContext);
-    UIContext = NewUIContext.StealValue();
 
     // The keys of the developer tools reach the input while the UI has the keyboard
     const TOptional<EKey> DeveloperKeys[] = {Desc.DeveloperKey, Desc.CommandBarKey};
@@ -232,14 +235,14 @@ MApplication::~MApplication()
 #if !ENGINE_BUILD_SHIPPING
     DeveloperTools.Reset();
 #endif
-    if (Renderer.IsValid() && UIContext.IsValid())
+    if (Renderer.IsValid())
     {
         Renderer->StopUI();
     }
-    UIContext.Reset();
 
     // The session's subsystems, the input and the audio among them, end before the objects it seeded
     Session.Stop();
+    UIContext.Reset();
     AssetLoader.Reset();
     Renderer.Reset();
     Window.Reset();

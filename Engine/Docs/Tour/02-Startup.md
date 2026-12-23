@@ -40,9 +40,9 @@ The editor shows a splash first, which closes after the first frame. Then the mo
 
 ## StartPlatform
 
-<!-- stop {"id": "platform", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartPlatform()", "to": null, "mark": ["MWindow::Create", "MRenderer::Create", "MJobSystem>"], "checked": "fdb3f8e050a4"} -->
+<!-- stop {"id": "platform", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartPlatform()", "to": null, "mark": ["MWindow::Create", "MRenderer::Create", "MUIContext::Create", "MJobSystem>"], "checked": "fdb3f8e050a4"} -->
 
-The engine opens the window, starts the Vulkan renderer, and starts the worker threads. The renderer takes its settings, such as r.VSync, and follows their changes.
+The engine opens the window, starts the Vulkan renderer and the interface, and starts the worker threads. The renderer takes its settings, such as r.VSync, and follows their changes.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
 
@@ -64,9 +64,9 @@ The application makes the modules and calls each of them once, to register what 
 
 ## StartUI
 
-<!-- stop {"id": "ui", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartUI()", "to": null, "mark": ["MUIContext::Create", "MUIPanelRegistry", "ListenTo(*Window", "SDeveloperTools::Create"], "checked": "9c2d646b7c6c"} -->
+<!-- stop {"id": "ui", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartUI()", "to": null, "mark": ["ListenTo(*Window", "LoadLayouts", "SDeveloperTools::Create"], "checked": "9c2d646b7c6c"} -->
 
-The engine starts the interface and loads the saved layouts. The Stats, Output Log and Input panels are already there: session subsystems added them when the session started. The developer tools bring the command bar, opened with the key below Escape. Shipping builds do not contain the developer tools.
+The engine lets the input hear the window, after the interface, and loads the saved layouts. The Stats, Output Log and Input panels are already there: session subsystems added them when the session started. The developer tools bring the command bar, opened with the key below Escape. Shipping builds do not contain the developer tools.
 
 [`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
 

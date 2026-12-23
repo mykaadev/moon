@@ -202,7 +202,7 @@ private:
     /** Creates each linked module and has it register, in dependency order */
     void StartModules();
 
-    /** Opens the window, starts the renderer and the worker threads */
+    /** Opens the window, starts the renderer, the UI layer and the worker threads */
     [[nodiscard]] TResult<void> StartPlatform();
 
     /** Opens the project: its assets, the saves, the session and an empty world */
@@ -211,7 +211,7 @@ private:
     /** Seeds the session with the application's objects, then starts it */
     void StartSession();
 
-    /** Starts the UI layer, the developer tools and the panels the command line asks for */
+    /** Loads the layouts, starts the developer tools and opens the panels the command line asks for */
     [[nodiscard]] TResult<void> StartUI();
 
     /** Starts the benchmark, loads the startup scene, starts the client and runs the -Exec commands */

@@ -63,12 +63,11 @@ FUILayout MUIContext::CaptureLayout() const
         return Known;
     }
 
-    // A maximized window is kept with the place it goes back to
+    // A maximized window is kept with the place it goes back to. Its id counts from ###, so its panel may be gone
     const ImVec2 Origin = ImGui::GetMainViewport()->Pos;
     for (FUILayoutFloating& Floating : Layout.Floating)
     {
-        const FUIPanel* const Panel = FindPanel(FName::FromRuntime(Floating.Panel));
-        const FUIWindowState* const State = Panel != nullptr ? WindowStates.Find(ImHashStr(FUIDockTrees::GetWindowName(Panel->Desc).GetCStr())) : nullptr;
+        const FUIWindowState* const State = WindowStates.Find(ImHashStr(FString::Format("###{}", Floating.Panel).GetCStr()));
         if (State != nullptr && State->Size == EUIWindowSize::Maximized)
         {
             Floating.Position = (State->Position - FUIImGui::FromVec2(Origin)) / GetScale();

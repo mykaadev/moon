@@ -67,15 +67,16 @@ const bool bUsed = Application.GetSaveGames().Exists(Slot);
 
 ### Save from a behavior
 
-A behavior cannot get the application. Put the save in a subsystem that lives as long as the program. The subsystem loads when it starts, and each behavior can find it:
+A behavior cannot get the application. Put the save in a subsystem that lives as long as the program. The subsystem finds the saves and loads when it starts, and each behavior can find it:
 
 ```cpp
 class MRecords final : public MSubsystem
 {
 public: // Functions
-    explicit MRecords(MSaveGames& InSaves) : Saves(InSaves)
+    void Initialize(MSession& Session) override
     {
-        (void)Saves.Load("Records", Save);
+        Saves = &Session.GetSubsystem<MSaveGames>();
+        (void)Saves->Load("Records", Save);
     }
 
     void AddScore(int32 Score)
@@ -83,12 +84,12 @@ public: // Functions
         if (Score > Save.BestScore)
         {
             Save.BestScore = Score;
-            (void)Saves.Save("Records", Save);
+            (void)Saves->Save("Records", Save);
         }
     }
 
 private: // Variables
-    MSaveGames& Saves;
+    MSaveGames* Saves = nullptr;
     FProgress Save;
 };
 ```
@@ -99,7 +100,7 @@ Add it in `OnStart` of your game:
 MSession& Session = Application.GetSession();
 if (Session.FindSubsystem<MRecords>() == nullptr)
 {
-    Session.AddSubsystem<MRecords>(ETickGroup::PostPhysics, Application.GetSaveGames());
+    Session.AddSubsystem<MRecords>(ETickGroup::PostPhysics);
 }
 ```
 
