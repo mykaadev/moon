@@ -30,18 +30,28 @@ public: // Functions
     /** Remembers the value at Path of Entity before the grid makes Edit there, once a frame */
     static void KeepBefore(FDetailsData& Data, class MEditor& Editor, MEntity Entity, const FString& Path, const struct FPropertyEdit& Edit);
 
-    /** The property menu's Reset to Default for Target at Path of the entity Reference */
+    /** The entities the property menu is about: the selected ones that have the property, or the one it was opened for */
+    [[nodiscard]] static TArray<MEntity> GetContextEntities(const FDetailsData& Data, class MEditor& Editor);
+
+    /** An item of the property menu that runs the command Id with Arguments for each of its entities */
+    [[nodiscard]] static FMenuItem MakeValueItem(const FDetailsData& Data, class MEditor& Editor, FStringView Id,
+        const class MCommandArguments& Arguments, FStringView Label);
+
+    /** Runs the command of Item for each entity of the property menu, as one undo step */
+    static void RunForEach(const FDetailsData& Data, class MEditor& Editor, const FMenuItem& Item);
+
+    /** The property menu's Reset to Default for Target of the entity Reference */
     [[nodiscard]] static FMenuItem GetResetItem(
-        class MEditor& Editor, const struct FPropertyTarget& Target, const FString& Path, const FString& Reference);
+        const FDetailsData& Data, class MEditor& Editor, const struct FPropertyTarget& Target, const FString& Reference);
 
     /** Adds Reset, Copy, Paste Values and, for a behavior, Move Up and Move Down */
     static void AddComponentItems(TArray<FMenuItem>& Items, class MEditor& Editor, MEntity Entity, const struct FDetailsComponentView& Block);
 
-    /** The property menu's Copy and Paste, for the property at Path of the entity Reference */
-    static void AddValueItems(TArray<FMenuItem>& Items, class MEditor& Editor, const struct FPropertyInfo& Property,
-        const FString& Path, const FString& Reference);
+    /** The property menu's Copy and Paste, for Property of the entity Reference */
+    static void AddValueItems(TArray<FMenuItem>& Items, const FDetailsData& Data, class MEditor& Editor,
+        const struct FPropertyInfo& Property, const FString& Reference);
 
-    /** The property menu's Revert to the instance's prefab; unset on an entity of no instance */
+    /** The property menu's Revert to the instance's prefab; unset on an entity of no instance, and for several entities */
     [[nodiscard]] static TOptional<FMenuItem> GetPrefabItem(const FDetailsData& Data, class MEditor& Editor,
         const struct FPropertyTarget& Target, const FString& Reference);
 

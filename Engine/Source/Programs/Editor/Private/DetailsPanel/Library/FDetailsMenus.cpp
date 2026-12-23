@@ -82,15 +82,15 @@ TArray<FMenuItem> FDetails::BuildPropertyMenu(const FDetailsData& Data, MEditor&
         return Items;
     }
 
-    // Copy and Paste, then back to the prefab's value on an instance, or to the default
+    // Copy from the entity it was opened for, and Paste, then back to the prefab's value on an instance, or to the default
     const FString Reference = FWorldCommands::GetReference(Data.ContextEntity);
     if (Target->Property->Type != EPropertyType::Struct)
     {
-        FDetailsSteps::AddValueItems(Items, Editor, *Target->Property, Data.ContextPath, Reference);
+        FDetailsSteps::AddValueItems(Items, Data, Editor, *Target->Property, Reference);
         Items.Add(FMenus::Separator());
     }
     const TOptional<FMenuItem> Revert = FDetailsSteps::GetPrefabItem(Data, Editor, *Target, Reference);
-    Items.Add(Revert.IsSet() ? Revert.GetValue() : FDetailsSteps::GetResetItem(Editor, *Target, Data.ContextPath, Reference));
+    Items.Add(Revert.IsSet() ? Revert.GetValue() : FDetailsSteps::GetResetItem(Data, Editor, *Target, Reference));
     FMenus::AddExtensions(
         Items, Editor, "Details.Property", MCommandArguments().SetArgument("entity", Reference).SetArgument("path", Data.ContextPath));
     return Items;
@@ -129,6 +129,9 @@ TResult<FString> FDetails::RunMenuItem(FDetailsData& Data, MEditor& Editor, cons
                 Data.Folded.Add(Part.Key);
             }
         }
+        break;
+    case EDetailsAction::RunForEach:
+        FDetailsSteps::RunForEach(Data, Editor, Item);
         break;
     }
     return FString();

@@ -15,6 +15,7 @@
 #include "Properties/Library/FProperties.h"
 #include "Properties/Library/FPropertyChanges.h"
 #include "Reflection/Library/FPropertyText.h"
+#include "Transactions/MScopedTransaction.h"
 #include "UI/Widgets/SUI.h"
 #include "World/MBehavior.h"
 
@@ -180,7 +181,51 @@ bool FDetailsSteps::IsMixed(MEditor& Editor, const FString& Path)
     return false;
 }
 
-FMenuItem FDetailsSteps::GetResetItem(MEditor& Editor, const FPropertyTarget& Target, const FString& Path, const FString& Reference)
+TArray<MEntity> FDetailsSteps::GetContextEntities(const FDetailsData& Data, MEditor& Editor)
+{
+    TArray<MEntity> Entities = Editor.GetSelectedEntities();
+    if (!Entities.Contains(Data.ContextEntity))
+    {
+        // The scene's settings are not selected
+        return {Data.ContextEntity};
+    }
+    const MComponentRegistry& Types = Editor.GetApplication().GetComponentTypes();
+    Entities.RemoveAll([&Data, &Types](MEntity Entity)
+    {
+        return FWorldCommands::FindProperty(Types, Entity, Data.ContextPath).IsError();
+    });
+    return Entities;
+}
+
+FMenuItem FDetailsSteps::MakeValueItem(
+    const FDetailsData& Data, MEditor& Editor, FStringView Id, const MCommandArguments& Arguments, FStringView Label)
+{
+    FMenuItem Item = FMenus::Command(Editor, Id, Arguments, Label);
+    if (GetContextEntities(Data, Editor).Num() > 1)
+    {
+        Item.Type = EMenuItemType::Action;
+        Item.Action = static_cast<int32>(EDetailsAction::RunForEach);
+    }
+    return Item;
+}
+
+void FDetailsSteps::RunForEach(const FDetailsData& Data, MEditor& Editor, const FMenuItem& Item)
+{
+    const MScopedTransaction Transaction(Editor.GetTransactions(), Item.Label, EChangeSource::Editor);
+    for (const MEntity Entity : GetContextEntities(Data, Editor))
+    {
+        MCommandArguments Arguments = Item.Arguments;
+        Arguments.SetArgument("entity", FWorldCommands::GetReference(Entity));
+        if (!Editor.RunCommand(Item.CommandId, Arguments).IsSet())
+        {
+            // It told why, which is the same for the others
+            return;
+        }
+    }
+}
+
+FMenuItem FDetailsSteps::GetResetItem(
+    const FDetailsData& Data, MEditor& Editor, const FPropertyTarget& Target, const FString& Reference)
 {
     // The tooltip names the default
     const FPropertyInfo& Property = *Target.Property;
@@ -197,18 +242,24 @@ FMenuItem FDetailsSteps::GetResetItem(MEditor& Editor, const FPropertyTarget& Ta
     {
         return FMenus::Unavailable("Reset to Default", "An element of a list has no default.");
     }
-    if (FReflection::IsDefault(*Target.Owner, Property, Target.Object))
+    const bool bDiffers = GetContextEntities(Data, Editor).ContainsByPredicate([&Data, &Editor](MEntity Entity)
+    {
+        const TResult<FPropertyTarget> Each =
+            FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Entity, Data.ContextPath);
+        return Each.IsOk() && !FReflection::IsDefault(*Each->Owner, *Each->Property, Each->Object);
+    });
+    if (!bDiffers)
     {
         return FMenus::Unavailable("Reset to Default", "It already has that value.");
     }
-    FMenuItem Item =
-        FMenus::Command(Editor, "property.reset", MCommandArguments().SetArgument("entity", Reference).SetArgument("path", Path), "Reset to Default");
+    FMenuItem Item = MakeValueItem(Data, Editor, "property.reset",
+        MCommandArguments().SetArgument("entity", Reference).SetArgument("path", Data.ContextPath), "Reset to Default");
     Item.Tooltip = DefaultText.IsEmpty() ? FString() : FString::Format("Reset to Default: {}", FEditorText::Shorten(DefaultText));
     return Item;
 }
 
-void FDetailsSteps::AddValueItems(TArray<FMenuItem>& Items, MEditor& Editor, const FPropertyInfo& Property,
-    const FString& Path, const FString& Reference)
+void FDetailsSteps::AddValueItems(TArray<FMenuItem>& Items, const FDetailsData& Data, MEditor& Editor,
+    const FPropertyInfo& Property, const FString& Reference)
 {
     Items.Add(FMenus::Action("Copy", EDetailsAction::CopyValue));
     const FString Clipboard(SUI::GetClipboard().View().TrimStartAndEnd());
@@ -217,8 +268,8 @@ void FDetailsSteps::AddValueItems(TArray<FMenuItem>& Items, MEditor& Editor, con
         Items.Add(FMenus::Unavailable("Paste", Property.bEditable ? FStringView("Copy a value first.") : FStringView("It is read-only.")));
         return;
     }
-    Items.Add(FMenus::Command(Editor, "property.set",
-        MCommandArguments().SetArgument("entity", Reference).SetArgument("path", Path).SetArgument("value", Clipboard), "Paste"));
+    Items.Add(MakeValueItem(Data, Editor, "property.set",
+        MCommandArguments().SetArgument("entity", Reference).SetArgument("path", Data.ContextPath).SetArgument("value", Clipboard), "Paste"));
 }
 
 void FDetailsSteps::AddComponentItems(TArray<FMenuItem>& Items, MEditor& Editor, MEntity Entity, const FDetailsComponentView& Block)
@@ -257,6 +308,12 @@ void FDetailsSteps::AddComponentItems(TArray<FMenuItem>& Items, MEditor& Editor,
 TOptional<FMenuItem> FDetailsSteps::GetPrefabItem(
     const FDetailsData& Data, MEditor& Editor, const FPropertyTarget& Target, const FString& Reference)
 {
+    // Several entities have no one prefab, so they go back to the default, as the arrow of the row does
+    if (GetContextEntities(Data, Editor).Num() > 1)
+    {
+        return {};
+    }
+
     // Only on an instance whose prefab has the property; an instance root's place is its own
     const FPrefabLinkComponent* const Link = Data.ContextEntity.FindComponent<FPrefabLinkComponent>();
     if (Link != nullptr && Link->Path.IsEmpty() && Data.ContextPath.StartsWith("Transform."))

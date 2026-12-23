@@ -1,0 +1,31 @@
+# With several entities selected, Paste and Reset to Default in the menu of a property go to all of them, as one undo step
+scene.open --scene=Scenes/Rendering/LightReference
+entity.create First --location=[0, 400, 100]
+entity.create Second --location=[200, 400, 100]
+select First, Second
+script.wait --frames=6
+# Copy takes the value of the last one that was selected
+script.mouse --panel=Scene.Details --at=50,109 --do=right
+script.wait --frames=8
+script.mouse --panel=Scene.Details --at=80,125
+script.wait --frames=4
+script.mouse --panel=Scene.Details --at=50,109 --do=right
+script.wait --frames=8
+script.mouse --panel=Scene.Details --at=80,150
+script.wait --frames=4
+script.expect --entity=First --path=Transform.Local.Location --value=[200.0, 400.0, 100.0]
+script.expect --entity=Second --path=Transform.Local.Location --value=[200.0, 400.0, 100.0]
+edit.undo
+script.wait --frames=4
+script.expect --entity=First --path=Transform.Local.Location --value=[0.0, 400.0, 100.0]
+# The default
+script.mouse --panel=Scene.Details --at=50,109 --do=right
+script.wait --frames=8
+script.mouse --panel=Scene.Details --at=80,179
+script.wait --frames=4
+script.expect --entity=First --path=Transform.Local.Location --value=[0.0, 0.0, 0.0]
+script.expect --entity=Second --path=Transform.Local.Location --value=[0.0, 0.0, 0.0]
+edit.undo
+script.wait --frames=4
+script.expect --entity=First --path=Transform.Local.Location --value=[0.0, 400.0, 100.0]
+script.expect --entity=Second --path=Transform.Local.Location --value=[200.0, 400.0, 100.0]

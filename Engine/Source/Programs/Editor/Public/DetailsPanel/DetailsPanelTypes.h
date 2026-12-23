@@ -146,4 +146,5 @@ enum class EDetailsAction : uint8
     CopyId,
     CollapseAll,
     ExpandAll,
+    RunForEach, // The item's command, for each entity the property menu is about
 };
