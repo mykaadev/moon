@@ -10,18 +10,12 @@
 class MWidgetTypes final : public MRegistry
 {
 public: // Functions
-    /** Adds WidgetType, a class that derives from MWidget, under its name without the M */
+    /** Adds WidgetType, a class that derives from MWidget, under its name without the M; checks that the name is new */
     template <typename WidgetType>
     void Register()
     {
         static_assert(TIsDerivedFrom<WidgetType, MWidget>, "Register takes a class that derives from MWidget.");
-        const FStructInfo& Struct = FReflection::GetStruct<WidgetType>();
-        const FString Name = MComponentRegistry::GetKey(Struct);
-        CheckRegister(FName::FromRuntime(Name), nullptr, FStringView());
-        FWidgetType Type;
-        Type.Name = Name;
-        Type.Make = &MakeObject<WidgetType>;
-        Types.Add(MoveTemp(Type));
+        Add(MComponentRegistry::GetKey(FReflection::GetStruct<WidgetType>()), &MakeObject<WidgetType>);
     }
 
     /** The names of the classes, in the order they were registered */
@@ -37,11 +31,20 @@ private: // Types
         /** The name that files give */
         FString Name;
 
+        /** The module that registered it */
+        FString Module;
+
         /** Makes a widget of the class */
         FWidgetObject (*Make)() = nullptr;
     };
 
 private: // Functions
+    /** Adds the class Name, which Make makes a widget of */
+    void Add(FStringView Name, FWidgetObject (*Make)());
+
+    /** The registered class Name, or null */
+    [[nodiscard]] const FWidgetType* FindType(FStringView Name) const;
+
     /** A new widget of WidgetType with its default values */
     template <typename WidgetType>
     [[nodiscard]] static FWidgetObject MakeObject()
