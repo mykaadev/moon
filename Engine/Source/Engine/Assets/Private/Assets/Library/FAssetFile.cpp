@@ -45,7 +45,7 @@ TResult<FAssetMeta> FAssetFile::ParseMeta(FStringView Text, FStringView Path, TA
     if (const FImportSettings Import = FindImport(Meta); Import.Struct != nullptr && (*Root)["Import"].IsTable())
     {
         TArray<FString> UnknownKeys;
-        const TResult<void> Read = FPropertyText::Read(*Import.Struct, Import.Values, Text, "Import", &UnknownKeys);
+        const TResult<void> Read = FPropertyText::Read(*Import.Struct, Import.Values, (*Root)["Import"], &UnknownKeys);
         if (Read.IsError())
         {
             Meta.MeshImport = FMeshImportSettings();
@@ -62,7 +62,7 @@ TResult<FAssetMeta> FAssetFile::ParseMeta(FStringView Text, FStringView Path, TA
     }
     if (FName::FromRuntime(Meta.Type) == FAssetsAssetTypes::Texture && (*Root)["Sprites"].IsTable())
     {
-        if (const TResult<void> Read = FPropertyText::Read(FReflection::GetStruct<FSpriteSheet>(), &Meta.Sprites, Text, "Sprites"); Read.IsError())
+        if (const TResult<void> Read = FPropertyText::Read(FReflection::GetStruct<FSpriteSheet>(), &Meta.Sprites, (*Root)["Sprites"]); Read.IsError())
         {
             Meta.Sprites = FSpriteSheet();
             AddWarning(OutWarnings, FString::Format("'{}': {}. The picture has no pieces.", Path, Read.GetError().Message));

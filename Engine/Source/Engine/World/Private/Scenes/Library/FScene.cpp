@@ -100,7 +100,7 @@ TResult<FAssetId> FScene::CreateFile(FStringView Path, FName Type, FStringView C
 TResult<void> FScene::WriteObjects(FStringView Directory, TArrayView<const FString> Objects)
 {
     // Each object in the file of its id; a file whose object is gone goes too
-    TArray<FString> Written;
+    TSet<FString> Written;
     for (const FString& Object : Objects)
     {
         const TOptional<FEntityId> Id = FEntityId::Parse(GetObjectId(Object));
@@ -108,9 +108,9 @@ TResult<void> FScene::WriteObjects(FStringView Directory, TArrayView<const FStri
         {
             return MakeError("An object to save names no id: {}", Object.View().Left(80));
         }
-        Written.Add(FPath::Normalize(GetEntityFile(Directory, *Id)));
-        ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(Directory));
-        ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(Written.Last(), Tidy(Object)));
+        const FString File = FPath::Normalize(GetEntityFile(Directory, *Id));
+        ENGINE_RETURN_IF_ERROR(FFileSystem::WriteTextFile(File, Tidy(Object)));
+        Written.Add(File);
     }
     if (!FFileSystem::IsDirectory(Directory))
     {
