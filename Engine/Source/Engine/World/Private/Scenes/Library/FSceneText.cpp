@@ -3,6 +3,7 @@
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "Prefabs/MPrefabValues.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Scenes/Data/FSceneObjectHeader.h"
 #include "Scenes/Library/FScene.h"
@@ -54,13 +55,14 @@ FString FSceneText::WriteComponents(MEntity Entity, MEntity Base, const MCompone
     return Text;
 }
 
-FString FSceneText::WriteOverrides(MEntity Root, FAssetId Prefab, const MComponentRegistry& Types, MPrefabLibrary& Prefabs)
+FString FSceneText::WriteOverrides(MEntity Root, const MComponentRegistry& Types, MPrefabValues& Values)
 {
     FString Text;
     for (const MEntity Member : MPrefabLibrary::GetInstanceEntities(Root))
     {
-        const FString& Path = Member.GetComponent<FPrefabLinkComponent>().Path;
-        const MEntity Base = Path.IsEmpty() ? MEntity() : Prefabs.FindPath(Prefab, Path);
+        const FPrefabLinkComponent& Link = Member.GetComponent<FPrefabLinkComponent>();
+        const FString& Path = Link.Path;
+        const MEntity Base = Path.IsEmpty() ? MEntity() : Values.Find(Link);
         if (!Base.IsValid())
         {
             continue;

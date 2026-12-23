@@ -17,11 +17,11 @@ public: // Functions
     /** The [Object] table of Entity, naming Prefab for an instance's root */
     [[nodiscard]] static FString WriteHeader(MEntity Entity, FStringView Prefab);
 
-    /** The component tables of Entity under Prefix; with a Base only differences */
+    /** The component tables of Entity under Prefix; with a Base, its prefab's values, only differences */
     [[nodiscard]] static FString WriteComponents(MEntity Entity, MEntity Base, const MComponentRegistry& Types, FStringView Prefix);
 
     /** The Overrides tables of the instance rooted at Root, by prefab path */
-    [[nodiscard]] static FString WriteOverrides(MEntity Root, FAssetId Prefab, const MComponentRegistry& Types, MPrefabLibrary& Prefabs);
+    [[nodiscard]] static FString WriteOverrides(MEntity Root, const MComponentRegistry& Types, class MPrefabValues& Values);
 
     /** The Components and Overrides tables of Root, whose prefab was missing when read */
     [[nodiscard]] static FString WriteUnreadInstance(MEntity Root, const struct FUnreadObjectComponent& Unread, const MComponentRegistry& Types);

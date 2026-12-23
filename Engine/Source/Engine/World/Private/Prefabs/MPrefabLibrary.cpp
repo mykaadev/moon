@@ -182,9 +182,9 @@ MPrefabLibrary::FLoadedPrefab* MPrefabLibrary::Load(FAssetId Prefab)
     return Added.Problem.IsEmpty() ? &Added : nullptr;
 }
 
-const MPrefabLibrary::FLoadedPrefab* MPrefabLibrary::FindLastRead(FAssetId Prefab)
+MPrefabLibrary::FLoadedPrefab* MPrefabLibrary::FindLastRead(FAssetId Prefab)
 {
-    const FLoadedPrefab* const Found = Load(Prefab);
+    FLoadedPrefab* const Found = Load(Prefab);
     return Found != nullptr ? Found : LastRead.Find(Prefab);
 }
 
@@ -274,6 +274,42 @@ TArray<FString> MPrefabLibrary::GetPaths(FAssetId Prefab)
     return Paths;
 }
 
+TMap<FEntityId, FEntityId> MPrefabLibrary::GetInstanceIds(FAssetId Prefab, FEntityId RootId)
+{
+    const FLoadedPrefab* const Found = FindLastRead(Prefab);
+    return Found != nullptr ? MakeInstanceIds(Found->Members, RootId) : TMap<FEntityId, FEntityId>();
+}
+
+TMap<FEntityId, FEntityId> MPrefabLibrary::MakeInstanceIds(TArrayView<const FPrefabMember> Members, FEntityId RootId)
+{
+    TMap<FEntityId, FEntityId> Ids;
+    Ids.Reserve(Members.Num());
+    for (const FPrefabMember& Member : Members)
+    {
+        Ids.Add(Member.Entity.GetId(), GetInstanceId(RootId, Member.Path));
+    }
+    return Ids;
+}
+
+bool MPrefabLibrary::HasInnerReferences(FAssetId Prefab)
+{
+    FLoadedPrefab* const Found = FindLastRead(Prefab);
+    if (Found == nullptr)
+    {
+        return false;
+    }
+    if (!Found->bInnerReferences.IsSet())
+    {
+        // Looked for at the first question, since a game that only makes instances never asks
+        const TMap<FEntityId, FEntityId> Ids = MakeInstanceIds(Found->Members, FEntityId::New());
+        Found->bInnerReferences = Found->Members.ContainsByPredicate([this, &Ids](const FPrefabMember& Member)
+        {
+            return Types->HasReferencesTo(Member.Entity, Ids);
+        });
+    }
+    return Found->bInnerReferences.GetValue();
+}
+
 MWorld* MPrefabLibrary::GetWorld(FAssetId Prefab)
 {
     FLoadedPrefab* const Found = Load(Prefab);
@@ -309,11 +345,7 @@ TResult<MEntity> MPrefabLibrary::Instantiate(MWorld& World, FAssetId Prefab, MEn
     }
 
     // Each entity of the prefab gets its id in the instance; references between them follow
-    TMap<FEntityId, FEntityId> Ids;
-    for (const FPrefabMember& Member : Found->Members)
-    {
-        Ids.Add(Member.Entity.GetId(), GetInstanceId(Id, Member.Path));
-    }
+    const TMap<FEntityId, FEntityId> Ids = MakeInstanceIds(Found->Members, Id);
 
     // Each entity knows its prefab, place and instance, and is copied with its values
     TArray<MEntity> Sources;

@@ -153,6 +153,32 @@ TEST_CASE("A scene saves only an instance's differences, and a prefab change rea
     CHECK(FScene::WriteObject((*Read)[0], Test.Types, Test.Library) == ChangedText);
 }
 
+TEST_CASE("An untouched reference inside an instance is not saved, and follows the prefab to its new target")
+{
+    FPrefabTestContent Test(true);
+    const TUniquePtr<MWorld> World = MWorld::Create();
+    const MEntity Untouched = *Test.Library->Instantiate(*World, Test.PrefabId);
+    const MEntity Changed = *Test.Library->Instantiate(*World, Test.PrefabId);
+    Changed.FindBehavior<MPrefabTestSpin>()->Around = FEntityRef::To(Untouched);
+    const FString UntouchedText = FScene::WriteObject(Untouched, Test.Types, Test.Library);
+    const FString ChangedText = FScene::WriteObject(Changed, Test.Types, Test.Library);
+    CHECK_FALSE(UntouchedText.Contains("[Components."));
+    CHECK(ChangedText.Contains(FString::Format("[Components.PrefabTestSpin]\nAround = \"{}\"\n", Untouched.GetId().ToString())));
+
+    // The prefab's rock turns around itself now
+    const MEntity Source = Test.Library->FindPath(Test.PrefabId, "");
+    Source.FindBehavior<MPrefabTestSpin>()->Around = FEntityRef::To(Source);
+    ReplaceObject(Test.Content, Test.PrefabFile, FScene::WriteObject(Source, Test.Types));
+    Test.Library->Forget();
+    const TUniquePtr<MWorld> Loaded = MWorld::Create();
+    const FString Texts[] = {UntouchedText, ChangedText};
+    const TResult<TArray<MEntity>> Read = FScene::ReadObjects(*Loaded, Test.Types, Texts, Test.Library);
+    REQUIRE(Read.IsOk());
+    CHECK((*Read)[0].FindBehavior<MPrefabTestSpin>()->Around.Resolve(*Loaded) == (*Read)[0]);
+    CHECK((*Read)[1].FindBehavior<MPrefabTestSpin>()->Around.Resolve(*Loaded) == (*Read)[0]);
+    CHECK_FALSE(FScene::WriteObject((*Read)[0], Test.Types, Test.Library).Contains("[Components."));
+}
+
 TEST_CASE("An instance's behavior has the prefab's values, saves only what it changes, and follows the prefab in the rest")
 {
     FPrefabTestContent Test;

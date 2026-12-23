@@ -4,6 +4,7 @@
 #include "Commands/Library/FPrefabOverrides.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "Prefabs/MPrefabValues.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scenes/Library/FScene.h"
 #include "Transactions/Library/FFileEdits.h"
@@ -207,8 +208,8 @@ TResult<void> MPrefabCommandRunner::ApplyProperty(MEntity Entity, FAssetId Prefa
 void MPrefabCommandRunner::ApplyInstance(MEntity Root, FAssetId Prefab) const
 {
     // References between the instance's entities follow into the prefab's ids
-    const TMap<FString, FString> InstanceToPrefab =
-        FPrefabOverrides::GetIds(*Context.Prefabs, Prefab, Root.GetId(), true);
+    const TMap<FEntityId, FEntityId> PrefabIds =
+        FPrefabOverrides::GetPrefabIds(*Context.Prefabs, Prefab, Root.GetId());
     for (const MEntity Member : MPrefabLibrary::GetInstanceEntities(Root))
     {
         const MEntity Target = Context.Prefabs->FindPath(Prefab, Member.GetComponent<FPrefabLinkComponent>().Path);
@@ -216,7 +217,8 @@ void MPrefabCommandRunner::ApplyInstance(MEntity Root, FAssetId Prefab) const
         {
             continue;
         }
-        FPrefabOverrides::CopyComponents(*Context.Types, Member, Target, Member == Root, true, InstanceToPrefab);
+        FPrefabOverrides::CopyComponents(*Context.Types, Member, Target, Member == Root, true);
+        Context.Types->RemapReferences(Target, PrefabIds);
         if (Member != Root)
         {
             Target.SetName(Member.GetName());
@@ -235,7 +237,8 @@ TResult<FCommandResult> MPrefabCommandRunner::Revert(const MCommandArguments& Ar
         return MakeError("'{}' is not part of a prefab instance.", Entity->GetName());
     }
     ENGINE_RETURN_IF_ERROR(CheckWhole(*Entity));
-    const MEntity Base = Context.Prefabs->FindPath(Link->Prefab, Link->Path);
+    MPrefabValues Values(*Context.Prefabs, *Context.Types);
+    const MEntity Base = Values.Find(*Link);
     if (!Base.IsValid())
     {
         return MakeError("The prefab of '{}' cannot be found.", Entity->GetName());
@@ -248,8 +251,7 @@ TResult<FCommandResult> MPrefabCommandRunner::Revert(const MCommandArguments& Ar
 
     // Every component but a root's place, and an inner entity's name and switch
     const bool bRoot = Link->Path.IsEmpty();
-    FPrefabOverrides::CopyComponents(*Context.Types, Base, *Entity, bRoot, false,
-        FPrefabOverrides::GetIds(*Context.Prefabs, Link->Prefab, Link->Root, false));
+    FPrefabOverrides::CopyComponents(*Context.Types, Base, *Entity, bRoot, false);
     if (!bRoot)
     {
         Entity->SetName(Base.GetName());

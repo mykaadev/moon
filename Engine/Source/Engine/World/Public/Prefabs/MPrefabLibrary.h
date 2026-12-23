@@ -24,6 +24,12 @@ public: // Functions
     /** Every entity of Prefab by path, the root's path being empty; empty without a version read */
     [[nodiscard]] TArray<FString> GetPaths(FAssetId Prefab);
 
+    /** The id that each entity of Prefab, by its id there, has in the instance whose root is RootId */
+    [[nodiscard]] TMap<FEntityId, FEntityId> GetInstanceIds(FAssetId Prefab, FEntityId RootId);
+
+    /** True when an entity of Prefab refers to an entity of Prefab, so its instances hold other ids than it does */
+    [[nodiscard]] bool HasInnerReferences(FAssetId Prefab);
+
     /** Why Prefab cannot be read, or nothing when it can */
     [[nodiscard]] TOptional<FString> GetProblem(FAssetId Prefab);
 
@@ -98,6 +104,9 @@ private: // Types
         /** True for a scene placed as an instance */
         bool bScene = false;
 
+        /** True when one of its entities refers to another; not set before HasInnerReferences is asked */
+        TOptional<bool> bInnerReferences;
+
         /** Why it cannot be read, or empty */
         FString Problem;
     };
@@ -107,13 +116,16 @@ private:
     FLoadedPrefab* Load(FAssetId Prefab);
 
     /** Prefab as Load gives it, or else the version of it read last; null without one */
-    [[nodiscard]] const FLoadedPrefab* FindLastRead(FAssetId Prefab);
+    [[nodiscard]] FLoadedPrefab* FindLastRead(FAssetId Prefab);
 
     /** Gives the entities of a scene placed as an instance a new root named Name in World */
     static MEntity MakeSceneRoot(MWorld& World, FStringView Name, TArrayView<const MEntity> Entities);
 
     /** The one entity among Entities, those of the prefab file Name, that has no parent */
     [[nodiscard]] static TResult<MEntity> FindPrefabRoot(FStringView Name, TArrayView<const MEntity> Entities);
+
+    /** The id that each of Members has in the instance whose root is RootId */
+    [[nodiscard]] static TMap<FEntityId, FEntityId> MakeInstanceIds(TArrayView<const FPrefabMember> Members, FEntityId RootId);
 
     /** The entity at Path among Members, sorted by path; invalid when none is there */
     [[nodiscard]] static MEntity FindMember(TArrayView<const FPrefabMember> Members, FStringView Path);

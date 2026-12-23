@@ -7,6 +7,7 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "Prefabs/MPrefabValues.h"
 #include "Scenes/Library/FSceneText.h"
 #include "World/FWorldAssetTypes.h"
 
@@ -150,7 +151,8 @@ FString FScene::WriteObject(MEntity Entity, const MComponentRegistry& Types, MPr
     }
 
     // An instance root: the prefab in the header, then its differences from the prefab
-    return Header + FSceneText::WriteComponents(Entity, Prefabs->FindPath(Link->Prefab, ""), Types, "Components") + FSceneText::WriteOverrides(Entity, Link->Prefab, Types, *Prefabs)
+    MPrefabValues Values(*Prefabs, Types);
+    return Header + FSceneText::WriteComponents(Entity, Values.Find(*Link), Types, "Components") + FSceneText::WriteOverrides(Entity, Types, Values)
         + (Unread != nullptr ? FSceneText::WriteUnreadOverrides(Entity, *Unread) : FString());
 }
 

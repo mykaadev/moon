@@ -19,13 +19,13 @@ public: // Functions
     [[nodiscard]] static TArray<FPrefabOverride> ListOverrides(
         MEntity Root, const class MComponentRegistry& Types, class MPrefabLibrary& Prefabs);
 
-    /** Maps each prefab entity's id to its instance's id as text, or back with bToPrefab */
-    [[nodiscard]] static TMap<FString, FString> GetIds(
-        class MPrefabLibrary& Prefabs, FAssetId Prefab, FEntityId RootId, bool bToPrefab);
+    /** The id in Prefab of each entity of the instance whose root is RootId, by its id there */
+    [[nodiscard]] static TMap<FEntityId, FEntityId> GetPrefabIds(
+        class MPrefabLibrary& Prefabs, FAssetId Prefab, FEntityId RootId);
 
-    /** Copies From's components to To as text with Ids mapped */
-    static void CopyComponents(const class MComponentRegistry& Types, MEntity From, MEntity To, bool bKeepTransform,
-        bool bAddMissing, const TMap<FString, FString>& Ids);
+    /** Copies From's components to To as text */
+    static void CopyComponents(
+        const class MComponentRegistry& Types, MEntity From, MEntity To, bool bKeepTransform, bool bAddMissing);
 
 private: // Types
     /** An entity of an instance, with what it changed against its prefab */
@@ -56,13 +56,10 @@ private: // Functions
     static void RestoreFollowers(
         const class MComponentRegistry& Types, class MPrefabLibrary& Prefabs, const TArray<FFollower>& Followers);
 
-    /** Adds what Member holds differently from its prefab entity Base to Overrides */
+    /** Adds what Member holds differently from Base, which has its prefab's values, to Overrides */
     static void AddOverrides(const class MComponentRegistry& Types, MEntity Member, MEntity Base, bool bRoot,
-        const TMap<FString, FString>& PrefabToInstance, TArray<FPrefabOverride>& Overrides);
+        TArray<FPrefabOverride>& Overrides);
 
     /** True for the transform, which an instance's root keeps as its own */
     [[nodiscard]] static bool IsTransform(const struct FComponentType& Type);
-
-    /** Text with each id of Ids replaced by the id it maps to */
-    [[nodiscard]] static FString SwapIds(FString Text, const TMap<FString, FString>& Ids);
 };
