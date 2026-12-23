@@ -38,6 +38,9 @@ public: // Functions
         const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
 
 private: // Functions
+    /** Gives each file or folder that Moves deletes a place of its own in Saved/Deleted */
+    static void SeparateDeleted(TArray<FAssetMove>& Moves, const FAuthoringCommandContext& Context);
+
     /** Says where undo puts each asset that Moves made: in Saved/Deleted */
     static void FillMade(TArray<FAssetMove>& Moves, const FAuthoringCommandContext& Context);
 

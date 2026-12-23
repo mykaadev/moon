@@ -16,6 +16,7 @@ TResult<void> FAssetMoves::Run(
     {
         ENGINE_RETURN_IF_ERROR(CheckNotOpen(Move.Before, Move.Type, Context));
     }
+    SeparateDeleted(Moves, Context);
     ENGINE_RETURN_IF_ERROR(MoveAll(Moves, false, Context));
     Remember(FAssetChange(FString(Label), MoveTemp(Moves), Asset), Context);
     return {};
@@ -144,13 +145,36 @@ TResult<FCommandResult> FAssetMoves::Replay(bool bRedo, const FAuthoringCommandC
     return Result;
 }
 
+void FAssetMoves::SeparateDeleted(TArray<FAssetMove>& Moves, const FAuthoringCommandContext& Context)
+{
+    // Each place was free on the disk, but an older Rock there sends Rock to Rock_2, where Rock_2 wants to go too
+    const FStringView Content = Context.Assets->GetContentDirectory();
+    const FString Deleted = FString::Format("{}/", FAssetChangeFile::GetDeletedDirectory(Content));
+    TSet<FString> Taken;
+    for (FAssetMove& Move : Moves)
+    {
+        if (!Move.After.StartsWith(Deleted))
+        {
+            continue;
+        }
+        if (Taken.Contains(Move.After.ToLower()))
+        {
+            Move.After = FAssetChangeFile::FindDeletedPath(Content, Move.Before, Move.Type == EAssetMoveType::File, Taken);
+        }
+        Taken.Add(Move.After.ToLower());
+    }
+}
+
 void FAssetMoves::FillMade(TArray<FAssetMove>& Moves, const FAuthoringCommandContext& Context)
 {
+    const FStringView Content = Context.Assets->GetContentDirectory();
+    TSet<FString> Taken;
     for (FAssetMove& Move : Moves)
     {
         if (Move.Before.IsEmpty())
         {
-            Move.Before = MakeDelete(Move.After, Move.Type, Context).After;
+            Move.Before = FAssetChangeFile::FindDeletedPath(Content, Move.After, Move.Type == EAssetMoveType::File, Taken);
+            Taken.Add(Move.Before.ToLower());
         }
     }
 }

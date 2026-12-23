@@ -164,6 +164,74 @@ TEST_CASE("Files that were deleted under the same name come back one by one")
     }
 }
 
+TEST_CASE("Two assets whose names differ by a number are deleted together, also when an older one was deleted before")
+{
+    // The second name counts on from the first, or takes the place that the first counts to
+    static constexpr FStringView Orders[] = {"Speeds,Speeds_2,SPEEDS_3", "SPEEDS_3,Speeds_2,Speeds"};
+    for (const FStringView Order : Orders)
+    {
+        CAPTURE(Order);
+        MAuthoringTestProject Project;
+        const FAssetId Old = WriteData(Project, "Speeds.asset");
+        REQUIRE(Project.Run("asset.delete Speeds").IsOk());
+        const FAssetId First = WriteData(Project, "Speeds.asset");
+        const FAssetId Second = WriteData(Project, "Speeds_2.asset");
+        const FAssetId Third = WriteData(Project, "SPEEDS_3.asset");
+        for (int32 Round = 0; Round < 2; ++Round)
+        {
+            REQUIRE(Project.Run(Round == 0 ? FString::Format("asset.delete {}", Order) : FString("asset.redo")).IsOk());
+            CHECK(GetPlace(Project, First).IsEmpty());
+            CHECK(GetPlace(Project, Second).IsEmpty());
+            CHECK(GetPlace(Project, Third).IsEmpty());
+            REQUIRE(Project.Run("asset.undo").IsOk());
+            CHECK(GetPlace(Project, First) == "Speeds.asset");
+            CHECK(GetPlace(Project, Second) == "Speeds_2.asset");
+            CHECK(GetPlace(Project, Third) == "SPEEDS_3.asset");
+        }
+
+        // The older one is still where its own delete put it
+        CHECK(FAssetFile::LoadMetaOf(FPath::Combine(Project.Directory, "Saved/Deleted/Speeds.asset")).Id == Old);
+    }
+}
+
+TEST_CASE("An import of two files whose names differ by a number can be undone, also when an older one was deleted before")
+{
+    MAuthoringTestProject Project;
+    const FAssetId Old = WriteData(Project, "Speeds.asset");
+    REQUIRE(Project.Run("asset.delete Speeds").IsOk());
+    const FString First = FPath::Combine(Project.Directory, "Outside/Speeds.toml");
+    const FString Second = FPath::Combine(Project.Directory, "Outside/Speeds_2.toml");
+    REQUIRE(FFileSystem::CreateDirectories(FPath::GetDirectory(First)).IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(First, "Fast = 1\n").IsOk());
+    REQUIRE(FFileSystem::WriteTextFile(Second, "Fast = 2\n").IsOk());
+    REQUIRE(Project.Run(FString::Format("asset.import --file={}|{}", First, Second)).IsOk());
+    REQUIRE(Project.Run("asset.undo").IsOk());
+    CHECK_FALSE(FFileSystem::Exists(FPath::Combine(Project.Content, "Speeds.asset")));
+    CHECK_FALSE(FFileSystem::Exists(FPath::Combine(Project.Content, "Speeds_2.asset")));
+    REQUIRE(Project.Run("asset.redo").IsOk());
+    CHECK(FAssetFile::LoadText(FPath::Combine(Project.Content, "Speeds.asset")).GetValue() == "Fast = 1\n");
+    CHECK(FAssetFile::LoadText(FPath::Combine(Project.Content, "Speeds_2.asset")).GetValue() == "Fast = 2\n");
+
+    // The older step is free again
+    REQUIRE(Project.Run("asset.undo").IsOk());
+    REQUIRE(Project.Run("asset.undo").IsOk());
+    CHECK(GetPlace(Project, Old) == "Speeds.asset");
+}
+
+TEST_CASE("Two assets of one name cannot move into one folder")
+{
+    MAuthoringTestProject Project;
+    const FAssetId First = WriteData(Project, "Left/Speeds.asset");
+    const FAssetId Second = WriteData(Project, "Right/Speeds.asset");
+    const TResult<FCommandResult> Moved =
+        Project.Run(FString::Format("asset.move {},{} --folder=Both", First.ToString(), Second.ToString()));
+    REQUIRE(Moved.IsError());
+    CHECK(Moved.GetError().Message.Contains("exists already"));
+    REQUIRE(Project.Registry->Rescan().IsOk());
+    CHECK(GetPlace(Project, First) == "Left/Speeds.asset");
+    CHECK(GetPlace(Project, Second) == "Right/Speeds.asset");
+}
+
 TEST_CASE("A delete whose name is taken stays in the history until the name is free")
 {
     MAuthoringTestProject Project;

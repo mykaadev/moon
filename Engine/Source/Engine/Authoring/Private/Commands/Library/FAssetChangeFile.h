@@ -18,11 +18,16 @@ public: // Functions
     /** Takes back the change written there and clears it; true when there was one */
     static TResult<bool> TakeBack(FStringView ContentDirectory);
 
-    /** A path in Directory with Base and Extension that nothing uses, adding _2, _3 and so on */
-    [[nodiscard]] static FString FindFreePath(FStringView Directory, FStringView Base, FStringView Extension);
+    /** A path in Directory with Base and Extension that nothing uses, nor Taken has in lowercase, adding _2, _3 and so on */
+    [[nodiscard]] static FString FindFreePath(
+        FStringView Directory, FStringView Base, FStringView Extension, const TSet<FString>& Taken = TSet<FString>());
 
-    /** A free place in Saved/Deleted for the file or folder at Path */
-    [[nodiscard]] static FString FindDeletedPath(FStringView ContentDirectory, FStringView Path, bool bFile);
+    /** The folder of the deleted files, Saved/Deleted */
+    [[nodiscard]] static FString GetDeletedDirectory(FStringView ContentDirectory);
+
+    /** A free place in Saved/Deleted for the file or folder at Path, which Taken does not have in lowercase */
+    [[nodiscard]] static FString FindDeletedPath(
+        FStringView ContentDirectory, FStringView Path, bool bFile, const TSet<FString>& Taken = TSet<FString>());
 
 private: // Functions
     /** Where the change is written */

@@ -64,7 +64,8 @@ TResult<bool> FAssetChangeFile::TakeBack(FStringView ContentDirectory)
     return true;
 }
 
-FString FAssetChangeFile::FindFreePath(FStringView Directory, FStringView Base, FStringView Extension)
+FString FAssetChangeFile::FindFreePath(
+    FStringView Directory, FStringView Base, FStringView Extension, const TSet<FString>& Taken)
 {
     const auto GetPath = [&](FStringView Name)
     {
@@ -74,20 +75,26 @@ FString FAssetChangeFile::FindFreePath(FStringView Directory, FStringView Base, 
         [&](FStringView Candidate)
     {
         const FString Path = GetPath(Candidate);
-        return FFileSystem::Exists(Path);
+        return Taken.Contains(Path.ToLower()) || FFileSystem::Exists(Path);
     });
     return GetPath(Name);
 }
 
-FString FAssetChangeFile::FindDeletedPath(FStringView ContentDirectory, FStringView Path, bool bFile)
+FString FAssetChangeFile::GetDeletedDirectory(FStringView ContentDirectory)
+{
+    return FPath::Combine(FPath::GetDirectory(FPath::Normalize(ContentDirectory)), "Saved/Deleted");
+}
+
+FString FAssetChangeFile::FindDeletedPath(
+    FStringView ContentDirectory, FStringView Path, bool bFile, const TSet<FString>& Taken)
 {
     const FString Content = FPath::Normalize(ContentDirectory);
     const FString Moved = FPath::Normalize(Path);
-    const FString Deleted = FPath::Combine(FPath::GetDirectory(Content), "Saved/Deleted");
+    const FString Deleted = GetDeletedDirectory(Content);
     const FString Place = FPath::GetDirectory(Moved.Mid(Content.Len() + 1));
     const FString Directory = Place.IsEmpty() ? Deleted : FPath::Combine(Deleted, Place);
     return FindFreePath(Directory, bFile ? FPath::GetBaseFileName(Moved) : FPath::GetFileName(Moved),
-        bFile ? FPath::GetDottedExtension(Moved) : FString());
+        bFile ? FPath::GetDottedExtension(Moved) : FString(), Taken);
 }
 
 FString FAssetChangeFile::GetFile(FStringView ContentDirectory)
