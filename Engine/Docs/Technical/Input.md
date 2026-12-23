@@ -157,7 +157,7 @@ Bindings = [{ Input = "Mouse.Wheel", Scale = 50 }]
 
 ### Show the correct key to the player
 
-`GetActionKeys` returns the inputs of an action as text, such as `W / Up`. It returns gamepad inputs when a gamepad is connected.
+`GetActionKeys` returns the inputs of an action as text, such as `Left Shift / Mouse Left`. It returns gamepad inputs when a gamepad is connected, and otherwise the inputs of the keyboard and the mouse. The input editor shows the same names.
 
 ### Load a second input file
 

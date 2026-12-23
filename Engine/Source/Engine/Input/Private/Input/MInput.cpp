@@ -115,13 +115,14 @@ FVector2 MInput::GetAxis2D(FInputActionId Action) const
 
 FString MInput::GetActionKeys(FInputActionId Action) const
 {
-    const EInputDevice Device = GamepadName.IsEmpty() ? EInputDevice::Keyboard : EInputDevice::Gamepad;
+    // The keyboard and the mouse are used together, a gamepad in place of both
+    const bool bGamepad = !GamepadName.IsEmpty();
     TArray<FString> Names;
     for (const FInputBinding& Binding : Actions.GetBindings(Action))
     {
-        if (Binding.Input.Device == Device)
+        if ((Binding.Input.Device == EInputDevice::Gamepad) == bGamepad)
         {
-            Names.AddUnique(FString(Binding.Input.GetInputName()));
+            Names.AddUnique(Binding.Input.GetLabel());
         }
     }
     return FString::Join(Names, " / ");

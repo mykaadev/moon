@@ -314,6 +314,30 @@ TEST_CASE("Input - a key or button that goes down and up in one frame still coun
     CHECK(Input.WasKeyReleased(EKey::Space));
 }
 
+TEST_CASE("Input - the keys of an action name the mouse beside the keyboard, for people")
+{
+    MInput Input;
+    const TResult<FInputActionSet> Set = FInputActionFile::Parse(R"(
+[Contexts.Play.Actions.Fire]
+Bindings = [
+    { Input = "Keyboard.LeftShift" },
+    { Input = "Mouse.Left" },
+    { Input = "Gamepad.RightTrigger" },
+]
+[Contexts.Play.Actions.Jump]
+Bindings = [{ Input = "Gamepad.South" }]
+)", "Test.input");
+    REQUIRE(Set.IsOk());
+    REQUIRE(Input.AddActions(Set.GetValue()).IsOk());
+    CHECK(Input.GetActionKeys(Input.FindAction("Fire")) == "Left Shift / Mouse Left");
+
+    // Without a gamepad, its inputs help nobody
+    CHECK(Input.GetActionKeys(Input.FindAction("Jump")).IsEmpty());
+    CHECK(FInputSource::FromGamepad(EGamepadInput::LeftStick).GetLabel() == "Left Stick");
+    CHECK(FInputSource::FromKey(EKey::F1).GetLabel() == "F1");
+    CHECK(FInputSource::FromKey(EKey::Num1).GetLabel() == "1");
+}
+
 TEST_CASE("Input - a set that is written reads back the same, with the comment at the top")
 {
     static constexpr FStringView Comment = "# The controls of the game\n# Two lines of it\n";

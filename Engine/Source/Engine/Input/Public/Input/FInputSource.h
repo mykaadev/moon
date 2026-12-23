@@ -38,6 +38,9 @@ public: // Functions
     /** The name as written in files, such as "Keyboard.W" */
     [[nodiscard]] FString GetName() const;
 
+    /** The name for people, such as "Left Stick" or "Mouse Left" */
+    [[nodiscard]] FString GetLabel() const;
+
     /** The input with the name Name, compared without regard to case. Empty for an unknown name */
     [[nodiscard]] static TOptional<FInputSource> FromName(FStringView Name);
 

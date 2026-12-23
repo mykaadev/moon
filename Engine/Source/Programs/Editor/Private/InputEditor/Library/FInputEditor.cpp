@@ -189,7 +189,7 @@ TArray<FInputRowView> FInputEditor::GetKeys(const FInputEditorData& Data)
     for (const FInputBinding& Key : Action->Bindings)
     {
         FInputRowView& Row = Rows.Emplace();
-        Row.Name = GetLabel(Key.Input);
+        Row.Name = Key.Input.GetLabel();
         Row.Detail = Triggers.DisplayNames[Triggers.Find(static_cast<int64>(Key.Trigger))];
         Row.bSelected = Rows.Num() - 1 == Data.Key;
         Row.bLit = Data.Tried.IsValid() && Data.Tried->GetDevices().Read(Key.Input).Length() >= MInputActions::PressThreshold;
@@ -401,7 +401,7 @@ TResult<FString> FInputEditor::Bind(FInputEditorData& Data, MEditor& Editor, int
     Data.Key = Index;
     Data.List = EInputList::Keys;
     Data.Waiting.Reset();
-    return Save(Data, Editor, FString::Format("{} for {}", GetLabel(Source), Action->Name));
+    return Save(Data, Editor, FString::Format("{} for {}", Source.GetLabel(), Action->Name));
 }
 
 TResult<FString> FInputEditor::Delete(FInputEditorData& Data, MEditor& Editor, EInputList List)
@@ -423,7 +423,7 @@ TResult<FString> FInputEditor::Delete(FInputEditorData& Data, MEditor& Editor, E
     }
     if (List == EInputList::Keys && FindKey(Data) != nullptr)
     {
-        const FString Title = FString::Format("Delete {} of {}", GetLabel(Action->Bindings[Data.Key].Input), Action->Name);
+        const FString Title = FString::Format("Delete {} of {}", Action->Bindings[Data.Key].Input.GetLabel(), Action->Name);
         Action->Bindings.RemoveAt(Data.Key);
         Data.Key = FMath::Min(Data.Key, Action->Bindings.Num() - 1);
         return Save(Data, Editor, Title);
@@ -515,7 +515,7 @@ TArray<FMenuItem> FInputEditor::BuildInputMenu()
             {
                 break;
             }
-            Items.Add(FMenus::Action(GetLabel(Source), EInputEditorAction::Bind, false, true, Source.GetName()));
+            Items.Add(FMenus::Action(Source.GetLabel(), EInputEditorAction::Bind, false, true, Source.GetName()));
         }
         Items.Add(FMenus::SubmenuEnd());
     }
@@ -539,13 +539,6 @@ TResult<FString> FInputEditor::RunMenuItem(FInputEditorData& Data, MEditor& Edit
         break;
     }
     return FString();
-}
-
-FString FInputEditor::GetLabel(FInputSource Source)
-{
-    // A mouse button by its place alone would read as an arrow key
-    const FString Name = FReflection::MakePropertyDisplayName(Source.GetInputName(), false);
-    return Source.Device == EInputDevice::Mouse ? FString::Format("Mouse {}", Name) : Name;
 }
 
 void FInputEditor::ShareType(FInputEditorData& Data)

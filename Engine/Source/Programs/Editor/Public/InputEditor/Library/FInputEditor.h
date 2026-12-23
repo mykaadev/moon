@@ -92,9 +92,6 @@ public: // Functions
     [[nodiscard]] static TResult<FString> RunMenuItem(
         FInputEditorData& Data, class MEditor& Editor, EInputList List, const FMenuItem& Item);
 
-    /** The name of Source for people, such as "Left Stick" */
-    [[nodiscard]] static FString GetLabel(FInputSource Source);
-
 private:
     /** Gives every context's action of the chosen one's name its type */
     static void ShareType(FInputEditorData& Data);

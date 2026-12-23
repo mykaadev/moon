@@ -1,5 +1,8 @@
 #include "Input/FInputSource.h"
 
+#include "Input/MInput.h"
+#include "Reflection/Library/FReflection.h"
+
 // clang-format off
 /** The names of the keys in files, in the order of EKey */
 static constexpr FStringView KeyNames[] = {
@@ -99,6 +102,18 @@ FStringView FInputSource::GetInputName() const
 FString FInputSource::GetName() const
 {
     return FString::Format("{}.{}", DeviceNames[static_cast<int32>(Device)], GetInputName());
+}
+
+FString FInputSource::GetLabel() const
+{
+    if (Device == EInputDevice::Keyboard && IsValid())
+    {
+        return FString(MInput::GetKeyName(static_cast<EKey>(Code)));
+    }
+
+    // A mouse button by its place alone would read as an arrow key
+    const FString Name = FReflection::MakePropertyDisplayName(GetInputName(), false);
+    return Device == EInputDevice::Mouse ? FString::Format("Mouse {}", Name) : Name;
 }
 
 TOptional<FInputSource> FInputSource::FromName(FStringView Name)

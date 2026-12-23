@@ -110,7 +110,7 @@ public: // Functions
     /** The name of Key as a US keyboard shows it, such as "F1", "A" or "Space", for menus and hints */
     [[nodiscard]] static FStringView GetKeyName(EKey Key);
 
-    /** The inputs that drive Action, for people, such as "W / Up" */
+    /** The inputs that drive Action, for people, such as "W / Mouse Left": those of the gamepad while one is connected */
     [[nodiscard]] FString GetActionKeys(FInputActionId Action) const;
 
     /** Remembers this frame's state as previous, clears motion and wheel */
