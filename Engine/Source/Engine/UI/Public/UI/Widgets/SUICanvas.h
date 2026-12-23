@@ -134,6 +134,9 @@ private: // Functions
     /** Reads the clicks, the press and the move of the mouse once bHovered is known */
     void ReadMouse();
 
+    /** Gives ImGui the points of a shape, which its next stroke or fill draws */
+    void AddPath(TArrayView<const FVector2> Points) const;
+
 private: // Variables
     /** Where the shapes go */
     struct ImDrawList* DrawList = nullptr;

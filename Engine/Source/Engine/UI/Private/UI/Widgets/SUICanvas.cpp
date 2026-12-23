@@ -220,25 +220,22 @@ void SUICanvas::FillCircle(FVector2 Center, float Radius, FColor Color) const
 
 void SUICanvas::Polyline(TArrayView<const FVector2> Points, FColor Color, float Thickness, bool bClosed) const
 {
-    TArray<ImVec2> Corners;
-    Corners.Reserve(Points.Num());
-    for (const FVector2 Point : Points)
-    {
-        Corners.Add(FUIImGui::ToVec2(Origin + Point));
-    }
-    DrawList->AddPolyline(Corners.GetData(), Corners.Num(), FUIImGui::ToU32(Color),
-        bClosed ? ImDrawFlags_Closed : ImDrawFlags_None, Thickness);
+    AddPath(Points);
+    DrawList->PathStroke(FUIImGui::ToU32(Color), Thickness, bClosed ? ImDrawFlags_Closed : ImDrawFlags_None);
 }
 
 void SUICanvas::FillConvex(TArrayView<const FVector2> Points, FColor Color) const
 {
-    TArray<ImVec2> Corners;
-    Corners.Reserve(Points.Num());
+    AddPath(Points);
+    DrawList->PathFillConvex(FUIImGui::ToU32(Color));
+}
+
+void SUICanvas::AddPath(TArrayView<const FVector2> Points) const
+{
     for (const FVector2 Point : Points)
     {
-        Corners.Add(FUIImGui::ToVec2(Origin + Point));
+        DrawList->PathLineTo(FUIImGui::ToVec2(Origin + Point));
     }
-    DrawList->AddConvexPolyFilled(Corners.GetData(), Corners.Num(), FUIImGui::ToU32(Color));
 }
 
 void SUICanvas::StrokeCircle(FVector2 Center, float Radius, FColor Color, float Thickness) const
