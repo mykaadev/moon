@@ -245,24 +245,65 @@ FString MSceneDocument::GetReference() const
 
 int32 MSceneDocument::GetUnsavedCount()
 {
-    // Counted again only after the world changed
-    if (CountedAt == Transactions.GetChangeCount())
+    // An object is saved when it is as its file, or when neither is there
+    for (const FString& Id : FindTouched())
     {
-        return UnsavedCount;
-    }
-    UnsavedIds.Clear();
-    for (const MEntity Entity : FScene::GetObjectEntities(GetWorld()))
-    {
-        FString Id = Entity.GetId().ToString();
+        const MEntity Object = FindObject(Id);
         const FString* const Before = Saved.Find(Id);
-        if (Before == nullptr || *Before != FScene::WriteObject(Entity, Types, Prefabs))
+        const bool bSaved = Object.IsValid() ? Before != nullptr && *Before == FScene::WriteObject(Object, Types, Prefabs) : Before == nullptr;
+        if (bSaved)
         {
-            UnsavedIds.Add(MoveTemp(Id));
+            UnsavedIds.Remove(Id);
+        }
+        else
+        {
+            UnsavedIds.Add(Id);
         }
     }
+    SetCounted();
+    return UnsavedIds.Num();
+}
+
+TSet<FString> MSceneDocument::FindTouched() const
+{
+    // What the history changed, unless a prefab changed too: any instance may differ in another way then
+    TSet<FString> Ids;
+    const bool bSamePrefabs = Prefabs == nullptr || Prefabs->GetForgetCount() == CountedPrefabs;
+    const TOptional<TSet<FEntityId>> Changed = bSamePrefabs ? Transactions.FindChangedSince(CountedAt) : TOptional<TSet<FEntityId>>();
+    if (Changed.IsSet())
+    {
+        for (const FEntityId Id : *Changed)
+        {
+            // The entity may be gone, or be in an instance now and not before
+            Ids.Add(Id.ToString());
+            if (const MEntity Object = GetObject(GetWorld().FindById(Id)); Object.IsValid())
+            {
+                Ids.Add(Object.GetId().ToString());
+            }
+        }
+        return Ids;
+    }
+
+    // Everything there is and everything there was
+    for (const MEntity Entity : FScene::GetObjectEntities(GetWorld()))
+    {
+        Ids.Add(Entity.GetId().ToString());
+    }
+    for (const auto& [Id, Text] : Saved)
+    {
+        Ids.Add(Id);
+    }
+    for (const FString& Id : UnsavedIds)
+    {
+        Ids.Add(Id);
+    }
+    return Ids;
+}
+
+void MSceneDocument::SetCounted()
+{
     CountedAt = Transactions.GetChangeCount();
-    UnsavedCount = UnsavedIds.Num() + FindDeleted().Num();
-    return UnsavedCount;
+    CountedPrefabs = Prefabs != nullptr ? Prefabs->GetForgetCount() : 0;
 }
 
 bool MSceneDocument::IsUnsaved(MEntity Entity)
@@ -273,9 +314,15 @@ bool MSceneDocument::IsUnsaved(MEntity Entity)
         return false;
     }
 
+    const MEntity Object = GetObject(Entity);
+    return Object.IsValid() && UnsavedIds.Contains(Object.GetId().ToString());
+}
+
+MEntity MSceneDocument::GetObject(MEntity Entity)
+{
     // An entity inside an instance is saved in its root's object
     const MEntity Object = MPrefabLibrary::IsSavedAsObject(Entity) ? Entity : MPrefabLibrary::FindInstanceRoot(Entity);
-    return Object.IsValid() && Object.GetId().IsValid() && UnsavedIds.Contains(Object.GetId().ToString());
+    return Object.IsValid() && Object.GetId().IsValid() ? Object : MEntity();
 }
 
 TArray<FString> MSceneDocument::GetUnsavedNames() const
@@ -519,7 +566,8 @@ TArray<FString> MSceneDocument::FindDeleted() const
 
 TResult<int32> MSceneDocument::WriteChanges()
 {
-    // Each file is replaced at once, so a failure leaves whole files
+    // Each file is replaced at once, so a failure leaves whole files; which ones is found out by comparing all
+    CountedAt = UINT64_MAX;
     int32 Changed = 0;
     for (const MEntity Entity : FScene::GetObjectEntities(GetWorld()))
     {
@@ -548,7 +596,8 @@ TResult<int32> MSceneDocument::WriteChanges()
         OnDisk.Remove(Id);
         ++Changed;
     }
-    CountedAt = UINT64_MAX;
+    UnsavedIds.Clear();
+    SetCounted();
     return Changed;
 }
 

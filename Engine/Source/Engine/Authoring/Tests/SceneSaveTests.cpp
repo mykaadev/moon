@@ -1,4 +1,5 @@
 #include "MAuthoringTestProject.h"
+#include "Math/MRandomStream.h"
 #include "SceneSaveTestTypes.h"
 
 // The scene Arena with three entities, saved, that counts how often one is written as text
@@ -84,7 +85,7 @@ TEST_CASE("An object that was never saved counts as unsaved without its text, an
     REQUIRE(Test.Project.Run("entity.delete Door").IsOk());
     MSaveTest::GetWrites() = 0;
     CHECK(Test.Project.Document->GetUnsavedCount() == 2);
-    CHECK(MSaveTest::GetWrites() == 2);
+    CHECK(MSaveTest::GetWrites() == 0);
     CHECK(Test.Project.Document->GetUnsavedNames().Num() == 2);
 
     // A file that is gone is no conflict when the object was deleted here too
@@ -110,4 +111,110 @@ TEST_CASE("An object whose file another program named in capital letters can be 
     Test.Change("Door");
     CHECK(Test.Project.Document->GetConflicts().IsEmpty());
     CHECK(Test.Project.Document->Save().IsOk());
+}
+
+TEST_CASE("After an edit only the changed object is compared with its file, and after a save none is")
+{
+    MSaveTest Test;
+    REQUIRE(Test.Project.Run("property.set --entity=Lamp --path=Sprite.Size --value=[9, 9]").IsOk());
+    MSaveTest::GetWrites() = 0;
+    CHECK(Test.Project.Document->GetUnsavedCount() == 1);
+    CHECK(MSaveTest::GetWrites() == 1);
+
+    // Undone, it is as its file again
+    REQUIRE(Test.Project.Transactions.Undo().IsOk());
+    MSaveTest::GetWrites() = 0;
+    CHECK(Test.Project.Document->GetUnsavedCount() == 0);
+    CHECK(MSaveTest::GetWrites() == 1);
+
+    Test.Change("Door");
+    REQUIRE(Test.Project.Document->Save().IsOk());
+    MSaveTest::GetWrites() = 0;
+    CHECK(Test.Project.Document->GetUnsavedCount() == 0);
+    CHECK(MSaveTest::GetWrites() == 0);
+}
+
+TEST_CASE("However a scene is edited, undone and saved, the unsaved count is that of a full comparison")
+{
+    // The names compare every object with its file each time
+    MSaveTest Test;
+    MAuthoringTestProject& Project = Test.Project;
+    MRandomStream Random(1234);
+    int32 Done[14] = {};
+    for (int32 Step = 0; Step < 600; ++Step)
+    {
+        TArray<MEntity> Entities;
+        Project.World->Each<FNameComponent>(
+            [&Entities, &Project](MEntity Entity, const FNameComponent&)
+        {
+            if (Entity != Project.Document->GetSettings())
+            {
+                Entities.Add(Entity);
+            }
+        });
+        const auto Pick = [&Entities, &Random]()
+        {
+            return Entities.IsEmpty() ? FString("Lamp") : FWorldCommands::GetReference(Entities[Random.IntInRange(0, Entities.Num() - 1)]);
+        };
+        const int32 Kind = Entities.Num() > 40 ? 1 : Random.IntInRange(0, 13);
+        bool bDone = false;
+        switch (Kind)
+        {
+        case 0:
+            bDone = Project.Run(FString::Format("entity.duplicate {}", Pick())).IsOk();
+            break;
+        case 1:
+            bDone = Project.Run(FString::Format("entity.delete {}", Pick())).IsOk();
+            break;
+        case 2:
+            bDone = Project.Run(FString::Format("property.set --entity={} --path=Sprite.Size --value=[{}, 9]", Pick(), Random.IntInRange(1, 3))).IsOk();
+            break;
+        case 3:
+            bDone = Project.Run(FString::Format("entity.move --entities={} --folder=Folder{}", Pick(), Random.IntInRange(1, 2))).IsOk();
+            break;
+        case 4:
+            bDone = Project.Run("prefab.place Rock").IsOk();
+            break;
+        case 5:
+            bDone = Project.Run(FString::Format("prefab.unpack {}", Pick())).IsOk();
+            break;
+        case 6:
+            bDone = Project.Run(FString::Format("entity.group --entities={},{}", Pick(), Pick())).IsOk();
+            break;
+        case 7:
+            bDone = Project.Run(FString::Format("entity.ungroup {}", Pick())).IsOk();
+            break;
+        case 8:
+            bDone = Project.Run(FString::Format("entity.setActive --entity={} --active={}", Pick(), Random.Chance(0.5f))).IsOk();
+            break;
+        case 9:
+            bDone = Project.Run(FString::Format("prefab.apply {}", Pick())).IsOk();
+            break;
+        case 10:
+            bDone = Project.Run(FString::Format("prefab.revert {}", Pick())).IsOk();
+            break;
+        case 11:
+            bDone = Project.Transactions.Undo().IsOk();
+            break;
+        case 12:
+            bDone = Project.Transactions.Redo().IsOk();
+            break;
+        default:
+            bDone = Random.Chance(0.2f) && Project.Document->Save(true).IsOk();
+            break;
+        }
+        Done[Kind] += bDone ? 1 : 0;
+
+        // Not after each step, so that several changes are counted together too
+        if (Random.Chance(0.6f))
+        {
+            CAPTURE(Step);
+            CAPTURE(Kind);
+            REQUIRE(Project.Document->GetUnsavedCount() == Project.Document->GetUnsavedNames().Num());
+        }
+    }
+    for (const int32 Count : Done)
+    {
+        CHECK(Count > 0);
+    }
 }

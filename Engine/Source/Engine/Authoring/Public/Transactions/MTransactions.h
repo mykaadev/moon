@@ -76,6 +76,9 @@ public: // Functions
     /** A number that grows each time the world changes through the history */
     [[nodiscard]] uint64 GetChangeCount() const { return ChangeCount; }
 
+    /** The entities that changed since the change count was Since; not set when that is no longer known */
+    [[nodiscard]] TOptional<TSet<FEntityId>> FindChangedSince(uint64 Since) const;
+
     /** The most transactions kept; the oldest go first */
     static constexpr int32 MaxTransactions = 100;
 
@@ -163,6 +166,9 @@ private: // Functions
     /** Gives Entity the folder, prefab link, switch and parent State keeps */
     void ApplyPlacement(MEntity Entity, const FEntityState& State);
 
+    /** Counts a change of the entities of Record */
+    void AddChange(const FRecord& Record);
+
     /** True when the open transaction already keeps Entity */
     [[nodiscard]] bool IsKept(MEntity Entity) const;
 
@@ -190,4 +196,7 @@ private: // Variables
 
     /** Grows with each change to the world */
     uint64 ChangeCount = 0;
+
+    /** The entities of each of the latest changes, the oldest first; the last made ChangeCount what it is */
+    TArray<TSet<FEntityId>> Changes;
 };

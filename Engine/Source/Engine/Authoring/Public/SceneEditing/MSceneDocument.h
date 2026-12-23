@@ -118,6 +118,15 @@ private: // Functions
     /** The entity that is saved as the object Id, or an invalid handle */
     [[nodiscard]] MEntity FindObject(FStringView Id) const;
 
+    /** The ids of the objects that may differ from their files in another way than when they were last compared */
+    [[nodiscard]] TSet<FString> FindTouched() const;
+
+    /** The entity that Entity is saved in: itself, or the root of its instance; invalid when it is not saved */
+    [[nodiscard]] static MEntity GetObject(MEntity Entity);
+
+    /** Notes that the unsaved ids are right for the world as it is now */
+    void SetCounted();
+
     /** The ids of the saved objects that the world no longer has */
     [[nodiscard]] TArray<FString> FindDeleted() const;
 
@@ -179,16 +188,16 @@ private: // Variables
     /** Each object file's text as last read or written here */
     TMap<FString, FString> OnDisk;
 
-    /** The history's change count when the unsaved count was last counted */
+    /** The history's change count when the objects were last compared with their files, or the largest number when all must be */
     uint64 CountedAt = UINT64_MAX;
 
-    /** The unsaved count then */
-    int32 UnsavedCount = 0;
+    /** How often the prefabs were forgotten then */
+    uint64 CountedPrefabs = 0;
 
     /** The project's prefabs, or null */
     class MPrefabLibrary* Prefabs = nullptr;
 
-    /** The ids of the entities that differ from their files then */
+    /** The ids of the objects that differ from their files then: changed, added or deleted */
     TSet<FString> UnsavedIds;
 
     /** Grows with each New and Open */

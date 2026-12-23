@@ -123,7 +123,7 @@ void MTransactions::End()
         Records.RemoveAt(0);
     }
     DoneCount = Records.Num();
-    ++ChangeCount;
+    AddChange(Records.Last());
 }
 
 void MTransactions::Cancel()
@@ -166,7 +166,7 @@ TResult<void> MTransactions::Undo()
     ENGINE_RETURN_IF_ERROR(RunSteps(Records[DoneCount - 1], true));
     --DoneCount;
     Apply(Records[DoneCount].Before, Records[DoneCount].After);
-    ++ChangeCount;
+    AddChange(Records[DoneCount]);
     return {};
 }
 
@@ -178,8 +178,8 @@ TResult<void> MTransactions::Redo()
     }
     ENGINE_RETURN_IF_ERROR(RunSteps(Records[DoneCount], false));
     Apply(Records[DoneCount].After, Records[DoneCount].Before);
+    AddChange(Records[DoneCount]);
     ++DoneCount;
-    ++ChangeCount;
     return {};
 }
 
@@ -215,6 +215,46 @@ void MTransactions::Clear()
 {
     Records.SetNum(0);
     DoneCount = 0;
+    Changes.SetNum(0);
+    ++ChangeCount;
+}
+
+TOptional<TSet<FEntityId>> MTransactions::FindChangedSince(uint64 Since) const
+{
+    if (Since > ChangeCount || ChangeCount - Since > static_cast<uint64>(Changes.Num()))
+    {
+        return {};
+    }
+    TSet<FEntityId> Entities;
+    for (int32 Index = Changes.Num() - static_cast<int32>(ChangeCount - Since); Index < Changes.Num(); ++Index)
+    {
+        for (const FEntityId Id : Changes[Index])
+        {
+            Entities.Add(Id);
+        }
+    }
+    return Entities;
+}
+
+void MTransactions::AddChange(const FRecord& Record)
+{
+    TSet<FEntityId> Entities;
+    for (const TArray<FEntityState>* const States : {&Record.Before, &Record.After})
+    {
+        for (const FEntityState& State : *States)
+        {
+            // One that was made or removed has no id on one side
+            if (State.bAlive)
+            {
+                Entities.Add(State.Id);
+            }
+        }
+    }
+    Changes.Add(MoveTemp(Entities));
+    if (Changes.Num() > MaxTransactions)
+    {
+        Changes.RemoveAt(0);
+    }
     ++ChangeCount;
 }
 

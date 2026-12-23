@@ -22,8 +22,17 @@ TArray<FSceneProblem> FSceneProblems::Find(MWorld& World, const MComponentRegist
         }
         for (const FComponentPart& Part : Types.GetParts(Entity))
         {
-            const FString& Prefix = Part.Index > 0 ? Part.Key : Part.Type->Struct->DisplayName;
-            FindInProperties(Entity, *Part.Type->Struct, Part.Object, Prefix, Assets, Problems);
+            const int32 First = Problems.Num();
+            FindInProperties(Entity, *Part.Type->Struct, Part.Object, Assets, Problems);
+            AddToPaths(Problems, First, Part.Index > 0 ? Part.Key : Part.Type->Struct->DisplayName);
+            for (int32 Index = First; Index < Problems.Num(); ++Index)
+            {
+                FSceneProblem& Problem = Problems[Index];
+                if (!Problem.FixLabel.IsEmpty())
+                {
+                    Problem.FixLine = FString::Format("property.reset --entity={} --path={}", FWorldCommands::GetReference(Entity), Problem.Path);
+                }
+            }
         }
         if (Entity.HasComponent<FSpriteComponent>() && !Entity.HasComponent<FTransformComponent>())
         {
@@ -48,7 +57,15 @@ bool FSceneProblems::CanHaveProblem(const FPropertyInfo& Property)
         || Type == EPropertyType::AnyOf;
 }
 
-void FSceneProblems::FindInProperties(MEntity Entity, const FStructInfo& Struct, const void* Object, FStringView Prefix,
+void FSceneProblems::AddToPaths(TArray<FSceneProblem>& Problems, int32 First, FStringView Part)
+{
+    for (int32 Index = First; Index < Problems.Num(); ++Index)
+    {
+        Problems[Index].Path = Part + Problems[Index].Path;
+    }
+}
+
+void FSceneProblems::FindInProperties(MEntity Entity, const FStructInfo& Struct, const void* Object,
     const MAssetRegistry& Assets, TArray<FSceneProblem>& Problems)
 {
     for (const FPropertyInfo& Property : Struct.Properties)
@@ -58,16 +75,21 @@ void FSceneProblems::FindInProperties(MEntity Entity, const FStructInfo& Struct,
             continue;
         }
         const void* const Value = Property.GetAddress(const_cast<void*>(Object));
-        FindInValue(Entity, Property, Value, FString::Format("{}.{}", Prefix, Property.Name), Assets, Problems);
+        const int32 First = Problems.Num();
+        FindInValue(Entity, Property, Value, Assets, Problems);
+        if (Problems.Num() > First)
+        {
+            AddToPaths(Problems, First, FString::Format(".{}", Property.Name));
+        }
     }
 }
 
-void FSceneProblems::FindInValue(MEntity Entity, const FPropertyInfo& Property, const void* Value, FStringView Path,
+void FSceneProblems::FindInValue(MEntity Entity, const FPropertyInfo& Property, const void* Value,
     const MAssetRegistry& Assets, TArray<FSceneProblem>& Problems)
 {
     if (Property.Type == EPropertyType::Struct)
     {
-        FindInProperties(Entity, *Property.Struct, Value, Path, Assets, Problems);
+        FindInProperties(Entity, *Property.Struct, Value, Assets, Problems);
         return;
     }
     if (Property.Type == EPropertyType::List)
@@ -75,8 +97,12 @@ void FSceneProblems::FindInValue(MEntity Entity, const FPropertyInfo& Property, 
         for (int32 Index = 0; Index < Property.List->GetNum(Value); ++Index)
         {
             const void* const Element = Property.List->GetElement(const_cast<void*>(Value), Index);
-            FindInValue(
-                Entity, Property.List->Element, Element, FString::Format("{}[{}]", Path, Index), Assets, Problems);
+            const int32 First = Problems.Num();
+            FindInValue(Entity, Property.List->Element, Element, Assets, Problems);
+            if (Problems.Num() > First)
+            {
+                AddToPaths(Problems, First, FString::Format("[{}]", Index));
+            }
         }
         return;
     }
@@ -89,7 +115,7 @@ void FSceneProblems::FindInValue(MEntity Entity, const FPropertyInfo& Property, 
         Message = Any.GetProblem().IsEmpty() ? FString() : Any.GetProblem() + ".";
         if (Any.IsSet())
         {
-            FindInProperties(Entity, *Any.GetStruct(), Any.GetAddress(), Path, Assets, Problems);
+            FindInProperties(Entity, *Any.GetStruct(), Any.GetAddress(), Assets, Problems);
         }
     }
     if (Property.Type == EPropertyType::AssetId)
@@ -114,13 +140,10 @@ void FSceneProblems::FindInValue(MEntity Entity, const FPropertyInfo& Property, 
     }
     FSceneProblem Dangling;
     Dangling.Entity = Entity;
-    Dangling.Path = FString(Path);
     Dangling.Message = MoveTemp(Message);
     if (Property.bEditable)
     {
         Dangling.FixLabel = "Clear";
-        Dangling.FixLine =
-            FString::Format("property.reset --entity={} --path={}", FWorldCommands::GetReference(Entity), Path);
     }
     Problems.Add(MoveTemp(Dangling));
 }
