@@ -5,7 +5,6 @@
 
 #include <chrono>
 #include <fstream>
-#include <iterator>
 #include <string>
 #include <system_error>
 
@@ -51,18 +50,9 @@ TResult<void> FFileSystem::CreateDirectories(FStringView Path)
 
 TResult<FString> FFileSystem::ReadTextFile(FStringView Path)
 {
-    std::ifstream File(FStdPathConversion::ToStdPath(Path), std::ios::binary);
-    if (!File)
-    {
-        return MakeError("Cannot open '{}' for reading. Make sure that the file exists.", Path);
-    }
-
-    std::string Contents((std::istreambuf_iterator<char>(File)), std::istreambuf_iterator<char>());
-    if (File.bad())
-    {
-        return MakeError("Cannot read '{}'.", Path);
-    }
-    return FString(MoveTemp(Contents));
+    const TResult<TArray<uint8>> Bytes = ReadBinaryFile(Path);
+    ENGINE_RETURN_IF_ERROR(Bytes);
+    return FString(FStringView(reinterpret_cast<const char*>(Bytes->GetData()), Bytes->Num()));
 }
 
 TResult<FString> FFileSystem::ReadTextFileUntil(FStringView Path, FStringView Mark)
