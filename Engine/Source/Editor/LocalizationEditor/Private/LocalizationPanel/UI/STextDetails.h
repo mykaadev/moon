@@ -6,6 +6,7 @@
 #include "UI/UITypes.h"
 
 class MEditorContext;
+class MTextFits;
 class MTranslations;
 struct FTranslationFile;
 
@@ -16,11 +17,11 @@ public: // Functions
     STextDetails() = delete;
 
     /** Draws the picked text in a panel of Size pixels */
-    static void Draw(FLocalizationPanelData& Data, MTranslations& Translations, MEditorContext& Editor, FVector2 Size);
+    static void Draw(FLocalizationPanelData& Data, MTranslations& Translations, MTextFits& Fits, MEditorContext& Editor, FVector2 Size);
 
 private: // Functions
     /** Draws a text of the project */
-    static void DrawText(FLocalizationPanelData& Data, MTranslations& Translations, const FTranslationFile& File, MEditorContext& Editor, const FProjectText& Text);
+    static void DrawText(FLocalizationPanelData& Data, MTranslations& Translations, MTextFits& Fits, const FTranslationFile& File, MEditorContext& Editor, const FProjectText& Text);
 
     /** Draws a translation that no text of the project uses */
     static void DrawUnused(FLocalizationPanelData& Data, MTranslations& Translations, const FTranslationFile& File);
@@ -42,6 +43,9 @@ private: // Functions
 
     /** Draws each place where the text stands, with a button that goes there */
     static void DrawPlaces(FLocalizationPanelData& Data, MEditorContext& Editor, const FProjectText& Text);
+
+    /** Draws whether the translation fits in its widgets, and has all its letters in their fonts */
+    static void DrawFits(MTextFits& Fits, const FProjectText& Text, const FString& Words);
 
     /** Draws a small heading, also of a language in its own words */
     static void DrawLabel(FStringView Label);

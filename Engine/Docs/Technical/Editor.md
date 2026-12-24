@@ -276,6 +276,7 @@ In the list, an icon marks the yellow and the red ones. The number on the tab is
 | Use another word for one and for many | Click the placeholder with `one:` and `other:`, and write a word after each colon. **In the game** shows how it reads with different numbers. |
 | Tell the translators something | Write it in **Note for the translator**. Every language shows it. |
 | See where a text is | Use the buttons in **Used in** |
+| See whether it fits | Look at **Fits**. It has the width of each widget that has a size of its own, and the letters that a font of the game does not have. |
 | See the game in a language | Select it in **Preview**. This changes no setting, and it also works while the game plays. |
 | Find texts that nobody can translate yet | Select **Test language** in **Preview**. Words without accents are not marked. |
 | Remove translations that nothing uses | Select **Not used** below the categories. They stay until you remove them. |

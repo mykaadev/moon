@@ -6,6 +6,7 @@
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "FileSystem/MFileWatcher.h"
+#include "GameUI/MWidgetTypes.h"
 #include "Jobs/MJobSystem.h"
 #include "Localization/Data/FTextSettings.h"
 #include "Localization/Library/FTestLanguage.h"
@@ -19,6 +20,7 @@
 #include "Settings/MSettings.h"
 #include "TextLists/Library/FTextLists.h"
 #include "UI/Data/FUIPanelDesc.h"
+#include "UI/MUIContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 
@@ -41,6 +43,7 @@ SLocalizationPanel::SLocalizationPanel(MEditorContext& InEditor)
     : MEditorTool(InEditor)
     , Editor(InEditor)
     , Translations(InEditor.GetApplication().GetSubsystem<MAssetRegistry>(), InEditor.GetApplication().GetComponentTypes(), InEditor.GetApplication().GetSubsystem<MJobSystem>())
+    , Fits(InEditor.GetApplication().GetSubsystem<MAssetRegistry>(), InEditor.GetApplication().GetRegistries().GetRegistry<MWidgetTypes>(), InEditor.GetApplication().GetUI())
 {
     FUIPanelDesc Panel(ToolId, "Localization");
     Panel.Group = FUIPanelGroups::Editor;
@@ -131,7 +134,7 @@ void SLocalizationPanel::Draw()
     }
     else if (ShowsTexts())
     {
-        STextBrowser::Draw(Data, Translations, Editor, Height);
+        STextBrowser::Draw(Data, Translations, Fits, Editor, Height);
     }
     else
     {

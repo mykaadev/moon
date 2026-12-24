@@ -5,6 +5,7 @@
 #include "LocalizationPanel/Data/FLocalizationPanelData.h"
 #include "Misc/Library/FSystem.h"
 #include "Panels/MEditorTool.h"
+#include "TextFits/MTextFits.h"
 #include "Translations/MTranslations.h"
 
 // The Localization window: how much of the project is translated, and every text with its translation
@@ -78,6 +79,9 @@ private: // Variables
 
     /** The texts and their translations */
     MTranslations Translations;
+
+    /** Tells whether a translation fits where it shows */
+    MTextFits Fits;
 
     /** When Update ran last, as FSystem::GetMonotonicNanoseconds gives it */
     uint64 UpdatedAt = FSystem::GetMonotonicNanoseconds();

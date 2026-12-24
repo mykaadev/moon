@@ -6,6 +6,7 @@
 #include "UI/UITypes.h"
 
 class MEditorContext;
+class MTextFits;
 class MTranslations;
 struct FTranslationFile;
 
@@ -16,7 +17,7 @@ public: // Functions
     STextBrowser() = delete;
 
     /** Draws the browser, Height pixels tall */
-    static void Draw(FLocalizationPanelData& Data, MTranslations& Translations, MEditorContext& Editor, float Height);
+    static void Draw(FLocalizationPanelData& Data, MTranslations& Translations, MTextFits& Fits, MEditorContext& Editor, float Height);
 
     /** The word for State, its color, and what it means, for the mouse over it */
     [[nodiscard]] static FStringView GetStateName(ETextState State);

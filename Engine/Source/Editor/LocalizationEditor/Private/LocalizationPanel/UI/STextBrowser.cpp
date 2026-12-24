@@ -19,7 +19,7 @@ static constexpr float KeyWidth = 150.0f;
 // How far each level of the tree stands to the right, in UI pixels
 static constexpr float LevelStep = 14.0f;
 
-void STextBrowser::Draw(FLocalizationPanelData& Data, MTranslations& Translations, MEditorContext& Editor, float Height)
+void STextBrowser::Draw(FLocalizationPanelData& Data, MTranslations& Translations, MTextFits& Fits, MEditorContext& Editor, float Height)
 {
     const FTranslationFile& File = *Translations.Find(Data.Query.Language);
     const float Room = SUI::GetAvailableSize().X;
@@ -31,7 +31,7 @@ void STextBrowser::Draw(FLocalizationPanelData& Data, MTranslations& Translation
     {
         const float Half = FMath::Floor((Height - SUI::GetItemSpacing().Y) * 0.45f);
         DrawList(Data, Translations, File, FVector2(Room, Half), false);
-        STextDetails::Draw(Data, Translations, Editor, FVector2(Room, Height - Half - SUI::GetItemSpacing().Y));
+        STextDetails::Draw(Data, Translations, Fits, Editor, FVector2(Room, Height - Half - SUI::GetItemSpacing().Y));
         return;
     }
     float Tree = 0.0f;
@@ -57,7 +57,7 @@ void STextBrowser::Draw(FLocalizationPanelData& Data, MTranslations& Translation
         Data.DetailsWidth = Wanted / Scale;
     }
     SUI::SameLine(0.0f);
-    STextDetails::Draw(Data, Translations, Editor, FVector2(Details, Height));
+    STextDetails::Draw(Data, Translations, Fits, Editor, FVector2(Details, Height));
 }
 
 void STextBrowser::DrawTree(FLocalizationPanelData& Data, const FTranslationFile& File, FVector2 Size)

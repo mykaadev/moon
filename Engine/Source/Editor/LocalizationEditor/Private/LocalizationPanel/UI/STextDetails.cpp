@@ -6,6 +6,7 @@
 #include "LocalizationPanel/Library/FLocalizationPanel.h"
 #include "LocalizationPanel/Library/FTextPlaces.h"
 #include "LocalizationPanel/UI/STextBrowser.h"
+#include "TextFits/MTextFits.h"
 #include "TextLists/Library/FTextLists.h"
 #include "Translations/MTranslations.h"
 #include "UI/Data/FUITextArea.h"
@@ -14,7 +15,7 @@
 // The most places that show at once
 static constexpr int32 ShownPlaces = 20;
 
-void STextDetails::Draw(FLocalizationPanelData& Data, MTranslations& Translations, MEditorContext& Editor, FVector2 Size)
+void STextDetails::Draw(FLocalizationPanelData& Data, MTranslations& Translations, MTextFits& Fits, MEditorContext& Editor, FVector2 Size)
 {
     SUI::BeginPanel("Localization.Details", Size, EUISurface::Panel);
     Data.bTyping = false;
@@ -35,12 +36,12 @@ void STextDetails::Draw(FLocalizationPanelData& Data, MTranslations& Translation
 
         // Everything in it belongs to one text of one language, also the cursor in its field
         const SUIIdScope Scope(FString::Format("{}.{}", Data.Query.Language, Data.Picked));
-        DrawText(Data, Translations, *File, Editor, Shown);
+        DrawText(Data, Translations, Fits, *File, Editor, Shown);
     }
     SUI::EndPanel();
 }
 
-void STextDetails::DrawText(FLocalizationPanelData& Data, MTranslations& Translations, const FTranslationFile& File, MEditorContext& Editor, const FProjectText& Text)
+void STextDetails::DrawText(FLocalizationPanelData& Data, MTranslations& Translations, MTextFits& Fits, const FTranslationFile& File, MEditorContext& Editor, const FProjectText& Text)
 {
     const FTextStatus Status = File.Status.Texts[*Translations.GetTexts().Indices.Find(Text.Id)];
     const FString Language = File.Language.Code;
@@ -63,6 +64,9 @@ void STextDetails::DrawText(FLocalizationPanelData& Data, MTranslations& Transla
     }
     DrawNote(Data, Translations, Text);
     DrawPlaces(Data, Editor, Text);
+    const FTranslationFile* const Last = Translations.Find(Language);
+    const FLanguageText* const Entry = Last != nullptr ? Last->Find(Text.Id) : nullptr;
+    DrawFits(Fits, Text, Entry != nullptr ? Entry->Text : FString());
 }
 
 void STextDetails::DrawTitle(FStringView Name, FStringView State, EUITone Tone)
@@ -250,6 +254,28 @@ void STextDetails::DrawPlaces(FLocalizationPanelData& Data, MEditorContext& Edit
     if (Text.Places.Num() > Count)
     {
         SUI::Text(FString::Format("and {} more", Text.Places.Num() - Count), EUITone::Faint);
+    }
+}
+
+void STextDetails::DrawFits(MTextFits& Fits, const FProjectText& Text, const FString& Words)
+{
+    const TArray<FTextFit> Found = Fits.Check(Text, Words);
+    if (Found.IsEmpty())
+    {
+        return;
+    }
+    SUI::Space(4.0f);
+    SUI::SectionLabel("Fits");
+    for (const FTextFit& Fit : Found)
+    {
+        const float Room = SUI::GetAvailableSize().X;
+        const float Detail = FMath::Min(SUI::MeasureText(Fit.Detail), Room * 0.7f);
+        SUI::TextClipped(Fit.Title, Room - Detail - SUI::GetItemSpacing().X, EUITone::Faint);
+        SUI::Tooltip(Fit.Tooltip);
+        SUI::SameLine();
+        SUI::AlignRight(Detail);
+        SUI::TextClipped(Fit.Detail, Detail, Fit.bGood ? EUITone::Ok : EUITone::Error);
+        SUI::Tooltip(Fit.Tooltip);
     }
 }
 
