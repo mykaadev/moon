@@ -251,9 +251,12 @@ TResult<FCommandResult> MCommands::Run(FStringView Id, const MCommandArguments& 
     // The function may register or remove commands, so it runs from a copy
     const TFunction<TResult<FCommandResult>(const MCommandArguments&)> Function = Command->Run;
     const bool bAnswersList = Command->bAnswersList;
+    const TOptional<EChangeSource> Outer = RunningSource;
+    RunningSource = Outer.IsSet() ? Outer : TOptional<EChangeSource>(Source);
     if (!Command->bUndoable)
     {
         TResult<FCommandResult> Result = Function(Arguments);
+        RunningSource = Outer;
         if (bAnswersList && Result.IsOk())
         {
             const TResult<void> Cut = FCommandTables::Cut(*Result, Arguments);
@@ -262,8 +265,11 @@ TResult<FCommandResult> MCommands::Run(FStringView Id, const MCommandArguments& 
         return CountRun(Line, Source, MoveTemp(Result));
     }
     ENGINE_CHECKF(History != nullptr, "The undoable command '{}' runs with no history. Give the commands one with SetHistory.", Id);
-    History->Begin(Command->Title, Source);
+
+    // A command that another one runs is a change by whoever ran the outer one
+    History->Begin(Command->Title, RunningSource.GetValue());
     TResult<FCommandResult> Result = Function(Arguments);
+    RunningSource = Outer;
     if (Result.IsOk())
     {
         History->AddCommand(Line);

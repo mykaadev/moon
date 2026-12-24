@@ -125,21 +125,24 @@ void MTransactions::End()
     AddChange(Records.Last());
 }
 
-void MTransactions::Cancel()
+TResult<void> MTransactions::Cancel()
 {
     if (Depth == 0)
     {
-        return;
+        return {};
     }
     FRecord Dropped = MoveTemp(Open);
     Dropped.After = CaptureOpen();
     Open = FRecord();
+    Open.Info.Title = Dropped.Info.Title;
+    Open.Info.Source = Dropped.Info.Source;
+    Open.Info.Time = Dropped.Info.Time;
     OpenEntities.Clear();
     OpenNumbers.Clear();
-    Depth = 0;
+    --Depth;
 
-    // A step that cannot be taken back stays made, and says so itself
-    (void)RunSteps(Dropped, true);
+    // A step that cannot be taken back stays made
+    const TResult<void> Done = RunSteps(Dropped, true);
     Apply(Dropped.Before, Dropped.After);
 
     // An entity that was removed came back as another one, so whoever keeps entities looks again
@@ -147,6 +150,7 @@ void MTransactions::Cancel()
     {
         AddChange(Dropped);
     }
+    return Done;
 }
 
 TArray<MTransactions::FEntityState> MTransactions::CaptureOpen()

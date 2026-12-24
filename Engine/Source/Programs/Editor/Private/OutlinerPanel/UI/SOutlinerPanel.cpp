@@ -382,7 +382,7 @@ void SOutlinerPanel::DrawScenes()
     SUI::Space(4.0f);
     if (SUI::Button("New Scene", EUIButton::Ghost, EUIIcon::Plus))
     {
-        FSceneDialogs::New(Editor);
+        (void)FSceneDialogs::New(Editor);
     }
     SUI::Tooltip("New Scene (Ctrl N)\nStarts an empty scene, and asks first when work would be lost.");
     SUI::SameLine();

@@ -437,5 +437,5 @@ void FOutliner::OpenScene(MEditor& Editor, FAssetId Scene)
         FViewport::ActivateDocument(Editor, 0);
         return;
     }
-    FSceneDialogs::Open(Editor, Scene.ToString());
+    (void)FSceneDialogs::Open(Editor, Scene.ToString());
 }

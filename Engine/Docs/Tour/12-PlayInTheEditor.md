@@ -48,7 +48,7 @@ The button only runs a command. The keyboard shortcut and the command bar run th
 
 ## MCommands::Run
 
-<!-- stop {"id": "run-command", "file": "Engine/Source/Engine/Core/Private/Commands/MCommands.cpp", "from": "TResult<FCommandResult> MCommands::Run(FStringView Id, const", "to": null, "mark": ["FindCommand(Id)", "CanRun()", "History->Begin", "Function(Arguments)"], "checked": "778f5fa5e19b"} -->
+<!-- stop {"id": "run-command", "file": "Engine/Source/Engine/Core/Private/Commands/MCommands.cpp", "from": "TResult<FCommandResult> MCommands::Run(FStringView Id, const", "to": null, "mark": ["FindCommand(Id)", "CanRun()", "History->Begin", "Function(Arguments)"], "checked": "63aeca909631"} -->
 
 All editor commands run through this function. It checks the inputs, checks that the command can run now, and records an undo step if the command needs one.
 
@@ -56,7 +56,7 @@ All editor commands run through this function. It checks the inputs, checks that
 
 ## The play.start command
 
-<!-- stop {"id": "play-command", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "FCommandDesc PlayCommand(\"play.start\"", "to": 18, "mark": ["\"play.start\"", ".Shortcut", "RunPlay("], "checked": "4b9438c1e84e"} -->
+<!-- stop {"id": "play-command", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "FCommandDesc PlayCommand(\"play.start\"", "to": 18, "mark": ["\"play.start\"", ".Shortcut", "RunPlay("], "checked": "1f864ec039c7"} -->
 
 A command is a block of data: an id, a title, a shortcut, its inputs, and the function to run.
 

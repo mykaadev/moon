@@ -211,7 +211,7 @@ TResult<void> FTerrainStrokes::Begin(FTerrainPanelData& Data, MEditorContext& Ed
     {
         if (const TResult<void> Made = MakeAsset(Editor, Spot.Terrain); Made.IsError())
         {
-            Editor.GetTransactions().Cancel();
+            (void)Editor.GetTransactions().Cancel();
             return Made;
         }
         Sculpt = Spot.Terrain.GetComponent<FTerrainComponent>().Sculpt;
@@ -219,7 +219,7 @@ TResult<void> FTerrainStrokes::Begin(FTerrainPanelData& Data, MEditorContext& Ed
     TResult<FTerrainGround> Ground = GetSculpts(Editor).GetGround(Spot.Terrain.GetComponent<FTerrainComponent>());
     if (Ground.IsError())
     {
-        Editor.GetTransactions().Cancel();
+        (void)Editor.GetTransactions().Cancel();
         return MakeError("The terrain cannot be sculpted. {}", Ground.GetError().Message);
     }
     FTerrainStroke Stroke;
@@ -315,7 +315,7 @@ void FTerrainStrokes::Cancel(FTerrainPanelData& Data, MEditorContext& Editor)
     GetSculpts(Editor).Change(Stroke.Sculpt, Stroke.Before.IsValid() ? *Stroke.Before : FTerrainSculpt());
     if (Editor.GetTransactions().IsOpen())
     {
-        Editor.GetTransactions().Cancel();
+        (void)Editor.GetTransactions().Cancel();
     }
 }
 

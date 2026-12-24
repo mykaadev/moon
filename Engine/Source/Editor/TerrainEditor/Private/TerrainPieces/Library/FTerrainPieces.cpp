@@ -35,7 +35,7 @@ TResult<MEntity> FTerrainPieces::Place(MEditorContext& Editor, const FTerrainPie
     const MEntity Entity = Made.IsSet() ? FWorldCommands::GetResultEntity(Editor.GetShownWorld(), *Made) : MEntity();
     if (!Entity.IsValid())
     {
-        Transactions.Cancel();
+        (void)Transactions.Cancel();
         return MakeError("No entity can be made for the {}.", Desc.Name);
     }
     FTransform Local(Spot.Point, FQuat::Identity(), FVector::One());

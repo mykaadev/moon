@@ -624,7 +624,7 @@ TResult<FCommandResult> SBlockoutPanel::AddShape(const MCommandArguments& Argume
             Way == "join" ? EBlockoutCombine::Join : EBlockoutCombine::Cut);
         if (!bChanged)
         {
-            Transactions.Cancel();
+            (void)Transactions.Cancel();
             return MakeError("The shape does not reach into '{}'.", Name);
         }
         Transactions.End();

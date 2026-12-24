@@ -47,6 +47,10 @@ void SEditorStatusBar::DrawOverlay()
     SUI::SameLine(10.0f);
     SUI::TextInFont(Status.Scene, EUIFont::Small, EUITone::Muted);
     DrawTasks();
+    for (const TUniquePtr<MEditorTool>& Tool : Editor.GetTools())
+    {
+        Tool->DrawStatusItem();
+    }
     const float EndWidth = SUI::MeasureText(Status.BuildText, EUIFont::Small)
         + (Status.Branch.IsEmpty() ? 0.0f : SUI::MeasureText(Status.Branch, EUIFont::MonoSmall) + SUI::Scaled(30.0f))
         + SUI::Scaled(8.0f);

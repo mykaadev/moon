@@ -369,7 +369,7 @@ void FBlockoutEdits::EndDrag(FBlockoutPanelData& Data, MEditorContext& Editor, b
     }
     if (bBack)
     {
-        Editor.GetTransactions().Cancel();
+        (void)Editor.GetTransactions().Cancel();
         return;
     }
     Editor.GetTransactions().End();
@@ -454,7 +454,7 @@ void FBlockoutEdits::Finish(const FBlockoutPanelData& Data, MEditorContext& Edit
     }
     if (!bChanged)
     {
-        Transactions.Cancel();
+        (void)Transactions.Cancel();
         SUI::Notify(EUINotify::Info, "The shape reaches into no blockout mesh. Push it into one to cut.");
         return;
     }
@@ -472,7 +472,7 @@ TResult<MEntity> FBlockoutEdits::Add(
     const MEntity Entity = Made.IsSet() ? FWorldCommands::GetResultEntity(Editor.GetShownWorld(), *Made) : MEntity();
     if (!Entity.IsValid())
     {
-        Transactions.Cancel();
+        (void)Transactions.Cancel();
         return MakeError("No entity can be made for the {}.", Name);
     }
     FTransform& Local = Entity.EditComponent<FTransformComponent>().Local;

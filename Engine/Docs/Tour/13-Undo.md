@@ -80,7 +80,7 @@ If you press `Esc` during a drag or a stroke, the entities go back to how they w
 
 ## The undo command
 
-<!-- stop {"id": "undo-cmd", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "FCommandDesc UndoCommand(\"edit.undo\"", "to": 13, "mark": ["\"edit.undo\"", ".Shortcut", "RunUndo()"], "checked": "67ffae871bdc"} -->
+<!-- stop {"id": "undo-cmd", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "FCommandDesc UndoCommand(\"edit.undo\"", "to": 16, "mark": ["\"edit.undo\"", ".Shortcut", "RunUndo("], "checked": "e64d107779c1"} -->
 
 Undo is a command, the same as the others. It has an id, a shortcut and a function.
 

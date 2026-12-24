@@ -14,32 +14,32 @@
 // How many unsaved objects of a document a dialog names
 static constexpr int32 MaxListedNames = 6;
 
-void FSceneDialogs::New(MEditor& Editor)
+TResult<void> FSceneDialogs::New(MEditor& Editor)
 {
     GetData(Editor).Pending = ESceneDialogsPending::New;
-    AskOrRun(Editor);
+    return AskOrRun(Editor);
 }
 
-void FSceneDialogs::Open(MEditor& Editor, FStringView Reference)
+TResult<void> FSceneDialogs::Open(MEditor& Editor, FStringView Reference)
 {
     FSceneDialogsData& Data = GetData(Editor);
     Data.Pending = ESceneDialogsPending::Open;
     Data.PendingReference = FString(Reference);
-    AskOrRun(Editor);
+    return AskOrRun(Editor);
 }
 
-void FSceneDialogs::Quit(MEditor& Editor)
+TResult<void> FSceneDialogs::Quit(MEditor& Editor)
 {
     GetData(Editor).Pending = ESceneDialogsPending::Quit;
-    AskOrRun(Editor);
+    return AskOrRun(Editor);
 }
 
-void FSceneDialogs::CloseTab(MEditor& Editor, int32 Index)
+TResult<void> FSceneDialogs::CloseTab(MEditor& Editor, int32 Index)
 {
     FSceneDialogsData& Data = GetData(Editor);
     Data.Pending = ESceneDialogsPending::CloseTab;
     Data.PendingTab = Index;
-    AskOrRun(Editor);
+    return AskOrRun(Editor);
 }
 
 TArray<MEditorDocument*> FSceneDialogs::GetClosing(MEditor& Editor)
@@ -115,14 +115,14 @@ void FSceneDialogs::RunSaveAll(MEditor& Editor, bool bForce)
         SUI::Notify(EUINotify::Success, Result->Message);
         if (GetData(Editor).Pending != ESceneDialogsPending::None)
         {
-            RunPending(Editor);
+            (void)RunPending(Editor);
         }
         return;
     }
 
     // The save itself looks for conflicts, so they are listed only when it was refused, and what waits still waits for
-    // the answer. A command file is not there to answer, so its save fails with the reason instead
-    if (!bForce && !FEditorScripts::IsRunning(Editor) && FindConflicts(Editor))
+    // the answer. A command file or another program is not there to answer, so its save fails with the reason instead
+    if (!bForce && !Editor.IsUnattended() && FindConflicts(Editor))
     {
         GetData(Editor).OpenNext = FString(ConflictPromptId);
         return;
@@ -205,7 +205,7 @@ void FSceneDialogs::AddNames(FString& List, FStringView Document, const TArray<F
 
 void FSceneDialogs::Discard(MEditor& Editor)
 {
-    RunPending(Editor);
+    (void)RunPending(Editor);
 }
 
 void FSceneDialogs::Cancel(MEditor& Editor)
@@ -251,7 +251,7 @@ void FSceneDialogs::ConfirmSaveAs(MEditor& Editor)
         }
         if (Data.Pending != ESceneDialogsPending::None)
         {
-            RunPending(Editor);
+            (void)RunPending(Editor);
         }
         return;
     }
@@ -291,7 +291,7 @@ void FSceneDialogs::Choose(MEditor& Editor, FAssetId Scene)
 
 void FSceneDialogs::OpenChosen(MEditor& Editor)
 {
-    Open(Editor, GetData(Editor).Chosen.ToString());
+    (void)Open(Editor, GetData(Editor).Chosen.ToString());
 }
 
 int32 FSceneDialogs::CountUnsaved(const TArray<MEditorDocument*>& Documents)
@@ -304,27 +304,31 @@ int32 FSceneDialogs::CountUnsaved(const TArray<MEditorDocument*>& Documents)
     return Count;
 }
 
-void FSceneDialogs::AskOrRun(MEditor& Editor)
+TResult<void> FSceneDialogs::AskOrRun(MEditor& Editor)
 {
     const int32 Unsaved = CountUnsaved(GetClosing(Editor));
-    if (Unsaved > 0 && FEditorScripts::IsRunning(Editor))
+    if (Unsaved > 0 && Editor.IsUnattended())
     {
-        // A command file is not there to answer the question, so its line fails instead
         GetData(Editor).Pending = ESceneDialogsPending::None;
-        Editor.GetApplication().GetConsole().Print(
-            FString::Format("{} not saved: save or revert them first.", FString::FormatCount(Unsaved, "change is", "changes are")),
-            EConsoleTone::Error);
-        return;
+        const FString Why = FString::Format("{} not saved: save or revert them first.", FString::FormatCount(Unsaved, "change is", "changes are"));
+
+        // A typed command and another program get the reason from the command. A button that a command file presses gives none
+        const TOptional<EChangeSource> Source = Editor.GetCommands().GetRunningSource();
+        if (!Source.IsSet() || Source.GetValue() == EChangeSource::Editor)
+        {
+            Editor.GetApplication().GetConsole().Print(Why, EConsoleTone::Error);
+        }
+        return MakeError("{}", Why);
     }
     if (Unsaved > 0)
     {
         GetData(Editor).OpenNext = FString(SavePromptId);
-        return;
+        return {};
     }
-    RunPending(Editor);
+    return RunPending(Editor);
 }
 
-void FSceneDialogs::RunPending(MEditor& Editor)
+TResult<void> FSceneDialogs::RunPending(MEditor& Editor)
 {
     FSceneDialogsData& Data = GetData(Editor);
     const ESceneDialogsPending What = Data.Pending;
@@ -346,13 +350,16 @@ void FSceneDialogs::RunPending(MEditor& Editor)
     {
         MCommandArguments Arguments;
         Arguments.SetArgument("scene", Data.PendingReference).SetArgument("discard", "true");
-        if (const TOptional<FCommandResult> Result = Editor.RunCommand("scene.open", Arguments); Result.IsSet())
+        const TOptional<FCommandResult> Result = Editor.RunCommand("scene.open", Arguments);
+        if (!Result.IsSet())
         {
-            SUI::Notify(EUINotify::Info, Result->Message);
+            return MakeError("The scene did not open. The Output Log tells why.");
         }
+        SUI::Notify(EUINotify::Info, Result->Message);
         break;
     }
     }
+    return {};
 }
 
 FSceneDialogsData& FSceneDialogs::GetData(const MEditor& Editor)

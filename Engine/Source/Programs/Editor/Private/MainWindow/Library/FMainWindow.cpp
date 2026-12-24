@@ -129,7 +129,7 @@ TResult<FString> FMainWindow::RunMenuItem(MEditor& Editor, const FMenuItem& Item
     switch (static_cast<EMainWindowAction>(Item.Action))
     {
     case EMainWindowAction::NewScene:
-        FSceneDialogs::New(Editor);
+        (void)FSceneDialogs::New(Editor);
         break;
     case EMainWindowAction::ShowOpenScene:
         FSceneDialogs::ShowOpen(Editor);
@@ -312,7 +312,7 @@ void FMainWindow::CloseTab(MEditor& Editor, const FDocumentRowTab& Tab)
     }
     if (Tab.Document != IndexNone)
     {
-        FSceneDialogs::CloseTab(Editor, Tab.Document);
+        (void)FSceneDialogs::CloseTab(Editor, Tab.Document);
         return;
     }
     Editor.GetApplication().GetUI().GetPanels().SetOpen(Tab.Panel, false);

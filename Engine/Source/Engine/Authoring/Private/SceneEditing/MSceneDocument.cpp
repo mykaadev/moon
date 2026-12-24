@@ -484,7 +484,7 @@ TResult<void> MSceneDocument::RestoreBackup(const FSceneBackup& Backup)
     const TResult<TArray<MEntity>> Made = FScene::ReadObjects(GetWorld(), Types, Texts, Prefabs);
     if (Made.IsError())
     {
-        Transactions.Cancel();
+        (void)Transactions.Cancel();
         return Made.GetError();
     }
     for (const MEntity Entity : *Made)

@@ -85,7 +85,7 @@ TEST_CASE("A view of a document is made again after a change that is taken back"
     // While it is made, and once more after it
     Transactions.Begin("Drag", EChangeSource::Editor);
     CHECK(Test.IsChanged());
-    Transactions.Cancel();
+    (void)Transactions.Cancel();
     CHECK(Test.IsChanged());
     CHECK(!Test.IsChanged());
 
@@ -93,7 +93,7 @@ TEST_CASE("A view of a document is made again after a change that is taken back"
     Transactions.Begin("Delete", EChangeSource::Editor);
     Transactions.Modify(Lamp);
     Test.Project.World->DestroyEntity(Lamp);
-    Transactions.Cancel();
+    (void)Transactions.Cancel();
     CHECK(!Lamp.IsValid());
     CHECK(Test.Project.World->FindEntity("Lamp").IsValid());
     CHECK(Test.IsChanged());
@@ -101,6 +101,6 @@ TEST_CASE("A view of a document is made again after a change that is taken back"
     // One that changed nothing leaves the view as it is
     Transactions.Begin("Look", EChangeSource::Editor);
     Transactions.Modify(Test.Project.World->FindEntity("Lamp"));
-    Transactions.Cancel();
+    (void)Transactions.Cancel();
     CHECK(!Test.IsChanged());
 }

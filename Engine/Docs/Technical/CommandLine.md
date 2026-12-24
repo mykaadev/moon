@@ -34,6 +34,7 @@ The editor accepts the arguments of a game, and these:
 | `-Play` | Start the game immediately |
 | `-RunFile=File` | Run an [editor script](#write-an-editor-script), then stop |
 | `-RunReport=File` | Write the result of the script to this JSON file |
+| `-McpAccess=Read` | What [AI programs](../Toolkit/AIAssistants.md) can do in this run: `Off`, `Read` or `Full`. It does not change your choice in the window |
 
 ```text
 Binaries/Development/MyGameEditor -Scene=Arena -Play
@@ -85,10 +86,25 @@ A session continues after a failure. It ends at the end of the file, or at `quit
 | `-Json` | Write each result as one line of JSON |
 | `-Project=File` | Use this `.project` file |
 | `-Verbose` | Show all log messages, not only problems |
+| `-Mcp` | Connect an AI program to the open editor. See below |
 
 The exit code is `0` if all commands succeeded, and `1` if one failed.
 
 CAUTION: The program does not save your changes unless you run `file.saveAll` or use `-Save`.
+
+### Connect an AI program
+
+With `-Mcp`, the program runs no commands itself. It is a server for the *Model Context Protocol* on its input and output, and it sends each request to the editor that has the project open. The AI program starts it. You do not start it yourself: [AI Assistants](../Toolkit/AIAssistants.md) shows how to set it up.
+
+The server has three tools:
+
+| Tool | What it does |
+| --- | --- |
+| `find_commands` | Finds commands by words, or tells everything about one of them |
+| `read` | Runs commands that change nothing |
+| `change` | Runs all commands. It needs **Full** |
+
+The commands of your own modules are in the lists too. Set `bReadsOnly` on a command that changes nothing, so that `read` can run it.
 
 ## Write a command
 

@@ -78,7 +78,7 @@ It also skips keys that a panel holds for itself. This is how `Del` can remove a
 
 ## From a menu to a command
 
-<!-- stop {"id": "command-menu", "file": "Engine/Source/Editor/EditorFramework/Private/Menus/Library/FMenus.cpp", "from": "FMenuItem FMenus::Command(", "to": null, "mark": ["FindCommand(Id)", "Desc->Title", "Desc->Shortcut", "Desc->CanRun()"], "checked": "d4ad398482d0"} -->
+<!-- stop {"id": "command-menu", "file": "Engine/Source/Editor/EditorFramework/Private/Menus/Library/FMenus.cpp", "from": "FMenuItem FMenus::Command(", "to": null, "mark": ["FindCommand(Id)", "Desc->Title", "Desc->Shortcut", "Desc->CanRun()"], "checked": "1e3ca7f0e36b"} -->
 
 A menu gives only the id. The title, the keys and the tooltip come from the command, and an entry is gray when the command cannot run now. If the keys change in the settings, the menu shows the new ones.
 
@@ -112,7 +112,7 @@ A line waits while the scene still loads, so a picture never shows half a scene.
 
 ## The same list in a terminal
 
-<!-- stop {"id": "command-terminal", "file": "Engine/Source/Programs/CLI/Private/Session/MCliSession.cpp", "from": "bool MCliSession::Run(", "to": null, "mark": ["Trimmed.StartsWith(\"#\")", "Commands.RunLine(Trimmed, EChangeSource::Tool)", "Result->Message"], "checked": "4bfea786b663"} -->
+<!-- stop {"id": "command-terminal", "file": "Engine/Source/Programs/CLI/Private/Session/MCliSession.cpp", "from": "bool MCliSession::Run(", "to": null, "mark": ["Trimmed.StartsWith(\"#\")", "Commands.RunLine(Trimmed, EChangeSource::Tool)", "Result->Message"], "checked": "5e4f66e1ca8d"} -->
 
 Each project also builds a command-line program. It opens no window, but it registers the same modules and the same scene commands, then runs its lines here. The answer is text, or one JSON object for each line.
 
@@ -132,7 +132,7 @@ Set Shortcut to give it keys. Add a name such as `MainMenu.Entity` or `Outliner.
 
 ## Your own inputs
 
-<!-- stop {"id": "command-own-inputs", "file": "Engine/Source/Editor/SplineEditor/Private/SplinePanel/UI/SSplinePanel.cpp", "from": "    FCommandDesc Delete(\"spline.deletePoint\"", "to": "    RegisterCommand(MoveTemp(Delete));", "mark": ["FCommandInput::MakeRequired", "FCommandInput::MakeOptional", "Delete.bUndoable = true;", "return MakeError("], "checked": "c1b1bedf7d57"} -->
+<!-- stop {"id": "command-own-inputs", "file": "Engine/Source/Editor/SplineEditor/Private/SplinePanel/UI/SSplinePanel.cpp", "from": "    FCommandDesc Delete(\"spline.deletePoint\"", "to": "    RegisterCommand(MoveTemp(Delete));", "mark": ["FCommandInput::MakeRequired", "FCommandInput::MakeOptional", "Delete.bUndoable = true;", "return MakeError("], "checked": "9e98f58b172d"} -->
 
 A command that takes values lists them as inputs. MCommands::Run refuses a line that lacks a required input or names an unknown one, so your function only checks what the values mean. Return an error with a full sentence: the person who typed the line reads it.
 

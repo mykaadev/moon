@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Style/StyleNames.h"
 
 // A transaction as the History panel shows it
 struct FHistoryRowView final
@@ -14,8 +15,8 @@ struct FHistoryRowView final
     /** Who made it */
     FStringView Source;
 
-    /** True when the console made it */
-    bool bConsole = false;
+    /** The tone of the chip that names who made it */
+    EUITone SourceTone = EUITone::Accent;
 
     /** How many commands it ran, and when */
     FString Detail;

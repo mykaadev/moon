@@ -747,7 +747,7 @@ TResult<FCommandResult> STerrainPanel::CreateTerrain(const MCommandArguments& Ar
     const MEntity Entity = Made.IsSet() ? FWorldCommands::GetResultEntity(Editor.GetShownWorld(), *Made) : MEntity();
     if (!Entity.IsValid())
     {
-        Transactions.Cancel();
+        (void)Transactions.Cancel();
         return MakeError("No entity can be made for the terrain.");
     }
     Entity.AddComponent(Terrain);

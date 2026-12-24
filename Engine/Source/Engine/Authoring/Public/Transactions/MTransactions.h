@@ -40,11 +40,12 @@ public: // Functions
     /** Ends the outermost transaction: keeps it, unless nothing changed, and forgets the undone ones */
     void End() override;
 
-    /** Reverts to the start of the outermost transaction and forgets it */
-    void Cancel();
+    /** Reverts to the start of the outermost transaction, and closes the one that the matching Begin opened. What the others
+     * around it change from then on is still one transaction. An error tells which outside step stayed made */
+    TResult<void> Cancel() override;
 
     /** True between Begin and its End */
-    [[nodiscard]] bool IsOpen() const { return Depth > 0; }
+    [[nodiscard]] bool IsOpen() const override { return Depth > 0; }
 
     /** True when a done transaction can be undone */
     [[nodiscard]] bool CanUndo() const { return DoneCount > 0; }

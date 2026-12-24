@@ -78,7 +78,7 @@ The file is saved at the end of each stroke, and again after an undo.
 
 ## Placing a piece
 
-<!-- stop {"id": "terrain-piece", "file": "Engine/Source/Editor/TerrainEditor/Private/TerrainPieces/Library/FTerrainPieces.cpp", "from": "TResult<MEntity> FTerrainPieces::Place(", "to": "        Desc.Fill(Entity, Spot);", "mark": ["Transactions.Begin(", "Editor.RunCommand(\"entity.create\"", "Entity.AddComponent(Spline);", "Desc.Fill(Entity, Spot);"], "checked": "020defcce930"} -->
+<!-- stop {"id": "terrain-piece", "file": "Engine/Source/Editor/TerrainEditor/Private/TerrainPieces/Library/FTerrainPieces.cpp", "from": "TResult<MEntity> FTerrainPieces::Place(", "to": "        Desc.Fill(Entity, Spot);", "mark": ["Transactions.Begin(", "Editor.RunCommand(\"entity.create\"", "Entity.AddComponent(Spline);", "Desc.Fill(Entity, Spot);"], "checked": "a5a9d739f003"} -->
 
 A piece is an entity with the terrain as its parent, so you can move, copy and delete it as any other. One click makes the entity, turns it down the slope if the piece wants that, and gives it a spline if you draw it along a line.
 

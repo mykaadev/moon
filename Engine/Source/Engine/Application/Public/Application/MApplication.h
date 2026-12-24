@@ -149,6 +149,9 @@ public: // Functions
     /** The command line that the application started with */
     [[nodiscard]] const MCommandLine& GetCommandLine() const { return Desc.CommandLine; }
 
+    /** True for a machine-started run, such as a test: it reads and keeps nothing that a person chose */
+    [[nodiscard]] bool IsAutomated() const { return Desc.IsAutomated(); }
+
     /** The scene the run started with: the project's, or the one named */
     [[nodiscard]] FAssetId GetStartupScene() const { return Desc.StartupScene; }
 

@@ -1,0 +1,39 @@
+# The pictures of the guide Engine/Docs/Toolkit/AIAssistants.md. Run it from the folder of Sandbox:
+# Binaries/Development/SandboxEditor -Offscreen -Scene=LightReference -McpAccess=Full -RunFile=Toolkit/AIAssistants.commands
+# In the first seconds, an AI program looks at the scene, places two lamps in one request, and shows one of them
+panel.show --panel=Editor.Assistants
+script.wait --seconds=9
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Assistants-Window.png --panel=window --area=700,260,520,400
+script.wait --frames=3
+# The request that placed the lamps, with its commands
+script.mouse --at=1040,569
+script.wait --frames=5
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Assistants-Answer.png --panel=window --area=700,474,520,346
+script.wait --frames=3
+# A step of the person, for Undo History
+script.mouse --at=1545,337
+script.wait --frames=3
+script.key Delete
+script.wait --frames=5
+script.expect --entity=Lamp B --missing
+panel.show --panel=Scene.History
+script.wait --frames=5
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Assistants-History.png --panel=window --area=800,420,320,120
+script.wait --frames=3
+panel.show --panel=Editor.Assistants
+script.wait --frames=5
+# Undo This takes back both lamps, after the later step is undone
+edit.undo
+script.wait --frames=3
+script.expect --entity=Lamp B
+script.mouse --at=755,666
+script.wait --frames=5
+script.expect --entity=Lamp A --missing
+script.expect --entity=Lamp B --missing
+capture.screenshot --file=Saved/Toolkit/A-Undone.png --panel=window
+script.wait --frames=3
+# The menu in the status bar
+script.mouse --at=257,1069
+script.wait --frames=5
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Assistants-Status.png --panel=window --area=0,1010,420,70
+script.wait --frames=3

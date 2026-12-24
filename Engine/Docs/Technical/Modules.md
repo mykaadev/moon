@@ -348,6 +348,7 @@ The subsystem finds the audio, the asset loader, the jobs and the other systems 
 | `TerrainEditor` | Terrain mode: its brushes and pieces, in the editor only | `EditorFramework`, `Terrain` |
 | `WaterEditor` | The water in the pieces of Terrain mode, in the editor only | `TerrainEditor`, `Water` |
 | `LocalizationEditor` | The Localization window, in the editor only | `EditorFramework`, `GameUI`, `Localization` |
+| `McpEditor` | The AI Assistants window, which lets AI programs use the commands of the editor, in the editor only | `EditorFramework`, `Projects` |
 | `SplineEditor` | Draws splines in the viewport, in the editor only | `EditorFramework` |
 | `BlockoutEditor` | Blockout mode, in the editor only | `EditorFramework`, `Blockout` |
 

@@ -18,4 +18,11 @@ public: // Functions
 
     /** Closes the change that the matching Begin opened */
     virtual void End() = 0;
+
+    /** Takes back everything since the outermost Begin, and closes the change that the matching Begin opened. An error tells
+     * what stayed */
+    virtual TResult<void> Cancel() = 0;
+
+    /** True between Begin and its End */
+    [[nodiscard]] virtual bool IsOpen() const = 0;
 };

@@ -336,7 +336,7 @@ void FSplineEdits::EndDrag(FSplinePanelData& Data, MEditorContext& Editor, bool 
     }
     else
     {
-        Editor.GetTransactions().Cancel();
+        (void)Editor.GetTransactions().Cancel();
     }
 }
 

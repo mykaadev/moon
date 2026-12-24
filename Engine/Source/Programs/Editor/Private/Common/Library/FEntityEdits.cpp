@@ -36,7 +36,7 @@ void FEntityEdits::Cancel(TOptional<FEntityEdit>& Edit, MEditor& Editor)
     if (Edit.IsSet())
     {
         Edit.Reset();
-        Editor.GetTransactions().Cancel();
+        (void)Editor.GetTransactions().Cancel();
     }
 }
 

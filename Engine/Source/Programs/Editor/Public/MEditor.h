@@ -82,6 +82,9 @@ public: // Functions
     /** True while the play world shows, for the game or a prefab's simulation, paused or not */
     [[nodiscard]] bool IsPlaying() const override { return Game.IsValid() || bSimulatingPrefab; }
 
+    /** True when nobody is there to answer a question: a command file runs, or another program runs a command */
+    [[nodiscard]] bool IsUnattended() const;
+
     /** True while the open documents can change: no play world shows */
     [[nodiscard]] bool CanEdit() const { return !IsPlaying(); }
 

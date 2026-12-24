@@ -21,17 +21,17 @@ public: // Functions
     /** The id of the "Changed on disk" dialog */
     static constexpr FStringView ConflictPromptId = "Scene.ConflictPrompt";
 
-    /** Starts a new scene, after asking when the open scene has unsaved changes */
-    static void New(class MEditor& Editor);
+    /** Starts a new scene, after asking when the open scene has unsaved changes, or an error when it needs an answer and nobody is there */
+    static TResult<void> New(class MEditor& Editor);
 
-    /** Opens the scene Reference, after asking when the open scene has unsaved changes */
-    static void Open(class MEditor& Editor, FStringView Reference);
+    /** Opens the scene Reference, after asking when the open scene has unsaved changes, or an error when it needs an answer and nobody is there */
+    static TResult<void> Open(class MEditor& Editor, FStringView Reference);
 
-    /** Quits the editor, after asking when the open scene has unsaved changes */
-    static void Quit(class MEditor& Editor);
+    /** Quits the editor, after asking when the open scene has unsaved changes, or an error when it needs an answer and nobody is there */
+    static TResult<void> Quit(class MEditor& Editor);
 
-    /** Closes the prefab tab Index, after asking when it has unsaved changes */
-    static void CloseTab(class MEditor& Editor, int32 Index);
+    /** Closes the prefab tab Index, after asking when it has unsaved changes, or an error when it needs an answer and nobody is there */
+    static TResult<void> CloseTab(class MEditor& Editor, int32 Index);
 
     /** Shows the Open Scene dialog, with the first scene chosen */
     static void ShowOpen(class MEditor& Editor);
@@ -104,10 +104,10 @@ private:
     [[nodiscard]] static int32 CountUnsaved(const TArray<class MEditorDocument*>& Documents);
 
     /** Asks before the waiting action when the scene has unsaved changes, or runs it now */
-    static void AskOrRun(class MEditor& Editor);
+    static TResult<void> AskOrRun(class MEditor& Editor);
 
     /** Runs the waiting action now, throwing unsaved changes away */
-    static void RunPending(class MEditor& Editor);
+    static TResult<void> RunPending(class MEditor& Editor);
 
     /** The dialogs' state, held by their tool */
     [[nodiscard]] static struct FSceneDialogsData& GetData(const class MEditor& Editor);

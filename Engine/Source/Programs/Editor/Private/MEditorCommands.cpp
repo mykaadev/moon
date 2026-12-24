@@ -546,8 +546,10 @@ TResult<FCommandResult> MEditor::RunOpenAsset(const MCommandArguments& Arguments
         return Commands->Run(
             "scene.open", MCommandArguments().SetArgument("scene", Id).SetArgument("discard", "true"), EChangeSource::Editor);
     }
-    FSceneDialogs::Open(*this, Id);
-    return FCommandResult();
+    ENGINE_RETURN_IF_ERROR(FSceneDialogs::Open(*this, Id));
+
+    // With a person there, a question about unsaved changes may show first
+    return IsUnattended() ? FCommandResult(FString::Format("Opened {}.", MAssetRegistry::GetDisplayName(*Entry))) : FCommandResult();
 }
 
 TResult<FCommandResult> MEditor::RunBrowse(const MCommandArguments& Arguments)
@@ -621,7 +623,7 @@ void MEditor::RegisterWindowCommands()
     {
         return GetTool<MAssetTabsTool>().FindActive().IsValid() || (CanEdit() && ActiveDocument > 0);
     };
-    CloseCommand.Run = [this](const MCommandArguments&)
+    CloseCommand.Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
         MAssetTabsTool& AssetTabs = GetTool<MAssetTabsTool>();
         if (const FAssetId Active = AssetTabs.FindActive(); Active.IsValid())
@@ -629,7 +631,7 @@ void MEditor::RegisterWindowCommands()
             AssetTabs.Close(Active);
             return FCommandResult();
         }
-        FSceneDialogs::CloseTab(*this, ActiveDocument);
+        ENGINE_RETURN_IF_ERROR(FSceneDialogs::CloseTab(*this, ActiveDocument));
         return FCommandResult();
     };
     Commands->Register(MoveTemp(CloseCommand));
@@ -653,9 +655,9 @@ void MEditor::RegisterWindowCommands()
     QuitCommand.Category = "File";
     QuitCommand.Description = "Closes the editor.";
     QuitCommand.Shortcut = "Ctrl Q";
-    QuitCommand.Run = [this](const MCommandArguments&)
+    QuitCommand.Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
     {
-        FSceneDialogs::Quit(*this);
+        ENGINE_RETURN_IF_ERROR(FSceneDialogs::Quit(*this));
         return FCommandResult();
     };
     Commands->Register(MoveTemp(QuitCommand));
@@ -843,7 +845,7 @@ void MEditor::RunShortcuts()
     }
     else if (Command->Id == "scene.new")
     {
-        FSceneDialogs::New(*this);
+        (void)FSceneDialogs::New(*this);
     }
     else
     {

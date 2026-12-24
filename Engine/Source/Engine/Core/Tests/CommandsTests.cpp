@@ -9,14 +9,29 @@
 class MTestCommandHistory final : public MCommandHistory
 {
 public: // Functions
-    void Begin(FStringView Title, EChangeSource /*Source*/) override { Calls.Add(FString::Format("begin {}", Title)); }
+    void Begin(FStringView Title, EChangeSource Source) override
+    {
+        Calls.Add(FString::Format("begin {}", Title));
+        Sources.Add(Source);
+    }
 
     void AddCommand(FStringView Line) override { Calls.Add(FString::Format("line {}", Line)); }
 
     void End() override { Calls.Add("end"); }
 
+    TResult<void> Cancel() override
+    {
+        Calls.Add("cancel");
+        return {};
+    }
+
+    bool IsOpen() const override { return false; }
+
     /** The calls, in order */
     TArray<FString> Calls;
+
+    /** Who made each change, in order */
+    TArray<EChangeSource> Sources;
 };
 
 // A module that registers one command
@@ -170,4 +185,35 @@ TEST_CASE("A switch is on or off by its word, and any other word is an error tha
     // Words after a switch belong to its value
     CHECK(Run("test.delete --force Rock")
         == "--force must be true or false, not 'true Rock'. Use: test.delete <name> [--force=<bool>]");
+}
+
+TEST_CASE("A command that another command runs counts for whoever ran the outer one")
+{
+    MTestCommandHistory History;
+    MCommands Commands;
+    Commands.SetHistory(History);
+    TArray<EChangeSource> Seen;
+    FCommandDesc Inner("test.inner", "Inner");
+    Inner.Category = "Test";
+    Inner.Description = "Changes something.";
+    Inner.bUndoable = true;
+    Inner.Run = [&Commands, &Seen](const MCommandArguments&) -> TResult<FCommandResult>
+    {
+        Seen.Add(Commands.GetRunningSource().GetValue());
+        return FCommandResult();
+    };
+    Commands.Register(MoveTemp(Inner));
+    FCommandDesc Outer("test.outer", "Outer");
+    Outer.Category = "Test";
+    Outer.Description = "Runs the other one.";
+    Outer.Run = [&Commands](const MCommandArguments&)
+    {
+        return Commands.Run("test.inner", MCommandArguments(), EChangeSource::Editor);
+    };
+    Commands.Register(MoveTemp(Outer));
+    REQUIRE(Commands.Run("test.outer", MCommandArguments(), EChangeSource::Assistant).IsOk());
+    REQUIRE(Commands.Run("test.inner", MCommandArguments(), EChangeSource::Console).IsOk());
+    CHECK(Seen == TArray<EChangeSource>({EChangeSource::Assistant, EChangeSource::Console}));
+    CHECK(History.Sources == Seen);
+    CHECK_FALSE(Commands.GetRunningSource().IsSet());
 }

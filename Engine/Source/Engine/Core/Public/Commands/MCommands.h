@@ -56,6 +56,9 @@ public: // Functions
     /** Points the commands at InHistory from now on */
     void SetHistory(MCommandHistory& InHistory) { History = &InHistory; }
 
+    /** Who runs the command that runs now, or unset while none runs. Of commands inside each other, the outermost counts */
+    [[nodiscard]] TOptional<EChangeSource> GetRunningSource() const { return RunningSource; }
+
     /** A number that grows with each command run, whether it worked or not */
     [[nodiscard]] uint64 GetRunCount() const { return RunCount; }
 
@@ -100,6 +103,9 @@ private: // Variables
 
     /** The module that registered each command, in the same order */
     TArray<FString> Modules;
+
+    /** Who runs the command that runs now */
+    TOptional<EChangeSource> RunningSource;
 
     /** How many commands ran */
     uint64 RunCount = 0;

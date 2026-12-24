@@ -64,11 +64,40 @@ TEST_CASE("A step keeps each of many entities once, as it was before the first c
     // One that is dropped is forgotten too
     History.Begin("Dropped", EChangeSource::Editor);
     Rename("Dropped");
-    History.Cancel();
+    (void)History.Cancel();
     CHECK(HaveName("Second"));
     History.Begin("Third", EChangeSource::Editor);
     Rename("Third");
     History.End();
     REQUIRE(History.Undo().IsOk());
     CHECK(HaveName("Second"));
+
+    // A change inside another that is dropped leaves the one around it open, and whole
+    History.Begin("Outer", EChangeSource::Editor);
+    Rename("Outer");
+    History.Begin("Inner", EChangeSource::Editor);
+    Rename("Inner");
+    REQUIRE(History.Cancel().IsOk());
+    CHECK(HaveName("Second"));
+    CHECK(History.IsOpen());
+    Rename("After");
+    History.End();
+    CHECK_FALSE(History.IsOpen());
+    REQUIRE(History.Undo().IsOk());
+    CHECK(HaveName("Second"));
+
+    // One step that cannot be taken back is told
+    History.Begin("Stuck", EChangeSource::Editor);
+    FTransactionStep Step;
+    Step.Undo = []() -> TResult<void>
+    {
+        return MakeError("The file is locked.");
+    };
+    Step.Redo = []()
+    {
+        return TResult<void>();
+    };
+    History.AddStep(MoveTemp(Step));
+    CHECK(History.Cancel().IsError());
+    CHECK_FALSE(History.IsOpen());
 }

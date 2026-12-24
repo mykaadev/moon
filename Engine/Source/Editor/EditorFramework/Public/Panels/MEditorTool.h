@@ -22,6 +22,10 @@ public: // Functions
     /** Draws what the tool shows outside the panels, such as bars and dialogs; nothing by default */
     virtual void DrawOverlay() {}
 
+    /** Draws what the tool shows in the status bar after the background tasks, such as a small chip that begins with
+     * SUI::SameLine; nothing by default */
+    virtual void DrawStatusItem() {}
+
     /** Draws what the tool shows into its pictures once a frame after layout; nothing by default */
     virtual void Render(class MRenderer& /*Renderer*/) {}
 

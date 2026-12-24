@@ -12,8 +12,11 @@ enum class EChangeSource : uint8
     /** A typed command: the console, or -Exec */
     Console,
 
-    /** A command-line tool, such as <Project>CLI, run by a person, a script or an agent */
+    /** A command-line tool, such as <Project>CLI, run by a person or a script */
     Tool,
+
+    /** An AI program, through the AI Assistants window */
+    Assistant,
 };
 
 // One input that a command takes, for help, the palette and checks

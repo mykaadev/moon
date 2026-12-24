@@ -183,7 +183,7 @@ bool MEditor::OnCloseRequested(MApplication&)
     {
         return true;
     }
-    FSceneDialogs::Quit(*this);
+    (void)FSceneDialogs::Quit(*this);
     return false;
 }
 
@@ -598,4 +598,10 @@ MApplication& MEditor::GetApplication() const
 MDebugDraw* MEditor::GetDebugDraw() const
 {
     return GetApplication().GetSession().FindSubsystem<MDebugDraw>();
+}
+
+bool MEditor::IsUnattended() const
+{
+    const TOptional<EChangeSource> Source = Commands->GetRunningSource();
+    return FEditorScripts::IsRunning(*this) || (Source.IsSet() && (Source.GetValue() == EChangeSource::Tool || Source.GetValue() == EChangeSource::Assistant));
 }

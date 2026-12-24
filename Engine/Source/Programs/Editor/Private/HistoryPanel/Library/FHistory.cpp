@@ -41,12 +41,28 @@ TArray<FHistoryRowView> FHistory::GetRows(const FHistoryData& Data, MEditor& Edi
     for (int32 Index = Transactions.Num() - 1; Index >= 0; --Index)
     {
         const FTransactionInfo& Info = Transactions.GetInfo(Index);
-        const bool bConsole = Info.Source == EChangeSource::Console;
         FHistoryRowView Row;
         Row.Time = Info.Time;
         Row.Title = Info.Title;
-        Row.Source = bConsole ? FStringView("Console") : FStringView("You");
-        Row.bConsole = bConsole;
+        switch (Info.Source)
+        {
+        case EChangeSource::Editor:
+            Row.Source = "You";
+            Row.SourceTone = EUITone::Accent;
+            break;
+        case EChangeSource::Console:
+            Row.Source = "Console";
+            Row.SourceTone = EUITone::Code;
+            break;
+        case EChangeSource::Tool:
+            Row.Source = "Script";
+            Row.SourceTone = EUITone::Code;
+            break;
+        case EChangeSource::Assistant:
+            Row.Source = "AI";
+            Row.SourceTone = EUITone::Special;
+            break;
+        }
         Row.Detail = FString::Format("{} \xC2\xB7 {}", FString::FormatCount(Info.Commands.Num(), "command", "commands"),
             FEditorText::FormatAge(Info.Time));
         Row.bUndone = Index >= Done;

@@ -6,6 +6,7 @@
 #include "Menus/FEditorMenus.h"
 #include "Panels/FEditorPanels.h"
 #include "Profiling/Library/FTrace.h"
+#include "UI/Library/FUIStyles.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 #include "UI/Widgets/SUILongList.h"
@@ -98,7 +99,7 @@ bool SHistoryPanel::DrawRow(const FHistoryRowView& Info, int32 Row)
     const float Padding = SUI::Scaled(10.0f);
     const float Gap = SUI::Scaled(8.0f);
 
-    const bool bConsole = Info.bConsole;
+    const FUIChipColors ChipColors = FUIStyles::GetChipColors(SUI::GetStyle(), Info.SourceTone);
     const FStringView Source = Info.Source;
     float X = Padding;
     {
@@ -107,9 +108,9 @@ bool SHistoryPanel::DrawRow(const FHistoryRowView& Info, int32 Row)
         const float ChipHeight = SUI::GetLineHeight(EUIFont::Small) + SUI::Scaled(2.0f);
         const float ChipTop = (Size.Y - ChipHeight) * 0.5f;
         Canvas.FillRect(FVector2(X, ChipTop), FVector2(X + ChipWidth, ChipTop + ChipHeight),
-            (bConsole ? Colors.ChipCode : Colors.ChipAccent).WithAlpha(Alpha), SUI::Scaled(3.0f));
+            ChipColors.Background.WithAlpha(Alpha), SUI::Scaled(3.0f));
         Canvas.Text(FVector2(X + SUI::Scaled(6.0f), ChipTop + SUI::Scaled(1.0f)), Source,
-            (bConsole ? Colors.ChipCodeText : Colors.ChipAccentText).WithAlpha(Alpha));
+            ChipColors.Text.WithAlpha(Alpha));
         X += ChipWidth + Gap;
     }
 

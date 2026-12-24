@@ -1,5 +1,6 @@
 #include "CliProgram.h"
 
+#include "Mcp/Library/FMcpProgram.h"
 #include "Misc/Library/FTerminal.h"
 #include "Project/Library/FGameProjectLocator.h"
 #include "Session/MCliSession.h"
@@ -20,6 +21,13 @@ int RunCliProgram(int ArgumentCount, char** Arguments, FStringView ProjectName)
     {
         FLog::Error(LogCli, "{}", Desc.GetError().Message);
         return 1;
+    }
+
+    // An AI program asks the open editor, so nothing of the project opens here
+    if (CommandLine.HasFlag("Mcp"))
+    {
+        FMcpProgram::Run(Desc->ContentDirectory);
+        return 0;
     }
     const FString ProjectFile = FGameProjectLocator::FindProjectFile(CommandLine, ProjectName);
 
