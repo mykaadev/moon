@@ -61,9 +61,10 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
     WaitCommand.Category = "Script";
     WaitCommand.Description =
         "Makes the running command file wait before its next line: a number of frames, such as for an effect to settle, "
-        "or with --tasks until every background task, such as a build, has ended. The line fails when a task it waited "
-        "for failed.";
+        "--seconds for what a clock starts, such as a save, or --tasks until every background task, such as a build, has "
+        "ended. The line fails when a task it waited for failed.";
     WaitCommand.Inputs.Add(FCommandInput::MakeOptional("frames", "number", "The frames to wait"));
+    WaitCommand.Inputs.Add(FCommandInput::MakeOptional("seconds", "number", "The seconds to wait"));
     WaitCommand.Inputs.Add(FCommandInput::MakeOptional("tasks", "bool", "Wait until every background task has ended"));
     WaitCommand.Run = [&Editor](const MCommandArguments& Arguments)
     {
@@ -236,9 +237,10 @@ TResult<FCommandResult> FEditorScripts::RunWait(MEditor& Editor, const MCommandA
     }
     const bool bTasks = Arguments.IsOn("tasks");
     const FString* const FramesText = Arguments.FindArgument("frames");
-    if (FramesText == nullptr && !bTasks)
+    const FString* const SecondsText = Arguments.FindArgument("seconds");
+    if (FramesText == nullptr && SecondsText == nullptr && !bTasks)
     {
-        return MakeError("script.wait needs --frames=<n>, --tasks or both.");
+        return MakeError("script.wait needs --frames=<n>, --seconds=<n> or --tasks.");
     }
     TArray<FString> Waits;
     if (FramesText != nullptr)
@@ -250,6 +252,16 @@ TResult<FCommandResult> FEditorScripts::RunWait(MEditor& Editor, const MCommandA
         }
         Data.WaitFrames = Frames.GetValue();
         Waits.Add(FString::FormatCount(Frames.GetValue(), "frame", "frames"));
+    }
+    if (SecondsText != nullptr)
+    {
+        const TOptional<double> Seconds = SecondsText->View().ToDouble();
+        if (!Seconds.IsSet() || Seconds.GetValue() < 0.0)
+        {
+            return MakeError("--seconds takes a number of seconds, 0 or more, not '{}'.", *SecondsText);
+        }
+        Data.WaitSeconds = Seconds.GetValue();
+        Waits.Add(FString::Format("{} s", Seconds.GetValue()));
     }
     if (bTasks)
     {
@@ -698,6 +710,15 @@ void FEditorScripts::Update(MEditor& Editor)
         --Data.WaitFrames;
         return;
     }
+    if (Data.WaitSeconds > 0.0)
+    {
+        if (!HasWaited(Data, Data.WaitSeconds))
+        {
+            return;
+        }
+        Data.WaitSeconds = 0.0;
+        Data.WaitStart = 0;
+    }
     if (Data.bWaitForTasks)
     {
         if (!FEditorTasks::GetTasks(Editor).IsEmpty() && !HasWaited(Data, MaxTaskSeconds))
@@ -924,11 +945,11 @@ TResult<FString> FEditorScripts::MakePicturePath(const MEditor& Editor)
             Editor.GetApplication().GetFrameCount()));
 }
 
-bool FEditorScripts::HasWaited(FEditorScriptData& Data, int32 Seconds)
+bool FEditorScripts::HasWaited(FEditorScriptData& Data, double Seconds)
 {
     if (Data.WaitStart == 0)
     {
         Data.WaitStart = FSystem::GetMonotonicNanoseconds();
     }
-    return FSystem::GetSecondsSince(Data.WaitStart) >= static_cast<double>(Seconds);
+    return FSystem::GetSecondsSince(Data.WaitStart) >= Seconds;
 }

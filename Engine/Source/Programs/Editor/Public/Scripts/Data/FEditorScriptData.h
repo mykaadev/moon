@@ -21,6 +21,9 @@ struct FEditorScriptData final
     /** The frames to wait before the next line */
     int32 WaitFrames = 0;
 
+    /** Seconds the script waits before its next line */
+    double WaitSeconds = 0.0;
+
     /** True while the next line waits for every background task to end */
     bool bWaitForTasks = false;
 

@@ -79,5 +79,5 @@ private:
     [[nodiscard]] static TResult<FString> MakePicturePath(const class MEditor& Editor);
 
     /** True once the current wait, started on its first call, has lasted Seconds */
-    [[nodiscard]] static bool HasWaited(struct FEditorScriptData& Data, int32 Seconds);
+    [[nodiscard]] static bool HasWaited(struct FEditorScriptData& Data, double Seconds);
 };
