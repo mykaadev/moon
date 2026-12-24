@@ -193,15 +193,15 @@ TResult<void> MGraph::CheckLink(FStringView From, FStringView Out, FStringView T
     }
     const FGraphNodeDesc StartDesc = Describe(Start);
     const FGraphNodeDesc EndDesc = Describe(End);
-    if (GetNode(Start).Inside != GetNode(End).Inside && StartDesc.Pins.IsEmpty())
+    if (GetNode(Start).Inside != GetNode(End).Inside && !StartDesc.HasPins())
     {
         return MakeError("{} and {} do not lie in the same place.", StartDesc.Title, EndDesc.Title);
     }
-    if (StartDesc.Pins.IsEmpty() != EndDesc.Pins.IsEmpty())
+    if (StartDesc.HasPins() != EndDesc.HasPins())
     {
-        return MakeError("{} has no pins to link.", StartDesc.Pins.IsEmpty() ? StartDesc.Title : EndDesc.Title);
+        return MakeError("{} has no pins to link.", !StartDesc.HasPins() ? StartDesc.Title : EndDesc.Title);
     }
-    if (!StartDesc.Pins.IsEmpty())
+    if (StartDesc.HasPins())
     {
         const FGraphPin* const OutPin = StartDesc.FindPin(Out, false);
         const FGraphPin* const InPin = EndDesc.FindPin(In, true);
@@ -272,7 +272,7 @@ TResult<FString> MGraph::AddLinkAnywhere(FStringView From, FStringView Out, FStr
     {
         for (const FGraphPin& InPin : EndDesc.Pins)
         {
-            const bool bWanted = !OutPin.bInput && InPin.bInput && (Out.IsEmpty() || OutPin.Name == Out) && (In.IsEmpty() || InPin.Name == In);
+            const bool bWanted = !OutPin.bInput && InPin.bInput && InPin.bLinks && (Out.IsEmpty() || OutPin.Name == Out) && (In.IsEmpty() || InPin.Name == In);
             if (bWanted && CheckLink(From, OutPin.Name, To, InPin.Name).IsOk())
             {
                 return AddLink(From, OutPin.Name, To, InPin.Name);
@@ -285,7 +285,7 @@ TResult<FString> MGraph::AddLinkAnywhere(FStringView From, FStringView Out, FStr
     {
         const FGraphPin* const First = Desc.Pins.FindByPredicate([bInput](const FGraphPin& Pin)
         {
-            return Pin.bInput == bInput;
+            return Pin.bLinks && Pin.bInput == bInput;
         });
         return First != nullptr ? FString(First->Name) : FString();
     };

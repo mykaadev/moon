@@ -141,7 +141,7 @@ struct FSpriteComponent final
     FAssetId Texture;
 
     /** The piece of the texture that it shows, by name; empty for the whole texture */
-    MPROPERTY(EditAnywhere, Tooltip("The piece of the texture that it shows. Open the texture to cut it into pieces"))
+    MPROPERTY(EditAnywhere, Options("SpritePieces"), Tooltip("The piece of the texture that it shows. Open the texture to cut it into pieces"))
     FString Piece;
 
     /** The size in centimeters: X is texture width, Y is texture height */

@@ -186,7 +186,7 @@ const FComponentType* MComponentRegistry::FindByAnyName(FStringView Name) const
 const FComponentType* MComponentRegistry::FindPartType(FStringView Name) const
 {
     int32 Index = 0;
-    return ParseName(Name, Index);
+    return FindPartType(Name, Index);
 }
 
 TArray<FComponentPart> MComponentRegistry::GetParts(MEntity Entity) const
@@ -227,7 +227,7 @@ TArray<FComponentPart> MComponentRegistry::GetParts(MEntity Entity) const
 TOptional<FComponentPart> MComponentRegistry::FindPart(MEntity Entity, FStringView Name) const
 {
     int32 Index = 0;
-    const FComponentType* const Type = ParseName(Name, Index);
+    const FComponentType* const Type = FindPartType(Name, Index);
     for (const FComponentPart& Part : Type != nullptr ? GetParts(Entity) : TArray<FComponentPart>())
     {
         if (Part.Type == Type && Part.Index == Index)
@@ -241,7 +241,7 @@ TOptional<FComponentPart> MComponentRegistry::FindPart(MEntity Entity, FStringVi
 TOptional<FComponentPart> MComponentRegistry::FindOrAddPart(MEntity Entity, FStringView Name) const
 {
     int32 Index = 0;
-    const FComponentType* const Type = ParseName(Name, Index);
+    const FComponentType* const Type = FindPartType(Name, Index);
     if (Type == nullptr || (!Type->bBehavior && Index > 0))
     {
         return {};
@@ -303,7 +303,7 @@ void MComponentRegistry::SetParts(MEntity Entity, TArrayView<const FString> Keys
     for (const FString& Key : Keys)
     {
         int32 Index = 0;
-        const FComponentType* const Type = ParseName(Key, Index);
+        const FComponentType* const Type = FindPartType(Key, Index);
         if (Type != nullptr && Type->bBehavior)
         {
             Want.Add(Key);
@@ -327,7 +327,7 @@ void MComponentRegistry::SetParts(MEntity Entity, TArrayView<const FString> Keys
     for (const FString& Key : Want)
     {
         int32 Index = 0;
-        ParseName(Key, Index)->Add(Entity);
+        FindPartType(Key, Index)->Add(Entity);
     }
 }
 
@@ -355,7 +355,7 @@ FString MComponentRegistry::GetKey(const FStructInfo& Struct, int32 Index)
     return Index > 0 ? FString::Format("{}-{}", GetKey(Struct), Index + 1) : GetKey(Struct);
 }
 
-const FComponentType* MComponentRegistry::ParseName(FStringView Name, int32& OutIndex) const
+const FComponentType* MComponentRegistry::FindPartType(FStringView Name, int32& OutIndex) const
 {
     // A trailing "-2" and on picks a later behavior of the type
     OutIndex = 0;

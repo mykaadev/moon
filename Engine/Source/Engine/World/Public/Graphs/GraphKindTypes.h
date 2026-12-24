@@ -24,6 +24,9 @@ struct FGraphPin final
     /** True for the pins that say what runs next; false for those that a value passes through */
     bool bRuns = false;
 
+    /** False for a value that people only set on the node: it has a field and no pin, so nothing links to it */
+    bool bLinks = true;
+
     /** Its color and that of the links that start at it; not set for the color of its type */
     TOptional<EUIHue> Hue;
 
@@ -48,12 +51,24 @@ public: // Functions
     /** Adds a value that the node gives, to many links unless bMany is false */
     FGraphPin& AddOutput(FStringView Name, FName Type = FName(), bool bMany = true) { return AddPin(Name, Type, false, bMany); }
 
+    /** Adds the field of the property Name, without a pin: for a value that no link gives, such as how two numbers compare */
+    void AddField(FStringView Name) { AddPin(Name, FName(), true, false).bLinks = false; }
+
+    /** True when links start or end at it; false for a node that arrows join at its border */
+    [[nodiscard]] bool HasPins() const
+    {
+        return Pins.ContainsByPredicate([](const FGraphPin& Pin)
+        {
+            return Pin.bLinks;
+        });
+    }
+
     /** The pin on the side bInput with the name Name, or null */
     [[nodiscard]] const FGraphPin* FindPin(FStringView Name, bool bInput) const
     {
         return Pins.FindByPredicate([Name, bInput](const FGraphPin& Pin)
         {
-            return Pin.bInput == bInput && Pin.Name == Name;
+            return Pin.bLinks && Pin.bInput == bInput && Pin.Name == Name;
         });
     }
 
@@ -70,7 +85,7 @@ public: // Variables
     /** The color of its icon */
     EUIHue Hue = EUIHue::Gray;
 
-    /** Where its links start and end, in the order from the top. A node without pins is joined by arrows at its border */
+    /** Where its links start and end, and its fields, in the order from the top. A node without pins is joined by arrows at its border */
     TArray<FGraphPin> Pins;
 
     /** What is wrong with its values, in words for a person */

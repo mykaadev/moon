@@ -575,6 +575,36 @@ Registries.GetRegistry<MEditorModes>().Register(MoveTemp(Mode));
 
 `Drawing` gives the lines of the button. See [draw an icon](ToolUI.md#draw-an-icon). The mode has a command, here `mode.weather`, and the next free one of the keys `Alt 2` to `Alt 9`.
 
+### Offer a list to pick from
+
+A text that must be one of some names is easier to pick than to type. Mark it with `Options` and the name of a list:
+
+```cpp
+MPROPERTY(EditAnywhere, Options("EntityProperties"))
+FString Watched;
+```
+
+The engine has these lists:
+
+| List | What a person picks |
+| --- | --- |
+| `EntityProperties` | A property that entities have, such as `Transform.Local.Location.Z` |
+| `SpritePieces` | A piece of the texture in the property `Texture` beside it |
+
+Register your own list in `Register` of an editor module. The function runs when the field shows:
+
+```cpp
+#include "EditorRegistries/MPropertyOptions.h"
+
+FPropertyOptionsDesc Elements;
+Elements.Name = "Elements";
+Elements.GetChoices = [](MEditorContext& Editor, const FPropertyRowView& Row) -> TOptional<TArray<FString>>
+{
+    return TArray<FString>{"Fire", "Ice", "Poison"};
+};
+Registries.GetRegistry<MPropertyOptions>().Register(MoveTemp(Elements));
+```
+
 ### Change the scene from a panel
 
 A panel must change the scene only through commands, or the user cannot undo the change:

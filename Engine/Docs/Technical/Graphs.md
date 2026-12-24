@@ -97,6 +97,7 @@ Now `asset.create HeroSkills --type=SkillTree` makes a skill tree. The name of t
 | `AddInput(Name, Type)` | A pin on the left, for a value that the node takes. It takes one link. Pass `true` last to allow many |
 | `AddOutput(Name, Type)` | A pin on the right, for a value that the node gives. It takes many links. Pass `false` last to allow only one |
 | `AddInput(Name, Type).Hue` | The color of the pin and its links. Without it, each type has its own color |
+| `AddField(Name)` | A field without a pin, for a property that no link gives, such as a choice from a list |
 | `AddExecute()`, `AddExit()` | The pins that say what runs next. Refer to [Nodes that run](#nodes-that-run) |
 | `Problems.Add(Text)` | Something that is wrong with its values, such as `"has no cooldown"` |
 
@@ -139,6 +140,42 @@ Out.AddExecute();
 Out.AddExit("Yes");
 Out.AddExit("No");
 ```
+
+### Let people pick what a node looks at
+
+Do not write a node for each value that your game compares. Give people the property and the comparison to pick, as the node **Compare** of the Sandbox does:
+
+```cpp
+MPROPERTY(EditAnywhere, Options("EntityProperties"))
+FString Value;
+
+MPROPERTY(EditAnywhere)
+EComparison Is = EComparison::AtLeast;
+
+MPROPERTY(EditAnywhere)
+FString With = "1";
+```
+
+In `Describe`, the property gets a pin that takes a number, and the comparison only a field:
+
+```cpp
+Out.AddInput("Value", "Float");
+Out.AddField("Is");
+Out.AddInput("With", "Float");
+```
+
+In the game, `FEntityProperties` reads the property and compares it:
+
+```cpp
+#include "Components/Library/FEntityProperties.h"
+
+const TResult<FString> Now = FEntityProperties::ReadText(Entity, Value);
+const bool bYes = Now.IsOk() && FEntityProperties::Compare(*Now, Is, With);
+```
+
+This works for numbers, for `true` and `false`, for texts and for the values of an enum. To read a number in every frame, call `FEntityProperties::Parse` once, and then `FindValue` and `ReadNumber`.
+
+### Start and run
 
 The node where a graph starts has only `AddExit()`. The engine keeps the graph and checks the links. The code of your game goes from node to node and does the work. In the Sandbox, the behavior `MStepPlayer` does this: put it on an entity, set its **Steps** to `Steps/DoorOpens`, and select **Play**. The entity goes up.
 

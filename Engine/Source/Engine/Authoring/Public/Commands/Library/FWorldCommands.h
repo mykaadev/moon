@@ -30,10 +30,6 @@ public: // Functions
     /** GetReference of each of Entities, which are all in one world, for one walk over the names of that world */
     [[nodiscard]] static TArray<FString> GetReferences(TArrayView<const MEntity> Entities);
 
-    /** The property Path names on Entity, such as "Sprite.Tint" */
-    [[nodiscard]] static TResult<FPropertyTarget> FindProperty(
-        const class MComponentRegistry& Types, MEntity Entity, FStringView Path);
-
     /** Why Name cannot be an entity's name */
     [[nodiscard]] static TResult<void> CheckName(FStringView Name);
 

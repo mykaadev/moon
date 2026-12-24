@@ -1,6 +1,7 @@
 #include "GameUI/Library/FWidgetPaths.h"
 
 #include "Components/Data/Components.h"
+#include "Components/Library/FEntityProperties.h"
 #include "Components/MComponentRegistry.h"
 #include "GameUI/MWidget.h"
 #include "Strings/Library/FTextFormat.h"
@@ -56,7 +57,7 @@ TResult<TOptional<FWidgetPath>> FWidgetPaths::Parse(const FWidgetBindingName& Bi
     const TResult<FWidgetSource> Value = ParseSource(Slash == IndexNone ? Name : Name.Left(Slash), Types);
     ENGINE_RETURN_IF_ERROR(Value);
     Path.Value = *Value;
-    if (Path.Value.Type == nullptr)
+    if (Path.Value.Property.Type == nullptr)
     {
         return TOptional<FWidgetPath>();
     }
@@ -66,7 +67,7 @@ TResult<TOptional<FWidgetPath>> FWidgetPaths::Parse(const FWidgetBindingName& Bi
         const TResult<FWidgetSource> Whole = ParseSource(Name.Mid(Slash + 1), Types);
         ENGINE_RETURN_IF_ERROR(Whole);
         Path.Whole = *Whole;
-        if (Path.Whole.Type == nullptr)
+        if (Path.Whole.Property.Type == nullptr)
         {
             return MakeError("No component has '{}'.", Name.Mid(Slash + 1).TrimStart());
         }
@@ -77,31 +78,22 @@ TResult<TOptional<FWidgetPath>> FWidgetPaths::Parse(const FWidgetBindingName& Bi
 
 TResult<FWidgetSource> FWidgetPaths::ParseSource(FStringView Text, const MComponentRegistry& Types)
 {
+    // A name that starts with no component is one that the game's code gives
     FWidgetSource Source;
-    const TArray<FString> Parts = FString(Text.TrimStartAndEnd()).Split(".");
-    const FComponentType* const Type = Parts.Num() > 1 ? Types.FindByAnyName(Parts[0]) : nullptr;
-    if (Type == nullptr)
+    const FStringView Path = Text.TrimStartAndEnd();
+    const int32 Dot = Path.FindChar('.');
+    if (Dot != IndexNone && Types.FindPartType(Path.Left(Dot)) != nullptr)
     {
-        return Source;
+        const TResult<FEntityProperty> Property = FEntityProperties::Parse(Types, Path);
+        ENGINE_RETURN_IF_ERROR(Property);
+        Source.Property = *Property;
     }
-    const FStructInfo* Struct = Type->Struct;
-    for (int32 Index = 1; Index < Parts.Num(); ++Index)
-    {
-        const FPropertyInfo* const Property = Struct != nullptr ? FReflection::FindProperty(*Struct, Parts[Index]) : nullptr;
-        if (Property == nullptr)
-        {
-            return MakeError("{} has no '{}'.", Parts[Index - 1], Parts[Index]);
-        }
-        Source.Steps.Add(Property);
-        Struct = Property->Struct;
-    }
-    Source.Type = Type;
     return Source;
 }
 
 TResult<void> FWidgetPaths::CheckType(const FWidgetSource& Source, EWidgetBinding Type, FStringView Name)
 {
-    const EPropertyType Held = Source.Steps.Last()->Type;
+    const EPropertyType Held = Source.Property.GetType();
     const bool bNumber = Held == EPropertyType::Float || Held == EPropertyType::Int32;
     switch (Type)
     {
@@ -141,18 +133,18 @@ void FWidgetPaths::AddValues(TArray<FWidgetPath>& Paths, MWorld& World, FWidgetB
             break;
         case EWidgetBinding::Number:
         {
-            const void* const Whole = Path.Whole.Type != nullptr ? FindValue(Path.Whole, World) : nullptr;
-            const float Divisor = Whole != nullptr ? ReadNumber(Path.Whole, Whole) : 1.0f;
+            const void* const Whole = Path.Whole.Property.Type != nullptr ? FindValue(Path.Whole, World) : nullptr;
+            const float Divisor = Whole != nullptr ? FEntityProperties::ReadNumber(Path.Whole.Property, Whole) : 1.0f;
             if (!Bindings.Numbers.Contains(Name))
             {
-                Bindings.Numbers.Add(Name, Divisor != 0.0f ? ReadNumber(Path.Value, Value) / Divisor : 0.0f);
+                Bindings.Numbers.Add(Name, Divisor != 0.0f ? FEntityProperties::ReadNumber(Path.Value.Property, Value) / Divisor : 0.0f);
             }
             break;
         }
         case EWidgetBinding::Flag:
             if (!Bindings.Flags.Contains(Name))
             {
-                Bindings.Flags.Add(Name, ReadNumber(Path.Value, Value) > 0.0f);
+                Bindings.Flags.Add(Name, FEntityProperties::ReadNumber(Path.Value.Property, Value) > 0.0f);
             }
             break;
         case EWidgetBinding::Color:
@@ -169,7 +161,7 @@ void FWidgetPaths::AddValues(TArray<FWidgetPath>& Paths, MWorld& World, FWidgetB
 
 void FWidgetPaths::AddText(const FWidgetPath& Path, const void* Value, FWidgetBindings& Bindings)
 {
-    const FPropertyInfo& Property = *Path.Value.Steps.Last();
+    const FPropertyInfo& Property = *Path.Value.Property.Steps.Last();
     if (Property.LocalizedCategory.IsEmpty())
     {
         Bindings.Texts.Add(Path.Binding.Name, ReadText(Path.Value, Value));
@@ -183,45 +175,30 @@ void FWidgetPaths::AddText(const FWidgetPath& Path, const void* Value, FWidgetBi
 const void* FWidgetPaths::FindValue(FWidgetSource& Source, MWorld& World)
 {
     // The entity of the last frame, or else the first one that has the component
-    void* Object = Source.Entity.GetWorld() == &World && Source.Entity.IsValid() ? Source.Type->Find(Source.Entity) : nullptr;
-    if (Object == nullptr && Source.Wait > 0)
+    const void* Value = Source.Entity.GetWorld() == &World ? FEntityProperties::FindValue(Source.Property, Source.Entity) : nullptr;
+    if (Value == nullptr && Source.Wait > 0)
     {
         --Source.Wait;
         return nullptr;
     }
-    if (Object == nullptr)
+    if (Value == nullptr)
     {
-        World.Each<FNameComponent>([&Object, &Source](MEntity Entity, const FNameComponent&)
+        World.Each<FNameComponent>([&Value, &Source](MEntity Entity, const FNameComponent&)
         {
-            if (Object == nullptr)
+            if (Value == nullptr)
             {
-                Object = Source.Type->Find(Entity);
+                Value = FEntityProperties::FindValue(Source.Property, Entity);
                 Source.Entity = Entity;
             }
         });
     }
-    Source.Wait = Object == nullptr ? WaitAfterMiss : 0;
-    for (const FPropertyInfo* const Step : Source.Steps)
-    {
-        Object = Object != nullptr ? Step->GetAddress(Object) : nullptr;
-    }
-    return Object;
-}
-
-float FWidgetPaths::ReadNumber(const FWidgetSource& Source, const void* Value)
-{
-    switch (Source.Steps.Last()->Type)
-    {
-    case EPropertyType::Float: return *static_cast<const float*>(Value);
-    case EPropertyType::Int32: return static_cast<float>(*static_cast<const int32*>(Value));
-    case EPropertyType::Bool:  return *static_cast<const bool*>(Value) ? 1.0f : 0.0f;
-    default:                   return 0.0f;
-    }
+    Source.Wait = Value == nullptr ? WaitAfterMiss : 0;
+    return Value;
 }
 
 FString FWidgetPaths::ReadText(const FWidgetSource& Source, const void* Value)
 {
-    switch (Source.Steps.Last()->Type)
+    switch (Source.Property.GetType())
     {
     case EPropertyType::Int32:  return FString::Format("{}", *static_cast<const int32*>(Value));
     case EPropertyType::Float:  return FString::Format("{:.0f}", *static_cast<const float*>(Value));

@@ -3,6 +3,7 @@
 #include "Application/MApplication.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommands.h"
+#include "Components/Library/FEntityProperties.h"
 #include "MEditor.h"
 #include "Menus/UI/SMenuList.h"
 #include "PlayChanges/MPlayChangesTool.h"
@@ -53,7 +54,7 @@ void FPlayChanges::Note(MEditor& Editor, MEntity Entity, FStringView Path)
     {
         return;
     }
-    const TResult<FPropertyTarget> Target = FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Entity, Path);
+    const TResult<FPropertyTarget> Target = FEntityProperties::Find(Editor.GetApplication().GetComponentTypes(), Entity, Path);
     if (Target.IsError() || Target->Property->Type == EPropertyType::Struct)
     {
         return;
@@ -69,7 +70,7 @@ void FPlayChanges::Note(MEditor& Editor, MEntity Entity, FStringView Path)
             continue;
         }
         const TResult<FPropertyTarget> Whole =
-            FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Entity, Known.Path);
+            FEntityProperties::Find(Editor.GetApplication().GetComponentTypes(), Entity, Known.Path);
         if (Whole.IsOk())
         {
             Known.Value = FPropertyText::WriteValue(*Whole->Property, Whole->Property->GetAddress(Whole->Object));
@@ -109,7 +110,7 @@ TArray<FPlayChange> FPlayChanges::GetDifferent(MEditor& Editor)
             continue;
         }
         const TResult<FPropertyTarget> Target =
-            FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Entity, Change.Path);
+            FEntityProperties::Find(Editor.GetApplication().GetComponentTypes(), Entity, Change.Path);
         if (Target.IsOk()
             && FPropertyText::WriteValue(*Target->Property, Target->Property->GetAddress(Target->Object)) != Change.Value)
         {

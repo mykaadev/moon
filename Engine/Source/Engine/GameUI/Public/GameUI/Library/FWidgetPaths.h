@@ -38,9 +38,6 @@ private:
     /** The property's value in World, from the first entity that has the component; null for none */
     [[nodiscard]] static const void* FindValue(FWidgetSource& Source, MWorld& World);
 
-    /** The number that Source holds at Value */
-    [[nodiscard]] static float ReadNumber(const FWidgetSource& Source, const void* Value);
-
     /** The text of what Source holds at Value; a number without its fraction */
     [[nodiscard]] static FString ReadText(const FWidgetSource& Source, const void* Value);
 };

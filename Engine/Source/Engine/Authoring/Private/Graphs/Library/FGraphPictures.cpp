@@ -195,7 +195,7 @@ int32 FGraphPictures::FindPinAt(const FGraphPicture& Picture, FVector2 Point, fl
         const FGraphNodeView& Node = Picture.Nodes[Index];
         for (int32 Pin = 0; Pin < Node.Pins.Num(); ++Pin)
         {
-            if ((GetPinPlace(Node, Pin, false) - Point).Length() <= Reach)
+            if (Node.Pins[Pin].bLinks && (GetPinPlace(Node, Pin, false) - Point).Length() <= Reach)
             {
                 OutNode = Index;
                 return Pin;

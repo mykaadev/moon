@@ -3,10 +3,12 @@
 #include "Application/MApplication.h"
 #include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
-#include "Components/Data/Components.h"
+#include "Components/Library/FEntityProperties.h"
 #include "Commands/MCommandArguments.h"
+#include "EditorRegistries/MPropertyOptions.h"
 #include "MEditor.h"
 #include "Meshes/Library/FMeshes.h"
+#include "Modules/MRegistries.h"
 #include "Properties/PropertiesTypes.h"
 #include "Reflection/Library/FReflection.h"
 #include "Sprites/MSpriteSheets.h"
@@ -25,9 +27,9 @@ FPropertyGridContext FEditorFields::MakeContext(MEditor& Editor)
     {
         return GetMeshParts(Application.GetSubsystem<MAssetLoader>(), Mesh);
     };
-    Context.GetChoices = [&Application](const FPropertyRowView& Row)
+    Context.GetChoices = [&Editor](const FPropertyRowView& Row)
     {
-        return GetSpritePieces(Application.GetSubsystem<MSpriteSheets>(), Row);
+        return GetChoices(Editor, Row);
     };
     Context.OnBrowseAsset = [&Editor](const FAssetId& Asset)
     {
@@ -36,13 +38,39 @@ FPropertyGridContext FEditorFields::MakeContext(MEditor& Editor)
     return Context;
 }
 
-TOptional<TArray<FString>> FEditorFields::GetSpritePieces(MSpriteSheets& Sheets, const FPropertyRowView& Row)
+void FEditorFields::RegisterOptions(MRegistries& Registries)
 {
-    if (Row.Struct != &FReflection::GetStruct<FSpriteComponent>() || Row.Object == nullptr || Row.Property->Name != "Piece")
+    MPropertyOptions& Options = Registries.GetRegistry<MPropertyOptions>();
+    FPropertyOptionsDesc Properties;
+    Properties.Name = "EntityProperties";
+    Properties.GetChoices = [](MEditorContext& Editor, const FPropertyRowView&) -> TOptional<TArray<FString>>
+    {
+        return FEntityProperties::GetPaths(Editor.GetApplication().GetComponentTypes());
+    };
+    Options.Register(MoveTemp(Properties));
+
+    FPropertyOptionsDesc Pieces;
+    Pieces.Name = "SpritePieces";
+    Pieces.GetChoices = &FEditorFields::GetSpritePieces;
+    Options.Register(MoveTemp(Pieces));
+}
+
+TOptional<TArray<FString>> FEditorFields::GetChoices(MEditorContext& Editor, const FPropertyRowView& Row)
+{
+    const FString& Name = Row.Property->Options;
+    const FPropertyOptionsDesc* const Options = Name.IsEmpty()
+        ? nullptr : Editor.GetApplication().GetRegistries().GetRegistry<MPropertyOptions>().FindDesc(FName::FromRuntime(Name));
+    return Options != nullptr ? Options->GetChoices(Editor, Row) : TOptional<TArray<FString>>();
+}
+
+TOptional<TArray<FString>> FEditorFields::GetSpritePieces(MEditorContext& Editor, const FPropertyRowView& Row)
+{
+    const FPropertyInfo* const Texture = Row.Struct != nullptr && Row.Object != nullptr ? FReflection::FindProperty(*Row.Struct, "Texture") : nullptr;
+    if (Texture == nullptr || Texture->Type != EPropertyType::AssetId)
     {
         return {};
     }
-    return GetPieceNames(Sheets, static_cast<const FSpriteComponent*>(Row.Object)->Texture);
+    return GetPieceNames(Editor.GetApplication().GetSubsystem<MSpriteSheets>(), Texture->GetValue<FAssetId>(Row.Object));
 }
 
 TArray<FString> FEditorFields::GetPieceNames(MSpriteSheets& Sheets, const FAssetId& Texture)

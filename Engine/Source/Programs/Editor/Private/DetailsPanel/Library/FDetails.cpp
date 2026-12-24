@@ -6,6 +6,7 @@
 #include "Common/Library/FEntityEdits.h"
 #include "Common/Library/FEntityIcons.h"
 #include "Components/Data/Components.h"
+#include "Components/Library/FEntityProperties.h"
 #include "Components/MComponentRegistry.h"
 #include "DetailsPanel/Library/FDetailsSteps.h"
 #include "MEditor.h"
@@ -164,14 +165,14 @@ void FDetails::AfterEdit(FDetailsData& Data, MEditor& Editor)
     for (const FPropertyChange& Change : Data.ChangedNow)
     {
         const FString& Path = Change.Path;
-        const TResult<FPropertyTarget> Own = FWorldCommands::FindProperty(Types, Primary, Path);
+        const TResult<FPropertyTarget> Own = FEntityProperties::Find(Types, Primary, Path);
         for (const MEntity Other : Selected)
         {
             if (Other == Primary)
             {
                 continue;
             }
-            const TResult<FPropertyTarget> Theirs = FWorldCommands::FindProperty(Types, Other, Path);
+            const TResult<FPropertyTarget> Theirs = FEntityProperties::Find(Types, Other, Path);
             if (Own.IsOk() && Theirs.IsOk())
             {
                 FPropertyChanges::Copy(Change, *Own, *Theirs);

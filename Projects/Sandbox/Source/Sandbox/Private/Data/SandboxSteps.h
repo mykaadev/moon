@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Components/ComponentsTypes.h"
 #include "Graphs/GraphKindTypes.h"
 #include "Reflection/TAnyOf.h"
 #include "World/MEntity.h"
@@ -10,6 +11,9 @@ struct FSandboxStepRun final
 public: // Functions
     /** The number that a link brings to the input Pin, or Own without a link */
     [[nodiscard]] float GetInput(FStringView Pin, float Own) const;
+
+    /** The number that a link brings to the input Pin; unset without a link */
+    [[nodiscard]] TOptional<float> FindInput(FStringView Pin) const;
 
     /** Gives Number to the links that start at the output Pin */
     void SetOutput(FStringView Pin, float Number);
@@ -72,15 +76,19 @@ struct MSTRUCT(DisplayName("Move"), Tooltip("Moves the entity, then goes on")) F
 };
 
 // Goes one of two ways
-struct MSTRUCT(DisplayName("Compare"), Tooltip("Goes on at Yes when Value is at least Least, or else at No")) FSandboxCompareStep final : public FSandboxStep
+struct MSTRUCT(DisplayName("Compare"), Tooltip("Looks at a value and goes on at Yes or at No")) FSandboxCompareStep final : public FSandboxStep
 {
-    /** The number that it looks at */
-    MPROPERTY(EditAnywhere)
-    float Value = 0.0f;
+    /** The property of the entity that it looks at, such as Transform.Local.Location.Z */
+    MPROPERTY(EditAnywhere, Options("EntityProperties"), Tooltip("The property of the entity that it looks at. A link gives a number in its place"))
+    FString Value;
 
-    /** The smallest one that is enough */
-    MPROPERTY(EditAnywhere)
-    float Least = 1.0f;
+    /** How it compares the two values */
+    MPROPERTY(EditAnywhere, Tooltip("Goes on at Yes when this is true of Value and With"))
+    EComparison Is = EComparison::AtLeast;
+
+    /** What it compares the value with: a number, true or false, or a text */
+    MPROPERTY(EditAnywhere, Tooltip("A number, true or false, or a text"))
+    FString With = "1";
 
     void Describe(FGraphNodeDesc& Out) const override;
     [[nodiscard]] FStringView Run(FSandboxStepRun& Run) const override;
@@ -108,6 +116,6 @@ struct MSTRUCT(DisplayName("Steps"), Tooltip("steps that run one after the other
     MPROPERTY()
     TArray<FGraphGroup> Groups;
 
-    /** The steps need one place to start */
+    /** The steps need one place to start, and each Compare something to look at */
     void Check(TArray<FGraphProblem>& Out) const;
 };

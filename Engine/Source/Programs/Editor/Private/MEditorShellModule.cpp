@@ -6,6 +6,7 @@
 #include "Builds/MBuildsTool.h"
 #include "Builds/UI/SShareGamePanel.h"
 #include "CommandBar/MCommandBarTool.h"
+#include "Common/Library/FEditorFields.h"
 #include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
 #include "Cooking/MCookingTool.h"
 #include "DataEditor/MDataAssetEditor.h"
@@ -105,6 +106,7 @@ public: // Functions
         References.Make = &FReferences::MakeGraph;
         Registries.GetRegistry<MGraphViews>().Register(MoveTemp(References));
 
+        FEditorFields::RegisterOptions(Registries);
         FAssetValueTypes::Register(Registries.GetRegistry<MAssetValues>());
         MAssetEditors& AssetEditors = Registries.GetRegistry<MAssetEditors>();
         RegisterAssetEditor<MInputAssetEditor>(AssetEditors, FInputAssetTypes::InputActions);

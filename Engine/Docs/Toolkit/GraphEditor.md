@@ -80,6 +80,12 @@ An input without a link has a field on the node. Change the value there:
 
 When you link the pin, the value comes from the link, and the field goes away. It comes back with its old value when you remove the link.
 
+Some fields open a list. In the node **Compare**, pick the property of the entity in **Value**, how to compare it in **Is**, and write what to compare it with in **With**:
+
+![The node Compare with a list open under Value: a search field with the text location, and three properties to pick from](Images/Graph-Pick.png)
+
+A field without a pin, such as **Is**, takes no link.
+
 To see all values, click the node. Its values are on the right. Write a **Note** there too, and it shows below the box.
 
 Click an empty place to see the values of the whole graph, such as **Start Points** of a skill tree.

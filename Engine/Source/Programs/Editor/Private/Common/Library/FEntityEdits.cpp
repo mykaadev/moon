@@ -3,6 +3,7 @@
 #include "Application/MApplication.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommandArguments.h"
+#include "Components/Library/FEntityProperties.h"
 #include "MEditor.h"
 #include "PlayChanges/Library/FPlayChanges.h"
 #include "Reflection/Library/FPropertyText.h"
@@ -161,7 +162,7 @@ TArray<FString> FEntityEdits::GetChangeCommands(MEditor& Editor, const FEntityEd
         for (const FEntityChange& Change : Ended.Changes)
         {
             const TResult<FPropertyTarget> Property =
-                FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Target, Change.Path);
+                FEntityProperties::Find(Editor.GetApplication().GetComponentTypes(), Target, Change.Path);
             if (Property.IsError() || Property->Property->Type == EPropertyType::Struct)
             {
                 continue;

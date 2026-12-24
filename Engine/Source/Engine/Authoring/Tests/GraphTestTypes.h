@@ -62,10 +62,13 @@ struct MSTRUCT() FTestNumberStep final : public FTestStep
     void Describe(FGraphNodeDesc& Out) const override { Out.AddOutput("Value", "Float"); }
 };
 
-// A state without pins, which arrows join
-struct MSTRUCT() FTestStateStep final : public FTestStep
+// A state without pins, which arrows join; its field links to nothing
+struct FTestStateStep final : public FTestStep
 {
-    void Describe([[maybe_unused]] FGraphNodeDesc& Out) const override {}
+    MPROPERTY(EditAnywhere, Options("TestAnimations"))
+    FString Plays;
+
+    void Describe(FGraphNodeDesc& Out) const override { Out.AddField("Plays"); }
 };
 
 // A step that runs, with a value on each side

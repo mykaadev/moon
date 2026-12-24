@@ -56,6 +56,9 @@ public: // Variables
     /** The name of the sibling asset id that holds the mesh this part name belongs to */
     FString MeshPartOf;
 
+    /** For a string that people pick from a list: the name of the list, such as "EntityProperties"; empty for all other text */
+    FString Options;
+
     /** For words that players read: their category in the language files, such as "Items.Names"; empty for all other text */
     FString LocalizedCategory;
 

@@ -272,6 +272,9 @@ void FReflection::ApplySpecifier(FMemberList& List, FPropertyInfo& Property, con
     case EPropertySpecifier::MeshPartOf:
         Property.MeshPartOf = Text;
         break;
+    case EPropertySpecifier::Options:
+        Property.Options = Text;
+        break;
     case EPropertySpecifier::Localized:
         ENGINE_CHECKF(!Text.IsEmpty(), "Localized on {}.{} has no category. Write one, such as Localized(\"Items.Names\").", List.Info.Name, Property.Name);
         Property.LocalizedCategory = Text;
@@ -282,11 +285,18 @@ void FReflection::ApplySpecifier(FMemberList& List, FPropertyInfo& Property, con
     case EPropertySpecifier::ClampMax:
         Property.ClampMax = Specifier.Number;
         break;
+    case EPropertySpecifier::Kind:
+        // It is for types, not for members
+        break;
     }
 }
 
 FString FReflection::FindSpecifierMistake(const FPropertyInfo& Property)
 {
+    if (!Property.Options.IsEmpty() && Property.Type != EPropertyType::String)
+    {
+        return FString::Format("Options is for an FString, not for the type {}.", GetTypeName(Property.Type));
+    }
     if (Property.LocalizedCategory.IsEmpty())
     {
         return {};

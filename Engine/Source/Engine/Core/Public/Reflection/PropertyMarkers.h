@@ -31,6 +31,7 @@ enum class EPropertySpecifier : uint8
     EditCondition,   // the sibling bool or enum value that shows the property in the editor
     Units,           // the unit a number is in, shown next to it
     MeshPartOf,      // the sibling asset id whose mesh's parts a string names
+    Options,         // the list that a string is picked from
     Localized,       // the category of the words for players that a string holds
     ClampMin,        // the smallest value the editor and a setting accept
     ClampMax,        // the largest value the editor and a setting accept
@@ -116,6 +117,9 @@ public: // Functions
 
     /** For a mesh part name, the sibling asset id that holds the mesh */
     static constexpr FPropertySpecifier MeshPartOf(FStringView MeshProperty) { return FPropertySpecifier(EPropertySpecifier::MeshPartOf, MeshProperty); }
+
+    /** For a string that people pick from a list, such as Options("EntityProperties"): an editor module registers what the list has under that name */
+    static constexpr FPropertySpecifier Options(FStringView List) { return FPropertySpecifier(EPropertySpecifier::Options, List); }
 
     /** For a text or a list of texts that players read, such as Localized("Items.Names"): languages translate it, under that category */
     static constexpr FPropertySpecifier Localized(FStringView Category) { return FPropertySpecifier(EPropertySpecifier::Localized, Category); }

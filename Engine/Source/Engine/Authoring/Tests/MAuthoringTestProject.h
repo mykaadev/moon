@@ -105,12 +105,30 @@ public: // Functions
         return *Id;
     }
 
+    /** Writes the file Path. It never has the time and size that a file there had before, also when that one is gone, as both
+     * change within one tick of the clock only in a test */
+    static void WriteLater(FStringView Path, FStringView Text)
+    {
+        static TMap<FString, uint64> Stamps;
+        const TOptional<uint64> Now = FFileSystem::GetChangeStamp(Path);
+        const uint64 Before = Now.IsSet() ? *Now : Stamps.FindOrAdd(FString(Path));
+        do
+        {
+            REQUIRE(FFileSystem::WriteTextFile(Path, Text).IsOk());
+        }
+        while (FFileSystem::GetChangeStamp(Path).Get(0) == Before);
+        Stamps.FindOrAdd(FString(Path)) = FFileSystem::GetChangeStamp(Path).Get(0);
+    }
+
     /** Writes the asset file Path of the type Type holding Data; its new id */
     static FAssetId WriteAsset(FStringView Path, FStringView Type, FStringView Data)
     {
         REQUIRE(FFileSystem::CreateDirectories(FPath::GetDirectory(Path)).IsOk());
         const TResult<FAssetMeta> Meta = FAssetFile::Create(Path, Type, Data);
         REQUIRE(Meta.IsOk());
+        const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
+        REQUIRE(Text.IsOk());
+        WriteLater(Path, *Text);
         return Meta->Id;
     }
 
@@ -148,7 +166,7 @@ public: // Functions
             return;
         }
         REQUIRE(FFileSystem::CreateDirectories(FPath::GetDirectory(Path)).IsOk());
-        REQUIRE(FFileSystem::WriteTextFile(Path, Text).IsOk());
+        WriteLater(Path, Text);
     }
 
     /** The text of the open document's object with Id in its file */

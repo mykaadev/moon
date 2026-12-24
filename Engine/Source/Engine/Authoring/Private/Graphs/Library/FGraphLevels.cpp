@@ -271,6 +271,7 @@ void FGraphLevels::AddPin(FGraphNodeView& View, const FGraphNodeDesc& Desc, int3
     Added.bInput = Pin.bInput;
     Added.bMany = Pin.bMany;
     Added.bRuns = Pin.bRuns;
+    Added.bLinks = Pin.bLinks;
     if (Pin.Property != nullptr)
     {
         Added.Field = Pin.Property->Name;
@@ -298,6 +299,6 @@ int32 FGraphLevels::FindPin(const FGraphNodeView& View, FStringView Id, FStringV
 {
     return View.Pins.IndexOfByPredicate([Id, Name, bInput](const FGraphPinView& Pin)
     {
-        return Pin.bInput == bInput && Pin.Node == Id && Pin.Name == Name;
+        return Pin.bLinks && Pin.bInput == bInput && Pin.Node == Id && Pin.Name == Name;
     });
 }

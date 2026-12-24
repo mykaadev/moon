@@ -11,6 +11,9 @@
 #include "World/FEntityRef.h"
 #include "World/MWorld.h"
 
+/** The most entries of a menu without a search */
+static constexpr int32 MaxWithoutSearch = 10;
+
 bool FPropertiesSteps::IsUnchanged(const FStructInfo& Struct, const FPropertyInfo& Property, const void* Object, const void* Base)
 {
     return Base != nullptr ? FReflection::IsEqual(Property, Object, Base) : FReflection::IsDefault(Struct, Property, Object);
@@ -355,8 +358,6 @@ TArray<const FKindEntry*> FPropertiesSteps::GetTypeChoices(const FKindInfo& Kind
 
 void FPropertiesSteps::AddTypes(FPropertyPickerView& View, const FKindInfo& Kind)
 {
-    // A short menu needs no search
-    static constexpr int32 MaxWithoutSearch = 10;
     for (const FKindEntry* const Entry : GetTypeChoices(Kind))
     {
         View.Choices.Add(Entry->Type->Struct->DisplayName);
@@ -507,6 +508,7 @@ void FPropertiesSteps::DescribeTextPicker(FPropertyPickerView& View, const FProp
     View.bMissing = View.Chosen == IndexNone;
     View.Label = Text.IsEmpty() ? FString("None") : Text;
     View.Tooltip = View.bMissing ? FString("Nothing has this name") : Row.Tooltip;
+    View.SearchHint = View.Choices.Num() > MaxWithoutSearch ? FString("Search") : FString();
 }
 
 void FPropertiesSteps::DescribePartPicker(FPropertyPickerView& View, const FPropertyRowView& Row, const FPropertyGridContext& Context)

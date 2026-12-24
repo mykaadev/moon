@@ -126,6 +126,9 @@ float FGraphLayout::GetFieldWidth(const FPropertyInfo& Property)
     case EPropertyType::Vector:
     case EPropertyType::Rotation:
         return 156.0f + 3.0f * Unit;
+    case EPropertyType::String:
+        // The names in a list can be long, such as those of properties
+        return Property.Options.IsEmpty() ? 100.0f : 200.0f;
     default:
         return 100.0f;
     }

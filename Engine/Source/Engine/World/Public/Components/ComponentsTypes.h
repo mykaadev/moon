@@ -2,6 +2,17 @@
 
 #include "CoreMinimal.h"
 
+// How two values are compared
+enum class EComparison : uint8
+{
+    Equal,    // both are the same
+    NotEqual, // they differ
+    More,     // the first is larger
+    Less,     // the first is smaller
+    AtLeast,  // the first is larger, or both are the same
+    AtMost,   // the first is smaller, or both are the same
+};
+
 // The 2D plane of a scene
 enum class EScenePlane : uint8
 {

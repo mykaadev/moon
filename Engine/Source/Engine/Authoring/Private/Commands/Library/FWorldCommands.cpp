@@ -134,24 +134,6 @@ FString FWorldCommands::MakeReference(MEntity Entity, MEntity First)
     return bPlain && First == Entity ? FString(Name) : FString::Format("#{}", Entity.GetNumber());
 }
 
-TResult<FPropertyTarget> FWorldCommands::FindProperty(const MComponentRegistry& Types, MEntity Entity, FStringView Path)
-{
-    const TArray<FString> Names = FString(Path).Split(".");
-    if (Names.Num() < 2)
-    {
-        return MakeError("'{}' must name a component and a property, such as Sprite.Tint.", Path);
-    }
-    const TOptional<FComponentPart> Part = Types.FindPart(Entity, Names[0]);
-    if (!Part.IsSet())
-    {
-        return Types.FindPartType(Names[0]) == nullptr
-            ? MakeError("No registered component is named '{}'.", Names[0])
-            : MakeError("'{}' has no {} component.", Entity.GetName(), Names[0]);
-    }
-
-    return FPropertyPaths::Find(*Part->Type->Struct, Part->Object, Path.RightChop(Names[0].Len() + 1));
-}
-
 TResult<void> FWorldCommands::CheckName(FStringView Name)
 {
     return Name.TrimStartAndEnd().IsEmpty() ? MakeError("An entity needs a name.") : TResult<void>();

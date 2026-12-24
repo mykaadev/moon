@@ -44,7 +44,7 @@ The panel draws a grid with the properties of each component. The grid calls OnB
 
 ## Before a value changes
 
-<!-- stop {"id": "edit-hook", "file": "Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp", "from": "Block.OnBeforeEdit = [", "to": "    };", "mark": ["FPropertyChanges::Keep(", "FEntityEdits::Record("], "checked": "e57687b72868"} -->
+<!-- stop {"id": "edit-hook", "file": "Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp", "from": "Block.OnBeforeEdit = [", "to": "    };", "mark": ["FPropertyChanges::Keep(", "FEntityEdits::Record("], "checked": "ffa00e6c48bd"} -->
 
 Details gives the change to the library that records edits, while the old value is still there. Other panels with fields, such as Lights, use the same library.
 

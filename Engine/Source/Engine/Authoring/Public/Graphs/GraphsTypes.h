@@ -29,6 +29,9 @@ struct FGraphPinView final
     /** True for a pin that says what runs next, which is an arrow; one for a value is a circle */
     bool bRuns = false;
 
+    /** False for a field without a pin */
+    bool bLinks = true;
+
     /** For an input with a value while no link ends at it: the name of the property of the node, and the width of its field */
     FString Field;
     float FieldWidth = 0.0f;

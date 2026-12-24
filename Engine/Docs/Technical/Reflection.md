@@ -249,6 +249,7 @@ A value of a kind is safer: a save writes the text back as it was. This also hel
 | `Units("cm")` | Numbers | The unit that the editor shows. It does not convert the value |
 | `AssetType(FAssetsAssetTypes::Texture)` | `FAssetId` | The type of asset that you can select |
 | `MeshPartOf("Mesh")` | `FString` | Offers the parts of the mesh that the property `Mesh` selects |
+| `Options("EntityProperties")` | `FString` | Offers a list to pick from. Refer to [Editor](Editor.md#offer-a-list-to-pick-from) for the lists of the engine and your own |
 | `Localized("Items.Names")` | `FString`, `TArray<FString>` | Players read the text, so languages can translate it. The name is its category in the language files |
 | `Setting` | Settings structs | The property is a setting. Refer to [Settings and Console](SettingsAndConsole.md) |
 | `ReadAtStart` | Settings | The setting is read one time, at the start |

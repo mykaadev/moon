@@ -4,6 +4,7 @@
 #include "Commands/Library/FAuthoringCommands.h"
 #include "Commands/Library/FPropertyCommands.h"
 #include "Components/Data/Components.h"
+#include "Components/Library/FEntityProperties.h"
 #include "Components/MComponentRegistry.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Prefabs/MPrefabLibrary.h"
@@ -150,7 +151,7 @@ bool MWorldCommandRunner::IsFromPrefab(MEntity Entity, FStringView Key) const
 
 TResult<FPropertyTarget> MWorldCommandRunner::FindEditable(MEntity Entity, FStringView Path) const
 {
-    const TResult<FPropertyTarget> Target = FWorldCommands::FindProperty(*Context.Types, Entity, Path);
+    const TResult<FPropertyTarget> Target = FEntityProperties::Find(*Context.Types, Entity, Path);
     ENGINE_RETURN_IF_ERROR(Target);
     if (!Target->Property->bEditable)
     {
@@ -175,7 +176,7 @@ TResult<FCommandResult> MWorldCommandRunner::GetProperty(const MCommandArguments
         Result.Table = FPropertyCommands::List(*Part->Type->Struct, Part->Object);
         return Result;
     }
-    const TResult<FPropertyTarget> Target = FWorldCommands::FindProperty(*Context.Types, *Entity, Path);
+    const TResult<FPropertyTarget> Target = FEntityProperties::Find(*Context.Types, *Entity, Path);
     ENGINE_RETURN_IF_ERROR(Target);
     if (Target->Property->Type == EPropertyType::Struct)
     {

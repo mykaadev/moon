@@ -7,6 +7,7 @@
 #include "Common/Library/FEditorText.h"
 #include "Common/Library/FEntityEdits.h"
 #include "Components/Data/Components.h"
+#include "Components/Library/FEntityProperties.h"
 #include "Components/MComponentRegistry.h"
 #include "FileSystem/Library/FPath.h"
 #include "MEditor.h"
@@ -120,7 +121,7 @@ void FDetailsSteps::AddEditHooks(
     {
         const FString Full = FString::Format("{}.{}", ComponentName, Change.Path);
         FPropertyChanges::Keep(Data.ChangedNow, Full, Change,
-            FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Entity, Full));
+            FEntityProperties::Find(Editor.GetApplication().GetComponentTypes(), Entity, Full));
         FEntityChange Made;
         Made.Path = Full;
         Made.bReset = Change.bReset;
@@ -172,7 +173,7 @@ TArray<MEntity> FDetailsSteps::GetContextEntities(const FDetailsData& Data, MEdi
     const MComponentRegistry& Types = Editor.GetApplication().GetComponentTypes();
     Entities.RemoveAll([&Data, &Types](MEntity Entity)
     {
-        return FWorldCommands::FindProperty(Types, Entity, Data.ContextPath).IsError();
+        return FEntityProperties::Find(Types, Entity, Data.ContextPath).IsError();
     });
     return Entities;
 }
@@ -226,7 +227,7 @@ FMenuItem FDetailsSteps::GetResetItem(
     const bool bDiffers = GetContextEntities(Data, Editor).ContainsByPredicate([&Data, &Editor](MEntity Entity)
     {
         const TResult<FPropertyTarget> Each =
-            FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Entity, Data.ContextPath);
+            FEntityProperties::Find(Editor.GetApplication().GetComponentTypes(), Entity, Data.ContextPath);
         return Each.IsOk() && !FReflection::IsDefault(*Each->Owner, *Each->Property, Each->Object);
     });
     if (!bDiffers)
@@ -309,7 +310,7 @@ TOptional<FMenuItem> FDetailsSteps::GetPrefabItem(
         return {};
     }
     const TResult<FPropertyTarget> PrefabValue =
-        FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Source, Data.ContextPath);
+        FEntityProperties::Find(Editor.GetApplication().GetComponentTypes(), Source, Data.ContextPath);
     if (PrefabValue.IsError())
     {
         return {};
@@ -331,5 +332,5 @@ TOptional<FMenuItem> FDetailsSteps::GetPrefabItem(
 
 TResult<FPropertyTarget> FDetailsSteps::FindContext(const FDetailsData& Data, MEditor& Editor)
 {
-    return FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), Data.ContextEntity, Data.ContextPath);
+    return FEntityProperties::Find(Editor.GetApplication().GetComponentTypes(), Data.ContextEntity, Data.ContextPath);
 }

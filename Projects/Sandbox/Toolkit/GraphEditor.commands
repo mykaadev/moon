@@ -165,11 +165,11 @@ script.wait --frames=12
 script.key F
 script.wait --frames=8
 script.wait --frames=8
-capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Runs.png --panel=Asset.Trial/DoorOpens --area=256,222,1100,300
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Runs.png --panel=Asset.Trial/DoorOpens --area=220,232,1200,280
 script.wait --frames=4
-script.mouse --panel=Asset.Trial/DoorOpens --at=630,379 --do=move
+script.mouse --panel=Asset.Trial/DoorOpens --at=618,377 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/DoorOpens --at=630,379 --do=double
+script.mouse --panel=Asset.Trial/DoorOpens --at=618,377 --do=double
 script.wait --frames=3
 script.key Ctrl --down
 script.wait --frames=2
@@ -178,7 +178,23 @@ script.wait --frames=3
 script.key Ctrl --up
 script.wait --frames=2
 script.wait --frames=8
-capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Field.png --panel=Asset.Trial/DoorOpens --area=500,308,480,130
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Field.png --panel=Asset.Trial/DoorOpens --area=500,308,560,150
+script.wait --frames=4
+script.key Escape
+script.wait --frames=3
+graph.remove Trial/DoorOpens --parts=4c1d0a03
+script.wait --frames=8
+script.mouse --panel=Asset.Trial/DoorOpens --at=875,377 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/DoorOpens --at=875,377 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/DoorOpens --at=875,377 --do=up
+script.wait --frames=3
+script.wait --frames=8
+script.type location
+script.wait --frames=6
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Pick.png --panel=Asset.Trial/DoorOpens --area=500,308,820,200
 script.wait --frames=4
 script.key Escape
 script.wait --frames=3

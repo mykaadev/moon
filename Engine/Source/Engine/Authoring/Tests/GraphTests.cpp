@@ -570,3 +570,31 @@ TEST_CASE("A node whose type no module has stays in the file with its values and
     REQUIRE(Checked.Table->Rows.Num() == 2);
     CHECK(Checked.Table->Rows[0][1].Contains("Dance"));
 }
+
+TEST_CASE("A field without a pin shows on the node, and nothing links to it")
+{
+    FTestGraph Test;
+    Test.Add("a", "State");
+    Test.Add("b", "State");
+    Test.Add("n", "Number");
+    const FGraphNodeDesc Desc = Test.Graph.Describe(0);
+    REQUIRE(Desc.Pins.Num() == 1);
+    REQUIRE(Desc.Pins[0].Property != nullptr);
+    CHECK(Desc.Pins[0].Property->Options == "TestAnimations");
+    CHECK_FALSE(Desc.HasPins());
+    CHECK(Desc.FindPin("Plays", true) == nullptr);
+
+    // Two such nodes are joined by an arrow, and no value goes into the field
+    CHECK(Test.Graph.CheckLink("n", "Value", "a", "Plays").IsError());
+    CHECK(Test.Graph.AddLinkAnywhere("n", "", "a", "").IsError());
+    CHECK(Test.Graph.AddLinkAnywhere("a", "", "b", "").IsOk());
+
+    // The view has the field, and the mouse finds no pin there
+    const FGraphPicture Picture = FGraphLevels::MakePicture(Test.Graph, "");
+    const FGraphNodeView& Node = Picture.Nodes[0];
+    REQUIRE(Node.Pins.Num() == 1);
+    CHECK_FALSE(Node.Pins[0].bLinks);
+    CHECK(Node.Pins[0].Field == "Plays");
+    int32 Found = IndexNone;
+    CHECK(FGraphPictures::FindPinAt(Picture, FGraphPictures::GetPinPlace(Node, 0, true), 20.0f, Found) == IndexNone);
+}

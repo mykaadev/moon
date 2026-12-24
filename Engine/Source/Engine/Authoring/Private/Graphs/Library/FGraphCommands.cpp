@@ -220,7 +220,10 @@ TResult<FCommandResult> FGraphCommands::ListTypes(const MCommandArguments& Argum
         TArray<FString> Outputs;
         for (const FGraphPin& Pin : Graph.Describe(Graph.GetNodeCount() - 1).Pins)
         {
-            (Pin.bInput ? Inputs : Outputs).Add(Pin.Name);
+            if (Pin.bLinks)
+            {
+                (Pin.bInput ? Inputs : Outputs).Add(Pin.Name);
+            }
         }
         const FStructInfo& Struct = *Entry.Type->Struct;
         Table.Rows.Add({Entry.Name, Struct.DisplayName, Struct.Category, FString::Join(Inputs, ", "), FString::Join(Outputs, ", "), Struct.Tooltip});

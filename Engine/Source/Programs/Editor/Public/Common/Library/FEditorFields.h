@@ -11,12 +11,18 @@ public: // Functions
     /** The context of a grid in Editor, with everything about assets filled in */
     [[nodiscard]] static struct FPropertyGridContext MakeContext(class MEditor& Editor);
 
+    /** Registers the engine's lists that Options(...) markers name */
+    static void RegisterOptions(class MRegistries& Registries);
+
     /** The names of the pieces that Texture is cut into */
     [[nodiscard]] static TArray<FString> GetPieceNames(class MSpriteSheets& Sheets, const struct FAssetId& Texture);
 
 private:
-    /** The pieces that a sprite's Piece picks from; unset for other rows */
-    [[nodiscard]] static TOptional<TArray<FString>> GetSpritePieces(class MSpriteSheets& Sheets, const struct FPropertyRowView& Row);
+    /** What Row picks from by its Options marker; unset without one */
+    [[nodiscard]] static TOptional<TArray<FString>> GetChoices(class MEditorContext& Editor, const struct FPropertyRowView& Row);
+
+    /** The pieces of the texture that lies beside Row in the property Texture */
+    [[nodiscard]] static TOptional<TArray<FString>> GetSpritePieces(class MEditorContext& Editor, const struct FPropertyRowView& Row);
 
     /** The part names of the mesh Mesh, read in the background; unset while reading */
     [[nodiscard]] static TOptional<TArray<FString>> GetMeshParts(class MAssetLoader& Loader, const struct FAssetId& Mesh);

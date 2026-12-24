@@ -7,6 +7,7 @@
 #include "Audio/MAudio.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Components/Data/Components.h"
+#include "Components/Library/FEntityProperties.h"
 #include "Console/MConsole.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
 #include "DetailsPanel/Library/FDetails.h"
@@ -664,7 +665,7 @@ TResult<FCommandResult> FEditorScripts::CheckValue(FStringView What, const FStri
 TResult<FString> FEditorScripts::ReadValue(MEditor& Editor, MEntity Entity, const FString& Path)
 {
     const MComponentRegistry& Types = Editor.GetApplication().GetComponentTypes();
-    const TResult<FPropertyTarget> Target = FWorldCommands::FindProperty(Types, Entity, Path);
+    const TResult<FPropertyTarget> Target = FEntityProperties::Find(Types, Entity, Path);
     if (Target.IsOk())
     {
         return FPropertyText::WriteValue(*Target->Property, Target->Property->GetAddress(Target->Object));
@@ -675,7 +676,7 @@ TResult<FString> FEditorScripts::ReadValue(MEditor& Editor, MEntity Entity, cons
     for (int32 Index = 0; Index < 4; ++Index)
     {
         const TResult<FPropertyTarget> Whole = Path.EndsWith(Parts[Index])
-            ? FWorldCommands::FindProperty(Types, Entity, Path.View().LeftChop(2)) : TResult<FPropertyTarget>(Target.GetError());
+            ? FEntityProperties::Find(Types, Entity, Path.View().LeftChop(2)) : TResult<FPropertyTarget>(Target.GetError());
         if (Whole.IsOk())
         {
             const FString List = FPropertyText::WriteValue(*Whole->Property, Whole->Property->GetAddress(Whole->Object));

@@ -60,11 +60,14 @@ struct FComponentEditorDesc final
     FName Component;
 };
 
-// A named provider of the choices that an Options(...) marker offers, such as a mesh's parts
+// The list behind an Options(...) marker, such as the pieces of a texture
 struct FPropertyOptionsDesc final
 {
     /** The name that Options(...) markers use */
     FName Name;
+
+    /** The texts that a person picks from for the field Row; unset for a field to type in */
+    TFunction<TOptional<TArray<FString>>(class MEditorContext& Editor, const struct FPropertyRowView& Row)> GetChoices{};
 };
 
 // A kind of ground that things lie on, such as a terrain, whose shape can come from the things on it

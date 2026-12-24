@@ -30,6 +30,9 @@ public: // Functions
     /** What the world is for: a game's world, or a tool's edit world */
     [[nodiscard]] EWorldType GetType() const { return WorldType; }
 
+    /** The registered types of components and behaviors, or null for a world made without them */
+    [[nodiscard]] const class MComponentRegistry* GetComponentTypes() const { return Types; }
+
     /** A number no other world made in this run has, which tells a new world from one gone before it */
     [[nodiscard]] uint64 GetSerial() const { return WorldSerial; }
 

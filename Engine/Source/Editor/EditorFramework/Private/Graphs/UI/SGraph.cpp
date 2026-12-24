@@ -420,7 +420,10 @@ void SGraph::DrawPins(const SUICanvas& Canvas, const FGraphNodeView& Node, FVect
             // The line ends at the edge of the box, and goes on to the pin in it
             Canvas.Line(FVector2(Pin.bInput ? Min.X : Min.X + Width, Place.Y), Place, Color, FMath::Max(1.3f * FMath::Min(Scale, SUI::Scaled(1.0f)), 1.0f));
         }
-        DrawPin(Canvas, Pin, Place, Scale, Color);
+        if (Pin.bLinks)
+        {
+            DrawPin(Canvas, Pin, Place, Scale, Color);
+        }
         if (!bText || Pin.Label.IsEmpty())
         {
             continue;

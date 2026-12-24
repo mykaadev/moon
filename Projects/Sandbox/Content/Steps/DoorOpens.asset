@@ -16,16 +16,16 @@ Value = { Type = "SandboxDelayStep", Seconds = 0.5 }
 [[SandboxSteps.Nodes]]
 Id = "enough"
 Place = [500.0, 0.0]
-Value = { Type = "SandboxCompareStep", Least = 0.4 }
+Value = { Type = "SandboxCompareStep", With = "0.4" }
 
 [[SandboxSteps.Nodes]]
 Id = "open"
-Place = [780.0, -80.0]
+Place = [870.0, -80.0]
 Value = { Type = "SandboxMoveStep", Way = [0.0, 0.0, 200.0], Seconds = 0.5 }
 
 [[SandboxSteps.Nodes]]
 Id = "shake"
-Place = [780.0, 80.0]
+Place = [870.0, 80.0]
 Value = { Type = "SandboxMoveStep", Way = [10.0, 0.0, 0.0], Seconds = 0.2 }
 
 [[SandboxSteps.Links]]

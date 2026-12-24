@@ -156,6 +156,9 @@ public: // Functions
     /** The type of the part that Name names, such as the spinner's for "Spinner-2"; or null */
     [[nodiscard]] const FComponentType* FindPartType(FStringView Name) const;
 
+    /** The type of the part that Name names, or null; and its place among the entity's of that type, such as 1 for "Spinner-2" */
+    [[nodiscard]] const FComponentType* FindPartType(FStringView Name, int32& OutIndex) const;
+
     /** The registered components of Entity in registration order, then its behaviors */
     [[nodiscard]] TArray<FComponentPart> GetParts(MEntity Entity) const;
 
@@ -246,9 +249,6 @@ private:
 
     /** How many of Parts are of Type */
     [[nodiscard]] static int32 CountParts(const TArray<FComponentPart>& Parts, const FComponentType* Type);
-
-    /** The type that Name names, without a place, and its "-2" place; null for none */
-    [[nodiscard]] const FComponentType* ParseName(FStringView Name, int32& OutIndex) const;
 
     /** The first behavior on Entity of exactly BehaviorType, not of a type derived from it, or null */
     template <typename BehaviorType>

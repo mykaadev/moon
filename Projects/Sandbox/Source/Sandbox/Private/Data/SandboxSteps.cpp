@@ -1,16 +1,24 @@
 #include "Data/SandboxSteps.h"
 
 #include "Components/Data/Components.h"
+#include "Components/Library/FEntityProperties.h"
 #include "World/MWorld.h"
 
+static constexpr FLogCategory LogSandboxSteps = FLogCategory("Sandbox");
+
 float FSandboxStepRun::GetInput(FStringView Pin, float Own) const
+{
+    return FindInput(Pin).Get(Own);
+}
+
+TOptional<float> FSandboxStepRun::FindInput(FStringView Pin) const
 {
     const FGraphLink* const Link = Links->FindByPredicate([this, Pin](const FGraphLink& Each)
     {
         return Each.To == Node && Each.In == Pin;
     });
     const float* const Number = Link != nullptr ? Numbers.Find(FString::Format("{}.{}", Link->From, Link->Out)) : nullptr;
-    return Number != nullptr ? *Number : Own;
+    return Number != nullptr ? TOptional<float>(*Number) : TOptional<float>();
 }
 
 void FSandboxStepRun::SetOutput(FStringView Pin, float Number)
@@ -77,13 +85,22 @@ void FSandboxCompareStep::Describe(FGraphNodeDesc& Out) const
     Out.AddExecute();
     Out.AddExit("Yes");
     Out.AddExit("No");
-    Out.AddInput("Value");
-    Out.AddInput("Least");
+    Out.AddInput("Value", "Float");
+    Out.AddField("Is");
+    Out.AddInput("With", "Float");
 }
 
 FStringView FSandboxCompareStep::Run(FSandboxStepRun& Run) const
 {
-    return Run.GetInput("Value", Value) >= Run.GetInput("Least", Least) ? "Yes" : "No";
+    const TOptional<float> First = Run.FindInput("Value");
+    const TOptional<float> Second = Run.FindInput("With");
+    const TResult<FString> Now = First.IsSet() ? TResult<FString>(FString::Format("{}", *First)) : FEntityProperties::ReadText(Run.Entity, Value);
+    if (Now.IsError())
+    {
+        FLog::Warning(LogSandboxSteps, "Compare goes on at No. {}", Now.GetError().Message);
+        return "No";
+    }
+    return FEntityProperties::Compare(*Now, Is, Second.IsSet() ? FString::Format("{}", *Second) : With) ? "Yes" : "No";
 }
 
 void FSandboxSteps::Check(TArray<FGraphProblem>& Out) const
@@ -95,6 +112,15 @@ void FSandboxSteps::Check(TArray<FGraphProblem>& Out) const
         if (Starts > 1 && Node.Value.Find<FSandboxStartStep>() != nullptr)
         {
             Out.Add(FGraphProblem(Node.Id, "Only the first Start runs"));
+        }
+        const FSandboxCompareStep* const Compare = Node.Value.Find<FSandboxCompareStep>();
+        const bool bLinked = Links.ContainsByPredicate([&Node](const FGraphLink& Link)
+        {
+            return Link.To == Node.Id && Link.In == "Value";
+        });
+        if (Compare != nullptr && Compare->Value.IsEmpty() && !bLinked)
+        {
+            Out.Add(FGraphProblem(Node.Id, "has no Value to look at"));
         }
     }
     if (!Nodes.IsEmpty() && Starts == 0)

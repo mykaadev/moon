@@ -2,6 +2,7 @@
 
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FPrefabOverrides.h"
+#include "Components/Library/FEntityProperties.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Prefabs/MPrefabValues.h"
@@ -190,13 +191,13 @@ TResult<void> MPrefabCommandRunner::ApplyProperty(MEntity Entity, FAssetId Prefa
         Target.SetActive(Entity.IsActiveSelf());
         return {};
     }
-    const TResult<FPropertyTarget> Own = FWorldCommands::FindProperty(*Context.Types, Entity, Path);
+    const TResult<FPropertyTarget> Own = FEntityProperties::Find(*Context.Types, Entity, Path);
     ENGINE_RETURN_IF_ERROR(Own);
     if (!Target.IsValid())
     {
         return MakeError("The prefab has no {}.", Path);
     }
-    const TResult<FPropertyTarget> Into = FWorldCommands::FindProperty(*Context.Types, Target, Path);
+    const TResult<FPropertyTarget> Into = FEntityProperties::Find(*Context.Types, Target, Path);
     if (Into.IsError())
     {
         return MakeError("The prefab has no {}.", Path);
@@ -278,9 +279,9 @@ TResult<FCommandResult> MPrefabCommandRunner::RevertProperty(MEntity Entity, MEn
         Entity.SetActive(Base.IsActiveSelf());
         return Reverted;
     }
-    const TResult<FPropertyTarget> Own = FWorldCommands::FindProperty(*Context.Types, Entity, Path);
+    const TResult<FPropertyTarget> Own = FEntityProperties::Find(*Context.Types, Entity, Path);
     ENGINE_RETURN_IF_ERROR(Own);
-    const TResult<FPropertyTarget> Prefab = FWorldCommands::FindProperty(*Context.Types, Base, Path);
+    const TResult<FPropertyTarget> Prefab = FEntityProperties::Find(*Context.Types, Base, Path);
     if (Prefab.IsError())
     {
         return MakeError("The prefab has no {}.", Path);
