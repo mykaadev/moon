@@ -3,6 +3,7 @@
 moon is a C++ game engine for 2D and 3D games, with its own editor.
 
 - **New to moon?** Start with [Getting Started](Guides/01-GettingStarted.md).
+- **Want to learn one tool?** Open its page in the [toolkit](#toolkit).
 - **Looking for something?** Find it in the [technical pages](#technical-pages).
 - **Interested in the engine's code?** Take the [tour](Tour/README.md).
 
@@ -24,6 +25,14 @@ The guides are one course. You make a small game, and each guide adds one part t
 | 10 | [Testing and Profiling](Guides/10-TestingAndProfiling.md) | test your code and measure its speed |
 | 11 | [Sharing a Game](Guides/11-SharingAGame.md) | pack the game for a friend |
 | 12 | [Automating the Editor](Guides/12-AutomatingTheEditor.md) | operate the editor from a script |
+
+## Toolkit
+
+One page for each tool of the editor, with pictures of each step. Open a page when you need its tool, in any order.
+
+| Tool | With it, you |
+| --- | --- |
+| [Flipbook Editor](Toolkit/FlipbookEditor.md) | make a 2D animation from the pieces of a picture |
 
 ## Technical pages
 

@@ -1,0 +1,56 @@
+# The pictures of the guide Engine/Docs/Toolkit/FlipbookEditor.md. Run it from the folder of Sandbox:
+# Binaries/Development/SandboxEditor -Offscreen -RunFile=Toolkit/FlipbookEditor.commands
+asset.duplicate --asset=Sprites/Hero --folder=Content/Trial
+asset.view Trial/Hero
+script.wait --frames=30
+# The run is chosen, from its first piece to its last
+script.mouse --panel=Asset.Trial/Hero --at=604,207
+script.wait --frames=4
+script.key Shift --down
+script.wait --frames=2
+script.mouse --panel=Asset.Trial/Hero --at=897,207
+script.wait --frames=4
+script.key Shift --up
+script.wait --frames=6
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Flipbook-ChoosePieces.png --panel=Asset.Trial/Hero --area=0,30,1610,560
+# Its button makes the flipbook, which opens and plays
+script.mouse --panel=Asset.Trial/Hero --at=1530,475
+script.wait --frames=30
+script.key Space
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/Hero_Run --at=54,639
+script.wait --seconds=6
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Flipbook-Window.png --panel=window --area=0,0,1920,752
+# An event, and a longer frame
+script.mouse --panel=Asset.Trial/Hero_Run --at=125,639
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/Hero_Run --at=1811,408
+script.wait --frames=4
+script.type Footstep
+script.key Return
+script.wait --frames=10
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Flipbook-ChosenFrame.png --panel=Asset.Trial/Hero_Run --area=1604,200,306,226
+script.mouse --panel=Asset.Trial/Hero_Run --at=269,639
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/Hero_Run --at=1822,383 --do=double
+script.wait --frames=4
+script.key Ctrl A
+script.type 3
+script.key Return
+script.wait --frames=10
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Flipbook-Timeline.png --panel=Asset.Trial/Hero_Run --area=0,514,800,176
+script.mouse --panel=Asset.Trial/Hero_Run --at=126,531
+script.wait --frames=6
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Flipbook-AddFrames.png --panel=window --area=0,570,480,480
+script.key Escape
+script.wait --frames=4
+# The frame before, behind this one, and the box of the piece
+script.mouse --panel=Asset.Trial/Hero_Run --at=482,639
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/Hero_Run --at=210,49
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/Hero_Run --at=304,49
+script.wait --frames=6
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Flipbook-OnionSkin.png --panel=Asset.Trial/Hero_Run --area=0,30,1010,480
+folder.delete --folder=Content/Trial --force
+script.wait --frames=10

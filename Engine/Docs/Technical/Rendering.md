@@ -85,16 +85,7 @@ A flipbook shows pieces of one texture in turn.
 
 The new entity has a Sprite and a Flipbook component, because a flipbook plays on the sprite of its own entity.
 
-The tab of a flipbook has a timeline:
-
-| To do this | Do this |
-| --- | --- |
-| Play or pause | `Space` |
-| Go one frame back or on | `Left` or `Right`, or click the numbers |
-| Hold a frame for longer | Click it, and set **Length** |
-| Change the order | The arrows beside **Add Frames** |
-| Copy or delete a frame | `Ctrl D` or `Del` |
-| Compare with the frame before | **Onion Skin** |
+To change the frames, their order and how long each one shows, refer to [Flipbook Editor](../Toolkit/FlipbookEditor.md).
 
 ### Hear when a frame starts
 
