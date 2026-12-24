@@ -98,13 +98,13 @@ void SSpriteEditor::DrawPicture(const MTexture& Picture)
     const FVector2 Room = Canvas.GetSize();
     const FVector2 Pixels = Picture.GetSize();
     const float Margin = SUI::Scaled(PictureMargin) * 2.0f;
-    if (Data.Zoom <= 0.0f)
+    if (Data.bFit)
     {
-        Data.Center = Pixels * 0.5f;
+        Data.View.Center = Pixels * 0.5f;
+        Data.View.Zoom = FMath::Max(0.01f, FMath::Min((Room.X - Margin) / Pixels.X, (Room.Y - Margin) / Pixels.Y));
     }
-    const float Fit = FMath::Max(0.01f, FMath::Min((Room.X - Margin) / Pixels.X, (Room.Y - Margin) / Pixels.Y));
-    const float Scale = Data.Zoom > 0.0f ? Data.Zoom : Fit;
-    const FVector2 Start = Room * 0.5f - Data.Center * Scale;
+    const float Scale = Data.View.Zoom;
+    const FVector2 Start = Data.View.ToCanvas(FVector2(), Room);
     const FVector2 Corner = FVector2(FMath::Round(Start.X), FMath::Round(Start.Y));
     SPictures::DrawChecker(Canvas, Corner, Corner + Pixels * Scale);
     Canvas.SetSharpPixels(Picture.HasSharpPixels());
@@ -160,19 +160,18 @@ void SSpriteEditor::HandleMouse(const SUICanvas& Canvas, FVector2 Corner, float 
     const FVector2 Pixel = (Mouse - Corner) * (1.0f / Scale);
     if (const float Wheel = Canvas.GetWheel(); Wheel != 0.0f)
     {
-        // The pixel under the mouse stays under it
-        Data.Zoom = FMath::Clamp(Scale * FMath::Pow(WheelZoom, Wheel), 0.05f, MaxZoom);
-        Data.Center = Pixel - (Mouse - Canvas.GetSize() * 0.5f) * (1.0f / Data.Zoom);
+        Data.View.ZoomAt(Mouse, Canvas.GetSize(), FMath::Clamp(Scale * FMath::Pow(WheelZoom, Wheel), 0.05f, MaxZoom));
+        Data.bFit = false;
     }
     if (Canvas.IsDragging(EUIMouseButton::Middle))
     {
-        Data.Zoom = Scale;
-        Data.Center = Data.Center - Canvas.GetMouseDelta() * (1.0f / Scale);
+        Data.View.Pan(Canvas.GetMouseDelta());
+        Data.bFit = false;
     }
     if (Canvas.IsHovered())
     {
         SUI::HoldShortcut("F");
-        Data.Zoom = SUI::IsShortcutPressed("F") ? 0.0f : Data.Zoom;
+        Data.bFit |= SUI::IsShortcutPressed("F");
     }
     const int32 Under = FSpriteEditor::FindAt(Data, Pixel);
     if (Canvas.WasRightClicked())

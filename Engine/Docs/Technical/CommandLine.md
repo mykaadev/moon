@@ -265,6 +265,7 @@ The editor closes at the end. Its exit code is `1` if a line failed, and the rep
 | `asset.view Sounds/Hit`, `asset.play` | Open a sound in its own tab and play it |
 | `asset.editTogether Rock,Tree` | Show the properties that several assets share, to change them at once |
 | `asset.open Rock`, `asset.references Rock` | Open an asset in its own tab, or show what uses it |
+| `graph.show --kind=References --about=Rock` | List what uses an asset and what it uses, as text. `graph.kinds` lists the kinds of graphs |
 | `test.run`, `test.stop` | Run the tests of the project. `--failed` runs only those that failed |
 | `build.share` | Make the zip for a friend |
 | `entity.select Rock,Tree` | Select entities |

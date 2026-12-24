@@ -25,12 +25,6 @@ private: // Functions
     /** The boxes and their lines; a click moves to that asset */
     void DrawGraph(FVector2 Size);
 
-    /** The line Edge between the middles of two boxes Width wide */
-    void DrawEdge(const class SUICanvas& Canvas, const FReferenceEdge& Edge, TArrayView<const FVector2> Centers, float Width) const;
-
-    /** The box Node around Center */
-    static void DrawNode(const class SUICanvas& Canvas, const FReferenceNode& Node, FVector2 Center, FVector2 Size, bool bHovered);
-
     /** The picked asset: its path, what is wrong, and what a delete breaks */
     void DrawDetails(FVector2 Size);
 

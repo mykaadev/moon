@@ -28,7 +28,7 @@ A small window with the moon shows at once. It names the step that the editor is
 | **Lights** | See each light of the scene in one table. Change its values there, or turn it off. |
 | **Physics** | See each body, and what touches now. Use it while the game plays. |
 | **Shared Properties** | Change one value in many assets at once. Refer to [Change several assets at once](Assets.md#change-several-assets-at-once). |
-| **Reference Viewer** | See what an asset uses, and what uses it, before you delete it |
+| **Reference Viewer** | See what an asset uses, and what uses it, before you delete it. Refer to [Reference Viewer](../Toolkit/ReferenceViewer.md). |
 | **Localization** | Translate the texts of your game, and see how much is done. Refer to [Localization](Localization.md#translate). |
 | **Tests** | Run the tests of your game, and see why one failed |
 | **Debug Draw** | Draw colliders, light ranges and more over the scene. **Hide All** turns all of it off. |
@@ -232,7 +232,7 @@ The menu next to **Play** also has **Play from Here** and **Game Speed**.
 
 ![A material in the middle, the scene that uses it on the left, and its three textures on the right](Images/Editor-References.png)
 
-The asset is in the middle. What uses it is on the left, and what it uses is on the right. Click a box to move to that asset.
+The asset is in the middle. What uses it is on the left, and what it uses is on the right. Click a box to move to that asset. Refer to [Reference Viewer](../Toolkit/ReferenceViewer.md).
 
 A red box is an asset that is gone. Select the asset that points at it, and pick another one there.
 
@@ -431,7 +431,11 @@ In the editor, the command `mygame.hello` is in the **Entity** menu. `Menus` can
 | `Outliner.Context` | Right-click in the **Outliner** |
 | `Viewport.Context` | Right-click in the viewport |
 | `ContentBrowser.Context` | Right-click an asset |
+| `Graph.Node`, `Graph.Canvas` | Right-click a box, or an empty place, in any graph |
+| `Graph.References.Node`, `Graph.References.Canvas` | The same, only in the Reference Viewer. For another graph, use its kind |
 | `Details.Property` | Right-click a value in **Details** |
+
+A menu fills in the inputs of your command that it knows. The menu of an entity gives `entity`, and the menu of an asset gives `asset`. The menu of a box gives `kind`, `node` and, for the box of an asset, `asset`. A command that needs another input does not show in that menu.
 
 To add items to the menu of a panel's tab, give the panel a `TabMenu`.
 
@@ -518,6 +522,39 @@ To work on the scene with the mouse, such as with a brush, override these functi
 `Input.FindHit` gives what the sight line meets first. `Input.GetPixels(Point)` tells how far a point is from the mouse on the screen, to grab a handle. When your tool brings a new kind of ground, register an `FGroundFinderDesc` in `MGroundFinders`: then new entities, splines and pieces lie on it.
 
 The Terrain panel works this way. See `STerrainPanel` and `FTerrainStrokes` in `Engine/Source/Editor/TerrainEditor`.
+
+### Show a graph
+
+A graph is boxes with lines between them, such as in the Reference Viewer. Your panel says which boxes and lines there are, and `SGraph` draws them. It scrolls, zooms and finds a box, and each box has a menu:
+
+```cpp
+#include "Graphs/Library/FGraphPictures.h"
+#include "Graphs/UI/SGraph.h"
+
+// Members of the panel: FGraphPicture Picture; FGraphViewState ViewState;
+FGraphNodeView Sword;
+Sword.Id = "Sword";
+Sword.Title = "Sword";
+Sword.bMain = true;
+FGraphNodeView Iron;
+Iron.Id = "Iron";
+Iron.Title = "Iron";
+Iron.Detail = "3 of them";
+Iron.Column = -1;
+Picture.Nodes = {Sword, Iron};
+Picture.Links = {FGraphLinkView(1, 0)};
+
+// In Draw
+const FVector2 Size = SUI::GetAvailableSize();
+FGraphPictures::PlaceColumns(Picture, SGraph::GetRoom(Size));
+const int32 Clicked = SGraph::Draw(FName("Recipes"), Editor, Picture, ViewState, Size);
+```
+
+A line goes from the box with the first index to the box with the second one. `Column` is 0 in the middle, less than 0 on the left and more than 0 on the right. `Row` counts from the top of the column. Give each box an `Id` that no other box has.
+
+`FName("Recipes")` is the kind of the graph. Other modules add commands to its menus with `Graph.Recipes.Node` and `Graph.Recipes.Canvas`. To find boxes, draw the field `SGraph::DrawFind` in the bar of your panel.
+
+To let scripts and AI programs read your graph, register an `FGraphViewDesc` in `MGraphViews`. Its `Make` gives the boxes and lines about one thing, such as a recipe. Then `graph.show --kind=Recipes --about=Sword` lists them.
 
 ### Add a mode
 

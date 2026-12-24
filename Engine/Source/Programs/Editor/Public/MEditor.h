@@ -209,7 +209,7 @@ public: // Functions
     [[nodiscard]] uint64 GetDocumentSerial() const;
 
     /** The asset selected in the Content Browser, the last of several; none while it has no selection */
-    [[nodiscard]] FAssetId GetBrowsedAsset() const;
+    [[nodiscard]] FAssetId GetBrowsedAsset() const override;
 
     /** True when the asset Id is selected in the Content Browser, alone or with others */
     [[nodiscard]] bool IsBrowsed(FAssetId Id) const;
@@ -267,7 +267,7 @@ public: // Functions
     [[nodiscard]] FString GetProjectFile() const;
 
     /** What the authoring commands use, for tools that read references outside a command */
-    [[nodiscard]] const FAuthoringCommandContext& GetAuthoringContext() const { return AuthoringContext; }
+    [[nodiscard]] const FAuthoringCommandContext& GetAuthoringContext() const override { return AuthoringContext; }
 
 private: // Functions
     /** Selects Entities, the last one primary, or the folder Folder */

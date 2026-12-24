@@ -3,11 +3,29 @@ asset.references --asset=Bricks
 script.wait --frames=5
 script.expect --front=Editor.References
 capture.screenshot --file=ReferenceViewer/Material.png --panel=Editor.References
-script.mouse --panel=Editor.References --at=246,40
+script.mouse --panel=Editor.References --at=656,253
 script.wait --frames=5
-script.mouse --panel=Editor.References --at=1120,145
+script.mouse --panel=Editor.References --at=400,480 --do=move
 script.wait --frames=5
-capture.screenshot --file=ReferenceViewer/Texture.png --panel=Editor.References
+capture.screenshot --file=ReferenceViewer/Texture.png --panel=Editor.References --matches=Pictures/ReferenceViewer.Texture.png
 script.mouse --panel=Editor.References --at=18,40
 script.wait --frames=5
 capture.screenshot --file=ReferenceViewer/Back.png --panel=Editor.References
+
+# The box under the mouse stays there while the graph zooms, so a click on the same place moves to the same texture
+script.key Ctrl --down
+script.mouse --panel=Editor.References --at=656,253 --wheel=3
+script.wait --frames=5
+script.mouse --panel=Editor.References --at=656,253 --wheel=-5
+script.wait --frames=5
+script.key Ctrl --up
+capture.screenshot --file=ReferenceViewer/Zoomed.png --panel=Editor.References
+script.mouse --panel=Editor.References --at=656,253
+script.wait --frames=5
+script.mouse --panel=Editor.References --at=400,480 --do=move
+script.wait --frames=5
+capture.screenshot --file=ReferenceViewer/ZoomedTexture.png --panel=Editor.References --matches=Pictures/ReferenceViewer.Texture.png
+
+# A script reads the same graph
+graph.kinds
+graph.show --kind=References --about=Bricks

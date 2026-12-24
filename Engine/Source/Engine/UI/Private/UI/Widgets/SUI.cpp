@@ -263,10 +263,10 @@ void SUI::EndDisabled()
     ImGui::EndDisabled();
 }
 
-void SUI::PushFont(EUIFont Font)
+void SUI::PushFont(EUIFont Font, float Scale)
 {
     const MUIContext& Context = MUIContext::GetCurrent();
-    ImGui::PushFont(Context.GetFont(Font), Context.GetFontSize(Font));
+    ImGui::PushFont(Context.GetFont(Font), Context.GetFontSize(Font) * Scale);
 }
 
 void SUI::PopFont()
@@ -277,6 +277,11 @@ void SUI::PopFont()
 SUIFontScope::SUIFontScope(EUIFont Font)
 {
     SUI::PushFont(Font);
+}
+
+SUIFontScope::SUIFontScope(EUIFont Font, float Scale)
+{
+    SUI::PushFont(Font, Scale);
 }
 
 SUIFontScope::~SUIFontScope()

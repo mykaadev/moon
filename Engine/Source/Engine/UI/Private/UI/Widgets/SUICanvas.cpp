@@ -172,6 +172,24 @@ void SUICanvas::Icon(EUIIcon Icon, FVector2 Center, float Height, FColor Color) 
         FUIImGui::ToU32(Color), Glyph.GetCStr());
 }
 
+void SUICanvas::Record(FStringView Type, FStringView Id, FVector2 Min, FVector2 Max, FStringView Tokens, bool bPartHovered, FUISite Site) const
+{
+    MUIWidgetRecorder* const Recorder = SUI::FindRecording();
+    if (Recorder == nullptr)
+    {
+        return;
+    }
+    FUIWidgetRecord Widget;
+    Widget.Type = Type;
+    Widget.Id = FString(Id);
+    Widget.Min = Origin + FVector2(FMath::Max(Min.X, 0.0f), FMath::Max(Min.Y, 0.0f));
+    Widget.Max = Origin + FVector2(FMath::Min(Max.X, Size.X), FMath::Min(Max.Y, Size.Y));
+    Widget.Tokens = Tokens;
+    Widget.Site = Site;
+    Widget.bHovered = bPartHovered;
+    (void)Recorder->AddWidget(MoveTemp(Widget));
+}
+
 FUIDrop SUICanvas::GetDrop(FStringView Type, bool bHideDragPicture) const
 {
     // A drop target over the whole canvas
@@ -407,7 +425,8 @@ float SUICanvas::TextLines(FVector2 Position, float InWidth, int32 MaxLines, FSt
 
 void SUICanvas::TextInBox(FVector2 Min, FVector2 Max, FStringView Text, FColor Color) const
 {
-    const ImVec4 Clip(Origin.X + Min.X, Origin.Y + Min.Y, Origin.X + Max.X, Origin.Y + Max.Y);
+    // Text starts on a whole pixel, so the box does too, or it would cut the first letter
+    const ImVec4 Clip(FMath::Floor(Origin.X + Min.X), FMath::Floor(Origin.Y + Min.Y), Origin.X + Max.X, Origin.Y + Max.Y);
     DrawList->AddText(ImGui::GetFont(), ImGui::GetFontSize(), FUIImGui::ToVec2(Origin + Min), FUIImGui::ToU32(Color),
         FUIImGui::Begin(Text), FUIImGui::End(Text), 0.0f, &Clip);
 }

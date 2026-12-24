@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/FAssetId.h"
 #include "Commands/MCommands.h"
 #include "CoreMinimal.h"
 #include "World/MEntity.h"
@@ -52,6 +53,12 @@ public: // Functions
 
     /** Gives the left button in the viewport to the tool Id, which ends the mode of another one; empty selects again */
     virtual void SetViewTool(FName Id) = 0;
+
+    /** The asset selected in the Content Browser, the last of several; none while it has no selection */
+    [[nodiscard]] virtual FAssetId GetBrowsedAsset() const = 0;
+
+    /** What the authoring commands use, for tools that read references outside a command */
+    [[nodiscard]] virtual const struct FAuthoringCommandContext& GetAuthoringContext() const = 0;
 
     /** The open documents, the scene first; keep none across frames */
     [[nodiscard]] virtual TArray<class MEditorDocument*> GetDocuments() const = 0;

@@ -11,7 +11,6 @@
 #include "Panels/FEditorPanels.h"
 #include "Panels/MEditorTool.h"
 #include "UI/MUIContext.h"
-#include "UI/Widgets/SUI.h"
 
 // What stands between a scene and its object in the place of a link
 static constexpr FStringView ObjectMark = " \xE2\x80\xBA ";
@@ -28,20 +27,37 @@ void FReferences::RegisterCommands(MEditorTool& Tool, FReferencesData& Data, MEd
         "asset", "asset", "The asset's name, its path in Content, or its id; left out, the selected one")};
     Command.Run = [&Data, &Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        const MAssetRegistry& Assets = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
         const FString* const Named = Arguments.FindArgument("asset");
-        const TResult<FAssetEntry> Entry = Assets.Resolve(Named != nullptr ? *Named : Editor.GetBrowsedAsset().ToString());
-        if (Entry.IsError())
-        {
-            return Named != nullptr ? Entry.GetError() : MakeError("Select an asset in the Content Browser, or give --asset.");
-        }
+        const TResult<FAssetId> Asset = FindAsset(Editor, Named != nullptr ? FStringView(*Named) : FStringView());
+        ENGINE_RETURN_IF_ERROR(Asset);
         Editor.GetApplication().GetUI().FocusPanel(FEditorPanels::References);
         Refresh(Data, Editor);
-        Show(Data, Editor, Entry->Id);
-        return FCommandResult(FString::Format("{} is used by {} and uses {}.", MAssetRegistry::GetDisplayName(*Entry),
+        Show(Data, Editor, *Asset);
+        return FCommandResult(FString::Format("{} is used by {} and uses {}.", Data.Picture.Nodes[0].Title,
             FindUserNames(Data, Editor).Num(), GetNames(Data, 1).Num()));
     };
     Tool.RegisterCommand(MoveTemp(Command));
+}
+
+TResult<FAssetId> FReferences::FindAsset(MEditorContext& Editor, FStringView Name)
+{
+    const MAssetRegistry& Assets = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    const TResult<FAssetEntry> Entry = Assets.Resolve(Name.IsEmpty() ? Editor.GetBrowsedAsset().ToString() : FString(Name));
+    if (Entry.IsError())
+    {
+        return Name.IsEmpty() ? MakeError("Select an asset in the Content Browser, or name one.") : Entry.GetError();
+    }
+    return Entry->Id;
+}
+
+TResult<FGraphPicture> FReferences::MakeGraph(MEditorContext& Editor, FStringView Subject)
+{
+    const TResult<FAssetId> Asset = FindAsset(Editor, Subject);
+    ENGINE_RETURN_IF_ERROR(Asset);
+    FReferencesData Data;
+    Data.Asset = *Asset;
+    Refresh(Data, static_cast<MEditor&>(Editor));
+    return MoveTemp(Data.Picture);
 }
 
 void FReferences::Update(FReferencesData& Data, MEditor& Editor)
@@ -74,6 +90,7 @@ void FReferences::Show(FReferencesData& Data, MEditor& Editor, FAssetId Asset)
         Data.Back.Add(Data.Asset);
     }
     Data.Asset = Asset;
+    Data.ViewState = FGraphViewState();
     Build(Data, Editor);
 }
 
@@ -83,20 +100,24 @@ void FReferences::GoBack(FReferencesData& Data, MEditor& Editor)
     {
         Data.Asset = Data.Back.Last();
         Data.Back.RemoveAt(Data.Back.Num() - 1);
+        Data.ViewState = FGraphViewState();
         Build(Data, Editor);
     }
 }
 
 void FReferences::Build(FReferencesData& Data, MEditor& Editor)
 {
-    Data.Nodes.Clear();
-    Data.Edges.Clear();
-    Data.MostRows = 1;
+    Data.Picture = FGraphPicture();
     if (!Data.Asset.IsValid())
     {
         return;
     }
-    Data.Nodes.Add(MakeNode(Editor, Data.Asset, ""));
+    Data.Picture.LeftLabel = "Used by";
+    Data.Picture.RightLabel = "Uses";
+    FGraphNodeView Main = MakeNode(Editor, Data.Asset, "");
+    Main.Id = Data.Asset.ToString();
+    Main.bMain = true;
+    Data.Picture.Nodes.Add(MoveTemp(Main));
     for (int32 Level = 1; Level <= Data.Depth; ++Level)
     {
         if (Data.bUsers)
@@ -116,15 +137,16 @@ void FReferences::AddColumn(FReferencesData& Data, MEditor& Editor, int32 Column
 {
     const bool bUsers = Column < 0;
     const int32 Inner = bUsers ? Column + 1 : Column - 1;
-    const int32 Before = Data.Nodes.Num();
+    TArray<FGraphNodeView>& Nodes = Data.Picture.Nodes;
+    const int32 Before = Nodes.Num();
 
     // Thousands of assets can use one, so the links of all nearer boxes are found in one pass
     TMap<FAssetId, TArray<const FAssetLink*>> LinksOf;
-    for (const FReferenceNode& Node : Data.Nodes)
+    for (const FGraphNodeView& Node : Nodes)
     {
-        if (Node.Column == Inner && Node.Id.IsValid())
+        if (Node.Column == Inner && Node.Asset.IsValid())
         {
-            LinksOf.FindOrAdd(Node.Id);
+            LinksOf.FindOrAdd(Node.Asset);
         }
     }
     for (const FAssetLink& Link : Data.Links.Links)
@@ -140,71 +162,72 @@ void FReferences::AddColumn(FReferencesData& Data, MEditor& Editor, int32 Column
     TMap<FString, int32> Boxes;
     for (int32 Near = 0; Near < Before; ++Near)
     {
-        if (Data.Nodes[Near].Column != Inner || !Data.Nodes[Near].Id.IsValid())
+        if (Nodes[Near].Column != Inner || !Nodes[Near].Asset.IsValid())
         {
             continue;
         }
         TSet<int32> Joined;
-        for (const FAssetLink* const Link : LinksOf.FindChecked(Data.Nodes[Near].Id))
+        for (const FAssetLink* const Link : LinksOf.FindChecked(Nodes[Near].Asset))
         {
             const FAssetId Id = bUsers ? Link->From.Holder : Link->Used;
-            FReferenceNode Node = MakeNode(Editor, Id, Link->From.Where);
-            const FString Key = Id.IsValid() ? Id.ToString() : Node.Name;
+            FGraphNodeView Node = MakeNode(Editor, Id, Link->From.Where);
+            const FString Key = Id.IsValid() ? Id.ToString() : Node.Title;
             const int32* const Known = Boxes.Find(Key);
-            const int32 Index = Known != nullptr ? *Known : Data.Nodes.Num();
+            const int32 Index = Known != nullptr ? *Known : Nodes.Num();
             if (Known == nullptr)
             {
+                // The same asset can stand on both sides
+                Node.Id = FString::Format("{}/{}", Column, Key);
                 Node.Column = Column;
                 Node.Row = Boxes.Num();
-                Data.Nodes.Add(MoveTemp(Node));
+                Nodes.Add(MoveTemp(Node));
                 Boxes.Add(Key, Index);
             }
             const FString Field = FString::Format("\n{}", Link->From.Field);
-            if (FString& Tooltip = Data.Nodes[Index].Tooltip; !Tooltip.Contains(Field))
+            if (FString& Tooltip = Nodes[Index].Tooltip; !Tooltip.Contains(Field))
             {
                 Tooltip.Append(Field);
             }
             if (Joined.Add(Index))
             {
-                Data.Edges.Add(bUsers ? FReferenceEdge(Index, Near) : FReferenceEdge(Near, Index));
+                FGraphLinkView Line = bUsers ? FGraphLinkView(Index, Near) : FGraphLinkView(Near, Index);
+                Line.bStrong = Near == 0;
+                Data.Picture.Links.Add(Line);
             }
         }
     }
-    Data.MostRows = FMath::Max(Data.MostRows, Boxes.Num());
 }
 
-FReferenceNode FReferences::MakeNode(MEditor& Editor, FAssetId Id, FStringView Where)
+FGraphNodeView FReferences::MakeNode(MEditor& Editor, FAssetId Id, FStringView Where)
 {
     const MAssetRegistry& Assets = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const FUIColors& Colors = SUI::GetStyle().Colors;
-    FReferenceNode Node;
-    Node.Id = Id;
+    FGraphNodeView Node;
+    Node.Asset = Id;
+    Node.Icon = EUIIcon::File;
     if (const FAssetEntry* const Entry = Id.IsValid() ? Assets.FindAsset(Id) : nullptr)
     {
         const FAssetTypeDesc* const Type = Assets.GetAssetTypes().FindDesc(Entry->Type);
-        Node.Name = MAssetRegistry::GetDisplayName(*Entry);
-        Node.Type = Assets.GetLabel(Entry->Type);
+        Node.Title = MAssetRegistry::GetDisplayName(*Entry);
+        Node.Detail = Assets.GetLabel(Entry->Type);
         Node.Tooltip = Assets.GetDisplayPath(*Entry);
-        Node.Color = Type != nullptr ? FUIStyles::GetHueColor(SUI::GetStyle(), Type->Hue) : Colors.EntityOther;
+        Node.Hue = Type != nullptr ? Type->Hue : EUIHue::Gray;
         Node.Icon = Type != nullptr ? Type->Icon : EUIIcon::File;
     }
     else if (Id.IsValid())
     {
-        Node.bMissing = true;
-        Node.Name = Id.ToString();
-        Node.Type = "Missing";
+        Node.bBroken = true;
+        Node.Title = Id.ToString();
+        Node.Detail = "Missing";
         Node.Tooltip = "No asset file has this id: the asset was deleted, or its file is not in Content";
-        Node.Color = Colors.Error;
         Node.Icon = EUIIcon::TriangleAlert;
     }
     else
     {
         // The untitled scene names the object after a mark; the box is for all of it
         const int32 Mark = Where.Find(ObjectMark);
-        Node.Name = FString(Mark == IndexNone ? Where : Where.Left(Mark));
-        Node.Type = Mark == IndexNone ? "Project file" : "Not saved yet";
-        Node.Tooltip = Node.Name;
-        Node.Color = Colors.Text;
+        Node.Title = FString(Mark == IndexNone ? Where : Where.Left(Mark));
+        Node.Detail = Mark == IndexNone ? "Project file" : "Not saved yet";
+        Node.Tooltip = Node.Title;
     }
     return Node;
 }
@@ -212,11 +235,11 @@ FReferenceNode FReferences::MakeNode(MEditor& Editor, FAssetId Id, FStringView W
 TArray<FString> FReferences::GetNames(const FReferencesData& Data, int32 Column)
 {
     TArray<FString> Names;
-    for (const FReferenceNode& Node : Data.Nodes)
+    for (const FGraphNodeView& Node : Data.Picture.Nodes)
     {
         if (Node.Column == Column)
         {
-            Names.Add(Node.Name);
+            Names.Add(Node.Title);
         }
     }
     return Names;
@@ -230,7 +253,7 @@ TArray<FString> FReferences::FindUserNames(const FReferencesData& Data, MEditor&
     {
         if (Link.Used == Data.Asset)
         {
-            FString Name = MakeNode(Editor, Link.From.Holder, Link.From.Where).Name;
+            FString Name = MakeNode(Editor, Link.From.Holder, Link.From.Where).Title;
             if (Known.Add(Name))
             {
                 Names.Add(MoveTemp(Name));

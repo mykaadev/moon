@@ -10,6 +10,9 @@ public: // Functions
     /** Constructor */
     explicit SUIFontScope(EUIFont Font);
 
+    /** The same, with text Scale times as large, as on a canvas that zooms */
+    SUIFontScope(EUIFont Font, float Scale);
+
     /** Returns to the previous font */
     ~SUIFontScope();
 

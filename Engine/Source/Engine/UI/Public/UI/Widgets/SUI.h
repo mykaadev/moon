@@ -613,8 +613,8 @@ private: // Functions
     /** Draws Text in Font and Color, kept on the middle of a line aligned to fields */
     static void ColoredTextInFont(FStringView Text, EUIFont Font, FColor Color);
 
-    /** Starts drawing text in Font */
-    static void PushFont(EUIFont Font);
+    /** Starts drawing text in Font, Scale times as large as the style says */
+    static void PushFont(EUIFont Font, float Scale = 1.0f);
 
     /** Draws a square button of Type with a centered icon and tooltip; true when pressed */
     [[nodiscard]] static bool DrawIconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Type, FColor IconColor);

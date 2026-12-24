@@ -4,6 +4,7 @@
 #include "UI/Data/FUIBarPart.h"
 #include "UI/Data/FUIDrop.h"
 #include "UI/Data/FUIFont.h"
+#include "UI/Data/FUISite.h"
 #include "UI/UITypes.h"
 
 // Custom drawing and mouse input over a box, in points from its top-left
@@ -131,6 +132,9 @@ public: // Functions
 
     /** Draws text wrapped at Width in at most MaxLines, ending in an ellipsis if cut */
     float TextLines(FVector2 Position, float Width, int32 MaxLines, FStringView Text, FColor Color) const;
+
+    /** Tells the UI inspector about the part of the canvas from Min to Max that acts as a widget, such as a box of a graph */
+    void Record(FStringView Type, FStringView Id, FVector2 Min, FVector2 Max, FStringView Tokens, bool bPartHovered, FUISite Site = FUISite::Here()) const;
 
     /** A drag of the type Type over the canvas: over it, dropped on it, and what it carries */
     [[nodiscard]] FUIDrop GetDrop(FStringView Type, bool bHideDragPicture = false) const;

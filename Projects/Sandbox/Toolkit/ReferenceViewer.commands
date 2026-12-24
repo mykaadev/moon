@@ -1,0 +1,49 @@
+# The pictures of the guide Engine/Docs/Toolkit/ReferenceViewer.md. Run it from the folder of Sandbox:
+# Binaries/Development/SandboxEditor -Offscreen -RunFile=Toolkit/ReferenceViewer.commands
+scene.open --scene=Scenes/Rendering/LightReference
+asset.references --asset=Bricks
+script.mouse --panel=Editor.References --at=400,480 --do=move
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/References-Window.png --panel=Editor.References
+# The tooltip of a texture
+script.mouse --panel=Editor.References --at=640,300 --do=move
+script.wait --seconds=1.5
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/References-Tooltip.png --panel=window --area=700,480,700,190
+# The menu of a texture
+script.mouse --panel=Editor.References --at=690,253 --do=right
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/References-Menu.png --panel=window --area=960,490,420,230
+script.key Escape
+script.wait --frames=4
+# Find
+script.mouse --panel=Editor.References --at=400,480 --do=move
+script.key Ctrl F
+script.wait --frames=4
+script.type nor
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/References-Find.png --panel=Editor.References --area=0,0,786,400
+# Two levels
+asset.references --asset=GlassAndWater
+script.wait --frames=4
+script.mouse --panel=Editor.References --at=321,38
+script.wait --frames=4
+script.mouse --panel=Editor.References --at=400,480 --do=move
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/References-Levels.png --panel=Editor.References --area=0,0,786,520
+script.mouse --panel=Editor.References --at=301,38
+# Many boxes
+asset.references --asset=Meshes/Crate
+script.wait --frames=4
+capture.screenshot --file=Saved/Toolkit/Long.png --panel=Editor.References
+script.mouse --panel=Editor.References --at=400,300 --wheel=-20
+script.wait --frames=4
+capture.screenshot --file=Saved/Toolkit/Scrolled.png --panel=Editor.References
+script.key F
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/References-Far.png --panel=Editor.References --area=0,0,786,520
+# A link to an asset that is gone
+property.set --entity=Crate --path=StaticMesh.Material --value='11111111-2222-4333-8444-555555555555'
+asset.references --asset=LightReference
+script.mouse --panel=Editor.References --at=150,480 --do=move
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/References-Missing.png --panel=Editor.References

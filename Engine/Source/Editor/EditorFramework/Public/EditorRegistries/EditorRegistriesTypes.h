@@ -103,6 +103,22 @@ struct FEditorModeDesc final
     int32 Order = 100;
 };
 
+// A kind of graph that the editor can make, such as the references of an asset
+struct FGraphViewDesc final
+{
+    /** The kind's id. Commands with the menu Graph.<Kind>.Node or Graph.<Kind>.Canvas show in its graphs */
+    FName Kind;
+
+    /** Its name for people */
+    FString Label;
+
+    /** What it shows, and what its subject is, in one sentence */
+    FString Description;
+
+    /** Makes the graph about Subject, such as an asset's name or id. Its boxes need no places */
+    TFunction<TResult<struct FGraphPicture>(class MEditorContext& Editor, FStringView Subject)> Make{};
+};
+
 // A tool that an editor module adds to the editor, such as a panel and the state behind it
 struct FEditorToolDesc final
 {

@@ -1,4 +1,5 @@
 #include "MUITest.h"
+#include "UI/Data/FUICanvasView.h"
 #include "UI/Widgets/SUICanvas.h"
 
 TEST_CASE("A bar shows its smallest part too, and tells which part the mouse is over")
@@ -76,4 +77,24 @@ TEST_CASE("A canvas draws nothing for a texture that the UI has no room for")
     Test.Draw(2);
     CHECK(MissingCorners == 0);
     CHECK(PictureCorners == 4);
+}
+
+TEST_CASE("A canvas keeps the point under the mouse while it zooms, and a drag moves the content with the mouse")
+{
+    const FVector2 Room = FVector2(800.0f, 600.0f);
+    const FVector2 Mouse = FVector2(100.0f, 500.0f);
+    FUICanvasView View;
+    View.Center = FVector2(40.0f, -20.0f);
+    CHECK(View.ToCanvas(View.Center, Room).Equals(Room * 0.5f));
+    const FVector2 Under = View.ToContent(Mouse, Room);
+    for (const float Zoom : {0.5f, 0.1f, 2.0f, 1.0f})
+    {
+        View.ZoomAt(Mouse, Room, Zoom);
+        CHECK(View.Zoom == Zoom);
+        CHECK(View.ToCanvas(Under, Room).Equals(Mouse, 0.01f));
+    }
+    View.Zoom = 2.0f;
+    const FVector2 Grabbed = View.ToContent(Mouse, Room);
+    View.Pan(FVector2(30.0f, -10.0f));
+    CHECK(View.ToCanvas(Grabbed, Room).Equals(Mouse + FVector2(30.0f, -10.0f), 0.01f));
 }

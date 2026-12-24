@@ -14,10 +14,12 @@
 #include "EditorRegistries/MAssetEditors.h"
 #include "EditorRegistries/MAssetValues.h"
 #include "EditorRegistries/MEditorTools.h"
+#include "EditorRegistries/MGraphViews.h"
 #include "EditorSettings/Data/FContentBrowserSettings.h"
 #include "EditorSettings/Data/FEditorSettings.h"
 #include "FlipbookEditor/MFlipbookAssetEditor.h"
 #include "GameUI/FGameUIAssetTypes.h"
+#include "GraphViews/MGraphViewsTool.h"
 #include "HistoryPanel/UI/SHistoryPanel.h"
 #include "ImportDialog/MImportDialogTool.h"
 #include "Input/FInputAssetTypes.h"
@@ -34,6 +36,7 @@
 #include "PrefabInstancesPanel/UI/SPrefabInstancesPanel.h"
 #include "ProblemsPanel/MProblemsTool.h"
 #include "ProjectSettingsPanel/UI/SProjectSettingsPanel.h"
+#include "ReferencesPanel/Library/FReferences.h"
 #include "ReferencesPanel/UI/SReferencesPanel.h"
 #include "SceneDialogs/MSceneDialogsTool.h"
 #include "Scripts/MScriptsTool.h"
@@ -83,6 +86,7 @@ public: // Functions
         RegisterTool<MProblemsTool>(Tools);
         RegisterTool<SPrefabInstancesPanel>(Tools);
         RegisterTool<SReferencesPanel>(Tools);
+        RegisterTool<MGraphViewsTool>(Tools);
         RegisterTool<SSharedPropertiesPanel>(Tools);
         RegisterTool<SAudioMixerPanel>(Tools);
         RegisterTool<SLightsPanel>(Tools);
@@ -93,6 +97,13 @@ public: // Functions
 
         // Command files run last each frame, once the tasks advanced
         RegisterTool<MScriptsTool>(Tools);
+
+        FGraphViewDesc References;
+        References.Kind = FReferences::GraphKind;
+        References.Label = "References";
+        References.Description = "What uses an asset, and what the asset uses. It is about an asset: its name, its path or its id";
+        References.Make = &FReferences::MakeGraph;
+        Registries.GetRegistry<MGraphViews>().Register(MoveTemp(References));
 
         FAssetValueTypes::Register(Registries.GetRegistry<MAssetValues>());
         MAssetEditors& AssetEditors = Registries.GetRegistry<MAssetEditors>();

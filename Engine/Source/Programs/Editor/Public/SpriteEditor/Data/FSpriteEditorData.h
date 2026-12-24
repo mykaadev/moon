@@ -5,6 +5,7 @@
 #include "Images/Data/FImage.h"
 #include "Images/Data/FSpriteGrid.h"
 #include "Images/Data/FSpriteSheet.h"
+#include "UI/Data/FUICanvasView.h"
 
 // How a picture is cut into pieces, in the order that the buttons show
 enum class ESpriteCut : uint8
@@ -70,11 +71,11 @@ struct FSpriteEditorData final
     /** The picture's pixels, read for the first cut; null when they cannot be read */
     TSharedPtr<FImage> Image;
 
-    /** Points on the display for each pixel; 0 to fit the picture */
-    float Zoom = 0.0f;
+    /** The part of the picture that shows, in its pixels */
+    FUICanvasView View;
 
-    /** The pixel in the middle of the view */
-    FVector2 Center;
+    /** True while all of the picture shows, until a person moves or zooms it */
+    bool bFit = true;
 
     /** The press of the last frame; it waits a frame, so that a field that is left stores its text in the old piece */
     TOptional<FSpritePress> Press;

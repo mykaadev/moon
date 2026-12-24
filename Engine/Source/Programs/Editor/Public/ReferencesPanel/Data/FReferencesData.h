@@ -2,7 +2,8 @@
 
 #include "Commands/AuthoringCommandsTypes.h"
 #include "CoreMinimal.h"
-#include "ReferencesPanel/ReferencesPanelTypes.h"
+#include "Graphs/Data/FGraphPicture.h"
+#include "Graphs/Data/FGraphViewState.h"
 
 // The Reference Viewer's state: every link of the project, and the graph around the picked asset
 struct FReferencesData final
@@ -28,14 +29,11 @@ struct FReferencesData final
     /** True to show what the asset uses */
     bool bUses = true;
 
-    /** The boxes; the first is the picked asset */
-    TArray<FReferenceNode> Nodes;
+    /** The boxes and the lines; the first box is the picked asset */
+    FGraphPicture Picture;
 
-    /** The lines between them */
-    TArray<FReferenceEdge> Edges;
-
-    /** The boxes in the fullest column */
-    int32 MostRows = 1;
+    /** How the panel looks at them */
+    FGraphViewState ViewState;
 
     /** What a delete of the asset breaks */
     FString DeleteText;

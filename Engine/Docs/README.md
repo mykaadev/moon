@@ -35,6 +35,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 | [AI Assistants](Toolkit/AIAssistants.md) | let an AI program look at your open project or work in it, see what it does, and undo it |
 | [Commands](Toolkit/Commands.md) | find and run everything by its name, and get lists of entities, assets and problems |
 | [Flipbook Editor](Toolkit/FlipbookEditor.md) | make a 2D animation from the pieces of a picture |
+| [Reference Viewer](Toolkit/ReferenceViewer.md) | see what uses an asset and what it uses, and repair links to assets that are gone |
 
 ## Technical pages
 

@@ -30,6 +30,18 @@ void FSandboxCommands::Register(MCommands& Commands)
     };
     Commands.Register(MoveTemp(Describe));
 
+    FCommandDesc AssetId("sandbox.asset-id", "Show Asset Id");
+    AssetId.Category = "Sandbox";
+    AssetId.Description = "Says the id of the asset that a menu was opened on, to use it in code.";
+    AssetId.Inputs.Add(FCommandInput::MakeRequired("asset", "id", "The id that the menu gives"));
+    AssetId.Menus = {"ContentBrowser.Context", "Graph.Node"};
+    AssetId.bReadsOnly = true;
+    AssetId.Run = [](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    {
+        return FCommandResult(FString::Format("Its id is {}.", Arguments.GetArgument("asset")));
+    };
+    Commands.Register(MoveTemp(AssetId));
+
     FCommandDesc Count("sandbox.count", "Count Entities");
     Count.Category = "Sandbox";
     Count.Description = "Counts the entities of the open scene.";
