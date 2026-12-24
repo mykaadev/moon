@@ -3,6 +3,8 @@
 #include "CoreMinimal.h"
 #include "Json/JsonTypes.h"
 
+#include <initializer_list>
+
 // Writes one-line JSON for tools and agents
 class FJsonWriter final
 {
@@ -26,7 +28,9 @@ public: // Functions
 
     /** An array of values already written as JSON */
     [[nodiscard]] static FString Array(TArrayView<const FString> Values);
+    [[nodiscard]] static FString Array(std::initializer_list<FString> Values);
 
     /** An object of fields, in the order given */
     [[nodiscard]] static FString Object(TArrayView<const FJsonField> Fields);
+    [[nodiscard]] static FString Object(std::initializer_list<FJsonField> Fields);
 };

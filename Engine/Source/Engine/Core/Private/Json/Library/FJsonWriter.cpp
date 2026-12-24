@@ -64,6 +64,11 @@ FString FJsonWriter::Array(TArrayView<const FString> Values)
     return Text;
 }
 
+FString FJsonWriter::Array(std::initializer_list<FString> Values)
+{
+    return Array(TArrayView<const FString>(Values.begin(), static_cast<int32>(Values.size())));
+}
+
 FString FJsonWriter::Object(TArrayView<const FJsonField> Fields)
 {
     FString Text("{");
@@ -76,4 +81,9 @@ FString FJsonWriter::Object(TArrayView<const FJsonField> Fields)
     }
     Text += "}";
     return Text;
+}
+
+FString FJsonWriter::Object(std::initializer_list<FJsonField> Fields)
+{
+    return Object(TArrayView<const FJsonField>(Fields.begin(), static_cast<int32>(Fields.size())));
 }
