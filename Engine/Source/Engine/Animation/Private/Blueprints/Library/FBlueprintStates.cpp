@@ -1,0 +1,342 @@
+#include "Blueprints/Library/FBlueprintStates.h"
+
+#include "AnimationSets/AnimationNotifies.h"
+#include "Animators/Components/AnimatorComponents.h"
+#include "Animators/Data/FNotifyCall.h"
+#include "Blueprints/AnimationNodes.h"
+#include "Blueprints/MAnimationBlueprints.h"
+#include "Components/Library/FEntityProperties.h"
+#include "Conditions/Library/FConditions.h"
+#include "World/FScenePlane.h"
+#include "World/MWorld.h"
+
+static constexpr FLogCategory LogAnimation = FLogCategory("Animation");
+
+FBlueprintStateComponent* FBlueprintStates::FindOrMake(MEntity Entity)
+{
+    const FAnimatorComponent* const Animator = Entity.FindComponent<FAnimatorComponent>();
+    MAnimationBlueprints* const Blueprints = Animator != nullptr && Animator->Blueprint.IsValid() ? Entity.GetWorld()->FindSubsystem<MAnimationBlueprints>() : nullptr;
+    const TSharedPtr<const FAnimationProgram> Program = Blueprints != nullptr ? Blueprints->Find(Animator->Blueprint, Entity.GetWorld()->GetComponentTypes()) : nullptr;
+    if (!Program.IsValid())
+    {
+        return nullptr;
+    }
+    FBlueprintStateComponent& State = Entity.FindOrAddComponent<FBlueprintStateComponent>();
+    if (State.Program != Program)
+    {
+        // A file that changed while the game runs goes on where it was
+        const FAnimatorSave Saved = State.Program.IsValid() ? Save(State) : FAnimatorSave();
+        Begin(State, Program);
+        Restore(State, Saved);
+    }
+    return &State;
+}
+
+void FBlueprintStates::Begin(FBlueprintStateComponent& State, TSharedPtr<const FAnimationProgram> Program)
+{
+    State = FBlueprintStateComponent();
+    State.Memories.SetNum(Program->Nodes.Num());
+    State.Values.Emplace().Name = "State.Time";
+    State.Values.Emplace().Name = "State.Left";
+    for (const FAnimationValue& Value : Program->Source.Values)
+    {
+        FNamedValue& Added = State.Values.Emplace();
+        Added.Name = Value.Name;
+        Added.Kind = Value.Kind;
+        if (!Value.Start.IsEmpty())
+        {
+            if (const TResult<void> Read = Added.Read(Value.Start); Read.IsError())
+            {
+                FLog::Warning(LogAnimation, "A value of an animation blueprint cannot start: {}", Read.GetError().Message);
+            }
+        }
+        State.Holds.Add(Added.Kind == EValueKind::Trigger ? Value.Hold : 0.0f);
+    }
+    State.Program = Program;
+}
+
+void FBlueprintStates::BeginStep(FBlueprintStateComponent& State, MEntity Entity)
+{
+    Follow(State, Entity);
+    for (const FString& Name : State.Notified)
+    {
+        FNamedValue& Added = State.Values.Emplace();
+        Added.Name = FString::Format("Notify.{}", Name);
+        Added.Kind = EValueKind::Flag;
+        Added.Number.X = 1.0f;
+    }
+    State.Notified.SetNum(0);
+}
+
+void FBlueprintStates::EndStep(FBlueprintStateComponent& State, float DeltaTime, const TArray<FNotifyCall>& Calls, int32 FirstCall)
+{
+    State.Values.SetNum(FBlueprintStateComponent::FirstValue + State.Holds.Num());
+    for (int32 Index = 0; Index < State.Holds.Num(); ++Index)
+    {
+        FNamedValue& Value = State.Values[FBlueprintStateComponent::FirstValue + Index];
+        if (Value.Kind == EValueKind::Trigger && Value.IsOn())
+        {
+            State.Holds[Index] -= DeltaTime;
+            Value.Number.X = State.Holds[Index] > 0.0f ? 1.0f : 0.0f;
+        }
+    }
+    for (int32 Index = FirstCall; Index < Calls.Num(); ++Index)
+    {
+        const FNotifyCall& Call = Calls[Index];
+        const FNameNotify* const Named = dynamic_cast<const FNameNotify*>(Call.Notify);
+        if (Call.Moment == ENotifyMoment::Begin && (Call.Notify == nullptr || Named != nullptr))
+        {
+            State.Notified.Add(Named != nullptr ? Named->Name : Call.Event);
+        }
+    }
+}
+
+void FBlueprintStates::Follow(FBlueprintStateComponent& State, MEntity Entity)
+{
+    const TArray<TOptional<FEntityProperty>>& Followed = State.Program->Followed;
+    TOptional<FScenePlane> Plane;
+    for (int32 Index = 0; Index < Followed.Num(); ++Index)
+    {
+        if (!Followed[Index].IsSet())
+        {
+            continue;
+        }
+        const void* Value = nullptr;
+        for (MEntity Holder = Entity; Holder.IsValid() && Value == nullptr; Holder = Holder.GetParent())
+        {
+            Value = FEntityProperties::FindValue(*Followed[Index], Holder);
+        }
+        if (Value != nullptr)
+        {
+            Plane = Plane.IsSet() ? Plane : FScenePlane::Of(*Entity.GetWorld());
+            ReadProperty(*Followed[Index], Value, *Plane, State.Values[FBlueprintStateComponent::FirstValue + Index]);
+        }
+    }
+}
+
+void FBlueprintStates::ReadProperty(const FEntityProperty& Property, const void* Value, const FScenePlane& Plane, FNamedValue& Out)
+{
+    FVector2 Number;
+    switch (Property.GetType())
+    {
+    case EPropertyType::Vector2:
+        Number = *static_cast<const FVector2*>(Value);
+        break;
+    case EPropertyType::Vector:
+    {
+        // A direction is what is left of it on the plane, and a number is all of its length
+        const FVector& Whole = *static_cast<const FVector*>(Value);
+        Number = Out.Kind == EValueKind::Direction ? Plane.ToPlane(Whole) : FVector2(Whole.Length(), 0.0f);
+        break;
+    }
+    case EPropertyType::String:
+        Out.Text = *static_cast<const FString*>(Value);
+        return;
+    case EPropertyType::Enum:
+    {
+        const FEnumInfo& Enum = *Property.Steps.Last()->Enum;
+        const int32 Index = Enum.Find(Enum.GetValue(Value));
+        Out.Text = Index != IndexNone ? FString(Enum.Names[Index]) : FString();
+        return;
+    }
+    default:
+        Number = FVector2(FEntityProperties::ReadNumber(Property, Value), 0.0f);
+        break;
+    }
+    if (Out.Kind == EValueKind::Direction)
+    {
+        Out.Number = Number;
+    }
+    else if (Out.Kind == EValueKind::Number)
+    {
+        Out.Number.X = Property.GetType() == EPropertyType::Vector2 ? Number.Length() : Number.X;
+    }
+    else if (Out.Kind == EValueKind::Flag)
+    {
+        Out.Number.X = Number.Length() != 0.0f ? 1.0f : 0.0f;
+    }
+}
+
+FNamedValue* FBlueprintStates::FindValue(FBlueprintStateComponent& State, FStringView Name, int32& OutPlace)
+{
+    for (OutPlace = FBlueprintStateComponent::FirstValue; OutPlace < FBlueprintStateComponent::FirstValue + State.Holds.Num(); ++OutPlace)
+    {
+        if (State.Values[OutPlace].Name == Name)
+        {
+            return &State.Values[OutPlace];
+        }
+    }
+    return nullptr;
+}
+
+void FBlueprintStates::Hold(FBlueprintStateComponent& State, int32 Place)
+{
+    const int32 Index = Place - FBlueprintStateComponent::FirstValue;
+    State.Holds[Index] = State.Values[Place].Kind == EValueKind::Trigger ? State.Program->Source.Values[Index].Hold : 0.0f;
+}
+
+TArray<FString> FBlueprintStates::GetStates(const FBlueprintStateComponent& State)
+{
+    TArray<FString> Names;
+    TArray<int32> Active;
+    for (int32 Index = 0; Index < State.Memories.Num(); ++Index)
+    {
+        const FAnimationProgramNode& Node = State.Program->Nodes[Index];
+        const FAnimationMemory& Memory = State.Memories[Index];
+        const int32 Now = Memory.GoTo != IndexNone ? Memory.GoTo : Memory.LastRun != 0 ? Memory.Choice : IndexNone;
+        if (Node.bMachine && Now != IndexNone && (Node.Holder == IndexNone || Active.Contains(Node.Holder)))
+        {
+            Active.Add(Now);
+            Names.Add(State.Program->Nodes[Now].Name);
+        }
+    }
+    return Names;
+}
+
+TArray<FString> FBlueprintStates::Explain(const FBlueprintStateComponent& State, MEntity Entity)
+{
+    const FAnimationProgram& Program = *State.Program;
+    FConditionRun Run;
+    Run.Entity = Entity;
+    Run.Values = State.Values;
+    TArray<FString> Lines;
+    for (int32 Index = 0; Index < State.Memories.Num(); ++Index)
+    {
+        const FAnimationMemory& Memory = State.Memories[Index];
+        if (!Program.Nodes[Index].bMachine || Memory.LastRun == 0 || Memory.Choice == IndexNone)
+        {
+            continue;
+        }
+        TArray<int32> Arrows = Program.Nodes[Memory.Choice].Arrows;
+        Arrows.Append(Program.Nodes[Index].Arrows);
+        for (const int32 Each : Arrows)
+        {
+            const FAnimationProgramArrow& Arrow = Program.Arrows[Each];
+            const FAnimationProgramNode& Target = Program.Nodes[Arrow.To];
+            FString Waits = FConditions::Explain(Arrow.Value->Rules, Run);
+            const FString Gate = Target.Conduit != nullptr ? FConditions::Explain(Target.Conduit->Rules, Run) : FString();
+            for (const FString& More : {Gate, Arrow.Value->bAtEnd ? FString("the end of the sequence") : FString()})
+            {
+                Waits += Waits.IsEmpty() || More.IsEmpty() ? More : FString::Format(", {}", More);
+            }
+            Lines.Add(FString::Format("{} \xE2\x86\x92 {} {}{}", Program.Nodes[Memory.Choice].Name, Target.Name.IsEmpty() ? FString("a conduit") : Target.Name,
+                Waits.IsEmpty() ? "is ready" : "waits for ", Waits));
+        }
+    }
+    return Lines;
+}
+
+void FBlueprintStates::Go(FBlueprintStateComponent& State, int32 Place)
+{
+    // Each machine on the way out goes to the state that leads in
+    for (int32 Target = Place; Target != IndexNone; Target = State.Program->Nodes[State.Program->Nodes[Target].Holder].Holder)
+    {
+        const int32 Machine = State.Program->Nodes[Target].Holder;
+        if (Machine == IndexNone)
+        {
+            break;
+        }
+
+        // A machine that is in an outer state already stays in it
+        FAnimationMemory& Memory = State.Memories[Machine];
+        const bool bThere = Target != Place && Memory.LastRun != 0 && Memory.Choice == Target && Memory.GoTo == IndexNone;
+        Memory.GoTo = bThere ? IndexNone : Target;
+    }
+}
+
+FAnimatorSave FBlueprintStates::Save(const FBlueprintStateComponent& State)
+{
+    FAnimatorSave Saved;
+    const FAnimationProgram& Program = *State.Program;
+    for (int32 Index = 0; Index < State.Holds.Num(); ++Index)
+    {
+        const FNamedValue& Value = State.Values[FBlueprintStateComponent::FirstValue + Index];
+        FAnimatorSavedValue& Added = Saved.Values.Emplace();
+        Added.Name = Value.Name;
+        Added.Text = Value.ToText();
+        Added.Hold = State.Holds[Index];
+    }
+    const auto GetId = [&Program](int32 Place) { return Place != IndexNone ? Program.Nodes[Place].Id : FString(); };
+    for (int32 Index = 0; Index < State.Memories.Num(); ++Index)
+    {
+        const FAnimationMemory& Memory = State.Memories[Index];
+        if (Memory.LastRun == 0 && Memory.GoTo == IndexNone)
+        {
+            continue;
+        }
+        const FAnimationProgramNode& Node = Program.Nodes[Index];
+        FAnimatorSavedNode& Added = Saved.Nodes.Emplace();
+        Added.Id = Node.Id;
+        Added.Shows = GetId(Memory.Output.Play);
+        Added.Time = Memory.Time;
+        Added.Way = Memory.Way;
+        if (Memory.bPlays)
+        {
+            Added.Sequence = Memory.Play.Sequence;
+            Added.PlayTime = Memory.Play.Time;
+            Added.Length = Memory.Length;
+            Added.Speed = Memory.Speed;
+            Added.Rounds = Memory.Play.Rounds;
+            Added.bDone = Memory.Play.bDone;
+        }
+        if (Node.bMachine)
+        {
+            Added.State = GetId(Memory.GoTo != IndexNone ? Memory.GoTo : Memory.Choice);
+            Added.Passing = Memory.Passing != IndexNone ? Program.Arrows[Memory.Passing].Value->Id : FString();
+        }
+        else
+        {
+            Added.Choice = Memory.Choice;
+        }
+    }
+    return Saved;
+}
+
+void FBlueprintStates::Restore(FBlueprintStateComponent& State, const FAnimatorSave& Saved)
+{
+    const FAnimationProgram& Program = *State.Program;
+    for (const FAnimatorSavedValue& Value : Saved.Values)
+    {
+        int32 Place = IndexNone;
+        if (FNamedValue* const Now = FindValue(State, Value.Name, Place); Now != nullptr && Now->Read(Value.Text).IsOk())
+        {
+            State.Holds[Place - FBlueprintStateComponent::FirstValue] = Value.Hold;
+        }
+    }
+    const auto FindPlace = [&Program](const FString& Id)
+    {
+        return Id.IsEmpty() ? IndexNone : Program.Nodes.IndexOfByPredicate([&Id](const FAnimationProgramNode& Node) { return Node.Id == Id; });
+    };
+    State.Memories.Clear();
+    State.Memories.SetNum(Program.Nodes.Num());
+    State.Step = 1;
+    for (const FAnimatorSavedNode& Node : Saved.Nodes)
+    {
+        const int32 Place = FindPlace(Node.Id);
+        if (Place == IndexNone)
+        {
+            continue;
+        }
+        FAnimationMemory& Memory = State.Memories[Place];
+        Memory.LastRun = State.Step;
+        Memory.Output.Play = FindPlace(Node.Shows);
+        Memory.Time = Node.Time;
+        Memory.Choice = Node.Choice;
+        Memory.Way = Node.Way;
+        Memory.bPlays = !Node.Sequence.IsEmpty();
+        Memory.Play.Sequence = Node.Sequence;
+        Memory.Play.Time = Node.PlayTime;
+        Memory.Play.Rounds = Node.Rounds;
+        Memory.Play.bDone = Node.bDone;
+        Memory.Length = Node.Length;
+        Memory.Speed = Node.Speed;
+        if (Program.Nodes[Place].bMachine)
+        {
+            const int32 Now = FindPlace(Node.State);
+            const bool bFits = Now != IndexNone && Program.Nodes[Now].bState && Program.Nodes[Now].Holder == Place;
+            Memory.Choice = bFits ? Now : IndexNone;
+            Memory.Passing = bFits ? Program.Arrows.IndexOfByPredicate([&Node](const FAnimationProgramArrow& Arrow) { return Arrow.Value->Id == Node.Passing; }) : IndexNone;
+            Memory.bPlays = Memory.bPlays && Memory.Passing != IndexNone;
+        }
+    }
+}

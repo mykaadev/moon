@@ -46,6 +46,7 @@ FSequencePlay FSequencePlays::Start(const FAnimationSequence& Sequence, float Le
 {
     FSequencePlay Play;
     Play.Sequence = Sequence.Name;
+    Play.bLoop = Sequence.bLoop;
     Play.Time = bBackwards ? Length : 0.0f;
     return Play;
 }
@@ -65,8 +66,8 @@ void FSequencePlays::Advance(FSequencePlay& Play, const FAnimationSequence& Sequ
     Passed.bWholeRound = Passed.Seconds >= Length;
     const float Left = Passed.bBackwards ? Passed.Before : Length - Passed.Before;
     const bool bOver = Passed.Seconds >= Left;
-    Passed.bWraps = bOver && Sequence.bLoop;
-    Passed.bEnds = bOver && !Sequence.bLoop;
+    Passed.bWraps = bOver && Play.bLoop;
+    Passed.bEnds = bOver && !Play.bLoop;
     if (Passed.bWraps)
     {
         // What is left of the step after the rounds that it finished

@@ -58,6 +58,9 @@ public: // Functions
     /** Reads one value of Property written as WriteValue writes it; fails and names the property */
     [[nodiscard]] static TResult<void> ReadValue(const FPropertyInfo& Property, void* Value, FStringView Text);
 
+    /** Text as a TOML string, in quotes and with escapes */
+    [[nodiscard]] static FString Quote(FStringView Text);
+
 private:
     /** Writes the properties of Struct in Object that differ from Defaults, each key after Prefix */
     static void WriteProperties(const FStructInfo& Struct, const void* Object, const void* Defaults, FStringView Prefix, FStringView TableName, bool bForSaveGame, FString& Out, FString& OutSections);
@@ -73,7 +76,4 @@ private:
 
     /** Value with the fewest digits that read back to it, as TOML wants */
     [[nodiscard]] static FString FormatFloat(float Value);
-
-    /** Text as a TOML string, in quotes and with escapes */
-    [[nodiscard]] static FString Quote(FStringView Text);
 };

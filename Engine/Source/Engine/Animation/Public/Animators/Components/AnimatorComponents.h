@@ -22,6 +22,12 @@ struct FAnimatorEvents final
 
     /** Fires with the name of a sequence that does not loop when it reaches its end */
     TBehaviorEvent<const FString&> OnCompleted;
+
+    /** Fires with the name of a state that the blueprint comes to */
+    TBehaviorEvent<const FString&> OnStateEntered;
+
+    /** Fires with the name of a state that the blueprint leaves */
+    TBehaviorEvent<const FString&> OnStateLeft;
 };
 
 // A set whose pictures are shown in place of those of the Animator's own set
@@ -35,15 +41,19 @@ struct MSTRUCT(DisplayName("Skin")) FAnimatorSkin final
     FAssetId Set;
 };
 
-// Plays the sequences of an animation set on the sprite of its entity, and on those of its layers
+// Plays the sequences of an animation set on the sprite of its entity, and on those of its layers. A blueprint can say which one
 struct MSTRUCT(DisplayName("Animator")) FAnimatorComponent final
 {
-    /** What it can play */
-    MPROPERTY(EditAnywhere, AssetType("AnimationSet"))
+    /** What it can play. Without one, a blueprint plays the set that it has itself */
+    MPROPERTY(EditAnywhere, AssetType("AnimationSet"), Tooltip("What it can play. Empty for the set of the blueprint"))
     FAssetId Set;
 
+    /** What decides which sequence plays; without one it is Sequence */
+    MPROPERTY(EditAnywhere, AssetType("AnimationBlueprint"), Tooltip("Decides what plays, by states and values. Empty to play the sequence below"))
+    FAssetId Blueprint;
+
     /** What it plays */
-    MPROPERTY(EditAnywhere, Options("AnimatorSequences"), Tooltip("The sequence that it plays. Empty for the first one of the set"))
+    MPROPERTY(EditAnywhere, Options("AnimatorSequences"), Tooltip("The sequence that it plays without a blueprint. Empty for the first one of the set"))
     FString Sequence;
 
     /** Where it looks on the plane of the scene, for sequences with directions */

@@ -16,7 +16,7 @@ public: // Functions
 
 private: // Functions
     /** Changes a graph as the arguments of a command say. What the command answers */
-    using FEdit = TResult<FCommandResult> (*)(const MCommandArguments& Arguments, const MGraph& Graph);
+    using FEdit = TFunction<TResult<FCommandResult>(const MCommandArguments& Arguments, const MGraph& Graph)>;
 
     /** Registers the commands that only read */
     static void RegisterReading(MCommands& Commands, const FAuthoringCommandContext& Context);
@@ -46,7 +46,7 @@ private: // Functions
     [[nodiscard]] static TResult<FCommandResult> Add(const MCommandArguments& Arguments, const MGraph& Graph);
     [[nodiscard]] static TResult<FCommandResult> Link(const MCommandArguments& Arguments, const MGraph& Graph);
     [[nodiscard]] static TResult<FCommandResult> Remove(const MCommandArguments& Arguments, const MGraph& Graph);
-    [[nodiscard]] static TResult<FCommandResult> Set(const MCommandArguments& Arguments, const MGraph& Graph);
+    [[nodiscard]] static TResult<FCommandResult> Set(const MCommandArguments& Arguments, const MGraph& Graph, const class MAssetRegistry& Assets);
     [[nodiscard]] static TResult<FCommandResult> Move(const MCommandArguments& Arguments, const MGraph& Graph);
     [[nodiscard]] static TResult<FCommandResult> Tidy(const MCommandArguments& Arguments, const MGraph& Graph);
     [[nodiscard]] static TResult<FCommandResult> Bend(const MCommandArguments& Arguments, const MGraph& Graph);

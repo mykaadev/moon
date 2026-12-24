@@ -32,6 +32,9 @@ public: // Functions
     /** True when Value and Than compare as How says: as numbers when both are, or else as texts, of which none is more or less */
     [[nodiscard]] static bool Compare(FStringView Value, EComparison How, FStringView Than);
 
+    /** True when Value and Than compare as How says */
+    [[nodiscard]] static bool Compare(float Value, EComparison How, float Than);
+
     /** The path of each property of the types of Types that a person sees in the editor and that ReadText reads, in the order of the types */
     [[nodiscard]] static TArray<FString> GetPaths(const MComponentRegistry& Types);
 

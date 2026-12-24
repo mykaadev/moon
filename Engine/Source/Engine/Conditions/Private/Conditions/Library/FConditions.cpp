@@ -35,6 +35,17 @@ FString FConditions::FindProblem(TArrayView<const TAnyOf<FCondition>> Conditions
     return FString();
 }
 
+void FConditions::AddValueNames(TArrayView<const TAnyOf<FCondition>> Conditions, TArray<FString>& Out)
+{
+    for (const TAnyOf<FCondition>& Condition : Conditions)
+    {
+        if (Condition.IsSet())
+        {
+            Condition.Get()->AddValueNames(Out);
+        }
+    }
+}
+
 FString FConditions::Explain(TArrayView<const TAnyOf<FCondition>> Conditions, const FConditionRun& Run)
 {
     TArray<FString> Texts;

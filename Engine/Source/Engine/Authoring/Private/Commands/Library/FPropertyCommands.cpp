@@ -1,5 +1,6 @@
 #include "Commands/Library/FPropertyCommands.h"
 
+#include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Reflection/Library/FPropertyPaths.h"
 #include "Reflection/Library/FPropertyText.h"
@@ -70,4 +71,26 @@ TResult<void> FPropertyCommands::Set(const FPropertyTarget& Target, FStringView 
         (void)FPropertyText::ReadValue(Property, Value, Old);
     }
     return Kept;
+}
+
+TResult<FString> FPropertyCommands::ReadWords(const MAssetRegistry& Assets, const FPropertyInfo& Property, const FString& Text)
+{
+    const bool bWord = Property.Type == EPropertyType::String || Property.Type == EPropertyType::Enum;
+    if (bWord && !Text.StartsWith("\"") && !Text.StartsWith("'"))
+    {
+        return FPropertyText::Quote(Text);
+    }
+    const bool bQuoted = Text.Len() >= 2 && (Text.StartsWith("\"") || Text.StartsWith("'")) && Text[0] == Text[Text.Len() - 1];
+    const FString Unquoted = bQuoted ? FString(Text.View().Mid(1, Text.Len() - 2)) : Text;
+    if (Property.Type != EPropertyType::AssetId || Unquoted.IsEmpty())
+    {
+        return Text;
+    }
+    if (FAssetId::Parse(Unquoted).IsSet())
+    {
+        return FString::Format("\"{}\"", Unquoted);
+    }
+    const TResult<FAssetEntry> Named = Property.AssetType.IsEmpty() ? Assets.Resolve(Unquoted) : Assets.Resolve(Unquoted, FName::FromRuntime(Property.AssetType));
+    ENGINE_RETURN_IF_ERROR(Named);
+    return FString::Format("\"{}\"", Named->Id.ToString());
 }

@@ -208,18 +208,18 @@ void FGraphEditor::OpenAddMenu(FGraphEditorData& Data, MEditor& Editor, const FG
         return First.Category != Second.Category ? First.Category < Second.Category : First.DisplayName < Second.DisplayName;
     });
 
-    // After a link was dropped, only the types that it can join
+    // Only the types that this level takes, and after a link was dropped only those that it can join
     const bool bLinked = Event.Type == EGraphEvent::AddLinked;
     const MStructObject Copy = MakeCopy(Data);
     const MGraph Graph = MGraph(*Data.Kind, Copy.Get());
     FString Section;
     for (const FKindEntry* const Entry : Types)
     {
-        if (bLinked)
+        if (bLinked || Data.Kind->CanAdd != nullptr)
         {
             const TResult<FString> Added = Graph.AddNode(Entry->Name, FVector2(), Data.Level);
             const bool bFits = Added.IsOk()
-                && Graph.AddLinkAnywhere(Event.From.IsEmpty() ? *Added : Event.From, Event.Out, Event.To.IsEmpty() ? *Added : Event.To, Event.In).IsOk();
+                && (!bLinked || Graph.AddLinkAnywhere(Event.From.IsEmpty() ? *Added : Event.From, Event.Out, Event.To.IsEmpty() ? *Added : Event.To, Event.In).IsOk());
             if (!bFits)
             {
                 continue;

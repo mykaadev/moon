@@ -68,12 +68,14 @@ TResult<FCommandResult> FAssetValueCommands::Set(
     FString Old;
     FString New;
     ENGINE_RETURN_IF_ERROR(FAssetValues::Change(Transactions, *Context.Assets, *Context.Types, FString::Format("Set {} of {}", Path, Name),
-        Entry->Id, [&Arguments, &Path, &Old, &New](const MStructObject& Values) -> TResult<void>
+        Entry->Id, [&Arguments, &Context, &Path, &Old, &New](const MStructObject& Values) -> TResult<void>
     {
         const TResult<FPropertyTarget> Target = FindEditable(Values, Path);
         ENGINE_RETURN_IF_ERROR(Target);
         Old = FPropertyCommands::Write(*Target);
-        ENGINE_RETURN_IF_ERROR(FPropertyCommands::Set(*Target, Path, Arguments.GetArgument("value")));
+        const TResult<FString> Text = FPropertyCommands::ReadWords(*Context.Assets, *Target->Property, Arguments.GetArgument("value"));
+        ENGINE_RETURN_IF_ERROR(Text);
+        ENGINE_RETURN_IF_ERROR(FPropertyCommands::Set(*Target, Path, *Text));
         New = FPropertyCommands::Write(*Target);
         return {};
     }));
@@ -95,7 +97,7 @@ TResult<FCommandResult> FAssetValueCommands::Add(
     }
     FString Element;
     ENGINE_RETURN_IF_ERROR(FAssetValues::Change(Transactions, *Context.Assets, *Context.Types, FString::Format("Add to {} of {}", Path, Name),
-        Entry->Id, [&Arguments, &Path, &At, &Element](const MStructObject& Values) -> TResult<void>
+        Entry->Id, [&Arguments, &Context, &Path, &At, &Element](const MStructObject& Values) -> TResult<void>
     {
         const TResult<FPropertyTarget> Target = FindEditable(Values, Path);
         ENGINE_RETURN_IF_ERROR(Target);
@@ -115,8 +117,15 @@ TResult<FCommandResult> FAssetValueCommands::Add(
         List->MoveElement(Elements, Count, static_cast<int32>(Place));
         Element = FString::Format("{}[{}]", Path, Place);
         const FString* const Value = Arguments.FindArgument("value");
-        return Value != nullptr ? FPropertyCommands::Set(*FPropertyPaths::Find(*Values.GetStruct(), Values.Get(), Element), Element, *Value)
-                                : TResult<void>();
+        if (Value == nullptr)
+        {
+            return {};
+        }
+        const TResult<FPropertyTarget> Added = FPropertyPaths::Find(*Values.GetStruct(), Values.Get(), Element);
+        ENGINE_RETURN_IF_ERROR(Added);
+        const TResult<FString> Text = FPropertyCommands::ReadWords(*Context.Assets, *Added->Property, *Value);
+        ENGINE_RETURN_IF_ERROR(Text);
+        return FPropertyCommands::Set(*Added, Element, *Text);
     }));
     return FCommandResult(FString::Format("Added {} to {}.", Element, Name));
 }

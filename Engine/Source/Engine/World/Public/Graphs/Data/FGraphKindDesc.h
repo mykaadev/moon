@@ -43,6 +43,9 @@ struct FGraphKindDesc final
     /** Why no link can go from From to To, two elements of the list of nodes. Null when only the pins decide */
     TResult<void> (*CanLink)(const void* From, const void* To) = nullptr;
 
+    /** Why Node, an element of the list of nodes, cannot lie in Holder, which is null for the top of the graph. Null when every node can lie anywhere */
+    TResult<void> (*CanAdd)(const void* Node, const void* Holder) = nullptr;
+
     /** Adds what is wrong with Graph to Out. Null when only the parts can be wrong */
     void (*Check)(const void* Graph, TArray<FGraphProblem>& Out) = nullptr;
 };

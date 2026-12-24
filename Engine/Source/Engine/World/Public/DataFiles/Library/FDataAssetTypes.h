@@ -12,12 +12,25 @@ public: // Functions
 
     /**
      * Registers the type of asset whose files hold a StructType, and gives its name: that of the struct without its F.
-     * Its label and summary are the DisplayName and Tooltip of the struct, unless Look, which has the icon and the color, sets them
+     * Its label and summary are the DisplayName and Tooltip of the struct, unless Look, which has the icon and the color, sets them.
+     * A new file holds what the struct is at first, or what its static function MakeNew gives when it has one
      */
     template <typename StructType>
     static FName Register(class MAssetTypes& AssetTypes, FAssetTypeDesc Look = FAssetTypeDesc())
     {
-        static const FFileForm Form = FFileForm(FReflection::GetStruct<StructType>());
+        static const FFileForm Form = []()
+        {
+            const FStructInfo& Struct = FReflection::GetStruct<StructType>();
+            if constexpr (requires { StructType::MakeNew(); })
+            {
+                const StructType New = StructType::MakeNew();
+                return FFileForm(Struct, &New);
+            }
+            else
+            {
+                return FFileForm(Struct, Struct.Defaults);
+            }
+        }();
         return Register(AssetTypes, Form, MoveTemp(Look));
     }
 
@@ -25,8 +38,8 @@ private: // Functions
     // What the files of a type hold, kept as long as the program runs
     struct FFileForm final
     {
-        /** The form of files that hold a value of InStruct */
-        explicit FFileForm(const FStructInfo& InStruct);
+        /** The form of files that hold a value of InStruct, and at first the one at New */
+        FFileForm(const FStructInfo& InStruct, const void* New);
 
         /** The struct */
         const FStructInfo& Struct;

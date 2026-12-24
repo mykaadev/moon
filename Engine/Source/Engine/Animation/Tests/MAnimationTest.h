@@ -9,6 +9,7 @@
 #include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetTypes.h"
+#include "Blueprints/MAnimationBlueprints.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "DataFiles/Library/FDataAssetTypes.h"
@@ -18,6 +19,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "Flipbooks/Library/FFlipbooks.h"
 #include "Flipbooks/MFlipbookLibrary.h"
+#include "MBlueprintMaker.h"
 #include "Modules/MKindRegistry.h"
 #include "World/FWorldAssetTypes.h"
 #include "World/MWorld.h"
@@ -33,6 +35,8 @@ public: // Functions
     void OnStarted(const FString& Name) { Heard += FString::Format("start:{} ", Name); }
     void OnLooped(const FString& Name) { Heard += FString::Format("loop:{} ", Name); }
     void OnCompleted(const FString& Name) { Heard += FString::Format("done:{} ", Name); }
+    void OnStateEntered(const FString& Name) { Heard += FString::Format("in:{} ", Name); }
+    void OnStateLeft(const FString& Name) { Heard += FString::Format("out:{} ", Name); }
 
     /** What it heard since the last time */
     [[nodiscard]] FString Take()
@@ -56,9 +60,19 @@ public: // Functions
     {
         REQUIRE(FFileSystem::CreateDirectories(Directory));
         FWorldAssetTypes::Register(AssetTypes);
-        FDataAssetTypes::Register<FAnimationSet>(AssetTypes);
         Kinds.Register<FAnimationNotify, FNameNotify>("Name");
         Kinds.Register<FAnimationNotify, FBoxNotify>("Box");
+        Kinds.Register<FAnimationNode, FResultNode>("Result");
+        Kinds.Register<FAnimationNode, FPlayNode>("Play");
+        Kinds.Register<FAnimationNode, FSetDirectionNode>("SetDirection");
+        Kinds.Register<FAnimationNode, FStateMachineNode>("StateMachine");
+        Kinds.Register<FAnimationNode, FEntryNode>("Entry");
+        Kinds.Register<FAnimationNode, FAnyStateNode>("AnyState");
+        Kinds.Register<FAnimationNode, FStateNode>("State");
+        Kinds.Register<FAnimationNode, FConduitNode>("Conduit");
+        Kinds.Register<FCondition, FValueCondition>("Value");
+        FDataAssetTypes::Register<FAnimationSet>(AssetTypes);
+        FDataAssetTypes::Register<FAnimationBlueprint>(AssetTypes);
     }
 
     ~MAnimationTest()
@@ -88,6 +102,35 @@ public: // Functions
         return Save(Name, "AnimationSet", FDataFiles::Write(FReflection::GetStruct<FAnimationSet>(), &Set), Id);
     }
 
+    /** Writes Blueprint as a file */
+    FAssetId AddBlueprint(FStringView Name, const FAnimationBlueprint& Blueprint, FAssetId Id = FAssetId::New())
+    {
+        return Save(Name, "AnimationBlueprint", FDataFiles::Write(FReflection::GetStruct<FAnimationBlueprint>(), &Blueprint), Id);
+    }
+
+    /** A set with sequences whose frames take 0.1 s each: Idle (2) and Walk (4), which loop, and Attack (2), Hurt (2) and Land (1) */
+    FAssetId AddMovesSet()
+    {
+        FAnimationSet Set;
+        Set.Sequences.Add(MakeSequence("Idle", AddFlipbook("Idle", 2)));
+        Set.Sequences.Add(MakeSequence("Walk", AddFlipbook("Walk", 4)));
+        Set.Sequences.Add(MakeSequence("Attack", AddFlipbook("Attack", 2), false));
+        Set.Sequences.Add(MakeSequence("Hurt", AddFlipbook("Hurt", 2), false));
+        Set.Sequences.Add(MakeSequence("Land", AddFlipbook("Land", 1), false));
+        return AddSet("Moves", Set);
+    }
+
+    /** Opens the files, and makes a world with an entity that runs Blueprint, with what the maker wrote */
+    MEntity Begin(const MBlueprintMaker& Maker)
+    {
+        FAnimationBlueprint Blueprint = Maker.Blueprint;
+        Blueprint.Set = AddMovesSet();
+        const FAssetId Id = AddBlueprint("Blueprint", Blueprint);
+        const MEntity Hero = Begin(FAssetId());
+        Hero.EditComponent<FAnimatorComponent>().Blueprint = Id;
+        return Hero;
+    }
+
     /** Opens the files, and makes a world with an entity that plays Set */
     MEntity Begin(FAssetId Set)
     {
@@ -96,6 +139,7 @@ public: // Functions
         Session.AddSubsystem<MDataLibrary>(EFramePhase::BeforeRender);
         Session.AddSubsystem<MFlipbookLibrary>(EFramePhase::BeforeRender);
         Session.AddSubsystem<MAnimationSets>(EFramePhase::BeforeRender);
+        Session.AddSubsystem<MAnimationBlueprints>(EFramePhase::BeforeRender);
         Session.Start();
         World = MWorld::Create(nullptr, EWorldType::Game, &Session);
         World->AddSubsystem<MAnimators>(ETickGroup::Late);
@@ -122,6 +166,8 @@ public: // Functions
         Events.OnStarted.Add(&Listener, &MAnimationListener::OnStarted);
         Events.OnLooped.Add(&Listener, &MAnimationListener::OnLooped);
         Events.OnCompleted.Add(&Listener, &MAnimationListener::OnCompleted);
+        Events.OnStateEntered.Add(&Listener, &MAnimationListener::OnStateEntered);
+        Events.OnStateLeft.Add(&Listener, &MAnimationListener::OnStateLeft);
         return Listener;
     }
 

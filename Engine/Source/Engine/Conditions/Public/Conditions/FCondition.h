@@ -22,4 +22,7 @@ struct MSTRUCT(Kind, DisplayName("Condition")) FCondition
 
     /** What is wrong with its values, in words for a person; empty when all is well */
     [[nodiscard]] virtual FString FindProblem() const { return FString(); }
+
+    /** Adds to Out the names of the values of the graph that it looks at, so that tools can tell when the graph has none with such a name */
+    virtual void AddValueNames([[maybe_unused]] TArray<FString>& Out) const {}
 };

@@ -22,6 +22,9 @@ public: // Functions
     /** Gives Target, at Path, the value that Text holds. A value that is not of its form, or outside its limits, changes nothing */
     [[nodiscard]] static TResult<void> Set(const FPropertyTarget& Target, FStringView Path, FStringView Text);
 
+    /** Text as files write a value of Property: the name of an asset becomes its id, and a text or a word needs no quotation marks */
+    [[nodiscard]] static TResult<FString> ReadWords(const class MAssetRegistry& Assets, const FPropertyInfo& Property, const FString& Text);
+
 private: // Functions
     /** Value, one of Property, for a person */
     [[nodiscard]] static FString Write(const FPropertyInfo& Property, const void* Value);

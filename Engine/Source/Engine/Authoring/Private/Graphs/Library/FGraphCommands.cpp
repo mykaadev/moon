@@ -101,7 +101,10 @@ void FGraphCommands::RegisterNodes(MCommands& Commands, const FAuthoringCommandC
     SetDesc.Inputs = {FCommandInput::MakeRequired("part", "part id", "The node, link, comment or group"),
         FCommandInput::MakeRequired("path", "property", "The property, such as Cost"),
         FCommandInput::MakeRequired("value", "text", "The value as in the file, such as 2 or true")};
-    RegisterEdit(Commands, Context, MoveTemp(SetDesc), &Set);
+    RegisterEdit(Commands, Context, MoveTemp(SetDesc), [Assets = Context.Assets](const MCommandArguments& Arguments, const MGraph& Graph)
+    {
+        return Set(Arguments, Graph, *Assets);
+    });
 
     FCommandDesc PasteDesc("graph.paste", "Paste Graph Parts");
     PasteDesc.Description = "Adds what graph.copy put on the clipboard, with new ids.";
@@ -161,21 +164,22 @@ void FGraphCommands::RegisterEdit(MCommands& Commands, const FAuthoringCommandCo
     Desc.Category = "Graph";
     Desc.Inputs.Insert(FCommandInput::MakeRequired("graph", "asset", "The graph's name, its path in Content, or its id"), 0);
     const FString Title = Desc.Title;
+    const bool bPastes = Desc.Id == "graph.paste";
     FAuthoringCommands::RegisterEdit(Commands, MoveTemp(Desc), Context,
-        [&Commands, Context, Title, Edit](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+        [&Commands, Context, Title, bPastes, Edit](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         const TResult<FAssetEntry> Entry = FindGraph(Arguments, Context);
         ENGINE_RETURN_IF_ERROR(Entry);
 
         // A paste without text takes the clipboard
         MCommandArguments Whole = Arguments;
-        if (Edit == &Paste && Whole.FindArgument("text") == nullptr && Context.GetClipboard)
+        if (bPastes && Whole.FindArgument("text") == nullptr && Context.GetClipboard)
         {
             Whole.SetArgument("text", Context.GetClipboard());
         }
         FCommandResult Result;
         ENGINE_RETURN_IF_ERROR(FGraphFiles::Change(MTransactions::FromCommands(Commands), Context,
-            FString::Format("{} in {}", Title, MAssetRegistry::GetDisplayName(*Entry)), *Entry, [&Whole, &Result, Edit](const MGraph& Graph) -> TResult<void>
+            FString::Format("{} in {}", Title, MAssetRegistry::GetDisplayName(*Entry)), *Entry, [&Whole, &Result, &Edit](const MGraph& Graph) -> TResult<void>
         {
             TResult<FCommandResult> Edited = Edit(Whole, Graph);
             ENGINE_RETURN_IF_ERROR(Edited);
@@ -207,7 +211,6 @@ TResult<FCommandResult> FGraphCommands::ListTypes(const MCommandArguments& Argum
         return MakeError("There is no kind of graph called '{}'. graph.kinds lists them.", Name);
     }
 
-    // A graph with one node of each type says what their pins are
     MStructObject Values = MStructObject(*Kind->Struct);
     const MGraph Graph = MGraph(*Kind, Values.Get());
     FCommandResult Result;
@@ -215,10 +218,11 @@ TResult<FCommandResult> FGraphCommands::ListTypes(const MCommandArguments& Argum
     Table.Columns = {"Type", "Name", "Category", "Inputs", "Outputs", "Description"};
     for (const FKindEntry& Entry : Kind->Values->GetEntries())
     {
-        ENGINE_RETURN_IF_ERROR(Graph.AddNode(Entry.Name, FVector2()));
+        const TResult<FGraphNodeDesc> Desc = Graph.DescribeType(Entry.Name);
+        ENGINE_RETURN_IF_ERROR(Desc);
         TArray<FString> Inputs;
         TArray<FString> Outputs;
-        for (const FGraphPin& Pin : Graph.Describe(Graph.GetNodeCount() - 1).Pins)
+        for (const FGraphPin& Pin : Desc->Pins)
         {
             if (Pin.bLinks)
             {
@@ -329,7 +333,7 @@ TResult<FCommandResult> FGraphCommands::Add(const MCommandArguments& Arguments, 
     ENGINE_RETURN_IF_ERROR(Made);
     const TResult<FString> Id = Name(Arguments, Graph, *Made);
     ENGINE_RETURN_IF_ERROR(Id);
-    FAnyValue& Value = Graph.GetValue(Graph.GetNodeCount() - 1);
+    FAnyValue& Value = Graph.GetValue(Graph.FindNode(*Id));
     if (const FString* const Text = Arguments.FindArgument("values"))
     {
         const FTomlNode Table = FTomlNode::ParseValue(*Text);
@@ -373,7 +377,7 @@ TResult<FCommandResult> FGraphCommands::Remove(const MCommandArguments& Argument
     return FCommandResult(FString::Format("Removed {}.", FString::Join(Ids, ", ")));
 }
 
-TResult<FCommandResult> FGraphCommands::Set(const MCommandArguments& Arguments, const MGraph& Graph)
+TResult<FCommandResult> FGraphCommands::Set(const MCommandArguments& Arguments, const MGraph& Graph, const MAssetRegistry& Assets)
 {
     const FString& Id = Arguments.GetArgument("part");
     const FString& Path = Arguments.GetArgument("path");
@@ -386,7 +390,9 @@ TResult<FCommandResult> FGraphCommands::Set(const MCommandArguments& Arguments, 
         return MakeError("{} cannot be edited.", Path);
     }
     const FString Old = FPropertyCommands::Write(*Target);
-    ENGINE_RETURN_IF_ERROR(FPropertyCommands::Set(*Target, Path, Arguments.GetArgument("value")));
+    const TResult<FString> Text = FPropertyCommands::ReadWords(Assets, *Target->Property, Arguments.GetArgument("value"));
+    ENGINE_RETURN_IF_ERROR(Text);
+    ENGINE_RETURN_IF_ERROR(FPropertyCommands::Set(*Target, Path, *Text));
     return FCommandResult(FString::Format("Set {} of {}: {} \xE2\x86\x92 {}.", Path, Id, Old, FPropertyCommands::Write(*Target)));
 }
 

@@ -151,8 +151,8 @@ FGraphPicture FGraphLevels::MakePicture(const MGraph& Graph, FStringView Level)
         Ends.Link = &Link;
         Ends.From = FindEnd(Link.From);
         Ends.To = FindEnd(Link.To);
-        const bool bInGroup = Ends.From == Ends.To && Ends.From != IndexNone && Picture.Nodes[Ends.From].bGroup;
-        if (bInGroup)
+        const bool bInBox = Ends.From == Ends.To && Ends.From != IndexNone && Picture.Nodes[Ends.From].Id != Link.From;
+        if (bInBox)
         {
             continue;
         }

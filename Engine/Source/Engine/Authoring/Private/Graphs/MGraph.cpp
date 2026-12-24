@@ -125,7 +125,7 @@ TResult<FGraphPart> MGraph::FindPart(FStringView Id) const
     return Part.Object != nullptr ? TResult<FGraphPart>(Part) : MakeError("The graph has no part '{}'.", Id);
 }
 
-TResult<FString> MGraph::AddNode(FStringView Type, FVector2 Place, FStringView Inside) const
+TResult<const FKindEntry*> MGraph::FindType(FStringView Type) const
 {
     const FKindEntry* const Entry = Kind.Values->Find(Type);
     if (Entry == nullptr)
@@ -135,8 +135,47 @@ TResult<FString> MGraph::AddNode(FStringView Type, FVector2 Place, FStringView I
         {
             Names.Add(Each.Name);
         }
-        return MakeError("A {} has no nodes of the type '{}'. It has {}.", Kind.Struct->DisplayName, Type, FString::Join(Names, ", "));
+        return MakeError("The kind {} has no nodes of the type '{}'. It has {}.", Kind.Struct->DisplayName, Type, FString::Join(Names, ", "));
     }
+    return Entry;
+}
+
+TResult<FGraphNodeDesc> MGraph::DescribeType(FStringView Type) const
+{
+    const TResult<const FKindEntry*> Entry = FindType(Type);
+    ENGINE_RETURN_IF_ERROR(Entry);
+
+    // A graph with only that node says what it shows
+    MStructObject Values = MStructObject(*Kind.Struct);
+    const MGraph Alone = MGraph(Kind, Values.Get());
+    Kind.GetValue(Alone.AddElement(*Kind.Nodes)).SetType(*(*Entry)->Type);
+    return Alone.Describe(0);
+}
+
+TResult<void> MGraph::CheckHolder(int32 Index, FStringView Inside) const
+{
+    if (Kind.CanAdd == nullptr)
+    {
+        return {};
+    }
+
+    // A group is only a look: what lies in it lies where the group does
+    FString Holder = FString(Inside);
+    const TArray<FGraphGroup>* const Groups = GetGroups();
+    for (int32 Steps = 0; Groups != nullptr && Steps < Groups->Num(); ++Steps)
+    {
+        const FGraphGroup* const Group = Groups->FindByPredicate([&Holder](const FGraphGroup& Each) { return Each.Id == Holder; });
+        Holder = Group != nullptr ? Group->Inside : Holder;
+    }
+    const int32 Place = Holder.IsEmpty() ? IndexNone : FindNode(Holder);
+    const void* const Element = Place != IndexNone ? GetElement(*Kind.Nodes, Place) : nullptr;
+    return Kind.CanAdd(GetElement(*Kind.Nodes, Index), Element != nullptr && Kind.FindValue(Element) != nullptr ? Element : nullptr);
+}
+
+TResult<FString> MGraph::AddNode(FStringView Type, FVector2 Place, FStringView Inside) const
+{
+    const TResult<const FKindEntry*> Entry = FindType(Type);
+    ENGINE_RETURN_IF_ERROR(Entry);
     if (!Inside.IsEmpty())
     {
         ENGINE_RETURN_IF_ERROR(CheckParts({FString(Inside)}));
@@ -147,7 +186,27 @@ TResult<FString> MGraph::AddNode(FStringView Type, FVector2 Place, FStringView I
     Node.Id = Id;
     Node.Place = Place;
     Node.Inside = FString(Inside);
-    Kind.GetValue(Element).SetType(*Entry->Type);
+    Kind.GetValue(Element).SetType(*(*Entry)->Type);
+    const int32 Index = GetNodeCount() - 1;
+    if (const TResult<void> Fits = CheckHolder(Index, Inside); Fits.IsError())
+    {
+        RemoveElements(*Kind.Nodes, [Index](int32 Each) { return Each == Index; });
+        return Fits.GetError();
+    }
+    FGraphStart Start;
+    Kind.FindValue(Element)->Begin(Start);
+    TArray<FString> Inner;
+    for (const FGraphStart::FNode& Each : Start.Nodes)
+    {
+        const FKindEntry* const Type = Kind.Values->GetEntries().FindByPredicate([&Each](const FKindEntry& Entry) { return Entry.Type->Struct == Each.Type; });
+        const TResult<FString> Added = Type != nullptr ? AddNode(Type->Name, Each.Place, Id) : MakeError("No module has the type of a node that lies in a new one.");
+        ENGINE_RETURN_IF_ERROR(Added);
+        Inner.Add(*Added);
+    }
+    for (const FGraphStart::FLink& Each : Start.Links)
+    {
+        ENGINE_RETURN_IF_ERROR(AddLink(Inner[Each.From], Each.Out, Inner[Each.To], Each.In));
+    }
     return Id;
 }
 
@@ -296,7 +355,7 @@ TResult<FString> MGraph::AddComment(FStringView Text, FVector2 Place, FVector2 S
 {
     if (GetComments() == nullptr)
     {
-        return MakeError("A {} has no comments.", Kind.Struct->DisplayName);
+        return MakeError("The kind {} has no comments.", Kind.Struct->DisplayName);
     }
     const FString Id = MakeId();
     FGraphComment& Comment = GetComments()->Emplace();
@@ -312,7 +371,7 @@ TResult<FString> MGraph::AddGroup(FStringView Text, const TArray<FString>& Ids) 
 {
     if (GetGroups() == nullptr)
     {
-        return MakeError("A {} has no groups.", Kind.Struct->DisplayName);
+        return MakeError("The kind {} has no groups.", Kind.Struct->DisplayName);
     }
     ENGINE_RETURN_IF_ERROR(CheckParts(Ids));
     FGraphGroup Group;
@@ -475,6 +534,19 @@ TResult<TArray<FString>> MGraph::Paste(FStringView Text, FVector2 Place, FString
         return MakeError("The clipboard holds no parts of a {}.", Kind.Struct->DisplayName);
     }
     const MGraph Pasted = MGraph(Kind, Part.Get());
+    for (int32 Index = 0; Index < Pasted.GetNodeCount(); ++Index)
+    {
+        // What lies in another part of the copy keeps its place
+        if (Kind.CanAdd == nullptr || !Pasted.GetNode(Index).Inside.IsEmpty() || Kind.FindValue(Pasted.GetElement(*Kind.Nodes, Index)) == nullptr)
+        {
+            continue;
+        }
+        const int32 Last = GetNodeCount();
+        FReflection::Copy(Kind.Nodes->List->Element, AddElement(*Kind.Nodes), Pasted.GetElement(*Kind.Nodes, Index));
+        const TResult<void> Fits = CheckHolder(Last, Inside);
+        RemoveElements(*Kind.Nodes, [Last](int32 Each) { return Each == Last; });
+        ENGINE_RETURN_IF_ERROR(Fits);
+    }
     TOptional<FVector2> Corner;
     TMap<FString, FString> NewIds;
     Pasted.VisitParts([this, &Corner, &NewIds](const FString& Id, FVector2 At, const FString& Holder)

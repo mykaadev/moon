@@ -149,3 +149,17 @@ TEST_CASE("An instance changes a value of any type as a whole, and an apply give
     CHECK(GetAmount(Follower) == 10);
     CHECK(GetAmount(Changed) == 40);
 }
+
+TEST_CASE("A command takes the id of an asset with either quotation marks and without")
+{
+    for (const FStringView Mark : {"'", "\"", ""})
+    {
+        MEffectsTest Test;
+        const FString Picture = Test.Project.RockId.ToString();
+        REQUIRE(Test.Project.Run("property.set --entity=Bread --path=EditTestEffects.OnEat --value=[{ Type = \"Show\" }]").IsOk());
+        const TResult<FCommandResult> Set = Test.Project.Run(FString::Format("property.set --entity=Bread --path=EditTestEffects.OnEat[0].Picture --value={}{}{}", Mark, Picture, Mark));
+        const FString Error = Set.IsError() ? Set.GetError().Message : FString();
+        CHECK_MESSAGE(Set.IsOk(), doctest::String(Error.GetCStr()));
+        CHECK(Test.Project.Run("property.get --entity=Bread --path=EditTestEffects.OnEat[0].Picture")->Message.Contains(Picture));
+    }
+}

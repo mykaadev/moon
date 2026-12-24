@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Reflection/Library/FReflection.h"
 #include "Style/FUIIcon.h"
 
 // A place on a node where links start or end
@@ -104,6 +105,58 @@ private: // Functions
     }
 };
 
+// The nodes that lie in a new node from the start, for one that opens
+struct FGraphStart final
+{
+public: // Types
+    /** A node */
+    struct FNode final
+    {
+        /** What it holds, one of the types of the kind */
+        const struct FStructInfo* Type = nullptr;
+
+        /** The place of its top left corner */
+        FVector2 Place;
+    };
+
+    /** A link between two of the nodes, by their places in Nodes */
+    struct FLink final
+    {
+        int32 From = 0;
+        FString Out;
+        int32 To = 0;
+        FString In;
+    };
+
+public: // Functions
+    /** Adds a node that holds a ValueType at Place, and gives its place in Nodes */
+    template <typename ValueType>
+    int32 Add(FVector2 Place)
+    {
+        FNode& Node = Nodes.Emplace();
+        Node.Type = &FReflection::GetStruct<ValueType>();
+        Node.Place = Place;
+        return Nodes.Num() - 1;
+    }
+
+    /** Links the pin Out of the node From to the pin In of the node To */
+    void Link(int32 From, FStringView Out, int32 To, FStringView In)
+    {
+        FLink& Added = Links.Emplace();
+        Added.From = From;
+        Added.Out = FString(Out);
+        Added.To = To;
+        Added.In = FString(In);
+    }
+
+public: // Variables
+    /** The nodes */
+    TArray<FNode> Nodes;
+
+    /** The links between them */
+    TArray<FLink> Links;
+};
+
 // What a node of a graph holds: derive the base struct of your own kind of nodes from it, marked with MSTRUCT(Kind)
 struct FGraphValue
 {
@@ -114,6 +167,9 @@ struct FGraphValue
 
     /** Adds the pins to Out and changes what it shows, which is the type's name at first */
     virtual void Describe([[maybe_unused]] FGraphNodeDesc& Out) const {}
+
+    /** Adds to Out what lies in a new node of this type. Nothing for one that does not open */
+    virtual void Begin([[maybe_unused]] FGraphStart& Out) const {}
 };
 
 // What a node that runs holds, such as a step of a quest: it has the pins Execute and Exit. Derive from it in place of FGraphValue

@@ -1,0 +1,34 @@
+#pragma once
+
+#include "Animators/Data/FSequencePlay.h"
+#include "Blueprints/Data/FAnimationOutput.h"
+#include "CoreMinimal.h"
+
+// What one node of a blueprint keeps from step to step on one entity. It is new again when nothing needs the node for a step
+struct FAnimationMemory final
+{
+    /** The sequence that the node plays, while bPlays */
+    FSequencePlay Play;
+
+    /** How long a round of it is, in seconds, and how fast it plays */
+    float Length = 0.0f;
+    float Speed = 1.0f;
+
+    /** True while the node plays a sequence that the set has */
+    bool bPlays = false;
+
+    /** The step in which the node ran last; 0 for a new one */
+    uint32 LastRun = 0;
+
+    /** What the node gave in that step */
+    FAnimationOutput Output;
+
+    /** For the node itself. A state machine keeps how long it is in its state, and that state by its place in the program */
+    float Time = 0.0f;
+    int32 Choice = IndexNone;
+    FVector2 Way;
+
+    /** For a state machine: the arrow whose sequence plays before the state, and the state that code asked for */
+    int32 Passing = IndexNone;
+    int32 GoTo = IndexNone;
+};

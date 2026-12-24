@@ -32,6 +32,37 @@ void MHero::OnFixedUpdate(float DeltaTime)
 | `GetNow(Entity)` | The sequence, its time, its length and its direction |
 | `FindBoxes(Entity, Name)` | The boxes that are there now, such as the reach of a sword |
 
+## Let a blueprint decide
+
+With an **animation blueprint**, your code does not say what plays. It gives values such as a speed, and the blueprint has the states and the rules between them. An Animator with a **Blueprint** plays what that says, and `Play` does nothing on it.
+
+A value can also follow a property by itself, such as the velocity of a `Body2D`. Then a character that walks needs no code at all.
+
+```cpp
+void MHero::OnFixedUpdate(float DeltaTime)
+{
+    FAnimators::SetFlag(GetEntity(), "Tired", Stamina < 10.0f);
+    if (WantsToAttack())
+    {
+        FAnimators::Fire(GetEntity(), "Attack");
+    }
+}
+```
+
+| Function of `FAnimators` | Result |
+| --- | --- |
+| `SetNumber`, `SetFlag`, `SetText`, `SetDirection` | Gives a value of the blueprint a new value |
+| `Fire(Entity, Name)` | Turns a trigger on, until an arrow uses it or its time is over |
+| `Go(Entity, State)` | Goes to a state in the next step, whatever the arrows say |
+| `IsIn(Entity, State)` | True while the character is in the state |
+| `GetStates(Entity)` | The states it is in, from the outside in |
+| `Explain(Entity)` | Each arrow out of the state, and why it is not taken |
+| `Save(Entity)`, `Restore(Entity, Saved)` | Where the blueprint is, for a saved game |
+
+The functions that set a value give false when the blueprint has no such value.
+
+To see all of this while the game runs, choose the character and run `animation.show` in the console. `animation.set` changes a value and `animation.go` goes to a state.
+
 ## Hear what happens
 
 The Animator tells what it does in `FAnimatorEvents`:
@@ -54,6 +85,8 @@ void MHero::OnStart()
 | `OnStarted` | A sequence starts |
 | `OnLooped` | A sequence starts again by itself |
 | `OnCompleted` | A sequence that does not loop reaches its end |
+| `OnStateEntered` | The blueprint comes into a state |
+| `OnStateLeft` | The blueprint leaves a state |
 
 ## Add your own notify
 
@@ -90,14 +123,43 @@ A sequence that the other set does not have still shows the pictures of the firs
 
 Choose a **Base** for a set, and it has all of the base. It changes only what it names itself: a sequence with the same name replaces the pictures for the layers and directions that it has, and the notifies if it has any.
 
+## Add your own node
+
+Derive a struct from `FAnimationNode` to add a node to all animation blueprints. It appears in the menu after the next build. `Describe` gives its title, its color and its pins. `Run` gives what it shows.
+
+```cpp
+#include "Blueprints/FAnimationNode.h"
+#include "Blueprints/MAnimationRun.h"
+
+// Makes the character look the other way
+struct MSTRUCT(DisplayName("Look Back"), Tooltip("Makes the character look the other way")) FLookBackNode final : public FAnimationNode
+{
+    void Describe(FGraphNodeDesc& Out) const override
+    {
+        Out.AddInput("Animation", PinType);
+        Out.AddOutput("Animation", PinType);
+    }
+
+    void Run(MAnimationRun& Run, FAnimationOutput& Out) const override
+    {
+        Out = Run.RunInput("Animation");
+        if (Out.Facing.IsSet())
+        {
+            Out.Facing = *Out.Facing * -1.0f;
+        }
+    }
+};
+```
+
 ## Reference
 
 ### Animator
 
 | Property | Default | Meaning |
 | --- | --- | --- |
-| `Set` | none | What it can play |
-| `Sequence` | empty | What it plays. Empty for the first sequence of the set |
+| `Set` | none | What it can play. Empty for the set of the blueprint |
+| `Blueprint` | none | Decides what plays. Empty for `Sequence` |
+| `Sequence` | empty | What it plays without a blueprint. Empty for the first sequence of the set |
 | `Facing` | 1, 0 | Where it looks: X to the right and Y up |
 | `Speed` | 1 | 2 is twice as fast, and a negative number plays backwards |
 | `bPlaying` | true | False holds the frame it is on |

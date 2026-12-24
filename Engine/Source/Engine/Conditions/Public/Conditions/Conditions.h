@@ -21,6 +21,7 @@ struct MSTRUCT(DisplayName("Value"), Tooltip("Compares a value of the graph, suc
     [[nodiscard]] FString GetText() const override;
     [[nodiscard]] FString GetNow(const FConditionRun& Run) const override;
     [[nodiscard]] FString FindProblem() const override;
+    void AddValueNames(TArray<FString>& Out) const override;
 };
 
 // Compares a property of an entity
@@ -73,6 +74,7 @@ struct MSTRUCT(DisplayName("All Of"), Tooltip("Holds when all of its conditions 
     [[nodiscard]] FString GetText() const override;
     [[nodiscard]] FString GetNow(const FConditionRun& Run) const override;
     [[nodiscard]] FString FindProblem() const override;
+    void AddValueNames(TArray<FString>& Out) const override;
 };
 
 // Holds when one of its conditions does
@@ -85,6 +87,7 @@ struct MSTRUCT(DisplayName("Any Of"), Tooltip("Holds when at least one of its co
     [[nodiscard]] FString GetText() const override;
     [[nodiscard]] FString GetNow(const FConditionRun& Run) const override;
     [[nodiscard]] FString FindProblem() const override;
+    void AddValueNames(TArray<FString>& Out) const override;
 };
 
 // Holds when its conditions do not
@@ -97,4 +100,5 @@ struct MSTRUCT(DisplayName("Not"), Tooltip("Holds while its condition does not")
     [[nodiscard]] FString GetText() const override;
     [[nodiscard]] FString GetNow(const FConditionRun& Run) const override;
     [[nodiscard]] FString FindProblem() const override;
+    void AddValueNames(TArray<FString>& Out) const override;
 };

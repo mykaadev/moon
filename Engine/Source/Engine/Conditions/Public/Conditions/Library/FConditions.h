@@ -19,6 +19,9 @@ public: // Functions
     /** The first problem of Conditions, or an empty text */
     [[nodiscard]] static FString FindProblem(TArrayView<const TAnyOf<FCondition>> Conditions);
 
+    /** Adds to Out the names of the values of the graph that Conditions look at */
+    static void AddValueNames(TArrayView<const TAnyOf<FCondition>> Conditions, TArray<FString>& Out);
+
     /** The conditions that do not hold, each with what it looks at now, such as "Speed > 5 (2.5 now)" */
     [[nodiscard]] static FString Explain(TArrayView<const TAnyOf<FCondition>> Conditions, const FConditionRun& Run);
 

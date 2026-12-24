@@ -11,6 +11,9 @@ struct FSequencePlay final
     /** Seconds from the start of the round */
     float Time = 0.0f;
 
+    /** True to start again at the end */
+    bool bLoop = true;
+
     /** How many rounds are over */
     int32 Rounds = 0;
 

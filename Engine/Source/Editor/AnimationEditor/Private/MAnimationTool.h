@@ -21,7 +21,7 @@ public: // Functions
     static constexpr FName ToolId = FName("Animation");
 
 private: // Functions
-    /** Adds the commands animation.sheet and animation.make */
+    /** Adds the commands whose names start with animation */
     void RegisterCommands();
 
     /** Opens the dialog for the texture that Arguments name */

@@ -20,4 +20,7 @@ public: // Variables
 
     /** The values that the graph keeps */
     TArrayView<const FNamedValue> Values;
+
+    /** Takes the places of the triggers among Values that a condition found on, for a graph that turns them off once it used them. Null for nobody who asks */
+    TArray<int32>* UsedTriggers = nullptr;
 };

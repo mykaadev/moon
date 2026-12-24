@@ -85,6 +85,17 @@ struct FTestWaitStep final : public FTestStep
     }
 };
 
+// A step that opens: two numbers and a wait lie in a new one, and nobody says anything in it
+struct MSTRUCT() FTestQuietStep final : public FTestStep
+{
+    void Begin(FGraphStart& Out) const override
+    {
+        const int32 Number = Out.Add<FTestNumberStep>(FVector2(0.0f, 0.0f));
+        const int32 Wait = Out.Add<FTestWaitStep>(FVector2(300.0f, 0.0f));
+        Out.Link(Number, "Value", Wait, "Seconds");
+    }
+};
+
 struct FTestStepNode final : public FGraphNode
 {
     MPROPERTY(EditAnywhere)
@@ -115,6 +126,13 @@ struct MSTRUCT(DisplayName("Test Flow"), Tooltip("Steps for the tests")) FTestFl
         const FTestSayStep* const Start = dynamic_cast<const FTestSayStep*>(&From);
         const FTestSayStep* const End = dynamic_cast<const FTestSayStep*>(&To);
         return Start != nullptr && End != nullptr && Start->Loudness == 0 && End->Loudness > 5 ? MakeError("That is too sudden.") : TResult<void>();
+    }
+
+    /** Nobody says anything in a quiet step */
+    [[nodiscard]] static TResult<void> CanAdd(const FTestStep& Node, const FTestStep* Holder)
+    {
+        const bool bLoud = dynamic_cast<const FTestSayStep*>(&Node) != nullptr && dynamic_cast<const FTestQuietStep*>(Holder) != nullptr;
+        return bLoud ? MakeError("It is quiet in there.") : TResult<void>();
     }
 
     /** A flow has a node */

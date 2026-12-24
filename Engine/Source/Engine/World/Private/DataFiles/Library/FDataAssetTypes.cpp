@@ -5,11 +5,11 @@
 #include "Components/MComponentRegistry.h"
 #include "DataFiles/Library/FDataFiles.h"
 
-FDataAssetTypes::FFileForm::FFileForm(const FStructInfo& InStruct)
+FDataAssetTypes::FFileForm::FFileForm(const FStructInfo& InStruct, const void* New)
     : Struct(InStruct)
     , Key(MComponentRegistry::GetKey(InStruct))
     , Noun(InStruct.DisplayName.ToLower())
-    , NewText(FDataFiles::Write(InStruct, InStruct.Defaults))
+    , NewText(FDataFiles::Write(InStruct, New))
 {
 }
 

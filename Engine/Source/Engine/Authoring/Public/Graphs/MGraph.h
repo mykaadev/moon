@@ -63,7 +63,10 @@ public: // Functions
     /** The values of the part Id; fails when there is none, or when no module has the type of the node */
     [[nodiscard]] TResult<FGraphPart> FindPart(FStringView Id) const;
 
-    /** Adds a node that holds a Type, one of the names of the kind's values, at Place in the group or node Inside. Its id */
+    /** What a new node of the type Type shows, and its pins */
+    [[nodiscard]] TResult<FGraphNodeDesc> DescribeType(FStringView Type) const;
+
+    /** Adds a node that holds a Type, one of the names of the kind's values, at Place in the group or node Inside, with the nodes that lie in it from the start. Its id */
     [[nodiscard]] TResult<FString> AddNode(FStringView Type, FVector2 Place, FStringView Inside = "") const;
 
     /** Gives the part Id the id NewId, which no other part has */
@@ -108,6 +111,12 @@ private: // Functions
 
     /** What passes through an input with the value of Property */
     [[nodiscard]] static FName GetPinType(const FPropertyInfo& Property);
+
+    /** The type of the kind's values with the name Type */
+    [[nodiscard]] TResult<const struct FKindEntry*> FindType(FStringView Type) const;
+
+    /** Why the node at Index, whose type is known, cannot lie in Inside */
+    [[nodiscard]] TResult<void> CheckHolder(int32 Index, FStringView Inside) const;
 
     /** The number of elements of List, a list of the graph */
     [[nodiscard]] int32 GetCount(const FPropertyInfo& List) const { return List.List->GetNum(List.GetAddress(Graph)); }

@@ -22,6 +22,7 @@ struct FTestGraphKinds final
         Kinds.Register<FTestStep, FTestNumberStep>("Number");
         Kinds.Register<FTestStep, FTestStateStep>("State");
         Kinds.Register<FTestStep, FTestWaitStep>("Wait");
+        Kinds.Register<FTestStep, FTestQuietStep>("Quiet");
     }
 
     /** The kind */
@@ -129,6 +130,42 @@ TEST_CASE("A node that runs has Execute and Exit, which join only each other")
     CHECK(Picture.Nodes[0].Pins[1].Label.IsEmpty());
     CHECK(Picture.Nodes[0].Pins[2].Label == "Seconds");
     CHECK(Picture.Nodes[0].Pins[3].Label == "Waited");
+}
+
+TEST_CASE("A node that opens starts with nodes in it, and takes only those that its kind lets in")
+{
+    FTestGraph Test;
+    const TResult<FString> Quiet = Test.Graph.AddNode("Quiet", FVector2(5.0f, 5.0f));
+    REQUIRE(Quiet.IsOk());
+    REQUIRE(Test.Flow.Nodes.Num() == 3);
+    CHECK(Test.Flow.Nodes[0].Id == *Quiet);
+    CHECK(Test.Flow.Nodes[2].Inside == *Quiet);
+    CHECK(Test.Flow.Nodes[2].Place == FVector2(300.0f, 0.0f));
+    REQUIRE(Test.Flow.Links.Num() == 1);
+    CHECK(Test.Flow.Links[0].To == Test.Flow.Nodes[2].Id);
+
+    // From above, the link in it does not show
+    const FGraphPicture Above = FGraphLevels::MakePicture(Test.Graph, "");
+    CHECK(Above.Nodes.Num() == 1);
+    CHECK(Above.Links.IsEmpty());
+
+    // A group in it changes nothing about what fits, and what does not fit leaves nothing behind
+    const TResult<FString> Group = Test.Graph.AddGroup("Group", {Test.Flow.Nodes[2].Id});
+    REQUIRE(Group.IsOk());
+    CHECK(FTestGraph::GetError(Test.Graph.AddNode("Say", FVector2(), *Quiet)) == "It is quiet in there.");
+    CHECK(FTestGraph::GetError(Test.Graph.AddNode("Say", FVector2(), *Group)) == "It is quiet in there.");
+    CHECK(Test.Graph.AddNode("Number", FVector2(), *Group).IsOk());
+    CHECK(Test.Flow.Nodes.Num() == 4);
+    Test.Add("loud", "Say");
+    const FString Copy = Test.Graph.Copy({"loud"});
+    CHECK(FTestGraph::GetError(Test.Graph.Paste(Copy, FVector2(), *Quiet)) == "It is quiet in there.");
+    CHECK(Test.Flow.Nodes.Num() == 5);
+    CHECK(Test.Graph.Paste(Copy, FVector2()).IsOk());
+
+    // A copy of the whole brings what lies in it, and no second start
+    const FString Whole = Test.Graph.Copy({*Quiet});
+    CHECK(Test.Graph.Paste(Whole, FVector2()).IsOk());
+    CHECK(Test.Flow.Nodes.Num() == 10);
 }
 
 TEST_CASE("An input with the name of a property has its value and its type until a link ends at it")
@@ -528,7 +565,7 @@ TEST_CASE("Commands build a graph from nothing, and undo takes back one at a tim
     REQUIRE(Shown.Table.IsSet());
     REQUIRE(Shown.Table->Rows.Num() == 3);
     CHECK(Shown.Table->Rows[0][4] == "Then \xE2\x86\x92 bye.In");
-    CHECK(Test.Run("graph.types TestFlow").Table->Rows.Num() == 5);
+    CHECK(Test.Run("graph.types TestFlow").Table->Rows.Num() == 6);
     CHECK(Test.Run("graph.check Talk").Table->Rows.IsEmpty());
 
     // Copied parts come back with ids of their own

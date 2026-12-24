@@ -140,18 +140,24 @@ bool FEntityProperties::Compare(FStringView Value, EComparison How, FStringView 
     // Numbers compare as the floats that most properties are, so that 0.1 in a file is 0.1 here
     const TOptional<double> Number = Value.TrimStartAndEnd().ToDouble();
     const TOptional<double> Limit = Than.TrimStartAndEnd().ToDouble();
-    const bool bNumbers = Number.IsSet() && Limit.IsSet();
-    const float A = bNumbers ? static_cast<float>(*Number) : 0.0f;
-    const float B = bNumbers ? static_cast<float>(*Limit) : 0.0f;
-    const bool bEqual = bNumbers ? A == B : Value.TrimStartAndEnd().Equals(Than.TrimStartAndEnd(), ECaseSensitivity::Insensitive);
+    if (Number.IsSet() && Limit.IsSet())
+    {
+        return Compare(static_cast<float>(*Number), How, static_cast<float>(*Limit));
+    }
+    const bool bEqual = Value.TrimStartAndEnd().Equals(Than.TrimStartAndEnd(), ECaseSensitivity::Insensitive);
+    return How == EComparison::Equal ? bEqual : How == EComparison::NotEqual && !bEqual;
+}
+
+bool FEntityProperties::Compare(float Value, EComparison How, float Than)
+{
     switch (How)
     {
-    case EComparison::Equal:    return bEqual;
-    case EComparison::NotEqual: return !bEqual;
-    case EComparison::More:     return bNumbers && A > B;
-    case EComparison::Less:     return bNumbers && A < B;
-    case EComparison::AtLeast:  return bNumbers && A >= B;
-    case EComparison::AtMost:   return bNumbers && A <= B;
+    case EComparison::Equal:    return Value == Than;
+    case EComparison::NotEqual: return Value != Than;
+    case EComparison::More:     return Value > Than;
+    case EComparison::Less:     return Value < Than;
+    case EComparison::AtLeast:  return Value >= Than;
+    case EComparison::AtMost:   return Value <= Than;
     }
     return false;
 }

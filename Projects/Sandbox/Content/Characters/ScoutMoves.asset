@@ -1,0 +1,167 @@
+[Asset]
+Id = "b3358550-fe77-4fbf-ba07-ec231ed770d9"
+Type = "AnimationBlueprint"
+#~ data
+[AnimationBlueprint]
+Set = "39304336-ea3c-5f32-8104-92e5e46d677a"
+
+[[AnimationBlueprint.Values]]
+Name = "Speed"
+From = "Body2D.Velocity"
+
+[[AnimationBlueprint.Values]]
+Name = "Way"
+Kind = "Direction"
+From = "Body2D.Velocity"
+
+[[AnimationBlueprint.Values]]
+Name = "Attack"
+Kind = "Trigger"
+
+[[AnimationBlueprint.Nodes]]
+Id = "Moves"
+Value = { Type = "StateMachineNode", Name = "Moves" }
+
+[[AnimationBlueprint.Nodes]]
+Id = "Result"
+Place = [680.0, 0.0]
+Value = { Type = "ResultNode" }
+
+[[AnimationBlueprint.Nodes]]
+Id = "Entry"
+Inside = "Moves"
+Value = { Type = "EntryNode" }
+
+[[AnimationBlueprint.Nodes]]
+Id = "Turn"
+Place = [320.0, 0.0]
+Value = { Type = "SetDirectionNode", Direction = "Way" }
+
+[[AnimationBlueprint.Nodes]]
+Id = "Idle"
+Place = [260.0, 0.0]
+Inside = "Moves"
+Value = { Type = "StateNode", Name = "Idle" }
+
+[[AnimationBlueprint.Nodes]]
+Id = "IdlePlay"
+Inside = "Idle"
+Value = { Type = "PlayNode", Sequence = "Idle" }
+
+[[AnimationBlueprint.Nodes]]
+Id = "IdleResult"
+Place = [320.0, 0.0]
+Inside = "Idle"
+Value = { Type = "ResultNode" }
+
+[[AnimationBlueprint.Nodes]]
+Id = "Walk"
+Place = [620.0, 0.0]
+Inside = "Moves"
+Value = { Type = "StateNode", Name = "Walk" }
+
+[[AnimationBlueprint.Nodes]]
+Id = "WalkPlay"
+Inside = "Walk"
+Value = { Type = "PlayNode", Sequence = "Walk" }
+
+[[AnimationBlueprint.Nodes]]
+Id = "WalkResult"
+Place = [320.0, 0.0]
+Inside = "Walk"
+Value = { Type = "ResultNode" }
+
+[[AnimationBlueprint.Nodes]]
+Id = "Attack"
+Place = [440.0, 220.0]
+Inside = "Moves"
+Value = { Type = "StateNode", Name = "Attack" }
+
+[[AnimationBlueprint.Nodes]]
+Id = "AttackPlay"
+Inside = "Attack"
+Value = { Type = "PlayNode", Sequence = "Attack" }
+
+[[AnimationBlueprint.Nodes]]
+Id = "AttackResult"
+Place = [320.0, 0.0]
+Inside = "Attack"
+Value = { Type = "ResultNode" }
+
+[[AnimationBlueprint.Links]]
+Id = "MovesToTurn"
+From = "Moves"
+Out = "Animation"
+To = "Turn"
+In = "Animation"
+
+[[AnimationBlueprint.Links]]
+Id = "TurnToResult"
+From = "Turn"
+Out = "Animation"
+To = "Result"
+In = "Animation"
+
+[[AnimationBlueprint.Links]]
+Id = "IdlePlayToResult"
+From = "IdlePlay"
+Out = "Animation"
+To = "IdleResult"
+In = "Animation"
+
+[[AnimationBlueprint.Links]]
+Id = "WalkPlayToResult"
+From = "WalkPlay"
+Out = "Animation"
+To = "WalkResult"
+In = "Animation"
+
+[[AnimationBlueprint.Links]]
+Id = "AttackPlayToResult"
+From = "AttackPlay"
+Out = "Animation"
+To = "AttackResult"
+In = "Animation"
+
+[[AnimationBlueprint.Links]]
+Id = "EntryToIdle"
+From = "Entry"
+To = "Idle"
+
+[[AnimationBlueprint.Links]]
+Id = "IdleToWalk"
+From = "Idle"
+To = "Walk"
+Rules = [
+    { Type = "ValueCondition", Name = "Speed", Is = "More", With = "5" },
+]
+
+[[AnimationBlueprint.Links]]
+Id = "WalkToIdle"
+From = "Walk"
+To = "Idle"
+Rules = [
+    { Type = "ValueCondition", Name = "Speed", Is = "AtMost", With = "5" },
+]
+
+[[AnimationBlueprint.Links]]
+Id = "IdleToAttack"
+From = "Idle"
+To = "Attack"
+Rules = [
+    { Type = "ValueCondition", Name = "Attack" },
+]
+
+[[AnimationBlueprint.Links]]
+Id = "WalkToAttack"
+From = "Walk"
+To = "Attack"
+Rules = [
+    { Type = "ValueCondition", Name = "Attack" },
+]
+
+[[AnimationBlueprint.Links]]
+Id = "AttackToIdle"
+From = "Attack"
+To = "Idle"
+bAtEnd = true

@@ -235,7 +235,9 @@ TResult<FCommandResult> MWorldCommandRunner::WriteValue(MEntity Entity, const MC
     const FPropertyInfo& Property = *Target->Property;
     Entity.MarkChanged();
     const FString Old = FPropertyCommands::Write(*Target);
-    const TResult<FString> Text = GetValueText(*Entity.GetWorld(), Property, Arguments.GetArgument("value"));
+    const TResult<FString> Value = FPropertyCommands::ReadWords(*Context.Assets, Property, Arguments.GetArgument("value"));
+    ENGINE_RETURN_IF_ERROR(Value);
+    const TResult<FString> Text = GetValueText(*Entity.GetWorld(), Property, *Value);
     ENGINE_RETURN_IF_ERROR(Text);
     ENGINE_RETURN_IF_ERROR(FPropertyCommands::Set(*Target, Path, *Text));
     MComponentRegistry::ValidateBehaviors(Entity);

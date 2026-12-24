@@ -6,7 +6,24 @@
 bool FValueCondition::IsTrue(const FConditionRun& Run) const
 {
     const FNamedValue* const Value = Run.FindValue(Name);
-    return Value != nullptr && FEntityProperties::Compare(Value->ToText(), Is, With);
+    if (Value == nullptr)
+    {
+        return false;
+    }
+    if (Value->Kind == EValueKind::Trigger && Value->IsOn() && Run.UsedTriggers != nullptr)
+    {
+        Run.UsedTriggers->Add(static_cast<int32>(Value - Run.Values.GetData()));
+    }
+
+    // Most rules compare numbers, in every step, so these need no text
+    if (Value->Kind == EValueKind::Number)
+    {
+        if (const TOptional<float> Than = With.ToFloat(); Than.IsSet())
+        {
+            return FEntityProperties::Compare(Value->Number.X, Is, *Than);
+        }
+    }
+    return FEntityProperties::Compare(Value->ToText(), Is, With);
 }
 
 FString FValueCondition::GetText() const
@@ -23,6 +40,14 @@ FString FValueCondition::GetNow(const FConditionRun& Run) const
 FString FValueCondition::FindProblem() const
 {
     return Name.IsEmpty() ? "has a condition without a value to look at" : FString();
+}
+
+void FValueCondition::AddValueNames(TArray<FString>& Out) const
+{
+    if (!Name.IsEmpty())
+    {
+        Out.Add(Name);
+    }
 }
 
 bool FPropertyCondition::IsTrue(const FConditionRun& Run) const
@@ -102,6 +127,11 @@ FString FAllCondition::FindProblem() const
     return Conditions.IsEmpty() ? "has an All Of without conditions" : FConditions::FindProblem(Conditions);
 }
 
+void FAllCondition::AddValueNames(TArray<FString>& Out) const
+{
+    FConditions::AddValueNames(Conditions, Out);
+}
+
 bool FAnyCondition::IsTrue(const FConditionRun& Run) const
 {
     return Conditions.ContainsByPredicate([&Run](const TAnyOf<FCondition>& Condition)
@@ -125,6 +155,11 @@ FString FAnyCondition::FindProblem() const
     return Conditions.IsEmpty() ? "has an Any Of without conditions, which never holds" : FConditions::FindProblem(Conditions);
 }
 
+void FAnyCondition::AddValueNames(TArray<FString>& Out) const
+{
+    FConditions::AddValueNames(Conditions, Out);
+}
+
 bool FNotCondition::IsTrue(const FConditionRun& Run) const
 {
     return Condition.IsSet() && !Condition.Get()->IsTrue(Run);
@@ -143,4 +178,12 @@ FString FNotCondition::GetNow(const FConditionRun& Run) const
 FString FNotCondition::FindProblem() const
 {
     return Condition.IsSet() ? Condition.Get()->FindProblem() : FString("has a Not without a condition");
+}
+
+void FNotCondition::AddValueNames(TArray<FString>& Out) const
+{
+    if (Condition.IsSet())
+    {
+        Condition.Get()->AddValueNames(Out);
+    }
 }

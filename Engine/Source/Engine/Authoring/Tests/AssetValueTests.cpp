@@ -69,6 +69,15 @@ TEST_CASE("Commands add to a list of a data asset, change what is in it, and tak
     CHECK(All->Table->Rows[0][0] == "Title");
 }
 
+TEST_CASE("A command takes a text without quotation marks")
+{
+    FRouteProject Route;
+    (void)Route.Run("asset.set Route --path=Title --value=The long way");
+    CHECK(Route.Run("asset.show Route --path=Title") == "\"The long way\"");
+    (void)Route.Run("asset.set Route --path=Title --value='Home'");
+    CHECK(Route.Run("asset.show Route --path=Title") == "\"Home\"");
+}
+
 TEST_CASE("A command that cannot change an asset says why and changes nothing")
 {
     FRouteProject Route;

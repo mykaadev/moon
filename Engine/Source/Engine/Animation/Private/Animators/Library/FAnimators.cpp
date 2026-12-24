@@ -5,6 +5,10 @@
 #include "AnimationSets/MAnimationSets.h"
 #include "Animators/Components/AnimatorComponents.h"
 #include "Animators/MAnimators.h"
+#include "Blueprints/Library/FAnimationPrograms.h"
+#include "Blueprints/Library/FBlueprintStates.h"
+#include "Blueprints/MAnimationBlueprints.h"
+#include "Blueprints/MAnimationRun.h"
 #include "Components/Data/Components.h"
 #include "World/FScenePlane.h"
 #include "World/MWorld.h"
@@ -35,6 +39,142 @@ bool FAnimators::Restart(MEntity Entity, FStringView Sequence, float Speed)
 
     Entity.FindOrAddComponent<FAnimatorStateComponent>().bRestart = true;
     return true;
+}
+
+FNamedValue* FAnimators::FindValue(MEntity Entity, FStringView Name, EValueKind Kind)
+{
+    FBlueprintStateComponent* const State = FBlueprintStates::FindOrMake(Entity);
+    int32 Place = IndexNone;
+    FNamedValue* const Value = State != nullptr ? FBlueprintStates::FindValue(*State, Name, Place) : nullptr;
+    return Value != nullptr && Value->Kind == Kind ? Value : nullptr;
+}
+
+bool FAnimators::SetNumber(MEntity Entity, FStringView Name, float Value)
+{
+    FNamedValue* const Found = FindValue(Entity, Name, EValueKind::Number);
+    if (Found != nullptr)
+    {
+        Found->Number.X = Value;
+    }
+    return Found != nullptr;
+}
+
+bool FAnimators::SetFlag(MEntity Entity, FStringView Name, bool bValue)
+{
+    FNamedValue* const Found = FindValue(Entity, Name, EValueKind::Flag);
+    if (Found != nullptr)
+    {
+        Found->Number.X = bValue ? 1.0f : 0.0f;
+    }
+    return Found != nullptr;
+}
+
+bool FAnimators::SetText(MEntity Entity, FStringView Name, FStringView Value)
+{
+    FNamedValue* const Found = FindValue(Entity, Name, EValueKind::Text);
+    if (Found != nullptr && Found->Text != Value)
+    {
+        Found->Text = FString(Value);
+    }
+    return Found != nullptr;
+}
+
+bool FAnimators::SetDirection(MEntity Entity, FStringView Name, FVector2 Value)
+{
+    FNamedValue* const Found = FindValue(Entity, Name, EValueKind::Direction);
+    if (Found != nullptr)
+    {
+        Found->Number = Value;
+    }
+    return Found != nullptr;
+}
+
+TResult<void> FAnimators::SetValue(MEntity Entity, FStringView Name, FStringView Text)
+{
+    FBlueprintStateComponent* const State = FBlueprintStates::FindOrMake(Entity);
+    if (State == nullptr)
+    {
+        return MakeError("'{}' has no Animator with a blueprint.", Entity.GetName());
+    }
+    int32 Place = IndexNone;
+    FNamedValue* const Value = FBlueprintStates::FindValue(*State, Name, Place);
+    if (Value == nullptr)
+    {
+        return MakeError("The blueprint of '{}' has no value called {}.", Entity.GetName(), Name);
+    }
+    ENGINE_RETURN_IF_ERROR(Value->Read(Text));
+    FBlueprintStates::Hold(*State, Place);
+    return {};
+}
+
+bool FAnimators::Fire(MEntity Entity, FStringView Name)
+{
+    FBlueprintStateComponent* const State = FBlueprintStates::FindOrMake(Entity);
+    int32 Place = IndexNone;
+    FNamedValue* const Value = State != nullptr ? FBlueprintStates::FindValue(*State, Name, Place) : nullptr;
+    if (Value == nullptr || Value->Kind != EValueKind::Trigger)
+    {
+        return false;
+    }
+    Value->Number.X = 1.0f;
+    FBlueprintStates::Hold(*State, Place);
+    return true;
+}
+
+bool FAnimators::Go(MEntity Entity, FStringView State)
+{
+    FBlueprintStateComponent* const Blueprint = FBlueprintStates::FindOrMake(Entity);
+    const int32 Place = Blueprint != nullptr ? FAnimationPrograms::FindState(*Blueprint->Program, State) : IndexNone;
+    if (Place == IndexNone)
+    {
+        return false;
+    }
+    FBlueprintStates::Go(*Blueprint, Place);
+    return true;
+}
+
+bool FAnimators::IsIn(MEntity Entity, FStringView State)
+{
+    return GetStates(Entity).Contains(FString(State));
+}
+
+TArray<FString> FAnimators::GetStates(MEntity Entity)
+{
+    const FBlueprintStateComponent* const State = Entity.FindComponent<FBlueprintStateComponent>();
+    return State != nullptr && State->Program.IsValid() ? FBlueprintStates::GetStates(*State) : TArray<FString>();
+}
+
+TArray<FNamedValue> FAnimators::GetValues(MEntity Entity)
+{
+    const FBlueprintStateComponent* const State = Entity.FindComponent<FBlueprintStateComponent>();
+    TArray<FNamedValue> Values;
+    for (int32 Index = FBlueprintStateComponent::FirstValue; State != nullptr && Index < State->Values.Num(); ++Index)
+    {
+        Values.Add(State->Values[Index]);
+    }
+    return Values;
+}
+
+TArray<FString> FAnimators::Explain(MEntity Entity)
+{
+    const FBlueprintStateComponent* const State = Entity.FindComponent<FBlueprintStateComponent>();
+    return State != nullptr && State->Program.IsValid() ? FBlueprintStates::Explain(*State, Entity) : TArray<FString>();
+}
+
+FAnimatorSave FAnimators::Save(MEntity Entity)
+{
+    const FBlueprintStateComponent* const State = Entity.FindComponent<FBlueprintStateComponent>();
+    return State != nullptr && State->Program.IsValid() ? FBlueprintStates::Save(*State) : FAnimatorSave();
+}
+
+bool FAnimators::Restore(MEntity Entity, const FAnimatorSave& Saved)
+{
+    FBlueprintStateComponent* const State = FBlueprintStates::FindOrMake(Entity);
+    if (State != nullptr)
+    {
+        FBlueprintStates::Restore(*State, Saved);
+    }
+    return State != nullptr;
 }
 
 void FAnimators::Face(MEntity Entity, FVector2 Facing)
@@ -114,18 +254,55 @@ bool FAnimators::ShowAt(MEntity Entity, float Seconds, MAnimationSets& Sets, FSp
     {
         Animator = Entity.GetParent().FindComponent<FAnimatorComponent>();
     }
-    const FAnimationSet* const Set = Animator != nullptr ? Sets.FindSet(Animator->Set) : nullptr;
+    if (Animator == nullptr)
+    {
+        return false;
+    }
+    FAssetId SetId = Animator->Set;
+    FString Name = Animator->Sequence;
+    FVector2 Facing = Animator->Facing;
+    float Speed = Animator->bPlaying ? Animator->Speed : 0.0f;
+    TOptional<bool> Loops;
+    if (Animator->Blueprint.IsValid())
+    {
+        // The blueprint as it is at its start says what plays
+        MAnimationBlueprints* const Blueprints = Entity.GetWorld()->FindSubsystem<MAnimationBlueprints>();
+        const TSharedPtr<const FAnimationProgram> Program = Blueprints != nullptr ? Blueprints->Find(Animator->Blueprint, Entity.GetWorld()->GetComponentTypes()) : nullptr;
+        SetId = Program.IsValid() && !SetId.IsValid() ? Program->Source.Set : SetId;
+        const FAnimationSet* const Whole = Program.IsValid() ? Sets.FindSet(SetId) : nullptr;
+        if (Whole == nullptr)
+        {
+            return false;
+        }
+        FBlueprintStateComponent State;
+        FBlueprintStates::Begin(State, Program);
+        FAnimationNotifyRun Where;
+        Where.Entity = Entity;
+        TArray<FNotifyCall> Calls;
+        TArray<FAnimatorTold> Told;
+        MAnimationRun(State, *Whole, Sets, Where, 0, Calls, Told).Step(0.0f);
+        const FAnimationMemory* const Shown = State.Shown.Play != IndexNone ? &State.Memories[State.Shown.Play] : nullptr;
+        if (Shown == nullptr || !Shown->bPlays)
+        {
+            return false;
+        }
+        Name = Shown->Play.Sequence;
+        Facing = State.Shown.Facing.IsSet() ? *State.Shown.Facing : Facing;
+        Speed = Speed * Shown->Speed;
+        Loops = Shown->Play.bLoop;
+    }
+    const FAnimationSet* const Set = Sets.FindSet(SetId);
     const FAnimationSequence* const Sequence = Set == nullptr || Set->Sequences.IsEmpty() ? nullptr
-        : Animator->Sequence.IsEmpty()                                                    ? &Set->Sequences[0]
-                                                                                          : FAnimationSets::FindSequence(*Set, Animator->Sequence);
+        : Name.IsEmpty()                                                                  ? &Set->Sequences[0]
+                                                                                          : FAnimationSets::FindSequence(*Set, Name);
     if (Sequence == nullptr)
     {
         return false;
     }
     const float Length = Sets.GetLength(*Sequence);
-    const float Rounds = Length > 0.0f && Animator->bPlaying ? Seconds * Animator->Speed / Length : 0.0f;
-    const float Share = Sequence->bLoop ? Rounds - FMath::Floor(Rounds) : FMath::Clamp(Rounds, 0.0f, 1.0f);
-    const int32 Direction = FAnimationSets::FindDirection(*Sequence, Animator->Facing, 0);
+    const float Rounds = Length > 0.0f ? Seconds * Speed / Length : 0.0f;
+    const float Share = (Loops.IsSet() ? *Loops : Sequence->bLoop) ? Rounds - FMath::Floor(Rounds) : FMath::Clamp(Rounds, 0.0f, 1.0f);
+    const int32 Direction = FAnimationSets::FindDirection(*Sequence, Facing, 0);
     const FSequencePicture* const Picture = MAnimators::ShowLayer(*Animator, *Set, *Sequence, Layer != nullptr ? FStringView(Layer->Layer) : FStringView(), Direction, Share, Sets, Sprite);
 
     // A layer lies over those before it, counted from the sprite of the Animator
