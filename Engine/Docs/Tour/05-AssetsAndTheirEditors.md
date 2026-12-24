@@ -24,7 +24,7 @@ The engine gives each content file an id and a type, loads it, and reloads it wh
 
 ## Finding the assets
 
-<!-- stop {"id": "rescan", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp", "from": "TResult<void> MAssetRegistry::ScanFolder(", "to": null, "mark": ["ListFiles(Directory", "IsAssetPath", "AssetTypes.FindDesc", "Entries.Add"], "checked": "9246072493ac"} -->
+<!-- stop {"id": "rescan", "file": "Engine/Source/Engine/Assets/Private/Assets/MAssetRegistry.cpp", "from": "TResult<void> MAssetRegistry::ScanFolder(", "to": null, "mark": ["ListFiles(Directory", "IsAssetPath", "AssetTypes.FindDesc", "Entries.Add"], "checked": "203a73ffe84e"} -->
 
 Each asset is one .asset file: a head with its id and type, then its data. Worker threads read many heads at the same time, and a head whose file did not change is not read again. The id is in the file, so you can move or rename a file and nothing loses it. Two files with the same id are an error.
 
@@ -34,7 +34,7 @@ This function runs for the Content folder of the project, then for the one of ea
 
 ## The asset types
 
-<!-- stop {"id": "asset-type", "file": "Engine/Source/Engine/Assets/Public/Assets/AssetsTypes.h", "from": "struct FAssetTypeDesc final", "to": "int32 Order", "mark": ["FName Name", "Extensions"], "checked": "0917e1eed1bd"} -->
+<!-- stop {"id": "asset-type", "file": "Engine/Source/Engine/Assets/Public/Assets/AssetsTypes.h", "from": "struct FAssetTypeDesc final", "to": "int32 Order", "mark": ["FName Name", "Extensions"], "checked": "0228ff027faf"} -->
 
 A type of asset is a desc: its name in asset heads, the extensions of the files it imports, how tools show it, and the text of a new one. The module that loads a type registers it, so the engine has no fixed list of types.
 

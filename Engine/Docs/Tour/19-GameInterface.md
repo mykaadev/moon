@@ -50,9 +50,9 @@ After the world is drawn, the game draws its interface over it. It makes a new l
 
 ## One drawing of a screen
 
-<!-- stop {"id": "hud-draw", "file": "Engine/Source/Engine/GameUI/Private/GameUI/MWidgetScreen.cpp", "from": "void MWidgetScreen::Draw(", "to": null, "mark": ["FWidgetPaths::AddValues", "Arrange(", "FindButton", "DrawWidgets"], "checked": "409934cc4a39"} -->
+<!-- stop {"id": "hud-draw", "file": "Engine/Source/Engine/GameUI/Private/GameUI/MWidgetScreen.cpp", "from": "void MWidgetScreen::Draw(", "to": null, "mark": ["FWidgetPaths::AddValues", "Arrange(", "FindButton", "DrawWidgets"], "checked": "1d5207c7ee3a"} -->
 
-A screen does all its work each time it is drawn. It takes the values that widgets read directly from components, such as Health.Current, and the values of the game win over them. Then it computes where each widget is.
+A screen does all its work each time it is drawn. It takes the values that widgets read directly from components, such as Health.Current, and the values of the game win over them. Texts are put into the language of the player before their size is measured, because another language needs another width. Then it computes where each widget is.
 
 With the places known, it handles the mouse: moving onto a button focuses it, and a click chooses it. Because this happens before the drawing, the button has its focus colors in the same frame. For keys and gamepads the game calls MoveFocus from its own actions.
 
@@ -70,7 +70,7 @@ If its widgets or its styles are in the list, it reads the files again. So you m
 
 ## Layout in one pass
 
-<!-- stop {"id": "hud-layout", "file": "Engine/Source/Engine/GameUI/Private/GameUI/Library/FWidgetLayout.cpp", "from": "TArray<FWidgetRect> FWidgetLayout::Arrange(", "to": null, "mark": ["Rects[Node.ParentIndex]", "MeasureText(Rects", "Rect.Position *= Scale"], "checked": "51cfb884e4b1"} -->
+<!-- stop {"id": "hud-layout", "file": "Engine/Source/Engine/GameUI/Private/GameUI/Library/FWidgetLayout.cpp", "from": "TArray<FWidgetRect> FWidgetLayout::Arrange(", "to": null, "mark": ["Rects[Node.ParentIndex]", "MeasureText(Rects", "Rect.Position *= Scale"], "checked": "f17b403c20eb"} -->
 
 A widget sits at an anchor of its parent, such as the top right corner, with an offset inward. In the file a parent is always before its children, so one walk through the list is enough: the box of the parent is known when a child asks for it.
 
@@ -80,7 +80,7 @@ The layout uses the units of the screen, which is 720 units high if the file doe
 
 ## Drawing a widget
 
-<!-- stop {"id": "hud-widget", "file": "Engine/Source/Engine/GameUI/Private/GameUI/UI/SWidgetScreen.cpp", "from": "void SWidgetScreen::DrawWidget(", "to": null, "mark": ["Canvas.FillRect", "Widget->OnDraw", "DrawText("], "checked": "f295d46f8206"} -->
+<!-- stop {"id": "hud-widget", "file": "Engine/Source/Engine/GameUI/Private/GameUI/UI/SWidgetScreen.cpp", "from": "void SWidgetScreen::DrawWidget(", "to": null, "mark": ["Canvas.FillRect", "Widget->OnDraw", "DrawText("], "checked": "47838b7efbda"} -->
 
 The widgets that show are drawn in the order of the file, so a later one is on top. Each draws its background, and then what its type asks for. There are few types, and each is only some rectangles, an image or a text. For everything else there is Custom, which calls a class of the game.
 
@@ -102,7 +102,7 @@ The game and the tools share one mouse. Behind the panels, the canvas sees it on
 
 ## A widget of your own
 
-<!-- stop {"id": "hud-own", "file": "Engine/Source/Engine/GameUI/Public/GameUI/MWidget.h", "from": "class MWidget", "to": null, "mark": ["virtual void OnDraw", "virtual void AddNames"], "checked": "6d8846a48720"} -->
+<!-- stop {"id": "hud-own", "file": "Engine/Source/Engine/GameUI/Public/GameUI/MWidget.h", "from": "class MWidget", "to": null, "mark": ["virtual void OnDraw", "virtual void AddNames"], "checked": "cbe7f8232036"} -->
 
 For a shape that the ready widgets cannot make, such as a dial, derive a class from MWidget in a header and draw in OnDraw. You get the canvas, the box where the layout put you, the values of the game, the localization, which gives words in the language of the player, and the scale: multiply sizes in units of the screen by it.
 
