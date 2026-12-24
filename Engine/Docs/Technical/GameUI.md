@@ -47,6 +47,8 @@ Write the name of a component and one of its properties. No code is necessary:
 
 The first entity with the component gives the value. For other values, use a name such as `Score` and give it in code, as in step 4.
 
+If players read the words of an `FString` property, mark it with `Localized("Items.Names")`. The widget then shows them in the language of the player.
+
 ### 3. Load the screen
 
 Add a property to a component or to the settings of your game, and select the file in the editor:

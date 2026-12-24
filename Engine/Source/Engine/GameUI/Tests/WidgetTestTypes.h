@@ -26,3 +26,13 @@ struct FTestHealthComponent final
     MPROPERTY(EditAnywhere)
     bool bHurt = true;
 };
+
+// A component whose name players read
+struct FTestShopComponent final
+{
+    MPROPERTY(EditAnywhere, Localized("Shops"))
+    FString Title = "Bakery";
+
+    MPROPERTY(EditAnywhere)
+    FString Code = "B1";
+};

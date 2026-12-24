@@ -19,7 +19,7 @@ public: // Functions
     /** The path that Binding names; unset when it names no component, an error when it does not fit */
     [[nodiscard]] static TResult<TOptional<FWidgetPath>> Parse(const FWidgetBindingName& Binding, const MComponentRegistry& Types);
 
-    /** Adds what each of Paths reads in World to Bindings, except what Bindings has already */
+    /** Adds what each of Paths reads in World to Bindings, except what Bindings has already; words marked Localized go to its LocalizedTexts */
     static void AddValues(TArray<FWidgetPath>& Paths, MWorld& World, FWidgetBindings& Bindings);
 
 private:
@@ -31,6 +31,9 @@ private:
 
     /** Checks that a property of the type of Source can stand for Type */
     [[nodiscard]] static TResult<void> CheckType(const FWidgetSource& Source, EWidgetBinding Type, FStringView Name);
+
+    /** Adds the text that Path reads at Value to Bindings, as one to translate when its property is marked Localized */
+    static void AddText(const FWidgetPath& Path, const void* Value, FWidgetBindings& Bindings);
 
     /** The property's value in World, from the first entity that has the component; null for none */
     [[nodiscard]] static const void* FindValue(FWidgetSource& Source, MWorld& World);

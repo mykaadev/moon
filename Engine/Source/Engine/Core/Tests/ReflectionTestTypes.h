@@ -84,3 +84,16 @@ struct FReflectedBranches final
     int32 Other = 0;
 #endif
 };
+
+// A type with words for players
+struct FReflectedWords final
+{
+    MPROPERTY(EditAnywhere, Localized("Items.Names"))
+    FString Title;
+
+    MPROPERTY(Localized("Items.Lines"))
+    TArray<FString> Lines;
+
+    MPROPERTY(EditAnywhere)
+    FString Code;
+};

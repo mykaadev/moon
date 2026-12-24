@@ -56,6 +56,9 @@ public: // Variables
     /** The name of the sibling asset id that holds the mesh this part name belongs to */
     FString MeshPartOf;
 
+    /** For words that players read: their category in the language files, such as "Items.Names"; empty for all other text */
+    FString LocalizedCategory;
+
     /** The index of the sibling bool or enum its edit condition reads; IndexNone for always */
     int32 ConditionProperty = IndexNone;
 

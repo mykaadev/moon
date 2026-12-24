@@ -168,3 +168,42 @@ TEST_CASE("Properties follow the #if branches of their header")
     REQUIRE(Branches.Properties.Num() == 1);
     CHECK(Branches.Properties[0].Name == "Kept");
 }
+
+TEST_CASE("Localized gives a text and the texts of a list their category")
+{
+    const TArray<FPropertyInfo>& Words = FReflection::GetStruct<FReflectedWords>().Properties;
+    CHECK(Words[0].LocalizedCategory == "Items.Names");
+    CHECK(Words[1].LocalizedCategory == "Items.Lines");
+    CHECK(Words[1].List->Element.LocalizedCategory == "Items.Lines");
+    CHECK(Words[2].LocalizedCategory.IsEmpty());
+}
+
+TEST_CASE("Localized on something without words for players is a mistake")
+{
+    FPropertyInfo Property = FReflection::GetStruct<FReflectedWords>().Properties[0];
+    CHECK(FReflection::FindSpecifierMistake(Property).IsEmpty());
+    for (const char* const Wrong : {"Items.", ".Items", "Items..Names", "Items Names", "Items#1"})
+    {
+        Property.LocalizedCategory = Wrong;
+        CHECK(FReflection::FindSpecifierMistake(Property).Contains("such as Items.Names"));
+    }
+    Property.LocalizedCategory = "Items";
+    CHECK(FReflection::FindSpecifierMistake(Property).IsEmpty());
+    Property.bSetting = true;
+    CHECK(FReflection::FindSpecifierMistake(Property).Contains("Setting"));
+
+    // A number, and a list of numbers
+    FPropertyInfo Radius = *FReflection::GetStruct<FReflectedShaped>().Properties.FindByPredicate([](const FPropertyInfo& Each)
+    {
+        return Each.Name == "Radius";
+    });
+    FPropertyInfo Steps = *FReflection::GetStruct<FReflectedShaped>().Properties.FindByPredicate([](const FPropertyInfo& Each)
+    {
+        return Each.Name == "Steps";
+    });
+    CHECK(FReflection::FindSpecifierMistake(Radius).IsEmpty());
+    Radius.LocalizedCategory = "Items";
+    Steps.LocalizedCategory = "Items";
+    CHECK(FReflection::FindSpecifierMistake(Radius).Contains("FString"));
+    CHECK(FReflection::FindSpecifierMistake(Steps).Contains("FString"));
+}

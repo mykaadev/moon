@@ -1,5 +1,6 @@
 #include "Reflection/Library/FReflection.h"
 
+#include "Strings/FTextLiteral.h"
 #include "Strings/Library/FChar.h"
 
 FString FReflection::MakePropertyDisplayName(FStringView Name, bool bIsBool)
@@ -268,6 +269,10 @@ void FReflection::ApplySpecifier(FMemberList& List, FPropertyInfo& Property, con
     case EPropertySpecifier::MeshPartOf:
         Property.MeshPartOf = Text;
         break;
+    case EPropertySpecifier::Localized:
+        ENGINE_CHECKF(!Text.IsEmpty(), "Localized on {}.{} has no category. Write one, such as Localized(\"Items.Names\").", List.Info.Name, Property.Name);
+        Property.LocalizedCategory = Text;
+        break;
     case EPropertySpecifier::ClampMin:
         Property.ClampMin = Specifier.Number;
         break;
@@ -277,12 +282,37 @@ void FReflection::ApplySpecifier(FMemberList& List, FPropertyInfo& Property, con
     }
 }
 
+FString FReflection::FindSpecifierMistake(const FPropertyInfo& Property)
+{
+    if (Property.LocalizedCategory.IsEmpty())
+    {
+        return {};
+    }
+    const EPropertyType Held = Property.List != nullptr ? Property.List->Element.Type : Property.Type;
+    if (Held != EPropertyType::String)
+    {
+        return FString::Format("Localized is for an FString or a TArray<FString>, not for the type {}.", GetTypeName(Held));
+    }
+    if (Property.bSetting)
+    {
+        return FString("Localized does not go with Setting: a setting holds a choice, and no words for players.");
+    }
+
+    // The category stands before the last dot of a key
+    if (!FTextLiteral::IsKey(FString::Format("{}.Name", Property.LocalizedCategory)))
+    {
+        return FString::Format("The category '{}' of Localized must be names with a dot between each, such as Items.Names.", Property.LocalizedCategory);
+    }
+    return {};
+}
+
 void FReflection::EndProperty(FMemberList& List, FPropertyInfo& Property)
 {
     if (Property.DisplayName.IsEmpty())
     {
         Property.DisplayName = MakePropertyDisplayName(Property.Name, Property.Type == EPropertyType::Bool);
     }
+    ENGINE_CHECKF(FindSpecifierMistake(Property).IsEmpty(), "{}.{}: {}", List.Info.Name, Property.Name, FindSpecifierMistake(Property));
     FListInfo* const ListInfo = List.LastList;
     if (ListInfo == nullptr)
     {
@@ -291,6 +321,7 @@ void FReflection::EndProperty(FMemberList& List, FPropertyInfo& Property)
     ListInfo->Element.Name = Property.Name;
     ListInfo->Element.DisplayName = Property.DisplayName;
     ListInfo->Element.Units = Property.Units;
+    ListInfo->Element.LocalizedCategory = Property.LocalizedCategory;
     ListInfo->Element.ClampMin = Property.ClampMin;
     ListInfo->Element.ClampMax = Property.ClampMax;
     ListInfo->Element.bEditable = Property.bEditable;

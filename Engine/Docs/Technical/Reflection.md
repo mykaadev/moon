@@ -258,10 +258,19 @@ A value of a kind is safer: a save writes the text back as it was. This also hel
 | `Units("cm")` | Numbers | The unit that the editor shows. It does not convert the value |
 | `AssetType(FAssetsAssetTypes::Texture)` | `FAssetId` | The type of asset that you can select |
 | `MeshPartOf("Mesh")` | `FString` | Offers the parts of the mesh that the property `Mesh` selects |
+| `Localized("Items.Names")` | `FString`, `TArray<FString>` | Players read the text, so languages can translate it. The name is its category in the language files |
 | `Setting` | Settings structs | The property is a setting. Refer to [Settings and Console](SettingsAndConsole.md) |
 | `ReadAtStart` | Settings | The setting is read one time, at the start |
 | `Cheat` | Settings | Shipping builds use the default of the setting |
 | `Preference` | Settings | The setting is a person's own choice. The editor saves it in the user file, not in the project |
+
+A property with `Localized` always holds the source text. A widget that shows the property asks for the translation. Your own code must ask for it, with the same category:
+
+```cpp
+const FString Title = Localization.GetText(FText::FromSource(Item.Title, "Items.Names"));
+```
+
+`Localization` is the `MLocalization` of the session. Refer to [GameUI](GameUI.md) for a widget that draws words.
 
 `MSTRUCT` takes only `DisplayName`, and `Category` and `Tooltip` for a type of a kind.
 

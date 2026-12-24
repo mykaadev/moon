@@ -30,8 +30,8 @@ struct FWidgetNode final
     MPROPERTY(EditAnywhere, Tooltip("The font and the colors, from the screen's style file"))
     FString Style;
 
-    /** Its text, where {Name} becomes the text bound to Name */
-    MPROPERTY(EditAnywhere, EditCondition("Type == Text | Button"), Tooltip("The words. {Score} becomes what the game gives as Score"))
+    /** Its text, where {Name} becomes the text bound to Name. Its category in the language files is the one of FWidgetTrees::GetCategory */
+    MPROPERTY(EditAnywhere, Localized("Widgets"), EditCondition("Type == Text | Button"), Tooltip("The words. {Score} becomes what the game gives as Score"))
     FString Text;
 
     /** Where its text sits across its box */

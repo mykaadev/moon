@@ -134,9 +134,9 @@ void FWidgetPaths::AddValues(TArray<FWidgetPath>& Paths, MWorld& World, FWidgetB
         switch (Path.Binding.Type)
         {
         case EWidgetBinding::Text:
-            if (!Bindings.Texts.Contains(Name))
+            if (!Bindings.Texts.Contains(Name) && !Bindings.LocalizedTexts.Contains(Name))
             {
-                Bindings.Texts.Add(Name, ReadText(Path.Value, Value));
+                AddText(Path, Value, Bindings);
             }
             break;
         case EWidgetBinding::Number:
@@ -164,6 +164,19 @@ void FWidgetPaths::AddValues(TArray<FWidgetPath>& Paths, MWorld& World, FWidgetB
         case EWidgetBinding::Point:
             break;
         }
+    }
+}
+
+void FWidgetPaths::AddText(const FWidgetPath& Path, const void* Value, FWidgetBindings& Bindings)
+{
+    const FPropertyInfo& Property = *Path.Value.Steps.Last();
+    if (Property.LocalizedCategory.IsEmpty())
+    {
+        Bindings.Texts.Add(Path.Binding.Name, ReadText(Path.Value, Value));
+    }
+    else
+    {
+        Bindings.LocalizedTexts.Add(Path.Binding.Name, FText::FromSource(*static_cast<const FString*>(Value), Property.LocalizedCategory));
     }
 }
 

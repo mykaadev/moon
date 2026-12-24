@@ -30,7 +30,7 @@ struct FSandboxItemPlace final
 struct FSandboxItem final
 {
     /** The name that the player sees */
-    MPROPERTY(EditAnywhere)
+    MPROPERTY(EditAnywhere, Localized("Items.Names"))
     FString Title;
 
     /** What it costs */
@@ -58,7 +58,7 @@ struct FSandboxItem final
     FSandboxItemPlace Place;
 
     /** Other names of it */
-    MPROPERTY(EditAnywhere)
+    MPROPERTY(EditAnywhere, Localized("Items.Names"))
     TArray<FString> OtherNames;
 
     /** What it does when it is used, each an effect of any type */

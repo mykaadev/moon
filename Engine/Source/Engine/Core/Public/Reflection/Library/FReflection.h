@@ -90,6 +90,9 @@ public: // Functions
     /** Copies to To each property that its type and the type of From have under one name and with one form */
     static void CopyShared(const FStructInfo& ToStruct, void* To, const FStructInfo& FromStruct, const void* From);
 
+    /** What is wrong with the specifiers of Property, a sentence; empty for nothing */
+    [[nodiscard]] static FString FindSpecifierMistake(const FPropertyInfo& Property);
+
     /** The property of Struct named Name, or null when it has none */
     [[nodiscard]] static const FPropertyInfo* FindProperty(const FStructInfo& Struct, FStringView Name);
 
