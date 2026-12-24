@@ -80,7 +80,7 @@ if (Crate.IsError())
 | `InputActions` | `.input` | The keys of your game |
 | `Widget` | `.widget` | A screen of game UI |
 | `Style` | `.style` | The fonts and colors of game UI |
-| `Language` | `.language` | The words of a game in one language |
+| `Language` | `.language` | The words of a game in one language. See [Localization](Localization.md) |
 | `Flipbook` | `.flipbook` | A sprite animation. See [2D Rendering](Rendering.md#play-an-animation) |
 | `TerrainSculpt` | made in the editor | What the brushes changed on a [terrain](Terrain.md) |
 | `Data` | `.toml` | Your own data |

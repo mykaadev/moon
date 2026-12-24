@@ -47,7 +47,7 @@ Write the name of a component and one of its properties. No code is necessary:
 
 The first entity with the component gives the value. For other values, use a name such as `Score` and give it in code, as in step 4.
 
-If players read the words of an `FString` property, mark it with `Localized("Items.Names")`. The widget then shows them in the language of the player.
+Languages can translate the words of texts and buttons, and of properties that you mark. Refer to [Localization](Localization.md).
 
 ### 3. Load the screen
 
@@ -323,7 +323,7 @@ The two points are corners, measured from the top left of the picture. `SUICanva
 | `Color` | empty | The color that replaces the color of the style |
 | `Follow` | empty | The point that the widget stays on |
 
-In the `[Widget]` section, `Styles` is the id of the style file. `Height` is the height of the screen in units, and its default is 720. All sizes are in these units, so a screen looks the same at each resolution.
+In the `[Widget]` section, `Styles` is the id of the style file. `Category` is the category of the words for translators, such as `Menu.Pause`. Empty is the name of the file. `Height` is the height of the screen in units, and its default is 720. All sizes are in these units, so a screen looks the same at each resolution.
 
 ### Style keys
 

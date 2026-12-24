@@ -90,6 +90,7 @@ These settings of the engine are made for the options of a game. Change them wit
 | `r.AntiAliasing`, `r.FastClouds` | Smooth edges, and simpler clouds for slower computers |
 | `audio.Volume` | The volume of all sounds, from `0` to `1` |
 | `audio.MusicVolume`, `audio.EffectsVolume`, `audio.UIVolume` | The volume of one type of sound |
+| `text.Language` | The language. See [Let the player pick a language](Localization.md#let-the-player-pick-a-language) |
 
 ```cpp
 void MMyGame::SetFullScreen(MApplication& Application, bool bFullScreen)
@@ -282,13 +283,15 @@ if (Settings.IsError())
 | `audio.Volume` | `1` | The volume of all sounds, from `0` to `1` |
 | `audio.MusicVolume`, `audio.EffectsVolume`, `audio.UIVolume` | `1` | The volume of one type of sound |
 | `assets.ReadCooked` | `true` | Read models from their cooked data when it is there. Read at the start |
+| `text.Language` | empty | The language that players see, such as `fr`. Empty is the language of the system. See [Localization](Localization.md#settings) |
+| `text.SourceLanguage` | `en` | The language that the texts of the project are written in |
 | `log.Level` | `Info` | The least important message in the log: `Verbose`, `Info`, `Warning` or `Error`. `-Verbose` sets `Verbose` |
 | `debug.Show` | empty | The debug drawing that is on, such as `colliders,contacts` |
 | `ui.Scale` | `1` | The size of the tool panels, from `0.5` to `3` |
 
 The colors of the tool panels are not settings: each person picks them under **Settings › Appearance › Colors**. See [Tool UI](ToolUI.md#colors).
 
-Each area is a settings struct of the module that owns it: `FWindowSettings`, `FRenderSettings`, `FTimeSettings`, `FAudioSettings`, `FAssetSettings`, `FLogSettings` and `FWorldDebugSettings`. The editor adds its own settings, which start with `editor.` and `keys.`.
+Each area is a settings struct of the module that owns it: `FWindowSettings`, `FRenderSettings`, `FTimeSettings`, `FAudioSettings`, `FAssetSettings`, `FTextSettings`, `FLogSettings` and `FWorldDebugSettings`. The editor adds its own settings, which start with `editor.` and `keys.`.
 
 ### Console commands
 

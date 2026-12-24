@@ -270,7 +270,7 @@ A property with `Localized` always holds the source text. A widget that shows th
 const FString Title = Localization.GetText(FText::FromSource(Item.Title, "Items.Names"));
 ```
 
-`Localization` is the `MLocalization` of the session. Refer to [GameUI](GameUI.md) for a widget that draws words.
+`Localization` is the `MLocalization` of the session. Refer to [Localization](Localization.md) for texts in code, and for how to translate them.
 
 `MSTRUCT` takes only `DisplayName`, and `Category` and `Tooltip` for a type of a kind.
 

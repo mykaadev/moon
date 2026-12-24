@@ -47,6 +47,7 @@ The guides are one course. You make a small game, and each guide adds one part t
 | [Assets](Technical/Assets.md) | images, sounds, models and other files |
 | [Input](Technical/Input.md) | keyboard, mouse and gamepad |
 | [Game UI](Technical/GameUI.md) | menus and the HUD |
+| [Localization](Technical/Localization.md) | the words of your game in other languages |
 | [Audio](Technical/Audio.md) | sounds and music |
 | [Save Games](Technical/SaveGames.md) | how to keep the progress of a player |
 | [Procedural Content](Technical/ProceduralContent.md) | noise, scatter, caves, rivers and structures that code makes from a seed |

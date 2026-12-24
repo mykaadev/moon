@@ -88,7 +88,7 @@ A key type of your own needs `operator==` and a `GetTypeHash()` function.
 
 ## Strings
 
-`FString` holds text in UTF-8.
+`FString` holds text in UTF-8. For words that players read, use `FText`: see [Localization](Localization.md#mark-a-text).
 
 ```cpp
 const FString Line = FString::Format("{} has {} points", Name, Score);
