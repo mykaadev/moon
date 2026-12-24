@@ -51,6 +51,9 @@ public: // Functions
     /** The link at Index */
     [[nodiscard]] FGraphLink& GetLink(int32 Index) const { return Kind.GetLink(GetElement(*Kind.Links, Index)); }
 
+    /** What the link at Index shows as an arrow */
+    [[nodiscard]] FGraphLinkDesc DescribeLink(int32 Index) const;
+
     /** The index of the link with the id Id, or IndexNone */
     [[nodiscard]] int32 FindLink(FStringView Id) const;
 

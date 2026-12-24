@@ -25,6 +25,7 @@ enum class EGraphEvent : uint8
     Move,        // Moved the parts Ids by Place
     Bend,        // Gave the link Id the points Bends
     Resize,      // Gave the comment Id the size Place
+    Drop,        // Let go of a drag at Place: From is its type, one of FGraphEditing::DropTypes, and Id is what it carries
     Menu,        // Right-clicked the part Id, or the canvas for an empty Id, at Place. From or To say which pin was under the mouse
 };
 
@@ -61,6 +62,9 @@ struct FGraphEditing final
 
     /** Draws the field of an input that no link ends at, Width pixels wide, at the cursor; may be null */
     TFunction<void(const struct FGraphNodeView& Node, const struct FGraphPinView& Pin, float Width)> DrawField{};
+
+    /** The types of drags that the graph takes */
+    TArray<FString> DropTypes;
 
     /** True when a person can only look */
     bool bReadOnly = false;

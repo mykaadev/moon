@@ -11,6 +11,7 @@
 #include "FileSystem/FileSystemTypes.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "GraphEditor/Library/FGraphEditor.h"
 #include "Graphs/MGraphKinds.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Platform/MProcess.h"
@@ -191,6 +192,10 @@ FAuthoringCommandContext MEditor::MakeAuthoringContext()
     Context.AssetHistory = &AssetHistory;
     Context.Types = &Application->GetComponentTypes();
     Context.GraphKinds = &Application->GetRegistries().GetRegistry<MGraphKinds>();
+    Context.CheckGraph = [this](const MGraph& Graph, TArray<FGraphProblem>& Out)
+    {
+        FGraphEditor::Check(*this, Graph, Out);
+    };
     Context.Prefabs = &Application->GetSubsystem<MPrefabLibrary>();
     Context.Meshes = &Application->GetSubsystem<MAssetLoader>();
     Context.ProjectFile = GetProjectFile();
@@ -206,6 +211,10 @@ FAuthoringCommandContext MEditor::MakeAuthoringContext()
     Context.OpenPrefab = [this](FStringView File)
     {
         return OpenPrefabDocument(File);
+    };
+    Context.OnSceneOpened = [this]()
+    {
+        ActivateDocument(0);
     };
     Context.GetShownWorld = [this]() -> MWorld&
     {

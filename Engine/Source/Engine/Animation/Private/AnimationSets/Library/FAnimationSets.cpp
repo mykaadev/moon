@@ -55,6 +55,17 @@ FStringView FAnimationSets::GetLayerKey(const FAnimationSet& Set, FStringView La
     return !Set.Layers.IsEmpty() && Set.Layers[0] == Layer ? FStringView() : Layer;
 }
 
+TArray<FString> FAnimationSets::GetLayerKeys(const FAnimationSet& Set)
+{
+    TArray<FString> Keys;
+    Keys.Add(FString());
+    for (int32 Index = 1; Index < Set.Layers.Num(); ++Index)
+    {
+        Keys.Add(Set.Layers[Index]);
+    }
+    return Keys;
+}
+
 float FAnimationSets::GetLength(const FFlipbook& Flipbook)
 {
     return static_cast<float>(FFlipbooks::GetStepCount(Flipbook)) / FMath::Max(Flipbook.FramesPerSecond, 0.001f);

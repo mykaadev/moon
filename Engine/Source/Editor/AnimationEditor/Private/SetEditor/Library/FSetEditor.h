@@ -58,9 +58,6 @@ public: // Functions
     /** The chosen notify as the file has it, or null */
     [[nodiscard]] static FSequenceNotify* FindOwnNotify(FSetEditorData& Data);
 
-    /** The names of the layers as pictures hold them, the first at the back: one empty name for a set without layers */
-    [[nodiscard]] static TArray<FString> GetLayerKeys(const FAnimationSet& Set);
-
     /** Adds a sequence named after Name, or with a number after it, and chooses it. With a valid Flipbook it shows that */
     static void AddSequence(FSetEditorData& Data, FStringView Name, FAssetId Flipbook = {});
 

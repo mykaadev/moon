@@ -30,7 +30,7 @@ struct MSTRUCT(DisplayName("Play"), Tooltip("Plays a sequence of the animation s
     float Speed = 1.0f;
 
     /** A value that the speed is multiplied with */
-    MPROPERTY(EditAnywhere, DisplayName("Speed Value"), Options("GraphValues"), Tooltip("A value of the blueprint that the speed is multiplied with. Empty for none"))
+    MPROPERTY(EditAnywhere, DisplayName("Speed Value"), Options("BlueprintNumbers"), Tooltip("A value of the blueprint that the speed is multiplied with. Empty for none"))
     FString SpeedValue;
 
     MPROPERTY(EditAnywhere)
@@ -48,7 +48,7 @@ struct MSTRUCT(DisplayName("Play"), Tooltip("Plays a sequence of the animation s
 struct MSTRUCT(DisplayName("Set Direction"), Tooltip("Turns the character to where a value points")) FSetDirectionNode final : public FAnimationNode
 {
     /** The value with the direction. While it has no length, the character looks where it did */
-    MPROPERTY(EditAnywhere, Options("GraphValues"), Tooltip("A direction of the blueprint. While it is 0, 0 the character looks where it did"))
+    MPROPERTY(EditAnywhere, Options("BlueprintDirections"), Tooltip("A direction of the blueprint. While it is 0, 0 the character looks where it did"))
     FString Direction;
 
     void Describe(FGraphNodeDesc& Out) const override;

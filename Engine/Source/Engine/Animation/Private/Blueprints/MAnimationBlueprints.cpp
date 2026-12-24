@@ -34,10 +34,13 @@ TSharedPtr<const FAnimationProgram> MAnimationBlueprints::Find(FAssetId Id, cons
     {
         return nullptr;
     }
-    if (const TSharedPtr<const FAnimationProgram>* const Found = Programs.Find(Id))
+    if (const FMade* const Found = Programs.Find(Id); Found != nullptr && (Found->bTypes || Types == nullptr))
     {
-        return *Found;
+        return Found->Program;
     }
     const FAnimationBlueprint* const Blueprint = Files->Find<FAnimationBlueprint>(Id);
-    return Programs.Add(Id, Blueprint != nullptr ? TSharedPtr<const FAnimationProgram>(FAnimationPrograms::Make(*Blueprint, Types)) : nullptr);
+    FMade Made;
+    Made.Program = Blueprint != nullptr ? TSharedPtr<const FAnimationProgram>(FAnimationPrograms::Make(*Blueprint, Types)) : nullptr;
+    Made.bTypes = Types != nullptr;
+    return Programs.Add(Id, MoveTemp(Made)).Program;
 }

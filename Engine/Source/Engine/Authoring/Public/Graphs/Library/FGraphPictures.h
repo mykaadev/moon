@@ -38,6 +38,19 @@ public: // Functions
     /** The points of Link in Picture, through its bends */
     [[nodiscard]] static TArray<FVector2> MakeLine(const FGraphPicture& Picture, const FGraphLinkView& Link);
 
+    /** The points of the arrow Link: straight from the edge of one box to that of the other, through its bends. Several arrows
+     * between two boxes lie beside each other, and one from a box to itself goes around above it */
+    [[nodiscard]] static TArray<FVector2> MakeArrow(const FGraphPicture& Picture, const FGraphLinkView& Link);
+
+    /** The middle of the text of the arrow Link: on it, or beside it when another arrow lies next to it */
+    [[nodiscard]] static FVector2 GetLabelPlace(const FGraphPicture& Picture, const FGraphLinkView& Link);
+
+    /** Where a line from Start, a point in the box Node, to Toward leaves the box */
+    [[nodiscard]] static FVector2 FindEdge(const FGraphNodeView& Node, FVector2 Start, FVector2 Toward);
+
+    /** The box without pins whose edge is at Point, where a person starts an arrow, or IndexNone */
+    [[nodiscard]] static int32 FindEdgeAt(const FGraphPicture& Picture, FVector2 Point);
+
     /** True for a link without bends whose end lies before its start, about as high. Its line goes below both boxes */
     [[nodiscard]] static bool GoesBack(const FGraphPicture& Picture, const FGraphLinkView& Link);
 
@@ -71,6 +84,9 @@ public: // Functions
     /** The side of the corner of a chosen comment, by which a person changes its size */
     static constexpr float CornerSize = 14.0f;
 
+    /** How wide the edge of a box without pins is, from which a person drags an arrow */
+    static constexpr float EdgeSize = 7.0f;
+
     /** The next larger zoom step than Zoom, or the next smaller one */
     [[nodiscard]] static float StepZoom(float Zoom, bool bLarger);
 
@@ -78,6 +94,12 @@ public: // Functions
     [[nodiscard]] static float FitZoom(FVector2 Size, FVector2 Room);
 
 private: // Functions
+    /** How far Point is from the line through Points */
+    [[nodiscard]] static float GetDistance(const TArray<FVector2>& Points, FVector2 Point);
+
+    /** How far the arrow Link lies beside the line between the middles of its boxes */
+    [[nodiscard]] static FVector2 GetArrowShift(const FGraphPicture& Picture, const FGraphLinkView& Link);
+
     /** The places that the line of Link passes, with its start and its end */
     [[nodiscard]] static TArray<FVector2> GetStops(const FGraphPicture& Picture, const FGraphLinkView& Link);
 

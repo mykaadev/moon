@@ -5,6 +5,19 @@
 #include "CoreMinimal.h"
 #include "World/MEntity.h"
 
+// An arrow out of a state that a blueprint is in
+struct FBlueprintWay final
+{
+    /** The names of the states that it joins, the one that it leaves in front */
+    FString Name;
+
+    /** What it waits for now; empty when it is ready */
+    FString Waits;
+
+    /** The state that it leads to, by its place in the program; IndexNone for a conduit */
+    int32 To = IndexNone;
+};
+
 // The state of the blueprint that runs on an entity: its values, its states, and how it is saved
 class FBlueprintStates final
 {
@@ -32,7 +45,10 @@ public: // Functions
     /** The names of the states that it is in, from the outside in */
     [[nodiscard]] static TArray<FString> GetStates(const FBlueprintStateComponent& State);
 
-    /** The arrows out of the states that it is in, each with what does not hold now */
+    /** The arrows out of the states that it is in */
+    [[nodiscard]] static TArray<FBlueprintWay> FindWays(const FBlueprintStateComponent& State, MEntity Entity);
+
+    /** The same as text, one line for each */
     [[nodiscard]] static TArray<FString> Explain(const FBlueprintStateComponent& State, MEntity Entity);
 
     /** Makes it be in the state at Place of the program, and in those that this one lies in, from the next step on */

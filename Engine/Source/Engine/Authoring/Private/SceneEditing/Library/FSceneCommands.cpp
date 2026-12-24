@@ -115,6 +115,10 @@ TResult<FCommandResult> FSceneCommands::New(
     MSceneDocument& Scene = Context.GetScene();
     ENGINE_RETURN_IF_ERROR(CheckDiscard(Scene, Arguments));
     Scene.New();
+    if (Context.OnSceneOpened)
+    {
+        Context.OnSceneOpened();
+    }
     return FCommandResult("Started a new scene.");
 }
 
@@ -127,6 +131,10 @@ TResult<FCommandResult> FSceneCommands::Open(
     ENGINE_RETURN_IF_ERROR(File);
     const TResult<int32> Opened = Scene.Open(*File);
     ENGINE_RETURN_IF_ERROR(Opened);
+    if (Context.OnSceneOpened)
+    {
+        Context.OnSceneOpened();
+    }
     return FCommandResult(FString::Format("Opened the scene {} ({} entities).", Scene.GetName(), *Opened));
 }
 

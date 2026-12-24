@@ -1,6 +1,5 @@
 #include "MAnimationTool.h"
 
-#include "AnimationSets/MAnimationSets.h"
 #include "Animators/Library/FAnimators.h"
 #include "Application/MApplication.h"
 #include "Assets/FAssetsAssetTypes.h"
@@ -14,14 +13,14 @@
 #include "Sheets/UI/SSheetDialog.h"
 
 MAnimationTool::MAnimationTool(MEditorContext& InEditor)
-    : MEditorTool(InEditor), Editor(InEditor), Sets(InEditor.GetApplication().GetSubsystem<MAnimationSets>())
+    : MEditorTool(InEditor), Editor(InEditor)
 {
     RegisterCommands();
 }
 
 bool MAnimationTool::ShowSprite(MEntity Entity, float Seconds, FSpriteComponent& Sprite) const
 {
-    return FAnimators::ShowAt(Entity, Seconds, Sets, Sprite);
+    return FAnimators::ShowAt(Entity, Seconds, Editor.GetApplication().GetSession(), Sprite);
 }
 
 void MAnimationTool::DrawOverlay()

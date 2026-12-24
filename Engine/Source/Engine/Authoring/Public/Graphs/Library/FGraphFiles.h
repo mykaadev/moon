@@ -16,6 +16,9 @@ public: // Functions
     /** The object that the file of Entry holds now, to read with an MGraph of its kind */
     [[nodiscard]] static TResult<MStructObject> Read(const FAuthoringCommandContext& Context, const FAssetEntry& Entry);
 
+    /** Everything that is wrong with Graph, also what only the tool of Context can tell */
+    [[nodiscard]] static TArray<FGraphProblem> FindProblems(const FAuthoringCommandContext& Context, const MGraph& Graph);
+
     /** Runs Edit on the graph that the file of Entry holds now, and saves it as the change Title, which undo takes back. Nothing
      * changes when Edit fails */
     [[nodiscard]] static TResult<void> Change(class MTransactions& Transactions, const FAuthoringCommandContext& Context, FStringView Title,

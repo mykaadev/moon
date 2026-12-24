@@ -28,7 +28,12 @@ struct FAnimationMemory final
     int32 Choice = IndexNone;
     FVector2 Way;
 
-    /** For a state machine: the arrow whose sequence plays before the state, and the state that code asked for */
+    /** For a state machine: the arrow whose sequence plays before the state */
     int32 Passing = IndexNone;
+
+    /** For a state machine: the arrow that led to its state, or IndexNone when code asked for it */
+    int32 Arrow = IndexNone;
+
+    /** For a state machine: the state that code asked for */
     int32 GoTo = IndexNone;
 };

@@ -24,6 +24,10 @@ public: // Functions
      * did, which the caller then does to the graph. Editing checks links and draws the values of inputs */
     [[nodiscard]] static FGraphEvent Edit(FGraphPicture Picture, FGraphViewState& State, FVector2 Size, const FGraphEditing& Editing);
 
+private: // Variables
+    /** The length of the head of an arrow, in points at the zoom 1 */
+    static constexpr float ArrowHead = 11.0f;
+
 private: // Functions
     /** Reads the mouse over an edited graph */
     [[nodiscard]] static FGraphEvent ReadMouse(const class SUICanvas& Canvas, const FGraphPicture& Picture, FGraphViewState& State, bool bReadOnly);
@@ -37,12 +41,24 @@ private: // Functions
     /** Moves the parts of Picture as the drag of State does, so that people see it before the graph changes */
     static void ShowDrag(FGraphPicture& Picture, const FGraphViewState& State);
 
+    /** The arrow that State drags to the mouse from the edge of the box Start */
+    [[nodiscard]] static FGraphEvent MakeDraggedArrow(const FGraphPicture& Picture, const FGraphViewState& State, int32 Start);
+
     /** The link that State drags to the mouse */
     [[nodiscard]] static FGraphEvent MakeDraggedLink(const FGraphPicture& Picture, const FGraphViewState& State);
 
     /** Draws the link or the area that State drags */
     static void DrawDrag(const class SUICanvas& Canvas, const FGraphPicture& Picture, const FGraphViewState& State, const FUICanvasView& View,
         const FGraphEditing& Editing);
+
+    /** Gives the texts on the arrows of Picture their sizes, with the font that they have */
+    static void MeasureLabels(FGraphPicture& Picture);
+
+    /** Draws the arrow Link, straight and with its text */
+    static void DrawArrow(const class SUICanvas& Canvas, const FGraphPicture& Picture, const FGraphLinkView& Link, const FGraphViewState& State, const FUICanvasView& View);
+
+    /** Draws the head of an arrow whose end is at To */
+    static void DrawArrowHead(const class SUICanvas& Canvas, FVector2 From, FVector2 To, float Size, FColor Color);
 
     /** Draws the titled box Comment behind the boxes */
     static void DrawComment(const class SUICanvas& Canvas, const FGraphCommentView& Comment, const FGraphViewState& State, const FUICanvasView& View);

@@ -46,6 +46,12 @@ struct FGraphKindDesc final
     /** Why Node, an element of the list of nodes, cannot lie in Holder, which is null for the top of the graph. Null when every node can lie anywhere */
     TResult<void> (*CanAdd)(const void* Node, const void* Holder) = nullptr;
 
+    /** Says what Link, an element of the list of links, shows as an arrow. Null when it shows nothing */
+    void (*DescribeLink)(const void* Link, FGraphLinkDesc& Out) = nullptr;
+
+    /** Adds the names of the values of Graph that its nodes and rules can look at to Out. Null for a kind without values */
+    void (*AddValueNames)(const void* Graph, TArray<FString>& Out) = nullptr;
+
     /** Adds what is wrong with Graph to Out. Null when only the parts can be wrong */
     void (*Check)(const void* Graph, TArray<FGraphProblem>& Out) = nullptr;
 };

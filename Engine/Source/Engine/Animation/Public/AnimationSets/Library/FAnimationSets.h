@@ -22,6 +22,9 @@ public: // Functions
     /** The name that the pictures of the layer Layer of Set hold: empty for the first one */
     [[nodiscard]] static FStringView GetLayerKey(const FAnimationSet& Set, FStringView Layer);
 
+    /** The names that the pictures of each layer of Set hold, the first one empty */
+    [[nodiscard]] static TArray<FString> GetLayerKeys(const FAnimationSet& Set);
+
     /** How long one round of Flipbook takes, in seconds */
     [[nodiscard]] static float GetLength(const FFlipbook& Flipbook);
 

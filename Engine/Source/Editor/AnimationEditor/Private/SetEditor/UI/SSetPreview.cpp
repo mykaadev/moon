@@ -1,24 +1,19 @@
 #include "SetEditor/UI/SSetPreview.h"
 
 #include "AnimationSets/AnimationNotifies.h"
+#include "Animators/Components/AnimatorComponents.h"
 #include "Application/MApplication.h"
 #include "Components/Data/Components.h"
 #include "EditorContext/MEditorContext.h"
-#include "Pictures/UI/SPictures.h"
 #include "SetEditor/Library/FSetEditor.h"
-#include "Sprites/MSpriteSheets.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
 
-// The room around the picture and the radius of the ring, in UI pixels
-static constexpr float PictureMargin = 26.0f;
+// The radius of the ring, in UI pixels
 static constexpr float RingRadius = 30.0f;
 
 // The side of the square that changes the size of a box, in UI pixels
 static constexpr float GripSize = 5.0f;
-
-// How many moments of a round decide how large the picture is
-static constexpr int32 Moments = 8;
 
 void SSetPreview::Draw(FSetEditorData& Data, MEditorContext& Editor, FVector2 Size)
 {
@@ -39,11 +34,11 @@ void SSetPreview::DrawPicture(FSetEditorData& Data, MEditorContext& Editor)
         Canvas.Text(FVector2(Edge, Edge), "Add a sequence on the left.", Colors.TextFaint);
         return;
     }
-    const FPlace Place = FindPlace(Data, Editor, *Shown, Canvas.GetSize());
+    const FCharacterPlace Place = FindPlace(Data, Editor, *Shown, Canvas.GetSize());
     const FVector2 Ground = FVector2(0.0f, Place.Origin.Y);
     Canvas.Line(Ground, FVector2(Canvas.GetSize().X, Ground.Y), Colors.Line);
     Canvas.Line(FVector2(Place.Origin.X, 0.0f), FVector2(Place.Origin.X, Canvas.GetSize().Y), Colors.Line.WithAlpha(120));
-    DrawLayers(Canvas, Data, Editor, Place);
+    SCharacter::Draw(Canvas, Editor, FAnimatorComponent(), Data.Merged, *Shown, Data.Choice.Direction, FMath::Min(Data.Time / FSetEditor::GetLength(Data, Editor), 1.0f), Place);
 
     // The first layer says whether the character is mirrored, as in the game
     FSpriteComponent First;
@@ -88,75 +83,22 @@ void SSetPreview::DrawBar(FSetEditorData& Data, MEditorContext& Editor)
     SUI::Tooltip("Shows the boxes of the sequence. Those that are not there at this time are faint");
 }
 
-SSetPreview::FPlace SSetPreview::FindPlace(const FSetEditorData& Data, MEditorContext& Editor, const FAnimationSequence& Sequence, FVector2 Size)
+FCharacterPlace SSetPreview::FindPlace(const FSetEditorData& Data, MEditorContext& Editor, const FAnimationSequence& Sequence, FVector2 Size)
 {
-    MSpriteSheets& Sheets = Editor.GetApplication().GetSubsystem<MSpriteSheets>();
-    FVector2 Low = FVector2(-1.0f, -1.0f);
-    FVector2 High = FVector2(1.0f, 1.0f);
-    const auto Include = [&Low, &High](FVector2 Middle, FVector2 Half)
-    {
-        Low = FVector2(FMath::Min(Low.X, Middle.X - Half.X), FMath::Min(Low.Y, Middle.Y - Half.Y));
-        High = FVector2(FMath::Max(High.X, Middle.X + Half.X), FMath::Max(High.Y, Middle.Y + Half.Y));
-    };
-    for (const FString& Layer : FSetEditor::GetLayerKeys(Data.Merged))
-    {
-        for (int32 Direction = 0; Direction < Sequence.Directions; ++Direction)
-        {
-            for (int32 Moment = 0; Moment < Moments; ++Moment)
-            {
-                FSpriteComponent Sprite;
-                if (FSetEditor::ShowSprite(Data, Editor, Layer, Direction, static_cast<float>(Moment) / static_cast<float>(Moments), Sprite) != nullptr)
-                {
-                    const FSpriteShape Shape = Sheets.FindShape(Sprite, FVector::One());
-                    Include(Shape.Middle, FVector2(FMath::Abs(Shape.Size.X), FMath::Abs(Shape.Size.Y)) * 0.5f);
-                }
-            }
-        }
-    }
+    FCharacterRoom Room;
+    SCharacter::Measure(Editor, Data.Merged, Sequence, Room);
     for (const FSequenceNotify& Notify : Sequence.Notifies)
     {
         if (const FBoxNotify* const Box = Notify.Value.Find<FBoxNotify>(); Box != nullptr && Data.bBoxes && Data.BoxHeld == 0)
         {
-            Include(FVector2(Box->Middle.X, -Box->Middle.Y), Box->Size * 0.5f);
-            Include(FVector2(-Box->Middle.X, -Box->Middle.Y), Box->Size * 0.5f);
+            Room.Include(FVector2(Box->Middle.X, -Box->Middle.Y), Box->Size * 0.5f);
+            Room.Include(FVector2(-Box->Middle.X, -Box->Middle.Y), Box->Size * 0.5f);
         }
     }
-    const float Margin = SUI::Scaled(PictureMargin);
-    FPlace Place;
-    Place.Scale = FMath::Max(FMath::Min((Size.X - Margin * 2.0f) / (High.X - Low.X), (Size.Y - Margin * 2.0f) / (High.Y - Low.Y)), 0.01f);
-    const FVector2 Origin = Size * 0.5f - (Low + High) * (0.5f * Place.Scale);
-    Place.Origin = FVector2(FMath::Round(Origin.X), FMath::Round(Origin.Y));
-    return Place;
+    return SCharacter::Fit(Room, Size);
 }
 
-void SSetPreview::DrawLayers(const SUICanvas& Canvas, const FSetEditorData& Data, MEditorContext& Editor, const FPlace& Place)
-{
-    // From the back to the front, as the game orders them
-    struct FLayer final
-    {
-        FSpriteComponent Sprite;
-        int32 Order = 0;
-    };
-    TArray<FLayer> Layers;
-    const TArray<FString> Keys = FSetEditor::GetLayerKeys(Data.Merged);
-    const float Share = FMath::Min(Data.Time / FSetEditor::GetLength(Data, Editor), 1.0f);
-    for (int32 Index = 0; Index < Keys.Num(); ++Index)
-    {
-        FLayer Layer;
-        if (const FSequencePicture* const Picture = FSetEditor::ShowSprite(Data, Editor, Keys[Index], Data.Choice.Direction, Share, Layer.Sprite))
-        {
-            Layer.Order = Index + Picture->Order;
-            const int32 At = Layers.IndexOfByPredicate([&Layer](const FLayer& Other) { return Other.Order > Layer.Order; });
-            Layers.Insert(MoveTemp(Layer), At == IndexNone ? Layers.Num() : At);
-        }
-    }
-    for (const FLayer& Layer : Layers)
-    {
-        (void)SPictures::DrawSprite(Canvas, Editor.GetApplication(), Layer.Sprite, Place.Origin, Place.Scale);
-    }
-}
-
-bool SSetPreview::DrawBoxes(const SUICanvas& Canvas, FSetEditorData& Data, const FAnimationSequence& Sequence, const FPlace& Place, bool bMirror)
+bool SSetPreview::DrawBoxes(const SUICanvas& Canvas, FSetEditorData& Data, const FAnimationSequence& Sequence, const FCharacterPlace& Place, bool bMirror)
 {
     const FUIColors& Colors = SUI::GetStyle().Colors;
     const FVector2 Mouse = Canvas.GetMousePosition();

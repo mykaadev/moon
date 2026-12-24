@@ -13,6 +13,9 @@ static constexpr float ClickRoom = 4.0f;
 // The least size of a comment, in points at the zoom 1
 static constexpr FVector2 LeastComment = FVector2(80.0f, 48.0f);
 
+// How far the mouse goes at least for an arrow from a box to itself, in points
+static constexpr float LeastLoop = 40.0f;
+
 // The space around a graph that shows as a whole, in points
 static constexpr float FitMargin = 30.0f;
 
@@ -29,6 +32,7 @@ FGraphEvent SGraph::Edit(FGraphPicture Picture, FGraphViewState& State, FVector2
     const float Unit = SUI::Scaled(1.0f);
     const FVector2 Room = Canvas.GetSize() * (1.0f / Unit);
     ReadKeys(Canvas, State);
+    MeasureLabels(Picture);
     if (State.bFit || State.bCentered)
     {
         FVector2 Min;
@@ -48,7 +52,19 @@ FGraphEvent SGraph::Edit(FGraphPicture Picture, FGraphViewState& State, FVector2
     FUICanvasView View = State.View;
     View.Zoom *= Unit;
     State.DragEnd = View.ToContent(Canvas.GetMousePosition(), Canvas.GetSize());
-    const FGraphEvent Event = ReadMouse(Canvas, Picture, State, Editing.bReadOnly);
+    FGraphEvent Event = ReadMouse(Canvas, Picture, State, Editing.bReadOnly);
+    for (const FString& Type : Editing.DropTypes)
+    {
+        const FUIDrop Drop = Editing.bReadOnly ? FUIDrop() : Canvas.GetDrop(Type);
+        if (Drop.bDropped)
+        {
+            Event = FGraphEvent();
+            Event.Type = EGraphEvent::Drop;
+            Event.From = Type;
+            Event.Id = Drop.Payload;
+            Event.Place = RoundPlace(State.DragEnd);
+        }
+    }
     const int32 Hovered = Canvas.IsHovered() && State.Drag == EGraphDrag::None ? FGraphPictures::FindAt(Picture, State.DragEnd) : IndexNone;
     int32 PinBox = IndexNone;
     const int32 Pin = Hovered != IndexNone ? FGraphPictures::FindPinAt(Picture, State.DragEnd, Reach / State.View.Zoom, PinBox) : IndexNone;
@@ -56,6 +72,10 @@ FGraphEvent SGraph::Edit(FGraphPicture Picture, FGraphViewState& State, FVector2
     {
         const FGraphPinView& Shown = Picture.Nodes[PinBox].Pins[Pin];
         SUI::Tooltip(Shown.bRuns || Shown.Type.IsEmpty() ? Shown.Name : FString::Format("{}\n{}", Shown.Name, Shown.Type));
+    }
+    else if (Hovered != IndexNone && !Editing.bReadOnly && FGraphPictures::FindEdgeAt(Picture, State.DragEnd) == Hovered)
+    {
+        SUI::Tooltip("Drag from here to another box to draw an arrow");
     }
     else if (Hovered != IndexNone)
     {
@@ -156,6 +176,12 @@ void SGraph::BeginDrag(const FGraphPicture& Picture, FGraphViewState& State, boo
         State.Drag = EGraphDrag::Link;
         State.DragPart = Picture.Nodes[Box].Id;
         State.DragIndex = Pin;
+        return;
+    }
+    if (const int32 Edge = FGraphPictures::FindEdgeAt(Picture, State.DragStart); Edge != IndexNone && !bReadOnly)
+    {
+        State.Drag = EGraphDrag::Link;
+        State.DragPart = Picture.Nodes[Edge].Id;
         return;
     }
     FString Id;
@@ -282,6 +308,11 @@ FGraphEvent SGraph::EndDrag(const FGraphPicture& Picture, FGraphViewState& State
             Event = MakeDraggedLink(Picture, State);
             State.Dropped = Event.Type == EGraphEvent::AddLinked ? TOptional<FVector2>(Event.Place) : TOptional<FVector2>();
         }
+        else if (State.DragIndex == IndexNone)
+        {
+            // A click on the edge of a box is one on the box
+            State.Chosen = {State.DragPart};
+        }
         break;
     case EGraphDrag::Bend:
         if (const FGraphLinkView* const Link = Picture.Links.FindByPredicate([&State](const FGraphLinkView& Each) { return Each.Id == State.DragPart; });
@@ -311,6 +342,10 @@ FGraphEvent SGraph::MakeDraggedLink(const FGraphPicture& Picture, const FGraphVi
 {
     FGraphEvent Event;
     const int32 Start = FGraphPictures::FindNode(Picture, State.DragPart);
+    if (Start != IndexNone && Picture.Nodes[Start].bArrows)
+    {
+        return MakeDraggedArrow(Picture, State, Start);
+    }
     if (Start == IndexNone || !Picture.Nodes[Start].Pins.IsValidIndex(State.DragIndex))
     {
         return Event;
@@ -343,6 +378,24 @@ FGraphEvent SGraph::MakeDraggedLink(const FGraphPicture& Picture, const FGraphVi
     Event.Out = First.bInput ? Name : First.Name;
     Event.To = First.bInput ? First.Node : Node;
     Event.In = First.bInput ? First.Name : Name;
+    return Event;
+}
+
+FGraphEvent SGraph::MakeDraggedArrow(const FGraphPicture& Picture, const FGraphViewState& State, int32 Start)
+{
+    FGraphEvent Event;
+    const int32 Box = FGraphPictures::FindAt(Picture, State.DragEnd);
+
+    // To the box itself only from its edge to its edge and with a way between, so that a short slip makes nothing
+    const bool bSelf = Box == Start && (FGraphPictures::FindEdgeAt(Picture, State.DragEnd) != Start || (State.DragEnd - State.DragStart).Length() < LeastLoop);
+    if (bSelf || (Box != IndexNone && !Picture.Nodes[Box].bArrows))
+    {
+        return Event;
+    }
+    Event.Type = Box != IndexNone ? EGraphEvent::Link : EGraphEvent::AddLinked;
+    Event.Place = RoundPlace(State.DragEnd);
+    Event.From = Picture.Nodes[Start].Id;
+    Event.To = Box != IndexNone ? Picture.Nodes[Box].Id : FString();
     return Event;
 }
 
@@ -410,7 +463,8 @@ void SGraph::DrawDrag(const SUICanvas& Canvas, const FGraphPicture& Picture, con
     }
     const bool bLink = State.Drag == EGraphDrag::Link || State.Dropped.IsSet();
     const int32 Box = bLink ? FGraphPictures::FindNode(Picture, State.DragPart) : IndexNone;
-    if (Box == IndexNone || !Picture.Nodes[Box].Pins.IsValidIndex(State.DragIndex))
+    const bool bArrow = Box != IndexNone && Picture.Nodes[Box].bArrows;
+    if (Box == IndexNone || (!bArrow && !Picture.Nodes[Box].Pins.IsValidIndex(State.DragIndex)))
     {
         return;
     }
@@ -418,6 +472,20 @@ void SGraph::DrawDrag(const SUICanvas& Canvas, const FGraphPicture& Picture, con
     // The reason stands at the mouse when the link cannot be made
     const FGraphEvent Link = State.Dropped.IsSet() ? FGraphEvent() : MakeDraggedLink(Picture, State);
     const FString Why = Link.Type == EGraphEvent::Link && Editing.CanLink ? Editing.CanLink(Link) : FString();
+    if (bArrow)
+    {
+        const FGraphNodeView& Start = Picture.Nodes[Box];
+        const FVector2 End = State.Dropped.IsSet() ? *State.Dropped : State.DragEnd;
+        const FVector2 From = View.ToCanvas(FGraphPictures::FindEdge(Start, Start.Place, End), Room);
+        const FColor Color = Why.IsEmpty() ? Colors.Accent : Colors.Error;
+        Canvas.Line(From, Mouse, Color, SUI::Scaled(2.0f));
+        DrawArrowHead(Canvas, From, Mouse, ArrowHead * View.Zoom, Color);
+        if (!Why.IsEmpty())
+        {
+            SUI::MouseText(Why);
+        }
+        return;
+    }
     const FVector2 Pin = View.ToCanvas(FGraphPictures::GetPinPlace(Picture.Nodes[Box], State.DragIndex, false), Room);
     const bool bInput = Picture.Nodes[Box].Pins[State.DragIndex].bInput;
     const TArray<FVector2> Points = FGraphPictures::MakeLine(bInput ? Mouse : Pin, bInput ? Pin : Mouse, FGraphPictures::NodeSize.X * 0.5f * View.Zoom);

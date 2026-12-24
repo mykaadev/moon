@@ -36,7 +36,4 @@ private: // Variables
 
     /** The dialog that makes animations */
     FSheetDialogData Sheet;
-
-    /** Where the sets are read from */
-    class MAnimationSets& Sets;
 };

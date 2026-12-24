@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Graphs/Data/FGraphPicture.h"
 
 // Draws the graph editor: a bar over the graph
 class SGraphEditor final
@@ -13,6 +14,12 @@ public: // Functions
     void Draw(FVector2 Size);
 
 private: // Functions
+    /** Draws what modules add at the left, Size pixels big */
+    void DrawPanes(FVector2 Size);
+
+    /** Draws the bar and the graph beside the panes, Size pixels big */
+    void DrawGraph(FVector2 Size);
+
     /** Draws the value of an input of a node, Width pixels wide */
     void DrawField(const struct FGraphNodeView& Node, const struct FGraphPinView& Pin, float Width);
 
@@ -34,4 +41,7 @@ private: // Variables
 
     /** What to draw */
     struct FGraphEditorData& Data;
+
+    /** The picture of the graph, with what the panes light in it in this frame */
+    FGraphPicture Shown;
 };

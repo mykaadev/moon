@@ -255,7 +255,8 @@ TResult<FCommandResult> FGraphCommands::Show(const MCommandArguments& Arguments,
         const FGraphLink& Link = Graph.GetLink(Index);
         const FString From = Link.Out.IsEmpty() ? FString() : FString::Format("{} ", Link.Out);
         const FString To = Link.In.IsEmpty() ? Link.To : FString::Format("{}.{}", Link.To, Link.In);
-        Links.FindOrAdd(Link.From).Add(FString::Format("{}\xE2\x86\x92 {}", From, To));
+        const FString Label = Link.Out.IsEmpty() ? Graph.DescribeLink(Index).Label : FString();
+        Links.FindOrAdd(Link.From).Add(FString::Format("{}\xE2\x86\x92 {}{}", From, To, Label.IsEmpty() ? FString() : FString::Format(" ({})", Label)));
     }
     FCommandResult Result;
     FCommandTable& Table = Result.Table.Emplace();
@@ -293,7 +294,7 @@ TResult<FCommandResult> FGraphCommands::Check(const MCommandArguments& Arguments
     FCommandResult Result;
     FCommandTable& Table = Result.Table.Emplace();
     Table.Columns = {"Id", "Problem"};
-    for (const FGraphProblem& Problem : Graph.FindProblems())
+    for (const FGraphProblem& Problem : FGraphFiles::FindProblems(Context, Graph))
     {
         Table.Rows.Add({Problem.Part, Problem.Message});
     }

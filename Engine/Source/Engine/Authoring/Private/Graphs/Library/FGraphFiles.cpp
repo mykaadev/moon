@@ -23,6 +23,16 @@ TResult<MStructObject> FGraphFiles::Read(const FAuthoringCommandContext& Context
     return FAssetValues::Read(*Context.Assets, *Context.Types, Entry.Id);
 }
 
+TArray<FGraphProblem> FGraphFiles::FindProblems(const FAuthoringCommandContext& Context, const MGraph& Graph)
+{
+    TArray<FGraphProblem> Problems = Graph.FindProblems();
+    if (Context.CheckGraph)
+    {
+        Context.CheckGraph(Graph, Problems);
+    }
+    return Problems;
+}
+
 TResult<void> FGraphFiles::Change(MTransactions& Transactions, const FAuthoringCommandContext& Context, FStringView Title,
     const FAssetEntry& Entry, const TFunction<TResult<void>(const MGraph& Graph)>& Edit)
 {

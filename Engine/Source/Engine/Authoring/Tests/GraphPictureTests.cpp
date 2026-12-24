@@ -90,3 +90,85 @@ TEST_CASE("The zoom goes in steps and ends at both ends")
     CHECK(FGraphPictures::FitZoom(FVector2(1600.0f, 100.0f), FVector2(800.0f, 600.0f)) == 0.5f);
     CHECK(FGraphPictures::FitZoom(FVector2(100.0f, 900000.0f), FVector2(800.0f, 600.0f)) == 0.1f);
 }
+
+/** Two boxes without pins, 300 points apart, with Count arrows to the right and one back */
+static FGraphPicture MakeArrows(int32 Count)
+{
+    FGraphPicture Picture;
+    for (int32 Index = 0; Index < 2; ++Index)
+    {
+        FGraphNodeView& Node = Picture.Nodes.Emplace();
+        Node.Id = FString::Format("{}", Index);
+        Node.Place = FVector2(300.0f * static_cast<float>(Index), 0.0f);
+        Node.bArrows = true;
+    }
+    for (int32 Index = 0; Index <= Count; ++Index)
+    {
+        FGraphLinkView Link = Index < Count ? FGraphLinkView(0, 1) : FGraphLinkView(1, 0);
+        Link.Id = FString::Format("Arrow{}", Index);
+        Link.bArrow = true;
+        Link.Label = "Speed > 5";
+        Link.LabelSize = FVector2(80.0f, 20.0f);
+        Picture.Links.Add(Link);
+    }
+    return Picture;
+}
+
+TEST_CASE("An arrow goes straight from the edge of one box to that of the other")
+{
+    const FGraphPicture Picture = MakeArrows(0);
+    const TArray<FVector2> Points = FGraphPictures::MakeArrow(Picture, Picture.Links[0]);
+    REQUIRE(Points.Num() == 2);
+    CHECK(Points[0].X == doctest::Approx(300.0f - FGraphPictures::NodeSize.X * 0.5f));
+    CHECK(Points[1].X == doctest::Approx(FGraphPictures::NodeSize.X * 0.5f));
+    CHECK(Points[0].Y == 0.0f);
+    CHECK(FGraphPictures::GetLabelPlace(Picture, Picture.Links[0]).X == doctest::Approx(150.0f));
+
+    // A person finds it by its line and by its text
+    CHECK(FGraphPictures::FindLinkAt(Picture, FVector2(100.0f, 2.0f), 4.0f) == 0);
+    CHECK(FGraphPictures::FindLinkAt(Picture, FVector2(180.0f, 9.0f), 4.0f) == 0);
+    CHECK(FGraphPictures::FindLinkAt(Picture, FVector2(180.0f, 30.0f), 4.0f) == IndexNone);
+}
+
+TEST_CASE("Arrows between the same boxes lie beside each other, and their texts do too")
+{
+    const FGraphPicture Picture = MakeArrows(1);
+    const TArray<FVector2> There = FGraphPictures::MakeArrow(Picture, Picture.Links[0]);
+    const TArray<FVector2> Back = FGraphPictures::MakeArrow(Picture, Picture.Links[1]);
+    CHECK(There[0].Y == There[1].Y);
+    CHECK(There[0].Y == -Back[0].Y);
+    CHECK(FMath::Abs(There[0].Y - Back[0].Y) > 10.0f);
+    const float First = FGraphPictures::GetLabelPlace(Picture, Picture.Links[0]).Y;
+    const float Second = FGraphPictures::GetLabelPlace(Picture, Picture.Links[1]).Y;
+    CHECK(FMath::Abs(First - Second) >= 20.0f);
+}
+
+TEST_CASE("An arrow passes its bends, and one from a box to itself goes above it")
+{
+    FGraphPicture Picture = MakeArrows(0);
+    Picture.Links[0].Bends = {FVector2(150.0f, 200.0f)};
+    const TArray<FVector2> Points = FGraphPictures::MakeArrow(Picture, Picture.Links[0]);
+    REQUIRE(Points.Num() == 3);
+    CHECK(Points[1].Y == 200.0f);
+    CHECK(Points[0].Y == doctest::Approx(FGraphPictures::NodeSize.Y * 0.5f));
+    CHECK(FGraphPictures::FindBendPlace(Picture, Picture.Links[0], FVector2(280.0f, 40.0f)) == 0);
+    CHECK(FGraphPictures::FindBendPlace(Picture, Picture.Links[0], FVector2(20.0f, 40.0f)) == 1);
+
+    FGraphLinkView Own = FGraphLinkView(0, 0);
+    Own.bArrow = true;
+    for (const FVector2& Point : FGraphPictures::MakeArrow(Picture, Own))
+    {
+        CHECK(Point.Y <= -FGraphPictures::NodeSize.Y * 0.5f);
+    }
+}
+
+TEST_CASE("Arrows start at the edge of a box without pins")
+{
+    FGraphPicture Picture = MakeArrows(0);
+    const FVector2 Half = FGraphPictures::NodeSize * 0.5f;
+    CHECK(FGraphPictures::FindEdgeAt(Picture, FVector2(Half.X - 2.0f, 0.0f)) == 0);
+    CHECK(FGraphPictures::FindEdgeAt(Picture, FVector2(0.0f, Half.Y - 2.0f)) == 0);
+    CHECK(FGraphPictures::FindEdgeAt(Picture, FVector2()) == IndexNone);
+    Picture.Nodes[0].bArrows = false;
+    CHECK(FGraphPictures::FindEdgeAt(Picture, FVector2(Half.X - 2.0f, 0.0f)) == IndexNone);
+}

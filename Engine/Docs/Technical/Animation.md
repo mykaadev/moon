@@ -4,7 +4,7 @@ An **animation set** holds all that a character can play, by name: Idle, Walk, A
 
 For one animation that repeats, such as a torch, a [flipbook](Rendering.md#play-an-animation) is enough.
 
-To make a set, refer to [Animation Sets](../Toolkit/AnimationSets.md). This page shows how code plays it.
+To make a set, refer to [Animation Sets](../Toolkit/AnimationSets.md). To decide without code what plays, refer to [Animation Blueprints](../Toolkit/AnimationBlueprints.md). This page shows how code plays both.
 
 ## Play a sequence
 
@@ -61,7 +61,7 @@ void MHero::OnFixedUpdate(float DeltaTime)
 
 The functions that set a value give false when the blueprint has no such value.
 
-To see all of this while the game runs, choose the character and run `animation.show` in the console. `animation.set` changes a value and `animation.go` goes to a state.
+To see all of this while the game runs, choose the character and [open its blueprint](../Toolkit/AnimationBlueprints.md#watch-it-in-the-game). In the console, `animation.show` lists it, `animation.set` changes a value and `animation.go` goes to a state.
 
 ## Hear what happens
 

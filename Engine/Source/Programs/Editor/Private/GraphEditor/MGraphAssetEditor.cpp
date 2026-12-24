@@ -13,6 +13,7 @@ MGraphAssetEditor::MGraphAssetEditor(MEditor& InEditor, FAssetId Asset)
 {
     Data.Asset = Asset;
     FGraphEditor::Read(Data, Editor);
+    FGraphEditor::MakePanes(Data, Editor);
 }
 
 void MGraphAssetEditor::Read()
@@ -42,7 +43,9 @@ void MGraphAssetEditor::DrawFields(SAssetFields& Fields)
         return;
     }
     const MGraph Graph = FGraphEditor::GetGraph(Data);
-    const FPropertyGridContext Context = FEditorFields::MakeContext(Editor);
+    FPropertyGridContext Context = FEditorFields::MakeContext(Editor);
+    Context.WholeStruct = Data.Kind->Struct;
+    Context.Whole = Data.Values.Get();
     const TResult<FGraphPart> Part = Data.Shown.IsEmpty() ? MakeError("Nothing is chosen.") : Graph.FindPart(Data.Shown);
     const FStructInfo& Struct = Part.IsOk() ? *Part->Struct : *Data.Kind->Struct;
     const bool bFields = Struct.Properties.ContainsByPredicate([](const FPropertyInfo& Property)

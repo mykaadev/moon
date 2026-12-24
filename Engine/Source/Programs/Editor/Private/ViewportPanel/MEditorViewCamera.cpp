@@ -52,7 +52,8 @@ FVector MEditorViewCamera::Unproject(FVector2 Screen, FVector2 PictureSize) cons
     const FVector Start = Camera.GetRayStart(Screen, PictureSize);
     if (Pose.IsOrthographic())
     {
-        return Start;
+        // In the plane view the place is on the plane itself, so what is dropped there lies on it
+        return Pose.bPlane ? Start - Pose.GetForward() * FVector::DotProduct(Start, Pose.GetForward()) : Start;
     }
 
     // The ray through the pixel meets the ground, or the plane through the target when it looks up

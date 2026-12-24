@@ -3,6 +3,7 @@
 #include "EditorRegistries/MComponentEditors.h"
 #include "EditorRegistries/MEditorModes.h"
 #include "EditorRegistries/MEditorTools.h"
+#include "EditorRegistries/MGraphPanes.h"
 #include "EditorRegistries/MGraphViews.h"
 #include "EditorRegistries/MGroundFinders.h"
 #include "EditorRegistries/MPropertyOptions.h"
@@ -23,6 +24,7 @@ public: // Functions
         Registries.AddRegistry<MEditorModes>();
         Registries.AddRegistry<MGroundFinders>();
         Registries.AddRegistry<MGraphViews>();
+        Registries.AddRegistry<MGraphPanes>();
     }
 };
 

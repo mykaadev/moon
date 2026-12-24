@@ -17,6 +17,10 @@ static constexpr FStringView MenuId = "GraphEditor.Menu";
 // The width of the find field, in UI pixels
 static constexpr float FindWidth = 170.0f;
 
+// How wide the panes get, in UI pixels
+static constexpr float LeastPane = 170.0f;
+static constexpr float MostPane = 460.0f;
+
 // A key and what it does
 struct FGraphKey final
 {
@@ -60,8 +64,50 @@ void SGraphEditor::Draw(FVector2 Size)
         SUI::EndRegion();
         return;
     }
+    const bool bPane = Data.bShowPane && Data.Panes.IsValidIndex(Data.Pane);
+    if (bPane)
+    {
+        const float Scale = SUI::Scaled(1.0f);
+        const float Most = FMath::Max(FMath::Min(MostPane * Scale, Size.X * 0.45f), LeastPane * Scale);
+        float Width = FMath::Clamp(Data.PaneWidth * Scale, LeastPane * Scale, Most);
+        DrawPanes(FVector2(Width, Size.Y));
+        SUI::SameLine(0.0f);
+        (void)SUI::Splitter("GraphEditor.PaneWidth", Width, LeastPane * Scale, Most, Size.Y);
+        Data.PaneWidth = Width / Scale;
+        SUI::SameLine(0.0f);
+    }
+    DrawGraph(SUI::GetAvailableSize());
+    SUI::EndRegion();
+}
+
+void SGraphEditor::DrawPanes(FVector2 Size)
+{
+    SUI::BeginRegion("GraphEditor.Panes", Size);
+    if (Data.Panes.Num() > 1)
+    {
+        TArray<FStringView> Titles;
+        for (const FGraphEditorPane& Each : Data.Panes)
+        {
+            Titles.Add(Each.Title);
+        }
+        (void)SUI::Segmented("GraphEditor.Pane", Titles, Data.Pane, {}, Size.X);
+    }
+    Data.Panes[Data.Pane].Pane->Draw(SUI::GetAvailableSize());
+    SUI::EndRegion();
+}
+
+void SGraphEditor::DrawGraph(FVector2 Size)
+{
+    SUI::BeginRegion("GraphEditor.Graph", Size);
     DrawBar();
     FGraphEditing Editing;
+    for (const FGraphEditorPane& Each : Data.Panes)
+    {
+        if (!Each.Pane->GetDropType().IsEmpty())
+        {
+            Editing.DropTypes.Add(FString(Each.Pane->GetDropType()));
+        }
+    }
     Editing.bReadOnly = Data.bReadOnly;
     Editing.CanLink = [this](const FGraphEvent& Link)
     {
@@ -71,7 +117,14 @@ void SGraphEditor::Draw(FVector2 Size)
     {
         DrawField(Node, Pin, Width);
     };
-    const FGraphEvent Event = SGraph::Edit(Data.Picture, Data.View, SUI::GetAvailableSize(), Editing);
+
+    // Only now, as the bar can go to another level
+    Shown = Data.Picture;
+    for (const FGraphEditorPane& Each : Data.Panes)
+    {
+        Each.Pane->Update(Shown, Data.Level);
+    }
+    const FGraphEvent Event = SGraph::Edit(Shown, Data.View, SUI::GetAvailableSize(), Editing);
     FGraphEditor::Handle(Data, Editor, Event);
     RunKeys();
     DrawMenu();
@@ -85,7 +138,9 @@ void SGraphEditor::DrawField(const FGraphNodeView& Node, const FGraphPinView& Pi
     {
         return;
     }
-    const FPropertyGridContext Context = FEditorFields::MakeContext(Editor);
+    FPropertyGridContext Context = FEditorFields::MakeContext(Editor);
+    Context.WholeStruct = Data.Kind->Struct;
+    Context.Whole = Data.Values.Get();
     for (const FPropertyRowView& Row : FProperties::BuildRows("Field", *Part->Struct, Part->Object, Context))
     {
         if (Row.Path == Pin.Field && Row.Type == EPropertyRow::Value && SPropertyGrid::DrawValue(Row, Context, Width, {}))
@@ -98,6 +153,14 @@ void SGraphEditor::DrawField(const FGraphNodeView& Node, const FGraphPinView& Pi
 
 void SGraphEditor::DrawBar()
 {
+    if (!Data.Panes.IsEmpty())
+    {
+        if (SUI::IconButton(Data.bShowPane ? EUIIcon::ChevronLeft : EUIIcon::ChevronRight, Data.bShowPane ? "Hide the panel at the left" : "Show the panel at the left"))
+        {
+            Data.bShowPane = !Data.bShowPane;
+        }
+        SUI::SameLine();
+    }
     {
         const SUIDisabledScope Disabled(Data.bReadOnly);
         if (SUI::Button("Add Node", EUIButton::Secondary, EUIIcon::Plus))

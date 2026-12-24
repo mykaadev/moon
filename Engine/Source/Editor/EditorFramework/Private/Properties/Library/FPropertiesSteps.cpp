@@ -215,6 +215,8 @@ void FPropertiesSteps::AddElementRows(TArray<FPropertyRowView>& Rows, FStringVie
     Row.Object = Element;
     Row.Value = Element;
     Row.ElementIndex = Index;
+    Row.WholeStruct = Context.WholeStruct;
+    Row.Whole = Context.Whole;
     Row.List = &List;
     Row.ListValue = ListValue;
     Row.ListPath = FString(ListPath);
@@ -235,6 +237,11 @@ void FPropertiesSteps::AddElementRows(TArray<FPropertyRowView>& Rows, FStringVie
 
     // A struct element compares its values with its type's defaults
     Row.Type = EPropertyRow::Struct;
+
+    // What has a name says it, so that a person finds it in a long list
+    const FPropertyInfo* const Name = FReflection::FindProperty(*List.Element.Struct, "Name");
+    const FString Named = Name != nullptr && Name->Type == EPropertyType::String ? Name->GetValue<FString>(Element) : FString();
+    Row.Label = Named.IsEmpty() ? Row.Label : Named;
     Row.Text = List.Element.Struct->DisplayName;
     const FString InnerPrefix = FString::Format("{}.", Row.Path);
     const FString InnerId = Row.Id;
@@ -425,6 +432,8 @@ void FPropertiesSteps::AddPropertyRows(TArray<FPropertyRowView>& Rows, FStringVi
     Row.Struct = &Struct;
     Row.Object = Object;
     Row.Value = Property.GetAddress(Object);
+    Row.WholeStruct = Context.WholeStruct;
+    Row.Whole = Context.Whole;
     Row.Base = Context.Base;
     if (Property.Type == EPropertyType::Struct)
     {

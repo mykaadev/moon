@@ -2,6 +2,7 @@
 
 #include "Blueprints/AnimationNodes.h"
 #include "Blueprints/Library/FBlueprintChecks.h"
+#include "Conditions/Library/FConditions.h"
 
 FAnimationBlueprint FAnimationBlueprint::MakeNew()
 {
@@ -26,6 +27,27 @@ FAnimationBlueprint FAnimationBlueprint::MakeNew()
     Link.To = "Result";
     Link.In = "Animation";
     return Blueprint;
+}
+
+void FAnimationArrow::Describe(FGraphLinkDesc& Out) const
+{
+    Out.Label = FConditions::GetText(Rules);
+    if (bAtEnd)
+    {
+        Out.Label += Out.Label.IsEmpty() ? "at the end" : ", at the end";
+    }
+    if (!Between.IsEmpty())
+    {
+        Out.Label += FString::Format("{}plays {}", Out.Label.IsEmpty() ? "" : ", ", Between);
+    }
+}
+
+void FAnimationBlueprint::AddValueNames(TArray<FString>& Out) const
+{
+    for (const FAnimationValue& Value : Values)
+    {
+        Out.Add(Value.Name);
+    }
 }
 
 TResult<void> FAnimationBlueprint::CanLink(const FAnimationNode& From, const FAnimationNode& To)

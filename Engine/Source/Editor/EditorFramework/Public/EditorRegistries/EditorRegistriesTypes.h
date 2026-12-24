@@ -15,7 +15,7 @@ struct FAssetEditorDesc final
     /** The asset type, as its runtime module registered it */
     FName Type;
 
-    /** Makes what shows and changes the asset Asset in its tab in the editor Editor */
+    /** Makes what shows and changes the asset Asset in its tab in the editor Editor. Null for what the editor has for all assets like it, such as graphs */
     TFunction<TUniquePtr<class MAssetEditor>(class MEditorContext& Editor, FAssetId Asset)> Create{};
 
     /** What the asset Entry puts into a scene; unset when it cannot be read. Null for a type that no scene takes */
@@ -124,6 +124,25 @@ struct FGraphViewDesc final
 
     /** Makes the graph about Subject, such as an asset's name or id. Its boxes need no places */
     TFunction<TResult<struct FGraphPicture>(class MEditorContext& Editor, FStringView Subject)> Make{};
+};
+
+// What a module adds to the window of the graphs of one kind, or of every kind: a panel at its left, and problems that only the editor can find
+struct FGraphPaneDesc final
+{
+    /** Its id */
+    FName Id;
+
+    /** The kind of the graphs, which is the type of their assets; empty for every kind */
+    FName Kind;
+
+    /** Its name for people, which its tab has when a window has several */
+    FString Title;
+
+    /** Makes the pane of the window of the asset Asset; may be null for one that only checks */
+    TFunction<TUniquePtr<class MGraphPane>(class MEditorContext& Editor, FAssetId Asset)> Create{};
+
+    /** Adds to Out what is wrong with Graph, such as a name that another asset does not have. The nodes show it in red. May be null */
+    TFunction<void(class MEditorContext& Editor, const class MGraph& Graph, TArray<struct FGraphProblem>& Out)> Check{};
 };
 
 // A tool that an editor module adds to the editor, such as a panel and the state behind it

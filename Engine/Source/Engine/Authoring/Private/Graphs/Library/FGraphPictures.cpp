@@ -19,6 +19,12 @@ static constexpr float BendShare = 0.35f;
 /** The space between two boxes and a line that goes back below them */
 static constexpr float BackGap = 26.0f;
 
+/** The space between two arrows that join the same boxes */
+static constexpr float ArrowSpace = 16.0f;
+
+/** Half the width and the height of an arrow from a box to itself */
+static constexpr FVector2 LoopSize = FVector2(22.0f, 44.0f);
+
 /** The zooms, few so that few sizes of text are needed */
 static constexpr float ZoomSteps[] = {0.1f, 0.15f, 0.2f, 0.27f, 0.35f, 0.42f, 0.5f, 0.6f, 0.7f, 0.85f, 1.0f, 1.25f, 1.5f, 2.0f};
 
@@ -126,8 +132,114 @@ void FGraphPictures::AddCurve(TArray<FVector2>& Points, FVector2 From, FVector2 
     }
 }
 
+TArray<FVector2> FGraphPictures::MakeArrow(const FGraphPicture& Picture, const FGraphLinkView& Link)
+{
+    const FGraphNodeView& From = Picture.Nodes[Link.From];
+    const FGraphNodeView& To = Picture.Nodes[Link.To];
+    if (Link.From == Link.To && Link.Bends.IsEmpty())
+    {
+        const FVector2 Top = From.Place - FVector2(0.0f, From.Size.Y * 0.5f);
+        const FVector2 Half = FVector2(LoopSize.X * 0.5f, 0.0f);
+        TArray<FVector2> Points = {Top - Half};
+        AddCurve(Points, Top - Half, Top - LoopSize, Top + FVector2(LoopSize.X, -LoopSize.Y), Top + Half);
+        return Points;
+    }
+    const FVector2 Shift = GetArrowShift(Picture, Link);
+    TArray<FVector2> Stops = {From.Place + Shift};
+    Stops.Append(Link.Bends);
+    Stops.Add(To.Place + Shift);
+    const FVector2 Start = FindEdge(From, Stops[0], Stops[1]);
+    const FVector2 End = FindEdge(To, Stops.Last(), Stops[Stops.Num() - 2]);
+    Stops[0] = Start;
+    Stops.Last() = End;
+    return Stops;
+}
+
+FVector2 FGraphPictures::GetLabelPlace(const FGraphPicture& Picture, const FGraphLinkView& Link)
+{
+    // In the middle of the longest stretch
+    const TArray<FVector2> Points = MakeArrow(Picture, Link);
+    FVector2 Middle = Points[0];
+    float Longest = -1.0f;
+    for (int32 Index = 0; Index + 1 < Points.Num(); ++Index)
+    {
+        if (const float Length = (Points[Index + 1] - Points[Index]).Length(); Length > Longest + 0.01f)
+        {
+            Longest = Length;
+            Middle = (Points[Index] + Points[Index + 1]) * 0.5f;
+        }
+    }
+    if (Link.From == Link.To && Link.Bends.IsEmpty())
+    {
+        return Points[Points.Num() / 2] - FVector2(0.0f, Link.LabelSize.Y * 0.5f);
+    }
+
+    // Two arrows beside each other have their texts on the outer sides
+    const FVector2 Shift = GetArrowShift(Picture, Link);
+    const float Way = Shift.Length();
+    if (Way < 0.01f)
+    {
+        return Middle;
+    }
+    const FVector2 Out = Shift * (1.0f / Way);
+    return Middle + Out * (FMath::Abs(Out.X) * Link.LabelSize.X * 0.5f + FMath::Abs(Out.Y) * Link.LabelSize.Y * 0.5f + 1.0f);
+}
+
+FVector2 FGraphPictures::GetArrowShift(const FGraphPicture& Picture, const FGraphLinkView& Link)
+{
+    int32 Count = 0;
+    int32 Own = 0;
+    for (const FGraphLinkView& Other : Picture.Links)
+    {
+        const bool bSame = (Other.From == Link.From && Other.To == Link.To) || (Other.From == Link.To && Other.To == Link.From);
+        if (bSame && Other.bArrow && Other.Bends.IsEmpty())
+        {
+            Own = Other.Id == Link.Id ? Count : Own;
+            ++Count;
+        }
+    }
+    if (Count < 2 || !Link.Bends.IsEmpty())
+    {
+        return FVector2();
+    }
+
+    // Seen the same way for both directions, so that they do not change sides
+    const FVector2 Way = Picture.Nodes[FMath::Max(Link.From, Link.To)].Place - Picture.Nodes[FMath::Min(Link.From, Link.To)].Place;
+    const float Length = Way.Length();
+    return Length < 0.01f ? FVector2() : FVector2(-Way.Y, Way.X) * ((static_cast<float>(Own) - static_cast<float>(Count - 1) * 0.5f) * ArrowSpace / Length);
+}
+
+FVector2 FGraphPictures::FindEdge(const FGraphNodeView& Node, FVector2 Start, FVector2 Toward)
+{
+    const FVector2 Half = Node.Size * 0.5f;
+    const FVector2 Offset = Start - Node.Place;
+    const FVector2 Way = Toward - Start;
+    const auto GetShare = [](float From, float Step, float Side)
+    {
+        return Step == 0.0f ? FMath::MaxFloat : FMath::Max((Step > 0.0f ? Side - From : -Side - From) / Step, 0.0f);
+    };
+    const float Share = FMath::Min(GetShare(Offset.X, Way.X, Half.X), GetShare(Offset.Y, Way.Y, Half.Y));
+    return Share == FMath::MaxFloat ? Start : Start + Way * Share;
+}
+
+int32 FGraphPictures::FindEdgeAt(const FGraphPicture& Picture, FVector2 Point)
+{
+    const int32 Index = FindAt(Picture, Point);
+    if (Index == IndexNone || !Picture.Nodes[Index].bArrows)
+    {
+        return IndexNone;
+    }
+    const FVector2 Offset = Point - Picture.Nodes[Index].Place;
+    const FVector2 Inner = Picture.Nodes[Index].Size * 0.5f - FVector2(EdgeSize, EdgeSize);
+    return FMath::Abs(Offset.X) > Inner.X || FMath::Abs(Offset.Y) > Inner.Y ? Index : IndexNone;
+}
+
 TArray<FVector2> FGraphPictures::MakeLine(const FGraphPicture& Picture, const FGraphLinkView& Link)
 {
+    if (Link.bArrow)
+    {
+        return MakeArrow(Picture, Link);
+    }
     const TArray<FVector2> Stops = GetStops(Picture, Link);
     if (Stops.Num() == 2)
     {
@@ -208,22 +320,38 @@ int32 FGraphPictures::FindPinAt(const FGraphPicture& Picture, FVector2 Point, fl
 
 int32 FGraphPictures::FindLinkAt(const FGraphPicture& Picture, FVector2 Point, float Reach)
 {
+    // The text of an arrow is a part of it
     for (int32 Index = Picture.Links.Num() - 1; Index >= 0; --Index)
     {
-        const TArray<FVector2> Points = MakeLine(Picture, Picture.Links[Index]);
-        for (int32 Part = 0; Part + 1 < Points.Num(); ++Part)
+        const FGraphLinkView& Link = Picture.Links[Index];
+        const FVector2 Offset = Link.bArrow && !Link.Label.IsEmpty() ? Point - GetLabelPlace(Picture, Link) : FVector2();
+        if (Link.bArrow && !Link.Label.IsEmpty() && FMath::Abs(Offset.X) <= Link.LabelSize.X * 0.5f && FMath::Abs(Offset.Y) <= Link.LabelSize.Y * 0.5f)
         {
-            const FVector2 Way = Points[Part + 1] - Points[Part];
-            const FVector2 ToPoint = Point - Points[Part];
-            const float Length = Way.X * Way.X + Way.Y * Way.Y;
-            const float Share = Length > 0.0f ? FMath::Clamp((ToPoint.X * Way.X + ToPoint.Y * Way.Y) / Length, 0.0f, 1.0f) : 0.0f;
-            if ((ToPoint - Way * Share).Length() <= Reach)
-            {
-                return Index;
-            }
+            return Index;
+        }
+    }
+    for (int32 Index = Picture.Links.Num() - 1; Index >= 0; --Index)
+    {
+        if (GetDistance(MakeLine(Picture, Picture.Links[Index]), Point) <= Reach)
+        {
+            return Index;
         }
     }
     return IndexNone;
+}
+
+float FGraphPictures::GetDistance(const TArray<FVector2>& Points, FVector2 Point)
+{
+    float Least = FMath::MaxFloat;
+    for (int32 Part = 0; Part + 1 < Points.Num(); ++Part)
+    {
+        const FVector2 Way = Points[Part + 1] - Points[Part];
+        const FVector2 ToPoint = Point - Points[Part];
+        const float Length = Way.X * Way.X + Way.Y * Way.Y;
+        const float Share = Length > 0.0f ? FMath::Clamp((ToPoint.X * Way.X + ToPoint.Y * Way.Y) / Length, 0.0f, 1.0f) : 0.0f;
+        Least = FMath::Min(Least, (ToPoint - Way * Share).Length());
+    }
+    return Least;
 }
 
 int32 FGraphPictures::FindCommentAt(const FGraphPicture& Picture, FVector2 Point)
@@ -290,21 +418,18 @@ TArray<FString> FGraphPictures::FindWithin(const FGraphPicture& Picture, FVector
 int32 FGraphPictures::FindBendPlace(const FGraphPicture& Picture, const FGraphLinkView& Link, FVector2 Point)
 {
     // The stretch that the point lies nearest to
-    TArray<FVector2> Stops = {GetLinkPlace(Picture.Nodes[Link.From], Link.Out, false)};
+    TArray<FVector2> Stops = {Link.bArrow ? Picture.Nodes[Link.From].Place : GetLinkPlace(Picture.Nodes[Link.From], Link.Out, false)};
     Stops.Append(Link.Bends);
-    Stops.Add(GetLinkPlace(Picture.Nodes[Link.To], Link.In, true));
+    Stops.Add(Link.bArrow ? Picture.Nodes[Link.To].Place : GetLinkPlace(Picture.Nodes[Link.To], Link.In, true));
     int32 Best = 0;
-    float Least = 0.0f;
+    float Least = FMath::MaxFloat;
     for (int32 Index = 0; Index + 1 < Stops.Num(); ++Index)
     {
-        for (const FVector2& Passed : MakeLine(Stops[Index], Stops[Index + 1], NodeSize.X * 0.5f))
+        const TArray<FVector2> Points = Link.bArrow ? TArray<FVector2>({Stops[Index], Stops[Index + 1]}) : MakeLine(Stops[Index], Stops[Index + 1], NodeSize.X * 0.5f);
+        if (const float Distance = GetDistance(Points, Point); Distance < Least)
         {
-            const float Distance = (Passed - Point).Length();
-            if ((Index == 0 && Best == 0 && Least == 0.0f) || Distance < Least)
-            {
-                Least = Distance;
-                Best = Index;
-            }
+            Least = Distance;
+            Best = Index;
         }
     }
     return Best;

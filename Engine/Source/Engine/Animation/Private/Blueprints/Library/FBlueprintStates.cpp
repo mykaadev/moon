@@ -195,11 +195,21 @@ TArray<FString> FBlueprintStates::GetStates(const FBlueprintStateComponent& Stat
 
 TArray<FString> FBlueprintStates::Explain(const FBlueprintStateComponent& State, MEntity Entity)
 {
+    TArray<FString> Lines;
+    for (const FBlueprintWay& Way : FindWays(State, Entity))
+    {
+        Lines.Add(FString::Format("{} {}{}", Way.Name, Way.Waits.IsEmpty() ? "is ready" : "waits for ", Way.Waits));
+    }
+    return Lines;
+}
+
+TArray<FBlueprintWay> FBlueprintStates::FindWays(const FBlueprintStateComponent& State, MEntity Entity)
+{
     const FAnimationProgram& Program = *State.Program;
     FConditionRun Run;
     Run.Entity = Entity;
     Run.Values = State.Values;
-    TArray<FString> Lines;
+    TArray<FBlueprintWay> Ways;
     for (int32 Index = 0; Index < State.Memories.Num(); ++Index)
     {
         const FAnimationMemory& Memory = State.Memories[Index];
@@ -213,17 +223,26 @@ TArray<FString> FBlueprintStates::Explain(const FBlueprintStateComponent& State,
         {
             const FAnimationProgramArrow& Arrow = Program.Arrows[Each];
             const FAnimationProgramNode& Target = Program.Nodes[Arrow.To];
-            FString Waits = FConditions::Explain(Arrow.Value->Rules, Run);
+
+            // From Any State, the state that is active does not start again by itself
+            if (Arrow.To == Memory.Choice && Arrow.From != Memory.Choice && !Arrow.Value->bMayRestart)
+            {
+                continue;
+            }
+            const bool bSaysNothing = Arrow.Value->Rules.IsEmpty() && !Arrow.Value->bAtEnd && Target.Conduit == nullptr;
+            FString Waits = bSaysNothing ? FString("a rule, as it has none") : FConditions::Explain(Arrow.Value->Rules, Run);
             const FString Gate = Target.Conduit != nullptr ? FConditions::Explain(Target.Conduit->Rules, Run) : FString();
             for (const FString& More : {Gate, Arrow.Value->bAtEnd ? FString("the end of the sequence") : FString()})
             {
                 Waits += Waits.IsEmpty() || More.IsEmpty() ? More : FString::Format(", {}", More);
             }
-            Lines.Add(FString::Format("{} \xE2\x86\x92 {} {}{}", Program.Nodes[Memory.Choice].Name, Target.Name.IsEmpty() ? FString("a conduit") : Target.Name,
-                Waits.IsEmpty() ? "is ready" : "waits for ", Waits));
+            FBlueprintWay& Way = Ways.Emplace();
+            Way.Name = FString::Format("{} \xE2\x86\x92 {}", Program.Nodes[Memory.Choice].Name, Target.Name.IsEmpty() ? FString("a conduit") : Target.Name);
+            Way.Waits = MoveTemp(Waits);
+            Way.To = Target.bState ? Arrow.To : IndexNone;
         }
     }
-    return Lines;
+    return Ways;
 }
 
 void FBlueprintStates::Go(FBlueprintStateComponent& State, int32 Place)

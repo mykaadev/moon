@@ -111,6 +111,7 @@ MAnimationRun::FWay MAnimationRun::FindWayAlong(const TArray<int32>& Arrows, boo
         }
         if (Way.State != IndexNone)
         {
+            Way.Arrow = Index;
             Way.Wait = Value.bAtEnd ? FMath::Max(Way.Wait, Ends) : Way.Wait;
             Way.Between = Way.Between == IndexNone && !Value.Between.IsEmpty() ? Index : Way.Between;
             if (Depth == 0)
@@ -140,6 +141,7 @@ void MAnimationRun::Enter(int32 Machine, const FWay& Way)
     }
     Memory.Choice = Way.State;
     Memory.Passing = Way.Between;
+    Memory.Arrow = Way.Arrow;
     Memory.Time = 0.0f;
     Tell(EAnimatorTold::StateEntered, Program.Nodes[Way.State].Name);
 }

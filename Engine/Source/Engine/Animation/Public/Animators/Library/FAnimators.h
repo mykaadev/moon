@@ -69,8 +69,11 @@ public: // Functions
     /** The boxes named Name of the sequence that plays, or all of them for an empty name */
     [[nodiscard]] static TArray<FAnimatorBox> FindBoxes(MEntity Entity, FStringView Name = {});
 
-    /** Changes Sprite, that of Entity, to what an Animator shows on it after Seconds of the first sequence that it plays, for pictures outside of play. False when none does */
-    static bool ShowAt(MEntity Entity, float Seconds, class MAnimationSets& Sets, struct FSpriteComponent& Sprite);
+    /**
+     * Changes Sprite, that of Entity, to what an Animator shows on it after Seconds of the first sequence that it plays, for pictures
+     * outside of play. False when none does. Session has the files, as a world that does not play knows none
+     */
+    static bool ShowAt(MEntity Entity, float Seconds, class MSession& Session, struct FSpriteComponent& Sprite);
 
 private: // Functions
     /** The value Name of the blueprint of Entity's Animator, to change it, or null when there is none of the kind Kind */

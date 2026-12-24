@@ -1,0 +1,38 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Graphs/Data/FGraphPicture.h"
+
+// What a module adds to the window of one kind of graph: a panel at its left, what is lit while something runs, and what can be
+// dropped on it. MGraphPanes says how to make one, and each open window has its own
+class MGraphPane
+{
+public: // Functions
+    /** Virtual, so the window can destroy the pane that a module made */
+    virtual ~MGraphPane() = default;
+
+    MGraphPane(const MGraphPane&) = delete;
+    MGraphPane& operator=(const MGraphPane&) = delete;
+
+    /** Takes the graph as it is now. Runs when the window opens and after each change; Graph does not outlive the call */
+    virtual void Read([[maybe_unused]] const class MGraph& Graph) {}
+
+    /** Runs in each frame before the graph is drawn. Picture shows Level, the id of a group or a node, or empty for the top; what runs now can be lit in it */
+    virtual void Update([[maybe_unused]] FGraphPicture& Picture, [[maybe_unused]] FStringView Level) {}
+
+    /** Draws the panel, Size pixels big. It changes the graph through commands */
+    virtual void Draw(FVector2 Size) = 0;
+
+    /** The type of drag that Drop takes, as SUI::BeginDragSource names it; empty for none */
+    [[nodiscard]] virtual FStringView GetDropType() const { return {}; }
+
+    /** What Payload becomes when it is dropped on Level of Graph, as text that graph.paste takes, or why it cannot lie there */
+    [[nodiscard]] virtual TResult<FString> Drop([[maybe_unused]] const MGraph& Graph, [[maybe_unused]] FStringView Payload, [[maybe_unused]] FStringView Level)
+    {
+        return MakeError("This cannot be dropped here.");
+    }
+
+protected:
+    /** A pane that did not read a graph yet */
+    MGraphPane() = default;
+};

@@ -14,7 +14,15 @@ TArray<FPropertyRowView> FProperties::BuildRows(
     FStringView Id, const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context)
 {
     TArray<FPropertyRowView> Rows;
-    FPropertiesSteps::AddRows(Rows, Id, "", Struct, Object, Context, 0);
+    if (Context.Whole != nullptr)
+    {
+        FPropertiesSteps::AddRows(Rows, Id, "", Struct, Object, Context, 0);
+        return Rows;
+    }
+    FPropertyGridContext Alone = Context;
+    Alone.WholeStruct = &Struct;
+    Alone.Whole = Object;
+    FPropertiesSteps::AddRows(Rows, Id, "", Struct, Object, Alone, 0);
     return Rows;
 }
 

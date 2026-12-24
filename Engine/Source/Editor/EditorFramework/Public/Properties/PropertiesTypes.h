@@ -94,6 +94,10 @@ struct FPropertyGridContext final
     /** True for a property path whose field shows after that click while the value still differs; may be null */
     TFunction<bool(FStringView Path)> IsRevealedMixed{};
 
+    /** What the drawn object is a part of, such as the graph around a node, with its struct; null for the drawn object itself */
+    const struct FStructInfo* WholeStruct = nullptr;
+    void* Whole = nullptr;
+
     /** Called when Show in Content Browser is clicked, with the field's asset; null leaves the button out */
     TFunction<void(const struct FAssetId& Asset)> OnBrowseAsset{};
 };
@@ -148,6 +152,10 @@ struct FPropertyRowView final
 
     /** The property's value in the object */
     void* Value = nullptr;
+
+    /** What all of it is a part of, such as the graph around a node, with its struct */
+    const struct FStructInfo* WholeStruct = nullptr;
+    void* Whole = nullptr;
 
     /** The object the value compares with, such as a prefab's; null for the defaults */
     const void* Base = nullptr;

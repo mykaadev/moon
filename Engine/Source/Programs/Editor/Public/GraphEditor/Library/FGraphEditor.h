@@ -31,6 +31,12 @@ class FGraphEditor final
 public: // Functions
     FGraphEditor() = delete;
 
+    /** Makes the panes that modules have for the kind of the graph */
+    static void MakePanes(FGraphEditorData& Data, class MEditor& Editor);
+
+    /** Adds to Out what the panes of modules find wrong with Graph */
+    static void Check(class MEditor& Editor, const MGraph& Graph, TArray<FGraphProblem>& Out);
+
     /** Reads the file and keeps what is chosen as far as it still exists */
     static void Read(FGraphEditorData& Data, class MEditor& Editor);
 
@@ -90,8 +96,14 @@ private: // Functions
     /** Adds the entries of other modules for Place, such as "Node", to the menu. Subject says what was clicked */
     static void AddExtensions(FGraphEditorData& Data, class MEditor& Editor, FStringView Place, MCommandArguments Subject);
 
-    /** Makes the picture and the problems of what shows now */
+    /** Finds what is wrong with the graph as it is now, makes the picture, and tells the panes */
+    static void ShowGraph(FGraphEditorData& Data, class MEditor& Editor);
+
+    /** Makes the picture of the level that shows */
     static void MakePicture(FGraphEditorData& Data);
+
+    /** Adds what a pane makes of a drag that was let go over the graph */
+    static void DropOn(FGraphEditorData& Data, class MEditor& Editor, const FGraphEvent& Event);
 
     /** The ids of every node, comment, group and link */
     [[nodiscard]] static TArray<FString> GetIds(const MGraph& Graph);

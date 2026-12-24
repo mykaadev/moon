@@ -6,6 +6,7 @@
 #include "Components/Library/FEntityProperties.h"
 #include "Commands/MCommandArguments.h"
 #include "EditorRegistries/MPropertyOptions.h"
+#include "Graphs/MGraphKinds.h"
 #include "MEditor.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Modules/MRegistries.h"
@@ -48,6 +49,23 @@ void FEditorFields::RegisterOptions(MRegistries& Registries)
         return FEntityProperties::GetPaths(Editor.GetApplication().GetComponentTypes());
     };
     Options.Register(MoveTemp(Properties));
+
+    FPropertyOptionsDesc Values;
+    Values.Name = "GraphValues";
+    Values.GetChoices = [](MEditorContext& Editor, const FPropertyRowView& Row) -> TOptional<TArray<FString>>
+    {
+        for (const FGraphKindDesc& Kind : Editor.GetApplication().GetRegistries().GetRegistry<MGraphKinds>().GetAll())
+        {
+            if (Kind.Struct == Row.WholeStruct && Kind.AddValueNames != nullptr)
+            {
+                TArray<FString> Names;
+                Kind.AddValueNames(Row.Whole, Names);
+                return Names;
+            }
+        }
+        return {};
+    };
+    Options.Register(MoveTemp(Values));
 
     FPropertyOptionsDesc Pieces;
     Pieces.Name = "SpritePieces";

@@ -12,7 +12,10 @@ public: // Functions
 
     /** The picture of what lies in Level, the id of a group or a node, or empty for the top. A group shows the pins of the links
      * that cross its border */
-    [[nodiscard]] static FGraphPicture MakePicture(const MGraph& Graph, FStringView Level);
+    [[nodiscard]] static FGraphPicture MakePicture(const MGraph& Graph, FStringView Level) { return MakePicture(Graph, Level, Graph.FindProblems()); }
+
+    /** The same with Found, the problems of the whole graph */
+    [[nodiscard]] static FGraphPicture MakePicture(const MGraph& Graph, FStringView Level, const TArray<FGraphProblem>& Found);
 
     /** The id of the group or node that the part Id lies in; empty for the top. A link lies where it starts */
     [[nodiscard]] static FString GetLevel(const MGraph& Graph, FStringView Id);

@@ -81,6 +81,16 @@ int32 MGraph::FindNode(FStringView Id) const
     return IndexNone;
 }
 
+FGraphLinkDesc MGraph::DescribeLink(int32 Index) const
+{
+    FGraphLinkDesc Desc;
+    if (Kind.DescribeLink != nullptr)
+    {
+        Kind.DescribeLink(GetElement(*Kind.Links, Index), Desc);
+    }
+    return Desc;
+}
+
 int32 MGraph::FindLink(FStringView Id) const
 {
     for (int32 Index = 0; Index < GetLinkCount(); ++Index)
@@ -195,17 +205,17 @@ TResult<FString> MGraph::AddNode(FStringView Type, FVector2 Place, FStringView I
     }
     FGraphStart Start;
     Kind.FindValue(Element)->Begin(Start);
-    TArray<FString> Inner;
+    TArray<FString> Ids;
     for (const FGraphStart::FNode& Each : Start.Nodes)
     {
-        const FKindEntry* const Type = Kind.Values->GetEntries().FindByPredicate([&Each](const FKindEntry& Entry) { return Entry.Type->Struct == Each.Type; });
-        const TResult<FString> Added = Type != nullptr ? AddNode(Type->Name, Each.Place, Id) : MakeError("No module has the type of a node that lies in a new one.");
+        const FKindEntry* const Inner = Kind.Values->GetEntries().FindByPredicate([&Each](const FKindEntry& Known) { return Known.Type->Struct == Each.Type; });
+        const TResult<FString> Added = Inner != nullptr ? AddNode(Inner->Name, Each.Place, Id) : MakeError("No module has the type of a node that lies in a new one.");
         ENGINE_RETURN_IF_ERROR(Added);
-        Inner.Add(*Added);
+        Ids.Add(*Added);
     }
     for (const FGraphStart::FLink& Each : Start.Links)
     {
-        ENGINE_RETURN_IF_ERROR(AddLink(Inner[Each.From], Each.Out, Inner[Each.To], Each.In));
+        ENGINE_RETURN_IF_ERROR(AddLink(Ids[Each.From], Each.Out, Ids[Each.To], Each.In));
     }
     return Id;
 }

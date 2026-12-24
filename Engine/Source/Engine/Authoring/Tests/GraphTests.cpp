@@ -390,6 +390,8 @@ TEST_CASE("The picture of a level shows a group as one box with the pins that li
     Top = FGraphLevels::MakePicture(Test.Graph, "");
     REQUIRE(Top.Nodes.Num() == 2);
     CHECK(Top.Nodes[1].bGroup);
+    CHECK(Top.Nodes[1].bOpens);
+    CHECK_FALSE(Top.Nodes[0].bOpens);
     REQUIRE(Top.Nodes[1].Pins.Num() == 1);
     CHECK(Top.Nodes[1].Pins[0].Node == "b");
     CHECK(Top.Nodes[1].Pins[0].bInput);

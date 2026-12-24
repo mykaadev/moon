@@ -58,6 +58,16 @@ TEST_CASE("Animation blueprint: values take a machine from state to state")
     // What it waits for, in words
     CHECK(FAnimators::Explain(Hero) == TArray<FString>{"Walk \xE2\x86\x92 Idle waits for Speed \xE2\x89\xA4 10 (50 now)"});
 
+    // For tools: where that arrow leads to, and the one that led here
+    const FBlueprintStateComponent& State = Hero.GetComponent<FBlueprintStateComponent>();
+    const TArray<FBlueprintWay> Ways = FBlueprintStates::FindWays(State, Hero);
+    REQUIRE(Ways.Num() == 1);
+    REQUIRE(Ways[0].To != IndexNone);
+    CHECK(State.Program->Nodes[Ways[0].To].Name == "Idle");
+    const FAnimationMemory* const Machine = State.Memories.FindByPredicate([](const FAnimationMemory& Each) { return Each.Arrow != IndexNone; });
+    REQUIRE(Machine != nullptr);
+    CHECK(State.Program->Nodes[State.Program->Arrows[Machine->Arrow].To].Name == "Walk");
+
     // Each state starts anew
     CHECK(FAnimators::SetValue(Hero, "Speed", "0").IsOk());
     CHECK(FAnimators::SetValue(Hero, "Speed", "fast").IsError());
@@ -104,6 +114,53 @@ TEST_CASE("Animation blueprint: a round of a sequence that loops ends too, witho
     (void)Listener.Take();
     Test.World->FixedUpdate(0.1f);
     CHECK(Listener.Take() == "out:Idle in:Hurt start:Hurt ");
+}
+
+TEST_CASE("Animation blueprint: one that plays nothing yet stands in the first picture of its set")
+{
+    MAnimationTest Test;
+    MBlueprintMaker Maker;
+    Maker.Machine("Moves");
+    const MEntity Hero = Test.Begin(Maker);
+    MAnimationListener& Listener = MAnimationTest::Listen(Hero);
+    FSpriteComponent Shown;
+    CHECK(FAnimators::ShowAt(Hero, 0.15f, Test.GetSession(), Shown));
+    CHECK(Shown.Piece == "Idle0");
+    Test.World->FixedUpdate(0.15f);
+    CHECK(MAnimationTest::GetPiece(Hero) == "Idle0");
+    CHECK(FAnimators::GetNow(Hero).Sequence.IsEmpty());
+    CHECK(Listener.Take() == "");
+}
+
+TEST_CASE("Animation blueprint: a character of a world that does not play shows how it starts")
+{
+    MAnimationTest Test;
+    const MBlueprintMaker Maker = MakeMoves();
+    const MEntity Hero = Test.Begin(Maker);
+    const TUniquePtr<MWorld> Edited = MWorld::Create();
+    const MEntity Drawn = Edited->CreateEntity("Drawn");
+    Drawn.AddComponent<FAnimatorComponent>(Hero.GetComponent<FAnimatorComponent>());
+    FSpriteComponent Shown;
+    CHECK(FAnimators::ShowAt(Drawn, 0.15f, Test.GetSession(), Shown));
+    CHECK(Shown.Piece == "Idle1");
+}
+
+TEST_CASE("Animation blueprint: its values follow in a game also when a picture asked for it first")
+{
+    MAnimationTest Test;
+    MBlueprintMaker Maker = MakeMoves();
+    Maker.Value("Piece", EValueKind::Text).From = "Sprite.Piece";
+    const FAssetId Id = Test.Begin(Maker).GetComponent<FAnimatorComponent>().Blueprint;
+    MAnimationBlueprints& Blueprints = Test.GetSession().GetSubsystem<MAnimationBlueprints>();
+    const MComponentRegistry Types;
+    const TSharedPtr<const FAnimationProgram> Drawn = Blueprints.Find(Id, nullptr);
+    const TSharedPtr<const FAnimationProgram> Played = Blueprints.Find(Id, &Types);
+    REQUIRE(Drawn.IsValid());
+    REQUIRE(Played.IsValid());
+    const auto Follows = [](const FAnimationProgram& Program) { return !Program.Followed.IsEmpty() && Program.Followed[Program.Followed.Num() - 1].IsSet(); };
+    CHECK_FALSE(Follows(*Drawn));
+    CHECK(Follows(*Played));
+    CHECK(Blueprints.Find(Id, nullptr) == Played);
 }
 
 TEST_CASE("Animation blueprint: a trigger waits as long as it says")
@@ -154,6 +211,9 @@ TEST_CASE("Animation blueprint: Any State enters a state once while its rule hol
     Test.World->FixedUpdate(0.05f);
     CHECK(FAnimators::GetNow(Hero).Time == doctest::Approx(0.15f));
     (void)Listener.Take();
+
+    // Only the arrow that may start it again leads to where it is
+    CHECK(FAnimators::Explain(Hero) == TArray<FString>{"Hurt \xE2\x86\x92 Hurt waits for Again (false now)"});
     CHECK(FAnimators::Fire(Hero, "Again"));
     Test.World->FixedUpdate(0.05f);
     CHECK(FAnimators::GetNow(Hero).Time == doctest::Approx(0.05f));
@@ -383,7 +443,9 @@ TEST_CASE("Animation blueprint: problems say what is missing")
     (void)Maker.Arrow("Idle", "Alone");
     (void)Maker.ArrowIf("Alone", "Idle", "Sped");
     Maker.Value("Speed", EValueKind::Flag);
+    (void)Maker.ArrowIf("Alone", "Walk", "Speed");
     const FString Text = FindProblems(Maker.Blueprint);
+    CHECK(Text.Contains("Speed is a number: compare it with one, not with 'true'"));
     CHECK(Text.Contains("Two values are called Speed"));
     CHECK(Text.Contains("The blueprint has no value called Sped"));
     CHECK(Text.Contains("The arrow to the state Alone is never taken"));
@@ -434,4 +496,25 @@ TEST_CASE("Animation blueprint: many characters cost little")
     // The same values take each one to the same place
     CHECK(MAnimationTest::GetPiece(Heroes[40]) == MAnimationTest::GetPiece(Heroes[80]));
     CHECK(FAnimators::GetNow(Heroes[40]).Time == FAnimators::GetNow(Heroes[80]).Time);
+}
+
+TEST_CASE("Animation blueprint: an arrow says when it is taken")
+{
+    FAnimationArrow Arrow;
+    const auto GetLabel = [&Arrow]()
+    {
+        FGraphLinkDesc Desc;
+        Arrow.Describe(Desc);
+        return Desc.Label;
+    };
+    CHECK(GetLabel().IsEmpty());
+    FValueCondition Fast;
+    Fast.Name = "Speed";
+    Fast.Is = EComparison::More;
+    Fast.With = "5";
+    Arrow.Rules.Emplace() = Fast;
+    CHECK(GetLabel() == "Speed > 5");
+    Arrow.bAtEnd = true;
+    Arrow.Between = "Land";
+    CHECK(GetLabel() == "Speed > 5, at the end, plays Land");
 }

@@ -20,6 +20,7 @@ public: // Functions
      * GraphType can have the functions
      * TResult<void> CanLink(From, To), static, with the base struct of the values, which says why a link cannot be made;
      * TResult<void> CanAdd(Node, Holder), static, which says why a node cannot lie in the node Holder, null for the top of the graph;
+     * void AddValueNames(TArray<FString>& Out) const, which gives the names of its values, for the fields with Options("GraphValues");
      * void Check(TArray<FGraphProblem>& Out) const, which finds what is wrong with a whole graph.
      *
      * Look has the icon and the color of the asset type
@@ -64,6 +65,14 @@ public: // Functions
             {
                 return GraphType::CanAdd(*static_cast<const NodeType*>(Node)->Value.Get(), Holder != nullptr ? static_cast<const NodeType*>(Holder)->Value.Get() : nullptr);
             };
+        }
+        if constexpr (requires(const LinkType& Link, FGraphLinkDesc& Out) { Link.Describe(Out); })
+        {
+            Desc.DescribeLink = [](const void* Link, FGraphLinkDesc& Out) { static_cast<const LinkType*>(Link)->Describe(Out); };
+        }
+        if constexpr (requires(const GraphType& Graph, TArray<FString>& Out) { Graph.AddValueNames(Out); })
+        {
+            Desc.AddValueNames = [](const void* Graph, TArray<FString>& Out) { static_cast<const GraphType*>(Graph)->AddValueNames(Out); };
         }
         if constexpr (requires(const GraphType& Graph, TArray<FGraphProblem>& Out) { Graph.Check(Out); })
         {

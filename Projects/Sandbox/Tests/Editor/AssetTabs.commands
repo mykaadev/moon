@@ -26,6 +26,12 @@ script.wait --frames=6
 script.key Ctrl W
 script.wait --frames=6
 script.expect --front=Scene.Viewport
+# Another scene comes to the front
+asset.open Terrain/Tint
+script.wait --frames=6
+scene.new --discard
+script.wait --frames=6
+script.expect --front=Scene.Viewport
 # New offers what can be made, and the new asset opens like any other
 script.expect --menu=Content --item=Scene
 script.expect --menu=Content --item=Material

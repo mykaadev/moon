@@ -49,7 +49,12 @@ void MAnimators::Step(MEntity Entity, const FAnimatorComponent& Animator, float 
 {
     FAnimatorStateComponent& State = Entity.FindOrAddComponent<FAnimatorStateComponent>();
     const FAnimationSet* const Set = Animator.Blueprint.IsValid() ? StepBlueprint(Entity, Animator, State, DeltaTime) : StepSequence(Entity, Animator, State, DeltaTime);
-    const FAnimationSequence* const Sequence = Set != nullptr ? FAnimationSets::FindSequence(*Set, State.Play.Sequence) : nullptr;
+
+    // A blueprint that played nothing yet stands in the first picture of its set
+    const bool bNothing = Set != nullptr && State.Play.Sequence.IsEmpty() && !Set->Sequences.IsEmpty();
+    const FAnimationSequence* const Sequence = Set == nullptr ? nullptr
+        : bNothing                                            ? &Set->Sequences[0]
+                                                              : FAnimationSets::FindSequence(*Set, State.Play.Sequence);
     if (Sequence == nullptr)
     {
         return;

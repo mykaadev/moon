@@ -29,12 +29,12 @@ static constexpr FGraphTypeHue KnownHues[] = {
 /** The colors of all other types */
 static constexpr EUIHue TypeHues[] = {EUIHue::Blue, EUIHue::Orange, EUIHue::Teal, EUIHue::Pink, EUIHue::Green, EUIHue::Violet, EUIHue::Cyan, EUIHue::Steel};
 
-FGraphPicture FGraphLevels::MakePicture(const MGraph& Graph, FStringView Level)
+FGraphPicture FGraphLevels::MakePicture(const MGraph& Graph, FStringView Level, const TArray<FGraphProblem>& Found)
 {
     FGraphPicture Picture;
     TMap<FString, int32> Boxes;
     TMap<FString, FString> Problems;
-    for (const FGraphProblem& Problem : Graph.FindProblems())
+    for (const FGraphProblem& Problem : Found)
     {
         FString& Text = Problems.FindOrAdd(Problem.Part);
         Text = Text.IsEmpty() ? Problem.Message : FString::Format("{}\n{}", Text, Problem.Message);
@@ -55,6 +55,8 @@ FGraphPicture FGraphLevels::MakePicture(const MGraph& Graph, FStringView Level)
         View.Icon = Desc.Icon;
         View.Hue = Desc.Hue;
         View.Note = Node.Note;
+        View.bArrows = !Desc.HasPins();
+        View.bOpens = Desc.bOpens;
         View.Lines = Desc.Summary.IsEmpty() ? TArray<FString>() : Desc.Summary.Split("\n");
         const FString* const Problem = Problems.Find(Node.Id);
         View.bBroken = Problem != nullptr;
@@ -62,6 +64,10 @@ FGraphPicture FGraphLevels::MakePicture(const MGraph& Graph, FStringView Level)
         const FStructInfo* const Struct = Graph.GetValue(Index).GetStruct();
         const FString About = Struct != nullptr && !Struct->Tooltip.IsEmpty() ? FString::Format("{}\n{}", Struct->DisplayName, Struct->Tooltip) : Desc.Title;
         View.Tooltip = Problem != nullptr ? FString::Format("{}\n{}", About, *Problem) : About;
+        if (Desc.bOpens)
+        {
+            View.Tooltip += "\nDouble-click it to see what is in it.";
+        }
         for (int32 Pin = 0; Pin < Desc.Pins.Num(); ++Pin)
         {
             AddPin(View, Desc, Pin, Node.Id);
@@ -82,6 +88,7 @@ FGraphPicture FGraphLevels::MakePicture(const MGraph& Graph, FStringView Level)
         View.Title = Group.Text;
         View.Icon = EUIIcon::Layers;
         View.bGroup = true;
+        View.bOpens = true;
         View.Tooltip = FString::Format("{}\nA group. Double-click it to see what is in it.", Group.Text);
         Boxes.Add(Group.Id, Picture.Nodes.Num() - 1);
         Corners.Add(Group.Place);
@@ -107,6 +114,9 @@ FGraphPicture FGraphLevels::MakePicture(const MGraph& Graph, FStringView Level)
     {
         /** The link */
         const FGraphLink* Link = nullptr;
+
+        /** Its place in the graph */
+        int32 Place = 0;
 
         /** The boxes at its ends, or IndexNone for one on another level */
         int32 From = IndexNone;
@@ -149,6 +159,7 @@ FGraphPicture FGraphLevels::MakePicture(const MGraph& Graph, FStringView Level)
         const FGraphLink& Link = Graph.GetLink(Index);
         FEnds Ends;
         Ends.Link = &Link;
+        Ends.Place = Index;
         Ends.From = FindEnd(Link.From);
         Ends.To = FindEnd(Link.To);
         const bool bInBox = Ends.From == Ends.To && Ends.From != IndexNone && Picture.Nodes[Ends.From].Id != Link.From;
@@ -174,7 +185,11 @@ FGraphPicture FGraphLevels::MakePicture(const MGraph& Graph, FStringView Level)
         View.Out = FindPin(Picture.Nodes[Ends.From], Ends.Link->From, Ends.Link->Out, false);
         View.In = FindPin(Picture.Nodes[Ends.To], Ends.Link->To, Ends.Link->In, true);
         View.Bends = Ends.Link->Bends;
-        View.bBroken = Problems.Contains(View.Id);
+        const FString* const Problem = Problems.Find(View.Id);
+        View.bBroken = Problem != nullptr;
+        View.Problem = Problem != nullptr ? *Problem : FString();
+        View.bArrow = Picture.Nodes[Ends.From].bArrows && Picture.Nodes[Ends.To].bArrows;
+        View.Label = View.bArrow ? Graph.DescribeLink(Ends.Place).Label : FString();
     }
     return Picture;
 }

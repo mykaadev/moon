@@ -2,6 +2,7 @@
 
 #include "Blueprints/AnimationNodes.h"
 #include "Blueprints/Library/FAnimationPrograms.h"
+#include "Conditions/Conditions.h"
 #include "Conditions/Library/FConditions.h"
 
 void FBlueprintChecks::Check(const FAnimationBlueprint& Blueprint, TArray<FGraphProblem>& Out)
@@ -69,6 +70,20 @@ void FBlueprintChecks::CheckNames(const FAnimationBlueprint& Blueprint, TArray<F
         TArray<FString> Names;
         FConditions::AddValueNames(Arrow.Rules, Names);
         CheckAll(Arrow.Id, Names);
+
+        // A new rule compares with true, which a number never is
+        for (const TAnyOf<FCondition>& Rule : Arrow.Rules)
+        {
+            const FValueCondition* const Compares = Rule.Find<FValueCondition>();
+            const bool bNumber = Compares != nullptr && Blueprint.Values.ContainsByPredicate([Compares](const FAnimationValue& Value)
+            {
+                return Value.Name == Compares->Name && Value.Kind == EValueKind::Number;
+            });
+            if (bNumber && !Compares->With.ToFloat().IsSet())
+            {
+                Out.Add(FGraphProblem(Arrow.Id, FString::Format("{} is a number: compare it with one, not with '{}'", Compares->Name, Compares->With)));
+            }
+        }
     }
 }
 

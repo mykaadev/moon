@@ -53,7 +53,7 @@ void SSetPictures::Draw(FSetEditorData& Data, MEditorContext& Editor, FVector2 S
 void SSetPictures::DrawCells(FSetEditorData& Data, MEditorContext& Editor, const FAnimationSequence& Sequence)
 {
     const FUIColors& Colors = SUI::GetStyle().Colors;
-    const TArray<FString> Layers = FSetEditor::GetLayerKeys(Data.Merged);
+    const TArray<FString> Layers = FAnimationSets::GetLayerKeys(Data.Merged);
     const float Left = Data.Merged.Layers.IsEmpty() ? 0.0f : SUI::Scaled(NameWidth);
     const float Top = Sequence.Directions > 1 ? SUI::Scaled(ArrowHeight) : 0.0f;
     const FVector2 Room = SUI::GetAvailableSize();

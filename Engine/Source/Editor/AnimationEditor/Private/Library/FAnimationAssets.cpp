@@ -5,7 +5,9 @@
 #include "Animators/MAnimators.h"
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
+#include "Blueprints/Data/FAnimationBlueprint.h"
 #include "Components/Data/Components.h"
+#include "DataFiles/MDataLibrary.h"
 #include "EditorContext/MEditorContext.h"
 #include "Properties/PropertiesTypes.h"
 #include "Rendering/MRenderAssets.h"
@@ -21,34 +23,67 @@ TOptional<FPlacedEntity> FAnimationAssets::GetPlaced(MEditorContext& Editor, con
     {
         return {};
     }
+    FPlacedEntity Character = MakeCharacter(MAssetRegistry::GetDisplayName(Entry), *Set);
+    Character.SetText("Animator.Set", Entry.Id.ToString());
+    return Character;
+}
+
+TOptional<FPlacedEntity> FAnimationAssets::GetPlacedBlueprint(MEditorContext& Editor, const FAssetEntry& Entry)
+{
+    const FAnimationBlueprint* const Blueprint = Editor.GetApplication().GetSubsystem<MDataLibrary>().Find<FAnimationBlueprint>(Entry.Id);
+    if (Blueprint == nullptr)
+    {
+        return {};
+    }
+
+    // One without a set is placed too, as its Animator can have the set
+    const FAnimationSet* const Set = Editor.GetApplication().GetSubsystem<MAnimationSets>().FindSet(Blueprint->Set);
+    FPlacedEntity Character = MakeCharacter(MAssetRegistry::GetDisplayName(Entry), Set != nullptr ? *Set : FAnimationSet());
+    Character.SetText("Animator.Blueprint", Entry.Id.ToString());
+    return Character;
+}
+
+FPlacedEntity FAnimationAssets::MakeCharacter(FStringView Name, const FAnimationSet& Set)
+{
     FPlacedEntity Character;
-    Character.Name = MAssetRegistry::GetDisplayName(Entry);
+    Character.Name = FString(Name);
     Character.AddComponent("Sprite");
     Character.SetValue("Sprite.bSizeFromPiece", "true");
     Character.AddComponent("Animator");
-    Character.SetText("Animator.Set", Entry.Id.ToString());
-    for (int32 Index = 1; Index < Set->Layers.Num(); ++Index)
+    for (int32 Index = 1; Index < Set.Layers.Num(); ++Index)
     {
         FPlacedEntity& Layer = Character.Children.Emplace();
-        Layer.Name = Set->Layers[Index];
+        Layer.Name = Set.Layers[Index];
         Layer.AddComponent("Sprite");
         Layer.SetValue("Sprite.bSizeFromPiece", "true");
         Layer.AddComponent("AnimationLayer");
-        Layer.SetText("AnimationLayer.Layer", Set->Layers[Index]);
+        Layer.SetText("AnimationLayer.Layer", Set.Layers[Index]);
     }
     return Character;
 }
 
 void FAnimationAssets::Describe(MEditorContext& Editor, const FAssetEntry& Entry, FAssetThumbnailView& View)
 {
-    MAnimationSets& Sets = Editor.GetApplication().GetSubsystem<MAnimationSets>();
-    const FAnimationSet* const Set = Sets.FindSet(Entry.Id);
-    if (Set == nullptr || Set->Sequences.IsEmpty())
+    if (const FAnimationSet* const Set = Editor.GetApplication().GetSubsystem<MAnimationSets>().FindSet(Entry.Id))
     {
-        return;
+        DescribeSet(Editor, *Set, View);
     }
+}
+
+void FAnimationAssets::DescribeBlueprint(MEditorContext& Editor, const FAssetEntry& Entry, FAssetThumbnailView& View)
+{
+    const FAnimationBlueprint* const Blueprint = Editor.GetApplication().GetSubsystem<MDataLibrary>().Find<FAnimationBlueprint>(Entry.Id);
+    if (const FAnimationSet* const Set = Blueprint != nullptr ? Editor.GetApplication().GetSubsystem<MAnimationSets>().FindSet(Blueprint->Set) : nullptr)
+    {
+        DescribeSet(Editor, *Set, View);
+    }
+}
+
+void FAnimationAssets::DescribeSet(MEditorContext& Editor, const FAnimationSet& Set, FAssetThumbnailView& View)
+{
+    MAnimationSets& Sets = Editor.GetApplication().GetSubsystem<MAnimationSets>();
     FSpriteComponent Sprite;
-    if (MAnimators::ShowLayer(FAnimatorComponent(), *Set, Set->Sequences[0], "", 0, 0.0f, Sets, Sprite) == nullptr)
+    if (Set.Sequences.IsEmpty() || MAnimators::ShowLayer(FAnimatorComponent(), Set, Set.Sequences[0], "", 0, 0.0f, Sets, Sprite) == nullptr)
     {
         return;
     }

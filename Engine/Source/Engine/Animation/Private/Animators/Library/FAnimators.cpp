@@ -11,6 +11,7 @@
 #include "Blueprints/MAnimationRun.h"
 #include "Components/Data/Components.h"
 #include "World/FScenePlane.h"
+#include "World/MSession.h"
 #include "World/MWorld.h"
 
 bool FAnimators::Play(MEntity Entity, FStringView Sequence, float Speed)
@@ -245,8 +246,10 @@ TArray<FAnimatorBox> FAnimators::FindBoxes(MEntity Entity, FStringView Name)
     return Boxes;
 }
 
-bool FAnimators::ShowAt(MEntity Entity, float Seconds, MAnimationSets& Sets, FSpriteComponent& Sprite)
+bool FAnimators::ShowAt(MEntity Entity, float Seconds, MSession& Session, FSpriteComponent& Sprite)
 {
+    MAnimationSets& Sets = Session.GetSubsystem<MAnimationSets>();
+
     // Its own Animator, or that of its parent for a layer
     const FAnimationLayerComponent* const Layer = Entity.FindComponent<FAnimationLayerComponent>();
     const FAnimatorComponent* Animator = Entity.FindComponent<FAnimatorComponent>();
@@ -266,8 +269,7 @@ bool FAnimators::ShowAt(MEntity Entity, float Seconds, MAnimationSets& Sets, FSp
     if (Animator->Blueprint.IsValid())
     {
         // The blueprint as it is at its start says what plays
-        MAnimationBlueprints* const Blueprints = Entity.GetWorld()->FindSubsystem<MAnimationBlueprints>();
-        const TSharedPtr<const FAnimationProgram> Program = Blueprints != nullptr ? Blueprints->Find(Animator->Blueprint, Entity.GetWorld()->GetComponentTypes()) : nullptr;
+        const TSharedPtr<const FAnimationProgram> Program = Session.GetSubsystem<MAnimationBlueprints>().Find(Animator->Blueprint, Entity.GetWorld()->GetComponentTypes());
         SetId = Program.IsValid() && !SetId.IsValid() ? Program->Source.Set : SetId;
         const FAnimationSet* const Whole = Program.IsValid() ? Sets.FindSet(SetId) : nullptr;
         if (Whole == nullptr)
@@ -282,14 +284,13 @@ bool FAnimators::ShowAt(MEntity Entity, float Seconds, MAnimationSets& Sets, FSp
         TArray<FAnimatorTold> Told;
         MAnimationRun(State, *Whole, Sets, Where, 0, Calls, Told).Step(0.0f);
         const FAnimationMemory* const Shown = State.Shown.Play != IndexNone ? &State.Memories[State.Shown.Play] : nullptr;
-        if (Shown == nullptr || !Shown->bPlays)
-        {
-            return false;
-        }
-        Name = Shown->Play.Sequence;
+        const bool bPlays = Shown != nullptr && Shown->bPlays;
+
+        // One that plays nothing yet stands in the first picture of its set
+        Name = bPlays ? Shown->Play.Sequence : FString();
         Facing = State.Shown.Facing.IsSet() ? *State.Shown.Facing : Facing;
-        Speed = Speed * Shown->Speed;
-        Loops = Shown->Play.bLoop;
+        Speed = bPlays ? Speed * Shown->Speed : 0.0f;
+        Loops = bPlays ? TOptional<bool>(Shown->Play.bLoop) : TOptional<bool>();
     }
     const FAnimationSet* const Set = Sets.FindSet(SetId);
     const FAnimationSequence* const Sequence = Set == nullptr || Set->Sequences.IsEmpty() ? nullptr

@@ -79,6 +79,12 @@ TEST_CASE("Conditions: a property of the entity, of its child and of another ent
     CHECK(Near.GetNow(Run) == "300 cm");
     Near.Distance = 300.0f;
     CHECK(Near.IsTrue(Run));
+
+    // A preview runs without an entity
+    const FConditionRun Preview;
+    CHECK_FALSE(Near.IsTrue(Preview));
+    CHECK(Near.GetNow(Preview) == "no entity 'Hero'");
+    CHECK_FALSE(Property.IsTrue(Preview));
 }
 
 TEST_CASE("Conditions: All Of, Any Of and Not hold others, and say which do not hold")

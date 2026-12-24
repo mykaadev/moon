@@ -126,7 +126,7 @@ Drag the set from the **Content Browser** into the **Viewport**.
 
 The new entity has a **Sprite** and an **Animator**. For each other layer, a sprite lies under it. On the **Animator**, choose the **Sequence** that it plays and where it looks with **Facing**. You see both at once, also while the game is stopped.
 
-To play *Walk* when the player walks, refer to [2D Animation](../Technical/Animation.md).
+To play *Walk* when the character walks, make an [animation blueprint](AnimationBlueprints.md).
 
 ## If something is wrong
 
@@ -151,5 +151,6 @@ To play *Walk* when the player walks, refer to [2D Animation](../Technical/Anima
 
 ## Next
 
+- [Animation Blueprints](AnimationBlueprints.md): decide which sequence plays, and when
 - [2D Animation](../Technical/Animation.md): play sequences from code, hear notifies and use the boxes
 - [Flipbook Editor](FlipbookEditor.md): change the frames of one animation

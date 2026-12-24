@@ -77,6 +77,7 @@ void FSetDirectionNode::AddValueNames(TArray<FString>& Out) const
 void FStateMachineNode::Describe(FGraphNodeDesc& Out) const
 {
     Out.Title = Name.IsEmpty() ? Out.Title : Name;
+    Out.bOpens = true;
     Out.Icon = EUIIcon::RefreshCw;
     Out.Hue = EUIHue::Violet;
     Out.AddOutput("Animation", PinType);
@@ -107,6 +108,7 @@ void FAnyStateNode::Describe(FGraphNodeDesc& Out) const
 void FStateNode::Describe(FGraphNodeDesc& Out) const
 {
     Out.Title = Name.IsEmpty() ? Out.Title : Name;
+    Out.bOpens = true;
     Out.Icon = EUIIcon::Film;
     Out.Hue = EUIHue::Orange;
     if (Name.IsEmpty())

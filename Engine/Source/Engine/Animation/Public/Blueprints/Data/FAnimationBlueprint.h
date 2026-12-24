@@ -53,6 +53,9 @@ struct MSTRUCT(DisplayName("Arrow")) FAnimationArrow final : public FGraphLink
     MPROPERTY(EditAnywhere, Options("BlueprintSequences"), Tooltip("A sequence that plays once before the next state, such as Land. Empty for none"))
     FString Between;
 
+    /** Says when it is taken, on its line in the graph */
+    void Describe(FGraphLinkDesc& Out) const;
+
     /** For an arrow of Any State: true to start the state again while the machine is in it */
     MPROPERTY(EditAnywhere, DisplayName("May Restart"), Tooltip("Only for an arrow from Any State: starts the state again while the character is in it"))
     bool bMayRestart = false;
@@ -70,6 +73,9 @@ public: // Functions
 
     /** Why Node cannot lie in Holder, which is null for the top of the graph */
     [[nodiscard]] static TResult<void> CanAdd(const FAnimationNode& Node, const FAnimationNode* Holder);
+
+    /** The names of its values */
+    void AddValueNames(TArray<FString>& Out) const;
 
     /** Finds levels without a result, states that nothing leads to, and names that nothing has */
     void Check(TArray<FGraphProblem>& Out) const;

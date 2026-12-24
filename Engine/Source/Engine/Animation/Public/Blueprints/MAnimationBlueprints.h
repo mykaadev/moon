@@ -18,8 +18,19 @@ public: // Functions
     /** Forgets the blueprints whose files changed, so they are read again */
     void OnFrame(float DeltaTime) override;
 
-    /** The program of the blueprint Id, with the components of Types for its values to follow; null when it cannot be read */
+    /** The program of the blueprint Id, with the components of Types for its values to follow; null when it cannot be read. Without Types they follow nothing, until a call that has them */
     [[nodiscard]] TSharedPtr<const FAnimationProgram> Find(FAssetId Id, const MComponentRegistry* Types);
+
+private: // Types
+    // A program that was made
+    struct FMade final
+    {
+        /** The program; null for a file that cannot be read */
+        TSharedPtr<const FAnimationProgram> Program;
+
+        /** False when it was made without the types of components */
+        bool bTypes = false;
+    };
 
 private: // Variables
     /** Finds the files that changed */
@@ -28,6 +39,6 @@ private: // Variables
     /** Reads the files */
     class MDataLibrary* Files = nullptr;
 
-    /** The programs that were made, by asset; null for a file that cannot be read */
-    TMap<FAssetId, TSharedPtr<const FAnimationProgram>> Programs;
+    /** The programs that were made, by asset */
+    TMap<FAssetId, FMade> Programs;
 };

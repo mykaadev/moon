@@ -86,8 +86,11 @@ struct FGraphNodeView final
     /** A person's note, shown below the box */
     FString Note;
 
-    /** True for a group, which opens to show what lies in it */
+    /** True for a group, which a person made around other boxes */
     bool bGroup = false;
+
+    /** True when it opens to show what lies in it */
+    bool bOpens = false;
 
     /** In a graph of columns: 0 for the middle column, less for the left, more for the right */
     int32 Column = 0;
@@ -100,6 +103,13 @@ struct FGraphNodeView final
 
     /** True when something is wrong with it, such as an asset that is gone */
     bool bBroken = false;
+
+    /** True for a box without pins that arrows join at its edge */
+    bool bArrows = false;
+
+    /** True while it runs in a game that plays, and how far it is, from 0 to 1; not set for no end */
+    bool bLit = false;
+    TOptional<float> Progress;
 };
 
 // One line of a graph, from the right side of a box to the left side of another one
@@ -130,6 +140,19 @@ struct FGraphLinkView final
 
     /** True when something is wrong with it, such as a pin that is gone */
     bool bBroken = false;
+
+    /** What is wrong with it, for a person to read; an arrow shows it below its text */
+    FString Problem;
+
+    /** True for a straight arrow from the edge of a box to that of another one, with the text on it */
+    bool bArrow = false;
+    FString Label;
+
+    /** The size of the box around the text, in points at the zoom 1. What draws the graph sets it, as it knows the font */
+    FVector2 LabelSize;
+
+    /** True while something passes it in a game that plays */
+    bool bLit = false;
 
     [[nodiscard]] bool operator==(const FGraphLinkView& Other) const = default;
 };

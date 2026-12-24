@@ -165,6 +165,9 @@ struct FAuthoringCommandContext final
     /** The kinds of graphs that assets hold; null for a tool without graph commands */
     const class MGraphKinds* GraphKinds = nullptr;
 
+    /** Adds to Out what is wrong with Graph that only a tool with the whole project can tell, such as a name that another asset does not have; may be null */
+    TFunction<void(const class MGraph& Graph, TArray<struct FGraphProblem>& Out)> CheckGraph{};
+
     /** Where the asset commands keep what they did, for asset.undo */
     FAssetHistory* AssetHistory = nullptr;
 
@@ -188,6 +191,9 @@ struct FAuthoringCommandContext final
 
     /** Opens a prefab file as a tool shows it. Null: prefab.edit opens it in the scene document */
     TFunction<TResult<int32>(FStringView)> OpenPrefab{};
+
+    /** Runs after another scene took the place of the open one, so that a tool can show it; may be null */
+    TFunction<void()> OnSceneOpened{};
 
     /** False while the world and assets must not change, such as during play */
     TFunction<bool()> CanEdit{};

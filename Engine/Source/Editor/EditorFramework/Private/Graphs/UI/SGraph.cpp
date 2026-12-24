@@ -67,6 +67,7 @@ void SGraph::GoToNext(const FGraphPicture& Picture, FGraphViewState& State)
 {
     const int32 Next = FGraphPictures::FindText(Picture, State.Find, FGraphPictures::FindNode(Picture, State.Found));
     State.Found = Next == IndexNone ? FString() : Picture.Nodes[Next].Id;
+    State.Chosen = Next == IndexNone ? TArray<FString>() : TArray<FString>{State.Found};
     State.bGoToFound = Next != IndexNone;
 }
 
@@ -122,12 +123,12 @@ void SGraph::DrawPicture(const SUICanvas& Canvas, const FGraphPicture& Picture, 
             DrawComment(Canvas, Comment, State, View);
         }
     }
-    for (const FGraphLinkView& Link : Picture.Links)
-    {
-        DrawLink(Canvas, Picture, Link, State, View);
-    }
     {
         const SUIFontScope Font(EUIFont::Text, State.View.Zoom);
+        for (const FGraphLinkView& Link : Picture.Links)
+        {
+            DrawLink(Canvas, Picture, Link, State, View);
+        }
 
         // The boxes that say what is wrong come last, so that no other box hides the text below them
         for (const bool bProblem : {false, true})
@@ -254,8 +255,103 @@ void SGraph::MoveView(const SUICanvas& Canvas, const FGraphPicture& Picture, FGr
     }
 }
 
+// The space around the text of an arrow, and how wide a problem on it is, in points at the zoom 1
+static constexpr FVector2 LabelSpace = FVector2(7.0f, 3.0f);
+static constexpr float ProblemWidth = 170.0f;
+
+void SGraph::MeasureLabels(FGraphPicture& Picture)
+{
+    static constexpr float MostLabel = 230.0f;
+    const float Unit = SUI::Scaled(1.0f);
+    for (FGraphLinkView& Link : Picture.Links)
+    {
+        if (!Link.bArrow || (Link.Label.IsEmpty() && Link.Problem.IsEmpty()))
+        {
+            continue;
+        }
+        FVector2 Words;
+        if (!Link.Label.IsEmpty())
+        {
+            Words = FVector2(FMath::Min(SUI::MeasureText(Link.Label, EUIFont::Text) / Unit + 2.0f, MostLabel), SUI::GetLineHeight(EUIFont::Text) / Unit);
+        }
+        if (!Link.Problem.IsEmpty())
+        {
+            // Measured a little narrower, as letters of another zoom can be wider
+            Words.X = FMath::Max(Words.X, ProblemWidth);
+            Words.Y += SUICanvas::MeasureWrapped(Link.Problem, Words.X * 0.95f * Unit) / Unit;
+        }
+        Link.LabelSize = Words + LabelSpace * 2.0f;
+    }
+}
+
+void SGraph::DrawArrowHead(const SUICanvas& Canvas, FVector2 From, FVector2 To, float Size, FColor Color)
+{
+    const FVector2 Way = To - From;
+    const float Length = Way.Length();
+    if (Length > 0.01f)
+    {
+        const FVector2 Along = Way * (Size / Length);
+        const FVector2 Side = FVector2(-Along.Y, Along.X) * 0.45f;
+        const FVector2 Corners[] = {To, To - Along + Side, To - Along - Side};
+        Canvas.FillConvex(Corners, Color);
+    }
+}
+
+void SGraph::DrawArrow(const SUICanvas& Canvas, const FGraphPicture& Picture, const FGraphLinkView& Link, const FGraphViewState& State, const FUICanvasView& View)
+{
+    const FUIStyle& Style = SUI::GetStyle();
+    const FUIColors& Colors = Style.Colors;
+    const FVector2 Room = Canvas.GetSize();
+    const bool bChosen = !Link.Id.IsEmpty() && State.Chosen.Contains(Link.Id);
+    const FColor Plain = Link.bLit ? FUIStyles::GetHueColor(Style, EUIHue::Gold) : Colors.TextQuiet;
+    const FColor Bright = Link.bBroken ? Colors.Error : (bChosen ? Colors.Accent : Plain);
+    const FColor Color = State.Find.IsEmpty() ? Bright : Bright.WithAlpha(FaintAlpha);
+    TArray<FVector2> Points = FGraphPictures::MakeArrow(Picture, Link);
+    for (FVector2& Point : Points)
+    {
+        Point = View.ToCanvas(Point, Room);
+    }
+
+    // The line ends in the head, so that its corner stays sharp
+    const FVector2 End = Points.Last();
+    const FVector2 Before = Points[Points.Num() - 2];
+    const float Head = ArrowHead * View.Zoom;
+    const FVector2 Way = End - Before;
+    Points.Last() = Way.Length() > Head ? End - Way * (Head * 0.7f / Way.Length()) : End;
+    const float Thickness = FMath::Max((bChosen || Link.bLit ? 2.6f : 1.6f) * FMath::Min(View.Zoom, SUI::Scaled(1.0f)), 1.0f);
+    Canvas.Polyline(Points, Color, Thickness);
+    DrawArrowHead(Canvas, Before, End, Head, Color);
+    for (const FVector2& Bend : Link.Bends)
+    {
+        Canvas.FillCircle(View.ToCanvas(Bend, Room), (bChosen ? 5.0f : 3.0f) * View.Zoom, Color);
+    }
+    if ((!Link.Label.IsEmpty() || !Link.Problem.IsEmpty()) && State.View.Zoom >= LeastTextZoom)
+    {
+        const FVector2 Middle = View.ToCanvas(FGraphPictures::GetLabelPlace(Picture, Link), Room);
+        const FVector2 Half = Link.LabelSize * (0.5f * View.Zoom);
+        Canvas.Record("GraphArrow", Link.Label, Middle - Half, Middle + Half, "Panel, Line, Text", false);
+        Canvas.FillRect(Middle - Half, Middle + Half, Link.Problem.IsEmpty() ? Colors.PanelHeader : Colors.ChipError, 4.0f * View.Zoom);
+        Canvas.StrokeRect(Middle - Half, Middle + Half, bChosen || Link.bLit || Link.bBroken ? Color : Colors.Line, SUI::Scaled(1.0f), 4.0f * View.Zoom);
+        FVector2 Words = Middle - Half + LabelSpace * View.Zoom;
+        if (!Link.Label.IsEmpty())
+        {
+            Canvas.TextInBox(Words, Middle + Half, Link.Label, State.Find.IsEmpty() ? Colors.Text : Color);
+            Words.Y += SUI::GetLineHeight(EUIFont::Text) / SUI::Scaled(1.0f) * View.Zoom;
+        }
+        if (!Link.Problem.IsEmpty())
+        {
+            (void)Canvas.TextWrapped(Words, (Link.LabelSize.X - LabelSpace.X * 2.0f) * View.Zoom, Link.Problem, State.Find.IsEmpty() ? Colors.ChipErrorText : Color);
+        }
+    }
+}
+
 void SGraph::DrawLink(const SUICanvas& Canvas, const FGraphPicture& Picture, const FGraphLinkView& Link, const FGraphViewState& State, const FUICanvasView& View)
 {
+    if (Link.bArrow)
+    {
+        DrawArrow(Canvas, Picture, Link, State, View);
+        return;
+    }
     const FUIStyle& Style = SUI::GetStyle();
     const FUIColors& Colors = Style.Colors;
     const FGraphNodeView& FromNode = Picture.Nodes[Link.From];
@@ -273,9 +369,9 @@ void SGraph::DrawLink(const SUICanvas& Canvas, const FGraphPicture& Picture, con
     const bool bChosen = !Link.Id.IsEmpty() && State.Chosen.Contains(Link.Id);
     const bool bBroken = Link.bBroken || (Link.Id.IsEmpty() && (FromNode.bBroken || ToNode.bBroken));
     const FColor Plain = FromNode.Pins.IsValidIndex(Link.Out) ? FUIStyles::GetHueColor(Style, FromNode.Pins[Link.Out].Hue) : Colors.TextDim;
-    const FColor Bright = bBroken ? Colors.Error : (Link.bStrong || bChosen ? Colors.Accent : Plain);
+    const FColor Bright = bBroken ? Colors.Error : (Link.bStrong || bChosen ? Colors.Accent : (Link.bLit ? FUIStyles::GetHueColor(Style, EUIHue::Gold) : Plain));
     const FColor Color = State.Find.IsEmpty() ? Bright : Bright.WithAlpha(FaintAlpha);
-    const float Width = bChosen ? 3.0f : (Link.bStrong ? 1.8f : 1.3f);
+    const float Width = bChosen ? 3.0f : (Link.bLit ? 2.6f : (Link.bStrong ? 1.8f : 1.3f));
     const float Thickness = FMath::Max(Width * FMath::Min(View.Zoom, SUI::Scaled(1.0f)), 1.0f);
     if (!bStraight)
     {
@@ -340,7 +436,7 @@ void SGraph::DrawNode(const SUICanvas& Canvas, const FGraphNodeView& Node, const
     {
         return bFaint ? Color.WithAlpha(FaintAlpha) : Color;
     };
-    const bool bFound = (!State.Found.IsEmpty() && Node.Id == State.Found) || State.Chosen.Contains(Node.Id);
+    const bool bFound = !Node.Id.IsEmpty() && State.Chosen.Contains(Node.Id);
     const float Scale = View.Zoom;
     const float Rounding = 4.0f * Scale;
     const FColor Fill = Node.bMain ? Colors.ChipAccent : (Node.bBroken && Node.Problem.IsEmpty() ? Colors.ChipError : (bHovered ? Colors.Hover : Colors.Panel));
@@ -369,7 +465,24 @@ void SGraph::DrawNode(const SUICanvas& Canvas, const FGraphNodeView& Node, const
         const FVector2 End = FVector2(Max.X, FMath::Min(Min.Y + FGraphLayout::TitleHeight * Scale, Max.Y));
         Canvas.FillRect(Min, End, FUIStyles::GetHueColor(Style, Node.Hue).WithAlpha(TitleAlpha), Rounding);
     }
+    if (Node.bLit)
+    {
+        // What runs now has a frame around it, and a line at its bottom says how far it is
+        const FColor Gold = FUIStyles::GetHueColor(Style, EUIHue::Gold);
+        const FVector2 Out = FVector2(3.0f, 3.0f) * Scale;
+        Canvas.StrokeRect(Min - Out, Whole + Out, Fade(Gold), FMath::Max(2.0f * Scale, 1.0f), Rounding + Out.X);
+        if (Node.Progress.IsSet())
+        {
+            Canvas.FillRect(FVector2(Min.X, Max.Y - 3.0f * Scale), FVector2(Min.X + (Max.X - Min.X) * FMath::Clamp(*Node.Progress, 0.0f, 1.0f), Max.Y), Fade(Gold));
+        }
+    }
     Canvas.StrokeRect(Min, Whole, Fade(Edge), SUI::Scaled(bFound ? 2.0f : 1.0f), Rounding);
+    if (Node.bArrows && bHovered && Editing != nullptr && !Editing->bReadOnly)
+    {
+        // The strip that arrows start at
+        const float Strip = FGraphPictures::EdgeSize * Scale;
+        Canvas.StrokeRect(Min + FVector2(Strip, Strip) * 0.5f, Max - FVector2(Strip, Strip) * 0.5f, Colors.Accent.WithAlpha(FaintAlpha), Strip, Rounding);
+    }
     if (Node.bGroup)
     {
         const FVector2 Inner = FVector2(3.0f, 3.0f) * Scale;

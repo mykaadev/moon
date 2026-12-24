@@ -98,7 +98,7 @@ void FAssetViewer::Open(FAssetViewerData& Data, MEditor& Editor, const FAssetEnt
     ReadImport(Data, Editor);
     ReadMaterial(Data, Editor);
     const FAssetEditorDesc* const Own = Editor.GetApplication().GetRegistries().GetRegistry<MAssetEditors>().FindDesc(Entry.Type);
-    if (Own != nullptr)
+    if (Own != nullptr && Own->Create)
     {
         Data.AssetEditor = Own->Create(Editor, Entry.Id);
     }

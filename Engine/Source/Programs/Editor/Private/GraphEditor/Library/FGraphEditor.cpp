@@ -2,17 +2,50 @@
 
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
+#include "EditorRegistries/MGraphPanes.h"
 #include "Graphs/Library/FGraphLayout.h"
 #include "Graphs/Library/FGraphFiles.h"
 #include "Graphs/Library/FGraphLevels.h"
 #include "MEditor.h"
 #include "Menus/Library/FMenus.h"
+#include "Menus/UI/SMenuList.h"
+#include "Modules/MRegistries.h"
 #include "Reflection/Library/FPropertyIds.h"
 #include "Reflection/Library/FReflection.h"
 #include "Transactions/MScopedTransaction.h"
 
 // How far a copy lies from what it was made of
 static constexpr FVector2 CopyWay = FVector2(24.0f, 24.0f);
+
+void FGraphEditor::MakePanes(FGraphEditorData& Data, MEditor& Editor)
+{
+    if (Data.Kind == nullptr)
+    {
+        return;
+    }
+    for (const FGraphPaneDesc& Desc : Editor.GetApplication().GetRegistries().GetRegistry<MGraphPanes>().GetAll())
+    {
+        TUniquePtr<MGraphPane> Made = Desc.Create && (Desc.Kind.IsEmpty() || Desc.Kind == Data.Kind->Name) ? Desc.Create(Editor, Data.Asset) : nullptr;
+        if (Made.IsValid())
+        {
+            FGraphEditorPane& Pane = Data.Panes.Emplace();
+            Pane.Title = Desc.Title;
+            Pane.Pane = MoveTemp(Made);
+        }
+    }
+    ShowGraph(Data, Editor);
+}
+
+void FGraphEditor::Check(MEditor& Editor, const MGraph& Graph, TArray<FGraphProblem>& Out)
+{
+    for (const FGraphPaneDesc& Desc : Editor.GetApplication().GetRegistries().GetRegistry<MGraphPanes>().GetAll())
+    {
+        if (Desc.Check && (Desc.Kind.IsEmpty() || Desc.Kind == Graph.GetKind().Name))
+        {
+            Desc.Check(Editor, Graph, Out);
+        }
+    }
+}
 
 void FGraphEditor::Read(FGraphEditorData& Data, MEditor& Editor)
 {
@@ -45,7 +78,7 @@ void FGraphEditor::Read(FGraphEditorData& Data, MEditor& Editor)
     {
         GoTo(Data, "");
     }
-    MakePicture(Data);
+    ShowGraph(Data, Editor);
 }
 
 TResult<FString> FGraphEditor::Save(FGraphEditorData& Data, MEditor& Editor)
@@ -135,7 +168,7 @@ void FGraphEditor::Handle(FGraphEditorData& Data, MEditor& Editor, const FGraphE
         break;
     case EGraphEvent::Open:
         if (const FGraphNodeView* const Node = Data.Picture.Nodes.FindByPredicate([&Event](const FGraphNodeView& Each) { return Each.Id == Event.Id; });
-            Node != nullptr && Node->bGroup)
+            Node != nullptr && Node->bOpens)
         {
             GoTo(Data, FString(Event.Id));
         }
@@ -163,6 +196,9 @@ void FGraphEditor::Handle(FGraphEditorData& Data, MEditor& Editor, const FGraphE
     case EGraphEvent::Resize:
         RunSteps(Data, Editor, "Resize Comment",
             {FStep("graph.set", MCommandArguments().SetArgument("part", Event.Id).SetArgument("path", "Size").SetArgument("value", WritePlace(Event.Place)))});
+        break;
+    case EGraphEvent::Drop:
+        DropOn(Data, Editor, Event);
         break;
     case EGraphEvent::Menu:
         Data.Pending = Event;
@@ -285,10 +321,13 @@ void FGraphEditor::OpenPartMenu(FGraphEditorData& Data, MEditor& Editor)
     {
         Data.Menu.Add(FMenus::Header(Node->Title));
     }
-    if (Node != nullptr && Node->bGroup)
+    if (Node != nullptr && Node->bOpens)
     {
         AddAction("Open", EGraphEditorAction::Open, "", true);
-        AddAction("Ungroup", EGraphEditorAction::Ungroup, "Ctrl Shift G", bChange);
+        if (Node->bGroup)
+        {
+            AddAction("Ungroup", EGraphEditorAction::Ungroup, "Ctrl Shift G", bChange);
+        }
         Data.Menu.Add(FMenus::Separator());
     }
     AddAction("Cut", EGraphEditorAction::Cut, "Ctrl X", bChange);
@@ -465,7 +504,7 @@ void FGraphEditor::RunSteps(FGraphEditorData& Data, MEditor& Editor, FStringView
     }
     Read(Data, Editor);
 
-    // New boxes are chosen, so that a person goes on with them
+    // New boxes are chosen, so that a person goes on with them. A new arrow is too, as it needs its rules
     TArray<FString> Added;
     for (const FGraphNodeView& Node : Data.Picture.Nodes)
     {
@@ -479,6 +518,13 @@ void FGraphEditor::RunSteps(FGraphEditorData& Data, MEditor& Editor, FStringView
         if (!Before.Contains(Comment.Id))
         {
             Added.Add(Comment.Id);
+        }
+    }
+    for (const FGraphLinkView& Link : Data.Picture.Links)
+    {
+        if (Link.bArrow && Added.IsEmpty() && !Before.Contains(Link.Id))
+        {
+            Added.Add(Link.Id);
         }
     }
     Data.View.Chosen = Added.IsEmpty() ? Data.View.Chosen : Added;
@@ -509,9 +555,39 @@ void FGraphEditor::MakePicture(FGraphEditorData& Data)
     {
         return;
     }
+    Data.Picture = FGraphLevels::MakePicture(GetGraph(Data), Data.Level, Data.Problems);
+}
+
+void FGraphEditor::ShowGraph(FGraphEditorData& Data, MEditor& Editor)
+{
+    if (Data.Kind == nullptr || Data.Values.Get() == nullptr)
+    {
+        return;
+    }
     const MGraph Graph = GetGraph(Data);
-    Data.Picture = FGraphLevels::MakePicture(Graph, Data.Level);
-    Data.Problems = Graph.FindProblems();
+    Data.Problems = FGraphFiles::FindProblems(Editor.GetAuthoringContext(), Graph);
+    MakePicture(Data);
+    for (const FGraphEditorPane& Each : Data.Panes)
+    {
+        Each.Pane->Read(Graph);
+    }
+}
+
+void FGraphEditor::DropOn(FGraphEditorData& Data, MEditor& Editor, const FGraphEvent& Event)
+{
+    const FGraphEditorPane* const Taker = Data.Panes.FindByPredicate([&Event](const FGraphEditorPane& Each) { return Each.Pane->GetDropType() == Event.From; });
+    if (Taker == nullptr || Data.bReadOnly)
+    {
+        return;
+    }
+    const TResult<FString> Parts = Taker->Pane->Drop(GetGraph(Data), Event.Id, Data.Level);
+    if (Parts.IsError())
+    {
+        SMenuList::Notify(Parts);
+        return;
+    }
+    RunSteps(Data, Editor, "Add Node",
+        {FStep("graph.paste", MCommandArguments().SetArgument("text", *Parts).SetArgument("at", WritePlace(Event.Place)).SetArgument("inside", Data.Level))});
 }
 
 TArray<FString> FGraphEditor::GetIds(const MGraph& Graph)

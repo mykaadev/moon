@@ -55,6 +55,9 @@ private: // Types
         /** The state, by its place, or IndexNone */
         int32 State = IndexNone;
 
+        /** The arrow at its start, or IndexNone */
+        int32 Arrow = IndexNone;
+
         /** The arrow whose sequence plays between, or IndexNone */
         int32 Between = IndexNone;
 

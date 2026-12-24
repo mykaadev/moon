@@ -183,6 +183,20 @@ The node where a graph starts has only `AddExit()`. The engine keeps the graph a
 
 A node without pins is joined by arrows. Two such nodes can have several arrows between them, and an arrow can go back to the node where it starts. Use this for states, such as **Walk** and **Run**.
 
+To write on an arrow when it is taken, add `Describe` to the struct of your links:
+
+```cpp
+struct MSTRUCT() FTransition final : public FGraphLink
+{
+    MPROPERTY(EditAnywhere)
+    FString When;
+
+    void Describe(FGraphLinkDesc& Out) const { Out.Label = When; }
+};
+```
+
+Set `bOpens` in `Describe` of a node that others lie in, such as a state machine. A double click then opens it.
+
 ### One pin for each element of a list
 
 A choice in a conversation has one output for each answer. Give each answer an id, and use it as the name of the pin:
@@ -271,6 +285,59 @@ Delay.Menus = {"Graph.SandboxSteps.Link"};
 ```
 
 In `Run`, change the graph with [the commands above](#change-a-graph-with-commands), inside one `MScopedTransaction`. Then one undo takes back all of it. `sandbox.add-delay` in `Projects/Sandbox/Source/Sandbox/Private/Commands/FSandboxCommands.cpp` does this.
+
+## Add a panel to the window
+
+The window of your graph can have a panel of its own on the left, such as the preview of an [animation blueprint](../Toolkit/AnimationBlueprints.md). Write it in an [editor module](Modules.md):
+
+```cpp
+#include "EditorContext/MEditorContext.h"
+#include "EditorRegistries/MGraphPanes.h"
+#include "Graphs/MGraph.h"
+#include "Graphs/MGraphPane.h"
+#include "UI/Widgets/SUI.h"
+
+// Counts the skills
+class MSkillPane final : public MGraphPane
+{
+public:
+    void Read(const MGraph& Graph) override
+    {
+        Count = Graph.GetNodeCount();
+    }
+
+    void Draw([[maybe_unused]] FVector2 Size) override
+    {
+        SUI::Text(FString::Format("{} skills", Count));
+    }
+
+private:
+    int32 Count = 0;
+};
+```
+
+Register it with the kind of your graph, in `Register` of the module:
+
+```cpp
+FGraphPaneDesc Pane;
+Pane.Id = "MyGame.Skills";
+Pane.Kind = "SkillTree";
+Pane.Title = "Skills";
+Pane.Create = [](MEditorContext&, FAssetId) -> TUniquePtr<MGraphPane>
+{
+    return MakeUnique<MSkillPane>();
+};
+Registries.GetRegistry<MGraphPanes>().Register(MoveTemp(Pane));
+```
+
+| Function | Use |
+| --- | --- |
+| `Read` | Takes the graph, when the window opens and after each change |
+| `Update` | Lights nodes and lines in each frame, such as the state that is active |
+| `Draw` | Draws the panel. To change the graph, run [its commands](#change-a-graph-with-commands) |
+| `GetDropType`, `Drop` | Say what becomes of something that a person drags from the panel into the graph |
+
+`Pane.Check` finds problems that only the editor knows, such as the name of an animation that is gone. The nodes show them in red.
 
 ## The file
 

@@ -1,0 +1,33 @@
+#pragma once
+
+#include "BlueprintEditor/Data/FBlueprintPaneData.h"
+#include "CoreMinimal.h"
+#include "Graphs/MGraphPane.h"
+
+// The panel beside the graph of an animation blueprint: the character, its values, the arrows out of its state, and the sequences to drag in
+class MBlueprintPane final : public MGraphPane
+{
+public: // Functions
+    /** The panel of the blueprint Asset in InEditor */
+    MBlueprintPane(class MEditorContext& InEditor, FAssetId Asset);
+
+    void Read(const MGraph& Graph) override;
+
+    void Update(FGraphPicture& Picture, FStringView Level) override;
+
+    void Draw(FVector2 Size) override;
+
+    [[nodiscard]] FStringView GetDropType() const override { return SequenceDrag; }
+
+    [[nodiscard]] TResult<FString> Drop(const MGraph& Graph, FStringView Payload, FStringView Level) override;
+
+    /** The type of drag that carries the name of a sequence */
+    static constexpr FStringView SequenceDrag = "AnimationSequence";
+
+private: // Variables
+    /** The editor */
+    MEditorContext& Editor;
+
+    /** The state, which the library writes */
+    FBlueprintPaneData Data;
+};

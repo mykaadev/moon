@@ -199,7 +199,7 @@ TEST_CASE("Animation: directions, mirrored pictures, layers and skins")
     // The picture outside of play is that of the first sequence
     FSpriteComponent Shown;
     Hero.EditComponent<FAnimatorComponent>().Sequence = FString();
-    CHECK(FAnimators::ShowAt(Hand, 0.25f, *Test.World->FindSubsystem<MAnimationSets>(), Shown));
+    CHECK(FAnimators::ShowAt(Hand, 0.25f, Test.GetSession(), Shown));
     CHECK(Shown.Piece == "Sword1");
 }
 

@@ -80,6 +80,9 @@ public: // Variables
     /** A line or more about its values, below the title; empty for none */
     FString Summary;
 
+    /** True for a node that others lie in, such as a state machine: a double click opens it */
+    bool bOpens = false;
+
     /** Its icon; that of the kind when None */
     FUIIcon Icon = EUIIcon::None;
 
@@ -103,6 +106,13 @@ private: // Functions
         Pin.bMany = bMany;
         return Pin;
     }
+};
+
+// What an arrow between two nodes without pins shows
+struct FGraphLinkDesc final
+{
+    /** The text on it, such as when it is taken; empty for none */
+    FString Label;
 };
 
 // The nodes that lie in a new node from the start, for one that opens
@@ -203,7 +213,8 @@ struct FGraphNode
     FString Inside;
 };
 
-// A link of a graph in a file. Derive from it for links with values of their own
+// A link of a graph in a file. Derive from it for links with values of their own, and give it the function
+// void Describe(FGraphLinkDesc& Out) const for a text on its arrows
 struct FGraphLink
 {
     /** What names it in the graph */

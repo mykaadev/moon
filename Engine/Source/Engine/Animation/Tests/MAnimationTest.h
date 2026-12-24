@@ -184,6 +184,9 @@ public: // Functions
     /** The piece that Entity shows */
     static FString GetPiece(MEntity Entity) { return Entity.GetComponent<FSpriteComponent>().Piece; }
 
+    /** What has the files, once the world began */
+    MSession& GetSession() { return Session; }
+
 public: // Variables
     /** The world, once it began */
     TUniquePtr<MWorld> World;

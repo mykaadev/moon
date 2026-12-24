@@ -152,7 +152,7 @@ FString FSetEditor::FindProblem(const FSetEditorData& Data, MEditorContext& Edit
     {
         return FString("It has no picture yet. Drop a flipbook on a cell below the preview.");
     }
-    const TArray<FString> Layers = GetLayerKeys(Data.Merged);
+    const TArray<FString> Layers = FAnimationSets::GetLayerKeys(Data.Merged);
     for (const FSequencePicture& Picture : Sequence.Pictures)
     {
         if (!Layers.Contains(Picture.Layer))
@@ -217,17 +217,6 @@ FSequenceNotify* FSetEditor::FindOwnNotify(FSetEditorData& Data)
 {
     FAnimationSequence* const Own = FindOwn(Data);
     return Data.Choice.Part == ESetPart::Notify && Own != nullptr && Own->Notifies.IsValidIndex(Data.Choice.Notify) ? &Own->Notifies[Data.Choice.Notify] : nullptr;
-}
-
-TArray<FString> FSetEditor::GetLayerKeys(const FAnimationSet& Set)
-{
-    TArray<FString> Keys;
-    Keys.Add(FString());
-    for (int32 Index = 1; Index < Set.Layers.Num(); ++Index)
-    {
-        Keys.Add(Set.Layers[Index]);
-    }
-    return Keys;
 }
 
 FString FSetEditor::MakeName(const FSetEditorData& Data, FStringView Name)
@@ -429,7 +418,7 @@ void FSetEditor::FollowLayers(FSetEditorData& Data, const TArray<FString>& Befor
     // A layer that has a new name at its old place took its pictures with it. Otherwise pictures stay with their names
     FAnimationSet Old;
     Old.Layers = Before;
-    const TArray<FString> OldKeys = GetLayerKeys(Old);
+    const TArray<FString> OldKeys = FAnimationSets::GetLayerKeys(Old);
     const bool bRenamed = Before.Num() == Data.Set.Layers.Num();
     for (FAnimationSequence& Sequence : Data.Set.Sequences)
     {
