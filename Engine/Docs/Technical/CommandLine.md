@@ -210,6 +210,7 @@ The editor closes at the end. Its exit code is `1` if a line failed, and the rep
 | `script.expect --asset=Play --holds=Keyboard.E` | Fail if the file of the asset does not have this text |
 | `capture.screenshot --file=A.png` | Save a picture of the viewport |
 | `capture.screenshot --file=A.png --panel=window` | Save a picture of the full window |
+| `capture.screenshot --file=A.png --area=0,40,640,360` | Save only a part: its corner, then its width and height, in pixels. It counts from the corner of the panel, or of the window |
 | `capture.screenshot --file=A.png --matches=Pictures/A.png` | Save a picture, then fail if it does not look like the stored one. The path of the stored picture starts at the folder of the script |
 | `play.start`, `play.stop` | Start or stop the game |
 | `asset.view Sounds/Hit`, `asset.play` | Open a sound in its own tab and play it |

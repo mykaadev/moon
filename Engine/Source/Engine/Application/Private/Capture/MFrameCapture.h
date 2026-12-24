@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Application/Data/FPictureRequest.h"
 #include "CoreMinimal.h"
 #include "Images/Data/FImage.h"
 
@@ -16,8 +17,8 @@ public: // Functions
     MFrameCapture(const MFrameCapture&) = delete;
     MFrameCapture& operator=(const MFrameCapture&) = delete;
 
-    /** Asks for the next drawn frame to be saved as the PNG Path */
-    void AddPicture(FStringView Path, FStringView PanelId, FStringView Reference, TFunction<void(TResult<void>)> OnSaved);
+    /** Asks for the part of the next drawn frame that Request names to be saved */
+    void AddPicture(const FPictureRequest& Request, TFunction<void(TResult<void>)> OnSaved);
 
     /** Drops the pictures asked for and not saved yet, without telling their OnSaved */
     void CancelPictures() { Pictures.SetNum(0); }
@@ -35,16 +36,10 @@ private: // Types
     /** A picture asked for and not saved yet */
     struct FPicture final
     {
-        /** The PNG file to write */
-        FString Path;
+        /** What to save, and where */
+        FPictureRequest Request;
 
-        /** The panel to cut out, or empty for the whole window */
-        FString PanelId;
-
-        /** The stored picture it must look like, or empty to compare it with none */
-        FString Reference;
-
-        /** The panel that was in front of PanelId's dock, brought back after saving */
+        /** The panel that was in front of the asked one's dock, brought back after saving */
         FString HiddenPanelId;
 
         /** Hears whether the picture was saved; may be null */
@@ -58,11 +53,11 @@ private:
     /** The frame just drawn, its UI included, read from the GPU once in a frame */
     [[nodiscard]] TResult<struct FImage> ReadFrame();
 
-    /** Saves Frame or its panel part; fails when the panel is hidden or misses its reference */
+    /** Saves the asked part of Frame; fails when the panel is hidden or the part misses its reference */
     [[nodiscard]] TResult<void> SavePicture(const FPicture& Picture, const struct FImage& Frame) const;
 
     /** Saves Image as Picture's file, then compares it with the reference if there is one */
-    [[nodiscard]] static TResult<void> SaveAndCompare(const FPicture& Picture, const struct FImage& Image);
+    [[nodiscard]] static TResult<void> SaveAndCompare(const FPictureRequest& Picture, const struct FImage& Image);
 
     /** Saves the frame as the screenshot and compares it with the golden picture */
     void Capture();

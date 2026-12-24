@@ -339,9 +339,9 @@ TResult<void> MApplication::AddInputActions(FAssetId Id)
     return Session.GetSubsystem<MInput>().AddActions(*AssetRegistry, Id);
 }
 
-void MApplication::SavePicture(FStringView Path, FStringView PanelId, FStringView Reference, TFunction<void(TResult<void>)> OnSaved)
+void MApplication::SavePicture(const FPictureRequest& Picture, TFunction<void(TResult<void>)> OnSaved)
 {
-    FrameCapture->AddPicture(Path, PanelId, Reference, MoveTemp(OnSaved));
+    FrameCapture->AddPicture(Picture, MoveTemp(OnSaved));
 }
 
 void MApplication::CancelPictures()

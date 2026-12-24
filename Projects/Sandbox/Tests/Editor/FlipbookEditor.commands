@@ -61,5 +61,6 @@ script.wait --frames=4
 script.mouse --panel=Asset.Trial/Hero_Run --at=304,49
 script.wait --frames=6
 capture.screenshot --file=FlipbookEditor/All.png --panel=Asset.Trial/Hero_Run
+capture.screenshot --file=FlipbookEditor/Part.png --panel=Asset.Trial/Hero_Run --area=0,30,600,300
 folder.delete --folder=Content/Trial --force
 script.wait --frames=10

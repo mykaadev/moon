@@ -63,8 +63,11 @@ private:
     /** Where the stored picture Path is, relative to the command file's folder */
     [[nodiscard]] static FString FindReference(const class MEditor& Editor, FStringView Path);
 
-    /** Saves a picture of the window or panel PanelId to Path, and compares it to Reference */
-    static TResult<struct FCommandResult> SavePicture(class MEditor& Editor, FStringView Path, FStringView PanelId, FStringView Reference);
+    /** Saves the picture Request, and lists it in the report of the running command file */
+    static TResult<struct FCommandResult> SavePicture(class MEditor& Editor, const struct FPictureRequest& Request);
+
+    /** Reads Text, such as "0, 40, 640, 360", as the area of Request */
+    [[nodiscard]] static TResult<void> ReadArea(const FString& Text, struct FPictureRequest& Request);
 
     /** Reads the console's output since the last line started into the line's record */
     static void CloseLine(class MEditor& Editor);

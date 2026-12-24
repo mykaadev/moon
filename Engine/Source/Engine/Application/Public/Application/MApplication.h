@@ -42,9 +42,8 @@ public: // Functions
     /** Ends the game after this update: a game on its own exits, a game playing in the editor stops */
     void QuitGame(int32 InExitCode = 0);
 
-    /** Saves this frame to the PNG Path once drawn: the whole window, or only panel PanelId */
-    void SavePicture(
-        FStringView Path, FStringView PanelId = {}, FStringView Reference = {}, TFunction<void(TResult<void>)> OnSaved = {});
+    /** Saves the part of this frame that Picture names, once drawn */
+    void SavePicture(const struct FPictureRequest& Picture, TFunction<void(TResult<void>)> OnSaved = {});
 
     /** Drops the pictures asked for and not saved yet, without telling OnSaved */
     void CancelPictures();
