@@ -1,0 +1,27 @@
+# What a tool reads about the editor: the lists, the state, and values of the game while it plays
+editor.state
+entity.list --count=5
+asset.list --type=Flipbook
+scene.problems
+setting.list --search=r.
+setting.set r.VSync --value=false
+script.expect --vsync --missing
+log.list --count=5
+log.list --level=warning --since=1
+entity.select Camera
+script.expect --selected=Camera
+property.get Transform --entity=Camera
+play.start
+script.wait --seconds=0.5
+play.pause --on=true
+play.pause --on=true
+play.step
+editor.state
+entity.list --count=5
+property.get Transform.Local.Location --entity=Camera
+play.pause --on=false
+play.stop
+# Undo can be told which change it may take back
+entity.rename --entity=Camera --name=Watcher
+edit.undo --title=Rename Entity
+property.get Transform --entity=Camera

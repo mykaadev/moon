@@ -4,6 +4,7 @@
 #include "Application/Library/FApplicationCommandLine.h"
 #include "AssetImport/Library/FAssetImporter.h"
 #include "Commands/Library/FAuthoringCommands.h"
+#include "Commands/Library/FCommandTables.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "FileSystem/Library/FPath.h"
 #include "Misc/Library/FTerminal.h"
@@ -131,7 +132,13 @@ bool MCliSession::Run(FStringView Line)
         return false;
     }
     const MEntity Entity = FWorldCommands::GetResultEntity(MTransactions::FromCommands(Commands).GetWorld(), *Result);
-    Print(Trimmed, true, Result->Message, Entity.IsValid() ? FString(Entity.GetName()) : FString());
+    const FString Name = Entity.IsValid() ? FString(Entity.GetName()) : FString();
+    if (bJson)
+    {
+        Print(Trimmed, true, Result->Message, Name, Result->Table.IsSet() ? FCommandTables::GetJson(*Result->Table) : TArray<FJsonField>());
+        return true;
+    }
+    Print(Trimmed, true, FCommandTables::GetText(*Result), Name);
     return true;
 }
 
@@ -175,7 +182,7 @@ FString MCliSession::Help(FStringView Id) const
     return FString::Join(Lines, "\n");
 }
 
-void MCliSession::Print(FStringView Line, bool bOk, FStringView Message, FStringView Entity) const
+void MCliSession::Print(FStringView Line, bool bOk, FStringView Message, FStringView Entity, TArray<FJsonField> List) const
 {
     if (bJson)
     {
@@ -184,6 +191,7 @@ void MCliSession::Print(FStringView Line, bool bOk, FStringView Message, FString
         {
             Fields.Add(FJsonField("entity", FJsonWriter::String(Entity)));
         }
+        Fields.Append(MoveTemp(List));
         FTerminal::WriteLine(FJsonWriter::Object(Fields));
         return;
     }

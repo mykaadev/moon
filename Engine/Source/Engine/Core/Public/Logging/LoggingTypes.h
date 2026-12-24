@@ -31,6 +31,9 @@ inline constexpr FLogCategory LogCore = FLogCategory("Core");
 // One written log message, as listeners receive it
 struct FLogLine final
 {
+    /** Its place among all lines since the program started, from 1 */
+    uint64 Number = 0;
+
     /** Seconds since the first log line */
     double Seconds = 0.0;
 

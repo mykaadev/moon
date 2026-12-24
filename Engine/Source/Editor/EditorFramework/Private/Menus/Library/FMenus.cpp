@@ -3,6 +3,7 @@
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/Library/FAssetCommands.h"
+#include "Commands/Library/FCommandTables.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Components/Data/Components.h"
 #include "EditorContext/MEditorContext.h"
@@ -29,10 +30,11 @@ FMenuItem FMenus::Command(MEditorContext& Editor, FStringView Id, const MCommand
     Item.Label = Label.IsEmpty() ? Desc->Title : FString(Label);
     Item.Shortcut = Desc->Shortcut;
     Item.bEnabled = !Desc->CanRun || Desc->CanRun();
-    Item.Tooltip = Item.bEnabled
-        ? Desc->Description
-        : FString(Editor.IsPlaying() ? FStringView("Not while the game plays: press Stop first")
-                                     : FStringView("This cannot run now"));
+    Item.Tooltip = Desc->Description;
+    if (!Item.bEnabled)
+    {
+        Item.Tooltip = Desc->RunsWhen.IsEmpty() ? FString("This cannot run now") : FString::Format("Works only {}", Desc->RunsWhen);
+    }
     return Item;
 }
 
@@ -216,9 +218,9 @@ TResult<FString> FMenus::Run(MEditorContext& Editor, const FMenuItem& Item)
         // A command that only answers, such as one that lists references, shows its answer
         const FCommandDesc* const Desc = Editor.GetCommands().FindCommand(Item.CommandId);
         const TOptional<FCommandResult> Result = Editor.RunCommand(Item.CommandId, Item.Arguments);
-        if (Result.IsSet() && Desc != nullptr && !Desc->bUndoable && !Result->Message.IsEmpty())
+        if (Result.IsSet() && Desc != nullptr && !Desc->bUndoable)
         {
-            return Result->Message;
+            return FCommandTables::GetText(*Result);
         }
         return FString();
     }

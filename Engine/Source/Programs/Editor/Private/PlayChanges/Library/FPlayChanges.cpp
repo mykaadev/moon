@@ -16,6 +16,7 @@ void FPlayChanges::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
     FCommandDesc Command("play.keep", "Keep Changes Made While Playing");
     Command.Category = "Play";
     Command.Description = "Copies your hand changes into the scene as one undo step.";
+    Command.RunsWhen = "after you changed something in a game that plays, once it is stopped";
     Command.CanRun = [&Editor]()
     {
         return Editor.CanEdit() && !GetDifferent(Editor).IsEmpty();

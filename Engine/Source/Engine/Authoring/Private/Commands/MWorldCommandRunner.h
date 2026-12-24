@@ -40,6 +40,9 @@ private: // Functions
     /** The world */
     [[nodiscard]] MWorld& GetWorld() const { return MTransactions::FromCommands(Commands).GetWorld(); }
 
+    /** The world that shows: the game's while it plays, else the edited one */
+    [[nodiscard]] MWorld& GetShownWorld() const { return Context.GetShownWorld ? Context.GetShownWorld() : GetWorld(); }
+
     /** The undo history */
     [[nodiscard]] MTransactions& GetTransactions() const { return MTransactions::FromCommands(Commands); }
 
@@ -47,6 +50,12 @@ private: // Functions
     [[nodiscard]] TResult<MEntity> GetEntity(const MCommandArguments& Arguments, FStringView Input = "entity") const
     {
         return FWorldCommands::GetEntity(GetWorld(), Arguments, Context.GetSelection, Input);
+    }
+
+    /** The entity of the world that shows that --entity names, or the selection without it */
+    [[nodiscard]] TResult<MEntity> GetShownEntity(const MCommandArguments& Arguments) const
+    {
+        return FWorldCommands::GetEntity(GetShownWorld(), Arguments, Context.GetSelection);
     }
 
     /** The entities that --entity or --entities names, else the selected ones */
@@ -76,8 +85,8 @@ private: // Functions
     /** entity.list */
     [[nodiscard]] TResult<FCommandResult> List(const MCommandArguments& Arguments);
 
-    /** One line of entity.list: Entity's name and number, id, components, then where it is */
-    [[nodiscard]] FString DescribeEntity(MEntity Entity) const;
+    /** The row of entity.list for Entity */
+    [[nodiscard]] TArray<FString> DescribeEntity(MEntity Entity) const;
 
     /** entity.show */
     [[nodiscard]] TResult<FCommandResult> Show(const MCommandArguments& Arguments);
@@ -159,6 +168,15 @@ private: // Functions
     /** True when the prefab of Entity gives it the part with Key, or false without a prefab */
     [[nodiscard]] bool IsFromPrefab(MEntity Entity, FStringView Key) const;
 
+    /** property.get */
+    [[nodiscard]] TResult<FCommandResult> GetProperty(const MCommandArguments& Arguments);
+
+    /** The values of the properties of Struct in Object */
+    [[nodiscard]] static FCommandTable ListProperties(const FStructInfo& Struct, const void* Object);
+
+    /** The value of Property in Object as saved files write it; of a struct only what differs from its defaults */
+    [[nodiscard]] static FString WriteProperty(const FPropertyInfo& Property, const void* Value);
+
     /** property.set */
     [[nodiscard]] TResult<FCommandResult> SetProperty(const MCommandArguments& Arguments);
 
@@ -172,9 +190,6 @@ private: // Functions
     [[nodiscard]] TResult<FString> GetValueText(const FPropertyInfo& Property, const FString& Text) const;
 
 private: // Variables
-    /** The mark between two parts of a line of entity.list */
-    static constexpr FStringView PartSeparator = " \xC2\xB7 ";
-
     /** The first line of copied entities on the clipboard */
     static constexpr FStringView ClipboardHeader = "# Moon entities";
 

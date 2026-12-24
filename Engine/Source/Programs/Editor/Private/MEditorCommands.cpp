@@ -6,8 +6,9 @@
 #include "Builds/Library/FEditorBuilds.h"
 #include "CommandBar/MCommandBarTool.h"
 #include "Commands/Library/FAuthoringCommands.h"
-#include "Commands/Library/FWorldCommands.h"
+#include "Commands/Library/FCommandTables.h"
 #include "Common/Library/FAssetPlacement.h"
+#include "Common/Library/FEditorState.h"
 #include "Common/Library/FSelectionCommands.h"
 #include "Console/MConsole.h"
 #include "ContentBrowserPanel/Library/FContentBrowser.h"
@@ -28,11 +29,15 @@
 #include "ViewportPanel/Library/FViewport.h"
 #include "World/FWorldAssetTypes.h"
 
+/** When the commands of a running game work, for the one who tries them without a game */
+static constexpr FStringView WhilePlaying = "while the game plays";
+
 void MEditor::RegisterCommands()
 {
     AuthoringContext = MakeAuthoringContext();
     FAuthoringCommands::RegisterAll(*Commands, AuthoringContext);
     RegisterEditCommands();
+    FEditorState::RegisterCommand(*this, *Commands);
     FSelectionCommands::Register(*this, *Commands);
     RegisterPlayCommands();
     RegisterRunCommands();
@@ -51,13 +56,16 @@ void MEditor::RegisterEditCommands()
     UndoCommand.Category = "Edit";
     UndoCommand.Description = "Takes back the last change to the edit world.";
     UndoCommand.Shortcut = "Ctrl Z";
+    UndoCommand.Inputs = {FCommandInput::MakeOptional(
+        "title", "text", "Only if the last change has this title, so that nobody else's change is taken back")};
+    UndoCommand.RunsWhen = "while the game is stopped and there is a change to take back";
     UndoCommand.CanRun = [this]()
     {
         return CanEdit() && GetTransactions().CanUndo();
     };
-    UndoCommand.Run = [this](const MCommandArguments&)
+    UndoCommand.Run = [this](const MCommandArguments& Arguments)
     {
-        return RunUndo();
+        return RunUndo(Arguments);
     };
     Commands->Register(MoveTemp(UndoCommand));
 
@@ -65,6 +73,7 @@ void MEditor::RegisterEditCommands()
     RedoCommand.Category = "Edit";
     RedoCommand.Description = "Makes the last change that was undone again.";
     RedoCommand.Shortcut = "Ctrl Y";
+    RedoCommand.RunsWhen = "while the game is stopped and a change was just taken back";
     RedoCommand.CanRun = [this]()
     {
         return CanEdit() && GetTransactions().CanRedo();
@@ -98,9 +107,13 @@ void MEditor::RegisterEditCommands()
     Commands->Register(MoveTemp(BarCommand));
 }
 
-TResult<FCommandResult> MEditor::RunUndo()
+TResult<FCommandResult> MEditor::RunUndo(const MCommandArguments& Arguments)
 {
     const FString Title = GetTransactions().GetInfo(GetTransactions().GetDoneCount() - 1).Title;
+    if (const FString* const Expected = Arguments.FindArgument("title"); Expected != nullptr && *Expected != Title)
+    {
+        return MakeError("The last change is '{}', not '{}'.", Title, *Expected);
+    }
     ENGINE_RETURN_IF_ERROR(GetTransactions().Undo());
 
     // What shows a file that came back reads it again at once, so the next change does not bring the undone value back
@@ -125,6 +138,7 @@ void MEditor::RegisterPlayCommands()
     PlayCommand.Shortcut = "Alt P";
     PlayCommand.Inputs.Add(
         FCommandInput::MakeOptional("simulate", "bool", "Run the world without giving the game its controls"));
+    PlayCommand.RunsWhen = "while the game is stopped";
     PlayCommand.Inputs.Add(FCommandInput::MakeOptional("here", "bool", "Start the player in the middle of the view"));
     PlayCommand.CanRun = [this]()
     {
@@ -144,6 +158,7 @@ void MEditor::RegisterPlayCommands()
     {
         return IsPlaying();
     };
+    EjectCommand.RunsWhen = FString(WhilePlaying);
     EjectCommand.Run = [this](const MCommandArguments&)
     {
         return RunEject();
@@ -158,6 +173,7 @@ void MEditor::RegisterPlayCommands()
     {
         return IsPlaying();
     };
+    FreeMouseCommand.RunsWhen = FString(WhilePlaying);
     FreeMouseCommand.Run = [this](const MCommandArguments&)
     {
         MInput& Input = Application->GetSubsystem<MInput>();
@@ -214,10 +230,12 @@ void MEditor::RegisterRunCommands()
     FCommandDesc PauseCommand("play.pause", "Pause");
     PauseCommand.Category = "Play";
     PauseCommand.Description = "Pauses the game, or lets it run again.";
+    PauseCommand.Inputs = {FCommandInput::MakeOptional("on", "bool", "Whether it is paused then; left out, the other way than now")};
     PauseCommand.CanRun = IsInPlay;
-    PauseCommand.Run = [this](const MCommandArguments&)
+    PauseCommand.RunsWhen = FString(WhilePlaying);
+    PauseCommand.Run = [this](const MCommandArguments& Arguments)
     {
-        return RunPause();
+        return RunPause(Arguments);
     };
     Commands->Register(MoveTemp(PauseCommand));
 
@@ -228,6 +246,7 @@ void MEditor::RegisterRunCommands()
     {
         return IsPlaying() && bPaused;
     };
+    StepCommand.RunsWhen = "while the game is paused";
     StepCommand.Run = [this](const MCommandArguments&)
     {
         Step();
@@ -241,6 +260,7 @@ void MEditor::RegisterRunCommands()
         "Ends the game or the prefab's simulation and throws the play world away; the edit world shows again.";
     StopCommand.Shortcut = "Esc";
     StopCommand.CanRun = IsInPlay;
+    StopCommand.RunsWhen = FString(WhilePlaying);
     StopCommand.Run = [this](const MCommandArguments&)
     {
         Stop();
@@ -252,6 +272,7 @@ void MEditor::RegisterRunCommands()
     SimulateCommand.Category = "Play";
     SimulateCommand.Description = "Runs a copy of the open prefab in the play world, with its physics, flipbooks and "
                                   "behaviors but no game. Stop throws the copy away.";
+    SimulateCommand.RunsWhen = "while a prefab is in front and the game is stopped";
     SimulateCommand.CanRun = [this]()
     {
         return CanEdit() && ActiveDocument > 0;
@@ -263,9 +284,12 @@ void MEditor::RegisterRunCommands()
     Commands->Register(MoveTemp(SimulateCommand));
 }
 
-TResult<FCommandResult> MEditor::RunPause()
+TResult<FCommandResult> MEditor::RunPause(const MCommandArguments& Arguments)
 {
-    TogglePause();
+    if (Arguments.FindArgument("on") == nullptr || Arguments.IsOn("on") != bPaused)
+    {
+        TogglePause();
+    }
     return FCommandResult(bPaused ? FString("Paused.") : FString("Running."));
 }
 
@@ -281,6 +305,7 @@ void MEditor::RegisterProjectCommands()
     StartupCommand.Category = "Scene";
     StartupCommand.Description =
         "Makes the open scene the one the game starts in and the editor opens, in the project file.";
+    StartupCommand.RunsWhen = "once the scene is saved";
     StartupCommand.CanRun = [this]()
     {
         return !GetSceneDocument().IsUntitled();
@@ -297,6 +322,7 @@ void MEditor::RegisterRestartCommands()
     FCommandDesc RestartCommand("editor.restart", "Save and Restart Editor");
     RestartCommand.Category = "Build";
     RestartCommand.Description = "Saves all, then reopens your scene, tabs and selection.";
+    RestartCommand.RunsWhen = "while the game is stopped";
     RestartCommand.CanRun = [this]()
     {
         return CanEdit();
@@ -311,6 +337,7 @@ void MEditor::RegisterRestartCommands()
     RebuildCommand.Category = "Build";
     RebuildCommand.Description = "Saves all, builds your C++ (can take minutes), reopens your scene and tabs.";
     RebuildCommand.Shortcut = "Ctrl Alt R";
+    RebuildCommand.RunsWhen = "while the game is stopped and no build runs";
     RebuildCommand.CanRun = [this]()
     {
         return CanEdit() && !FEditorBuilds::IsBuilding(*this);
@@ -324,6 +351,7 @@ void MEditor::RegisterRestartCommands()
     FCommandDesc CodeCommand("editor.addCode", "Add C++ Code and Restart");
     CodeCommand.Category = "Build";
     CodeCommand.Description = "Saves all, adds a Source module, builds the editor (a few minutes), restarts.";
+    CodeCommand.RunsWhen = "while the game is stopped and no build runs";
     CodeCommand.CanRun = [this]()
     {
         return CanEdit() && !FEditorBuilds::IsBuilding(*this);
@@ -340,6 +368,7 @@ void MEditor::RegisterRestartCommands()
     FCommandDesc OpenCodeCommand("editor.openCode", "Open Code in IDE");
     OpenCodeCommand.Category = "Build";
     OpenCodeCommand.Description = "Writes the solution, then opens it in the code editor picked in Settings > Editor.";
+    OpenCodeCommand.RunsWhen = "in a project with C++ code";
     OpenCodeCommand.CanRun = [this]()
     {
         return FProjects::HasCode(FPath::GetDirectory(GetProjectFile()));
@@ -575,6 +604,7 @@ void MEditor::RegisterWindowCommands()
     LayoutCommand.Category = "View";
     LayoutCommand.Description = "Fails when one of the editor's layout presets names a panel that no panel has; other "
                                 "programs' presets are not checked.";
+    LayoutCommand.bReadsOnly = true;
     LayoutCommand.Run = [this](const MCommandArguments&)
     {
         return RunCheckLayouts();
@@ -586,6 +616,7 @@ void MEditor::RegisterWindowCommands()
     CloseCommand.Description =
         "Closes the tab in front: an asset's, or a prefab's after asking when it has unsaved changes. The scene's tab stays.";
     CloseCommand.Shortcut = "Ctrl W";
+    CloseCommand.RunsWhen = "while an asset or a prefab is in front";
     CloseCommand.CanRun = [this]()
     {
         return GetTool<MAssetTabsTool>().FindActive().IsValid() || (CanEdit() && ActiveDocument > 0);
@@ -607,6 +638,7 @@ void MEditor::RegisterWindowCommands()
     NextCommand.Category = "View";
     NextCommand.Description = "Shows the next open tab: the scene, the prefabs, then the other assets.";
     NextCommand.Shortcut = "Ctrl Tab";
+    NextCommand.RunsWhen = "while several tabs are open and the game is stopped";
     NextCommand.CanRun = [this]()
     {
         return CanEdit() && Documents.Num() + GetTool<MAssetTabsTool>().GetOpen().Num() > 1;
@@ -710,7 +742,7 @@ void MEditor::RegisterConsoleCommands()
         ConsoleCommands.Add(Id);
     }
 
-    // Selecting is no change to the world, so it is a console command only
+    // The short word for entity.select
     FConsoleCommandDesc SelectCommand;
     SelectCommand.Name = "select";
     SelectCommand.Arguments = "<name>[, <name>...]";
@@ -736,9 +768,9 @@ void MEditor::RunFromConsole(MConsole& Console, FStringView Id, TArrayView<const
     {
         Console.Print(Result.GetError().Message, EConsoleTone::Error);
     }
-    else if (!Result->Message.IsEmpty())
+    else if (const FString Text = FCommandTables::GetText(*Result); !Text.IsEmpty())
     {
-        Console.Print(Result->Message);
+        Console.Print(Text);
     }
 }
 
@@ -751,20 +783,7 @@ void MEditor::SelectFromConsole(MConsole& Console, TArrayView<const FString> Wor
         Console.Print("select needs a name, such as select Ship, or several, such as select Rock, Ship.", EConsoleTone::Warning);
         return;
     }
-    TArray<MEntity> Found;
-    for (const FString& Name : Names.Split(",", true))
-    {
-        const TResult<MEntity> Entity = FWorldCommands::FindEntity(GetShownWorld(), Name.View().TrimStartAndEnd());
-        if (Entity.IsError())
-        {
-            Console.Print(Entity.GetError().Message, EConsoleTone::Error);
-            continue;
-        }
-        Found.Remove(*Entity);
-        Found.Add(*Entity);
-    }
-    SelectMany(Found);
-    Console.Print(FString::Format("Selected {}.", FString::FormatCount(Found.Num(), "entity", "entities")));
+    RunFromConsole(Console, "entity.select", Words);
 }
 
 void MEditor::RegisterShortcutSettings()

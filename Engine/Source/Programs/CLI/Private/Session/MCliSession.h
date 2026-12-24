@@ -6,6 +6,7 @@
 #include "Components/MComponentRegistry.h"
 #include "CoreMinimal.h"
 #include "Jobs/MJobSystem.h"
+#include "Json/JsonTypes.h"
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
 #include "Prefabs/MPrefabLibrary.h"
@@ -46,8 +47,8 @@ private:
     /** Every command by category, or one command's inputs */
     [[nodiscard]] FString Help(FStringView Id) const;
 
-    /** Prints a command's result: as text, errors on standard error, or as one JSON object per line */
-    void Print(FStringView Line, bool bOk, FStringView Message, FStringView Entity) const;
+    /** Prints a command's result: as text, errors on standard error, or as one JSON object per line, with the fields of List */
+    void Print(FStringView Line, bool bOk, FStringView Message, FStringView Entity, TArray<FJsonField> List = {}) const;
 
 private: // Variables
     /** The project's content folder */

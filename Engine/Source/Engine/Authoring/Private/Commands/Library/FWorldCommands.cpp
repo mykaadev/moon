@@ -61,11 +61,17 @@ TResult<MEntity> FWorldCommands::ReadReference(MWorld& World, FStringView Refere
         }
         return Entity;
     }
-    if (!First.IsValid())
+    if (First.IsValid())
     {
-        return MakeError("No entity is named '{}'.", Reference);
+        return First;
     }
-    return First;
+    const TOptional<FEntityId> Id = FEntityId::Parse(Reference);
+    const MEntity Entity = Id.IsSet() ? World.FindById(Id.GetValue()) : MEntity();
+    if (!Entity.IsValid())
+    {
+        return Id.IsSet() ? MakeError("No entity has the id {}.", Reference) : MakeError("No entity is named '{}'.", Reference);
+    }
+    return Entity;
 }
 
 MEntity FWorldCommands::GetResultEntity(MWorld& World, const FCommandResult& Result)
@@ -389,7 +395,7 @@ void FWorldCommands::AddHierarchy(MEntity Root, TArray<MEntity>& List)
 FCommandInput FWorldCommands::GetEntityInput()
 {
     return FCommandInput::MakeOptional(
-        "entity", "entity", "The entity: its name, or # and its number. Without it, the selection");
+        "entity", "entity", "The entity: its name, # and its number, or its id. Without it, the selection");
 }
 
 FCommandInput FWorldCommands::GetEntitiesInput()

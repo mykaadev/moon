@@ -17,10 +17,7 @@ MCommandBarTool::MCommandBarTool(MEditor& InEditor)
     Bar->SetSettingRows(false);
     Bar->SetInPlace(true);
     Bar->SetKeyUsed(false);
-    Bar->SetCommands(&Editor.GetCommands(), [this](const FCommandDesc& Command)
-    {
-        return FString(Editor.IsPlaying() && Command.bUndoable ? FStringView("Not while the game plays: Stop first.") : FStringView());
-    });
+    Bar->SetCommands(&Editor.GetCommands());
 }
 
 MCommandBarTool::~MCommandBarTool()

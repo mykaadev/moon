@@ -43,6 +43,19 @@ FOutputLogView FOutputLog::GetLog(const FOutputLogData& Data, int32 First, int32
     return View;
 }
 
+TArray<FLogLine> FOutputLog::FindLines(const FOutputLogData& Data, uint64 Since, ELogLevel Least)
+{
+    TArray<FLogLine> Found;
+    for (const FLogLine& Line : Data.Lines)
+    {
+        if (Line.Number > Since && Line.Level >= Least)
+        {
+            Found.Add(Line);
+        }
+    }
+    return Found;
+}
+
 FString FOutputLog::GetCountText(const FOutputLogData& Data)
 {
     return FString::Format("{} of {} lines", Data.Shown.Num(), Data.Lines.Num());

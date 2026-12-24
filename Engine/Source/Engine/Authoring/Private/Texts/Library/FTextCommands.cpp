@@ -22,6 +22,7 @@ void FTextCommands::Register(MCommands& Commands, const FAuthoringCommandContext
         FCommandInput::MakeOptional("language", "text", "The code of the only language to check, such as fr"),
         FCommandInput::MakeOptional("strict", "bool", "Fail when a text has a problem or cannot be checked, or a translation is missing, changed or wrong"),
     };
+    Check.bReadsOnly = true;
     Check.Run = MCommands::Bind(&FTextCommands::Check, Context);
     Commands.Register(MoveTemp(Check));
 }

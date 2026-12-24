@@ -1,0 +1,43 @@
+# The pictures of the guide Engine/Docs/Toolkit/Commands.md. Run it from the folder of Sandbox:
+# Binaries/Development/SandboxEditor -Offscreen -RunFile=Toolkit/Commands.commands
+scene.open --scene=Scenes/Rendering/LightReference
+select Crate
+script.wait --seconds=2
+# The search, with commands only
+script.mouse --at=1440,16
+script.wait --frames=4
+script.type >select
+script.wait --frames=6
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Commands-Search.png --panel=window --area=940,0,640,366
+script.key Escape
+script.wait --frames=4
+# A command that cannot run now
+script.mouse --at=1440,16
+script.wait --frames=4
+script.type >step one
+script.wait --frames=6
+script.key Return
+script.wait --frames=6
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Commands-NotNow.png --panel=window --area=940,0,640,64
+# A command that needs a value
+script.mouse --at=1440,16
+script.wait --frames=4
+script.type >entity.rename
+script.wait --frames=4
+script.key Return
+script.wait --frames=6
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Commands-Value.png --panel=window --area=940,0,640,82
+script.key Escape
+script.wait --frames=2
+script.key Escape
+script.wait --frames=4
+# A list
+panel.show Debug.Output
+script.wait --frames=6
+script.mouse --at=1440,16
+script.wait --frames=4
+script.type >entity.list
+script.wait --frames=4
+script.key Return
+script.wait --frames=10
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Commands-List.png --panel=window --area=0,756,1120,300

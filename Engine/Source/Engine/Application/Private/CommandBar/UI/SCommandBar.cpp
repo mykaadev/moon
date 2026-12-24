@@ -291,7 +291,7 @@ void SCommandBar::DrawMessage(FVector2 Position, float MessageWidth)
     {
         return;
     }
-    SUI::BeginOverlay("CommandBar.Message", Position, FVector2(MessageWidth, 0.0f), EUIOverlay::Popup, false);
+    SUI::BeginOverlay("CommandBar.Message", Position, FVector2(MessageWidth, 0.0f), EUIOverlay::Corner, false);
     SUI::TextWrapped(Message, Data.bMessageFailed ? EUITone::Error : EUITone::Muted);
     SUI::EndOverlay();
 }

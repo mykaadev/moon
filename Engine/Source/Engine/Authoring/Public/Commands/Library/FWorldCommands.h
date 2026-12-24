@@ -15,7 +15,7 @@ public: // Functions
     /** Registers the commands in Commands */
     static void Register(MCommands& Commands, const FAuthoringCommandContext& Context);
 
-    /** The entity that Reference names in World: a name, or "#" and a number */
+    /** The entity that Reference names in World: a name, "#" and a number, or its id */
     [[nodiscard]] static TResult<MEntity> FindEntity(MWorld& World, FStringView Reference);
 
     /** FindEntity of each of References, for one walk over the names of World */

@@ -21,6 +21,7 @@ void FOutliner::RegisterCommands(MEditorTool& Tool, FOutlinerData& Data, MEditor
     Rename.Category = "Entity";
     Rename.Description = "Renames the selected entity in place, in the Outliner.";
     Rename.Shortcut = "F2";
+    Rename.RunsWhen = "while one entity is selected and the game is stopped";
     Rename.CanRun = [&Editor]()
     {
         return CanRename(Editor);

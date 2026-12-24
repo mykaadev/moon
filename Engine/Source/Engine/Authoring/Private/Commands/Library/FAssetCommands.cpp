@@ -1,6 +1,7 @@
 #include "Commands/Library/FAssetCommands.h"
 
 #include "Commands/Library/FAssetFiles.h"
+#include "Commands/Library/FAuthoringCommands.h"
 #include "Commands/Library/FAssetFolders.h"
 #include "Commands/Library/FAssetMoves.h"
 #include "FileSystem/Library/FPath.h"
@@ -33,7 +34,7 @@ void FAssetCommands::Register(MCommands& Commands, const FAuthoringCommandContex
         FCommandInput::MakeOptional("settings", "text", "How the new ones are imported, as at the top of an .asset file, such as "
             "Scale=0.01; left out, as their neighbors are"),
     };
-    Import.CanRun = Context.CanEdit;
+    FAuthoringCommands::RunOnlyInEditing(Import, Context);
     Import.Run = MCommands::Bind(&FAssetFiles::Import, Context);
     Commands.Register(MoveTemp(Import));
 
@@ -41,7 +42,7 @@ void FAssetCommands::Register(MCommands& Commands, const FAuthoringCommandContex
     Reimport.Category = "Asset";
     Reimport.Description = "Imports an asset again from the file it was imported from, keeping its id and settings.";
     Reimport.Inputs = {Asset};
-    Reimport.CanRun = Context.CanEdit;
+    FAuthoringCommands::RunOnlyInEditing(Reimport, Context);
     Reimport.Run = MCommands::Bind(&FAssetFiles::Reimport, Context);
     Commands.Register(MoveTemp(Reimport));
 
@@ -55,7 +56,7 @@ void FAssetCommands::Register(MCommands& Commands, const FAuthoringCommandContex
         FCommandInput::MakeOptional("type", "asset type", "Such as Material; left out, Data"),
         FCommandInput::MakeOptional("text", "text", "The file's TOML text; left out, that of a new one"),
     };
-    Create.CanRun = Context.CanEdit;
+    FAuthoringCommands::RunOnlyInEditing(Create, Context);
     Create.Run = MCommands::Bind(&FAssetFiles::Create, Context);
     Commands.Register(MoveTemp(Create));
 
@@ -63,7 +64,7 @@ void FAssetCommands::Register(MCommands& Commands, const FAuthoringCommandContex
     Rename.Category = "Asset";
     Rename.Description = "Renames an asset's file. It keeps its id, so every reference to it still leads there.";
     Rename.Inputs = {Asset, FCommandInput::MakeRequired("name", "text", "The new name, without the extension")};
-    Rename.CanRun = Context.CanEdit;
+    FAuthoringCommands::RunOnlyInEditing(Rename, Context);
     Rename.Run = MCommands::Bind(&FAssetFiles::Rename, Context);
     Commands.Register(MoveTemp(Rename));
 
@@ -73,7 +74,7 @@ void FAssetCommands::Register(MCommands& Commands, const FAuthoringCommandContex
         "asset goes into the project, where it can change.";
     Duplicate.Inputs = {Assets,
         FCommandInput::MakeOptional("folder", "folder in Content", "Where the copy goes; left out, beside the asset")};
-    Duplicate.CanRun = Context.CanEdit;
+    FAuthoringCommands::RunOnlyInEditing(Duplicate, Context);
     Duplicate.Run = MCommands::Bind(&FAssetFiles::Duplicate, Context);
     Commands.Register(MoveTemp(Duplicate));
 
@@ -81,7 +82,7 @@ void FAssetCommands::Register(MCommands& Commands, const FAuthoringCommandContex
     Move.Category = "Asset";
     Move.Description = "Moves an asset to another folder of Content; it keeps its id and every reference to it.";
     Move.Inputs = {Assets, Folder};
-    Move.CanRun = Context.CanEdit;
+    FAuthoringCommands::RunOnlyInEditing(Move, Context);
     Move.Run = MCommands::Bind(&FAssetFiles::Move, Context);
     Commands.Register(MoveTemp(Move));
 
@@ -91,7 +92,7 @@ void FAssetCommands::Register(MCommands& Commands, const FAuthoringCommandContex
         "brings them back. Refuses while something points at it, unless forced.";
     Delete.Inputs = {Assets, FCommandInput::MakeOptional("force", "bool", "Delete even when references will break")};
     Delete.bDestructive = true;
-    Delete.CanRun = Context.CanEdit;
+    FAuthoringCommands::RunOnlyInEditing(Delete, Context);
     Delete.Run = MCommands::Bind(&FAssetFiles::Delete, Context);
     Commands.Register(MoveTemp(Delete));
 
@@ -99,6 +100,7 @@ void FAssetCommands::Register(MCommands& Commands, const FAuthoringCommandContex
     Undo.Category = "Asset";
     Undo.Description = "Takes back the latest import, copy, rename, move or delete of assets or folders. The scene's own "
         "history is apart: Undo.";
+    Undo.RunsWhen = "while the game is stopped and there is a file change to take back";
     Undo.CanRun = [CanEdit = Context.CanEdit, History = Context.AssetHistory]()
     {
         return History != nullptr && !History->Done.IsEmpty() && (!CanEdit || CanEdit());
@@ -109,6 +111,7 @@ void FAssetCommands::Register(MCommands& Commands, const FAuthoringCommandContex
     FCommandDesc Redo("asset.redo", "Redo File Change");
     Redo.Category = "Asset";
     Redo.Description = "Does again the last file change that was undone.";
+    Redo.RunsWhen = "while the game is stopped and a file change was just taken back";
     Redo.CanRun = [CanEdit = Context.CanEdit, History = Context.AssetHistory]()
     {
         return History != nullptr && !History->Undone.IsEmpty() && (!CanEdit || CanEdit());
@@ -116,6 +119,15 @@ void FAssetCommands::Register(MCommands& Commands, const FAuthoringCommandContex
     Redo.Run = MCommands::Bind(&FAssetMoves::Redo, Context);
     Commands.Register(MoveTemp(Redo));
     RegisterFolders(Commands, Context);
+
+    FCommandDesc List("asset.list", "List Assets");
+    List.Category = "Asset";
+    List.Description = "Lists the assets of the project and of the engine: name, type, path and id.";
+    List.Inputs = {FCommandInput::MakeOptional("type", "asset type", "Only the assets of this type, such as Material")};
+    List.bReadsOnly = true;
+    List.bAnswersList = true;
+    List.Run = MCommands::Bind(&FAssetCommands::List, Context);
+    Commands.Register(MoveTemp(List));
 
     FCommandDesc Cook("asset.cook", "Prepare Models for Fast Loading");
     Cook.Category = "Asset";
@@ -128,6 +140,24 @@ void FAssetCommands::Register(MCommands& Commands, const FAuthoringCommandContex
     Commands.Register(MoveTemp(Cook));
 }
 
+TResult<FCommandResult> FAssetCommands::List(const MCommandArguments& Arguments, const FAuthoringCommandContext& Context)
+{
+    const FString* const Type = Arguments.FindArgument("type");
+    if (Type != nullptr && Context.Assets->GetAssetTypes().FindDesc(FName::FromRuntime(*Type)) == nullptr)
+    {
+        return MakeError("There is no type of asset called '{}'.", *Type);
+    }
+    FCommandResult Result;
+    FCommandTable& Table = Result.Table.Emplace();
+    Table.Columns = {"Name", "Type", "Path", "Id"};
+    for (const FAssetEntry& Entry : Type != nullptr ? Context.Assets->GetEntries(FName::FromRuntime(*Type)) : Context.Assets->GetEntries())
+    {
+        Table.Rows.Add({MAssetRegistry::GetDisplayName(Entry), FString(Entry.Type.GetText()), Context.Assets->GetDisplayPath(Entry),
+            Entry.Id.ToString()});
+    }
+    return Result;
+}
+
 void FAssetCommands::RegisterFolders(MCommands& Commands, const FAuthoringCommandContext& Context)
 {
     const FCommandInput Folder = FCommandInput::MakeRequired("folder", "folder in Content", "Such as Sprites/Ships");
@@ -136,7 +166,7 @@ void FAssetCommands::RegisterFolders(MCommands& Commands, const FAuthoringComman
     Create.Category = "Asset";
     Create.Description = "Makes an empty folder in Content.";
     Create.Inputs = {Folder};
-    Create.CanRun = Context.CanEdit;
+    FAuthoringCommands::RunOnlyInEditing(Create, Context);
     Create.Run = MCommands::Bind(&FAssetFolders::Create, Context);
     Commands.Register(MoveTemp(Create));
 
@@ -145,7 +175,7 @@ void FAssetCommands::RegisterFolders(MCommands& Commands, const FAuthoringComman
     Move.Description = "Moves or renames a folder of Content with everything in it. Every asset keeps its id, so nothing "
         "that points at one breaks.";
     Move.Inputs = {Folder, FCommandInput::MakeRequired("to", "folder in Content", "The new path, such as Art/Ships")};
-    Move.CanRun = Context.CanEdit;
+    FAuthoringCommands::RunOnlyInEditing(Move, Context);
     Move.Run = MCommands::Bind(&FAssetFolders::Move, Context);
     Commands.Register(MoveTemp(Move));
 
@@ -155,7 +185,7 @@ void FAssetCommands::RegisterFolders(MCommands& Commands, const FAuthoringComman
         "where Undo File Change brings it back. Refuses while something outside points at one of its assets, unless forced.";
     Delete.Inputs = {Folder, FCommandInput::MakeOptional("force", "bool", "Delete even when references will break")};
     Delete.bDestructive = true;
-    Delete.CanRun = Context.CanEdit;
+    FAuthoringCommands::RunOnlyInEditing(Delete, Context);
     Delete.Run = MCommands::Bind(&FAssetFolders::Delete, Context);
     Commands.Register(MoveTemp(Delete));
 }

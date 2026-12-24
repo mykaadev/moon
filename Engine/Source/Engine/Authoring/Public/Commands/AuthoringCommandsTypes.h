@@ -192,6 +192,9 @@ struct FAuthoringCommandContext final
     /** The project file, whose startup scene is a reference */
     FString ProjectFile;
 
+    /** The world that shows, which is the game's while it plays. Null: the one that is edited */
+    TFunction<class MWorld&()> GetShownWorld{};
+
     /** Every open scene and prefab document with unsaved changes; null means only the scene */
     TFunction<TArray<class MSceneDocument*>()> GetDocuments{};
 

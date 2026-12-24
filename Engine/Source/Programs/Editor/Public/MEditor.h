@@ -337,7 +337,7 @@ private: // Functions
     void RegisterConsoleCommands();
 
     /** Takes back the last change of the active document, for edit.undo */
-    TResult<FCommandResult> RunUndo();
+    TResult<FCommandResult> RunUndo(const MCommandArguments& Arguments);
 
     /** Makes the last undone change of the active document again, for edit.redo */
     TResult<FCommandResult> RunRedo();
@@ -352,7 +352,7 @@ private: // Functions
     TResult<FCommandResult> RunTimeScale(const MCommandArguments& Arguments);
 
     /** Pauses the game or lets it run again, for play.pause */
-    TResult<FCommandResult> RunPause();
+    TResult<FCommandResult> RunPause(const MCommandArguments& Arguments);
 
     /** Runs a copy of the open prefab, for prefab.simulate */
     TResult<FCommandResult> RunSimulatePrefab();

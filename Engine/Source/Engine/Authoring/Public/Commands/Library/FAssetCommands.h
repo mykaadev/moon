@@ -47,4 +47,9 @@ public: // Functions
 
     /** Normalizes Folder under Content; errors on a path leaving Content */
     [[nodiscard]] static TResult<FString> CheckFolder(FStringView Folder, const class MAssetRegistry& Assets);
+
+private: // Functions
+    /** asset.list */
+    [[nodiscard]] static TResult<FCommandResult> List(
+        const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
 };

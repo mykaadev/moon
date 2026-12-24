@@ -563,6 +563,7 @@ void STerrainPanel::RegisterCommands()
     Stroke.Inputs.Add(FCommandInput::MakeOptional("to", "text", "Where it ends; left out, it stays where it starts"));
     Stroke.Inputs.Add(FCommandInput::MakeOptional("time", "number", "How long it works, in seconds; 1 when left out"));
     Stroke.bUndoable = true;
+    Stroke.RunsWhen = "while the game is stopped";
     Stroke.CanRun = [this]()
     {
         return !Editor.IsPlaying();
@@ -616,6 +617,7 @@ void STerrainPanel::RegisterPieceCommands()
     Create.Inputs.Add(FCommandInput::MakeOptional("size", "number", "How long each side is, in centimeters; 50000 when left out"));
     Create.Inputs.Add(FCommandInput::MakeOptional("points", "number", "How many points it has along a side; 513 when left out"));
     Create.bUndoable = true;
+    Create.RunsWhen = "while the game is stopped";
     Create.CanRun = CanEdit;
     Create.Run = [this](const MCommandArguments& Arguments)
     {
@@ -638,6 +640,7 @@ void STerrainPanel::RegisterPieceCommands()
         "says it"));
     Add.Inputs.Add(FCommandInput::MakeOptional("terrain", "entity", "The terrain; left out, the selected or only one"));
     Add.bUndoable = true;
+    Add.RunsWhen = "while the game is stopped";
     Add.CanRun = CanEdit;
     Add.Run = [this](const MCommandArguments& Arguments)
     {

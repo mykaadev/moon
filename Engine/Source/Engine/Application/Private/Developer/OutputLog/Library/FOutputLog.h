@@ -16,6 +16,9 @@ public: // Functions
     /** Of the lines of Data that pass its filters, Count from the row First on, and the taller ones that reach these or the end */
     [[nodiscard]] static FOutputLogView GetLog(const FOutputLogData& Data, int32 First, int32 Count);
 
+    /** The kept lines of Data after the line number Since that are at least Least, whatever the filters */
+    [[nodiscard]] static TArray<FLogLine> FindLines(const FOutputLogData& Data, uint64 Since, ELogLevel Least);
+
     /** How many lines of Data pass its filters, and how many there are */
     [[nodiscard]] static FString GetCountText(const FOutputLogData& Data);
 

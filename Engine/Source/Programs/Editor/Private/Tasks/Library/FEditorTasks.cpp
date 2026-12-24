@@ -16,6 +16,7 @@ void FEditorTasks::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
     ListCommand.Category = "Task";
     ListCommand.Description = "Prints each background task, such as a build: its number, what it does, how far it got and "
                               "whether it can be stopped.";
+    ListCommand.bReadsOnly = true;
     ListCommand.Run = [&Editor](const MCommandArguments&)
     {
         return FCommandResult(Describe(GetData(Editor)));

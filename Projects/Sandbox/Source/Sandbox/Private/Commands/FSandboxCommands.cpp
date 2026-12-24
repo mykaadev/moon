@@ -14,6 +14,7 @@ void FSandboxCommands::Register(MCommands& Commands)
     Describe.Description = "Says what an entity holds: its children, its behaviors and where it is.";
     Describe.Inputs.Add(FCommandInput::MakeRequired("entity", "entity", "The entity to describe"));
     Describe.Menus = {"Outliner.Context", "Viewport.Context"};
+    Describe.bReadsOnly = true;
     Describe.Run = [&Commands](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         MWorld& World = MTransactions::FromCommands(Commands).GetWorld();
@@ -32,6 +33,7 @@ void FSandboxCommands::Register(MCommands& Commands)
     FCommandDesc Count("sandbox.count", "Count Entities");
     Count.Category = "Sandbox";
     Count.Description = "Counts the entities of the open scene.";
+    Count.bReadsOnly = true;
     Count.Run = [&Commands](const MCommandArguments&) -> TResult<FCommandResult>
     {
         const int32 Entities = MTransactions::FromCommands(Commands).GetWorld().GetEntityCount();

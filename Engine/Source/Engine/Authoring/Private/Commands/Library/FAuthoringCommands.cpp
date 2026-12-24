@@ -13,11 +13,17 @@ void FAuthoringCommands::RegisterAll(MCommands& Commands, const FAuthoringComman
     FPrefabCommands::Register(Commands, Context);
 }
 
+void FAuthoringCommands::RunOnlyInEditing(FCommandDesc& Command, const FAuthoringCommandContext& Context)
+{
+    Command.CanRun = Context.CanEdit;
+    Command.RunsWhen = "while the game is stopped";
+}
+
 void FAuthoringCommands::RegisterEdit(MCommands& Commands, FCommandDesc Command,
     const FAuthoringCommandContext& Context, TFunction<TResult<FCommandResult>(const MCommandArguments&)> Run)
 {
     Command.bUndoable = true;
-    Command.CanRun = Context.CanEdit;
+    RunOnlyInEditing(Command, Context);
     Command.Run = MoveTemp(Run);
     Commands.Register(MoveTemp(Command));
 }

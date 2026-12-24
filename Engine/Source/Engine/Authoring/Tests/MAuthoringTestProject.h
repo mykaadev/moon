@@ -58,6 +58,10 @@ public: // Functions
             }
             return Open;
         };
+        Context.GetShownWorld = [this]() -> MWorld&
+        {
+            return Shown != nullptr ? *Shown : *World;
+        };
         Context.Assets = Registry.Get();
         Context.AssetHistory = &History;
         Context.Types = &Types;
@@ -228,6 +232,9 @@ public: // Variables
 
     /** The scene's world */
     TUniquePtr<MWorld> World = MWorld::Create();
+
+    /** The world that shows in place of the scene's, as a game's would; null while none does */
+    MWorld* Shown = nullptr;
 
     /** Its history */
     MTransactions Transactions = MTransactions(*World, Types);

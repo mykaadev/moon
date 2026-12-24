@@ -197,17 +197,22 @@ TResult<MEntity> MWorldCommandRunner::DuplicateOne(MEntity Source, MFreeNames& N
 
 TResult<FCommandResult> MWorldCommandRunner::List(const MCommandArguments&)
 {
-    TArray<FString> Lines;
-    GetWorld().Each<FNameComponent>(
-        [this, &Lines](MEntity Entity, const FNameComponent&)
+    FCommandResult Result;
+    FCommandTable& Table = Result.Table.Emplace();
+    Table.Columns = {"Name", "Number", "Components", "Parent", "Folder", "Instance", "Id"};
+    GetShownWorld().Each<FNameComponent>(
+        [this, &Table](MEntity Entity, const FNameComponent&)
     {
-        Lines.Add(DescribeEntity(Entity));
+        Table.Rows.Add(DescribeEntity(Entity));
     });
-    Lines.Sort();
-    return FCommandResult(Lines.IsEmpty() ? FString("The world has no entities.") : FString::Join(Lines, "\n"));
+    Table.Rows.Sort([](const TArray<FString>& Left, const TArray<FString>& Right)
+    {
+        return Left[0] != Right[0] ? Left[0] < Right[0] : Left[1] < Right[1];
+    });
+    return Result;
 }
 
-FString MWorldCommandRunner::DescribeEntity(MEntity Entity) const
+TArray<FString> MWorldCommandRunner::DescribeEntity(MEntity Entity) const
 {
     TArray<FString> Components;
     for (const FComponentPart& Part : Context.Types->GetParts(Entity))
@@ -217,29 +222,20 @@ FString MWorldCommandRunner::DescribeEntity(MEntity Entity) const
             Components.Add(MComponentRegistry::GetDisplayName(Part));
         }
     }
-    TArray<FString> Parts = {FString::Format("{} (#{})", Entity.GetName(), Entity.GetNumber()),
-        Entity.GetId().IsValid() ? Entity.GetId().ToString() : FString("no id"),
-        Components.IsEmpty() ? FString("no components") : FString::Join(Components, ", ")};
-    if (Entity.GetParent().IsValid())
-    {
-        Parts.Add(FString::Format("under {}", Entity.GetParent().GetName()));
-    }
-    if (!Entity.GetFolder().IsEmpty())
-    {
-        Parts.Add(FString::Format("in {}", Entity.GetFolder()));
-    }
+    FString Instance;
     if (const FPrefabLinkComponent* const Link = Entity.FindComponent<FPrefabLinkComponent>())
     {
-        Parts.Add(Link->Path.IsEmpty()
-                ? FString("prefab instance")
-                : FString::Format("in the instance {}", MPrefabLibrary::FindInstanceRoot(Entity).GetName()));
+        Instance = Link->Path.IsEmpty() ? FString("prefab instance")
+                                        : FString::Format("in {}", MPrefabLibrary::FindInstanceRoot(Entity).GetName());
     }
-    return FString::Join(Parts, PartSeparator);
+    return {FString(Entity.GetName()), FString::Format("#{}", Entity.GetNumber()), FString::Join(Components, ", "),
+        Entity.GetParent().IsValid() ? FString(Entity.GetParent().GetName()) : FString(), FString(Entity.GetFolder()), Instance,
+        Entity.GetId().IsValid() ? Entity.GetId().ToString() : FString()};
 }
 
 TResult<FCommandResult> MWorldCommandRunner::Show(const MCommandArguments& Arguments)
 {
-    const TResult<MEntity> Entity = GetEntity(Arguments);
+    const TResult<MEntity> Entity = GetShownEntity(Arguments);
     ENGINE_RETURN_IF_ERROR(Entity);
     return FCommandResult(
         FScene::WriteObject(*Entity, *Context.Types, Context.Prefabs).TrimStartAndEnd(), Entity->GetNumber());
@@ -384,13 +380,18 @@ void MWorldCommandRunner::RegisterEntityCommands(MCommands& Commands, const TSha
 
     FCommandDesc List("entity.list", "List Entities");
     List.Category = "Entity";
-    List.Description = "Lists the world's entities: name and number, id, components, parent, folder.";
+    List.Description = "Lists the entities of the world that shows, which is the game's while it plays: name, number, components, "
+        "parent, folder, prefab and id.";
+    List.bReadsOnly = true;
+    List.bAnswersList = true;
     List.Run = MCommands::Bind(Runner, &MWorldCommandRunner::List);
     Commands.Register(MoveTemp(List));
 
     FCommandDesc Show("entity.show", "Show Entity");
     Show.Category = "Entity";
-    Show.Description = "Shows an entity as its object file would hold it.";
+    Show.Description = "Shows an entity as its object file would hold it: only the values that differ from the defaults. While the "
+        "game plays, the entity of the game.";
+    Show.bReadsOnly = true;
     Show.Inputs = {Entity};
     Show.Run = MCommands::Bind(Runner, &MWorldCommandRunner::Show);
     Commands.Register(MoveTemp(Show));
@@ -399,6 +400,7 @@ void MWorldCommandRunner::RegisterEntityCommands(MCommands& Commands, const TSha
     References.Category = "Entity";
     References.Description = "Lists the entities whose components point at an entity.";
     References.Shortcut = "Alt Shift R";
+    References.bReadsOnly = true;
     References.Inputs = {Entity};
     References.Run = MCommands::Bind(Runner, &MWorldCommandRunner::References);
     Commands.Register(MoveTemp(References));

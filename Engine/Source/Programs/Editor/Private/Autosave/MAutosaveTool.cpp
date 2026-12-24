@@ -36,6 +36,7 @@ void MAutosaveTool::RegisterCommands()
     FCommandDesc Copy("file.autosave", "Back Up Unsaved Work Now");
     Copy.Category = "File";
     Copy.Description = "Saves a safety copy in Saved; your files do not change.";
+    Copy.RunsWhen = "while something is unsaved and the game is stopped";
     Copy.CanRun = [this]()
     {
         return FAutosaves::CanCopy(Data, Editor);
@@ -51,6 +52,7 @@ void MAutosaveTool::RegisterCommands()
     FCommandDesc Find("file.restoreUnsaved", "Restore Unsaved Work\xE2\x80\xA6");
     Find.Category = "File";
     Find.Description = "Asks what to do with the copy of unsaved work that an editor left.";
+    Find.RunsWhen = "while there is a copy to restore and the game is stopped";
     Find.CanRun = [this]()
     {
         return FAutosaves::CanFind(Data, Editor);

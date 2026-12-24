@@ -369,6 +369,7 @@ void SBlockoutPanel::RegisterCommands()
     Drawing.Inputs.Add(FCommandInput::MakeRequired("shape", "text", "A form such as Box, Ramp or Stairs, or Outline; None stops"));
     Drawing.Inputs.Add(FCommandInput::MakeOptional("result", "text", "New, Join or Cut; left out, as before"));
     Drawing.Inputs.Add(FCommandInput::MakeOptional("grid", "number", "The size of the grid, in centimeters"));
+    Drawing.RunsWhen = "while the game is stopped";
     Drawing.CanRun = CanEdit;
     Drawing.Run = [this](const MCommandArguments& Arguments)
     {
@@ -386,6 +387,7 @@ void SBlockoutPanel::RegisterCommands()
     Adding.Inputs.Add(FCommandInput::MakeOptional("join", "entity", "The blockout mesh it becomes part of"));
     Adding.Inputs.Add(FCommandInput::MakeOptional("cut", "entity", "The blockout mesh it is cut out of"));
     Adding.bUndoable = true;
+    Adding.RunsWhen = "while the game is stopped";
     Adding.CanRun = CanEdit;
     Adding.Run = [this](const MCommandArguments& Arguments)
     {
@@ -398,6 +400,7 @@ void SBlockoutPanel::RegisterCommands()
     Combining.Description = "Makes one mesh of the selected blockout meshes, or cuts the others out of the one picked last.";
     Combining.Inputs.Add(FCommandInput::MakeOptional("cut", "bool", "True to cut instead"));
     Combining.bUndoable = true;
+    Combining.RunsWhen = "while the game is stopped";
     Combining.CanRun = CanEdit;
     Combining.Run = [this](const MCommandArguments& Arguments)
     {
@@ -484,6 +487,7 @@ void SBlockoutPanel::RegisterFaceCommand(FStringView Id, FStringView Title, FStr
         Desc.Inputs.Add(*Input);
     }
     Desc.bUndoable = true;
+    Desc.RunsWhen = "while the game is stopped";
     Desc.CanRun = [this]()
     {
         return !Editor.IsPlaying();

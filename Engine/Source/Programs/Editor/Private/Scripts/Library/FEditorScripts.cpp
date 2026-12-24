@@ -195,6 +195,7 @@ void FEditorScripts::RegisterExpect(MEditorTool& Tool, MEditor& Editor)
     Inputs.Add(FCommandInput::MakeOptional("key", "text", "The keys the item shows, such as Ctrl S"));
     Inputs.Add(FCommandInput::MakeOptional(
         "index", "number", "The item's place in --menu from 0, separators and submenus counted"));
+    ExpectCommand.bReadsOnly = true;
     ExpectCommand.Run = [&Editor](const MCommandArguments& Arguments)
     {
         return Expect(Editor, Arguments);

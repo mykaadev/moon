@@ -36,6 +36,9 @@ private:
     /** Registers the commands that hide and lock */
     static void RegisterVisibility(class MEditor& Editor, class MCommands& Commands);
 
+    /** Selects the entities that Arguments name, for entity.select */
+    [[nodiscard]] static TResult<struct FCommandResult> SelectNamed(class MEditor& Editor, const class MCommandArguments& Arguments);
+
     /** select.same: every entity with the type or the asset of the selected one */
     [[nodiscard]] static TResult<struct FCommandResult> SelectSame(class MEditor& Editor, const class MCommandArguments& Arguments);
 

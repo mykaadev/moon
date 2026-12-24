@@ -158,6 +158,51 @@ TResult<FPropertyTarget> MWorldCommandRunner::FindEditable(MEntity Entity, FStri
     return Target;
 }
 
+TResult<FCommandResult> MWorldCommandRunner::GetProperty(const MCommandArguments& Arguments)
+{
+    const TResult<MEntity> Entity = GetShownEntity(Arguments);
+    ENGINE_RETURN_IF_ERROR(Entity);
+    const FString& Path = Arguments.GetArgument("path");
+    FCommandResult Result(FString(), Entity->GetNumber());
+    if (!Path.Contains("."))
+    {
+        const TOptional<FComponentPart> Part = Context.Types->FindPart(*Entity, Path);
+        if (!Part.IsSet())
+        {
+            return MakeError("'{}' has no {} component.", Entity->GetName(), Path);
+        }
+        Result.Table = ListProperties(*Part->Type->Struct, Part->Object);
+        return Result;
+    }
+    const TResult<FPropertyTarget> Target = FWorldCommands::FindProperty(*Context.Types, *Entity, Path);
+    ENGINE_RETURN_IF_ERROR(Target);
+    const void* const Value = Target->Property->GetAddress(Target->Object);
+    if (Target->Property->Type == EPropertyType::Struct)
+    {
+        Result.Table = ListProperties(*Target->Property->Struct, Value);
+        return Result;
+    }
+    Result.Message = WriteProperty(*Target->Property, Value);
+    return Result;
+}
+
+FCommandTable MWorldCommandRunner::ListProperties(const FStructInfo& Struct, const void* Object)
+{
+    FCommandTable Table;
+    Table.Columns = {"Property", "Value"};
+    for (const FPropertyInfo& Property : Struct.Properties)
+    {
+        Table.Rows.Add({FString(Property.Name), WriteProperty(Property, Property.GetAddress(const_cast<void*>(Object)))});
+    }
+    return Table;
+}
+
+FString MWorldCommandRunner::WriteProperty(const FPropertyInfo& Property, const void* Value)
+{
+    return Property.Type == EPropertyType::Struct ? FPropertyText::WriteInlineTable(*Property.Struct, Value)
+                                                  : FPropertyText::WriteValue(Property, Value);
+}
+
 TResult<FCommandResult> MWorldCommandRunner::ResetProperty(const MCommandArguments& Arguments)
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
@@ -275,6 +320,15 @@ void MWorldCommandRunner::RegisterComponentCommands(MCommands& Commands, const T
     AddParts.Inputs = {Entity};
     FAuthoringCommands::RegisterEdit(Commands, MoveTemp(AddParts), Context,
         MCommands::Bind(Runner, &MWorldCommandRunner::AddParts));
+
+    FCommandDesc GetProperty("property.get", "Get Property");
+    GetProperty.Category = "Property";
+    GetProperty.Description = "Reads one value of an entity, or with only a component, such as Transform, each of its values. While the "
+        "game plays, it reads the game.";
+    GetProperty.Inputs = {Path, Entity};
+    GetProperty.bReadsOnly = true;
+    GetProperty.Run = MCommands::Bind(Runner, &MWorldCommandRunner::GetProperty);
+    Commands.Register(MoveTemp(GetProperty));
 
     FCommandDesc SetProperty("property.set", "Set Property");
     SetProperty.Category = "Property";

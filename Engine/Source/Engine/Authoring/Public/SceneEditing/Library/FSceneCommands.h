@@ -39,6 +39,9 @@ private: // Functions
     [[nodiscard]] static TResult<FCommandResult> SaveAll(
         const MCommandArguments& Arguments, const FAuthoringCommandContext& Context);
 
+    /** What is wrong with the entities of World, for scene.problems */
+    [[nodiscard]] static TResult<FCommandResult> ListProblems(class MWorld& World, const FAuthoringCommandContext& Context);
+
     /** Saves Document, looking for conflicts unless bChecked or bForce; other documents' prefab instances follow */
     [[nodiscard]] static TResult<int32> Save(
         class MSceneDocument& Document, const TArray<class MSceneDocument*>& Documents, bool bForce, bool bChecked);

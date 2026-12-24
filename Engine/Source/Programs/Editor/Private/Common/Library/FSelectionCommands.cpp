@@ -1,5 +1,6 @@
 #include "Common/Library/FSelectionCommands.h"
 
+#include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommands.h"
 #include "Common/Library/FAssetPlacement.h"
 #include "Common/Library/FEntityIcons.h"
@@ -22,6 +23,7 @@ void FSelectionCommands::Add(MEditor& Editor, MCommands& Commands, FStringView I
     Command.Shortcut = FString(Shortcut);
     if (bNeedsSelection)
     {
+        Command.RunsWhen = "while an entity is selected";
         Command.CanRun = [&Editor]()
         {
             return Editor.GetSelection().IsValid();
@@ -69,10 +71,21 @@ void FSelectionCommands::RegisterSelecting(MEditor& Editor, MCommands& Commands)
         return FString(Editor.StepSelection(true) ? FStringView() : FStringView("No later selection."));
     });
 
+    FCommandDesc Named("entity.select", "Select Entities");
+    Named.Category = "Select";
+    Named.Description = "Selects entities of the world that shows, in place of what was selected. The last one is the primary.";
+    Named.Inputs.Add(FCommandInput::MakeRequired("entities", "entities", "Their names, # and their numbers, or their ids, with commas between"));
+    Named.Run = [&Editor](const MCommandArguments& Arguments)
+    {
+        return SelectNamed(Editor, Arguments);
+    };
+    Commands.Register(MoveTemp(Named));
+
     FCommandDesc Same("select.same", "Select Same");
     Same.Category = "Select";
     Same.Description = "Selects every entity of the same type as the selected one, or with the same asset.";
     Same.Inputs.Add(FCommandInput::MakeRequired("by", "type | asset", "What they share"));
+    Same.RunsWhen = "while an entity is selected";
     Same.CanRun = [&Editor]()
     {
         return Editor.GetSelection().IsValid();
@@ -120,6 +133,20 @@ TArray<MEntity> FSelectionCommands::GetAll(MEditor& Editor)
         }
     });
     return Entities;
+}
+
+TResult<FCommandResult> FSelectionCommands::SelectNamed(MEditor& Editor, const MCommandArguments& Arguments)
+{
+    TArray<MEntity> Found;
+    for (const FString& Name : Arguments.GetArgument("entities").Split(",", true))
+    {
+        const TResult<MEntity> Entity = FWorldCommands::FindEntity(Editor.GetShownWorld(), Name.View().TrimStartAndEnd());
+        ENGINE_RETURN_IF_ERROR(Entity);
+        Found.Remove(*Entity);
+        Found.Add(*Entity);
+    }
+    Editor.SelectMany(Found);
+    return FCommandResult(FString::Format("Selected {}.", FString::FormatCount(Found.Num(), "entity", "entities")));
 }
 
 TResult<FCommandResult> FSelectionCommands::SelectSame(MEditor& Editor, const MCommandArguments& Arguments)

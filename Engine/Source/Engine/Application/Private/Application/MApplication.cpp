@@ -12,6 +12,7 @@
 #include "Audio/MAudio.h"
 #include "Benchmark/MBenchmark.h"
 #include "Capture/MFrameCapture.h"
+#include "Commands/MCommands.h"
 #include "Components/Data/Components.h"
 #include "Console/Library/FEngineCommands.h"
 #include "Debug/MDebugCategories.h"
@@ -180,10 +181,11 @@ void MApplication::StartSession()
     Session.Seed(GetComponentTypes());
     Session.Seed(Registries.GetRegistry<MDebugCategories>());
 
-    // Only the developer tools find the panels, so others add none
+    // Only the developer tools find the panels and the commands, so others add none
     if (Desc.DeveloperTools != EDeveloperTools::None)
     {
         Session.Seed(Registries.GetRegistry<MUIPanelRegistry>());
+        Session.Seed(Registries.GetRegistry<MCommands>());
     }
     Session.Start(GetComponentTypes());
 }

@@ -205,6 +205,10 @@ FAuthoringCommandContext MEditor::MakeAuthoringContext()
     {
         return OpenPrefabDocument(File);
     };
+    Context.GetShownWorld = [this]() -> MWorld&
+    {
+        return GetShownWorld();
+    };
     Context.CanEdit = [this]()
     {
         return CanEdit();

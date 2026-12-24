@@ -60,6 +60,25 @@ struct FCommandArgument final
     FString Value;
 };
 
+// A list or a set of values that a command answers with
+struct FCommandTable final
+{
+    /** The names of the columns, such as "Name" */
+    TArray<FString> Columns;
+
+    /** The rows, each with one text for each column */
+    TArray<TArray<FString>> Rows;
+
+    /** The place of the first of Rows in the whole list, from 0 */
+    int32 First = 0;
+
+    /** How many rows the whole list has, when Rows are only a part of it */
+    int32 Total = 0;
+
+    /** True when the last rows matter most, as in a log: then --count without --first gives those */
+    bool bNewestLast = false;
+};
+
 // What a command gives back
 struct FCommandResult final
 {
@@ -87,6 +106,9 @@ struct FCommandResult final
 
     /** The GUID of the asset that the command made, when it made one */
     FGuid Asset;
+
+    /** The list or the values that the command was asked for */
+    TOptional<FCommandTable> Table;
 };
 
 // One run of a command, as the report of a command file lists it
@@ -145,8 +167,17 @@ struct FCommandDesc final
     /** True when it removes things, such as entities */
     bool bDestructive = false;
 
+    /** True when it only answers: it changes nothing in the project, the game or the editor */
+    bool bReadsOnly = false;
+
+    /** True when it answers with a list. It then also takes --search, --first and --count */
+    bool bAnswersList = false;
+
     /** False while the command cannot run, such as Undo with nothing to undo. Null: it always can */
     TFunction<bool()> CanRun{};
+
+    /** When it can run, for the one who cannot run it now, such as "while the game is stopped"; or empty */
+    FString RunsWhen;
 
     /** Does the work. Inputs are checked before it is called; it checks their values */
     TFunction<TResult<FCommandResult>(const class MCommandArguments& Arguments)> Run{};

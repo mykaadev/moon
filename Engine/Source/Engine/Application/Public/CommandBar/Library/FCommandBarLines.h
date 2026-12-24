@@ -35,6 +35,9 @@ private:
     /** Adds the console's commands and, when shown, the settings */
     void AddConsole(class FCommandBarSearch& Search);
 
+    /** What the bar shows of Result; a list goes to the log */
+    [[nodiscard]] static FString ShowAnswer(const struct FCommandResult& Result);
+
     /** Runs a typed line as a command, or as the console does */
     [[nodiscard]] TResult<FString> RunLine(const FString& Line);
 

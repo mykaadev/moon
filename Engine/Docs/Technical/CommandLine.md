@@ -106,12 +106,34 @@ entity.create Lamp --location=[0, 0, 300]
 | The id of an asset has quotes | `property.set Sprite.Texture --value="0e2daea7-39db-4002-912b-105ae83a6c5b"` |
 | An input with no value is true | `asset.delete Rock --force` |
 | Use `#` and a number for an entity that shares its name | `entity.show --entity=#12` |
+| Use the id of an entity to find it again after you open the scene another time | `entity.show --entity=4c1f0c9e-2a55-4d0a-9a43-6f2f7f3f4d11` |
 
 To list all commands, use `help`. To see the inputs of one command, add its name:
 
 ```text
 Binaries/Development/MyGameCLI "help property.set"
 ```
+
+### Commands that answer with a list
+
+Some commands give a list, such as `entity.list`. Each of them has three more inputs:
+
+| Input | Effect |
+| --- | --- |
+| `--search=<words>` | Give only the rows that have each of these words |
+| `--count=<number>` | Give at most this many rows |
+| `--first=<number>` | Start at this row, from 1 |
+
+```text
+entity.list --count=3
+Rows 1 to 3 of 15.
+Name    Number  Components                      Parent  Folder     Instance  Id
+Camera  #6      Transform, Camera, Free Camera          Setup                7469dcdb-dc04-5a2d-9091-649350c8c318
+Chart   #7      Transform, Static Mesh                  Reference            78479bb6-249f-582f-b068-2f5dda989836
+Crate   #4      Transform, Static Mesh                  Reference            57534743-f90b-56cc-b686-d5e1f585c369
+```
+
+With `-Json`, the answer has a `rows` field with an object for each row, and a `total` field with the number of all rows.
 
 ### Commands for scenes
 
@@ -122,7 +144,9 @@ Binaries/Development/MyGameCLI "help property.set"
 | `scene.saveAs <name>` | Save as a new scene |
 | `file.saveAll` | Save all changes. Refer to [Save when the files changed](#save-when-the-files-changed) |
 | `entity.list` | List the entities |
-| `entity.show --entity=Lamp` | Show the components and values of an entity |
+| `entity.show --entity=Lamp` | Show the components of an entity, and the values that differ from the defaults |
+| `property.get <path> --entity=Lamp` | Show one value, such as `Transform.Local.Location`, or all values of a component, such as `Transform` |
+| `scene.problems` | List what is wrong in the scene, and the command that fixes it |
 | `entity.create <name>` | Add an entity. Inputs: `--location`, `--parent` |
 | `entity.rename <name> --entity=Lamp` | Change the name of an entity |
 | `entity.duplicate <entity>` | Copy an entity |
@@ -142,6 +166,7 @@ Binaries/Development/MyGameCLI "help property.set"
 | `prefab.edit <prefab>` | Open a prefab to change it |
 | `prefab.apply <entity>`, `prefab.revert <entity>` | Copy the changes of an entity to its prefab, or remove them. An undo in the editor also takes back the prefab |
 | `prefab.unpack <entity>` | Make the entity independent of its prefab |
+| `asset.list` | List the assets with their type, path and id. Input: `--type=Material` for one type |
 | `asset.create <name> --type=Material` | Make a new asset. Input: `--folder` |
 | `asset.import <file>` | Copy a file into `Content/`. Put a vertical bar between several. `--replace` gives a file with the same name the new contents, and it keeps its id |
 | `asset.reimport <asset>` | Import the asset again from the file it was imported from. It keeps its id and settings |
@@ -213,12 +238,17 @@ The editor closes at the end. Its exit code is `1` if a line failed, and the rep
 | `capture.screenshot --file=A.png --area=0,40,640,360` | Save only a part: its corner, then its width and height, in pixels. It counts from the corner of the panel, or of the window |
 | `capture.screenshot --file=A.png --matches=Pictures/A.png` | Save a picture, then fail if it does not look like the stored one. The path of the stored picture starts at the folder of the script |
 | `play.start`, `play.stop` | Start or stop the game |
+| `play.pause --on=true`, `play.step` | Pause the game, then go one frame on. `--on=false` lets it run again |
+| `editor.state` | Show what is open, selected, playing and not saved |
+| `log.list --count=20` | Show the newest lines of the Output Log. `--level=warning` gives only problems, and `--since=120` only the lines after number 120 |
+| `setting.list --search=vsync`, `setting.set r.VSync --value=false` | Show settings, or change one until the editor closes |
+| `edit.undo --title=Rename Entity` | Undo the last change, but only if it has this title |
 | `asset.view Sounds/Hit`, `asset.play` | Open a sound in its own tab and play it |
 | `asset.editTogether Rock,Tree` | Show the properties that several assets share, to change them at once |
 | `asset.open Rock`, `asset.references Rock` | Open an asset in its own tab, or show what uses it |
 | `test.run`, `test.stop` | Run the tests of the project. `--failed` runs only those that failed |
 | `build.share` | Make the zip for a friend |
-| `select Rock` | Select an entity |
+| `entity.select Rock,Tree` | Select entities |
 | `panel.show --panel=Scene.Viewport` | Show a panel. Add `--dock=Bottom` to dock it, or `--dock=Floating` |
 | `layout.check` | Fail when one of the editor's layout presets names a panel that no panel has (other programs' presets are not checked) |
 | `view.mode wireframe` | Change the [view](Views.md) |

@@ -162,6 +162,27 @@ void Register(MRegistries& Registries) override
 }
 ```
 
+A command can also answer with a list. People see it as a table, and tools can search it and read it in parts:
+
+```cpp
+FCommandDesc List("weather.list", "List the Weather");
+List.Category = "Weather";
+List.Description = "Lists the weather of each city.";
+List.bReadsOnly = true;
+List.bAnswersList = true;
+List.Run = [](const MCommandArguments&) -> TResult<FCommandResult>
+{
+    FCommandResult Result;
+    FCommandTable& Table = Result.Table.Emplace();
+    Table.Columns = {"City", "Weather"};
+    Table.Rows = {{"Lisbon", "sun"}, {"Porto", "rain"}};
+    return Result;
+};
+Registries.GetRegistry<MCommands>().Register(MoveTemp(List));
+```
+
+`bReadsOnly` tells tools that the command changes nothing. `bAnswersList` adds the inputs `--search`, `--first` and `--count`. See [Commands that answer with a list](CommandLine.md#commands-that-answer-with-a-list).
+
 The command is then in the console and in the editor. [Editor](Editor.md) shows how to give it a menu item and a shortcut.
 
 ### Panels

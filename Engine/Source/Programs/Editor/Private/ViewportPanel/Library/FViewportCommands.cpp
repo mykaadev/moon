@@ -131,6 +131,7 @@ void FViewportCommands::RegisterLooks(MEditorTool& Tool, FViewportData& Data, ME
     FocusCommand.Category = "Viewport";
     FocusCommand.Description = "Moves the view smoothly until the selected entities fill it.";
     FocusCommand.Shortcut = "F";
+    FocusCommand.RunsWhen = "while an entity with a place is selected";
     FocusCommand.CanRun = [&Editor]()
     {
         return Editor.GetSelection().IsValid() && Editor.GetSelection().HasComponent<FTransformComponent>();
@@ -268,6 +269,7 @@ void FViewportCommands::RegisterEdits(MEditorTool& Tool, FViewportData& Data, ME
     FloorCommand.Description =
         "Moves each selected entity up or down until it rests on the mesh under it, or on the ground.";
     FloorCommand.Shortcut = "End";
+    FloorCommand.RunsWhen = "while an entity with a place is selected and the game is stopped";
     FloorCommand.CanRun = [&Editor]()
     {
         return Editor.CanEdit() && Editor.GetSelection().IsValid() && Editor.GetSelection().HasComponent<FTransformComponent>();
@@ -281,6 +283,7 @@ void FViewportCommands::RegisterEdits(MEditorTool& Tool, FViewportData& Data, ME
     FCommandDesc CameraCommand("view.cameraFromView", "Add Camera Here");
     CameraCommand.Category = "Viewport";
     CameraCommand.Description = "Adds a camera that sees what the view sees, and selects it.";
+    CameraCommand.RunsWhen = "while the game is stopped";
     CameraCommand.CanRun = [&Editor]()
     {
         return Editor.CanEdit();
@@ -309,6 +312,7 @@ void FViewportCommands::RegisterPiloting(MEditorTool& Tool, FViewportData& Data,
     PilotCommand.Category = "Viewport";
     PilotCommand.Description = "Moving the view moves the camera; each move is an undo step.";
     PilotCommand.Inputs.Add(FCommandInput::MakeOptional("entity", "entity", "The camera; left out, the selection"));
+    PilotCommand.RunsWhen = "while the game is stopped";
     PilotCommand.CanRun = [&Editor]()
     {
         return Editor.CanEdit();
@@ -322,6 +326,7 @@ void FViewportCommands::RegisterPiloting(MEditorTool& Tool, FViewportData& Data,
     FCommandDesc StopCommand("view.stopPiloting", "Stop Looking Through Camera");
     StopCommand.Category = "Viewport";
     StopCommand.Description = "Stops looking through the piloted camera; it stays where the view left it.";
+    StopCommand.RunsWhen = "while the view looks through a camera";
     StopCommand.CanRun = [&Data]()
     {
         return Data.Piloted.IsValid();

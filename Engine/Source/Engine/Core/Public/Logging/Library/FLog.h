@@ -90,4 +90,7 @@ private: // Variables
 
     /** The registered listeners. They are not owned */
     static TArray<ILogListener*> Listeners;
+
+    /** How many lines were written */
+    static uint64 LineCount;
 };

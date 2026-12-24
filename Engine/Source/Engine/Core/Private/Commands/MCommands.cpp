@@ -1,5 +1,6 @@
 #include "Commands/MCommands.h"
 
+#include "Commands/Library/FCommandTables.h"
 #include "Logging/Library/FLog.h"
 
 // The log category of failed commands
@@ -125,6 +126,14 @@ void MCommands::Register(FCommandDesc Command)
         CheckRegister(Key, &FoundKey, Modules[*Found]);
     }
     ENGINE_CHECKF(static_cast<bool>(Command.Run), "The command '{}' has nothing to run.", Command.Id);
+    ENGINE_CHECKF(!Command.bReadsOnly || !Command.bUndoable, "The command '{}' says that it changes nothing, and can be undone.", Command.Id);
+    if (Command.bAnswersList)
+    {
+        for (FCommandInput& Input : FCommandTables::GetInputs())
+        {
+            Command.Inputs.Add(MoveTemp(Input));
+        }
+    }
     Indices.Add(Key.GetTypeHash(), Commands.Num());
     Commands.Add(MoveTemp(Command));
     Modules.Add(FString(GetRegisteringModule()));
@@ -218,6 +227,11 @@ TResult<FCommandResult> MCommands::Run(FStringView Id, const MCommandArguments& 
             return CountRun(Line, Source, MakeError("--{} must be true or false, not '{}'. Use: {}", Argument.Name,
                 Argument.Value, GetUsage(*Command)));
         }
+        if (Known->Type == "number" && !Argument.Value.ToDouble().IsSet())
+        {
+            return CountRun(Line, Source, MakeError("--{} must be a number, not '{}'. Use: {}", Argument.Name,
+                Argument.Value, GetUsage(*Command)));
+        }
     }
     for (const FCommandInput& Input : Command->Inputs)
     {
@@ -230,14 +244,22 @@ TResult<FCommandResult> MCommands::Run(FStringView Id, const MCommandArguments& 
     }
     if (Command->CanRun && !Command->CanRun())
     {
-        return CountRun(Line, Source, MakeError("{} cannot run now.", Command->Title));
+        return CountRun(Line, Source, Command->RunsWhen.IsEmpty() ? MakeError("{} cannot run now.", Command->Title)
+                                                                  : MakeError("{} works only {}.", Command->Title, Command->RunsWhen));
     }
 
     // The function may register or remove commands, so it runs from a copy
     const TFunction<TResult<FCommandResult>(const MCommandArguments&)> Function = Command->Run;
+    const bool bAnswersList = Command->bAnswersList;
     if (!Command->bUndoable)
     {
-        return CountRun(Line, Source, Function(Arguments));
+        TResult<FCommandResult> Result = Function(Arguments);
+        if (bAnswersList && Result.IsOk())
+        {
+            const TResult<void> Cut = FCommandTables::Cut(*Result, Arguments);
+            return CountRun(Line, Source, Cut.IsOk() ? MoveTemp(Result) : TResult<FCommandResult>(Cut.GetError()));
+        }
+        return CountRun(Line, Source, MoveTemp(Result));
     }
     ENGINE_CHECKF(History != nullptr, "The undoable command '{}' runs with no history. Give the commands one with SetHistory.", Id);
     History->Begin(Command->Title, Source);

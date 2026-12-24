@@ -32,6 +32,12 @@ $CLI = "Projects\CoinPilot\Binaries\Development\CoinPilotCLI.exe"
 & $CLI "entity.list"
 ```
 
+The list has a line for each entity. To see only the coins, search it:
+
+```powershell
+& $CLI "entity.list --search=Coin"
+```
+
 3. See the commands of this program, then the help of one:
 
 ```powershell
@@ -39,7 +45,7 @@ $CLI = "Projects\CoinPilot\Binaries\Development\CoinPilotCLI.exe"
 & $CLI "help prefab.place"
 ```
 
-The Editor has more commands, such as `script.expect` in part 3. [Command Line](../Technical/CommandLine.md#commands-for-scripts) shows many of them.
+The Editor has more commands, such as `script.expect` in part 3. The page [Commands](../Toolkit/Commands.md) shows how to find and run them in the Editor, and [Command Line](../Technical/CommandLine.md#commands-for-scripts) shows many of them.
 
 ## 2. Change the scene
 

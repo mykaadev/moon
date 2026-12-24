@@ -18,10 +18,10 @@ public: // Functions
     MOutputLogTool(const MOutputLogTool&) = delete;
     MOutputLogTool& operator=(const MOutputLogTool&) = delete;
 
-    /** Starts keeping log lines and adds the panel, when the session has the panels */
+    /** Starts keeping log lines and adds the panel and log.list, when the session has the panels */
     void Initialize(class MSession& Session) override;
 
-    /** Removes the panel and stops keeping lines */
+    /** Removes the panel and the command, and stops keeping lines */
     void Deinitialize() override;
 
     //~ Begin ILogListener
@@ -46,9 +46,19 @@ public: // Functions
     /** The filters, to read; the lines are only read under the lock */
     [[nodiscard]] const FOutputLogData& GetData() const { return Data; }
 
+private: // Functions
+    /** Registers log.list */
+    void RegisterCommands();
+
+    /** log.list */
+    [[nodiscard]] TResult<struct FCommandResult> ListLines(const class MCommandArguments& Arguments) const;
+
 private: // Variables
     /** The panels the panel was added to; null while it is not added */
     class MUIPanelRegistry* Panels = nullptr;
+
+    /** The commands that log.list was added to, or null */
+    class MCommands* Commands = nullptr;
 
     /** Guards Data; the filters change only on the main thread, which may read them without it */
     mutable MMutex Mutex;

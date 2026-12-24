@@ -6,6 +6,7 @@
 TAtomic<ELogLevel> FLog::MinimumLevel = ELogLevel::Info;
 MMutex FLog::OutputMutex;
 TArray<ILogListener*> FLog::Listeners;
+uint64 FLog::LineCount = 0;
 
 void FLog::WarningOnChange(const FLogCategory& Category, FString& Last, FStringView Message)
 {
@@ -27,11 +28,13 @@ void FLog::Write(ELogLevel Level, const FLogCategory& Category, FStringView Mess
     FTrace::Message(Level, Category.Name, Message);
 #endif
     const MScopeLock Lock(OutputMutex);
+    ++LineCount;
     FTerminal::WriteLine(FString::Format("[{:8.3f}] {}: {}{}", Seconds, Category.Name, GetLevelPrefix(Level), Message), Level >= ELogLevel::Warning);
 
     if (!Listeners.IsEmpty())
     {
         FLogLine Line;
+        Line.Number = LineCount;
         Line.Seconds = Seconds;
         Line.Level = Level;
         Line.Category = FString(Category.Name);

@@ -32,6 +32,7 @@ void FEditorBuilds::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
     RunCommand.Category = "Build";
     RunCommand.Description = "Builds the game (can take minutes), then opens it in its own window.";
     RunCommand.Shortcut = "Ctrl F5";
+    RunCommand.RunsWhen = "while no build runs";
     RunCommand.CanRun = CanBuild;
     RunCommand.Run = [&Editor](const MCommandArguments&)
     {
@@ -43,6 +44,7 @@ void FEditorBuilds::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
     BuildCommand.Category = "Build";
     BuildCommand.Description = "Builds the game with the chosen configuration, without starting it.";
     BuildCommand.Shortcut = "Ctrl Shift B";
+    BuildCommand.RunsWhen = "while no build runs";
     BuildCommand.CanRun = CanBuild;
     BuildCommand.Run = [&Editor](const MCommandArguments&)
     {
@@ -54,6 +56,7 @@ void FEditorBuilds::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
     ShareCommand.Category = "Build";
     ShareCommand.Description = "Makes a folder and a zip of the game that you can send to a friend. Saves and checks everything first.";
     ShareCommand.Inputs = {FCommandInput::MakeOptional("force", "bool", "Share it even when the open scene has problems")};
+    ShareCommand.RunsWhen = "while no build runs";
     ShareCommand.CanRun = CanBuild;
     ShareCommand.Run = [&Editor](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
@@ -66,6 +69,7 @@ void FEditorBuilds::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
     FCommandDesc CancelCommand("build.cancel", "Cancel Build");
     CancelCommand.Category = "Build";
     CancelCommand.Description = "Stops the running build.";
+    CancelCommand.RunsWhen = "while a build runs";
     CancelCommand.CanRun = [&Editor]()
     {
         return IsBuilding(Editor);

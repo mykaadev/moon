@@ -2,10 +2,14 @@
 
 #include "Application/MApplication.h"
 #include "CommandBar/Library/FCommandBarSearch.h"
+#include "Commands/Library/FCommandTables.h"
 #include "Commands/MCommands.h"
 #include "Console/MConsole.h"
 #include "Settings/MSettings.h"
 #include "UI/Widgets/SUI.h"
+
+/** The log category of the lists that commands answer with */
+static constexpr FLogCategory LogCommandBar = FLogCategory("CommandBar");
 
 FCommandBarLines::FCommandBarLines(MApplication& InApplication)
     : Application(InApplication)
@@ -65,7 +69,8 @@ void FCommandBarLines::AddCommands(FCommandBarSearch& Search)
         if (!Commands->CanRun(Command.Id))
         {
             const FString Why = WhyNot ? WhyNot(Command) : FString();
-            Item.Reason = Why.IsEmpty() ? FString("Not available now.") : Why;
+            const FString When = Command.RunsWhen.IsEmpty() ? FString("Not available now.") : FString::Format("Works only {}.", Command.RunsWhen);
+            Item.Reason = Why.IsEmpty() ? When : Why;
         }
         const bool bById = !Search.GetText().IsEmpty() && Command.Id.Contains(Search.GetText(), ECaseSensitivity::Insensitive);
         Search.Add(MoveTemp(Item), Search.GetData().Ran.Contains(Command.Id) ? -2 : 0, bById);
@@ -148,7 +153,7 @@ TOptional<TResult<FString>> FCommandBarLines::Run(const FCommandBarItem& Item)
     if (Item.Kind == FCommandBarKinds::Command && Commands != nullptr)
     {
         const TResult<FCommandResult> Result = Commands->Run(Item.Id, {}, EChangeSource::Editor);
-        return Result.IsOk() ? TResult<FString>(Result->Message) : TResult<FString>(MakeError("{}", Result.GetError().Message));
+        return Result.IsOk() ? TResult<FString>(ShowAnswer(*Result)) : TResult<FString>(MakeError("{}", Result.GetError().Message));
     }
     if (Item.Kind == FCommandBarKinds::Line)
     {
@@ -163,7 +168,7 @@ TResult<FString> FCommandBarLines::RunLine(const FString& Line)
     {
         const TResult<FCommandResult> Result = Commands->RunLine(Line, EChangeSource::Editor);
         ENGINE_RETURN_IF_ERROR(Result);
-        return Result->Message;
+        return ShowAnswer(*Result);
     }
 
     // The console answers with lines; the last one says how it went
@@ -180,6 +185,21 @@ TResult<FString> FCommandBarLines::RunLine(const FString& Line)
         return MakeError("{}", Answer.Text);
     }
     return Answer.Tone == EConsoleTone::Input ? FString() : Answer.Text;
+}
+
+FString FCommandBarLines::ShowAnswer(const FCommandResult& Result)
+{
+    if (!Result.Table.IsSet() || Result.Table->Rows.IsEmpty())
+    {
+        return Result.Message;
+    }
+
+    // A list is too long for the small answer below the bar, which also goes away
+    for (const FString& Line : FCommandTables::GetText(Result).Split("\n", true))
+    {
+        FLog::Info(LogCommandBar, "{}", Line);
+    }
+    return FString::Format("{} The list is in the Output Log.", Result.Message).TrimStartAndEnd();
 }
 
 FString FCommandBarLines::GetScope(FStringView Sign) const

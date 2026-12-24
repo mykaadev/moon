@@ -157,6 +157,7 @@ void SSplinePanel::RegisterCommands()
     Drawing.Category = "Spline";
     Drawing.Description = "Turns drawing the selected entity's spline in the viewport on or off: each click adds a point.";
     Drawing.Inputs.Add(FCommandInput::MakeOptional("on", "bool", "True or false; left out, it switches"));
+    Drawing.RunsWhen = "while the game is stopped";
     Drawing.CanRun = CanEdit;
     Drawing.Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
@@ -178,6 +179,7 @@ void SSplinePanel::RegisterCommands()
     Add.Inputs.Add(FCommandInput::MakeOptional("width", "number", "How wide the spline is there; left out, as at the last point"));
     Add.Inputs.Add(FCommandInput::MakeOptional("point", "number", "The number it gets, counted from 1; left out, the last one"));
     Add.bUndoable = true;
+    Add.RunsWhen = "while the game is stopped";
     Add.CanRun = CanEdit;
     Add.Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
@@ -211,6 +213,7 @@ void SSplinePanel::RegisterCommands()
     Delete.Inputs.Add(FCommandInput::MakeRequired("entity", "entity", "The entity's name or #number"));
     Delete.Inputs.Add(FCommandInput::MakeOptional("point", "number", "Its number, counted from 1; left out, the last one"));
     Delete.bUndoable = true;
+    Delete.RunsWhen = "while the game is stopped";
     Delete.CanRun = CanEdit;
     Delete.Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {

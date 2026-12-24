@@ -32,6 +32,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 
 | Tool | With it, you |
 | --- | --- |
+| [Commands](Toolkit/Commands.md) | find and run everything by its name, and get lists of entities, assets and problems |
 | [Flipbook Editor](Toolkit/FlipbookEditor.md) | make a 2D animation from the pieces of a picture |
 
 ## Technical pages

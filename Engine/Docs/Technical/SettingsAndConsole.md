@@ -22,6 +22,7 @@ The change ends when the game closes. The command bar is in Debug and Developmen
 | `reset r.VSync` | Remove the change |
 | `cvars r.` | List the settings that start with `r.` |
 | `help` | List the commands |
+| `setting.list --search=vsync` | List the settings that have these words in their name or description |
 
 Tab completes a name. In an empty bar, the up arrow brings back the last line, and the list shows the lines you ran lately.
 

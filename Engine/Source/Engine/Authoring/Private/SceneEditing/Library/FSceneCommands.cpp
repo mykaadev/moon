@@ -1,11 +1,15 @@
 #include "SceneEditing/Library/FSceneCommands.h"
 
 #include "Assets/MAssetRegistry.h"
+#include "Commands/Library/FAuthoringCommands.h"
 #include "Commands/Library/FPrefabCommands.h"
+#include "Commands/Library/FWorldCommands.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
 #include "Prefabs/MPrefabLibrary.h"
+#include "SceneEditing/Library/FSceneProblems.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "Transactions/MTransactions.h"
 #include "World/FWorldAssetTypes.h"
 
 void FSceneCommands::Register(MCommands& Commands, const FAuthoringCommandContext& Context)
@@ -18,7 +22,7 @@ void FSceneCommands::Register(MCommands& Commands, const FAuthoringCommandContex
     New.Description = "Starts an empty scene. Undo history is cleared.";
     New.Shortcut = "Ctrl N";
     New.Inputs = {Discard};
-    New.CanRun = Context.CanEdit;
+    FAuthoringCommands::RunOnlyInEditing(New, Context);
     New.Run = MCommands::Bind(&FSceneCommands::New, Context);
     Commands.Register(MoveTemp(New));
 
@@ -31,7 +35,7 @@ void FSceneCommands::Register(MCommands& Commands, const FAuthoringCommandContex
             "The scene's name, its path in Content such as Scenes/Arena, or its id"),
         Discard,
     };
-    Open.CanRun = Context.CanEdit;
+    FAuthoringCommands::RunOnlyInEditing(Open, Context);
     Open.Run = MCommands::Bind(&FSceneCommands::Open, Context);
     Commands.Register(MoveTemp(Open));
 
@@ -39,7 +43,7 @@ void FSceneCommands::Register(MCommands& Commands, const FAuthoringCommandContex
     SaveAs.Category = "Scene";
     SaveAs.Description = "Gives the scene a file, Scenes/Name.asset, and writes every object.";
     SaveAs.Inputs = {FCommandInput::MakeRequired("name", "text", "Letters, digits, _ and -, starting with a letter")};
-    SaveAs.CanRun = Context.CanEdit;
+    FAuthoringCommands::RunOnlyInEditing(SaveAs, Context);
     SaveAs.Run = MCommands::Bind(&FSceneCommands::SaveAs, Context);
     Commands.Register(MoveTemp(SaveAs));
 
@@ -52,7 +56,7 @@ void FSceneCommands::Register(MCommands& Commands, const FAuthoringCommandContex
             "The prefab's name, its path in Content such as Prefabs/Ship, or its id"),
         Discard,
     };
-    EditPrefab.CanRun = Context.CanEdit;
+    FAuthoringCommands::RunOnlyInEditing(EditPrefab, Context);
     EditPrefab.Run = MCommands::Bind(&FSceneCommands::EditPrefab, Context);
     Commands.Register(MoveTemp(EditPrefab));
 
@@ -67,6 +71,30 @@ void FSceneCommands::Register(MCommands& Commands, const FAuthoringCommandContex
         "force", "bool", "Write the objects changed here over files that another program changed")};
     SaveAll.Run = MCommands::Bind(&FSceneCommands::SaveAll, Context);
     Commands.Register(MoveTemp(SaveAll));
+
+    FCommandDesc Problems("scene.problems", "List Problems");
+    Problems.Category = "Scene";
+    Problems.Description = "Lists what is wrong in the scene or prefab in front, such as an asset that is gone, and the command that "
+        "fixes it.";
+    Problems.bReadsOnly = true;
+    Problems.bAnswersList = true;
+    Problems.Run = [&Commands, Context](const MCommandArguments&)
+    {
+        return ListProblems(MTransactions::FromCommands(Commands).GetWorld(), Context);
+    };
+    Commands.Register(MoveTemp(Problems));
+}
+
+TResult<FCommandResult> FSceneCommands::ListProblems(MWorld& World, const FAuthoringCommandContext& Context)
+{
+    FCommandResult Result("The scene has no problems.");
+    FCommandTable& Table = Result.Table.Emplace();
+    Table.Columns = {"Entity", "Path", "Problem", "Fix"};
+    for (const FSceneProblem& Problem : FSceneProblems::Find(World, *Context.Types, *Context.Assets))
+    {
+        Table.Rows.Add({FWorldCommands::GetReference(Problem.Entity), Problem.Path, Problem.Message, Problem.FixLine});
+    }
+    return Result;
 }
 
 TResult<FString> FSceneCommands::FindFile(FStringView Text, FName Type, const FAuthoringCommandContext& Context)
