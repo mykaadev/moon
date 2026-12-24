@@ -29,6 +29,15 @@ public: // Functions
     /** What is wrong with the braces of Text, a sentence for each mistake; empty for a good text */
     [[nodiscard]] static TArray<FString> FindMistakes(FStringView Text);
 
+    /**
+     * What is wrong with Translation, the words of Source in Language, a sentence for each mistake: mistakes in braces that Source does
+     * not have, placeholders that are missing or unknown, and a choice by number without an option for a plural group of Language
+     */
+    [[nodiscard]] static TArray<FString> FindTranslationMistakes(FStringView Source, FStringView Translation, FStringView Language);
+
+    /** False for a text that needs no translation, as it has no letter outside of its placeholders and no choice, such as "{Score} / 10" */
+    [[nodiscard]] static bool HasWords(FStringView Text);
+
 private: // Types
     /** One option of a choice */
     struct FOption final
@@ -46,6 +55,12 @@ private: // Functions
 
     /** The words of Options that fit Value in Language; unset when none do */
     [[nodiscard]] static TOptional<FStringView> Choose(FStringView Options, FStringView Value, FStringView Language);
+
+    /** Adds the names in Text that have an option for a plural group to Names, each once */
+    static void AddPluralNames(FStringView Text, TArray<FString>& Names);
+
+    /** Adds the plural groups of Language that the choice Piece has no option for to Mistakes */
+    static void AddMissingGroups(const FTextPiece& Piece, FStringView Language, TArray<FString>& Mistakes);
 
     /** Adds what is wrong with the choice Piece to Mistakes */
     static void AddChoiceMistakes(const FTextPiece& Piece, TArray<FString>& Mistakes);

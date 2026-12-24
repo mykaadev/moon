@@ -8,6 +8,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "Misc/Library/FTerminal.h"
 #include "Json/Library/FJsonWriter.h"
+#include "Texts/Library/FTextCommands.h"
 #include "World/FWorldAssetTypes.h"
 
 static constexpr FLogCategory LogCli = FLogCategory("CLI");
@@ -38,6 +39,7 @@ TResult<void> MCliSession::Start()
     Session.Start();
     Scene = MakeUnique<MSceneDocument>(*Transactions, Types, ContentDirectory, Prefabs, &Jobs);
     FAuthoringCommands::RegisterAll(Commands, MakeCommandContext());
+    FTextCommands::Register(Commands, MakeCommandContext());
     return {};
 }
 

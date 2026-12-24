@@ -191,3 +191,52 @@ TEST_CASE("The placeholders and the mistakes of a text are listed")
     CHECK(GetMistake("{Count|coin|other:coins}").Contains("such as one:coin"));
     CHECK(GetMistake("{Count|one:a|one:b|other:c}").Contains("two options named one"));
 }
+
+TEST_CASE("The mistakes of a translation are what its source text does not have")
+{
+    const auto Find = [](FStringView Source, FStringView Translation, FStringView Language)
+    {
+        const TArray<FString> Mistakes = FTextFormat::FindTranslationMistakes(Source, Translation, Language);
+        return FString::Join(Mistakes, " ");
+    };
+    CHECK(Find("You found {Count} coins", "Tu as {Count} pieces", "fr").IsEmpty());
+    CHECK(Find("Hello {Name}", "Bonjour", "fr") == "{Name} is not in the translation.");
+    CHECK(Find("Hello {Name}", "Bonjour {Nom}", "fr") == "{Name} is not in the translation. {Nom} is not in the source text.");
+    CHECK(Find("Hello {Name}", "Bonjour {Name", "fr").Contains("no } after"));
+
+    // The same mistake in the source text is told there
+    CHECK(Find("Half } done", "Half } done", "fr").IsEmpty());
+}
+
+TEST_CASE("A translation needs a form for each plural group of its language")
+{
+    const auto Find = [](FStringView Source, FStringView Translation, FStringView Language)
+    {
+        const TArray<FString> Mistakes = FTextFormat::FindTranslationMistakes(Source, Translation, Language);
+        return FString::Join(Mistakes, " ");
+    };
+    const FStringView Coins = "{Count} {Count|one:coin|other:coins}";
+    CHECK(Find(Coins, "{Count} {Count|one:piece|other:pieces}", "fr").IsEmpty());
+    CHECK(Find(Coins, "{Count} {Count|one:moneta|few:monety|many:monet|other:monety}", "pl").IsEmpty());
+    const FString Polish = Find(Coins, "{Count} {Count|one:moneta|other:monety}", "pl");
+    CHECK(Polish.Contains("no option few, which a number such as 2 "));
+    CHECK(Polish.Contains("no option many, which a number such as 0 "));
+    CHECK(Find(Coins, "{Count} {Count|one:kovanec|few:kovanci|other:kovancev}", "sl").Contains("no option two"));
+    CHECK(Find(Coins, "{Count} {Count|one:moneta|other:monetas}", "lv").Contains("no option zero"));
+
+    // One word for every number is no choice, an exact number counts, and a choice by a word has no groups
+    CHECK(Find(Coins, "{Count} coins", "ja").IsEmpty());
+    CHECK(Find(Coins, "{Count} {Count|1:une piece|0:rien|other:pieces}", "fr").IsEmpty());
+    CHECK(Find("{Who|female:she|other:he}", "{Who|female:ona|other:on}", "pl").IsEmpty());
+}
+
+TEST_CASE("A text of only placeholders and signs has no words")
+{
+    CHECK(FTextFormat::HasWords("Play"));
+    CHECK(FTextFormat::HasWords("{Count} m"));
+    CHECK(FTextFormat::HasWords("\xE9\x87\x91"));
+    CHECK(FTextFormat::HasWords("{Count|one:coin|other:coins}"));
+    CHECK_FALSE(FTextFormat::HasWords(""));
+    CHECK_FALSE(FTextFormat::HasWords("{Title}"));
+    CHECK_FALSE(FTextFormat::HasWords("{Score} / 10"));
+}

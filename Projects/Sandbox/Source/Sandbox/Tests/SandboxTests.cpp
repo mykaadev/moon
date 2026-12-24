@@ -19,6 +19,8 @@
 #include "Modules/MRegistries.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "SceneMenu/Library/FSandboxSceneList.h"
+#include "Texts/Library/FLanguageJoin.h"
+#include "Texts/MProjectTextSearch.h"
 
 #include <doctest/doctest.h>
 
@@ -65,6 +67,38 @@ TEST_CASE("The Sandbox has a name for its own language, and the words of the sta
     {
         return Entry.Id == Id && !Entry.Text.IsEmpty();
     }));
+}
+
+TEST_CASE("Every text of the Sandbox is found, and each of its problems is told")
+{
+    const MRegistries& Registries = FTestRegistries::GetLinked();
+    const FString ContentDirectory = FPath::Combine(FPlatformPaths::GetExecutableDirectory(), "../../Content");
+    const TResult<TUniquePtr<MAssetRegistry>> Assets = MAssetRegistry::Create(ContentDirectory, Registries.GetRegistry<MAssetTypes>());
+    REQUIRE(Assets.IsOk());
+    MJobSystem Jobs(3);
+    MProjectTextSearch Search(**Assets, Registries.GetRegistry<MComponentRegistry>(), FPath::Combine(ContentDirectory, "../Source"), Jobs);
+    Search.Finish();
+    const FProjectTexts& Texts = Search.GetTexts();
+    for (const FTextProblem& Problem : Texts.Problems)
+    {
+        FAIL_CHECK(doctest::String(FString::Format("{}: {}", Problem.Place.ToText(), Problem.Message).GetCStr()));
+    }
+    const FProjectText* const Crystal = Texts.Find(FText::MakeId("Items.Names", "Moon Crystal"));
+    REQUIRE(Crystal != nullptr);
+    CHECK(Crystal->Places[0].ToText() == "Crystal: SandboxItem.Title");
+    const FProjectText* const Hint = Texts.Find(FText::MakeId("Status", "Field of view {Camera.FieldOfView}"));
+    REQUIRE(Hint != nullptr);
+    CHECK(Hint->Places[0].ToText() == "Status: Hint");
+
+    // Its French file fits them
+    const TResult<FAssetEntry> File = (*Assets)->Resolve("Languages/French", FLocalizationAssetTypes::Language);
+    REQUIRE(File.IsOk());
+    TResult<FLanguage> French = FLanguageFile::Load(**Assets, File->Id);
+    REQUIRE(French.IsOk());
+    CHECK(FLanguageJoin::MoveAlong(Texts, *French).IsEmpty());
+    const FLanguageStatus Status = FLanguageJoin::Check(Texts, *French, {}, "en");
+    CHECK(Status.Texts[*Texts.Indices.Find(Hint->Id)].State == ETextState::Translated);
+    CHECK(Status.Unused.IsEmpty());
 }
 
 TEST_CASE("A test bench scene is found by its path, in any case")

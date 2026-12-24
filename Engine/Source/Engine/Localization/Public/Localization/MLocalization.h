@@ -37,6 +37,9 @@ public: // Functions
     /** The code of the language that the source texts are written in */
     [[nodiscard]] const FString& GetSourceLanguage() const { return SourceLanguage; }
 
+    /** The code of the language around Code, where players see what Code does not translate, such as pt for pt-BR; empty for none */
+    [[nodiscard]] static FStringView GetParent(FStringView Code);
+
     /** A number that grows each time words can have changed; whoever keeps words makes them again then */
     [[nodiscard]] uint64 GetRevision() const { return Revision; }
 
@@ -66,9 +69,6 @@ private: // Functions
 
     /** The language of exactly Code, compared without regard to case; null for none */
     [[nodiscard]] const FLanguageInfo* FindLanguage(FStringView Code) const;
-
-    /** The code before the last dash of Code, such as pt for pt-BR; empty for none */
-    [[nodiscard]] static FStringView GetParent(FStringView Code);
 
     /** Loads the texts of Info into Tables; a file that cannot be read is told once and left out */
     void LoadTable(const FLanguageInfo& Info);

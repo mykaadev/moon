@@ -56,6 +56,24 @@ TEST_CASE("An explicit missing CLI scene never falls back to the startup scene")
     CHECK_FALSE(Session.GetScene().IsUntitled());
 }
 
+TEST_CASE("The CLI checks the translations of a project")
+{
+    const FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonCliTest-{}", FGuid::NewGuid()));
+    REQUIRE(FFileSystem::CreateDirectories(Directory).IsOk());
+    {
+        FAssetMeta Meta;
+        Meta.Id = FAssetId::New();
+        Meta.Type = "Language";
+        REQUIRE(FAssetFile::Save(FPath::Combine(Directory, "French.asset"), Meta, "[Language]\nCode = \"fr\"\n").IsOk());
+        MCliSession Session(Directory, "", false);
+        REQUIRE(Session.Start().IsOk());
+        CHECK(Session.Run("text.check"));
+        CHECK(Session.Run("text.check --language=fr"));
+        CHECK_FALSE(Session.Run("text.check --language=de"));
+    }
+    (void)FFileSystem::DeleteDirectoryRecursively(Directory);
+}
+
 TEST_CASE("-Size opens the window that large, and refuses what is not a size")
 {
     FApplicationDesc Desc;

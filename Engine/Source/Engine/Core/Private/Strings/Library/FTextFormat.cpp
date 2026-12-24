@@ -5,6 +5,12 @@
 // The option for every value that no other option fits
 static constexpr FStringView OtherOption = "other";
 
+// The options that only a choice by number has
+static constexpr FStringView PluralOptions[] = {"zero", "one", "two", "few", "many"};
+
+// The numbers up to this one are of each plural group that a language has for whole numbers, but for the one of millions
+static constexpr int32 HighestExample = 30;
+
 FString FTextFormat::Format(FStringView Text, FStringView Language, const TFunction<TOptional<FTextValue>(FStringView)>& FindValue)
 {
     FString Out;
@@ -135,6 +141,108 @@ TArray<FString> FTextFormat::FindMistakes(FStringView Text)
         }
     }
     return Mistakes;
+}
+
+TArray<FString> FTextFormat::FindTranslationMistakes(FStringView Source, FStringView Translation, FStringView Language)
+{
+    const TArray<FString> SourceMistakes = FindMistakes(Source);
+    TArray<FString> Mistakes = FindMistakes(Translation);
+    Mistakes.RemoveAll([&SourceMistakes](const FString& Mistake)
+    {
+        return SourceMistakes.Contains(Mistake);
+    });
+    const TArray<FString> SourceNames = GetPlaceholders(Source);
+    const TArray<FString> Names = GetPlaceholders(Translation);
+    for (const FString& Name : SourceNames)
+    {
+        if (!Names.Contains(Name))
+        {
+            Mistakes.Add(FString::Format("{{{}}} is not in the translation.", Name));
+        }
+    }
+    for (const FString& Name : Names)
+    {
+        if (!SourceNames.Contains(Name))
+        {
+            Mistakes.Add(FString::Format("{{{}}} is not in the source text.", Name));
+        }
+    }
+
+    // Either text can tell that a choice goes by a number
+    TArray<FString> PluralNames;
+    AddPluralNames(Source, PluralNames);
+    AddPluralNames(Translation, PluralNames);
+    for (const FTextPiece& Piece : Split(Translation))
+    {
+        if (!Piece.Options.IsEmpty() && PluralNames.Contains(FString(Piece.Name)))
+        {
+            AddMissingGroups(Piece, Language, Mistakes);
+        }
+    }
+    return Mistakes;
+}
+
+bool FTextFormat::HasWords(FStringView Text)
+{
+    for (const FTextPiece& Piece : Split(Text))
+    {
+        if (Piece.bPlaceholder)
+        {
+            if (!Piece.Options.IsEmpty())
+            {
+                return true;
+            }
+            continue;
+        }
+        for (const char Character : Piece.Text)
+        {
+            // The bytes of every letter outside of ASCII are above it
+            if (FChar::IsAlpha(Character) || static_cast<uint8>(Character) >= 0x80)
+            {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+void FTextFormat::AddPluralNames(FStringView Text, TArray<FString>& Names)
+{
+    for (const FTextPiece& Piece : Split(Text))
+    {
+        for (const FOption& Option : ReadOptions(Piece.Options))
+        {
+            for (const FStringView Plural : PluralOptions)
+            {
+                if (Option.Name == Plural)
+                {
+                    Names.AddUnique(FString(Piece.Name));
+                }
+            }
+        }
+    }
+}
+
+void FTextFormat::AddMissingGroups(const FTextPiece& Piece, FStringView Language, TArray<FString>& Mistakes)
+{
+    const TArray<FOption> Options = ReadOptions(Piece.Options);
+    TArray<FStringView> Missing;
+    for (int32 Number = 0; Number <= HighestExample; ++Number)
+    {
+        const FString Digits = FString::Format("{}", Number);
+        const FStringView Group = FPluralRules::GetGroup(Language, Digits);
+        const bool bHas = Options.ContainsByPredicate([&Digits, Group](const FOption& Option)
+        {
+            return Option.Name == Digits || Option.Name == Group;
+        });
+
+        // FindMistakes tells a choice without other
+        if (!bHas && Group != OtherOption && !Missing.Contains(Group))
+        {
+            Missing.Add(Group);
+            Mistakes.Add(FString::Format("{} has no option {}, which a number such as {} takes in this language.", Piece.Text, Group, Number));
+        }
+    }
 }
 
 void FTextFormat::AddChoiceMistakes(const FTextPiece& Piece, TArray<FString>& Mistakes)

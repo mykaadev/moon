@@ -148,6 +148,7 @@ Binaries/Development/MyGameCLI "help property.set"
 | `asset.rename Rock --name=Stone`, `asset.move <asset>`, `asset.delete <asset>` | Change the file of an asset. References stay correct |
 | `asset.duplicate <asset>` | Copy an asset. The copy gets `_2` after its name. Input: `--folder` |
 | `asset.cook` | Prepare models so that they load faster |
+| `text.check` | List the texts that are not translated in each language. Input: `--language=fr` for one language. With `--strict`, the command fails if a text has a problem or a translation is not complete, so an automated build can stop there. A language such as `pt-BR` also has the translations of `pt`, as in the game |
 
 Your modules can add commands. The CLI and the editor then show them in the same lists. See [Modules](Modules.md).
 
@@ -244,7 +245,7 @@ Engine/Binaries/Development/Launcher -NewProject=MyGame -Location=Projects
 | --- | --- |
 | `MCommandLine` | Reads the arguments of a program |
 | `MCommands` | Holds the commands, and runs a line of text |
-| `FWorldCommands`, `FAssetCommands`, `FSceneCommands`, `FPrefabCommands` | Register the commands for entities, assets, scenes and prefabs |
+| `FWorldCommands`, `FAssetCommands`, `FSceneCommands`, `FPrefabCommands`, `FTextCommands` | Register the commands for entities, assets, scenes, prefabs and translations |
 | `FEditorScripts` | Runs editor scripts |
 
 `MCommandLine` and `MCommands` are in `Engine/Source/Engine/Core`. The commands are in `Engine/Source/Engine/Authoring`, and the programs are in `Engine/Source/Programs`.
