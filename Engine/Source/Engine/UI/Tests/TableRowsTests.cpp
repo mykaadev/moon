@@ -229,3 +229,45 @@ TEST_CASE("Table rows: the keyboard moves past the rows in view, and back from a
     Table.Test.Press(ImGuiKey_Home);
     CHECK(Table.Focused == 0);
 }
+
+TEST_CASE("Text beside a badge sits as high as the other text of its line, in a table and out of it")
+{
+    TArray<float> InRow;
+    TArray<float> InLine;
+    MUITest Test([&InRow, &InLine]()
+    {
+        InRow.Clear();
+        InLine.Clear();
+        const FUIColumn Columns[] = {FUIColumn::Stretched("Name"), FUIColumn::Stretched("State")};
+        if (SUI::BeginTable("Rows", Columns, SUI::GetTableHeight(2, false), false))
+        {
+            SUI::TableRow();
+            SUI::TableColumn();
+            (void)SUI::SelectableRow("Row", false);
+            SUI::Text("Name");
+            InRow.Add(ImGui::GetItemRectMin().y);
+            SUI::TableColumn();
+            SUI::Badge("Read", EUITone::Muted);
+            SUI::SameLine();
+            SUI::Text("State");
+            InRow.Add(ImGui::GetItemRectMin().y);
+            SUI::EndTable();
+        }
+        SUI::Text("Before");
+        InLine.Add(ImGui::GetItemRectMin().y);
+        SUI::SameLine();
+        SUI::Badge("Read", EUITone::Muted);
+        SUI::SameLine();
+        SUI::Text("After");
+        InLine.Add(ImGui::GetItemRectMin().y);
+    });
+    if (!Test.IsValid())
+    {
+        return;
+    }
+    Test.Draw(3);
+    REQUIRE(InRow.Num() == 2);
+    CHECK(InRow[0] == doctest::Approx(InRow[1]));
+    REQUIRE(InLine.Num() == 2);
+    CHECK(InLine[0] == doctest::Approx(InLine[1]));
+}

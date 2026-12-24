@@ -8,18 +8,29 @@
 
 void SUIDraw::Chip(FStringView Text, const FUIChipColors& Colors, float Rounding)
 {
+    // The text of the widgets beside the chip: in a line of its own, a chip leaves room for one with a frame
+    const ImGuiWindowTempData& Line = ImGui::GetCurrentWindow()->DC;
+    const bool bFirst = Line.CurrLineSize.y <= 0.0f && Line.CurrLineTextBaseOffset <= 0.0f;
+    const float TextTop = bFirst ? ImGui::GetStyle().FramePadding.y : Line.CurrLineTextBaseOffset;
+    const float Middle = TextTop + ImGui::GetTextLineHeight() * 0.5f;
+
+    // The chip has a smaller font, so its middle goes on the middle of that text
     const SUIFontScope Scope(EUIFont::Section);
     const ImVec2 TextSize = ImGui::CalcTextSize(FUIImGui::Begin(Text), FUIImGui::End(Text));
     const ImVec2 Padding(SUI::Scaled(7.0f), SUI::Scaled(2.0f));
     const ImVec2 Size(TextSize.x + Padding.x * 2.0f, TextSize.y + Padding.y * 2.0f);
 
-    // Chips sit on the text line of the widgets beside them
-    const ImVec2 Min(ImGui::GetCursorScreenPos().x, ImGui::GetCursorScreenPos().y + FMath::Max(0.0f, (ImGui::GetFrameHeight() - Size.y) * 0.5f));
+    const ImVec2 Start = ImGui::GetCursorScreenPos();
+    const ImVec2 Min(Start.x, FMath::Round(Start.y + Middle - Size.y * 0.5f));
     const ImVec2 Max(Min.x + Size.x, Min.y + Size.y);
     ImDrawList* const DrawList = ImGui::GetWindowDrawList();
     DrawList->AddRectFilled(Min, Max, FUIImGui::ToU32(Colors.Background), Rounding <= 0.5f ? Size.y * Rounding : Rounding);
     DrawList->AddText(ImVec2(Min.x + Padding.x, Min.y + Padding.y), FUIImGui::ToU32(Colors.Text), FUIImGui::Begin(Text), FUIImGui::End(Text));
-    ImGui::Dummy(ImVec2(Size.x, FMath::Max(Size.y, ImGui::GetFrameHeight())));
+
+    // Text that follows in the line sits beside the text of the chip
+    const ImVec2 Room(Size.x, FMath::Max(Size.y, ImGui::GetFrameHeight()));
+    ImGui::ItemSize(Room, TextTop);
+    ImGui::ItemAdd(ImRect(Start, ImVec2(Start.x + Room.x, Start.y + Room.y)), 0);
 }
 
 float SUIDraw::GetMenuRowHeight()
