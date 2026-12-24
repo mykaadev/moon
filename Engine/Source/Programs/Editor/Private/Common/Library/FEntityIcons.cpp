@@ -51,7 +51,7 @@ FStringView FEntityIcons::GetName(EEntityType Type)
     return "Entity";
 }
 
-EUIIcon FEntityIcons::GetIcon(EEntityType Type)
+FUIIcon FEntityIcons::GetIcon(EEntityType Type)
 {
     switch (Type)
     {

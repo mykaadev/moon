@@ -229,7 +229,7 @@ float SUI::GetFieldHeight(EUIFont Font)
     return GetLineHeight(Font) + ImGui::GetStyle().FramePadding.y * 2.0f;
 }
 
-float SUI::GetButtonWidth(FStringView Label, EUIIcon Icon)
+float SUI::GetButtonWidth(FStringView Label, FUIIcon Icon)
 {
     const FString Text = IconLabel(Icon, Label);
     return MeasureText(Text) + ImGui::GetStyle().FramePadding.x * 2.0f;

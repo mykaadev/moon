@@ -63,7 +63,7 @@ TArray<FSettingsSectionView> FProjectSettings::GetSections(const FProjectSetting
     }
     for (const FString& Name : PreferenceSections)
     {
-        const EUIIcon Icon = Name == MEditor::ShortcutsSection ? EUIIcon::Terminal : EUIIcon::Moon;
+        const FUIIcon Icon = Name == MEditor::ShortcutsSection ? EUIIcon::Terminal : EUIIcon::Moon;
         FSettingsSectionView Preferences = FSettingsSectionView(Name, "Editor", Icon);
         Preferences.bPreference = true;
         Sections.Add(MoveTemp(Preferences));

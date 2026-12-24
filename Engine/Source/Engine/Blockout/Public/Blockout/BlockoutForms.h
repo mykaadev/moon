@@ -2,6 +2,7 @@
 
 #include "Blockout/Data/FBlockoutSolid.h"
 #include "CoreMinimal.h"
+#include "Style/FUIIcon.h"
 
 // A shape that Blockout mode can draw: a kind, to which any module can add types
 struct MSTRUCT(DisplayName("Blockout Form")) FBlockoutForm
@@ -11,25 +12,22 @@ struct MSTRUCT(DisplayName("Blockout Form")) FBlockoutForm
     /** The shape in a box of Size, which stands on the origin with its middle over it. X goes the way it was drawn */
     [[nodiscard]] virtual FBlockoutSolid Make(const FVector& Size) const;
 
-    /** The lines of its icon in tools, on a square of 24 by 24, as FUIDrawings reads them; empty for a plain one */
-    [[nodiscard]] virtual FStringView GetDrawing() const { return {}; }
+    /** Its icon in tools */
+    [[nodiscard]] virtual FUIIcon GetIcon() const { return EUIIcon::Box; }
 };
 
 // A box
 struct MSTRUCT(DisplayName("Box"), Tooltip("A box: walls, floors, steps and crates")) FBlockoutBox final : public FBlockoutForm
 {
     FBlockoutSolid Make(const FVector& Size) const override;
-    FStringView GetDrawing() const override
-    {
-        return "M 12 3 L 20 7.5 L 20 16.5 L 12 21 L 4 16.5 L 4 7.5 Z M 4 7.5 L 12 12 L 20 7.5 M 12 12 L 12 21";
-    }
+    FUIIcon GetIcon() const override { return "Blockout.Box"; }
 };
 
 // A slope from the ground up
 struct MSTRUCT(DisplayName("Ramp"), Tooltip("A slope that rises the way you draw it")) FBlockoutRamp final : public FBlockoutForm
 {
     FBlockoutSolid Make(const FVector& Size) const override;
-    FStringView GetDrawing() const override { return "M 3 19 L 21 19 L 21 7 Z"; }
+    FUIIcon GetIcon() const override { return "Blockout.Ramp"; }
 };
 
 // A flight of stairs
@@ -40,10 +38,7 @@ struct MSTRUCT(DisplayName("Stairs"), Tooltip("Stairs that rise the way you draw
     float StepHeight = 20.0f;
 
     FBlockoutSolid Make(const FVector& Size) const override;
-    FStringView GetDrawing() const override
-    {
-        return "M 3 20 L 3 16 L 8 16 L 8 12 L 13 12 L 13 8 L 18 8 L 18 4 L 21 4 L 21 20 Z";
-    }
+    FUIIcon GetIcon() const override { return "Blockout.Stairs"; }
 };
 
 // A round pillar
@@ -54,10 +49,7 @@ struct MSTRUCT(DisplayName("Cylinder"), Tooltip("A pillar, round or with a few s
     int32 Sides = 24;
 
     FBlockoutSolid Make(const FVector& Size) const override;
-    FStringView GetDrawing() const override
-    {
-        return "M 5 6 C 5 2.7 19 2.7 19 6 C 19 9.3 5 9.3 5 6 Z M 5 6 L 5 18 C 5 21.3 19 21.3 19 18 L 19 6";
-    }
+    FUIIcon GetIcon() const override { return "Blockout.Cylinder"; }
 };
 
 // A shape that ends in a tip
@@ -68,10 +60,7 @@ struct MSTRUCT(DisplayName("Cone"), Tooltip("A cone, or a pyramid with 4 sides")
     int32 Sides = 24;
 
     FBlockoutSolid Make(const FVector& Size) const override;
-    FStringView GetDrawing() const override
-    {
-        return "M 4 18 L 12 3 L 20 18 M 4 18 C 4 21.3 20 21.3 20 18 C 20 14.7 4 14.7 4 18 Z";
-    }
+    FUIIcon GetIcon() const override { return "Blockout.Cone"; }
 };
 
 // A wall with a round opening
@@ -87,8 +76,5 @@ FBlockoutArch final : public FBlockoutForm
     int32 Pieces = 12;
 
     FBlockoutSolid Make(const FVector& Size) const override;
-    FStringView GetDrawing() const override
-    {
-        return "M 3 20 L 3 4 L 21 4 L 21 20 L 16 20 L 16 14 C 16 8.7 8 8.7 8 14 L 8 20 Z";
-    }
+    FUIIcon GetIcon() const override { return "Blockout.Arch"; }
 };

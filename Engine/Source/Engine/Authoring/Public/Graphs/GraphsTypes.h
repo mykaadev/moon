@@ -2,7 +2,7 @@
 
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
-#include "Style/StyleNames.h"
+#include "Style/FUIIcon.h"
 
 // A place on a box where lines start or end, as it is drawn
 struct FGraphPinView final
@@ -62,7 +62,7 @@ struct FGraphNodeView final
     FString Tooltip;
 
     /** Its icon and the color of that */
-    EUIIcon Icon = EUIIcon::None;
+    FUIIcon Icon = EUIIcon::None;
     EUIHue Hue = EUIHue::Gray;
 
     /** The asset it stands for; not valid for none. Its menu then has what an asset can do */

@@ -5,8 +5,10 @@
 #include "Reflection/Library/FPropertyText.h"
 #include "Platform/MWindow.h"
 #include "UI/Library/FUIFonts.h"
+#include "UI/Library/FUIIconFiles.h"
 #include "UI/Library/FUIImGui.h"
 #include "UI/Library/FUIStyles.h"
+#include "UI/MUIIcons.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUIOverlays.h"
 
@@ -31,6 +33,7 @@ TResult<TUniquePtr<MUIContext>> MUIContext::Create(MSettings& Settings, MUIPanel
     Context->RegisterSettings();
     Context->LoadUserColors();
     Context->Style = Context->MakeSettingsStyle();
+    Io.Fonts->UserData = Context->Icons.Get();
     Context->TextFont = FUIFonts::AddTextFont();
     Context->StrongFont = FUIFonts::AddStrongFont();
     Context->MonoFont = FUIFonts::AddMonoFont();
@@ -56,7 +59,7 @@ TResult<TUniquePtr<MUIContext>> MUIContext::Create(MSettings& Settings, MUIPanel
 }
 
 MUIContext::MUIContext(MSettings& InSettings, MUIPanelRegistry& InPanels, float InDisplayScale)
-    : Settings(&InSettings), DisplayScale(InDisplayScale), Panels(InPanels)
+    : Settings(&InSettings), Icons(MakeUnique<MUIIcons>(FUIIconFiles::GetAll())), DisplayScale(InDisplayScale), Panels(InPanels)
 {
     CurrentLayout.Name = "Default";
 }
@@ -155,12 +158,26 @@ ImDrawData* MUIContext::EndFrame()
 
 void MUIContext::OnWindowEvent(const SDL_Event& Event)
 {
+    if (Event.type == SDL_EVENT_WINDOW_FOCUS_GAINED)
+    {
+        ReloadIcons();
+    }
+
     // The listeners after the UI skip the presses it keeps; a game's picture in a panel passes them on
     const ImGuiIO& IO = ImGui::GetIO();
     PlatformWindow->SetInputTaken(IO.WantCaptureKeyboard, IO.WantCaptureMouse && !bPassesMouse);
     if (!PlatformWindow->IsHoldingMouse() || Event.type != SDL_EVENT_MOUSE_MOTION)
     {
         ImGui_ImplSDL3_ProcessEvent(&Event);
+    }
+}
+
+void MUIContext::ReloadIcons()
+{
+    if (Icons->ForgetChanged())
+    {
+        ImFontAtlasFontDiscardBakes(ImGui::GetIO().Fonts, TextFont, 0);
+        ImFontAtlasFontDiscardBakes(ImGui::GetIO().Fonts, StrongFont, 0);
     }
 }
 

@@ -166,7 +166,7 @@ void SUICanvas::SetSharpPixels(bool bSharp) const
     }
 }
 
-void SUICanvas::Icon(EUIIcon Icon, FVector2 Center, float Height, FColor Color) const
+void SUICanvas::Icon(FUIIcon Icon, FVector2 Center, float Height, FColor Color) const
 {
     // The font with the icons merged into it, at the size asked, the glyph's box centered
     const FString Glyph = SUI::IconText(Icon);

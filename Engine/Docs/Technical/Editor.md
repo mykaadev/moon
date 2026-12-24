@@ -568,12 +568,12 @@ FEditorModeDesc Mode;
 Mode.Id = FName("Weather");
 Mode.Name = "Weather";
 Mode.Description = "Paint where it rains";
-Mode.Drawing = "M 7 16 C 2 16 3 9 8 10 C 9 4 17 5 17 10 C 22 10 21 16 17 16 Z M 9 19 L 8 21 M 14 19 L 13 21";
+Mode.Icon = "Weather.Rain";
 Mode.Panel = SWeatherPanel::ToolId;
 Registries.GetRegistry<MEditorModes>().Register(MoveTemp(Mode));
 ```
 
-`Drawing` gives the lines of the button. See [draw an icon](ToolUI.md#draw-an-icon). The mode has a command, here `mode.weather`, and the next free one of the keys `Alt 2` to `Alt 9`.
+`Icon` is the picture on the button, here `Resources/Icons/Rain.png` in the module `Weather`. See [icons](ToolUI.md#icons). The mode has a command, here `mode.weather`, and the next free one of the keys `Alt 2` to `Alt 9`.
 
 ### Offer a list to pick from
 

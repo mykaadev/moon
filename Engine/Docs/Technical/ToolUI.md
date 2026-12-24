@@ -161,7 +161,7 @@ Positions start at the top left of the area. `SUI::Scaled` makes a size follow t
 #include "UI/Data/FUITool.h"
 
 const TArray<FUITool> Shown = {
-    FUITool("Rain", "Makes it rain where you drag", "M 12 3 C 7 10 6 13 6 15 C 6 23 18 23 18 15 C 18 13 17 10 12 3 Z", bRain),
+    FUITool("Rain", "Makes it rain where you drag", "Garden.Rain", bRain),
     FUITool("Undo", "Takes back the last stroke", EUIIcon::Undo),
 };
 const int32 Pressed = SUI::Tools("Garden.Tools", Shown);
@@ -169,19 +169,35 @@ const int32 Pressed = SUI::Tools("Garden.Tools", Shown);
 
 The name and the description show with the mouse on the button. The row breaks when the panel is narrow.
 
-### Draw an icon
+### Icons
 
-An icon is a line of text, so a module can bring its own without a font or an image. It is drawn on a square of 24 by 24, with the start at the top left:
+The icons are PNG files in the folder `Resources/Icons` of a module. The engine has these:
 
-| Text | What it draws |
-| --- | --- |
-| `M x y` | Goes to a place |
-| `L x y` | A line to a place |
-| `C x y x y x y` | A curve to the last place, with two handles |
-| `Z` | A line back to where this part began |
-| `O x y r` | A circle around a place |
+![The icons of the engine with their names](Images/Reference-Icons.png)
 
-Leave 3 or 4 free on each side.
+Use one by its name, such as `EUIIcon::Play`.
+
+To add an icon of your own:
+
+1. Make a white picture of 64 by 64 pixels with a clear background. Leave 5 pixels or more free on each side.
+2. Save it as a PNG file in `Resources/Icons` of your module, such as `Source/Garden/Resources/Icons/Rose.png`.
+3. [Build](BuildSystem.md) the project.
+4. Write the name of the module, a point and the name of the file where the code wants an icon:
+
+```cpp
+if (SUI::IconButton("Garden.Rose", "Plant a rose"))
+{
+    PlantRose();
+}
+```
+
+This works everywhere that an `FUIIcon` goes: in buttons and tools, and in the `Icon` of a panel, an editor mode or an asset type.
+
+A white, gray or black picture is drawn in the color of the text around it. A picture with colors keeps them. Other sizes work too: the engine makes each picture as large as its place.
+
+To change an icon, also one of the engine, replace its file. The editor shows the new picture when you go back to its window. A Shipping program has the pictures inside it, so build it again.
+
+An empty frame in place of an icon means that the name is wrong or that the file cannot be read. The **Output Log** says which.
 
 ### Ask a question in a dialog
 

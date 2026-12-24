@@ -108,7 +108,7 @@ So nobody has to say which chunks a change touches. A brush, a piece, an undo an
 
 ## Your own piece
 
-<!-- stop {"id": "terrain-own-piece", "file": "Engine/Source/Editor/WaterEditor/Private/WaterPieces/Library/FWaterPieces.cpp", "from": "void FWaterPieces::RegisterPieces(", "to": "FillRiver, 700.0f", "mark": ["Desc.Width = Width;", "Desc.Fill = Fill;", "Pieces.Register(MoveTemp(Desc));", "Add(\"River\""], "checked": "60ebe74cafcd"} -->
+<!-- stop {"id": "terrain-own-piece", "file": "Engine/Source/Editor/WaterEditor/Private/WaterPieces/Library/FWaterPieces.cpp", "from": "void FWaterPieces::RegisterPieces(", "to": "FillRiver, 700.0f", "mark": ["Desc.Width = Width;", "Desc.Fill = Fill;", "Pieces.Register(MoveTemp(Desc));", "Add(\"River\""], "checked": "da3384605f1a"} -->
 
 The terrain editor does not know water. An editor module of its own adds River, Lake, Ocean and Waterfall to the Pieces of the panel with this description. A Width above zero makes a piece that you draw point by point.
 

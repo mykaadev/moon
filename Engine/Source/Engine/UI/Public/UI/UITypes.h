@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Style/StyleNames.h"
+#include "Style/FUIIcon.h"
 
 // The type of a button, which picks its look
 enum class EUIButton : uint8

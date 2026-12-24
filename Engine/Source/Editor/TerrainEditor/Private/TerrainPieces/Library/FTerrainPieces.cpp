@@ -261,26 +261,26 @@ static FTerrainModifierComponent MakeRound(float Radius, float Falloff, float He
 void FTerrainPieces::RegisterPieces(MTerrainPieces& Pieces)
 {
     FString Group = "Shape";
-    const auto Add = [&Pieces, &Group](FStringView Name, FStringView Drawing, FStringView Description,
+    const auto Add = [&Pieces, &Group](FStringView Name, FUIIcon Icon, FStringView Description,
                          TFunction<void(MEntity, const FTerrainSpot&)> Fill, float Width = 0.0f)
     {
         FTerrainPieceDesc Desc;
         Desc.Id = FName::FromRuntime(Name);
         Desc.Group = Group;
         Desc.Name = FString(Name);
-        Desc.Drawing = FString(Drawing);
+        Desc.Icon = Icon;
         Desc.Description = FString(Description);
         Desc.Width = Width;
         Desc.Fill = MoveTemp(Fill);
         Pieces.Register(MoveTemp(Desc));
     };
-    Add("Hill", "M 2 19 C 7 19 7 7 12 7 C 17 7 17 19 22 19 Z",
+    Add("Hill", "TerrainEditor.Hill",
         "A round hill. Its Radius, Falloff and Height are in its details",
         [](MEntity Entity, const FTerrainSpot&)
         {
             Entity.AddComponent(MakeRound(300.0f, 2500.0f, 800.0f));
         });
-    Add("Mountain", "M 2 20 L 9.5 4 L 14 13 L 16.5 9 L 22 20 Z M 6.5 10.5 L 9 12.5 L 12.5 10",
+    Add("Mountain", "TerrainEditor.Mountain",
         "A mountain with ridges, its steep ground painted with rock where the terrain has such a surface",
         [](MEntity Entity, const FTerrainSpot& Spot)
         {
@@ -301,13 +301,13 @@ void FTerrainPieces::RegisterPieces(MTerrainPieces& Pieces)
             }
             Entity.AddComponent(Modifier);
         });
-    Add("Hollow", "M 2 7 C 7 7 7 18 12 18 C 17 18 17 7 22 7",
+    Add("Hollow", "TerrainEditor.Hollow",
         "A round hollow in the ground",
         [](MEntity Entity, const FTerrainSpot&)
         {
             Entity.AddComponent(MakeRound(500.0f, 1500.0f, -500.0f));
         });
-    Add("Flat Ground", "M 2 19 L 6 10 L 18 10 L 22 19 Z",
+    Add("Flat Ground", "TerrainEditor.FlatGround",
         "A flat place, such as for a house, as high as where you click",
         [](MEntity Entity, const FTerrainSpot&)
         {
@@ -317,7 +317,7 @@ void FTerrainPieces::RegisterPieces(MTerrainPieces& Pieces)
             Modifier.Falloff = 600.0f;
             Entity.AddComponent(Modifier);
         });
-    Add("Hills Everywhere", "M 2 14 C 4 7 7 7 9 13 C 11 6 15 6 17 13 C 18.5 9 20.5 9 22 13 M 2 20 L 22 20",
+    Add("Hills Everywhere", "TerrainEditor.HillsEverywhere",
         "Rolling hills over the whole terrain",
         [](MEntity Entity, const FTerrainSpot&)
         {
@@ -330,7 +330,7 @@ void FTerrainPieces::RegisterPieces(MTerrainPieces& Pieces)
             Modifier.Actions.Add(Hills);
             Entity.AddComponent(Modifier);
         });
-    Add("Road", "M 8 3 L 3 21 M 16 3 L 21 21 M 12 4 L 12 6 M 12 11 L 12 13 M 12 18 L 12 20",
+    Add("Road", "TerrainEditor.Road",
         "A road that you draw point by point. It evens out the ground under it",
         [](MEntity Entity, const FTerrainSpot& Spot)
         {
@@ -356,20 +356,20 @@ void FTerrainPieces::RegisterPieces(MTerrainPieces& Pieces)
         Volume.Surface = FindSurface(Terrain, RockNames);
         return Volume;
     };
-    Add("Tunnel", "M 3 20 L 3 12 C 3 0.5 21 0.5 21 12 L 21 20 Z M 8 20 L 8 14 C 8 8.5 16 8.5 16 14 L 16 20",
+    Add("Tunnel", "TerrainEditor.Tunnel",
         "A tunnel that you draw point by point: click one side of a hill, then the other. The points are its floor",
         [Make](MEntity Entity, const FTerrainSpot& Spot)
         {
             Entity.AddComponent(Make(FTerrainTunnelShape(), Spot.Terrain));
         },
         400.0f);
-    Add("Cave", "M 2 20 L 5 10 L 11 4 L 18 7 L 22 20 Z M 8 20 C 8 10 16 10 16 20",
+    Add("Cave", "TerrainEditor.Cave",
         "A cave around where you click. Click a slope, so that it opens there",
         [Make](MEntity Entity, const FTerrainSpot& Spot)
         {
             Entity.AddComponent(Make(FTerrainCaveShape(), Spot.Terrain));
         });
-    Add("Arch", "M 2 20 C 2 0.5 22 0.5 22 20 L 17 20 C 17 7.5 7 7.5 7 20 Z",
+    Add("Arch", "TerrainEditor.Arch",
         "A bow of rock that stands where you click",
         [Make](MEntity Entity, const FTerrainSpot& Spot)
         {
@@ -378,7 +378,7 @@ void FTerrainPieces::RegisterPieces(MTerrainPieces& Pieces)
             Volume.Blend = 200.0f;
             Entity.AddComponent(Volume);
         });
-    Add("Cellar", "M 2 7 L 6 7 L 6 19 L 18 19 L 18 7 L 22 7 M 6 15 L 9 15 L 9 19",
+    Add("Cellar", "TerrainEditor.Cellar",
         "A room with straight walls that you click into the ground",
         [Make](MEntity Entity, const FTerrainSpot& Spot)
         {

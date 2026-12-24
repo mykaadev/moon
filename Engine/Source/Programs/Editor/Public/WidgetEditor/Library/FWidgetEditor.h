@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Menus/Data/FMenuItem.h"
+#include "Style/FUIIcon.h"
 #include "WidgetEditor/Data/FWidgetEditorData.h"
 
 // The widget editor: adds, places and binds the widgets of a screen of game UI
@@ -71,7 +72,7 @@ public: // Functions
     [[nodiscard]] static FVector2 GetAnchorPoint(const FWidgetRect& Parent, EWidgetAnchor Anchor);
 
     /** The icon of a widget of Type */
-    [[nodiscard]] static EUIIcon GetIcon(EWidgetType Type);
+    [[nodiscard]] static FUIIcon GetIcon(EWidgetType Type);
 
 private:
     /** Looks for the names that the widgets give, and fills in a value for each new one */

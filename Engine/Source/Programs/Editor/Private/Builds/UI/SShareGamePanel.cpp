@@ -101,7 +101,7 @@ void SShareGamePanel::DrawSteps(const TArray<FShareStep>& Steps)
         const bool bWaiting = Step.State == EShareState::Waiting;
         const bool bFailed = Step.State == EShareState::Failed;
         const bool bDone = Step.State == EShareState::Done;
-        const EUIIcon Icon = bFailed ? EUIIcon::CircleX : (bDone ? EUIIcon::CircleCheck : (bWaiting ? EUIIcon::Ellipsis : EUIIcon::RefreshCw));
+        const FUIIcon Icon = bFailed ? EUIIcon::CircleX : (bDone ? EUIIcon::CircleCheck : (bWaiting ? EUIIcon::Ellipsis : EUIIcon::RefreshCw));
         const EUITone Tone = bFailed ? EUITone::Error : (bDone ? EUITone::Ok : (bWaiting ? EUITone::Quiet : EUITone::Accent));
         SUI::TableRow();
         SUI::TableColumn();

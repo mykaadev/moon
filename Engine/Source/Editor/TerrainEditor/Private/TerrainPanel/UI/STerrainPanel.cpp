@@ -207,7 +207,7 @@ void STerrainPanel::DrawBrush(TArrayView<const ETerrainBrush> Kinds)
     TArray<FUITool> Tools;
     for (const ETerrainBrush Kind : Kinds)
     {
-        Tools.Add(FUITool(FTerrainBrushes::GetName(Kind), GetDescription(Kind), GetDrawing(Kind), Kind == Data.Brush.Kind));
+        Tools.Add(FUITool(FTerrainBrushes::GetName(Kind), GetDescription(Kind), GetIcon(Kind), Kind == Data.Brush.Kind));
     }
     if (const int32 Pressed = SUI::Tools("Terrain.Kinds", Tools); Pressed != IndexNone)
     {
@@ -272,19 +272,18 @@ void STerrainPanel::DrawChosen(FStringView Name, FStringView Description)
     SUI::TextWrapped(Description, EUITone::Muted);
 }
 
-FStringView STerrainPanel::GetDrawing(ETerrainBrush Kind)
+FUIIcon STerrainPanel::GetIcon(ETerrainBrush Kind)
 {
     switch (Kind)
     {
-    case ETerrainBrush::Raise: return "M 2 20 C 7 20 8 14 12 14 C 16 14 17 20 22 20 M 12 10 L 12 3 M 9 6 L 12 3 L 15 6";
-    case ETerrainBrush::Lower: return "M 2 14 C 7 14 8 20 12 20 C 16 20 17 14 22 14 M 12 3 L 12 11 M 9 8 L 12 11 L 15 8";
-    case ETerrainBrush::Smooth: return "M 2 9 L 5 4 L 8 9 L 11 4 M 2 18 C 5 11 9 11 12 16 C 15 21 19 21 22 14";
-    case ETerrainBrush::Flatten: return "M 2 18 L 22 18 M 7 3 L 7 12 M 4 9 L 7 12 L 10 9 M 17 3 L 17 12 M 14 9 L 17 12 L 20 9";
-    case ETerrainBrush::Noise: return "M 2 18 L 5 11 L 8 16 L 11 6 L 14 15 L 17 9 L 19 14 L 22 11";
-    case ETerrainBrush::Erase: return "M 8 20 L 3 15 L 14 4 L 20 10 L 10 20 Z M 8.5 9.5 L 14.5 15.5 M 10 20 L 21 20";
-    case ETerrainBrush::Paint: return "M 20 3 L 10 13 M 10 13 C 6.5 12.5 5 15 5 17 C 5 19.5 3.5 20.5 2.5 20.5 C 7 22.5 12.5 21 13 16.5 L 21 4";
-    case ETerrainBrush::Unpaint:
-        return "M 20 3 L 10 13 M 10 13 C 6.5 12.5 5 15 5 17 C 5 19.5 3.5 20.5 2.5 20.5 C 7 22.5 12.5 21 13 16.5 L 21 4 M 16 19 L 22 19";
+    case ETerrainBrush::Raise: return "TerrainEditor.Raise";
+    case ETerrainBrush::Lower: return "TerrainEditor.Lower";
+    case ETerrainBrush::Smooth: return "TerrainEditor.Smooth";
+    case ETerrainBrush::Flatten: return "TerrainEditor.Flatten";
+    case ETerrainBrush::Noise: return "TerrainEditor.Noise";
+    case ETerrainBrush::Erase: return "TerrainEditor.Erase";
+    case ETerrainBrush::Paint: return "TerrainEditor.Paint";
+    case ETerrainBrush::Unpaint: return "TerrainEditor.Unpaint";
     }
     return {};
 }
@@ -379,7 +378,7 @@ void STerrainPanel::DrawPieces()
             if (Piece.Group == Group)
             {
                 const bool bPlacing = FTerrainStrokes::IsOn(Editor) && Data.Piece == Piece.Id;
-                Tools.Add(FUITool(Piece.Name, Piece.Description, Piece.Drawing, bPlacing));
+                Tools.Add(FUITool(Piece.Name, Piece.Description, Piece.Icon, bPlacing));
                 Ids.Add(Piece.Id);
             }
         }

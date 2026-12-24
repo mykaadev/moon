@@ -11,7 +11,7 @@ struct FSettingsSectionView final
     FSettingsSectionView() = default;
 
     /** The section InName, listed under InGroup with InIcon */
-    FSettingsSectionView(FString InName, FString InGroup, EUIIcon InIcon)
+    FSettingsSectionView(FString InName, FString InGroup, FUIIcon InIcon)
         : Name(MoveTemp(InName))
         , Group(MoveTemp(InGroup))
         , Icon(InIcon)
@@ -25,7 +25,7 @@ struct FSettingsSectionView final
     FString Group;
 
     /** Its icon */
-    EUIIcon Icon = EUIIcon::Settings;
+    FUIIcon Icon = EUIIcon::Settings;
 
     /** True for a section of preferences, which go to the user's own file */
     bool bPreference = false;

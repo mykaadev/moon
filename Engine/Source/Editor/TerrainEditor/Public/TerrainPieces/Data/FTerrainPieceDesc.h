@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Style/FUIIcon.h"
 #include "Strings/FName.h"
 #include "TerrainPieces/Data/FTerrainSpot.h"
 
@@ -19,8 +20,8 @@ struct FTerrainPieceDesc final
     /** What it does, in a sentence */
     FString Description;
 
-    /** The lines of its icon, as FUIDrawings reads them */
-    FString Drawing;
+    /** Its icon */
+    FUIIcon Icon;
 
     /** How wide its spline begins, in centimeters; 0 for a piece without a spline */
     float Width = 0.0f;

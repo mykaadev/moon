@@ -2,13 +2,9 @@
 
 #include "Misc/Library/FMemory.h"
 #include "UI/Library/FUIFontFiles.h"
+#include "UI/Library/FUIIconLoader.h"
 
 #include <imgui.h>
-
-// The icons are compiled into the program, as the fonts are
-static constexpr uint8 IconData[] = {
-#embed "../../../Resources/Fonts/LucideIcons.ttf"
-};
 
 ImFont* FUIFonts::AddTextFont()
 {
@@ -53,10 +49,11 @@ ImFont* FUIFonts::AddWithIcons(TArrayView<const uint8> Data, FStringView Name)
     // Icons are as tall as the text's capitals and descenders together, centered on the line
     ImFontConfig IconConfig;
     IconConfig.MergeMode = true;
-    IconConfig.FontDataOwnedByAtlas = false;
+    IconConfig.FontLoader = &FUIIconLoader::Get();
+    IconConfig.SizePixels = IconSizePerLine * ReferenceSize;
     IconConfig.GlyphOffset = ImVec2(0.0f, IconOffsetPerLine * ReferenceSize);
     IconConfig.GlyphMinAdvanceX = IconSizePerLine * ReferenceSize;
-    return Add(IconData, "Icons", IconSizePerLine * ReferenceSize, IconConfig) == nullptr ? nullptr : Font;
+    return ImGui::GetIO().Fonts->AddFont(&IconConfig) == nullptr ? nullptr : Font;
 }
 
 ImFont* FUIFonts::Add(TArrayView<const uint8> Data, FStringView Name, float SizePixels, ImFontConfig& Config)

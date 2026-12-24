@@ -415,7 +415,7 @@ bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGrid
     }
     // An entity field shows the plain entity icon, an asset field its type's icon in the type's color
     const FUIColors& Colors = SUI::GetStyle().Colors;
-    EUIIcon Icon = EUIIcon::Box;
+    FUIIcon Icon = EUIIcon::Box;
     FColor IconColor = Colors.EntityOther;
     if (Property.Type == EPropertyType::Enum || Property.Type == EPropertyType::String || Property.Type == EPropertyType::AnyOf)
     {

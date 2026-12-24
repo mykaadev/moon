@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Style/FUIIcon.h"
 
 #include <imgui.h>
 
@@ -12,6 +13,9 @@ public: // Functions
 
     /** Draws the one-character Text with its visible shape centered on Center, on whole pixels */
     static void DrawCentered(ImDrawList& DrawList, ImVec2 Center, FStringView Text, ImU32 Color);
+
+    /** Draws Icon with its picture Side pixels high around Center, on whole pixels */
+    static void DrawIcon(ImDrawList& DrawList, ImVec2 Center, FUIIcon Icon, float Side, ImU32 Color);
 
 private: // Functions
     /** The first character of Text */

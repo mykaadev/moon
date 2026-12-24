@@ -5,7 +5,7 @@
 #include "CoreMinimal.h"
 #include "Reflection/MStructObject.h"
 #include "Strings/FName.h"
-#include "Style/StyleNames.h"
+#include "Style/FUIIcon.h"
 #include "Transactions/TransactionsTypes.h"
 
 // What an editor module tells the editor about one asset type it owns
@@ -93,11 +93,8 @@ struct FEditorModeDesc final
     /** What it is for, in one sentence */
     FString Description;
 
-    /** The icon on its button, drawn from lines as FUIDrawings says; empty for Icon */
-    FString Drawing;
-
-    /** One of the UI's own icons, when Drawing is empty */
-    EUIIcon Icon = EUIIcon::None;
+    /** The icon on its button */
+    FUIIcon Icon;
 
     /** The panel that shows its tools. It opens with the mode, and closing it ends the mode */
     FName Panel;

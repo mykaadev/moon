@@ -81,17 +81,17 @@ bool SUI::Card(FStringView Id, FStringView Title, FStringView Description, bool 
     return bClicked;
 }
 
-bool SUI::Button(FStringView Label, EUIButton Type, EUIIcon Icon, FUISite Site)
+bool SUI::Button(FStringView Label, EUIButton Type, FUIIcon Icon, FUISite Site)
 {
     const FUIRecordScope Record("Button", Label, "Control, ControlLine, Text, FramePadding, Rounding", Site);
     const FString Text = IconLabel(Icon, Label);
     return SUIDraw::StyledButton(Text, Type, FVector2::Zero());
 }
 
-bool SUI::ToolButton(FStringView Label, EUIIcon Icon, EUITone Tone, float MinWidth, FUISite Site)
+bool SUI::ToolButton(FStringView Label, FUIIcon Icon, EUITone Tone, float MinWidth, FUISite Site)
 {
     const FUIRecordScope Record("ToolButton", Label, "TextCode, Hover, ControlActive, FramePadding, Rounding", Site);
-    const FString Text = Label.IsEmpty() ? FString::Format("{}##{}", IconText(Icon), static_cast<int32>(Icon)) : IconLabel(Icon, Label);
+    const FString Text = Label.IsEmpty() ? IconText(Icon) : IconLabel(Icon, Label);
     const FUIColors& Colors = GetStyle().Colors;
     const FColor TextColor = Tone == EUITone::Normal ? Colors.TextCode : FUIStyles::GetToneColor(GetStyle(), Tone);
     ImGui::PushStyleColor(ImGuiCol_Button, FUIImGui::ToVec4(FColor::Transparent()));
@@ -106,26 +106,26 @@ bool SUI::ToolButton(FStringView Label, EUIIcon Icon, EUITone Tone, float MinWid
     return bPressed;
 }
 
-bool SUI::WideButton(FStringView Label, EUIButton Type, EUIIcon Icon, float Reserve, FUISite Site)
+bool SUI::WideButton(FStringView Label, EUIButton Type, FUIIcon Icon, float Reserve, FUISite Site)
 {
     const FUIRecordScope Record("Button", Label, "Control, ControlLine, Text, FramePadding, Rounding", Site);
     const FString Text = IconLabel(Icon, Label);
     return SUIDraw::StyledButton(Text, Type, FVector2(Reserve > 0.0f ? ImGui::GetContentRegionAvail().x - Reserve : FUIImGui::FillWidth, 0.0f));
 }
 
-bool SUI::IconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Type, FUISite Site)
+bool SUI::IconButton(FUIIcon Icon, FStringView Tooltip, EUIButton Type, FUISite Site)
 {
     const FUIRecordScope Record("IconButton", Tooltip, "TextMuted, Hover, FramePadding, Rounding", Site);
     return DrawIconButton(Icon, Tooltip, Type, FUIStyles::GetButtonColors(GetStyle(), Type).Text);
 }
 
-bool SUI::IconButton(EUIIcon Icon, FStringView Tooltip, FColor IconColor, FUISite Site)
+bool SUI::IconButton(FUIIcon Icon, FStringView Tooltip, FColor IconColor, FUISite Site)
 {
     const FUIRecordScope Record("IconButton", Tooltip, "TextMuted, Hover, FramePadding, Rounding", Site);
     return DrawIconButton(Icon, Tooltip, EUIButton::Ghost, IconColor);
 }
 
-bool SUI::DrawIconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Type, FColor IconColor)
+bool SUI::DrawIconButton(FUIIcon Icon, FStringView Tooltip, EUIButton Type, FColor IconColor)
 {
     // The icon's own shape sits in the middle of the square, whatever room the font leaves around it
     const float Size = ImGui::GetFrameHeight();
@@ -137,7 +137,7 @@ bool SUI::DrawIconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Type, FCol
     return bPressed;
 }
 
-bool SUI::NavItem(EUIIcon Icon, FStringView Label, bool bSelected)
+bool SUI::NavItem(FUIIcon Icon, FStringView Label, bool bSelected)
 {
     const FUIColors& Colors = GetStyle().Colors;
     ImGui::PushStyleColor(ImGuiCol_Header, FUIImGui::ToVec4(Colors.Accent.WithAlpha(41)));

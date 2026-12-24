@@ -30,7 +30,7 @@ struct FViewportToolInfo
     FStringView Key;
 
     // Its button's icon
-    EUIIcon Icon;
+    FUIIcon Icon;
 };
 
 // The tools, in the bar's order

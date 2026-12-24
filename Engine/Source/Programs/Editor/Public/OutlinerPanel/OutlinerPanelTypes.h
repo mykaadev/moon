@@ -102,7 +102,7 @@ struct FOutlinerEntityView final
     FStringView Type;
 
     /** The icon of its type */
-    EUIIcon Icon;
+    FUIIcon Icon;
 
     /** The icon's color: the color of its main component, also while selected */
     FColor IconColor;

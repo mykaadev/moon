@@ -83,7 +83,7 @@ public: // Functions
     void SetSharpPixels(bool bSharp) const;
 
     /** Draws Icon Height points high, centered on Center */
-    void Icon(EUIIcon Icon, FVector2 Center, float Height, FColor Color) const;
+    void Icon(FUIIcon Icon, FVector2 Center, float Height, FColor Color) const;
 
     /** Fills a rectangle from Min to Max */
     void FillRect(FVector2 Min, FVector2 Max, FColor Color, float Rounding = 0.0f) const;

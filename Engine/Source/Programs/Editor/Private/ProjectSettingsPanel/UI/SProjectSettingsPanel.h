@@ -5,6 +5,7 @@
 #include "Panels/MEditorTool.h"
 #include "ProjectSettingsPanel/Data/FProjectSettingsData.h"
 #include "ProjectSettingsPanel/Library/FProjectSettings.h"
+#include "Style/FUIIcon.h"
 
 // The Project Settings window (Editor.ProjectSettings): sections, settings and a search
 class SProjectSettingsPanel final : public MEditorTool
@@ -54,7 +55,7 @@ private:
     void DrawProjectText(FStringView Label, EProjectField Field, FStringView Value);
 
     /** Draws a project file's asset field with the one asset picker */
-    void DrawProjectAsset(FStringView Id, EProjectField Field, const struct FPropertyPickerView& Asset, EUIIcon Icon);
+    void DrawProjectAsset(FStringView Id, EProjectField Field, const struct FPropertyPickerView& Asset, FUIIcon Icon);
 
     /** Draws the commands with their keys */
     void DrawShortcuts();

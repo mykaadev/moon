@@ -4,7 +4,7 @@
 #include "Developer/UIInspector/Data/FUIInspectorData.h"
 #include "Developer/UIInspector/Data/FUIInspectorRow.h"
 #include "Reflection/ReflectionTypes.h"
-#include "Style/StyleNames.h"
+#include "Style/FUIIcon.h"
 #include "UI/Data/FUIWidgetRecord.h"
 
 // Logic of the UI inspector: finds the widget at a point and describes it
@@ -69,7 +69,7 @@ public: // Functions
     static void ToggleFold(FUIInspectorData& Data, const FUIInspectorRow& Row);
 
     /** The icon of a type of widget: windows, containers, text and controls each have their own */
-    [[nodiscard]] static EUIIcon GetTypeIcon(FStringView Type);
+    [[nodiscard]] static FUIIcon GetTypeIcon(FStringView Type);
 
     /** The padding token Widget reads, such as "FramePadding", or empty when it reads none */
     [[nodiscard]] static FStringView FindPaddingToken(const FUIWidgetRecord& Widget);

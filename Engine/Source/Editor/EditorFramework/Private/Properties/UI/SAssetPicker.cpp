@@ -12,7 +12,7 @@
 #include "UI/Widgets/SUIScopes.h"
 
 TOptional<FAssetId> SAssetPicker::Draw(FStringView Id, const FPropertyPickerView& Field,
-    const TFunction<FPropertyPickerView()>& GetPicker, EUIIcon Icon, FColor IconColor, float Width, const MAssetRegistry* Assets, FName Type)
+    const TFunction<FPropertyPickerView()>& GetPicker, FUIIcon Icon, FColor IconColor, float Width, const MAssetRegistry* Assets, FName Type)
 {
     // The field, then its menu while open; a pick closes the menu
     const FString MenuId = FString::Format("{}.Choices", Id);
@@ -52,7 +52,7 @@ TOptional<FAssetId> SAssetPicker::Draw(FStringView Id, const FPropertyPickerView
     return Picker.Assets[Picked];
 }
 
-bool SAssetPicker::DrawField(FStringView Id, EUIIcon Icon, FColor IconColor, FStringView Label, bool bMissing, float Width,
+bool SAssetPicker::DrawField(FStringView Id, FUIIcon Icon, FColor IconColor, FStringView Label, bool bMissing, float Width,
     const FAssetThumbnailView* Thumbnail, bool bWelcome, FUIDrop& OutDrop)
 {
     // A field-like button: the icon or the asset's small picture, the label, and an arrow at the end

@@ -56,7 +56,7 @@ A project becomes a game, an editor and a command-line tool. The game links only
 
 ## Generating the list
 
-<!-- stop {"id": "lists", "file": "Engine/Source/Programs/MoonBuild/Generated.cs", "from": "public static void AddModuleList(", "to": 45, "mark": ["CreateModule{Each.Name}", "GetContentFolders()", "WriteLayouts("], "checked": "c470ec83786b"} -->
+<!-- stop {"id": "lists", "file": "Engine/Source/Programs/MoonBuild/Generated.cs", "from": "public static void AddModuleList(", "to": 45, "mark": ["CreateModule{Each.Name}", "GetContentFolders()", "WriteLayouts("], "checked": "508fd244dfc3"} -->
 
 The tool writes a C++ file for each program, with one line for each module that has startup code or components and behaviors to register. The order puts each module after the modules that it uses. The file also names the `Content/` folder of each module that has one. A program that links the UI module also gets the preset layouts of its modules.
 

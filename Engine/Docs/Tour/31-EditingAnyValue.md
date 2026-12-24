@@ -116,7 +116,7 @@ So it adds an element at the end, copies into it and moves it to its place. It a
 
 ## Your own type
 
-<!-- stop {"id": "values-own", "file": "Engine/Source/Engine/Blockout/Public/Blockout/BlockoutForms.h", "from": "struct MSTRUCT(DisplayName(\"Stairs\")", "to": null, "mark": ["MSTRUCT(DisplayName(\"Stairs\")", "MPROPERTY(EditAnywhere, ClampMin(1.0f)", "float StepHeight = 20.0f;"], "checked": "ae08c1e17e91"} -->
+<!-- stop {"id": "values-own", "file": "Engine/Source/Engine/Blockout/Public/Blockout/BlockoutForms.h", "from": "struct MSTRUCT(DisplayName(\"Stairs\")", "to": null, "mark": ["MSTRUCT(DisplayName(\"Stairs\")", "MPROPERTY(EditAnywhere, ClampMin(1.0f)", "float StepHeight = 20.0f;"], "checked": "6ddb2ce77c2d"} -->
 
 A type gets its editor from its header. Mark the struct with MSTRUCT and each value with MPROPERTY, and write the limits, the unit and the tooltip as hints. The stairs of Blockout have no other field code.
 

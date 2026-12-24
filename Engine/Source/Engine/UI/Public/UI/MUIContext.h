@@ -47,6 +47,12 @@ public: // Functions
     /** Puts every color back to its default and forgets the user's colors */
     void ResetUserColors();
 
+    /** The icons that tools draw */
+    [[nodiscard]] class MUIIcons& GetIcons() const { return *Icons; }
+
+    /** Reads the icons again whose files changed; the window does it each time it comes back to the front */
+    void ReloadIcons();
+
     /** Changes the display scale, for example when the window moves to another monitor */
     void SetDisplayScale(float InDisplayScale);
 
@@ -379,6 +385,9 @@ private: // Variables
 
     /** The look in use */
     FUIStyle Style;
+
+    /** The icons that tools draw */
+    TUniquePtr<class MUIIcons> Icons;
 
     /** Pixels for each design pixel on the current display */
     float DisplayScale = 1.0f;

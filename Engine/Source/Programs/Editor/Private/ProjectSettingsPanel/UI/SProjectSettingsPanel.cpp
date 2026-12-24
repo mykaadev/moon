@@ -464,7 +464,7 @@ void SProjectSettingsPanel::DrawProjectText(FStringView Label, EProjectField Fie
     }
 }
 
-void SProjectSettingsPanel::DrawProjectAsset(FStringView Id, EProjectField Field, const FPropertyPickerView& Asset, EUIIcon Icon)
+void SProjectSettingsPanel::DrawProjectAsset(FStringView Id, EProjectField Field, const FPropertyPickerView& Asset, FUIIcon Icon)
 {
     const TFunction<FPropertyPickerView()> GetAssets = [this, Field]()
     {

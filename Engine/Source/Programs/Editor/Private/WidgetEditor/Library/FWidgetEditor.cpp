@@ -165,7 +165,7 @@ void FWidgetEditor::AddPreview(FWidgetBindings& Preview, const FWidgetBindingNam
     }
 }
 
-EUIIcon FWidgetEditor::GetIcon(EWidgetType Type)
+FUIIcon FWidgetEditor::GetIcon(EWidgetType Type)
 {
     switch (Type)
     {

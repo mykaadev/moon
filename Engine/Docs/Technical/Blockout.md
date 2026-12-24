@@ -60,7 +60,7 @@ struct MSTRUCT(DisplayName("Wedge"), Tooltip("A block with one corner cut off"))
 {
     FBlockoutSolid Make(const FVector& Size) const override;
 
-    FStringView GetDrawing() const override { return "M 4 20 L 20 20 L 20 10 L 10 4 L 4 4 Z"; }
+    FUIIcon GetIcon() const override { return "Garden.Wedge"; }
 };
 ```
 
@@ -74,7 +74,7 @@ Registries.GetRegistry<MKindRegistry>().Register<FBlockoutForm, FWedge>("Wedge")
 
 The shape is now in the panel, with its properties below the buttons.
 
-`GetDrawing` gives the lines of its button. See [draw an icon](ToolUI.md#draw-an-icon). `FBlockoutSolids` has functions to make and to change a solid, also in a game while it runs.
+`GetIcon` gives the picture on its button, here `Resources/Icons/Wedge.png` in the module `Garden`. See [icons](ToolUI.md#icons). `FBlockoutSolids` has functions to make and to change a solid, also in a game while it runs.
 
 ## Reference
 

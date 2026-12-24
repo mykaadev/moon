@@ -63,7 +63,7 @@ struct FViewportSnapView final
     FString Tooltip;
 
     /** Its icon */
-    EUIIcon Icon = EUIIcon::Grid;
+    FUIIcon Icon = EUIIcon::Grid;
 
     /** True while it is on */
     bool bOn = false;
@@ -351,7 +351,7 @@ struct FSceneStripView final
     FString Piloted;
 
     /** The piloted entity's icon, as its Outliner row shows it */
-    EUIIcon PilotedIcon = EUIIcon::Box;
+    FUIIcon PilotedIcon = EUIIcon::Box;
 
     /** The piloted entity's icon color */
     FColor PilotedColor;
@@ -364,7 +364,7 @@ struct FViewportToolView final
     EViewportTool Tool = EViewportTool::Move;
 
     /** Its icon */
-    EUIIcon Icon = EUIIcon::Move;
+    FUIIcon Icon = EUIIcon::Move;
 
     /** True for the tool in use */
     bool bChosen = false;

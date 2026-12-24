@@ -182,7 +182,7 @@ struct FPropertyTableRow final
 {
     /** The object's name, with its icon */
     FString Name;
-    EUIIcon Icon = EUIIcon::Box;
+    FUIIcon Icon = EUIIcon::Box;
     FColor Color = FColor::White();
 
     /** The object, and the description of its type */

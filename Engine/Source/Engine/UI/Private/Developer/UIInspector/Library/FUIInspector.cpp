@@ -274,7 +274,7 @@ void FUIInspector::ToggleFold(FUIInspectorData& Data, const FUIInspectorRow& Row
     Data.Folds.FindOrAdd(Row.PathKey) = !Row.bOpen;
 }
 
-EUIIcon FUIInspector::GetTypeIcon(FStringView Type)
+FUIIcon FUIInspector::GetTypeIcon(FStringView Type)
 {
     if (Type == "Window" || Type == "Screen")
     {

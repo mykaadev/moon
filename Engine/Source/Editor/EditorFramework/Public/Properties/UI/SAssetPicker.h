@@ -15,11 +15,11 @@ public: // Functions
         GetPicker makes the choices, and runs as the menu opens. An asset dropped is one of Assets, of Type or of any
         type when that is empty; without Assets, it is one of the choices */
     [[nodiscard]] static TOptional<FAssetId> Draw(FStringView Id, const FPropertyPickerView& Field,
-        const TFunction<FPropertyPickerView()>& GetPicker, EUIIcon Icon, FColor IconColor, float Width,
+        const TFunction<FPropertyPickerView()>& GetPicker, FUIIcon Icon, FColor IconColor, float Width,
         const class MAssetRegistry* Assets = nullptr, FName Type = FName());
 
     /** Draws a field-like button with an icon or thumbnail and Label; true when clicked */
-    [[nodiscard]] static bool DrawField(FStringView Id, EUIIcon Icon, FColor IconColor, FStringView Label, bool bMissing, float Width,
+    [[nodiscard]] static bool DrawField(FStringView Id, FUIIcon Icon, FColor IconColor, FStringView Label, bool bMissing, float Width,
         const FAssetThumbnailView* Thumbnail, bool bWelcome, FUIDrop& OutDrop);
 
     /** Draws what a picker can be, with a search when it has one; returns the index picked */

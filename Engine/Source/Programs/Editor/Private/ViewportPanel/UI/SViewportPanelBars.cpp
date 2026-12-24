@@ -85,9 +85,7 @@ void SViewportPanel::DrawModes()
     Buttons.Add(FUITool("Select Mode", "The viewport only selects and moves", EUIIcon::MousePointer, bSelects));
     for (const FEditorModeDesc* const Desc : Modes)
     {
-        FUITool Button(FString::Format("{} Mode", Desc->Name), Desc->Description, Desc->Drawing, Desc->Id == Editor.GetMode());
-        Button.Icon = Desc->Icon;
-        Buttons.Add(MoveTemp(Button));
+        Buttons.Add(FUITool(FString::Format("{} Mode", Desc->Name), Desc->Description, Desc->Icon, Desc->Id == Editor.GetMode()));
     }
     if (const int32 Pressed = SUI::Tools("Viewport.EditorMode", Buttons, true); Pressed != IndexNone)
     {

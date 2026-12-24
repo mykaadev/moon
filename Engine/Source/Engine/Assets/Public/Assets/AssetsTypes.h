@@ -4,7 +4,7 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "Strings/FName.h"
-#include "Style/StyleNames.h"
+#include "Style/FUIIcon.h"
 
 // One asset that the registry knows
 struct FAssetEntry final
@@ -49,7 +49,7 @@ public: // Variables
     bool bTextReferences = false;
 
     /** The icon of the type in the editor */
-    EUIIcon Icon = EUIIcon::None;
+    FUIIcon Icon = EUIIcon::None;
 
     /** The color of the type in the editor */
     EUIHue Hue = EUIHue::Gray;

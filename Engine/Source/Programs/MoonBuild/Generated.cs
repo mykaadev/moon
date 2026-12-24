@@ -63,6 +63,7 @@ static class Generated
         if (Linked.Any(Each => Each.Name == "UI"))
         {
             Program.Sources.Add(WriteLayouts(Program, Linked, Folder));
+            Program.Sources.Add(WriteIcons(Program, Linked, Folder, Configuration));
         }
     }
 
@@ -147,8 +148,8 @@ static class Generated
     {
         StringBuilder Text = new("Third-party notices\n\nThis program contains code, fonts and icons from the projects below. "
             + "Their licenses ask that these notices go with every copy.\n");
-        string Fonts = $"{EngineFolder}/Source/Engine/UI/Resources/Fonts";
-        foreach (string Each in Files.Find($"{EngineFolder}/ThirdParty/Licenses", ".txt").Concat(Files.Find(Fonts, "-OFL.txt", "-LICENSE.txt")))
+        string Resources = $"{EngineFolder}/Source/Engine/UI/Resources";
+        foreach (string Each in Files.Find($"{EngineFolder}/ThirdParty/Licenses", ".txt").Concat(Files.Find(Resources, "-OFL.txt", "-LICENSE.txt")))
         {
             Text.Append($"\n\n==================== {Path.GetFileName(Each).Split('.')[0]} ====================\n\n{File.ReadAllText(Each)}");
         }
@@ -179,5 +180,31 @@ static class Generated
         Files.WriteIfChanged(LayoutsFile, $"{Header}#include \"UI/Library/FUILayouts.h\"\n\n{Arrays}TArrayView<const FUILayouts::FPresetFile> "
             + $"FUILayouts::GetPresetFiles()\n{{\n    static const FPresetFile Files[] = {{\n{Entries}    }};\n    return Files;\n}}\n");
         return LayoutsFile;
+    }
+
+    /** The PNG files in the Resources/Icons folders of Program and of its modules: where they are, or in Shipping the files themselves */
+    static string WriteIcons(Unit Program, List<Unit> Linked, string Folder, Configuration Configuration)
+    {
+        StringBuilder Arrays = new(), Entries = new();
+        int Index = 0;
+        foreach (Unit Owner in Linked.Where(Each => !Each.IsLibrary).Prepend(Program).DistinctBy(Each => Each.Directory))
+        {
+            foreach (string Each in Files.Find($"{Owner.Directory}/Resources/Icons", ".png").Order(StringComparer.Ordinal))
+            {
+                string Name = $"{Path.GetFileName(Owner.Directory)}.{Path.GetFileNameWithoutExtension(Each)}";
+                if (Configuration != Configuration.Shipping)
+                {
+                    Entries.Append($"        {{\"{Name}\", \"{Each}\", {{}}}},\n");
+                    continue;
+                }
+                Arrays.Append($"static constexpr uint8 Icon{Index}[] = {{\n#embed \"{Each}\"\n}};\n\n");
+                Entries.Append($"        {{\"{Name}\", {{}}, Icon{Index}}},\n");
+                ++Index;
+            }
+        }
+        string IconsFile = $"{Folder}/{Program.Name}Icons.cpp";
+        Files.WriteIfChanged(IconsFile, $"{Header}#include \"UI/Library/FUIIconFiles.h\"\n\n{Arrays}TArrayView<const FUIIconFile> "
+            + $"FUIIconFiles::GetAll()\n{{\n    static const FUIIconFile Icons[] = {{\n{Entries}    }};\n    return Icons;\n}}\n");
+        return IconsFile;
     }
 }

@@ -29,6 +29,10 @@ public: // Functions
     /** Line height of the monospace font for an em size, in the same units */
     [[nodiscard]] static float MonoLineHeight(float EmSize) { return EmSize * MonoLinePerEm; }
 
+public: // Variables
+    /** Size of an icon for each pixel of text line height: 14 px icons next to 12 px text */
+    static constexpr float IconSizePerLine = 0.96f;
+
 private: // Functions
     /** Adds a text font from Data with the icons merged in. Null when the atlas refuses the data */
     [[nodiscard]] static ImFont* AddWithIcons(TArrayView<const uint8> Data, FStringView Name);
@@ -45,9 +49,6 @@ private: // Variables
 
     /** Line height of JetBrains Mono for each em: (ascent - descent) / units per em = 1320 / 1000 */
     static constexpr float MonoLinePerEm = 1.32f;
-
-    /** Size of an icon for each pixel of text line height: 14 px icons next to 12 px text */
-    static constexpr float IconSizePerLine = 0.96f;
 
     /** Downward shift of icons per pixel of text line height, to center them on the text */
     static constexpr float IconOffsetPerLine = 0.12f;

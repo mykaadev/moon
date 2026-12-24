@@ -196,7 +196,7 @@ void STestsPanel::DrawTest(FTestEntry& Test)
     SUI::SameLine(6.0f);
     const bool bGood = Test.State == ETestState::Good;
     const bool bFailed = Test.State == ETestState::Failed;
-    const EUIIcon Icon = bFailed ? EUIIcon::CircleX : (bGood ? EUIIcon::CircleCheck : (Test.State == ETestState::Waiting ? EUIIcon::RefreshCw : EUIIcon::Ellipsis));
+    const FUIIcon Icon = bFailed ? EUIIcon::CircleX : (bGood ? EUIIcon::CircleCheck : (Test.State == ETestState::Waiting ? EUIIcon::RefreshCw : EUIIcon::Ellipsis));
     SUI::Icon(Icon, bFailed ? EUITone::Error : (bGood ? EUITone::Ok : (Test.State == ETestState::Waiting ? EUITone::Accent : EUITone::Dim)));
     SUI::SameLine(6.0f);
     SUI::Text(Test.Title, Test.State == ETestState::NotRun ? EUITone::Muted : EUITone::Normal);

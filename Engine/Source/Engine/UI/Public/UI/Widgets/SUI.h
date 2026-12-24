@@ -78,10 +78,10 @@ public: // Functions
     static void SectionLabel(FStringView Text, FUISite Site = FUISite::Here());
 
     /** Draws an icon in the color of Tone */
-    static void Icon(EUIIcon Icon, EUITone Tone = EUITone::Muted);
+    static void Icon(FUIIcon Icon, EUITone Tone = EUITone::Muted);
 
     /** Draws an icon in Color, for colors that say what a thing is */
-    static void Icon(EUIIcon Icon, FColor Color);
+    static void Icon(FUIIcon Icon, FColor Color);
 
     /** Draws an icon and a message in the color of Tone, wrapping at the edge of the panel */
     static void Message(EUITone Tone, FStringView Text);
@@ -116,22 +116,22 @@ public: // Functions
     // Buttons
 
     /** Draws a button with an optional icon. True in the frame it is pressed */
-    [[nodiscard]] static bool Button(FStringView Label, EUIButton Type = EUIButton::Secondary, EUIIcon Icon = EUIIcon::None, FUISite Site = FUISite::Here());
+    [[nodiscard]] static bool Button(FStringView Label, EUIButton Type = EUIButton::Secondary, FUIIcon Icon = EUIIcon::None, FUISite Site = FUISite::Here());
 
     /** Draws a quiet toolbar button with icon and optional label in Tone's color */
-    [[nodiscard]] static bool ToolButton(FStringView Label, EUIIcon Icon, EUITone Tone = EUITone::Normal, float MinWidth = 0.0f, FUISite Site = FUISite::Here());
+    [[nodiscard]] static bool ToolButton(FStringView Label, FUIIcon Icon, EUITone Tone = EUITone::Normal, float MinWidth = 0.0f, FUISite Site = FUISite::Here());
 
     /** Draws a button filling the panel width less Reserve pixels */
-    [[nodiscard]] static bool WideButton(FStringView Label, EUIButton Type = EUIButton::Secondary, EUIIcon Icon = EUIIcon::None, float Reserve = 0.0f, FUISite Site = FUISite::Here());
+    [[nodiscard]] static bool WideButton(FStringView Label, EUIButton Type = EUIButton::Secondary, FUIIcon Icon = EUIIcon::None, float Reserve = 0.0f, FUISite Site = FUISite::Here());
 
     /** Draws a square icon button with a tooltip. True in the frame it is pressed */
-    [[nodiscard]] static bool IconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Type = EUIButton::Ghost, FUISite Site = FUISite::Here());
+    [[nodiscard]] static bool IconButton(FUIIcon Icon, FStringView Tooltip, EUIButton Type = EUIButton::Ghost, FUISite Site = FUISite::Here());
 
     /** Draws a quiet square icon button whose icon has IconColor. True in the frame it is pressed */
-    [[nodiscard]] static bool IconButton(EUIIcon Icon, FStringView Tooltip, FColor IconColor, FUISite Site = FUISite::Here());
+    [[nodiscard]] static bool IconButton(FUIIcon Icon, FStringView Tooltip, FColor IconColor, FUISite Site = FUISite::Here());
 
     /** Draws an entry of a sidebar: an icon and a label over the full width */
-    [[nodiscard]] static bool NavItem(EUIIcon Icon, FStringView Label, bool bSelected);
+    [[nodiscard]] static bool NavItem(FUIIcon Icon, FStringView Label, bool bSelected);
 
     // Fields
 
@@ -254,7 +254,7 @@ public: // Functions
     [[nodiscard]] static FVector2 GetPixelScale();
 
     /** The width of a Button with Label and Icon, in pixels, for laying out a row of buttons */
-    [[nodiscard]] static float GetButtonWidth(FStringView Label, EUIIcon Icon = EUIIcon::None);
+    [[nodiscard]] static float GetButtonWidth(FStringView Label, FUIIcon Icon = EUIIcon::None);
 
     /** The space between two widgets, in pixels */
     [[nodiscard]] static FVector2 GetItemSpacing();
@@ -581,7 +581,7 @@ public: // Functions
     static constexpr float DialogWidth = 428.0f;
 
     /** The text of Icon, to put into a label */
-    [[nodiscard]] static FString IconText(EUIIcon Icon);
+    [[nodiscard]] static FString IconText(FUIIcon Icon);
 
     /** The look in use, for widgets that draw their own shapes */
     [[nodiscard]] static const FUIStyle& GetStyle();
@@ -627,10 +627,13 @@ private: // Functions
     static void PushFont(EUIFont Font, float Scale = 1.0f);
 
     /** Draws a square button of Type with a centered icon and tooltip; true when pressed */
-    [[nodiscard]] static bool DrawIconButton(EUIIcon Icon, FStringView Tooltip, EUIButton Type, FColor IconColor);
+    [[nodiscard]] static bool DrawIconButton(FUIIcon Icon, FStringView Tooltip, EUIButton Type, FColor IconColor);
+
+    /** False before a UI is made, as in the tests of other modules */
+    [[nodiscard]] static bool HasContext();
 
     /** Label with Icon in front of it, or Label alone when Icon is None */
-    [[nodiscard]] static FString IconLabel(EUIIcon Icon, FStringView Label);
+    [[nodiscard]] static FString IconLabel(FUIIcon Icon, FStringView Label);
 
     /** Ends PushFont */
     static void PopFont();

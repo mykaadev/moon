@@ -148,12 +148,10 @@ void SBlockoutPanel::DrawForms()
         const FStructInfo& Struct = *Entry.Type->Struct;
         TAnyOf<FBlockoutForm> Form;
         Form.SetType(*Entry.Type);
-        FUITool& Tool = Forms.Emplace(FUITool(Struct.DisplayName, Struct.Tooltip, Form.Get()->GetDrawing(), bShape && Data.Form.GetStruct() == &Struct));
-        Tool.Icon = EUIIcon::Box;
+        Forms.Add(FUITool(Struct.DisplayName, Struct.Tooltip, Form.Get()->GetIcon(), bShape && Data.Form.GetStruct() == &Struct));
         Types.Add(Entry.Type);
     }
-    Forms.Add(FUITool("Outline", "Any flat shape, corner by corner, pulled up: rooms, corridors and odd floors",
-        "M 3 19 L 6 5 L 14 9 L 21 4 L 19 19 Z O 3 19 1 O 6 5 1 O 14 9 1 O 21 4 1 O 19 19 1", bOutline));
+    Forms.Add(FUITool("Outline", "Any flat shape, corner by corner, pulled up: rooms, corridors and odd floors", "BlockoutEditor.Outline", bOutline));
     if (const int32 Pressed = SUI::Tools("Blockout.Forms", Forms); Pressed != IndexNone)
     {
         const bool bForm = Types.IsValidIndex(Pressed);
@@ -168,11 +166,8 @@ void SBlockoutPanel::DrawForms()
     SUI::SectionLabel("Result");
     const FUITool Results[] = {
         FUITool("New", "Each shape becomes an entity of its own", EUIIcon::Plus, Data.Result == EBlockoutResult::New),
-        FUITool("Join", "The shape becomes part of the mesh that it is drawn on, or else of the selected one",
-            "M 9 15 L 4 15 L 4 4 L 15 4 L 15 9 L 20 9 L 20 20 L 9 20 Z", Data.Result == EBlockoutResult::Join),
-        FUITool("Cut", "The shape cuts a hole in every blockout mesh it reaches into: draw on a wall and push it in for a door",
-            "M 9 9 L 9 15 L 4 15 L 4 4 L 15 4 L 15 9 Z M 19 9 L 20 9 L 20 10 M 20 14 L 20 15 M 20 19 L 20 20 L 19 20 M 15 20 L 14 20 M 10 20 L 9 20 "
-            "L 9 19",
+        FUITool("Join", "The shape becomes part of the mesh that it is drawn on, or else of the selected one", "BlockoutEditor.Join", Data.Result == EBlockoutResult::Join),
+        FUITool("Cut", "The shape cuts a hole in every blockout mesh it reaches into: draw on a wall and push it in for a door", "BlockoutEditor.Cut",
             Data.Result == EBlockoutResult::Cut)};
     if (const int32 Pressed = SUI::Tools("Blockout.Results", Results); Pressed != IndexNone)
     {
@@ -198,12 +193,10 @@ void SBlockoutPanel::DrawParts()
     };
     const FUITool Parts[] = {
         FUITool("Object", "Selects whole meshes, to move them with the arrows", EUIIcon::Box, IsPart(EBlockoutPart::Object)),
-        FUITool("Faces", "Selects and pulls the sides of a mesh",
-            "M 12 3 L 20 7.5 L 12 12 L 4 7.5 Z M 7 5.8 L 15 10.2 M 9.5 4.4 L 17.5 8.8 M 4 7.5 L 4 16.5 L 12 21 L 20 16.5 L 20 7.5",
+        FUITool("Faces", "Selects and pulls the sides of a mesh", "BlockoutEditor.Faces",
             IsPart(EBlockoutPart::Face)),
-        FUITool("Edges", "Selects and moves the edges of a mesh", "M 5 5 L 19 19 M 5 11 L 5 5 L 11 5 M 13 19 L 19 19 L 19 13", IsPart(EBlockoutPart::Edge)),
-        FUITool("Points", "Selects and moves the corners of a mesh",
-            "M 5 5 L 19 5 L 19 19 L 5 19 Z O 5 5 2 O 19 5 2 O 19 19 2 O 5 19 2", IsPart(EBlockoutPart::Point))};
+        FUITool("Edges", "Selects and moves the edges of a mesh", "BlockoutEditor.Edges", IsPart(EBlockoutPart::Edge)),
+        FUITool("Points", "Selects and moves the corners of a mesh", "BlockoutEditor.Points", IsPart(EBlockoutPart::Point))};
     if (const int32 Pressed = SUI::Tools("Blockout.Parts", Parts); Pressed != IndexNone)
     {
         Data.Part = static_cast<EBlockoutPart>(Pressed);
@@ -220,8 +213,7 @@ void SBlockoutPanel::DrawParts()
         Meshes += Each.HasComponent<FBlockoutMeshComponent>() ? 1 : 0;
     }
     TArray<FUITool> Changes;
-    Changes.Add(FUITool("Slice", "Click a side of a mesh to cut all around it there, so that each half can move on its own",
-        "M 4 5 L 20 5 L 20 19 L 4 19 Z M 12 2 L 12 4 M 12 8 L 12 10 M 12 14 L 12 16 M 12 20 L 12 22", bSlice));
+    Changes.Add(FUITool("Slice", "Click a side of a mesh to cut all around it there, so that each half can move on its own", "BlockoutEditor.Slice", bSlice));
     TArray<FStringView> Ids = {""};
     const auto Command = [&Changes, &Ids](FUITool Tool, FStringView Id, bool bEnabled)
     {
@@ -229,15 +221,14 @@ void SBlockoutPanel::DrawParts()
         Changes.Add(MoveTemp(Tool));
         Ids.Add(Id);
     };
-    Command(FUITool("Inset", "Puts a frame inside the selected faces, as wide as the grid", "M 3 3 L 21 3 L 21 21 L 3 21 Z M 8 8 L 16 8 L 16 16 L 8 16 Z"),
+    Command(FUITool("Inset", "Puts a frame inside the selected faces, as wide as the grid", "BlockoutEditor.Inset"),
         "blockout.inset", bFaces);
     Command(FUITool("Delete Faces", "Takes the selected faces away (Del)", EUIIcon::Trash), "blockout.deleteFaces", bFaces);
     Command(FUITool("Set Material", "Gives the material above to the selected faces, or to the whole mesh", EUIIcon::Palette),
         "blockout.setMaterial", Entity.IsValid());
     Command(FUITool("Turn Inside Out", "Makes a room of a box, seen from inside, and back", EUIIcon::RefreshCw), "blockout.turnInsideOut",
         Entity.IsValid());
-    Command(FUITool("Join Selected", "Makes one mesh of all selected blockout meshes",
-                "M 4 4 L 14 4 L 14 14 L 4 14 Z M 10 10 L 20 10 L 20 20 L 10 20 Z"),
+    Command(FUITool("Join Selected", "Makes one mesh of all selected blockout meshes", "BlockoutEditor.JoinSelected"),
         "blockout.combine", Meshes > 1);
     const int32 Pressed = SUI::Tools("Blockout.Changes", Changes);
     if (Pressed == 0)

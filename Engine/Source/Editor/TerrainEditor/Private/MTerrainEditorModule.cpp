@@ -30,7 +30,7 @@ public: // Functions
         Mode.Id = STerrainPanel::ModeId;
         Mode.Name = "Terrain";
         Mode.Description = "Makes ground: sculpts and paints it, and puts hills, roads and water on it.";
-        Mode.Drawing = "M 2 20 L 9.5 4 L 14 13 L 16.5 9 L 22 20 Z M 6.5 10.5 L 9 12.5 L 12.5 10";
+        Mode.Icon = "TerrainEditor.Terrain";
         Mode.Panel = STerrainPanel::ToolId;
         Mode.Order = 10;
         Registries.GetRegistry<MEditorModes>().Register(MoveTemp(Mode));

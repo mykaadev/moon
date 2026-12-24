@@ -35,7 +35,7 @@ struct FAssetThumbnailView final
     FColor Background;
 
     /** The type's icon, shown when there is no picture */
-    EUIIcon Icon = EUIIcon::File;
+    FUIIcon Icon = EUIIcon::File;
 
     /** The picture: a texture's, or a flipbook's sheet; none for an asset that has none */
     uint64 PictureId = 0;

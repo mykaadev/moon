@@ -36,7 +36,7 @@ struct FPlayControlsView final
     FString PlayLabel;
 
     /** The play button's icon */
-    EUIIcon PlayIcon = EUIIcon::Play;
+    FUIIcon PlayIcon = EUIIcon::Play;
 
     /** The play button's color */
     EUITone PlayTone = EUITone::Ok;
@@ -134,7 +134,7 @@ struct FDocumentRowTab final
     FString Name;
 
     /** The icon before the name */
-    EUIIcon Icon = EUIIcon::Map;
+    FUIIcon Icon = EUIIcon::Map;
 
     /** The icon's color */
     FColor IconColor;

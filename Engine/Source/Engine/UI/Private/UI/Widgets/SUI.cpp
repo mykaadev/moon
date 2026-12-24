@@ -3,6 +3,7 @@
 #include "UI/Library/FUIImGui.h"
 #include "UI/Library/FUIStyles.h"
 #include "UI/MUIContext.h"
+#include "UI/MUIIcons.h"
 #include "UI/Widgets/FUIRecordScope.h"
 #include "UI/Widgets/SUIDraw.h"
 #include "UI/Widgets/SUIGlyphs.h"
@@ -128,12 +129,12 @@ void SUI::SectionLabel(FStringView Text, FUISite Site)
     TextInFont(FString(Text).ToUpper(), EUIFont::Section, EUITone::Faint);
 }
 
-void SUI::Icon(EUIIcon Icon, EUITone Tone)
+void SUI::Icon(FUIIcon Icon, EUITone Tone)
 {
     SUI::Icon(Icon, FUIStyles::GetToneColor(GetStyle(), Tone));
 }
 
-void SUI::Icon(EUIIcon Icon, FColor Color)
+void SUI::Icon(FUIIcon Icon, FColor Color)
 {
     // A square as wide as the icon and as tall as the line, with the icon's own shape in its middle
     const FString Glyph = IconText(Icon);
@@ -225,15 +226,15 @@ void SUI::InitialsTile(FStringView Initials, FColor Color, float Size)
     ImGui::Dummy(ImVec2(Pixels, Pixels));
 }
 
-FString SUI::IconText(EUIIcon Icon)
+FString SUI::IconText(FUIIcon Icon)
 {
-    if (Icon == EUIIcon::None)
+    if (Icon.IsNone() || !HasContext())
     {
         return FString();
     }
 
     // Every icon is in the Basic Multilingual Plane, so its UTF-8 form has three bytes
-    const uint32 Code = FUIStyles::GetIconGlyph(Icon);
+    const uint32 Code = MUIContext::GetCurrent().GetIcons().FindCharacter(Icon);
     const char Bytes[3] = {
         static_cast<char>(0xE0 | (Code >> 12)),
         static_cast<char>(0x80 | ((Code >> 6) & 0x3F)),
@@ -242,15 +243,20 @@ FString SUI::IconText(EUIIcon Icon)
     return FString(FStringView(Bytes, 3));
 }
 
-FString SUI::IconLabel(EUIIcon Icon, FStringView Label)
+FString SUI::IconLabel(FUIIcon Icon, FStringView Label)
 {
-    return Icon == EUIIcon::None ? FString(Label) : FString::Format("{}  {}", IconText(Icon), Label);
+    return Icon.IsNone() ? FString(Label) : FString::Format("{}  {}", IconText(Icon), Label);
+}
+
+bool SUI::HasContext()
+{
+    return ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().UserData != nullptr;
 }
 
 const FUIStyle& SUI::GetStyle()
 {
     static const FUIStyle Default;
-    return ImGui::GetCurrentContext() != nullptr && ImGui::GetIO().UserData != nullptr ? MUIContext::GetCurrent().GetStyle() : Default;
+    return HasContext() ? MUIContext::GetCurrent().GetStyle() : Default;
 }
 
 void SUI::BeginDisabled(bool bDisabled)

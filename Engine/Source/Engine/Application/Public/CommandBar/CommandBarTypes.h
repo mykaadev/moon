@@ -34,7 +34,7 @@ struct FCommandBarItem final
     FString Head;
 
     /** Its icon */
-    EUIIcon Icon = EUIIcon::None;
+    FUIIcon Icon = EUIIcon::None;
 
     /** Its icon's color */
     FColor IconColor;

@@ -141,13 +141,6 @@ FColor FUIStyles::GetHueColor(const FUIStyle& Style, EUIHue Hue)
     return Style.Colors.HueGray;
 }
 
-uint32 FUIStyles::GetIconGlyph(EUIIcon Icon)
-{
-    static_assert(GetArrayCount(IconGlyphs) == static_cast<int32>(EUIIcon::Count), "Every EUIIcon needs a character, in its order.");
-    const uint8 Index = static_cast<uint8>(Icon);
-    return Index < static_cast<uint8>(EUIIcon::Count) ? IconGlyphs[Index] : 0;
-}
-
 EUIIcon FUIStyles::GetMessageIcon(EUITone Tone)
 {
     switch (Tone)

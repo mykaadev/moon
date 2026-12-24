@@ -59,7 +59,7 @@ void SProjectBrowser::DrawSidebar(FProjectBrowserData& Data, bool bCompact)
 
     struct FNavEntry
     {
-        EUIIcon Icon;
+        FUIIcon Icon;
         FStringView Label;
         EBrowserView Target;
     };

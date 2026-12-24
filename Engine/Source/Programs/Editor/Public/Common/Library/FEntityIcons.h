@@ -35,13 +35,13 @@ public: // Functions
     [[nodiscard]] static FStringView GetName(EEntityType Type);
 
     /** The type's icon */
-    [[nodiscard]] static EUIIcon GetIcon(EEntityType Type);
+    [[nodiscard]] static FUIIcon GetIcon(EEntityType Type);
 
     /** The type's color; it stays the same while the entity is selected */
     [[nodiscard]] static FColor GetColor(EEntityType Type);
 
     /** The icon of Entity's main component */
-    [[nodiscard]] static EUIIcon GetIcon(MEntity Entity) { return GetIcon(GetType(Entity)); }
+    [[nodiscard]] static FUIIcon GetIcon(MEntity Entity) { return GetIcon(GetType(Entity)); }
 
     /** The color of Entity's main component */
     [[nodiscard]] static FColor GetColor(MEntity Entity) { return GetColor(GetType(Entity)); }

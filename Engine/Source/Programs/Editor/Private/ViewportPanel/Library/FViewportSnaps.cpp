@@ -32,7 +32,7 @@ struct FViewportSnapInfo
     FStringView ShortUnit;
 
     // The picture on the bar
-    EUIIcon Icon;
+    FUIIcon Icon;
 
     // The size it starts with
     float Default;

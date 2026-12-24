@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "Panels/MEditorTool.h"
+#include "Style/FUIIcon.h"
 #include "TerrainPanel/Data/FTerrainPanelData.h"
 
 // The Terrain panel: makes a terrain, sculpts and paints it in the viewport, and puts pieces such as roads on it
@@ -30,7 +31,7 @@ private: // Functions
     static void DrawChosen(FStringView Name, FStringView Description);
 
     /** The lines of the icon of Kind, and what it does */
-    [[nodiscard]] static FStringView GetDrawing(ETerrainBrush Kind);
+    [[nodiscard]] static FUIIcon GetIcon(ETerrainBrush Kind);
     [[nodiscard]] static FStringView GetDescription(ETerrainBrush Kind);
 
     /** Draws the fields and the button that make a new terrain */

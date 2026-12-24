@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Style/StyleNames.h"
+#include "Style/FUIIcon.h"
 
 // A place on a node where links start or end
 struct FGraphPin final
@@ -80,7 +80,7 @@ public: // Variables
     FString Summary;
 
     /** Its icon; that of the kind when None */
-    EUIIcon Icon = EUIIcon::None;
+    FUIIcon Icon = EUIIcon::None;
 
     /** The color of its icon */
     EUIHue Hue = EUIHue::Gray;

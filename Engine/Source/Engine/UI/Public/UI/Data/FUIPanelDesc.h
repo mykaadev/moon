@@ -42,7 +42,7 @@ struct FUIPanelDesc final
     FString ToggleCommand;
 
     /** The icon in menus */
-    EUIIcon Icon = EUIIcon::None;
+    FUIIcon Icon = EUIIcon::None;
 
     /** Where the panel docks when open by default, when bDocksWhenOpened, or on Reset to Default Place; others open floating */
     EUIDock DefaultDock = EUIDock::Right;
