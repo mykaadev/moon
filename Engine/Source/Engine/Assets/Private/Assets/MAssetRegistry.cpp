@@ -459,26 +459,30 @@ TResult<void> MAssetRegistry::Rescan()
 TResult<void> MAssetRegistry::Scan()
 {
     ++ScanCount;
-    TArray<FString> Problems;
+    Problems.Clear();
     TMap<FString, FAssetHead> Found;
-    ENGINE_RETURN_IF_ERROR(ScanFolder(ContentDirectory, FStringView(), Problems, Found));
+    ENGINE_RETURN_IF_ERROR(ScanFolder(ContentDirectory, FStringView(), Found));
     for (const FModuleContent& Content : ModuleContent)
     {
-        ENGINE_RETURN_IF_ERROR(ScanFolder(Content.Directory, Content.Module, Problems, Found));
+        ENGINE_RETURN_IF_ERROR(ScanFolder(Content.Directory, Content.Module, Found));
     }
 
     // A file that is gone takes its head along
     Heads = MoveTemp(Found);
     if (!Problems.IsEmpty())
     {
+        TArray<FString> Messages;
+        for (const FAssetProblem& Problem : Problems)
+        {
+            Messages.Add(Problem.Message);
+        }
         return MakeError("The content in '{}' has {} problem(s):\n{}", ContentDirectory, Problems.Num(),
-            FString::Join(Problems, "\n"));
+            FString::Join(Messages, "\n"));
     }
     return {};
 }
 
-TResult<void> MAssetRegistry::ScanFolder(
-    FStringView Directory, FStringView Module, TArray<FString>& Problems, TMap<FString, FAssetHead>& OutHeads)
+TResult<void> MAssetRegistry::ScanFolder(FStringView Directory, FStringView Module, TMap<FString, FAssetHead>& OutHeads)
 {
     if (!FFileSystem::IsDirectory(Directory))
     {
@@ -503,14 +507,14 @@ TResult<void> MAssetRegistry::ScanFolder(
         }
         if (!Head.Problem.IsEmpty())
         {
-            Problems.Add(Head.Problem);
+            Problems.Add(FAssetProblem(File, Head.Problem));
             continue;
         }
 
         if (const FAssetEntry* const Existing = Entries.Find(Head.Id))
         {
-            Problems.Add(FString::Format("'{}' and '{}' have the same asset id {}. Give one of them a new id.",
-                Existing->File, File, Head.Id));
+            Problems.Add(FAssetProblem(File, FString::Format("'{}' and '{}' have the same asset id {}. Give one of them a new id.",
+                Existing->File, File, Head.Id)));
             continue;
         }
 

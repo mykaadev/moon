@@ -1,8 +1,10 @@
 #include "GameUI/FGameUIAssetTypes.h"
 
 #include "Assets/MAssetTypes.h"
+#include "GameUI/Library/FWidgetFile.h"
+#include "GameUI/MWidgetTypes.h"
 
-void FGameUIAssetTypes::Register(MAssetTypes& AssetTypes)
+void FGameUIAssetTypes::Register(MAssetTypes& AssetTypes, const MWidgetTypes& WidgetTypes)
 {
     FAssetTypeDesc FontDesc;
     FontDesc.Name = Font;
@@ -23,6 +25,14 @@ void FGameUIAssetTypes::Register(MAssetTypes& AssetTypes)
     WidgetDesc.Summary = "a screen of game UI";
     WidgetDesc.Order = 8;
     WidgetDesc.NewText = FStringView("[Widget]\n");
+    WidgetDesc.GetTables = [&WidgetTypes](const FTomlNode& Root, FStringView File)
+    {
+        return FWidgetFile::GetTables(Root, File, WidgetTypes);
+    };
+    WidgetDesc.GetTableTypes = [&WidgetTypes]()
+    {
+        return WidgetTypes.GetStructs();
+    };
     AssetTypes.Register(WidgetDesc);
 
     FAssetTypeDesc StyleDesc;

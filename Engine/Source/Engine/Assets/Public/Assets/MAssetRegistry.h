@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Assets/AssetsTypes.h"
+#include "Assets/Data/FAssetProblem.h"
 #include "Assets/MAssetTypes.h"
 #include "CoreMinimal.h"
 #include "FileSystem/FileSystemTypes.h"
@@ -67,6 +68,9 @@ public: // Functions
 
     /** Every asset of the type Type, sorted by file */
     [[nodiscard]] TArray<FAssetEntry> GetEntries(FName Type) const;
+
+    /** The asset files that the last scan left out, such as one whose head cannot be read */
+    [[nodiscard]] const TArray<FAssetProblem>& GetProblems() const { return Problems; }
 
     /** The project's content folder, where new assets go */
     [[nodiscard]] const FString& GetContentDirectory() const { return ContentDirectory; }
@@ -144,8 +148,8 @@ private: // Functions
     /** Fills the empty Entries from the content folders; fails with every problem found */
     TResult<void> Scan();
 
-    /** Adds the assets of Directory; problems go to Problems, and the heads of its files to OutHeads */
-    TResult<void> ScanFolder(FStringView Directory, FStringView Module, TArray<FString>& Problems, TMap<FString, FAssetHead>& OutHeads);
+    /** Adds the assets of Directory and what is wrong with them, and the heads of its files to OutHeads */
+    TResult<void> ScanFolder(FStringView Directory, FStringView Module, TMap<FString, FAssetHead>& OutHeads);
 
     /** True when Wanted names the asset at Path, by name or path */
     [[nodiscard]] static bool IsNamedBy(FStringView Path, FStringView Wanted);
@@ -183,6 +187,9 @@ private: // Variables
 
     /** The assets, by id */
     TMap<FAssetId, FAssetEntry> Entries;
+
+    /** The files that the last scan left out */
+    TArray<FAssetProblem> Problems;
 
     /** The head of each asset file that the last scan or a later poll found, by its path */
     TMap<FString, FAssetHead> Heads;

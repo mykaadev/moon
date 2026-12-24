@@ -12,6 +12,10 @@ public:
     /** How far it turns */
     MPROPERTY(EditAnywhere)
     float Range = 90.0f;
+
+    /** What stands below it */
+    MPROPERTY(EditAnywhere, Localized("Dials"))
+    FString Label = "Speed";
 };
 
 // A component that a HUD shows

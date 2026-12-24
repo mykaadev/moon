@@ -142,3 +142,34 @@ TEST_CASE("A widget shows a component's words for players as a text to translate
     CHECK(*Own.Texts.Find("TestShop.Title") == "Mine");
     CHECK(Own.LocalizedTexts.IsEmpty());
 }
+
+TEST_CASE("The tables of a widget file that can hold words are those of texts, buttons and a game's own widgets")
+{
+    MWidgetTypes Types;
+    Types.Register<MTestDial>();
+    CHECK(Types.FindStruct("TestDial") == &FReflection::GetStruct<MTestDial>());
+    CHECK(Types.FindStruct("Gone") == nullptr);
+    CHECK(Types.GetStructs().Num() == 1);
+    const TResult<FTomlNode> Root = FTomlNode::Parse("[Widget]\n\n[[Node]]\nName = \"Box\"\n\n"
+                                                     "[[Node]]\nName = \"Title\"\nType = \"Text\"\nText = \"Hello\"\n\n"
+                                                     "[[Node]]\nName = \"Speed\"\nType = \"Custom\"\nClass = \"TestDial\"\nValues = { Label = \"Fast\" }\n\n"
+                                                     "[[Node]]\nName = \"Old\"\nType = \"Custom\"\nClass = \"Gone\"\nValues = { Label = \"Slow\" }\n");
+    REQUIRE(Root.IsOk());
+    const TResult<TArray<FAssetTable>> Tables = FWidgetFile::GetTables(*Root, "C:/Game/Content/UI/Hud.asset", Types);
+    REQUIRE(Tables.IsOk());
+    REQUIRE(Tables->Num() == 3);
+    CHECK((*Tables)[0].Name == "Title");
+    CHECK((*Tables)[0].Struct == &FReflection::GetStruct<FWidgetNode>());
+    CHECK((*Tables)[0].Category == "Hud");
+    CHECK((*Tables)[0].MainProperty == "Text");
+    CHECK((*Tables)[1].Struct == &FReflection::GetStruct<MTestDial>());
+    CHECK((*Tables)[1].Table["Label"].GetString().Get(FString()) == "Fast");
+    CHECK((*Tables)[1].Category.IsEmpty());
+    CHECK((*Tables)[2].Struct == nullptr);
+    CHECK(FWidgetFile::GetTables(*FTomlNode::Parse("[[Node]]\nName = \"A\"\nType = \"Wrong\"\n"), "A.asset", Types).IsError());
+
+    // The file can name another category
+    const TResult<FTomlNode> Named = FTomlNode::Parse("[Widget]\nCategory = \"Menus.Start\"\n\n[[Node]]\nName = \"Play\"\nType = \"Button\"\nText = \"Play\"\n");
+    REQUIRE(Named.IsOk());
+    CHECK((*FWidgetFile::GetTables(*Named, "C:/Game/Content/UI/Hud.asset", Types))[0].Category == "Menus.Start");
+}

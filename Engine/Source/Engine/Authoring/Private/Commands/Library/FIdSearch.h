@@ -41,17 +41,9 @@ private: // Types
     };
 
 private: // Functions
-    /** Adds the ids of Table, the components of an entity */
-    static void AddComponents(FSearch& Search, const class FTomlNode& Table, const class MComponentRegistry* Types);
+    /** Adds the id that Value is, if it is one of the wanted kind or of a kind that is not known */
+    static void AddId(FSearch& Search, const struct FSavedValue& Value);
 
-    /** Adds the ids of Table at Field, whose values Struct declares; null when no type is known for it */
-    static void AddTable(
-        FSearch& Search, const class FTomlNode& Table, const FString& Field, const struct FStructInfo* Struct);
-
-    /** Adds the ids of Value at Field, which Property declares; null when no type is known for it */
-    static void AddValue(
-        FSearch& Search, const class FTomlNode& Value, const FString& Field, const struct FPropertyInfo* Property);
-
-    /** Adds the id that Value is, if it is one */
-    static void AddId(FSearch& Search, const class FTomlNode& Value, const FString& Field);
+    /** Adds the id that Node at Field is, if it is one */
+    static void AddId(FSearch& Search, const class FTomlNode& Node, const FString& Field);
 };

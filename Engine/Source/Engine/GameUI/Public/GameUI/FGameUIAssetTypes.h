@@ -4,6 +4,7 @@
 #include "Strings/FName.h"
 
 class MAssetTypes;
+class MWidgetTypes;
 
 // The names of the asset types the game UI owns, as asset files write them
 struct FGameUIAssetTypes final
@@ -11,8 +12,8 @@ struct FGameUIAssetTypes final
 public: // Functions
     FGameUIAssetTypes() = delete;
 
-    /** Registers fonts, widgets and styles in AssetTypes */
-    static void Register(MAssetTypes& AssetTypes);
+    /** Registers fonts, widgets and styles in AssetTypes; WidgetTypes has the widgets that games draw */
+    static void Register(MAssetTypes& AssetTypes, const MWidgetTypes& WidgetTypes);
 
 public: // Variables
     /** A TrueType font: .ttf */

@@ -11,7 +11,7 @@ public: // Functions
     void Register(MRegistries& Registries) override
     {
         Registries.AddRegistry<MWidgetTypes>();
-        FGameUIAssetTypes::Register(Registries.GetRegistry<MAssetTypes>());
+        FGameUIAssetTypes::Register(Registries.GetRegistry<MAssetTypes>(), Registries.GetRegistry<MWidgetTypes>());
     }
 };
 

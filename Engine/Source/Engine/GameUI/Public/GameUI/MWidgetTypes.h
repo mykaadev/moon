@@ -15,7 +15,7 @@ public: // Functions
     void Register()
     {
         static_assert(TIsDerivedFrom<WidgetType, MWidget>, "Register takes a class that derives from MWidget.");
-        Add(MComponentRegistry::GetKey(FReflection::GetStruct<WidgetType>()), &MakeObject<WidgetType>);
+        Add(FReflection::GetStruct<WidgetType>(), &MakeObject<WidgetType>);
     }
 
     /** The names of the classes, in the order they were registered */
@@ -23,6 +23,12 @@ public: // Functions
 
     /** A new widget of the class Name, or one without an object when no module has it */
     [[nodiscard]] FWidgetObject Make(FStringView Name) const;
+
+    /** The description of the class Name, or null when no module has it */
+    [[nodiscard]] const FStructInfo* FindStruct(FStringView Name) const;
+
+    /** The descriptions of the classes, in the order they were registered */
+    [[nodiscard]] TArray<const FStructInfo*> GetStructs() const;
 
 private: // Types
     /** One class of widgets */
@@ -34,13 +40,16 @@ private: // Types
         /** The module that registered it */
         FString Module;
 
+        /** Its description */
+        const FStructInfo* Struct = nullptr;
+
         /** Makes a widget of the class */
         FWidgetObject (*Make)() = nullptr;
     };
 
 private: // Functions
-    /** Adds the class Name, which Make makes a widget of */
-    void Add(FStringView Name, FWidgetObject (*Make)());
+    /** Adds the class that Struct describes, which Make makes a widget of */
+    void Add(const FStructInfo& Struct, FWidgetObject (*Make)());
 
     /** The registered class Name, or null */
     [[nodiscard]] const FWidgetType* FindType(FStringView Name) const;

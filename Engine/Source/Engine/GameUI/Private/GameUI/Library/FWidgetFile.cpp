@@ -1,5 +1,7 @@
 #include "GameUI/Library/FWidgetFile.h"
 
+#include "FileSystem/Library/FPath.h"
+#include "GameUI/Library/FWidgetTrees.h"
 #include "GameUI/MWidgetTypes.h"
 #include "Reflection/Library/FPropertyText.h"
 #include "Reflection/Library/FReflection.h"
@@ -113,6 +115,37 @@ TResult<FWidgetTree> FWidgetFile::ParseTree(FStringView Text, FStringView FileNa
         Tree.Nodes.Add(MoveTemp(Node));
     }
     return Tree;
+}
+
+TResult<TArray<FAssetTable>> FWidgetFile::GetTables(const FTomlNode& Root, FStringView File, const MWidgetTypes& Types)
+{
+    FWidgetTree Tree;
+    Tree.Category = Root["Widget"]["Category"].GetString().Get(FString());
+    const FString Category = FWidgetTrees::GetCategory(Tree, File);
+    TArray<FAssetTable> Tables;
+    for (const FTomlNode& Table : Root["Node"].GetItems())
+    {
+        FWidgetNode Node;
+        const FString Where = FString::Format("the widget '{}'", Table["Name"].GetString().Get(FString()));
+        ENGINE_RETURN_IF_ERROR(ReadTable(FReflection::GetStruct<FWidgetNode>(), &Node, Table, Where, ValuesKey));
+        if (Node.Type == EWidgetType::Text || Node.Type == EWidgetType::Button)
+        {
+            FAssetTable& Words = Tables.Emplace();
+            Words.Name = Node.Name;
+            Words.Table = Table;
+            Words.Struct = &FReflection::GetStruct<FWidgetNode>();
+            Words.Category = Category;
+            Words.MainProperty = "Text";
+        }
+        else if (Node.Type == EWidgetType::Custom && Table[ValuesKey].IsTable())
+        {
+            FAssetTable& Values = Tables.Emplace();
+            Values.Name = Node.Name;
+            Values.Table = Table[ValuesKey];
+            Values.Struct = Types.FindStruct(Node.Class);
+        }
+    }
+    return Tables;
 }
 
 FString FWidgetFile::WriteTree(const FWidgetTree& Tree, FStringView Comment)

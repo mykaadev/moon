@@ -1,10 +1,10 @@
 #pragma once
 
+#include "Assets/Data/FAssetTable.h"
 #include "CoreMinimal.h"
 #include "GameUI/Data/FWidgetStyleSet.h"
 #include "GameUI/Data/FWidgetTree.h"
 
-class FTomlNode;
 class MWidgetTypes;
 
 // Reads and writes .widget and .style files: TOML with a table per widget or style, in draw order
@@ -15,6 +15,9 @@ public: // Functions
 
     /** The widgets of a .widget file's Text, made with Types; FileName names it in errors */
     [[nodiscard]] static TResult<FWidgetTree> ParseTree(FStringView Text, FStringView FileName, const MWidgetTypes& Types);
+
+    /** The tables of the .widget file File, whose text is Root, that can hold words: those of texts and buttons, and the values of a game's own widgets */
+    [[nodiscard]] static TResult<TArray<FAssetTable>> GetTables(const FTomlNode& Root, FStringView File, const MWidgetTypes& Types);
 
     /** The text of a .widget file that holds Tree, under Comment */
     [[nodiscard]] static FString WriteTree(const FWidgetTree& Tree, FStringView Comment = {});

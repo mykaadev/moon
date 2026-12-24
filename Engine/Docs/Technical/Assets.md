@@ -105,6 +105,8 @@ AssetTypes.Register(SoundDesc);
 
 The extensions tell the import which files are assets of the type. `bTextReferences` marks TOML text that can name other assets by id, so the reference search reads it. Set it for each type that you read with `LoadText`.
 
+The search for texts that languages translate reads the same files. It looks at the properties that are marked `Localized` in the registered structs. If your text has other tables, set `GetTables` to a function that returns each table with its struct.
+
 The icon, hue, tone and summary are how the **Content Browser** and the tab of an open asset show it. `NewText` is the text of a new file: set it, and the type is in the **New** menu. Two types cannot have the same name or extension, and each `AssetType` marker of a registered component must name a registered type. The engine checks this at startup.
 
 An open asset shows a preview and its facts. For more, an editor module gives the type an editor of its own: a class made from `MAssetEditor`, registered in `MAssetEditors`:

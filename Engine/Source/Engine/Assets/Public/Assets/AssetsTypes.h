@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/Data/FAssetTable.h"
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "Strings/FName.h"
@@ -44,7 +45,6 @@ public: // Variables
     /** The word in messages, such as "input actions"; the name in lowercase when empty */
     FStringView Noun;
 
-
     /** Whether its file is TOML that can name other assets by id */
     bool bTextReferences = false;
 
@@ -65,4 +65,10 @@ public: // Variables
 
     /** The text of a new asset of the type; unset when the editor cannot make one */
     TOptional<FStringView> NewText;
+
+    /** The tables of Root, the text of the asset file File, that can hold words for players. Null when only registered structs do */
+    TFunction<TResult<TArray<FAssetTable>>(const FTomlNode& Root, FStringView File)> GetTables{};
+
+    /** The types that other modules add for the tables, whose defaults in C++ can hold words for players. Null for none */
+    TFunction<TArray<const FStructInfo*>()> GetTableTypes{};
 };

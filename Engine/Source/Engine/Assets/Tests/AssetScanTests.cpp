@@ -89,14 +89,18 @@ TEST_CASE("A scan reads an asset file again only when its time or size is new, a
     const TResult<void> Broken = Registry->Rescan();
     REQUIRE(Broken.IsError());
     CHECK(Broken.GetError().Message.Contains("Broken.asset"));
+    REQUIRE(Registry->GetProblems().Num() == 1);
+    CHECK(Registry->GetProblems()[0].File.EndsWith("Broken.asset"));
     CHECK(Registry->Rescan().GetError().Message == Broken.GetError().Message);
     Temporary.WriteAsset("Broken.asset", "Texture", Second);
     const TResult<void> Twice = Registry->Rescan();
     REQUIRE(Twice.IsError());
     CHECK(Twice.GetError().Message.Contains("same asset id"));
     CHECK(Registry->Rescan().GetError().Message == Twice.GetError().Message);
+    CHECK(Registry->GetProblems().Num() == 1);
     REQUIRE(FFileSystem::DeleteFile(FPath::Combine(Temporary.GetPath(), "Broken.asset")).IsOk());
     CHECK(Registry->Rescan().IsOk());
+    CHECK(Registry->GetProblems().IsEmpty());
     CHECK(Registry->Num() == 1);
 }
 
