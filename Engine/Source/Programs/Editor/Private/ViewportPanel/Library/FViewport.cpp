@@ -15,6 +15,7 @@
 #include "SceneDialogs/Library/FSceneDialogs.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Settings/MSettings.h"
+#include "Sprites/MSpriteSheets.h"
 #include "UI/Widgets/SUI.h"
 #include "ViewportPanel/Library/FViewBookmarks.h"
 #include "ViewportPanel/Library/FViewportCommands.h"
@@ -453,7 +454,7 @@ MEntity FViewport::PickInPlay(const FViewportData& Data, MEditor& Editor, FVecto
     const FVector2 Size = Data.GetPane().PictureSize / Data.Density;
     const FVector2 Point = Mouse / Data.Density;
     float BestDistance = 0.0f;
-    const auto Consider = [&View, Size, Point, &Best, &BestDistance](MEntity Entity, const FTransformComponent& Transform)
+    const auto Consider = [&Editor, &View, Size, Point, &Best, &BestDistance](MEntity Entity, const FTransformComponent& Transform)
     {
         const FCameraPoint OnScreen = View.Project(Transform.World.Location, Size);
         if (OnScreen.Depth <= 0.0f)
@@ -466,7 +467,8 @@ MEntity FViewport::PickInPlay(const FViewportData& Data, MEditor& Editor, FVecto
         float Radius = 9.0f;
         if (const FSpriteComponent* const Sprite = Entity.FindComponent<FSpriteComponent>())
         {
-            Radius = FMath::Max(Radius, FMath::Max(Sprite->Size.X, Sprite->Size.Y) * 0.5f * Scale);
+            const FVector2 Shown = Editor.GetApplication().GetSubsystem<MSpriteSheets>().FindShape(*Sprite, FVector::One()).Size;
+            Radius = FMath::Max(Radius, FMath::Max(FMath::Abs(Shown.X), FMath::Abs(Shown.Y)) * 0.5f * Scale);
         }
         if (Distance <= Radius && (!Best.IsValid() || Distance < BestDistance))
         {

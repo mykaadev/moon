@@ -3,6 +3,7 @@
 #include "AssetEditors/MAssetEditor.h"
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
+#include "EditorRegistries/Data/FPlacedEntity.h"
 #include "Reflection/MStructObject.h"
 #include "Strings/FName.h"
 #include "Style/FUIIcon.h"
@@ -16,6 +17,12 @@ struct FAssetEditorDesc final
 
     /** Makes what shows and changes the asset Asset in its tab in the editor Editor */
     TFunction<TUniquePtr<class MAssetEditor>(class MEditorContext& Editor, FAssetId Asset)> Create{};
+
+    /** What the asset Entry puts into a scene; unset when it cannot be read. Null for a type that no scene takes */
+    TFunction<TOptional<FPlacedEntity>(class MEditorContext& Editor, const struct FAssetEntry& Entry)> GetPlaced{};
+
+    /** Changes the picture of the asset Entry in lists, which has its icon already; may be null */
+    TFunction<void(class MEditorContext& Editor, const FAssetEntry& Entry, struct FAssetThumbnailView& View)> Describe{};
 };
 
 // The values of one asset, read so that they can change together with those of other assets

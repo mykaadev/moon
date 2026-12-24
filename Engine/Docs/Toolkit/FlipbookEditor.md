@@ -100,7 +100,7 @@ Drag the flipbook from the **Content Browser** into the **Viewport**. You can al
 | You see | Do this |
 | --- | --- |
 | *Frame 3 shows nothing: the texture has no piece named…* | The piece was deleted or has a new name. Click the frame and choose another **Piece** |
-| *The pieces differ in size, so they stretch on a sprite* | Cut the texture with **Grid**, so that all pieces have one size |
+| The character stretches while it plays | Its pieces differ in size. Turn on **Size From Piece** on the Sprite component |
 | *The texture is not cut into pieces yet* | Click the magnifier beside **Texture** to find the texture, then double-click it and cut it |
 | The character shakes while it plays | The pivots differ. Open the texture and give the pieces the same pivot |
 

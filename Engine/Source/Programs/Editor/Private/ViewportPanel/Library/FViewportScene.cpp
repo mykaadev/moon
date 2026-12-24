@@ -378,10 +378,8 @@ bool FViewportScene::GetEntityBounds(MEditor& Editor, MEntity Entity, FVector& O
         else if (const FSpriteComponent* const Sprite = Member.FindComponent<FSpriteComponent>())
         {
             // Around the entity, as far as its pivot can push the picture away
-            const FSpritePiece* const Piece = Editor.GetApplication().GetSubsystem<MSpriteSheets>().FindPiece(Sprite->Texture, Sprite->Piece);
-            const FVector2 Size = FVector2(Sprite->Size.X * Transform->World.Scale.X, Sprite->Size.Y * Transform->World.Scale.Y);
-            const FVector2 Offset = MSpriteSheets::GetOffset(Piece, Size);
-            const float Half = FMath::Max(Size.X * 0.5f + FMath::Abs(Offset.X), Size.Y * 0.5f + FMath::Abs(Offset.Y));
+            const FSpriteShape Shape = Editor.GetApplication().GetSubsystem<MSpriteSheets>().FindShape(*Sprite, Transform->World.Scale);
+            const float Half = FMath::Max(FMath::Abs(Shape.Size.X) * 0.5f + FMath::Abs(Shape.Middle.X), FMath::Abs(Shape.Size.Y) * 0.5f + FMath::Abs(Shape.Middle.Y));
             Min = Transform->World.Location - FVector(Half, Half, Half);
             Max = Transform->World.Location + FVector(Half, Half, Half);
         }

@@ -7,12 +7,14 @@
 #include "Audio/MAudio.h"
 #include "Audio/MSound.h"
 #include "Components/Data/Components.h"
+#include "EditorRegistries/MAssetEditors.h"
 #include "FileSystem/FileSystemTypes.h"
 #include "FileSystem/Library/FPath.h"
 #include "Flipbooks/Library/FFlipbooks.h"
 #include "Flipbooks/MFlipbookLibrary.h"
 #include "Jobs/MJobSystem.h"
 #include "MEditor.h"
+#include "Modules/MRegistries.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "Rendering/MRenderAssets.h"
 #include "Rendering/MTexture.h"
@@ -72,6 +74,10 @@ FAssetThumbnailView FAssetThumbnails::Describe(MEditor& Editor, const FAssetEntr
     else if (Entry.Type == FAudioAssetTypes::Sound)
     {
         View.Waveform = FindWaveform(Editor, Entry);
+    }
+    else if (const FAssetEditorDesc* const Desc = Editor.GetApplication().GetRegistries().GetRegistry<MAssetEditors>().FindDesc(Entry.Type); Desc != nullptr && Desc->Describe.IsSet())
+    {
+        Desc->Describe(Editor, Entry, View);
     }
     return View;
 }
@@ -220,10 +226,10 @@ bool FAssetThumbnails::ShowPrefab(MEditor& Editor, const FAssetEntry& Entry, FAs
         {
             continue;
         }
-        const FSpritePiece* const Piece = Editor.GetApplication().GetSubsystem<MSpriteSheets>().FindPiece(Sprite->Texture, Sprite->Piece);
-        const FVector2 Offset = MSpriteSheets::GetOffset(Piece, FVector2(Sprite->Size.X * Transform->World.Scale.X, Sprite->Size.Y * Transform->World.Scale.Y));
-        const FVector2 Center = FScenePlane::Of(*Member.GetWorld()).ToPlane(Transform->World.Location) + FVector2(Offset.X, -Offset.Y);
-        const FVector2 Half = FVector2(Sprite->Size.X * Transform->World.Scale.X * 0.5f, Sprite->Size.Y * Transform->World.Scale.Y * 0.5f);
+        const FSpriteShape Shape = Editor.GetApplication().GetSubsystem<MSpriteSheets>().FindShape(*Sprite, Transform->World.Scale);
+        const FSpritePiece* const Piece = Shape.Piece;
+        const FVector2 Center = FScenePlane::Of(*Member.GetWorld()).ToPlane(Transform->World.Location) + FVector2(Shape.Middle.X, -Shape.Middle.Y);
+        const FVector2 Half = FVector2(FMath::Abs(Shape.Size.X) * 0.5f, FMath::Abs(Shape.Size.Y) * 0.5f);
         FAssetPicturePart Part;
         Part.PictureId = Picture->GetUITextureId();
         View.bSharpPixels |= Picture->HasSharpPixels();
@@ -235,6 +241,16 @@ bool FAssetThumbnails::ShowPrefab(MEditor& Editor, const FAssetEntry& Entry, FAs
             const FVector2 Whole = Picture->GetSize();
             Part.UvMin = FVector2(Piece->Position.X / Whole.X, Piece->Position.Y / Whole.Y);
             Part.UvMax = FVector2((Piece->Position.X + Piece->Size.X) / Whole.X, (Piece->Position.Y + Piece->Size.Y) / Whole.Y);
+        }
+
+        // A mirrored sprite reads its picture from the other side
+        if (Shape.Size.X < 0.0f)
+        {
+            Swap(Part.UvMin.X, Part.UvMax.X);
+        }
+        if (Shape.Size.Y < 0.0f)
+        {
+            Swap(Part.UvMin.Y, Part.UvMax.Y);
         }
         Low = FVector2(FMath::Min(Low.X, Part.Min.X), FMath::Min(Low.Y, Part.Min.Y));
         High = FVector2(FMath::Max(High.X, Part.Max.X), FMath::Max(High.Y, Part.Max.Y));

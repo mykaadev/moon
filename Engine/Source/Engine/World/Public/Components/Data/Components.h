@@ -148,6 +148,19 @@ struct FSpriteComponent final
     MPROPERTY(EditAnywhere, ClampMin(0.0f))
     FVector2 Size = FVector2(100.0f, 100.0f);
 
+    /** True when a piece sets the size: its pixels times the Size of a Pixel of the texture. So a flipbook keeps its shape when its frames differ */
+    MPROPERTY(EditAnywhere, DisplayName("Size From Piece"),
+        Tooltip("The size follows the piece that it shows, by the Size of a Pixel of the texture. A sprite of a whole texture keeps its Size"))
+    bool bSizeFromPiece = false;
+
+    /** Moves the picture away from the entity, in centimeters: X to the right and Y up */
+    MPROPERTY(EditAnywhere, Units("cm"), Tooltip("Moves the picture away from the entity: X to the right and Y up"))
+    FVector2 Offset;
+
+    /** True to show the picture the other way around, left to right, around the pivot of its piece */
+    MPROPERTY(EditAnywhere, Tooltip("Shows the picture the other way around, left to right, around the pivot of its piece"))
+    bool bMirror = false;
+
     /** Multiplies the texture's colors */
     MPROPERTY(EditAnywhere)
     FColor Tint = FColor::White();

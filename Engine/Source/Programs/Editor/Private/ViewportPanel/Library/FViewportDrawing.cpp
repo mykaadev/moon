@@ -9,6 +9,7 @@
 #include "Flipbooks/MFlipbookLibrary.h"
 #include "Input/MInput.h"
 #include "MEditor.h"
+#include "Panels/MEditorTool.h"
 #include "Profiling/MTraceScope.h"
 #include "Rendering/MTexture.h"
 #include "SceneEditing/MSceneDocument.h"
@@ -55,8 +56,7 @@ TArray<FSpriteQuad> FViewportDrawing::GatherWorldSprites(FViewportData& Data, ME
         }
 
         // In the edit world, a flipbook plays on the drawn sprite only
-        FAssetId Texture = Sprite.Texture;
-        const FString* PieceName = &Sprite.Piece;
+        FSpriteComponent Shown = Sprite;
         if (const FFlipbookComponent* const Player = Editor.IsPlaying() ? nullptr : Entity.FindComponent<FFlipbookComponent>();
             Player != nullptr && Player->Flipbook.IsValid())
         {
@@ -67,16 +67,25 @@ TArray<FSpriteQuad> FViewportDrawing::GatherWorldSprites(FViewportData& Data, ME
                                         : 0.0f);
                 if (const int32 Frame = FFlipbooks::GetFrameAt(*Flipbook, Seconds); Frame != IndexNone)
                 {
-                    Texture = Flipbook->Texture;
-                    PieceName = &Flipbook->Frames[Frame].Piece;
+                    Shown.Texture = Flipbook->Texture;
+                    Shown.Piece = Flipbook->Frames[Frame].Piece;
                 }
             }
         }
-        const FSpritePiece* const Piece = Editor.GetApplication().GetSubsystem<MSpriteSheets>().FindPiece(Texture, *PieceName);
-        const TStaticArray<FVector2, 4> PlaneCorners = GetSpriteCorners(Plane, Sprite, Transform, Piece);
+        if (!Editor.IsPlaying())
+        {
+            const float Seconds = static_cast<float>(Editor.GetApplication().GetRunSeconds());
+            (void)Editor.GetTools().ContainsByPredicate([Entity, Seconds, &Shown](const TUniquePtr<MEditorTool>& Tool)
+            {
+                return Tool->ShowSprite(Entity, Seconds, Shown);
+            });
+        }
+        const FSpriteShape Shape = Editor.GetApplication().GetSubsystem<MSpriteSheets>().FindShape(Shown, Transform.World.Scale);
+        const FSpritePiece* const Piece = Shape.Piece;
+        const TStaticArray<FVector2, 4> PlaneCorners = GetSpriteCorners(Plane, Shape, Transform);
         FSpriteQuad Quad;
         Quad.Entity = Entity;
-        Quad.Texture = Texture.IsValid() && Find.IsSet() ? Find(Texture) : nullptr;
+        Quad.Texture = Shown.Texture.IsValid() && Find.IsSet() ? Find(Shown.Texture) : nullptr;
         Quad.Tint = Sprite.Tint;
         Quad.DrawOrder = Sprite.DrawOrder;
         if (Quad.Texture != nullptr && Piece != nullptr)
@@ -117,17 +126,15 @@ TArray<FSpriteQuad> FViewportDrawing::GatherWorldSprites(FViewportData& Data, ME
     return Quads;
 }
 
-TStaticArray<FVector2, 4> FViewportDrawing::GetSpriteCorners(const FScenePlane& Plane, const FSpriteComponent& Sprite, const FTransformComponent& Transform, const FSpritePiece* Piece)
+TStaticArray<FVector2, 4> FViewportDrawing::GetSpriteCorners(const FScenePlane& Plane, const FSpriteShape& Shape, const FTransformComponent& Transform)
 {
     // As the world renderer draws it: the texture's width along the entity's forward axis
     const float Angle = Plane.ToPlaneAngle(Transform.World.Rotation);
     const FVector2 Right = FVector2::FromAngle(Angle);
     const FVector2 Down = FVector2::FromAngle(Angle - FMath::Pi * 0.5f);
-    const FVector2 Size = FVector2(Sprite.Size.X * Transform.World.Scale.X, Sprite.Size.Y * Transform.World.Scale.Y);
-    const FVector2 Offset = MSpriteSheets::GetOffset(Piece, Size);
-    const FVector2 Center = Plane.ToPlane(Transform.World.Location) + Right * Offset.X + Down * Offset.Y;
-    const FVector2 U = Right * (Size.X * 0.5f);
-    const FVector2 V = Down * (Size.Y * 0.5f);
+    const FVector2 Center = Plane.ToPlane(Transform.World.Location) + Right * Shape.Middle.X + Down * Shape.Middle.Y;
+    const FVector2 U = Right * (Shape.Size.X * 0.5f);
+    const FVector2 V = Down * (Shape.Size.Y * 0.5f);
     TStaticArray<FVector2, 4> Corners;
     Corners[0] = Center - U - V;
     Corners[1] = Center + U - V;
@@ -225,8 +232,8 @@ FViewportOverlayView FViewportDrawing::GetMarks(const FViewportData& Data, MEdit
         }
         const float SpriteDepth = Plane.GetDepth(Transform->World.Location);
         TStaticArray<FVector, 4> Edge;
-        const FSpritePiece* const Piece = Editor.GetApplication().GetSubsystem<MSpriteSheets>().FindPiece(Sprite->Texture, Sprite->Piece);
-        const TStaticArray<FVector2, 4> Corners = GetSpriteCorners(Plane, *Sprite, *Transform, Piece);
+        const FSpriteShape Shape = Editor.GetApplication().GetSubsystem<MSpriteSheets>().FindShape(*Sprite, Transform->World.Scale);
+        const TStaticArray<FVector2, 4> Corners = GetSpriteCorners(Plane, Shape, *Transform);
         for (int32 Index = 0; Index < 4; ++Index)
         {
             Edge[Index] = Plane.FromPlane(Corners[Index], SpriteDepth);

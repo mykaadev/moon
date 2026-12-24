@@ -2,6 +2,7 @@
 
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
+#include "EditorRegistries/Data/FPlacedEntity.h"
 #include "World/MEntity.h"
 
 // Places assets in the shown world, each as one undo step made of the same commands
@@ -34,54 +35,22 @@ public: // Functions
     /** Where Entry rests when placed at Location; a loaded mesh is lifted by its depth */
     [[nodiscard]] static FVector GetRestingPoint(class MEditor& Editor, const struct FAssetEntry& Entry, const FVector& Location);
 
-private: // Types
-    /** What a placed sprite shows */
-    struct FSpriteLook final
-    {
-        /** What the entity is named after */
-        FString Name;
-
-        /** The texture */
-        FAssetId Texture;
-
-        /** The piece of the texture; empty for all of it */
-        FString Piece;
-
-        /** The size, in centimeters */
-        FVector2 Size;
-
-        /** The flipbook that plays on it, if any */
-        FAssetId Flipbook;
-    };
-
 private: // Functions
-    /** The sprite that a texture or flipbook Entry places; unset for other assets */
-    [[nodiscard]] static TOptional<FSpriteLook> FindSprite(class MEditor& Editor, const struct FAssetEntry& Entry);
+    /** The entities that Entry places; unset for a prefab or a scene, which places an instance, and for an asset that places nothing */
+    [[nodiscard]] static TOptional<FPlacedEntity> FindPlaced(class MEditor& Editor, const struct FAssetEntry& Entry);
 
     /** The sprite of the piece Name of the texture Entry, or of all of it without one */
-    [[nodiscard]] static FSpriteLook MakeSprite(class MEditor& Editor, const struct FAssetEntry& Entry, FStringView Name);
+    [[nodiscard]] static FPlacedEntity MakeSprite(class MEditor& Editor, const struct FAssetEntry& Entry, FStringView Name);
 
-    /** Adds the components that show Look to Entity, outside undo */
-    static void ShowSprite(MEntity Entity, const FSpriteLook& Look);
+    /** Gives Entity the components and the children of Placed, outside undo */
+    static void Fill(MEntity Entity, const FPlacedEntity& Placed, const class MComponentRegistry& Types);
 
-    /** Places a sprite with Look at Location under Parent */
-    static void PlaceSprite(class MEditor& Editor, const FSpriteLook& Look, const FVector& Location, MEntity Parent);
+    /** Places Placed at Location under Parent, as one undo step while the game does not play */
+    static void PlaceEntity(class MEditor& Editor, const FPlacedEntity& Placed, const FVector& Location, MEntity Parent);
+
+    /** Runs the commands that create Placed at Location under the entity with the reference Parent, which may be empty */
+    static void Create(class MEditor& Editor, const FPlacedEntity& Placed, const FVector& Location, FStringView Parent);
 
     /** Location in the world as the place under Parent */
     [[nodiscard]] static FVector ToLocal(const FVector& Location, MEntity Parent);
-
-    /** Adds an entity with the mesh Entry at Location, resting on it, under Parent when it is valid */
-    static void PlaceMesh(class MEditor& Editor, const struct FAssetEntry& Entry, const FVector& Location, MEntity Parent);
-
-    /** Arguments with Parent's reference as the parent, when Parent is valid */
-    [[nodiscard]] static class MCommandArguments WithParent(class MCommandArguments Arguments, MEntity Parent);
-
-    /** Runs the command that creates an entity named Name at Location; unset on failure */
-    [[nodiscard]] static TOptional<FString> CreateEntity(class MEditor& Editor, FStringView Name, const FVector& Location, MEntity Parent);
-
-    /** Runs the command that adds the component named Component to the entity Reference */
-    static void AddComponent(class MEditor& Editor, FStringView Reference, FStringView Component);
-
-    /** Runs the command that sets the property at Path of the entity Reference to Value, as saved text */
-    static void SetProperty(class MEditor& Editor, FStringView Reference, FStringView Path, FStringView Value);
 };

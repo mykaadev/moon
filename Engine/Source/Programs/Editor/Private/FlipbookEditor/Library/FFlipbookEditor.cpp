@@ -199,18 +199,11 @@ const FSpritePiece* FFlipbookEditor::FindPiece(const FFlipbookEditorData& Data, 
 
 FString FFlipbookEditor::FindWarning(const FFlipbookEditorData& Data, MEditor& Editor)
 {
-    const FSpritePiece* First = nullptr;
     for (int32 Index = 0; Index < Data.Flipbook.Frames.Num(); ++Index)
     {
-        const FSpritePiece* const Piece = FindPiece(Data, Editor, Index);
-        if (Piece == nullptr)
+        if (FindPiece(Data, Editor, Index) == nullptr)
         {
             return FString::Format("Frame {} shows nothing: the texture has no piece named \"{}\".", Index + 1, Data.Flipbook.Frames[Index].Piece);
-        }
-        First = First != nullptr ? First : Piece;
-        if (Piece->Size != First->Size)
-        {
-            return FString("The pieces differ in size, so they stretch on a sprite. Cut the texture with a grid.");
         }
     }
     return FString();

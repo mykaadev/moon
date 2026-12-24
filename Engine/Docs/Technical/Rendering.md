@@ -83,7 +83,13 @@ A flipbook shows pieces of one texture in turn.
 2. Choose the pieces of the animation, and press **Create Flipbook**. It opens in its own tab and plays.
 3. Drag the flipbook from the **Content Browser** into the viewport.
 
-The new entity has a Sprite and a Flipbook component, because a flipbook plays on the sprite of its own entity.
+The new entity has a Sprite and a Flipbook component, because a flipbook plays on the sprite of its own entity. **Size From Piece** is on, so frames of different sizes keep their shape.
+
+To let the same frames face the other way, turn on **Mirror**:
+
+```cpp
+Hero.EditComponent<FSpriteComponent>().bMirror = Velocity.X < 0.0f;
+```
 
 To change the frames, their order and how long each one shows, refer to [Flipbook Editor](../Toolkit/FlipbookEditor.md).
 
@@ -203,6 +209,9 @@ In a Shipping build `MDebugDraw` is there but keeps no shapes, so nothing is dra
 | `Texture` | none | The image |
 | `Piece` | none | The piece of the image, by name. Empty draws all of it |
 | `Size` | 100 × 100 cm | The size in the world. The scale of the entity multiplies it |
+| `bSizeFromPiece` | false | The size follows the piece: its pixels times **Size of a Pixel** of the texture. A flipbook then keeps the shape of each frame |
+| `Offset` | 0, 0 | Moves the image away from the entity, in centimeters: right and up |
+| `bMirror` | false | Shows the image the other way around, left to right, around the pivot of its piece |
 | `Tint` | white | The color that multiplies the image |
 | `DrawOrder` | 0 | Higher numbers are on top |
 | `bVisible` | true | Shows or hides the sprite |

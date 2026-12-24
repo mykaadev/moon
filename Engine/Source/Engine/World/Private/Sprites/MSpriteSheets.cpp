@@ -2,6 +2,7 @@
 
 #include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetRegistry.h"
+#include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "World/MSession.h"
 
@@ -42,9 +43,24 @@ const FSpritePiece* MSpriteSheets::FindPiece(FAssetId Texture, const FString& Na
     return Place != nullptr ? &Found.Sheet.Pieces[*Place] : nullptr;
 }
 
-FVector2 MSpriteSheets::GetOffset(const FSpritePiece* Piece, FVector2 Size)
+FSpriteShape MSpriteSheets::FindShape(const FSpriteComponent& Sprite, const FVector& Scale)
 {
-    return Piece != nullptr ? FVector2((0.5f - Piece->Pivot.X) * Size.X, (0.5f - Piece->Pivot.Y) * Size.Y) : FVector2();
+    const FSpritePiece* const Piece = FindPiece(Sprite.Texture, Sprite.Piece);
+    return MakeShape(Sprite, Scale, Piece, Piece != nullptr ? FindSheet(Sprite.Texture).PixelSize : 1.0f);
+}
+
+FSpriteShape MSpriteSheets::MakeShape(const FSpriteComponent& Sprite, const FVector& Scale, const FSpritePiece* Piece, float PixelSize)
+{
+    const FVector2 Size = Piece != nullptr && Sprite.bSizeFromPiece ? Piece->Size * PixelSize : Sprite.Size;
+    const FVector2 Pivot = Piece != nullptr ? Piece->Pivot : FVector2(0.5f, 0.5f);
+
+    // A mirrored sprite is as wide the other way, so its pivot and its offset change sides with it
+    const float Across = Sprite.bMirror ? -Scale.X : Scale.X;
+    FSpriteShape Shape;
+    Shape.Piece = Piece;
+    Shape.Size = FVector2(Size.X * Across, Size.Y * Scale.Y);
+    Shape.Middle = FVector2(((0.5f - Pivot.X) * Size.X + Sprite.Offset.X) * Across, ((0.5f - Pivot.Y) * Size.Y - Sprite.Offset.Y) * Scale.Y);
+    return Shape;
 }
 
 const MSpriteSheets::FReadSheet& MSpriteSheets::Read(FAssetId Texture)

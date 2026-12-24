@@ -57,6 +57,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 | [World](Technical/World.md) | entities, components, behaviors and subsystems |
 | [Scenes and Prefabs](Technical/ScenesAndPrefabs.md) | levels, and groups of entities that you place many times |
 | [Properties](Technical/Reflection.md) | values that you can edit and save |
+| [Conditions](Technical/Conditions.md) | things that are true or not while the game runs, which people pick from a list |
 | [Graphs](Technical/Graphs.md) | assets of nodes and links, such as a skill tree |
 | [Assets](Technical/Assets.md) | images, sounds, models and other files |
 | [Input](Technical/Input.md) | keyboard, mouse and gamepad |
@@ -72,6 +73,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 | Page | What it covers |
 | --- | --- |
 | [2D Rendering](Technical/Rendering.md) | sprites, animation, text and cameras |
+| [2D Animation](Technical/Animation.md) | characters that walk, turn and attack, in parts and with sounds |
 | [3D Rendering](Technical/Rendering3D.md) | meshes and materials |
 | [Light and Exposure](Technical/Light.md) | lights, brightness and bloom |
 | [Sky](Technical/Sky.md) | the sky, the time of day, the stars and the moon |

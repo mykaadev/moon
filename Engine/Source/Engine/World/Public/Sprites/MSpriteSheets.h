@@ -3,6 +3,7 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "Images/Data/FSpriteSheet.h"
+#include "Sprites/Data/FSpriteShape.h"
 #include "World/MSubsystem.h"
 
 // The pieces of the project's textures, each read once from its file and kept until that changes
@@ -24,8 +25,11 @@ public: // Functions
     /** The piece Name of Texture; null for an empty name or when there is none */
     [[nodiscard]] const FSpritePiece* FindPiece(FAssetId Texture, const FString& Name);
 
-    /** How far right and down the middle of a sprite of Size is from its entity; Piece may be null */
-    [[nodiscard]] static FVector2 GetOffset(const FSpritePiece* Piece, FVector2 Size);
+    /** Where the picture of Sprite lies on an entity with Scale */
+    [[nodiscard]] FSpriteShape FindShape(const struct FSpriteComponent& Sprite, const FVector& Scale);
+
+    /** The same for Sprite when it shows Piece, whose pixels are PixelSize large; Piece may be null */
+    [[nodiscard]] static FSpriteShape MakeShape(const FSpriteComponent& Sprite, const FVector& Scale, const FSpritePiece* Piece, float PixelSize);
 
 private: // Types
     /** A texture's sheet with its pieces by name */

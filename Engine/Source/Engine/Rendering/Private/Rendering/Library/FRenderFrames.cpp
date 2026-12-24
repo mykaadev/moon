@@ -91,18 +91,18 @@ void FRenderFrames::AddSprites(
         const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
         FSortedSprite Entry;
         Entry.Sprite.Texture = Sprite.Texture;
-        Entry.Sprite.Center = Plane.ToPlane(Blended.Location);
-        Entry.Sprite.Size = FVector2(Sprite.Size.X * Blended.Scale.X, Sprite.Size.Y * Blended.Scale.Y);
         Entry.Sprite.Angle = Plane.ToPlaneAngle(Blended.Rotation);
         Entry.Sprite.Tint = Sprite.Tint;
-        if (const FSpritePiece* const Piece = Sheets != nullptr ? Sheets->FindPiece(Sprite.Texture, Sprite.Piece) : nullptr)
+
+        // The plane counts up where pictures count down
+        const FSpriteShape Shape = Sheets != nullptr ? Sheets->FindShape(Sprite, Blended.Scale) : MSpriteSheets::MakeShape(Sprite, Blended.Scale, nullptr, 1.0f);
+        const FVector2 Right = FVector2::FromAngle(Entry.Sprite.Angle);
+        Entry.Sprite.Center = Plane.ToPlane(Blended.Location) + Right * Shape.Middle.X + FVector2(Right.Y, -Right.X) * Shape.Middle.Y;
+        Entry.Sprite.Size = Shape.Size;
+        if (Shape.Piece != nullptr)
         {
-            // Its pivot sits on the entity; the plane counts up where pictures count down
-            const FVector2 Offset = MSpriteSheets::GetOffset(Piece, Entry.Sprite.Size);
-            const FVector2 Right = FVector2::FromAngle(Entry.Sprite.Angle);
-            Entry.Sprite.Center = Entry.Sprite.Center + Right * Offset.X + FVector2(Right.Y, -Right.X) * Offset.Y;
-            Entry.Sprite.RegionPosition = Piece->Position;
-            Entry.Sprite.RegionSize = Piece->Size;
+            Entry.Sprite.RegionPosition = Shape.Piece->Position;
+            Entry.Sprite.RegionSize = Shape.Piece->Size;
         }
         Entry.DrawOrder = Sprite.DrawOrder;
         Entry.Number = Entity.GetNumber();

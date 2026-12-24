@@ -40,6 +40,10 @@ public: // Functions
      * For entities without a mesh of their own, such as a cave in a terrain */
     virtual bool FindBounds(MEntity /*Entity*/, FVector& /*OutMin*/, FVector& /*OutMax*/) const { return false; }
 
+    /** Changes Sprite, a copy of the one of Entity, to what it shows after Seconds of play, while the game does not run;
+     * false when the tool has nothing to say about it. For components that change a sprite only in play */
+    virtual bool ShowSprite(MEntity /*Entity*/, float /*Seconds*/, struct FSpriteComponent& /*Sprite*/) const { return false; }
+
     /** Registers the command Desc, which the tool removes when it goes */
     void RegisterCommand(FCommandDesc Desc);
 
