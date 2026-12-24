@@ -10,11 +10,11 @@ class FAnimationAssets final
 public: // Functions
     FAnimationAssets() = delete;
 
-    /** The character that the blueprint Entry puts into a scene, with the layers of its set */
-    [[nodiscard]] static TOptional<FPlacedEntity> GetPlacedBlueprint(class MEditorContext& Editor, const struct FAssetEntry& Entry);
+    /** The character that the graph Entry puts into a scene, with the layers of its set */
+    [[nodiscard]] static TOptional<FPlacedEntity> GetPlacedGraph(class MEditorContext& Editor, const struct FAssetEntry& Entry);
 
-    /** Shows the first picture of the set of the blueprint Entry in View */
-    static void DescribeBlueprint(MEditorContext& Editor, const FAssetEntry& Entry, struct FAssetThumbnailView& View);
+    /** Shows the first picture of the set of the graph Entry in View */
+    static void DescribeGraph(MEditorContext& Editor, const FAssetEntry& Entry, struct FAssetThumbnailView& View);
 
     /** The character that the set Entry puts into a scene: a sprite with an Animator, and a child for each other layer */
     [[nodiscard]] static TOptional<FPlacedEntity> GetPlaced(MEditorContext& Editor, const FAssetEntry& Entry);

@@ -288,7 +288,7 @@ In `Run`, change the graph with [the commands above](#change-a-graph-with-comman
 
 ## Add a panel to the window
 
-The window of your graph can have a panel of its own on the left, such as the preview of an [animation blueprint](../Toolkit/AnimationBlueprints.md). Write it in an [editor module](Modules.md):
+The window of your graph can have a panel of its own on the left, such as the preview of an [animation graph](../Toolkit/AnimationGraphs.md). Write it in an [editor module](Modules.md):
 
 ```cpp
 #include "EditorContext/MEditorContext.h"

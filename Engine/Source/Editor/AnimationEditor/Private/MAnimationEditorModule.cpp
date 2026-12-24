@@ -1,5 +1,5 @@
-#include "BlueprintEditor/Library/FBlueprintPane.h"
-#include "BlueprintEditor/MBlueprintPane.h"
+#include "AnimationGraphEditor/Library/FAnimationGraphPane.h"
+#include "AnimationGraphEditor/MAnimationGraphPane.h"
 #include "EditorRegistries/MAssetEditors.h"
 #include "EditorRegistries/MEditorTools.h"
 #include "EditorRegistries/MGraphPanes.h"
@@ -27,20 +27,20 @@ public: // Functions
         Registries.GetRegistry<MAssetEditors>().Register(MoveTemp(Set));
 
         // Its window is the one of all graphs, with a panel for the character
-        FAssetEditorDesc Blueprint;
-        Blueprint.Type = "AnimationBlueprint";
-        Blueprint.GetPlaced = &FAnimationAssets::GetPlacedBlueprint;
-        Blueprint.Describe = &FAnimationAssets::DescribeBlueprint;
-        Registries.GetRegistry<MAssetEditors>().Register(MoveTemp(Blueprint));
+        FAssetEditorDesc Graph;
+        Graph.Type = "AnimationGraph";
+        Graph.GetPlaced = &FAnimationAssets::GetPlacedGraph;
+        Graph.Describe = &FAnimationAssets::DescribeGraph;
+        Registries.GetRegistry<MAssetEditors>().Register(MoveTemp(Graph));
         FGraphPaneDesc Pane;
-        Pane.Id = "AnimationBlueprint.Preview";
-        Pane.Kind = "AnimationBlueprint";
+        Pane.Id = "AnimationGraph.Preview";
+        Pane.Kind = "AnimationGraph";
         Pane.Title = "Preview";
         Pane.Create = [](MEditorContext& Editor, FAssetId Asset) -> TUniquePtr<MGraphPane>
         {
-            return MakeUnique<MBlueprintPane>(Editor, Asset);
+            return MakeUnique<MAnimationGraphPane>(Editor, Asset);
         };
-        Pane.Check = &FBlueprintPane::Check;
+        Pane.Check = &FAnimationGraphPane::Check;
         Registries.GetRegistry<MGraphPanes>().Register(MoveTemp(Pane));
 
         FEditorToolDesc Tool;
@@ -61,9 +61,9 @@ public: // Functions
         };
         AddOptions("AnimatorSequences", &FAnimationAssets::GetSequences);
         AddOptions("AnimationLayers", &FAnimationAssets::GetLayers);
-        AddOptions("BlueprintSequences", &FBlueprintPane::GetSequences);
-        AddOptions("BlueprintNumbers", [](MEditorContext&, const FPropertyRowView& Row) { return FBlueprintPane::GetValues(Row, EValueKind::Number); });
-        AddOptions("BlueprintDirections", [](MEditorContext&, const FPropertyRowView& Row) { return FBlueprintPane::GetValues(Row, EValueKind::Direction); });
+        AddOptions("AnimationGraphSequences", &FAnimationGraphPane::GetSequences);
+        AddOptions("AnimationGraphNumbers", [](MEditorContext&, const FPropertyRowView& Row) { return FAnimationGraphPane::GetValues(Row, EValueKind::Number); });
+        AddOptions("AnimationGraphDirections", [](MEditorContext&, const FPropertyRowView& Row) { return FAnimationGraphPane::GetValues(Row, EValueKind::Direction); });
     }
 };
 

@@ -16,15 +16,15 @@ private: // Functions
     /** The entity with an Animator that Arguments name, or the selected one */
     [[nodiscard]] static TResult<class MEntity> FindEntity(MEditorContext& Editor, const class MCommandArguments& Arguments);
 
-    /** Says what the Animator of an entity does, and why its blueprint stays in its state */
+    /** Says what the Animator of an entity does, and why its graph stays in its state */
     [[nodiscard]] static TResult<FCommandResult> Show(MEditorContext& Editor, const MCommandArguments& Arguments);
 
-    /** Gives a value of a blueprint what a text says */
+    /** Gives a value of a graph what a text says */
     [[nodiscard]] static TResult<FCommandResult> Set(MEditorContext& Editor, const MCommandArguments& Arguments);
 
-    /** Makes a blueprint go to a state */
+    /** Makes a graph go to a state */
     [[nodiscard]] static TResult<FCommandResult> Go(MEditorContext& Editor, const MCommandArguments& Arguments);
 
-    /** Plays a sequence on an Animator without a blueprint */
+    /** Plays a sequence on an Animator without a graph */
     [[nodiscard]] static TResult<FCommandResult> Play(MEditorContext& Editor, const MCommandArguments& Arguments);
 };

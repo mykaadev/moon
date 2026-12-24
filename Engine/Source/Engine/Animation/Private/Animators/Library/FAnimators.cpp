@@ -1,14 +1,14 @@
 #include "Animators/Library/FAnimators.h"
 
+#include "AnimationGraphs/Library/FAnimationGraphStates.h"
+#include "AnimationGraphs/Library/FAnimationPrograms.h"
+#include "AnimationGraphs/MAnimationGraphs.h"
+#include "AnimationGraphs/MAnimationRun.h"
 #include "AnimationSets/AnimationNotifies.h"
 #include "AnimationSets/Library/FAnimationSets.h"
 #include "AnimationSets/MAnimationSets.h"
 #include "Animators/Components/AnimatorComponents.h"
 #include "Animators/MAnimators.h"
-#include "Blueprints/Library/FAnimationPrograms.h"
-#include "Blueprints/Library/FBlueprintStates.h"
-#include "Blueprints/MAnimationBlueprints.h"
-#include "Blueprints/MAnimationRun.h"
 #include "Components/Data/Components.h"
 #include "World/FScenePlane.h"
 #include "World/MSession.h"
@@ -44,9 +44,9 @@ bool FAnimators::Restart(MEntity Entity, FStringView Sequence, float Speed)
 
 FNamedValue* FAnimators::FindValue(MEntity Entity, FStringView Name, EValueKind Kind)
 {
-    FBlueprintStateComponent* const State = FBlueprintStates::FindOrMake(Entity);
+    FAnimationGraphStateComponent* const State = FAnimationGraphStates::FindOrMake(Entity);
     int32 Place = IndexNone;
-    FNamedValue* const Value = State != nullptr ? FBlueprintStates::FindValue(*State, Name, Place) : nullptr;
+    FNamedValue* const Value = State != nullptr ? FAnimationGraphStates::FindValue(*State, Name, Place) : nullptr;
     return Value != nullptr && Value->Kind == Kind ? Value : nullptr;
 }
 
@@ -92,45 +92,45 @@ bool FAnimators::SetDirection(MEntity Entity, FStringView Name, FVector2 Value)
 
 TResult<void> FAnimators::SetValue(MEntity Entity, FStringView Name, FStringView Text)
 {
-    FBlueprintStateComponent* const State = FBlueprintStates::FindOrMake(Entity);
+    FAnimationGraphStateComponent* const State = FAnimationGraphStates::FindOrMake(Entity);
     if (State == nullptr)
     {
-        return MakeError("'{}' has no Animator with a blueprint.", Entity.GetName());
+        return MakeError("'{}' has no Animator with a graph.", Entity.GetName());
     }
     int32 Place = IndexNone;
-    FNamedValue* const Value = FBlueprintStates::FindValue(*State, Name, Place);
+    FNamedValue* const Value = FAnimationGraphStates::FindValue(*State, Name, Place);
     if (Value == nullptr)
     {
-        return MakeError("The blueprint of '{}' has no value called {}.", Entity.GetName(), Name);
+        return MakeError("The graph of '{}' has no value called {}.", Entity.GetName(), Name);
     }
     ENGINE_RETURN_IF_ERROR(Value->Read(Text));
-    FBlueprintStates::Hold(*State, Place);
+    FAnimationGraphStates::Hold(*State, Place);
     return {};
 }
 
 bool FAnimators::Fire(MEntity Entity, FStringView Name)
 {
-    FBlueprintStateComponent* const State = FBlueprintStates::FindOrMake(Entity);
+    FAnimationGraphStateComponent* const State = FAnimationGraphStates::FindOrMake(Entity);
     int32 Place = IndexNone;
-    FNamedValue* const Value = State != nullptr ? FBlueprintStates::FindValue(*State, Name, Place) : nullptr;
+    FNamedValue* const Value = State != nullptr ? FAnimationGraphStates::FindValue(*State, Name, Place) : nullptr;
     if (Value == nullptr || Value->Kind != EValueKind::Trigger)
     {
         return false;
     }
     Value->Number.X = 1.0f;
-    FBlueprintStates::Hold(*State, Place);
+    FAnimationGraphStates::Hold(*State, Place);
     return true;
 }
 
 bool FAnimators::Go(MEntity Entity, FStringView State)
 {
-    FBlueprintStateComponent* const Blueprint = FBlueprintStates::FindOrMake(Entity);
-    const int32 Place = Blueprint != nullptr ? FAnimationPrograms::FindState(*Blueprint->Program, State) : IndexNone;
+    FAnimationGraphStateComponent* const Graph = FAnimationGraphStates::FindOrMake(Entity);
+    const int32 Place = Graph != nullptr ? FAnimationPrograms::FindState(*Graph->Program, State) : IndexNone;
     if (Place == IndexNone)
     {
         return false;
     }
-    FBlueprintStates::Go(*Blueprint, Place);
+    FAnimationGraphStates::Go(*Graph, Place);
     return true;
 }
 
@@ -141,15 +141,15 @@ bool FAnimators::IsIn(MEntity Entity, FStringView State)
 
 TArray<FString> FAnimators::GetStates(MEntity Entity)
 {
-    const FBlueprintStateComponent* const State = Entity.FindComponent<FBlueprintStateComponent>();
-    return State != nullptr && State->Program.IsValid() ? FBlueprintStates::GetStates(*State) : TArray<FString>();
+    const FAnimationGraphStateComponent* const State = Entity.FindComponent<FAnimationGraphStateComponent>();
+    return State != nullptr && State->Program.IsValid() ? FAnimationGraphStates::GetStates(*State) : TArray<FString>();
 }
 
 TArray<FNamedValue> FAnimators::GetValues(MEntity Entity)
 {
-    const FBlueprintStateComponent* const State = Entity.FindComponent<FBlueprintStateComponent>();
+    const FAnimationGraphStateComponent* const State = Entity.FindComponent<FAnimationGraphStateComponent>();
     TArray<FNamedValue> Values;
-    for (int32 Index = FBlueprintStateComponent::FirstValue; State != nullptr && Index < State->Values.Num(); ++Index)
+    for (int32 Index = FAnimationGraphStateComponent::FirstValue; State != nullptr && Index < State->Values.Num(); ++Index)
     {
         Values.Add(State->Values[Index]);
     }
@@ -158,22 +158,22 @@ TArray<FNamedValue> FAnimators::GetValues(MEntity Entity)
 
 TArray<FString> FAnimators::Explain(MEntity Entity)
 {
-    const FBlueprintStateComponent* const State = Entity.FindComponent<FBlueprintStateComponent>();
-    return State != nullptr && State->Program.IsValid() ? FBlueprintStates::Explain(*State, Entity) : TArray<FString>();
+    const FAnimationGraphStateComponent* const State = Entity.FindComponent<FAnimationGraphStateComponent>();
+    return State != nullptr && State->Program.IsValid() ? FAnimationGraphStates::Explain(*State, Entity) : TArray<FString>();
 }
 
 FAnimatorSave FAnimators::Save(MEntity Entity)
 {
-    const FBlueprintStateComponent* const State = Entity.FindComponent<FBlueprintStateComponent>();
-    return State != nullptr && State->Program.IsValid() ? FBlueprintStates::Save(*State) : FAnimatorSave();
+    const FAnimationGraphStateComponent* const State = Entity.FindComponent<FAnimationGraphStateComponent>();
+    return State != nullptr && State->Program.IsValid() ? FAnimationGraphStates::Save(*State) : FAnimatorSave();
 }
 
 bool FAnimators::Restore(MEntity Entity, const FAnimatorSave& Saved)
 {
-    FBlueprintStateComponent* const State = FBlueprintStates::FindOrMake(Entity);
+    FAnimationGraphStateComponent* const State = FAnimationGraphStates::FindOrMake(Entity);
     if (State != nullptr)
     {
-        FBlueprintStates::Restore(*State, Saved);
+        FAnimationGraphStates::Restore(*State, Saved);
     }
     return State != nullptr;
 }
@@ -266,18 +266,18 @@ bool FAnimators::ShowAt(MEntity Entity, float Seconds, MSession& Session, FSprit
     FVector2 Facing = Animator->Facing;
     float Speed = Animator->bPlaying ? Animator->Speed : 0.0f;
     TOptional<bool> Loops;
-    if (Animator->Blueprint.IsValid())
+    if (Animator->Graph.IsValid())
     {
-        // The blueprint as it is at its start says what plays
-        const TSharedPtr<const FAnimationProgram> Program = Session.GetSubsystem<MAnimationBlueprints>().Find(Animator->Blueprint, Entity.GetWorld()->GetComponentTypes());
+        // The graph as it is at its start says what plays
+        const TSharedPtr<const FAnimationProgram> Program = Session.GetSubsystem<MAnimationGraphs>().Find(Animator->Graph, Entity.GetWorld()->GetComponentTypes());
         SetId = Program.IsValid() && !SetId.IsValid() ? Program->Source.Set : SetId;
         const FAnimationSet* const Whole = Program.IsValid() ? Sets.FindSet(SetId) : nullptr;
         if (Whole == nullptr)
         {
             return false;
         }
-        FBlueprintStateComponent State;
-        FBlueprintStates::Begin(State, Program);
+        FAnimationGraphStateComponent State;
+        FAnimationGraphStates::Begin(State, Program);
         FAnimationNotifyRun Where;
         Where.Entity = Entity;
         TArray<FNotifyCall> Calls;

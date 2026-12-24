@@ -1,11 +1,11 @@
 #include "Library/FAnimationAssets.h"
 
+#include "AnimationGraphs/Data/FAnimationGraph.h"
 #include "AnimationSets/MAnimationSets.h"
 #include "Animators/Components/AnimatorComponents.h"
 #include "Animators/MAnimators.h"
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
-#include "Blueprints/Data/FAnimationBlueprint.h"
 #include "Components/Data/Components.h"
 #include "DataFiles/MDataLibrary.h"
 #include "EditorContext/MEditorContext.h"
@@ -28,18 +28,18 @@ TOptional<FPlacedEntity> FAnimationAssets::GetPlaced(MEditorContext& Editor, con
     return Character;
 }
 
-TOptional<FPlacedEntity> FAnimationAssets::GetPlacedBlueprint(MEditorContext& Editor, const FAssetEntry& Entry)
+TOptional<FPlacedEntity> FAnimationAssets::GetPlacedGraph(MEditorContext& Editor, const FAssetEntry& Entry)
 {
-    const FAnimationBlueprint* const Blueprint = Editor.GetApplication().GetSubsystem<MDataLibrary>().Find<FAnimationBlueprint>(Entry.Id);
-    if (Blueprint == nullptr)
+    const FAnimationGraph* const Graph = Editor.GetApplication().GetSubsystem<MDataLibrary>().Find<FAnimationGraph>(Entry.Id);
+    if (Graph == nullptr)
     {
         return {};
     }
 
     // One without a set is placed too, as its Animator can have the set
-    const FAnimationSet* const Set = Editor.GetApplication().GetSubsystem<MAnimationSets>().FindSet(Blueprint->Set);
+    const FAnimationSet* const Set = Editor.GetApplication().GetSubsystem<MAnimationSets>().FindSet(Graph->Set);
     FPlacedEntity Character = MakeCharacter(MAssetRegistry::GetDisplayName(Entry), Set != nullptr ? *Set : FAnimationSet());
-    Character.SetText("Animator.Blueprint", Entry.Id.ToString());
+    Character.SetText("Animator.Graph", Entry.Id.ToString());
     return Character;
 }
 
@@ -70,10 +70,10 @@ void FAnimationAssets::Describe(MEditorContext& Editor, const FAssetEntry& Entry
     }
 }
 
-void FAnimationAssets::DescribeBlueprint(MEditorContext& Editor, const FAssetEntry& Entry, FAssetThumbnailView& View)
+void FAnimationAssets::DescribeGraph(MEditorContext& Editor, const FAssetEntry& Entry, FAssetThumbnailView& View)
 {
-    const FAnimationBlueprint* const Blueprint = Editor.GetApplication().GetSubsystem<MDataLibrary>().Find<FAnimationBlueprint>(Entry.Id);
-    if (const FAnimationSet* const Set = Blueprint != nullptr ? Editor.GetApplication().GetSubsystem<MAnimationSets>().FindSet(Blueprint->Set) : nullptr)
+    const FAnimationGraph* const Graph = Editor.GetApplication().GetSubsystem<MDataLibrary>().Find<FAnimationGraph>(Entry.Id);
+    if (const FAnimationSet* const Set = Graph != nullptr ? Editor.GetApplication().GetSubsystem<MAnimationSets>().FindSet(Graph->Set) : nullptr)
     {
         DescribeSet(Editor, *Set, View);
     }

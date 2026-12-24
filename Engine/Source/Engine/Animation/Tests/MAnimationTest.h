@@ -1,5 +1,6 @@
 #pragma once
 
+#include "AnimationGraphs/MAnimationGraphs.h"
 #include "AnimationSets/AnimationNotifies.h"
 #include "AnimationSets/Data/FAnimationSet.h"
 #include "AnimationSets/MAnimationSets.h"
@@ -9,7 +10,6 @@
 #include "Assets/Library/FAssetFile.h"
 #include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetTypes.h"
-#include "Blueprints/MAnimationBlueprints.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "DataFiles/Library/FDataAssetTypes.h"
@@ -19,7 +19,7 @@
 #include "FileSystem/Library/FPath.h"
 #include "Flipbooks/Library/FFlipbooks.h"
 #include "Flipbooks/MFlipbookLibrary.h"
-#include "MBlueprintMaker.h"
+#include "MAnimationGraphMaker.h"
 #include "Modules/MKindRegistry.h"
 #include "World/FWorldAssetTypes.h"
 #include "World/MWorld.h"
@@ -72,7 +72,7 @@ public: // Functions
         Kinds.Register<FAnimationNode, FConduitNode>("Conduit");
         Kinds.Register<FCondition, FValueCondition>("Value");
         FDataAssetTypes::Register<FAnimationSet>(AssetTypes);
-        FDataAssetTypes::Register<FAnimationBlueprint>(AssetTypes);
+        FDataAssetTypes::Register<FAnimationGraph>(AssetTypes);
     }
 
     ~MAnimationTest()
@@ -102,10 +102,10 @@ public: // Functions
         return Save(Name, "AnimationSet", FDataFiles::Write(FReflection::GetStruct<FAnimationSet>(), &Set), Id);
     }
 
-    /** Writes Blueprint as a file */
-    FAssetId AddBlueprint(FStringView Name, const FAnimationBlueprint& Blueprint, FAssetId Id = FAssetId::New())
+    /** Writes Graph as a file */
+    FAssetId AddGraph(FStringView Name, const FAnimationGraph& Graph, FAssetId Id = FAssetId::New())
     {
-        return Save(Name, "AnimationBlueprint", FDataFiles::Write(FReflection::GetStruct<FAnimationBlueprint>(), &Blueprint), Id);
+        return Save(Name, "AnimationGraph", FDataFiles::Write(FReflection::GetStruct<FAnimationGraph>(), &Graph), Id);
     }
 
     /** A set with sequences whose frames take 0.1 s each: Idle (2) and Walk (4), which loop, and Attack (2), Hurt (2) and Land (1) */
@@ -120,14 +120,14 @@ public: // Functions
         return AddSet("Moves", Set);
     }
 
-    /** Opens the files, and makes a world with an entity that runs Blueprint, with what the maker wrote */
-    MEntity Begin(const MBlueprintMaker& Maker)
+    /** Opens the files, and makes a world with an entity that runs Graph, with what the maker wrote */
+    MEntity Begin(const MAnimationGraphMaker& Maker)
     {
-        FAnimationBlueprint Blueprint = Maker.Blueprint;
-        Blueprint.Set = AddMovesSet();
-        const FAssetId Id = AddBlueprint("Blueprint", Blueprint);
+        FAnimationGraph Graph = Maker.Graph;
+        Graph.Set = AddMovesSet();
+        const FAssetId Id = AddGraph("Graph", Graph);
         const MEntity Hero = Begin(FAssetId());
-        Hero.EditComponent<FAnimatorComponent>().Blueprint = Id;
+        Hero.EditComponent<FAnimatorComponent>().Graph = Id;
         return Hero;
     }
 
@@ -139,7 +139,7 @@ public: // Functions
         Session.AddSubsystem<MDataLibrary>(EFramePhase::BeforeRender);
         Session.AddSubsystem<MFlipbookLibrary>(EFramePhase::BeforeRender);
         Session.AddSubsystem<MAnimationSets>(EFramePhase::BeforeRender);
-        Session.AddSubsystem<MAnimationBlueprints>(EFramePhase::BeforeRender);
+        Session.AddSubsystem<MAnimationGraphs>(EFramePhase::BeforeRender);
         Session.Start();
         World = MWorld::Create(nullptr, EWorldType::Game, &Session);
         World->AddSubsystem<MAnimators>(ETickGroup::Late);

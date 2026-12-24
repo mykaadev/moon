@@ -18,43 +18,43 @@ public: // Functions
     /** Plays Sequence from its start, also when it plays already. False without an Animator */
     static bool Restart(MEntity Entity, FStringView Sequence, float Speed = 1.0f);
 
-    /** Gives the number Name of the blueprint of Entity's Animator the value Value. False when the blueprint has no such number */
+    /** Gives the number Name of the graph of Entity's Animator the value Value. False when the graph has no such number */
     static bool SetNumber(MEntity Entity, FStringView Name, float Value);
 
-    /** Turns the flag Name of the blueprint on or off. False when the blueprint has no such flag */
+    /** Turns the flag Name of the graph on or off. False when the graph has no such flag */
     static bool SetFlag(MEntity Entity, FStringView Name, bool bValue);
 
-    /** Gives the text Name of the blueprint the value Value. False when the blueprint has no such text */
+    /** Gives the text Name of the graph the value Value. False when the graph has no such text */
     static bool SetText(MEntity Entity, FStringView Name, FStringView Value);
 
-    /** Gives the direction Name of the blueprint the value Value, a way on the plane of the scene. False when the blueprint has no such direction */
+    /** Gives the direction Name of the graph the value Value, a way on the plane of the scene. False when the graph has no such direction */
     static bool SetDirection(MEntity Entity, FStringView Name, FVector2 Value);
 
-    /** Gives any value of the blueprint what Text says, such as "2.5" or "true". Fails when there is no such value, or for a text that it cannot be */
+    /** Gives any value of the graph what Text says, such as "2.5" or "true". Fails when there is no such value, or for a text that it cannot be */
     [[nodiscard]] static TResult<void> SetValue(MEntity Entity, FStringView Name, FStringView Text);
 
-    /** Turns the trigger Name of the blueprint on, until an arrow uses it or its time is over. False when the blueprint has no such trigger */
+    /** Turns the trigger Name of the graph on, until an arrow uses it or its time is over. False when the graph has no such trigger */
     static bool Fire(MEntity Entity, FStringView Name);
 
-    /** Makes the blueprint go to the state named State in the next step, whatever its arrows say. False when it has no such state */
+    /** Makes the graph go to the state named State in the next step, whatever its arrows say. False when it has no such state */
     static bool Go(MEntity Entity, FStringView State);
 
-    /** True while the blueprint is in the state named State, which can lie in another one */
+    /** True while the graph is in the state named State, which can lie in another one */
     [[nodiscard]] static bool IsIn(MEntity Entity, FStringView State);
 
-    /** The names of the states that the blueprint is in, from the outside in; empty without a blueprint */
+    /** The names of the states that the graph is in, from the outside in; empty without a graph */
     [[nodiscard]] static TArray<FString> GetStates(MEntity Entity);
 
-    /** The values of the blueprint as they are now; empty without one */
+    /** The values of the graph as they are now; empty without one */
     [[nodiscard]] static TArray<FNamedValue> GetValues(MEntity Entity);
 
-    /** Why the blueprint stays in its states: each arrow out of them, with what does not hold now */
+    /** Why the graph stays in its states: each arrow out of them, with what does not hold now */
     [[nodiscard]] static TArray<FString> Explain(MEntity Entity);
 
-    /** Where the blueprint of Entity's Animator is, for the save of a game */
+    /** Where the graph of Entity's Animator is, for the save of a game */
     [[nodiscard]] static struct FAnimatorSave Save(MEntity Entity);
 
-    /** Goes to where Saved is. False without a blueprint */
+    /** Goes to where Saved is. False without a graph */
     static bool Restore(MEntity Entity, const FAnimatorSave& Saved);
 
     /** Makes Entity's Animator look along Facing, a way on the plane of the scene. A zero way changes nothing */
@@ -76,6 +76,6 @@ public: // Functions
     static bool ShowAt(MEntity Entity, float Seconds, class MSession& Session, struct FSpriteComponent& Sprite);
 
 private: // Functions
-    /** The value Name of the blueprint of Entity's Animator, to change it, or null when there is none of the kind Kind */
+    /** The value Name of the graph of Entity's Animator, to change it, or null when there is none of the kind Kind */
     [[nodiscard]] static FNamedValue* FindValue(MEntity Entity, FStringView Name, EValueKind Kind);
 };

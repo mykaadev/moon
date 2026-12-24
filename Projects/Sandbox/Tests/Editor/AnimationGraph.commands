@@ -1,0 +1,329 @@
+# The window of an animation graph: sequences that become states, arrows with their rules, the values of the preview, and a direction.
+asset.create ScoutMoves --type=AnimationGraph --folder=Content/Trial
+asset.view Trial/ScoutMoves
+script.wait --frames=30
+asset.set Trial/ScoutMoves --path=Set --value=Characters/Scout
+asset.add Trial/ScoutMoves --path=Values --value={ Name = "Speed", From = "Body2D.Velocity" }
+asset.add Trial/ScoutMoves --path=Values --value={ Name = "Way", Kind = "Direction", From = "Body2D.Velocity" }
+asset.add Trial/ScoutMoves --path=Values --value={ Name = "Attack", Kind = "Trigger" }
+script.wait --frames=20
+script.mouse --panel=Asset.Trial/ScoutMoves --at=758,360 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=758,360 --do=double
+script.wait --frames=3
+script.wait --frames=20
+script.mouse --panel=Asset.Trial/ScoutMoves --at=54,506 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=54,506 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=400,342 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1110,360 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1110,360 --do=up
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=54,532 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=54,532 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=400,342 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1424,360 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1424,360 --do=up
+script.wait --frames=3
+script.wait --frames=6
+script.expect --asset=Trial/ScoutMoves --holds=Name = "Walk"
+script.expect --asset=Trial/ScoutMoves --holds=Sequence = "Walk"
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1023,373 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1023,373 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1100,373 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1200,373 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1200,373 --do=up
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1283,373 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1283,373 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1350,373 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1510,373 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1510,373 --do=up
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1895,240 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1895,240
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1874,376 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1874,376
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,286 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,286
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1873,326 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1873,326
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,309 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,309
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1867,374 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1867,374
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1800,332 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1800,332 --do=double
+script.wait --frames=3
+script.wait --frames=4
+script.type 5
+script.key Return
+script.wait --frames=10
+script.expect --asset=Trial/ScoutMoves --holds={ Type = "ValueCondition", Name = "Speed", Is = "More", With = "5" }
+# The way back
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1427,373 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1427,373 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1400,373 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1200,373 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1200,373 --do=up
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1895,240 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1895,240
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1874,376 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1874,376
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,286 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,286
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1873,326 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1873,326
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,309 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,309
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1874,446 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1874,446
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1800,332 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1800,332 --do=double
+script.wait --frames=3
+script.wait --frames=4
+script.type 5
+script.key Return
+script.wait --frames=10
+script.expect --asset=Trial/ScoutMoves --holds={ Type = "ValueCondition", Name = "Speed", Is = "AtMost", With = "5" }
+edit.undo
+script.wait --frames=10
+script.expect --asset=Trial/ScoutMoves --holds={ Type = "ValueCondition", Name = "Speed", Is = "AtMost", With = "5" } --missing
+edit.redo
+script.wait --frames=10
+# From any state, and back at the end
+script.mouse --panel=Asset.Trial/ScoutMoves --at=850,502 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=850,502 --do=right
+script.wait --frames=3
+script.wait --frames=6
+script.type any
+script.wait --frames=6
+script.key Return
+script.wait --frames=10
+script.mouse --panel=Asset.Trial/ScoutMoves --at=54,630 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=54,630 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=400,442 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1110,502 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1110,502 --do=up
+script.wait --frames=3
+script.wait --frames=10
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1023,515 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1023,515 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1100,515 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1200,515 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1200,515 --do=up
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1895,240 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1895,240
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1874,376 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1874,376
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,286 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,286
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1873,374 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1873,374
+script.wait --frames=3
+script.wait --frames=10
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1200,505 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1200,505 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1200,442 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1200,378 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1200,378 --do=up
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1755,263 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1755,263
+script.wait --frames=3
+script.wait --frames=10
+script.expect --asset=Trial/ScoutMoves --holds=bAtEnd = true
+# The values of the preview change nothing in the file
+script.mouse --panel=Asset.Trial/ScoutMoves --at=445,42 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=445,42
+script.wait --frames=3
+script.wait --frames=10
+script.mouse --panel=Asset.Trial/ScoutMoves --at=154,369 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=154,369 --do=double
+script.wait --frames=3
+script.wait --frames=4
+script.type 120
+script.key Return
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/ScoutMoves --at=75,409 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=75,409 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=75,422 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=75,428 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=75,428 --do=up
+script.wait --frames=3
+script.wait --frames=40
+script.expect --asset=Trial/ScoutMoves --holds=120 --missing
+# The direction, at the top
+script.mouse --panel=Asset.Trial/ScoutMoves --at=77,450 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=77,450
+script.wait --frames=3
+script.wait --frames=30
+script.mouse --panel=Asset.Trial/ScoutMoves --at=524,42 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=524,42
+script.wait --frames=3
+script.wait --frames=20
+script.mouse --panel=Asset.Trial/ScoutMoves --at=832,382 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=832,382 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=860,442 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=900,502 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=900,502 --do=up
+script.wait --frames=3
+script.wait --frames=6
+script.type set
+script.wait --frames=6
+script.key Return
+script.wait --frames=10
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1176,502 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1176,502 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1100,442 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1044,382 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1044,382 --do=up
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1070,523 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1070,523
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1112,564 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1112,564
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=700,622 --do=move
+script.wait --frames=3
+script.expect --asset=Trial/ScoutMoves --holds={ Type = "SetDirectionNode", Direction = "Way" }
+graph.check Trial/ScoutMoves
+# Dropped into a scene it is a character on the plane, with a sprite for each layer, also after a look at a 3D scene
+scene.new --discard
+property.set --entity=World Settings --path=SceneSettings.Plane --value=TopDown
+view.plane
+content.browse --asset=Trial/ScoutMoves
+script.wait --frames=40
+script.mouse --panel=Assets.ContentBrowser --at=223,60 --do=move
+script.wait --frames=2
+script.mouse --panel=Assets.ContentBrowser --at=223,60 --do=down
+script.wait --frames=2
+script.mouse --panel=Assets.ContentBrowser --at=300,50 --do=move
+script.wait --frames=2
+script.mouse --panel=Scene.Viewport --at=700,350 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=700,350 --do=up
+script.wait --frames=10
+script.expect --entity=ScoutMoves --path=Transform.Local.Location.Z --value=0.0
+script.expect --entity=Weapon --path=AnimationLayer.Layer --value="Weapon"
+# In play its values decide what it plays
+play.start
+script.wait --frames=10
+script.expect --entity=ScoutMoves --path=Sprite.Piece --value="Scout_Idle_Side_0" --within=3
+animation.set --entity=ScoutMoves --name=Speed --value=100
+animation.set --entity=ScoutMoves --name=Way --value=0, -1
+script.expect --entity=ScoutMoves --path=Sprite.Piece --value="Scout_Walk_Front_1" --within=3
+animation.set --entity=ScoutMoves --name=Speed --value=0
+script.expect --entity=ScoutMoves --path=Sprite.Piece --value="Scout_Idle_Front_0" --within=3
+play.stop

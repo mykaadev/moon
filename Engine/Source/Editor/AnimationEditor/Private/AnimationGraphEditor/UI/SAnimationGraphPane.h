@@ -1,0 +1,43 @@
+#pragma once
+
+#include "CoreMinimal.h"
+
+// Draws the panel beside an animation graph
+class SAnimationGraphPane final
+{
+public: // Functions
+    /** Draws InData for InEditor */
+    SAnimationGraphPane(struct FAnimationGraphPaneData& InData, class MEditorContext& InEditor);
+
+    /** Draws the panel, Size pixels big */
+    void Draw(FVector2 Size);
+
+private: // Functions
+    /** Draws whose picture it is, and the buttons that hold and restart the preview */
+    void DrawBar();
+
+    /** Draws the character with its states and its sequence, Size pixels big */
+    void DrawPicture(const struct FAnimationGraphStateComponent& State, const struct FAnimationSet* Set, FVector2 Size);
+
+    /** Draws the values of the graph, each with a field to change it */
+    void DrawValues(const FAnimationGraphStateComponent& State);
+
+    /** Draws the field of the value at Place, and changes it */
+    void DrawValue(const struct FNamedValue& Value, int32 Place);
+
+    /** Draws a pad on which the mouse turns Way */
+    [[nodiscard]] static bool DrawPad(FVector2& Way);
+
+    /** Draws the arrows out of the states that it is in, each with what it waits for. A click takes one */
+    void DrawWays(const FAnimationGraphStateComponent& State);
+
+    /** Draws the sequences of Set, which can be dragged onto the graph */
+    void DrawSequences(const FAnimationSet& Set, FStringView Playing);
+
+private: // Variables
+    /** What to draw */
+    FAnimationGraphPaneData& Data;
+
+    /** The editor */
+    MEditorContext& Editor;
+};

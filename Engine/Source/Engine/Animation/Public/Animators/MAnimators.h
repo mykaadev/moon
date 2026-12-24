@@ -32,8 +32,8 @@ private: // Functions
     /** Moves the sequence that Animator names on by DeltaTime. The set that it plays, or null for nothing to show */
     const FAnimationSet* StepSequence(MEntity Entity, const FAnimatorComponent& Animator, struct FAnimatorStateComponent& State, float DeltaTime);
 
-    /** Moves the blueprint of Animator on by DeltaTime. The set that it plays, or null for nothing to show */
-    const FAnimationSet* StepBlueprint(MEntity Entity, const FAnimatorComponent& Animator, FAnimatorStateComponent& State, float DeltaTime);
+    /** Moves the graph of Animator on by DeltaTime. The set that it plays, or null for nothing to show */
+    const FAnimationSet* StepGraph(MEntity Entity, const FAnimatorComponent& Animator, FAnimatorStateComponent& State, float DeltaTime);
 
     /** Turns State, which plays Sequence, to Facing */
     void Turn(FAnimatorStateComponent& State, const FAnimationSequence& Sequence, FVector2 Facing) const;

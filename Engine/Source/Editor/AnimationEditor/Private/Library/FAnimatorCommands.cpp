@@ -22,12 +22,12 @@ TArray<FCommandDesc> FAnimatorCommands::Make(MEditorContext& Editor)
         Desc.bBuiltIn = true;
         Desc.Run = [&Editor, Run](const MCommandArguments& Arguments) { return Run(Editor, Arguments); };
     };
-    Add("animation.show", "Show Animator", "Says what an Animator plays, the states and values of its blueprint, and why each arrow out of the state is not taken.", {}, &Show);
-    Add("animation.set", "Set Animator Value", "Gives a value of an Animator's blueprint a new value, or turns a trigger on with true.",
+    Add("animation.show", "Show Animator", "Says what an Animator plays, the states and values of its graph, and why each arrow out of the state is not taken.", {}, &Show);
+    Add("animation.set", "Set Animator Value", "Gives a value of an Animator's graph a new value, or turns a trigger on with true.",
         {FCommandInput::MakeRequired("name", "text", "The name of the value, such as Speed"), FCommandInput::MakeRequired("value", "text", "A number, true or false, a text, or a direction such as 1, 0")}, &Set);
-    Add("animation.go", "Go to Animation State", "Makes the blueprint of an Animator go to a state, whatever its arrows say.",
+    Add("animation.go", "Go to Animation State", "Makes the graph of an Animator go to a state, whatever its arrows say.",
         {FCommandInput::MakeRequired("state", "text", "The name of the state")}, &Go);
-    Add("animation.play", "Play Sequence", "Plays a sequence on an Animator without a blueprint, from its start.",
+    Add("animation.play", "Play Sequence", "Plays a sequence on an Animator without a graph, from its start.",
         {FCommandInput::MakeRequired("sequence", "text", "The name of a sequence of its set")}, &Play);
     return Commands;
 }
@@ -75,16 +75,16 @@ TResult<FCommandResult> FAnimatorCommands::Go(MEditorContext& Editor, const MCom
     const TResult<MEntity> Entity = FindEntity(Editor, Arguments);
     ENGINE_RETURN_IF_ERROR(Entity);
     const FString& State = Arguments.GetArgument("state");
-    return FAnimators::Go(*Entity, State) ? TResult<FCommandResult>(FCommandResult()) : MakeError("The Animator of '{}' has no blueprint with a state called {}.", Entity->GetName(), State);
+    return FAnimators::Go(*Entity, State) ? TResult<FCommandResult>(FCommandResult()) : MakeError("The Animator of '{}' has no graph with a state called {}.", Entity->GetName(), State);
 }
 
 TResult<FCommandResult> FAnimatorCommands::Play(MEditorContext& Editor, const MCommandArguments& Arguments)
 {
     const TResult<MEntity> Entity = FindEntity(Editor, Arguments);
     ENGINE_RETURN_IF_ERROR(Entity);
-    if (Entity->GetComponent<FAnimatorComponent>().Blueprint.IsValid())
+    if (Entity->GetComponent<FAnimatorComponent>().Graph.IsValid())
     {
-        return MakeError("A blueprint says what '{}' plays. animation.go changes its state.", Entity->GetName());
+        return MakeError("A graph says what '{}' plays. animation.go changes its state.", Entity->GetName());
     }
     (void)FAnimators::Restart(*Entity, Arguments.GetArgument("sequence"));
     return FCommandResult();

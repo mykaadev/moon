@@ -53,7 +53,7 @@ struct MSTRUCT(DisplayName("Notify")) FSequenceNotify final
 // One thing that a character can play, such as Walk
 struct MSTRUCT(DisplayName("Sequence")) FAnimationSequence final
 {
-    /** What blueprints and behaviors play it by */
+    /** What graphs and behaviors play it by */
     MPROPERTY(EditAnywhere)
     FString Name;
 

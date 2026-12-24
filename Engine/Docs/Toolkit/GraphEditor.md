@@ -48,7 +48,7 @@ Each type of value has its own color. Only pins of the same type can be linked.
 
 ### States with arrows
 
-In an [animation blueprint](AnimationBlueprints.md), the nodes are states and have no pins. Drag from the **edge** of a state to another one to draw an arrow, and drag its middle to move it. The text on an arrow says when it is taken. Click the arrow to change that on the right.
+In an [animation graph](AnimationGraphs.md), the nodes are states and have no pins. Drag from the **edge** of a state to another one to draw an arrow, and drag its middle to move it. The text on an arrow says when it is taken. Click the arrow to change that on the right.
 
 Double-click a node that has something in it, such as a state, to open it. The bar then shows the way back.
 
@@ -194,6 +194,6 @@ Everything that you do here is a command too, for scripts and for AI programs:
 
 ## Next
 
-- [Animation Blueprints](AnimationBlueprints.md): decide with a graph what a character plays
+- [Animation Graphs](AnimationGraphs.md): decide with a graph what a character plays
 - [Graphs](../Technical/Graphs.md): make a type of graph with your own nodes
 - [Editor](../Technical/Editor.md#add-a-command): add entries to the menus of a graph

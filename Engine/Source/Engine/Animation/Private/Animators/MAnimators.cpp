@@ -1,11 +1,11 @@
 #include "Animators/MAnimators.h"
 
+#include "AnimationGraphs/Library/FAnimationGraphStates.h"
+#include "AnimationGraphs/MAnimationRun.h"
 #include "AnimationSets/Library/FAnimationSets.h"
 #include "AnimationSets/MAnimationSets.h"
 #include "Animators/Components/AnimatorComponents.h"
 #include "Animators/Library/FSequencePlays.h"
-#include "Blueprints/Library/FBlueprintStates.h"
-#include "Blueprints/MAnimationRun.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "World/MWorld.h"
@@ -48,9 +48,9 @@ void MAnimators::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
 void MAnimators::Step(MEntity Entity, const FAnimatorComponent& Animator, float DeltaTime)
 {
     FAnimatorStateComponent& State = Entity.FindOrAddComponent<FAnimatorStateComponent>();
-    const FAnimationSet* const Set = Animator.Blueprint.IsValid() ? StepBlueprint(Entity, Animator, State, DeltaTime) : StepSequence(Entity, Animator, State, DeltaTime);
+    const FAnimationSet* const Set = Animator.Graph.IsValid() ? StepGraph(Entity, Animator, State, DeltaTime) : StepSequence(Entity, Animator, State, DeltaTime);
 
-    // A blueprint that played nothing yet stands in the first picture of its set
+    // A graph that played nothing yet stands in the first picture of its set
     const bool bNothing = Set != nullptr && State.Play.Sequence.IsEmpty() && !Set->Sequences.IsEmpty();
     const FAnimationSequence* const Sequence = Set == nullptr ? nullptr
         : bNothing                                            ? &Set->Sequences[0]
@@ -131,11 +131,11 @@ const FAnimationSet* MAnimators::StepSequence(MEntity Entity, const FAnimatorCom
     return Set;
 }
 
-const FAnimationSet* MAnimators::StepBlueprint(MEntity Entity, const FAnimatorComponent& Animator, FAnimatorStateComponent& State, float DeltaTime)
+const FAnimationSet* MAnimators::StepGraph(MEntity Entity, const FAnimatorComponent& Animator, FAnimatorStateComponent& State, float DeltaTime)
 {
-    FBlueprintStateComponent* const Blueprint = FBlueprintStates::FindOrMake(Entity);
-    const FAssetId SetId = Blueprint == nullptr || Animator.Set.IsValid() ? Animator.Set : Blueprint->Program->Source.Set;
-    const FAnimationSet* const Set = Blueprint != nullptr ? Sets->FindSet(SetId) : nullptr;
+    FAnimationGraphStateComponent* const Graph = FAnimationGraphStates::FindOrMake(Entity);
+    const FAssetId SetId = Graph == nullptr || Animator.Set.IsValid() ? Animator.Set : Graph->Program->Source.Set;
+    const FAnimationSet* const Set = Graph != nullptr ? Sets->FindSet(SetId) : nullptr;
     if (Set == nullptr)
     {
         return nullptr;
@@ -148,27 +148,27 @@ const FAnimationSet* MAnimators::StepBlueprint(MEntity Entity, const FAnimatorCo
         // The same sequences go on with the pictures of the new set
         if (const FAnimationSet* const Old = Sets->FindSet(State.Set))
         {
-            MAnimationRun(*Blueprint, *Old, *Sets, Where, State.Direction, Calls, Told).CloseNotifies();
+            MAnimationRun(*Graph, *Old, *Sets, Where, State.Direction, Calls, Told).CloseNotifies();
         }
         State.Set = SetId;
     }
-    if (Animator.bPlaying || Blueprint->Step == 0)
+    if (Animator.bPlaying || Graph->Step == 0)
     {
         const int32 FirstCall = Calls.Num();
-        FBlueprintStates::BeginStep(*Blueprint, Entity);
-        MAnimationRun(*Blueprint, *Set, *Sets, Where, State.Direction, Calls, Told).Step(DeltaTime * FMath::Max(Animator.Speed, 0.0f));
-        FBlueprintStates::EndStep(*Blueprint, DeltaTime, Calls, FirstCall);
+        FAnimationGraphStates::BeginStep(*Graph, Entity);
+        MAnimationRun(*Graph, *Set, *Sets, Where, State.Direction, Calls, Told).Step(DeltaTime * FMath::Max(Animator.Speed, 0.0f));
+        FAnimationGraphStates::EndStep(*Graph, DeltaTime, Calls, FirstCall);
     }
 
     // What it showed last stays while it gives nothing to show
-    if (const FAnimationMemory* const Shown = Blueprint->Shown.Play != IndexNone ? &Blueprint->Memories[Blueprint->Shown.Play] : nullptr; Shown != nullptr && Shown->bPlays)
+    if (const FAnimationMemory* const Shown = Graph->Shown.Play != IndexNone ? &Graph->Memories[Graph->Shown.Play] : nullptr; Shown != nullptr && Shown->bPlays)
     {
         State.Play = Shown->Play;
         State.Length = Shown->Length;
     }
     if (const FAnimationSequence* const Sequence = FAnimationSets::FindSequence(*Set, State.Play.Sequence))
     {
-        Turn(State, *Sequence, Blueprint->Shown.Facing.IsSet() ? *Blueprint->Shown.Facing : Animator.Facing);
+        Turn(State, *Sequence, Graph->Shown.Facing.IsSet() ? *Graph->Shown.Facing : Animator.Facing);
     }
     return Set;
 }

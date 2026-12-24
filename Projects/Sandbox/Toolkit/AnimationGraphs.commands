@@ -1,0 +1,338 @@
+# The pictures of the guide Engine/Docs/Toolkit/AnimationGraphs.md. Run it from the folder of Sandbox:
+# Binaries/Development/SandboxEditor -Offscreen -RunFile=Toolkit/AnimationGraphs.commands
+asset.create ScoutMoves --type=AnimationGraph --folder=Content/Trial
+asset.view Trial/ScoutMoves
+script.wait --frames=30
+asset.set Trial/ScoutMoves --path=Set --value=Characters/Scout
+asset.add Trial/ScoutMoves --path=Values --value={ Name = "Speed", From = "Body2D.Velocity" }
+asset.add Trial/ScoutMoves --path=Values --value={ Name = "Way", Kind = "Direction", From = "Body2D.Velocity" }
+asset.add Trial/ScoutMoves --path=Values --value={ Name = "Attack", Kind = "Trigger" }
+script.wait --frames=20
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimationGraphs-New.png --panel=window --area=1612,264,308,484
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/ScoutMoves --at=758,360 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=758,360 --do=double
+script.wait --frames=3
+script.wait --frames=20
+script.mouse --panel=Asset.Trial/ScoutMoves --at=54,506 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=54,506 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=400,342 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1110,360 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1110,360 --do=up
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=54,532 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=54,532 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=400,342 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1424,360 --do=move
+script.wait --frames=3
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimationGraphs-Drag.png --panel=window --area=8,400,1600,348
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1424,360 --do=up
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1023,373 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1023,373 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1100,373 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1200,373 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1200,373 --do=up
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1283,373 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1283,373 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1350,373 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1510,373 --do=move
+script.wait --frames=3
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimationGraphs-Arrow.png --panel=window --area=840,400,772,100
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1510,373 --do=up
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1895,240 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1895,240
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1874,376 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1874,376
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,286 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,286
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1873,326 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1873,326
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,309 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,309
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1867,374 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1867,374
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1800,332 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1800,332 --do=double
+script.wait --frames=3
+script.wait --frames=4
+script.type 5
+script.key Return
+script.wait --frames=10
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1427,373 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1427,373 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1400,373 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1200,373 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1200,373 --do=up
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1895,240 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1895,240
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1874,376 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1874,376
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,286 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,286
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1873,326 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1873,326
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,309 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,309
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1874,446 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1874,446
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1800,332 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1800,332 --do=double
+script.wait --frames=3
+script.wait --frames=4
+script.type 5
+script.key Return
+script.wait --frames=10
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimationGraphs-Rule.png --panel=window --area=840,264,1080,240
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/ScoutMoves --at=850,502 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=850,502 --do=right
+script.wait --frames=3
+script.wait --frames=6
+script.type any
+script.wait --frames=6
+script.key Return
+script.wait --frames=10
+script.mouse --panel=Asset.Trial/ScoutMoves --at=54,630 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=54,630 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=400,442 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1110,502 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1110,502 --do=up
+script.wait --frames=3
+script.wait --frames=10
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1023,515 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1023,515 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1100,515 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1200,515 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1200,515 --do=up
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1895,240 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1895,240
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1874,376 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1874,376
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,286 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1826,286
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1873,374 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1873,374
+script.wait --frames=3
+script.wait --frames=10
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1200,505 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1200,505 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1200,442 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1200,378 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1200,378 --do=up
+script.wait --frames=3
+script.wait --frames=6
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimationGraphs-Problem.png --panel=window --area=840,400,772,190
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1755,263 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1755,263
+script.wait --frames=3
+script.wait --frames=10
+script.mouse --panel=Asset.Trial/ScoutMoves --at=445,42 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=445,42
+script.wait --frames=3
+script.wait --frames=10
+script.mouse --panel=Asset.Trial/ScoutMoves --at=154,369 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=154,369 --do=double
+script.wait --frames=3
+script.wait --frames=4
+script.type 120
+script.key Return
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/ScoutMoves --at=75,409 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=75,409 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=75,422 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=75,428 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=75,428 --do=up
+script.wait --frames=3
+script.wait --frames=40
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimationGraphs-Preview.png --panel=window --area=8,90,250,660
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/ScoutMoves --at=77,450 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=77,450
+script.wait --frames=3
+script.wait --frames=30
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimationGraphs-AnyState.png --panel=window --area=540,320,800,220
+script.wait --frames=4
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimationGraphs-Window.png --panel=window --area=0,0,1920,752
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/ScoutMoves --at=524,42 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=524,42
+script.wait --frames=3
+script.wait --frames=20
+script.mouse --panel=Asset.Trial/ScoutMoves --at=832,382 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=832,382 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=860,442 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=900,502 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=900,502 --do=up
+script.wait --frames=3
+script.wait --frames=6
+script.type set
+script.wait --frames=6
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimationGraphs-AddDirection.png --panel=window --area=640,390,580,260
+script.wait --frames=4
+script.key Return
+script.wait --frames=10
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1176,502 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1176,502 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1100,442 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1044,382 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1044,382 --do=up
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1070,523 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1070,523
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1112,564 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1112,564
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=700,622 --do=move
+script.wait --frames=3
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimationGraphs-Direction.png --panel=window --area=640,390,600,230
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/ScoutMoves --at=445,42 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=445,42
+script.wait --frames=3
+scene.new --discard
+property.set --entity=World Settings --path=SceneSettings.Plane --value=TopDown
+view.plane
+entity.create --name=Scout
+component.add --entity=Scout --component=Sprite
+component.add --entity=Scout --component=Animator
+property.set --entity=Scout --path=Animator.Graph --value=Trial/ScoutMoves
+entity.select Scout
+script.wait --frames=6
+play.start
+script.wait --frames=10
+animation.set --entity=Scout --name=Speed --value=100
+animation.set --entity=Scout --name=Way --value=0, -1
+asset.view Trial/ScoutMoves --part=Walk
+script.wait --frames=20
+script.mouse --panel=Asset.Trial/ScoutMoves --at=700,620 --do=move
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimationGraphs-Live.png --panel=window --area=0,0,1440,752
+script.wait --frames=4
