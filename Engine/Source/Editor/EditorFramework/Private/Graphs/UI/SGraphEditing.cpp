@@ -129,6 +129,15 @@ FGraphEvent SGraph::ReadMouse(const SUICanvas& Canvas, const FGraphPicture& Pict
         {
             State.Chosen = {Event.Id};
         }
+
+        // The pin under the mouse, so that a menu can be about it too
+        int32 Box = IndexNone;
+        if (const int32 Pin = FGraphPictures::FindPinAt(Picture, State.DragEnd, Reach / State.View.Zoom, Box); Pin != IndexNone && Box == Node)
+        {
+            const FGraphPinView& Under = Picture.Nodes[Box].Pins[Pin];
+            (Under.bInput ? Event.To : Event.From) = Under.Node;
+            (Under.bInput ? Event.In : Event.Out) = Under.Name;
+        }
     }
     return Event;
 }

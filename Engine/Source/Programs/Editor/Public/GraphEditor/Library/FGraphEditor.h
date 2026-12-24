@@ -87,6 +87,9 @@ private: // Functions
     /** The menu of the part that was right-clicked */
     static void OpenPartMenu(FGraphEditorData& Data, class MEditor& Editor);
 
+    /** Adds the entries of other modules for Place, such as "Node", to the menu. Subject says what was clicked */
+    static void AddExtensions(FGraphEditorData& Data, class MEditor& Editor, FStringView Place, MCommandArguments Subject);
+
     /** Makes the picture and the problems of what shows now */
     static void MakePicture(FGraphEditorData& Data);
 

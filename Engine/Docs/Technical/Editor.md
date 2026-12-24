@@ -432,10 +432,11 @@ In the editor, the command `mygame.hello` is in the **Entity** menu. `Menus` can
 | `Viewport.Context` | Right-click in the viewport |
 | `ContentBrowser.Context` | Right-click an asset |
 | `Graph.Node`, `Graph.Canvas` | Right-click a box, or an empty place, in any graph |
+| `Graph.Link` | Right-click a line in the Graph Editor |
 | `Graph.References.Node`, `Graph.References.Canvas` | The same, only in the Reference Viewer. For another graph, use its kind |
 | `Details.Property` | Right-click a value in **Details** |
 
-A menu fills in the inputs of your command that it knows. The menu of an entity gives `entity`, and the menu of an asset gives `asset`. The menu of a box gives `kind`, `node` and, for the box of an asset, `asset`. A command that needs another input does not show in that menu.
+A menu fills in the inputs of your command that it knows. The menu of an entity gives `entity`, and the menu of an asset gives `asset`. The menu of a box gives `kind`, `node` and, for the box of an asset, `asset`. [Graphs](Graphs.md#add-to-the-menus) lists what the menus of the Graph Editor give. A command that needs another input does not show in that menu.
 
 To add items to the menu of a panel's tab, give the panel a `TabMenu`.
 

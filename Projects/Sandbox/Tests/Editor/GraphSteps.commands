@@ -56,6 +56,17 @@ script.wait --frames=3
 script.wait --frames=6
 script.expect --asset=Trial/DoorOpens --holds=Out = "Waited"
 script.expect --asset=Trial/DoorOpens --holds=To = "shake"
+# An entry of the project in the menu of a link puts a delay there, as one step of the undo history
+script.mouse --panel=Asset.Trial/DoorOpens --at=486,358 --do=right
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/DoorOpens --at=540,432
+script.wait --frames=3
+script.expect --asset=Trial/DoorOpens --holds=Id = "delay-4c1d0a01"
+script.expect --asset=Trial/DoorOpens --holds=From = "delay-4c1d0a01"
+edit.undo
+script.wait --frames=8
+script.expect --asset=Trial/DoorOpens --holds=delay-4c1d0a01 --missing
 # It waits longer than Compare asks for, so the door goes up
 play.start
 script.expect --entity=Door --path=Transform.Local.Location.Z --above=199 --within=20

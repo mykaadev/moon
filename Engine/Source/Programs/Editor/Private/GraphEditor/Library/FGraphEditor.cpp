@@ -244,9 +244,15 @@ void FGraphEditor::OpenAddMenu(FGraphEditorData& Data, MEditor& Editor, const FG
         Data.Menu.Add(FMenus::Action("Comment", EGraphEditorAction::Comment, false, true, "", "A titled box behind the nodes. Moving it moves what lies in it"));
     }
     Data.Menu.Add(FMenus::Action("Paste", EGraphEditorAction::Paste, false, true, "", "Adds the parts that were copied"));
-    const MCommandArguments Subject = MCommandArguments().SetArgument("kind", Data.Kind->Name.GetText()).SetArgument("graph", Data.Asset.ToString());
-    FMenus::AddExtensions(Data.Menu, Editor, "Graph.Canvas", Subject);
-    FMenus::AddExtensions(Data.Menu, Editor, FString::Format("Graph.{}.Canvas", Data.Kind->Name.GetText()), Subject);
+    AddExtensions(Data, Editor, "Canvas", MCommandArguments());
+}
+
+void FGraphEditor::AddExtensions(FGraphEditorData& Data, MEditor& Editor, FStringView Place, MCommandArguments Subject)
+{
+    const FStringView Kind = Data.Kind->Name.GetText();
+    Subject.SetArgument("kind", Kind).SetArgument("graph", Data.Asset.ToString()).SetArgument("at", WritePlace(Data.Pending.Place));
+    FMenus::AddExtensions(Data.Menu, Editor, FString::Format("Graph.{}", Place), Subject);
+    FMenus::AddExtensions(Data.Menu, Editor, FString::Format("Graph.{}.{}", Kind, Place), Subject);
 }
 
 void FGraphEditor::OpenPartMenu(FGraphEditorData& Data, MEditor& Editor)
@@ -267,6 +273,8 @@ void FGraphEditor::OpenPartMenu(FGraphEditorData& Data, MEditor& Editor)
     {
         AddAction("Straighten", EGraphEditorAction::Straighten, "", bChange && !Graph.GetLink(Link).Bends.IsEmpty());
         AddAction("Delete", EGraphEditorAction::Delete, "Del", bChange);
+        const FGraphLink& Ends = Graph.GetLink(Link);
+        AddExtensions(Data, Editor, "Link", MCommandArguments().SetArgument("link", Id).SetArgument("from", WritePin(Ends.From, Ends.Out)).SetArgument("to", WritePin(Ends.To, Ends.In)));
         return;
     }
     const FGraphNodeView* const Node = Data.Picture.Nodes.FindByPredicate([&Id](const FGraphNodeView& Each)
@@ -296,10 +304,13 @@ void FGraphEditor::OpenPartMenu(FGraphEditorData& Data, MEditor& Editor)
     {
         AddAction("Group", EGraphEditorAction::Group, "Ctrl G", bChange);
     }
-    const MCommandArguments Subject = MCommandArguments().SetArgument("kind", Data.Kind->Name.GetText())
-        .SetArgument("graph", Data.Asset.ToString()).SetArgument(Node != nullptr ? "node" : "comment", Id);
-    FMenus::AddExtensions(Data.Menu, Editor, "Graph.Node", Subject);
-    FMenus::AddExtensions(Data.Menu, Editor, FString::Format("Graph.{}.Node", Data.Kind->Name.GetText()), Subject);
+    MCommandArguments Subject = MCommandArguments().SetArgument(Node != nullptr ? "node" : "comment", Id);
+    const FGraphEvent& Event = Data.Pending;
+    if (!Event.From.IsEmpty() || !Event.To.IsEmpty())
+    {
+        Subject.SetArgument("pin", Event.From.IsEmpty() ? WritePin(Event.To, Event.In) : WritePin(Event.From, Event.Out));
+    }
+    AddExtensions(Data, Editor, "Node", MoveTemp(Subject));
 }
 
 TResult<FString> FGraphEditor::RunItem(FGraphEditorData& Data, MEditor& Editor, const FMenuItem& Item)

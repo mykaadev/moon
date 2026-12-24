@@ -213,6 +213,28 @@ graph.check HeroSkills
 
 `--id` names a node, so that later commands can use it. Without it, the node gets a new id, and the command prints it.
 
+## Add to the menus
+
+A command of your project can stand in the menus of the Graph Editor. Give it the name of a menu in `Menus`, and the inputs that it needs. [Editor](Editor.md#add-a-command) shows how to make a command.
+
+| Menu | Opens on | Gives |
+| --- | --- | --- |
+| `Graph.Node` | A node, a group or a comment | `node` or `comment`, and `pin` when the mouse is on a pin, such as `wait.Exit` |
+| `Graph.Link` | A line | `link`, `from` and `to`. The last two are pins, such as `wait.Exit` |
+| `Graph.Canvas` | An empty place, and the button **Add Node** | |
+
+Each menu also gives `graph`, `kind` and `at`, the place of the mouse. A command with a required input that a menu does not give does not show there. So a command that needs `pin` shows only on pins.
+
+To show your command in one kind of graph only, write the name of the graph's struct without the `F` in the middle:
+
+```cpp
+FCommandDesc Delay("mygame.add-delay", "Add Delay");
+Delay.Inputs = {FCommandInput::MakeRequired("graph", "asset", "The graph"), FCommandInput::MakeRequired("link", "link id", "The link")};
+Delay.Menus = {"Graph.SandboxSteps.Link"};
+```
+
+In `Run`, change the graph with [the commands above](#change-a-graph-with-commands), inside one `MScopedTransaction`. Then one undo takes back all of it. `sandbox.add-delay` in `Projects/Sandbox/Source/Sandbox/Private/Commands/FSandboxCommands.cpp` does this.
+
 ## The file
 
 The file of a graph is text. Each node, link, comment and group is a part of its own, so version control can merge the changes of two people:

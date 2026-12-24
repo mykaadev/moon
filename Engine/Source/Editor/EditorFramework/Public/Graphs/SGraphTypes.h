@@ -25,7 +25,7 @@ enum class EGraphEvent : uint8
     Move,        // Moved the parts Ids by Place
     Bend,        // Gave the link Id the points Bends
     Resize,      // Gave the comment Id the size Place
-    Menu,        // Right-clicked the part Id, or the canvas for an empty Id, at Place
+    Menu,        // Right-clicked the part Id, or the canvas for an empty Id, at Place. From or To say which pin was under the mouse
 };
 
 // What a person did in a graph in this frame
