@@ -1,0 +1,85 @@
+# The Animation Set window: notifies and boxes that the mouse moves, sequences and pictures, and a set with a base.
+asset.duplicate --asset=Characters/Scout --folder=Content/Trial
+asset.duplicate --asset=Characters/ScoutAxe --folder=Content/Trial
+asset.view Trial/Scout --part=Attack
+script.wait --frames=30
+script.key Space
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/Scout --at=800,583
+script.wait --frames=4
+
+# The end of the range goes one frame on, and the start one back
+script.mouse --panel=Asset.Trial/Scout --at=1138,607 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/Scout --at=1372,607 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/Scout --at=1372,607 --do=up
+script.wait --frames=20
+script.expect --asset=Trial/Scout --holds=Length = 0.1667 --missing
+edit.undo
+script.wait --frames=10
+script.expect --asset=Trial/Scout --holds=Length = 0.1667
+
+# The sound goes one frame on
+script.mouse --panel=Asset.Trial/Scout --at=676,631 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/Scout --at=908,631 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/Scout --at=908,631 --do=up
+script.wait --frames=20
+script.expect --asset=Trial/Scout --holds=Start = 0.25
+edit.undo
+script.wait --frames=10
+script.expect --asset=Trial/Scout --holds=Start = 0.25 --missing
+
+# The box of the range: its corner makes it larger, and its middle moves it
+script.mouse --panel=Asset.Trial/Scout --at=1000,607
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/Scout --at=1031,267 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/Scout --at=1060,290 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/Scout --at=1060,290 --do=up
+script.wait --frames=20
+script.expect --asset=Trial/Scout --holds=Size = [90.0, 80.0] --missing
+edit.undo
+script.wait --frames=10
+script.expect --asset=Trial/Scout --holds=Size = [90.0, 80.0]
+script.mouse --panel=Asset.Trial/Scout --at=980,240 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/Scout --at=1010,230 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/Scout --at=1010,230 --do=up
+script.wait --frames=20
+script.expect --asset=Trial/Scout --holds=Middle = [64.0, 70.0] --missing
+script.expect --asset=Trial/Scout --holds=Size = [90.0, 80.0]
+edit.undo
+script.wait --frames=10
+script.expect --asset=Trial/Scout --holds=Middle = [64.0, 70.0]
+
+# A copy and its removal
+script.key Ctrl D
+script.wait --frames=10
+script.expect --asset=Trial/Scout --holds=Track = 2
+script.key Del
+script.wait --frames=10
+script.expect --asset=Trial/Scout --holds=Track = 2 --missing
+
+# A new sequence, and undo
+script.mouse --panel=Asset.Trial/Scout --at=180,48
+script.wait --frames=10
+script.expect --asset=Trial/Scout --holds=Name = "New Sequence"
+edit.undo
+script.wait --frames=10
+script.expect --asset=Trial/Scout --holds=Name = "New Sequence" --missing
+
+# A notify of the base becomes one of this set when it changes here
+asset.view Trial/ScoutAxe --part=Walk
+script.wait --frames=20
+script.expect --asset=Trial/ScoutAxe --holds=NameNotify --missing
+script.mouse --panel=Asset.Trial/ScoutAxe --at=1082,607
+script.wait --frames=6
+script.key Del
+script.wait --frames=10
+script.expect --asset=Trial/ScoutAxe --holds=NameNotify
+script.expect --asset=Trial/Scout --holds=Name = "Footstep"

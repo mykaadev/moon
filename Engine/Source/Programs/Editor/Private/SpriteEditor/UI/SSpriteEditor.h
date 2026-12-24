@@ -37,6 +37,9 @@ private:
     /** Draws the table of the pieces with what can be made of the chosen ones */
     void DrawTable(FVector2 Size);
 
+    /** Draws a button for each thing that modules make of a whole sheet, such as animations */
+    void DrawSheetButtons();
+
     /** Draws the menu of a piece and runs the keys */
     void RunActions();
 

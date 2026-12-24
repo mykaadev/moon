@@ -30,8 +30,12 @@ struct FEditorMenus final
     /** The menu of a right-click in the viewport */
     static constexpr FName ViewportContext = FName("Viewport.Context");
 
-    /** The menu of an asset right-clicked in the Content Browser */
+    /** The menu of an asset right-clicked in the Content Browser. With a type after it, such as
+     * "ContentBrowser.Context.Texture", only that of the assets of the type */
     static constexpr FName ContentBrowserContext = FName("ContentBrowser.Context");
+
+    /** What can be made of all pieces of a texture, beside its pieces in the sprite editor */
+    static constexpr FName SpriteSheet = FName("SpriteEditor.Sheet");
 
     /** The drag type that carries an asset's id */
     static constexpr FName AssetDrag = FName("Asset");

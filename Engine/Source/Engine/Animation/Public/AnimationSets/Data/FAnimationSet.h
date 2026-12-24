@@ -9,11 +9,11 @@
 struct MSTRUCT(DisplayName("Picture")) FSequencePicture final
 {
     /** The layer; empty for the first one */
-    MPROPERTY(EditAnywhere, Options("AnimationLayers"))
+    MPROPERTY()
     FString Layer;
 
     /** The direction, counted from 0 */
-    MPROPERTY(EditAnywhere, ClampMin(0))
+    MPROPERTY(ClampMin(0))
     int32 Direction = 0;
 
     MPROPERTY(EditAnywhere, AssetType(FWorldAssetTypes::Flipbook))
@@ -35,7 +35,7 @@ struct MSTRUCT(DisplayName("Picture")) FSequencePicture final
 struct MSTRUCT(DisplayName("Notify")) FSequenceNotify final
 {
     /** The row of the timeline that it is on, only for people */
-    MPROPERTY(EditAnywhere, ClampMin(0))
+    MPROPERTY(ClampMin(0))
     int32 Track = 0;
 
     MPROPERTY(EditAnywhere, ClampMin(0), Units("s"))

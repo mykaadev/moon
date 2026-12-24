@@ -91,7 +91,7 @@ To let the same frames face the other way, turn on **Mirror**:
 Hero.EditComponent<FSpriteComponent>().bMirror = Velocity.X < 0.0f;
 ```
 
-To change the frames, their order and how long each one shows, refer to [Flipbook Editor](../Toolkit/FlipbookEditor.md).
+To change the frames, their order and how long each one shows, refer to [Flipbook Editor](../Toolkit/FlipbookEditor.md). To give a character several animations, refer to [Animation Sets](../Toolkit/AnimationSets.md).
 
 ### Hear when a frame starts
 

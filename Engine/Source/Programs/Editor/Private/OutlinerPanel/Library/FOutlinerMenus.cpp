@@ -83,7 +83,7 @@ TArray<FMenuItem> FOutliner::BuildEntityMenu(FOutlinerData& Data, MEditor& Edito
     if (!bMany)
     {
         FMenus::AddEditPrefab(Items, Editor, Entity);
-        Items.Add(FMenus::BrowseToAsset(Editor, FAssetPlacement::FindAssetOf(Entity)));
+        Items.Add(FMenus::BrowseToAsset(Editor, FAssetPlacement::FindAssetOf(Editor.GetApplication(), Entity)));
     }
     Items.Add(FMenus::Command(Editor, "view.focus"));
 

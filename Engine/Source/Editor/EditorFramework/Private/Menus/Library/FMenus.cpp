@@ -206,7 +206,7 @@ void FMenus::AddExtensions(TArray<FMenuItem>& Items, MEditorContext& Editor, FSt
             bFirst = false;
         }
         FMenuItem Item = Command(Editor, Desc->Id, Arguments);
-        Item.Badge = "plugin";
+        Item.Badge = Desc->bBuiltIn ? "" : "plugin";
         Items.Add(MoveTemp(Item));
     }
 }

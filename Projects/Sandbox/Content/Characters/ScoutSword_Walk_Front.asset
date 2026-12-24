@@ -1,0 +1,31 @@
+[Asset]
+Id = "545fcbb9-6178-5784-ae9b-9990d05f44f6"
+Type = "Flipbook"
+#~ data
+[Flipbook]
+Texture = "1bf335fa-12cd-5d3a-ba92-b203df7b4be6"
+FramesPerSecond = 12.0
+
+[[Flipbook.Frames]]
+Piece = "ScoutSword_Walk_Front_0"
+
+[[Flipbook.Frames]]
+Piece = "ScoutSword_Walk_Front_1"
+
+[[Flipbook.Frames]]
+Piece = "ScoutSword_Walk_Front_2"
+
+[[Flipbook.Frames]]
+Piece = "ScoutSword_Walk_Front_3"
+
+[[Flipbook.Frames]]
+Piece = "ScoutSword_Walk_Front_4"
+
+[[Flipbook.Frames]]
+Piece = "ScoutSword_Walk_Front_5"
+
+[[Flipbook.Frames]]
+Piece = "ScoutSword_Walk_Front_6"
+
+[[Flipbook.Frames]]
+Piece = "ScoutSword_Walk_Front_7"

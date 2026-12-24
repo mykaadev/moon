@@ -27,7 +27,7 @@ public: // Functions
     [[nodiscard]] static const struct FAssetEntry* FindDragged(class MEditor& Editor, FStringView Payload);
 
     /** The asset Entity shows with Show in Content Browser, or the reason when there is none */
-    [[nodiscard]] static TResult<FAssetId> FindAssetOf(MEntity Entity);
+    [[nodiscard]] static TResult<FAssetId> FindAssetOf(class MApplication& Application, MEntity Entity);
 
     /** The root of the prefab open in the editor, which placed things go under */
     [[nodiscard]] static MEntity FindPrefabRoot(class MEditor& Editor);
@@ -42,14 +42,17 @@ private: // Functions
     /** The sprite of the piece Name of the texture Entry, or of all of it without one */
     [[nodiscard]] static FPlacedEntity MakeSprite(class MEditor& Editor, const struct FAssetEntry& Entry, FStringView Name);
 
+    /** Turns a sprite so that its picture stands in the scene as it does in its file */
+    static void SetUpright(class MEditor& Editor, FPlacedEntity& Placed);
+
     /** Gives Entity the components and the children of Placed, outside undo */
     static void Fill(MEntity Entity, const FPlacedEntity& Placed, const class MComponentRegistry& Types);
 
     /** Places Placed at Location under Parent, as one undo step while the game does not play */
     static void PlaceEntity(class MEditor& Editor, const FPlacedEntity& Placed, const FVector& Location, MEntity Parent);
 
-    /** Runs the commands that create Placed at Location under the entity with the reference Parent, which may be empty */
-    static void Create(class MEditor& Editor, const FPlacedEntity& Placed, const FVector& Location, FStringView Parent);
+    /** Runs the commands that create Placed at Location under the entity with the reference Parent, which may be empty; the entity, or one that is not valid */
+    static MEntity Create(class MEditor& Editor, const FPlacedEntity& Placed, const FVector& Location, FStringView Parent);
 
     /** Location in the world as the place under Parent */
     [[nodiscard]] static FVector ToLocal(const FVector& Location, MEntity Parent);

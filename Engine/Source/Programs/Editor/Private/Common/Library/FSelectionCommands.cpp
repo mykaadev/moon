@@ -158,12 +158,12 @@ TResult<FCommandResult> FSelectionCommands::SelectSame(MEditor& Editor, const MC
         return MakeError("--by must be type or asset.");
     }
     const bool bAsset = By == "asset";
-    const TResult<FAssetId> Asset = bAsset ? FAssetPlacement::FindAssetOf(Selected) : TResult<FAssetId>(FAssetId());
+    const TResult<FAssetId> Asset = bAsset ? FAssetPlacement::FindAssetOf(Editor.GetApplication(), Selected) : TResult<FAssetId>(FAssetId());
     ENGINE_RETURN_IF_ERROR(Asset);
     TArray<MEntity> Found;
     for (const MEntity Entity : GetAll(Editor))
     {
-        const TResult<FAssetId> Theirs = bAsset ? FAssetPlacement::FindAssetOf(Entity) : TResult<FAssetId>(FAssetId());
+        const TResult<FAssetId> Theirs = bAsset ? FAssetPlacement::FindAssetOf(Editor.GetApplication(), Entity) : TResult<FAssetId>(FAssetId());
         const bool bSame = bAsset ? Theirs.IsOk() && *Theirs == *Asset : FEntityIcons::GetType(Entity) == FEntityIcons::GetType(Selected);
         if (bSame && Entity != Selected)
         {

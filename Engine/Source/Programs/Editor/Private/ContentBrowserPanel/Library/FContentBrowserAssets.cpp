@@ -114,7 +114,9 @@ TArray<FMenuItem> FContentBrowser::BuildAssetMenu(const FContentBrowserData& Dat
     if (Entry != nullptr && bOne)
     {
         Items.Add(FMenus::Command(Editor, "asset.references", MCommandArguments().SetArgument("asset", Entry->Id.ToString())));
-        FMenus::AddExtensions(Items, Editor, FEditorMenus::ContentBrowserContext.GetText(), MCommandArguments().SetArgument("asset", Entry->Id.ToString()));
+        const MCommandArguments OnAsset = MCommandArguments().SetArgument("asset", Entry->Id.ToString());
+        FMenus::AddExtensions(Items, Editor, FString::Format("{}.{}", FEditorMenus::ContentBrowserContext.GetText(), Entry->Type.GetText()), OnAsset);
+        FMenus::AddExtensions(Items, Editor, FEditorMenus::ContentBrowserContext.GetText(), OnAsset);
     }
     Items.Add(FMenus::Separator());
     Add("Delete", EContentAction::Delete, bChanges, Explain("Goes to Saved/Deleted; asks first when references would break"));

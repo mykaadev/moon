@@ -126,6 +126,11 @@ bool FAnimators::ShowAt(MEntity Entity, float Seconds, MAnimationSets& Sets, FSp
     const float Rounds = Length > 0.0f && Animator->bPlaying ? Seconds * Animator->Speed / Length : 0.0f;
     const float Share = Sequence->bLoop ? Rounds - FMath::Floor(Rounds) : FMath::Clamp(Rounds, 0.0f, 1.0f);
     const int32 Direction = FAnimationSets::FindDirection(*Sequence, Animator->Facing, 0);
-    (void)MAnimators::ShowLayer(*Animator, *Set, *Sequence, Layer != nullptr ? FStringView(Layer->Layer) : FStringView(), Direction, Share, Sets, Sprite);
+    const FSequencePicture* const Picture = MAnimators::ShowLayer(*Animator, *Set, *Sequence, Layer != nullptr ? FStringView(Layer->Layer) : FStringView(), Direction, Share, Sets, Sprite);
+
+    // A layer lies over those before it, counted from the sprite of the Animator
+    const FSpriteComponent* const Root = Layer != nullptr ? Entity.GetParent().FindComponent<FSpriteComponent>() : nullptr;
+    const int32 Place = Layer != nullptr ? Set->Layers.IndexOfByPredicate([Layer](const FString& Name) { return Name == Layer->Layer; }) : 0;
+    Sprite.DrawOrder = (Root != nullptr ? Root->DrawOrder : Sprite.DrawOrder) + FMath::Max(Place, 0) + (Picture != nullptr ? Picture->Order : 0);
     return true;
 }

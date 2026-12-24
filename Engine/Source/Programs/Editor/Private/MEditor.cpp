@@ -6,6 +6,7 @@
 #include "Autosave/MAutosaveTool.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "Common/Library/FDebugToggles.h"
+#include "Common/Library/FEditorFields.h"
 #include "Components/Data/Components.h"
 #include "Console/MConsole.h"
 #include "Debug/MDebugDraw.h"
@@ -19,6 +20,7 @@
 #include "Panels/MEditorTool.h"
 #include "Prefabs/MPrefabLibrary.h"
 #include "ProjectBuild/MProjectBuildTask.h"
+#include "Properties/PropertiesTypes.h"
 #include "Restart/Data/FEditorSession.h"
 #include "Restart/Library/FEditorSessions.h"
 #include "SceneDialogs/Library/FSceneDialogs.h"
@@ -605,4 +607,9 @@ bool MEditor::IsUnattended() const
 {
     const TOptional<EChangeSource> Source = Commands->GetRunningSource();
     return FEditorScripts::IsRunning(*this) || (Source.IsSet() && (Source.GetValue() == EChangeSource::Tool || Source.GetValue() == EChangeSource::Assistant));
+}
+
+FPropertyGridContext MEditor::MakeGridContext()
+{
+    return FEditorFields::MakeContext(*this);
 }

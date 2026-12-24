@@ -23,6 +23,7 @@
 #include "Sprites/MSpriteSheets.h"
 #include "Thumbnails/Library/FAssetThumbnails.h"
 #include "Transactions/MScopedTransaction.h"
+#include "World/FScenePlane.h"
 #include "World/FWorldAssetTypes.h"
 #include "World/MWorld.h"
 
@@ -55,8 +56,9 @@ bool FAssetPlacement::Place(MEditor& Editor, const FAssetEntry& Entry, const FVe
     // In a prefab, under its root, where it was put: a prefab keeps one root
     const MEntity Parent = FindPrefabRoot(Editor);
     const FVector Local = ToLocal(Location, Parent);
-    if (const TOptional<FPlacedEntity> Placed = FindPlaced(Editor, Entry); Placed.IsSet())
+    if (TOptional<FPlacedEntity> Placed = FindPlaced(Editor, Entry); Placed.IsSet())
     {
+        SetUpright(Editor, *Placed);
         PlaceEntity(Editor, *Placed, GetRestingPoint(Editor, Entry, Local), Parent);
         return true;
     }
@@ -77,7 +79,9 @@ bool FAssetPlacement::Place(MEditor& Editor, const FAssetEntry& Entry, const FVe
 void FAssetPlacement::PlacePiece(MEditor& Editor, const FAssetEntry& Entry, FStringView Name, const FVector& Location)
 {
     const MEntity Parent = FindPrefabRoot(Editor);
-    PlaceEntity(Editor, MakeSprite(Editor, Entry, Name), ToLocal(Location, Parent), Parent);
+    FPlacedEntity Sprite = MakeSprite(Editor, Entry, Name);
+    SetUpright(Editor, Sprite);
+    PlaceEntity(Editor, Sprite, ToLocal(Location, Parent), Parent);
 }
 
 FVector FAssetPlacement::ToLocal(const FVector& Location, MEntity Parent)
@@ -125,8 +129,9 @@ MEntity FAssetPlacement::FindPrefabRoot(MEditor& Editor)
 
 MEntity FAssetPlacement::BuildPreview(MEditor& Editor, const FAssetEntry& Entry, MWorld& World)
 {
-    if (const TOptional<FPlacedEntity> Placed = FindPlaced(Editor, Entry); Placed.IsSet())
+    if (TOptional<FPlacedEntity> Placed = FindPlaced(Editor, Entry); Placed.IsSet())
     {
+        SetUpright(Editor, *Placed);
         if (Entry.Type == FAssetsAssetTypes::Mesh)
         {
             Editor.GetApplication().GetSubsystem<MRenderAssets>().RequestMesh(Entry.Id);
@@ -203,6 +208,17 @@ FPlacedEntity FAssetPlacement::MakeSprite(MEditor& Editor, const FAssetEntry& En
     return Sprite;
 }
 
+void FAssetPlacement::SetUpright(MEditor& Editor, FPlacedEntity& Placed)
+{
+    // The width of a picture goes along the way that its entity looks, which is up in a top-down scene. In a prefab the root decides
+    const FQuat Upright = FScenePlane::Of(Editor.GetShownWorld()).FromPlaneAngle(0.0f);
+    if (!Placed.Components.Contains("Sprite") || Upright.Equals(FQuat::Identity()) || FindPrefabRoot(Editor).IsValid())
+    {
+        return;
+    }
+    Placed.SetValue("Transform.Local.Rotation", FString::Format("[{}, {}, {}, {}]", Upright.X, Upright.Y, Upright.Z, Upright.W));
+}
+
 void FAssetPlacement::Fill(MEntity Entity, const FPlacedEntity& Placed, const MComponentRegistry& Types)
 {
     for (const FString& Component : Placed.Components)
@@ -247,10 +263,14 @@ void FAssetPlacement::PlaceEntity(MEditor& Editor, const FPlacedEntity& Placed, 
         return;
     }
     const MScopedTransaction Transaction(Editor.GetTransactions(), FString::Format("Place {}", Placed.Name), EChangeSource::Editor);
-    Create(Editor, Placed, Location, Parent.IsValid() ? FWorldCommands::GetReference(Parent) : FString());
+    if (const MEntity Entity = Create(Editor, Placed, Location, Parent.IsValid() ? FWorldCommands::GetReference(Parent) : FString()); Entity.IsValid())
+    {
+        // Not the last of its parts, which was made after it
+        Editor.Select(Entity);
+    }
 }
 
-void FAssetPlacement::Create(MEditor& Editor, const FPlacedEntity& Placed, const FVector& Location, FStringView Parent)
+MEntity FAssetPlacement::Create(MEditor& Editor, const FPlacedEntity& Placed, const FVector& Location, FStringView Parent)
 {
     MCommandArguments Arguments;
     Arguments.SetArgument("name", Placed.Name).SetArgument("location", FString::Format("[{}, {}, {}]", Location.X, Location.Y, Location.Z));
@@ -261,9 +281,10 @@ void FAssetPlacement::Create(MEditor& Editor, const FPlacedEntity& Placed, const
     const TOptional<FCommandResult> Created = Editor.RunCommand("entity.create", Arguments);
     if (!Created.IsSet())
     {
-        return;
+        return {};
     }
-    const FString Reference = FWorldCommands::GetReference(FWorldCommands::GetResultEntity(Editor.GetTransactions().GetWorld(), *Created));
+    const MEntity Entity = FWorldCommands::GetResultEntity(Editor.GetTransactions().GetWorld(), *Created);
+    const FString Reference = FWorldCommands::GetReference(Entity);
     for (const FString& Component : Placed.Components)
     {
         (void)Editor.RunCommand("component.add", MCommandArguments().SetArgument("entity", Reference).SetArgument("component", Component));
@@ -274,11 +295,12 @@ void FAssetPlacement::Create(MEditor& Editor, const FPlacedEntity& Placed, const
     }
     for (const FPlacedEntity& Child : Placed.Children)
     {
-        Create(Editor, Child, FVector(), Reference);
+        (void)Create(Editor, Child, FVector(), Reference);
     }
+    return Entity;
 }
 
-TResult<FAssetId> FAssetPlacement::FindAssetOf(MEntity Entity)
+TResult<FAssetId> FAssetPlacement::FindAssetOf(MApplication& Application, MEntity Entity)
 {
     if (!Entity.IsValid())
     {
@@ -288,17 +310,34 @@ TResult<FAssetId> FAssetPlacement::FindAssetOf(MEntity Entity)
     {
         return Link->Prefab;
     }
+
+    // What a module places as an entity, such as an animation set, says more than the picture that it shows now
+    const MAssetEditors& Editors = Application.GetRegistries().GetRegistry<MAssetEditors>();
+    for (const FComponentPart& Part : Application.GetComponentTypes().GetParts(Entity))
+    {
+        for (const FPropertyInfo& Property : Part.Type->Struct->Properties)
+        {
+            const FAssetEditorDesc* const Desc = Property.Type == EPropertyType::AssetId && !Property.AssetType.IsEmpty() ? Editors.FindDesc(FName::FromRuntime(Property.AssetType)) : nullptr;
+            if (Desc != nullptr && Desc->GetPlaced)
+            {
+                if (const FAssetId Asset = *static_cast<const FAssetId*>(Property.GetAddress(Part.Object)); Asset.IsValid())
+                {
+                    return Asset;
+                }
+            }
+        }
+    }
     if (const FStaticMeshComponent* const Mesh = Entity.FindComponent<FStaticMeshComponent>())
     {
         return Mesh->Mesh;
     }
-    if (const FSpriteComponent* const Sprite = Entity.FindComponent<FSpriteComponent>())
-    {
-        return Sprite->Texture;
-    }
     if (const FFlipbookComponent* const Flipbook = Entity.FindComponent<FFlipbookComponent>())
     {
         return Flipbook->Flipbook;
+    }
+    if (const FSpriteComponent* const Sprite = Entity.FindComponent<FSpriteComponent>())
+    {
+        return Sprite->Texture;
     }
     return MakeError("{} has no asset.", Entity.GetName());
 }

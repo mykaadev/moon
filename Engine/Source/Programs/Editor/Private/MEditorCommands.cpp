@@ -450,7 +450,7 @@ TResult<FAssetId> MEditor::FindBrowseTarget() const
         }
         return Active.GetAssetId();
     }
-    return FAssetPlacement::FindAssetOf(GetSelection());
+    return FAssetPlacement::FindAssetOf(GetApplication(), GetSelection());
 }
 
 void MEditor::RegisterAssetCommands()

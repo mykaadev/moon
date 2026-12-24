@@ -1,8 +1,11 @@
 #include "SpriteEditor/UI/SSpriteEditor.h"
 
-#include "Common/UI/SPictures.h"
+#include "Commands/MCommandArguments.h"
 #include "MEditor.h"
+#include "Menus/FEditorMenus.h"
+#include "Menus/Library/FMenus.h"
 #include "Menus/UI/SMenuList.h"
+#include "Pictures/UI/SPictures.h"
 #include "Properties/PropertiesTypes.h"
 #include "Properties/UI/SPropertyTable.h"
 #include "Rendering/MTexture.h"
@@ -11,6 +14,7 @@
 #include "Thumbnails/Library/FAssetThumbnails.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
+#include "UI/Widgets/SUIScopes.h"
 
 // The menu of the chosen pieces
 static constexpr FStringView MenuId = "SpriteEditor.Piece";
@@ -251,6 +255,10 @@ void SSpriteEditor::DrawTable(FVector2 Size)
     SUI::TextInFont("Pieces", EUIFont::Strong);
     SUI::SameLine();
     SUI::Text(Data.Sheet.Pieces.IsEmpty() ? FString("none yet") : FString::Format("{}, {} chosen", Data.Sheet.Pieces.Num(), Chosen), EUITone::Faint);
+    if (Chosen == 0 && !Data.Sheet.Pieces.IsEmpty())
+    {
+        DrawSheetButtons();
+    }
     if (Chosen > 0)
     {
         const FString Flipbook = Chosen == 1 ? FString("Create Flipbook") : FString::Format("Create Flipbook of {}", Chosen);
@@ -292,6 +300,26 @@ void SSpriteEditor::DrawTable(FVector2 Size)
         bOpenMenu = true;
     }
     SUI::EndRegion();
+}
+
+void SSpriteEditor::DrawSheetButtons()
+{
+    TArray<FMenuItem> Items;
+    FMenus::AddExtensions(Items, Editor, FEditorMenus::SpriteSheet.GetText(), MCommandArguments().SetArgument("asset", Data.Asset.ToString()));
+    for (const FMenuItem& Item : Items)
+    {
+        if (Item.Type != EMenuItemType::Command)
+        {
+            continue;
+        }
+        SUI::SameLine();
+        const SUIDisabledScope Disabled(!Item.bEnabled);
+        if (SUI::Button(Item.Label))
+        {
+            SMenuList::Notify(FMenus::Run(Editor, Item));
+        }
+        SUI::Tooltip(Item.Tooltip);
+    }
 }
 
 void SSpriteEditor::DrawPivots()

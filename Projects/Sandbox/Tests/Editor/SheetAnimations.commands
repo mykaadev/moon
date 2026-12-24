@@ -1,0 +1,39 @@
+# Sheets become animations: from the dialog, and two sheets in one set, then a character in a top-down scene.
+scene.open --scene=Scenes/Physics2D/BouncingCrates
+view.plane
+content.browse --asset=Characters/Scout
+script.wait --frames=40
+script.mouse --panel=Assets.ContentBrowser --at=223,60 --do=move
+script.wait --frames=2
+script.mouse --panel=Assets.ContentBrowser --at=223,60 --do=down
+script.wait --frames=2
+script.mouse --panel=Assets.ContentBrowser --at=300,50 --do=move
+script.wait --frames=2
+script.mouse --panel=Scene.Viewport --at=700,350 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=700,350 --do=up
+script.wait --frames=10
+script.expect --selected=Scout
+edit.undo
+script.wait --frames=4
+
+# The dialog knows the names and the directions from the pieces
+asset.duplicate --asset=Characters/Scout_Sheet --folder=Content/Trial
+asset.duplicate --asset=Characters/ScoutAxe_Sheet --folder=Content/Trial
+asset.view Trial/Scout_Sheet
+script.wait --frames=30
+script.mouse --panel=Asset.Trial/Scout_Sheet --at=206,475
+script.wait --frames=30
+script.key Return
+script.wait --frames=40
+script.expect --asset=Trial/Scout --holds=Name = "Attack"
+script.expect --asset=Trial/Scout --holds=Directions = 4
+script.expect --asset=Trial/Scout --holds=bMirror = true
+
+# The axes go into the same set as a layer, and one undo takes them out again
+animation.make --asset=Trial/ScoutAxe_Sheet --set=Trial/Scout --layer=Weapon --once=Attack --rows=Idle Right, Idle Down, Idle Up, Walk Right, Walk Down, Walk Up, Attack Right, Attack Down, Attack Up
+script.wait --frames=10
+script.expect --asset=Trial/Scout --holds=Layer = "Weapon"
+edit.undo
+script.wait --frames=10
+script.expect --asset=Trial/Scout --holds=Layer = "Weapon" --missing

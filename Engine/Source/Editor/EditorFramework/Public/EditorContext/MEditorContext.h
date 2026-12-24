@@ -60,6 +60,9 @@ public: // Functions
     /** What the authoring commands use, for tools that read references outside a command */
     [[nodiscard]] virtual const struct FAuthoringCommandContext& GetAuthoringContext() const = 0;
 
+    /** What a property grid needs to show assets, pieces and lists, for windows that draw one */
+    [[nodiscard]] virtual struct FPropertyGridContext MakeGridContext() = 0;
+
     /** The open documents, the scene first; keep none across frames */
     [[nodiscard]] virtual TArray<class MEditorDocument*> GetDocuments() const = 0;
 

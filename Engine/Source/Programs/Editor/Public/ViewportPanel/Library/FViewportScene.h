@@ -51,6 +51,9 @@ public: // Functions
     /** The box around the loaded meshes and sprites of Entity and its children */
     [[nodiscard]] static bool GetEntityBounds(class MEditor& Editor, MEntity Entity, FVector& OutMin, FVector& OutMax, bool& bOutLoading);
 
+    /** Sprite of Entity as it shows now: while the game is stopped, with what its flipbook or a component of a module puts there */
+    [[nodiscard]] static struct FSpriteComponent GetShownSprite(class MEditor& Editor, MEntity Entity, const FSpriteComponent& Sprite);
+
     /** The box around World's entities with meshes; false when there is none */
     [[nodiscard]] static bool GetMeshBounds(class MEditor& Editor, MWorld& World, FVector& OutMin, FVector& OutMax);
 

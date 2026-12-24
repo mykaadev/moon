@@ -6,6 +6,9 @@
 #include "Debug/Library/FDebugLines.h"
 #include "MEditor.h"
 #include "Meshes/Library/FMeshes.h"
+#include "Flipbooks/Components/FlipbookComponents.h"
+#include "Flipbooks/Library/FFlipbooks.h"
+#include "Flipbooks/MFlipbookLibrary.h"
 #include "Panels/Data/FToolViewHit.h"
 #include "Panels/MEditorTool.h"
 #include "Profiling/MTraceScope.h"
@@ -378,7 +381,7 @@ bool FViewportScene::GetEntityBounds(MEditor& Editor, MEntity Entity, FVector& O
         else if (const FSpriteComponent* const Sprite = Member.FindComponent<FSpriteComponent>())
         {
             // Around the entity, as far as its pivot can push the picture away
-            const FSpriteShape Shape = Editor.GetApplication().GetSubsystem<MSpriteSheets>().FindShape(*Sprite, Transform->World.Scale);
+            const FSpriteShape Shape = Editor.GetApplication().GetSubsystem<MSpriteSheets>().FindShape(GetShownSprite(Editor, Member, *Sprite), Transform->World.Scale);
             const float Half = FMath::Max(FMath::Abs(Shape.Size.X) * 0.5f + FMath::Abs(Shape.Middle.X), FMath::Abs(Shape.Size.Y) * 0.5f + FMath::Abs(Shape.Middle.Y));
             Min = Transform->World.Location - FVector(Half, Half, Half);
             Max = Transform->World.Location + FVector(Half, Half, Half);
@@ -394,6 +397,33 @@ bool FViewportScene::GetEntityBounds(MEditor& Editor, MEntity Entity, FVector& O
         OutMax = FVector::Max(OutMax, Max);
     }
     return OutMin.X <= OutMax.X;
+}
+
+FSpriteComponent FViewportScene::GetShownSprite(MEditor& Editor, MEntity Entity, const FSpriteComponent& Sprite)
+{
+    // The game changes the sprite itself while it plays. In the edit world only the copy that shows changes
+    FSpriteComponent Shown = Sprite;
+    if (Editor.IsPlaying())
+    {
+        return Shown;
+    }
+    const float Now = static_cast<float>(Editor.GetApplication().GetRunSeconds());
+    const FFlipbookComponent* const Player = Entity.FindComponent<FFlipbookComponent>();
+    const FFlipbook* const Flipbook = Player != nullptr && Player->Flipbook.IsValid() ? Editor.GetApplication().GetSubsystem<MFlipbookLibrary>().FindFlipbook(Player->Flipbook) : nullptr;
+    if (Flipbook != nullptr)
+    {
+        const float Seconds = Player->Time + (Player->bPlaying ? Now * Player->Speed : 0.0f);
+        if (const int32 Frame = FFlipbooks::GetFrameAt(*Flipbook, Seconds); Frame != IndexNone)
+        {
+            Shown.Texture = Flipbook->Texture;
+            Shown.Piece = Flipbook->Frames[Frame].Piece;
+        }
+    }
+    (void)Editor.GetTools().ContainsByPredicate([Entity, Now, &Shown](const TUniquePtr<MEditorTool>& Tool)
+    {
+        return Tool->ShowSprite(Entity, Now, Shown);
+    });
+    return Shown;
 }
 
 bool FViewportScene::GetMeshBounds(MEditor& Editor, MWorld& World, FVector& OutMin, FVector& OutMax)

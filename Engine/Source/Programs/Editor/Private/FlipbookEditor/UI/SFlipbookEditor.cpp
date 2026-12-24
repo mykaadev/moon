@@ -1,12 +1,12 @@
 #include "FlipbookEditor/UI/SFlipbookEditor.h"
 
-#include "Common/UI/SPictures.h"
 #include "FlipbookEditor/Data/FFlipbookEditorData.h"
 #include "FlipbookEditor/Library/FFlipbookEditor.h"
 #include "Flipbooks/Library/FFlipbooks.h"
 #include "Images/Data/FSpriteSheet.h"
 #include "MEditor.h"
 #include "Menus/UI/SMenuList.h"
+#include "Pictures/UI/SPictures.h"
 #include "Rendering/MTexture.h"
 #include "Thumbnails/Library/FAssetThumbnails.h"
 #include "UI/Widgets/SUI.h"
@@ -146,13 +146,7 @@ void SFlipbookEditor::DrawFrame(const SUICanvas& Canvas, int32 Index, FVector2 P
     {
         return;
     }
-    const FVector2 Whole = Picture->GetSize();
-    const FVector2 End = Piece->Position + Piece->Size;
-    const FVector2 Corner = Pivot - FVector2(Piece->Pivot.X * Piece->Size.X, Piece->Pivot.Y * Piece->Size.Y) * Scale;
-    Canvas.SetSharpPixels(Picture->HasSharpPixels());
-    Canvas.ImagePart(Picture->GetUITextureId(), Corner, Corner + Piece->Size * Scale,
-        FVector2(Piece->Position.X / Whole.X, Piece->Position.Y / Whole.Y), FVector2(End.X / Whole.X, End.Y / Whole.Y), Tint);
-    Canvas.SetSharpPixels(false);
+    SPictures::DrawPiece(Canvas, *Picture, *Piece, Pivot, Scale, false, Tint);
 }
 
 void SFlipbookEditor::DrawTimeline(FVector2 Size)

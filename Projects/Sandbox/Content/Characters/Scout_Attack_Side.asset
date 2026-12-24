@@ -1,0 +1,26 @@
+[Asset]
+Id = "6e5907f2-9449-51f9-bbe7-bdbd28cb3417"
+Type = "Flipbook"
+#~ data
+[Flipbook]
+Texture = "8b4386b9-6287-52e7-8513-33ed56079689"
+FramesPerSecond = 12.0
+bLoop = false
+
+[[Flipbook.Frames]]
+Piece = "Scout_Attack_Side_0"
+
+[[Flipbook.Frames]]
+Piece = "Scout_Attack_Side_1"
+
+[[Flipbook.Frames]]
+Piece = "Scout_Attack_Side_2"
+
+[[Flipbook.Frames]]
+Piece = "Scout_Attack_Side_3"
+
+[[Flipbook.Frames]]
+Piece = "Scout_Attack_Side_4"
+
+[[Flipbook.Frames]]
+Piece = "Scout_Attack_Side_5"

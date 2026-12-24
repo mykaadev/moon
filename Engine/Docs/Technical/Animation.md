@@ -4,6 +4,8 @@ An **animation set** holds all that a character can play, by name: Idle, Walk, A
 
 For one animation that repeats, such as a torch, a [flipbook](Rendering.md#play-an-animation) is enough.
 
+To make a set, refer to [Animation Sets](../Toolkit/AnimationSets.md). This page shows how code plays it.
+
 ## Play a sequence
 
 Add the module `Animation` to the **Dependencies** of your module. See [Modules](Modules.md).

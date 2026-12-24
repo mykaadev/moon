@@ -191,6 +191,9 @@ struct FCommandDesc final
     /** Does the work. Inputs are checked before it is called; it checks their values */
     TFunction<TResult<FCommandResult>(const class MCommandArguments& Arguments)> Run{};
 
+    /** True for a command that comes with the engine; menus mark those of plugins */
+    bool bBuiltIn = false;
+
     /** The menus that also show it, by extension point, such as "Outliner.Context" */
     TArray<FString> Menus;
 };

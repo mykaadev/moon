@@ -431,6 +431,8 @@ In the editor, the command `mygame.hello` is in the **Entity** menu. `Menus` can
 | `Outliner.Context` | Right-click in the **Outliner** |
 | `Viewport.Context` | Right-click in the viewport |
 | `ContentBrowser.Context` | Right-click an asset |
+| `ContentBrowser.Context.Texture` | Right-click an asset of one type. Put any type at the end |
+| `SpriteEditor.Sheet` | The buttons above the pieces of a texture while no piece is chosen |
 | `Graph.Node`, `Graph.Canvas` | Right-click a box, or an empty place, in any graph |
 | `Graph.Link` | Right-click a line in the Graph Editor |
 | `Graph.References.Node`, `Graph.References.Canvas` | The same, only in the Reference Viewer. For another graph, use its kind |

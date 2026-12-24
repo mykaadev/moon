@@ -28,7 +28,7 @@ struct FAnimatorEvents final
 struct MSTRUCT(DisplayName("Skin")) FAnimatorSkin final
 {
     /** The layer that it dresses; empty for all */
-    MPROPERTY(EditAnywhere, Tooltip("The layer that it dresses. Empty for all"))
+    MPROPERTY(EditAnywhere, Options("AnimationLayers"), Tooltip("The layer that it dresses. Empty for all"))
     FString Layer;
 
     MPROPERTY(EditAnywhere, AssetType("AnimationSet"))
@@ -67,7 +67,7 @@ struct MSTRUCT(DisplayName("Animator")) FAnimatorComponent final
 struct MSTRUCT(DisplayName("Animation Layer")) FAnimationLayerComponent final
 {
     /** The layer of the set that it shows */
-    MPROPERTY(EditAnywhere, Tooltip("The layer of the set that it shows, such as Weapon"))
+    MPROPERTY(EditAnywhere, Options("AnimationLayers"), Tooltip("The layer of the set that it shows, such as Weapon"))
     FString Layer;
 };
 

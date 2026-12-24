@@ -266,6 +266,9 @@ public: // Functions
     /** The project file */
     [[nodiscard]] FString GetProjectFile() const;
 
+    /** What a property grid needs to show assets, pieces and lists */
+    [[nodiscard]] struct FPropertyGridContext MakeGridContext() override;
+
     /** What the authoring commands use, for tools that read references outside a command */
     [[nodiscard]] const FAuthoringCommandContext& GetAuthoringContext() const override { return AuthoringContext; }
 

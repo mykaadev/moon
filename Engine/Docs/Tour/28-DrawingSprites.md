@@ -36,7 +36,7 @@ All 2D drawing of a frame goes into one list of triangles: sprites, lines, and w
 
 ## Collecting the sprites
 
-<!-- stop {"id": "sprites-gather", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Library/FRenderFrames.cpp", "from": "[&Sorted, Sheets, Alpha, Plane](MEntity Entity", "to": "Sorted.Add(Entry);", "mark": ["Sprite.bVisible", "FTransform::Blend(", "Sheets->FindPiece(", "Entity.GetNumber()"], "checked": "df0170ccf0ed"} -->
+<!-- stop {"id": "sprites-gather", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Library/FRenderFrames.cpp", "from": "[&Sorted, Sheets, Alpha, Plane](MEntity Entity", "to": "Sorted.Add(Entry);", "mark": ["Sprite.bVisible", "FTransform::Blend(", "Sheets->FindShape(", "Entity.GetNumber()"], "checked": "9d4faf5543bf"} -->
 
 Each sprite that is visible and has a texture becomes a small struct with a place, a size, an angle and a color. The place is a blend of the last two fixed steps, so a sprite moves smoothly at any frame rate. If the sprite shows a piece of a texture, the piece gives the part to draw, and the point of the picture that sits on the entity.
 

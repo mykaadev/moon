@@ -1,0 +1,81 @@
+[Asset]
+Id = "48c3d47a-0a19-5907-b94f-1cdeb6d12ceb"
+Type = "AnimationSet"
+#~ data
+[AnimationSet]
+Base = "39304336-ea3c-5f32-8104-92e5e46d677a"
+
+[[AnimationSet.Sequences]]
+Name = "Idle"
+Directions = 4
+
+[[AnimationSet.Sequences.Pictures]]
+Layer = "Weapon"
+Flipbook = "1f3f5613-4451-5e8e-a975-a395a9d55ee1"
+
+[[AnimationSet.Sequences.Pictures]]
+Layer = "Weapon"
+Direction = 1
+Flipbook = "a3ef1446-a25c-5507-b688-95596a955cd1"
+Order = -2
+
+[[AnimationSet.Sequences.Pictures]]
+Layer = "Weapon"
+Direction = 2
+Flipbook = "1f3f5613-4451-5e8e-a975-a395a9d55ee1"
+bMirror = true
+
+[[AnimationSet.Sequences.Pictures]]
+Layer = "Weapon"
+Direction = 3
+Flipbook = "e8c54d5a-16f8-51a2-bb79-17b01a926bcb"
+
+[[AnimationSet.Sequences]]
+Name = "Walk"
+Directions = 4
+
+[[AnimationSet.Sequences.Pictures]]
+Layer = "Weapon"
+Flipbook = "88d0e8f1-7891-53b6-81bf-1b06b6e02725"
+
+[[AnimationSet.Sequences.Pictures]]
+Layer = "Weapon"
+Direction = 1
+Flipbook = "f9d4dca0-2094-5975-a37d-50e91ed8c565"
+Order = -2
+
+[[AnimationSet.Sequences.Pictures]]
+Layer = "Weapon"
+Direction = 2
+Flipbook = "88d0e8f1-7891-53b6-81bf-1b06b6e02725"
+bMirror = true
+
+[[AnimationSet.Sequences.Pictures]]
+Layer = "Weapon"
+Direction = 3
+Flipbook = "97f147b6-f86d-5a0f-bccd-0ec71f70f807"
+
+[[AnimationSet.Sequences]]
+Name = "Attack"
+bLoop = false
+Directions = 4
+
+[[AnimationSet.Sequences.Pictures]]
+Layer = "Weapon"
+Flipbook = "7efd2b16-5913-5aea-91f6-132860ecf361"
+
+[[AnimationSet.Sequences.Pictures]]
+Layer = "Weapon"
+Direction = 1
+Flipbook = "b6877213-e7d9-5f3c-9211-ad0938bc28f0"
+
+[[AnimationSet.Sequences.Pictures]]
+Layer = "Weapon"
+Direction = 2
+Flipbook = "7efd2b16-5913-5aea-91f6-132860ecf361"
+bMirror = true
+
+[[AnimationSet.Sequences.Pictures]]
+Layer = "Weapon"
+Direction = 3
+Flipbook = "aacaf6d1-6813-5362-96e1-8829082f01a9"

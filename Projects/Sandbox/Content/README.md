@@ -6,6 +6,7 @@
 | `Meshes` | The models |
 | `Materials` | Bricks and their images, glass, and the water of the pool |
 | `Sprites` | `Hero`, and its animation `Hero_Run` |
+| `Characters` | The animation sets `Scout` and `ScoutAxe`, their sheets and their flipbooks |
 | `Items` | Small data assets |
 | `UI` | A status screen and its style |
 | `Languages` | The name of English, and the French words of the status screen |
@@ -21,4 +22,5 @@ Each asset is one `.asset` file that holds its id. A scene or prefab keeps its e
 | Content | Source |
 | --- | --- |
 | Models | Original, made for the Sandbox |
+| Characters | Original, drawn for the Sandbox |
 | Sounds | Original, synthesized for `moon` |
