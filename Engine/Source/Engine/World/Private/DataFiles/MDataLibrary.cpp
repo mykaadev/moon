@@ -2,6 +2,7 @@
 
 #include "Assets/FAssetsAssetTypes.h"
 #include "Assets/MAssetRegistry.h"
+#include "Assets/MAssetTypes.h"
 #include "Components/MComponentRegistry.h"
 #include "DataFiles/Library/FDataFiles.h"
 #include "World/MSession.h"
@@ -36,8 +37,9 @@ const void* MDataLibrary::Find(FAssetId Id, const FStructInfo& Struct)
         return Read->Get();
     }
     MStructObject Values = MStructObject(Struct);
-    const TResult<FString> Text = Assets->LoadText(Id, FAssetsAssetTypes::Data);
     const FAssetEntry* const Entry = Assets->FindAsset(Id);
+    const FAssetTypeDesc* const Type = Entry != nullptr ? Assets->GetAssetTypes().FindDesc(Entry->Type) : nullptr;
+    const TResult<FString> Text = Assets->LoadText(Id, Type != nullptr && Type->Struct == &Struct ? Type->Name : FAssetsAssetTypes::Data);
     const TResult<void> Read = Text.IsOk()
         ? FDataFiles::Read(Struct, Values.Get(), *Text, Entry != nullptr ? MAssetRegistry::GetDisplayName(*Entry) : Id.ToString())
         : TResult<void>(Text.GetError());

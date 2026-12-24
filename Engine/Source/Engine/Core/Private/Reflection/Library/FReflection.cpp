@@ -254,6 +254,9 @@ void FReflection::ApplySpecifier(FMemberList& List, FPropertyInfo& Property, con
     case EPropertySpecifier::Tooltip:
         Property.Tooltip = Text;
         break;
+    case EPropertySpecifier::AutoId:
+        Property.bAutoId = true;
+        break;
     case EPropertySpecifier::Redirect:
         Property.Redirect = Text;
         break;

@@ -1,0 +1,219 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Style/StyleNames.h"
+
+// A place on a node where links start or end
+struct FGraphPin final
+{
+    /** The name that links in files hold, such as "Then" */
+    FString Name;
+
+    /** The text beside it; the name when empty */
+    FString Label;
+
+    /** What passes through it: links join pins of one type */
+    FName Type;
+
+    /** True on the left side, where links end; false on the right side, where they start */
+    bool bInput = false;
+
+    /** True when it takes many links; a new link to one that does not takes the place of the old one */
+    bool bMany = false;
+
+    /** True for the pins that say what runs next; false for those that a value passes through */
+    bool bRuns = false;
+
+    /** Its color and that of the links that start at it; not set for the color of its type */
+    TOptional<EUIHue> Hue;
+
+    /** The property with the value of an input while no link ends at it, or null. The tools set it, by the name of the input */
+    const struct FPropertyInfo* Property = nullptr;
+};
+
+// What a node shows, and its pins
+struct FGraphNodeDesc final
+{
+public: // Functions
+    /** Adds a pin that runs the node. Many links can end at it */
+    void AddExecute(FStringView Name = "Execute") { AddPin(Name, "Execute", true, true).bRuns = true; }
+
+    /** Adds a pin that runs the next node, once this one is done or something happened. One link starts at it */
+    void AddExit(FStringView Name = "Exit") { AddPin(Name, "Execute", false, false).bRuns = true; }
+
+    /** Adds a value that the node takes, from one link unless bMany is true. An input with the name of a property that a person
+     * can change has that value while no link ends at it, and without a Type it gets that of the property */
+    FGraphPin& AddInput(FStringView Name, FName Type = FName(), bool bMany = false) { return AddPin(Name, Type, true, bMany); }
+
+    /** Adds a value that the node gives, to many links unless bMany is false */
+    FGraphPin& AddOutput(FStringView Name, FName Type = FName(), bool bMany = true) { return AddPin(Name, Type, false, bMany); }
+
+    /** The pin on the side bInput with the name Name, or null */
+    [[nodiscard]] const FGraphPin* FindPin(FStringView Name, bool bInput) const
+    {
+        return Pins.FindByPredicate([Name, bInput](const FGraphPin& Pin)
+        {
+            return Pin.bInput == bInput && Pin.Name == Name;
+        });
+    }
+
+public: // Variables
+    /** The text on it */
+    FString Title;
+
+    /** A line or more about its values, below the title; empty for none */
+    FString Summary;
+
+    /** Its icon; that of the kind when None */
+    EUIIcon Icon = EUIIcon::None;
+
+    /** The color of its icon */
+    EUIHue Hue = EUIHue::Gray;
+
+    /** Where its links start and end, in the order from the top. A node without pins is joined by arrows at its border */
+    TArray<FGraphPin> Pins;
+
+    /** What is wrong with its values, in words for a person */
+    TArray<FString> Problems;
+
+private: // Functions
+    /** Adds a pin */
+    FGraphPin& AddPin(FStringView Name, FName Type, bool bInput, bool bMany)
+    {
+        FGraphPin& Pin = Pins.Emplace();
+        Pin.Name = FString(Name);
+        Pin.Type = Type;
+        Pin.bInput = bInput;
+        Pin.bMany = bMany;
+        return Pin;
+    }
+};
+
+// What a node of a graph holds: derive the base struct of your own kind of nodes from it, marked with MSTRUCT(Kind)
+struct FGraphValue
+{
+    FGraphValue() = default;
+    FGraphValue(const FGraphValue&) = default;
+    FGraphValue& operator=(const FGraphValue&) = default;
+    virtual ~FGraphValue() = default;
+
+    /** Adds the pins to Out and changes what it shows, which is the type's name at first */
+    virtual void Describe([[maybe_unused]] FGraphNodeDesc& Out) const {}
+};
+
+// What a node that runs holds, such as a step of a quest: it has the pins Execute and Exit. Derive from it in place of FGraphValue
+struct FGraphStep : public FGraphValue
+{
+    /** Adds Execute and Exit. Call it first from yours, then add the values that the node takes and gives */
+    void Describe(FGraphNodeDesc& Out) const override
+    {
+        Out.AddExecute();
+        Out.AddExit();
+    }
+};
+
+// A node of a graph in a file. Derive your node from it and give it a TAnyOf called Value
+struct FGraphNode
+{
+    /** What names it in the graph */
+    MPROPERTY(AutoId)
+    FString Id;
+
+    /** The place of its top left corner in the editor */
+    MPROPERTY()
+    FVector2 Place;
+
+    /** A person's note, shown below it */
+    MPROPERTY(EditAnywhere)
+    FString Note;
+
+    /** The id of the group or of the node that it lies in; empty for the top of the graph */
+    MPROPERTY()
+    FString Inside;
+};
+
+// A link of a graph in a file. Derive from it for links with values of their own
+struct FGraphLink
+{
+    /** What names it in the graph */
+    MPROPERTY(AutoId)
+    FString Id;
+
+    /** The id of the node where it starts, and the name of the pin there; without a name for an arrow */
+    MPROPERTY()
+    FString From;
+
+    MPROPERTY()
+    FString Out;
+
+    /** The id of the node where it ends, and the name of the pin there; without a name for an arrow */
+    MPROPERTY()
+    FString To;
+
+    MPROPERTY()
+    FString In;
+
+    /** The points it passes in the editor */
+    MPROPERTY()
+    TArray<FVector2> Bends;
+};
+
+// A titled box behind the nodes of a graph; moving it moves what lies in it
+struct MSTRUCT(DisplayName("Comment")) FGraphComment final
+{
+    /** What names it in the graph */
+    MPROPERTY(AutoId)
+    FString Id;
+
+    MPROPERTY(EditAnywhere)
+    FString Text;
+
+    MPROPERTY(EditAnywhere)
+    EUIHue Hue = EUIHue::Gray;
+
+    /** The place of its top left corner, and its size */
+    MPROPERTY()
+    FVector2 Place;
+
+    MPROPERTY(EditAnywhere)
+    FVector2 Size;
+
+    /** The id of the group or of the node that it lies in; empty for the top of the graph */
+    MPROPERTY()
+    FString Inside;
+};
+
+// A box that stands for the nodes that lie in it. It changes nothing when the graph runs
+struct MSTRUCT(DisplayName("Group")) FGraphGroup final
+{
+    /** What names it in the graph */
+    MPROPERTY(AutoId)
+    FString Id;
+
+    MPROPERTY(EditAnywhere)
+    FString Text;
+
+    /** The place of its top left corner */
+    MPROPERTY()
+    FVector2 Place;
+
+    /** The id of the group or of the node that it lies in; empty for the top of the graph */
+    MPROPERTY()
+    FString Inside;
+};
+
+// Something wrong in a graph
+struct FGraphProblem final
+{
+    /** Constructor */
+    FGraphProblem(FString InPart, FString InMessage)
+        : Part(MoveTemp(InPart)), Message(MoveTemp(InMessage))
+    {
+    }
+
+    /** The id of the node or the link; empty for the whole graph */
+    FString Part;
+
+    /** What is wrong, in words for a person */
+    FString Message;
+};

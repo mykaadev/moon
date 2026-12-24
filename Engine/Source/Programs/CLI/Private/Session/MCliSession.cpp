@@ -7,6 +7,7 @@
 #include "Commands/Library/FCommandTables.h"
 #include "Commands/Library/FWorldCommands.h"
 #include "FileSystem/Library/FPath.h"
+#include "Graphs/MGraphKinds.h"
 #include "Misc/Library/FTerminal.h"
 #include "Json/Library/FJsonWriter.h"
 #include "Texts/Library/FTextCommands.h"
@@ -53,6 +54,7 @@ FAuthoringCommandContext MCliSession::MakeCommandContext()
     };
     Context.Assets = Assets.Get();
     Context.Types = &Registries.GetRegistry<MComponentRegistry>();
+    Context.GraphKinds = &Registries.GetRegistry<MGraphKinds>();
     Context.Prefabs = Prefabs;
     Context.Meshes = Meshes.Get();
     Context.ProjectFile = ProjectFile;

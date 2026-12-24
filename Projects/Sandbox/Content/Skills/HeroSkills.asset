@@ -1,0 +1,71 @@
+[Asset]
+Id = "0045192c-7fc2-4d23-aec8-b23be1889254"
+Type = "SandboxSkillTree"
+#~ data
+[SandboxSkillTree]
+
+[[SandboxSkillTree.Nodes]]
+Id = "health"
+Value = { Type = "SandboxPassiveSkill", Title = "Strong Heart" }
+
+[[SandboxSkillTree.Nodes]]
+Id = "dash"
+Place = [256.0, 0.0]
+Value = { Type = "SandboxActiveSkill", Title = "Dash", Cost = 2, Cooldown = 3.0 }
+
+[[SandboxSkillTree.Nodes]]
+Id = "armor"
+Place = [256.0, 98.0]
+Value = { Type = "SandboxPassiveSkill", Title = "Thick Skin", Cost = 2, Health = 25.0 }
+
+[[SandboxSkillTree.Nodes]]
+Id = "slam"
+Place = [512.0, 98.0]
+Note = "Needs both skills before it"
+Value = { Type = "SandboxActiveSkill", Title = "Ground Slam", Cost = 3, Cooldown = 8.0 }
+
+[[SandboxSkillTree.Nodes]]
+Id = "blink"
+Place = [512.0, 0.0]
+Value = { Type = "SandboxActiveSkill", Title = "Blink", Cost = 3, Cooldown = 6.0 }
+
+[[SandboxSkillTree.Links]]
+Id = "16c03f0e"
+From = "health"
+Out = "Opens"
+To = "dash"
+In = "Needs"
+
+[[SandboxSkillTree.Links]]
+Id = "0b028044"
+From = "health"
+Out = "Opens"
+To = "armor"
+In = "Needs"
+
+[[SandboxSkillTree.Links]]
+Id = "2079d4c5"
+From = "dash"
+Out = "Opens"
+To = "slam"
+In = "Needs"
+
+[[SandboxSkillTree.Links]]
+Id = "e45ce0d5"
+From = "armor"
+Out = "Opens"
+To = "slam"
+In = "Needs"
+
+[[SandboxSkillTree.Links]]
+Id = "87bd5b35"
+From = "dash"
+Out = "Opens"
+To = "blink"
+In = "Needs"
+
+[[SandboxSkillTree.Comments]]
+Id = "basics"
+Text = "Basics"
+Place = [-20.0, -44.0]
+Size = [216.0, 116.0]

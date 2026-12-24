@@ -9,6 +9,9 @@ struct FGraphPicture final
     /** The boxes */
     TArray<FGraphNodeView> Nodes;
 
+    /** The titled boxes behind them */
+    TArray<FGraphCommentView> Comments;
+
     /** The lines between them */
     TArray<FGraphLinkView> Links;
 

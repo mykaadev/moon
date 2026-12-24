@@ -2,6 +2,7 @@
 
 #include "Commands/MCommandArguments.h"
 #include "EditorContext/MEditorContext.h"
+#include "Graphs/Library/FGraphLayout.h"
 #include "Graphs/Library/FGraphPictures.h"
 #include "Menus/Library/FMenus.h"
 #include "Menus/UI/SMenuList.h"
@@ -92,18 +93,7 @@ int32 SGraph::Draw(FName Kind, MEditorContext& Editor, const FGraphPicture& Pict
         {
             SUI::Tooltip(Picture.Nodes[Hovered].Tooltip);
         }
-        Canvas.FillRect(FVector2(), Room, Colors.Field);
-        for (const FGraphLinkView& Link : Picture.Links)
-        {
-            DrawLink(Canvas, Picture, Link, View, !State.Find.IsEmpty());
-        }
-        {
-            const SUIFontScope Font(EUIFont::Text, State.View.Zoom);
-            for (int32 Index = 0; Index < Picture.Nodes.Num(); ++Index)
-            {
-                DrawNode(Canvas, Picture.Nodes[Index], State, View, Index == Hovered);
-            }
-        }
+        DrawPicture(Canvas, Picture, State, View, Hovered, nullptr);
 
         // The labels stay on a strip at the top, which the boxes scroll under
         const float Side = SUI::Scaled(10.0f);
@@ -114,23 +104,52 @@ int32 SGraph::Draw(FName Kind, MEditorContext& Editor, const FGraphPicture& Pict
             Canvas.Text(FVector2(Side, Top), Picture.LeftLabel, Colors.TextFaint);
             Canvas.Text(FVector2(Room.X - SUI::MeasureText(Picture.RightLabel) - Side, Top), Picture.RightLabel, Colors.TextFaint);
         }
-        if (State.View.Zoom != 1.0f)
-        {
-            Canvas.Text(FVector2(Side, Room.Y - SUI::GetLineHeight(EUIFont::Text) - Top), FString::Format("{:.0f} %", State.View.Zoom * 100.0f), Colors.TextFaint);
-        }
     }
     DrawMenu(Kind, Editor, Picture, State);
     return bClicked ? Hovered : IndexNone;
 }
 
-void SGraph::MoveView(const SUICanvas& Canvas, const FGraphPicture& Picture, FGraphViewState& State)
+void SGraph::DrawPicture(const SUICanvas& Canvas, const FGraphPicture& Picture, const FGraphViewState& State, const FUICanvasView& View, int32 Hovered,
+    const FGraphEditing* Editing)
 {
-    const float Unit = SUI::Scaled(1.0f);
-    const FVector2 Room = Canvas.GetSize() * (1.0f / Unit);
-    FUICanvasView& View = State.View;
-    FVector2 Min;
-    FVector2 Max;
-    FGraphPictures::GetBounds(Picture, Min, Max);
+    const FUIColors& Colors = SUI::GetStyle().Colors;
+    const FVector2 Room = Canvas.GetSize();
+    Canvas.FillRect(FVector2(), Room, Colors.Field);
+    {
+        const SUIFontScope Font(EUIFont::Text, State.View.Zoom);
+        for (const FGraphCommentView& Comment : Picture.Comments)
+        {
+            DrawComment(Canvas, Comment, State, View);
+        }
+    }
+    for (const FGraphLinkView& Link : Picture.Links)
+    {
+        DrawLink(Canvas, Picture, Link, State, View);
+    }
+    {
+        const SUIFontScope Font(EUIFont::Text, State.View.Zoom);
+
+        // The boxes that say what is wrong come last, so that no other box hides the text below them
+        for (const bool bProblem : {false, true})
+        {
+            for (int32 Index = 0; Index < Picture.Nodes.Num(); ++Index)
+            {
+                if (bProblem != Picture.Nodes[Index].Problem.IsEmpty())
+                {
+                    DrawNode(Canvas, Picture.Nodes[Index], State, View, Index == Hovered, Editing);
+                }
+            }
+        }
+    }
+    if (State.View.Zoom != 1.0f)
+    {
+        const FVector2 Corner = FVector2(SUI::Scaled(10.0f), Room.Y - SUI::GetLineHeight(EUIFont::Text) - SUI::Scaled(6.0f));
+        Canvas.Text(Corner, FString::Format("{:.0f} %", State.View.Zoom * 100.0f), Colors.TextFaint);
+    }
+}
+
+void SGraph::ReadKeys(const SUICanvas& Canvas, FGraphViewState& State)
+{
     if (Canvas.IsHovered() || SUI::IsPanelFocused())
     {
         SUI::HoldShortcut("Ctrl F");
@@ -143,6 +162,57 @@ void SGraph::MoveView(const SUICanvas& Canvas, const FGraphPicture& Picture, FGr
         State.bFit |= SUI::IsShortcutPressed("F");
         State.bCentered |= SUI::IsShortcutPressed("Home");
     }
+}
+
+void SGraph::ShowFound(const FGraphPicture& Picture, FGraphViewState& State, FVector2 Room)
+{
+    FUICanvasView& View = State.View;
+    if (const int32 Found = State.bGoToFound ? FGraphPictures::FindNode(Picture, State.Found) : IndexNone; Found != IndexNone)
+    {
+        // A box that shows already stays where it is
+        const FGraphNodeView& Node = Picture.Nodes[Found];
+        const FVector2 Offset = (Node.Place - View.Center) * View.Zoom;
+        const FVector2 Reach = (Room - Node.Size * View.Zoom) * 0.5f;
+        if (FMath::Abs(Offset.X) > Reach.X || FMath::Abs(Offset.Y) > Reach.Y - LabelHeight)
+        {
+            View.Center = Node.Place;
+            State.bCentered = false;
+        }
+    }
+    State.bGoToFound = false;
+}
+
+void SGraph::ReadWheel(const SUICanvas& Canvas, FGraphViewState& State, FVector2 Room, bool bScrolls)
+{
+    const float Wheel = Canvas.GetWheel();
+    if (Wheel == 0.0f)
+    {
+        return;
+    }
+    State.bCentered = false;
+    if (bScrolls && !SUI::IsCtrlDown())
+    {
+        State.View.Pan(SUI::IsShiftDown() ? FVector2(Wheel * WheelStep, 0.0f) : FVector2(0.0f, Wheel * WheelStep));
+        return;
+    }
+    State.ZoomTurn += Wheel;
+    while (FMath::Abs(State.ZoomTurn) >= 1.0f)
+    {
+        const bool bLarger = State.ZoomTurn > 0.0f;
+        State.View.ZoomAt(Canvas.GetMousePosition() * (1.0f / SUI::Scaled(1.0f)), Room, FGraphPictures::StepZoom(State.View.Zoom, bLarger));
+        State.ZoomTurn -= bLarger ? 1.0f : -1.0f;
+    }
+}
+
+void SGraph::MoveView(const SUICanvas& Canvas, const FGraphPicture& Picture, FGraphViewState& State)
+{
+    const float Unit = SUI::Scaled(1.0f);
+    const FVector2 Room = Canvas.GetSize() * (1.0f / Unit);
+    FUICanvasView& View = State.View;
+    FVector2 Min;
+    FVector2 Max;
+    FGraphPictures::GetBounds(Picture, Min, Max);
+    ReadKeys(Canvas, State);
     if (State.bFit)
     {
         const FVector2 Margin = FVector2(LabelHeight, LabelHeight);
@@ -162,20 +232,7 @@ void SGraph::MoveView(const SUICanvas& Canvas, const FGraphPicture& Picture, FGr
         View.Center = FVector2(bMiddle ? 0.0f : (Min.X + Max.X) * 0.5f, bLong ? (Placed.Y / View.Zoom - Placed.Y) * 0.5f : 0.0f) - FVector2(0.0f, LabelHeight * 0.5f / View.Zoom);
     }
 
-    if (const int32 Found = State.bGoToFound ? FGraphPictures::FindNode(Picture, State.Found) : IndexNone; Found != IndexNone)
-    {
-        // A box that shows already stays where it is
-        const FVector2 Place = Picture.Nodes[Found].Place;
-        const FVector2 Offset = (Place - View.Center) * View.Zoom;
-        const FVector2 Reach = (Room - FGraphPictures::NodeSize * View.Zoom) * 0.5f;
-        if (FMath::Abs(Offset.X) > Reach.X || FMath::Abs(Offset.Y) > Reach.Y - LabelHeight)
-        {
-            View.Center = Place;
-            State.bCentered = false;
-        }
-    }
-    State.bGoToFound = false;
-
+    ShowFound(Picture, State, Room);
     if (Canvas.WasPressed())
     {
         State.Dragged = 0.0f;
@@ -189,24 +246,7 @@ void SGraph::MoveView(const SUICanvas& Canvas, const FGraphPicture& Picture, FGr
             State.bCentered = false;
         }
     }
-    if (const float Wheel = Canvas.GetWheel(); Wheel != 0.0f)
-    {
-        if (SUI::IsCtrlDown())
-        {
-            State.ZoomTurn += Wheel;
-            while (FMath::Abs(State.ZoomTurn) >= 1.0f)
-            {
-                const bool bLarger = State.ZoomTurn > 0.0f;
-                View.ZoomAt(Canvas.GetMousePosition() * (1.0f / Unit), Room, FGraphPictures::StepZoom(View.Zoom, bLarger));
-                State.ZoomTurn -= bLarger ? 1.0f : -1.0f;
-            }
-        }
-        else
-        {
-            View.Pan(SUI::IsShiftDown() ? FVector2(Wheel * WheelStep, 0.0f) : FVector2(0.0f, Wheel * WheelStep));
-        }
-        State.bCentered = false;
-    }
+    ReadWheel(Canvas, State, Room, true);
     if (!State.bCentered)
     {
         // Never so far that all boxes are gone
@@ -214,25 +254,43 @@ void SGraph::MoveView(const SUICanvas& Canvas, const FGraphPicture& Picture, FGr
     }
 }
 
-void SGraph::DrawLink(const SUICanvas& Canvas, const FGraphPicture& Picture, const FGraphLinkView& Link, const FUICanvasView& View, bool bFaint)
+void SGraph::DrawLink(const SUICanvas& Canvas, const FGraphPicture& Picture, const FGraphLinkView& Link, const FGraphViewState& State, const FUICanvasView& View)
 {
-    const FUIColors& Colors = SUI::GetStyle().Colors;
+    const FUIStyle& Style = SUI::GetStyle();
+    const FUIColors& Colors = Style.Colors;
     const FGraphNodeView& FromNode = Picture.Nodes[Link.From];
     const FGraphNodeView& ToNode = Picture.Nodes[Link.To];
     const FVector2 Room = Canvas.GetSize();
-    const FVector2 Half = FVector2(FGraphPictures::NodeSize.X * 0.5f, 0.0f);
-    const FVector2 From = View.ToCanvas(FromNode.Place + Half, Room);
-    const FVector2 To = View.ToCanvas(ToNode.Place - Half, Room);
+    const FVector2 From = View.ToCanvas(FGraphPictures::GetLinkPlace(FromNode, Link.Out, false), Room);
+    const FVector2 To = View.ToCanvas(FGraphPictures::GetLinkPlace(ToNode, Link.In, true), Room);
     const float Out = FGraphPictures::NodeSize.X * View.Zoom;
-    if (FMath::Max(From.Y, To.Y) < 0.0f || FMath::Min(From.Y, To.Y) > Room.Y || FMath::Max(From.X, To.X) + Out < 0.0f
-        || FMath::Min(From.X, To.X) - Out > Room.X)
+    const bool bStraight = Link.Bends.IsEmpty() && !FGraphPictures::GoesBack(Picture, Link);
+    if (bStraight && (FMath::Max(From.Y, To.Y) < 0.0f || FMath::Min(From.Y, To.Y) > Room.Y || FMath::Max(From.X, To.X) + Out < 0.0f
+        || FMath::Min(From.X, To.X) - Out > Room.X))
     {
         return;
     }
-    const bool bBroken = FromNode.bBroken || ToNode.bBroken;
-    const FColor Bright = bBroken ? Colors.Error : (Link.bStrong ? Colors.Accent : Colors.TextDim);
-    const FColor Color = bFaint ? Bright.WithAlpha(FaintAlpha) : Bright;
-    const float Thickness = FMath::Max((Link.bStrong ? 1.8f : 1.3f) * FMath::Min(View.Zoom, SUI::Scaled(1.0f)), 1.0f);
+    const bool bChosen = !Link.Id.IsEmpty() && State.Chosen.Contains(Link.Id);
+    const bool bBroken = Link.bBroken || (Link.Id.IsEmpty() && (FromNode.bBroken || ToNode.bBroken));
+    const FColor Plain = FromNode.Pins.IsValidIndex(Link.Out) ? FUIStyles::GetHueColor(Style, FromNode.Pins[Link.Out].Hue) : Colors.TextDim;
+    const FColor Bright = bBroken ? Colors.Error : (Link.bStrong || bChosen ? Colors.Accent : Plain);
+    const FColor Color = State.Find.IsEmpty() ? Bright : Bright.WithAlpha(FaintAlpha);
+    const float Width = bChosen ? 3.0f : (Link.bStrong ? 1.8f : 1.3f);
+    const float Thickness = FMath::Max(Width * FMath::Min(View.Zoom, SUI::Scaled(1.0f)), 1.0f);
+    if (!bStraight)
+    {
+        TArray<FVector2> Points = FGraphPictures::MakeLine(Picture, Link);
+        for (FVector2& Point : Points)
+        {
+            Point = View.ToCanvas(Point, Room);
+        }
+        Canvas.Polyline(Points, Color, Thickness);
+        for (const FVector2& Bend : Link.Bends)
+        {
+            Canvas.FillCircle(View.ToCanvas(Bend, Room), (bChosen ? 5.0f : 3.0f) * View.Zoom, Color);
+        }
+        return;
+    }
     const TArray<FVector2> Points = FGraphPictures::MakeLine(From, To, FGraphPictures::NodeSize.X * 0.5f * View.Zoom);
 
     // Thousands of lines can leave one box, each longer than the canvas. A line only goes up or only goes down, so the part
@@ -262,11 +320,12 @@ void SGraph::DrawLink(const SUICanvas& Canvas, const FGraphPicture& Picture, con
     }
 }
 
-void SGraph::DrawNode(const SUICanvas& Canvas, const FGraphNodeView& Node, const FGraphViewState& State, const FUICanvasView& View, bool bHovered)
+void SGraph::DrawNode(const SUICanvas& Canvas, const FGraphNodeView& Node, const FGraphViewState& State, const FUICanvasView& View, bool bHovered,
+    const FGraphEditing* Editing)
 {
     const FVector2 Room = Canvas.GetSize();
     const FVector2 Center = View.ToCanvas(Node.Place, Room);
-    const FVector2 Half = FGraphPictures::NodeSize * (0.5f * View.Zoom);
+    const FVector2 Half = Node.Size * (0.5f * View.Zoom);
     const FVector2 Min = Center - Half;
     const FVector2 Max = Center + Half;
     if (Max.X < 0.0f || Max.Y < 0.0f || Min.X > Room.X || Min.Y > Room.Y)
@@ -281,24 +340,164 @@ void SGraph::DrawNode(const SUICanvas& Canvas, const FGraphNodeView& Node, const
     {
         return bFaint ? Color.WithAlpha(FaintAlpha) : Color;
     };
-    const bool bFound = !State.Found.IsEmpty() && Node.Id == State.Found;
+    const bool bFound = (!State.Found.IsEmpty() && Node.Id == State.Found) || State.Chosen.Contains(Node.Id);
     const float Scale = View.Zoom;
     const float Rounding = 4.0f * Scale;
-    const FColor Fill = Node.bMain ? Colors.ChipAccent : (Node.bBroken ? Colors.ChipError : (bHovered ? Colors.Hover : Colors.Panel));
-    const FColor Edge = Node.bMain || bFound ? Colors.Accent : (Node.bBroken ? Colors.DangerLine : Colors.Line);
+    const FColor Fill = Node.bMain ? Colors.ChipAccent : (Node.bBroken && Node.Problem.IsEmpty() ? Colors.ChipError : (bHovered ? Colors.Hover : Colors.Panel));
+    const FColor Edge = Node.bMain || bFound ? Colors.Accent : (Node.bBroken ? (Node.Problem.IsEmpty() ? Colors.DangerLine : Colors.Error) : Colors.Line);
+    const bool bText = State.View.Zoom >= LeastTextZoom;
+
+    // What is wrong stands on a strip that goes out below the box
+    static constexpr float StripSpace = 6.0f;
+    FVector2 Whole = Max;
+    if (!Node.Problem.IsEmpty() && bText && !bFaint)
+    {
+        const float Wrap = Max.X - Min.X - 20.0f * Scale;
+        Whole.Y += SUICanvas::MeasureWrapped(Node.Problem, Wrap) + StripSpace * 2.0f * Scale;
+        Canvas.FillRect(FVector2(Min.X, Max.Y - Rounding), Whole, Colors.ChipError, Rounding);
+        (void)Canvas.TextWrapped(FVector2(Min.X + 10.0f * Scale, Max.Y + StripSpace * Scale), Wrap, Node.Problem, Colors.ChipErrorText);
+    }
 
     // The fill stays solid, so that no line shows through a faint box
     Canvas.FillRect(Min, Max, bFaint ? Colors.Field : Fill, Rounding);
-    Canvas.StrokeRect(Min, Max, Fade(Edge), SUI::Scaled(bFound ? 2.0f : 1.0f), Rounding);
-    Canvas.Icon(Node.Icon, FVector2(Min.X + 17.0f * Scale, Center.Y), 16.0f * Scale, Fade(Node.bBroken ? Colors.Error : FUIStyles::GetHueColor(Style, Node.Hue)));
-    if (State.View.Zoom < LeastTextZoom)
+
+    // A box with a detail has two lines of text. Others have a title in the color of their type, with the pins and the lines below it
+    const bool bCard = Node.Detail.IsEmpty();
+    if (bCard && Node.Hue != EUIHue::Gray && !bFaint)
+    {
+        static constexpr uint8 TitleAlpha = 38;
+        const FVector2 End = FVector2(Max.X, FMath::Min(Min.Y + FGraphLayout::TitleHeight * Scale, Max.Y));
+        Canvas.FillRect(Min, End, FUIStyles::GetHueColor(Style, Node.Hue).WithAlpha(TitleAlpha), Rounding);
+    }
+    Canvas.StrokeRect(Min, Whole, Fade(Edge), SUI::Scaled(bFound ? 2.0f : 1.0f), Rounding);
+    if (Node.bGroup)
+    {
+        const FVector2 Inner = FVector2(3.0f, 3.0f) * Scale;
+        Canvas.StrokeRect(Min + Inner, Max - Inner, Fade(Colors.Line), 1.0f, Rounding);
+    }
+
+    const float Middle = bCard ? Min.Y + FGraphLayout::TitleHeight * 0.5f * Scale : Center.Y;
+    Canvas.Icon(Node.Icon, FVector2(Min.X + 17.0f * Scale, Middle), 16.0f * Scale, Fade(Node.bBroken && Node.Problem.IsEmpty() ? Colors.Error : FUIStyles::GetHueColor(Style, Node.Hue)));
+    const float Left = Min.X + (Node.Icon == EUIIcon::None ? 10.0f : 32.0f) * Scale;
+    const float Right = Max.X - 6.0f * Scale;
+    const FColor TitleColor = Fade(Node.bBroken && Node.Problem.IsEmpty() ? Colors.ChipErrorText : Colors.Text);
+    if (bCard)
+    {
+        if (bText)
+        {
+            Canvas.TextInBox(FVector2(Left, Min.Y + 5.0f * Scale), FVector2(Right, Min.Y + FGraphLayout::TitleHeight * Scale), Node.Title, TitleColor);
+        }
+        DrawPins(Canvas, Node, Min, Scale, bFaint, Editing);
+        if (bText && !Node.Note.IsEmpty())
+        {
+            (void)Canvas.TextWrapped(FVector2(Min.X + 4.0f * Scale, Whole.Y + 4.0f * Scale), Node.Size.X * Scale - 8.0f * Scale, Node.Note, Fade(Colors.TextMuted));
+        }
+    }
+    else if (bText)
+    {
+        Canvas.TextInBox(FVector2(Left, Min.Y + 3.0f * Scale), FVector2(Right, Center.Y), Node.Title, TitleColor);
+        Canvas.TextInBox(FVector2(Left, Center.Y), FVector2(Right, Max.Y - 2.0f * Scale), Node.Detail, Fade(Colors.TextFaint));
+    }
+}
+
+void SGraph::DrawPins(const SUICanvas& Canvas, const FGraphNodeView& Node, FVector2 Min, float Scale, bool bFaint, const FGraphEditing* Editing)
+{
+    const FUIStyle& Style = SUI::GetStyle();
+    const FUIColors& Colors = Style.Colors;
+    const float Width = Node.Size.X * Scale;
+    const float Zoom = Scale / SUI::Scaled(1.0f);
+    const bool bText = Zoom >= LeastTextZoom;
+    const auto Fade = [bFaint](FColor Color)
+    {
+        return bFaint ? Color.WithAlpha(FaintAlpha) : Color;
+    };
+    for (const FGraphPinView& Pin : Node.Pins)
+    {
+        const FVector2 Place = Min + Pin.Offset * Scale;
+        const FColor Color = Fade(FUIStyles::GetHueColor(Style, Pin.Hue));
+        if (Pin.bLinked)
+        {
+            // The line ends at the edge of the box, and goes on to the pin in it
+            Canvas.Line(FVector2(Pin.bInput ? Min.X : Min.X + Width, Place.Y), Place, Color, FMath::Max(1.3f * FMath::Min(Scale, SUI::Scaled(1.0f)), 1.0f));
+        }
+        DrawPin(Canvas, Pin, Place, Scale, Color);
+        if (!bText || Pin.Label.IsEmpty())
+        {
+            continue;
+        }
+        const bool bField = !Pin.Field.IsEmpty() && !Pin.bLinked && !bFaint && Editing != nullptr && Editing->DrawField;
+        const float Gap = FGraphLayout::LabelGap * Scale;
+        const float FieldRoom = bField ? (Pin.FieldWidth + FGraphLayout::FieldGap) * Scale : 0.0f;
+        const float Label = FMath::Min(SUI::MeasureText(Pin.Label), Width - (FGraphLayout::PinInset * Scale + Gap) - FieldRoom - 6.0f * Scale);
+        const float Start = Pin.bInput ? Place.X + Gap : Place.X - Gap - Label;
+        const float Top = Place.Y - 8.0f * Scale;
+        Canvas.TextInBox(FVector2(Start, Top), FVector2(Start + Label + 1.0f, Top + FGraphLayout::PinHeight * Scale), Pin.Label, Fade(Colors.TextMuted));
+        if (bField)
+        {
+            const FVector2 Corner = FVector2(Start + Label + FGraphLayout::FieldGap * Scale, Place.Y - SUI::GetFieldHeight() * Zoom * 0.5f);
+            const SUIIdScope Scope(Node.Id);
+            const SUIPlacedScope Placed(Canvas.GetOrigin() + Corner, Zoom);
+            const SUIDisabledScope Disabled(Editing->bReadOnly);
+            Editing->DrawField(Node, Pin, Pin.FieldWidth * Scale);
+        }
+    }
+    for (int32 Index = 0; bText && Index < Node.Lines.Num(); ++Index)
+    {
+        const FVector2 Corner = Min + (Node.LinesPlace + FVector2(0.0f, FGraphLayout::LineHeight * static_cast<float>(Index))) * Scale;
+        Canvas.TextInBox(Corner, FVector2(Min.X + Node.LinesEnd * Scale, Corner.Y + FGraphLayout::LineHeight * Scale), Node.Lines[Index], Fade(Colors.TextFaint));
+    }
+}
+
+void SGraph::DrawPin(const SUICanvas& Canvas, const FGraphPinView& Pin, FVector2 Place, float Scale, FColor Color)
+{
+    const FColor Inside = Pin.bLinked ? Color : SUI::GetStyle().Colors.Field;
+    const float Line = FMath::Max(1.5f * Scale, 1.0f);
+    if (!Pin.bRuns)
+    {
+        Canvas.FillCircle(Place, 5.0f * Scale, Inside);
+        Canvas.StrokeCircle(Place, 5.0f * Scale, Color, Line);
+        return;
+    }
+
+    // It points to the right, the way that the graph runs
+    const FVector2 Corners[] = {
+        Place + FVector2(-5.0f, -5.5f) * Scale, Place + FVector2(1.0f, -5.5f) * Scale, Place + FVector2(6.5f, 0.0f) * Scale,
+        Place + FVector2(1.0f, 5.5f) * Scale, Place + FVector2(-5.0f, 5.5f) * Scale,
+    };
+    Canvas.FillConvex(Corners, Inside);
+    Canvas.Polyline(Corners, Color, Line, true);
+}
+
+void SGraph::DrawComment(const SUICanvas& Canvas, const FGraphCommentView& Comment, const FGraphViewState& State, const FUICanvasView& View)
+{
+    static constexpr uint8 FillAlpha = 28;
+    static constexpr uint8 TitleAlpha = 60;
+    const FVector2 Room = Canvas.GetSize();
+    const FVector2 Min = View.ToCanvas(Comment.Place, Room);
+    const FVector2 Max = View.ToCanvas(Comment.Place + Comment.Size, Room);
+    if (Max.X < 0.0f || Max.Y < 0.0f || Min.X > Room.X || Min.Y > Room.Y)
     {
         return;
     }
-    const float Left = Min.X + 32.0f * Scale;
-    const float Right = Max.X - 6.0f * Scale;
-    Canvas.TextInBox(FVector2(Left, Min.Y + 3.0f * Scale), FVector2(Right, Center.Y), Node.Title, Fade(Node.bBroken ? Colors.ChipErrorText : Colors.Text));
-    Canvas.TextInBox(FVector2(Left, Center.Y), FVector2(Right, Max.Y - 2.0f * Scale), Node.Detail, Fade(Colors.TextFaint));
+    const FUIStyle& Style = SUI::GetStyle();
+    const FColor Color = FUIStyles::GetHueColor(Style, Comment.Hue);
+    const bool bChosen = State.Chosen.Contains(Comment.Id);
+    const float Title = FGraphPictures::CommentTitle * View.Zoom;
+    Canvas.Record("GraphComment", Comment.Text, Min, Max, "Line, Text", false);
+    Canvas.FillRect(Min, Max, Color.WithAlpha(FillAlpha), 4.0f * View.Zoom);
+    Canvas.FillRect(Min, FVector2(Max.X, Min.Y + Title), Color.WithAlpha(TitleAlpha), 4.0f * View.Zoom);
+    Canvas.StrokeRect(Min, Max, bChosen ? Style.Colors.Accent : Color.WithAlpha(FaintAlpha), SUI::Scaled(bChosen ? 2.0f : 1.0f), 4.0f * View.Zoom);
+    if (State.View.Zoom >= LeastTextZoom)
+    {
+        Canvas.TextInBox(Min + FVector2(8.0f, 4.0f) * View.Zoom, FVector2(Max.X, Min.Y + Title), Comment.Text, Style.Colors.Text);
+    }
+    if (bChosen)
+    {
+        // The corner that changes its size
+        const float Side = FGraphPictures::CornerSize * View.Zoom;
+        const FVector2 Corner[] = {Max, Max - FVector2(Side, 0.0f), Max - FVector2(0.0f, Side)};
+        Canvas.FillConvex(Corner, Style.Colors.Accent);
+    }
 }
 
 void SGraph::DrawMenu(FName Kind, MEditorContext& Editor, const FGraphPicture& Picture, FGraphViewState& State)

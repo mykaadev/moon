@@ -274,6 +274,56 @@ void SUI::PopFont()
     ImGui::PopFont();
 }
 
+void SUI::PushZoom(float Zoom)
+{
+    MUIContext& Context = MUIContext::GetCurrent();
+    const float Change = Zoom / Context.GetZoom();
+    const ImGuiStyle& Style = ImGui::GetStyle();
+    const auto Scale = [Change](ImVec2 Size)
+    {
+        return ImVec2(Size.x * Change, Size.y * Change);
+    };
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, Scale(Style.FramePadding));
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, Style.FrameRounding * Change);
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, Scale(Style.ItemSpacing));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemInnerSpacing, Scale(Style.ItemInnerSpacing));
+    ImGui::PushFont(nullptr, Style.FontSizeBase * Change);
+    Context.PushZoom(Zoom);
+}
+
+void SUI::PopZoom()
+{
+    MUIContext::GetCurrent().PopZoom();
+    ImGui::PopFont();
+    ImGui::PopStyleVar(4);
+}
+
+SUIPlacedScope::SUIPlacedScope(FVector2 Place, float Zoom)
+{
+    const ImGuiWindowTempData& Layout = ImGui::GetCurrentWindow()->DC;
+    Cursor = FUIImGui::FromVec2(Layout.CursorPos);
+    CursorBefore = FUIImGui::FromVec2(Layout.CursorPosPrevLine);
+    CursorMost = FUIImGui::FromVec2(Layout.CursorMaxPos);
+    Line = FUIImGui::FromVec2(Layout.CurrLineSize);
+    LineBefore = FUIImGui::FromVec2(Layout.PrevLineSize);
+    SUI::PushZoom(Zoom);
+    SUI::PushFont(EUIFont::Text);
+    ImGui::SetCursorScreenPos(FUIImGui::ToVec2(Place));
+}
+
+SUIPlacedScope::~SUIPlacedScope()
+{
+    SUI::PopFont();
+    SUI::PopZoom();
+    ImGuiWindowTempData& Layout = ImGui::GetCurrentWindow()->DC;
+    Layout.CursorPos = FUIImGui::ToVec2(Cursor);
+    Layout.CursorPosPrevLine = FUIImGui::ToVec2(CursorBefore);
+    Layout.CursorMaxPos = FUIImGui::ToVec2(CursorMost);
+    Layout.CurrLineSize = FUIImGui::ToVec2(Line);
+    Layout.PrevLineSize = FUIImGui::ToVec2(LineBefore);
+    Layout.IsSetPos = false;
+}
+
 SUIFontScope::SUIFontScope(EUIFont Font)
 {
     SUI::PushFont(Font);

@@ -11,9 +11,9 @@ static constexpr int32 MaxNames = 10;
 MGraphViewsTool::MGraphViewsTool(MEditorContext& InEditor)
     : MEditorTool(InEditor), Editor(InEditor)
 {
-    FCommandDesc Kinds("graph.kinds", "List Kinds of Graphs");
+    FCommandDesc Kinds("graph.views", "List Graphs of the Editor");
     Kinds.Category = "Graph";
-    Kinds.Description = "Lists the kinds of graphs that the editor can make, and what each one shows.";
+    Kinds.Description = "Lists the graphs that the editor makes from other data, such as what uses an asset, and what each one shows.";
     Kinds.bReadsOnly = true;
     Kinds.bAnswersList = true;
     Kinds.Run = [this](const MCommandArguments&) -> TResult<FCommandResult>
@@ -22,10 +22,10 @@ MGraphViewsTool::MGraphViewsTool(MEditorContext& InEditor)
     };
     RegisterCommand(MoveTemp(Kinds));
 
-    FCommandDesc ShowGraph("graph.show", "List What Is in a Graph");
+    FCommandDesc ShowGraph("graph.view", "List What Is in a Graph of the Editor");
     ShowGraph.Category = "Graph";
     ShowGraph.Description = "Lists the boxes of a graph, with the boxes that each one links to.";
-    ShowGraph.Inputs = {FCommandInput::MakeRequired("kind", "graph kind", "A kind that graph.kinds lists, such as References"),
+    ShowGraph.Inputs = {FCommandInput::MakeRequired("kind", "graph kind", "A kind that graph.views lists, such as References"),
         FCommandInput::MakeOptional("about", "text", "What the graph is about, such as the name of an asset; left out, what is selected")};
     ShowGraph.bReadsOnly = true;
     ShowGraph.bAnswersList = true;
@@ -54,7 +54,7 @@ TResult<FCommandResult> MGraphViewsTool::Show(const MCommandArguments& Arguments
     const FGraphViewDesc* const Desc = Editor.GetApplication().GetRegistries().GetRegistry<MGraphViews>().FindDesc(FName::FromRuntime(Kind));
     if (Desc == nullptr)
     {
-        return MakeError("There is no kind of graph called '{}'. graph.kinds lists them.", Kind);
+        return MakeError("There is no kind of graph called '{}'. graph.views lists them.", Kind);
     }
     const FString* const About = Arguments.FindArgument("about");
     const TResult<FGraphPicture> Picture = Desc->Make(Editor, About != nullptr ? FStringView(*About) : FStringView());

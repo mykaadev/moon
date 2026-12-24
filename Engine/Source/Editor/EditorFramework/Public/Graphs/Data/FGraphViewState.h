@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Graphs/SGraphTypes.h"
 #include "UI/Data/FUICanvasView.h"
 
 // How a tool looks at its graph: where, how large, what is found and what is chosen
@@ -35,4 +36,25 @@ struct FGraphViewState final
 
     /** How far the mouse moved since a button went down, in pixels; a small move is still a click */
     float Dragged = 0.0f;
+
+    /** The ids of the chosen parts, the one chosen last at the end */
+    TArray<FString> Chosen;
+
+    /** What the left button does since it went down */
+    EGraphDrag Drag = EGraphDrag::None;
+
+    /** Where it went down and where the mouse is now, in points at the zoom 1 */
+    FVector2 DragStart;
+    FVector2 DragEnd;
+
+    /** The parts that move with the mouse, also those in a chosen comment */
+    TArray<FString> Moving;
+
+    /** The box and the index of the pin that a new link starts at, or the id of the link or comment that changes, with the index
+     * of its bend */
+    FString DragPart;
+    int32 DragIndex = IndexNone;
+
+    /** The end of a link that was dropped on the empty canvas. It shows until the caller resets this, such as when its menu closes */
+    TOptional<FVector2> Dropped;
 };

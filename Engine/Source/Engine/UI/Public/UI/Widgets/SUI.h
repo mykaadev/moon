@@ -513,6 +513,9 @@ public: // Functions
     /** Shows Text when the mouse rests on the last widget */
     static void Tooltip(FStringView Text);
 
+    /** Shows Text beside the mouse at once, such as what a drag would do */
+    static void MouseText(FStringView Text);
+
     /** True when the mouse rests on the last widget; draw the tooltip, then EndTooltipPanel */
     [[nodiscard]] static bool BeginTooltipPanel();
 
@@ -597,9 +600,16 @@ private: // Functions
     /** The ImGui name of dialog Id, with Title on its title bar */
     [[nodiscard]] static FString GetDialogName(FStringView Id, FStringView Title);
 
+    /** Opens the panel of a tooltip beside the mouse */
+    static void OpenTooltip();
+
+    /** Draws the text of a tooltip: the first line names what it is about, and the lines after it explain */
+    static void DrawTooltipText(FStringView Text);
+
     // The scopes turn widgets off and on, and switch fonts
     friend class SUIDisabledScope;
     friend class SUIFontScope;
+    friend class SUIPlacedScope;
 
     /** Starts a container Type named Id with screen box Min to Max for the inspector */
     static void BeginRecordedContainer(FStringView Type, FStringView Id, FStringView Tokens, FUISite Site, FVector2 Min, FVector2 Max);
@@ -624,6 +634,12 @@ private: // Functions
 
     /** Ends PushFont */
     static void PopFont();
+
+    /** Makes widgets, their text and their spaces Zoom times as large as usual. A menu or a tooltip that opens keeps its size */
+    static void PushZoom(float Zoom);
+
+    /** Ends PushZoom */
+    static void PopZoom();
 
     /** Gives Esc to the last widget Label: restores Value to Before; true when it did */
     static bool TakeBackOnEscape(const FString& Label, int32& Value, int32 Before);

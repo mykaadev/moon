@@ -1,0 +1,48 @@
+#pragma once
+
+#include "Graphs/GraphKindTypes.h"
+#include "Reflection/FAnyValue.h"
+#include "Reflection/Library/FReflection.h"
+
+// A kind of graphs: how tools reach the parts of a graph whose type they do not know. FGraphKinds::Register makes it
+struct FGraphKindDesc final
+{
+    /** The type of its assets, such as "SkillTree" */
+    FName Name;
+
+    /** The struct that an asset holds */
+    const FStructInfo* Struct = nullptr;
+
+    /** The property that holds the nodes, a list of a struct that derives from FGraphNode */
+    const FPropertyInfo* Nodes = nullptr;
+
+    /** The property that holds the links, a list of FGraphLink or a struct that derives from it */
+    const FPropertyInfo* Links = nullptr;
+
+    /** The kind of the values that a node can hold */
+    const FKindInfo* Values = nullptr;
+
+    /** An element of the list of nodes as a node */
+    FGraphNode& (*GetNode)(void* Element) = nullptr;
+
+    /** What an element of the list of nodes holds */
+    FAnyValue& (*GetValue)(void* Element) = nullptr;
+
+    /** What an element of the list of nodes holds, when a module has its type now; else null */
+    const FGraphValue* (*FindValue)(const void* Element) = nullptr;
+
+    /** An element of the list of links as a link */
+    FGraphLink& (*GetLink)(void* Element) = nullptr;
+
+    /** The comments of Graph. Null for a kind that has none */
+    TArray<FGraphComment>& (*GetComments)(void* Graph) = nullptr;
+
+    /** The groups of Graph. Null for a kind that has none */
+    TArray<FGraphGroup>& (*GetGroups)(void* Graph) = nullptr;
+
+    /** Why no link can go from From to To, two elements of the list of nodes. Null when only the pins decide */
+    TResult<void> (*CanLink)(const void* From, const void* To) = nullptr;
+
+    /** Adds what is wrong with Graph to Out. Null when only the parts can be wrong */
+    void (*Check)(const void* Graph, TArray<FGraphProblem>& Out) = nullptr;
+};

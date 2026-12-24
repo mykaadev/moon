@@ -1,0 +1,184 @@
+# The pictures of the guide Engine/Docs/Toolkit/GraphEditor.md. Run it from the folder of Sandbox:
+# Binaries/Development/SandboxEditor -Offscreen -RunFile=Toolkit/GraphEditor.commands
+asset.duplicate --asset=Skills/HeroSkills --folder=Content/Trial
+asset.view Trial/HeroSkills
+script.wait --frames=30
+script.mouse --panel=Asset.Trial/HeroSkills --at=780,325 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=780,325
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=1300,592 --do=move
+script.wait --frames=3
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Window.png --panel=window --area=0,0,1920,752
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/HeroSkills --at=1400,592 --do=move
+script.wait --frames=3
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Node.png --panel=Asset.Trial/HeroSkills --area=976,408,200,104
+script.wait --frames=4
+# Adding a node
+script.mouse --panel=Asset.Trial/HeroSkills --at=1230,192 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=1230,192 --do=right
+script.wait --frames=3
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Add.png --panel=Asset.Trial/HeroSkills --area=976,182,540,220
+script.wait --frames=4
+script.key Escape
+script.wait --frames=3
+script.wait --frames=6
+# A link that cannot be made, and one that asks for the next node
+script.mouse --panel=Asset.Trial/HeroSkills --at=638,355 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=638,355 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=692,355 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=746,355 --do=move
+script.wait --frames=3
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-NoLink.png --panel=Asset.Trial/HeroSkills --area=456,272,560,180
+script.wait --frames=4
+script.key Escape
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=746,355 --do=up
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=1150,453 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=1150,453 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=1205,417 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=1260,382 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=1260,382 --do=up
+script.wait --frames=3
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-DropLink.png --panel=Asset.Trial/HeroSkills --area=720,282,820,220
+script.wait --frames=4
+script.key Escape
+script.wait --frames=3
+script.wait --frames=6
+# A comment around two nodes
+graph.comment Trial/HeroSkills --id=fight --text=Fighting --around=blink,slam
+graph.set Trial/HeroSkills --part=fight --path=Hue --value="Orange"
+script.wait --frames=6
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Comment.png --panel=Asset.Trial/HeroSkills --area=700,242,560,280
+script.wait --frames=4
+edit.undo
+edit.undo
+script.wait --frames=6
+# A line around a node
+graph.link Trial/HeroSkills --from=health --to=blink --id=far
+graph.bend Trial/HeroSkills --link=far --points=[[344, -60]]
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/HeroSkills --at=820,260 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=820,260
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=1300,592 --do=move
+script.wait --frames=3
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Bend.png --panel=Asset.Trial/HeroSkills --area=456,232,730,260
+script.wait --frames=4
+edit.undo
+edit.undo
+script.wait --frames=6
+# A group, and its inside
+script.mouse --panel=Asset.Trial/HeroSkills --at=700,192 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=700,192 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=950,347 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=1200,502 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=1200,502 --do=up
+script.wait --frames=3
+script.key Ctrl --down
+script.wait --frames=2
+script.key G
+script.wait --frames=3
+script.key Ctrl --up
+script.wait --frames=2
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/HeroSkills --at=1810,240
+script.wait --frames=4
+script.key Ctrl --down
+script.wait --frames=2
+script.key A
+script.wait --frames=3
+script.key Ctrl --up
+script.wait --frames=2
+script.type Fighting
+script.key Return
+script.wait --frames=8
+script.mouse --panel=Asset.Trial/HeroSkills --at=1300,592 --do=move
+script.wait --frames=3
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Group.png --panel=Asset.Trial/HeroSkills --area=436,242,520,180
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/HeroSkills --at=790,325 --do=double
+script.wait --frames=10
+script.mouse --panel=Asset.Trial/HeroSkills --at=1300,592 --do=move
+script.wait --frames=3
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Inside.png --panel=Asset.Trial/HeroSkills --area=0,0,1610,640
+script.wait --frames=4
+edit.undo
+edit.undo
+script.wait --frames=10
+# A problem
+graph.set Trial/HeroSkills --part=slam --path=Cooldown --value=0
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/HeroSkills --at=1300,592 --do=move
+script.wait --frames=3
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Problem.png --panel=Asset.Trial/HeroSkills --area=700,302,500,260
+script.wait --frames=4
+edit.undo
+script.wait --frames=6
+# Tidy
+graph.move Trial/HeroSkills --parts=dash --by=[60, 190]
+graph.move Trial/HeroSkills --parts=armor --by=[-40, -230]
+graph.move Trial/HeroSkills --parts=blink --by=[-90, -120]
+graph.move Trial/HeroSkills --parts=slam --by=[-330, 190]
+script.wait --frames=6
+script.key F
+script.wait --frames=6
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Untidy.png --panel=Asset.Trial/HeroSkills --area=300,62,1000,560
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/HeroSkills --at=125,42
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=1300,592 --do=move
+script.wait --frames=3
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Tidy.png --panel=Asset.Trial/HeroSkills --area=300,192,1000,330
+script.wait --frames=4
+# A graph that runs, and a value in its node
+asset.duplicate --asset=Steps/DoorOpens --folder=Content/Trial
+asset.view Trial/DoorOpens
+script.wait --frames=12
+script.key F
+script.wait --frames=8
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Runs.png --panel=Asset.Trial/DoorOpens --area=256,222,1100,300
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/DoorOpens --at=630,379 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/DoorOpens --at=630,379 --do=double
+script.wait --frames=3
+script.key Ctrl --down
+script.wait --frames=2
+script.key A
+script.wait --frames=3
+script.key Ctrl --up
+script.wait --frames=2
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Field.png --panel=Asset.Trial/DoorOpens --area=500,308,480,130
+script.wait --frames=4
+script.key Escape
+script.wait --frames=3

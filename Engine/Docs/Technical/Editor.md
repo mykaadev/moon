@@ -554,7 +554,7 @@ A line goes from the box with the first index to the box with the second one. `C
 
 `FName("Recipes")` is the kind of the graph. Other modules add commands to its menus with `Graph.Recipes.Node` and `Graph.Recipes.Canvas`. To find boxes, draw the field `SGraph::DrawFind` in the bar of your panel.
 
-To let scripts and AI programs read your graph, register an `FGraphViewDesc` in `MGraphViews`. Its `Make` gives the boxes and lines about one thing, such as a recipe. Then `graph.show --kind=Recipes --about=Sword` lists them.
+To let scripts and AI programs read your graph, register an `FGraphViewDesc` in `MGraphViews`. Its `Make` gives the boxes and lines about one thing, such as a recipe. Then `graph.view --kind=Recipes --about=Sword` lists them.
 
 ### Add a mode
 

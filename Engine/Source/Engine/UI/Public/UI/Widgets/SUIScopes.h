@@ -61,3 +61,28 @@ public: // Functions
     SUIIdScope(const SUIIdScope&) = delete;
     SUIIdScope& operator=(const SUIIdScope&) = delete;
 };
+
+// Draws the widgets made while it lives at a place on the screen, larger or smaller than usual, such as over a canvas that
+// zooms. What comes after it lies where it would without it
+class SUIPlacedScope final
+{
+public: // Functions
+    /** Starts at Place on the screen, with everything Zoom times as large as usual */
+    SUIPlacedScope(FVector2 Place, float Zoom);
+
+    /** Goes back to where the widgets were */
+    ~SUIPlacedScope();
+
+    SUIPlacedScope(const SUIPlacedScope&) = delete;
+    SUIPlacedScope& operator=(const SUIPlacedScope&) = delete;
+
+private: // Variables
+    /** Where the next widget goes, where the last line ended, and how far the widgets reach */
+    FVector2 Cursor;
+    FVector2 CursorBefore;
+    FVector2 CursorMost;
+
+    /** The sizes of this line and the one before */
+    FVector2 Line;
+    FVector2 LineBefore;
+};

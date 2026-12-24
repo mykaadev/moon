@@ -11,6 +11,7 @@
 #include "FileSystem/FileSystemTypes.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Graphs/MGraphKinds.h"
 #include "Platform/Library/FPlatformPaths.h"
 #include "Platform/MProcess.h"
 #include "Prefabs/MPrefabLibrary.h"
@@ -189,6 +190,7 @@ FAuthoringCommandContext MEditor::MakeAuthoringContext()
     Context.Assets = &Application->GetSubsystem<MAssetRegistry>();
     Context.AssetHistory = &AssetHistory;
     Context.Types = &Application->GetComponentTypes();
+    Context.GraphKinds = &Application->GetRegistries().GetRegistry<MGraphKinds>();
     Context.Prefabs = &Application->GetSubsystem<MPrefabLibrary>();
     Context.Meshes = &Application->GetSubsystem<MAssetLoader>();
     Context.ProjectFile = GetProjectFile();

@@ -4,9 +4,48 @@
 #include "CoreMinimal.h"
 #include "Style/StyleNames.h"
 
+// A place on a box where lines start or end, as it is drawn
+struct FGraphPinView final
+{
+    /** The id of the node that has it: for a group, that of a node in it */
+    FString Node;
+
+    /** Its name in links */
+    FString Name;
+
+    /** The text beside it; empty when the box says enough without it */
+    FString Label;
+
+    /** What passes through it, and the color of that */
+    FString Type;
+    EUIHue Hue = EUIHue::Gray;
+
+    /** True on the left side, where lines end */
+    bool bInput = false;
+
+    /** True when it takes many links */
+    bool bMany = false;
+
+    /** True for a pin that says what runs next, which is an arrow; one for a value is a circle */
+    bool bRuns = false;
+
+    /** For an input with a value while no link ends at it: the name of the property of the node, and the width of its field */
+    FString Field;
+    float FieldWidth = 0.0f;
+
+    /** True when a link of the graph uses it, also one that leaves the level that shows */
+    bool bLinked = false;
+
+    /** Its middle from the top left corner of the box, in points at the zoom 1 */
+    FVector2 Offset;
+};
+
 // One box of a graph, as it is drawn
 struct FGraphNodeView final
 {
+    /** The size of a box with a title and a detail */
+    static constexpr FVector2 PlainSize = FVector2(176.0f, 36.0f);
+
     /** What names it, the same each time the graph is made, such as an id */
     FString Id;
 
@@ -26,8 +65,26 @@ struct FGraphNodeView final
     /** The asset it stands for; not valid for none. Its menu then has what an asset can do */
     FAssetId Asset;
 
-    /** The place of its middle, in points at the zoom 1 */
+    /** The place of its middle and its size, in points at the zoom 1 */
     FVector2 Place;
+    FVector2 Size = PlainSize;
+
+    /** Where lines start and end. Without one, they start in the middle of the right side and end in that of the left one */
+    TArray<FGraphPinView> Pins;
+
+    /** The lines of text about its values, the top left corner of the first one, and the right end of all */
+    TArray<FString> Lines;
+    FVector2 LinesPlace;
+    float LinesEnd = 0.0f;
+
+    /** What is wrong with it, shown below the box in red; empty for nothing, and for a box that says it in another way */
+    FString Problem;
+
+    /** A person's note, shown below the box */
+    FString Note;
+
+    /** True for a group, which opens to show what lies in it */
+    bool bGroup = false;
 
     /** In a graph of columns: 0 for the middle column, less for the left, more for the right */
     int32 Column = 0;
@@ -55,8 +112,38 @@ struct FGraphLinkView final
     int32 From = 0;
     int32 To = 0;
 
+    /** The indices of the pins in the boxes, or IndexNone for the middle of a side */
+    int32 Out = IndexNone;
+    int32 In = IndexNone;
+
+    /** What names it in a graph that people change, or empty */
+    FString Id;
+
+    /** The points that it passes */
+    TArray<FVector2> Bends;
+
     /** True for a line that matters more than the others */
     bool bStrong = false;
 
+    /** True when something is wrong with it, such as a pin that is gone */
+    bool bBroken = false;
+
     [[nodiscard]] bool operator==(const FGraphLinkView& Other) const = default;
+};
+
+// A titled box behind the boxes of a graph, as it is drawn
+struct FGraphCommentView final
+{
+    /** What names it in the graph */
+    FString Id;
+
+    /** The text at its top */
+    FString Text;
+
+    /** Its color */
+    EUIHue Hue = EUIHue::Gray;
+
+    /** The place of its top left corner and its size, in points at the zoom 1 */
+    FVector2 Place;
+    FVector2 Size;
 };

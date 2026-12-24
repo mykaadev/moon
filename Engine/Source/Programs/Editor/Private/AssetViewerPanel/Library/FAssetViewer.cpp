@@ -18,6 +18,8 @@
 #include "EditorRegistries/MAssetEditors.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "GraphEditor/MGraphAssetEditor.h"
+#include "Graphs/MGraphKinds.h"
 #include "Jobs/MJobSystem.h"
 #include "MEditor.h"
 #include "Materials/Library/FMaterials.h"
@@ -99,6 +101,10 @@ void FAssetViewer::Open(FAssetViewerData& Data, MEditor& Editor, const FAssetEnt
     if (Own != nullptr)
     {
         Data.AssetEditor = Own->Create(Editor, Entry.Id);
+    }
+    else if (Editor.GetAuthoringContext().GraphKinds->FindDesc(Entry.Type) != nullptr)
+    {
+        Data.AssetEditor = MakeUnique<MGraphAssetEditor>(Editor, Entry.Id);
     }
     if (Entry.Type == FAssetsAssetTypes::Mesh)
     {

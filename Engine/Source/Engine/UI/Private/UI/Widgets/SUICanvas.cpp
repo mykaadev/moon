@@ -7,11 +7,16 @@
 
 #include <imgui_internal.h>
 
-SUICanvas::SUICanvas(FStringView Id, FVector2 InSize) : Size(FMath::Max(InSize.X, 1.0f), FMath::Max(InSize.Y, 1.0f))
+SUICanvas::SUICanvas(FStringView Id, FVector2 InSize, bool bHoldsWidgets) : Size(FMath::Max(InSize.X, 1.0f), FMath::Max(InSize.Y, 1.0f))
 {
     Origin = FUIImGui::FromVec2(ImGui::GetCursorScreenPos());
     DrawList = ImGui::GetWindowDrawList();
     ImGui::PushID(FUIImGui::Begin(Id), FUIImGui::End(Id));
+    if (bHoldsWidgets)
+    {
+        ImGui::SetNextItemAllowOverlap();
+    }
+
     // Any button can press the canvas, so it can be dragged with the right or middle button too
     ImGui::InvisibleButton("##Canvas", FUIImGui::ToVec2(Size),
         ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle);
@@ -371,6 +376,11 @@ float SUICanvas::TextWrapped(FVector2 Position, float Width, FStringView Text, F
 {
     DrawList->AddText(ImGui::GetFont(), ImGui::GetFontSize(), FUIImGui::ToVec2(Origin + Position),
         FUIImGui::ToU32(Color), FUIImGui::Begin(Text), FUIImGui::End(Text), Width);
+    return MeasureWrapped(Text, Width);
+}
+
+float SUICanvas::MeasureWrapped(FStringView Text, float Width)
+{
     return ImGui::CalcTextSize(FUIImGui::Begin(Text), FUIImGui::End(Text), false, Width).y;
 }
 

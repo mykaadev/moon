@@ -162,6 +162,9 @@ struct FAuthoringCommandContext final
     /** The project's assets, where scenes and prefabs are found and new prefabs go */
     class MAssetRegistry* Assets = nullptr;
 
+    /** The kinds of graphs that assets hold; null for a tool without graph commands */
+    const class MGraphKinds* GraphKinds = nullptr;
+
     /** Where the asset commands keep what they did, for asset.undo */
     FAssetHistory* AssetHistory = nullptr;
 

@@ -11,8 +11,9 @@
 class SUICanvas final
 {
 public: // Functions
-    /** A canvas of InSize points at the cursor, reacting to the mouse as one widget named Id */
-    SUICanvas(FStringView Id, FVector2 InSize);
+    /** A canvas of InSize points at the cursor, reacting to the mouse as one widget named Id. With bHoldsWidgets, widgets drawn
+     * over it with SUIPlacedScope take the mouse from it */
+    SUICanvas(FStringView Id, FVector2 InSize, bool bHoldsWidgets = false);
 
     /** A canvas over the window area at InOrigin of size InSize in points, on Layer */
     SUICanvas(FVector2 InOrigin, FVector2 InSize, EUICanvasLayer Layer);
@@ -123,6 +124,9 @@ public: // Functions
 
     /** The letters of Text that Font has no picture for, each once */
     [[nodiscard]] static FString FindMissingLetters(FUIFont Font, FStringView Text);
+
+    /** The height of Text that wraps at Width points, in the font in use */
+    [[nodiscard]] static float MeasureWrapped(FStringView Text, float Width);
 
     /** Draws text that wraps at Width points from Position, and returns its height */
     float TextWrapped(FVector2 Position, float Width, FStringView Text, FColor Color) const;

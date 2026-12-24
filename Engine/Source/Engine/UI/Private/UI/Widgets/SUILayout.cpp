@@ -172,7 +172,8 @@ FVector2 SUI::GetAvailableSize()
 
 float SUI::Scaled(float Size)
 {
-    return Size * MUIContext::GetCurrent().GetScale();
+    const MUIContext& Context = MUIContext::GetCurrent();
+    return Size * Context.GetScale() * Context.GetZoom();
 }
 
 float SUI::MeasureText(FStringView Text)

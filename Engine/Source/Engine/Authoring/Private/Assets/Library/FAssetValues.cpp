@@ -5,6 +5,7 @@
 #include "Assets/MAssetTypes.h"
 #include "Components/MComponentRegistry.h"
 #include "DataFiles/Library/FDataFiles.h"
+#include "Reflection/Library/FPropertyIds.h"
 #include "Transactions/Library/FFileEdits.h"
 
 TResult<MStructObject> FAssetValues::Read(const MAssetRegistry& Assets, const MComponentRegistry& Types, FAssetId Asset)
@@ -33,6 +34,7 @@ TResult<void> FAssetValues::Change(MTransactions& Transactions, MAssetRegistry& 
         const TResult<MStructObject> Values = Parse(Assets, Types, *Entry, Before);
         ENGINE_RETURN_IF_ERROR(Values);
         ENGINE_RETURN_IF_ERROR(Edit(*Values));
+        FPropertyIds::Fill(*Values->GetStruct(), Values->Get());
         return FDataFiles::Write(*Values->GetStruct(), Values->Get(), Before);
     });
     ENGINE_RETURN_IF_ERROR(Saved);

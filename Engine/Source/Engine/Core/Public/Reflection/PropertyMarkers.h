@@ -35,6 +35,7 @@ enum class EPropertySpecifier : uint8
     ClampMin,        // the smallest value the editor and a setting accept
     ClampMax,        // the largest value the editor and a setting accept
     Kind,            // the base of a kind, whose types the build finds
+    AutoId,          // a string that tools fill with a new id
 };
 
 // One specifier of MPROPERTY or MSTRUCT, with its text or number
@@ -84,6 +85,9 @@ public: // Variables
 
     /** A setting that is a person's own choice, saved in the user's file */
     static constexpr FPropertySpecifier Preference = FPropertySpecifier(EPropertySpecifier::Preference);
+
+    /** For a string: tools fill it with an id that no other element of its list has, and keep that when the element moves */
+    static constexpr FPropertySpecifier AutoId = FPropertySpecifier(EPropertySpecifier::AutoId);
 
     /** For a struct that others derive from: a TAnyOf of it holds any of them, and the build registers each one it finds */
     static constexpr FPropertySpecifier Kind = FPropertySpecifier(EPropertySpecifier::Kind);

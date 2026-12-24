@@ -86,10 +86,10 @@ A red box with a dashed line is an asset that is gone, while something still poi
 
 ## Ask from a script
 
-`graph.show` lists the same boxes in a terminal, in a script or for an AI program:
+`graph.view` lists the same boxes in a terminal, in a script or for an AI program:
 
 ```text
-> graph.show --kind=References --about=Bricks
+> graph.view --kind=References --about=Bricks
 ```
 
 Each row has a box and the boxes that it links to.

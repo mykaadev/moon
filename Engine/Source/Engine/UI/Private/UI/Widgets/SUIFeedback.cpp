@@ -20,11 +20,22 @@ void SUI::Tooltip(FStringView Text)
     {
         Recorder->NameLastWidget(Text);
     }
-    if (Text.IsEmpty() || !BeginTooltipPanel())
+    if (!Text.IsEmpty() && BeginTooltipPanel())
     {
-        return;
+        DrawTooltipText(Text);
+        EndTooltipPanel();
     }
+}
 
+void SUI::MouseText(FStringView Text)
+{
+    OpenTooltip();
+    DrawTooltipText(Text);
+    EndTooltipPanel();
+}
+
+void SUI::DrawTooltipText(FStringView Text)
+{
     // The first line names what it does; the lines after it explain, quieter
     const int32 Break = Text.Find("\n");
     const FStringView Title = Break == IndexNone ? Text : Text.Left(Break);
@@ -42,7 +53,6 @@ void SUI::Tooltip(FStringView Text)
         ImGui::PopStyleColor();
     }
     ImGui::PopTextWrapPos();
-    EndTooltipPanel();
 }
 
 bool SUI::BeginTooltipPanel()
@@ -51,18 +61,25 @@ bool SUI::BeginTooltipPanel()
     {
         return false;
     }
+    OpenTooltip();
+    return true;
+}
 
+void SUI::OpenTooltip()
+{
+    // The same size over a widget that is zoomed
+    PushZoom(1.0f);
     // One look for every tooltip: room around the text and the popup's line
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(Scaled(9.0f), Scaled(7.0f)));
     ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(GetStyle().Colors.PopupLine));
     ImGui::BeginTooltip();
     ImGui::PopStyleColor();
     ImGui::PopStyleVar();
-    return true;
 }
 
 void SUI::EndTooltipPanel()
 {
+    PopZoom();
     ImGui::EndTooltip();
 }
 

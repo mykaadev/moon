@@ -387,15 +387,15 @@ float MUIContext::GetFontSize(EUIFont Font) const
 {
     switch (Font)
     {
-    case EUIFont::Text:      return FUIFonts::TextLineHeight(Style.Metrics.TextSize);
-    case EUIFont::Strong:    return FUIFonts::TextLineHeight(Style.Metrics.TextSize);
-    case EUIFont::Mono:      return FUIFonts::MonoLineHeight(Style.Metrics.MonoSize);
-    case EUIFont::Title:     return FUIFonts::TextLineHeight(Style.Metrics.TitleSize);
-    case EUIFont::Section:   return FUIFonts::TextLineHeight(Style.Metrics.SectionSize);
-    case EUIFont::Small:     return FUIFonts::TextLineHeight(Style.Metrics.SmallSize);
-    case EUIFont::MonoSmall: return FUIFonts::MonoLineHeight(Style.Metrics.MonoSmallSize);
+    case EUIFont::Text:      return FUIFonts::TextLineHeight(Style.Metrics.TextSize) * GetZoom();
+    case EUIFont::Strong:    return FUIFonts::TextLineHeight(Style.Metrics.TextSize) * GetZoom();
+    case EUIFont::Mono:      return FUIFonts::MonoLineHeight(Style.Metrics.MonoSize) * GetZoom();
+    case EUIFont::Title:     return FUIFonts::TextLineHeight(Style.Metrics.TitleSize) * GetZoom();
+    case EUIFont::Section:   return FUIFonts::TextLineHeight(Style.Metrics.SectionSize) * GetZoom();
+    case EUIFont::Small:     return FUIFonts::TextLineHeight(Style.Metrics.SmallSize) * GetZoom();
+    case EUIFont::MonoSmall: return FUIFonts::MonoLineHeight(Style.Metrics.MonoSmallSize) * GetZoom();
     }
-    return FUIFonts::TextLineHeight(Style.Metrics.TextSize);
+    return FUIFonts::TextLineHeight(Style.Metrics.TextSize) * GetZoom();
 }
 
 MUIContext* MUIContext::FindCurrent()

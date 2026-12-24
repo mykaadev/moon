@@ -5,6 +5,7 @@
 #include "Debug/MDebugDraw.h"
 #include "Flipbooks/MFlipbookLibrary.h"
 #include "Flipbooks/MFlipbooks.h"
+#include "Graphs/MGraphKinds.h"
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
 #include "Prefabs/MPrefabLibrary.h"
@@ -22,6 +23,7 @@ public: // Functions
     {
         FWorldAssetTypes::Register(Registries.GetRegistry<MAssetTypes>());
         MComponentRegistry& Types = Registries.AddRegistry<MComponentRegistry>();
+        Registries.AddRegistry<MGraphKinds>();
         Registries.AddRegistry<MDebugCategories>().RegisterPhysics();
 #if !ENGINE_BUILD_SHIPPING
         static_cast<void>(Registries.GetRegistry<MSettings>().Register<FWorldDebugSettings>());

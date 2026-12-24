@@ -1,0 +1,23 @@
+#pragma once
+
+#include "Commands/AuthoringCommandsTypes.h"
+#include "Graphs/MGraph.h"
+#include "Reflection/MStructObject.h"
+
+// Reads and changes the graphs in asset files
+class FGraphFiles final
+{
+public: // Functions
+    FGraphFiles() = delete;
+
+    /** The kind of the graph that the asset Entry holds; fails when it holds none */
+    [[nodiscard]] static TResult<const FGraphKindDesc*> FindKind(const FAuthoringCommandContext& Context, const FAssetEntry& Entry);
+
+    /** The object that the file of Entry holds now, to read with an MGraph of its kind */
+    [[nodiscard]] static TResult<MStructObject> Read(const FAuthoringCommandContext& Context, const FAssetEntry& Entry);
+
+    /** Runs Edit on the graph that the file of Entry holds now, and saves it as the change Title, which undo takes back. Nothing
+     * changes when Edit fails */
+    [[nodiscard]] static TResult<void> Change(class MTransactions& Transactions, const FAuthoringCommandContext& Context, FStringView Title,
+        const FAssetEntry& Entry, const TFunction<TResult<void>(const MGraph& Graph)>& Edit);
+};

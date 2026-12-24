@@ -27,5 +27,5 @@ script.wait --frames=5
 capture.screenshot --file=ReferenceViewer/ZoomedTexture.png --panel=Editor.References --matches=Pictures/ReferenceViewer.Texture.png
 
 # A script reads the same graph
-graph.kinds
-graph.show --kind=References --about=Bricks
+graph.views
+graph.view --kind=References --about=Bricks

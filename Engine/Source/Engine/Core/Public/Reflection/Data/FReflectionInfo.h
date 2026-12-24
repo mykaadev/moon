@@ -95,6 +95,9 @@ public: // Variables
     /** True when it is saved only to save games: SaveGame */
     bool bSaveGame = false;
 
+    /** True for a string that tools fill with a new id: AutoId */
+    bool bAutoId = false;
+
     /** True for a setting of a settings struct: Setting */
     bool bSetting = false;
 

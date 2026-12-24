@@ -56,6 +56,15 @@ public: // Functions
     /** Pixels for each design pixel: the display scale times the user's scale */
     [[nodiscard]] float GetScale() const { return DisplayScale * Style.Scale; }
 
+    /** How much larger than usual widgets are now, as on a canvas that zooms */
+    [[nodiscard]] float GetZoom() const { return Zooms.IsEmpty() ? 1.0f : Zooms.Last(); }
+
+    /** Draws widgets Zoom times as large as usual until PopZoom. SUI::PushZoom also makes the text and the spaces so */
+    void PushZoom(float Zoom) { Zooms.Add(Zoom); }
+
+    /** Goes back to the zoom before */
+    void PopZoom() { Zooms.RemoveAt(Zooms.Num() - 1); }
+
     /** The panels that the UI draws, docked or floating */
     [[nodiscard]] MUIPanelRegistry& GetPanels() { return Panels; }
 
@@ -319,6 +328,9 @@ private: // Variables
 
     /** The id of the context's listener on the window's events */
     uint32 EventListenerId = 0;
+
+    /** How much larger than usual widgets are, the zoom in use last */
+    TArray<float> Zooms;
 
     /** True when something drawn in this frame passes the mouse on */
     bool bPassesMouse = false;

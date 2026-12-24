@@ -195,6 +195,23 @@ With `-Json`, the answer has a `rows` field with an object for each row, and a `
 | `asset.remove Crystal --path=OnUse[1]` | Take an element out of a list in a data asset |
 | `text.check` | List the texts that are not [translated](Localization.md) in each language. Input: `--language=fr` for one language. With `--strict`, the command fails if a text has a problem or a translation is not complete, so an automated build can stop there. A language such as `pt-BR` also has the translations of `pt`, as in the game |
 
+**Graphs.** These commands change the assets that hold a [graph](Graphs.md), such as a skill tree.
+
+| Command | Use |
+| --- | --- |
+| `graph.kinds`, `graph.types SandboxSkillTree` | List the kinds of graphs, and the types of nodes that one kind can have |
+| `graph.show Hero` | List the nodes, links, groups and comments of the graph `Hero`. Inputs: `--part=dash` for the values of a node or another part, `--path=Cost` for one of them |
+| `graph.check Hero` | List what is wrong in a graph |
+| `graph.add Hero --type=SandboxActiveSkill` | Add a node. Inputs: `--values={ Cost = 2 }`, `--from` for a node that links to it, `--id` for its name in the graph, `--at`, `--inside` |
+| `graph.link Hero --from=dash --to=roll` | Link two nodes. Give a pin with a dot, such as `dash.Opens` |
+| `graph.set Hero --part=dash --path=Cost --value=2` | Change one value of a node, a link, a comment or a group |
+| `graph.remove Hero --parts=dash,roll` | Remove nodes, links, comments or groups |
+| `graph.move Hero --parts=dash --by=[0, 100]`, `graph.tidy Hero` | Move nodes, or put them in columns along the links |
+| `graph.comment Hero --text=Moves --around=dash,roll`, `graph.note Hero --node=dash --text=Test this` | Put a titled box around nodes, or a note below one node |
+| `graph.group Hero --parts=dash,roll --text=Moves`, `graph.ungroup Hero --group=<id>` | Put nodes in a group, or take the group away |
+| `graph.bend Hero --link=<id> --points=[[100, 40]]` | Give a link the points that it passes |
+| `graph.copy Hero --parts=dash,roll`, `graph.paste Hero` | Copy nodes with the links between them, also to another graph of the same kind |
+
 Your modules can add commands. The CLI and the editor then show them in the same lists. See [Modules](Modules.md).
 
 ### Save when the files changed
@@ -269,7 +286,7 @@ The editor closes at the end. Its exit code is `1` if a line failed, and the rep
 | `asset.view Sounds/Hit`, `asset.play` | Open a sound in its own tab and play it |
 | `asset.editTogether Rock,Tree` | Show the properties that several assets share, to change them at once |
 | `asset.open Rock`, `asset.references Rock` | Open an asset in its own tab, or show what uses it |
-| `graph.show --kind=References --about=Rock` | List what uses an asset and what it uses, as text. `graph.kinds` lists the kinds of graphs |
+| `graph.view --kind=References --about=Rock` | List what uses an asset and what it uses, as text. `graph.views` lists the graphs that the editor makes |
 | `test.run`, `test.stop` | Run the tests of the project. `--failed` runs only those that failed |
 | `build.share` | Make the zip for a friend |
 | `entity.select Rock,Tree` | Select entities |

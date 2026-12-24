@@ -136,6 +136,9 @@ bool SUI::BeginPopupMenu(FStringView Id, FUISite Site)
     if (bOpen)
     {
         BeginRecordedWindow("Popup", Id, "Raised, PopupLine, WindowPadding", Site);
+
+        // A menu of a widget that is zoomed stays as easy to read as any other
+        PushZoom(1.0f);
     }
     return bOpen;
 }
@@ -160,6 +163,7 @@ bool SUI::IsPopupOpen()
 
 void SUI::EndPopupMenu()
 {
+    PopZoom();
     EndRecordedContainer();
     ImGui::EndPopup();
 }

@@ -17,7 +17,11 @@ SUIMenuSearch::SUIMenuSearch(FStringView Hint, float Width)
         SUI::FocusNext();
     }
 
-    // The keys are read before the field, which keeps the keyboard
+    // The keys are read before the field, which keeps the keyboard and would take the first Esc for itself
+    if (SUI::IsShortcutPressed("Escape", true))
+    {
+        SUI::ClosePopup();
+    }
     bEnter = SUI::IsShortcutPressed("Enter", true);
     const int32 Step = (SUI::IsShortcutPressed("Down", true) ? 1 : 0) - (SUI::IsShortcutPressed("Up", true) ? 1 : 0);
     if (Step != 0 && Search.Shown > 0)

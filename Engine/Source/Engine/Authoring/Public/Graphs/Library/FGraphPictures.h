@@ -9,8 +9,8 @@ class FGraphPictures final
 public: // Functions
     FGraphPictures() = delete;
 
-    /** The size of each box */
-    static constexpr FVector2 NodeSize = FVector2(176.0f, 36.0f);
+    /** The size of a box with a title and a detail, which every box of a graph in columns has */
+    static constexpr FVector2 NodeSize = FGraphNodeView::PlainSize;
 
     /** Places the boxes by their columns and rows in Room points around 0, 0, wider than Room when it is too small.
      * A column that fits in Room stands in its middle, and a longer one starts at its top */
@@ -35,9 +35,52 @@ public: // Functions
      * swings out by at most Swing on both sides */
     [[nodiscard]] static TArray<FVector2> MakeLine(FVector2 From, FVector2 To, float Swing);
 
+    /** The points of Link in Picture, through its bends */
+    [[nodiscard]] static TArray<FVector2> MakeLine(const FGraphPicture& Picture, const FGraphLinkView& Link);
+
+    /** True for a link without bends whose end lies before its start, about as high. Its line goes below both boxes */
+    [[nodiscard]] static bool GoesBack(const FGraphPicture& Picture, const FGraphLinkView& Link);
+
+    /** The middle of the pin Pin of Node; that of its left or right side, as bInput says, for IndexNone */
+    [[nodiscard]] static FVector2 GetPinPlace(const FGraphNodeView& Node, int32 Pin, bool bInput);
+
+    /** Where the lines of the pin Pin of Node leave or reach its box: at the edge, as high as the pin */
+    [[nodiscard]] static FVector2 GetLinkPlace(const FGraphNodeView& Node, int32 Pin, bool bInput);
+
+    /** The pin at most Reach points from Point, with the box OutNode that has it, or IndexNone */
+    [[nodiscard]] static int32 FindPinAt(const FGraphPicture& Picture, FVector2 Point, float Reach, int32& OutNode);
+
+    /** The line at most Reach points from Point, or IndexNone */
+    [[nodiscard]] static int32 FindLinkAt(const FGraphPicture& Picture, FVector2 Point, float Reach);
+
+    /** The comment whose title is at Point, or IndexNone. The rest of a comment lets the mouse through to the graph */
+    [[nodiscard]] static int32 FindCommentAt(const FGraphPicture& Picture, FVector2 Point);
+
+    /** The ids of the boxes, and of the comments that lie in it as a whole, in the area between the corners A and B */
+    [[nodiscard]] static TArray<FString> FindInside(const FGraphPicture& Picture, FVector2 A, FVector2 B);
+
+    /** The ids of the boxes and comments that lie in the area between the corners Min and Max as a whole, without one that fills it */
+    [[nodiscard]] static TArray<FString> FindWithin(const FGraphPicture& Picture, FVector2 Min, FVector2 Max);
+
+    /** The index that a new bend at Point gets among the bends of Link, so that the line passes them in order */
+    [[nodiscard]] static int32 FindBendPlace(const FGraphPicture& Picture, const FGraphLinkView& Link, FVector2 Point);
+
+    /** The height of the title of a comment, by which a person moves it */
+    static constexpr float CommentTitle = 24.0f;
+
+    /** The side of the corner of a chosen comment, by which a person changes its size */
+    static constexpr float CornerSize = 14.0f;
+
     /** The next larger zoom step than Zoom, or the next smaller one */
     [[nodiscard]] static float StepZoom(float Zoom, bool bLarger);
 
     /** The largest zoom step up to 1 that shows Size points in Room points */
     [[nodiscard]] static float FitZoom(FVector2 Size, FVector2 Room);
+
+private: // Functions
+    /** The places that the line of Link passes, with its start and its end */
+    [[nodiscard]] static TArray<FVector2> GetStops(const FGraphPicture& Picture, const FGraphLinkView& Link);
+
+    /** Adds the points of a curve after From to Points; Out and In say where it leaves and arrives */
+    static void AddCurve(TArray<FVector2>& Points, FVector2 From, FVector2 Out, FVector2 In, FVector2 To);
 };

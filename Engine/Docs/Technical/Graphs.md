@@ -1,0 +1,235 @@
+# Graphs
+
+A **graph** is an asset of nodes with links between them, such as a skill tree, a conversation or the steps of a quest. You write what a node holds. The engine gives you the asset type, its file, and commands that change it, with undo.
+
+`Projects/Sandbox` has two examples:
+
+| Example | Code | Asset |
+| --- | --- | --- |
+| A skill tree, which the game only reads | `Source/Sandbox/Private/Data/SandboxSkillTree.h` | `Skills/HeroSkills` |
+| Steps that run one after the other | `Source/Sandbox/Private/Data/SandboxSteps.h` and `Behaviors/MStepPlayer.cpp` | `Steps/DoorOpens` |
+
+## Make a kind of graph
+
+You need three structs in a header: what a node holds, the node, and the graph.
+
+**1. What a node holds.** Derive a struct from `FGraphValue` and mark it with `Kind`. Then derive one struct from it for each type of node:
+
+```cpp
+#include "Graphs/GraphKindTypes.h"
+#include "Reflection/TAnyOf.h"
+
+struct MSTRUCT(Kind, DisplayName("Skill")) FSkill : public FGraphValue
+{
+    MPROPERTY(EditAnywhere, ClampMin(0))
+    int32 Cost = 1;
+
+    void Describe(FGraphNodeDesc& Out) const override
+    {
+        Out.Summary = FString::Format("{} points", Cost);
+        Out.AddInput("Needs", "Skill", true);
+        Out.AddOutput("Opens", "Skill");
+    }
+};
+
+struct MSTRUCT(DisplayName("Dash"), Tooltip("Moves the hero quickly")) FDashSkill final : public FSkill
+{
+    MPROPERTY(EditAnywhere, Units("cm"))
+    float Distance = 400.0f;
+};
+```
+
+The build finds `FDashSkill`, so you do not register it. Another module can add more types of nodes in the same way.
+
+**2. The node.** It holds one value of your kind:
+
+```cpp
+struct FSkillNode final : public FGraphNode
+{
+    MPROPERTY(EditAnywhere)
+    TAnyOf<FSkill> Value;
+};
+```
+
+**3. The graph.** It has a list of nodes and a list of links. Give it more properties if the whole graph needs values:
+
+```cpp
+struct MSTRUCT(DisplayName("Skill Tree"), Tooltip("the skills of a hero")) FSkillTree final
+{
+    MPROPERTY()
+    TArray<FSkillNode> Nodes;
+
+    MPROPERTY()
+    TArray<FGraphLink> Links;
+
+    MPROPERTY()
+    TArray<FGraphComment> Comments;
+
+    MPROPERTY()
+    TArray<FGraphGroup> Groups;
+
+    MPROPERTY(EditAnywhere)
+    int32 StartPoints = 3;
+};
+```
+
+`Comments` and `Groups` are optional. Without them, the graph has no comments or groups.
+
+**4. Register the graph** in `Register` of your module. The module needs `"World"` in its `Dependencies`:
+
+```cpp
+#include "Graphs/Library/FGraphKinds.h"
+
+FGraphKinds::Register<FSkillTree>(Registries);
+```
+
+Now `asset.create HeroSkills --type=SkillTree` makes a skill tree. The name of the asset type is the name of the struct without its `F`.
+
+## Say what a node shows
+
+`Describe` fills an `FGraphNodeDesc` from the values of the node:
+
+| Member | Use |
+| --- | --- |
+| `Title` | The text on the node. Without it, the display name of the type |
+| `Summary` | A line about its values |
+| `Icon`, `Hue` | Its icon and the color of it |
+| `AddInput(Name, Type)` | A pin on the left, for a value that the node takes. It takes one link. Pass `true` last to allow many |
+| `AddOutput(Name, Type)` | A pin on the right, for a value that the node gives. It takes many links. Pass `false` last to allow only one |
+| `AddInput(Name, Type).Hue` | The color of the pin and its links. Without it, each type has its own color |
+| `AddExecute()`, `AddExit()` | The pins that say what runs next. Refer to [Nodes that run](#nodes-that-run) |
+| `Problems.Add(Text)` | Something that is wrong with its values, such as `"has no cooldown"` |
+
+The box shows the name of a pin only where people need it to tell pins apart. Set `Label` of a pin to always show a text.
+
+Links join an output and an input of the same `Type`. When a pin takes only one link, a new link replaces the old one.
+
+### Nodes that run
+
+Some graphs run one node after the other, such as the steps of a quest. Derive the base of these nodes from `FGraphStep` in place of `FGraphValue`. Each node then has two pins, which the editor draws as arrows:
+
+| Pin | Use |
+| --- | --- |
+| **Execute**, on the left | Runs the node. It takes many links |
+| **Exit**, on the right | Runs the next node when this one is done, or when what it waits for has happened. It takes one link |
+
+An **Execute** pin links only to an **Exit** pin. For the values that a node takes and gives, add inputs and outputs:
+
+```cpp
+struct MSTRUCT(DisplayName("Delay"), Tooltip("Waits, then goes on")) FDelayStep final : public FQuestStep
+{
+    MPROPERTY(EditAnywhere, ClampMin(0), Units("s"))
+    float Seconds = 1.0f;
+
+    void Describe(FGraphNodeDesc& Out) const override
+    {
+        FQuestStep::Describe(Out);
+        Out.AddInput("Seconds");
+        Out.AddOutput("Waited", "Float");
+    }
+};
+```
+
+An input with the name of a property takes the value of this property while no link ends at it. People set the value right on the node. The input also gets its type from the property: `Bool`, `Int`, `Float`, `Text`, `Name`, `Vector2`, `Vector`, `Rotation`, `Color`, the type of an asset, or the name of an enum.
+
+Here `FQuestStep` is your base struct, which derives from `FGraphStep`. A node can have other pins that run. A node with two ways out does not call the function of its base:
+
+```cpp
+Out.AddExecute();
+Out.AddExit("Yes");
+Out.AddExit("No");
+```
+
+The node where a graph starts has only `AddExit()`. The engine keeps the graph and checks the links. The code of your game goes from node to node and does the work. In the Sandbox, the behavior `MStepPlayer` does this: put it on an entity, set its **Steps** to `Steps/DoorOpens`, and select **Play**. The entity goes up.
+
+### Nodes without pins
+
+A node without pins is joined by arrows. Two such nodes can have several arrows between them, and an arrow can go back to the node where it starts. Use this for states, such as **Walk** and **Run**.
+
+### One pin for each element of a list
+
+A choice in a conversation has one output for each answer. Give each answer an id, and use it as the name of the pin:
+
+```cpp
+struct FAnswer final
+{
+    MPROPERTY(AutoId)
+    FString Id;
+
+    MPROPERTY(EditAnywhere)
+    FString Text;
+};
+```
+
+`AutoId` tells the tools to fill `Id` with a new id. An answer keeps its links when you change its text or its place in the list.
+
+## Check a graph
+
+Two functions of the graph are optional:
+
+```cpp
+/** Says why no link can go from From to To */
+[[nodiscard]] static TResult<void> CanLink(const FSkill& From, const FSkill& To);
+
+/** Finds what is wrong with the whole graph */
+void Check(TArray<FGraphProblem>& Out) const;
+```
+
+`CanLink` runs before a tool makes a link, after the check of the pins. `graph.check` lists what `Check` and the nodes report, and the links that lead nowhere.
+
+## Read a graph in the game
+
+The game reads a graph through `MDataLibrary`, like a [data file](Assets.md):
+
+```cpp
+#include "DataFiles/MDataLibrary.h"
+
+// In a behavior, with MPROPERTY(EditAnywhere, AssetType("SkillTree")) FAssetId Tree;
+if (const FSkillTree* const Skills = GetWorld().FindSubsystem<MDataLibrary>()->Find<FSkillTree>(Tree))
+{
+    for (const FSkillNode& Node : Skills->Nodes)
+    {
+        if (const FDashSkill* const Dash = Node.Value.Find<FDashSkill>())
+        {
+            Distance = Dash->Distance;
+        }
+    }
+}
+```
+
+A link holds the ids of its nodes in `From` and `To`, and the names of its pins in `Out` and `In`. Comments, groups, notes and places change nothing in the game.
+
+## Change a graph with commands
+
+You can build a whole graph with [commands](CommandLine.md), in the editor, in a script or with an AI program:
+
+```text
+asset.create HeroSkills --type=SandboxSkillTree
+graph.add HeroSkills --type=SandboxPassiveSkill --id=health --values={ Title = "Strong Heart" }
+graph.add HeroSkills --type=SandboxActiveSkill --id=dash --from=health
+graph.set HeroSkills --part=dash --path=Cooldown --value=3
+graph.check HeroSkills
+```
+
+`--id` names a node, so that later commands can use it. Without it, the node gets a new id, and the command prints it.
+
+## The file
+
+The file of a graph is text. Each node, link, comment and group is a part of its own, so version control can merge the changes of two people:
+
+```toml
+[SandboxSkillTree]
+
+[[SandboxSkillTree.Nodes]]
+Id = "health"
+Value = { Type = "SandboxPassiveSkill", Title = "Strong Heart" }
+
+[[SandboxSkillTree.Links]]
+Id = "3fa2c1d0"
+From = "health"
+Out = "Opens"
+To = "dash"
+In = "Needs"
+```
+
+When no module has the type of a node, the node stays in the file with its values and its links. `graph.check` reports it. It works again when the module is back.

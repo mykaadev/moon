@@ -4,6 +4,7 @@
 #include "Commands/Library/FAssetValueCommands.h"
 #include "Commands/Library/FPrefabCommands.h"
 #include "Commands/Library/FWorldCommands.h"
+#include "Graphs/Library/FGraphCommands.h"
 #include "SceneEditing/Library/FSceneCommands.h"
 
 void FAuthoringCommands::RegisterAll(MCommands& Commands, const FAuthoringCommandContext& Context)
@@ -12,6 +13,7 @@ void FAuthoringCommands::RegisterAll(MCommands& Commands, const FAuthoringComman
     FWorldCommands::Register(Commands, Context);
     FAssetCommands::Register(Commands, Context);
     FAssetValueCommands::Register(Commands, Context);
+    FGraphCommands::Register(Commands, Context);
     FPrefabCommands::Register(Commands, Context);
 }
 

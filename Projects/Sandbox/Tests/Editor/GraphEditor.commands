@@ -1,0 +1,140 @@
+# A person changes a graph with the mouse and the keys, and each change is one step of the undo history
+asset.duplicate --asset=Skills/HeroSkills --folder=Content/Trial
+asset.view Trial/HeroSkills
+script.wait --frames=12
+# A box moves with the mouse
+script.mouse --panel=Asset.Trial/HeroSkills --at=780,325 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=780,325 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=780,258 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=780,192 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=780,192 --do=up
+script.wait --frames=3
+script.wait --frames=6
+script.expect --asset=Trial/HeroSkills --holds=Place = [256.0, -133.0]
+# A link that ends on an empty place asks for the next node, which is linked at once
+script.mouse --panel=Asset.Trial/HeroSkills --at=1150,453 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=1150,453 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=1225,507 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=1300,562 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=1300,562 --do=up
+script.wait --frames=3
+script.wait --frames=6
+script.type Act
+script.wait --frames=4
+script.key Return
+script.wait --frames=8
+script.expect --asset=Trial/HeroSkills --holds=From = "slam"
+edit.undo
+script.wait --frames=8
+script.expect --asset=Trial/HeroSkills --holds=From = "slam" --missing
+# A pin takes no link from its own side, or from a box that it opens already
+script.mouse --panel=Asset.Trial/HeroSkills --at=1150,355 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=1150,355 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=1150,404 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=1150,453 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=1150,453 --do=up
+script.wait --frames=3
+script.wait --frames=6
+script.expect --asset=Trial/HeroSkills --holds=From = "blink" --missing
+# An area chooses boxes, and Ctrl G makes them one box
+script.mouse --panel=Asset.Trial/HeroSkills --at=700,192 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=700,192 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=950,347 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=1200,502 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=1200,502 --do=up
+script.wait --frames=3
+script.key Ctrl --down
+script.wait --frames=2
+script.key G
+script.wait --frames=3
+script.key Ctrl --up
+script.wait --frames=2
+script.wait --frames=6
+script.expect --asset=Trial/HeroSkills --holds=[[SandboxSkillTree.Groups]]
+edit.undo
+script.wait --frames=8
+script.expect --asset=Trial/HeroSkills --holds=[[SandboxSkillTree.Groups]] --missing
+# A copy goes to the mouse
+script.mouse --panel=Asset.Trial/HeroSkills --at=1020,325 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=1020,325
+script.wait --frames=3
+script.key Ctrl --down
+script.wait --frames=2
+script.key C
+script.wait --frames=3
+script.key Ctrl --up
+script.wait --frames=2
+script.mouse --panel=Asset.Trial/HeroSkills --at=1300,192 --do=move
+script.wait --frames=3
+script.key Ctrl --down
+script.wait --frames=2
+script.key V
+script.wait --frames=3
+script.key Ctrl --up
+script.wait --frames=2
+script.wait --frames=6
+script.key Delete
+script.wait --frames=6
+script.expect --asset=Trial/HeroSkills --holds=Id = "blink"
+# Del removes the node and its links
+script.mouse --panel=Asset.Trial/HeroSkills --at=1020,325 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=1020,325
+script.wait --frames=3
+script.key Delete
+script.wait --frames=6
+script.expect --asset=Trial/HeroSkills --holds="blink" --missing
+edit.undo
+script.wait --frames=8
+script.expect --asset=Trial/HeroSkills --holds=To = "blink"
+# A comment moves with what lies in it
+script.mouse --panel=Asset.Trial/HeroSkills --at=600,280 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=600,280 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=600,231 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=600,182 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=600,182 --do=up
+script.wait --frames=3
+script.wait --frames=6
+script.expect --asset=Trial/HeroSkills --holds=Place = [0.0, -98.0]
+script.expect --asset=Trial/HeroSkills --holds=Place = [-20.0, -142.0]
+# A field of the chosen node
+script.mouse --panel=Asset.Trial/HeroSkills --at=780,192 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=780,192
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/HeroSkills --at=1810,240
+script.wait --frames=4
+script.key Ctrl --down
+script.wait --frames=2
+script.key A
+script.wait --frames=3
+script.key Ctrl --up
+script.wait --frames=2
+script.type Sprint
+script.key Return
+script.wait --frames=8
+script.expect --asset=Trial/HeroSkills --holds=Title = "Sprint"
+edit.undo
+script.wait --frames=8
+script.expect --asset=Trial/HeroSkills --holds=Title = "Dash"
