@@ -13,6 +13,8 @@
 #include "Debug/MDebugDraw.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Images/Library/FImageFile.h"
+#include "Images/Library/FImages.h"
 #include "Input/MInput.h"
 #include "MEditor.h"
 #include "MainWindow/Library/FMainWindow.h"
@@ -45,6 +47,9 @@ static constexpr int32 MaxLoadSeconds = 60;
 /** The seconds a line waits for the background tasks to end; past them the line that asked fails */
 static constexpr int32 MaxTaskSeconds = 1800;
 
+/** The most seconds that script.expect waits until something is so */
+static constexpr int32 MaxExpectSeconds = 600;
+
 void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
 {
     FCommandDesc RunCommand("script.run", "Script: Run a Command File");
@@ -61,9 +66,10 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
     FCommandDesc WaitCommand("script.wait", "Script: Wait");
     WaitCommand.Category = "Script";
     WaitCommand.Description =
-        "Makes the running command file wait before its next line: a number of frames, such as for an effect to settle, "
-        "--seconds for what a clock starts, such as a save, or --tasks until every background task, such as a build, has "
-        "ended. The line fails when a task it waited for failed.";
+        "Waits before the next command: a number of frames, such as for an effect to settle, --seconds for what a clock "
+        "starts, such as a save, or --tasks until every background task, such as a build, has ended. A line of a command "
+        "file fails when a task it waited for failed.";
+    WaitCommand.bReadsOnly = true;
     WaitCommand.Inputs.Add(FCommandInput::MakeOptional("frames", "number", "The frames to wait"));
     WaitCommand.Inputs.Add(FCommandInput::MakeOptional("seconds", "number", "The seconds to wait"));
     WaitCommand.Inputs.Add(FCommandInput::MakeOptional("tasks", "bool", "Wait until every background task has ended"));
@@ -76,7 +82,7 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
     FCommandDesc KeyCommand("script.key", "Script: Press a Key");
     KeyCommand.Category = "Script";
     KeyCommand.Description = "Presses a key and lets go, as a hand would, through the window's events; with --down it stays "
-                             "held until a line with --up lets go.";
+                             "held until a command with --up lets go, or until the command file or the request of an AI program ends.";
     KeyCommand.Inputs.Add(FCommandInput::MakeRequired("key", "text", "The key, such as W, Space, Enter, Shift or Ctrl Shift N"));
     KeyCommand.Inputs.Add(FCommandInput::MakeOptional("down", "bool", "Only press it, and hold it"));
     KeyCommand.Inputs.Add(FCommandInput::MakeOptional("up", "bool", "Only let go of it"));
@@ -113,11 +119,13 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
     MouseCommand.Category = "Script";
     MouseCommand.Description =
         "Moves the mouse over a panel and clicks, as a hand would: left, right, middle or double, or only down, up or move "
-        "for a drag over several lines; with --wheel it turns the wheel there. Keys held with script.key --down count.";
+        "for a drag over several lines, with --button for another one than the left; with --wheel it turns the wheel "
+        "there. Keys held with script.key --down count.";
     MouseCommand.Inputs.Add(FCommandInput::MakeRequired("at", "x,y", "Points from the panel's top left corner, such as 120,60"));
     MouseCommand.Inputs.Add(FCommandInput::MakeOptional("panel", "panel id", "left out: from the window's corner"));
     MouseCommand.Inputs.Add(
         FCommandInput::MakeOptional("do", "left | right | middle | double | down | up | move", "left out: left"));
+    MouseCommand.Inputs.Add(FCommandInput::MakeOptional("button", "left | right | middle", "The button of down, up and double; left out: left"));
     MouseCommand.Inputs.Add(FCommandInput::MakeOptional(
         "wheel", "number", "Notches to turn the wheel in place of a click, such as -3 toward the user"));
     MouseCommand.Run = [&Editor](const MCommandArguments& Arguments)
@@ -147,6 +155,23 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
         return RunScreenshot(Editor, Arguments);
     };
     Tool.RegisterCommand(MoveTemp(ScreenshotCommand));
+
+    FCommandDesc PictureCommand("capture.picture", "Look at the Editor");
+    PictureCommand.Category = "Capture";
+    PictureCommand.Description =
+        "Gives an AI program a picture of the viewport, which shows the game while it plays, of another panel, or of the "
+        "whole window with --panel=window. It saves no file: capture.screenshot does.";
+    PictureCommand.Inputs.Add(FCommandInput::MakeOptional("panel", "panel id | window", "left out: the viewport"));
+    PictureCommand.Inputs.Add(FCommandInput::MakeOptional(
+        "area", "x,y,width,height", "In pixels from the corner of the panel or window; left out: all of it"));
+    PictureCommand.Inputs.Add(FCommandInput::MakeOptional(
+        "size", "number", "The most pixels of the longer side, from 64 to 4096; a larger picture is made smaller. Left out: 1024"));
+    PictureCommand.bReadsOnly = true;
+    PictureCommand.Run = [&Editor](const MCommandArguments& Arguments)
+    {
+        return RunPicture(Editor, Arguments);
+    };
+    Tool.RegisterCommand(MoveTemp(PictureCommand));
 }
 
 void FEditorScripts::RegisterExpect(MEditorTool& Tool, MEditor& Editor)
@@ -157,14 +182,18 @@ void FEditorScripts::RegisterExpect(MEditorTool& Tool, MEditor& Editor)
         "Fails unless the open scene has an entity of that name, a menu of the main window has an item of that name, that "
         "entity is selected, a setting or a property holds that value, the Content Browser has that asset selected, that document or panel is in front, the panels "
         "show, the game plays, an input action fires, a sound plays, debug drawing is on, frames wait for the display, Project Settings lists that section, or that playing entity "
-        "moved; with --missing, unless it is not: a check that the lines before it did what they should.";
+        "moved; with --missing, unless it is not: a check that the lines before it did what they should. With --within it "
+        "waits until it is so, up to that many seconds.";
     TArray<FCommandInput>& Inputs = ExpectCommand.Inputs;
     Inputs.Add(FCommandInput::MakeOptional("entity", "entity", "The entity's name or #number"));
-    Inputs.Add(FCommandInput::MakeOptional("path", "property", "With --entity: a property such as Transform.Local.Location; "
+    Inputs.Add(FCommandInput::MakeOptional("path", "property", "With --entity: a property such as Transform.Local.Location, or one number of it, such as Transform.Local.Location.Z; "
         "with --asset: an import setting such as Scale"));
     Inputs.Add(FCommandInput::MakeOptional("setting", "setting", "A setting by its name, such as editor.SnapLocation"));
     Inputs.Add(FCommandInput::MakeOptional(
         "value", "value", "With --path or --setting: what it holds, such as [0, 150, 0]"));
+    Inputs.Add(FCommandInput::MakeOptional("above", "number", "With --path or --setting, in place of --value: a number that it is above"));
+    Inputs.Add(FCommandInput::MakeOptional("below", "number", "With --path or --setting, in place of --value: a number that it is below"));
+    Inputs.Add(FCommandInput::MakeOptional("within", "number", "The seconds to wait until it is so, up to 600; left out, it is so now"));
     Inputs.Add(FCommandInput::MakeOptional("menu", "text",
         "File, Edit, Entity, Window, Help, Build, Play, Details or Content for its More menu, ContentFilter for the "
         "Content Browser's filter, Outliner or Viewport for the selection's right-click menu, or ViewportGround for empty "
@@ -198,7 +227,7 @@ void FEditorScripts::RegisterExpect(MEditorTool& Tool, MEditor& Editor)
     ExpectCommand.bReadsOnly = true;
     ExpectCommand.Run = [&Editor](const MCommandArguments& Arguments)
     {
-        return Expect(Editor, Arguments);
+        return RunExpect(Editor, Arguments);
     };
     Tool.RegisterCommand(MoveTemp(ExpectCommand));
 }
@@ -234,11 +263,6 @@ TResult<FCommandResult> FEditorScripts::RunFile(MEditor& Editor, const MCommandA
 
 TResult<FCommandResult> FEditorScripts::RunWait(MEditor& Editor, const MCommandArguments& Arguments)
 {
-    FEditorScriptData& Data = GetData(Editor);
-    if (!Data.bInLine)
-    {
-        return MakeError("script.wait works only as a line of a command file.");
-    }
     const bool bTasks = Arguments.IsOn("tasks");
     const FString* const FramesText = Arguments.FindArgument("frames");
     const FString* const SecondsText = Arguments.FindArgument("seconds");
@@ -247,32 +271,56 @@ TResult<FCommandResult> FEditorScripts::RunWait(MEditor& Editor, const MCommandA
         return MakeError("script.wait needs --frames=<n>, --seconds=<n> or --tasks.");
     }
     TArray<FString> Waits;
+    int32 Frames = 0;
     if (FramesText != nullptr)
     {
-        const TOptional<int32> Frames = FramesText->ToInt32();
-        if (!Frames.IsSet() || Frames.GetValue() < 0)
+        const TOptional<int32> Count = FramesText->ToInt32();
+        if (!Count.IsSet() || Count.GetValue() < 0)
         {
             return MakeError("--frames takes a whole number of frames, 0 or more, not '{}'.", *FramesText);
         }
-        Data.WaitFrames = Frames.GetValue();
-        Waits.Add(FString::FormatCount(Frames.GetValue(), "frame", "frames"));
+        Frames = Count.GetValue();
+        Waits.Add(FString::FormatCount(Frames, "frame", "frames"));
     }
+    double Seconds = 0.0;
     if (SecondsText != nullptr)
     {
-        const TOptional<double> Seconds = SecondsText->View().ToDouble();
-        if (!Seconds.IsSet() || Seconds.GetValue() < 0.0)
+        Seconds = SecondsText->View().ToDouble().GetValue();
+        if (Seconds < 0.0)
         {
             return MakeError("--seconds takes a number of seconds, 0 or more, not '{}'.", *SecondsText);
         }
-        Data.WaitSeconds = Seconds.GetValue();
-        Waits.Add(FString::Format("{} s", Seconds.GetValue()));
+        Waits.Add(FString::Format("{} s", Seconds));
     }
     if (bTasks)
     {
-        Data.bWaitForTasks = true;
         Waits.Add(FString::FormatCount(FEditorTasks::GetTasks(Editor).Num(), "background task", "background tasks"));
     }
-    return FCommandResult(FString::Format("Waiting for {}.", FString::Join(Waits, " and ")));
+
+    // The frames first, then the clock, then the tasks
+    FCommandResult Result;
+    Result.Later = [&Editor, Frames, Seconds, bTasks, Start = uint64(0), Done = FString::Format("Waited for {}.", FString::Join(Waits, " and "))]() mutable
+        -> TOptional<TResult<FCommandResult>>
+    {
+        if (Frames > 0)
+        {
+            --Frames;
+            return {};
+        }
+        Start = Start == 0 ? FSystem::GetMonotonicNanoseconds() : Start;
+        const double Waited = FSystem::GetSecondsSince(Start);
+        const bool bTasksLeft = bTasks && !FEditorTasks::GetTasks(Editor).IsEmpty();
+        if (bTasksLeft && Waited >= Seconds + MaxTaskSeconds)
+        {
+            return TResult<FCommandResult>(MakeError("Background tasks still run after {} s.", MaxTaskSeconds));
+        }
+        if (bTasksLeft || Waited < Seconds)
+        {
+            return {};
+        }
+        return TResult<FCommandResult>(FCommandResult(Done));
+    };
+    return Result;
 }
 
 TResult<FCommandResult> FEditorScripts::RunKey(MEditor& Editor, const MCommandArguments& Arguments)
@@ -367,14 +415,18 @@ TResult<FCommandResult> FEditorScripts::RunMouse(MEditor& Editor, const MCommand
         return FCommandResult(FString::Format("Wheel {} at {:.0f}, {:.0f}.", *Wheel, Place.X, Place.Y));
     }
     const FString What = Arguments.GetArgumentOr("do", "left");
-    const EMouseButton Button = What == "right" ? EMouseButton::Right
-        : What == "middle"                       ? EMouseButton::Middle
-                                                 : EMouseButton::Left;
-    const int32 Clicks = What == "double" ? 2 : (What == "left" || Button != EMouseButton::Left ? 1 : 0);
+    const bool bNamesButton = What == "left" || What == "right" || What == "middle";
+    const FString Name = bNamesButton ? What : FString(Arguments.GetArgumentOr("button", "left"));
+    const int32 Clicks = What == "double" ? 2 : (bNamesButton ? 1 : 0);
     if (Clicks == 0 && What != "down" && What != "up" && What != "move")
     {
         return MakeError("--do takes left, right, middle, double, down, up or move, not '{}'.", What);
     }
+    if (Name != "left" && Name != "right" && Name != "middle")
+    {
+        return MakeError("--button takes left, right or middle, not '{}'.", Name);
+    }
+    const EMouseButton Button = Name == "right" ? EMouseButton::Right : (Name == "middle" ? EMouseButton::Middle : EMouseButton::Left);
     UI.AddMousePosition(Place);
 
     // While the view holds the mouse to turn or move, only the way it went counts
@@ -391,23 +443,18 @@ TResult<FCommandResult> FEditorScripts::RunMouse(MEditor& Editor, const MCommand
     if (What == "down" || What == "up")
     {
         Window.QueueMouseButton(Button, What == "down");
-        GetData(Editor).bMouseHeld = What == "down";
     }
     return FCommandResult(FString::Format("Mouse {} at {:.0f}, {:.0f}.", What, Place.X, Place.Y));
 }
 
 TResult<FCommandResult> FEditorScripts::RunScreenshot(MEditor& Editor, const MCommandArguments& Arguments)
 {
-    FPictureRequest Request;
-    const FString Panel = Arguments.GetArgumentOr("panel", FEditorPanels::Viewport.GetText());
-    Request.PanelId = Panel == "window" ? FString() : Panel;
+    TResult<FPictureRequest> Read = ReadPicture(Arguments);
+    ENGINE_RETURN_IF_ERROR(Read);
+    FPictureRequest Request = Read.StealValue();
     if (const FString* const Matches = Arguments.FindArgument("matches"))
     {
         Request.Reference = FindReference(Editor, *Matches);
-    }
-    if (const FString* const Area = Arguments.FindArgument("area"))
-    {
-        ENGINE_RETURN_IF_ERROR(ReadArea(*Area, Request));
     }
     if (const FString* const File = Arguments.FindArgument("file"))
     {
@@ -418,6 +465,50 @@ TResult<FCommandResult> FEditorScripts::RunScreenshot(MEditor& Editor, const MCo
     ENGINE_RETURN_IF_ERROR(Path);
     Request.Path = Path.StealValue();
     return SavePicture(Editor, Request);
+}
+
+TResult<FCommandResult> FEditorScripts::RunPicture(MEditor& Editor, const MCommandArguments& Arguments)
+{
+    const TResult<FPictureRequest> Request = ReadPicture(Arguments);
+    ENGINE_RETURN_IF_ERROR(Request);
+    const TOptional<int32> Size = FString(Arguments.GetArgumentOr("size", "1024")).ToInt32();
+    if (!Size.IsSet() || Size.GetValue() < 64 || Size.GetValue() > 4096)
+    {
+        return MakeError("--size takes a whole number from 64 to 4096, not '{}'.", Arguments.GetArgument("size"));
+    }
+    const TSharedPtr<TOptional<TResult<FCommandResult>>> Taken = MakeShared<TOptional<TResult<FCommandResult>>>();
+    Editor.GetApplication().TakePicture(*Request, [Taken, MaxSide = Size.GetValue()](TResult<FImage> Image)
+    {
+        const TResult<FImage> Small = Image.IsOk() ? FImages::Shrink(*Image, MaxSide) : Image;
+        TResult<TArray<uint8>> Png = Small.IsOk() ? FImageFile::EncodePng(*Small) : TResult<TArray<uint8>>(Small.GetError());
+        if (Png.IsError())
+        {
+            *Taken = TResult<FCommandResult>(Png.GetError());
+            return;
+        }
+        FCommandResult Result(FString::Format("Took a picture of {} x {} pixels{}.", Small->Width, Small->Height,
+            Small->Width == Image->Width ? FString() : FString::Format(", made smaller from {} x {}", Image->Width, Image->Height)));
+        Result.Picture = Png.StealValue();
+        *Taken = TResult<FCommandResult>(MoveTemp(Result));
+    });
+    FCommandResult Result;
+    Result.Later = [Taken]()
+    {
+        return *Taken;
+    };
+    return Result;
+}
+
+TResult<FPictureRequest> FEditorScripts::ReadPicture(const MCommandArguments& Arguments)
+{
+    FPictureRequest Request;
+    const FString Panel = Arguments.GetArgumentOr("panel", FEditorPanels::Viewport.GetText());
+    Request.PanelId = Panel == "window" ? FString() : Panel;
+    if (const FString* const Area = Arguments.FindArgument("area"))
+    {
+        ENGINE_RETURN_IF_ERROR(ReadArea(*Area, Request));
+    }
+    return Request;
 }
 
 TResult<void> FEditorScripts::ReadArea(const FString& Text, FPictureRequest& Request)
@@ -512,6 +603,92 @@ TResult<TArray<FMenuItem>> FEditorScripts::BuildMenu(MEditor& Editor, FStringVie
     return FMainWindow::BuildMenuByName(Editor, Name);
 }
 
+TResult<FCommandResult> FEditorScripts::RunExpect(MEditor& Editor, const MCommandArguments& Arguments)
+{
+    TResult<FCommandResult> Now = Expect(Editor, Arguments);
+    const FString* const Within = Arguments.FindArgument("within");
+    if (Now.IsOk() || Within == nullptr)
+    {
+        return Now;
+    }
+    const double Seconds = Within->View().ToDouble().GetValue();
+    if (Seconds < 0.0 || Seconds > MaxExpectSeconds)
+    {
+        return MakeError("--within takes a number of seconds from 0 to {}, not '{}'.", MaxExpectSeconds, *Within);
+    }
+    FCommandResult Result;
+    Result.Later = [&Editor, Arguments, Seconds, Start = FSystem::GetMonotonicNanoseconds()]() -> TOptional<TResult<FCommandResult>>
+    {
+        TResult<FCommandResult> Again = Expect(Editor, Arguments);
+        const double Waited = FSystem::GetSecondsSince(Start);
+        if (Again.IsOk())
+        {
+            Again->Message += FString::Format(" It took {:.1f} s.", Waited);
+            return Again;
+        }
+        if (Waited < Seconds)
+        {
+            return {};
+        }
+        return TResult<FCommandResult>(MakeError("{} That was after {} s.", Again.GetError().Message, Seconds));
+    };
+    return Result;
+}
+
+TResult<FCommandResult> FEditorScripts::CheckValue(FStringView What, const FString& Held, const MCommandArguments& Arguments)
+{
+    const FString* const Above = Arguments.FindArgument("above");
+    const FString* const Below = Arguments.FindArgument("below");
+    const bool bMissing = Arguments.IsOn("missing");
+    FString Wanted = Arguments.GetArgumentOr("value", "");
+    bool bMet = Held == Wanted;
+    if (Above != nullptr || Below != nullptr)
+    {
+        const TOptional<double> Number = Held.View().ToDouble();
+        if (!Number.IsSet())
+        {
+            return MakeError("{} is {}, which is not a number. Name one number of it, such as with .X at the end.", What, Held);
+        }
+        bMet = (Above == nullptr || Number.GetValue() > Above->View().ToDouble().GetValue())
+            && (Below == nullptr || Number.GetValue() < Below->View().ToDouble().GetValue());
+        Wanted = FString::Format("{}{}{}", Above != nullptr ? FString::Format("above {}", *Above) : FString(),
+            Above != nullptr && Below != nullptr ? " and " : "", Below != nullptr ? FString::Format("below {}", *Below) : FString());
+    }
+    if (bMet == bMissing)
+    {
+        return MakeError("Expected {} {}to be {}, but it is {}.", What, bMissing ? "not " : "", Wanted, Held);
+    }
+    return FCommandResult(FString::Format("{} is {}.", What, Held));
+}
+
+TResult<FString> FEditorScripts::ReadValue(MEditor& Editor, MEntity Entity, const FString& Path)
+{
+    const MComponentRegistry& Types = Editor.GetApplication().GetComponentTypes();
+    const TResult<FPropertyTarget> Target = FWorldCommands::FindProperty(Types, Entity, Path);
+    if (Target.IsOk())
+    {
+        return FPropertyText::WriteValue(*Target->Property, Target->Property->GetAddress(Target->Object));
+    }
+
+    // One number of a place, a size or a color
+    static constexpr FStringView Parts[] = {".X", ".Y", ".Z", ".W"};
+    for (int32 Index = 0; Index < 4; ++Index)
+    {
+        const TResult<FPropertyTarget> Whole = Path.EndsWith(Parts[Index])
+            ? FWorldCommands::FindProperty(Types, Entity, Path.View().LeftChop(2)) : TResult<FPropertyTarget>(Target.GetError());
+        if (Whole.IsOk())
+        {
+            const FString List = FPropertyText::WriteValue(*Whole->Property, Whole->Property->GetAddress(Whole->Object));
+            const TArray<FString> Numbers = List.Replace("[", "").Replace("]", "").Split(",", true);
+            if (List.StartsWith("[") && Numbers.IsValidIndex(Index))
+            {
+                return FString(Numbers[Index].TrimStartAndEnd());
+            }
+        }
+    }
+    return Target.GetError();
+}
+
 TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandArguments& Arguments)
 {
     // What to look for: an entity of the open scene, or an item of a menu
@@ -535,8 +712,9 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
         ENGINE_RETURN_IF_ERROR(Played);
         const FTransformComponent* const EditedPlace = Edited->FindComponent<FTransformComponent>();
         const FTransformComponent* const PlayedPlace = Played->FindComponent<FTransformComponent>();
-        What = FString::Format("entity '{}' moved in play", *Reference);
-        bFound = EditedPlace != nullptr && PlayedPlace != nullptr && !EditedPlace->Local.Location.Equals(PlayedPlace->Local.Location);
+        const bool bMoved = EditedPlace != nullptr && PlayedPlace != nullptr && !EditedPlace->Local.Location.Equals(PlayedPlace->Local.Location);
+        const FString Now = FString::Format("'{}' {} from its place in the scene.", *Reference, bMoved ? "moved" : "did not move");
+        return bMoved == Arguments.IsOn("missing") ? TResult<FCommandResult>(MakeError("{}", Now)) : FCommandResult(Now);
     }
     else if (const FString* const Menu = Arguments.FindArgument("menu"))
     {
@@ -581,13 +759,7 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
     else if (const FString* const Name = Arguments.FindArgument("setting"))
     {
         const TOptional<FSettingInfo> Setting = Editor.GetApplication().GetSubsystem<MSettings>().FindSetting(*Name);
-        const FString Held = Setting.IsSet() ? Setting->Value : FString("no setting");
-        const FString Wanted = Arguments.GetArgumentOr("value", "");
-        if (Held != Wanted)
-        {
-            return MakeError("Expected the setting {} to be {}, but it is {}.", *Name, Wanted, Held);
-        }
-        return FCommandResult(FString::Format("{} is {}.", *Name, Held));
+        return CheckValue(FString::Format("the setting {}", *Name), Setting.IsSet() ? Setting->Value : FString("no setting"), Arguments);
     }
     else if (Arguments.FindArgument("path") != nullptr && Arguments.FindArgument("asset") != nullptr)
     {
@@ -597,16 +769,9 @@ TResult<FCommandResult> FEditorScripts::Expect(MEditor& Editor, const MCommandAr
     {
         const TResult<MEntity> Entity = FWorldCommands::FindEntity(Editor.GetShownWorld(), Arguments.GetArgumentOr("entity", ""));
         ENGINE_RETURN_IF_ERROR(Entity);
-        const TResult<FPropertyTarget> Target = FWorldCommands::FindProperty(Editor.GetApplication().GetComponentTypes(), *Entity, *Path);
-        ENGINE_RETURN_IF_ERROR(Target);
-        const FString Held = FPropertyText::WriteValue(*Target->Property, Target->Property->GetAddress(Target->Object));
-        const FString Wanted = Arguments.GetArgumentOr("value", "");
-        if ((Held == Wanted) == Arguments.IsOn("missing"))
-        {
-            return MakeError("Expected {} of '{}' {}to be {}, but it is {}.", *Path, Entity->GetName(),
-                Arguments.IsOn("missing") ? "not " : "", Wanted, Held);
-        }
-        return FCommandResult(FString::Format("{} is {}.", *Path, Held));
+        const TResult<FString> Held = ReadValue(Editor, *Entity, *Path);
+        ENGINE_RETURN_IF_ERROR(Held);
+        return CheckValue(FString::Format("{} of '{}'", *Path, Entity->GetName()), *Held, Arguments);
     }
     else if (const FString* const Reference = Arguments.FindArgument("entity"))
     {
@@ -732,38 +897,10 @@ void FEditorScripts::Update(MEditor& Editor)
         return;
     }
 
-    // The last line stays open through its pictures and waits, so a failure is its error
-    if (Data.PicturesLeft > 0)
+    // The last line stays open while its command goes on, so a failure is its error
+    if (Editor.GetApplication().GetConsole().IsFollowing())
     {
         return;
-    }
-    if (Data.WaitFrames > 0)
-    {
-        --Data.WaitFrames;
-        return;
-    }
-    if (Data.WaitSeconds > 0.0)
-    {
-        if (!HasWaited(Data, Data.WaitSeconds))
-        {
-            return;
-        }
-        Data.WaitSeconds = 0.0;
-        Data.WaitStart = 0;
-    }
-    if (Data.bWaitForTasks)
-    {
-        if (!FEditorTasks::GetTasks(Editor).IsEmpty() && !HasWaited(Data, MaxTaskSeconds))
-        {
-            return;
-        }
-        if (!FEditorTasks::GetTasks(Editor).IsEmpty())
-        {
-            Editor.GetApplication().GetConsole().Print(
-                FString::Format("Background tasks still run after {} s.", MaxTaskSeconds), EConsoleTone::Error);
-        }
-        Data.bWaitForTasks = false;
-        Data.WaitStart = 0;
     }
     if (Data.bLineOpen)
     {
@@ -775,9 +912,9 @@ void FEditorScripts::Update(MEditor& Editor)
         return;
     }
 
-    // Each line runs on a scene that is all there, as a person sees it
+    // Each line runs on a scene that is all there, as a person sees it. A drag goes on, whatever it loads
     const FString& Line = Data.Lines[Data.NextLine];
-    if (Editor.GetApplication().IsLoading() && !Data.bMouseHeld)
+    if (Editor.GetApplication().IsLoading() && !Editor.GetApplication().GetSubsystem<MWindow>().IsQueuedButtonHeld())
     {
         if (!HasWaited(Data, MaxLoadSeconds))
         {
@@ -843,29 +980,25 @@ FString FEditorScripts::FindReference(const MEditor& Editor, FStringView Path)
 
 TResult<FCommandResult> FEditorScripts::SavePicture(MEditor& Editor, const FPictureRequest& Request)
 {
-    MApplication& Application = Editor.GetApplication();
+    // Only a picture that a file's line asked for goes in its report
     FEditorScriptData& Data = GetData(Editor);
-    const FString Saved = Request.Path;
-
-    // Only a picture a file's line asked for holds the file and goes in its report
     const TOptional<int32> RunId = Data.bInLine ? TOptional<int32>(Data.RunId) : TOptional<int32>();
-    if (RunId.IsSet())
+    const TSharedPtr<TOptional<TResult<FCommandResult>>> Saved = MakeShared<TOptional<TResult<FCommandResult>>>();
+    Editor.GetApplication().SavePicture(Request, [&Data, Saved, Path = Request.Path, RunId](TResult<void> Result)
     {
-        ++Data.PicturesLeft;
-    }
-    Application.SavePicture(Request, [&Application, &Data, Saved, RunId](TResult<void> Result)
-    {
-        if (RunId.IsSet() && RunId.GetValue() == Data.RunId)
+        if (Result.IsOk() && RunId.IsSet() && RunId.GetValue() == Data.RunId)
         {
-            Data.PicturesLeft = FMath::Max(Data.PicturesLeft - 1, 0);
-            if (Result.IsOk())
-            {
-                Data.Pictures.Add(Saved);
-            }
+            Data.Pictures.Add(Path);
         }
-        Application.GetConsole().PrintResult(Result, FString::Format("Saved a picture to '{}'.", Saved));
+        *Saved = Result.IsOk() ? TResult<FCommandResult>(FCommandResult(FString::Format("Saved a picture to '{}'.", Path)))
+                               : TResult<FCommandResult>(Result.GetError());
     });
-    return FCommandResult(FString::Format("Saving a picture to '{}'.", Request.Path));
+    FCommandResult Result(FString::Format("Saving a picture to '{}'.", Request.Path));
+    Result.Later = [Saved]()
+    {
+        return *Saved;
+    };
+    return Result;
 }
 
 void FEditorScripts::CloseLine(MEditor& Editor)
@@ -903,6 +1036,7 @@ void FEditorScripts::Finish(MEditor& Editor)
 {
     FEditorScriptData& Data = GetData(Editor);
     Data.bRunning = false;
+    Editor.GetApplication().GetSubsystem<MWindow>().QueueReleases();
     int32 Failed = 0;
     for (const FCommandRecord& Record : Data.Records)
     {

@@ -257,7 +257,7 @@ void MApplication::ResetWorld()
     Session.GetSubsystem<MAudio>().StopAll();
     GameWorld = MWorld::Create(&GetComponentTypes(), EWorldType::Game, &Session);
     SetWorldRunning(bWorldRunning);
-    bWorldStepPending = false;
+    WorldStepsLeft = 0;
 }
 
 void MApplication::SetWorldRunning(bool bRunning)
@@ -343,7 +343,27 @@ TResult<void> MApplication::AddInputActions(FAssetId Id)
 
 void MApplication::SavePicture(const FPictureRequest& Picture, TFunction<void(TResult<void>)> OnSaved)
 {
-    FrameCapture->AddPicture(Picture, MoveTemp(OnSaved));
+    TakePicture(Picture, [Picture, OnSaved = MoveTemp(OnSaved)](TResult<FImage> Taken)
+    {
+        TResult<void> Saved = Taken.IsOk() ? MFrameCapture::SavePicture(Picture, *Taken) : TResult<void>(Taken.GetError());
+        if (Saved.IsOk())
+        {
+            FLog::Info(LogApplication, "Saved a picture to '{}'.", Picture.Path);
+        }
+        else
+        {
+            FLog::Error(LogApplication, "{}", Saved.GetError().Message);
+        }
+        if (OnSaved)
+        {
+            OnSaved(MoveTemp(Saved));
+        }
+    });
+}
+
+void MApplication::TakePicture(const FPictureRequest& Picture, TFunction<void(TResult<FImage>)> OnTaken)
+{
+    FrameCapture->AddPicture(Picture, MoveTemp(OnTaken));
 }
 
 void MApplication::CancelPictures()

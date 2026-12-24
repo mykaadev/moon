@@ -226,18 +226,36 @@ TResult<FCommandResult> MWorldCommandRunner::SetProperty(const MCommandArguments
 {
     const TResult<MEntity> Entity = GetEntity(Arguments);
     ENGINE_RETURN_IF_ERROR(Entity);
+    ENGINE_RETURN_IF_ERROR(FindEditable(*Entity, Arguments.GetArgument("path")));
+    GetTransactions().Modify(*Entity);
+    return WriteValue(*Entity, Arguments);
+}
+
+TResult<FCommandResult> MWorldCommandRunner::SetPlayedProperty(const MCommandArguments& Arguments)
+{
+    const TResult<MEntity> Entity = GetShownEntity(Arguments);
+    ENGINE_RETURN_IF_ERROR(Entity);
+    TResult<FCommandResult> Set = WriteValue(*Entity, Arguments);
+    if (Set.IsOk())
+    {
+        Set->Message += " This is in the game that plays, so it is gone when it stops.";
+    }
+    return Set;
+}
+
+TResult<FCommandResult> MWorldCommandRunner::WriteValue(MEntity Entity, const MCommandArguments& Arguments) const
+{
     const FString& Path = Arguments.GetArgument("path");
-    const TResult<FPropertyTarget> Target = FindEditable(*Entity, Path);
+    const TResult<FPropertyTarget> Target = FindEditable(Entity, Path);
     ENGINE_RETURN_IF_ERROR(Target);
     const FPropertyInfo& Property = *Target->Property;
     void* const Value = Property.GetAddress(Target->Object);
-    GetTransactions().Modify(*Entity);
-    Entity->MarkChanged();
+    Entity.MarkChanged();
 
     // A value that is not of the property's form, or outside its limits, leaves it as it was
     const bool bStruct = Property.Type == EPropertyType::Struct;
     const FString Old = bStruct ? FString() : FPropertyText::WriteValue(Property, Value);
-    const TResult<FString> Text = GetValueText(Property, Arguments.GetArgument("value"));
+    const TResult<FString> Text = GetValueText(*Entity.GetWorld(), Property, Arguments.GetArgument("value"));
     ENGINE_RETURN_IF_ERROR(Text);
     const TArray<FPropertyProblem> Before = FPropertyText::FindProblems(Property, Value, Path);
     const TResult<void> Read = FPropertyText::ReadValue(Property, Value, *Text);
@@ -259,22 +277,22 @@ TResult<FCommandResult> MWorldCommandRunner::SetProperty(const MCommandArguments
         }
         return Kept.GetError();
     }
-    MComponentRegistry::ValidateBehaviors(*Entity);
-    GetWorld().RefreshTransforms();
-    const FString Message = bStruct ? FString::Format("Set {} of '{}'.", Path, Entity->GetName())
-                                    : FString::Format("Set {} of '{}': {} \xE2\x86\x92 {}.", Path, Entity->GetName(),
+    MComponentRegistry::ValidateBehaviors(Entity);
+    Entity.GetWorld()->RefreshTransforms();
+    const FString Message = bStruct ? FString::Format("Set {} of '{}'.", Path, Entity.GetName())
+                                    : FString::Format("Set {} of '{}': {} \xE2\x86\x92 {}.", Path, Entity.GetName(),
                                           Old, FPropertyText::WriteValue(Property, Value));
-    return FCommandResult(Message, Entity->GetNumber());
+    return FCommandResult(Message, Entity.GetNumber());
 }
 
-TResult<FString> MWorldCommandRunner::GetValueText(const FPropertyInfo& Property, const FString& Text) const
+TResult<FString> MWorldCommandRunner::GetValueText(MWorld& World, const FPropertyInfo& Property, const FString& Text)
 {
     const FString Unquoted = Text.Replace("\"", "");
     if (Property.Type != EPropertyType::EntityRef || Text.IsEmpty() || FEntityId::Parse(Unquoted).IsSet())
     {
         return Text;
     }
-    const TResult<MEntity> Named = FWorldCommands::FindEntity(GetWorld(), Unquoted);
+    const TResult<MEntity> Named = FWorldCommands::FindEntity(World, Unquoted);
     ENGINE_RETURN_IF_ERROR(Named);
     if (!Named->GetId().IsValid())
     {
@@ -342,6 +360,23 @@ void MWorldCommandRunner::RegisterComponentCommands(MCommands& Commands, const T
     };
     FAuthoringCommands::RegisterEdit(Commands, MoveTemp(SetProperty), Context,
         MCommands::Bind(Runner, &MWorldCommandRunner::SetProperty));
+
+    // Only a tool that plays has another world to show
+    if (Context.GetShownWorld)
+    {
+        FCommandDesc SetPlayed("play.set", "Set a Value of the Game");
+        SetPlayed.Category = "Play";
+        SetPlayed.Description = "Writes one property of the game that plays, to try a value out. The scene keeps its own, so the change is "
+            "gone when the game stops.";
+        SetPlayed.Inputs = {Path, FCommandInput::MakeRequired("value", "reflected value", "As for property.set, such as 1.5 or [0, 120, 0]"), Entity};
+        SetPlayed.RunsWhen = "while the game plays";
+        SetPlayed.CanRun = [Runner]()
+        {
+            return &Runner->GetShownWorld() != &Runner->GetWorld();
+        };
+        SetPlayed.Run = MCommands::Bind(Runner, &MWorldCommandRunner::SetPlayedProperty);
+        Commands.Register(MoveTemp(SetPlayed));
+    }
 
     FCommandDesc ResetProperty("property.reset", "Reset to Default");
     ResetProperty.Category = "Property";

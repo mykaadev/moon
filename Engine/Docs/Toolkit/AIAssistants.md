@@ -49,6 +49,31 @@ Many AI programs know the *Model Context Protocol*, or MCP. For these, click **C
 | Find a mistake | *The door does not open. Look at its values and at the log* |
 | Place things (**Full**) | *Put a lamp above each table, 200 units higher* |
 | Tidy up (**Full**) | *Put all trees in a folder called Forest* |
+| Get a second look | *Look at the viewport. Is the scene too dark?* |
+| Test your game (**Full**) | *Play the game, walk to the door, and tell me if it opens* |
+
+## Let it play your game
+
+With **Full**, an AI program can play. It starts the game, presses keys, waits until something happens, and looks at pictures of the viewport:
+
+![A request that played the game: it held a key, waited until the camera moved, and took a picture](Images/Assistants-Play.png)
+
+Try this in your project:
+
+1. Choose **Full**, and leave the window of the editor open.
+2. Ask: *Play the game, hold W for two seconds, and tell me what you see*.
+3. Watch the viewport. The game runs there as if you play it.
+
+| It can | Good to know |
+| --- | --- |
+| Take a picture of the viewport, of a panel or of the window | This works with **Read** too. The picture goes to the AI program, not into your project |
+| Hold keys and mouse buttons | It lets go of them when its request ends, or when you click **Stop** |
+| Wait until a value is right | You choose how long, or it gives up and says what the value is |
+| Change values of the running game | They are gone when the game stops. Your scene stays as it is |
+| Pause, and go on step by step | Good for a mistake that is too fast to see |
+
+> [!TIP]
+> Keep your hands off the mouse and the keys while it plays. The game gets your input too. Move this window away from the viewport, because it shows in the pictures.
 
 ## See what it does
 

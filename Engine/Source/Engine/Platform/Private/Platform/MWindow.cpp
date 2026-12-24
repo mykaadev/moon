@@ -221,7 +221,7 @@ TResult<void> MWindow::QueueKey(FStringView KeyName, bool bDown)
     FQueuedInput Input;
     Input.Scancode = static_cast<uint32>(Scancode);
     Input.bDown = bDown;
-    QueuedInputs.Add(MoveTemp(Input));
+    QueuePress(MoveTemp(Input));
     return {};
 }
 
@@ -241,7 +241,43 @@ void MWindow::QueueMouseButton(EMouseButton Button, bool bDown)
     Input.MouseButton = Numbers[static_cast<int32>(Button)];
     Input.bDown = bDown;
     Input.bWaits = true;
+    QueuePress(MoveTemp(Input));
+}
+
+void MWindow::QueuePress(FQueuedInput Input)
+{
+    const int32 Held = HeldInputs.IndexOfByPredicate([&Input](const FQueuedInput& Other)
+    {
+        return Other.Scancode == Input.Scancode && Other.MouseButton == Input.MouseButton;
+    });
+    if (Input.bDown && Held == IndexNone)
+    {
+        HeldInputs.Add(Input);
+    }
+    else if (!Input.bDown && Held != IndexNone)
+    {
+        HeldInputs.RemoveAt(Held);
+    }
     QueuedInputs.Add(MoveTemp(Input));
+}
+
+bool MWindow::IsQueuedButtonHeld() const
+{
+    return HeldInputs.ContainsByPredicate([](const FQueuedInput& Input)
+    {
+        return Input.MouseButton != 0;
+    });
+}
+
+void MWindow::QueueReleases()
+{
+    // The last one pressed goes first, as in Ctrl S
+    while (!HeldInputs.IsEmpty())
+    {
+        FQueuedInput Input = HeldInputs.Last();
+        Input.bDown = false;
+        QueuePress(MoveTemp(Input));
+    }
 }
 
 void MWindow::QueueMouseWheel(float Notches)

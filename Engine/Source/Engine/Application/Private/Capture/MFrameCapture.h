@@ -17,14 +17,17 @@ public: // Functions
     MFrameCapture(const MFrameCapture&) = delete;
     MFrameCapture& operator=(const MFrameCapture&) = delete;
 
-    /** Asks for the part of the next drawn frame that Request names to be saved */
-    void AddPicture(const FPictureRequest& Request, TFunction<void(TResult<void>)> OnSaved);
+    /** Asks for the part of the next drawn frame that Request names, which OnTaken gets */
+    void AddPicture(const FPictureRequest& Request, TFunction<void(TResult<FImage>)> OnTaken);
 
-    /** Drops the pictures asked for and not saved yet, without telling their OnSaved */
+    /** Drops the pictures asked for and not taken yet, without telling their OnTaken */
     void CancelPictures() { Pictures.SetNum(0); }
 
-    /** Saves the requested pictures from the frame just drawn; call once a frame */
-    void SavePictures();
+    /** Takes the pictures asked for from the frame just drawn; call once a frame */
+    void TakePictures();
+
+    /** Saves Image as the file of Request, then compares it with the reference if there is one */
+    [[nodiscard]] static TResult<void> SavePicture(const FPictureRequest& Request, const FImage& Image);
 
     /** Reads the golden test's probe after the view's own, so the test's reading is the one kept */
     void ReadProbes();
@@ -33,17 +36,17 @@ public: // Functions
     [[nodiscard]] bool IsLastFrame(TOptional<class MLoadWait>& LoadWait);
 
 private: // Types
-    /** A picture asked for and not saved yet */
+    /** A picture asked for and not taken yet */
     struct FPicture final
     {
-        /** What to save, and where */
+        /** Which part to take */
         FPictureRequest Request;
 
-        /** The panel that was in front of the asked one's dock, brought back after saving */
+        /** The panel that was in front of the asked one's dock, brought back afterwards */
         FString HiddenPanelId;
 
-        /** Hears whether the picture was saved; may be null */
-        TFunction<void(TResult<void>)> OnSaved;
+        /** Gets the picture, or why there is none */
+        TFunction<void(TResult<FImage>)> OnTaken;
 
         /** The frames it waited for its panel to come to the front */
         int32 FramesWaited = 0;
@@ -53,11 +56,8 @@ private:
     /** The frame just drawn, its UI included, read from the GPU once in a frame */
     [[nodiscard]] TResult<struct FImage> ReadFrame();
 
-    /** Saves the asked part of Frame; fails when the panel is hidden or the part misses its reference */
-    [[nodiscard]] TResult<void> SavePicture(const FPicture& Picture, const struct FImage& Frame) const;
-
-    /** Saves Image as Picture's file, then compares it with the reference if there is one */
-    [[nodiscard]] static TResult<void> SaveAndCompare(const FPictureRequest& Picture, const struct FImage& Image);
+    /** The part of Frame that Request names; fails when the panel is hidden */
+    [[nodiscard]] TResult<FImage> CutPicture(const FPictureRequest& Request, const struct FImage& Frame) const;
 
     /** Saves the frame as the screenshot and compares it with the golden picture */
     void Capture();

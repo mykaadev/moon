@@ -76,3 +76,38 @@ TEST_CASE("A window that leaves full screen has the size from before, or the one
     CHECK(Test.Gives(EWindowMode::BorderlessFullScreen, 800, 600, 1024.0f, 768.0f));
     CHECK(Test.Gives(EWindowMode::Windowed, 800, 600, 800.0f, 600.0f));
 }
+
+TEST_CASE("A window lets go of the queued keys and buttons that are still held, and only of those")
+{
+    MWindowTest Test;
+    if (!Test.Window.IsValid())
+    {
+        return;
+    }
+    TArray<FString> Seen;
+    Test.Window->AddEventListener([&Seen](const SDL_Event& Event)
+    {
+        if (Event.type == SDL_EVENT_KEY_DOWN || Event.type == SDL_EVENT_KEY_UP)
+        {
+            Seen.Add(FString::Format("{} {}", SDL_GetScancodeName(Event.key.scancode), Event.type == SDL_EVENT_KEY_DOWN ? "down" : "up"));
+        }
+        else if (Event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || Event.type == SDL_EVENT_MOUSE_BUTTON_UP)
+        {
+            Seen.Add(FString::Format("Button {} {}", Event.button.button, Event.type == SDL_EVENT_MOUSE_BUTTON_DOWN ? "down" : "up"));
+        }
+    });
+    REQUIRE(Test.Window->QueueKey("A", true).IsOk());
+    REQUIRE(Test.Window->QueueKey("A", false).IsOk());
+    REQUIRE(Test.Window->QueueKey("D", true).IsOk());
+    CHECK_FALSE(Test.Window->IsQueuedButtonHeld());
+    Test.Window->QueueMouseButton(EMouseButton::Right, true);
+    CHECK(Test.Window->IsQueuedButtonHeld());
+    Test.Window->QueueReleases();
+    CHECK_FALSE(Test.Window->IsQueuedButtonHeld());
+    Test.Window->QueueReleases();
+    for (int32 Frame = 0; Frame < 6; ++Frame)
+    {
+        (void)Test.Window->PumpEvents();
+    }
+    CHECK(FString::Join(Seen, ", ") == "A down, A up, D down, Button 3 down, Button 3 up, D up");
+}

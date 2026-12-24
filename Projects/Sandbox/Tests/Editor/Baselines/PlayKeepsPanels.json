@@ -14,7 +14,7 @@
     },
     {
       "line" : "script.wait --frames=10",
-      "message" : "Waiting for 10 frames.",
+      "message" : "Waited for 10 frames.",
       "ok" : true
     },
     {
@@ -29,7 +29,7 @@
     },
     {
       "line" : "script.wait --frames=5",
-      "message" : "Waiting for 5 frames.",
+      "message" : "Waited for 5 frames.",
       "ok" : true
     },
     {

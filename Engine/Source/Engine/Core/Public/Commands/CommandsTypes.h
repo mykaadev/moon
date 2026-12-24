@@ -112,6 +112,12 @@ struct FCommandResult final
 
     /** The list or the values that the command was asked for */
     TOptional<FCommandTable> Table;
+
+    /** The picture that the command took, as a PNG file in memory, or empty */
+    TArray<uint8> Picture;
+
+    /** Set when the command goes on after it ran, such as one that waits. Asked once a frame, it gives the real result at the end */
+    TFunction<TOptional<TResult<FCommandResult>>()> Later{};
 };
 
 // One run of a command, as the report of a command file lists it

@@ -14,7 +14,7 @@ public: // Functions
     /** Starts running the command file Path; fails while another file runs or Path cannot be read */
     static TResult<void> Start(class MEditor& Editor, FStringView Path, bool bExitWhenDone, FStringView ReportPath);
 
-    /** Runs the next line once pictures are saved, waits are over and documents are loaded */
+    /** Runs the next line once the commands before it ended and documents are loaded */
     static void Update(class MEditor& Editor);
 
     /** True while a command file runs */
@@ -33,7 +33,7 @@ private:
     /** Starts running file of Arguments, for script.run */
     static TResult<struct FCommandResult> RunFile(class MEditor& Editor, const class MCommandArguments& Arguments);
 
-    /** Makes the running file wait for frames or tasks of Arguments, for script.wait */
+    /** Waits for the frames, seconds or tasks of Arguments, for script.wait */
     static TResult<struct FCommandResult> RunWait(class MEditor& Editor, const class MCommandArguments& Arguments);
 
     /** Presses key of Arguments and lets go, or only one of the two with down or up, for script.key */
@@ -51,11 +51,23 @@ private:
     /** Saves the picture that Arguments ask for, for capture.screenshot */
     static TResult<struct FCommandResult> RunScreenshot(class MEditor& Editor, const class MCommandArguments& Arguments);
 
+    /** Gives the picture that Arguments ask for to the caller, for capture.picture */
+    static TResult<struct FCommandResult> RunPicture(class MEditor& Editor, const class MCommandArguments& Arguments);
+
     /** The command file of Editor, kept by its scripts tool */
     [[nodiscard]] static struct FEditorScriptData& GetData(const class MEditor& Editor);
 
     /** Fails unless the entity or menu item Arguments name is there, or with --missing is not */
     [[nodiscard]] static TResult<struct FCommandResult> Expect(class MEditor& Editor, const class MCommandArguments& Arguments);
+
+    /** Expect, again in each frame until it is met or --within is over, for script.expect */
+    [[nodiscard]] static TResult<struct FCommandResult> RunExpect(class MEditor& Editor, const class MCommandArguments& Arguments);
+
+    /** Whether Held, the value of What, is as --value, or --above and --below, say */
+    [[nodiscard]] static TResult<struct FCommandResult> CheckValue(FStringView What, const FString& Held, const class MCommandArguments& Arguments);
+
+    /** The value of Path on Entity as files write it; one number of a list by .X, .Y, .Z or .W */
+    [[nodiscard]] static TResult<FString> ReadValue(class MEditor& Editor, class MEntity Entity, const FString& Path);
 
     /** The items of the menu Name, such as a main window menu or a right-click menu */
     [[nodiscard]] static TResult<TArray<struct FMenuItem>> BuildMenu(class MEditor& Editor, FStringView Name);
@@ -69,6 +81,9 @@ private:
     /** Reads Text, such as "0, 40, 640, 360", as the area of Request */
     [[nodiscard]] static TResult<void> ReadArea(const FString& Text, struct FPictureRequest& Request);
 
+    /** Reads --panel and --area of Arguments */
+    [[nodiscard]] static TResult<struct FPictureRequest> ReadPicture(const class MCommandArguments& Arguments);
+
     /** Reads the console's output since the last line started into the line's record */
     static void CloseLine(class MEditor& Editor);
 
@@ -81,6 +96,6 @@ private:
     /** Where a picture goes when no file is given: the user's Screenshots folder */
     [[nodiscard]] static TResult<FString> MakePicturePath(const class MEditor& Editor);
 
-    /** True once the current wait, started on its first call, has lasted Seconds */
+    /** True once the wait of the next line, started on its first call, has lasted Seconds */
     [[nodiscard]] static bool HasWaited(struct FEditorScriptData& Data, double Seconds);
 };

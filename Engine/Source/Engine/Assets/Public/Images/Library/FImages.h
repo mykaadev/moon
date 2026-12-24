@@ -25,6 +25,9 @@ public: // Functions
     /** The Width by Height pixels of Image's full size from X, Y */
     [[nodiscard]] static TResult<FImage> Crop(const FImage& Image, int32 X, int32 Y, int32 Width, int32 Height);
 
+    /** Image's full size made smaller, so that its longer side has at most MaxSide pixels; a smaller one stays as it is */
+    [[nodiscard]] static TResult<FImage> Shrink(const FImage& Image, int32 MaxSide);
+
 private: // Types
     /** The tables that turn stored sRGB values into linear light and back */
     struct FSrgbTable;

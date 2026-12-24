@@ -241,16 +241,16 @@ void MEditor::RegisterRunCommands()
 
     FCommandDesc StepCommand("play.step", "Step One Frame");
     StepCommand.Category = "Play";
-    StepCommand.Description = "While paused, runs the game for one fixed step.";
+    StepCommand.Description = "While paused, runs the game for one fixed step, or for as many as --frames says.";
+    StepCommand.Inputs = {FCommandInput::MakeOptional("frames", "number", "How many fixed steps, up to 36000; left out: 1")};
     StepCommand.CanRun = [this]()
     {
         return IsPlaying() && bPaused;
     };
     StepCommand.RunsWhen = "while the game is paused";
-    StepCommand.Run = [this](const MCommandArguments&)
+    StepCommand.Run = [this](const MCommandArguments& Arguments)
     {
-        Step();
-        return FCommandResult();
+        return RunStep(Arguments);
     };
     Commands->Register(MoveTemp(StepCommand));
 
@@ -758,6 +758,43 @@ void MEditor::RegisterConsoleCommands()
     ConsoleCommands.Add("select");
 }
 
+TResult<FCommandResult> MEditor::RunStep(const MCommandArguments& Arguments)
+{
+    static constexpr int32 MaxSteps = 36000;
+    const TOptional<int32> Count = FString(Arguments.GetArgumentOr("frames", "1")).ToInt32();
+    if (!Count.IsSet() || Count.GetValue() < 1 || Count.GetValue() > MaxSteps)
+    {
+        return MakeError("--frames takes a whole number from 1 to {}, not '{}'.", MaxSteps, Arguments.GetArgument("frames"));
+    }
+    if (Application->GetTimeScale() <= 0.0f)
+    {
+        return MakeError("The game's speed is 0, so no step comes. Choose another speed first.");
+    }
+
+    // Few at a time, so that no more run when nobody waits for them any longer
+    FCommandResult Result;
+    Result.Later = [this, Count = Count.GetValue(), Left = Count.GetValue()]() mutable -> TOptional<TResult<FCommandResult>>
+    {
+        if (!IsPlaying())
+        {
+            return TResult<FCommandResult>(MakeError("The game stopped before all steps ran."));
+        }
+        if (Application->GetWorldStepsLeft() > 0)
+        {
+            return {};
+        }
+        if (Left > 0)
+        {
+            const int32 Steps = FMath::Min(Left, 10);
+            Application->StepWorld(Steps);
+            Left -= Steps;
+            return {};
+        }
+        return TResult<FCommandResult>(FCommandResult(FString::Format("The game ran {}.", FString::FormatCount(Count, "step", "steps"))));
+    };
+    return Result;
+}
+
 void MEditor::RunFromConsole(MConsole& Console, FStringView Id, TArrayView<const FString> Words)
 {
     const FCommandDesc* const Command = Commands->FindCommand(Id);
@@ -769,8 +806,10 @@ void MEditor::RunFromConsole(MConsole& Console, FStringView Id, TArrayView<const
     if (Result.IsError())
     {
         Console.Print(Result.GetError().Message, EConsoleTone::Error);
+        return;
     }
-    else if (const FString Text = FCommandTables::GetText(*Result); !Text.IsEmpty())
+    Console.Follow(*Result);
+    if (const FString Text = FCommandTables::GetText(*Result); !Text.IsEmpty())
     {
         Console.Print(Text);
     }

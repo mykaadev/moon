@@ -6,6 +6,7 @@
 #include "Commands/MCommands.h"
 #include "Json/Library/FJsonReader.h"
 #include "Misc/Library/FSystem.h"
+#include "Strings/Library/FBase64.h"
 
 MAssistantWork::MAssistantWork(MCommands& InCommands, EAssistantAccess Access, FStringView Request)
     : Commands(InCommands), StartedAt(FSystem::GetMonotonicNanoseconds())
@@ -95,13 +96,29 @@ TResult<void> MAssistantWork::ReadCommands(const FJsonValue& Inputs, EAssistantA
     return {};
 }
 
-bool MAssistantWork::Update(bool bLoading)
+bool MAssistantWork::Update(bool bLoading, bool bDragging)
 {
     if (bDone)
     {
         return true;
     }
-    Waits = GetReasonToWait(bLoading);
+    if (Later)
+    {
+        TOptional<TResult<FCommandResult>> Ended = Later();
+        if (!Ended.IsSet())
+        {
+            return false;
+        }
+        Later = nullptr;
+        const TResult<void> Added = AddAnswer(Next, MoveTemp(Ended.GetValue()));
+        Next += Added.IsOk() ? 1 : 0;
+        if (Added.IsError() || Next == Items.Num())
+        {
+            Finish(Added);
+            return true;
+        }
+    }
+    Waits = GetReasonToWait(bLoading, bDragging);
     if (!Waits.IsEmpty())
     {
         WaitStart = WaitStart == 0 ? FSystem::GetMonotonicNanoseconds() : WaitStart;
@@ -122,7 +139,7 @@ bool MAssistantWork::Update(bool bLoading)
         {
             Finish({});
         }
-    } while (!bDone && !Call.bChanges);
+    } while (!bDone && !Later && !Call.bChanges);
     return bDone;
 }
 
@@ -131,7 +148,7 @@ void MAssistantWork::Stop(FStringView Reason)
     if (!bDone)
     {
         Call.bStopped = true;
-        Finish(Ids.IsValidIndex(Next) ? MakeError("{} {} did not run.", Reason, Ids[Next]) : MakeError("{}", Reason));
+        Finish(Ids.IsValidIndex(Next) ? MakeError("{} {} did not {}.", Reason, Ids[Next], Later ? "end" : "run") : MakeError("{}", Reason));
     }
 }
 
@@ -149,8 +166,14 @@ double MAssistantWork::GetSeconds() const
     return FSystem::GetSecondsSince(StartedAt);
 }
 
-FString MAssistantWork::GetReasonToWait(bool bLoading) const
+FString MAssistantWork::GetReasonToWait(bool bLoading, bool bDragging) const
 {
+    // A drag goes on, whatever it loads and keeps open, until an edit comes
+    const FCommandDesc* const Command = Commands.FindCommand(Ids[Next]);
+    if (bDragging && (Command == nullptr || !Command->bUndoable))
+    {
+        return {};
+    }
     if (bLoading)
     {
         return "The scene still loads";
@@ -168,7 +191,7 @@ TResult<void> MAssistantWork::RunNext()
         return RunEdits(*History);
     }
     ENGINE_RETURN_IF_ERROR(RunCommand(Next));
-    ++Next;
+    Next += Later ? 0 : 1;
     return {};
 }
 
@@ -200,6 +223,12 @@ TResult<void> MAssistantWork::RunEdits(MCommandHistory& History)
                                  : TResult<void>(MakeError("{} The {} before it {} taken back.", Done.GetError().Message,
                                        FString::FormatCount(Next - First, "command", "commands"), Next - First == 1 ? "was" : "were"));
         }
+
+        // An undo step does not stay open over several frames
+        if (Later)
+        {
+            break;
+        }
         ++Next;
     }
     History.End();
@@ -216,13 +245,33 @@ TResult<void> MAssistantWork::RunCommand(int32 Index)
         return MakeError("{} failed: the command is no longer there.", Id);
     }
     const TResult<MCommandArguments> Inputs = FAssistantCalls::ReadInputs(*Command, Items[Index]);
-    const TResult<FCommandResult> Result = Inputs.IsOk() ? Commands.Run(Id, *Inputs, EChangeSource::Assistant) : TResult<FCommandResult>(Inputs.GetError());
+    TResult<FCommandResult> Result = Inputs.IsOk() ? Commands.Run(Id, *Inputs, EChangeSource::Assistant) : TResult<FCommandResult>(Inputs.GetError());
+    if (Result.IsOk() && Result->Later)
+    {
+        Call.Steps[Index].State = EAssistantStep::Waiting;
+        Later = MoveTemp(Result->Later);
+        return {};
+    }
+    return AddAnswer(Index, MoveTemp(Result));
+}
+
+TResult<void> MAssistantWork::AddAnswer(int32 Index, TResult<FCommandResult> Result)
+{
+    const FString& Id = Ids[Index];
+    if (Result.IsOk() && !Result->Picture.IsEmpty() && Call.Pictures.Num() == MaxPictures)
+    {
+        Result = MakeError("one request gets at most {} pictures.", MaxPictures);
+    }
     if (Result.IsError())
     {
+        Call.Steps[Index].State = EAssistantStep::Failed;
         return MakeError("{} failed: {}", Id, Result.GetError().Message);
     }
-
     Call.Steps[Index].State = EAssistantStep::Done;
+    if (!Result->Picture.IsEmpty())
+    {
+        Call.Pictures.Add(FBase64::Encode(Result->Picture));
+    }
 
     // With several commands, each answer tells whose it is
     const FString Text = FAssistantCalls::GetText(*Result);

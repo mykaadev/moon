@@ -21,6 +21,9 @@ struct FAssistantCall final
     /** The answer, as the AI program reads it */
     FString Answer;
 
+    /** The pictures that go with the answer, each a PNG file as Base64 */
+    TArray<FString> Pictures;
+
     /** How long it took, in seconds */
     double Seconds = 0.0;
 

@@ -183,11 +183,17 @@ private: // Functions
     /** property.reset */
     [[nodiscard]] TResult<FCommandResult> ResetProperty(const MCommandArguments& Arguments);
 
+    /** Sets a value of the game that plays, for play.set */
+    [[nodiscard]] TResult<FCommandResult> SetPlayedProperty(const MCommandArguments& Arguments);
+
+    /** Reads --value into --path of Entity, or leaves it as it was and tells why */
+    [[nodiscard]] TResult<FCommandResult> WriteValue(MEntity Entity, const MCommandArguments& Arguments) const;
+
     /** The property that Path names on Entity, when it can be edited */
     [[nodiscard]] TResult<FPropertyTarget> FindEditable(MEntity Entity, FStringView Path) const;
 
-    /** The text to read into Property, with an entity's name made a quoted id */
-    [[nodiscard]] TResult<FString> GetValueText(const FPropertyInfo& Property, const FString& Text) const;
+    /** The text to read into Property, with the name of an entity of World made a quoted id */
+    [[nodiscard]] static TResult<FString> GetValueText(MWorld& World, const FPropertyInfo& Property, const FString& Text);
 
 private: // Variables
     /** The first line of copied entities on the clipboard */

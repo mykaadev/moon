@@ -238,13 +238,15 @@ The editor closes at the end. Its exit code is `1` if a line failed, and the rep
 | `script.wait --tasks` | Wait until the work in the background ends |
 | `script.expect --entity=Rock` | Fail if there is no entity with this name. While the game plays, this looks in the world of the game |
 | `script.expect --entity=Rock --missing` | Fail if there is one |
+| `script.expect --entity=Rock --path=Transform.Local.Location.Z --below=5` | Fail if this value is not below 5. Use `--above` for the other side, or `--value` for the exact value |
+| `script.expect --entity=Rock --missing --within=10` | Wait until it is so, and fail after 10 seconds. `--within` works with every check |
 | `script.expect --selected=Rock` | Fail if this entity is not selected |
 | `script.expect --entity=Camera --moved` | While playing, fail if the entity has not moved from its place in the scene |
 | `script.expect --action=Fire` | While playing, fail if this input action of the game does not fire in this frame. Hold a button with `script.mouse --do=down` to check it |
 | `script.expect --sound` | Fail if no sound plays |
 | `script.expect --vsync` | Fail unless frames wait for the display, as `r.VSync` asks |
 | `script.key --key=W` | Press a key and let go, through the window events. `--down` or `--up` does one half |
-| `script.mouse --at=120,60` | Click there. `--panel` counts from the corner of that panel, `--do` picks another button, or `down`, `move` and `up` for a drag, and `--wheel` turns the wheel |
+| `script.mouse --at=120,60` | Click there. `--panel` counts from the corner of that panel, `--do` picks another button, or `down`, `move` and `up` for a drag, with `--button=right` for another button. `--wheel` turns the wheel |
 | `script.type --text=Probe` | Type text into the field you edit |
 | `script.drop --file=A.png` | Drop a file on the window. The path starts at the folder of the script |
 | `script.expect --asset=Ship --path=Scale --value=1.0` | Fail if this import setting of the asset is different |
@@ -254,7 +256,8 @@ The editor closes at the end. Its exit code is `1` if a line failed, and the rep
 | `capture.screenshot --file=A.png --area=0,40,640,360` | Save only a part: its corner, then its width and height, in pixels. It counts from the corner of the panel, or of the window |
 | `capture.screenshot --file=A.png --matches=Pictures/A.png` | Save a picture, then fail if it does not look like the stored one. The path of the stored picture starts at the folder of the script |
 | `play.start`, `play.stop` | Start or stop the game |
-| `play.pause --on=true`, `play.step` | Pause the game, then go one frame on. `--on=false` lets it run again |
+| `play.pause --on=true`, `play.step` | Pause the game, then go one frame on, or more with `--frames=30`. `--on=false` lets it run again |
+| `play.set --entity=Rock --path=Transform.Local.Scale --value=[2, 2, 2]` | Change a value of the game that plays. The scene keeps its own value |
 | `editor.state` | Show what is open, selected, playing and not saved |
 | `log.list --count=20` | Show the newest lines of the Output Log. `--level=warning` gives only problems, and `--since=120` only the lines after number 120 |
 | `setting.list --search=vsync`, `setting.set r.VSync --value=false` | Show settings, or change one until the editor closes |

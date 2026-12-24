@@ -378,6 +378,9 @@ private: // Functions
     /** Brings panel of Arguments to the front, for panel.show */
     TResult<FCommandResult> RunShowPanel(const MCommandArguments& Arguments);
 
+    /** Runs as many fixed steps of the paused game as frames of Arguments says, for play.step */
+    TResult<FCommandResult> RunStep(const MCommandArguments& Arguments);
+
     /** Fails when a layout preset of the editor names a panel that is not registered, for layout.check */
     TResult<FCommandResult> RunCheckLayouts();
 

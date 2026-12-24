@@ -64,19 +64,18 @@ TResult<FGrayImage> FImageFile::LoadGray(FStringView FilePath)
     return Image;
 }
 
-TResult<void> FImageFile::SavePng(FStringView FilePath, const FImage& Image)
+TResult<TArray<uint8>> FImageFile::EncodePng(const FImage& Image)
 {
     if (Image.Format != EImageFormat::Rgba8)
     {
-        return MakeError("Cannot save '{}': PNG files hold RGBA8 pixels, not {} blocks.", FilePath,
-            FImages::GetFormatName(Image.Format));
+        return MakeError("PNG files hold RGBA8 pixels, not {} blocks.", FImages::GetFormatName(Image.Format));
     }
     if (Image.Width <= 0 || Image.Height <= 0 || Image.Pixels.Num() < Image.Width * Image.Height * 4)
     {
-        return MakeError("Cannot save '{}': the image has no pixels.", FilePath);
+        return MakeError("The image has no pixels.");
     }
 
-    // The encoder hands the file over in pieces; they are written at once at the end
+    // The encoder hands the file over in pieces
     TArray<uint8> Encoded;
     const int Written = stbi_write_png_to_func([](void* Context, void* Data, int Size)
     {
@@ -84,7 +83,17 @@ TResult<void> FImageFile::SavePng(FStringView FilePath, const FImage& Image)
     }, &Encoded, Image.Width, Image.Height, 4, Image.Pixels.GetData(), Image.Width * 4);
     if (Written == 0)
     {
-        return MakeError("Cannot save '{}': the image cannot be encoded as a PNG.", FilePath);
+        return MakeError("The image cannot be written as a PNG.");
     }
-    return FFileSystem::WriteBinaryFile(FilePath, Encoded);
+    return Encoded;
+}
+
+TResult<void> FImageFile::SavePng(FStringView FilePath, const FImage& Image)
+{
+    const TResult<TArray<uint8>> Encoded = EncodePng(Image);
+    if (Encoded.IsError())
+    {
+        return MakeError("Cannot save '{}': {}", FilePath, Encoded.GetError().Message);
+    }
+    return FFileSystem::WriteBinaryFile(FilePath, *Encoded);
 }

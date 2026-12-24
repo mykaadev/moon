@@ -65,6 +65,16 @@ The answer is the place of the entity in the running game. With only the compone
 
 `entity.list` and `entity.show` also look into the game while it plays. The commands that change the scene are off until you stop the game.
 
+## Try a value while the game plays
+
+`play.set` changes a value of the running game. Your scene keeps its own value, so nothing is lost when you stop:
+
+```text
+> play.set --path=Transform.Local.Scale --value=[2, 2, 2] --entity=Ship
+```
+
+To look at a fast moment, pause the game and let it run a few steps: `> play.step --frames=10`.
+
 ## Run commands from a terminal
 
 The command-line tool of your project runs the same commands without opening the editor:

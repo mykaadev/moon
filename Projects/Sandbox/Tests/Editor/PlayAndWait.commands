@@ -1,0 +1,22 @@
+# A command file plays and waits until something is so, in place of a guessed number of frames. A held key goes on while it
+# waits, a paused game takes the steps it is told to, and a value of the game that plays is changed and gone after Stop
+scene.open --scene=Scenes/Rendering/LightReference
+entity.create --name=Tuned --location=[0, 0, 100]
+script.expect --entity=Tuned --path=Transform.Local.Location.Z --above=99 --below=101
+play.start
+# The free camera flies on while W is held
+script.expect --entity=Camera --moved --missing
+script.key W --down
+script.expect --entity=Camera --moved --within=10
+script.key W --up
+script.expect --action=FreeCameraMove --missing --within=10
+# A value of the game alone
+play.set --entity=Tuned --path=Transform.Local.Location --value=[0, 0, 250]
+script.expect --entity=Tuned --path=Transform.Local.Location.Z --value=250.0
+# Each step of a paused game is one, and the line ends when all of them ran
+play.pause
+play.step --frames=25
+play.step
+play.stop
+script.expect --entity=Tuned --path=Transform.Local.Location --value=[0.0, 0.0, 100.0]
+capture.picture --size=256

@@ -93,6 +93,20 @@ TEST_CASE("The assistant server passes a call on to the editor, and its answer b
     CHECK(Bad.Find("result")->Find("content")->Items[0].FindText("text") == "The editor does not answer.");
 }
 
+TEST_CASE("The assistant server hands on the pictures of an answer")
+{
+    MTestMcpServer Test;
+    Test.Reply = FString(R"({"ok":true,"text":"Took two.","pictures":["AAAA","BBBB"]})");
+    const FJsonValue Good = Test.Ask(R"({"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"read","arguments":{"commands":[{"id":"capture.picture"}]}}})");
+    const TArray<FJsonValue>& Content = Good.Find("result")->Find("content")->Items;
+    REQUIRE(Content.Num() == 3);
+    CHECK(Content[0].FindText("text") == "Took two.");
+    CHECK(Content[1].FindText("type") == "image");
+    CHECK(Content[1].FindText("data") == "AAAA");
+    CHECK(Content[2].FindText("data") == "BBBB");
+    CHECK(Content[2].FindText("mimeType") == "image/png");
+}
+
 TEST_CASE("The assistant server tells what is wrong with a message")
 {
     MTestMcpServer Test;

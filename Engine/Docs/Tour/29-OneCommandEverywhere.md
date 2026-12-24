@@ -102,7 +102,7 @@ A word that comes after a value belongs to that value. So `--name=Big Rock` need
 
 ## A file of lines
 
-<!-- stop {"id": "command-script", "file": "Engine/Source/Programs/Editor/Private/Scripts/Library/FEditorScripts.cpp", "from": "    // Each line runs on a scene that is all there", "to": "    Data.bInLine = false;", "mark": ["IsLoading()", "HasWaited(Data, MaxLoadSeconds)", "Console.Execute(Line);"], "checked": "081d3ab336f8"} -->
+<!-- stop {"id": "command-script", "file": "Engine/Source/Programs/Editor/Private/Scripts/Library/FEditorScripts.cpp", "from": "    // Each line runs on a scene that is all there", "to": "    Data.bInLine = false;", "mark": ["IsLoading()", "HasWaited(Data, MaxLoadSeconds)", "Console.Execute(Line);"], "checked": "02a207159a04"} -->
 
 An editor script is a text file, and each line is what you could type in the console. The editor runs at most one line in each frame, so the panels take in what a line did before the next one runs.
 
@@ -112,7 +112,7 @@ A line waits while the scene still loads, so a picture never shows half a scene.
 
 ## The same list in a terminal
 
-<!-- stop {"id": "command-terminal", "file": "Engine/Source/Programs/CLI/Private/Session/MCliSession.cpp", "from": "bool MCliSession::Run(", "to": null, "mark": ["Trimmed.StartsWith(\"#\")", "Commands.RunLine(Trimmed, EChangeSource::Tool)", "Result->Message"], "checked": "5e4f66e1ca8d"} -->
+<!-- stop {"id": "command-terminal", "file": "Engine/Source/Programs/CLI/Private/Session/MCliSession.cpp", "from": "bool MCliSession::Run(", "to": null, "mark": ["Trimmed.StartsWith(\"#\")", "Commands.RunLine(Trimmed, EChangeSource::Tool)", "Result->Message"], "checked": "ba719a82983e"} -->
 
 Each project also builds a command-line program. It opens no window, but it registers the same modules and the same scene commands, then runs its lines here. The answer is text, or one JSON object for each line.
 

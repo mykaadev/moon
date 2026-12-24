@@ -270,6 +270,7 @@ TResult<FCommandResult> MCommands::Run(FStringView Id, const MCommandArguments& 
     History->Begin(Command->Title, RunningSource.GetValue());
     TResult<FCommandResult> Result = Function(Arguments);
     RunningSource = Outer;
+    ENGINE_CHECKF(Result.IsError() || !Result->Later, "The undoable command '{}' answers later, when its undo step is over.", Id);
     if (Result.IsOk())
     {
         History->AddCommand(Line);

@@ -215,3 +215,39 @@ TEST_CASE("Cropping keeps the pixels of the area inside the image")
     CHECK(Corner->Pixels[0] == 5);
     CHECK(FImages::Crop(Image, 3, 0, 2, 2).IsError());
 }
+
+TEST_CASE("An image is made smaller by averages, keeps its shape, and is never made larger")
+{
+    // Left half black, right half white
+    FImage Image;
+    Image.Width = 90;
+    Image.Height = 30;
+    Image.Pixels.SetNum(90 * 30 * 4);
+    for (int32 Pixel = 0; Pixel < 90 * 30; ++Pixel)
+    {
+        for (int32 Channel = 0; Channel < 4; ++Channel)
+        {
+            Image.Pixels[Pixel * 4 + Channel] = Channel == 3 || Pixel % 90 >= 45 ? 255 : 0;
+        }
+    }
+    const TResult<FImage> Small = FImages::Shrink(Image, 9);
+    REQUIRE(Small.IsOk());
+    CHECK(Small->Width == 9);
+    CHECK(Small->Height == 3);
+    REQUIRE(Small->Pixels.Num() == 9 * 3 * 4);
+    CHECK(Small->Pixels[0] == 0);
+    CHECK(Small->Pixels[4 * 4] == 128);
+    CHECK(Small->Pixels[8 * 4] == 255);
+    CHECK(Small->Pixels[3] == 255);
+    const TResult<FImage> Same = FImages::Shrink(Image, 1000);
+    REQUIRE(Same.IsOk());
+    CHECK(Same->Width == 90);
+
+    // A PNG in memory reads back as it was
+    const TResult<TArray<uint8>> Png = FImageFile::EncodePng(*Small);
+    REQUIRE(Png.IsOk());
+    const TResult<FImage> Read = FImageFile::Decode(*Png, "Small");
+    REQUIRE(Read.IsOk());
+    CHECK(Read->Pixels == Small->Pixels);
+    CHECK(FImageFile::EncodePng(FImage()).IsError());
+}

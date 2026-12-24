@@ -45,7 +45,10 @@ public: // Functions
     /** Saves the part of this frame that Picture names, once drawn */
     void SavePicture(const struct FPictureRequest& Picture, TFunction<void(TResult<void>)> OnSaved = {});
 
-    /** Drops the pictures asked for and not saved yet, without telling OnSaved */
+    /** Gives OnTaken the part of this frame that Picture names, once drawn; its file is not used */
+    void TakePicture(const struct FPictureRequest& Picture, TFunction<void(TResult<struct FImage>)> OnTaken);
+
+    /** Drops the pictures asked for and not taken yet, without telling OnSaved or OnTaken */
     void CancelPictures();
 
     /** True while something the picture will show still loads; sounds and prefabs load at once */
@@ -101,11 +104,14 @@ public: // Functions
     /** True while the application steps the game's world */
     [[nodiscard]] bool IsWorldRunning() const { return bWorldRunning; }
 
-    /** While the world is stopped, takes one fixed step of it at the next fixed step */
-    void StepWorld() { bWorldStepPending = true; }
+    /** While the world is stopped, takes the next Count fixed steps of it */
+    void StepWorld(int32 Count = 1) { WorldStepsLeft = Count; }
+
+    /** How many steps StepWorld asked for that the world did not take yet */
+    [[nodiscard]] int32 GetWorldStepsLeft() const { return WorldStepsLeft; }
 
     /** True when the world takes a step in the fixed step that runs now */
-    [[nodiscard]] bool IsWorldSteppingNow() const { return bWorldRunning || bWorldStepPending; }
+    [[nodiscard]] bool IsWorldSteppingNow() const { return bWorldRunning || WorldStepsLeft > 0; }
 
     /** Replaces the game's world with an empty one; session subsystems stay */
     void ResetWorld();
@@ -310,8 +316,8 @@ private: // Variables
     /** True while the loop steps the game's world */
     bool bWorldRunning = true;
 
-    /** True when a stopped world takes one fixed step at the next fixed step */
-    bool bWorldStepPending = false;
+    /** How many of the next fixed steps a stopped world takes */
+    int32 WorldStepsLeft = 0;
 
     /** How far the game's world is drawn from its step before, 0, to its last step, 1; held while it is stopped */
     float WorldBlend = 1.0f;

@@ -1,3 +1,4 @@
+#include "Strings/Library/FBase64.h"
 #include "Strings/Data/FTextArgument.h"
 #include "Strings/FText.h"
 #include "Strings/Library/FPluralRules.h"
@@ -239,4 +240,18 @@ TEST_CASE("A text of only placeholders and signs has no words")
     CHECK_FALSE(FTextFormat::HasWords(""));
     CHECK_FALSE(FTextFormat::HasWords("{Title}"));
     CHECK_FALSE(FTextFormat::HasWords("{Score} / 10"));
+}
+
+TEST_CASE("Bytes are written in Base64 as everybody else writes them")
+{
+    const auto Encode = [](FStringView Text)
+    {
+        return FBase64::Encode(TArrayView<const uint8>(reinterpret_cast<const uint8*>(Text.GetData()), Text.Len()));
+    };
+    CHECK(Encode("").IsEmpty());
+    CHECK(Encode("f") == "Zg==");
+    CHECK(Encode("fo") == "Zm8=");
+    CHECK(Encode("foo") == "Zm9v");
+    CHECK(Encode("foobar") == "Zm9vYmFy");
+    CHECK(Encode("\xFF\xFE\xFD") == "//79");
 }

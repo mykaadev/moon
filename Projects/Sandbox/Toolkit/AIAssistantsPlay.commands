@@ -1,0 +1,8 @@
+# The picture of an AI program that plays, for the guide Engine/Docs/Toolkit/AIAssistants.md. Run it from the folder of Sandbox:
+# Binaries/Development/SandboxEditor -Offscreen -Scene=LightReference -McpAccess=Full -RunFile=Toolkit/AIAssistantsPlay.commands
+# In the first seconds, an AI program plays the game in one request: it holds W, waits until the camera moved, and takes a picture
+panel.show --panel=Editor.Assistants
+script.wait --seconds=10
+script.mouse --at=1040,547
+script.wait --frames=5
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Assistants-Play.png --panel=window --area=700,474,520,346

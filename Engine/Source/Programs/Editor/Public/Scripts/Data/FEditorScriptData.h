@@ -18,31 +18,16 @@ struct FEditorScriptData final
     /** The line that runs next */
     int32 NextLine = 0;
 
-    /** The frames to wait before the next line */
-    int32 WaitFrames = 0;
-
-    /** Seconds the script waits before its next line */
-    double WaitSeconds = 0.0;
-
-    /** True while the next line waits for every background task to end */
-    bool bWaitForTasks = false;
-
-    /** True while the script holds a mouse button, so the lines of its drag do not wait for what the drag changes */
-    bool bMouseHeld = false;
-
     /** Where script.mouse last put the mouse, in the window */
     FVector2 MousePlace;
 
-    /** When the current wait began, in monotonic nanoseconds; 0 when not waiting */
+    /** When the next line began to wait for the documents to load, in monotonic nanoseconds; 0 when not waiting */
     uint64 WaitStart = 0;
-
-    /** The pictures asked for and not saved yet */
-    int32 PicturesLeft = 0;
 
     /** The console's print count when the last line started, so its output can be read */
     uint64 ConsolePrintStart = 0;
 
-    /** True while the last line's output is not read yet, through the waits it asked for */
+    /** True while the last line's output is not read yet, while its command goes on */
     bool bLineOpen = false;
 
     /** True only while the last line's command runs, so pictures it asks for count as the file's */

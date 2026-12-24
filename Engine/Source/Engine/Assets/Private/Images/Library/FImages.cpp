@@ -128,6 +128,80 @@ TResult<FImage> FImages::Crop(const FImage& Image, int32 X, int32 Y, int32 Width
     return Cropped;
 }
 
+TResult<FImage> FImages::Shrink(const FImage& Image, int32 MaxSide)
+{
+    const int32 Longest = FMath::Max(Image.Width, Image.Height);
+    if (Longest <= MaxSide)
+    {
+        return Crop(Image, 0, 0, Image.Width, Image.Height);
+    }
+    if (Image.Format != EImageFormat::Rgba8 || MaxSide < 1)
+    {
+        return MakeError("Only RGBA8 images are made smaller, to 1 pixel or more.");
+    }
+    const double Scale = static_cast<double>(MaxSide) / Longest;
+    FImage Small;
+    Small.Width = FMath::Max(static_cast<int32>(Image.Width * Scale + 0.5), 1);
+    Small.Height = FMath::Max(static_cast<int32>(Image.Height * Scale + 0.5), 1);
+    Small.bSrgb = Image.bSrgb;
+    Small.bSharpPixels = Image.bSharpPixels;
+    Small.Pixels.SetNum(Small.Width * Small.Height * 4);
+    const FSrgbTable* const Srgb = Image.bSrgb ? &FSrgbTable::Get() : nullptr;
+
+    // Each new pixel is the average of what it covers, also of parts of pixels: first across, then down
+    TArray<float> Across;
+    Across.SetNum(Small.Width * Image.Height * 4);
+    const float StepX = static_cast<float>(Image.Width) / static_cast<float>(Small.Width);
+    const float StepY = static_cast<float>(Image.Height) / static_cast<float>(Small.Height);
+    for (int32 Row = 0; Row < Image.Height; ++Row)
+    {
+        const uint8* const Source = Image.Pixels.GetData() + static_cast<int64>(Row) * Image.Width * 4;
+        for (int32 Column = 0; Column < Small.Width; ++Column)
+        {
+            const float Start = static_cast<float>(Column) * StepX;
+            const float End = Start + StepX;
+            float Sum[4] = {};
+            for (int32 From = static_cast<int32>(Start); From < Image.Width && static_cast<float>(From) < End; ++From)
+            {
+                const float Share = FMath::Min(End, static_cast<float>(From + 1)) - FMath::Max(Start, static_cast<float>(From));
+                for (int32 Channel = 0; Channel < 4; ++Channel)
+                {
+                    const uint8 Value = Source[From * 4 + Channel];
+                    Sum[Channel] += Share * (Channel < 3 ? FSrgbTable::Decode(Srgb, Value) : static_cast<float>(Value));
+                }
+            }
+            for (int32 Channel = 0; Channel < 4; ++Channel)
+            {
+                Across[(Row * Small.Width + Column) * 4 + Channel] = Sum[Channel] / StepX;
+            }
+        }
+    }
+    for (int32 Row = 0; Row < Small.Height; ++Row)
+    {
+        const float Start = static_cast<float>(Row) * StepY;
+        const float End = Start + StepY;
+        for (int32 Column = 0; Column < Small.Width; ++Column)
+        {
+            float Sum[4] = {};
+            for (int32 From = static_cast<int32>(Start); From < Image.Height && static_cast<float>(From) < End; ++From)
+            {
+                const float Share = FMath::Min(End, static_cast<float>(From + 1)) - FMath::Max(Start, static_cast<float>(From));
+                for (int32 Channel = 0; Channel < 4; ++Channel)
+                {
+                    Sum[Channel] += Share * Across[(From * Small.Width + Column) * 4 + Channel];
+                }
+            }
+            for (int32 Channel = 0; Channel < 4; ++Channel)
+            {
+                const float Value = Sum[Channel] / StepY;
+                Small.Pixels[(Row * Small.Width + Column) * 4 + Channel] =
+                    Channel < 3 && Srgb != nullptr ? Srgb->Encode(Value) : static_cast<uint8>(FMath::Min(Value + 0.5f, 255.0f));
+            }
+        }
+    }
+    return Small;
+}
+
 TResult<void> FImages::MakeMips(FImage& Image, float Cutoff)
 {
     ENGINE_TRACE_SCOPE("Images.MakeMips");

@@ -571,6 +571,7 @@ TOptional<FCommandResult> MEditor::RunCommand(FStringView Id, const MCommandArgu
         SUI::Notify(EUINotify::Warning, Result.GetError().Message);
         return {};
     }
+    Application->GetConsole().Follow(*Result);
     return MoveTemp(*Result);
 }
 

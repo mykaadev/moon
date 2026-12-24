@@ -140,7 +140,7 @@ void MApplication::RunFrame(MApplicationClient& Client)
     UpdateFrame(Client, DeltaTime, GameDeltaTime);
     StartBenchmarkPhase(EBenchmarkPhase::Render);
     RenderFrame(Client, DeltaTime);
-    FrameCapture->SavePictures();
+    FrameCapture->TakePictures();
     Clock.EndFrame();
     UpdateLoadWait();
     if (FrameCapture->IsLastFrame(LoadWait))
@@ -174,7 +174,7 @@ void MApplication::RunFixedSteps(MApplicationClient& Client, float DeltaTime)
         {
             ENGINE_TRACE_SCOPE("World.FixedUpdate");
             GameWorld->FixedUpdate(FixedDeltaTime);
-            bWorldStepPending = false;
+            WorldStepsLeft = FMath::Max(WorldStepsLeft - 1, 0);
         }
     }
 
@@ -189,6 +189,7 @@ void MApplication::RunFixedSteps(MApplicationClient& Client, float DeltaTime)
 void MApplication::UpdateFrame(MApplicationClient& Client, float DeltaTime, float GameDeltaTime)
 {
     ENGINE_TRACE_SCOPE("Update");
+    Console.Update();
     Client.OnUpdate(*this, GameDeltaTime);
     if (GameQuit.IsSet())
     {

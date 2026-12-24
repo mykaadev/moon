@@ -30,11 +30,11 @@ MFrameCapture::MFrameCapture(MApplication& InApplication, const FApplicationDesc
 
 MFrameCapture::~MFrameCapture() = default;
 
-void MFrameCapture::AddPicture(const FPictureRequest& Request, TFunction<void(TResult<void>)> OnSaved)
+void MFrameCapture::AddPicture(const FPictureRequest& Request, TFunction<void(TResult<FImage>)> OnTaken)
 {
     FPicture Picture;
     Picture.Request = Request;
-    Picture.OnSaved = MoveTemp(OnSaved);
+    Picture.OnTaken = MoveTemp(OnTaken);
     const FName Panel = FName::FromRuntime(Request.PanelId);
     if (!Request.PanelId.IsEmpty() && !Application.GetUI().IsPanelShown(Panel))
     {
@@ -44,7 +44,7 @@ void MFrameCapture::AddPicture(const FPictureRequest& Request, TFunction<void(TR
     Pictures.Add(MoveTemp(Picture));
 }
 
-void MFrameCapture::SavePictures()
+void MFrameCapture::TakePictures()
 {
     // A new frame was drawn since the last read
     FrameRead.Reset();
@@ -61,24 +61,16 @@ void MFrameCapture::SavePictures()
             continue;
         }
         const TResult<FImage> Frame = ReadFrame();
-        TResult<void> Saved = Frame.IsOk() ? SavePicture(Picture, Frame.GetValue()) : TResult<void>(Frame.GetError());
-        if (Saved.IsOk())
-        {
-            FLog::Info(LogApplication, "Saved a picture to '{}'.", Picture.Request.Path);
-        }
-        else
-        {
-            FLog::Error(LogApplication, "{}", Saved.GetError().Message);
-        }
+        TResult<FImage> Taken = Frame.IsOk() ? CutPicture(Picture.Request, *Frame) : TResult<FImage>(Frame.GetError());
         if (!Picture.HiddenPanelId.IsEmpty())
         {
             Application.GetUI().FocusPanel(FName::FromRuntime(Picture.HiddenPanelId));
         }
-        if (Picture.OnSaved)
-        {
-            Picture.OnSaved(MoveTemp(Saved));
-        }
+
+        // What gets the picture may ask for another one
+        const TFunction<void(TResult<FImage>)> OnTaken = MoveTemp(Picture.OnTaken);
         Pictures.RemoveAt(Index);
+        OnTaken(MoveTemp(Taken));
     }
 }
 
@@ -94,19 +86,14 @@ TResult<FImage> MFrameCapture::ReadFrame()
     return FrameRead.GetValue();
 }
 
-TResult<void> MFrameCapture::SavePicture(const FPicture& Picture, const FImage& Frame) const
+TResult<FImage> MFrameCapture::CutPicture(const FPictureRequest& Request, const FImage& Frame) const
 {
-    const FPictureRequest& Request = Picture.Request;
-    if (const FString Folder = FPath::GetDirectory(Request.Path); !Folder.IsEmpty())
-    {
-        ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(Folder));
-    }
     FVector2 Position = FVector2(0.0f, 0.0f);
     FVector2 Size = FVector2(static_cast<float>(Frame.Width), static_cast<float>(Frame.Height));
     if (!Request.PanelId.IsEmpty()
         && !Application.GetUI().FindPanelArea(FName::FromRuntime(Request.PanelId), Position, Size))
     {
-        return MakeError("No picture of the panel '{}' was saved: it is not shown. Check its id in the Window menu.",
+        return MakeError("There is no picture of the panel '{}': it is not shown. Check its id in the Window menu.",
             Request.PanelId);
     }
     if (Request.AreaSize.IsSet())
@@ -114,14 +101,16 @@ TResult<void> MFrameCapture::SavePicture(const FPicture& Picture, const FImage& 
         Position += Request.AreaPosition;
         Size = Request.AreaSize.GetValue();
     }
-    const TResult<FImage> Cropped = FImages::Crop(Frame, FMath::RoundToInt(Position.X), FMath::RoundToInt(Position.Y),
+    return FImages::Crop(Frame, FMath::RoundToInt(Position.X), FMath::RoundToInt(Position.Y),
         FMath::RoundToInt(Size.X), FMath::RoundToInt(Size.Y));
-    ENGINE_RETURN_IF_ERROR(Cropped);
-    return SaveAndCompare(Request, Cropped.GetValue());
 }
 
-TResult<void> MFrameCapture::SaveAndCompare(const FPictureRequest& Picture, const FImage& Image)
+TResult<void> MFrameCapture::SavePicture(const FPictureRequest& Picture, const FImage& Image)
 {
+    if (const FString Folder = FPath::GetDirectory(Picture.Path); !Folder.IsEmpty())
+    {
+        ENGINE_RETURN_IF_ERROR(FFileSystem::CreateDirectories(Folder));
+    }
     ENGINE_RETURN_IF_ERROR(FImageFile::SavePng(Picture.Path, Image));
     if (Picture.Reference.IsEmpty())
     {

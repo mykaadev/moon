@@ -125,7 +125,11 @@ bool MCliSession::Run(FStringView Line)
         Print(Trimmed, true, Help(Trimmed.Mid(4).TrimStartAndEnd()), FString());
         return true;
     }
-    const TResult<FCommandResult> Result = Commands.RunLine(Trimmed, EChangeSource::Tool);
+    TResult<FCommandResult> Result = Commands.RunLine(Trimmed, EChangeSource::Tool);
+    if (Result.IsOk() && Result->Later)
+    {
+        Result = MakeError("This command goes on over several frames, which only an open editor has.");
+    }
     if (Result.IsError())
     {
         Print(Trimmed, false, Result.GetError().Message, FString());

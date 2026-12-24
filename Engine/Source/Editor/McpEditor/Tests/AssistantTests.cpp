@@ -112,6 +112,29 @@ public: // Functions
             return By < 0 ? TResult<FCommandResult>(MakeError("Only up.")) : FCommandResult(FString::Format("{}", History.Value));
         };
         Commands.Register(MoveTemp(Add));
+
+        FCommandDesc Wait("test.wait", "Wait");
+        Wait.Category = "Test";
+        Wait.Description = "Waits some frames, then has a picture.";
+        Wait.Inputs = {FCommandInput::MakeRequired("frames", "number", "How many; 13 fails")};
+        Wait.bReadsOnly = true;
+        Wait.Run = [](const MCommandArguments& Arguments)
+        {
+            const int32 Asked = Arguments.GetArgument("frames").ToInt32().GetValue();
+            FCommandResult Result;
+            Result.Later = [Asked, Left = Asked]() mutable -> TOptional<TResult<FCommandResult>>
+            {
+                if (--Left > 0)
+                {
+                    return {};
+                }
+                FCommandResult End(FString::Format("Waited {}.", Asked));
+                End.Picture = {'f', 'o', 'o'};
+                return Asked == 13 ? TResult<FCommandResult>(MakeError("Unlucky.")) : TResult<FCommandResult>(MoveTemp(End));
+            };
+            return Result;
+        };
+        Commands.Register(MoveTemp(Wait));
         Commands.SetHistory(History);
     }
 
@@ -119,7 +142,7 @@ public: // Functions
     [[nodiscard]] FAssistantCall Ask(FStringView Request, EAssistantAccess Access = EAssistantAccess::Read)
     {
         MAssistantWork Work(Commands, Access, Request);
-        for (Frames = 1; !Work.Update(false); ++Frames)
+        for (Frames = 1; !Work.Update(false, false); ++Frames)
         {
             REQUIRE(Frames < 100);
         }
@@ -240,14 +263,14 @@ TEST_CASE("An AI program waits while the scene loads and while the person change
 {
     MTestAssistantCommands Test;
     MAssistantWork Work(Test.Commands, EAssistantAccess::Full, R"({"tool":"change","inputs":{"commands":[{"id":"number.add","inputs":{"by":1}}]}})");
-    CHECK_FALSE(Work.Update(true));
+    CHECK_FALSE(Work.Update(true, false));
     CHECK(Work.GetStatus() == "The scene still loads");
     Test.History.Begin("Drag", EChangeSource::Editor);
-    CHECK_FALSE(Work.Update(false));
+    CHECK_FALSE(Work.Update(false, false));
     CHECK(Work.GetStatus() == "The person still changes something");
     CHECK(Test.History.Value == 0);
     Test.History.End();
-    CHECK(Work.Update(false));
+    CHECK(Work.Update(false, false));
     CHECK(Test.History.Value == 1);
 }
 
@@ -255,14 +278,48 @@ TEST_CASE("A person stops what an AI program does, and the commands that are lef
 {
     MTestAssistantCommands Test;
     MAssistantWork Work(Test.Commands, EAssistantAccess::Full, R"({"tool":"change","inputs":{"commands":[{"id":"number.break"},{"id":"number.add","inputs":{"by":1}}]}})");
-    CHECK_FALSE(Work.Update(false));
+    CHECK_FALSE(Work.Update(false, false));
     CHECK(Work.GetStatus() == "Command 2 of 2: number.add");
     Work.Stop("The person stopped this.");
-    CHECK(Work.Update(false));
+    CHECK(Work.Update(false, false));
     CHECK(Test.History.Value == 0);
     CHECK_FALSE(Work.GetCall().bWorked);
     CHECK(Work.GetCall().bStopped);
     CHECK(Work.GetCall().Answer.EndsWith("The person stopped this. number.add did not run."));
+}
+
+TEST_CASE("A command that goes on holds the next ones back, and its picture goes with the answer")
+{
+    MTestAssistantCommands Test;
+    const FAssistantCall Read = Test.Ask(
+        R"({"tool":"read","inputs":{"commands":[{"id":"test.wait","inputs":{"frames":"5"}},{"id":"text.say","inputs":{"text":"After."}}]}})");
+    CHECK(Read.bWorked);
+    CHECK(Test.Frames == 6);
+    CHECK(Read.Answer.Contains("Waited 5."));
+    CHECK(Read.Answer.Contains("After."));
+    CHECK(FJsonReader::Read(FAssistantCalls::GetReply(Read))->Find("pictures")->Items[0].Text == "Zm9v");
+    CHECK(FAssistantCalls::GetReply(Test.Ask(R"({"tool":"read","inputs":{"commands":[{"id":"number.list"}]}})")).Contains("pictures") == false);
+
+    // What fails late stops the rest too, and the edits before a wait are a step of their own
+    const FAssistantCall Bad = Test.Ask(
+        R"({"tool":"change","inputs":{"title":"Try","commands":[{"id":"number.add","inputs":{"by":"3"}},{"id":"test.wait","inputs":{"frames":"13"}},{"id":"number.add","inputs":{"by":"4"}}]}})",
+        EAssistantAccess::Full);
+    CHECK_FALSE(Bad.bWorked);
+    CHECK(Bad.Answer.Contains("Unlucky."));
+    CHECK(Test.History.Value == 3);
+    CHECK_FALSE(Test.History.IsOpen());
+}
+
+TEST_CASE("A person stops a command that goes on")
+{
+    MTestAssistantCommands Test;
+    MAssistantWork Work(Test.Commands, EAssistantAccess::Read, R"({"tool":"read","inputs":{"commands":[{"id":"test.wait","inputs":{"frames":"1000"}}]}})");
+    CHECK_FALSE(Work.Update(false, false));
+    CHECK_FALSE(Work.Update(false, false));
+    CHECK(Work.GetStatus().Contains("test.wait"));
+    Work.Stop("Stopped.");
+    CHECK(Work.Update(false, false));
+    CHECK_FALSE(Work.GetCall().bWorked);
 }
 
 TEST_CASE("What a request changed can be undone while it is the newest change")

@@ -16,8 +16,8 @@ public: // Functions
     MAssistantWork(const MAssistantWork&) = delete;
     MAssistantWork& operator=(const MAssistantWork&) = delete;
 
-    /** Goes on, unless bLoading; true once the answer is there */
-    bool Update(bool bLoading);
+    /** Goes on, unless bLoading; true once the answer is there. bDragging is true while the request holds a mouse button */
+    bool Update(bool bLoading, bool bDragging);
 
     /** Ends before the next command, and tells the program Reason */
     void Stop(FStringView Reason);
@@ -36,7 +36,7 @@ private: // Functions
     [[nodiscard]] TResult<void> ReadCommands(const FJsonValue& Inputs, EAssistantAccess Access);
 
     /** Why nothing can run now, or empty */
-    [[nodiscard]] FString GetReasonToWait(bool bLoading) const;
+    [[nodiscard]] FString GetReasonToWait(bool bLoading, bool bDragging) const;
 
     /** Runs the next command, or all edits from there on that are next to each other */
     [[nodiscard]] TResult<void> RunNext();
@@ -44,8 +44,11 @@ private: // Functions
     /** Runs the edits from the next command on as one undo step; when one fails, takes all of them back */
     [[nodiscard]] TResult<void> RunEdits(class MCommandHistory& History);
 
-    /** Runs the command at Index and adds what it answers */
+    /** Runs the command at Index and adds what it answers, unless it goes on: then Later is set */
     [[nodiscard]] TResult<void> RunCommand(int32 Index);
+
+    /** Adds what the command at Index answers at the end */
+    [[nodiscard]] TResult<void> AddAnswer(int32 Index, TResult<struct FCommandResult> Result);
 
     /** Ends with what the commands answered, and with Problem when something went wrong */
     void Finish(const TResult<void>& Problem);
@@ -56,6 +59,9 @@ private: // Variables
 
     /** The most characters of one answer, so that a long one does not fill the memory of the AI program */
     static constexpr int32 MaxAnswer = 60000;
+
+    /** The most pictures of one answer, each of which costs an AI program much */
+    static constexpr int32 MaxPictures = 8;
 
     /** The commands of the editor */
     class MCommands& Commands;
@@ -77,6 +83,9 @@ private: // Variables
 
     /** The command that runs next */
     int32 Next = 0;
+
+    /** Gives the result of the command Next while that one goes on, else not set */
+    TFunction<TOptional<TResult<struct FCommandResult>>()> Later;
 
     /** When it began */
     uint64 StartedAt = 0;

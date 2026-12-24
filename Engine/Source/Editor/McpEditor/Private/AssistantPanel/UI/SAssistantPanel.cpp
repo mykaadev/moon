@@ -9,6 +9,7 @@
 #include "Commands/MCommandArguments.h"
 #include "EditorContext/MEditorContext.h"
 #include "Misc/Library/FSystem.h"
+#include "Platform/MWindow.h"
 #include "Transactions/MTransactions.h"
 #include "UI/Data/FUIPanelDesc.h"
 #include "UI/Library/FUIStyles.h"
@@ -77,7 +78,8 @@ void SAssistantPanel::Update()
         return;
     }
     const TOptional<double> Before = FAssistantUndo::FindLastChange(Editor.GetTransactions());
-    const bool bEnded = Work->Update(Editor.GetApplication().IsLoading());
+    const bool bEnded = Work->Update(
+        Editor.GetApplication().IsLoading(), Editor.GetApplication().GetSubsystem<MWindow>().IsQueuedButtonHeld());
 
     // An older change shows after an undo, so only a newer one is of this request
     const TOptional<double> After = FAssistantUndo::FindLastChange(Editor.GetTransactions());
@@ -114,6 +116,10 @@ void SAssistantPanel::KeepCall(FAssistantCall Call)
     Call.Time = FString::Format("{:02}:{:02}:{:02}", Time.Hour, Time.Minute, Time.Second);
     Call.UndoTimes = MoveTemp(UndoTimes);
     UndoTimes.Clear();
+
+    // The program has the pictures, and nothing that it held down stays down
+    Call.Pictures.Clear();
+    Editor.GetApplication().GetSubsystem<MWindow>().QueueReleases();
     AnsweredAt = FSystem::GetMonotonicNanoseconds();
     if (Calls.Num() == MaxCalls)
     {

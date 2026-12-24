@@ -75,6 +75,12 @@ public: // Functions
     /** Queues mouse motion in pixels, which is all that a window that holds the mouse reads of it */
     void QueueMouseMotion(FVector2 Motion);
 
+    /** True from a queued press of any mouse button until its queued release, as in a drag */
+    [[nodiscard]] bool IsQueuedButtonHeld() const;
+
+    /** Queues the release of each queued key and mouse button that is still held */
+    void QueueReleases();
+
     /** Queues the drop of the file at Path on the window for the next PumpEvents */
     void QueueDrop(FStringView Path);
 #endif
@@ -142,6 +148,9 @@ private:
     void HandOut(const union SDL_Event& Event);
 
 #if !ENGINE_BUILD_SHIPPING
+    /** Queues the press or release Input, and keeps in mind what is held */
+    void QueuePress(FQueuedInput Input);
+
     /** Hands out the queued keys and text, in the order they were queued */
     void HandOutQueued();
 #endif
@@ -180,6 +189,9 @@ private: // Variables
 #if !ENGINE_BUILD_SHIPPING
     /** The keys and text queued for the next PumpEvents, in the order they were queued */
     TArray<FQueuedInput> QueuedInputs;
+
+    /** The presses that were queued and not let go of yet, in the order they were queued */
+    TArray<FQueuedInput> HeldInputs;
 
     /** The platform's modifier flags of the queued Ctrl, Shift, Alt and Gui keys held now */
     uint16 QueuedModifiers = 0;

@@ -153,6 +153,10 @@ TOptional<TResult<FString>> FCommandBarLines::Run(const FCommandBarItem& Item)
     if (Item.Kind == FCommandBarKinds::Command && Commands != nullptr)
     {
         const TResult<FCommandResult> Result = Commands->Run(Item.Id, {}, EChangeSource::Editor);
+        if (Result.IsOk())
+        {
+            Application.GetConsole().Follow(*Result);
+        }
         return Result.IsOk() ? TResult<FString>(ShowAnswer(*Result)) : TResult<FString>(MakeError("{}", Result.GetError().Message));
     }
     if (Item.Kind == FCommandBarKinds::Line)
@@ -168,6 +172,7 @@ TResult<FString> FCommandBarLines::RunLine(const FString& Line)
     {
         const TResult<FCommandResult> Result = Commands->RunLine(Line, EChangeSource::Editor);
         ENGINE_RETURN_IF_ERROR(Result);
+        Application.GetConsole().Follow(*Result);
         return ShowAnswer(*Result);
     }
 

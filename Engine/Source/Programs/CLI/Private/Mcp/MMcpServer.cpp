@@ -25,7 +25,8 @@ static constexpr int32 WrongVersion = -32022;
 static constexpr FStringView Instructions =
     "These tools work in the open editor of a game made with the moon engine. Everything is a command, such as entity.list. Search with "
     "find_commands first. Run commands that only read with read, and others with change. Start with the commands editor.state and "
-    "entity.list. Names of entities can repeat, so give the number from entity.list, such as #12.";
+    "entity.list. Names of entities can repeat, so give the number from entity.list, such as #12. capture.picture shows you the viewport. To "
+    "try the game: play.start, then script.expect with within to wait until something is so, then play.stop.";
 
 /** The name and version of this program, as JSON */
 static FString GetServerInfo()
@@ -164,7 +165,7 @@ FString MMcpServer::GetTools()
         R"("required":["commands"],"additionalProperties":false},)"
         R"("annotations":{"readOnlyHint":true,"openWorldHint":false}})",
         R"({"name":"change","title":"Change in the Editor",)"
-        R"("description":"Runs any commands in order, and stops at the first that fails. Edits of the open scene that are next to each other are one undo step: when one fails, all of them are taken back, and later the command edit.undo takes the step back. Changes of files, such as asset.rename, have a history of their own: asset.undo. Nothing is saved before file.saveAll.",)"
+        R"("description":"Runs any commands in order, and stops at the first that fails. Edits of the open scene that are next to each other are one undo step: when one fails, all of them are taken back, and later the command edit.undo takes the step back. A command that waits, such as script.wait, ends that step. Changes of files, such as asset.rename, have a history of their own: asset.undo. Nothing is saved before file.saveAll.",)"
         R"("inputSchema":{"type":"object","properties":{"title":{"type":"string","description":"What the person reads in the undo history, such as 'Place Lamps'"},)"
         R"("commands":{"type":"array","minItems":1,"items":{"type":"object","properties":{)"
         R"("id":{"type":"string","description":"The id of the command, such as 'entity.create'"},)"
@@ -189,14 +190,21 @@ FString MMcpServer::CallTool(const FJsonValue& Id, const FJsonValue& Inputs, boo
     // What went wrong in the editor is an answer that the model reads, not a broken request
     FString Text = Reply.IsError() ? Reply.GetError().Message : FString();
     bool bFailed = Reply.IsError();
+    TArray<FString> Content;
     if (Reply.IsOk())
     {
         const TResult<FJsonValue> Read = FJsonReader::Read(*Reply);
         bFailed = Read.IsError() || Read->Find("ok") == nullptr || Read->Find("ok")->Text != "true";
         Text = Read.IsOk() ? Read->FindText("text") : FString("The editor sent an answer that cannot be read. Build the project again.");
+        const FJsonValue* const Pictures = Read.IsOk() ? Read->Find("pictures") : nullptr;
+        for (int32 Index = 0; Pictures != nullptr && Index < Pictures->Items.Num(); ++Index)
+        {
+            Content.Add(FJsonWriter::Object({FJsonField("type", FJsonWriter::String("image")),
+                FJsonField("data", FJsonWriter::String(Pictures->Items[Index].Text)), FJsonField("mimeType", FJsonWriter::String("image/png"))}));
+        }
     }
-    const FString Content = FJsonWriter::Object({FJsonField("type", FJsonWriter::String("text")), FJsonField("text", FJsonWriter::String(Text))});
-    return MakeResult(Id, {FJsonField("content", FJsonWriter::Array({Content})), FJsonField("isError", FJsonWriter::Bool(bFailed))}, bModern);
+    Content.Insert(FJsonWriter::Object({FJsonField("type", FJsonWriter::String("text")), FJsonField("text", FJsonWriter::String(Text))}), 0);
+    return MakeResult(Id, {FJsonField("content", FJsonWriter::Array(Content)), FJsonField("isError", FJsonWriter::Bool(bFailed))}, bModern);
 }
 
 FString MMcpServer::MakeResult(const FJsonValue& Id, TArray<FJsonField> Fields, bool bModern)

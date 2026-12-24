@@ -19,6 +19,9 @@ public: // Functions
     /** Decodes the PNG or JPEG at FilePath into 16-bit gray */
     [[nodiscard]] static TResult<FGrayImage> LoadGray(FStringView FilePath);
 
+    /** The full size of Image as a PNG file in memory */
+    [[nodiscard]] static TResult<TArray<uint8>> EncodePng(const FImage& Image);
+
     /** Writes the full size of Image to FilePath as a PNG, replacing it */
     static TResult<void> SavePng(FStringView FilePath, const FImage& Image);
 };

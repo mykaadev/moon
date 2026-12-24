@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Commands/CommandsTypes.h"
 #include "Console/ConsoleTypes.h"
 #include "CoreMinimal.h"
 #include "Settings/MSettings.h"
@@ -22,6 +23,15 @@ public: // Functions
 
     /** Runs one typed line: a setting, a setting with a value, or a command */
     void Execute(FStringView Line);
+
+    /** Prints what Result says at the end, when its command goes on after it ran */
+    void Follow(const FCommandResult& Result);
+
+    /** Looks once a frame whether the followed commands ended */
+    void Update();
+
+    /** True while a followed command goes on */
+    [[nodiscard]] bool IsFollowing() const { return !Followed.IsEmpty(); }
 
     /** Adds a line of output */
     void Print(FStringView Text, EConsoleTone Tone = EConsoleTone::Normal);
@@ -108,4 +118,7 @@ private: // Variables
 
     /** The typed lines, newest first */
     TArray<FString> History;
+
+    /** What gives the result of each command that goes on, oldest first */
+    TArray<TFunction<TOptional<TResult<FCommandResult>>()>> Followed;
 };

@@ -1,5 +1,7 @@
 #include "Console/MConsole.h"
 
+#include "Commands/Library/FCommandTables.h"
+
 static constexpr FLogCategory LogConsole = FLogCategory("Console");
 
 MConsole::MConsole(MSettings& InSettings)
@@ -75,6 +77,37 @@ void MConsole::Execute(FStringView Line)
     // The command may unregister itself, so it runs from a copy
     const TFunction<void(MConsole&, TArrayView<const FString>)> Run = Command->Run;
     Run(*this, TArrayView<const FString>(Words.GetData() + NameWordCount, Words.Num() - NameWordCount));
+}
+
+void MConsole::Follow(const FCommandResult& Result)
+{
+    if (Result.Later)
+    {
+        Followed.Add(Result.Later);
+    }
+}
+
+void MConsole::Update()
+{
+    for (int32 Index = 0; Index < Followed.Num();)
+    {
+        const TOptional<TResult<FCommandResult>> Ended = Followed[Index]();
+        if (!Ended.IsSet())
+        {
+            ++Index;
+            continue;
+        }
+        Followed.RemoveAt(Index);
+        const TResult<FCommandResult>& Result = Ended.GetValue();
+        if (Result.IsError())
+        {
+            Print(Result.GetError().Message, EConsoleTone::Error);
+        }
+        else if (const FString Text = FCommandTables::GetText(*Result); !Text.IsEmpty())
+        {
+            Print(Text, EConsoleTone::Success);
+        }
+    }
 }
 
 void MConsole::Print(FStringView Text, EConsoleTone Tone)

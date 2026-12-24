@@ -183,6 +183,26 @@ Registries.GetRegistry<MCommands>().Register(MoveTemp(List));
 
 `bReadsOnly` tells tools that the command changes nothing. `bAnswersList` adds the inputs `--search`, `--first` and `--count`. See [Commands that answer with a list](CommandLine.md#commands-that-answer-with-a-list).
 
+A command that needs more than one frame sets `Later`. The editor asks it once a frame, until it gives the result:
+
+```cpp
+Wait.Run = [](const MCommandArguments&) -> TResult<FCommandResult>
+{
+    FCommandResult Result;
+    Result.Later = [Frames = 60]() mutable -> TOptional<TResult<FCommandResult>>
+    {
+        if (--Frames > 0)
+        {
+            return {};
+        }
+        return TResult<FCommandResult>(FCommandResult("The rain stopped."));
+    };
+    return Result;
+};
+```
+
+A command file, the search bar and AI programs wait for it. Such a command cannot be undoable, and it does not work in the command-line tool.
+
 The command is then in the console and in the editor. [Editor](Editor.md) shows how to give it a menu item and a shortcut.
 
 ### Panels

@@ -7,8 +7,17 @@
 
 FString FAssistantCalls::GetReply(const FAssistantCall& Call)
 {
-    return FJsonWriter::Object(
-        {FJsonField("ok", FJsonWriter::Bool(Call.bWorked)), FJsonField("text", FJsonWriter::String(Call.Answer))});
+    TArray<FJsonField> Fields = {FJsonField("ok", FJsonWriter::Bool(Call.bWorked)), FJsonField("text", FJsonWriter::String(Call.Answer))};
+    if (!Call.Pictures.IsEmpty())
+    {
+        TArray<FString> Pictures;
+        for (const FString& Picture : Call.Pictures)
+        {
+            Pictures.Add(FJsonWriter::String(Picture));
+        }
+        Fields.Add(FJsonField("pictures", FJsonWriter::Array(Pictures)));
+    }
+    return FJsonWriter::Object(Fields);
 }
 
 TResult<FString> FAssistantCalls::FindCommands(const MCommands& Commands, const FJsonValue& Inputs)

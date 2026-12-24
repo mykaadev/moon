@@ -59,7 +59,7 @@
     },
     {
       "line" : "script.wait --frames=5",
-      "message" : "Waiting for 5 frames.",
+      "message" : "Waited for 5 frames.",
       "ok" : true
     },
     {
