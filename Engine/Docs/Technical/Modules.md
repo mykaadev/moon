@@ -138,7 +138,7 @@ Components and behaviors need no line. When it builds, the build finds each one 
 1. A behavior: a class that derives from `MBehavior`, whose name starts with `M`. It is not abstract, and has a constructor without arguments.
 2. A component: a struct whose name starts with `F` and ends in `Component`, and that has at least one `MPROPERTY` or an `MSTRUCT`.
 
-A type that a person selects in a property, such as one more effect of an item, goes into a kind: `Registries.GetRegistry<MKindRegistry>().Register<FItemEffect, FHealEffect>("Heal");`. Refer to [Properties](Reflection.md#hold-a-value-of-any-type-of-a-kind).
+A type that a person selects in a property, such as one more effect of an item, goes into a kind: a struct that derives from the kind's struct. The build registers it by itself. Refer to [Properties](Reflection.md#hold-a-value-of-any-type-of-a-kind).
 
 The registries freeze after all `Register` calls. A type registered later stops the program.
 

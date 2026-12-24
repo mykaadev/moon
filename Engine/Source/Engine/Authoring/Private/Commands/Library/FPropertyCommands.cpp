@@ -1,0 +1,73 @@
+#include "Commands/Library/FPropertyCommands.h"
+
+#include "Commands/Library/FWorldCommands.h"
+#include "Reflection/Library/FPropertyPaths.h"
+#include "Reflection/Library/FPropertyText.h"
+
+FCommandTable FPropertyCommands::List(const FStructInfo& Struct, const void* Object)
+{
+    FCommandTable Table;
+    Table.Columns = {"Property", "Value"};
+    for (const FPropertyInfo& Property : Struct.Properties)
+    {
+        Table.Rows.Add({FString(Property.Name), Write(Property, Property.GetAddress(const_cast<void*>(Object)))});
+    }
+    return Table;
+}
+
+FString FPropertyCommands::Write(const FPropertyTarget& Target)
+{
+    return Write(*Target.Property, Target.Property->GetAddress(Target.Object));
+}
+
+FString FPropertyCommands::Write(const FPropertyInfo& Property, const void* Value)
+{
+    return Property.Type == EPropertyType::Struct ? FPropertyText::WriteInlineTable(*Property.Struct, Value)
+                                                  : FPropertyText::WriteValue(Property, Value);
+}
+
+TResult<FCommandResult> FPropertyCommands::Get(const FStructInfo& Struct, void* Object, FStringView Path)
+{
+    FCommandResult Result;
+    if (Path.IsEmpty())
+    {
+        Result.Table = List(Struct, Object);
+        return Result;
+    }
+    const TResult<FPropertyTarget> Target = FPropertyPaths::Find(Struct, Object, Path);
+    ENGINE_RETURN_IF_ERROR(Target);
+    if (Target->Property->Type == EPropertyType::Struct)
+    {
+        Result.Table = List(*Target->Property->Struct, Target->Property->GetAddress(Target->Object));
+        return Result;
+    }
+    Result.Message = Write(*Target);
+    return Result;
+}
+
+TResult<void> FPropertyCommands::Set(const FPropertyTarget& Target, FStringView Path, FStringView Text)
+{
+    const FPropertyInfo& Property = *Target.Property;
+    void* const Value = Property.GetAddress(Target.Object);
+
+    // Reading into a struct that fails changes nothing by itself
+    const bool bStruct = Property.Type == EPropertyType::Struct;
+    const FString Old = bStruct ? FString() : FPropertyText::WriteValue(Property, Value);
+    const TArray<FPropertyProblem> Before = FPropertyText::FindProblems(Property, Value, Path);
+    const TResult<void> Read = FPropertyText::ReadValue(Property, Value, Text);
+    TResult<void> Kept = Read.IsError() ? Read : FWorldCommands::CheckLimits(Property, Value, Path);
+    if (Kept.IsOk())
+    {
+        // Text that a file held may stay, but a command adds none that nothing can read
+        const TArray<FPropertyProblem> After = FPropertyText::FindProblems(Property, Value, Path);
+        if (After.Num() > Before.Num())
+        {
+            Kept = MakeError("{} {}.", After.Last().Path, After.Last().Message);
+        }
+    }
+    if (Kept.IsError() && !bStruct)
+    {
+        (void)FPropertyText::ReadValue(Property, Value, Old);
+    }
+    return Kept;
+}

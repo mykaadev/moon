@@ -25,6 +25,17 @@ public: // Functions
         Add(FReflection::GetKindStorage<BaseType>(), FReflection::GetKindType<BaseType, Type>(), Name, OldNames);
     }
 
+    /** Adds Type to the kind of BaseType unless it is abstract; the build calls this for each struct that a module's headers
+     * derive from an MSTRUCT(Kind) */
+    template <typename BaseType, typename Type>
+    void RegisterFound(FName Name, const TArray<FName>& OldNames = TArray<FName>())
+    {
+        if constexpr (!std::is_abstract_v<Type>)
+        {
+            Register<BaseType, Type>(Name, OldNames);
+        }
+    }
+
     /** Every type that was added, once for each kind, in the order they were registered */
     [[nodiscard]] TArray<const FStructInfo*> GetStructs() const;
 

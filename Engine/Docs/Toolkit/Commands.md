@@ -42,6 +42,7 @@ These commands answer with a list. It goes to the **Output Log**, where you can 
 | --- | --- |
 | `entity.list` | The entities, with their components, parent and folder |
 | `asset.list` | The assets, with their type and path |
+| `asset.show Crystal` | The values in a data asset |
 | `scene.problems` | What is wrong in the scene, and the command that fixes it |
 | `setting.list` | The settings, with their value and where it comes from |
 | `log.list` | The lines of the Output Log |

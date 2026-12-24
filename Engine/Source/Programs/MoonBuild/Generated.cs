@@ -66,7 +66,7 @@ static class Generated
         }
     }
 
-    /** Writes the file that registers the components and behaviors Unit's headers define, and adds it to Unit */
+    /** Writes the file that registers the components, behaviors and types of kinds that Unit's headers define, and adds it to Unit */
     public static void AddFoundTypes(Unit Unit, string Folder)
     {
         // World's own parts are listed in its registry, which also hides its inner components
@@ -74,14 +74,22 @@ static class Generated
         {
             return;
         }
-        StringBuilder Includes = new(), Calls = new();
+        StringBuilder Includes = new(), Calls = new(), Kinds = new();
         foreach (string Each in ReflectionTables.GetHeaders(Unit))
         {
             // Inner types and templates are not registered by themselves
             List<HeaderType> Types = [.. HeaderReader.Get(Each).Types.Where(Type => !Type.bInner && ReflectionTables.HasTable(Type, Unit))];
             List<string> Lines = [];
+            bool bKinds = false;
             foreach (HeaderType Type in Types)
             {
+                foreach (HeaderType Kind in ReflectionTables.GetKinds(Type, Unit))
+                {
+                    // Files hold the name of the struct without its F
+                    string Old = string.Join(", ", ReflectionTables.GetOldNames(Type).Select(Name => $"FName(\"{Name}\")"));
+                    Kinds.Append($"{ReflectionTables.Begin(Type.Condition)}    Kinds.RegisterFound<{Kind.Qualified}, {Type.Qualified}>(\"{Type.Name[1..]}\", {{{Old}}});\n{ReflectionTables.End(Type.Condition)}");
+                    bKinds = true;
+                }
                 bool bBehavior = ReflectionTables.IsBehavior(Type, Unit);
                 string? Function = bBehavior && Type.Name.Length > 1 && Type.Name[0] == 'M' && char.IsUpper(Type.Name[1]) ? "RegisterFoundBehavior"
                     : !bBehavior && Type.Name.StartsWith('F') && Type.Name.EndsWith("Component") ? "RegisterFoundComponent" : null;
@@ -91,14 +99,14 @@ static class Generated
                     Lines.Add($"{ReflectionTables.Begin(Type.Condition)}    Types.{Function}<{Type.Qualified}>();\n{ReflectionTables.End(Type.Condition)}");
                 }
             }
-            if (Lines.Count > 0)
+            if (Lines.Count > 0 || bKinds)
             {
                 string Root = new[] { "Public", "Private" }.Select(Folder => $"{Unit.Directory}/{Folder}/").First(Each.StartsWith);
                 Includes.Append($"#include \"{Each[Root.Length..]}\"\n");
                 Calls.Append(string.Concat(Lines));
             }
         }
-        if (Calls.Length == 0)
+        if (Calls.Length == 0 && Kinds.Length == 0)
         {
             return;
         }
@@ -109,9 +117,10 @@ static class Generated
             Unit.Dependencies.Add(World);
         }
         string TypesFile = $"{Folder}/{Unit.Name}Types.cpp";
-        Files.WriteIfChanged(TypesFile, $"{Header}#include \"Components/MComponentRegistry.h\"\n#include \"Modules/MRegistries.h\"\n{Includes}\n"
+        Files.WriteIfChanged(TypesFile, $"{Header}#include \"Components/MComponentRegistry.h\"\n#include \"Modules/MKindRegistry.h\"\n#include \"Modules/MRegistries.h\"\n{Includes}\n"
             + $"void RegisterTypesOf{Unit.Name}([[maybe_unused]] MComponentRegistry& Types)\n{{\n{Calls}}}\n\n"
-            + $"void RegisterModuleTypesOf{Unit.Name}(MRegistries& Registries)\n{{\n    RegisterTypesOf{Unit.Name}(Registries.GetRegistry<MComponentRegistry>());\n}}\n");
+            + $"void RegisterModuleTypesOf{Unit.Name}(MRegistries& Registries)\n{{\n    RegisterTypesOf{Unit.Name}(Registries.GetRegistry<MComponentRegistry>());\n"
+            + (Kinds.Length > 0 ? $"    MKindRegistry& Kinds = Registries.GetRegistry<MKindRegistry>();\n{Kinds}" : "") + "}\n");
         Unit.Sources.Add(TypesFile);
         Unit.bFoundTypes = true;
     }

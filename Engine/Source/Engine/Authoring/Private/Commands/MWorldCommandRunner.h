@@ -171,12 +171,6 @@ private: // Functions
     /** property.get */
     [[nodiscard]] TResult<FCommandResult> GetProperty(const MCommandArguments& Arguments);
 
-    /** The values of the properties of Struct in Object */
-    [[nodiscard]] static FCommandTable ListProperties(const FStructInfo& Struct, const void* Object);
-
-    /** The value of Property in Object as saved files write it; of a struct only what differs from its defaults */
-    [[nodiscard]] static FString WriteProperty(const FPropertyInfo& Property, const void* Value);
-
     /** property.set */
     [[nodiscard]] TResult<FCommandResult> SetProperty(const MCommandArguments& Arguments);
 

@@ -34,6 +34,7 @@ enum class EPropertySpecifier : uint8
     Localized,       // the category of the words for players that a string holds
     ClampMin,        // the smallest value the editor and a setting accept
     ClampMax,        // the largest value the editor and a setting accept
+    Kind,            // the base of a kind, whose types the build finds
 };
 
 // One specifier of MPROPERTY or MSTRUCT, with its text or number
@@ -84,6 +85,9 @@ public: // Variables
     /** A setting that is a person's own choice, saved in the user's file */
     static constexpr FPropertySpecifier Preference = FPropertySpecifier(EPropertySpecifier::Preference);
 
+    /** For a struct that others derive from: a TAnyOf of it holds any of them, and the build registers each one it finds */
+    static constexpr FPropertySpecifier Kind = FPropertySpecifier(EPropertySpecifier::Kind);
+
 public: // Functions
     /** The group the property shows under in the editor */
     static constexpr FPropertySpecifier Category(FStringView Name) { return FPropertySpecifier(EPropertySpecifier::Category, Name); }
@@ -94,7 +98,7 @@ public: // Functions
     /** The text that shows when the mouse rests on the property or type */
     static constexpr FPropertySpecifier Tooltip(FStringView Text) { return FPropertySpecifier(EPropertySpecifier::Tooltip, Text); }
 
-    /** The member's previous name, so files that use it still load */
+    /** The previous name of the member, or of a type of a kind, so files that use it still load */
     static constexpr FPropertySpecifier Redirect(FStringView OldName) { return FPropertySpecifier(EPropertySpecifier::Redirect, OldName); }
 
     /** The type of asset an asset id may hold; the editor offers only those */

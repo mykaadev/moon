@@ -23,6 +23,10 @@ void MKindRegistry::Add(FKindInfo& Kind, const FKindType& Type, FName Name, cons
     ENGINE_CHECKF(FReflection::FindProperty(*Type.Struct, FKindEntry::TypeKey) == nullptr,
         "{} has a property named '{}', which files use for the name of the type. Give the property another name.",
         Type.Struct->Name, FKindEntry::TypeKey);
+    ENGINE_CHECKF(!Added.ContainsByPredicate([&Kind, &Type](const FAdded& Each)
+    {
+        return Each.Kind == &Kind && Each.Struct == Type.Struct;
+    }), "{} is in its kind already. The build adds the types of an MSTRUCT(Kind) by itself, so take its Register call out.", Type.Struct->Name);
     CheckName(Kind, Name);
     FKindEntry Entry;
     Entry.Name = FString(Name.GetText());

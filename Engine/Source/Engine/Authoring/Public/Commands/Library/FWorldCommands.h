@@ -34,9 +34,6 @@ public: // Functions
     [[nodiscard]] static TResult<FPropertyTarget> FindProperty(
         const class MComponentRegistry& Types, MEntity Entity, FStringView Path);
 
-    /** The property Path names in Object, an instance of Struct, such as "Local.Location" or "Stops[0].Wait" */
-    [[nodiscard]] static TResult<FPropertyTarget> FindProperty(const FStructInfo& Struct, void* Object, FStringView Path);
-
     /** Why Name cannot be an entity's name */
     [[nodiscard]] static TResult<void> CheckName(FStringView Name);
 
@@ -95,10 +92,4 @@ private: // Functions
 
     /** The reference of Entity, when First is the first entity of its world with its name */
     [[nodiscard]] static FString MakeReference(MEntity Entity, MEntity First);
-
-    /** Points Target, whose property is a struct or a value of any type called Name, into that value */
-    [[nodiscard]] static TResult<void> EnterProperty(FPropertyTarget& Target, FStringView Name);
-
-    /** Points Target, whose property is a list called Name, at the list's element number Element */
-    [[nodiscard]] static TResult<void> EnterElement(FPropertyTarget& Target, FStringView Name, int32 Element);
 };

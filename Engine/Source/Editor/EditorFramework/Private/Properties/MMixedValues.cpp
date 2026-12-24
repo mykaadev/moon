@@ -1,8 +1,8 @@
 #include "Properties/MMixedValues.h"
 
-#include "Commands/Library/FWorldCommands.h"
 #include "Properties/Library/FPropertyChanges.h"
 #include "Properties/PropertiesTypes.h"
+#include "Reflection/Library/FPropertyPaths.h"
 
 MMixedValues::MMixedValues(const FStructInfo& InStruct, const void* InObject, TFunction<TArray<const void*>()> InFindOthers)
     : Struct(InStruct)
@@ -25,10 +25,10 @@ bool MMixedValues::Contains(FStringView Path)
     }
 
     // The others may not have this value, or have it in an object of another type
-    const TResult<FPropertyTarget> Own = FWorldCommands::FindProperty(Struct, const_cast<void*>(Object), Path);
+    const TResult<FPropertyTarget> Own = FPropertyPaths::Find(Struct, const_cast<void*>(Object), Path);
     for (const void* const Other : Others)
     {
-        const TResult<FPropertyTarget> Theirs = FWorldCommands::FindProperty(Struct, const_cast<void*>(Other), Path);
+        const TResult<FPropertyTarget> Theirs = FPropertyPaths::Find(Struct, const_cast<void*>(Other), Path);
         if (Own.IsOk() && Theirs.IsOk() && FPropertyChanges::IsMixed(*Own->Property, Own->Object, Theirs->Object))
         {
             return true;

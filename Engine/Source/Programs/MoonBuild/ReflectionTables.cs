@@ -86,6 +86,24 @@ static partial class ReflectionTables
     /** True when the build writes a table for Type: it has properties, an MSTRUCT, or is a behavior */
     public static bool HasTable(HeaderType Type, Unit Unit) => !Type.bTemplate && (GetMembers(Type, Unit).Count > 0 || Type.Specifiers != null || IsBehavior(Type, Unit));
 
+    /** The bases of Type that MSTRUCT(Kind) marks, whose kinds Type belongs to */
+    public static List<HeaderType> GetKinds(HeaderType Type, Unit Unit, int Depth = 0)
+    {
+        List<HeaderType> Kinds = [];
+        foreach (string Base in Depth < 32 ? Type.Bases : [])
+        {
+            if (Index.Find(Base, Type, Unit) is HeaderType Found && Found != Type)
+            {
+                Kinds.AddRange(Found.Specifiers?.Contains("Kind") == true ? [Found] : []);
+                Kinds.AddRange(GetKinds(Found, Unit, Depth + 1));
+            }
+        }
+        return [.. Kinds.Distinct()];
+    }
+
+    /** The names that files had for Type before, which MSTRUCT(Redirect("Old")) gives */
+    public static List<string> GetOldNames(HeaderType Type) => [.. (Type.Specifiers ?? []).Select(Each => OldName().Match(Each)).Where(Each => Each.Success).Select(Each => Each.Groups[1].Value)];
+
     static bool DerivesFrom(HeaderType Type, string Name, Unit Unit, int Depth)
     {
         if (Type.Name == Name)
@@ -211,4 +229,7 @@ static partial class ReflectionTables
 
     [GeneratedRegex(@"^[ \t]*(?:MPROPERTY\(|(?:struct|class)[ \t]+MSTRUCT\()", RegexOptions.Multiline)]
     private static partial Regex MarkedLine();
+
+    [GeneratedRegex(@"^Redirect\(\s*""([^""]+)""\s*\)$")]
+    private static partial Regex OldName();
 }

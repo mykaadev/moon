@@ -1,8 +1,8 @@
 #include "Commands/AuthoringCommandsTypes.h"
-#include "Commands/Library/FWorldCommands.h"
 #include "Properties/Library/FPropertyChanges.h"
 #include "Properties/MMixedValues.h"
 #include "PropertyChangesTestTypes.h"
+#include "Reflection/Library/FPropertyPaths.h"
 #include "Reflection/Library/FReflection.h"
 
 #include <doctest/doctest.h>
@@ -10,7 +10,7 @@
 // The property at Path of Values
 static FPropertyTarget FindValue(FChangesTestValues& Values, FStringView Path)
 {
-    const TResult<FPropertyTarget> Target = FWorldCommands::FindProperty(FReflection::GetStruct<FChangesTestValues>(), &Values, Path);
+    const TResult<FPropertyTarget> Target = FPropertyPaths::Find(FReflection::GetStruct<FChangesTestValues>(), &Values, Path);
     REQUIRE(Target.IsOk());
     return *Target;
 }
@@ -85,11 +85,11 @@ TEST_CASE("A change of a text or a list goes to the other objects whole")
 static bool DiffersInAny(FChangesTestValues& Shown, TArrayView<FChangesTestValues> Others, FStringView Path)
 {
     const FStructInfo& Struct = FReflection::GetStruct<FChangesTestValues>();
-    const TResult<FPropertyTarget> Own = FWorldCommands::FindProperty(Struct, &Shown, Path);
+    const TResult<FPropertyTarget> Own = FPropertyPaths::Find(Struct, &Shown, Path);
     bool bDiffers = false;
     for (FChangesTestValues& Other : Others)
     {
-        const TResult<FPropertyTarget> Theirs = FWorldCommands::FindProperty(Struct, &Other, Path);
+        const TResult<FPropertyTarget> Theirs = FPropertyPaths::Find(Struct, &Other, Path);
         bDiffers = bDiffers || (Own.IsOk() && Theirs.IsOk() && FPropertyChanges::IsMixed(*Own->Property, Own->Object, Theirs->Object));
     }
     return bDiffers;
@@ -217,7 +217,7 @@ TEST_CASE("A path that leads nowhere is an error")
 {
     FChangesTestValues Values;
     const FStructInfo& Struct = FReflection::GetStruct<FChangesTestValues>();
-    CHECK(FWorldCommands::FindProperty(Struct, &Values, "Place.Missing").IsError());
-    CHECK(FWorldCommands::FindProperty(Struct, &Values, "Title.Size").IsError());
-    CHECK(FWorldCommands::FindProperty(Struct, &Values, "Numbers[0]").IsError());
+    CHECK(FPropertyPaths::Find(Struct, &Values, "Place.Missing").IsError());
+    CHECK(FPropertyPaths::Find(Struct, &Values, "Title.Size").IsError());
+    CHECK(FPropertyPaths::Find(Struct, &Values, "Numbers[0]").IsError());
 }

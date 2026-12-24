@@ -4,23 +4,8 @@
 #include "Assets/Data/FAssetMeta.h"
 #include "Commands/CommandsTypes.h"
 #include "CoreMinimal.h"
+#include "Reflection/Data/FPropertyTarget.h"
 #include "World/MEntity.h"
-
-// A property that a path such as "Transform.Local.Location" names on an entity
-struct FPropertyTarget final
-{
-    /** The component's type */
-    const struct FComponentType* Component = nullptr;
-
-    /** The struct holding the property; null when the property is a list element */
-    const struct FStructInfo* Owner = nullptr;
-
-    /** The property */
-    const struct FPropertyInfo* Property = nullptr;
-
-    /** The Owner instance in the entity's component, or the list element, whose property this is */
-    void* Object = nullptr;
-};
 
 // One value that an entity of a prefab instance holds differently from its prefab
 struct FPrefabOverride final
@@ -175,7 +160,7 @@ struct FAuthoringCommandContext final
     TFunction<class MSceneDocument&()> GetScene{};
 
     /** The project's assets, where scenes and prefabs are found and new prefabs go */
-    const class MAssetRegistry* Assets = nullptr;
+    class MAssetRegistry* Assets = nullptr;
 
     /** Where the asset commands keep what they did, for asset.undo */
     FAssetHistory* AssetHistory = nullptr;

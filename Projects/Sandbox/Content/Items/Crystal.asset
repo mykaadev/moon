@@ -8,6 +8,6 @@ Price = 120
 Rarity = "Legendary"
 Icon = "5edd062f-6bd5-4928-adda-84358982d807"
 OnUse = [
-    { Type = "PlaySound", Sound = "020f4d25-6d3c-4937-844a-89f4e698a942", Volume = 0.5 },
-    { Type = "InTurn", Effects = [{ Type = "Heal", Amount = 25 }, { Type = "Warm" }] },
+    { Type = "SandboxSoundEffect", Sound = "020f4d25-6d3c-4937-844a-89f4e698a942", Volume = 0.5 },
+    { Type = "SandboxTurnEffect", Effects = [{ Type = "SandboxHealEffect", Amount = 25 }, { Type = "SandboxWarmEffect" }] },
 ]

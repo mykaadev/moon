@@ -122,10 +122,10 @@ TArray<FLandingLeg> Legs;
 
 ### Hold a value of any type of a kind
 
-Sometimes each element of a list needs its own values: an item heals, plays a sound or gives warmth. Make a **kind**: an empty struct, and a type for each thing that a value can be.
+Sometimes each element of a list needs its own values: an item heals, plays a sound or gives warmth. Make a **kind**: a struct marked with `Kind`, and a type for each thing that a value can be.
 
 ```cpp
-struct MSTRUCT(DisplayName("Item Effect")) FItemEffect
+struct MSTRUCT(Kind, DisplayName("Item Effect")) FItemEffect
 {
 };
 
@@ -136,16 +136,7 @@ struct MSTRUCT(DisplayName("Heal"), Category("Body"), Tooltip("Gives health back
 };
 ```
 
-Register the types in your module, each with its name in files. Another module or a plugin can add types to the same kind:
-
-```cpp
-#include "Modules/MKindRegistry.h"
-
-void Register(MRegistries& Registries) override
-{
-    Registries.GetRegistry<MKindRegistry>().Register<FItemEffect, FHealEffect>("Heal");
-}
-```
+The build finds each struct in your headers that derives from the kind, and registers it. Another module can add types to the same kind in the same way. A struct with a pure virtual function is only a base, so nobody can select it. Files hold the name of the struct without its `F`, here `HealEffect`.
 
 A property holds one value of the kind, or a list of them:
 
@@ -212,7 +203,7 @@ Files contain the names of your properties and types. When you change a name in 
 | A property | Add `Redirect` with the old name |
 | A component or a behavior | Replace the old name in the files of `Content/` |
 | An enum value | Replace the old name in the files of `Content/` |
-| A type of a kind | Register it with the old name too: `Register<FItemEffect, FHealEffect>("Mend", {"Heal"})` |
+| A type of a kind | Add `Redirect` with the old name: `struct MSTRUCT(Redirect("HealEffect")) FMendEffect` |
 
 `Redirect` reads the old name, and the next save writes the new name:
 
@@ -292,7 +283,7 @@ const FString Title = Localization.GetText(FText::FromSource(Item.Title, "Items.
 | `FInputSource` | `"Keyboard.W"` |
 | An enum | `"Large"` |
 | A struct with properties | One key for each of its values: `BankSound.Volume = 0.7` |
-| `TAnyOf` | `{ Type = "Heal", Amount = 25 }`. `{}` for none |
+| `TAnyOf` | `{ Type = "HealEffect", Amount = 25 }`. `{}` for none |
 | `TArray` of one of the above, but not of `bool` | `[1.0, 2.0]` |
 
 Other types, such as `int64`, `double` and `TMap`, do not compile as properties. Put a list of lists in a struct.

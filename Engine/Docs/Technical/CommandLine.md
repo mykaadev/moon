@@ -189,6 +189,10 @@ With `-Json`, the answer has a `rows` field with an object for each row, and a `
 | `asset.rename Rock --name=Stone`, `asset.move <asset>`, `asset.delete <asset>` | Change the file of an asset. References stay correct |
 | `asset.duplicate <asset>` | Copy an asset. The copy gets `_2` after its name. Input: `--folder` |
 | `asset.cook` | Prepare models so that they load faster |
+| `asset.show Crystal` | Show the values in a data asset. Input: `--path=Price` for one of them |
+| `asset.set Crystal --path=Price --value=120` | Change one value in a data asset. The path can go into a list, such as `OnUse[0].Volume` |
+| `asset.add Crystal --path=OnUse` | Add an element to a list in a data asset. Inputs: `--value` for what is in it, `--at` for its place |
+| `asset.remove Crystal --path=OnUse[1]` | Take an element out of a list in a data asset |
 | `text.check` | List the texts that are not [translated](Localization.md) in each language. Input: `--language=fr` for one language. With `--strict`, the command fails if a text has a problem or a translation is not complete, so an automated build can stop there. A language such as `pt-BR` also has the translations of `pt`, as in the game |
 
 Your modules can add commands. The CLI and the editor then show them in the same lists. See [Modules](Modules.md).

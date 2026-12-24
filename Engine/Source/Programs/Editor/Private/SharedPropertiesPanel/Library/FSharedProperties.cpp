@@ -2,7 +2,6 @@
 
 #include "Application/MApplication.h"
 #include "Assets/MAssetRegistry.h"
-#include "Commands/Library/FWorldCommands.h"
 #include "Commands/MCommandArguments.h"
 #include "Common/Library/FEditorFields.h"
 #include "EditorRegistries/MAssetValues.h"
@@ -11,6 +10,7 @@
 #include "Panels/FEditorPanels.h"
 #include "Panels/MEditorTool.h"
 #include "Properties/Library/FPropertyChanges.h"
+#include "Reflection/Library/FPropertyPaths.h"
 #include "Reflection/Library/FReflection.h"
 #include "Transactions/Library/FFileEdits.h"
 #include "UI/MUIContext.h"
@@ -81,7 +81,7 @@ FPropertyGridContext FSharedProperties::MakeContext(FSharedPropertiesData& Data,
 void FSharedProperties::BeforeEdit(FSharedPropertiesData& Data, int32 Index, const FPropertyEdit& Edit)
 {
     const MStructObject& Shown = Data.Groups[Index].Assets.Last().Values.Values;
-    FPropertyChanges::Keep(Data.ChangedNow, Edit.Path, Edit, FWorldCommands::FindProperty(*Shown.GetStruct(), Shown.Get(), Edit.Path));
+    FPropertyChanges::Keep(Data.ChangedNow, Edit.Path, Edit, FPropertyPaths::Find(*Shown.GetStruct(), Shown.Get(), Edit.Path));
 }
 
 void FSharedProperties::AfterEdit(FSharedPropertiesData& Data, MEditor& Editor, int32 Index)
@@ -91,14 +91,14 @@ void FSharedProperties::AfterEdit(FSharedPropertiesData& Data, MEditor& Editor, 
     const FStructInfo& Struct = *Shown.GetStruct();
     for (const FPropertyChange& Change : Data.ChangedNow)
     {
-        const TResult<FPropertyTarget> From = FWorldCommands::FindProperty(Struct, Shown.Get(), Change.Path);
+        const TResult<FPropertyTarget> From = FPropertyPaths::Find(Struct, Shown.Get(), Change.Path);
         for (int32 Other = 0; Other + 1 < Group.Assets.Num(); ++Other)
         {
             // A reset gives each asset back what it is based on itself
             const FAssetValues& Values = Group.Assets[Other].Values;
             const bool bOwnBase = Change.bReset && Values.Base.Get() != nullptr;
-            const TResult<FPropertyTarget> To = FWorldCommands::FindProperty(Struct, Values.Values.Get(), Change.Path);
-            const TResult<FPropertyTarget> Source = bOwnBase ? FWorldCommands::FindProperty(Struct, Values.Base.Get(), Change.Path) : From;
+            const TResult<FPropertyTarget> To = FPropertyPaths::Find(Struct, Values.Values.Get(), Change.Path);
+            const TResult<FPropertyTarget> Source = bOwnBase ? FPropertyPaths::Find(Struct, Values.Base.Get(), Change.Path) : From;
             if (To.IsOk() && Source.IsOk())
             {
                 FPropertyChanges::Copy(Change, *Source, *To);

@@ -66,6 +66,9 @@ public: // Variables
     /** The text of a new asset of the type; unset when the editor cannot make one */
     TOptional<FStringView> NewText;
 
+    /** The struct whose values its files hold, in one table named after it. Null for a type with files of another form */
+    const FStructInfo* Struct = nullptr;
+
     /** The tables of Root, the text of the asset file File, that can hold words for players. Null when only registered structs do */
     TFunction<TResult<TArray<FAssetTable>>(const FTomlNode& Root, FStringView File)> GetTables{};
 

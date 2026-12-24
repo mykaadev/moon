@@ -1,0 +1,28 @@
+#pragma once
+
+#include "Assets/FAssetId.h"
+#include "CoreMinimal.h"
+#include "Reflection/MStructObject.h"
+
+// Reads and changes the values of asset files that hold one struct, such as data files
+class FAssetValues final
+{
+public: // Functions
+    FAssetValues() = delete;
+
+    /** The values that the file of Asset holds now; fails for an asset of another form */
+    [[nodiscard]] static TResult<MStructObject> Read(
+        const class MAssetRegistry& Assets, const class MComponentRegistry& Types, FAssetId Asset);
+
+    /**
+     * Runs Edit on the values that the file of Asset holds now, and saves them as a change that undo takes back.
+     * Title names it, or is empty for "Change" and the asset's name. Nothing changes when Edit fails
+     */
+    [[nodiscard]] static TResult<void> Change(class MTransactions& Transactions, class MAssetRegistry& Assets,
+        const class MComponentRegistry& Types, FStringView Title, FAssetId Asset, const TFunction<TResult<void>(const MStructObject& Values)>& Edit);
+
+private: // Functions
+    /** The values in Text, the data of the asset Entry */
+    [[nodiscard]] static TResult<MStructObject> Parse(const class MAssetRegistry& Assets, const class MComponentRegistry& Types,
+        const struct FAssetEntry& Entry, FStringView Text);
+};

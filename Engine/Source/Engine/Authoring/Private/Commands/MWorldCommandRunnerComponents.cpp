@@ -2,6 +2,7 @@
 
 #include "Assets/MAssetLoader.h"
 #include "Commands/Library/FAuthoringCommands.h"
+#include "Commands/Library/FPropertyCommands.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "Meshes/Library/FMeshes.h"
@@ -171,36 +172,18 @@ TResult<FCommandResult> MWorldCommandRunner::GetProperty(const MCommandArguments
         {
             return MakeError("'{}' has no {} component.", Entity->GetName(), Path);
         }
-        Result.Table = ListProperties(*Part->Type->Struct, Part->Object);
+        Result.Table = FPropertyCommands::List(*Part->Type->Struct, Part->Object);
         return Result;
     }
     const TResult<FPropertyTarget> Target = FWorldCommands::FindProperty(*Context.Types, *Entity, Path);
     ENGINE_RETURN_IF_ERROR(Target);
-    const void* const Value = Target->Property->GetAddress(Target->Object);
     if (Target->Property->Type == EPropertyType::Struct)
     {
-        Result.Table = ListProperties(*Target->Property->Struct, Value);
+        Result.Table = FPropertyCommands::List(*Target->Property->Struct, Target->Property->GetAddress(Target->Object));
         return Result;
     }
-    Result.Message = WriteProperty(*Target->Property, Value);
+    Result.Message = FPropertyCommands::Write(*Target);
     return Result;
-}
-
-FCommandTable MWorldCommandRunner::ListProperties(const FStructInfo& Struct, const void* Object)
-{
-    FCommandTable Table;
-    Table.Columns = {"Property", "Value"};
-    for (const FPropertyInfo& Property : Struct.Properties)
-    {
-        Table.Rows.Add({FString(Property.Name), WriteProperty(Property, Property.GetAddress(const_cast<void*>(Object)))});
-    }
-    return Table;
-}
-
-FString MWorldCommandRunner::WriteProperty(const FPropertyInfo& Property, const void* Value)
-{
-    return Property.Type == EPropertyType::Struct ? FPropertyText::WriteInlineTable(*Property.Struct, Value)
-                                                  : FPropertyText::WriteValue(Property, Value);
 }
 
 TResult<FCommandResult> MWorldCommandRunner::ResetProperty(const MCommandArguments& Arguments)
@@ -249,39 +232,16 @@ TResult<FCommandResult> MWorldCommandRunner::WriteValue(MEntity Entity, const MC
     const TResult<FPropertyTarget> Target = FindEditable(Entity, Path);
     ENGINE_RETURN_IF_ERROR(Target);
     const FPropertyInfo& Property = *Target->Property;
-    void* const Value = Property.GetAddress(Target->Object);
     Entity.MarkChanged();
-
-    // A value that is not of the property's form, or outside its limits, leaves it as it was
-    const bool bStruct = Property.Type == EPropertyType::Struct;
-    const FString Old = bStruct ? FString() : FPropertyText::WriteValue(Property, Value);
+    const FString Old = FPropertyCommands::Write(*Target);
     const TResult<FString> Text = GetValueText(*Entity.GetWorld(), Property, Arguments.GetArgument("value"));
     ENGINE_RETURN_IF_ERROR(Text);
-    const TArray<FPropertyProblem> Before = FPropertyText::FindProblems(Property, Value, Path);
-    const TResult<void> Read = FPropertyText::ReadValue(Property, Value, *Text);
-    TResult<void> Kept = Read.IsError() ? Read : FWorldCommands::CheckLimits(Property, Value, Path);
-    if (Kept.IsOk())
-    {
-        // Text that a file held may stay, but a command adds none that nothing can read
-        const TArray<FPropertyProblem> After = FPropertyText::FindProblems(Property, Value, Path);
-        if (After.Num() > Before.Num())
-        {
-            Kept = MakeError("{} {}.", After.Last().Path, After.Last().Message);
-        }
-    }
-    if (Kept.IsError())
-    {
-        if (!bStruct)
-        {
-            (void)FPropertyText::ReadValue(Property, Value, Old);
-        }
-        return Kept.GetError();
-    }
+    ENGINE_RETURN_IF_ERROR(FPropertyCommands::Set(*Target, Path, *Text));
     MComponentRegistry::ValidateBehaviors(Entity);
     Entity.GetWorld()->RefreshTransforms();
-    const FString Message = bStruct ? FString::Format("Set {} of '{}'.", Path, Entity.GetName())
+    const FString Message = Property.Type == EPropertyType::Struct ? FString::Format("Set {} of '{}'.", Path, Entity.GetName())
                                     : FString::Format("Set {} of '{}': {} \xE2\x86\x92 {}.", Path, Entity.GetName(),
-                                          Old, FPropertyText::WriteValue(Property, Value));
+                                          Old, FPropertyCommands::Write(*Target));
     return FCommandResult(Message, Entity.GetNumber());
 }
 

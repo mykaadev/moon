@@ -5,13 +5,13 @@
 #include "CoreMinimal.h"
 #include "Reflection/TAnyOf.h"
 
-// What an item does when it is used: a kind, to which any module can add types
-struct MSTRUCT(DisplayName("Item Effect")) FSandboxItemEffect
+// What an item does when it is used: a kind, to which each struct that derives from it belongs
+struct MSTRUCT(Kind, DisplayName("Item Effect")) FSandboxItemEffect
 {
 };
 
 // Gives health back
-struct MSTRUCT(DisplayName("Heal"), Category("Body"), Tooltip("Gives health back")) FSandboxHealEffect final : public FSandboxItemEffect
+struct MSTRUCT(DisplayName("Heal"), Category("Body"), Tooltip("Gives health back"), Redirect("Heal")) FSandboxHealEffect final : public FSandboxItemEffect
 {
     /** How much health it gives back */
     MPROPERTY(EditAnywhere, ClampMin(1))
@@ -19,7 +19,7 @@ struct MSTRUCT(DisplayName("Heal"), Category("Body"), Tooltip("Gives health back
 };
 
 // Keeps the body warm for a time
-struct MSTRUCT(DisplayName("Warm"), Category("Body"), Tooltip("Keeps the body warm for a time")) FSandboxWarmEffect final : public FSandboxItemEffect
+struct MSTRUCT(DisplayName("Warm"), Category("Body"), Tooltip("Keeps the body warm for a time"), Redirect("Warm")) FSandboxWarmEffect final : public FSandboxItemEffect
 {
     /** How long it lasts */
     MPROPERTY(EditAnywhere, ClampMin(0), Units("s"))
@@ -27,7 +27,7 @@ struct MSTRUCT(DisplayName("Warm"), Category("Body"), Tooltip("Keeps the body wa
 };
 
 // Plays a sound
-struct MSTRUCT(DisplayName("Play Sound"), Tooltip("Plays a sound where the player is")) FSandboxSoundEffect final : public FSandboxItemEffect
+struct MSTRUCT(DisplayName("Play Sound"), Tooltip("Plays a sound where the player is"), Redirect("PlaySound")) FSandboxSoundEffect final : public FSandboxItemEffect
 {
     /** The sound */
     MPROPERTY(EditAnywhere)
@@ -39,7 +39,7 @@ struct MSTRUCT(DisplayName("Play Sound"), Tooltip("Plays a sound where the playe
 };
 
 // Runs effects one after the other, each after a wait
-struct MSTRUCT(DisplayName("In Turn"), Tooltip("Runs effects one after the other")) FSandboxTurnEffect final : public FSandboxItemEffect
+struct MSTRUCT(DisplayName("In Turn"), Tooltip("Runs effects one after the other"), Redirect("InTurn")) FSandboxTurnEffect final : public FSandboxItemEffect
 {
     /** The wait before each effect */
     MPROPERTY(EditAnywhere, ClampMin(0), Units("s"))
