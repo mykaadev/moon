@@ -1,0 +1,48 @@
+# The Localization window translates the texts of the project and saves by itself; its undo is its own, and a preview changes no setting.
+# The language it makes goes away at the end
+text.addLanguage --language=de
+script.expect --asset=Languages/German --holds=Code = "de"
+text.show --language=de --filter=Missing --text=Moon Crystal
+script.wait --frames=8
+script.expect --front=Editor.Localization
+script.type Mondkristall
+script.wait --frames=4
+# The next one that is left; it saves about a second after the last change
+script.key Ctrl Enter
+script.wait --frames=4
+script.type Zwei
+script.wait --seconds=2
+script.expect --asset=Languages/German --holds=Text = "Mondkristall"
+script.expect --asset=Languages/German --holds=Text = "Zwei"
+# Ctrl Z in the field takes back the translation, and leaves the scene alone
+entity.create --name=Stays
+text.show --language=de --text=Moon Crystal
+script.wait --frames=8
+script.key Ctrl Z
+script.wait --seconds=2
+script.expect --asset=Languages/German --holds=Zwei --missing
+script.expect --asset=Languages/German --holds=Mondkristall
+script.expect --entity=Stays
+script.key Ctrl Y
+script.wait --seconds=2
+script.expect --asset=Languages/German --holds=Text = "Zwei"
+# A command translates and saves at once
+text.translate --text=Field of view {Camera.FieldOfView} --language=de --to=Sichtfeld {Camera.FieldOfView}
+script.expect --asset=Languages/German --holds=Text = "Sichtfeld {Camera.FieldOfView}"
+# The places of a text open. That of a widget fails when it cannot choose the widget
+text.open --text=Moon Crystal
+script.wait --frames=8
+script.expect --front=Asset.Items/Crystal
+text.open --text=Field of view {Camera.FieldOfView}
+script.wait --frames=8
+script.expect --front=Asset.UI/Status
+# The preview shows the language without a change of a setting
+text.preview --language=de
+script.wait --frames=4
+script.expect --setting=text.Language
+text.preview --language=test
+script.expect --setting=text.Language
+text.preview
+asset.delete --asset=Languages/German --force
+script.wait --frames=8
+script.expect --asset=Languages/German --missing

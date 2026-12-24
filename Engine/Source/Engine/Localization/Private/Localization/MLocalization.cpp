@@ -54,6 +54,15 @@ void MLocalization::OnFrame([[maybe_unused]] float DeltaTime)
     }
 }
 
+void MLocalization::SetPreview(FStringView Code)
+{
+    if (Preview != Code)
+    {
+        Preview = FString(Code);
+        Reload();
+    }
+}
+
 FString MLocalization::GetText(const FText& Text) const
 {
     const FTranslation Translation = Translate(Text);
@@ -144,6 +153,15 @@ void MLocalization::FindLanguages()
 
 FString MLocalization::PickLanguage() const
 {
+    // A preview whose language is gone shows the one of the player
+    if (Preview.Equals(FTestLanguage::Code, ECaseSensitivity::Insensitive))
+    {
+        return FString(FTestLanguage::Code);
+    }
+    if (const FLanguageInfo* const Previewed = FindClosest(Preview))
+    {
+        return Previewed->Code;
+    }
     const FString Wanted = Settings != nullptr ? Settings->GetSettings<FTextSettings>().Language : FString();
     if (Wanted.IsEmpty())
     {

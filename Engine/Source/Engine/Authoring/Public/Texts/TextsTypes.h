@@ -110,6 +110,9 @@ public: // Functions
     /** True when the category Left comes before Right in the order of a tree, where Items.Names is inside Items */
     [[nodiscard]] static bool IsCategoryBefore(FStringView Left, FStringView Right);
 
+    /** True when Category is Around or inside it; everything is inside an empty one */
+    [[nodiscard]] static bool IsCategoryInside(FStringView Category, FStringView Around);
+
     /** True when both hold the same texts and problems */
     [[nodiscard]] bool operator==(const FProjectTexts& Other) const = default;
 

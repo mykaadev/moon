@@ -37,3 +37,8 @@ bool FProjectTexts::IsCategoryBefore(FStringView Left, FStringView Right)
     }
     return Left.Len() < Right.Len();
 }
+
+bool FProjectTexts::IsCategoryInside(FStringView Category, FStringView Around)
+{
+    return Around.IsEmpty() || Category == Around || (Category.StartsWith(Around) && Category.Len() > Around.Len() && Category[Around.Len()] == '.');
+}

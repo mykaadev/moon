@@ -112,6 +112,9 @@ public: // Functions
     /** Changes text.Language, as an options menu does */
     void SetLanguage(FStringView Language) { REQUIRE(Settings.SetValue("text.Language", Language, ESettingLayer::Console).IsOk()); }
 
+    /** What text.Language says */
+    [[nodiscard]] const FString& GetLanguageSetting() const { return Settings.GetSettings<FTextSettings>().Language; }
+
     /** Runs the frame that finds the files that were written or deleted */
     void RunFrameAfterChange()
     {
@@ -283,6 +286,29 @@ TEST_CASE("The language changes while the game runs, and the words that a screen
     CHECK(Localization.GetText(Coins) == "2 coins");
     REQUIRE(Problems.Lines.Num() == 1);
     CHECK(Problems.Lines[0].Contains("text.Language is de"));
+}
+
+TEST_CASE("A preview goes before the language of the player, and changes no setting")
+{
+    MLocalizationTest Test;
+    Test.WriteFile("French", French);
+    MLocalization& Localization = Test.Start("en");
+    const uint64 Before = Localization.GetRevision();
+    Localization.SetPreview("fr");
+    CHECK(Localization.GetRevision() > Before);
+    CHECK(Localization.GetPreview() == "fr");
+    CHECK(Localization.GetText(MakeCoins(2)) == "2 pièces");
+    CHECK(Test.GetLanguageSetting() == "en");
+    Localization.SetPreview("test");
+    CHECK(Localization.GetText(MakeCoins(2)) == "[2 coins]");
+    Localization.SetPreview("");
+    CHECK(Localization.GetText(MakeCoins(2)) == "2 coins");
+
+    // Its file can go while it shows
+    Localization.SetPreview("fr");
+    REQUIRE(FFileSystem::DeleteFile(Test.GetPath("French")).IsOk());
+    Test.RunFrameAfterChange();
+    CHECK(Localization.GetText(MakeCoins(2)) == "2 coins");
 }
 
 TEST_CASE("A language takes what it lacks from its parent")

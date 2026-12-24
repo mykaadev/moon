@@ -34,6 +34,9 @@ public: // Functions
     /** What the tab says: the type's icon and the asset's name */
     [[nodiscard]] FString GetTitle() const;
 
+    /** Chooses the part of the asset that is called Name, such as a widget of a screen */
+    [[nodiscard]] TResult<void> Select(FStringView Name);
+
     /** Plays the asset once, when it is a sound */
     [[nodiscard]] TResult<FString> Play();
 

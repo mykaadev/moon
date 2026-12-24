@@ -194,7 +194,7 @@ public: // Functions
     [[nodiscard]] int32 GetActiveDocument() const override { return ActiveDocument; }
 
     /** Shows the document Index in the panels and restores what was selected in it */
-    void ActivateDocument(int32 Index);
+    void ActivateDocument(int32 Index) override;
 
     /** Opens the prefab file File in its own tab, or shows its tab; returns its entity count */
     TResult<int32> OpenPrefabDocument(FStringView File);

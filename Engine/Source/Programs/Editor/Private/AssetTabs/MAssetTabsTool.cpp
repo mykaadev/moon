@@ -27,10 +27,11 @@ void MAssetTabsTool::RegisterCommands()
     View.Description = "Opens an asset other than a scene or prefab in its own tab, or shows the tab when it is open: a mesh in a "
                        "world of its own, a texture's picture, a sound with Play, and what any asset holds and what uses it.";
     View.Inputs = {FCommandInput::MakeRequired(
-        "asset", "asset", "The asset's name, its path in Content such as Meshes/Rover, or its id")};
+        "asset", "asset", "The asset's name, its path in Content such as Meshes/Rover, or its id"),
+        FCommandInput::MakeOptional("part", "text", "What to choose in it, such as the name of a widget of a screen")};
     View.Run = [this](const MCommandArguments& Arguments)
     {
-        return Open(Arguments.GetArgument("asset"));
+        return Open(Arguments.GetArgument("asset"), Arguments.GetArgumentOr("part", ""));
     };
     RegisterCommand(MoveTemp(View));
 
@@ -69,7 +70,7 @@ void MAssetTabsTool::Render(MRenderer& Renderer)
     }
 }
 
-TResult<FCommandResult> MAssetTabsTool::Open(FStringView Asset)
+TResult<FCommandResult> MAssetTabsTool::Open(FStringView Asset, FStringView Part)
 {
     // Scenes and prefabs open where they are edited, so a name shared with one finds the other type
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
@@ -84,17 +85,31 @@ TResult<FCommandResult> MAssetTabsTool::Open(FStringView Asset)
     const TResult<FAssetEntry> Found = Registry.Resolve(Asset, Viewable);
     ENGINE_RETURN_IF_ERROR(Found);
     const FString Name = MAssetRegistry::GetDisplayName(*Found);
-    for (const TUniquePtr<SAssetViewerPanel>& Tab : Tabs)
+    SAssetViewerPanel* Tab = FindTab(Found->Id);
+    const bool bWasOpen = Tab != nullptr;
+    if (bWasOpen)
     {
-        if (Tab->GetAsset() == Found->Id)
-        {
-            Editor.GetApplication().GetUI().FocusPanel(Tab->GetPanelId());
-            return FCommandResult(FString::Format("Showing {}.", Name));
-        }
+        Editor.GetApplication().GetUI().FocusPanel(Tab->GetPanelId());
     }
-    Tabs.Add(MakeUnique<SAssetViewerPanel>(Editor, *Found));
-    ShowNew(*Tabs.Last(), *Found);
-    return FCommandResult(FString::Format("Opened {}.", Name));
+    else
+    {
+        Tab = Tabs.Emplace(MakeUnique<SAssetViewerPanel>(Editor, *Found)).Get();
+        ShowNew(*Tab, *Found);
+    }
+    if (!Part.IsEmpty())
+    {
+        ENGINE_RETURN_IF_ERROR(Tab->Select(Part));
+    }
+    return FCommandResult(FString::Format("{} {}.", bWasOpen ? "Showing" : "Opened", Name));
+}
+
+SAssetViewerPanel* MAssetTabsTool::FindTab(FAssetId Asset) const
+{
+    const TUniquePtr<SAssetViewerPanel>* const Found = Tabs.FindByPredicate([Asset](const TUniquePtr<SAssetViewerPanel>& Tab)
+    {
+        return Tab->GetAsset() == Asset;
+    });
+    return Found != nullptr ? Found->Get() : nullptr;
 }
 
 void MAssetTabsTool::ShowNew(SAssetViewerPanel& Tab, const FAssetEntry& Entry)
@@ -119,12 +134,9 @@ void MAssetTabsTool::ShowNew(SAssetViewerPanel& Tab, const FAssetEntry& Entry)
 
 void MAssetTabsTool::Close(FAssetId Asset)
 {
-    for (const TUniquePtr<SAssetViewerPanel>& Tab : Tabs)
+    if (const SAssetViewerPanel* const Tab = FindTab(Asset))
     {
-        if (Tab->GetAsset() == Asset)
-        {
-            Editor.GetApplication().GetUI().GetPanels().SetOpen(Tab->GetPanelId(), false);
-        }
+        Editor.GetApplication().GetUI().GetPanels().SetOpen(Tab->GetPanelId(), false);
     }
 }
 

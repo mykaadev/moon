@@ -58,4 +58,7 @@ public: // Functions
 
     /** The index of the document that the panels show */
     [[nodiscard]] virtual int32 GetActiveDocument() const = 0;
+
+    /** Shows the document Index in the panels and restores what was selected in it */
+    virtual void ActivateDocument(int32 Index) = 0;
 };

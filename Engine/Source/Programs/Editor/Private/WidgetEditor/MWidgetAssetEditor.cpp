@@ -31,6 +31,25 @@ TResult<FString> MWidgetAssetEditor::Save()
     return FWidgetEditor::Save(Data, Editor);
 }
 
+TResult<void> MWidgetAssetEditor::Select(FStringView Name)
+{
+    // A change of the widget that was chosen until now belongs to it
+    if (HasChange())
+    {
+        ENGINE_RETURN_IF_ERROR(Save());
+    }
+    const int32 Index = Data.Screen.IsValid() ? Data.Screen->GetTree().Nodes.IndexOfByPredicate([Name](const FWidgetNode& Node)
+    {
+        return Node.Name == Name;
+    }) : IndexNone;
+    if (Index == IndexNone)
+    {
+        return MakeError("The screen has no widget '{}' any more.", Name);
+    }
+    Data.Selected = Index;
+    return {};
+}
+
 void MWidgetAssetEditor::DrawView(FVector2 Size)
 {
     SWidgetEditor(Editor, Data).Draw(Size);

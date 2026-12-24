@@ -152,6 +152,15 @@ TEST_CASE("The texts of entities are found, of a prefab instance only what it ch
     CHECK(Same.IsValid());
 }
 
+TEST_CASE("A category is inside of another one only behind a dot")
+{
+    CHECK(FProjectTexts::IsCategoryInside("Menu", "Menu"));
+    CHECK(FProjectTexts::IsCategoryInside("Menu.Main", "Menu"));
+    CHECK(FProjectTexts::IsCategoryInside("Menu.Main", ""));
+    CHECK_FALSE(FProjectTexts::IsCategoryInside("Menus", "Menu"));
+    CHECK_FALSE(FProjectTexts::IsCategoryInside("Menu", "Menu.Main"));
+}
+
 TEST_CASE("The type of an asset can say where its texts are and what their category is")
 {
     MTextSearchTest Test;

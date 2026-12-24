@@ -24,8 +24,8 @@ public: // Functions
     /** Draws the pictures of the tabs that show */
     void Render(class MRenderer& Renderer) override;
 
-    /** Opens Asset, a name, a path in Content or an id, or shows its tab when it is open */
-    TResult<FCommandResult> Open(FStringView Asset);
+    /** Opens Asset, a name, a path in Content or an id, or shows its tab when it is open; Part is what to choose in it, such as a widget */
+    TResult<FCommandResult> Open(FStringView Asset, FStringView Part = {});
 
     /** Closes the tab of Asset, keeping what it changed */
     void Close(FAssetId Asset);
@@ -49,13 +49,16 @@ private: // Functions
     /** Plays the sound in the active tab, or the one opened last */
     [[nodiscard]] TResult<FCommandResult> RunPlay();
 
+    /** The tab of Asset, or null when it is not open */
+    [[nodiscard]] class SAssetViewerPanel* FindTab(FAssetId Asset) const;
+
     /** Registers the panel of Tab, opened in front */
-    void ShowNew(class SAssetViewerPanel& Tab, const struct FAssetEntry& Entry);
+    void ShowNew(SAssetViewerPanel& Tab, const struct FAssetEntry& Entry);
 
 private: // Variables
     /** The editor */
     class MEditor& Editor;
 
     /** The tabs, in the order they were opened */
-    TArray<TUniquePtr<class SAssetViewerPanel>> Tabs;
+    TArray<TUniquePtr<SAssetViewerPanel>> Tabs;
 };

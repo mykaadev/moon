@@ -34,6 +34,12 @@ public: // Functions
     /** The code of the language of the player */
     [[nodiscard]] const FString& GetLanguage() const { return Language; }
 
+    /** Shows the language Code in place of the one of the player until the program ends, without a setting; an empty one ends that */
+    void SetPreview(FStringView Code);
+
+    /** The language that SetPreview set; empty for none */
+    [[nodiscard]] const FString& GetPreview() const { return Preview; }
+
     /** The code of the language that the source texts are written in */
     [[nodiscard]] const FString& GetSourceLanguage() const { return SourceLanguage; }
 
@@ -85,6 +91,9 @@ private: // Variables
 
     /** The language of the player */
     FString Language;
+
+    /** The language to show in its place; empty for none */
+    FString Preview;
 
     /** The language of the source texts */
     FString SourceLanguage;

@@ -326,6 +326,7 @@ The subsystem finds the audio, the asset loader, the jobs and the other systems 
 | `EditorFramework` | The base of the editor: panels, menus, the property grid, the editor registries | `Application`, `Authoring` |
 | `TerrainEditor` | Terrain mode: its brushes and pieces, in the editor only | `EditorFramework`, `Terrain` |
 | `WaterEditor` | The water in the pieces of Terrain mode, in the editor only | `TerrainEditor`, `Water` |
+| `LocalizationEditor` | The Localization window, in the editor only | `EditorFramework`, `Localization` |
 | `SplineEditor` | Draws splines in the viewport, in the editor only | `EditorFramework` |
 | `BlockoutEditor` | Blockout mode, in the editor only | `EditorFramework`, `Blockout` |
 

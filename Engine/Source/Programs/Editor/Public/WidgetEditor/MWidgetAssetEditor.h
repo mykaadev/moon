@@ -17,6 +17,8 @@ public: // Functions
 
     [[nodiscard]] TResult<FString> Save() override;
 
+    [[nodiscard]] TResult<void> Select(FStringView Name) override;
+
     void DrawView(FVector2 Size) override;
 
     void DrawFields(class SAssetFields& Fields) override;

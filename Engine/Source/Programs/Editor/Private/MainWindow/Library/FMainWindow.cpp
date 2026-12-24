@@ -273,7 +273,7 @@ FDocumentRowView FMainWindow::GetDocumentRow(MEditor& Editor)
             continue;
         }
         FDocumentRowTab Tab;
-        Tab.Name = Panel->Desc.Title;
+        Tab.Name = Panel->Desc.GetTabTitle();
         Tab.Icon = Panel->Desc.Icon;
         Tab.IconColor = Colors.TextMuted;
         Tab.bActive = Id == Front;

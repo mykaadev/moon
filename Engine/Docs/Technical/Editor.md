@@ -29,6 +29,7 @@ A small window with the moon shows at once. It names the step that the editor is
 | **Physics** | See each body, and what touches now. Use it while the game plays. |
 | **Shared Properties** | Change one value in many assets at once. Refer to [Change several assets at once](Assets.md#change-several-assets-at-once). |
 | **Reference Viewer** | See what an asset uses, and what uses it, before you delete it |
+| **Localization** | Translate the texts of your game, and see how much is done. Refer to [Translate your game](#translate-your-game). |
 | **Tests** | Run the tests of your game, and see why one failed |
 | **Debug Draw** | Draw colliders, light ranges and more over the scene. **Hide All** turns all of it off. |
 | An asset's tab | Look at a mesh or a sound. Cut a texture into sprites. Change a flipbook, a material, the keys of an input file, the values of a data file or the widgets of a game screen. Double-click the asset in the **Content Browser**. |
@@ -252,6 +253,35 @@ A red box is an asset that is gone. Select the asset that points at it, and pick
 
 You can close the panel while the tests run. The status bar shows how far they are.
 
+## Translate your game
+
+1. Open **Window > Localization**. It finds the texts of your game by itself: the words of widgets, properties that are marked `Localized`, and `MTEXT` in your code.
+2. Select **Add Language**, and pick a language.
+3. Click a bar in **Overview** to see the texts that are left, and write the translations. They are saved by themselves.
+
+![The Localization window: the languages with their progress, the texts of the game with their translations, and the text that is being translated](Images/Editor-Localization.png)
+
+| Color | Meaning |
+| --- | --- |
+| Green | The text is translated |
+| Yellow | The source text changed after the translation. Players see the source text until you correct the translation or select **Still Right**. |
+| Red | Something is wrong, such as a placeholder that is not in the translation. The line below the translation says what. |
+| Gray | There is no translation |
+
+In the list, an icon marks the yellow and the red ones. The number on the tab is how many texts are left in the language that you look at.
+
+| To | Do this |
+| --- | --- |
+| Put in a placeholder such as `{Count}` | Click it below the translation |
+| Use another word for one and for many | Click the placeholder with `one:` and `other:`, and write a word after each colon. **In the game** shows how it reads with different numbers. |
+| Tell the translators something | Write it in **Note for the translator**. Every language shows it. |
+| See where a text is | Use the buttons in **Used in** |
+| See the game in a language | Select it in **Preview**. This changes no setting, and it also works while the game plays. |
+| Find texts that nobody can translate yet | Select **Test language** in **Preview**. Words without accents are not marked. |
+| Remove translations that nothing uses | Select **Not used** below the categories. They stay until you remove them. |
+
+Each language is a file in `Content/Languages`. When a translator sends a changed file, copy it over the old one: the window joins it with your changes.
+
 ## Zip your project
 
 1. Open the menu to the right of **Build & Run Game** and select **Zip Project**.
@@ -361,6 +391,10 @@ To change a shortcut, open **Edit > Settings > Keyboard Shortcuts**, click its k
 | `Enter` | Open the asset |
 | `Ctrl Z`, `Ctrl Y` | In the Content Browser: undo or redo a change of files |
 | `Ctrl X` | In the Content Browser: cut, to move with `Ctrl V` |
+| **Localization** | |
+| `Ctrl Enter` | The next text that is left to translate |
+| `Alt Up`, `Alt Down` | The text before, the text after |
+| `Ctrl Z`, `Ctrl Y` | In the Localization window: undo or redo a change of a translation |
 
 ## Settings
 

@@ -58,6 +58,11 @@ FString SAssetViewerPanel::GetTitle() const
     return FString::Format("{}  {}", SUI::IconText(Type != nullptr ? Type->Icon : EUIIcon::Package), FAssetViewer::GetTitle(Data, Editor));
 }
 
+TResult<void> SAssetViewerPanel::Select(FStringView Name)
+{
+    return Data.AssetEditor.IsValid() ? Data.AssetEditor->Select(Name) : MakeError("This asset has no parts to choose.");
+}
+
 TResult<FString> SAssetViewerPanel::Play()
 {
     return Data.AssetEditor.IsValid() ? Data.AssetEditor->Play() : MakeError("This asset does not play.");

@@ -24,6 +24,9 @@ public: // Functions
     /** Plays the asset from its start; the text to show, or why it cannot play */
     [[nodiscard]] virtual TResult<FString> Play() { return MakeError("This asset does not play."); }
 
+    /** Chooses the part of the asset that is called Name, such as a widget of a screen; an error when it has none */
+    [[nodiscard]] virtual TResult<void> Select([[maybe_unused]] FStringView Name) { return MakeError("This asset has no parts to choose."); }
+
     /** Draws the asset, Size pixels big */
     virtual void DrawView(FVector2 Size) = 0;
 
