@@ -345,8 +345,7 @@ FString FUIDockTrees::GetWindowName(const FUIPanelDesc& Desc)
     {
         return FString::Format("{}###{}{}", Desc.Title, DocumentMark, Desc.Id.GetText());
     }
-    const int32 Count = Desc.GetCount ? Desc.GetCount() : 0;
-    return Count > 0 ? FString::Format("{}  {}###{}", Desc.Title, Count, Desc.Id.GetText()) : FString::Format("{}###{}", Desc.Title, Desc.Id.GetText());
+    return FString::Format("{}###{}", Desc.GetTabTitle(), Desc.Id.GetText());
 }
 
 FStringView FUIDockTrees::GetPanelId(FStringView WindowName)

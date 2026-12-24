@@ -16,6 +16,12 @@ public: // Functions
     static bool TextField(const FString& Label, FStringView Hint, FString& Text, ImGuiInputTextFlags Flags = ImGuiInputTextFlags_None,
         const TFunction<void(ImGuiInputTextCallbackData&)>& OnEvent = {});
 
+    /** Draws ImGui's field of several lines for Text, wrapped and Size pixels large; true in the frame Text changes */
+    static bool TextArea(const FString& Label, FStringView Hint, FString& Text, ImVec2 Size, ImGuiInputTextFlags Flags);
+
+    /** The lines that Text takes in the current font when it wraps at Width pixels, as a field of several lines wraps it */
+    [[nodiscard]] static int32 CountLines(FStringView Text, float Width);
+
     /** A width that makes an item reach the right edge of its region */
     static constexpr float FillWidth = -FLT_MIN;
 
@@ -56,7 +62,14 @@ public: // Functions
     /** Inside a begun drop target, takes what of type Type is dragged over it */
     [[nodiscard]] static struct FUIDrop TakeDrop(FStringView Type, bool bHide);
 
+private: // Types
+    /** Draws a field of ImGui with the letters, their count with the end, the callback and its data */
+    using FDrawField = TFunction<bool(char*, int32, ImGuiInputTextCallback, void*)>;
+
 private: // Functions
+    /** Runs DrawField with letters that grow as they are typed into, and puts them in Text. OnEvent gets the other callbacks */
+    static bool EditText(FString& Text, const TFunction<void(ImGuiInputTextCallbackData&)>& OnEvent, const FDrawField& DrawField);
+
     /** A 0..1 channel as a 0..255 byte, rounded and clamped */
     [[nodiscard]] static uint8 ToByte(float Channel)
     {

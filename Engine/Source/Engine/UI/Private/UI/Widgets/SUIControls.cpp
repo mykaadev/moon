@@ -282,6 +282,62 @@ bool SUI::TextField(FStringView Id, FString& Value, FStringView Hint, EUIFont Fo
     return bChanged;
 }
 
+bool SUI::TextArea(FStringView Id, FString& Value, const FUITextArea& Options, FUISite Site)
+{
+    const FUIRecordScope Record("TextArea", Id, "Field, Line, Text, FramePadding, Rounding, TextSize", Site);
+    const FString Label = FString::Format("##{}", Id);
+    const ImGuiID Field = ImGui::GetID(Label.GetCStr());
+    ImGuiInputTextState* const State = ImGui::GetInputTextState(Field);
+    const bool bSame = State != nullptr && FStringView(State->GetText(), State->TextLen) == Value;
+    if (!bSame && ImGui::GetActiveID() == Field)
+    {
+        // The owner changed the text while the field has the keyboard, as its undo does
+        State->ReloadUserBufAndMoveToEnd();
+    }
+
+    // The cursor stays known after a click elsewhere, such as on what goes in. It is set once the field has the keyboard
+    ImGuiStorage& Storage = *ImGui::GetStateStorage();
+    const bool bInsert = !Options.Insert.IsEmpty();
+    if (bInsert)
+    {
+        const int32 Cursor = bSame ? State->GetCursorPos() : Value.Len();
+        const bool bSelected = bSame && State->HasSelection();
+        const int32 Start = bSelected ? FMath::Min(State->GetSelectionStart(), State->GetSelectionEnd()) : Cursor;
+        const int32 End = bSelected ? FMath::Max(State->GetSelectionStart(), State->GetSelectionEnd()) : Cursor;
+        Value = FString::Format("{}{}{}", Value.Left(Start), Options.Insert, Value.Mid(End));
+        Storage.SetInt(Field, Start + Options.Insert.Len() + 1);
+    }
+    else if (Options.bFocus)
+    {
+        Storage.SetInt(Field, Value.Len() + 1);
+    }
+    if (bInsert || Options.bFocus)
+    {
+        ImGui::SetKeyboardFocusHere();
+    }
+
+    // As tall as its lines, which wrap where the field wraps them
+    const ImGuiStyle& ImStyle = ImGui::GetStyle();
+    const float Width = ImGui::CalcItemWidth();
+    const int32 Lines = FUIImGui::CountLines(Value, Width - ImStyle.FramePadding.x * 2.0f - ImStyle.ScrollbarSize);
+    const float Height = ImGui::GetFontSize() * static_cast<float>(FMath::Clamp(Lines, Options.MinLines, Options.MaxLines)) + ImStyle.FramePadding.y * 2.0f;
+    const FUIColors& Colors = GetStyle().Colors;
+    ImGui::PushStyleColor(ImGuiCol_Text, FUIImGui::ToVec4(Colors.Text));
+    ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(Colors.Line));
+    const bool bChanged = FUIImGui::TextArea(Label, Options.Hint, Value, ImVec2(Width, Height), Options.bUndo ? ImGuiInputTextFlags_None : ImGuiInputTextFlags_NoUndoRedo);
+    ImGui::PopStyleColor(2);
+    if (ImGui::IsItemActive())
+    {
+        HoldShortcut("Esc");
+        if (const int32 Cursor = Storage.GetInt(Field); Cursor > 0)
+        {
+            ImGui::GetInputTextState(Field)->SetSelection(Cursor - 1, Cursor - 1);
+            Storage.SetInt(Field, 0);
+        }
+    }
+    return bChanged || bInsert;
+}
+
 EUIFieldEvent SUI::ValueField(FStringView Id, FString& Value, const FUIValueField& Options, FUISite Site)
 {
     const FUIRecordScope Record("ValueField", Id, "Field, Line, Text, FramePadding, Rounding, TextSize", Site);

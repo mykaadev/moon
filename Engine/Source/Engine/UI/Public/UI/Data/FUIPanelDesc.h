@@ -83,11 +83,21 @@ struct FUIPanelDesc final
     /** A number the panel's tab shows after its title; 0 or null shows none */
     TFunction<int32()> GetCount{};
 
+    /** What the mouse over the panel's tab in the editor's row of documents tells, such as what the number counts; null for the title */
+    TFunction<FString()> GetTooltip{};
+
     /** Adds items at the end of the menu the panel's tab opens with a right click */
     TFunction<void()> TabMenu{};
 
     /** The line of code that made the description, which the UI inspector opens for the panel's window */
     FUISite Site;
+
+    /** What its tab shows: the title, with what GetCount gives behind it */
+    [[nodiscard]] FString GetTabTitle() const
+    {
+        const int32 Count = GetCount ? GetCount() : 0;
+        return Count > 0 ? FString::Format("{}  {}", Title, Count) : Title;
+    }
 
     /** True when Name is the panel's id, or one it had before */
     [[nodiscard]] bool HasId(FName Name) const { return Id == Name || OldIds.Contains(Name); }

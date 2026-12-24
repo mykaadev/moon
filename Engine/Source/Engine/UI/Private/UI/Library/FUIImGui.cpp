@@ -116,6 +116,40 @@ void FUIImGui::SetColors(const FUIColors& Colors, ImGuiStyle& Target)
 bool FUIImGui::TextField(const FString& Label, FStringView Hint, FString& Text, ImGuiInputTextFlags Flags,
     const TFunction<void(ImGuiInputTextCallbackData&)>& OnEvent)
 {
+    return EditText(Text, OnEvent, [&Label, Hint, Flags](char* Letters, int32 Count, ImGuiInputTextCallback Callback, void* Data)
+    {
+        return ImGui::InputTextWithHint(Label.GetCStr(), FString(Hint).GetCStr(), Letters, static_cast<size_t>(Count),
+            Flags | ImGuiInputTextFlags_CallbackResize, Callback, Data);
+    });
+}
+
+bool FUIImGui::TextArea(const FString& Label, FStringView Hint, FString& Text, ImVec2 Size, ImGuiInputTextFlags Flags)
+{
+    return EditText(Text, {}, [&Label, Hint, Size, Flags](char* Letters, int32 Count, ImGuiInputTextCallback Callback, void* Data)
+    {
+        return ImGui::InputTextEx(Label.GetCStr(), FString(Hint).GetCStr(), Letters, Count, Size,
+            Flags | ImGuiInputTextFlags_Multiline | ImGuiInputTextFlags_WordWrap | ImGuiInputTextFlags_CallbackResize, Callback, Data);
+    });
+}
+
+int32 FUIImGui::CountLines(FStringView Text, float Width)
+{
+    int32 Lines = 1;
+    for (const char* Place = Begin(Text); Place < End(Text);)
+    {
+        Place = ImFontCalcWordWrapPositionEx(
+            ImGui::GetFont(), ImGui::GetFontSize(), Place, End(Text), FMath::Max(Width, 1.0f), ImDrawTextFlags_WrapKeepBlanks);
+        if (Place < End(Text))
+        {
+            ++Lines;
+            Place += *Place == '\n' ? 1 : 0;
+        }
+    }
+    return Lines;
+}
+
+bool FUIImGui::EditText(FString& Text, const TFunction<void(ImGuiInputTextCallbackData&)>& OnEvent, const FDrawField& DrawField)
+{
     struct FEdit
     {
         const TFunction<void(ImGuiInputTextCallbackData&)>& OnEvent;
@@ -139,8 +173,7 @@ bool FUIImGui::TextField(const FString& Label, FStringView Hint, FString& Text, 
         Edited.bWritten = true;
         return 0;
     };
-    const bool bResult = ImGui::InputTextWithHint(Label.GetCStr(), FString(Hint).GetCStr(), Edit.Letters.GetData(),
-        static_cast<size_t>(Edit.Letters.Num()), Flags | ImGuiInputTextFlags_CallbackResize, HandleEvent, &Edit);
+    const bool bResult = DrawField(Edit.Letters.GetData(), Edit.Letters.Num(), HandleEvent, &Edit);
     if (Edit.bWritten)
     {
         Text = FString(Edit.Letters.GetData());

@@ -7,6 +7,56 @@
 
 #include <imgui_internal.h>
 
+TEST_CASE("A dialog with long words opens in the middle of the window")
+{
+    ImVec2 Middle;
+    float Width = 0.0f;
+    float Wanted = 0.0f;
+    bool bOpen = true;
+    MUITest Test([&]()
+    {
+        if (bOpen)
+        {
+            SUI::OpenConfirm("Test.Long");
+            bOpen = false;
+        }
+        if (SUI::BeginDialog("Test.Long", "Long"))
+        {
+            SUI::TextWrapped("Pick a language, or write its code. It gets a file in the project's Content folder, which you can share with a translator.");
+            (void)SUI::DialogButtons("Add", EUIButton::Primary);
+            const ImVec2 Corner = ImGui::GetWindowPos();
+            const ImVec2 Size = ImGui::GetWindowSize();
+            Middle = ImVec2(Corner.x + Size.x * 0.5f, Corner.y + Size.y * 0.5f);
+            Width = ImGui::GetContentRegionAvail().x;
+            Wanted = SUI::GetDialogWidth();
+            SUI::EndDialog();
+        }
+    });
+    if (!Test.IsValid())
+    {
+        return;
+    }
+    Test.Draw(6);
+    const ImVec2 Center = ImGui::GetMainViewport()->GetCenter();
+    CHECK(FMath::Abs(Middle.x - Center.x) <= 1.0f);
+    CHECK(FMath::Abs(Middle.y - Center.y) <= 1.0f);
+    CHECK(FMath::Abs(Width - Wanted) <= 1.0f);
+}
+
+TEST_CASE("The tab of a panel shows its number until that is 0")
+{
+    int32 Left = 2;
+    FUIPanelDesc Panel("Tests.Panel", "Localization");
+    CHECK(Panel.GetTabTitle() == "Localization");
+    Panel.GetCount = [&Left]()
+    {
+        return Left;
+    };
+    CHECK(Panel.GetTabTitle() == "Localization  2");
+    Left = 0;
+    CHECK(Panel.GetTabTitle() == "Localization");
+}
+
 TEST_CASE("Layouts: a maximized panel is saved at the size it goes back to, also when its tool ended before the UI")
 {
     FWindowDesc Desc;

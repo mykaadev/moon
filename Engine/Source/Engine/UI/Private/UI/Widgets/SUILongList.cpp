@@ -39,6 +39,47 @@ void SUILongList::LeaveRows(int32 Count, float Height)
     }
 }
 
+void SUILongList::FindTableRows(int32 Count, int32 Shown, int32& OutFirst, int32& OutCount)
+{
+    ImGuiTable* const Table = ImGui::GetCurrentTable();
+    if (Table->IsInsideRow)
+    {
+        ImGui::TableEndRow(Table);
+    }
+    const float Height = SUIDraw::GetTableRowHeight();
+    const float Top = Table->RowPosY2;
+    if (Shown != IndexNone)
+    {
+        // The row above is in it too, as the header that stays in view covers one row
+        const float Row = Top + static_cast<float>(Shown) * Height;
+        ImGui::ScrollToRect(Table->InnerWindow, ImRect(Table->InnerClipRect.Min.x, Row - Height, Table->InnerClipRect.Max.x, Row + Height), ImGuiScrollFlags_KeepVisibleEdgeY);
+    }
+    OutFirst = FMath::Clamp(static_cast<int32>(FMath::Floor((Table->InnerClipRect.Min.y - Top) / Height)), 0, Count);
+    const int32 End = static_cast<int32>(FMath::Floor((Table->InnerClipRect.Max.y - Top) / Height)) + 1;
+    OutCount = FMath::Clamp(End, OutFirst, Count) - OutFirst;
+}
+
+void SUILongList::LeaveTableRows(int32 Count)
+{
+    if (Count <= 0)
+    {
+        return;
+    }
+
+    // What a table does for a row, so that the stripes and the scroll bar stay right
+    ImGuiTable* const Table = ImGui::GetCurrentTable();
+    if (Table->IsInsideRow)
+    {
+        ImGui::TableEndRow(Table);
+    }
+    Table->CurrentRow += Count;
+    Table->RowBgColorCounter += Count;
+    Table->RowPosY2 += static_cast<float>(Count) * SUIDraw::GetTableRowHeight();
+    ImGuiWindowTempData& Layout = ImGui::GetCurrentWindow()->DC;
+    Layout.CursorPos.y = Table->RowPosY2;
+    Layout.CursorMaxPos.y = FMath::Max(Layout.CursorMaxPos.y, Table->RowPosY2);
+}
+
 void SUILongList::KeepWidth(float& InOutWidth)
 {
     ImGuiWindowTempData& Layout = ImGui::GetCurrentWindow()->DC;

@@ -26,7 +26,7 @@ file.autosave
 scene.open --scene=Scenes/Rendering/LightReference --discard
 file.restoreUnsaved
 script.wait --frames=4
-script.mouse --at=1177,338
+script.mouse --at=1177,479
 script.wait --frames=4
 property.set --entity=Crate --path=Transform.Local.Location --value=[40, 50, 60]
 file.autosave
@@ -60,6 +60,6 @@ file.autosave
 scene.open --scene=Scenes/Rendering/LightReference --discard
 file.restoreUnsaved
 script.wait --frames=4
-script.mouse --at=1145,444
+script.mouse --at=1145,585
 script.wait --frames=4
 script.expect --entity=Lamp

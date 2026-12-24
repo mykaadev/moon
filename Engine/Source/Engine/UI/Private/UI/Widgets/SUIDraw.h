@@ -34,6 +34,9 @@ public: // Functions
     /** The height of every menu row, in pixels */
     [[nodiscard]] static float GetMenuRowHeight();
 
+    /** The height of a table row, Height pixels before scaling or 0 for the usual one; a field fits in it */
+    [[nodiscard]] static float GetTableRowHeight(float Height = 0.0f);
+
     /** Draws a group label in a menu: small capitals, always shown */
     static void MenuSection(FStringView Text);
 

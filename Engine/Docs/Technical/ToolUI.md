@@ -263,6 +263,7 @@ See [Editor](Editor.md) for the whole example.
 | `bShowsScene` | off | The panel shows the open scene, as the Viewport does. With it in front of the documents' area, the panels about the scene stay |
 | `bSceneOnly` | off | The panel is about the open scene, as the Outliner is. It steps aside while another document is in front |
 | `GetCount` | none | A function that returns a number to show on the tab |
+| `GetTooltip` | none | A function that returns the tooltip of the tab in the editor's row of documents, such as what the number counts. Without it, this is the title |
 | `Create` | none | A function that runs once, before the first `Draw` |
 | `Draw` | necessary | The function that draws the panel |
 | `TabMenu` | none | A function that adds items to the menu of the tab |
@@ -281,9 +282,12 @@ All of these are functions of `SUI`.
 | A number | `DragFloat`, `DragInt`, `SliderFloat` |
 | A name or a value that people type | `ValueField` |
 | A text that is used as it is typed | `TextField`, `SearchBox` |
+| A text of several lines | `TextArea` |
 | A color or a curve | `ColorField`, `CurveField` |
 | A layout | `SameLine`, `Space`, `Separator`, `BeginRegion`, `BeginTabs` |
 | A list | `BeginProperties`, `BeginTable`, `BeginLog` |
+| A table with thousands of rows | `SUILongList::FindTableRows` in a `BeginTable` |
+| A bar with parts, such as done and left to do | `SUICanvas::PartBar` |
 | A menu | `BeginMenu`, `MenuItem` |
 | A long menu with a search | `SUIMenuSearch` |
 | A message | `Tooltip`, `Notify` |

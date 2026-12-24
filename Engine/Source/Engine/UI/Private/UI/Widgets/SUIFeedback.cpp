@@ -215,7 +215,13 @@ bool SUI::BeginDialog(FStringView Id, FStringView Title)
         ImGui::SetNextWindowPos(Viewport->GetCenter(), ImGuiCond_Appearing, ImVec2(0.5f, 0.5f));
     }
     Flags |= Size == EUIWindowSize::Normal ? ImGuiWindowFlags_AlwaysAutoResize : ImGuiWindowFlags_None;
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(Scaled(16.0f), Scaled(14.0f)));
+    const ImVec2 Padding(Scaled(16.0f), Scaled(14.0f));
+    if (Size == EUIWindowSize::Normal)
+    {
+        // Words wrap at the width that the dialog gets from its first frame on, which also finds its middle
+        ImGui::SetNextWindowSizeConstraints(ImVec2(Scaled(DialogWidth) + Padding.x * 2.0f, 0.0f), ImVec2(FLT_MAX, FLT_MAX));
+    }
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, Padding);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, Scaled(6.0f));
     ImGui::PushStyleColor(ImGuiCol_Border, FUIImGui::ToVec4(GetStyle().Colors.PopupLine));
     const bool bOpen = ImGui::BeginPopupModal(Name.GetCStr(), nullptr, Flags);

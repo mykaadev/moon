@@ -5,6 +5,7 @@
 #include "UI/Data/FUIDragFloat.h"
 #include "UI/Data/FUIDrop.h"
 #include "UI/Data/FUISite.h"
+#include "UI/Data/FUITextArea.h"
 #include "UI/Data/FUITool.h"
 #include "UI/Data/FUIValueField.h"
 #include "UI/Library/FUIStyles.h"
@@ -154,6 +155,9 @@ public: // Functions
 
     /** Draws a text field that writes each letter, such as for a search, in Tone's color */
     static bool TextField(FStringView Id, FString& Value, FStringView Hint = "", EUIFont Font = EUIFont::Text, EUITone Tone = EUITone::Normal, FUISite Site = FUISite::Here());
+
+    /** Draws a field for a text of several lines, which wraps, grows with its text and writes each letter. True in the frame the text changes */
+    static bool TextArea(FStringView Id, FString& Value, const FUITextArea& Options = FUITextArea(), FUISite Site = FUISite::Here());
 
     /** Draws a frameless command field in Font; reports Enter and Escape, and with bFocus the cursor goes to the end */
     static EUIFieldEvent CommandField(FStringView Id, FString& Value, FStringView Hint, bool bFocus,
@@ -329,6 +333,9 @@ public: // Functions
 
     /** True while the mouse is over the last widget */
     [[nodiscard]] static bool IsHovered();
+
+    /** True while the last widget is held or typed into, such as a text field with the cursor in it */
+    [[nodiscard]] static bool IsHeld();
 
     /** True while a widget is held or typed into, such as a number being dragged */
     [[nodiscard]] static bool IsAnyItemActive();

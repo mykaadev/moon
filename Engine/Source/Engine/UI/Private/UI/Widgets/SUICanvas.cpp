@@ -200,6 +200,51 @@ void SUICanvas::FillRect(FVector2 Min, FVector2 Max, FColor Color, float Roundin
         FUIImGui::ToVec2(Origin + Min), FUIImGui::ToVec2(Origin + Max), FUIImGui::ToU32(Color), Rounding);
 }
 
+int32 SUICanvas::PartBar(FVector2 Min, FVector2 Max, TArrayView<const FUIBarPart> Parts, float Whole) const
+{
+    const float Width = Max.X - Min.X;
+    const float Rounding = (Max.Y - Min.Y) * 0.5f;
+    const float Least = SUI::Scaled(3.0f);
+    const FVector2 Mouse = GetMousePosition();
+    const bool bOver = bHovered && Mouse.X >= Min.X && Mouse.X < Max.X && Mouse.Y >= Min.Y - Least && Mouse.Y < Max.Y + Least;
+    FillRect(Min, Max, SUI::GetStyle().Colors.Line, Rounding);
+
+    // What small parts need more than their share, the widest part gives
+    int32 Widest = 0;
+    float Missing = 0.0f;
+    TArray<float> Widths;
+    for (int32 Index = 0; Index < Parts.Num(); ++Index)
+    {
+        const float Share = Whole > 0.0f ? Width * Parts[Index].Amount / Whole : 0.0f;
+        const float Shown = Parts[Index].Amount > 0.0f ? FMath::Max(Share, Least) : 0.0f;
+        Missing += Shown - Share;
+        Widths.Add(Shown);
+        Widest = Widths[Index] > Widths[Widest] ? Index : Widest;
+    }
+    if (!Widths.IsEmpty())
+    {
+        Widths[Widest] = FMath::Max(Widths[Widest] - Missing, FMath::Min(Widths[Widest], Least));
+    }
+
+    // Only the ends of the bar are round
+    int32 Over = bOver ? static_cast<int32>(Parts.Num()) : IndexNone;
+    float Left = Min.X;
+    for (int32 Index = 0; Index < Parts.Num(); ++Index)
+    {
+        const float Right = FMath::Min(Left + Widths[Index], Max.X);
+        if (Right <= Left)
+        {
+            continue;
+        }
+        const ImDrawFlags Corners = (Left <= Min.X ? ImDrawFlags_RoundCornersLeft : ImDrawFlags_None) | (Right >= Max.X - 0.5f ? ImDrawFlags_RoundCornersRight : ImDrawFlags_None);
+        DrawList->AddRectFilled(FUIImGui::ToVec2(Origin + FVector2(Left, Min.Y)), FUIImGui::ToVec2(Origin + FVector2(Right, Max.Y)),
+            FUIImGui::ToU32(Parts[Index].Color), Rounding, Corners != ImDrawFlags_None ? Corners : ImDrawFlags_RoundCornersNone);
+        Over = bOver && Mouse.X >= Left && Mouse.X < Right ? Index : Over;
+        Left = Right;
+    }
+    return Over;
+}
+
 void SUICanvas::StrokeRect(FVector2 Min, FVector2 Max, FColor Color, float Thickness, float Rounding) const
 {
     DrawList->AddRect(FUIImGui::ToVec2(Origin + Min), FUIImGui::ToVec2(Origin + Max), FUIImGui::ToU32(Color), Rounding,
@@ -271,6 +316,27 @@ void SUICanvas::Text(FUIFont Font, float FontSize, FVector2 Position, FStringVie
         DrawList->AddText(Font.Font, FontSize, FUIImGui::ToVec2(Origin + Position), FUIImGui::ToU32(Color),
             FUIImGui::Begin(Text), FUIImGui::End(Text));
     }
+}
+
+FString SUICanvas::FindMissingLetters(FUIFont Font, FStringView Text)
+{
+    FString Missing;
+    int32 Start = 0;
+    while (Font.IsValid() && Start < Text.Len())
+    {
+        const FStringView Rest = Text.RightChop(Start);
+        unsigned int Character = 0;
+        const int32 Length = FMath::Max(ImTextCharFromUtf8(&Character, FUIImGui::Begin(Rest), FUIImGui::End(Rest)), 1);
+        const FStringView Letter = Rest.Left(Length);
+        const bool bDrawn = Character >= ' ';
+        const bool bKnown = Character <= IM_UNICODE_CODEPOINT_MAX && Font.Font->IsGlyphInFont(static_cast<ImWchar>(Character));
+        if (bDrawn && !bKnown && !Missing.Contains(Letter))
+        {
+            Missing += Letter;
+        }
+        Start += Length;
+    }
+    return Missing;
 }
 
 FVector2 SUICanvas::MeasureText(FUIFont Font, float FontSize, FStringView Text)

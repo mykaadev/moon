@@ -62,14 +62,14 @@ scene.open --scene=Scenes/Rendering/LightReference --discard
 file.restoreUnsaved
 script.wait --frames=4
 capture.screenshot --file=WindowButtons/Dialog.png --panel=window
-script.mouse --at=1125,339
+script.mouse --at=1125,480
 script.wait --frames=4
 script.key Return
 script.wait --frames=4
 script.expect --entity=Lamp
-script.mouse --at=1125,339
+script.mouse --at=1125,480
 script.wait --frames=4
-script.mouse --at=1151,339
+script.mouse --at=1151,480
 script.wait --frames=4
 script.mouse --at=1425,68
 script.wait --frames=4

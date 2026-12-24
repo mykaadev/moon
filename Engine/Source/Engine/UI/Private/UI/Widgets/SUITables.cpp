@@ -2,6 +2,7 @@
 
 #include "UI/Library/FUIImGui.h"
 #include "UI/Widgets/FUIRecordScope.h"
+#include "UI/Widgets/SUIDraw.h"
 
 #include <imgui_internal.h>
 
@@ -105,13 +106,17 @@ public: // Functions
     }
 };
 
-void SUI::TableRow(float Height)
+float SUIDraw::GetTableRowHeight(float Height)
 {
     // Tall enough for a field plus cell padding, so a row never grows
     const float Frame = ImGui::GetFrameHeight();
-    const float Wanted = FMath::Max(Scaled(Height > 0.0f ? Height : GetStyle().Metrics.RowHeight), Frame + ImGui::GetStyle().CellPadding.y * 2.0f);
-    const float Space = FMath::Ceil((Wanted - Frame) * 0.5f);
-    ImGui::TableNextRow(ImGuiTableRowFlags_None, Frame + Space * 2.0f);
+    const float Wanted = FMath::Max(SUI::Scaled(Height > 0.0f ? Height : SUI::GetStyle().Metrics.RowHeight), Frame + ImGui::GetStyle().CellPadding.y * 2.0f);
+    return Frame + FMath::Ceil((Wanted - Frame) * 0.5f) * 2.0f;
+}
+
+void SUI::TableRow(float Height)
+{
+    ImGui::TableNextRow(ImGuiTableRowFlags_None, SUIDraw::GetTableRowHeight(Height));
 
     // The stripe reaches into the gutter, as the table draws it on the row
     const ImGuiTable* const Table = ImGui::GetCurrentTable();
@@ -246,6 +251,11 @@ bool SUI::WasDoubleClicked()
 bool SUI::IsHovered()
 {
     return ImGui::IsItemHovered();
+}
+
+bool SUI::IsHeld()
+{
+    return ImGui::IsItemActive();
 }
 
 bool SUI::BeginProperties(FStringView Id, FUISite Site)

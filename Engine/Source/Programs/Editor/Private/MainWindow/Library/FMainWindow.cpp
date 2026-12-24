@@ -278,7 +278,7 @@ FDocumentRowView FMainWindow::GetDocumentRow(MEditor& Editor)
         Tab.IconColor = Colors.TextMuted;
         Tab.bActive = Id == Front;
         Tab.bCanClose = Panel->Desc.bCanClose;
-        Tab.Tooltip = Panel->Desc.Title;
+        Tab.Tooltip = Panel->Desc.GetTooltip ? Panel->Desc.GetTooltip() : Panel->Desc.Title;
         Tab.Panel = Id;
         const FAssetEntry* const Asset = AssetTabs != nullptr ? Registry.FindAsset(AssetTabs->FindAsset(Id)) : nullptr;
         if (const FAssetTypeDesc* const Type = Asset != nullptr ? Registry.GetAssetTypes().FindDesc(Asset->Type) : nullptr)

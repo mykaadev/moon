@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "UI/Data/FUIBarPart.h"
 #include "UI/Data/FUIDrop.h"
 #include "UI/Data/FUIFont.h"
 #include "UI/UITypes.h"
@@ -88,6 +89,10 @@ public: // Functions
     /** Draws the outline of a rectangle from Min to Max */
     void StrokeRect(FVector2 Min, FVector2 Max, FColor Color, float Thickness = 1.0f, float Rounding = 0.0f) const;
 
+    /** Draws a bar from Min to Max that shows Parts beside each other, each at least so wide that people see it, on the color
+        of what Parts leave of Whole. The part under the mouse, Parts.Num() for what they leave, or IndexNone */
+    int32 PartBar(FVector2 Min, FVector2 Max, TArrayView<const FUIBarPart> Parts, float Whole) const;
+
     /** Draws a line */
     void Line(FVector2 From, FVector2 To, FColor Color, float Thickness = 1.0f) const;
 
@@ -114,6 +119,9 @@ public: // Functions
 
     /** The size Text covers in Font at FontSize points */
     [[nodiscard]] static FVector2 MeasureText(FUIFont Font, float FontSize, FStringView Text);
+
+    /** The letters of Text that Font has no picture for, each once */
+    [[nodiscard]] static FString FindMissingLetters(FUIFont Font, FStringView Text);
 
     /** Draws text that wraps at Width points from Position, and returns its height */
     float TextWrapped(FVector2 Position, float Width, FStringView Text, FColor Color) const;

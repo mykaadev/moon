@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 
-// A long list outside a table, whose rows out of view are left empty. In a table, SUI::IsRowVisible does it
+// A long list whose rows out of view are left empty. In a table with a few hundred rows, SUI::IsRowVisible does it
 class SUILongList final
 {
 public: // Functions
@@ -20,6 +20,13 @@ public: // Functions
 
     /** Leaves the next Count rows empty, each Height pixels tall with the space under it */
     static void LeaveRows(int32 Count, float Height);
+
+    /** For a table of Count rows as SUI::TableRow makes them, called after its header: the rows in view, by the first one and how
+        many. Shown, the index of a row, scrolls into view unless it is IndexNone */
+    static void FindTableRows(int32 Count, int32 Shown, int32& OutFirst, int32& OutCount);
+
+    /** Leaves the next Count rows of a table empty */
+    static void LeaveTableRows(int32 Count);
 
     /** Call after the rows of a list that scrolls sideways: keeps it as wide as the widest row drawn since InOutWidth was 0,
         in letter sizes, as the rows out of view have no width */
