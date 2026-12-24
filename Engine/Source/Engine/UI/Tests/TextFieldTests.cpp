@@ -1,5 +1,7 @@
 #include "MUITest.h"
 
+#include <imgui_internal.h>
+
 // A text field that has the keyboard and a long text, as Draw shows it
 class MTextFieldTest final
 {
@@ -52,6 +54,32 @@ private: // Variables
     /** True when the next frame gives the field the keyboard */
     bool bFocus = false;
 };
+
+TEST_CASE("Icons are of the icon font, also where the text font has a letter")
+{
+    TArray<int32> Sources;
+    MUITest Test([&Sources]()
+    {
+        Sources.Clear();
+        for (const EUIFont Each : {EUIFont::Text, EUIFont::Strong})
+        {
+            const SUIFontScope Font(Each);
+            for (const EUIIcon Icon : {EUIIcon::ChevronDown, EUIIcon::Play, EUIIcon::Save})
+            {
+                const FString Text = SUI::IconText(Icon);
+                unsigned int Letter = 0;
+                ImTextCharFromUtf8(&Letter, Text.GetCStr(), nullptr);
+                Sources.Add(static_cast<int32>(ImGui::GetFontBaked()->FindGlyph(static_cast<ImWchar>(Letter))->SourceIdx));
+            }
+        }
+    });
+    if (!Test.IsValid())
+    {
+        return;
+    }
+    Test.Draw(1);
+    CHECK(Sources == TArray<int32>({1, 1, 1, 1, 1, 1}));
+}
 
 TEST_CASE("Text fields: a value keeps a long text when its field is left")
 {

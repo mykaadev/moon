@@ -39,8 +39,11 @@ ImFont* FUIFonts::AddFileFont(TArrayView<const uint8> Bytes)
 
 ImFont* FUIFonts::AddWithIcons(TArrayView<const uint8> Data, FStringView Name)
 {
+    // The text fonts have letters of their own where the icons are
+    static constexpr ImWchar IconLetters[] = {0xE000, 0xF8FF, 0};
     ImFontConfig TextConfig;
     TextConfig.FontDataOwnedByAtlas = false;
+    TextConfig.GlyphExcludeRanges = IconLetters;
     ImFont* const Font = Add(Data, Name, ReferenceSize, TextConfig);
     if (Font == nullptr)
     {
