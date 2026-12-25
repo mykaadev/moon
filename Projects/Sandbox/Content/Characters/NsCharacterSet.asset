@@ -1,0 +1,32 @@
+[Asset]
+Id = "0ef6e5bf-b93f-5594-b8f7-2c3fb619c272"
+Type = "AnimationSet"
+#~ data
+[AnimationSet]
+Model = "b52c092e-d4d9-5fd1-8e99-ee52baacc74c"
+
+[[AnimationSet.Sequences]]
+Name = "Idle"
+Clip = "Idle"
+
+[[AnimationSet.Sequences]]
+Name = "Walk"
+Clip = "Walk"
+
+[[AnimationSet.Sequences]]
+Name = "Run"
+Clip = "Run"
+
+[[AnimationSet.Sequences]]
+Name = "Air"
+Clip = "Air"
+
+[[AnimationSet.Sequences]]
+Name = "Slash"
+bLoop = false
+Clip = "Slash"
+
+[[AnimationSet.Sequences]]
+Name = "Wave"
+bLoop = false
+Clip = "Wave"

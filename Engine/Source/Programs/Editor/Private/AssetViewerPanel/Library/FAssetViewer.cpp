@@ -42,6 +42,7 @@
 #include "ViewportPanel/Library/FViewportMenus.h"
 #include "ViewportPanel/Library/FViewportNavigation.h"
 #include "ViewportPanel/Library/FViewportScene.h"
+#include "Views/Library/FEditorViews.h"
 
 // The side of a socket's point in pixels, and how far its axes reach
 static constexpr float SocketPixels = 7.0f;
@@ -419,12 +420,12 @@ TArray<FDebugShape> FAssetViewer::GetShapes(
 FRenderFrame FAssetViewer::MakeFrame(FAssetViewerData& Data, MEditor& Editor, const FRenderViewDesc& Mode, FColor GridColor)
 {
     // The preview world has no light of its own, so it gets the fixed sun and sky
-    FRenderFrame Frame = FViewportScene::MakeFrame(*Data.Preview, Data.View.GetPane().View, Data.View.GetPane().PictureSize, Mode);
+    FRenderFrame Frame = FEditorViews::MakeFrame(*Data.Preview, Data.View.GetPane().View, Data.View.GetPane().PictureSize, Mode);
 
     // Nor does the air of a prefab with a sky belong behind an asset
     if (Frame.Scene.Sky.IsSet())
     {
-        FViewportScene::SetDefaultLight(Frame.Scene);
+        FEditorViews::SetDefaultLight(Frame.Scene);
     }
     if (Data.bSceneLight)
     {

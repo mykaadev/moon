@@ -110,3 +110,47 @@ Description = "Turn the wheel with a free cursor"
 Bindings = [
     { Input = "Mouse.Wheel" },
 ]
+
+[Contexts.Play]
+Priority = 0
+Description = "While the player is in control"
+
+[Contexts.Play.Actions.Move]
+Type = "Axis2D"
+Description = "Walk: X right, Y forward"
+Bindings = [
+    { Input = "Keyboard.D" },
+    { Input = "Keyboard.A", bNegate = true },
+    { Input = "Keyboard.W", Axis = "Y" },
+    { Input = "Keyboard.S", Axis = "Y", bNegate = true },
+    { Input = "Gamepad.LeftStick", DeadZone = 0.15 },
+]
+
+[Contexts.Play.Actions.Run]
+Description = "Hold to run"
+Bindings = [
+    { Input = "Keyboard.LeftShift" },
+    { Input = "Gamepad.LeftStickButton" },
+]
+
+[Contexts.Play.Actions.Jump]
+Description = "Jump"
+Bindings = [
+    { Input = "Keyboard.Space", Trigger = "Pressed" },
+    { Input = "Gamepad.South", Trigger = "Pressed" },
+]
+
+[Contexts.Play.Actions.Slash]
+Description = "Strike with the sword"
+Bindings = [
+    { Input = "Mouse.Left", Trigger = "Pressed" },
+    { Input = "Gamepad.West", Trigger = "Pressed" },
+]
+
+[Contexts.Play.Actions.Look]
+Type = "Delta2D"
+Description = "Turn the camera, in degrees: X right, Y up"
+Bindings = [
+    { Input = "Mouse.Motion", Scale = 0.15 },
+    { Input = "Gamepad.RightStick", Scale = 180, DeadZone = 0.15 },
+]

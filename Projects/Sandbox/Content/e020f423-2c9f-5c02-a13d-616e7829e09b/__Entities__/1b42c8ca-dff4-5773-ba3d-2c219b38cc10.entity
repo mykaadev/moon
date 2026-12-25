@@ -1,0 +1,16 @@
+[Object]
+Id = "1b42c8ca-dff4-5773-ba3d-2c219b38cc10"
+Name = "Block 3"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-420.0, -300.0, 0.0]
+Local.Scale = [3.0, 2.0, 0.8]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#E3CFA8FF"
+
+[Components.Collider3D]
+Shape = "Box"
+Offset = [0.0, 0.0, 50.0]

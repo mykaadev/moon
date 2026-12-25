@@ -42,7 +42,7 @@ void MInputAssetEditor::DrawFields(SAssetFields& Fields)
     if (FInputBinding* const Chosen = FInputEditor::FindKey(Data))
     {
         FPropertyGridContext Context;
-        Context.HiddenProperty = "Input";
+        Context.HiddenProperties = {"Input"};
         Data.bChanged |= Fields.Draw("Key", FReflection::GetStruct<FInputBinding>(), Chosen, MoveTemp(Context));
     }
 }

@@ -35,10 +35,11 @@ public: // Functions
     /** True when Value and Than compare as How says */
     [[nodiscard]] static bool Compare(float Value, EComparison How, float Than);
 
-    /** The path of each property of the types of Types that a person sees in the editor and that ReadText reads, in the order of the types */
-    [[nodiscard]] static TArray<FString> GetPaths(const MComponentRegistry& Types);
+    /** The path of each property of the types of Types that a person sees in the editor and that ReadText reads, in the order of the types.
+     *  With bVectors also those of whole vectors, such as a velocity */
+    [[nodiscard]] static TArray<FString> GetPaths(const MComponentRegistry& Types, bool bVectors = false);
 
 private: // Functions
-    /** Adds the paths of the properties of Struct to Paths, each after Prefix */
-    static void AddPaths(TArray<FString>& Paths, const FStructInfo& Struct, FStringView Prefix);
+    /** Adds the paths of the properties of Struct to Paths, each after Prefix, with bVectors also those of whole vectors */
+    static void AddPaths(TArray<FString>& Paths, const FStructInfo& Struct, FStringView Prefix, bool bVectors);
 };

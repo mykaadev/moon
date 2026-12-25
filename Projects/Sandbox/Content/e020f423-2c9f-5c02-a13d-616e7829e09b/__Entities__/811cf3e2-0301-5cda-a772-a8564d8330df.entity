@@ -1,0 +1,15 @@
+[Object]
+Id = "811cf3e2-0301-5cda-a772-a8564d8330df"
+Name = "Guard"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-90.0, -105.0, 0.0]
+Local.Rotation = [0.0, 0.0, -0.3420201, 0.9396926]
+
+[Components.StaticMesh]
+Mesh = "b52c092e-d4d9-5fd1-8e99-ee52baacc74c"
+
+[Components.Animator]
+Set = "0ef6e5bf-b93f-5594-b8f7-2c3fb619c272"
+Sequence = "Idle"

@@ -73,8 +73,8 @@ struct FPropertyGridContext final
     /** Only the properties whose names hold this text, or every one when empty */
     FStringView Search;
 
-    /** A property of the drawn struct, by its name, left out with all in it; empty for none */
-    FStringView HiddenProperty;
+    /** Properties of the drawn struct, by their names, left out with all in them */
+    TArray<FStringView> HiddenProperties;
 
     /** True to leave out what is as Base has it, or as the defaults do without a Base */
     bool bChangedOnly = false;

@@ -49,7 +49,7 @@ void MStyleAssetEditor::DrawView(FVector2 Size)
     SUI::Tooltip("Adds a style, a copy of the chosen one");
     const TArray<FPropertyTableRow> Rows = FStyleEditor::GetRows(Data);
     FPropertyGridContext Context = FEditorFields::MakeContext(Editor);
-    Context.HiddenProperty = "Name";
+    Context.HiddenProperties = {"Name"};
     const FPropertyTableEvent Event = SPropertyTable::Draw("StyleEditor.Styles", Rows, Context);
     Data.bChanged |= Event.Changed != IndexNone;
     for (const int32 Chosen : {Event.Picked, Event.Changed, Event.Menu})

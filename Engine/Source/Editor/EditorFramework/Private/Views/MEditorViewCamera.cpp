@@ -1,4 +1,4 @@
-#include "ViewportPanel/MEditorViewCamera.h"
+#include "Views/MEditorViewCamera.h"
 
 // How far a drag of one pixel turns the perspective view, in degrees
 static constexpr float OrbitYawPerPixel = 0.35f;

@@ -2,9 +2,9 @@
 
 #include "CoreMinimal.h"
 #include "Rendering/FCameraView.h"
-#include "ViewportPanel/ViewportPanelTypes.h"
+#include "Views/Data/FEditorViewPose.h"
 
-// The editor viewport's camera: six orthographic views or a perspective view
+// The camera of a view in the editor: six orthographic views or a perspective view
 class MEditorViewCamera final
 {
 public: // Functions

@@ -48,6 +48,8 @@ TEST_CASE("The paths to pick from are those that can be read, and lead to a prop
     CHECK(Paths.Contains("Transform.Local.Location.Z"));
     CHECK(Paths.Contains("Sprite.bVisible"));
     CHECK(Paths.Contains("Sprite.Size.Y"));
+    CHECK_FALSE(Paths.Contains("Sprite.Size"));
+    CHECK(FEntityProperties::GetPaths(Types, true).Contains("Sprite.Size"));
     CHECK_FALSE(Paths.Contains("Sprite.Texture"));
     CHECK_FALSE(Paths.Contains("RegistryTestLinks.Links"));
     CHECK_FALSE(Paths.Contains("RegistryTestGameSettings.Speed"));

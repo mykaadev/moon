@@ -1,6 +1,6 @@
 # Animation Sets
 
-An animation set holds everything that a 2D character can play, by name: Idle, Walk, Attack. Each animation can have a picture for each direction, sounds, and boxes that say where a sword hits. In the game, you say *Walk*, and the character shows the right picture.
+An animation set holds everything that a character can play, by name: Idle, Walk, Attack. This page shows it for a 2D character. For a 3D one, refer to [Animated Models](AnimatedModels.md). Each animation can have a picture for each direction, sounds, and boxes that say where a sword hits. In the game, you say *Walk*, and the character shows the right picture.
 
 ![The window of an animation set: the sequences on the left, the character in the middle with its box, the pictures for each direction and the notifies below, and the values on the right](Images/AnimationSets-Window.png)
 
@@ -155,5 +155,6 @@ To play *Walk* when the character walks, make an [animation graph](AnimationGrap
 
 - [Animation Graphs](AnimationGraphs.md): decide which sequence plays, and when
 - [Characters in Parts](CharactersInParts.md): body, arms and weapon, each on its own
+- [Animated Models](AnimatedModels.md): the same for a 3D character
 - [Animation](../Technical/Animation.md): play sequences from code, hear notifies and use the boxes
 - [Flipbook Editor](FlipbookEditor.md): change the frames of one animation

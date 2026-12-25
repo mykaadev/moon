@@ -58,6 +58,13 @@ void FPoseSteps::Work(const TArray<FPoseStep>& Steps, int32 Place, const FMeshDa
     Blend(First, Second, Step.Share, Out);
 }
 
+TSharedPtr<const FMeshPose> FPoseSteps::MakePose(const TArray<FPoseStep>& Steps, int32 Place, const TSharedPtr<const FMeshData>& Mesh)
+{
+    TArray<FTransform> Nodes;
+    Work(Steps, Place, *Mesh, Nodes);
+    return FMeshPoses::MakePose(Mesh, MoveTemp(Nodes));
+}
+
 void FPoseSteps::Blend(TArrayView<const FTransform> First, TArrayView<const FTransform> Second, float Share, TArray<FTransform>& Out)
 {
     Out.SetNum(FMath::Min(First.Num(), Second.Num()));

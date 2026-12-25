@@ -372,9 +372,7 @@ TSharedPtr<const FMeshPose> FAnimators::PoseAt(MEntity Entity, float Seconds, MS
         return nullptr;
     }
     FPoseSteps::Move(Steps, Animator->bPlaying ? Seconds * Animator->Speed : 0.0f);
-    TArray<FTransform> Nodes;
-    FPoseSteps::Work(Steps, Steps.Num() - 1, *Data, Nodes);
-    return FMeshPoses::MakePose(Data, MoveTemp(Nodes));
+    return FPoseSteps::MakePose(Steps, Steps.Num() - 1, Data);
 }
 
 bool FAnimators::ShowAt(MEntity Entity, float Seconds, MSession& Session, FSpriteComponent& Sprite)

@@ -23,6 +23,9 @@ public: // Functions
     /** Draws the panel, Size pixels big. It changes the graph through commands */
     virtual void Draw(FVector2 Size) = 0;
 
+    /** Draws the pictures that the panel shows, once a frame after the panels, such as a 3D preview; nothing by default */
+    virtual void Render([[maybe_unused]] class MRenderer& Renderer) {}
+
     /** The type of drag that Drop takes, as SUI::BeginDragSource names it; empty for none */
     [[nodiscard]] virtual FStringView GetDropType() const { return {}; }
 

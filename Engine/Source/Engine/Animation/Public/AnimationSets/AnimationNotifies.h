@@ -58,5 +58,6 @@ struct MSTRUCT(DisplayName("Box"), Tooltip("A named rectangle that is there whil
     FVector2 Size = FVector2(50.0f, 50.0f);
 
     [[nodiscard]] FString GetText() const override { return Name; }
+    [[nodiscard]] EAnimationArt GetArt() const override { return EAnimationArt::Pictures; }
     [[nodiscard]] FString FindProblem() const override;
 };

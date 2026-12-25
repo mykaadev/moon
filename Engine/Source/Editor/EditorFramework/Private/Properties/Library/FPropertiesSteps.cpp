@@ -25,7 +25,8 @@ static constexpr float LetterWidth = 6.5f;
 bool FPropertiesSteps::IsShown(
     const FStructInfo& Struct, const FPropertyInfo& Property, const void* Object, const FPropertyGridContext& Context)
 {
-    if (!Property.bVisible || (!Context.HiddenProperty.IsEmpty() && Property.Name == Context.HiddenProperty))
+    const auto IsProperty = [&Property](FStringView Name) { return Property.Name == Name; };
+    if (!Property.bVisible || Context.HiddenProperties.ContainsByPredicate(IsProperty))
     {
         return false;
     }
@@ -125,7 +126,7 @@ bool FPropertiesSteps::IsConditionShown(const FStructInfo& Struct, const FProper
 FPropertyGridContext FPropertiesSteps::MakeInnerContext(const FPropertyInfo& Property, const FPropertyGridContext& Context)
 {
     FPropertyGridContext Inner = Context;
-    Inner.HiddenProperty = {};
+    Inner.HiddenProperties.Clear();
     Inner.Search = FTextSearch::Matches(Context.Search, {Property.DisplayName}) ? FStringView() : Context.Search;
     Inner.Base = Context.Base != nullptr ? Property.GetAddress(const_cast<void*>(Context.Base)) : nullptr;
     return Inner;
@@ -221,7 +222,7 @@ void FPropertiesSteps::AddElementRows(TArray<FPropertyRowView>& Rows, FStringVie
     Row.ListValue = ListValue;
     Row.ListPath = FString(ListPath);
     FPropertyGridContext Inner = Context;
-    Inner.HiddenProperty = {};
+    Inner.HiddenProperties.Clear();
     Inner.Search = {};
     Inner.Base = nullptr;
     if (List.Element.Type == EPropertyType::AnyOf)

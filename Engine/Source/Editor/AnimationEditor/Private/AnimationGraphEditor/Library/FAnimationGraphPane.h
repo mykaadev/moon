@@ -60,9 +60,15 @@ public: // Functions
     [[nodiscard]] static TOptional<TArray<FString>> GetValues(const FPropertyRowView& Row, EValueKind Kind);
 
 private: // Functions
+    /** Makes the preview ready for the model of Set; false while that is read. A set of pictures is always ready */
+    [[nodiscard]] static bool TakeModel(FAnimationGraphPaneData& Data, const FAnimationSet& Set, class MAnimationSets& Sets);
+
+    /** Shows the model of Set in the pose of the character that shows; null for a set of pictures */
+    static void PoseModel(FAnimationGraphPaneData& Data, MEditorContext& Editor, const FAnimationSet* Set);
+
     /** The same as FindState, to change */
     [[nodiscard]] static FAnimationGraphStateComponent* EditState(FAnimationGraphPaneData& Data);
 
     /** Moves the preview on by Seconds */
-    static void Step(FAnimationGraphPaneData& Data, const FAnimationSet& Set, class MAnimationSets& Sets, float Seconds);
+    static void Step(FAnimationGraphPaneData& Data, const FAnimationSet& Set, MAnimationSets& Sets, float Seconds);
 };

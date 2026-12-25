@@ -40,6 +40,18 @@ public: // Functions
     /** The lines of the list: the sequences without a category, then each category with its own */
     [[nodiscard]] static TArray<FSetRow> GetRows(const FSetEditorData& Data, MEditorContext& Editor);
 
+    /** True when the set has a model, whose clips the sequences play in place of flipbooks */
+    [[nodiscard]] static bool IsModel(const FSetEditorData& Data) { return Data.Merged.Model.IsValid(); }
+
+    /** The clips of the model that no sequence plays yet; empty while it is read */
+    [[nodiscard]] static TArray<FString> FindFreeClips(const FSetEditorData& Data, MEditorContext& Editor);
+
+    /** Adds a sequence for each of those clips */
+    static void AddFreeClips(FSetEditorData& Data, MEditorContext& Editor);
+
+    /** The clips that the sequence of the field Row can play */
+    [[nodiscard]] static TOptional<TArray<FString>> GetClips(MEditorContext& Editor, const struct FPropertyRowView& Row);
+
     /** What is wrong with Sequence; empty when all is well */
     [[nodiscard]] static FString FindProblem(const FSetEditorData& Data, MEditorContext& Editor, const FAnimationSequence& Sequence);
 
@@ -61,7 +73,7 @@ public: // Functions
     /** Adds a sequence named after Name, or with a number after it, and chooses it. With a valid Flipbook it shows that */
     static void AddSequence(FSetEditorData& Data, FStringView Name, FAssetId Flipbook = {});
 
-    /** Adds the sequences that the dragged asset Payload makes; false when it is not a flipbook */
+    /** Adds the sequences that the dragged asset Payload makes; false when it is neither a flipbook nor a model with clips */
     static bool AddDropped(FSetEditorData& Data, MEditorContext& Editor, FStringView Payload);
 
     /** Shows the flipbook Flipbook for Layer and Direction of the chosen sequence */
@@ -121,6 +133,18 @@ private: // Functions
 
     /** Name, or with the first free number after it, so that no sequence of the set has it yet */
     [[nodiscard]] static FString MakeName(const FSetEditorData& Data, FStringView Name);
+
+    /** What is wrong with the clip of Sequence, for a set with a model; empty when all is well */
+    [[nodiscard]] static FString FindClipProblem(const FSetEditorData& Data, MEditorContext& Editor, const FAnimationSequence& Sequence);
+
+    /** Plays the chosen sequence on by Passed seconds */
+    static void PlayOn(FSetEditorData& Data, MEditorContext& Editor, float Passed);
+
+    /** Puts the model of the view into the pose of this moment */
+    static void PoseModel(FSetEditorData& Data, MEditorContext& Editor);
+
+    /** Adds the sequences of the clips of the model Id, which becomes that of the set when it has none */
+    static bool AddModel(FSetEditorData& Data, MEditorContext& Editor, FAssetId Id);
 
     /** The first row of the timeline, from that of Notify down, where nothing of Sequence is at its time */
     [[nodiscard]] static int32 FindFreeTrack(const FAnimationSequence& Sequence, const FSequenceNotify& Notify);

@@ -39,7 +39,7 @@ void SLightsPanel::Draw()
         SUI::SectionLabel(Table.Title);
         FPropertyGridContext Context = FEditorFields::MakeContext(Editor);
         Context.World = &Editor.GetShownWorld();
-        Context.HiddenProperty = Table.HiddenProperty;
+        Context.HiddenProperties = {Table.HiddenProperty};
         const FPropertyTableEvent Event = SPropertyTable::Draw(
             Table.Id, Table.Rows, Context, SUI::GetTableHeight(Table.Rows.Num()), [this, &Table](int32 Row, const FPropertyEdit& Edit)
         {

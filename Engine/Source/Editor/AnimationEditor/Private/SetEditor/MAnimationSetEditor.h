@@ -33,6 +33,9 @@ public: // Functions
     /** Draws the fields of what is chosen, and those of the set */
     void DrawFields(class SAssetFields& Fields) override;
 
+    /** Draws the picture of the model */
+    void Render(class MRenderer& Renderer) override;
+
 private: // Functions
     /** Draws the fields of the chosen picture; those of a new one when the set does not have it itself */
     void DrawPicture(SAssetFields& Fields, const struct FPropertyGridContext& Context);

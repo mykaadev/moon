@@ -16,10 +16,9 @@ FPropertyTableEvent SPropertyTable::Draw(FStringView Id, TArrayView<const FPrope
 {
     FPropertyTableEvent Event;
     TArray<FPropertyColumnView> Properties = FProperties::BuildColumns(Rows);
-    const FString HiddenPart = FString::Format("{}.", Context.HiddenProperty);
-    Properties.RemoveAll([&Context, &HiddenPart](const FPropertyColumnView& Column)
+    Properties.RemoveAll([&Context](const FPropertyColumnView& Column)
     {
-        return Column.Path == Context.HiddenProperty || Column.Path.StartsWith(HiddenPart);
+        return Context.HiddenProperties.ContainsByPredicate([&Column](FStringView Hidden) { return Column.Path == Hidden || Column.Path.StartsWith(FString::Format("{}.", Hidden)); });
     });
     const bool bSwitches = Rows.Num() > 0 && Rows[0].bOn.IsSet();
     TArray<FUIColumn> Columns;

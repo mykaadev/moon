@@ -21,6 +21,9 @@ public: // Functions
     /** Works out the pose at Place: where each node of Mesh is relative to its parent. Any thread can call it */
     static void Work(const TArray<FPoseStep>& Steps, int32 Place, const struct FMeshData& Mesh, TArray<FTransform>& Out);
 
+    /** The same as Mesh is drawn in that pose */
+    [[nodiscard]] static TSharedPtr<const struct FMeshPose> MakePose(const TArray<FPoseStep>& Steps, int32 Place, const TSharedPtr<const FMeshData>& Mesh);
+
     /** Puts each of Out Share of the way from where First has it to where Second does */
     static void Blend(TArrayView<const FTransform> First, TArrayView<const FTransform> Second, float Share, TArray<FTransform>& Out);
 };

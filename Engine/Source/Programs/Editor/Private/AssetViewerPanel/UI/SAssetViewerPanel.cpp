@@ -426,6 +426,11 @@ void SAssetViewerPanel::HandleMouse(const SUICanvas& Canvas)
 
 void SAssetViewerPanel::Render(MRenderer& Renderer)
 {
+    if (Data.AssetEditor.IsValid())
+    {
+        Data.AssetEditor->Render(Renderer);
+    }
+
     // Only while the panel shows
     if (!bDrawn)
     {

@@ -1,4 +1,4 @@
-#include "ViewportPanel/ViewportPanelTypes.h"
+#include "Views/Data/FEditorViewPose.h"
 
 FVector FEditorViewPose::GetForward() const
 {

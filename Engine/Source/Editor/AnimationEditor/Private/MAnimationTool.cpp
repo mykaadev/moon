@@ -8,6 +8,7 @@
 #include "EditorContext/MEditorContext.h"
 #include "Library/FAnimatorCommands.h"
 #include "Menus/FEditorMenus.h"
+#include "Models/Library/FModelSets.h"
 #include "Sheets/Library/FSheetAnimations.h"
 #include "Sheets/Library/FSheetRows.h"
 #include "Sheets/UI/SSheetDialog.h"
@@ -65,6 +66,7 @@ void MAnimationTool::RegisterCommands()
     Make.Run = [this](const MCommandArguments& Arguments) { return MakeAnimations(Arguments); };
     RegisterCommand(MoveTemp(Make));
 
+    RegisterCommand(FModelSets::MakeCommand(Editor));
     for (FCommandDesc& Command : FAnimatorCommands::Make(Editor))
     {
         RegisterCommand(MoveTemp(Command));

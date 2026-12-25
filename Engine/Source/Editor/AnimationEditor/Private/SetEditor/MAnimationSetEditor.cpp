@@ -58,7 +58,18 @@ void MAnimationSetEditor::DrawFields(SAssetFields& Fields)
     {
         return;
     }
-    const FPropertyGridContext Context = Editor.MakeGridContext();
+    // A set shows only what works on its character: clips for a model, and directions and layers for pictures
+    const bool bModel = FSetEditor::IsModel(Data);
+    FPropertyGridContext Context = Editor.MakeGridContext();
+    Context.WholeStruct = &FReflection::GetStruct<FAnimationSet>();
+    Context.Whole = &Data.Merged;
+    FPropertyGridContext OfSequence = Context;
+    OfSequence.HiddenProperties = bModel ? TArray<FStringView>{"Directions", "FirstAngle"} : TArray<FStringView>{"Clip", "Model"};
+    FPropertyGridContext OfSet = Context;
+    if (bModel)
+    {
+        OfSet.HiddenProperties = {"Layers"};
+    }
     if (Data.Choice.Part == ESetPart::Notify)
     {
         if (FSequenceNotify* const Notify = FSetEditor::FindOwnNotify(Data))
@@ -73,13 +84,13 @@ void MAnimationSetEditor::DrawFields(SAssetFields& Fields)
             SUI::TextWrapped("The notify comes from the base. Move it, or add another one, to change the notifies in this set.", EUITone::Muted);
         }
     }
-    if (Data.Choice.Part == ESetPart::Picture)
+    if (Data.Choice.Part == ESetPart::Picture && !bModel)
     {
         DrawPicture(Fields, Context);
     }
     if (FAnimationSequence* const Own = FSetEditor::FindOwn(Data))
     {
-        if (Fields.Draw("Sequence", FReflection::GetStruct<FAnimationSequence>(), Own, Context))
+        if (Fields.Draw("Sequence", FReflection::GetStruct<FAnimationSequence>(), Own, OfSequence))
         {
             Data.Choice.Sequence = Own->Name;
             FSetEditor::MarkChanged(Data);
@@ -92,16 +103,24 @@ void MAnimationSetEditor::DrawFields(SAssetFields& Fields)
         {
             (void)FSetEditor::MakeOwn(Data, false);
         }
-        SUI::Tooltip("Change in This Set\nThe pictures and notifies stay as in the base until you put others here.");
+        SUI::Tooltip(bModel ? "Change in This Set\nThe notifies stay as in the base until you put others here." : "Change in This Set\nThe pictures and notifies stay as in the base until you put others here.");
     }
     const TArray<FString> Before = Data.Set.Layers;
-    if (Fields.Draw("Animation Set", FReflection::GetStruct<FAnimationSet>(), &Data.Set, Context))
+    if (Fields.Draw("Animation Set", FReflection::GetStruct<FAnimationSet>(), &Data.Set, OfSet))
     {
         if (Before != Data.Set.Layers)
         {
             FSetEditor::FollowLayers(Data, Before);
         }
         FSetEditor::MarkChanged(Data);
+    }
+}
+
+void MAnimationSetEditor::Render(MRenderer& Renderer)
+{
+    if (Data.Scene.IsValid())
+    {
+        Data.Scene->Render(Renderer);
     }
 }
 

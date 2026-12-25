@@ -1,8 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "ViewportPanel/MEditorViewCamera.h"
 #include "ViewportPanel/ViewportPanelTypes.h"
+#include "Views/MEditorViewCamera.h"
 #include "World/MEntity.h"
 
 // One pane of a split viewport: its own camera, and the size of its picture

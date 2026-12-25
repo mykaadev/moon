@@ -26,9 +26,18 @@ void SSequenceList::Draw(FSetEditorData& Data, MEditorContext& Editor, FVector2 
     {
         DrawRow(Data, Row);
     }
-    if (Rows.IsEmpty())
+    const int32 Free = FSetEditor::IsModel(Data) ? FSetEditor::FindFreeClips(Data, Editor).Num() : 0;
+    if (Free > 0)
     {
-        SUI::TextWrapped("Drop flipbooks here. Each one becomes a sequence.", EUITone::Muted);
+        if (SUI::Button(Free == 1 ? FString("Add 1 Clip") : FString::Format("Add {} Clips", Free), EUIButton::Secondary, EUIIcon::Plus))
+        {
+            FSetEditor::AddFreeClips(Data, Editor);
+        }
+        SUI::Tooltip("Adds a sequence for each clip of the model that none plays yet");
+    }
+    else if (Rows.IsEmpty())
+    {
+        SUI::TextWrapped("Drop a model with clips or flipbooks here. Each clip and each flipbook becomes a sequence.", EUITone::Muted);
     }
     DrawRest(Data, Editor);
     if (SUI::BeginPopupMenu(SequenceMenuId))
@@ -56,7 +65,7 @@ void SSequenceList::DrawRest(FSetEditorData& Data, MEditorContext& Editor)
     }
     if (Drop.bDropped && !FSetEditor::AddDropped(Data, Editor, Drop.Payload))
     {
-        SUI::Notify(EUINotify::Warning, "Only flipbooks become sequences.");
+        SUI::Notify(EUINotify::Warning, "Only flipbooks and models with clips become sequences.");
     }
     if (Rest.WasRightClicked())
     {
@@ -96,7 +105,7 @@ void SSequenceList::DrawRow(FSetEditorData& Data, const FSetRow& Row)
     }
     const float Left = SUI::Scaled(Row.Sequence->Category.IsEmpty() ? 6.0f : 18.0f);
     Canvas.Icon(EUIIcon::Film, FVector2(Left + SUI::Scaled(6.0f), Middle), SUI::Scaled(12.0f), Row.bOwn ? Colors.TextMuted : Colors.TextFaint);
-    const FString Count = Row.Sequence->Directions > 1 ? FString::Format("{}", Row.Sequence->Directions) : FString();
+    const FString Count = Row.Sequence->Directions > 1 && !FSetEditor::IsModel(Data) ? FString::Format("{}", Row.Sequence->Directions) : FString();
     float Until = Right - SUI::MeasureText(Count);
     Canvas.Text(FVector2(Until, Words), Count, Colors.TextFaint);
     if (!Row.Problem.IsEmpty())

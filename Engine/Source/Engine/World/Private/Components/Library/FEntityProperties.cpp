@@ -162,7 +162,7 @@ bool FEntityProperties::Compare(float Value, EComparison How, float Than)
     return false;
 }
 
-TArray<FString> FEntityProperties::GetPaths(const MComponentRegistry& Types)
+TArray<FString> FEntityProperties::GetPaths(const MComponentRegistry& Types, bool bVectors)
 {
     TArray<FString> Paths;
     for (const FComponentType& Type : Types.GetTypes())
@@ -170,13 +170,13 @@ TArray<FString> FEntityProperties::GetPaths(const MComponentRegistry& Types)
         // The settings of a scene lie on an entity of their own
         if (!Type.bSceneSettings)
         {
-            AddPaths(Paths, *Type.Struct, MComponentRegistry::GetKey(*Type.Struct));
+            AddPaths(Paths, *Type.Struct, MComponentRegistry::GetKey(*Type.Struct), bVectors);
         }
     }
     return Paths;
 }
 
-void FEntityProperties::AddPaths(TArray<FString>& Paths, const FStructInfo& Struct, FStringView Prefix)
+void FEntityProperties::AddPaths(TArray<FString>& Paths, const FStructInfo& Struct, FStringView Prefix, bool bVectors)
 {
     for (const FPropertyInfo& Property : Struct.Properties)
     {
@@ -188,7 +188,11 @@ void FEntityProperties::AddPaths(TArray<FString>& Paths, const FStructInfo& Stru
         }
         if (Property.Type == EPropertyType::Struct)
         {
-            AddPaths(Paths, *Property.Struct, Path);
+            AddPaths(Paths, *Property.Struct, Path, bVectors);
+        }
+        if (bVectors && Numbers > 0)
+        {
+            Paths.Add(Path);
         }
         for (int32 Index = 0; Index < Numbers; ++Index)
         {

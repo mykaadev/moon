@@ -1,5 +1,8 @@
 #include "AnimationGraphEditor/Library/FAnimationGraphPane.h"
 #include "AnimationGraphEditor/MAnimationGraphPane.h"
+#include "Application/MApplication.h"
+#include "Components/Library/FEntityProperties.h"
+#include "EditorContext/MEditorContext.h"
 #include "EditorRegistries/MAssetEditors.h"
 #include "EditorRegistries/MEditorTools.h"
 #include "EditorRegistries/MGraphPanes.h"
@@ -8,6 +11,7 @@
 #include "MAnimationTool.h"
 #include "Modules/MModule.h"
 #include "Modules/MRegistries.h"
+#include "SetEditor/Library/FSetEditor.h"
 #include "SetEditor/MAnimationSetEditor.h"
 
 // The windows of animation assets, and Animators in the viewport
@@ -61,8 +65,13 @@ public: // Functions
         };
         AddOptions("AnimatorSequences", &FAnimationAssets::GetSequences);
         AddOptions("AnimationLayers", &FAnimationAssets::GetLayers);
+        AddOptions("AnimationSetClips", &FSetEditor::GetClips);
         AddOptions("AnimationGraphSequences", &FAnimationGraphPane::GetSequences);
         AddOptions("AnimationGraphLayers", &FAnimationGraphPane::GetLayers);
+        AddOptions("AnimationGraphFollows", [](MEditorContext& Editor, const FPropertyRowView&) -> TOptional<TArray<FString>>
+        {
+            return FEntityProperties::GetPaths(Editor.GetApplication().GetComponentTypes(), true);
+        });
         AddOptions("AnimationGraphResults", [](MEditorContext&, const FPropertyRowView& Row) { return FAnimationGraphPane::GetResults(Row); });
         AddOptions("AnimationGraphNumbers", [](MEditorContext&, const FPropertyRowView& Row) { return FAnimationGraphPane::GetValues(Row, EValueKind::Number); });
         AddOptions("AnimationGraphDirections", [](MEditorContext&, const FPropertyRowView& Row) { return FAnimationGraphPane::GetValues(Row, EValueKind::Direction); });

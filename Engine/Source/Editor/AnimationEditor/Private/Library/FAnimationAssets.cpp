@@ -47,6 +47,13 @@ FPlacedEntity FAnimationAssets::MakeCharacter(FStringView Name, const FAnimation
 {
     FPlacedEntity Character;
     Character.Name = FString(Name);
+    if (Set.Model.IsValid())
+    {
+        Character.AddComponent("StaticMesh");
+        Character.SetText("StaticMesh.Mesh", Set.Model.ToString());
+        Character.AddComponent("Animator");
+        return Character;
+    }
     Character.AddComponent("Sprite");
     Character.SetValue("Sprite.bSizeFromPiece", "true");
     Character.AddComponent("Animator");
@@ -81,6 +88,11 @@ void FAnimationAssets::DescribeGraph(MEditorContext& Editor, const FAssetEntry& 
 
 void FAnimationAssets::DescribeSet(MEditorContext& Editor, const FAnimationSet& Set, FAssetThumbnailView& View)
 {
+    if (Set.Model.IsValid())
+    {
+        View.PictureOf = Set.Model;
+        return;
+    }
     MAnimationSets& Sets = Editor.GetApplication().GetSubsystem<MAnimationSets>();
     FSpriteComponent Sprite;
     if (Set.Sequences.IsEmpty() || MAnimators::ShowLayer(FAnimatorComponent(), Set, Set.Sequences[0], "", 0, 0.0f, Sets, Sprite) == nullptr)

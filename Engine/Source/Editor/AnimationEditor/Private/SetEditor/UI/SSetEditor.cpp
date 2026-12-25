@@ -40,9 +40,16 @@ void SSetEditor::Draw(FSetEditorData& Data, MEditorContext& Editor, FVector2 Siz
     SUI::BeginGroup();
     const float Width = Size.X - List - Gap.X;
     const float Timeline = FMath::Min(SUI::Scaled(TimelineHeight), Size.Y * 0.35f);
-    const float Pictures = FMath::Min(SSetPictures::GetHeight(Data), Size.Y * 0.35f);
-    SSetPreview::Draw(Data, Editor, FVector2(Width, Size.Y - Timeline - Pictures - Gap.Y * 2.0f));
-    SSetPictures::Draw(Data, Editor, FVector2(Width, Pictures));
+    if (FSetEditor::IsModel(Data))
+    {
+        SSetPreview::Draw(Data, Editor, FVector2(Width, Size.Y - Timeline - Gap.Y));
+    }
+    else
+    {
+        const float Pictures = FMath::Min(SSetPictures::GetHeight(Data), Size.Y * 0.35f);
+        SSetPreview::Draw(Data, Editor, FVector2(Width, Size.Y - Timeline - Pictures - Gap.Y * 2.0f));
+        SSetPictures::Draw(Data, Editor, FVector2(Width, Pictures));
+    }
     DrawTimeline(Data, Editor, FVector2(Width, Timeline));
     SUI::EndGroup();
     SUI::EndGroup();

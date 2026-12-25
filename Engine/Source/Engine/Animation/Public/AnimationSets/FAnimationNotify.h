@@ -1,5 +1,6 @@
 #pragma once
 
+#include "AnimationSets/Data/EAnimationArt.h"
 #include "CoreMinimal.h"
 #include "Reflection/TAnyOf.h"
 #include "World/MEntity.h"
@@ -36,6 +37,9 @@ struct MSTRUCT(Kind, DisplayName("Notify")) FAnimationNotify
 
     /** What the timeline writes on it; empty for the name of its type */
     [[nodiscard]] virtual FString GetText() const { return FString(); }
+
+    /** The characters that it works on */
+    [[nodiscard]] virtual EAnimationArt GetArt() const { return EAnimationArt::Any; }
 
     /** What is wrong with its values, in words for a person; empty when all is well */
     [[nodiscard]] virtual FString FindProblem() const { return FString(); }

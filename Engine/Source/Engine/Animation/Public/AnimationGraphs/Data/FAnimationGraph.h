@@ -18,7 +18,7 @@ struct MSTRUCT(DisplayName("Value")) FAnimationValue final
     FString Start;
 
     /** The property that it follows, on the entity or on the nearest one above it that has it */
-    MPROPERTY(EditAnywhere, DisplayName("Follows"), Options("EntityProperties"),
+    MPROPERTY(EditAnywhere, DisplayName("Follows"), Options("AnimationGraphFollows"),
         Tooltip("The property that it follows, on the character or on what it is a part of. A number that follows a velocity is its length. Empty for a value that code sets"))
     FString From;
 

@@ -24,7 +24,8 @@ TArray<FCommandDesc> FAnimatorCommands::Make(MEditorContext& Editor)
         Desc.bBuiltIn = true;
         Desc.Run = [&Editor, Run](const MCommandArguments& Arguments) { return Run(Editor, Arguments); };
     };
-    Add("animation.show", "Show Animator", "Says what an Animator plays, the states and values of its graph, and why each arrow out of the state is not taken.", {}, &Show);
+    Add("animation.show", "Show Animator", "Says what an Animator plays, the states and values of its graph, and why each arrow out of the state is not taken.",
+        {FCommandInput::MakeOptional("plays", "text", "A sequence; the command fails when it plays another one")}, &Show);
     Add("animation.set", "Set Animator Value", "Gives a value of an Animator's graph a new value, or turns a trigger on with true.",
         {FCommandInput::MakeRequired("name", "text", "The name of the value, such as Speed"), FCommandInput::MakeRequired("value", "text", "A number, true or false, a text, or a direction such as 1, 0")}, &Set);
     Add("animation.go", "Go to Animation State", "Makes the graph of an Animator go to a state, whatever its arrows say.",
@@ -50,6 +51,10 @@ TResult<FCommandResult> FAnimatorCommands::Show(MEditorContext& Editor, const MC
     const TResult<MEntity> Entity = FindEntity(Editor, Arguments);
     ENGINE_RETURN_IF_ERROR(Entity);
     const FAnimatorNow Now = FAnimators::GetNow(*Entity);
+    if (const FString Wanted = Arguments.GetArgumentOr("plays", ""); !Wanted.IsEmpty() && Wanted != Now.Sequence)
+    {
+        return MakeError("'{}' plays {}, not {}.", Entity->GetName(), Now.Sequence.IsEmpty() ? FString("nothing") : Now.Sequence, Wanted);
+    }
     TArray<FString> Lines;
     Lines.Add(Now.Sequence.IsEmpty() ? FString("Plays nothing") : FString::Format("Plays {}, {:.2f} of {:.2f} s, direction {}", Now.Sequence, Now.Time, Now.Length, Now.Direction));
     if (const FAnimatorStateComponent* const State = Entity->FindComponent<FAnimatorStateComponent>())

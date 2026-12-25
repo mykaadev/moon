@@ -121,6 +121,7 @@ private: // Variables
     FVector WantedDirection;
 
     /** How fast it goes by itself, in centimeters per second */
+    MPROPERTY(VisibleAnywhere, Transient, Category("Now"), Units("cm/s"), Tooltip("How fast it goes by itself. An animation graph can follow it"))
     FVector Velocity;
 
     /** How fast the ground takes it along, in centimeters per second */
@@ -151,5 +152,6 @@ private: // Variables
     bool bRunning = false;
 
     /** True while it stands on something */
+    MPROPERTY(VisibleAnywhere, Transient, Category("Now"), Tooltip("True while it stands on something. An animation graph can follow it"))
     bool bOnGround = false;
 };

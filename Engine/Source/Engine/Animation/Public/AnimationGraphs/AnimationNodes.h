@@ -44,6 +44,7 @@ struct MSTRUCT(DisplayName("Set Direction"), Tooltip("Turns the character to whe
     MPROPERTY(EditAnywhere, Options("AnimationGraphDirections"), Tooltip("A direction of the graph. While it is 0, 0 the character looks where it did"))
     FString Direction;
 
+    [[nodiscard]] EAnimationArt GetArt() const override { return EAnimationArt::Pictures; }
     void Describe(FGraphNodeDesc& Out) const override;
     void AddValueNames(TArray<FString>& Out) const override;
     void Run(MAnimationRun& Run, FAnimationOutput& Out) const override;
@@ -155,6 +156,7 @@ public: // Functions
     /** A node with one layer to pick */
     FLayersNode();
 
+    [[nodiscard]] EAnimationArt GetArt() const override { return EAnimationArt::Pictures; }
     void Describe(FGraphNodeDesc& Out) const override;
     void Run(MAnimationRun& Run, FAnimationOutput& Out) const override;
 

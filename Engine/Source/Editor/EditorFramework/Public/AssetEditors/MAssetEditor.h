@@ -33,6 +33,9 @@ public: // Functions
     /** Draws the fields of what is chosen in the column beside the view */
     virtual void DrawFields(class SAssetFields& Fields) = 0;
 
+    /** Draws the pictures that the view shows, once a frame after the panels, such as a 3D preview; nothing by default */
+    virtual void Render([[maybe_unused]] class MRenderer& Renderer) {}
+
 protected:
     /** An editor without an asset yet */
     MAssetEditor() = default;

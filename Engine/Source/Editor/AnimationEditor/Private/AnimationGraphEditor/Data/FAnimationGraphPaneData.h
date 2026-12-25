@@ -5,6 +5,7 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "Pictures/UI/SCharacter.h"
+#include "Views/MPreviewScene.h"
 #include "World/MEntity.h"
 
 // The state of the panel beside an animation graph. Its library writes it, and its view reads it to draw
@@ -28,6 +29,9 @@ struct FAnimationGraphPaneData final
     /** The time of the last frame, and what of it no step took yet, in seconds */
     double ClockBefore = 0.0;
     float Rest = 0.0f;
+
+    /** The view of the model; null for a set of pictures */
+    TUniquePtr<MPreviewScene> Scene;
 
     /** The room that all sequences need, and the count of the sets when it was measured, which grows as files change */
     FCharacterRoom Room;

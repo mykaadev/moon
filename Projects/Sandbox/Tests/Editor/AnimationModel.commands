@@ -1,0 +1,75 @@
+# A model with clips: the set that is made of it, the window of the set, and a character that walks, runs, jumps and strikes by its graph
+asset.duplicate --asset=Meshes/NsCharacter --folder=Content/Trial
+animation.model --asset=Trial/NsCharacter
+script.wait --frames=60
+script.expect --asset=Trial/NsCharacterSet --holds=Clip = "Walk"
+# The strike does not end as it begins, so it plays once
+script.expect --asset=Trial/NsCharacterSet --holds=bLoop = false
+# A clip that nothing plays any more can be added again
+asset.set Trial/NsCharacterSet --path=Sequences[3].Clip --value=Idle
+script.wait --frames=20
+script.expect --asset=Trial/NsCharacterSet --holds=Clip = "Wave" --missing
+script.mouse --panel=Asset.Trial/NsCharacterSet --at=70,229
+script.wait --frames=10
+script.expect --asset=Trial/NsCharacterSet --holds=Name = "Wave 2"
+script.expect --asset=Trial/NsCharacterSet --holds=Clip = "Wave"
+edit.undo
+script.expect --asset=Trial/NsCharacterSet --holds=Clip = "Wave" --missing
+# With its bones, and turned with the mouse
+script.mouse --panel=Asset.Trial/NsCharacterSet --at=413,48
+script.mouse --panel=Asset.Trial/NsCharacterSet --at=800,300 --do=move
+script.wait --frames=2
+script.mouse --panel=Asset.Trial/NsCharacterSet --at=800,300 --do=down
+script.wait --frames=2
+script.mouse --panel=Asset.Trial/NsCharacterSet --at=900,320 --do=move
+script.wait --frames=2
+script.mouse --panel=Asset.Trial/NsCharacterSet --at=900,320 --do=up
+script.wait --frames=6
+# Its window shows a graph on the model too
+graph.check Characters/NsCharacterMoves
+asset.view Characters/NsCharacterMoves
+script.wait --frames=40
+# Dropped into a scene it is the model with an Animator
+scene.new --discard
+content.browse --asset=Trial/NsCharacterSet
+script.wait --frames=40
+script.mouse --panel=Assets.ContentBrowser --at=309,60 --do=move
+script.wait --frames=2
+script.mouse --panel=Assets.ContentBrowser --at=309,60 --do=down
+script.wait --frames=2
+script.mouse --panel=Assets.ContentBrowser --at=300,50 --do=move
+script.wait --frames=2
+script.mouse --panel=Scene.Viewport --at=700,350 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=700,350 --do=up
+script.wait --frames=10
+script.expect --entity=NsCharacterSet --path=Animator.Speed --value=1.0
+script.expect --entity=NsCharacterSet --path=StaticMesh.bVisible --value=true
+# The player's keys move it, and the graph follows
+scene.open --scene=Scenes/Animation/CharacterGraph --discard
+play.start
+script.expect --entity=Player --path=Character.bOnGround --value=true --within=3
+script.wait --seconds=0.3
+animation.show --entity=Player --plays=Idle
+script.key W --down
+script.wait --seconds=0.6
+animation.show --entity=Player --plays=Walk
+script.key Shift --down
+script.wait --seconds=0.6
+animation.show --entity=Player --plays=Run
+script.key Shift --up
+script.key W --up
+script.wait --seconds=0.8
+animation.show --entity=Player --plays=Idle
+script.key Space
+script.expect --entity=Player --path=Character.bOnGround --value=false --within=1
+script.wait --seconds=0.15
+animation.show --entity=Player --plays=Air
+script.expect --entity=Player --path=Character.bOnGround --value=true --within=3
+script.wait --seconds=0.3
+animation.set --entity=Player --name=Slash --value=true
+script.wait --seconds=0.2
+animation.show --entity=Player --plays=Slash
+script.wait --seconds=1
+animation.show --entity=Player --plays=Idle
+play.stop

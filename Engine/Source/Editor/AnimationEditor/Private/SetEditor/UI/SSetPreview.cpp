@@ -19,8 +19,25 @@ void SSetPreview::Draw(FSetEditorData& Data, MEditorContext& Editor, FVector2 Si
 {
     SUI::BeginRegion("SetEditor.Preview", Size, true);
     DrawBar(Data, Editor);
-    DrawPicture(Data, Editor);
+    if (Data.Scene.IsValid())
+    {
+        DrawModel(Data, Editor);
+    }
+    else
+    {
+        DrawPicture(Data, Editor);
+    }
     SUI::EndRegion();
+}
+
+void SSetPreview::DrawModel(FSetEditorData& Data, MEditorContext& Editor)
+{
+    const SUICanvas Canvas("SetEditor.Canvas", SUI::GetAvailableSize());
+    Data.Scene->Draw(Canvas);
+    if (const FAnimationSequence* const Shown = FSetEditor::FindShown(Data))
+    {
+        DrawWords(Canvas, Data, Editor, *Shown, 0.0f);
+    }
 }
 
 void SSetPreview::DrawPicture(FSetEditorData& Data, MEditorContext& Editor)
@@ -54,13 +71,21 @@ void SSetPreview::DrawPicture(FSetEditorData& Data, MEditorContext& Editor)
         (void)DrawBoxes(Canvas, Data, *Shown, Place, Picture != nullptr && Picture->bMirror);
     }
 
-    // Where it is, in words
+    DrawWords(Canvas, Data, Editor, *Shown, SUI::Scaled(RingRadius * 2.5f));
+}
+
+void SSetPreview::DrawWords(const SUICanvas& Canvas, const FSetEditorData& Data, MEditorContext& Editor, const FAnimationSequence& Sequence, float Rest)
+{
+    const FUIColors& Colors = SUI::GetStyle().Colors;
+    const float Edge = SUI::Scaled(8.0f);
     const float Length = FSetEditor::GetLength(Data, Editor);
+    const float Time = FMath::Min(Data.Time, Length);
     const int32 Frame = static_cast<int32>(FMath::Floor(FMath::Min(Data.Time, Length - 0.0001f) / FSetEditor::GetStep(Data, Editor) + 0.001f)) + 1;
-    Canvas.Text(FVector2(Edge, Edge), FString::Format("{}  \xC2\xB7  frame {}  \xC2\xB7  {:.2f} of {:.2f} s", Shown->Name, Frame, FMath::Min(Data.Time, Length), Length), Colors.TextMuted);
-    if (const FString Problem = FSetEditor::FindProblem(Data, Editor, *Shown); !Problem.IsEmpty())
+    const FString Place = FSetEditor::IsModel(Data) ? FString() : FString::Format("frame {}  \xC2\xB7  ", Frame);
+    Canvas.Text(FVector2(Edge, Edge), FString::Format("{}  \xC2\xB7  {}{:.2f} of {:.2f} s", Sequence.Name, Place, Time, Length), Colors.TextMuted);
+    if (const FString Problem = FSetEditor::FindProblem(Data, Editor, Sequence); !Problem.IsEmpty())
     {
-        (void)Canvas.TextWrapped(FVector2(Edge, Edge + SUI::GetLineHeight(EUIFont::Text) * 1.3f), Canvas.GetSize().X - Edge * 2.0f - SUI::Scaled(RingRadius * 2.5f), Problem, Colors.Warning);
+        (void)Canvas.TextWrapped(FVector2(Edge, Edge + SUI::GetLineHeight(EUIFont::Text) * 1.3f), Canvas.GetSize().X - Edge * 2.0f - Rest, Problem, Colors.Warning);
     }
 }
 
@@ -84,6 +109,12 @@ void SSetPreview::DrawBar(FSetEditorData& Data, MEditorContext& Editor)
     SUI::SameLine();
     (void)SUI::Segmented("SetEditor.Speed", SpeedNames, Data.Speed);
     SUI::SameLine();
+    if (FSetEditor::IsModel(Data))
+    {
+        (void)SUI::Checkbox("Bones", Data.bBones);
+        SUI::Tooltip("Shows lines between the bones of the model");
+        return;
+    }
     (void)SUI::Checkbox("Boxes", Data.bBoxes);
     SUI::Tooltip("Shows the boxes of the sequence. Those that are not there at this time are faint");
 }

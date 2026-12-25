@@ -44,11 +44,12 @@ private: // Types
     /** A clip that was made ready for a mesh */
     struct FMadeClip final
     {
-        /** The sequence that plays it, and the mesh, which the clip keeps */
-        const FAnimationSequence* Sequence = nullptr;
-        const FMeshData* Mesh = nullptr;
+        /** The clip as its model has it, with the model, and the mesh that it is ready for */
+        const FMeshClip* Source = nullptr;
+        TSharedPtr<const FMeshData> Model;
+        TSharedPtr<const FMeshData> Mesh;
 
-        /** The clip; null for a sequence without one */
+        /** The clip */
         TSharedPtr<const FSequenceClip> Clip;
     };
 

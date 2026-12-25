@@ -1,0 +1,58 @@
+# The pictures of the guide Engine/Docs/Toolkit/AnimatedModels.md. Run it from the folder of Sandbox:
+# Binaries/Development/SandboxEditor -Offscreen -RunFile=Toolkit/AnimatedModels.commands
+asset.duplicate --asset=Meshes/NsCharacter --folder=Content/Trial
+scene.open --scene=Scenes/Animation/CharacterGraph
+content.browse --asset=Trial/NsCharacter
+script.wait --frames=60
+script.mouse --panel=Assets.ContentBrowser --at=223,60 --do=move
+script.wait --frames=4
+script.mouse --panel=Assets.ContentBrowser --at=223,60 --do=right
+script.wait --seconds=6
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimatedModels-Make.png --panel=window --area=184,730,300,348
+script.key Escape
+animation.model --asset=Trial/NsCharacter
+asset.view Trial/NsCharacterSet --part=Walk
+script.wait --frames=60
+script.wait --seconds=1
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimatedModels-Set.png --panel=window --area=0,30,1920,722
+asset.view Trial/NsCharacterSet --part=Run
+script.wait --frames=20
+script.mouse --panel=Asset.Trial/NsCharacterSet --at=413,48
+script.key Space
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/NsCharacterSet --at=800,300 --do=move
+script.wait --frames=2
+script.mouse --panel=Asset.Trial/NsCharacterSet --at=800,300 --do=down
+script.wait --frames=2
+script.mouse --panel=Asset.Trial/NsCharacterSet --at=640,310 --do=move
+script.wait --frames=2
+script.mouse --panel=Asset.Trial/NsCharacterSet --at=640,310 --do=up
+script.mouse --panel=Asset.Trial/NsCharacterSet --at=880,320 --do=move --wheel=2
+script.wait --frames=10
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimatedModels-Bones.png --panel=window --area=560,92,700,500
+# The graph
+asset.view Characters/NsCharacterMoves
+script.wait --frames=40
+script.mouse --panel=Asset.Characters/NsCharacterMoves --at=617,360 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Characters/NsCharacterMoves --at=617,360 --do=double
+script.wait --frames=30
+script.mouse --panel=Asset.Characters/NsCharacterMoves --at=150,369 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Characters/NsCharacterMoves --at=150,369 --do=double
+script.wait --frames=4
+script.type 300
+script.key Return
+script.wait --seconds=1
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimatedModels-Graph.png --panel=window --area=0,30,1920,722
+# A sword in the hand
+scene.open --scene=Scenes/Animation/CharacterGraph
+entity.select Guard
+view.focus
+script.wait --seconds=6
+entity.select Guard's Sword
+script.wait --frames=20
+script.mouse --panel=Scene.Details --at=200,64
+script.type bone
+script.wait --frames=10
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimatedModels-Hand.png --panel=window --area=0,30,1920,722

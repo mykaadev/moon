@@ -25,8 +25,8 @@ private: // Functions
     /** Draws the field of the value at Place, and changes it */
     void DrawValue(const struct FNamedValue& Value, int32 Place);
 
-    /** Draws a pad on which the mouse turns Way */
-    [[nodiscard]] static bool DrawPad(FVector2& Way);
+    /** Draws a pad on which the mouse turns Way. For a model, up on the pad is ahead of it: its X is forward and its Y right */
+    [[nodiscard]] bool DrawPad(FVector2& Way) const;
 
     /** Draws the slots under the values, each with a button to play a sequence over it */
     void DrawSlots(const FAnimationGraphStateComponent& State, const FAnimationSet& Set);

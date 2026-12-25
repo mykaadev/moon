@@ -65,3 +65,11 @@ void MGraphAssetEditor::DrawFields(SAssetFields& Fields)
         Data.Shown = Data.View.Chosen.IsEmpty() ? FString() : Data.View.Chosen.Last();
     }
 }
+
+void MGraphAssetEditor::Render(MRenderer& Renderer)
+{
+    for (const FGraphEditorPane& Each : Data.Panes)
+    {
+        Each.Pane->Render(Renderer);
+    }
+}

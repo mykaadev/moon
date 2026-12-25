@@ -1,0 +1,35 @@
+[Object]
+Id = "ce38079c-cff4-5950-83bd-1b8de2a9ac32"
+Name = "Player"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+Local.Rotation = [0.0, 0.0, 1.0000000, 0.0000000]
+
+[Components.StaticMesh]
+Mesh = "b52c092e-d4d9-5fd1-8e99-ee52baacc74c"
+
+[Components.Animator]
+Graph = "5e4c2293-ecd1-51f5-9353-9b5a5cc05970"
+
+[Components.Body3D]
+Type = "Kinematic"
+GravityScale = 1.6
+
+[Components.Collider3D]
+Shape = "Capsule"
+Radius = 26.0
+Height = 130.0
+Offset = [0.0, 0.0, 65.0]
+
+[Components.Character]
+WalkSpeed = 130.0
+RunSpeed = 330.0
+Acceleration = 1600.0
+JumpHeight = 75.0
+StepHeight = 32.0
+
+[Components.PlayerControl]
+
+[Components.Slasher]

@@ -7,8 +7,8 @@ prefab.edit --prefab=Prefabs/Editor/Marker
 script.expect --document=Marker
 panel.show --panel=Scene.Scenes --dock=Bottom
 script.wait --frames=10
-# The fifth row
-script.mouse --panel=Scene.Scenes --at=120,150
+# The sixth row
+script.mouse --panel=Scene.Scenes --at=120,174
 script.wait --frames=6
 script.expect --document=CloudsDay
 script.expect --entity=Block --path=Transform.Local.Location --value=[10.0, 20.0, 30.0]

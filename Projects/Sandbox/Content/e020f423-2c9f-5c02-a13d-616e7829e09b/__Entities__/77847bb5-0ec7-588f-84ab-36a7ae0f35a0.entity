@@ -1,0 +1,14 @@
+[Object]
+Id = "77847bb5-0ec7-588f-84ab-36a7ae0f35a0"
+Name = "Guard's Sword"
+Format = 1
+Parent = "811cf3e2-0301-5cda-a772-a8564d8330df"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+
+[Components.StaticMesh]
+Mesh = "3ca223b3-470a-524d-9f90-0a8ad721bf47"
+
+[Components.BoneAttachment]
+Bone = "Grip"

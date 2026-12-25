@@ -3,10 +3,11 @@
 | Folder | Content |
 | --- | --- |
 | `Scenes/<Feature>/<Scene>` | The scenes. The scene menu and `-Open=Feature/Scene` find them by this layout |
-| `Meshes` | The models. `NsCharacter` has bones and the clips `Idle`, `Walk`, `Run` and `Wave` |
+| `Meshes` | The models. `NsCharacter` has bones and the clips `Idle`, `Walk`, `Run`, `Wave`, `Slash` and `Air` |
 | `Materials` | Bricks and their images, glass, and the water of the pool |
 | `Sprites` | `Hero`, and its animation `Hero_Run` |
 | `Characters` | The animation sets `Scout` and `ScoutAxe`, their sheets and their flipbooks, and the animation graph `ScoutMoves` |
+| `Characters` | And for the model `NsCharacter`: the animation set `NsCharacterSet` and the animation graph `NsCharacterMoves` |
 | `Characters/Parts` | The same character with its arms on a layer of their own: the set `ScoutParts` and the graph `ScoutPartsMoves` |
 | `Items` | Small data assets |
 | `UI` | A status screen and its style |

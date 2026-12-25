@@ -88,7 +88,7 @@ FDetailsComponentsView FDetailsSteps::BuildComponents(FDetailsData& Data, MEdito
             Block.EnabledTooltip =
                 FString(Block.bEnabled ? FStringView("On: it runs while its entity is active. Switch it off to stop it")
                                        : FStringView("Off: it does not run. Switch it on to run it"));
-            Block.Context.HiddenProperty = "bEnabled";
+            Block.Context.HiddenProperties = {"bEnabled"};
         }
         if (!Search.IsEmpty() && !FProperties::HasShown(*Type.Struct, Part.Object, Block.Context))
         {

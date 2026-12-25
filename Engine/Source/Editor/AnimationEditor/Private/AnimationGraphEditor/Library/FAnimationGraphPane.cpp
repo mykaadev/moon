@@ -9,9 +9,12 @@
 #include "Animators/Data/FNotifyCall.h"
 #include "Animators/Library/FAnimatorPlays.h"
 #include "Application/MApplication.h"
+#include "Clips/Components/ClipComponents.h"
+#include "Components/Data/Components.h"
 #include "EditorContext/MEditorContext.h"
 #include "Graphs/Library/FGraphLevels.h"
 #include "Graphs/MGraph.h"
+#include "Poses/Library/FPoseSteps.h"
 #include "Properties/PropertiesTypes.h"
 #include "World/MWorld.h"
 
@@ -58,7 +61,7 @@ void FAnimationGraphPane::Update(FAnimationGraphPaneData& Data, MEditorContext& 
     }
     MAnimationSets& Sets = Editor.GetApplication().GetSubsystem<MAnimationSets>();
     const FAnimationSet* const Set = FindSet(Data, Editor);
-    if (Set != nullptr && (!Data.bMeasured || Data.MeasuredAt != Sets.GetForgetCount()))
+    if (Set != nullptr && !Set->Model.IsValid() && (!Data.bMeasured || Data.MeasuredAt != Sets.GetForgetCount()))
     {
         Data.Room = FCharacterRoom();
         for (const FAnimationSequence& Sequence : Set->Sequences)
@@ -72,12 +75,54 @@ void FAnimationGraphPane::Update(FAnimationGraphPaneData& Data, MEditorContext& 
     const double Clock = Editor.GetApplication().GetRunSeconds();
     Data.Rest += FMath::Min(static_cast<float>(Clock - Data.ClockBefore), MostSeconds);
     Data.ClockBefore = Clock;
-    const bool bMoves = Set != nullptr && Data.bPlaying && !Data.Live.IsValid() && Data.Preview.Program.IsValid();
+    const bool bReady = Set != nullptr && Data.Preview.Program.IsValid() && TakeModel(Data, *Set, Sets);
+    const bool bMoves = bReady && Data.bPlaying && !Data.Live.IsValid();
     for (; bMoves && Data.Rest >= StepSeconds; Data.Rest -= StepSeconds)
     {
         Step(Data, *Set, Sets, StepSeconds);
     }
     Data.Rest = bMoves ? Data.Rest : 0.0f;
+    PoseModel(Data, Editor, Set);
+}
+
+bool FAnimationGraphPane::TakeModel(FAnimationGraphPaneData& Data, const FAnimationSet& Set, MAnimationSets& Sets)
+{
+    const TSharedPtr<const FMeshData> Mesh = Set.Model.IsValid() && Sets.IsReady(Set) ? Sets.FindModel(Set.Model) : nullptr;
+    if (Data.Preview.Mesh != Mesh)
+    {
+        // The poses of another model do not fit this one
+        FAnimationGraphStates::ForgetPoses(Data.Preview);
+        Data.Preview.Mesh = Mesh;
+    }
+    return !Set.Model.IsValid() || Mesh.IsValid();
+}
+
+void FAnimationGraphPane::PoseModel(FAnimationGraphPaneData& Data, MEditorContext& Editor, const FAnimationSet* Set)
+{
+    if (Set == nullptr || !Set->Model.IsValid())
+    {
+        Data.Scene.Reset();
+        return;
+    }
+    if (!Data.Scene.IsValid())
+    {
+        Data.Scene = MakeUnique<MPreviewScene>(Editor.GetApplication());
+    }
+
+    // The character of the game with what it wears, or else the model of the set
+    if (const FStaticMeshComponent* const Model = Data.Live.IsValid() ? Data.Live.FindComponent<FStaticMeshComponent>() : nullptr)
+    {
+        const FPoseComponent* const Pose = Data.Live.FindComponent<FPoseComponent>();
+        Data.Scene->ShowMesh(Model->Mesh, Model->Material);
+        Data.Scene->SetPose(Pose != nullptr ? Pose->Pose : nullptr);
+        return;
+    }
+    const FAnimationGraphStateComponent& State = Data.Preview;
+    Data.Scene->ShowMesh(Set->Model);
+    if (State.Mesh.IsValid() && State.Steps.IsValidIndex(State.Shown.Pose))
+    {
+        Data.Scene->SetPose(FPoseSteps::MakePose(State.Steps, State.Shown.Pose, State.Mesh));
+    }
 }
 
 void FAnimationGraphPane::Step(FAnimationGraphPaneData& Data, const FAnimationSet& Set, MAnimationSets& Sets, float Seconds)
@@ -273,6 +318,15 @@ void FAnimationGraphPane::Check(MEditorContext& Editor, const MGraph& Graph, TAr
     };
     for (const FAnimationGraphNode& Node : Animation.Nodes)
     {
+        const EAnimationArt Art = Node.Value.IsSet() ? Node.Value.Get()->GetArt() : EAnimationArt::Any;
+        if (Art == EAnimationArt::Pictures && Set->Model.IsValid())
+        {
+            Out.Add(FGraphProblem(Node.Id, "It works only on characters made of pictures, and the animation set has a model"));
+        }
+        if (Art == EAnimationArt::Models && !Set->Model.IsValid())
+        {
+            Out.Add(FGraphProblem(Node.Id, "It works only on characters with a model, and the animation set has pictures"));
+        }
         if (const FPlayNode* const Play = Node.Value.Find<FPlayNode>())
         {
             CheckName(Node.Id, Play->Sequence);

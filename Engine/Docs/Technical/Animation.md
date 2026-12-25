@@ -4,7 +4,7 @@ An **animation set** holds all that a character can play, by name: Idle, Walk, A
 
 For one animation that repeats, such as a torch, a [flipbook](Rendering.md#play-an-animation) is enough, or a [clip](Rendering3D.md#play-the-clip-of-a-model) for a model.
 
-To make a set, refer to [Animation Sets](../Toolkit/AnimationSets.md). To decide without code what plays, refer to [Animation Graphs](../Toolkit/AnimationGraphs.md). This page shows how code plays both.
+To make a set, refer to [Animation Sets](../Toolkit/AnimationSets.md). For a 3D character, refer to [Animated Models](../Toolkit/AnimatedModels.md). To decide without code what plays, refer to [Animation Graphs](../Toolkit/AnimationGraphs.md). This page shows how code plays both.
 
 ## Play a sequence
 

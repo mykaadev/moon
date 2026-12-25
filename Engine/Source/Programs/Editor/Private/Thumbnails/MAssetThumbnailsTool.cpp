@@ -15,7 +15,8 @@
 #include "Rendering/MTexture.h"
 #include "Rendering/MWorldRenderer.h"
 #include "ViewportPanel/Library/FViewportScene.h"
-#include "ViewportPanel/MEditorViewCamera.h"
+#include "Views/Library/FEditorViews.h"
+#include "Views/MEditorViewCamera.h"
 #include "World/MWorld.h"
 
 MAssetThumbnailsTool::MAssetThumbnailsTool(MEditor& InEditor)
@@ -158,12 +159,12 @@ void MAssetThumbnailsTool::Draw(MRenderer& Renderer, FDrawnAsset& Asset, MWorld&
     const FVector TowardSun = Look.RotateVector(FVector::Forward()) * -0.45f + Look.RotateVector(FVector::Right()) * -0.6f
         + FVector::Up() * 0.95f;
     const FRenderViewDesc& Mode = MRenderViews::Lit;
-    FRenderFrame Frame = FViewportScene::MakeFrame(World, View, Size, Mode);
+    FRenderFrame Frame = FEditorViews::MakeFrame(World, View, Size, Mode);
     Frame.Scene.Exposure.bAutomatic = false;
     const bool bSky = Frame.Scene.Sky.IsSet();
     if (bSky)
     {
-        FViewportScene::SetDefaultLight(Frame.Scene);
+        FEditorViews::SetDefaultLight(Frame.Scene);
     }
     bool bOwnSun = false;
     World.Each<FDirectionalLightComponent>([&bOwnSun](MEntity, const FDirectionalLightComponent&) { bOwnSun = true; });

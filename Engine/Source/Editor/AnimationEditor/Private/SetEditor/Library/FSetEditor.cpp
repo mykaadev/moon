@@ -6,18 +6,28 @@
 #include "Animators/Components/AnimatorComponents.h"
 #include "Animators/MAnimators.h"
 #include "Application/MApplication.h"
+#include "Assets/FAssetsAssetTypes.h"
+#include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Commands/MCommandArguments.h"
 #include "Components/Data/Components.h"
 #include "DataFiles/Library/FDataFiles.h"
 #include "EditorContext/MEditorContext.h"
 #include "Menus/Library/FMenus.h"
+#include "Meshes/Library/FMeshPoses.h"
+#include "Models/Library/FModelSets.h"
+#include "Poses/Data/FSequenceClip.h"
+#include "Poses/Library/FPoseSteps.h"
+#include "Properties/PropertiesTypes.h"
 #include "Reflection/Library/FReflection.h"
 #include "Transactions/Library/FFileEdits.h"
 #include "World/FWorldAssetTypes.h"
 
 // The type of the files, as the module Animation registers it
 static constexpr FName SetType = FName("AnimationSet");
+
+// How long a step of the arrow keys is for a clip, which has no frames of its own, in seconds
+static constexpr float ClipStep = 1.0f / 30.0f;
 
 // The speeds of the buttons
 static constexpr float Speeds[] = {0.25f, 1.0f, 2.0f};
@@ -82,6 +92,12 @@ void FSetEditor::Update(FSetEditorData& Data, MEditorContext& Editor)
     const double Clock = Editor.GetApplication().GetRunSeconds();
     const float Passed = FMath::Min(static_cast<float>(Clock - Data.ClockBefore), 0.1f);
     Data.ClockBefore = Clock;
+    PlayOn(Data, Editor, Passed);
+    PoseModel(Data, Editor);
+}
+
+void FSetEditor::PlayOn(FSetEditorData& Data, MEditorContext& Editor, float Passed)
+{
     const FAnimationSequence* const Shown = FindShown(Data);
     if (!Data.bPlaying || Shown == nullptr)
     {
@@ -98,6 +114,113 @@ void FSetEditor::Update(FSetEditorData& Data, MEditorContext& Editor)
         // It waits a moment on its last frame, and then shows itself again
         Data.Time = Data.Time > Length + 0.6f ? 0.0f : Data.Time;
     }
+}
+
+void FSetEditor::PoseModel(FSetEditorData& Data, MEditorContext& Editor)
+{
+    if (!IsModel(Data))
+    {
+        Data.Scene.Reset();
+        return;
+    }
+    if (!Data.Scene.IsValid())
+    {
+        Data.Scene = MakeUnique<MPreviewScene>(Editor.GetApplication());
+    }
+    Data.Scene->ShowMesh(Data.Merged.Model);
+    Data.Scene->ShowBones(Data.bBones);
+    MAnimationSets& Sets = GetSets(Editor);
+    const FAnimationSequence* const Shown = FindShown(Data);
+    const TSharedPtr<const FMeshData> Mesh = Sets.FindModel(Data.Merged.Model);
+    const TSharedPtr<const FSequenceClip> Clip = Mesh.IsValid() && Shown != nullptr ? Sets.FindClip(Data.Merged, *Shown, Mesh) : nullptr;
+    if (!Clip.IsValid())
+    {
+        Data.Scene->SetPose(nullptr);
+        return;
+    }
+    TArray<FPoseStep> Steps;
+    FPoseStep& Step = Steps.Emplace();
+    Step.Clip = Clip;
+    Step.Time = FMath::Min(Data.Time, Clip->Clip.Length);
+    Data.Scene->SetPose(FPoseSteps::MakePose(Steps, 0, Mesh));
+}
+
+TArray<FString> FSetEditor::FindFreeClips(const FSetEditorData& Data, MEditorContext& Editor)
+{
+    const TSharedPtr<const FMeshData> Mesh = GetSets(Editor).FindModel(Data.Merged.Model);
+    return Mesh.IsValid() ? FModelSets::FindFreeClips(Data.Merged, *Mesh, Data.Merged.Model) : TArray<FString>();
+}
+
+void FSetEditor::AddFreeClips(FSetEditorData& Data, MEditorContext& Editor)
+{
+    (void)AddModel(Data, Editor, Data.Merged.Model);
+}
+
+bool FSetEditor::AddModel(FSetEditorData& Data, MEditorContext& Editor, FAssetId Id)
+{
+    const TResult<TSharedPtr<const FMeshData>> Mesh = Editor.GetApplication().GetSubsystem<MAssetLoader>().LoadMeshData(Id);
+    if (Mesh.IsError() || (*Mesh)->Clips.IsEmpty())
+    {
+        return false;
+    }
+    FAnimationSet Merged = Data.Merged;
+    if (!Merged.Model.IsValid())
+    {
+        Data.Set.Model = Id;
+        Merged.Model = Id;
+    }
+    const int32 First = Data.Set.Sequences.Num();
+    if (FModelSets::AddClips(Data.Set, Merged, **Mesh, Id) > 0)
+    {
+        FSetChoice Choice;
+        Choice.Sequence = Data.Set.Sequences[First].Name;
+        Data.Next = MoveTemp(Choice);
+    }
+    MarkChanged(Data);
+    return true;
+}
+
+TOptional<TArray<FString>> FSetEditor::GetClips(MEditorContext& Editor, const FPropertyRowView& Row)
+{
+    const bool bSequence = Row.Object != nullptr && Row.Struct == &FReflection::GetStruct<FAnimationSequence>();
+    const bool bSet = Row.Whole != nullptr && Row.WholeStruct == &FReflection::GetStruct<FAnimationSet>();
+    const FAssetId Own = bSequence ? static_cast<const FAnimationSequence*>(Row.Object)->Model : FAssetId();
+    const TSharedPtr<const FMeshData> Mesh = GetSets(Editor).FindModel(Own.IsValid() || !bSet ? Own : static_cast<const FAnimationSet*>(Row.Whole)->Model);
+    if (!Mesh.IsValid())
+    {
+        return {};
+    }
+    TArray<FString> Names;
+    for (const FMeshClip& Clip : Mesh->Clips)
+    {
+        Names.Add(Clip.Name);
+    }
+    return Names;
+}
+
+FString FSetEditor::FindClipProblem(const FSetEditorData& Data, MEditorContext& Editor, const FAnimationSequence& Sequence)
+{
+    MAnimationSets& Sets = GetSets(Editor);
+    const TSharedPtr<const FMeshData> Mesh = Sets.FindModel(Data.Merged.Model);
+    if (!Mesh.IsValid() || !Sets.IsReady(Data.Merged))
+    {
+        const bool bReads = Editor.GetApplication().GetSubsystem<MAssetLoader>().IsLoading(Mesh.IsValid() ? Sequence.Model : Data.Merged.Model);
+        return bReads || Mesh.IsValid() ? FString() : FString("The model of the set cannot be read.");
+    }
+    if (Mesh->Bones.IsEmpty())
+    {
+        return FString("The model has no bones, so clips cannot bend it.");
+    }
+    if (Sequence.Clip.IsEmpty())
+    {
+        return FString("It has no clip yet. Choose one at the right.");
+    }
+    const TSharedPtr<const FSequenceClip> Clip = Sets.FindClip(Data.Merged, Sequence, Mesh);
+    if (!Clip.IsValid())
+    {
+        return FString::Format("The model has no clip called {}.", Sequence.Clip);
+    }
+    return Clip->Clip.Tracks.IsEmpty() ? FString("The clip moves no bone of the model. The bones of both need the same names.") : FString();
 }
 
 TArray<FSetRow> FSetEditor::GetRows(const FSetEditorData& Data, MEditorContext& Editor)
@@ -148,12 +271,17 @@ FString FSetEditor::FindProblem(const FSetEditorData& Data, MEditorContext& Edit
     {
         return FString("Another sequence has the same name. Only the first one plays.");
     }
-    if (Sequence.Pictures.IsEmpty())
+    const bool bModel = IsModel(Data);
+    if (const FString Problem = bModel ? FindClipProblem(Data, Editor, Sequence) : FString(); !Problem.IsEmpty())
+    {
+        return Problem;
+    }
+    if (!bModel && Sequence.Pictures.IsEmpty())
     {
         return FString("It has no picture yet. Drop a flipbook on a cell below the preview.");
     }
     const TArray<FString> Layers = FAnimationSets::GetLayerKeys(Data.Merged);
-    for (const FSequencePicture& Picture : Sequence.Pictures)
+    for (const FSequencePicture& Picture : bModel ? TArray<FSequencePicture>() : Sequence.Pictures)
     {
         if (!Layers.Contains(Picture.Layer))
         {
@@ -166,7 +294,10 @@ FString FSetEditor::FindProblem(const FSetEditorData& Data, MEditorContext& Edit
     }
     for (const FSequenceNotify& Notify : Sequence.Notifies)
     {
-        const FString Problem = Notify.Value.IsSet() ? Notify.Value.Get()->FindProblem() : FString("A notify does nothing yet. Choose its type.");
+        const FAnimationNotify* const Value = Notify.Value.Get();
+        const FString Problem = Value == nullptr                                 ? FString("A notify does nothing yet. Choose its type.")
+            : bModel && Value->GetArt() == EAnimationArt::Pictures ? FString("A notify is for pictures only, and the set has a model.")
+                                                                   : Value->FindProblem();
         if (!Problem.IsEmpty())
         {
             return Problem;
@@ -256,6 +387,10 @@ bool FSetEditor::AddDropped(FSetEditorData& Data, MEditorContext& Editor, FStrin
     const TOptional<FAssetId> Id = FAssetId::Parse(Payload);
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
     const FAssetEntry* const Entry = Id.IsSet() ? Registry.FindAsset(Id.GetValue()) : nullptr;
+    if (Entry != nullptr && Entry->Type == FAssetsAssetTypes::Mesh)
+    {
+        return AddModel(Data, Editor, Entry->Id);
+    }
     if (Entry == nullptr || Entry->Type != FWorldAssetTypes::Flipbook)
     {
         return false;
@@ -497,6 +632,12 @@ TArray<FMenuItem> FSetEditor::BuildNotifyMenu(const FSetEditorData& Data)
     Items.Add(FMenus::Section(FString::Format("Add at {:.2f} s", Data.MenuSpot.Time)));
     for (const FKindEntry& Entry : FReflection::GetKind<FAnimationNotify>().GetEntries())
     {
+        TAnyOf<FAnimationNotify> Sample;
+        Sample.SetType(*Entry.Type);
+        if (IsModel(Data) && Sample.Get()->GetArt() == EAnimationArt::Pictures)
+        {
+            continue;
+        }
         Items.Add(FMenus::Action(Entry.Type->Struct->DisplayName, ESetAction::AddNotify, false, true, Entry.Name, Entry.Type->Struct->Tooltip));
     }
     return Items;
@@ -607,6 +748,10 @@ float FSetEditor::GetLength(const FSetEditorData& Data, MEditorContext& Editor)
 
 float FSetEditor::GetStep(const FSetEditorData& Data, MEditorContext& Editor)
 {
+    if (IsModel(Data))
+    {
+        return ClipStep;
+    }
     const FAnimationSequence* const Shown = FindShown(Data);
     for (int32 Index = 0; Shown != nullptr && Index < Shown->Pictures.Num(); ++Index)
     {

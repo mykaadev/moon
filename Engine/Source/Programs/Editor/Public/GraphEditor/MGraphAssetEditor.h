@@ -23,6 +23,8 @@ public: // Functions
 
     void DrawFields(class SAssetFields& Fields) override;
 
+    void Render(class MRenderer& Renderer) override;
+
 private: // Variables
     /** The editor */
     class MEditor& Editor;

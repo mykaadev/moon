@@ -78,6 +78,11 @@ FAssetThumbnailView FAssetThumbnails::Describe(MEditor& Editor, const FAssetEntr
     else if (const FAssetEditorDesc* const Desc = Editor.GetApplication().GetRegistries().GetRegistry<MAssetEditors>().FindDesc(Entry.Type); Desc != nullptr && Desc->Describe.IsSet())
     {
         Desc->Describe(Editor, Entry, View);
+        const FAssetEntry* const Other = View.PictureOf.IsValid() ? Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(View.PictureOf) : nullptr;
+        if (Other != nullptr && Other->Type == FAssetsAssetTypes::Mesh)
+        {
+            ShowDrawn(Editor, *Other, false, View);
+        }
     }
     return View;
 }

@@ -87,16 +87,15 @@ const FMeshClip* MAnimationSets::FindSource(const FAnimationSet& Set, const FAni
 
 TSharedPtr<const FSequenceClip> MAnimationSets::FindClip(const FAnimationSet& Set, const FAnimationSequence& Sequence, const TSharedPtr<const FMeshData>& Mesh)
 {
-    const FMadeClip* const Found = Clips.FindByPredicate([&Sequence, &Mesh](const FMadeClip& Each) { return Each.Sequence == &Sequence && Each.Mesh == Mesh.Get(); });
-    if (Found != nullptr)
-    {
-        return Found->Clip;
-    }
     TSharedPtr<const FMeshData> Model;
     const FMeshClip* const Source = FindSource(Set, Sequence, Model);
     if (Source == nullptr)
     {
         return nullptr;
+    }
+    if (const FMadeClip* const Found = Clips.FindByPredicate([Source, &Mesh](const FMadeClip& Each) { return Each.Source == Source && Each.Mesh == Mesh; }))
+    {
+        return Found->Clip;
     }
 
     // Nodes of another model are found by their names. What the mesh does not have stays out
@@ -114,8 +113,9 @@ TSharedPtr<const FSequenceClip> MAnimationSets::FindClip(const FAnimationSet& Se
         }
     }
     FMadeClip& Added = Clips.Emplace();
-    Added.Sequence = &Sequence;
-    Added.Mesh = Mesh.Get();
+    Added.Source = Source;
+    Added.Model = Model;
+    Added.Mesh = Mesh;
     Added.Clip = Made;
     return Made;
 }

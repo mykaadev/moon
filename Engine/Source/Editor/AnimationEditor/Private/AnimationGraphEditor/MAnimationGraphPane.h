@@ -17,6 +17,8 @@ public: // Functions
 
     void Draw(FVector2 Size) override;
 
+    void Render(class MRenderer& Renderer) override;
+
     [[nodiscard]] FStringView GetDropType() const override { return SequenceDrag; }
 
     [[nodiscard]] TResult<FString> Drop(const MGraph& Graph, FStringView Payload, FStringView Level) override;

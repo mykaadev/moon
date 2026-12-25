@@ -19,6 +19,7 @@
 #include "ViewportPanel/Library/FViewportMenus.h"
 #include "ViewportPanel/Library/FViewportScene.h"
 #include "ViewportPanel/UI/SViewportPanel.h"
+#include "Views/Library/FEditorViews.h"
 #include "World/FScenePlane.h"
 
 // A badge's width, and a dot's side unselected and selected, in unscaled pixels
@@ -142,7 +143,7 @@ void SViewportPanel::RenderScene(MRenderer& Renderer, const FRenderViewDesc& Mod
     MWorld& World = Editor.GetShownWorld();
     const MDebugDraw* const Debug = Editor.GetDebugDraw();
     const FViewportPane& Pane = Data.GetPane();
-    FRenderFrame Frame = FViewportScene::MakeFrame(World, Pane.View, Pane.PictureSize, Mode);
+    FRenderFrame Frame = FEditorViews::MakeFrame(World, Pane.View, Pane.PictureSize, Mode);
     FRenderViews::FreezeCulling(Debug, World, Pane.PictureSize, Frame.Scene, Frozen);
 
     // Lights of entities hidden in the editor give no light, as their meshes draw nothing

@@ -8,8 +8,8 @@
 #include "UI/Data/FUIStyle.h"
 #include "UI/UITypes.h"
 #include "ViewportPanel/Data/FViewportPane.h"
-#include "ViewportPanel/MEditorViewCamera.h"
 #include "ViewportPanel/ViewportPanelTypes.h"
+#include "Views/MEditorViewCamera.h"
 #include "World/MWorld.h"
 
 // The viewport's state: the one source of truth for the tool

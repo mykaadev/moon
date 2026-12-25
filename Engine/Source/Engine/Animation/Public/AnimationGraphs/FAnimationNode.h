@@ -1,6 +1,7 @@
 #pragma once
 
 #include "AnimationGraphs/Data/FAnimationOutput.h"
+#include "AnimationSets/Data/EAnimationArt.h"
 #include "Graphs/GraphKindTypes.h"
 #include "Reflection/TAnyOf.h"
 
@@ -23,6 +24,9 @@ public: // Functions
 
     /** The level that lies in it; not set for a node that does not open */
     [[nodiscard]] virtual TOptional<EAnimationLevel> GetInside() const { return {}; }
+
+    /** The characters that it works on */
+    [[nodiscard]] virtual EAnimationArt GetArt() const { return EAnimationArt::Any; }
 
     /** The name that Use Result finds it by; empty for a node without one */
     [[nodiscard]] virtual FStringView GetName() const { return {}; }

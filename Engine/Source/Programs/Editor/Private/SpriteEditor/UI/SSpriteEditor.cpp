@@ -284,7 +284,7 @@ void SSpriteEditor::DrawTable(FVector2 Size)
     }
     const TArray<FPropertyTableRow> Rows = FSpriteEditor::GetRows(Data);
     FPropertyGridContext Context;
-    Context.HiddenProperty = "Name";
+    Context.HiddenProperties = {"Name"};
     const FPropertyTableEvent Event = SPropertyTable::Draw("SpriteEditor.Pieces", Rows, Context, SUI::GetAvailableSize().Y);
     Data.bChanged |= Event.Changed != IndexNone;
     if (Event.Picked != IndexNone)

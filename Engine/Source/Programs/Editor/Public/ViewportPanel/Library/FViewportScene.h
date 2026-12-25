@@ -16,12 +16,6 @@ public: // Functions
     /** True when World has a mesh component */
     [[nodiscard]] static bool HasMeshes(MWorld& World);
 
-    /** A frame of World seen by View in Mode, with the scene's lighting or defaults */
-    [[nodiscard]] static FRenderFrame MakeFrame(MWorld& World, const MEditorViewCamera& View, FVector2 PictureSize, const struct FRenderViewDesc& Mode);
-
-    /** Lights Scene with the editor's own sun and even sky, and draws no sky behind it */
-    static void SetDefaultLight(FSceneView& Scene);
-
     /** The nearest visible mesh entity the line of sight through Pixel meets */
     [[nodiscard]] static FMeshHit PickMesh(const FViewportData& Data, class MEditor& Editor, FVector2 Pixel, bool bWait);
 

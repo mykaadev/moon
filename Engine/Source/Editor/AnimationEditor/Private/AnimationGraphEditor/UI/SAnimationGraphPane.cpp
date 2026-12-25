@@ -92,7 +92,14 @@ void SAnimationGraphPane::DrawPicture(const FAnimationGraphStateComponent& State
         return;
     }
     const FCharacterPlace Place = SCharacter::Fit(Data.Room, Size);
-    Canvas.Line(FVector2(0.0f, Place.Origin.Y), FVector2(Size.X, Place.Origin.Y), Colors.Line);
+    if (Data.Scene.IsValid())
+    {
+        Data.Scene->Draw(Canvas);
+    }
+    else
+    {
+        Canvas.Line(FVector2(0.0f, Place.Origin.Y), FVector2(Size.X, Place.Origin.Y), Colors.Line);
+    }
     const FAnimatorStateComponent& Shown = FindShown();
     const FAnimationSequence* const Sequence = FAnimationSets::FindSequence(*Set, Shown.Main.Play.Sequence);
     if (Sequence == nullptr)
@@ -101,7 +108,10 @@ void SAnimationGraphPane::DrawPicture(const FAnimationGraphStateComponent& State
         return;
     }
     const FAnimatorComponent* const Animator = Data.Live.IsValid() ? Data.Live.FindComponent<FAnimatorComponent>() : nullptr;
-    SCharacter::Draw(Canvas, Editor, Animator != nullptr ? *Animator : FAnimatorComponent(), *Set, Shown, Place);
+    if (!Data.Scene.IsValid())
+    {
+        SCharacter::Draw(Canvas, Editor, Animator != nullptr ? *Animator : FAnimatorComponent(), *Set, Shown, Place);
+    }
 
     // The states above, and the sequence with its time below
     const float Line = SUI::GetLineHeight(EUIFont::Text);
@@ -195,7 +205,7 @@ void SAnimationGraphPane::DrawValue(const FNamedValue& Value, int32 Place)
     }
 }
 
-bool SAnimationGraphPane::DrawPad(FVector2& Way)
+bool SAnimationGraphPane::DrawPad(FVector2& Way) const
 {
     const float Side = SUI::Scaled(PadSize);
     const SUICanvas Canvas("Pad", FVector2(Side, Side));
@@ -206,7 +216,8 @@ bool SAnimationGraphPane::DrawPad(FVector2& Way)
     Canvas.StrokeCircle(Middle, Radius, Canvas.IsHovered() ? Colors.TextMuted : Colors.Line, SUI::Scaled(1.5f));
 
     // A way that is longer than 1, such as a speed, ends at the ring
-    const FVector2 Shown = FVector2(Way.X, -Way.Y) * (Radius / FMath::Max(Way.Length(), 1.0f));
+    const bool bModel = Data.Scene.IsValid();
+    const FVector2 Shown = (bModel ? FVector2(Way.Y, -Way.X) : FVector2(Way.X, -Way.Y)) * (Radius / FMath::Max(Way.Length(), 1.0f));
     Canvas.Line(Middle, Middle + Shown, Colors.Accent, SUI::Scaled(2.0f));
     Canvas.FillCircle(Middle + Shown, SUI::Scaled(4.0f), Colors.Accent);
     SUI::Tooltip("Drag to turn the character. A double click takes the direction away.");
@@ -220,7 +231,7 @@ bool SAnimationGraphPane::DrawPad(FVector2& Way)
         return false;
     }
     const FVector2 To = (Canvas.GetMousePosition() - Middle) * (1.0f / Radius);
-    const FVector2 Turned = FVector2(To.X, -To.Y) * (1.0f / FMath::Max(To.Length(), 1.0f));
+    const FVector2 Turned = (bModel ? FVector2(-To.Y, To.X) : FVector2(To.X, -To.Y)) * (1.0f / FMath::Max(To.Length(), 1.0f));
     const bool bChanged = Turned.Length() > 0.1f && Turned != Way;
     Way = bChanged ? Turned : Way;
     return bChanged;

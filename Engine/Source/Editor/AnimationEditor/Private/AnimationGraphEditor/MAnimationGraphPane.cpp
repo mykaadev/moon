@@ -27,6 +27,14 @@ void MAnimationGraphPane::Draw(FVector2 Size)
     SAnimationGraphPane(Data, Editor).Draw(Size);
 }
 
+void MAnimationGraphPane::Render(MRenderer& Renderer)
+{
+    if (Data.Scene.IsValid())
+    {
+        Data.Scene->Render(Renderer);
+    }
+}
+
 TResult<FString> MAnimationGraphPane::Drop(const MGraph& Graph, FStringView Payload, FStringView Level)
 {
     return FAnimationGraphPane::MakeParts(Graph, Payload, Level);

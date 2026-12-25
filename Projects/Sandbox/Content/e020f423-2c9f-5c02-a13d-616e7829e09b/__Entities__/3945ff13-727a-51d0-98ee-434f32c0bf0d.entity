@@ -1,0 +1,9 @@
+[Object]
+Id = "3945ff13-727a-51d0-98ee-434f32c0bf0d"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "A character that an animation graph moves, with a sword in its hand. WASD walks, Shift runs, Space jumps and the left mouse button strikes."

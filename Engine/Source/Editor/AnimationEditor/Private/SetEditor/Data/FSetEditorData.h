@@ -4,6 +4,7 @@
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "Timeline/TimelineTypes.h"
+#include "Views/MPreviewScene.h"
 
 // What of a set is chosen, and so has its fields beside the window
 enum class ESetPart : uint8
@@ -95,6 +96,12 @@ struct FSetEditorData final
 
     /** True while boxes show, also those that are not there at this time */
     bool bBoxes = true;
+
+    /** True while the lines between the bones of a model show */
+    bool bBones = false;
+
+    /** The view of the model; null for a set of pictures */
+    TUniquePtr<MPreviewScene> Scene;
 
     /** The box that the mouse drags: 0 for none, 1 for its middle and 2 for its size */
     int32 BoxHeld = 0;

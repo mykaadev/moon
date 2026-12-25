@@ -1,0 +1,8 @@
+# A character that an animation graph moves, with a sword that follows its hand
+[Golden]
+Scene = "e020f423-2c9f-5c02-a13d-616e7829e09b"
+Frames = 90
+Width = 960
+Height = 540
+Tolerance = 6
+MaxDifferentPercent = 0.5
