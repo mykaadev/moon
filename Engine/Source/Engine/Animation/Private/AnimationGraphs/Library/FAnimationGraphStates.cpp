@@ -58,6 +58,18 @@ void FAnimationGraphStates::Begin(FAnimationGraphStateComponent& State, TSharedP
     State.Program = Program;
 }
 
+void FAnimationGraphStates::ForgetPoses(FAnimationGraphStateComponent& State)
+{
+    State.Steps.Clear();
+    State.Before.Clear();
+    State.Shown.Pose = IndexNone;
+    for (FAnimationMemory& Memory : State.Memories)
+    {
+        Memory.Output.Pose = IndexNone;
+        Memory.Fade = FPoseFade();
+    }
+}
+
 void FAnimationGraphStates::BeginStep(FAnimationGraphStateComponent& State, MEntity Entity)
 {
     Follow(State, Entity);
@@ -111,8 +123,16 @@ void FAnimationGraphStates::Follow(FAnimationGraphStateComponent& State, MEntity
         }
         if (Value != nullptr)
         {
+            FNamedValue& Out = State.Values[FAnimationGraphStateComponent::FirstValue + Index];
+            if (State.Mesh.IsValid() && Out.Kind == EValueKind::Direction && Followed[Index]->GetType() == EPropertyType::Vector)
+            {
+                // A character with a model turns itself, so a way is as it sees it: X forward and Y to the right
+                const FVector Seen = Entity.ComputeWorldTransform().Rotation.Inverse().RotateVector(*static_cast<const FVector*>(Value));
+                Out.Number = FVector2(Seen.X, Seen.Y);
+                continue;
+            }
             Plane = Plane.IsSet() ? Plane : FScenePlane::Of(*Entity.GetWorld());
-            ReadProperty(*Followed[Index], Value, *Plane, State.Values[FAnimationGraphStateComponent::FirstValue + Index]);
+            ReadProperty(*Followed[Index], Value, *Plane, Out);
         }
     }
 }
@@ -295,6 +315,7 @@ void FAnimationGraphStates::PlayOver(FAnimationGraphStateComponent& State, int32
     FAnimationOver& Over = State.Overs[Slot];
     Over.Sequence = FString(Sequence);
     Over.How = How;
+    Over.Number = State.OverCount++;
     Over.bStarts = true;
 }
 

@@ -45,7 +45,7 @@ void MWorldCommandRunner::MoveUnder(MEntity Entity, MEntity Parent)
     if (Entity.HasComponent<FTransformComponent>())
     {
         Entity.EditComponent<FTransformComponent>().Local =
-            Parent.IsValid() ? World.GetRelativeTo(Parent.ComputeWorldTransform()) : World;
+            Entity.HasSpace() ? World.GetRelativeTo(Entity.ComputeSpace()) : World;
     }
 }
 

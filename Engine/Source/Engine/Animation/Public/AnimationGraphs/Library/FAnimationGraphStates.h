@@ -30,6 +30,9 @@ public: // Functions
     /** Makes State one of Program, at its start. The values keep what they were when they have the same names */
     static void Begin(FAnimationGraphStateComponent& State, TSharedPtr<const FAnimationProgram> Program);
 
+    /** Forgets all poses of State, for another mesh */
+    static void ForgetPoses(FAnimationGraphStateComponent& State);
+
     /** Makes the values ready for a step: those that follow a property of Entity or of what is above it, and the notifies of the last step */
     static void BeginStep(FAnimationGraphStateComponent& State, MEntity Entity);
 

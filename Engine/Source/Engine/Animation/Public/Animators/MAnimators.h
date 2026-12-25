@@ -5,7 +5,7 @@
 #include "CoreMinimal.h"
 #include "World/MSubsystem.h"
 
-// Moves the Animators of a world on in each fixed step, and shows them on their sprites
+// Moves the Animators of a world on in each fixed step, and shows them on their meshes and sprites
 class MAnimators final : public MSubsystem
 {
 public: // Functions
@@ -23,6 +23,9 @@ public: // Functions
 
     /** The same for the Animators that ignore the time scale, with the real time of the frame */
     void OnUpdate(MWorld& World, float DeltaTime) override;
+
+    /** Shows characters with a model in the first pose that they take */
+    void OnEditUpdate(MWorld& World, float DeltaTime) override;
 
     /** Changes Sprite to the picture of Sequence for Layer at Share of its round, from the skins of Animator or from Set. Gives the picture, or null when the layer has none */
     static const struct FSequencePicture* ShowLayer(const struct FAnimatorComponent& Animator, const struct FAnimationSet& Set, const struct FAnimationSequence& Sequence,
@@ -50,6 +53,18 @@ private: // Functions
     /** Moves the graph of Animator on by DeltaTime. The set that it plays, or null for nothing to show */
     const FAnimationSet* StepGraph(MEntity Entity, const FAnimatorComponent& Animator, FAnimatorStateComponent& State, float DeltaTime);
 
+    /** The mesh of Entity that Set moves, once it is read; null for a set of pictures */
+    [[nodiscard]] TSharedPtr<const struct FMeshData> FindMesh(MEntity Entity, const FAnimationSet& Set) const;
+
+    /** Notes the recipe Steps, whose pose is at Place, for the mesh of Entity */
+    static void TakePose(MEntity Entity, const TSharedPtr<const FMeshData>& Mesh, const TArray<struct FPoseStep>& Steps, int32 Place);
+
+    /** Works out the poses that are due */
+    void WorkPoses(MWorld& World);
+
+    /** Shows each mesh between its last two poses, and lets go of those that no Animator moves any more */
+    void ShowPoses(MWorld& World);
+
     /** Runs the waiting calls and events */
     void Tell(MWorld& World, float DeltaTime);
 
@@ -61,8 +76,11 @@ private: // Variables
     /** Where the sets are read from; null when the session has none */
     MAnimationSets* Sets = nullptr;
 
-    /** Knows the real time of a frame */
-    const MSession* Session = nullptr;
+    /** Knows the real time of a frame, and has the files */
+    MSession* Session = nullptr;
+
+    /** Works out poses; null when the session has none, and one after the other then */
+    class MJobSystem* Jobs = nullptr;
 
     /** What the notifies of this step do, kept to reuse its memory */
     TArray<FNotifyCall> Calls;

@@ -601,7 +601,7 @@ void FSetEditor::MoveSequence(FSetEditorData& Data, int32 By)
 float FSetEditor::GetLength(const FSetEditorData& Data, MEditorContext& Editor)
 {
     const FAnimationSequence* const Shown = FindShown(Data);
-    const float Length = Shown != nullptr ? GetSets(Editor).GetLength(*Shown) : 0.0f;
+    const float Length = Shown != nullptr ? GetSets(Editor).GetLength(Data.Merged, *Shown) : 0.0f;
     return Length > 0.0f ? Length : 1.0f;
 }
 

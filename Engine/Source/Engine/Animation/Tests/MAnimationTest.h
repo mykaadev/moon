@@ -8,6 +8,7 @@
 #include "Animators/Library/FAnimators.h"
 #include "Animators/MAnimators.h"
 #include "Assets/Library/FAssetFile.h"
+#include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Assets/MAssetTypes.h"
 #include "Components/Data/Components.h"
@@ -142,6 +143,8 @@ public: // Functions
     {
         Registry = MAssetRegistry::Create(Directory, AssetTypes).StealValue();
         Session.Seed(*Registry);
+        Loader = MakeUnique<MAssetLoader>(*Registry, nullptr);
+        Session.Seed(*Loader);
         Session.AddSubsystem<MDataLibrary>(EFramePhase::BeforeRender);
         Session.AddSubsystem<MFlipbookLibrary>(EFramePhase::BeforeRender);
         Session.AddSubsystem<MAnimationSets>(EFramePhase::BeforeRender);
@@ -191,6 +194,9 @@ public: // Functions
     /** The piece that Entity shows */
     static FString GetPiece(MEntity Entity) { return Entity.GetComponent<FSpriteComponent>().Piece; }
 
+    /** Where tests put the models that they make in code, once the world began */
+    MAssetLoader& GetLoader() { return *Loader; }
+
     /** What has the files, once the world began */
     MSession& GetSession() { return Session; }
 
@@ -219,6 +225,9 @@ private: // Variables
     MKindRegistry Kinds;
 
     TUniquePtr<MAssetRegistry> Registry;
+
+    /** Holds the models that tests make in code */
+    TUniquePtr<MAssetLoader> Loader;
 
     MSession Session;
 };

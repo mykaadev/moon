@@ -147,7 +147,14 @@ void MWorld::ComputeSubtree(uint32 Handle)
     const FTransform Old = Transform.World;
     const FParentComponent* const Parent = Registry.try_get<FParentComponent>(Entity);
     const FTransformComponent* const ParentTransform = Parent != nullptr && Parent->Parent.IsValid() ? Registry.try_get<FTransformComponent>(ToStorage(Parent->Parent.Handle)) : nullptr;
-    Transform.World = ParentTransform != nullptr ? Transform.Local * ParentTransform->World : Transform.Local;
+    if (ParentTransform == nullptr)
+    {
+        Transform.World = Transform.Local;
+    }
+    else
+    {
+        Transform.World = Transform.Local * (Transform.bMounted ? Transform.Mount * ParentTransform->World : ParentTransform->World);
+    }
 
     // A moved world transform is a change for the other lists and settles at the next step
     if (Transform.World != Old || !Transform.bHasWorld)

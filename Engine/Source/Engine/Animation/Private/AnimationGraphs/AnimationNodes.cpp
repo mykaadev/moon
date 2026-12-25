@@ -101,6 +101,7 @@ void FRandomNode::Run(MAnimationRun& Run, FAnimationOutput& Out) const
     if (Run.IsNew() || !Choices.IsValidIndex(Memory.Choice) || Run.EndRound(Choices[Memory.Choice].Id))
     {
         Memory.Choice = Choose(Run);
+        Run.StartBlend(Blend);
     }
     if (Memory.Choice != IndexNone)
     {
@@ -166,6 +167,11 @@ void FSelectNode::AddValueNames(TArray<FString>& Out) const
 void FSelectNode::Run(MAnimationRun& Run, FAnimationOutput& Out) const
 {
     const int32 Chosen = Choices.IndexOfByPredicate([&Run](const FSelectChoice& Choice) { return !Choice.Rules.IsEmpty() && Run.AreTrue(Choice.Rules); });
+    if (const int32 Shown = Chosen != IndexNone ? Chosen : Choices.Num(); Run.GetMemory().Choice != Shown)
+    {
+        Run.GetMemory().Choice = Shown;
+        Run.StartBlend(Blend);
+    }
     const auto RunOne = [this, &Run, &Out](FStringView Pin, bool bShows)
     {
         if (bShows)
@@ -196,7 +202,7 @@ void FSlotNode::Describe(FGraphNodeDesc& Out) const
 void FSlotNode::Run(MAnimationRun& Run, FAnimationOutput& Out) const
 {
     // What is linked to it goes on unseen, so the character comes back to where it is by then
-    if (Run.RunOver(Out))
+    if (Run.RunOver(Out, Blend))
     {
         Run.LeaveInput("Animation", true);
         return;

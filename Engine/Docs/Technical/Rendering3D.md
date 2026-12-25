@@ -184,11 +184,30 @@ Player.Clip = "Run";
 Player.Time = 0.0f;
 ```
 
-- One clip plays at a time, and the next one starts at once.
+- One clip plays at a time, and the next one starts at once. For a character that goes from one clip to the next, use an [Animator](Animation.md#characters-with-a-model).
 - A corner of the model follows up to eight bones.
 - A [layered material](Terrain.md) keeps its place around the entity, so its side images move over a limb that bends.
 - An entity that shows only one `Part` of a model does not follow the bones.
 - Each character that moves draws its shadow again in every frame. In a large crowd, turn off `Cast Shadows` for the ones far away.
+
+### Put a thing in a hand
+
+A thing can follow a bone or a socket of a model, such as a sword in a hand:
+
+1. Make the sword a child of the character in the **Scene** panel.
+2. Add an **Attach to Bone** component to the sword.
+3. Choose the bone or the socket in **Bone**.
+4. Move and turn the sword until it lies right. Its place is now relative to the bone.
+
+The sword follows the hand in each step of the game, also with its collision, and so do its own children. From code, `Attach` does steps 1 to 3:
+
+```cpp
+#include "Clips/Library/FBoneAttachments.h"
+
+FBoneAttachments::Attach(Sword, "Grip");
+```
+
+`FBoneAttachments::FindPlace` gives where a bone is in the space of the character, such as for a spark at the end of a gun.
 
 ### Use a camera in 3D
 

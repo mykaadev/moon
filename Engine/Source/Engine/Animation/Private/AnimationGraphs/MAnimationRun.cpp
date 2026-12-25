@@ -5,6 +5,12 @@
 #include "Animators/Library/FSequencePlays.h"
 #include "Conditions/Library/FConditions.h"
 #include "Math/MRandomStream.h"
+#include "Meshes/Data/FMeshData.h"
+#include "Poses/Data/FSequenceClip.h"
+#include "Poses/Library/FPoseSteps.h"
+
+// How long the recipe of what goes can be. A longer one stands still from there on, so a graph that changes all the time costs no more
+static constexpr int32 MostFadeSteps = 24;
 
 MAnimationRun::MAnimationRun(FAnimationGraphStateComponent& InState, const FAnimationSet& InSet, MAnimationSets& InSets, const FAnimationNotifyRun& InWhere, int32 InDirection,
     TArray<FNotifyCall>& InCalls, TArray<FAnimatorTold>& InTold)
@@ -24,6 +30,8 @@ MAnimationRun::MAnimationRun(FAnimationGraphStateComponent& InState, const FAnim
 void MAnimationRun::Step(float StepSeconds)
 {
     ++State.Step;
+    Swap(State.Before, State.Steps);
+    State.Steps.SetNum(0);
     Rules.Values = State.Values;
     for (const FString& Name : State.Cancelled)
     {
@@ -161,12 +169,22 @@ bool MAnimationRun::EndRound(FStringView Pin)
     return true;
 }
 
-bool MAnimationRun::RunOver(FAnimationOutput& Out)
+bool MAnimationRun::RunOver(FAnimationOutput& Out, float Blend)
 {
     const int32 Slot = Program.Nodes[Node].Slot;
+    int32& Shown = State.Memories[Node].Choice;
+    const auto EndShown = [this, &Shown, Blend]
+    {
+        if (Shown != IndexNone)
+        {
+            Shown = IndexNone;
+            StartBlend(Blend);
+        }
+        return false;
+    };
     if (Slot == IndexNone || State.Overs[Slot].Sequence.IsEmpty())
     {
-        return false;
+        return EndShown();
     }
 
     // Several nodes can show one slot, which moves on once
@@ -185,11 +203,97 @@ bool MAnimationRun::RunOver(FAnimationOutput& Out)
         if (!Memory.bPlays || Memory.Play.bDone)
         {
             EndOver(Slot, Memory.bPlays ? EAnimatorTold::OverCompleted : EAnimatorTold::OverCancelled);
-            return false;
+            return EndShown();
         }
     }
-    Out.Play = Place;
+    if (Shown != Over.Number)
+    {
+        Shown = Over.Number;
+        StartBlend(Blend);
+    }
+    Show(Place, Out);
     return true;
+}
+
+void MAnimationRun::StartBlend(float Length)
+{
+    StartFade(Node, Length, State.Before, State.Memories[Node].OldPose, 0.0f);
+}
+
+void MAnimationRun::StartFade(int32 Index, float Length, const TArray<FPoseStep>& From, int32 Place, float Late)
+{
+    FPoseFade& Fade = State.Memories[Index].Fade;
+    if (Length <= 0.0f || !State.Mesh.IsValid() || !From.IsValidIndex(Place))
+    {
+        Fade = FPoseFade();
+        return;
+    }
+    if (Fade.bNew)
+    {
+        // What showed last goes, not what the node only passed through in this step
+        Fade.Length = Length;
+        return;
+    }
+
+    // What went when this begins stands still from now on, so two changes in a row do not jump
+    const bool bInterrupts = Fade.Length > 0.0f;
+    TArray<FPoseStep> Steps;
+    (void)FPoseSteps::Copy(From, Place, Steps);
+    if (bInterrupts || Steps.Num() > MostFadeSteps)
+    {
+        TArray<FTransform> Nodes;
+        FPoseSteps::Work(Steps, Steps.Num() - 1, *State.Mesh, Nodes);
+        Steps.SetNum(0);
+        FPoseStep& Still = Steps.Emplace();
+        Still.Kind = EPoseStep::Held;
+        Still.Held = MakeShared<TArray<FTransform>>(MoveTemp(Nodes));
+    }
+    Fade.Steps = MoveTemp(Steps);
+    Fade.Length = Length;
+    Fade.Passed = 0.0f;
+    Fade.Late = Late;
+    Fade.bNew = true;
+}
+
+int32 MAnimationRun::MixFade(int32 Index, int32 Pose, float Time)
+{
+    FPoseFade& Fade = State.Memories[Index].Fade;
+    if (Fade.Length <= 0.0f)
+    {
+        return Pose;
+    }
+    const float Moved = FMath::Max(Time - Fade.Late, 0.0f);
+    Fade.Late = 0.0f;
+    Fade.bNew = false;
+    Fade.Passed += Moved;
+    if (Fade.Passed >= Fade.Length)
+    {
+        Fade = FPoseFade();
+        return Pose;
+    }
+    FPoseSteps::Move(Fade.Steps, Moved);
+    const int32 Old = FPoseSteps::Copy(Fade.Steps, Fade.Steps.Num() - 1, State.Steps);
+    const float Share = Fade.Passed / Fade.Length;
+    return Pose != IndexNone ? FPoseSteps::Mix(State.Steps, Old, Pose, Share * Share * (3.0f - 2.0f * Share)) : Old;
+}
+
+void MAnimationRun::Show(int32 Place, FAnimationOutput& Out)
+{
+    Out.Play = Place;
+    const FAnimationMemory& Memory = State.Memories[Place];
+    const FAnimationSequence* const Sequence = State.Mesh.IsValid() && Memory.bPlays ? FAnimationSets::FindSequence(Set, Memory.Play.Sequence) : nullptr;
+    const TSharedPtr<const FSequenceClip> Clip = Sequence != nullptr ? Sets.FindClip(Set, *Sequence, State.Mesh) : nullptr;
+    if (!Clip.IsValid())
+    {
+        return;
+    }
+    FPoseStep& Step = State.Steps.Emplace();
+    Step.Clip = Clip;
+    Step.Time = Memory.Play.Time;
+    Step.Length = Memory.Length;
+    Step.Speed = Memory.Speed;
+    Step.bLoop = Memory.Play.bLoop;
+    Out.Pose = State.Steps.Num() - 1;
 }
 
 void MAnimationRun::EndOver(int32 Slot, EAnimatorTold How)
@@ -208,6 +312,7 @@ void MAnimationRun::Hold(int32 Index)
     }
     Memory.LastRun = State.Step;
     Memory.bUnseen = true;
+    Memory.Output.Pose = IndexNone;
     if (Memory.bPlays)
     {
         // A range that lasts ends here, and begins again when the sequence goes on
@@ -251,12 +356,14 @@ FAnimationOutput MAnimationRun::RunNode(int32 Index, float Time)
     Node = Index;
     Seconds = Time;
     bNew = Memory.LastRun == 0;
+    Memory.OldPose = Memory.Output.Pose;
     Memory.LastRun = State.Step;
     Memory.Seconds = Time;
     Memory.bUnseen = bUnseen;
     Memory.Output = FAnimationOutput();
     FAnimationOutput Out;
     Program.Nodes[Index].Value->Run(*this, Out);
+    Out.Pose = MixFade(Index, Out.Pose, Time);
     Memory.Output = Out;
     Node = OldNode;
     Seconds = OldSeconds;
@@ -267,7 +374,7 @@ FAnimationOutput MAnimationRun::RunNode(int32 Index, float Time)
 void MAnimationRun::Play(FStringView Sequence, float Speed, EAnimationLoop Loop, float Start, FAnimationOutput& Out)
 {
     MovePlay(Node, Sequence, Speed, Loop, Start, Seconds);
-    Out.Play = Node;
+    Show(Node, Out);
 }
 
 void MAnimationRun::MovePlay(int32 Index, FStringView Name, float Speed, EAnimationLoop Loop, float Start, float Time)
@@ -278,7 +385,7 @@ void MAnimationRun::MovePlay(int32 Index, FStringView Name, float Speed, EAnimat
     {
         return;
     }
-    Memory.Length = Sets.GetLength(*Sequence);
+    Memory.Length = Sets.GetLength(Set, *Sequence);
     Memory.Speed = Speed;
     if (Memory.bPlays && Memory.Play.Sequence != Sequence->Name)
     {

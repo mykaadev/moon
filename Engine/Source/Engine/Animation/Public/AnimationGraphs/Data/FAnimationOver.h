@@ -12,6 +12,9 @@ struct FAnimationOver final
     /** How it plays */
     FPlayOver How;
 
+    /** Tells it from all others of the graph */
+    int32 Number = 0;
+
     /** True until its first step */
     bool bStarts = false;
 };

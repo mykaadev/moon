@@ -91,6 +91,7 @@ FAnimationSet FAnimationSets::Merge(const FAnimationSet& Base, const FAnimationS
 {
     FAnimationSet Merged = Base;
     Merged.Base = Own.Base;
+    Merged.Model = Own.Model.IsValid() ? Own.Model : Base.Model;
     if (!Own.Layers.IsEmpty())
     {
         Merged.Layers = Own.Layers;
@@ -122,6 +123,11 @@ FAnimationSet FAnimationSets::Merge(const FAnimationSet& Base, const FAnimationS
                     Result.Pictures.Add(Picture);
                 }
             }
+        }
+        if (Sequence.Clip.IsEmpty())
+        {
+            Result.Clip = Inherited->Clip;
+            Result.Model = Inherited->Model;
         }
         if (Sequence.Notifies.IsEmpty())
         {

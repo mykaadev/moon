@@ -74,6 +74,9 @@ public: // Variables
     MPROPERTY(EditAnywhere)
     TArray<FRandomChoice> Choices;
 
+    MPROPERTY(EditAnywhere, ClampMin(0), Units("s"), Tooltip("How long the change to another input takes, for a character with a model"))
+    float Blend = 0.2f;
+
 private: // Functions
     /** A choice that something is linked to, by its place; IndexNone when there is none */
     [[nodiscard]] int32 Choose(MAnimationRun& Run) const;
@@ -115,6 +118,9 @@ public: // Variables
 
     MPROPERTY(EditAnywhere, Tooltip("What the inputs that do not show do: they start anew when they show again, go on unseen, or wait where they are"))
     ESelectOthers Others = ESelectOthers::StartAnew;
+
+    MPROPERTY(EditAnywhere, ClampMin(0), Units("s"), Tooltip("How long the change to another input takes, for a character with a model"))
+    float Blend = 0.2f;
 };
 
 // Where code can play a sequence over what is linked to it
@@ -122,6 +128,9 @@ struct MSTRUCT(DisplayName("Slot"), Tooltip("Shows what is linked to it, until c
 {
     MPROPERTY(EditAnywhere, Tooltip("What code calls it. Only needed when there are several, such as Arms"))
     FString Name;
+
+    MPROPERTY(EditAnywhere, ClampMin(0), Units("s"), Tooltip("How long what plays over it takes to come and to go, for a character with a model"))
+    float Blend = 0.15f;
 
     void Describe(FGraphNodeDesc& Out) const override;
     void Run(MAnimationRun& Run, FAnimationOutput& Out) const override;

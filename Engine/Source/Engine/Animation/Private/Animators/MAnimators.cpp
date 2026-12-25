@@ -5,18 +5,30 @@
 #include "AnimationSets/Library/FAnimationSets.h"
 #include "AnimationSets/MAnimationSets.h"
 #include "Animators/Components/AnimatorComponents.h"
+#include "Animators/Components/FAnimatorPoseComponent.h"
 #include "Animators/Library/FAnimatorPlays.h"
+#include "Animators/Library/FAnimators.h"
 #include "Animators/Library/FSequencePlays.h"
+#include "Clips/Components/ClipComponents.h"
+#include "Clips/Library/FBoneAttachments.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
+#include "Jobs/MJobSystem.h"
+#include "Meshes/Library/FMeshPoses.h"
+#include "Poses/Data/FSequenceClip.h"
+#include "Poses/Library/FPoseSteps.h"
 #include "World/MSession.h"
 #include "World/MWorld.h"
+
+// How many poses a worker takes at once
+static constexpr int32 PosesPerJob = 8;
 
 void MAnimators::RegisterSubsystem(MComponentRegistry& Types)
 {
     FSubsystemType Type;
     Type.Group = ETickGroup::Late;
     Type.UsedWith = {&FReflection::GetStruct<FAnimatorComponent>()};
+    Type.bInEditor = true;
     Types.RegisterSubsystem<MAnimators>(MoveTemp(Type));
 }
 
@@ -24,6 +36,7 @@ void MAnimators::Initialize(MSession& InSession)
 {
     Session = &InSession;
     Sets = InSession.FindSubsystem<MAnimationSets>();
+    Jobs = InSession.FindSubsystem<MJobSystem>();
 }
 
 void MAnimators::OnStart(MWorld& World)
@@ -39,6 +52,43 @@ void MAnimators::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
 void MAnimators::OnUpdate(MWorld& World, float)
 {
     Move(World, EWhich::InRealTime, Session != nullptr ? Session->GetFrameSeconds() : 0.0f);
+    ShowPoses(World);
+}
+
+void MAnimators::OnEditUpdate(MWorld& World, [[maybe_unused]] float DeltaTime)
+{
+    if (Sets == nullptr)
+    {
+        return;
+    }
+    TArray<MEntity> All;
+    World.Each<FAnimatorComponent, FStaticMeshComponent>([&All](MEntity Entity, const FAnimatorComponent&, const FStaticMeshComponent&) { All.Add(Entity); });
+    for (const MEntity Entity : All)
+    {
+        // Only what changed is worked out again
+        const FAnimatorComponent& Animator = Entity.GetComponent<FAnimatorComponent>();
+        const TSharedPtr<const FMeshData> Mesh = Sets->FindModel(Entity.GetComponent<FStaticMeshComponent>().Mesh);
+        FAnimatorPoseComponent& Pose = Entity.FindOrAddComponent<FAnimatorPoseComponent>();
+        FString Key = FString::Format("{} {} {} {}", Animator.Set, Animator.Graph, Animator.Sequence, Sets->GetForgetCount());
+        if (Pose.Key == Key && Pose.Mesh == Mesh)
+        {
+            continue;
+        }
+        const TSharedPtr<const FMeshPose> Shown = Mesh.IsValid() ? FAnimators::PoseAt(Entity, 0.0f, *Session) : nullptr;
+        if (Shown.IsValid())
+        {
+            Pose.Key = MoveTemp(Key);
+            Pose.Mesh = Mesh;
+            FPoseComponent& Drawn = Entity.FindOrAddComponent<FPoseComponent>();
+            Drawn.Pose = Shown;
+            Drawn.Nodes = Shown->Nodes;
+        }
+        else if (Entity.HasComponent<FPoseComponent>() && !Entity.HasComponent<FClipComponent>())
+        {
+            Pose.Key = FString();
+            Entity.RemoveComponent<FPoseComponent>();
+        }
+    }
 }
 
 void MAnimators::Move(MWorld& World, EWhich Which, float DeltaTime)
@@ -56,6 +106,7 @@ void MAnimators::Move(MWorld& World, EWhich Which, float DeltaTime)
         }
     };
     World.Each<FAnimatorComponent>(MoveOne);
+    WorkPoses(World);
     Tell(World, DeltaTime);
 }
 
@@ -63,7 +114,7 @@ void MAnimators::Step(MEntity Entity, const FAnimatorComponent& Animator, float 
 {
     FAnimatorStateComponent& State = Entity.FindOrAddComponent<FAnimatorStateComponent>();
     const FAnimationSet* const Set = Animator.Graph.IsValid() ? StepGraph(Entity, Animator, State, DeltaTime) : StepSequence(Entity, Animator, State, DeltaTime);
-    if (Set == nullptr)
+    if (Set == nullptr || Set->Model.IsValid())
     {
         return;
     }
@@ -94,6 +145,11 @@ void MAnimators::Step(MEntity Entity, const FAnimatorComponent& Animator, float 
 const FAnimationSet* MAnimators::StepSequence(MEntity Entity, const FAnimatorComponent& Animator, FAnimatorStateComponent& State, float DeltaTime)
 {
     const FAnimationSet* const Set = Sets->FindSet(Animator.Set);
+    const TSharedPtr<const FMeshData> Mesh = Set != nullptr ? FindMesh(Entity, *Set) : nullptr;
+    if (Set != nullptr && Set->Model.IsValid() && !Mesh.IsValid())
+    {
+        return nullptr;
+    }
     const FAnimationSequence* const Wanted = Set == nullptr || Set->Sequences.IsEmpty() ? nullptr
         : Animator.Sequence.IsEmpty()                                                   ? &Set->Sequences[0]
                                                                                         : FAnimationSets::FindSequence(*Set, Animator.Sequence);
@@ -119,7 +175,7 @@ const FAnimationSet* MAnimators::StepSequence(MEntity Entity, const FAnimatorCom
         State.bRestart = false;
         State.Main.From = IndexNone;
         State.Layers.Clear();
-        State.Main.Play = FSequencePlays::Start(*Wanted, Sets->GetLength(*Wanted), Animator.Speed < 0.0f);
+        State.Main.Play = FSequencePlays::Start(*Wanted, Sets->GetLength(*Set, *Wanted), Animator.Speed < 0.0f);
         Run.Sequence = Wanted->Name;
         TellOf(*Wanted, EAnimatorTold::Started);
     }
@@ -128,7 +184,7 @@ const FAnimationSet* MAnimators::StepSequence(MEntity Entity, const FAnimatorCom
     {
         return nullptr;
     }
-    State.Main.Length = Sets->GetLength(*Sequence);
+    State.Main.Length = Sets->GetLength(*Set, *Sequence);
     State.Main.Play.bLoop = Sequence->bLoop;
     State.Main.Speed = Animator.Speed;
     FAnimatorPlays::Turn(State.Main, *Sequence, Animator.Facing);
@@ -144,6 +200,14 @@ const FAnimationSet* MAnimators::StepSequence(MEntity Entity, const FAnimatorCom
             TellOf(*Sequence, State.Main.Play.bDone ? EAnimatorTold::Completed : EAnimatorTold::Looped);
         }
     }
+    if (const TSharedPtr<const FSequenceClip> Clip = Mesh.IsValid() ? Sets->FindClip(*Set, *Sequence, Mesh) : nullptr; Clip.IsValid())
+    {
+        TArray<FPoseStep> Steps;
+        FPoseStep& Pose = Steps.Emplace();
+        Pose.Clip = Clip;
+        Pose.Time = State.Main.Play.Time;
+        TakePose(Entity, Mesh, Steps, 0);
+    }
     return Set;
 }
 
@@ -152,9 +216,16 @@ const FAnimationSet* MAnimators::StepGraph(MEntity Entity, const FAnimatorCompon
     FAnimationGraphStateComponent* const Graph = FAnimationGraphStates::FindOrMake(Entity);
     const FAssetId SetId = Graph == nullptr || Animator.Set.IsValid() ? Animator.Set : Graph->Program->Source.Set;
     const FAnimationSet* const Set = Graph != nullptr ? Sets->FindSet(SetId) : nullptr;
-    if (Set == nullptr)
+    const TSharedPtr<const FMeshData> Mesh = Set != nullptr ? FindMesh(Entity, *Set) : nullptr;
+    if (Set == nullptr || (Set->Model.IsValid() && !Mesh.IsValid()))
     {
         return nullptr;
+    }
+    if (Graph->Mesh != Mesh)
+    {
+        // The recipes of another mesh do not fit this one
+        FAnimationGraphStates::ForgetPoses(*Graph);
+        Graph->Mesh = Mesh;
     }
     FAnimationNotifyRun Where;
     Where.Entity = Entity;
@@ -177,6 +248,10 @@ const FAnimationSet* MAnimators::StepGraph(MEntity Entity, const FAnimatorCompon
     }
 
     FAnimatorPlays::Take(State, *Graph, *Set, Animator.Facing);
+    if (Mesh.IsValid())
+    {
+        TakePose(Entity, Mesh, Graph->Steps, Graph->Shown.Pose);
+    }
     return Set;
 }
 
@@ -237,6 +312,133 @@ const FSequencePicture* MAnimators::ShowLayer(const FAnimatorComponent& Animator
     Sprite.Offset = Picture->Offset;
     Sprite.bSizeFromPiece = true;
     return Picture;
+}
+
+TSharedPtr<const FMeshData> MAnimators::FindMesh(MEntity Entity, const FAnimationSet& Set) const
+{
+    const FStaticMeshComponent* const Shown = Set.Model.IsValid() ? Entity.FindComponent<FStaticMeshComponent>() : nullptr;
+    return Shown != nullptr && Sets->IsReady(Set) ? Sets->FindModel(Shown->Mesh) : nullptr;
+}
+
+void MAnimators::TakePose(MEntity Entity, const TSharedPtr<const FMeshData>& Mesh, const TArray<FPoseStep>& Steps, int32 Place)
+{
+    FAnimatorPoseComponent& Pose = Entity.FindOrAddComponent<FAnimatorPoseComponent>();
+    if (Pose.Mesh != Mesh)
+    {
+        Pose = FAnimatorPoseComponent();
+        Pose.Mesh = Mesh;
+    }
+
+    // A graph that shows nothing now keeps the pose that it is in
+    if (Steps.IsValidIndex(Place))
+    {
+        Pose.Steps.SetNum(0);
+        (void)FPoseSteps::Copy(Steps, Place, Pose.Steps);
+        Pose.bDue = true;
+    }
+}
+
+void MAnimators::WorkPoses(MWorld& World)
+{
+    ENGINE_TRACE_SCOPE("Animators.Work");
+    TArray<FAnimatorPoseComponent*> Due;
+    TArray<MEntity> Held;
+    World.Each<FAnimatorPoseComponent>([&Due, &Held](MEntity Entity, const FAnimatorPoseComponent& Pose)
+    {
+        if (Pose.bDue)
+        {
+            Due.Add(&Entity.EditComponent<FAnimatorPoseComponent>());
+            if (FBoneAttachments::HasAny(Entity))
+            {
+                Held.Add(Entity);
+            }
+        }
+    });
+    const auto Work = [&Due](int32 Begin, int32 End, int32)
+    {
+        for (int32 Index = Begin; Index < End; ++Index)
+        {
+            FAnimatorPoseComponent& Pose = *Due[Index];
+            Swap(Pose.Last, Pose.Now);
+            FPoseSteps::Work(Pose.Steps, Pose.Steps.Num() - 1, *Pose.Mesh, Pose.Now);
+            if (Pose.Last.Num() != Pose.Now.Num())
+            {
+                Pose.Last = Pose.Now;
+            }
+            Pose.bShown = Pose.bShown && Pose.Last == Pose.Now;
+            Pose.bDue = false;
+        }
+    };
+    if (Jobs != nullptr)
+    {
+        Jobs->ParallelFor(Due.Num(), PosesPerJob, Work);
+    }
+    else
+    {
+        Work(0, Due.Num(), 0);
+    }
+    for (const MEntity Entity : Held)
+    {
+        Entity.FindOrAddComponent<FPoseComponent>().Nodes = Entity.GetComponent<FAnimatorPoseComponent>().Now;
+    }
+}
+
+void MAnimators::ShowPoses(MWorld& World)
+{
+    ENGINE_TRACE_SCOPE("Animators.Show");
+    TArray<MEntity> Shown;
+    TArray<MEntity> Left;
+    World.Each<FAnimatorPoseComponent>([&Shown, &Left](MEntity Entity, const FAnimatorPoseComponent& Pose)
+    {
+        if (!Entity.HasComponent<FAnimatorComponent>() || !Entity.HasComponent<FStaticMeshComponent>())
+        {
+            Left.Add(Entity);
+        }
+        else if (!Pose.bShown && !Pose.Now.IsEmpty())
+        {
+            Shown.Add(Entity);
+        }
+    });
+    TArray<TSharedPtr<const FMeshPose>> Poses;
+    Poses.SetNum(Shown.Num());
+    const float Blend = World.GetDrawnBlend();
+    const auto Make = [&Shown, &Poses, Blend](int32 Begin, int32 End, int32)
+    {
+        for (int32 Index = Begin; Index < End; ++Index)
+        {
+            // An Animator in real time moves with the frames, not between steps
+            const FAnimatorPoseComponent& Pose = Shown[Index].GetComponent<FAnimatorPoseComponent>();
+            const float Share = Shown[Index].GetComponent<FAnimatorComponent>().bIgnoreTimeScale ? 1.0f : Blend;
+            TArray<FTransform> Nodes = Pose.Now;
+            if (Share < 1.0f)
+            {
+                FPoseSteps::Blend(Pose.Last, Pose.Now, Share, Nodes);
+            }
+            Poses[Index] = FMeshPoses::MakePose(Pose.Mesh, MoveTemp(Nodes));
+        }
+    };
+    if (Jobs != nullptr)
+    {
+        Jobs->ParallelFor(Shown.Num(), PosesPerJob, Make);
+    }
+    else
+    {
+        Make(0, Shown.Num(), 0);
+    }
+    for (int32 Index = 0; Index < Shown.Num(); ++Index)
+    {
+        FAnimatorPoseComponent& Pose = Shown[Index].EditComponent<FAnimatorPoseComponent>();
+        Pose.bShown = Pose.Last == Pose.Now;
+        Shown[Index].FindOrAddComponent<FPoseComponent>().Pose = Poses[Index];
+    }
+    for (const MEntity Entity : Left)
+    {
+        Entity.RemoveComponent<FAnimatorPoseComponent>();
+        if (Entity.HasComponent<FPoseComponent>())
+        {
+            Entity.RemoveComponent<FPoseComponent>();
+        }
+    }
 }
 
 void MAnimators::Tell(MWorld& World, float DeltaTime)

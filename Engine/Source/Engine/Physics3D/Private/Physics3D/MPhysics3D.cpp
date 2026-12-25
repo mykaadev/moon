@@ -478,7 +478,8 @@ FTransform MPhysics3D::ComputeNewWorld(MEntity Entity, FTransform* OutLocal) con
     const MEntity Parent = Entity.GetParent();
     const bool bParent = Parent.IsValid() && Parent.HasComponent<FTransformComponent>();
     const FTransformComponent& Transform = Entity.GetComponent<FTransformComponent>();
-    const FTransform ParentWorld = bParent ? ComputeNewWorld(Parent, nullptr) : FTransform();
+    const FTransform Above = bParent ? ComputeNewWorld(Parent, nullptr) : FTransform();
+    const FTransform ParentWorld = bParent && Transform.bMounted ? Transform.Mount * Above : Above;
     const FBody* const Body = FindBody(Entity);
     if (Body == nullptr || !Body->bMoved)
     {

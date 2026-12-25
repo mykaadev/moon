@@ -53,6 +53,10 @@ struct MSTRUCT(DisplayName("Arrow")) FAnimationArrow final : public FGraphLink
     MPROPERTY(EditAnywhere, Options("AnimationGraphSequences"), Tooltip("A sequence that plays once before the next state, such as Land. Empty for none"))
     FString Between;
 
+    /** How long the state that it leads to takes to replace the old one */
+    MPROPERTY(EditAnywhere, ClampMin(0), Units("s"), Tooltip("How long the change takes, for a character with a model. With At the End it begins that much before the end"))
+    float Blend = 0.2f;
+
     /** Says when it is taken, on its line in the graph */
     void Describe(FGraphLinkDesc& Out) const;
 

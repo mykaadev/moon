@@ -2,6 +2,7 @@
 
 #include "AnimationSets/FAnimationNotify.h"
 #include "Assets/FAssetId.h"
+#include "Assets/FAssetsAssetTypes.h"
 #include "CoreMinimal.h"
 #include "World/FWorldAssetTypes.h"
 
@@ -65,6 +66,14 @@ struct MSTRUCT(DisplayName("Sequence")) FAnimationSequence final
     MPROPERTY(EditAnywhere, DisplayName("Loop"))
     bool bLoop = true;
 
+    /** For a set with a model: the clip that it plays */
+    MPROPERTY(EditAnywhere, Options("AnimationSetClips"), Tooltip("Only for a set with a model: the clip that it plays"))
+    FString Clip;
+
+    /** The model that brings the clip; empty for that of the set */
+    MPROPERTY(EditAnywhere, DisplayName("Clip From"), AssetType(FAssetsAssetTypes::Mesh), Tooltip("Another model that brings the clip, with bones of the same names. Empty for the model of the set"))
+    FAssetId Model;
+
     /** In how many directions it is drawn, spread evenly around the character */
     MPROPERTY(EditAnywhere, ClampMin(1), ClampMax(16))
     int32 Directions = 1;
@@ -86,6 +95,10 @@ struct MSTRUCT(DisplayName("Animation Set"), Tooltip("What a character can play,
     /** The set that this one takes everything from that it does not have itself */
     MPROPERTY(EditAnywhere, AssetType("AnimationSet"), Tooltip("This set has all that the base has, and changes only what it names itself. Use it for skins and for characters that are alike"))
     FAssetId Base;
+
+    /** The model whose clips it plays, for a character in 3D. Without one it plays flipbooks */
+    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Mesh), Tooltip("A model with bones, whose clips the sequences play. Empty for a character made of pictures"))
+    FAssetId Model;
 
     /** The parts of the character that lie over each other, the first at the back. Empty for one picture */
     MPROPERTY(EditAnywhere, Tooltip("The parts that lie over each other, from the back, such as Body and Weapon. Empty for one picture"))

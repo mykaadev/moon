@@ -96,7 +96,7 @@ Your project can add its own notifies, and they are in the same menu. Refer to [
 
 <img src="Images/AnimationSets-NotifyFields.png" width="306" alt="The values of the box: when it starts, how long it stays, its name, its middle and its size">
 
-The box turns with the character: when it looks left, the box is on the left. Your game asks for the boxes that are there now. Refer to [2D Animation](../Technical/Animation.md#play-a-sequence).
+The box turns with the character: when it looks left, the box is on the left. Your game asks for the boxes that are there now. Refer to [Animation](../Technical/Animation.md#play-a-sequence).
 
 ## Draw a character in parts
 
@@ -155,5 +155,5 @@ To play *Walk* when the character walks, make an [animation graph](AnimationGrap
 
 - [Animation Graphs](AnimationGraphs.md): decide which sequence plays, and when
 - [Characters in Parts](CharactersInParts.md): body, arms and weapon, each on its own
-- [2D Animation](../Technical/Animation.md): play sequences from code, hear notifies and use the boxes
+- [Animation](../Technical/Animation.md): play sequences from code, hear notifies and use the boxes
 - [Flipbook Editor](FlipbookEditor.md): change the frames of one animation

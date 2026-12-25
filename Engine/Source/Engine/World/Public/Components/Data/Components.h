@@ -21,6 +21,10 @@ struct FTransformComponent final
     MPROPERTY(EditAnywhere)
     FTransform Local;
 
+    /** While bMounted, a place in the parent's space that Local is relative to, such as that of a bone. What finds the place writes both */
+    FTransform Mount;
+    bool bMounted = false;
+
     /** In the world, after the last step. Read it; the world writes it */
     FTransform World;
 

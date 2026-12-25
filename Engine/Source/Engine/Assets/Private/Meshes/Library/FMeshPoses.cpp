@@ -79,6 +79,16 @@ TArray<FMatrix44> FMeshPoses::GetNodeMatrices(const FMeshData& Data, TArrayView<
     return Matrices;
 }
 
+FTransform FMeshPoses::GetNodePlace(const FMeshData& Data, TArrayView<const FTransform> Pose, int32 Node)
+{
+    FTransform Place;
+    for (int32 Current = Node; Data.Nodes.IsValidIndex(Current); Current = Data.Nodes[Current].Parent)
+    {
+        Place = Place * (Pose.IsValidIndex(Current) ? Pose[Current] : Data.Nodes[Current].Transform);
+    }
+    return Place;
+}
+
 TArray<FMatrix44> FMeshPoses::GetBoneMatrices(const FMeshData& Data, TArrayView<const FMatrix44> Nodes)
 {
     TArray<FMatrix44> Matrices;

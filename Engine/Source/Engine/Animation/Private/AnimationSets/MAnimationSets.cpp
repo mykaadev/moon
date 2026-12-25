@@ -1,9 +1,13 @@
 #include "AnimationSets/MAnimationSets.h"
 
 #include "AnimationSets/Library/FAnimationSets.h"
+#include "Assets/MAssetLoader.h"
 #include "Assets/MAssetRegistry.h"
 #include "Components/MComponentRegistry.h"
 #include "DataFiles/MDataLibrary.h"
+#include "Meshes/Library/FMeshes.h"
+#include "Meshes/Library/FMeshPoses.h"
+#include "Poses/Data/FSequenceClip.h"
 #include "World/MSession.h"
 
 static constexpr FLogCategory LogAnimation = FLogCategory("Animation");
@@ -21,6 +25,7 @@ void MAnimationSets::Initialize(MSession& Session)
     Assets = &Session.GetSubsystem<MAssetRegistry>();
     Files = &Session.GetSubsystem<MDataLibrary>();
     Flipbooks = &Session.GetSubsystem<MFlipbookLibrary>();
+    Loader = Session.FindSubsystem<MAssetLoader>();
 }
 
 void MAnimationSets::OnFrame([[maybe_unused]] float DeltaTime)
@@ -28,8 +33,14 @@ void MAnimationSets::OnFrame([[maybe_unused]] float DeltaTime)
     // A set can change with its base, so all of them are read again
     if (!Assets->GetChangedAssets().IsEmpty())
     {
+        Clips.Clear();
         Sets.Clear();
         ++ForgetCount;
+    }
+    if (Loader != nullptr && Loader->GetMeshReadCount() != ModelReads)
+    {
+        ModelReads = Loader->GetMeshReadCount();
+        Clips.Clear();
     }
 }
 
@@ -47,8 +58,76 @@ const FAnimationSet* MAnimationSets::FindSet(FAssetId Id)
     return Sets.Add(Id, Read(Id, Below)).Get();
 }
 
-float MAnimationSets::GetLength(const FAnimationSequence& Sequence)
+TSharedPtr<const FMeshData> MAnimationSets::FindModel(FAssetId Id)
 {
+    if (Loader == nullptr || !Id.IsValid())
+    {
+        return nullptr;
+    }
+    const TSharedPtr<const FMeshData> Data = Loader->FindMeshData(Id);
+    if (!Data.IsValid())
+    {
+        Loader->RequestMeshData(Id);
+    }
+    return Data;
+}
+
+bool MAnimationSets::IsReady(const FAnimationSet& Set)
+{
+    const auto IsRead = [this](FAssetId Id) { return !Id.IsValid() || FindModel(Id).IsValid() || Loader == nullptr || !Loader->IsLoading(Id); };
+    return !Set.Model.IsValid() || (IsRead(Set.Model) && !Set.Sequences.ContainsByPredicate([&IsRead](const FAnimationSequence& Each) { return !IsRead(Each.Model); }));
+}
+
+const FMeshClip* MAnimationSets::FindSource(const FAnimationSet& Set, const FAnimationSequence& Sequence, TSharedPtr<const FMeshData>& OutModel)
+{
+    OutModel = Set.Model.IsValid() && !Sequence.Clip.IsEmpty() ? FindModel(Sequence.Model.IsValid() ? Sequence.Model : Set.Model) : nullptr;
+    const int32 Clip = OutModel.IsValid() ? FMeshPoses::FindClip(*OutModel, Sequence.Clip) : IndexNone;
+    return Clip != IndexNone ? &OutModel->Clips[Clip] : nullptr;
+}
+
+TSharedPtr<const FSequenceClip> MAnimationSets::FindClip(const FAnimationSet& Set, const FAnimationSequence& Sequence, const TSharedPtr<const FMeshData>& Mesh)
+{
+    const FMadeClip* const Found = Clips.FindByPredicate([&Sequence, &Mesh](const FMadeClip& Each) { return Each.Sequence == &Sequence && Each.Mesh == Mesh.Get(); });
+    if (Found != nullptr)
+    {
+        return Found->Clip;
+    }
+    TSharedPtr<const FMeshData> Model;
+    const FMeshClip* const Source = FindSource(Set, Sequence, Model);
+    if (Source == nullptr)
+    {
+        return nullptr;
+    }
+
+    // Nodes of another model are found by their names. What the mesh does not have stays out
+    TSharedPtr<FSequenceClip> Made = MakeShared<FSequenceClip>();
+    Made->Mesh = Mesh;
+    Made->Clip.Name = Source->Name;
+    Made->Clip.Length = Source->Length;
+    for (const FMeshTrack& Track : Source->Tracks)
+    {
+        const int32 Node = Model == Mesh ? Track.Node : Model->Nodes.IsValidIndex(Track.Node) ? FMeshes::FindNode(*Mesh, Model->Nodes[Track.Node].Name) : IndexNone;
+        if (Node != IndexNone)
+        {
+            Made->Clip.Tracks.Add(Track);
+            Made->Clip.Tracks.Last().Node = Node;
+        }
+    }
+    FMadeClip& Added = Clips.Emplace();
+    Added.Sequence = &Sequence;
+    Added.Mesh = Mesh.Get();
+    Added.Clip = Made;
+    return Made;
+}
+
+float MAnimationSets::GetLength(const FAnimationSet& Set, const FAnimationSequence& Sequence)
+{
+    if (Set.Model.IsValid())
+    {
+        TSharedPtr<const FMeshData> Model;
+        const FMeshClip* const Clip = FindSource(Set, Sequence, Model);
+        return Clip != nullptr ? Clip->Length : 0.0f;
+    }
     for (const FSequencePicture& Picture : Sequence.Pictures)
     {
         if (const FFlipbook* const Flipbook = FindFlipbook(Picture.Flipbook); Flipbook != nullptr && !Flipbook->Frames.IsEmpty())

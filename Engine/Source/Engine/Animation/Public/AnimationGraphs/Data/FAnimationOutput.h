@@ -29,6 +29,9 @@ public: // Variables
     /** The memory whose sequence shows, by its place in FAnimationGraphStateComponent::Memories; IndexNone for nothing new */
     int32 Play = IndexNone;
 
+    /** The pose that shows, for a character with a model, by its place in FAnimationGraphStateComponent::Steps; IndexNone for nothing new */
+    int32 Pose = IndexNone;
+
     /** Where the character looks on the plane of the scene; not set for where the Animator looks */
     TOptional<FVector2> Facing;
 

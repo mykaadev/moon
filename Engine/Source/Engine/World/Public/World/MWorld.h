@@ -92,6 +92,9 @@ public: // Functions
     /** The numbers of the entities whose world transform moved since blending last restarted */
     [[nodiscard]] TArrayView<const uint32> GetMovedNumbers() const { return MovedHandles; }
 
+    /** How far the picture of this frame is from the last step but one to the last */
+    [[nodiscard]] float GetDrawnBlend() const { return DrawnBlend; }
+
     /** Brings changed world transforms up to date now, for tools that edit outside a step */
     void RefreshTransforms();
 

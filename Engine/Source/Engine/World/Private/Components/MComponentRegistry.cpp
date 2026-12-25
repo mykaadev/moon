@@ -27,6 +27,7 @@ MComponentRegistry::MComponentRegistry()
     RegisterSceneSettings<FSceneSettingsComponent>();
     Register<FFlipbookComponent>();
     Register<FClipComponent>();
+    Register<FBoneAttachmentComponent>();
     Register<FSplineComponent>();
 }
 

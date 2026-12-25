@@ -62,7 +62,7 @@ void MWorld::MakeRegisteredSubsystem(const FSubsystemType& Type)
     ENGINE_CHECKF(FindOwnSubsystem(Type.Key) == nullptr, "A world has one subsystem of each type.");
     FSubsystemEntry Entry(Type.Create(), Type.Key);
     Entry.Group = Type.Group;
-    Entry.Order = Type.Index;
+    Entry.Order = Type.GetOrder();
     AddNewSubsystem(MoveTemp(Entry));
 }
 

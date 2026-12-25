@@ -135,4 +135,4 @@ FAnimators::PlayOver(GetEntity(), "Attack", How);
 
 - [Animation Graphs](AnimationGraphs.md): states, arrows and rules
 - [Animation Sets](AnimationSets.md): sounds and the boxes of hits
-- [2D Animation](../Technical/Animation.md#characters-in-parts): the same from code
+- [Animation](../Technical/Animation.md#characters-in-parts): the same from code

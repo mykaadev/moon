@@ -77,6 +77,11 @@ void FEditorFields::RegisterOptions(MRegistries& Registries)
     Clips.Name = "MeshClips";
     Clips.GetChoices = &FEditorFields::GetMeshClips;
     Options.Register(MoveTemp(Clips));
+
+    FPropertyOptionsDesc Bones;
+    Bones.Name = "ParentBones";
+    Bones.GetChoices = &FEditorFields::GetParentBones;
+    Options.Register(MoveTemp(Bones));
 }
 
 TOptional<TArray<FString>> FEditorFields::GetChoices(MEditorContext& Editor, const FPropertyRowView& Row)
@@ -99,17 +104,9 @@ TOptional<TArray<FString>> FEditorFields::GetSpritePieces(MEditorContext& Editor
 
 TOptional<TArray<FString>> FEditorFields::GetMeshClips(MEditorContext& Editor, [[maybe_unused]] const FPropertyRowView& Row)
 {
-    const MEntity Selected = Editor.GetSelection();
-    const FStaticMeshComponent* const Mesh = Selected.IsValid() ? Selected.FindComponent<FStaticMeshComponent>() : nullptr;
-    if (Mesh == nullptr || !Mesh->Mesh.IsValid())
-    {
-        return {};
-    }
-    MAssetLoader& Loader = Editor.GetApplication().GetSubsystem<MAssetLoader>();
-    const TSharedPtr<const FMeshData> Data = Loader.FindMeshData(Mesh->Mesh);
+    const TSharedPtr<const FMeshData> Data = FindMeshData(Editor, Editor.GetSelection());
     if (!Data.IsValid())
     {
-        Loader.RequestMeshData(Mesh->Mesh);
         return {};
     }
     TArray<FString> Names;
@@ -118,6 +115,38 @@ TOptional<TArray<FString>> FEditorFields::GetMeshClips(MEditorContext& Editor, [
         Names.Add(Clip.Name);
     }
     return Names;
+}
+
+TOptional<TArray<FString>> FEditorFields::GetParentBones(MEditorContext& Editor, [[maybe_unused]] const FPropertyRowView& Row)
+{
+    const MEntity Selected = Editor.GetSelection();
+    const TSharedPtr<const FMeshData> Data = Selected.IsValid() ? FindMeshData(Editor, Selected.GetParent()) : nullptr;
+    if (!Data.IsValid())
+    {
+        return {};
+    }
+    TArray<FString> Names;
+    for (const FMeshNode& Node : Data->Nodes)
+    {
+        Names.Add(Node.Name);
+    }
+    return Names;
+}
+
+TSharedPtr<const FMeshData> FEditorFields::FindMeshData(MEditorContext& Editor, MEntity Entity)
+{
+    const FStaticMeshComponent* const Mesh = Entity.IsValid() ? Entity.FindComponent<FStaticMeshComponent>() : nullptr;
+    if (Mesh == nullptr || !Mesh->Mesh.IsValid())
+    {
+        return nullptr;
+    }
+    MAssetLoader& Loader = Editor.GetApplication().GetSubsystem<MAssetLoader>();
+    const TSharedPtr<const FMeshData> Data = Loader.FindMeshData(Mesh->Mesh);
+    if (!Data.IsValid())
+    {
+        Loader.RequestMeshData(Mesh->Mesh);
+    }
+    return Data;
 }
 
 TArray<FString> FEditorFields::GetPieceNames(MSpriteSheets& Sheets, const FAssetId& Texture)

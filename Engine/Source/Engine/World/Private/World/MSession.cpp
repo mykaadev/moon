@@ -18,7 +18,7 @@ void MSession::Start(const MComponentRegistry& Types)
             FSubsystemEntry Entry(Type.Create(), Type.Key);
             Entry.Group = Type.Group;
             Entry.Phase = Type.Phase;
-            Entry.Order = Type.Index;
+            Entry.Order = Type.GetOrder();
             Subsystems.Add(MoveTemp(Entry));
         }
     }

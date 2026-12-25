@@ -624,10 +624,8 @@ void FViewportEdits::WriteCamera(const FViewportData& Data, MTransactions& Trans
 void FViewportEdits::SetWorldPlace(MEntity Entity, const FVector& Location, const TOptional<FQuat>& Rotation)
 {
     FTransformComponent& Transform = Entity.EditComponent<FTransformComponent>();
-    const MEntity Parent = Entity.GetParent();
-    const FTransformComponent* const ParentTransform = Parent.IsValid() ? Parent.FindComponent<FTransformComponent>() : nullptr;
     const FTransform World = FTransform(Location, Rotation.IsSet() ? Rotation.GetValue() : Transform.World.Rotation, Transform.World.Scale);
-    const FTransform Local = ParentTransform != nullptr ? World.GetRelativeTo(ParentTransform->World) : World;
+    const FTransform Local = Entity.HasSpace() ? World.GetRelativeTo(Entity.ComputeSpace()) : World;
     Transform.Local.Location = Local.Location;
     if (Rotation.IsSet())
     {

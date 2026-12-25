@@ -30,6 +30,9 @@ struct FAnimationGraphStateComponent final
     /** What code plays over each slot of the program */
     TArray<FAnimationOver> Overs;
 
+    /** How many times code played something over a slot */
+    int32 OverCount = 0;
+
     /** The sequences that something took the place of since the last step, to tell of them */
     TArray<FString> Cancelled;
 
@@ -39,6 +42,13 @@ struct FAnimationGraphStateComponent final
 
     /** The names of the notifies of the last step, which rules can look at in this one */
     TArray<FString> Notified;
+
+    /** For a character with a model: the mesh that it moves; else null */
+    TSharedPtr<const struct FMeshData> Mesh;
+
+    /** The recipes of the poses that nodes gave in this step, and in the one before */
+    TArray<FPoseStep> Steps;
+    TArray<FPoseStep> Before;
 
     /** What the character shows */
     FAnimationOutput Shown;

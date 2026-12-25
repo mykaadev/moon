@@ -72,6 +72,12 @@ public: // Functions
     /** Its world transform now, from local transforms; identity without a transform */
     [[nodiscard]] FTransform ComputeWorldTransform() const;
 
+    /** True when its transform is relative to its parent rather than to the world */
+    [[nodiscard]] bool HasSpace() const;
+
+    /** What its transform is relative to: its parent, or the bone of its parent that it is attached to. Identity without a parent */
+    [[nodiscard]] FTransform ComputeSpace() const;
+
     /** Its world transform as this frame's picture shows it; identity without one */
     [[nodiscard]] FTransform ComputeDrawnTransform() const;
 

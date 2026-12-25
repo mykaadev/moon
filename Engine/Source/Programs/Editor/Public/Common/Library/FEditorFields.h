@@ -27,6 +27,12 @@ private:
     /** The clips of the mesh that the selected entity has; unset without one, and while it is read */
     [[nodiscard]] static TOptional<TArray<FString>> GetMeshClips(class MEditorContext& Editor, const struct FPropertyRowView& Row);
 
+    /** The bones and sockets of the mesh of the selected entity's parent; unset without one, or while it is read */
+    [[nodiscard]] static TOptional<TArray<FString>> GetParentBones(MEditorContext& Editor, const FPropertyRowView& Row);
+
+    /** The mesh of Entity when it is read, or null; asks for it otherwise */
+    [[nodiscard]] static TSharedPtr<const struct FMeshData> FindMeshData(MEditorContext& Editor, class MEntity Entity);
+
     /** The part names of the mesh Mesh, read in the background; unset while reading */
     [[nodiscard]] static TOptional<TArray<FString>> GetMeshParts(class MAssetLoader& Loader, const struct FAssetId& Mesh);
 };

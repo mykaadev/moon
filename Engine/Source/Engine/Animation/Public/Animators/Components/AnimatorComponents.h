@@ -44,7 +44,7 @@ struct MSTRUCT(DisplayName("Skin")) FAnimatorSkin final
     FAssetId Set;
 };
 
-// Plays the sequences of an animation set on the sprite of its entity, and on those of its layers. A graph can say which one
+// Plays the sequences of an animation set, on the mesh of its entity or on its sprite and those of its layers. A graph can say which one
 struct MSTRUCT(DisplayName("Animator")) FAnimatorComponent final
 {
     /** What it can play. Without one, a graph plays the set that it has itself */

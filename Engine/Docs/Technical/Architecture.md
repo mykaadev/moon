@@ -145,7 +145,7 @@ Use the world, its entities and the renderer only on the main thread. `FLog` wor
 | --- | --- |
 | Entities, behaviors and scenes | [World](World.md), [Scenes and Prefabs](ScenesAndPrefabs.md) |
 | Files in `Content/` | [Assets](Assets.md) |
-| What you see | [2D Rendering](Rendering.md), [2D Animation](Animation.md), [3D Rendering](Rendering3D.md), [Light and Exposure](Light.md), [Sky](Sky.md), [Clouds](Clouds.md), [Fog and haze](Fog.md), [Shadows](Shadows.md), [Smooth Edges](AntiAliasing.md) |
+| What you see | [2D Rendering](Rendering.md), [Animation](Animation.md), [3D Rendering](Rendering3D.md), [Light and Exposure](Light.md), [Sky](Sky.md), [Clouds](Clouds.md), [Fog and haze](Fog.md), [Shadows](Shadows.md), [Smooth Edges](AntiAliasing.md) |
 | Landscapes and buildings | [Terrain](Terrain.md), [Water](Water.md), [Splines](Splines.md), [Blockout](Blockout.md), [Procedural Content](ProceduralContent.md) |
 | How the engine draws | [Inside the Renderer](Renderer.md), [Selene](Selene.md), [Mesh Partition](MeshPartition.md), [View Modes](Views.md) |
 | Physics, sound and input | [2D Physics](Physics2D.md), [3D Physics](Physics3D.md), [Audio](Audio.md), [Input](Input.md) |

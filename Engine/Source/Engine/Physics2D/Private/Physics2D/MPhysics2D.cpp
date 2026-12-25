@@ -332,9 +332,8 @@ void MPhysics2D::WriteToEntities()
         FTransform Placed = Body.Entity.ComputeWorldTransform();
         Placed.Location = Plane.FromPlane(FBox2D::FromMeters(b2Body_GetPosition(Id)), Plane.GetDepth(Placed.Location));
         Placed.Rotation = Plane.FromPlaneAngle(b2Rot_GetAngle(b2Body_GetRotation(Id)));
-        const MEntity Parent = Body.Entity.GetParent();
-        const bool bHasParent = Parent.IsValid() && Parent.HasComponent<FTransformComponent>();
-        const FTransform Local = bHasParent ? Placed.GetRelativeTo(Parent.ComputeWorldTransform()) : Placed;
+        const bool bHasParent = Body.Entity.HasSpace();
+        const FTransform Local = bHasParent ? Placed.GetRelativeTo(Body.Entity.ComputeSpace()) : Placed;
 
         // A body at rest changes nothing, so the change lists hear only of the bodies that moved
         Body.Entity.SetIfChanged(&FTransformComponent::Local, Local);

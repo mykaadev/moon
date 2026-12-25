@@ -1,8 +1,8 @@
-# 2D Animation
+# Animation
 
-An **animation set** holds all that a character can play, by name: Idle, Walk, Attack. The **Animator** component plays it on a sprite. Your code says what the character does, and the Animator finds the picture for it.
+An **animation set** holds all that a character can play, by name: Idle, Walk, Attack. The **Animator** component plays it, on a sprite or on a model with bones. Your code says what the character does, and the Animator finds the picture or the clip for it.
 
-For one animation that repeats, such as a torch, a [flipbook](Rendering.md#play-an-animation) is enough.
+For one animation that repeats, such as a torch, a [flipbook](Rendering.md#play-an-animation) is enough, or a [clip](Rendering3D.md#play-the-clip-of-a-model) for a model.
 
 To make a set, refer to [Animation Sets](../Toolkit/AnimationSets.md). To decide without code what plays, refer to [Animation Graphs](../Toolkit/AnimationGraphs.md). This page shows how code plays both.
 
@@ -154,6 +154,16 @@ A sequence that the other set does not have still shows the pictures of the firs
 
 An animation graph can also give a layer a sequence of its own, such as arms that attack while the legs walk. See [Characters in Parts](../Toolkit/CharactersInParts.md).
 
+## Characters with a model
+
+A set with a **Model** plays the clips of that model, and all on this page works the same way. Each sequence has a **Clip** in place of its pictures. The entity needs a Static Mesh component with the model beside its Animator.
+
+- When the graph goes to another state, the character goes from one pose to the next within the **Blend** time of the arrow. A **Slot**, a **Select** and a **Random** node have such a time too.
+- **Clip From** takes the clip of another model. Its bones need the same names.
+- Things in its hands follow the bones. See [Put a thing in a hand](Rendering3D.md#put-a-thing-in-a-hand).
+- A direction that follows a velocity is seen from the character: X is forward and Y is right.
+- Layers, directions, skins and **Box** notifies are for pictures only.
+
 ## Sets that are alike
 
 Choose a **Base** for a set, and it has all of the base. It changes only what it names itself: a sequence with the same name replaces the pictures for the layers and directions that it has, and the notifies if it has any.
@@ -226,6 +236,8 @@ struct MSTRUCT(DisplayName("Look Back"), Tooltip("Makes the character look the o
 | `Name` | empty | What code plays it by |
 | `Category` | empty | The folder that it lies in, only for people |
 | `bLoop` | true | False stays on the last frame |
+| `Clip` | empty | For a set with a model: the clip that it plays |
+| `Model` | none | Another model that brings the clip. Empty for the model of the set |
 | `Directions` | 1 | In how many directions it is drawn, spread evenly |
 | `FirstAngle` | 0 | Where the first direction points: 0 is right, 90 is up |
 

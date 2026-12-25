@@ -3,6 +3,7 @@
 #include "AnimationGraphs/Data/FAnimationOutput.h"
 #include "Animators/Data/FSequencePlay.h"
 #include "CoreMinimal.h"
+#include "Poses/Data/FPoseFade.h"
 
 // What one node of a graph keeps from step to step on one entity. It is new again when nothing needs the node for a step
 struct FAnimationMemory final
@@ -27,7 +28,13 @@ struct FAnimationMemory final
     /** What the node gave in that step */
     FAnimationOutput Output;
 
-    /** For the node itself. A state machine keeps how long it is in its state, and that state by its place in the program */
+    /** While the node runs: the pose that it gave in the last step, by its place in FAnimationGraphStateComponent::Before */
+    int32 OldPose = IndexNone;
+
+    /** What it showed before, while that still shows */
+    FPoseFade Fade;
+
+    /** For the node itself. A slot keeps the number of what plays over it. A state machine keeps how long it is in its state, and that state by its place in the program */
     float Time = 0.0f;
     int32 Choice = IndexNone;
     FVector2 Way;

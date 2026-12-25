@@ -57,8 +57,11 @@ public: // Functions for nodes
     /** When the sequence that the input Pin shows comes to the end of its round within the step: plays it to there, makes the input new and keeps the rest of the step for what comes next */
     [[nodiscard]] bool EndRound(FStringView Pin);
 
-    /** Moves on what code plays over the slot that is the node, and makes Out show it. False when there is nothing */
-    [[nodiscard]] bool RunOver(FAnimationOutput& Out);
+    /** Moves on what code plays over the slot that is the node, and makes Out show it. False when there is nothing. What it plays comes and goes within Blend seconds */
+    [[nodiscard]] bool RunOver(FAnimationOutput& Out, float Blend);
+
+    /** For a node that shows something else from now on: what it showed in the last step goes within Length seconds, for a character with a model */
+    void StartBlend(float Length);
 
     /** Plays Sequence, from Start seconds after its beginning when the node is new, and makes Out show it */
     void Play(FStringView Sequence, float Speed, EAnimationLoop Loop, float Start, FAnimationOutput& Out);
@@ -79,8 +82,12 @@ private: // Types
         /** The arrow whose sequence plays between, or IndexNone */
         int32 Between = IndexNone;
 
-        /** How long the old state still plays */
+        /** How long the old state still plays, and how long it then takes to go */
         float Wait = 0.0f;
+        float Blend = 0.0f;
+
+        /** True when the old state plays to its very end first */
+        bool bToTheEnd = true;
     };
 
     /** An input that something else shows in place of */
@@ -133,8 +140,17 @@ private: // Functions
     /** The way along the first of Arrows that can be taken within Time from the state Current */
     [[nodiscard]] FWay FindWayAlong(const TArray<int32>& Arrows, bool bNeedsRule, int32 Current, float Time, const TArray<int32>& Passed, int32 Depth);
 
-    /** Goes along Way to another state of the machine at Machine */
-    void Enter(int32 Machine, const FWay& Way);
+    /** Goes along Way to another state of the machine at Machine, once Late seconds of the step are over. Now is the pose that it shows by then, or IndexNone for that of the last step */
+    void Enter(int32 Machine, const FWay& Way, int32 Now, float Late);
+
+    /** Makes Out show the sequence of the memory at Place */
+    void Show(int32 Place, FAnimationOutput& Out);
+
+    /** Makes the pose at Place of From the one that goes from the node at Index within Length seconds */
+    void StartFade(int32 Index, float Length, const TArray<FPoseStep>& From, int32 Place, float Late);
+
+    /** Moves what goes from the node at Index on by Time, and gives the pose between that and Pose */
+    [[nodiscard]] int32 MixFade(int32 Index, int32 Pose, float Time);
 
     /** Moves the state of the machine at Machine on by Time, and gives what it shows */
     FAnimationOutput RunState(int32 Machine, float Time);

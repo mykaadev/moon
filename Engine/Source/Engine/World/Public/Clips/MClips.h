@@ -14,7 +14,10 @@ public: // Functions
     /** Finds the session's asset loader, which reads the clips; without one, nothing moves */
     void Initialize(class MSession& Session) override;
 
-    /** Moves each clip on by DeltaTime and sets the poses */
+    /** Moves each clip on by FixedDeltaTime */
+    void OnFixedUpdate(MWorld& World, float FixedDeltaTime) override;
+
+    /** Sets the poses that this frame shows, between the last two steps */
     void OnUpdate(MWorld& World, float DeltaTime) override;
 
     /** Sets the poses at the times that the clips have, which stand still */
@@ -24,8 +27,11 @@ public: // Functions
     [[nodiscard]] static float GetTimeIn(float Length, float Seconds, bool bLoop);
 
 private: // Functions
-    /** Gives each entity with a clip the pose that its clip has now */
-    void ShowPoses(MWorld& World);
+    /** Gives each entity with a clip the pose that is Blend of the way from the last step but one to the last */
+    void ShowPoses(MWorld& World, float Blend);
+
+    /** Tells what is attached to the bones of each entity with a clip where they are after the last step */
+    void MoveNodes(MWorld& World);
 
     /** Takes the poses of clips off the entities that play none now */
     void RemovePoses(MWorld& World);

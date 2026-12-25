@@ -2,6 +2,7 @@
 
 #include "Assets/MAssetLoader.h"
 #include "Clips/Components/ClipComponents.h"
+#include "Clips/Library/FBoneAttachments.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
 #include "Meshes/Library/FMeshPoses.h"
@@ -23,22 +24,31 @@ void MClips::Initialize(MSession& Session)
     Loader = Session.FindSubsystem<MAssetLoader>();
 }
 
-void MClips::OnUpdate(MWorld& World, float DeltaTime)
+void MClips::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
 {
-    const auto Play = [DeltaTime](MEntity Entity, const FClipComponent& Player)
+    const auto Play = [FixedDeltaTime](MEntity Entity, const FClipComponent& Player)
     {
-        if (Player.bPlaying)
+        const float Moved = Player.bPlaying ? FixedDeltaTime * Player.Speed : 0.0f;
+        if (Moved != 0.0f || Player.Moved != 0.0f)
         {
-            Entity.EditComponent<FClipComponent>().Time += DeltaTime * Player.Speed;
+            FClipComponent& Edited = Entity.EditComponent<FClipComponent>();
+            Edited.Time += Moved;
+            Edited.Moved = Moved;
         }
     };
     World.Each<FClipComponent>(Play);
-    ShowPoses(World);
+    MoveNodes(World);
+}
+
+void MClips::OnUpdate(MWorld& World, [[maybe_unused]] float DeltaTime)
+{
+    ShowPoses(World, World.GetDrawnBlend());
 }
 
 void MClips::OnEditUpdate(MWorld& World, [[maybe_unused]] float DeltaTime)
 {
-    ShowPoses(World);
+    MoveNodes(World);
+    ShowPoses(World, 1.0f);
 }
 
 float MClips::GetTimeIn(float Length, float Seconds, bool bLoop)
@@ -50,14 +60,34 @@ float MClips::GetTimeIn(float Length, float Seconds, bool bLoop)
     return FMath::Clamp(Seconds - Length * FMath::Floor(Seconds / Length), 0.0f, Length);
 }
 
-void MClips::ShowPoses(MWorld& World)
+void MClips::MoveNodes(MWorld& World)
+{
+    if (Loader == nullptr)
+    {
+        return;
+    }
+    const auto MoveOne = [this](MEntity Entity, const FClipComponent& Player, const FStaticMeshComponent& Mesh)
+    {
+        int32 Clip = IndexNone;
+        const TSharedPtr<const FMeshData> Data = FBoneAttachments::HasAny(Entity) ? FindClip(Player, Mesh, Clip) : nullptr;
+        if (Data.IsValid())
+        {
+            TArray<FTransform> Nodes = FMeshPoses::GetRestPose(*Data);
+            FMeshPoses::Sample(Data->Clips[Clip], GetTimeIn(Data->Clips[Clip].Length, Player.Time, Player.bLoop), Nodes);
+            Entity.FindOrAddComponent<FPoseComponent>().Nodes = MoveTemp(Nodes);
+        }
+    };
+    World.Each<FClipComponent, FStaticMeshComponent>(MoveOne);
+}
+
+void MClips::ShowPoses(MWorld& World, float Blend)
 {
     ENGINE_TRACE_SCOPE("World.Clips");
     if (Loader == nullptr)
     {
         return;
     }
-    const auto Show = [this](MEntity Entity, const FClipComponent& Player, const FStaticMeshComponent& Mesh)
+    const auto Show = [this, Blend](MEntity Entity, const FClipComponent& Player, const FStaticMeshComponent& Mesh)
     {
         int32 Clip = IndexNone;
         const TSharedPtr<const FMeshData> Data = FindClip(Player, Mesh, Clip);
@@ -67,7 +97,7 @@ void MClips::ShowPoses(MWorld& World)
         }
 
         // Only another time or clip changes the pose, so what stands still costs nothing more
-        const float Seconds = GetTimeIn(Data->Clips[Clip].Length, Player.Time, Player.bLoop);
+        const float Seconds = GetTimeIn(Data->Clips[Clip].Length, Player.Time - Player.Moved * (1.0f - Blend), Player.bLoop);
         const FPoseComponent* const Shown = Entity.FindComponent<FPoseComponent>();
         if (Shown != nullptr && Shown->Pose.IsValid() && Shown->Pose->Mesh == Data && Shown->Clip == Clip && Shown->Seconds == Seconds)
         {

@@ -88,9 +88,15 @@ public: // Functions
      */
     static bool ShowAt(MEntity Entity, float Seconds, class MSession& Session, struct FSpriteComponent& Sprite);
 
+    /** The same for a character with a model: the pose of Entity's mesh. Null when no Animator moves it, or while the mesh is read */
+    [[nodiscard]] static TSharedPtr<const struct FMeshPose> PoseAt(MEntity Entity, float Seconds, MSession& Session);
+
 private: // Functions
     /** The set that Entity's Animator plays, or null */
     [[nodiscard]] static const struct FAnimationSet* FindSet(MEntity Entity);
+
+    /** The set that Entity's Animator plays, with what it shows at its start in Shown, and its graph in State. Null when there is nothing to play */
+    [[nodiscard]] static const FAnimationSet* FindStart(MEntity Entity, MSession& Session, struct FAnimatorStateComponent& Shown, struct FAnimationGraphStateComponent& State);
 
     /** The value Name of the graph of Entity's Animator, to change it, or null when there is none of the kind Kind */
     [[nodiscard]] static FNamedValue* FindValue(MEntity Entity, FStringView Name, EValueKind Kind);

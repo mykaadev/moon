@@ -11,6 +11,9 @@
 #include "Animators/Library/FAnimatorPlays.h"
 #include "Animators/MAnimators.h"
 #include "Components/Data/Components.h"
+#include "Meshes/Library/FMeshPoses.h"
+#include "Poses/Data/FSequenceClip.h"
+#include "Poses/Library/FPoseSteps.h"
 #include "World/FScenePlane.h"
 #include "World/MSession.h"
 #include "World/MWorld.h"
@@ -299,6 +302,81 @@ TArray<FAnimatorBox> FAnimators::FindBoxes(MEntity Entity, FStringView Name)
     return Boxes;
 }
 
+const FAnimationSet* FAnimators::FindStart(MEntity Entity, MSession& Session, FAnimatorStateComponent& Shown, FAnimationGraphStateComponent& State)
+{
+    MAnimationSets& Sets = Session.GetSubsystem<MAnimationSets>();
+    const FAnimatorComponent& Animator = Entity.GetComponent<FAnimatorComponent>();
+    const TSharedPtr<const FAnimationProgram> Program =
+        Animator.Graph.IsValid() ? Session.GetSubsystem<MAnimationGraphs>().Find(Animator.Graph, Entity.GetWorld()->GetComponentTypes()) : nullptr;
+    const FAnimationSet* const Set = Sets.FindSet(Program.IsValid() && !Animator.Set.IsValid() ? Program->Source.Set : Animator.Set);
+    if (Set == nullptr || (Animator.Graph.IsValid() && !Program.IsValid()))
+    {
+        return nullptr;
+    }
+    if (!Program.IsValid())
+    {
+        Shown.Main.Play.Sequence = Animator.Sequence;
+        return Set;
+    }
+
+    // The graph as it is at its start says what plays
+    const FStaticMeshComponent* const Mesh = Set->Model.IsValid() ? Entity.FindComponent<FStaticMeshComponent>() : nullptr;
+    FAnimationGraphStates::Begin(State, Program);
+    State.Seed = Entity.GetId().GetTypeHash();
+    State.Mesh = Mesh != nullptr ? Sets.FindModel(Mesh->Mesh) : nullptr;
+    FAnimationNotifyRun Where;
+    Where.Entity = Entity;
+    TArray<FNotifyCall> Calls;
+    TArray<FAnimatorTold> Told;
+    MAnimationRun(State, *Set, Sets, Where, 0, Calls, Told).Step(0.0f);
+    FAnimatorPlays::Take(Shown, State, *Set, Animator.Facing);
+    return Set;
+}
+
+TSharedPtr<const FMeshPose> FAnimators::PoseAt(MEntity Entity, float Seconds, MSession& Session)
+{
+    MAnimationSets& Sets = Session.GetSubsystem<MAnimationSets>();
+    const FAnimatorComponent* const Animator = Entity.FindComponent<FAnimatorComponent>();
+    const FStaticMeshComponent* const Mesh = Entity.FindComponent<FStaticMeshComponent>();
+    const TSharedPtr<const FMeshData> Data = Animator != nullptr && Mesh != nullptr ? Sets.FindModel(Mesh->Mesh) : nullptr;
+    if (!Data.IsValid())
+    {
+        return nullptr;
+    }
+    FAnimatorStateComponent Shown;
+    FAnimationGraphStateComponent State;
+    const FAnimationSet* const Set = FindStart(Entity, Session, Shown, State);
+    if (Set == nullptr || !Set->Model.IsValid() || !Sets.IsReady(*Set))
+    {
+        return nullptr;
+    }
+    TArray<FPoseStep> Steps;
+    if (State.Steps.IsValidIndex(State.Shown.Pose))
+    {
+        (void)FPoseSteps::Copy(State.Steps, State.Shown.Pose, Steps);
+    }
+    else if (const FAnimationSequence* const Sequence = FAnimatorPlays::FindSequence(*Set, Shown.Main))
+    {
+        // Without a graph, or with one that plays nothing yet
+        FPoseStep Step;
+        Step.Clip = Sets.FindClip(*Set, *Sequence, Data);
+        Step.Length = Sets.GetLength(*Set, *Sequence);
+        Step.bLoop = Sequence->bLoop;
+        if (Step.Clip.IsValid())
+        {
+            Steps.Add(MoveTemp(Step));
+        }
+    }
+    if (Steps.IsEmpty())
+    {
+        return nullptr;
+    }
+    FPoseSteps::Move(Steps, Animator->bPlaying ? Seconds * Animator->Speed : 0.0f);
+    TArray<FTransform> Nodes;
+    FPoseSteps::Work(Steps, Steps.Num() - 1, *Data, Nodes);
+    return FMeshPoses::MakePose(Data, MoveTemp(Nodes));
+}
+
 bool FAnimators::ShowAt(MEntity Entity, float Seconds, MSession& Session, FSpriteComponent& Sprite)
 {
     MAnimationSets& Sets = Session.GetSubsystem<MAnimationSets>();
@@ -313,30 +391,12 @@ bool FAnimators::ShowAt(MEntity Entity, float Seconds, MSession& Session, FSprit
         return false;
     }
     const FStringView Layer = Own != nullptr ? FStringView(Own->Layer) : FStringView();
-    const TSharedPtr<const FAnimationProgram> Program =
-        Animator->Graph.IsValid() ? Session.GetSubsystem<MAnimationGraphs>().Find(Animator->Graph, Entity.GetWorld()->GetComponentTypes()) : nullptr;
-    const FAnimationSet* const Set = Sets.FindSet(Program.IsValid() && !Animator->Set.IsValid() ? Program->Source.Set : Animator->Set);
-    if (Set == nullptr || (Animator->Graph.IsValid() && !Program.IsValid()))
+    FAnimatorStateComponent Shown;
+    FAnimationGraphStateComponent State;
+    const FAnimationSet* const Set = FindStart(Holder, Session, Shown, State);
+    if (Set == nullptr || Set->Model.IsValid())
     {
         return false;
-    }
-    FAnimatorStateComponent Shown;
-    if (Program.IsValid())
-    {
-        // The graph as it is at its start says what plays
-        FAnimationGraphStateComponent State;
-        FAnimationGraphStates::Begin(State, Program);
-        State.Seed = Holder.GetId().GetTypeHash();
-        FAnimationNotifyRun Where;
-        Where.Entity = Holder;
-        TArray<FNotifyCall> Calls;
-        TArray<FAnimatorTold> Told;
-        MAnimationRun(State, *Set, Sets, Where, 0, Calls, Told).Step(0.0f);
-        FAnimatorPlays::Take(Shown, State, *Set, Animator->Facing);
-    }
-    else
-    {
-        Shown.Main.Play.Sequence = Animator->Sequence;
     }
     FAnimatorPlay Play = FAnimatorPlays::Find(Shown, *Set, Layer);
     const FAnimationSequence* const Sequence = FAnimatorPlays::FindSequence(*Set, Play);
@@ -346,14 +406,14 @@ bool FAnimators::ShowAt(MEntity Entity, float Seconds, MSession& Session, FSprit
     }
 
     // One that plays nothing yet stands in the first picture of its set
-    const bool bStands = Program.IsValid() && Play.Play.Sequence.IsEmpty();
-    if (!Program.IsValid() || bStands)
+    const bool bStands = State.Program.IsValid() && Play.Play.Sequence.IsEmpty();
+    if (!State.Program.IsValid() || bStands)
     {
         Play.Play.bLoop = Sequence->bLoop;
         FAnimatorPlays::Turn(Play, *Sequence, Animator->Facing);
     }
     const float Speed = Animator->bPlaying && !bStands ? Animator->Speed * Play.Speed : 0.0f;
-    const float Length = Sets.GetLength(*Sequence);
+    const float Length = Sets.GetLength(*Set, *Sequence);
     const float Rounds = Length > 0.0f ? Seconds * Speed / Length : 0.0f;
     const float Share = Play.Play.bLoop ? Rounds - FMath::Floor(Rounds) : FMath::Clamp(Rounds, 0.0f, 1.0f);
     const FSequencePicture* const Picture = MAnimators::ShowLayer(*Animator, *Set, *Sequence, Layer, Play.Direction, Share, Sets, Sprite);

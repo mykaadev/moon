@@ -1,4 +1,5 @@
 #include "Assets/MAssetTypes.h"
+#include "Clips/MBoneAttachments.h"
 #include "Clips/MClips.h"
 #include "Components/MComponentRegistry.h"
 #include "DataFiles/MDataLibrary.h"
@@ -40,6 +41,7 @@ public: // Functions
         // All run in the Late group, in this order, so tweens see this step's flipbook frames and poses
         MFlipbooks::RegisterSubsystem(Types);
         MClips::RegisterSubsystem(Types);
+        MBoneAttachments::RegisterSubsystem(Types);
         MTweens::RegisterSubsystem(Types);
     }
 };

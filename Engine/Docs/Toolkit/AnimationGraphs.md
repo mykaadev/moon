@@ -124,7 +124,7 @@ To try it out, click **Play Over…** beside **Slot** on the left and choose a s
 
 What lies before the slot goes on unseen. A walk is a few steps further when it shows again.
 
-For several slots, give each **Slot** node a name. [2D Animation](../Technical/Animation.md#play-something-over-a-graph) shows how code picks one.
+For several slots, give each **Slot** node a name. [Animation](../Technical/Animation.md#play-something-over-a-graph) shows how code picks one.
 
 ## Put something else into a state
 
@@ -171,7 +171,7 @@ A value that follows no property gets what your code gives it:
 FAnimators::Fire(GetEntity(), "Attack");
 ```
 
-[2D Animation](../Technical/Animation.md#let-a-graph-decide) shows the rest.
+[Animation](../Technical/Animation.md#let-a-graph-decide) shows the rest.
 
 ## Watch it in the game
 
@@ -211,4 +211,4 @@ All [commands for graphs](../Technical/CommandLine.md#commands-for-prefabs-and-a
 - [Animation Sets](AnimationSets.md): add animations, sounds and the boxes of hits
 - [Characters in Parts](CharactersInParts.md): attack with the arms while the legs walk
 - [Graph Editor](GraphEditor.md): choose, copy, find and tidy
-- [2D Animation](../Technical/Animation.md): give values from code, and add your own nodes
+- [Animation](../Technical/Animation.md): give values from code, and add your own nodes

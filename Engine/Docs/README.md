@@ -76,7 +76,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 | Page | What it covers |
 | --- | --- |
 | [2D Rendering](Technical/Rendering.md) | sprites, animation, text and cameras |
-| [2D Animation](Technical/Animation.md) | characters that walk, turn and attack, in parts and with sounds |
+| [Animation](Technical/Animation.md) | characters that walk, turn and attack, made of pictures or with a model |
 | [3D Rendering](Technical/Rendering3D.md) | meshes and materials |
 | [Light and Exposure](Technical/Light.md) | lights, brightness and bloom |
 | [Sky](Technical/Sky.md) | the sky, the time of day, the stars and the moon |

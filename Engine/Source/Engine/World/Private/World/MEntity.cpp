@@ -98,8 +98,24 @@ FTransform MEntity::ComputeWorldTransform() const
     }
 
     // Local times the parent's world transform, in the update's order for identical bits
+    return HasSpace() ? Own->Local * ComputeSpace() : Own->Local;
+}
+
+bool MEntity::HasSpace() const
+{
     const MEntity Parent = GetParent();
-    return Parent.IsValid() && Parent.HasComponent<FTransformComponent>() ? Own->Local * Parent.ComputeWorldTransform() : Own->Local;
+    return Parent.IsValid() && Parent.HasComponent<FTransformComponent>();
+}
+
+FTransform MEntity::ComputeSpace() const
+{
+    if (!HasSpace())
+    {
+        return FTransform::Identity();
+    }
+    const FTransformComponent* const Own = FindComponent<FTransformComponent>();
+    const FTransform Above = GetParent().ComputeWorldTransform();
+    return Own != nullptr && Own->bMounted ? Own->Mount * Above : Above;
 }
 
 FTransform MEntity::ComputeDrawnTransform() const
@@ -114,9 +130,9 @@ void MEntity::SetWorldPlace(const FVector& Location, const FQuat& Rotation) cons
     FTransform Place;
     Place.Location = Location;
     Place.Rotation = Rotation;
-    if (const MEntity Parent = GetParent(); Parent.IsValid())
+    if (HasSpace())
     {
-        Place = Place.GetRelativeTo(Parent.ComputeWorldTransform());
+        Place = Place.GetRelativeTo(ComputeSpace());
     }
     FTransform& Local = EditComponent<FTransformComponent>().Local;
     Local.Location = Place.Location;

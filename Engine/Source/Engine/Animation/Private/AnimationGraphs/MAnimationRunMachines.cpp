@@ -14,7 +14,7 @@ void MAnimationRun::RunMachine(FAnimationOutput& Out)
         FWay Way;
         Way.State = Memory.GoTo;
         Memory.GoTo = IndexNone;
-        Enter(Machine, Way);
+        Enter(Machine, Way, IndexNone, 0.0f);
         Passed.Add(Way.State);
     }
     else if (Memory.Choice == IndexNone)
@@ -24,7 +24,7 @@ void MAnimationRun::RunMachine(FAnimationOutput& Out)
         {
             return;
         }
-        Enter(Machine, Way);
+        Enter(Machine, Way, IndexNone, 0.0f);
         Passed.Add(Way.State);
     }
 
@@ -37,10 +37,13 @@ void MAnimationRun::RunMachine(FAnimationOutput& Out)
         {
             break;
         }
+        int32 Now = IndexNone;
         if (Way.Wait > 0.0f)
         {
-            Leaving = State.Memories[Program.Nodes[Memory.Choice].Result].Output.Play;
-            (void)RunState(Machine, Way.Wait);
+            // It plays to its very end, unless it goes on while the next state comes
+            const int32 Result = Program.Nodes[Memory.Choice].Result;
+            Leaving = Way.bToTheEnd && Result != IndexNone ? State.Memories[Result].Output.Play : IndexNone;
+            Now = MixFade(Machine, RunState(Machine, Way.Wait).Pose, Way.Wait);
             Leaving = IndexNone;
             Left = FMath::Max(Left - Way.Wait, 0.0f);
         }
@@ -48,7 +51,7 @@ void MAnimationRun::RunMachine(FAnimationOutput& Out)
         {
             Passed.Add(Memory.Choice);
         }
-        Enter(Machine, Way);
+        Enter(Machine, Way, Now, Seconds - Left);
         Passed.Add(Way.State);
     }
     Out = RunState(Machine, Left);
@@ -98,7 +101,8 @@ MAnimationRun::FWay MAnimationRun::FindWayAlong(const TArray<int32>& Arrows, boo
         {
             continue;
         }
-        const float Ends = State.Values[FAnimationGraphStateComponent::StateLeft].Number.X;
+        const float Blend = State.Mesh.IsValid() ? Value.Blend : 0.0f;
+        const float Ends = State.Values[FAnimationGraphStateComponent::StateLeft].Number.X - Blend;
         if (Value.bAtEnd && Ends > Time)
         {
             continue;
@@ -127,6 +131,8 @@ MAnimationRun::FWay MAnimationRun::FindWayAlong(const TArray<int32>& Arrows, boo
         {
             Way.Arrow = Index;
             Way.Wait = Value.bAtEnd ? FMath::Max(Way.Wait, Ends) : Way.Wait;
+            Way.Blend = FMath::Max(Way.Blend, Blend);
+            Way.bToTheEnd = Way.Blend <= 0.0f;
             Way.Between = Way.Between == IndexNone && !Value.Between.IsEmpty() ? Index : Way.Between;
             if (Depth == 0)
             {
@@ -142,9 +148,11 @@ MAnimationRun::FWay MAnimationRun::FindWayAlong(const TArray<int32>& Arrows, boo
     return {};
 }
 
-void MAnimationRun::Enter(int32 Machine, const FWay& Way)
+void MAnimationRun::Enter(int32 Machine, const FWay& Way, int32 Now, float Late)
 {
     FAnimationMemory& Memory = State.Memories[Machine];
+    const int32 OldPose = Memory.OldPose;
+    FPoseFade Fade = MoveTemp(Memory.Fade);
     if (Memory.Choice != IndexNone)
     {
         // What the machine plays itself is a sequence between two states
@@ -153,6 +161,9 @@ void MAnimationRun::Enter(int32 Machine, const FWay& Way)
         Stop(Machine);
         Memory.LastRun = State.Step;
     }
+    Memory.Fade = MoveTemp(Fade);
+    Memory.OldPose = OldPose;
+    StartFade(Machine, Way.Blend, Now != IndexNone ? State.Steps : State.Before, Now != IndexNone ? Now : OldPose, Late);
     Memory.Choice = Way.State;
     Memory.Passing = Way.Between;
     Memory.Arrow = Way.Arrow;
@@ -173,13 +184,14 @@ FAnimationOutput MAnimationRun::RunState(int32 Machine, float Time)
         {
             MovePlay(Machine, Between, 1.0f, EAnimationLoop::Once, 0.0f, Time);
             FAnimationOutput Out;
-            Out.Play = Machine;
+            Show(Machine, Out);
             return Out;
         }
 
         // It is over within the step, and the state goes on with the rest of it
         const float Rest = Left.IsSet() ? *Left : 0.0f;
         MovePlay(Machine, Between, 1.0f, EAnimationLoop::Once, 0.0f, Rest);
+        StartFade(Machine, Program.Arrows[Memory.Passing].Value->Blend, State.Before, Memory.OldPose, Rest);
         Time = FMath::Max(Time - Rest, 0.0f);
         Memory.Passing = IndexNone;
         Memory.bPlays = false;

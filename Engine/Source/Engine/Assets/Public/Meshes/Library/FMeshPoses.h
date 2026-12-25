@@ -26,6 +26,9 @@ public: // Functions
     /** Where each node of Data is in the space of the mesh in Pose */
     [[nodiscard]] static TArray<FMatrix44> GetNodeMatrices(const FMeshData& Data, TArrayView<const FTransform> Pose);
 
+    /** Where the node Node of Data is in the space of the mesh in Pose. It leaves out the shear that a turn under an uneven scale makes */
+    [[nodiscard]] static FTransform GetNodePlace(const FMeshData& Data, TArrayView<const FTransform> Pose, int32 Node);
+
     /** How each bone of Data moves its corners when the nodes are at Nodes */
     [[nodiscard]] static TArray<FMatrix44> GetBoneMatrices(const FMeshData& Data, TArrayView<const FMatrix44> Nodes);
 
