@@ -194,6 +194,33 @@ bool FCookedFile::AreClustersWhole(const FMeshData& Data)
     });
 }
 
+bool FCookedFile::AreBonesWhole(const FMeshData& Data)
+{
+    if (!Data.Weights.IsEmpty() && Data.Weights.Num() != Data.Vertices.Num())
+    {
+        return false;
+    }
+    for (const FMeshWeights& Weights : Data.Weights)
+    {
+        for (int32 Index = 0; Index < FMeshWeights::MaxBones; ++Index)
+        {
+            if (Weights.Weights[Index] != 0 && !Data.Bones.IsValidIndex(Weights.Bones[Index]))
+            {
+                return false;
+            }
+        }
+    }
+    const bool bBonesFit = !Data.Bones.ContainsByPredicate([&Data](const FMeshBone& Bone) { return Bone.Node < -1 || Bone.Node >= Data.Nodes.Num(); });
+    return bBonesFit && !Data.Clips.ContainsByPredicate([&Data](const FMeshClip& Clip)
+    {
+        return Clip.Tracks.ContainsByPredicate([&Data](const FMeshTrack& Track)
+        {
+            return !Data.Nodes.IsValidIndex(Track.Node) || Track.LocationTimes.Num() != Track.Locations.Num() || Track.RotationTimes.Num() != Track.Rotations.Num()
+                || Track.ScaleTimes.Num() != Track.Scales.Num();
+        });
+    });
+}
+
 bool FCookedFile::IsWhole(const FMeshData& Data)
 {
     const uint32 VertexCount = static_cast<uint32>(Data.Vertices.Num());
@@ -212,7 +239,7 @@ bool FCookedFile::IsWhole(const FMeshData& Data)
             return false;
         }
     }
-    if (!AreClustersWhole(Data))
+    if (!AreClustersWhole(Data) || !AreBonesWhole(Data))
     {
         return false;
     }

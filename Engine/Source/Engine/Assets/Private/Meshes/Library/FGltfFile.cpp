@@ -18,6 +18,10 @@ TResult<FMeshData> FGltfFile::Load(FStringView FilePath, float Scale)
     Import.Data = &Data.Get();
     Import.UnitsPerMeter = FGltfImport::CentimetersPerMeter * Scale;
     FGltfReader::AddMaterials(Import);
+    if (TResult<void> Added = FGltfReader::AddSkins(Import); Added.IsError())
+    {
+        return MakeError("The glTF model '{}': {}", FilePath, Added.GetError().Message);
+    }
     const cgltf_scene* const Scene = Data.Get().scene != nullptr
         ? Data.Get().scene
         : (Data.Get().scenes_count > 0 ? &Data.Get().scenes[0] : nullptr);
@@ -30,12 +34,14 @@ TResult<FMeshData> FGltfFile::Load(FStringView FilePath, float Scale)
     }
 
     FGltfReader::AddSections(Import);
+    FGltfReader::FinishBones(Import);
+    FGltfReader::AddClips(Import);
     if (Import.bTangents)
     {
         FGltfReader::MakeTangents(Import);
     }
     FMeshes::Finish(Import.Mesh);
-    if (FMeshes::GetFullTriangles(Import.Mesh).IsEmpty() && Import.Mesh.Parts.IsEmpty())
+    if (FMeshes::GetFullTriangles(Import.Mesh).IsEmpty() && Import.Mesh.Parts.IsEmpty() && Import.Mesh.Clips.IsEmpty())
     {
         return MakeError("The glTF model '{}' has no triangles.", FilePath);
     }
@@ -122,11 +128,15 @@ TResult<void> FGltfReader::AddNode(FGltfImport& Import, const cgltf_node& Node, 
     const TOptional<EMeshCollisionShape> Collision = OwnCollision.IsSet() ? OwnCollision : ParentCollision;
     FMatrix44 Local;
     cgltf_node_transform_local(&Node, &Local.M[0][0]);
-    const bool bSocket = Node.mesh == nullptr && Node.children_count == 0 && !Collision.IsSet();
+
+    // The tip of a bone is no place to attach things to
+    const int32 FileNode = static_cast<int32>(cgltf_node_index(Import.Data, &Node));
+    const bool bSocket = Node.mesh == nullptr && Node.children_count == 0 && !Collision.IsSet() && Import.Joints[FileNode] == 0;
+    Import.NodePlaces[FileNode] = Index;
     FMeshNode MeshNode;
     MeshNode.Name = Name;
     MeshNode.Parent = Parent;
-    MeshNode.Transform = ToEngineTransform(Import, Local);
+    MeshNode.Transform = Import.Animated[FileNode] != 0 && !Node.has_matrix ? ToEngineParts(Import, Node) : ToEngineTransform(Import, Local);
     MeshNode.bSocket = bSocket;
     Import.Mesh.Nodes.Add(MeshNode);
 
@@ -151,13 +161,24 @@ TResult<void> FGltfReader::AddNode(FGltfImport& Import, const cgltf_node& Node, 
         {
             AddLight(Import, *Node.light, World, Name);
         }
+
+        // Bones place the corners of a skin, and the node that holds it does not count
+        FGltfPlace Place;
+        Place.Skin = Node.skin != nullptr ? &Import.Skins[static_cast<int32>(cgltf_skin_index(Import.Data, Node.skin))] : nullptr;
+        Place.World = Place.Skin != nullptr ? Place.Skin->Shape : Placed;
+        Place.Part = Place.Skin != nullptr ? -1 : Part;
+        Place.Node = Index;
+        if (Place.Skin != nullptr && Part >= 0)
+        {
+            Import.Mesh.Warnings.AddUnique(FString::Format("The node '{}' follows bones, so it is not in the part above it.", Name));
+        }
         if (Node.mesh != nullptr)
         {
-            WarnIfMirrored(Import, World, Name);
+            WarnIfMirrored(Import, Place.Skin != nullptr ? Place.World : World, Name);
         }
         for (cgltf_size Primitive = 0; Node.mesh != nullptr && Primitive < Node.mesh->primitives_count; ++Primitive)
         {
-            ENGINE_RETURN_IF_ERROR(AddPrimitive(Import, Node.mesh->primitives[Primitive], Placed, Part, Name));
+            ENGINE_RETURN_IF_ERROR(AddPrimitive(Import, Node.mesh->primitives[Primitive], Place, Name));
         }
     }
     for (cgltf_size Child = 0; Child < Node.children_count; ++Child)
@@ -325,6 +346,24 @@ FTransform FGltfReader::ToEngineTransform(const FGltfImport& Import, const FMatr
         return Transform;
     }
     Transform.Rotation = FQuat::FromAxes(Columns[0] / Scale.X, Columns[1] / Scale.Y, Columns[2] / Scale.Z);
+    return Transform;
+}
+
+FTransform FGltfReader::ToEngineParts(const FGltfImport& Import, const cgltf_node& Node)
+{
+    FTransform Transform;
+    if (Node.has_translation)
+    {
+        Transform.Location = ToEngine(FVector(Node.translation[0], Node.translation[1], Node.translation[2]), Import.UnitsPerMeter);
+    }
+    if (Node.has_rotation)
+    {
+        Transform.Rotation = ToEngineRotation(Node.rotation[0], Node.rotation[1], Node.rotation[2], Node.rotation[3]);
+    }
+    if (Node.has_scale)
+    {
+        Transform.Scale = FVector(Node.scale[2], Node.scale[0], Node.scale[1]);
+    }
     return Transform;
 }
 

@@ -5,8 +5,8 @@
 #include <cgltf.h>
 #include <mikktspace.h>
 
-TResult<void> FGltfReader::AddPrimitive(FGltfImport& Import, const cgltf_primitive& Primitive, const FMatrix44& World,
-    int32 Part, FStringView Name)
+TResult<void> FGltfReader::AddPrimitive(FGltfImport& Import, const cgltf_primitive& Primitive, const FGltfPlace& Place,
+    FStringView Name)
 {
     FMeshData& Mesh = Import.Mesh;
     if (Primitive.type != cgltf_primitive_type_triangles)
@@ -35,11 +35,26 @@ TResult<void> FGltfReader::AddPrimitive(FGltfImport& Import, const cgltf_primiti
 
     FGltfRun Run;
     Run.Material = Material;
-    Run.Part = Part;
+    Run.Part = Place.Part;
     Run.FirstVertex = Mesh.Vertices.Num();
     Run.VertexCount = static_cast<int32>(Attributes.Positions->count);
-    AddVertices(Import, Attributes, World);
-    ENGINE_RETURN_IF_ERROR(AddTriangles(Primitive, World, Run, Name));
+    AddVertices(Import, Attributes, Place.World);
+    if (Import.bBones)
+    {
+        if (Place.Skin != nullptr)
+        {
+            AddWeights(Import, Primitive, *Place.Skin, Run.VertexCount, Name);
+        }
+        else if (Place.Part >= 0)
+        {
+            Mesh.Weights.SetNum(Mesh.Vertices.Num());
+        }
+        else
+        {
+            AddRigidWeights(Import, Place.Node, Place.World, Run.VertexCount);
+        }
+    }
+    ENGINE_RETURN_IF_ERROR(AddTriangles(Primitive, Place.World, Run, Name));
     if (Attributes.Normals == nullptr)
     {
         AverageNormals(Mesh, Run);
@@ -181,6 +196,7 @@ void FGltfReader::AddSections(FGltfImport& Import)
     TArray<FMeshVertex> Vertices;
     TArray<FMeshTangent> Tangents;
     TArray<uint8> FileTangents;
+    TArray<FMeshWeights> Weights;
     Vertices.Reserve(Mesh.Vertices.Num());
     for (const FGltfRun& Run : Import.Runs)
     {
@@ -202,6 +218,10 @@ void FGltfReader::AddSections(FGltfImport& Import)
         for (int32 Vertex = Run.FirstVertex; Vertex < Run.FirstVertex + Run.VertexCount; ++Vertex)
         {
             Vertices.Add(Mesh.Vertices[Vertex]);
+            if (Import.bBones)
+            {
+                Weights.Add(Mesh.Weights[Vertex]);
+            }
             if (Import.bTangents)
             {
                 Tangents.Add(Mesh.Tangents[Vertex]);
@@ -216,6 +236,7 @@ void FGltfReader::AddSections(FGltfImport& Import)
     }
     Mesh.Vertices = MoveTemp(Vertices);
     Mesh.Tangents = MoveTemp(Tangents);
+    Mesh.Weights = MoveTemp(Weights);
     Import.FileTangents = MoveTemp(FileTangents);
 }
 

@@ -221,7 +221,7 @@ script.mouse --panel=Asset.Trial/ScoutMoves --at=1755,263
 script.wait --frames=3
 script.wait --frames=10
 script.expect --asset=Trial/ScoutMoves --holds=bAtEnd = true
-# The values of the preview change nothing in the file
+# The values of the preview change nothing in the file. The point keeps the number apart from the ids in it
 script.mouse --panel=Asset.Trial/ScoutMoves --at=445,42 --do=move
 script.wait --frames=3
 script.mouse --panel=Asset.Trial/ScoutMoves --at=445,42
@@ -232,7 +232,7 @@ script.wait --frames=3
 script.mouse --panel=Asset.Trial/ScoutMoves --at=154,369 --do=double
 script.wait --frames=3
 script.wait --frames=4
-script.type 120
+script.type 117.5
 script.key Return
 script.wait --frames=4
 script.mouse --panel=Asset.Trial/ScoutMoves --at=75,409 --do=move
@@ -251,7 +251,7 @@ script.wait --frames=3
 script.mouse --panel=Asset.Trial/ScoutMoves --at=77,450
 script.wait --frames=3
 script.wait --frames=30
-script.expect --asset=Trial/ScoutMoves --holds=120 --missing
+script.expect --asset=Trial/ScoutMoves --holds=117.5 --missing
 # The direction, at the top
 script.mouse --panel=Asset.Trial/ScoutMoves --at=524,42 --do=move
 script.wait --frames=3

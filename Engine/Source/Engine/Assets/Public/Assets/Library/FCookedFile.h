@@ -9,7 +9,7 @@ class FCookedFile final
 {
 public: // Constants
     /** Raised by hand when the file format or the cooked data changes, so old cooks stop matching */
-    static constexpr uint32 ImportVersion = 14;
+    static constexpr uint32 ImportVersion = 15;
 
     /** How hard cooking searches for each image block's best encoding, 0 (fastest) to 4 */
     static constexpr uint32 Bc7Level = 0;
@@ -62,6 +62,9 @@ private: // Functions
 
     /** True when Data's clusters fill the sections that have any, and name groups and triangles it has */
     [[nodiscard]] static bool AreClustersWhole(const FMeshData& Data);
+
+    /** True when Data's corners name bones and its bones and clips name nodes that it has, and each key has its time */
+    [[nodiscard]] static bool AreBonesWhole(const FMeshData& Data);
 
     /** True when every index Data holds names a vertex, index, node, part or triangle it has */
     [[nodiscard]] static bool IsWhole(const FMeshData& Data);

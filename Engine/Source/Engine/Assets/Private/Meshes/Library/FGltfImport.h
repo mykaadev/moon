@@ -39,6 +39,35 @@ struct FGltfAttributes final
     const struct cgltf_accessor* Tangents = nullptr;
 };
 
+// The bones of one glTF skin, and where its corners lie in the mesh
+struct FGltfSkin final
+{
+    /** Its first bone among the mesh's, the others in a row after it */
+    int32 FirstBone = 0;
+
+    /** How many bones it has */
+    int32 BoneCount = 0;
+
+    /** Takes its corners from the file into the space of the mesh, in the file's axes and meters */
+    FMatrix44 Shape = FMatrix44::Identity();
+};
+
+// Where the primitives of a node go
+struct FGltfPlace final
+{
+    /** Takes their corners into the space of the mesh, or of their part, in the file's axes and meters */
+    FMatrix44 World;
+
+    /** Their part among the mesh's, or -1 for the body */
+    int32 Part = -1;
+
+    /** The node among the mesh's */
+    int32 Node = 0;
+
+    /** The skin that moves their corners; null when they follow the node */
+    const FGltfSkin* Skin = nullptr;
+};
+
 // A glTF model being read: the file, the mesh it becomes, and what is gathered on the way
 struct FGltfImport final
 {
@@ -56,6 +85,24 @@ struct FGltfImport final
 
     /** For each corner, 1 when the file gives its tangent */
     TArray<uint8> FileTangents;
+
+    /** The skins of the file */
+    TArray<FGltfSkin> Skins;
+
+    /** How many of the mesh's bones come from skins: the first ones, which name nodes of the file until all nodes are read */
+    int32 SkinBones = 0;
+
+    /** For each node of the file, its place among the mesh's, or -1 when it is not in the scene */
+    TArray<int32> NodePlaces;
+
+    /** For each node of the file, 1 when it is a bone */
+    TArray<uint8> Joints;
+
+    /** For each node of the file, 1 when an animation moves it */
+    TArray<uint8> Animated;
+
+    /** True when the file has skins or animations, so each corner says what it follows */
+    bool bBones = false;
 
     /** True when a material has a normal map, so every corner needs a tangent */
     bool bTangents = false;
@@ -188,9 +235,9 @@ public: // Functions
     static void AddLight(FGltfImport& Import, const struct cgltf_light& Light, const FMatrix44& World,
         FStringView Name);
 
-    /** Adds one primitive of a mesh, in part Part */
+    /** Adds one primitive of a mesh at Place */
     static TResult<void> AddPrimitive(FGltfImport& Import, const struct cgltf_primitive& Primitive,
-        const FMatrix44& World, int32 Part, FStringView Name);
+        const FGltfPlace& Place, FStringView Name);
 
     /** The corner lists of Primitive */
     [[nodiscard]] static FGltfAttributes FindAttributes(const struct cgltf_primitive& Primitive);
@@ -210,6 +257,35 @@ public: // Functions
     static void AddCollision(FGltfImport& Import, const struct cgltf_node& Node, EMeshCollisionShape Shape,
         int32 NodeIndex, int32 Part, FStringView Name);
 
+    /** Reads the bones of every skin, and which nodes animations move */
+    [[nodiscard]] static TResult<void> AddSkins(FGltfImport& Import);
+
+    /** Adds what the VertexCount corners of Primitive follow: bones of Skin */
+    static void AddWeights(FGltfImport& Import, const struct cgltf_primitive& Primitive, const FGltfSkin& Skin, int32 VertexCount, FStringView Name);
+
+    /** Lets VertexCount corners follow the node NodeIndex of the mesh, which is at World at rest */
+    static void AddRigidWeights(FGltfImport& Import, int32 NodeIndex, const FMatrix44& World, int32 VertexCount);
+
+    /** Leaves each bone once and drops those without corners, when all nodes and corners are in place */
+    static void FinishBones(FGltfImport& Import);
+
+    /** True when A and B move things to the same places */
+    [[nodiscard]] static bool AreClose(const FMatrix44& A, const FMatrix44& B);
+
+    /** Reads every animation */
+    static void AddClips(FGltfImport& Import);
+
+    /** Adds the keys of Channel to Clip, which starts at Start in the file */
+    static void AddChannel(FGltfImport& Import, const struct cgltf_animation_channel& Channel, float Start, FMeshClip& Clip);
+
+    /** Reads the keys of Sampler with Parts numbers each, a curve as short straight parts and a jump as two keys at one time */
+    static void ReadKeys(const struct cgltf_animation_sampler& Sampler, int32 Parts, float Start, bool bTurn, TArray<float>& OutTimes,
+        TArray<TStaticArray<float, 4>>& OutValues);
+
+    /** Drops the keys that Fits(Before, After, Key, Alpha) finds on the way between their neighbors */
+    template <typename KeyType, typename FitsType>
+    static void DropKeys(TArray<float>& Times, TArray<KeyType>& Keys, const FitsType& Fits);
+
     /** Orders triangles by part, material, then node, with a section for each */
     static void AddSections(FGltfImport& Import);
 
@@ -225,6 +301,47 @@ public: // Functions
     /** A node's matrix from glTF's axes and meters to the engine's */
     [[nodiscard]] static FTransform ToEngineTransform(const FGltfImport& Import, const FMatrix44& Matrix);
 
+    /** The same for a node whose place, turn and scale are given apart, which stay as they are */
+    [[nodiscard]] static FTransform ToEngineParts(const FGltfImport& Import, const struct cgltf_node& Node);
+
+    /** The same for any matrix, also one that shears */
+    [[nodiscard]] static FMatrix44 ToEngineMatrix(const FGltfImport& Import, const FMatrix44& Matrix);
+
+    /** A turn from glTF's axes to the engine's */
+    [[nodiscard]] static FQuat ToEngineRotation(float X, float Y, float Z, float W);
+
     /** A point or direction from glTF's axes to the engine's, multiplied by Scale */
     [[nodiscard]] static FVector ToEngine(const FVector& Vector, float Scale);
 };
+
+template <typename KeyType, typename FitsType>
+void FGltfReader::DropKeys(TArray<float>& Times, TArray<KeyType>& Keys, const FitsType& Fits)
+{
+    // From each key that stays, as far as one straight line holds all between. A line is not longer than this
+    static constexpr int32 LongestLine = 128;
+    TArray<float> KeptTimes = {Times[0]};
+    TArray<KeyType> Kept = {Keys[0]};
+    int32 Last = 0;
+    for (int32 Next = 2; Next < Times.Num(); ++Next)
+    {
+        bool bStraight = Next - Last < LongestLine;
+        for (int32 Index = Last + 1; bStraight && Index < Next; ++Index)
+        {
+            const float Room = Times[Next] - Times[Last];
+            bStraight = Fits(Keys[Last], Keys[Next], Keys[Index], Room > 0.0f ? (Times[Index] - Times[Last]) / Room : 0.0f);
+        }
+        if (!bStraight)
+        {
+            Last = Next - 1;
+            KeptTimes.Add(Times[Last]);
+            Kept.Add(Keys[Last]);
+        }
+    }
+    if (Times.Num() > 1 && (Kept.Num() > 1 || !Fits(Keys[0], Keys[0], Keys.Last(), 0.0f)))
+    {
+        KeptTimes.Add(Times.Last());
+        Kept.Add(Keys.Last());
+    }
+    Times = MoveTemp(KeptTimes);
+    Keys = MoveTemp(Kept);
+}

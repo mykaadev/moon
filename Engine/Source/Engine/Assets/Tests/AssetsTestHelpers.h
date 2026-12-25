@@ -82,6 +82,22 @@ public: // Functions
             5123, static_cast<int32>(Indices.size()), "SCALAR");
     }
 
+    /** Adds Numbers, four bones to a corner, and returns their accessor */
+    int32 AddJoints(std::initializer_list<uint16> Numbers)
+    {
+        return Add(TArrayView<const uint8>(reinterpret_cast<const uint8*>(Numbers.begin()),
+                       static_cast<int32>(Numbers.size() * sizeof(uint16))),
+            5123, static_cast<int32>(Numbers.size()) / 4, "VEC4");
+    }
+
+    /** Adds Values, 16 to a matrix, column by column, and returns their accessor */
+    int32 AddMatrices(std::initializer_list<float> Values)
+    {
+        return Add(TArrayView<const uint8>(reinterpret_cast<const uint8*>(Values.begin()),
+                       static_cast<int32>(Values.size() * sizeof(float))),
+            5126, static_cast<int32>(Values.size()) / 16, "MAT4");
+    }
+
     /** Writes Name.gltf and Name.bin into Directory and returns the .gltf path */
     FString Save(FStringView Directory, FStringView Name, FStringView Json) const
     {

@@ -302,8 +302,10 @@ void FMeshClusters::DropUnusedCorners(FMeshData& Data)
     const bool bTangents = Data.Tangents.Num() == Data.Vertices.Num();
     TArray<uint32> Places;
     Places.SetNum(Data.Vertices.Num(), Unused);
+    const bool bWeights = Data.Weights.Num() == Data.Vertices.Num();
     TArray<FMeshVertex> Vertices;
     TArray<FMeshTangent> Tangents;
+    TArray<FMeshWeights> Weights;
     for (uint32& Index : Data.Indices)
     {
         const int32 Corner = static_cast<int32>(Index);
@@ -315,11 +317,16 @@ void FMeshClusters::DropUnusedCorners(FMeshData& Data)
             {
                 Tangents.Add(Data.Tangents[Corner]);
             }
+            if (bWeights)
+            {
+                Weights.Add(Data.Weights[Corner]);
+            }
         }
         Index = Places[Corner];
     }
     Data.Vertices = MoveTemp(Vertices);
     Data.Tangents = MoveTemp(Tangents);
+    Data.Weights = MoveTemp(Weights);
 }
 
 FMeshClusterSet FMeshClusters::SplitPieces(const FMeshData& Data, int32 MaxTriangles)

@@ -1,6 +1,8 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Meshes/Data/FMeshBone.h"
+#include "Meshes/Data/FMeshClip.h"
 #include "Meshes/Data/FMeshCluster.h"
 #include "Meshes/MeshesTypes.h"
 
@@ -15,6 +17,9 @@ struct FMeshData final
 
     /** One per corner, or none when no material has a normal map */
     TArray<FMeshTangent> Tangents;
+
+    /** One per corner, or none when nothing moves the corners. Those of a part stay */
+    TArray<FMeshWeights> Weights;
 
     /** The runs of triangles, one for each part and material */
     TArray<FMeshSection> Sections;
@@ -33,6 +38,12 @@ struct FMeshData final
 
     /** The nodes, each after its parent */
     TArray<FMeshNode> Nodes;
+
+    /** The bones that Weights names. While the nodes are at rest, a corner can still lie elsewhere than in Vertices */
+    TArray<FMeshBone> Bones;
+
+    /** The movements of the nodes, in the order of the file */
+    TArray<FMeshClip> Clips;
 
     /** The pieces that move on their own, each after the part it hangs from */
     TArray<FMeshPart> Parts;
