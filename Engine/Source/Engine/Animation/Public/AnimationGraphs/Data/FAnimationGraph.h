@@ -65,7 +65,7 @@ struct MSTRUCT(DisplayName("Arrow")) FAnimationArrow final : public FGraphLink
 struct MSTRUCT(DisplayName("Animation Graph"), Tooltip("What a character plays, and when")) FAnimationGraph final
 {
 public: // Functions
-    /** A graph that shows what a state machine gives, for a new file */
+    /** A graph that shows what a state machine gives, with a slot to play over it and a direction, for a new file */
     [[nodiscard]] static FAnimationGraph MakeNew();
 
     /** Why no link can go from From to To */

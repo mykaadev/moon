@@ -55,6 +55,14 @@ FStringView FAnimationSets::GetLayerKey(const FAnimationSet& Set, FStringView La
     return !Set.Layers.IsEmpty() && Set.Layers[0] == Layer ? FStringView() : Layer;
 }
 
+int32 FAnimationSets::GetPart(const FAnimationSet& Set, FStringView Layer, const FSequencePicture* Picture)
+{
+    // Layers take the even numbers, and what moved past one takes the odd number behind it
+    const int32 Place = FMath::Max(Set.Layers.IndexOfByPredicate([Layer](const FString& Name) { return Name == Layer; }), 0);
+    const int32 Order = Picture != nullptr ? Picture->Order : 0;
+    return (Place + Order) * 2 + (Order > 0 ? 1 : 0) - (Order < 0 ? 1 : 0);
+}
+
 TArray<FString> FAnimationSets::GetLayerKeys(const FAnimationSet& Set)
 {
     TArray<FString> Keys;

@@ -81,7 +81,7 @@ public: // Functions
     /** Links the pin Out of the node From to the pin In of the node To. A pin that takes one link loses its old one. The id of the link */
     [[nodiscard]] TResult<FString> AddLink(FStringView From, FStringView Out, FStringView To, FStringView In) const;
 
-    /** Links From to To at the first pins that can be joined: Out and In when they have a name, else any. The id of the link */
+    /** Links From to To at the first pins that can be joined, those without a link first: Out and In when they have a name, else any. The id of the link */
     [[nodiscard]] TResult<FString> AddLinkAnywhere(FStringView From, FStringView Out, FStringView To, FStringView In) const;
 
     /** Adds a comment with the corner Place and the size Size. Its id */

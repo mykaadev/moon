@@ -43,7 +43,7 @@ In **Follows**, pick a property, and the value is always what that property is. 
 
 ## Add the states
 
-A new graph has a state machine named **Moves**, which gives its picture to **Result**. Double-click **Moves** to open it.
+A new graph has a state machine named **Moves**. What it shows goes through **Slot** and **Set Direction** to **Result**, which is what the character shows. Double-click **Moves** to open it.
 
 Drag a sequence from the list on the left into the graph. It becomes a state that plays it:
 
@@ -91,7 +91,7 @@ When several arrows ask the same, add a **Conduit** and lead them through it. An
 
 ## Try it out
 
-Set the values on the left, and the preview does what your character would do in the game. **Fire** fires a trigger.
+Set the values on the left, and the preview does what your character would do in the game. **Fire** fires a trigger, and **Play Over…** plays a sequence over the graph.
 
 <img src="Images/AnimationGraphs-Preview.png" width="250" alt="The preview at a speed of 120: the character walks, and the arrows out say that Speed must be at most 5 and that Attack is false">
 
@@ -102,26 +102,62 @@ These values are only for the preview. They do not change the graph.
 ## Turn the character
 
 1. In the bar, click **Animation Graph** to go back to the top.
-2. Drag from the pin of **Moves** to an empty place, and select **Set Direction**.
+2. On **Set Direction**, pick your direction in the field **Direction**.
 
-   ![A line goes from Moves to an open menu, which finds Set Direction](Images/AnimationGraphs-AddDirection.png)
-
-3. Link **Set Direction** to **Result**.
-4. Pick your direction in its field.
-
-![Moves is linked to Set Direction, which is linked to Result, and its direction is Way](Images/AnimationGraphs-Direction.png)
+![Moves leads to Slot, then to Set Direction with the direction Way, then to Result](Images/AnimationGraphs-Direction.png)
 
 Drag the point under **Values** to turn the character. While the direction is zero, it looks where it did before, so it does not turn when it stops.
 
+## Play something over it
+
+Not everything needs a state. For a wave or a reaction to a hit, your code can play one sequence over all the rest:
+
+```cpp
+FAnimators::PlayOver(GetEntity(), "Wave");
+```
+
+The **Slot** node is where that happens. It shows what is linked to it, until something plays over it. Then the graph shows again.
+
+To try it out, click **Play Over…** beside **Slot** on the left and choose a sequence. The **X** ends it early.
+
+![Attack plays over the slot in the preview: the node Slot is lit, and Moves is not](Images/AnimationGraphs-Slot.png)
+
+What lies before the slot goes on unseen. A walk is a few steps further when it shows again.
+
+For several slots, give each **Slot** node a name. [2D Animation](../Technical/Animation.md#play-something-over-a-graph) shows how code picks one.
+
 ## Put something else into a state
 
-Double-click a state to see what it shows. A state can hold more than one sequence:
+Double-click a state to see what it shows. You can put other nodes there, or at the top of the graph:
 
 | Node | What it does |
 | --- | --- |
 | **Play** | Plays an animation. **Speed Value** makes it faster with a value, such as steps that fit the speed |
+| **Random** | Shows one of its inputs, and chooses again each time that its sequence is over |
+| **Select** | Shows the first input whose rules are true |
 | **Set Direction** | Turns the character while the state plays |
 | **State Machine** | Has states of its own, such as *Stand* and *Aim* in *Attack* |
+| **Slot** | Lets code play a sequence here |
+| **Layers** | Gives a part of the character something of its own. Refer to [Characters in Parts](CharactersInParts.md) |
+| **Use Result** | Shows the same as a state machine or a slot on a level above |
+
+### Do not do the same each time
+
+A character that waits looks better when it sometimes scratches its head. Link its sequences to a **Random** node:
+
+![Play Idle and Play Walk lead to the two choices of Random, and the second one is lit](Images/AnimationGraphs-Random.png)
+
+To add an input, press **+** beside **Choices** on the right. **Weight** says how often a choice comes: with *9* and *1*, the second one comes about one time in ten.
+
+### Choose between looks of the same state
+
+A tired character walks in another way, but it is still in *Walk*. Use a **Select** node for that, so that you do not need a second state with all its arrows:
+
+![Play Idle leads to the choice Tired of Select, and Play Walk leads to Otherwise, which is lit](Images/AnimationGraphs-Select.png)
+
+Give each choice its rules on the right. The first one whose rules are true shows, and **Otherwise** shows when there is none.
+
+**Others** says what an input does while another one shows: it starts anew later, goes on unseen, or waits where it is.
 
 ## Use it in a scene
 
@@ -156,6 +192,7 @@ All [commands for graphs](../Technical/CommandLine.md#commands-for-prefabs-and-a
 | `animation.show` | Lists its state, its values and its arrows out |
 | `animation.set` | Changes a value |
 | `animation.go` | Goes to a state |
+| `animation.play` | Plays a sequence over a slot |
 
 ## If something is wrong
 
@@ -166,10 +203,12 @@ All [commands for graphs](../Technical/CommandLine.md#commands-for-prefabs-and-a
 | It goes back and forth between two states | Both rules are true at the same time. Write *more than 5* for one and *at most 5* for the other |
 | An attack comes too late | The trigger waited. Make its **Hold** shorter |
 | An attack is lost | No arrow was there in time. Make **Hold** longer, or start it from **Any State** |
-| `Play` in your code does nothing | The **Animator** has a graph, and that decides. Fire a trigger instead |
+| `Play` in your code does nothing | The **Animator** has a graph, and that decides. Fire a trigger, or use `PlayOver` |
+| `PlayOver` in your code does nothing | The graph has no **Slot** node with that name, or nothing leads from it to **Result** |
 
 ## Next
 
 - [Animation Sets](AnimationSets.md): add animations, sounds and the boxes of hits
+- [Characters in Parts](CharactersInParts.md): attack with the arms while the legs walk
 - [Graph Editor](GraphEditor.md): choose, copy, find and tidy
 - [2D Animation](../Technical/Animation.md): give values from code, and add your own nodes

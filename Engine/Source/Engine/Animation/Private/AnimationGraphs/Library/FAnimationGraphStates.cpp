@@ -1,6 +1,7 @@
 #include "AnimationGraphs/Library/FAnimationGraphStates.h"
 
 #include "AnimationGraphs/AnimationNodes.h"
+#include "AnimationGraphs/Library/FAnimationPrograms.h"
 #include "AnimationGraphs/MAnimationGraphs.h"
 #include "AnimationSets/AnimationNotifies.h"
 #include "Animators/Components/AnimatorComponents.h"
@@ -28,6 +29,7 @@ FAnimationGraphStateComponent* FAnimationGraphStates::FindOrMake(MEntity Entity)
         const FAnimatorSave Saved = State.Program.IsValid() ? Save(State) : FAnimatorSave();
         Begin(State, Program);
         Restore(State, Saved);
+        State.Seed = Entity.GetId().GetTypeHash();
     }
     return &State;
 }
@@ -35,7 +37,8 @@ FAnimationGraphStateComponent* FAnimationGraphStates::FindOrMake(MEntity Entity)
 void FAnimationGraphStates::Begin(FAnimationGraphStateComponent& State, TSharedPtr<const FAnimationProgram> Program)
 {
     State = FAnimationGraphStateComponent();
-    State.Memories.SetNum(Program->Nodes.Num());
+    State.Memories.SetNum(Program->Nodes.Num() + Program->Slots.Num());
+    State.Overs.SetNum(Program->Slots.Num());
     State.Values.Emplace().Name = "State.Time";
     State.Values.Emplace().Name = "State.Left";
     for (const FAnimationValue& Value : Program->Source.Values)
@@ -178,8 +181,32 @@ void FAnimationGraphStates::Hold(FAnimationGraphStateComponent& State, int32 Pla
 TArray<FString> FAnimationGraphStates::GetStates(const FAnimationGraphStateComponent& State)
 {
     TArray<FString> Names;
+    for (const int32 Place : FindActive(State))
+    {
+        Names.Add(State.Program->Nodes[Place].Name);
+    }
+    return Names;
+}
+
+FString FAnimationGraphStates::GetStateText(const FAnimationGraphStateComponent& State)
+{
+    FString Text;
+    int32 Last = IndexNone;
+    for (const int32 Place : FindActive(State))
+    {
+        // One in another, or one beside another
+        const FAnimationProgramNode& Node = State.Program->Nodes[Place];
+        const bool bInLast = Last != IndexNone && State.Program->Nodes[Node.Holder].Holder == Last;
+        Text += Last == IndexNone ? FString(Node.Name) : FString::Format("{}{}", bInLast ? " \xE2\x80\xBA " : ", ", Node.Name);
+        Last = Place;
+    }
+    return Text;
+}
+
+TArray<int32> FAnimationGraphStates::FindActive(const FAnimationGraphStateComponent& State)
+{
     TArray<int32> Active;
-    for (int32 Index = 0; Index < State.Memories.Num(); ++Index)
+    for (int32 Index = 0; Index < State.Program->Nodes.Num(); ++Index)
     {
         const FAnimationProgramNode& Node = State.Program->Nodes[Index];
         const FAnimationMemory& Memory = State.Memories[Index];
@@ -187,10 +214,9 @@ TArray<FString> FAnimationGraphStates::GetStates(const FAnimationGraphStateCompo
         if (Node.bMachine && Now != IndexNone && (Node.Holder == IndexNone || Active.Contains(Node.Holder)))
         {
             Active.Add(Now);
-            Names.Add(State.Program->Nodes[Now].Name);
         }
     }
-    return Names;
+    return Active;
 }
 
 TArray<FString> FAnimationGraphStates::Explain(const FAnimationGraphStateComponent& State, MEntity Entity)
@@ -210,7 +236,7 @@ TArray<FAnimationGraphWay> FAnimationGraphStates::FindWays(const FAnimationGraph
     Run.Entity = Entity;
     Run.Values = State.Values;
     TArray<FAnimationGraphWay> Ways;
-    for (int32 Index = 0; Index < State.Memories.Num(); ++Index)
+    for (int32 Index = 0; Index < Program.Nodes.Num(); ++Index)
     {
         const FAnimationMemory& Memory = State.Memories[Index];
         if (!Program.Nodes[Index].bMachine || Memory.LastRun == 0 || Memory.Choice == IndexNone)
@@ -263,6 +289,27 @@ void FAnimationGraphStates::Go(FAnimationGraphStateComponent& State, int32 Place
     }
 }
 
+void FAnimationGraphStates::PlayOver(FAnimationGraphStateComponent& State, int32 Slot, FStringView Sequence, const FPlayOver& How)
+{
+    (void)StopOver(State, Slot);
+    FAnimationOver& Over = State.Overs[Slot];
+    Over.Sequence = FString(Sequence);
+    Over.How = How;
+    Over.bStarts = true;
+}
+
+bool FAnimationGraphStates::StopOver(FAnimationGraphStateComponent& State, int32 Slot)
+{
+    FAnimationOver& Over = State.Overs[Slot];
+    if (Over.Sequence.IsEmpty())
+    {
+        return false;
+    }
+    State.Cancelled.Add(Over.Sequence);
+    Over = FAnimationOver();
+    return true;
+}
+
 FAnimatorSave FAnimationGraphStates::Save(const FAnimationGraphStateComponent& State)
 {
     FAnimatorSave Saved;
@@ -275,8 +322,25 @@ FAnimatorSave FAnimationGraphStates::Save(const FAnimationGraphStateComponent& S
         Added.Text = Value.ToText();
         Added.Hold = State.Holds[Index];
     }
-    const auto GetId = [&Program](int32 Place) { return Place != IndexNone ? Program.Nodes[Place].Id : FString(); };
-    for (int32 Index = 0; Index < State.Memories.Num(); ++Index)
+    Saved.Draws = State.Draws;
+    const int32 Count = Program.Nodes.Num();
+    for (int32 Slot = 0; Slot < State.Overs.Num(); ++Slot)
+    {
+        const FAnimationOver& Over = State.Overs[Slot];
+        const FAnimationMemory& Memory = State.Memories[Count + Slot];
+        if (Over.Sequence.IsEmpty())
+        {
+            continue;
+        }
+        FAnimatorSavedOver& Added = Saved.Overs.Emplace();
+        Added.Slot = Program.Slots[Slot];
+        Added.Sequence = Over.Sequence;
+        Added.Speed = Over.How.Speed;
+        Added.Loop = Over.How.Loop;
+        Added.Time = Memory.bPlays && !Over.bStarts ? Memory.Play.Time : Over.How.Start;
+    }
+    const auto GetId = [&Program, Count](int32 Place) { return Place != IndexNone && Place < Count ? Program.Nodes[Place].Id : FString(); };
+    for (int32 Index = 0; Index < Count; ++Index)
     {
         const FAnimationMemory& Memory = State.Memories[Index];
         if (Memory.LastRun == 0 && Memory.GoTo == IndexNone)
@@ -287,6 +351,7 @@ FAnimatorSave FAnimationGraphStates::Save(const FAnimationGraphStateComponent& S
         FAnimatorSavedNode& Added = Saved.Nodes.Emplace();
         Added.Id = Node.Id;
         Added.Shows = GetId(Memory.Output.Play);
+        Added.ShowsSlot = Memory.Output.Play >= Count ? Memory.Output.Play - Count : IndexNone;
         Added.Time = Memory.Time;
         Added.Way = Memory.Way;
         if (Memory.bPlays)
@@ -327,8 +392,23 @@ void FAnimationGraphStates::Restore(FAnimationGraphStateComponent& State, const 
         return Id.IsEmpty() ? IndexNone : Program.Nodes.IndexOfByPredicate([&Id](const FAnimationProgramNode& Node) { return Node.Id == Id; });
     };
     State.Memories.Clear();
-    State.Memories.SetNum(Program.Nodes.Num());
+    State.Memories.SetNum(Program.Nodes.Num() + Program.Slots.Num());
+    State.Overs.Clear();
+    State.Overs.SetNum(Program.Slots.Num());
+    State.Draws = Saved.Draws;
     State.Step = 1;
+    for (const FAnimatorSavedOver& Over : Saved.Overs)
+    {
+        if (const int32 Slot = FAnimationPrograms::FindSlot(Program, Over.Slot); Slot != IndexNone)
+        {
+            FPlayOver How;
+            How.Slot = Over.Slot;
+            How.Speed = Over.Speed;
+            How.Loop = Over.Loop;
+            How.Start = Over.Time;
+            PlayOver(State, Slot, Over.Sequence, How);
+        }
+    }
     for (const FAnimatorSavedNode& Node : Saved.Nodes)
     {
         const int32 Place = FindPlace(Node.Id);
@@ -338,7 +418,7 @@ void FAnimationGraphStates::Restore(FAnimationGraphStateComponent& State, const 
         }
         FAnimationMemory& Memory = State.Memories[Place];
         Memory.LastRun = State.Step;
-        Memory.Output.Play = FindPlace(Node.Shows);
+        Memory.Output.Play = State.Overs.IsValidIndex(Node.ShowsSlot) ? Program.Nodes.Num() + Node.ShowsSlot : FindPlace(Node.Shows);
         Memory.Time = Node.Time;
         Memory.Choice = Node.Choice;
         Memory.Way = Node.Way;

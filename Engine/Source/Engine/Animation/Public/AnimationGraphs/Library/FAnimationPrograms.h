@@ -15,6 +15,12 @@ public: // Functions
     /** The state named Name, by its place in Program, or IndexNone */
     [[nodiscard]] static int32 FindState(const FAnimationProgram& Program, FStringView Name);
 
+    /** The slot named Name, by its place in the slots of Program, or IndexNone */
+    [[nodiscard]] static int32 FindSlot(const FAnimationProgram& Program, FStringView Name);
+
+    /** The nodes with a name that a Use Result in the node at Holder can use, by their places: those on the levels above, the nearest in front */
+    [[nodiscard]] static TArray<int32> FindResults(const FAnimationProgram& Program, int32 Holder);
+
 private: // Functions
     /** The id of the node that the part Id lies in, through groups; empty for the top */
     [[nodiscard]] static FString FindHolder(const FAnimationGraph& Graph, FStringView Id);

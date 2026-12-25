@@ -23,6 +23,7 @@ void FAnimationGraphChecks::Check(const FAnimationGraph& Graph, TArray<FGraphPro
         }
     }
     CheckArrows(*Program, Out);
+    CheckResults(*Program, Out);
 }
 
 void FAnimationGraphChecks::CheckValues(const FAnimationGraph& Graph, TArray<FGraphProblem>& Out)
@@ -172,6 +173,52 @@ void FAnimationGraphChecks::CheckArrows(const FAnimationProgram& Program, TArray
             Out.Add(FGraphProblem(Arrow.Value->Id, FString::Format("The arrow to {} is never taken: give it a rule, or turn on At the End", GetTitle(Program, Arrow.To))));
         }
     }
+}
+
+void FAnimationGraphChecks::CheckResults(const FAnimationProgram& Program, TArray<FGraphProblem>& Out)
+{
+    for (int32 Index = 0; Index < Program.Nodes.Num(); ++Index)
+    {
+        const FAnimationProgramNode& Node = Program.Nodes[Index];
+        const FUseResultNode* const Use = dynamic_cast<const FUseResultNode*>(Node.Value);
+        if (Use == nullptr || Use->Of.IsEmpty())
+        {
+            continue;
+        }
+        if (Node.Inputs.IsEmpty())
+        {
+            Out.Add(FGraphProblem(Node.Id, FString::Format("No state machine or slot on a level above is called {}", Use->Of)));
+        }
+        else if (Needs(Program, Node.Inputs[0].Node, Index))
+        {
+            Out.Add(FGraphProblem(Node.Id, FString::Format("{} needs what lies here itself, so it cannot give it a result", Use->Of)));
+        }
+    }
+}
+
+bool FAnimationGraphChecks::Needs(const FAnimationProgram& Program, int32 Place, int32 Other)
+{
+    TArray<int32> Needed;
+    Needed.Add(Place);
+    for (int32 Next = 0; Next < Needed.Num(); ++Next)
+    {
+        // All that lies in a node counts, as a machine can come to each of its states
+        for (int32 Index = Needed[Next]; Index < Program.Nodes[Needed[Next]].End; ++Index)
+        {
+            if (Index == Other)
+            {
+                return true;
+            }
+            for (const FAnimationProgramInput& Input : Program.Nodes[Index].Inputs)
+            {
+                if (!Needed.Contains(Input.Node))
+                {
+                    Needed.Add(Input.Node);
+                }
+            }
+        }
+    }
+    return false;
 }
 
 bool FAnimationGraphChecks::LeadsOnFreely(const FAnimationProgram& Program, int32 Place, int32 Depth)

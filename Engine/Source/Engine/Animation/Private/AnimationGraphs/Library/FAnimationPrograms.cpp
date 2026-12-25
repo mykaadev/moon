@@ -49,6 +49,19 @@ TSharedPtr<FAnimationProgram> FAnimationPrograms::Make(const FAnimationGraph& Gr
         const bool bAny = dynamic_cast<const FAnyStateNode*>(Start.Value) != nullptr;
         (bAny && Start.Holder != IndexNone ? Program.Nodes[Start.Holder] : Start).Arrows.Add(Arrow);
     }
+    for (int32 Index = 0; Index < Program.Nodes.Num(); ++Index)
+    {
+        // What it uses comes to it like through a link
+        const FUseResultNode* const Use = dynamic_cast<const FUseResultNode*>(Program.Nodes[Index].Value);
+        const TArray<int32> Results = Use != nullptr ? FindResults(Program, Program.Nodes[Index].Holder) : TArray<int32>();
+        const int32 Used = Results.IndexOfByPredicate([&Program, Use](int32 Place) { return Program.Nodes[Place].Name == Use->Of; });
+        if (Used != IndexNone)
+        {
+            FAnimationProgramInput& Input = Program.Nodes[Index].Inputs.Emplace();
+            Input.Pin = FString(FUseResultNode::Input);
+            Input.Node = Results[Used];
+        }
+    }
     for (FAnimationProgramNode& Node : Program.Nodes)
     {
         Node.Arrows.Sort([&Program](int32 Left, int32 Right)
@@ -86,6 +99,31 @@ int32 FAnimationPrograms::FindState(const FAnimationProgram& Program, FStringVie
     });
 }
 
+int32 FAnimationPrograms::FindSlot(const FAnimationProgram& Program, FStringView Name)
+{
+    return Program.Slots.IndexOfByPredicate([Name](const FString& Slot) { return Slot == Name; });
+}
+
+TArray<int32> FAnimationPrograms::FindResults(const FAnimationProgram& Program, int32 Holder)
+{
+    TArray<int32> Places;
+    for (int32 Level = Holder; Level != IndexNone;)
+    {
+        // Out of the state to its machine, and to the level that this one lies on
+        const int32 Machine = Program.Nodes[Level].Holder;
+        Level = Machine != IndexNone ? Program.Nodes[Machine].Holder : IndexNone;
+        for (int32 Index = 0; Machine != IndexNone && Index < Program.Nodes.Num(); ++Index)
+        {
+            const FAnimationProgramNode& Node = Program.Nodes[Index];
+            if (Node.Holder == Level && Node.Value->GetLevel() == EAnimationLevel::Graph && !Node.Name.IsEmpty())
+            {
+                Places.Add(Index);
+            }
+        }
+    }
+    return Places;
+}
+
 FString FAnimationPrograms::FindHolder(const FAnimationGraph& Graph, FStringView Id)
 {
     // A group is only a look: what lies in it lies where the group does
@@ -117,20 +155,14 @@ void FAnimationPrograms::AddLevel(FAnimationProgram& Program, const TArray<FStri
         Added.Value = Value;
         Added.Id = Node.Id;
         Added.Holder = Holder;
-        if (const FStateNode* const State = dynamic_cast<const FStateNode*>(Value))
+        Added.Name = FString(Value->GetName());
+        Added.bState = dynamic_cast<const FStateNode*>(Value) != nullptr;
+        Added.bMachine = dynamic_cast<const FStateMachineNode*>(Value) != nullptr;
+        Added.Conduit = dynamic_cast<const FConduitNode*>(Value);
+        if (dynamic_cast<const FSlotNode*>(Value) != nullptr)
         {
-            Added.bState = true;
-            Added.Name = State->Name;
-        }
-        else if (const FStateMachineNode* const Machine = dynamic_cast<const FStateMachineNode*>(Value))
-        {
-            Added.bMachine = true;
-            Added.Name = Machine->Name;
-        }
-        else if (const FConduitNode* const Conduit = dynamic_cast<const FConduitNode*>(Value))
-        {
-            Added.Conduit = Conduit;
-            Added.Name = Conduit->Name;
+            Added.Slot = FindSlot(Program, Added.Name);
+            Added.Slot = Added.Slot != IndexNone ? Added.Slot : Program.Slots.Add(Added.Name);
         }
         Program.Nodes.Add(MoveTemp(Added));
         if (dynamic_cast<const FResultNode*>(Value) != nullptr)

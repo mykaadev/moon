@@ -45,6 +45,9 @@ public: // Functions
     /** The names of the states that it is in, from the outside in */
     [[nodiscard]] static TArray<FString> GetStates(const FAnimationGraphStateComponent& State);
 
+    /** The states in one line for people, such as "InAir › Land" for one in another and "Walk, Free" for two side by side */
+    [[nodiscard]] static FString GetStateText(const FAnimationGraphStateComponent& State);
+
     /** The arrows out of the states that it is in */
     [[nodiscard]] static TArray<FAnimationGraphWay> FindWays(const FAnimationGraphStateComponent& State, MEntity Entity);
 
@@ -54,6 +57,12 @@ public: // Functions
     /** Makes it be in the state at Place of the program, and in those that this one lies in, from the next step on */
     static void Go(FAnimationGraphStateComponent& State, int32 Place);
 
+    /** Plays Sequence over the slot at Slot from the next step on, in place of what plays over it */
+    static void PlayOver(FAnimationGraphStateComponent& State, int32 Slot, FStringView Sequence, const FPlayOver& How);
+
+    /** Ends what plays over the slot at Slot. False when nothing does */
+    static bool StopOver(FAnimationGraphStateComponent& State, int32 Slot);
+
     /** Where State is */
     [[nodiscard]] static FAnimatorSave Save(const FAnimationGraphStateComponent& State);
 
@@ -61,6 +70,9 @@ public: // Functions
     static void Restore(FAnimationGraphStateComponent& State, const FAnimatorSave& Saved);
 
 private: // Functions
+    /** The states that State is in, by their places, from the outside in */
+    [[nodiscard]] static TArray<int32> FindActive(const FAnimationGraphStateComponent& State);
+
     /** Gives the values of State that follow a property what that is now, on Entity or on the nearest one above it that has it */
     static void Follow(FAnimationGraphStateComponent& State, MEntity Entity);
 

@@ -6,6 +6,7 @@
 #include "AnimationGraphs/Library/FAnimationGraphStates.h"
 #include "AnimationSets/Library/FAnimationSets.h"
 #include "Animators/Components/AnimatorComponents.h"
+#include "Animators/Library/FAnimatorPlays.h"
 #include "EditorContext/MEditorContext.h"
 #include "UI/Widgets/SUI.h"
 #include "UI/Widgets/SUICanvas.h"
@@ -41,11 +42,14 @@ void SAnimationGraphPane::Draw(FVector2 Size)
     DrawPicture(*State, Set, FVector2(SUI::GetAvailableSize().X, FMath::Min(Size.Y * PictureShare, SUI::Scaled(MostPicture))));
     SUI::BeginRegion("AnimationGraphPane.Lists", SUI::GetAvailableSize());
     DrawValues(*State);
+    if (Set != nullptr)
+    {
+        DrawSlots(*State, *Set);
+    }
     DrawWays(*State);
     if (Set != nullptr)
     {
-        const FAnimationMemory* const Shown = State->Shown.Play != IndexNone ? &State->Memories[State->Shown.Play] : nullptr;
-        DrawSequences(*Set, Shown != nullptr ? FStringView(Shown->Play.Sequence) : FStringView());
+        DrawSequences(*Set);
     }
     SUI::EndRegion();
     SUI::EndRegion();
@@ -89,28 +93,46 @@ void SAnimationGraphPane::DrawPicture(const FAnimationGraphStateComponent& State
     }
     const FCharacterPlace Place = SCharacter::Fit(Data.Room, Size);
     Canvas.Line(FVector2(0.0f, Place.Origin.Y), FVector2(Size.X, Place.Origin.Y), Colors.Line);
-    const FAnimationMemory* const Shown = State.Shown.Play != IndexNone ? &State.Memories[State.Shown.Play] : nullptr;
-    const FAnimationSequence* const Sequence = Shown != nullptr ? FAnimationSets::FindSequence(*Set, Shown->Play.Sequence) : nullptr;
+    const FAnimatorStateComponent& Shown = FindShown();
+    const FAnimationSequence* const Sequence = FAnimationSets::FindSequence(*Set, Shown.Main.Play.Sequence);
     if (Sequence == nullptr)
     {
         (void)Canvas.TextWrapped(FVector2(Edge, Edge), Size.X - Edge * 2.0f, "Nothing plays yet. Double-click the state machine to open it, and drag a sequence into it.", Colors.TextMuted);
         return;
     }
     const FAnimatorComponent* const Animator = Data.Live.IsValid() ? Data.Live.FindComponent<FAnimatorComponent>() : nullptr;
-    const FAnimatorStateComponent* const Turned = Data.Live.IsValid() ? Data.Live.FindComponent<FAnimatorStateComponent>() : nullptr;
-    const float Share = Shown->Length > 0.0f ? Shown->Play.Time / Shown->Length : 0.0f;
-    SCharacter::Draw(Canvas, Editor, Animator != nullptr ? *Animator : FAnimatorComponent(), *Set, *Sequence, Turned != nullptr ? Turned->Direction : Data.Direction, Share, Place);
+    SCharacter::Draw(Canvas, Editor, Animator != nullptr ? *Animator : FAnimatorComponent(), *Set, Shown, Place);
 
     // The states above, and the sequence with its time below
     const float Line = SUI::GetLineHeight(EUIFont::Text);
-    const TArray<FString> Names = FAnimationGraphStates::GetStates(State);
-    const FString States = FString::Join(Names, " \xE2\x80\xBA ");
-    Canvas.TextInBox(FVector2(Edge, Edge), FVector2(Size.X - Edge, Edge + Line), States, Colors.Warning);
-    const FString Time = FString::Format("{:.2f} / {:.2f} s", Shown->Play.Time, Shown->Length);
+    Canvas.TextInBox(FVector2(Edge, Edge), FVector2(Size.X - Edge, Edge + Line), FAnimationGraphStates::GetStateText(State), Colors.Warning);
+    const TArray<FString> Playing = FindPlaying();
+    const FString Time = FString::Format("{:.2f} / {:.2f} s", Shown.Main.Play.Time, Shown.Main.Length);
     const float Low = Size.Y - Edge - Line;
-    Canvas.TextInBox(FVector2(Edge, Low), FVector2(Size.X - Edge * 2.0f - SUI::MeasureText(Time), Size.Y), Sequence->Name, Colors.TextMuted);
+    Canvas.TextInBox(FVector2(Edge, Low), FVector2(Size.X - Edge * 2.0f - SUI::MeasureText(Time), Size.Y), FString::Join(Playing, " + "), Colors.TextMuted);
     Canvas.Text(FVector2(Size.X - Edge - SUI::MeasureText(Time), Low), Time, Colors.TextFaint);
-    Canvas.FillRect(FVector2(0.0f, Size.Y - SUI::Scaled(2.0f)), FVector2(Size.X * FMath::Clamp(Share, 0.0f, 1.0f), Size.Y), Colors.Warning);
+    Canvas.FillRect(FVector2(0.0f, Size.Y - SUI::Scaled(2.0f)), FVector2(Size.X * FAnimatorPlays::GetShare(Shown.Main), Size.Y), Colors.Warning);
+}
+
+const FAnimatorStateComponent& SAnimationGraphPane::FindShown() const
+{
+    const FAnimatorStateComponent* const Live = Data.Live.IsValid() ? Data.Live.FindComponent<FAnimatorStateComponent>() : nullptr;
+    return Live != nullptr ? *Live : Data.Shown;
+}
+
+TArray<FString> SAnimationGraphPane::FindPlaying() const
+{
+    const FAnimatorStateComponent& Shown = FindShown();
+    TArray<FString> Names;
+    Names.Add(Shown.Main.Play.Sequence);
+    for (const FAnimatorPlay& Layer : Shown.Layers)
+    {
+        if (!Names.Contains(Layer.Play.Sequence))
+        {
+            Names.Add(Layer.Play.Sequence);
+        }
+    }
+    return Names;
 }
 
 void SAnimationGraphPane::DrawValues(const FAnimationGraphStateComponent& State)
@@ -204,6 +226,43 @@ bool SAnimationGraphPane::DrawPad(FVector2& Way)
     return bChanged;
 }
 
+void SAnimationGraphPane::DrawSlots(const FAnimationGraphStateComponent& State, const FAnimationSet& Set)
+{
+    const TArray<FString>& Slots = State.Program->Slots;
+    for (int32 Index = 0; Index < Slots.Num(); ++Index)
+    {
+        const SUIIdScope Scope(FString::Format("Slot{}", Index));
+        const FString& Playing = State.Overs[Index].Sequence;
+        SUI::AlignToFields();
+        SUI::TextClipped(Slots[Index].IsEmpty() ? FString("Slot") : FString::Format("Slot {}", Slots[Index]), SUI::GetAvailableSize().X * LabelShare);
+        SUI::SameLine();
+        if (SUI::Button(Playing.IsEmpty() ? FStringView("Play Over...") : FStringView(Playing), Playing.IsEmpty() ? EUIButton::Secondary : EUIButton::Primary))
+        {
+            SUI::OpenPopupMenu("Sequences");
+        }
+        SUI::Tooltip("Plays a sequence over what is linked to the slot, as FAnimators::PlayOver does in the game.");
+        if (!Playing.IsEmpty())
+        {
+            SUI::SameLine();
+            if (SUI::IconButton(EUIIcon::X, "Stop"))
+            {
+                FAnimationGraphPane::PlayOver(Data, Index, "");
+            }
+        }
+        if (SUI::BeginPopupMenu("Sequences"))
+        {
+            for (const FAnimationSequence& Sequence : Set.Sequences)
+            {
+                if (SUI::MenuItem(Sequence.Name))
+                {
+                    FAnimationGraphPane::PlayOver(Data, Index, Sequence.Name);
+                }
+            }
+            SUI::EndPopupMenu();
+        }
+    }
+}
+
 void SAnimationGraphPane::DrawWays(const FAnimationGraphStateComponent& State)
 {
     const TArray<FAnimationGraphWay> Ways = FAnimationGraphStates::FindWays(State, Data.Live);
@@ -240,8 +299,9 @@ void SAnimationGraphPane::DrawWays(const FAnimationGraphStateComponent& State)
     FAnimationGraphPane::Go(Data, Taken);
 }
 
-void SAnimationGraphPane::DrawSequences(const FAnimationSet& Set, FStringView Playing)
+void SAnimationGraphPane::DrawSequences(const FAnimationSet& Set)
 {
+    const TArray<FString> Playing = FindPlaying();
     SUI::Space();
     SUI::SectionLabel("Sequences");
     const FUIColors& Colors = SUI::GetStyle().Colors;
@@ -255,7 +315,7 @@ void SAnimationGraphPane::DrawSequences(const FAnimationSet& Set, FStringView Pl
             Canvas.FillRect(FVector2(), Canvas.GetSize(), Colors.Hover, SUI::Scaled(3.0f));
             SUI::Tooltip("Drag it onto the graph. In a state machine it becomes a state, and elsewhere a node that plays it.");
         }
-        Canvas.Icon(EUIIcon::Film, FVector2(SUI::Scaled(10.0f), Middle), SUI::Scaled(12.0f), Sequence.Name == Playing ? Colors.Warning : Colors.TextMuted);
+        Canvas.Icon(EUIIcon::Film, FVector2(SUI::Scaled(10.0f), Middle), SUI::Scaled(12.0f), Playing.Contains(Sequence.Name) ? Colors.Warning : Colors.TextMuted);
         Canvas.TextInBox(FVector2(SUI::Scaled(20.0f), Words), Canvas.GetSize(), Sequence.Name, Colors.Text);
         if (Canvas.BeginDragSource(MAnimationGraphPane::SequenceDrag, Sequence.Name))
         {

@@ -53,6 +53,9 @@ public: // Functions
     /** Runs OnFrame with DeltaTime, real time, on each subsystem of Phase, in their order */
     void RunPhase(EFramePhase Phase, float DeltaTime);
 
+    /** How long the frame is, in seconds of real time, whatever the time scale of the game */
+    [[nodiscard]] float GetFrameSeconds() const { return FrameSeconds; }
+
     /** Tells each subsystem, through OnPaused, that the game holds or goes on */
     void SetPaused(bool bPaused);
 
@@ -98,6 +101,9 @@ private: // Variables
 
     /** The program's objects, in the order they were seeded */
     TArray<FSeededObject> Seeded;
+
+    /** The length of the frame, in seconds of real time */
+    float FrameSeconds = 0.0f;
 
     /** True between Start and Stop */
     bool bStarted = false;

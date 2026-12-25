@@ -1,0 +1,224 @@
+[Asset]
+Id = "75f8c9c8-facc-5cb7-b95f-8a75cf970c9a"
+Type = "AnimationGraph"
+#~ data
+[AnimationGraph]
+Set = "b6e729c5-4d61-59d6-bb6c-f4db84b9563c"
+
+[[AnimationGraph.Values]]
+Name = "Speed"
+From = "Body2D.Velocity"
+
+[[AnimationGraph.Values]]
+Name = "Way"
+Kind = "Direction"
+From = "Body2D.Velocity"
+
+[[AnimationGraph.Values]]
+Name = "Attack"
+Kind = "Trigger"
+
+[[AnimationGraph.Nodes]]
+Id = "Legs"
+Value = { Type = "StateMachineNode", Name = "Legs" }
+
+[[AnimationGraph.Nodes]]
+Id = "Arms"
+Place = [0.0, 180.0]
+Value = { Type = "StateMachineNode", Name = "Arms" }
+
+[[AnimationGraph.Nodes]]
+Id = "Layers"
+Place = [300.0, 60.0]
+Value = { Type = "LayersNode", Layers = [{ Id = "Arms", Layer = "Arms" }, { Id = "Weapon", Layer = "Weapon" }] }
+
+[[AnimationGraph.Nodes]]
+Id = "Way"
+Place = [620.0, 60.0]
+Value = { Type = "SetDirectionNode", Direction = "Way" }
+
+[[AnimationGraph.Nodes]]
+Id = "Result"
+Place = [980.0, 60.0]
+Value = { Type = "ResultNode" }
+
+[[AnimationGraph.Nodes]]
+Id = "LegsEntry"
+Inside = "Legs"
+Value = { Type = "EntryNode" }
+
+[[AnimationGraph.Nodes]]
+Id = "Idle"
+Place = [260.0, 0.0]
+Inside = "Legs"
+Value = { Type = "StateNode", Name = "Idle" }
+
+[[AnimationGraph.Nodes]]
+Id = "IdlePlay"
+Inside = "Idle"
+Value = { Type = "PlayNode", Sequence = "Idle" }
+
+[[AnimationGraph.Nodes]]
+Id = "IdleResult"
+Place = [320.0, 0.0]
+Inside = "Idle"
+Value = { Type = "ResultNode" }
+
+[[AnimationGraph.Nodes]]
+Id = "Walk"
+Place = [620.0, 0.0]
+Inside = "Legs"
+Value = { Type = "StateNode", Name = "Walk" }
+
+[[AnimationGraph.Nodes]]
+Id = "WalkPlay"
+Inside = "Walk"
+Value = { Type = "PlayNode", Sequence = "Walk" }
+
+[[AnimationGraph.Nodes]]
+Id = "WalkResult"
+Place = [320.0, 0.0]
+Inside = "Walk"
+Value = { Type = "ResultNode" }
+
+[[AnimationGraph.Nodes]]
+Id = "ArmsEntry"
+Inside = "Arms"
+Value = { Type = "EntryNode" }
+
+[[AnimationGraph.Nodes]]
+Id = "Free"
+Place = [260.0, 0.0]
+Inside = "Arms"
+Value = { Type = "StateNode", Name = "Free" }
+
+[[AnimationGraph.Nodes]]
+Id = "FreePlay"
+Inside = "Free"
+Value = { Type = "UseResultNode", Of = "Legs" }
+
+[[AnimationGraph.Nodes]]
+Id = "FreeResult"
+Place = [320.0, 0.0]
+Inside = "Free"
+Value = { Type = "ResultNode" }
+
+[[AnimationGraph.Nodes]]
+Id = "Attack"
+Place = [620.0, 0.0]
+Inside = "Arms"
+Value = { Type = "StateNode", Name = "Attack" }
+
+[[AnimationGraph.Nodes]]
+Id = "AttackPlay"
+Inside = "Attack"
+Value = { Type = "PlayNode", Sequence = "Attack" }
+
+[[AnimationGraph.Nodes]]
+Id = "AttackResult"
+Place = [320.0, 0.0]
+Inside = "Attack"
+Value = { Type = "ResultNode" }
+
+[[AnimationGraph.Links]]
+Id = "LegsToLayers"
+From = "Legs"
+Out = "Animation"
+To = "Layers"
+In = "Animation"
+
+[[AnimationGraph.Links]]
+Id = "ArmsToLayersArms"
+From = "Arms"
+Out = "Animation"
+To = "Layers"
+In = "Arms"
+
+[[AnimationGraph.Links]]
+Id = "ArmsToLayersWeapon"
+From = "Arms"
+Out = "Animation"
+To = "Layers"
+In = "Weapon"
+
+[[AnimationGraph.Links]]
+Id = "LayersToWay"
+From = "Layers"
+Out = "Animation"
+To = "Way"
+In = "Animation"
+
+[[AnimationGraph.Links]]
+Id = "WayToResult"
+From = "Way"
+Out = "Animation"
+To = "Result"
+In = "Animation"
+
+[[AnimationGraph.Links]]
+Id = "IdlePlayToIdleResult"
+From = "IdlePlay"
+Out = "Animation"
+To = "IdleResult"
+In = "Animation"
+
+[[AnimationGraph.Links]]
+Id = "WalkPlayToWalkResult"
+From = "WalkPlay"
+Out = "Animation"
+To = "WalkResult"
+In = "Animation"
+
+[[AnimationGraph.Links]]
+Id = "LegsEntryToIdle"
+From = "LegsEntry"
+To = "Idle"
+
+[[AnimationGraph.Links]]
+Id = "IdleToWalk"
+From = "Idle"
+To = "Walk"
+Rules = [
+    { Type = "ValueCondition", Name = "Speed", Is = "More", With = "5" },
+]
+
+[[AnimationGraph.Links]]
+Id = "WalkToIdle"
+From = "Walk"
+To = "Idle"
+Rules = [
+    { Type = "ValueCondition", Name = "Speed", Is = "AtMost", With = "5" },
+]
+
+[[AnimationGraph.Links]]
+Id = "FreePlayToFreeResult"
+From = "FreePlay"
+Out = "Animation"
+To = "FreeResult"
+In = "Animation"
+
+[[AnimationGraph.Links]]
+Id = "AttackPlayToAttackResult"
+From = "AttackPlay"
+Out = "Animation"
+To = "AttackResult"
+In = "Animation"
+
+[[AnimationGraph.Links]]
+Id = "ArmsEntryToFree"
+From = "ArmsEntry"
+To = "Free"
+
+[[AnimationGraph.Links]]
+Id = "FreeToAttack"
+From = "Free"
+To = "Attack"
+Rules = [
+    { Type = "ValueCondition", Name = "Attack" },
+]
+
+[[AnimationGraph.Links]]
+Id = "AttackToFree"
+From = "Attack"
+To = "Free"
+bAtEnd = true

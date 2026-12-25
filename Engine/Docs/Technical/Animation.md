@@ -29,7 +29,7 @@ void MHero::OnFixedUpdate(float DeltaTime)
 | `Restart(Entity, Sequence, Speed)` | Plays it from its start, also when it plays already |
 | `Face(Entity, Facing)` | Turns the character. The sequence shows the nearest of its directions |
 | `Dress(Entity, Layer, Set)` | Shows the pictures of another set, such as an armor. An empty asset takes it off |
-| `GetNow(Entity)` | The sequence, its time, its length and its direction |
+| `GetNow(Entity, Layer)` | The sequence, its time, its length and its direction, of one layer if you name it |
 | `FindBoxes(Entity, Name)` | The boxes that are there now, such as the reach of a sword |
 
 ## Let a graph decide
@@ -63,6 +63,38 @@ The functions that set a value give false when the graph has no such value.
 
 To see all of this while the game runs, choose the character and [open its graph](../Toolkit/AnimationGraphs.md#watch-it-in-the-game). In the console, `animation.show` lists it, `animation.set` changes a value and `animation.go` goes to a state.
 
+### Play something over a graph
+
+Sometimes your code wants one sequence now, such as a wave or a reaction to a hit, and you do not want a state for it. Put a **Slot** node into the graph. It shows what is linked to it, until code plays a sequence over it:
+
+```cpp
+FAnimators::PlayOver(GetEntity(), "Wave");
+```
+
+When the sequence is over, the graph shows again. It went on in the meantime.
+
+| Function of `FAnimators` | Result |
+| --- | --- |
+| `PlayOver(Entity, Sequence, How)` | Plays a sequence over a slot. False when the graph has no such slot |
+| `StopOver(Entity, Slot)` | Ends it early |
+| `GetOver(Entity, Slot)` | The sequence that plays there now, or empty |
+
+`FPlayOver` says more:
+
+```cpp
+FPlayOver How;
+How.Slot = "Arms";
+How.Speed = 1.5f;
+FAnimators::PlayOver(GetEntity(), "Attack", How);
+```
+
+| Field | Default | Meaning |
+| --- | --- | --- |
+| `Slot` | empty | The name of the **Slot** node |
+| `Speed` | 1 | 2 is twice as fast |
+| `Start` | 0 | Where in the sequence it starts, in seconds |
+| `Loop` | `AsTheSequence` | `Loop` plays it until `StopOver`, and `Once` plays it one time |
+
 ## Hear what happens
 
 The Animator tells what it does in `FAnimatorEvents`:
@@ -87,6 +119,7 @@ void MHero::OnStart()
 | `OnCompleted` | A sequence that does not loop reaches its end |
 | `OnStateEntered` | The graph comes into a state |
 | `OnStateLeft` | The graph leaves a state |
+| `OnOverEnded` | A sequence that `PlayOver` started is over. It also says whether it came to its end |
 
 ## Add your own notify
 
@@ -109,7 +142,7 @@ struct MSTRUCT(DisplayName("Shake"), Tooltip("Shakes the camera")) FShakeNotify 
 
 ## Characters in parts
 
-A set can have **layers**, such as Body and Weapon. The first layer shows on the sprite of the Animator. Each other layer shows on a child entity with a sprite and an **Animation Layer** component, which names the layer. All layers play at the same time.
+A set can have **layers**, such as Body and Weapon. The first layer shows on the sprite of the Animator. Each other layer shows on a child entity with a sprite and an **Animation Layer** component, which names the layer. All layers play at the same time, and the game draws them as one.
 
 `Dress` changes the pictures of one layer:
 
@@ -118,6 +151,8 @@ FAnimators::Dress(GetEntity(), "Weapon", AxeSet);
 ```
 
 A sequence that the other set does not have still shows the pictures of the first set.
+
+An animation graph can also give a layer a sequence of its own, such as arms that attack while the legs walk. See [Characters in Parts](../Toolkit/CharactersInParts.md).
 
 ## Sets that are alike
 
@@ -151,6 +186,18 @@ struct MSTRUCT(DisplayName("Look Back"), Tooltip("Makes the character look the o
 };
 ```
 
+`Run` has what a node needs:
+
+| Function of `MAnimationRun` | Result |
+| --- | --- |
+| `RunInput(Pin)` | What the node at an input gives |
+| `LeaveInput(Pin, bGoesOn)` | For an input that you do not show now: it goes on unseen, or waits. Without this call, it starts anew when you run it again |
+| `EndRound(Pin)` | True when the sequence of the input is over in this step |
+| `Play(Sequence, …)` | Plays a sequence |
+| `FindValue(Name)`, `AreTrue(Rules)` | A value of the graph, and whether rules hold |
+| `TakeRandom()` | A number from 0 to 1, for a choice |
+| `GetMemory()` | What the node keeps from step to step |
+
 ## Reference
 
 ### Animator
@@ -163,6 +210,7 @@ struct MSTRUCT(DisplayName("Look Back"), Tooltip("Makes the character look the o
 | `Facing` | 1, 0 | Where it looks: X to the right and Y up |
 | `Speed` | 1 | 2 is twice as fast, and a negative number plays backwards |
 | `bPlaying` | true | False holds the frame it is on |
+| `bIgnoreTimeScale` | false | True plays in real time while the game is in slow motion |
 | `Skins` | empty | Sets that dress it, the last one on top |
 
 ### Animation Layer
@@ -190,6 +238,6 @@ struct MSTRUCT(DisplayName("Look Back"), Tooltip("Makes the character look the o
 | `Flipbook` | none | What it shows |
 | `bMirror` | false | Shows it the other way around, so one flipbook serves left and right |
 | `Offset` | 0, 0 | Moves the picture, in centimeters: right and up |
-| `Order` | 0 | 1 moves it in front of the next layer, and -1 behind the one before |
+| `Order` | 0 | 1 moves it in front of the next layer, -1 behind the one before, and -2 behind two |
 
 A direction without a picture shows the picture of the nearest direction that has one.

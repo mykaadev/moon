@@ -2,12 +2,36 @@
 
 #include "CoreMinimal.h"
 
+// What one layer of a character shows in place of what the rest of it does
+struct FAnimationLayerOutput final
+{
+    /** The layer of the set */
+    FString Layer;
+
+    /** The memory whose sequence it shows, by its place in FAnimationGraphStateComponent::Memories */
+    int32 Play = IndexNone;
+
+    /** Where it looks; not set for where the rest does */
+    TOptional<FVector2> Facing;
+};
+
 // What passes through a link of an animation graph: which sequence shows, and where the character looks
 struct FAnimationOutput final
 {
-    /** The node whose sequence shows, by its place in the program; IndexNone for nothing new */
+public: // Functions
+    /** What Layer shows on its own, or null when it shows what the rest does */
+    [[nodiscard]] const FAnimationLayerOutput* FindLayer(FStringView Layer) const
+    {
+        return Layers.FindByPredicate([Layer](const FAnimationLayerOutput& Each) { return Each.Layer == Layer; });
+    }
+
+public: // Variables
+    /** The memory whose sequence shows, by its place in FAnimationGraphStateComponent::Memories; IndexNone for nothing new */
     int32 Play = IndexNone;
 
     /** Where the character looks on the plane of the scene; not set for where the Animator looks */
     TOptional<FVector2> Facing;
+
+    /** The layers that show something else */
+    TArray<FAnimationLayerOutput> Layers;
 };

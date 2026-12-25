@@ -17,7 +17,7 @@ Flipbook = "1f3f5613-4451-5e8e-a975-a395a9d55ee1"
 Layer = "Weapon"
 Direction = 1
 Flipbook = "a3ef1446-a25c-5507-b688-95596a955cd1"
-Order = -2
+Order = -1
 
 [[AnimationSet.Sequences.Pictures]]
 Layer = "Weapon"
@@ -42,7 +42,7 @@ Flipbook = "88d0e8f1-7891-53b6-81bf-1b06b6e02725"
 Layer = "Weapon"
 Direction = 1
 Flipbook = "f9d4dca0-2094-5975-a37d-50e91ed8c565"
-Order = -2
+Order = -1
 
 [[AnimationSet.Sequences.Pictures]]
 Layer = "Weapon"

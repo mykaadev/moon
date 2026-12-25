@@ -37,6 +37,7 @@ public: // Functions
     void OnCompleted(const FString& Name) { Heard += FString::Format("done:{} ", Name); }
     void OnStateEntered(const FString& Name) { Heard += FString::Format("in:{} ", Name); }
     void OnStateLeft(const FString& Name) { Heard += FString::Format("out:{} ", Name); }
+    void OnOverEnded(const FString& Name, bool bToTheEnd) { Heard += FString::Format("{}:{} ", bToTheEnd ? "over" : "cancelled", Name); }
 
     /** What it heard since the last time */
     [[nodiscard]] FString Take()
@@ -65,6 +66,11 @@ public: // Functions
         Kinds.Register<FAnimationNode, FResultNode>("Result");
         Kinds.Register<FAnimationNode, FPlayNode>("Play");
         Kinds.Register<FAnimationNode, FSetDirectionNode>("SetDirection");
+        Kinds.Register<FAnimationNode, FRandomNode>("Random");
+        Kinds.Register<FAnimationNode, FSelectNode>("Select");
+        Kinds.Register<FAnimationNode, FSlotNode>("Slot");
+        Kinds.Register<FAnimationNode, FLayersNode>("Layers");
+        Kinds.Register<FAnimationNode, FUseResultNode>("UseResult");
         Kinds.Register<FAnimationNode, FStateMachineNode>("StateMachine");
         Kinds.Register<FAnimationNode, FEntryNode>("Entry");
         Kinds.Register<FAnimationNode, FAnyStateNode>("AnyState");
@@ -168,6 +174,7 @@ public: // Functions
         Events.OnCompleted.Add(&Listener, &MAnimationListener::OnCompleted);
         Events.OnStateEntered.Add(&Listener, &MAnimationListener::OnStateEntered);
         Events.OnStateLeft.Add(&Listener, &MAnimationListener::OnStateLeft);
+        Events.OnOverEnded.Add(&Listener, &MAnimationListener::OnOverEnded);
         return Listener;
     }
 

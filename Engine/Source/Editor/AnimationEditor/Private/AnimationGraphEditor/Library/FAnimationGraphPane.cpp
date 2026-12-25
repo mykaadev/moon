@@ -7,6 +7,7 @@
 #include "AnimationSets/MAnimationSets.h"
 #include "Animators/Components/AnimatorComponents.h"
 #include "Animators/Data/FNotifyCall.h"
+#include "Animators/Library/FAnimatorPlays.h"
 #include "Application/MApplication.h"
 #include "EditorContext/MEditorContext.h"
 #include "Graphs/Library/FGraphLevels.h"
@@ -28,12 +29,14 @@ void FAnimationGraphPane::Read(FAnimationGraphPaneData& Data, const FAnimationGr
     const FAnimatorSave Saved = Data.Preview.Program.IsValid() ? FAnimationGraphStates::Save(Data.Preview) : FAnimatorSave();
     FAnimationGraphStates::Begin(Data.Preview, Program);
     FAnimationGraphStates::Restore(Data.Preview, Saved);
+    Data.Shown = FAnimatorStateComponent();
     Data.bMeasured = false;
 }
 
 void FAnimationGraphPane::Restart(FAnimationGraphPaneData& Data)
 {
     FAnimationGraphStates::Begin(Data.Preview, TSharedPtr<const FAnimationProgram>(Data.Preview.Program));
+    Data.Shown = FAnimatorStateComponent();
     Data.bPlaying = true;
 }
 
@@ -84,14 +87,9 @@ void FAnimationGraphPane::Step(FAnimationGraphPaneData& Data, const FAnimationSe
     TArray<FAnimatorTold> Told;
     FAnimationGraphStateComponent& State = Data.Preview;
     FAnimationGraphStates::BeginStep(State, MEntity());
-    MAnimationRun(State, Set, Sets, FAnimationNotifyRun(), Data.Direction, Calls, Told).Step(Seconds);
+    MAnimationRun(State, Set, Sets, FAnimationNotifyRun(), Data.Shown.Main.Direction, Calls, Told).Step(Seconds);
     FAnimationGraphStates::EndStep(State, Seconds, Calls, 0);
-    const FAnimationMemory* const Shown = State.Shown.Play != IndexNone ? &State.Memories[State.Shown.Play] : nullptr;
-    const FAnimationSequence* const Sequence = Shown != nullptr ? FAnimationSets::FindSequence(Set, Shown->Play.Sequence) : nullptr;
-    if (Sequence != nullptr)
-    {
-        Data.Direction = FAnimationSets::FindDirection(*Sequence, State.Shown.Facing.IsSet() ? *State.Shown.Facing : FVector2(1.0f, 0.0f), Data.Direction);
-    }
+    FAnimatorPlays::Take(Data.Shown, State, Set, FVector2(1.0f, 0.0f));
 }
 
 const FAnimationGraphStateComponent* FAnimationGraphPane::FindState(const FAnimationGraphPaneData& Data)
@@ -136,6 +134,21 @@ void FAnimationGraphPane::Go(FAnimationGraphPaneData& Data, int32 Place)
     }
 }
 
+void FAnimationGraphPane::PlayOver(FAnimationGraphPaneData& Data, int32 Slot, FStringView Sequence)
+{
+    FAnimationGraphStateComponent* const State = EditState(Data);
+    if (State == nullptr || !State->Overs.IsValidIndex(Slot))
+    {
+        return;
+    }
+    if (Sequence.IsEmpty())
+    {
+        (void)FAnimationGraphStates::StopOver(*State, Slot);
+        return;
+    }
+    FAnimationGraphStates::PlayOver(*State, Slot, Sequence, FPlayOver());
+}
+
 void FAnimationGraphPane::Light(const FAnimationGraphPaneData& Data, FGraphPicture& Picture)
 {
     const FAnimationGraphStateComponent* const State = FindState(Data);
@@ -158,14 +171,15 @@ void FAnimationGraphPane::Light(const FAnimationGraphPaneData& Data, FGraphPictu
             continue;
         }
 
-        // A state runs while its machine is in it, and any other node when it ran in the last step
+        // A state runs while its machine is in it, and any other node when it ran in the last step. One that something plays over is not lit
         const FAnimationMemory& Memory = State->Memories[Index];
         const FAnimationMemory* const Machine = Node.Holder != IndexNone && Program.Nodes[Node.Holder].bMachine ? &State->Memories[Node.Holder] : nullptr;
         const bool bState = Node.bState && Machine != nullptr;
-        Box->bLit = bState ? Machine->LastRun == State->Step && Machine->Choice == Index : Memory.LastRun == State->Step;
+        const FAnimationMemory& Runs = bState ? *Machine : Memory;
+        Box->bLit = Runs.LastRun == State->Step && !Runs.bUnseen && (!bState || Runs.Choice == Index);
         if (Box->bLit)
         {
-            Box->Progress = GetShare(bState ? Machine->Output.Play : Memory.Output.Play);
+            Box->Progress = GetShare(Runs.Output.Play);
         }
     }
     for (FGraphLinkView& Link : Picture.Links)
@@ -263,6 +277,15 @@ void FAnimationGraphPane::Check(MEditorContext& Editor, const MGraph& Graph, TAr
         {
             CheckName(Node.Id, Play->Sequence);
         }
+        const FLayersNode* const Layers = Node.Value.Find<FLayersNode>();
+        for (int32 Index = 0; Layers != nullptr && Index < Layers->Layers.Num(); ++Index)
+        {
+            const FString& Layer = Layers->Layers[Index].Layer;
+            if (!Layer.IsEmpty() && !Set->Layers.Contains(Layer))
+            {
+                Out.Add(FGraphProblem(Node.Id, FString::Format("The animation set has no layer called {}", Layer)));
+            }
+        }
     }
     for (const FAnimationArrow& Arrow : Animation.Links)
     {
@@ -306,6 +329,35 @@ TOptional<TArray<FString>> FAnimationGraphPane::GetValues(const FPropertyRowView
         if (Value.Kind == Kind)
         {
             Names.Add(Value.Name);
+        }
+    }
+    return Names;
+}
+
+TOptional<TArray<FString>> FAnimationGraphPane::GetLayers(MEditorContext& Editor, const FPropertyRowView& Row)
+{
+    const FAnimationGraph* const Graph = FindGraph(Row);
+    const FAnimationSet* const Set = Graph != nullptr ? Editor.GetApplication().GetSubsystem<MAnimationSets>().FindSet(Graph->Set) : nullptr;
+    return Set != nullptr ? TOptional<TArray<FString>>(Set->Layers) : TOptional<TArray<FString>>();
+}
+
+TOptional<TArray<FString>> FAnimationGraphPane::GetResults(const FPropertyRowView& Row)
+{
+    const FAnimationGraph* const Graph = FindGraph(Row);
+    if (Graph == nullptr)
+    {
+        return {};
+    }
+
+    // A field does not know its node, so these are all that some level can use; the check says when one lies elsewhere
+    TArray<FString> Names;
+    for (const FAnimationGraphNode& Node : Graph->Nodes)
+    {
+        const FAnimationNode* const Value = Node.Value.Get();
+        const FString Name = Value != nullptr && Value->GetLevel() == EAnimationLevel::Graph ? FString(Value->GetName()) : FString();
+        if (!Name.IsEmpty() && !Names.Contains(Name))
+        {
+            Names.Add(Name);
         }
     }
     return Names;

@@ -22,6 +22,9 @@ public: // Functions
     /** The name that the pictures of the layer Layer of Set hold: empty for the first one */
     [[nodiscard]] static FStringView GetLayerKey(const FAnimationSet& Set, FStringView Layer);
 
+    /** How far in front of the first layer the layer Layer of Set lies when it shows Picture, which may be null. A Picture with an Order lies between two layers */
+    [[nodiscard]] static int32 GetPart(const FAnimationSet& Set, FStringView Layer, const FSequencePicture* Picture);
+
     /** The names that the pictures of each layer of Set hold, the first one empty */
     [[nodiscard]] static TArray<FString> GetLayerKeys(const FAnimationSet& Set);
 

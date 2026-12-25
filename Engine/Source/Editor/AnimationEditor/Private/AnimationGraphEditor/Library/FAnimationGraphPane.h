@@ -32,6 +32,9 @@ public: // Functions
     /** Gives the value at Place, counted from the first one of the graph, what Value has; a trigger that is on waits for an arrow */
     static void SetValue(FAnimationGraphPaneData& Data, int32 Place, const struct FNamedValue& Value);
 
+    /** Plays Sequence over the slot at Slot, as code can do in the game. An empty one ends what plays there */
+    static void PlayOver(FAnimationGraphPaneData& Data, int32 Slot, FStringView Sequence);
+
     /** Makes it go to the state at State of the program */
     static void Go(FAnimationGraphPaneData& Data, int32 State);
 
@@ -46,6 +49,12 @@ public: // Functions
 
     /** The sequences of the set of the graph that the field Row is a part of */
     [[nodiscard]] static TOptional<TArray<FString>> GetSequences(MEditorContext& Editor, const struct FPropertyRowView& Row);
+
+    /** The layers of the set of the graph that the field Row is a part of */
+    [[nodiscard]] static TOptional<TArray<FString>> GetLayers(MEditorContext& Editor, const FPropertyRowView& Row);
+
+    /** The names of the state machines and slots in the graph that the field Row is a part of */
+    [[nodiscard]] static TOptional<TArray<FString>> GetResults(const FPropertyRowView& Row);
 
     /** The names of the values of Kind in the graph that the field Row is a part of */
     [[nodiscard]] static TOptional<TArray<FString>> GetValues(const FPropertyRowView& Row, EValueKind Kind);

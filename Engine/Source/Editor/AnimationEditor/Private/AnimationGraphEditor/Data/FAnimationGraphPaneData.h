@@ -1,6 +1,7 @@
 #pragma once
 
 #include "AnimationGraphs/Components/FAnimationGraphStateComponent.h"
+#include "Animators/Components/AnimatorComponents.h"
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "Pictures/UI/SCharacter.h"
@@ -18,8 +19,8 @@ struct FAnimationGraphPaneData final
     /** The character of the running game that shows in place of the preview; not valid for none */
     MEntity Live;
 
-    /** The direction that the preview shows */
-    int32 Direction = 0;
+    /** What the preview shows */
+    FAnimatorStateComponent Shown;
 
     /** False while the preview holds */
     bool bPlaying = true;

@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Debug/DebugTypes.h"
 #include "Rendering/RenderingTypes.h"
+#include "Sprites/Data/FSpriteOrder.h"
 #include "UI/UITypes.h"
 #include "ViewportPanel/Data/FViewBookmarkList.h"
 #include "ViewportPanel/Data/FViewportViews.h"
@@ -211,8 +212,8 @@ struct FSpriteQuad final
     /** How far from the camera, for sorting */
     float Depth = 0.0f;
 
-    /** The sprite's draw order */
-    int32 DrawOrder = 0;
+    /** Where it lies among the others when seen from above */
+    FSpriteOrder Order;
 
     /** True when a corner is behind the camera */
     bool bBehind = false;

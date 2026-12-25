@@ -1,5 +1,7 @@
 #include "Library/FAnimatorCommands.h"
 
+#include "AnimationGraphs/Components/FAnimationGraphStateComponent.h"
+#include "AnimationGraphs/Library/FAnimationGraphStates.h"
 #include "Animators/Components/AnimatorComponents.h"
 #include "Animators/Library/FAnimators.h"
 #include "Commands/Library/FWorldCommands.h"
@@ -27,8 +29,8 @@ TArray<FCommandDesc> FAnimatorCommands::Make(MEditorContext& Editor)
         {FCommandInput::MakeRequired("name", "text", "The name of the value, such as Speed"), FCommandInput::MakeRequired("value", "text", "A number, true or false, a text, or a direction such as 1, 0")}, &Set);
     Add("animation.go", "Go to Animation State", "Makes the graph of an Animator go to a state, whatever its arrows say.",
         {FCommandInput::MakeRequired("state", "text", "The name of the state")}, &Go);
-    Add("animation.play", "Play Sequence", "Plays a sequence on an Animator without a graph, from its start.",
-        {FCommandInput::MakeRequired("sequence", "text", "The name of a sequence of its set")}, &Play);
+    Add("animation.play", "Play Sequence", "Plays a sequence from its start. With an animation graph, it plays over a slot of that once.",
+        {FCommandInput::MakeRequired("sequence", "text", "The name of a sequence of its set"), FCommandInput::MakeOptional("slot", "text", "The name of the slot, for a graph with named ones")}, &Play);
     return Commands;
 }
 
@@ -50,9 +52,17 @@ TResult<FCommandResult> FAnimatorCommands::Show(MEditorContext& Editor, const MC
     const FAnimatorNow Now = FAnimators::GetNow(*Entity);
     TArray<FString> Lines;
     Lines.Add(Now.Sequence.IsEmpty() ? FString("Plays nothing") : FString::Format("Plays {}, {:.2f} of {:.2f} s, direction {}", Now.Sequence, Now.Time, Now.Length, Now.Direction));
-    if (const TArray<FString> States = FAnimators::GetStates(*Entity); !States.IsEmpty())
+    if (const FAnimatorStateComponent* const State = Entity->FindComponent<FAnimatorStateComponent>())
     {
-        Lines.Add(FString::Format("State {}", FString::Join(States, " > ")));
+        for (const FAnimatorPlay& Layer : State->Layers)
+        {
+            Lines.Add(FString::Format("Layer {} plays {}, {:.2f} of {:.2f} s, direction {}", Layer.Layer, Layer.Play.Sequence, Layer.Play.Time, Layer.Length, Layer.Direction));
+        }
+    }
+    const FAnimationGraphStateComponent* const Graph = Entity->FindComponent<FAnimationGraphStateComponent>();
+    if (const FString States = Graph != nullptr && Graph->Program.IsValid() ? FAnimationGraphStates::GetStateText(*Graph) : FString(); !States.IsEmpty())
+    {
+        Lines.Add(FString::Format("State {}", States));
     }
     for (const FNamedValue& Value : FAnimators::GetValues(*Entity))
     {
@@ -82,10 +92,18 @@ TResult<FCommandResult> FAnimatorCommands::Play(MEditorContext& Editor, const MC
 {
     const TResult<MEntity> Entity = FindEntity(Editor, Arguments);
     ENGINE_RETURN_IF_ERROR(Entity);
-    if (Entity->GetComponent<FAnimatorComponent>().Graph.IsValid())
+    const FString& Sequence = Arguments.GetArgument("sequence");
+    if (!Entity->GetComponent<FAnimatorComponent>().Graph.IsValid())
     {
-        return MakeError("A graph says what '{}' plays. animation.go changes its state.", Entity->GetName());
+        (void)FAnimators::Restart(*Entity, Sequence);
+        return FCommandResult();
     }
-    (void)FAnimators::Restart(*Entity, Arguments.GetArgument("sequence"));
+    FPlayOver How;
+    How.Slot = Arguments.GetArgumentOr("slot", "");
+    if (!FAnimators::PlayOver(*Entity, Sequence, How))
+    {
+        return How.Slot.IsEmpty() ? MakeError("The graph of '{}' has no Slot without a name, or its set has no sequence {}.", Entity->GetName(), Sequence)
+                                  : MakeError("The graph of '{}' has no Slot named {}, or its set has no sequence {}.", Entity->GetName(), How.Slot, Sequence);
+    }
     return FCommandResult();
 }

@@ -28,11 +28,20 @@ private: // Functions
     /** Draws a pad on which the mouse turns Way */
     [[nodiscard]] static bool DrawPad(FVector2& Way);
 
+    /** Draws the slots under the values, each with a button to play a sequence over it */
+    void DrawSlots(const FAnimationGraphStateComponent& State, const FAnimationSet& Set);
+
     /** Draws the arrows out of the states that it is in, each with what it waits for. A click takes one */
     void DrawWays(const FAnimationGraphStateComponent& State);
 
     /** Draws the sequences of Set, which can be dragged onto the graph */
-    void DrawSequences(const FAnimationSet& Set, FStringView Playing);
+    void DrawSequences(const FAnimationSet& Set);
+
+    /** What the character shows, in the preview or in the game */
+    [[nodiscard]] const struct FAnimatorStateComponent& FindShown() const;
+
+    /** The names of the sequences that it shows, each once */
+    [[nodiscard]] TArray<FString> FindPlaying() const;
 
 private: // Variables
     /** What to draw */

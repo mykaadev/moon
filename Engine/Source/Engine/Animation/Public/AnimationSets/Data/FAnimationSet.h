@@ -27,7 +27,7 @@ struct MSTRUCT(DisplayName("Picture")) FSequencePicture final
     FVector2 Offset;
 
     /** Moves it in front of layers after its own, or behind those before it when negative */
-    MPROPERTY(EditAnywhere, Tooltip("Layers lie over those before them. 1 moves this picture one layer to the front, -1 one to the back"))
+    MPROPERTY(EditAnywhere, Tooltip("Layers lie over those before them. 1 moves this picture in front of the next layer, -1 behind the one before, -2 behind two"))
     int32 Order = 0;
 };
 

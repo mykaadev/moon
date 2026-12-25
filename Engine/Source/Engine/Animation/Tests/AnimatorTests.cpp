@@ -167,7 +167,8 @@ TEST_CASE("Animation: directions, mirrored pictures, layers and skins")
     Test.World->FixedUpdate(0.25f);
     CHECK(MAnimationTest::GetPiece(Hero) == "Right2");
     CHECK(MAnimationTest::GetPiece(Hand) == "Sword1");
-    CHECK(Hand.GetComponent<FSpriteComponent>().DrawOrder == 11);
+    CHECK(Hand.GetComponent<FSpriteComponent>().bWithParent);
+    CHECK(Hand.GetComponent<FSpriteComponent>().DrawOrder > 0);
     const TArray<FAnimatorBox> Boxes = FAnimators::FindBoxes(Hero, "Hit");
     REQUIRE(Boxes.Num() == 1);
     CHECK(Boxes[0].Middle.X == doctest::Approx(40.0f));
@@ -178,7 +179,7 @@ TEST_CASE("Animation: directions, mirrored pictures, layers and skins")
     CHECK(MAnimationTest::GetPiece(Hero) == "Right2");
     CHECK(Hero.GetComponent<FSpriteComponent>().bMirror);
     CHECK(Hero.GetComponent<FSpriteComponent>().Offset == FVector2(3.0f, 0.0f));
-    CHECK(Hand.GetComponent<FSpriteComponent>().DrawOrder == 9);
+    CHECK(Hand.GetComponent<FSpriteComponent>().DrawOrder < 0);
     CHECK(FAnimators::FindBoxes(Hero, "Hit")[0].Middle.X == doctest::Approx(-40.0f));
 
     // A skin for one layer, and off again
@@ -241,4 +242,25 @@ TEST_CASE("Animation: a set that is its own base is used without one")
     Test.World->FixedUpdate(0.01f);
     CHECK(MAnimationTest::GetPiece(Hero) == "Idle0");
     CHECK_FALSE(FAnimators::Play(MEntity(Test.World->CreateEntity("Rock")), "Idle"));
+}
+
+TEST_CASE("Animators: a picture with an order lies between two layers")
+{
+    FAnimationSet Set;
+    Set.Layers = {"Body", "Arms", "Weapon"};
+    FSequencePicture Moved;
+    const auto GetPart = [&Set, &Moved](FStringView Layer, int32 Order)
+    {
+        Moved.Order = Order;
+        return FAnimationSets::GetPart(Set, Layer, &Moved);
+    };
+    CHECK(FAnimationSets::GetPart(Set, "Body", nullptr) == 0);
+    CHECK(GetPart("Arms", 0) < GetPart("Weapon", 0));
+
+    // One to the back is behind the layer before it, and in front of the one before that
+    CHECK(GetPart("Weapon", -1) < GetPart("Arms", 0));
+    CHECK(GetPart("Weapon", -1) > GetPart("Body", 0));
+    CHECK(GetPart("Weapon", -2) < GetPart("Body", 0));
+    CHECK(GetPart("Body", 1) > GetPart("Arms", 0));
+    CHECK(GetPart("Body", 1) < GetPart("Weapon", 0));
 }

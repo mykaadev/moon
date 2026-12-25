@@ -19,13 +19,16 @@ public: // Functions
         return Node.Value.Set<NodeType>();
     }
 
-    /** Joins two nodes at the pins called Animation */
-    void Wire(FStringView From, FStringView To)
+    /** Joins two nodes at the pins called Animation, or at the pin In of the second */
+    void Wire(FStringView From, FStringView To, FStringView In = "Animation")
     {
         FAnimationArrow& Link = Arrow(From, To);
         Link.Out = "Animation";
-        Link.In = "Animation";
+        Link.In = FString(In);
     }
+
+    /** Adds a node that plays a sequence with its own name */
+    void Play(FStringView Name) { Add<FPlayNode>(Name).Sequence = FString(Name); }
 
     /** Adds a machine with an Entry called Inside + ".Entry"; at the top it is what shows */
     void Machine(FStringView Name, FStringView State = "")

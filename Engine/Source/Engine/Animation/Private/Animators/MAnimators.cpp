@@ -5,9 +5,11 @@
 #include "AnimationSets/Library/FAnimationSets.h"
 #include "AnimationSets/MAnimationSets.h"
 #include "Animators/Components/AnimatorComponents.h"
+#include "Animators/Library/FAnimatorPlays.h"
 #include "Animators/Library/FSequencePlays.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
+#include "World/MSession.h"
 #include "World/MWorld.h"
 
 void MAnimators::RegisterSubsystem(MComponentRegistry& Types)
@@ -18,61 +20,72 @@ void MAnimators::RegisterSubsystem(MComponentRegistry& Types)
     Types.RegisterSubsystem<MAnimators>(MoveTemp(Type));
 }
 
-void MAnimators::Initialize(MSession& Session)
+void MAnimators::Initialize(MSession& InSession)
 {
-    Sets = Session.FindSubsystem<MAnimationSets>();
+    Session = &InSession;
+    Sets = InSession.FindSubsystem<MAnimationSets>();
 }
 
 void MAnimators::OnStart(MWorld& World)
 {
-    OnFixedUpdate(World, 0.0f);
+    Move(World, EWhich::All, 0.0f);
 }
 
 void MAnimators::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
+{
+    Move(World, EWhich::InGameTime, FixedDeltaTime);
+}
+
+void MAnimators::OnUpdate(MWorld& World, float)
+{
+    Move(World, EWhich::InRealTime, Session != nullptr ? Session->GetFrameSeconds() : 0.0f);
+}
+
+void MAnimators::Move(MWorld& World, EWhich Which, float DeltaTime)
 {
     if (Sets == nullptr)
     {
         return;
     }
-    const auto Move = [this, FixedDeltaTime](MEntity Entity, const FAnimatorComponent& Animator)
+    const auto MoveOne = [this, Which, DeltaTime](MEntity Entity, const FAnimatorComponent& Animator)
     {
-        if (Entity.IsActive())
+        const bool bMoves = Which == EWhich::All || Animator.bIgnoreTimeScale == (Which == EWhich::InRealTime);
+        if (bMoves && Entity.IsActive())
         {
-            Step(Entity, Animator, FixedDeltaTime);
+            Step(Entity, Animator, DeltaTime);
         }
     };
-    World.Each<FAnimatorComponent>(Move);
-    Tell(World, FixedDeltaTime);
+    World.Each<FAnimatorComponent>(MoveOne);
+    Tell(World, DeltaTime);
 }
 
 void MAnimators::Step(MEntity Entity, const FAnimatorComponent& Animator, float DeltaTime)
 {
     FAnimatorStateComponent& State = Entity.FindOrAddComponent<FAnimatorStateComponent>();
     const FAnimationSet* const Set = Animator.Graph.IsValid() ? StepGraph(Entity, Animator, State, DeltaTime) : StepSequence(Entity, Animator, State, DeltaTime);
-
-    // A graph that played nothing yet stands in the first picture of its set
-    const bool bNothing = Set != nullptr && State.Play.Sequence.IsEmpty() && !Set->Sequences.IsEmpty();
-    const FAnimationSequence* const Sequence = Set == nullptr ? nullptr
-        : bNothing                                            ? &Set->Sequences[0]
-                                                              : FAnimationSets::FindSequence(*Set, State.Play.Sequence);
-    if (Sequence == nullptr)
+    if (Set == nullptr)
     {
         return;
     }
+    const auto ShowOne = [this, &Animator, &State, Set](MEntity Shown, FStringView Layer, bool bPart)
+    {
+        const FAnimatorPlay& Play = FAnimatorPlays::Find(State, *Set, Layer);
+        if (const FAnimationSequence* const Sequence = FAnimatorPlays::FindSequence(*Set, Play))
+        {
+            Show(Shown, Animator, *Set, *Sequence, Layer, Play.Direction, FAnimatorPlays::GetShare(Play), bPart);
+        }
+    };
 
     // Its own sprite is the first layer, unless it says which one it is
-    const float Share = State.Length > 0.0f ? State.Play.Time / State.Length : 0.0f;
     const FAnimationLayerComponent* const Own = Entity.FindComponent<FAnimationLayerComponent>();
-    Show(Entity, Animator, *Set, *Sequence, Own != nullptr ? FStringView(Own->Layer) : FStringView(), State.Direction, Share, IndexNone);
+    ShowOne(Entity, Own != nullptr ? FStringView(Own->Layer) : FStringView(), false);
     if (Set->Layers.Num() > 1)
     {
-        const FSpriteComponent* const Sprite = Entity.FindComponent<FSpriteComponent>();
-        const int32 BaseOrder = Sprite != nullptr ? Sprite->DrawOrder : 0;
         for (const MEntity Child : Entity.GetChildren())
         {
             if (const FAnimationLayerComponent* const Layer = Child.FindComponent<FAnimationLayerComponent>(); Layer != nullptr && !Child.HasComponent<FAnimatorComponent>())
             {
-                Show(Child, Animator, *Set, *Sequence, Layer->Layer, State.Direction, Share, BaseOrder);
+                ShowOne(Child, Layer->Layer, true);
             }
         }
     }
@@ -86,8 +99,8 @@ const FAnimationSet* MAnimators::StepSequence(MEntity Entity, const FAnimatorCom
                                                                                         : FAnimationSets::FindSequence(*Set, Animator.Sequence);
     FAnimationNotifyRun Run;
     Run.Entity = Entity;
-    Run.Sequence = State.Play.Sequence;
-    Run.bMirror = State.bMirror;
+    Run.Sequence = State.Main.Play.Sequence;
+    Run.bMirror = State.Main.bMirror;
     const auto TellOf = [this, Entity](const FAnimationSequence& Sequence, EAnimatorTold What)
     {
         FAnimatorTold& Added = Told.Emplace();
@@ -97,35 +110,38 @@ const FAnimationSet* MAnimators::StepSequence(MEntity Entity, const FAnimatorCom
     };
 
     // Another sequence takes the place of the one that plays. One that the set does not have changes nothing
-    const bool bStarts = Wanted != nullptr && (State.bRestart || State.Set != Animator.Set || State.Play.Sequence != Wanted->Name);
+    const bool bStarts = Wanted != nullptr && (State.bRestart || State.Set != Animator.Set || State.Main.Play.Sequence != Wanted->Name);
     if (bStarts)
     {
         const FAnimationSet* const Old = Sets->FindSet(State.Set);
-        FSequencePlays::Close(State.Play, Old != nullptr ? FAnimationSets::FindSequence(*Old, State.Play.Sequence) : nullptr, Run, Calls);
+        FSequencePlays::Close(State.Main.Play, Old != nullptr ? FAnimationSets::FindSequence(*Old, State.Main.Play.Sequence) : nullptr, Run, Calls);
         State.Set = Animator.Set;
         State.bRestart = false;
-        State.Play = FSequencePlays::Start(*Wanted, Sets->GetLength(*Wanted), Animator.Speed < 0.0f);
+        State.Main.From = IndexNone;
+        State.Layers.Clear();
+        State.Main.Play = FSequencePlays::Start(*Wanted, Sets->GetLength(*Wanted), Animator.Speed < 0.0f);
         Run.Sequence = Wanted->Name;
         TellOf(*Wanted, EAnimatorTold::Started);
     }
-    const FAnimationSequence* const Sequence = Wanted != nullptr || Set == nullptr ? Wanted : FAnimationSets::FindSequence(*Set, State.Play.Sequence);
+    const FAnimationSequence* const Sequence = Wanted != nullptr || Set == nullptr ? Wanted : FAnimationSets::FindSequence(*Set, State.Main.Play.Sequence);
     if (Sequence == nullptr)
     {
         return nullptr;
     }
-    State.Length = Sets->GetLength(*Sequence);
-    State.Play.bLoop = Sequence->bLoop;
-    Turn(State, *Sequence, Animator.Facing);
-    Run.bMirror = State.bMirror;
+    State.Main.Length = Sets->GetLength(*Sequence);
+    State.Main.Play.bLoop = Sequence->bLoop;
+    State.Main.Speed = Animator.Speed;
+    FAnimatorPlays::Turn(State.Main, *Sequence, Animator.Facing);
+    Run.bMirror = State.Main.bMirror;
     if (Animator.bPlaying)
     {
-        const int32 Rounds = State.Play.Rounds;
-        const bool bWasDone = State.Play.bDone;
-        const FSequencePicture* const Main = FAnimationSets::FindPicture(*Sequence, {}, State.Direction);
-        FSequencePlays::Advance(State.Play, *Sequence, State.Length, DeltaTime * Animator.Speed, Run, Main != nullptr ? Sets->FindFlipbook(Main->Flipbook) : nullptr, Calls);
-        if (State.Play.Rounds != Rounds || State.Play.bDone != bWasDone)
+        const int32 Rounds = State.Main.Play.Rounds;
+        const bool bWasDone = State.Main.Play.bDone;
+        const FSequencePicture* const Main = FAnimationSets::FindPicture(*Sequence, {}, State.Main.Direction);
+        FSequencePlays::Advance(State.Main.Play, *Sequence, State.Main.Length, DeltaTime * Animator.Speed, Run, Main != nullptr ? Sets->FindFlipbook(Main->Flipbook) : nullptr, Calls);
+        if (State.Main.Play.Rounds != Rounds || State.Main.Play.bDone != bWasDone)
         {
-            TellOf(*Sequence, State.Play.bDone ? EAnimatorTold::Completed : EAnimatorTold::Looped);
+            TellOf(*Sequence, State.Main.Play.bDone ? EAnimatorTold::Completed : EAnimatorTold::Looped);
         }
     }
     return Set;
@@ -142,13 +158,13 @@ const FAnimationSet* MAnimators::StepGraph(MEntity Entity, const FAnimatorCompon
     }
     FAnimationNotifyRun Where;
     Where.Entity = Entity;
-    Where.bMirror = State.bMirror;
+    Where.bMirror = State.Main.bMirror;
     if (State.Set != SetId)
     {
         // The same sequences go on with the pictures of the new set
         if (const FAnimationSet* const Old = Sets->FindSet(State.Set))
         {
-            MAnimationRun(*Graph, *Old, *Sets, Where, State.Direction, Calls, Told).CloseNotifies();
+            MAnimationRun(*Graph, *Old, *Sets, Where, State.Main.Direction, Calls, Told).CloseNotifies();
         }
         State.Set = SetId;
     }
@@ -156,32 +172,16 @@ const FAnimationSet* MAnimators::StepGraph(MEntity Entity, const FAnimatorCompon
     {
         const int32 FirstCall = Calls.Num();
         FAnimationGraphStates::BeginStep(*Graph, Entity);
-        MAnimationRun(*Graph, *Set, *Sets, Where, State.Direction, Calls, Told).Step(DeltaTime * FMath::Max(Animator.Speed, 0.0f));
+        MAnimationRun(*Graph, *Set, *Sets, Where, State.Main.Direction, Calls, Told).Step(DeltaTime * FMath::Max(Animator.Speed, 0.0f));
         FAnimationGraphStates::EndStep(*Graph, DeltaTime, Calls, FirstCall);
     }
 
-    // What it showed last stays while it gives nothing to show
-    if (const FAnimationMemory* const Shown = Graph->Shown.Play != IndexNone ? &Graph->Memories[Graph->Shown.Play] : nullptr; Shown != nullptr && Shown->bPlays)
-    {
-        State.Play = Shown->Play;
-        State.Length = Shown->Length;
-    }
-    if (const FAnimationSequence* const Sequence = FAnimationSets::FindSequence(*Set, State.Play.Sequence))
-    {
-        Turn(State, *Sequence, Graph->Shown.Facing.IsSet() ? *Graph->Shown.Facing : Animator.Facing);
-    }
+    FAnimatorPlays::Take(State, *Graph, *Set, Animator.Facing);
     return Set;
 }
 
-void MAnimators::Turn(FAnimatorStateComponent& State, const FAnimationSequence& Sequence, FVector2 Facing) const
-{
-    State.Direction = FAnimationSets::FindDirection(Sequence, Facing, State.Direction);
-    const FSequencePicture* const Main = FAnimationSets::FindPicture(Sequence, {}, State.Direction);
-    State.bMirror = Main != nullptr && Main->bMirror;
-}
-
 const FSequencePicture* MAnimators::Show(MEntity Entity, const FAnimatorComponent& Animator, const FAnimationSet& Set, const FAnimationSequence& Sequence, FStringView Layer,
-    int32 Direction, float Share, int32 BaseOrder) const
+    int32 Direction, float Share, bool bPart) const
 {
     const FSpriteComponent* const Sprite = Entity.FindComponent<FSpriteComponent>();
     if (Sprite == nullptr)
@@ -190,16 +190,15 @@ const FSequencePicture* MAnimators::Show(MEntity Entity, const FAnimatorComponen
     }
     FSpriteComponent Shown = *Sprite;
     const FSequencePicture* const Picture = ShowLayer(Animator, Set, Sequence, Layer, Direction, Share, *Sets, Shown);
-    if (BaseOrder != IndexNone)
+    if (bPart)
     {
-        // Each layer lies over those before it
-        const int32 Place = Set.Layers.IndexOfByPredicate([Layer](const FString& Name) { return Name == Layer; });
-        Shown.DrawOrder = BaseOrder + FMath::Max(Place, 0) + (Picture != nullptr ? Picture->Order : 0);
+        Shown.bWithParent = true;
+        Shown.DrawOrder = FAnimationSets::GetPart(Set, Layer, Picture);
     }
 
     // Only a new picture changes the sprite
     if (Shown.Texture != Sprite->Texture || Shown.Piece != Sprite->Piece || Shown.bMirror != Sprite->bMirror || Shown.Offset != Sprite->Offset || Shown.DrawOrder != Sprite->DrawOrder
-        || Shown.bSizeFromPiece != Sprite->bSizeFromPiece)
+        || Shown.bSizeFromPiece != Sprite->bSizeFromPiece || Shown.bWithParent != Sprite->bWithParent)
     {
         Entity.EditComponent<FSpriteComponent>() = Shown;
     }
@@ -288,6 +287,13 @@ void MAnimators::Tell(MWorld& World, float DeltaTime)
         if (Each.What == EAnimatorTold::Looped || Each.What == EAnimatorTold::Completed)
         {
             Fire(Each.Entity, Each.Name, Each.What == EAnimatorTold::Looped ? &FAnimatorEvents::OnLooped : &FAnimatorEvents::OnCompleted);
+        }
+        else if (Each.What == EAnimatorTold::OverCompleted || Each.What == EAnimatorTold::OverCancelled)
+        {
+            if (const FAnimatorEvents* const Events = Each.Entity.IsValid() ? Each.Entity.FindComponent<FAnimatorEvents>() : nullptr)
+            {
+                Events->OnOverEnded.Broadcast(World, Each.Name, Each.What == EAnimatorTold::OverCompleted);
+            }
         }
     }
     Calls.SetNum(0);

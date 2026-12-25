@@ -35,6 +35,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 | [AI Assistants](Toolkit/AIAssistants.md) | let an AI program look at your open project or work in it, see what it does, and undo it |
 | [Animation Sets](Toolkit/AnimationSets.md) | give a 2D character its animations by name, with directions, sounds and the boxes of its hits |
 | [Animation Graphs](Toolkit/AnimationGraphs.md) | decide what a character plays with states and the arrows between them |
+| [Characters in Parts](Toolkit/CharactersInParts.md) | swap the weapon or the clothes of a 2D character, and let its arms attack while its legs walk |
 | [Commands](Toolkit/Commands.md) | find and run everything by its name, and get lists of entities, assets and problems |
 | [Flipbook Editor](Toolkit/FlipbookEditor.md) | make a 2D animation from the pieces of a picture |
 | [Graph Editor](Toolkit/GraphEditor.md) | link nodes in assets such as skill trees, and keep big graphs easy to read |

@@ -36,7 +36,7 @@ public: // Functions
     /** The place and the size at which Room fits in Size points */
     [[nodiscard]] static FCharacterPlace Fit(const FCharacterRoom& Room, FVector2 Size);
 
-    /** Draws the layers over each other at Share of the round of Sequence, with the skins of Animator */
-    static void Draw(const class SUICanvas& Canvas, MEditorContext& Editor, const struct FAnimatorComponent& Animator, const FAnimationSet& Set, const FAnimationSequence& Sequence,
-        int32 Direction, float Share, const FCharacterPlace& Place);
+    /** Draws the layers of Set over each other as Shown says, with the skins of Animator */
+    static void Draw(const class SUICanvas& Canvas, MEditorContext& Editor, const struct FAnimatorComponent& Animator, const FAnimationSet& Set, const struct FAnimatorStateComponent& Shown,
+        const FCharacterPlace& Place);
 };

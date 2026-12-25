@@ -45,6 +45,8 @@ Set `DrawOrder`. A sprite with a higher number covers a sprite with a lower numb
 In a top-down game, a character must often cover the things behind it. Click an empty place so that nothing is selected. The **Details** panel then shows the **World Settings**. Set
 `SpriteSort` to `DrawOrderThenHeight`. Sprites with the same `DrawOrder` then sort by height on the screen, with the lower one on top.
 
+Something that belongs to a character, such as a hat or a weapon, is a child entity with its own sprite. Turn on `bWithParent` for it, and both are drawn as one: what covers the character also covers the hat. Its `DrawOrder` then counts only among them. `1` is in front of the parent and `-1` is behind it.
+
 The depth of an entity does not change the order.
 
 ### Cut a texture into pieces
@@ -214,6 +216,7 @@ In a Shipping build `MDebugDraw` is there but keeps no shapes, so nothing is dra
 | `bMirror` | false | Shows the image the other way around, left to right, around the pivot of its piece |
 | `Tint` | white | The color that multiplies the image |
 | `DrawOrder` | 0 | Higher numbers are on top |
+| `bWithParent` | false | Is drawn as one with the sprite of its parent. `DrawOrder` then counts only among them |
 | `bVisible` | true | Shows or hides the sprite |
 
 ### Flipbook component

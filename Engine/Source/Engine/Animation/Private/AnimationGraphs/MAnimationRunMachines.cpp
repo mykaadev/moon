@@ -54,8 +54,16 @@ void MAnimationRun::RunMachine(FAnimationOutput& Out)
     Out = RunState(Machine, Left);
 }
 
-MAnimationRun::FWay MAnimationRun::FindWay(int32 Machine, float Time, const TArray<int32>& Passed)
+void MAnimationRun::LookAtState(int32 Machine)
 {
+    float& Time = State.Values[FAnimationGraphStateComponent::StateTime].Number.X;
+    float& Left = State.Values[FAnimationGraphStateComponent::StateLeft].Number.X;
+    if (Machine == IndexNone || State.Memories[Machine].Choice == IndexNone)
+    {
+        Time = 0.0f;
+        Left = FMath::MaxFloat;
+        return;
+    }
     const FAnimationMemory& Memory = State.Memories[Machine];
     const int32 Result = Program.Nodes[Memory.Choice].Result;
 
@@ -64,8 +72,14 @@ MAnimationRun::FWay MAnimationRun::FindWay(int32 Machine, float Time, const TArr
     const TOptional<float> Ends = Memory.Passing != IndexNone || Shown == nullptr ? TOptional<float>()
         : Shown->Output.Play != IndexNone                                              ? GetLeft(Shown->Output.Play)
                                                                                        : TOptional<float>(0.0f);
-    State.Values[FAnimationGraphStateComponent::StateTime].Number.X = Memory.Time;
-    State.Values[FAnimationGraphStateComponent::StateLeft].Number.X = Ends.IsSet() ? *Ends : FMath::MaxFloat;
+    Time = Memory.Time;
+    Left = Ends.Get(FMath::MaxFloat);
+}
+
+MAnimationRun::FWay MAnimationRun::FindWay(int32 Machine, float Time, const TArray<int32>& Passed)
+{
+    LookAtState(Machine);
+    const FAnimationMemory& Memory = State.Memories[Machine];
     const FWay Own = FindWayAlong(Program.Nodes[Memory.Choice].Arrows, true, Memory.Choice, Time, Passed, 0);
     return Own.State != IndexNone ? Own : FindWayAlong(Program.Nodes[Machine].Arrows, true, Memory.Choice, Time, Passed, 0);
 }

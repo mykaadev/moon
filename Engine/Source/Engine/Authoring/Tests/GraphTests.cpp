@@ -97,6 +97,30 @@ TEST_CASE("Links join an output and an input of one type, and a pin for one link
     CHECK(Test.Flow.Links.Last().In == "Amount");
 }
 
+TEST_CASE("A link that names no pin takes one that is free before it takes the place of another")
+{
+    FTestGraph Test;
+    Test.Add("choice", "Choice");
+    Test.Add("b", "Say");
+    Test.Add("c", "Say");
+    Test.Add("d", "Say");
+    TArray<FTestChoice>& Choices = Test.Flow.Nodes[0].Value.Find<FTestChoiceStep>()->Choices;
+    Choices.SetNum(2);
+    Choices[0].Id = "Yes";
+    Choices[1].Id = "No";
+    REQUIRE(Test.Graph.AddLinkAnywhere("choice", "", "b", "").IsOk());
+    REQUIRE(Test.Graph.AddLinkAnywhere("choice", "", "c", "").IsOk());
+    REQUIRE(Test.Flow.Links.Num() == 2);
+    CHECK(Test.Flow.Links[0].Out == "Yes");
+    CHECK(Test.Flow.Links[1].Out == "No");
+
+    // Without a free one, the first gives up its link
+    REQUIRE(Test.Graph.AddLinkAnywhere("choice", "", "d", "").IsOk());
+    REQUIRE(Test.Flow.Links.Num() == 2);
+    CHECK(Test.Flow.Links[1].To == "d");
+    CHECK(Test.Flow.Links[1].Out == "Yes");
+}
+
 TEST_CASE("A node that runs has Execute and Exit, which join only each other")
 {
     FTestGraph Test;

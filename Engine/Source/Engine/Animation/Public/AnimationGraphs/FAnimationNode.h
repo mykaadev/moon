@@ -24,6 +24,9 @@ public: // Functions
     /** The level that lies in it; not set for a node that does not open */
     [[nodiscard]] virtual TOptional<EAnimationLevel> GetInside() const { return {}; }
 
+    /** The name that Use Result finds it by; empty for a node without one */
+    [[nodiscard]] virtual FStringView GetName() const { return {}; }
+
     /** Adds to Out the names of the values of the graph that it looks at. An empty one stands for none */
     virtual void AddValueNames([[maybe_unused]] TArray<FString>& Out) const {}
 

@@ -36,7 +36,7 @@ All 2D drawing of a frame goes into one list of triangles: sprites, lines, and w
 
 ## Collecting the sprites
 
-<!-- stop {"id": "sprites-gather", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Library/FRenderFrames.cpp", "from": "[&Sorted, Sheets, Alpha, Plane](MEntity Entity", "to": "Sorted.Add(Entry);", "mark": ["Sprite.bVisible", "FTransform::Blend(", "Sheets->FindShape(", "Entity.GetNumber()"], "checked": "9d4faf5543bf"} -->
+<!-- stop {"id": "sprites-gather", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Library/FRenderFrames.cpp", "from": "[&Sorted, &FindShape, &FindCenter, &Plane, Alpha, bByHeight](MEntity Entity", "to": "Sorted.Add(Entry);", "mark": ["Sprite.bVisible", "FTransform::Blend(", "FindShape(", "FSpriteOrders::Make("], "checked": "1d1d448a8cd1"} -->
 
 Each sprite that is visible and has a texture becomes a small struct with a place, a size, an angle and a color. The place is a blend of the last two fixed steps, so a sprite moves smoothly at any frame rate. If the sprite shows a piece of a texture, the piece gives the part to draw, and the point of the picture that sits on the entity.
 
@@ -46,11 +46,11 @@ Each sprite that is visible and has a texture becomes a small struct with a plac
 
 ## Which one is on top
 
-<!-- stop {"id": "sprites-order", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Library/FRenderFrames.cpp", "from": "bool FRenderFrames::IsDrawnBefore(", "to": null, "mark": ["Left.DrawOrder", "bByHeight", "Sprite.Texture", "Left.Number < Right.Number"], "checked": "794082210048"} -->
+<!-- stop {"id": "sprites-order", "file": "Engine/Source/Engine/World/Private/Sprites/Library/FSpriteOrders.cpp", "from": "bool FSpriteOrders::IsDrawnBefore(", "to": null, "mark": ["Left.DrawOrder", "Left.Height", "Left.Texture", "Left.Part", "Left.Number < Right.Number"], "checked": "267e1d2c7ddb"} -->
 
-A sprite has no depth, so the order is the picture. First comes your `DrawOrder`, then, if the World Settings ask for it, the height, so that what stands lower on the screen is in front. Sprites that are still equal are sorted by texture, to put equal textures together. The number of the entity comes last. The sort does not keep the order of equal sprites, so without the number, two sprites at the same place could change their order between frames, and flicker.
+A sprite has no depth, so the order is the picture. First comes your `DrawOrder`, then, if the World Settings ask for it, the height, so that what stands lower on the screen is in front. Sprites that are still equal are sorted by texture, to put equal textures together. The parts of one character, such as its arms and its weapon, all count as the sprite of their parent up to here. So nothing gets between them, and only then their own order decides. The number of the entity comes last. The sort does not keep the order of equal sprites, so without the number, two sprites at the same place could change their order between frames, and flicker.
 
-[`Engine/Source/Engine/Rendering/Private/Rendering/Library/FRenderFrames.cpp`](../../Source/Engine/Rendering/Private/Rendering/Library/FRenderFrames.cpp)
+[`Engine/Source/Engine/World/Private/Sprites/Library/FSpriteOrders.cpp`](../../Source/Engine/World/Private/Sprites/Library/FSpriteOrders.cpp)
 
 [`Engine/Docs/Technical/Rendering.md`](../Technical/Rendering.md#choose-which-sprite-is-on-top)
 

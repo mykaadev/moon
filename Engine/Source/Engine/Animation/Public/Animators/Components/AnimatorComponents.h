@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Animators/Data/FSequencePlay.h"
+#include "Animators/Data/FAnimatorPlay.h"
 #include "Assets/FAssetId.h"
 #include "CoreMinimal.h"
 #include "World/TBehaviorEvent.h"
@@ -28,6 +28,9 @@ struct FAnimatorEvents final
 
     /** Fires with the name of a state that the graph leaves */
     TBehaviorEvent<const FString&> OnStateLeft;
+
+    /** Fires with the name of a sequence of PlayOver that ended: true at its end, and false when something took its place or no slot shows it any more */
+    TBehaviorEvent<const FString&, bool> OnOverEnded;
 };
 
 // A set whose pictures are shown in place of those of the Animator's own set
@@ -68,6 +71,10 @@ struct MSTRUCT(DisplayName("Animator")) FAnimatorComponent final
     MPROPERTY(EditAnywhere)
     bool bPlaying = true;
 
+    /** True to play on at full speed while the game is in slow motion */
+    MPROPERTY(EditAnywhere, DisplayName("Ignore Time Scale"), Tooltip("Plays at full speed while the game is in slow motion. It still stops while the game is paused"))
+    bool bIgnoreTimeScale = false;
+
     /** Sets that dress it, the last one on top */
     MPROPERTY(EditAnywhere, Tooltip("Sets that dress it, such as another armor. A picture that a skin does not have comes from the set"))
     TArray<FAnimatorSkin> Skins;
@@ -87,17 +94,11 @@ struct FAnimatorStateComponent final
     /** The set that plays */
     FAssetId Set;
 
-    /** The sequence that plays */
-    FSequencePlay Play;
+    /** What it shows */
+    FAnimatorPlay Main;
 
-    /** The direction that it shows */
-    int32 Direction = 0;
-
-    /** How long a round of the sequence is, in seconds */
-    float Length = 0.0f;
-
-    /** True when the picture that it shows is mirrored */
-    bool bMirror = false;
+    /** The layers that show something else */
+    TArray<FAnimatorPlay> Layers;
 
     /** True to start the sequence again in the next step, also when it plays already */
     bool bRestart = false;

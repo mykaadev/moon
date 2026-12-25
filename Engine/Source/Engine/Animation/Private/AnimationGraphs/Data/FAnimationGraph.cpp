@@ -18,14 +18,24 @@ FAnimationGraph FAnimationGraph::MakeNew()
     FStateMachineNode Machine;
     Machine.Name = "Moves";
     AddNode("Moves", Machine, FVector2(0.0f, 0.0f), "");
-    AddNode("Result", FResultNode(), FVector2(360.0f, 0.0f), "");
+    AddNode("Slot", FSlotNode(), FVector2(260.0f, 0.0f), "");
+    AddNode("Way", FSetDirectionNode(), FVector2(520.0f, 0.0f), "");
+    AddNode("Result", FResultNode(), FVector2(860.0f, 0.0f), "");
     AddNode("Entry", FEntryNode(), FVector2(0.0f, 0.0f), "Moves");
-    FAnimationArrow& Link = Graph.Links.Emplace();
-    Link.Id = "MovesToResult";
-    Link.From = "Moves";
-    Link.Out = "Animation";
-    Link.To = "Result";
-    Link.In = "Animation";
+    const auto AddLink = [&Graph](FStringView From, FStringView To)
+    {
+        FAnimationArrow& Link = Graph.Links.Emplace();
+        Link.Id = FString::Format("{}To{}", From, To);
+        Link.From = FString(From);
+        Link.Out = "Animation";
+        Link.To = FString(To);
+        Link.In = "Animation";
+    };
+
+    // Code can play over the machine, and what it plays turns with the character
+    AddLink("Moves", "Slot");
+    AddLink("Slot", "Way");
+    AddLink("Way", "Result");
     return Graph;
 }
 

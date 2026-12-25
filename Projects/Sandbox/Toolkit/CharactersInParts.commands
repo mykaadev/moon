@@ -1,0 +1,110 @@
+# The pictures of the guide Engine/Docs/Toolkit/CharactersInParts.md. Run it from the folder of Sandbox:
+# Binaries/Development/SandboxEditor -Offscreen -RunFile=Toolkit/CharactersInParts.commands
+asset.view Characters/Parts/ScoutParts --part=Walk
+script.wait --frames=30
+script.mouse --panel=Asset.Characters/Parts/ScoutParts --at=1000,642 --do=move
+script.wait --frames=3
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/CharactersInParts-Set.png --panel=window --area=0,30,1920,722
+script.wait --frames=4
+script.mouse --panel=Asset.Characters/Parts/ScoutParts --at=378,498 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Characters/Parts/ScoutParts --at=378,498
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Characters/Parts/ScoutParts --at=1000,642 --do=move
+script.wait --frames=3
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/CharactersInParts-Order.png --panel=window --area=1612,264,308,300
+script.wait --frames=4
+scene.new --discard
+property.set --entity=World Settings --path=SceneSettings.Plane --value=TopDown
+view.plane
+content.browse --asset=Characters/Parts/ScoutPartsMoves
+script.wait --frames=40
+script.mouse --panel=Assets.ContentBrowser --at=566,162 --do=move
+script.wait --frames=3
+script.mouse --panel=Assets.ContentBrowser --at=566,162 --do=down
+script.wait --frames=3
+script.mouse --panel=Assets.ContentBrowser --at=600,120 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=700,350 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=700,350 --do=up
+script.wait --frames=4
+script.wait --frames=10
+property.set --entity=ScoutPartsMoves --path=Transform.Local.Location --value=[0.0, 0.0, 0.0]
+script.wait --frames=6
+view.focus
+script.wait --seconds=6
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/CharactersInParts-Scene.png --panel=window --area=0,30,1920,722
+script.wait --frames=4
+script.mouse --panel=Scene.Details --at=160,62
+script.wait --frames=4
+script.type Skins
+script.wait --frames=6
+property.set --entity=ScoutPartsMoves --path=Animator.Skins --value=[{ Layer = "Weapon", Set = "48c3d47a-0a19-5907-b94f-1cdeb6d12ceb" }]
+script.wait --frames=10
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/CharactersInParts-Skin.png --panel=window --area=0,30,1920,722
+script.wait --frames=4
+asset.duplicate --asset=Characters/Parts/ScoutPartsMoves --folder=Content/Trial
+asset.view Trial/ScoutPartsMoves
+script.wait --frames=30
+script.mouse --panel=Asset.Trial/ScoutPartsMoves --at=700,642 --do=move
+script.wait --frames=3
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/CharactersInParts-Layers.png --panel=window --area=340,300,1200,270
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/ScoutPartsMoves --at=748,330 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutPartsMoves --at=748,330
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutPartsMoves --at=700,642 --do=move
+script.wait --frames=3
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/CharactersInParts-LayersNode.png --panel=window --area=1612,264,308,300
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/ScoutPartsMoves --at=700,642 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutPartsMoves --at=700,642
+script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutPartsMoves --at=154,369 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutPartsMoves --at=154,369 --do=double
+script.wait --frames=3
+script.wait --frames=4
+script.type 120
+script.key Return
+script.wait --frames=20
+script.mouse --panel=Asset.Trial/ScoutPartsMoves --at=77,450 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutPartsMoves --at=77,450
+script.wait --frames=3
+script.wait --frames=11
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/CharactersInParts-Window.png --panel=window --area=0,0,1920,752
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/ScoutPartsMoves --at=440,452 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutPartsMoves --at=440,452 --do=double
+script.wait --frames=3
+script.wait --frames=30
+script.mouse --panel=Asset.Trial/ScoutPartsMoves --at=700,642 --do=move
+script.wait --frames=3
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/CharactersInParts-Arms.png --panel=window --area=264,90,1348,658
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/ScoutPartsMoves --at=868,372 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutPartsMoves --at=868,372 --do=double
+script.wait --frames=3
+script.wait --frames=30
+script.mouse --panel=Asset.Trial/ScoutPartsMoves --at=700,642 --do=move
+script.wait --frames=3
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/CharactersInParts-UseResult.png --panel=window --area=400,300,1080,260
+script.wait --frames=4

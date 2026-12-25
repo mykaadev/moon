@@ -25,6 +25,6 @@ private: // Functions
     /** Makes a graph go to a state */
     [[nodiscard]] static TResult<FCommandResult> Go(MEditorContext& Editor, const MCommandArguments& Arguments);
 
-    /** Plays a sequence on an Animator without a graph */
+    /** Plays a sequence on an Animator, or over a slot of its graph */
     [[nodiscard]] static TResult<FCommandResult> Play(MEditorContext& Editor, const MCommandArguments& Arguments);
 };

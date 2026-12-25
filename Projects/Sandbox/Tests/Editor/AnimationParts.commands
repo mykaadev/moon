@@ -1,0 +1,28 @@
+# A character in parts: a sprite for each layer, arms that attack while the legs walk, and a skin on one layer.
+scene.new --discard
+property.set --entity=World Settings --path=SceneSettings.Plane --value=TopDown
+view.plane
+content.browse --asset=Characters/Parts/ScoutPartsMoves
+script.wait --frames=40
+script.mouse --panel=Assets.ContentBrowser --at=566,162 --do=move
+script.wait --frames=3
+script.mouse --panel=Assets.ContentBrowser --at=566,162 --do=down
+script.wait --frames=3
+script.mouse --panel=Assets.ContentBrowser --at=600,120 --do=move
+script.wait --frames=3
+script.mouse --panel=Scene.Viewport --at=700,350 --do=move
+script.wait --frames=4
+script.mouse --panel=Scene.Viewport --at=700,350 --do=up
+script.wait --frames=4
+script.wait --frames=10
+script.expect --entity=Arms --path=AnimationLayer.Layer --value="Arms"
+script.expect --entity=Weapon --path=AnimationLayer.Layer --value="Weapon"
+play.start
+script.expect --entity=Arms --path=Sprite.Piece --value="ScoutArms_Idle_Side_0" --within=3
+animation.set --entity=ScoutPartsMoves --name=Speed --value=100
+script.expect --entity=Arms --path=Sprite.Piece --value="ScoutArms_Walk_Side_1" --within=3
+animation.set --entity=ScoutPartsMoves --name=Attack --value=true
+script.expect --entity=Arms --path=Sprite.Piece --value="ScoutArms_Attack_Side_1" --within=3
+script.expect --entity=ScoutPartsMoves --path=Sprite.Piece --value="ScoutBody_Walk_Side_1" --within=3
+script.expect --entity=Arms --path=Sprite.Piece --value="ScoutArms_Walk_Side_1" --within=3
+play.stop

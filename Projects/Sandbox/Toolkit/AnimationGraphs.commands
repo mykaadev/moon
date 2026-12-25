@@ -11,14 +11,14 @@ script.wait --frames=20
 script.wait --frames=8
 capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimationGraphs-New.png --panel=window --area=1612,264,308,484
 script.wait --frames=4
-script.mouse --panel=Asset.Trial/ScoutMoves --at=758,360 --do=move
+script.mouse --panel=Asset.Trial/ScoutMoves --at=508,350 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=758,360 --do=double
+script.mouse --panel=Asset.Trial/ScoutMoves --at=508,350 --do=double
 script.wait --frames=3
 script.wait --frames=20
-script.mouse --panel=Asset.Trial/ScoutMoves --at=54,506 --do=move
+script.mouse --panel=Asset.Trial/ScoutMoves --at=54,532 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=54,506 --do=down
+script.mouse --panel=Asset.Trial/ScoutMoves --at=54,532 --do=down
 script.wait --frames=3
 script.mouse --panel=Asset.Trial/ScoutMoves --at=400,342 --do=move
 script.wait --frames=3
@@ -27,9 +27,9 @@ script.wait --frames=3
 script.mouse --panel=Asset.Trial/ScoutMoves --at=1110,360 --do=up
 script.wait --frames=3
 script.wait --frames=6
-script.mouse --panel=Asset.Trial/ScoutMoves --at=54,532 --do=move
+script.mouse --panel=Asset.Trial/ScoutMoves --at=54,558 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=54,532 --do=down
+script.mouse --panel=Asset.Trial/ScoutMoves --at=54,558 --do=down
 script.wait --frames=3
 script.mouse --panel=Asset.Trial/ScoutMoves --at=400,342 --do=move
 script.wait --frames=3
@@ -165,9 +165,9 @@ script.type any
 script.wait --frames=6
 script.key Return
 script.wait --frames=10
-script.mouse --panel=Asset.Trial/ScoutMoves --at=54,630 --do=move
+script.mouse --panel=Asset.Trial/ScoutMoves --at=54,657 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=54,630 --do=down
+script.mouse --panel=Asset.Trial/ScoutMoves --at=54,657 --do=down
 script.wait --frames=3
 script.mouse --panel=Asset.Trial/ScoutMoves --at=400,442 --do=move
 script.wait --frames=3
@@ -269,54 +269,72 @@ script.wait --frames=3
 script.mouse --panel=Asset.Trial/ScoutMoves --at=524,42
 script.wait --frames=3
 script.wait --frames=20
-script.mouse --panel=Asset.Trial/ScoutMoves --at=832,382 --do=move
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1123,391 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=832,382 --do=down
-script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=860,442 --do=move
-script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=900,502 --do=move
-script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=900,502 --do=up
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1123,391
 script.wait --frames=3
 script.wait --frames=6
-script.type set
-script.wait --frames=6
-script.wait --frames=8
-capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimationGraphs-AddDirection.png --panel=window --area=640,390,580,260
-script.wait --frames=4
-script.key Return
-script.wait --frames=10
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1176,502 --do=move
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1165,432 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1176,502 --do=down
-script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1100,442 --do=move
-script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1044,382 --do=move
-script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1044,382 --do=up
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1165,432
 script.wait --frames=3
 script.wait --frames=6
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1070,523 --do=move
-script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1070,523
-script.wait --frames=3
-script.wait --frames=6
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1112,564 --do=move
-script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1112,564
-script.wait --frames=3
-script.wait --frames=6
-script.mouse --panel=Asset.Trial/ScoutMoves --at=700,622 --do=move
+script.mouse --panel=Asset.Trial/ScoutMoves --at=900,582 --do=move
 script.wait --frames=3
 script.wait --frames=8
-capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimationGraphs-Direction.png --panel=window --area=640,390,600,230
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimationGraphs-Direction.png --panel=window --area=400,380,1080,100
 script.wait --frames=4
-script.mouse --panel=Asset.Trial/ScoutMoves --at=445,42 --do=move
+script.mouse --panel=Asset.Trial/ScoutMoves --at=85,477 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=445,42
+script.mouse --panel=Asset.Trial/ScoutMoves --at=85,477
 script.wait --frames=3
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/ScoutMoves --at=128,541 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=128,541
+script.wait --frames=3
+script.wait --frames=14
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimationGraphs-Slot.png --panel=window --area=8,90,1060,480
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/ScoutMoves --at=524,42 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=524,42
+script.wait --frames=3
+asset.create More --type=AnimationGraph --folder=Content/Trial
+asset.set Trial/More --path=Set --value=Characters/Scout
+graph.remove Trial/More --parts=Moves,Slot,Way
+graph.add Trial/More --type=PlayNode --id=Stand --at=[0, 0] --values={ Sequence = "Idle" }
+graph.add Trial/More --type=PlayNode --id=Look --at=[0, 120] --values={ Sequence = "Walk" }
+graph.add Trial/More --type=RandomNode --id=Pick --at=[420, 40]
+graph.link Trial/More --from=Stand --to=Pick
+graph.link Trial/More --from=Look --to=Pick
+graph.link Trial/More --from=Pick --to=Result
+asset.create Pick --type=AnimationGraph --folder=Content/Trial
+asset.set Trial/Pick --path=Set --value=Characters/Scout
+asset.add Trial/Pick --path=Values --value={ Name = "Tired", Kind = "Flag" }
+graph.remove Trial/Pick --parts=Moves,Slot,Way
+graph.add Trial/Pick --type=PlayNode --id=Rest --at=[0, 0] --values={ Sequence = "Idle" }
+graph.add Trial/Pick --type=PlayNode --id=Go --at=[0, 120] --values={ Sequence = "Walk" }
+graph.add Trial/Pick --type=SelectNode --id=Choose --at=[420, 40] --values={ Choices = [{ Id = "Tired", Rules = [{ Type = "ValueCondition", Name = "Tired" }] }] }
+graph.link Trial/Pick --from=Rest --to=Choose.Tired
+graph.link Trial/Pick --from=Go --to=Choose.Otherwise
+graph.link Trial/Pick --from=Choose --to=Result
+script.wait --frames=6
+asset.view Trial/More
+script.wait --frames=30
+script.mouse --panel=Asset.Trial/More --at=700,642 --do=move
+script.wait --frames=3
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimationGraphs-Random.png --panel=window --area=400,320,1080,220
+script.wait --frames=4
+asset.view Trial/Pick
+script.wait --frames=30
+script.mouse --panel=Asset.Trial/Pick --at=700,642 --do=move
+script.wait --frames=3
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimationGraphs-Select.png --panel=window --area=400,320,1080,220
+script.wait --frames=4
 scene.new --discard
 property.set --entity=World Settings --path=SceneSettings.Plane --value=TopDown
 view.plane

@@ -9,9 +9,9 @@ script.wait --frames=12
 script.key F
 script.wait --frames=8
 # The field of an input changes the node, as one step of the undo history
-script.mouse --panel=Asset.Trial/DoorOpens --at=618,377 --do=move
+script.mouse --panel=Asset.Trial/DoorOpens --at=589,379 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/DoorOpens --at=618,377 --do=double
+script.mouse --panel=Asset.Trial/DoorOpens --at=589,379 --do=double
 script.wait --frames=3
 script.key Ctrl --down
 script.wait --frames=2
@@ -28,39 +28,39 @@ edit.undo
 script.wait --frames=8
 script.expect --asset=Trial/DoorOpens --holds=Seconds = 0.6 --missing
 # A link takes the place of the field, and an arrow takes no value
-script.mouse --panel=Asset.Trial/DoorOpens --at=704,377 --do=move
+script.mouse --panel=Asset.Trial/DoorOpens --at=685,379 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/DoorOpens --at=704,377 --do=down
+script.mouse --panel=Asset.Trial/DoorOpens --at=685,379 --do=down
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/DoorOpens --at=731,397 --do=move
+script.mouse --panel=Asset.Trial/DoorOpens --at=717,403 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/DoorOpens --at=758,418 --do=move
+script.mouse --panel=Asset.Trial/DoorOpens --at=749,427 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/DoorOpens --at=758,418 --do=up
+script.mouse --panel=Asset.Trial/DoorOpens --at=749,427 --do=up
 script.wait --frames=3
 script.wait --frames=6
 script.expect --asset=Trial/DoorOpens --holds=In = "With"
 edit.undo
 script.wait --frames=8
 script.expect --asset=Trial/DoorOpens --holds=In = "With" --missing
-script.mouse --panel=Asset.Trial/DoorOpens --at=704,377 --do=move
+script.mouse --panel=Asset.Trial/DoorOpens --at=685,379 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/DoorOpens --at=704,377 --do=down
+script.mouse --panel=Asset.Trial/DoorOpens --at=685,379 --do=down
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/DoorOpens --at=888,402 --do=move
+script.mouse --panel=Asset.Trial/DoorOpens --at=902,408 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/DoorOpens --at=1073,428 --do=move
+script.mouse --panel=Asset.Trial/DoorOpens --at=1119,438 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/DoorOpens --at=1073,428 --do=up
+script.mouse --panel=Asset.Trial/DoorOpens --at=1119,438 --do=up
 script.wait --frames=3
 script.wait --frames=6
 script.expect --asset=Trial/DoorOpens --holds=Out = "Waited"
 script.expect --asset=Trial/DoorOpens --holds=To = "shake"
 # An entry of the project in the menu of a link puts a delay there, as one step of the undo history
-script.mouse --panel=Asset.Trial/DoorOpens --at=497,360 --do=right
+script.mouse --panel=Asset.Trial/DoorOpens --at=440,358 --do=right
 script.wait --frames=3
 script.wait --frames=6
-script.mouse --panel=Asset.Trial/DoorOpens --at=551,434
+script.mouse --panel=Asset.Trial/DoorOpens --at=494,432
 script.wait --frames=3
 script.expect --asset=Trial/DoorOpens --holds=Id = "delay-4c1d0a01"
 script.expect --asset=Trial/DoorOpens --holds=From = "delay-4c1d0a01"
@@ -77,7 +77,7 @@ asset.view Trial/DoorOpens
 script.wait --frames=8
 graph.remove Trial/DoorOpens --parts=4c1d0a03
 script.wait --frames=8
-script.mouse --panel=Asset.Trial/DoorOpens --at=875,377
+script.mouse --panel=Asset.Trial/DoorOpens --at=888,379
 script.wait --frames=3
 script.wait --frames=8
 script.type Location.Z
@@ -85,10 +85,10 @@ script.wait --frames=6
 script.key Return
 script.wait --frames=8
 script.expect --asset=Trial/DoorOpens --holds="Transform.Local.Location.Z"
-script.mouse --panel=Asset.Trial/DoorOpens --at=836,398
+script.mouse --panel=Asset.Trial/DoorOpens --at=842,403
 script.wait --frames=3
 script.wait --frames=8
-script.mouse --panel=Asset.Trial/DoorOpens --at=880,488
+script.mouse --panel=Asset.Trial/DoorOpens --at=886,493
 script.wait --frames=3
 script.wait --frames=8
 script.expect --asset=Trial/DoorOpens --holds=Is = "Less"

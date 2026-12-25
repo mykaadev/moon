@@ -39,8 +39,26 @@ public: // Functions for nodes
     /** The value named Name of the graph, or null */
     [[nodiscard]] const FNamedValue* FindValue(FStringView Name) const;
 
+    /** True when each of Conditions holds now, for the state that the node lies in */
+    [[nodiscard]] bool AreTrue(TArrayView<const TAnyOf<FCondition>> Conditions);
+
+    /** A number from 0 up to, but not including, 1. A character that starts again takes the same ones */
+    [[nodiscard]] float TakeRandom();
+
+    /** True when something is linked to the input Pin */
+    [[nodiscard]] bool HasInput(FStringView Pin) const { return FindInput(Pin) != nullptr; }
+
     /** What the node linked to the input Pin gives; nothing without a link */
     [[nodiscard]] FAnimationOutput RunInput(FStringView Pin);
+
+    /** For an input that something else shows in place of: true to move it on unseen, without its notifies, and false to hold it where it is. One that is neither run nor left starts anew */
+    void LeaveInput(FStringView Pin, bool bGoesOn);
+
+    /** When the sequence that the input Pin shows comes to the end of its round within the step: plays it to there, makes the input new and keeps the rest of the step for what comes next */
+    [[nodiscard]] bool EndRound(FStringView Pin);
+
+    /** Moves on what code plays over the slot that is the node, and makes Out show it. False when there is nothing */
+    [[nodiscard]] bool RunOver(FAnimationOutput& Out);
 
     /** Plays Sequence, from Start seconds after its beginning when the node is new, and makes Out show it */
     void Play(FStringView Sequence, float Speed, EAnimationLoop Loop, float Start, FAnimationOutput& Out);
@@ -65,11 +83,36 @@ private: // Types
         float Wait = 0.0f;
     };
 
+    /** An input that something else shows in place of */
+    struct FLeft final
+    {
+        /** Its node, by its place */
+        int32 Node = IndexNone;
+
+        /** The time that it moves on by */
+        float Seconds = 0.0f;
+    };
+
 private: // Functions
+    /** The input Pin of the node that runs, or null */
+    [[nodiscard]] const FAnimationProgramInput* FindInput(FStringView Pin) const;
+
+    /** The time that the input at Index of the node that runs moves on by: that of the level that it lies on */
+    [[nodiscard]] float GetInputTime(int32 Index) const;
+
+    /** Holds the node at Index, and what gives its inputs or lies in it, where they are */
+    void Hold(int32 Index);
+
+    /** Ends what code plays over the slot at Slot */
+    void EndOver(int32 Slot, EAnimatorTold How);
+
+    /** Makes the values about the state of the machine at Machine right, or those outside of any state for IndexNone */
+    void LookAtState(int32 Machine);
+
     /** Moves the node at Index on by Time, unless it ran in this step, and gives what it shows */
     FAnimationOutput RunNode(int32 Index, float Time);
 
-    /** Moves the sequence that the node at Index plays on by Time, and starts it first when it does not play yet */
+    /** Moves the sequence that the memory at Index plays on by Time, and starts it first when it does not play yet */
     void MovePlay(int32 Index, FStringView Sequence, float Speed, EAnimationLoop Loop, float Start, float Time);
 
     /** Makes the node at Index new, and ends what it plays */
@@ -77,6 +120,9 @@ private: // Functions
 
     /** Makes the nodes that lie in the node at Holder new */
     void StopInside(int32 Holder);
+
+    /** Makes the node at Index new, and what gives its inputs or lies in it */
+    void StopAll(int32 Index);
 
     /** How long the sequence of the node at Index still plays in its round; not set for one that has no end */
     [[nodiscard]] TOptional<float> GetLeft(int32 Index) const;
@@ -127,6 +173,13 @@ private: // Variables
     int32 Node = IndexNone;
     float Seconds = 0.0f;
     bool bNew = false;
+
+    /** What to move on unseen, and what to hold, once all that shows ran */
+    TArray<FLeft> Unseen;
+    TArray<int32> Held;
+
+    /** True while something runs that does not show */
+    bool bUnseen = false;
 
     /** The node whose sequence comes to the end of its round while the state that shows it is left, or IndexNone */
     int32 Leaving = IndexNone;

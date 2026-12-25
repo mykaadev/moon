@@ -33,7 +33,8 @@ FGraphEvent SGraph::Edit(FGraphPicture Picture, FGraphViewState& State, FVector2
     const FVector2 Room = Canvas.GetSize() * (1.0f / Unit);
     ReadKeys(Canvas, State);
     MeasureLabels(Picture);
-    if (State.bFit || State.bCentered)
+    const bool bOtherRoom = State.FittedRoom.IsSet() && *State.FittedRoom != Room;
+    if (State.bFit || State.bCentered || bOtherRoom)
     {
         FVector2 Min;
         FVector2 Max;
@@ -42,12 +43,18 @@ FGraphEvent SGraph::Edit(FGraphPicture Picture, FGraphViewState& State, FVector2
         State.View.Center = (Min + Max) * 0.5f;
         State.bCentered = false;
         State.bFit = false;
+        State.FittedRoom = Room;
     }
+    const FUICanvasView Fitted = State.View;
     ShowFound(Picture, State, Room);
     ReadWheel(Canvas, State, Room, false);
     if (Canvas.IsDragging(EUIMouseButton::Middle) || Canvas.IsDragging(EUIMouseButton::Right))
     {
         State.View.Pan(Canvas.GetMouseDelta() * (1.0f / Unit));
+    }
+    if (Canvas.WasPressed() || State.View.Zoom != Fitted.Zoom || State.View.Center != Fitted.Center)
+    {
+        State.FittedRoom.Reset();
     }
     FUICanvasView View = State.View;
     View.Zoom *= Unit;
@@ -58,6 +65,7 @@ FGraphEvent SGraph::Edit(FGraphPicture Picture, FGraphViewState& State, FVector2
         const FUIDrop Drop = Editing.bReadOnly ? FUIDrop() : Canvas.GetDrop(Type);
         if (Drop.bDropped)
         {
+            State.FittedRoom.Reset();
             Event = FGraphEvent();
             Event.Type = EGraphEvent::Drop;
             Event.From = Type;

@@ -20,6 +20,10 @@ struct FAnimationMemory final
     /** The step in which the node ran last; 0 for a new one */
     uint32 LastRun = 0;
 
+    /** The time that it moved on by in that step, and whether it ran only to go on, as something else showed in its place */
+    float Seconds = 0.0f;
+    bool bUnseen = false;
+
     /** What the node gave in that step */
     FAnimationOutput Output;
 

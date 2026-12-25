@@ -38,7 +38,12 @@ void SSetPreview::DrawPicture(FSetEditorData& Data, MEditorContext& Editor)
     const FVector2 Ground = FVector2(0.0f, Place.Origin.Y);
     Canvas.Line(Ground, FVector2(Canvas.GetSize().X, Ground.Y), Colors.Line);
     Canvas.Line(FVector2(Place.Origin.X, 0.0f), FVector2(Place.Origin.X, Canvas.GetSize().Y), Colors.Line.WithAlpha(120));
-    SCharacter::Draw(Canvas, Editor, FAnimatorComponent(), Data.Merged, *Shown, Data.Choice.Direction, FMath::Min(Data.Time / FSetEditor::GetLength(Data, Editor), 1.0f), Place);
+    FAnimatorStateComponent State;
+    State.Main.Play.Sequence = Shown->Name;
+    State.Main.Play.Time = Data.Time;
+    State.Main.Length = FSetEditor::GetLength(Data, Editor);
+    State.Main.Direction = Data.Choice.Direction;
+    SCharacter::Draw(Canvas, Editor, FAnimatorComponent(), Data.Merged, State, Place);
 
     // The first layer says whether the character is mirrored, as in the game
     FSpriteComponent First;

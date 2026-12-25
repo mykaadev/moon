@@ -3,11 +3,11 @@ scene.open --scene=Scenes/Physics2D/BouncingCrates
 view.plane
 content.browse --asset=Characters/Scout
 script.wait --frames=40
-script.mouse --panel=Assets.ContentBrowser --at=223,60 --do=move
+script.mouse --panel=Assets.ContentBrowser --at=309,60 --do=move
 script.wait --frames=2
-script.mouse --panel=Assets.ContentBrowser --at=223,60 --do=down
+script.mouse --panel=Assets.ContentBrowser --at=309,60 --do=down
 script.wait --frames=2
-script.mouse --panel=Assets.ContentBrowser --at=300,50 --do=move
+script.mouse --panel=Assets.ContentBrowser --at=386,50 --do=move
 script.wait --frames=2
 script.mouse --panel=Scene.Viewport --at=700,350 --do=move
 script.wait --frames=4

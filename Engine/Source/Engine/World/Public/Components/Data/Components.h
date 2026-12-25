@@ -169,6 +169,11 @@ struct FSpriteComponent final
     MPROPERTY(EditAnywhere)
     int32 DrawOrder = 0;
 
+    /** True to draw it as one with the sprite of its parent. DrawOrder then counts only among them: the parent is 0 */
+    MPROPERTY(EditAnywhere,
+        Tooltip("Draws it as one with the sprite of its parent, such as a weapon in a hand. Draw Order then counts only among them: below 0 is behind the parent"))
+    bool bWithParent = false;
+
     /** False to hide the sprite without removing it */
     MPROPERTY(EditAnywhere)
     bool bVisible = true;

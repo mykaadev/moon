@@ -62,6 +62,8 @@ public: // Functions
         AddOptions("AnimatorSequences", &FAnimationAssets::GetSequences);
         AddOptions("AnimationLayers", &FAnimationAssets::GetLayers);
         AddOptions("AnimationGraphSequences", &FAnimationGraphPane::GetSequences);
+        AddOptions("AnimationGraphLayers", &FAnimationGraphPane::GetLayers);
+        AddOptions("AnimationGraphResults", [](MEditorContext&, const FPropertyRowView& Row) { return FAnimationGraphPane::GetResults(Row); });
         AddOptions("AnimationGraphNumbers", [](MEditorContext&, const FPropertyRowView& Row) { return FAnimationGraphPane::GetValues(Row, EValueKind::Number); });
         AddOptions("AnimationGraphDirections", [](MEditorContext&, const FPropertyRowView& Row) { return FAnimationGraphPane::GetValues(Row, EValueKind::Direction); });
     }

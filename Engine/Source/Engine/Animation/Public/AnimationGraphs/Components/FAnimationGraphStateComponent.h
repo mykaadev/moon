@@ -1,6 +1,7 @@
 #pragma once
 
 #include "AnimationGraphs/Data/FAnimationMemory.h"
+#include "AnimationGraphs/Data/FAnimationOver.h"
 #include "AnimationGraphs/Data/FAnimationProgram.h"
 #include "CoreMinimal.h"
 
@@ -23,8 +24,18 @@ struct FAnimationGraphStateComponent final
     /** How long each trigger still waits, for each value of the graph */
     TArray<float> Holds;
 
-    /** What each node keeps */
+    /** What each node keeps, and after them what each slot of the program plays over */
     TArray<FAnimationMemory> Memories;
+
+    /** What code plays over each slot of the program */
+    TArray<FAnimationOver> Overs;
+
+    /** The sequences that something took the place of since the last step, to tell of them */
+    TArray<FString> Cancelled;
+
+    /** Where its random numbers start, and how many it took */
+    uint64 Seed = 0;
+    int32 Draws = 0;
 
     /** The names of the notifies of the last step, which rules can look at in this one */
     TArray<FString> Notified;

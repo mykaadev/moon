@@ -10,6 +10,7 @@
 #include "Rendering/MTexture.h"
 #include "SceneEditing/MSceneDocument.h"
 #include "Scenes/Library/FScene.h"
+#include "Sprites/Library/FSpriteOrders.h"
 #include "Sprites/MSpriteSheets.h"
 #include "ViewportPanel/Library/FViewportGizmo.h"
 #include "ViewportPanel/Library/FViewportScene.h"
@@ -44,7 +45,9 @@ TArray<FSpriteQuad> FViewportDrawing::GatherWorldSprites(FViewportData& Data, ME
     FViewportPane& Pane = Data.GetPane();
     const FScenePlane Plane = FScenePlane::Of(Editor.GetShownWorld());
     TArray<FSpriteQuad> Quads;
-    const auto AddSprite = [&Pane, &Editor, &Plane, bEditWorld, &Find, &Quads](MEntity Entity, const FSpriteComponent& Sprite, const FTransformComponent& Transform)
+    MSpriteSheets& Sheets = Editor.GetApplication().GetSubsystem<MSpriteSheets>();
+    const bool bByHeight = FSpriteOrders::IsByHeight(Editor.GetShownWorld());
+    const auto AddSprite = [&Pane, &Editor, &Sheets, &Plane, bEditWorld, bByHeight, &Find, &Quads](MEntity Entity, const FSpriteComponent& Sprite, const FTransformComponent& Transform)
     {
         if (!Sprite.bVisible || (bEditWorld && !Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity)))
         {
@@ -52,14 +55,23 @@ TArray<FSpriteQuad> FViewportDrawing::GatherWorldSprites(FViewportData& Data, ME
         }
 
         const FSpriteComponent Shown = FViewportScene::GetShownSprite(Editor, Entity, Sprite);
-        const FSpriteShape Shape = Editor.GetApplication().GetSubsystem<MSpriteSheets>().FindShape(Shown, Transform.World.Scale);
+        const FSpriteShape Shape = Sheets.FindShape(Shown, Transform.World.Scale);
         const FSpritePiece* const Piece = Shape.Piece;
         const TStaticArray<FVector2, 4> PlaneCorners = GetSpriteCorners(Plane, Shape, Transform);
         FSpriteQuad Quad;
         Quad.Entity = Entity;
         Quad.Texture = Shown.Texture.IsValid() && Find.IsSet() ? Find(Shown.Texture) : nullptr;
         Quad.Tint = Sprite.Tint;
-        Quad.DrawOrder = Shown.DrawOrder;
+        Quad.Order = FSpriteOrders::Make(Entity, Shown);
+        if (bByHeight)
+        {
+            const MEntity Lead = Quad.Order.Lead;
+            const FTransformComponent* const Place = Lead != Entity ? Lead.FindComponent<FTransformComponent>() : nullptr;
+            const TStaticArray<FVector2, 4> LeadCorners = Place != nullptr
+                ? GetSpriteCorners(Plane, Sheets.FindShape(FViewportScene::GetShownSprite(Editor, Lead, Lead.GetComponent<FSpriteComponent>()), Place->World.Scale), *Place)
+                : PlaneCorners;
+            Quad.Order.Height = (LeadCorners[0].Y + LeadCorners[2].Y) * 0.5f;
+        }
         if (Quad.Texture != nullptr && Piece != nullptr)
         {
             const FVector2 Whole = Quad.Texture->GetSize();
@@ -83,15 +95,14 @@ TArray<FSpriteQuad> FViewportDrawing::GatherWorldSprites(FViewportData& Data, ME
     };
     World.Each<FSpriteComponent, FTransformComponent>(AddSprite);
 
-    // Seen from above or below, the draw order decides; from the side, the farthest goes first
+    // Seen from above or below, they lie as in the game; from the side, the farthest goes first
     const bool bFromAbove = Pane.View.GetPose().View == EEditorView::Top || Pane.View.GetPose().View == EEditorView::Bottom;
     Quads.Sort(
         [bFromAbove](const FSpriteQuad& Left, const FSpriteQuad& Right)
     {
         if (bFromAbove || FMath::Abs(Left.Depth - Right.Depth) < 0.5f)
         {
-            return Left.DrawOrder != Right.DrawOrder ? Left.DrawOrder < Right.DrawOrder
-                                                     : Left.Entity.GetNumber() < Right.Entity.GetNumber();
+            return FSpriteOrders::IsDrawnBefore(Left.Order, Right.Order);
         }
         return Left.Depth > Right.Depth;
     });

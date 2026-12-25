@@ -110,6 +110,8 @@ The easiest way is one sheet for each layer:
 
 To add a layer by hand, press **+** beside **Layers** on the right.
 
+[Characters in Parts](CharactersInParts.md) shows how to draw the parts, how to give a character another weapon, and how the arms attack while the legs walk.
+
 ## Make another set that is almost the same
 
 A second character with an axe instead of a sword does not need all of it again. Make a new set and choose the first one as its **Base**. It then has everything of the base, and you change only what is different.
@@ -152,5 +154,6 @@ To play *Walk* when the character walks, make an [animation graph](AnimationGrap
 ## Next
 
 - [Animation Graphs](AnimationGraphs.md): decide which sequence plays, and when
+- [Characters in Parts](CharactersInParts.md): body, arms and weapon, each on its own
 - [2D Animation](../Technical/Animation.md): play sequences from code, hear notifies and use the boxes
 - [Flipbook Editor](FlipbookEditor.md): change the frames of one animation

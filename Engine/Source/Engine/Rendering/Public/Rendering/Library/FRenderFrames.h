@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Rendering/Data/FRenderFrame.h"
 #include "Rendering/FCameraView.h"
+#include "Sprites/Data/FSpriteOrder.h"
 #include "World/MEntity.h"
 
 // Builds a world's render frame: the plain data that rendering reads instead of the world
@@ -60,15 +61,9 @@ private:
         /** The sprite as it is drawn */
         FRenderSprite Sprite;
 
-        /** Its draw order */
-        int32 DrawOrder = 0;
-
-        /** Its entity's number, the last tie-break, the same every frame */
-        uint32 Number = 0;
+        /** Where it lies among them */
+        FSpriteOrder Order;
     };
-
-    /** Whether Left draws before Right, by draw order, texture batch, then entity */
-    [[nodiscard]] static bool IsDrawnBefore(const FSortedSprite& Left, const FSortedSprite& Right, bool bByHeight);
 
     /** Adds World's visible sprites to OutSprites, blended Alpha from the last step */
     static void AddSprites(

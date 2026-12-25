@@ -7,14 +7,14 @@ asset.add Trial/ScoutMoves --path=Values --value={ Name = "Speed", From = "Body2
 asset.add Trial/ScoutMoves --path=Values --value={ Name = "Way", Kind = "Direction", From = "Body2D.Velocity" }
 asset.add Trial/ScoutMoves --path=Values --value={ Name = "Attack", Kind = "Trigger" }
 script.wait --frames=20
-script.mouse --panel=Asset.Trial/ScoutMoves --at=758,360 --do=move
+script.mouse --panel=Asset.Trial/ScoutMoves --at=508,350 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=758,360 --do=double
+script.mouse --panel=Asset.Trial/ScoutMoves --at=508,350 --do=double
 script.wait --frames=3
 script.wait --frames=20
-script.mouse --panel=Asset.Trial/ScoutMoves --at=54,506 --do=move
+script.mouse --panel=Asset.Trial/ScoutMoves --at=54,532 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=54,506 --do=down
+script.mouse --panel=Asset.Trial/ScoutMoves --at=54,532 --do=down
 script.wait --frames=3
 script.mouse --panel=Asset.Trial/ScoutMoves --at=400,342 --do=move
 script.wait --frames=3
@@ -23,9 +23,9 @@ script.wait --frames=3
 script.mouse --panel=Asset.Trial/ScoutMoves --at=1110,360 --do=up
 script.wait --frames=3
 script.wait --frames=6
-script.mouse --panel=Asset.Trial/ScoutMoves --at=54,532 --do=move
+script.mouse --panel=Asset.Trial/ScoutMoves --at=54,558 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=54,532 --do=down
+script.mouse --panel=Asset.Trial/ScoutMoves --at=54,558 --do=down
 script.wait --frames=3
 script.mouse --panel=Asset.Trial/ScoutMoves --at=400,342 --do=move
 script.wait --frames=3
@@ -149,10 +149,9 @@ script.key Return
 script.wait --frames=10
 script.expect --asset=Trial/ScoutMoves --holds={ Type = "ValueCondition", Name = "Speed", Is = "AtMost", With = "5" }
 edit.undo
-script.wait --frames=10
 script.expect --asset=Trial/ScoutMoves --holds={ Type = "ValueCondition", Name = "Speed", Is = "AtMost", With = "5" } --missing
 edit.redo
-script.wait --frames=10
+script.wait --frames=6
 # From any state, and back at the end
 script.mouse --panel=Asset.Trial/ScoutMoves --at=850,502 --do=move
 script.wait --frames=3
@@ -163,9 +162,9 @@ script.type any
 script.wait --frames=6
 script.key Return
 script.wait --frames=10
-script.mouse --panel=Asset.Trial/ScoutMoves --at=54,630 --do=move
+script.mouse --panel=Asset.Trial/ScoutMoves --at=54,657 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=54,630 --do=down
+script.mouse --panel=Asset.Trial/ScoutMoves --at=54,657 --do=down
 script.wait --frames=3
 script.mouse --panel=Asset.Trial/ScoutMoves --at=400,442 --do=move
 script.wait --frames=3
@@ -247,57 +246,43 @@ script.wait --frames=3
 script.mouse --panel=Asset.Trial/ScoutMoves --at=75,428 --do=up
 script.wait --frames=3
 script.wait --frames=40
-script.expect --asset=Trial/ScoutMoves --holds=120 --missing
-# The direction, at the top
 script.mouse --panel=Asset.Trial/ScoutMoves --at=77,450 --do=move
 script.wait --frames=3
 script.mouse --panel=Asset.Trial/ScoutMoves --at=77,450
 script.wait --frames=3
 script.wait --frames=30
+script.expect --asset=Trial/ScoutMoves --holds=120 --missing
+# The direction, at the top
 script.mouse --panel=Asset.Trial/ScoutMoves --at=524,42 --do=move
 script.wait --frames=3
 script.mouse --panel=Asset.Trial/ScoutMoves --at=524,42
 script.wait --frames=3
 script.wait --frames=20
-script.mouse --panel=Asset.Trial/ScoutMoves --at=832,382 --do=move
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1123,391 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=832,382 --do=down
-script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=860,442 --do=move
-script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=900,502 --do=move
-script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=900,502 --do=up
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1123,391
 script.wait --frames=3
 script.wait --frames=6
-script.type set
-script.wait --frames=6
-script.key Return
-script.wait --frames=10
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1176,502 --do=move
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1165,432 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1176,502 --do=down
-script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1100,442 --do=move
-script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1044,382 --do=move
-script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1044,382 --do=up
+script.mouse --panel=Asset.Trial/ScoutMoves --at=1165,432
 script.wait --frames=3
 script.wait --frames=6
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1070,523 --do=move
+script.expect --asset=Trial/ScoutMoves --holds=Direction = "Way"
+# A sequence over the slot is only for the preview
+script.mouse --panel=Asset.Trial/ScoutMoves --at=900,582 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1070,523
+script.mouse --panel=Asset.Trial/ScoutMoves --at=85,477 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/ScoutMoves --at=85,477
 script.wait --frames=3
 script.wait --frames=6
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1112,564 --do=move
+script.mouse --panel=Asset.Trial/ScoutMoves --at=128,541 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1112,564
+script.mouse --panel=Asset.Trial/ScoutMoves --at=128,541
 script.wait --frames=3
-script.wait --frames=6
-script.mouse --panel=Asset.Trial/ScoutMoves --at=700,622 --do=move
-script.wait --frames=3
-script.expect --asset=Trial/ScoutMoves --holds={ Type = "SetDirectionNode", Direction = "Way" }
+script.wait --frames=14
+script.expect --asset=Trial/ScoutMoves --holds=Over --missing
 graph.check Trial/ScoutMoves
 # Dropped into a scene it is a character on the plane, with a sprite for each layer, also after a look at a 3D scene
 scene.new --discard
@@ -326,4 +311,8 @@ animation.set --entity=ScoutMoves --name=Way --value=0, -1
 script.expect --entity=ScoutMoves --path=Sprite.Piece --value="Scout_Walk_Front_1" --within=3
 animation.set --entity=ScoutMoves --name=Speed --value=0
 script.expect --entity=ScoutMoves --path=Sprite.Piece --value="Scout_Idle_Front_0" --within=3
+# Played over the slot, it goes back to what the graph says
+animation.play --entity=ScoutMoves --sequence=Attack
+script.expect --entity=ScoutMoves --path=Sprite.Piece --value="Scout_Attack_Front_1" --within=3
+script.expect --entity=ScoutMoves --path=Sprite.Piece --value="Scout_Idle_Front_0" --within=5
 play.stop

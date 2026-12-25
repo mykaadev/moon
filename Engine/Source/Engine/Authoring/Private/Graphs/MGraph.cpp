@@ -337,14 +337,32 @@ TResult<FString> MGraph::AddLinkAnywhere(FStringView From, FStringView Out, FStr
     }
     const FGraphNodeDesc StartDesc = Describe(Start);
     const FGraphNodeDesc EndDesc = Describe(End);
-    for (const FGraphPin& OutPin : StartDesc.Pins)
+    const auto IsFree = [this](const FGraphPin& Pin, FStringView Node)
     {
-        for (const FGraphPin& InPin : EndDesc.Pins)
+        for (int32 Index = 0; !Pin.bMany && Index < GetLinkCount(); ++Index)
         {
-            const bool bWanted = !OutPin.bInput && InPin.bInput && InPin.bLinks && (Out.IsEmpty() || OutPin.Name == Out) && (In.IsEmpty() || InPin.Name == In);
-            if (bWanted && CheckLink(From, OutPin.Name, To, InPin.Name).IsOk())
+            const FGraphLink& Link = GetLink(Index);
+            if (Pin.bInput ? Link.To == Node && Link.In == Pin.Name : Link.From == Node && Link.Out == Pin.Name)
             {
-                return AddLink(From, OutPin.Name, To, InPin.Name);
+                return false;
+            }
+        }
+        return true;
+    };
+
+    // Pins that lose no other link come first
+    for (const bool bOnlyFree : {true, false})
+    {
+        for (const FGraphPin& OutPin : StartDesc.Pins)
+        {
+            for (const FGraphPin& InPin : EndDesc.Pins)
+            {
+                const bool bWanted = !OutPin.bInput && InPin.bInput && InPin.bLinks && (Out.IsEmpty() || OutPin.Name == Out) && (In.IsEmpty() || InPin.Name == In);
+                const bool bFits = bWanted && (!bOnlyFree || (IsFree(OutPin, From) && IsFree(InPin, To)));
+                if (bFits && CheckLink(From, OutPin.Name, To, InPin.Name).IsOk())
+                {
+                    return AddLink(From, OutPin.Name, To, InPin.Name);
+                }
             }
         }
     }

@@ -1,0 +1,19 @@
+[Asset]
+Id = "efdee62d-8884-552f-bdaa-4a7f153c27e1"
+Type = "Flipbook"
+#~ data
+[Flipbook]
+Texture = "2b9d6d92-999b-5363-bb6b-8401e2a8f1f7"
+FramesPerSecond = 4.0
+
+[[Flipbook.Frames]]
+Piece = "ScoutBody_Idle_Side_0"
+
+[[Flipbook.Frames]]
+Piece = "ScoutBody_Idle_Side_1"
+
+[[Flipbook.Frames]]
+Piece = "ScoutBody_Idle_Side_2"
+
+[[Flipbook.Frames]]
+Piece = "ScoutBody_Idle_Side_3"

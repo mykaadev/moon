@@ -7,6 +7,7 @@
 | `Materials` | Bricks and their images, glass, and the water of the pool |
 | `Sprites` | `Hero`, and its animation `Hero_Run` |
 | `Characters` | The animation sets `Scout` and `ScoutAxe`, their sheets and their flipbooks, and the animation graph `ScoutMoves` |
+| `Characters/Parts` | The same character with its arms on a layer of their own: the set `ScoutParts` and the graph `ScoutPartsMoves` |
 | `Items` | Small data assets |
 | `UI` | A status screen and its style |
 | `Languages` | The name of English, and the French words of the status screen |

@@ -70,6 +70,7 @@ void MSession::Stop()
 
 void MSession::RunPhase(EFramePhase Phase, float DeltaTime)
 {
+    FrameSeconds = DeltaTime;
     for (int32 Index = 0; Index < Subsystems.Num(); ++Index)
     {
         if (Subsystems[Index].Phase == Phase)

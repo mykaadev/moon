@@ -11,6 +11,8 @@ enum class EAnimatorTold : uint8
     StateLeft,
     Looped,
     Completed,
+    OverCompleted,
+    OverCancelled,
 };
 
 // Something that an Animator tells once every Animator moved on

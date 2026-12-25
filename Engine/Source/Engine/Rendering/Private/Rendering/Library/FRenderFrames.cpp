@@ -6,7 +6,7 @@
 #include "Rendering/Library/FRenderViews.h"
 #include "Rendering/MPostProcesses.h"
 #include "Rendering/MRenderViews.h"
-#include "Scenes/Library/FScene.h"
+#include "Sprites/Library/FSpriteOrders.h"
 #include "Sprites/MSpriteSheets.h"
 #include "World/FScenePlane.h"
 #include "World/MWorld.h"
@@ -73,15 +73,22 @@ void FRenderFrames::AddPostProcesses(MWorld& World, MEntity Camera, const MPostP
 void FRenderFrames::AddSprites(
     MWorld& World, const FScenePlane& Plane, float Alpha, TArray<FRenderSprite>& OutSprites)
 {
-    // Sprites sorted by draw order, then by shared texture for one batch, then by entity
-    const MEntity Settings = FScene::FindSettings(World);
-    const FSceneSettingsComponent* const SceneSettings =
-        Settings.IsValid() ? Settings.FindComponent<FSceneSettingsComponent>() : nullptr;
-    const bool bByHeight = SceneSettings != nullptr && SceneSettings->SpriteSort == ESpriteSort::DrawOrderThenHeight;
+    const bool bByHeight = FSpriteOrders::IsByHeight(World);
     MSpriteSheets* const Sheets = World.FindSubsystem<MSpriteSheets>();
+    const auto FindShape = [Sheets](const FSpriteComponent& Sprite, const FTransform& Place)
+    {
+        return Sheets != nullptr ? Sheets->FindShape(Sprite, Place.Scale) : MSpriteSheets::MakeShape(Sprite, Place.Scale, nullptr, 1.0f);
+    };
+
+    // The plane counts up where pictures count down
+    const auto FindCenter = [&Plane](const FSpriteShape& Shape, const FTransform& Place)
+    {
+        const FVector2 Right = FVector2::FromAngle(Plane.ToPlaneAngle(Place.Rotation));
+        return Plane.ToPlane(Place.Location) + Right * Shape.Middle.X + FVector2(Right.Y, -Right.X) * Shape.Middle.Y;
+    };
     TArray<FSortedSprite> Sorted;
     World.Each<FSpriteComponent, FTransformComponent>(
-        [&Sorted, Sheets, Alpha, Plane](MEntity Entity, const FSpriteComponent& Sprite, const FTransformComponent& Transform)
+        [&Sorted, &FindShape, &FindCenter, &Plane, Alpha, bByHeight](MEntity Entity, const FSpriteComponent& Sprite, const FTransformComponent& Transform)
     {
         if (!Sprite.bVisible || !Sprite.Texture.IsValid() || !Entity.IsActive())
         {
@@ -93,47 +100,33 @@ void FRenderFrames::AddSprites(
         Entry.Sprite.Texture = Sprite.Texture;
         Entry.Sprite.Angle = Plane.ToPlaneAngle(Blended.Rotation);
         Entry.Sprite.Tint = Sprite.Tint;
-
-        // The plane counts up where pictures count down
-        const FSpriteShape Shape = Sheets != nullptr ? Sheets->FindShape(Sprite, Blended.Scale) : MSpriteSheets::MakeShape(Sprite, Blended.Scale, nullptr, 1.0f);
-        const FVector2 Right = FVector2::FromAngle(Entry.Sprite.Angle);
-        Entry.Sprite.Center = Plane.ToPlane(Blended.Location) + Right * Shape.Middle.X + FVector2(Right.Y, -Right.X) * Shape.Middle.Y;
+        const FSpriteShape Shape = FindShape(Sprite, Blended);
+        Entry.Sprite.Center = FindCenter(Shape, Blended);
         Entry.Sprite.Size = Shape.Size;
         if (Shape.Piece != nullptr)
         {
             Entry.Sprite.RegionPosition = Shape.Piece->Position;
             Entry.Sprite.RegionSize = Shape.Piece->Size;
         }
-        Entry.DrawOrder = Sprite.DrawOrder;
-        Entry.Number = Entity.GetNumber();
+        Entry.Order = FSpriteOrders::Make(Entity, Sprite);
+        if (bByHeight)
+        {
+            const MEntity Lead = Entry.Order.Lead;
+            const FTransformComponent* const Place = Lead != Entity ? Lead.FindComponent<FTransformComponent>() : nullptr;
+            const FTransform LeadPlace = Place != nullptr ? FTransform::Blend(Place->PreviousWorld, Place->World, Alpha) : Blended;
+            Entry.Order.Height = Place != nullptr ? FindCenter(FindShape(Lead.GetComponent<FSpriteComponent>(), LeadPlace), LeadPlace).Y : Entry.Sprite.Center.Y;
+        }
         Sorted.Add(Entry);
     });
-    Sorted.Sort([bByHeight](const FSortedSprite& Left, const FSortedSprite& Right)
+    Sorted.Sort([](const FSortedSprite& Left, const FSortedSprite& Right)
     {
-        return IsDrawnBefore(Left, Right, bByHeight);
+        return FSpriteOrders::IsDrawnBefore(Left.Order, Right.Order);
     });
     OutSprites.Reserve(Sorted.Num());
     for (const FSortedSprite& Entry : Sorted)
     {
         OutSprites.Add(Entry.Sprite);
     }
-}
-
-bool FRenderFrames::IsDrawnBefore(const FSortedSprite& Left, const FSortedSprite& Right, bool bByHeight)
-{
-    if (Left.DrawOrder != Right.DrawOrder)
-    {
-        return Left.DrawOrder < Right.DrawOrder;
-    }
-    if (bByHeight && Left.Sprite.Center.Y != Right.Sprite.Center.Y)
-    {
-        return Left.Sprite.Center.Y > Right.Sprite.Center.Y;
-    }
-    if (Left.Sprite.Texture != Right.Sprite.Texture)
-    {
-        return Left.Sprite.Texture.GetTypeHash() < Right.Sprite.Texture.GetTypeHash();
-    }
-    return Left.Number < Right.Number;
 }
 
 void FRenderFrames::AddDebugShapes(const MDebugDraw& Debug, MWorld& World, float Alpha, FRenderFrame& Frame)

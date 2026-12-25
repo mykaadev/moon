@@ -28,6 +28,12 @@ private: // Functions
     /** Rules of arrows that are wrong or missing */
     static void CheckArrows(const FAnimationProgram& Program, TArray<FGraphProblem>& Out);
 
+    /** Finds a Use Result that names nothing, or a node that needs it itself */
+    static void CheckResults(const FAnimationProgram& Program, TArray<FGraphProblem>& Out);
+
+    /** True when the node at Place needs the one at Other to run, through links or by what lies in it */
+    [[nodiscard]] static bool Needs(const FAnimationProgram& Program, int32 Place, int32 Other);
+
     /** True when a way without any rule leads on from the conduit at Place */
     [[nodiscard]] static bool LeadsOnFreely(const FAnimationProgram& Program, int32 Place, int32 Depth);
 

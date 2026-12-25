@@ -3,6 +3,7 @@
 #include "AnimationSets/Library/FAnimationSets.h"
 #include "AnimationSets/MAnimationSets.h"
 #include "Animators/Components/AnimatorComponents.h"
+#include "Animators/Library/FAnimatorPlays.h"
 #include "Animators/MAnimators.h"
 #include "Application/MApplication.h"
 #include "Components/Data/Components.h"
@@ -57,8 +58,8 @@ FCharacterPlace SCharacter::Fit(const FCharacterRoom& Room, FVector2 Size)
     return Place;
 }
 
-void SCharacter::Draw(const SUICanvas& Canvas, MEditorContext& Editor, const FAnimatorComponent& Animator, const FAnimationSet& Set, const FAnimationSequence& Sequence, int32 Direction,
-    float Share, const FCharacterPlace& Place)
+void SCharacter::Draw(const SUICanvas& Canvas, MEditorContext& Editor, const FAnimatorComponent& Animator, const FAnimationSet& Set, const FAnimatorStateComponent& Shown,
+    const FCharacterPlace& Place)
 {
     // From the back to the front, as the game orders them
     struct FLayer final
@@ -72,9 +73,13 @@ void SCharacter::Draw(const SUICanvas& Canvas, MEditorContext& Editor, const FAn
     for (int32 Index = 0; Index < Keys.Num(); ++Index)
     {
         FLayer Layer;
-        if (const FSequencePicture* const Picture = MAnimators::ShowLayer(Animator, Set, Sequence, Keys[Index], Direction, Share, Sets, Layer.Sprite))
+        const FAnimatorPlay& Play = FAnimatorPlays::Find(Shown, Set, Keys[Index]);
+        const FAnimationSequence* const Sequence = FAnimatorPlays::FindSequence(Set, Play);
+        const FSequencePicture* const Picture =
+            Sequence != nullptr ? MAnimators::ShowLayer(Animator, Set, *Sequence, Keys[Index], Play.Direction, FAnimatorPlays::GetShare(Play), Sets, Layer.Sprite) : nullptr;
+        if (Picture != nullptr)
         {
-            Layer.Order = Index + Picture->Order;
+            Layer.Order = Index > 0 ? FAnimationSets::GetPart(Set, Keys[Index], Picture) : 0;
             const int32 At = Layers.IndexOfByPredicate([&Layer](const FLayer& Other) { return Other.Order > Layer.Order; });
             Layers.Insert(MoveTemp(Layer), At == IndexNone ? Layers.Num() : At);
         }

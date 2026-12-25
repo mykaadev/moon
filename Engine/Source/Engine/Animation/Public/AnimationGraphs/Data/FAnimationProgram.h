@@ -23,7 +23,7 @@ struct FAnimationProgramNode final
     /** Its id in the file */
     FString Id;
 
-    /** The name of a state, a machine or a conduit */
+    /** The name that it gives itself, such as that of a state */
     FString Name;
 
     /** The node that it lies in, by its place, or IndexNone at the top */
@@ -35,6 +35,9 @@ struct FAnimationProgramNode final
     /** The Result that lies in a state, and the Entry that lies in a machine; IndexNone for none */
     int32 Result = IndexNone;
     int32 Entry = IndexNone;
+
+    /** The place of its name in the slots of the program; IndexNone for all but a Slot */
+    int32 Slot = IndexNone;
 
     /** True for a machine, a state and a conduit */
     bool bMachine = false;
@@ -74,6 +77,9 @@ struct FAnimationProgram final
 
     /** Its arrows */
     TArray<FAnimationProgramArrow> Arrows;
+
+    /** The names of its Slot nodes, each once */
+    TArray<FString> Slots;
 
     /** The Result at the top, by its place, or IndexNone */
     int32 Result = IndexNone;

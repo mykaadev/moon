@@ -1,17 +1,10 @@
 #pragma once
 
+#include "AnimationGraphs/Data/EAnimationLoop.h"
 #include "AnimationGraphs/FAnimationNode.h"
 #include "Conditions/FCondition.h"
 
 // The nodes that come with the engine
-
-// Whether a sequence starts again at its end
-enum class EAnimationLoop : uint8
-{
-    AsTheSequence, // as the set says
-    Loop,
-    Once,
-};
 
 // What a level gives: the character shows it, or the state that the level lies in
 struct MSTRUCT(DisplayName("Result"), Tooltip("What the character shows. Each state has its own")) FResultNode final : public FAnimationNode
@@ -56,6 +49,124 @@ struct MSTRUCT(DisplayName("Set Direction"), Tooltip("Turns the character to whe
     void Run(MAnimationRun& Run, FAnimationOutput& Out) const override;
 };
 
+// One of the inputs of a Random node
+struct MSTRUCT(DisplayName("Choice")) FRandomChoice final
+{
+    /** The name of its pin */
+    MPROPERTY(AutoId)
+    FString Id;
+
+    MPROPERTY(EditAnywhere, ClampMin(0), Tooltip("How often it is chosen beside the others: 2 is twice as often as 1"))
+    float Weight = 1.0f;
+};
+
+// Shows one of its inputs, and chooses again after each round of it
+struct MSTRUCT(DisplayName("Random"), Tooltip("Shows one of its inputs, and chooses again each time that its sequence is over")) FRandomNode final : public FAnimationNode
+{
+public: // Functions
+    /** A node with two choices */
+    FRandomNode();
+
+    void Describe(FGraphNodeDesc& Out) const override;
+    void Run(MAnimationRun& Run, FAnimationOutput& Out) const override;
+
+public: // Variables
+    MPROPERTY(EditAnywhere)
+    TArray<FRandomChoice> Choices;
+
+private: // Functions
+    /** A choice that something is linked to, by its place; IndexNone when there is none */
+    [[nodiscard]] int32 Choose(MAnimationRun& Run) const;
+};
+
+// One of the inputs of a Select node
+struct MSTRUCT(DisplayName("Choice")) FSelectChoice final
+{
+    /** The name of its pin */
+    MPROPERTY(AutoId)
+    FString Id;
+
+    MPROPERTY(EditAnywhere, Tooltip("When it shows: all of these hold"))
+    TArray<TAnyOf<FCondition>> Rules;
+};
+
+// What an input does while another one shows
+enum class ESelectOthers : uint8
+{
+    StartAnew, // when they show again
+    GoOn,      // unseen, without their notifies
+    Wait,      // where they are
+};
+
+// Shows the first of its inputs whose rules hold
+struct MSTRUCT(DisplayName("Select"), Tooltip("Shows the first input whose rules hold, such as another walk while a weapon is out")) FSelectNode final : public FAnimationNode
+{
+public: // Functions
+    /** A node with one choice */
+    FSelectNode();
+
+    void Describe(FGraphNodeDesc& Out) const override;
+    void AddValueNames(TArray<FString>& Out) const override;
+    void Run(MAnimationRun& Run, FAnimationOutput& Out) const override;
+
+public: // Variables
+    MPROPERTY(EditAnywhere)
+    TArray<FSelectChoice> Choices;
+
+    MPROPERTY(EditAnywhere, Tooltip("What the inputs that do not show do: they start anew when they show again, go on unseen, or wait where they are"))
+    ESelectOthers Others = ESelectOthers::StartAnew;
+};
+
+// Where code can play a sequence over what is linked to it
+struct MSTRUCT(DisplayName("Slot"), Tooltip("Shows what is linked to it, until code plays a sequence over it, such as an attack")) FSlotNode final : public FAnimationNode
+{
+    MPROPERTY(EditAnywhere, Tooltip("What code calls it. Only needed when there are several, such as Arms"))
+    FString Name;
+
+    void Describe(FGraphNodeDesc& Out) const override;
+    void Run(MAnimationRun& Run, FAnimationOutput& Out) const override;
+    [[nodiscard]] FStringView GetName() const override { return Name; }
+};
+
+// One of the layers that a Layers node gives something of its own
+struct MSTRUCT(DisplayName("Layer")) FLayersChoice final
+{
+    /** The name of its pin */
+    MPROPERTY(AutoId)
+    FString Id;
+
+    MPROPERTY(EditAnywhere, Options("AnimationGraphLayers"), Tooltip("The layer of the set, such as Arms"))
+    FString Layer;
+};
+
+// Puts a character together from layers that show different things
+struct MSTRUCT(DisplayName("Layers"), Tooltip("Gives layers of the character something of their own, such as arms that attack while the legs walk")) FLayersNode final : public FAnimationNode
+{
+public: // Functions
+    /** A node with one layer to pick */
+    FLayersNode();
+
+    void Describe(FGraphNodeDesc& Out) const override;
+    void Run(MAnimationRun& Run, FAnimationOutput& Out) const override;
+
+public: // Variables
+    MPROPERTY(EditAnywhere)
+    TArray<FLayersChoice> Layers;
+};
+
+// Gives what a node on a level above gives
+struct MSTRUCT(DisplayName("Use Result"), Tooltip("Gives what a state machine or a slot on a level above gives, such as the legs in the state Attack")) FUseResultNode final : public FAnimationNode
+{
+    MPROPERTY(EditAnywhere, DisplayName("Of"), Options("AnimationGraphResults"), Tooltip("The name of a state machine or a slot on a level above"))
+    FString Of;
+
+    void Describe(FGraphNodeDesc& Out) const override;
+    void Run(MAnimationRun& Run, FAnimationOutput& Out) const override;
+
+    /** The input that the program links to what it names. The node shows no pin for it */
+    static constexpr FStringView Input = FStringView("Result");
+};
+
 // Is in one of its states at a time, and shows what that state gives
 struct MSTRUCT(DisplayName("State Machine"), Tooltip("Shows one of its states, and arrows between them say when it changes")) FStateMachineNode final : public FAnimationNode
 {
@@ -65,6 +176,7 @@ struct MSTRUCT(DisplayName("State Machine"), Tooltip("Shows one of its states, a
     void Describe(FGraphNodeDesc& Out) const override;
     void Begin(FGraphStart& Out) const override;
     void Run(MAnimationRun& Run, FAnimationOutput& Out) const override;
+    [[nodiscard]] FStringView GetName() const override { return Name; }
     [[nodiscard]] TOptional<EAnimationLevel> GetInside() const override { return EAnimationLevel::States; }
 };
 
@@ -90,6 +202,7 @@ struct MSTRUCT(DisplayName("State"), Tooltip("What the character does for a whil
 
     void Describe(FGraphNodeDesc& Out) const override;
     void Begin(FGraphStart& Out) const override;
+    [[nodiscard]] FStringView GetName() const override { return Name; }
     [[nodiscard]] EAnimationLevel GetLevel() const override { return EAnimationLevel::States; }
     [[nodiscard]] TOptional<EAnimationLevel> GetInside() const override { return EAnimationLevel::Graph; }
 };
@@ -105,5 +218,6 @@ struct MSTRUCT(DisplayName("Conduit"), Tooltip("Joins arrows, so that rules they
 
     void Describe(FGraphNodeDesc& Out) const override;
     void AddValueNames(TArray<FString>& Out) const override;
+    [[nodiscard]] FStringView GetName() const override { return Name; }
     [[nodiscard]] EAnimationLevel GetLevel() const override { return EAnimationLevel::States; }
 };

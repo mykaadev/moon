@@ -1,5 +1,6 @@
 #pragma once
 
+#include "AnimationGraphs/Data/EAnimationLoop.h"
 #include "CoreMinimal.h"
 
 // A value of a graph in a save
@@ -48,6 +49,10 @@ struct MSTRUCT() FAnimatorSavedNode final
     MPROPERTY()
     FString Shows;
 
+    /** The slot that it shows instead, by its place among those of the graph; -1 for none */
+    MPROPERTY()
+    int32 ShowsSlot = -1;
+
     /** The id of the state of a machine, and that of the arrow whose sequence plays before it */
     MPROPERTY()
     FString State;
@@ -66,6 +71,27 @@ struct MSTRUCT() FAnimatorSavedNode final
     FVector2 Way;
 };
 
+// What plays over a slot of a graph, in a save
+struct MSTRUCT() FAnimatorSavedOver final
+{
+    /** The name of the slot */
+    MPROPERTY()
+    FString Slot;
+
+    /** The sequence, where it is, and how it plays */
+    MPROPERTY()
+    FString Sequence;
+
+    MPROPERTY()
+    float Time = 0.0f;
+
+    MPROPERTY()
+    float Speed = 1.0f;
+
+    MPROPERTY()
+    EAnimationLoop Loop = EAnimationLoop::AsTheSequence;
+};
+
 // Where the graph of an Animator is, for the save of a game. FAnimators::Save makes it and FAnimators::Restore goes back to it
 struct MSTRUCT(DisplayName("Animator Save")) FAnimatorSave final
 {
@@ -75,4 +101,12 @@ struct MSTRUCT(DisplayName("Animator Save")) FAnimatorSave final
     /** The nodes that ran */
     MPROPERTY()
     TArray<FAnimatorSavedNode> Nodes;
+
+    /** What code plays over its slots */
+    MPROPERTY()
+    TArray<FAnimatorSavedOver> Overs;
+
+    /** How many random numbers it took */
+    MPROPERTY()
+    int32 Draws = 0;
 };

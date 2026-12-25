@@ -3,6 +3,8 @@
 #include "AnimationSets/Library/FAnimationSets.h"
 #include "AnimationSets/MAnimationSets.h"
 #include "Animators/Library/FSequencePlays.h"
+#include "Conditions/Library/FConditions.h"
+#include "Math/MRandomStream.h"
 
 MAnimationRun::MAnimationRun(FAnimationGraphStateComponent& InState, const FAnimationSet& InSet, MAnimationSets& InSets, const FAnimationNotifyRun& InWhere, int32 InDirection,
     TArray<FNotifyCall>& InCalls, TArray<FAnimatorTold>& InTold)
@@ -23,7 +25,25 @@ void MAnimationRun::Step(float StepSeconds)
 {
     ++State.Step;
     Rules.Values = State.Values;
+    for (const FString& Name : State.Cancelled)
+    {
+        Tell(EAnimatorTold::OverCancelled, Name);
+    }
+    State.Cancelled.SetNum(0);
     State.Shown = Program.Result != IndexNone ? RunNode(Program.Result, StepSeconds) : FAnimationOutput();
+
+    // Then what does not show, as by now all that does ran. That can leave more
+    bUnseen = true;
+    for (int32 Index = 0; Index < Unseen.Num(); ++Index)
+    {
+        const FLeft Left = Unseen[Index];
+        (void)RunNode(Left.Node, Left.Seconds);
+    }
+    for (const int32 Index : Held)
+    {
+        Hold(Index);
+    }
+    bUnseen = false;
 
     // What nothing needed in this step starts anew when something needs it again
     for (int32 Index = 0; Index < State.Memories.Num(); ++Index)
@@ -33,6 +53,13 @@ void MAnimationRun::Step(float StepSeconds)
         {
             Memory.GoTo = IndexNone;
             Stop(Index);
+        }
+    }
+    for (int32 Slot = 0; Slot < State.Overs.Num(); ++Slot)
+    {
+        if (!State.Overs[Slot].Sequence.IsEmpty() && State.Memories[Program.Nodes.Num() + Slot].LastRun != State.Step)
+        {
+            EndOver(Slot, EAnimatorTold::OverCancelled);
         }
     }
 }
@@ -54,10 +81,160 @@ const FNamedValue* MAnimationRun::FindValue(FStringView Name) const
     return Name.IsEmpty() ? nullptr : Rules.FindValue(Name);
 }
 
+const FAnimationProgramInput* MAnimationRun::FindInput(FStringView Pin) const
+{
+    return Program.Nodes[Node].Inputs.FindByPredicate([Pin](const FAnimationProgramInput& Each) { return Each.Pin == Pin; });
+}
+
+float MAnimationRun::GetInputTime(int32 Index) const
+{
+    // A state that begins within a step has less time than what it uses from a level above
+    int32 Level = Node;
+    while (Level != IndexNone && Program.Nodes[Level].Holder != Program.Nodes[Index].Holder)
+    {
+        Level = Program.Nodes[Level].Holder;
+    }
+    return Level == Node || Level == IndexNone ? Seconds : State.Memories[Level].Seconds;
+}
+
+bool MAnimationRun::AreTrue(TArrayView<const TAnyOf<FCondition>> Conditions)
+{
+    const int32 Holder = Program.Nodes[Node].Holder;
+    LookAtState(Holder != IndexNone ? Program.Nodes[Holder].Holder : IndexNone);
+    return FConditions::AreTrue(Conditions, Rules);
+}
+
+float MAnimationRun::TakeRandom()
+{
+    return MRandomStream(MRandomStream(State.Seed + static_cast<uint64>(State.Draws++)).NextUInt64()).Fraction();
+}
+
 FAnimationOutput MAnimationRun::RunInput(FStringView Pin)
 {
-    const FAnimationProgramInput* const Input = Program.Nodes[Node].Inputs.FindByPredicate([Pin](const FAnimationProgramInput& Each) { return Each.Pin == Pin; });
-    return Input != nullptr ? RunNode(Input->Node, Seconds) : FAnimationOutput();
+    const FAnimationProgramInput* const Input = FindInput(Pin);
+    return Input != nullptr ? RunNode(Input->Node, GetInputTime(Input->Node)) : FAnimationOutput();
+}
+
+void MAnimationRun::LeaveInput(FStringView Pin, bool bGoesOn)
+{
+    const FAnimationProgramInput* const Input = FindInput(Pin);
+    if (Input == nullptr)
+    {
+        return;
+    }
+    if (!bGoesOn)
+    {
+        Held.Add(Input->Node);
+        return;
+    }
+    FLeft& Added = Unseen.Emplace();
+    Added.Node = Input->Node;
+    Added.Seconds = GetInputTime(Input->Node);
+}
+
+bool MAnimationRun::EndRound(FStringView Pin)
+{
+    const FAnimationProgramInput* const Input = FindInput(Pin);
+    if (Input == nullptr)
+    {
+        return true;
+    }
+    const FAnimationMemory& Given = State.Memories[Input->Node];
+    if (Given.LastRun == 0 || Given.LastRun == State.Step)
+    {
+        return false;
+    }
+
+    // A state that is left at the end of the round shows nothing more after it
+    const int32 Shown = Given.Output.Play;
+    const TOptional<float> Left = Shown != IndexNone ? GetLeft(Shown) : TOptional<float>(0.0f);
+    if (!Left.IsSet() || *Left > Seconds || (Shown != IndexNone && Shown == Leaving))
+    {
+        return false;
+    }
+    const int32 OldLeaving = Leaving;
+    Leaving = Shown;
+    (void)RunNode(Input->Node, *Left);
+    Leaving = OldLeaving;
+    StopAll(Input->Node);
+    Seconds = FMath::Max(Seconds - *Left, 0.0f);
+    return true;
+}
+
+bool MAnimationRun::RunOver(FAnimationOutput& Out)
+{
+    const int32 Slot = Program.Nodes[Node].Slot;
+    if (Slot == IndexNone || State.Overs[Slot].Sequence.IsEmpty())
+    {
+        return false;
+    }
+
+    // Several nodes can show one slot, which moves on once
+    FAnimationOver& Over = State.Overs[Slot];
+    const int32 Place = Program.Nodes.Num() + Slot;
+    FAnimationMemory& Memory = State.Memories[Place];
+    if (Memory.LastRun != State.Step)
+    {
+        if (Over.bStarts)
+        {
+            Stop(Place);
+            Over.bStarts = false;
+        }
+        Memory.LastRun = State.Step;
+        MovePlay(Place, Over.Sequence, Over.How.Speed, Over.How.Loop, Over.How.Start, Seconds);
+        if (!Memory.bPlays || Memory.Play.bDone)
+        {
+            EndOver(Slot, Memory.bPlays ? EAnimatorTold::OverCompleted : EAnimatorTold::OverCancelled);
+            return false;
+        }
+    }
+    Out.Play = Place;
+    return true;
+}
+
+void MAnimationRun::EndOver(int32 Slot, EAnimatorTold How)
+{
+    Stop(Program.Nodes.Num() + Slot);
+    Tell(How, State.Overs[Slot].Sequence);
+    State.Overs[Slot] = FAnimationOver();
+}
+
+void MAnimationRun::Hold(int32 Index)
+{
+    FAnimationMemory& Memory = State.Memories[Index];
+    if (Memory.LastRun == 0 || Memory.LastRun == State.Step)
+    {
+        return;
+    }
+    Memory.LastRun = State.Step;
+    Memory.bUnseen = true;
+    if (Memory.bPlays)
+    {
+        // A range that lasts ends here, and begins again when the sequence goes on
+        Where.Sequence = Memory.Play.Sequence;
+        FSequencePlays::Close(Memory.Play, FAnimationSets::FindSequence(Set, Memory.Play.Sequence), Where, Calls);
+    }
+    if (Index >= Program.Nodes.Num())
+    {
+        return;
+    }
+    const FAnimationProgramNode& Info = Program.Nodes[Index];
+    for (const FAnimationProgramInput& Input : Info.Inputs)
+    {
+        // What it uses from a level above belongs to that level
+        if (Program.Nodes[Input.Node].Holder == Info.Holder)
+        {
+            Hold(Input.Node);
+        }
+    }
+    for (int32 Inside = Index + 1; Inside < Info.End; ++Inside)
+    {
+        Hold(Inside);
+    }
+    if (Info.Slot != IndexNone)
+    {
+        Hold(Program.Nodes.Num() + Info.Slot);
+    }
 }
 
 FAnimationOutput MAnimationRun::RunNode(int32 Index, float Time)
@@ -75,6 +252,8 @@ FAnimationOutput MAnimationRun::RunNode(int32 Index, float Time)
     Seconds = Time;
     bNew = Memory.LastRun == 0;
     Memory.LastRun = State.Step;
+    Memory.Seconds = Time;
+    Memory.bUnseen = bUnseen;
     Memory.Output = FAnimationOutput();
     FAnimationOutput Out;
     Program.Nodes[Index].Value->Run(*this, Out);
@@ -116,7 +295,10 @@ void MAnimationRun::MovePlay(int32 Index, FStringView Name, float Speed, EAnimat
         {
             Memory.Play.Time = FMath::Min(Start, Memory.Length);
         }
-        Tell(EAnimatorTold::Started, Sequence->Name);
+        if (!bUnseen)
+        {
+            Tell(EAnimatorTold::Started, Sequence->Name);
+        }
     }
 
     // A state that is left at the end does not begin another round, and its time to the end is exact
@@ -128,6 +310,15 @@ void MAnimationRun::MovePlay(int32 Index, FStringView Name, float Speed, EAnimat
     const bool bWasDone = Memory.Play.bDone;
     const FSequencePicture* const Main = FAnimationSets::FindPicture(*Sequence, {}, Direction);
     Where.Sequence = Sequence->Name;
+    if (bUnseen)
+    {
+        // Nobody sees it, so what lasted ends and nothing new happens
+        FSequencePlays::Close(Memory.Play, Sequence, Where, Calls);
+        TArray<FNotifyCall> Unheard;
+        FSequencePlays::Advance(Memory.Play, *Sequence, Memory.Length, Way, Where, nullptr, Unheard);
+        Memory.Play.Open.Clear();
+        return;
+    }
     FSequencePlays::Advance(Memory.Play, *Sequence, Memory.Length, Way, Where, Main != nullptr ? Sets.FindFlipbook(Main->Flipbook) : nullptr, Calls);
     if ((Memory.Play.Rounds != Rounds || Memory.Play.bDone != bWasDone) && !(bLoops && bLeaves))
     {
@@ -147,7 +338,7 @@ void MAnimationRun::Stop(int32 Index)
         Where.Sequence = Memory.Play.Sequence;
         FSequencePlays::Close(Memory.Play, FAnimationSets::FindSequence(Set, Memory.Play.Sequence), Where, Calls);
     }
-    if (Program.Nodes[Index].bMachine && Memory.Choice != IndexNone)
+    if (Index < Program.Nodes.Num() && Program.Nodes[Index].bMachine && Memory.Choice != IndexNone)
     {
         Tell(EAnimatorTold::StateLeft, Program.Nodes[Memory.Choice].Name);
     }
@@ -164,10 +355,33 @@ void MAnimationRun::StopInside(int32 Holder)
     }
 }
 
+void MAnimationRun::StopAll(int32 Index)
+{
+    if (State.Memories[Index].LastRun == 0)
+    {
+        return;
+    }
+    Stop(Index);
+    StopInside(Index);
+    for (const FAnimationProgramInput& Input : Program.Nodes[Index].Inputs)
+    {
+        // What it uses from a level above belongs to that level
+        if (Program.Nodes[Input.Node].Holder == Program.Nodes[Index].Holder)
+        {
+            StopAll(Input.Node);
+        }
+    }
+}
+
 TOptional<float> MAnimationRun::GetLeft(int32 Index) const
 {
     // A sequence that the set does not have is over at once
     const FAnimationMemory& Memory = State.Memories[Index];
+    if (const int32 Slot = Index - Program.Nodes.Num(); Slot >= 0 && State.Overs[Slot].bStarts)
+    {
+        // What was just asked for has not begun
+        return {};
+    }
     if (!Memory.bPlays || Memory.Play.bDone || Memory.Length <= 0.0f)
     {
         return 0.0f;
