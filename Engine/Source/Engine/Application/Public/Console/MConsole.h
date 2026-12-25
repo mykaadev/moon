@@ -24,6 +24,9 @@ public: // Functions
     /** Runs one typed line: a setting, a setting with a value, or a command */
     void Execute(FStringView Line);
 
+    /** Runs a line as Execute does, without a place among the typed ones, and gives what it printed; an error when it printed one */
+    [[nodiscard]] TResult<FCommandResult> Run(FStringView Line);
+
     /** Prints what Result says at the end, when its command goes on after it ran */
     void Follow(const FCommandResult& Result);
 
@@ -73,6 +76,9 @@ public: // Functions
     [[nodiscard]] TArray<const FConsoleCommandDesc*> GetCommands() const;
 
 private:
+    /** Runs Text, which is trimmed and not empty */
+    void RunText(const FString& Text);
+
     /** Adds help, cvars, reset and clear */
     void RegisterOwnCommands();
 

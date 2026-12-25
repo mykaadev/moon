@@ -1,6 +1,7 @@
 #include "Console/MConsole.h"
 
 #include "Commands/Library/FCommandTables.h"
+#include "Math/Library/FMath.h"
 
 static constexpr FLogCategory LogConsole = FLogCategory("Console");
 
@@ -30,14 +31,78 @@ void MConsole::Execute(FStringView Line)
     {
         return;
     }
-    Print(FString::Format("\xE2\x80\xBA {}", Text), EConsoleTone::Input);
     History.Remove(Text);
     History.Insert(Text, 0);
     while (History.Num() > MaxHistory)
     {
         History.RemoveAt(History.Num() - 1);
     }
+    RunText(Text);
+}
 
+TResult<FCommandResult> MConsole::Run(FStringView Line)
+{
+    const FString Text = FString(Line.TrimStartAndEnd());
+    if (Text.IsEmpty())
+    {
+        return MakeError("There is no line to run.");
+    }
+    const uint64 Before = PrintCount;
+    const int32 Others = Followed.Num();
+    RunText(Text);
+
+    // The line itself is printed too, and a line may have removed the output
+    TArray<FString> Said;
+    bool bFailed = false;
+    const int32 Printed = static_cast<int32>(FMath::Min(PrintCount - Before, static_cast<uint64>(Lines.Num())));
+    for (int32 Index = Lines.Num() - Printed; Index < Lines.Num(); ++Index)
+    {
+        if (Lines[Index].Tone != EConsoleTone::Input)
+        {
+            Said.Add(Lines[Index].Text);
+            bFailed = bFailed || Lines[Index].Tone == EConsoleTone::Error;
+        }
+    }
+    if (bFailed)
+    {
+        return MakeError("{}", FString::Join(Said, "\n"));
+    }
+    FCommandResult Result(FString::Join(Said, "\n"));
+    if (Followed.Num() == Others)
+    {
+        return Result;
+    }
+
+    // Who asked follows what goes on, in place of the console
+    TArray<TFunction<TOptional<TResult<FCommandResult>>()>> Mine;
+    while (Followed.Num() > Others)
+    {
+        Mine.Add(MoveTemp(Followed[Others]));
+        Followed.RemoveAt(Others);
+    }
+    Result.Later = [Mine = MoveTemp(Mine), Said = MoveTemp(Said), Next = 0]() mutable -> TOptional<TResult<FCommandResult>>
+    {
+        while (Next < Mine.Num())
+        {
+            const TOptional<TResult<FCommandResult>> Ended = Mine[Next]();
+            if (!Ended.IsSet() || (*Ended).IsError())
+            {
+                return Ended;
+            }
+            ++Next;
+            if (const FString Answer = FCommandTables::GetText(*(*Ended)); !Answer.IsEmpty())
+            {
+                Said.Add(Answer);
+            }
+        }
+        return TResult<FCommandResult>(FCommandResult(FString::Join(Said, "\n")));
+    };
+    return Result;
+}
+
+void MConsole::RunText(const FString& Text)
+{
+    Print(FString::Format("\xE2\x80\xBA {}", Text), EConsoleTone::Input);
     const TArray<FString> Words = Text.Split(" ", true);
 
     // A setting: its name shows it, its name and a value changes it for the session

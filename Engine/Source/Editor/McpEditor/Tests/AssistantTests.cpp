@@ -404,6 +404,17 @@ TEST_CASE("The editor answers over its pipe, one program after the other, and Of
     }
     Host.Update(true);
     CHECK_FALSE(Host.IsWaiting());
+
+    // What a program asked for that gave up before the editor looked is not done
+    {
+        TResult<TUniquePtr<MLocalPipe>> Client = MLocalPipe::Connect(Name);
+        REQUIRE(Client.IsOk());
+        (*Client)->WriteLine("too late");
+        (void)(*Client)->Update();
+    }
+    Host.Update(true);
+    CHECK_FALSE(Host.TakeRequest().IsSet());
+    CHECK_FALSE(Host.IsWaiting());
     MAssistantHost Second(Folder);
     Look(Second);
     CHECK_FALSE(Second.IsOpen());

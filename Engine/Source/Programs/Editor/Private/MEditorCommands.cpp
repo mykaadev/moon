@@ -7,6 +7,7 @@
 #include "CommandBar/MCommandBarTool.h"
 #include "Commands/Library/FAuthoringCommands.h"
 #include "Commands/Library/FCommandTables.h"
+#include "Common/Library/FConsoleLines.h"
 #include "Common/Library/FAssetPlacement.h"
 #include "Common/Library/FEditorState.h"
 #include "Common/Library/FSelectionCommands.h"
@@ -38,6 +39,7 @@ void MEditor::RegisterCommands()
     FAuthoringCommands::RegisterAll(*Commands, AuthoringContext);
     RegisterEditCommands();
     FEditorState::RegisterCommand(*this, *Commands);
+    FConsoleLines::RegisterCommands(*this, *Commands);
     FSelectionCommands::Register(*this, *Commands);
     RegisterPlayCommands();
     RegisterRunCommands();

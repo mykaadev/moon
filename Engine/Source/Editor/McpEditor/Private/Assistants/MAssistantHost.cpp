@@ -63,12 +63,20 @@ TOptional<FString> MAssistantHost::TakeRequest()
         return {};
     }
     TOptional<FString> Request = Pipe->ReadLine();
-    if (Request.IsSet())
+    if (!Request.IsSet())
     {
-        // An empty line tells the other side that its request was taken
-        Pipe->WriteLine("");
-        bWaiting = true;
+        return {};
     }
+
+    // An empty line tells the other side that its request was taken. One that gave up was told that nothing was done, so
+    // nothing is
+    Pipe->WriteLine("");
+    if (!Pipe->Update())
+    {
+        ActiveAt = 0;
+        return {};
+    }
+    bWaiting = true;
     return Request;
 }
 

@@ -25,3 +25,7 @@ play.stop
 entity.rename --entity=Camera --name=Watcher
 edit.undo --title=Rename Entity
 property.get Transform --entity=Camera
+# What the console has beside the editor's commands
+console.find --search=setting
+console.run help
+console.run console.run r.VSync

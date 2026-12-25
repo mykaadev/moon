@@ -71,6 +71,7 @@ Try this in your project:
 | Wait until a value is right | You choose how long, or it gives up and says what the value is |
 | Change values of the running game | They are gone when the game stops. Your scene stays as it is |
 | Pause, and go on step by step | Good for a mistake that is too fast to see |
+| Use the console commands of your game | It finds them with `console.find` and runs them with `console.run`, which says what they printed and whether they failed. See [Settings and Console](../Technical/SettingsAndConsole.md) |
 
 > [!TIP]
 > Keep your hands off the mouse and the keys while it plays. The game gets your input too. Move this window away from the viewport, because it shows in the pictures.

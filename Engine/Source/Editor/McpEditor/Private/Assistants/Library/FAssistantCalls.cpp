@@ -59,7 +59,7 @@ TResult<FString> FAssistantCalls::FindCommands(const MCommands& Commands, const 
     }
     if (Found == 0)
     {
-        return MakeError("No command has '{}'. Search for what a command does, such as create, rename or play, or leave the search out for the groups of commands.", Search);
+        return MakeError("No command has '{}'. Search for what a command does, such as create, rename or play, or leave the search out for the groups of commands. The commands of the project's own console are found with the command console.find.", Search);
     }
     if (Found > MaxFound)
     {
