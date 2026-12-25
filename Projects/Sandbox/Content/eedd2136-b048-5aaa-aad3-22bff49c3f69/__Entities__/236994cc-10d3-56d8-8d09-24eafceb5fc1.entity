@@ -1,0 +1,8 @@
+[Object]
+Id = "236994cc-10d3-56d8-8d09-24eafceb5fc1"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Notes = "Cloths in the wind: a flag, curtains, washing, a tablecloth that falls when you press Play, and a cape. Walk through the curtains: WASD walks and Shift runs."

@@ -1,0 +1,19 @@
+[Object]
+Id = "f49efda7-fe4d-5b89-8439-d8129a074dca"
+Name = "Curtain Right"
+Format = 1
+Folder = "Gate"
+
+[Components.Transform]
+Local.Location = [180.0, 70.0, 248.0]
+Local.Scale = [1.0, 1.36, 2.36]
+
+[Components.StaticMesh]
+Mesh = "4ee8bf4a-f4d4-5f46-8263-de6e68d759d5"
+Tint = "#C98A3BFF"
+
+[Components.Cloth]
+HeldAt = "TopEdge"
+Weight = 0.5
+Damping = 0.25
+WindShare = 0.5

@@ -1,0 +1,17 @@
+[Object]
+Id = "dafea544-8271-521b-9b39-9fe67d55295d"
+Name = "Cape"
+Format = 1
+
+[Components.Transform]
+Local.Scale = [1.0, 0.45, 0.95]
+
+[Components.StaticMesh]
+Mesh = "4ee8bf4a-f4d4-5f46-8263-de6e68d759d5"
+Tint = "#7A2E3BFF"
+
+[Components.Cloth]
+Weight = 0.5
+Stiffness = 0.15
+Damping = 0.3
+Distance = 3.0

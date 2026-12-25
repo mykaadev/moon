@@ -1,0 +1,24 @@
+# The pictures of the guide Engine/Docs/Toolkit/Cloth.md. Run it from the folder of Sandbox:
+# Binaries/Development/SandboxEditor -Offscreen -RunFile=Toolkit/Cloth.commands
+scene.open --scene=Scenes/Cloth/Cloths
+script.wait --seconds=2
+play.start
+script.wait --seconds=3
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Cloth-Scene.png --panel=window --area=8,90,1422,658
+# The hero runs through the curtains
+script.key Shift --down
+script.key W --down
+script.wait --seconds=0.45
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Cloth-Cape.png --panel=window --area=370,190,700,560
+script.wait --seconds=0.35
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Cloth-Curtain.png --panel=window --area=370,190,700,560
+script.key W --up
+script.key Shift --up
+play.stop
+script.wait --seconds=1
+entity.select Flag
+script.wait --seconds=1
+# The cloth is the last group of the values
+script.mouse --panel=Scene.Details --at=330,330 --wheel=-20
+script.wait --seconds=1
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Cloth-Details.png --panel=window

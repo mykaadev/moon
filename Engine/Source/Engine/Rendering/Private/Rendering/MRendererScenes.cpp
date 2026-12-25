@@ -81,8 +81,9 @@ TSharedPtr<const MStaticMesh> MRenderer::FindPosedMesh(
 {
     // A pose of the same mesh as it was before it was read again does not fit it
     const FMeshPose* const Pose = Instance.Pose.Get();
-    if (Pose == nullptr || Mesh->BoneCount == 0 || Pose->Bones.Num() != Mesh->BoneCount
-        || Pose->Mesh->Vertices.Num() != Mesh->CornerCount)
+    const bool bFits = Pose != nullptr
+        && (Pose->Corners.IsEmpty() ? Mesh->BoneCount != 0 && Pose->Bones.Num() == Mesh->BoneCount : Pose->Corners.Num() == Mesh->CornerCount);
+    if (!bFits || Pose->Mesh->Vertices.Num() != Mesh->CornerCount)
     {
         return nullptr;
     }
@@ -96,7 +97,7 @@ TSharedPtr<const MStaticMesh> MRenderer::FindPosedMesh(
         if (!bToldNoRoomForPose)
         {
             bToldNoRoomForPose = true;
-            FLog::Warning(LogRenderer, "Some characters are drawn at rest, as there is no room for their corners: {}", Filled.GetError().Message);
+            FLog::Warning(LogRenderer, "Some characters and cloths are drawn at rest, as there is no room for their corners: {}", Filled.GetError().Message);
         }
         return nullptr;
     }

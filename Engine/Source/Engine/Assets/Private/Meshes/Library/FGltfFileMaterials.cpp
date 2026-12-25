@@ -80,6 +80,7 @@ FMeshMaterial FGltfReader::ReadMaterial(FGltfImport& Import, const cgltf_materia
                                                        "number from 0 on, or a WindHeldAt that is not Ground or Top, so the "
                                                        "wind does not move it.", Name));
     }
+    Material.bClothHeld = Source.extras.data != nullptr && GetTopText(Source.extras.data, "ClothHeld").ToBool().Get(false);
     WarnIgnoredFeatures(Import, Source);
     return Material;
 }

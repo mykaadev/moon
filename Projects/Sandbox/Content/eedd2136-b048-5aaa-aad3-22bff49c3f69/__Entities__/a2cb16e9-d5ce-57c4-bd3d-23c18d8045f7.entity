@@ -1,0 +1,17 @@
+[Object]
+Id = "a2cb16e9-d5ce-57c4-bd3d-23c18d8045f7"
+Name = "Table Leg 3"
+Format = 1
+Folder = "Table"
+
+[Components.Transform]
+Local.Location = [-62.0, -288.0, 0.0]
+Local.Scale = [0.08, 0.08, 0.72]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#6B4A2CFF"
+
+[Components.Collider3D]
+Shape = "Box"
+Offset = [0.0, 0.0, 50.0]

@@ -1,0 +1,17 @@
+[Object]
+Id = "61a4aaf1-ea84-55e8-8b2b-9733e159d4cd"
+Name = "Washing 1"
+Format = 1
+Folder = "Washing"
+
+[Components.Transform]
+Local.Location = [330.0, 292.0, 202.0]
+Local.Scale = [1.0, 0.8, 1.15]
+
+[Components.StaticMesh]
+Mesh = "4ee8bf4a-f4d4-5f46-8263-de6e68d759d5"
+Tint = "#F1EFE8FF"
+
+[Components.Cloth]
+HeldAt = "TopCorners"
+Weight = 0.35

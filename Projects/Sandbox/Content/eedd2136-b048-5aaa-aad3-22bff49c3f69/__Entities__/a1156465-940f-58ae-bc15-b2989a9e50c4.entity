@@ -1,0 +1,17 @@
+[Object]
+Id = "a1156465-940f-58ae-bc15-b2989a9e50c4"
+Name = "Post Right"
+Format = 1
+Folder = "Washing"
+
+[Components.Transform]
+Local.Location = [330.0, 560.0, 0.0]
+Local.Scale = [0.09, 0.09, 2.1]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#6B4A2CFF"
+
+[Components.Collider3D]
+Shape = "Box"
+Offset = [0.0, 0.0, 50.0]

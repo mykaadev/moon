@@ -1,0 +1,17 @@
+[Object]
+Id = "edfd6471-bb2b-57ae-ba2f-e0650766d681"
+Name = "Table Top"
+Format = 1
+Folder = "Table"
+
+[Components.Transform]
+Local.Location = [-20.0, -330.0, 72.0]
+Local.Scale = [1.1, 1.1, 0.06]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#6B4A2CFF"
+
+[Components.Collider3D]
+Shape = "Box"
+Offset = [0.0, 0.0, 50.0]

@@ -72,7 +72,7 @@ The compiler is its own program, so the game goes on while it works. If you save
 
 ## All pipelines or none
 
-<!-- stop {"id": "shaders-swap", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanScenePipelines.cpp", "from": "TArray<VkPipeline> Created;", "to": null, "mark": ["FVulkanPipelines::Create(", "return Result;", "vkDeviceWaitIdle(", "*Matching[Made] = Created[Made];"], "checked": "343f366a6132"} -->
+<!-- stop {"id": "shaders-swap", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanScenePipelines.cpp", "from": "const TResult<TArray<VkPipeline>> Created = CreateEach(MatchingDescs);", "to": null, "mark": ["CreateEach(MatchingDescs)", "ENGINE_RETURN_IF_ERROR(Created)", "vkDeviceWaitIdle(", "*Matching[Made] = Created.GetValue()[Made];"], "checked": "c8350e5615cc"} -->
 
 One shader file can serve many pipelines. The new ones are all made first, and only when each of them works do they take the place of the old ones. So the picture is never half old and half new. The GPU must finish its work before the old pipelines go. This wait is acceptable here, because it happens only when a file changes.
 

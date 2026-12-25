@@ -358,12 +358,13 @@ The subsystem finds the audio, the asset loader, the jobs and the other systems 
 | `Terrain` | Ground that you sculpt with brushes or shape from code | `World`, `Physics3D`, `MeshPartition`, `ProceduralContent` |
 | `Water` | Lakes, rivers, oceans and waterfalls | `World`, `MeshPartition` |
 | `Atmosphere` | The sky and the light it gives, fog and wind | `World`, `Rendering` |
+| `Cloth` | Flags, curtains and capes | `World`, `Rendering`, `Atmosphere`, `Physics3D` |
 | `Gameplay` | Ready-made parts for 3D games, such as the character | `World`, `Input`, `Physics3D` |
 | `ProceduralContent` | Noise, grids, scatter, tubes, placement and assembly for content that code makes from a seed | `World`, `Assets` |
 | `Blockout` | Simple shapes to build a first level with, and meshes that you draw in Blockout mode | `World`, `MeshPartition`, `Physics3D` |
 | `Rendering` | Draws the world | `World`, `UI`, `Platform` |
 | `GameUI` | The menus and the HUD of a game | `Input`, `Localization`, `Rendering`, `UI`, `Application` |
-| `Application` | The main loop and `MGame` | All modules above but `MeshPartition`, `Terrain`, `Water`, `Atmosphere`, `Gameplay`, `ProceduralContent`, `Blockout`, `Conditions`, `Animation`, `Localization` and `GameUI` |
+| `Application` | The main loop and `MGame` | All modules above but `MeshPartition`, `Terrain`, `Water`, `Atmosphere`, `Cloth`, `Gameplay`, `ProceduralContent`, `Blockout`, `Conditions`, `Animation`, `Localization` and `GameUI` |
 | `Authoring` | Changes scenes, imports assets, undo, finds the texts of a project | `Localization`, `World`, `Physics3D`, `MeshPartition` |
 | `Projects` | Reads and makes project files | `Assets` |
 | `ProjectBuild` | Builds a project from the editor or the Launcher | `Platform`, `Projects` |
@@ -376,7 +377,7 @@ The subsystem finds the audio, the asset loader, the jobs and the other systems 
 | `SplineEditor` | Draws splines in the viewport, in the editor only | `EditorFramework` |
 | `BlockoutEditor` | Blockout mode, in the editor only | `EditorFramework`, `Blockout` |
 
-A game module usually uses `Application`. It also names each feature module it uses: `Physics2D`, `Physics3D`, `MeshPartition`, `Terrain`, `Water`, `Atmosphere`, `Gameplay`, `ProceduralContent`, `Blockout`, `Conditions`, `Animation`, `Localization` or `GameUI`. A program registers only the modules it links, so a game without `Terrain` has no terrain components, settings or debug categories. The editor links more modules for its own tools, such as the physics, the terrain, the water and the blockout.
+A game module usually uses `Application`. It also names each feature module it uses: `Physics2D`, `Physics3D`, `MeshPartition`, `Terrain`, `Water`, `Atmosphere`, `Cloth`, `Gameplay`, `ProceduralContent`, `Blockout`, `Conditions`, `Animation`, `Localization` or `GameUI`. A program registers only the modules it links, so a game without `Terrain` has no terrain components, settings or debug categories. The editor links more modules for its own tools, such as the physics, the terrain, the water and the blockout.
 
 ## Editor modules
 

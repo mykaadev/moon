@@ -1,0 +1,62 @@
+# Cloth
+
+A **Cloth** component lets the Static Mesh of its entity hang and blow like cloth. To set it up in the editor, see the [picture guide](../Toolkit/Cloth.md).
+
+## Add a cloth in code
+
+```cpp
+#include "Cloth/Components/FClothComponent.h"
+
+Banner.AddComponent<FClothComponent>().HeldAt = EClothHold::TopCorners;
+```
+
+`Banner` needs a transform and a Static Mesh. If your game has C++ code from before, add `"Cloth"` to the `Dependencies` of your game module. See [Modules](Modules.md).
+
+Move the entity, and the cloth follows what holds it. A teleport takes all of it along as it hangs. You can change every value while the game runs.
+
+## Reference
+
+| Property | Default | Effect |
+|---|---|---|
+| `HeldAt` | `TopEdge` | What stays with the entity: `TopEdge`, `TopCorners`, `SideEdge`, `SideCorners`, `Nothing` or `Model` |
+| `Weight` | 0.3 | Kilograms for each square meter. The wind moves light cloth more |
+| `Stiffness` | 0.1 | How much it resists folds, from 0 to 1 |
+| `Damping` | 0.1 | How fast it comes to rest, from 0 to 1 |
+| `WindShare` | 1 | How much of the [wind](Wind.md) it feels |
+| `bCollides` | true | Stays outside of the spheres, capsules and boxes with a Collider 3D |
+| `Distance` | 2 cm | How far it stays from them |
+| `RestsBeyond` | 6000 cm | From this far away it keeps its shape |
+
+Top is along Z of the mesh. The side is the left one as you look at its front, at its highest Y. With `Model`, a cloth is held where a material of the model has the custom property `ClothHeld`.
+
+## How it works
+
+1. **Points.** Corners of the mesh at the same place become one point. Threads run along the edges of the triangles, and across from one triangle to the next.
+2. **Steps.** In each fixed step, the engine solves the cloth in eight short parts. Gravity and air push the points. Then the threads pull them back to their length. Many short parts keep cloth from stretching like rubber.
+3. **Colliders.** The engine asks the [physics](Physics3D.md) once per step what is near, and pushes the points out of it.
+4. **Picture.** The corners go to the graphics card in each frame, between the last two steps. So cloth moves smoothly at any frame rate, and casts the shadow of its folds.
+
+## Cost
+
+The cost grows with the number of points. Each cloth is one piece of work, so several of them share the processor's cores. The zones `Cloth.Move` and `Cloth.Show` tell the time. See [Profiling](Profiling.md).
+
+- A mesh has 8192 points at the most. The meshes `Sheet` and `SideSheet` have 625.
+- A cloth beyond `RestsBeyond`, or on an entity that is off, does not move and costs almost nothing.
+
+## Limits
+
+- Cloth does not meet itself or other cloth, so deep folds can pass through each other.
+- It does not push bodies. A heavy ball does not hang in it.
+- Meshes and height fields as colliders do not stop it.
+- A mesh that bones move cannot also be cloth. Use a mesh of its own for a cape.
+
+## Source
+
+| Type | Responsibility |
+|---|---|
+| `FClothComponent` | The properties |
+| `MCloths` | Finds the cloths of a world, moves them and shows them |
+| `FClothShapes` | Makes points and threads from a mesh, and the corners of the mesh from the points |
+| `FClothSteps` | Moves the points |
+
+The code is in `Engine/Source/Engine/Cloth`.

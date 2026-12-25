@@ -1,0 +1,13 @@
+[Object]
+Id = "d255da09-bb32-50c5-bff4-2d0e9fd2d6c5"
+Name = "Line"
+Format = 1
+Folder = "Washing"
+
+[Components.Transform]
+Local.Location = [330.0, 395.0, 202.0]
+Local.Scale = [0.015, 3.3, 0.015]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#E8E4D8FF"

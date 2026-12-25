@@ -271,7 +271,7 @@ TEST_CASE("A model cooks to the same bytes as before, so a change to reading mod
     static constexpr uint8 Pebble[] = {
 #embed "Data/Pebble.glb"
     };
-    static constexpr uint64 Golden = 0x1B27DD3AB40B70C6ull;
+    static constexpr uint64 Golden = 0xB774D16DCFE7C0D5ull;
     const MTemporaryDirectory Directory;
     const FString Path = FPath::Combine(Directory.GetPath(), "Pebble.glb");
     REQUIRE(FFileSystem::WriteBinaryFile(Path, Pebble).IsOk());

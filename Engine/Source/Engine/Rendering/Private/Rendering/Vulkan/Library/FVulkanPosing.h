@@ -17,7 +17,7 @@ public: // Functions
         FVulkanGpuScene& Gpu, uint64 Frame);
 
 private: // Functions
-    /** Puts the bones of each of Posed in Gpu's buffer for Frame; returns where each one's start, in bones */
+    /** Puts the bones, or the corners, of each of Posed in Gpu's buffer for Frame; returns where each one's start, in numbers */
     [[nodiscard]] static TArray<int32> WriteBones(class MVulkanDevice& Device,
         TArrayView<const MInstanceScene::FPosedMesh> Posed, FVulkanGpuScene& Gpu, uint64 Frame);
 
@@ -30,4 +30,7 @@ private: // Variables
 
     /** How many numbers a bone has: three rows of four */
     static constexpr int32 NumbersPerBone = 12;
+
+    /** How many numbers a corner has that no bone moves: a position, a normal and a tangent */
+    static constexpr int32 NumbersPerCorner = 9;
 };

@@ -38,6 +38,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 | [Animation Sets](Toolkit/AnimationSets.md) | give a 2D character its animations by name, with directions, sounds and the boxes of its hits |
 | [Animation Graphs](Toolkit/AnimationGraphs.md) | decide what a character plays with states and the arrows between them |
 | [Characters in Parts](Toolkit/CharactersInParts.md) | swap the weapon or the clothes of a 2D character, and let its arms attack while its legs walk |
+| [Cloth](Toolkit/Cloth.md) | hang up flags and curtains, and give a character a cape |
 | [Commands](Toolkit/Commands.md) | find and run everything by its name, and get lists of entities, assets and problems |
 | [Flipbook Editor](Toolkit/FlipbookEditor.md) | make a 2D animation from the pieces of a picture |
 | [Graph Editor](Toolkit/GraphEditor.md) | link nodes in assets such as skill trees, and keep big graphs easy to read |
@@ -103,6 +104,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 | --- | --- |
 | [2D Physics](Technical/Physics2D.md) | movement and collision in a flat game |
 | [3D Physics](Technical/Physics3D.md) | movement, collision, raycasts and wheels in a 3D game |
+| [Cloth](Technical/Cloth.md) | flags, curtains and capes |
 | [Gameplay Parts](Technical/Gameplay.md) | a ready-made character, camera, lift and more for a 3D game |
 
 ### Tools

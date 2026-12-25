@@ -1,0 +1,17 @@
+[Object]
+Id = "ec2762cb-e201-525c-b68e-635002fb0288"
+Name = "Gate Left"
+Format = 1
+Folder = "Gate"
+
+[Components.Transform]
+Local.Location = [180.0, -150.0, 0.0]
+Local.Scale = [0.16, 0.16, 2.5]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#6B4A2CFF"
+
+[Components.Collider3D]
+Shape = "Box"
+Offset = [0.0, 0.0, 50.0]

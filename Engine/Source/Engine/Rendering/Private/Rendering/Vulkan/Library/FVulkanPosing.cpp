@@ -8,6 +8,8 @@
 #include "Rendering/Vulkan/MVulkanScenePipelines.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
 
+#include <cstring>
+
 void FVulkanPosing::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, MVulkanDevice& Device,
     const MVulkanAssetStore& Meshes, const MVulkanScenePipelines& Pipelines, const MInstanceScene& Instances,
     FVulkanGpuScene& Gpu, uint64 Frame)
@@ -20,7 +22,7 @@ void FVulkanPosing::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, MVul
     ENGINE_TRACE_SCOPE("Render.Posing");
     ENGINE_TRACE_COUNTER("Render.PosedMeshes", Posed.Num());
     const MGpuZone Zone(Frames, Commands, "GPU.Posing");
-    const TArray<int32> FirstBones = WriteBones(Device, Posed, Gpu, Frame);
+    const TArray<int32> Firsts = WriteBones(Device, Posed, Gpu, Frame);
 
     // Each mesh writes only its own corners, so none waits for another. The barriers are of all memory, so they hold for the
     // last positions as well
@@ -36,7 +38,8 @@ void FVulkanPosing::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, MVul
         Constants.Weights = Mesh.Rest->Weights;
         Constants.RestPositions = From.Positions->Address + Mesh.Rest->FirstVertex * sizeof(FVector);
         Constants.RestAttributes = From.Attributes->Address + Mesh.Rest->FirstVertex * sizeof(FMeshAttributes);
-        Constants.Bones = Bones + static_cast<VkDeviceSize>(FirstBones[Index]) * NumbersPerBone * sizeof(float);
+        const VkDeviceAddress Given = Bones + static_cast<VkDeviceSize>(Firsts[Index]) * sizeof(float);
+        (Mesh.Pose->Corners.IsEmpty() ? Constants.Bones : Constants.Given) = Given;
         Constants.Positions = To.Positions->Address + Mesh.Range->FirstVertex * sizeof(FVector);
         Constants.Attributes = To.Attributes->Address + Mesh.Range->FirstVertex * sizeof(FMeshAttributes);
         Constants.LastPositions = Mesh.Range->LastPositions;
@@ -57,14 +60,21 @@ TArray<int32> FVulkanPosing::WriteBones(
     for (const MInstanceScene::FPosedMesh& Mesh : Posed)
     {
         First.Add(Count);
-        Count += Mesh.Pose->Bones.Num();
+        // Rows of four numbers start at whole ones, so corners fill up to that
+        Count += Mesh.Pose->Corners.IsEmpty() ? Mesh.Pose->Bones.Num() * NumbersPerBone : (Mesh.Pose->Corners.Num() * NumbersPerCorner + 3) / 4 * 4;
     }
     TUniquePtr<FVulkanBuffer>& Buffer = Gpu.Bones[Frame % FramesInFlight];
-    Device.ReserveBuffer(Buffer, static_cast<uint64>(Count) * NumbersPerBone * sizeof(float),
+    Device.ReserveBuffer(Buffer, static_cast<uint64>(Count) * sizeof(float),
         VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Bones");
-    float* Written = static_cast<float*>(Buffer->Mapped);
-    for (const MInstanceScene::FPosedMesh& Mesh : Posed)
+    for (int32 Index = 0; Index < Posed.Num(); ++Index)
     {
+        const MInstanceScene::FPosedMesh& Mesh = Posed[Index];
+        float* Written = static_cast<float*>(Buffer->Mapped) + First[Index];
+        if (const TArray<FPosedCorner>& Corners = Mesh.Pose->Corners; !Corners.IsEmpty())
+        {
+            std::memcpy(Written, Corners.GetData(), static_cast<std::size_t>(Corners.Num()) * sizeof(FPosedCorner));
+            continue;
+        }
         for (const FMatrix44& Bone : Mesh.Pose->Bones)
         {
             for (int32 Number = 0; Number < NumbersPerBone; ++Number)

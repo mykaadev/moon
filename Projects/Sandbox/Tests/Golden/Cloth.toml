@@ -1,0 +1,8 @@
+# The yard of cloths after three seconds: a flag and washing in the wind, two curtains, a tablecloth that fell, and a cape
+[Golden]
+Scene = "eedd2136-b048-5aaa-aad3-22bff49c3f69"
+Frames = 180
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

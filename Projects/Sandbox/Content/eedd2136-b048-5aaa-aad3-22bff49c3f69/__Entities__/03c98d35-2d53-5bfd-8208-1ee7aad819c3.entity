@@ -1,0 +1,12 @@
+[Object]
+Id = "03c98d35-2d53-5bfd-8208-1ee7aad819c3"
+Name = "Sun"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+Local.Rotation = [-0.234570, 0.292380, 0.578873, 0.721526]
+
+[Components.DirectionalLight]
+
+[Components.Sky]

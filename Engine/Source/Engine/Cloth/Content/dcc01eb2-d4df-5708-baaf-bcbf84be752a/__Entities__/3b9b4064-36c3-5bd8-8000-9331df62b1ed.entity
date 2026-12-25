@@ -1,0 +1,15 @@
+[Object]
+Id = "3b9b4064-36c3-5bd8-8000-9331df62b1ed"
+Name = "Curtain"
+Format = 1
+
+[Components.Transform]
+Local.Scale = [1.0, 1.4, 2.2]
+
+[Components.StaticMesh]
+Mesh = "4ee8bf4a-f4d4-5f46-8263-de6e68d759d5"
+Tint = "#B9A27CFF"
+
+[Components.Cloth]
+Weight = 0.6
+Damping = 0.25

@@ -1,0 +1,19 @@
+[Object]
+Id = "21d12fce-2f84-59f6-889e-15a9550f8802"
+Name = "Flag"
+Format = 1
+Folder = "Flag"
+
+[Components.Transform]
+Local.Location = [330.0, -324.0, 450.0]
+Local.Rotation = [0.0, 0.0, 1.000000, 0.000000]
+Local.Scale = [1.0, 2.1, 1.35]
+
+[Components.StaticMesh]
+Mesh = "e16b1315-2824-5365-b276-be11de47d7ee"
+Tint = "#D8453AFF"
+
+[Components.Cloth]
+HeldAt = "SideEdge"
+Weight = 0.15
+Stiffness = 0.05

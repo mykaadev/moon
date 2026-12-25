@@ -1,0 +1,16 @@
+[Object]
+Id = "de3d3014-e430-510e-a2dc-3fee02d40f95"
+Name = "Bowl"
+Format = 1
+Folder = "Table"
+
+[Components.Transform]
+Local.Location = [-20.0, -330.0, 78.0]
+Local.Scale = [0.3, 0.3, 0.3]
+
+[Components.StaticMesh]
+Mesh = "4dc73459-90e0-4f82-8eba-4b5208d1ad08"
+Tint = "#4F7F8CFF"
+
+[Components.Collider3D]
+Shape = "Sphere"

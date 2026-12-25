@@ -29,6 +29,9 @@ struct FPosingConstants
 
     // 1 when the corners were nowhere before
     uint New;
+
+    // Where the corners are when no bones move them: a position, a normal and a tangent for each. Null for bones
+    float* Given;
 };
 
 [[vk::push_constant]]
@@ -59,6 +62,21 @@ float3 ToUnit(float3 Value)
     return Squared > 1e-20 ? Value / sqrt(Squared) : Value;
 }
 
+// Puts a corner where it is now, and keeps where it was in the frame before
+void PlaceCorner(uint Corner, float3 Position, float3 Normal, float3 Tangent)
+{
+    const uint Place = Corner * 3;
+    WriteThree(Constants.LastPositions, Place, Constants.New != 0 ? Position : ReadThree(Constants.Positions, Place));
+    WriteThree(Constants.Positions, Place, Position);
+    const uint First = Corner * AttributeSize;
+    WriteThree(Constants.Attributes, First, Normal);
+    WriteThree(Constants.Attributes, First + 3, Tangent);
+    for (uint Same = 6; Same < AttributeSize; ++Same)
+    {
+        Constants.Attributes[First + Same] = Constants.RestAttributes[First + Same];
+    }
+}
+
 [shader("compute")]
 [numthreads(64, 1, 1)]
 void PoseMain(uint3 Thread : SV_DispatchThreadID)
@@ -66,6 +84,13 @@ void PoseMain(uint3 Thread : SV_DispatchThreadID)
     const uint Corner = Thread.x;
     if (Corner >= Constants.CornerCount)
     {
+        return;
+    }
+
+    if (Constants.Given != nullptr)
+    {
+        const uint From = Corner * 9;
+        PlaceCorner(Corner, ReadThree(Constants.Given, From), ReadThree(Constants.Given, From + 3), ReadThree(Constants.Given, From + 6));
         return;
     }
 
@@ -96,8 +121,6 @@ void PoseMain(uint3 Thread : SV_DispatchThreadID)
     const uint Place = Corner * 3;
     const float4 Rest = float4(ReadThree(Constants.RestPositions, Place), 1.0);
     const float3 Position = float3(dot(Rows[0], Rest), dot(Rows[1], Rest), dot(Rows[2], Rest));
-    WriteThree(Constants.LastPositions, Place, Constants.New != 0 ? Position : ReadThree(Constants.Positions, Place));
-    WriteThree(Constants.Positions, Place, Position);
 
     // A normal stays square to its surface under an uneven scale too; a tangent lies along it
     const uint First = Corner * AttributeSize;
@@ -105,11 +128,6 @@ void PoseMain(uint3 Thread : SV_DispatchThreadID)
     const float3 Tangent = ReadThree(Constants.RestAttributes, First + 3);
     const float3 Turned = float3(dot(cross(Rows[1].xyz, Rows[2].xyz), Normal), dot(cross(Rows[2].xyz, Rows[0].xyz), Normal),
                                  dot(cross(Rows[0].xyz, Rows[1].xyz), Normal));
-    WriteThree(Constants.Attributes, First, ToUnit(Turned));
-    WriteThree(Constants.Attributes, First + 3,
-               ToUnit(float3(dot(Rows[0].xyz, Tangent), dot(Rows[1].xyz, Tangent), dot(Rows[2].xyz, Tangent))));
-    for (uint Same = 6; Same < AttributeSize; ++Same)
-    {
-        Constants.Attributes[First + Same] = Constants.RestAttributes[First + Same];
-    }
+    PlaceCorner(Corner, Position, ToUnit(Turned),
+                ToUnit(float3(dot(Rows[0].xyz, Tangent), dot(Rows[1].xyz, Tangent), dot(Rows[2].xyz, Tangent))));
 }

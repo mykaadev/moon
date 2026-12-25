@@ -1,0 +1,13 @@
+[Object]
+Id = "07ff004a-028d-5053-b622-f07740aca995"
+Name = "Gate Top"
+Format = 1
+Folder = "Gate"
+
+[Components.Transform]
+Local.Location = [180.0, 0.0, 250.0]
+Local.Scale = [0.16, 3.3, 0.14]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#6B4A2CFF"

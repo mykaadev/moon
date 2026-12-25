@@ -133,6 +133,9 @@ struct FMeshMaterial final
     /** How the wind moves it */
     FWindSway Wind;
 
+    /** True when cloth stays with its entity where this material is */
+    bool bClothHeld = false;
+
     /** True when both sides are drawn */
     bool bDoubleSided = true;
 

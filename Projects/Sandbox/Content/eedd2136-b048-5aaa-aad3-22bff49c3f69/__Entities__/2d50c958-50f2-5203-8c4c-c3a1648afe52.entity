@@ -1,0 +1,23 @@
+[Object]
+Id = "2d50c958-50f2-5203-8c4c-c3a1648afe52"
+Name = "Cape"
+Format = 1
+Parent = "c958389b-728c-5e24-8119-4378fa4256e3"
+
+[Components.Transform]
+Local.Location = [-3.0, 0.0, 8.0]
+Local.Scale = [1.0, 0.44, 0.62]
+
+[Components.StaticMesh]
+Mesh = "4ee8bf4a-f4d4-5f46-8263-de6e68d759d5"
+Tint = "#7A2E3BFF"
+
+[Components.BoneAttachment]
+Bone = "Back"
+
+[Components.Cloth]
+HeldAt = "TopEdge"
+Weight = 0.5
+Stiffness = 0.15
+Damping = 0.3
+Distance = 2.0

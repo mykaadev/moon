@@ -507,6 +507,9 @@ struct FPosingConstants final
 
     /** 1 when they were nowhere before */
     uint32 New = 0;
+
+    /** Where the corners are when no bones move them, as FPosedCorner each; zero for bones */
+    VkDeviceAddress Given = 0;
 };
 
 // Where one batch's triangles are in GPU memory, for the shaders that find a triangle by its number

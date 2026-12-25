@@ -67,7 +67,7 @@ To save time, turn off `bCastShadows` for small grass.
 ## Limits
 
 - The wind does not move colliders. A tree that leans still collides where it stands upright.
-- Wind bends a mesh as one piece. Cloth that folds needs a simulation.
+- Wind bends a mesh as one piece. For flags and curtains that fold, use [Cloth](Cloth.md).
 - Meshes do not shield each other from the wind.
 
 ## Source

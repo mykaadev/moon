@@ -1,0 +1,21 @@
+[Object]
+Id = "3f9e6cc2-10aa-5b3b-85fe-56e60e066303"
+Name = "Tablecloth"
+Format = 1
+Folder = "Table"
+
+[Components.Transform]
+Local.Location = [-105.0, -330.0, 96.0]
+Local.Rotation = [0.0, -0.707107, 0.0, 0.707107]
+Local.Scale = [1.0, 1.7, 1.7]
+
+[Components.StaticMesh]
+Mesh = "4ee8bf4a-f4d4-5f46-8263-de6e68d759d5"
+Tint = "#E9E3D3FF"
+
+[Components.Cloth]
+HeldAt = "Nothing"
+Weight = 0.35
+Damping = 0.3
+WindShare = 0.1
+Distance = 4.0

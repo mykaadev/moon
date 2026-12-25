@@ -1,0 +1,20 @@
+# The prefab Flag hangs in a new scene, its values change by command, and it moves while the game plays and lies still after
+scene.new
+prefab.place --prefab=Cloth/Prefabs/Flag
+script.wait --frames=6
+script.expect --entity=Flag --path=Cloth.HeldAt --value="SideEdge"
+property.set --entity=Flag --path=Cloth.Weight --value=0.4
+script.expect --entity=Flag --path=Cloth.Weight --value=0.4
+edit.undo
+script.wait --frames=4
+property.set --entity=Flag --path=Cloth.HeldAt --value=TopCorners
+script.expect --entity=Flag --path=Cloth.HeldAt --value="TopCorners"
+play.start
+script.wait --seconds=2
+capture.screenshot --file=ClothHangs/Playing.png --panel=window
+script.wait --frames=4
+play.stop
+script.wait --frames=6
+capture.screenshot --file=ClothHangs/Stopped.png --panel=window
+script.wait --frames=4
+script.expect --entity=Flag --path=Cloth.HeldAt --value="TopCorners"
