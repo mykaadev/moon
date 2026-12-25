@@ -67,4 +67,14 @@ if (FConditions::AreTrue(Needs, Run))
 }
 ```
 
+When you ask in each step, keep an `MKnownEntities` beside the list and give it in `Run.Known`. Names are then looked up once, which matters in big scenes:
+
+```cpp
+#include "Conditions/MKnownEntities.h"
+
+MKnownEntities Known; // a member of your behavior
+
+Run.Known = &Known;
+```
+
 An empty list is true. `FConditions::Explain(Needs, Run)` says which conditions are not true and what they see, such as `Speed > 5 (2.5 now)`.

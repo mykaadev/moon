@@ -4,6 +4,14 @@
 #include "Reflection/Library/FReflection.h"
 #include "Style/FUIIcon.h"
 
+// When a node shows one of its pins or fields. One that a link uses always shows
+enum class EGraphShow : uint8
+{
+    Always,
+    WhenSet,  // While its value is not the one that it starts with
+    WhenOpen, // Only in a node that a person opened with a double click
+};
+
 // A place on a node where links start or end
 struct FGraphPin final
 {
@@ -31,8 +39,23 @@ struct FGraphPin final
     /** Its color and that of the links that start at it; not set for the color of its type */
     TOptional<EUIHue> Hue;
 
+    /** When it shows. A node is quick to read when it only shows what matters most, as the details have everything */
+    EGraphShow Show = EGraphShow::Always;
+
+    /** The name of a property whose field stands in place of the label, such as how a number compares */
+    FString Before;
+
     /** The property with the value of an input while no link ends at it, or null. The tools set it, by the name of the input */
     const struct FPropertyInfo* Property = nullptr;
+
+    /** The property that Before names, or null. The tools set it */
+    const struct FPropertyInfo* BeforeProperty = nullptr;
+
+    /** What its field shows while it is empty: the name of its property. The tools set it */
+    FString Hint;
+
+    /** The value of a text, which makes the node as wide as it needs. The tools set it */
+    FString Text;
 };
 
 // What a node shows, and its pins
@@ -53,7 +76,12 @@ public: // Functions
     FGraphPin& AddOutput(FStringView Name, FName Type = FName(), bool bMany = true) { return AddPin(Name, Type, false, bMany); }
 
     /** Adds the field of the property Name, without a pin: for a value that no link gives, such as how two numbers compare */
-    void AddField(FStringView Name) { AddPin(Name, FName(), true, false).bLinks = false; }
+    FGraphPin& AddField(FStringView Name)
+    {
+        FGraphPin& Pin = AddPin(Name, FName(), true, false);
+        Pin.bLinks = false;
+        return Pin;
+    }
 
     /** True when links start or end at it; false for a node that arrows join at its border */
     [[nodiscard]] bool HasPins() const
@@ -76,6 +104,9 @@ public: // Functions
 public: // Variables
     /** The text on it */
     FString Title;
+
+    /** Whom or what it is about, fainter behind the title, such as the name of an entity; empty for none */
+    FString Subject;
 
     /** A line or more about its values, below the title; empty for none */
     FString Summary;

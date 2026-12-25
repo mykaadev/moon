@@ -25,6 +25,9 @@ static constexpr float ArrowSpace = 16.0f;
 /** Half the width and the height of an arrow from a box to itself */
 static constexpr FVector2 LoopSize = FVector2(22.0f, 44.0f);
 
+/** The least zoom that a graph opens with, at which its text is easy to read */
+static constexpr float LeastFirstZoom = 0.7f;
+
 /** The zooms, few so that few sizes of text are needed */
 static constexpr float ZoomSteps[] = {0.1f, 0.15f, 0.2f, 0.27f, 0.35f, 0.42f, 0.5f, 0.6f, 0.7f, 0.85f, 1.0f, 1.25f, 1.5f, 2.0f};
 
@@ -279,8 +282,17 @@ TArray<FVector2> FGraphPictures::GetStops(const FGraphPicture& Picture, const FG
     Stops.Append(Link.Bends);
     if (GoesBack(Picture, Link))
     {
-        // Below both boxes
-        const float Low = FMath::Max(From.Place.Y + From.Size.Y * 0.5f, To.Place.Y + To.Size.Y * 0.5f) + BackGap;
+        // Below both boxes, and below those between them that are in its way
+        float Low = FMath::Max(From.Place.Y + From.Size.Y * 0.5f, To.Place.Y + To.Size.Y * 0.5f) + BackGap;
+        const auto IsInWay = [&Low, &Start, &End](const FGraphNodeView& Node)
+        {
+            const FVector2 Half = Node.Size * 0.5f;
+            return Node.Place.X - Half.X < Start.X && Node.Place.X + Half.X > End.X && FMath::Abs(Low - Node.Place.Y) < Half.Y + BackGap * 0.5f;
+        };
+        while (const FGraphNodeView* const Node = Picture.Nodes.FindByPredicate(IsInWay))
+        {
+            Low = Node->Place.Y + Node->Size.Y * 0.5f + BackGap;
+        }
         Stops.Add(FVector2(Start.X, Low));
         Stops.Add(FVector2(End.X, Low));
     }
@@ -298,6 +310,18 @@ FVector2 FGraphPictures::GetLinkPlace(const FGraphNodeView& Node, int32 Pin, boo
 {
     const float Half = Node.Size.X * 0.5f;
     return FVector2(Node.Place.X + (bInput ? -Half : Half), GetPinPlace(Node, Pin, bInput).Y);
+}
+
+int32 FGraphPictures::FindMarkAt(const FGraphPicture& Picture, FVector2 Point)
+{
+    const int32 Node = FindAt(Picture, Point);
+    if (Node == IndexNone || !Picture.Nodes[Node].bUnfolds)
+    {
+        return IndexNone;
+    }
+    const FGraphNodeView& Under = Picture.Nodes[Node];
+    const FVector2 Offset = FVector2(Under.Place.X + Under.Size.X * 0.5f - Point.X, Point.Y - Under.Place.Y + Under.Size.Y * 0.5f);
+    return Offset.X <= MarkSize && Offset.Y <= MarkSize ? Node : IndexNone;
 }
 
 int32 FGraphPictures::FindPinAt(const FGraphPicture& Picture, FVector2 Point, float Reach, int32& OutNode)
@@ -455,6 +479,30 @@ float FGraphPictures::StepZoom(float Zoom, bool bLarger)
         Found = Step < Zoom - Same ? Step : Found;
     }
     return Found;
+}
+
+float FGraphPictures::FindFirstView(const FGraphPicture& Picture, FVector2 Room, FVector2& OutCenter)
+{
+    FVector2 Min;
+    FVector2 Max;
+    GetBounds(Picture, Min, Max);
+    OutCenter = (Min + Max) * 0.5f;
+    const float Fit = FitZoom(Max - Min, Room);
+    if (Fit >= LeastFirstZoom || Picture.Nodes.IsEmpty())
+    {
+        return Fit;
+    }
+
+    // The first box stands at the left, in the middle of the height as far as the graph goes
+    const FVector2 Half = Room * (0.5f / LeastFirstZoom);
+    const FGraphNodeView* First = &Picture.Nodes[0];
+    for (const FGraphNodeView& Node : Picture.Nodes)
+    {
+        First = Node.Place.X - Node.Size.X * 0.5f < First->Place.X - First->Size.X * 0.5f ? &Node : First;
+    }
+    OutCenter.X = Max.X - Min.X > Half.X * 2.0f ? Min.X + Half.X : OutCenter.X;
+    OutCenter.Y = Max.Y - Min.Y > Half.Y * 2.0f ? FMath::Clamp(First->Place.Y, Min.Y + Half.Y, Max.Y - Half.Y) : OutCenter.Y;
+    return LeastFirstZoom;
 }
 
 float FGraphPictures::FitZoom(FVector2 Size, FVector2 Room)

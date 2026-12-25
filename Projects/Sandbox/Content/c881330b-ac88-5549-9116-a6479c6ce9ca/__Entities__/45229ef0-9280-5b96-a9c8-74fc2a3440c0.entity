@@ -1,0 +1,22 @@
+[Object]
+Id = "45229ef0-9280-5b96-a9c8-74fc2a3440c0"
+Name = "Keeper"
+Format = 1
+Folder = "People"
+
+[Components.Transform]
+Local.Location = [330.0, 150.0, 0.0]
+Local.Rotation = [0.0, 0.0, 0.984808, -0.173648]
+
+[Components.StaticMesh]
+Mesh = "b52c092e-d4d9-5fd1-8e99-ee52baacc74c"
+Tint = "#8FA3C9FF"
+
+[Components.Animator]
+Graph = "5e4c2293-ecd1-51f5-9353-9b5a5cc05970"
+
+[Components.Collider3D]
+Shape = "Capsule"
+Radius = 26.0
+Height = 130.0
+Offset = [0.0, 0.0, 65.0]

@@ -1,0 +1,30 @@
+[Object]
+Id = "bec962ee-e370-5e41-b766-ce76c2c8cf0a"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Notes = "Flows run the doors, the keeper and the gate. WASD walks. Go to the keeper, pick an answer with the arrow keys and E, and bring the lantern back."
+
+[Components.FlowSettings]
+
+[[Components.FlowSettings.Flows]]
+Flow = "99e3c388-39fb-53b7-901c-7713035dca89"
+Entity = "e0993acd-8b05-5955-96c2-bdf5cd01a1c3"
+
+[[Components.FlowSettings.Flows]]
+Flow = "99e3c388-39fb-53b7-901c-7713035dca89"
+Entity = "cea41afb-be75-51cc-a1fe-ab9c2a6d7c9d"
+
+[[Components.FlowSettings.Flows]]
+Flow = "0183cbb5-914d-5d21-a0c6-7a2c73b4258d"
+Entity = "e27d5e90-7cc2-5cd3-96cf-9638a24df3b7"
+
+[[Components.FlowSettings.Flows]]
+Flow = "b6953406-3417-5571-a01a-bf26fd3c9228"
+Entity = "45229ef0-9280-5b96-a9c8-74fc2a3440c0"
+
+[[Components.FlowSettings.Flows]]
+Flow = "dd1830e8-aedb-5e82-8aa3-eecb06ee6a13"
+Entity = "398227a4-7d8c-5636-95cb-5c67d4559c32"

@@ -436,7 +436,7 @@ TEST_CASE("Problems of blend nodes say what is missing")
     CHECK(GetProblems(FBlendNode()).IsEmpty());
     CHECK(GetProblems(FAdditiveNode()).IsEmpty());
     CHECK(GetProblems(FLayerFromBoneNode()).Contains("no bone yet"));
-    CHECK(GetProblems(FTwoBoneNode()).Contains("goes nowhere yet"));
+    CHECK(GetProblems(FTwoBoneNode()).Contains("has no target yet"));
     FBlendSpaceNode Space;
     CHECK(GetProblems(Space).Contains("no points yet"));
     Space.Value = "Speed";

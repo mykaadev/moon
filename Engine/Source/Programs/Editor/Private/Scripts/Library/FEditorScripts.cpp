@@ -31,6 +31,7 @@
 #include "Reflection/Library/FPropertyText.h"
 #include "Rendering/MRenderer.h"
 #include "SceneEditing/MSceneDocument.h"
+#include "Scripts/Library/FScriptWidgets.h"
 #include "Scripts/MScriptsTool.h"
 #include "Settings/MSettings.h"
 #include "Tasks/Library/FEditorTasks.h"
@@ -122,7 +123,9 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
         "Moves the mouse over a panel and clicks, as a hand would: left, right, middle or double, or only down, up or move "
         "for a drag over several lines, with --button for another one than the left; with --wheel it turns the wheel "
         "there. Keys held with script.key --down count.";
-    MouseCommand.Inputs.Add(FCommandInput::MakeRequired("at", "x,y", "Points from the panel's top left corner, such as 120,60"));
+    MouseCommand.Inputs.Add(FCommandInput::MakeOptional("on", "widget", "The name of what to click, or its type and its name, such as Button/Tidy. "
+        "In a graph: a node such as wait, GraphField/wait.Seconds, GraphInput/wait.Execute, or GraphOutput/wait.Exit"));
+    MouseCommand.Inputs.Add(FCommandInput::MakeOptional("at", "x,y", "Points from the panel's top left corner, such as 120,60; with --on, from its middle"));
     MouseCommand.Inputs.Add(FCommandInput::MakeOptional("panel", "panel id", "left out: from the window's corner"));
     MouseCommand.Inputs.Add(
         FCommandInput::MakeOptional("do", "left | right | middle | double | down | up | move", "left out: left"));
@@ -151,6 +154,9 @@ void FEditorScripts::RegisterCommands(MEditorTool& Tool, MEditor& Editor)
         "matches", "path", "A stored picture; a relative path starts at the running command file"));
     ScreenshotCommand.Inputs.Add(FCommandInput::MakeOptional(
         "area", "x,y,width,height", "In pixels from the corner of the panel or window; left out: all of it"));
+    ScreenshotCommand.Inputs.Add(FCommandInput::MakeOptional(
+        "around", "widgets", "In place of --area: the names of what the picture has to hold, as script.mouse takes them, with commas between them"));
+    ScreenshotCommand.Inputs.Add(FCommandInput::MakeOptional("margin", "number", "The pixels to leave free around them; left out: 24"));
     ScreenshotCommand.Run = [&Editor](const MCommandArguments& Arguments)
     {
         return RunScreenshot(Editor, Arguments);
@@ -383,24 +389,44 @@ TResult<FCommandResult> FEditorScripts::RunType(MEditor& Editor, const MCommandA
 
 TResult<FCommandResult> FEditorScripts::RunMouse(MEditor& Editor, const MCommandArguments& Arguments)
 {
-    const TArray<FString> Numbers = Arguments.GetArgument("at").Split(",", true);
-    const TOptional<double> X = Numbers.Num() == 2 ? Numbers[0].View().TrimStartAndEnd().ToDouble() : TOptional<double>();
-    const TOptional<double> Y = Numbers.Num() == 2 ? Numbers[1].View().TrimStartAndEnd().ToDouble() : TOptional<double>();
-    if (!X.IsSet() || !Y.IsSet())
+    const FString* const On = Arguments.FindArgument("on");
+    FVector2 Place;
+    if (const FString* const At = Arguments.FindArgument("at"); At != nullptr || On == nullptr)
     {
-        return MakeError("--at takes two numbers, such as --at=120,60, not '{}'.", Arguments.GetArgument("at"));
+        const TArray<FString> Numbers = FString(Arguments.GetArgumentOr("at", "")).Split(",", true);
+        const TOptional<double> X = Numbers.Num() == 2 ? Numbers[0].View().TrimStartAndEnd().ToDouble() : TOptional<double>();
+        const TOptional<double> Y = Numbers.Num() == 2 ? Numbers[1].View().TrimStartAndEnd().ToDouble() : TOptional<double>();
+        if (!X.IsSet() || !Y.IsSet())
+        {
+            return MakeError("--at takes two numbers, such as --at=120,60, not '{}'.", Arguments.GetArgumentOr("at", ""));
+        }
+        Place = FVector2(static_cast<float>(X.GetValue()), static_cast<float>(Y.GetValue()));
     }
-    FVector2 Place = FVector2(static_cast<float>(X.GetValue()), static_cast<float>(Y.GetValue()));
-    MUIContext& UI = Editor.GetApplication().GetUI();
+    if (On != nullptr)
+    {
+        return FScriptWidgets::RunLater(Editor, [&Editor, Arguments, Place, Name = *On]() -> TResult<FCommandResult>
+        {
+            FVector2 Min;
+            FVector2 Max;
+            ENGINE_RETURN_IF_ERROR(FScriptWidgets::Find(Editor, Name, Min, Max));
+            return UseMouse(Editor, Arguments, (Min + Max) * 0.5f + Place);
+        });
+    }
     if (const FString* const Panel = Arguments.FindArgument("panel"))
     {
-        const TOptional<FVector2> Origin = UI.FindPanelOrigin(FName::FromRuntime(*Panel));
+        const TOptional<FVector2> Origin = Editor.GetApplication().GetUI().FindPanelOrigin(FName::FromRuntime(*Panel));
         if (!Origin.IsSet())
         {
             return MakeError("The panel '{}' does not show.", *Panel);
         }
         Place += Origin.GetValue();
     }
+    return UseMouse(Editor, Arguments, Place);
+}
+
+TResult<FCommandResult> FEditorScripts::UseMouse(MEditor& Editor, const MCommandArguments& Arguments, FVector2 Place)
+{
+    MUIContext& UI = Editor.GetApplication().GetUI();
 
     // Buttons go through the window, so the mouse is placed a frame earlier
     MWindow& Window = Editor.GetApplication().GetSubsystem<MWindow>();
@@ -460,12 +486,38 @@ TResult<FCommandResult> FEditorScripts::RunScreenshot(MEditor& Editor, const MCo
     if (const FString* const File = Arguments.FindArgument("file"))
     {
         Request.Path = *File;
+    }
+    else
+    {
+        TResult<FString> Path = MakePicturePath(Editor);
+        ENGINE_RETURN_IF_ERROR(Path);
+        Request.Path = Path.StealValue();
+    }
+    const FString* const Around = Arguments.FindArgument("around");
+    if (Around == nullptr)
+    {
         return SavePicture(Editor, Request);
     }
-    TResult<FString> Path = MakePicturePath(Editor);
-    ENGINE_RETURN_IF_ERROR(Path);
-    Request.Path = Path.StealValue();
-    return SavePicture(Editor, Request);
+    const TOptional<double> Margin = FString(Arguments.GetArgumentOr("margin", "24")).View().ToDouble();
+    if (!Margin.IsSet())
+    {
+        return MakeError("--margin takes a number of pixels, not '{}'.", Arguments.GetArgument("margin"));
+    }
+    return FScriptWidgets::RunLater(Editor, [&Editor, Request, Names = *Around, Space = static_cast<float>(*Margin)]() mutable -> TResult<FCommandResult>
+    {
+        FVector2 Min;
+        FVector2 Max;
+        ENGINE_RETURN_IF_ERROR(FScriptWidgets::FindAround(Editor, Names, Space, Min, Max));
+        const TOptional<FVector2> Origin = Request.PanelId.IsEmpty() ? TOptional<FVector2>(FVector2::Zero())
+                                                                     : Editor.GetApplication().GetUI().FindPanelOrigin(FName::FromRuntime(Request.PanelId));
+        if (!Origin.IsSet())
+        {
+            return MakeError("The panel '{}' does not show.", Request.PanelId);
+        }
+        Request.AreaPosition = FVector2(FMath::Max(FMath::Floor(Min.X - Origin->X), 0.0f), FMath::Max(FMath::Floor(Min.Y - Origin->Y), 0.0f));
+        Request.AreaSize = FVector2(FMath::Ceil(Max.X - Origin->X), FMath::Ceil(Max.Y - Origin->Y)) - Request.AreaPosition;
+        return SavePicture(Editor, Request);
+    });
 }
 
 TResult<FCommandResult> FEditorScripts::RunPicture(MEditor& Editor, const MCommandArguments& Arguments)

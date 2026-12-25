@@ -13,6 +13,10 @@ public: // Functions
     [[nodiscard]] static TArray<FPropertyRowView> BuildRows(
         FStringView Id, const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context);
 
+    /** The row of the property Path of Struct in Object, or nothing when it does not show */
+    [[nodiscard]] static TOptional<FPropertyRowView> BuildRow(
+        FStringView Id, const FStructInfo& Struct, void* Object, FStringView Path, const FPropertyGridContext& Context);
+
     /** A column for each property that the types of Rows have; one that two types share comes once */
     [[nodiscard]] static TArray<FPropertyColumnView> BuildColumns(TArrayView<const FPropertyTableRow> Rows);
 

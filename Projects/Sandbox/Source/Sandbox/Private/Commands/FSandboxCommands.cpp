@@ -46,10 +46,10 @@ void FSandboxCommands::Register(MCommands& Commands)
     FCommandDesc Delay("sandbox.add-delay", "Add Delay");
     Delay.Category = "Sandbox";
     Delay.Description = "Puts a delay between two steps that run one after the other.";
-    Delay.Inputs = {FCommandInput::MakeRequired("graph", "asset", "The graph of steps"), FCommandInput::MakeRequired("link", "link id", "The link between the two steps"),
+    Delay.Inputs = {FCommandInput::MakeRequired("graph", "asset", "The flow"), FCommandInput::MakeRequired("link", "link id", "The link between the two steps"),
         FCommandInput::MakeRequired("from", "pin", "Where the link starts"), FCommandInput::MakeRequired("to", "pin", "Where it ends"),
         FCommandInput::MakeRequired("at", "vector2", "The place of the delay")};
-    Delay.Menus = {"Graph.SandboxSteps.Link"};
+    Delay.Menus = {"Graph.Flow.Link"};
     Delay.bUndoable = true;
     Delay.Run = [&Commands](const MCommandArguments& Arguments) -> TResult<FCommandResult>
     {
@@ -63,7 +63,7 @@ void FSandboxCommands::Register(MCommands& Commands)
         // One transaction, so one undo takes back the node and its links. The new link from the first step replaces the old one
         const FString Id = FString::Format("delay-{}", Arguments.GetArgument("link"));
         const MScopedTransaction Transaction(MTransactions::FromCommands(Commands), "Add Delay", EChangeSource::Editor);
-        ENGINE_RETURN_IF_ERROR(Commands.Run("graph.add", MCommandArguments().SetArgument("graph", Graph).SetArgument("type", "SandboxDelayStep")
+        ENGINE_RETURN_IF_ERROR(Commands.Run("graph.add", MCommandArguments().SetArgument("graph", Graph).SetArgument("type", "FlowDelayStep")
             .SetArgument("id", Id).SetArgument("from", Arguments.GetArgument("from")).SetArgument("at", Arguments.GetArgument("at")), EChangeSource::Editor));
         ENGINE_RETURN_IF_ERROR(Commands.Run("graph.link", MCommandArguments().SetArgument("graph", Graph)
             .SetArgument("from", FString::Format("{}.Exit", Id)).SetArgument("to", To), EChangeSource::Editor));

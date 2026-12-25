@@ -301,6 +301,7 @@ Each area is a settings struct of the module that owns it: `FWindowSettings`, `F
 | `help`, `cvars <prefix>`, `reset <setting>`, `clear` | Help with the console |
 | `stat fps`, `stat unit`, `stat none` | Show the frame rate, show the times of a frame, or hide both. Refer to [Profiling](Profiling.md) |
 | `show <name>` | Turn on or off a [view](Views.md), such as `colliders`. Alone, it lists them |
+| `flows` | Show or hide each [flow](Flows.md#see-all-flows) that runs, with the steps where it is |
 | `slomo <scale>` | Change the speed of the game. `0.5` is half speed |
 | `camera <name>` | Look through a different camera. Alone, it lists them |
 | `exposure auto`, `exposure <value>` | Change the exposure of the camera |

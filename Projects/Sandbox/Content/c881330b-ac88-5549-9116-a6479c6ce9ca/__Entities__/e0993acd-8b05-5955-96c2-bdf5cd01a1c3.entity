@@ -1,0 +1,8 @@
+[Object]
+Id = "e0993acd-8b05-5955-96c2-bdf5cd01a1c3"
+Name = "Door Left"
+Format = 1
+Folder = "Doors"
+
+[Components.Transform]
+Local.Location = [230.0, -230.0, 0.0]

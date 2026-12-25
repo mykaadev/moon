@@ -48,6 +48,9 @@ private:
     /** Moves the mouse to at of Arguments and clicks as do says, for script.mouse */
     static TResult<struct FCommandResult> RunMouse(class MEditor& Editor, const class MCommandArguments& Arguments);
 
+    /** Moves, clicks or turns the wheel at Place on the screen, as the rest of the arguments of script.mouse say */
+    static TResult<struct FCommandResult> UseMouse(class MEditor& Editor, const class MCommandArguments& Arguments, FVector2 Place);
+
     /** Saves the picture that Arguments ask for, for capture.screenshot */
     static TResult<struct FCommandResult> RunScreenshot(class MEditor& Editor, const class MCommandArguments& Arguments);
 

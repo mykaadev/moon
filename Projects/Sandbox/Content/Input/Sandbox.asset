@@ -50,6 +50,35 @@ Bindings = [
     { Input = "Gamepad.South", Trigger = "Pressed" },
 ]
 
+[Contexts.Talk]
+Priority = 20
+Description = "While somebody says something to the player"
+
+[Contexts.Talk.Actions.TalkNext]
+Description = "Go to the next answer"
+bConsume = true
+Bindings = [
+    { Input = "Keyboard.Down", Trigger = "Pressed" },
+    { Input = "Gamepad.DPadDown", Trigger = "Pressed" },
+]
+
+[Contexts.Talk.Actions.TalkBack]
+Description = "Go to the answer before"
+bConsume = true
+Bindings = [
+    { Input = "Keyboard.Up", Trigger = "Pressed" },
+    { Input = "Gamepad.DPadUp", Trigger = "Pressed" },
+]
+
+[Contexts.Talk.Actions.TalkPick]
+Description = "Pick the answer"
+bConsume = true
+Bindings = [
+    { Input = "Keyboard.E", Trigger = "Pressed" },
+    { Input = "Keyboard.Enter", Trigger = "Pressed" },
+    { Input = "Gamepad.South", Trigger = "Pressed" },
+]
+
 [Contexts.FreeCamera]
 Priority = 5
 Description = "While a free camera flies"

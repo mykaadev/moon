@@ -151,6 +151,10 @@ bool SViewportPanel::DrawPane(int32 Index, FVector2 Size, bool bSplit)
     FViewport::SelectPane(Data, Index);
     const SUICanvas Canvas(FString::Format("Picture{}", Index), Size);
     FViewport::BeginFrame(Data, Editor, Size, SUI::GetPixelDensity());
+    if (Index == Data.ActivePane)
+    {
+        SUI::SetGameArea(Canvas.GetOrigin(), Size);
+    }
     if (const MTexture* const Picture = GetPicture(Index))
     {
         Canvas.Image(Picture->GetUITextureId(), FVector2::Zero(), Size);

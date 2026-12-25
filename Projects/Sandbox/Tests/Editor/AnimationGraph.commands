@@ -258,14 +258,14 @@ script.wait --frames=3
 script.mouse --panel=Asset.Trial/ScoutMoves --at=524,42
 script.wait --frames=3
 script.wait --frames=20
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1123,391 --do=move
+script.mouse --on=GraphField/Way.Direction --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1123,391
+script.mouse --on=GraphField/Way.Direction
 script.wait --frames=3
 script.wait --frames=6
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1165,432 --do=move
+script.mouse --on=MenuItem/Way --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/ScoutMoves --at=1165,432
+script.mouse --on=MenuItem/Way
 script.wait --frames=3
 script.wait --frames=6
 script.expect --asset=Trial/ScoutMoves --holds=Direction = "Way"

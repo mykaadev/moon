@@ -1,0 +1,13 @@
+[Object]
+Id = "40008378-2f27-5da0-a520-8a1558ad4b67"
+Name = "Lantern Light"
+Format = 1
+Parent = "398227a4-7d8c-5636-95cb-5c67d4559c32"
+
+[Components.Transform]
+Local.Location = [-20.0, 0.0, 45.0]
+
+[Components.PointLight]
+Intensity = 60.0
+Color = "#FFC36BFF"
+Range = 260.0

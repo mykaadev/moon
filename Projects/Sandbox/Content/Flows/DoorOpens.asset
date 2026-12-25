@@ -1,0 +1,120 @@
+[Asset]
+Id = "99e3c388-39fb-53b7-901c-7713035dca89"
+Type = "Flow"
+#~ data
+[Flow]
+
+[[Flow.Nodes]]
+Id = "start"
+Place = [0.0, 0.0]
+Value = { Type = "FlowStartStep" }
+
+[[Flow.Nodes]]
+Id = "near"
+Place = [220.0, 0.0]
+Value = { Type = "FlowWaitUntilStep", Conditions = [{ Type = "NearCondition", Who = "Hero", Distance = 330.0 }] }
+
+[[Flow.Nodes]]
+Id = "both"
+Place = [520.0, 0.0]
+Value = { Type = "FlowSideBySideStep", Lines = [{ Id = "wing", Name = "Wing" }, { Id = "lamp", Name = "Lamp" }] }
+
+[[Flow.Nodes]]
+Id = "up"
+Place = [780.0, -150.0]
+Value = { Type = "FlowMoveStep", Who = "Wing", Way = [0.0, 0.0, 215.0], Seconds = 0.8 }
+
+[[Flow.Nodes]]
+Id = "light"
+Place = [780.0, 130.0]
+Value = { Type = "FlowSetPropertyStep", Who = "Lamp", Property = "PointLight.Intensity", To = "300", Seconds = 0.8 }
+
+[[Flow.Nodes]]
+Id = "all"
+Place = [1130.0, 0.0]
+Value = { Type = "FlowWaitForAllStep" }
+
+[[Flow.Nodes]]
+Id = "far"
+Place = [1390.0, 0.0]
+Value = { Type = "FlowWaitUntilStep", Conditions = [{ Type = "NotCondition", Condition = { Type = "NearCondition", Who = "Hero", Distance = 450.0 } }] }
+
+[[Flow.Nodes]]
+Id = "dark"
+Place = [1690.0, 0.0]
+Value = { Type = "FlowSetPropertyStep", Who = "Lamp", Property = "PointLight.Intensity", To = "0" }
+
+[[Flow.Nodes]]
+Id = "down"
+Place = [2070.0, 0.0]
+Value = { Type = "FlowMoveStep", Who = "Wing", Way = [0.0, 0.0, -215.0], Seconds = 0.8 }
+
+[[Flow.Links]]
+Id = "link-1"
+From = "start"
+Out = "Exit"
+To = "near"
+In = "Execute"
+
+[[Flow.Links]]
+Id = "link-2"
+From = "near"
+Out = "Exit"
+To = "both"
+In = "Execute"
+
+[[Flow.Links]]
+Id = "link-3"
+From = "both"
+Out = "wing"
+To = "up"
+In = "Execute"
+
+[[Flow.Links]]
+Id = "link-4"
+From = "both"
+Out = "lamp"
+To = "light"
+In = "Execute"
+
+[[Flow.Links]]
+Id = "link-5"
+From = "up"
+Out = "Exit"
+To = "all"
+In = "Execute"
+
+[[Flow.Links]]
+Id = "link-6"
+From = "light"
+Out = "Exit"
+To = "all"
+In = "Execute"
+
+[[Flow.Links]]
+Id = "link-7"
+From = "all"
+Out = "Exit"
+To = "far"
+In = "Execute"
+
+[[Flow.Links]]
+Id = "link-8"
+From = "far"
+Out = "Exit"
+To = "dark"
+In = "Execute"
+
+[[Flow.Links]]
+Id = "link-9"
+From = "dark"
+Out = "Exit"
+To = "down"
+In = "Execute"
+
+[[Flow.Links]]
+Id = "link-10"
+From = "down"
+Out = "Exit"
+To = "near"
+In = "Execute"

@@ -52,7 +52,7 @@ struct MSTRUCT(DisplayName("Active Skill"), Tooltip("The player uses it, and wai
         Out.Hue = EUIHue::Orange;
         if (Cooldown <= 0.0f)
         {
-            Out.Problems.Add("has no cooldown, so the player can use it all the time");
+            Out.Problems.Add("has no cooldown");
         }
     }
 };

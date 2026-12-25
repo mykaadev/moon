@@ -60,8 +60,8 @@ struct FGraphEditing final
     /** Why the link that an event describes cannot be made; empty when it can */
     TFunction<FString(const FGraphEvent& Link)> CanLink;
 
-    /** Draws the field of an input that no link ends at, Width pixels wide, at the cursor; may be null */
-    TFunction<void(const struct FGraphNodeView& Node, const struct FGraphPinView& Pin, float Width)> DrawField{};
+    /** Draws the field of the property Field of Node, Width pixels wide, at the cursor. It shows Hint while it is empty. May be null */
+    TFunction<void(const struct FGraphNodeView& Node, FStringView Field, FStringView Hint, float Width)> DrawField{};
 
     /** The types of drags that the graph takes */
     TArray<FString> DropTypes;

@@ -1,0 +1,79 @@
+[Asset]
+Id = "befed866-2e54-5f7f-a005-15185edd1454"
+Type = "Widget"
+#~ data
+# What somebody says, at the bottom of the screen, with up to four answers
+
+[Widget]
+Styles = "2e73714a-d475-51a6-a4cf-9f20566ce139"
+
+[[Node]]
+Name = "Box"
+Style = "Box"
+Anchor = "Bottom"
+Offset = [0.0, 40.0]
+Size = [900.0, 190.0]
+
+[[Node]]
+Name = "Speaker"
+Type = "Text"
+Parent = "Box"
+Style = "Speaker"
+Text = "{Speaker}"
+Offset = [28.0, 20.0]
+
+[[Node]]
+Name = "Line"
+Type = "Text"
+Parent = "Box"
+Style = "Line"
+Text = "{Line}"
+Offset = [28.0, 54.0]
+
+[[Node]]
+Name = "Answer0"
+Type = "Button"
+Parent = "Box"
+Style = "Answer"
+Text = "{Answer0}"
+Anchor = "BottomLeft"
+Offset = [28.0, 20.0]
+Size = [204.0, 44.0]
+Align = "Center"
+Visible = "Has0"
+
+[[Node]]
+Name = "Answer1"
+Type = "Button"
+Parent = "Box"
+Style = "Answer"
+Text = "{Answer1}"
+Anchor = "BottomLeft"
+Offset = [240.0, 20.0]
+Size = [204.0, 44.0]
+Align = "Center"
+Visible = "Has1"
+
+[[Node]]
+Name = "Answer2"
+Type = "Button"
+Parent = "Box"
+Style = "Answer"
+Text = "{Answer2}"
+Anchor = "BottomLeft"
+Offset = [452.0, 20.0]
+Size = [204.0, 44.0]
+Align = "Center"
+Visible = "Has2"
+
+[[Node]]
+Name = "Answer3"
+Type = "Button"
+Parent = "Box"
+Style = "Answer"
+Text = "{Answer3}"
+Anchor = "BottomLeft"
+Offset = [664.0, 20.0]
+Size = [204.0, 44.0]
+Align = "Center"
+Visible = "Has3"

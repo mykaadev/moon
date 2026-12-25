@@ -66,6 +66,9 @@ private: // Functions
     /** Draws the pins and the lines of Node, whose corner is at Min, and the fields of its inputs when Editing is not null */
     static void DrawPins(const class SUICanvas& Canvas, const FGraphNodeView& Node, FVector2 Min, float Scale, bool bFaint, const FGraphEditing* Editing);
 
+    /** Draws what stands beside Pin of Node, whose box starts at Min: its label, and its fields while no link ends at it */
+    static void DrawPinText(const SUICanvas& Canvas, const FGraphNodeView& Node, const FGraphPinView& Pin, FVector2 Min, float Scale, bool bFaint, const FGraphEditing* Editing);
+
     /** Draws the shape of Pin with its middle at Place: an arrow for one that runs, or else a circle */
     static void DrawPin(const class SUICanvas& Canvas, const FGraphPinView& Pin, FVector2 Place, float Scale, FColor Color);
 

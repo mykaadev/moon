@@ -1,0 +1,17 @@
+[Object]
+Id = "1548b212-6858-5a10-93c0-1b854b5d60b9"
+Name = "Wall 4"
+Format = 1
+Folder = "Walls"
+
+[Components.Transform]
+Local.Location = [560.0, 800.0, 0.0]
+Local.Scale = [0.3, 6.0, 2.1]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#A39A8AFF"
+
+[Components.Collider3D]
+Shape = "Box"
+Offset = [0.0, 0.0, 50.0]

@@ -270,3 +270,20 @@ FVector2 SUI::GetCentralSize()
     }
     return GetWorkSize();
 }
+
+bool SUI::GetGameArea(FVector2& OutPosition, FVector2& OutSize)
+{
+    const MUIContext& Context = MUIContext::GetCurrent();
+    OutPosition = Context.bGameInPanel ? Context.GamePosition : GetCentralPosition();
+    OutSize = Context.bGameInPanel ? Context.GameSize : GetCentralSize();
+    return Context.FramesSinceGame <= 1;
+}
+
+void SUI::SetGameArea(FVector2 Position, FVector2 Size)
+{
+    MUIContext& Context = MUIContext::GetCurrent();
+    Context.GamePosition = Position;
+    Context.GameSize = Size;
+    Context.FramesSinceGame = 0;
+    Context.bGameInPanel = true;
+}

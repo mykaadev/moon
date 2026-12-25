@@ -10,6 +10,7 @@
 #include "Console/MConsole.h"
 #include "FileSystem/Library/FFileSystem.h"
 #include "FileSystem/Library/FPath.h"
+#include "Game/MSandboxTalker.h"
 #include "Game/UI/SSandboxNameTags.h"
 #include "Input/MInput.h"
 #include "Jobs/MJobSystem.h"
@@ -28,6 +29,7 @@ static constexpr FLogCategory LogSandbox("Sandbox");
 void MSandboxGame::OnStart(MApplication& Application)
 {
     NameTags = MakeUnique<SSandboxNameTags>(Application.GetUI());
+    Talker = MakeUnique<MSandboxTalker>();
     if (const TResult<void> InputReady = SetUpInput(Application); InputReady.IsError())
     {
         FLog::Error(LogSandbox, "{}", InputReady.GetError().Message);
@@ -202,7 +204,7 @@ TResult<void> MSandboxGame::SetUpInput(MApplication& Application)
     SceneMenuAction = Input.FindAction("SceneMenu");
     Input.ActivateContext(GameContext);
     Input.ActivateContext(PointerContext);
-    return {};
+    return Talker->SetUpInput(Application);
 }
 
 void MSandboxGame::OnFixedUpdate(MApplication& Application, float FixedDeltaTime)
@@ -256,6 +258,7 @@ void MSandboxGame::OnUpdate(MApplication& Application, float)
     }
     RunViewTours(Application);
     NameTags->Gather(Application.GetWorld());
+    Talker->Update(Application);
     if (bSceneMode)
     {
         return;
@@ -298,6 +301,7 @@ void MSandboxGame::OnDrawUI(const SUICanvas& Canvas, const TOptional<FCameraView
     {
         NameTags->Draw(Canvas, View.GetValue());
     }
+    Talker->Draw(Canvas);
     DrawSceneMenu();
 }
 

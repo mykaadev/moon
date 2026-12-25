@@ -41,6 +41,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 | [Cloth](Toolkit/Cloth.md) | hang up flags and curtains, and give a character a cape |
 | [Commands](Toolkit/Commands.md) | find and run everything by its name, and get lists of entities, assets and problems |
 | [Flipbook Editor](Toolkit/FlipbookEditor.md) | make a 2D animation from the pieces of a picture |
+| [Flows](Toolkit/Flows.md) | make things happen one after the other: doors, talks, quests and cutscenes |
 | [Graph Editor](Toolkit/GraphEditor.md) | link nodes in assets such as skill trees, and keep big graphs easy to read |
 | [Reference Viewer](Toolkit/ReferenceViewer.md) | see what uses an asset and what it uses, and repair links to assets that are gone |
 | [Wind](Toolkit/Wind.md) | let grass, trees and hanging signs sway |
@@ -105,6 +106,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 | [2D Physics](Technical/Physics2D.md) | movement and collision in a flat game |
 | [3D Physics](Technical/Physics3D.md) | movement, collision, raycasts and wheels in a 3D game |
 | [Cloth](Technical/Cloth.md) | flags, curtains and capes |
+| [Flows](Technical/Flows.md) | steps that run one after the other, your own steps, and your own types of flow such as a dialogue |
 | [Gameplay Parts](Technical/Gameplay.md) | a ready-made character, camera, lift and more for a 3D game |
 
 ### Tools

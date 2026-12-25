@@ -31,6 +31,9 @@ struct FGraphViewState final
     /** The room that all of a graph with an editor was fitted into, in points. The view fits again when the room changes, until a person touches the graph */
     TOptional<FVector2> FittedRoom;
 
+    /** True after a person asked for all of it, however small that is */
+    bool bShowsAll = false;
+
     /** True to type into the find field in the next frame */
     bool bFocusFind = false;
 

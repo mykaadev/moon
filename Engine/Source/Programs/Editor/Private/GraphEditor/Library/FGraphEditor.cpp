@@ -17,6 +17,12 @@
 // How far a copy lies from what it was made of
 static constexpr FVector2 CopyWay = FVector2(24.0f, 24.0f);
 
+/** True when Desc is for the graphs of Kind, or of a type that Kind is a kind of. A pane for no type is for all */
+static bool IsFor(const FGraphPaneDesc& Desc, FName Kind, const MEditor& Editor)
+{
+    return Desc.Kind.IsEmpty() || Editor.GetApplication().GetRegistries().GetRegistry<MAssetTypes>().IsA(Kind, Desc.Kind);
+}
+
 void FGraphEditor::MakePanes(FGraphEditorData& Data, MEditor& Editor)
 {
     if (Data.Kind == nullptr)
@@ -25,7 +31,7 @@ void FGraphEditor::MakePanes(FGraphEditorData& Data, MEditor& Editor)
     }
     for (const FGraphPaneDesc& Desc : Editor.GetApplication().GetRegistries().GetRegistry<MGraphPanes>().GetAll())
     {
-        TUniquePtr<MGraphPane> Made = Desc.Create && (Desc.Kind.IsEmpty() || Desc.Kind == Data.Kind->Name) ? Desc.Create(Editor, Data.Asset) : nullptr;
+        TUniquePtr<MGraphPane> Made = Desc.Create && IsFor(Desc, Data.Kind->Name, Editor) ? Desc.Create(Editor, Data.Asset) : nullptr;
         if (Made.IsValid())
         {
             FGraphEditorPane& Pane = Data.Panes.Emplace();
@@ -40,7 +46,7 @@ void FGraphEditor::Check(MEditor& Editor, const MGraph& Graph, TArray<FGraphProb
 {
     for (const FGraphPaneDesc& Desc : Editor.GetApplication().GetRegistries().GetRegistry<MGraphPanes>().GetAll())
     {
-        if (Desc.Check && (Desc.Kind.IsEmpty() || Desc.Kind == Graph.GetKind().Name))
+        if (Desc.Check && IsFor(Desc, Graph.GetKind().Name, Editor))
         {
             Desc.Check(Editor, Graph, Out);
         }
@@ -172,6 +178,14 @@ void FGraphEditor::Handle(FGraphEditorData& Data, MEditor& Editor, const FGraphE
         {
             GoTo(Data, FString(Event.Id));
         }
+        else if (Node != nullptr && Node->bUnfolds)
+        {
+            if (Data.Unfolded.Remove(Event.Id) == 0)
+            {
+                Data.Unfolded.Add(Event.Id);
+            }
+            MakePicture(Data);
+        }
         break;
     case EGraphEvent::Add:
     case EGraphEvent::AddLinked:
@@ -288,7 +302,14 @@ void FGraphEditor::AddExtensions(FGraphEditorData& Data, MEditor& Editor, FStrin
     const FStringView Kind = Data.Kind->Name.GetText();
     Subject.SetArgument("kind", Kind).SetArgument("graph", Data.Asset.ToString()).SetArgument("at", WritePlace(Data.Pending.Place));
     FMenus::AddExtensions(Data.Menu, Editor, FString::Format("Graph.{}", Place), Subject);
-    FMenus::AddExtensions(Data.Menu, Editor, FString::Format("Graph.{}.{}", Kind, Place), Subject);
+    const MAssetTypes& Types = Editor.GetApplication().GetRegistries().GetRegistry<MAssetTypes>();
+    for (const FAssetTypeDesc* const Type : Types.GetSorted())
+    {
+        if (Types.IsA(Data.Kind->Name, Type->Name))
+        {
+            FMenus::AddExtensions(Data.Menu, Editor, FString::Format("Graph.{}.{}", Type->Name.GetText(), Place), Subject);
+        }
+    }
 }
 
 void FGraphEditor::OpenPartMenu(FGraphEditorData& Data, MEditor& Editor)
@@ -555,7 +576,7 @@ void FGraphEditor::MakePicture(FGraphEditorData& Data)
     {
         return;
     }
-    Data.Picture = FGraphLevels::MakePicture(GetGraph(Data), Data.Level, Data.Problems);
+    Data.Picture = FGraphLevels::MakePicture(GetGraph(Data), Data.Level, Data.Problems, Data.Unfolded);
 }
 
 void FGraphEditor::ShowGraph(FGraphEditorData& Data, MEditor& Editor)

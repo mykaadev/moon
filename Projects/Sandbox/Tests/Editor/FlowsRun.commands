@@ -1,0 +1,29 @@
+# The gate of the Sandbox, from the first word of the keeper to the open gate
+scene.open --scene=Scenes/Flows/Gate
+script.wait --frames=8
+play.start
+# The hero stands near the left door and the keeper
+script.wait --seconds=2
+flow.list --at=Say
+flow.list --at=Wait Until
+flow.answer Please open it --run=Keeper
+script.wait --frames=6
+flow.answer I will find it --run=Keeper
+script.wait --frames=6
+flow.send LanternTaken
+script.wait --frames=10
+flow.list --at=Say
+flow.answer Go on --run=Keeper
+script.wait --seconds=3
+flow.list
+console.run flows
+script.wait --frames=4
+capture.screenshot --file=FlowsRun/Open.png --panel=window
+script.wait --frames=4
+# The same flow can be about several entities
+flow.play Flows/DoorOpens --entity=Hero
+script.wait --frames=4
+flow.stop --run=Hero
+console.run flows
+play.stop
+script.wait --frames=6

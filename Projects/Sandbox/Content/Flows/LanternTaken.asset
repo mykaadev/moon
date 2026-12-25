@@ -1,0 +1,46 @@
+[Asset]
+Id = "dd1830e8-aedb-5e82-8aa3-eecb06ee6a13"
+Type = "Flow"
+#~ data
+[Flow]
+
+[[Flow.Nodes]]
+Id = "start"
+Place = [0.0, 0.0]
+Value = { Type = "FlowStartStep" }
+
+[[Flow.Nodes]]
+Id = "near"
+Place = [220.0, 0.0]
+Value = { Type = "FlowWaitUntilStep", Conditions = [{ Type = "NearCondition", Who = "Hero", Distance = 110.0 }] }
+
+[[Flow.Nodes]]
+Id = "tell"
+Place = [520.0, 0.0]
+Value = { Type = "FlowSendStep", Signal = "LanternTaken" }
+
+[[Flow.Nodes]]
+Id = "off"
+Place = [800.0, 0.0]
+Value = { Type = "FlowSwitchStep", bOn = false }
+
+[[Flow.Links]]
+Id = "link-1"
+From = "start"
+Out = "Exit"
+To = "near"
+In = "Execute"
+
+[[Flow.Links]]
+Id = "link-2"
+From = "near"
+Out = "Exit"
+To = "tell"
+In = "Execute"
+
+[[Flow.Links]]
+Id = "link-3"
+From = "tell"
+Out = "Exit"
+To = "off"
+In = "Execute"

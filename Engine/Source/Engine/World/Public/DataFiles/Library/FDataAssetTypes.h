@@ -13,7 +13,7 @@ public: // Functions
     /**
      * Registers the type of asset whose files hold a StructType, and gives its name: that of the struct without its F.
      * Its label and summary are the DisplayName and Tooltip of the struct, unless Look, which has the icon and the color, sets them.
-     * A new file holds what the struct is at first, or what its static function MakeNew gives when it has one
+     * A new file holds what the struct is at first, or what its static function MakeNew gives when it or its base has one
      */
     template <typename StructType>
     static FName Register(class MAssetTypes& AssetTypes, FAssetTypeDesc Look = FAssetTypeDesc())
@@ -23,7 +23,8 @@ public: // Functions
             const FStructInfo& Struct = FReflection::GetStruct<StructType>();
             if constexpr (requires { StructType::MakeNew(); })
             {
-                const StructType New = StructType::MakeNew();
+                StructType New;
+                static_cast<decltype(StructType::MakeNew())&>(New) = StructType::MakeNew();
                 return FFileForm(Struct, &New);
             }
             else

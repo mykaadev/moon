@@ -117,3 +117,24 @@ TEST_CASE("Layouts: a maximized panel is saved at the size it goes back to, also
     CHECK(Saved->Floating[0].Panel == "Test.Notes");
     CHECK(Saved->Floating[0].Size.X == doctest::Approx(Width / Scale));
 }
+
+TEST_CASE("The game shows in the whole window until a panel shows it, and nowhere while that panel is hidden")
+{
+    MUITest Test([] {});
+    if (!Test.IsValid())
+    {
+        return;
+    }
+    Test.Draw(1);
+    FVector2 Position;
+    FVector2 Size;
+    CHECK(SUI::GetGameArea(Position, Size));
+    CHECK(Size == SUI::GetCentralSize());
+    SUI::SetGameArea(FVector2(20.0f, 30.0f), FVector2(400.0f, 200.0f));
+    Test.Draw(1);
+    CHECK(SUI::GetGameArea(Position, Size));
+    CHECK(Position == FVector2(20.0f, 30.0f));
+    CHECK(Size == FVector2(400.0f, 200.0f));
+    Test.Draw(2);
+    CHECK_FALSE(SUI::GetGameArea(Position, Size));
+}

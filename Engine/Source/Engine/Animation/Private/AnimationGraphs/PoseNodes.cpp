@@ -55,11 +55,11 @@ void FBlendSpaceNode::Describe(FGraphNodeDesc& Out) const
     Out.Summary = Value.IsEmpty() ? FString() : FString::Format("By {}{}{}", Value, SecondValue.IsEmpty() ? "" : " and ", SecondValue);
     if (Value.IsEmpty())
     {
-        Out.Problems.Add("follows no value yet: pick one, such as Speed");
+        Out.Problems.Add("follows no value yet");
     }
     if (Points.IsEmpty())
     {
-        Out.Problems.Add("has no points yet: add one for each sequence");
+        Out.Problems.Add("has no points yet");
     }
     for (int32 Index = 0; Index < Points.Num(); ++Index)
     {
@@ -109,7 +109,7 @@ void FBlendSpaceNode::Run(MAnimationRun& Run, FAnimationOutput& Out) const
 
 void FLayerFromBoneNode::Describe(FGraphNodeDesc& Out) const
 {
-    Out.Title = Bone.IsEmpty() ? Out.Title : FString::Format("Layer From {}", Bone);
+    Out.Subject = Bone;
     Out.Icon = EUIIcon::Layers;
     Out.Hue = EUIHue::Green;
     Out.AddInput("Animation", PinType);
@@ -118,7 +118,7 @@ void FLayerFromBoneNode::Describe(FGraphNodeDesc& Out) const
     Out.Summary = Share.GetText();
     if (Bone.IsEmpty())
     {
-        Out.Problems.Add("has no bone yet: pick the one where the other animation starts");
+        Out.Problems.Add("has no bone yet");
     }
 }
 
@@ -210,11 +210,11 @@ void FTwoBoneNode::Describe(FGraphNodeDesc& Out) const
     Out.Summary = To.IsEmpty() ? How : FString::Format("To {}{}{}", To, How.IsEmpty() ? "" : ", ", How);
     if (Bone.IsEmpty())
     {
-        Out.Problems.Add("has no bone yet: pick a hand or a foot");
+        Out.Problems.Add("has no bone yet");
     }
     if (To.IsEmpty())
     {
-        Out.Problems.Add("goes nowhere yet: pick a target or a target bone");
+        Out.Problems.Add("has no target yet");
     }
 }
 

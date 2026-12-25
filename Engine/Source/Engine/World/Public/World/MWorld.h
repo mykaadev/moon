@@ -78,6 +78,9 @@ public: // Functions
     /** The number of living entities */
     [[nodiscard]] int32 GetEntityCount() const;
 
+    /** Changes each time that an entity is made or gets another name, for code that remembers whom it found by name */
+    [[nodiscard]] uint32 GetNameChanges() const { return NameChanges; }
+
     /** True while a subsystem of the world or the session still makes something the picture will show */
     [[nodiscard]] bool IsLoading() const;
 
@@ -433,6 +436,9 @@ private: // Variables
 
     /** The change list of the transforms and parents that changed since the last transform update */
     int32 TransformChanges = IndexNone;
+
+    /** How often an entity was made or got another name */
+    uint32 NameChanges = 0;
 
     /** The entities whose world transform moved since the blending last restarted, each once */
     TArray<uint32> MovedHandles;

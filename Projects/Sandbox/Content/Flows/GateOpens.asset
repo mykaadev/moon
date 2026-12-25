@@ -1,0 +1,34 @@
+[Asset]
+Id = "0183cbb5-914d-5d21-a0c6-7a2c73b4258d"
+Type = "Flow"
+#~ data
+[Flow]
+
+[[Flow.Nodes]]
+Id = "start"
+Place = [0.0, 0.0]
+Value = { Type = "FlowStartStep" }
+
+[[Flow.Nodes]]
+Id = "wait"
+Place = [220.0, 0.0]
+Value = { Type = "FlowWaitForSignalStep", Signal = "GateOpens" }
+
+[[Flow.Nodes]]
+Id = "door"
+Place = [520.0, 0.0]
+Value = { Type = "FlowRunFlowStep", Other = "99e3c388-39fb-53b7-901c-7713035dca89" }
+
+[[Flow.Links]]
+Id = "link-1"
+From = "start"
+Out = "Exit"
+To = "wait"
+In = "Execute"
+
+[[Flow.Links]]
+Id = "link-2"
+From = "wait"
+Out = "Exit"
+To = "door"
+In = "Execute"

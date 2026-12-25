@@ -81,6 +81,7 @@ void MUIContext::BeginFrame()
 {
     ImGui_ImplSDL3_NewFrame();
     bPassesMouse = false;
+    FramesSinceGame = bGameInPanel ? FMath::Min(FramesSinceGame + 1, 2) : 0;
 
     // A press that leaves a field waits one frame, so the field writes before anything changes
     ImGuiContext& Frame = *ImGui::GetCurrentContext();

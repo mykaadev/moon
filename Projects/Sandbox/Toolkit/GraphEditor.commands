@@ -3,19 +3,19 @@
 asset.duplicate --asset=Skills/HeroSkills --folder=Content/Trial
 asset.view Trial/HeroSkills
 script.wait --frames=30
-script.mouse --panel=Asset.Trial/HeroSkills --at=780,325 --do=move
+script.mouse --on=dash --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/HeroSkills --at=780,325
+script.mouse --on=dash
 script.wait --frames=3
 script.mouse --panel=Asset.Trial/HeroSkills --at=1300,592 --do=move
 script.wait --frames=3
 script.wait --frames=8
 capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Window.png --panel=window --area=0,0,1920,752
 script.wait --frames=4
-script.mouse --panel=Asset.Trial/HeroSkills --at=1400,592 --do=move
+script.mouse --on=slam --at=0,250 --do=move
 script.wait --frames=3
 script.wait --frames=8
-capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Node.png --panel=Asset.Trial/HeroSkills --area=976,408,200,104
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Node.png --panel=Asset.Trial/HeroSkills --around=slam --margin=34
 script.wait --frames=4
 # Adding a node
 script.mouse --panel=Asset.Trial/HeroSkills --at=1230,192 --do=move
@@ -29,30 +29,30 @@ script.key Escape
 script.wait --frames=3
 script.wait --frames=6
 # A link that cannot be made, and one that asks for the next node
-script.mouse --panel=Asset.Trial/HeroSkills --at=638,355 --do=move
+script.mouse --on=GraphOutput/health.Opens --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/HeroSkills --at=638,355 --do=down
+script.mouse --on=GraphOutput/health.Opens --do=down
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/HeroSkills --at=692,355 --do=move
+script.mouse --on=GraphOutput/health.Opens --at=54,0 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/HeroSkills --at=746,355 --do=move
+script.mouse --on=GraphInput/dash.Needs --do=move
 script.wait --frames=3
 script.wait --frames=8
 capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-NoLink.png --panel=Asset.Trial/HeroSkills --area=456,272,560,180
 script.wait --frames=4
 script.key Escape
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/HeroSkills --at=746,355 --do=up
+script.mouse --on=GraphInput/dash.Needs --do=up
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/HeroSkills --at=1150,453 --do=move
+script.mouse --on=GraphOutput/slam.Opens --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/HeroSkills --at=1150,453 --do=down
+script.mouse --on=GraphOutput/slam.Opens --do=down
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/HeroSkills --at=1205,417 --do=move
+script.mouse --on=GraphOutput/slam.Opens --at=55,-36 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/HeroSkills --at=1260,382 --do=move
+script.mouse --on=GraphOutput/slam.Opens --at=110,-71 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/HeroSkills --at=1260,382 --do=up
+script.mouse --on=GraphOutput/slam.Opens --at=110,-71 --do=up
 script.wait --frames=3
 script.wait --frames=8
 capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-DropLink.png --panel=Asset.Trial/HeroSkills --area=720,282,820,220
@@ -65,7 +65,7 @@ graph.comment Trial/HeroSkills --id=fight --text=Fighting --around=blink,slam
 graph.set Trial/HeroSkills --part=fight --path=Hue --value="Orange"
 script.wait --frames=6
 script.wait --frames=8
-capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Comment.png --panel=Asset.Trial/HeroSkills --area=700,242,560,280
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Comment.png --panel=Asset.Trial/HeroSkills --around=blink,slam --margin=70
 script.wait --frames=4
 edit.undo
 edit.undo
@@ -81,21 +81,21 @@ script.wait --frames=3
 script.mouse --panel=Asset.Trial/HeroSkills --at=1300,592 --do=move
 script.wait --frames=3
 script.wait --frames=8
-capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Bend.png --panel=Asset.Trial/HeroSkills --area=456,232,730,260
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Bend.png --panel=Asset.Trial/HeroSkills --around=GraphComment/Basics,armor,slam,blink --margin=90
 script.wait --frames=4
 edit.undo
 edit.undo
 script.wait --frames=6
 # A group, and its inside
-script.mouse --panel=Asset.Trial/HeroSkills --at=700,192 --do=move
+script.mouse --on=dash --at=-110,-110 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/HeroSkills --at=700,192 --do=down
+script.mouse --on=dash --at=-110,-110 --do=down
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/HeroSkills --at=950,347 --do=move
+script.mouse --on=blink --at=-60,40 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/HeroSkills --at=1200,502 --do=move
+script.mouse --on=slam --at=130,60 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/HeroSkills --at=1200,502 --do=up
+script.mouse --on=slam --at=130,60 --do=up
 script.wait --frames=3
 script.key Ctrl --down
 script.wait --frames=2
@@ -136,7 +136,7 @@ script.wait --frames=6
 script.mouse --panel=Asset.Trial/HeroSkills --at=1300,592 --do=move
 script.wait --frames=3
 script.wait --frames=8
-capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Problem.png --panel=Asset.Trial/HeroSkills --area=700,302,500,260
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Problem.png --panel=Asset.Trial/HeroSkills --around=armor,slam,blink --margin=40
 script.wait --frames=4
 edit.undo
 script.wait --frames=6
@@ -149,27 +149,33 @@ script.wait --frames=6
 script.key F
 script.wait --frames=6
 script.wait --frames=8
-capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Untidy.png --panel=Asset.Trial/HeroSkills --area=300,62,1000,560
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Untidy.png --panel=Asset.Trial/HeroSkills --around=GraphComment/Basics,dash,armor,slam,blink --margin=44
 script.wait --frames=4
-script.mouse --panel=Asset.Trial/HeroSkills --at=125,42
+script.mouse --on=Tidy
 script.wait --frames=3
 script.mouse --panel=Asset.Trial/HeroSkills --at=1300,592 --do=move
 script.wait --frames=3
 script.wait --frames=8
-capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Tidy.png --panel=Asset.Trial/HeroSkills --area=300,192,1000,330
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Tidy.png --panel=Asset.Trial/HeroSkills --around=GraphComment/Basics,dash,armor,slam,blink --margin=44
 script.wait --frames=4
 # A graph that runs, and a value in its node
-asset.duplicate --asset=Steps/DoorOpens --folder=Content/Trial
-asset.view Trial/DoorOpens
+asset.create DoorSteps --type=Flow --folder=Content/Trial
+graph.add Trial/DoorSteps --type=FlowDelayStep --id=wait --at=[240, 0] --from=start --values={ Seconds = 0.5 }
+graph.add Trial/DoorSteps --type=FlowCompareStep --id=enough --at=[500, 0] --from=wait --values={ Is = "Less", With = "0.4" }
+graph.add Trial/DoorSteps --type=FlowMoveStep --id=open --at=[870, -160] --from=enough.Yes --values={ Way = [0.0, 0.0, 200.0], Seconds = 0.5 }
+graph.add Trial/DoorSteps --type=FlowMoveStep --id=shake --at=[870, 110] --from=enough.No --values={ Way = [10.0, 0.0, 0.0], Seconds = 0.2 }
+graph.add Trial/DoorSteps --type=FlowGetPropertyStep --id=height --at=[0, 130] --values={ Property = "Transform.Local.Location.Z" }
+graph.link Trial/DoorSteps --from=height.Number --to=enough.Value
+asset.view Trial/DoorSteps
 script.wait --frames=12
 script.key F
 script.wait --frames=8
 script.wait --frames=8
-capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Runs.png --panel=Asset.Trial/DoorOpens --area=220,232,1200,280
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Runs.png --panel=Asset.Trial/DoorSteps --around=start,wait,enough,open,shake,height --margin=30
 script.wait --frames=4
-script.mouse --panel=Asset.Trial/DoorOpens --at=618,377 --do=move
+script.mouse --on=GraphField/wait.Seconds --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/DoorOpens --at=618,377 --do=double
+script.mouse --on=GraphField/wait.Seconds --do=double
 script.wait --frames=3
 script.key Ctrl --down
 script.wait --frames=2
@@ -178,23 +184,31 @@ script.wait --frames=3
 script.key Ctrl --up
 script.wait --frames=2
 script.wait --frames=8
-capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Field.png --panel=Asset.Trial/DoorOpens --area=500,308,560,150
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Field.png --panel=Asset.Trial/DoorSteps --around=wait,enough --margin=30
 script.wait --frames=4
 script.key Escape
 script.wait --frames=3
-graph.remove Trial/DoorOpens --parts=4c1d0a03
+script.mouse --on=open --at=20,-38 --do=double
 script.wait --frames=8
-script.mouse --panel=Asset.Trial/DoorOpens --at=875,377 --do=move
+script.mouse --on=open --at=20,-38 --do=move
+script.wait --frames=4
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Open.png --panel=Asset.Trial/DoorSteps --around=open --margin=24
+script.wait --frames=4
+script.mouse --on=open --at=20,-38 --do=double
+script.wait --frames=6
+graph.remove Trial/DoorSteps --parts=height
+script.wait --frames=8
+script.mouse --on=GraphField/enough.Value --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/DoorOpens --at=875,377 --do=down
+script.mouse --on=GraphField/enough.Value --do=down
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/DoorOpens --at=875,377 --do=up
+script.mouse --on=GraphField/enough.Value --do=up
 script.wait --frames=3
 script.wait --frames=8
 script.type location
 script.wait --frames=6
 script.wait --frames=8
-capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Pick.png --panel=Asset.Trial/DoorOpens --area=500,308,820,200
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Graph-Pick.png --panel=Asset.Trial/DoorSteps --area=500,308,820,200
 script.wait --frames=4
 script.key Escape
 script.wait --frames=3

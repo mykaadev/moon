@@ -2,12 +2,12 @@
 
 A **graph** is an asset of nodes with links between them, such as a skill tree, a conversation or the steps of a quest. You write what a node holds. The engine gives you the asset type, its file, and commands that change it, with undo.
 
-`Projects/Sandbox` has two examples:
+This page is about graphs that your own code reads. For steps that run one after the other, use a [flow](Flows.md): the engine runs it for you. `Projects/Sandbox` has an example of both:
 
 | Example | Code | Asset |
 | --- | --- | --- |
 | A skill tree, which the game only reads | `Source/Sandbox/Private/Data/SandboxSkillTree.h` | `Skills/HeroSkills` |
-| Steps that run one after the other | `Source/Sandbox/Private/Data/SandboxSteps.h` and `Behaviors/MStepPlayer.cpp` | `Steps/DoorOpens` |
+| A talk, which is a type of flow | `Source/Sandbox/Private/Data/SandboxTalk.h` | `Flows/KeeperTalk` |
 
 ## Make a kind of graph
 
@@ -92,6 +92,7 @@ Now `asset.create HeroSkills --type=SkillTree` makes a skill tree. The name of t
 | Member | Use |
 | --- | --- |
 | `Title` | The text on the node. Without it, the display name of the type |
+| `Subject` | What the node is about, such as the name of an entity. It shows beside the title |
 | `Summary` | A line about its values |
 | `Icon`, `Hue` | Its icon and the color of it |
 | `AddInput(Name, Type)` | A pin on the left, for a value that the node takes. It takes one link. Pass `true` last to allow many |
@@ -99,15 +100,32 @@ Now `asset.create HeroSkills --type=SkillTree` makes a skill tree. The name of t
 | `AddInput(Name, Type).Hue` | The color of the pin and its links. Without it, each type has its own color |
 | `AddField(Name)` | A field without a pin, for a property that no link gives, such as a choice from a list |
 | `AddExecute()`, `AddExit()` | The pins that say what runs next. Refer to [Nodes that run](#nodes-that-run) |
-| `Problems.Add(Text)` | Something that is wrong with its values, such as `"has no cooldown"` |
+| `Problems.Add(Text)` | Something that is wrong with its values, such as `"has no cooldown"`. Keep it short: the node has one line for it |
 
 The box shows the name of a pin only where people need it to tell pins apart. Set `Label` of a pin to always show a text.
+
+### Keep nodes small
+
+People read a graph faster when its nodes show only what matters most. `AddInput` and `AddField` give the pin, and its `Show` says when it is there:
+
+| `Show` | The pin or the field shows |
+| --- | --- |
+| `EGraphShow::Always` | Always. This is the default |
+| `EGraphShow::WhenSet` | While its value is not the one that a new node has |
+| `EGraphShow::WhenOpen` | Only while the node is open |
+
+```cpp
+Out.AddInput("Seconds");
+Out.AddInput("Easing").Show = EGraphShow::WhenSet;
+```
+
+A pin with a link always shows. A double click opens a node and shows the rest, and the Details have every value.
 
 Links join an output and an input of the same `Type`. When a pin takes only one link, a new link replaces the old one.
 
 ### Nodes that run
 
-Some graphs run one node after the other, such as the steps of a quest. Derive the base of these nodes from `FGraphStep` in place of `FGraphValue`. Each node then has two pins, which the editor draws as arrows:
+A [flow](Flows.md) runs one node after the other, and you can add steps to it. To write a runner of your own instead, derive the base of these nodes from `FGraphStep` in place of `FGraphValue`. Each node then has two pins, which the editor draws as arrows:
 
 | Pin | Use |
 | --- | --- |
@@ -143,7 +161,7 @@ Out.AddExit("No");
 
 ### Let people pick what a node looks at
 
-Do not write a node for each value that your game compares. Give people the property and the comparison to pick, as the node **Compare** of the Sandbox does:
+Do not write a node for each value that your game compares. Give people the property and the comparison to pick, as the step **Compare** of a flow does:
 
 ```cpp
 MPROPERTY(EditAnywhere, Options("EntityProperties"))
@@ -156,12 +174,11 @@ MPROPERTY(EditAnywhere)
 FString With = "1";
 ```
 
-In `Describe`, the property gets a pin that takes a number, and the comparison only a field:
+In `Describe`, both values get a pin that takes a number. The comparison stands before the second value, in its row:
 
 ```cpp
 Out.AddInput("Value", "Float");
-Out.AddField("Is");
-Out.AddInput("With", "Float");
+Out.AddInput("With", "Float").Before = "Is";
 ```
 
 In the game, `FEntityProperties` reads the property and compares it:
@@ -177,7 +194,7 @@ This works for numbers, for `true` and `false`, for texts and for the values of 
 
 ### Start and run
 
-The node where a graph starts has only `AddExit()`. The engine keeps the graph and checks the links. The code of your game goes from node to node and does the work. In the Sandbox, the behavior `MStepPlayer` does this: put it on an entity, set its **Steps** to `Steps/DoorOpens`, and select **Play**. The entity goes up.
+The node where a graph starts has only `AddExit()`. The engine keeps the graph and checks the links. The code of your game goes from node to node and does the work.
 
 ### Nodes without pins
 
@@ -276,12 +293,12 @@ A command of your project can stand in the menus of the Graph Editor. Give it th
 
 Each menu also gives `graph`, `kind` and `at`, the place of the mouse. A command with a required input that a menu does not give does not show there. So a command that needs `pin` shows only on pins.
 
-To show your command in one kind of graph only, write the name of the graph's struct without the `F` in the middle:
+To show your command in one kind of graph only, write the name of the graph's struct without the `F` in the middle. `Flow` stands for every type of flow:
 
 ```cpp
 FCommandDesc Delay("mygame.add-delay", "Add Delay");
 Delay.Inputs = {FCommandInput::MakeRequired("graph", "asset", "The graph"), FCommandInput::MakeRequired("link", "link id", "The link")};
-Delay.Menus = {"Graph.SandboxSteps.Link"};
+Delay.Menus = {"Graph.Flow.Link"};
 ```
 
 In `Run`, change the graph with [the commands above](#change-a-graph-with-commands), inside one `MScopedTransaction`. Then one undo takes back all of it. `sandbox.add-delay` in `Projects/Sandbox/Source/Sandbox/Private/Commands/FSandboxCommands.cpp` does this.

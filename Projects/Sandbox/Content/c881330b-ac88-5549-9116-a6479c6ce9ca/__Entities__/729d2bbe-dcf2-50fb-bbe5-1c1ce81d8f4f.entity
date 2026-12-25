@@ -1,0 +1,13 @@
+[Object]
+Id = "729d2bbe-dcf2-50fb-bbe5-1c1ce81d8f4f"
+Name = "Lantern Top"
+Format = 1
+Parent = "398227a4-7d8c-5636-95cb-5c67d4559c32"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 30.0]
+Local.Scale = [0.12, 0.12, 0.08]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#3A3A3AFF"

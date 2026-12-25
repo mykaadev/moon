@@ -11,15 +11,15 @@ The engine is a set of modules. A module is a folder of code that does one job, 
  ----------------------------------------------------------------
  Programs         Game         Editor         CLI
  ----------------------------------------------------------------
- Game UI          GameUI: the menus and the HUD of a game
+ On top           GameUI: the menus and the HUD of a game
+                  Flows: doors, talks and quests, step by step
  ----------------------------------------------------------------
  Application      the window, the frame loop, the console
  ----------------------------------------------------------------
  Features         Rendering    Input      Audio      Atmosphere
                   Physics2D    Physics3D  Gameplay   Blockout
                   Terrain      Water      MeshPartition
-                  Animation    Conditions Cloth
-                  ProceduralContent
+                  Animation    Conditions Cloth      ProceduralContent
  ----------------------------------------------------------------
  World            entities, components, behaviors, subsystems
  ----------------------------------------------------------------

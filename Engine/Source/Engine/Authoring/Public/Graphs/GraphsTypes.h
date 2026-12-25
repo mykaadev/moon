@@ -36,6 +36,19 @@ struct FGraphPinView final
     FString Field;
     float FieldWidth = 0.0f;
 
+    /** True for a field that takes all the space beside it, such as that of a text; others are as wide as their value needs */
+    bool bFills = false;
+
+    /** What the field shows while it is empty */
+    FString Hint;
+
+    /** Where the field ends, from the left side of the box */
+    float FieldEnd = 0.0f;
+
+    /** The name of the property whose field stands in place of the label, and its width; empty for none */
+    FString Before;
+    float BeforeWidth = 0.0f;
+
     /** True when a link of the graph uses it, also one that leaves the level that shows */
     bool bLinked = false;
 
@@ -54,6 +67,9 @@ struct FGraphNodeView final
 
     /** The text on it */
     FString Title;
+
+    /** Whom or what it is about, fainter behind the title */
+    FString Subject;
 
     /** The faint text below the title, such as its type */
     FString Detail;
@@ -91,6 +107,10 @@ struct FGraphNodeView final
 
     /** True when it opens to show what lies in it */
     bool bOpens = false;
+
+    /** True when a double click shows the rest of its pins and fields, or hides them again */
+    bool bUnfolds = false;
+    bool bUnfolded = false;
 
     /** In a graph of columns: 0 for the middle column, less for the left, more for the right */
     int32 Column = 0;

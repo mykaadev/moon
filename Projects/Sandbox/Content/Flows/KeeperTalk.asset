@@ -1,0 +1,115 @@
+[Asset]
+Id = "b6953406-3417-5571-a01a-bf26fd3c9228"
+Type = "SandboxTalk"
+#~ data
+[SandboxTalk]
+Speaker = "Keeper"
+Screen = "befed866-2e54-5f7f-a005-15185edd1454"
+
+[[SandboxTalk.Nodes]]
+Id = "start"
+Place = [0.0, 0.0]
+Value = { Type = "FlowStartStep" }
+
+[[SandboxTalk.Nodes]]
+Id = "near"
+Place = [220.0, 0.0]
+Value = { Type = "FlowWaitUntilStep", Conditions = [{ Type = "NearCondition", Who = "Hero", Distance = 300.0 }] }
+
+[[SandboxTalk.Nodes]]
+Id = "hello"
+Place = [520.0, 0.0]
+Value = { Type = "SandboxSayStep", Line = "Good evening. The gate stays shut at night.", Answers = [{ Id = "open", Text = "Please open it" }, { Id = "bye", Text = "Good night" }] }
+
+[[SandboxTalk.Nodes]]
+Id = "ask"
+Place = [880.0, -140.0]
+Value = { Type = "SandboxSayStep", Line = "Bring me my lantern first. It stands by the right door.", Answers = [{ Id = "yes", Text = "I will find it" }] }
+
+[[SandboxTalk.Nodes]]
+Id = "away"
+Place = [880.0, 150.0]
+Value = { Type = "FlowWaitUntilStep", Conditions = [{ Type = "NotCondition", Condition = { Type = "NearCondition", Who = "Hero", Distance = 400.0 } }] }
+
+[[SandboxTalk.Nodes]]
+Id = "lantern"
+Place = [1240.0, -140.0]
+Value = { Type = "FlowWaitForSignalStep", Signal = "LanternTaken", bCountsEarlier = true }
+
+[[SandboxTalk.Nodes]]
+Id = "back"
+Place = [1540.0, -140.0]
+Value = { Type = "FlowWaitUntilStep", Conditions = [{ Type = "NearCondition", Who = "Hero", Distance = 300.0 }] }
+
+[[SandboxTalk.Nodes]]
+Id = "thanks"
+Place = [1840.0, -140.0]
+Value = { Type = "SandboxSayStep", Line = "There it is! The gate is yours." }
+
+[[SandboxTalk.Nodes]]
+Id = "open"
+Place = [2200.0, -140.0]
+Value = { Type = "FlowSendStep", Signal = "GateOpens" }
+
+[[SandboxTalk.Links]]
+Id = "link-1"
+From = "start"
+Out = "Exit"
+To = "near"
+In = "Execute"
+
+[[SandboxTalk.Links]]
+Id = "link-2"
+From = "near"
+Out = "Exit"
+To = "hello"
+In = "Execute"
+
+[[SandboxTalk.Links]]
+Id = "link-3"
+From = "hello"
+Out = "open"
+To = "ask"
+In = "Execute"
+
+[[SandboxTalk.Links]]
+Id = "link-4"
+From = "hello"
+Out = "bye"
+To = "away"
+In = "Execute"
+
+[[SandboxTalk.Links]]
+Id = "link-5"
+From = "away"
+Out = "Exit"
+To = "near"
+In = "Execute"
+
+[[SandboxTalk.Links]]
+Id = "link-6"
+From = "ask"
+Out = "yes"
+To = "lantern"
+In = "Execute"
+
+[[SandboxTalk.Links]]
+Id = "link-7"
+From = "lantern"
+Out = "Exit"
+To = "back"
+In = "Execute"
+
+[[SandboxTalk.Links]]
+Id = "link-8"
+From = "back"
+Out = "Exit"
+To = "thanks"
+In = "Execute"
+
+[[SandboxTalk.Links]]
+Id = "link-9"
+From = "thanks"
+Out = "Exit"
+To = "open"
+In = "Execute"

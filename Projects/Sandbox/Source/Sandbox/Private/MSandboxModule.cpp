@@ -3,7 +3,8 @@
 #include "Components/MComponentRegistry.h"
 #include "Data/FSandboxItem.h"
 #include "Data/SandboxSkillTree.h"
-#include "Data/SandboxSteps.h"
+#include "Data/SandboxTalk.h"
+#include "Flows/Library/FFlows.h"
 #include "GameUI/MWidgetTypes.h"
 #include "Graphs/Library/FGraphKinds.h"
 #include "Modules/MModule.h"
@@ -26,10 +27,10 @@ public: // Functions
         SkillTree.Icon = EUIIcon::Layers;
         SkillTree.Hue = EUIHue::Violet;
         FGraphKinds::Register<FSandboxSkillTree>(Registries, MoveTemp(SkillTree));
-        FAssetTypeDesc Steps;
-        Steps.Icon = EUIIcon::Play;
-        Steps.Hue = EUIHue::Gold;
-        FGraphKinds::Register<FSandboxSteps>(Registries, MoveTemp(Steps));
+        FAssetTypeDesc Talk;
+        Talk.Icon = EUIIcon::BookOpen;
+        Talk.Hue = EUIHue::Pink;
+        FFlows::Register<FSandboxTalk>(Registries, MoveTemp(Talk));
         Registries.GetRegistry<MWidgetTypes>().Register<MSandboxDial>();
         FSandboxCommands::Register(Registries.GetRegistry<MCommands>());
         FDepthCheck::Register(Registries.GetRegistry<MPostProcesses>());

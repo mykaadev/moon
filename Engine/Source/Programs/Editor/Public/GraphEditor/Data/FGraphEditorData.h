@@ -49,6 +49,9 @@ struct FGraphEditorData final
     /** The picture of that level */
     FGraphPicture Picture;
 
+    /** The nodes that show all of their values, by their ids */
+    TArray<FString> Unfolded;
+
     /** What is wrong with the graph */
     TArray<FGraphProblem> Problems;
 

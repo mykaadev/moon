@@ -25,6 +25,7 @@ MAnimationRun::MAnimationRun(FAnimationGraphStateComponent& InState, const FAnim
 {
     Rules.Entity = Where.Entity;
     Rules.UsedTriggers = &Used;
+    Rules.Known = &State.Known;
 }
 
 void MAnimationRun::Step(float StepSeconds)

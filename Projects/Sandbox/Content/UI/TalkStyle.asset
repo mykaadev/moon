@@ -1,0 +1,26 @@
+[Asset]
+Id = "2e73714a-d475-51a6-a4cf-9f20566ce139"
+Type = "Style"
+#~ data
+# The looks of what somebody says
+
+[[Style]]
+Name = "Box"
+Background = "#10141CE0"
+
+[[Style]]
+Name = "Speaker"
+FontSize = 20.0
+Color = "#F2C14EFF"
+
+[[Style]]
+Name = "Line"
+FontSize = 26.0
+
+[[Style]]
+Name = "Answer"
+FontSize = 20.0
+Color = "#B8C0CCFF"
+Background = "#2A2F39FF"
+FocusColor = "#10141CFF"
+FocusBackground = "#F2C14EFF"

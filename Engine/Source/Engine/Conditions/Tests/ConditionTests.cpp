@@ -2,6 +2,7 @@
 #include "Components/MComponentRegistry.h"
 #include "Conditions/Conditions.h"
 #include "Conditions/Library/FConditions.h"
+#include "Conditions/MKnownEntities.h"
 #include "World/MWorld.h"
 
 #include <doctest/doctest.h>
@@ -137,4 +138,22 @@ TEST_CASE("Conditions: values are read from words of their kind")
     CHECK(Way.ToText() == "Sword");
     Way.Kind = EValueKind::Number;
     CHECK(Way.Read("fast").IsError());
+}
+
+TEST_CASE("Conditions: whom a graph knows by name stays right when entities come, go and change their names")
+{
+    const TUniquePtr<MWorld> World = MWorld::Create();
+    MKnownEntities Known;
+    CHECK(!Known.Find(*World, "Guard").IsValid());
+    const MEntity First = World->CreateEntity("Guard");
+    CHECK(Known.Find(*World, "Guard") == First);
+    First.SetName("Thief");
+    CHECK(!Known.Find(*World, "Guard").IsValid());
+    CHECK(Known.Find(*World, "Thief") == First);
+    First.SetName("Guard");
+    CHECK(Known.Find(*World, "Guard") == First);
+    World->DestroyEntity(First);
+    CHECK(!Known.Find(*World, "Guard").IsValid());
+    const MEntity Second = World->CreateEntity("Guard");
+    CHECK(Known.Find(*World, "Guard") == Second);
 }

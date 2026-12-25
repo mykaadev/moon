@@ -1,0 +1,13 @@
+[Object]
+Id = "905301c7-ead4-575b-b9b6-b1caeb85c4b5"
+Name = "Lamp"
+Format = 1
+Parent = "cea41afb-be75-51cc-a1fe-ab9c2a6d7c9d"
+
+[Components.Transform]
+Local.Location = [-45.0, 0.0, 235.0]
+
+[Components.PointLight]
+Intensity = 0.0
+Color = "#FFC36BFF"
+Range = 700.0

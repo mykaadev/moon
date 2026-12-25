@@ -129,7 +129,7 @@ TEST_CASE("A node that runs has Execute and Exit, which join only each other")
     Test.Add("c", "Wait");
     Test.Add("n", "Number");
     const FGraphNodeDesc Desc = Test.Graph.Describe(0);
-    REQUIRE(Desc.Pins.Num() == 4);
+    REQUIRE(Desc.Pins.Num() == 5);
     CHECK(Desc.FindPin("Execute", true)->bRuns);
     CHECK(Desc.FindPin("Execute", true)->bMany);
     CHECK(Desc.FindPin("Exit", false)->bRuns);
@@ -209,6 +209,40 @@ TEST_CASE("An input with the name of a property has its value and its type until
     Test.Link("na", "n", "a");
     Picture = FGraphLevels::MakePicture(Test.Graph, "");
     CHECK(Picture.Nodes[0].Pins[2].bLinked);
+}
+
+TEST_CASE("A pin that matters little shows once it is set, linked or its node is open")
+{
+    FTestGraph Test;
+    Test.Add("a", "Wait");
+    Test.Add("n", "Number");
+    const auto Shows = [&Test](TArrayView<const FString> Open)
+    {
+        const FGraphPicture Picture = FGraphLevels::MakePicture(Test.Graph, "", {}, Open);
+        return Picture.Nodes[0].Pins.ContainsByPredicate([](const FGraphPinView& Pin) { return Pin.Name == "Loops"; });
+    };
+    CHECK_FALSE(Shows({}));
+    CHECK(FGraphLevels::MakePicture(Test.Graph, "").Nodes[0].bUnfolds);
+    const TArray<FString> Open = {"a"};
+    CHECK(Shows(Open));
+    Test.Flow.Nodes[0].Value.Find<FTestWaitStep>()->Loops = 3.0f;
+    CHECK(Shows({}));
+    CHECK_FALSE(FGraphLevels::MakePicture(Test.Graph, "").Nodes[0].bUnfolds);
+    Test.Flow.Nodes[0].Value.Find<FTestWaitStep>()->Loops = 1.0f;
+    REQUIRE(Test.Graph.AddLink("n", "Value", "a", "Loops").IsOk());
+    CHECK(Shows({}));
+}
+
+TEST_CASE("A box says its first problem in a few words, without its title")
+{
+    FTestGraph Test;
+    Test.Add("a", "Say");
+    Test.Flow.Nodes[0].Value.Find<FTestSayStep>()->Loudness = 11;
+    const TArray<FGraphProblem> Found = Test.Graph.FindProblems();
+    REQUIRE(Found.Num() == 1);
+    const FGraphPicture Picture = FGraphLevels::MakePicture(Test.Graph, "", Found);
+    CHECK(Found[0].Message == FString::Format("{} is too loud", Picture.Nodes[0].Title));
+    CHECK(Picture.Nodes[0].Problem == "Is too loud");
 }
 
 TEST_CASE("Everything in a box has its own place, and the summary stands between two pins without names")
@@ -444,7 +478,7 @@ TEST_CASE("Pins, lines, comments and what an area holds are found by their place
     FGraphPicture Picture = FGraphLevels::MakePicture(Test.Graph, "");
     const FVector2 Out = FGraphPictures::GetLinkPlace(Picture.Nodes[0], Picture.Links[0].Out, false);
     const FVector2 In = FGraphPictures::GetLinkPlace(Picture.Nodes[1], Picture.Links[0].In, true);
-    CHECK(Out.X == 176.0f);
+    CHECK(Out.X == Picture.Nodes[0].Size.X);
     CHECK(In.X == 400.0f);
     int32 Node = IndexNone;
     const FVector2 Pin = FGraphPictures::GetPinPlace(Picture.Nodes[0], Picture.Links[0].Out, false);
@@ -571,7 +605,7 @@ TEST_CASE("Commands build a graph from nothing, and undo takes back one at a tim
     (void)Test.Run("graph.note Talk --node=bye --text=The end");
     (void)Test.Run("graph.comment Talk --text=Greeting --around=hello,bye --id=box");
     const FString Whole = Test.Read();
-    CHECK(Whole.Contains("[[TestFlow.Nodes]]\nId = \"bye\"\nPlace = [256.0, 0.0]\nNote = \"The end\"\nValue = { Type = \"Say\", Loudness = 3 }\n"));
+    CHECK(Whole.Contains("[[TestFlow.Nodes]]\nId = \"bye\"\nPlace = [224.0, 0.0]\nNote = \"The end\"\nValue = { Type = \"Say\", Loudness = 3 }\n"));
     CHECK(Whole.Contains("From = \"hello\"\nOut = \"Then\"\nTo = \"bye\"\nIn = \"In\"\n"));
     CHECK(Whole.Contains("Text = \"Greeting\""));
 

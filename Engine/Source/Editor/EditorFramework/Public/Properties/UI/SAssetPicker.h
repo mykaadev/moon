@@ -18,8 +18,8 @@ public: // Functions
         const TFunction<FPropertyPickerView()>& GetPicker, FUIIcon Icon, FColor IconColor, float Width,
         const class MAssetRegistry* Assets = nullptr, FName Type = FName());
 
-    /** Draws a field-like button with an icon or thumbnail and Label; true when clicked */
-    [[nodiscard]] static bool DrawField(FStringView Id, FUIIcon Icon, FColor IconColor, FStringView Label, bool bMissing, float Width,
+    /** Draws a field-like button with an icon or thumbnail, if any, and Label, fainter with bFaint; true when clicked */
+    [[nodiscard]] static bool DrawField(FStringView Id, FUIIcon Icon, FColor IconColor, FStringView Label, bool bMissing, bool bFaint, float Width,
         const FAssetThumbnailView* Thumbnail, bool bWelcome, FUIDrop& OutDrop);
 
     /** Draws what a picker can be, with a search when it has one; returns the index picked */

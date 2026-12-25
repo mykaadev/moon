@@ -29,10 +29,11 @@ static constexpr FGraphTypeHue KnownHues[] = {
 /** The colors of all other types */
 static constexpr EUIHue TypeHues[] = {EUIHue::Blue, EUIHue::Orange, EUIHue::Teal, EUIHue::Pink, EUIHue::Green, EUIHue::Violet, EUIHue::Cyan, EUIHue::Steel};
 
-FGraphPicture FGraphLevels::MakePicture(const MGraph& Graph, FStringView Level, const TArray<FGraphProblem>& Found)
+FGraphPicture FGraphLevels::MakePicture(const MGraph& Graph, FStringView Level, const TArray<FGraphProblem>& Found, TArrayView<const FString> Open)
 {
     FGraphPicture Picture;
     TMap<FString, int32> Boxes;
+    const TMap<FString, bool> Used = GetEnds(Graph);
     TMap<FString, FString> Problems;
     for (const FGraphProblem& Problem : Found)
     {
@@ -48,10 +49,19 @@ FGraphPicture FGraphLevels::MakePicture(const MGraph& Graph, FStringView Level, 
         {
             continue;
         }
-        const FGraphNodeDesc Desc = Graph.Describe(Index);
+        FGraphNodeDesc Desc = Graph.Describe(Index);
         FGraphNodeView& View = Picture.Nodes.Emplace();
+        const auto IsRare = [&Used, &Node](const FGraphPin& Pin) { return Pin.Show == EGraphShow::WhenOpen && Used.Find(GetEnd(Node.Id, Pin.Name, Pin.bInput)) == nullptr; };
+        View.bUnfolds = !Desc.bOpens && Desc.Pins.ContainsByPredicate(IsRare);
+        const bool bOpen = Open.Contains(Node.Id);
+        View.bUnfolded = bOpen;
+        if (!bOpen)
+        {
+            (void)Desc.Pins.RemoveAll(IsRare);
+        }
         View.Id = Node.Id;
         View.Title = Desc.Title;
+        View.Subject = Desc.Subject;
         View.Icon = Desc.Icon;
         View.Hue = Desc.Hue;
         View.Note = Node.Note;
@@ -60,13 +70,17 @@ FGraphPicture FGraphLevels::MakePicture(const MGraph& Graph, FStringView Level, 
         View.Lines = Desc.Summary.IsEmpty() ? TArray<FString>() : Desc.Summary.Split("\n");
         const FString* const Problem = Problems.Find(Node.Id);
         View.bBroken = Problem != nullptr;
-        View.Problem = Problem != nullptr ? *Problem : FString();
+        View.Problem = Problem != nullptr ? GetShortProblem(*Problem, Desc.Title) : FString();
         const FStructInfo* const Struct = Graph.GetValue(Index).GetStruct();
         const FString About = Struct != nullptr && !Struct->Tooltip.IsEmpty() ? FString::Format("{}\n{}", Struct->DisplayName, Struct->Tooltip) : Desc.Title;
         View.Tooltip = Problem != nullptr ? FString::Format("{}\n{}", About, *Problem) : About;
         if (Desc.bOpens)
         {
             View.Tooltip += "\nDouble-click it to see what is in it.";
+        }
+        if (View.bUnfolds)
+        {
+            View.Tooltip += bOpen ? "\nDouble-click it to show only what matters most." : "\nDouble-click it to show all of its values.";
         }
         for (int32 Pin = 0; Pin < Desc.Pins.Num(); ++Pin)
         {
@@ -275,6 +289,30 @@ TMap<FString, FString> FGraphLevels::GetHolders(const MGraph& Graph)
     return Holders;
 }
 
+TMap<FString, bool> FGraphLevels::GetEnds(const MGraph& Graph)
+{
+    TMap<FString, bool> Ends;
+    for (int32 Index = 0; Index < Graph.GetLinkCount(); ++Index)
+    {
+        const FGraphLink& Link = Graph.GetLink(Index);
+        Ends.Add(GetEnd(Link.From, Link.Out, false), true);
+        Ends.Add(GetEnd(Link.To, Link.In, true), true);
+    }
+    return Ends;
+}
+
+FString FGraphLevels::GetShortProblem(FStringView Message, FStringView Title)
+{
+    // The first one is enough, as the tooltip and the list of problems have all
+    const int32 End = Message.Find("\n");
+    FStringView First = End != IndexNone ? Message.Left(End) : Message;
+    if (First.StartsWith(Title) && First.Len() > Title.Len() + 1)
+    {
+        First = First.Mid(Title.Len() + 1);
+    }
+    return FString::Format("{}{}", FString(First.Left(1)).ToUpper(), First.Mid(1));
+}
+
 void FGraphLevels::AddPin(FGraphNodeView& View, const FGraphNodeDesc& Desc, int32 Index, FStringView Id)
 {
     const FGraphPin& Pin = Desc.Pins[Index];
@@ -290,7 +328,14 @@ void FGraphLevels::AddPin(FGraphNodeView& View, const FGraphNodeDesc& Desc, int3
     if (Pin.Property != nullptr)
     {
         Added.Field = Pin.Property->Name;
-        Added.FieldWidth = FGraphLayout::GetFieldWidth(*Pin.Property);
+        Added.Hint = Pin.Hint;
+        Added.bFills = Pin.Property->Type == EPropertyType::String || Pin.Property->Type == EPropertyType::AssetId;
+        Added.FieldWidth = FGraphLayout::GetFieldWidth(*Pin.Property, Pin.Text);
+    }
+    if (Pin.BeforeProperty != nullptr)
+    {
+        Added.Before = Pin.BeforeProperty->Name;
+        Added.BeforeWidth = FGraphLayout::GetFieldWidth(*Pin.BeforeProperty, {});
     }
 }
 
@@ -302,7 +347,8 @@ void FGraphLevels::Place(FGraphNodeView& View, const FGraphNodeDesc& Desc, FVect
         // Which names show depends on the other pins too
         const FGraphPin& Pin = Desc.Pins[Index];
         View.Pins[Index].Offset = Layout.Pins[Index];
-        View.Pins[Index].Label = !FGraphLayout::HasLabel(Desc, Index) ? FString() : (Pin.Label.IsEmpty() ? Pin.Name : Pin.Label);
+        View.Pins[Index].FieldEnd = Layout.FieldEnds[Index];
+        View.Pins[Index].Label = !FGraphLayout::HasLabel(Desc, Index) ? FString() : FString(FGraphLayout::GetLabel(Pin));
     }
     View.LinesPlace = Layout.Lines;
     View.LinesEnd = Layout.LinesEnd;

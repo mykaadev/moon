@@ -172,3 +172,39 @@ TEST_CASE("Arrows start at the edge of a box without pins")
     Picture.Nodes[0].bArrows = false;
     CHECK(FGraphPictures::FindEdgeAt(Picture, FVector2(Half.X - 2.0f, 0.0f)) == IndexNone);
 }
+
+TEST_CASE("A graph opens with all of it, or with its start in a size that people can read")
+{
+    FGraphPicture Picture;
+    for (int32 Index = 0; Index < 3; ++Index)
+    {
+        FGraphNodeView& Node = Picture.Nodes.Emplace();
+        Node.Size = FVector2(200.0f, 100.0f);
+        Node.Place = FVector2(300.0f * static_cast<float>(Index), 0.0f);
+    }
+    FVector2 Center;
+    CHECK(FGraphPictures::FindFirstView(Picture, FVector2(1000.0f, 600.0f), Center) == 1.0f);
+    CHECK(Center == FVector2(300.0f, 0.0f));
+    Picture.Nodes[2].Place.X = 9000.0f;
+    const float Zoom = FGraphPictures::FindFirstView(Picture, FVector2(700.0f, 600.0f), Center);
+    CHECK(Zoom == 0.7f);
+    CHECK(Center.X == doctest::Approx(400.0f));
+}
+
+TEST_CASE("A line that goes back runs below the boxes between its ends")
+{
+    FGraphPicture Picture;
+    for (int32 Index = 0; Index < 3; ++Index)
+    {
+        FGraphNodeView& Node = Picture.Nodes.Emplace();
+        Node.Size = FVector2(200.0f, Index == 1 ? 300.0f : 100.0f);
+        Node.Place = FVector2(300.0f * static_cast<float>(Index), 0.0f);
+    }
+    const FGraphLinkView& Link = Picture.Links.Emplace(2, 0);
+    float Lowest = 0.0f;
+    for (const FVector2& Point : FGraphPictures::MakeLine(Picture, Link))
+    {
+        Lowest = FMath::Max(Lowest, Point.Y);
+    }
+    CHECK(Lowest > 150.0f);
+}

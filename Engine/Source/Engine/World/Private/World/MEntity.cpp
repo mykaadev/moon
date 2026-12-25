@@ -161,6 +161,7 @@ FStringView MEntity::GetName() const
 void MEntity::SetName(FStringView Name) const
 {
     FindOrAddComponent<FNameComponent>().Name = FString(Name);
+    ++World->NameChanges;
 }
 
 FEntityId MEntity::GetId() const

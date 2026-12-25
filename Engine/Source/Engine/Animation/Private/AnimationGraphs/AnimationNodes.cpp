@@ -17,7 +17,6 @@ void FResultNode::Run(MAnimationRun& Run, FAnimationOutput& Out) const
 
 void FPlayNode::Describe(FGraphNodeDesc& Out) const
 {
-    Out.Title = Sequence.IsEmpty() ? Out.Title : FString::Format("Play {}", Sequence);
     Out.Icon = EUIIcon::Film;
     Out.Hue = EUIHue::Orange;
     Out.AddField("Sequence");
@@ -29,7 +28,7 @@ void FPlayNode::Describe(FGraphNodeDesc& Out) const
     }
     if (Sequence.IsEmpty())
     {
-        Out.Problems.Add("plays nothing yet: pick a sequence");
+        Out.Problems.Add("has no sequence");
     }
 }
 
@@ -152,7 +151,7 @@ void FSelectNode::Describe(FGraphNodeDesc& Out) const
     for (const FSelectChoice& Choice : Choices)
     {
         Out.AddInput(Choice.Id, PinType).Label = Choice.Rules.IsEmpty() ? FString("No rule yet") : FConditions::GetText(Choice.Rules);
-        if (const FString Problem = Choice.Rules.IsEmpty() ? FString("has a choice without a rule, which never shows") : FConditions::FindProblem(Choice.Rules); !Problem.IsEmpty())
+        if (const FString Problem = Choice.Rules.IsEmpty() ? FString("has a choice without a rule") : FConditions::FindProblem(Choice.Rules); !Problem.IsEmpty())
         {
             Out.Problems.Add(Problem);
         }
@@ -197,7 +196,7 @@ void FSelectNode::Run(MAnimationRun& Run, FAnimationOutput& Out) const
 
 void FSlotNode::Describe(FGraphNodeDesc& Out) const
 {
-    Out.Title = Name.IsEmpty() ? Out.Title : FString::Format("Slot {}", Name);
+    Out.Subject = Name;
     Out.Icon = EUIIcon::Square;
     Out.Hue = EUIHue::Pink;
     Out.AddInput("Animation", PinType);
@@ -232,7 +231,7 @@ void FLayersNode::Describe(FGraphNodeDesc& Out) const
         const int32 First = Layers.IndexOfByPredicate([&Layer](const FLayersChoice& Each) { return Each.Layer == Layer; });
         if (Layer.IsEmpty())
         {
-            Out.Problems.Add("has a layer without a name: pick one");
+            Out.Problems.Add("has a layer without a name");
         }
         else if (First != Index)
         {
@@ -264,14 +263,13 @@ void FLayersNode::Run(MAnimationRun& Run, FAnimationOutput& Out) const
 
 void FUseResultNode::Describe(FGraphNodeDesc& Out) const
 {
-    Out.Title = Of.IsEmpty() ? Out.Title : FString::Format("Use {}", Of);
     Out.Icon = EUIIcon::Link;
     Out.Hue = EUIHue::Violet;
     Out.AddField("Of");
     Out.AddOutput("Animation", PinType);
     if (Of.IsEmpty())
     {
-        Out.Problems.Add("uses nothing yet: pick a state machine or a slot");
+        Out.Problems.Add("uses nothing yet");
     }
 }
 

@@ -12,6 +12,9 @@ struct FGraphNodeLayout final
     /** The middle of each pin */
     TArray<FVector2> Pins;
 
+    /** Where the field of each pin ends, from the left side of the box */
+    TArray<float> FieldEnds;
+
     /** The top left corner of the summary, and the right end of its lines */
     FVector2 Lines;
     float LinesEnd = 0.0f;
@@ -35,6 +38,12 @@ public: // Variables
     static constexpr float PinInset = 14.0f;
     static constexpr float LabelGap = 11.0f;
 
+    /** The space between the title and whom it is about */
+    static constexpr float SubjectGap = 8.0f;
+
+    /** The space at the sides of a field without a pin, and of the summary */
+    static constexpr float Side = 10.0f;
+
     /** The space between a label and the field of its value */
     static constexpr float FieldGap = 6.0f;
 
@@ -47,8 +56,11 @@ public: // Functions
     /** True when the box shows the name of the pin Index of Desc: only where a person needs it to tell pins apart */
     [[nodiscard]] static bool HasLabel(const FGraphNodeDesc& Desc, int32 Index);
 
-    /** The width of the field for a value of Property */
-    [[nodiscard]] static float GetFieldWidth(const FPropertyInfo& Property);
+    /** The text beside Pin when it has one: its own, that of a field without a pin, or its name */
+    [[nodiscard]] static FStringView GetLabel(const FGraphPin& Pin) { return !Pin.Label.IsEmpty() ? Pin.Label.View() : (!Pin.bLinks && !Pin.Hint.IsEmpty() ? Pin.Hint.View() : Pin.Name.View()); }
+
+    /** The least width of the field for a value of Property, which holds Text when it is a text */
+    [[nodiscard]] static float GetFieldWidth(const FPropertyInfo& Property, FStringView Text);
 
 private: // Functions
     /** About how wide Text is. The box is made without its font, and the view cuts what does not fit */

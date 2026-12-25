@@ -247,6 +247,13 @@ public: // Functions
     /** The size of the area between the docked panels, in pixels. The work area while no panels show */
     [[nodiscard]] static FVector2 GetCentralSize();
 
+    /** The corner and the size in pixels of what shows the game: a panel in the editor, or else the central area. False while
+     * its panel is hidden */
+    [[nodiscard]] static bool GetGameArea(FVector2& OutPosition, FVector2& OutSize);
+
+    /** Says that a panel shows the game in this frame, from Position on and as large as Size, in pixels */
+    static void SetGameArea(FVector2 Position, FVector2 Size);
+
     /** The size of the whole window, in pixels */
     [[nodiscard]] static FVector2 GetDisplaySize();
 

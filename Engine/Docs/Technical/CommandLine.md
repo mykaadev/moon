@@ -267,7 +267,7 @@ The editor closes at the end. Its exit code is `1` if a line failed, and the rep
 | `script.expect --sound` | Fail if no sound plays |
 | `script.expect --vsync` | Fail unless frames wait for the display, as `r.VSync` asks |
 | `script.key --key=W` | Press a key and let go, through the window events. `--down` or `--up` does one half |
-| `script.mouse --at=120,60` | Click there. `--panel` counts from the corner of that panel, `--do` picks another button, or `down`, `move` and `up` for a drag, with `--button=right` for another button. `--wheel` turns the wheel |
+| `script.mouse --at=120,60` | Click there. `--panel` counts from the corner of that panel. In place of a point, `--on=Button/Tidy` clicks the middle of a widget with that name, and `--on=wait` a node of a graph. `--do` picks another button, or `down`, `move` and `up` for a drag, with `--button=right` for another button. `--wheel` turns the wheel |
 | `script.type --text=Probe` | Type text into the field you edit |
 | `script.drop --file=A.png` | Drop a file on the window. The path starts at the folder of the script |
 | `script.expect --asset=Ship --path=Scale --value=1.0` | Fail if this import setting of the asset is different |
@@ -275,6 +275,7 @@ The editor closes at the end. Its exit code is `1` if a line failed, and the rep
 | `capture.screenshot --file=A.png` | Save a picture of the viewport |
 | `capture.screenshot --file=A.png --panel=window` | Save a picture of the full window |
 | `capture.screenshot --file=A.png --area=0,40,640,360` | Save only a part: its corner, then its width and height, in pixels. It counts from the corner of the panel, or of the window |
+| `capture.screenshot --file=A.png --panel=Asset.Hero --around=dash,roll --margin=40` | Save only what is around the widgets with these names, with 40 pixels of space on each side |
 | `capture.screenshot --file=A.png --matches=Pictures/A.png` | Save a picture, then fail if it does not look like the stored one. The path of the stored picture starts at the folder of the script |
 | `play.start`, `play.stop` | Start or stop the game |
 | `play.pause --on=true`, `play.step` | Pause the game, then go one frame on, or more with `--frames=30`. `--on=false` lets it run again |

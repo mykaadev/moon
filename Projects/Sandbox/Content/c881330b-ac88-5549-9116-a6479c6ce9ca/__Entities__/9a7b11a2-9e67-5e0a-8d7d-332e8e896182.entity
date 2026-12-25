@@ -1,0 +1,17 @@
+[Object]
+Id = "9a7b11a2-9e67-5e0a-8d7d-332e8e896182"
+Name = "Post Right"
+Format = 1
+Parent = "e27d5e90-7cc2-5cd3-96cf-9638a24df3b7"
+
+[Components.Transform]
+Local.Location = [0.0, 132.0, 0.0]
+Local.Scale = [0.3, 0.24, 2.5]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#A39A8AFF"
+
+[Components.Collider3D]
+Shape = "Box"
+Offset = [0.0, 0.0, 50.0]

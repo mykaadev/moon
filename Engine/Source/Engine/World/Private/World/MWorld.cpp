@@ -151,6 +151,7 @@ MEntity MWorld::CreateEntity(FStringView Name)
 {
     const MEntity Entity(this, ToHandle(Registry.create()));
     Registry.emplace<FNameComponent>(ToStorage(Entity.Handle), FNameComponent(FString(Name)));
+    ++NameChanges;
     return Entity;
 }
 

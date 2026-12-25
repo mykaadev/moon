@@ -25,6 +25,18 @@ FGraphNodeDesc MGraph::Describe(int32 Index) const
     for (FGraphPin& Pin : Desc.Pins)
     {
         Pin.Property = Pin.bInput && !Pin.bRuns ? FindInputProperty(*Any.GetStruct(), Pin.Name) : nullptr;
+        // A property with a name for people shows it, as the panel on the right does
+        if (Pin.Property != nullptr && Pin.bLinks && Pin.Label.IsEmpty() && Pin.Property->DisplayName != Pin.Name)
+        {
+            Pin.Label = Pin.Property->DisplayName;
+        }
+        Pin.Hint = Pin.Property != nullptr ? Pin.Property->DisplayName : FString();
+        Pin.BeforeProperty = Pin.Before.IsEmpty() ? nullptr : FindInputProperty(*Any.GetStruct(), Pin.Before);
+        Pin.Text = Pin.Property != nullptr && Pin.Property->Type == EPropertyType::String ? Pin.Property->GetValue<FString>(Any.GetAddress()) : FString();
+        if (Pin.Show == EGraphShow::WhenSet && Pin.Property != nullptr)
+        {
+            Pin.Show = FReflection::IsDefault(*Any.GetStruct(), *Pin.Property, Any.GetAddress()) ? EGraphShow::WhenOpen : EGraphShow::Always;
+        }
         Pin.Type = Pin.Type.IsEmpty() && Pin.Property != nullptr ? GetPinType(*Pin.Property) : Pin.Type;
     }
     if (!Any.GetProblem().IsEmpty())

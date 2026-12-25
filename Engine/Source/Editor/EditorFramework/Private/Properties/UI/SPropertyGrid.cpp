@@ -275,7 +275,7 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
         return true;
     }
     case EPropertyType::Float:
-        return DrawFloat(Row, Width, OnBeforeEdit);
+        return DrawFloat(Row, Context, Width, OnBeforeEdit);
     case EPropertyType::String:
     {
         if (!Property.MeshPartOf.IsEmpty() || (Context.GetChoices && Context.GetChoices(Row).IsSet()))
@@ -284,7 +284,9 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
         }
         const FString& Before = FProperties::Read<FString>(Row);
         FString Edited = Before;
-        if (SUI::ValueField(Id, Edited) != EUIFieldEvent::Submitted || (Edited == Before && !WasSetForOthers(Row)))
+        FUIValueField Options;
+        Options.Hint = Context.Hint;
+        if (SUI::ValueField(Id, Edited, Options) != EUIFieldEvent::Submitted || (Edited == Before && !WasSetForOthers(Row)))
         {
             return false;
         }
@@ -295,7 +297,7 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
     {
         FVector2 Edited = FProperties::Read<FVector2>(Row);
         int32 Entered = IndexNone;
-        if (!DrawNumbers(Row, &Edited.X, 2, 1.0f, Property.Units, Width, Entered))
+        if (!DrawNumbers(Row, &Edited.X, 2, 1.0f, Context.bCompact ? FString() : Property.Units, Width, Entered))
         {
             return false;
         }
@@ -306,7 +308,7 @@ bool SPropertyGrid::DrawValue(const FPropertyRowView& Row, const FPropertyGridCo
     {
         FVector Edited = FProperties::Read<FVector>(Row);
         int32 Entered = IndexNone;
-        if (!DrawNumbers(Row, &Edited.X, 3, 1.0f, Property.Units, Width, Entered))
+        if (!DrawNumbers(Row, &Edited.X, 3, 1.0f, Context.bCompact ? FString() : Property.Units, Width, Entered))
         {
             return false;
         }
@@ -367,7 +369,7 @@ bool SPropertyGrid::WasSetForOthers(const FPropertyRowView& Row)
     return Row.bOthersDiffer && SUI::WasEntered();
 }
 
-bool SPropertyGrid::DrawFloat(const FPropertyRowView& Row, float Width, const FPropertyEditFunction& OnBeforeEdit)
+bool SPropertyGrid::DrawFloat(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width, const FPropertyEditFunction& OnBeforeEdit)
 {
     // Limited on both sides: a slider, with the number beside it
     const FPropertyInfo& Property = *Row.Property;
@@ -378,7 +380,7 @@ bool SPropertyGrid::DrawFloat(const FPropertyRowView& Row, float Width, const FP
     Options.Unit = Property.Units;
     float Edited = FProperties::Read<float>(Row);
     bool bEdited = false;
-    if (Property.ClampMin.IsSet() && Property.ClampMax.IsSet())
+    if (Property.ClampMin.IsSet() && Property.ClampMax.IsSet() && !Context.bCompact)
     {
         const float NumberWidth = FMath::Min(SUI::Scaled(64.0f), Width * 0.35f);
         SUI::SetNextWidth(Width - NumberWidth - SUI::GetItemSpacing().X);
@@ -419,7 +421,8 @@ bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGrid
     FColor IconColor = Colors.EntityOther;
     if (Property.Type == EPropertyType::Enum || Property.Type == EPropertyType::String || Property.Type == EPropertyType::AnyOf)
     {
-        Icon = EUIIcon::Ellipsis;
+        // In a narrow place its name says enough
+        Icon = Context.bCompact ? EUIIcon::None : EUIIcon::Ellipsis;
         IconColor = Colors.TextMuted;
     }
     else if (Property.Type == EPropertyType::AssetId)
@@ -429,6 +432,10 @@ bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGrid
         Icon = Type != nullptr ? Type->Icon : EUIIcon::Image;
         IconColor = Type != nullptr ? FUIStyles::GetHueColor(SUI::GetStyle(), Type->Hue) : Colors.EntityOther;
     }
+    if (Context.bCompact)
+    {
+        ShortenLabel(Picker, Context.Hint);
+    }
     const FString MenuId = FString::Format("{}.Choices", Id);
     // An asset dragged from the Content Browser that the field takes; set on drop
     const TOptional<FString> Dragged = SUI::GetDragged(FEditorMenus::AssetDrag.GetText());
@@ -437,7 +444,7 @@ bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGrid
     const bool bBrowse = Property.Type == EPropertyType::AssetId && Context.OnBrowseAsset;
     const float BrowseWidth = bBrowse ? SUI::GetFieldHeight() + SUI::GetItemSpacing().X : 0.0f;
     FUIDrop Drop;
-    if (SAssetPicker::DrawField(FString::Format("{}.Picker", Id), Icon, IconColor, Picker.Label, Picker.bMissing, Width - BrowseWidth,
+    if (SAssetPicker::DrawField(FString::Format("{}.Picker", Id), Icon, IconColor, Picker.Label, Picker.bMissing, Picker.bFaint, Width - BrowseWidth,
             Picker.Current.IsSet() ? &Picker.Current.GetValue() : nullptr, bWelcome, Drop))
     {
         SUI::OpenPopupMenu(MenuId);
@@ -470,6 +477,24 @@ bool SPropertyGrid::DrawChoices(const FPropertyRowView& Row, const FPropertyGrid
     }
     SUI::EndPopupMenu();
     return Picked != IndexNone && FProperties::Pick(Row, Context, Choices, Picked, OnBeforeEdit);
+}
+
+void SPropertyGrid::ShortenLabel(FPropertyPickerView& Picker, FStringView Hint)
+{
+    if (Picker.Label.IsEmpty() || Picker.Label == "None")
+    {
+        Picker.Label = Hint.IsEmpty() ? FString("None") : FString(Hint);
+        Picker.bFaint = true;
+        return;
+    }
+
+    // Without the component that a property is of, which the tooltip has
+    const int32 Dot = Picker.Label.View().Find(".");
+    if (Dot != IndexNone && !Picker.Label.Contains(" "))
+    {
+        Picker.Tooltip = Picker.Tooltip.IsEmpty() ? Picker.Label : FString::Format("{}\n{}", Picker.Label, Picker.Tooltip);
+        Picker.Label = Picker.Label.Mid(Dot + 1).Replace(".", " ");
+    }
 }
 
 void SPropertyGrid::DrawBrowseButton(const FPropertyRowView& Row, const FPropertyGridContext& Context)

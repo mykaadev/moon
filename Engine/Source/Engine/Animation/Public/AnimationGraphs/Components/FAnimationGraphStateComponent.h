@@ -3,6 +3,7 @@
 #include "AnimationGraphs/Data/FAnimationMemory.h"
 #include "AnimationGraphs/Data/FAnimationOver.h"
 #include "AnimationGraphs/Data/FAnimationProgram.h"
+#include "Conditions/MKnownEntities.h"
 #include "CoreMinimal.h"
 
 // Where the graph of an Animator is; never saved
@@ -29,6 +30,9 @@ struct FAnimationGraphStateComponent final
 
     /** What code plays over each slot of the program */
     TArray<FAnimationOver> Overs;
+
+    /** Whom its rules found by name */
+    MKnownEntities Known;
 
     /** How many times code played something over a slot */
     int32 OverCount = 0;

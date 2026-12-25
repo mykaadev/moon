@@ -1,0 +1,8 @@
+[Object]
+Id = "e27d5e90-7cc2-5cd3-96cf-9638a24df3b7"
+Name = "Gate"
+Format = 1
+Folder = "Doors"
+
+[Components.Transform]
+Local.Location = [560.0, 60.0, 0.0]

@@ -113,9 +113,9 @@ void SGraphEditor::DrawGraph(FVector2 Size)
     {
         return FGraphEditor::CheckLink(Data, Link);
     };
-    Editing.DrawField = [this](const FGraphNodeView& Node, const FGraphPinView& Pin, float Width)
+    Editing.DrawField = [this](const FGraphNodeView& Node, FStringView Field, FStringView Hint, float Width)
     {
-        DrawField(Node, Pin, Width);
+        DrawField(Node, Field, Hint, Width);
     };
 
     // Only now, as the bar can go to another level
@@ -132,7 +132,7 @@ void SGraphEditor::DrawGraph(FVector2 Size)
     SUI::EndRegion();
 }
 
-void SGraphEditor::DrawField(const FGraphNodeView& Node, const FGraphPinView& Pin, float Width)
+void SGraphEditor::DrawField(const FGraphNodeView& Node, FStringView Field, FStringView Hint, float Width)
 {
     const TResult<FGraphPart> Part = FGraphEditor::GetGraph(Data).FindPart(Node.Id);
     if (Part.IsError())
@@ -142,13 +142,13 @@ void SGraphEditor::DrawField(const FGraphNodeView& Node, const FGraphPinView& Pi
     FPropertyGridContext Context = FEditorFields::MakeContext(Editor);
     Context.WholeStruct = Data.Kind->Struct;
     Context.Whole = Data.Values.Get();
-    for (const FPropertyRowView& Row : FProperties::BuildRows("Field", *Part->Struct, Part->Object, Context))
+    Context.bCompact = true;
+    Context.Hint = Hint;
+    const TOptional<FPropertyRowView> Row = FProperties::BuildRow("Field", *Part->Struct, Part->Object, Field, Context);
+    if (Row.IsSet() && Row->Type == EPropertyRow::Value && SPropertyGrid::DrawValue(*Row, Context, Width, {}))
     {
-        if (Row.Path == Pin.Field && Row.Type == EPropertyRow::Value && SPropertyGrid::DrawValue(Row, Context, Width, {}))
-        {
-            Data.bChanged = true;
-            (void)Data.Edited.AddUnique(Node.Id);
-        }
+        Data.bChanged = true;
+        (void)Data.Edited.AddUnique(Node.Id);
     }
 }
 

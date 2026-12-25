@@ -36,6 +36,9 @@ public: // Variables
     /** The name written in asset files, such as "Texture"; compared without regard to case */
     FName Name;
 
+    /** The type that it is a kind of, such as Flow for a dialogue: its assets go wherever those go. Empty for none */
+    FName Base;
+
     /** The extensions of the files it imports, without the dot, such as "wav" and "ogg"; none for one made only here */
     TArray<FStringView> Extensions;
 

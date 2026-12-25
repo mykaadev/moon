@@ -1,0 +1,21 @@
+#include "Conditions/MKnownEntities.h"
+
+#include "World/MWorld.h"
+
+MEntity MKnownEntities::Find(MWorld& World, FStringView Name)
+{
+    FKnown* Found = Known.FindByPredicate([Name](const FKnown& Each) { return Each.Name == Name; });
+    if (Found == nullptr)
+    {
+        Found = &Known.Emplace();
+        Found->Name = FString(Name);
+    }
+    else if (Found->bNone ? Found->Changes == World.GetNameChanges() : Found->Entity.IsValid() && Found->Entity.GetName() == Name)
+    {
+        return Found->Entity;
+    }
+    Found->Entity = World.FindEntity(Name);
+    Found->bNone = !Found->Entity.IsValid();
+    Found->Changes = World.GetNameChanges();
+    return Found->Entity;
+}

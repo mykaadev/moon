@@ -36,11 +36,17 @@ FGraphEvent SGraph::Edit(FGraphPicture Picture, FGraphViewState& State, FVector2
     const bool bOtherRoom = State.FittedRoom.IsSet() && *State.FittedRoom != Room;
     if (State.bFit || State.bCentered || bOtherRoom)
     {
-        FVector2 Min;
-        FVector2 Max;
-        FGraphPictures::GetBounds(Picture, Min, Max);
-        State.View.Zoom = FGraphPictures::FitZoom(Max - Min, Room - FVector2(FitMargin, FitMargin) * 2.0f);
-        State.View.Center = (Min + Max) * 0.5f;
+        const FVector2 Free = Room - FVector2(FitMargin, FitMargin) * 2.0f;
+        State.bShowsAll = State.bFit || (State.bShowsAll && !State.bCentered);
+        State.View.Zoom = FGraphPictures::FindFirstView(Picture, Free, State.View.Center);
+        if (State.bShowsAll)
+        {
+            FVector2 Min;
+            FVector2 Max;
+            FGraphPictures::GetBounds(Picture, Min, Max);
+            State.View.Zoom = FGraphPictures::FitZoom(Max - Min, Free);
+            State.View.Center = (Min + Max) * 0.5f;
+        }
         State.bCentered = false;
         State.bFit = false;
         State.FittedRoom = Room;
@@ -103,6 +109,13 @@ FGraphEvent SGraph::ReadMouse(const SUICanvas& Canvas, const FGraphPicture& Pict
         State.Dragged = 0.0f;
     }
     State.Dragged += Canvas.GetMouseDelta().Length();
+    if (const int32 Marked = FGraphPictures::FindMarkAt(Picture, State.DragEnd); Marked != IndexNone && State.Drag == EGraphDrag::None && Canvas.WasPressed() && Canvas.IsDragging(EUIMouseButton::Left))
+    {
+        State.Drag = EGraphDrag::Dropped;
+        Event.Type = EGraphEvent::Open;
+        Event.Id = Picture.Nodes[Marked].Id;
+        return Event;
+    }
     const bool bHeld = Canvas.IsDragging(EUIMouseButton::Left);
     if (State.Drag == EGraphDrag::None && Canvas.WasPressed() && bHeld)
     {

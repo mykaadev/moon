@@ -252,7 +252,7 @@ TArray<FAssetEntry> MAssetRegistry::GetEntries(FName Type) const
     TArray<FAssetEntry> OfType;
     for (const auto& [Id, Entry] : Entries)
     {
-        if (Entry.Type == Type)
+        if (AssetTypes.IsA(Entry.Type, Type))
         {
             OfType.Add(Entry);
         }
@@ -331,9 +331,14 @@ TResult<FAssetEntry> MAssetRegistry::Resolve(FStringView Text, TArrayView<const 
         Nouns.Add(GetNoun(Type));
     }
     const FString Noun = Nouns.IsEmpty() ? FString("asset") : FString::Join(Nouns, " or ");
-    const auto IsWanted = [Wanted](FName Type)
+    const auto IsWanted = [this, Wanted](FName Type)
     {
-        return Wanted.IsEmpty() || Wanted.Contains(Type);
+        bool bWanted = Wanted.IsEmpty();
+        for (const FName Each : Wanted)
+        {
+            bWanted = bWanted || AssetTypes.IsA(Type, Each);
+        }
+        return bWanted;
     };
 
     // An id names one asset, which must be of a type asked for

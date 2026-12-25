@@ -108,6 +108,9 @@ private: // Variables
     /** The name tags over the copies of the scene's stress grids */
     TUniquePtr<class SSandboxNameTags> NameTags;
 
+    /** Shows what the talks of the scene say */
+    TUniquePtr<class MSandboxTalker> Talker;
+
     /** The run of every scene's benchmark for -BenchmarkScenes; null otherwise */
     TUniquePtr<class MSceneBenchmarkRun> BenchmarkRun;
 

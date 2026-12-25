@@ -350,6 +350,7 @@ The subsystem finds the audio, the asset loader, the jobs and the other systems 
 | `Input` | Keyboard, mouse and gamepad | `World`, `Platform`, `UI` (for the Input Monitor only) |
 | `Audio` | Sounds and music | `World` |
 | `Conditions` | Things that are true or not while the game runs, which people pick from a list | `World` |
+| `Flows` | Steps that run one after the other, such as those of a door or a quest | `World`, `Conditions`, `Audio`, and `Application` for the `flows` command |
 | `Animation` | Plays the animations of characters | `World`, `Audio`, `Conditions` |
 | `Localization` | The texts of a game in the language of the player | `World`, `Platform` |
 | `Physics2D` | 2D collision and movement | `World` |
@@ -364,7 +365,7 @@ The subsystem finds the audio, the asset loader, the jobs and the other systems 
 | `Blockout` | Simple shapes to build a first level with, and meshes that you draw in Blockout mode | `World`, `MeshPartition`, `Physics3D` |
 | `Rendering` | Draws the world | `World`, `UI`, `Platform` |
 | `GameUI` | The menus and the HUD of a game | `Input`, `Localization`, `Rendering`, `UI`, `Application` |
-| `Application` | The main loop and `MGame` | All modules above but `MeshPartition`, `Terrain`, `Water`, `Atmosphere`, `Cloth`, `Gameplay`, `ProceduralContent`, `Blockout`, `Conditions`, `Animation`, `Localization` and `GameUI` |
+| `Application` | The main loop and `MGame` | All modules above but `MeshPartition`, `Terrain`, `Water`, `Atmosphere`, `Cloth`, `Gameplay`, `ProceduralContent`, `Blockout`, `Conditions`, `Flows`, `Animation`, `Localization` and `GameUI` |
 | `Authoring` | Changes scenes, imports assets, undo, finds the texts of a project | `Localization`, `World`, `Physics3D`, `MeshPartition` |
 | `Projects` | Reads and makes project files | `Assets` |
 | `ProjectBuild` | Builds a project from the editor or the Launcher | `Platform`, `Projects` |
@@ -374,10 +375,11 @@ The subsystem finds the audio, the asset loader, the jobs and the other systems 
 | `LocalizationEditor` | The Localization window, in the editor only | `EditorFramework`, `GameUI`, `Localization` |
 | `McpEditor` | The AI Assistants window, which lets AI programs use the commands of the editor, in the editor only | `EditorFramework`, `Projects` |
 | `AnimationEditor` | The window of animation sets, and Make Animations for sheets, in the editor only | `EditorFramework`, `Animation` |
+| `FlowEditor` | The panel beside flows, and the commands about them, in the editor only | `EditorFramework`, `Flows` |
 | `SplineEditor` | Draws splines in the viewport, in the editor only | `EditorFramework` |
 | `BlockoutEditor` | Blockout mode, in the editor only | `EditorFramework`, `Blockout` |
 
-A game module usually uses `Application`. It also names each feature module it uses: `Physics2D`, `Physics3D`, `MeshPartition`, `Terrain`, `Water`, `Atmosphere`, `Cloth`, `Gameplay`, `ProceduralContent`, `Blockout`, `Conditions`, `Animation`, `Localization` or `GameUI`. A program registers only the modules it links, so a game without `Terrain` has no terrain components, settings or debug categories. The editor links more modules for its own tools, such as the physics, the terrain, the water and the blockout.
+A game module usually uses `Application`. It also names each feature module it uses: `Physics2D`, `Physics3D`, `MeshPartition`, `Terrain`, `Water`, `Atmosphere`, `Cloth`, `Gameplay`, `ProceduralContent`, `Blockout`, `Conditions`, `Flows`, `Animation`, `Localization` or `GameUI`. A program registers only the modules it links, so a game without `Terrain` has no terrain components, settings or debug categories. The editor links more modules for its own tools, such as the physics, the terrain, the water and the blockout.
 
 ## Editor modules
 

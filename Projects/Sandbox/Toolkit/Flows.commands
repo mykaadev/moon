@@ -1,0 +1,30 @@
+# The pictures of the guide Engine/Docs/Toolkit/Flows.md. Run it from the folder of Sandbox:
+# Binaries/Development/SandboxEditor -Offscreen -RunFile=Toolkit/Flows.commands
+scene.open --scene=Scenes/Flows/Gate
+script.wait --seconds=2
+entity.select World Settings
+script.wait --seconds=1
+script.mouse --panel=Scene.Details --at=200,250 --do=move --wheel=-5
+script.wait --frames=20
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Flows-Details.png --panel=Scene.Details
+script.wait --frames=4
+play.start
+script.wait --seconds=3
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Flows-Scene.png --panel=window --area=8,90,1422,658
+script.wait --frames=4
+console.run flows
+script.wait --frames=6
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Flows-All.png --panel=window --area=8,90,1000,600
+script.wait --frames=4
+console.run flows
+asset.view Flows/KeeperTalk
+script.wait --seconds=1
+script.wait --seconds=1
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Flows-Now.png --panel=Asset.Flows/KeeperTalk --area=0,30,1130,660
+script.wait --frames=4
+play.stop
+script.wait --seconds=1
+asset.view Flows/DoorOpens
+script.wait --seconds=1
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Flows-Door.png --panel=Asset.Flows/DoorOpens --area=264,170,1186,400
+script.wait --frames=4

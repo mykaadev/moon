@@ -132,7 +132,7 @@ struct FGraphPaneDesc final
     /** Its id */
     FName Id;
 
-    /** The kind of the graphs, which is the type of their assets; empty for every kind */
+    /** The kind of the graphs, which is the type of their assets; also for the types that are a kind of it. Empty for every kind */
     FName Kind;
 
     /** Its name for people, which its tab has when a window has several */

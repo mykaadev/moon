@@ -53,11 +53,14 @@ private:
     [[nodiscard]] static bool WasSetForOthers(const FPropertyRowView& Row);
 
     /** Draws a float field, a slider when limited on both sides */
-    [[nodiscard]] static bool DrawFloat(const FPropertyRowView& Row, float Width, const FPropertyEditFunction& OnBeforeEdit);
+    [[nodiscard]] static bool DrawFloat(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width, const FPropertyEditFunction& OnBeforeEdit);
 
     /** Draws a value picked from a menu, such as an enum or asset: its name and its menu on click */
     [[nodiscard]] static bool DrawChoices(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width,
         const FPropertyEditFunction& OnBeforeEdit);
+
+    /** Gives what a field in a narrow place says: Hint for no value, and a property without its component */
+    static void ShortenLabel(struct FPropertyPickerView& Picker, FStringView Hint);
 
     /** Draws Show in Content Browser beside the asset field Row */
     static void DrawBrowseButton(const struct FPropertyRowView& Row, const struct FPropertyGridContext& Context);

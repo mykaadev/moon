@@ -98,6 +98,12 @@ struct FPropertyGridContext final
     const struct FStructInfo* WholeStruct = nullptr;
     void* Whole = nullptr;
 
+    /** True in a narrow place such as a node: a number has no slider, a choice no icon, and a property has its short name */
+    bool bCompact = false;
+
+    /** What a text or a choice shows while it is empty; for a value drawn alone */
+    FStringView Hint;
+
     /** Called when Show in Content Browser is clicked, with the field's asset; null leaves the button out */
     TFunction<void(const struct FAssetId& Asset)> OnBrowseAsset{};
 };
@@ -260,6 +266,9 @@ struct FPropertyPickerView final
 
     /** True when the value points at nothing that exists, shown in pink */
     bool bMissing = false;
+
+    /** True when the label only says what belongs there, shown fainter */
+    bool bFaint = false;
 
     /** The field's tooltip */
     FString Tooltip;

@@ -78,6 +78,9 @@ public: // Functions
     /** The index that a new bend at Point gets among the bends of Link, so that the line passes them in order */
     [[nodiscard]] static int32 FindBendPlace(const FGraphPicture& Picture, const FGraphLinkView& Link, FVector2 Point);
 
+    /** The side of the mark at the top right of a box that shows the rest of it */
+    static constexpr float MarkSize = 22.0f;
+
     /** The height of the title of a comment, by which a person moves it */
     static constexpr float CommentTitle = 24.0f;
 
@@ -92,6 +95,12 @@ public: // Functions
 
     /** The largest zoom step up to 1 that shows Size points in Room points */
     [[nodiscard]] static float FitZoom(FVector2 Size, FVector2 Room);
+
+    /** The box whose mark that shows the rest of it is at Point, or IndexNone */
+    [[nodiscard]] static int32 FindMarkAt(const FGraphPicture& Picture, FVector2 Point);
+
+    /** The zoom that a graph opens with in Room, and the point in the middle: all of it, or its start when the text would be too small to read */
+    [[nodiscard]] static float FindFirstView(const FGraphPicture& Picture, FVector2 Room, FVector2& OutCenter);
 
 private: // Functions
     /** How far Point is from the line through Points */

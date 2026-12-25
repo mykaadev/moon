@@ -1,0 +1,8 @@
+# The gate after three seconds: the left door opened by its flow with its lamp on, and the first line of the keeper with its answers
+[Golden]
+Scene = "c881330b-ac88-5549-9116-a6479c6ce9ca"
+Frames = 180
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

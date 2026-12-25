@@ -1,5 +1,6 @@
 #include "Conditions/Data/FConditionRun.h"
 
+#include "Conditions/MKnownEntities.h"
 #include "World/MWorld.h"
 
 const FNamedValue* FConditionRun::FindValue(FStringView Name) const
@@ -16,10 +17,22 @@ const FNamedValue* FConditionRun::FindValue(FStringView Name) const
 
 MEntity FConditionRun::FindEntity(FStringView Name) const
 {
-    if (Name.IsEmpty() || !Entity.IsValid())
+    if (Name.IsEmpty())
     {
         return Entity;
     }
-    const MEntity Child = Entity.FindChild(Name);
-    return Child.IsValid() ? Child : Entity.GetWorld()->FindEntity(Name);
+    for (const FNamedEntity& Role : Roles)
+    {
+        if (Role.Name == Name)
+        {
+            return Role.Entity;
+        }
+    }
+    const MEntity Child = Entity.IsValid() ? Entity.FindChild(Name) : MEntity();
+    MWorld* const Searched = World != nullptr ? World : Entity.IsValid() ? Entity.GetWorld() : nullptr;
+    if (Child.IsValid() || Searched == nullptr)
+    {
+        return Child;
+    }
+    return Known != nullptr ? Known->Find(*Searched, Name) : Searched->FindEntity(Name);
 }

@@ -26,6 +26,19 @@ TArray<FPropertyRowView> FProperties::BuildRows(
     return Rows;
 }
 
+TOptional<FPropertyRowView> FProperties::BuildRow(
+    FStringView Id, const FStructInfo& Struct, void* Object, FStringView Path, const FPropertyGridContext& Context)
+{
+    const FPropertyInfo* const Property = Struct.Properties.FindByPredicate([Path](const FPropertyInfo& Each) { return Each.Name == Path; });
+    if (Property == nullptr || !FPropertiesSteps::IsShown(Struct, *Property, Object, Context))
+    {
+        return TOptional<FPropertyRowView>();
+    }
+    TArray<FPropertyRowView> Rows;
+    FPropertiesSteps::AddPropertyRows(Rows, Id, "", Struct, *Property, Object, Context, 0);
+    return Rows.IsEmpty() ? TOptional<FPropertyRowView>() : TOptional<FPropertyRowView>(MoveTemp(Rows[0]));
+}
+
 TArray<FPropertyColumnView> FProperties::BuildColumns(TArrayView<const FPropertyTableRow> Rows)
 {
     TArray<FPropertyColumnView> Columns;

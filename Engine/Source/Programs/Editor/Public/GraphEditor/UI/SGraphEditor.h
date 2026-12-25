@@ -20,8 +20,8 @@ private: // Functions
     /** Draws the bar and the graph beside the panes, Size pixels big */
     void DrawGraph(FVector2 Size);
 
-    /** Draws the value of an input of a node, Width pixels wide */
-    void DrawField(const struct FGraphNodeView& Node, const struct FGraphPinView& Pin, float Width);
+    /** Draws the value of the property Field of a node, Width pixels wide. It shows Hint while it is empty */
+    void DrawField(const struct FGraphNodeView& Node, FStringView Field, FStringView Hint, float Width);
 
     /** Draws the buttons, the way to the level that shows, and the find field */
     void DrawBar();

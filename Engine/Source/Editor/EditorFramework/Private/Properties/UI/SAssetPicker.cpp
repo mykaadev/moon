@@ -18,7 +18,7 @@ TOptional<FAssetId> SAssetPicker::Draw(FStringView Id, const FPropertyPickerView
     const FString MenuId = FString::Format("{}.Choices", Id);
     const TOptional<FAssetId> Dragged = FindDragged(GetPicker, Assets, Type);
     FUIDrop Drop;
-    if (DrawField(FString::Format("{}.Picker", Id), Icon, IconColor, Field.Label, Field.bMissing, Width,
+    if (DrawField(FString::Format("{}.Picker", Id), Icon, IconColor, Field.Label, Field.bMissing, Field.bFaint, Width,
             Field.Current.IsSet() ? &Field.Current.GetValue() : nullptr, Dragged.IsSet(), Drop))
     {
         SUI::OpenPopupMenu(MenuId);
@@ -52,7 +52,7 @@ TOptional<FAssetId> SAssetPicker::Draw(FStringView Id, const FPropertyPickerView
     return Picker.Assets[Picked];
 }
 
-bool SAssetPicker::DrawField(FStringView Id, FUIIcon Icon, FColor IconColor, FStringView Label, bool bMissing, float Width,
+bool SAssetPicker::DrawField(FStringView Id, FUIIcon Icon, FColor IconColor, FStringView Label, bool bMissing, bool bFaint, float Width,
     const FAssetThumbnailView* Thumbnail, bool bWelcome, FUIDrop& OutDrop)
 {
     // A field-like button: the icon or the asset's small picture, the label, and an arrow at the end
@@ -69,13 +69,13 @@ bool SAssetPicker::DrawField(FStringView Id, FUIIcon Icon, FColor IconColor, FSt
         SAssetThumbnail::Draw(Picker, *Thumbnail, FVector2(Inset, Inset),
             FVector2(Inset + Size.Y - Inset * 2.0f, Size.Y - Inset), SUI::Scaled(2.0f));
     }
-    else
+    else if (Icon != EUIIcon::None)
     {
         Picker.Text(FVector2(SUI::Scaled(6.0f), TextTop), SUI::IconText(Icon), bMissing ? Colors.MissingText : IconColor);
     }
-    Picker.TextInBox(FVector2(SUI::Scaled(24.0f), TextTop),
+    Picker.TextInBox(FVector2(SUI::Scaled(Thumbnail != nullptr || Icon != EUIIcon::None ? 24.0f : 6.0f), TextTop),
         FVector2(Size.X - SUI::Scaled(20.0f), TextTop + SUI::GetLineHeight(EUIFont::Text)), Label,
-        bMissing ? Colors.MissingText : Colors.Text);
+        bMissing ? Colors.MissingText : (bFaint ? Colors.TextFaint : Colors.Text));
     Picker.Text(FVector2(Size.X - SUI::Scaled(16.0f), TextTop), SUI::IconText(EUIIcon::ChevronDown), Colors.TextFaint);
 
     // While an asset it takes is dragged: outlined, and filled while the drag is over it

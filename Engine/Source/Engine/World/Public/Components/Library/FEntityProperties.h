@@ -29,6 +29,9 @@ public: // Functions
     /** What Path names on Entity as text, such as "12.5", "true" or the name of a value of an enum */
     [[nodiscard]] static TResult<FString> ReadText(MEntity Entity, FStringView Path);
 
+    /** Sets what Path names on Entity to what Text says, as ReadText gives it. Runs OnValidate of its behaviors */
+    static TResult<void> WriteText(MEntity Entity, FStringView Path, FStringView Text);
+
     /** True when Value and Than compare as How says: as numbers when both are, or else as texts, of which none is more or less */
     [[nodiscard]] static bool Compare(FStringView Value, EComparison How, FStringView Than);
 

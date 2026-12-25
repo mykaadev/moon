@@ -341,6 +341,14 @@ private: // Variables
     /** True when something drawn in this frame passes the mouse on */
     bool bPassesMouse = false;
 
+    /** The corner and the size of the panel that shows the game, and frames since it did; more than one while it is hidden */
+    FVector2 GamePosition;
+    FVector2 GameSize;
+    int32 FramesSinceGame = 0;
+
+    /** True once some panel showed the game: it fills the window in a program without one */
+    bool bGameInPanel = false;
+
     /** The fonts added from files, by path */
     TMap<FString, FUIFont> FileFonts;
 

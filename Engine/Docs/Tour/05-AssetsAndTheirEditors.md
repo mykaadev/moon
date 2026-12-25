@@ -34,7 +34,7 @@ This function runs for the Content folder of the project, then for the one of ea
 
 ## The asset types
 
-<!-- stop {"id": "asset-type", "file": "Engine/Source/Engine/Assets/Public/Assets/AssetsTypes.h", "from": "struct FAssetTypeDesc final", "to": "int32 Order", "mark": ["FName Name", "Extensions"], "checked": "f0f879320f54"} -->
+<!-- stop {"id": "asset-type", "file": "Engine/Source/Engine/Assets/Public/Assets/AssetsTypes.h", "from": "struct FAssetTypeDesc final", "to": "int32 Order", "mark": ["FName Name", "Extensions"], "checked": "41c2900c0b9c"} -->
 
 A type of asset is a desc: its name in asset heads, the extensions of the files it imports, how tools show it, and the text of a new one. The module that loads a type registers it, so the engine has no fixed list of types.
 

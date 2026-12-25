@@ -1,0 +1,8 @@
+[Object]
+Id = "398227a4-7d8c-5636-95cb-5c67d4559c32"
+Name = "Lantern"
+Format = 1
+Folder = "Things"
+
+[Components.Transform]
+Local.Location = [300.0, 560.0, 0.0]

@@ -571,7 +571,7 @@ TOptional<FAssetId> FPropertiesSteps::FindDropped(const MAssetRegistry& Assets, 
 {
     const TOptional<FAssetId> Id = FAssetId::Parse(Payload);
     const FAssetEntry* const Entry = Id.IsSet() ? Assets.FindAsset(Id.GetValue()) : nullptr;
-    return Entry != nullptr && (Type.IsEmpty() || Entry->Type == Type) ? Id : TOptional<FAssetId>();
+    return Entry != nullptr && (Type.IsEmpty() || Assets.GetAssetTypes().IsA(Entry->Type, Type)) ? Id : TOptional<FAssetId>();
 }
 
 FPropertyPickerAsset FPropertiesSteps::DescribeAssetEntry(const FAssetId& Asset, FName Type, const MAssetRegistry* Assets,

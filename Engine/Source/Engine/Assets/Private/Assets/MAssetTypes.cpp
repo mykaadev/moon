@@ -15,6 +15,16 @@ const FAssetTypeDesc* MAssetTypes::FindByExtension(FStringView Extension) const
     return nullptr;
 }
 
+bool MAssetTypes::IsA(FName Type, FName Base) const
+{
+    if (Type == Base)
+    {
+        return true;
+    }
+    const FAssetTypeDesc* const Desc = FindDesc(Type);
+    return Desc != nullptr && !Desc->Base.IsEmpty() && IsA(Desc->Base, Base);
+}
+
 TArray<const FAssetTypeDesc*> MAssetTypes::GetSorted() const
 {
     TArray<const FAssetTypeDesc*> Sorted;
@@ -46,6 +56,8 @@ void MAssetTypes::Validate(const MRegistries& /*Registries*/) const
 {
     for (const FAssetTypeDesc& Type : GetAll())
     {
+        ENGINE_CHECKF(Type.Base.IsEmpty() || (Type.Base != Type.Name && FindDesc(Type.Base) != nullptr),
+            "The asset type '{}' is a kind of '{}', which no linked module registers.", Type.Name.GetText(), Type.Base.GetText());
         for (const FStringView Extension : Type.Extensions)
         {
             const FAssetTypeDesc* const Owner = FindByExtension(Extension);

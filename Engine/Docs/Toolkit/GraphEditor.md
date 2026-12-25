@@ -33,7 +33,7 @@ To make a new graph, right-click an empty place in the **Content Browser** and s
 
 ### Nodes that run
 
-In some graphs, the game goes from node to node, such as the steps of a door in `Steps/DoorOpens`:
+In some graphs, the game goes from node to node, such as in the [flow](Flows.md) `Flows/DoorOpens`:
 
 ![Five nodes of a graph that runs: Start, Delay and Compare in a row, and two nodes named Move behind the pins Yes and No](Images/Graph-Runs.png)
 
@@ -50,7 +50,7 @@ Each type of value has its own color. Only pins of the same type can be linked.
 
 In an [animation graph](AnimationGraphs.md), the nodes are states and have no pins. Drag from the **edge** of a state to another one to draw an arrow, and drag its middle to move it. The text on an arrow says when it is taken. Click the arrow to change that on the right.
 
-Double-click a node that has something in it, such as a state, to open it. The bar then shows the way back.
+Double-click a node that has something in it, such as a state, to go inside. The bar then shows the way back.
 
 ## Add a node
 
@@ -60,7 +60,7 @@ Double-click a node that has something in it, such as a state, to open it. The b
 
 ![The menu at the mouse, with a search field, the types of nodes, and Comment and Paste](Images/Graph-Add.png)
 
-A double click, `Tab` and the **Add Node** button open the same menu.
+A double click on an empty place, `Tab` and the **Add Node** button open the same menu.
 
 ## Link two nodes
 
@@ -92,9 +92,15 @@ Some fields open a list. In the node **Compare**, pick the property of the entit
 
 ![The node Compare with a list open under Value: a search field with the text location, and three properties to pick from](Images/Graph-Pick.png)
 
-A field without a pin, such as **Is**, takes no link.
+### See the values that matter less
 
-To see all values, click the node. Its values are on the right. Write a **Note** there too, and it shows below the box.
+A node shows only what matters most, so that a graph stays easy to read. Some have more: hold the mouse over the node, and an arrow shows in its title. Click the arrow, or double-click the node, to see the rest. Do it again to make the node small.
+
+![The node Move while it is open: below Way and Seconds, it also has its other values](Images/Graph-Open.png)
+
+A value that you changed always shows.
+
+To see all values in one place, click the node. Its values are on the right. Write a **Note** there too, and it shows below the box.
 
 Click an empty place to see the values of the whole graph, such as **Start Points** of a skill tree.
 

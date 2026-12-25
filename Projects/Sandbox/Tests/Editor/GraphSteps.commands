@@ -1,17 +1,22 @@
 # A graph whose nodes run: values are set right on the nodes, and the game goes from Execute to Exit
 scene.new
 entity.create Door
-component.add StepPlayer
-asset.duplicate --asset=Steps/DoorOpens --folder=Content/Trial
-property.set --entity=Door --path=StepPlayer.Steps --value="f599cfd2-54b5-4092-83ee-6b95ce7325da"
-asset.view Trial/DoorOpens
+asset.create DoorSteps --type=Flow --folder=Content/Trial
+graph.add Trial/DoorSteps --type=FlowDelayStep --id=wait --at=[240, 0] --from=start --values={ Seconds = 0.5 }
+graph.add Trial/DoorSteps --type=FlowCompareStep --id=enough --at=[500, 0] --from=wait --values={ Is = "Less", With = "0.4" }
+graph.add Trial/DoorSteps --type=FlowMoveStep --id=open --at=[870, -160] --from=enough.Yes --values={ Way = [0.0, 0.0, 200.0], Seconds = 0.5 }
+graph.add Trial/DoorSteps --type=FlowMoveStep --id=shake --at=[870, 110] --from=enough.No --values={ Way = [10.0, 0.0, 0.0], Seconds = 0.2 }
+graph.add Trial/DoorSteps --type=FlowGetPropertyStep --id=height --at=[0, 130] --values={ Property = "Transform.Local.Location.Z" }
+graph.link Trial/DoorSteps --from=height.Number --to=enough.Value
+
+asset.view Trial/DoorSteps
 script.wait --frames=12
 script.key F
 script.wait --frames=8
 # The field of an input changes the node, as one step of the undo history
-script.mouse --panel=Asset.Trial/DoorOpens --at=589,379 --do=move
+script.mouse --on=GraphField/wait.Seconds --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/DoorOpens --at=589,379 --do=double
+script.mouse --on=GraphField/wait.Seconds --do=double
 script.wait --frames=3
 script.key Ctrl --down
 script.wait --frames=2
@@ -23,72 +28,76 @@ script.type 0.6
 script.wait --frames=2
 script.key Return
 script.wait --frames=8
-script.expect --asset=Trial/DoorOpens --holds=Seconds = 0.6
+script.expect --asset=Trial/DoorSteps --holds=Seconds = 0.6
 edit.undo
 script.wait --frames=8
-script.expect --asset=Trial/DoorOpens --holds=Seconds = 0.6 --missing
-# A link takes the place of the field, and an arrow takes no value
-script.mouse --panel=Asset.Trial/DoorOpens --at=685,379 --do=move
+script.expect --asset=Trial/DoorSteps --holds=Seconds = 0.6 --missing
+# A link from a number takes the place of a field
+script.mouse --on=GraphOutput/height.Number --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/DoorOpens --at=685,379 --do=down
+script.mouse --on=GraphOutput/height.Number --do=down
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/DoorOpens --at=717,403 --do=move
+script.mouse --on=GraphOutput/height.Number --at=60,-20 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/DoorOpens --at=749,427 --do=move
+script.mouse --on=GraphInput/enough.With --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/DoorOpens --at=749,427 --do=up
+script.mouse --on=GraphInput/enough.With --do=up
 script.wait --frames=3
 script.wait --frames=6
-script.expect --asset=Trial/DoorOpens --holds=In = "With"
+script.expect --asset=Trial/DoorSteps --holds=In = "With"
 edit.undo
 script.wait --frames=8
-script.expect --asset=Trial/DoorOpens --holds=In = "With" --missing
-script.mouse --panel=Asset.Trial/DoorOpens --at=685,379 --do=move
+script.expect --asset=Trial/DoorSteps --holds=In = "With" --missing
+# It takes no other type: a text does not become the seconds of a step
+# Pins that matter less show in a node that is open
+script.mouse --on=height --at=0,-26 --do=double
+script.wait --frames=6
+script.mouse --on=GraphOutput/height.Text --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/DoorOpens --at=685,379 --do=down
+script.mouse --on=GraphOutput/height.Text --do=down
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/DoorOpens --at=902,408 --do=move
+script.mouse --on=GraphOutput/height.Text --at=60,20 --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/DoorOpens --at=1119,438 --do=move
+script.mouse --on=GraphInput/open.Seconds --do=move
 script.wait --frames=3
-script.mouse --panel=Asset.Trial/DoorOpens --at=1119,438 --do=up
+script.mouse --on=GraphInput/open.Seconds --do=up
 script.wait --frames=3
 script.wait --frames=6
-script.expect --asset=Trial/DoorOpens --holds=Out = "Waited"
-script.expect --asset=Trial/DoorOpens --holds=To = "shake"
+script.expect --asset=Trial/DoorSteps --holds=In = "Seconds" --missing
 # An entry of the project in the menu of a link puts a delay there, as one step of the undo history
-script.mouse --panel=Asset.Trial/DoorOpens --at=440,358 --do=right
-script.wait --frames=3
-script.wait --frames=6
-script.mouse --panel=Asset.Trial/DoorOpens --at=494,432
-script.wait --frames=3
-script.expect --asset=Trial/DoorOpens --holds=Id = "delay-4c1d0a01"
-script.expect --asset=Trial/DoorOpens --holds=From = "delay-4c1d0a01"
+script.mouse --on=GraphOutput/start.Exit --at=30,0 --do=right
+script.wait --frames=9
+script.mouse --on=MenuItem/Add Delay
+script.wait --frames=8
+script.expect --asset=Trial/DoorSteps --holds=Id = "delay-
+script.expect --asset=Trial/DoorSteps --holds=From = "delay-
 edit.undo
 script.wait --frames=8
-script.expect --asset=Trial/DoorOpens --holds=delay-4c1d0a01 --missing
-# It waits longer than Compare asks for, so the door goes up
+script.expect --asset=Trial/DoorSteps --holds="delay- --missing
+# The door is low, so the step on the way of Yes moves it up
 play.start
+script.wait --frames=4
+flow.play Trial/DoorSteps --entity=Door
 script.expect --entity=Door --path=Transform.Local.Location.Z --above=199 --within=20
 play.stop
 script.wait --frames=4
 # Without the link, the node looks at a property of the entity, picked from a list, and at how it compares
-asset.view Trial/DoorOpens
+asset.view Trial/DoorSteps
 script.wait --frames=8
-graph.remove Trial/DoorOpens --parts=4c1d0a03
+graph.remove Trial/DoorSteps --parts=height
+script.expect --asset=Trial/DoorSteps --holds="Transform.Local.Location.Z" --missing
 script.wait --frames=8
-script.mouse --panel=Asset.Trial/DoorOpens --at=888,379
-script.wait --frames=3
-script.wait --frames=8
+script.mouse --on=GraphField/enough.Value
+script.wait --frames=11
 script.type Location.Z
 script.wait --frames=6
 script.key Return
 script.wait --frames=8
-script.expect --asset=Trial/DoorOpens --holds="Transform.Local.Location.Z"
-script.mouse --panel=Asset.Trial/DoorOpens --at=842,403
-script.wait --frames=3
-script.wait --frames=8
-script.mouse --panel=Asset.Trial/DoorOpens --at=886,493
-script.wait --frames=3
-script.wait --frames=8
-script.expect --asset=Trial/DoorOpens --holds=Is = "Less"
+script.expect --asset=Trial/DoorSteps --holds="Transform.Local.Location.Z"
+script.mouse --on=GraphField/enough.Is
+script.wait --frames=11
+capture.screenshot --file=GraphSteps/List.png --panel=window
+script.wait --frames=4
+script.mouse --on=MenuItem/At Least
+script.wait --frames=11
+script.expect --asset=Trial/DoorSteps --holds=Is = "Less" --missing

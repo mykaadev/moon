@@ -13,9 +13,15 @@ void SStatsCorner::Draw(TArrayView<const FString> Lines)
     }
     Width += SUI::Scaled(18.0f);
 
-    // The top-right corner of the game, between the docked panels
-    const float Top = SUI::GetCentralPosition().Y;
-    const FVector2 Position = FVector2(SUI::GetCentralPosition().X + SUI::GetCentralSize().X - Width - SUI::Scaled(10.0f), Top + SUI::Scaled(10.0f));
+    // The top-right corner of the game. They also count while its panel is hidden
+    FVector2 Position;
+    FVector2 Size;
+    if (!SUI::GetGameArea(Position, Size))
+    {
+        Position = SUI::GetCentralPosition();
+        Size = SUI::GetCentralSize();
+    }
+    Position += FVector2(Size.X - Width - SUI::Scaled(10.0f), SUI::Scaled(10.0f));
     SUI::BeginOverlay("Stats", Position, FVector2(Width, 0.0f), EUIOverlay::Corner, false);
     for (const FString& Line : Lines)
     {

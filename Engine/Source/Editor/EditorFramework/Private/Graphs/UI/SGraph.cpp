@@ -329,7 +329,7 @@ void SGraph::DrawArrow(const SUICanvas& Canvas, const FGraphPicture& Picture, co
     {
         const FVector2 Middle = View.ToCanvas(FGraphPictures::GetLabelPlace(Picture, Link), Room);
         const FVector2 Half = Link.LabelSize * (0.5f * View.Zoom);
-        Canvas.Record("GraphArrow", Link.Label, Middle - Half, Middle + Half, "Panel, Line, Text", false);
+        Canvas.Record("GraphArrow", Link.Id.IsEmpty() ? Link.Label : Link.Id, Middle - Half, Middle + Half, "Panel, Line, Text", false);
         Canvas.FillRect(Middle - Half, Middle + Half, Link.Problem.IsEmpty() ? Colors.PanelHeader : Colors.ChipError, 4.0f * View.Zoom);
         Canvas.StrokeRect(Middle - Half, Middle + Half, bChosen || Link.bLit || Link.bBroken ? Color : Colors.Line, SUI::Scaled(1.0f), 4.0f * View.Zoom);
         FVector2 Words = Middle - Half + LabelSpace * View.Zoom;
@@ -428,7 +428,7 @@ void SGraph::DrawNode(const SUICanvas& Canvas, const FGraphNodeView& Node, const
     {
         return;
     }
-    Canvas.Record("GraphNode", Node.Title, Min, Max, "Panel, Line, Text", bHovered);
+    Canvas.Record("GraphNode", Node.Id.IsEmpty() ? Node.Title : Node.Id, Min, Max, "Panel, Line, Text", bHovered);
     const FUIStyle& Style = SUI::GetStyle();
     const FUIColors& Colors = Style.Colors;
     const bool bFaint = !State.Find.IsEmpty() && !FGraphPictures::Matches(Node, State.Find);
@@ -444,14 +444,13 @@ void SGraph::DrawNode(const SUICanvas& Canvas, const FGraphNodeView& Node, const
     const bool bText = State.View.Zoom >= LeastTextZoom;
 
     // What is wrong stands on a strip that goes out below the box
-    static constexpr float StripSpace = 6.0f;
+    static constexpr float StripHeight = 22.0f;
     FVector2 Whole = Max;
     if (!Node.Problem.IsEmpty() && bText && !bFaint)
     {
-        const float Wrap = Max.X - Min.X - 20.0f * Scale;
-        Whole.Y += SUICanvas::MeasureWrapped(Node.Problem, Wrap) + StripSpace * 2.0f * Scale;
+        Whole.Y += StripHeight * Scale;
         Canvas.FillRect(FVector2(Min.X, Max.Y - Rounding), Whole, Colors.ChipError, Rounding);
-        (void)Canvas.TextWrapped(FVector2(Min.X + 10.0f * Scale, Max.Y + StripSpace * Scale), Wrap, Node.Problem, Colors.ChipErrorText);
+        Canvas.TextInBox(FVector2(Min.X + FGraphLayout::Side * Scale, Max.Y + 3.0f * Scale), FVector2(Max.X - 6.0f * Scale, Whole.Y), Node.Problem, Colors.ChipErrorText);
     }
 
     // The fill stays solid, so that no line shows through a faint box
@@ -498,7 +497,20 @@ void SGraph::DrawNode(const SUICanvas& Canvas, const FGraphNodeView& Node, const
     {
         if (bText)
         {
-            Canvas.TextInBox(FVector2(Left, Min.Y + 5.0f * Scale), FVector2(Right, Min.Y + FGraphLayout::TitleHeight * Scale), Node.Title, TitleColor);
+            const float Top = Min.Y + 5.0f * Scale;
+            const float Low = Min.Y + FGraphLayout::TitleHeight * Scale;
+            const float End = Node.bUnfolds && bHovered ? Max.X - FGraphPictures::MarkSize * Scale : Right;
+            Canvas.TextInBox(FVector2(Left, Top), FVector2(End, Low), Node.Title, TitleColor);
+            if (!Node.Subject.IsEmpty())
+            {
+                const float Start = Left + SUI::MeasureText(Node.Title) + FGraphLayout::SubjectGap * Scale;
+                Canvas.TextInBox(FVector2(Start, Top), FVector2(FMath::Max(Start, End), Low), Node.Subject, Fade(Colors.TextMuted));
+            }
+            if (Node.bUnfolds && bHovered)
+            {
+                const FVector2 Mark = FVector2(Max.X - FGraphPictures::MarkSize * 0.5f * Scale, Min.Y + FGraphPictures::MarkSize * 0.55f * Scale);
+                Canvas.Icon(Node.bUnfolded ? EUIIcon::ChevronDown : EUIIcon::ChevronRight, Mark, 14.0f * Scale, Colors.TextMuted);
+            }
         }
         DrawPins(Canvas, Node, Min, Scale, bFaint, Editing);
         if (bText && !Node.Note.IsEmpty())
@@ -536,31 +548,63 @@ void SGraph::DrawPins(const SUICanvas& Canvas, const FGraphNodeView& Node, FVect
         if (Pin.bLinks)
         {
             DrawPin(Canvas, Pin, Place, Scale, Color);
+            const FVector2 Reach = FVector2(6.0f, 6.0f) * Scale;
+            Canvas.Record(Pin.bInput ? "GraphInput" : "GraphOutput", FString::Format("{}.{}", Node.Id, Pin.Name), Place - Reach, Place + Reach, "", false);
         }
-        if (!bText || Pin.Label.IsEmpty())
+        if (bText)
         {
-            continue;
-        }
-        const bool bField = !Pin.Field.IsEmpty() && !Pin.bLinked && !bFaint && Editing != nullptr && Editing->DrawField;
-        const float Gap = FGraphLayout::LabelGap * Scale;
-        const float FieldRoom = bField ? (Pin.FieldWidth + FGraphLayout::FieldGap) * Scale : 0.0f;
-        const float Label = FMath::Min(SUI::MeasureText(Pin.Label), Width - (FGraphLayout::PinInset * Scale + Gap) - FieldRoom - 6.0f * Scale);
-        const float Start = Pin.bInput ? Place.X + Gap : Place.X - Gap - Label;
-        const float Top = Place.Y - 8.0f * Scale;
-        Canvas.TextInBox(FVector2(Start, Top), FVector2(Start + Label + 1.0f, Top + FGraphLayout::PinHeight * Scale), Pin.Label, Fade(Colors.TextMuted));
-        if (bField)
-        {
-            const FVector2 Corner = FVector2(Start + Label + FGraphLayout::FieldGap * Scale, Place.Y - SUI::GetFieldHeight() * Zoom * 0.5f);
-            const SUIIdScope Scope(Node.Id);
-            const SUIPlacedScope Placed(Canvas.GetOrigin() + Corner, Zoom);
-            const SUIDisabledScope Disabled(Editing->bReadOnly);
-            Editing->DrawField(Node, Pin, Pin.FieldWidth * Scale);
+            DrawPinText(Canvas, Node, Pin, Min, Scale, bFaint, Editing);
         }
     }
     for (int32 Index = 0; bText && Index < Node.Lines.Num(); ++Index)
     {
         const FVector2 Corner = Min + (Node.LinesPlace + FVector2(0.0f, FGraphLayout::LineHeight * static_cast<float>(Index))) * Scale;
         Canvas.TextInBox(Corner, FVector2(Min.X + Node.LinesEnd * Scale, Corner.Y + FGraphLayout::LineHeight * Scale), Node.Lines[Index], Fade(Colors.TextFaint));
+    }
+}
+
+void SGraph::DrawPinText(const SUICanvas& Canvas, const FGraphNodeView& Node, const FGraphPinView& Pin, FVector2 Min, float Scale, bool bFaint, const FGraphEditing* Editing)
+{
+    const FVector2 Place = Min + Pin.Offset * Scale;
+    const float Width = Node.Size.X * Scale;
+    const float Zoom = Scale / SUI::Scaled(1.0f);
+    const bool bFields = !bFaint && Editing != nullptr && Editing->DrawField;
+    const bool bField = bFields && !Pin.Field.IsEmpty() && !Pin.bLinked;
+    const bool bBefore = bFields && !Pin.Before.IsEmpty();
+    const auto DrawField = [&](FStringView Field, FStringView Hint, float Start, float End)
+    {
+        const FVector2 Corner = FVector2(Start, Place.Y - SUI::GetFieldHeight() * Zoom * 0.5f);
+        const SUIIdScope Scope(Node.Id);
+        const SUIPlacedScope Placed(Canvas.GetOrigin() + Corner, Zoom);
+        const SUIDisabledScope Disabled(Editing->bReadOnly);
+        Editing->DrawField(Node, Field, Hint, End - Start);
+        Canvas.Record("GraphField", FString::Format("{}.{}", Node.Id, Field), Corner, FVector2(End, Corner.Y + SUI::GetFieldHeight() * Zoom), "", false);
+    };
+
+    // From the left: what stands beside the pin, then the field. Numbers stand below each other at the right, others fill the space
+    const float Gap = FGraphLayout::LabelGap * Scale;
+    const float First = !Pin.bLinks ? Min.X + FGraphLayout::Side * Scale : (Pin.bInput ? Place.X + Gap : Min.X + 6.0f * Scale);
+    const float FieldEnd = Min.X + Pin.FieldEnd * Scale;
+    float Next = First;
+    if (bBefore)
+    {
+        Next = First + Pin.BeforeWidth * Scale;
+        DrawField(Pin.Before, FStringView(), First, Next);
+        Next += FGraphLayout::FieldGap * Scale;
+    }
+    else if (!Pin.Label.IsEmpty())
+    {
+        const float FieldRoom = bField ? (Pin.FieldWidth + FGraphLayout::FieldGap) * Scale : 0.0f;
+        const float Label = FMath::Min(SUI::MeasureText(Pin.Label), Width - (FGraphLayout::PinInset * Scale + Gap) - FieldRoom - 6.0f * Scale);
+        const float Start = Pin.bInput ? First : Place.X - Gap - Label;
+        const float Top = Place.Y - 8.0f * Scale;
+        Canvas.TextInBox(FVector2(Start, Top), FVector2(Start + Label + 1.0f, Top + FGraphLayout::PinHeight * Scale), Pin.Label,
+            bFaint ? SUI::GetStyle().Colors.TextMuted.WithAlpha(FaintAlpha) : SUI::GetStyle().Colors.TextMuted);
+        Next = Start + Label + FGraphLayout::FieldGap * Scale;
+    }
+    if (bField)
+    {
+        DrawField(Pin.Field, Pin.Hint, Pin.bFills ? Next : FMath::Max(Next, FieldEnd - Pin.FieldWidth * Scale), FieldEnd);
     }
 }
 

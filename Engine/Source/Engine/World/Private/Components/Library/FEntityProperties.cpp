@@ -135,6 +135,68 @@ TResult<FString> FEntityProperties::ReadText(MEntity Entity, FStringView Path)
     }
 }
 
+TResult<void> FEntityProperties::WriteText(MEntity Entity, FStringView Path, FStringView Text)
+{
+    const MComponentRegistry* const Types = Entity.IsValid() ? Entity.GetWorld()->GetComponentTypes() : nullptr;
+    if (Types == nullptr)
+    {
+        return MakeError("No entity has {}.", Path);
+    }
+    const TResult<FEntityProperty> Property = Parse(*Types, Path);
+    ENGINE_RETURN_IF_ERROR(Property);
+
+    // The entity is not const, so neither is what it holds
+    void* const Value = const_cast<void*>(FindValue(*Property, Entity));
+    if (Value == nullptr)
+    {
+        return MakeError("'{}' has no {} component.", Entity.GetName(), Property->Type->Struct->DisplayName);
+    }
+    const FString Trimmed(Text.TrimStartAndEnd());
+    switch (Property->GetType())
+    {
+    case EPropertyType::Float:
+    case EPropertyType::Int32:
+    {
+        const TOptional<float> Number = Trimmed.ToFloat();
+        if (!Number.IsSet())
+        {
+            return MakeError("{} is a number, not '{}'.", Path, Text);
+        }
+        const FPropertyInfo& Info = *Property->Steps.Last();
+        const float Clamped = FMath::Min(FMath::Max(*Number, Info.ClampMin.Get(*Number)), Info.ClampMax.Get(*Number));
+        if (Property->GetType() == EPropertyType::Float)
+        {
+            *static_cast<float*>(Value) = Clamped;
+        }
+        else
+        {
+            *static_cast<int32*>(Value) = FMath::RoundToInt(Clamped);
+        }
+        break;
+    }
+    case EPropertyType::String:
+        *static_cast<FString*>(Value) = FString(Text);
+        break;
+    case EPropertyType::Enum:
+    {
+        const FEnumInfo& Enum = *Property->Steps.Last()->Enum;
+        const int32 Index = Enum.Names.IndexOfByPredicate([&Trimmed](const FString& Name) { return Name.View().Equals(Trimmed, ECaseSensitivity::Insensitive); });
+        if (Index == IndexNone)
+        {
+            return MakeError("{} has no value '{}'.", Path, Text);
+        }
+        Enum.SetValue(Value, Enum.Values[Index]);
+        break;
+    }
+    default:
+        ENGINE_RETURN_IF_ERROR(FPropertyText::ReadValue(*Property->Steps.Last(), Value, Trimmed));
+        break;
+    }
+    Entity.MarkChanged();
+    MComponentRegistry::ValidateBehaviors(Entity);
+    return {};
+}
+
 bool FEntityProperties::Compare(FStringView Value, EComparison How, FStringView Than)
 {
     // Numbers compare as the floats that most properties are, so that 0.1 in a file is 0.1 here

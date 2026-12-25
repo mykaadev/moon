@@ -77,11 +77,15 @@ struct FTestWaitStep final : public FTestStep
     MPROPERTY(EditAnywhere, ClampMin(0))
     float Seconds = 1.0f;
 
+    MPROPERTY(EditAnywhere)
+    float Loops = 1.0f;
+
     void Describe(FGraphNodeDesc& Out) const override
     {
         FTestStep::Describe(Out);
         Out.AddInput("Seconds");
         Out.AddOutput("Waited", "Float");
+        Out.AddInput("Loops").Show = EGraphShow::WhenSet;
     }
 };
 

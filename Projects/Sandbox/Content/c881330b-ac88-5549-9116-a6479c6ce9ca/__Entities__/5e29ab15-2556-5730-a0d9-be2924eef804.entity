@@ -1,0 +1,13 @@
+[Object]
+Id = "5e29ab15-2556-5730-a0d9-be2924eef804"
+Name = "Lintel"
+Format = 1
+Parent = "e27d5e90-7cc2-5cd3-96cf-9638a24df3b7"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 220.0]
+Local.Scale = [0.34, 2.9, 0.3]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#A39A8AFF"
