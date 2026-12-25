@@ -43,6 +43,9 @@ public: // Functions
     /** Gives the direction Name of the graph the value Value, a way on the plane of the scene. False when the graph has no such direction */
     static bool SetDirection(MEntity Entity, FStringView Name, FVector2 Value);
 
+    /** Sets a place of the graph, in the world. False when it has none called Name */
+    static bool SetPlace(MEntity Entity, FStringView Name, const FVector& Value);
+
     /** Gives any value of the graph what Text says, such as "2.5" or "true". Fails when there is no such value, or for a text that it cannot be */
     [[nodiscard]] static TResult<void> SetValue(MEntity Entity, FStringView Name, FStringView Text);
 

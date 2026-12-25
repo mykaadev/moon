@@ -1,6 +1,7 @@
 #pragma once
 
 #include "AnimationGraphs/MAnimationGraphs.h"
+#include "AnimationGraphs/PoseNodes.h"
 #include "AnimationSets/AnimationNotifies.h"
 #include "AnimationSets/Data/FAnimationSet.h"
 #include "AnimationSets/MAnimationSets.h"
@@ -77,6 +78,11 @@ public: // Functions
         Kinds.Register<FAnimationNode, FAnyStateNode>("AnyState");
         Kinds.Register<FAnimationNode, FStateNode>("State");
         Kinds.Register<FAnimationNode, FConduitNode>("Conduit");
+        Kinds.Register<FAnimationNode, FBlendNode>("Blend");
+        Kinds.Register<FAnimationNode, FBlendSpaceNode>("BlendSpace");
+        Kinds.Register<FAnimationNode, FLayerFromBoneNode>("LayerFromBone");
+        Kinds.Register<FAnimationNode, FAdditiveNode>("Additive");
+        Kinds.Register<FAnimationNode, FTwoBoneNode>("TwoBone");
         Kinds.Register<FCondition, FValueCondition>("Value");
         FDataAssetTypes::Register<FAnimationSet>(AssetTypes);
         FDataAssetTypes::Register<FAnimationGraph>(AssetTypes);

@@ -51,7 +51,7 @@ void MHero::OnFixedUpdate(float DeltaTime)
 
 | Function of `FAnimators` | Result |
 | --- | --- |
-| `SetNumber`, `SetFlag`, `SetText`, `SetDirection` | Gives a value of the graph a new value |
+| `SetNumber`, `SetFlag`, `SetText`, `SetDirection`, `SetPlace` | Gives a value of the graph a new value |
 | `Fire(Entity, Name)` | Turns a trigger on, until an arrow uses it or its time is over |
 | `Go(Entity, State)` | Goes to a state in the next step, whatever the arrows say |
 | `IsIn(Entity, State)` | True while the character is in the state |
@@ -162,6 +162,7 @@ A set with a **Model** plays the clips of that model, and all on this page works
 - **Clip From** takes the clip of another model. Its bones need the same names.
 - Things in its hands follow the bones. See [Put a thing in a hand](Rendering3D.md#put-a-thing-in-a-hand).
 - A direction that follows a velocity is seen from the character: X is forward and Y is right.
+- The graph can mix poses, such as arms that strike while the legs walk, or a hand that goes to a door handle. See [Blending Poses](../Toolkit/BlendingPoses.md).
 - Layers, directions, skins and **Box** notifies are for pictures only.
 
 ## Sets that are alike

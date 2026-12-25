@@ -34,6 +34,12 @@ public: // Functions
     /** Adds to Out the names of the values of the graph that it looks at. An empty one stands for none */
     virtual void AddValueNames([[maybe_unused]] TArray<FString>& Out) const {}
 
+    /** Adds to Out the names of the sequences of the set that it plays. An empty one stands for none */
+    virtual void AddSequenceNames([[maybe_unused]] TArray<FString>& Out) const {}
+
+    /** Adds to Out the names of the bones and sockets of the model that it needs. An empty one stands for none */
+    virtual void AddBoneNames([[maybe_unused]] TArray<FString>& Out) const {}
+
 public: // Variables
     /** The type of the pins that a sequence passes through */
     static constexpr FName PinType = FName("Animation");

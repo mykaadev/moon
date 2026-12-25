@@ -34,6 +34,7 @@ struct MSTRUCT(DisplayName("Play"), Tooltip("Plays a sequence of the animation s
 
     void Describe(FGraphNodeDesc& Out) const override;
     void AddValueNames(TArray<FString>& Out) const override;
+    void AddSequenceNames(TArray<FString>& Out) const override;
     void Run(MAnimationRun& Run, FAnimationOutput& Out) const override;
 };
 

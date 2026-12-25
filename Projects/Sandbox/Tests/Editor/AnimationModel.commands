@@ -9,7 +9,7 @@ script.expect --asset=Trial/NsCharacterSet --holds=bLoop = false
 asset.set Trial/NsCharacterSet --path=Sequences[3].Clip --value=Idle
 script.wait --frames=20
 script.expect --asset=Trial/NsCharacterSet --holds=Clip = "Wave" --missing
-script.mouse --panel=Asset.Trial/NsCharacterSet --at=70,229
+script.mouse --panel=Asset.Trial/NsCharacterSet --at=70,253
 script.wait --frames=10
 script.expect --asset=Trial/NsCharacterSet --holds=Name = "Wave 2"
 script.expect --asset=Trial/NsCharacterSet --holds=Clip = "Wave"

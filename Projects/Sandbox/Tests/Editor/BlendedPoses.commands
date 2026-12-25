@@ -1,0 +1,39 @@
+# A blend space is set up by dragging its points, and a graph that blends poses moves a character: the arms strike while
+# the legs walk, a hit is added to who stands near, and a hand goes to a ball
+asset.duplicate --asset=Characters/NsCharacterBlends --folder=Content/Trial
+asset.view Trial/NsCharacterBlends --part=Space
+script.wait --seconds=1
+# The point of Run goes from 330 to a lower speed, and undo brings it back
+script.mouse --panel=Asset.Trial/NsCharacterBlends --at=214,576 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/NsCharacterBlends --at=214,576 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/NsCharacterBlends --at=190,576 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Trial/NsCharacterBlends --at=190,576 --do=up
+script.wait --seconds=0.5
+script.expect --asset=Trial/NsCharacterBlends --holds=Sequence = "Run", At = [2
+edit.undo
+script.wait --seconds=0.5
+script.expect --asset=Trial/NsCharacterBlends --holds=Sequence = "Run", At = [330.0, 0.0]
+# In the game
+scene.open --scene=Scenes/Animation/BlendedPoses --discard
+play.start
+script.wait --seconds=0.5
+script.expect --entity=Player --path=Reacher.bReaches --value=true
+animation.play --entity=Player --sequence=Slash --slot=Arms
+script.wait --seconds=0.45
+animation.show --entity=Player --plays=Slash
+animation.show --entity=Guard --plays=Hit
+script.wait --seconds=1.5
+animation.show --entity=Guard --plays=Idle
+script.key W --down
+script.wait --seconds=0.8
+animation.show --entity=Player --plays=Walk
+script.expect --entity=Player --path=Reacher.bReaches --value=false
+script.key Shift --down
+script.wait --seconds=1
+animation.show --entity=Player --plays=Run
+script.key Shift --up
+script.key W --up
+play.stop

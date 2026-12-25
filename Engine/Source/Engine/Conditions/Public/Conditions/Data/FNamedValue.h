@@ -10,6 +10,7 @@ enum class EValueKind : uint8
     Text,      // one of some words
     Direction, // a way on the plane of the scene
     Trigger,   // true once, until something used it
+    Place,     // a place in the scene
 };
 
 // A value with a name that a graph keeps while it runs, such as "Speed"
@@ -37,4 +38,7 @@ public: // Variables
 
     /** The word of a text */
     FString Text;
+
+    /** Where a place is, in the world */
+    FVector Place;
 };

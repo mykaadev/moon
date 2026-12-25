@@ -73,8 +73,16 @@ public: // Functions
             return FEntityProperties::GetPaths(Editor.GetApplication().GetComponentTypes(), true);
         });
         AddOptions("AnimationGraphResults", [](MEditorContext&, const FPropertyRowView& Row) { return FAnimationGraphPane::GetResults(Row); });
-        AddOptions("AnimationGraphNumbers", [](MEditorContext&, const FPropertyRowView& Row) { return FAnimationGraphPane::GetValues(Row, EValueKind::Number); });
-        AddOptions("AnimationGraphDirections", [](MEditorContext&, const FPropertyRowView& Row) { return FAnimationGraphPane::GetValues(Row, EValueKind::Direction); });
+        AddOptions("AnimationGraphBones", &FAnimationGraphPane::GetBones);
+        const auto AddValues = [&AddOptions](FName Name, const TArray<EValueKind>& Kinds)
+        {
+            AddOptions(Name, [Kinds](MEditorContext&, const FPropertyRowView& Row) { return FAnimationGraphPane::GetValues(Row, Kinds); });
+        };
+        AddValues("AnimationGraphNumbers", {EValueKind::Number});
+        AddValues("AnimationGraphDirections", {EValueKind::Direction});
+        AddValues("AnimationGraphPlaces", {EValueKind::Place});
+        AddValues("AnimationGraphShares", {EValueKind::Flag, EValueKind::Number});
+        AddValues("AnimationGraphSpaces", {EValueKind::Number, EValueKind::Direction});
     }
 };
 

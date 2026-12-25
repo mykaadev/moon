@@ -13,6 +13,8 @@ public: // Functions
 
     void Read(const MGraph& Graph) override;
 
+    void Choose(const TArray<FString>& Ids) override;
+
     void Update(FGraphPicture& Picture, FStringView Level) override;
 
     void Draw(FVector2 Size) override;

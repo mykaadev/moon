@@ -36,6 +36,7 @@ A value is something that the arrows can ask about. Press **+** beside **Values*
 | **Trigger** | Something that happens once, such as an attack. An arrow uses it up |
 | **Text** | A word, such as the weapon in the hand |
 | **Direction** | Where something points, such as where the character walks |
+| **Place** | A place in a 3D scene, such as a door handle that a hand goes to |
 
 In **Follows**, pick a property, and the value is always what that property is. Here *Speed* follows the velocity of the body. The character then walks when it moves, and you write no code for it.
 
@@ -140,6 +141,8 @@ Double-click a state to see what it shows. You can put other nodes there, or at 
 | **Slot** | Lets code play a sequence here |
 | **Layers** | Gives a part of the character something of its own. Refer to [Characters in Parts](CharactersInParts.md) |
 | **Use Result** | Shows the same as a state machine or a slot on a level above |
+
+A character with a model also has **Blend Space**, **Blend**, **Layer From Bone**, **Additive** and **Two Bone IK**. Refer to [Blending Poses](BlendingPoses.md).
 
 ### Do not do the same each time
 

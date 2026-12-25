@@ -56,8 +56,11 @@ public: // Functions
     /** The names of the state machines and slots in the graph that the field Row is a part of */
     [[nodiscard]] static TOptional<TArray<FString>> GetResults(const FPropertyRowView& Row);
 
-    /** The names of the values of Kind in the graph that the field Row is a part of */
-    [[nodiscard]] static TOptional<TArray<FString>> GetValues(const FPropertyRowView& Row, EValueKind Kind);
+    /** The bones and sockets of the model of the graph that the field Row is a part of */
+    [[nodiscard]] static TOptional<TArray<FString>> GetBones(MEditorContext& Editor, const FPropertyRowView& Row);
+
+    /** The names of the values of any of Kinds in the graph that the field Row is a part of */
+    [[nodiscard]] static TOptional<TArray<FString>> GetValues(const FPropertyRowView& Row, TArrayView<const EValueKind> Kinds);
 
 private: // Functions
     /** Makes the preview ready for the model of Set; false while that is read. A set of pictures is always ready */

@@ -9,6 +9,7 @@ FString FNamedValue::ToText() const
     case EValueKind::Number:    return FString::Format("{}", Number.X);
     case EValueKind::Text:      return Text;
     case EValueKind::Direction: return FString::Format("{}, {}", Number.X, Number.Y);
+    case EValueKind::Place:     return FString::Format("{}, {}, {}", Place.X, Place.Y, Place.Z);
     }
     return FString();
 }
@@ -49,6 +50,22 @@ TResult<void> FNamedValue::Read(FStringView NewText)
             return MakeError("{} is a direction such as '1, 0', not '{}'.", Name, Trimmed);
         }
         Number = FVector2(*X, *Y);
+        break;
+    }
+    case EValueKind::Place:
+    {
+        FVector Read;
+        const TArray<FString> Parts = Trimmed.Split(",");
+        for (int32 Axis = 0; Axis < 3; ++Axis)
+        {
+            const TOptional<float> Part = Parts.Num() == 3 ? FString(Parts[Axis].TrimStartAndEnd()).ToFloat() : TOptional<float>();
+            if (!Part.IsSet())
+            {
+                return MakeError("{} is a place such as '100, 0, 50', not '{}'.", Name, Trimmed);
+            }
+            Read[Axis] = *Part;
+        }
+        Place = Read;
         break;
     }
     }

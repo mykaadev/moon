@@ -149,6 +149,7 @@ void FAnimationGraphStates::ReadProperty(const FEntityProperty& Property, const 
     {
         // A direction is what is left of it on the plane, and a number is all of its length
         const FVector& Whole = *static_cast<const FVector*>(Value);
+        Out.Place = Whole;
         Number = Out.Kind == EValueKind::Direction ? Plane.ToPlane(Whole) : FVector2(Whole.Length(), 0.0f);
         break;
     }

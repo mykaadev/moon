@@ -31,6 +31,9 @@ struct FAnimationMemory final
     /** While the node runs: the pose that it gave in the last step, by its place in FAnimationGraphStateComponent::Before */
     int32 OldPose = IndexNone;
 
+    /** While the node runs: how much of that pose there was */
+    float OldShare = 1.0f;
+
     /** What it showed before, while that still shows */
     FPoseFade Fade;
 

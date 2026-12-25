@@ -1,0 +1,12 @@
+[Object]
+Id = "eb12c304-9577-5987-b2aa-f8b20df563fd"
+Name = "Ball"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-28.0, 46.0, 82.0]
+Local.Scale = [0.2, 0.2, 0.2]
+
+[Components.StaticMesh]
+Mesh = "4dc73459-90e0-4f82-8eba-4b5208d1ad08"
+Tint = "#3F8FE0FF"

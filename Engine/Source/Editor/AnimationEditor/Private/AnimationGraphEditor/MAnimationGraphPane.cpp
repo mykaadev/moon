@@ -16,6 +16,11 @@ void MAnimationGraphPane::Read(const MGraph& Graph)
     FAnimationGraphPane::Read(Data, *static_cast<const FAnimationGraph*>(Graph.GetObject()));
 }
 
+void MAnimationGraphPane::Choose(const TArray<FString>& Ids)
+{
+    Data.Chosen = Ids;
+}
+
 void MAnimationGraphPane::Update(FGraphPicture& Picture, FStringView)
 {
     FAnimationGraphPane::Update(Data, Editor);

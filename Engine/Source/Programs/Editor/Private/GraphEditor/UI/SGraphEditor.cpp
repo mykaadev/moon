@@ -122,6 +122,7 @@ void SGraphEditor::DrawGraph(FVector2 Size)
     Shown = Data.Picture;
     for (const FGraphEditorPane& Each : Data.Panes)
     {
+        Each.Pane->Choose(Data.View.Chosen);
         Each.Pane->Update(Shown, Data.Level);
     }
     const FGraphEvent Event = SGraph::Edit(Shown, Data.View, SUI::GetAvailableSize(), Editing);

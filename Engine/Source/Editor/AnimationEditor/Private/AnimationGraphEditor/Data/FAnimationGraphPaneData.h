@@ -30,6 +30,13 @@ struct FAnimationGraphPaneData final
     double ClockBefore = 0.0;
     float Rest = 0.0f;
 
+    /** The ids of what is chosen in the graph */
+    TArray<FString> Chosen;
+
+    /** The point of the blend space that the mouse moves, and where it is by now; IndexNone for none */
+    int32 HeldPoint = IndexNone;
+    FVector2 HeldAt;
+
     /** The view of the model; null for a set of pictures */
     TUniquePtr<MPreviewScene> Scene;
 

@@ -80,7 +80,7 @@ The engine does not watch the original. It changes the asset only when you ask.
 
 ## Reading the model
 
-<!-- stop {"id": "model-gltf", "file": "Engine/Source/Engine/Assets/Private/Meshes/Library/FGltfFile.cpp", "from": "TResult<FMeshData> FGltfFile::Load(", "to": null, "mark": ["Data.Open(FilePath)", "CentimetersPerMeter * Scale", "FGltfReader::AddNode(", "FMeshes::Finish(Import.Mesh);"], "checked": "8cf654d7c812"} -->
+<!-- stop {"id": "model-gltf", "file": "Engine/Source/Engine/Assets/Private/Meshes/Library/FGltfFile.cpp", "from": "TResult<FMeshData> FGltfFile::Load(", "to": null, "mark": ["Data.Open(FilePath)", "CentimetersPerMeter * Scale", "FGltfReader::AddNode(", "FMeshes::Finish(Import.Mesh);"], "checked": "71541fd6f861"} -->
 
 The import stores the model and makes no mesh from it. The mesh is made here, when something needs it and there is no cooked file. The reader walks through the nodes of the scene and collects one mesh, in centimeters. The Scale of the import settings comes in here.
 

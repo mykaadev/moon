@@ -88,6 +88,7 @@ A model can have sockets: empty objects under a bone, such as *Grip* in the pict
 
 ## Next
 
+- [Blending Poses](BlendingPoses.md): walk and strike at once, flinch from a hit, reach for things
 - [Animation Graphs](AnimationGraphs.md): states, arrows and values
 - [Animation](../Technical/Animation.md): play sequences and change values from code
 - [3D Rendering](../Technical/Rendering3D.md#put-a-thing-in-a-hand): more about things in hands

@@ -1,0 +1,179 @@
+[Asset]
+Id = "575a0d52-42e5-5d80-9189-54cb2f376bc0"
+Type = "AnimationGraph"
+#~ data
+[AnimationGraph]
+Set = "0ef6e5bf-b93f-5594-b8f7-2c3fb619c272"
+
+[[AnimationGraph.Values]]
+Name = "Speed"
+From = "Character.Velocity"
+
+[[AnimationGraph.Values]]
+Name = "OnGround"
+Kind = "Flag"
+Start = "true"
+From = "Character.bOnGround"
+
+[[AnimationGraph.Values]]
+Name = "Reaches"
+Kind = "Flag"
+From = "Reacher.bReaches"
+
+[[AnimationGraph.Values]]
+Name = "Ball"
+Kind = "Place"
+From = "Reacher.Place"
+
+[[AnimationGraph.Nodes]]
+Id = "Moves"
+Place = [0.0, 0.0]
+Value = { Type = "StateMachineNode", Name = "Moves" }
+
+[[AnimationGraph.Nodes]]
+Id = "Arms"
+Place = [0.0, 130.0]
+Value = { Type = "SlotNode", Name = "Arms" }
+
+[[AnimationGraph.Nodes]]
+Id = "Strike"
+Place = [300.0, 0.0]
+Value = { Type = "LayerFromBoneNode", Bone = "Spine" }
+
+[[AnimationGraph.Nodes]]
+Id = "Hits"
+Place = [300.0, 190.0]
+Value = { Type = "SlotNode", Name = "Hits", Blend = 0.05 }
+
+[[AnimationGraph.Nodes]]
+Id = "Flinch"
+Place = [620.0, 0.0]
+Value = { Type = "AdditiveNode" }
+
+[[AnimationGraph.Nodes]]
+Id = "Touch"
+Place = [900.0, 0.0]
+Value = { Type = "TwoBoneNode", Bone = "LeftHand", Target = "Ball", Offset = [0.0, 0.0, 12.0], Share = { Value = "Reaches", Smooth = 0.25 } }
+
+[[AnimationGraph.Nodes]]
+Id = "Result"
+Place = [1200.0, 0.0]
+Value = { Type = "ResultNode" }
+
+[[AnimationGraph.Links]]
+Id = "MovesToStrike"
+From = "Moves"
+Out = "Animation"
+To = "Strike"
+In = "Animation"
+
+[[AnimationGraph.Links]]
+Id = "ArmsToStrike"
+From = "Arms"
+Out = "Animation"
+To = "Strike"
+In = "Layer"
+
+[[AnimationGraph.Links]]
+Id = "StrikeToFlinch"
+From = "Strike"
+Out = "Animation"
+To = "Flinch"
+In = "Animation"
+
+[[AnimationGraph.Links]]
+Id = "HitsToFlinch"
+From = "Hits"
+Out = "Animation"
+To = "Flinch"
+In = "Added"
+
+[[AnimationGraph.Links]]
+Id = "FlinchToTouch"
+From = "Flinch"
+Out = "Animation"
+To = "Touch"
+In = "Animation"
+
+[[AnimationGraph.Links]]
+Id = "TouchToResult"
+From = "Touch"
+Out = "Animation"
+To = "Result"
+In = "Animation"
+
+[[AnimationGraph.Nodes]]
+Id = "Entry"
+Inside = "Moves"
+Value = { Type = "EntryNode" }
+
+[[AnimationGraph.Nodes]]
+Id = "Ground"
+Place = [260.0, 0.0]
+Inside = "Moves"
+Value = { Type = "StateNode", Name = "Ground" }
+
+[[AnimationGraph.Nodes]]
+Id = "Air"
+Place = [620.0, 0.0]
+Inside = "Moves"
+Value = { Type = "StateNode", Name = "Air" }
+
+[[AnimationGraph.Nodes]]
+Id = "Space"
+Inside = "Ground"
+Value = { Type = "BlendSpaceNode", Value = "Speed", Points = [{ Sequence = "Idle" }, { Sequence = "Walk", At = [130.0, 0.0] }, { Sequence = "Run", At = [330.0, 0.0] }] }
+
+[[AnimationGraph.Nodes]]
+Id = "GroundResult"
+Place = [360.0, 0.0]
+Inside = "Ground"
+Value = { Type = "ResultNode" }
+
+[[AnimationGraph.Links]]
+Id = "SpaceToGroundResult"
+From = "Space"
+Out = "Animation"
+To = "GroundResult"
+In = "Animation"
+
+[[AnimationGraph.Nodes]]
+Id = "AirPlay"
+Inside = "Air"
+Value = { Type = "PlayNode", Sequence = "Air" }
+
+[[AnimationGraph.Nodes]]
+Id = "AirResult"
+Place = [320.0, 0.0]
+Inside = "Air"
+Value = { Type = "ResultNode" }
+
+[[AnimationGraph.Links]]
+Id = "AirPlayToAirResult"
+From = "AirPlay"
+Out = "Animation"
+To = "AirResult"
+In = "Animation"
+
+[[AnimationGraph.Links]]
+Id = "EntryToGround"
+From = "Entry"
+To = "Ground"
+
+[[AnimationGraph.Links]]
+Id = "GroundToAir"
+From = "Ground"
+To = "Air"
+Rules = [
+    { Type = "ValueCondition", Name = "OnGround", Is = "Equal", With = "false" },
+]
+Blend = 0.12
+
+[[AnimationGraph.Links]]
+Id = "AirToGround"
+From = "Air"
+To = "Ground"
+Rules = [
+    { Type = "ValueCondition", Name = "OnGround" },
+]
+Blend = 0.15

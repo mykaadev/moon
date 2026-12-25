@@ -26,7 +26,19 @@ Name = "Slash"
 bLoop = false
 Clip = "Slash"
 
+[[AnimationSet.Sequences.Notifies]]
+Start = 0.3
+
+[AnimationSet.Sequences.Notifies.Value]
+Type = "NameNotify"
+Name = "Strike"
+
 [[AnimationSet.Sequences]]
 Name = "Wave"
 bLoop = false
 Clip = "Wave"
+
+[[AnimationSet.Sequences]]
+Name = "Hit"
+bLoop = false
+Clip = "Hit"

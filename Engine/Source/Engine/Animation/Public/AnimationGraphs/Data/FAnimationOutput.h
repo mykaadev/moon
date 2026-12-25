@@ -32,6 +32,9 @@ public: // Variables
     /** The pose that shows, for a character with a model, by its place in FAnimationGraphStateComponent::Steps; IndexNone for nothing new */
     int32 Pose = IndexNone;
 
+    /** How much of the pose there is, from 0 to 1. It is less while something comes or goes where nothing else shows, such as over a slot without a link */
+    float Share = 1.0f;
+
     /** Where the character looks on the plane of the scene; not set for where the Animator looks */
     TOptional<FVector2> Facing;
 

@@ -1,0 +1,9 @@
+[Object]
+Id = "8211ccc9-c1b6-5b8d-b23d-6994aff51b87"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "An animation graph that blends poses: the arms strike while the legs walk, a hit is added on top, and the left hand touches the ball. WASD walks, Shift runs, Space jumps and the left mouse button strikes."

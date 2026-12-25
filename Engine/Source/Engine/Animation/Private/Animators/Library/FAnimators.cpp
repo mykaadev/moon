@@ -129,6 +129,16 @@ bool FAnimators::SetDirection(MEntity Entity, FStringView Name, FVector2 Value)
     return Found != nullptr;
 }
 
+bool FAnimators::SetPlace(MEntity Entity, FStringView Name, const FVector& Value)
+{
+    FNamedValue* const Found = FindValue(Entity, Name, EValueKind::Place);
+    if (Found != nullptr)
+    {
+        Found->Place = Value;
+    }
+    return Found != nullptr;
+}
+
 TResult<void> FAnimators::SetValue(MEntity Entity, FStringView Name, FStringView Text)
 {
     FAnimationGraphStateComponent* const State = FAnimationGraphStates::FindOrMake(Entity);

@@ -44,6 +44,11 @@ void FPlayNode::AddValueNames(TArray<FString>& Out) const
     Out.Add(SpeedValue);
 }
 
+void FPlayNode::AddSequenceNames(TArray<FString>& Out) const
+{
+    Out.Add(Sequence);
+}
+
 void FSetDirectionNode::Describe(FGraphNodeDesc& Out) const
 {
     Out.Icon = EUIIcon::RotateCw;

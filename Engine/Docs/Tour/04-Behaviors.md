@@ -64,7 +64,7 @@ The build reads each MPROPERTY from your headers and writes a table for each typ
 
 ## The Details panel
 
-<!-- stop {"id": "details-blocks", "file": "Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp", "from": "    // One block for each component, then", "to": "AddEditHooks(Data", "mark": ["Types.GetParts(Entity)", ".Struct = Type.Struct", ".Component = Part.Object", "AddEditHooks"], "checked": "66e3c424e1b1"} -->
+<!-- stop {"id": "details-blocks", "file": "Engine/Source/Programs/Editor/Private/DetailsPanel/Library/FDetailsSteps.cpp", "from": "    // One block for each component, then", "to": "AddEditHooks(Data", "mark": ["Types.GetParts(Entity)", ".Struct = Type.Struct", ".Component = Part.Object", "AddEditHooks"], "checked": "c876ca7cf8c7"} -->
 
 The Details panel makes one block for each component of the selected entity. It reads the list of properties, so a new component needs no interface code.
 

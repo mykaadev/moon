@@ -34,6 +34,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 | --- | --- |
 | [AI Assistants](Toolkit/AIAssistants.md) | let an AI program look at your open project or work in it, see what it does, and undo it |
 | [Animated Models](Toolkit/AnimatedModels.md) | make a 3D character play its clips, and put a sword in its hand |
+| [Blending Poses](Toolkit/BlendingPoses.md) | make a 3D character walk and strike at once, flinch, and reach for things |
 | [Animation Sets](Toolkit/AnimationSets.md) | give a 2D character its animations by name, with directions, sounds and the boxes of its hits |
 | [Animation Graphs](Toolkit/AnimationGraphs.md) | decide what a character plays with states and the arrows between them |
 | [Characters in Parts](Toolkit/CharactersInParts.md) | swap the weapon or the clothes of a 2D character, and let its arms attack while its legs walk |

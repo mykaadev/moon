@@ -222,8 +222,10 @@ void MAnimationRun::StartBlend(float Length)
 
 void MAnimationRun::StartFade(int32 Index, float Length, const TArray<FPoseStep>& From, int32 Place, float Late)
 {
+    // A node that is new and did not show anything on the way has nothing to go from
     FPoseFade& Fade = State.Memories[Index].Fade;
-    if (Length <= 0.0f || !State.Mesh.IsValid() || !From.IsValidIndex(Place))
+    const bool bShowed = From.IsValidIndex(Place);
+    if (Length <= 0.0f || !State.Mesh.IsValid() || (!bShowed && bNew))
     {
         Fade = FPoseFade();
         return;
@@ -238,8 +240,11 @@ void MAnimationRun::StartFade(int32 Index, float Length, const TArray<FPoseStep>
     // What went when this begins stands still from now on, so two changes in a row do not jump
     const bool bInterrupts = Fade.Length > 0.0f;
     TArray<FPoseStep> Steps;
-    (void)FPoseSteps::Copy(From, Place, Steps);
-    if (bInterrupts || Steps.Num() > MostFadeSteps)
+    if (bShowed)
+    {
+        (void)FPoseSteps::Copy(From, Place, Steps);
+    }
+    if (bShowed && (bInterrupts || Steps.Num() > MostFadeSteps))
     {
         TArray<FTransform> Nodes;
         FPoseSteps::Work(Steps, Steps.Num() - 1, *State.Mesh, Nodes);
@@ -249,18 +254,19 @@ void MAnimationRun::StartFade(int32 Index, float Length, const TArray<FPoseStep>
         Still.Held = MakeShared<TArray<FTransform>>(MoveTemp(Nodes));
     }
     Fade.Steps = MoveTemp(Steps);
+    Fade.Share = bShowed ? State.Memories[Index].OldShare : 0.0f;
     Fade.Length = Length;
     Fade.Passed = 0.0f;
     Fade.Late = Late;
     Fade.bNew = true;
 }
 
-int32 MAnimationRun::MixFade(int32 Index, int32 Pose, float Time)
+void MAnimationRun::MixFade(int32 Index, float Time, FAnimationOutput& Out)
 {
     FPoseFade& Fade = State.Memories[Index].Fade;
     if (Fade.Length <= 0.0f)
     {
-        return Pose;
+        return;
     }
     const float Moved = FMath::Max(Time - Fade.Late, 0.0f);
     Fade.Late = 0.0f;
@@ -269,12 +275,33 @@ int32 MAnimationRun::MixFade(int32 Index, int32 Pose, float Time)
     if (Fade.Passed >= Fade.Length)
     {
         Fade = FPoseFade();
-        return Pose;
+        return;
     }
     FPoseSteps::Move(Fade.Steps, Moved);
-    const int32 Old = FPoseSteps::Copy(Fade.Steps, Fade.Steps.Num() - 1, State.Steps);
-    const float Share = Fade.Passed / Fade.Length;
-    return Pose != IndexNone ? FPoseSteps::Mix(State.Steps, Old, Pose, Share * Share * (3.0f - 2.0f * Share)) : Old;
+    const int32 Old = !Fade.Steps.IsEmpty() ? FPoseSteps::Copy(Fade.Steps, Fade.Steps.Num() - 1, State.Steps) : IndexNone;
+    const float Passed = Fade.Passed / Fade.Length;
+    const float Share = Passed * Passed * (3.0f - 2.0f * Passed);
+    Out.Share = FMath::Lerp(Fade.Share, Out.Pose != IndexNone ? Out.Share : 0.0f, Share);
+    Out.Pose = Mix(Old, Out.Pose, Share);
+}
+
+int32 MAnimationRun::Mix(int32 First, int32 Second, float Share, int32 Bone, bool bKeepAim)
+{
+    if (First == IndexNone || Second == IndexNone || First == Second)
+    {
+        return First != IndexNone ? First : Second;
+    }
+    return FPoseSteps::Mix(State.Steps, First, Second, Share, Bone, bKeepAim);
+}
+
+int32 MAnimationRun::FindBone(FStringView Name) const
+{
+    return State.Mesh.IsValid() && !Name.IsEmpty() ? State.Mesh->Nodes.IndexOfByPredicate([Name](const FMeshNode& Each) { return Each.Name == Name; }) : IndexNone;
+}
+
+FVector MAnimationRun::ToModel(const FVector& Place) const
+{
+    return Where.Entity.IsValid() ? Where.Entity.ComputeWorldTransform().InverseTransformPosition(Place) : Place;
 }
 
 void MAnimationRun::Show(int32 Place, FAnimationOutput& Out)
@@ -282,18 +309,73 @@ void MAnimationRun::Show(int32 Place, FAnimationOutput& Out)
     Out.Play = Place;
     const FAnimationMemory& Memory = State.Memories[Place];
     const FAnimationSequence* const Sequence = State.Mesh.IsValid() && Memory.bPlays ? FAnimationSets::FindSequence(Set, Memory.Play.Sequence) : nullptr;
-    const TSharedPtr<const FSequenceClip> Clip = Sequence != nullptr ? Sets.FindClip(Set, *Sequence, State.Mesh) : nullptr;
+    if (Sequence != nullptr)
+    {
+        Out.Pose = AddClip(*Sequence, Memory.Play.Time, Memory.Length, Memory.Speed, Memory.Play.bLoop);
+    }
+}
+
+int32 MAnimationRun::AddClip(const FAnimationSequence& Sequence, float Time, float Length, float Speed, bool bLoop)
+{
+    const TSharedPtr<const FSequenceClip> Clip = State.Mesh.IsValid() ? Sets.FindClip(Set, Sequence, State.Mesh) : nullptr;
     if (!Clip.IsValid())
     {
-        return;
+        return IndexNone;
     }
     FPoseStep& Step = State.Steps.Emplace();
     Step.Clip = Clip;
-    Step.Time = Memory.Play.Time;
-    Step.Length = Memory.Length;
-    Step.Speed = Memory.Speed;
-    Step.bLoop = Memory.Play.bLoop;
-    Out.Pose = State.Steps.Num() - 1;
+    Step.Time = Time;
+    Step.Length = Length;
+    Step.Speed = Speed;
+    Step.bLoop = bLoop;
+    return State.Steps.Num() - 1;
+}
+
+void MAnimationRun::PlayTogether(const TArray<FString>& Sequences, const TArray<float>& Shares, float Speed, EAnimationLoop Loop, FAnimationOutput& Out)
+{
+    // The one with the most share leads. The one that led does so until another has clearly more, so two halves do not take turns
+    FAnimationMemory& Memory = State.Memories[Node];
+    TArray<const FAnimationSequence*> Known;
+    int32 Leader = IndexNone;
+    float All = 0.0f;
+    float Length = 0.0f;
+    for (int32 Index = 0; Index < Sequences.Num(); ++Index)
+    {
+        const FAnimationSequence* const Sequence = Shares[Index] > 0.0f ? FAnimationSets::FindSequence(Set, Sequences[Index]) : nullptr;
+        Known.Add(Sequence);
+        if (Sequence != nullptr)
+        {
+            All += Shares[Index];
+            Length += Shares[Index] * Sets.GetLength(Set, *Sequence);
+            Leader = Leader == IndexNone || Shares[Index] > Shares[Leader] ? Index : Leader;
+        }
+    }
+    if (Leader == IndexNone)
+    {
+        return;
+    }
+    const int32 Before = Memory.bPlays ? Sequences.IndexOfByPredicate([&Memory](const FString& Name) { return Name == Memory.Play.Sequence; }) : IndexNone;
+    Leader = Before != IndexNone && Known[Before] != nullptr && Shares[Before] > Shares[Leader] - 0.1f ? Before : Leader;
+    Length /= All;
+
+    // One that takes the lead goes on at the same part of the round
+    const float Whole = Sets.GetLength(Set, *Known[Leader]);
+    const float Part = Memory.bPlays && Memory.Length > 0.0f ? Memory.Play.Time / Memory.Length : 0.0f;
+    MovePlay(Node, Known[Leader]->Name, Length > 0.0f ? Speed * Whole / Length : Speed, Loop, Part * Whole, Seconds);
+    Out.Play = Node;
+    const float Now = Memory.Length > 0.0f ? Memory.Play.Time / Memory.Length : 0.0f;
+    float Added = 0.0f;
+    for (int32 Index = 0; Index < Known.Num(); ++Index)
+    {
+        if (Known[Index] == nullptr)
+        {
+            continue;
+        }
+        const float Own = Sets.GetLength(Set, *Known[Index]);
+        const int32 Pose = AddClip(*Known[Index], Now * Own, Own, Length > 0.0f ? Speed * Own / Length : Speed, Memory.Play.bLoop);
+        Added += Pose != IndexNone ? Shares[Index] : 0.0f;
+        Out.Pose = Mix(Out.Pose, Pose, Added > 0.0f ? Shares[Index] / Added : 0.0f);
+    }
 }
 
 void MAnimationRun::EndOver(int32 Slot, EAnimatorTold How)
@@ -357,13 +439,14 @@ FAnimationOutput MAnimationRun::RunNode(int32 Index, float Time)
     Seconds = Time;
     bNew = Memory.LastRun == 0;
     Memory.OldPose = Memory.Output.Pose;
+    Memory.OldShare = Memory.Output.Share;
     Memory.LastRun = State.Step;
     Memory.Seconds = Time;
     Memory.bUnseen = bUnseen;
     Memory.Output = FAnimationOutput();
     FAnimationOutput Out;
     Program.Nodes[Index].Value->Run(*this, Out);
-    Out.Pose = MixFade(Index, Out.Pose, Time);
+    MixFade(Index, Time, Out);
     Memory.Output = Out;
     Node = OldNode;
     Seconds = OldSeconds;

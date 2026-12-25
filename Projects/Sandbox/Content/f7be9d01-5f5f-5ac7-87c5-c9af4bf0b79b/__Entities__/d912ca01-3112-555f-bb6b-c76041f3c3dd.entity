@@ -1,0 +1,12 @@
+[Object]
+Id = "d912ca01-3112-555f-bb6b-c76041f3c3dd"
+Name = "Post"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-28.0, 46.0, 0.0]
+Local.Scale = [0.1, 0.1, 0.72]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#6E5B4CFF"

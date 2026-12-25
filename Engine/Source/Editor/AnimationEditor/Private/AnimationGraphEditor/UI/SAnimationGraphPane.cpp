@@ -3,6 +3,7 @@
 #include "AnimationGraphEditor/Data/FAnimationGraphPaneData.h"
 #include "AnimationGraphEditor/Library/FAnimationGraphPane.h"
 #include "AnimationGraphEditor/MAnimationGraphPane.h"
+#include "AnimationGraphEditor/UI/SBlendSpacePad.h"
 #include "AnimationGraphs/Library/FAnimationGraphStates.h"
 #include "AnimationSets/Library/FAnimationSets.h"
 #include "Animators/Components/AnimatorComponents.h"
@@ -46,6 +47,7 @@ void SAnimationGraphPane::Draw(FVector2 Size)
     {
         DrawSlots(*State, *Set);
     }
+    SBlendSpacePad(Data, Editor).Draw();
     DrawWays(*State);
     if (Set != nullptr)
     {
@@ -198,11 +200,32 @@ void SAnimationGraphPane::DrawValue(const FNamedValue& Value, int32 Place)
     case EValueKind::Direction:
         bChanged = DrawPad(Edited.Number);
         break;
+    case EValueKind::Place:
+        bChanged = DrawPlace(Edited.Place);
+        break;
     }
     if (bChanged)
     {
         FAnimationGraphPane::SetValue(Data, Place, Edited);
     }
+}
+
+bool SAnimationGraphPane::DrawPlace(FVector& Place)
+{
+    const float Gap = SUI::GetItemSpacing().X * 0.5f;
+    const float Width = (SUI::GetAvailableSize().X - Gap * 2.0f) / 3.0f;
+    bool bChanged = false;
+    for (int32 Axis = 0; Axis < 3; ++Axis)
+    {
+        if (Axis > 0)
+        {
+            SUI::SameLine(Gap);
+        }
+        SUI::SetNextWidth(Width);
+        bChanged |= SUI::DragFloat(FString::Format("Place{}", Axis), Place[Axis]);
+        SUI::Tooltip("A place in the scene: X, Y and Z in centimeters. In this preview the character stands at 0, 0, 0 and looks along X.");
+    }
+    return bChanged;
 }
 
 bool SAnimationGraphPane::DrawPad(FVector2& Way) const

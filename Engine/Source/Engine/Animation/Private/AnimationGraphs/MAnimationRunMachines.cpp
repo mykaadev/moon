@@ -43,7 +43,10 @@ void MAnimationRun::RunMachine(FAnimationOutput& Out)
             // It plays to its very end, unless it goes on while the next state comes
             const int32 Result = Program.Nodes[Memory.Choice].Result;
             Leaving = Way.bToTheEnd && Result != IndexNone ? State.Memories[Result].Output.Play : IndexNone;
-            Now = MixFade(Machine, RunState(Machine, Way.Wait).Pose, Way.Wait);
+            FAnimationOutput Shown = RunState(Machine, Way.Wait);
+            MixFade(Machine, Way.Wait, Shown);
+            Now = Shown.Pose;
+            Memory.OldShare = Shown.Share;
             Leaving = IndexNone;
             Left = FMath::Max(Left - Way.Wait, 0.0f);
         }
@@ -152,6 +155,7 @@ void MAnimationRun::Enter(int32 Machine, const FWay& Way, int32 Now, float Late)
 {
     FAnimationMemory& Memory = State.Memories[Machine];
     const int32 OldPose = Memory.OldPose;
+    const float OldShare = Memory.OldShare;
     FPoseFade Fade = MoveTemp(Memory.Fade);
     if (Memory.Choice != IndexNone)
     {
@@ -163,6 +167,7 @@ void MAnimationRun::Enter(int32 Machine, const FWay& Way, int32 Now, float Late)
     }
     Memory.Fade = MoveTemp(Fade);
     Memory.OldPose = OldPose;
+    Memory.OldShare = OldShare;
     StartFade(Machine, Way.Blend, Now != IndexNone ? State.Steps : State.Before, Now != IndexNone ? Now : OldPose, Late);
     Memory.Choice = Way.State;
     Memory.Passing = Way.Between;

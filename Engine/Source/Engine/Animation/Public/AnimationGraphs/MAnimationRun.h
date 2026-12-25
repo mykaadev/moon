@@ -66,6 +66,23 @@ public: // Functions for nodes
     /** Plays Sequence, from Start seconds after its beginning when the node is new, and makes Out show it */
     void Play(FStringView Sequence, float Speed, EAnimationLoop Loop, float Start, FAnimationOutput& Out);
 
+    /** Plays Sequences at once, mixed by Shares, which together are 1. All are at the same part of their round, so steps stay together, and a round takes as long as they do on average.
+        The one with the most share makes its notifies happen */
+    void PlayTogether(const TArray<FString>& Sequences, const TArray<float>& Shares, float Speed, EAnimationLoop Loop, FAnimationOutput& Out);
+
+    /** The recipes of the poses of this step, for a node that makes a pose of its own. It adds steps, and gives the place of the last one in FAnimationOutput::Pose */
+    [[nodiscard]] TArray<FPoseStep>& GetSteps() { return State.Steps; }
+
+    /** The pose with Share of Second in place of First, from the node Bone of the model on down, or everywhere for IndexNone. With bKeepAim that node faces as in Second.
+        It is First or Second itself where one is enough */
+    [[nodiscard]] int32 Mix(int32 First, int32 Second, float Share, int32 Bone = IndexNone, bool bKeepAim = false);
+
+    /** The bone or socket called Name of the model, by its place; IndexNone when there is none, and for a character made of pictures */
+    [[nodiscard]] int32 FindBone(FStringView Name) const;
+
+    /** A place of the scene, as the model sees it */
+    [[nodiscard]] FVector ToModel(const FVector& Place) const;
+
     /** Moves the state machine that is the node on, and makes Out show its state */
     void RunMachine(FAnimationOutput& Out);
 
@@ -146,11 +163,14 @@ private: // Functions
     /** Makes Out show the sequence of the memory at Place */
     void Show(int32 Place, FAnimationOutput& Out);
 
+    /** Adds the pose of Sequence at Time of its Length seconds, for a character with a model. Gives its place, or IndexNone without a clip */
+    [[nodiscard]] int32 AddClip(const struct FAnimationSequence& Sequence, float Time, float Length, float Speed, bool bLoop);
+
     /** Makes the pose at Place of From the one that goes from the node at Index within Length seconds */
     void StartFade(int32 Index, float Length, const TArray<FPoseStep>& From, int32 Place, float Late);
 
-    /** Moves what goes from the node at Index on by Time, and gives the pose between that and Pose */
-    [[nodiscard]] int32 MixFade(int32 Index, int32 Pose, float Time);
+    /** Moves what goes from the node at Index on by Time, and puts it into the pose of Out */
+    void MixFade(int32 Index, float Time, FAnimationOutput& Out);
 
     /** Moves the state of the machine at Machine on by Time, and gives what it shows */
     FAnimationOutput RunState(int32 Machine, float Time);

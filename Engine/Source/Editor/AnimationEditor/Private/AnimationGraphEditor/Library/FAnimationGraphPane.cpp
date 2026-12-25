@@ -167,6 +167,7 @@ void FAnimationGraphPane::SetValue(FAnimationGraphPaneData& Data, int32 Place, c
     {
         State->Values[At].Number = Value.Number;
         State->Values[At].Text = Value.Text;
+        State->Values[At].Place = Value.Place;
         FAnimationGraphStates::Hold(*State, At);
     }
 }
@@ -316,9 +317,14 @@ void FAnimationGraphPane::Check(MEditorContext& Editor, const MGraph& Graph, TAr
             Out.Add(FGraphProblem(Part, FString::Format("The animation set has no sequence called {}", Sequence)));
         }
     };
+    const TSharedPtr<const FMeshData> Mesh = Editor.GetApplication().GetSubsystem<MAnimationSets>().FindModel(Set->Model);
     for (const FAnimationGraphNode& Node : Animation.Nodes)
     {
-        const EAnimationArt Art = Node.Value.IsSet() ? Node.Value.Get()->GetArt() : EAnimationArt::Any;
+        if (!Node.Value.IsSet())
+        {
+            continue;
+        }
+        const EAnimationArt Art = Node.Value.Get()->GetArt();
         if (Art == EAnimationArt::Pictures && Set->Model.IsValid())
         {
             Out.Add(FGraphProblem(Node.Id, "It works only on characters made of pictures, and the animation set has a model"));
@@ -327,9 +333,21 @@ void FAnimationGraphPane::Check(MEditorContext& Editor, const MGraph& Graph, TAr
         {
             Out.Add(FGraphProblem(Node.Id, "It works only on characters with a model, and the animation set has pictures"));
         }
-        if (const FPlayNode* const Play = Node.Value.Find<FPlayNode>())
+        TArray<FString> Sequences;
+        Node.Value.Get()->AddSequenceNames(Sequences);
+        for (const FString& Sequence : Sequences)
         {
-            CheckName(Node.Id, Play->Sequence);
+            CheckName(Node.Id, Sequence);
+        }
+        TArray<FString> Bones;
+        Node.Value.Get()->AddBoneNames(Bones);
+        for (const FString& Bone : Bones)
+        {
+            // While the model is read nobody knows its bones
+            if (Mesh.IsValid() && !Bone.IsEmpty() && !Mesh->Nodes.ContainsByPredicate([&Bone](const FMeshNode& Each) { return Each.Name == Bone; }))
+            {
+                Out.Add(FGraphProblem(Node.Id, FString::Format("The model has no bone called {}", Bone)));
+            }
         }
         const FLayersNode* const Layers = Node.Value.Find<FLayersNode>();
         for (int32 Index = 0; Layers != nullptr && Index < Layers->Layers.Num(); ++Index)
@@ -370,7 +388,30 @@ TOptional<TArray<FString>> FAnimationGraphPane::GetSequences(MEditorContext& Edi
     return Names;
 }
 
-TOptional<TArray<FString>> FAnimationGraphPane::GetValues(const FPropertyRowView& Row, EValueKind Kind)
+TOptional<TArray<FString>> FAnimationGraphPane::GetBones(MEditorContext& Editor, const FPropertyRowView& Row)
+{
+    const FAnimationGraph* const Graph = FindGraph(Row);
+    MAnimationSets& Sets = Editor.GetApplication().GetSubsystem<MAnimationSets>();
+    const FAnimationSet* const Set = Graph != nullptr ? Sets.FindSet(Graph->Set) : nullptr;
+    const TSharedPtr<const FMeshData> Mesh = Set != nullptr ? Sets.FindModel(Set->Model) : nullptr;
+    if (!Mesh.IsValid())
+    {
+        return {};
+    }
+
+    // What has corners of its own is a part, and no bone that something hangs from
+    TArray<FString> Names;
+    for (int32 Index = 0; Index < Mesh->Nodes.Num(); ++Index)
+    {
+        if (Mesh->Nodes[Index].bSocket || Mesh->Bones.ContainsByPredicate([Index](const FMeshBone& Bone) { return Bone.Node == Index; }))
+        {
+            Names.Add(Mesh->Nodes[Index].Name);
+        }
+    }
+    return Names;
+}
+
+TOptional<TArray<FString>> FAnimationGraphPane::GetValues(const FPropertyRowView& Row, TArrayView<const EValueKind> Kinds)
 {
     const FAnimationGraph* const Graph = FindGraph(Row);
     if (Graph == nullptr)
@@ -380,7 +421,7 @@ TOptional<TArray<FString>> FAnimationGraphPane::GetValues(const FPropertyRowView
     TArray<FString> Names;
     for (const FAnimationValue& Value : Graph->Values)
     {
-        if (Value.Kind == Kind)
+        if (Kinds.Contains(Value.Kind))
         {
             Names.Add(Value.Name);
         }

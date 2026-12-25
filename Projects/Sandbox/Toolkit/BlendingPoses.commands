@@ -1,0 +1,28 @@
+# The pictures of the guide Engine/Docs/Toolkit/BlendingPoses.md. Run it from the folder of Sandbox:
+# Binaries/Development/SandboxEditor -Offscreen -RunFile=Toolkit/BlendingPoses.commands
+asset.view Characters/NsCharacterBlends
+script.wait --seconds=2
+script.mouse --panel=Asset.Characters/NsCharacterBlends --at=150,576 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Characters/NsCharacterBlends --at=150,576 --do=down
+script.wait --frames=3
+script.mouse --panel=Asset.Characters/NsCharacterBlends --at=165,576 --do=move
+script.wait --frames=3
+script.mouse --panel=Asset.Characters/NsCharacterBlends --at=165,576 --do=up
+script.mouse --panel=Asset.Characters/NsCharacterBlends --at=900,600 --do=move
+script.wait --seconds=1
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/BlendingPoses-Graph.png --panel=window --area=0,30,1920,722
+asset.view Characters/NsCharacterBlends --part=Space
+script.wait --seconds=1
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/BlendingPoses-Space.png --panel=window --area=0,30,1920,722
+# In the game
+scene.open --scene=Scenes/Animation/BlendedPoses
+script.wait --seconds=2
+play.start
+script.wait --seconds=1.5
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/BlendingPoses-Hand.png --panel=window --area=400,200,800,450
+animation.play --entity=Player --sequence=Slash --slot=Arms
+script.wait --seconds=0.42
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/BlendingPoses-Hit.png --panel=window --area=400,200,800,450
+script.wait --seconds=1
+play.stop

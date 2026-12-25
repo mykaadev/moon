@@ -6,8 +6,11 @@
 // What a node of a graph showed before, while it still shows through what it shows now
 struct FPoseFade final
 {
-    /** The recipe of what it showed, the pose last. Its clips go on */
+    /** The recipe of what it showed, the pose last. Its clips go on. Empty when it showed nothing */
     TArray<FPoseStep> Steps;
+
+    /** How much of that there was, from 0 to 1 */
+    float Share = 1.0f;
 
     /** How long it takes to go, and how much of that is over, in seconds. A Length of 0 is none */
     float Length = 0.0f;
