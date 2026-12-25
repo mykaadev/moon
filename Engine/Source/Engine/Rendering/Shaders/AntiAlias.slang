@@ -57,6 +57,12 @@ static const float ThinFade = 0.05;
 static const float ThinFadePerPixel = 0.1;
 static const float ThinEnough = 0.8;
 
+// How much of the depth of something thin that moves by itself its neighbors have at most: they lie behind it
+static const float BehindThin = 0.99;
+
+// From how many pixels a frame on something counts as moving by itself. A body that could move may lie still
+static const float LeastOwnSpeed = 0.05;
+
 // What the pixels around one say about it
 struct FAround
 {
@@ -213,16 +219,10 @@ FAround LookAround(int2 Pixel, int2 Last)
     return Around;
 }
 
-// How far what the picture shows there moved since last frame, in pixels. An edge moves as what is in front of it does
-float2 GetVelocity(FAround Around)
+// How far what stands still at the nearest pixel moved on the picture since last frame, in pixels: as the view does. The
+// sky, of depth 0, is so far that only turning moves it
+float2 GetViewVelocity(FAround Around)
 {
-    const float2 Drawn = Textures[NonUniformResourceIndex(Constants.Velocity)].Load(int3(Around.Nearest, 0)).rg;
-    if (Around.Depth > 0.0 && Drawn.x != OnlyViewMoved)
-    {
-        return Drawn;
-    }
-
-    // What stands still moves on the picture as the view does. The sky, of depth 0, is so far that only turning moves it
     FSceneConstants* Scene = Constants.Scene;
     const float2 Place = float2(Around.Nearest) + 0.5 - Scene.Shift;
     const float2 Corner = (Place / Scene.PictureSize * 2.0 - 1.0) * float2(1.0, -1.0);
@@ -230,6 +230,44 @@ float2 GetVelocity(FAround Around)
     const float4 Point = float4(Ray * Constants.NearClip + Scene.EyeMoved * Around.Depth, Around.Depth);
     const float4 Before = Transform(Scene.LastViewProjection, Point);
     return Before.w > 0.0 ? Place - (Before.xy / Before.w * 0.5 + 0.5) * Scene.PictureSize : float2(1e6);
+}
+
+// Whether something that moves by itself is at the nearest pixel. Its velocity is in Drawn then
+bool IsMoving(FAround Around, out float2 Drawn)
+{
+    Drawn = Textures[NonUniformResourceIndex(Constants.Velocity)].Load(int3(Around.Nearest, 0)).rg;
+    return Around.Depth > 0.0 && Drawn.x != OnlyViewMoved;
+}
+
+// How far what the picture shows there moved since last frame, in pixels. An edge moves as what is in front of it does
+float2 GetVelocity(FAround Around)
+{
+    float2 Drawn;
+    return IsMoving(Around, Drawn) ? Drawn : GetViewVelocity(Around);
+}
+
+// Whether the pixel shows something thin whose past is worth keeping. The bright rim of an arm looks like a wire too, and
+// its past would stay as an outline where the arm was, so what moves by itself must have what is behind it on both sides
+bool IsThinHere(int2 Pixel, int2 Last, FAround Around)
+{
+    float2 Drawn;
+    if (!Around.bThin || !IsMoving(Around, Drawn) || length(Drawn - GetViewVelocity(Around)) < LeastOwnSpeed)
+    {
+        return Around.bThin;
+    }
+    const uint Depths = NonUniformResourceIndex(Constants.Depth);
+    const float Behind = DepthMaps[Depths].Load(int3(Pixel, 0)) * BehindThin;
+    static const int2 Sides[4] = { int2(1, 0), int2(0, 1), int2(1, 1), int2(1, -1) };
+    for (uint Side = 0; Side < 4; ++Side)
+    {
+        const float First = DepthMaps[Depths].Load(int3(clamp(Pixel - Sides[Side], int2(0), Last), 0));
+        const float Second = DepthMaps[Depths].Load(int3(clamp(Pixel + Sides[Side], int2(0), Last), 0));
+        if (max(First, Second) < Behind)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 // The history at Pixel, between its pixels, by a curve through sixteen of them that keeps it sharp
@@ -269,8 +307,8 @@ FKept GetKept(float2 Pixel, FAround Around)
     FKept Kept;
     Kept.Color = Around.Color;
     Kept.Moved = 0.0;
-    Kept.Thin = Around.bThin ? ThinGrowth : 0.0;
     const float2 Size = Constants.Scene.PictureSize;
+    Kept.Thin = IsThinHere(int2(Pixel), int2(Size) - 1, Around) ? ThinGrowth : 0.0;
     const float2 Velocity = GetVelocity(Around);
     const float2 Before = Pixel - Velocity;
     Kept.Speed = length(Velocity);

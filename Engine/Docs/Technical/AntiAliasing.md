@@ -43,7 +43,7 @@ Each frame draws the scene a part of a pixel aside. There are eight places, spre
 1. **Find where the pixel was.** A mesh that moved writes its velocity together with its light. Everything else moves only because the camera does, so the depth of the pixel is enough to find its old place. On an edge, the velocity of what is in front counts.
 2. **Read the history there.** If nothing moved, the engine reads the pixel as it is, so a still picture does not get soft.
 3. **Reject what is old.** A color that does not fit to the nine pixels around it comes from something that is gone. The engine moves such a color toward them until it fits.
-4. **Keep thin things.** A wire that is thinner than a pixel is missing in some frames. Step 3 would then remove it. So a second image marks the pixels that showed something thin in the last frames, and these keep their history.
+4. **Keep thin things.** A wire that is thinner than a pixel is missing in some frames. Step 3 would then remove it. So a second image marks the pixels that showed something thin in the last frames, and these keep their history. Something that moves by itself is marked only when what is next to it on both sides lies behind it, so the bright rim of an arm leaves no outline.
 5. **Blend.** Very bright light counts less in the average, so one bright point does not flicker.
 
 This happens after the fog and before the exposure and the bloom, so these work on the smooth picture. The grid, the outlines, the debug shapes and the UI draw later and are not blended.
