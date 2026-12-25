@@ -16,8 +16,7 @@ TResult<void> FStaticMeshes::Fill(MStaticMesh& Mesh, const FMeshData& Data, TArr
     const TArrayView<const FMeshTangent> Tangents = Data.Tangents.Num() == Data.Vertices.Num()
         ? TArrayView<const FMeshTangent>(Data.Tangents)
         : TArrayView<const FMeshTangent>();
-    TResult<FMeshRange> Range = Mesh.Store->AllocateMesh(
-        Data.Vertices, Tangents, Data.Indices, Materials, Data.Clusters.IsEmpty() ? nullptr : &Data);
+    TResult<FMeshRange> Range = Mesh.Store->AllocateMesh(Data.Vertices, Tangents, Data.Indices, Materials, &Data);
     if (Range.IsError())
     {
         return MakeError("Cannot place the mesh '{}' in GPU memory: {}", Name, Range.GetError().Message);
@@ -27,6 +26,8 @@ TResult<void> FStaticMeshes::Fill(MStaticMesh& Mesh, const FMeshData& Data, TArr
     {
         Section.Material += Mesh.Range->FirstMaterial;
     }
+    Mesh.CornerCount = Data.Vertices.Num();
+    Mesh.BoneCount = Data.Weights.IsEmpty() ? 0 : Data.Bones.Num();
     Mesh.Lights = Data.Lights;
     Mesh.BoundsMin = Data.BoundsMin;
     Mesh.GridStart = Data.BoundsMin + Data.GridOffset;
@@ -39,6 +40,40 @@ TResult<void> FStaticMeshes::Fill(MStaticMesh& Mesh, const FMeshData& Data, TArr
         Drawn.BoundsMax = Part.BoundsMax;
         Mesh.Parts.Add(Drawn);
     }
+    return {};
+}
+
+TResult<void> FStaticMeshes::FillPosed(
+    MStaticMesh& Mesh, const TSharedPtr<const MStaticMesh>& Rest, const FMeshData& Data)
+{
+    // The runs of the body in full detail, drawn whole: the clusters are cut for the mesh at rest
+    uint32 IndexCount = 0;
+    for (const MStaticMesh::FSection& Section : Rest->Sections)
+    {
+        if (Section.Part != -1)
+        {
+            continue;
+        }
+        MStaticMesh::FSection& Drawn = Mesh.Sections.Emplace();
+        Drawn.FirstIndex = Section.FirstIndex;
+        Drawn.IndexCount = Section.IndexCount;
+        Drawn.Material = Section.Material;
+        Drawn.bMasked = Section.bMasked;
+        Drawn.Kind = Section.Kind;
+        Drawn.bTwoSided = Section.bTwoSided;
+        IndexCount = FMath::Max(IndexCount, Section.FirstIndex + Section.IndexCount);
+    }
+    TResult<FMeshRange> Range = Mesh.Store->AllocatePosedMesh(
+        Rest->CornerCount, TArrayView<const uint32>(Data.Indices.GetData(), static_cast<int32>(IndexCount)));
+    ENGINE_RETURN_IF_ERROR(Range);
+    Mesh.Range = MakeUnique<FMeshRange>(Range.GetValue());
+    Mesh.Rest = Rest;
+    Mesh.BoundsMin = Rest->BoundsMin;
+    Mesh.BoundsMax = Rest->BoundsMax;
+    Mesh.GridStart = Rest->GridStart;
+    Mesh.TriangleCount = Rest->TriangleCount;
+    Mesh.CornerCount = Rest->CornerCount;
+    Mesh.BoneCount = Rest->BoneCount;
     return {};
 }
 

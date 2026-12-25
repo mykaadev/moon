@@ -452,6 +452,29 @@ struct FMeshConstants final
     VkDeviceAddress Sources = 0;
 };
 
+// What the shader that moves the corners of a mesh into a pose gets
+struct FPosingConstants final
+{
+    /** The bones and weights of the mesh's corners, and the corners at rest */
+    VkDeviceAddress Weights = 0;
+    VkDeviceAddress RestPositions = 0;
+    VkDeviceAddress RestAttributes = 0;
+
+    /** Three rows for each bone */
+    VkDeviceAddress Bones = 0;
+
+    /** Where the moved corners go, and where they were in the frame before */
+    VkDeviceAddress Positions = 0;
+    VkDeviceAddress Attributes = 0;
+    VkDeviceAddress LastPositions = 0;
+
+    /** How many corners there are */
+    uint32 CornerCount = 0;
+
+    /** 1 when they were nowhere before */
+    uint32 New = 0;
+};
+
 // Where one batch's triangles are in GPU memory, for the shaders that find a triangle by its number
 struct FMeshSource final
 {
@@ -462,11 +485,18 @@ struct FMeshSource final
     VkDeviceAddress Positions = 0;
     VkDeviceAddress Attributes = 0;
 
+    /** The same positions in the frame before; zero for a mesh that follows no pose */
+    VkDeviceAddress LastPositions = 0;
+
     /** Its first index in the page */
     uint32 FirstIndex = 0;
 
     /** 1 when its material shows both sides of each triangle */
     uint32 TwoSided = 0;
+
+    /** Its mesh's first vertex in the page */
+    uint32 FirstVertex = 0;
+    uint32 Unused = 0;
 };
 
 // What the shadow shader gets

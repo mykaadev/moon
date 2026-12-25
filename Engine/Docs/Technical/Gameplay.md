@@ -130,7 +130,7 @@ The size of the character is the capsule of its **Collider 3D**. **Gravity Scale
 - Without a capsule and a kinematic body, the character gives one warning and stays still.
 - A door or a lift that moves into it pushes it aside. When there is no space, the two overlap and nothing hurts the character. Damage is for your game.
 - It does not climb or hang from a ledge.
-- The engine does not play animations of characters.
+- It does not choose an animation. To play one, refer to [Play the clip of a model](Rendering3D.md#play-the-clip-of-a-model).
 
 ## Player Control
 

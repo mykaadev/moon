@@ -15,10 +15,13 @@ struct FVertexOutput
     float2 TextureCoordinate : TEXCOORD0;
     float4 Tangent : TANGENT;
     nointerpolation uint Instance : INSTANCE;
+
+    // For a mesh that follows a pose: where the vertex was in the frame before, in the mesh's own space
+    float3 LastPlace : LASTPLACE;
 };
 
 [shader("vertex")]
-FVertexOutput VertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID)
+FVertexOutput VertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID, uint Vertex : SV_VulkanVertexID)
 {
     FVertexOutput Output;
     const uint Index = Draw.Visible[Slot];
@@ -32,6 +35,15 @@ FVertexOutput VertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID)
     Output.Tangent = float4(PlaceVector(Primitive, Input.Tangent.xyz), Input.Tangent.w);
     Output.TextureCoordinate = Input.TextureCoordinate;
     Output.Instance = Index;
+    Output.LastPlace = float3(0.0);
+    const FMeshSource Source = Draw.Sources[Draw.Sections[Index].Batch];
+    if (Source.LastPositions != nullptr)
+    {
+        // The vertex is counted from the start of the page
+        const uint First = (Vertex - Source.FirstVertex) * 3;
+        Output.LastPlace =
+            float3(Source.LastPositions[First], Source.LastPositions[First + 1], Source.LastPositions[First + 2]);
+    }
     return Output;
 }
 
@@ -45,6 +57,7 @@ FSurfacePoint GetPoint(FVertexOutput Input)
     Point.TextureCoordinate = Input.TextureCoordinate;
     Point.Tangent = Input.Tangent;
     Point.Section = Input.Instance;
+    Point.LastPlace = Input.LastPlace;
     return Point;
 }
 
@@ -153,10 +166,10 @@ struct FDebugVertex
 };
 
 [shader("vertex")]
-FDebugVertex DebugVertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID)
+FDebugVertex DebugVertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID, uint Vertex : SV_VulkanVertexID)
 {
     FDebugVertex Output;
-    Output.Vertex = VertexMain(Input, Slot);
+    Output.Vertex = VertexMain(Input, Slot, Vertex);
     Output.Slot = Slot;
     return Output;
 }

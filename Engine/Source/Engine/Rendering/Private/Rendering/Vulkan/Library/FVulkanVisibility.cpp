@@ -51,6 +51,8 @@ void FVulkanVisibility::WriteSources(FVulkanScenePass& Pass, TArrayView<const MI
         Source.Indices = Page.Indices->Address;
         Source.Positions = Page.Positions->Address + First * sizeof(FVector);
         Source.Attributes = Page.Attributes->Address + First * sizeof(FMeshAttributes);
+        Source.LastPositions = Batch.Run.LastPositions;
+        Source.FirstVertex = static_cast<uint32>(Batch.Run.VertexOffset);
         Source.FirstIndex = Batch.Run.FirstIndex;
         Source.TwoSided = (Batch.Run.State & MInstanceScene::StateTwoSided) != 0 ? 1u : 0u;
         Sources[Index] = Source;

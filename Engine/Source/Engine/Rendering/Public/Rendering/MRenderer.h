@@ -254,6 +254,11 @@ private:
     /** The instance scene numbered Scene, which must exist */
     [[nodiscard]] class MInstanceScene& GetInstanceScene(int32 Scene);
 
+    /** The copy of Mesh whose corners follow the pose of Instance, made the first time; null when it has no pose that fits, or
+     * there is no room for one */
+    [[nodiscard]] TSharedPtr<const class MStaticMesh> FindPosedMesh(const class MInstanceScene& Instances,
+        const TSharedPtr<const class MStaticMesh>& Mesh, const struct FRenderMesh& Instance);
+
     /** Draws a quad with the corners Corners, the texture points Coordinates and the texture Texture */
     void AddQuad(const TStaticArray<FVector2, 4>& Corners, const TStaticArray<FVector2, 4>& Coordinates,
         FColor Color, uint32 Texture);
@@ -332,6 +337,9 @@ private: // Variables
 
     /** True when the pages of the sun's shadow map are kept over frames */
     bool bShadowCache = true;
+
+    /** True once it was told that some mesh has no room for its pose */
+    bool bToldNoRoomForPose = false;
 
     /** True to draw the clouds with fewer steps */
     bool bFastClouds = false;

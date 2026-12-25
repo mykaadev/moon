@@ -1,0 +1,15 @@
+[Object]
+Id = "6a1d6260-45fb-5cbb-8f29-856fc72538d4"
+Name = "Walk"
+Format = 1
+Folder = "Characters"
+
+[Components.Transform]
+Local.Location = [0.0, 55.0, 0.0]
+Local.Rotation = [0.0, 0.0, -0.2164396, 0.976296]
+
+[Components.StaticMesh]
+Mesh = "b52c092e-d4d9-5fd1-8e99-ee52baacc74c"
+
+[Components.Clip]
+Clip = "Walk"

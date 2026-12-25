@@ -44,6 +44,27 @@ void FMeshPoses::Sample(const FMeshClip& Clip, float Seconds, TArray<FTransform>
     }
 }
 
+TSharedPtr<const FMeshPose> FMeshPoses::MakePose(const TSharedPtr<const FMeshData>& Mesh, TArray<FTransform> Nodes)
+{
+    TSharedPtr<FMeshPose> Pose = MakeShared<FMeshPose>();
+    Pose->Mesh = Mesh;
+    Pose->Nodes = MoveTemp(Nodes);
+    Pose->Places = GetNodeMatrices(*Mesh, Pose->Nodes);
+    Pose->Bones = GetBoneMatrices(*Mesh, Pose->Places);
+
+    // The corners that no bone moves stay within the box of the mesh at rest
+    Pose->BoundsMin = Mesh->BoundsMin;
+    Pose->BoundsMax = Mesh->BoundsMax;
+    FVector Min;
+    FVector Max;
+    if (GetBounds(*Mesh, Pose->Places, Min, Max))
+    {
+        Pose->BoundsMin = FVector::Min(Pose->BoundsMin, Min);
+        Pose->BoundsMax = FVector::Max(Pose->BoundsMax, Max);
+    }
+    return Pose;
+}
+
 TArray<FMatrix44> FMeshPoses::GetNodeMatrices(const FMeshData& Data, TArrayView<const FTransform> Pose)
 {
     // Parents come before their children. Matrices keep the shear that a turn under an uneven scale makes

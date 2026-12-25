@@ -1,0 +1,9 @@
+[Object]
+Id = "bd751cab-96c5-5342-baca-0d597ffdfa0d"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "Two hundred characters that walk, each from another moment of the clip."

@@ -40,7 +40,7 @@ private: // Variables
     uint64 WorldSerial = 0;
     uint64 OverlaySerial = 0;
 
-    /** The change list of transforms and meshes, by world serial */
+    /** The change list of transforms, meshes and poses, by world serial */
     TMap<uint64, int32> Lists;
 
     /** By entity key: its slot */

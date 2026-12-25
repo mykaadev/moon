@@ -34,6 +34,12 @@ struct FMeshRange final
     VkDeviceAddress Clusters = 0;
     VkDeviceAddress ClusterGroups = 0;
     VkDeviceAddress ClusterBlocks = 0;
+
+    /** Where the bones and weights of its corners are, as FMeshWeights; zero when it has no bones */
+    VkDeviceAddress Weights = 0;
+
+    /** For a mesh that follows a pose: where its corners' positions of the frame before are; else zero */
+    VkDeviceAddress LastPositions = 0;
 };
 
 // What lit drawing reads of a vertex besides its position, in the mesh pages' second stream
@@ -82,11 +88,14 @@ public: // Functions
     MVulkanAssetStore(const MVulkanAssetStore&) = delete;
     MVulkanAssetStore& operator=(const MVulkanAssetStore&) = delete;
 
-    /** Places a mesh in GPU buffers with its Materials, and with the clusters of Clustered, the same mesh, when there
-     * are any; only on the device's thread */
+    /** Places a mesh in GPU buffers with its Materials, and with the clusters and the weights of Whole, the same mesh,
+     * when there are any; only on the device's thread */
     [[nodiscard]] TResult<FMeshRange> AllocateMesh(TArrayView<const struct FMeshVertex> Vertices,
         TArrayView<const struct FMeshTangent> Tangents, TArrayView<const uint32> Indices,
-        TArrayView<const FGpuMaterial> Materials = {}, const struct FMeshData* Clustered = nullptr);
+        TArrayView<const FGpuMaterial> Materials = {}, const struct FMeshData* Whole = nullptr);
+
+    /** Places a mesh of CornerCount corners that the GPU writes itself, joined by Indices; only on the device's thread */
+    [[nodiscard]] TResult<FMeshRange> AllocatePosedMesh(int32 CornerCount, TArrayView<const uint32> Indices);
 
     /** Places Material alone in the material buffer; only on the thread that made the device */
     [[nodiscard]] TResult<FMeshRange> AllocateMaterial(const FGpuMaterial& Material);
@@ -96,6 +105,9 @@ public: // Functions
 
     /** The mesh page Index */
     [[nodiscard]] const FMeshPage& GetMeshPage(int32 Index) const { return *MeshPages[Index]; }
+
+    /** How many mesh pages there are */
+    [[nodiscard]] int32 GetMeshPageCount() const { return MeshPages.Num(); }
 
     /** The buffer every placed mesh's materials lie in, which the mesh shader reads by slot */
     [[nodiscard]] const FVulkanBuffer& GetMaterialBuffer() const { return *MaterialBuffer; }
@@ -136,6 +148,9 @@ private:
     /** Places the clusters of Data, the mesh at Range, their groups and their blocks in a buffer; waits for the GPU */
     TResult<void> UploadClusters(FMeshRange& Range, const struct FMeshData& Data);
 
+    /** Places the bones and weights of the corners of Data, the mesh at Range, in a buffer */
+    TResult<void> UploadWeights(FMeshRange& Range, const struct FMeshData& Data);
+
     /** Gives Range's space and material slots back now */
     void FreeMesh(const FMeshRange& Range);
 
@@ -164,6 +179,9 @@ private: // Variables
 
     /** The clusters of the meshes that have some, by the mesh's serial */
     TMap<uint32, TUniquePtr<FVulkanBuffer>> ClusterBuffers;
+
+    /** What the corners of a mesh have besides the pages, by the mesh's serial: their weights, or their last positions */
+    TMap<uint32, TUniquePtr<FVulkanBuffer>> CornerBuffers;
 
     /** Every placed mesh's materials, and which of its slots are taken */
     TUniquePtr<FVulkanBuffer> MaterialBuffer;

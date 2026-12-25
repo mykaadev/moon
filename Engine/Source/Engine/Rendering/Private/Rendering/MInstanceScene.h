@@ -68,6 +68,9 @@ public: // Types
         /** Its material's slot in the material buffer */
         uint32 Material = 0;
 
+        /** Where the mesh's positions of the frame before are in GPU memory; 0 when it follows no pose */
+        uint64 LastPositions = 0;
+
         /** The lowest corner of the box around its part, in the mesh's own space */
         FVector Corner;
 
@@ -101,6 +104,23 @@ public: // Types
         int32 Count = 0;
     };
 
+    /** A mesh whose corners the GPU has to move into a pose */
+    struct FPosedMesh final
+    {
+        /** Where its own corners are, and where those of the mesh at rest are */
+        const struct FMeshRange* Range = nullptr;
+        const struct FMeshRange* Rest = nullptr;
+
+        /** How many corners it has */
+        int32 CornerCount = 0;
+
+        /** The pose */
+        const struct FMeshPose* Pose = nullptr;
+
+        /** True the first time: its corners were nowhere before */
+        bool bNew = false;
+    };
+
     /** A sphere in the world */
     struct FSphere final
     {
@@ -115,7 +135,8 @@ public: // Functions
     /** An empty scene named InSerial, a number no other scene has */
     explicit MInstanceScene(uint64 InSerial);
 
-    /** The primitive of Mesh's part Part, or of its body for -1 */
+    /** The primitive of Mesh's part Part, or of its body for -1, which has the bounds of the instance's pose when Mesh
+     * follows one */
     [[nodiscard]] static FPrimitive MakePrimitive(
         const class MStaticMesh& Mesh, int32 Part, const struct FRenderMesh& Instance);
 
@@ -123,10 +144,14 @@ public: // Functions
     [[nodiscard]] static TArray<FMeshSection> MakeSections(
         const class MStaticMesh& Mesh, int32 Part, const class MMaterial* Material);
 
-    /** Puts Mesh into primitive record Slot; Mesh and Material are only held, so must outlive it */
+    /** Puts Mesh into primitive record Slot; Mesh and Material are only held, so must outlive it. Pose is for a mesh with
+     * corners of its own, which follow it */
     void Set(int32 Slot, const TSharedPtr<const class MStaticMesh>& Mesh,
         const TSharedPtr<const class MMaterial>& Material, TArrayView<const FMeshSection> Sections,
-        const FPrimitive& Primitive);
+        const FPrimitive& Primitive, const TSharedPtr<const struct FMeshPose>& Pose = nullptr);
+
+    /** The mesh in Slot when it is a copy of Rest that follows a pose, else null */
+    [[nodiscard]] TSharedPtr<const class MStaticMesh> FindPosed(int32 Slot, const class MStaticMesh* Rest) const;
 
     /** Empties Slot; an empty slot stays empty */
     void Remove(int32 Slot);
@@ -156,6 +181,10 @@ public: // Functions
     /** The primitives and sections changed since FinishChanges, each once */
     [[nodiscard]] TArrayView<const int32> GetChangedPrimitives() const { return ChangedPrimitives; }
     [[nodiscard]] TArrayView<const int32> GetChangedSections() const { return ChangedSections; }
+
+    /** The meshes whose pose changed since FinishChanges, and those that stopped then: their corners of the frame before
+     * become the ones they have. They hold until the scene changes */
+    [[nodiscard]] TArray<FPosedMesh> GetPosedMeshes() const;
 
     /** Spheres of casters that changed in the last FinishChanges, old and new places */
     [[nodiscard]] TArrayView<const FSphere> GetChangedCasters() const { return FinishedCasters; }
@@ -238,6 +267,9 @@ private: // Functions
     /** Lists Index in Changed, once: its mark in Marks is 1 while listed */
     static void MarkChanged(int32 Index, TArray<int32>& Changed, TArray<uint8>& Marks);
 
+    /** Lists the primitive record Index among those with a changed pose, with Mark */
+    void MarkPose(int32 Index, uint8 Mark);
+
     /** Lists the primitive record Index among the changed casters */
     void MarkCaster(int32 Index);
 
@@ -248,6 +280,15 @@ private: // Functions
     [[nodiscard]] static uint64 GetBatchKey(int32 Page, uint32 FirstIndex, uint8 State);
 
 private: // Variables
+    /** A mark of a pose: it changed */
+    static constexpr uint8 PoseChanged = 1;
+
+    /** A mark of a pose: it changed, and its corners were nowhere before */
+    static constexpr uint8 PoseNew = 2;
+
+    /** A mark of a pose: it changed last time, so the corners of the frame before are not yet where they are now */
+    static constexpr uint8 PoseStopped = 3;
+
     /** The number no other scene had */
     uint64 Serial = 0;
 
@@ -258,8 +299,13 @@ private: // Variables
     TArray<FPrimitive> Primitives;
     TArray<TSharedPtr<const class MStaticMesh>> Meshes;
     TArray<TSharedPtr<const class MMaterial>> Materials;
+    TArray<TSharedPtr<const struct FMeshPose>> Poses;
     TArray<int32> FirstSections;
     TArray<uint8> PrimitiveMarks;
+
+    /** By primitive record: what the GPU has to do for its pose, as Pose marks, and the records with one */
+    TArray<uint8> PoseMarks;
+    TArray<int32> ChangedPoses;
 
     /** By section record: GPU data, the next section of its primitive, and a changed flag */
     TArray<FSection> Sections;

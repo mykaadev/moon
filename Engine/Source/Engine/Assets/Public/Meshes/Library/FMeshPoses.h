@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "Math/FMatrix44.h"
 #include "Meshes/Data/FMeshData.h"
+#include "Meshes/Data/FMeshPose.h"
 
 // Where the nodes and bones of a mesh are in a pose, which is the place of each node relative to its parent
 class FMeshPoses final
@@ -18,6 +19,9 @@ public: // Functions
 
     /** Puts the nodes that Clip moves to where they are at Seconds, from 0 to its length. The others stay */
     static void Sample(const FMeshClip& Clip, float Seconds, TArray<FTransform>& Pose);
+
+    /** Mesh with its nodes at Nodes, each relative to its parent */
+    [[nodiscard]] static TSharedPtr<const FMeshPose> MakePose(const TSharedPtr<const FMeshData>& Mesh, TArray<FTransform> Nodes);
 
     /** Where each node of Data is in the space of the mesh in Pose */
     [[nodiscard]] static TArray<FMatrix44> GetNodeMatrices(const FMeshData& Data, TArrayView<const FTransform> Pose);

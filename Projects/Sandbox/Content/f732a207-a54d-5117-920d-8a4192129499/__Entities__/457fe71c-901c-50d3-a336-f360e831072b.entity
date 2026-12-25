@@ -1,0 +1,9 @@
+[Object]
+Id = "457fe71c-901c-50d3-a336-f360e831072b"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "A character in each of its clips, and one of glass. Shadows follow the clips, and what moves fast stays sharp."

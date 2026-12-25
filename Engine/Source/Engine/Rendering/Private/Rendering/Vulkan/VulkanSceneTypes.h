@@ -290,6 +290,9 @@ struct FVulkanGpuScene final
     /** What is sent to them, one per frame in flight */
     TUniquePtr<FVulkanBuffer> Staging[FramesInFlight];
 
+    /** The bones of its meshes that follow a pose, one per frame in flight */
+    TUniquePtr<FVulkanBuffer> Bones[FramesInFlight];
+
     /** The last frame it was sent what changed in, and the last it was drawn in */
     uint64 UploadFrame = ~0ull;
     uint64 LastFrame = 0;

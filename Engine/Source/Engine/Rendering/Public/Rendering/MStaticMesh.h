@@ -131,6 +131,13 @@ private: // Variables
 
     /** How many triangles its full detail has */
     int32 TriangleCount = 0;
+
+    /** How many corners it has, and how many bones move them */
+    int32 CornerCount = 0;
+    int32 BoneCount = 0;
+
+    /** For a copy whose corners follow a pose: the mesh at rest, whose materials it draws with */
+    TSharedPtr<const MStaticMesh> Rest;
 };
 
 // A reference to a mesh holds a Mesh asset

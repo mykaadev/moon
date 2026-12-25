@@ -21,11 +21,18 @@ public struct FMeshSource
     public float* Positions;
     public float* Attributes;
 
+    // The positions of the frame before; null for a mesh that follows no pose
+    public float* LastPositions;
+
     // Its first index in the page
     public uint FirstIndex;
 
     // 1 when its material shows both sides of each triangle
     public uint TwoSided;
+
+    // The mesh's first vertex in the page
+    public uint FirstVertex;
+    uint Unused;
 };
 
 // How many numbers a vertex has besides its position: the normal, the tangent, its sign and the texture coordinate
@@ -87,6 +94,9 @@ public struct FSurfacePoint
 
     // The section it is part of
     public uint Section;
+
+    // For a mesh that follows a pose: where the point was in the frame before, in the mesh's own space
+    public float3 LastPlace;
 };
 
 // How a point of a surface changes from one pixel to the next, to the right and down
@@ -512,7 +522,9 @@ float2 GetVelocity(FSurfacePoint Input)
         const FPrimitive Last = Draw.LastPrimitives[Index];
         if (Last.Id == Primitive.Id)
         {
-            Before = MovePoint(Primitive, Last, Draw.Eye, Input.WorldPosition) + Scene.EyeMoved;
+            const bool bPosed = Draw.Sources[Draw.Sections[Input.Section].Batch].LastPositions != nullptr;
+            Before = (bPosed ? PlacePoint(Last, Draw.Eye, Input.LastPlace)
+                             : MovePoint(Primitive, Last, Draw.Eye, Input.WorldPosition)) + Scene.EyeMoved;
         }
     }
     const float4 Clip = Transform(Scene.LastViewProjection, float4(Before, 1.0));

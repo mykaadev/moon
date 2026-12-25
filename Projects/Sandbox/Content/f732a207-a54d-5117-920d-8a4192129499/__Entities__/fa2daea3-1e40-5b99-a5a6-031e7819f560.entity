@@ -1,0 +1,16 @@
+[Object]
+Id = "fa2daea3-1e40-5b99-a5a6-031e7819f560"
+Name = "Glass"
+Format = 1
+Folder = "Characters"
+
+[Components.Transform]
+Local.Location = [-120.0, 0.0, 0.0]
+Local.Rotation = [0.0, 0.0, -0.5, 0.8660254]
+
+[Components.StaticMesh]
+Mesh = "b52c092e-d4d9-5fd1-8e99-ee52baacc74c"
+Material = "39b7d003-7be7-59dd-93b5-91175635a32c"
+
+[Components.Clip]
+Clip = "Run"

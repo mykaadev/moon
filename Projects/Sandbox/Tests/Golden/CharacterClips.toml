@@ -1,0 +1,9 @@
+# A character in each of its clips, and one of glass, one second in. Shadows follow the clips, and an arm or
+# leg that moves fast leaves no trail behind it
+[Golden]
+Scene = "f732a207-a54d-5117-920d-8a4192129499"
+Frames = 60
+Width = 960
+Height = 540
+Tolerance = 6
+MaxDifferentPercent = 0.5

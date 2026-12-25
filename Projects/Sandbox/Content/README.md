@@ -3,7 +3,7 @@
 | Folder | Content |
 | --- | --- |
 | `Scenes/<Feature>/<Scene>` | The scenes. The scene menu and `-Open=Feature/Scene` find them by this layout |
-| `Meshes` | The models |
+| `Meshes` | The models. `NsCharacter` has bones and the clips `Idle`, `Walk`, `Run` and `Wave` |
 | `Materials` | Bricks and their images, glass, and the water of the pool |
 | `Sprites` | `Hero`, and its animation `Hero_Run` |
 | `Characters` | The animation sets `Scout` and `ScoutAxe`, their sheets and their flipbooks, and the animation graph `ScoutMoves` |
@@ -23,5 +23,6 @@ Each asset is one `.asset` file that holds its id. A scene or prefab keeps its e
 | Content | Source |
 | --- | --- |
 | Models | Original, made for the Sandbox |
+| `NsCharacter` | From the plugin NsCharacter by mykaa, MIT license. Its bones and clips are made for the Sandbox |
 | Characters | Original, drawn for the Sandbox |
 | Sounds | Original, synthesized for `moon` |

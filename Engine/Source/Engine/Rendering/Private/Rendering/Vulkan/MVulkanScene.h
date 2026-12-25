@@ -72,8 +72,9 @@ private:
     /** Records the passes of a scene with meshes: shadows, culling, meshes, exposure and bloom */
     void RecordLit(FVulkanScenePass& Pass, class MInstanceScene& Instances);
 
-    /** The GPU copy of Instances, made the first time, with its changes sent once in frame Frame */
-    FVulkanGpuScene& FindGpuScene(VkCommandBuffer Commands, class MInstanceScene& Instances, uint64 Frame);
+    /** The GPU copy of Instances, made the first time, with its changes sent and its poses worked out once in frame Frame */
+    FVulkanGpuScene& FindGpuScene(
+        VkCommandBuffer Commands, class MVulkanFrames& Frames, class MInstanceScene& Instances, uint64 Frame);
 
     /** Sends Instances' changes to its GPU copy in frame Frame; all of it when the copy is new */
     void UploadGpuScene(VkCommandBuffer Commands, class MInstanceScene& Instances, FVulkanGpuScene& Gpu, uint64 Frame);

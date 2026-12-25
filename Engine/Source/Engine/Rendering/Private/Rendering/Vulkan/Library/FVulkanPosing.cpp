@@ -1,0 +1,90 @@
+#include "Rendering/Vulkan/Library/FVulkanPosing.h"
+
+#include "Meshes/Data/FMeshPose.h"
+#include "Rendering/Vulkan/MGpuZone.h"
+#include "Rendering/Vulkan/MVulkanAssetStore.h"
+#include "Rendering/Vulkan/MVulkanDevice.h"
+#include "Rendering/Vulkan/MVulkanFrames.h"
+#include "Rendering/Vulkan/MVulkanScenePipelines.h"
+#include "Rendering/Vulkan/VulkanShaderTypes.h"
+
+void FVulkanPosing::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, MVulkanDevice& Device,
+    const MVulkanAssetStore& Meshes, const MVulkanScenePipelines& Pipelines, const MInstanceScene& Instances,
+    FVulkanGpuScene& Gpu, uint64 Frame)
+{
+    const TArray<MInstanceScene::FPosedMesh> Posed = Instances.GetPosedMeshes();
+    if (Posed.IsEmpty())
+    {
+        return;
+    }
+    ENGINE_TRACE_SCOPE("Render.Posing");
+    ENGINE_TRACE_COUNTER("Render.PosedMeshes", Posed.Num());
+    const MGpuZone Zone(Frames, Commands, "GPU.Posing");
+    const TArray<int32> FirstBones = WriteBones(Device, Posed, Gpu, Frame);
+
+    // Each mesh writes only its own corners, so none waits for another. The barriers are of all memory, so they hold for the
+    // last positions as well
+    UseCorners(Commands, Meshes, Frame, EGpuUse::ShaderWrite);
+    Pipelines.Bind(Commands, EScenePipeline::Posing);
+    const VkDeviceAddress Bones = Gpu.Bones[Frame % FramesInFlight]->Address;
+    for (int32 Index = 0; Index < Posed.Num(); ++Index)
+    {
+        const MInstanceScene::FPosedMesh& Mesh = Posed[Index];
+        const FMeshPage& From = Meshes.GetMeshPage(Mesh.Rest->Page);
+        const FMeshPage& To = Meshes.GetMeshPage(Mesh.Range->Page);
+        FPosingConstants Constants;
+        Constants.Weights = Mesh.Rest->Weights;
+        Constants.RestPositions = From.Positions->Address + Mesh.Rest->FirstVertex * sizeof(FVector);
+        Constants.RestAttributes = From.Attributes->Address + Mesh.Rest->FirstVertex * sizeof(FMeshAttributes);
+        Constants.Bones = Bones + static_cast<VkDeviceSize>(FirstBones[Index]) * NumbersPerBone * sizeof(float);
+        Constants.Positions = To.Positions->Address + Mesh.Range->FirstVertex * sizeof(FVector);
+        Constants.Attributes = To.Attributes->Address + Mesh.Range->FirstVertex * sizeof(FMeshAttributes);
+        Constants.LastPositions = Mesh.Range->LastPositions;
+        Constants.CornerCount = static_cast<uint32>(Mesh.CornerCount);
+        Constants.New = Mesh.bNew ? 1 : 0;
+        Pipelines.PushConstants(Commands, Constants);
+        vkCmdDispatch(Commands, (Constants.CornerCount + CornersPerGroup - 1) / CornersPerGroup, 1, 1);
+    }
+    UseCorners(Commands, Meshes, Frame, EGpuUse::VertexRead);
+}
+
+TArray<int32> FVulkanPosing::WriteBones(
+    MVulkanDevice& Device, TArrayView<const MInstanceScene::FPosedMesh> Posed, FVulkanGpuScene& Gpu, uint64 Frame)
+{
+    TArray<int32> First;
+    First.Reserve(Posed.Num());
+    int32 Count = 0;
+    for (const MInstanceScene::FPosedMesh& Mesh : Posed)
+    {
+        First.Add(Count);
+        Count += Mesh.Pose->Bones.Num();
+    }
+    TUniquePtr<FVulkanBuffer>& Buffer = Gpu.Bones[Frame % FramesInFlight];
+    Device.ReserveBuffer(Buffer, static_cast<uint64>(Count) * NumbersPerBone * sizeof(float),
+        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Bones");
+    float* Written = static_cast<float*>(Buffer->Mapped);
+    for (const MInstanceScene::FPosedMesh& Mesh : Posed)
+    {
+        for (const FMatrix44& Bone : Mesh.Pose->Bones)
+        {
+            for (int32 Number = 0; Number < NumbersPerBone; ++Number)
+            {
+                *Written++ = Bone.M[Number % 4][Number / 4];
+            }
+        }
+    }
+    Device.FlushBuffer(*Buffer);
+    return First;
+}
+
+void FVulkanPosing::UseCorners(VkCommandBuffer Commands, const MVulkanAssetStore& Meshes, uint64 Frame, EGpuUse Use)
+{
+    TArray<FGpuAccess> Accesses;
+    for (int32 Index = 0; Index < Meshes.GetMeshPageCount(); ++Index)
+    {
+        const FMeshPage& Page = Meshes.GetMeshPage(Index);
+        Accesses.Add(FGpuAccess(*Page.Positions, Use));
+        Accesses.Add(FGpuAccess(*Page.Attributes, Use));
+    }
+    FVulkanBarriers::Use(Commands, Frame, Accesses);
+}

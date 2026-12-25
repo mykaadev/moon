@@ -1,0 +1,15 @@
+[Object]
+Id = "939d35b4-1d8d-5d41-8099-75d3b3ed5b9a"
+Name = "Run"
+Format = 1
+Folder = "Characters"
+
+[Components.Transform]
+Local.Location = [0.0, -55.0, 0.0]
+Local.Rotation = [0.0, 0.0, -0.3007058, 0.953717]
+
+[Components.StaticMesh]
+Mesh = "b52c092e-d4d9-5fd1-8e99-ee52baacc74c"
+
+[Components.Clip]
+Clip = "Run"

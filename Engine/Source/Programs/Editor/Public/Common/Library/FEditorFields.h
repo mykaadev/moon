@@ -24,6 +24,9 @@ private:
     /** The pieces of the texture that lies beside Row in the property Texture */
     [[nodiscard]] static TOptional<TArray<FString>> GetSpritePieces(class MEditorContext& Editor, const struct FPropertyRowView& Row);
 
+    /** The clips of the mesh that the selected entity has; unset without one, and while it is read */
+    [[nodiscard]] static TOptional<TArray<FString>> GetMeshClips(class MEditorContext& Editor, const struct FPropertyRowView& Row);
+
     /** The part names of the mesh Mesh, read in the background; unset while reading */
     [[nodiscard]] static TOptional<TArray<FString>> GetMeshParts(class MAssetLoader& Loader, const struct FAssetId& Mesh);
 };

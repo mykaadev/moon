@@ -1,4 +1,5 @@
 #include "Assets/MAssetTypes.h"
+#include "Clips/MClips.h"
 #include "Components/MComponentRegistry.h"
 #include "DataFiles/MDataLibrary.h"
 #include "Debug/MDebugCategories.h"
@@ -36,8 +37,9 @@ public: // Functions
         MFlipbookLibrary::RegisterSubsystem(Types);
         MSpriteSheets::RegisterSubsystem(Types);
 
-        // Both run in the Late group, in this order, so tweens see this step's flipbook frames
+        // All run in the Late group, in this order, so tweens see this step's flipbook frames and poses
         MFlipbooks::RegisterSubsystem(Types);
+        MClips::RegisterSubsystem(Types);
         MTweens::RegisterSubsystem(Types);
     }
 };

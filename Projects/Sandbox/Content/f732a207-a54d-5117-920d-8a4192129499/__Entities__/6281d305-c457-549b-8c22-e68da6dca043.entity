@@ -1,0 +1,16 @@
+[Object]
+Id = "6281d305-c457-549b-8c22-e68da6dca043"
+Name = "Wave"
+Format = 1
+Folder = "Characters"
+
+[Components.Transform]
+Local.Location = [0.0, -165.0, 0.0]
+Local.Rotation = [-0.0, 0.0, 0.06975647, 0.9975641]
+
+[Components.StaticMesh]
+Mesh = "b52c092e-d4d9-5fd1-8e99-ee52baacc74c"
+
+[Components.Clip]
+Clip = "Wave"
+Time = 0.6

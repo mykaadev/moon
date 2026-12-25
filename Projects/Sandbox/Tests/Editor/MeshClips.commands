@@ -1,0 +1,26 @@
+# Chooses a clip from those that the model of the selected entity brings, takes it back, and gives a new entity a clip.
+# The scene is never saved, so the test leaves the project as it was
+scene.open --scene=Scenes/Animation/Characters
+entity.select Wave
+script.wait --seconds=2
+script.mouse --panel=Scene.Details --at=200,64
+script.wait --frames=5
+script.type clip
+script.wait --frames=10
+script.mouse --panel=Scene.Details --at=320,113
+script.wait --frames=10
+capture.screenshot --file=MeshClips/List.png
+script.mouse --panel=Scene.Details --at=360,203
+script.wait --frames=5
+script.expect --entity=Wave --path=Clip.Clip --value="Run"
+edit.undo
+script.expect --entity=Wave --path=Clip.Clip --value="Wave"
+entity.create --name=Fifth --location=[0, 0, 0]
+component.add --entity=Fifth --component=StaticMesh
+property.set --entity=Fifth --path=StaticMesh.Mesh --value=Meshes/NsCharacter
+component.add --entity=Fifth --component=Clip
+property.set --entity=Fifth --path=Clip.Clip --value="Walk"
+script.wait --frames=10
+component.remove --entity=Fifth --component=Clip
+script.wait --frames=10
+capture.screenshot --file=MeshClips/AtRest.png

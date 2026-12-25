@@ -1,6 +1,7 @@
 #include "Rendering/MInstanceScene.h"
 
 #include "Math/FMatrix44.h"
+#include "Meshes/Data/FMeshPose.h"
 #include "Rendering/MMaterial.h"
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/RenderingTypes.h"
@@ -27,8 +28,9 @@ MInstanceScene::FPrimitive MInstanceScene::MakePrimitive(const MStaticMesh& Mesh
 
     // The sphere moves with the mesh and grows with its largest scale
     const bool bPart = Mesh.Parts.IsValidIndex(Part);
-    const FVector BoundsMin = bPart ? Mesh.Parts[Part].BoundsMin : Mesh.BoundsMin;
-    const FVector BoundsMax = bPart ? Mesh.Parts[Part].BoundsMax : Mesh.BoundsMax;
+    const bool bPosed = Mesh.Rest.IsValid() && Instance.Pose.IsValid();
+    const FVector BoundsMin = bPart ? Mesh.Parts[Part].BoundsMin : (bPosed ? Instance.Pose->BoundsMin : Mesh.BoundsMin);
+    const FVector BoundsMax = bPart ? Mesh.Parts[Part].BoundsMax : (bPosed ? Instance.Pose->BoundsMax : Mesh.BoundsMax);
     const FVector Center = Transform.TransformPosition((BoundsMin + BoundsMax) * 0.5f);
     const float LargestScale = FMath::Max(
         FMath::Abs(Transform.Scale.X), FMath::Max(FMath::Abs(Transform.Scale.Y), FMath::Abs(Transform.Scale.Z)));
@@ -92,6 +94,7 @@ TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(
         Run.State = static_cast<uint8>((Section.bMasked && Material == nullptr ? StateMasked : 0)
             | (Section.bTwoSided ? StateTwoSided : 0) | GetKindState(Material != nullptr ? Material->Kind : Section.Kind));
         Run.Material = Material != nullptr ? Material->Range->FirstMaterial : Section.Material;
+        Run.LastPositions = Mesh.Range->LastPositions;
         Run.Corner = Corner;
 
         // A single cluster is the whole run, which is culled as a mesh already
@@ -113,7 +116,8 @@ TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(
 }
 
 void MInstanceScene::Set(int32 Slot, const TSharedPtr<const MStaticMesh>& Mesh,
-    const TSharedPtr<const MMaterial>& Material, TArrayView<const FMeshSection> InSections, const FPrimitive& Primitive)
+    const TSharedPtr<const MMaterial>& Material, TArrayView<const FMeshSection> InSections, const FPrimitive& Primitive,
+    const TSharedPtr<const FMeshPose>& Pose)
 {
     ENGINE_CHECKF(Slot >= 0, "An instance needs a slot.");
     AddPrimitives(Slot);
@@ -122,7 +126,8 @@ void MInstanceScene::Set(int32 Slot, const TSharedPtr<const MStaticMesh>& Mesh,
     const FPrimitive& Old = Primitives[Slot];
     const bool bPlaced = FirstSections[Slot] != IndexNone;
     const bool bSameSections = HasSameSections(Slot, InSections, Primitive.Flags);
-    const bool bSamePlace = bPlaced && bSameSections && HasSamePlace(Old, Primitive);
+    const bool bNewPose = Pose != Poses[Slot] || Mesh != Meshes[Slot];
+    const bool bSamePlace = bPlaced && bSameSections && HasSamePlace(Old, Primitive) && (!Pose.IsValid() || !bNewPose);
     if (!bSamePlace)
     {
         MarkCaster(Slot);
@@ -132,6 +137,12 @@ void MInstanceScene::Set(int32 Slot, const TSharedPtr<const MStaticMesh>& Mesh,
         FreeSections(Slot);
         AddSections(Slot, InSections, Primitive.Flags);
     }
+    if (Pose.IsValid() && bNewPose)
+    {
+        const bool bNew = Mesh != Meshes[Slot] || PoseMarks[Slot] == PoseNew;
+        MarkPose(Slot, bNew ? PoseNew : PoseChanged);
+    }
+    Poses[Slot] = Pose;
     Meshes[Slot] = Mesh;
     Materials[Slot] = Material;
     Primitives[Slot] = Primitive;
@@ -175,6 +186,7 @@ void MInstanceScene::Remove(int32 Slot)
     FreeSections(Slot);
     Meshes[Slot].Reset();
     Materials[Slot].Reset();
+    Poses[Slot].Reset();
     Primitives[Slot] = {};
     MarkChanged(Slot, ChangedPrimitives, PrimitiveMarks);
 }
@@ -197,11 +209,57 @@ void MInstanceScene::FinishChanges()
     {
         SectionMarks[Index] = 0;
     }
+    TArray<int32> Moved = MoveTemp(ChangedPoses);
+    ChangedPoses.Clear();
+    for (const int32 Index : Moved)
+    {
+        // What moved now is asked for once more, and then rests
+        const bool bMoved = PoseMarks[Index] != PoseStopped && Poses[Index].IsValid();
+        PoseMarks[Index] = 0;
+        if (bMoved)
+        {
+            MarkPose(Index, PoseStopped);
+        }
+    }
     ChangedPrimitives.Clear();
     ChangedSections.Clear();
     FinishedCasters = MoveTemp(ChangedCasters);
     ChangedCasters.Clear();
     ++ChangeSerial;
+}
+
+TSharedPtr<const MStaticMesh> MInstanceScene::FindPosed(int32 Slot, const MStaticMesh* Rest) const
+{
+    const bool bFound = Meshes.IsValidIndex(Slot) && Meshes[Slot].IsValid() && Meshes[Slot]->Rest.Get() == Rest;
+    return bFound ? Meshes[Slot] : nullptr;
+}
+
+TArray<MInstanceScene::FPosedMesh> MInstanceScene::GetPosedMeshes() const
+{
+    TArray<FPosedMesh> Posed;
+    Posed.Reserve(ChangedPoses.Num());
+    for (const int32 Index : ChangedPoses)
+    {
+        if (Poses[Index].IsValid())
+        {
+            FPosedMesh& Mesh = Posed.Emplace();
+            Mesh.Range = Meshes[Index]->Range.Get();
+            Mesh.Rest = Meshes[Index]->Rest->Range.Get();
+            Mesh.CornerCount = Meshes[Index]->CornerCount;
+            Mesh.Pose = Poses[Index].Get();
+            Mesh.bNew = PoseMarks[Index] == PoseNew;
+        }
+    }
+    return Posed;
+}
+
+void MInstanceScene::MarkPose(int32 Index, uint8 Mark)
+{
+    if (PoseMarks[Index] == 0)
+    {
+        ChangedPoses.Add(Index);
+    }
+    PoseMarks[Index] = Mark;
 }
 
 TArrayView<const int32> MInstanceScene::GetBatchOrder()
@@ -297,8 +355,10 @@ void MInstanceScene::AddPrimitives(int32 Index)
         Primitives.Add({});
         Meshes.Add({});
         Materials.Add({});
+        Poses.Add({});
         FirstSections.Add(IndexNone);
         PrimitiveMarks.Add(0);
+        PoseMarks.Add(0);
     }
 }
 

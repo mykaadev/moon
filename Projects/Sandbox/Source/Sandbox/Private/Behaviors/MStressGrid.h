@@ -60,6 +60,10 @@ private: // Variables
     MPROPERTY(EditAnywhere, ClampMin(0), ClampMax(1000000))
     int32 Accents = 0;
 
+    /** The clip each copy plays, from another moment each; empty leaves them at rest */
+    MPROPERTY(EditAnywhere)
+    FString Clip;
+
     /** How many copies to place */
     MPROPERTY(EditAnywhere, ClampMin(0), ClampMax(1000000))
     int32 Count = 1000;

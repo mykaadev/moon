@@ -5,6 +5,7 @@
 #include "Assets/MAssetRegistry.h"
 #include "Components/Library/FEntityProperties.h"
 #include "Commands/MCommandArguments.h"
+#include "Components/Data/Components.h"
 #include "EditorRegistries/MPropertyOptions.h"
 #include "Graphs/MGraphKinds.h"
 #include "MEditor.h"
@@ -71,6 +72,11 @@ void FEditorFields::RegisterOptions(MRegistries& Registries)
     Pieces.Name = "SpritePieces";
     Pieces.GetChoices = &FEditorFields::GetSpritePieces;
     Options.Register(MoveTemp(Pieces));
+
+    FPropertyOptionsDesc Clips;
+    Clips.Name = "MeshClips";
+    Clips.GetChoices = &FEditorFields::GetMeshClips;
+    Options.Register(MoveTemp(Clips));
 }
 
 TOptional<TArray<FString>> FEditorFields::GetChoices(MEditorContext& Editor, const FPropertyRowView& Row)
@@ -89,6 +95,29 @@ TOptional<TArray<FString>> FEditorFields::GetSpritePieces(MEditorContext& Editor
         return {};
     }
     return GetPieceNames(Editor.GetApplication().GetSubsystem<MSpriteSheets>(), Texture->GetValue<FAssetId>(Row.Object));
+}
+
+TOptional<TArray<FString>> FEditorFields::GetMeshClips(MEditorContext& Editor, [[maybe_unused]] const FPropertyRowView& Row)
+{
+    const MEntity Selected = Editor.GetSelection();
+    const FStaticMeshComponent* const Mesh = Selected.IsValid() ? Selected.FindComponent<FStaticMeshComponent>() : nullptr;
+    if (Mesh == nullptr || !Mesh->Mesh.IsValid())
+    {
+        return {};
+    }
+    MAssetLoader& Loader = Editor.GetApplication().GetSubsystem<MAssetLoader>();
+    const TSharedPtr<const FMeshData> Data = Loader.FindMeshData(Mesh->Mesh);
+    if (!Data.IsValid())
+    {
+        Loader.RequestMeshData(Mesh->Mesh);
+        return {};
+    }
+    TArray<FString> Names;
+    for (const FMeshClip& Clip : Data->Clips)
+    {
+        Names.Add(Clip.Name);
+    }
+    return Names;
 }
 
 TArray<FString> FEditorFields::GetPieceNames(MSpriteSheets& Sheets, const FAssetId& Texture)

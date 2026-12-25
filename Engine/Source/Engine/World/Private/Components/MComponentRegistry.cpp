@@ -1,6 +1,7 @@
 #include "Components/MComponentRegistry.h"
 
 #include "Assets/MAssetTypes.h"
+#include "Clips/Components/ClipComponents.h"
 #include "Components/Data/Components.h"
 #include "Flipbooks/Components/FlipbookComponents.h"
 #include "Modules/MKindRegistry.h"
@@ -25,6 +26,7 @@ MComponentRegistry::MComponentRegistry()
     Register<FSpotLightComponent>();
     RegisterSceneSettings<FSceneSettingsComponent>();
     Register<FFlipbookComponent>();
+    Register<FClipComponent>();
     Register<FSplineComponent>();
 }
 

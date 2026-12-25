@@ -165,6 +165,10 @@ FShownPixel FindSurface(float2 Pixel, uint2 Packed)
         Point.Normal += ReadThree(Source.Attributes, Place) * Share;
         Point.Tangent += float4(ReadThree(Source.Attributes, Place + 3), Source.Attributes[Place + 6]) * Share;
         Point.TextureCoordinate += Coordinate * Share;
+        if (Source.LastPositions != nullptr)
+        {
+            Point.LastPlace += ReadThree(Source.LastPositions, Corners[Corner] * 3) * Share;
+        }
         Change.CoordinateAcrossX += Coordinate * SharesAcrossX[Corner];
         Change.CoordinateAcrossY += Coordinate * SharesAcrossY[Corner];
         Change.PositionAcrossX += Places[Corner] * SharesAcrossX[Corner];

@@ -156,6 +156,40 @@ The name of a node in the model file tells the engine its purpose:
 
 Point and spot lights in the model file also become lights in the scene.
 
+### Play the clip of a model
+
+A model file can have bones and clips, such as a character that walks. The engine reads both from a `.glb` file:
+
+1. Add a Static Mesh component with the model.
+2. Add a **Clip** component to the same entity.
+3. Choose the clip in **Clip**. When it is empty, the first clip of the model plays.
+
+The scene shows the character at **Start Time** while you edit. Press **Play** to see it move. Its shadow, its outline and its box follow the bones.
+
+| Property | Default | Effect |
+|---|---|---|
+| `Clip` | empty | The name of the clip |
+| `Speed` | 1 | How fast it plays. A negative number plays it backward |
+| `Loop` | on | Starts again at the end. When off, it stops at the last pose |
+| `Playing` | on | When off, the pose stays |
+| `Start Time` | 0 s | Where in the clip it starts. Give each character of a crowd a different one |
+
+From code, change the component:
+
+```cpp
+#include "Clips/Components/ClipComponents.h"
+
+FClipComponent& Player = GetEntity().EditComponent<FClipComponent>();
+Player.Clip = "Run";
+Player.Time = 0.0f;
+```
+
+- One clip plays at a time, and the next one starts at once.
+- A corner of the model follows up to eight bones.
+- A [layered material](Terrain.md) keeps its place around the entity, so its side images move over a limb that bends.
+- An entity that shows only one `Part` of a model does not follow the bones.
+- Each character that moves draws its shadow again in every frame. In a large crowd, turn off `Cast Shadows` for the ones far away.
+
 ### Use a camera in 3D
 
 The camera looks along the forward axis of its entity. These properties are for 3D:

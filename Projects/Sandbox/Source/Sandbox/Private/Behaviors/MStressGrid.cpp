@@ -1,5 +1,6 @@
 #include "Behaviors/MStressGrid.h"
 
+#include "Clips/Components/ClipComponents.h"
 #include "Components/Data/Components.h"
 #include "Physics2D/Components/Physics2DComponents.h"
 #include "Physics3D/Components/Physics3DComponents.h"
@@ -103,6 +104,12 @@ MEntity MStressGrid::PlaceCopy(int32 Index) const
     MEntity Copy = GetWorld().CreateEntity("Stress");
     Copy.AddComponent<FTransformComponent>().Local.Location = GetCopyLocation(Index);
     Copy.AddComponent<FStaticMeshComponent>().Mesh = CopyMesh;
+    if (!Clip.IsEmpty())
+    {
+        FClipComponent& Player = Copy.AddComponent<FClipComponent>();
+        Player.Clip = Clip;
+        Player.Time = static_cast<float>(Index) * 0.618034f;
+    }
     AddBody(Copy, Index);
     return Copy;
 }

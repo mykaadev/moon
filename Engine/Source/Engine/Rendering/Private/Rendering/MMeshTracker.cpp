@@ -1,5 +1,6 @@
 #include "Rendering/MMeshTracker.h"
 
+#include "Clips/Components/ClipComponents.h"
 #include "Components/Data/Components.h"
 #include "Meshes/Library/FMeshes.h"
 #include "Meshes/MeshesTypes.h"
@@ -71,7 +72,7 @@ void MMeshTracker::GatherWorld(
     const uint64 Serial = World.GetSerial();
     if (!Lists.Contains(Serial))
     {
-        Lists.Add(Serial, World.WatchChanges<FTransformComponent, FStaticMeshComponent>());
+        Lists.Add(Serial, World.WatchChanges<FTransformComponent, FStaticMeshComponent, FPoseComponent>());
     }
     const TArray<MEntity> Changed = World.TakeChanges(Lists.FindChecked(Serial));
     if (bAll)
@@ -164,6 +165,10 @@ void MMeshTracker::Consider(
     Drawn.Id = bOverlay ? ~Number : Number;
     Drawn.Slot = Slot;
     Drawn.PartKey = Mesh->Part.IsEmpty() ? 0 : FMeshes::GetPartKey(Mesh->Part);
+    if (const FPoseComponent* const Pose = Entity.FindComponent<FPoseComponent>(); Pose != nullptr && Drawn.PartKey == 0)
+    {
+        Drawn.Pose = Pose->Pose;
+    }
     OutSets.Add(Drawn);
 }
 

@@ -42,6 +42,8 @@
 #include "Shaders/PostComposite.spv.h"
 #include "Shaders/OutlineMask.layout.h"
 #include "Shaders/OutlineMask.spv.h"
+#include "Shaders/Posing.layout.h"
+#include "Shaders/Posing.spv.h"
 #include "Shaders/Probe.layout.h"
 #include "Shaders/Probe.spv.h"
 #include "Shaders/Shadow.layout.h"
@@ -83,6 +85,7 @@ static_assert(FShaderLayout::Matches<FGpuMaterial>(MeshLayout, "FMaterial"));
 static_assert(FShaderLayout::Matches<FBatchDraw>(MeshLayout, "FBatchDraw"));
 static_assert(FShaderLayout::Matches<FMeshConstants>(VisibilityLayout, "FMeshConstants"));
 static_assert(FShaderLayout::Matches<FMeshSource>(VisibilityLayout, "FMeshSource"));
+static_assert(FShaderLayout::Matches<FPosingConstants>(PosingLayout, "FPosingConstants"));
 static_assert(FShaderLayout::Matches<MInstanceScene::FPrimitive>(CullLayout, "FPrimitive"));
 static_assert(FShaderLayout::Matches<MInstanceScene::FSection>(CullLayout, "FSection"));
 static_assert(FShaderLayout::Matches<FCullView>(CullLayout, "FCullView"));
@@ -304,6 +307,7 @@ void MVulkanScenePipelines::DescribeAll()
 
     // The picture the post processes start from: replaced whole, in the target's format
     AddFullScreen(EScenePipeline::TonemapImage, "Tonemap into an image", FShaderCode("Tonemap", TonemapSpirv), Target);
+    AddCompute(EScenePipeline::Posing, "Posing", FShaderCode("Posing", PosingSpirv), "PoseMain");
     AddCompute(EScenePipeline::Cull, "Culling", FShaderCode("Cull", CullSpirv), "CullMain");
     AddCompute(EScenePipeline::ShadowCull, "Culling for shadows", FShaderCode("Cull", CullSpirv), "ShadowCullMain");
     AddCompute(EScenePipeline::BlockCull, "Culling of cluster blocks", FShaderCode("BlockCull", BlockCullSpirv),

@@ -1,12 +1,17 @@
 #include "Rendering/MRenderer.h"
 
+#include "Meshes/Data/FMeshData.h"
+#include "Meshes/Data/FMeshPose.h"
 #include "Rendering/Data/FDrawList.h"
+#include "Rendering/Library/FStaticMeshes.h"
 #include "Rendering/MInstanceScene.h"
 #include "Rendering/MMaterial.h"
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
+
+static constexpr FLogCategory LogRenderer = FLogCategory("Rendering");
 
 void MRenderer::StartScene(const FSceneView& View, int32 InstanceScene)
 {
@@ -64,8 +69,38 @@ void MRenderer::SetInstance(int32 Scene, const TSharedPtr<const MStaticMesh>& Me
         Instances.Remove(Instance.Slot);
         return;
     }
-    const TArray<MInstanceScene::FMeshSection> Sections = MInstanceScene::MakeSections(*Mesh, Part, Material.Get());
-    Instances.Set(Instance.Slot, Mesh, Material, Sections, MInstanceScene::MakePrimitive(*Mesh, Part, Instance));
+    const TSharedPtr<const MStaticMesh> Posed = Part == IndexNone ? FindPosedMesh(Instances, Mesh, Instance) : nullptr;
+    const TSharedPtr<const MStaticMesh> Drawn = Posed.IsValid() ? Posed : Mesh;
+    const TArray<MInstanceScene::FMeshSection> Sections = MInstanceScene::MakeSections(*Drawn, Part, Material.Get());
+    Instances.Set(Instance.Slot, Drawn, Material, Sections, MInstanceScene::MakePrimitive(*Drawn, Part, Instance),
+        Posed.IsValid() ? Instance.Pose : nullptr);
+}
+
+TSharedPtr<const MStaticMesh> MRenderer::FindPosedMesh(
+    const MInstanceScene& Instances, const TSharedPtr<const MStaticMesh>& Mesh, const FRenderMesh& Instance)
+{
+    // A pose of the same mesh as it was before it was read again does not fit it
+    const FMeshPose* const Pose = Instance.Pose.Get();
+    if (Pose == nullptr || Mesh->BoneCount == 0 || Pose->Bones.Num() != Mesh->BoneCount
+        || Pose->Mesh->Vertices.Num() != Mesh->CornerCount)
+    {
+        return nullptr;
+    }
+    if (const TSharedPtr<const MStaticMesh> Found = Instances.FindPosed(Instance.Slot, Mesh.Get()); Found.IsValid())
+    {
+        return Found;
+    }
+    TUniquePtr<MStaticMesh> Made(new MStaticMesh(*Store));
+    if (const TResult<void> Filled = FStaticMeshes::FillPosed(*Made, Mesh, *Pose->Mesh); Filled.IsError())
+    {
+        if (!bToldNoRoomForPose)
+        {
+            bToldNoRoomForPose = true;
+            FLog::Warning(LogRenderer, "Some characters are drawn at rest, as there is no room for their corners: {}", Filled.GetError().Message);
+        }
+        return nullptr;
+    }
+    return TSharedPtr<const MStaticMesh>(MoveTemp(Made));
 }
 
 void MRenderer::RemoveInstance(int32 Scene, int32 Slot)

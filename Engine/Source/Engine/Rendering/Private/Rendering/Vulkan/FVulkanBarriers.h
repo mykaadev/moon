@@ -11,7 +11,7 @@ enum class EGpuUse : uint8
     ShaderRead,    // Sampled, depth images too, or read from a buffer, by shaders
     ShaderWrite,   // Written and read by compute shaders
     IndirectRead,  // Read as indirect draw commands
-    VertexRead,    // Read as vertices and indices
+    VertexRead,    // Read as vertices and indices, and by shaders
     ColorTarget,   // Drawn into as a color attachment
     DepthTarget,   // Drawn into as a depth attachment, tested and written
     TransferRead,  // Copied or blitted from

@@ -1,0 +1,43 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "World/MEntity.h"
+#include "World/MSubsystem.h"
+
+// Plays the clips of a world: each entity with a Clip and a mesh gets the pose that is due
+class MClips final : public MSubsystem
+{
+public: // Functions
+    /** Registers the subsystem with Types, which worlds make with their first Clip */
+    static void RegisterSubsystem(class MComponentRegistry& Types);
+
+    /** Finds the session's asset loader, which reads the clips; without one, nothing moves */
+    void Initialize(class MSession& Session) override;
+
+    /** Moves each clip on by DeltaTime and sets the poses */
+    void OnUpdate(MWorld& World, float DeltaTime) override;
+
+    /** Sets the poses at the times that the clips have, which stand still */
+    void OnEditUpdate(MWorld& World, float DeltaTime) override;
+
+    /** The time in a clip of Length seconds after Seconds of play, from its start again and again when bLoop */
+    [[nodiscard]] static float GetTimeIn(float Length, float Seconds, bool bLoop);
+
+private: // Functions
+    /** Gives each entity with a clip the pose that its clip has now */
+    void ShowPoses(MWorld& World);
+
+    /** Takes the poses of clips off the entities that play none now */
+    void RemovePoses(MWorld& World);
+
+    /** The mesh of Mesh with the clip that Player plays among its clips in OutClip; null when there is none, or not yet */
+    [[nodiscard]] TSharedPtr<const struct FMeshData> FindClip(
+        const struct FClipComponent& Player, const struct FStaticMeshComponent& Mesh, int32& OutClip);
+
+private: // Variables
+    /** Where the meshes are read; null when the session has none */
+    class MAssetLoader* Loader = nullptr;
+
+    /** The meshes and names of clips that were told not to be there, each once */
+    TSet<FString> Told;
+};

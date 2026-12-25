@@ -46,11 +46,14 @@ MVulkanAssetStore::~MVulkanAssetStore()
         DestroyMeshPage(*Page);
     }
     MeshPages.Clear();
-    for (auto& [Serial, Clusters] : ClusterBuffers)
+    for (TMap<uint32, TUniquePtr<FVulkanBuffer>>* const Buffers : {&ClusterBuffers, &CornerBuffers})
     {
-        Device.ReleaseLater(MoveTemp(Clusters));
+        for (auto& [Serial, Held] : *Buffers)
+        {
+            Device.ReleaseLater(MoveTemp(Held));
+        }
+        Buffers->Clear();
     }
-    ClusterBuffers.Clear();
     Device.ReleaseLater(MoveTemp(MaterialBuffer));
     if (MaterialSpace != VK_NULL_HANDLE)
     {
@@ -61,7 +64,7 @@ MVulkanAssetStore::~MVulkanAssetStore()
 
 TResult<FMeshRange> MVulkanAssetStore::AllocateMesh(TArrayView<const FMeshVertex> Vertices,
     TArrayView<const FMeshTangent> Tangents, TArrayView<const uint32> Indices, TArrayView<const FGpuMaterial> Materials,
-    const FMeshData* Clustered)
+    const FMeshData* Whole)
 {
     FMeshRange Range;
     Range.Serial = NextMeshSerial++;
@@ -74,14 +77,43 @@ TResult<FMeshRange> MVulkanAssetStore::AllocateMesh(TArrayView<const FMeshVertex
     {
         Result = UploadMesh(Range, Vertices, Tangents, Indices, Materials);
     }
-    if (Result.IsOk() && Clustered != nullptr)
+    if (Result.IsOk() && Whole != nullptr && !Whole->Clusters.IsEmpty())
     {
-        Result = UploadClusters(Range, *Clustered);
+        Result = UploadClusters(Range, *Whole);
+    }
+    if (Result.IsOk() && Whole != nullptr && !Whole->Weights.IsEmpty() && !Whole->Bones.IsEmpty())
+    {
+        Result = UploadWeights(Range, *Whole);
     }
     if (Result.IsError())
     {
-        Device.DropCopies(Range.Serial);
-        FreeMesh(Range);
+        ReleaseLater(Range);
+        return Result.GetError();
+    }
+    return Range;
+}
+
+TResult<FMeshRange> MVulkanAssetStore::AllocatePosedMesh(int32 CornerCount, TArrayView<const uint32> Indices)
+{
+    FMeshRange Range;
+    Range.Serial = NextMeshSerial++;
+    ENGINE_RETURN_IF_ERROR(AllocateMeshSpace(Range, CornerCount, Indices.Num()));
+    TResult<TUniquePtr<FVulkanBuffer>> Last = Device.CreateBuffer(static_cast<VkDeviceSize>(CornerCount) * sizeof(FVector),
+        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Last positions");
+    TResult<void> Result = Last.IsOk() ? TResult<void>() : TResult<void>(Last.GetError());
+    if (Result.IsOk())
+    {
+        Range.LastPositions = Last.GetValue()->Address;
+        CornerBuffers.Add(Range.Serial, Last.StealValue());
+        const TArrayView<const uint8> Bytes(
+            reinterpret_cast<const uint8*>(Indices.GetData()), Indices.Num() * static_cast<int32>(sizeof(uint32)));
+        const FVulkanCopy Copy = FVulkanCopy(MeshPages[Range.Page]->Indices->Buffer, Range.FirstIndex * sizeof(uint32),
+            static_cast<VkDeviceSize>(Bytes.Num()));
+        Result = Device.UploadLater(Range.Serial, Bytes, TArrayView<const FVulkanCopy>(&Copy, 1));
+    }
+    if (Result.IsError())
+    {
+        ReleaseLater(Range);
         return Result.GetError();
     }
     return Range;
@@ -282,6 +314,21 @@ TResult<void> MVulkanAssetStore::UploadClusters(FMeshRange& Range, const FMeshDa
     return {};
 }
 
+TResult<void> MVulkanAssetStore::UploadWeights(FMeshRange& Range, const FMeshData& Data)
+{
+    const TArrayView<const uint8> Bytes(reinterpret_cast<const uint8*>(Data.Weights.GetData()),
+        Data.Weights.Num() * static_cast<int32>(sizeof(FMeshWeights)));
+    TResult<TUniquePtr<FVulkanBuffer>> Buffer = Device.CreateBuffer(
+        static_cast<VkDeviceSize>(Bytes.Num()), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Mesh weights");
+    ENGINE_RETURN_IF_ERROR(Buffer);
+    TUniquePtr<FVulkanBuffer> Made = Buffer.StealValue();
+    const FVulkanCopy Copy = FVulkanCopy(Made->Buffer, 0, static_cast<VkDeviceSize>(Bytes.Num()));
+    ENGINE_RETURN_IF_ERROR(Device.UploadLater(Range.Serial, Bytes, TArrayView<const FVulkanCopy>(&Copy, 1)));
+    Range.Weights = Made->Address;
+    CornerBuffers.Add(Range.Serial, MoveTemp(Made));
+    return {};
+}
+
 void MVulkanAssetStore::FreeMesh(const FMeshRange& Range)
 {
     if (Range.Page >= 0)
@@ -298,10 +345,13 @@ void MVulkanAssetStore::FreeMesh(const FMeshRange& Range)
 void MVulkanAssetStore::ReleaseLater(const FMeshRange& Range)
 {
     Device.DropCopies(Range.Serial);
-    if (TUniquePtr<FVulkanBuffer>* const Clusters = ClusterBuffers.Find(Range.Serial))
+    for (TMap<uint32, TUniquePtr<FVulkanBuffer>>* const Buffers : {&ClusterBuffers, &CornerBuffers})
     {
-        Device.ReleaseLater(MoveTemp(*Clusters));
-        ClusterBuffers.Remove(Range.Serial);
+        if (TUniquePtr<FVulkanBuffer>* const Held = Buffers->Find(Range.Serial))
+        {
+            Device.ReleaseLater(MoveTemp(*Held));
+            Buffers->Remove(Range.Serial);
+        }
     }
     if (Range.Page >= 0 || Range.Materials != VK_NULL_HANDLE)
     {
@@ -317,10 +367,13 @@ TResult<TUniquePtr<FMeshPage>> MVulkanAssetStore::CreateMeshPage(uint64 VertexCo
     const uint64 Vertices = FMath::Max(MeshPageVertices, VertexCount);
     const uint64 Indices = FMath::Max(MeshPageIndices, IndexCount);
     TUniquePtr<FMeshPage> Page = MakeUnique<FMeshPage>();
+
+    // The corners of meshes that follow a pose are written by a shader
+    static constexpr VkBufferUsageFlags Corners = VK_BUFFER_USAGE_VERTEX_BUFFER_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
     TResult<TUniquePtr<FVulkanBuffer>> Positions = Device.CreateBuffer(
-        Vertices * sizeof(FVector), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, false, "Mesh page positions");
+        Vertices * sizeof(FVector), Corners, false, "Mesh page positions");
     TResult<TUniquePtr<FVulkanBuffer>> Attributes = Device.CreateBuffer(
-        Vertices * sizeof(FMeshAttributes), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT, false, "Mesh page attributes");
+        Vertices * sizeof(FMeshAttributes), Corners, false, "Mesh page attributes");
     TResult<TUniquePtr<FVulkanBuffer>> PageIndices =
         Device.CreateBuffer(Indices * sizeof(uint32), VK_BUFFER_USAGE_INDEX_BUFFER_BIT, false, "Mesh page indices");
     Page->Positions = Positions.IsOk() ? Positions.StealValue() : nullptr;

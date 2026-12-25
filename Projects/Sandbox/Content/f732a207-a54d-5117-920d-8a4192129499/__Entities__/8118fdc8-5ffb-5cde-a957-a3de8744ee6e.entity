@@ -1,0 +1,15 @@
+[Object]
+Id = "8118fdc8-5ffb-5cde-a957-a3de8744ee6e"
+Name = "Idle"
+Format = 1
+Folder = "Characters"
+
+[Components.Transform]
+Local.Location = [0.0, 165.0, 0.0]
+Local.Rotation = [0.0, 0.0, -0.08715574, 0.9961947]
+
+[Components.StaticMesh]
+Mesh = "b52c092e-d4d9-5fd1-8e99-ee52baacc74c"
+
+[Components.Clip]
+Clip = "Idle"
