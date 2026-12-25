@@ -1,0 +1,23 @@
+# The pictures of the guide Engine/Docs/Toolkit/Wind.md. Run it from the folder of Sandbox:
+# Binaries/Development/SandboxEditor -Offscreen -RunFile=Toolkit/Wind.commands
+scene.open --scene=Scenes/Atmosphere/Wind
+script.wait --seconds=2
+play.start
+script.wait --seconds=2
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Wind-Meadow.png --panel=window --area=8,90,1422,658
+play.stop
+script.wait --seconds=1
+entity.select Wind
+script.wait --seconds=1
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Wind-Details.png --panel=window
+asset.view Materials/Grass
+script.wait --seconds=2
+# The wind is the last group of the values
+script.mouse --panel=Asset.Materials/Grass --at=1740,500 --wheel=-20
+script.wait --seconds=1
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Wind-Material.png --panel=window
+property.set --entity=Wind --path=Wind.Speed --value=2600
+play.start
+script.wait --seconds=2
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Wind-Storm.png --panel=window --area=8,90,1422,658
+play.stop

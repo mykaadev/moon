@@ -42,6 +42,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 | [Flipbook Editor](Toolkit/FlipbookEditor.md) | make a 2D animation from the pieces of a picture |
 | [Graph Editor](Toolkit/GraphEditor.md) | link nodes in assets such as skill trees, and keep big graphs easy to read |
 | [Reference Viewer](Toolkit/ReferenceViewer.md) | see what uses an asset and what it uses, and repair links to assets that are gone |
+| [Wind](Toolkit/Wind.md) | let grass, trees and hanging signs sway |
 
 ## Technical pages
 
@@ -84,6 +85,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 | [Sky](Technical/Sky.md) | the sky, the time of day, the stars and the moon |
 | [Clouds](Technical/Clouds.md) | a layer of clouds, their weather and shadows |
 | [Fog and haze](Technical/Fog.md) | distance, fog and beams of sunlight |
+| [Wind](Technical/Wind.md) | what sways, and how code asks for the wind |
 | [Shadows](Technical/Shadows.md) | how to set up shadows and correct their problems |
 | [Smooth Edges](Technical/AntiAliasing.md) | how moon smooths the edges of meshes, and how to turn that off |
 | [Terrain](Technical/Terrain.md) | large ground that you sculpt and paint, with hills, roads and caves on it, or that code makes |

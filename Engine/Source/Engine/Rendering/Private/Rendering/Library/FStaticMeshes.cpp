@@ -5,6 +5,7 @@
 #include "Meshes/Library/FMeshes.h"
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/MTexture.h"
+#include "Rendering/RenderingTypes.h"
 #include "Rendering/Vulkan/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/VulkanShaderTypes.h"
 
@@ -60,6 +61,7 @@ TResult<void> FStaticMeshes::FillPosed(
         Drawn.Material = Section.Material;
         Drawn.bMasked = Section.bMasked;
         Drawn.Kind = Section.Kind;
+        Drawn.Wind = Section.Wind;
         Drawn.bTwoSided = Section.bTwoSided;
         IndexCount = FMath::Max(IndexCount, Section.FirstIndex + Section.IndexCount);
     }
@@ -127,6 +129,7 @@ TArray<FGpuMaterial> FStaticMeshes::AddSections(const FMeshData& Data, TArrayVie
         Drawn.Material = AddMaterial(Material, ImageTextures, FindAssetTexture, Mesh, Materials);
         Drawn.bMasked = Material.AlphaCutoff > 0.0f;
         Drawn.Kind = Material.Kind;
+        Drawn.Wind = Material.Wind;
         Drawn.bTwoSided = Material.bDoubleSided;
         Drawn.Part = Data.Parts.IsValidIndex(Section.Part) ? Section.Part : -1;
         Drawn.bClosed = Section.bClosed;
@@ -185,6 +188,12 @@ FGpuMaterial FStaticMeshes::MakeMaterial(const FMeshMaterial& Material, TArrayVi
     Gpu.WaveLength = FMath::Max(Material.Water.WaveLength, 1.0f);
     Gpu.Flow = Material.Water.Flow;
     Gpu.Foam = FMath::Max(Material.Water.Foam, 0.0f);
+
+    // From degrees for each meter to radians for each centimeter
+    Gpu.Sway.Bend = FMath::DegreesToRadians(FMath::Max(Material.Wind.Bend, 0.0f)) * 0.01f;
+    Gpu.Sway.Swings = FMath::Round(Material.Wind.Swings * FRenderWind::TimeAround) / FRenderWind::TimeAround;
+    Gpu.Sway.Flutter = FMath::Max(Material.Wind.Flutter, 0.0f);
+    Gpu.Sway.HeldAt = static_cast<uint32>(Material.Wind.HeldAt);
     return Gpu;
 }
 

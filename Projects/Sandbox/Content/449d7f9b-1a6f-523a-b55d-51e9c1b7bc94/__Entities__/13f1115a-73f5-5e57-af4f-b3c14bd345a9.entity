@@ -1,0 +1,12 @@
+[Object]
+Id = "13f1115a-73f5-5e57-af4f-b3c14bd345a9"
+Name = "Hanging Sign"
+Format = 1
+Folder = "Sign"
+
+[Components.Transform]
+Local.Location = [-150.0, 140.0, 212.0]
+
+[Components.StaticMesh]
+Mesh = "b1a76559-5588-5b6b-bcd3-a1406a0c7ef8"
+Material = "e60b1cf4-c149-5d8d-9229-b93c1ead9af0"

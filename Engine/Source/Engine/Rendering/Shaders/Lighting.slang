@@ -5,6 +5,7 @@ import Common;
 import Instance;
 import LightGrid;
 import ShadowPages;
+import Wind;
 
 // The velocity of a pixel whose mesh stood still, so only the view may have moved it
 static const float OnlyViewMoved = 60000.0;
@@ -122,7 +123,10 @@ struct FSceneConstants
 
     // The height that fog thins over, in centimeters
     float FogHeight;
-    uint3 Unused14;
+    uint Unused14;
+
+    // The wind; null when nothing sways
+    FWind* Wind;
 };
 
 // One point of a surface, as lighting sees it

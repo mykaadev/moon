@@ -2,6 +2,7 @@
 
 import Common;
 import Instance;
+import Wind;
 
 struct FOutlineMaskConstants
 {
@@ -20,10 +21,10 @@ struct FOutlineMaskConstants
     // The scene's sections, each a run of one primitive's triangles
     FSection* Sections;
 
-    // The mask's size in pixels, the same as the scene's depth image
-    float2 Size;
+    // The wind; null when nothing sways
+    FWind* Wind;
 
-    // The scene's depth image
+    // The scene's depth image, as large as the mask
     uint DepthTexture;
 
     // 1 for a view without perspective
@@ -38,10 +39,12 @@ ConstantBuffer<FOutlineMaskConstants> Constants;
 
 // Each draw is one section, its number given as the first instance
 [shader("vertex")]
-float4 VertexMain(float3 Position : POSITION, uint Section : SV_VulkanInstanceID) : SV_Position
+float4 VertexMain(float3 Position : POSITION, uint Index : SV_VulkanInstanceID) : SV_Position
 {
-    const FPrimitive Primitive = Constants.Primitives[Constants.Sections[Section].Primitive];
-    const float3 World = PlacePoint(Primitive, Constants.Eye, Position);
+    const FSection Section = Constants.Sections[Index];
+    const FPrimitive Primitive = Constants.Primitives[Section.Primitive];
+    const float3 World = SwayPlace(Constants.Wind, Primitive, Section.Material, Constants.Eye,
+                                   PlacePoint(Primitive, Constants.Eye, Position));
     return Transform(Constants.ViewProjection, float4(World, 1.0));
 }
 
@@ -51,7 +54,9 @@ float4 FragmentMain(float4 Position : SV_Position) : SV_Target
 {
     const float Depth = Position.z;
     const float Slack = Constants.Orthographic != 0 ? 1e-5 : Depth * 4e-3;
-    const float2 Place = Position.xy / Constants.Size + Constants.Shift;
+    float2 Size;
+    Textures[NonUniformResourceIndex(Constants.DepthTexture)].GetDimensions(Size.x, Size.y);
+    const float2 Place = Position.xy / Size + Constants.Shift;
     const float Seen = SceneShows(Constants.DepthTexture, Place, Depth, Slack);
     return Constants.Group == 0 ? float4(1.0, Seen, 0.0, 0.0) : float4(0.0, 0.0, 1.0, Seen);
 }

@@ -6,6 +6,7 @@ import Instance;
 import Lighting;
 import MeshSurface;
 import SeeThrough;
+import Wind;
 
 struct FVertexOutput
 {
@@ -18,6 +19,9 @@ struct FVertexOutput
 
     // For a mesh that follows a pose: where the vertex was in the frame before, in the mesh's own space
     float3 LastPlace : LASTPLACE;
+
+    // Where it would be without wind
+    float3 RestPosition : RESTPOSITION;
 };
 
 [shader("vertex")]
@@ -26,13 +30,26 @@ FVertexOutput VertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID, ui
     FVertexOutput Output;
     const uint Index = Draw.Visible[Slot];
     const FPrimitive Primitive = Draw.Primitives[Draw.Sections[Index].Primitive];
-    const float3 World = PlacePoint(Primitive, Draw.Eye, Input.Position);
+    const float3 Rest = PlacePoint(Primitive, Draw.Eye, Input.Position);
+    FSwayed Swayed = {};
+    if (Sways(Primitive))
+    {
+        FWind* Wind = Draw.Scene.Wind;
+        Swayed = GetSway(Primitive, Wind.Materials[Draw.Sections[Index].Material].Sway, Wind.Now, Draw.Eye, Rest);
+    }
+    const float3 World = Rest + Swayed.Offset;
     Output.Position = Transform(Draw.Scene.ViewProjection, float4(World, 1.0));
     Output.WorldPosition = World;
+    Output.RestPosition = Rest;
 
     // Tangents lie along the surface and follow the transform as they are
     Output.Normal = PlaceNormal(Primitive, Input.Normal);
     Output.Tangent = float4(PlaceVector(Primitive, Input.Tangent.xyz), Input.Tangent.w);
+    if (Swayed.Angle > 0.0)
+    {
+        Output.Normal = TurnSwayed(Swayed, Output.Normal);
+        Output.Tangent.xyz = TurnSwayed(Swayed, Output.Tangent.xyz);
+    }
     Output.TextureCoordinate = Input.TextureCoordinate;
     Output.Instance = Index;
     Output.LastPlace = float3(0.0);
@@ -58,6 +75,7 @@ FSurfacePoint GetPoint(FVertexOutput Input)
     Point.Tangent = Input.Tangent;
     Point.Section = Input.Instance;
     Point.LastPlace = Input.LastPlace;
+    Point.RestPosition = bWindBlows ? Input.RestPosition : Input.WorldPosition;
     return Point;
 }
 

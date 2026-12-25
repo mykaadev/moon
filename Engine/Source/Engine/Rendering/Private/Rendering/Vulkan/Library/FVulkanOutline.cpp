@@ -37,7 +37,7 @@ void FVulkanOutline::RecordMask(FVulkanScenePass& Pass, const MInstanceScene& In
     FVulkanPipelines::BeginRendering(Commands, VkRect2D(VkOffset2D(0, 0), Pass.Size), Mask.View, VK_NULL_HANDLE,
         VK_ATTACHMENT_LOAD_OP_CLEAR);
     FVulkanPipelines::SetFullViewport(Commands, Pass.Size);
-    Pass.Pipelines->Bind(Commands, EScenePipeline::OutlineMask);
+    Pass.Bind(EScenePipeline::OutlineMask);
     const TArray<int32> Selected = FindSections(Instances, Outline.Selected);
     const TArray<int32> Hovered = FindSections(Instances, Outline.Hovered);
     DrawSections(Pass, Instances, Selected, 0);
@@ -113,7 +113,7 @@ void FVulkanOutline::DrawSections(
     Constants.Group = Group;
     Constants.Primitives = Pass.Gpu->Primitives->Address;
     Constants.Sections = Pass.Gpu->Sections->Address;
-    Constants.Size = Pass.GetViewSize();
+    Constants.Wind = Pass.Wind;
     Constants.DepthTexture = Pass.Images->Depth->TextureIndex;
     Constants.Orthographic = Scene.View.IsPerspective() ? 0u : 1u;
     Constants.Shift = Pass.GetShift();

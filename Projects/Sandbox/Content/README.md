@@ -4,7 +4,7 @@
 | --- | --- |
 | `Scenes/<Feature>/<Scene>` | The scenes. The scene menu and `-Open=Feature/Scene` find them by this layout |
 | `Meshes` | The models. `NsCharacter` has bones and the clips `Idle`, `Walk`, `Run`, `Wave`, `Slash` and `Air` |
-| `Materials` | Bricks and their images, glass, and the water of the pool |
+| `Materials` | Bricks and their images, glass, the water of the pool, and the grass and the wood that sway in the wind |
 | `Sprites` | `Hero`, and its animation `Hero_Run` |
 | `Characters` | The animation sets `Scout` and `ScoutAxe`, their sheets and their flipbooks, and the animation graph `ScoutMoves` |
 | `Characters` | And for the model `NsCharacter`: the animation set `NsCharacterSet` and the animation graphs `NsCharacterMoves` and `NsCharacterBlends` |

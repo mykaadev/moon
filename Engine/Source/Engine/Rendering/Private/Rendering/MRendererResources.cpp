@@ -185,7 +185,7 @@ TResult<TUniquePtr<MMaterial>> MRenderer::CreateMaterial(
     TArray<TSharedPtr<MTexture>> Textures;
     const TResult<FMeshRange> Range = Store->AllocateMaterial(FStaticMeshes::MakeMaterial(Material, {}, FindAssetTexture, Textures));
     ENGINE_RETURN_IF_ERROR(Range);
-    return TUniquePtr<MMaterial>(new MMaterial(*Store, Range.GetValue(), MoveTemp(Textures), Material.Kind));
+    return TUniquePtr<MMaterial>(new MMaterial(*Store, Range.GetValue(), MoveTemp(Textures), Material.Kind, Material.Wind));
 }
 
 TArray<uint32> MRenderer::CreateImageTextures(TArrayView<const FImage> Images, FStringView Name, MStaticMesh& Mesh)

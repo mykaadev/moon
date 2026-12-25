@@ -1,0 +1,8 @@
+# A meadow in the wind: grass, trees and a sign on chains lean away from it, and so do their shadows
+[Golden]
+Scene = "449d7f9b-1a6f-523a-b55d-51e9c1b7bc94"
+Frames = 90
+Width = 960
+Height = 540
+Tolerance = 6
+MaxDifferentPercent = 0.5

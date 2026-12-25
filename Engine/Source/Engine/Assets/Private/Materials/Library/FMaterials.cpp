@@ -118,6 +118,7 @@ FMeshMaterial FMaterials::MakeMeshMaterial(const FMaterial& Material)
     Surface.BaseColor.A = Material.Kind == EMaterialKind::Glass ? Material.Opacity : 1.0f;
     Surface.Kind = Material.Kind;
     Surface.Water = Material.Water;
+    Surface.Wind = Material.Wind;
     Surface.Metallic = Material.Metallic;
     Surface.Roughness = Material.Roughness;
     Surface.Emissive = FLinearColor(Light.R * Strength, Light.G * Strength, Light.B * Strength, 0.0f);

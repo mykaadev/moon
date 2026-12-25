@@ -1,4 +1,5 @@
 #include "Atmosphere/Components/AtmosphereComponents.h"
+#include "Atmosphere/Library/FWinds.h"
 #include "Atmosphere/MAtmosphere.h"
 #include "Components/Data/Components.h"
 #include "Components/MComponentRegistry.h"
@@ -217,6 +218,57 @@ TEST_CASE("The wind moves the clouds along their forward arrow in a game, and a 
     Clouds.EditComponent<FCloudsComponent>().Wind = -1000.0f;
     World->Update(0.1f);
     CHECK(GetDrift() == doctest::Approx(First - 100.0f));
+}
+
+TEST_CASE("A wind blows along its forward arrow, moves its gusts while the game runs, and games can ask for it")
+{
+    MComponentRegistry Types;
+    RegisterTypesOfAtmosphere(Types);
+    MAtmosphere::RegisterSubsystem(Types);
+    const TUniquePtr<MWorld> World = MWorld::Create(&Types, EWorldType::Game);
+    const auto See = [&World]
+    {
+        FSceneView View;
+        FRenderFrames::AddLights(*World, View);
+        return View.Wind;
+    };
+    World->Update(0.1f);
+    CHECK_FALSE(See().IsSet());
+    CHECK(FWinds::GetVelocity(*World, FVector::Zero()) == FVector::Zero());
+
+    const MEntity Wind = World->CreateEntity("Wind");
+    Wind.AddComponent<FTransformComponent>().Local.Rotation = FRotator(0.0f, 90.0f, 0.0f).ToQuat();
+    Wind.AddComponent<FWindComponent>().Speed = 1000.0f;
+    World->Update(0.1f);
+    const FRenderWind Seen = See().GetValue();
+    CHECK(Seen.Direction.Y == doctest::Approx(1.0f));
+    CHECK(Seen.Speed == doctest::Approx(1000.0f));
+    CHECK(Seen.Drift.Y == doctest::Approx(100.0f));
+    CHECK(Seen.Time == doctest::Approx(0.1f));
+    const FVector Air = FWinds::GetVelocity(*World, FVector(0.0f, 0.0f, 100.0f));
+    CHECK(Air.Y >= 500.0f);
+    CHECK(Air.Y <= 1500.0f);
+    CHECK(FMath::Abs(Air.X) < 0.01f);
+
+    // One that points up does not blow, nor does one that is switched off
+    Wind.EditComponent<FTransformComponent>().Local.Rotation = FRotator(90.0f, 0.0f, 0.0f).ToQuat();
+    World->Update(0.1f);
+    CHECK_FALSE(See().IsSet());
+    Wind.EditComponent<FTransformComponent>().Local.Rotation = FQuat();
+    World->Update(0.1f);
+    CHECK(See().IsSet());
+    Wind.SetActive(false);
+    CHECK_FALSE(See().IsSet());
+}
+
+TEST_CASE("A wind stands still in the editor, and shows its lean there")
+{
+    MAtmosphereTest Test;
+    const MEntity Wind = Test.World->CreateEntity("Wind");
+    Wind.AddComponent<FTransformComponent>();
+    Wind.AddComponent<FWindComponent>();
+    REQUIRE(Test.See().Wind.IsSet());
+    CHECK(Test.See().Wind.GetValue().Time == 0.0f);
 }
 
 TEST_CASE("A fog shows with and without a sky, counted from its entity's height, and not while it is switched off")

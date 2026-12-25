@@ -2,6 +2,7 @@
 
 #include "Math/FMatrix44.h"
 #include "Meshes/Data/FMeshPose.h"
+#include "Rendering/Library/FWindField.h"
 #include "Rendering/MMaterial.h"
 #include "Rendering/MStaticMesh.h"
 #include "Rendering/RenderingTypes.h"
@@ -94,6 +95,7 @@ TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(
         Run.State = static_cast<uint8>((Section.bMasked && Material == nullptr ? StateMasked : 0)
             | (Section.bTwoSided ? StateTwoSided : 0) | GetKindState(Material != nullptr ? Material->Kind : Section.Kind));
         Run.Material = Material != nullptr ? Material->Range->FirstMaterial : Section.Material;
+        Run.Wind = Material != nullptr ? Material->Wind : Section.Wind;
         Run.LastPositions = Mesh.Range->LastPositions;
         Run.Corner = Corner;
 
@@ -146,6 +148,7 @@ void MInstanceScene::Set(int32 Slot, const TSharedPtr<const MStaticMesh>& Mesh,
     Meshes[Slot] = Mesh;
     Materials[Slot] = Material;
     Primitives[Slot] = Primitive;
+    SetSwaying(Slot, InSections);
     MarkChanged(Slot, ChangedPrimitives, PrimitiveMarks);
     if (!bSamePlace)
     {
@@ -187,6 +190,7 @@ void MInstanceScene::Remove(int32 Slot)
     Meshes[Slot].Reset();
     Materials[Slot].Reset();
     Poses[Slot].Reset();
+    SetSwaying(Slot, {});
     Primitives[Slot] = {};
     MarkChanged(Slot, ChangedPrimitives, PrimitiveMarks);
 }
@@ -356,6 +360,7 @@ void MInstanceScene::AddPrimitives(int32 Index)
         Meshes.Add({});
         Materials.Add({});
         Poses.Add({});
+        SwayingPlaces.Add(IndexNone);
         FirstSections.Add(IndexNone);
         PrimitiveMarks.Add(0);
         PoseMarks.Add(0);
@@ -418,7 +423,78 @@ void MInstanceScene::MarkCaster(int32 Index)
         FSphere Caster;
         Caster.Center = FVector(Primitive.Sphere[0], Primitive.Sphere[1], Primitive.Sphere[2]);
         Caster.Radius = Primitive.Sphere[3];
+        if (const int32 Place = SwayingPlaces[Index]; Place != IndexNone)
+        {
+            Caster.Radius += GetFarthest(Swaying[Place]);
+        }
         ChangedCasters.Add(Caster);
+    }
+}
+
+float MInstanceScene::GetReach(const FRenderWind& Wind, const FSwaying& Caster) const
+{
+    const float Length = GetSwayingLength(Caster.Primitive);
+    return FMath::Max(FWindField::GetReach(Wind, Caster.Most[0], Length), FWindField::GetReach(Wind, Caster.Most[1], Length));
+}
+
+float MInstanceScene::GetFastest(const FRenderWind& Wind, const FSwaying& Caster) const
+{
+    const float Length = GetSwayingLength(Caster.Primitive);
+    return FMath::Max(FWindField::GetFastest(Wind, Caster.Most[0], Length), FWindField::GetFastest(Wind, Caster.Most[1], Length));
+}
+
+float MInstanceScene::GetFarthest(const FSwaying& Caster) const
+{
+    const float Length = GetSwayingLength(Caster.Primitive);
+    return FMath::Max(FWindField::GetFarthest(Caster.Most[0], Length), FWindField::GetFarthest(Caster.Most[1], Length));
+}
+
+float MInstanceScene::GetSwayingLength(int32 Index) const
+{
+    const FPrimitive& Primitive = Primitives[Index];
+    const FVector Held(Primitive.Rows[0][3], Primitive.Rows[1][3], Primitive.Rows[2][3]);
+    const FVector Center(Primitive.Sphere[0], Primitive.Sphere[1], Primitive.Sphere[2]);
+    return (Center - Held).Length() + Primitive.Sphere[3];
+}
+
+void MInstanceScene::SetSwaying(int32 Index, TArrayView<const FMeshSection> InSections)
+{
+    FSwaying Now;
+    Now.Primitive = Index;
+    Now.Most[1].HeldAt = EWindHold::Top;
+    for (const FMeshSection& Section : InSections)
+    {
+        if (Section.Wind.Sways())
+        {
+            FWindSway& Most = Now.Most[static_cast<int32>(Section.Wind.HeldAt)];
+            Most.Swings = Most.Sways() ? FMath::Max(Most.Swings, Section.Wind.Swings) : Section.Wind.Swings;
+            Most.Bend = FMath::Max(Most.Bend, Section.Wind.Bend);
+            Most.Flutter = FMath::Max(Most.Flutter, Section.Wind.Flutter);
+        }
+    }
+    int32& Place = SwayingPlaces[Index];
+    if (Now.Most[0].Sways() || Now.Most[1].Sways())
+    {
+        const float Length = GetSwayingLength(Index);
+        const float Reach = FMath::Max(FWindField::GetFreeReach(Now.Most[0], Length), FWindField::GetFreeReach(Now.Most[1], Length));
+        Primitives[Index].Flags |= static_cast<uint32>(FMath::Clamp(FMath::Ceil(Reach), 1.0f, 65535.0f)) << SwayShift;
+        if (Place == IndexNone)
+        {
+            Place = Swaying.Add(Now);
+        }
+        Swaying[Place] = Now;
+        return;
+    }
+    if (Place != IndexNone)
+    {
+        // The last one takes the free place
+        const FSwaying Last = Swaying.Pop();
+        if (Last.Primitive != Index)
+        {
+            Swaying[Place] = Last;
+            SwayingPlaces[Last.Primitive] = Place;
+        }
+        Place = IndexNone;
     }
 }
 

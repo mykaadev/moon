@@ -135,8 +135,8 @@ public: // Functions
     MVulkanScenePipelines(const MVulkanScenePipelines&) = delete;
     MVulkanScenePipelines& operator=(const MVulkanScenePipelines&) = delete;
 
-    /** Binds Pipeline with the texture array, for drawing or for compute */
-    void Bind(VkCommandBuffer Commands, EScenePipeline Pipeline) const;
+    /** Binds Pipeline with the texture array, for drawing or for compute; bWindBlows for a view with something that sways */
+    void Bind(VkCommandBuffer Commands, EScenePipeline Pipeline, bool bWindBlows = false) const;
 
     /** Gives the bound pipeline its Constants, one of the structs its shader reads */
     template <typename ConstantsType>
@@ -194,9 +194,10 @@ private: // Types
     struct FShaderCode final
     {
         /** Constructor */
-        FShaderCode(const char* InName, TArrayView<const uint32> InSpirv)
+        FShaderCode(const char* InName, TArrayView<const uint32> InSpirv, bool bInAsksWind = false)
             : Name(InName)
             , Spirv(InSpirv)
+            , bAsksWind(bInAsksWind)
         {
         }
 
@@ -205,6 +206,9 @@ private: // Types
 
         /** Its SPIR-V */
         TArrayView<const uint32> Spirv;
+
+        /** Whether it asks for the wind */
+        bool bAsksWind = false;
     };
 
     // A pass a module added after the tonemap, with the names its description points at
@@ -229,6 +233,12 @@ private: // Functions
 
     /** Creates the layout, describes every pipeline and makes them from the shaders built in */
     TResult<void> CreateAll();
+
+    /** Adds how the pipeline Index is made to OutDescs, and where it goes to OutHandles: twice for one that asks for the wind */
+    void AddMakings(int32 Index, TArray<FPipelineDesc>& OutDescs, TArray<VkPipeline*>& OutHandles);
+
+    /** Makes a pipeline of each of Each, on several threads: all of them, or none and an error */
+    [[nodiscard]] TResult<TArray<VkPipeline>> CreateEach(const TArray<FPipelineDesc>& Each) const;
 
     /** Describes every pipeline */
     void DescribeAll();
@@ -270,6 +280,9 @@ private: // Variables
     /** How every pipeline is made, and the pipeline itself, by EScenePipeline */
     FPipelineDesc Descs[static_cast<int32>(EScenePipeline::Count)];
     VkPipeline Handles[static_cast<int32>(EScenePipeline::Count)] = {};
+
+    /** The same for views with something that sways; null for those that do not ask for the wind */
+    VkPipeline WindHandles[static_cast<int32>(EScenePipeline::Count)] = {};
 
     /** The passes modules added after the tonemap, by the index their runs name */
     TArray<TUniquePtr<FPostPipeline>> PostProcesses;

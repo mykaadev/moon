@@ -264,6 +264,10 @@ public struct FClusterCullConstants
 
     // The pages of the sun's shadow map; null without shadows
     public FShadowPages* Shadows;
+
+    // How strong the wind gets, as GetSwayReach takes it; 0 when nothing sways
+    public float WindStrength;
+    uint Unused;
 };
 
 // Takes Count places in the list that Dispatch starts groups for, each of GroupSize places, and gives the first

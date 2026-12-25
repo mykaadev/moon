@@ -38,6 +38,10 @@ struct FCullConstants
 
     // The pages of the sun's shadow map; null without shadows
     FShadowPages* Shadows;
+
+    // How strong the wind gets, as GetSwayReach takes it; 0 when nothing sways
+    float WindStrength;
+    uint Unused;
 };
 
 [[vk::push_constant]]
@@ -204,11 +208,12 @@ void CullSection(uint Index, uint SeenBy)
     }
     const FCullView View = Constants.Views[SeenBy];
     const FPrimitive Primitive = Constants.Primitives[Section.Primitive];
-    const float4 Sphere = float4(Primitive.Sphere.xyz - Constants.Eye, Primitive.Sphere.w);
-    if ((Primitive.Flags & View.FlagMask) != View.FlagMatch || Sphere.w < View.MinRadius)
+    if ((Primitive.Flags & View.FlagMask) != View.FlagMatch || Primitive.Sphere.w < View.MinRadius)
     {
         return;
     }
+    const float4 Sphere = float4(Primitive.Sphere.xyz - Constants.Eye,
+                                 Primitive.Sphere.w + GetSwayReach(Primitive, Constants.WindStrength));
     FOcclusion* Occlusion = Constants.Occlusion;
     const FBatchDraw Batch = Constants.Draws[Section.Batch];
 

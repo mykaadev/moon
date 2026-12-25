@@ -25,7 +25,8 @@ public struct FPrimitive
     // The number its caller gave it, which lasts from frame to frame
     public uint Id;
 
-    // The Instance flag bits, such as InstanceCastsShadows and InstanceMoved
+    // The Instance flag bits, such as InstanceCastsShadows and InstanceMoved, and in the high 16 bits how far a wind of the
+    // usual speed moves any part of it at the most, in centimeters
     public uint Flags;
 
     // Which cell of its materials' numbered images it shows
@@ -213,6 +214,35 @@ public float3 AxisLengths(FPrimitive Primitive)
     return First * First + Second * Second + Third * Third;
 }
 
+// True when the material of some of Primitive lets the wind move it
+public bool MaySway(FPrimitive Primitive)
+{
+    return (Primitive.Flags >> 16) != 0;
+}
+
+// How far a wind that gets Strength times as fast as the usual one moves any part of Primitive at the most. Culling adds
+// it to what it tests, without a question to the material
+public float GetSwayReach(FPrimitive Primitive, float Strength)
+{
+    return float(Primitive.Flags >> 16) * Strength;
+}
+
+// How the wind moves a surface
+public struct FSway
+{
+    // How far each centimeter of it bends in a wind of the usual speed, in radians; 0 to stand still
+    public float Bend;
+
+    // How often it swings back and forth in a second
+    public float Swings;
+
+    // How far its parts shake in a wind of the usual speed, in centimeters
+    public float Flutter;
+
+    // 0 when it stands on its origin, 1 when it hangs or sticks out from it
+    public uint HeldAt;
+};
+
 // How one run of a mesh's triangles looks
 public struct FMaterial
 {
@@ -293,6 +323,9 @@ public struct FMaterial
     public float WaveLength;
     public float Flow;
     public float Foam;
+
+    // What the wind does to it
+    public FSway Sway;
 
     // Fills up to a multiple of 16 bytes
     public uint Padding;

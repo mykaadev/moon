@@ -96,12 +96,13 @@ groupshared uint IndexEnds[64];
 // By cluster the group tests: its section, its views, and the blocks of shadow pages it may lie in
 groupshared uint3 Owners[64];
 
-// The sphere around Cluster of Primitive, relative to the eye
+// The sphere around Cluster of Primitive, relative to the eye, with room for the wind
 float4 GetSphere(FPrimitive Primitive, FCluster Cluster)
 {
     const float3 Axes = AxisLengths(Primitive);
     return float4(PlacePoint(Primitive, Constants.Eye, Cluster.Center),
-                  Cluster.Radius * sqrt(max(Axes.x, max(Axes.y, Axes.z))));
+                  Cluster.Radius * sqrt(max(Axes.x, max(Axes.y, Axes.z)))
+                      + GetSwayReach(Primitive, Constants.WindStrength));
 }
 
 // Tests cluster Index of section SectionIndex for Views; gives why it is not drawn, and whether this pass draws it
@@ -129,7 +130,7 @@ bool IsDrawn(uint SectionIndex, uint Index, uint Views, out uint Reason)
         Reason = ClusterOutside;
     }
     else if ((Batch.ClusterFlags & (bCamera ? ClusterConeCamera : ClusterConeShadow)) != 0
-             && FacesAway(Primitive, Cluster, View.Viewer))
+             && !MaySway(Primitive) && FacesAway(Primitive, Cluster, View.Viewer))
     {
         Reason = ClusterFacingAway;
     }

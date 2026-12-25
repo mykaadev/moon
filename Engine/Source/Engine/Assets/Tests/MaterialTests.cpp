@@ -41,6 +41,18 @@ TEST_CASE("A material takes from the one it is based on what it does not change"
     CHECK(First->Roughness == 0.25f);
 }
 
+TEST_CASE("What a material says about the wind reaches the surfaces that show it")
+{
+    FMaterial Material;
+    REQUIRE(FMaterials::Read(Material, "[Material]\nWind.Bend = 40.0\nWind.HeldAt = \"Top\"\nWind.Flutter = 1.5\n", "Leaf").IsOk());
+    const FWindSway Wind = FMaterials::MakeMeshMaterial(Material).Wind;
+    CHECK(Wind == Material.Wind);
+    CHECK(Wind.Bend == 40.0f);
+    CHECK(Wind.HeldAt == EWindHold::Top);
+    CHECK(Wind.Flutter == 1.5f);
+    CHECK_FALSE(FMaterials::MakeMeshMaterial(FMaterial()).Wind.Sways());
+}
+
 TEST_CASE("Materials based on each other in a circle are an error that names them")
 {
     const MTemporaryDirectory Directory;

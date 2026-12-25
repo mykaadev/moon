@@ -40,6 +40,11 @@ struct FShadowUpdateConstants
 
     // Where culling counts; null for no count
     FCullCounts* Totals;
+
+    // From which of the changed casters on only the wind moves them, and for them a bit for each level that follows this
+    // frame: where a texel is wide, a shadow that lags by less than half of one looks the same
+    uint FirstSwaying;
+    uint SwayingLevels;
 };
 
 [[vk::push_constant]]
@@ -126,6 +131,10 @@ void ChangeMain(uint3 Thread : SV_DispatchThreadID)
     }
     const float4 Changed = Constants.Changed[Thread.x];
     const uint Level = Thread.y;
+    if (Thread.x >= Constants.FirstSwaying && (Constants.SwayingLevels & (1u << Level)) == 0)
+    {
+        return;
+    }
     if (Changed.w < 0.5 * Pages.Levels[Level].TexelSize)
     {
         return;

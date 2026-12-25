@@ -23,7 +23,7 @@ void MAtmosphere::RegisterSubsystem(MComponentRegistry& Types)
     Type.Group = ETickGroup::Late;
     Type.UsedWith = {&FReflection::GetStruct<FSkyComponent>(), &FReflection::GetStruct<FStarsComponent>(),
         &FReflection::GetStruct<FMoonComponent>(), &FReflection::GetStruct<FCloudsComponent>(),
-        &FReflection::GetStruct<FFogComponent>()};
+        &FReflection::GetStruct<FFogComponent>(), &FReflection::GetStruct<FWindComponent>()};
     Type.bInEditor = true;
     Types.RegisterSubsystem<MAtmosphere>(MoveTemp(Type));
 }
@@ -34,6 +34,7 @@ void MAtmosphere::AddToView(MWorld& World, FSceneView& View)
     AddNight(World, View);
     AddClouds(World, View);
     AddFog(World, View);
+    AddWind(World, View);
 }
 
 void MAtmosphere::OnUpdate(MWorld& World, float DeltaTime)
@@ -48,11 +49,19 @@ void MAtmosphere::OnUpdate(MWorld& World, float DeltaTime)
             CloudDrift = CloudDrift + FVector2(Forward.X, Forward.Y).GetSafeNormal() * (Clouds.Wind * DeltaTime);
         }
     });
+    if (const TOptional<FRenderWind> Wind = FindWind(World); Wind.IsSet())
+    {
+        WindDrift = WindDrift + Wind.GetValue().Direction * (Wind.GetValue().Speed * DeltaTime);
+        WindTime += DeltaTime;
+        WindTime -= WindTime >= FRenderWind::TimeAround ? FRenderWind::TimeAround : 0.0f;
+    }
 }
 
 void MAtmosphere::OnOriginShifted(MWorld&, const FVector& Offset)
 {
     CloudDrift = CloudDrift - FVector2(Offset.X, Offset.Y);
+    WindDrift = WindDrift - FVector2(Offset.X, Offset.Y);
+    WindOrigin = WindOrigin - FVector2(Offset.X, Offset.Y);
 }
 
 void MAtmosphere::AddSky(MWorld& World, FSceneView& View)
@@ -199,6 +208,63 @@ void MAtmosphere::AddFog(MWorld& World, FSceneView& View)
     });
     LogProblem(Count > 1 ? "The scene has several fogs; only the thickest shows. Turn the others off or remove them." : FStringView(),
         FogProblem);
+}
+
+void MAtmosphere::AddWind(MWorld& World, FSceneView& View)
+{
+    View.Wind = FindWind(World);
+    int32 Count = 0;
+    const MEntity Found = FindWindEntity(World, Count);
+    FStringView Problem;
+    if (Count > 1)
+    {
+        Problem = "The scene has several Winds; only the first blows. Turn the others off or remove them.";
+    }
+    else if (Found.IsValid() && !View.Wind.IsSet() && Found.GetComponent<FWindComponent>().Speed > 0.0f)
+    {
+        Problem = "The Wind points straight up or down, so it does not blow. Turn its entity to point along the ground.";
+    }
+    LogProblem(Problem, WindProblem);
+}
+
+TOptional<FRenderWind> MAtmosphere::FindWind(MWorld& World) const
+{
+    int32 Count = 0;
+    const MEntity Found = FindWindEntity(World, Count);
+    if (!Found.IsValid())
+    {
+        return {};
+    }
+    const FWindComponent& Wind = Found.GetComponent<FWindComponent>();
+    const FVector Forward = Found.GetComponent<FTransformComponent>().World.Rotation.RotateVector(FVector::Forward());
+    const FVector2 Along = FVector2(Forward.X, Forward.Y);
+    if (Wind.Speed <= 0.0f || Along.Length() < 1.0e-3f)
+    {
+        return {};
+    }
+    FRenderWind Blows;
+    Blows.Direction = Along.GetSafeNormal();
+    Blows.Drift = WindDrift;
+    Blows.Origin = WindOrigin;
+    Blows.Speed = Wind.Speed;
+    Blows.Gusts = FMath::Clamp(Wind.Gusts, 0.0f, 1.0f);
+    Blows.GustSize = FMath::Max(Wind.GustSize, 1.0f);
+    Blows.Time = WindTime;
+    return Blows;
+}
+
+MEntity MAtmosphere::FindWindEntity(MWorld& World, int32& OutCount)
+{
+    MEntity Found;
+    OutCount = 0;
+    World.Each<FWindComponent, FTransformComponent>([&Found, &OutCount](MEntity Entity, const FWindComponent&, const FTransformComponent&)
+    {
+        if (Entity.IsActive() && ++OutCount == 1)
+        {
+            Found = Entity;
+        }
+    });
+    return Found;
 }
 
 void MAtmosphere::LogProblem(FStringView Now, FStringView& Last)

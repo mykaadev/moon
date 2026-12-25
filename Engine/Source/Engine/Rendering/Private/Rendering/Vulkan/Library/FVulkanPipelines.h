@@ -67,6 +67,12 @@ struct FPipelineDesc final
     /** True to write depth whatever is there */
     bool bReplaceDepth = false;
 
+    /** True when its shader asks for the wind, so a second pipeline is made for views with something that sways */
+    bool bAsksWind = false;
+
+    /** True to make that second one */
+    bool bWindBlows = false;
+
     /** Its name in GPU debuggers */
     const char* Label = "";
 };
@@ -101,9 +107,9 @@ private:
     /** The vertices a pipeline with the input Input reads */
     [[nodiscard]] static VkPipelineVertexInputStateCreateInfo GetVertexInput(EVertexInput Input);
 
-    /** The stage Stage of a pipeline: the entry point Entry of Module */
+    /** The stage Stage of a pipeline: the entry point Entry of Module, made for the wind or not */
     [[nodiscard]] static VkPipelineShaderStageCreateInfo GetStage(
-        VkShaderStageFlagBits Stage, VkShaderModule Module, const char* Entry);
+        VkShaderStageFlagBits Stage, VkShaderModule Module, const char* Entry, bool bWindBlows);
 
     /** How Blend writes a color */
     [[nodiscard]] static VkPipelineColorBlendAttachmentState GetBlend(EBlend Blend);

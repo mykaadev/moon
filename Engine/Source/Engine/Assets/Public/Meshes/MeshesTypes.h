@@ -130,6 +130,9 @@ struct FMeshMaterial final
     /** What it looks like as water */
     FWaterLook Water;
 
+    /** How the wind moves it */
+    FWindSway Wind;
+
     /** True when both sides are drawn */
     bool bDoubleSided = true;
 

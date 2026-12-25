@@ -73,6 +73,7 @@ FCullConstants FVulkanCulling::Record(
     Cull.Occlusion = bTwoPasses ? InFlight.Occlusion->Address : 0;
     Cull.Clusters = Clusters;
     Cull.Shadows = Shadows.Pages;
+    Cull.WindStrength = Pass.WindStrength;
     if (bTwoPasses)
     {
         // The first pass reads only last frame's answers, which stay where the second pass reads them too
@@ -369,7 +370,7 @@ void FVulkanCulling::RecordPyramid(FVulkanScenePass& Pass, FVulkanImage& Depth)
     Pass.Device->ReserveBuffer(State.Pyramid, static_cast<uint64>(Floats) * sizeof(float),
         VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Depth pyramid");
     State.PyramidSize = Pass.Size;
-    Pass.Pipelines->Bind(Commands, EScenePipeline::Hzb);
+    Pass.Bind(EScenePipeline::Hzb);
     for (uint32 Level = 0; Level < LevelCount; ++Level)
     {
         // Each level waits for the one it reads

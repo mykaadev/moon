@@ -211,6 +211,12 @@ public: // Functions
     /** Reads the "Cells": [Columns, Rows] extras key */
     [[nodiscard]] static bool ReadCells(FStringView Extras, FMeshMaterial& Material);
 
+    /** Reads the extras keys "WindBend", "WindSwings", "WindFlutter" and "WindHeldAt", named as the values of FWindSway */
+    [[nodiscard]] static bool ReadWind(FStringView Extras, struct FWindSway& Wind);
+
+    /** The text of the top-level key Key of the JSON object Json, whose value is one number or word; empty without it */
+    [[nodiscard]] static FStringView GetTopText(FStringView Json, FStringView Key);
+
     /** Where the value of the top-level key Key of the JSON object Json starts, or -1 when it has none */
     [[nodiscard]] static int32 FindTopKey(FStringView Json, FStringView Key);
 

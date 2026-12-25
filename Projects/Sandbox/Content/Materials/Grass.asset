@@ -1,0 +1,10 @@
+[Asset]
+Id = "f4fa957b-0c7f-586c-bcf2-e9bbb46dc4b8"
+Type = "Material"
+#~ data
+[Material]
+Color = "#7FA84CFF"
+Roughness = 0.75
+Wind.Bend = 45.0
+Wind.Swings = 0.9
+Wind.Flutter = 1.5

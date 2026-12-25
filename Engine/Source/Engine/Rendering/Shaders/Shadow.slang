@@ -4,6 +4,7 @@
 import Common;
 import Instance;
 import ShadowPages;
+import Wind;
 
 struct FShadowConstants
 {
@@ -20,6 +21,9 @@ struct FShadowConstants
     // Every mesh's materials, by slot
     FMaterial* Materials;
     FShadowPages* Pages;
+
+    // The wind; null when nothing sways
+    FWind* Wind;
 };
 
 [[vk::push_constant]]
@@ -55,7 +59,9 @@ FCasterPoint PlaceCaster(FSection Section, uint Block, float3 Position)
     const uint InLevel = Number % ShadowBlocksPerLevel;
     const int2 InSquare = int2(InLevel % ShadowBlocksAcross, InLevel / ShadowBlocksAcross) * ShadowBlockPages
                           - GetBlockShift(Pages, Level);
-    const float3 World = PlacePoint(Constants.Primitives[Section.Primitive], Constants.Eye, Position);
+    const FPrimitive Primitive = Constants.Primitives[Section.Primitive];
+    const float3 World = SwayPlace(Constants.Wind, Primitive, Section.Material, Constants.Eye,
+                                   PlacePoint(Primitive, Constants.Eye, Position));
     const float2 Inside = GetShadowPlace(Pages, Level, World) + float2(ShadowPagesAcross / 2 - InSquare);
     const float2 Texel = ShadowPageBorder + Inside * ShadowPageInside;
 

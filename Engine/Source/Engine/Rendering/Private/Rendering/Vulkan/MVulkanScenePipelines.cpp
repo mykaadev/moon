@@ -1,5 +1,6 @@
 #include "Rendering/Vulkan/MVulkanScenePipelines.h"
 
+#include "Jobs/MJobSystem.h"
 #include "Meshes/Data/FMeshData.h"
 #include "Rendering/Data/FPostProcessDesc.h"
 #include "Rendering/Data/FPostProcessScene.h"
@@ -119,6 +120,8 @@ static_assert(FShaderLayout::Matches<FShadowPageState>(ShadowUpdateLayout, "FSha
 static_assert(FShaderLayout::Matches<FShadowInstanceCount>(ShadowUpdateLayout, "FShadowInstanceCount"));
 static_assert(FShaderLayout::Matches<FShadowMarkConstants>(ShadowMarkLayout, "FShadowMarkConstants"));
 static_assert(FShaderLayout::Matches<FGpuMaterial>(ShadowLayout, "FMaterial"));
+static_assert(FShaderLayout::Matches<FWindState>(ShadowLayout, "FWindState"));
+static_assert(FShaderLayout::Matches<FWindConstants>(ShadowLayout, "FWind"));
 static_assert(FShaderLayout::Matches<FAntiAliasConstants>(AntiAliasLayout, "FAntiAliasConstants"));
 static_assert(FShaderLayout::Matches<FSceneConstants>(AntiAliasLayout, "FSceneConstants"));
 static_assert(FShaderLayout::Matches<FTonemapConstants>(TonemapLayout, "FTonemapConstants"));
@@ -167,6 +170,10 @@ MVulkanScenePipelines::~MVulkanScenePipelines()
     {
         vkDestroyPipeline(Handle, Pipeline, nullptr);
     }
+    for (const VkPipeline Pipeline : WindHandles)
+    {
+        vkDestroyPipeline(Handle, Pipeline, nullptr);
+    }
     for (const TUniquePtr<FPostPipeline>& Post : PostProcesses)
     {
         vkDestroyPipeline(Handle, Post->Handle, nullptr);
@@ -174,34 +181,33 @@ MVulkanScenePipelines::~MVulkanScenePipelines()
     vkDestroyPipelineLayout(Handle, Layout, nullptr);
 }
 
-void MVulkanScenePipelines::Bind(VkCommandBuffer Commands, EScenePipeline Pipeline) const
+void MVulkanScenePipelines::Bind(VkCommandBuffer Commands, EScenePipeline Pipeline, bool bWindBlows) const
 {
     const int32 Index = static_cast<int32>(Pipeline);
     const VkPipelineBindPoint BindPoint =
         Descs[Index].Compute != nullptr ? VK_PIPELINE_BIND_POINT_COMPUTE : VK_PIPELINE_BIND_POINT_GRAPHICS;
     const VkDescriptorSet TextureSet = Device.GetTextureSet();
-    vkCmdBindPipeline(Commands, BindPoint, Handles[Index]);
+    vkCmdBindPipeline(Commands, BindPoint, bWindBlows && Descs[Index].bAsksWind ? WindHandles[Index] : Handles[Index]);
     vkCmdBindDescriptorSets(Commands, BindPoint, Layout, 0, 1, &TextureSet, 0, nullptr);
 }
 
 TResult<void> MVulkanScenePipelines::Reload(FStringView Name, TArrayView<const uint32> Spirv)
 {
     // Every pipeline of the file is made again, and all of them change, or none
-    TArray<FPipelineDesc*> MatchingDescs;
+    TArray<FPipelineDesc> MatchingDescs;
     TArray<VkPipeline*> Matching;
     for (int32 Index = 0; Index < static_cast<int32>(EScenePipeline::Count); ++Index)
     {
         if (FStringView(Descs[Index].Shader) == Name)
         {
-            MatchingDescs.Add(&Descs[Index]);
-            Matching.Add(&Handles[Index]);
+            AddMakings(Index, MatchingDescs, Matching);
         }
     }
     for (const TUniquePtr<FPostPipeline>& Post : PostProcesses)
     {
         if (Post->Shader.View() == Name)
         {
-            MatchingDescs.Add(&Post->Desc);
+            MatchingDescs.Add(Post->Desc);
             Matching.Add(&Post->Handle);
         }
     }
@@ -209,32 +215,18 @@ TResult<void> MVulkanScenePipelines::Reload(FStringView Name, TArrayView<const u
     {
         return MakeError("No pipeline uses the shader {}.", Name);
     }
-    TArray<VkPipeline> Created;
-    TResult<void> Result;
-    for (const FPipelineDesc* Desc : MatchingDescs)
+    for (FPipelineDesc& Desc : MatchingDescs)
     {
-        TResult<VkPipeline> Made = FVulkanPipelines::Create(Device, *Desc, Spirv, Layout);
-        if (Made.IsError())
-        {
-            Result = Made.GetError();
-            break;
-        }
-        Created.Add(Made.GetValue());
+        Desc.Spirv = Spirv;
     }
+    const TResult<TArray<VkPipeline>> Created = CreateEach(MatchingDescs);
+    ENGINE_RETURN_IF_ERROR(Created);
     const VkDevice Handle = Device.GetDevice();
-    if (Result.IsError())
-    {
-        for (const VkPipeline Pipeline : Created)
-        {
-            vkDestroyPipeline(Handle, Pipeline, nullptr);
-        }
-        return Result;
-    }
     vkDeviceWaitIdle(Handle);
     for (int32 Made = 0; Made < Matching.Num(); ++Made)
     {
         vkDestroyPipeline(Handle, *Matching[Made], nullptr);
-        *Matching[Made] = Created[Made];
+        *Matching[Made] = Created.GetValue()[Made];
     }
     return {};
 }
@@ -289,14 +281,66 @@ TResult<void> MVulkanScenePipelines::CreateAll()
         return MakeError("Cannot create the 3D pipelines' layout.");
     }
     DescribeAll();
+    TArray<FPipelineDesc> AllDescs;
+    TArray<VkPipeline*> All;
     for (int32 Index = 0; Index < static_cast<int32>(EScenePipeline::Count); ++Index)
     {
         ENGINE_CHECKF(!Descs[Index].Spirv.IsEmpty(), "The pipeline {} of EScenePipeline has no description.", Index);
-        TResult<VkPipeline> Made = FVulkanPipelines::Create(Device, Descs[Index], Descs[Index].Spirv, Layout);
-        ENGINE_RETURN_IF_ERROR(Made);
-        Handles[Index] = Made.GetValue();
+        AddMakings(Index, AllDescs, All);
+    }
+    const TResult<TArray<VkPipeline>> Created = CreateEach(AllDescs);
+    ENGINE_RETURN_IF_ERROR(Created);
+    for (int32 Made = 0; Made < All.Num(); ++Made)
+    {
+        *All[Made] = Created.GetValue()[Made];
     }
     return {};
+}
+
+void MVulkanScenePipelines::AddMakings(int32 Index, TArray<FPipelineDesc>& OutDescs, TArray<VkPipeline*>& OutHandles)
+{
+    OutDescs.Add(Descs[Index]);
+    OutHandles.Add(&Handles[Index]);
+    if (Descs[Index].bAsksWind)
+    {
+        OutDescs.Emplace(Descs[Index]).bWindBlows = true;
+        OutHandles.Add(&WindHandles[Index]);
+    }
+}
+
+TResult<TArray<VkPipeline>> MVulkanScenePipelines::CreateEach(const TArray<FPipelineDesc>& Each) const
+{
+    // A driver that has not kept them yet takes long for each one, so several threads share them
+    TArray<TResult<VkPipeline>> Made;
+    for (int32 Index = 0; Index < Each.Num(); ++Index)
+    {
+        Made.Add(TResult<VkPipeline>(static_cast<VkPipeline>(VK_NULL_HANDLE)));
+    }
+    MJobSystem(FMath::Min(MJobSystem::GetDefaultWorkerCount(), Each.Num() - 1)).ParallelFor(Each.Num(), 1, [this, &Each, &Made](int32 Begin, int32 End, int32)
+    {
+        for (int32 Index = Begin; Index < End; ++Index)
+        {
+            Made[Index] = FVulkanPipelines::Create(Device, Each[Index], Each[Index].Spirv, Layout);
+        }
+    });
+    const TResult<VkPipeline>* const Failed = Made.FindByPredicate([](const TResult<VkPipeline>& Result) { return Result.IsError(); });
+    TArray<VkPipeline> Created;
+    for (const TResult<VkPipeline>& Result : Made)
+    {
+        if (Failed == nullptr)
+        {
+            Created.Add(Result.GetValue());
+        }
+        else if (Result.IsOk())
+        {
+            vkDestroyPipeline(Device.GetDevice(), Result.GetValue(), nullptr);
+        }
+    }
+    if (Failed != nullptr)
+    {
+        return Failed->GetError();
+    }
+    return Created;
 }
 
 void MVulkanScenePipelines::DescribeAll()
@@ -383,7 +427,7 @@ void MVulkanScenePipelines::DescribeMeshes()
     Overdraw.Vertex = "DebugVertexMain";
     Overdraw.Blend = EBlend::Add;
 
-    const FShaderCode ShownCode = FShaderCode("Visibility", VisibilitySpirv);
+    const FShaderCode ShownCode = FShaderCode("Visibility", VisibilitySpirv, true);
     FPipelineDesc& Visible = Add(EScenePipeline::Visible, "Visibility", ShownCode);
     Visible.Fragment = "FragmentMain";
     Visible.Input = EVertexInput::Position;
@@ -399,7 +443,7 @@ void MVulkanScenePipelines::DescribeMeshes()
         VelocityFormat;
     AddResolve(EScenePipeline::DebugResolve, "What is visible in a view mode", "DebugResolveMain");
 
-    const FShaderCode ShadowCode = FShaderCode("Shadow", ShadowSpirv);
+    const FShaderCode ShadowCode = FShaderCode("Shadow", ShadowSpirv, true);
     FPipelineDesc& Shadow = Add(EScenePipeline::Shadow, "Shadows", ShadowCode);
     Shadow.Input = EVertexInput::Position;
     Shadow.Depth = DepthFormat;
@@ -413,9 +457,10 @@ void MVulkanScenePipelines::DescribeMeshes()
     ShadowCopy.Fragment = "CopyFragmentMain";
     ShadowCopy.Depth = DepthFormat;
     ShadowCopy.bReplaceDepth = true;
+    ShadowCopy.bAsksWind = false;
 
     FPipelineDesc& OutlineMask =
-        Add(EScenePipeline::OutlineMask, "Outline mask", FShaderCode("OutlineMask", OutlineMaskSpirv));
+        Add(EScenePipeline::OutlineMask, "Outline mask", FShaderCode("OutlineMask", OutlineMaskSpirv, true));
     OutlineMask.Fragment = "FragmentMain";
     OutlineMask.Input = EVertexInput::Position;
     OutlineMask.Color = OutlineMaskFormat;
@@ -458,12 +503,13 @@ FPipelineDesc& MVulkanScenePipelines::Add(EScenePipeline Pipeline, const char* L
     Desc.Shader = Shader.Name;
     Desc.Spirv = Shader.Spirv;
     Desc.Label = Label;
+    Desc.bAsksWind = Shader.bAsksWind;
     return Desc;
 }
 
 FPipelineDesc& MVulkanScenePipelines::AddMesh(EScenePipeline Pipeline, const char* Label, const char* Fragment)
 {
-    FPipelineDesc& Desc = Add(Pipeline, Label, FShaderCode("Mesh", MeshSpirv));
+    FPipelineDesc& Desc = Add(Pipeline, Label, FShaderCode("Mesh", MeshSpirv, true));
     Desc.Fragment = Fragment;
     Desc.Input = EVertexInput::Mesh;
     Desc.Color = LightFormat;
@@ -473,7 +519,7 @@ FPipelineDesc& MVulkanScenePipelines::AddMesh(EScenePipeline Pipeline, const cha
 
 FPipelineDesc& MVulkanScenePipelines::AddResolve(EScenePipeline Pipeline, const char* Label, const char* Fragment)
 {
-    FPipelineDesc& Desc = AddFullScreen(Pipeline, Label, FShaderCode("Visibility", VisibilitySpirv), LightFormat);
+    FPipelineDesc& Desc = AddFullScreen(Pipeline, Label, FShaderCode("Visibility", VisibilitySpirv, true), LightFormat);
     Desc.Vertex = "ResolveVertexMain";
     Desc.Fragment = Fragment;
     return Desc;

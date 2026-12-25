@@ -194,6 +194,10 @@ struct FShadowUpdateConstants final
 
     /** Where culling counts, or zero */
     VkDeviceAddress Totals = 0;
+
+    /** From which of the changed casters on only the wind moves them, and a bit for each level that follows them now */
+    uint32 FirstSwaying = 0;
+    uint32 SwayingLevels = 0;
 };
 
 // What the marking of the shadow pages gets
@@ -412,9 +416,39 @@ struct FSceneConstants final
 
     /** The height that fog thins over, in centimeters */
     float FogHeight = 1.0f;
-    uint32 Unused14[3] = {};
+    uint32 Unused14 = 0;
+
+    /** Where FWindConstants is; zero when nothing sways */
+    VkDeviceAddress Wind = 0;
 };
 static_assert(sizeof(FSceneConstants) == 896, "The mesh shader reads 896 bytes of scene constants");
+
+// The wind at one moment, as the shaders read it
+struct FWindState final
+{
+    /** The way it blows, how far it blew, and how far the world's origin moved */
+    FVector2 Direction;
+    FVector2 Drift;
+    FVector2 Origin;
+
+    /** Its speed, how much of it comes and goes, how large a gust is, and the seconds that swings go by */
+    float Speed = 0.0f;
+    float Gusts = 0.0f;
+    float GustSize = 1.0f;
+    float Time = 0.0f;
+    uint32 Unused[2] = {};
+};
+
+// All that the passes of one view know of the wind
+struct FWindConstants final
+{
+    /** The wind now, and when the view was last drawn */
+    FWindState Now;
+    FWindState Last;
+
+    /** Where every mesh's materials are */
+    VkDeviceAddress Materials = 0;
+};
 
 // What the mesh shader gets
 struct FMeshConstants final
@@ -512,6 +546,9 @@ struct FShadowConstants final
     VkDeviceAddress Instances = 0;
     VkDeviceAddress Materials = 0;
     VkDeviceAddress Pages = 0;
+
+    /** Where FWindConstants is; zero when nothing sways */
+    VkDeviceAddress Wind = 0;
 };
 
 // One view as the culling shader reads it
@@ -629,6 +666,10 @@ struct FCullConstants final
 
     /** Where FShadowPageConstants is, or zero without shadows */
     VkDeviceAddress Shadows = 0;
+
+    /** How strong the wind gets, as times the usual one; 0 when nothing sways */
+    float WindStrength = 0.0f;
+    uint32 Unused = 0;
 };
 
 // What the second pass of occlusion culling tests against
@@ -848,6 +889,10 @@ struct FClusterCullConstants final
 
     /** Where FShadowPageConstants is, or zero without shadows */
     VkDeviceAddress Shadows = 0;
+
+    /** How strong the wind gets, as times the usual one; 0 when nothing sways */
+    float WindStrength = 0.0f;
+    uint32 Unused = 0;
 };
 
 // What the depth pyramid shader gets
@@ -1006,8 +1051,8 @@ struct FOutlineMaskConstants final
     /** Where the scene's sections are, each a run of one primitive's triangles */
     VkDeviceAddress Sections = 0;
 
-    /** The mask's size in pixels */
-    FVector2 Size;
+    /** Where FWindConstants is; zero when nothing sways */
+    VkDeviceAddress Wind = 0;
 
     /** The scene's depth image */
     uint32 DepthTexture = 0;
@@ -1359,6 +1404,22 @@ struct FExposureState final
     [[nodiscard]] static float ToEv100(float Exposure) { return FMath::Log2(1.0f / (Calibration * Exposure)); }
 };
 
+// How the wind moves a surface, as the shaders read it
+struct FGpuSway final
+{
+    /** How far each centimeter of it bends in the usual wind, in radians */
+    float Bend = 0.0f;
+
+    /** How often it swings in a second, in whole thousandths, so that the time can start again */
+    float Swings = 0.0f;
+
+    /** How far its parts shake in the usual wind, in centimeters */
+    float Flutter = 0.0f;
+
+    /** Where it is held, numbered as EWindHold */
+    uint32 HeldAt = 0;
+};
+
 // How one run of a mesh's triangles looks, as the mesh shader reads it from the material buffer
 struct FGpuMaterial final
 {
@@ -1440,7 +1501,10 @@ struct FGpuMaterial final
     float Flow = 0.0f;
     float Foam = 0.0f;
 
+    /** What the wind does to it */
+    FGpuSway Sway;
+
     /** Fills up to a multiple of 16 bytes */
     uint32 Padding[1] = {};
 };
-static_assert(sizeof(FGpuMaterial) == 144, "The mesh shader reads 144 bytes per material");
+static_assert(sizeof(FGpuMaterial) == 160, "The mesh shader reads 160 bytes per material");

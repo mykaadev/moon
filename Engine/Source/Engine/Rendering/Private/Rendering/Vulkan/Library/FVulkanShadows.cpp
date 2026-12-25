@@ -7,6 +7,7 @@
 #include "Rendering/Vulkan/Library/FVulkanCulling.h"
 #include "Rendering/Vulkan/Library/FVulkanPipelines.h"
 #include "Rendering/Vulkan/Library/FVulkanSceneDraws.h"
+#include "Rendering/Vulkan/Library/FVulkanWind.h"
 #include "Rendering/Vulkan/MGpuZone.h"
 #include "Rendering/Vulkan/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
@@ -63,9 +64,15 @@ FVulkanShadowFrame FVulkanShadows::Plan(FVulkanScenePass& Pass, const MInstanceS
     Shadows.bForgetPages = Shadows.bForgetAll || !Scene.bShadowCache || !bSameCasters || !bSameMap;
 
     // The casters that changed, whose pages are drawn again
-    if (!Shadows.bForgetPages && Last.Changes != Now.Changes)
+    if (!Shadows.bForgetPages)
     {
-        const TArrayView<const MInstanceScene::FSphere> Changed = Instances.GetChangedCasters();
+        TArray<MInstanceScene::FSphere> Changed;
+        if (Last.Changes != Now.Changes)
+        {
+            const TArrayView<const MInstanceScene::FSphere> Casters = Instances.GetChangedCasters();
+            Changed.Append(Casters.GetData(), Casters.Num());
+        }
+        FVulkanWind::AddCasters(Pass, Instances, Shadows, Changed);
         Shadows.ChangedCount = Changed.Num();
         if (Changed.Num() > 0)
         {
@@ -272,6 +279,8 @@ void FVulkanShadows::RecordPages(FVulkanScenePass& Pass, const FVulkanShadowFram
     Update.Args = State.ShadowArgs->Address;
     Update.Changed = Shadows.ChangedCount > 0 ? Pass.GetSlot().ChangedCasters->Address : 0;
     Update.ChangedCount = static_cast<uint32>(Shadows.ChangedCount);
+    Update.FirstSwaying = static_cast<uint32>(Shadows.FirstSwaying);
+    Update.SwayingLevels = Shadows.SwayingLevels;
     Update.SectionCount = static_cast<uint32>(Pass.SectionCount);
     Update.Eye = Pass.Scene->View.Eye;
     Update.Turned = Shadows.bTurned ? 1u : 0u;
@@ -310,7 +319,7 @@ void FVulkanShadows::RecordPages(FVulkanScenePass& Pass, const FVulkanShadowFram
     Wait(EGpuUse::IndirectRead);
     FVulkanSceneDraws::Dispatch(Pass, EScenePipeline::ShadowOffer, Update, VkExtent2D(PageGroups, 1));
     Wait(EGpuUse::IndirectRead);
-    Pass.Pipelines->Bind(Commands, EScenePipeline::ShadowGive);
+    Pass.Bind(EScenePipeline::ShadowGive);
     Pass.Pipelines->PushConstants(Commands, Update);
     vkCmdDispatchIndirect(Commands, State.ShadowArgs->Buffer, offsetof(FShadowArgs, GiveGroups));
     Wait(EGpuUse::IndirectRead);
@@ -341,7 +350,7 @@ void FVulkanShadows::Cull(FVulkanScenePass& Pass, const FCullConstants& Cull)
     {
         return;
     }
-    Pass.Pipelines->Bind(Pass.Commands, EScenePipeline::ShadowCull);
+    Pass.Bind(EScenePipeline::ShadowCull);
     Pass.Pipelines->PushConstants(Pass.Commands, Cull);
     vkCmdDispatchIndirect(Pass.Commands, Pass.State->ShadowArgs->Buffer, offsetof(FShadowArgs, CullGroups));
 }
@@ -377,6 +386,7 @@ void FVulkanShadows::Record(FVulkanScenePass& Pass, const FVulkanShadowFrame& Sh
     Constants.Instances = State.ShadowInstances->Address;
     Constants.Materials = Pass.Meshes->GetMaterialBuffer().Address;
     Constants.Pages = Shadows.Pages;
+    Constants.Wind = Pass.Wind;
 
     // The casters' draws follow the camera's
     Pass.Pipelines->PushConstants(Commands, Constants);
@@ -391,7 +401,7 @@ void FVulkanShadows::Record(FVulkanScenePass& Pass, const FVulkanShadowFrame& Sh
     FVulkanPipelines::BeginRendering(
         Commands, VkRect2D(VkOffset2D(0, 0), Map.Extent), VK_NULL_HANDLE, Map.View, VK_ATTACHMENT_LOAD_OP_LOAD);
     FVulkanPipelines::SetFullViewport(Commands, Map.Extent);
-    Pass.Pipelines->Bind(Commands, EScenePipeline::ShadowCopy);
+    Pass.Bind(EScenePipeline::ShadowCopy);
     Pass.Pipelines->PushConstants(Commands, Constants);
     vkCmdDrawIndirect(Commands, State.ShadowArgs->Buffer, offsetof(FShadowArgs, CopyCorners), 1, sizeof(FShadowArgs));
     Pass.Frames->CountDraws(1);

@@ -120,7 +120,7 @@ void FVulkanSceneDraws::DrawBatches(FVulkanScenePass& Pass, int32 FirstCommand, 
         if (!Bound.IsSet() || Bound.GetValue() != RunPipeline)
         {
             // Push constants stay across pipelines of the same layout
-            Pass.Pipelines->Bind(Commands, RunPipeline);
+            Pass.Bind(RunPipeline);
             Bound = RunPipeline;
             if (RunPipeline == EScenePipeline::MaskedShadow)
             {
@@ -168,7 +168,7 @@ void FVulkanSceneDraws::DrawBatches(FVulkanScenePass& Pass, int32 FirstCommand, 
 
 void FVulkanSceneDraws::Draw(FVulkanScenePass& Pass, EScenePipeline Pipeline)
 {
-    Pass.Pipelines->Bind(Pass.Commands, Pipeline);
+    Pass.Bind(Pipeline);
     DrawBound(Pass, 3, 1);
 }
 

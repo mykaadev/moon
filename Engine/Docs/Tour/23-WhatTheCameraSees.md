@@ -64,7 +64,7 @@ Each group knows how far it strays from the full mesh. A cluster shows when its 
 
 ## Three questions for each cluster
 
-<!-- stop {"id": "sees-cluster", "file": "Engine/Source/Engine/Rendering/Shaders/ClusterCull.slang", "from": "// Whether it is in view and faces the viewer is the same in both passes", "to": 33, "mark": ["ClusterOutside", "FacesAway(", "IsOccluded(", "bSeenBefore"], "checked": "72350ecbeced"} -->
+<!-- stop {"id": "sees-cluster", "file": "Engine/Source/Engine/Rendering/Shaders/ClusterCull.slang", "from": "// Whether it is in view and faces the viewer is the same in both passes", "to": 33, "mark": ["ClusterOutside", "FacesAway(", "IsOccluded(", "bSeenBefore"], "checked": "1b7a0b5a4c9c"} -->
 
 A cluster is skipped when it is outside of the view, when all its triangles show their backs, or when something is in front of it. The first two need only the cluster and the camera. The third needs the depth of what is already drawn, and the next stop shows where that comes from. For a large mesh, a shader before this one asks about blocks of 64 clusters, and can drop a whole block with one question.
 

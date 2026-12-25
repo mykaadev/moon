@@ -1,0 +1,13 @@
+[Object]
+Id = "bd3c1754-1d64-583d-b856-c178b820f657"
+Name = "Tree 2"
+Format = 1
+Folder = "Trees"
+
+[Components.Transform]
+Local.Location = [620.0, 330.0, 0.0]
+Local.Rotation = [0.0, 0.0, 0.939693, 0.342020]
+Local.Scale = [1.35, 1.35, 1.35]
+
+[Components.StaticMesh]
+Mesh = "84cac305-0bd5-563c-a34a-ceee50087db3"

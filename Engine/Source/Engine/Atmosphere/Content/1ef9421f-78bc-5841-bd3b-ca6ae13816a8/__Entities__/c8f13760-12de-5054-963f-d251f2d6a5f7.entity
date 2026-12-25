@@ -1,0 +1,8 @@
+[Object]
+Id = "c8f13760-12de-5054-963f-d251f2d6a5f7"
+Name = "Wind"
+Format = 1
+
+[Components.Transform]
+
+[Components.Wind]

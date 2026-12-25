@@ -1,0 +1,172 @@
+// How the wind moves what its material lets sway: every pass that places a corner of a mesh asks here, so the mesh, its
+// shadow and its outline stay together. FWindField knows the same gusts and the same reach on the CPU
+module Wind;
+
+import Instance;
+
+// The wind at one moment
+public struct FWindState
+{
+    // The way it blows, along the ground
+    public float2 Direction;
+
+    // How far it blew since the start, which moves the gusts, and how far the world's origin moved, in centimeters
+    public float2 Drift;
+    public float2 Origin;
+
+    // Its speed in centimeters per second, and how much of it comes and goes, from 0 to 1
+    public float Speed;
+    public float Gusts;
+
+    // How large a gust is, in centimeters
+    public float GustSize;
+
+    // The seconds that swings go by, from 0 to 1000, after which each swing is where it began
+    public float Time;
+    public uint2 Unused;
+};
+
+// All that the passes of one view know of the wind
+public struct FWind
+{
+    // The wind now, and when the view was last drawn
+    public FWindState Now;
+    public FWindState Last;
+
+    // Every mesh's materials, by slot
+    public FMaterial* Materials;
+};
+
+// Whether the pipeline is made for a view with something that sways: without, it costs nothing. FVulkanPipelines sets it
+[[vk::constant_id(0)]]
+public const bool bWindBlows = false;
+
+// The speed that the bend of a material is given for, in centimeters per second
+static const float UsualSpeed = 500.0;
+
+// The most that anything bends, in radians: a storm lays grass flat, and does not push it into the ground
+static const float MostBend = 1.4;
+
+// What hangs swings out as far as something of this length bends, in centimeters
+static const float HangLength = 100.0;
+
+// How far from where it is held something flutters in full, in centimeters
+static const float FlutterFrom = 50.0;
+
+// How something is moved: how far, and the turn of its surface
+public struct FSwayed
+{
+    public float3 Offset;
+    public float3 Axis;
+    public float Angle;
+};
+
+// True when the wind moves Primitive, or some of it
+public bool Sways(FPrimitive Primitive)
+{
+    return bWindBlows && MaySway(Primitive);
+}
+
+// A number from 0 to 1 for each cell of the ground
+float GetCellNumber(int2 Cell)
+{
+    uint Hash = uint(Cell.x) * 374761393u + uint(Cell.y) * 668265263u;
+    Hash = (Hash ^ (Hash >> 13)) * 1274126177u;
+    return float(Hash ^ (Hash >> 16)) * (1.0 / 4294967296.0);
+}
+
+// Numbers from 0 to 1 that change smoothly over the ground
+float GetGroundNoise(float2 Place)
+{
+    const int2 Cell = int2(floor(Place));
+    const float2 In = Place - floor(Place);
+    const float2 Share = In * In * (3.0 - 2.0 * In);
+    return lerp(lerp(GetCellNumber(Cell), GetCellNumber(Cell + int2(1, 0)), Share.x),
+                lerp(GetCellNumber(Cell + int2(0, 1)), GetCellNumber(Cell + int2(1, 1)), Share.x), Share.y);
+}
+
+// The speed of Wind at Place on the ground, relative to the world's origin
+public float GetWindSpeed(FWindState Wind, float2 Place)
+{
+    const float2 At = (Place - Wind.Drift) / Wind.GustSize;
+    const float Noise = 0.7 * GetGroundNoise(At) + 0.3 * GetGroundNoise(At * 2.7);
+    return Wind.Speed * (1.0 + Wind.Gusts * clamp((Noise - 0.5) * 2.6, -1.0, 1.0));
+}
+
+// Way, a direction along or out of the surface, turned as Swayed turns it
+public float3 TurnSwayed(FSwayed Swayed, float3 Way)
+{
+    const float Cosine = cos(Swayed.Angle);
+    return Way * Cosine + cross(Swayed.Axis, Way) * sin(Swayed.Angle) + Swayed.Axis * (dot(Swayed.Axis, Way) * (1.0 - Cosine));
+}
+
+// How Wind moves the point of Primitive that is at Place, relative to Eye, when nothing blows
+public FSwayed GetSway(FPrimitive Primitive, FSway Sway, FWindState Wind, float3 Eye, float3 Place)
+{
+    FSwayed Swayed = {};
+    if (Sway.Bend == 0.0 && Sway.Flutter == 0.0)
+    {
+        return Swayed;
+    }
+
+    // From where it is held to the point: up for what stands, and any way for what hangs
+    const float3 Held = float3(Primitive.Rows[0].w, Primitive.Rows[1].w, Primitive.Rows[2].w) - Eye;
+    const float3 Away = Place - Held;
+    const float3 Up = float3(Primitive.Rows[0].z, Primitive.Rows[1].z, Primitive.Rows[2].z);
+    const bool bHangs = Sway.HeldAt != 0;
+    const float3 Way = bHangs ? Away : Up;
+    const float Length = length(Way);
+    if (Length < 1e-4)
+    {
+        return Swayed;
+    }
+    const float3 Along = Way / Length;
+    const float Distance = max(dot(Away, Along), 0.0);
+
+    // What stands side by side swings a little later each, as the wind reaches it later
+    const float2 Ground = Held.xy + Eye.xy;
+    const float Strength = GetWindSpeed(Wind, Ground) / UsualSpeed;
+    const float Later = dot(Ground - Wind.Origin, float2(0.011, 0.007));
+    const float Turn = 2.0 * 3.14159265 * Sway.Swings * Wind.Time;
+    const float Lean = Strength * (1.0 + 0.25 * sin(Turn + Later) + 0.1 * sin(3.0 * Turn + 2.3 * Later));
+    const float Aside = Strength * 0.2 * sin(2.0 * Turn + 1.7 * Later);
+    const float3 Push = float3(Wind.Direction * Lean + float2(-Wind.Direction.y, Wind.Direction.x) * Aside, 0.0);
+
+    // What stands bends along an arc, so it keeps its length. What hangs turns around its top as one piece
+    const float3 Across = bHangs ? Push : Push - Along * dot(Push, Along);
+    const float Force = length(Across);
+    const float Wanted = Sway.Bend * Force * (bHangs ? HangLength : Distance);
+    const float Angle = Wanted / (1.0 + Wanted / MostBend);
+    if (Angle > 1e-5 && bHangs)
+    {
+        Swayed.Axis = cross(float3(0.0, 0.0, -1.0), Across / Force);
+        Swayed.Angle = Angle;
+        Swayed.Offset = TurnSwayed(Swayed, Away) - Away;
+    }
+    else if (Angle > 1e-5)
+    {
+        const float3 Side = Across / Force;
+        const float Half = 0.5 * Angle;
+        const float Chord = sin(Half) / Half;
+        Swayed.Offset = Distance * (Side * (Chord * sin(Half)) - Along * (1.0 - sin(Angle) / Angle));
+        Swayed.Axis = cross(Along, Side);
+        Swayed.Angle = Angle;
+    }
+    if (Sway.Flutter > 0.0)
+    {
+        const float Near = dot(Away, float3(0.09, 0.07, 0.11)) + Later;
+        const float3 Shake = float3(sin(5.0 * Turn + Near), sin(7.0 * Turn + 1.3 * Near + 1.0), 0.6 * sin(6.0 * Turn + 0.8 * Near + 2.0));
+        Swayed.Offset += Shake * (0.58 * Sway.Flutter * Strength * saturate(Distance / FlutterFrom));
+    }
+    return Swayed;
+}
+
+// Where the point of Primitive's run with Material that is at Place without wind is now, both relative to Eye
+public float3 SwayPlace(FWind* Wind, FPrimitive Primitive, uint Material, float3 Eye, float3 Place)
+{
+    if (!Sways(Primitive))
+    {
+        return Place;
+    }
+    return Place + GetSway(Primitive, Wind.Materials[Material].Sway, Wind.Now, Eye, Place).Offset;
+}

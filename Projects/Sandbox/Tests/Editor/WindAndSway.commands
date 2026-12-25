@@ -1,0 +1,35 @@
+# The prefab Wind blows over a new scene, its values change by command, and a material sways once its Bend is more than 0
+scene.new
+prefab.place --prefab=Atmosphere/Prefabs/Wind
+script.wait --frames=6
+script.expect --entity=Wind --path=Wind.Speed --value=500.0
+property.set --entity=Wind --path=Wind.Speed --value=1200
+script.expect --entity=Wind --path=Wind.Speed --value=1200.0
+edit.undo
+script.wait --frames=4
+script.expect --entity=Wind --path=Wind.Speed --value=500.0
+# A material of its own on a mesh
+asset.duplicate --asset=Materials/Bricks --folder=Content/Trial
+asset.open Trial/Bricks
+script.wait --frames=10
+# The wind is the last group of the values
+script.mouse --panel=Asset.Trial/Bricks --at=1740,500 --wheel=-20
+script.wait --frames=10
+capture.screenshot --file=WindAndSway/Material.png --panel=Asset.Trial/Bricks
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/Bricks --at=1867,610 --do=double
+script.wait --frames=4
+script.key Ctrl A
+script.type 12
+script.key Return
+script.wait --frames=10
+script.expect --asset=Trial/Bricks --holds=Wind.Bend = 12
+play.start
+script.wait --seconds=1
+play.stop
+script.wait --frames=4
+edit.undo
+script.wait --frames=10
+script.expect --asset=Trial/Bricks --holds=Wind.Bend = 12 --missing
+folder.delete --folder=Content/Trial --force
+script.wait --frames=10

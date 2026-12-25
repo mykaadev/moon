@@ -6,6 +6,7 @@
 #include "Rendering/RenderingTypes.h"
 #include "Rendering/Vulkan/MVulkanDevice.h"
 #include "Rendering/Vulkan/MVulkanFrames.h"
+#include "Rendering/Vulkan/MVulkanScenePipelines.h"
 
 #include <volk.h>
 
@@ -35,6 +36,9 @@ struct FVulkanViewSlot final
 
     /** The views culling sees */
     TUniquePtr<FVulkanBuffer> CullViews;
+
+    /** The wind, as FWindConstants; made the first time one blows */
+    TUniquePtr<FVulkanBuffer> Wind;
 
     /** The shadow map's layout, and the casters that changed */
     TUniquePtr<FVulkanBuffer> ShadowPages;
@@ -201,6 +205,9 @@ struct FVulkanViewState final
     /** What the view was last drawn with, without the shift, and its eye; unset before its first frame */
     TOptional<FMatrix44> LastViewProjection;
     FVector LastEye;
+
+    /** The wind it was last drawn with; unset for none */
+    TOptional<FRenderWind> LastWind;
 
     /** The target it is drawn into: its serial, 0 for the frame */
     uint64 TargetSerial = 0;
@@ -383,11 +390,21 @@ struct FVulkanScenePass final
     /** The camera's second set of draws: after its first and that of the shadow pages */
     int32 SecondView = 0;
 
+    /** Where FWindConstants is, zero when nothing sways, and the wind when the view was last drawn */
+    VkDeviceAddress Wind = 0;
+    TOptional<FRenderWind> LastWind;
+
+    /** How strong the wind gets, as times the usual one; 0 when nothing sways */
+    float WindStrength = 0.0f;
+
     /** How many levels of shadow pages culling sees, 0 without shadows */
     int32 ShadowLevels = 0;
 
     /** How many section records the scene has, free ones too */
     int32 SectionCount = 0;
+
+    /** Binds the pipeline Pipeline, the one for a wind when something in the scene sways in it */
+    void Bind(EScenePipeline Pipeline) const { Pipelines->Bind(Commands, Pipeline, Wind != 0); }
 
     /** What the view writes in this frame in flight */
     [[nodiscard]] FVulkanViewSlot& GetSlot() const { return State->Slots[Slot]; }
@@ -427,8 +444,10 @@ struct FVulkanShadowFrame final
     /** How far casters may stray from their full mesh, in texels */
     float CasterTexels = 0.0f;
 
-    /** How many casters changed */
+    /** How many casters changed, from which of them on only the wind moves them, and a bit for each level that follows those */
     int32 ChangedCount = 0;
+    int32 FirstSwaying = 0;
+    uint32 SwayingLevels = 0;
 
     /** True when no page of last frame holds, when nothing of it does, and when the light turned */
     bool bForgetPages = false;

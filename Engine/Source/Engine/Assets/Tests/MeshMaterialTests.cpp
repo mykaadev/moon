@@ -18,8 +18,9 @@ TEST_CASE("A material keeps each image with its scale and strength, its cutoff, 
               "metallicRoughnessTexture": {{"index": 1}}}},
               "normalTexture": {{"index": 2, "scale": 0.5}}, "occlusionTexture": {{"index": 1, "strength": 0.25}},
               "emissiveTexture": {{"index": 3}},
-              "alphaMode": "MASK", "alphaCutoff": 0.3, "doubleSided": true, "extras": {{"Cells": [4, 2]}}}},
-            {{"name": "Glass", "alphaMode": "BLEND", "extras": {{"Cells": [0, 2]}}}},
+              "alphaMode": "MASK", "alphaCutoff": 0.3, "doubleSided": true, "extras": {{"Cells": [4, 2], "WindBend": 2.5 , "WindFlutter":1,
+              "WindHeldAt": "Top"}}}},
+            {{"name": "Glass", "alphaMode": "BLEND", "extras": {{"Cells": [0, 2], "WindBend": "much"}}}},
             {{"name": "Lacquer", "pbrMetallicRoughness": {{"baseColorTexture": {{"index": 4, "texCoord": 1,
               "extensions": {{"KHR_texture_transform": {{"scale": [2, 2]}}}}}}}},
               "extensions": {{"KHR_materials_clearcoat": {{"clearcoatFactor": 1}}}},
@@ -44,6 +45,10 @@ TEST_CASE("A material keeps each image with its scale and strength, its cutoff, 
     CHECK(Crate.bDoubleSided);
     CHECK(Crate.CellColumns == 4);
     CHECK(Crate.CellRows == 2);
+    CHECK(Crate.Wind.Bend == doctest::Approx(2.5f));
+    CHECK(Crate.Wind.Swings == FWindSway().Swings);
+    CHECK(Crate.Wind.Flutter == doctest::Approx(1.0f));
+    CHECK(Crate.Wind.HeldAt == EWindHold::Top);
 
     // A normal map means every corner gets a tangent
     CHECK(Mesh.Tangents.Num() == Mesh.Vertices.Num());
@@ -53,6 +58,7 @@ TEST_CASE("A material keeps each image with its scale and strength, its cutoff, 
     CHECK(Glass.AlphaCutoff == doctest::Approx(0.5f));
     CHECK(Glass.CellColumns == 1);
     CHECK(Glass.CellRows == 1);
+    CHECK_FALSE(Glass.Wind.Sways());
     CHECK(Mesh.Materials[2].BaseColorImage == 4);
 
     // Only the extras' own key counts, not the same text in a string or a nested object
@@ -65,10 +71,12 @@ TEST_CASE("A material keeps each image with its scale and strength, its cutoff, 
     { return Warning.Contains("'Glass' takes its alpha from an image"); }));
     CHECK(Warnings.ContainsByPredicate([](const FString& Warning)
     { return Warning.Contains("'Glass' has Cells"); }));
+    CHECK(Warnings.ContainsByPredicate([](const FString& Warning)
+    { return Warning.Contains("'Glass' has a WindBend"); }));
     CHECK(Warnings.Contains(FString("Material feature ignored: second texture coordinates.")));
     CHECK(Warnings.Contains(FString("Material feature ignored: texture transforms.")));
     CHECK(Warnings.Contains(FString("Material feature ignored: clearcoat.")));
-    CHECK(Warnings.Num() == 5);
+    CHECK(Warnings.Num() == 6);
 }
 
 TEST_CASE("Tangents come from the file, or are made along +U when a material has a normal map")

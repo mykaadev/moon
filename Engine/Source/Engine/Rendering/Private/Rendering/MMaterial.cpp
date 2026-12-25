@@ -4,8 +4,8 @@
 #include "Rendering/Vulkan/MVulkanAssetStore.h"
 
 MMaterial::MMaterial(MVulkanAssetStore& InStore, const FMeshRange& InRange, TArray<TSharedPtr<MTexture>> InTextures,
-    EMaterialKind InKind)
-    : Store(&InStore), Range(MakeUnique<FMeshRange>(InRange)), Kind(InKind), Textures(MoveTemp(InTextures))
+    EMaterialKind InKind, const FWindSway& InWind)
+    : Store(&InStore), Range(MakeUnique<FMeshRange>(InRange)), Kind(InKind), Wind(InWind), Textures(MoveTemp(InTextures))
 {
 }
 

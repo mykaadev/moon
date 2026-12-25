@@ -65,6 +65,9 @@ private: // Types
         /** What its material is made of */
         EMaterialKind Kind = EMaterialKind::Solid;
 
+        /** How the wind moves it */
+        FWindSway Wind;
+
         /** True when its material shows both sides of each triangle */
         bool bTwoSided = true;
 

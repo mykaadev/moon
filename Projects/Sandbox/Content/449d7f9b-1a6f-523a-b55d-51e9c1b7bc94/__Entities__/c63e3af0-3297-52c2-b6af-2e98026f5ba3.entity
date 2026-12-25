@@ -1,0 +1,13 @@
+[Object]
+Id = "c63e3af0-3297-52c2-b6af-2e98026f5ba3"
+Name = "Post"
+Format = 1
+Folder = "Sign"
+
+[Components.Transform]
+Local.Location = [-150.0, 215.0, 0.0]
+Local.Scale = [0.12, 0.12, 2.3]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#6B4A2CFF"

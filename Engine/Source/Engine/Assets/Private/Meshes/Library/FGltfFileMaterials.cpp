@@ -74,6 +74,12 @@ FMeshMaterial FGltfReader::ReadMaterial(FGltfImport& Import, const cgltf_materia
         Import.Mesh.Warnings.AddUnique(FString::Format(
             "The material '{}' has Cells that are not two whole numbers from 1 to 256, so they are ignored.", Name));
     }
+    if (Source.extras.data != nullptr && !ReadWind(Source.extras.data, Material.Wind))
+    {
+        Import.Mesh.Warnings.AddUnique(FString::Format("The material '{}' has a WindBend, WindSwings or WindFlutter that is not a "
+                                                       "number from 0 on, or a WindHeldAt that is not Ground or Top, so the "
+                                                       "wind does not move it.", Name));
+    }
     WarnIgnoredFeatures(Import, Source);
     return Material;
 }
@@ -180,6 +186,60 @@ bool FGltfReader::ReadCells(FStringView Extras, FMeshMaterial& Material)
     Material.CellColumns = Counts[0];
     Material.CellRows = Counts[1];
     return true;
+}
+
+bool FGltfReader::ReadWind(FStringView Extras, FWindSway& Wind)
+{
+    // A key, and the value that it sets
+    struct FNumber final
+    {
+        /** Its name */
+        FStringView Key;
+
+        /** What it sets */
+        float* Value = nullptr;
+    };
+    FWindSway Read;
+    const FNumber Numbers[] = {{"WindBend", &Read.Bend}, {"WindSwings", &Read.Swings}, {"WindFlutter", &Read.Flutter}};
+    for (const FNumber& Number : Numbers)
+    {
+        if (const FStringView Text = GetTopText(Extras, Number.Key); !Text.IsEmpty())
+        {
+            *Number.Value = Text.ToFloat().Get(-1.0f);
+            if (!(*Number.Value >= 0.0f))
+            {
+                return false;
+            }
+        }
+    }
+    if (const FStringView Text = GetTopText(Extras, "WindHeldAt"); !Text.IsEmpty())
+    {
+        if (Text != "Ground" && Text != "Top")
+        {
+            return false;
+        }
+        Read.HeldAt = Text == "Top" ? EWindHold::Top : EWindHold::Ground;
+    }
+    Wind = Read;
+    return true;
+}
+
+FStringView FGltfReader::GetTopText(FStringView Json, FStringView Key)
+{
+    const int32 Start = FindTopKey(Json, Key);
+    if (Start < 0)
+    {
+        return {};
+    }
+    const FStringView Rest = Json.RightChop(Start).TrimStart();
+    const bool bQuoted = !Rest.IsEmpty() && Rest[0] == '"';
+    const int32 First = bQuoted ? 1 : 0;
+    int32 End = First;
+    while (End < Rest.Len() && (bQuoted ? Rest[End] != '"' : Rest[End] != ',' && Rest[End] != '}'))
+    {
+        ++End;
+    }
+    return Rest.Mid(First, End - First).TrimStartAndEnd();
 }
 
 int32 FGltfReader::FindTopKey(FStringView Json, FStringView Key)

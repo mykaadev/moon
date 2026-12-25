@@ -1,0 +1,76 @@
+# Wind
+
+Grass, trees and hanging signs look dead when nothing moves them. A **Wind** in the scene gives them life: it bends every mesh whose material lets it, in gusts that pass over the level.
+
+![A meadow with trees and a wooden sign on chains. The grass and the trees lean away from the wind](Images/Wind-Meadow.png)
+
+The picture shows the scene `Atmosphere/Wind` of the project Sandbox. Open it and press **Play** to see it move.
+
+## Add a wind
+
+1. In the **Content Browser**, open `Atmosphere/Prefabs`.
+2. Drag **Wind** into the viewport. It works for the whole level, wherever you put it.
+3. Rotate the entity. The wind blows along its forward arrow.
+
+![The Wind entity in the Details panel, with Speed, Gusts and Gust Size](Images/Wind-Details.png)
+
+| Value | What it does |
+| --- | --- |
+| **Speed** | How fast it blows. 200 moves leaves, 500 is a breeze, 1500 is strong and 3000 is a storm |
+| **Gusts** | How much the speed comes and goes. 0 blows evenly |
+| **Gust Size** | How large one gust is. Smaller gusts show as narrow waves in grass |
+
+Nothing moves yet, because no material lets the wind move it. In the editor, meshes lean but do not swing. They swing while the game runs.
+
+## Let a material sway
+
+1. Double-click a material in the **Content Browser**.
+2. Under **Wind**, the last group, set **Bend**.
+
+![The material Grass in its tab, with its values under Wind](Images/Wind-Material.png)
+
+| Value | What it does |
+| --- | --- |
+| **Bend** | How many degrees each meter of it bends in a breeze of 500 cm/s. For what hangs, how many degrees it swings out. 0 stands still |
+| **Held At** | **Ground** for what stands on its origin and bends. **Top** for what hangs from its origin and swings as one piece |
+| **Swings** | How often it swings in a second |
+| **Flutter** | How far its parts shake on top of that, each in its own way |
+
+Good values to start with:
+
+| | Bend | Held At | Swings | Flutter |
+| --- | --- | --- | --- | --- |
+| Tall grass | 45 | Ground | 0.9 | 1.5 |
+| A bush | 10 | Ground | 0.7 | 1 |
+| A tree | 2 | Ground | 0.35 | 1.5 |
+| A sign on chains | 15 | Top | 0.6 | 0 |
+
+The origin of the mesh is what stays in place. So put the origin of grass at its roots, and that of a sign where its chains are fixed.
+
+![The same meadow in a storm. The grass lies almost flat](Images/Wind-Storm.png)
+
+## Models with several materials
+
+A tree has bark and leaves. Set the wind for each in your 3D editor, as custom properties of the material:
+
+| Custom property | Value |
+| --- | --- |
+| `WindBend` | A number |
+| `WindSwings` | A number |
+| `WindFlutter` | A number |
+| `WindHeldAt` | `Ground` or `Top` |
+
+Give the bark and the leaves the same `WindBend` and `WindSwings`, so that they stay together. Give only the leaves a `WindFlutter`.
+
+## When something is wrong
+
+| You see | Do this |
+| --- | --- |
+| Nothing moves | Press **Play**. Look for an active Wind in the scene, and for a **Bend** above 0 in the material |
+| A mesh moves away from the ground | Its origin is not at its roots. Move the origin in your 3D editor |
+| Leaves come off their branches | Give both materials the same **Bend** and **Swings** |
+| A message about several Winds | Only the first one blows. Remove the others |
+
+## More
+
+[Wind for programmers](../Technical/Wind.md) shows how code reads the wind, and what it costs.

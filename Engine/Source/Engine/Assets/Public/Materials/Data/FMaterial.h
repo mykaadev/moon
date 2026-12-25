@@ -80,6 +80,10 @@ struct MSTRUCT(DisplayName("Material")) FMaterial final
         Tooltip("How wide a square of the grid is. 0 for no grid. Near the eye each square shows ten smaller ones"))
     float Square = 0.0f;
 
+    /** How the wind of the scene moves it */
+    MPROPERTY(EditAnywhere, Category("Wind"))
+    FWindSway Wind;
+
     /** True when both look the same and are based on the same material */
     [[nodiscard]] bool operator==(const FMaterial& Other) const = default;
 };

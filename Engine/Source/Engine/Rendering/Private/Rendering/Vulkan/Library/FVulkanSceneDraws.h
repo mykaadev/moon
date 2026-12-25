@@ -26,7 +26,7 @@ public: // Functions
     static void Draw(FVulkanScenePass& Pass, EScenePipeline Pipeline, const ConstantsType& Constants,
         uint32 Corners = 3, uint32 Instances = 1)
     {
-        Pass.Pipelines->Bind(Pass.Commands, Pipeline);
+        Pass.Bind(Pipeline);
         Pass.Pipelines->PushConstants(Pass.Commands, Constants);
         DrawBound(Pass, Corners, Instances);
     }
@@ -56,7 +56,7 @@ public: // Functions
     static void Dispatch(FVulkanScenePass& Pass, EScenePipeline Pipeline, const ConstantsType& Constants,
         VkExtent2D Groups = VkExtent2D(1, 1))
     {
-        Pass.Pipelines->Bind(Pass.Commands, Pipeline);
+        Pass.Bind(Pipeline);
         Pass.Pipelines->PushConstants(Pass.Commands, Constants);
         vkCmdDispatch(Pass.Commands, Groups.width, Groups.height, 1);
     }

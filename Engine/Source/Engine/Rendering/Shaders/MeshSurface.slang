@@ -10,6 +10,7 @@ import Instance;
 import LightGrid;
 import Lighting;
 import ShadowPages;
+import Wind;
 
 // Where one batch's triangles are in GPU memory
 public struct FMeshSource
@@ -97,6 +98,9 @@ public struct FSurfacePoint
 
     // For a mesh that follows a pose: where the point was in the frame before, in the mesh's own space
     public float3 LastPlace;
+
+    // Where the point would be without wind, relative to the eye
+    public float3 RestPosition;
 };
 
 // How a point of a surface changes from one pixel to the next, to the right and down
@@ -502,11 +506,12 @@ public float4 Lit(FSurface Surface)
     return float4(ShadeSurface(Surface, Draw.Scene) * Draw.Exposure.Exposure, 1.0);
 }
 
-// What the smoothing of edges needs to know of how Input's pixel moved: only a mesh sent this frame moved by itself
+// What the smoothing of edges needs to know of how Input's pixel moved: only a mesh sent this frame, or one in the
+// wind, moved by itself
 public float2 GetOwnVelocity(FSurfacePoint Input)
 {
-    const bool bSent = Draw.Primitives[Draw.Sections[Input.Section].Primitive].UploadFrame == Draw.Frame;
-    return bSent ? GetVelocity(Input) : float2(OnlyViewMoved);
+    const FPrimitive Primitive = Draw.Primitives[Draw.Sections[Input.Section].Primitive];
+    return Primitive.UploadFrame == Draw.Frame || Sways(Primitive) ? GetVelocity(Input) : float2(OnlyViewMoved);
 }
 
 // How far what Input's pixel shows moved on the picture since last frame, in pixels
@@ -515,7 +520,8 @@ float2 GetVelocity(FSurfacePoint Input)
     const uint Index = Draw.Sections[Input.Section].Primitive;
     const FPrimitive Primitive = Draw.Primitives[Index];
     FSceneConstants* Scene = Draw.Scene;
-    float3 Before = Input.WorldPosition + Scene.EyeMoved;
+    FPrimitive Placed = Primitive;
+    float3 Before = Input.RestPosition;
     if (Primitive.UploadFrame == Draw.Frame)
     {
         // A record that another mesh had before says nothing of this one
@@ -523,11 +529,17 @@ float2 GetVelocity(FSurfacePoint Input)
         if (Last.Id == Primitive.Id)
         {
             const bool bPosed = Draw.Sources[Draw.Sections[Input.Section].Batch].LastPositions != nullptr;
-            Before = (bPosed ? PlacePoint(Last, Draw.Eye, Input.LastPlace)
-                             : MovePoint(Primitive, Last, Draw.Eye, Input.WorldPosition)) + Scene.EyeMoved;
+            Before = bPosed ? PlacePoint(Last, Draw.Eye, Input.LastPlace)
+                            : MovePoint(Primitive, Last, Draw.Eye, Input.RestPosition);
+            Placed = Last;
         }
     }
-    const float4 Clip = Transform(Scene.LastViewProjection, float4(Before, 1.0));
+    if (Sways(Primitive))
+    {
+        const FSway Sway = Scene.Wind.Materials[Draw.Sections[Input.Section].Material].Sway;
+        Before += GetSway(Placed, Sway, Scene.Wind.Last, Draw.Eye, Before).Offset;
+    }
+    const float4 Clip = Transform(Scene.LastViewProjection, float4(Before + Scene.EyeMoved, 1.0));
     if (Clip.w <= 0.0)
     {
         return float2(NeverSeen);

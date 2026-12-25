@@ -5,6 +5,7 @@ import Common;
 import Instance;
 import Lighting;
 import MeshSurface;
+import Wind;
 
 // Set in the second number of a pixel that occlusion culling's second pass drew
 static const uint SecondPassBit = 1u << 31;
@@ -21,9 +22,11 @@ struct FVisibleVertex
 FVisibleVertex VertexMain([[vk::location(0)]] float3 Position : POSITION, uint Slot : SV_VulkanInstanceID)
 {
     FVisibleVertex Output;
-    const FPrimitive Primitive = Draw.Primitives[Draw.Sections[Draw.Visible[Slot]].Primitive];
-    Output.Position =
-        Transform(Draw.Scene.ViewProjection, float4(PlacePoint(Primitive, Draw.Eye, Position), 1.0));
+    const FSection Section = Draw.Sections[Draw.Visible[Slot]];
+    const FPrimitive Primitive = Draw.Primitives[Section.Primitive];
+    const float3 Place = SwayPlace(Draw.Scene.Wind, Primitive, Section.Material, Draw.Eye,
+                                   PlacePoint(Primitive, Draw.Eye, Position));
+    Output.Position = Transform(Draw.Scene.ViewProjection, float4(Place, 1.0));
     Output.Slot = Slot;
     return Output;
 }
@@ -123,6 +126,7 @@ FShownPixel FindSurface(float2 Pixel, uint2 Packed)
     // The corners of its triangle, on the picture seen from the pixel, so that a small one far away stays exact
     const uint First = GetFirstCorner(Shown.Source.Slot, Section, Shown.Source.Triangle);
     uint Corners[3];
+    float3 Rests[3];
     float3 Places[3];
     float3 X;
     float3 Y;
@@ -132,7 +136,8 @@ FShownPixel FindSurface(float2 Pixel, uint2 Packed)
     for (uint Index = 0; Index < 3; ++Index)
     {
         Corners[Index] = Source.Indices[First + Index];
-        Places[Index] = PlacePoint(Primitive, Draw.Eye, ReadThree(Source.Positions, Corners[Index] * 3));
+        Rests[Index] = PlacePoint(Primitive, Draw.Eye, ReadThree(Source.Positions, Corners[Index] * 3));
+        Places[Index] = SwayPlace(Draw.Scene.Wind, Primitive, Section.Material, Draw.Eye, Rests[Index]);
         const float4 Clip = Transform(Draw.Scene.ViewProjection, float4(Places[Index], 1.0));
         X[Index] = Clip.x - Middle.x * Clip.w;
         Y[Index] = Clip.y - Middle.y * Clip.w;
@@ -162,6 +167,7 @@ FShownPixel FindSurface(float2 Pixel, uint2 Packed)
         const float2 Coordinate = ReadTwo(Source.Attributes, Place + 7);
         const float Share = Shares[Corner];
         Point.WorldPosition += Places[Corner] * Share;
+        Point.RestPosition += Rests[Corner] * Share;
         Point.Normal += ReadThree(Source.Attributes, Place) * Share;
         Point.Tangent += float4(ReadThree(Source.Attributes, Place + 3), Source.Attributes[Place + 6]) * Share;
         Point.TextureCoordinate += Coordinate * Share;
@@ -176,6 +182,14 @@ FShownPixel FindSurface(float2 Pixel, uint2 Packed)
     }
     Point.Normal = PlaceNormal(Primitive, Point.Normal);
     Point.Tangent.xyz = PlaceVector(Primitive, Point.Tangent.xyz);
+    if (Sways(Primitive))
+    {
+        FWind* Wind = Draw.Scene.Wind;
+        const FSwayed Swayed =
+            GetSway(Primitive, Wind.Materials[Section.Material].Sway, Wind.Now, Draw.Eye, Point.RestPosition);
+        Point.Normal = TurnSwayed(Swayed, Point.Normal);
+        Point.Tangent.xyz = TurnSwayed(Swayed, Point.Tangent.xyz);
+    }
     Shown.Point = Point;
     Shown.Change = Change;
     return Shown;

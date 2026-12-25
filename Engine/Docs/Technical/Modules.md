@@ -357,7 +357,7 @@ The subsystem finds the audio, the asset loader, the jobs and the other systems 
 | `MeshPartition` | Cuts any mesh into clusters, and keeps large surfaces as pieces that build and simplify on their own | `Assets` |
 | `Terrain` | Ground that you sculpt with brushes or shape from code | `World`, `Physics3D`, `MeshPartition`, `ProceduralContent` |
 | `Water` | Lakes, rivers, oceans and waterfalls | `World`, `MeshPartition` |
-| `Atmosphere` | The sky and the light it gives, and fog | `World`, `Rendering` |
+| `Atmosphere` | The sky and the light it gives, fog and wind | `World`, `Rendering` |
 | `Gameplay` | Ready-made parts for 3D games, such as the character | `World`, `Input`, `Physics3D` |
 | `ProceduralContent` | Noise, grids, scatter, tubes, placement and assembly for content that code makes from a seed | `World`, `Assets` |
 | `Blockout` | Simple shapes to build a first level with, and meshes that you draw in Blockout mode | `World`, `MeshPartition`, `Physics3D` |

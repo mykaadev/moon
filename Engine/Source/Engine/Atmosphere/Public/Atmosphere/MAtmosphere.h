@@ -2,9 +2,10 @@
 
 #include "CoreMinimal.h"
 #include "World/MEntity.h"
+#include "Rendering/RenderingTypes.h"
 #include "World/MSubsystem.h"
 
-// Gives each world view its sky, night, clouds and fog, and logs once what stops them
+// Gives each world view its sky, night, clouds, fog and wind, and logs once what stops them
 class MAtmosphere final : public MSubsystem
 {
 public: // Functions
@@ -14,11 +15,14 @@ public: // Functions
     /** Puts World's sky, sun and fog into View; leaves View alone without them */
     void AddToView(class MWorld& World, struct FSceneView& View) override;
 
-    /** Moves the clouds of World with their wind */
+    /** Moves the clouds of World, and the gusts of its wind */
     void OnUpdate(class MWorld& World, float DeltaTime) override;
 
-    /** Keeps the clouds of World in their places over the level */
+    /** Keeps the clouds and the gusts of World in their places over the level */
     void OnOriginShifted(class MWorld& World, const FVector& Offset) override;
+
+    /** The wind that blows in World now; unset for none */
+    [[nodiscard]] TOptional<FRenderWind> FindWind(class MWorld& World) const;
 
 private: // Types
     /** The sky that shows, and what else the scene has */
@@ -48,6 +52,12 @@ private: // Functions
     /** Puts World's fog into View */
     void AddFog(class MWorld& World, struct FSceneView& View);
 
+    /** Puts World's wind into View */
+    void AddWind(class MWorld& World, struct FSceneView& View);
+
+    /** The first active wind of World, and how many there are */
+    [[nodiscard]] static MEntity FindWindEntity(class MWorld& World, int32& OutCount);
+
     /** Logs Now when it is not what Last holds, which then holds it; empty for no problem */
     static void LogProblem(FStringView Now, FStringView& Last);
 
@@ -67,9 +77,15 @@ private: // Variables
     /** How far the wind has moved the clouds, in centimeters */
     FVector2 CloudDrift;
 
-    /** The last logged problem of the sky, night, clouds and fog, so each logs once */
+    /** How far the wind has moved its gusts, how far the world's origin moved, in centimeters, and the time of its swings */
+    FVector2 WindDrift;
+    FVector2 WindOrigin;
+    float WindTime = 0.0f;
+
+    /** The last logged problem of the sky, night, clouds, fog and wind, so each logs once */
     FStringView SkyProblem;
     FStringView NightProblem;
     FStringView CloudProblem;
     FStringView FogProblem;
+    FStringView WindProblem;
 };

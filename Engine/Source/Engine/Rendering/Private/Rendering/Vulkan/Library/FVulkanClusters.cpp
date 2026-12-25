@@ -305,6 +305,7 @@ FClusterCullConstants FVulkanClusters::GetConstants(const FCullConstants& Cull)
     Constants.Pass = Cull.Pass;
     Constants.BatchCount = Cull.BatchCount;
     Constants.Shadows = Cull.Shadows;
+    Constants.WindStrength = Cull.WindStrength;
     return Constants;
 }
 
@@ -335,7 +336,7 @@ void FVulkanClusters::RecordBlocks(FVulkanScenePass& Pass, const FCullConstants&
         Accesses[Count++] = FGpuAccess(*State.Pyramid, EGpuUse::ShaderRead);
     }
     FVulkanBarriers::Use(Pass.Commands, Pass.Frame, TArrayView<const FGpuAccess>(Accesses, Count));
-    Pass.Pipelines->Bind(Pass.Commands, EScenePipeline::BlockCull);
+    Pass.Bind(EScenePipeline::BlockCull);
     Pass.Pipelines->PushConstants(Pass.Commands, GetConstants(Cull));
     vkCmdDispatchIndirect(Pass.Commands, State.BlockDispatch->Buffer, 0);
 }
@@ -387,12 +388,12 @@ void FVulkanClusters::Record(FVulkanScenePass& Pass, const FCullConstants& Cull)
     FVulkanBarriers::Use(Pass.Commands, Pass.Frame, TArrayView<const FGpuAccess>(Accesses, Count));
 
     const FClusterCullConstants Constants = GetConstants(Cull);
-    Pass.Pipelines->Bind(Pass.Commands, EScenePipeline::ClusterCull);
+    Pass.Bind(EScenePipeline::ClusterCull);
     Pass.Pipelines->PushConstants(Pass.Commands, Constants);
     vkCmdDispatchIndirect(Pass.Commands, State.ClusterDispatch->Buffer, 0);
 
     // Both add to the same bins at different places, so neither waits for the other
-    Pass.Pipelines->Bind(Pass.Commands, EScenePipeline::SingleCull);
+    Pass.Bind(EScenePipeline::SingleCull);
     Pass.Pipelines->PushConstants(Pass.Commands, Constants);
     vkCmdDispatchIndirect(Pass.Commands, State.SingleDispatch->Buffer, 0);
 }

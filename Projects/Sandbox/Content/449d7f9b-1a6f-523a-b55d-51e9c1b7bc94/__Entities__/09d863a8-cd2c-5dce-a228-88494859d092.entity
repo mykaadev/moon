@@ -1,0 +1,8 @@
+[Object]
+Id = "09d863a8-cd2c-5dce-a228-88494859d092"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Notes = "Wind over a meadow. The grass and the sign sway through their materials, and the trees through the values in their model. Turn the Wind entity to turn the wind, and change its Speed for a breeze or a storm."

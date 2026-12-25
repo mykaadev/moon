@@ -123,6 +123,10 @@ One mesh can show different images, such as numbers on doors:
    Its value is the number of columns and rows, such as `[4, 2]`.
 3. Set `Cell` on each Static Mesh component. Cell 0 is at the top left, and the numbers go across first.
 
+### Let a model sway in the wind
+
+Set how the wind moves each of its materials with the custom properties `WindBend`, `WindSwings`, `WindFlutter` and `WindHeldAt`. See [Wind](../Toolkit/Wind.md#models-with-several-materials).
+
 ### Use as many triangles as you like
 
 A far mesh does not need all its triangles. [Selene](Selene.md) draws every mesh of the engine, and uses fewer triangles for the parts that are far away. You do nothing for it: make the model as detailed as it should look from close by.
@@ -287,6 +291,7 @@ For ground that covers kilometers, see [Terrain](Terrain.md).
 | `Kind` | `Solid` | `Solid`, `Glass` or `Water`. See [Glass and water](#glass-and-water) |
 | `Opacity` | 0.1 | Glass only: how much it hides of what lies behind it, from 0 to 1 |
 | `Water` | | Water only: the clearness, the waves, the flow and the foam. See [how water looks](Water.md#change-how-it-looks) |
+| `Wind` | | How the wind moves it: `Bend`, `HeldAt`, `Swings` and `Flutter`. See [Wind](Wind.md#material) |
 | `ColorMap` | none | The image that the color multiplies |
 | `NormalMap` | none | The image with the bumps of the surface |
 | `NormalStrength` | 1 | How strong the bumps are. 0 is flat |

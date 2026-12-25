@@ -255,6 +255,33 @@ struct FRenderFog final
     bool bLightShafts = true;
 };
 
+// The wind over a scene. FWindField tells what it does at a place
+struct FRenderWind final
+{
+    /** The way it blows, along the ground, of length 1 */
+    FVector2 Direction = FVector2(1.0f, 0.0f);
+
+    /** How far it blew since the start, which moves its gusts, and how far the world's origin moved, in centimeters */
+    FVector2 Drift;
+    FVector2 Origin;
+
+    /** Its speed, in centimeters per second */
+    float Speed = 0.0f;
+
+    /** How much of the speed comes and goes, from 0 to 1, and how large one gust is, in centimeters */
+    float Gusts = 0.0f;
+    float GustSize = 2000.0f;
+
+    /** The time that swings go by, in seconds, from 0 to TimeAround */
+    float Time = 0.0f;
+
+    /** After this many seconds the time starts again at 0, with every swing where it began */
+    static constexpr float TimeAround = 1000.0f;
+
+    /** True when both are the same wind at the same moment */
+    [[nodiscard]] bool operator==(const FRenderWind& Other) const = default;
+};
+
 // What one module's post process reads this frame, after FPostProcessInput: a struct of its own, as bytes
 struct FPostProcessParameters final
 {
@@ -328,6 +355,9 @@ struct FSceneView final
 
     /** The fog the scene lies in; unset for none */
     TOptional<FRenderFog> Fog;
+
+    /** The wind that moves what its material lets sway; unset for none */
+    TOptional<FRenderWind> Wind;
 
     /** How the eye exposes the scene's light and turns it into display colors */
     FExposureSettings Exposure;
