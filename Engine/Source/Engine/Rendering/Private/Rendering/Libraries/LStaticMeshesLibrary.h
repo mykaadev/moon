@@ -23,6 +23,9 @@ public: // Functions
         TArrayView<const uint32> ImageTextures, const FFindAssetTexture& FindAssetTexture,
         TArray<TSharedPtr<class ATextureAsset>>& OutTextures);
 
+    /** How the wind moves a surface as Sway says, as the shaders read it */
+    [[nodiscard]] static struct FGpuSway MakeSway(const struct FWindSway& Sway);
+
 private:
     /** Adds a section per drawn section of Data to Mesh; returns their materials */
     static TArray<struct FGpuMaterial> AddSections(const struct FMeshData& Data,
@@ -33,6 +36,6 @@ private:
         const FFindAssetTexture& FindAssetTexture, class AStaticMeshAsset& Mesh, TArray<struct FGpuMaterial>& Materials);
 
     /** The place among all textures of the image asset Id, kept in OutTextures; 0 for none */
-    [[nodiscard]] static uint32 GetAssetTexture(FAssetId Id, bool bSrgb, const FFindAssetTexture& FindAssetTexture,
+    [[nodiscard]] static uint32 GetAssetTexture(FAssetId Id, EMaterialImage Read, const FFindAssetTexture& FindAssetTexture,
         TArray<TSharedPtr<class ATextureAsset>>& OutTextures);
 };

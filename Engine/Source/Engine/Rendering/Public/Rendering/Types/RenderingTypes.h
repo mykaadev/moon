@@ -605,5 +605,13 @@ struct FResidentTexture final
     int64 Bytes = 0;
 };
 
+// What a material reads from an image
+enum class EMaterialImage : uint8
+{
+    Color,   // Colors
+    CutOut,  // Colors, whose alpha says where the surface has holes: its smaller sizes have as few of them
+    Numbers, // Numbers, such as a roughness or a normal
+};
+
 // Finds the texture of the image asset Id; null when it has none
-using FFindAssetTexture = TFunction<TSharedPtr<class ATextureAsset>(FAssetId Id, bool bSrgb)>;
+using FFindAssetTexture = TFunction<TSharedPtr<class ATextureAsset>(FAssetId Id, EMaterialImage Read)>;

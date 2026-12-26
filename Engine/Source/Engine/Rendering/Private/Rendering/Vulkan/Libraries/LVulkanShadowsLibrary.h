@@ -54,6 +54,8 @@ private: // Types
         /** What each frame starts empty */
         uint64 Rows = 0;
         uint64 ChangedRows = 0;
+        uint64 SwayingRows = 0;
+        uint64 WaitingRows = 0;
         uint64 Counts = 0;
         uint64 Blocks = 0;
 

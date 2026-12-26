@@ -36,6 +36,17 @@ struct MSTRUCT(DisplayName("Material")) FMaterial final
         Tooltip("How much it hides of what lies behind it"))
     float Opacity = 0.1f;
 
+    /** Which sides of its triangles show */
+    MPROPERTY(EditAnywhere, Category("Surface"),
+        Tooltip("Mesh shows the sides that the mesh's own material does. Front is for what is closed. Both is for cloth and paper. "
+                "Alike shows both and lights the back like the front, for leaves and grass"))
+    EMaterialSides Sides = EMaterialSides::Mesh;
+
+    /** True when the surface has holes where the alpha of the Color Map is below half */
+    MPROPERTY(EditAnywhere, Category("Surface"), EditCondition("Kind == Solid"), DisplayName("Cut Out"),
+        Tooltip("Holes where the alpha of the Color Map is below half, for leaves and fences"))
+    bool bCutOut = false;
+
     /** What it looks like as water */
     MPROPERTY(EditAnywhere, Category("Water"), EditCondition("Kind == Water"))
     FWaterLook Water;

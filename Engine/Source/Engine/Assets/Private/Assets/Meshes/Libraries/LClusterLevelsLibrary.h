@@ -5,8 +5,9 @@
 #include "Core/CoreMinimal.h"
 
 // Makes simpler and simpler copies of a mesh's clusters. Clusters side by side become a group, whose triangles are
-// halved while its border stays, and are cut into clusters again, until one is left. As groups keep their borders,
-// any mix of levels fits without a gap, as long as the clusters of a group change together
+// halved while its border stays, and are cut into clusters again, until little is left. As groups keep their borders,
+// any mix of levels fits without a gap, as long as the clusters of a group change together. Leaves and other loose
+// pieces have no border: half of them go, and those that stay grow to the same area
 class LClusterLevelsLibrary final
 {
 public: // Functions
@@ -18,6 +19,41 @@ public: // Functions
         bool bKeepBorder);
 
 private: // Types
+    // A corner of a loose piece that grew
+    struct FGrown final
+    {
+        /** The corner of the mesh that it is a copy of, but for its place */
+        uint32 Source = 0;
+
+        /** The first of the grown corners that lies at the same place */
+        uint32 Place = 0;
+
+        /** Where it is, in centimeters */
+        FVector Position;
+    };
+
+    // Triangles that no others touch, such as a leaf
+    struct FPiece final
+    {
+        /** Its triangles, by number */
+        TArray<int32> Triangles;
+
+        /** Its middle, its longest way as a direction, and how long and how wide it is, in centimeters */
+        FVector Center;
+        FVector Along;
+        float Length = 0.0f;
+        float Width = 0.0f;
+
+        /** The way its triangles face, each as much as it is large: short when it has both sides of a blade */
+        FVector Facing;
+
+        /** How large its triangles are together, in square centimeters */
+        float Area = 0.0f;
+
+        /** True when one of its corners must stay where it is */
+        bool bLocked = false;
+    };
+
     // The clusters that are made simpler together, and what came of it
     struct FWork final
     {
@@ -26,6 +62,9 @@ private: // Types
 
         /** The corners of the simpler triangles, those of each cluster in a row; none when too little was saved */
         TArray<uint32> Corners;
+
+        /** The corners that Corners names when loose pieces grew; none when it names those of the mesh */
+        TArray<FGrown> Grown;
 
         /** How many triangles each of the simpler clusters has */
         TArray<int32> Counts;
@@ -53,8 +92,23 @@ private: // Types
 private: // Functions
     /** Adds the simpler copies of the clusters Pending, all of one section, level by level */
     static void AddSection(FMeshData& Data, FMeshClusterSet& Set, TArray<FMeshClusterGroup>& Groups,
-        TArray<int32> Pending, TArrayView<const uint32> Places, TArrayView<const uint8> Fixed, class MJobSystem* Jobs,
-        bool bKeepBorder);
+        TArray<int32> Pending, TArray<uint32>& Places, TArray<uint8>& Fixed, class MJobSystem* Jobs, bool bKeepBorder);
+
+    /** Adds the corners that grew in Work to Data, Places and Fixed, and lets Work's triangles name them there */
+    static void AddGrown(FWork& Work, FMeshData& Data, TArray<uint32>& Places, TArray<uint8>& Fixed);
+
+    /** The pieces of the triangles Corners of Vertices that touch no other. Places has a number for each place, the same for
+     * corners that share it, and Locks is not 0 for corners that must stay */
+    [[nodiscard]] static TArray<FPiece> FindLoose(TArrayView<const FMeshVertex> Vertices, TArrayView<const uint32> Corners,
+        TArrayView<const uint32> Places, TArrayView<const uint8> Locks);
+
+    /** Leaves out half of the pieces Loose and lets the others grow to the same area. False when that saves too little */
+    [[nodiscard]] static bool Thin(FWork& Work, const FMeshData& Data, TArrayView<const FMeshVertex> Vertices,
+        TArrayView<const uint32> Corners, TArrayView<const uint32> Sources, TArrayView<const uint32> Places,
+        TArrayView<const FPiece> Loose);
+
+    /** True when a copy of Work with After corners in Clusters clusters, in place of Before corners, is worth having */
+    [[nodiscard]] static bool IsWorthwhile(const FWork& Work, int32 Before, int32 After, int32 Clusters);
 
     /** Puts clusters that share the most corners into groups */
     [[nodiscard]] static TArray<FWork> MakeGroups(const FMeshData& Data, const FMeshClusterSet& Set,
@@ -66,7 +120,7 @@ private: // Functions
 
     /** Halves the triangles of Work's clusters and cuts them into clusters again */
     static void Simplify(FWork& Work, const FMeshData& Data, const FMeshClusterSet& Set,
-        TArrayView<const uint8> Borders, bool bKeepBorder);
+        TArrayView<const uint32> Places, TArrayView<const uint8> Borders, bool bKeepBorder);
 
     /** The bones that move the corners Sources of Data the farthest, none for a mesh without bones. A corner that follows
      * them otherwise than the surface around it strays in a pose, though it lies flat at rest */
@@ -85,6 +139,9 @@ private: // Functions
     /** Gives the tip of each needle among the triangles Corners of Vertices to the triangle beyond its longest side. The
      * surface stays as it is, and no pixel falls between it and the needle */
     static void TurnNeedles(TArrayView<const FMeshVertex> Vertices, TArray<uint32>& Corners);
+
+    /** How large the triangles Corners of Vertices are together, in square centimeters */
+    [[nodiscard]] static float GetArea(TArrayView<const FMeshVertex> Vertices, TArrayView<const uint32> Corners);
 
     /** The corner after Corner in its triangle */
     [[nodiscard]] static int32 GetNext(int32 Corner);

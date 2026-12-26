@@ -1,0 +1,13 @@
+[Object]
+Id = "901960e3-3ce9-5e34-9319-2e9aa80c5f56"
+Name = "Fan 2"
+Format = 1
+Folder = "Fans"
+
+[Components.Transform]
+Local.Location = [89.80315231935322, 1132.9161131362584, 40.0]
+Local.Rotation = [-0.000000, 0.000000, 0.979925, 0.199368]
+
+[Components.WindSource]
+Speed = 1500.0
+Radius = 350.0

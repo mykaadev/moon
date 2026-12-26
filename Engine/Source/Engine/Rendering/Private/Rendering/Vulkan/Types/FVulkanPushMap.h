@@ -20,8 +20,4 @@ struct FVulkanPushMap final
 
     /** How long ago something pushed, in seconds */
     float Quiet = 0.0f;
-
-    /** Around all that was pushed aside since the map was empty, in centimeters */
-    FVector2 Min;
-    FVector2 Max;
 };

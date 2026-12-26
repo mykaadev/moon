@@ -30,8 +30,8 @@ bool MayShow(FClusterTask Task, uint Index, uint ClusterCount)
     {
         return true;
     }
-    const float4 Sphere =
-        GetPartSphere(Primitive, Batch, Constants.Eye, Constants.WindStrength, Block.Center, Block.Radius);
+    const float Sway = GetSwayReach(Primitive, Constants.Forces, Section.Primitive);
+    const float4 Sphere = GetPartSphere(Primitive, Batch, Constants.Eye, Sway, Block.Center, Block.Radius);
     if (!IsInView(View, Constants.Shadows, Sphere))
     {
         return false;

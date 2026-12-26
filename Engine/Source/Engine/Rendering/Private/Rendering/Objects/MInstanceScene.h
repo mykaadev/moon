@@ -129,24 +129,27 @@ public: // Types
         const struct FMeshPose* Pose = nullptr;
     };
 
-    /** A placed mesh that the wind moves */
-    struct FSwaying final
+    /** A way that the wind moves placed meshes, which many of them share */
+    struct FSwayKind final
     {
-        /** Its primitive record */
-        int32 Primitive = 0;
-
-        /** The most that each value of its materials is, for what stands and for what hangs, by EWindHold */
+        /** The most that each value of the materials of one is, for what stands and for what hangs, by EWindHold */
         FWindSway Most[2];
+
+        /** How many primitive records it has */
+        int32 Count = 0;
     };
 
-    /** A sphere in the world */
-    struct FSphere final
+    /** A caster that changed, where it was or where it is: a sphere in the world */
+    struct FChangedCaster final
     {
         /** Its center, relative to the world's origin */
         FVector Center;
 
         /** Its radius */
         float Radius = 0.0f;
+
+        /** How far any part of it moved at the most, in centimeters; MaxFloat for one that came, went or looks different */
+        float Moved = LMathLibrary::MaxFloat;
     };
 
 public: // Functions
@@ -224,15 +227,10 @@ public: // Functions
     [[nodiscard]] TArray<FPosedMesh> GetPosedMeshes() const;
 
     /** Spheres of casters that changed in the last FinishChanges, old and new places */
-    [[nodiscard]] TArrayView<const FSphere> GetChangedCasters() const { return FinishedCasters; }
+    [[nodiscard]] TArrayView<const FChangedCaster> GetChangedCasters() const { return FinishedCasters; }
 
-    /** The placed meshes that the wind moves */
-    [[nodiscard]] TArrayView<const FSwaying> GetSwaying() const { return Swaying; }
-
-    /** How far Wind moves Caster at most, how fast, and how far any wind could */
-    [[nodiscard]] float GetReach(const struct FRenderWind& Wind, const FSwaying& Caster) const;
-    [[nodiscard]] float GetFastest(const FRenderWind& Wind, const FSwaying& Caster) const;
-    [[nodiscard]] float GetFarthest(const FSwaying& Caster) const;
+    /** The ways that the wind moves placed meshes, by the number in a primitive's flags less one; empty when none sways */
+    [[nodiscard]] TArrayView<const FSwayKind> GetSwayKinds() const { return SwayKinds; }
 
     /** How many sections are drawn, and how many of them cast shadows */
     [[nodiscard]] int32 GetSectionCount() const { return SectionCount; }
@@ -254,8 +252,7 @@ public: // Variables
     /** A primitive flag: it is a cube whose round edges keep their width under any scale */
     static constexpr uint32 FlagKeepsRoundEdges = 16;
 
-    /** From this bit of a primitive's flags on: how far a wind of the usual speed moves it at the most, in whole centimeters,
-     * and 0 when no material of it sways */
+    /** From this bit of a primitive's flags on: one more than the number of its sway kind, and 0 when no material of it sways */
     static constexpr uint32 SwayShift = 16;
 
     /** A batch state bit: its material shows both sides of each triangle */
@@ -343,14 +340,20 @@ private: // Functions
     /** How far the farthest point of the primitive record Index is from where the wind finds it held */
     [[nodiscard]] float GetSwayingLength(int32 Index) const;
 
-    /** Lists the primitive record Index among those the wind moves when one of InSections sways, or takes it off */
+    /** The number of the kind that sways as Most says, made the first time */
+    int32 FindSwayKind(const FWindSway (&Most)[2]);
+
+    /** Gives the primitive record Index the kind that its InSections sway as, or none */
     void SetSwaying(int32 Index, TArrayView<const FMeshSection> InSections);
 
     /** Lists the primitive record Index among those that follow a pose, or takes it off */
     void SetPosed(int32 Index, bool bPosed);
 
-    /** Lists the primitive record Index among the changed casters */
-    void MarkCaster(int32 Index);
+    /** How far any part of a mesh placed as Old moves at the most when it is placed as New */
+    [[nodiscard]] static float GetMoved(const FPrimitive& Old, const FPrimitive& New);
+
+    /** Lists the primitive record Index, no part of which moves farther than Moved, among the changed casters */
+    void MarkCaster(int32 Index, float Moved);
 
     /** The batch number for Section's run drawn with State, made the first time */
     int32 FindBatch(const FMeshSection& Section, uint8 State);
@@ -359,6 +362,9 @@ private: // Functions
     [[nodiscard]] static FBatchKey GetBatchKey(const FMeshSection& Section, uint8 State);
 
 private: // Variables
+    /** The share of its radius that a new pose moves a mesh from one frame to the next */
+    static constexpr float PoseMoves = 0.1f;
+
     /** A mark of a pose: it changed */
     static constexpr uint8 PoseChanged = 1;
 
@@ -394,9 +400,9 @@ private: // Variables
     TArray<int32> PosedSlots;
     TArray<int32> PosedPlaces;
 
-    /** The primitive records that the wind moves, and by record its place among them or IndexNone */
-    TArray<FSwaying> Swaying;
-    TArray<int32> SwayingPlaces;
+    /** How the wind moves placed meshes, and by primitive record one more than the number of its kind, 0 for none */
+    TArray<FSwayKind> SwayKinds;
+    TArray<uint16> SwayNumbers;
 
     /** By section record: GPU data, the next section of its primitive, and a changed flag */
     TArray<FSection> Sections;
@@ -422,10 +428,10 @@ private: // Variables
     /** What changed since FinishChanges */
     TArray<int32> ChangedPrimitives;
     TArray<int32> ChangedSections;
-    TArray<FSphere> ChangedCasters;
+    TArray<FChangedCaster> ChangedCasters;
 
     /** The changed casters the last FinishChanges ended */
-    TArray<FSphere> FinishedCasters;
+    TArray<FChangedCaster> FinishedCasters;
 
     /** How many sections are drawn, and how many of them cast shadows */
     int32 SectionCount = 0;

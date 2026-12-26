@@ -25,8 +25,8 @@ public struct FPrimitive
     // The number its caller gave it, which lasts from frame to frame
     public uint Id;
 
-    // The Instance flag bits, such as InstanceCastsShadows and InstanceMoved, and in the high 16 bits how far a wind of the
-    // usual speed moves any part of it at the most, in centimeters
+    // The Instance flag bits, such as InstanceCastsShadows and InstanceMoved, and in the high 16 bits one more than the number
+    // of the way that the wind moves it; 0 when none of it sways
     public uint Flags;
 
     // Which cell of its materials' numbered images it shows
@@ -83,8 +83,9 @@ public struct FClusterGroup
     // How far their simpler copy strays from the full mesh, in centimeters
     public float Error;
 
-    // How often the triangles of their simpler copy were made simpler
-    public uint Level;
+    // How often the triangles of their simpler copy were made simpler, and from bit 8 on, how many of the clusters before the
+    // first of them a view shows at most
+    public uint LevelAndShown;
 
     // The first of them among their section's clusters, and the most error of this group and all after it
     public uint FirstCluster;
@@ -227,12 +228,34 @@ public bool MaySway(FPrimitive Primitive)
     return (Primitive.Flags >> 16) != 0;
 }
 
-// How far a wind that gets Strength times as fast as the usual one moves any part of Primitive at the most. Culling adds
-// it to what it tests, without a question to the material
-public float GetSwayReach(FPrimitive Primitive, float Strength)
+// What moves a placed mesh in this frame, found once where it stands
+public struct FSwayForce
 {
-    return float(Primitive.Flags >> 16) * Strength;
+    // The air that the sources of the wind move there, and how strong the gust is, as times the usual wind
+    public float3 Air;
+    public float Gust;
+
+    // The most that something pushes a part of it aside, from 0 to 1
+    public float Push;
+
+    // How far any part of it moves at the most, in centimeters
+    public float Reach;
+};
+
+// How far the wind moves any part of Primitive, which is Index, at the most. Forces is null when nothing sways, and culling
+// adds this to what it tests
+public float GetSwayReach(FPrimitive Primitive, FSwayForce* Forces, uint Index)
+{
+    return Forces != nullptr && MaySway(Primitive) ? Forces[Index].Reach : 0.0;
 }
+
+// How the shadow of a placed mesh moves with the wind
+public struct FSwayMove
+{
+    // How far from where it stands still, and how far in one frame, at the most, in centimeters
+    public float Reach;
+    public float Moved;
+};
 
 // How the wind moves a surface
 public struct FSway
@@ -334,8 +357,8 @@ public struct FMaterial
     // What the wind does to it
     public FSway Sway;
 
-    // Fills up to a multiple of 16 bytes
-    public uint Padding;
+    // 1 when its back is lit like its front
+    public uint BackAlike;
 };
 
 // One vertex of a mesh as the pages store it: the position in one stream, the rest in a second

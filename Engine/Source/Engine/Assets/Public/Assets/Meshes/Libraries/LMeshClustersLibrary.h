@@ -50,6 +50,10 @@ public: // Functions
     /** By corner of Data, the first corner at the same place, as a seam or a hard edge splits corners */
     [[nodiscard]] static TArray<uint32> GetPlaces(const FMeshData& Data);
 
+    /** A number for Point in the box from Min to Max, near the numbers of the points around it: the bits of its place in turn,
+     * x, y, z, x, y, z and so on */
+    [[nodiscard]] static uint64 GetPlaceKey(const FVector& Point, const FVector& Min, const FVector& Max);
+
 public: // Variables
     /** The triangles of a cluster that a graphics card draws at once */
     static constexpr int32 SmallCluster = 128;

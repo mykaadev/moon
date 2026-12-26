@@ -85,20 +85,26 @@ The materials of a model take the same values from the custom properties `WindBe
 
 ## How it works
 
-1. **Bend.** Each corner of a mesh that stands moves along an arc. The arc keeps its length, so grass lies down in a storm and does not get longer. A mesh that hangs turns around its origin.
-2. **Gusts.** Smooth noise over the ground, which moves with the wind, says how strong it is at each mesh. All of one mesh feels the same gust.
-3. **Pushed aside.** The GPU keeps a map of the ground around each camera. It says which way each spot was pushed, how hard and how high. The map fades, so the plants stand up again. Something soft goes far, and a trunk hardly moves.
-4. **Same place everywhere.** The picture, the shadow, the outline of a selected mesh and the smoothing of edges all use the same function. So they stay together.
+1. **Forces.** Once in each frame, the GPU finds the wind and the push at each mesh that sways, and how far it can move. All later steps read this.
+2. **Bend.** Each corner of a mesh that stands moves along an arc. The arc keeps its length, so grass lies down in a storm and does not get longer. A mesh that hangs turns around its origin.
+3. **Gusts.** Smooth noise over the ground, which moves with the wind, says how strong it is at each mesh. All of one mesh feels the same gust.
+4. **Pushed aside.** The GPU keeps a map of the ground around each camera. It says which way each spot was pushed, how hard and how high. The map fades, so the plants stand up again. Something soft goes far, and a trunk hardly moves.
+5. **Same place everywhere.** The picture, the shadow, the outline of a selected mesh and the smoothing of edges all use the same function. So they stay together.
 
 ## Cost
 
 A scene without a wind pays nothing. With one, only meshes that sway cost more:
 
 - Their corners take a little longer to place.
+- `GPU.SwayForce` finds the forces. It is short, even for a hundred thousand plants.
 - Plant Pushers add one small step on the GPU, `GPU.PushPlants`, only while something pushes or plants still stand up.
 - Their shadows change all the time, so the engine draws them again. Shadows far from the camera are drawn again less often, because a small movement does not show there.
 
-To save time, turn off `bCastShadows` for small grass.
+In a wide meadow, most of the time goes into the shadows of the grass near the camera. To save it, turn off `bCastShadows` for small grass, or lower the `Sharpness` of the [shadows](Shadows.md).
+
+Model each blade and leaf once, and let its material [show both sides](Rendering3D.md#leaves-grass-and-fences).
+
+The scene `Atmosphere/Wilderness` of the project Sandbox has more than a hundred thousand plants over 400 by 400 meters. Use it to measure.
 
 ## Limits
 

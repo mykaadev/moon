@@ -29,6 +29,10 @@ public: // Functions
      * for the whole mesh, no cluster from the group's first one on shows */
     [[nodiscard]] static TArray<float> GetLaterErrors(const struct FMeshData& Data);
 
+    /** By group of Data's clusters, how many clusters of its section a view shows at most when it shows none from the group's
+     * first one on */
+    [[nodiscard]] static TArray<int32> GetMostShown(const struct FMeshData& Data);
+
     /** By corner of Data's body, the error from which on no view needs it: a view that allows less may show a cluster with it. 0 for the corners of parts */
     [[nodiscard]] static TArray<float> GetCornerErrors(const struct FMeshData& Data);
 

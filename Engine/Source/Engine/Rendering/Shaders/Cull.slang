@@ -39,9 +39,8 @@ struct FCullConstants
     // The pages of the sun's shadow map; null without shadows
     FShadowPages* Shadows;
 
-    // How strong the wind gets, as GetSwayReach takes it; 0 when nothing sways
-    float WindStrength;
-    uint Unused;
+    // By primitive: what the wind does to it; null when nothing sways
+    FSwayForce* Forces;
 };
 
 [[vk::push_constant]]
@@ -80,9 +79,10 @@ static const uint FewBlocks = 2;
 static const uint FewClusters = 16;
 
 // How many of Batch's clusters View may show of Primitive: the first ones, as those whose simpler copy is good enough
-// even at the nearest point of the mesh come last
-uint CountClusters(FCullView View, FPrimitive Primitive, FBatchDraw Batch)
+// even at the nearest point of the mesh come last. MostShown is how many of these it shows at most, each at one level only
+uint CountClusters(FCullView View, FPrimitive Primitive, FBatchDraw Batch, out uint MostShown)
 {
+    MostShown = Batch.MostShown;
     if (Batch.GroupCount == 0)
     {
         return Batch.ClusterCount;
@@ -103,17 +103,21 @@ uint CountClusters(FCullView View, FPrimitive Primitive, FBatchDraw Batch)
             High = Middle;
         }
     }
-    return Low < Batch.GroupCount ? Batch.Groups[Low].FirstCluster : Batch.ClusterCount;
+    if (Low == Batch.GroupCount)
+    {
+        return Batch.ClusterCount;
+    }
+    MostShown = Batch.Groups[Low].LevelAndShown >> 8;
+    return Batch.Groups[Low].FirstCluster;
 }
 
 // Adds tasks that test the first ClusterCount clusters of section Index of Batch for view View, drawn into view
-// Target; false when they do not fit, so the section is drawn whole and nothing goes missing
-bool AddTasks(uint View, uint Target, FBatchDraw Batch, uint Index, uint ClusterCount)
+// Target, which shows MostShown of them at most; false when they do not fit, so the section is drawn whole and nothing goes missing
+bool AddTasks(uint View, uint Target, FBatchDraw Batch, uint Index, uint ClusterCount, uint MostShown)
 {
     FClusterWork* Work = Constants.Clusters;
     const uint Bin = Constants.Commands[Target * Constants.BatchCount + Batch.Draw].Bin;
     const uint BlockCount = (ClusterCount + BlockSize - 1) / BlockSize;
-    const uint MostShown = min(ClusterCount, Batch.MostShown);
     uint Before;
     InterlockedAdd(Work.Bins[Bin].Reserved, MostShown, Before);
     bool bFits = Before + MostShown <= Work.Bins[Bin].Capacity;
@@ -136,8 +140,16 @@ bool AddTasks(uint View, uint Target, FBatchDraw Batch, uint Index, uint Cluster
     if (bFits)
     {
         // Every block could need a task, so the tasks that the test of blocks adds always fit
-        InterlockedAdd(Work.Dispatch->Asked, BlockCount, Before);
-        bFits = Before + BlockCount <= Work.TaskCapacity;
+        if (View == 0)
+        {
+            InterlockedAdd(Work.Dispatch->Asked, BlockCount, Before);
+            bFits = Before + BlockCount <= Work.TaskCapacity - Work.ShadowTaskCapacity;
+        }
+        else
+        {
+            InterlockedAdd(Work.Dispatch->ShadowAsked, BlockCount, Before);
+            bFits = Before + BlockCount <= Work.ShadowTaskCapacity;
+        }
     }
     if (!bFits)
     {
@@ -213,7 +225,7 @@ void CullSection(uint Index, uint SeenBy)
         return;
     }
     const float4 Sphere = float4(Primitive.Sphere.xyz - Constants.Eye,
-                                 Primitive.Sphere.w + GetSwayReach(Primitive, Constants.WindStrength));
+                                 Primitive.Sphere.w + GetSwayReach(Primitive, Constants.Forces, Section.Primitive));
     FOcclusion* Occlusion = Constants.Occlusion;
     const FBatchDraw Batch = Constants.Draws[Section.Batch];
 
@@ -247,7 +259,9 @@ void CullSection(uint Index, uint SeenBy)
         bNew = Seen == SeenNewly;
         ViewIndex = Occlusion.SecondView;
     }
-    if (bClusters && AddTasks(SeenBy, ViewIndex, Batch, Index, CountClusters(View, Primitive, Batch)))
+    uint MostShown = 0;
+    const uint ClusterCount = bClusters ? CountClusters(View, Primitive, Batch, MostShown) : 0;
+    if (bClusters && AddTasks(SeenBy, ViewIndex, Batch, Index, ClusterCount, MostShown))
     {
         if (SeenBy == 0 && bNew && Constants.Counts != nullptr)
         {

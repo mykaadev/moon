@@ -99,10 +99,11 @@ groupshared float Strays[64];
 // By cluster the group tests: its section, its views, and the blocks of shadow pages it may lie in
 groupshared uint3 Owners[64];
 
-// The sphere around Cluster of Primitive drawn by Batch, relative to the eye, with room for the wind
-float4 GetSphere(FPrimitive Primitive, FBatchDraw Batch, FCluster Cluster)
+// The sphere around Cluster of Primitive, which is Index and drawn by Batch, relative to the eye, with room for the wind
+float4 GetSphere(FPrimitive Primitive, uint Index, FBatchDraw Batch, FCluster Cluster)
 {
-    return GetPartSphere(Primitive, Batch, Constants.Eye, Constants.WindStrength, Cluster.Center, Cluster.Radius);
+    const float Sway = GetSwayReach(Primitive, Constants.Forces, Index);
+    return GetPartSphere(Primitive, Batch, Constants.Eye, Sway, Cluster.Center, Cluster.Radius);
 }
 
 // Tests cluster Index of section SectionIndex for Views; gives why it is not drawn, and whether this pass draws it
@@ -122,7 +123,7 @@ bool IsDrawn(uint SectionIndex, uint Index, uint Views, out uint Reason)
         Reason = ClusterOtherLevel;
         return false;
     }
-    const float4 Sphere = GetSphere(Primitive, Batch, Cluster);
+    const float4 Sphere = GetSphere(Primitive, Section.Primitive, Batch, Cluster);
 
     // Whether it is in view and faces the viewer is the same in both passes of occlusion culling
     if (!IsInView(View, Constants.Shadows, Sphere))
@@ -209,7 +210,7 @@ void CullCluster(uint Local, bool bTested, uint SectionIndex, uint Index, uint V
         IndexEnds[Local] = FirstIndex + Cluster.IndexCount;
         if (ShadowLevel != 0)
         {
-            const float4 Sphere = GetSphere(Constants.Primitives[Section.Primitive], Batch, Cluster);
+            const float4 Sphere = GetSphere(Constants.Primitives[Section.Primitive], Section.Primitive, Batch, Cluster);
             Blocks = GetBlockRect(Constants.Shadows, GetShadowRect(Constants.Shadows, ShadowLevel - 1, Sphere));
             PackedBlocks = Blocks.Low.x | (Blocks.Low.y << 5) | (Blocks.High.x << 10) | (Blocks.High.y << 15);
         }

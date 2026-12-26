@@ -66,6 +66,8 @@
 #include "Shaders/Sprite.spv.h"
 #include "Shaders/Stars.layout.h"
 #include "Shaders/Stars.spv.h"
+#include "Shaders/SwayForce.layout.h"
+#include "Shaders/SwayForce.spv.h"
 #include "Shaders/Tonemap.layout.h"
 #include "Shaders/Tonemap.spv.h"
 #include "Shaders/Visibility.layout.h"
@@ -91,6 +93,9 @@ static_assert(LShaderLayoutLibrary::Matches<FMeshSource>(VisibilityLayout, "FMes
 static_assert(LShaderLayoutLibrary::Matches<FPosingConstants>(PosingLayout, "FPosingConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FPushConstants>(PushPlantsLayout, "FPushConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FRenderPusher>(PushPlantsLayout, "FPusher"));
+static_assert(LShaderLayoutLibrary::Matches<FSwayForceConstants>(SwayForceLayout, "FSwayForceConstants"));
+static_assert(LShaderLayoutLibrary::Matches<FGpuSwayKind>(SwayForceLayout, "FSwayKind"));
+static_assert(LShaderLayoutLibrary::Matches<FGpuSwayForce>(SwayForceLayout, "FSwayForce"));
 static_assert(LShaderLayoutLibrary::Matches<MInstanceScene::FPrimitive>(CullLayout, "FPrimitive"));
 static_assert(LShaderLayoutLibrary::Matches<MInstanceScene::FSection>(CullLayout, "FSection"));
 static_assert(LShaderLayoutLibrary::Matches<FCullView>(CullLayout, "FCullView"));
@@ -117,6 +122,7 @@ static_assert(LShaderLayoutLibrary::Matches<FShadowConstants>(ShadowLayout, "FSh
 static_assert(LShaderLayoutLibrary::Matches<FShadowPageConstants>(ShadowLayout, "FShadowPages"));
 static_assert(LShaderLayoutLibrary::Matches<FShadowInstance>(ShadowLayout, "FShadowInstance"));
 static_assert(LShaderLayoutLibrary::Matches<FShadowUpdateConstants>(ShadowUpdateLayout, "FShadowUpdateConstants"));
+static_assert(LShaderLayoutLibrary::Matches<MInstanceScene::FChangedCaster>(ShadowUpdateLayout, "FChangedCaster"));
 static_assert(LShaderLayoutLibrary::Matches<FShadowArgs>(ShadowUpdateLayout, "FShadowArgs"));
 static_assert(LShaderLayoutLibrary::Matches<FShadowPageRecord>(ShadowUpdateLayout, "FShadowPage"));
 static_assert(LShaderLayoutLibrary::Matches<FShadowPageCounts>(ShadowUpdateLayout, "FShadowPageCounts"));
@@ -358,6 +364,7 @@ void MVulkanScenePipelines::DescribeAll()
     AddFullScreen(EScenePipeline::TonemapImage, "Tonemap into an image", FShaderCode("Tonemap", TonemapSpirv), Target);
     AddCompute(EScenePipeline::Posing, "Posing", FShaderCode("Posing", PosingSpirv), "PoseMain");
     AddCompute(EScenePipeline::PushPlants, "What is pushed aside", FShaderCode("PushPlants", PushPlantsSpirv), "PushMain");
+    AddCompute(EScenePipeline::SwayForce, "What moves plants", FShaderCode("SwayForce", SwayForceSpirv), "ForceMain");
     AddCompute(EScenePipeline::Cull, "Culling", FShaderCode("Cull", CullSpirv), "CullMain");
     AddCompute(EScenePipeline::ShadowCull, "Culling for shadows", FShaderCode("Cull", CullSpirv), "ShadowCullMain");
     AddCompute(EScenePipeline::BlockCull, "Culling of cluster blocks", FShaderCode("BlockCull", BlockCullSpirv),
@@ -372,12 +379,14 @@ void MVulkanScenePipelines::DescribeAll()
 
     const FShaderCode Update = FShaderCode("ShadowUpdate", ShadowUpdateSpirv);
     AddCompute(EScenePipeline::ShadowChange, "Shadow pages changed", Update, "ChangeMain");
+    AddCompute(EScenePipeline::ShadowSway, "Shadow pages that sway", Update, "SwayMain");
     AddCompute(EScenePipeline::ShadowKeep, "Shadow pages kept", Update, "KeepMain");
     AddCompute(EScenePipeline::ShadowAsk, "Shadow pages asked for", Update, "AskMain");
     AddCompute(EScenePipeline::ShadowPlan, "Shadow pages planned", Update, "PlanMain");
     AddCompute(EScenePipeline::ShadowOffer, "Shadow pages offered", Update, "OfferMain");
     AddCompute(EScenePipeline::ShadowGive, "Shadow pages given", Update, "GiveMain");
     AddCompute(EScenePipeline::ShadowTile, "Shadow tiles given", Update, "TileMain");
+    AddCompute(EScenePipeline::ShadowSettle, "Shadow pages without a tile", Update, "SettleMain");
     AddCompute(EScenePipeline::ShadowMark, "Shadow pages marked", FShaderCode("ShadowMark", ShadowMarkSpirv), "MarkMain");
 
     const FShaderCode AntiAlias = FShaderCode("AntiAlias", AntiAliasSpirv);

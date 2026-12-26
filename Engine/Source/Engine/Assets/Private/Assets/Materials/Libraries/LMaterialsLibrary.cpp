@@ -122,7 +122,8 @@ FMeshMaterial LMaterialsLibrary::MakeMeshMaterial(const FMaterial& Material)
     Surface.Metallic = Material.Metallic;
     Surface.Roughness = Material.Roughness;
     Surface.Emissive = FLinearColor(Light.R * Strength, Light.G * Strength, Light.B * Strength, 0.0f);
-    Surface.bDoubleSided = false;
+    Surface.Sides = Material.Sides;
+    Surface.AlphaCutoff = Material.bCutOut && Material.Kind == EMaterialKind::Solid ? 0.5f : 0.0f;
     Surface.ColorMap = Material.ColorMap;
     Surface.NormalMap = Material.NormalMap;
     Surface.NormalScale = Material.NormalStrength;

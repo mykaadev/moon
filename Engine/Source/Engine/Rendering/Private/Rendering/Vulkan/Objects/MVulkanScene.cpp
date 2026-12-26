@@ -257,10 +257,11 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
     const FDrawScene& Scene = *Pass.Scene;
     LVulkanAntiAliasingLibrary::Plan(Pass, Instances);
     LVulkanVisibilityLibrary::Reserve(Pass);
+    Pass.SectionCount = Instances.GetSections().Num();
+    Pass.PrimitiveCount = Instances.GetPrimitives().Num();
     LVulkanWindLibrary::Plan(Pass, Instances);
     const FVulkanShadowFrame Shadows = LVulkanShadowsLibrary::Plan(Pass, Instances);
     Pass.ShadowLevels = Shadows.LevelCount;
-    Pass.SectionCount = Instances.GetSections().Num();
     LVulkanSeeThroughLibrary::Plan(Pass, Instances);
     LVulkanMeshPassLibrary::WriteConstants(Pass, Shadows);
 

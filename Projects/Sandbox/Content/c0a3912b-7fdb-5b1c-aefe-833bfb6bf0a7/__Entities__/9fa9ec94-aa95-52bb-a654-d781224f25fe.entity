@@ -1,0 +1,8 @@
+[Object]
+Id = "9fa9ec94-aa95-52bb-a654-d781224f25fe"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Notes = "A landscape as large as a game has: woods, bushes and grass over 400 by 400 meters, all of it in the wind. The plants grow when the game starts. Each one is an entity. Walkers push the grass aside, and fans blow on it. Change Spacing and Size of the entities in the folder Plants for more or fewer."

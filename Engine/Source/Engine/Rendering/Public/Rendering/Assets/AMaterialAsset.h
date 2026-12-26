@@ -20,9 +20,9 @@ private:
     friend class MRenderer;
     friend class MInstanceScene;
 
-    /** The material placed at InRange in InStore, which shows InTextures, is made of InKind and sways as InWind says */
+    /** The material Values placed at InRange in InStore, which shows InTextures */
     AMaterialAsset(class MVulkanAssetStore& InStore, const struct FMeshRange& InRange,
-        TArray<TSharedPtr<class ATextureAsset>> InTextures, EMaterialKind InKind, const FWindSway& InWind);
+        TArray<TSharedPtr<class ATextureAsset>> InTextures, const struct FMeshMaterial& Values);
 
 private: // Variables
     /** The store that gives its space back */
@@ -33,6 +33,12 @@ private: // Variables
 
     /** What it is made of */
     EMaterialKind Kind = EMaterialKind::Solid;
+
+    /** Which sides of a mesh it shows */
+    EMaterialSides Sides = EMaterialSides::Mesh;
+
+    /** True when it has holes */
+    bool bMasked = false;
 
     /** How the wind moves it */
     FWindSway Wind;

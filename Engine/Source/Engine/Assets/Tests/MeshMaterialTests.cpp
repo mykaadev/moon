@@ -40,7 +40,7 @@ TEST_CASE("A material keeps each image with its scale and strength, its cutoff, 
     CHECK(Crate.OcclusionStrength == doctest::Approx(0.25f));
     CHECK(Crate.EmissiveImage == 3);
     CHECK(Crate.AlphaCutoff == doctest::Approx(0.3f));
-    CHECK(Crate.bDoubleSided);
+    CHECK(Crate.Sides == EMaterialSides::Both);
     CHECK(Crate.CellColumns == 4);
     CHECK(Crate.CellRows == 2);
     CHECK(Crate.Wind.Bend == doctest::Approx(2.5f));

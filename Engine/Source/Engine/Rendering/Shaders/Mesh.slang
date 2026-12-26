@@ -38,8 +38,8 @@ FVertexOutput VertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID, ui
     if (Sways(Primitive))
     {
         FWind* Wind = Draw.Scene.Wind;
-        Swayed = GetSway(Primitive, Wind.Materials[Draw.Sections[Index].Material].Sway, Wind.Now, GetGust(Primitive, Wind.Now),
-                         Draw.Eye, Rest);
+        Swayed = GetSway(Primitive, Wind.Materials[Draw.Sections[Index].Material].Sway, Wind.Now,
+                         Wind.Forces[Draw.Sections[Index].Primitive], Draw.Eye, Rest);
     }
     const float3 World = Rest + Swayed.Offset;
     Output.Position = Transform(Draw.Scene.ViewProjection, float4(World, 1.0));
@@ -82,15 +82,13 @@ FSurfacePoint GetPoint(FVertexOutput Input)
     Point.LastPlace = Input.LastPlace;
     Point.RestPosition = bWindBlows ? Input.RestPosition : Input.WorldPosition;
     Point.Stray = Input.Stray;
-    Point.Gust = 0.0;
     Point.Swayed = float3(0.0);
     const FSection Section = Draw.Sections[Input.Instance];
     const FPrimitive Primitive = Draw.Primitives[Section.Primitive];
     if (Sways(Primitive))
     {
         FWind* Wind = Draw.Scene.Wind;
-        Point.Gust = GetGust(Primitive, Wind.Now);
-        Point.Swayed = GetSway(Primitive, Wind.Materials[Section.Material].Sway, Wind.Now, Point.Gust, Draw.Eye, Input.RestPosition).Offset;
+        Point.Swayed = GetSway(Primitive, Wind.Materials[Section.Material].Sway, Wind.Now, Wind.Forces[Section.Primitive], Draw.Eye, Input.RestPosition).Offset;
     }
     return Point;
 }

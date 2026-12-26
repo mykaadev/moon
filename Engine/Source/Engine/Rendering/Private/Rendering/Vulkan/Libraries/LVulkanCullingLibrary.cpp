@@ -73,7 +73,7 @@ FCullConstants LVulkanCullingLibrary::Record(
     Cull.Occlusion = bTwoPasses ? InFlight.Occlusion->Address : 0;
     Cull.Clusters = Clusters;
     Cull.Shadows = Shadows.Pages;
-    Cull.WindStrength = Pass.WindStrength;
+    Cull.Forces = Pass.SwayForces;
     if (bTwoPasses)
     {
         // The first pass reads only last frame's answers, which stay where the second pass reads them too

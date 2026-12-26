@@ -53,6 +53,13 @@ public struct FWindState
     public int2 FirstPush;
 };
 
+// A way that the wind moves placed meshes: the most that each value of their materials is, for what stands and what hangs
+public struct FSwayKind
+{
+    public FSway Stands;
+    public FSway Hangs;
+};
+
 // All that the passes of one view know of the wind
 public struct FWind
 {
@@ -62,6 +69,12 @@ public struct FWind
 
     // Every mesh's materials, by slot
     public FMaterial* Materials;
+
+    // The ways that placed meshes sway, by the number in their flags less one
+    public FSwayKind* Kinds;
+
+    // By primitive: what moves it now. SwayForce.slang finds it before anything is drawn
+    public FSwayForce* Forces;
 };
 
 // Whether the pipeline is made for a view with something that sways: without, it costs nothing. LVulkanPipelinesLibrary sets it
@@ -69,20 +82,20 @@ public struct FWind
 public const bool bWindBlows = false;
 
 // The speed that the bend of a material is given for, in centimeters per second
-static const float UsualSpeed = 500.0;
+public static const float UsualSpeed = 500.0;
 
 // The most that anything bends, in radians: a storm lays grass flat, and does not push it into the ground
-static const float MostBend = 1.4;
+public static const float MostBend = 1.4;
 
 // What hangs swings out as far as something of this length bends, in centimeters
-static const float HangLength = 100.0;
+public static const float HangLength = 100.0;
 
 // How far from where it is held something flutters in full, in centimeters
 static const float FlutterFrom = 50.0;
 
 // The most that something is pushed over, in radians, which lays grass on the ground. What bends SoftBend in the usual wind
-// goes half as far. LWindFieldLibrary's PushStrength follows from both
-static const float MostPushed = 2.4;
+// goes half as far
+public static const float MostPushed = 2.4;
 static const float SoftBend = 0.15;
 
 // How something is moved: how far, and the turn of its surface
@@ -171,6 +184,14 @@ float2 GetPush(FWindState Wind, float3 Place)
     return Way;
 }
 
+// How much of a push gets through to what sways as Sway says, Distance from where it is held, from 0 to 1: what walks by
+// pushes soft plants down, and hardly moves a trunk
+public float GetSoftness(FSway Sway, float Distance)
+{
+    const float Soft = pow(Sway.Bend * Distance / SoftBend, 4.0);
+    return Soft / (Soft + 1.0);
+}
+
 // Way, a direction along or out of the surface, turned as Swayed turns it
 public float3 TurnSwayed(FSwayed Swayed, float3 Way)
 {
@@ -178,14 +199,21 @@ public float3 TurnSwayed(FSwayed Swayed, float3 Way)
     return Way * Cosine + cross(Swayed.Axis, Way) * sin(Swayed.Angle) + Swayed.Axis * (dot(Swayed.Axis, Way) * (1.0 - Cosine));
 }
 
-// How strong the gust is that Primitive stands in, as times the usual wind
-public float GetGust(FPrimitive Primitive, FWindState Wind)
+// What Wind does where Primitive stands, as if something may push all of it
+public FSwayForce GetForce(FPrimitive Primitive, FWindState Wind)
 {
-    return GetWindSpeed(Wind, float2(Primitive.Rows[0].w, Primitive.Rows[1].w)) / UsualSpeed;
+    const float3 Held = float3(Primitive.Rows[0].w, Primitive.Rows[1].w, Primitive.Rows[2].w);
+    FSwayForce Force;
+    Force.Air = GetSourcesAir(Wind, Held) / UsualSpeed;
+    Force.Gust = GetWindSpeed(Wind, Held.xy) / UsualSpeed;
+    Force.Push = 1.0;
+    Force.Reach = 0.0;
+    return Force;
 }
 
-// How Wind moves the point of Primitive that is at Place, relative to Eye, when nothing blows, while the gust is Gust
-public FSwayed GetSway(FPrimitive Primitive, FSway Sway, FWindState Wind, float Gust, float3 Eye, float3 Place)
+// How Wind, with the Force it has where Primitive stands, moves the point of it that is at Place, relative to Eye, when
+// nothing blows
+public FSwayed GetSway(FPrimitive Primitive, FSway Sway, FWindState Wind, FSwayForce Force, float3 Eye, float3 Place)
 {
     FSwayed Swayed = {};
     if (Sway.Bend == 0.0 && Sway.Flutter == 0.0)
@@ -209,26 +237,24 @@ public FSwayed GetSway(FPrimitive Primitive, FSway Sway, FWindState Wind, float 
 
     // What stands side by side swings a little later each, as the wind reaches it later
     const float2 Ground = Held.xy + Eye.xy;
-    const float3 Sources = GetSourcesAir(Wind, Held + Eye) / UsualSpeed;
-    const float Strength = Gust + length(Sources);
+    const float Strength = Force.Gust + length(Force.Air);
     const float Later = dot(Ground - Wind.Origin, float2(0.011, 0.007));
     const float Turn = 2.0 * 3.14159265 * Sway.Swings * Wind.Time;
     const float Lean = 1.0 + 0.25 * sin(Turn + Later) + 0.1 * sin(3.0 * Turn + 2.3 * Later);
     const float Aside = 0.2 * sin(2.0 * Turn + 1.7 * Later);
-    const float3 Air = float3(Wind.Direction * Gust, 0.0) + Sources;
+    const float3 Air = float3(Wind.Direction * Force.Gust, 0.0) + Force.Air;
     const float3 Push = Air * Lean + float3(-Air.y, Air.x, 0.0) * Aside;
 
     // What stands bends along an arc, so it keeps its length. What hangs turns around its top as one piece
     const float3 Across = bHangs ? Push : Push - Along * dot(Push, Along);
-    const float Force = length(Across);
-    const float Wanted = Sway.Bend * Force * (bHangs ? HangLength : Distance);
+    const float Pressure = length(Across);
+    const float Wanted = Sway.Bend * Pressure * (bHangs ? HangLength : Distance);
     float Angle = Wanted / (1.0 + Wanted / MostBend);
-    float3 Side = Across / max(Force, 1e-6);
+    float3 Side = Across / max(Pressure, 1e-6);
     if (!bHangs)
     {
-        // What walks by pushes soft plants down, and hardly moves a trunk
-        const float Soft = pow(Sway.Bend * Distance / SoftBend, 4.0);
-        const float2 Pushed = GetPush(Wind, Place + Eye) * (MostPushed * Soft / (Soft + 1.0));
+        const float2 Push = Force.Push > 0.0 ? GetPush(Wind, Place + Eye) : float2(0.0);
+        const float2 Pushed = Push * (MostPushed * GetSoftness(Sway, Distance));
         const float3 Both = Side * Angle + float3(Pushed, 0.0) - Along * dot(float3(Pushed, 0.0), Along);
         const float Whole = length(Both);
         Side = Both / max(Whole, 1e-6);
@@ -257,12 +283,13 @@ public FSwayed GetSway(FPrimitive Primitive, FSway Sway, FWindState Wind, float 
     return Swayed;
 }
 
-// Where the point of Primitive's run with Material that is at Place without wind is now, both relative to Eye
-public float3 SwayPlace(FWind* Wind, FPrimitive Primitive, uint Material, float3 Eye, float3 Place)
+// Where the point of Primitive, which is Index, and of its run with Material that is at Place without wind is now, both
+// relative to Eye
+public float3 SwayPlace(FWind* Wind, FPrimitive Primitive, uint Index, uint Material, float3 Eye, float3 Place)
 {
     if (!Sways(Primitive))
     {
         return Place;
     }
-    return Place + GetSway(Primitive, Wind.Materials[Material].Sway, Wind.Now, GetGust(Primitive, Wind.Now), Eye, Place).Offset;
+    return Place + GetSway(Primitive, Wind.Materials[Material].Sway, Wind.Now, Wind.Forces[Index], Eye, Place).Offset;
 }

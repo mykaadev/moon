@@ -312,3 +312,63 @@ TEST_CASE("A block of clusters is skipped only when none of them shows")
     }
     CHECK(Skipped > Tested / 3);
 }
+
+TEST_CASE("Loose leaves get fewer with distance and cover the same area")
+{
+    // Two thousand small leaves in a ball, each of two triangles
+    FMeshData Crown;
+    for (int32 Index = 0; Index < 2000; ++Index)
+    {
+        const float Turn = static_cast<float>(Index) * 2.4f;
+        const float Height = 1.0f - (static_cast<float>(Index) + 0.5f) / 1000.0f;
+        const float Flat = LMathLibrary::Sqrt(1.0f - Height * Height);
+        const FVector Out(LMathLibrary::Cos(Turn) * Flat, LMathLibrary::Sin(Turn) * Flat, Height);
+        const FVector Side = FVector(-LMathLibrary::Sin(Turn), LMathLibrary::Cos(Turn), 0.0f) * 3.0f;
+        const FVector Along = FVector::CrossProduct(Out, Side).GetSafeNormal() * 10.0f;
+        const uint32 First = static_cast<uint32>(Crown.Vertices.Num());
+        for (const FVector& Corner : {Side * -1.0f, Along * -1.0f, Side, Along})
+        {
+            FMeshVertex Vertex;
+            Vertex.Position = Out * 300.0f + Corner;
+            Vertex.Normal = Out;
+            Crown.Vertices.Add(Vertex);
+        }
+        Crown.Indices.Append({First, First + 1, First + 2, First, First + 2, First + 3});
+    }
+    FMeshSection Section;
+    Section.IndexCount = static_cast<uint32>(Crown.Indices.Num());
+    Crown.Sections.Add(Section);
+    Crown.Materials.Add(FMeshMaterial());
+    LMeshesLibrary::Finish(Crown);
+    const FVector Low = Crown.BoundsMin;
+    const FVector High = Crown.BoundsMax;
+    LMeshClustersLibrary::Cut(Crown);
+
+    const auto GetArea = [&Crown](TArrayView<const uint32> Corners)
+    {
+        float Area = 0.0f;
+        for (int32 Corner = 0; Corner < Corners.Num(); Corner += 3)
+        {
+            const FVector A = Crown.Vertices[static_cast<int32>(Corners[Corner])].Position;
+            const FVector B = Crown.Vertices[static_cast<int32>(Corners[Corner + 1])].Position;
+            const FVector C = Crown.Vertices[static_cast<int32>(Corners[Corner + 2])].Position;
+            Area += 0.5f * FVector::CrossProduct(B - A, C - A).Length();
+        }
+        return Area;
+    };
+    const TArray<uint32> Near =
+        FClusterLevelTest::GetShown(Crown, FDetailView::Perspective(FVector(400.0f, 0.0f, 0.0f), 0.001f, 1.0f));
+    const TArray<uint32> Far =
+        FClusterLevelTest::GetShown(Crown, FDetailView::Perspective(FVector(20000.0f, 0.0f, 0.0f), 0.001f, 1.0f));
+    CHECK(Near.Num() == 2000 * 6);
+    CHECK(Far.Num() * 8 < Near.Num());
+    CHECK(GetArea(Far) == doctest::Approx(GetArea(Near)).epsilon(0.1));
+
+    // Grown leaves stay in the box of the mesh
+    bool bInside = true;
+    for (const FMeshVertex& Vertex : Crown.Vertices)
+    {
+        bInside = bInside && FVector::Min(Vertex.Position, Low) == Low && FVector::Max(Vertex.Position, High) == High;
+    }
+    CHECK(bInside);
+}

@@ -36,9 +36,9 @@ The CPU gives the GPU a list of all meshes, and the GPU decides what to draw. It
 
 ## Many versions of small parts
 
-<!-- stop {"id": "sees-levels", "file": "Engine/Source/Engine/Assets/Private/Assets/Meshes/Libraries/LClusterLevelsLibrary.cpp", "from": "void LClusterLevelsLibrary::AddSection(", "to": "Set.Clusters[Index].Parent = Group;", "mark": ["MakeGroups(", "FindBorders(", "Simplify(Works[Index]", ".Parent = Group"], "checked": "3df352c616be"} -->
+<!-- stop {"id": "sees-levels", "file": "Engine/Source/Engine/Assets/Private/Assets/Meshes/Libraries/LClusterLevelsLibrary.cpp", "from": "void LClusterLevelsLibrary::AddSection(", "to": "Set.Clusters[Index].Parent = Group;", "mark": ["MakeGroups(", "FindBorders(", "Simplify(Works[Index]", ".Parent = Group"], "checked": "21f90aafb632"} -->
 
-This work is done long before the frame. The engine cuts a mesh into clusters of up to 128 triangles that lie together. Here it takes about 16 clusters at a time and makes the whole group simpler. It does the same with the result, until one cluster is left or nothing gets simpler. The border of a group stays as it is, so a simple group still fits to a detailed one next to it. For an imported model, the editor does this work and keeps the result in a file, so a game that you share does not do it again.
+This work is done long before the frame. The engine cuts a mesh into clusters of up to 128 triangles that lie together. Here it takes about 16 clusters at a time and makes the whole group simpler. It does the same with the result, until one cluster is left or nothing gets simpler. The border of a group stays as it is, so a simple group still fits to a detailed one next to it. Loose leaves and blades of grass have no such border: they get fewer and larger, so a far tree stays full. For an imported model, the editor does this work and keeps the result in a file, so a game that you share does not do it again.
 
 [`Engine/Source/Engine/Assets/Private/Assets/Meshes/Libraries/LClusterLevelsLibrary.cpp`](../../Source/Engine/Assets/Private/Assets/Meshes/Libraries/LClusterLevelsLibrary.cpp)
 
@@ -46,7 +46,7 @@ This work is done long before the frame. The engine cuts a mesh into clusters of
 
 ## Whole meshes first
 
-<!-- stop {"id": "sees-mesh", "file": "Engine/Source/Engine/Rendering/Shaders/Cull.slang", "from": "const bool bInView = IsInView(View, Constants.Shadows, Sphere);", "to": 33, "mark": ["IsInView(", "Constants.Pass == 1", "FindSeen(", "AddTasks("], "checked": "cc7b876a9055"} -->
+<!-- stop {"id": "sees-mesh", "file": "Engine/Source/Engine/Rendering/Shaders/Cull.slang", "from": "const bool bInView = IsInView(View, Constants.Shadows, Sphere);", "to": 33, "mark": ["IsInView(", "Constants.Pass == 1", "FindSeen(", "AddTasks("], "checked": "6109da56bedd"} -->
 
 This shader goes through all placed meshes, one material at a time, and asks if the sphere around the mesh is in view. With `Constants.Pass`, it also asks what the camera saw last frame. A later stop shows why. A mesh that passes is not drawn yet: `AddTasks` puts its clusters on a list for the next shader. If that list is full, the mesh is drawn whole, so nothing is ever missing from the picture. The same shader also runs for each level of the shadow map, with the sun as the viewer.
 

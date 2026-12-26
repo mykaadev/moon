@@ -1,0 +1,19 @@
+[Object]
+Id = "f785c6dc-a45d-542b-b7cb-3d2c173c7396"
+Name = "Walker 15"
+Format = 1
+Folder = "Walkers"
+Parent = "c3eb5f7d-468f-5268-866a-6d048e5cb71e"
+
+[Components.Transform]
+Local.Location = [0.0, -263.42900468842276, 0.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.StaticMesh]
+Mesh = "b52c092e-d4d9-5fd1-8e99-ee52baacc74c"
+
+[Components.Clip]
+Clip = "Walk"
+Time = 0.40
+
+[Components.PlantPusher]

@@ -24,6 +24,15 @@ static constexpr float NeedleShare = 0.01f;
 /** How often the needles are looked for again after some went */
 static constexpr int32 NeedlePasses = 6;
 
+/** Groups with fewer loose pieces than this are not thinned out */
+static constexpr int32 FewestLoose = 8;
+
+/** A copy that shows less than this share of the area of loose pieces lets light through a crown of leaves */
+static constexpr float KeptArea = 0.9f;
+
+/** How many times its area a loose piece grows to at most, so that a small one never stands in for a far larger one */
+static constexpr float MostGrowth = 4.0f;
+
 /** How far the picture strays where a normal is off by 1, as a share of the side of the triangles that show it */
 static constexpr float ShadeWeight = 1.5f;
 
@@ -33,7 +42,7 @@ static constexpr float NormalWeight = 0.5f;
 void LClusterLevelsLibrary::Add(FMeshData& Data, FMeshClusterSet& Set, TArray<FMeshClusterGroup>& Groups, MJobSystem* Jobs,
     bool bKeepBorder)
 {
-    const TArray<uint32> Places = LMeshClustersLibrary::GetPlaces(Data);
+    TArray<uint32> Places = LMeshClustersLibrary::GetPlaces(Data);
     TArray<TArray<int32>> Clusters;
     Clusters.SetNum(Data.Sections.Num());
     for (int32 Index = 0; Index < Set.Clusters.Num(); ++Index)
@@ -63,18 +72,22 @@ void LClusterLevelsLibrary::Add(FMeshData& Data, FMeshClusterSet& Set, TArray<FM
 }
 
 void LClusterLevelsLibrary::AddSection(FMeshData& Data, FMeshClusterSet& Set, TArray<FMeshClusterGroup>& Groups,
-    TArray<int32> Pending, TArrayView<const uint32> Places, TArrayView<const uint8> Fixed, MJobSystem* Jobs,
-    bool bKeepBorder)
+    TArray<int32> Pending, TArray<uint32>& Places, TArray<uint8>& Fixed, MJobSystem* Jobs, bool bKeepBorder)
 {
-    while (Pending.Num() > 1)
+    // What is one cluster draws without tests, which is faster than any choice between simpler ones
+    if (Pending.Num() < 2)
+    {
+        return;
+    }
+    while (true)
     {
         TArray<FWork> Works = MakeGroups(Data, Set, Pending, Places);
         const TArray<uint8> Borders = FindBorders(Data, Set, Works, Places, Fixed);
-        const FJobWork Work = [&Works, &Data, &Set, &Borders, bKeepBorder](int32 Begin, int32 End, int32)
+        const FJobWork Work = [&Works, &Data, &Set, &Places, &Borders, bKeepBorder](int32 Begin, int32 End, int32)
         {
             for (int32 Index = Begin; Index < End; ++Index)
             {
-                Simplify(Works[Index], Data, Set, Borders, bKeepBorder);
+                Simplify(Works[Index], Data, Set, Places, Borders, bKeepBorder);
             }
         };
         if (Jobs != nullptr)
@@ -89,8 +102,9 @@ void LClusterLevelsLibrary::AddSection(FMeshData& Data, FMeshClusterSet& Set, TA
         // What could not be made simpler tries again next time, in another group with another border
         Pending.Clear();
         bool bAny = false;
-        for (const FWork& Made : Works)
+        for (FWork& Made : Works)
         {
+            AddGrown(Made, Data, Places, Fixed);
             if (Made.Counts.IsEmpty())
             {
                 Pending.Append(Made.Clusters);
@@ -193,13 +207,227 @@ TArray<uint8> LClusterLevelsLibrary::FindBorders(const FMeshData& Data, const FM
     return Borders;
 }
 
+void LClusterLevelsLibrary::AddGrown(FWork& Work, FMeshData& Data, TArray<uint32>& Places, TArray<uint8>& Fixed)
+{
+    const uint32 First = static_cast<uint32>(Data.Vertices.Num());
+    for (const FGrown& Grown : Work.Grown)
+    {
+        FMeshVertex Vertex = Data.Vertices[static_cast<int32>(Grown.Source)];
+        Vertex.Position = Grown.Position;
+        if (Data.Tangents.Num() == Data.Vertices.Num())
+        {
+            const FMeshTangent Tangent = Data.Tangents[static_cast<int32>(Grown.Source)];
+            Data.Tangents.Add(Tangent);
+        }
+        if (Data.Weights.Num() == Data.Vertices.Num())
+        {
+            const FMeshWeights Weights = Data.Weights[static_cast<int32>(Grown.Source)];
+            Data.Weights.Add(Weights);
+        }
+        Data.Vertices.Add(Vertex);
+        Places.Add(First + Grown.Place);
+        Fixed.Add(0);
+    }
+    for (uint32& Corner : Work.Corners)
+    {
+        Corner = Work.Grown.IsEmpty() ? Corner : First + Corner;
+    }
+}
+
+TArray<LClusterLevelsLibrary::FPiece> LClusterLevelsLibrary::FindLoose(TArrayView<const FMeshVertex> Vertices,
+    TArrayView<const uint32> Corners, TArrayView<const uint32> Places, TArrayView<const uint8> Locks)
+{
+    // Triangles that share a place are of one piece
+    TArray<int32> Owners;
+    for (int32 Vertex = 0; Vertex < Vertices.Num(); ++Vertex)
+    {
+        Owners.Add(Vertex);
+    }
+    const auto FindOwner = [&Owners](int32 Vertex)
+    {
+        while (Owners[Vertex] != Vertex)
+        {
+            Owners[Vertex] = Owners[Owners[Vertex]];
+            Vertex = Owners[Vertex];
+        }
+        return Vertex;
+    };
+    TMap<uint32, int32> Firsts;
+    for (int32 Vertex = 0; Vertex < Vertices.Num(); ++Vertex)
+    {
+        const int32* const First = Firsts.Find(Places[Vertex]);
+        if (First == nullptr)
+        {
+            Firsts.Add(Places[Vertex], Vertex);
+        }
+        else
+        {
+            Owners[FindOwner(Vertex)] = FindOwner(*First);
+        }
+    }
+    for (int32 Corner = 0; Corner < Corners.Num(); ++Corner)
+    {
+        Owners[FindOwner(static_cast<int32>(Corners[Corner]))] = FindOwner(static_cast<int32>(Corners[GetNext(Corner)]));
+    }
+
+    TArray<int32> Numbers;
+    Numbers.SetNum(Vertices.Num(), -1);
+    TArray<FPiece> Pieces;
+    for (int32 Corner = 0; Corner < Corners.Num(); Corner += 3)
+    {
+        int32& Number = Numbers[FindOwner(static_cast<int32>(Corners[Corner]))];
+        if (Number == -1)
+        {
+            Number = Pieces.Num();
+            Pieces.Add({});
+        }
+        FPiece& Piece = Pieces[Number];
+        Piece.Triangles.Add(Corner / 3);
+        const FVector& A = Vertices[static_cast<int32>(Corners[Corner])].Position;
+        const FVector& B = Vertices[static_cast<int32>(Corners[Corner + 1])].Position;
+        const FVector& C = Vertices[static_cast<int32>(Corners[Corner + 2])].Position;
+        const FVector Out = FVector::CrossProduct(B - A, C - A) * 0.5f;
+        const float Area = Out.Length();
+        Piece.Area += Area;
+        Piece.Facing += Out;
+        Piece.Center += (A + B + C) * (Area / 3.0f);
+        for (int32 Index = Corner; Index < Corner + 3; ++Index)
+        {
+            Piece.bLocked = Piece.bLocked || Locks[static_cast<int32>(Corners[Index])] != 0;
+        }
+    }
+    TArray<FPiece> Loose;
+    for (FPiece& Piece : Pieces)
+    {
+        if (Piece.bLocked || Piece.Area <= 0.0f)
+        {
+            continue;
+        }
+        Piece.Center = Piece.Center / Piece.Area;
+
+        // Its longest way goes from the corner farthest from the middle to the one farthest from there
+        FVector End = Piece.Center;
+        FVector Start = Piece.Center;
+        for (const bool bEnd : {true, false})
+        {
+            const FVector From = bEnd ? Piece.Center : End;
+            FVector& Farthest = bEnd ? End : Start;
+            Farthest = From;
+            for (const int32 Triangle : Piece.Triangles)
+            {
+                for (int32 Corner = 0; Corner < 3; ++Corner)
+                {
+                    const FVector& At = Vertices[static_cast<int32>(Corners[Triangle * 3 + Corner])].Position;
+                    Farthest = (At - From).LengthSquared() > (Farthest - From).LengthSquared() ? At : Farthest;
+                }
+            }
+        }
+        Piece.Length = (End - Start).Length();
+        Piece.Along = (End - Start) / Piece.Length;
+
+        // A blade with triangles for both of its sides is as wide as one with triangles for one side
+        Piece.Width = LMathLibrary::Min(0.5f * (Piece.Area + Piece.Facing.Length()) / Piece.Length, Piece.Length);
+        Loose.Add(MoveTemp(Piece));
+    }
+    return Loose;
+}
+
+bool LClusterLevelsLibrary::Thin(FWork& Work, const FMeshData& Data, TArrayView<const FMeshVertex> Vertices,
+    TArrayView<const uint32> Corners, TArrayView<const uint32> Sources, TArrayView<const uint32> Places,
+    TArrayView<const FPiece> Loose)
+{
+    // Neighbors make pairs. The larger one stays, and grows to the area that both had. Nobody tells them apart where they are
+    // about as wide as a pixel
+    TArray<uint64> Keys;
+    TArray<int32> Row;
+    for (const FPiece& Piece : Loose)
+    {
+        Row.Add(Keys.Num());
+        Keys.Add(LMeshClustersLibrary::GetPlaceKey(Piece.Center, Data.BoundsMin, Data.BoundsMax));
+    }
+    Row.StableSort([&Keys](int32 A, int32 B) { return Keys[A] < Keys[B]; });
+    TArray<FMeshVertex> Grown;
+    TArray<uint32> Simple;
+    float Width = 0.0f;
+    float Area = 0.0f;
+    TMap<uint32, uint32> Locals;
+    TMap<uint32, uint32> Firsts;
+    for (int32 Index = 0; Index < Row.Num(); Index += 2)
+    {
+        const FPiece& First = Loose[Row[Index]];
+        const FPiece& Second = Loose[Row[LMathLibrary::Min(Index + 1, Row.Num() - 1)]];
+        const FPiece& Kept = First.Area >= Second.Area ? First : Second;
+        const float Both = &First == &Second ? First.Area : First.Area + Second.Area;
+
+        // A blade of grass gets wider and not taller, until it is as wide as long
+        const float Growth = LMathLibrary::Min(Both / Kept.Area, MostGrowth);
+        const float Wider = LMathLibrary::Min(Growth, Kept.Length / Kept.Width);
+        const float Larger = LMathLibrary::Sqrt(Growth / Wider);
+        Width += LMathLibrary::Max(First.Width, Second.Width) * Both;
+        Area += Both;
+        Locals.Clear();
+        Firsts.Clear();
+        for (const int32 Triangle : Kept.Triangles)
+        {
+            for (int32 Corner = 0; Corner < 3; ++Corner)
+            {
+                const uint32 Vertex = Corners[Triangle * 3 + Corner];
+                const uint32* const Known = Locals.Find(Vertex);
+                const uint32 Local = Known != nullptr ? *Known : static_cast<uint32>(Grown.Num());
+                if (Known == nullptr)
+                {
+                    Locals.Add(Vertex, Local);
+                    const uint32 Place = Places[static_cast<int32>(Vertex)];
+                    const uint32* const Shared = Firsts.Find(Place);
+                    FGrown Made;
+                    Made.Source = Sources[static_cast<int32>(Vertex)];
+                    Made.Place = Shared != nullptr ? *Shared : Local;
+                    if (Shared == nullptr)
+                    {
+                        Firsts.Add(Place, Local);
+                    }
+
+                    // The box of the mesh stays as it is
+                    FMeshVertex Moved = Vertices[static_cast<int32>(Vertex)];
+                    const FVector Away = Moved.Position - Kept.Center;
+                    const FVector Along = Kept.Along * FVector::DotProduct(Away, Kept.Along);
+                    Moved.Position = Kept.Center + (Along + (Away - Along) * Wider) * Larger;
+                    Moved.Position = FVector::Max(Data.BoundsMin, FVector::Min(Data.BoundsMax, Moved.Position));
+                    Made.Position = Moved.Position;
+                    Work.Grown.Add(Made);
+                    Grown.Add(Moved);
+                }
+                Simple.Add(Local);
+            }
+        }
+    }
+    TArray<int32> Counts;
+    TArray<uint32> Ordered = LMeshClustersLibrary::Order(Grown, Simple, LMeshClustersLibrary::SmallCluster, Counts);
+    if (!IsWorthwhile(Work, Corners.Num(), Simple.Num(), Counts.Num()))
+    {
+        Work.Grown.Clear();
+        return false;
+    }
+    Work.Error = 0.5f * Width / Area;
+    Work.Corners = MoveTemp(Ordered);
+    Work.Counts = MoveTemp(Counts);
+    return true;
+}
+
+bool LClusterLevelsLibrary::IsWorthwhile(const FWork& Work, int32 Before, int32 After, int32 Clusters)
+{
+    const bool bFewer = Clusters < Work.Clusters.Num() || (Clusters == 1 && Work.Clusters.Num() == 1);
+    return After > 0 && bFewer && static_cast<float>(After) <= static_cast<float>(Before) * WorthwhileShare;
+}
+
 void LClusterLevelsLibrary::Simplify(FWork& Work, const FMeshData& Data, const FMeshClusterSet& Set,
-    TArrayView<const uint8> Borders, bool bKeepBorder)
+    TArrayView<const uint32> Places, TArrayView<const uint8> Borders, bool bKeepBorder)
 {
     // A small mesh of its own, so that the time does not grow with the size of the whole one
     TArray<FMeshVertex> Vertices;
     TArray<uint32> Sources;
     TArray<uint8> Locks;
+    TArray<uint32> LocalPlaces;
     TArray<uint32> Corners;
     TMap<uint32, uint32> Locals;
     for (const int32 Index : Work.Clusters)
@@ -216,11 +444,21 @@ void LClusterLevelsLibrary::Simplify(FWork& Work, const FMeshData& Data, const F
                 Locals.Add(Source, Local);
                 Sources.Add(Source);
                 Vertices.Add(Data.Vertices[static_cast<int32>(Source)]);
+                LocalPlaces.Add(Places[static_cast<int32>(Source)]);
                 Locks.Add(Borders[static_cast<int32>(Source)] != 0 ? meshopt_SimplifyVertex_Lock : 0);
             }
             Corners.Add(Local);
         }
     }
+
+    // What is made of many loose pieces, such as the leaves of a crown, has no side to give up without losing area
+    const TArray<FPiece> Loose = FindLoose(Vertices, Corners, LocalPlaces, Locks);
+    int32 LooseTriangles = 0;
+    for (const FPiece& Piece : Loose)
+    {
+        LooseTriangles += Piece.Triangles.Num();
+    }
+    const bool bLoose = Loose.Num() >= FewestLoose && LooseTriangles == Corners.Num() / 3;
 
     // A turned normal and a shifted texture stray too: as far as they move what a triangle shows
     double Area = 0.0;
@@ -276,11 +514,16 @@ void LClusterLevelsLibrary::Simplify(FWork& Work, const FMeshData& Data, const F
             break;
         }
     }
+    Simple.SetNum(static_cast<int32>(Count));
+    if (bLoose && (Count == 0 || GetArea(Vertices, Simple) < GetArea(Vertices, Corners) * KeptArea)
+        && Thin(Work, Data, Vertices, Corners, Sources, LocalPlaces, Loose))
+    {
+        return;
+    }
     if (Count == 0 || static_cast<float>(Count) > static_cast<float>(Corners.Num()) * WorthwhileShare)
     {
         return;
     }
-    Simple.SetNum(static_cast<int32>(Count));
     TurnNeedles(Vertices, Simple);
 
     // What light shows of a rough surface goes with its corners, also where the surface itself hardly moves
@@ -289,7 +532,7 @@ void LClusterLevelsLibrary::Simplify(FWork& Work, const FMeshData& Data, const F
     Work.Error = LMathLibrary::Sqrt(Work.Error * Work.Error + Shade * Shade);
     TArray<int32> Counts;
     TArray<uint32> Ordered = LMeshClustersLibrary::Order(Vertices, Simple, LMeshClustersLibrary::SmallCluster, Counts);
-    if (Counts.Num() >= Work.Clusters.Num())
+    if (!IsWorthwhile(Work, Corners.Num(), Simple.Num(), Counts.Num()))
     {
         return;
     }
@@ -493,6 +736,19 @@ void LClusterLevelsLibrary::TurnNeedles(TArrayView<const FMeshVertex> Vertices, 
             return;
         }
     }
+}
+
+float LClusterLevelsLibrary::GetArea(TArrayView<const FMeshVertex> Vertices, TArrayView<const uint32> Corners)
+{
+    float Area = 0.0f;
+    for (int32 Corner = 0; Corner < Corners.Num(); Corner += 3)
+    {
+        const FVector& A = Vertices[static_cast<int32>(Corners[Corner])].Position;
+        const FVector& B = Vertices[static_cast<int32>(Corners[Corner + 1])].Position;
+        const FVector& C = Vertices[static_cast<int32>(Corners[Corner + 2])].Position;
+        Area += FVector::CrossProduct(B - A, C - A).Length() * 0.5f;
+    }
+    return Area;
 }
 
 int32 LClusterLevelsLibrary::GetNext(int32 Corner)

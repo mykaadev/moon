@@ -45,6 +45,7 @@ void LVulkanClustersLibrary::Plan(FVulkanScenePass& Pass, TArrayView<const MInst
     TArray<uint64> Asked;
     TArray<uint64> Wholes;
     uint64 Tasks = 0;
+    uint64 ShadowTasks = 0;
     uint64 Singles = 0;
     for (int32 View = 0; View < ViewCount; ++View)
     {
@@ -71,7 +72,11 @@ void LVulkanClustersLibrary::Plan(FVulkanScenePass& Pass, TArrayView<const MInst
                     const uint32 Each = Batches[Index].Run.ClusterCount;
                     Clusters += Count * Batches[Index].Run.MostShown * (bShadows ? CasterLevels : 1);
                     Singles += bSecond ? 0 : Count * LMathLibrary::Min(Each, FewClusters);
-                    Tasks += bSecond ? 0 : Count * ((Each + ClustersPerTask - 1) / ClustersPerTask);
+
+                    // Every level of shadows tests a caster by itself
+                    const uint64 Blocks = Count * ((Each + ClustersPerTask - 1) / ClustersPerTask);
+                    Tasks += bSecond || bShadows ? 0 : Blocks;
+                    ShadowTasks += bShadows ? Blocks * static_cast<uint64>(Pass.ShadowLevels) : 0;
                 }
             }
             if (Clusters + Whole > 0)
@@ -99,7 +104,9 @@ void LVulkanClustersLibrary::Plan(FVulkanScenePass& Pass, TArrayView<const MInst
         Plan.DrawCapacity += Bin.Capacity;
         Plan.Bins.Add(Bin);
     }
-    Plan.TaskCapacity = static_cast<uint32>(LMathLibrary::Min<uint64>(Tasks, MostTasks));
+    Tasks = LMathLibrary::Min<uint64>(Tasks, MostTasks);
+    Plan.ShadowTaskCapacity = static_cast<uint32>(LMathLibrary::Min<uint64>(ShadowTasks, MostTasks - Tasks));
+    Plan.TaskCapacity = static_cast<uint32>(Tasks) + Plan.ShadowTaskCapacity;
 
     // Few meshes need that many, and those past the half become tasks
     Plan.SingleCapacity = static_cast<uint32>(LMathLibrary::Min<uint64>(Singles / 2 + FewClusters, MostSingles));
@@ -217,6 +224,7 @@ VkDeviceAddress LVulkanClustersLibrary::Prepare(FVulkanScenePass& Pass)
         Work.Seen = State.SeenClusters[1 - State.LastSeen]->Address;
     }
     Work.TaskCapacity = Plan.TaskCapacity;
+    Work.ShadowTaskCapacity = Plan.ShadowTaskCapacity;
     Work.SingleCapacity = Plan.SingleCapacity;
     Work.FirstVisible = Plan.FirstVisible;
     Work.ShowCulled = Pass.Scene->View.ViewMode == ESceneViewMode::ClusterCull ? 1u : 0u;
@@ -305,7 +313,7 @@ FClusterCullConstants LVulkanClustersLibrary::GetConstants(const FCullConstants&
     Constants.Pass = Cull.Pass;
     Constants.BatchCount = Cull.BatchCount;
     Constants.Shadows = Cull.Shadows;
-    Constants.WindStrength = Cull.WindStrength;
+    Constants.Forces = Cull.Forces;
     return Constants;
 }
 

@@ -3,6 +3,7 @@
 
 import Common;
 import Culling;
+import Instance;
 import ShadowPages;
 
 // How many threads to start and what to draw this frame, as the GPU reads it
@@ -20,13 +21,21 @@ struct FShadowArgs
     uint CopyFirstPage;
 };
 
+// A caster that changed, where it was or where it is, and how far any part of it moved at the most, in centimeters
+struct FChangedCaster
+{
+    float3 Center;
+    float Radius;
+    float Moved;
+};
+
 struct FShadowUpdateConstants
 {
     FShadowPages* Pages;
     FShadowArgs* Args;
 
-    // The spheres of the casters that changed, where they were and where they are, in the world, and how many
-    float4* Changed;
+    // The casters that changed, where they were and where they are, in the world, and how many
+    FChangedCaster* Changed;
     uint ChangedCount;
 
     // How many section records culling looks at
@@ -41,10 +50,13 @@ struct FShadowUpdateConstants
     // Where culling counts; null for no count
     FCullCounts* Totals;
 
-    // From which of the changed casters on only the wind moves them, and for them a bit for each level that follows this
-    // frame: where a texel is wide, a shadow that lags by less than half of one looks the same
-    uint FirstSwaying;
-    uint SwayingLevels;
+    // The primitives, and how the wind moves the shadow of each
+    FPrimitive* Primitives;
+    FSwayMove* Moves;
+
+    // The number of the frame, and which blocks get their tiles: the bit ShadowBlockMoved, ShadowBlockWaited or ShadowBlockSways
+    uint Frame;
+    uint Asking;
 };
 
 [[vk::push_constant]]
@@ -57,10 +69,10 @@ static const int MostCellsAway = 2;
 static const uint StaysKind = 7;
 static const uint GivenKinds = 7;
 
-// True when last frame's casters or tiles did not all fit
+// True when last frame's casters did not all fit
 bool IsUnfinished()
 {
-    return Constants.Pages.InstanceCount->Dropped != 0 || Constants.Pages.State->Tiles > Constants.Pages.TileCount;
+    return Constants.Pages.InstanceCount->Dropped != 0;
 }
 
 // Shadows get coarser by steps of so many levels, when more than this share of the pool is needed, or when tiles were
@@ -101,14 +113,14 @@ uint GetKind(FShadowPage Page)
     return 6 - min(firstbithigh(Page.Age), 5u);
 }
 
-// Lists page Index of the pool as the Place-th one drawn this frame
-void AddDrawn(uint Place, uint Index, uint Level, int2 FromEye)
+// Lists page Index of the pool as the Place-th one drawn this frame, and asks for a tile with the block's bit Asks
+void AddDrawn(uint Place, uint Index, uint Level, int2 FromEye, uint Asks)
 {
     FShadowPages* Pages = Constants.Pages;
     Pages.Drawn[Place] = Index;
     const int2 InSquare = FromEye + ShadowPagesAcross / 2;
     const uint Row = Level * uint(ShadowPagesAcross) + uint(InSquare.y);
-    InterlockedOr(Pages.Blocks[GetShadowBlock(Pages, Level, InSquare)], 1u);
+    InterlockedOr(Pages.Blocks[GetShadowBlock(Pages, Level, InSquare)], Asks);
     if (InSquare.x < 32)
     {
         InterlockedOr(Pages.Rows[Row].x, 1u << InSquare.x);
@@ -117,6 +129,45 @@ void AddDrawn(uint Place, uint Index, uint Level, int2 FromEye)
     {
         InterlockedOr(Pages.Rows[Row].y, 1u << (InSquare.x - 32));
     }
+}
+
+// Marks the pages of level Level that hold Changed, a sphere in the world, in Marked, a bit for each page of each row
+void MarkRows(uint2* Marked, uint Level, float4 Changed)
+{
+    FShadowPages* Pages = Constants.Pages;
+    const FShadowRect Rect = GetShadowRect(Pages, Level, float4(Changed.xyz - Constants.Eye, Changed.w));
+    if (Rect.Low.x > Rect.High.x)
+    {
+        return;
+    }
+    const uint2 Columns = GetColumns(Rect);
+    for (int Row = Rect.Low.y; Row <= Rect.High.y; ++Row)
+    {
+        // Read first: casters that move together find most of their pages marked
+        const uint Place = Level * uint(ShadowPagesAcross) + uint(Row);
+        const uint2 New = Columns & ~Marked[Place];
+        if (New.x != 0)
+        {
+            InterlockedOr(Marked[Place].x, New.x);
+        }
+        if (New.y != 0)
+        {
+            InterlockedOr(Marked[Place].y, New.y);
+        }
+    }
+}
+
+// How many frames a level of shadow pages waits at the most before it follows what moves again
+static const float MostFramesWaited = 64.0;
+
+// True when level Level draws what moves up to Moved centimeters in a frame again. Where a texel is wide, a shadow that lags
+// by less than half of one looks the same, so each level waits as long as that takes. The waits are powers of two, so what
+// is side by side mostly changes in the same frame, and not all levels do so at once
+bool IsDue(uint Level, float Moved)
+{
+    const float Half = 0.5 * Constants.Pages.Levels[Level].TexelSize;
+    const uint Wait = 1u << firstbithigh(uint(clamp(Half / max(Moved, 1e-6), 1.0, MostFramesWaited)));
+    return (Constants.Frame + Level) % Wait == 0;
 }
 
 // Marks the pages of level Thread.y that hold the changed caster Thread.x
@@ -129,43 +180,48 @@ void ChangeMain(uint3 Thread : SV_DispatchThreadID)
     {
         return;
     }
-    const float4 Changed = Constants.Changed[Thread.x];
+    const FChangedCaster Changed = Constants.Changed[Thread.x];
     const uint Level = Thread.y;
-    if (Thread.x >= Constants.FirstSwaying && (Constants.SwayingLevels & (1u << Level)) == 0)
+    if (Changed.Radius >= 0.5 * Pages.Levels[Level].TexelSize)
+    {
+        MarkRows(IsDue(Level, Changed.Moved) ? Pages.ChangedRows : Pages.WaitingRows, Level, float4(Changed.Center, Changed.Radius));
+    }
+}
+
+// Marks the pages that hold the shadow of primitive Thread.x, when the wind moves it
+[shader("compute")]
+[numthreads(64, 1, 1)]
+void SwayMain(uint3 Thread : SV_DispatchThreadID)
+{
+    FShadowPages* Pages = Constants.Pages;
+    if (Thread.x >= Constants.ChangedCount)
     {
         return;
     }
-    if (Changed.w < 0.5 * Pages.Levels[Level].TexelSize)
+    const FPrimitive Primitive = Constants.Primitives[Thread.x];
+    if (!MaySway(Primitive) || (Primitive.Flags & InstanceCastsShadows) == 0)
     {
         return;
     }
-    const FShadowRect Rect = GetShadowRect(Pages, Level, float4(Changed.xyz - Constants.Eye, Changed.w));
-    if (Rect.Low.x > Rect.High.x)
+    const FSwayMove Move = Constants.Moves[Thread.x];
+    const float4 Sphere = float4(Primitive.Sphere.xyz, Primitive.Sphere.w + Move.Reach);
+    for (uint Level = 0; Level < Pages.LevelCount; ++Level)
     {
-        return;
-    }
-    const uint2 Columns = GetColumns(Rect);
-    for (int Row = Rect.Low.y; Row <= Rect.High.y; ++Row)
-    {
-        // Read first: casters that move together find most of their pages marked
-        const uint Place = Level * uint(ShadowPagesAcross) + uint(Row);
-        const uint2 New = Columns & ~Pages.ChangedRows[Place];
-        if (New.x != 0)
+        const float Half = 0.5 * Pages.Levels[Level].TexelSize;
+
+        // What never leaves its texel, and what is too small to cast a shadow here, changes nothing
+        if (Move.Reach >= 0.5 * Half && Primitive.Sphere.w >= Half && IsDue(Level, Move.Moved))
         {
-            InterlockedOr(Pages.ChangedRows[Place].x, New.x);
-        }
-        if (New.y != 0)
-        {
-            InterlockedOr(Pages.ChangedRows[Place].y, New.y);
+            MarkRows(Pages.SwayingRows, Level, Sphere);
         }
     }
 }
 
-// True when a caster changed in the page FromEye away on level Level
-bool HasChanged(uint Level, int2 FromEye)
+// True when Marked, a bit for each page of each row, has the page FromEye away on level Level
+bool IsMarked(uint2* Marked, uint Level, int2 FromEye)
 {
     const int2 InSquare = FromEye + ShadowPagesAcross / 2;
-    const uint2 Columns = Constants.Pages.ChangedRows[Level * uint(ShadowPagesAcross) + uint(InSquare.y)];
+    const uint2 Columns = Marked[Level * uint(ShadowPagesAcross) + uint(InSquare.y)];
     return (Columns[InSquare.x / 32] & (1u << (InSquare.x % 32))) != 0;
 }
 
@@ -188,9 +244,16 @@ void KeepMain(uint3 Thread : SV_DispatchThreadID)
         const FShadowLevel Held = Pages.Levels[Level];
         const int2 FromEye = GetFromEye(Place, Held.LastEyePage) + Held.LastEyePage - Held.EyePage;
         uint Entry = Pages.Table[Place];
+        const bool bWaited = (Entry & ShadowEntryStale) != 0;
         const bool bSeen = Pages.Marks[Place] != 0 || AlwaysExists(Level, FromEye);
         const bool bUnfinished = IsUnfinished() && (Entry & ShadowEntryDrawn) != 0;
-        const bool bChanged = (IsInSquare(FromEye) && HasChanged(Level, FromEye)) || (Entry & ShadowEntryStale) != 0 || bUnfinished
+
+        // What moved too little to show is drawn once it moved enough, or once it rests
+        const bool bWaits = IsInSquare(FromEye) && IsMarked(Pages.WaitingRows, Level, FromEye);
+        const bool bRests = (Entry & ShadowEntryLater) != 0 && !bWaits;
+        const bool bMoved = bRests || (IsInSquare(FromEye) && IsMarked(Pages.ChangedRows, Level, FromEye));
+        const bool bSways = IsInSquare(FromEye) && IsMarked(Pages.SwayingRows, Level, FromEye);
+        const bool bChanged = bMoved || bSways || bWaited || bUnfinished
                               || abs(GetCellsAway(Pages, Entry)) > MostCellsAway;
         Page.Age = bSeen ? 0 : min(Page.Age + 1, 255u);
         Page.FromEye = FromEye;
@@ -201,15 +264,18 @@ void KeepMain(uint3 Thread : SV_DispatchThreadID)
         }
         else
         {
-            Entry &= ~(ShadowEntryDrawn | ShadowEntryStale);
+            Entry &= ~(ShadowEntryDrawn | ShadowEntryStale | ShadowEntryLater);
+            Entry |= bWaits ? ShadowEntryLater : 0;
             if (bChanged)
             {
                 uint Order;
                 InterlockedAdd(Pages.Counts->Redrawn, 1u, Order);
                 if (Order < GetBudget())
                 {
+                    Page.Before = Entry;
                     Entry = MakeShadowEntry(Pages, Index);
-                    AddDrawn(Order, Index, Level, FromEye);
+                    const uint Asks = bWaited ? ShadowBlockWaited : ShadowBlockSways;
+                    AddDrawn(Order, Index, Level, FromEye, bMoved || !(bSways || bWaited) ? ShadowBlockMoved : Asks);
                     InterlockedAdd(Pages.Counts->LevelDrawn[Level], 1u);
                 }
                 else
@@ -320,7 +386,7 @@ void PlanMain()
     FShadowPageState* State = Pages.State;
     const uint Wanted = Counts->Wanted + Counts->Asked;
     State->Bias = State->NextBias;
-    State->ShortFrames = State->Tiles > Pages.TileCount ? State->ShortFrames + 1 : 0;
+    State->ShortFrames = State->UrgentTiles > Pages.TileCount ? State->ShortFrames + 1 : 0;
     const float Filled = float(Wanted) / (float(Pages.PageCount) * MostFilled);
     if (Filled > 1.0)
     {
@@ -331,12 +397,13 @@ void PlanMain()
         State->NextBias = min(State->Bias + BiasStep, 6.0);
         State->ShortFrames = 0;
     }
-    else if (State->Bias > 0.0 && Filled < 0.68 && State->Tiles * 3 < Pages.TileCount * 2)
+    else if (State->Bias > 0.0 && Filled < 0.68 && State->UrgentTiles * 3 < Pages.TileCount * 2)
     {
         // Again as sharp as fits: a step needs at most 1.41 times the pages and the tiles
         State->NextBias = max(State->Bias - BiasStep, 0.0);
     }
     State->Tiles = 0;
+    State->UrgentTiles = 0;
     State->Budget = Budget;
     State->Drawn = Redrawn + Given;
     if (Constants.Totals != nullptr)
@@ -397,28 +464,68 @@ void GiveMain(uint3 Thread : SV_DispatchThreadID)
     Page.Owner = Entry + 1;
     Page.Age = 0;
     Page.FromEye = GetFromEye(Entry, Pages.Levels[Level].EyePage);
+    Page.Before = 0;
     Pages.Pages[Index] = Page;
     Pages.Table[Entry] = MakeShadowEntry(Pages, Index);
-    AddDrawn(Pages.State->Drawn - Counts->Given + Order, Index, Level, Page.FromEye);
+    AddDrawn(Pages.State->Drawn - Counts->Given + Order, Index, Level, Page.FromEye, ShadowBlockMoved);
 }
 
-// Gives each block that draws a page its tile
+// Gives the blocks that ask with one bit their tiles: first those that cannot wait, then those that waited, then the others. A
+// block that asks with more than one bit gets its tile with the first
 [shader("compute")]
 [numthreads(64, 1, 1)]
 void TileMain(uint3 Thread : SV_DispatchThreadID)
 {
     FShadowPages* Pages = Constants.Pages;
-    if (Thread.x >= Pages.LevelCount * ShadowBlocksPerLevel || Pages.Blocks[Thread.x] == 0)
+    if (Thread.x >= Pages.LevelCount * ShadowBlocksPerLevel)
+    {
+        return;
+    }
+    const uint Asked = Pages.Blocks[Thread.x];
+    if ((Asked & Constants.Asking) == 0)
     {
         return;
     }
     uint Tile;
     InterlockedAdd(Pages.State->Tiles, 1u, Tile);
+    uint Most = Pages.TileCount;
+    if (Constants.Asking == ShadowBlockMoved)
+    {
+        InterlockedAdd(Pages.State->UrgentTiles, 1u);
+    }
+    else
+    {
+        Most = min(Most, Pages.State->UrgentTiles + ShadowSwayTiles);
+    }
     if (Constants.Totals != nullptr)
     {
         InterlockedAdd(Constants.Totals->ShadowTiles, 1u);
     }
+    Pages.Blocks[Thread.x] = Tile < Most ? Tile + 1 : 0;
+}
 
-    // A block without a tile is drawn next frame
-    Pages.Blocks[Thread.x] = Tile < Pages.TileCount ? Tile + 1 : 0;
+// Goes through the pages drawn this frame: one whose block has no tile keeps what it held and comes first in the next
+// frame, and a new one is given back, so its place shows a coarser level until then
+[shader("compute")]
+[numthreads(64, 1, 1)]
+void SettleMain(uint3 Thread : SV_DispatchThreadID)
+{
+    FShadowPages* Pages = Constants.Pages;
+    if (Thread.x >= Pages.State->Drawn)
+    {
+        return;
+    }
+    const uint Index = Pages.Drawn[Thread.x];
+    const FShadowPage Page = Pages.Pages[Index];
+    const uint Place = Page.Owner - 1;
+    const uint Level = Place / ShadowPagesPerLevel;
+    if (Pages.Blocks[GetShadowBlock(Pages, Level, Page.FromEye + ShadowPagesAcross / 2)] != 0)
+    {
+        return;
+    }
+    Pages.Table[Place] = Page.Before != 0 ? Page.Before | ShadowEntryStale : 0;
+    if (Page.Before == 0)
+    {
+        Pages.Pages[Index].Owner = 0;
+    }
 }

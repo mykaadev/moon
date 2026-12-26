@@ -7,7 +7,6 @@
 #include "Rendering/Vulkan/Libraries/LVulkanCullingLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanPipelinesLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanSceneDrawsLibrary.h"
-#include "Rendering/Vulkan/Libraries/LVulkanWindLibrary.h"
 #include "Rendering/Vulkan/Objects/MGpuZone.h"
 #include "Rendering/Vulkan/Objects/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
@@ -18,6 +17,11 @@
 
 // A sun that turned twice within this many seconds is followed exactly, and all pages are drawn each frame
 static constexpr float SteadySunSeconds = 1.0f;
+
+// Why a block of pages asks for a tile, in the order that they get them, as ShadowPages.slang has it
+static constexpr uint32 BlockMoved = 1u << 31;
+static constexpr uint32 BlockWaited = 1u << 30;
+static constexpr uint32 BlockSways = 1u << 29;
 
 FVulkanShadowFrame LVulkanShadowsLibrary::Plan(FVulkanScenePass& Pass, const MInstanceScene& Instances)
 {
@@ -59,22 +63,23 @@ FVulkanShadowFrame LVulkanShadowsLibrary::Plan(FVulkanScenePass& Pass, const MIn
     Shadows.bTurned = !(Last.Sun == Now.Sun);
     const bool bSameCasters = Last.Scene == Now.Scene && (Last.Changes == Now.Changes || Last.Changes + 1 == Now.Changes);
     const bool bSameMap = !Shadows.bTurned && Last.Distance == Now.Distance && Last.CasterTexels == Now.CasterTexels;
-    Shadows.bForgetPages = Shadows.bForgetAll || !Scene.bShadowCache || !bSameCasters || !bSameMap;
+    const bool bSameWind = State.LastWind.IsSet() == Pass.LastWind.IsSet() || Instances.GetSwayKinds().IsEmpty();
+    Shadows.bForgetPages = Shadows.bForgetAll || !Scene.bShadowCache || !bSameCasters || !bSameMap || !bSameWind;
 
-    // The casters that changed, whose pages are drawn again
+    // The casters that changed, whose pages are drawn again. The GPU finds those that the wind moves
+    Shadows.bSways = !Shadows.bForgetPages && Pass.SwayForces != 0 && !(State.LastWind == Pass.LastWind);
     if (!Shadows.bForgetPages)
     {
-        TArray<MInstanceScene::FSphere> Changed;
+        TArray<MInstanceScene::FChangedCaster> Changed;
         if (Last.Changes != Now.Changes)
         {
-            const TArrayView<const MInstanceScene::FSphere> Casters = Instances.GetChangedCasters();
+            const TArrayView<const MInstanceScene::FChangedCaster> Casters = Instances.GetChangedCasters();
             Changed.Append(Casters.GetData(), Casters.Num());
         }
-        LVulkanWindLibrary::AddCasters(Pass, Instances, Shadows, Changed);
         Shadows.ChangedCount = Changed.Num();
         if (Changed.Num() > 0)
         {
-            const uint64 Bytes = static_cast<uint64>(Changed.Num()) * sizeof(MInstanceScene::FSphere);
+            const uint64 Bytes = static_cast<uint64>(Changed.Num()) * sizeof(MInstanceScene::FChangedCaster);
             TUniquePtr<FVulkanBuffer>& Buffer = Pass.GetSlot().ChangedCasters;
             Pass.Device->ReserveBuffer(Buffer, Bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Changed casters");
             std::memcpy(Buffer->Mapped, Changed.GetData(), Bytes);
@@ -125,7 +130,9 @@ LVulkanShadowsLibrary::FLayout LVulkanShadowsLibrary::GetLayout(int32 LevelCount
     Layout.State = Layout.Pages + Pages * sizeof(FShadowPageRecord);
     Layout.Rows = Layout.State + sizeof(FShadowPageState);
     Layout.ChangedRows = Layout.Rows + static_cast<uint64>(LevelCount * LShadowPagesLibrary::PagesAcross) * sizeof(uint64);
-    Layout.Counts = Layout.ChangedRows + (Layout.ChangedRows - Layout.Rows);
+    Layout.SwayingRows = Layout.ChangedRows + (Layout.ChangedRows - Layout.Rows);
+    Layout.WaitingRows = Layout.SwayingRows + (Layout.ChangedRows - Layout.Rows);
+    Layout.Counts = Layout.WaitingRows + (Layout.ChangedRows - Layout.Rows);
     Layout.Blocks = Layout.Counts + sizeof(FShadowPageCounts);
     Layout.Asking = Layout.Blocks + static_cast<uint64>(LevelCount * LShadowPagesLibrary::BlocksPerLevel) * sizeof(uint32);
     Layout.Offered = Layout.Asking + Places * sizeof(uint32);
@@ -216,6 +223,8 @@ void LVulkanShadowsLibrary::WritePages(FVulkanScenePass& Pass, const FVulkanShad
     Pages.Pages = Memory + Layout.Pages;
     Pages.Rows = Memory + Layout.Rows;
     Pages.ChangedRows = Memory + Layout.ChangedRows;
+    Pages.SwayingRows = Memory + Layout.SwayingRows;
+    Pages.WaitingRows = Memory + Layout.WaitingRows;
     Pages.Blocks = Memory + Layout.Blocks;
     Pages.Asking = Memory + Layout.Asking;
     Pages.Offered = Memory + Layout.Offered;
@@ -287,8 +296,8 @@ void LVulkanShadowsLibrary::RecordPages(FVulkanScenePass& Pass, const FVulkanSha
     Update.Args = State.ShadowArgs->Address;
     Update.Changed = Shadows.ChangedCount > 0 ? Pass.GetSlot().ChangedCasters->Address : 0;
     Update.ChangedCount = static_cast<uint32>(Shadows.ChangedCount);
-    Update.FirstSwaying = static_cast<uint32>(Shadows.FirstSwaying);
-    Update.SwayingLevels = Shadows.SwayingLevels;
+    Update.Primitives = Pass.Gpu->Primitives->Address;
+    Update.Frame = static_cast<uint32>(Pass.Frame);
     Update.SectionCount = static_cast<uint32>(Pass.SectionCount);
     Update.Eye = Pass.Scene->View.Eye;
     Update.Turned = Shadows.bTurned ? 1u : 0u;
@@ -317,6 +326,14 @@ void LVulkanShadowsLibrary::RecordPages(FVulkanScenePass& Pass, const FVulkanSha
         LVulkanSceneDrawsLibrary::Dispatch(
             Pass, EScenePipeline::ShadowChange, Update, VkExtent2D((Update.ChangedCount + 63) / 64, Levels));
     }
+    if (Shadows.bSways)
+    {
+        Wait(EGpuUse::ShaderWrite);
+        FShadowUpdateConstants Sway = Update;
+        Sway.Moves = State.SwayMoves->Address;
+        Sway.ChangedCount = static_cast<uint32>(Pass.PrimitiveCount);
+        LVulkanSceneDrawsLibrary::Dispatch(Pass, EScenePipeline::ShadowSway, Sway, VkExtent2D((Sway.ChangedCount + 63) / 64, 1));
+    }
     Wait(EGpuUse::ShaderWrite);
     LVulkanSceneDrawsLibrary::Dispatch(Pass, EScenePipeline::ShadowKeep, Update, VkExtent2D(PageGroups, 1));
     Wait(EGpuUse::ShaderWrite);
@@ -330,9 +347,15 @@ void LVulkanShadowsLibrary::RecordPages(FVulkanScenePass& Pass, const FVulkanSha
     Pass.Bind(EScenePipeline::ShadowGive);
     Pass.Pipelines->PushConstants(Commands, Update);
     vkCmdDispatchIndirect(Commands, State.ShadowArgs->Buffer, offsetof(FShadowArgs, GiveGroups));
+    const uint32 BlockGroups = (Levels * static_cast<uint32>(LShadowPagesLibrary::BlocksPerLevel) + 63) / 64;
+    for (const uint32 Asking : {BlockMoved, BlockWaited, BlockSways})
+    {
+        Update.Asking = Asking;
+        Wait(EGpuUse::IndirectRead);
+        LVulkanSceneDrawsLibrary::Dispatch(Pass, EScenePipeline::ShadowTile, Update, VkExtent2D(BlockGroups, 1));
+    }
     Wait(EGpuUse::IndirectRead);
-    LVulkanSceneDrawsLibrary::Dispatch(Pass, EScenePipeline::ShadowTile, Update,
-        VkExtent2D((Levels * static_cast<uint32>(LShadowPagesLibrary::BlocksPerLevel) + 63) / 64, 1));
+    LVulkanSceneDrawsLibrary::Dispatch(Pass, EScenePipeline::ShadowSettle, Update, VkExtent2D(PageGroups, 1));
 
     // This frame's casters are counted from zero
     LVulkanBarriersLibrary::Use(Commands, Pass.Frame, FGpuAccess(*State.ShadowInstanceCount, EGpuUse::TransferWrite));

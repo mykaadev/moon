@@ -6,6 +6,8 @@
 #include "Core/Jobs/Types/JobsTypes.h"
 #include "World/Subsystems/SSubsystem.h"
 
+enum class EMaterialImage : uint8;
+
 // Loads the project's textures, meshes and materials by id
 class SRenderAssetsSubsystem final : public SSubsystem
 {
@@ -67,6 +69,9 @@ private: // Types
 
         /** An image a mesh's material names, with its smaller sizes, holding display-encoded color */
         MeshColor,
+
+        /** The same, whose alpha says where the surface has holes */
+        MeshCutOut,
 
         /** An image a mesh's material names, with its smaller sizes, holding linear values */
         MeshLinear,
@@ -133,6 +138,11 @@ private: // Types
         bool bWaiting = false;
     };
 
+    /** All that images become for materials, and all that they become */
+    static constexpr ETextureUse MeshUses[] = {ETextureUse::MeshColor, ETextureUse::MeshCutOut, ETextureUse::MeshLinear};
+    static constexpr ETextureUse AllUses[] = {
+        ETextureUse::Sprite, ETextureUse::MeshColor, ETextureUse::MeshCutOut, ETextureUse::MeshLinear};
+
 private: // Functions
     /** Makes the image Id the texture for Use when it was made in code; false for the image of a file */
     bool TakeCodeImage(FAssetId Id, ETextureUse Use);
@@ -162,8 +172,11 @@ private: // Functions
     /** Starts decoding the image assets that Surfaces name; returns those still to come */
     TArray<FAssetId> RequestImages(TArrayView<const struct FMeshMaterial> Surfaces);
 
+    /** What an image becomes for a material that reads Read from it */
+    [[nodiscard]] static ETextureUse GetUse(EMaterialImage Read);
+
     /** The image asset Id as a mesh's materials read it; null when not loaded */
-    [[nodiscard]] TSharedPtr<class ATextureAsset> FindMeshTexture(FAssetId Id, bool bSrgb) const;
+    [[nodiscard]] TSharedPtr<class ATextureAsset> FindMeshTexture(FAssetId Id, EMaterialImage Read) const;
 
     /** Decodes texture Id from its file on a worker; bReload swaps in the new image */
     void StartDecode(FAssetId Id, FStringView Path, ETextureUse Use, bool bReload);

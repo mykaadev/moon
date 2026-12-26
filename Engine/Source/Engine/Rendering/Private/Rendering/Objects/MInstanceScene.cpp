@@ -95,8 +95,12 @@ TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(
         const bool bSimplest = Mesh.CornerLevel > 0;
         Run.FirstIndex = Mesh.Range->FirstIndex + (bSimplest ? Section.FirstSimplest : Section.FirstIndex);
         Run.IndexCount = bSimplest ? Section.SimplestCount : Section.IndexCount;
-        Run.State = static_cast<uint8>((Section.bMasked && Material == nullptr ? StateMasked : 0)
-            | (Section.bTwoSided ? StateTwoSided : 0) | GetKindState(Material != nullptr ? Material->Kind : Section.Kind));
+        const bool bMasked = Material != nullptr ? Material->bMasked : Section.bMasked;
+        const bool bTwoSided = Material != nullptr && Material->Sides != EMaterialSides::Mesh
+            ? Material->Sides != EMaterialSides::Front
+            : Section.bTwoSided;
+        const EMaterialKind Kind = Material != nullptr ? Material->Kind : Section.Kind;
+        Run.State = static_cast<uint8>((bMasked ? StateMasked : 0) | (bTwoSided ? StateTwoSided : 0) | GetKindState(Kind));
         Run.Material = Material != nullptr ? Material->Range->FirstMaterial : Section.Material;
         Run.Wind = Material != nullptr ? Material->Wind : Section.Wind;
         Run.LastPositions = Mesh.Range->LastPositions;
@@ -109,7 +113,7 @@ TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(
             Run.ClusterCount = static_cast<uint32>(Section.ClusterCount);
             Run.ClusterFlags = Mesh.Rest.IsValid()
                 ? PosedClusters
-                : (Section.bTwoSided ? 0u : ConeCamera) | (Section.bClosed ? ConeShadow : 0u);
+                : (bTwoSided ? 0u : ConeCamera) | (Section.bClosed && !bMasked ? ConeShadow : 0u);
             Run.MostShown = static_cast<uint32>(Section.MostShown);
             Run.LeastError = bSimplest ? Mesh.Rest->CornerLevels[Mesh.CornerLevel].Error : 0.0f;
             Run.Groups = Mesh.Range->ClusterGroups + static_cast<uint64>(Section.FirstGroup) * sizeof(FGpuClusterGroup);
@@ -136,9 +140,14 @@ void MInstanceScene::Set(int32 Slot, const TSharedPtr<const AStaticMeshAsset>& M
     const bool bSameSections = HasSameSections(Slot, InSections, Primitive.Flags);
     const bool bNewPose = Pose != Poses[Slot] || Mesh != Meshes[Slot];
     const bool bSamePlace = bPlaced && bSameSections && HasSamePlace(Old, Primitive) && (!Pose.IsValid() || !bNewPose);
+    float Moved = LMathLibrary::MaxFloat;
+    if (bPlaced && bSameSections && Old.Cell == Primitive.Cell && ((Old.Flags ^ Primitive.Flags) & FlagCastsShadows) == 0)
+    {
+        Moved = GetMoved(Old, Primitive) + (Pose.IsValid() && bNewPose ? PoseMoves * Primitive.Sphere[3] : 0.0f);
+    }
     if (!bSamePlace)
     {
-        MarkCaster(Slot);
+        MarkCaster(Slot, Moved);
     }
     if (!bSameSections)
     {
@@ -163,7 +172,7 @@ void MInstanceScene::Set(int32 Slot, const TSharedPtr<const AStaticMeshAsset>& M
     MarkChanged(Slot, ChangedPrimitives, PrimitiveMarks);
     if (!bSamePlace)
     {
-        MarkCaster(Slot);
+        MarkCaster(Slot, Moved);
     }
 }
 
@@ -196,7 +205,7 @@ void MInstanceScene::Remove(int32 Slot)
     {
         return;
     }
-    MarkCaster(Slot);
+    MarkCaster(Slot, LMathLibrary::MaxFloat);
     FreeSections(Slot);
     Meshes[Slot].Reset();
     Materials[Slot].Reset();
@@ -304,7 +313,7 @@ void MInstanceScene::SetSeen(int32 Slot, bool bSeen)
     // Its shadow may have been drawn with the corners it had when it was last seen
     if (bSeen && Unseen[Slot] != 0 && PoseMarks[Slot] != 0)
     {
-        MarkCaster(Slot);
+        MarkCaster(Slot, LMathLibrary::MaxFloat);
     }
     Unseen[Slot] = bSeen ? 0 : 1;
 }
@@ -321,7 +330,13 @@ float MInstanceScene::GetLargestScale(const FPrimitive& Primitive)
 
 float MInstanceScene::GetSwayReach(int32 Slot) const
 {
-    return SwayingPlaces[Slot] != IndexNone ? GetFarthest(Swaying[SwayingPlaces[Slot]]) : 0.0f;
+    if (SwayNumbers[Slot] == 0)
+    {
+        return 0.0f;
+    }
+    const FSwayKind& Kind = SwayKinds[SwayNumbers[Slot] - 1];
+    const float Length = GetSwayingLength(Slot);
+    return LMathLibrary::Max(LWindFieldLibrary::GetFarthest(Kind.Most[0], Length), LWindFieldLibrary::GetFarthest(Kind.Most[1], Length));
 }
 
 void MInstanceScene::SetPosed(int32 Index, bool bPosed)
@@ -454,7 +469,7 @@ void MInstanceScene::AddPrimitives(int32 Index)
         Meshes.Add({});
         Materials.Add({});
         Poses.Add({});
-        SwayingPlaces.Add(IndexNone);
+        SwayNumbers.Add(0);
         FirstSections.Add(IndexNone);
         PrimitiveMarks.Add(0);
         PoseMarks.Add(0);
@@ -512,35 +527,37 @@ void MInstanceScene::MarkChanged(int32 Index, TArray<int32>& Changed, TArray<uin
     }
 }
 
-void MInstanceScene::MarkCaster(int32 Index)
+float MInstanceScene::GetMoved(const FPrimitive& Old, const FPrimitive& New)
+{
+    // The way of the middle, and as far as its turn and its scale move the farthest point around that
+    float Way = 0.0f;
+    float Turn = 0.0f;
+    for (int32 Row = 0; Row < 3; ++Row)
+    {
+        const float Step = New.Sphere[Row] - Old.Sphere[Row];
+        Way += Step * Step;
+        for (int32 Column = 0; Column < 3; ++Column)
+        {
+            const float Change = New.Rows[Row][Column] - Old.Rows[Row][Column];
+            Turn += Change * Change;
+        }
+    }
+    const float Radius = New.Sphere[3] / LMathLibrary::Max(GetLargestScale(New), 1.0e-6f);
+    return LMathLibrary::Sqrt(Way) + LMathLibrary::Sqrt(Turn) * Radius;
+}
+
+void MInstanceScene::MarkCaster(int32 Index, float Moved)
 {
     const FPrimitive& Primitive = Primitives[Index];
     if (FirstSections[Index] != IndexNone && (Primitive.Flags & FlagCastsShadows) != 0)
     {
-        FSphere Caster;
+        FChangedCaster Caster;
         Caster.Center = FVector(Primitive.Sphere[0], Primitive.Sphere[1], Primitive.Sphere[2]);
         Caster.Radius = Primitive.Sphere[3];
         Caster.Radius += GetSwayReach(Index);
+        Caster.Moved = Moved;
         ChangedCasters.Add(Caster);
     }
-}
-
-float MInstanceScene::GetReach(const FRenderWind& Wind, const FSwaying& Caster) const
-{
-    const float Length = GetSwayingLength(Caster.Primitive);
-    return LMathLibrary::Max(LWindFieldLibrary::GetReach(Wind, Caster.Most[0], Length), LWindFieldLibrary::GetReach(Wind, Caster.Most[1], Length));
-}
-
-float MInstanceScene::GetFastest(const FRenderWind& Wind, const FSwaying& Caster) const
-{
-    const float Length = GetSwayingLength(Caster.Primitive);
-    return LMathLibrary::Max(LWindFieldLibrary::GetFastest(Wind, Caster.Most[0], Length), LWindFieldLibrary::GetFastest(Wind, Caster.Most[1], Length));
-}
-
-float MInstanceScene::GetFarthest(const FSwaying& Caster) const
-{
-    const float Length = GetSwayingLength(Caster.Primitive);
-    return LMathLibrary::Max(LWindFieldLibrary::GetFarthest(Caster.Most[0], Length), LWindFieldLibrary::GetFarthest(Caster.Most[1], Length));
 }
 
 float MInstanceScene::GetSwayingLength(int32 Index) const
@@ -551,44 +568,58 @@ float MInstanceScene::GetSwayingLength(int32 Index) const
     return (Center - Held).Length() + Primitive.Sphere[3];
 }
 
+int32 MInstanceScene::FindSwayKind(const FWindSway (&Most)[2])
+{
+    int32 Free = IndexNone;
+    for (int32 Index = 0; Index < SwayKinds.Num(); ++Index)
+    {
+        const FSwayKind& Kind = SwayKinds[Index];
+        if (Kind.Count > 0 && Kind.Most[0] == Most[0] && Kind.Most[1] == Most[1])
+        {
+            return Index;
+        }
+        Free = Kind.Count == 0 ? Index : Free;
+    }
+    if (Free == IndexNone)
+    {
+        Free = SwayKinds.Add(FSwayKind());
+        ENGINE_CHECKF(Free < 65535, "Too many materials of one scene sway in different ways.");
+    }
+    SwayKinds[Free].Most[0] = Most[0];
+    SwayKinds[Free].Most[1] = Most[1];
+    return Free;
+}
+
 void MInstanceScene::SetSwaying(int32 Index, TArrayView<const FMeshSection> InSections)
 {
-    FSwaying Now;
-    Now.Primitive = Index;
-    Now.Most[1].HeldAt = EWindHold::Top;
+    FWindSway Most[2];
+    Most[1].HeldAt = EWindHold::Top;
     for (const FMeshSection& Section : InSections)
     {
         if (Section.Wind.Sways())
         {
-            FWindSway& Most = Now.Most[static_cast<int32>(Section.Wind.HeldAt)];
-            Most.Swings = Most.Sways() ? LMathLibrary::Max(Most.Swings, Section.Wind.Swings) : Section.Wind.Swings;
-            Most.Bend = LMathLibrary::Max(Most.Bend, Section.Wind.Bend);
-            Most.Flutter = LMathLibrary::Max(Most.Flutter, Section.Wind.Flutter);
+            FWindSway& Held = Most[static_cast<int32>(Section.Wind.HeldAt)];
+            Held.Swings = Held.Sways() ? LMathLibrary::Max(Held.Swings, Section.Wind.Swings) : Section.Wind.Swings;
+            Held.Bend = LMathLibrary::Max(Held.Bend, Section.Wind.Bend);
+            Held.Flutter = LMathLibrary::Max(Held.Flutter, Section.Wind.Flutter);
         }
     }
-    int32& Place = SwayingPlaces[Index];
-    if (Now.Most[0].Sways() || Now.Most[1].Sways())
+    uint16& Number = SwayNumbers[Index];
+    if (Number != 0)
     {
-        const float Length = GetSwayingLength(Index);
-        const float Reach = LMathLibrary::Max(LWindFieldLibrary::GetFreeReach(Now.Most[0], Length), LWindFieldLibrary::GetFreeReach(Now.Most[1], Length));
-        Primitives[Index].Flags |= static_cast<uint32>(LMathLibrary::Clamp(LMathLibrary::Ceil(Reach), 1.0f, 65535.0f)) << SwayShift;
-        if (Place == IndexNone)
-        {
-            Place = Swaying.Add(Now);
-        }
-        Swaying[Place] = Now;
-        return;
+        --SwayKinds[Number - 1].Count;
+        Number = 0;
     }
-    if (Place != IndexNone)
+    if (Most[0].Sways() || Most[1].Sways())
     {
-        // The last one takes the free place
-        const FSwaying Last = Swaying.Pop();
-        if (Last.Primitive != Index)
-        {
-            Swaying[Place] = Last;
-            SwayingPlaces[Last.Primitive] = Place;
-        }
-        Place = IndexNone;
+        const int32 Kind = FindSwayKind(Most);
+        ++SwayKinds[Kind].Count;
+        Number = static_cast<uint16>(Kind + 1);
+        Primitives[Index].Flags |= static_cast<uint32>(Number) << SwayShift;
+    }
+    while (!SwayKinds.IsEmpty() && SwayKinds[SwayKinds.Num() - 1].Count == 0)
+    {
+        SwayKinds.Pop();
     }
 }
 

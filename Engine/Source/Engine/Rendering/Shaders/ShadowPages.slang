@@ -32,6 +32,19 @@ public static const uint ShadowEntryValid = 1u << 31;
 public static const uint ShadowEntryDrawn = 1u << 20;
 public static const uint ShadowEntryStale = 1u << 21;
 
+// Another bit: a caster in it moved, by less than half a texel
+public static const uint ShadowEntryLater = 1u << 22;
+
+// Bits of a block until it has its tile: it draws a page of what sways, one that waited in the frame before, and one that is
+// new or in which a caster moved
+public static const uint ShadowBlockSways = 1u << 29;
+public static const uint ShadowBlockWaited = 1u << 30;
+public static const uint ShadowBlockMoved = 1u << 31;
+
+// How many tiles of a frame go to what only sways. In a wide meadow the shadows of the grass take turns, and follow it a
+// frame or two later
+public static const uint ShadowSwayTiles = 48;
+
 // A page is thrown away after this many frames without being seen when a caster in it changes. One frame looks at one
 // pixel of sixteen, so only pages with a few pixels go too early, and those show the next level
 public static const uint ShadowPageKeptAge = 4;
@@ -66,6 +79,9 @@ public struct FShadowPage
 
     // How many pages it lies away from the one the eye is in
     public int2 FromEye;
+
+    // While it is drawn again: its entry of the table before, which still holds when no tile is left for it; 0 for a new page
+    public uint Before;
 };
 
 // What the update of the pages counts in one frame
@@ -103,10 +119,11 @@ public struct FShadowPageState
     public uint Budget;
     public uint Drawn;
 
-    // How many tiles the last frame needed
+    // How many tiles the last frame asked for, and how many of them could not wait
     public uint Tiles;
+    public uint UrgentTiles;
 
-    // For how many frames in a row they were too few
+    // For how many frames in a row there were too few for those
     public uint ShortFrames;
 };
 
@@ -165,8 +182,11 @@ public struct FShadowPages
     // By row of each level's square: a bit for each page drawn this frame
     public uint2* Rows;
 
-    // The same for the pages in which a caster changed
+    // The same for the pages in which a caster changed, for those in which one sways, and for those in which one moved too
+    // little to show yet
     public uint2* ChangedRows;
+    public uint2* SwayingRows;
+    public uint2* WaitingRows;
 
     // By block of each level's square: 1 plus its tile, 0 when it draws no page
     public uint* Blocks;

@@ -59,12 +59,18 @@ void LMeshClustersLibrary::Cut(FMeshData& Data, MJobSystem* Jobs, bool bKeepBord
 
 uint64 LMeshClustersLibrary::GetOrderKey(const FMeshClusterGroup& Group, const FVector& Min, const FVector& Max)
 {
-    // One step for each doubling of the error, then the bits of the place in turn: x, y, z, x, y, z and so on
+    // One step for each doubling of the error, then the place
     const float Doublings = Group.Error > 0.0f ? LMathLibrary::Floor(LMathLibrary::Log2(Group.Error)) : -MostDoublings;
-    uint64 Key = static_cast<uint64>(MostDoublings - LMathLibrary::Clamp(Doublings, -MostDoublings, MostDoublings));
+    const uint64 Key = static_cast<uint64>(MostDoublings - LMathLibrary::Clamp(Doublings, -MostDoublings, MostDoublings));
+    return Key << (3 * PlaceBits) | GetPlaceKey(Group.Center, Min, Max);
+}
+
+uint64 LMeshClustersLibrary::GetPlaceKey(const FVector& Point, const FVector& Min, const FVector& Max)
+{
+    uint64 Key = 0;
     const FVector Size = Max - Min;
     const float Longest = LMathLibrary::Max(LMathLibrary::Max(Size.X, LMathLibrary::Max(Size.Y, Size.Z)), 1.0e-6f);
-    const FVector Place = (Group.Center - Min) / Longest;
+    const FVector Place = (Point - Min) / Longest;
     const float Steps = static_cast<float>((1 << PlaceBits) - 1);
     for (int32 Bit = PlaceBits - 1; Bit >= 0; --Bit)
     {

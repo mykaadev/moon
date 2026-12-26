@@ -175,6 +175,7 @@ public struct FClusterDispatch
     // How many tasks the groups have, and how many all meshes could need, which must fit
     public uint Used;
     public uint Asked;
+    public uint ShadowAsked;
 };
 
 // One indirect indexed draw of one cluster, or of several that follow each other
@@ -233,6 +234,9 @@ public struct FClusterWork
     // How many centimeters a pixel of the camera covers: at any distance, and on top for each centimeter of it
     public float PixelBase;
     public float PixelPerDistance;
+
+    // How many of the tasks shadows may take. The others are the camera's, so shadows never hide a mesh
+    public uint ShadowTaskCapacity;
 };
 
 // What the shaders that cull clusters and blocks of clusters get
@@ -268,9 +272,8 @@ public struct FClusterCullConstants
     // The pages of the sun's shadow map; null without shadows
     public FShadowPages* Shadows;
 
-    // How strong the wind gets, as GetSwayReach takes it; 0 when nothing sways
-    public float WindStrength;
-    uint Unused;
+    // By primitive: what the wind does to it; null when nothing sways
+    public FSwayForce* Forces;
 };
 
 // Takes Count places in the list that Dispatch starts groups for, each of GroupSize places, and gives the first
@@ -323,12 +326,11 @@ public bool MayShowBlock(FCullView View, FPrimitive Primitive, FBatchDraw Batch,
     return Block.MostError > Least * 0.999 && Block.LeastError <= Most * 1.001;
 }
 
-// The sphere at Center around a part of Primitive drawn by Batch, relative to Eye and with room for the wind. The parts of
+// The sphere at Center around a part of Primitive drawn by Batch, relative to Eye, with room for the Sway of the wind. The parts of
 // a mesh in a pose are where their bones are, so each gets the sphere around all of it
-public float4 GetPartSphere(FPrimitive Primitive, FBatchDraw Batch, float3 Eye, float WindStrength, float3 Center,
+public float4 GetPartSphere(FPrimitive Primitive, FBatchDraw Batch, float3 Eye, float Sway, float3 Center,
                             float Radius)
 {
-    const float Sway = GetSwayReach(Primitive, WindStrength);
     if ((Batch.ClusterFlags & ClusterPosed) != 0)
     {
         return float4(Primitive.Sphere.xyz - Eye, Primitive.Sphere.w + Sway);

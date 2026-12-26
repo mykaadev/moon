@@ -89,6 +89,22 @@ Set **Kind** of a material:
 - Glass and water cast no shadow.
 - Fog covers glass, but the haze of the sky does not.
 
+### Leaves, grass and fences
+
+A leaf or a blade of grass is a flat piece that shows from both sides. A fence is a flat piece with holes. Two values of a material make them:
+
+1. Set **Sides** to **Alike**. Both sides of each triangle then show, and the back gets the same light as the front. Model each blade once, not once for each side: that is half the triangles.
+2. If the shape comes from a picture, set it as the **Color Map** and turn on **Cut Out**. Where the alpha of the picture is below half, the surface has holes. Its shadow has them too.
+
+| **Sides** | Use it for |
+| --- | --- |
+| **Mesh** | Shows the sides that the material in the model file does |
+| **Front** | All that is closed, such as a rock |
+| **Both** | Cloth and paper. Each side gets the light that falls on it |
+| **Alike** | Leaves and grass |
+
+Real triangles for each blade draw faster than large cut-out pictures. The engine draws fewer and larger leaves [far away](Selene.md#leaves-and-grass), so a wood stays full.
+
 ### Draw a grid on a mesh
 
 Set `Square` in a material file to draw squares on every mesh that uses it. You can then read sizes from the picture: with `Square = 100.0`, a wall of 3 m has three squares.
@@ -107,7 +123,7 @@ Set them in your 3D editor, and the engine reads them on import:
 | Normal map, occlusion map | Yes |
 | Emissive color and strength | Yes |
 | Alpha mask | Yes |
-| Double-sided | Yes |
+| Double-sided | Yes. With the custom property `BackAlike` set to `true`, the back gets the light of the front, as for [leaves](#leaves-grass-and-fences) |
 | Alpha blend | Yes, as [glass](#glass-and-water), when the alpha of the base color is below 1. When the alpha comes only from an image, the engine draws an alpha mask at 50% |
 
 If a model uses something that the engine cannot draw, the tab of the mesh shows a warning. Double-click the mesh to open its tab.
@@ -289,6 +305,8 @@ For ground that covers kilometers, see [Terrain](Terrain.md).
 | `Metallic` | 0 | 0 for most surfaces, 1 for bare metal |
 | `Roughness` | 0.8 | 0 for a mirror, 1 for chalk |
 | `Kind` | `Solid` | `Solid`, `Glass` or `Water`. See [Glass and water](#glass-and-water) |
+| `Sides` | `Mesh` | Which sides show: `Mesh`, `Front`, `Both` or `Alike`. See [Leaves, grass and fences](#leaves-grass-and-fences) |
+| `bCutOut` | false | Holes where the alpha of `ColorMap` is below half |
 | `Opacity` | 0.1 | Glass only: how much it hides of what lies behind it, from 0 to 1 |
 | `Water` | | Water only: the clearness, the waves, the flow and the foam. See [how water looks](Water.md#change-how-it-looks) |
 | `Wind` | | How the wind moves it: `Bend`, `HeldAt`, `Swings` and `Flutter`. See [Wind](Wind.md#material) |

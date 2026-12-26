@@ -56,6 +56,9 @@ struct FShadowPageRecord final
     uint32 Owner = 0;
     uint32 Age = 0;
     int32 FromEye[2] = {};
+
+    /** Its entry of the table before it is drawn again */
+    uint32 Before = 0;
 };
 
 // What the update of the shadow pages counts; the GPU alone writes it
@@ -89,10 +92,11 @@ struct FShadowPageState final
     uint32 Budget = 0;
     uint32 Drawn = 0;
 
-    /** How many tiles the last frame needed */
+    /** How many tiles the last frame asked for, and how many of them could not wait */
     uint32 Tiles = 0;
+    uint32 UrgentTiles = 0;
 
-    /** For how many frames in a row they were too few */
+    /** For how many frames in a row there were too few for those */
     uint32 ShortFrames = 0;
 };
 
@@ -145,6 +149,8 @@ struct FShadowPageConstants final
     VkDeviceAddress Pages = 0;
     VkDeviceAddress Rows = 0;
     VkDeviceAddress ChangedRows = 0;
+    VkDeviceAddress SwayingRows = 0;
+    VkDeviceAddress WaitingRows = 0;
     VkDeviceAddress Blocks = 0;
     VkDeviceAddress Asking = 0;
     VkDeviceAddress Offered = 0;
@@ -177,7 +183,8 @@ struct FShadowArgs final
 // What the update of the shadow pages gets
 struct FShadowUpdateConstants final
 {
-    /** Where FShadowPageConstants, FShadowArgs and the changed casters' spheres are, and how many spheres */
+    /** Where FShadowPageConstants, FShadowArgs and the changed casters' spheres are, and how many spheres, or primitives for
+     * what sways */
     VkDeviceAddress Pages = 0;
     VkDeviceAddress Args = 0;
     VkDeviceAddress Changed = 0;
@@ -195,9 +202,13 @@ struct FShadowUpdateConstants final
     /** Where culling counts, or zero */
     VkDeviceAddress Totals = 0;
 
-    /** From which of the changed casters on only the wind moves them, and a bit for each level that follows them now */
-    uint32 FirstSwaying = 0;
-    uint32 SwayingLevels = 0;
+    /** Where the primitives are, and the FSwayMove of each */
+    VkDeviceAddress Primitives = 0;
+    VkDeviceAddress Moves = 0;
+
+    /** The number of the frame, and which blocks get their tiles, as a bit of theirs */
+    uint32 Frame = 0;
+    uint32 Asking = 0;
 };
 
 // What the marking of the shadow pages gets
@@ -487,8 +498,30 @@ struct FWindConstants final
     FWindState Now;
     FWindState Last;
 
-    /** Where every mesh's materials are */
+    /** Where every mesh's materials are, each way to sway, as FGpuSwayKind, and the FGpuSwayForce of each primitive */
     VkDeviceAddress Materials = 0;
+    VkDeviceAddress Kinds = 0;
+    VkDeviceAddress Forces = 0;
+};
+
+// What the shader that finds what moves each placed mesh reads
+struct FSwayForceConstants final
+{
+    /** Where FWindConstants and the primitives are */
+    VkDeviceAddress Wind = 0;
+    VkDeviceAddress Primitives = 0;
+
+    /** Where it writes the FGpuSwayForce and the FSwayMove of each primitive */
+    VkDeviceAddress Forces = 0;
+    VkDeviceAddress Moves = 0;
+
+    /** How many primitive records there are, free ones too */
+    uint32 Count = 0;
+
+    /** The seconds since the view was last drawn, and 1 when the wind changed otherwise than with time */
+    float Passed = 0.0f;
+    uint32 Jumped = 0;
+    uint32 Unused = 0;
 };
 
 // What the mesh shader gets
@@ -718,9 +751,8 @@ struct FCullConstants final
     /** Where FShadowPageConstants is, or zero without shadows */
     VkDeviceAddress Shadows = 0;
 
-    /** How strong the wind gets, as times the usual one; 0 when nothing sways */
-    float WindStrength = 0.0f;
-    uint32 Unused = 0;
+    /** Where the FGpuSwayForce of each primitive is; zero when nothing sways */
+    VkDeviceAddress Forces = 0;
 };
 
 // What the second pass of occlusion culling tests against
@@ -785,8 +817,9 @@ struct FGpuClusterGroup final
     /** How far their simpler copy strays from the full mesh, in centimeters */
     float Error = 0.0f;
 
-    /** How often the triangles of their simpler copy were made simpler */
-    uint32 Level = 0;
+    /** How often the triangles of their simpler copy were made simpler, and from bit 8 on, how many of the clusters before the
+     * first of them a view shows at most */
+    uint32 LevelAndShown = 0;
 
     /** The first of them among their section's clusters, and the most error of this group and all after it */
     uint32 FirstCluster = 0;
@@ -845,12 +878,14 @@ struct FClusterBin final
 // How many groups of a culling shader to start, as indirect dispatch reads it
 struct FClusterDispatch final
 {
-    /** The groups each way, how many tasks they have, and how many all meshes could need, which must fit */
+    /** The groups each way, how many tasks they have, and how many all meshes could need for the camera and for shadows,
+     * which must fit */
     uint32 GroupsX = 0;
     uint32 GroupsY = 1;
     uint32 GroupsZ = 1;
     uint32 Used = 0;
     uint32 Asked = 0;
+    uint32 ShadowAsked = 0;
 };
 
 // One indirect indexed draw of one cluster, or of several that follow each other
@@ -912,6 +947,9 @@ struct FClusterWork final
     /** How many centimeters a pixel of the camera covers: at any distance, and on top for each centimeter of it */
     float PixelBase = 0.0f;
     float PixelPerDistance = 0.0f;
+
+    /** How many of the tasks shadows may take; the others are the camera's */
+    uint32 ShadowTaskCapacity = 0;
 };
 
 // What the shaders that cull clusters and blocks of clusters get
@@ -944,9 +982,8 @@ struct FClusterCullConstants final
     /** Where FShadowPageConstants is, or zero without shadows */
     VkDeviceAddress Shadows = 0;
 
-    /** How strong the wind gets, as times the usual one; 0 when nothing sways */
-    float WindStrength = 0.0f;
-    uint32 Unused = 0;
+    /** Where the FGpuSwayForce of each primitive is; zero when nothing sways */
+    VkDeviceAddress Forces = 0;
 };
 
 // What the depth pyramid shader gets
@@ -1474,6 +1511,25 @@ struct FGpuSway final
     uint32 HeldAt = 0;
 };
 
+// What moves a placed mesh in one frame
+struct FGpuSwayForce final
+{
+    /** The air that sources move where it stands, and the gust, as times the usual wind */
+    FVector Air;
+    float Gust = 0.0f;
+
+    /** The most that something pushes it aside, from 0 to 1, and how far any part of it moves, in centimeters */
+    float Push = 0.0f;
+    float Reach = 0.0f;
+};
+
+// A way that the wind moves placed meshes: the most that each value of their materials is, for what stands and what hangs
+struct FGpuSwayKind final
+{
+    FGpuSway Stands;
+    FGpuSway Hangs;
+};
+
 // How one run of a mesh's triangles looks, as the mesh shader reads it from the material buffer
 struct FGpuMaterial final
 {
@@ -1558,7 +1614,7 @@ struct FGpuMaterial final
     /** What the wind does to it */
     FGpuSway Sway;
 
-    /** Fills up to a multiple of 16 bytes */
-    uint32 Padding[1] = {};
+    /** 1 when its back is lit like its front */
+    uint32 BackAlike = 0;
 };
 static_assert(sizeof(FGpuMaterial) == 160, "The mesh shader reads 160 bytes per material");

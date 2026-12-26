@@ -232,7 +232,7 @@ TEST_CASE("A model cooks to the same bytes as before, so a change to reading mod
     static constexpr uint8 Pebble[] = {
 #embed "Data/Pebble.glb"
     };
-    static constexpr uint64 Golden = 0xB774D16DCFE7C0D5ull;
+    static constexpr uint64 Golden = 0x90811F089A8BA148ull;
     const MTemporaryDirectory Directory;
     const FString Path = LPathLibrary::Combine(Directory.GetPath(), "Pebble.glb");
     REQUIRE(LFileSystemLibrary::WriteBinaryFile(Path, Pebble).IsOk());

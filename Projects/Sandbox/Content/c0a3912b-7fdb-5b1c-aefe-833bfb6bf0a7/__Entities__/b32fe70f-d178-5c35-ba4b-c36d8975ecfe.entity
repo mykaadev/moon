@@ -1,0 +1,12 @@
+[Object]
+Id = "b32fe70f-d178-5c35-ba4b-c36d8975ecfe"
+Name = "Path 10"
+Format = 1
+Folder = "Walkers"
+
+[Components.Transform]
+Local.Location = [-602.3255050956963, 1700.1588167488203, 0.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Turntable]
+DegreesPerSecond = 16.8

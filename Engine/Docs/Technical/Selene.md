@@ -61,6 +61,12 @@ Three things make a part stray from its full shape:
 - **Its light changes.** A rough rock is almost as flat as a smooth one from a few meters away, but each small facet catches the light another way. The engine measures how much the directions of the surface differ from what is left of them, and how large the triangles are that hide it. So a rough rock keeps its small triangles longer than a smooth wall.
 - **Its bones move it another way.** A sleeve can lie flat at rest and bend in a pose. The engine measures how much each corner follows its bones, so the corners at a joint stay longer.
 
+### Leaves and grass
+
+The leaves of a tree do not touch each other, so there is no surface to make simpler. Here the engine leaves out every second leaf and makes the others larger, until they cover the same area. It does so again and again: a far tree has few, large leaves, and looks as full as before. This starts where a leaf is about as wide as a pixel.
+
+It works for all pieces of a mesh that touch nothing else, such as blades of grass. You do nothing for it.
+
 If the model file has simpler copies made by hand, such as `Rock_LOD1`, the engine leaves them out.
 
 ## Characters
@@ -133,7 +139,7 @@ The code is in `LVulkanClustersLibrary`, beside the other passes of the [rendere
 
 ## Limits
 
-- A mesh never gets simpler than its last cluster, which has up to 128 triangles. Thousands of meshes that are only a few pixels large still cost that much each.
+- Each mesh in view needs at least one cluster. Tens of thousands of meshes that are only a few pixels large still cost some time each.
 - The border between two materials of a mesh stays detailed. A mesh with many small materials gets less simple.
 - These draw without clusters: a part of up to 128 triangles, a mesh whose [round edges](Rendering3D.md) keep their size when it is stretched, and what does not fit in `r.MostClusters`.
 - **Zip Project** puts the cooked meshes in the zip. If you copy a game by hand, copy `Intermediate/Cooked` too. Without it the game cuts its meshes each time it loads them.

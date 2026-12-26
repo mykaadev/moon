@@ -88,6 +88,39 @@ TArray<float> LMeshDetailLibrary::GetLaterErrors(const FMeshData& Data)
     return Errors;
 }
 
+TArray<int32> LMeshDetailLibrary::GetMostShown(const FMeshData& Data)
+{
+    // The finest of those before a group are the most, as there are never fewer finer clusters than simpler ones in their
+    // place. So a cluster counts until all of the finer ones that it stands for are among them too
+    TArray<int32> Changes;
+    Changes.SetNum(Data.Clusters.Num() + 1);
+    for (int32 Index = 0; Index < Data.Clusters.Num(); ++Index)
+    {
+        ++Changes[Index + 1];
+        if (const int32 Group = Data.Clusters[Index].Group; Group != -1)
+        {
+            const FMeshClusterGroup& Finer = Data.ClusterGroups[Group];
+            --Changes[LMathLibrary::Max(Index + 1, Finer.FirstCluster + Finer.ClusterCount)];
+        }
+    }
+    TArray<int32> Most;
+    int32 Shown = 0;
+    int32 Passed = 0;
+    int32 Section = -1;
+    for (const FMeshClusterGroup& Group : Data.ClusterGroups)
+    {
+        // The clusters of a section follow those of the section before it
+        for (; Passed <= Group.FirstCluster; ++Passed)
+        {
+            const bool bNew = Passed < Data.Clusters.Num() && Data.Clusters[Passed].Section != Section;
+            Section = bNew ? Data.Clusters[Passed].Section : Section;
+            Shown = bNew ? 0 : Shown + Changes[Passed];
+        }
+        Most.Add(Shown);
+    }
+    return Most;
+}
+
 TArray<float> LMeshDetailLibrary::GetCornerErrors(const FMeshData& Data)
 {
     // A cluster shows until a view allows the error of what is simpler, so its corners are needed until then

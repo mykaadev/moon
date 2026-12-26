@@ -91,6 +91,8 @@ A tree has bark and leaves. Set the wind for each in your 3D editor, as custom p
 
 Give the bark and the leaves the same `WindBend` and `WindSwings`, so that they stay together. Give only the leaves a `WindFlutter`.
 
+Leaves and grass show from both sides. See [Leaves, grass and fences](../Technical/Rendering3D.md#leaves-grass-and-fences).
+
 ## When something is wrong
 
 | You see | Do this |

@@ -60,7 +60,7 @@ FCasterPoint PlaceCaster(FSection Section, uint Block, float3 Position)
     const int2 InSquare = int2(InLevel % ShadowBlocksAcross, InLevel / ShadowBlocksAcross) * ShadowBlockPages
                           - GetBlockShift(Pages, Level);
     const FPrimitive Primitive = Constants.Primitives[Section.Primitive];
-    const float3 World = SwayPlace(Constants.Wind, Primitive, Section.Material, Constants.Eye,
+    const float3 World = SwayPlace(Constants.Wind, Primitive, Section.Primitive, Section.Material, Constants.Eye,
                                    PlacePoint(Primitive, Constants.Eye, Position));
     const float2 Inside = GetShadowPlace(Pages, Level, World) + float2(ShadowPagesAcross / 2 - InSquare);
     const float2 Texel = ShadowPageBorder + Inside * ShadowPageInside;
@@ -116,7 +116,7 @@ struct FCopyOutput
 {
     float4 Position : SV_Position;
 
-    // From a texel of the pool to the one of the tiles; x is less than -1e6 for a page without a tile
+    // From a texel of the pool to the one of the tiles
     nointerpolation float2 ToTile : TILE;
 };
 
@@ -127,25 +127,30 @@ FCopyOutput CopyVertexMain(uint Vertex : SV_VertexID, uint Slot : SV_VulkanInsta
     FShadowPages* Pages = Constants.Pages;
     const uint Index = Pages.Drawn[Slot];
     const FShadowPage Page = Pages.Pages[Index];
+    FCopyOutput Output;
+    if (Page.Owner == 0)
+    {
+        // A new page without a tile was given back
+        Output.Position = float4(0.0, 0.0, 0.0, 1.0);
+        Output.ToTile = float2(0.0);
+        return Output;
+    }
     const uint Level = (Page.Owner - 1) / ShadowPagesPerLevel;
     const int2 InSquare = Page.FromEye + ShadowPagesAcross / 2;
     const int2 InBlock = (InSquare + GetBlockShift(Pages, Level)) & (ShadowBlockPages - 1);
     const uint Tile = Pages.Blocks[GetShadowBlock(Pages, Level, InSquare)];
     const float2 Corner = GetPageCorner(Index);
-    FCopyOutput Output;
-    Output.Position = float4((Corner + Corners[Vertex] * ShadowPageTexels) * Pages.PoolTexel * 2.0 - 1.0, 0.0, 1.0);
-    Output.ToTile =
-        Tile == 0 ? float2(-1e9) : GetTileCorner(Tile - 1) + float2(InBlock) * ShadowPageInside - Corner;
+
+    // A page whose block has no tile keeps what it held
+    const float2 Across = Tile != 0 ? Corners[Vertex] * ShadowPageTexels : float2(0.0);
+    Output.Position = float4((Corner + Across) * Pages.PoolTexel * 2.0 - 1.0, 0.0, 1.0);
+    Output.ToTile = Tile != 0 ? GetTileCorner(Tile - 1) + float2(InBlock) * ShadowPageInside - Corner : float2(0.0);
     return Output;
 }
 
 [shader("fragment")]
 float CopyFragmentMain(FCopyOutput Input) : SV_Depth
 {
-    if (Input.ToTile.x < -1e6)
-    {
-        return 0.0;
-    }
     const int2 Texel = int2(Input.Position.xy + Input.ToTile);
     return DepthMaps[NonUniformResourceIndex(Constants.Pages.Tiles)].Load(int3(Texel, 0));
 }

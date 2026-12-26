@@ -102,9 +102,7 @@ public struct FSurfacePoint
     // Where the point would be without wind, relative to the eye
     public float3 RestPosition;
 
-    // For what the wind moves: how strong its gust is, and how far it moves RestPosition. WorldPosition may lie beside that, as
-    // triangles stay flat where the surface would bend
-    public float Gust;
+    // How far the wind moves RestPosition. WorldPosition may lie beside that, as triangles stay flat where the surface would bend
     public float3 Swayed;
 
     // How far it may lie from the full mesh, in centimeters
@@ -502,9 +500,10 @@ public FSurface EvaluateSurface(FSurfacePoint Input, FSurfaceChange Change, bool
         Normal = BlendLayers(Surface, Material, Section.Material, Place, Coordinate, Change, Normal);
     }
 
-    // A back face, seen only on a two-sided material, turns its normal around
-    Surface.Normal = bFrontFace ? Normal : -Normal;
-    Surface.VertexNormal = bFrontFace ? VertexNormal : -VertexNormal;
+    // A back face, seen only on a two-sided material, turns its normal around, unless it is lit like the front
+    const bool bAsFront = bFrontFace || Material.BackAlike != 0;
+    Surface.Normal = bAsFront ? Normal : -Normal;
+    Surface.VertexNormal = bAsFront ? VertexNormal : -VertexNormal;
     Surface.Stray = Input.Stray;
     return Surface;
 }
@@ -549,7 +548,9 @@ float2 GetVelocity(FSurfacePoint Input)
 
         // Its triangle lay as far beside the bent surface as now, and a gust hardly changes from one frame to the next
         const float3 Beside = Input.WorldPosition - Input.RestPosition - Input.Swayed;
-        Before += GetSway(Placed, Sway, Scene.Wind.Last, Input.Gust, Draw.Eye, Before).Offset + Beside;
+        FSwayForce Force = Scene.Wind.Forces[Index];
+        Force.Air = GetSourcesAir(Scene.Wind.Last, float3(Placed.Rows[0].w, Placed.Rows[1].w, Placed.Rows[2].w)) / UsualSpeed;
+        Before += GetSway(Placed, Sway, Scene.Wind.Last, Force, Draw.Eye, Before).Offset + Beside;
     }
     const float4 Clip = Transform(Scene.LastViewProjection, float4(Before + Scene.EyeMoved, 1.0));
     if (Clip.w <= 0.0)
@@ -594,7 +595,7 @@ void FindDetail(FSection Section, FPrimitive Primitive, uint Shown, inout FDebug
         if (Group != NoGroup)
         {
             const FClusterGroup Finer = Batch.Groups[Group];
-            Pixel.Level = Finer.Level;
+            Pixel.Level = Finer.LevelAndShown & 0xFF;
             Error = Finer.Error * Scale;
             Distance = length(PlacePoint(Primitive, Draw.Eye, Finer.Center)) - Finer.Radius * Scale;
         }

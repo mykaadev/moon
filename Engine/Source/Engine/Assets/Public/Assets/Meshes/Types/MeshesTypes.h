@@ -136,8 +136,8 @@ struct FMeshMaterial final
     /** True when cloth stays with its entity where this material is */
     bool bClothHeld = false;
 
-    /** True when both sides are drawn */
-    bool bDoubleSided = true;
+    /** Which sides are drawn */
+    EMaterialSides Sides = EMaterialSides::Both;
 
     /** How many cells across the images are split into */
     int32 CellColumns = 1;

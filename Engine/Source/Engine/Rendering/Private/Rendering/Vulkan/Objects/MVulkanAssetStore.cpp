@@ -239,6 +239,7 @@ TResult<void> MVulkanAssetStore::UploadClusters(FMeshRange& Range, const FMeshDa
     Records.Reserve(Clusters.Num());
     GroupRecords.Reserve(Groups.Num());
     const TArray<float> LaterErrors = LMeshDetailLibrary::GetLaterErrors(Data);
+    const TArray<int32> MostShown = LMeshDetailLibrary::GetMostShown(Data);
     for (int32 Index = 0; Index < Groups.Num(); ++Index)
     {
         const FMeshClusterGroup& Group = Groups[Index];
@@ -248,6 +249,7 @@ TResult<void> MVulkanAssetStore::UploadClusters(FMeshRange& Range, const FMeshDa
         Record.Error = Group.Error;
         Record.FirstCluster = static_cast<uint32>(Group.FirstCluster - FirstClusters.FindChecked(Group.Section));
         Record.LaterError = LaterErrors[Index];
+        Record.LevelAndShown = static_cast<uint32>(MostShown[Index]) << 8;
         GroupRecords.Add(Record);
     }
     for (const FMeshCluster& Cluster : Clusters)
@@ -263,7 +265,8 @@ TResult<void> MVulkanAssetStore::UploadClusters(FMeshRange& Range, const FMeshDa
         if (Cluster.Group != -1 && FirstGroup != nullptr)
         {
             Record.Group = static_cast<uint32>(Cluster.Group - *FirstGroup);
-            GroupRecords[Cluster.Group].Level = static_cast<uint32>(Cluster.Level);
+            const uint32 Shown = GroupRecords[Cluster.Group].LevelAndShown & ~0xFFu;
+            GroupRecords[Cluster.Group].LevelAndShown = Shown | static_cast<uint32>(LMathLibrary::Min(Cluster.Level, 255));
         }
         if (Cluster.Parent != -1 && FirstGroup != nullptr)
         {

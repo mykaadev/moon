@@ -213,6 +213,10 @@ struct FVulkanViewState final
     /** What is pushed aside around it */
     FVulkanPushMap Pushes;
 
+    /** By primitive: what the wind does to it, and how the shadow of it moves; made the first time one blows */
+    TUniquePtr<FVulkanBuffer> SwayForces;
+    TUniquePtr<FVulkanBuffer> SwayMoves;
+
     /** The target it is drawn into: its serial, 0 for the frame */
     uint64 TargetSerial = 0;
 
@@ -323,6 +327,9 @@ struct FVulkanClusterPlan final
     uint32 TaskCapacity = 0;
     uint32 SingleCapacity = 0;
 
+    /** How many of the tasks shadows may take */
+    uint32 ShadowTaskCapacity = 0;
+
     /** How many casters in shadow pages there is room for: each counts once per tile */
     uint32 ShadowCapacity = 0;
 
@@ -398,14 +405,15 @@ struct FVulkanScenePass final
     VkDeviceAddress Wind = 0;
     TOptional<FRenderWind> LastWind;
 
-    /** How strong the wind gets, as times the usual one; 0 when nothing sways */
-    float WindStrength = 0.0f;
+    /** Where it is what the wind does to each primitive, as FGpuSwayForce; zero when nothing sways */
+    VkDeviceAddress SwayForces = 0;
 
     /** How many levels of shadow pages culling sees, 0 without shadows */
     int32 ShadowLevels = 0;
 
-    /** How many section records the scene has, free ones too */
+    /** How many section records the scene has, and how many primitive records, free ones too */
     int32 SectionCount = 0;
+    int32 PrimitiveCount = 0;
 
     /** Binds the pipeline Pipeline, the one for a wind when something in the scene sways in it */
     void Bind(EScenePipeline Pipeline) const { Pipelines->Bind(Commands, Pipeline, Wind != 0); }
@@ -448,10 +456,9 @@ struct FVulkanShadowFrame final
     /** How far casters may stray from their full mesh, in texels */
     float CasterTexels = 0.0f;
 
-    /** How many casters changed, from which of them on only the wind moves them, and a bit for each level that follows those */
+    /** How many casters changed, and whether the wind moves others */
     int32 ChangedCount = 0;
-    int32 FirstSwaying = 0;
-    uint32 SwayingLevels = 0;
+    bool bSways = false;
 
     /** True when no page of last frame holds, when nothing of it does, and when the light turned */
     bool bForgetPages = false;

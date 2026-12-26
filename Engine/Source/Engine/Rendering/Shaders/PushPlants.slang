@@ -30,15 +30,27 @@ struct FPushConstants
 [[vk::push_constant]]
 ConstantBuffer<FPushConstants> Constants;
 
+// The most that the cells of the group are pushed, and that this changed, in steps of a thousandth
+groupshared uint MostPush;
+groupshared uint MostChange;
+
 [shader("compute")]
-[numthreads(8, 8, 1)]
-void PushMain(uint3 Thread : SV_DispatchThreadID)
+[numthreads(PushSquare, PushSquare, 1)]
+void PushMain(uint3 Thread : SV_DispatchThreadID, uint3 Group : SV_GroupID, uint Local : SV_GroupIndex)
 {
+    if (Local == 0)
+    {
+        MostPush = 0;
+        MostChange = 0;
+    }
+    GroupMemoryBarrierWithGroupSync();
     const int2 Cell = Constants.First + int2(Thread.xy);
     FPush Push = {};
+    float2 Before = float2(0.0);
     if (Constants.Last != nullptr && HoldsPush(Constants.LastFirst, Cell))
     {
         Push = Constants.Last[GetPushIndex(Cell)];
+        Before = Push.Way;
         Push.Way *= Constants.Kept;
     }
 
@@ -60,4 +72,11 @@ void PushMain(uint3 Thread : SV_DispatchThreadID)
         }
     }
     Constants.Now[GetPushIndex(Cell)] = Push;
+    InterlockedMax(MostPush, uint(ceil(length(Push.Way) * 1000.0)));
+    InterlockedMax(MostChange, uint(ceil(length(Push.Way - Before) * 1000.0)));
+    GroupMemoryBarrierWithGroupSync();
+    if (Local == 0)
+    {
+        GetPushSquares(Constants.Now)[Group.y * PushSquares + Group.x] = float2(MostPush, MostChange) / 1000.0;
+    }
 }

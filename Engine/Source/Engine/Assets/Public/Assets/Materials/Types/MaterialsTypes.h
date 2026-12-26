@@ -10,6 +10,15 @@ enum class EMaterialKind : uint8
     Water, // Waves, and what lies below fades into the color with depth
 };
 
+// Which sides of its triangles a surface shows
+enum class EMaterialSides : uint8
+{
+    Mesh,  // Those that the mesh's own material shows
+    Front, // The front alone, as for all that is closed
+    Both,  // Both, each lit from where it faces, as for cloth and paper
+    Alike, // Both, the back lit like the front, as for leaves and grass
+};
+
 // Where the wind finds something held
 enum class EWindHold : uint8
 {

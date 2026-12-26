@@ -155,8 +155,9 @@ void SRenderAssetsSubsystem::StartDecode(FAssetId Id, FStringView Path, ETexture
         Image->bSharpPixels = LAssetFileLibrary::LoadMetaOf(File).TextureImport.bSharpPixels;
         if (Use != ETextureUse::Sprite)
         {
-            Image->bSrgb = Use == ETextureUse::MeshColor;
-            if (const TResult<void> Made = LImagesLibrary::MakeMips(Image.GetValue()); Made.IsError())
+            Image->bSrgb = Use != ETextureUse::MeshLinear;
+            const float Cutoff = Use == ETextureUse::MeshCutOut ? 0.5f : 0.0f;
+            if (const TResult<void> Made = LImagesLibrary::MakeMips(Image.GetValue(), Cutoff); Made.IsError())
             {
                 Result->Error = Made.GetError().Message;
                 return;
@@ -170,13 +171,13 @@ void SRenderAssetsSubsystem::StartDecode(FAssetId Id, FStringView Path, ETexture
 TArray<FAssetId> SRenderAssetsSubsystem::RequestImages(TArrayView<const FMeshMaterial> Surfaces)
 {
     TArray<FAssetId> Waiting;
-    const auto Request = [this, &Waiting](FAssetId Id, bool bSrgb)
+    const auto Request = [this, &Waiting](FAssetId Id, EMaterialImage Read)
     {
-        if (!Id.IsValid() || FindMeshTexture(Id, bSrgb).IsValid() || FailedTextures.Contains(Id))
+        if (!Id.IsValid() || FindMeshTexture(Id, Read).IsValid() || FailedTextures.Contains(Id))
         {
             return;
         }
-        const ETextureUse Use = bSrgb ? ETextureUse::MeshColor : ETextureUse::MeshLinear;
+        const ETextureUse Use = GetUse(Read);
         if (TakeCodeImage(Id, Use))
         {
             return;
@@ -200,32 +201,45 @@ TArray<FAssetId> SRenderAssetsSubsystem::RequestImages(TArrayView<const FMeshMat
     };
     for (const FMeshMaterial& Material : Surfaces)
     {
-        Request(Material.ColorMap, true);
-        Request(Material.NormalMap, false);
-        Request(Material.OrmMap, false);
-        Request(Material.LayerWeights, false);
+        Request(Material.ColorMap, Material.AlphaCutoff > 0.0f ? EMaterialImage::CutOut : EMaterialImage::Color);
+        Request(Material.NormalMap, EMaterialImage::Numbers);
+        Request(Material.OrmMap, EMaterialImage::Numbers);
+        Request(Material.LayerWeights, EMaterialImage::Numbers);
         for (const FAssetId Weights : Material.MoreLayerWeights)
         {
-            Request(Weights, false);
+            Request(Weights, EMaterialImage::Numbers);
         }
         for (const FAssetId Paint : Material.LayerPaint)
         {
-            Request(Paint, false);
+            Request(Paint, EMaterialImage::Numbers);
         }
         for (const FMaterialLayer& Layer : Material.Layers)
         {
-            Request(Layer.BaseColor, true);
-            Request(Layer.Normal, false);
-            Request(Layer.Orm, false);
+            Request(Layer.BaseColor, EMaterialImage::Color);
+            Request(Layer.Normal, EMaterialImage::Numbers);
+            Request(Layer.Orm, EMaterialImage::Numbers);
         }
     }
     return Waiting;
 }
 
-TSharedPtr<ATextureAsset> SRenderAssetsSubsystem::FindMeshTexture(FAssetId Id, bool bSrgb) const
+SRenderAssetsSubsystem::ETextureUse SRenderAssetsSubsystem::GetUse(EMaterialImage Read)
 {
-    const TSharedPtr<ATextureAsset>* const Found =
-        KeptTextures.Find(FTextureKey(Id, bSrgb ? ETextureUse::MeshColor : ETextureUse::MeshLinear));
+    switch (Read)
+    {
+    case EMaterialImage::Color:
+        return ETextureUse::MeshColor;
+    case EMaterialImage::CutOut:
+        return ETextureUse::MeshCutOut;
+    case EMaterialImage::Numbers:
+        return ETextureUse::MeshLinear;
+    }
+    return ETextureUse::MeshColor;
+}
+
+TSharedPtr<ATextureAsset> SRenderAssetsSubsystem::FindMeshTexture(FAssetId Id, EMaterialImage Read) const
+{
+    const TSharedPtr<ATextureAsset>* const Found = KeptTextures.Find(FTextureKey(Id, GetUse(Read)));
     return Found != nullptr ? *Found : TSharedPtr<ATextureAsset>();
 }
 
@@ -256,7 +270,7 @@ void SRenderAssetsSubsystem::OnFrame([[maybe_unused]] float DeltaTime)
         PendingMeshes.Remove(Id);
         FailedMeshes.Remove(Id);
         Textures.Remove(Id);
-        for (const ETextureUse Use : {ETextureUse::Sprite, ETextureUse::MeshColor, ETextureUse::MeshLinear})
+        for (const ETextureUse Use : AllUses)
         {
             KeptTextures.Remove(FTextureKey(Id, Use));
         }
@@ -278,7 +292,7 @@ bool SRenderAssetsSubsystem::TakeCodeImage(FAssetId Id, ETextureUse Use)
 
     // The field that names it says what its values are, as for the image of a file
     TResult<TUniquePtr<ATextureAsset>> Created = Renderer->CreateChangingTexture(
-        *Image, Use == ETextureUse::MeshColor, Use != ETextureUse::Sprite, FString::Format("{} made in code", Id));
+        *Image, Use == ETextureUse::MeshColor || Use == ETextureUse::MeshCutOut, Use != ETextureUse::Sprite, FString::Format("{} made in code", Id));
     if (Created.IsError())
     {
         LLogLibrary::Error(LogRenderAssets, "An image made in code cannot be shown: {}", Created.GetError().Message);
@@ -297,7 +311,7 @@ void SRenderAssetsSubsystem::ShowImageChanges()
         if (!Change.bNew)
         {
             // The same textures take the new pixels, so nothing that shows them is made again
-            for (const ETextureUse Use : {ETextureUse::Sprite, ETextureUse::MeshColor, ETextureUse::MeshLinear})
+            for (const ETextureUse Use : AllUses)
             {
                 const TSharedPtr<ATextureAsset>* const Kept = KeptTextures.Find(FTextureKey(Id, Use));
                 const TResult<void> Changed = Kept != nullptr
@@ -458,9 +472,9 @@ TResult<TUniquePtr<AStaticMeshAsset>> SRenderAssetsSubsystem::MakeMesh(
     FAssetId Id, const FMeshData& Data, TArrayView<const FImage> Images) const
 {
     return Renderer->CreateMesh(
-        Data, Images, [this](FAssetId Image, bool bSrgb)
+        Data, Images, [this](FAssetId Image, EMaterialImage Read)
     {
-        return FindMeshTexture(Image, bSrgb);
+        return FindMeshTexture(Image, Read);
     }, GetDebugName(Id));
 }
 
@@ -508,9 +522,9 @@ bool SRenderAssetsSubsystem::PlaceMaterial(FLoadedMaterial& Loaded)
     {
         return false;
     }
-    TResult<TUniquePtr<AMaterialAsset>> Created = Renderer->CreateMaterial(Surface, [this](FAssetId Image, bool bSrgb)
+    TResult<TUniquePtr<AMaterialAsset>> Created = Renderer->CreateMaterial(Surface, [this](FAssetId Image, EMaterialImage Read)
     {
-        return FindMeshTexture(Image, bSrgb);
+        return FindMeshTexture(Image, Read);
     });
     if (Created.IsError())
     {
@@ -539,7 +553,7 @@ bool SRenderAssetsSubsystem::FailMaterial(FLoadedMaterial& Loaded, FStringView E
 
 void SRenderAssetsSubsystem::ReloadMaterialImage(FAssetId Id)
 {
-    for (const ETextureUse Use : {ETextureUse::MeshColor, ETextureUse::MeshLinear})
+    for (const ETextureUse Use : MeshUses)
     {
         PendingTextures.RemoveAll([Id, Use](const FPendingTexture& Pending) { return Pending.Id == Id && Pending.Use == Use; });
         KeptTextures.Remove(FTextureKey(Id, Use));
@@ -618,7 +632,7 @@ void SRenderAssetsSubsystem::ApplyChanges()
             }
             PendingTextures.RemoveAll([Id](const FPendingTexture& Pending) { return Pending.Id == Id; });
             Textures.Remove(Id);
-            for (const ETextureUse Use : {ETextureUse::Sprite, ETextureUse::MeshColor, ETextureUse::MeshLinear})
+            for (const ETextureUse Use : AllUses)
             {
                 KeptTextures.Remove(FTextureKey(Id, Use));
             }

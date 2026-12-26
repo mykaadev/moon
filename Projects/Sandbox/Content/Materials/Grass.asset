@@ -5,6 +5,7 @@ Type = "Material"
 [Material]
 Color = "#7FA84CFF"
 Roughness = 0.75
+Sides = "Alike"
 Wind.Bend = 45.0
 Wind.Swings = 0.9
 Wind.Flutter = 1.5

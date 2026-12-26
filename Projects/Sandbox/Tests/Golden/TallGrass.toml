@@ -5,4 +5,4 @@ Frames = 150
 Width = 960
 Height = 540
 Tolerance = 16
-MaxDifferentPercent = 1.5
+MaxDifferentPercent = 0.2

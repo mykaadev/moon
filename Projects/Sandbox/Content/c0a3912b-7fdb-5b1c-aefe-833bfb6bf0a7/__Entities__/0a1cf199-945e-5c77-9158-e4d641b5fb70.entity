@@ -1,0 +1,21 @@
+[Object]
+Id = "0a1cf199-945e-5c77-9158-e4d641b5fb70"
+Name = "Trees"
+Format = 1
+Folder = "Plants"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.PlantField]
+Mesh = "3df98d7e-edee-5ede-901e-b88431fbcef3"
+Size = 40000.0
+Spacing = 520.0
+Jitter.MinScale = 0.7
+Jitter.MaxScale = 1.35
+Woods.Scale = 6000.0
+Woods.Octaves = 3
+Cover = 0.5
+Clearing = 1900.0
+Seed = 2

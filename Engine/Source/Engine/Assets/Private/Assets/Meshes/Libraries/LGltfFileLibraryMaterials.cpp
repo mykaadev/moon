@@ -68,7 +68,7 @@ FMeshMaterial LGltfReaderLibrary::ReadMaterial(FGltfImport& Import, const cgltf_
         (Source.has_emissive_strength ? Source.emissive_strength.emissive_strength : 1.0f) * LumensPerWatt;
     Material.Emissive = FLinearColor(Source.emissive_factor[0] * Strength, Source.emissive_factor[1] * Strength,
         Source.emissive_factor[2] * Strength, 0.0f);
-    Material.bDoubleSided = Source.double_sided != 0;
+    Material.Sides = Source.double_sided != 0 ? EMaterialSides::Both : EMaterialSides::Front;
     if (Source.extras.data != nullptr && !ReadCells(Source.extras.data, Material))
     {
         Import.Mesh.Warnings.AddUnique(FString::Format(
@@ -81,6 +81,10 @@ FMeshMaterial LGltfReaderLibrary::ReadMaterial(FGltfImport& Import, const cgltf_
                                                        "wind does not move it.", Name));
     }
     Material.bClothHeld = Source.extras.data != nullptr && GetTopText(Source.extras.data, "ClothHeld").ToBool().Get(false);
+    if (Source.extras.data != nullptr && GetTopText(Source.extras.data, "BackAlike").ToBool().Get(false))
+    {
+        Material.Sides = EMaterialSides::Alike;
+    }
     WarnIgnoredFeatures(Import, Source);
     return Material;
 }

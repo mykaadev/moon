@@ -143,7 +143,7 @@ TArray<FGpuMaterial> LStaticMeshesLibrary::AddSections(const FMeshData& Data, TA
         Drawn.bMasked = Material.AlphaCutoff > 0.0f;
         Drawn.Kind = Material.Kind;
         Drawn.Wind = Material.Wind;
-        Drawn.bTwoSided = Material.bDoubleSided;
+        Drawn.bTwoSided = Material.Sides != EMaterialSides::Front;
         Drawn.Part = Data.Parts.IsValidIndex(Section.Part) ? Section.Part : -1;
         Drawn.bClosed = Section.bClosed;
         Mesh.Sections.Add(Drawn);
@@ -153,11 +153,11 @@ TArray<FGpuMaterial> LStaticMeshesLibrary::AddSections(const FMeshData& Data, TA
 }
 
 uint32 LStaticMeshesLibrary::GetAssetTexture(
-    FAssetId Id, bool bSrgb, const FFindAssetTexture& FindAssetTexture, TArray<TSharedPtr<ATextureAsset>>& OutTextures)
+    FAssetId Id, EMaterialImage Read, const FFindAssetTexture& FindAssetTexture, TArray<TSharedPtr<ATextureAsset>>& OutTextures)
 {
     // Image assets are shared with every mesh that names them, and kept while one of them lives
     const TSharedPtr<ATextureAsset> Texture =
-        Id.IsValid() && FindAssetTexture.IsSet() ? FindAssetTexture(Id, bSrgb) : TSharedPtr<ATextureAsset>();
+        Id.IsValid() && FindAssetTexture.IsSet() ? FindAssetTexture(Id, Read) : TSharedPtr<ATextureAsset>();
     if (!Texture.IsValid())
     {
         return 0;
@@ -169,9 +169,9 @@ uint32 LStaticMeshesLibrary::GetAssetTexture(
 FGpuMaterial LStaticMeshesLibrary::MakeMaterial(const FMeshMaterial& Material, TArrayView<const uint32> ImageTextures,
     const FFindAssetTexture& FindAssetTexture, TArray<TSharedPtr<ATextureAsset>>& OutTextures)
 {
-    const auto TextureOf = [&](int32 Image, FAssetId Asset, bool bSrgb)
+    const auto TextureOf = [&](int32 Image, FAssetId Asset, EMaterialImage Read)
     {
-        return Asset.IsValid() ? GetAssetTexture(Asset, bSrgb, FindAssetTexture, OutTextures)
+        return Asset.IsValid() ? GetAssetTexture(Asset, Read, FindAssetTexture, OutTextures)
                                : (ImageTextures.IsValidIndex(Image) ? ImageTextures[Image] : 0u);
     };
     FGpuMaterial Gpu;
@@ -182,15 +182,16 @@ FGpuMaterial LStaticMeshesLibrary::MakeMaterial(const FMeshMaterial& Material, T
     Gpu.Roughness = Material.Roughness;
     Gpu.NormalScale = Material.NormalScale;
     Gpu.OcclusionStrength = Material.OcclusionStrength;
-    Gpu.BaseColorTexture = TextureOf(Material.BaseColorImage, Material.ColorMap, true);
-    Gpu.NormalTexture = TextureOf(Material.NormalImage, Material.NormalMap, false);
-    Gpu.MetalRoughTexture = TextureOf(Material.MetalRoughImage, Material.OrmMap, false);
-    Gpu.OcclusionTexture = TextureOf(Material.OcclusionImage, Material.OrmMap, false);
-    Gpu.EmissiveTexture = TextureOf(Material.EmissiveImage, FAssetId(), true);
+    Gpu.BaseColorTexture = TextureOf(
+        Material.BaseColorImage, Material.ColorMap, Material.AlphaCutoff > 0.0f ? EMaterialImage::CutOut : EMaterialImage::Color);
+    Gpu.NormalTexture = TextureOf(Material.NormalImage, Material.NormalMap, EMaterialImage::Numbers);
+    Gpu.MetalRoughTexture = TextureOf(Material.MetalRoughImage, Material.OrmMap, EMaterialImage::Numbers);
+    Gpu.OcclusionTexture = TextureOf(Material.OcclusionImage, Material.OrmMap, EMaterialImage::Numbers);
+    Gpu.EmissiveTexture = TextureOf(Material.EmissiveImage, FAssetId(), EMaterialImage::Color);
     Gpu.Tiling = Material.Tiling;
     Gpu.CellColumns = static_cast<uint32>(LMathLibrary::Max(Material.CellColumns, 1));
     Gpu.CellRows = static_cast<uint32>(LMathLibrary::Max(Material.CellRows, 1));
-    Gpu.LayerWeightsTexture = GetAssetTexture(Material.LayerWeights, false, FindAssetTexture, OutTextures);
+    Gpu.LayerWeightsTexture = GetAssetTexture(Material.LayerWeights, EMaterialImage::Numbers, FindAssetTexture, OutTextures);
     Gpu.LineColor = Material.LineColor.GetPacked();
     Gpu.Square = Material.Square;
     Gpu.PaintColumns = static_cast<uint32>(LMathLibrary::Max(Material.PaintColumns, 1));
@@ -202,11 +203,19 @@ FGpuMaterial LStaticMeshesLibrary::MakeMaterial(const FMeshMaterial& Material, T
     Gpu.Flow = Material.Water.Flow;
     Gpu.Foam = LMathLibrary::Max(Material.Water.Foam, 0.0f);
 
+    Gpu.Sway = MakeSway(Material.Wind);
+    Gpu.BackAlike = Material.Sides == EMaterialSides::Alike ? 1u : 0u;
+    return Gpu;
+}
+
+FGpuSway LStaticMeshesLibrary::MakeSway(const FWindSway& Sway)
+{
     // From degrees for each meter to radians for each centimeter
-    Gpu.Sway.Bend = LMathLibrary::DegreesToRadians(LMathLibrary::Max(Material.Wind.Bend, 0.0f)) * 0.01f;
-    Gpu.Sway.Swings = LMathLibrary::Round(Material.Wind.Swings * FRenderWind::TimeAround) / FRenderWind::TimeAround;
-    Gpu.Sway.Flutter = LMathLibrary::Max(Material.Wind.Flutter, 0.0f);
-    Gpu.Sway.HeldAt = static_cast<uint32>(Material.Wind.HeldAt);
+    FGpuSway Gpu;
+    Gpu.Bend = LMathLibrary::DegreesToRadians(LMathLibrary::Max(Sway.Bend, 0.0f)) * 0.01f;
+    Gpu.Swings = LMathLibrary::Round(Sway.Swings * FRenderWind::TimeAround) / FRenderWind::TimeAround;
+    Gpu.Flutter = LMathLibrary::Max(Sway.Flutter, 0.0f);
+    Gpu.HeldAt = static_cast<uint32>(Sway.HeldAt);
     return Gpu;
 }
 
@@ -225,9 +234,9 @@ uint32 LStaticMeshesLibrary::AddMaterial(const FMeshMaterial& Material, TArrayVi
         Gpu.BaseColor = FLinearColor::FromColor(Layer.Color);
         Gpu.Metallic = Layer.Orm.IsValid() ? 1.0f : 0.0f;
         Gpu.Roughness = Layer.Roughness;
-        Gpu.BaseColorTexture = GetAssetTexture(Layer.BaseColor, true, FindAssetTexture, Mesh.AssetTextures);
-        Gpu.NormalTexture = GetAssetTexture(Layer.Normal, false, FindAssetTexture, Mesh.AssetTextures);
-        Gpu.MetalRoughTexture = GetAssetTexture(Layer.Orm, false, FindAssetTexture, Mesh.AssetTextures);
+        Gpu.BaseColorTexture = GetAssetTexture(Layer.BaseColor, EMaterialImage::Color, FindAssetTexture, Mesh.AssetTextures);
+        Gpu.NormalTexture = GetAssetTexture(Layer.Normal, EMaterialImage::Numbers, FindAssetTexture, Mesh.AssetTextures);
+        Gpu.MetalRoughTexture = GetAssetTexture(Layer.Orm, EMaterialImage::Numbers, FindAssetTexture, Mesh.AssetTextures);
         Gpu.Tiling = LMathLibrary::Max(Layer.Tiling, 0.001f);
         if (Layer.bWrapSteep && Material.LayerSpan.X > 0.0f && Material.LayerSpan.Y > 0.0f)
         {
@@ -240,7 +249,7 @@ uint32 LStaticMeshesLibrary::AddMaterial(const FMeshMaterial& Material, TArrayVi
             const auto FindImage = [&](const TArray<FAssetId>& Images, int32 Place)
             {
                 return Images.IsValidIndex(Place)
-                    ? GetAssetTexture(Images[Place], false, FindAssetTexture, Mesh.AssetTextures)
+                    ? GetAssetTexture(Images[Place], EMaterialImage::Numbers, FindAssetTexture, Mesh.AssetTextures)
                     : 0u;
             };
             Gpu.LayerWeightsTexture = FindImage(Material.MoreLayerWeights, Index / 4 - 1);

@@ -46,7 +46,7 @@ TEST_CASE("A glTF model loads in the engine's axes and centimeters, with its mat
 
     // glTF's defaults: drawn whole, the back hidden, one cell
     CHECK(Material.AlphaCutoff == 0.0f);
-    CHECK_FALSE(Material.bDoubleSided);
+    CHECK(Material.Sides == EMaterialSides::Front);
     CHECK(Material.CellColumns == 1);
     CHECK(Material.CellRows == 1);
 }

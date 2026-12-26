@@ -63,6 +63,7 @@ enum class EScenePipeline : uint8
 
     /** The map of what is pushed aside, in compute */
     PushPlants,
+    SwayForce,
 
     /** Culling, that of clusters, the depth pyramid, the exposure measure and the light probe, in compute */
     Cull,
@@ -76,12 +77,14 @@ enum class EScenePipeline : uint8
 
     /** The steps that keep the shadow pages, in their order, and the marking of those the camera sees */
     ShadowChange,
+    ShadowSway,
     ShadowKeep,
     ShadowAsk,
     ShadowPlan,
     ShadowOffer,
     ShadowGive,
     ShadowTile,
+    ShadowSettle,
     ShadowMark,
 
     /** Lines, points and billboards over the scene */

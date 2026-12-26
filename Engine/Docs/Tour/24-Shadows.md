@@ -36,9 +36,9 @@ The shadow map is a very large image of the scene as the sun sees it, and only t
 
 ## Remember what changed
 
-<!-- stop {"id": "shadows-caster", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MInstanceScene.cpp", "from": "void MInstanceScene::MarkCaster(", "to": null, "mark": ["FlagCastsShadows", "Caster.Radius", "ChangedCasters.Add("], "checked": "7fe5fd295560"} -->
+<!-- stop {"id": "shadows-caster", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MInstanceScene.cpp", "from": "void MInstanceScene::MarkCaster(", "to": null, "mark": ["FlagCastsShadows", "Caster.Radius", "Caster.Moved", "ChangedCasters.Add("], "checked": "674c6e96d067"} -->
 
-When a mesh moves, the old shadow must go and a new one must appear. So the instance list calls this function two times: before the change with the old place of the mesh, and after it with the new one. Only the sphere around the mesh is kept, a larger one when the wind bends the mesh. A mesh that casts no shadow leaves no mark.
+When a mesh moves, the old shadow must go and a new one must appear. So the instance list calls this function two times: before the change with the old place of the mesh, and after it with the new one. Only the sphere around the mesh is kept, a larger one when the wind bends the mesh, and how far the mesh moved. Far away, where one texel of the shadow map is wide, a tiny step does not show, so the shadow waits until the steps add up. A mesh that casts no shadow leaves no mark.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Objects/MInstanceScene.cpp`](../../Source/Engine/Rendering/Private/Rendering/Objects/MInstanceScene.cpp)
 
@@ -52,9 +52,9 @@ When a mesh moves, the old shadow must go and a new one must appear. So the inst
 
 ## The GPU plans its own work
 
-<!-- stop {"id": "shadows-steps", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanShadowsLibrary.cpp", "from": "if (Shadows.ChangedCount > 0)", "to": "BlocksPerLevel) + 63) / 64, 1));", "mark": ["ShadowChange", "ShadowKeep", "ShadowAsk", "ShadowPlan", "ShadowOffer", "ShadowGive", "ShadowTile"], "checked": "a50fd5b8f69e"} -->
+<!-- stop {"id": "shadows-steps", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanShadowsLibrary.cpp", "from": "if (Shadows.ChangedCount > 0)", "to": "ShadowSettle, Update, VkExtent2D(PageGroups, 1));", "mark": ["ShadowChange", "ShadowSway", "ShadowKeep", "ShadowAsk", "ShadowPlan", "ShadowOffer", "ShadowGive", "ShadowTile", "ShadowSettle"], "checked": "ae47633a5ee5"} -->
 
-The map is divided into pages of 128 by 128 texels, and the pages live in one image with a fixed number of places. These small shaders manage the places like memory. They mark the pages that a change touched, keep the ones that are still right, collect the missing ones, and give them a free place, or the place of a page that nobody looked at for the longest time. The CPU only starts the steps. `ShadowGive` even gets its number of threads from a buffer that the steps before it wrote.
+The map is divided into pages of 128 by 128 texels, and the pages live in one image with a fixed number of places. These small shaders manage the places like memory. They mark the pages that a change touched, keep the ones that are still right, collect the missing ones, and give them a free place, or the place of a page that nobody looked at for the longest time. `ShadowTile` gives the pages a place to be drawn: first where something moved, then where a page already waited, and last where plants only sway. A page that gets no such place keeps its old content, and `ShadowSettle` makes it wait for the next frame. The CPU only starts the steps. `ShadowGive` even gets its number of threads from a buffer that the steps before it wrote.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanShadowsLibrary.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanShadowsLibrary.cpp)
 
@@ -62,9 +62,9 @@ The map is divided into pages of 128 by 128 texels, and the pages live in one im
 
 ## Keep, draw again, or let go
 
-<!-- stop {"id": "shadows-keep", "file": "Engine/Source/Engine/Rendering/Shaders/ShadowUpdate.slang", "from": "const bool bSeen = Pages.Marks[Place] != 0", "to": "Pages.Table[Place] = Entry;", "mark": ["bSeen", "HasChanged(", "Page.Owner = 0;", "GetBudget()", "ShadowEntryStale;"], "checked": "a49ace1b5ed7"} -->
+<!-- stop {"id": "shadows-keep", "file": "Engine/Source/Engine/Rendering/Shaders/ShadowUpdate.slang", "from": "const bool bSeen = Pages.Marks[Place] != 0", "to": "Pages.Table[Place] = Entry;", "mark": ["bSeen", "IsMarked(", "Page.Owner = 0;", "GetBudget()", "ShadowEntryStale;"], "checked": "1bba1b5c7a3b"} -->
 
-This is where a scene that stands still becomes cheap: a page without a change is kept as it is. A changed page is drawn again, even if that is every page of the frame. Only after a frame with more meshes or tiles than there was room for, a limit applies: half of the pages that the last frame drew, and then two times as many with each frame. The pages past the limit keep their old content and wait. A changed page that no pixel needed for four frames is not worth a new drawing, so it gives its place back.
+This is where a scene that stands still becomes cheap: a page without a change is kept as it is, and so is one where a mesh moved too little to show. A changed page is drawn again, even if that is every page of the frame. Only after a frame with more meshes or tiles than there was room for, a limit applies: half of the pages that the last frame drew, and then two times as many with each frame. The pages past the limit keep their old content and wait. A changed page that no pixel needed for four frames is not worth a new drawing, so it gives its place back.
 
 [`Engine/Source/Engine/Rendering/Shaders/ShadowUpdate.slang`](../../Source/Engine/Rendering/Shaders/ShadowUpdate.slang)
 
