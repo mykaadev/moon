@@ -38,9 +38,6 @@ public: // Functions
     /** How many tiles were worked out so far, to see how little a change costs */
     [[nodiscard]] int32 GetTileCount() const { return TileCount; }
 
-    /** The place of Entity, and its spline, in the space of Terrain */
-    [[nodiscard]] static FTerrainAreaSource MakeSource(FEntity Terrain, FEntity Entity);
-
 private: // Types
     /** One modifier as it was last gathered */
     struct FModifier final

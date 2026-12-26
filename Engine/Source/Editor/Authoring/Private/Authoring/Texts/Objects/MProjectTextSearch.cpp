@@ -133,7 +133,6 @@ void MProjectTextSearch::StartPart()
         {
             const int32 First = Started;
             Started = LMathLibrary::Min(First + PartSize, Unread.Num());
-            ReadCount += Started - First;
             Job = Jobs.Start(Started - First, 1, [this, First](int32 Begin, int32 End, int32)
             {
                 for (int32 Index = Begin; Index < End; ++Index)

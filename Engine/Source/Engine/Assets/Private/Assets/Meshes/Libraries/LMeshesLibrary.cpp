@@ -11,9 +11,6 @@ static constexpr int32 MostTreeDepth = 64;
 // How many steps a ball and a cylinder have around them; a ball has half as many from top to bottom
 static constexpr int32 RoundSteps = 96;
 
-// The squared sine of the angle at a triangle's first corner below which it counts as a line
-static constexpr float FlatTriangle = 1.0e-6f;
-
 void LMeshesLibrary::Finish(FMeshData& Data)
 {
     ENGINE_TRACE_SCOPE("Meshes.Finish");
@@ -279,75 +276,6 @@ void LMeshesLibrary::FinishParts(FMeshData& Data)
         Data.Parts[Index].BoundsMin = Min.X <= Max.X ? Min : FVector::Zero();
         Data.Parts[Index].BoundsMax = Min.X <= Max.X ? Max : FVector::Zero();
     }
-}
-
-FVector LMeshesLibrary::GetClosestOnTriangle(const FVector& Point, const FVector& A, const FVector& B, const FVector& C)
-{
-    // A near-zero-area triangle is a line, and the regions below cannot tell its sides apart
-    const FVector AlongB = B - A;
-    const FVector AlongC = C - A;
-    if (FVector::CrossProduct(AlongB, AlongC).LengthSquared()
-        <= FlatTriangle * AlongB.LengthSquared() * AlongC.LengthSquared())
-    {
-        const FVector OnAB = GetClosestOnSegment(Point, A, B);
-        const FVector OnAC = GetClosestOnSegment(Point, A, C);
-        const FVector OnBC = GetClosestOnSegment(Point, B, C);
-        const float ToAB = (OnAB - Point).LengthSquared();
-        const float ToAC = (OnAC - Point).LengthSquared();
-        const float ToBC = (OnBC - Point).LengthSquared();
-        return ToAB <= ToAC && ToAB <= ToBC ? OnAB : (ToAC <= ToBC ? OnAC : OnBC);
-    }
-
-    // Which of the triangle's corners, edges or face is nearest the point
-    const FVector FromA = Point - A;
-    const float DotBA = FVector::DotProduct(AlongB, FromA);
-    const float DotCA = FVector::DotProduct(AlongC, FromA);
-    if (DotBA <= 0.0f && DotCA <= 0.0f)
-    {
-        return A;
-    }
-    const FVector FromB = Point - B;
-    const float DotBB = FVector::DotProduct(AlongB, FromB);
-    const float DotCB = FVector::DotProduct(AlongC, FromB);
-    if (DotBB >= 0.0f && DotCB <= DotBB)
-    {
-        return B;
-    }
-    const float EdgeC = DotBA * DotCB - DotBB * DotCA;
-    if (EdgeC <= 0.0f && DotBA >= 0.0f && DotBB <= 0.0f)
-    {
-        return A + AlongB * (DotBA / (DotBA - DotBB));
-    }
-    const FVector FromC = Point - C;
-    const float DotBC = FVector::DotProduct(AlongB, FromC);
-    const float DotCC = FVector::DotProduct(AlongC, FromC);
-    if (DotCC >= 0.0f && DotBC <= DotCC)
-    {
-        return C;
-    }
-    const float EdgeB = DotBC * DotCA - DotBA * DotCC;
-    if (EdgeB <= 0.0f && DotCA >= 0.0f && DotCC <= 0.0f)
-    {
-        return A + AlongC * (DotCA / (DotCA - DotCC));
-    }
-    const float EdgeA = DotBB * DotCC - DotBC * DotCB;
-    if (EdgeA <= 0.0f && DotCB - DotBB >= 0.0f && DotBC - DotCC >= 0.0f)
-    {
-        return B + (C - B) * ((DotCB - DotBB) / ((DotCB - DotBB) + (DotBC - DotCC)));
-    }
-    const float Sum = EdgeA + EdgeB + EdgeC;
-    return A + AlongB * (EdgeB / Sum) + AlongC * (EdgeC / Sum);
-}
-
-FVector LMeshesLibrary::GetClosestOnSegment(const FVector& Point, const FVector& A, const FVector& B)
-{
-    const FVector Along = B - A;
-    const float LengthSquared = Along.LengthSquared();
-    if (LengthSquared <= 0.0f)
-    {
-        return A;
-    }
-    return A + Along * LMathLibrary::Clamp(FVector::DotProduct(Point - A, Along) / LengthSquared, 0.0f, 1.0f);
 }
 
 TOptional<float> LMeshesLibrary::Raycast(

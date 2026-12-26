@@ -36,9 +36,6 @@ public: // Functions
     /** The corner of the box around the mesh with the largest coordinates, in centimeters */
     [[nodiscard]] FVector GetBoundsMax() const { return BoundsMax; }
 
-    /** How many triangles its full detail has */
-    [[nodiscard]] int32 GetTriangleCount() const { return TriangleCount; }
-
     /** The lamps inside it, in its own space */
     [[nodiscard]] TArrayView<const FMeshLight> GetLights() const { return Lights; }
 

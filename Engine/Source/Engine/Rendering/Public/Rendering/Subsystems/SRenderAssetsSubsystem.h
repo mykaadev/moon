@@ -31,9 +31,6 @@ public: // Functions
     /** Reloads changed assets and turns decoded images into textures */
     void OnFrame(float DeltaTime) override;
 
-    /** The mesh of the asset Id, read now if it is not loaded yet */
-    [[nodiscard]] TResult<TSharedPtr<class AStaticMeshAsset>> LoadMesh(FAssetId Id);
-
     /** Starts reading mesh Id on a worker, unless loaded, loading or failed; one made in code is ready at once */
     void RequestMesh(FAssetId Id);
 

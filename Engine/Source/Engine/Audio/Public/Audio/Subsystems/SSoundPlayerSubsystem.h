@@ -39,9 +39,6 @@ public: // Functions
     /** Holds every sound of the world while the game holds, and lets them go on with it */
     void OnPaused(bool bInPaused) override;
 
-    /** True while the world's sounds are held */
-    [[nodiscard]] bool IsPaused() const { return bPaused; }
-
     /** Silences the world: stops its sounds, and starts none until unmuted */
     void SetMuted(bool bInMuted);
 

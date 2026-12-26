@@ -2,7 +2,6 @@
 #include "Core/Modules/Objects/MRegistries.h"
 #include "EditorFramework/EditorRegistries/Registries/MAssetEditorRegistry.h"
 #include "EditorFramework/EditorRegistries/Registries/MAssetValuesRegistry.h"
-#include "EditorFramework/EditorRegistries/Registries/MComponentEditorRegistry.h"
 #include "EditorFramework/EditorRegistries/Registries/MEditorModeRegistry.h"
 #include "EditorFramework/EditorRegistries/Registries/MEditorToolRegistry.h"
 #include "EditorFramework/EditorRegistries/Registries/MGraphPaneRegistry.h"
@@ -18,7 +17,6 @@ public: // Functions
     {
         Registries.AddRegistry<MAssetEditorRegistry>();
         Registries.AddRegistry<MAssetValuesRegistry>();
-        Registries.AddRegistry<MComponentEditorRegistry>();
         Registries.AddRegistry<MPropertyOptionsRegistry>();
         Registries.AddRegistry<MEditorToolRegistry>();
         Registries.AddRegistry<MEditorModeRegistry>();

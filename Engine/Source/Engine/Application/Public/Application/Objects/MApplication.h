@@ -101,9 +101,6 @@ public: // Functions
     /** Stops or resumes stepping the game's world and holds its sounds */
     void SetWorldRunning(bool bRunning);
 
-    /** True while the application steps the game's world */
-    [[nodiscard]] bool IsWorldRunning() const { return bWorldRunning; }
-
     /** While the world is stopped, takes the next Count fixed steps of it */
     void StepWorld(int32 Count = 1) { WorldStepsLeft = Count; }
 

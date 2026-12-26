@@ -191,13 +191,6 @@ public: // Functions
         return std::frexp(Value, &Exponent) == 0.5f ? Value : std::ldexp(1.0f, Exponent - 1);
     }
 
-    /** The smallest power of two at or above Value; Value is above 0 */
-    [[nodiscard]] static float CeilToPowerOfTwo(float Value)
-    {
-        int32 Exponent = 0;
-        return std::frexp(Value, &Exponent) == 0.5f ? Value : std::ldexp(1.0f, Exponent);
-    }
-
     /** The number of bits set in Value */
     template <std::unsigned_integral BitsType>
     [[nodiscard]] static constexpr int32 CountBits(BitsType Value)

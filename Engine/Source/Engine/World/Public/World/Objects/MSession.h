@@ -31,9 +31,6 @@ public: // Functions
     /** Deinitializes every subsystem in reverse order, then destroys them */
     void Stop();
 
-    /** True between Start and Stop */
-    [[nodiscard]] bool IsStarted() const { return bStarted; }
-
     /** Adds the session subsystem SubsystemType to Group made with Arguments; one of each type */
     template <typename SubsystemType, typename... ArgumentTypes>
     SubsystemType& AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments);

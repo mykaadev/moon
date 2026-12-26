@@ -203,9 +203,6 @@ public: // Functions
     /** True for true, 1, on and yes, false for false, 0, off and no, in any capitals; nothing for any other text */
     [[nodiscard]] TOptional<bool> ToBool() const { return View().ToBool(); }
 
-    /** The text as a standard string, for calls into the standard library */
-    [[nodiscard]] const std::string& ToStdString() const { return Data; }
-
     /** A hash of the text, for hashed containers */
     [[nodiscard]] uint64 GetTypeHash() const { return View().GetTypeHash(); }
 

@@ -60,13 +60,6 @@ struct FAssetValuesDesc final
     TFunction<void(class IEditorContext& Editor, const TArray<FAssetId>& Assets, const TArray<const FAssetValues*>& Values)> OnSaved{};
 };
 
-// What an editor module tells the editor about one component type it owns
-struct FComponentEditorDesc final
-{
-    /** The component's reflected type name; MComponentEditorRegistry::Register sets it */
-    FName Component;
-};
-
 // The list behind an Options(...) marker, such as the pieces of a texture
 struct FPropertyOptionsDesc final
 {

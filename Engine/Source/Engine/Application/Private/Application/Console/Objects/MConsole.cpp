@@ -192,50 +192,6 @@ void MConsole::Clear()
     Lines.Clear();
 }
 
-TArray<FConsoleSuggestion> MConsole::GetSuggestions(FStringView Text, int32 MaxCount) const
-{
-    TArray<FConsoleSuggestion> Suggestions;
-    // Leading spaces do not count; a space after the first word ends the suggestions
-    int32 Start = 0;
-    while (Start < Text.Len() && Text[Start] == ' ')
-    {
-        ++Start;
-    }
-    const FString Query = FString(Text.RightChop(Start)).ToLower();
-    if (Query.IsEmpty() || Query.Contains(" "))
-    {
-        return Suggestions;
-    }
-
-    for (const FConsoleCommandDesc* const Command : GetCommands())
-    {
-        if (Suggestions.Num() < MaxCount && Command->Name.ToLower().StartsWith(Query))
-        {
-            FConsoleSuggestion Suggestion;
-            Suggestion.Label = Command->Arguments.IsEmpty() ? Command->Name : FString::Format("{} {}", Command->Name, Command->Arguments);
-            Suggestion.Completion = Command->Arguments.IsEmpty() ? Command->Name : FString::Format("{} ", Command->Name);
-            Suggestion.Type = "command";
-            Suggestion.Description = Command->Description;
-            Suggestions.Add(MoveTemp(Suggestion));
-        }
-    }
-    for (const FSettingInfo& Setting : Settings.GetSettings())
-    {
-        const FString Name = Setting.Name.ToLower();
-        if (Suggestions.Num() < MaxCount && (Name.StartsWith(Query) || Name.Contains(FString::Format(".{}", Query))))
-        {
-            FConsoleSuggestion Suggestion;
-            Suggestion.Label = Setting.Name;
-            Suggestion.Completion = FString::Format("{} ", Setting.Name);
-            Suggestion.Type = FString(GetTypeName(Setting.Type));
-            Suggestion.Value = Setting.Value;
-            Suggestion.Description = Setting.Description;
-            Suggestions.Add(MoveTemp(Suggestion));
-        }
-    }
-    return Suggestions;
-}
-
 TArray<const FConsoleCommandDesc*> MConsole::GetCommands() const
 {
     TArray<const FConsoleCommandDesc*> Sorted;

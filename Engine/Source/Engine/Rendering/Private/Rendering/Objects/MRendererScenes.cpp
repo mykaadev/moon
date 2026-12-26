@@ -205,12 +205,6 @@ void MRenderer::DrawPoint3D(const ATextureAsset& Texture, const FVector& At, flo
     AddShape(EShapeType::Point, Texture.Image->TextureIndex, At, At, Tint, Size, DepthTest);
 }
 
-void MRenderer::DrawBillboard(
-    const ATextureAsset& Texture, const FVector& Center, float Size, FColor Tint, EDepthTest DepthTest)
-{
-    AddShape(EShapeType::Billboard, Texture.Image->TextureIndex, Center, Center, Tint, Size, DepthTest);
-}
-
 bool MRenderer::HasScene() const
 {
     return FindScene() != nullptr;

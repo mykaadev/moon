@@ -19,9 +19,6 @@ public: // Functions
     /** Draws Items, hands the item chosen in this frame to Run, and shows what Run answers as a notice */
     static void DrawAndRun(TArrayView<const FMenuItem> Items, const TFunction<TResult<FString>(const FMenuItem&, const FMenuChoice&)>& Run);
 
-    /** Draws the items modules add to the menu Menu for Subject, and runs the chosen one */
-    static void DrawExtensions(class IEditorContext& Editor, FStringView Menu, const FCommandArguments& Subject);
-
     /** Shows an action's result as a notice: text as information, an error as a warning */
     static void Notify(const TResult<FString>& Result);
 

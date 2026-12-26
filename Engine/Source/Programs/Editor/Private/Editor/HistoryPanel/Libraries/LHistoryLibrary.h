@@ -15,9 +15,6 @@ public: // Functions
     /** What the panel says when there is no transaction, or empty when there are some */
     [[nodiscard]] static FStringView GetEmptyMessage(class MEditor& Editor);
 
-    /** True when the transaction made at Time shows its commands */
-    [[nodiscard]] static bool IsExpanded(const FHistoryData& Data, double Time) { return Data.Expanded.Contains(Time); }
-
     /** Shows the commands of the transaction made at Time, or hides them */
     static void ToggleExpanded(FHistoryData& Data, double Time);
 

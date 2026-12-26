@@ -34,9 +34,6 @@ public: // Functions
     /** True while the frame that runs now is measured, after the warm-up */
     [[nodiscard]] bool IsMeasuring() const { return Seen >= WarmUpFrames && !IsDone(); }
 
-    /** The frames measured so far */
-    [[nodiscard]] int32 GetMeasuredCount() const { return Measured; }
-
     /** The average milliseconds of Phase over the measured frames */
     [[nodiscard]] double GetAverage(EBenchmarkPhase Phase) const;
 

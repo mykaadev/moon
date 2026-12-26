@@ -121,16 +121,6 @@ void WMenuListWidget::DrawAndRun(TArrayView<const FMenuItem> Items, const TFunct
     Notify(Run(Items[Choice.Index], Choice));
 }
 
-void WMenuListWidget::DrawExtensions(IEditorContext& Editor, FStringView Menu, const FCommandArguments& Subject)
-{
-    TArray<FMenuItem> Items;
-    LMenusLibrary::AddExtensions(Items, Editor, Menu, Subject);
-    if (const FMenuChoice Choice = Draw(Items); Choice.IsSet())
-    {
-        Notify(LMenusLibrary::Run(Editor, Items[Choice.Index]));
-    }
-}
-
 void WMenuListWidget::Notify(const TResult<FString>& Result)
 {
     if (Result.IsError())

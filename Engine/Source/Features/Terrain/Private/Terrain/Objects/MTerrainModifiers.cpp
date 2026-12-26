@@ -101,17 +101,6 @@ void MTerrainModifiers::Collect(FEntity Terrain, FEntity Entity, TArray<FModifie
     }
 }
 
-FTerrainAreaSource MTerrainModifiers::MakeSource(FEntity Terrain, FEntity Entity)
-{
-    FTerrainAreaSource Source;
-    Source.Space = Entity.ComputeWorldTransform().GetRelativeTo(Terrain.ComputeWorldTransform());
-    if (const CSplineComponent* const Spline = Entity.FindComponent<CSplineComponent>())
-    {
-        Source.Spline = MSplinePath(*Spline, Source.Space);
-    }
-    return Source;
-}
-
 void MTerrainModifiers::Prepare(FModifier& Modifier)
 {
     Modifier.Source.Space = Modifier.Space;

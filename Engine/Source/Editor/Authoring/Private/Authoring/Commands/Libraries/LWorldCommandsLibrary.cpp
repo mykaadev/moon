@@ -2,7 +2,6 @@
 
 #include "Authoring/Commands/Objects/MFreeNames.h"
 #include "Authoring/Commands/Objects/MWorldCommandRunner.h"
-#include "Authoring/Commands/Types/FNumberedName.h"
 #include "Core/Reflection/Libraries/LPropertyPathsLibrary.h"
 #include "Core/Reflection/Libraries/LPropertyTextLibrary.h"
 #include "Core/Reflection/Types/FAnyValue.h"
@@ -143,26 +142,6 @@ TResult<void> LWorldCommandsLibrary::CheckName(FStringView Name)
 FString LWorldCommandsLibrary::MakeUniqueName(MWorld& World, FStringView Base)
 {
     return World.FindEntity(Base).IsValid() ? MFreeNames(World).Take(Base) : FString(Base);
-}
-
-FString LWorldCommandsLibrary::FindFreeName(
-    FStringView Base, char Separator, const TFunction<bool(FStringView)>& IsTaken)
-{
-    if (!IsTaken(Base))
-    {
-        return FString(Base);
-    }
-
-    // A number at the end of the name counts on from there
-    const FNumberedName Parts(Base, Separator);
-    for (int32 Number = Parts.Number + 1;; ++Number)
-    {
-        const FString Name = FString::Format("{}{}{}", Parts.Stem, Separator, Number);
-        if (!IsTaken(Name))
-        {
-            return Name;
-        }
-    }
 }
 
 void LWorldCommandsLibrary::GiveFreeName(FEntity Entity)

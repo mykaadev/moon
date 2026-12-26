@@ -381,38 +381,6 @@ bool SRenderAssetsSubsystem::IsLoading() const
     return !PendingTextures.IsEmpty() || !PendingMeshes.IsEmpty() || Loader->IsLoading();
 }
 
-TResult<TSharedPtr<AStaticMeshAsset>> SRenderAssetsSubsystem::LoadMesh(FAssetId Id)
-{
-    if (const TSharedPtr<AStaticMeshAsset> Loaded = FindMesh(Id); Loaded.IsValid())
-    {
-        return Loaded;
-    }
-    const TResult<TSharedPtr<const FMeshData>> Data = Loader->LoadMeshData(Id, true);
-    ENGINE_RETURN_IF_ERROR(Data);
-    // The image assets its materials name are decoded on the workers while this waits for those alone
-    for (TArray<FAssetId> Waiting = RequestImages(Data.GetValue()->Materials); !Waiting.IsEmpty();
-        Waiting = RequestImages(Data.GetValue()->Materials))
-    {
-        ENGINE_TRACE_SCOPE("Assets.WaitMeshImages");
-        for (const FPendingTexture& Pending : PendingTextures)
-        {
-            if (Waiting.Contains(Pending.Id))
-            {
-                Jobs->Wait(Pending.Job);
-            }
-        }
-        FinishTextures();
-    }
-    const TOptional<TArray<FImage>> Images = Loader->TakeImages(Id);
-    TResult<TUniquePtr<AStaticMeshAsset>> Loaded = MakeMesh(Id, *Data.GetValue(),
-        Images.IsSet() ? TArrayView<const FImage>(Images.GetValue()) : TArrayView<const FImage>());
-    ENGINE_RETURN_IF_ERROR(Loaded);
-    TSharedPtr<AStaticMeshAsset> Mesh(Loaded.StealValue());
-    Meshes.Add(Id, Mesh);
-    PendingMeshes.Remove(Id);
-    return Mesh;
-}
-
 void SRenderAssetsSubsystem::RequestMesh(FAssetId Id)
 {
     if (FindMesh(Id).IsValid() || FailedMeshes.Contains(Id) || PendingMeshes.Contains(Id))

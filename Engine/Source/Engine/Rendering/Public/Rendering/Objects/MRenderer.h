@@ -128,10 +128,6 @@ public: // Functions
     /** True when a 3D scene was started in what is drawn into now, so 3D lines and points can be drawn */
     [[nodiscard]] bool HasScene() const;
 
-    /** Texture on an eye-facing square Size centimeters across at Center, tinted by Tint */
-    void DrawBillboard(const class ATextureAsset& Texture, const FVector& Center, float Size, FColor Tint = FColor::White(),
-        EDepthTest DepthTest = EDepthTest::Tested);
-
     /** Creates a texture that drawing can go into, Size pixels large */
     [[nodiscard]] TResult<TUniquePtr<class ATextureAsset>> CreateRenderTarget(FVector2 Size);
 

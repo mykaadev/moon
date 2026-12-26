@@ -55,9 +55,6 @@ public: // Functions
     /** Lets other threads run on this core for the rest of the calling thread's time slice */
     static void YieldThread();
 
-    /** A number that names the calling thread, different for every thread alive at once */
-    [[nodiscard]] static uint64 GetCurrentThreadId();
-
     /** The number of threads the machine runs at once, at least 1 */
     [[nodiscard]] static int32 GetLogicalCoreCount();
 

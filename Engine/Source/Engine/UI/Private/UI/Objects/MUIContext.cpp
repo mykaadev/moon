@@ -294,13 +294,6 @@ FString MUIContext::GetUserColorsFile() const
     return UserFile.IsEmpty() ? FString() : LPathLibrary::Combine(LPathLibrary::GetDirectory(UserFile), "Colors.ini");
 }
 
-void MUIContext::SetDisplayScale(float InDisplayScale)
-{
-    ENGINE_CHECKF(InDisplayScale > 0.0f, "The display scale must be positive.");
-    DisplayScale = InDisplayScale;
-    ApplyStyle();
-}
-
 void MUIContext::Notify(EUINotify Type, FStringView Text, FUINotifyAction Action)
 {
     if (Notifications.Num() >= MaxNotifications)

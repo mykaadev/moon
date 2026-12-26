@@ -59,11 +59,6 @@ bool LUILibrary::IsPanelFocused()
     return ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
 }
 
-bool LUILibrary::WantsMouse()
-{
-    return ImGui::GetIO().WantCaptureMouse;
-}
-
 void LUILibrary::FocusNext()
 {
     ImGui::SetKeyboardFocusHere();

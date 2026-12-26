@@ -95,9 +95,6 @@ public: // Functions
     /** Draws a small squared tag, such as "plugin", "step 6" or "Cheat", in the colors of Tone */
     static void Tag(FStringView Text, EUITone Tone);
 
-    /** Draws a small squared tag inside the right end of the last widget, such as "step 6" on a button */
-    static void TagOnLastItem(FStringView Text, EUITone Tone);
-
     /** Draws a texture Size pixels large, such as a viewport picture */
     static void Image(uint64 TextureId, FVector2 Size);
 
@@ -370,9 +367,6 @@ public: // Functions
 
     /** True while the panel being drawn, or a region inside it, has the keyboard focus */
     [[nodiscard]] static bool IsPanelFocused();
-
-    /** True while the mouse is over the UI, or the UI holds it for a drag */
-    [[nodiscard]] static bool WantsMouse();
 
     /** True in the frame Shortcut's keys are pressed, such as "Ctrl Shift N" */
     [[nodiscard]] static bool IsShortcutPressed(FStringView Shortcut, bool bWhileTyping = false);

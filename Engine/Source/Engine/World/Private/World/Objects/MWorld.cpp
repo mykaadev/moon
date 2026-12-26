@@ -239,27 +239,6 @@ bool MWorld::IsLoading() const
     return bLoading;
 }
 
-TArray<FString> MWorld::GetComponentNames(FEntity Entity) const
-{
-    TArray<FString> Names;
-    if (!Entity.IsValid())
-    {
-        return Names;
-    }
-
-    // Every storage that holds the entity is one of its components; the entities' own storage is not
-    for (const auto [Id, Storage] : Registry.storage())
-    {
-        const FStringView TypeName(Storage.info().name());
-        if (Storage.contains(ToStorage(Entity.Handle)) && !TypeName.Contains("entt::"))
-        {
-            Names.Add(FString(TypeName));
-        }
-    }
-    Names.Sort();
-    return Names;
-}
-
 FEntity MWorld::FindViewCamera()
 {
     FEntity Best;

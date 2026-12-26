@@ -111,9 +111,6 @@ public: // Functions
     /** The entities that changed since the last call on change list List, each once */
     [[nodiscard]] TArray<FEntity> TakeChanges(int32 List);
 
-    /** The type names of Entity's components, sorted, for tools that list them */
-    [[nodiscard]] TArray<FString> GetComponentNames(FEntity Entity) const;
-
     /** Takes one fixed step: starts new things, runs each tick group, then destroys queued ones */
     void FixedUpdate(float FixedDeltaTime);
 

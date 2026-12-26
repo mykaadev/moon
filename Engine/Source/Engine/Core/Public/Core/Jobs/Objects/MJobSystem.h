@@ -40,9 +40,6 @@ public: // Functions
     /** Runs Work over Count items, in batches of at least MinBatch, and returns once all are done */
     void ParallelFor(int32 Count, int32 MinBatch, FJobWork Work);
 
-    /** The index of the calling thread; 0 for any thread that is not a worker */
-    [[nodiscard]] static int32 GetCurrentWorkerIndex();
-
 private: // Functions
     /** Returns once the job is done, running other jobs' batches too when bAnyJob */
     void WaitFor(const FJobHandle& Job, bool bAnyJob);

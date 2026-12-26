@@ -191,21 +191,6 @@ void LUILibrary::Dot(FColor Color)
     ImGui::Dummy(ImVec2(Size, ImGui::GetTextLineHeight()));
 }
 
-void LUILibrary::TagOnLastItem(FStringView Text, EUITone Tone)
-{
-    const FUIChipColors Chip = LUIStylesLibrary::GetChipColors(GetStyle(), Tone);
-    const MUIFontScope Scope(EUIFont::Section);
-    const ImVec2 TextSize = ImGui::CalcTextSize(LUIImGuiLibrary::Begin(Text), LUIImGuiLibrary::End(Text));
-    const ImVec2 Padding(Scaled(5.0f), Scaled(1.0f));
-    const ImVec2 ItemMin = ImGui::GetItemRectMin();
-    const ImVec2 ItemMax = ImGui::GetItemRectMax();
-    const ImVec2 Max(ItemMax.x - Scaled(8.0f), (ItemMin.y + ItemMax.y + TextSize.y) * 0.5f + Padding.y);
-    const ImVec2 Min(Max.x - TextSize.x - Padding.x * 2.0f, Max.y - TextSize.y - Padding.y * 2.0f);
-    ImDrawList* const DrawList = ImGui::GetWindowDrawList();
-    DrawList->AddRectFilled(Min, Max, LUIImGuiLibrary::ToU32(Chip.Background), Scaled(3.0f));
-    DrawList->AddText(ImVec2(Min.x + Padding.x, Min.y + Padding.y), LUIImGuiLibrary::ToU32(Chip.Text), LUIImGuiLibrary::Begin(Text), LUIImGuiLibrary::End(Text));
-}
-
 void LUILibrary::Tag(FStringView Text, EUITone Tone)
 {
     LUIDrawLibrary::Chip(Text, LUIStylesLibrary::GetChipColors(GetStyle(), Tone), Scaled(3.0f));

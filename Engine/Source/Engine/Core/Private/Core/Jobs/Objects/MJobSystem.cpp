@@ -231,8 +231,3 @@ void MJobSystem::ParallelFor(int32 Count, int32 MinBatch, FJobWork Work)
 {
     Wait(Start(Count, MinBatch, MoveTemp(Work)));
 }
-
-int32 MJobSystem::GetCurrentWorkerIndex()
-{
-    return ThreadWorkerIndex;
-}

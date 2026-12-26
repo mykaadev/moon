@@ -229,9 +229,6 @@ public: // Functions
     /** The world point at the middle of the viewport, where new entities go */
     [[nodiscard]] FVector GetViewCenter() const;
 
-    /** Destroys the selected entity and its children */
-    void DestroySelection();
-
     /** Brings Details to the front with its menu of components to add open */
     void OpenAddComponentMenu();
 

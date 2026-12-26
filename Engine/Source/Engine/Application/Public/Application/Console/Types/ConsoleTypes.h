@@ -52,22 +52,3 @@ struct FConsoleCommandDesc final
     /** Runs the command with the words after its name. Prints its result with Console.Print */
     TFunction<void(class MConsole& Console, TArrayView<const FString> Arguments)> Run{};
 };
-
-// A completion for what the user is typing
-struct FConsoleSuggestion final
-{
-    /** The command or the setting, with its arguments, such as "give ore <count>" */
-    FString Label;
-
-    /** The text that completing puts in the input, such as "give ore " */
-    FString Completion;
-
-    /** "command", or the type of a setting: "bool", "int", "float", "text" */
-    FString Type;
-
-    /** A setting's value; empty for a command */
-    FString Value;
-
-    /** One line about it */
-    FString Description;
-};

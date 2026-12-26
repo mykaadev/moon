@@ -70,11 +70,6 @@ void LSystemLibrary::YieldThread()
     std::this_thread::yield();
 }
 
-uint64 LSystemLibrary::GetCurrentThreadId()
-{
-    return static_cast<uint64>(std::hash<std::thread::id>{}(std::this_thread::get_id()));
-}
-
 int32 LSystemLibrary::GetLogicalCoreCount()
 {
     const unsigned Count = std::thread::hardware_concurrency();

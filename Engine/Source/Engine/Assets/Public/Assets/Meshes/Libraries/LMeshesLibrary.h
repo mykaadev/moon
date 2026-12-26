@@ -65,10 +65,6 @@ public: // Functions
     /** One over each part of Direction, as IntersectBox takes it; a part of 0 gives the largest float */
     [[nodiscard]] static FVector GetInverse(const FVector& Direction);
 
-    /** The point of triangle A, B, C nearest to Point */
-    [[nodiscard]] static FVector GetClosestOnTriangle(
-        const FVector& Point, const FVector& A, const FVector& B, const FVector& C);
-
 private:
     /** Adds a square around Center that faces Normal, its image's top toward Top */
     static void AddSquare(FMeshData& Data, const FVector& Center, const FVector& Normal, const FVector& Top, float Half);
@@ -90,9 +86,6 @@ private:
 
     /** Sets the box around each of Data's parts, in the part's own space */
     static void FinishParts(FMeshData& Data);
-
-    /** The point of the line from A to B nearest to Point */
-    [[nodiscard]] static FVector GetClosestOnSegment(const FVector& Point, const FVector& A, const FVector& B);
 
     /** Where the line meets triangle A, B, C from either side, in Direction lengths */
     [[nodiscard]] static TOptional<float> IntersectTriangle(

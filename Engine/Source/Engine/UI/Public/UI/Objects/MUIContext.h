@@ -53,9 +53,6 @@ public: // Functions
     /** Reads the icons again whose files changed; the window does it each time it comes back to the front */
     void ReloadIcons();
 
-    /** Changes the display scale, for example when the window moves to another monitor */
-    void SetDisplayScale(float InDisplayScale);
-
     /** The look in use */
     [[nodiscard]] const FUIStyle& GetStyle() const { return Style; }
 
@@ -136,9 +133,6 @@ public: // Functions
 
     /** The name of the layout in use */
     [[nodiscard]] const FString& GetLayoutName() const { return CurrentLayout.Name; }
-
-    /** True when the user changed the layout after choosing it */
-    [[nodiscard]] bool IsLayoutModified() const { return CurrentLayout.bModified; }
 
     /** The engine's preset layouts, then the user's saved layouts */
     [[nodiscard]] TArray<FString> GetLayoutNames() const;

@@ -83,12 +83,6 @@ public: // Functions
     /** True while a worker reads the mesh Id */
     [[nodiscard]] bool IsLoading(FAssetId Id) const;
 
-    /** How many reads took everything they wanted from cooked data */
-    [[nodiscard]] int32 GetCookedHits() const { return CookedHits; }
-
-    /** How many reads of a cookable model found no cooked data for some of what they wanted */
-    [[nodiscard]] int32 GetCookedMisses() const { return CookedMisses; }
-
 private:
     /** A mesh that was asked for: its data, or why it failed, and a read that may be running */
     struct FMeshEntry final

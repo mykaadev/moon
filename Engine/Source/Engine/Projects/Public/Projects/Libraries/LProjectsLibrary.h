@@ -25,9 +25,6 @@ public: // Functions
     /** The build target of the game for ProjectName, such as "SandboxGame" */
     [[nodiscard]] static FString GetGameTargetName(FStringView ProjectName);
 
-    /** The name of the editor program built for the project ProjectName, such as "SandboxEditor" */
-    [[nodiscard]] static FString GetEditorTargetName(FStringView ProjectName);
-
     /** The only .project file directly in Directory; empty when there is none, or more than one */
     [[nodiscard]] static FString FindProjectFile(FStringView Directory);
 

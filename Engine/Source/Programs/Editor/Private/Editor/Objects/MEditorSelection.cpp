@@ -170,29 +170,6 @@ bool MEditor::StepSelection(bool bForward)
     return false;
 }
 
-void MEditor::DestroySelection()
-{
-    // Every selected entity; in the edit world through the command, which can be undone
-    const TArray<FEntity> Entities = GetSelectedEntities();
-    if (Entities.IsEmpty())
-    {
-        return;
-    }
-    if (!IsPlaying())
-    {
-        RunCommand("entity.delete");
-        return;
-    }
-    for (const FEntity Entity : Entities)
-    {
-        if (Entity.IsValid())
-        {
-            Entity.Destroy();
-        }
-    }
-    SetSelection({}, SelectedFolder);
-}
-
 bool MEditor::IsHiddenInEditor(FEntity Entity) const
 {
     for (FEntity Current = Entity; Current.IsValid(); Current = Current.GetParent())

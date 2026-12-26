@@ -182,11 +182,6 @@ FString LProjectsLibrary::GetGameTargetName(FStringView ProjectName)
     return FString::Format("{}Game", ProjectName);
 }
 
-FString LProjectsLibrary::GetEditorTargetName(FStringView ProjectName)
-{
-    return FString::Format("{}Editor", ProjectName);
-}
-
 FString LProjectsLibrary::FindProjectFile(FStringView Directory)
 {
     const TResult<TArray<FString>> Files = LFileSystemLibrary::ListFiles(Directory, false);

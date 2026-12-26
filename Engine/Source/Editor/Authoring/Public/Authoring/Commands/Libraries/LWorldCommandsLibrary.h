@@ -36,10 +36,6 @@ public: // Functions
     /** Base if no entity in World has that name, else Base with the first free number */
     [[nodiscard]] static FString MakeUniqueName(MWorld& World, FStringView Base);
 
-    /** Base if IsTaken allows it, else Base, Separator and the first free number */
-    [[nodiscard]] static FString FindFreeName(
-        FStringView Base, char Separator, const TFunction<bool(FStringView)>& IsTaken);
-
     /** Gives Entity a free name close to its own, which its own name does not count against */
     static void GiveFreeName(FEntity Entity);
 

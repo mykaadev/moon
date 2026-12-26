@@ -69,9 +69,6 @@ public: // Functions
     /** The lines typed so far, newest first, without repeats */
     [[nodiscard]] const TArray<FString>& GetHistory() const { return History; }
 
-    /** Commands and settings whose names start with Text, up to MaxCount */
-    [[nodiscard]] TArray<FConsoleSuggestion> GetSuggestions(FStringView Text, int32 MaxCount) const;
-
     /** The registered commands, sorted by name */
     [[nodiscard]] TArray<const FConsoleCommandDesc*> GetCommands() const;
 

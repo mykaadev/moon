@@ -40,9 +40,6 @@ public: // Functions
     /** How often GetTexts changed. A search that finds the same as the one before does not count */
     [[nodiscard]] uint64 GetChangeCount() const { return ChangeCount; }
 
-    /** How many files the searches read so far */
-    [[nodiscard]] int32 GetReadCount() const { return ReadCount; }
-
 private: // Types
     /** What a search does now */
     enum class EStep : uint8
@@ -120,7 +117,4 @@ private: // Variables
 
     /** How often Texts changed */
     uint64 ChangeCount = 0;
-
-    /** How many files were read */
-    int32 ReadCount = 0;
 };

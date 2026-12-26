@@ -138,9 +138,6 @@ public: // Functions
     /** True when the GPU can time its work */
     [[nodiscard]] bool CanTimestamp() const { return bTimestamps; }
 
-    /** True when GPU timestamps can be matched to the trace clock */
-    [[nodiscard]] bool CanCalibrateTimestamps() const { return bCalibratedTimestamps; }
-
     /** Reads the GPU and trace clocks at once; gives the trace's nanoseconds and the GPU ticks */
     [[nodiscard]] TOptional<int64> GetTraceOffset(uint64& OutGpuTicks) const;
 

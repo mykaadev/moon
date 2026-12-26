@@ -46,9 +46,6 @@ public: // Functions
     /** The 2D position, along the view's right and up, at the picture's center */
     [[nodiscard]] FVector2 GetPlaneCenter() const;
 
-    /** The size of the world a picture of PictureSize pixels shows, in centimeters */
-    [[nodiscard]] FVector2 GetVisiblePlaneSize(FVector2 PictureSize) const { return PictureSize / PixelsPerCentimeter; }
-
 public: // Variables
     /** The eye of a perspective view; the center of an orthographic one */
     FVector Location;
