@@ -2,6 +2,7 @@
 
 #include "Core/CoreMinimal.h"
 #include "EditorFramework/Panels/Tools/MEditorTool.h"
+#include "TerrainEditor/TerrainPanel/Modes/MTerrainMode.h"
 #include "TerrainEditor/TerrainPanel/Types/FTerrainPanelData.h"
 #include "TerrainEditor/TerrainPanel/Widgets/WTerrainPanelWidget.h"
 
@@ -12,17 +13,12 @@ public: // Functions
     /** The tool's id, and that of its panel */
     static constexpr FName ToolId = FName("Scene.Terrain");
 
-    /** The mode that the panel belongs to */
-    static constexpr FName ModeId = FName("Terrain");
-
     /** The panel of InEditor, with its commands */
     explicit MTerrainTool(class IEditorContext& InEditor);
 
     void Update() override;
 
-    bool HandleViewInput(const FToolViewInput& Input) override;
-
-    void AddViewShapes(TArray<struct FDebugShape>& Out) const override;
+    MEditorMode* GetMode() override { return &Mode; }
 
     bool FindBounds(FEntity Entity, FVector& OutMin, FVector& OutMax) const override;
 
@@ -54,6 +50,9 @@ private: // Variables
 
     /** The brush and the stroke going on */
     FTerrainPanelData Data;
+
+    /** What the mode does in the viewport */
+    MTerrainMode Mode;
 
     /** Draws the panel */
     WTerrainPanelWidget Widget;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "BlockoutEditor/BlockoutPanel/Modes/MBlockoutMode.h"
 #include "BlockoutEditor/BlockoutPanel/Types/FBlockoutPanelData.h"
 #include "BlockoutEditor/BlockoutPanel/Widgets/WBlockoutPanelWidget.h"
 #include "Core/CoreMinimal.h"
@@ -12,17 +13,12 @@ public: // Functions
     /** The tool's id, and that of its panel */
     static constexpr FName ToolId = FName("Scene.Blockout");
 
-    /** The mode that the panel belongs to */
-    static constexpr FName ModeId = FName("Blockout");
-
     /** The panel of InEditor, with its commands */
     explicit MBlockoutTool(class IEditorContext& InEditor);
 
-    void Update() override;
+    MEditorMode* GetMode() override { return &Mode; }
 
     bool HandleViewInput(const FToolViewInput& Input) override;
-
-    void AddViewShapes(TArray<struct FDebugShape>& Out) const override;
 
     /** Has the left button do Action from now on, and forgets the shape being drawn */
     void SetAction(EBlockoutAction Action);
@@ -59,6 +55,9 @@ private: // Variables
 
     /** What is drawn and selected */
     FBlockoutPanelData Data;
+
+    /** What the mode does in the viewport */
+    MBlockoutMode Mode;
 
     /** Draws the panel */
     WBlockoutPanelWidget Widget;

@@ -20,6 +20,7 @@
 #include "Editor/Thumbnails/Tools/MAssetThumbnailsTool.h"
 #include "EditorFramework/Documents/Objects/MEditorDocument.h"
 #include "EditorFramework/EditorRegistries/Registries/MEditorToolRegistry.h"
+#include "EditorFramework/Panels/Modes/MEditorMode.h"
 #include "EditorFramework/Panels/Tools/MEditorTool.h"
 #include "EditorFramework/Panels/Types/FEditorPanels.h"
 #include "EditorFramework/Properties/Types/PropertiesTypes.h"
@@ -133,6 +134,10 @@ void MEditor::OnUpdate(MApplication& InApplication, float DeltaTime)
     for (const TUniquePtr<MEditorTool>& Tool : Tools)
     {
         Tool->Update();
+        if (MEditorMode* const Active = FindActiveMode(*Tool))
+        {
+            Active->Update();
+        }
     }
     RunShortcuts();
     FollowContentChanges();

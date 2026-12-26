@@ -36,7 +36,7 @@ The viewport has one mouse, and many things want it: the camera, the gizmo, the 
 
 ## One mouse for everyone
 
-<!-- stop {"id": "viewtool-share", "file": "Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Widgets/WViewportPanelWidget.cpp", "from": "bool WViewportPanelWidget::ShareMouseWithTools(", "to": null, "mark": ["const bool bFree", "View.FindHit = [", "Tool->HandleViewInput(View)", "View.bOver = false;"], "checked": "28e18d1769db"} -->
+<!-- stop {"id": "viewtool-share", "file": "Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Widgets/WViewportPanelWidget.cpp", "from": "bool WViewportPanelWidget::ShareMouseWithTools(", "to": null, "mark": ["const bool bFree", "View.FindHit = [", "Tool->HandleViewInput(View)", "View.bOver = false;"], "checked": "e60971230e9a"} -->
 
 Each frame, every tool of the editor gets the mouse as a line into the scene. A tool that uses it returns true. The tools after it then see a mouse that is elsewhere, and the gizmo and the selection do not see the left button.
 
@@ -90,9 +90,9 @@ The drag kept the transforms from its start, so it only has to write them back. 
 
 ## Changing the mode
 
-<!-- stop {"id": "viewtool-mode", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditorModes.cpp", "from": "void MEditor::SetMode(", "to": null, "mark": ["SetOpen(Before->Panel, false)", "ViewTool = FName();", "UI.FocusPanel(Next->Panel);"], "checked": "7b8fff2c349c"} -->
+<!-- stop {"id": "viewtool-mode", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditorModes.cpp", "from": "void MEditor::SetMode(", "to": null, "mark": ["SetOpen(Before->Panel, false)", "ViewTool = FName();", "UI.FocusPanel(Next->Panel);"], "checked": "68dd282c2ff4"} -->
 
-The gizmo needs no panel. A brush does, for its size and its strength, and it should not stay on when you go on to something else. So the brushes of a terrain and the tools of Blockout are modes. SetMode closes the panel of the old mode, opens the panel of the new one, and takes the viewport from the tool that had it.
+The gizmo needs no panel. A brush does, for its size and its strength, and it should not stay on when you go on to something else. So the brushes of a terrain and the tools of Blockout are modes. SetMode ends the old mode and closes its panel, begins the new one and opens its panel, and takes the viewport from the tool that had it.
 
 The editor has no list of its own modes. All of them come from the registry, also those that a module of a game adds.
 
@@ -100,23 +100,23 @@ The editor has no list of its own modes. All of them come from the registry, als
 
 ## Taking the viewport
 
-<!-- stop {"id": "viewtool-take", "file": "Engine/Source/Editor/BlockoutEditor/Private/BlockoutEditor/BlockoutPanel/Tools/MBlockoutTool.cpp", "from": "void MBlockoutTool::Update()", "to": null, "mark": ["Editor.GetMode() != ModeId", "Editor.GetViewTool().IsEmpty()", "Editor.SetViewTool(ToolId);", "Editor.SetViewTool(FName());"], "checked": "fa574fe4d658"} -->
+<!-- stop {"id": "viewtool-take", "file": "Engine/Source/Editor/BlockoutEditor/Private/BlockoutEditor/BlockoutPanel/Modes/MBlockoutMode.cpp", "from": "void MBlockoutMode::Update()", "to": null, "mark": ["Editor.GetViewTool().IsEmpty()", "Editor.SetViewTool(MBlockoutTool::ToolId);", "Editor.SetViewTool(FName());"], "checked": "9c2fb057c01f"} -->
 
 The mouse is shared anew in each frame. That is not enough for a tool that stays in use: where it finds nothing under the mouse, the gizmo would come back. So one tool at a time can take the whole viewport, and until it gives it back, the gizmo is off.
 
 Blockout takes it when it is free and you make a shape or work on faces. For whole objects it gives it back, because to move them is what the gizmo is for.
 
-[`Engine/Source/Editor/BlockoutEditor/Private/BlockoutEditor/BlockoutPanel/Tools/MBlockoutTool.cpp`](../../Source/Editor/BlockoutEditor/Private/BlockoutEditor/BlockoutPanel/Tools/MBlockoutTool.cpp)
+[`Engine/Source/Editor/BlockoutEditor/Private/BlockoutEditor/BlockoutPanel/Modes/MBlockoutMode.cpp`](../../Source/Editor/BlockoutEditor/Private/BlockoutEditor/BlockoutPanel/Modes/MBlockoutMode.cpp)
 
 ## A tool of your own
 
-<!-- stop {"id": "viewtool-own", "file": "Engine/Source/Editor/BlockoutEditor/Private/BlockoutEditor/BlockoutPanel/Tools/MBlockoutTool.cpp", "from": "bool MBlockoutTool::HandleViewInput(", "to": null, "mark": ["bPressed = Input.bHeld && !Data.bWasHeld", "Editor.GetViewTool() != ToolId", "LUILibrary::HoldShortcut(\"Del\");", "LBlockoutEditsLibrary::HandleInput("], "checked": "558d5eee6616"} -->
+<!-- stop {"id": "viewtool-own", "file": "Engine/Source/Editor/BlockoutEditor/Private/BlockoutEditor/BlockoutPanel/Modes/MBlockoutMode.cpp", "from": "bool MBlockoutMode::HandleViewInput(", "to": null, "mark": ["bPressed = Input.bHeld && !Data.bWasHeld", "Editor.GetViewTool() != MBlockoutTool::ToolId", "LUILibrary::HoldShortcut(\"Del\");", "LBlockoutEditsLibrary::HandleInput("], "checked": "5b3de8a5215f"} -->
 
-This is where the Blockout panel gets the mouse. To make a tool that works in the picture, derive from MEditorTool, take the viewport with SetViewTool as on the stop before, and override HandleViewInput. Return false as soon as your tool is not the one in use, and true only while it works with the mouse.
+This is where Blockout gets the mouse. It is a mode, so it derives from MEditorMode, and its tool gives it in GetMode. A tool that works without a mode derives from MEditorTool, which has the same functions. Take the viewport with SetViewTool as on the stop before, and override HandleViewInput. Return false as soon as your tool is not the one in use, and true only while it works with the mouse.
 
 A press is the frame where bHeld turns on, so keep the value of the last frame. Override AddViewShapes to draw into the scene, such as the ring of a brush. If your tool uses a key that is also a shortcut, hold it, as this one does with `Del`. [Editor](../Technical/Editor.md#add-a-panel) shows how to register the tool, and lists what it can override.
 
-[`Engine/Source/Editor/BlockoutEditor/Private/BlockoutEditor/BlockoutPanel/Tools/MBlockoutTool.cpp`](../../Source/Editor/BlockoutEditor/Private/BlockoutEditor/BlockoutPanel/Tools/MBlockoutTool.cpp)
+[`Engine/Source/Editor/BlockoutEditor/Private/BlockoutEditor/BlockoutPanel/Modes/MBlockoutMode.cpp`](../../Source/Editor/BlockoutEditor/Private/BlockoutEditor/BlockoutPanel/Modes/MBlockoutMode.cpp)
 
 ## [Undo for your own edit](13-Undo.md#undo-for-your-own-edit)
 

@@ -12,7 +12,6 @@
 #include "TerrainEditor/TerrainPanel/Libraries/LTerrainStrokesLibrary.h"
 #include "TerrainEditor/TerrainPieces/Libraries/LTerrainPiecesLibrary.h"
 #include "TerrainEditor/TerrainPieces/Registries/MTerrainPieceRegistry.h"
-#include "UI/Libraries/LUILibrary.h"
 #include "UI/Types/FUIPanelDesc.h"
 #include "World/Debug/Types/DebugTypes.h"
 #include "World/Objects/MWorld.h"
@@ -21,7 +20,7 @@
 static constexpr float StrokeStep = 1.0f / 30.0f;
 
 MTerrainTool::MTerrainTool(IEditorContext& InEditor)
-    : MEditorTool(InEditor), Editor(InEditor), Widget(InEditor, Data, *this)
+    : MEditorTool(InEditor), Editor(InEditor), Mode(InEditor, Data), Widget(InEditor, Data, *this)
 {
     FUIPanelDesc Panel(ToolId, "Terrain");
     Panel.Group = FUIPanelGroups::Scene;
@@ -40,11 +39,6 @@ MTerrainTool::MTerrainTool(IEditorContext& InEditor)
 
 void MTerrainTool::Update()
 {
-    // In the mode, the left button works the brush unless another tool has it
-    if (Editor.GetMode() == ModeId && Data.Section != ETerrainSection::Pieces && Editor.GetViewTool().IsEmpty())
-    {
-        LTerrainStrokesLibrary::SetOn(Data, Editor, true);
-    }
     if (!Data.New.IsValid())
     {
         return;
@@ -58,20 +52,6 @@ void MTerrainTool::Update()
     {
         (void)Editor.RunCommand("view.focus");
         Data.New = FEntity();
-    }
-}
-
-bool MTerrainTool::HandleViewInput(const FToolViewInput& Input)
-{
-    return LTerrainStrokesLibrary::HandleInput(Data, Editor, Input);
-}
-
-void MTerrainTool::AddViewShapes(TArray<FDebugShape>& Out) const
-{
-    LTerrainStrokesLibrary::AddShapes(Data, LUILibrary::GetStyle().Colors.Accent, Out);
-    if (Editor.GetMode() == ModeId && Data.Section == ETerrainSection::Pieces)
-    {
-        LTerrainPiecesLibrary::AddOutlines(Editor.GetSelection(), LUILibrary::GetStyle().Colors.Accent, Out);
     }
 }
 

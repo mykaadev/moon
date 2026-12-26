@@ -27,7 +27,7 @@ public: // Functions
         };
         Registries.GetRegistry<MEditorToolRegistry>().Register(MoveTemp(Desc));
         FEditorModeDesc Mode;
-        Mode.Id = MTerrainTool::ModeId;
+        Mode.Id = MTerrainMode::ModeId;
         Mode.Name = "Terrain";
         Mode.Description = "Makes ground: sculpts and paints it, and puts hills, roads and water on it.";
         Mode.Icon = "TerrainEditor.Terrain";

@@ -2,10 +2,18 @@
 #include "Core/Modules/Objects/MRegistries.h"
 #include "Editor/Objects/MEditor.h"
 #include "EditorFramework/EditorRegistries/Registries/MEditorModeRegistry.h"
+#include "EditorFramework/Panels/Modes/MEditorMode.h"
+#include "EditorFramework/Panels/Tools/MEditorTool.h"
 #include "UI/Objects/MUIContext.h"
 
 /** How many modes have keys, after Select on Alt 1 */
 static constexpr int32 KeyedModes = 8;
+
+MEditorMode* MEditor::FindActiveMode(MEditorTool& Tool) const
+{
+    MEditorMode* const Own = Tool.GetMode();
+    return Own != nullptr && Own->GetId() == Mode ? Own : nullptr;
+}
 
 void MEditor::SetMode(FName Id)
 {
@@ -19,8 +27,22 @@ void MEditor::SetMode(FName Id)
     }
     if (Next != Before)
     {
+        for (const TUniquePtr<MEditorTool>& Tool : Tools)
+        {
+            if (MEditorMode* const Ended = FindActiveMode(*Tool))
+            {
+                Ended->Leave();
+            }
+        }
         ViewTool = FName();
         Mode = Next != nullptr ? Next->Id : FName();
+        for (const TUniquePtr<MEditorTool>& Tool : Tools)
+        {
+            if (MEditorMode* const Begun = FindActiveMode(*Tool))
+            {
+                Begun->Enter();
+            }
+        }
     }
     if (Next != nullptr)
     {

@@ -10,6 +10,7 @@
 #include "Editor/ViewportPanel/Libraries/LViewportSceneLibrary.h"
 #include "EditorFramework/Menus/Types/FEditorMenus.h"
 #include "EditorFramework/Menus/Widgets/WMenuListWidget.h"
+#include "EditorFramework/Panels/Modes/MEditorMode.h"
 #include "EditorFramework/Panels/Tools/MEditorTool.h"
 #include "EditorFramework/Panels/Types/FEditorPanels.h"
 #include "EditorFramework/Panels/Types/FToolViewHit.h"
@@ -226,7 +227,8 @@ bool WViewportPanelWidget::ShareMouseWithTools(const WUICanvasWidget& Canvas, co
     bool bTaken = false;
     for (const TUniquePtr<MEditorTool>& Tool : Editor.GetTools())
     {
-        if (Tool->HandleViewInput(View))
+        MEditorMode* const Active = Editor.FindActiveMode(*Tool);
+        if (Tool->HandleViewInput(View) || (Active != nullptr && Active->HandleViewInput(View)))
         {
             bTaken = true;
             View.bOver = false;

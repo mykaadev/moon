@@ -76,7 +76,7 @@ This function runs one time in each frame. It updates the client, then the world
 
 ## MEditor::OnUpdate
 
-<!-- stop {"id": "ed-update", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditor.cpp", "from": "void MEditor::OnUpdate(", "to": null, "mark": ["RunShortcuts();", "Tool->DrawOverlay();", "Game->OnUpdate", "EditUpdate"], "checked": "e89f50e828cf"} -->
+<!-- stop {"id": "ed-update", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditor.cpp", "from": "void MEditor::OnUpdate(", "to": null, "mark": ["RunShortcuts();", "Tool->DrawOverlay();", "Game->OnUpdate", "EditUpdate"], "checked": "8094f9a41eed"} -->
 
 The editor updates its tools, runs its shortcuts and lets each tool draw its bars and dialogs. During play it also updates the game, but not while you pause it. When nothing plays, it updates each open scene instead, so that the subsystems with an edit update, such as the terrain, follow your edits.
 
@@ -108,7 +108,7 @@ The colors that a person picks in Settings go into the style at once. A moment a
 
 ## Your own mode
 
-<!-- stop {"id": "editor-own", "file": "Engine/Source/Editor/BlockoutEditor/Private/MBlockoutEditorModule.cpp", "from": "class MBlockoutEditorModule", "to": "IMPLEMENT_MODULE", "mark": ["Desc.Create", "Mode.Id", "Mode.Panel"], "checked": "dc0ca60e289b"} -->
+<!-- stop {"id": "editor-own", "file": "Engine/Source/Editor/BlockoutEditor/Private/MBlockoutEditorModule.cpp", "from": "class MBlockoutEditorModule", "to": "IMPLEMENT_MODULE", "mark": ["Desc.Create", "Mode.Id", "Mode.Panel"], "checked": "d925dec44100"} -->
 
 A mode is a button in the viewport that opens a panel. This is the whole module of Blockout mode: it registers a tool, which makes the panel, and the mode that opens it. The code of the editor itself does not know this mode.
 

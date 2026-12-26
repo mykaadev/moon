@@ -29,6 +29,9 @@ public: // Functions
     /** Draws what the tool shows into its pictures once a frame after layout; nothing by default */
     virtual void Render(class MRenderer& /*Renderer*/) {}
 
+    /** The mode whose panel the tool draws. While it is on, the editor calls it each frame, right after the tool; none by default */
+    [[nodiscard]] virtual class MEditorMode* GetMode() { return nullptr; }
+
     /** Uses the mouse over the viewport, each frame; true keeps the left button from selecting, and the tools after
      * this one see the mouse elsewhere. False by default */
     virtual bool HandleViewInput(const FToolViewInput& /*Input*/) { return false; }

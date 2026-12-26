@@ -20,6 +20,7 @@
 #include "World/Types/FScenePlane.h"
 
 #include "Editor/Objects/MEditor.h"
+#include "EditorFramework/Panels/Modes/MEditorMode.h"
 #include "Rendering/Objects/MWorldRenderer.h"
 
 // A badge's width, and a dot's side unselected and selected, in unscaled pixels
@@ -214,6 +215,10 @@ void MViewportTool::DrawSceneOverlay(MRenderer& Renderer)
     for (const TUniquePtr<MEditorTool>& Tool : Editor.GetTools())
     {
         Tool->AddViewShapes(ToolShapes);
+        if (const MEditorMode* const Active = Editor.FindActiveMode(*Tool))
+        {
+            Active->AddViewShapes(ToolShapes);
+        }
     }
     for (const FDebugShape& Shape : ToolShapes)
     {

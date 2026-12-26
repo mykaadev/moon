@@ -18,7 +18,7 @@ public: // Functions
         };
         Registries.GetRegistry<MEditorToolRegistry>().Register(MoveTemp(Desc));
         FEditorModeDesc Mode;
-        Mode.Id = MBlockoutTool::ModeId;
+        Mode.Id = MBlockoutMode::ModeId;
         Mode.Name = "Blockout";
         Mode.Description = "Builds levels of simple shapes: draws them, and pulls, cuts and joins them.";
         Mode.Icon = EUIIcon::Box;

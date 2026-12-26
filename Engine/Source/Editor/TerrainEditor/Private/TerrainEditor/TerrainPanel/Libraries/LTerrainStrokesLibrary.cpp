@@ -14,6 +14,7 @@
 #include "Terrain/Libraries/LTerrainVolumesLibrary.h"
 #include "Terrain/Subsystems/STerrainSculptsSubsystem.h"
 #include "Terrain/Subsystems/STerrainSubsystem.h"
+#include "TerrainEditor/TerrainPanel/Modes/MTerrainMode.h"
 #include "TerrainEditor/TerrainPanel/Tools/MTerrainTool.h"
 #include "TerrainEditor/TerrainPieces/Libraries/LTerrainPiecesLibrary.h"
 #include "TerrainEditor/TerrainPieces/Registries/MTerrainPieceRegistry.h"
@@ -149,9 +150,9 @@ bool LTerrainStrokesLibrary::IsOn(const IEditorContext& Editor)
 void LTerrainStrokesLibrary::SetOn(FTerrainPanelData& Data, IEditorContext& Editor, bool bOn)
 {
     Data.Piece = FName();
-    if (bOn && Editor.GetMode() != MTerrainTool::ModeId)
+    if (bOn && Editor.GetMode() != MTerrainMode::ModeId)
     {
-        Editor.SetMode(MTerrainTool::ModeId);
+        Editor.SetMode(MTerrainMode::ModeId);
     }
     if (bOn || IsOn(Editor))
     {

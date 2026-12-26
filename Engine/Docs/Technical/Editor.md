@@ -575,6 +575,29 @@ Mode.Panel = MWeatherTool::ToolId;
 Registries.GetRegistry<MEditorModeRegistry>().Register(MoveTemp(Mode));
 ```
 
+A mode that works in the viewport has a class of its own. The tool with the panel keeps it, and gives it in `GetMode`:
+
+```cpp
+#include "EditorFramework/Panels/Modes/MEditorMode.h"
+
+class MWeatherMode final : public MEditorMode
+{
+public: // Functions
+    static constexpr FName ModeId = FName("Weather");
+
+    explicit MWeatherMode(IEditorContext& InEditor) : MEditorMode(InEditor, ModeId) {}
+
+    void Leave() override;
+
+    bool HandleViewInput(const FToolViewInput& Input) override;
+};
+
+// In MWeatherTool
+MEditorMode* GetMode() override { return &Mode; }
+```
+
+The editor calls `Enter` and `Leave` when the mode begins and ends. While it is on, the editor calls `Update`, `HandleViewInput` and `AddViewShapes` in each frame. Use the same id for the button: `Mode.Id = MWeatherMode::ModeId;`.
+
 `Icon` is the picture on the button, here `Resources/Icons/Rain.png` in the module `Weather`. See [icons](ToolUI.md#icons). The mode has a command, here `mode.weather`, and the next free one of the keys `Alt 2` to `Alt 9`.
 
 ### Offer a list to pick from

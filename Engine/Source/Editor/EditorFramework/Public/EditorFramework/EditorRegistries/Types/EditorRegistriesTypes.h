@@ -81,7 +81,8 @@ struct FGroundFinderDesc final
     TFunction<TOptional<FVector>(class FEntity Entity, const struct FToolViewHit& Hit, const struct FToolViewInput& Input)> Find{};
 };
 
-// A mode of the editor, such as Terrain: a panel of tools that take over the viewport while it is on
+// The button of a mode of the editor, such as Terrain, which opens a panel. What the mode does with the viewport is an
+// MEditorMode, which the tool with the panel gives
 struct FEditorModeDesc final
 {
     /** The mode's id, as mode.<id> starts it */

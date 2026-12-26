@@ -6,20 +6,17 @@
 #include "Authoring/Transactions/Objects/MTransactions.h"
 #include "Blockout/Components/CBlockoutMeshComponent.h"
 #include "Blockout/Libraries/LBlockoutSolidsLibrary.h"
-#include "BlockoutEditor/BlockoutPanel/Libraries/LBlockoutDraftsLibrary.h"
 #include "BlockoutEditor/BlockoutPanel/Libraries/LBlockoutEditsLibrary.h"
 #include "Core/Commands/Types/FCommandArguments.h"
 #include "EditorFramework/EditorContext/Interfaces/IEditorContext.h"
-#include "UI/Libraries/LUILibrary.h"
 #include "UI/Types/FUIPanelDesc.h"
-#include "World/Debug/Types/DebugTypes.h"
 #include "World/Objects/MWorld.h"
 
 /** How wide a frame the Inset button makes without a grid, in centimeters */
 static constexpr float FirstInset = 20.0f;
 
 MBlockoutTool::MBlockoutTool(IEditorContext& InEditor)
-    : MEditorTool(InEditor), Editor(InEditor), Widget(InEditor, Data, *this)
+    : MEditorTool(InEditor), Editor(InEditor), Mode(InEditor, Data), Widget(InEditor, Data, *this)
 {
     FUIPanelDesc Panel(ToolId, "Blockout");
     Panel.Group = FUIPanelGroups::Scene;
@@ -41,65 +38,11 @@ MBlockoutTool::MBlockoutTool(IEditorContext& InEditor)
     Data.Settings.Material = Grid.IsOk() ? Grid->Id : FAssetId();
 }
 
-void MBlockoutTool::Update()
+bool MBlockoutTool::HandleViewInput(const FToolViewInput& /*Input*/)
 {
-    if (Editor.GetMode() != ModeId)
-    {
-        Data.Draft = FBlockoutDraft();
-        Data.Hover = FBlockoutParts();
-        Data.Next.Reset();
-        if (Data.Action != EBlockoutAction::Select)
-        {
-            Data.Action = EBlockoutAction::Select;
-        }
-        return;
-    }
-
-    // Working on whole objects is what the gizmo is for, so then the button stays with the viewport
-    const bool bOwn = Data.Action != EBlockoutAction::Select || Data.Part != EBlockoutPart::Object;
-    if (bOwn && Editor.GetViewTool().IsEmpty())
-    {
-        Editor.SetViewTool(ToolId);
-    }
-    else if (!bOwn && Editor.GetViewTool() == ToolId)
-    {
-        Editor.SetViewTool(FName());
-    }
-}
-
-bool MBlockoutTool::HandleViewInput(const FToolViewInput& Input)
-{
-    const bool bPressed = Input.bHeld && !Data.bWasHeld;
-    Data.bWasHeld = Input.bHeld;
+    // The commands work on what is selected outside the mode too
     LBlockoutEditsLibrary::UpdateSelection(Data, Editor);
-    if (Editor.GetMode() != ModeId || Editor.GetViewTool() != ToolId || Editor.IsPlaying())
-    {
-        return false;
-    }
-    if (Data.Action == EBlockoutAction::Shape || Data.Action == EBlockoutAction::Outline)
-    {
-        return LBlockoutDraftsLibrary::HandleInput(Data, Editor, Input, bPressed);
-    }
-    if (Input.bOver && !Data.Selected.Faces.IsEmpty() && !Data.Drag.bOn)
-    {
-        // Over the picture, Delete takes the faces away, not their entity
-        LUILibrary::HoldShortcut("Del");
-        if (LUILibrary::IsShortcutPressed("Del"))
-        {
-            (void)Editor.RunCommand("blockout.deleteFaces");
-            return true;
-        }
-    }
-    return LBlockoutEditsLibrary::HandleInput(Data, Editor, Input, bPressed);
-}
-
-void MBlockoutTool::AddViewShapes(TArray<FDebugShape>& Out) const
-{
-    if (Editor.GetMode() == ModeId && !Editor.IsPlaying())
-    {
-        const FUIColors& Colors = LUILibrary::GetStyle().Colors;
-        LBlockoutEditsLibrary::AddShapes(Data, Colors.Accent, Colors.Error, Out);
-    }
+    return false;
 }
 
 void MBlockoutTool::SetAction(EBlockoutAction Action)
@@ -387,7 +330,7 @@ TResult<FCommandResult> MBlockoutTool::StartDrawing(const FCommandArguments& Arg
     }
     Data.Settings.Grid = LMathLibrary::Max(*Grid, 0.0f);
     Data.Result = Result;
-    Editor.SetMode(ModeId);
+    Editor.SetMode(MBlockoutMode::ModeId);
     SetAction(Action);
     return FCommandResult(Action == EBlockoutAction::Select ? FString("The left button selects.") : FString::Format("The left button draws: {}.", Shape));
 }
