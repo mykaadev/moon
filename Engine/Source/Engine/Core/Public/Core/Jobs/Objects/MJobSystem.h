@@ -37,7 +37,8 @@ public: // Functions
     /** True when Job's work is all done; true for an empty handle */
     [[nodiscard]] static bool IsDone(const FJobHandle& Job);
 
-    /** Runs Work over Count items, in batches of at least MinBatch, and returns once all are done */
+    /** Runs Work over Count items, in batches of at least MinBatch, and returns once all are done. This thread runs batches too,
+     * but none of other jobs; up to MinBatch items it runs alone */
     void ParallelFor(int32 Count, int32 MinBatch, FJobWork Work);
 
 private: // Functions

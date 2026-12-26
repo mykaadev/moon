@@ -229,5 +229,13 @@ bool MJobSystem::IsDone(const FJobHandle& Job)
 
 void MJobSystem::ParallelFor(int32 Count, int32 MinBatch, FJobWork Work)
 {
-    Wait(Start(Count, MinBatch, MoveTemp(Work)));
+    // What fits in one batch is done before a worker would wake up
+    if (Count > 0 && Count <= MinBatch)
+    {
+        Work(0, Count, ThreadWorkerIndex);
+        return;
+    }
+
+    // The batch of another job could be long, such as the load of a file, and what waits here has no time for it
+    WaitOwn(Start(Count, MinBatch, MoveTemp(Work)));
 }

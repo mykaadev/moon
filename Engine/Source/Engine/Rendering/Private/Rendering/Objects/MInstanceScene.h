@@ -88,6 +88,9 @@ public: // Types
         /** The most of its clusters that one view can show: the finest ones */
         uint32 MostShown = 0;
 
+        /** The error that every view allows it, in the mesh's own centimeters, as it has no corners for less */
+        float LeastError = 0.0f;
+
         /** Where the groups and the blocks of its clusters are in GPU memory, and how many groups */
         uint64 Groups = 0;
         uint64 Blocks = 0;
@@ -118,11 +121,12 @@ public: // Types
         /** How many corners it has */
         int32 CornerCount = 0;
 
+        /** Where its first corners were in the frame before, and how many: 0 when they were nowhere */
+        const struct FMeshRange* Before = nullptr;
+        int32 BeforeCount = 0;
+
         /** The pose */
         const struct FMeshPose* Pose = nullptr;
-
-        /** True the first time: its corners were nowhere before */
-        bool bNew = false;
     };
 
     /** A placed mesh that the wind moves */
@@ -164,6 +168,25 @@ public: // Functions
         const TSharedPtr<const class AMaterialAsset>& Material, TArrayView<const FMeshSection> Sections,
         const FPrimitive& Primitive, const TSharedPtr<const struct FMeshPose>& Pose = nullptr);
 
+    /** The primitive records whose meshes follow a pose */
+    [[nodiscard]] TArrayView<const int32> GetPosedSlots() const { return PosedSlots; }
+
+    /** The mesh in Slot, a copy that follows a pose */
+    [[nodiscard]] const class AStaticMeshAsset& GetPosedMesh(int32 Slot) const { return *Meshes[Slot]; }
+
+    /** Draws Slot, whose mesh follows a pose, with Mesh: a copy of the same mesh with more or fewer corners */
+    void ChangePosedMesh(int32 Slot, const TSharedPtr<const class AStaticMeshAsset>& Mesh);
+
+    /** Says whether some view of the frame shows Slot, whose mesh follows a pose, or its shadow. The corners of one that none
+     * shows stay where they are until one does */
+    void SetSeen(int32 Slot, bool bSeen);
+
+    /** The largest scale of Primitive along an axis */
+    [[nodiscard]] static float GetLargestScale(const FPrimitive& Primitive);
+
+    /** How far any wind could move the primitive record Slot */
+    [[nodiscard]] float GetSwayReach(int32 Slot) const;
+
     /** The mesh in Slot when it is a copy of Rest that follows a pose, else null */
     [[nodiscard]] TSharedPtr<const class AStaticMeshAsset> FindPosed(int32 Slot, const class AStaticMeshAsset* Rest) const;
 
@@ -196,8 +219,8 @@ public: // Functions
     [[nodiscard]] TArrayView<const int32> GetChangedPrimitives() const { return ChangedPrimitives; }
     [[nodiscard]] TArrayView<const int32> GetChangedSections() const { return ChangedSections; }
 
-    /** The meshes whose pose changed since FinishChanges, and those that stopped then: their corners of the frame before
-     * become the ones they have. They hold until the scene changes */
+    /** The meshes that a view shows whose pose changed since FinishChanges, and those that stopped then: their corners of the
+     * frame before become the ones they have. They hold until the scene changes */
     [[nodiscard]] TArray<FPosedMesh> GetPosedMeshes() const;
 
     /** Spheres of casters that changed in the last FinishChanges, old and new places */
@@ -323,6 +346,9 @@ private: // Functions
     /** Lists the primitive record Index among those the wind moves when one of InSections sways, or takes it off */
     void SetSwaying(int32 Index, TArrayView<const FMeshSection> InSections);
 
+    /** Lists the primitive record Index among those that follow a pose, or takes it off */
+    void SetPosed(int32 Index, bool bPosed);
+
     /** Lists the primitive record Index among the changed casters */
     void MarkCaster(int32 Index);
 
@@ -359,6 +385,14 @@ private: // Variables
     /** By primitive record: what the GPU has to do for its pose, as Pose marks, and the records with one */
     TArray<uint8> PoseMarks;
     TArray<int32> ChangedPoses;
+
+    /** By primitive record: the copy it had in the frame before, when that is another one, and whether no view shows it */
+    TArray<TSharedPtr<const class AStaticMeshAsset>> MeshesBefore;
+    TArray<uint8> Unseen;
+
+    /** The primitive records that follow a pose, and by record its place among them or IndexNone */
+    TArray<int32> PosedSlots;
+    TArray<int32> PosedPlaces;
 
     /** The primitive records that the wind moves, and by record its place among them or IndexNone */
     TArray<FSwaying> Swaying;

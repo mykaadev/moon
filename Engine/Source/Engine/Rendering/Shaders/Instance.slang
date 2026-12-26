@@ -147,6 +147,10 @@ public struct FBatchDraw
     // The sphere around the spheres of all its groups, in the mesh's own space
     public float3 DetailCenter;
     public float DetailRadius;
+
+    // The error that every view allows it, in the mesh's own centimeters: a mesh in a pose may have no corners for less
+    public float LeastError;
+    uint Unused;
 };
 
 // The section record of a free section

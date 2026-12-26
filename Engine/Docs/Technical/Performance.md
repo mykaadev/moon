@@ -46,6 +46,8 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 | --- | --- | --- | --- |
 | Worker threads | The graphs and poses of many characters use many cores | A node or a condition of your own can only read the world | `Animators.Step` |
 | Fewer poses far away | A character that looks small gets a new pose in every second to fourth step, with blends between them | It shows a few hundredths of a second later | `Animators.Step` |
+| Fewer corners far away | The GPU moves only the corners of a character that its simpler clusters use | A character needs a cooked mesh with clusters, as every imported model has | `Render.PosedCorners` |
+| No corners out of view | The GPU leaves out a character when neither the camera nor a shadow in view shows it | | `Render.PosedMeshes` |
 | No poses for hidden characters | A mesh with `Visible` off costs only its graph | | `Animators.Step` |
 
 ## Loading

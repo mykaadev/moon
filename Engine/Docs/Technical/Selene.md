@@ -70,6 +70,8 @@ A character that follows bones uses the clusters of its model, so a far one draw
 - All of the character has the same detail, as its nearest point needs it.
 - The engine draws or skips it as a whole. The clusters of its back draw too.
 
+The GPU moves the corners of a character into its pose. It moves only those that the simpler clusters use, so a character that is ten times as far away costs only a small part of the work and of the memory. When neither the camera nor a shadow in view shows a character, the GPU does not move its corners at all. You see the numbers with `Render.PosedMeshes` and `Render.PosedCorners` in [Insights](Profiling.md).
+
 A [cloth](Cloth.md) always draws with all its triangles, as nothing is known about its folds before it moves.
 
 ## What it gives and what it costs

@@ -29,6 +29,17 @@ public: // Functions
      * for the whole mesh, no cluster from the group's first one on shows */
     [[nodiscard]] static TArray<float> GetLaterErrors(const struct FMeshData& Data);
 
+    /** By corner of Data's body, the error from which on no view needs it: a view that allows less may show a cluster with it. 0 for the corners of parts */
+    [[nodiscard]] static TArray<float> GetCornerErrors(const struct FMeshData& Data);
+
+    /** From all corners of Data's body to the fewest, the counts worth telling apart: each is a good part less than the one before.
+     * Just one level when its corners are not in the order of LMeshClustersLibrary::PutCornersInOrder */
+    [[nodiscard]] static TArray<struct FMeshCornerLevel> GetCornerLevels(const struct FMeshData& Data);
+
+    /** The level of Levels with the fewest corners that is enough for views that allow Allowed, when level Current shows now: one
+     * with fewer comes a little late */
+    [[nodiscard]] static int32 PickCornerLevel(TArrayView<const struct FMeshCornerLevel> Levels, float Allowed, int32 Current);
+
     /** True when View may show clusters of Block at their level; false when it shows none of them */
     [[nodiscard]] static bool MayShowBlock(const struct FMeshClusterBlock& Block, const FDetailView& View);
 
@@ -43,6 +54,9 @@ public: // Variables
     static constexpr float Slack = 0.15f;
 
 private: // Variables
+    /** The most that a level of corners may have of those of the level before */
+    static constexpr float CornerShare = 0.75f;
+
     /** How much larger than what it holds a sphere is made, so that rounding leaves nothing out */
     static constexpr float SphereMargin = 1.0001f;
 

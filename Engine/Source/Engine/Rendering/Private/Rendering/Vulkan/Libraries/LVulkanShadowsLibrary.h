@@ -15,6 +15,12 @@ public: // Functions
     /** Decides what the view's shadow pages need this frame, and writes it for the shaders */
     [[nodiscard]] static FVulkanShadowFrame Plan(FVulkanScenePass& Pass, const class MInstanceScene& Instances);
 
+    /** How wide the texels of Scene's shadow map come out at most, by the distance from the eye */
+    [[nodiscard]] static struct FDetailView GetTexelView(const struct FDrawScene& Scene);
+
+    /** How many of its texels a caster may stray in Scene */
+    [[nodiscard]] static float GetCasterTexels(const FDrawScene& Scene);
+
     /** Picks the pages drawn this frame on the GPU, from what the camera saw last frame; runs before culling */
     static void RecordPages(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows);
 

@@ -70,7 +70,10 @@ struct FMeshPage final
     /** The rest of each vertex, which only lit drawing reads */
     TUniquePtr<FVulkanBuffer> Attributes;
 
-    /** Indices, each counted from its mesh's first vertex */
+    /** For a page of meshes that follow poses, whose corners the GPU writes: the positions of the frame before; else null */
+    TUniquePtr<FVulkanBuffer> LastPositions;
+
+    /** Indices, each counted from its mesh's first vertex; null for meshes that follow poses, as they have those of others */
     TUniquePtr<FVulkanBuffer> Indices;
 
     /** Which vertices and which indices are taken */
@@ -141,7 +144,8 @@ private:
     /** Reserves Count slots in the material buffer for Range; fails when full */
     TResult<void> AllocateMaterials(FMeshRange& Range, int32 Count);
 
-    /** Places Range's vertices and indices in the first mesh page with room, made when none has */
+    /** Places Range's vertices and indices in the first mesh page with room, made when none has. Without indices it is a page
+     * of meshes that follow poses */
     TResult<void> AllocateMeshSpace(FMeshRange& Range, int32 VertexCount, int32 IndexCount);
 
     /** Copies a mesh's data to where Range places it; waits for the GPU */
@@ -158,7 +162,7 @@ private:
     /** Gives Range's space and material slots back now */
     void FreeMesh(const FMeshRange& Range);
 
-    /** A new mesh page with room for at least VertexCount vertices and IndexCount indices */
+    /** A new mesh page with room for at least VertexCount vertices and IndexCount indices; for poses without indices */
     TResult<TUniquePtr<FMeshPage>> CreateMeshPage(uint64 VertexCount, uint64 IndexCount);
 
     /** Releases Page's buffers once the GPU is done with them, and its records of the space taken now */
@@ -184,8 +188,8 @@ private: // Variables
     /** The clusters of the meshes that have some, by the mesh's serial */
     TMap<uint32, TUniquePtr<FVulkanBuffer>> ClusterBuffers;
 
-    /** What the corners of a mesh have besides the pages, by the mesh's serial: their weights, or their last positions */
-    TMap<uint32, TUniquePtr<FVulkanBuffer>> CornerBuffers;
+    /** The bones and weights of the meshes that have some, by the mesh's serial */
+    TMap<uint32, TUniquePtr<FVulkanBuffer>> WeightBuffers;
 
     /** Every placed mesh's materials, and which of its slots are taken */
     TUniquePtr<FVulkanBuffer> MaterialBuffer;

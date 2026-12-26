@@ -1,6 +1,7 @@
 #include "Assets/Meshes/Libraries/LMeshClustersLibrary.h"
 #include "Assets/Meshes/Libraries/LMeshDetailLibrary.h"
 #include "Assets/Meshes/Libraries/LMeshesLibrary.h"
+#include "Assets/Meshes/Types/FMeshCornerLevel.h"
 
 #include <doctest/doctest.h>
 
@@ -227,6 +228,30 @@ TEST_CASE("The error of clusters is about the distance that they stray from the 
             CHECK(Farthest > Error * 0.3f);
             Before = Shown.Num();
         }
+    }
+}
+
+TEST_CASE("A mesh with bones keeps the corners that far views need first")
+{
+    FMeshData Ring = FClusterLevelTest::MakeRing(384, 192);
+    Ring.Weights.SetNum(Ring.Vertices.Num());
+    LMeshClustersLibrary::Cut(Ring);
+    REQUIRE(Ring.Weights.Num() == Ring.Vertices.Num());
+    const TArray<FMeshCornerLevel> Levels = LMeshDetailLibrary::GetCornerLevels(Ring);
+    REQUIRE(Levels.Num() > 3);
+    CHECK(Levels[0].Error == 0.0f);
+    CHECK(Levels.Last().CornerCount < Ring.Vertices.Num() / 20);
+    for (const FMeshCornerLevel& Level : Levels)
+    {
+        // What a view shows that allows the error of a level has only the corners of that level
+        const TArray<uint32> Shown = FClusterLevelTest::GetShown(Ring, FDetailView::Orthographic(1.0f, Level.Error));
+        uint32 Last = 0;
+        for (const uint32 Corner : Shown)
+        {
+            Last = LMathLibrary::Max(Last, Corner);
+        }
+        CHECK(!Shown.IsEmpty());
+        CHECK(static_cast<int32>(Last) < Level.CornerCount);
     }
 }
 

@@ -56,6 +56,7 @@ TArray<MInstanceScene::FBatch> LVulkanSceneDrawsLibrary::WriteDraws(
             BatchDraw.Clusters = Batch.Run.Clusters;
             BatchDraw.ClusterCount = Batch.Run.ClusterCount;
             BatchDraw.MostShown = Batch.Run.MostShown;
+            BatchDraw.LeastError = Batch.Run.LeastError;
             BatchDraw.Groups = Batch.Run.Groups;
             BatchDraw.GroupCount = Batch.Run.GroupCount;
             BatchDraw.Blocks = Batch.Run.Blocks;

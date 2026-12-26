@@ -91,8 +91,10 @@ TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(
         Run.Page = Mesh.Range->Page;
         Run.IndexPage = Mesh.Range->IndexPage;
         Run.VertexOffset = static_cast<int32>(Mesh.Range->FirstVertex);
-        Run.FirstIndex = Mesh.Range->FirstIndex + Section.FirstIndex;
-        Run.IndexCount = Section.IndexCount;
+        // A copy without all corners has only those of the simplest triangles for sure
+        const bool bSimplest = Mesh.CornerLevel > 0;
+        Run.FirstIndex = Mesh.Range->FirstIndex + (bSimplest ? Section.FirstSimplest : Section.FirstIndex);
+        Run.IndexCount = bSimplest ? Section.SimplestCount : Section.IndexCount;
         Run.State = static_cast<uint8>((Section.bMasked && Material == nullptr ? StateMasked : 0)
             | (Section.bTwoSided ? StateTwoSided : 0) | GetKindState(Material != nullptr ? Material->Kind : Section.Kind));
         Run.Material = Material != nullptr ? Material->Range->FirstMaterial : Section.Material;
@@ -109,6 +111,7 @@ TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(
                 ? PosedClusters
                 : (Section.bTwoSided ? 0u : ConeCamera) | (Section.bClosed ? ConeShadow : 0u);
             Run.MostShown = static_cast<uint32>(Section.MostShown);
+            Run.LeastError = bSimplest ? Mesh.Rest->CornerLevels[Mesh.CornerLevel].Error : 0.0f;
             Run.Groups = Mesh.Range->ClusterGroups + static_cast<uint64>(Section.FirstGroup) * sizeof(FGpuClusterGroup);
             Run.GroupCount = static_cast<uint32>(Section.GroupCount);
             Run.Blocks = Mesh.Range->ClusterBlocks + static_cast<uint64>(Section.FirstBlock) * sizeof(FGpuClusterBlock);
@@ -148,6 +151,11 @@ void MInstanceScene::Set(int32 Slot, const TSharedPtr<const AStaticMeshAsset>& M
         MarkPose(Slot, bNew ? PoseNew : PoseChanged);
     }
     Poses[Slot] = Pose;
+    SetPosed(Slot, Pose.IsValid());
+    if (Mesh != Meshes[Slot])
+    {
+        MeshesBefore[Slot].Reset();
+    }
     Meshes[Slot] = Mesh;
     Materials[Slot] = Material;
     Primitives[Slot] = Primitive;
@@ -193,6 +201,8 @@ void MInstanceScene::Remove(int32 Slot)
     Meshes[Slot].Reset();
     Materials[Slot].Reset();
     Poses[Slot].Reset();
+    MeshesBefore[Slot].Reset();
+    SetPosed(Slot, false);
     SetSwaying(Slot, {});
     Primitives[Slot] = {};
     MarkChanged(Slot, ChangedPrimitives, PrimitiveMarks);
@@ -220,11 +230,21 @@ void MInstanceScene::FinishChanges()
     ChangedPoses.Clear();
     for (const int32 Index : Moved)
     {
-        // What moved now is asked for once more, and then rests
-        const bool bMoved = PoseMarks[Index] != PoseStopped && Poses[Index].IsValid();
+        const uint8 Mark = PoseMarks[Index];
         PoseMarks[Index] = 0;
-        if (bMoved)
+        MeshesBefore[Index].Reset();
+        if (!Poses[Index].IsValid())
         {
+            continue;
+        }
+        if (Unseen[Index] != 0)
+        {
+            // Asked for until a view shows it, and then it comes from nowhere
+            MarkPose(Index, PoseNew);
+        }
+        else if (Mark != PoseStopped)
+        {
+            // What moved now is asked for once more, and then rests
             MarkPose(Index, PoseStopped);
         }
     }
@@ -247,17 +267,83 @@ TArray<MInstanceScene::FPosedMesh> MInstanceScene::GetPosedMeshes() const
     Posed.Reserve(ChangedPoses.Num());
     for (const int32 Index : ChangedPoses)
     {
-        if (Poses[Index].IsValid())
+        if (Poses[Index].IsValid() && Unseen[Index] == 0)
         {
             FPosedMesh& Mesh = Posed.Emplace();
             Mesh.Range = Meshes[Index]->Range.Get();
             Mesh.Rest = Meshes[Index]->Rest->Range.Get();
             Mesh.CornerCount = Meshes[Index]->CornerCount;
             Mesh.Pose = Poses[Index].Get();
-            Mesh.bNew = PoseMarks[Index] == PoseNew;
+            if (PoseMarks[Index] != PoseNew)
+            {
+                const AStaticMeshAsset& Before = MeshesBefore[Index].IsValid() ? *MeshesBefore[Index] : *Meshes[Index];
+                Mesh.Before = Before.Range.Get();
+                Mesh.BeforeCount = LMathLibrary::Min(Before.CornerCount, Mesh.CornerCount);
+            }
         }
     }
     return Posed;
+}
+
+void MInstanceScene::ChangePosedMesh(int32 Slot, const TSharedPtr<const AStaticMeshAsset>& Mesh)
+{
+    // The corners it had tell where those of the new one come from
+    if (!MeshesBefore[Slot].IsValid())
+    {
+        MeshesBefore[Slot] = Meshes[Slot];
+    }
+    Meshes[Slot] = Mesh;
+    FreeSections(Slot);
+    const TArray<FMeshSection> Runs = MakeSections(*Mesh, IndexNone, Materials[Slot].Get());
+    AddSections(Slot, Runs, Primitives[Slot].Flags);
+    MarkPose(Slot, PoseMarks[Slot] == PoseNew ? PoseNew : PoseChanged);
+}
+
+void MInstanceScene::SetSeen(int32 Slot, bool bSeen)
+{
+    // Its shadow may have been drawn with the corners it had when it was last seen
+    if (bSeen && Unseen[Slot] != 0 && PoseMarks[Slot] != 0)
+    {
+        MarkCaster(Slot);
+    }
+    Unseen[Slot] = bSeen ? 0 : 1;
+}
+
+float MInstanceScene::GetLargestScale(const FPrimitive& Primitive)
+{
+    float Largest = 0.0f;
+    for (int32 Column = 0; Column < 3; ++Column)
+    {
+        Largest = LMathLibrary::Max(Largest, FVector(Primitive.Rows[0][Column], Primitive.Rows[1][Column], Primitive.Rows[2][Column]).Length());
+    }
+    return Largest;
+}
+
+float MInstanceScene::GetSwayReach(int32 Slot) const
+{
+    return SwayingPlaces[Slot] != IndexNone ? GetFarthest(Swaying[SwayingPlaces[Slot]]) : 0.0f;
+}
+
+void MInstanceScene::SetPosed(int32 Index, bool bPosed)
+{
+    int32& Place = PosedPlaces[Index];
+    if (bPosed && Place == IndexNone)
+    {
+        Place = PosedSlots.Num();
+        PosedSlots.Add(Index);
+        Unseen[Index] = 0;
+    }
+    else if (!bPosed && Place != IndexNone)
+    {
+        // The last one takes the free place
+        const int32 Last = PosedSlots.Pop();
+        if (Last != Index)
+        {
+            PosedSlots[Place] = Last;
+            PosedPlaces[Last] = Place;
+        }
+        Place = IndexNone;
+    }
 }
 
 void MInstanceScene::MarkPose(int32 Index, uint8 Mark)
@@ -372,6 +458,9 @@ void MInstanceScene::AddPrimitives(int32 Index)
         FirstSections.Add(IndexNone);
         PrimitiveMarks.Add(0);
         PoseMarks.Add(0);
+        MeshesBefore.Add({});
+        Unseen.Add(0);
+        PosedPlaces.Add(IndexNone);
     }
 }
 
@@ -431,10 +520,7 @@ void MInstanceScene::MarkCaster(int32 Index)
         FSphere Caster;
         Caster.Center = FVector(Primitive.Sphere[0], Primitive.Sphere[1], Primitive.Sphere[2]);
         Caster.Radius = Primitive.Sphere[3];
-        if (const int32 Place = SwayingPlaces[Index]; Place != IndexNone)
-        {
-            Caster.Radius += GetFarthest(Swaying[Place]);
-        }
+        Caster.Radius += GetSwayReach(Index);
         ChangedCasters.Add(Caster);
     }
 }

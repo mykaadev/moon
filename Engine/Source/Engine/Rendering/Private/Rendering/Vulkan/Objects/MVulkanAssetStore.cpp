@@ -46,7 +46,7 @@ MVulkanAssetStore::~MVulkanAssetStore()
         DestroyMeshPage(*Page);
     }
     MeshPages.Clear();
-    for (TMap<uint32, TUniquePtr<FVulkanBuffer>>* const Buffers : {&ClusterBuffers, &CornerBuffers})
+    for (TMap<uint32, TUniquePtr<FVulkanBuffer>>* const Buffers : {&ClusterBuffers, &WeightBuffers})
     {
         for (auto& [Serial, Held] : *Buffers)
         {
@@ -103,15 +103,7 @@ TResult<FMeshRange> MVulkanAssetStore::AllocatePosedMesh(const FMeshRange& Rest,
     Range.Clusters = Rest.Clusters;
     Range.ClusterGroups = Rest.ClusterGroups;
     Range.ClusterBlocks = Rest.ClusterBlocks;
-    TResult<TUniquePtr<FVulkanBuffer>> Last = Device.CreateBuffer(static_cast<VkDeviceSize>(CornerCount) * sizeof(FVector),
-        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Last positions");
-    if (Last.IsError())
-    {
-        ReleaseLater(Range);
-        return Last.GetError();
-    }
-    Range.LastPositions = Last.GetValue()->Address;
-    CornerBuffers.Add(Range.Serial, Last.StealValue());
+    Range.LastPositions = MeshPages[Range.Page]->LastPositions->Address + Range.FirstVertex * sizeof(FVector);
     return Range;
 }
 
@@ -152,7 +144,7 @@ TResult<void> MVulkanAssetStore::AllocateMeshSpace(FMeshRange& Range, int32 Vert
     const auto TryPage = [this, &Range, VertexCount, IndexCount](int32 Page)
     {
         FMeshPage& Candidate = *MeshPages[Page];
-        if (!TakeSpace(Candidate.VertexSpace, VertexCount, Range.Vertices, Range.FirstVertex))
+        if (Candidate.Indices.IsValid() != (IndexCount > 0) || !TakeSpace(Candidate.VertexSpace, VertexCount, Range.Vertices, Range.FirstVertex))
         {
             return false;
         }
@@ -322,7 +314,7 @@ TResult<void> MVulkanAssetStore::UploadWeights(FMeshRange& Range, const FMeshDat
     const FVulkanCopy Copy = FVulkanCopy(Made->Buffer, 0, static_cast<VkDeviceSize>(Bytes.Num()));
     ENGINE_RETURN_IF_ERROR(Device.UploadLater(Range.Serial, Bytes, TArrayView<const FVulkanCopy>(&Copy, 1)));
     Range.Weights = Made->Address;
-    CornerBuffers.Add(Range.Serial, MoveTemp(Made));
+    WeightBuffers.Add(Range.Serial, MoveTemp(Made));
     return {};
 }
 
@@ -331,7 +323,10 @@ void MVulkanAssetStore::FreeMesh(const FMeshRange& Range)
     if (Range.Page >= 0)
     {
         vmaVirtualFree(MeshPages[Range.Page]->VertexSpace, Range.Vertices);
-        vmaVirtualFree(MeshPages[Range.Page]->IndexSpace, Range.Indices);
+        if (Range.Indices != VK_NULL_HANDLE)
+        {
+            vmaVirtualFree(MeshPages[Range.Page]->IndexSpace, Range.Indices);
+        }
     }
     if (Range.Materials != VK_NULL_HANDLE)
     {
@@ -342,7 +337,7 @@ void MVulkanAssetStore::FreeMesh(const FMeshRange& Range)
 void MVulkanAssetStore::ReleaseLater(const FMeshRange& Range)
 {
     Device.DropCopies(Range.Serial);
-    for (TMap<uint32, TUniquePtr<FVulkanBuffer>>* const Buffers : {&ClusterBuffers, &CornerBuffers})
+    for (TMap<uint32, TUniquePtr<FVulkanBuffer>>* const Buffers : {&ClusterBuffers, &WeightBuffers})
     {
         if (TUniquePtr<FVulkanBuffer>* const Held = Buffers->Find(Range.Serial))
         {
@@ -362,7 +357,7 @@ void MVulkanAssetStore::ReleaseLater(const FMeshRange& Range)
 TResult<TUniquePtr<FMeshPage>> MVulkanAssetStore::CreateMeshPage(uint64 VertexCount, uint64 IndexCount)
 {
     const uint64 Vertices = LMathLibrary::Max(MeshPageVertices, VertexCount);
-    const uint64 Indices = LMathLibrary::Max(MeshPageIndices, IndexCount);
+    const uint64 Indices = IndexCount > 0 ? LMathLibrary::Max(MeshPageIndices, IndexCount) : 0;
     TUniquePtr<FMeshPage> Page = MakeUnique<FMeshPage>();
 
     // The corners of meshes that follow a pose are written by a shader
@@ -371,15 +366,16 @@ TResult<TUniquePtr<FMeshPage>> MVulkanAssetStore::CreateMeshPage(uint64 VertexCo
         Vertices * sizeof(FVector), Corners, false, "Mesh page positions");
     TResult<TUniquePtr<FVulkanBuffer>> Attributes = Device.CreateBuffer(
         Vertices * sizeof(FMeshAttributes), Corners, false, "Mesh page attributes");
-    TResult<TUniquePtr<FVulkanBuffer>> PageIndices =
-        Device.CreateBuffer(Indices * sizeof(uint32), VK_BUFFER_USAGE_INDEX_BUFFER_BIT, false, "Mesh page indices");
+    TResult<TUniquePtr<FVulkanBuffer>> Rest = Indices > 0
+        ? Device.CreateBuffer(Indices * sizeof(uint32), VK_BUFFER_USAGE_INDEX_BUFFER_BIT, false, "Mesh page indices")
+        : Device.CreateBuffer(Vertices * sizeof(FVector), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Mesh page last positions");
     Page->Positions = Positions.IsOk() ? Positions.StealValue() : nullptr;
     Page->Attributes = Attributes.IsOk() ? Attributes.StealValue() : nullptr;
-    Page->Indices = PageIndices.IsOk() ? PageIndices.StealValue() : nullptr;
+    (Indices > 0 ? Page->Indices : Page->LastPositions) = Rest.IsOk() ? Rest.StealValue() : nullptr;
     Page->VertexSpace = MakeSpace(Vertices);
-    Page->IndexSpace = MakeSpace(Indices);
-    if (!Page->Positions.IsValid() || !Page->Attributes.IsValid() || !Page->Indices.IsValid()
-        || Page->VertexSpace == VK_NULL_HANDLE || Page->IndexSpace == VK_NULL_HANDLE)
+    Page->IndexSpace = Indices > 0 ? MakeSpace(Indices) : VK_NULL_HANDLE;
+    if (!Page->Positions.IsValid() || !Page->Attributes.IsValid() || (!Page->Indices.IsValid() && !Page->LastPositions.IsValid())
+        || Page->VertexSpace == VK_NULL_HANDLE || (Indices > 0 && Page->IndexSpace == VK_NULL_HANDLE))
     {
         DestroyMeshPage(*Page);
         return MakeError("Cannot create a mesh page of {} vertices.", Vertices);
@@ -391,6 +387,7 @@ void MVulkanAssetStore::DestroyMeshPage(FMeshPage& Page)
 {
     Device.ReleaseLater(MoveTemp(Page.Positions));
     Device.ReleaseLater(MoveTemp(Page.Attributes));
+    Device.ReleaseLater(MoveTemp(Page.LastPositions));
     Device.ReleaseLater(MoveTemp(Page.Indices));
     for (VmaVirtualBlock* Space : {&Page.VertexSpace, &Page.IndexSpace})
     {

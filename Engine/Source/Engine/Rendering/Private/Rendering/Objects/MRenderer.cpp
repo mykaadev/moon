@@ -288,6 +288,13 @@ MRenderer::FViewportArea MRenderer::GetViewport() const
 void MRenderer::Submit(bool bReadBack)
 {
     Stats = {};
+    for (const TUniquePtr<MInstanceScene>& Instances : InstanceScenes)
+    {
+        if (Instances.IsValid() && !Instances->GetPosedSlots().IsEmpty())
+        {
+            FitPoses(*Instances);
+        }
+    }
     for (FDrawPass& Pass : DrawList->Passes)
     {
         if (Pass.Scene.IsSet())

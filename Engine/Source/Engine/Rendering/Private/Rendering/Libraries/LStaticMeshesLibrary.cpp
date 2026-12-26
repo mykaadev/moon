@@ -29,6 +29,15 @@ TResult<void> LStaticMeshesLibrary::Fill(AStaticMeshAsset& Mesh, const FMeshData
     }
     Mesh.CornerCount = Data.Vertices.Num();
     Mesh.BoneCount = Data.Weights.IsEmpty() ? 0 : Data.Bones.Num();
+    if (Mesh.BoneCount > 0)
+    {
+        // With fewer corners a section that is drawn whole has only its simplest triangles
+        Mesh.CornerLevels = LMeshDetailLibrary::GetCornerLevels(Data);
+        for (const AStaticMeshAsset::FSection& Section : Mesh.Sections)
+        {
+            Mesh.CornerLevels.SetNum(Section.SimplestCount > 0 || Section.Part != -1 ? Mesh.CornerLevels.Num() : 1);
+        }
+    }
     Mesh.Lights = Data.Lights;
     Mesh.BoundsMin = Data.BoundsMin;
     Mesh.GridStart = Data.BoundsMin + Data.GridOffset;
@@ -44,29 +53,34 @@ TResult<void> LStaticMeshesLibrary::Fill(AStaticMeshAsset& Mesh, const FMeshData
     return {};
 }
 
-TResult<void> LStaticMeshesLibrary::FillPosed(AStaticMeshAsset& Mesh, const TSharedPtr<const AStaticMeshAsset>& Rest, bool bLevels)
+TResult<TSharedPtr<const AStaticMeshAsset>> LStaticMeshesLibrary::MakePosed(
+    const TSharedPtr<const AStaticMeshAsset>& Rest, bool bLevels, int32 CornerLevel)
 {
+    TUniquePtr<AStaticMeshAsset> Mesh(new AStaticMeshAsset(*Rest->Store));
+
     // The runs of the body: a part of the mesh follows no pose
     for (const AStaticMeshAsset::FSection& Section : Rest->Sections)
     {
         if (Section.Part == -1)
         {
-            Mesh.Sections.Add(Section);
-            Mesh.Sections.Last().ClusterCount = bLevels ? Section.ClusterCount : 0;
+            Mesh->Sections.Add(Section);
+            Mesh->Sections.Last().ClusterCount = bLevels ? Section.ClusterCount : 0;
         }
     }
-    TResult<FMeshRange> Range = Mesh.Store->AllocatePosedMesh(*Rest->Range, Rest->CornerCount);
+    const int32 CornerCount = CornerLevel > 0 ? Rest->CornerLevels[CornerLevel].CornerCount : Rest->CornerCount;
+    TResult<FMeshRange> Range = Rest->Store->AllocatePosedMesh(*Rest->Range, CornerCount);
     ENGINE_RETURN_IF_ERROR(Range);
-    Mesh.Range = MakeUnique<FMeshRange>(Range.GetValue());
-    Mesh.Rest = Rest;
-    Mesh.bPosedLevels = bLevels;
-    Mesh.BoundsMin = Rest->BoundsMin;
-    Mesh.BoundsMax = Rest->BoundsMax;
-    Mesh.GridStart = Rest->GridStart;
-    Mesh.TriangleCount = Rest->TriangleCount;
-    Mesh.CornerCount = Rest->CornerCount;
-    Mesh.BoneCount = Rest->BoneCount;
-    return {};
+    Mesh->Range = MakeUnique<FMeshRange>(Range.GetValue());
+    Mesh->Rest = Rest;
+    Mesh->bPosedLevels = bLevels;
+    Mesh->CornerLevel = CornerLevel;
+    Mesh->BoundsMin = Rest->BoundsMin;
+    Mesh->BoundsMax = Rest->BoundsMax;
+    Mesh->GridStart = Rest->GridStart;
+    Mesh->TriangleCount = Rest->TriangleCount;
+    Mesh->CornerCount = CornerCount;
+    Mesh->BoneCount = Rest->BoneCount;
+    return TSharedPtr<const AStaticMeshAsset>(MoveTemp(Mesh));
 }
 
 TArray<FGpuMaterial> LStaticMeshesLibrary::AddSections(const FMeshData& Data, TArrayView<const uint32> ImageTextures,
@@ -81,6 +95,15 @@ TArray<FGpuMaterial> LStaticMeshesLibrary::AddSections(const FMeshData& Data, TA
         Section.FirstCluster = Section.ClusterCount == 0 ? Index : Section.FirstCluster;
         ++Section.ClusterCount;
         Section.MostShown += Data.Clusters[Index].Group == -1 ? 1 : 0;
+        if (const FMeshCluster& Cluster = Data.Clusters[Index]; Cluster.Parent == -1)
+        {
+            // The simplest ones come first in their section
+            const uint32 First = static_cast<uint32>(Cluster.FirstTriangle) * 3;
+            const bool bFirst = Section.ClusterCount == 1;
+            const bool bInRow = bFirst || (Section.SimplestCount > 0 && First == Section.FirstSimplest + Section.SimplestCount);
+            Section.FirstSimplest = bFirst ? First : Section.FirstSimplest;
+            Section.SimplestCount = bInRow ? Section.SimplestCount + static_cast<uint32>(Cluster.TriangleCount) * 3 : 0;
+        }
     }
     for (int32 Index = Data.ClusterGroups.Num() - 1; Index >= 0; --Index)
     {

@@ -63,7 +63,7 @@ if (Map.IsValid() && MJobSystem::IsDone(MapJob))
 
 ### Use all cores for one loop
 
-`ParallelFor` divides a loop between the threads and returns when all items are done. Use it when the same frame needs the result.
+`ParallelFor` divides a loop between the threads and returns when all items are done. Use it when the same frame needs the result. The thread that calls it works on the loop too, and does no other job meanwhile. A loop with no more items than one batch runs on that thread alone.
 
 ```cpp
 Jobs.ParallelFor(Points.Num(), 64, [&Points](int32 Begin, int32 End, int32)

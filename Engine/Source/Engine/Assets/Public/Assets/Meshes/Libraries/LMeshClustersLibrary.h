@@ -70,6 +70,10 @@ private: // Functions
     /** Fills Data's clusters and groups from Set and Groups, sorted for drawing, and its indices in their order */
     static void PutInOrder(FMeshData& Data, const FMeshClusterSet& Set, TArrayView<const FMeshClusterGroup> Groups);
 
+    /** Puts the corners of Data, a mesh with bones, in the order in which simpler views let go of them: those that every view needs
+     * first. So a far character has only its first corners moved */
+    static void PutCornersInOrder(FMeshData& Data);
+
     /** Marks the sections of Data whose triangles close a solid with the others of their part */
     static void MarkClosed(FMeshData& Data);
 

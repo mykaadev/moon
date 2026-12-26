@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/Meshes/Types/FMeshCornerLevel.h"
 #include "Assets/Meshes/Types/MeshesTypes.h"
 #include "Assets/Types/FAssetsAssetTypes.h"
 #include "Assets/Types/TAssetRef.h"
@@ -78,6 +79,10 @@ private: // Types
         /** How many of them are the finest, the most that one view can show */
         int32 MostShown = 0;
 
+        /** The indices of its simplest clusters, when they lie in a row; no count otherwise */
+        uint32 FirstSimplest = 0;
+        uint32 SimplestCount = 0;
+
         /** Its groups of clusters among the mesh's, and its first block of clusters */
         int32 FirstGroup = 0;
         int32 GroupCount = 0;
@@ -136,11 +141,17 @@ private: // Variables
     int32 CornerCount = 0;
     int32 BoneCount = 0;
 
+    /** How few corners are enough for views that allow an error, for its copies that follow a pose: from all of them on */
+    TArray<FMeshCornerLevel> CornerLevels;
+
     /** For a copy whose corners follow a pose: the mesh at rest, whose materials it draws with */
     TSharedPtr<const AStaticMeshAsset> Rest;
 
     /** True when a mesh that follows a pose gets simpler far away, as the one at rest does */
     bool bPosedLevels = false;
+
+    /** Which of the rest mesh's CornerLevels a mesh that follows a pose has corners for */
+    int32 CornerLevel = 0;
 };
 
 // A reference to a mesh holds a Mesh asset

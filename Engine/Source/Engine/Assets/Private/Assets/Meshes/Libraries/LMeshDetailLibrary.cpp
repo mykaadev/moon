@@ -1,5 +1,6 @@
 #include "Assets/Meshes/Libraries/LMeshDetailLibrary.h"
 
+#include "Assets/Meshes/Types/FMeshCornerLevel.h"
 #include "Assets/Meshes/Types/FMeshData.h"
 
 float LMeshDetailLibrary::GetAllowedError(TArrayView<const FDetailView> Views, const FVector& Center, float Radius)
@@ -85,6 +86,69 @@ TArray<float> LMeshDetailLibrary::GetLaterErrors(const FMeshData& Data)
         Errors[Index] = bLast ? Group.Error : LMathLibrary::Max(Group.Error, Errors[Index + 1]);
     }
     return Errors;
+}
+
+TArray<float> LMeshDetailLibrary::GetCornerErrors(const FMeshData& Data)
+{
+    // A cluster shows until a view allows the error of what is simpler, so its corners are needed until then
+    TArray<float> Errors;
+    Errors.SetNum(Data.Vertices.Num());
+    for (const FMeshCluster& Cluster : Data.Clusters)
+    {
+        if (Data.Sections[Cluster.Section].Part != -1)
+        {
+            continue;
+        }
+        const float Simpler = Cluster.Parent != -1 ? Data.ClusterGroups[Cluster.Parent].Error : LMathLibrary::MaxFloat;
+        for (int32 Place = 0; Place < Cluster.TriangleCount * 3; ++Place)
+        {
+            float& Error = Errors[static_cast<int32>(Data.Indices[Cluster.FirstTriangle * 3 + Place])];
+            Error = LMathLibrary::Max(Error, Simpler);
+        }
+    }
+    return Errors;
+}
+
+TArray<FMeshCornerLevel> LMeshDetailLibrary::GetCornerLevels(const FMeshData& Data)
+{
+    const TArray<float> Errors = GetCornerErrors(Data);
+    int32 Needed = 0;
+    bool bInOrder = true;
+    for (int32 Corner = 0; Corner < Errors.Num(); ++Corner)
+    {
+        Needed += Errors[Corner] > 0.0f ? 1 : 0;
+        bInOrder = bInOrder && (Corner == 0 || Errors[Corner] <= Errors[Corner - 1]);
+    }
+    TArray<FMeshCornerLevel> Levels;
+    Levels.Emplace().CornerCount = bInOrder && Needed > 0 ? Needed : Data.Vertices.Num();
+
+    // From the last corner to the first, each error is a level once it lets go of enough corners
+    for (int32 Count = Needed; bInOrder && Count > 0;)
+    {
+        const float Error = Errors[Count - 1];
+        while (Count > 0 && Errors[Count - 1] <= Error)
+        {
+            --Count;
+        }
+        if (Count > 0 && static_cast<float>(Count) <= static_cast<float>(Levels.Last().CornerCount) * CornerShare)
+        {
+            FMeshCornerLevel& Level = Levels.Emplace();
+            Level.Error = Error;
+            Level.CornerCount = Count;
+        }
+    }
+    return Levels;
+}
+
+int32 LMeshDetailLibrary::PickCornerLevel(TArrayView<const FMeshCornerLevel> Levels, float Allowed, int32 Current)
+{
+    TArray<float> Errors;
+    Errors.Reserve(Levels.Num());
+    for (const FMeshCornerLevel& Level : Levels)
+    {
+        Errors.Add(Level.Error);
+    }
+    return PickLevel(Errors, Allowed, Current);
 }
 
 bool LMeshDetailLibrary::MayShowBlock(const FMeshClusterBlock& Block, const FDetailView& View)

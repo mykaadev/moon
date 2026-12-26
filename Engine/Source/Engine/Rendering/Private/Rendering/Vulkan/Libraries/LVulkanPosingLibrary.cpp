@@ -24,10 +24,10 @@ void LVulkanPosingLibrary::Record(VkCommandBuffer Commands, MVulkanFrames& Frame
     const MGpuZone Zone(Frames, Commands, "GPU.Posing");
     const TArray<int32> Firsts = WriteBones(Device, Posed, Gpu, Frame);
 
-    // Each mesh writes only its own corners, so none waits for another. The barriers are of all memory, so they hold for the
-    // last positions as well
+    // Each mesh writes only its own corners, so none waits for another
     UseCorners(Commands, Meshes, Frame, EGpuUse::ShaderWrite);
     Pipelines.Bind(Commands, EScenePipeline::Posing);
+    [[maybe_unused]] int64 Corners = 0;
     const VkDeviceAddress Bones = Gpu.Bones[Frame % FramesInFlight]->Address;
     for (int32 Index = 0; Index < Posed.Num(); ++Index)
     {
@@ -44,10 +44,16 @@ void LVulkanPosingLibrary::Record(VkCommandBuffer Commands, MVulkanFrames& Frame
         Constants.Attributes = To.Attributes->Address + Mesh.Range->FirstVertex * sizeof(FMeshAttributes);
         Constants.LastPositions = Mesh.Range->LastPositions;
         Constants.CornerCount = static_cast<uint32>(Mesh.CornerCount);
-        Constants.New = Mesh.bNew ? 1 : 0;
+        if (Mesh.BeforeCount > 0)
+        {
+            Constants.Before = Meshes.GetMeshPage(Mesh.Before->Page).Positions->Address + Mesh.Before->FirstVertex * sizeof(FVector);
+            Constants.BeforeCount = static_cast<uint32>(Mesh.BeforeCount);
+        }
+        Corners += Mesh.CornerCount;
         Pipelines.PushConstants(Commands, Constants);
         vkCmdDispatch(Commands, (Constants.CornerCount + CornersPerGroup - 1) / CornersPerGroup, 1, 1);
     }
+    ENGINE_TRACE_COUNTER("Render.PosedCorners", Corners);
     UseCorners(Commands, Meshes, Frame, EGpuUse::VertexRead);
 }
 
@@ -95,6 +101,10 @@ void LVulkanPosingLibrary::UseCorners(VkCommandBuffer Commands, const MVulkanAss
         const FMeshPage& Page = Meshes.GetMeshPage(Index);
         Accesses.Add(FGpuAccess(*Page.Positions, Use));
         Accesses.Add(FGpuAccess(*Page.Attributes, Use));
+        if (Page.LastPositions.IsValid())
+        {
+            Accesses.Add(FGpuAccess(*Page.LastPositions, Use));
+        }
     }
     LVulkanBarriersLibrary::Use(Commands, Frame, Accesses);
 }

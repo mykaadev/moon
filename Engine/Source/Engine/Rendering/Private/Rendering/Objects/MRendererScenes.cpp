@@ -1,10 +1,12 @@
 #include "Rendering/Objects/MRenderer.h"
 
+#include "Assets/Meshes/Libraries/LMeshDetailLibrary.h"
 #include "Assets/Meshes/Types/FMeshData.h"
 #include "Assets/Meshes/Types/FMeshPose.h"
 #include "Rendering/Assets/AMaterialAsset.h"
 #include "Rendering/Assets/AStaticMeshAsset.h"
 #include "Rendering/Assets/ATextureAsset.h"
+#include "Rendering/Libraries/LPosedDetailLibrary.h"
 #include "Rendering/Libraries/LStaticMeshesLibrary.h"
 #include "Rendering/Objects/MInstanceScene.h"
 #include "Rendering/Types/FDrawList.h"
@@ -93,17 +95,68 @@ TSharedPtr<const AStaticMeshAsset> MRenderer::FindPosedMesh(
     {
         return Found;
     }
-    TUniquePtr<AStaticMeshAsset> Made(new AStaticMeshAsset(*Store));
-    if (const TResult<void> Filled = LStaticMeshesLibrary::FillPosed(*Made, Mesh, bLevels); Filled.IsError())
+
+    // With as few corners as it can have, until FitPoses knows who sees it
+    return MakePosed(Mesh, bLevels, bLevels ? Mesh->CornerLevels.Num() - 1 : 0);
+}
+
+TSharedPtr<const AStaticMeshAsset> MRenderer::MakePosed(const TSharedPtr<const AStaticMeshAsset>& Rest, bool bLevels, int32 CornerLevel)
+{
+    TResult<TSharedPtr<const AStaticMeshAsset>> Made = LStaticMeshesLibrary::MakePosed(Rest, bLevels, CornerLevel);
+    if (Made.IsError())
     {
         if (!bToldNoRoomForPose)
         {
             bToldNoRoomForPose = true;
-            LLogLibrary::Warning(LogRenderer, "Some characters and cloths are drawn at rest, as there is no room for their corners: {}", Filled.GetError().Message);
+            LLogLibrary::Warning(LogRenderer, "Some characters and cloths are drawn at rest or with less detail, as there is no room for their corners: {}", Made.GetError().Message);
         }
         return nullptr;
     }
-    return TSharedPtr<const AStaticMeshAsset>(MoveTemp(Made));
+    return Made.StealValue();
+}
+
+void MRenderer::FitPoses(MInstanceScene& Instances)
+{
+    ENGINE_TRACE_SCOPE("Render.FitPoses");
+    TArray<FPosedView> Views;
+    for (const FDrawPass& Pass : DrawList->Passes)
+    {
+        if (Pass.Scene.IsSet() && Pass.Scene.GetValue().Instances == &Instances)
+        {
+            Views.Add(LPosedDetailLibrary::MakeView(Pass.Scene.GetValue()));
+        }
+    }
+    for (const int32 Slot : Instances.GetPosedSlots())
+    {
+        const MInstanceScene::FPrimitive& Primitive = Instances.GetPrimitives()[Slot];
+        const FVector Center(Primitive.Sphere[0], Primitive.Sphere[1], Primitive.Sphere[2]);
+        const float Radius = Primitive.Sphere[3] + Instances.GetSwayReach(Slot);
+        const bool bCastsShadow = (Primitive.Flags & MInstanceScene::FlagCastsShadows) != 0;
+        float Needed = LMathLibrary::MaxFloat;
+        for (const FPosedView& View : Views)
+        {
+            const bool bWhole = View.Outlined.Contains(Primitive.Id);
+            Needed = LMathLibrary::Min(Needed, bWhole ? 0.0f : LPosedDetailLibrary::GetNeededError(View, Center, Radius, bCastsShadow));
+        }
+        const bool bSeen = Needed < LMathLibrary::MaxFloat;
+        Instances.SetSeen(Slot, bSeen);
+        const AStaticMeshAsset& Mesh = Instances.GetPosedMesh(Slot);
+        if (!bSeen || !Mesh.bPosedLevels)
+        {
+            continue;
+        }
+
+        // In the mesh's own centimeters. A level with fewer corners comes a little late, so it does not go back and forth
+        const float Own = Needed / LMathLibrary::Max(MInstanceScene::GetLargestScale(Primitive), 1.0e-6f);
+        const int32 Level = LMeshDetailLibrary::PickCornerLevel(Mesh.Rest->CornerLevels, Own, Mesh.CornerLevel);
+        if (Level != Mesh.CornerLevel)
+        {
+            if (const TSharedPtr<const AStaticMeshAsset> Fitting = MakePosed(Mesh.Rest, true, Level); Fitting.IsValid())
+            {
+                Instances.ChangePosedMesh(Slot, Fitting);
+            }
+        }
+    }
 }
 
 void MRenderer::RemoveInstance(int32 Scene, int32 Slot)

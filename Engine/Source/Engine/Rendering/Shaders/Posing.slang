@@ -27,11 +27,14 @@ struct FPosingConstants
 
     uint CornerCount;
 
-    // 1 when the corners were nowhere before
-    uint New;
+    // How many of them have a place in Before
+    uint BeforeCount;
 
     // Where the corners are when no bones move them: a position, a normal and a tangent for each. Null for bones
     float* Given;
+
+    // Where the first corners were placed in the frame before: in Positions, or in those of a copy with more or fewer corners
+    float* Before;
 };
 
 [[vk::push_constant]]
@@ -66,7 +69,7 @@ float3 ToUnit(float3 Value)
 void PlaceCorner(uint Corner, float3 Position, float3 Normal, float3 Tangent)
 {
     const uint Place = Corner * 3;
-    WriteThree(Constants.LastPositions, Place, Constants.New != 0 ? Position : ReadThree(Constants.Positions, Place));
+    WriteThree(Constants.LastPositions, Place, Corner < Constants.BeforeCount ? ReadThree(Constants.Before, Place) : Position);
     WriteThree(Constants.Positions, Place, Position);
     const uint First = Corner * AttributeSize;
     WriteThree(Constants.Attributes, First, Normal);

@@ -36,9 +36,7 @@ FVulkanShadowFrame LVulkanShadowsLibrary::Plan(FVulkanScenePass& Pass, const MIn
     State.ShadowFrame = Pass.Frame;
     Shadows.LevelCount = LShadowPagesLibrary::GetLevelCount(View.Shadows.Distance);
     Shadows.PageCount = LShadowPagesLibrary::GetPageCount(Pass.Size.width, Pass.Size.height);
-
-    // Casters may stray by two texels, which the biases cover
-    Shadows.CasterTexels = Scene.DetailError > 0.0f ? LMathLibrary::Min(2.0f, View.Shadows.DepthBias + View.Shadows.NormalBias) : 0.0f;
+    Shadows.CasterTexels = GetCasterTexels(Scene);
     FVulkanShadowKey Now;
     Now.Scene = Instances.GetSerial();
     Now.Changes = Instances.GetChangeSerial();
@@ -87,6 +85,19 @@ FVulkanShadowFrame LVulkanShadowsLibrary::Plan(FVulkanScenePass& Pass, const MIn
     Shadows.Pages = Pass.GetSlot().ShadowPages->Address;
     State.ShadowKey = Now;
     return Shadows;
+}
+
+FDetailView LVulkanShadowsLibrary::GetTexelView(const FDrawScene& Scene)
+{
+    // Texels come out from half a pixel to a whole one wide, as the filter spreads over a few of them
+    return LVulkanCullingLibrary::GetDetailView(Scene, 1.0f / LMathLibrary::Max(Scene.View.Shadows.Sharpness, 0.01f));
+}
+
+float LVulkanShadowsLibrary::GetCasterTexels(const FDrawScene& Scene)
+{
+    // Two texels, which the biases cover
+    const FShadowSettings& Shadows = Scene.View.Shadows;
+    return Scene.DetailError > 0.0f ? LMathLibrary::Min(2.0f, Shadows.DepthBias + Shadows.NormalBias) : 0.0f;
 }
 
 FVector LVulkanShadowsLibrary::UpdateSun(FVulkanScenePass& Pass)
@@ -179,10 +190,7 @@ void LVulkanShadowsLibrary::WritePages(FVulkanScenePass& Pass, const FVulkanShad
     const LShadowPagesLibrary::FDepthCell Depth = LShadowPagesLibrary::GetDepthCell(Axes, View.Eye, View.Shadows.Distance);
     const VkExtent2D Pool = State.ShadowMap->Extent;
     const FVulkanImage& Tiles = *Pass.Images->ShadowTiles;
-
-    // Texels come out from half a pixel to a whole one wide, as the filter spreads over a few of them
-    const FDetailView Detail =
-        LVulkanCullingLibrary::GetDetailView(*Pass.Scene, 1.0f / LMathLibrary::Max(View.Shadows.Sharpness, 0.01f));
+    const FDetailView Detail = GetTexelView(*Pass.Scene);
     const FLayout Layout = GetLayout(Shadows.LevelCount, Shadows.PageCount);
     const VkDeviceAddress Memory = State.ShadowMemory->Address;
     FShadowPageConstants Pages;

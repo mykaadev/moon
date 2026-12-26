@@ -303,7 +303,7 @@ public float GetAllowedError(FCullView View, FPrimitive Primitive, FBatchDraw Ba
     const float3 Place = bPosed ? Primitive.Sphere.xyz - Eye : PlacePoint(Primitive, Eye, Center);
     precise const float Distance = max(length(Place) - (bPosed ? Primitive.Sphere.w : Radius * Scale), 0.0);
     precise const float Allowed = (View.DetailBase + View.DetailPerDistance * Distance) / max(Scale, 1e-6);
-    return Allowed;
+    return max(Allowed, Batch.LeastError);
 }
 
 // True when View may show clusters of Block, a block of Primitive drawn by Batch, that are as fine as it needs

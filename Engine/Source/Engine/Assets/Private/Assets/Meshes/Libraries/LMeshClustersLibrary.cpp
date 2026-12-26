@@ -51,6 +51,7 @@ void LMeshClustersLibrary::Cut(FMeshData& Data, MJobSystem* Jobs, bool bKeepBord
     TArray<FMeshClusterGroup> Groups;
     LClusterLevelsLibrary::Add(Data, Set, Groups, Jobs, bKeepBorder);
     PutInOrder(Data, Set, Groups);
+    PutCornersInOrder(Data);
 
     // The tree of boxes names triangles by number, so it is made again
     LMeshesLibrary::Finish(Data);
@@ -198,6 +199,48 @@ void LMeshClustersLibrary::PutInOrder(FMeshData& Data, const FMeshClusterSet& Se
     Data.Indices = MoveTemp(Indices);
 }
 
+void LMeshClustersLibrary::PutCornersInOrder(FMeshData& Data)
+{
+    if (Data.Weights.IsEmpty())
+    {
+        return;
+    }
+    const TArray<float> Errors = LMeshDetailLibrary::GetCornerErrors(Data);
+    TArray<int32> Order;
+    Order.Reserve(Errors.Num());
+    for (int32 Corner = 0; Corner < Errors.Num(); ++Corner)
+    {
+        Order.Add(Corner);
+    }
+    Order.StableSort([&Errors](int32 A, int32 B) { return Errors[A] > Errors[B]; });
+    const auto Sort = [&Order](auto& Values)
+    {
+        if (Values.Num() == Order.Num())
+        {
+            const auto Before = MoveTemp(Values);
+            Values.Clear();
+            Values.Reserve(Order.Num());
+            for (const int32 Corner : Order)
+            {
+                Values.Add(Before[Corner]);
+            }
+        }
+    };
+    Sort(Data.Vertices);
+    Sort(Data.Tangents);
+    Sort(Data.Weights);
+    TArray<uint32> Places;
+    Places.SetNum(Order.Num());
+    for (int32 Place = 0; Place < Order.Num(); ++Place)
+    {
+        Places[Order[Place]] = static_cast<uint32>(Place);
+    }
+    for (uint32& Index : Data.Indices)
+    {
+        Index = Places[static_cast<int32>(Index)];
+    }
+}
+
 TArray<float> LMeshClustersLibrary::GetLevelErrors(const FMeshData& Data)
 {
     TArray<float> Errors;
@@ -289,6 +332,7 @@ void LMeshClustersLibrary::Trim(FMeshData& Data, float Error)
     Data.Clusters = MoveTemp(Kept);
     Data.ClusterGroups = MoveTemp(KeptGroups);
     DropUnusedCorners(Data);
+    PutCornersInOrder(Data);
 
     // The grid of a material stays where it was
     const FVector Grid = Data.BoundsMin + Data.GridOffset;

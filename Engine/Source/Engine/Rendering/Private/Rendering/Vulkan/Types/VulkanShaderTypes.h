@@ -505,11 +505,14 @@ struct FPosingConstants final
     /** How many corners there are */
     uint32 CornerCount = 0;
 
-    /** 1 when they were nowhere before */
-    uint32 New = 0;
+    /** How many of them have a place in Before */
+    uint32 BeforeCount = 0;
 
     /** Where the corners are when no bones move them, as FPosedCorner each; zero for bones */
     VkDeviceAddress Given = 0;
+
+    /** Where the first corners were placed in the frame before: in Positions, or in those of a copy with more or fewer corners */
+    VkDeviceAddress Before = 0;
 };
 
 // Where one batch's triangles are in GPU memory, for the shaders that find a triangle by its number
@@ -632,8 +635,12 @@ struct FBatchDraw final
     /** The sphere around the spheres of all its groups, in the mesh's own space */
     FVector DetailCenter;
     float DetailRadius = 0.0f;
+
+    /** The error that every view allows it, in the mesh's own centimeters */
+    float LeastError = 0.0f;
+    uint32 Unused = 0;
 };
-static_assert(sizeof(FBatchDraw) == 72, "The culling and mesh shaders read 72 bytes per batch");
+static_assert(sizeof(FBatchDraw) == 80, "The culling and mesh shaders read 80 bytes per batch");
 
 // What the culling shader gets
 struct FCullConstants final

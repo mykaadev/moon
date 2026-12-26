@@ -36,7 +36,7 @@ The shadow map is a very large image of the scene as the sun sees it, and only t
 
 ## Remember what changed
 
-<!-- stop {"id": "shadows-caster", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MInstanceScene.cpp", "from": "void MInstanceScene::MarkCaster(", "to": null, "mark": ["FlagCastsShadows", "Caster.Radius", "ChangedCasters.Add("], "checked": "7c9edf4fd0cf"} -->
+<!-- stop {"id": "shadows-caster", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MInstanceScene.cpp", "from": "void MInstanceScene::MarkCaster(", "to": null, "mark": ["FlagCastsShadows", "Caster.Radius", "ChangedCasters.Add("], "checked": "7fe5fd295560"} -->
 
 When a mesh moves, the old shadow must go and a new one must appear. So the instance list calls this function two times: before the change with the old place of the mesh, and after it with the new one. Only the sphere around the mesh is kept, a larger one when the wind bends the mesh. A mesh that casts no shadow leaves no mark.
 

@@ -255,6 +255,14 @@ private:
     [[nodiscard]] TSharedPtr<const class AStaticMeshAsset> FindPosedMesh(const class MInstanceScene& Instances,
         const TSharedPtr<const class AStaticMeshAsset>& Mesh, const struct FRenderMesh& Instance);
 
+    /** Gives each mesh of Instances that follows a pose as many corners as the views of the frame need, and marks those that none
+     * shows */
+    void FitPoses(class MInstanceScene& Instances);
+
+    /** A copy of Rest that follows a pose, with the corners of its level CornerLevel; null when there is no room for them */
+    [[nodiscard]] TSharedPtr<const class AStaticMeshAsset> MakePosed(
+        const TSharedPtr<const class AStaticMeshAsset>& Rest, bool bLevels, int32 CornerLevel);
+
     /** Draws a quad with the corners Corners, the texture points Coordinates and the texture Texture */
     void AddQuad(const TStaticArray<FVector2, 4>& Corners, const TStaticArray<FVector2, 4>& Coordinates,
         FColor Color, uint32 Texture);
