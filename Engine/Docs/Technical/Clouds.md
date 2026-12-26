@@ -15,11 +15,12 @@ You need a [Sky](Sky.md) in the scene. It gives the clouds their light.
 In C++:
 
 ```cpp
-#include "Atmosphere/Components/AtmosphereComponents.h"
+#include "Atmosphere/Components/CCloudsComponent.h"
+#include "World/Components/CTransformComponent.h"
 
-MEntity Clouds = GetWorld().CreateEntity("Clouds");
-Clouds.AddComponent<FTransformComponent>();
-FCloudsComponent Layer;
+FEntity Clouds = GetWorld().CreateEntity("Clouds");
+Clouds.AddComponent<CTransformComponent>();
+CCloudsComponent Layer;
 Layer.Coverage = 0.6f;
 Clouds.AddComponent(Layer);
 ```
@@ -103,9 +104,9 @@ The cost is in the zones `GPU.Clouds` and `GPU.CloudShadow`. See [Profiling](Pro
 
 | Type | Responsibility |
 |---|---|
-| `FCloudsComponent` | The properties |
-| `MAtmosphere` | Finds the clouds of a scene, moves them, and gives them to the renderer |
-| `FVulkanClouds` | Makes the images and follows the ways |
+| `CCloudsComponent` | The properties |
+| `SAtmosphereSubsystem` | Finds the clouds of a scene, moves them, and gives them to the renderer |
+| `LVulkanCloudsLibrary` | Makes the images and follows the ways |
 | `Clouds.slang` | Where there is cloud, and its shadow |
 
-The component is in `Engine/Source/Engine/Atmosphere`. The renderer is in `Engine/Source/Engine/Rendering`.
+The component is in `Engine/Source/Features/Atmosphere`. The renderer is in `Engine/Source/Engine/Rendering`.

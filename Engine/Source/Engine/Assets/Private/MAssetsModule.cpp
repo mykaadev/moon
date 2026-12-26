@@ -1,9 +1,9 @@
-#include "Assets/Data/FAssetSettings.h"
-#include "Assets/FAssetsAssetTypes.h"
-#include "Assets/MAssetTypes.h"
-#include "Modules/MModule.h"
-#include "Modules/MRegistries.h"
-#include "Settings/MSettings.h"
+#include "Assets/Registries/MAssetTypeRegistry.h"
+#include "Assets/Types/FAssetSettings.h"
+#include "Assets/Types/FAssetsAssetTypes.h"
+#include "Core/Modules/Objects/MModule.h"
+#include "Core/Modules/Objects/MRegistries.h"
+#include "Core/Settings/Registries/MSettingRegistry.h"
 
 // The asset files, their registry and their loading, with the loading settings
 class MAssetsModule final : public MModule
@@ -11,8 +11,8 @@ class MAssetsModule final : public MModule
 public: // Functions
     void Register(MRegistries& Registries) override
     {
-        FAssetsAssetTypes::Register(Registries.AddRegistry<MAssetTypes>());
-        static_cast<void>(Registries.GetRegistry<MSettings>().Register<FAssetSettings>());
+        FAssetsAssetTypes::Register(Registries.AddRegistry<MAssetTypeRegistry>());
+        static_cast<void>(Registries.GetRegistry<MSettingRegistry>().Register<FAssetSettings>());
     }
 };
 

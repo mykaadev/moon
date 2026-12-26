@@ -14,6 +14,7 @@ static partial class TestList
         if (Tree.ProjectName == null)
         {
             Checks.Add(new Check("Engine.Initializers", () => CheckInitializers(Tree)));
+            Checks.Add(new Check("Engine.Names", () => CheckNames(Tree)));
         }
         if (Tree.Units.Any(Each => Each.Shaders.Count > 0))
         {
@@ -27,6 +28,13 @@ static partial class TestList
     {
         List<string> Wrong = SourceCheck.Run(Tree.Folder);
         return Wrong.Count == 0 ? null : "Make these values with a constructor, or a variable that is written to:\n" + string.Join("\n", Wrong);
+    }
+
+    /** Each type of the engine has the letter, the ending and the folder of its kind */
+    static string? CheckNames(SourceTree Tree)
+    {
+        List<string> Wrong = NameCheck.Run(Tree.Folder);
+        return Wrong.Count == 0 ? null : string.Join("\n", Wrong);
     }
 
     /** Ninja knows the headers of shaders that the code was compiled with, so a changed shader compiles that code again */

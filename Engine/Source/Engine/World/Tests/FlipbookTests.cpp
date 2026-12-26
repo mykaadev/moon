@@ -1,14 +1,15 @@
-#include "Assets/Library/FAssetFile.h"
-#include "Assets/MAssetRegistry.h"
-#include "Assets/MAssetTypes.h"
-#include "FileSystem/Library/FFileSystem.h"
-#include "FileSystem/Library/FPath.h"
-#include "Flipbooks/Components/FlipbookComponents.h"
-#include "Flipbooks/Library/FFlipbooks.h"
-#include "Flipbooks/MFlipbookLibrary.h"
-#include "Flipbooks/MFlipbooks.h"
-#include "World/FWorldAssetTypes.h"
-#include "World/MWorld.h"
+#include "Assets/Libraries/LAssetFileLibrary.h"
+#include "Assets/Registries/MAssetRegistry.h"
+#include "Assets/Registries/MAssetTypeRegistry.h"
+#include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
+#include "Core/FileSystem/Libraries/LPathLibrary.h"
+#include "World/Flipbooks/Components/CFlipbookComponent.h"
+#include "World/Flipbooks/Libraries/LFlipbooksLibrary.h"
+#include "World/Flipbooks/Subsystems/SFlipbookLibrarySubsystem.h"
+#include "World/Flipbooks/Subsystems/SFlipbooksSubsystem.h"
+#include "World/Flipbooks/Types/FFlipbookEvents.h"
+#include "World/Objects/MWorld.h"
+#include "World/Types/FWorldAssetTypes.h"
 
 #include <doctest/doctest.h>
 
@@ -31,7 +32,7 @@ static FString ReadSteps(const FFlipbook& Flipbook, int32 Count)
     FString Steps;
     for (int32 Step = 0; Step < Count; ++Step)
     {
-        Steps += Flipbook.Frames[FFlipbooks::GetFrameAtStep(Flipbook, Step)].Piece;
+        Steps += Flipbook.Frames[LFlipbooksLibrary::GetFrameAtStep(Flipbook, Step)].Piece;
     }
     return Steps;
 }
@@ -40,12 +41,12 @@ TEST_CASE("A flipbook shows each frame for its length, then starts again or stay
 {
     FFlipbook Flipbook = MakeTestFlipbook();
     CHECK(ReadSteps(Flipbook, 6) == "ABBCAB");
-    CHECK(FFlipbooks::GetFrameAt(Flipbook, 0.0f) == 0);
-    CHECK(FFlipbooks::GetFrameAt(Flipbook, 0.25f) == 1);
-    CHECK(FFlipbooks::GetFrameAt(Flipbook, 0.45f) == 0);
+    CHECK(LFlipbooksLibrary::GetFrameAt(Flipbook, 0.0f) == 0);
+    CHECK(LFlipbooksLibrary::GetFrameAt(Flipbook, 0.25f) == 1);
+    CHECK(LFlipbooksLibrary::GetFrameAt(Flipbook, 0.45f) == 0);
     Flipbook.bLoop = false;
     CHECK(ReadSteps(Flipbook, 6) == "ABBCCC");
-    CHECK(FFlipbooks::GetFrameAt(FFlipbook(), 1.0f) == IndexNone);
+    CHECK(LFlipbooksLibrary::GetFrameAt(FFlipbook(), 1.0f) == IndexNone);
 }
 
 TEST_CASE("A flipbook plays in reverse, and forward then back")
@@ -63,16 +64,16 @@ TEST_CASE("A frame fires its event once each time that it starts")
 {
     FFlipbook Flipbook = MakeTestFlipbook();
     Flipbook.Frames[1].Event = "Footstep";
-    CHECK(FFlipbooks::GetEventAtStep(Flipbook, 0).IsEmpty());
-    CHECK(FFlipbooks::GetEventAtStep(Flipbook, 1) == "Footstep");
-    CHECK(FFlipbooks::GetEventAtStep(Flipbook, 2).IsEmpty());
-    CHECK(FFlipbooks::GetEventAtStep(Flipbook, 5) == "Footstep");
+    CHECK(LFlipbooksLibrary::GetEventAtStep(Flipbook, 0).IsEmpty());
+    CHECK(LFlipbooksLibrary::GetEventAtStep(Flipbook, 1) == "Footstep");
+    CHECK(LFlipbooksLibrary::GetEventAtStep(Flipbook, 2).IsEmpty());
+    CHECK(LFlipbooksLibrary::GetEventAtStep(Flipbook, 5) == "Footstep");
     Flipbook.bLoop = false;
-    CHECK(FFlipbooks::GetEventAtStep(Flipbook, 5).IsEmpty());
+    CHECK(LFlipbooksLibrary::GetEventAtStep(Flipbook, 5).IsEmpty());
 }
 
 // Counts the events of the flipbook on its entity
-class MFrameEventCounter final : public MBehavior
+class BFrameEventCounterBehavior final : public BBehavior
 {
 public: // Functions
     /** Counts one more event */
@@ -85,30 +86,30 @@ public: // Variables
 
 TEST_CASE("A flipbook whose time stands still at its start fires the event of its first frame only once it goes on")
 {
-    const FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonFlipbookTest-{}", FGuid::NewGuid()));
-    REQUIRE(FFileSystem::CreateDirectories(Directory).IsOk());
+    const FString Directory = LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(), FString::Format("MoonFlipbookTest-{}", FGuid::NewGuid()));
+    REQUIRE(LFileSystemLibrary::CreateDirectories(Directory).IsOk());
     FFlipbook Flipbook = MakeTestFlipbook();
     Flipbook.Frames[0].Event = "Footstep";
     FAssetMeta Meta;
     Meta.Id = FAssetId::New();
     Meta.Type = "Flipbook";
-    REQUIRE(FAssetFile::Save(FPath::Combine(Directory, "Walk.asset"), Meta, FFlipbooks::Write(Flipbook)).IsOk());
-    MAssetTypes AssetTypes;
+    REQUIRE(LAssetFileLibrary::Save(LPathLibrary::Combine(Directory, "Walk.asset"), Meta, LFlipbooksLibrary::Write(Flipbook)).IsOk());
+    MAssetTypeRegistry AssetTypes;
     FWorldAssetTypes::Register(AssetTypes);
     const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create(Directory, AssetTypes).StealValue();
     MSession Session;
     Session.Seed(*Registry);
-    Session.AddSubsystem<MFlipbookLibrary>(EFramePhase::BeforeRender);
+    Session.AddSubsystem<SFlipbookLibrarySubsystem>(EFramePhase::BeforeRender);
     Session.Start();
     {
         TUniquePtr<MWorld> World = MWorld::Create(nullptr, EWorldType::Game, &Session);
-        World->AddSubsystem<MFlipbooks>(ETickGroup::Late);
-        const MEntity Hero = World->CreateEntity("Hero");
-        FFlipbookComponent& Player = Hero.AddComponent<FFlipbookComponent>();
+        World->AddSubsystem<SFlipbooksSubsystem>(ETickGroup::Late);
+        const FEntity Hero = World->CreateEntity("Hero");
+        CFlipbookComponent& Player = Hero.AddComponent<CFlipbookComponent>();
         Player.Flipbook = Meta.Id;
         Player.Speed = 0.0f;
-        MFrameEventCounter& Counter = Hero.AddBehavior<MFrameEventCounter>();
-        Hero.AddComponent<FFlipbookEvents>().OnFrameEvent.Add(&Counter, &MFrameEventCounter::OnFrameEvent);
+        BFrameEventCounterBehavior& Counter = Hero.AddBehavior<BFrameEventCounterBehavior>();
+        Hero.AddComponent<FFlipbookEvents>().OnFrameEvent.Add(&Counter, &BFrameEventCounterBehavior::OnFrameEvent);
 
         // The hero stands, then the game's clock does
         for (int32 Frame = 0; Frame < 10; ++Frame)
@@ -116,7 +117,7 @@ TEST_CASE("A flipbook whose time stands still at its start fires the event of it
             World->Update(0.01f);
         }
         CHECK(Counter.Heard == 0);
-        Hero.EditComponent<FFlipbookComponent>().Speed = 1.0f;
+        Hero.EditComponent<CFlipbookComponent>().Speed = 1.0f;
         World->Update(0.0f);
         CHECK(Counter.Heard == 0);
 
@@ -129,7 +130,7 @@ TEST_CASE("A flipbook whose time stands still at its start fires the event of it
         CHECK(Counter.Heard == 2);
     }
     Session.Stop();
-    (void)FFileSystem::DeleteDirectoryRecursively(Directory);
+    (void)LFileSystemLibrary::DeleteDirectoryRecursively(Directory);
 }
 
 TEST_CASE("A flipbook reads back as it was written, and a bad one names its file")
@@ -138,7 +139,7 @@ TEST_CASE("A flipbook reads back as it was written, and a bad one names its file
     Flipbook.Frames[2].Event = "Land";
     Flipbook.Play = EFlipbookPlay::PingPong;
     Flipbook.bLoop = false;
-    const TResult<FFlipbook> Read = FFlipbooks::Parse(FFlipbooks::Write(Flipbook, "# A flame\n"), "Flame.flipbook");
+    const TResult<FFlipbook> Read = LFlipbooksLibrary::Parse(LFlipbooksLibrary::Write(Flipbook, "# A flame\n"), "Flame.flipbook");
     REQUIRE(Read.IsOk());
     CHECK(Read->FramesPerSecond == 10.0f);
     CHECK(Read->Play == EFlipbookPlay::PingPong);
@@ -147,5 +148,5 @@ TEST_CASE("A flipbook reads back as it was written, and a bad one names its file
     CHECK(Read->Frames[1].Piece == "B");
     CHECK(Read->Frames[1].Length == 2);
     CHECK(Read->Frames[2].Event == "Land");
-    CHECK(FFlipbooks::Parse("[Flipbook]\nFramesPerSecond = \"four\"\n", "Bad.flipbook").GetError().Message.Contains("Bad.flipbook"));
+    CHECK(LFlipbooksLibrary::Parse("[Flipbook]\nFramesPerSecond = \"four\"\n", "Bad.flipbook").GetError().Message.Contains("Bad.flipbook"));
 }

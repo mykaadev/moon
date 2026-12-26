@@ -1,6 +1,6 @@
 #include "AnyOfTestTypes.h"
-#include "Modules/MKindRegistry.h"
-#include "Reflection/Library/FPropertyText.h"
+#include "Core/Modules/Registries/MKindRegistry.h"
+#include "Core/Reflection/Libraries/LPropertyTextLibrary.h"
 
 #include <doctest/doctest.h>
 
@@ -17,14 +17,14 @@ struct FTestEffects final
     /** Item as text */
     [[nodiscard]] static FString Write(const FTestEffectItem& Item, bool bForSaveGame = false)
     {
-        return FPropertyText::Write(FReflection::GetStruct<FTestEffectItem>(), &Item, bForSaveGame);
+        return LPropertyTextLibrary::Write(LReflectionLibrary::GetStruct<FTestEffectItem>(), &Item, bForSaveGame);
     }
 
     /** The item that Text holds, which must read without an error */
     [[nodiscard]] static FTestEffectItem Read(FStringView Text, TArray<FString>* OutUnknown = nullptr)
     {
         FTestEffectItem Item;
-        const TResult<void> Read = FPropertyText::Read(FReflection::GetStruct<FTestEffectItem>(), &Item, Text, "", OutUnknown);
+        const TResult<void> Read = LPropertyTextLibrary::Read(LReflectionLibrary::GetStruct<FTestEffectItem>(), &Item, Text, "", OutUnknown);
         CHECK(Read.IsOk());
         return Item;
     }
@@ -32,7 +32,7 @@ struct FTestEffects final
     /** What Item could not read */
     [[nodiscard]] static TArray<FPropertyProblem> FindProblems(const FTestEffectItem& Item)
     {
-        return FPropertyText::FindProblems(FReflection::GetStruct<FTestEffectItem>(), &Item);
+        return LPropertyTextLibrary::FindProblems(LReflectionLibrary::GetStruct<FTestEffectItem>(), &Item);
     }
 
     MKindRegistry Kinds;
@@ -91,12 +91,12 @@ TEST_CASE("A copy of a TAnyOf has a value of its own, also what is no property, 
 
 TEST_CASE("A property of any type describes its kind, whose types have names, groups and tooltips")
 {
-    const FStructInfo& Item = FReflection::GetStruct<FTestEffectItem>();
+    const FStructInfo& Item = LReflectionLibrary::GetStruct<FTestEffectItem>();
     {
         const FTestEffects Effects;
         const FPropertyInfo& OnUse = Item.Properties[0];
         CHECK(OnUse.Type == EPropertyType::AnyOf);
-        REQUIRE(OnUse.Kind == &FReflection::GetKind<FTestEffect>());
+        REQUIRE(OnUse.Kind == &LReflectionLibrary::GetKind<FTestEffect>());
         CHECK(Item.Properties[1].List->Element.Kind == OnUse.Kind);
         CHECK(OnUse.Kind->GetBase().DisplayName == "Item Effect");
         REQUIRE(OnUse.Kind->GetEntries().Num() == 3);
@@ -216,7 +216,7 @@ TEST_CASE("A bad value inside a value of any type spares the rest of the file, a
 TEST_CASE("Another type for a value keeps the properties that both types have")
 {
     const FTestEffects Effects;
-    const FKindInfo& Kind = FReflection::GetKind<FTestEffect>();
+    const FKindInfo& Kind = LReflectionLibrary::GetKind<FTestEffect>();
     FTestHeal Heal;
     Heal.Amount = 25;
     Heal.Range = 8.0f;

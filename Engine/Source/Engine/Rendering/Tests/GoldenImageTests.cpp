@@ -1,4 +1,4 @@
-#include "Rendering/Library/FGoldenImages.h"
+#include "Rendering/Libraries/LGoldenImagesLibrary.h"
 
 #include <doctest/doctest.h>
 
@@ -6,7 +6,7 @@
 static TResult<FGoldenImage> ParseGolden(FStringView Rest)
 {
     const FString Text = FString::Format("[Golden]\nScene = \"c89ad0fe-1164-46ad-a663-32513a1507be\"\n{}", Rest);
-    return FGoldenImages::Parse(Text, "Tests/Golden/Hills.toml");
+    return LGoldenImagesLibrary::Parse(Text, "Tests/Golden/Hills.toml");
 }
 
 TEST_CASE("Engine.Rendering.GoldenImages.Read")
@@ -49,6 +49,6 @@ TEST_CASE("Engine.Rendering.GoldenImages.Problems")
     // A number of the wrong kind is told, not taken as the default
     CHECK(GetProblem("Width = 320.0\n").Contains("whole numbers"));
     CHECK(GetProblem("Frames = \"60\"\n").Contains("whole numbers"));
-    CHECK(FGoldenImages::Parse("[Golden]\nFrames = 60\n", "Hills.toml").GetError().Message.Contains("needs Scene"));
-    CHECK(FGoldenImages::Parse("", "Hills.toml").GetError().Message.Contains("no [Golden] table"));
+    CHECK(LGoldenImagesLibrary::Parse("[Golden]\nFrames = 60\n", "Hills.toml").GetError().Message.Contains("needs Scene"));
+    CHECK(LGoldenImagesLibrary::Parse("", "Hills.toml").GetError().Message.Contains("no [Golden] table"));
 }

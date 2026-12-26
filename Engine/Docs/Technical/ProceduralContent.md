@@ -22,13 +22,13 @@ A noise gives a smooth random value from -1 to 1 at each place. Keep the setting
 
 ```cpp
 // In the header
-#include "Noise/Library/FNoise.h"
+#include "ProceduralContent/Noise/Libraries/LNoiseLibrary.h"
 
 MPROPERTY(EditAnywhere)
 FNoiseSettings Height;
 
 // In the .cpp file
-const float Value = FNoise::Sample(Height, Seed, FVector2(X, Y)); // X and Y in centimeters
+const float Value = LNoiseLibrary::Sample(Height, Seed, FVector2(X, Y)); // X and Y in centimeters
 ```
 
 Give each field of a world its own `Salt`. Two fields of one seed with different salts share nothing, so height and wetness do not follow each other.
@@ -45,7 +45,7 @@ Give each field of a world its own `Salt`. Two fields of one seed with different
 | `WarpScale` | 20000 cm | The size of the lumps of the pushing noise |
 | `Salt` | 0 | Sets the field apart from the others of the seed |
 
-`FNoise::Sample` also takes a point in space, for caves and other shapes with overhangs. The plain fields `FNoise::Gradient` and `FNoise::Cellular` change about once for each unit. `Cellular` also gives a number for the cell that a point is in, which is the same in all of the cell. Use it as the id of a region.
+`LNoiseLibrary::Sample` also takes a point in space, for caves and other shapes with overhangs. The plain fields `LNoiseLibrary::Gradient` and `LNoiseLibrary::Cellular` change about once for each unit. `Cellular` also gives a number for the cell that a point is in, which is the same in all of the cell. Use it as the id of a region.
 
 A noise settings struct can also be a data file, so that several generators share one field: make a **Data** asset and select **Noise**.
 
@@ -55,37 +55,37 @@ A noise value is rarely the height that you want. To shape it, give it to a curv
 
 ```cpp
 // In the header
-#include "Math/FCurve.h"
+#include "Core/Math/Types/FCurve.h"
 
 MPROPERTY(EditAnywhere)
 FCurve HeightByNoise = FCurve::MakeLine(-1.0f, 0.0f, 1.0f, 5000.0f);
 
 // In the .cpp file
-const float Ground = HeightByNoise.Evaluate(FNoise::Sample(Height, Seed, Location));
+const float Ground = HeightByNoise.Evaluate(LNoiseLibrary::Sample(Height, Seed, Location));
 ```
 
 The **Details** panel edits the curve. Refer to [Properties](Reflection.md).
 
 ### Make random numbers from places
 
-`FSeed` gives random numbers that depend only on what you ask about. Unlike `MRandomStream`, they have no order, so any part of the world can be made first:
+`LSeedLibrary` gives random numbers that depend only on what you ask about. Unlike `FRandomStream`, they have no order, so any part of the world can be made first:
 
 | Function | Result |
 | --- | --- |
-| `FSeed::Combine(Seed, "Rivers")` | A seed for one use of the world's seed |
-| `FSeed::Hash(Seed, X, Y)` | A random number for a whole-numbered place |
-| `FSeed::ToFraction(Hash)` | The number from 0 up to, but not including, 1 |
-| `FSeed::PickWeighted(Hash, Weights)` | An index, each picked as often as its weight |
+| `LSeedLibrary::Combine(Seed, "Rivers")` | A seed for one use of the world's seed |
+| `LSeedLibrary::Hash(Seed, X, Y)` | A random number for a whole-numbered place |
+| `LSeedLibrary::ToFraction(Hash)` | The number from 0 up to, but not including, 1 |
+| `LSeedLibrary::PickWeighted(Hash, Weights)` | An index, each picked as often as its weight |
 
 ## Keep a field in a grid
 
 Noise costs time, so draw a field once and read it many times. `TGrid2D` holds a value at each point of a square grid:
 
 ```cpp
-#include "Fields/TGrid2D.h"
+#include "ProceduralContent/Fields/Types/TGrid2D.h"
 
 TGrid2D<float> Heights(257, 257, 400.0f, FVector2(-51200.0f, -51200.0f)); // 257 by 257 samples, 4 m apart
-Heights.Fill(Jobs, [&](int32 X, int32 Y, FVector2 Location) { return FNoise::Sample(Height, Seed, Location); });
+Heights.Fill(Jobs, [&](int32 X, int32 Y, FVector2 Location) { return LNoiseLibrary::Sample(Height, Seed, Location); });
 
 const float Here = Heights.Sample(FVector2(1234.0f, 567.0f)); // Blends the four samples around the place
 ```
@@ -101,13 +101,13 @@ const float Here = Heights.Sample(FVector2(1234.0f, 567.0f)); // Blends the four
 
 ### See a field
 
-`FFieldImages` makes a picture of a field: `FromValues` in grays, `FromIndices` in a color for each index, and `FromNoise` for a noise settings struct. Save it with `FImageFile::SavePng` to look at it while you tune:
+`LFieldImagesLibrary` makes a picture of a field: `FromValues` in grays, `FromIndices` in a color for each index, and `FromNoise` for a noise settings struct. Save it with `LImageFileLibrary::SavePng` to look at it while you tune:
 
 ```cpp
-#include "Fields/Library/FFieldImages.h"
-#include "Images/Library/FImageFile.h"
+#include "Assets/Images/Libraries/LImageFileLibrary.h"
+#include "ProceduralContent/Fields/Libraries/LFieldImagesLibrary.h"
 
-(void)FImageFile::SavePng("Saved/Height.png", FFieldImages::FromValues(Heights, 0.0f, 5000.0f));
+(void)LImageFileLibrary::SavePng("Saved/Height.png", LFieldImagesLibrary::FromValues(Heights, 0.0f, 5000.0f));
 ```
 
 ## Pick by several values
@@ -115,30 +115,30 @@ const float Here = Heights.Sample(FVector2(1234.0f, 567.0f)); // Blends the four
 Many generated worlds choose the biome of a place from several fields, such as temperature, wetness and height. Each choice names the stretch of each field that it likes. The nearest choice wins:
 
 ```cpp
-#include "Picking/Library/FParameterPick.h"
+#include "ProceduralContent/Picking/Libraries/LParameterPickLibrary.h"
 
 // In the same order as the biomes of your game, for example in a data file
 TArray<FParameterChoice> Climates;
 
 const float Values[] = {Temperature, Wetness, Height};
-const int32 Biome = FParameterPick::Pick(Climates, Values);
+const int32 Biome = LParameterPickLibrary::Pick(Climates, Values);
 ```
 
 A choice only takes room from its neighbors, so you can add one without moving the others far away. The farther a value lies outside a choice's stretches, the farther the choice is. An `Offset` makes a choice farther from every place, so it becomes rarer where it borders others.
 
-To blend the edges, such as the color of the grass, use `FParameterPick::Blend(Climates, Values, Softness)`. It gives the choices near the place and their shares, which add up to 1. A larger `Softness` makes wider edges.
+To blend the edges, such as the color of the grass, use `LParameterPickLibrary::Blend(Climates, Values, Softness)`. It gives the choices near the place and their shares, which add up to 1. A larger `Softness` makes wider edges.
 
 ## Scatter points
 
-`FScatter` spreads points over a rectangle of the ground. Each point has a location, a turn, a size, a density, an extent and a seed of its own:
+`LScatterLibrary` spreads points over a rectangle of the ground. Each point has a location, a turn, a size, a density, an extent and a seed of its own:
 
 ```cpp
-#include "Points/Library/FPoints.h"
-#include "Points/Library/FScatter.h"
+#include "ProceduralContent/Points/Libraries/LPointsLibrary.h"
+#include "ProceduralContent/Points/Libraries/LScatterLibrary.h"
 
-const FPointDensity Forest = [&](FVector2 Location) { return FNoise::Sample(ForestNoise, Seed, Location) * 0.5f + 0.5f; };
-TArray<FProceduralPoint> Trees = FScatter::PoissonDisk(Min, Max, 400.0f, Seed, Forest);
-FPoints::Randomize(Trees, TreeJitter);
+const FPointDensity Forest = [&](FVector2 Location) { return LNoiseLibrary::Sample(ForestNoise, Seed, Location) * 0.5f + 0.5f; };
+TArray<FProceduralPoint> Trees = LScatterLibrary::PoissonDisk(Min, Max, 400.0f, Seed, Forest);
+LPointsLibrary::Randomize(Trees, TreeJitter);
 ```
 
 | Scatter | Use it for |
@@ -148,7 +148,7 @@ FPoints::Randomize(Trees, TreeJitter);
 
 The density is optional. A point stays as likely as the density at it says, from 0 to 1, and the same points stay each time. Return 0 or 1 for a plain yes or no.
 
-The steps of `FPoints` change the points after scatter, each by the points' own seeds:
+The steps of `LPointsLibrary` change the points after scatter, each by the points' own seeds:
 
 | Step | Effect |
 | --- | --- |
@@ -162,15 +162,15 @@ The steps of `FPoints` change the points after scatter, each by the points' own 
 
 ## Bore a tube
 
-`FTubes::Walk` sends a walk from a start in a direction, and gives the tube that it leaves: a list of points, each with a radius. What the tube means is your choice: carve the ground below it, hollow voxels inside it, or lay a road along its middle.
+`LTubesLibrary::Walk` sends a walk from a start in a direction, and gives the tube that it leaves: a list of points, each with a radius. What the tube means is your choice: carve the ground below it, hollow voxels inside it, or lay a road along its middle.
 
 ```cpp
-#include "Carving/Library/FTubes.h"
+#include "ProceduralContent/Carving/Libraries/LTubesLibrary.h"
 
 const FTubeSteer Downhill = [&](const FVector& Location) { return GetDownhill(Location); };
-const TArray<FTubePoint> River = FTubes::Walk(Source, FVector::Forward(), RiverSettings, Seed, Downhill);
+const TArray<FTubePoint> River = LTubesLibrary::Walk(Source, FVector::Forward(), RiverSettings, Seed, Downhill);
 
-const FTubeNearest Near = FTubes::FindNearestFlat(River, FVector2(X, Y));
+const FTubeNearest Near = LTubesLibrary::FindNearestFlat(River, FVector2(X, Y));
 if (Near.Distance < 0.0f)
 {
     // In the river: Near.Along says how far from the source, Near.Radius how wide it is here
@@ -195,12 +195,12 @@ The steer is optional. It bends the walk toward the direction that it returns, b
 
 ## Choose where sparse things start
 
-`FPlacementGrid` divides the world into squares of `Spacing`, and gives each square at most one start, at least `Separation` from the starts of its neighbors. A square's start depends only on the seed and the square:
+`LPlacementGridLibrary` divides the world into squares of `Spacing`, and gives each square at most one start, at least `Separation` from the starts of its neighbors. A square's start depends only on the seed and the square:
 
 ```cpp
-#include "Placement/Library/FPlacementGrid.h"
+#include "ProceduralContent/Placement/Libraries/LPlacementGridLibrary.h"
 
-for (const FPlacementSite& Site : FPlacementGrid::FindSites(Villages, Seed, WorldMin, WorldMax))
+for (const FPlacementSite& Site : LPlacementGridLibrary::FindSites(Villages, Seed, WorldMin, WorldMax))
 {
     // Check the ground and the biome at Site.Location, then build a village there
 }
@@ -210,7 +210,7 @@ A finite world asks for all its starts at once. An endless world asks only near 
 
 ### Make a world region by region
 
-`FRegions` lays a grid of square regions over the world. A world that you make one region at a time is the same in any order:
+`LRegionsLibrary` lays a grid of square regions over the world. A world that you make one region at a time is the same in any order:
 
 | Function | Result |
 | --- | --- |
@@ -231,27 +231,27 @@ A piece has a box of room that it takes, sockets where other pieces join it, and
 | `Target` | The name of the sockets that may join it |
 | `Pool` | The pool that the joining piece comes from. Empty for a socket that only receives |
 
-`FAssembly::Build` places a piece of the start pool. Then it fills each open socket with a piece of the socket's pool, through a socket of the piece whose name is the open socket's `Target`. The new piece turns so that the two sockets face each other. A piece is kept only if its room overlaps no other piece's room:
+`LAssemblyLibrary::Build` places a piece of the start pool. Then it fills each open socket with a piece of the socket's pool, through a socket of the piece whose name is the open socket's `Target`. The new piece turns so that the two sockets face each other. A piece is kept only if its room overlaps no other piece's room:
 
 ```cpp
-#include "Assembly/Library/FAssembly.h"
-#include "Assembly/Library/FAssemblyPrefabs.h"
-#include "DataFiles/MDataLibrary.h"
-#include "Prefabs/MPrefabLibrary.h"
+#include "ProceduralContent/Assembly/Libraries/LAssemblyLibrary.h"
+#include "ProceduralContent/Assembly/Libraries/LAssemblyPrefabsLibrary.h"
+#include "World/DataFiles/Subsystems/SDataLibrarySubsystem.h"
+#include "World/Prefabs/Subsystems/SPrefabLibrarySubsystem.h"
 
 const FPieceSet* const Village = Data->Find<FPieceSet>(VillageSet);
-const FPieceSet Pieces = FAssemblyPrefabs::Resolve(*Village, Prefabs); // Reads the sockets of prefab pieces
+const FPieceSet Pieces = LAssemblyPrefabsLibrary::Resolve(*Village, Prefabs); // Reads the sockets of prefab pieces
 const FAssemblyAccept OnLand = [&](const FAssemblyPlacement& Placement, const FAssemblyPiece&) { return IsDryLand(Placement.Location); };
-const FAssemblyResult Result = FAssembly::Build(Pieces, "squares", Site, Yaw, Limits, Seed, OnLand);
+const FAssemblyResult Result = LAssemblyLibrary::Build(Pieces, "squares", Site, Yaw, Limits, Seed, OnLand);
 
-FAssemblyPrefabs::Spawn(World, Prefabs, Pieces, Result);                    // The pieces made of prefabs
-for (const FAssemblyPlacedItem& Item : FAssembly::GetItems(Pieces, Result)) // The items, for your game
+LAssemblyPrefabsLibrary::Spawn(World, Prefabs, Pieces, Result);                    // The pieces made of prefabs
+for (const FAssemblyPlacedItem& Item : LAssemblyLibrary::GetItems(Pieces, Result)) // The items, for your game
 {
     PlaceProp(Item.Kind, Item.Location, Item.Yaw);
 }
 ```
 
-`Data` is the `MDataLibrary*` from `GetWorld().FindSubsystem<MDataLibrary>()`. `Prefabs` is the `MPrefabLibrary&` from `*GetWorld().FindSubsystem<MPrefabLibrary>()`. A pool's `Fallback` names a pool that closes its sockets where the structure is as deep as it may grow, or where none of its own pieces fits, such as dead ends for streets. `Weight` makes a piece more common than the others of its pool, and `MaxCount` limits how many of it one structure has.
+`Data` is the `SDataLibrarySubsystem*` from `GetWorld().FindSubsystem<SDataLibrarySubsystem>()`. `Prefabs` is the `SPrefabLibrarySubsystem&` from `*GetWorld().FindSubsystem<SPrefabLibrarySubsystem>()`. A pool's `Fallback` names a pool that closes its sockets where the structure is as deep as it may grow, or where none of its own pieces fits, such as dead ends for streets. `Weight` makes a piece more common than the others of its pool, and `MaxCount` limits how many of it one structure has.
 
 | Limit | Default | Effect |
 | --- | --- | --- |
@@ -268,11 +268,11 @@ for (const FAssemblyPlacedItem& Item : FAssembly::GetItems(Pieces, Result)) // T
 3. In the piece set, set the piece's **Prefab**, and leave its **Sockets** empty.
 4. Set **Bounds Min** and **Bounds Max** to the room that the piece takes, from its origin.
 
-`FAssemblyPrefabs::Resolve` then reads the sockets from the prefab.
+`LAssemblyPrefabsLibrary::Resolve` then reads the sockets from the prefab.
 
 ## Debug
 
-- Draw a field into a picture with `FFieldImages`, and save it as a PNG.
+- Draw a field into a picture with `LFieldImagesLibrary`, and save it as a PNG.
 - If an assembly makes fewer pieces than you expect, read the log. It names a pool that a socket names and that the set does not have. Also check that the rooms of two joined pieces only touch, and that the sockets of a piece face out of it.
 - A different result on the next run means that the code used something other than the seed, such as the time or the order of a map.
 
@@ -288,14 +288,14 @@ for (const FAssemblyPlacedItem& Item : FAssembly::GetItems(Pieces, Result)) // T
 
 | Type | Responsibility |
 | --- | --- |
-| `FNoise`, `FNoiseSettings` | Seeded gradient and cellular noise, with octaves and warp |
-| `FSeed` | Random numbers from a seed and a place or a name |
-| `TGrid2D`, `FFieldImages` | Values on a grid, and their pictures |
-| `FParameterPick`, `FParameterChoice` | Picks and blends choices by several values |
-| `FScatter`, `FPoints`, `FProceduralPoint` | Scatters points, and the steps that change them |
-| `FTubes`, `FTubeSettings` | Walks that bore tubes, and the distances to them |
-| `FPlacementGrid`, `FRegions` | Starts of sparse things, and the grid of regions |
-| `FAssembly`, `FAssemblyPrefabs`, `FPieceSet` | Assembles structures from pieces, makes their prefabs, and the data asset of the pools |
-| `FAssemblySocketComponent` | Marks a socket in a piece's prefab |
+| `LNoiseLibrary`, `FNoiseSettings` | Seeded gradient and cellular noise, with octaves and warp |
+| `LSeedLibrary` | Random numbers from a seed and a place or a name |
+| `TGrid2D`, `LFieldImagesLibrary` | Values on a grid, and their pictures |
+| `LParameterPickLibrary`, `FParameterChoice` | Picks and blends choices by several values |
+| `LScatterLibrary`, `LPointsLibrary`, `FProceduralPoint` | Scatters points, and the steps that change them |
+| `LTubesLibrary`, `FTubeSettings` | Walks that bore tubes, and the distances to them |
+| `LPlacementGridLibrary`, `LRegionsLibrary` | Starts of sparse things, and the grid of regions |
+| `LAssemblyLibrary`, `LAssemblyPrefabsLibrary`, `FPieceSet` | Assembles structures from pieces, makes their prefabs, and the data asset of the pools |
+| `CAssemblySocketComponent` | Marks a socket in a piece's prefab |
 
-The module is in `Engine/Source/Engine/ProceduralContent`.
+The module is in `Engine/Source/Features/ProceduralContent`.

@@ -66,7 +66,7 @@ An empty **Layer** takes all pictures that the skin has. When several skins have
 In the game, your code does the same with one line:
 
 ```cpp
-FAnimators::Dress(GetEntity(), "Weapon", AxeSet);
+LAnimatorsLibrary::Dress(GetEntity(), "Weapon", AxeSet);
 ```
 
 ## Attack while the legs walk
@@ -117,7 +117,7 @@ When your code decides about attacks, you do not need states for the arms. Put a
 ```cpp
 FPlayOver How;
 How.Slot = "Arms";
-FAnimators::PlayOver(GetEntity(), "Attack", How);
+LAnimatorsLibrary::PlayOver(GetEntity(), "Attack", How);
 ```
 
 ## If something is wrong

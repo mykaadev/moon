@@ -1,7 +1,7 @@
 #include "MUITest.h"
-#include "UI/Widgets/SUILongList.h"
+#include "UI/Widgets/WUILongListWidget.h"
 
-// A table of 100 rows with room for 10, which draws only the rows SUI::IsRowVisible asks for
+// A table of 100 rows with room for 10, which draws only the rows LUILibrary::IsRowVisible asks for
 struct FTestTable final
 {
 public: // Functions
@@ -35,7 +35,7 @@ private: // Functions
         const FUIColumn Columns[] = {FUIColumn::Stretched("Name")};
         Drawn.Clear();
         Focused = IndexNone;
-        if (!SUI::BeginTable("Rows", Columns, SUI::GetTableHeight(10, false), false))
+        if (!LUILibrary::BeginTable("Rows", Columns, LUILibrary::GetTableHeight(10, false), false))
         {
             return;
         }
@@ -46,22 +46,22 @@ private: // Functions
         }
         for (int32 Row = 0; Row < 100; ++Row)
         {
-            SUI::TableRow();
-            if (!SUI::IsRowVisible())
+            LUILibrary::TableRow();
+            if (!LUILibrary::IsRowVisible())
             {
                 continue;
             }
-            SUI::TableColumn();
+            LUILibrary::TableColumn();
             if (bFocusFirst && Row == 0)
             {
-                SUI::FocusNext();
+                LUILibrary::FocusNext();
                 bFocusFirst = false;
             }
-            (void)SUI::SelectableRow(FString::Format("Row.{}", Row), false);
+            (void)LUILibrary::SelectableRow(FString::Format("Row.{}", Row), false);
             Focused = ImGui::IsItemFocused() ? Row : Focused;
             Drawn.Add(Row);
         }
-        SUI::EndTable();
+        LUILibrary::EndTable();
     }
 
 public: // Variables
@@ -89,22 +89,22 @@ TEST_CASE("Table rows: a panel knows that a popup of its own is open, and not th
     bool bOther = false;
     MUITest Test([&]()
     {
-        SUI::BeginRegion("Other", FVector2(100.0f, 50.0f));
-        bOther = SUI::IsPopupOpen();
-        SUI::EndRegion();
-        SUI::BeginRegion("Own", FVector2(100.0f, 50.0f));
-        bOpen = SUI::IsPopupOpen();
+        LUILibrary::BeginRegion("Other", FVector2(100.0f, 50.0f));
+        bOther = LUILibrary::IsPopupOpen();
+        LUILibrary::EndRegion();
+        LUILibrary::BeginRegion("Own", FVector2(100.0f, 50.0f));
+        bOpen = LUILibrary::IsPopupOpen();
         if (bOpenNow)
         {
-            SUI::OpenPopupMenu("Menu");
+            LUILibrary::OpenPopupMenu("Menu");
             bOpenNow = false;
         }
-        if (SUI::BeginPopupMenu("Menu"))
+        if (LUILibrary::BeginPopupMenu("Menu"))
         {
-            (void)SUI::MenuItem("Item");
-            SUI::EndPopupMenu();
+            (void)LUILibrary::MenuItem("Item");
+            LUILibrary::EndPopupMenu();
         }
-        SUI::EndRegion();
+        LUILibrary::EndRegion();
     });
     if (!Test.IsValid())
     {
@@ -130,7 +130,7 @@ TEST_CASE("Table rows: a table of 20000 rows makes only those in view, and scrol
     {
         Drawn.Clear();
         const int32 Rows = bAll ? 200 : Count;
-        if (!SUI::BeginTable("Rows", Columns, SUI::GetTableHeight(10), true))
+        if (!LUILibrary::BeginTable("Rows", Columns, LUILibrary::GetTableHeight(10), true))
         {
             return;
         }
@@ -138,22 +138,22 @@ TEST_CASE("Table rows: a table of 20000 rows makes only those in view, and scrol
         int32 Needed = Rows;
         if (!bAll)
         {
-            SUILongList::FindTableRows(Rows, Shown, First, Needed);
-            SUILongList::LeaveTableRows(First);
+            WUILongListWidget::FindTableRows(Rows, Shown, First, Needed);
+            WUILongListWidget::LeaveTableRows(First);
         }
         for (int32 Row = First; Row < First + Needed; ++Row)
         {
-            SUI::TableRow();
-            SUI::TableColumn();
-            (void)SUI::SelectableRow(FString::Format("Row.{}", Row), false);
+            LUILibrary::TableRow();
+            LUILibrary::TableColumn();
+            (void)LUILibrary::SelectableRow(FString::Format("Row.{}", Row), false);
             Drawn.Add(Row);
         }
         if (!bAll)
         {
-            SUILongList::LeaveTableRows(Rows - First - Needed);
+            WUILongListWidget::LeaveTableRows(Rows - First - Needed);
         }
         Range = ImGui::GetScrollMaxY() + ImGui::GetWindowHeight();
-        SUI::EndTable();
+        LUILibrary::EndTable();
     });
     if (!Test.IsValid())
     {
@@ -178,9 +178,9 @@ TEST_CASE("Table rows: a table of 20000 rows makes only those in view, and scrol
     bAll = true;
     Test.Draw(3);
     CHECK(Drawn.Num() == 200);
-    const float Header = SUI::GetTableHeight(1) - SUI::GetTableHeight(1, false);
+    const float Header = LUILibrary::GetTableHeight(1) - LUILibrary::GetTableHeight(1, false);
     const float Drawn200 = Range - Header;
-    CHECK(FMath::Abs(LongRange - Header - Drawn200 * 100.0f) < Drawn200);
+    CHECK(LMathLibrary::Abs(LongRange - Header - Drawn200 * 100.0f) < Drawn200);
 }
 
 TEST_CASE("Table rows: only the rows in view are drawn, at any place of the list")
@@ -239,26 +239,26 @@ TEST_CASE("Text beside a badge sits as high as the other text of its line, in a 
         InRow.Clear();
         InLine.Clear();
         const FUIColumn Columns[] = {FUIColumn::Stretched("Name"), FUIColumn::Stretched("State")};
-        if (SUI::BeginTable("Rows", Columns, SUI::GetTableHeight(2, false), false))
+        if (LUILibrary::BeginTable("Rows", Columns, LUILibrary::GetTableHeight(2, false), false))
         {
-            SUI::TableRow();
-            SUI::TableColumn();
-            (void)SUI::SelectableRow("Row", false);
-            SUI::Text("Name");
+            LUILibrary::TableRow();
+            LUILibrary::TableColumn();
+            (void)LUILibrary::SelectableRow("Row", false);
+            LUILibrary::Text("Name");
             InRow.Add(ImGui::GetItemRectMin().y);
-            SUI::TableColumn();
-            SUI::Badge("Read", EUITone::Muted);
-            SUI::SameLine();
-            SUI::Text("State");
+            LUILibrary::TableColumn();
+            LUILibrary::Badge("Read", EUITone::Muted);
+            LUILibrary::SameLine();
+            LUILibrary::Text("State");
             InRow.Add(ImGui::GetItemRectMin().y);
-            SUI::EndTable();
+            LUILibrary::EndTable();
         }
-        SUI::Text("Before");
+        LUILibrary::Text("Before");
         InLine.Add(ImGui::GetItemRectMin().y);
-        SUI::SameLine();
-        SUI::Badge("Read", EUITone::Muted);
-        SUI::SameLine();
-        SUI::Text("After");
+        LUILibrary::SameLine();
+        LUILibrary::Badge("Read", EUITone::Muted);
+        LUILibrary::SameLine();
+        LUILibrary::Text("After");
         InLine.Add(ImGui::GetItemRectMin().y);
     });
     if (!Test.IsValid())

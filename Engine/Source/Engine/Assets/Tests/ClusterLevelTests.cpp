@@ -1,7 +1,7 @@
-#include "Jobs/MJobSystem.h"
-#include "Meshes/Library/FMeshClusters.h"
-#include "Meshes/Library/FMeshDetail.h"
-#include "Meshes/Library/FMeshes.h"
+#include "Assets/Meshes/Libraries/LMeshClustersLibrary.h"
+#include "Assets/Meshes/Libraries/LMeshDetailLibrary.h"
+#include "Assets/Meshes/Libraries/LMeshesLibrary.h"
+#include "Core/Jobs/Objects/MJobSystem.h"
 
 #include <doctest/doctest.h>
 
@@ -17,12 +17,12 @@ public: // Functions
         {
             const int32 X = Index % (Around + 1);
             const int32 Y = Index / (Around + 1);
-            const float Turn = 2.0f * FMath::Pi * static_cast<float>(X % Around) / static_cast<float>(Around);
-            const float Roll = 2.0f * FMath::Pi * static_cast<float>(Y % Across) / static_cast<float>(Across);
-            const float Thick = 100.0f + 8.0f * FMath::Sin(Turn * 7.0f) * FMath::Cos(Roll * 3.0f);
-            const FVector Out(FMath::Cos(Turn), FMath::Sin(Turn), 0.0f);
+            const float Turn = 2.0f * LMathLibrary::Pi * static_cast<float>(X % Around) / static_cast<float>(Around);
+            const float Roll = 2.0f * LMathLibrary::Pi * static_cast<float>(Y % Across) / static_cast<float>(Across);
+            const float Thick = 100.0f + 8.0f * LMathLibrary::Sin(Turn * 7.0f) * LMathLibrary::Cos(Roll * 3.0f);
+            const FVector Out(LMathLibrary::Cos(Turn), LMathLibrary::Sin(Turn), 0.0f);
             FMeshVertex Vertex;
-            Vertex.Normal = Out * FMath::Cos(Roll) + FVector::Up() * FMath::Sin(Roll);
+            Vertex.Normal = Out * LMathLibrary::Cos(Roll) + FVector::Up() * LMathLibrary::Sin(Roll);
             Vertex.Position = Out * 300.0f + Vertex.Normal * Thick;
             Vertex.TextureCoordinate = FVector2(static_cast<float>(X) / static_cast<float>(Around),
                 static_cast<float>(Y) / static_cast<float>(Across));
@@ -48,7 +48,7 @@ public: // Functions
             Ring.Sections.Add(Section);
             Ring.Materials.Add(FMeshMaterial());
         }
-        FMeshes::Finish(Ring);
+        LMeshesLibrary::Finish(Ring);
         return Ring;
     }
 
@@ -58,7 +58,7 @@ public: // Functions
         TArray<uint32> Shown;
         for (int32 Index = 0; Index < Data.Clusters.Num(); ++Index)
         {
-            if (FMeshDetail::IsClusterShown(Data, Index, View))
+            if (LMeshDetailLibrary::IsClusterShown(Data, Index, View))
             {
                 const FMeshCluster& Cluster = Data.Clusters[Index];
                 Shown.Append(&Data.Indices[Cluster.FirstTriangle * 3], Cluster.TriangleCount * 3);
@@ -71,12 +71,12 @@ public: // Functions
     [[nodiscard]] static int32 CountOpenEdges(const FMeshData& Data, TArrayView<const uint32> Shown)
     {
         TMap<uint64, int32> Edges;
-        const TArray<uint32> Places = FMeshClusters::GetPlaces(Data);
+        const TArray<uint32> Places = LMeshClustersLibrary::GetPlaces(Data);
         for (int32 Corner = 0; Corner < Shown.Num(); ++Corner)
         {
             const uint32 From = Places[static_cast<int32>(Shown[Corner])];
             const uint32 To = Places[static_cast<int32>(Shown[Corner % 3 == 2 ? Corner - 2 : Corner + 1])];
-            const uint64 Key = (static_cast<uint64>(FMath::Min(From, To)) << 32) | FMath::Max(From, To);
+            const uint64 Key = (static_cast<uint64>(LMathLibrary::Min(From, To)) << 32) | LMathLibrary::Max(From, To);
             Edges.FindOrAdd(Key) += From < To ? 1 : -1;
         }
         int32 Open = 0;
@@ -108,15 +108,15 @@ public: // Functions
         for (int32 Corner = 0; Corner < Full.Num(); Corner += 17)
         {
             const FVector Point = Data.Vertices[static_cast<int32>(Full[Corner])].Position;
-            float Nearest = FMath::MaxFloat;
+            float Nearest = LMathLibrary::MaxFloat;
             for (int32 At = 0; At < Shown.Num(); At += 3)
             {
                 const FVector A = Data.Vertices[static_cast<int32>(Shown[At])].Position;
                 const FVector B = Data.Vertices[static_cast<int32>(Shown[At + 1])].Position;
                 const FVector C = Data.Vertices[static_cast<int32>(Shown[At + 2])].Position;
-                Nearest = FMath::Min(Nearest, (GetNearestPoint(Point, A, B, C) - Point).Length());
+                Nearest = LMathLibrary::Min(Nearest, (GetNearestPoint(Point, A, B, C) - Point).Length());
             }
-            Farthest = FMath::Max(Farthest, Nearest);
+            Farthest = LMathLibrary::Max(Farthest, Nearest);
         }
         return Farthest;
     }
@@ -138,7 +138,7 @@ public: // Functions
         for (int32 Side = 0; Side < 3; ++Side)
         {
             const FVector Along = Ends[Side + 1] - Ends[Side];
-            const float Share = FMath::Clamp(FVector::DotProduct(Point - Ends[Side], Along) / FMath::Max(Along.LengthSquared(), 1.0e-12f), 0.0f, 1.0f);
+            const float Share = LMathLibrary::Clamp(FVector::DotProduct(Point - Ends[Side], Along) / LMathLibrary::Max(Along.LengthSquared(), 1.0e-12f), 0.0f, 1.0f);
             const FVector Near = Ends[Side] + Along * Share;
             Best = (Near - Point).LengthSquared() < (Best - Point).LengthSquared() ? Near : Best;
         }
@@ -153,7 +153,7 @@ public: // Functions
         {
             Views.Add(FDetailView::Orthographic(1.0f, Error));
             const float Turn = Error * 12.9898f;
-            const FVector Side(FMath::Cos(Turn), FMath::Sin(Turn), 0.3f * FMath::Sin(Turn * 3.0f));
+            const FVector Side(LMathLibrary::Cos(Turn), LMathLibrary::Sin(Turn), 0.3f * LMathLibrary::Sin(Turn * 3.0f));
             Views.Add(FDetailView::Perspective(Side * 420.0f, Error * 0.002f, 1.0f));
             Views.Add(FDetailView::Perspective(Side * 1500.0f, Error * 0.002f, 1.0f));
         }
@@ -169,7 +169,7 @@ TEST_CASE("Any view shows every part of a surface once, without a gap between le
         const double Volume = FClusterLevelTest::GetVolume(Ring, Ring.Indices);
         const uint32 Corners = static_cast<uint32>(Ring.Indices.Num());
         REQUIRE(FClusterLevelTest::CountOpenEdges(Ring, Ring.Indices) == 0);
-        FMeshClusters::Cut(Ring);
+        LMeshClustersLibrary::Cut(Ring);
         uint32 Least = Corners;
         int32 Mixed = 0;
         for (const FDetailView& View : FClusterLevelTest::MakeViews())
@@ -186,7 +186,7 @@ TEST_CASE("Any view shows every part of a surface once, without a gap between le
             CAPTURE(Allowed);
             REQUIRE(Share < 1.1);
             REQUIRE((Share > 0.9 || Allowed > 20.0f));
-            Least = FMath::Min(Least, Count);
+            Least = LMathLibrary::Min(Least, Count);
             Mixed += Count < Corners && Count > Corners / 100 ? 1 : 0;
         }
         CHECK(Mixed > 20);
@@ -207,15 +207,15 @@ TEST_CASE("The error of clusters is about the distance that they stray from the 
             FVector Place = Vertex.Position * 0.021f;
             for (int32 Octave = 0; Octave < 5; ++Octave)
             {
-                Height += Size * FMath::Sin(Place.X * 1.1f + Place.Y * 0.7f + static_cast<float>(Octave))
-                    * FMath::Sin(Place.Y * 1.2f - Place.Z * 0.8f);
+                Height += Size * LMathLibrary::Sin(Place.X * 1.1f + Place.Y * 0.7f + static_cast<float>(Octave))
+                    * LMathLibrary::Sin(Place.Y * 1.2f - Place.Z * 0.8f);
                 Size *= 0.5f;
                 Place = Place * 2.03f;
             }
             Vertex.Position += Vertex.Normal * Height;
         }
         const TArray<uint32> Full = Ring.Indices;
-        FMeshClusters::Cut(Ring);
+        LMeshClustersLibrary::Cut(Ring);
         int32 Before = Full.Num();
         for (const float Error : {5.0f, 10.0f, 40.0f})
         {
@@ -243,12 +243,12 @@ TEST_CASE("A sheet that lies flat at rest keeps the corners that it needs to ben
         Vertex.Position = FVector(static_cast<float>(Place % (Cells + 1)), static_cast<float>(Place / (Cells + 1)), 0.0f) * 10.0f;
         Vertex.Normal = FVector::Up();
         Sheet.Vertices.Add(Vertex);
-        const float Way = FMath::Clamp((Vertex.Position.X - 380.0f) / 200.0f, 0.0f, 1.0f);
+        const float Way = LMathLibrary::Clamp((Vertex.Position.X - 380.0f) / 200.0f, 0.0f, 1.0f);
         const float Share = Way * Way * (3.0f - 2.0f * Way);
         FMeshWeights Weights;
         Weights.Bones[0] = Share > 0.5f ? 1 : 0;
         Weights.Bones[1] = Share > 0.5f ? 0 : 1;
-        Weights.Weights[0] = static_cast<uint16>(FMath::Max(Share, 1.0f - Share) * static_cast<float>(FMeshWeights::Whole));
+        Weights.Weights[0] = static_cast<uint16>(LMathLibrary::Max(Share, 1.0f - Share) * static_cast<float>(FMeshWeights::Whole));
         Weights.Weights[1] = static_cast<uint16>(FMeshWeights::Whole - Weights.Weights[0]);
         Sheet.Weights.Add(Weights);
     }
@@ -264,9 +264,9 @@ TEST_CASE("A sheet that lies flat at rest keeps the corners that it needs to ben
     Sheet.Materials.Add(FMeshMaterial());
     Sheet.Bones.SetNum(2);
     Sheet.Bones[1].InverseBind.M[3][0] = -Joint.X;
-    FMeshes::Finish(Sheet);
+    LMeshesLibrary::Finish(Sheet);
     const TArray<uint32> Full = Sheet.Indices;
-    FMeshClusters::Cut(Sheet);
+    LMeshClustersLibrary::Cut(Sheet);
     const TArray<uint32> Shown = FClusterLevelTest::GetShown(Sheet, FDetailView::Orthographic(1.0f, 4.0f));
     CHECK(Shown.Num() < Full.Num() / 8);
 
@@ -277,7 +277,7 @@ TEST_CASE("A sheet that lies flat at rest keeps the corners that it needs to ben
         const float Share = static_cast<float>(Weights.Weights[Weights.Bones[0] == 1 ? 0 : 1]) / static_cast<float>(FMeshWeights::Whole);
         FVector& Position = Sheet.Vertices[Corner].Position;
         const float Along = Position.X - Joint.X;
-        const FVector Turned(Joint.X + Along * FMath::Cos(1.0f), Position.Y, Along * FMath::Sin(1.0f));
+        const FVector Turned(Joint.X + Along * LMathLibrary::Cos(1.0f), Position.Y, Along * LMathLibrary::Sin(1.0f));
         Position = Position * (1.0f - Share) + Turned * Share;
     }
     CHECK(FClusterLevelTest::GetFarthest(Sheet, Full, Shown) < 6.0f);
@@ -310,15 +310,15 @@ TEST_CASE("No simpler copy of a flat floor has triangles so thin that a picture 
     Section.IndexCount = static_cast<uint32>(Floor.Indices.Num());
     Floor.Sections.Add(Section);
     Floor.Materials.Add(FMeshMaterial());
-    FMeshes::Finish(Floor);
-    FMeshClusters::Cut(Floor);
+    LMeshesLibrary::Finish(Floor);
+    LMeshClustersLibrary::Cut(Floor);
     int32 Thin = 0;
     for (int32 Corner = 0; Corner < Floor.Indices.Num(); Corner += 3)
     {
         const FVector& A = Floor.Vertices[static_cast<int32>(Floor.Indices[Corner])].Position;
         const FVector& B = Floor.Vertices[static_cast<int32>(Floor.Indices[Corner + 1])].Position;
         const FVector& C = Floor.Vertices[static_cast<int32>(Floor.Indices[Corner + 2])].Position;
-        const float Longest = FMath::Max((B - A).LengthSquared(), FMath::Max((C - B).LengthSquared(), (A - C).LengthSquared()));
+        const float Longest = LMathLibrary::Max((B - A).LengthSquared(), LMathLibrary::Max((C - B).LengthSquared(), (A - C).LengthSquared()));
         Thin += FVector::CrossProduct(B - A, C - A).Length() < Longest * 0.002f ? 1 : 0;
     }
     CHECK(Thin == 0);
@@ -338,7 +338,7 @@ TEST_CASE("A surface that only light shows as rough keeps its detail longer than
             const int32 Y = Place / (Cells + 1);
             FMeshVertex Vertex;
             Vertex.Position = FVector(static_cast<float>(X), static_cast<float>(Y), 0.0f) * 10.0f;
-            const FVector Tilt(FMath::Sin(static_cast<float>(Place) * 2.3f), FMath::Cos(static_cast<float>(Place) * 3.1f), 0.0f);
+            const FVector Tilt(LMathLibrary::Sin(static_cast<float>(Place) * 2.3f), LMathLibrary::Cos(static_cast<float>(Place) * 3.1f), 0.0f);
             Vertex.Normal = (FVector::Up() + Tilt * (0.3f * static_cast<float>(Rough))).GetSafeNormal();
             Floor.Vertices.Add(Vertex);
             if (X < Cells && Y < Cells)
@@ -352,8 +352,8 @@ TEST_CASE("A surface that only light shows as rough keeps its detail longer than
         Section.IndexCount = static_cast<uint32>(Floor.Indices.Num());
         Floor.Sections.Add(Section);
         Floor.Materials.Add(FMeshMaterial());
-        FMeshes::Finish(Floor);
-        FMeshClusters::Cut(Floor);
+        LMeshesLibrary::Finish(Floor);
+        LMeshClustersLibrary::Cut(Floor);
         REQUIRE(!Floor.ClusterGroups.IsEmpty());
 
         // The groups that stray least are the last
@@ -367,9 +367,9 @@ TEST_CASE("A trimmed mesh shows what the whole one shows to every view that allo
 {
     FMeshData Ring = FClusterLevelTest::MakeRing(192, 96, 2);
     Ring.GridOffset = FVector(3.0f, 4.0f, 5.0f);
-    FMeshClusters::Cut(Ring);
+    LMeshClustersLibrary::Cut(Ring);
     const FVector Grid = Ring.BoundsMin + Ring.GridOffset;
-    const TArray<float> Errors = FMeshClusters::GetLevelErrors(Ring);
+    const TArray<float> Errors = LMeshClustersLibrary::GetLevelErrors(Ring);
     REQUIRE(Errors.Num() > 4);
     CHECK(Errors[0] == 0.0f);
     FMeshData Last = Ring;
@@ -377,7 +377,7 @@ TEST_CASE("A trimmed mesh shows what the whole one shows to every view that allo
     {
         CHECK(Errors[Level] >= Errors[Level - 1]);
         FMeshData Trimmed = Ring;
-        FMeshClusters::Trim(Trimmed, Errors[Level]);
+        LMeshClustersLibrary::Trim(Trimmed, Errors[Level]);
         CHECK(Trimmed.Vertices.Num() < Last.Vertices.Num());
         CHECK(Trimmed.Indices.Num() < Last.Indices.Num());
         CHECK((Trimmed.BoundsMin + Trimmed.GridOffset).Equals(Grid, 0.01f));
@@ -389,10 +389,10 @@ TEST_CASE("A trimmed mesh shows what the whole one shows to every view that allo
             Finest.Append(&Trimmed.Indices[static_cast<int32>(Section.FirstIndex)], static_cast<int32>(Section.IndexCount));
         }
         CHECK(FClusterLevelTest::CountOpenEdges(Trimmed, Finest) == 0);
-        CHECK(FMeshes::GetFullTriangles(Trimmed).Num() == Finest.Num() / 3);
+        CHECK(LMeshesLibrary::GetFullTriangles(Trimmed).Num() == Finest.Num() / 3);
 
         // Taking it from one that is trimmed already gives the same
-        FMeshClusters::Trim(Last, Errors[Level]);
+        LMeshClustersLibrary::Trim(Last, Errors[Level]);
         CHECK(Last.Indices == Trimmed.Indices);
         CHECK(Last.Vertices.Num() == Trimmed.Vertices.Num());
         for (const FDetailView& View : FClusterLevelTest::MakeViews())
@@ -411,7 +411,7 @@ TEST_CASE("A trimmed mesh shows what the whole one shows to every view that allo
 TEST_CASE("The clusters a far view shows come first among those of their section")
 {
     FMeshData Ring = FClusterLevelTest::MakeRing(192, 96, 3);
-    FMeshClusters::Cut(Ring);
+    LMeshClustersLibrary::Cut(Ring);
     for (int32 Index = 1; Index < Ring.ClusterGroups.Num(); ++Index)
     {
         // Groups that stray about as much are sorted by place, so one may stray up to twice as much as one before it
@@ -433,22 +433,22 @@ TEST_CASE("A sphere made to hold another holds both")
         const float Turn = static_cast<float>(Try);
         const FVector Center(3.0f, -2.0f, 1.0f);
         const float Radius = 1.0f + static_cast<float>(Try % 7);
-        const FVector Other = Center + FVector(FMath::Cos(Turn), FMath::Sin(Turn), 0.5f) * static_cast<float>(Try % 5);
+        const FVector Other = Center + FVector(LMathLibrary::Cos(Turn), LMathLibrary::Sin(Turn), 0.5f) * static_cast<float>(Try % 5);
         const float OtherRadius = 1.0f + static_cast<float>(Try % 11);
         FVector Both = Center;
         float BothRadius = Radius;
-        FMeshDetail::Enclose(Both, BothRadius, Other, OtherRadius);
+        LMeshDetailLibrary::Enclose(Both, BothRadius, Other, OtherRadius);
         REQUIRE((Center - Both).Length() + Radius <= BothRadius * 1.0001f);
         REQUIRE((Other - Both).Length() + OtherRadius <= BothRadius * 1.0001f);
-        REQUIRE(BothRadius <= FMath::Max(FMath::Max(Radius, OtherRadius), ((Other - Center).Length() + Radius + OtherRadius) * 0.5f) * 1.001f);
+        REQUIRE(BothRadius <= LMathLibrary::Max(LMathLibrary::Max(Radius, OtherRadius), ((Other - Center).Length() + Radius + OtherRadius) * 0.5f) * 1.001f);
     }
 }
 
 TEST_CASE("A block of clusters is skipped only when none of them shows")
 {
     FMeshData Ring = FClusterLevelTest::MakeRing(384, 192, 2);
-    FMeshClusters::Cut(Ring);
-    const TArray<FMeshClusterBlock> Blocks = FMeshDetail::GetClusterBlocks(Ring);
+    LMeshClustersLibrary::Cut(Ring);
+    const TArray<FMeshClusterBlock> Blocks = LMeshDetailLibrary::GetClusterBlocks(Ring);
 
     // Every cluster is in one block, inside of its sphere
     int32 Next = 0;
@@ -456,9 +456,9 @@ TEST_CASE("A block of clusters is skipped only when none of them shows")
     float Radius = Blocks[0].DetailRadius;
     for (const FMeshClusterBlock& Block : Blocks)
     {
-        FMeshDetail::Enclose(Center, Radius, Block.DetailCenter, Block.DetailRadius);
+        LMeshDetailLibrary::Enclose(Center, Radius, Block.DetailCenter, Block.DetailRadius);
         CHECK(Block.FirstCluster == Next);
-        CHECK((Block.ClusterCount > 0 && Block.ClusterCount <= FMeshDetail::BlockSize));
+        CHECK((Block.ClusterCount > 0 && Block.ClusterCount <= LMeshDetailLibrary::BlockSize));
         Next += Block.ClusterCount;
         for (int32 Index = Block.FirstCluster; Index < Next; ++Index)
         {
@@ -471,22 +471,22 @@ TEST_CASE("A block of clusters is skipped only when none of them shows")
 
     // From close by to far away, what the test of blocks skips shows nothing, and it skips a good part. The errors
     // of the groups tell where the clusters that show end
-    const TArray<float> LaterErrors = FMeshDetail::GetLaterErrors(Ring);
+    const TArray<float> LaterErrors = LMeshDetailLibrary::GetLaterErrors(Ring);
     int32 Tested = 0;
     int32 Skipped = 0;
     for (int32 Step = 0; Step < 40; ++Step)
     {
-        const float Distance = 300.0f * FMath::Pow(1.2f, static_cast<float>(Step));
-        const FVector Way(FMath::Cos(static_cast<float>(Step)), FMath::Sin(static_cast<float>(Step)), 0.3f);
+        const float Distance = 300.0f * LMathLibrary::Pow(1.2f, static_cast<float>(Step));
+        const FVector Way(LMathLibrary::Cos(static_cast<float>(Step)), LMathLibrary::Sin(static_cast<float>(Step)), 0.3f);
         const FDetailView View = FDetailView::Perspective(Way * Distance, 0.0016f, 1.0f);
         for (const FMeshClusterBlock& Block : Blocks)
         {
-            const bool bMayShow = FMeshDetail::MayShowBlock(Block, View);
+            const bool bMayShow = LMeshDetailLibrary::MayShowBlock(Block, View);
             Tested += 1;
             Skipped += bMayShow ? 0 : 1;
             for (int32 Index = Block.FirstCluster; Index < Block.FirstCluster + Block.ClusterCount; ++Index)
             {
-                const bool bShown = FMeshDetail::IsClusterShown(Ring, Index, View);
+                const bool bShown = LMeshDetailLibrary::IsClusterShown(Ring, Index, View);
                 CHECK((!bShown || bMayShow));
             }
         }
@@ -495,7 +495,7 @@ TEST_CASE("A block of clusters is skipped only when none of them shows")
             const FMeshClusterGroup& Group = Ring.ClusterGroups[Index];
             if (LaterErrors[Index] <= View.GetAllowedError(Center, Radius))
             {
-                CHECK(!FMeshDetail::IsClusterShown(Ring, Group.FirstCluster, View));
+                CHECK(!LMeshDetailLibrary::IsClusterShown(Ring, Group.FirstCluster, View));
             }
         }
     }

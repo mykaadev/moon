@@ -1,9 +1,10 @@
-#include "Components/Data/Components.h"
-#include "Rendering/Library/FAntiAliasing.h"
-#include "Rendering/Library/FPostProcessScenes.h"
-#include "Rendering/Library/FRenderFrames.h"
-#include "Rendering/MPostProcesses.h"
-#include "World/MWorld.h"
+#include "Rendering/Libraries/LAntiAliasingLibrary.h"
+#include "Rendering/Libraries/LPostProcessScenesLibrary.h"
+#include "Rendering/Libraries/LRenderFramesLibrary.h"
+#include "Rendering/Registries/MPostProcessRegistry.h"
+#include "World/Components/CCameraComponent.h"
+#include "World/Components/CTransformComponent.h"
+#include "World/Objects/MWorld.h"
 
 #include <cstring>
 #include <doctest/doctest.h>
@@ -22,7 +23,7 @@ static FPostProcessDesc MakePass(FName Name, int32 Order, float Strength)
     Desc.Name = Name;
     Desc.Shader = "Test";
     Desc.Order = Order;
-    Desc.Gather = [Strength](MWorld&, MEntity Camera, FPostProcessParameters& Out)
+    Desc.Gather = [Strength](MWorld&, FEntity Camera, FPostProcessParameters& Out)
     {
         if (Strength == 0.0f || !Camera.IsValid())
         {
@@ -46,11 +47,11 @@ static FPostTestParameters ReadParameters(const FPostProcessRun& Run)
 }
 
 // A world with an active perspective camera
-static MEntity MakeCamera(MWorld& World)
+static FEntity MakeCamera(MWorld& World)
 {
-    const MEntity Camera = World.CreateEntity("Camera");
-    Camera.AddComponent<FTransformComponent>();
-    Camera.AddComponent<FCameraComponent>().Projection = ECameraProjection::Perspective;
+    const FEntity Camera = World.CreateEntity("Camera");
+    Camera.AddComponent<CTransformComponent>();
+    Camera.AddComponent<CCameraComponent>().Projection = ECameraProjection::Perspective;
     return Camera;
 }
 
@@ -67,9 +68,9 @@ static FVector GetPositionFromEye(const FPostProcessScene& Scene, FVector2 Place
 static void CheckFindsPoint(const FSceneView& View, const FVector& Point, FVector2 Pixels, float Allowed)
 {
     const FVector2 Size = FVector2(1280.0f, 720.0f);
-    const FVector Clip = FAntiAliasing::Shift(View.GetViewProjection(Size), Pixels, Size).TransformPoint(Point);
+    const FVector Clip = LAntiAliasingLibrary::Shift(View.GetViewProjection(Size), Pixels, Size).TransformPoint(Point);
     const FVector2 Place = FVector2(Clip.X * 0.5f + 0.5f, Clip.Y * 0.5f + 0.5f);
-    const FPostProcessScene Scene = FPostProcessScenes::Make(View, 7, Size, FVector2(Pixels.X / Size.X, Pixels.Y / Size.Y));
+    const FPostProcessScene Scene = LPostProcessScenesLibrary::Make(View, 7, Size, FVector2(Pixels.X / Size.X, Pixels.Y / Size.Y));
     CHECK(Scene.Depth == 7);
     CHECK(Scene.DepthSize == Size);
     CHECK(Scene.Eye == View.Eye);
@@ -106,16 +107,16 @@ TEST_CASE("Rendering - a post process does not read depth unless it asks")
 
 TEST_CASE("Rendering - post processes run by order, then as they registered, and Gather may skip one")
 {
-    MPostProcesses PostProcesses;
+    MPostProcessRegistry PostProcesses;
     PostProcesses.Register(MakePass("Late", 10, 1.0f));
     PostProcesses.Register(MakePass("Skipped", 0, 0.0f));
     PostProcesses.Register(MakePass("Early", -5, 2.0f));
     PostProcesses.Register(MakePass("AlsoLate", 10, 3.0f));
     TUniquePtr<MWorld> World = MWorld::Create();
-    const MEntity Camera = MakeCamera(*World);
+    const FEntity Camera = MakeCamera(*World);
 
     FSceneView View;
-    FRenderFrames::AddPostProcesses(*World, Camera, PostProcesses, View);
+    LRenderFramesLibrary::AddPostProcesses(*World, Camera, PostProcesses, View);
     REQUIRE(View.PostProcesses.Num() == 3);
     CHECK(View.PostProcesses[0].Pass == 2);
     CHECK(View.PostProcesses[1].Pass == 0);
@@ -133,14 +134,14 @@ TEST_CASE("Rendering - post processes run by order, then as they registered, and
 
 TEST_CASE("Rendering - a frame gathers post processes for its camera, and none without one")
 {
-    MPostProcesses PostProcesses;
+    MPostProcessRegistry PostProcesses;
     PostProcesses.Register(MakePass("Only", 0, 1.0f));
     TUniquePtr<MWorld> World = MWorld::Create();
-    CHECK(FRenderFrames::Build(*World, 1.0f, nullptr, nullptr, &PostProcesses).Scene.PostProcesses.IsEmpty());
+    CHECK(LRenderFramesLibrary::Build(*World, 1.0f, nullptr, nullptr, &PostProcesses).Scene.PostProcesses.IsEmpty());
 
     static_cast<void>(MakeCamera(*World));
-    const FRenderFrame Frame = FRenderFrames::Build(*World, 1.0f, nullptr, nullptr, &PostProcesses);
+    const FRenderFrame Frame = LRenderFramesLibrary::Build(*World, 1.0f, nullptr, nullptr, &PostProcesses);
     REQUIRE(Frame.Scene.PostProcesses.Num() == 1);
     CHECK(Frame.Scene.PostProcesses[0].Pass == 0);
-    CHECK(FRenderFrames::Build(*World, 1.0f, nullptr, nullptr).Scene.PostProcesses.IsEmpty());
+    CHECK(LRenderFramesLibrary::Build(*World, 1.0f, nullptr, nullptr).Scene.PostProcesses.IsEmpty());
 }

@@ -1,9 +1,9 @@
-#include "Misc/Library/FHash.h"
-#include "Templates/TFunction.h"
-#include "Templates/TOptional.h"
-#include "Templates/TSharedPtr.h"
-#include "Templates/TUniquePtr.h"
-#include "Templates/TypeHash.h"
+#include "Core/Misc/Libraries/LHashLibrary.h"
+#include "Core/Templates/Types/TFunction.h"
+#include "Core/Templates/Types/TOptional.h"
+#include "Core/Templates/Types/TSharedPtr.h"
+#include "Core/Templates/Types/TUniquePtr.h"
+#include "Core/Templates/Types/TypeHash.h"
 #include "TestHelpers.h"
 
 #include <cstring>
@@ -126,11 +126,11 @@ TEST_CASE("TFunction stores any matching callable")
     CHECK_FALSE(Counter.IsSet());
 }
 
-TEST_CASE("FHash::Bytes gives the well-known 64-bit hash's values, and another hash for changed bytes or seeds")
+TEST_CASE("LHashLibrary::Bytes gives the well-known 64-bit hash's values, and another hash for changed bytes or seeds")
 {
     const auto Hash = [](const char* Text, uint64 Seed = 0)
     {
-        return FHash::Bytes(Seed, TArrayView<const uint8>(reinterpret_cast<const uint8*>(Text), static_cast<int32>(std::strlen(Text))));
+        return LHashLibrary::Bytes(Seed, TArrayView<const uint8>(reinterpret_cast<const uint8*>(Text), static_cast<int32>(std::strlen(Text))));
     };
 
     // Published values, so other tools can check a hash

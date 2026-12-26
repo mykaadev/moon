@@ -20,7 +20,7 @@ To use it, add `"MeshPartition"` to the `Dependencies` of your module.
 `MMeshPartition` keeps the pieces of a surface. Give it a key and a place for each piece, and a function that makes the mesh of one piece:
 
 ```cpp
-#include "Partition/MMeshPartition.h"
+#include "MeshPartition/Partition/Objects/MMeshPartition.h"
 
 MMeshPartition Partition(&Jobs, Loader);
 
@@ -63,10 +63,10 @@ Without a job system, `Update` builds at once. `Finish` waits until all pieces a
 Tell the partition what looks at the surface. Each piece then leaves out of memory the clusters that are too fine for any view:
 
 ```cpp
-#include "Components/Library/FCameras.h"
+#include "World/Libraries/LCamerasLibrary.h"
 
 // At most 1 pixel of error, in the space of the surface
-Partition.SetViews({FCameras::GetDetailView(Camera, 1.0f).ToLocal(SurfaceTransform)});
+Partition.SetViews({LCamerasLibrary::GetDetailView(Camera, 1.0f).ToLocal(SurfaceTransform)});
 ```
 
 When the camera comes near, the piece is built again with more detail. When it goes away, the partition takes the clusters to keep from the mesh that it has. Without views, each piece keeps all of them.
@@ -75,15 +75,15 @@ When the camera comes near, the piece is built again with more detail. When it g
 
 All of the engine picks detail by the same rule: **a level is fine enough when its error is smaller than some pixels on the screen**. A large, rough shape keeps its detail for longer than a flat one at the same distance.
 
-`FDetailView` holds that rule for one view. It turns pixels into the centimeters that a surface may stray at a distance. `FMeshDetail` picks the level:
+`FDetailView` holds that rule for one view. It turns pixels into the centimeters that a surface may stray at a distance. `LMeshDetailLibrary` picks the level:
 
 ```cpp
-#include "Meshes/Library/FMeshClusters.h"
-#include "Meshes/Library/FMeshDetail.h"
+#include "Assets/Meshes/Libraries/LMeshClustersLibrary.h"
+#include "Assets/Meshes/Libraries/LMeshDetailLibrary.h"
 
-const float Allowed = FMeshDetail::GetAllowedError(Views, Center, Radius);
-const TArray<float> Errors = FMeshClusters::GetLevelErrors(Mesh);
-const int32 Level = FMeshDetail::PickLevel(Errors, Allowed);
+const float Allowed = LMeshDetailLibrary::GetAllowedError(Views, Center, Radius);
+const TArray<float> Errors = LMeshClustersLibrary::GetLevelErrors(Mesh);
+const int32 Level = LMeshDetailLibrary::PickLevel(Errors, Allowed);
 ```
 
 The renderer uses `FDetailView` for the camera, with the pixels of [`r.DetailError`](SettingsAndConsole.md). Shadows measure in the points of the shadow map in place of pixels. Clusters use the same rule. See [Clusters with levels](#clusters-with-levels).
@@ -92,14 +92,14 @@ These types are in the module `Assets`, so the renderer and tools can use them w
 
 ## Split a mesh
 
-`FMeshClusters` cuts a mesh that you have already:
+`LMeshClustersLibrary` cuts a mesh that you have already:
 
 ```cpp
-#include "Meshes/Library/FMeshClusters.h"
+#include "Assets/Meshes/Libraries/LMeshClustersLibrary.h"
 
-const FMeshClusterSet Clusters = FMeshClusters::Split(Mesh);          // Up to 128 triangles in each
-const FMeshClusterSet Pieces = FMeshClusters::SplitPieces(Mesh, 4000); // Up to 4000 triangles in each
-const FMeshData First = FMeshClusters::MakeMesh(Mesh, Pieces, 0);      // The first piece
+const FMeshClusterSet Clusters = LMeshClustersLibrary::Split(Mesh);          // Up to 128 triangles in each
+const FMeshClusterSet Pieces = LMeshClustersLibrary::SplitPieces(Mesh, 4000); // Up to 4000 triangles in each
+const FMeshData First = LMeshClustersLibrary::MakeMesh(Mesh, Pieces, 0);      // The first piece
 ```
 
 - `Split` cuts each section of the mesh apart. A cluster has one material and one part.
@@ -128,7 +128,7 @@ After you move points of the mesh, call `Update` with the box around the change.
 `Cut` prepares a mesh to be drawn in clusters. It also makes simpler clusters for the parts that are far away:
 
 ```cpp
-FMeshClusters::Cut(Mesh, &Jobs);
+LMeshClustersLibrary::Cut(Mesh, &Jobs);
 ```
 
 You only need this to choose when the work happens. A mesh that is not cut when it is drawn for the first time is cut then, on the main thread, which can take longer than a frame for a large mesh.
@@ -142,15 +142,15 @@ It works from the full mesh up:
 
 A border that is locked in one round is inside of a group in the next, so no part stays detailed forever.
 
-Each group has one sphere and one error. All its clusters ask the same question about them, so either the whole group shows or its simpler copy does. This is why no gap opens between two levels. `FMeshDetail::IsClusterShown` is that question on the CPU:
+Each group has one sphere and one error. All its clusters ask the same question about them, so either the whole group shows or its simpler copy does. This is why no gap opens between two levels. `LMeshDetailLibrary::IsClusterShown` is that question on the CPU:
 
 ```cpp
-if (FMeshDetail::IsClusterShown(Mesh, Index, View))
+if (LMeshDetailLibrary::IsClusterShown(Mesh, Index, View))
 ```
 
 `Cut` keeps the full triangles of each section in one row. The simpler triangles come after all sections.
 
-The simplest groups come first in each section, so a far view reads only the first clusters. After those, groups that lie together in space also lie together in the list. `FMeshDetail::GetClusterBlocks` gives the blocks of 64 clusters that follow each other, and `FMeshDetail::MayShowBlock` tells if a view can show any cluster of one.
+The simplest groups come first in each section, so a far view reads only the first clusters. After those, groups that lie together in space also lie together in the list. `LMeshDetailLibrary::GetClusterBlocks` gives the blocks of 64 clusters that follow each other, and `LMeshDetailLibrary::MayShowBlock` tells if a view can show any cluster of one.
 
 Where two materials meet, the border stays as it is. An open edge, such as the side of a flat ground, gets simpler too. Set `bKeepBorder` when another mesh must fit there.
 
@@ -173,7 +173,7 @@ Where two materials meet, the border stays as it is. An open edge, such as the s
 | `IsBuilding()` | True while a piece waits for its last mesh |
 | `GetBuildCount()` | How many meshes it built so far. Meshes that only got other materials do not count |
 
-### FMeshClusters
+### LMeshClustersLibrary
 
 | Function | Result |
 | --- | --- |
@@ -191,7 +191,7 @@ Where two materials meet, the border stays as it is. An open edge, such as the s
 
 - A piece never has fewer triangles than its border needs. A far surface of many small pieces draws more than one of a few large pieces.
 - A piece that changes is built in full first, because its errors are not known before. Then it is built again with less detail if it is far away.
-- `Update` of `FMeshClusters` does not follow a mesh that gets or loses triangles.
+- `Update` of `LMeshClustersLibrary` does not follow a mesh that gets or loses triangles.
 - The meshes are in memory. The partition does not read them from disk piece by piece.
 
 ## Source
@@ -199,10 +199,10 @@ Where two materials meet, the border stays as it is. An open edge, such as the s
 | Type | Module | Responsibility |
 | --- | --- | --- |
 | `FMeshCluster`, `FMeshClusterGroup` | `Assets` | One cluster of a mesh, and clusters that get simpler together |
-| `FDetailView`, `FMeshDetail` | `Assets` | The rule that picks detail |
-| `FCameras` | `World` | The rule for a camera of the world |
-| `FMeshClusters` | `Assets` | Splits, cuts and trims a mesh |
-| `FClusterLevels` | `Assets` | Makes the simpler clusters |
+| `FDetailView`, `LMeshDetailLibrary` | `Assets` | The rule that picks detail |
+| `LCamerasLibrary` | `World` | The rule for a camera of the world |
+| `LMeshClustersLibrary` | `Assets` | Splits, cuts and trims a mesh |
+| `LClusterLevelsLibrary` | `Assets` | Makes the simpler clusters |
 | `MMeshPartition` | `MeshPartition` | Builds and keeps the pieces of a surface |
 
-The module is in `Engine/Source/Engine/MeshPartition`. It uses only `Core` and `Assets`.
+The module is in `Engine/Source/Features/MeshPartition`. It uses only `Core` and `Assets`.

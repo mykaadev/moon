@@ -1,7 +1,7 @@
-#include "Assets/MAssetRegistry.h"
+#include "Assets/Materials/Libraries/LMaterialsLibrary.h"
+#include "Assets/Meshes/Types/MeshesTypes.h"
+#include "Assets/Registries/MAssetRegistry.h"
 #include "AssetsTestHelpers.h"
-#include "Materials/Library/FMaterials.h"
-#include "Meshes/MeshesTypes.h"
 
 /** Writes the material asset Name into Directory */
 static FAssetId WriteMaterial(const MTemporaryDirectory& Directory, FStringView Name, FStringView Values, FAssetId Id = FAssetId::New())
@@ -26,7 +26,7 @@ TEST_CASE("A material takes from the one it is based on what it does not change"
     const FAssetId Rough = WriteMaterial(Directory, "Rough", FString::Format("BasedOn = \"{}\"\nRoughness = 0.8\n", Red));
     const TUniquePtr<MAssetRegistry> Registry = MakeRegistry(Directory);
 
-    const TResult<FMaterial> Loaded = FMaterials::Load(*Registry, Rough);
+    const TResult<FMaterial> Loaded = LMaterialsLibrary::Load(*Registry, Rough);
     REQUIRE(Loaded.IsOk());
     CHECK(Loaded->BasedOn == Red);
     CHECK(Loaded->Color == FColor(255, 0, 0, 255));
@@ -35,7 +35,7 @@ TEST_CASE("A material takes from the one it is based on what it does not change"
     // 0.8 is the value of a new material, yet the file holds it, so it wins over the 0.25 below
     CHECK(Loaded->Roughness == 0.8f);
 
-    const TResult<FMaterial> First = FMaterials::Load(*Registry, Main);
+    const TResult<FMaterial> First = LMaterialsLibrary::Load(*Registry, Main);
     REQUIRE(First.IsOk());
     CHECK_FALSE(First->BasedOn.IsValid());
     CHECK(First->Roughness == 0.25f);
@@ -44,13 +44,13 @@ TEST_CASE("A material takes from the one it is based on what it does not change"
 TEST_CASE("What a material says about the wind reaches the surfaces that show it")
 {
     FMaterial Material;
-    REQUIRE(FMaterials::Read(Material, "[Material]\nWind.Bend = 40.0\nWind.HeldAt = \"Top\"\nWind.Flutter = 1.5\n", "Leaf").IsOk());
-    const FWindSway Wind = FMaterials::MakeMeshMaterial(Material).Wind;
+    REQUIRE(LMaterialsLibrary::Read(Material, "[Material]\nWind.Bend = 40.0\nWind.HeldAt = \"Top\"\nWind.Flutter = 1.5\n", "Leaf").IsOk());
+    const FWindSway Wind = LMaterialsLibrary::MakeMeshMaterial(Material).Wind;
     CHECK(Wind == Material.Wind);
     CHECK(Wind.Bend == 40.0f);
     CHECK(Wind.HeldAt == EWindHold::Top);
     CHECK(Wind.Flutter == 1.5f);
-    CHECK_FALSE(FMaterials::MakeMeshMaterial(FMaterial()).Wind.Sways());
+    CHECK_FALSE(LMaterialsLibrary::MakeMeshMaterial(FMaterial()).Wind.Sways());
 }
 
 TEST_CASE("Materials based on each other in a circle are an error that names them")
@@ -63,11 +63,11 @@ TEST_CASE("Materials based on each other in a circle are an error that names the
     WriteMaterial(Directory, "Self", FString::Format("BasedOn = \"{}\"\n", Self), Self);
     const TUniquePtr<MAssetRegistry> Registry = MakeRegistry(Directory);
 
-    const TResult<FMaterial> Circle = FMaterials::Load(*Registry, A);
+    const TResult<FMaterial> Circle = LMaterialsLibrary::Load(*Registry, A);
     REQUIRE(Circle.IsError());
     CHECK(Circle.GetError().Message.Contains("based on itself"));
     CHECK(Circle.GetError().Message.Contains("A, B"));
-    CHECK(FMaterials::Load(*Registry, Self).IsError());
+    CHECK(LMaterialsLibrary::Load(*Registry, Self).IsError());
 }
 
 TEST_CASE("A material cannot be based on itself or on one that is based on it, which is known before its file changes")
@@ -78,13 +78,13 @@ TEST_CASE("A material cannot be based on itself or on one that is based on it, w
     const FAssetId C = WriteMaterial(Directory, "C", FString::Format("BasedOn = \"{}\"\n", B));
     const TUniquePtr<MAssetRegistry> Registry = MakeRegistry(Directory);
 
-    CHECK(FMaterials::CheckBase(*Registry, A, A).IsError());
-    const TResult<void> Circle = FMaterials::CheckBase(*Registry, A, C);
+    CHECK(LMaterialsLibrary::CheckBase(*Registry, A, A).IsError());
+    const TResult<void> Circle = LMaterialsLibrary::CheckBase(*Registry, A, C);
     REQUIRE(Circle.IsError());
     CHECK(Circle.GetError().Message.Contains("'A' would be based on itself"));
-    CHECK(FMaterials::CheckBase(*Registry, C, A).IsOk());
-    CHECK(FMaterials::CheckBase(*Registry, A, FAssetId()).IsOk());
-    CHECK(FMaterials::CheckBase(*Registry, A, FAssetId::New()).IsError());
+    CHECK(LMaterialsLibrary::CheckBase(*Registry, C, A).IsOk());
+    CHECK(LMaterialsLibrary::CheckBase(*Registry, A, FAssetId()).IsOk());
+    CHECK(LMaterialsLibrary::CheckBase(*Registry, A, FAssetId::New()).IsError());
 }
 
 TEST_CASE("A material without its file, or based on a missing one, is an error")
@@ -94,12 +94,12 @@ TEST_CASE("A material without its file, or based on a missing one, is an error")
     const FAssetId Broken = WriteMaterial(Directory, "Broken", "Roughness = \"very\"\n");
     const TUniquePtr<MAssetRegistry> Registry = MakeRegistry(Directory);
 
-    CHECK(FMaterials::Load(*Registry, FAssetId::New()).IsError());
-    CHECK(FMaterials::Load(*Registry, FAssetId()).IsError());
-    const TResult<FMaterial> NoParent = FMaterials::Load(*Registry, Orphan);
+    CHECK(LMaterialsLibrary::Load(*Registry, FAssetId::New()).IsError());
+    CHECK(LMaterialsLibrary::Load(*Registry, FAssetId()).IsError());
+    const TResult<FMaterial> NoParent = LMaterialsLibrary::Load(*Registry, Orphan);
     REQUIRE(NoParent.IsError());
     CHECK(NoParent.GetError().Message.Contains("Orphan"));
-    const TResult<FMaterial> BadValue = FMaterials::Load(*Registry, Broken);
+    const TResult<FMaterial> BadValue = LMaterialsLibrary::Load(*Registry, Broken);
     REQUIRE(BadValue.IsError());
     CHECK(BadValue.GetError().Message.Contains("Broken"));
 }
@@ -113,13 +113,13 @@ TEST_CASE("A material's file holds only what differs from the one it is based on
     Material.BasedOn = FAssetId::New();
     Material.Roughness = 0.8f;
 
-    const FString Text = FMaterials::Write(Material, Base);
+    const FString Text = LMaterialsLibrary::Write(Material, Base);
     CHECK(Text == FString::Format("[Material]\nBasedOn = \"{}\"\nRoughness = 0.8\n", Material.BasedOn));
     FMaterial Read = Base;
-    REQUIRE(FMaterials::Read(Read, Text, "Copy").IsOk());
+    REQUIRE(LMaterialsLibrary::Read(Read, Text, "Copy").IsOk());
     CHECK(Read == Material);
 
-    CHECK(FMaterials::Write(FMaterial(), FMaterial()) == "[Material]\n");
+    CHECK(LMaterialsLibrary::Write(FMaterial(), FMaterial()) == "[Material]\n");
 }
 
 TEST_CASE("Saving a material keeps its own values when it is based on another one")
@@ -130,10 +130,10 @@ TEST_CASE("Saving a material keeps its own values when it is based on another on
     const FAssetId Red = WriteMaterial(Directory, "Red", FString::Format("BasedOn = \"{}\"\nColor = \"#FF0000FF\"\n", Smooth));
     const TUniquePtr<MAssetRegistry> Registry = MakeRegistry(Directory);
 
-    FMaterial Material = FMaterials::Load(*Registry, Red).GetValue();
-    const FMaterial Base = FMaterials::Load(*Registry, Smooth).GetValue();
+    FMaterial Material = LMaterialsLibrary::Load(*Registry, Red).GetValue();
+    const FMaterial Base = LMaterialsLibrary::Load(*Registry, Smooth).GetValue();
     Material.BasedOn = Metal;
-    const TResult<FMaterial> Saved = FMaterials::Save(*Registry, Red, Material, Base);
+    const TResult<FMaterial> Saved = LMaterialsLibrary::Save(*Registry, Red, Material, Base);
     REQUIRE(Saved.IsOk());
     CHECK(Saved->Color == FColor(255, 0, 0, 255));
     CHECK(Saved->Metallic == 1.0f);
@@ -144,7 +144,7 @@ TEST_CASE("Saving a material keeps its own values when it is based on another on
     // A circle is refused, and the file stays as it was
     FMaterial Circle = Saved.GetValue();
     Circle.BasedOn = Red;
-    CHECK(FMaterials::Save(*Registry, Red, Circle, FMaterials::Load(*Registry, Metal).GetValue()).IsError());
+    CHECK(LMaterialsLibrary::Save(*Registry, Red, Circle, LMaterialsLibrary::Load(*Registry, Metal).GetValue()).IsError());
     CHECK(Registry->LoadText(Red, FAssetsAssetTypes::Material).GetValue() == Text);
 }
 
@@ -157,7 +157,7 @@ TEST_CASE("A material becomes a mesh's material in linear light")
     Material.Emissive = FColor(0, 255, 0, 255);
     Material.EmissiveStrength = 200.0f;
 
-    const FMeshMaterial Surface = FMaterials::MakeMeshMaterial(Material);
+    const FMeshMaterial Surface = LMaterialsLibrary::MakeMeshMaterial(Material);
     CHECK(Surface.BaseColor.R == 1.0f);
     CHECK(Surface.BaseColor.G == 0.0f);
     CHECK(Surface.BaseColor.A == 1.0f);
@@ -175,11 +175,11 @@ TEST_CASE("Glass hides by its opacity, and water takes its look along")
     FMaterial Material;
     Material.Kind = EMaterialKind::Glass;
     Material.Opacity = 0.25f;
-    CHECK(FMaterials::MakeMeshMaterial(Material).Kind == EMaterialKind::Glass);
-    CHECK(FMaterials::MakeMeshMaterial(Material).BaseColor.A == 0.25f);
+    CHECK(LMaterialsLibrary::MakeMeshMaterial(Material).Kind == EMaterialKind::Glass);
+    CHECK(LMaterialsLibrary::MakeMeshMaterial(Material).BaseColor.A == 0.25f);
     Material.Kind = EMaterialKind::Water;
     Material.Water.WaveHeight = 9.0f;
-    const FMeshMaterial Surface = FMaterials::MakeMeshMaterial(Material);
+    const FMeshMaterial Surface = LMaterialsLibrary::MakeMeshMaterial(Material);
     CHECK(Surface.Kind == EMaterialKind::Water);
     CHECK(Surface.Water == Material.Water);
     CHECK(Surface.BaseColor.A == 1.0f);
@@ -194,7 +194,7 @@ TEST_CASE("The images of a material file reach the mesh material")
     Material.OrmMap = FAssetId::New();
     Material.Tiling = 3.0f;
 
-    const FMeshMaterial Surface = FMaterials::MakeMeshMaterial(Material);
+    const FMeshMaterial Surface = LMaterialsLibrary::MakeMeshMaterial(Material);
     CHECK(Surface.ColorMap == Material.ColorMap);
     CHECK(Surface.NormalMap == Material.NormalMap);
     CHECK(Surface.NormalScale == 0.5f);

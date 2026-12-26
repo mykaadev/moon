@@ -25,13 +25,13 @@ Put the struct in a header. The engine saves each variable with `MPROPERTY`. [Pr
 ### 2. Load it when the game starts
 
 ```cpp
-#include "SaveGame/MSaveGames.h"
+#include "Application/SaveGame/Objects/MSaveGames.h"
 
 FProgress Progress;
 const TResult<bool> Loaded = Application.GetSaveGames().Load("Progress", Progress);
 if (Loaded.IsError())
 {
-    FLog::Warning(LogGame, "The progress cannot load: {}", Loaded.GetError().Message);
+    LLogLibrary::Warning(LogGame, "The progress cannot load: {}", Loaded.GetError().Message);
 }
 ```
 
@@ -70,10 +70,10 @@ const bool bUsed = Application.GetSaveGames().Exists(Slot);
 A behavior finds the saves with `GetWorld().FindSubsystem<MSaveGames>()`. To load them one time and share the values between behaviors, put the save in a subsystem that lives as long as the program. The subsystem loads when it starts, and each behavior can find it:
 
 ```cpp
-#include "World/MSession.h"
-#include "World/MSubsystem.h"
+#include "World/Objects/MSession.h"
+#include "World/Subsystems/SSubsystem.h"
 
-class MRecords final : public MSubsystem
+class SRecordsSubsystem final : public SSubsystem
 {
 public: // Functions
     void Initialize(MSession& Session) override
@@ -101,13 +101,13 @@ Add it in `OnStart` of your game:
 
 ```cpp
 MSession& Session = Application.GetSession();
-if (Session.FindSubsystem<MRecords>() == nullptr)
+if (Session.FindSubsystem<SRecordsSubsystem>() == nullptr)
 {
-    Session.AddSubsystem<MRecords>(ETickGroup::PostPhysics);
+    Session.AddSubsystem<SRecordsSubsystem>(ETickGroup::PostPhysics);
 }
 ```
 
-The test is necessary because the editor calls `OnStart` each time that you play. A behavior then calls `GetWorld().FindSubsystem<MRecords>()->AddScore(Score)`. [World](World.md) explains subsystems.
+The test is necessary because the editor calls `OnStart` each time that you play. A behavior then calls `GetWorld().FindSubsystem<SRecordsSubsystem>()->AddScore(Score)`. [World](World.md) explains subsystems.
 
 ### Save the state of the level
 

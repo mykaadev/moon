@@ -1,18 +1,18 @@
-#include "Commands/FSandboxCommands.h"
-#include "Commands/MCommands.h"
-#include "Components/MComponentRegistry.h"
-#include "Data/FSandboxItem.h"
-#include "Data/SandboxSkillTree.h"
-#include "Data/SandboxTalk.h"
-#include "Flows/Library/FFlows.h"
-#include "GameUI/MWidgetTypes.h"
-#include "Graphs/Library/FGraphKinds.h"
-#include "Modules/MModule.h"
-#include "Modules/MRegistries.h"
-#include "PostProcesses/DepthCheckTypes.h"
-#include "PostProcesses/Library/FDepthCheck.h"
-#include "Rendering/MPostProcesses.h"
-#include "Widgets/MSandboxDial.h"
+#include "Core/Commands/Registries/MCommandRegistry.h"
+#include "Core/Modules/Objects/MModule.h"
+#include "Core/Modules/Objects/MRegistries.h"
+#include "Flows/Libraries/LFlowsLibrary.h"
+#include "GameUI/Registries/MWidgetTypeRegistry.h"
+#include "Rendering/Registries/MPostProcessRegistry.h"
+#include "Sandbox/Commands/Libraries/LSandboxCommandsLibrary.h"
+#include "Sandbox/PostProcesses/Libraries/LDepthCheckLibrary.h"
+#include "Sandbox/PostProcesses/Types/DepthCheckTypes.h"
+#include "Sandbox/Types/FSandboxItem.h"
+#include "Sandbox/Types/SandboxSkillTree.h"
+#include "Sandbox/Types/SandboxTalk.h"
+#include "Sandbox/Widgets/WSandboxDialWidget.h"
+#include "World/Graphs/Libraries/LGraphKindsLibrary.h"
+#include "World/Registries/MComponentRegistry.h"
 
 // The Sandbox game's module: registers its data, widget, commands and post processes; its behaviors register themselves
 class MSandboxModule final : public MModule
@@ -22,18 +22,18 @@ public: // Functions
     {
         MComponentRegistry& Types = Registries.GetRegistry<MComponentRegistry>();
         Types.RegisterStruct<FSandboxItem>();
-        Types.Register<FDepthCheckComponent>();
+        Types.Register<CDepthCheckComponent>();
         FAssetTypeDesc SkillTree;
         SkillTree.Icon = EUIIcon::Layers;
         SkillTree.Hue = EUIHue::Violet;
-        FGraphKinds::Register<FSandboxSkillTree>(Registries, MoveTemp(SkillTree));
+        LGraphKindsLibrary::Register<FSandboxSkillTree>(Registries, MoveTemp(SkillTree));
         FAssetTypeDesc Talk;
         Talk.Icon = EUIIcon::BookOpen;
         Talk.Hue = EUIHue::Pink;
-        FFlows::Register<FSandboxTalk>(Registries, MoveTemp(Talk));
-        Registries.GetRegistry<MWidgetTypes>().Register<MSandboxDial>();
-        FSandboxCommands::Register(Registries.GetRegistry<MCommands>());
-        FDepthCheck::Register(Registries.GetRegistry<MPostProcesses>());
+        LFlowsLibrary::Register<FSandboxTalk>(Registries, MoveTemp(Talk));
+        Registries.GetRegistry<MWidgetTypeRegistry>().Register<WSandboxDialWidget>();
+        LSandboxCommandsLibrary::Register(Registries.GetRegistry<MCommandRegistry>());
+        LDepthCheckLibrary::Register(Registries.GetRegistry<MPostProcessRegistry>());
     }
 };
 

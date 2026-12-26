@@ -1,0 +1,22 @@
+#pragma once
+
+#include "Core/CoreMinimal.h"
+#include "World/Debug/Types/DebugTypes.h"
+
+// The 2D physics' debug drawing: its categories and the collider shapes
+class LPhysics2DDebugLibrary final
+{
+public: // Functions
+    LPhysics2DDebugLibrary() = delete;
+
+    /** Adds the shape of each collider whose category is on in Debug, blended Alpha into the step */
+    static void AddColliderShapes(
+        const class SDebugDrawSubsystem& Debug, class MWorld& World, float Alpha, TArray<FDebugShape>& Out);
+
+    /** Draws a short-lived dot where Contact's bodies touched, with a line from A to B */
+    static void DrawContact(class SDebugDrawSubsystem& Debug, const struct FScenePlane& Plane, const struct FContact2D& Contact);
+
+    /** Draws in Debug the way a body at Location goes on Plane in a quarter of a second at Velocity */
+    static void DrawVelocity(
+        class SDebugDrawSubsystem& Debug, const struct FScenePlane& Plane, const FVector& Location, FVector2 Velocity);
+};

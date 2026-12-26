@@ -1,8 +1,8 @@
 #pragma once
 
-#include "World/FEntityRef.h"
-#include "World/MBehavior.h"
-#include "World/TBehaviorRef.h"
+#include "World/Behaviors/BBehavior.h"
+#include "World/Types/FEntityRef.h"
+#include "World/Types/TBehaviorRef.h"
 
 // A component that points at another entity
 struct FSceneTestTarget final
@@ -15,7 +15,7 @@ struct FSceneTestTarget final
 };
 
 // A behavior that turns at a speed, around another entity
-class MSceneTestSpinner final : public MBehavior
+class BSceneTestSpinnerBehavior final : public BBehavior
 {
 public: // Functions
     void OnFixedUpdate(float FixedDeltaTime) override { Angle += Speed * FixedDeltaTime; }
@@ -38,7 +38,7 @@ public: // Variables
 };
 
 // A behavior that blinks, and counts its starts
-class MSceneTestBlinker final : public MBehavior
+class BSceneTestBlinkerBehavior final : public BBehavior
 {
 public: // Functions
     void OnStart() override { ++Starts; }
@@ -53,10 +53,10 @@ public: // Variables
 };
 
 // A behavior that points at another entity's spinner
-class MSceneTestTurret final : public MBehavior
+class BSceneTestTurretBehavior final : public BBehavior
 {
 public: // Variables
     /** The spinner it follows */
     MPROPERTY(EditAnywhere)
-    TBehaviorRef<MSceneTestSpinner> Follows;
+    TBehaviorRef<BSceneTestSpinnerBehavior> Follows;
 };

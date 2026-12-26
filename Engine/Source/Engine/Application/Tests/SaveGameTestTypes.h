@@ -1,6 +1,6 @@
 #pragma once
 
-#include "CoreMinimal.h"
+#include "Core/CoreMinimal.h"
 
 // A struct in a save, for tests only
 struct MSTRUCT() FTestSavedItem final

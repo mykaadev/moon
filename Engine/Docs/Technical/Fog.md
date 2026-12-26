@@ -25,11 +25,12 @@ Haze is the air itself, from the ground up to space. It is thin: with a clean sk
 In C++:
 
 ```cpp
-#include "Atmosphere/Components/AtmosphereComponents.h"
+#include "Atmosphere/Components/CFogComponent.h"
+#include "World/Components/CTransformComponent.h"
 
-MEntity Fog = GetWorld().CreateEntity("Fog");
-Fog.AddComponent<FTransformComponent>().Local.Location = FVector(0.0f, 0.0f, 100.0f);
-FFogComponent Mist;
+FEntity Fog = GetWorld().CreateEntity("Fog");
+Fog.AddComponent<CTransformComponent>().Local.Location = FVector(0.0f, 0.0f, 100.0f);
+CFogComponent Mist;
 Mist.Visibility = 20000.0f;
 Mist.Height = 500.0f;
 Fog.AddComponent(Mist);
@@ -127,9 +128,9 @@ The cost is in the zones `GPU.Fog` and `GPU.LightShafts`. `GPU.Fog` contains the
 
 | Type | Responsibility |
 |---|---|
-| `FFogComponent` | The properties |
-| `MAtmosphere` | Finds the fog of a scene and gives it to the renderer |
-| `FVulkanFog` | Draws haze, fog and beams |
+| `CFogComponent` | The properties |
+| `SAtmosphereSubsystem` | Finds the fog of a scene and gives it to the renderer |
+| `LVulkanFogLibrary` | Draws haze, fog and beams |
 | `Fog.slang` | The formulas |
 
-The component is in `Engine/Source/Engine/Atmosphere`. The renderer is in `Engine/Source/Engine/Rendering`.
+The component is in `Engine/Source/Features/Atmosphere`. The renderer is in `Engine/Source/Engine/Rendering`.

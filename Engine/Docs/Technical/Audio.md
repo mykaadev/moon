@@ -1,6 +1,6 @@
 # Audio
 
-The engine plays sound effects and music from `.wav` and `.ogg` files. A behavior plays sounds through `MSoundPlayer`, which belongs to the world. For music and menus, use `MAudio`, a subsystem of the session: `Application.GetSubsystem<MAudio>()`. It runs after each frame's world, also when no world runs.
+The engine plays sound effects and music from `.wav` and `.ogg` files. A behavior plays sounds through `SSoundPlayerSubsystem`, which belongs to the world. For music and menus, use `SAudioSubsystem`, a subsystem of the session: `Application.GetSubsystem<SAudioSubsystem>()`. It runs after each frame's world, also when no world runs.
 
 ## Play a sound
 
@@ -13,7 +13,7 @@ Put the file in the `Content` folder of your project, for example `Content/Sound
 A sound cue is a sound with its volume. Add one to your behavior:
 
 ```cpp
-#include "Audio/FSoundCue.h"
+#include "Audio/Types/FSoundCue.h"
 
 MPROPERTY(EditAnywhere, Category("Sounds"))
 FSoundCue HitSound;
@@ -24,9 +24,9 @@ Then select the sound in **Details**, and set its volume.
 ### 3. Play it
 
 ```cpp
-#include "Audio/MSoundPlayer.h"
+#include "Audio/Subsystems/SSoundPlayerSubsystem.h"
 
-if (MSoundPlayer* const Sounds = GetWorld().FindSubsystem<MSoundPlayer>())
+if (SSoundPlayerSubsystem* const Sounds = GetWorld().FindSubsystem<SSoundPlayerSubsystem>())
 {
     Sounds->Play(HitSound);
 }
@@ -48,10 +48,10 @@ FSoundHandle EngineLoop;
 Sounds->SetLooping(EngineLoop, EngineSound, bThrust);
 ```
 
-`EngineSound` is an `FSoundCue`, and `Sounds` is an `MSoundPlayer*` member that you find in `OnSetup`. The loop starts when the last argument becomes true and stops when it becomes false. Also stop it in `OnDisable`, or it continues when the entity goes away:
+`EngineSound` is an `FSoundCue`, and `Sounds` is an `SSoundPlayerSubsystem*` member that you find in `OnSetup`. The loop starts when the last argument becomes true and stops when it becomes false. Also stop it in `OnDisable`, or it continues when the entity goes away:
 
 ```cpp
-void MShip::OnDisable()
+void BShipBehavior::OnDisable()
 {
     if (Sounds != nullptr)
     {
@@ -65,7 +65,7 @@ void MShip::OnDisable()
 Give a position, and the sound becomes quieter with distance. It also moves to the left or right speaker. Both follow the sound and the camera while it plays.
 
 ```cpp
-#include "World/FScenePlane.h"
+#include "World/Types/FScenePlane.h"
 
 const FVector Location = GetEntity().ComputeWorldTransform().Location;
 Sounds->Play(HitSound, FScenePlane::Of(GetWorld()).ToPlane(Location));
@@ -76,13 +76,13 @@ The position is a point on the 2D plane of the scene, and `ToPlane` calculates i
 To change how far sounds carry:
 
 ```cpp
-#include "Audio/MAudio.h"
+#include "Audio/Subsystems/SAudioSubsystem.h"
 
 FAudioHearing Hearing;
 Hearing.Near = 800.0f;
 Hearing.Far = 4000.0f;
 Hearing.PanWidth = 1600.0f;
-Application.GetSubsystem<MAudio>().SetHearing(Hearing);
+Application.GetSubsystem<SAudioSubsystem>().SetHearing(Hearing);
 ```
 
 A sound has full volume up to `Near` and is silent after `Far`. At `PanWidth` to one side, it plays from only one speaker. These values are the defaults, in centimeters.
@@ -92,10 +92,10 @@ A sound has full volume up to `Near` and is silent after `Far`. At `PanWidth` to
 Load the sound in your game class and play it as a loop on the `Music` bus:
 
 ```cpp
-#include "Assets/MAssetRegistry.h"
+#include "Assets/Registries/MAssetRegistry.h"
 
-MAudio& Audio = Application.GetSubsystem<MAudio>();
-const TResult<TSharedPtr<MSound>> Music = Audio.LoadSound(Application.GetSubsystem<MAssetRegistry>(), MusicId);
+SAudioSubsystem& Audio = Application.GetSubsystem<SAudioSubsystem>();
+const TResult<TSharedPtr<ASoundAsset>> Music = Audio.LoadSound(Application.GetSubsystem<MAssetRegistry>(), MusicId);
 if (Music.IsOk())
 {
     FSoundParams Params;
@@ -130,13 +130,13 @@ This also works in a released game. See [From code](SettingsAndConsole.md#from-c
 
 | Bus | What plays on it |
 | --- | --- |
-| `Effects` | Everything from `MSoundPlayer`, and the default for `MAudio` |
+| `Effects` | Everything from `SSoundPlayerSubsystem`, and the default for `SAudioSubsystem` |
 | `Music` | Sounds that you play with `Bus` set to `"Music"` |
 | `UI` | Sounds that you play with `Bus` set to `"UI"` |
 
 ### Stop the sounds in a menu
 
-The sounds of the world hold while the game pauses, and continue when it goes on. `SetMuted(true)` of `MSoundPlayer` stops them and prevents new ones.
+The sounds of the world hold while the game pauses, and continue when it goes on. `SetMuted(true)` of `SSoundPlayerSubsystem` stops them and prevents new ones.
 
 While the window is minimized, the game runs no frames, and all sounds hold, also the music. They continue where they were when the window is back.
 
@@ -151,7 +151,7 @@ While the window is minimized, the game runs no frames, and all sounds hold, als
 | `SetMuted(bMuted)` | Silence everything, and keep the volumes |
 | `GetPlaying()` | All sounds that play, for a tool |
 
-These are functions of `MAudio`.
+These are functions of `SAudioSubsystem`.
 
 ## Reference
 
@@ -164,11 +164,11 @@ These are functions of `MAudio`.
 | `audio.EffectsVolume` | `1` | The volume of the `Effects` bus |
 | `audio.UIVolume` | `1` | The volume of the `UI` bus |
 
-The audio module registers these settings as the struct `FAudioSettings`, in the `Audio` section. `MAudio` reads them as it starts, so a saved volume applies from the first frame, and again after each change.
+The audio module registers these settings as the struct `FAudioSettings`, in the `Audio` section. `SAudioSubsystem` reads them as it starts, so a saved volume applies from the first frame, and again after each change.
 
 ### Sound parameters
 
-`MAudio::Play` takes an `FSoundParams` with these values:
+`SAudioSubsystem::Play` takes an `FSoundParams` with these values:
 
 | Value | Default | Meaning |
 | --- | --- | --- |
@@ -218,7 +218,7 @@ On a computer with no audio device, sounds are silent but start and end at the u
 ## Limits
 
 - Sound is 2D. In a 3D game, the height of a sound and the direction of the camera have no effect.
-- `MSoundPlayer` loops have no position. For a loop at a place, use `MAudio::Play` with a position. Then call `SetPosition` when the object moves.
+- `SSoundPlayerSubsystem` loops have no position. For a loop at a place, use `SAudioSubsystem::Play` with a position. Then call `SetPosition` when the object moves.
 - The engine loads the whole file into memory, also for music.
 - When the application replaces the world, all sounds stop, also the music.
 
@@ -226,9 +226,9 @@ On a computer with no audio device, sounds are silent but start and end at the u
 
 | Type | Responsibility |
 | --- | --- |
-| `MAudio` | Loads and plays sounds through the audio device. It is a session subsystem |
-| `MSoundPlayer` | Plays the sounds of one world |
-| `MSound` | One sound in memory. A long `.ogg` file may still decode on a worker |
+| `SAudioSubsystem` | Loads and plays sounds through the audio device. It is a session subsystem |
+| `SSoundPlayerSubsystem` | Plays the sounds of one world |
+| `ASoundAsset` | One sound in memory. A long `.ogg` file may still decode on a worker |
 | `FSoundCue` | A sound and its volume, as a property |
 
 The module is in `Engine/Source/Engine/Audio`.

@@ -1,5 +1,5 @@
-#include "Platform/Data/FWindowSettings.h"
-#include "Platform/MWindow.h"
+#include "Platform/Objects/MWindow.h"
+#include "Platform/Types/FWindowSettings.h"
 
 #include <SDL3/SDL.h>
 #include <doctest/doctest.h>

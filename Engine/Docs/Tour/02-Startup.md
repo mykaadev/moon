@@ -16,96 +16,96 @@ The build writes the main() function of a game. Its one call names the function 
 
 ## RunGameProgram
 
-<!-- stop {"id": "run-game", "file": "Engine/Source/Programs/Game/Private/GameProgram.cpp", "from": "int RunGameProgram(", "to": null, "mark": ["MakeProjectApplicationDesc", "MApplication::Create", "CreateGameFunction();", "Run(*Game)"], "checked": "a3d6584b2c02"} -->
+<!-- stop {"id": "run-game", "file": "Engine/Source/Programs/Game/Private/Game/GameProgram.cpp", "from": "int RunGameProgram(", "to": null, "mark": ["MakeProjectApplicationDesc", "MApplication::Create", "CreateGameFunction();", "Run(*Game)"], "checked": "a3d6584b2c02"} -->
 
 A game starts in four steps: read the project, create the application, create the game, and run it.
 
-[`Engine/Source/Programs/Game/Private/GameProgram.cpp`](../../Source/Programs/Game/Private/GameProgram.cpp)
+[`Engine/Source/Programs/Game/Private/Game/GameProgram.cpp`](../../Source/Programs/Game/Private/Game/GameProgram.cpp)
 
 ## The description of a run
 
-<!-- stop {"id": "desc", "file": "Engine/Source/Programs/Game/Private/GameProgram.cpp", "from": "TResult<FApplicationDesc> MakeProjectApplicationDesc", "to": null, "mark": ["FProjects::LoadDescriptor", "ContentDirectory =", "StartupScene =", "FApplicationCommandLine::Apply"], "checked": "d209bcdbd3ee"} -->
+<!-- stop {"id": "desc", "file": "Engine/Source/Programs/Game/Private/Game/GameProgram.cpp", "from": "TResult<FApplicationDesc> MakeProjectApplicationDesc", "to": null, "mark": ["LProjectsLibrary::LoadDescriptor", "ContentDirectory =", "StartupScene =", "LApplicationCommandLineLibrary::Apply"], "checked": "d209bcdbd3ee"} -->
 
 This function turns the project file into settings: the title, the content folder, the first scene, the file with the keys, and the folder for saved games. In a released game, the options of the player are in a file beside them. The command line comes last, so it can change some of them, such as the first scene and the size of the window.
 
-[`Engine/Source/Programs/Game/Private/GameProgram.cpp`](../../Source/Programs/Game/Private/GameProgram.cpp)
+[`Engine/Source/Programs/Game/Private/Game/GameProgram.cpp`](../../Source/Programs/Game/Private/Game/GameProgram.cpp)
 
 ## MApplication::Create
 
-<!-- stop {"id": "create", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<TUniquePtr<MApplication>> MApplication::Create(", "to": null, "mark": ["StartModules", "StartPlatform", "StartProject", "StartUI"], "checked": "797860caf832"} -->
+<!-- stop {"id": "create", "file": "Engine/Source/Engine/Application/Private/Application/Objects/MApplication.cpp", "from": "TResult<TUniquePtr<MApplication>> MApplication::Create(", "to": null, "mark": ["StartModules", "StartPlatform", "StartProject", "StartUI"], "checked": "797860caf832"} -->
 
 The editor shows a splash first, which stays until its window has a picture. Then the modules register what they add, and startup has three parts, always in this order: the platform, the project, and the interface. If one part fails, startup stops and returns the error.
 
-[`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
+[`Engine/Source/Engine/Application/Private/Application/Objects/MApplication.cpp`](../../Source/Engine/Application/Private/Application/Objects/MApplication.cpp)
 
 ## StartModules
 
-<!-- stop {"id": "modules-start", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "void MApplication::StartModules()", "to": null, "mark": ["CreateLinked", "RegisterAll("], "checked": "68048eba709a"} -->
+<!-- stop {"id": "modules-start", "file": "Engine/Source/Engine/Application/Private/Application/Objects/MApplication.cpp", "from": "void MApplication::StartModules()", "to": null, "mark": ["CreateLinked", "RegisterAll("], "checked": "68048eba709a"} -->
 
 The application makes the modules and calls each of them once, to register what they add, such as their types, subsystems, settings and debug categories. Then the registries freeze. This comes first, before the window and the assets, so everything later finds the full lists.
 
-[`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
+[`Engine/Source/Engine/Application/Private/Application/Objects/MApplication.cpp`](../../Source/Engine/Application/Private/Application/Objects/MApplication.cpp)
 
 ## StartPlatform
 
-<!-- stop {"id": "platform", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartPlatform()", "to": null, "mark": ["MWindow::Create", "MRenderer::Create", "MUIContext::Create", "MJobSystem>"], "checked": "01bdef94a00d"} -->
+<!-- stop {"id": "platform", "file": "Engine/Source/Engine/Application/Private/Application/Objects/MApplication.cpp", "from": "TResult<void> MApplication::StartPlatform()", "to": null, "mark": ["MWindow::Create", "MRenderer::Create", "MUIContext::Create", "MJobSystem>"], "checked": "01bdef94a00d"} -->
 
 The engine opens the window, in a game with the mode and the size of the window settings, starts the Vulkan renderer and the interface, and starts the worker threads. The renderer takes its settings, such as r.VSync, and follows their changes. It also takes the post processes that the modules registered.
 
-[`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
+[`Engine/Source/Engine/Application/Private/Application/Objects/MApplication.cpp`](../../Source/Engine/Application/Private/Application/Objects/MApplication.cpp)
 
 ## StartProject
 
-<!-- stop {"id": "project", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartProject()", "to": null, "mark": ["MAssetRegistry::Create", "WatchFiles", "StartSession();", "ResetWorld();"], "checked": "36b4691063d3"} -->
+<!-- stop {"id": "project", "file": "Engine/Source/Engine/Application/Private/Application/Objects/MApplication.cpp", "from": "TResult<void> MApplication::StartProject()", "to": null, "mark": ["MAssetRegistry::Create", "WatchFiles", "StartSession();", "ResetWorld();"], "checked": "36b4691063d3"} -->
 
 The engine finds the assets of the project and of its modules, and starts the session. StartSession seeds the session with the application's own objects, such as the jobs and the assets. Then the session makes its registered subsystems, such as the audio, and initializes them, and they find those objects through the session. The world comes after them because it uses the registered types and the session.
 
-[`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
+[`Engine/Source/Engine/Application/Private/Application/Objects/MApplication.cpp`](../../Source/Engine/Application/Private/Application/Objects/MApplication.cpp)
 
 ## StartUI
 
-<!-- stop {"id": "ui", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<void> MApplication::StartUI()", "to": null, "mark": ["ListenTo(*Window", "LoadLayouts", "SDeveloperTools::Create"], "checked": "873e7b1e9d7a"} -->
+<!-- stop {"id": "ui", "file": "Engine/Source/Engine/Application/Private/Application/Objects/MApplication.cpp", "from": "TResult<void> MApplication::StartUI()", "to": null, "mark": ["ListenTo(*Window", "LoadLayouts", "WDeveloperToolsWidget::Create"], "checked": "873e7b1e9d7a"} -->
 
-The engine lets the input hear the window, after the interface, and loads the saved layouts. The panels of the developer tools, such as Stats, Output Log and Insights, are already there: session subsystems added them when the session started. SDeveloperTools brings the command bar, which opens in a game with the key below Escape. Shipping builds do not contain the developer tools.
+The engine lets the input hear the window, after the interface, and loads the saved layouts. The panels of the developer tools, such as Stats, Output Log and Insights, are already there: session subsystems added them when the session started. WDeveloperToolsWidget brings the command bar, which opens in a game with the key below Escape. Shipping builds do not contain the developer tools.
 
-[`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
+[`Engine/Source/Engine/Application/Private/Application/Objects/MApplication.cpp`](../../Source/Engine/Application/Private/Application/Objects/MApplication.cpp)
 
 ## MApplication::Run
 
-<!-- stop {"id": "run", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "int32 MApplication::Run(", "to": null, "mark": ["StartRun(Client)", "while", "RunFrame(Client)"], "checked": "526440b1143a"} -->
+<!-- stop {"id": "run", "file": "Engine/Source/Engine/Application/Private/Application/Objects/MApplicationFrame.cpp", "from": "int32 MApplication::Run(", "to": null, "mark": ["StartRun(Client)", "while", "RunFrame(Client)"], "checked": "526440b1143a"} -->
 
 This is the life of the program: start, run frames until something asks to exit, and shut down. The client is the game or the editor.
 
-[`Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp`](../../Source/Engine/Application/Private/Application/MApplicationFrame.cpp)
+[`Engine/Source/Engine/Application/Private/Application/Objects/MApplicationFrame.cpp`](../../Source/Engine/Application/Private/Application/Objects/MApplicationFrame.cpp)
 
 ## StartRun
 
-<!-- stop {"id": "start-run", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::StartRun(", "to": null, "mark": ["AddProjectInputActions", "LoadScene(Desc.StartupScene)", "Client.OnStart(*this)"], "checked": "7c74cce6ad94"} -->
+<!-- stop {"id": "start-run", "file": "Engine/Source/Engine/Application/Private/Application/Objects/MApplicationFrame.cpp", "from": "void MApplication::StartRun(", "to": null, "mark": ["AddProjectInputActions", "LoadScene(Desc.StartupScene)", "Client.OnStart(*this)"], "checked": "7c74cce6ad94"} -->
 
 The application adds the input actions of the project, loads the first scene, and then calls OnStart. When a game starts, its keys and its scene are already there.
 
-[`Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp`](../../Source/Engine/Application/Private/Application/MApplicationFrame.cpp)
+[`Engine/Source/Engine/Application/Private/Application/Objects/MApplicationFrame.cpp`](../../Source/Engine/Application/Private/Application/Objects/MApplicationFrame.cpp)
 
 ## LoadScene
 
-<!-- stop {"id": "load-scene", "file": "Engine/Source/Engine/Application/Private/Application/MApplication.cpp", "from": "TResult<int32> MApplication::LoadScene(", "to": null, "mark": ["FindFile", "GetEntitiesDirectory", "FScene::Load"], "checked": "73b0e4ad541f"} -->
+<!-- stop {"id": "load-scene", "file": "Engine/Source/Engine/Application/Private/Application/Objects/MApplication.cpp", "from": "TResult<int32> MApplication::LoadScene(", "to": null, "mark": ["FindFile", "GetEntitiesDirectory", "LSceneLibrary::Load"], "checked": "73b0e4ad541f"} -->
 
 A scene has an id, not a fixed path. The asset registry finds the scene for the id, and the engine loads its entity files into the world.
 
-[`Engine/Source/Engine/Application/Private/Application/MApplication.cpp`](../../Source/Engine/Application/Private/Application/MApplication.cpp)
+[`Engine/Source/Engine/Application/Private/Application/Objects/MApplication.cpp`](../../Source/Engine/Application/Private/Application/Objects/MApplication.cpp)
 
 ## The game starts
 
-<!-- stop {"id": "game-start", "file": "Engine/Source/Programs/ReadyGame/Private/ReadyGame.cpp", "from": "void MReadyGame::OnStart(", "to": null, "mark": ["::OnStart(", "Teleport("], "checked": "05eb342da341"} -->
+<!-- stop {"id": "game-start", "file": "Engine/Source/Programs/ReadyGame/Private/ReadyGame/ReadyGame.cpp", "from": "void MReadyGame::OnStart(", "to": null, "mark": ["::OnStart(", "Teleport("], "checked": "05eb342da341"} -->
 
 This is the game class of a project that writes none. It has the same functions in the game and in the editor. When you select Play from Here in the editor, it moves the player to that place. A project with its own class names it with IMPLEMENT_GAME.
 
-[`Engine/Source/Programs/ReadyGame/Private/ReadyGame.cpp`](../../Source/Programs/ReadyGame/Private/ReadyGame.cpp)
+[`Engine/Source/Programs/ReadyGame/Private/ReadyGame/ReadyGame.cpp`](../../Source/Programs/ReadyGame/Private/ReadyGame/ReadyGame.cpp)
 
 ## RunFrame
 
-<!-- stop {"id": "frame", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::RunFrame(", "to": null, "mark": ["PumpEvents(", "RunPhase(EFramePhase::BeginFrame", "RunFixedSteps(Client", "UpdateFrame(Client", "RenderFrame(Client", "Renderer->EndFrame"], "checked": "6d7902e51199"} -->
+<!-- stop {"id": "frame", "file": "Engine/Source/Engine/Application/Private/Application/Objects/MApplicationFrame.cpp", "from": "void MApplication::RunFrame(", "to": null, "mark": ["PumpEvents(", "RunPhase(EFramePhase::BeginFrame", "RunFixedSteps(Client", "UpdateFrame(Client", "RenderFrame(Client", "Renderer->EndFrame"], "checked": "6d7902e51199"} -->
 
 One frame reads the input, runs the fixed steps, updates the game, and draws the picture. Session subsystems with a frame phase run at three points of it, with real time. The input updates its actions in the first. While the window is minimized, the engine waits, draws nothing and holds the sounds. A new size or mode from the window settings comes between two frames. At the end of the first frame the window shows. If there is a splash, it closes one frame later.
 
-[`Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp`](../../Source/Engine/Application/Private/Application/MApplicationFrame.cpp)
+[`Engine/Source/Engine/Application/Private/Application/Objects/MApplicationFrame.cpp`](../../Source/Engine/Application/Private/Application/Objects/MApplicationFrame.cpp)

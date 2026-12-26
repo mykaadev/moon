@@ -1,16 +1,16 @@
-#include "Commands/AuthoringCommandsTypes.h"
-#include "Properties/Library/FPropertyChanges.h"
-#include "Properties/MMixedValues.h"
+#include "Authoring/Commands/Types/AuthoringCommandsTypes.h"
+#include "Core/Reflection/Libraries/LPropertyPathsLibrary.h"
+#include "Core/Reflection/Libraries/LReflectionLibrary.h"
+#include "EditorFramework/Properties/Libraries/LPropertyChangesLibrary.h"
+#include "EditorFramework/Properties/Objects/MMixedValues.h"
 #include "PropertyChangesTestTypes.h"
-#include "Reflection/Library/FPropertyPaths.h"
-#include "Reflection/Library/FReflection.h"
 
 #include <doctest/doctest.h>
 
 // The property at Path of Values
 static FPropertyTarget FindValue(FChangesTestValues& Values, FStringView Path)
 {
-    const TResult<FPropertyTarget> Target = FPropertyPaths::Find(FReflection::GetStruct<FChangesTestValues>(), &Values, Path);
+    const TResult<FPropertyTarget> Target = LPropertyPathsLibrary::Find(LReflectionLibrary::GetStruct<FChangesTestValues>(), &Values, Path);
     REQUIRE(Target.IsOk());
     return *Target;
 }
@@ -24,13 +24,13 @@ TEST_CASE("Only the values that differ between objects are mixed, each by its wh
     Other.Place.Size = 2.0f;
     Another.Place.Size = 3.0f;
     Another.Numbers = {1};
-    const FStructInfo& Struct = FReflection::GetStruct<FChangesTestValues>();
-    CHECK(FPropertyChanges::FindMixed(Struct, &Shown, {}).IsEmpty());
+    const FStructInfo& Struct = LReflectionLibrary::GetStruct<FChangesTestValues>();
+    CHECK(LPropertyChangesLibrary::FindMixed(Struct, &Shown, {}).IsEmpty());
     const void* const Equal[] = {&Same};
-    CHECK(FPropertyChanges::FindMixed(Struct, &Shown, Equal).IsEmpty());
+    CHECK(LPropertyChangesLibrary::FindMixed(Struct, &Shown, Equal).IsEmpty());
     const void* const Others[] = {&Same, &Other, &Another};
     const TArray<FString> Expected = {"Place.Size", "Numbers"};
-    CHECK(FPropertyChanges::FindMixed(Struct, &Shown, Others) == Expected);
+    CHECK(LPropertyChangesLibrary::FindMixed(Struct, &Shown, Others) == Expected);
 }
 
 TEST_CASE("A change of one number of a value leaves the other numbers of the other objects alone")
@@ -41,9 +41,9 @@ TEST_CASE("A change of one number of a value leaves the other numbers of the oth
     Other.Place.Location = FVector(7.0f, 8.0f, 9.0f);
     FPropertyChange Change;
     Change.Path = "Place.Location";
-    Change.Before = FPropertyChanges::GetNumbers(FindValue(Shown, Change.Path));
+    Change.Before = LPropertyChangesLibrary::GetNumbers(FindValue(Shown, Change.Path));
     Shown.Place.Location.X = 5.0f;
-    FPropertyChanges::Copy(Change, FindValue(Shown, Change.Path), FindValue(Other, Change.Path));
+    LPropertyChangesLibrary::Copy(Change, FindValue(Shown, Change.Path), FindValue(Other, Change.Path));
     CHECK(Other.Place.Location == FVector(5.0f, 8.0f, 9.0f));
 }
 
@@ -55,11 +55,11 @@ TEST_CASE("A number that Enter set goes to the other objects also when it stayed
     Other.Place.Location = FVector(7.0f, 8.0f, 9.0f);
     FPropertyChange Change;
     Change.Path = "Place.Location";
-    Change.Before = FPropertyChanges::GetNumbers(FindValue(Shown, Change.Path));
-    FPropertyChanges::Copy(Change, FindValue(Shown, Change.Path), FindValue(Other, Change.Path));
+    Change.Before = LPropertyChangesLibrary::GetNumbers(FindValue(Shown, Change.Path));
+    LPropertyChangesLibrary::Copy(Change, FindValue(Shown, Change.Path), FindValue(Other, Change.Path));
     CHECK(Other.Place.Location == FVector(7.0f, 8.0f, 9.0f));
     Change.EnteredNumber = 1;
-    FPropertyChanges::Copy(Change, FindValue(Shown, Change.Path), FindValue(Other, Change.Path));
+    LPropertyChangesLibrary::Copy(Change, FindValue(Shown, Change.Path), FindValue(Other, Change.Path));
     CHECK(Other.Place.Location == FVector(7.0f, 2.0f, 9.0f));
 }
 
@@ -74,8 +74,8 @@ TEST_CASE("A change of a text or a list goes to the other objects whole")
     {
         FPropertyChange Change;
         Change.Path = FString(Path);
-        CHECK(FPropertyChanges::GetNumbers(FindValue(Shown, Path)).IsEmpty());
-        FPropertyChanges::Copy(Change, FindValue(Shown, Path), FindValue(Other, Path));
+        CHECK(LPropertyChangesLibrary::GetNumbers(FindValue(Shown, Path)).IsEmpty());
+        LPropertyChangesLibrary::Copy(Change, FindValue(Shown, Path), FindValue(Other, Path));
     }
     CHECK(Other.Title == Shown.Title);
     CHECK(Other.Numbers == Shown.Numbers);
@@ -84,13 +84,13 @@ TEST_CASE("A change of a text or a list goes to the other objects whole")
 // Whether an object of Others has another value at Path than Shown, asked of each of them
 static bool DiffersInAny(FChangesTestValues& Shown, TArrayView<FChangesTestValues> Others, FStringView Path)
 {
-    const FStructInfo& Struct = FReflection::GetStruct<FChangesTestValues>();
-    const TResult<FPropertyTarget> Own = FPropertyPaths::Find(Struct, &Shown, Path);
+    const FStructInfo& Struct = LReflectionLibrary::GetStruct<FChangesTestValues>();
+    const TResult<FPropertyTarget> Own = LPropertyPathsLibrary::Find(Struct, &Shown, Path);
     bool bDiffers = false;
     for (FChangesTestValues& Other : Others)
     {
-        const TResult<FPropertyTarget> Theirs = FPropertyPaths::Find(Struct, &Other, Path);
-        bDiffers = bDiffers || (Own.IsOk() && Theirs.IsOk() && FPropertyChanges::IsMixed(*Own->Property, Own->Object, Theirs->Object));
+        const TResult<FPropertyTarget> Theirs = LPropertyPathsLibrary::Find(Struct, &Other, Path);
+        bDiffers = bDiffers || (Own.IsOk() && Theirs.IsOk() && LPropertyChangesLibrary::IsMixed(*Own->Property, Own->Object, Theirs->Object));
     }
     return bDiffers;
 }
@@ -122,7 +122,7 @@ TEST_CASE("The mixed values found at once are those that each object has another
         for (int32 Count = 0; First + Count < Objects.Num(); ++Count)
         {
             const TArrayView<FChangesTestValues> Others(Objects.GetData() + First + 1, Count);
-            MMixedValues Mixed(FReflection::GetStruct<FChangesTestValues>(), &Objects[First], [Others]()
+            MMixedValues Mixed(LReflectionLibrary::GetStruct<FChangesTestValues>(), &Objects[First], [Others]()
             {
                 TArray<const void*> Found;
                 for (const FChangesTestValues& Other : Others)
@@ -147,7 +147,7 @@ TEST_CASE("The mixed values are found at the first question, and again after a c
     FChangesTestValues Shown;
     FChangesTestValues Other;
     int32 Finds = 0;
-    MMixedValues Mixed(FReflection::GetStruct<FChangesTestValues>(), &Shown, [&Finds, &Other]()
+    MMixedValues Mixed(LReflectionLibrary::GetStruct<FChangesTestValues>(), &Shown, [&Finds, &Other]()
     {
         ++Finds;
         TArray<const void*> Found;
@@ -179,7 +179,7 @@ TEST_CASE("The grid shows Multiple Values also for a value in an opened list, un
         return Found;
     };
     MMixedValues::SetHooks(
-        Context, MakeShared<MMixedValues>(FReflection::GetStruct<FChangesTestValues>(), &Shown, FindOthers), "Values", Revealed);
+        Context, MakeShared<MMixedValues>(LReflectionLibrary::GetStruct<FChangesTestValues>(), &Shown, FindOthers), "Values", Revealed);
     CHECK_FALSE(Context.IsMixed("Numbers"));
     CHECK(Context.IsRevealedMixed("Numbers"));
     CHECK_FALSE(Context.IsMixed("Numbers[0]"));
@@ -198,16 +198,16 @@ TEST_CASE("A change is kept once for each path, and a reset without the numbers 
     TArray<FPropertyChange> Changes;
     FPropertyEdit Edit("Place.Location");
     Edit.EnteredNumber = 1;
-    FPropertyChanges::Keep(Changes, "Transform.Place.Location", Edit, FindValue(Shown, Edit.Path));
+    LPropertyChangesLibrary::Keep(Changes, "Transform.Place.Location", Edit, FindValue(Shown, Edit.Path));
     Shown.Place.Location.X = 5.0f;
-    FPropertyChanges::Keep(Changes, "Transform.Place.Location", FPropertyEdit(Edit.Path), FindValue(Shown, Edit.Path));
+    LPropertyChangesLibrary::Keep(Changes, "Transform.Place.Location", FPropertyEdit(Edit.Path), FindValue(Shown, Edit.Path));
     REQUIRE(Changes.Num() == 1);
     CHECK(Changes[0].Path == "Transform.Place.Location");
     CHECK(Changes[0].Before == TArray<float>{1.0f, 2.0f, 3.0f});
     CHECK(Changes[0].EnteredNumber == 1);
     CHECK_FALSE(Changes[0].bReset);
 
-    FPropertyChanges::Keep(Changes, "Place.Location", FPropertyEdit(Edit.Path, true), FindValue(Shown, Edit.Path));
+    LPropertyChangesLibrary::Keep(Changes, "Place.Location", FPropertyEdit(Edit.Path, true), FindValue(Shown, Edit.Path));
     REQUIRE(Changes.Num() == 2);
     CHECK(Changes[1].bReset);
     CHECK(Changes[1].Before.IsEmpty());
@@ -216,8 +216,8 @@ TEST_CASE("A change is kept once for each path, and a reset without the numbers 
 TEST_CASE("A path that leads nowhere is an error")
 {
     FChangesTestValues Values;
-    const FStructInfo& Struct = FReflection::GetStruct<FChangesTestValues>();
-    CHECK(FPropertyPaths::Find(Struct, &Values, "Place.Missing").IsError());
-    CHECK(FPropertyPaths::Find(Struct, &Values, "Title.Size").IsError());
-    CHECK(FPropertyPaths::Find(Struct, &Values, "Numbers[0]").IsError());
+    const FStructInfo& Struct = LReflectionLibrary::GetStruct<FChangesTestValues>();
+    CHECK(LPropertyPathsLibrary::Find(Struct, &Values, "Place.Missing").IsError());
+    CHECK(LPropertyPathsLibrary::Find(Struct, &Values, "Title.Size").IsError());
+    CHECK(LPropertyPathsLibrary::Find(Struct, &Values, "Numbers[0]").IsError());
 }

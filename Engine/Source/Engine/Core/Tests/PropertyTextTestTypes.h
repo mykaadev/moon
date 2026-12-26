@@ -1,6 +1,6 @@
 #pragma once
 
-#include "CoreMinimal.h"
+#include "Core/CoreMinimal.h"
 
 // How big a thing is
 enum class ESavedSize : uint8

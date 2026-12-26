@@ -1,0 +1,28 @@
+#pragma once
+
+#include "Core/CoreMinimal.h"
+#include "World/Types/ComponentsTypes.h"
+
+// A scene's settings, held by one entity: 2D plane, background color and notes
+struct MSTRUCT(DisplayName("World Settings")) CSceneSettingsComponent final
+{
+    /** The 2D plane: the editor looks at it from above or from the front */
+    MPROPERTY(EditAnywhere, Tooltip("The scene's 2D plane: top-down on XY, or a side view on YZ"))
+    EScenePlane Plane = EScenePlane::TopDown;
+
+    /** The color where nothing is drawn */
+    MPROPERTY(EditAnywhere, Tooltip("The color behind everything, where nothing is drawn. A Sky covers it"))
+    FColor Background = FColor::FromHex(0x111317);
+
+    /** How sprites of the same draw order are ordered */
+    MPROPERTY(EditAnywhere, Category("Rendering"), Tooltip("Sprites of the same draw order: by texture, so they draw together, or lower on the screen on top"))
+    ESpriteSort SpriteSort = ESpriteSort::DrawOrder;
+
+    /** How far in centimeters the camera may go from the world origin before the origin moves */
+    MPROPERTY(EditAnywhere, Category("Large Worlds"), ClampMin(0), Tooltip("When the view camera goes this far from the origin, in centimeters, the origin moves to it, so locations stay precise; 0 never moves it"))
+    float OriginShiftDistance = 0.0f;
+
+    /** Notes about the scene */
+    MPROPERTY(EditAnywhere, Tooltip("Notes about the scene, for people"))
+    FString Notes;
+};

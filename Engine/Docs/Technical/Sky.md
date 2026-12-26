@@ -16,12 +16,14 @@ A new project from the 3D template has a sky already. If your game has C++ code 
 In C++, put a Sky and a Directional Light on one entity. The light is the sun:
 
 ```cpp
-#include "Atmosphere/Components/AtmosphereComponents.h"
+#include "Atmosphere/Components/CSkyComponent.h"
+#include "World/Components/CDirectionalLightComponent.h"
+#include "World/Components/CTransformComponent.h"
 
-MEntity Sky = GetWorld().CreateEntity("Sky");
-Sky.AddComponent<FTransformComponent>();
-Sky.AddComponent<FDirectionalLightComponent>();
-Sky.AddComponent<FSkyComponent>();
+FEntity Sky = GetWorld().CreateEntity("Sky");
+Sky.AddComponent<CTransformComponent>();
+Sky.AddComponent<CDirectionalLightComponent>();
+Sky.AddComponent<CSkyComponent>();
 ```
 
 ## Common tasks
@@ -170,11 +172,11 @@ The cost is in the zones `GPU.SkyTables`, `GPU.SkyLight`, `GPU.Sky` and `GPU.Sta
 
 | Type | Responsibility |
 |---|---|
-| `FSkyComponent`, `FStarsComponent`, `FMoonComponent` | The properties |
-| `MAtmosphere` | Finds the sky of a scene and gives it to the renderer |
-| `FVulkanSky` | Makes the images, the light and the picture |
-| `FVulkanNight` | Draws the stars and the Milky Way |
-| `FStarCatalog` | Where the stars are, and how bright |
+| `CSkyComponent`, `CStarsComponent`, `CMoonComponent` | The properties |
+| `SAtmosphereSubsystem` | Finds the sky of a scene and gives it to the renderer |
+| `LVulkanSkyLibrary` | Makes the images, the light and the picture |
+| `LVulkanNightLibrary` | Draws the stars and the Milky Way |
+| `LStarCatalogLibrary` | Where the stars are, and how bright |
 | `Atmosphere.slang` | The air |
 
-The component is in `Engine/Source/Engine/Atmosphere`. The renderer is in `Engine/Source/Engine/Rendering`.
+The component is in `Engine/Source/Features/Atmosphere`. The renderer is in `Engine/Source/Engine/Rendering`.

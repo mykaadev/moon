@@ -24,23 +24,23 @@ The engine loads this file each time the game starts, because the project names 
 
 ## 2. Write the ship's behavior
 
-1. Make `MShip.h` in the `Behaviors` folder:
+1. Make `BShipBehavior.h` in the `Behaviors` folder:
 
 ```cpp
 #pragma once
 
-#include "Input/MInput.h"
-#include "Physics2D/Components/Physics2DComponents.h"
-#include "World/MBehavior.h"
-#include "World/MWorld.h"
+#include "Input/Subsystems/SInputSubsystem.h"
+#include "Physics2D/Components/CBody2DComponent.h"
+#include "World/Behaviors/BBehavior.h"
+#include "World/Objects/MWorld.h"
 
 // Flies the ship with the Move action
-class MShip final : public MBehavior
+class BShipBehavior final : public BBehavior
 {
 public: // Functions
     void OnSetup() override
     {
-        Input = GetWorld().FindSubsystem<MInput>();
+        Input = GetWorld().FindSubsystem<SInputSubsystem>();
         if (Input != nullptr)
         {
             Input->ActivateContext("Play");
@@ -50,9 +50,9 @@ public: // Functions
 
     void OnFixedUpdate(float /*FixedDeltaTime*/) override
     {
-        if (Input != nullptr && GetEntity().HasComponent<FBody2DComponent>())
+        if (Input != nullptr && GetEntity().HasComponent<CBody2DComponent>())
         {
-            GetEntity().EditComponent<FBody2DComponent>().Velocity = Input->GetAxis2D(MoveAction) * Speed;
+            GetEntity().EditComponent<CBody2DComponent>().Velocity = Input->GetAxis2D(MoveAction) * Speed;
         }
     }
 
@@ -63,7 +63,7 @@ public: // Variables
 
 private: // Variables
     /** The player's input, or null where there is none */
-    MInput* Input = nullptr;
+    SInputSubsystem* Input = nullptr;
 
     /** The action that moves the ship */
     FInputActionId MoveAction;

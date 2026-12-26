@@ -1,0 +1,64 @@
+#pragma once
+
+#include "Assets/Types/FAssetId.h"
+#include "Core/Commands/Types/CommandsTypes.h"
+#include "Core/CoreMinimal.h"
+#include "EditorFramework/Panels/Tools/MEditorTool.h"
+
+// The open assets other than scenes and prefabs, each in a tab of its own
+class MAssetTabsTool final : public MEditorTool
+{
+public: // Functions
+    /** The tool's id */
+    static constexpr FName ToolId = FName("Assets.Tabs");
+
+    /** The tabs of InEditor, none open yet */
+    explicit MAssetTabsTool(class MEditor& InEditor);
+
+    /** Closes every tab */
+    ~MAssetTabsTool() override;
+
+    /** Lets go of the tabs that were closed and of those whose asset is gone */
+    void Update() override;
+
+    /** Draws the pictures of the tabs that show */
+    void Render(class MRenderer& Renderer) override;
+
+    /** Opens Asset, a name, a path in Content or an id, or shows its tab when it is open; Part is what to choose in it, such as a widget */
+    TResult<FCommandResult> Open(FStringView Asset, FStringView Part = {});
+
+    /** Closes the tab of Asset, keeping what it changed */
+    void Close(FAssetId Asset);
+
+    /** The assets that are open, in the order they were opened */
+    [[nodiscard]] TArray<FAssetId> GetOpen() const;
+
+    /** The asset that the tab panel Panel shows; none for another panel */
+    [[nodiscard]] FAssetId FindAsset(FName Panel) const;
+
+    /** The asset whose tab hides the viewport; invalid for none */
+    [[nodiscard]] FAssetId FindViewed() const;
+
+    /** The asset whose tab has the keyboard or hides the viewport; invalid for none */
+    [[nodiscard]] FAssetId FindActive() const;
+
+private: // Functions
+    /** Registers asset.view and asset.play */
+    void RegisterCommands();
+
+    /** Plays the sound in the active tab, or the one opened last */
+    [[nodiscard]] TResult<FCommandResult> RunPlay();
+
+    /** The tab of Asset, or null when it is not open */
+    [[nodiscard]] class WAssetViewerPanelWidget* FindTab(FAssetId Asset) const;
+
+    /** Registers the panel of Tab, opened in front */
+    void ShowNew(WAssetViewerPanelWidget& Tab, const struct FAssetEntry& Entry);
+
+private: // Variables
+    /** The editor */
+    class MEditor& Editor;
+
+    /** The tabs, in the order they were opened */
+    TArray<TUniquePtr<WAssetViewerPanelWidget>> Tabs;
+};

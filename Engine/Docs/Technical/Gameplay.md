@@ -77,9 +77,9 @@ A character walks, runs, jumps and falls. It slides along walls, walks up steps 
 Get the character of an entity, and tell it what to do:
 
 ```cpp
-#include "Characters/MCharacter.h"
+#include "Gameplay/Characters/Behaviors/BCharacterBehavior.h"
 
-MCharacter& Guard = *GetEntity().FindBehavior<MCharacter>();
+BCharacterBehavior& Guard = *GetEntity().FindBehavior<BCharacterBehavior>();
 Guard.Move(ToPlayer.GetSafeNormal());    // Until the next call
 Guard.SetRunning(true);
 Guard.Jump();
@@ -98,12 +98,12 @@ Guard.Jump();
 To do something when it jumps or lands, bind its events in `OnSetup`:
 
 ```cpp
-void MFootsteps::OnSetup()
+void BFootstepsBehavior::OnSetup()
 {
-    FindBehavior<MCharacter>()->OnLanded.Add(this, &MFootsteps::PlayLanding);
+    FindBehavior<BCharacterBehavior>()->OnLanded.Add(this, &BFootstepsBehavior::PlayLanding);
 }
 
-void MFootsteps::PlayLanding(float FallSpeed)
+void BFootstepsBehavior::PlayLanding(float FallSpeed)
 {
     // FallSpeed is in centimeters per second
 }
@@ -155,9 +155,9 @@ The player control turns the context on and off, so your code does not do it.
 Turn the player control off. The character stops, and the camera lets go of the mouse:
 
 ```cpp
-#include "Characters/MPlayerControl.h"
+#include "Gameplay/Characters/Behaviors/BPlayerControlBehavior.h"
 
-if (MPlayerControl* const Player = MPlayerControl::FindPlayer(GetWorld()))
+if (BPlayerControlBehavior* const Player = BPlayerControlBehavior::FindPlayer(GetWorld()))
 {
     Player->SetEnabled(false);
 }
@@ -202,9 +202,9 @@ The player turns the camera with the action `Look` in the context `Play`. The ca
 ### Control it from code
 
 ```cpp
-#include "Cameras/MFollowCamera.h"
+#include "Gameplay/Cameras/Behaviors/BFollowCameraBehavior.h"
 
-MFollowCamera& Follow = *Camera.FindBehavior<MFollowCamera>();
+BFollowCameraBehavior& Follow = *Camera.FindBehavior<BFollowCameraBehavior>();
 Follow.Follow(Boss);          // Until you call it with an empty entity
 Follow.Look(90.0f, -10.0f);   // Degrees about up, and above level
 ```
@@ -250,10 +250,10 @@ When a lift has child entities with their own colliders, give each child a kinem
 Turn off **Loops**, and call the mover:
 
 ```cpp
-#include "Movers/MMover.h"
+#include "Gameplay/Movers/Behaviors/BMoverBehavior.h"
 
-Door.FindBehavior<MMover>()->GoToEnd();     // Opens it
-Door.FindBehavior<MMover>()->GoToStart();   // Closes it
+Door.FindBehavior<BMoverBehavior>()->GoToEnd();     // Opens it
+Door.FindBehavior<BMoverBehavior>()->GoToStart();   // Closes it
 ```
 
 ### Properties
@@ -278,11 +278,11 @@ One entity can have a mover and a spinner.
 
 | Type | Responsibility |
 | --- | --- |
-| `MCharacter` | Moves an entity as a character |
-| `MPlayerControl` | Gives the input of the player to the character |
-| `MFollowCamera` | Keeps a camera behind the player |
-| `MFreeCamera` | Flies a camera with input actions |
-| `MMover` | Moves an entity between two places |
-| `MSpinner` | Turns an entity without end |
+| `BCharacterBehavior` | Moves an entity as a character |
+| `BPlayerControlBehavior` | Gives the input of the player to the character |
+| `BFollowCameraBehavior` | Keeps a camera behind the player |
+| `BFreeCameraBehavior` | Flies a camera with input actions |
+| `BMoverBehavior` | Moves an entity between two places |
+| `BSpinnerBehavior` | Turns an entity without end |
 
-The module is in `Engine/Source/Engine/Gameplay`.
+The module is in `Engine/Source/Features/Gameplay`.

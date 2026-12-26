@@ -160,9 +160,9 @@ To compare or turn off lights, open **Window > Debug > Lights**. Each light of t
 
 | Type | Responsibility |
 |---|---|
-| `FDirectionalLightComponent`, `FSkyLightComponent`, `FPointLightComponent`, `FSpotLightComponent` | The lights |
+| `CDirectionalLightComponent`, `CSkyLightComponent`, `CPointLightComponent`, `CSpotLightComponent` | The lights |
 | `FExposureSettings` | The exposure settings of a camera |
-| `FVulkanPostProcess` | Exposure, bloom, and tonemapping |
+| `LVulkanPostProcessLibrary` | Exposure, bloom, and tonemapping |
 | `Lighting.slang` | The light calculation |
 
 The renderer is in `Engine/Source/Engine/Rendering`.

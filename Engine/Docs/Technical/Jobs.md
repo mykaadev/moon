@@ -20,7 +20,7 @@ This game makes a map while the player sees a menu. The job writes to its own re
 ### 1. Keep the job and its result
 
 ```cpp
-#include "Jobs/JobsTypes.h"
+#include "Core/Jobs/Types/JobsTypes.h"
 
 /** The map. The job writes to it */
 TSharedPtr<TArray<float>> Map;
@@ -34,7 +34,7 @@ FJobHandle MapJob;
 `Application` is the `MApplication` that your game receives.
 
 ```cpp
-#include "Jobs/MJobSystem.h"
+#include "Core/Jobs/Objects/MJobSystem.h"
 
 Map = MakeShared<TArray<float>>();
 MapJob = Application.GetSubsystem<MJobSystem>().Start(1, 1, [Result = Map](int32, int32, int32)
@@ -95,9 +95,9 @@ void MMyGame::OnShutdown(MApplication& Application)
 A subsystem cannot reach `MApplication`. It finds the job system in its `Initialize`, through the session, and keeps a pointer to it:
 
 ```cpp
-#include "World/MSession.h"
+#include "World/Objects/MSession.h"
 
-void MMySubsystem::Initialize(MSession& Session)
+void SMySubsystem::Initialize(MSession& Session)
 {
     Jobs = Session.FindSubsystem<MJobSystem>();
 }

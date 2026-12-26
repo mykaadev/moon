@@ -29,28 +29,28 @@ These are the new files:
 | `Source/CoinPilot/Private/MCoinPilotModule.cpp` | The game's module, for things that start with the game |
 
 > [!TIP]
-> Names in moon start with a letter that shows their type. `M` is a class with its own state, `F` is plain data, and `E` is a list of choices.
+> The first letter of a name in moon tells you what it is, and the ending says it again. `BSpinBehavior` is a behavior, and `CTransformComponent` is a component. `F` is plain data, and `E` is a list of choices. [All letters](../Technical/CoreTypes.md#names)
 
 ## 2. Write the behavior
 
-1. Make a folder called `Behaviors` in `Source/CoinPilot/Private`.
-2. Make a file called `MSpin.h` in it, with this code:
+1. Make the folder `CoinPilot/Behaviors` in `Source/CoinPilot/Private`.
+2. Make a file called `BSpinBehavior.h` in it, with this code:
 
 ```cpp
 #pragma once
 
-#include "Components/Data/Components.h"
-#include "World/MBehavior.h"
-#include "World/MWorld.h"
+#include "World/Behaviors/BBehavior.h"
+#include "World/Components/CTransformComponent.h"
+#include "World/Objects/MWorld.h"
 
 // Turns its entity around
-class MSpin final : public MBehavior
+class BSpinBehavior final : public BBehavior
 {
 public: // Functions
     void OnUpdate(float DeltaTime) override
     {
-        FTransform& Local = GetEntity().EditComponent<FTransformComponent>().Local;
-        const float Angle = FMath::DegreesToRadians(Speed * DeltaTime);
+        FTransform& Local = GetEntity().EditComponent<CTransformComponent>().Local;
+        const float Angle = LMathLibrary::DegreesToRadians(Speed * DeltaTime);
         Local.Rotation = FQuat::FromAxisAngle(FVector(0.0f, 0.0f, 1.0f), Angle) * Local.Rotation;
     }
 
@@ -65,11 +65,11 @@ Read it from the top:
 
 - moon calls `OnUpdate` for each frame that the game draws. `DeltaTime` is the time since the last frame, in seconds.
 - `GetEntity()` is the entity that has this behavior.
-- `EditComponent<FTransformComponent>()` gets a component that you want to change.
+- `EditComponent<CTransformComponent>()` gets a component that you want to change.
 - The last line turns the entity by a small angle around the Z axis, which points at the camera.
 - `MPROPERTY(EditAnywhere)` shows the variable in the Details panel, where you can change it.
 
-You do not have to tell moon about `MSpin`. When it builds, moon finds each behavior and component in your headers, and adds it to the editor.
+You do not have to tell moon about `BSpinBehavior`. When it builds, moon finds each behavior and component in your headers, and adds it to the editor.
 
 ## 3. Build again
 

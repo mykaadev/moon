@@ -1,6 +1,6 @@
 #include "MUITest.h"
-#include "UI/Data/FUICanvasView.h"
-#include "UI/Widgets/SUICanvas.h"
+#include "UI/Types/FUICanvasView.h"
+#include "UI/Widgets/WUICanvasWidget.h"
 
 TEST_CASE("A bar shows its smallest part too, and tells which part the mouse is over")
 {
@@ -8,7 +8,7 @@ TEST_CASE("A bar shows its smallest part too, and tells which part the mouse is 
     int32 Over = IndexNone;
     MUITest Test([&Corner, &Over]()
     {
-        const SUICanvas Canvas("Bar", FVector2(400.0f, 20.0f));
+        const WUICanvasWidget Canvas("Bar", FVector2(400.0f, 20.0f));
         Corner = ImGui::GetItemRectMin();
         const FUIBarPart Parts[] = {FUIBarPart(500.0f, FColor::White()), FUIBarPart(0.0f, FColor::White()), FUIBarPart(0.01f, FColor::White())};
         Over = Canvas.PartBar(FVector2(0.0f, 5.0f), FVector2(400.0f, 15.0f), Parts, 1000.0f);
@@ -40,8 +40,8 @@ TEST_CASE("The letters that a font has no picture for are found, each once")
     MUITest Test([&Known, &Missing]()
     {
         const FUIFont Font = FUIFont(ImGui::GetFont());
-        Known = SUICanvas::FindMissingLetters(Font, "Élan vital, 5 %\nœuvre");
-        Missing = SUICanvas::FindMissingLetters(Font, "a漢b字漢");
+        Known = WUICanvasWidget::FindMissingLetters(Font, "Élan vital, 5 %\nœuvre");
+        Missing = WUICanvasWidget::FindMissingLetters(Font, "a漢b字漢");
     });
     if (!Test.IsValid())
     {
@@ -50,7 +50,7 @@ TEST_CASE("The letters that a font has no picture for are found, each once")
     Test.Draw(1);
     CHECK(Known.IsEmpty());
     CHECK(Missing == "漢字");
-    CHECK(SUICanvas::FindMissingLetters(FUIFont(), "漢").IsEmpty());
+    CHECK(WUICanvasWidget::FindMissingLetters(FUIFont(), "漢").IsEmpty());
 }
 
 TEST_CASE("A canvas draws nothing for a texture that the UI has no room for")
@@ -59,7 +59,7 @@ TEST_CASE("A canvas draws nothing for a texture that the UI has no room for")
     int32 PictureCorners = -1;
     MUITest Test([&MissingCorners, &PictureCorners]()
     {
-        const SUICanvas Canvas("Picture", FVector2(64.0f, 64.0f));
+        const WUICanvasWidget Canvas("Picture", FVector2(64.0f, 64.0f));
         const ImDrawList& Drawn = *ImGui::GetWindowDrawList();
         const FVector2 Corner = FVector2(32.0f, 32.0f);
         const int32 Start = Drawn.VtxBuffer.Size;

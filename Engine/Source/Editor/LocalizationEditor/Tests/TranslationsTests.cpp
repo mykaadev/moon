@@ -1,5 +1,5 @@
+#include "Authoring/Texts/Libraries/LLanguageJoinLibrary.h"
 #include "MTranslationsTest.h"
-#include "Texts/Library/FLanguageJoin.h"
 
 static constexpr FStringView Code = "auto A = MTEXT(\"Hud.Play\", \"Play\");\nauto B = MTEXT(\"Hud.Coins\", \"{Count} coins\");\nauto C = MTEXT(\"Menu.Quit\", \"Quit\");\n";
 static constexpr FStringView French = "# By two people\n\n[Language]\nCode = \"fr\"\nName = \"Français\"\n\n"
@@ -48,7 +48,7 @@ TEST_CASE("Translations: the counts after a change are those of a whole check")
     REQUIRE(Translations.SetTranslation("fr", "Menu.Quit", "Quitter").IsOk());
     const FTranslationFile& File = *Translations.Find("fr");
     const TArray<FLanguage> Languages = {File.Language};
-    const FLanguageStatus Whole = FLanguageJoin::Check(Translations.GetTexts(), File.Language, Languages, "en");
+    const FLanguageStatus Whole = LLanguageJoinLibrary::Check(Translations.GetTexts(), File.Language, Languages, "en");
     REQUIRE(Whole.Coverage.Num() == File.Status.Coverage.Num());
     for (int32 Index = 0; Index < Whole.Coverage.Num(); ++Index)
     {
@@ -127,7 +127,7 @@ TEST_CASE("Translations: a save looks at the file first, also when nobody told t
     Test.Add("French", French);
     MTranslations& Translations = Test.Open();
     REQUIRE(Translations.SetTranslation("fr", "Menu.Quit", "Quitter").IsOk());
-    REQUIRE(FAssetFile::SaveData(Test.GetPath("French"), FString(French) + "\n[Texts.\"Hud.Coins\"]\nSource = \"{Count} coins\"\nText = \"{Count} sous\"\n").IsOk());
+    REQUIRE(LAssetFileLibrary::SaveData(Test.GetPath("French"), FString(French) + "\n[Texts.\"Hud.Coins\"]\nSource = \"{Count} coins\"\nText = \"{Count} sous\"\n").IsOk());
     Test.Close();
     CHECK(Test.Read("French").Contains("{Count} sous"));
     CHECK(Test.Read("French").Contains("Quitter"));
@@ -178,9 +178,9 @@ TEST_CASE("Translations: the changes of a file that was deleted are kept too")
     MTranslationsTest Test(Code);
     Test.Add("French", French);
     REQUIRE(Test.Open().SetTranslation("fr", "Menu.Quit", "Quitter").IsOk());
-    REQUIRE(FFileSystem::DeleteFile(Test.GetPath("French")).IsOk());
+    REQUIRE(LFileSystemLibrary::DeleteFile(Test.GetPath("French")).IsOk());
     Test.Close();
-    CHECK_FALSE(FFileSystem::IsFile(Test.GetPath("French")));
+    CHECK_FALSE(LFileSystemLibrary::IsFile(Test.GetPath("French")));
     REQUIRE(Test.Assets->Rescan().IsOk());
     MTranslations& Translations = Test.Open();
     CHECK(Translations.GetLanguages().IsEmpty());
@@ -287,14 +287,14 @@ TEST_CASE("Translations: a language is added once, and never over a file that is
     REQUIRE(Translations.Find("pt-BR") != nullptr);
     CHECK(Translations.Find("pt-BR")->GetName() == "Português (Brasil)");
     CHECK(Translations.Find("pt-BR")->Status.Coverage[0].Missing == 3);
-    CHECK(FFileSystem::IsFile(Test.GetPath("Portuguese (Brazil)")));
+    CHECK(LFileSystemLibrary::IsFile(Test.GetPath("Portuguese (Brazil)")));
     CHECK(Translations.AddLanguage("pt-BR", "").IsError());
     REQUIRE(Translations.AddLanguage("tlh", "tlhIngan Hol").IsOk());
     CHECK(Translations.Find("tlh")->GetName() == "tlhIngan Hol");
-    REQUIRE(FFileSystem::WriteTextFile(Test.GetPath("de"), "mine").IsOk());
-    REQUIRE(FFileSystem::WriteTextFile(Test.GetPath("German"), "mine").IsOk());
+    REQUIRE(LFileSystemLibrary::WriteTextFile(Test.GetPath("de"), "mine").IsOk());
+    REQUIRE(LFileSystemLibrary::WriteTextFile(Test.GetPath("German"), "mine").IsOk());
     CHECK(Translations.AddLanguage("de", "").IsError());
-    CHECK(*FFileSystem::ReadTextFile(Test.GetPath("German")) == "mine");
+    CHECK(*LFileSystemLibrary::ReadTextFile(Test.GetPath("German")) == "mine");
 }
 
 TEST_CASE("Translations: a language that the project has is known before its files were read")
@@ -303,7 +303,7 @@ TEST_CASE("Translations: a language that the project has is known before its fil
     Test.Add("French", French);
     MTranslations Translations = MTranslations(*Test.Assets, Test.Components, Test.Jobs);
     CHECK(Translations.AddLanguage("fr", "").IsError());
-    CHECK_FALSE(FFileSystem::Exists(Test.GetPath("fr")));
+    CHECK_FALSE(LFileSystemLibrary::Exists(Test.GetPath("fr")));
     CHECK(Translations.GetTexts().Texts.Num() == 3);
 }
 
@@ -314,22 +314,22 @@ TEST_CASE("Translations: a file that nobody can read gets no second one beside i
     Test.Add("English", "[Language]\nCode = \"en\"\n<<<<<<< HEAD\n");
     MTranslations& Translations = Test.Open();
     CHECK(Translations.AddLanguage("fr", "").IsError());
-    CHECK_FALSE(FFileSystem::Exists(Test.GetPath("fr")));
+    CHECK_FALSE(LFileSystemLibrary::Exists(Test.GetPath("fr")));
     CHECK(Translations.SetNote("Hud.Play", "A button").IsError());
-    CHECK_FALSE(FFileSystem::Exists(Test.GetPath("en")));
+    CHECK_FALSE(LFileSystemLibrary::Exists(Test.GetPath("en")));
 
     // A file of another language that has the name is no reason
     Test.Add("German", "[Language]\nCode = \"gsw\"\nName = \"Schwiizerdütsch\"\n");
     MTranslations& Again = Test.Open();
     REQUIRE(Again.AddLanguage("de", "").IsOk());
-    CHECK(FFileSystem::IsFile(Test.GetPath("de")));
+    CHECK(LFileSystemLibrary::IsFile(Test.GetPath("de")));
 }
 
 TEST_CASE("Translations: a problem of another asset does not stop a new language")
 {
     MTranslationsTest Test(Code);
     MTranslations& Translations = Test.Open();
-    REQUIRE(FFileSystem::WriteTextFile(Test.GetPath("Damaged"), "mine").IsOk());
+    REQUIRE(LFileSystemLibrary::WriteTextFile(Test.GetPath("Damaged"), "mine").IsOk());
     REQUIRE(Test.Assets->Rescan().IsError());
     REQUIRE(Translations.AddLanguage("de", "").IsOk());
     CHECK(Translations.Find("de")->Status.Coverage[0].Missing == 3);
@@ -407,13 +407,13 @@ TEST_CASE("Translations: a file that the system does not let us write keeps its 
 
     // A folder in its place cannot be read as a file
     const FString Path = Test.GetPath("French");
-    REQUIRE(FFileSystem::Move(Path, Path + ".away").IsOk());
-    REQUIRE(FFileSystem::CreateDirectories(Path).IsOk());
+    REQUIRE(LFileSystemLibrary::Move(Path, Path + ".away").IsOk());
+    REQUIRE(LFileSystemLibrary::CreateDirectories(Path).IsOk());
     Translations.Finish();
     CHECK(Translations.HasEdits());
     CHECK_FALSE(Translations.Find("fr")->Problem.IsEmpty());
-    REQUIRE(FFileSystem::DeleteDirectoryRecursively(Path).IsOk());
-    REQUIRE(FFileSystem::Move(Path + ".away", Path).IsOk());
+    REQUIRE(LFileSystemLibrary::DeleteDirectoryRecursively(Path).IsOk());
+    REQUIRE(LFileSystemLibrary::Move(Path + ".away", Path).IsOk());
     Translations.Finish();
     CHECK_FALSE(Translations.HasEdits());
     CHECK(Translations.Find("fr")->Problem.IsEmpty());

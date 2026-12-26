@@ -19,6 +19,25 @@ Source/Weather/
     Weather.natvis          How debuggers show its types, if it has any that need it
 ```
 
+### Folders
+
+The path of a header says whose it is, what kind it is, and which one it is: `Module/Kind/File`. A large module can have a folder for each feature before the kind: `Core/Math/Types/FVector.h`. The [name](CoreTypes.md#names) of a type decides its folder:
+
+| Name | Folder |
+| --- | --- |
+| `C...Component` | `Components/` |
+| `B...Behavior` | `Behaviors/` |
+| `S...Subsystem` | `Subsystems/` |
+| `A...Asset` | `Assets/` |
+| `L...Library` | `Libraries/` |
+| `W...Widget` | `Widgets/` |
+| `M...Tool`, `M...Mode`, `M...Registry` | `Tools/`, `Modes/`, `Registries/` |
+| Other `M...` | `Objects/` |
+| `I...` | `Interfaces/` |
+| `F...`, `E...`, `T...` and concepts | `Types/` |
+
+So `Weather` keeps its component in `Public/Weather/Components/CRainComponent.h`, and code includes it as `Weather/Components/CRainComponent.h`. An include always starts with the name of the module, also inside the module.
+
 ## Make a module
 
 To give a project its first module, select **Development > Add C++ Code and Restart** in the editor. A second one is useful when a part of your game becomes large, or when you want to use it in another project.
@@ -34,26 +53,26 @@ To give a project its first module, select **Development > Add C++ Code and Rest
    }
    ```
 
-3. Add a component in `Public/Weather/FRainComponent.h`:
+3. Add a component in `Public/Weather/Components/CRainComponent.h`:
 
    ```cpp
    #pragma once
 
-   #include "CoreMinimal.h"
-   #include "Reflection/PropertyMarkers.h"
+   #include "Core/CoreMinimal.h"
+   #include "Core/Reflection/Types/PropertyMarkers.h"
 
-   struct FRainComponent final
+   struct CRainComponent final
    {
        MPROPERTY(EditAnywhere, Tooltip("How much rain falls"))
        float Amount = 1.0f;
    };
    ```
 
-4. Add `Private/MWeatherModule.cpp`. The file must have the name of the module between `M` and `Module`. It registers what takes settings, such as subsystems; the build registers `FRainComponent` by itself:
+4. Add `Private/MWeatherModule.cpp`. The file must have the name of the module between `M` and `Module`. It registers what takes settings, such as subsystems; the build registers `CRainComponent` by itself:
 
    ```cpp
-   #include "Modules/MModule.h"
-   #include "Modules/MRegistries.h"
+   #include "Core/Modules/Objects/MModule.h"
+   #include "Core/Modules/Objects/MRegistries.h"
 
    class MWeatherModule final : public MModule
    {
@@ -66,7 +85,7 @@ To give a project its first module, select **Development > Add C++ Code and Rest
    IMPLEMENT_MODULE(MWeatherModule)
    ```
 
-5. To use `FRainComponent` in your game module, add `"Weather"` to the `Dependencies` of the game module.
+5. To use `CRainComponent` in your game module, add `"Weather"` to the `Dependencies` of the game module.
 
 6. Build the project. In the editor, **Add Component** in the **Details** panel shows the new component. To learn more about components, refer to [World](World.md) and [Properties](Reflection.md).
 
@@ -100,11 +119,11 @@ Every feature of the engine and of a game has the same shape. Take the first row
 
 | What you make | Write | Example |
 | --- | --- | --- |
-| Math, or code that reads a file and keeps nothing | A class of static functions in `Library/` | `FBox3D` |
-| Something that one entity does, with values that only it reads | A behavior | `MFreeCamera` |
-| Data that several systems read, that makes other entities, or that shows while you edit | A component, and one world subsystem that uses it | Body 3D, with `MPhysics3D` |
-| A service of one world that belongs to no entity | A world subsystem | `MSoundPlayer`, a score |
-| A service of the whole program | A session subsystem | `MInput`, `MAudio` |
+| Math, or code that reads a file and keeps nothing | A class of static functions, in `Libraries/` | `LBox3DLibrary` |
+| Something that one entity does, with values that only it reads | A behavior | `BFreeCameraBehavior` |
+| Data that several systems read, that makes other entities, or that shows while you edit | A component, and one world subsystem that uses it | Body 3D, with `SPhysics3DSubsystem` |
+| A service of one world that belongs to no entity | A world subsystem | `SSoundPlayerSubsystem`, a score |
+| A service of the whole program | A session subsystem | `SInputSubsystem`, `SAudioSubsystem` |
 | Something that the whole program does, such as the choice of the next scene | `MGame` | |
 
 These rules keep all of them alike:
@@ -115,7 +134,7 @@ These rules keep all of them alike:
 - **When to look**: find parts of the same entity in `OnSetup`. Find other entities, and subsystems that the world makes only when it needs them, at the time that you use them.
 - **When something is missing**: log one warning that names the entity and says what to do. Then do nothing.
 - **When it runs**: movement runs in `OnFixedUpdate`. Input, and a camera that the player turns, run in `OnUpdate`.
-- **Where it lives**: one folder for each feature, with the same name in `Public` and `Private`.
+- **Where it lives**: in the folder of its kind, with the same path in `Public` and `Private`. See [Folders](#folders).
 
 ## Add things to the engine
 
@@ -124,7 +143,7 @@ Your module class overrides one function, `Register`. In it, you add commands, p
 ### Types
 
 ```cpp
-#include "Components/MComponentRegistry.h"
+#include "World/Registries/MComponentRegistry.h"
 
 void Register(MRegistries& Registries) override
 {
@@ -136,8 +155,8 @@ void Register(MRegistries& Registries) override
 
 Components and behaviors need no line. When it builds, the build finds each one that a header of the module defines, and registers it just before the module's `Register`:
 
-1. A behavior: a class that derives from `MBehavior`, whose name starts with `M`. It is not abstract, and has a constructor without arguments.
-2. A component: a struct whose name starts with `F` and ends in `Component`, and that has at least one `MPROPERTY` or an `MSTRUCT`.
+1. A behavior: a class that derives from `BBehavior`, whose name starts with `B`. It is not abstract, and has a constructor without arguments.
+2. A component: a struct whose name starts with `C` and ends in `Component`, and that has at least one `MPROPERTY` or an `MSTRUCT`.
 
 A type that a person selects in a property, such as one more effect of an item, goes into a kind: a struct that derives from the kind's struct. The build registers it by itself. Refer to [Properties](Reflection.md#hold-a-value-of-any-type-of-a-kind).
 
@@ -146,20 +165,20 @@ The registries freeze after all `Register` calls. A type registered later stops 
 ### Commands
 
 ```cpp
-#include "Commands/MCommandArguments.h"
-#include "Commands/MCommands.h"
-#include "Modules/MRegistries.h"
+#include "Core/Commands/Registries/MCommandRegistry.h"
+#include "Core/Commands/Types/FCommandArguments.h"
+#include "Core/Modules/Objects/MRegistries.h"
 
 void Register(MRegistries& Registries) override
 {
     FCommandDesc Report("weather.report", "Report the Weather");
     Report.Category = "Weather";
     Report.Description = "Shows the weather.";
-    Report.Run = [](const MCommandArguments&) -> TResult<FCommandResult>
+    Report.Run = [](const FCommandArguments&) -> TResult<FCommandResult>
     {
         return FCommandResult("It rains.");
     };
-    Registries.GetRegistry<MCommands>().Register(MoveTemp(Report));
+    Registries.GetRegistry<MCommandRegistry>().Register(MoveTemp(Report));
 }
 ```
 
@@ -171,7 +190,7 @@ List.Category = "Weather";
 List.Description = "Lists the weather of each city.";
 List.bReadsOnly = true;
 List.bAnswersList = true;
-List.Run = [](const MCommandArguments&) -> TResult<FCommandResult>
+List.Run = [](const FCommandArguments&) -> TResult<FCommandResult>
 {
     FCommandResult Result;
     FCommandTable& Table = Result.Table.Emplace();
@@ -179,7 +198,7 @@ List.Run = [](const MCommandArguments&) -> TResult<FCommandResult>
     Table.Rows = {{"Lisbon", "sun"}, {"Porto", "rain"}};
     return Result;
 };
-Registries.GetRegistry<MCommands>().Register(MoveTemp(List));
+Registries.GetRegistry<MCommandRegistry>().Register(MoveTemp(List));
 ```
 
 `bReadsOnly` tells tools that the command changes nothing. `bAnswersList` adds the inputs `--search`, `--first` and `--count`. See [Commands that answer with a list](CommandLine.md#commands-that-answer-with-a-list).
@@ -187,7 +206,7 @@ Registries.GetRegistry<MCommands>().Register(MoveTemp(List));
 A command that needs more than one frame sets `Later`. The editor asks it once a frame, until it gives the result:
 
 ```cpp
-Wait.Run = [](const MCommandArguments&) -> TResult<FCommandResult>
+Wait.Run = [](const FCommandArguments&) -> TResult<FCommandResult>
 {
     FCommandResult Result;
     Result.Later = [Frames = 60]() mutable -> TOptional<TResult<FCommandResult>>
@@ -211,16 +230,16 @@ The command is then in the console and in the editor. [Editor](Editor.md) shows 
 Add `"UI"` to the `Dependencies` of the module first.
 
 ```cpp
-#include "Modules/MRegistries.h"
-#include "UI/MUIPanelRegistry.h"
-#include "UI/Widgets/SUI.h"
+#include "Core/Modules/Objects/MRegistries.h"
+#include "UI/Libraries/LUILibrary.h"
+#include "UI/Registries/MUIPanelRegistry.h"
 
 static constexpr FName StatusPanelId("Weather.Status");
 
 void Register(MRegistries& Registries) override
 {
     FUIPanelDesc Status(StatusPanelId, "Weather");
-    Status.Draw = []() { SUI::Text("It rains."); };
+    Status.Draw = []() { LUILibrary::Text("It rains."); };
     Registries.GetRegistry<MUIPanelRegistry>().Register(MoveTemp(Status));
 }
 ```
@@ -232,27 +251,27 @@ void Register(MRegistries& Registries) override
 A panel that needs the editor, such as its selection or its open scene, is part of an editor tool. Only an editor module (`EditorModule`) makes one. The editor is not there yet in `Register`, so the module registers a desc. The editor makes the tool from it when it starts:
 
 ```cpp
-#include "EditorRegistries/MEditorTools.h"
-#include "WeatherPanel/UI/SWeatherPanel.h"
+#include "EditorFramework/EditorRegistries/Registries/MEditorToolRegistry.h"
+#include "Weather/WeatherPanel/Tools/MWeatherTool.h"
 
 void Register(MRegistries& Registries) override
 {
     FEditorToolDesc Panel;
-    Panel.Id = SWeatherPanel::ToolId;
-    Panel.Create = [](MEditorContext& Editor) -> TUniquePtr<MEditorTool> { return MakeUnique<SWeatherPanel>(Editor); };
-    Registries.GetRegistry<MEditorTools>().Register(MoveTemp(Panel));
+    Panel.Id = MWeatherTool::ToolId;
+    Panel.Create = [](IEditorContext& Editor) -> TUniquePtr<MEditorTool> { return MakeUnique<MWeatherTool>(Editor); };
+    Registries.GetRegistry<MEditorToolRegistry>().Register(MoveTemp(Panel));
 }
 ```
 
 The tool calls `RegisterPanel` and `RegisterCommand` in its constructor. They go when the editor stops. [Editor](Editor.md) shows a whole tool.
 
-A tool that keeps data is an `M` class, such as `MProblemsTool`. It owns the data, and only its library writes it. Its `S` class, such as `SProblemsPanel`, only draws.
+A tool that keeps data is an `M` class, such as `MProblemsTool`. It owns the data, and only its library writes it. Its `S` class, such as `WProblemsPanelWidget`, only draws.
 
 ### Settings
 
 ```cpp
 // In a header, such as FWeatherSettings.h
-#include "CoreMinimal.h"
+#include "Core/CoreMinimal.h"
 
 struct FWeatherSettings final
 {
@@ -264,38 +283,38 @@ struct FWeatherSettings final
 };
 
 // In the .cpp file of the module
-#include "Settings/MSettings.h"
+#include "Core/Settings/Registries/MSettingRegistry.h"
 
 void Register(MRegistries& Registries) override
 {
-    Registries.GetRegistry<MSettings>().Register<FWeatherSettings>();
+    Registries.GetRegistry<MSettingRegistry>().Register<FWeatherSettings>();
 }
 ```
 
-The member is then the setting `weather.Wind`. A session subsystem reads the struct in its `Initialize`, with `Session.GetSubsystem<MSettings>().GetSettings<FWeatherSettings>()`, and again in `OnSettingsChanged`. A world subsystem gets no `OnSettingsChanged`: it keeps a pointer to the struct, which the settings keep up to date. A person can change it in the editor, in a file or in the console. Refer to [Settings and Console](SettingsAndConsole.md).
+The member is then the setting `weather.Wind`. A session subsystem reads the struct in its `Initialize`, with `Session.GetSubsystem<MSettingRegistry>().GetSettings<FWeatherSettings>()`, and again in `OnSettingsChanged`. A world subsystem gets no `OnSettingsChanged`: it keeps a pointer to the struct, which the settings keep up to date. A person can change it in the editor, in a file or in the console. Refer to [Settings and Console](SettingsAndConsole.md).
 
 ### Debug categories
 
 ```cpp
-#include "Debug/MDebugCategories.h"
+#include "World/Debug/Registries/MDebugCategoryRegistry.h"
 
 void Register(MRegistries& Registries) override
 {
-    Registries.GetRegistry<MDebugCategories>().Register(FDebugCategory("weather.rain", "Rain", "Weather"));
+    Registries.GetRegistry<MDebugCategoryRegistry>().Register(FDebugCategory("weather.rain", "Rain", "Weather"));
 }
 ```
 
-The category is then in the debug menus and in the `show` command. A name belongs to one module: a second category with the same name stops the program and names both modules. World registers the categories that the 2D and 3D physics share, such as `MDebugCategories::Colliders`.
+The category is then in the debug menus and in the `show` command. A name belongs to one module: a second category with the same name stops the program and names both modules. World registers the categories that the 2D and 3D physics share, such as `MDebugCategoryRegistry::Colliders`.
 
-A view mode registers with `FRenderViews::AddMode(Registries, ...)`, which adds it to `MRenderViews` and adds its category. A bar order above 0 puts it on the viewport bar. A subsystem draws its debug shapes in its override of `AddDebugShapes`. Refer to [Rendering](Rendering.md) and [Add a view mode](Renderer.md#add-a-view-mode).
+A view mode registers with `LRenderViewsLibrary::AddMode(Registries, ...)`, which adds it to `MRenderViewRegistry` and adds its category. A bar order above 0 puts it on the viewport bar. A subsystem draws its debug shapes in its override of `AddDebugShapes`. Refer to [Rendering](Rendering.md) and [Add a view mode](Renderer.md#add-a-view-mode).
 
 ### Asset types
 
 ```cpp
-// Weather/Private/Weather/FWeatherAssetTypes.cpp
-#include "Assets/MAssetTypes.h"
+// Weather/Private/Weather/Types/FWeatherAssetTypes.cpp
+#include "Assets/Registries/MAssetTypeRegistry.h"
 
-void FWeatherAssetTypes::Register(MAssetTypes& AssetTypes)
+void FWeatherAssetTypes::Register(MAssetTypeRegistry& AssetTypes)
 {
     FAssetTypeDesc Type;
     Type.Name = Cloud;
@@ -305,7 +324,7 @@ void FWeatherAssetTypes::Register(MAssetTypes& AssetTypes)
 }
 
 // In the module's Register
-FWeatherAssetTypes::Register(Registries.GetRegistry<MAssetTypes>());
+FWeatherAssetTypes::Register(Registries.GetRegistry<MAssetTypeRegistry>());
 ```
 
 The module keeps the name as a `static constexpr FName` in `F<Module>AssetTypes`, beside its `Register`, so code and `AssetType` markers use the constant. The import makes assets of the type from files with its extensions. The desc also gives the icon, the hue, the tag tone, the summary and the list order that the editor shows. A name or an extension belongs to one type, and a marker must name a registered type. The check is at the freeze. Refer to [Assets](Assets.md).
@@ -321,12 +340,12 @@ void Register(MRegistries& Registries) override
 
     FSubsystemType Storm;
     Storm.Group = ETickGroup::PrePhysics;
-    Types.RegisterSubsystem<MStormSubsystem>(Storm);
+    Types.RegisterSubsystem<SStormSubsystem>(Storm);
 
     FSubsystemType Service;
     Service.Scope = ESubsystemScope::Session;
     Service.Phase = EFramePhase::AfterWorld;
-    Types.RegisterSubsystem<MWeatherService>(Service);
+    Types.RegisterSubsystem<SWeatherSubsystem>(Service);
 }
 ```
 
@@ -336,7 +355,7 @@ void Register(MRegistries& Registries) override
 | `AfterWorld` | After the world steps |
 | `BeforeRender` | Before the frame is drawn |
 
-The subsystem finds the audio, the asset loader, the jobs and the other systems of the engine in its `Initialize`, with `Session.GetSubsystem<T>()`. The engine's own services, such as `MInput`, `MAudio`, `MRenderAssets` and `MPrefabLibrary`, are session subsystems that their modules register in the same way. A game finds them with `Application.GetSubsystem<T>()`.
+The subsystem finds the audio, the asset loader, the jobs and the other systems of the engine in its `Initialize`, with `Session.GetSubsystem<T>()`. The engine's own services, such as `SInputSubsystem`, `SAudioSubsystem`, `SRenderAssetsSubsystem` and `SPrefabLibrarySubsystem`, are session subsystems that their modules register in the same way. A game finds them with `Application.GetSubsystem<T>()`.
 
 ## Engine modules
 
@@ -401,12 +420,12 @@ Put panels and commands that help developers while the game runs in `Private/Dev
 A tool is an `M` session subsystem that `Register` adds. Its `Initialize` finds the services it needs and adds its panel through `Session.FindSubsystem<MUIPanelRegistry>()`, and its `Deinitialize` removes the panel. The program seeds the panels only when it shows the developer tools, so a tool session or the Launcher gets no panel:
 
 ```cpp
-void FInputDeveloper::Register(MRegistries& Registries)
+void LInputDeveloperLibrary::Register(MRegistries& Registries)
 {
     FSubsystemType Monitor;
     Monitor.Scope = ESubsystemScope::Session;
     Monitor.Phase = EFramePhase::AfterWorld;
-    Registries.GetRegistry<MComponentRegistry>().RegisterSubsystem<MInputMonitorTool>(Monitor);
+    Registries.GetRegistry<MComponentRegistry>().RegisterSubsystem<SInputMonitorToolSubsystem>(Monitor);
 }
 ```
 
@@ -442,6 +461,6 @@ At the start, the log shows the line `Registered the modules:` with the modules 
 | `MModule` | The base class of each module |
 | `MRegistries` | Gives a module the lists of types, commands, panels, settings, debug categories and asset types |
 | `TKeyedRegistry` | A list of descs found by one name, for a new registry |
-| `MEditorTools` | The tools that editor modules add to the editor, made when the editor starts |
+| `MEditorToolRegistry` | The tools that editor modules add to the editor, made when the editor starts |
 
-The code is in `Engine/Source/Engine/Core/Public/Modules`. `MEditorTools` is in `Engine/Source/Editor/EditorFramework`.
+The code is in `Engine/Source/Engine/Core/Public/Modules`. `MEditorToolRegistry` is in `Engine/Source/Editor/EditorFramework`.

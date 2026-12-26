@@ -13,7 +13,7 @@ TEST_CASE("Shortcuts: the keys count when they match exactly, however the text i
     {
         for (int32 Index = 0; Index < GetArrayCount(Shortcuts); ++Index)
         {
-            Presses[Index] += SUI::IsShortcutPressed(Shortcuts[Index]) ? 1 : 0;
+            Presses[Index] += LUILibrary::IsShortcutPressed(Shortcuts[Index]) ? 1 : 0;
         }
     });
     if (!Test.IsValid())

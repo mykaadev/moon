@@ -24,11 +24,11 @@ A test is a program that ends with 0 when all is good. This one rule is enough f
 
 ## Run All
 
-<!-- stop {"id": "testing-start", "file": "Engine/Source/Programs/Editor/Private/TestsPanel/Library/FTests.cpp", "from": "TResult<void> FTests::Start(", "to": null, "mark": ["GetConfigurationName()", "\"--project\"", "MProjectBuildTask::CreateTool", "FEditorTasks::Start"], "checked": "298e0db448c4"} -->
+<!-- stop {"id": "testing-start", "file": "Engine/Source/Programs/Editor/Private/Editor/TestsPanel/Libraries/LTestsLibrary.cpp", "from": "TResult<void> LTestsLibrary::Start(", "to": null, "mark": ["GetConfigurationName()", "\"--project\"", "MProjectBuildTask::CreateTool", "LEditorTasksLibrary::Start"], "checked": "298e0db448c4"} -->
 
 The Tests panel has no tests in it, and it runs none itself. It starts the build tool with the option `--test`, as you do on the command line, and follows it as a background task. So a test that stops its program does not stop the editor, and the editor and the command line run the same tests in the same way.
 
-[`Engine/Source/Programs/Editor/Private/TestsPanel/Library/FTests.cpp`](../../Source/Programs/Editor/Private/TestsPanel/Library/FTests.cpp)
+[`Engine/Source/Programs/Editor/Private/Editor/TestsPanel/Libraries/LTestsLibrary.cpp`](../../Source/Programs/Editor/Private/Editor/TestsPanel/Libraries/LTestsLibrary.cpp)
 
 ## A program for each module
 
@@ -44,11 +44,11 @@ You list a test nowhere. If a module has a folder called `Tests` with C++ files 
 
 ## Reading the results
 
-<!-- stop {"id": "testing-read", "file": "Engine/Source/Programs/Editor/Private/TestsPanel/Library/FTests.cpp", "from": "// \"[2/7] good   Name (1.2 s)\", and after a failed one its output", "to": "Data.Reading = bFailed ? Index : IndexNone;", "mark": ["StartsWith(\"FAILED \")", "ETestState::Failed", "Ended.Mid(Open + 2)", "Data.Reading"], "checked": "e57700231e32"} -->
+<!-- stop {"id": "testing-read", "file": "Engine/Source/Programs/Editor/Private/Editor/TestsPanel/Libraries/LTestsLibrary.cpp", "from": "// \"[2/7] good   Name (1.2 s)\", and after a failed one its output", "to": "Data.Reading = bFailed ? Index : IndexNone;", "mark": ["StartsWith(\"FAILED \")", "ETestState::Failed", "Ended.Mid(Open + 2)", "Data.Reading"], "checked": "e57700231e32"} -->
 
 The tool prints one line for each test, and the panel reads that line: the word, the name and the seconds. What comes after a failed test belongs to it, and the panel shows it when you click the test. Plain text is the only link between the two programs, so a person can read the same lines in a terminal.
 
-[`Engine/Source/Programs/Editor/Private/TestsPanel/Library/FTests.cpp`](../../Source/Programs/Editor/Private/TestsPanel/Library/FTests.cpp)
+[`Engine/Source/Programs/Editor/Private/Editor/TestsPanel/Libraries/LTestsLibrary.cpp`](../../Source/Programs/Editor/Private/Editor/TestsPanel/Libraries/LTestsLibrary.cpp)
 
 ## A test that is a picture
 
@@ -68,31 +68,31 @@ Some faults only show in the picture. For each file in `Tests/Golden` of a proje
 
 ## The same frame each time
 
-<!-- stop {"id": "testing-steps", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "const float DeltaTime = Clock.BeginFrame(", "to": "RunFixedSteps(Client, GameDeltaTime);", "mark": ["Desc.Golden.IsSet()", "bGameClockStill", "GameDeltaTime"], "checked": "a8ce5b5bce24"} -->
+<!-- stop {"id": "testing-steps", "file": "Engine/Source/Engine/Application/Private/Application/Objects/MApplicationFrame.cpp", "from": "const float DeltaTime = Clock.BeginFrame(", "to": "RunFixedSteps(Client, GameDeltaTime);", "mark": ["Desc.Golden.IsSet()", "bGameClockStill", "GameDeltaTime"], "checked": "a8ce5b5bce24"} -->
 
 Frame 60 of a normal run differs from run to run, because each frame takes a different time. In a picture test or a benchmark, each frame counts as one fixed step, however long it took. The clock of the game also stands still while the first assets load, so a slow disk does not change what the picture shows.
 
-[`Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp`](../../Source/Engine/Application/Private/Application/MApplicationFrame.cpp)
+[`Engine/Source/Engine/Application/Private/Application/Objects/MApplicationFrame.cpp`](../../Source/Engine/Application/Private/Application/Objects/MApplicationFrame.cpp)
 
 ## Comparing two pictures
 
-<!-- stop {"id": "testing-compare", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Library/FGoldenImages.cpp", "from": "for (int32 Pixel = 0; Pixel < Count; ++Pixel)", "to": null, "mark": ["Largest > Tolerance", "++Comparison.DifferentPixels", "Out[0] = Strength", "<= MaxDifferentPercent"], "checked": "44cdda6fde4e"} -->
+<!-- stop {"id": "testing-compare", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LGoldenImagesLibrary.cpp", "from": "for (int32 Pixel = 0; Pixel < Count; ++Pixel)", "to": null, "mark": ["Largest > Tolerance", "++Comparison.DifferentPixels", "Out[0] = Strength", "<= MaxDifferentPercent"], "checked": "44cdda6fde4e"} -->
 
 Two graphics cards round some pixels differently, so an exact comparison would fail on one of them. A pixel is different when one of its colors is farther off than the tolerance, and the test fails when too large a share of the pixels is different. The loop also makes a third picture: the scene in dark gray, with each different pixel in red. When the test fails, the message gives the path of the new picture and of this one.
 
-[`Engine/Source/Engine/Rendering/Private/Rendering/Library/FGoldenImages.cpp`](../../Source/Engine/Rendering/Private/Rendering/Library/FGoldenImages.cpp)
+[`Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LGoldenImagesLibrary.cpp`](../../Source/Engine/Rendering/Private/Rendering/Libraries/LGoldenImagesLibrary.cpp)
 
 ## A test that measures
 
-<!-- stop {"id": "testing-measure", "file": "Engine/Source/Engine/Application/Private/Benchmark/MBenchmark.cpp", "from": "void MBenchmark::EndFrame(", "to": null, "mark": ["if (!bWaiting)", "IsMeasuring()", "Milliseconds[Phase].Add", "++Seen"], "checked": "a42115797549"} -->
+<!-- stop {"id": "testing-measure", "file": "Engine/Source/Engine/Application/Private/Application/Benchmark/Objects/MBenchmark.cpp", "from": "void MBenchmark::EndFrame(", "to": null, "mark": ["if (!bWaiting)", "IsMeasuring()", "Milliseconds[Phase].Add", "++Seen"], "checked": "a42115797549"} -->
 
 A benchmark plays the game with the same fixed steps and writes down how long each phase of a frame takes. The first two seconds of the game are a warm-up and do not count, and a frame that waited for assets does not count either. The report has the average and the slowest hundredth, because a game with one long frame a second does not feel fast. The test of a project runs a benchmark of one second. It checks only that the game plays to the end without a crash. It sets no limit for the speed, which depends on the computer. See [Measure a change](../Technical/Profiling.md#measure-a-change).
 
-[`Engine/Source/Engine/Application/Private/Benchmark/MBenchmark.cpp`](../../Source/Engine/Application/Private/Benchmark/MBenchmark.cpp)
+[`Engine/Source/Engine/Application/Private/Application/Benchmark/Objects/MBenchmark.cpp`](../../Source/Engine/Application/Private/Application/Benchmark/Objects/MBenchmark.cpp)
 
 ## A test of your own
 
-<!-- stop {"id": "testing-own", "file": "Engine/Source/Engine/Core/Tests/EasingTests.cpp", "from": "#include \"Math/Library/FEasing.h\"", "to": null, "mark": ["#include <doctest/doctest.h>", "TEST_CASE(", "CAPTURE(Value)", "CHECK(", "doctest::Approx"], "checked": "0d6c28db6c41"} -->
+<!-- stop {"id": "testing-own", "file": "Engine/Source/Engine/Core/Tests/EasingTests.cpp", "from": "#include \"Core/Math/Libraries/LEasingLibrary.h\"", "to": null, "mark": ["#include <doctest/doctest.h>", "TEST_CASE(", "CAPTURE(Value)", "CHECK(", "doctest::Approx"], "checked": "0d6c28db6c41"} -->
 
 This is a whole test file of the engine. To write one:
 

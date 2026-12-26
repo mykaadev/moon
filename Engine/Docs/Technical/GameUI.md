@@ -54,7 +54,7 @@ Languages can translate the words of texts and buttons, and of properties that y
 Add a property to a component or to the settings of your game, and select the file in the editor:
 
 ```cpp
-#include "GameUI/FGameUIAssetTypes.h"
+#include "GameUI/Types/FGameUIAssetTypes.h"
 
 MPROPERTY(EditAnywhere, AssetType(FGameUIAssetTypes::Widget))
 FAssetId HudScreen;
@@ -63,12 +63,12 @@ FAssetId HudScreen;
 Load the screen when the game starts, and keep it in a `TUniquePtr<MWidgetScreen>` member:
 
 ```cpp
-#include "GameUI/MWidgetScreen.h"
+#include "GameUI/Objects/MWidgetScreen.h"
 
 TResult<TUniquePtr<MWidgetScreen>> Loaded = MWidgetScreen::Load(Application, HudScreen);
 if (Loaded.IsError())
 {
-    FLog::Error(LogGame, "{}", Loaded.GetError().Message);
+    LLogLibrary::Error(LogGame, "{}", Loaded.GetError().Message);
     return;
 }
 Hud = Loaded.StealValue();
@@ -79,10 +79,10 @@ Hud = Loaded.StealValue();
 Override `OnDrawUI` in your game class. The engine calls it in each frame.
 
 ```cpp
-#include "Rendering/FCameraView.h"
-#include "UI/Widgets/SUICanvas.h"
+#include "Rendering/Types/FCameraView.h"
+#include "UI/Widgets/WUICanvasWidget.h"
 
-void MMyGame::OnDrawUI(const SUICanvas& Canvas, const TOptional<FCameraView>& View)
+void MMyGame::OnDrawUI(const WUICanvasWidget& Canvas, const TOptional<FCameraView>& View)
 {
     FWidgetBindings Bindings;
     Bindings.Texts.Add("Score", FString::Format("{}", Score));
@@ -173,7 +173,7 @@ Text = "QUIT"
 The mouse works without code. For keys and gamepads, make [input actions](Input.md) that move the focus. The focus is the button that is selected. When that button hides, the focus goes to the first button that shows.
 
 ```cpp
-#include "Input/MInput.h"
+#include "Input/Subsystems/SInputSubsystem.h"
 
 if (Input.WasActionPressed(MenuUpAction))
 {
@@ -230,9 +230,9 @@ To cover the whole screen, such as to make the game darker behind a menu, use `A
 Write `{Keys.Jump}` in a text. Then add the keys of all actions to the bindings:
 
 ```cpp
-#include "GameUI/Library/FWidgetKeys.h"
+#include "GameUI/Libraries/LWidgetKeysLibrary.h"
 
-FWidgetKeys::AddKeyBindings(Bindings, Input);
+LWidgetKeysLibrary::AddKeyBindings(Bindings, Input);
 ```
 
 ### Put a marker on an object
@@ -257,13 +257,13 @@ if (View.IsSet())
 For a shape that the widgets cannot make, such as a speed dial, write a class in a header:
 
 ```cpp
-#include "GameUI/MWidget.h"
+#include "GameUI/Widgets/WWidget.h"
 
 // A round dial for the speed
-class MSpeedDial final : public MWidget
+class WSpeedDialWidget final : public WWidget
 {
 public: // Functions
-    void OnDraw(const SUICanvas& Canvas, const FWidgetRect& Rect, const FWidgetBindings& Bindings, const MLocalization& Localization, float Scale) override;
+    void OnDraw(const WUICanvasWidget& Canvas, const FWidgetRect& Rect, const FWidgetBindings& Bindings, const SLocalizationSubsystem& Localization, float Scale) override;
 
     void AddNames(TArray<FWidgetBindingName>& Names) const override { Names.Emplace(Value, EWidgetBinding::Number); }
 
@@ -277,14 +277,14 @@ private: // Variables
 Register it in your module:
 
 ```cpp
-#include "GameUI/MWidgetTypes.h"
+#include "GameUI/Registries/MWidgetTypeRegistry.h"
 
-Registries.GetRegistry<MWidgetTypes>().Register<MSpeedDial>();
+Registries.GetRegistry<MWidgetTypeRegistry>().Register<WSpeedDialWidget>();
 ```
 
 It is now in the **Add Widget** menu, and its properties are fields in the editor. `AddNames` tells which names it reads, so `Vehicle.Speed` works in it too. In the file it is `Type = "Custom"`, with `Class = "SpeedDial"` and `Values = { Value = "Speed" }`.
 
-To draw words in the language of the player, ask `Localization` for them. Include `Localization/MLocalization.h`, and add `"Localization"` to the `Dependencies` of your module:
+To draw words in the language of the player, ask `Localization` for them. Include `Localization/Subsystems/SLocalizationSubsystem.h`, and add `"Localization"` to the `Dependencies` of your module:
 
 ```cpp
 const FString Title = Localization.GetText(MTEXT("Hud.Speed", "Speed"));
@@ -298,7 +298,7 @@ To draw something once, such as a compass, draw on `Canvas`:
 Canvas.FillRect(FVector2(20.0f, 20.0f), FVector2(120.0f, 40.0f), FColor::White());
 ```
 
-The two points are corners, measured from the top left of the picture. `SUICanvas` can also draw lines, circles, images and text.
+The two points are corners, measured from the top left of the picture. `WUICanvasWidget` can also draw lines, circles, images and text.
 
 ## Reference
 
@@ -352,10 +352,10 @@ In the `[Widget]` section, `Styles` is the id of the style file. `Category` is t
 | --- | --- |
 | `MWidgetScreen` | Loads and draws one screen and holds its focus |
 | `FWidgetBindings` | The values that your code gives to a screen |
-| `FWidgetPaths` | Finds the values that components give by name |
-| `MWidget`, `MWidgetTypes` | A widget that your class draws, and the list of those classes |
+| `LWidgetPathsLibrary` | Finds the values that components give by name |
+| `WWidget`, `MWidgetTypeRegistry` | A widget that your class draws, and the list of those classes |
 | `MWidgetAssetEditor`, `MStyleAssetEditor` | The tabs of both files in the editor |
 | `FWidgetTree`, `FWidgetStyleSet` | The contents of a widget and a style asset |
-| `SUICanvas` | Draws shapes and text |
+| `WUICanvasWidget` | Draws shapes and text |
 
-The module is in `Engine/Source/Engine/GameUI`.
+The module is in `Engine/Source/Features/GameUI`.

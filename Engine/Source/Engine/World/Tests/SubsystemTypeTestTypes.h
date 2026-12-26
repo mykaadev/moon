@@ -1,9 +1,9 @@
 #pragma once
 
-#include "World/MBehavior.h"
+#include "World/Behaviors/BBehavior.h"
 
 // A component that a registered test subsystem is used with
-struct FUsedTestComponent final
+struct CUsedTestComponent final
 {
     /** A number, so reflection describes the type */
     MPROPERTY(EditAnywhere)
@@ -11,7 +11,7 @@ struct FUsedTestComponent final
 };
 
 // A second component, with a subsystem registered before the first's
-struct FOtherUsedTestComponent final
+struct COtherUsedTestComponent final
 {
     /** A number, so reflection describes the type */
     MPROPERTY(EditAnywhere)
@@ -19,7 +19,7 @@ struct FOtherUsedTestComponent final
 };
 
 // A component whose entity gets Count generated children
-struct FGeneratorTestComponent final
+struct CGeneratorTestComponent final
 {
     /** How many children it gets */
     MPROPERTY(EditAnywhere)
@@ -27,7 +27,7 @@ struct FGeneratorTestComponent final
 };
 
 // A behavior that counts its steps and frames
-class MCountingTestBehavior final : public MBehavior
+class BCountingTestBehavior final : public BBehavior
 {
 public: // Functions
     void OnFixedUpdate(float) override { ++Calls; }

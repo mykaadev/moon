@@ -30,8 +30,8 @@ static class Shaders
             }
         }
         Files.WriteIfChanged(Base + ".layout.h",
-            $"#pragma once\n// Made from {Name}.slang while building\n#include \"Rendering/Library/FShaderLayout.h\"\n"
-            + $"inline constexpr FShaderLayout::FField {Name}Layout[] = {{\n{Lines}    {{\"\", \"\", 0, 0}},\n}};\n");
+            $"#pragma once\n// Made from {Name}.slang while building\n#include \"Rendering/Libraries/LShaderLayoutLibrary.h\"\n"
+            + $"inline constexpr LShaderLayoutLibrary::FField {Name}Layout[] = {{\n{Lines}    {{\"\", \"\", 0, 0}},\n}};\n");
     }
 
     /** Adds the fields of the structs that Type holds, through pointers, arrays and buffers */

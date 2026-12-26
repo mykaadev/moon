@@ -1,7 +1,7 @@
 #pragma once
 
-#include "CoreMinimal.h"
-#include "Math/FCurve.h"
+#include "Core/CoreMinimal.h"
+#include "Core/Math/Types/FCurve.h"
 
 // A type with a curve, as a component or a data asset holds one
 struct FCurveHolder final

@@ -56,22 +56,22 @@ A widget needs no code: it shows its words, and a `Localized` property of a comp
 To give a widget a text from code, use `LocalizedTexts` in place of `Texts`. This example fills `{Hint}` in a screen:
 
 ```cpp
-#include "GameUI/GameUITypes.h"
+#include "GameUI/Types/GameUITypes.h"
 
 FWidgetBindings Bindings;
 Bindings.LocalizedTexts.Add("Hint", MTEXT("Hud.Jump", "Press {Key} to jump").With("Key", "Space"));
 ```
 
-For words that you draw yourself, ask `MLocalization`. Add `"Localization"` to the `Dependencies` of your module:
+For words that you draw yourself, ask `SLocalizationSubsystem`. Add `"Localization"` to the `Dependencies` of your module:
 
 ```cpp
-#include "Localization/MLocalization.h"
+#include "Localization/Subsystems/SLocalizationSubsystem.h"
 
-const MLocalization& Localization = Application.GetSubsystem<MLocalization>();
+const SLocalizationSubsystem& Localization = Application.GetSubsystem<SLocalizationSubsystem>();
 const FString Words = Localization.GetText(MTEXT("Hud.Paused", "Paused"));
 ```
 
-In a behavior, `GetWorld().FindSubsystem<MLocalization>()` gives a pointer to it.
+In a behavior, `GetWorld().FindSubsystem<SLocalizationSubsystem>()` gives a pointer to it.
 
 Keep the `FText`, not the words. If you keep the words for more than one frame, make them again when `Localization.GetRevision()` changes.
 
@@ -171,12 +171,12 @@ At the first start, the game uses the language of the system, if the project has
 Put the languages in your options menu. `GetLanguages` gives each one that the project has, with its `Code` and its `Name` in its own words, such as `Français`. This button goes to the next one:
 
 ```cpp
-#include "Application/MApplication.h"
-#include "Localization/MLocalization.h"
+#include "Application/Objects/MApplication.h"
+#include "Localization/Subsystems/SLocalizationSubsystem.h"
 
 void MMyGame::NextLanguage(MApplication& Application)
 {
-    const MLocalization& Localization = Application.GetSubsystem<MLocalization>();
+    const SLocalizationSubsystem& Localization = Application.GetSubsystem<SLocalizationSubsystem>();
     const TArray<FLanguageInfo>& Languages = Localization.GetLanguages();
     const int32 Index = Languages.IndexOfByPredicate([&Localization](const FLanguageInfo& Language)
     {
@@ -195,7 +195,7 @@ To go back to the language of the system, remove the choice of the player:
 const TResult<void> Reset = Application.ResetSetting("text.Language", ESettingLayer::User);
 if (Reset.IsError())
 {
-    FLog::Error(LogGame, "{}", Reset.GetError().Message);
+    LLogLibrary::Error(LogGame, "{}", Reset.GetError().Message);
 }
 ```
 
@@ -271,10 +271,10 @@ The file of the source language holds the notes and the name of that language. T
 | Type | Responsibility |
 | --- | --- |
 | `FText`, `MTEXT` | A text for players: its key, its source text and its values |
-| `FTextFormat`, `FPluralRules` | Put the values in, and select the options of a choice |
-| `MLocalization` | Loads the language of the player, and gives the words of a text |
-| `FLanguageFile` | Reads and writes a language file |
-| `FTestLanguage` | Makes the words of the test language |
+| `LTextFormatLibrary`, `LPluralRulesLibrary` | Put the values in, and select the options of a choice |
+| `SLocalizationSubsystem` | Loads the language of the player, and gives the words of a text |
+| `LLanguageFileLibrary` | Reads and writes a language file |
+| `LTestLanguageLibrary` | Makes the words of the test language |
 | `MProjectTextSearch` | Finds the texts of a project |
 
-`FText` and its helpers are in `Engine/Source/Engine/Core`, in `Strings`, and the search is in `Engine/Source/Engine/Authoring`. The rest is in `Engine/Source/Engine/Localization`. The window is in `Engine/Source/Editor/LocalizationEditor`.
+`FText` and its helpers are in `Engine/Source/Engine/Core`, in `Strings`, and the search is in `Engine/Source/Editor/Authoring`. The rest is in `Engine/Source/Features/Localization`. The window is in `Engine/Source/Editor/LocalizationEditor`.

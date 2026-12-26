@@ -1,54 +1,54 @@
-#include "Assets/Library/FAssetFile.h"
-#include "Application/Data/FApplicationDesc.h"
-#include "Application/Library/FApplicationCommandLine.h"
-#include "FileSystem/Library/FFileSystem.h"
-#include "FileSystem/Library/FPath.h"
-#include "Session/MCliSession.h"
+#include "Application/Libraries/LApplicationCommandLineLibrary.h"
+#include "Application/Types/FApplicationDesc.h"
+#include "Assets/Libraries/LAssetFileLibrary.h"
+#include "CLI/Session/Objects/MCliSession.h"
+#include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
+#include "Core/FileSystem/Libraries/LPathLibrary.h"
 
 #include <doctest/doctest.h>
 
 TEST_CASE("An explicit missing CLI scene never falls back to the startup scene")
 {
-    const FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonCliTest-{}", FGuid::NewGuid()));
-    REQUIRE(FFileSystem::CreateDirectories(Directory).IsOk());
+    const FString Directory = LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(), FString::Format("MoonCliTest-{}", FGuid::NewGuid()));
+    REQUIRE(LFileSystemLibrary::CreateDirectories(Directory).IsOk());
     struct FCleanup final
     {
         FString Path;
-        ~FCleanup() { (void)FFileSystem::DeleteDirectoryRecursively(Path); }
+        ~FCleanup() { (void)LFileSystemLibrary::DeleteDirectoryRecursively(Path); }
     } Cleanup{Directory};
 
     const FAssetId Id = FAssetId::New();
     FAssetMeta Meta;
     Meta.Id = Id;
     Meta.Type = "Scene";
-    REQUIRE(FAssetFile::Save(FPath::Combine(Directory, "Arena.asset"), Meta, "[Scene]\nFormat = 1\n").IsOk());
+    REQUIRE(LAssetFileLibrary::Save(LPathLibrary::Combine(Directory, "Arena.asset"), Meta, "[Scene]\nFormat = 1\n").IsOk());
     MCliSession Session(Directory, "", false);
     REQUIRE(Session.Start().IsOk());
 
     FApplicationDesc Desc;
     Desc.StartupScene = Id;
-    MCommandLine CommandLine;
+    FCommandLine CommandLine;
     CommandLine.AddArguments("-Scene=Misspelled");
-    REQUIRE(FApplicationCommandLine::Apply(Desc, CommandLine).IsOk());
+    REQUIRE(LApplicationCommandLineLibrary::Apply(Desc, CommandLine).IsOk());
     CHECK(Session.OpenScene(Desc).IsError());
     CHECK(Session.GetScene().IsUntitled());
 
     FApplicationDesc MissingId;
-    MCommandLine IdCommand;
+    FCommandLine IdCommand;
     IdCommand.AddArguments(FString::Format("-Scene={}", FAssetId::New()));
-    REQUIRE(FApplicationCommandLine::Apply(MissingId, IdCommand).IsOk());
+    REQUIRE(LApplicationCommandLineLibrary::Apply(MissingId, IdCommand).IsOk());
     CHECK(Session.OpenScene(MissingId).IsError());
 
     FApplicationDesc Empty;
-    MCommandLine EmptyCommand;
+    FCommandLine EmptyCommand;
     EmptyCommand.AddArguments("-Scene");
-    REQUIRE(FApplicationCommandLine::Apply(Empty, EmptyCommand).IsOk());
+    REQUIRE(LApplicationCommandLineLibrary::Apply(Empty, EmptyCommand).IsOk());
     CHECK(Session.OpenScene(Empty).IsError());
 
     FApplicationDesc Valid;
-    MCommandLine ValidCommand;
+    FCommandLine ValidCommand;
     ValidCommand.AddArguments("-Scene=Arena");
-    REQUIRE(FApplicationCommandLine::Apply(Valid, ValidCommand).IsOk());
+    REQUIRE(LApplicationCommandLineLibrary::Apply(Valid, ValidCommand).IsOk());
     REQUIRE(Session.OpenScene(Valid).IsOk());
     CHECK_FALSE(Session.GetScene().IsUntitled());
     CHECK(Valid.StartupScene == Id);
@@ -58,20 +58,20 @@ TEST_CASE("An explicit missing CLI scene never falls back to the startup scene")
 
 TEST_CASE("The CLI checks the translations of a project")
 {
-    const FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonCliTest-{}", FGuid::NewGuid()));
-    REQUIRE(FFileSystem::CreateDirectories(Directory).IsOk());
+    const FString Directory = LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(), FString::Format("MoonCliTest-{}", FGuid::NewGuid()));
+    REQUIRE(LFileSystemLibrary::CreateDirectories(Directory).IsOk());
     {
         FAssetMeta Meta;
         Meta.Id = FAssetId::New();
         Meta.Type = "Language";
-        REQUIRE(FAssetFile::Save(FPath::Combine(Directory, "French.asset"), Meta, "[Language]\nCode = \"fr\"\n").IsOk());
+        REQUIRE(LAssetFileLibrary::Save(LPathLibrary::Combine(Directory, "French.asset"), Meta, "[Language]\nCode = \"fr\"\n").IsOk());
         MCliSession Session(Directory, "", false);
         REQUIRE(Session.Start().IsOk());
         CHECK(Session.Run("text.check"));
         CHECK(Session.Run("text.check --language=fr"));
         CHECK_FALSE(Session.Run("text.check --language=de"));
     }
-    (void)FFileSystem::DeleteDirectoryRecursively(Directory);
+    (void)LFileSystemLibrary::DeleteDirectoryRecursively(Directory);
 }
 
 TEST_CASE("-Size opens the window that large, and refuses what is not a size")
@@ -79,18 +79,18 @@ TEST_CASE("-Size opens the window that large, and refuses what is not a size")
     FApplicationDesc Desc;
     Desc.bWindowSettings = true;
     CHECK(Desc.FollowsWindowSettings());
-    MCommandLine CommandLine;
+    FCommandLine CommandLine;
     CommandLine.AddArguments("-Size=1920x1080");
-    REQUIRE(FApplicationCommandLine::Apply(Desc, CommandLine).IsOk());
+    REQUIRE(LApplicationCommandLineLibrary::Apply(Desc, CommandLine).IsOk());
     CHECK(Desc.WindowWidth == 1920);
     CHECK(Desc.WindowHeight == 1080);
     CHECK_FALSE(Desc.FollowsWindowSettings());
     for (const char* const Wrong : {"-Size", "-Size=1920", "-Size=0x1080", "-Size=WidexHigh"})
     {
         FApplicationDesc Same;
-        MCommandLine WrongLine;
+        FCommandLine WrongLine;
         WrongLine.AddArguments(Wrong);
-        CHECK(FApplicationCommandLine::Apply(Same, WrongLine).IsError());
+        CHECK(LApplicationCommandLineLibrary::Apply(Same, WrongLine).IsError());
         CHECK(Same.WindowWidth == 1280);
     }
 }
@@ -101,9 +101,9 @@ TEST_CASE("The window settings do nothing without a window and in automated runs
     {
         FApplicationDesc Desc;
         Desc.bWindowSettings = true;
-        MCommandLine CommandLine;
+        FCommandLine CommandLine;
         CommandLine.AddArguments(Argument);
-        REQUIRE(FApplicationCommandLine::Apply(Desc, CommandLine).IsOk());
+        REQUIRE(LApplicationCommandLineLibrary::Apply(Desc, CommandLine).IsOk());
         CHECK_FALSE(Desc.FollowsWindowSettings());
     }
 }

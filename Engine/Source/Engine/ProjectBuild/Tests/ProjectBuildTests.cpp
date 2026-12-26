@@ -1,15 +1,15 @@
-#include "FileSystem/Library/FFileSystem.h"
-#include "FileSystem/Library/FPath.h"
-#include "Misc/FGuid.h"
-#include "Misc/Library/FSystem.h"
-#include "ProjectBuild/MProjectBuildTask.h"
-#include "Projects/Library/FProjects.h"
+#include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
+#include "Core/FileSystem/Libraries/LPathLibrary.h"
+#include "Core/Misc/Libraries/LSystemLibrary.h"
+#include "Core/Misc/Types/FGuid.h"
+#include "ProjectBuild/Objects/MProjectBuildTask.h"
+#include "Projects/Libraries/LProjectsLibrary.h"
 
 #include <doctest/doctest.h>
 
 TEST_CASE("A game-only project build selects the executable target")
 {
-    const TArray<FString> Arguments = MProjectBuildTask::GetBuildArguments("Engine", "Projects/Sandbox", "Development", FProjects::GetGameTargetName("Sandbox"));
+    const TArray<FString> Arguments = MProjectBuildTask::GetBuildArguments("Engine", "Projects/Sandbox", "Development", LProjectsLibrary::GetGameTargetName("Sandbox"));
     REQUIRE(Arguments.Num() >= 2);
     CHECK(Arguments[Arguments.Num() - 2] == "--target");
     CHECK(Arguments.Last() == "SandboxGame");
@@ -25,39 +25,39 @@ class MSpacedFolders final
 public: // Functions
     /** Constructor. Writes the files */
     MSpacedFolders()
-        : Root(FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("John Doe {}", FGuid::NewGuid())))
+        : Root(LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(), FString::Format("John Doe {}", FGuid::NewGuid())))
     {
-        REQUIRE(FFileSystem::CreateDirectories(GetEngine()).IsOk());
-        REQUIRE(FFileSystem::CreateDirectories(GetProject()).IsOk());
-        REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(GetEngine(), "Build.bat"),
+        REQUIRE(LFileSystemLibrary::CreateDirectories(GetEngine()).IsOk());
+        REQUIRE(LFileSystemLibrary::CreateDirectories(GetProject()).IsOk());
+        REQUIRE(LFileSystemLibrary::WriteTextFile(LPathLibrary::Combine(GetEngine(), "Build.bat"),
             "@echo off\r\nfor %%A in (%*) do echo [%%~A]\r\nexit /b 0\r\n").IsOk());
-        REQUIRE(FFileSystem::WriteTextFile(GetProjectFile(), "[Project]\nName = \"Racer\"\n").IsOk());
+        REQUIRE(LFileSystemLibrary::WriteTextFile(GetProjectFile(), "[Project]\nName = \"Racer\"\n").IsOk());
     }
 
     /** Deletes the files */
-    ~MSpacedFolders() { (void)FFileSystem::DeleteDirectoryRecursively(Root); }
+    ~MSpacedFolders() { (void)LFileSystemLibrary::DeleteDirectoryRecursively(Root); }
 
     MSpacedFolders(const MSpacedFolders&) = delete;
     MSpacedFolders& operator=(const MSpacedFolders&) = delete;
 
     /** The engine's folder */
-    [[nodiscard]] FString GetEngine() const { return FPath::Combine(Root, "Engine"); }
+    [[nodiscard]] FString GetEngine() const { return LPathLibrary::Combine(Root, "Engine"); }
 
     /** The project's folder */
-    [[nodiscard]] FString GetProject() const { return FPath::Combine(Root, "My Game"); }
+    [[nodiscard]] FString GetProject() const { return LPathLibrary::Combine(Root, "My Game"); }
 
     /** The project's file */
-    [[nodiscard]] FString GetProjectFile() const { return FPath::Combine(GetProject(), "Racer.project"); }
+    [[nodiscard]] FString GetProjectFile() const { return LPathLibrary::Combine(GetProject(), "Racer.project"); }
 
     /** Waits until the build ends, and checks that Build.bat ran and got the project's folder in one piece */
     void CheckBuild(const TResult<TUniquePtr<MProjectBuildTask>>& Started) const
     {
         REQUIRE(Started.IsOk());
         MProjectBuildTask& Task = *Started.GetValue();
-        const uint64 Start = FSystem::GetMonotonicNanoseconds();
-        while (Task.IsBuilding() && FSystem::GetSecondsSince(Start) < 10.0)
+        const uint64 Start = LSystemLibrary::GetMonotonicNanoseconds();
+        while (Task.IsBuilding() && LSystemLibrary::GetSecondsSince(Start) < 10.0)
         {
-            FSystem::Sleep(0.02);
+            LSystemLibrary::Sleep(0.02);
             Task.Update();
         }
         CHECK(Task.GetState() == EBuildState::Succeeded);

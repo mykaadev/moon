@@ -1,16 +1,16 @@
-#include "Assets/Library/FAssetFile.h"
-#include "Assets/MAssetRegistry.h"
-#include "Assets/MAssetTypes.h"
-#include "Audio/FAudioAssetTypes.h"
-#include "Audio/MAudio.h"
-#include "Audio/MSoundPlayer.h"
+#include "Assets/Libraries/LAssetFileLibrary.h"
+#include "Assets/Registries/MAssetRegistry.h"
+#include "Assets/Registries/MAssetTypeRegistry.h"
+#include "Audio/Subsystems/SAudioSubsystem.h"
+#include "Audio/Subsystems/SSoundPlayerSubsystem.h"
+#include "Audio/Types/FAudioAssetTypes.h"
+#include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
+#include "Core/FileSystem/Libraries/LPathLibrary.h"
+#include "Core/Jobs/Objects/MJobSystem.h"
+#include "Core/Logging/Libraries/LLogLibrary.h"
+#include "Core/Misc/Libraries/LSystemLibrary.h"
 #include "FLongOggFile.h"
-#include "FileSystem/Library/FFileSystem.h"
-#include "FileSystem/Library/FPath.h"
-#include "Jobs/MJobSystem.h"
-#include "Logging/Library/FLog.h"
-#include "Misc/Library/FSystem.h"
-#include "World/MSession.h"
+#include "World/Objects/MSession.h"
 
 #include <doctest/doctest.h>
 
@@ -19,8 +19,8 @@
 class FSoundWarnings final : public ILogListener
 {
 public: // Functions
-    FSoundWarnings() { FLog::AddListener(*this); }
-    ~FSoundWarnings() override { FLog::RemoveListener(*this); }
+    FSoundWarnings() { LLogLibrary::AddListener(*this); }
+    ~FSoundWarnings() override { LLogLibrary::RemoveListener(*this); }
 
     //~ Begin ILogListener
     void OnLogLine(const FLogLine& Line) override
@@ -36,12 +36,12 @@ public: // Variables
 
 TEST_CASE("A world sound follows reloads and retries a repaired file")
 {
-    const FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonSoundTest-{}", FGuid::NewGuid()));
-    REQUIRE(FFileSystem::CreateDirectories(Directory).IsOk());
+    const FString Directory = LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(), FString::Format("MoonSoundTest-{}", FGuid::NewGuid()));
+    REQUIRE(LFileSystemLibrary::CreateDirectories(Directory).IsOk());
     struct FCleanup final
     {
         FString Path;
-        ~FCleanup() { (void)FFileSystem::DeleteDirectoryRecursively(Path); }
+        ~FCleanup() { (void)LFileSystemLibrary::DeleteDirectoryRecursively(Path); }
     } Cleanup{Directory};
 
     // One silent 16-bit mono sample at 8 kHz.
@@ -51,15 +51,15 @@ TEST_CASE("A world sound follows reloads and retries a repaired file")
         'd', 'a', 't', 'a', 2, 0, 0, 0, 0, 0,
     };
     static constexpr uint8 Broken[] = {'b', 'r', 'o', 'k', 'e', 'n'};
-    const FString SoundFile = FPath::Combine(Directory, "Sound.asset");
+    const FString SoundFile = LPathLibrary::Combine(Directory, "Sound.asset");
     FAssetMeta Meta;
     Meta.Id = FAssetId::New();
     Meta.Type = "Sound";
     const FAssetId Id = Meta.Id;
     const FString WavData = FString(reinterpret_cast<const char*>(Wav), static_cast<int32>(sizeof(Wav)));
-    REQUIRE(FAssetFile::Save(SoundFile, Meta, WavData).IsOk());
+    REQUIRE(LAssetFileLibrary::Save(SoundFile, Meta, WavData).IsOk());
 
-    MAssetTypes Types;
+    MAssetTypeRegistry Types;
     FAudioAssetTypes::Register(Types);
     TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Directory, Types);
     REQUIRE(Created.IsOk());
@@ -69,19 +69,19 @@ TEST_CASE("A world sound follows reloads and retries a repaired file")
     MSession Session;
     Session.Seed(*Assets);
     Session.Seed(Jobs);
-    MAudio Audio;
+    SAudioSubsystem Audio;
     Audio.Initialize(Session);
     Session.Seed(Audio);
-    MSoundPlayer Player;
+    SSoundPlayerSubsystem Player;
     Player.Initialize(Session);
     FSoundCue Cue;
     Cue.Sound.Id = Id;
 
     const FSoundHandle First = Player.Play(Cue);
     REQUIRE(First.IsValid());
-    TResult<TSharedPtr<MSound>> Loaded = Audio.LoadSound(*Assets, Id);
+    TResult<TSharedPtr<ASoundAsset>> Loaded = Audio.LoadSound(*Assets, Id);
     REQUIRE(Loaded.IsOk());
-    TWeakPtr<MSound> Retained(Loaded.GetValue());
+    TWeakPtr<ASoundAsset> Retained(Loaded.GetValue());
     Player.Stop(First);
     Loaded = MakeError("Released by the test");
     CHECK(Retained.Pin().IsValid());
@@ -96,7 +96,7 @@ TEST_CASE("A world sound follows reloads and retries a repaired file")
                 Audio.OnFrame(0.0f);
                 return true;
             }
-            FSystem::Sleep(0.05);
+            LSystemLibrary::Sleep(0.05);
         }
         return false;
     };
@@ -104,7 +104,7 @@ TEST_CASE("A world sound follows reloads and retries a repaired file")
     // A sound that fails says so once, however often it is asked for
     FSoundWarnings Warnings;
     FSoundHandle Loop;
-    REQUIRE(FAssetFile::SaveData(SoundFile, FString(reinterpret_cast<const char*>(Broken), static_cast<int32>(sizeof(Broken)))).IsOk());
+    REQUIRE(LAssetFileLibrary::SaveData(SoundFile, FString(reinterpret_cast<const char*>(Broken), static_cast<int32>(sizeof(Broken)))).IsOk());
     REQUIRE(Changed());
     CHECK_FALSE(Player.Play(Cue).IsValid());
     for (int32 Frame = 0; Frame < 3; ++Frame)
@@ -113,15 +113,15 @@ TEST_CASE("A world sound follows reloads and retries a repaired file")
     }
     CHECK_FALSE(Loop.IsValid());
     CHECK(Warnings.Count == 1);
-    REQUIRE(FAssetFile::SaveData(SoundFile, WavData).IsOk());
+    REQUIRE(LAssetFileLibrary::SaveData(SoundFile, WavData).IsOk());
     REQUIRE(Changed());
     CHECK(Player.Play(Cue).IsValid());
 
     // A long file that a worker finds damaged ends its loop, which does not start again; the test holds the sound meanwhile
     const FLongOggFile Damaged(true);
-    const TResult<TArray<uint8>> OggData = FFileSystem::ReadBinaryFile(Damaged.Path);
+    const TResult<TArray<uint8>> OggData = LFileSystemLibrary::ReadBinaryFile(Damaged.Path);
     REQUIRE(OggData.IsOk());
-    REQUIRE(FAssetFile::SaveData(SoundFile, FString(reinterpret_cast<const char*>(OggData->GetData()), OggData->Num())).IsOk());
+    REQUIRE(LAssetFileLibrary::SaveData(SoundFile, FString(reinterpret_cast<const char*>(OggData->GetData()), OggData->Num())).IsOk());
     REQUIRE(Changed());
     Player.SetLooping(Loop, Cue, true);
     Loaded = Audio.LoadSound(*Assets, Id);
@@ -136,14 +136,14 @@ TEST_CASE("A world sound follows reloads and retries a repaired file")
     Player.SetLooping(Loop, Cue, true);
     CHECK_FALSE(Player.IsPlaying(Loop));
     CHECK(Warnings.Count == Said);
-    REQUIRE(FAssetFile::SaveData(SoundFile, WavData).IsOk());
+    REQUIRE(LAssetFileLibrary::SaveData(SoundFile, WavData).IsOk());
     REQUIRE(Changed());
     CHECK(Player.Play(Cue).IsValid());
 
-    REQUIRE(FFileSystem::DeleteFile(SoundFile).IsOk());
+    REQUIRE(LFileSystemLibrary::DeleteFile(SoundFile).IsOk());
     REQUIRE(Changed());
     CHECK_FALSE(Player.Play(Cue).IsValid());
-    REQUIRE(FAssetFile::Save(SoundFile, Meta, WavData).IsOk());
+    REQUIRE(LAssetFileLibrary::Save(SoundFile, Meta, WavData).IsOk());
     REQUIRE(Changed());
     CHECK(Player.Play(Cue).IsValid());
 }

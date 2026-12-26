@@ -39,10 +39,10 @@ To make a mesh of your own look like water or glass, set the **Kind** of its mat
 ## Ask for the water in code
 
 ```cpp
-#include "Physics3D/Components/Physics3DComponents.h"
-#include "Water/MWater.h"
+#include "Physics3D/Components/CBody3DComponent.h"
+#include "Water/Subsystems/SWaterSubsystem.h"
 
-const MWater* const Water = GetWorld().FindSubsystem<MWater>();
+const SWaterSubsystem* const Water = GetWorld().FindSubsystem<SWaterSubsystem>();
 if (Water == nullptr)
 {
     return;
@@ -80,4 +80,4 @@ The renderer draws water after all solid things. It copies the picture behind th
 
 ## Source
 
-The module is in `Engine/Source/Engine/Water`, and its pieces for the Terrain panel are in `Engine/Source/Editor/WaterEditor`. The module does not need `Terrain`, so a game without a terrain can have water.
+The module is in `Engine/Source/Features/Water`, and its pieces for the Terrain panel are in `Engine/Source/Editor/WaterEditor`. The module does not need `Terrain`, so a game without a terrain can have water.

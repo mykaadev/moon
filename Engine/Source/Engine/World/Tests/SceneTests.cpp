@@ -1,13 +1,14 @@
-#include "Components/Data/Components.h"
-#include "Components/MComponentRegistry.h"
-#include "FileSystem/Library/FFileSystem.h"
-#include "FileSystem/Library/FPath.h"
-#include "Scenes/Library/FScene.h"
-#include "World/FWorldAssetTypes.h"
-#include "World/FEntityRef.h"
+#include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
+#include "Core/FileSystem/Libraries/LPathLibrary.h"
+#include "World/Components/CSpriteComponent.h"
+#include "World/Components/CTransformComponent.h"
+#include "World/Registries/MComponentRegistry.h"
+#include "World/Scenes/Libraries/LSceneLibrary.h"
+#include "World/Types/FEntityRef.h"
+#include "World/Types/FWorldAssetTypes.h"
 
-#include "World/TBehaviorRef.h"
 #include "SceneTestTypes.h"
+#include "World/Types/TBehaviorRef.h"
 
 #include <doctest/doctest.h>
 
@@ -16,14 +17,14 @@ class FSceneTestFolder final
 {
 public: // Functions
     FSceneTestFolder()
-        : Root(FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()))), SceneFile(FPath::Combine(Root, "Scenes/Arena.asset"))
+        : Root(LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()))), SceneFile(LPathLibrary::Combine(Root, "Scenes/Arena.asset"))
     {
-        const TResult<FAssetId> Id = FScene::CreateFile(SceneFile, FWorldAssetTypes::Scene, Root, TArrayView<const FString>());
+        const TResult<FAssetId> Id = LSceneLibrary::CreateFile(SceneFile, FWorldAssetTypes::Scene, Root, TArrayView<const FString>());
         REQUIRE(Id.IsOk());
-        Entities = FScene::GetEntitiesDirectory(Root, *Id);
+        Entities = LSceneLibrary::GetEntitiesDirectory(Root, *Id);
     }
 
-    ~FSceneTestFolder() { (void)FFileSystem::DeleteDirectoryRecursively(Root); }
+    ~FSceneTestFolder() { (void)LFileSystemLibrary::DeleteDirectoryRecursively(Root); }
 
     FSceneTestFolder(const FSceneTestFolder&) = delete;
     FSceneTestFolder& operator=(const FSceneTestFolder&) = delete;
@@ -32,11 +33,11 @@ public: // Functions
     void Save(MWorld& World, const MComponentRegistry& Types) const
     {
         TArray<FString> Objects;
-        for (const MEntity Entity : World.GetAuthoredEntities())
+        for (const FEntity Entity : World.GetAuthoredEntities())
         {
-            Objects.Add(FScene::WriteObject(Entity, Types));
+            Objects.Add(LSceneLibrary::WriteObject(Entity, Types));
         }
-        REQUIRE(FScene::WriteObjects(Entities, Objects).IsOk());
+        REQUIRE(LSceneLibrary::WriteObjects(Entities, Objects).IsOk());
     }
 
 public: // Variables
@@ -48,7 +49,7 @@ public: // Variables
 TEST_CASE("Entities have lasting ids that the world finds, and references follow them")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
-    const MEntity Rock = World->CreateEntity("Rock");
+    const FEntity Rock = World->CreateEntity("Rock");
     CHECK_FALSE(Rock.GetId().IsValid());
     CHECK(World->GetAuthoredEntities().IsEmpty());
     const FEntityId Id = FEntityId::New();
@@ -73,57 +74,57 @@ TEST_CASE("A scene saves each authored entity as its own file, and loads back to
 
     // A ship with a flame under it, and a turret that points at the ship
     TUniquePtr<MWorld> World = MWorld::Create();
-    const MEntity Ship = World->CreateEntity("Ship");
+    const FEntity Ship = World->CreateEntity("Ship");
     Ship.SetId(FEntityId::New());
-    Ship.AddComponent<FTransformComponent>().Local.Location = FVector(0.0f, 120.0f, 0.0f);
-    FSpriteComponent ShipSprite;
+    Ship.AddComponent<CTransformComponent>().Local.Location = FVector(0.0f, 120.0f, 0.0f);
+    CSpriteComponent ShipSprite;
     ShipSprite.Size = FVector2(125.0f, 125.0f);
     ShipSprite.Tint = FColor(255, 128, 0, 255);
     Ship.AddComponent(ShipSprite);
-    const MEntity Flame = World->CreateEntity("Flame");
+    const FEntity Flame = World->CreateEntity("Flame");
     Flame.SetId(FEntityId::New());
-    Flame.AddComponent<FTransformComponent>().Local.Location = FVector(-40.0f, 0.0f, 0.0f);
+    Flame.AddComponent<CTransformComponent>().Local.Location = FVector(-40.0f, 0.0f, 0.0f);
     Flame.SetParent(Ship);
     Flame.SetFolder("Ships");
-    const MEntity Turret = World->CreateEntity("Turret");
+    const FEntity Turret = World->CreateEntity("Turret");
     Turret.SetId(FEntityId::New());
     Turret.AddComponent<FSceneTestTarget>().Target = FEntityRef::To(Ship);
-    const MEntity Spark = World->CreateEntity("Spark");
+    const FEntity Spark = World->CreateEntity("Spark");
     Folder.Save(*World, Types);
 
-    const FString ShipText = FScene::WriteObject(Ship, Types);
+    const FString ShipText = LSceneLibrary::WriteObject(Ship, Types);
     CHECK(ShipText.StartsWith(FString::Format("[Object]\nId = \"{}\"\nName = \"Ship\"\nFormat = 1\n", Ship.GetId().ToString())));
     CHECK(ShipText.Contains("[Components.Transform]\nLocal.Location = [0.0, 120.0, 0.0]\n"));
     CHECK(ShipText.Contains("[Components.Sprite]\nSize = [125.0, 125.0]\nTint = \"#FF8000FF\"\n"));
-    CHECK(FScene::WriteObject(Flame, Types).Contains(FString::Format("Parent = \"{}\"", Ship.GetId().ToString())));
+    CHECK(LSceneLibrary::WriteObject(Flame, Types).Contains(FString::Format("Parent = \"{}\"", Ship.GetId().ToString())));
 
     // Only the authored entities load, with their components, parents and references
     TUniquePtr<MWorld> Loaded = MWorld::Create();
-    const TResult<int32> Count = FScene::Load(*Loaded, Types, Folder.Entities);
+    const TResult<int32> Count = LSceneLibrary::Load(*Loaded, Types, Folder.Entities);
     REQUIRE(Count.IsOk());
     CHECK(*Count == 3);
     CHECK_FALSE(Loaded->FindEntity(Spark.GetName()).IsValid());
-    const MEntity LoadedShip = Loaded->FindById(Ship.GetId());
-    const MEntity LoadedFlame = Loaded->FindById(Flame.GetId());
+    const FEntity LoadedShip = Loaded->FindById(Ship.GetId());
+    const FEntity LoadedFlame = Loaded->FindById(Flame.GetId());
     REQUIRE(LoadedShip.IsValid());
     REQUIRE(LoadedFlame.IsValid());
     CHECK(LoadedShip.GetName() == "Ship");
     CHECK(LoadedFlame.GetParent() == LoadedShip);
     CHECK(LoadedFlame.GetFolder() == "Ships");
-    CHECK(FScene::WriteObject(LoadedFlame, Types).Contains("Folder = \"Ships\""));
-    CHECK(LoadedShip.GetComponent<FSpriteComponent>().Tint == FColor(255, 128, 0, 255));
-    CHECK_FALSE(LoadedFlame.HasComponent<FSpriteComponent>());
+    CHECK(LSceneLibrary::WriteObject(LoadedFlame, Types).Contains("Folder = \"Ships\""));
+    CHECK(LoadedShip.GetComponent<CSpriteComponent>().Tint == FColor(255, 128, 0, 255));
+    CHECK_FALSE(LoadedFlame.HasComponent<CSpriteComponent>());
     CHECK(Loaded->FindById(Turret.GetId()).GetComponent<FSceneTestTarget>().Target.Resolve(*Loaded) == LoadedShip);
 
     // Saved again, every object is the same
-    const TResult<TArray<FString>> OnDisk = FScene::ReadObjectTexts(Folder.Entities);
+    const TResult<TArray<FString>> OnDisk = LSceneLibrary::ReadObjectTexts(Folder.Entities);
     REQUIRE(OnDisk.IsOk());
-    for (const MEntity Entity : Loaded->GetAuthoredEntities())
+    for (const FEntity Entity : Loaded->GetAuthoredEntities())
     {
-        CHECK(OnDisk->Contains(FScene::Tidy(FScene::WriteObject(Entity, Types))));
+        CHECK(OnDisk->Contains(LSceneLibrary::Tidy(LSceneLibrary::WriteObject(Entity, Types))));
     }
-    CHECK(FScene::Load(*Loaded, Types, Folder.Entities).IsError());
-    CHECK(*FScene::Load(*Loaded, Types, FScene::GetEntitiesDirectory(Folder.Root, FAssetId::New())) == 0);
+    CHECK(LSceneLibrary::Load(*Loaded, Types, Folder.Entities).IsError());
+    CHECK(*LSceneLibrary::Load(*Loaded, Types, LSceneLibrary::GetEntitiesDirectory(Folder.Root, FAssetId::New())) == 0);
 }
 
 TEST_CASE("Loading skips components that no type is registered for, and refuses what is not an object")
@@ -132,67 +133,67 @@ TEST_CASE("Loading skips components that no type is registered for, and refuses 
     TUniquePtr<MWorld> World = MWorld::Create();
     const FString Id = FEntityId::New().ToString();
     const TArray<FString> Objects = {FString::Format("[Object]\nId = \"{}\"\nName = \"Coin\"\nFormat = 1\n\n[Components.Health]\nHealth = 3.0\n\n[Components.Sprite]\n", Id)};
-    const TResult<TArray<MEntity>> Read = FScene::ReadObjects(*World, Types, Objects);
+    const TResult<TArray<FEntity>> Read = LSceneLibrary::ReadObjects(*World, Types, Objects);
     REQUIRE(Read.IsOk());
     REQUIRE(Read->Num() == 1);
-    CHECK((*Read)[0].HasComponent<FSpriteComponent>());
+    CHECK((*Read)[0].HasComponent<CSpriteComponent>());
     CHECK((*Read)[0].GetName() == "Coin");
 
     const TArray<FString> Broken = {FString("[Object]\nName = \"Nobody\"\n")};
-    CHECK(FScene::ReadObjects(*World, Types, Broken).IsError());
+    CHECK(LSceneLibrary::ReadObjects(*World, Types, Broken).IsError());
     const TArray<FString> Newer = {FString::Format("[Object]\nId = \"{}\"\nFormat = 9\n", FEntityId::New().ToString())};
-    CHECK(FScene::ReadObjects(*World, Types, Newer).GetError().Message.Contains("newer"));
+    CHECK(LSceneLibrary::ReadObjects(*World, Types, Newer).GetError().Message.Contains("newer"));
 }
 
 TEST_CASE("A scene saves an entity's behaviors with their variables, in the entity's order, and they run once loaded")
 {
     MComponentRegistry Types;
-    Types.Register<MSceneTestSpinner>();
-    Types.Register<MSceneTestBlinker>();
-    const FComponentType* const SpinnerType = Types.FindComponentType("MSceneTestSpinner");
+    Types.Register<BSceneTestSpinnerBehavior>();
+    Types.Register<BSceneTestBlinkerBehavior>();
+    const FComponentType* const SpinnerType = Types.FindComponentType("BSceneTestSpinnerBehavior");
     REQUIRE(SpinnerType != nullptr);
     CHECK(SpinnerType->bBehavior);
-    CHECK_FALSE(Types.FindComponentType("FTransformComponent")->bBehavior);
+    CHECK_FALSE(Types.FindComponentType("CTransformComponent")->bBehavior);
     CHECK(SpinnerType->Struct->DisplayName == "Scene Test Spinner");
     CHECK(SpinnerType->Struct->Properties[0].Name == "bEnabled");
 
     // A moon with a blinker that is off, then a spinner around the planet
     TUniquePtr<MWorld> World = MWorld::Create();
-    const MEntity Planet = World->CreateEntity("Planet");
+    const FEntity Planet = World->CreateEntity("Planet");
     Planet.SetId(FEntityId::New());
-    const MEntity Moon = World->CreateEntity("Moon");
+    const FEntity Moon = World->CreateEntity("Moon");
     Moon.SetId(FEntityId::New());
-    Moon.AddComponent<FTransformComponent>();
-    MSceneTestBlinker& Blinker = Moon.AddBehavior<MSceneTestBlinker>();
+    Moon.AddComponent<CTransformComponent>();
+    BSceneTestBlinkerBehavior& Blinker = Moon.AddBehavior<BSceneTestBlinkerBehavior>();
     Blinker.Rate = 3.0f;
     Blinker.SetEnabled(false);
-    MSceneTestSpinner& Spinner = Moon.AddBehavior<MSceneTestSpinner>();
+    BSceneTestSpinnerBehavior& Spinner = Moon.AddBehavior<BSceneTestSpinnerBehavior>();
     Spinner.Speed = 45.0f;
     Spinner.Around = FEntityRef::To(Planet);
     CHECK(SpinnerType->Find(Moon) == &Spinner);
     CHECK(SpinnerType->Find(Planet) == nullptr);
 
-    const FString Text = FScene::WriteObject(Moon, Types);
+    const FString Text = LSceneLibrary::WriteObject(Moon, Types);
     CHECK(Text.Contains("[Components.SceneTestBlinker]\nbEnabled = false\nRate = 3.0\n"));
     CHECK(Text.Contains(FString::Format("[Components.SceneTestSpinner]\nSpeed = 45.0\nAround = \"{}\"\n", Planet.GetId().ToString())));
     CHECK(Text.Find("SceneTestBlinker") < Text.Find("SceneTestSpinner"));
 
     // Read into another world, as Play copies a scene: the same behaviors, in the same order
     TUniquePtr<MWorld> Loaded = MWorld::Create();
-    const FString Texts[] = {FScene::WriteObject(Planet, Types), Text};
-    const TResult<TArray<MEntity>> Read = FScene::ReadObjects(*Loaded, Types, Texts);
+    const FString Texts[] = {LSceneLibrary::WriteObject(Planet, Types), Text};
+    const TResult<TArray<FEntity>> Read = LSceneLibrary::ReadObjects(*Loaded, Types, Texts);
     REQUIRE(Read.IsOk());
-    const MEntity LoadedMoon = (*Read)[1];
+    const FEntity LoadedMoon = (*Read)[1];
     REQUIRE(LoadedMoon.GetBehaviors().Num() == 2);
-    MSceneTestBlinker* const LoadedBlinker = dynamic_cast<MSceneTestBlinker*>(LoadedMoon.GetBehaviors()[0]);
-    MSceneTestSpinner* const LoadedSpinner = LoadedMoon.FindBehavior<MSceneTestSpinner>();
+    BSceneTestBlinkerBehavior* const LoadedBlinker = dynamic_cast<BSceneTestBlinkerBehavior*>(LoadedMoon.GetBehaviors()[0]);
+    BSceneTestSpinnerBehavior* const LoadedSpinner = LoadedMoon.FindBehavior<BSceneTestSpinnerBehavior>();
     REQUIRE(LoadedBlinker != nullptr);
     REQUIRE(LoadedSpinner != nullptr);
     CHECK_FALSE(LoadedBlinker->IsEnabled());
     CHECK(LoadedBlinker->Rate == 3.0f);
     CHECK(LoadedSpinner->Around.Resolve(*Loaded) == (*Read)[0]);
     CHECK(LoadedSpinner->Validations == 1);
-    CHECK(FScene::WriteObject(LoadedMoon, Types) == Text);
+    CHECK(LSceneLibrary::WriteObject(LoadedMoon, Types) == Text);
 
     // Stepped, the spinner runs and the blinker that is off does not start
     Loaded->FixedUpdate(1.0f);
@@ -201,70 +202,70 @@ TEST_CASE("A scene saves an entity's behaviors with their variables, in the enti
 
     // Removing it through its type takes it off the entity
     SpinnerType->Remove(LoadedMoon);
-    CHECK(LoadedMoon.FindBehavior<MSceneTestSpinner>() == nullptr);
+    CHECK(LoadedMoon.FindBehavior<BSceneTestSpinnerBehavior>() == nullptr);
     CHECK(LoadedMoon.GetBehaviors().Num() == 1);
 }
 
 TEST_CASE("Behaviors run in the order of the file, also when it is not that of their names")
 {
     MComponentRegistry Types;
-    Types.Register<MSceneTestSpinner>();
-    Types.Register<MSceneTestBlinker>();
+    Types.Register<BSceneTestSpinnerBehavior>();
+    Types.Register<BSceneTestBlinkerBehavior>();
     TUniquePtr<MWorld> World = MWorld::Create();
-    const MEntity Moon = World->CreateEntity("Moon");
+    const FEntity Moon = World->CreateEntity("Moon");
     Moon.SetId(FEntityId::New());
-    Moon.AddBehavior<MSceneTestSpinner>().Speed = 10.0f;
-    Moon.AddBehavior<MSceneTestBlinker>();
-    Moon.AddBehavior<MSceneTestSpinner>().Speed = 20.0f;
+    Moon.AddBehavior<BSceneTestSpinnerBehavior>().Speed = 10.0f;
+    Moon.AddBehavior<BSceneTestBlinkerBehavior>();
+    Moon.AddBehavior<BSceneTestSpinnerBehavior>().Speed = 20.0f;
 
     TUniquePtr<MWorld> Loaded = MWorld::Create();
-    const FString Texts[] = {FScene::WriteObject(Moon, Types)};
-    const TResult<TArray<MEntity>> Read = FScene::ReadObjects(*Loaded, Types, Texts);
+    const FString Texts[] = {LSceneLibrary::WriteObject(Moon, Types)};
+    const TResult<TArray<FEntity>> Read = LSceneLibrary::ReadObjects(*Loaded, Types, Texts);
     REQUIRE(Read.IsOk());
-    const TArray<MBehavior*> Behaviors = (*Read)[0].GetBehaviors();
+    const TArray<BBehavior*> Behaviors = (*Read)[0].GetBehaviors();
     REQUIRE(Behaviors.Num() == 3);
-    const MSceneTestSpinner* const First = dynamic_cast<const MSceneTestSpinner*>(Behaviors[0]);
-    const MSceneTestSpinner* const Last = dynamic_cast<const MSceneTestSpinner*>(Behaviors[2]);
+    const BSceneTestSpinnerBehavior* const First = dynamic_cast<const BSceneTestSpinnerBehavior*>(Behaviors[0]);
+    const BSceneTestSpinnerBehavior* const Last = dynamic_cast<const BSceneTestSpinnerBehavior*>(Behaviors[2]);
     REQUIRE(First != nullptr);
     REQUIRE(Last != nullptr);
     CHECK(First->Speed == 10.0f);
-    CHECK(dynamic_cast<const MSceneTestBlinker*>(Behaviors[1]) != nullptr);
+    CHECK(dynamic_cast<const BSceneTestBlinkerBehavior*>(Behaviors[1]) != nullptr);
     CHECK(Last->Speed == 20.0f);
-    CHECK(FScene::WriteObject((*Read)[0], Types) == Texts[0]);
+    CHECK(LSceneLibrary::WriteObject((*Read)[0], Types) == Texts[0]);
 }
 
 TEST_CASE("A scene saves two behaviors of one type apart, and reads them back in their order")
 {
     MComponentRegistry Types;
-    Types.Register<MSceneTestSpinner>();
+    Types.Register<BSceneTestSpinnerBehavior>();
     TUniquePtr<MWorld> World = MWorld::Create();
-    const MEntity Moon = World->CreateEntity("Moon");
+    const FEntity Moon = World->CreateEntity("Moon");
     Moon.SetId(FEntityId::New());
-    Moon.AddBehavior<MSceneTestSpinner>().Speed = 10.0f;
-    Moon.AddBehavior<MSceneTestSpinner>().Speed = 20.0f;
+    Moon.AddBehavior<BSceneTestSpinnerBehavior>().Speed = 10.0f;
+    Moon.AddBehavior<BSceneTestSpinnerBehavior>().Speed = 20.0f;
 
-    const FString Text = FScene::WriteObject(Moon, Types);
+    const FString Text = LSceneLibrary::WriteObject(Moon, Types);
     CHECK(Text.Contains("[Components.SceneTestSpinner]\nSpeed = 10.0\n"));
     CHECK(Text.Contains("[Components.SceneTestSpinner-2]\nSpeed = 20.0\n"));
 
     TUniquePtr<MWorld> Loaded = MWorld::Create();
     const FString Texts[] = {Text};
-    const TResult<TArray<MEntity>> Read = FScene::ReadObjects(*Loaded, Types, Texts);
+    const TResult<TArray<FEntity>> Read = LSceneLibrary::ReadObjects(*Loaded, Types, Texts);
     REQUIRE(Read.IsOk());
-    const TArray<MBehavior*> Behaviors = (*Read)[0].GetBehaviors();
+    const TArray<BBehavior*> Behaviors = (*Read)[0].GetBehaviors();
     REQUIRE(Behaviors.Num() == 2);
-    CHECK(dynamic_cast<MSceneTestSpinner*>(Behaviors[0])->Speed == 10.0f);
-    CHECK(dynamic_cast<MSceneTestSpinner*>(Behaviors[1])->Speed == 20.0f);
-    CHECK(FScene::WriteObject((*Read)[0], Types) == Text);
+    CHECK(dynamic_cast<BSceneTestSpinnerBehavior*>(Behaviors[0])->Speed == 10.0f);
+    CHECK(dynamic_cast<BSceneTestSpinnerBehavior*>(Behaviors[1])->Speed == 20.0f);
+    CHECK(LSceneLibrary::WriteObject((*Read)[0], Types) == Text);
 }
 
 TEST_CASE("A behavior number too large for an index names no part")
 {
     MComponentRegistry Types;
-    Types.Register<MSceneTestSpinner>();
+    Types.Register<BSceneTestSpinnerBehavior>();
     TUniquePtr<MWorld> World = MWorld::Create();
-    const MEntity Moon = World->CreateEntity("Moon");
-    Moon.AddBehavior<MSceneTestSpinner>();
+    const FEntity Moon = World->CreateEntity("Moon");
+    Moon.AddBehavior<BSceneTestSpinnerBehavior>();
     CHECK(Types.FindPart(Moon, "SceneTestSpinner").IsSet());
     CHECK_FALSE(Types.FindPart(Moon, "SceneTestSpinner-4294967297").IsSet());
     CHECK_FALSE(Types.FindPart(Moon, "SceneTestSpinner-2147483649").IsSet());
@@ -273,32 +274,32 @@ TEST_CASE("A behavior number too large for an index names no part")
 TEST_CASE("A reference to a behavior is saved as its entity's id and finds the behavior again")
 {
     MComponentRegistry Types;
-    Types.Register<MSceneTestSpinner>();
-    Types.Register<MSceneTestTurret>();
+    Types.Register<BSceneTestSpinnerBehavior>();
+    Types.Register<BSceneTestTurretBehavior>();
     TUniquePtr<MWorld> World = MWorld::Create();
-    const MEntity Moon = World->CreateEntity("Moon");
+    const FEntity Moon = World->CreateEntity("Moon");
     Moon.SetId(FEntityId::New());
-    Moon.AddBehavior<MSceneTestSpinner>().Speed = 15.0f;
-    const MEntity Base = World->CreateEntity("Base");
+    Moon.AddBehavior<BSceneTestSpinnerBehavior>().Speed = 15.0f;
+    const FEntity Base = World->CreateEntity("Base");
     Base.SetId(FEntityId::New());
-    MSceneTestTurret& Turret = Base.AddBehavior<MSceneTestTurret>();
-    Turret.Follows = TBehaviorRef<MSceneTestSpinner>::To(Moon);
+    BSceneTestTurretBehavior& Turret = Base.AddBehavior<BSceneTestTurretBehavior>();
+    Turret.Follows = TBehaviorRef<BSceneTestSpinnerBehavior>::To(Moon);
     REQUIRE(Turret.Follows.Resolve(*World) != nullptr);
     CHECK(Turret.Follows.Resolve(*World)->Speed == 15.0f);
 
     // Read into another world, it finds the spinner there, not the one it found before
-    const FString Text = FScene::WriteObject(Base, Types);
+    const FString Text = LSceneLibrary::WriteObject(Base, Types);
     CHECK(Text.Contains(FString::Format("Follows = \"{}\"", Moon.GetId().ToString())));
     TUniquePtr<MWorld> Loaded = MWorld::Create();
-    const FString Texts[] = {FScene::WriteObject(Moon, Types), Text};
-    const TResult<TArray<MEntity>> Read = FScene::ReadObjects(*Loaded, Types, Texts);
+    const FString Texts[] = {LSceneLibrary::WriteObject(Moon, Types), Text};
+    const TResult<TArray<FEntity>> Read = LSceneLibrary::ReadObjects(*Loaded, Types, Texts);
     REQUIRE(Read.IsOk());
-    const MSceneTestTurret* const LoadedTurret = (*Read)[1].FindBehavior<MSceneTestTurret>();
+    const BSceneTestTurretBehavior* const LoadedTurret = (*Read)[1].FindBehavior<BSceneTestTurretBehavior>();
     REQUIRE(LoadedTurret != nullptr);
-    CHECK(LoadedTurret->Follows.Resolve(*Loaded) == (*Read)[0].FindBehavior<MSceneTestSpinner>());
+    CHECK(LoadedTurret->Follows.Resolve(*Loaded) == (*Read)[0].FindBehavior<BSceneTestSpinnerBehavior>());
 
     // Once the spinner goes, it finds nothing
-    Moon.RemoveBehavior(*Moon.FindBehavior<MSceneTestSpinner>());
+    Moon.RemoveBehavior(*Moon.FindBehavior<BSceneTestSpinnerBehavior>());
     CHECK(Turret.Follows.Resolve(*World) == nullptr);
-    CHECK(Types.FindComponentType("MSceneTestTurret")->Struct->Properties[1].GetRequiredType != nullptr);
+    CHECK(Types.FindComponentType("BSceneTestTurretBehavior")->Struct->Properties[1].GetRequiredType != nullptr);
 }

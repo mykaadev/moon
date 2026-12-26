@@ -6,13 +6,13 @@ A **flow** is a graph of steps that run one after the other while the game plays
 
 ## Start a flow
 
-`MFlows` runs every flow of a world, side by side. Give it a flow, and the entity that the flow is about:
+`SFlowsSubsystem` runs every flow of a world, side by side. Give it a flow, and the entity that the flow is about:
 
 ```cpp
-#include "Flows/MFlows.h"
+#include "Flows/Subsystems/SFlowsSubsystem.h"
 
 // MPROPERTY(EditAnywhere, AssetType("Flow")) FAssetId Flow;
-MFlows& Flows = *GetWorld().FindSubsystem<MFlows>();
+SFlowsSubsystem& Flows = *GetWorld().FindSubsystem<SFlowsSubsystem>();
 const TResult<int32> Run = Flows.Play(Flow, GetEntity());
 ```
 
@@ -53,8 +53,8 @@ An empty name means the entity that the flow is about. So one flow works for eve
 Derive a struct from `FFlowStep`. The build finds it, and it is in the menu of every flow:
 
 ```cpp
-#include "Flows/FFlowStep.h"
-#include "Flows/MFlowRun.h"
+#include "Flows/Objects/MFlowRun.h"
+#include "Flows/Types/FFlowStep.h"
 
 struct MSTRUCT(DisplayName("Give Coins"), Tooltip("Gives the player coins")) FGiveCoinsStep final : public FFlowStep
 {
@@ -103,7 +103,7 @@ These functions of a step are optional:
 Derive a struct from `FFlow` for a dialogue, a quest or a tutorial. It is its own type of asset, with its own icon and its own properties:
 
 ```cpp
-#include "Flows/Library/FFlows.h"
+#include "Flows/Libraries/LFlowsLibrary.h"
 
 struct MSTRUCT(DisplayName("Dialogue"), Tooltip("what people say to each other")) FDialogue final : public FFlow
 {
@@ -114,7 +114,7 @@ struct MSTRUCT(DisplayName("Dialogue"), Tooltip("what people say to each other")
 // In Register of your module, which has "Flows" in its Dependencies
 FAssetTypeDesc Look;
 Look.Icon = EUIIcon::BookOpen;
-FFlows::Register<FDialogue>(Registries, MoveTemp(Look));
+LFlowsLibrary::Register<FDialogue>(Registries, MoveTemp(Look));
 ```
 
 A dialogue goes wherever a flow goes: into the World Settings, and into the step **Run Flow** of a quest. Its window has the same tools.
@@ -143,7 +143,7 @@ Give the flow a **Save Name** in the World Settings, or set `Name` of `FFlowPlay
 MPROPERTY()
 TArray<FFlowState> Flows;
 
-Save.Flows = GetWorld().FindSubsystem<MFlows>()->Save();
+Save.Flows = GetWorld().FindSubsystem<SFlowsSubsystem>()->Save();
 ```
 
 After loading, call `Restore` before the flows start, such as in `OnSetup` of your game. A flow with the same name then goes on where it was, and one that was over stays over. Each step that ran before makes the world as it left it, through `Settle`.

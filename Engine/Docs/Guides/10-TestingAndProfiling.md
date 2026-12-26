@@ -10,27 +10,27 @@ In this guide, you check two things about your game: that the code is correct, a
 
 ## 1. Write a test
 
-A **test** is a small piece of code that runs your code and checks the result. This one checks that `MSpin` turns an entity by 90 degrees in one second.
+A **test** is a small piece of code that runs your code and checks the result. This one checks that `BSpinBehavior` turns an entity by 90 degrees in one second.
 
 1. Make a folder called `Tests` in `Source/CoinPilot`.
 2. Make a file called `SpinTests.cpp` in it:
 
 ```cpp
-#include "Behaviors/MSpin.h"
-#include "World/MWorld.h"
+#include "CoinPilot/Behaviors/BSpinBehavior.h"
+#include "World/Objects/MWorld.h"
 
 #include <doctest/doctest.h>
 
 TEST_CASE("Spin turns its entity")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
-    MEntity Coin = World->CreateEntity("Coin");
-    Coin.AddComponent<FTransformComponent>();
-    Coin.AddBehavior<MSpin>().Speed = 90.0f;
+    FEntity Coin = World->CreateEntity("Coin");
+    Coin.AddComponent<CTransformComponent>();
+    Coin.AddBehavior<BSpinBehavior>().Speed = 90.0f;
 
     World->Update(1.0f);
 
-    const FRotator Turned = Coin.GetComponent<FTransformComponent>().Local.Rotation.ToRotator();
+    const FRotator Turned = Coin.GetComponent<CTransformComponent>().Local.Rotation.ToRotator();
     CHECK(Turned.Yaw == doctest::Approx(90.0f));
 }
 ```

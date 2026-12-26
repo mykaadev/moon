@@ -36,13 +36,13 @@ The CPU gives the GPU a list of all meshes, and the GPU decides what to draw. It
 
 ## Many versions of small parts
 
-<!-- stop {"id": "sees-levels", "file": "Engine/Source/Engine/Assets/Private/Meshes/Library/FClusterLevels.cpp", "from": "void FClusterLevels::AddSection(", "to": "Set.Clusters[Index].Parent = Group;", "mark": ["MakeGroups(", "FindBorders(", "Simplify(Works[Index]", ".Parent = Group"], "checked": "e5d2c8b6a718"} -->
+<!-- stop {"id": "sees-levels", "file": "Engine/Source/Engine/Assets/Private/Assets/Meshes/Libraries/LClusterLevelsLibrary.cpp", "from": "void LClusterLevelsLibrary::AddSection(", "to": "Set.Clusters[Index].Parent = Group;", "mark": ["MakeGroups(", "FindBorders(", "Simplify(Works[Index]", ".Parent = Group"], "checked": "e5d2c8b6a718"} -->
 
 This work is done long before the frame. The engine cuts a mesh into clusters of up to 128 triangles that lie together. Here it takes about 16 clusters at a time and makes the whole group simpler. It does the same with the result, until one cluster is left or nothing gets simpler. The border of a group stays as it is, so a simple group still fits to a detailed one next to it. For an imported model, the editor does this work and keeps the result in a file, so a game that you share does not do it again.
 
-[`Engine/Source/Engine/Assets/Private/Meshes/Library/FClusterLevels.cpp`](../../Source/Engine/Assets/Private/Meshes/Library/FClusterLevels.cpp)
+[`Engine/Source/Engine/Assets/Private/Assets/Meshes/Libraries/LClusterLevelsLibrary.cpp`](../../Source/Engine/Assets/Private/Assets/Meshes/Libraries/LClusterLevelsLibrary.cpp)
 
-[`Engine/Docs/Technical/Selene.md`](../Technical/Selene.md#when-a-mesh-gets-its-clusters)
+[`Engine/Docs/Technical/Selene.md`](../Technical/Selene.md)
 
 ## Whole meshes first
 
@@ -60,7 +60,7 @@ Each group knows how far it strays from the full mesh. A cluster shows when its 
 
 [`Engine/Source/Engine/Rendering/Shaders/ClusterCull.slang`](../../Source/Engine/Rendering/Shaders/ClusterCull.slang)
 
-[`Engine/Docs/Technical/Selene.md`](../Technical/Selene.md#how-detail-changes-with-distance)
+[`Engine/Docs/Technical/Selene.md`](../Technical/Selene.md)
 
 ## Three questions for each cluster
 
@@ -72,11 +72,11 @@ A cluster is skipped when it is outside of the view, when all its triangles show
 
 ## Drawn in two passes
 
-<!-- stop {"id": "sees-passes", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Library/FVulkanMeshPass.cpp", "from": "void FVulkanMeshPass::Record(", "to": null, "mark": ["RecordPass(Pass, Cull, 0)", "RecordSecondPass(", "RecordPass(Pass, Cull, 1)"], "checked": "b0780af9adbf"} -->
+<!-- stop {"id": "sees-passes", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanMeshPassLibrary.cpp", "from": "void LVulkanMeshPassLibrary::Record(", "to": null, "mark": ["RecordPass(Pass, Cull, 0)", "RecordSecondPass(", "RecordPass(Pass, Cull, 1)"], "checked": "b0780af9adbf"} -->
 
 To know what is hidden, the GPU needs the depth of a picture that is not drawn yet. The trick is that a frame looks much like the one before it. The first pass draws what the camera saw last frame. Its depth then hides most of the rest, and the second pass draws only what is new. A view without perspective has one pass, and does not skip hidden meshes. The `r.OcclusionCulling` setting turns this off for all views.
 
-[`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Library/FVulkanMeshPass.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/Library/FVulkanMeshPass.cpp)
+[`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanMeshPassLibrary.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanMeshPassLibrary.cpp)
 
 ## Is it behind something?
 
@@ -88,30 +88,30 @@ The depth of the first pass becomes a pyramid of smaller and smaller images. Eac
 
 ## One call, and the GPU counts
 
-<!-- stop {"id": "sees-draw", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Library/FVulkanClusters.cpp", "from": "void FVulkanClusters::Draw(", "to": null, "mark": ["vkCmdDrawIndexedIndirectCount(", "Counts,", "Bin.Capacity"], "checked": "558d78b3af67"} -->
+<!-- stop {"id": "sees-draw", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanClustersLibrary.cpp", "from": "void LVulkanClustersLibrary::Draw(", "to": null, "mark": ["vkCmdDrawIndexedIndirectCount(", "Counts,", "Bin.Capacity"], "checked": "558d78b3af67"} -->
 
 The CPU does not know how many clusters are left, and does not wait to find out. It records one call for a whole group of draws. The GPU reads the draws and their number from buffers that the culling shader filled a moment before.
 
-[`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Library/FVulkanClusters.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/Library/FVulkanClusters.cpp)
+[`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanClustersLibrary.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanClustersLibrary.cpp)
 
 ## See what is skipped
 
-<!-- stop {"id": "sees-view", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Library/FRenderViews.cpp", "from": "FRenderViewDesc ClusterCull(\"clustercull\"", "to": "AddMode(Registries, MoveTemp(ClusterCull));", "mark": ["\"clustercull\"", "ESceneViewMode::ClusterCull", "ClusterCullLabels"], "checked": "44c46c1f62ef"} -->
+<!-- stop {"id": "sees-view", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp", "from": "FRenderViewDesc ClusterCull(\"clustercull\"", "to": "AddMode(Registries, MoveTemp(ClusterCull));", "mark": ["\"clustercull\"", "ESceneViewMode::ClusterCull", "ClusterCullLabels"], "checked": "44c46c1f62ef"} -->
 
 This view mode draws the skipped clusters too. A cluster is green when it is drawn, blue when it is outside of the view, orange when it faces away, and red when something hides it. Type `show clustercull` in the command bar, then `show culling.freeze`, and move the camera. The culling stays where it was, and you see from the side what the camera left out.
 
-[`Engine/Source/Engine/Rendering/Private/Rendering/Library/FRenderViews.cpp`](../../Source/Engine/Rendering/Private/Rendering/Library/FRenderViews.cpp)
+[`Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp`](../../Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp)
 
-[`Engine/Docs/Technical/Views.md`](../Technical/Views.md#clusters-and-cluster-culling)
+[`Engine/Docs/Technical/Views.md`](../Technical/Views.md)
 
 ## Add a view mode
 
-<!-- stop {"id": "sees-own", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Library/FRenderViews.cpp", "from": "void FRenderViews::AddMode(", "to": null, "mark": ["MDebugCategories>().Register", "MRenderViews>().Register", "GetLegend("], "checked": "40fd027876d0"} -->
+<!-- stop {"id": "sees-own", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp", "from": "void LRenderViewsLibrary::AddMode(", "to": null, "mark": ["MDebugCategoryRegistry>().Register", "MRenderViewRegistry>().Register", "GetLegend("], "checked": "40fd027876d0"} -->
 
-A view mode is an `FRenderViewDesc`: a name, a label, and one of the outputs that the shaders have. Fill `Ramp` with colors, and `Labels` if the colors need names. Both only point at your arrays, so make those `static`. Then call `FRenderViews::AddMode` in the `Register` function of your module. The mode is now in the Show menu and in the `show` command, with a legend made from the colors and labels.
+A view mode is an `FRenderViewDesc`: a name, a label, and one of the outputs that the shaders have. Fill `Ramp` with colors, and `Labels` if the colors need names. Both only point at your arrays, so make those `static`. Then call `LRenderViewsLibrary::AddMode` in the `Register` function of your module. The mode is now in the Show menu and in the `show` command, with a legend made from the colors and labels.
 
-For an output that no shader has yet, add a value to `ESceneViewMode`. In `DebugViews.slang`, add a constant with the same number, and its color to `DebugColor`. Then choose its pipeline in `FVulkanMeshPass::GetPipeline` and its tonemapping in `FVulkanPostProcess::GetTonemapMode`. Shipping builds have no view modes.
+For an output that no shader has yet, add a value to `ESceneViewMode`. In `DebugViews.slang`, add a constant with the same number, and its color to `DebugColor`. Then choose its pipeline in `LVulkanMeshPassLibrary::GetPipeline` and its tonemapping in `LVulkanPostProcessLibrary::GetTonemapMode`. Shipping builds have no view modes.
 
-[`Engine/Source/Engine/Rendering/Private/Rendering/Library/FRenderViews.cpp`](../../Source/Engine/Rendering/Private/Rendering/Library/FRenderViews.cpp)
+[`Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp`](../../Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp)
 
-[`Engine/Docs/Technical/Renderer.md`](../Technical/Renderer.md#add-a-view-mode)
+[`Engine/Docs/Technical/Renderer.md`](../Technical/Renderer.md)

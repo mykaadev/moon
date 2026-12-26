@@ -1,8 +1,8 @@
-#include "Developer/Insights/Library/FInsightsLink.h"
-#include "FileSystem/Library/FFileSystem.h"
-#include "FileSystem/Library/FPath.h"
-#include "Jobs/MJobSystem.h"
-#include "Profiling/Library/FTrace.h"
+#include "Application/Insights/Libraries/LInsightsLinkLibrary.h"
+#include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
+#include "Core/FileSystem/Libraries/LPathLibrary.h"
+#include "Core/Jobs/Objects/MJobSystem.h"
+#include "Core/Profiling/Libraries/LTraceLibrary.h"
 
 #include <doctest/doctest.h>
 
@@ -13,16 +13,16 @@ public: // Functions
     /** Constructor */
     MInsightsLinkTest()
     {
-        FInsightsLink::Start(Editor, "Editor", Folder);
-        FInsightsLink::Start(Insights, "Insights", Folder);
+        LInsightsLinkLibrary::Start(Editor, "Editor", Folder);
+        LInsightsLinkLibrary::Start(Insights, "Insights", Folder);
         Insights.bPanelDrawn = true;
     }
 
     ~MInsightsLinkTest()
     {
-        FInsightsLink::Stop(Editor, Jobs);
-        FInsightsLink::Stop(Insights, Jobs);
-        (void)FFileSystem::DeleteDirectoryRecursively(Folder);
+        LInsightsLinkLibrary::Stop(Editor, Jobs);
+        LInsightsLinkLibrary::Stop(Insights, Jobs);
+        (void)LFileSystemLibrary::DeleteDirectoryRecursively(Folder);
     }
 
     MInsightsLinkTest(const MInsightsLinkTest&) = delete;
@@ -31,7 +31,7 @@ public: // Functions
     /** Runs the link of Data at Now, and waits for the file it writes */
     void Beat(FInsightsData& Data, double Now)
     {
-        FInsightsLink::Update(Data, Jobs, Now);
+        LInsightsLinkLibrary::Update(Data, Jobs, Now);
         Jobs.Wait(Data.PublishJob);
     }
 
@@ -39,7 +39,7 @@ public: // Functions
     [[nodiscard]] static FString GetListed(const FInsightsData& Data, double Now)
     {
         FString Listed;
-        for (const FInsightsSession& Session : FInsightsLink::GetSessions(Data, Now))
+        for (const FInsightsSession& Session : LInsightsLinkLibrary::GetSessions(Data, Now))
         {
             Listed += FString::Format("{}{};", Session.Name, Session.Type == EInsightsSessionType::Live ? "" : " ended");
         }
@@ -49,12 +49,12 @@ public: // Functions
     /** Writes the listening file as a program named Other that records Channels does in its beat Beat */
     void WriteListening(uint32 Channels, int32 Beat) const
     {
-        REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Folder, "Listening"), FString::Format("Other\n{}\n{}\n", Channels, Beat)).IsOk());
+        REQUIRE(LFileSystemLibrary::WriteTextFile(LPathLibrary::Combine(Folder, "Listening"), FString::Format("Other\n{}\n{}\n", Channels, Beat)).IsOk());
     }
 
 public: // Variables
     /** The folder of the live files */
-    FString Folder = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonInsightsTest-{}", FGuid::NewGuid()));
+    FString Folder = LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(), FString::Format("MoonInsightsTest-{}", FGuid::NewGuid()));
 
     /** Writes the live files */
     MJobSystem Jobs = MJobSystem(1);
@@ -78,7 +78,7 @@ TEST_CASE("The Insights program lists a program, whether that one shows Insights
         {
             Test.Beat(Test.Insights, Now);
             Test.Beat(Test.Editor, Now + 0.5);
-            Now += FInsightsLink::BeatSeconds;
+            Now += LInsightsLinkLibrary::BeatSeconds;
         }
         Test.Beat(Test.Insights, Now);
         CHECK(MInsightsLinkTest::GetListed(Test.Insights, Now) == "Editor;");
@@ -87,7 +87,7 @@ TEST_CASE("The Insights program lists a program, whether that one shows Insights
         // Nobody listens any more, so the file goes
         for (int32 Beat = 0; Beat < 6; ++Beat)
         {
-            Now += FInsightsLink::BeatSeconds;
+            Now += LInsightsLinkLibrary::BeatSeconds;
             Test.Beat(Test.Editor, Now);
         }
         CHECK_FALSE(Test.Editor.bPublishing);
@@ -98,11 +98,11 @@ TEST_CASE("A program is not listened to by itself, nor by a listening file that 
 {
     MInsightsLinkTest Test;
     Test.Editor.bPanelDrawn = true;
-    REQUIRE(FFileSystem::CreateDirectories(Test.Folder).IsOk());
+    REQUIRE(LFileSystemLibrary::CreateDirectories(Test.Folder).IsOk());
     Test.WriteListening(1, 7);
     for (int32 Beat = 0; Beat < 4; ++Beat)
     {
-        Test.Beat(Test.Editor, Beat * FInsightsLink::BeatSeconds);
+        Test.Beat(Test.Editor, Beat * LInsightsLinkLibrary::BeatSeconds);
         CHECK_FALSE(Test.Editor.bPublishing);
     }
 }
@@ -111,29 +111,29 @@ TEST_CASE("Of two programs that show Insights, each takes the channels that the 
 {
     static constexpr uint32 Cpu = 1u << static_cast<uint32>(ETraceChannel::Cpu);
     static constexpr uint32 Log = 1u << static_cast<uint32>(ETraceChannel::Log);
-    const bool bCpu = FTrace::IsChannelOn(ETraceChannel::Cpu);
-    const bool bCounters = FTrace::IsChannelOn(ETraceChannel::Counters);
-    const bool bLog = FTrace::IsChannelOn(ETraceChannel::Log);
+    const bool bCpu = LTraceLibrary::IsChannelOn(ETraceChannel::Cpu);
+    const bool bCounters = LTraceLibrary::IsChannelOn(ETraceChannel::Counters);
+    const bool bLog = LTraceLibrary::IsChannelOn(ETraceChannel::Log);
     {
         MInsightsLinkTest Test;
         Test.WriteListening(Cpu, 1);
         Test.Beat(Test.Insights, 0.0);
         Test.WriteListening(Cpu, 2);
         Test.Beat(Test.Insights, 1.0);
-        CHECK(FTrace::IsChannelOn(ETraceChannel::Cpu));
-        CHECK_FALSE(FTrace::IsChannelOn(ETraceChannel::Log));
+        CHECK(LTraceLibrary::IsChannelOn(ETraceChannel::Cpu));
+        CHECK_FALSE(LTraceLibrary::IsChannelOn(ETraceChannel::Log));
 
         // Switched on here, while the other one still writes what it had
-        FTrace::SetChannel(ETraceChannel::Log, true);
+        LTraceLibrary::SetChannel(ETraceChannel::Log, true);
         Test.WriteListening(Cpu, 3);
         Test.Beat(Test.Insights, 2.0);
-        CHECK(FTrace::IsChannelOn(ETraceChannel::Log));
+        CHECK(LTraceLibrary::IsChannelOn(ETraceChannel::Log));
         Test.WriteListening(Log, 4);
         Test.Beat(Test.Insights, 3.0);
-        CHECK_FALSE(FTrace::IsChannelOn(ETraceChannel::Cpu));
-        CHECK(FTrace::IsChannelOn(ETraceChannel::Log));
+        CHECK_FALSE(LTraceLibrary::IsChannelOn(ETraceChannel::Cpu));
+        CHECK(LTraceLibrary::IsChannelOn(ETraceChannel::Log));
     }
-    FTrace::SetChannel(ETraceChannel::Cpu, bCpu);
-    FTrace::SetChannel(ETraceChannel::Counters, bCounters);
-    FTrace::SetChannel(ETraceChannel::Log, bLog);
+    LTraceLibrary::SetChannel(ETraceChannel::Cpu, bCpu);
+    LTraceLibrary::SetChannel(ETraceChannel::Counters, bCounters);
+    LTraceLibrary::SetChannel(ETraceChannel::Log, bLog);
 }

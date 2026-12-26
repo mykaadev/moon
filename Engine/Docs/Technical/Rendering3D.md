@@ -15,9 +15,9 @@ This page shows how to put a model on the screen, prepare it for the engine, and
 In C++, add a Static Mesh component to an entity. `RockMesh` is the asset id of the mesh:
 
 ```cpp
-MEntity Rock = GetWorld().CreateEntity("Rock");
-Rock.AddComponent<FTransformComponent>().Local.Location = FVector(500.0f, 0.0f, 0.0f);
-Rock.AddComponent<FStaticMeshComponent>().Mesh = RockMesh;
+FEntity Rock = GetWorld().CreateEntity("Rock");
+Rock.AddComponent<CTransformComponent>().Local.Location = FVector(500.0f, 0.0f, 0.0f);
+Rock.AddComponent<CStaticMeshComponent>().Mesh = RockMesh;
 ```
 
 The X axis points forward, Y points right, and Z points up. One unit is one centimeter.
@@ -181,9 +181,9 @@ The scene shows the character at **Start Time** while you edit. Press **Play** t
 From code, change the component:
 
 ```cpp
-#include "Clips/Components/ClipComponents.h"
+#include "World/Clips/Components/CClipComponent.h"
 
-FClipComponent& Player = GetEntity().EditComponent<FClipComponent>();
+CClipComponent& Player = GetEntity().EditComponent<CClipComponent>();
 Player.Clip = "Run";
 Player.Time = 0.0f;
 ```
@@ -206,12 +206,12 @@ A thing can follow a bone or a socket of a model, such as a sword in a hand:
 The sword follows the hand in each step of the game, also with its collision, and so do its own children. From code, `Attach` does steps 1 to 3:
 
 ```cpp
-#include "Clips/Library/FBoneAttachments.h"
+#include "World/Clips/Libraries/LBoneAttachmentsLibrary.h"
 
-FBoneAttachments::Attach(Sword, "Grip");
+LBoneAttachmentsLibrary::Attach(Sword, "Grip");
 ```
 
-`FBoneAttachments::FindPlace` gives where a bone is in the space of the character, such as for a spark at the end of a gun.
+`LBoneAttachmentsLibrary::FindPlace` gives where a bone is in the space of the character, such as for a spark at the end of a gun.
 
 ### Use a camera in 3D
 
@@ -254,7 +254,7 @@ When the camera is farther from the origin than this distance, every entity move
 Code that keeps a location must also move it:
 
 ```cpp
-void MPatrol::OnOriginShifted(const FVector& Offset)
+void BPatrolBehavior::OnOriginShifted(const FVector& Offset)
 {
     Target -= Offset;
 }
@@ -302,7 +302,7 @@ For ground that covers kilometers, see [Terrain](Terrain.md).
 | `Square` | 0 | How wide a square of the grid on the surface is, in cm. 0 draws no grid |
 | `LineColor` | black, half covering | The color of the lines. Its alpha is how much they cover the color of the surface |
 
-In C++, the values are the struct `FMaterial`, and `FMaterials` reads and writes the files.
+In C++, the values are the struct `FMaterial`, and `LMaterialsLibrary` reads and writes the files.
 
 ### Settings
 
@@ -337,9 +337,9 @@ The rendering module registers these settings as the struct `FRenderSettings`, i
 
 | Type | Responsibility |
 |---|---|
-| `FStaticMeshComponent` | Puts a mesh on an entity |
-| `FGltfFile` | Reads the model files |
-| `MRenderAssets` | Loads meshes and textures |
-| `MStaticMesh` | A mesh that is ready to draw |
+| `CStaticMeshComponent` | Puts a mesh on an entity |
+| `LGltfFileLibrary` | Reads the model files |
+| `SRenderAssetsSubsystem` | Loads meshes and textures |
+| `AStaticMeshAsset` | A mesh that is ready to draw |
 
 To change how the engine draws, see [Inside the Renderer](Renderer.md).

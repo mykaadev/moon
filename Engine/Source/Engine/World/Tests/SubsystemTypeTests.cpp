@@ -1,18 +1,19 @@
-#include "Components/Data/Components.h"
-#include "Components/MComponentRegistry.h"
-#include "World/MBehavior.h"
-#include "World/MSession.h"
-#include "World/MWorld.h"
 #include "SubsystemTypeTestTypes.h"
+#include "World/Behaviors/BBehavior.h"
+#include "World/Components/CGeneratedComponent.h"
+#include "World/Components/CTransformComponent.h"
+#include "World/Objects/MSession.h"
+#include "World/Objects/MWorld.h"
+#include "World/Registries/MComponentRegistry.h"
 
 #include <doctest/doctest.h>
 
 // A subsystem that writes its name into the shared log each fixed step and each editor frame
-class MLoggingSubsystem : public MSubsystem
+class SLoggingSubsystem : public SSubsystem
 {
 public: // Functions
     /** A subsystem that writes Name into the log */
-    explicit MLoggingSubsystem(FStringView InName)
+    explicit SLoggingSubsystem(FStringView InName)
         : Name(InName)
     {
     }
@@ -31,47 +32,47 @@ private: // Variables
 };
 
 // A subsystem that every world runs
-class MEveryWorldTestSubsystem final : public MLoggingSubsystem
+class SEveryWorldTestSubsystem final : public SLoggingSubsystem
 {
 public: // Functions
-    MEveryWorldTestSubsystem()
-        : MLoggingSubsystem("Every")
+    SEveryWorldTestSubsystem()
+        : SLoggingSubsystem("Every")
     {
     }
 };
 
-// A subsystem used with FUsedTestComponent, also in the editor
-class MUsedTestSubsystem final : public MLoggingSubsystem
+// A subsystem used with CUsedTestComponent, also in the editor
+class SUsedTestSubsystem final : public SLoggingSubsystem
 {
 public: // Functions
-    MUsedTestSubsystem()
-        : MLoggingSubsystem("Used")
+    SUsedTestSubsystem()
+        : SLoggingSubsystem("Used")
     {
     }
 };
 
-// A subsystem used with FOtherUsedTestComponent, registered first
-class MOtherUsedTestSubsystem final : public MLoggingSubsystem
+// A subsystem used with COtherUsedTestComponent, registered first
+class SOtherUsedTestSubsystem final : public SLoggingSubsystem
 {
 public: // Functions
-    MOtherUsedTestSubsystem()
-        : MLoggingSubsystem("Other")
+    SOtherUsedTestSubsystem()
+        : SLoggingSubsystem("Other")
     {
     }
 };
 
 // A subsystem that no registry knows
-class MUnregisteredTestSubsystem final : public MLoggingSubsystem
+class SUnregisteredTestSubsystem final : public SLoggingSubsystem
 {
 public: // Functions
-    MUnregisteredTestSubsystem()
-        : MLoggingSubsystem("Added")
+    SUnregisteredTestSubsystem()
+        : SLoggingSubsystem("Added")
     {
     }
 };
 
 // A subsystem that adds a used component to a new entity in its first fixed step
-class MSpawningTestSubsystem final : public MSubsystem
+class SSpawningTestSubsystem final : public SSubsystem
 {
 public: // Functions
     void OnFixedUpdate(MWorld& World, float) override
@@ -79,7 +80,7 @@ public: // Functions
         if (!bSpawned)
         {
             bSpawned = true;
-            World.CreateEntity("Spawned").AddComponent<FUsedTestComponent>();
+            World.CreateEntity("Spawned").AddComponent<CUsedTestComponent>();
         }
     }
 
@@ -96,28 +97,28 @@ public: // Functions
     MSubsystemTestTypes()
     {
         Log.Clear();
-        Types.Register<FUsedTestComponent>();
-        Types.Register<FOtherUsedTestComponent>();
+        Types.Register<CUsedTestComponent>();
+        Types.Register<COtherUsedTestComponent>();
 
         FSubsystemType OtherUsed;
         OtherUsed.Group = ETickGroup::PrePhysics;
-        OtherUsed.UsedWith = {&FReflection::GetStruct<FOtherUsedTestComponent>()};
-        Types.RegisterSubsystem<MOtherUsedTestSubsystem>(MoveTemp(OtherUsed));
+        OtherUsed.UsedWith = {&LReflectionLibrary::GetStruct<COtherUsedTestComponent>()};
+        Types.RegisterSubsystem<SOtherUsedTestSubsystem>(MoveTemp(OtherUsed));
 
         FSubsystemType Used;
         Used.Group = ETickGroup::PrePhysics;
-        Used.UsedWith = {&FReflection::GetStruct<FUsedTestComponent>()};
+        Used.UsedWith = {&LReflectionLibrary::GetStruct<CUsedTestComponent>()};
         Used.bInEditor = true;
-        Types.RegisterSubsystem<MUsedTestSubsystem>(MoveTemp(Used));
+        Types.RegisterSubsystem<SUsedTestSubsystem>(MoveTemp(Used));
 
         FSubsystemType EveryWorld;
         EveryWorld.Group = ETickGroup::PrePhysics;
-        Types.RegisterSubsystem<MEveryWorldTestSubsystem>(MoveTemp(EveryWorld));
+        Types.RegisterSubsystem<SEveryWorldTestSubsystem>(MoveTemp(EveryWorld));
     }
 
 public: // Variables
     /** What the subsystems wrote, empty at first */
-    TArray<FString>& Log = MLoggingSubsystem::Log;
+    TArray<FString>& Log = SLoggingSubsystem::Log;
 
     /** The registry */
     MComponentRegistry Types;
@@ -127,30 +128,30 @@ TEST_CASE("A world made with types makes every-world subsystems at once and the 
 {
     MSubsystemTestTypes Test;
     TUniquePtr<MWorld> World = MWorld::Create(&Test.Types);
-    CHECK(World->FindSubsystem<MEveryWorldTestSubsystem>() != nullptr);
-    CHECK(World->FindSubsystem<MUsedTestSubsystem>() == nullptr);
+    CHECK(World->FindSubsystem<SEveryWorldTestSubsystem>() != nullptr);
+    CHECK(World->FindSubsystem<SUsedTestSubsystem>() == nullptr);
 
-    const MEntity Entity = World->CreateEntity("Entity");
-    Entity.AddComponent<FUsedTestComponent>();
-    MUsedTestSubsystem* const Used = World->FindSubsystem<MUsedTestSubsystem>();
+    const FEntity Entity = World->CreateEntity("Entity");
+    Entity.AddComponent<CUsedTestComponent>();
+    SUsedTestSubsystem* const Used = World->FindSubsystem<SUsedTestSubsystem>();
     REQUIRE(Used != nullptr);
-    CHECK(World->FindSubsystem<MOtherUsedTestSubsystem>() == nullptr);
+    CHECK(World->FindSubsystem<SOtherUsedTestSubsystem>() == nullptr);
 
     // A second component makes nothing new, and a world without types makes nothing
-    World->CreateEntity("Second").AddComponent<FUsedTestComponent>();
-    CHECK(World->FindSubsystem<MUsedTestSubsystem>() == Used);
+    World->CreateEntity("Second").AddComponent<CUsedTestComponent>();
+    CHECK(World->FindSubsystem<SUsedTestSubsystem>() == Used);
     TUniquePtr<MWorld> Plain = MWorld::Create();
-    Plain->CreateEntity("Entity").AddComponent<FUsedTestComponent>();
-    CHECK(Plain->FindSubsystem<MUsedTestSubsystem>() == nullptr);
+    Plain->CreateEntity("Entity").AddComponent<CUsedTestComponent>();
+    CHECK(Plain->FindSubsystem<SUsedTestSubsystem>() == nullptr);
 }
 
 TEST_CASE("Registered subsystems run in registration order, whatever order their components came in, before added ones")
 {
     MSubsystemTestTypes Test;
     TUniquePtr<MWorld> World = MWorld::Create(&Test.Types);
-    World->AddSubsystem<MUnregisteredTestSubsystem>(ETickGroup::PrePhysics);
-    World->CreateEntity("Used").AddComponent<FUsedTestComponent>();
-    World->CreateEntity("Other").AddComponent<FOtherUsedTestComponent>();
+    World->AddSubsystem<SUnregisteredTestSubsystem>(ETickGroup::PrePhysics);
+    World->CreateEntity("Used").AddComponent<CUsedTestComponent>();
+    World->CreateEntity("Other").AddComponent<COtherUsedTestComponent>();
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Test.Log == TArray<FString>{"Other", "Used", "Every", "Added"});
 }
@@ -158,15 +159,15 @@ TEST_CASE("Registered subsystems run in registration order, whatever order their
 TEST_CASE("A registered subsystem made in the middle of a step starts in time for its group in that step")
 {
     MComponentRegistry Types;
-    Types.Register<FUsedTestComponent>();
-    TArray<FString>& Log = MLoggingSubsystem::Log;
+    Types.Register<CUsedTestComponent>();
+    TArray<FString>& Log = SLoggingSubsystem::Log;
     Log.Clear();
     FSubsystemType Used;
     Used.Group = ETickGroup::Physics;
-    Used.UsedWith = {&FReflection::GetStruct<FUsedTestComponent>()};
-    Types.RegisterSubsystem<MUsedTestSubsystem>(MoveTemp(Used));
+    Used.UsedWith = {&LReflectionLibrary::GetStruct<CUsedTestComponent>()};
+    Types.RegisterSubsystem<SUsedTestSubsystem>(MoveTemp(Used));
     TUniquePtr<MWorld> World = MWorld::Create(&Types);
-    World->AddSubsystem<MSpawningTestSubsystem>(ETickGroup::PrePhysics);
+    World->AddSubsystem<SSpawningTestSubsystem>(ETickGroup::PrePhysics);
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Log == TArray<FString>{"Used"});
 }
@@ -189,42 +190,42 @@ TEST_CASE("An Edit world makes only the subsystems made for the editor, and runs
     MSubsystemTestTypes Test;
     TUniquePtr<MWorld> World = MWorld::Create(&Test.Types, EWorldType::Edit);
     CHECK(World->GetType() == EWorldType::Edit);
-    CHECK(World->FindSubsystem<MEveryWorldTestSubsystem>() == nullptr);
-    World->CreateEntity("Other").AddComponent<FOtherUsedTestComponent>();
-    World->CreateEntity("Used").AddComponent<FUsedTestComponent>();
-    CHECK(World->FindSubsystem<MOtherUsedTestSubsystem>() == nullptr);
-    REQUIRE(World->FindSubsystem<MUsedTestSubsystem>() != nullptr);
+    CHECK(World->FindSubsystem<SEveryWorldTestSubsystem>() == nullptr);
+    World->CreateEntity("Other").AddComponent<COtherUsedTestComponent>();
+    World->CreateEntity("Used").AddComponent<CUsedTestComponent>();
+    CHECK(World->FindSubsystem<SOtherUsedTestSubsystem>() == nullptr);
+    REQUIRE(World->FindSubsystem<SUsedTestSubsystem>() != nullptr);
     World->EditUpdate(1.0f / 60.0f);
     CHECK(Test.Log == TArray<FString>{"Used edit"});
 }
 
 // Makes the generated children of every changed generator between edits, as a terrain does
-class MGeneratorTestSubsystem final : public MSubsystem
+class SGeneratorTestSubsystem final : public SSubsystem
 {
 public: // Functions
     void OnEditUpdate(MWorld& World, float) override
     {
         if (Changes == IndexNone)
         {
-            Changes = World.WatchChanges<FGeneratorTestComponent>();
+            Changes = World.WatchChanges<CGeneratorTestComponent>();
         }
-        for (const MEntity Source : World.TakeChanges(Changes))
+        for (const FEntity Source : World.TakeChanges(Changes))
         {
-            if (!Source.IsValid() || !Source.HasComponent<FGeneratorTestComponent>())
+            if (!Source.IsValid() || !Source.HasComponent<CGeneratorTestComponent>())
             {
                 continue;
             }
-            for (const MEntity Child : Source.GetChildren())
+            for (const FEntity Child : Source.GetChildren())
             {
-                if (Child.HasComponent<FGeneratedComponent>())
+                if (Child.HasComponent<CGeneratedComponent>())
                 {
                     Child.Destroy();
                 }
             }
-            for (int32 Index = 0; Index < Source.GetComponent<FGeneratorTestComponent>().Count; ++Index)
+            for (int32 Index = 0; Index < Source.GetComponent<CGeneratorTestComponent>().Count; ++Index)
             {
-                const MEntity Child = World.CreateEntity("Generated");
-                Child.AddComponent<FGeneratedComponent>();
+                const FEntity Child = World.CreateEntity("Generated");
+                Child.AddComponent<CGeneratedComponent>();
                 Child.SetParent(Source);
             }
         }
@@ -242,21 +243,21 @@ public: // Functions
     /** Registers the generator and its subsystem, for editors too */
     MGeneratorTestTypes()
     {
-        Types.Register<FGeneratorTestComponent>();
+        Types.Register<CGeneratorTestComponent>();
         FSubsystemType Generator;
         Generator.Group = ETickGroup::PostPhysics;
-        Generator.UsedWith = {&FReflection::GetStruct<FGeneratorTestComponent>()};
+        Generator.UsedWith = {&LReflectionLibrary::GetStruct<CGeneratorTestComponent>()};
         Generator.bInEditor = true;
-        Types.RegisterSubsystem<MGeneratorTestSubsystem>(MoveTemp(Generator));
+        Types.RegisterSubsystem<SGeneratorTestSubsystem>(MoveTemp(Generator));
     }
 
     /** How many generated children Source has */
-    [[nodiscard]] static int32 CountGenerated(MEntity Source)
+    [[nodiscard]] static int32 CountGenerated(FEntity Source)
     {
         int32 Count = 0;
-        for (const MEntity Child : Source.GetChildren())
+        for (const FEntity Child : Source.GetChildren())
         {
-            Count += Child.HasComponent<FGeneratedComponent>() ? 1 : 0;
+            Count += Child.HasComponent<CGeneratedComponent>() ? 1 : 0;
         }
         return Count;
     }
@@ -270,32 +271,32 @@ TEST_CASE("An Edit world's subsystem makes generated children between edits, and
 {
     MGeneratorTestTypes Test;
     TUniquePtr<MWorld> World = MWorld::Create(&Test.Types, EWorldType::Edit);
-    const MEntity Source = World->CreateEntity("Source");
-    Source.AddComponent<FTransformComponent>();
-    Source.AddComponent<FGeneratorTestComponent>();
-    MCountingTestBehavior& Behavior = Source.AddBehavior<MCountingTestBehavior>();
+    const FEntity Source = World->CreateEntity("Source");
+    Source.AddComponent<CTransformComponent>();
+    Source.AddComponent<CGeneratorTestComponent>();
+    BCountingTestBehavior& Behavior = Source.AddBehavior<BCountingTestBehavior>();
     World->EditUpdate(1.0f / 60.0f);
     CHECK(MGeneratorTestTypes::CountGenerated(Source) == 2);
 
     // Nothing changed: the same children stay
-    const TArray<MEntity> Before = Source.GetChildren();
+    const TArray<FEntity> Before = Source.GetChildren();
     World->EditUpdate(1.0f / 60.0f);
     CHECK(Source.GetChildren() == Before);
 
     // An edit makes them again, as many as it says
-    Source.EditComponent<FGeneratorTestComponent>().Count = 5;
+    Source.EditComponent<CGeneratorTestComponent>().Count = 5;
     World->EditUpdate(1.0f / 60.0f);
     CHECK(MGeneratorTestTypes::CountGenerated(Source) == 5);
-    for (const MEntity Old : Before)
+    for (const FEntity Old : Before)
     {
         CHECK_FALSE(Old.IsValid());
     }
 
     // Behaviors do not run in an editor, and destroying the source takes its children along
     CHECK(Behavior.Calls == 0);
-    const TArray<MEntity> Children = Source.GetChildren();
+    const TArray<FEntity> Children = Source.GetChildren();
     World->DestroyEntity(Source);
-    for (const MEntity Child : Children)
+    for (const FEntity Child : Children)
     {
         CHECK_FALSE(Child.IsValid());
     }

@@ -14,7 +14,7 @@ For this, both need a **collider**, the shape that the physics uses. The coin's 
 
 The ship must remember how many coins it has.
 
-1. Open `MShip.h`.
+1. Open `BShipBehavior.h`.
 2. Add this variable below `Speed`:
 
 ```cpp
@@ -27,27 +27,27 @@ int32 Coins = 0;
 
 ## 2. Write the coin's behavior
 
-1. Make `MCoin.h` in the `Behaviors` folder:
+1. Make `BCoinBehavior.h` in the `Behaviors` folder:
 
 ```cpp
 #pragma once
 
-#include "Behaviors/MShip.h"
-#include "Physics2D/Components/Physics2DComponents.h"
-#include "World/MBehavior.h"
+#include "CoinPilot/Behaviors/BShipBehavior.h"
+#include "Physics2D/Types/FBody2DEvents.h"
+#include "World/Behaviors/BBehavior.h"
 
 // A coin that the ship collects when they touch
-class MCoin final : public MBehavior
+class BCoinBehavior final : public BBehavior
 {
 public: // Functions
     void OnSetup() override
     {
-        GetEntity().FindOrAddComponent<FBody2DEvents>().OnTouchBegin.Add(this, &MCoin::OnTouchBegin);
+        GetEntity().FindOrAddComponent<FBody2DEvents>().OnTouchBegin.Add(this, &BCoinBehavior::OnTouchBegin);
     }
 
     void OnTouchBegin(const FTouch2D& Touch)
     {
-        if (MShip* Ship = Touch.Other.FindBehavior<MShip>())
+        if (BShipBehavior* Ship = Touch.Other.FindBehavior<BShipBehavior>())
         {
             ++Ship->Coins;
             GetEntity().Destroy();

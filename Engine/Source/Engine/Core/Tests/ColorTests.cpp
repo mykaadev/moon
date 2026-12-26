@@ -1,5 +1,5 @@
-#include "Math/FColor.h"
-#include "Math/FLinearColor.h"
+#include "Core/Math/Types/FColor.h"
+#include "Core/Math/Types/FLinearColor.h"
 
 #include <doctest/doctest.h>
 

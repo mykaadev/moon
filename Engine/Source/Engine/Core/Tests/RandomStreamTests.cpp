@@ -1,18 +1,18 @@
-#include "Math/MRandomStream.h"
+#include "Core/Math/Types/FRandomStream.h"
 #include "TestHelpers.h"
 
 // Reference values of the published SplitMix64 sequence for seed 0
-TEST_CASE("MRandomStream follows the SplitMix64 reference sequence")
+TEST_CASE("FRandomStream follows the SplitMix64 reference sequence")
 {
-    MRandomStream Random(0);
+    FRandomStream Random(0);
     CHECK(Random.NextUInt64() == 0xe220a8397b1dcdafull);
     CHECK(Random.NextUInt64() == 0x6e789e6aa1b965f4ull);
     CHECK(Random.NextUInt64() == 0x06c45d188009454full);
 }
 
-TEST_CASE("MRandomStream::Reset replays the sequence from the seed")
+TEST_CASE("FRandomStream::Reset replays the sequence from the seed")
 {
-    MRandomStream Random(1234);
+    FRandomStream Random(1234);
     const uint64 First = Random.NextUInt64();
     const uint64 Second = Random.NextUInt64();
     Random.Reset();
@@ -20,9 +20,9 @@ TEST_CASE("MRandomStream::Reset replays the sequence from the seed")
     CHECK(Random.NextUInt64() == Second);
 }
 
-TEST_CASE("MRandomStream ranges include their bounds and nothing outside them")
+TEST_CASE("FRandomStream ranges include their bounds and nothing outside them")
 {
-    MRandomStream Random(42);
+    FRandomStream Random(42);
     bool bSawMin = false;
     bool bSawMax = false;
     for (int32 Draw = 0; Draw < 10000; ++Draw)

@@ -1,5 +1,5 @@
-#include "AnimationSets/Data/FAnimationSet.h"
-#include "Models/Library/FModelSets.h"
+#include "Animation/AnimationSets/Types/FAnimationSet.h"
+#include "AnimationEditor/Models/Libraries/LModelSetsLibrary.h"
 
 #include <doctest/doctest.h>
 
@@ -26,15 +26,15 @@ TEST_CASE("ModelSets: each clip becomes a sequence, and only one that ends as it
     const FAssetId Model = FAssetId::New();
     FAnimationSet Set;
     Set.Model = Model;
-    CHECK(FModelSets::AddClips(Set, FAnimationSet(Set), Mesh, Model) == 2);
+    CHECK(LModelSetsLibrary::AddClips(Set, FAnimationSet(Set), Mesh, Model) == 2);
     REQUIRE(Set.Sequences.Num() == 2);
     CHECK(Set.Sequences[0].Name == "Walk");
     CHECK(Set.Sequences[0].Clip == "Walk");
     CHECK_FALSE(Set.Sequences[0].Model.IsValid());
     CHECK(Set.Sequences[0].bLoop);
     CHECK_FALSE(Set.Sequences[1].bLoop);
-    CHECK(FModelSets::FindFreeClips(Set, Mesh, Model).IsEmpty());
-    CHECK(FModelSets::AddClips(Set, FAnimationSet(Set), Mesh, Model) == 0);
+    CHECK(LModelSetsLibrary::FindFreeClips(Set, Mesh, Model).IsEmpty());
+    CHECK(LModelSetsLibrary::AddClips(Set, FAnimationSet(Set), Mesh, Model) == 0);
 }
 
 TEST_CASE("ModelSets: the clips of another model keep that model, and a name that is taken gets a number")
@@ -46,7 +46,7 @@ TEST_CASE("ModelSets: the clips of another model keep that model, and a name tha
     FAnimationSequence& Own = Set.Sequences.Emplace();
     Own.Name = "Walk";
     Own.Clip = "Walk";
-    CHECK(FModelSets::AddClips(Set, FAnimationSet(Set), Mesh, Other) == 2);
+    CHECK(LModelSetsLibrary::AddClips(Set, FAnimationSet(Set), Mesh, Other) == 2);
     REQUIRE(Set.Sequences.Num() == 3);
     CHECK(Set.Sequences[1].Name == "Walk 2");
     CHECK(Set.Sequences[1].Model == Other);

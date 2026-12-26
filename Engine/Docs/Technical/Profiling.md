@@ -68,7 +68,7 @@ The **Timers** tab shows the same data as a list, with the longest **Inclusive**
 A zone measures a block of your code. Write it at the start of the block:
 
 ```cpp
-void MEnemySpawner::OnFixedUpdate(float FixedDeltaTime)
+void BEnemySpawnerBehavior::OnFixedUpdate(float FixedDeltaTime)
 {
     ENGINE_TRACE_SCOPE("MyGame.Spawn");
     // ...
@@ -123,7 +123,7 @@ The `30` is a time in seconds. Compare only reports of the same size: the cost o
 You can add facts about your game to the report. `GetBenchmark` returns null in a normal run.
 
 ```cpp
-#include "Benchmark/MBenchmark.h"
+#include "Application/Benchmark/Objects/MBenchmark.h"
 
 if (MBenchmark* const Benchmark = Application.GetBenchmark())
 {
@@ -183,8 +183,8 @@ A step with many awake bodies and contacts is split over the worker threads: fro
 
 | Type | Responsibility |
 | --- | --- |
-| `FTrace` | Records zones and counters |
-| `SInsights` | Draws the panel |
+| `LTraceLibrary` | Records zones and counters |
+| `WInsightsWidget` | Draws the panel |
 | `MBenchmark` | Runs a benchmark and writes the report |
 
-`FTrace` is in `Engine/Source/Engine/Core`. The other types are in `Engine/Source/Engine/Application`.
+`LTraceLibrary` is in `Engine/Source/Engine/Core`. The other types are in `Engine/Source/Engine/Application`.

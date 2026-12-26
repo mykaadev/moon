@@ -16,9 +16,9 @@ The editor creates an entity with a Sprite component. One pixel of the texture b
 You can do the same in a C++ behavior. `ShipTexture` is the asset id of the texture:
 
 ```cpp
-MEntity Ship = GetWorld().CreateEntity("Ship");
-Ship.AddComponent<FTransformComponent>().Local.Location = FVector(0.0f, 200.0f, 0.0f);
-FSpriteComponent Sprite;
+FEntity Ship = GetWorld().CreateEntity("Ship");
+Ship.AddComponent<CTransformComponent>().Local.Location = FVector(0.0f, 200.0f, 0.0f);
+CSpriteComponent Sprite;
 Sprite.Texture = ShipTexture;
 Sprite.Size = FVector2(125.0f, 125.0f);
 Sprite.DrawOrder = 30;
@@ -34,8 +34,8 @@ The scene also needs a camera. Right-click in the viewport and select **Place He
 Read a component with `GetComponent`, and change it with `EditComponent`:
 
 ```cpp
-Ship.EditComponent<FSpriteComponent>().Tint = FColor::FromHex(0xF0AC46);
-Ship.EditComponent<FSpriteComponent>().bVisible = false;
+Ship.EditComponent<CSpriteComponent>().Tint = FColor::FromHex(0xF0AC46);
+Ship.EditComponent<CSpriteComponent>().bVisible = false;
 ```
 
 ### Choose which sprite is on top
@@ -72,7 +72,7 @@ A sprite keeps the name of its piece, and a new cut keeps the names. So you can 
 Choose the pieces and press **Place in Scene**, or set **Piece** on a sprite. In code, use the name:
 
 ```cpp
-Ship.EditComponent<FSpriteComponent>().Piece = "Ship_Damaged";
+Ship.EditComponent<CSpriteComponent>().Piece = "Ship_Damaged";
 ```
 
 An empty `Piece` draws the whole texture. The **Pivot** of a piece is the point that sits at the entity. Use the bottom for a character, so that its feet stay on the ground.
@@ -90,7 +90,7 @@ The new entity has a Sprite and a Flipbook component, because a flipbook plays o
 To let the same frames face the other way, turn on **Mirror**:
 
 ```cpp
-Hero.EditComponent<FSpriteComponent>().bMirror = Velocity.X < 0.0f;
+Hero.EditComponent<CSpriteComponent>().bMirror = Velocity.X < 0.0f;
 ```
 
 To change the frames, their order and how long each one shows, refer to [Flipbook Editor](../Toolkit/FlipbookEditor.md). To give a character several animations, refer to [Animation Sets](../Toolkit/AnimationSets.md).
@@ -100,14 +100,14 @@ To change the frames, their order and how long each one shows, refer to [Flipboo
 Give the frame an **Event**, such as `Footstep`. Then listen for it in a behavior of the same entity:
 
 ```cpp
-#include "Flipbooks/Components/FlipbookComponents.h"
+#include "World/Flipbooks/Types/FFlipbookEvents.h"
 
-void MHero::OnSetup()
+void BHeroBehavior::OnSetup()
 {
-    GetEntity().FindOrAddComponent<FFlipbookEvents>().OnFrameEvent.Add(this, &MHero::OnFrameEvent);
+    GetEntity().FindOrAddComponent<FFlipbookEvents>().OnFrameEvent.Add(this, &BHeroBehavior::OnFrameEvent);
 }
 
-void MHero::OnFrameEvent(const FString& Event)
+void BHeroBehavior::OnFrameEvent(const FString& Event)
 {
     if (Event == "Footstep")
     {
@@ -133,10 +133,10 @@ To follow the player, set the location of the camera each frame.
 Your game class can override `OnDrawUI`. It draws over the world each frame:
 
 ```cpp
-#include "Rendering/FCameraView.h"
-#include "UI/Widgets/SUICanvas.h"
+#include "Rendering/Types/FCameraView.h"
+#include "UI/Widgets/WUICanvasWidget.h"
 
-void MMyGame::OnDrawUI(const SUICanvas& Canvas, const TOptional<FCameraView>& View)
+void MMyGame::OnDrawUI(const WUICanvasWidget& Canvas, const TOptional<FCameraView>& View)
 {
     Canvas.Text(FVector2(20.0f, 20.0f), "Score 1200", FColor::White());
 }
@@ -162,7 +162,7 @@ if (View.IsSet())
 Override `OnRenderBackground` to draw behind all sprites, and `OnRender` to draw over them. Both give you an `MRenderer`:
 
 ```cpp
-#include "Rendering/MRenderer.h"
+#include "Rendering/Objects/MRenderer.h"
 
 void MMyGame::OnRenderBackground(MRenderer& Renderer)
 {
@@ -175,12 +175,12 @@ void MMyGame::OnRenderBackground(MRenderer& Renderer)
 
 ### Draw debug shapes
 
-Debug shapes show what your code does, such as the path of an enemy. First, get `MDebugDraw` and add a category:
+Debug shapes show what your code does, such as the path of an enemy. First, get `SDebugDrawSubsystem` and add a category:
 
 ```cpp
-#include "Debug/MDebugDraw.h"
+#include "World/Debug/Subsystems/SDebugDrawSubsystem.h"
 
-if (MDebugDraw* const Debug = World.FindSubsystem<MDebugDraw>())
+if (SDebugDrawSubsystem* const Debug = World.FindSubsystem<SDebugDrawSubsystem>())
 {
     Debug->AddCategory(FDebugCategory("ai.paths", "AI Paths", "My Game", FColor::FromHex(0xF0AC46)));
 }
@@ -189,7 +189,7 @@ if (MDebugDraw* const Debug = World.FindSubsystem<MDebugDraw>())
 Then draw in each fixed step:
 
 ```cpp
-if (MDebugDraw* const Debug = World.FindSubsystem<MDebugDraw>())
+if (SDebugDrawSubsystem* const Debug = World.FindSubsystem<SDebugDrawSubsystem>())
 {
     Debug->Line("ai.paths", EnemyLocation, TargetLocation);
     Debug->Circle("ai.paths", TargetLocation, 50.0f);
@@ -200,7 +200,7 @@ A category is off at the start. To see it, type `show ai.paths` in the command b
 
 A shape stays until the next fixed step. To keep it longer, give a number of seconds as the last argument.
 A subsystem that shows its data in each frame, such as the colliders of the physics, overrides `AddDebugShapes(World, Debug, Alpha, Out)` instead. Each frame of the game and of the editor's viewport calls it, and draws the shapes that gameplay asked for on top. Shipping builds skip it.
-In a Shipping build `MDebugDraw` is there but keeps no shapes, so nothing is drawn. `FindSubsystem<MDebugDraw>` can still return null in a world without a session, so check the pointer.
+In a Shipping build `SDebugDrawSubsystem` is there but keeps no shapes, so nothing is drawn. `FindSubsystem<SDebugDrawSubsystem>` can still return null in a world without a session, so check the pointer.
 
 ## Reference
 
@@ -289,12 +289,12 @@ If a sprite does not appear, check these things:
 
 | Type | Responsibility |
 |---|---|
-| `FSpriteComponent`, `FFlipbookComponent`, `FCameraComponent` | The components you add |
+| `CSpriteComponent`, `CFlipbookComponent`, `CCameraComponent` | The components you add |
 | `FFlipbookEvents` | Tells your code when a frame with an event starts |
-| `MFlipbooks` | Plays the flipbooks |
-| `MSpriteSheets` | Finds the pieces of a texture by name |
+| `SFlipbooksSubsystem` | Plays the flipbooks |
+| `SSpriteSheetsSubsystem` | Finds the pieces of a texture by name |
 | `FScenePlane` | Converts between the 2D plane and the world |
-| `MDebugDraw` | Keeps the debug shapes |
+| `SDebugDrawSubsystem` | Keeps the debug shapes |
 | `MRenderer` | Draws |
 
 The renderer is in `Engine/Source/Engine/Rendering`. The components are in `Engine/Source/Engine/World`.

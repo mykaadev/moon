@@ -1,12 +1,12 @@
-#include "Tweens/MTweens.h"
-#include "World/MWorld.h"
+#include "World/Objects/MWorld.h"
+#include "World/Tweens/Subsystems/STweensSubsystem.h"
 
 #include <doctest/doctest.h>
 
 TEST_CASE("A tween moves its value from the start to the end along its easing, after its delay")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
-    MTweens& Tweens = World->AddSubsystem<MTweens>(ETickGroup::Late);
+    STweensSubsystem& Tweens = World->AddSubsystem<STweensSubsystem>(ETickGroup::Late);
     float Value = -1.0f;
     bool bDone = false;
     const FTweenHandle Handle = Tweens.Create(10.0f, 20.0f, 1.0f).WithDelay(0.5f).OnComplete([&bDone]()
@@ -28,7 +28,7 @@ TEST_CASE("A tween moves its value from the start to the end along its easing, a
 TEST_CASE("A yoyo tween comes back, a paused one holds, and a cancelled one stops without completing")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
-    MTweens& Tweens = World->AddSubsystem<MTweens>(ETickGroup::Late);
+    STweensSubsystem& Tweens = World->AddSubsystem<STweensSubsystem>(ETickGroup::Late);
     FVector2 Point;
     Tweens.Create(FVector2(0.0f, 0.0f), FVector2(100.0f, 0.0f), 1.0f).WithLoops(2, ETweenLoop::Yoyo).Bind([&Point](FVector2 Now)
     { Point = Now; });
@@ -56,8 +56,8 @@ TEST_CASE("A yoyo tween comes back, a paused one holds, and a cancelled one stop
 TEST_CASE("A tween tied to an entity ends with it, and Complete jumps to the end")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
-    MTweens& Tweens = World->AddSubsystem<MTweens>(ETickGroup::Late);
-    const MEntity Rock = World->CreateEntity("Rock");
+    STweensSubsystem& Tweens = World->AddSubsystem<STweensSubsystem>(ETickGroup::Late);
+    const FEntity Rock = World->CreateEntity("Rock");
     int32 Calls = 0;
     Tweens.Create(0.0f, 1.0f, 1.0f).WithEntity(Rock).Bind([&Calls](float)
     { ++Calls; });
@@ -80,7 +80,7 @@ TEST_CASE("A tween tied to an entity ends with it, and Complete jumps to the end
 TEST_CASE("A binding may start and stop tweens, its own too, while the tweens update")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
-    MTweens& Tweens = World->AddSubsystem<MTweens>(ETickGroup::Late);
+    STweensSubsystem& Tweens = World->AddSubsystem<STweensSubsystem>(ETickGroup::Late);
     float Started = 0.0f;
     float Other = 0.0f;
     bool bOtherDone = false;

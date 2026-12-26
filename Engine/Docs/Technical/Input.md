@@ -73,9 +73,9 @@ The engine loads the file before your game starts. In the editor, it loads the f
 The actions of a context do nothing until the context is on. Turn it on in `OnStart` of your game. `Application` is the `MApplication` that your game receives.
 
 ```cpp
-#include "Input/MInput.h"
+#include "Input/Subsystems/SInputSubsystem.h"
 
-Application.GetSubsystem<MInput>().ActivateContext("Play");
+Application.GetSubsystem<SInputSubsystem>().ActivateContext("Play");
 ```
 
 A [Player Control](Gameplay.md#player-control) turns on `Play` for you. With one in the scene, skip this step.
@@ -85,16 +85,16 @@ A [Player Control](Gameplay.md#player-control) turns on `Play` for you. With one
 Find each action one time, in `OnSetup`. Then read it in `OnUpdate`.
 
 ```cpp
-#include "Input/MInput.h"
+#include "Input/Subsystems/SInputSubsystem.h"
 
-void MPlayer::OnSetup()
+void BPlayerBehavior::OnSetup()
 {
-    Input = GetWorld().FindSubsystem<MInput>();
+    Input = GetWorld().FindSubsystem<SInputSubsystem>();
     JumpAction = Input->FindAction("Jump");
     MoveAction = Input->FindAction("Move");
 }
 
-void MPlayer::OnUpdate(float DeltaTime)
+void BPlayerBehavior::OnUpdate(float DeltaTime)
 {
     if (Input->WasActionPressed(JumpAction))
     {
@@ -104,7 +104,7 @@ void MPlayer::OnUpdate(float DeltaTime)
 }
 ```
 
-`Input` is an `MInput*` member, and the two actions are `FInputActionId` members.
+`Input` is an `SInputSubsystem*` member, and the two actions are `FInputActionId` members.
 
 ## Common tasks
 
@@ -172,7 +172,7 @@ A tool or a small game in your game can have its own file. Load it with its asse
 ```cpp
 if (const TResult<void> Added = Application.AddInputActions(MiniGameActions); Added.IsError())
 {
-    FLog::Error(LogGame, "Cannot load the input file: {}", Added.GetError().Message);
+    LLogLibrary::Error(LogGame, "Cannot load the input file: {}", Added.GetError().Message);
 }
 ```
 
@@ -246,9 +246,9 @@ A key name is a position on a US keyboard. A gamepad button name is also a posit
 
 ## How it works
 
-`MInput` is a session subsystem that the Input module registers. It runs in the `BeginFrame` phase, so actions follow real time also when no world runs. In each frame, these steps happen before the world updates:
+`SInputSubsystem` is a session subsystem that the Input module registers. It runs in the `BeginFrame` phase, so actions follow real time also when no world runs. In each frame, these steps happen before the world updates:
 
-1. The window sends its events to the UI, then to `MInput`. The window records whether the UI keeps the keyboard or the mouse, and `MInput` skips those presses. The game's picture in the editor is a panel too, but it shares its input with the game while the game runs, through `SUICanvas::ShareInput`. Releases and the developer keys always reach it.
+1. The window sends its events to the UI, then to `SInputSubsystem`. The window records whether the UI keeps the keyboard or the mouse, and `SInputSubsystem` skips those presses. The game's picture in the editor is a panel too, but it shares its input with the game while the game runs, through `WUICanvasWidget::ShareInput`. Releases and the developer keys always reach it.
 2. It reads the gamepad.
 3. It reads the active contexts, from the highest priority to the lowest.
 4. It adds the values of all bindings that fire, and limits the sum to the range of the action type. A `Delta` action has no limit.
@@ -268,10 +268,10 @@ Open **Window > Debug > Input Monitor** in the editor or in the developer overla
 
 | Type | Responsibility |
 | --- | --- |
-| `MInput` | Holds the state of the devices and gives the actions to the game |
+| `SInputSubsystem` | Holds the state of the devices and gives the actions to the game |
 | `MInputActions` | Calculates the actions from the contexts and bindings |
-| `FInputActionFile` | Reads, checks and writes the text of input assets |
-| `FInputEditor` | The input editor, in the tab of an input asset. It tries the actions with an `MInput` of its own, so the game's input is not touched |
-| `MInputMonitorTool` | The Input Monitor: a session subsystem that keeps the newest action events and adds the panel |
+| `LInputActionFileLibrary` | Reads, checks and writes the text of input assets |
+| `LInputEditorLibrary` | The input editor, in the tab of an input asset. It tries the actions with an `SInputSubsystem` of its own, so the game's input is not touched |
+| `SInputMonitorToolSubsystem` | The Input Monitor: a session subsystem that keeps the newest action events and adds the panel |
 
 The module is in `Engine/Source/Engine/Input`.

@@ -64,11 +64,11 @@ The rocket hovers when you press nothing. You can get out when it stands.
 | Sky | `Sky`, `Clouds`, `Stars`, `Moon` and `Fog` in the scene |
 | Movers | The platform, and the door of the store |
 | 3D physics and joints | The crate, and the door of the hut |
-| Wheels | `MCart` and the prefab `Cart` |
-| A vehicle that the player gets in | `MSeat`, which the cart and the rocket share |
+| Wheels | `BCartBehavior` and the prefab `Cart` |
+| A vehicle that the player gets in | `BSeatBehavior`, which the cart and the rocket share |
 | A large world | The rocket, and `Origin Shift Distance` in the World Settings |
-| Sensors | `MCoin`, `MPressurePlate`, `MHint` and `MGoal` |
-| A subsystem that holds the rules | `MRound` |
+| Sensors | `BCoinBehavior`, `BPressurePlateBehavior`, `BHintBehavior` and `BGoalBehavior` |
+| A subsystem that holds the rules | `SRoundSubsystem` |
 | Lights | The sun, the sky light, and the lamps in the store, the hut and the cellar |
 | Sounds | The coins, the finish, and the engines of the cart and the rocket |
 | Input actions | `Content/Input/Playground.asset` |

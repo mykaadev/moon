@@ -24,35 +24,35 @@ In each frame, the engine reads the input, moves the world, and draws it.
 
 ## Reading the events
 
-<!-- stop {"id": "poll-events", "file": "Engine/Source/Engine/Platform/Private/Platform/MWindow.cpp", "from": "bool MWindow::PumpEvents(", "to": null, "mark": ["HandOutQueued", "SDL_PollEvent", "SDL_EVENT_QUIT", "HandOut(Event)", "ApplyHoldMouse"], "checked": "7e5144ce096e"} -->
+<!-- stop {"id": "poll-events", "file": "Engine/Source/Engine/Platform/Private/Platform/Objects/MWindow.cpp", "from": "bool MWindow::PumpEvents(", "to": null, "mark": ["HandOutQueued", "SDL_PollEvent", "SDL_EVENT_QUIT", "HandOut(Event)", "ApplyHoldMouse"], "checked": "7e5144ce096e"} -->
 
 The window collects every event since the last frame and hands each to the window's listeners: the interface, then the input. Keys and text queued by an automated run go first, as if typed. The interface records what it keeps, and the input skips those presses, so typing in a text box does not reach the game.
 
-[`Engine/Source/Engine/Platform/Private/Platform/MWindow.cpp`](../../Source/Engine/Platform/Private/Platform/MWindow.cpp)
+[`Engine/Source/Engine/Platform/Private/Platform/Objects/MWindow.cpp`](../../Source/Engine/Platform/Private/Platform/Objects/MWindow.cpp)
 
 ## From keys to actions
 
-<!-- stop {"id": "actions", "file": "Engine/Source/Engine/Input/Private/Input/MInputActions.cpp", "from": "void MInputActions::Update(", "to": null, "mark": ["GetReadOrder()", "ReadBinding", "UpdateBinding", "FinishAction"], "checked": "7aedf8a3e97a"} -->
+<!-- stop {"id": "actions", "file": "Engine/Source/Engine/Input/Private/Input/Objects/MInputActions.cpp", "from": "void MInputActions::Update(", "to": null, "mark": ["GetReadOrder()", "ReadBinding", "UpdateBinding", "FinishAction"], "checked": "7aedf8a3e97a"} -->
 
 The engine reads the active contexts in order of priority, and calculates the value of each action. A context can hide a key from the contexts below it. The actions of one context can share a key.
 
-[`Engine/Source/Engine/Input/Private/Input/MInputActions.cpp`](../../Source/Engine/Input/Private/Input/MInputActions.cpp)
+[`Engine/Source/Engine/Input/Private/Input/Objects/MInputActions.cpp`](../../Source/Engine/Input/Private/Input/Objects/MInputActions.cpp)
 
 ## RunFixedSteps
 
-<!-- stop {"id": "fixed", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::RunFixedSteps(", "to": null, "mark": ["TakeFixedSteps", "Client.OnFixedUpdate", "GameWorld->FixedUpdate"], "checked": "dd4ee7fc857a"} -->
+<!-- stop {"id": "fixed", "file": "Engine/Source/Engine/Application/Private/Application/Objects/MApplicationFrame.cpp", "from": "void MApplication::RunFixedSteps(", "to": null, "mark": ["TakeFixedSteps", "Client.OnFixedUpdate", "GameWorld->FixedUpdate"], "checked": "dd4ee7fc857a"} -->
 
 Physics and game rules run in steps of the same length, at any frame rate. A slow frame runs more steps, and a fast frame can run none. The engine keeps how far the time is between two steps, and the picture shows moving entities at that point, so they move smoothly.
 
-[`Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp`](../../Source/Engine/Application/Private/Application/MApplicationFrame.cpp)
+[`Engine/Source/Engine/Application/Private/Application/Objects/MApplicationFrame.cpp`](../../Source/Engine/Application/Private/Application/Objects/MApplicationFrame.cpp)
 
 ## MWorld::RunStep
 
-<!-- stop {"id": "run-step", "file": "Engine/Source/Engine/World/Private/World/MWorldSteps.cpp", "from": "void MWorld::RunStep(", "to": null, "mark": ["StartNew();", "PrePhysics", "ETickGroup::Physics", "PostPhysics", "ETickGroup::Late", "ApplyPendingDestroys"], "checked": "0c9fce1050dc"} -->
+<!-- stop {"id": "run-step", "file": "Engine/Source/Engine/World/Private/World/Objects/MWorldSteps.cpp", "from": "void MWorld::RunStep(", "to": null, "mark": ["StartNew();", "PrePhysics", "ETickGroup::Physics", "PostPhysics", "ETickGroup::Late", "ApplyPendingDestroys"], "checked": "0c9fce1050dc"} -->
 
 One step of the world starts the new behaviors, and then runs four groups: before physics, physics, after physics, and late. The world calculates the places of what moved before the physics group, before the late group, and once more at the end. A camera that moves last thus shows at the correct place. Entities leave the world only at the end, so no code uses one that is gone.
 
-[`Engine/Source/Engine/World/Private/World/MWorldSteps.cpp`](../../Source/Engine/World/Private/World/MWorldSteps.cpp)
+[`Engine/Source/Engine/World/Private/World/Objects/MWorldSteps.cpp`](../../Source/Engine/World/Private/World/Objects/MWorldSteps.cpp)
 
 ## [RunGroup](04-Behaviors.md#rungroup)
 
@@ -64,24 +64,24 @@ One step of the world starts the new behaviors, and then runs four groups: befor
 
 ## RenderFrame
 
-<!-- stop {"id": "render", "file": "Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp", "from": "void MApplication::RenderFrame(", "to": null, "mark": ["PollChanges", "Desc.bDrawWorld", "DrawWorld(Client)", "Client.OnRender(*Renderer)", "RenderUI"], "checked": "66ce907fc98b"} -->
+<!-- stop {"id": "render", "file": "Engine/Source/Engine/Application/Private/Application/Objects/MApplicationFrame.cpp", "from": "void MApplication::RenderFrame(", "to": null, "mark": ["PollChanges", "Desc.bDrawWorld", "DrawWorld(Client)", "Client.OnRender(*Renderer)", "RenderUI"], "checked": "66ce907fc98b"} -->
 
 The engine finds the files that changed. The prefab library and the render assets forget or reload those files. Then the engine draws the world, and the interface on top.
 
-[`Engine/Source/Engine/Application/Private/Application/MApplicationFrame.cpp`](../../Source/Engine/Application/Private/Application/MApplicationFrame.cpp)
+[`Engine/Source/Engine/Application/Private/Application/Objects/MApplicationFrame.cpp`](../../Source/Engine/Application/Private/Application/Objects/MApplicationFrame.cpp)
 
-## FGameDrawing::Draw
+## LGameDrawingLibrary::Draw
 
-<!-- stop {"id": "game-draw", "file": "Engine/Source/Engine/Application/Private/Application/Library/FGameDrawing.cpp", "from": "FRenderFrame FGameDrawing::Draw(", "to": null, "mark": ["FRenderFrames::Build", "DrawMeshes(World, Frame)", "DrawSprites", "Client.OnRender(Renderer)"], "checked": "b2af40c68926"} -->
+<!-- stop {"id": "game-draw", "file": "Engine/Source/Engine/Application/Private/Application/Libraries/LGameDrawingLibrary.cpp", "from": "FRenderFrame LGameDrawingLibrary::Draw(", "to": null, "mark": ["LRenderFramesLibrary::Build", "DrawMeshes(World, Frame)", "DrawSprites", "Client.OnRender(Renderer)"], "checked": "b2af40c68926"} -->
 
 This function draws a game: the 3D meshes first, then the backdrop that the game draws itself, the sprites, and what the game draws over them. Debug shapes come last. The editor viewport uses the same function.
 
-[`Engine/Source/Engine/Application/Private/Application/Library/FGameDrawing.cpp`](../../Source/Engine/Application/Private/Application/Library/FGameDrawing.cpp)
+[`Engine/Source/Engine/Application/Private/Application/Libraries/LGameDrawingLibrary.cpp`](../../Source/Engine/Application/Private/Application/Libraries/LGameDrawingLibrary.cpp)
 
 ## Submitting the frame
 
-<!-- stop {"id": "submit", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanFrames.cpp", "from": "void MVulkanFrames::Submit(", "to": "SubmitCommands(Slot)", "mark": ["BeginCommands", "RecordPasses", "RecordUI", "vkEndCommandBuffer", "SubmitCommands"], "checked": "cf41b65cdef5"} -->
+<!-- stop {"id": "submit", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanFrames.cpp", "from": "void MVulkanFrames::Submit(", "to": "SubmitCommands(Slot)", "mark": ["BeginCommands", "RecordPasses", "RecordUI", "vkEndCommandBuffer", "SubmitCommands"], "checked": "cf41b65cdef5"} -->
 
 Here the engine records the commands for the GPU: the copies of new data, the passes, the interface, and the copy to the window. Then it sends them all at the same time.
 
-[`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanFrames.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanFrames.cpp)
+[`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanFrames.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanFrames.cpp)

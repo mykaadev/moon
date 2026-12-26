@@ -1,6 +1,6 @@
-#include "Containers/TMap.h"
-#include "Containers/TSet.h"
-#include "Misc/FGuid.h"
+#include "Core/Containers/Types/TMap.h"
+#include "Core/Containers/Types/TSet.h"
+#include "Core/Misc/Types/FGuid.h"
 #include "TestHelpers.h"
 
 #include <array>

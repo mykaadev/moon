@@ -22,10 +22,10 @@ An empty **Entity** means the entity that the graph runs on. A name finds one of
 Derive a struct from `FCondition` in a header of your module. It appears in every list of conditions after the next build.
 
 ```cpp
-#include "Conditions/FCondition.h"
-#include "World/MWorld.h"
+#include "Conditions/Types/FCondition.h"
+#include "World/Objects/MWorld.h"
 
-// True at night, by the MClock subsystem of this game
+// True at night, by the SClockSubsystem subsystem of this game
 struct MSTRUCT(DisplayName("Is Night"), Tooltip("True after sunset")) FIsNightCondition final : public FCondition
 {
     MPROPERTY(EditAnywhere, Tooltip("The hour at which the night starts"))
@@ -33,7 +33,7 @@ struct MSTRUCT(DisplayName("Is Night"), Tooltip("True after sunset")) FIsNightCo
 
     [[nodiscard]] bool IsTrue(const FConditionRun& Run) const override
     {
-        return Run.Entity.GetWorld()->GetSubsystem<MClock>().GetHour() >= Sunset;
+        return Run.Entity.GetWorld()->GetSubsystem<SClockSubsystem>().GetHour() >= Sunset;
     }
 
     [[nodiscard]] FString GetText() const override { return FString("Is night"); }
@@ -52,7 +52,7 @@ struct MSTRUCT(DisplayName("Is Night"), Tooltip("True after sunset")) FIsNightCo
 ## Use conditions in your own component
 
 ```cpp
-#include "Conditions/Library/FConditions.h"
+#include "Conditions/Libraries/LConditionsLibrary.h"
 
 MPROPERTY(EditAnywhere)
 TArray<TAnyOf<FCondition>> Needs;
@@ -61,7 +61,7 @@ TArray<TAnyOf<FCondition>> Needs;
 ```cpp
 FConditionRun Run;
 Run.Entity = GetEntity();
-if (FConditions::AreTrue(Needs, Run))
+if (LConditionsLibrary::AreTrue(Needs, Run))
 {
     Open();
 }
@@ -70,11 +70,11 @@ if (FConditions::AreTrue(Needs, Run))
 When you ask in each step, keep an `MKnownEntities` beside the list and give it in `Run.Known`. Names are then looked up once, which matters in big scenes:
 
 ```cpp
-#include "Conditions/MKnownEntities.h"
+#include "Conditions/Objects/MKnownEntities.h"
 
 MKnownEntities Known; // a member of your behavior
 
 Run.Known = &Known;
 ```
 
-An empty list is true. `FConditions::Explain(Needs, Run)` says which conditions are not true and what they see, such as `Speed > 5 (2.5 now)`.
+An empty list is true. `LConditionsLibrary::Explain(Needs, Run)` says which conditions are not true and what they see, such as `Speed > 5 (2.5 now)`.

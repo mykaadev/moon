@@ -1,24 +1,22 @@
-#include "Assets/MAssetLoader.h"
-#include "Assets/MAssetRegistry.h"
-#include "Assets/MAssetTypes.h"
-#include "Cart/MCart.h"
-#include "Characters/MCharacter.h"
-#include "Characters/MPlayerControl.h"
-#include "Components/Data/Components.h"
-#include "Components/MComponentRegistry.h"
-#include "FileSystem/Library/FPath.h"
-#include "Modules/FTestRegistries.h"
-#include "Modules/MModule.h"
-#include "Modules/MRegistries.h"
-#include "Physics3D/Components/Physics3DComponents.h"
-#include "Platform/Library/FPlatformPaths.h"
-#include "Prefabs/MPrefabLibrary.h"
-#include "Round/MRound.h"
-#include "Scenes/Library/FScene.h"
-#include "Seats/MSeat.h"
-#include "World/FWorldAssetTypes.h"
-#include "World/MSession.h"
-#include "World/MWorld.h"
+#include "Assets/Objects/MAssetLoader.h"
+#include "Assets/Registries/MAssetRegistry.h"
+#include "Assets/Registries/MAssetTypeRegistry.h"
+#include "Core/FileSystem/Libraries/LPathLibrary.h"
+#include "Core/Modules/Objects/MModule.h"
+#include "Core/Modules/Objects/MRegistries.h"
+#include "Core/Modules/Types/FTestRegistries.h"
+#include "Gameplay/Characters/Behaviors/BCharacterBehavior.h"
+#include "Gameplay/Characters/Behaviors/BPlayerControlBehavior.h"
+#include "Platform/Libraries/LPlatformPathsLibrary.h"
+#include "Playground/Cart/Behaviors/BCartBehavior.h"
+#include "Playground/Round/Subsystems/SRoundSubsystem.h"
+#include "Playground/Seats/Behaviors/BSeatBehavior.h"
+#include "World/Objects/MSession.h"
+#include "World/Objects/MWorld.h"
+#include "World/Prefabs/Subsystems/SPrefabLibrarySubsystem.h"
+#include "World/Registries/MComponentRegistry.h"
+#include "World/Scenes/Libraries/LSceneLibrary.h"
+#include "World/Types/FWorldAssetTypes.h"
 
 #include <doctest/doctest.h>
 
@@ -32,27 +30,27 @@ public: // Functions
     /** Loads the valley as the game does, and lets it settle */
     FValleyTest()
     {
-        const FString Content = FPath::Combine(FPlatformPaths::GetExecutableDirectory(), "../../Content");
-        TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content, Registries->GetRegistry<MAssetTypes>(), MModule::GetContentFolders());
+        const FString Content = LPathLibrary::Combine(LPlatformPathsLibrary::GetExecutableDirectory(), "../../Content");
+        TResult<TUniquePtr<MAssetRegistry>> Created = MAssetRegistry::Create(Content, Registries->GetRegistry<MAssetTypeRegistry>(), MModule::GetContentFolders());
         REQUIRE(Created.IsOk());
         Assets = Created.StealValue();
         Loader = MakeUnique<MAssetLoader>(*Assets, nullptr);
         Session.Seed(*Assets);
         Session.Seed(Types);
         Session.Seed(*Loader);
-        MPrefabLibrary& Prefabs = Session.AddSubsystem<MPrefabLibrary>(EFramePhase::BeforeRender);
+        SPrefabLibrarySubsystem& Prefabs = Session.AddSubsystem<SPrefabLibrarySubsystem>(EFramePhase::BeforeRender);
         Session.Start();
         World = MWorld::Create(&Types, EWorldType::Game, &Session);
         const TResult<FAssetEntry> Valley = Assets->Resolve("Scenes/Valley", FWorldAssetTypes::Scene);
         REQUIRE(Valley.IsOk());
-        REQUIRE(FScene::Load(*World, Types, FScene::GetEntitiesDirectory(*Assets, *Valley), &Prefabs).IsOk());
-        Round = World->FindSubsystem<MRound>();
+        REQUIRE(LSceneLibrary::Load(*World, Types, LSceneLibrary::GetEntitiesDirectory(*Assets, *Valley), &Prefabs).IsOk());
+        Round = World->FindSubsystem<SRoundSubsystem>();
         REQUIRE(Round != nullptr);
         Step();
-        const MPlayerControl* const Control = MPlayerControl::FindPlayer(*World);
+        const BPlayerControlBehavior* const Control = BPlayerControlBehavior::FindPlayer(*World);
         REQUIRE(Control != nullptr);
         Player = Control->GetEntity();
-        Character = Player.FindBehavior<MCharacter>();
+        Character = Player.FindBehavior<BCharacterBehavior>();
         REQUIRE(Character != nullptr);
     }
 
@@ -102,20 +100,20 @@ public: // Functions
     }
 
     /** Drives Cart to Point, in centimeters, until Coins are found; false when it fails */
-    [[nodiscard]] bool DriveTo(MCart& Cart, const FVector2& Point, int32 Coins)
+    [[nodiscard]] bool DriveTo(BCartBehavior& Cart, const FVector2& Point, int32 Coins)
     {
         const auto DriveOn = [this, &Cart, &Point, Coins]()
         {
             const FTransform Place = Cart.GetEntity().ComputeWorldTransform();
             const FVector Way = Place.Rotation.Inverse().RotateVector(FVector(Point.X, Point.Y, Place.Location.Z) - Place.Location);
-            Cart.Drive(0.6f, FMath::Atan2(Way.Y, Way.X) * 2.0f);
+            Cart.Drive(0.6f, LMathLibrary::Atan2(Way.Y, Way.X) * 2.0f);
             return Round->GetCollectedCount() >= Coins || Way.Length() < 150.0f;
         };
         return StepUntil(DriveOn, 20.0f);
     }
 
     /** The world place of Entity */
-    [[nodiscard]] static FVector GetPlace(MEntity Entity) { return Entity.ComputeWorldTransform().Location; }
+    [[nodiscard]] static FVector GetPlace(FEntity Entity) { return Entity.ComputeWorldTransform().Location; }
 
 public: // Variables
     /** The registries that the linked modules filled */
@@ -137,24 +135,24 @@ public: // Variables
     TUniquePtr<MWorld> World;
 
     /** The round in it */
-    MRound* Round = nullptr;
+    SRoundSubsystem* Round = nullptr;
 
     /** The player */
-    MEntity Player;
+    FEntity Player;
 
     /** The character of the player */
-    MCharacter* Character = nullptr;
+    BCharacterBehavior* Character = nullptr;
 };
 
 TEST_CASE("The valley can be played from the start to the finish")
 {
     FValleyTest Test;
-    const MRound& Round = *Test.Round;
+    const SRoundSubsystem& Round = *Test.Round;
     CHECK(Round.GetCoinCount() == 6);
     CHECK(Round.GetCollectedCount() == 0);
 
     // The store room: the crate on the plate opens the door, and holds it open
-    const MEntity Door = Test.World->FindEntity("Store Door");
+    const FEntity Door = Test.World->FindEntity("Store Door");
     const float Shut = FValleyTest::GetPlace(Door).Z;
     CHECK(Test.Walk({FVector2(-1700.0f, 1100.0f), FVector2(-500.0f, 1100.0f), FVector2(-350.0f, 1700.0f)}));
     CHECK(FValleyTest::GetPlace(Door).Z == doctest::Approx(Shut));
@@ -172,7 +170,7 @@ TEST_CASE("The valley can be played from the start to the finish")
     // The climb: up the stairs, over the gap on the platform, and down the ramp
     CHECK(Test.Walk({FVector2(-1000.0f, 1150.0f), FVector2(-500.0f, 900.0f), FVector2(-500.0f, -300.0f),
         FVector2(-1350.0f, -900.0f), FVector2(-1350.0f, -1300.0f), FVector2(-290.0f, -1300.0f)}));
-    const MEntity Platform = Test.World->FindEntity("Platform");
+    const FEntity Platform = Test.World->FindEntity("Platform");
     const auto IsPlatformHere = [&Platform]()
     {
         return FValleyTest::GetPlace(Platform).X < -85.0f;
@@ -206,8 +204,8 @@ TEST_CASE("The valley can be played from the start to the finish")
     CHECK(Test.Walk({FVector2(-1950.0f, -700.0f)}));
 
     // The track: only the cart gets the blue coin, and it counts once
-    MCart& Cart = *Test.World->FindEntity("Cart").FindBehavior<MCart>();
-    MSeat& Seat = *Cart.GetEntity().FindBehavior<MSeat>();
+    BCartBehavior& Cart = *Test.World->FindEntity("Cart").FindBehavior<BCartBehavior>();
+    BSeatBehavior& Seat = *Cart.GetEntity().FindBehavior<BSeatBehavior>();
     Seat.Enter(Test.Player);
     CHECK_FALSE(Test.Player.IsActive());
     CHECK(Test.DriveTo(Cart, FVector2(-1500.0f, -1900.0f), 6));
@@ -235,7 +233,7 @@ TEST_CASE("The valley can be played from the start to the finish")
 TEST_CASE("The cart does not roll away without a driver")
 {
     FValleyTest Test;
-    const MEntity Cart = Test.World->FindEntity("Cart");
+    const FEntity Cart = Test.World->FindEntity("Cart");
     for (int32 Index = 0; Index < 120; ++Index)
     {
         Test.Step();

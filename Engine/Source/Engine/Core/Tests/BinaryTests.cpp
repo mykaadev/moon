@@ -1,4 +1,4 @@
-#include "Binary/Library/FBinary.h"
+#include "Core/Binary/Libraries/LBinaryLibrary.h"
 
 #include <doctest/doctest.h>
 
@@ -86,10 +86,10 @@ struct FBinaryTestRetypedPoint final
 };
 
 // Data the binary tests share
-class FBinaryTest final
+class LBinaryTestLibrary final
 {
 public: // Functions
-    FBinaryTest() = delete;
+    LBinaryTestLibrary() = delete;
 
     /** A value with something in every member */
     [[nodiscard]] static FBinaryTestValue MakeValue()
@@ -109,56 +109,56 @@ public: // Functions
 
 TEST_CASE("Binary data reads back exactly as it was written, and plain numbers keep their memory size")
 {
-    const FBinaryTestValue Value = FBinaryTest::MakeValue();
+    const FBinaryTestValue Value = LBinaryTestLibrary::MakeValue();
     TArray<uint8> Bytes;
-    FBinary::Write(Bytes, Value);
+    LBinaryLibrary::Write(Bytes, Value);
 
-    FBinary::FReader Reader = FBinary::FReader(Bytes);
+    LBinaryLibrary::FReader Reader = LBinaryLibrary::FReader(Bytes);
     FBinaryTestValue Copy;
-    REQUIRE(FBinary::Read(Reader, Copy));
+    REQUIRE(LBinaryLibrary::Read(Reader, Copy));
     CHECK(Reader.GetLeft() == 0);
     CHECK(Copy == Value);
 
     TArray<uint8> PointBytes;
-    FBinary::Write(PointBytes, FBinaryTestPoint(1.0f, 2));
+    LBinaryLibrary::Write(PointBytes, FBinaryTestPoint(1.0f, 2));
     CHECK(PointBytes.Num() == static_cast<int32>(sizeof(FBinaryTestPoint)));
 }
 
 TEST_CASE("Binary data that is cut short or damaged fails to read")
 {
     TArray<uint8> Bytes;
-    FBinary::Write(Bytes, FBinaryTest::MakeValue());
+    LBinaryLibrary::Write(Bytes, LBinaryTestLibrary::MakeValue());
     for (int32 Length = 0; Length < Bytes.Num(); ++Length)
     {
-        FBinary::FReader Reader = FBinary::FReader(TArrayView<const uint8>(Bytes.GetData(), Length));
+        LBinaryLibrary::FReader Reader = LBinaryLibrary::FReader(TArrayView<const uint8>(Bytes.GetData(), Length));
         FBinaryTestValue Copy;
-        CHECK_FALSE(FBinary::Read(Reader, Copy));
+        CHECK_FALSE(LBinaryLibrary::Read(Reader, Copy));
     }
 
     // A bool is one byte, 0 or 1
     const TArray<uint8> NotBool = {2};
-    FBinary::FReader BoolReader = FBinary::FReader(NotBool);
+    LBinaryLibrary::FReader BoolReader = LBinaryLibrary::FReader(NotBool);
     bool bValue = false;
-    CHECK_FALSE(FBinary::Read(BoolReader, bValue));
+    CHECK_FALSE(LBinaryLibrary::Read(BoolReader, bValue));
 
     // A list longer than the bytes left is refused before anything is made for it
     TArray<uint8> LongList;
-    FBinary::Write(LongList, int32{1000000});
-    FBinary::FReader ListReader = FBinary::FReader(LongList);
+    LBinaryLibrary::Write(LongList, int32{1000000});
+    LBinaryLibrary::FReader ListReader = LBinaryLibrary::FReader(LongList);
     TArray<uint16> Indices;
-    CHECK_FALSE(FBinary::Read(ListReader, Indices));
+    CHECK_FALSE(LBinaryLibrary::Read(ListReader, Indices));
 
     // Also when the count fits the bytes left but its elements, several bytes each, do not
     TArray<uint8> WideList;
-    FBinary::Write(WideList, int32{10});
+    LBinaryLibrary::Write(WideList, int32{10});
     WideList.SetNum(WideList.Num() + 20);
-    FBinary::FReader WideReader = FBinary::FReader(WideList);
+    LBinaryLibrary::FReader WideReader = LBinaryLibrary::FReader(WideList);
     TArray<FBinaryTestPoint> Points;
-    CHECK_FALSE(FBinary::Read(WideReader, Points));
+    CHECK_FALSE(LBinaryLibrary::Read(WideReader, Points));
     CHECK(Points.Num() == 0);
 
     // A reader that fails to take bytes stays where it was
-    FBinary::FReader Short = FBinary::FReader(Bytes);
+    LBinaryLibrary::FReader Short = LBinaryLibrary::FReader(Bytes);
     uint8 Buffer[4] = {};
     Short.Offset = Bytes.Num() - 2;
     CHECK_FALSE(Short.Take(Buffer, 4));
@@ -168,12 +168,12 @@ TEST_CASE("Binary data that is cut short or damaged fails to read")
 
 TEST_CASE("A type's layout hash is the same each time, differs between types, and keeps a renamed member's bytes")
 {
-    static constexpr uint64 Point = FBinary::HashLayout<FBinaryTestPoint>();
-    CHECK(Point == FBinary::HashLayout<FBinaryTestPoint>());
-    CHECK(Point == FBinary::HashLayout<FBinaryTestRenamedPoint>());
-    CHECK(Point != FBinary::HashLayout<FBinaryTestRetypedPoint>());
-    CHECK(FBinary::HashLayout<TArray<FBinaryTestPoint>>() != Point);
-    CHECK(FBinary::HashLayout<FBinaryTestValue>() != FBinary::HashLayout<FBinaryTestPart>());
-    CHECK(FBinary::HashLayout<TStaticArray<float, 3>>() != FBinary::HashLayout<TStaticArray<float, 4>>());
-    CHECK(FBinary::HashLayout<TStaticArray<float, 3>>() != FBinary::HashLayout<float[3]>());
+    static constexpr uint64 Point = LBinaryLibrary::HashLayout<FBinaryTestPoint>();
+    CHECK(Point == LBinaryLibrary::HashLayout<FBinaryTestPoint>());
+    CHECK(Point == LBinaryLibrary::HashLayout<FBinaryTestRenamedPoint>());
+    CHECK(Point != LBinaryLibrary::HashLayout<FBinaryTestRetypedPoint>());
+    CHECK(LBinaryLibrary::HashLayout<TArray<FBinaryTestPoint>>() != Point);
+    CHECK(LBinaryLibrary::HashLayout<FBinaryTestValue>() != LBinaryLibrary::HashLayout<FBinaryTestPart>());
+    CHECK(LBinaryLibrary::HashLayout<TStaticArray<float, 3>>() != LBinaryLibrary::HashLayout<TStaticArray<float, 4>>());
+    CHECK(LBinaryLibrary::HashLayout<TStaticArray<float, 3>>() != LBinaryLibrary::HashLayout<float[3]>());
 }

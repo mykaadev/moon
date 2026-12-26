@@ -1,21 +1,21 @@
-#include "Assistants/Library/FAssistantAccess.h"
-#include "Assistants/Library/FAssistantCalls.h"
-#include "Assistants/Library/FAssistantSetup.h"
-#include "Assistants/Library/FAssistantUndo.h"
-#include "Assistants/MAssistantHost.h"
-#include "Assistants/MAssistantWork.h"
-#include "Commands/MCommandArguments.h"
-#include "Commands/MCommandHistory.h"
-#include "Transactions/MTransactions.h"
-#include "Commands/MCommands.h"
-#include "Components/MComponentRegistry.h"
-#include "Json/Library/FJsonReader.h"
-#include "Platform/MLocalPipe.h"
+#include "Authoring/Transactions/Objects/MTransactions.h"
+#include "Core/Commands/Interfaces/ICommandHistory.h"
+#include "Core/Commands/Registries/MCommandRegistry.h"
+#include "Core/Commands/Types/FCommandArguments.h"
+#include "Core/Json/Libraries/LJsonReaderLibrary.h"
+#include "McpEditor/Assistants/Libraries/LAssistantAccessLibrary.h"
+#include "McpEditor/Assistants/Libraries/LAssistantCallsLibrary.h"
+#include "McpEditor/Assistants/Libraries/LAssistantSetupLibrary.h"
+#include "McpEditor/Assistants/Libraries/LAssistantUndoLibrary.h"
+#include "McpEditor/Assistants/Objects/MAssistantHost.h"
+#include "McpEditor/Assistants/Objects/MAssistantWork.h"
+#include "Platform/Objects/MLocalPipe.h"
+#include "World/Registries/MComponentRegistry.h"
 
 #include <doctest/doctest.h>
 
 // An undo history that counts, and that takes back by itself when it is told to cancel
-class MTestAssistantHistory final : public MCommandHistory
+class MTestAssistantHistory final : public ICommandHistory
 {
 public: // Functions
     void Begin(FStringView Title, EChangeSource /*Source*/) override
@@ -66,7 +66,7 @@ public: // Functions
         List.Description = "Lists numbers.";
         List.bReadsOnly = true;
         List.bAnswersList = true;
-        List.Run = [](const MCommandArguments&)
+        List.Run = [](const FCommandArguments&)
         {
             FCommandResult Result;
             FCommandTable& Table = Result.Table.Emplace();
@@ -84,7 +84,7 @@ public: // Functions
         Say.Description = "Repeats a text.";
         Say.Inputs = {FCommandInput::MakeRequired("text", "text", "What to say")};
         Say.bReadsOnly = true;
-        Say.Run = [](const MCommandArguments& Arguments)
+        Say.Run = [](const FCommandArguments& Arguments)
         {
             return FCommandResult(Arguments.GetArgument("text"));
         };
@@ -93,7 +93,7 @@ public: // Functions
         FCommandDesc Break("number.break", "Break");
         Break.Category = "Number";
         Break.Description = "Changes a number.";
-        Break.Run = [this](const MCommandArguments&)
+        Break.Run = [this](const FCommandArguments&)
         {
             bBroken = true;
             return FCommandResult("Broken.");
@@ -105,7 +105,7 @@ public: // Functions
         Add.Description = "Adds to the number that an undo takes back.";
         Add.Inputs = {FCommandInput::MakeRequired("by", "number", "How much")};
         Add.bUndoable = true;
-        Add.Run = [this](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+        Add.Run = [this](const FCommandArguments& Arguments) -> TResult<FCommandResult>
         {
             const int32 By = Arguments.GetArgument("by").ToInt32().GetValue();
             History.Value += By;
@@ -118,7 +118,7 @@ public: // Functions
         Wait.Description = "Waits some frames, then has a picture.";
         Wait.Inputs = {FCommandInput::MakeRequired("frames", "number", "How many; 13 fails")};
         Wait.bReadsOnly = true;
-        Wait.Run = [](const MCommandArguments& Arguments)
+        Wait.Run = [](const FCommandArguments& Arguments)
         {
             const int32 Asked = Arguments.GetArgument("frames").ToInt32().GetValue();
             FCommandResult Result;
@@ -153,7 +153,7 @@ public: // Functions
     MTestAssistantHistory History;
 
     /** The registry */
-    MCommands Commands;
+    MCommandRegistry Commands;
 
     /** How many frames the last request took */
     int32 Frames = 0;
@@ -176,7 +176,7 @@ TEST_CASE("An AI program reads lists in parts, and texts as they are")
     // Quotes, spaces and dashes in a value reach the command unchanged
     const FAssistantCall Two = Test.Ask(R"({"tool":"read","inputs":{"commands":[{"id":"text.say","inputs":{"text":"a \"b\" --c=d"}},{"id":"text.say","inputs":{"text":[1,2]}}]}})");
     CHECK(Two.Answer == "## text.say\na \"b\" --c=d\n\n## text.say\n[1,2]");
-    const TResult<FJsonValue> Reply = FJsonReader::Read(FAssistantCalls::GetReply(Two));
+    const TResult<FJsonValue> Reply = LJsonReaderLibrary::Read(LAssistantCallsLibrary::GetReply(Two));
     REQUIRE(Reply.IsOk());
     CHECK(Reply->FindText("text") == Two.Answer);
     CHECK(Reply->Find("ok")->Text == "true");
@@ -297,8 +297,8 @@ TEST_CASE("A command that goes on holds the next ones back, and its picture goes
     CHECK(Test.Frames == 6);
     CHECK(Read.Answer.Contains("Waited 5."));
     CHECK(Read.Answer.Contains("After."));
-    CHECK(FJsonReader::Read(FAssistantCalls::GetReply(Read))->Find("pictures")->Items[0].Text == "Zm9v");
-    CHECK(FAssistantCalls::GetReply(Test.Ask(R"({"tool":"read","inputs":{"commands":[{"id":"number.list"}]}})")).Contains("pictures") == false);
+    CHECK(LJsonReaderLibrary::Read(LAssistantCallsLibrary::GetReply(Read))->Find("pictures")->Items[0].Text == "Zm9v");
+    CHECK(LAssistantCallsLibrary::GetReply(Test.Ask(R"({"tool":"read","inputs":{"commands":[{"id":"number.list"}]}})")).Contains("pictures") == false);
 
     // What fails late stops the rest too, and the edits before a wait are a step of their own
     const FAssistantCall Bad = Test.Ask(
@@ -335,23 +335,23 @@ TEST_CASE("What a request changed can be undone while it is the newest change")
         History.End();
         Times.Add(History.GetInfo(History.GetDoneCount() - 1).Time);
     };
-    CHECK_FALSE(FAssistantUndo::FindLastChange(History).IsSet());
+    CHECK_FALSE(LAssistantUndoLibrary::FindLastChange(History).IsSet());
     Change(EChangeSource::Assistant);
-    CHECK(FAssistantUndo::FindLastChange(History).IsSet());
+    CHECK(LAssistantUndoLibrary::FindLastChange(History).IsSet());
     Change(EChangeSource::Assistant);
-    CHECK(FAssistantUndo::GetState(History, Times) == EAssistantUndo::Ready);
-    CHECK(FAssistantUndo::GetState(History, {}) == EAssistantUndo::Nothing);
+    CHECK(LAssistantUndoLibrary::GetState(History, Times) == EAssistantUndo::Ready);
+    CHECK(LAssistantUndoLibrary::GetState(History, {}) == EAssistantUndo::Nothing);
 
     // The person changes something after it
     const TArray<double> Both = Times;
     Change(EChangeSource::Editor);
-    CHECK_FALSE(FAssistantUndo::FindLastChange(History).IsSet());
-    CHECK(FAssistantUndo::GetState(History, Both) == EAssistantUndo::Covered);
+    CHECK_FALSE(LAssistantUndoLibrary::FindLastChange(History).IsSet());
+    CHECK(LAssistantUndoLibrary::GetState(History, Both) == EAssistantUndo::Covered);
     REQUIRE(History.Undo().IsOk());
-    CHECK(FAssistantUndo::GetState(History, Both) == EAssistantUndo::Ready);
+    CHECK(LAssistantUndoLibrary::GetState(History, Both) == EAssistantUndo::Ready);
     REQUIRE(History.Undo().IsOk());
     REQUIRE(History.Undo().IsOk());
-    CHECK(FAssistantUndo::GetState(History, Both) == EAssistantUndo::Nothing);
+    CHECK(LAssistantUndoLibrary::GetState(History, Both) == EAssistantUndo::Nothing);
 }
 
 TEST_CASE("The editor answers over its pipe, one program after the other, and Off closes it at once")
@@ -426,8 +426,8 @@ TEST_CASE("The editor answers over its pipe, one program after the other, and Of
 
 TEST_CASE("The setup names the tool beside the editor")
 {
-    CHECK(FAssistantSetup::GetProgram("C:/Game/Binaries/Development/SandboxEditor.exe").Contains("C:/Game/Binaries/Development/SandboxCLI"));
-    CHECK(FJsonReader::Read(FAssistantSetup::GetJson("C:/Game/Content")).IsOk());
-    CHECK(FAssistantAccess::Find("read").IsSet());
-    CHECK_FALSE(FAssistantAccess::Find("everything").IsSet());
+    CHECK(LAssistantSetupLibrary::GetProgram("C:/Game/Binaries/Development/SandboxEditor.exe").Contains("C:/Game/Binaries/Development/SandboxCLI"));
+    CHECK(LJsonReaderLibrary::Read(LAssistantSetupLibrary::GetJson("C:/Game/Content")).IsOk());
+    CHECK(LAssistantAccessLibrary::Find("read").IsSet());
+    CHECK_FALSE(LAssistantAccessLibrary::Find("everything").IsSet());
 }

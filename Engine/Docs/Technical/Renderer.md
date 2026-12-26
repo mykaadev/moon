@@ -35,7 +35,7 @@ UI
 Window
 ```
 
-1. `FRenderFrames` copies what the frame needs out of the world. For meshes, `MMeshTracker` finds only the changes.
+1. `LRenderFramesLibrary` copies what the frame needs out of the world. For meshes, `MMeshTracker` finds only the changes.
 2. `MWorldRenderer` and `MRenderer` turn the copy into a list of draws. This step does not call Vulkan.
 3. `MVulkanFrames` records the list into a command buffer and sends it to the GPU.
 
@@ -78,7 +78,7 @@ The light image stores colors as 16-bit floats, so it can hold very bright and v
 3. When an entity with a mesh appears or moves, `MMeshTracker` finds it in the change list of the world.
 4. `MInstanceScene` keeps a primitive for each placed mesh. It copies only the changed ones to the GPU.
 
-A `.material` file takes the place of a mesh's own materials. `MRenderAssets` keeps it as an `MMaterial`, one entry in the buffer of the materials. A changed file gets a new entry, because the GPU may still read the old one for the frame it draws. A new material draws without its images until they are there.
+A `.material` file takes the place of a mesh's own materials. `SRenderAssetsSubsystem` keeps it as an `AMaterialAsset`, one entry in the buffer of the materials. A changed file gets a new entry, because the GPU may still read the old one for the frame it draws. A new material draws without its images until they are there.
 
 Because all meshes share the same buffers, the GPU can draw many of them with one command. A mesh that does not move costs no upload.
 
@@ -114,10 +114,10 @@ The second pass costs time for each pixel of the picture. It wins that time back
 
 A pixel does not test every lamp of the scene. It reads only the lamps near it, from a light grid:
 
-1. `FLightCulling` keeps the lights that reach the view, nearest first. A view draws at most 4096.
-2. `FLightGrids` divides the view into cells: 16 columns, 9 rows and 24 slices in depth. The slices go from the nearest light to the farthest. With perspective each slice is deeper than the one before it, so near and far cells look about the same size. Without perspective all slices are equally deep.
+1. `LLightCullingLibrary` keeps the lights that reach the view, nearest first. A view draws at most 4096.
+2. `LLightGridsLibrary` divides the view into cells: 16 columns, 9 rows and 24 slices in depth. The slices go from the nearest light to the farthest. With perspective each slice is deeper than the one before it, so near and far cells look about the same size. Without perspective all slices are equally deep.
 3. Each cell gets a list of the lights that reach it. A spot light counts only in the cells near its cone.
-4. `FVulkanLightGrid` sends the lights, the cells and the lists to the GPU. The buffers grow when they must.
+4. `LVulkanLightGridLibrary` sends the lights, the cells and the lists to the GPU. The buffers grow when they must.
 5. The shader finds the cell of its pixel, and adds the lights of that cell.
 
 This happens on the CPU, once for each view and each frame, in the zone `Render.LightGrid`. Each view has its own grid, so the views of the editor do not share cells.
@@ -161,7 +161,7 @@ Some files have no entry point, because other shaders import them:
 
 A module's own shaders can import these files too. The build looks for them in the engine's `Shaders` folder.
 
-A struct that C++ sends to a shader exists in both languages. A `static_assert` with `FShaderLayout::Matches` stops the build if the two differ. If you change such a struct, build again.
+A struct that C++ sends to a shader exists in both languages. A `static_assert` with `LShaderLayoutLibrary::Matches` stops the build if the two differ. If you change such a struct, build again.
 
 ## Add a pass
 
@@ -175,7 +175,7 @@ This example adds a pass named `Contours`. It draws one triangle that covers the
 6. In the same file, check the constants:
 
    ```cpp
-   static_assert(FShaderLayout::Matches<FContoursConstants>(ContoursLayout, "FContoursConstants"));
+   static_assert(LShaderLayoutLibrary::Matches<FContoursConstants>(ContoursLayout, "FContoursConstants"));
    ```
 
 7. In `DescribeAll`, describe the pipeline:
@@ -188,20 +188,20 @@ This example adds a pass named `Contours`. It draws one triangle that covers the
 8. Write a function that records the pass:
 
    ```cpp
-   void FVulkanContours::Record(FVulkanScenePass& Pass, const FContoursConstants& Constants)
+   void LVulkanContoursLibrary::Record(FVulkanScenePass& Pass, const FContoursConstants& Constants)
    {
        const MGpuZone Zone(*Pass.Frames, Pass.Commands, "GPU.Contours");
        FVulkanImage& Light = *Pass.Images->Light;
        const FGpuAccess Used[] = {
            FGpuAccess(*Pass.Images->Depth, EGpuUse::ShaderRead), FGpuAccess(Light, EGpuUse::ColorTarget)};
-       FVulkanBarriers::Use(Pass.Commands, Pass.Frame, Used);
-       FVulkanSceneDraws::DrawOver(Pass, Light, EScenePipeline::Contours, Constants, true);
+       LVulkanBarriersLibrary::Use(Pass.Commands, Pass.Frame, Used);
+       LVulkanSceneDrawsLibrary::DrawOver(Pass, Light, EScenePipeline::Contours, Constants, true);
    }
    ```
 
-9. In `MVulkanScene::RecordLit`, call your function after the meshes and before `FVulkanAntiAliasing::Record`. After that, the picture is in another image.
+9. In `MVulkanScene::RecordLit`, call your function after the meshes and before `LVulkanAntiAliasingLibrary::Record`. After that, the picture is in another image.
 
-Call `FVulkanBarriers::Use` before you access an image or a buffer. You say how the pass uses it, and the engine makes the barrier.
+Call `LVulkanBarriersLibrary::Use` before you access an image or a buffer. You say how the pass uses it, and the engine makes the barrier.
 
 The constants have a limit of 128 bytes, and `PushConstants` checks it when you build. Put larger data in a buffer.
 
@@ -250,7 +250,7 @@ This example adds `Posterize`, which keeps fewer shades of each color.
 3. Write the same struct in C++, and check that the two match:
 
    ```cpp
-   #include "Rendering/Library/FShaderLayout.h"
+   #include "Rendering/Libraries/LShaderLayoutLibrary.h"
    #include "Shaders/Posterize.layout.h"
    #include "Shaders/Posterize.spv.h"
 
@@ -258,23 +258,23 @@ This example adds `Posterize`, which keeps fewer shades of each color.
    {
        float Shades = 8.0f;
    };
-   static_assert(FShaderLayout::Matches<FPosterize>(PosterizeLayout, "FPosterize"));
+   static_assert(LShaderLayoutLibrary::Matches<FPosterize>(PosterizeLayout, "FPosterize"));
    ```
 
 4. Register the pass in your module's `Register`. `Gather` runs once a frame for the view's camera. It says if the pass runs and fills what the shader reads. Keep the settings on a component of your own on the camera, so the editor shows them:
 
    ```cpp
-   #include "Rendering/MPostProcesses.h"
-   #include "World/MWorld.h"
+   #include "Rendering/Registries/MPostProcessRegistry.h"
+   #include "World/Objects/MWorld.h"
 
    FPostProcessDesc Posterize;
    Posterize.Name = "game.posterize";
    Posterize.Label = "Posterize";
    Posterize.Shader = "Posterize";
    Posterize.Spirv = PosterizeSpirv;
-   Posterize.Gather = [](MWorld&, MEntity Camera, FPostProcessParameters& Out)
+   Posterize.Gather = [](MWorld&, FEntity Camera, FPostProcessParameters& Out)
    {
-       const FPosterizeComponent* const Look = Camera.FindComponent<FPosterizeComponent>();
+       const CPosterizeComponent* const Look = Camera.FindComponent<CPosterizeComponent>();
        if (Look == nullptr || Look->Shades < 2)
        {
            return false;
@@ -284,7 +284,7 @@ This example adds `Posterize`, which keeps fewer shades of each color.
        Out.Set(Parameters);
        return true;
    };
-   Registries.GetRegistry<MPostProcesses>().Register(MoveTemp(Posterize));
+   Registries.GetRegistry<MPostProcessRegistry>().Register(MoveTemp(Posterize));
    ```
 
 The renderer makes the pipelines of every registered pass when it starts. A shader that does not compile into a pipeline stops the start, with the pass's name in the error.
@@ -354,20 +354,20 @@ What a post process cannot do:
 A mode that draws with an output the shaders already have is one registration in a module's `Register`:
 
 ```cpp
-#include "Rendering/Data/FRenderViewDesc.h"
-#include "Rendering/Library/FRenderViews.h"
+#include "Rendering/Libraries/LRenderViewsLibrary.h"
+#include "Rendering/Types/FRenderViewDesc.h"
 
 FRenderViewDesc Terrain("terrain.detail", "Terrain Detail", ESceneViewMode::ClusterLevels);
 Terrain.Ramp = DetailColors;
-FRenderViews::AddMode(Registries, MoveTemp(Terrain));
+LRenderViewsLibrary::AddMode(Registries, MoveTemp(Terrain));
 ```
 
-`AddMode` also registers the mode's debug category, with its legend. A frame reads the mode from `MRenderViews` when `FRenderFrames::Build` makes it. A new shader output needs more:
+`AddMode` also registers the mode's debug category, with its legend. A frame reads the mode from `MRenderViewRegistry` when `LRenderFramesLibrary::Build` makes it. A new shader output needs more:
 
 1. Add a value to `ESceneViewMode`.
 2. Add a constant with the same number and the color to `DebugViews.slang`.
-3. Choose its pipeline in `FVulkanMeshPass::GetPipeline`.
-4. Choose its tonemapping in `FVulkanPostProcess::GetTonemapMode`.
+3. Choose its pipeline in `LVulkanMeshPassLibrary::GetPipeline`.
+4. Choose its tonemapping in `LVulkanPostProcessLibrary::GetTonemapMode`.
 5. Register a mode that draws with it.
 
 The mode then appears in the **Show** menu and in the `show` command. [View Modes](Views.md) lists them all.
@@ -382,19 +382,19 @@ The mode then appears in the **Show** menu and in the `show` command. [View Mode
 
 | Type | Responsibility |
 |---|---|
-| `FRenderFrames` | Copies a frame out of the world |
+| `LRenderFramesLibrary` | Copies a frame out of the world |
 | `MWorldRenderer` | Turns a frame into draws |
 | `MMeshTracker` | Finds the meshes that changed |
 | `MInstanceScene` | Keeps the primitives and sections |
 | `MRenderer` | The public class for drawing |
 | `MVulkanFrames` | Records and sends the GPU commands |
 | `MVulkanScene` | Runs the 3D passes |
-| `FVulkanCulling`, `FVulkanShadows`, `FVulkanMeshPass`, `FVulkanSky`, `FVulkanClouds`, `FVulkanFog`, `FVulkanSeeThrough`, `FVulkanAntiAliasing`, `FVulkanPostProcess` | The passes. `FVulkanSeeThrough` draws water and glass |
+| `LVulkanCullingLibrary`, `LVulkanShadowsLibrary`, `LVulkanMeshPassLibrary`, `LVulkanSkyLibrary`, `LVulkanCloudsLibrary`, `LVulkanFogLibrary`, `LVulkanSeeThroughLibrary`, `LVulkanAntiAliasingLibrary`, `LVulkanPostProcessLibrary` | The passes. `LVulkanSeeThroughLibrary` draws water and glass |
 | `MVulkanScenePipelines` | The shaders and pipelines of the 3D passes, and of the post processes that modules add |
-| `MPostProcesses`, `FPostProcessDesc` | The post processes that modules register |
+| `MPostProcessRegistry`, `FPostProcessDesc` | The post processes that modules register |
 | `MVulkanAssetStore` | Meshes, materials, and textures on the GPU |
-| `FLightCulling`, `FLightGrids` | The point and spot lights of a view, and the cells that they reach |
-| `FVulkanBarriers` | The barriers |
+| `LLightCullingLibrary`, `LLightGridsLibrary` | The point and spot lights of a view, and the cells that they reach |
+| `LVulkanBarriersLibrary` | The barriers |
 | `MShaderReloader` | Compiles a shader again after you save it |
 
 The module is in `Engine/Source/Engine/Rendering`.

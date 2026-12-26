@@ -1,6 +1,6 @@
+#include "Assets/Meshes/Libraries/LGltfFileLibrary.h"
+#include "Assets/Meshes/Libraries/LMeshesLibrary.h"
 #include "AssetsTestHelpers.h"
-#include "Meshes/Library/FGltfFile.h"
-#include "Meshes/Library/FMeshes.h"
 
 TEST_CASE("A glTF model loads in the engine's axes and centimeters, with its material")
 {
@@ -16,7 +16,7 @@ TEST_CASE("A glTF model loads in the engine's axes and centimeters, with its mat
         "materials": [{{"pbrMetallicRoughness": {{"baseColorFactor": [1, 0.5, 0, 1], "metallicFactor": 0.5,
         "roughnessFactor": 0.75}}, "emissiveFactor": [0.01, 0, 0]}}])",
             Positions, Indices));
-    const FMeshData Mesh = FMeshImportTest::Load(Path);
+    const FMeshData Mesh = LMeshImportTestLibrary::Load(Path);
     const TArray<FString>& Warnings = Mesh.Warnings;
     CHECK(Warnings.IsEmpty());
     REQUIRE(Mesh.Vertices.Num() == 3);
@@ -33,7 +33,7 @@ TEST_CASE("A glTF model loads in the engine's axes and centimeters, with its mat
     // Without normals, the corners take the triangle's facing, the same for each
     CHECK(Mesh.Vertices[0].Normal.Equals(Mesh.Vertices[1].Normal));
     CHECK(Mesh.Vertices[0].Normal.Length() == doctest::Approx(1.0f));
-    CHECK(FMeshImportTest::FacesItsNormals(Mesh));
+    CHECK(LMeshImportTestLibrary::FacesItsNormals(Mesh));
 
     // No normal map, so no tangents
     CHECK(Mesh.Tangents.IsEmpty());
@@ -55,15 +55,15 @@ TEST_CASE("A glTF model loads in the engine's axes and centimeters, with its mat
 TEST_CASE("A model made in centimeters comes in at the right size with a scale, its nodes too")
 {
     const MTemporaryDirectory Directory;
-    const FString Path = FMeshImportTest::SaveTriangle(Directory, R"({"name": "Hook", "translation": [0, 200, 0], "mesh": 0})");
-    const TResult<FMeshData> Plain = FGltfFile::Load(Path);
-    const TResult<FMeshData> Scaled = FGltfFile::Load(Path, 0.01f);
+    const FString Path = LMeshImportTestLibrary::SaveTriangle(Directory, R"({"name": "Hook", "translation": [0, 200, 0], "mesh": 0})");
+    const TResult<FMeshData> Plain = LGltfFileLibrary::Load(Path);
+    const TResult<FMeshData> Scaled = LGltfFileLibrary::Load(Path, 0.01f);
     REQUIRE(Plain.IsOk());
     REQUIRE(Scaled.IsOk());
     CHECK(Scaled->BoundsMin.Equals(Plain->BoundsMin * 0.01f, 0.01f));
     CHECK(Scaled->BoundsMax.Equals(Plain->BoundsMax * 0.01f, 0.01f));
-    CHECK(FMeshes::GetNodeTransform(*Scaled, 0).Location.Equals(FVector(0.0f, 0.0f, 200.0f), 0.01f));
-    CHECK(FMeshes::GetNodeTransform(*Scaled, 0).Scale.Equals(FVector(1.0f, 1.0f, 1.0f), 0.001f));
+    CHECK(LMeshesLibrary::GetNodeTransform(*Scaled, 0).Location.Equals(FVector(0.0f, 0.0f, 200.0f), 0.01f));
+    CHECK(LMeshesLibrary::GetNodeTransform(*Scaled, 0).Scale.Equals(FVector(1.0f, 1.0f, 1.0f), 0.001f));
     CHECK(Scaled->Vertices[0].Normal.Equals(Plain->Vertices[0].Normal));
 }
 
@@ -72,20 +72,20 @@ TEST_CASE("A model that is not glTF is an error")
     const MTemporaryDirectory Directory;
     Directory.WriteFile("Broken.gltf", "not a model");
     TArray<FString> Warnings;
-    CHECK(FGltfFile::Load(FPath::Combine(Directory.GetPath(), "Broken.gltf")).IsError());
-    CHECK(FGltfFile::Load(FPath::Combine(Directory.GetPath(), "Missing.gltf")).IsError());
-    CHECK(FGltfFile::LoadImages(FPath::Combine(Directory.GetPath(), "Missing.gltf"), {}, Warnings).IsError());
+    CHECK(LGltfFileLibrary::Load(LPathLibrary::Combine(Directory.GetPath(), "Broken.gltf")).IsError());
+    CHECK(LGltfFileLibrary::Load(LPathLibrary::Combine(Directory.GetPath(), "Missing.gltf")).IsError());
+    CHECK(LGltfFileLibrary::LoadImages(LPathLibrary::Combine(Directory.GetPath(), "Missing.gltf"), {}, Warnings).IsError());
 }
 
 TEST_CASE("The tree of nodes is kept, with sockets, and places nodes as their parents do")
 {
     // A body, a wheel and a mesh-less hitch, each placed by its own glTF offset
     const MTemporaryDirectory Directory;
-    const FString Path = FMeshImportTest::SaveTriangle(Directory,
+    const FString Path = LMeshImportTestLibrary::SaveTriangle(Directory,
         R"({"name": "Body", "translation": [0, 1, 0], "rotation": [0, 0.7071068, 0, 0.7071068], "children": [1, 2]},
         {"name": "Wheel_FL", "mesh": 0, "translation": [0, 0, 0.5]},
         {"name": "Hitch", "translation": [-1, 0, 0]})");
-    const FMeshData Mesh = FMeshImportTest::Load(Path);
+    const FMeshData Mesh = LMeshImportTestLibrary::Load(Path);
     const TArray<FString>& Warnings = Mesh.Warnings;
     CHECK(Warnings.IsEmpty());
     REQUIRE(Mesh.Nodes.Num() == 3);
@@ -96,13 +96,13 @@ TEST_CASE("The tree of nodes is kept, with sockets, and places nodes as their pa
     CHECK_FALSE(Mesh.Nodes[0].bSocket);
     CHECK_FALSE(Mesh.Nodes[1].bSocket);
     CHECK(Mesh.Nodes[2].bSocket);
-    CHECK(FMeshes::FindNode(Mesh, "Hitch") == 2);
-    CHECK(FMeshes::FindNode(Mesh, "Nothing") == -1);
+    CHECK(LMeshesLibrary::FindNode(Mesh, "Hitch") == 2);
+    CHECK(LMeshesLibrary::FindNode(Mesh, "Nothing") == -1);
 
     // The turn takes glTF's +Z to its +X, the engine's -Y; and its -X to its +Z, the engine's +X
-    const FTransform Wheel = FMeshes::GetNodeTransform(Mesh, 1);
+    const FTransform Wheel = LMeshesLibrary::GetNodeTransform(Mesh, 1);
     CHECK(Wheel.Location.Equals(FVector(0.0f, -50.0f, 100.0f), 0.01f));
-    const FTransform Hitch = FMeshes::GetNodeTransform(Mesh, 2);
+    const FTransform Hitch = LMeshesLibrary::GetNodeTransform(Mesh, 2);
     CHECK(Hitch.Location.Equals(FVector(100.0f, 0.0f, 100.0f), 0.01f));
     CHECK(Hitch.Rotation.RotateVector(FVector::Forward()).Equals(FVector(0.0f, -1.0f, 0.0f), 0.001f));
 
@@ -133,7 +133,7 @@ TEST_CASE("Point and spot lights in a model are kept in centimeters and degrees 
             {{"type": "directional", "intensity": 3}}]}}}},
         "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}}}]}}])",
             Positions));
-    const FMeshData Mesh = FMeshImportTest::Load(Path);
+    const FMeshData Mesh = LMeshImportTestLibrary::Load(Path);
     REQUIRE(Mesh.Lights.Num() == 2);
 
     // glTF's down is the engine's down; its +Z the engine's +X, and its +X the engine's -Y
@@ -167,8 +167,8 @@ TEST_CASE("Normals turn with the inverse transpose of a node's matrix, and a mir
     {
         const MTemporaryDirectory Directory;
         const FString Path =
-            FMeshImportTest::SaveTriangle(Directory, R"({"name": "Stretched", "mesh": 0, "scale": [2, 1, 1]})");
-        const FMeshData Mesh = FMeshImportTest::Load(Path);
+            LMeshImportTestLibrary::SaveTriangle(Directory, R"({"name": "Stretched", "mesh": 0, "scale": [2, 1, 1]})");
+        const FMeshData Mesh = LMeshImportTestLibrary::Load(Path);
         const TArray<FString>& Warnings = Mesh.Warnings;
         CHECK(Warnings.IsEmpty());
         const FVector Expected = FVector(1.0f, -0.5f, 1.0f).GetSafeNormal();
@@ -176,34 +176,34 @@ TEST_CASE("Normals turn with the inverse transpose of a node's matrix, and a mir
         {
             CHECK(Vertex.Normal.Equals(Expected, 0.001f));
         }
-        CHECK(FMeshImportTest::FacesItsNormals(Mesh));
+        CHECK(LMeshImportTestLibrary::FacesItsNormals(Mesh));
     }
 
     // Mirrored along glTF's X: the normal mirrors too, and the triangle still faces it
     {
         const MTemporaryDirectory Directory;
         const FString Path =
-            FMeshImportTest::SaveTriangle(Directory, R"({"name": "Mirrored", "mesh": 0, "scale": [-1, 1, 1]})");
-        const FMeshData Mesh = FMeshImportTest::Load(Path);
+            LMeshImportTestLibrary::SaveTriangle(Directory, R"({"name": "Mirrored", "mesh": 0, "scale": [-1, 1, 1]})");
+        const FMeshData Mesh = LMeshImportTestLibrary::Load(Path);
         const TArray<FString>& Warnings = Mesh.Warnings;
         REQUIRE(Warnings.Num() == 1);
         CHECK(Warnings[0].Contains("mirrored"));
         const FVector Expected = FVector(1.0f, 1.0f, 1.0f).GetSafeNormal();
         CHECK(Mesh.Vertices[0].Normal.Equals(Expected, 0.001f));
-        CHECK(FMeshImportTest::FacesItsNormals(Mesh));
+        CHECK(LMeshImportTestLibrary::FacesItsNormals(Mesh));
     }
 
     // Turned under a node of uneven scale, a node is sheared, which is warned about
     {
         const MTemporaryDirectory Directory;
         const FString Path =
-            FMeshImportTest::SaveTriangle(Directory, R"({"name": "Squashed", "scale": [2, 1, 1], "children": [1]},
+            LMeshImportTestLibrary::SaveTriangle(Directory, R"({"name": "Squashed", "scale": [2, 1, 1], "children": [1]},
             {"name": "Turned", "mesh": 0, "rotation": [0, 0, 0.3826834, 0.9238795]})");
-        const FMeshData Mesh = FMeshImportTest::Load(Path);
+        const FMeshData Mesh = LMeshImportTestLibrary::Load(Path);
         const TArray<FString>& Warnings = Mesh.Warnings;
         REQUIRE(Warnings.Num() == 1);
         CHECK(Warnings[0].Contains("uneven scale"));
-        CHECK(FMeshImportTest::FacesItsNormals(Mesh));
+        CHECK(LMeshImportTestLibrary::FacesItsNormals(Mesh));
     }
 }
 
@@ -225,7 +225,7 @@ TEST_CASE("Triangles with the same material share one section; collision comes f
         {{"primitives": [{{"attributes": {{"POSITION": {}}}, "material": 1}}]}},
             {{"primitives": [{{"attributes": {{"POSITION": {}}}}}]}}])",
             Positions, Positions, Box));
-    const FMeshData Mesh = FMeshImportTest::Load(Path);
+    const FMeshData Mesh = LMeshImportTestLibrary::Load(Path);
     const TArray<FString>& Warnings = Mesh.Warnings;
     REQUIRE(Warnings.Num() == 1);
     CHECK(Warnings[0].Contains("_LOD1"));
@@ -246,7 +246,7 @@ TEST_CASE("Triangles with the same material share one section; collision comes f
     CHECK_FALSE(Mesh.Nodes[Mesh.Collision[0].Node].bSocket);
     REQUIRE(Mesh.Collision[0].Points.Num() == 4);
     CHECK(Mesh.Collision[0].Points.Contains(FVector(-100.0f, 100.0f, -100.0f)));
-    CHECK(FMeshes::GetNodeTransform(Mesh, Mesh.Collision[0].Node).Location.Equals(FVector(0.0f, 0.0f, 500.0f)));
+    CHECK(LMeshesLibrary::GetNodeTransform(Mesh, Mesh.Collision[0].Node).Location.Equals(FVector(0.0f, 0.0f, 500.0f)));
 }
 
 TEST_CASE(
@@ -264,7 +264,7 @@ TEST_CASE(
         "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}}}]}},
         {{"primitives": [{{"attributes": {{"POSITION": {}}}}}]}}])",
             Positions, Shared));
-    const FMeshData Mesh = FMeshImportTest::Load(Path);
+    const FMeshData Mesh = LMeshImportTestLibrary::Load(Path);
     CHECK(Mesh.Warnings.Num() == 1);
 
     // The copy under the empty node for far away is left out with it
@@ -298,7 +298,7 @@ TEST_CASE("What a model leaves out is warned about, each once")
         "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}, "material": 0}}]}},
         {{"primitives": [{{"attributes": {{"POSITION": {}}}, "mode": 0}}]}}])",
             Positions, Positions));
-    const FMeshData Mesh = FMeshImportTest::Load(Path);
+    const FMeshData Mesh = LMeshImportTestLibrary::Load(Path);
     const TArray<FString>& Warnings = Mesh.Warnings;
     CHECK(Warnings.ContainsByPredicate([](const FString& Warning)
     { return Warning.Contains("'Body'") && Warning.Contains("no texture coordinates"); }));
@@ -316,7 +316,7 @@ TEST_CASE("What a model leaves out is warned about, each once")
 
     // The image is left out: it stays empty, and decoding says why
     TArray<FString> ImageWarnings;
-    const TResult<TArray<FImage>> Images = FGltfFile::LoadImages(Path, Mesh.Images, ImageWarnings);
+    const TResult<TArray<FImage>> Images = LGltfFileLibrary::LoadImages(Path, Mesh.Images, ImageWarnings);
     REQUIRE(Images.IsOk());
     REQUIRE(Images->Num() == 1);
     CHECK(Images.GetValue()[0].Pixels.IsEmpty());
@@ -344,7 +344,7 @@ TEST_CASE("PART_ nodes become parts with sections of their own in their own spac
         "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}}}]}},
         {{"primitives": [{{"attributes": {{"POSITION": {}}}}}]}}])",
             Positions, Box));
-    const FMeshData Mesh = FMeshImportTest::Load(Path);
+    const FMeshData Mesh = LMeshImportTestLibrary::Load(Path);
 
     // The parts, each after the part it hangs from
     REQUIRE(Mesh.Parts.Num() == 2);
@@ -367,12 +367,12 @@ TEST_CASE("PART_ nodes become parts with sections of their own in their own spac
     CHECK(Mesh.Sections[2].Part == 1);
 
     // Names match without regard to case
-    CHECK(FMeshes::FindPart(Mesh, "part_dish") == 1);
-    CHECK(FMeshes::FindPart(Mesh, "PART_Mount") == 0);
-    CHECK(FMeshes::FindPart(Mesh, "Base") == -1);
-    CHECK(FMeshes::GetPartKey("PART_Dish") == FMeshes::GetPartKey("part_dish"));
-    CHECK(FMeshes::GetPartKey("PART_Dish") != FMeshes::GetPartKey("PART_Mount"));
-    CHECK(FMeshes::GetPartKey("PART_Dish") != 0);
+    CHECK(LMeshesLibrary::FindPart(Mesh, "part_dish") == 1);
+    CHECK(LMeshesLibrary::FindPart(Mesh, "PART_Mount") == 0);
+    CHECK(LMeshesLibrary::FindPart(Mesh, "Base") == -1);
+    CHECK(LMeshesLibrary::GetPartKey("PART_Dish") == LMeshesLibrary::GetPartKey("part_dish"));
+    CHECK(LMeshesLibrary::GetPartKey("PART_Dish") != LMeshesLibrary::GetPartKey("PART_Mount"));
+    CHECK(LMeshesLibrary::GetPartKey("PART_Dish") != 0);
 
     // The box under the dish moves with the dish; the other is the body's
     REQUIRE(Mesh.Collision.Num() == 2);

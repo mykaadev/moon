@@ -1,5 +1,5 @@
-#include "Meshes/Library/FMeshClusters.h"
-#include "Meshes/Library/FMeshes.h"
+#include "Assets/Meshes/Libraries/LMeshClustersLibrary.h"
+#include "Assets/Meshes/Libraries/LMeshesLibrary.h"
 
 #include <doctest/doctest.h>
 
@@ -32,11 +32,11 @@ public: // Functions
                 }
             }
         }
-        for (const int32 Triangle : FMeshes::GetFullTriangles(Data))
+        for (const int32 Triangle : LMeshesLibrary::GetFullTriangles(Data))
         {
             REQUIRE(Seen[Triangle] == 1);
         }
-        CHECK(Next == FMeshes::GetFullTriangles(Data).Num());
+        CHECK(Next == LMeshesLibrary::GetFullTriangles(Data).Num());
     }
 
     /** The corners of Triangle of Data, one after the other, as positions */
@@ -60,7 +60,7 @@ public: // Functions
         }
         Both.Vertices.Append(Second.Vertices);
         Both.Sections[0].IndexCount = static_cast<uint32>(Both.Indices.Num());
-        FMeshes::Finish(Both);
+        LMeshesLibrary::Finish(Both);
         return Both;
     }
 
@@ -77,7 +77,7 @@ public: // Functions
     /** True when Data's only section closes a solid once it is cut */
     [[nodiscard]] static bool IsClosed(FMeshData Data)
     {
-        FMeshClusters::Cut(Data);
+        LMeshClustersLibrary::Cut(Data);
         REQUIRE(Data.Sections.Num() == 1);
         return Data.Sections[0].bClosed;
     }
@@ -85,37 +85,37 @@ public: // Functions
 
 TEST_CASE("A mesh splits into clusters and into pieces that hold each triangle once")
 {
-    const FMeshData Ball = FMeshes::MakeBall(100.0f);
-    const int32 Triangles = FMeshes::GetFullTriangles(Ball).Num();
+    const FMeshData Ball = LMeshesLibrary::MakeBall(100.0f);
+    const int32 Triangles = LMeshesLibrary::GetFullTriangles(Ball).Num();
     REQUIRE(Triangles > 600);
 
-    const FMeshClusterSet Small = FMeshClusters::Split(Ball);
-    FMeshClusterTest::CheckWhole(Ball, Small, FMeshClusters::SmallCluster);
+    const FMeshClusterSet Small = LMeshClustersLibrary::Split(Ball);
+    FMeshClusterTest::CheckWhole(Ball, Small, LMeshClustersLibrary::SmallCluster);
     CHECK(Small.Clusters.Num() < Triangles / 40);
 
-    const FMeshClusterSet Large = FMeshClusters::SplitPieces(Ball, 600);
+    const FMeshClusterSet Large = LMeshClustersLibrary::SplitPieces(Ball, 600);
     FMeshClusterTest::CheckWhole(Ball, Large, 600);
     CHECK(Large.Clusters.Num() >= 2);
-    CHECK(FMeshClusters::Split(FMeshData()).Clusters.IsEmpty());
+    CHECK(LMeshClustersLibrary::Split(FMeshData()).Clusters.IsEmpty());
 }
 
 TEST_CASE("A cluster that shows its back faces away, and one that shows its front does not")
 {
-    const FMeshData Plane = FMeshes::MakePlane(100.0f);
-    const FMeshClusterSet Set = FMeshClusters::Split(Plane);
+    const FMeshData Plane = LMeshesLibrary::MakePlane(100.0f);
+    const FMeshClusterSet Set = LMeshClustersLibrary::Split(Plane);
     REQUIRE(Set.Clusters.Num() == 1);
     CHECK(Set.Clusters[0].ConeAxis.Z > 0.99f);
-    CHECK_FALSE(FMeshClusters::FacesAway(Set.Clusters[0], FVector(0.0f, 0.0f, 1000.0f)));
-    CHECK(FMeshClusters::FacesAway(Set.Clusters[0], FVector(0.0f, 0.0f, -1000.0f)));
+    CHECK_FALSE(LMeshClustersLibrary::FacesAway(Set.Clusters[0], FVector(0.0f, 0.0f, 1000.0f)));
+    CHECK(LMeshClustersLibrary::FacesAway(Set.Clusters[0], FVector(0.0f, 0.0f, -1000.0f)));
 
     // From one side of a ball, some clusters face away, but never one whose triangles can be seen
-    const FMeshData Ball = FMeshes::MakeBall(100.0f);
-    const FMeshClusterSet Around = FMeshClusters::Split(Ball);
+    const FMeshData Ball = LMeshesLibrary::MakeBall(100.0f);
+    const FMeshClusterSet Around = LMeshClustersLibrary::Split(Ball);
     const FVector Eye(5000.0f, 0.0f, 100.0f);
     int32 Hidden = 0;
     for (const FMeshCluster& Cluster : Around.Clusters)
     {
-        if (!FMeshClusters::FacesAway(Cluster, Eye))
+        if (!LMeshClustersLibrary::FacesAway(Cluster, Eye))
         {
             continue;
         }
@@ -132,11 +132,11 @@ TEST_CASE("A cluster that shows its back faces away, and one that shows its fron
 
 TEST_CASE("After corners move, only the clusters that hold them change")
 {
-    FMeshData Ball = FMeshes::MakeBall(100.0f);
-    FMeshClusterSet Set = FMeshClusters::Split(Ball);
+    FMeshData Ball = LMeshesLibrary::MakeBall(100.0f);
+    FMeshClusterSet Set = LMeshClustersLibrary::Split(Ball);
     const FVector Low(40.0f, -200.0f, -10.0f);
     const FVector High(200.0f, 200.0f, 300.0f);
-    CHECK(FMeshClusters::Update(Set, Ball, Low, High).IsEmpty());
+    CHECK(LMeshClustersLibrary::Update(Set, Ball, Low, High).IsEmpty());
 
     for (FMeshVertex& Vertex : Ball.Vertices)
     {
@@ -145,33 +145,33 @@ TEST_CASE("After corners move, only the clusters that hold them change")
             Vertex.Position.X += 25.0f;
         }
     }
-    const TArray<int32> Changed = FMeshClusters::Update(Set, Ball, Low, High);
+    const TArray<int32> Changed = LMeshClustersLibrary::Update(Set, Ball, Low, High);
     CHECK_FALSE(Changed.IsEmpty());
     CHECK(Changed.Num() < Set.Clusters.Num());
-    FMeshClusterTest::CheckWhole(Ball, Set, FMeshClusters::SmallCluster);
+    FMeshClusterTest::CheckWhole(Ball, Set, LMeshClustersLibrary::SmallCluster);
 }
 
 TEST_CASE("The pieces of a mesh hold each of its triangles once, with its materials")
 {
-    const FMeshData Ball = FMeshes::MakeBall(100.0f);
-    const FMeshClusterSet Set = FMeshClusters::SplitPieces(Ball, 600);
+    const FMeshData Ball = LMeshesLibrary::MakeBall(100.0f);
+    const FMeshClusterSet Set = LMeshClustersLibrary::SplitPieces(Ball, 600);
     REQUIRE(Set.Clusters.Num() > 1);
     int32 Triangles = 0;
     for (int32 Index = 0; Index < Set.Clusters.Num(); ++Index)
     {
-        const FMeshData Piece = FMeshClusters::MakeMesh(Ball, Set, Index);
+        const FMeshData Piece = LMeshClustersLibrary::MakeMesh(Ball, Set, Index);
         CHECK(Piece.Materials.Num() == Ball.Materials.Num());
         CHECK(Piece.BoundsMax.Z <= Ball.BoundsMax.Z);
-        Triangles += FMeshes::GetFullTriangles(Piece).Num();
+        Triangles += LMeshesLibrary::GetFullTriangles(Piece).Num();
     }
-    CHECK(Triangles == FMeshes::GetFullTriangles(Ball).Num());
+    CHECK(Triangles == LMeshesLibrary::GetFullTriangles(Ball).Num());
 }
 
 TEST_CASE("The same mesh splits into the same clusters")
 {
-    const FMeshData Ball = FMeshes::MakeBall(100.0f);
-    const FMeshClusterSet First = FMeshClusters::Split(Ball);
-    const FMeshClusterSet Second = FMeshClusters::Split(Ball);
+    const FMeshData Ball = LMeshesLibrary::MakeBall(100.0f);
+    const FMeshClusterSet First = LMeshClustersLibrary::Split(Ball);
+    const FMeshClusterSet Second = LMeshClustersLibrary::Split(Ball);
     CHECK(First.Triangles == Second.Triangles);
     REQUIRE(First.Clusters.Num() == Second.Clusters.Num());
     for (int32 Index = 0; Index < First.Clusters.Num(); ++Index)
@@ -183,7 +183,7 @@ TEST_CASE("The same mesh splits into the same clusters")
 TEST_CASE("Cutting a mesh orders its triangles by cluster and changes none of them")
 {
     // Two sections with one material each, the second with half of the ball
-    const FMeshData Ball = FMeshes::MakeBall(100.0f);
+    const FMeshData Ball = LMeshesLibrary::MakeBall(100.0f);
     FMeshData Mesh = Ball;
     FMeshSection Half = Mesh.Sections[0];
     Half.FirstIndex = static_cast<uint32>(Mesh.Indices.Num());
@@ -193,7 +193,7 @@ TEST_CASE("Cutting a mesh orders its triangles by cluster and changes none of th
     Mesh.Sections.Add(Half);
     Mesh.Materials.Add({});
     const FMeshData Before = Mesh;
-    FMeshClusters::Cut(Mesh);
+    LMeshClustersLibrary::Cut(Mesh);
     CHECK(Mesh.Sections.Num() == 2);
     CHECK(Mesh.BoundsMax == Before.BoundsMax);
     CHECK(Mesh.Vertices.Num() == Before.Vertices.Num());
@@ -243,15 +243,15 @@ TEST_CASE("Cutting a mesh orders its triangles by cluster and changes none of th
     }
 
     // The tree of boxes names the triangles where they are now
-    CHECK(Mesh.BvhTriangles.Num() == FMeshes::GetFullTriangles(Mesh).Num());
-    CHECK(FMeshes::GetFullTriangles(Mesh).Num() == FMeshes::GetFullTriangles(Before).Num());
+    CHECK(Mesh.BvhTriangles.Num() == LMeshesLibrary::GetFullTriangles(Mesh).Num());
+    CHECK(LMeshesLibrary::GetFullTriangles(Mesh).Num() == LMeshesLibrary::GetFullTriangles(Before).Num());
 }
 
 TEST_CASE("Only a solid with its fronts outside counts as closed")
 {
-    const FMeshData Box = FMeshes::MakeBox(100.0f);
+    const FMeshData Box = LMeshesLibrary::MakeBox(100.0f);
     CHECK(FMeshClusterTest::IsClosed(Box));
-    CHECK_FALSE(FMeshClusterTest::IsClosed(FMeshes::MakePlane(100.0f)));
+    CHECK_FALSE(FMeshClusterTest::IsClosed(LMeshesLibrary::MakePlane(100.0f)));
     CHECK_FALSE(FMeshClusterTest::IsClosed(FMeshClusterTest::TurnAround(Box)));
 
     // Without one triangle light gets in
@@ -261,7 +261,7 @@ TEST_CASE("Only a solid with its fronts outside counts as closed")
     CHECK_FALSE(FMeshClusterTest::IsClosed(Open));
 
     // One box apart from another is closed when both are
-    FMeshData Far = FMeshes::MakeBox(30.0f);
+    FMeshData Far = LMeshesLibrary::MakeBox(30.0f);
     for (FMeshVertex& Vertex : Far.Vertices)
     {
         Vertex.Position.X += 500.0f;
@@ -278,14 +278,14 @@ TEST_CASE("Only a solid with its fronts outside counts as closed")
 TEST_CASE("No cluster that faces away has a triangle that shows its front, from any side")
 {
     // A lumpy ball, so that clusters bend both ways
-    FMeshData Lump = FMeshes::MakeBall(100.0f);
+    FMeshData Lump = LMeshesLibrary::MakeBall(100.0f);
     for (FMeshVertex& Vertex : Lump.Vertices)
     {
         const FVector& Place = Vertex.Position;
         Vertex.Position += Vertex.Normal
-            * (12.0f * FMath::Sin(Place.X * 0.11f) * FMath::Cos(Place.Y * 0.09f) * FMath::Sin(Place.Z * 0.1f + 1.0f));
+            * (12.0f * LMathLibrary::Sin(Place.X * 0.11f) * LMathLibrary::Cos(Place.Y * 0.09f) * LMathLibrary::Sin(Place.Z * 0.1f + 1.0f));
     }
-    FMeshClusters::Cut(Lump);
+    LMeshClustersLibrary::Cut(Lump);
     int32 Hidden = 0;
     int32 Wrong = 0;
     for (int32 Step = 0; Step < 200; ++Step)
@@ -293,12 +293,12 @@ TEST_CASE("No cluster that faces away has a triangle that shows its front, from 
         // Places spread over balls around it, near and far
         const float Height = 1.0f - 2.0f * (static_cast<float>(Step) + 0.5f) / 200.0f;
         const float Turn = static_cast<float>(Step) * 2.39996f;
-        const float Wide = FMath::Sqrt(1.0f - Height * Height);
-        const FVector Way(Wide * FMath::Cos(Turn), Wide * FMath::Sin(Turn), Height);
+        const float Wide = LMathLibrary::Sqrt(1.0f - Height * Height);
+        const FVector Way(Wide * LMathLibrary::Cos(Turn), Wide * LMathLibrary::Sin(Turn), Height);
         const FVector Eye = FVector(0.0f, 0.0f, 100.0f) + Way * (130.0f + static_cast<float>(Step % 7) * 400.0f);
         for (const FMeshCluster& Cluster : Lump.Clusters)
         {
-            if (!FMeshClusters::FacesAway(Cluster, Eye))
+            if (!LMeshClustersLibrary::FacesAway(Cluster, Eye))
             {
                 continue;
             }
@@ -338,10 +338,10 @@ TEST_CASE("A cut mesh stays as it was when cooked meshes keep their version")
     FMeshSection Section;
     Section.IndexCount = static_cast<uint32>(Sheet.Indices.Num());
     Sheet.Sections.Add(Section);
-    FMeshes::Finish(Sheet);
-    FMeshClusters::Cut(Sheet);
+    LMeshesLibrary::Finish(Sheet);
+    LMeshClustersLibrary::Cut(Sheet);
 
-    // When this changes, cooked files hold other clusters than a new cook: raise FCookedFile::ImportVersion
+    // When this changes, cooked files hold other clusters than a new cook: raise LCookedFileLibrary::ImportVersion
     uint64 Hash = static_cast<uint64>(Sheet.Clusters.Num());
     for (const uint32 Index : Sheet.Indices)
     {

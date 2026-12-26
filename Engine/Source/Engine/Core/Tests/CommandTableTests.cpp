@@ -1,5 +1,5 @@
-#include "Commands/Library/FCommandTables.h"
-#include "Commands/MCommands.h"
+#include "Core/Commands/Libraries/LCommandTablesLibrary.h"
+#include "Core/Commands/Registries/MCommandRegistry.h"
 
 #include <doctest/doctest.h>
 
@@ -15,7 +15,7 @@ public: // Functions
         List.Description = "Lists fruits.";
         List.bReadsOnly = true;
         List.bAnswersList = true;
-        List.Run = [this](const MCommandArguments&)
+        List.Run = [this](const FCommandArguments&)
         {
             FCommandResult Result;
             FCommandTable& Table = Result.Table.Emplace();
@@ -47,7 +47,7 @@ public: // Functions
     }
 
     /** The registry */
-    MCommands Commands;
+    MCommandRegistry Commands;
 
     /** Whether the list is one whose last rows matter most */
     bool bNewestLast = false;
@@ -83,10 +83,10 @@ TEST_CASE("Of a list that grows at its end, a part is the newest rows")
 TEST_CASE("A list is written with its columns under each other, and as JSON")
 {
     MTestFruitCommands Fruits;
-    CHECK(FCommandTables::GetText(Fruits.Run("fruit.list"))
+    CHECK(LCommandTablesLibrary::GetText(Fruits.Run("fruit.list"))
         == "3 rows.\nName         Color  Note\nApple        red\nPear         green  soft\nRed Currant  red");
-    CHECK(FCommandTables::GetText(FCommandResult("Done.")) == "Done.");
-    const TArray<FJsonField> Fields = FCommandTables::GetJson(*Fruits.Run("fruit.list --count=1").Table);
+    CHECK(LCommandTablesLibrary::GetText(FCommandResult("Done.")) == "Done.");
+    const TArray<FJsonField> Fields = LCommandTablesLibrary::GetJson(*Fruits.Run("fruit.list --count=1").Table);
     REQUIRE(Fields.Num() == 2);
     CHECK(Fields[0].Key == "rows");
     CHECK(Fields[0].Value.Contains("\"Apple\""));
@@ -96,7 +96,7 @@ TEST_CASE("A list is written with its columns under each other, and as JSON")
 
 TEST_CASE("A command that cannot run now tells when it can, and a number input takes only numbers")
 {
-    MCommands Commands;
+    MCommandRegistry Commands;
     FCommandDesc Wait("test.wait", "Wait");
     Wait.Category = "Test";
     Wait.Description = "Waits.";
@@ -107,7 +107,7 @@ TEST_CASE("A command that cannot run now tells when it can, and a number input t
         return bReady;
     };
     Wait.RunsWhen = "while the game plays";
-    Wait.Run = [](const MCommandArguments&)
+    Wait.Run = [](const FCommandArguments&)
     {
         return FCommandResult("Waited.");
     };

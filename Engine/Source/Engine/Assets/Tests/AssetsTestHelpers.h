@@ -1,12 +1,12 @@
 #pragma once
 
-#include "Assets/FAssetsAssetTypes.h"
-#include "Assets/Library/FAssetFile.h"
-#include "Assets/MAssetTypes.h"
-#include "CoreMinimal.h"
-#include "FileSystem/Library/FFileSystem.h"
-#include "FileSystem/Library/FPath.h"
-#include "Meshes/Library/FGltfFile.h"
+#include "Assets/Libraries/LAssetFileLibrary.h"
+#include "Assets/Meshes/Libraries/LGltfFileLibrary.h"
+#include "Assets/Registries/MAssetTypeRegistry.h"
+#include "Assets/Types/FAssetsAssetTypes.h"
+#include "Core/CoreMinimal.h"
+#include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
+#include "Core/FileSystem/Libraries/LPathLibrary.h"
 
 #include <doctest/doctest.h>
 
@@ -24,13 +24,13 @@ class MTemporaryDirectory final
 public: // Functions
     /** Constructor */
     MTemporaryDirectory()
-        : Path(FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid())))
+        : Path(LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid())))
     {
-        REQUIRE(FFileSystem::CreateDirectories(Path).IsOk());
+        REQUIRE(LFileSystemLibrary::CreateDirectories(Path).IsOk());
     }
 
     /** Deletes the directory and its contents */
-    ~MTemporaryDirectory() { (void)FFileSystem::DeleteDirectoryRecursively(Path); }
+    ~MTemporaryDirectory() { (void)LFileSystemLibrary::DeleteDirectoryRecursively(Path); }
 
     MTemporaryDirectory(const MTemporaryDirectory&) = delete;
     MTemporaryDirectory& operator=(const MTemporaryDirectory&) = delete;
@@ -41,9 +41,9 @@ public: // Functions
     /** Writes Text to the file at RelativePath, and creates its directories */
     void WriteFile(FStringView RelativePath, FStringView Text) const
     {
-        const FString File = FPath::Combine(Path, RelativePath);
-        REQUIRE(FFileSystem::CreateDirectories(FPath::GetDirectory(File)).IsOk());
-        REQUIRE(FFileSystem::WriteTextFile(File, Text).IsOk());
+        const FString File = LPathLibrary::Combine(Path, RelativePath);
+        REQUIRE(LFileSystemLibrary::CreateDirectories(LPathLibrary::GetDirectory(File)).IsOk());
+        REQUIRE(LFileSystemLibrary::WriteTextFile(File, Text).IsOk());
     }
 
     /** Writes an asset file at RelativePath of Type with Id and Data */
@@ -52,7 +52,7 @@ public: // Functions
         FAssetMeta Meta;
         Meta.Id = Id;
         Meta.Type = FString(Type);
-        WriteFile(RelativePath, FAssetFile::MakeText(Meta, Data));
+        WriteFile(RelativePath, LAssetFileLibrary::MakeText(Meta, Data));
     }
 
 private: // Variables
@@ -102,13 +102,13 @@ public: // Functions
     FString Save(FStringView Directory, FStringView Name, FStringView Json) const
     {
         const FString Binary = FString::Format("{}.bin", Name);
-        REQUIRE(FFileSystem::WriteBinaryFile(FPath::Combine(Directory, Binary), Bytes).IsOk());
+        REQUIRE(LFileSystemLibrary::WriteBinaryFile(LPathLibrary::Combine(Directory, Binary), Bytes).IsOk());
         const FString Text = FString::Format(
             R"({{"asset": {{"version": "2.0"}}, {}, "buffers": [{{"byteLength": {}, "uri": "{}"}}],
               "bufferViews": [{}], "accessors": [{}]}})",
             Json, Bytes.Num(), Binary, FString::Join(Views, ", "), FString::Join(Accessors, ", "));
-        const FString Path = FPath::Combine(Directory, FString::Format("{}.gltf", Name));
-        REQUIRE(FFileSystem::WriteTextFile(Path, Text).IsOk());
+        const FString Path = LPathLibrary::Combine(Directory, FString::Format("{}.gltf", Name));
+        REQUIRE(LFileSystemLibrary::WriteTextFile(Path, Text).IsOk());
         return Path;
     }
 
@@ -142,10 +142,10 @@ private: // Variables
 };
 
 // Models the tests share, written into a temporary directory
-class FMeshImportTest final
+class LMeshImportTestLibrary final
 {
 public: // Functions
-    FMeshImportTest() = delete;
+    LMeshImportTestLibrary() = delete;
 
     /** A one-triangle model with the given corners in glTF meters */
     [[nodiscard]] static FString SaveTriangle(const MTemporaryDirectory& Directory, FStringView Nodes)
@@ -182,7 +182,7 @@ public: // Functions
     /** Reads the model at Path, and requires that it can be */
     [[nodiscard]] static FMeshData Load(FStringView Path)
     {
-        TResult<FMeshData> Loaded = FGltfFile::Load(Path);
+        TResult<FMeshData> Loaded = LGltfFileLibrary::Load(Path);
         REQUIRE(Loaded.IsOk());
         return Loaded.StealValue();
     }
@@ -210,9 +210,9 @@ struct FAssetsTestTypes final
 {
 public: // Functions
     /** The types, made on the first call and kept until the tests end */
-    [[nodiscard]] static const MAssetTypes& Get()
+    [[nodiscard]] static const MAssetTypeRegistry& Get()
     {
-        static const TUniquePtr<MAssetTypes> AssetTypes = Make();
+        static const TUniquePtr<MAssetTypeRegistry> AssetTypes = Make();
         return *AssetTypes;
     }
 
@@ -225,9 +225,9 @@ public: // Variables
 
 private:
     /** Registers the types */
-    [[nodiscard]] static TUniquePtr<MAssetTypes> Make()
+    [[nodiscard]] static TUniquePtr<MAssetTypeRegistry> Make()
     {
-        TUniquePtr<MAssetTypes> AssetTypes = MakeUnique<MAssetTypes>();
+        TUniquePtr<MAssetTypeRegistry> AssetTypes = MakeUnique<MAssetTypeRegistry>();
         FAssetsAssetTypes::Register(*AssetTypes);
         FAssetTypeDesc SceneDesc;
         SceneDesc.Name = Scene;

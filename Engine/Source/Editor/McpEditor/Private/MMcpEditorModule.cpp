@@ -1,7 +1,7 @@
-#include "AssistantPanel/UI/SAssistantPanel.h"
-#include "EditorRegistries/MEditorTools.h"
-#include "Modules/MModule.h"
-#include "Modules/MRegistries.h"
+#include "Core/Modules/Objects/MModule.h"
+#include "Core/Modules/Objects/MRegistries.h"
+#include "EditorFramework/EditorRegistries/Registries/MEditorToolRegistry.h"
+#include "McpEditor/AssistantPanel/Tools/MAssistantTool.h"
 
 // The AI Assistants window: an AI program that the person chose can ask the open editor, over the Model Context Protocol
 class MMcpEditorModule final : public MModule
@@ -10,12 +10,12 @@ public: // Functions
     void Register(MRegistries& Registries) override
     {
         FEditorToolDesc Desc;
-        Desc.Id = SAssistantPanel::ToolId;
-        Desc.Create = [](MEditorContext& Editor) -> TUniquePtr<MEditorTool>
+        Desc.Id = MAssistantTool::ToolId;
+        Desc.Create = [](IEditorContext& Editor) -> TUniquePtr<MEditorTool>
         {
-            return MakeUnique<SAssistantPanel>(Editor);
+            return MakeUnique<MAssistantTool>(Editor);
         };
-        Registries.GetRegistry<MEditorTools>().Register(MoveTemp(Desc));
+        Registries.GetRegistry<MEditorToolRegistry>().Register(MoveTemp(Desc));
     }
 };
 

@@ -1,11 +1,11 @@
-#include "Assets/Library/FAssetFile.h"
-#include "Assets/MAssetRegistry.h"
-#include "Assets/MAssetTypes.h"
-#include "FileSystem/Library/FFileSystem.h"
-#include "FileSystem/Library/FPath.h"
-#include "Properties/Library/FProperties.h"
+#include "Assets/Libraries/LAssetFileLibrary.h"
+#include "Assets/Registries/MAssetRegistry.h"
+#include "Assets/Registries/MAssetTypeRegistry.h"
+#include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
+#include "Core/FileSystem/Libraries/LPathLibrary.h"
+#include "EditorFramework/Properties/Libraries/LPropertiesLibrary.h"
 #include "PropertyPickerTestTypes.h"
-#include "World/MWorld.h"
+#include "World/Objects/MWorld.h"
 
 #include <doctest/doctest.h>
 
@@ -15,7 +15,7 @@ class MPickerTest final
 public: // Functions
     /** Writes the assets and finds them */
     MPickerTest()
-        : Folder(FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid())))
+        : Folder(LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid())))
         , World(MWorld::Create())
     {
         // The folders are in another order than the names, and two meshes share one name
@@ -41,7 +41,7 @@ public: // Functions
     }
 
     /** Deletes the project */
-    ~MPickerTest() { (void)FFileSystem::DeleteDirectoryRecursively(Folder); }
+    ~MPickerTest() { (void)LFileSystemLibrary::DeleteDirectoryRecursively(Folder); }
 
     MPickerTest(const MPickerTest&) = delete;
     MPickerTest& operator=(const MPickerTest&) = delete;
@@ -49,7 +49,7 @@ public: // Functions
     /** The row of the property at Path */
     [[nodiscard]] FPropertyRowView GetRow(FStringView Path)
     {
-        const TArray<FPropertyRowView> Rows = FProperties::BuildRows("Test", FReflection::GetStruct<FPickerTestSettings>(), &Settings, Context);
+        const TArray<FPropertyRowView> Rows = LPropertiesLibrary::BuildRows("Test", LReflectionLibrary::GetStruct<FPickerTestSettings>(), &Settings, Context);
         const FPropertyRowView* const Row = Rows.FindByPredicate([Path](const FPropertyRowView& Candidate)
         {
             return Candidate.Path == Path;
@@ -65,9 +65,9 @@ private: // Functions
         FAssetMeta Meta;
         Meta.Id = FAssetId::New();
         Meta.Type = FString(Type.GetText());
-        const FString File = FPath::Combine(Folder, Path);
-        REQUIRE(FFileSystem::CreateDirectories(FPath::GetDirectory(File)).IsOk());
-        REQUIRE(FAssetFile::Save(File, Meta, "bytes").IsOk());
+        const FString File = LPathLibrary::Combine(Folder, Path);
+        REQUIRE(LFileSystemLibrary::CreateDirectories(LPathLibrary::GetDirectory(File)).IsOk());
+        REQUIRE(LAssetFileLibrary::Save(File, Meta, "bytes").IsOk());
         return Meta.Id;
     }
 
@@ -79,7 +79,7 @@ public: // Variables
     TUniquePtr<MWorld> World;
 
     /** The types of the assets */
-    MAssetTypes Types;
+    MAssetTypeRegistry Types;
 
     /** The assets */
     TUniquePtr<MAssetRegistry> Registry;
@@ -107,7 +107,7 @@ TEST_CASE("A closed asset field and an open one ask for the picture of their own
     MPickerTest Test;
     Test.Settings.Mesh = Test.Barrel;
     const FPropertyRowView Row = Test.GetRow("Mesh");
-    const FPropertyPickerView Field = FProperties::DescribeField(Row, Test.Context);
+    const FPropertyPickerView Field = LPropertiesLibrary::DescribeField(Row, Test.Context);
     CHECK(Field.Label == "Barrel");
     CHECK(Field.Current.IsSet());
     CHECK_FALSE(Field.bMissing);
@@ -115,7 +115,7 @@ TEST_CASE("A closed asset field and an open one ask for the picture of their own
     CHECK(Test.Pictures == 1);
 
     // By name, and one name twice in the order of the files
-    const FPropertyPickerView Picker = FProperties::DescribePicker(Row, Test.Context);
+    const FPropertyPickerView Picker = LPropertiesLibrary::DescribePicker(Row, Test.Context);
     CHECK(Picker.Label == Field.Label);
     CHECK(Picker.Tooltip == Field.Tooltip);
     const TArray<FAssetId> Expected = {FAssetId(), Test.Barrel, Test.Rock, Test.OtherRock};
@@ -127,7 +127,7 @@ TEST_CASE("A closed asset field and an open one ask for the picture of their own
 TEST_CASE("Each entry of the open menu gives its picture, its type and its path when it is asked, and None a crossed tile")
 {
     MPickerTest Test;
-    const FPropertyPickerView Picker = FProperties::DescribePicker(Test.GetRow("Mesh"), Test.Context);
+    const FPropertyPickerView Picker = LPropertiesLibrary::DescribePicker(Test.GetRow("Mesh"), Test.Context);
     CHECK(Test.Pictures == 0);
     REQUIRE(Picker.DescribeAsset);
     REQUIRE(Picker.Assets.Num() == 4);
@@ -148,29 +148,29 @@ TEST_CASE("Each entry of the open menu gives its picture, its type and its path 
 
     // A menu whose assets have no pictures lists names only
     Test.Context.DescribeAsset = {};
-    CHECK_FALSE(FProperties::DescribePicker(Test.GetRow("Mesh"), Test.Context).DescribeAsset);
+    CHECK_FALSE(LPropertiesLibrary::DescribePicker(Test.GetRow("Mesh"), Test.Context).DescribeAsset);
 }
 
 TEST_CASE("An asset field takes a dragged asset of its type only")
 {
     MPickerTest Test;
     const FPropertyRowView Row = Test.GetRow("Mesh");
-    CHECK(FProperties::CanDrop(Row, Test.Context, Test.Rock.ToString()));
-    CHECK_FALSE(FProperties::CanDrop(Row, Test.Context, Test.Paint.ToString()));
-    CHECK_FALSE(FProperties::CanDrop(Row, Test.Context, FAssetId::New().ToString()));
-    CHECK_FALSE(FProperties::CanDrop(Row, Test.Context, FAssetId().ToString()));
-    CHECK_FALSE(FProperties::CanDrop(Row, Test.Context, "Rock"));
-    CHECK_FALSE(FProperties::CanDrop(Test.GetRow("Target"), Test.Context, Test.Rock.ToString()));
+    CHECK(LPropertiesLibrary::CanDrop(Row, Test.Context, Test.Rock.ToString()));
+    CHECK_FALSE(LPropertiesLibrary::CanDrop(Row, Test.Context, Test.Paint.ToString()));
+    CHECK_FALSE(LPropertiesLibrary::CanDrop(Row, Test.Context, FAssetId::New().ToString()));
+    CHECK_FALSE(LPropertiesLibrary::CanDrop(Row, Test.Context, FAssetId().ToString()));
+    CHECK_FALSE(LPropertiesLibrary::CanDrop(Row, Test.Context, "Rock"));
+    CHECK_FALSE(LPropertiesLibrary::CanDrop(Test.GetRow("Target"), Test.Context, Test.Rock.ToString()));
 }
 
 TEST_CASE("A choice of the open menu sets the asset that the menu showed there")
 {
     MPickerTest Test;
     const FPropertyRowView Row = Test.GetRow("Mesh");
-    const FPropertyPickerView Picker = FProperties::DescribePicker(Row, Test.Context);
+    const FPropertyPickerView Picker = LPropertiesLibrary::DescribePicker(Row, Test.Context);
     for (int32 Index = 0; Index < Picker.Assets.Num(); ++Index)
     {
-        CHECK(FProperties::Pick(Row, Test.Context, Index, {}));
+        CHECK(LPropertiesLibrary::Pick(Row, Test.Context, Index, {}));
         CHECK(Test.Settings.Mesh == Picker.Assets[Index]);
     }
 }
@@ -180,40 +180,40 @@ TEST_CASE("A menu picks what it showed, also when the project changed since it o
     // The mesh that comes first is gone, so every place in a list made now is another one
     MPickerTest Test;
     const FPropertyRowView Mesh = Test.GetRow("Mesh");
-    const FPropertyPickerView Meshes = FProperties::DescribePicker(Mesh, Test.Context);
-    REQUIRE(FFileSystem::DeleteFile(FPath::Combine(Test.Folder, "B/Barrel.asset")).IsOk());
+    const FPropertyPickerView Meshes = LPropertiesLibrary::DescribePicker(Mesh, Test.Context);
+    REQUIRE(LFileSystemLibrary::DeleteFile(LPathLibrary::Combine(Test.Folder, "B/Barrel.asset")).IsOk());
     REQUIRE(Test.Registry->Rescan().IsOk());
-    CHECK(FProperties::Pick(Mesh, Test.Context, Meshes, 2, {}));
+    CHECK(LPropertiesLibrary::Pick(Mesh, Test.Context, Meshes, 2, {}));
     CHECK(Test.Settings.Mesh == Test.Rock);
 
     // What is gone is not picked
-    CHECK_FALSE(FProperties::Pick(Mesh, Test.Context, Meshes, 1, {}));
-    CHECK_FALSE(FProperties::Pick(Mesh, Test.Context, Meshes, 4, {}));
+    CHECK_FALSE(LPropertiesLibrary::Pick(Mesh, Test.Context, Meshes, 1, {}));
+    CHECK_FALSE(LPropertiesLibrary::Pick(Mesh, Test.Context, Meshes, 4, {}));
     CHECK(Test.Settings.Mesh == Test.Rock);
-    CHECK(FProperties::Pick(Mesh, Test.Context, Meshes, 0, {}));
+    CHECK(LPropertiesLibrary::Pick(Mesh, Test.Context, Meshes, 0, {}));
     CHECK_FALSE(Test.Settings.Mesh.IsValid());
 
     const FPropertyRowView Target = Test.GetRow("Target");
-    const FPropertyPickerView Entities = FProperties::DescribePicker(Target, Test.Context);
+    const FPropertyPickerView Entities = LPropertiesLibrary::DescribePicker(Target, Test.Context);
     REQUIRE(Entities.Entities.Num() == 3);
     const FEntityId Door = Test.World->FindEntity("Door").GetId();
     const FEntityId Lamp = Test.World->FindEntity("Lamp").GetId();
     Test.World->DestroyEntity(Test.World->FindEntity("Door"));
     Test.World->CreateEntity("Tree").SetId(FEntityId::New());
-    CHECK(FProperties::Pick(Target, Test.Context, Entities, Entities.Entities.Find(Lamp), {}));
+    CHECK(LPropertiesLibrary::Pick(Target, Test.Context, Entities, Entities.Entities.Find(Lamp), {}));
     CHECK(Test.Settings.Target.Id == Lamp);
-    CHECK_FALSE(FProperties::Pick(Target, Test.Context, Entities, Entities.Entities.Find(Door), {}));
+    CHECK_FALSE(LPropertiesLibrary::Pick(Target, Test.Context, Entities, Entities.Entities.Find(Door), {}));
     CHECK(Test.Settings.Target.Id == Lamp);
-    CHECK(FProperties::Pick(Target, Test.Context, Entities, 0, {}));
+    CHECK(LPropertiesLibrary::Pick(Target, Test.Context, Entities, 0, {}));
     CHECK_FALSE(Test.Settings.Target.IsSet());
 }
 
 TEST_CASE("A closed field says when its asset is gone or not set")
 {
     MPickerTest Test;
-    CHECK(FProperties::DescribeField(Test.GetRow("Mesh"), Test.Context).Label == "None");
+    CHECK(LPropertiesLibrary::DescribeField(Test.GetRow("Mesh"), Test.Context).Label == "None");
     Test.Settings.Mesh = FAssetId::New();
-    const FPropertyPickerView Field = FProperties::DescribeField(Test.GetRow("Mesh"), Test.Context);
+    const FPropertyPickerView Field = LPropertiesLibrary::DescribeField(Test.GetRow("Mesh"), Test.Context);
     CHECK(Field.bMissing);
     CHECK(Field.Label == "Missing");
 }
@@ -223,10 +223,10 @@ TEST_CASE("A closed entity field names its entity, and only the open one lists t
     MPickerTest Test;
     Test.Settings.Target = FEntityRef::To(Test.World->FindEntity("Lamp"));
     const FPropertyRowView Row = Test.GetRow("Target");
-    const FPropertyPickerView Field = FProperties::DescribeField(Row, Test.Context);
+    const FPropertyPickerView Field = LPropertiesLibrary::DescribeField(Row, Test.Context);
     CHECK(Field.Label == "Lamp");
     CHECK(Field.Choices.IsEmpty());
-    const FPropertyPickerView Picker = FProperties::DescribePicker(Row, Test.Context);
+    const FPropertyPickerView Picker = LPropertiesLibrary::DescribePicker(Row, Test.Context);
     CHECK(Picker.Label == "Lamp");
     CHECK(Picker.Choices.Num() == 3);
     REQUIRE(Picker.Choices.IsValidIndex(Picker.Chosen));

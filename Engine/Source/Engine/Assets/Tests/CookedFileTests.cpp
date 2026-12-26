@@ -1,18 +1,18 @@
-#include "Assets/Data/FAssetSettings.h"
-#include "Assets/Library/FCookedFile.h"
-#include "Assets/MAssetLoader.h"
-#include "Assets/MAssetRegistry.h"
+#include "Assets/Libraries/LCookedFileLibrary.h"
+#include "Assets/Meshes/Libraries/LGltfFileLibrary.h"
+#include "Assets/Objects/MAssetLoader.h"
+#include "Assets/Registries/MAssetRegistry.h"
+#include "Assets/Types/FAssetSettings.h"
 #include "AssetsTestHelpers.h"
-#include "Meshes/Library/FGltfFile.h"
-#include "Misc/Library/FHash.h"
-#include "Misc/MCommandLine.h"
-#include "Settings/MSettings.h"
+#include "Core/Misc/Libraries/LHashLibrary.h"
+#include "Core/Misc/Types/FCommandLine.h"
+#include "Core/Settings/Registries/MSettingRegistry.h"
 
 // Data the cooked file tests share
-class FCookedFileTest final
+class LCookedFileTestLibrary final
 {
 public: // Functions
-    FCookedFileTest() = delete;
+    LCookedFileTestLibrary() = delete;
 
     /** A small mesh with something in every member, as reading a model could leave it */
     [[nodiscard]] static FMeshData MakeMesh()
@@ -102,9 +102,9 @@ public: // Functions
 
 TEST_CASE("A cooked mesh reads back exactly as it was written")
 {
-    const FMeshData Data = FCookedFileTest::MakeMesh();
-    const TArray<uint8> Bytes = FCookedFile::WriteMesh(Data, 42);
-    const TResult<FMeshData> Read = FCookedFile::ReadMesh(Bytes, 42);
+    const FMeshData Data = LCookedFileTestLibrary::MakeMesh();
+    const TArray<uint8> Bytes = LCookedFileLibrary::WriteMesh(Data, 42);
+    const TResult<FMeshData> Read = LCookedFileLibrary::ReadMesh(Bytes, 42);
     REQUIRE(Read.IsOk());
     const FMeshData& Copy = Read.GetValue();
     CHECK(Copy.Vertices.Num() == 3);
@@ -139,15 +139,15 @@ TEST_CASE("A cooked mesh reads back exactly as it was written")
     CHECK(Copy.Warnings[0] == "A warning, with ünicode.");
 
     // Every member is stored, so writing the copy gives the same bytes
-    CHECK(FCookedFile::WriteMesh(Copy, 42) == Bytes);
+    CHECK(LCookedFileLibrary::WriteMesh(Copy, 42) == Bytes);
 }
 
 TEST_CASE("Cooked images read back exactly, with the warnings reading them gave")
 {
-    const TArray<FImage> Images = FCookedFileTest::MakeImages();
-    const TArray<uint8> Bytes = FCookedFile::WriteImages(Images, {"The image 1 cannot be read."}, 7);
+    const TArray<FImage> Images = LCookedFileTestLibrary::MakeImages();
+    const TArray<uint8> Bytes = LCookedFileLibrary::WriteImages(Images, {"The image 1 cannot be read."}, 7);
     TArray<FString> Warnings = {"Earlier"};
-    const TResult<TArray<FImage>> Read = FCookedFile::ReadImages(Bytes, 7, Warnings);
+    const TResult<TArray<FImage>> Read = LCookedFileLibrary::ReadImages(Bytes, 7, Warnings);
     REQUIRE(Read.IsOk());
     REQUIRE(Read.GetValue().Num() == 3);
     CHECK(Read.GetValue()[1].Pixels.IsEmpty());
@@ -155,95 +155,95 @@ TEST_CASE("Cooked images read back exactly, with the warnings reading them gave"
     CHECK(Read.GetValue()[2].bSrgb);
     CHECK(Read.GetValue()[2].Pixels == Images[2].Pixels);
     CHECK(Warnings == TArray<FString>{"Earlier", "The image 1 cannot be read."});
-    CHECK(FCookedFile::WriteImages(Read.GetValue(), {"The image 1 cannot be read."}, 7) == Bytes);
+    CHECK(LCookedFileLibrary::WriteImages(Read.GetValue(), {"The image 1 cannot be read."}, 7) == Bytes);
 }
 
 TEST_CASE("A cooked file that is cut short, damaged, of another type or for another key is an error")
 {
-    const TArray<uint8> Mesh = FCookedFile::WriteMesh(FCookedFileTest::MakeMesh(), 42);
+    const TArray<uint8> Mesh = LCookedFileLibrary::WriteMesh(LCookedFileTestLibrary::MakeMesh(), 42);
     TArray<FString> Warnings;
 
     // Every shorter file fails, and so does one with a byte too many
     for (int32 Length = 0; Length < Mesh.Num(); ++Length)
     {
-        CHECK(FCookedFile::ReadMesh(TArrayView<const uint8>(Mesh.GetData(), Length), 42).IsError());
+        CHECK(LCookedFileLibrary::ReadMesh(TArrayView<const uint8>(Mesh.GetData(), Length), 42).IsError());
     }
     TArray<uint8> Longer = Mesh;
     Longer.Add(0);
-    CHECK(FCookedFile::ReadMesh(Longer, 42).IsError());
+    CHECK(LCookedFileLibrary::ReadMesh(Longer, 42).IsError());
 
-    CHECK(FCookedFile::ReadMesh(Mesh, 43).IsError());
-    CHECK(FCookedFile::ReadImages(Mesh, 42, Warnings).IsError());
-    const TArray<uint8> Images = FCookedFile::WriteImages({}, {}, 42);
-    CHECK(FCookedFile::ReadMesh(Images, 42).IsError());
+    CHECK(LCookedFileLibrary::ReadMesh(Mesh, 43).IsError());
+    CHECK(LCookedFileLibrary::ReadImages(Mesh, 42, Warnings).IsError());
+    const TArray<uint8> Images = LCookedFileLibrary::WriteImages({}, {}, 42);
+    CHECK(LCookedFileLibrary::ReadMesh(Images, 42).IsError());
 
     // One changed byte after the header fails the file's hash
     for (int32 Index = 24; Index < Mesh.Num(); ++Index)
     {
         TArray<uint8> Damaged = Mesh;
         Damaged[Index] ^= 0x10;
-        CHECK(FCookedFile::ReadMesh(Damaged, 42).IsError());
+        CHECK(LCookedFileLibrary::ReadMesh(Damaged, 42).IsError());
     }
 
     // A file whose hash matches but whose indices name what the mesh does not have is refused too
     const auto IsRefused = [](const FMeshData& Data)
     {
-        const TArray<uint8> Bytes = FCookedFile::WriteMesh(Data, 42);
-        return FCookedFile::ReadMesh(Bytes, 42).IsError();
+        const TArray<uint8> Bytes = LCookedFileLibrary::WriteMesh(Data, 42);
+        return LCookedFileLibrary::ReadMesh(Bytes, 42).IsError();
     };
-    CHECK_FALSE(IsRefused(FCookedFileTest::MakeMesh()));
-    FMeshData Broken = FCookedFileTest::MakeMesh();
+    CHECK_FALSE(IsRefused(LCookedFileTestLibrary::MakeMesh()));
+    FMeshData Broken = LCookedFileTestLibrary::MakeMesh();
     Broken.Indices[2] = 3;
     CHECK(IsRefused(Broken));
-    Broken = FCookedFileTest::MakeMesh();
+    Broken = LCookedFileTestLibrary::MakeMesh();
     Broken.Sections[1].IndexCount = 4;
     CHECK(IsRefused(Broken));
-    Broken = FCookedFileTest::MakeMesh();
+    Broken = LCookedFileTestLibrary::MakeMesh();
     Broken.Sections[1].Part = 1;
     CHECK(IsRefused(Broken));
-    Broken = FCookedFileTest::MakeMesh();
+    Broken = LCookedFileTestLibrary::MakeMesh();
     Broken.Clusters[0].Section = 2;
     CHECK(IsRefused(Broken));
-    Broken = FCookedFileTest::MakeMesh();
+    Broken = LCookedFileTestLibrary::MakeMesh();
     Broken.Clusters[0].TriangleCount = 2;
     CHECK(IsRefused(Broken));
-    Broken = FCookedFileTest::MakeMesh();
+    Broken = LCookedFileTestLibrary::MakeMesh();
     Broken.Clusters[0].FirstTriangle = 1;
     CHECK(IsRefused(Broken));
-    Broken = FCookedFileTest::MakeMesh();
+    Broken = LCookedFileTestLibrary::MakeMesh();
     Broken.Clusters.Add(Broken.Clusters[0]);
     CHECK(IsRefused(Broken));
-    Broken = FCookedFileTest::MakeMesh();
+    Broken = LCookedFileTestLibrary::MakeMesh();
     Broken.Clusters[0].Parent = 1;
     CHECK(IsRefused(Broken));
-    Broken = FCookedFileTest::MakeMesh();
+    Broken = LCookedFileTestLibrary::MakeMesh();
     Broken.Clusters[1].Group = -1;
     CHECK(IsRefused(Broken));
-    Broken = FCookedFileTest::MakeMesh();
+    Broken = LCookedFileTestLibrary::MakeMesh();
     Broken.Clusters[1].FirstTriangle = 1;
     CHECK(IsRefused(Broken));
-    Broken = FCookedFileTest::MakeMesh();
+    Broken = LCookedFileTestLibrary::MakeMesh();
     Broken.ClusterGroups[0].ClusterCount = 3;
     CHECK(IsRefused(Broken));
-    Broken = FCookedFileTest::MakeMesh();
+    Broken = LCookedFileTestLibrary::MakeMesh();
     Broken.ClusterGroups[0].Section = 1;
     CHECK(IsRefused(Broken));
-    Broken = FCookedFileTest::MakeMesh();
+    Broken = LCookedFileTestLibrary::MakeMesh();
     Broken.Parts[0].Node = 3;
     CHECK(IsRefused(Broken));
-    Broken = FCookedFileTest::MakeMesh();
+    Broken = LCookedFileTestLibrary::MakeMesh();
     Broken.Nodes[2].Parent = 3;
     CHECK(IsRefused(Broken));
-    Broken = FCookedFileTest::MakeMesh();
+    Broken = LCookedFileTestLibrary::MakeMesh();
     Broken.BvhNodes[0].Count = 2;
     CHECK(IsRefused(Broken));
-    Broken = FCookedFileTest::MakeMesh();
+    Broken = LCookedFileTestLibrary::MakeMesh();
     Broken.BvhTriangles[0] = 1;
     CHECK(IsRefused(Broken));
-    TArray<FImage> Short = FCookedFileTest::MakeImages();
+    TArray<FImage> Short = LCookedFileTestLibrary::MakeImages();
     Short[0].Pixels.SetNum(16);
-    const TArray<uint8> ShortBytes = FCookedFile::WriteImages(Short, {}, 42);
-    CHECK(FCookedFile::ReadImages(ShortBytes, 42, Warnings).IsError());
+    const TArray<uint8> ShortBytes = LCookedFileLibrary::WriteImages(Short, {}, 42);
+    CHECK(LCookedFileLibrary::ReadImages(ShortBytes, 42, Warnings).IsError());
     CHECK(Warnings.IsEmpty());
 }
 
@@ -251,18 +251,18 @@ TEST_CASE("The cook key changes with any byte of the source or its settings")
 {
     const TArray<uint8> Source = {1, 2, 3, 4, 5, 6, 7, 8};
     const TArray<uint8> Meta = {'a', '=', '1'};
-    const uint64 Key = FCookedFile::GetKey(Source, Meta);
+    const uint64 Key = LCookedFileLibrary::GetKey(Source, Meta);
     const TArray<uint8> SameSource = Source;
     const TArray<uint8> SameMeta = Meta;
-    CHECK(FCookedFile::GetKey(SameSource, SameMeta) == Key);
+    CHECK(LCookedFileLibrary::GetKey(SameSource, SameMeta) == Key);
 
     TArray<uint8> OtherSource = Source;
     OtherSource[7] = 9;
-    CHECK(FCookedFile::GetKey(OtherSource, Meta) != Key);
+    CHECK(LCookedFileLibrary::GetKey(OtherSource, Meta) != Key);
     TArray<uint8> OtherMeta = Meta;
     OtherMeta[2] = '2';
-    CHECK(FCookedFile::GetKey(Source, OtherMeta) != Key);
-    CHECK(FCookedFile::GetKey(Source, {}) != Key);
+    CHECK(LCookedFileLibrary::GetKey(Source, OtherMeta) != Key);
+    CHECK(LCookedFileLibrary::GetKey(Source, {}) != Key);
 }
 
 TEST_CASE("A model cooks to the same bytes as before, so a change to reading models raises the import version")
@@ -273,12 +273,12 @@ TEST_CASE("A model cooks to the same bytes as before, so a change to reading mod
     };
     static constexpr uint64 Golden = 0xB774D16DCFE7C0D5ull;
     const MTemporaryDirectory Directory;
-    const FString Path = FPath::Combine(Directory.GetPath(), "Pebble.glb");
-    REQUIRE(FFileSystem::WriteBinaryFile(Path, Pebble).IsOk());
-    const TResult<FMeshData> Data = FGltfFile::Load(Path);
+    const FString Path = LPathLibrary::Combine(Directory.GetPath(), "Pebble.glb");
+    REQUIRE(LFileSystemLibrary::WriteBinaryFile(Path, Pebble).IsOk());
+    const TResult<FMeshData> Data = LGltfFileLibrary::Load(Path);
     REQUIRE(Data.IsOk());
-    const TArray<uint8> Cooked = FCookedFile::WriteMesh(Data.GetValue(), 0);
-    const uint64 Hash = FHash::Bytes(0, Cooked);
+    const TArray<uint8> Cooked = LCookedFileLibrary::WriteMesh(Data.GetValue(), 0);
+    const uint64 Hash = LHashLibrary::Bytes(0, Cooked);
     const FString Message = FString::Format("The cooked pebble's hash is 0x{:016X}", Hash);
     INFO(Message);
     CHECK(Hash == Golden);
@@ -286,13 +286,13 @@ TEST_CASE("A model cooks to the same bytes as before, so a change to reading mod
 
 TEST_CASE("Cooked files are named by their key in the cooked data folder, and only .glb models are cooked")
 {
-    CHECK(FCookedFile::GetPath("Cache", 0x6DA38A889844922Eull, "mesh")
-        == FPath::Combine("Cache", "6d/6da38a889844922e.mesh"));
-    CHECK(FCookedFile::GetPath("Cache", 0x0Aull, "images") == FPath::Combine("Cache", "00/000000000000000a.images"));
-    CHECK(FCookedFile::CanCook("Content/Rover.GLB"));
-    CHECK(FCookedFile::CanCook("Content/Rover.asset"));
-    CHECK_FALSE(FCookedFile::CanCook("Content/Rock.gltf"));
-    CHECK_FALSE(FCookedFile::GetDirectory("Project/Content").IsEmpty());
+    CHECK(LCookedFileLibrary::GetPath("Cache", 0x6DA38A889844922Eull, "mesh")
+        == LPathLibrary::Combine("Cache", "6d/6da38a889844922e.mesh"));
+    CHECK(LCookedFileLibrary::GetPath("Cache", 0x0Aull, "images") == LPathLibrary::Combine("Cache", "00/000000000000000a.images"));
+    CHECK(LCookedFileLibrary::CanCook("Content/Rover.GLB"));
+    CHECK(LCookedFileLibrary::CanCook("Content/Rover.asset"));
+    CHECK_FALSE(LCookedFileLibrary::CanCook("Content/Rock.gltf"));
+    CHECK_FALSE(LCookedFileLibrary::GetDirectory("Project/Content").IsEmpty());
 }
 
 TEST_CASE("The loader reads a model's cooked data when it matches the model, and its source when it does not")
@@ -302,22 +302,22 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
 #embed "Data/Pebble.glb"
     };
     const MTemporaryDirectory Project;
-    const FString Content = FPath::Combine(Project.GetPath(), "Content");
-    const FString Model = FPath::Combine(Content, "Pebble.asset");
+    const FString Content = LPathLibrary::Combine(Project.GetPath(), "Content");
+    const FString Model = LPathLibrary::Combine(Content, "Pebble.asset");
     const FAssetId Id = FAssetId::New();
     const FString Bytes(reinterpret_cast<const char*>(Pebble), static_cast<int32>(sizeof(Pebble)));
     Project.WriteAsset("Content/Pebble.asset", "Mesh", Id, Bytes);
     const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create(Content, FAssetsTestTypes::Get()).StealValue();
-    const TResult<FMeshData> Source = FGltfFile::Load(Model);
+    const TResult<FMeshData> Source = LGltfFileLibrary::Load(Model);
     REQUIRE(Source.IsOk());
     FMeshData Marked = Source.GetValue();
     Marked.Warnings.Add("Read from the cooked data.");
-    const uint64 Key = FCookedFile::ReadKey(Model).GetValue();
-    const FString Directory = FCookedFile::GetDirectory(Content);
-    const FString MeshFile = FCookedFile::GetPath(Directory, Key, "mesh");
-    const TArray<uint8> Cooked = FCookedFile::WriteMesh(Marked, Key);
-    REQUIRE(FFileSystem::CreateDirectories(FPath::GetDirectory(MeshFile)).IsOk());
-    REQUIRE(FFileSystem::WriteBinaryFile(MeshFile, Cooked).IsOk());
+    const uint64 Key = LCookedFileLibrary::ReadKey(Model).GetValue();
+    const FString Directory = LCookedFileLibrary::GetDirectory(Content);
+    const FString MeshFile = LCookedFileLibrary::GetPath(Directory, Key, "mesh");
+    const TArray<uint8> Cooked = LCookedFileLibrary::WriteMesh(Marked, Key);
+    REQUIRE(LFileSystemLibrary::CreateDirectories(LPathLibrary::GetDirectory(MeshFile)).IsOk());
+    REQUIRE(LFileSystemLibrary::WriteBinaryFile(MeshFile, Cooked).IsOk());
 
     // A read of the data alone needs no .images file
     {
@@ -353,7 +353,7 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
 
     // A damaged file, or a changed model, falls back to the source, and the loader tells once that it wants a cook
     const TArray<uint8> Damaged = {1, 2, 3};
-    REQUIRE(FFileSystem::WriteBinaryFile(MeshFile, Damaged).IsOk());
+    REQUIRE(LFileSystemLibrary::WriteBinaryFile(MeshFile, Damaged).IsOk());
     {
         MAssetLoader Loader(*Registry, nullptr);
         const TResult<TSharedPtr<const FMeshData>> Data = Loader.LoadMeshData(Id);
@@ -363,7 +363,7 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
         CHECK(Loader.TakeUncooked() == TArray<FAssetId>{Id});
         CHECK(Loader.TakeUncooked().IsEmpty());
     }
-    REQUIRE(FFileSystem::WriteBinaryFile(MeshFile, Cooked).IsOk());
+    REQUIRE(LFileSystemLibrary::WriteBinaryFile(MeshFile, Cooked).IsOk());
     Project.WriteFile("Content/Pebble.asset", FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n# changed\n#~ data\n{}", Id, Bytes));
     {
         MAssetLoader Loader(*Registry, nullptr);
@@ -376,9 +376,9 @@ TEST_CASE("The loader reads a model's cooked data when it matches the model, and
 
 TEST_CASE("assets.ReadCooked comes from the command line and keeps its value after start")
 {
-    MSettings Settings;
+    MSettingRegistry Settings;
     const char* Arguments[] = {"Game", "-assets.ReadCooked=false"};
-    const MCommandLine CommandLine = MCommandLine::Parse(2, Arguments);
+    const FCommandLine CommandLine = FCommandLine::Parse(2, Arguments);
     Settings.LoadCommandLine(CommandLine);
     const FAssetSettings& Values = Settings.Register<FAssetSettings>();
     CHECK_FALSE(Values.bReadCooked);

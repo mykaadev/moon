@@ -32,58 +32,58 @@ The editor writes one file for each entity, and only for the entities that chang
 
 ## Shortcuts
 
-<!-- stop {"id": "shortcuts", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "void MEditor::RunShortcuts()", "to": null, "mark": ["FindPressedCommand", "file.saveAll", "RunCommand(Command->Id)"], "checked": "edd5b7531f76"} -->
+<!-- stop {"id": "shortcuts", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditorCommands.cpp", "from": "void MEditor::RunShortcuts()", "to": null, "mark": ["FindPressedCommand", "file.saveAll", "RunCommand(Command->Id)"], "checked": "edd5b7531f76"} -->
 
 In each frame, the editor looks for the command whose shortcut you pressed, unless a panel holds those keys for itself. Save opens a dialog if the scene does not have a name.
 
-[`Engine/Source/Programs/Editor/Private/MEditorCommands.cpp`](../../Source/Programs/Editor/Private/MEditorCommands.cpp)
+[`Engine/Source/Programs/Editor/Private/Editor/Objects/MEditorCommands.cpp`](../../Source/Programs/Editor/Private/Editor/Objects/MEditorCommands.cpp)
 
 ## What is not saved yet
 
-<!-- stop {"id": "save-unsaved", "file": "Engine/Source/Engine/Authoring/Private/SceneEditing/MSceneDocument.cpp", "from": "int32 MSceneDocument::GetUnsavedCount()", "to": null, "mark": ["FindTouched()", "*Before == FScene::WriteObject", "UnsavedIds.Add(Id)"], "checked": "f5d1f8870a76"} -->
+<!-- stop {"id": "save-unsaved", "file": "Engine/Source/Editor/Authoring/Private/Authoring/SceneEditing/Objects/MSceneDocument.cpp", "from": "int32 MSceneDocument::GetUnsavedCount()", "to": null, "mark": ["FindTouched()", "*Before == LSceneLibrary::WriteObject", "UnsavedIds.Add(Id)"], "checked": "f5d1f8870a76"} -->
 
 The undo history knows which entities changed since the last count. Only these become text, and the editor compares that text with the last save. An entity that you changed and then changed back counts as saved. A change to a prefab can touch every instance, so then the editor compares them all.
 
-[`Engine/Source/Engine/Authoring/Private/SceneEditing/MSceneDocument.cpp`](../../Source/Engine/Authoring/Private/SceneEditing/MSceneDocument.cpp)
+[`Engine/Source/Editor/Authoring/Private/Authoring/SceneEditing/Objects/MSceneDocument.cpp`](../../Source/Editor/Authoring/Private/Authoring/SceneEditing/Objects/MSceneDocument.cpp)
 
 ## Writing only what changed
 
-<!-- stop {"id": "write-changes", "file": "Engine/Source/Engine/Authoring/Private/SceneEditing/MSceneDocument.cpp", "from": "TResult<int32> MSceneDocument::WriteChanges()", "to": null, "mark": ["GetUnsavedCount()", "UnsavedIds.Contains", "FScene::WriteObject(", "WriteTextFile", "DeleteFile"], "checked": "d008eda4a9f8"} -->
+<!-- stop {"id": "write-changes", "file": "Engine/Source/Editor/Authoring/Private/Authoring/SceneEditing/Objects/MSceneDocument.cpp", "from": "TResult<int32> MSceneDocument::WriteChanges()", "to": null, "mark": ["GetUnsavedCount()", "UnsavedIds.Contains", "LSceneLibrary::WriteObject(", "WriteTextFile", "DeleteFile"], "checked": "d008eda4a9f8"} -->
 
 The editor writes only the entities that differ from their files, and deletes the files of the entities that you deleted. So your version control shows only your changes. Each file is replaced at once, so a save that fails halfway leaves only whole files.
 
-[`Engine/Source/Engine/Authoring/Private/SceneEditing/MSceneDocument.cpp`](../../Source/Engine/Authoring/Private/SceneEditing/MSceneDocument.cpp)
+[`Engine/Source/Editor/Authoring/Private/Authoring/SceneEditing/Objects/MSceneDocument.cpp`](../../Source/Editor/Authoring/Private/Authoring/SceneEditing/Objects/MSceneDocument.cpp)
 
 ## An entity as text
 
-<!-- stop {"id": "write-object", "file": "Engine/Source/Engine/World/Private/Scenes/Library/FScene.cpp", "from": "FString FScene::WriteObject(", "to": null, "mark": ["WriteEntity", "WriteOverrides"], "checked": "d9b64f8c1f92"} -->
+<!-- stop {"id": "write-object", "file": "Engine/Source/Engine/World/Private/World/Scenes/Libraries/LSceneLibrary.cpp", "from": "FString LSceneLibrary::WriteObject(", "to": null, "mark": ["WriteEntity", "WriteOverrides"], "checked": "d9b64f8c1f92"} -->
 
 An entity becomes text with all its components. A copy of a prefab saves only the id of the prefab and what is different from it.
 
-[`Engine/Source/Engine/World/Private/Scenes/Library/FScene.cpp`](../../Source/Engine/World/Private/Scenes/Library/FScene.cpp)
+[`Engine/Source/Engine/World/Private/World/Scenes/Libraries/LSceneLibrary.cpp`](../../Source/Engine/World/Private/World/Scenes/Libraries/LSceneLibrary.cpp)
 
 ## Properties as text
 
-<!-- stop {"id": "write-props", "file": "Engine/Source/Engine/Core/Private/Reflection/Library/FPropertyText.cpp", "from": "void FPropertyText::WriteProperties(", "to": 16, "mark": ["Struct.Properties", "Property.bTransient", "IsEqual("], "checked": "cdb9f258f033"} -->
+<!-- stop {"id": "write-props", "file": "Engine/Source/Engine/Core/Private/Core/Reflection/Libraries/LPropertyTextLibrary.cpp", "from": "void LPropertyTextLibrary::WriteProperties(", "to": 16, "mark": ["Struct.Properties", "Property.bTransient", "IsEqual("], "checked": "cdb9f258f033"} -->
 
 The file holds only the values that are different from the default. This keeps the files short and easy to read.
 
-[`Engine/Source/Engine/Core/Private/Reflection/Library/FPropertyText.cpp`](../../Source/Engine/Core/Private/Reflection/Library/FPropertyText.cpp)
+[`Engine/Source/Engine/Core/Private/Core/Reflection/Libraries/LPropertyTextLibrary.cpp`](../../Source/Engine/Core/Private/Core/Reflection/Libraries/LPropertyTextLibrary.cpp)
 
 ## A copy before a crash
 
-<!-- stop {"id": "autosave", "file": "Engine/Source/Programs/Editor/Private/Autosave/Library/FAutosaves.cpp", "from": "int32 FAutosaves::Copy(", "to": null, "mark": ["WriteBackup()", "FPropertyText::WriteDocument", "Jobs.Start("], "checked": "7a8418e38087"} -->
+<!-- stop {"id": "autosave", "file": "Engine/Source/Programs/Editor/Private/Editor/Autosave/Libraries/LAutosavesLibrary.cpp", "from": "int32 LAutosavesLibrary::Copy(", "to": null, "mark": ["WriteBackup()", "LPropertyTextLibrary::WriteDocument", "Jobs.Start("], "checked": "7a8418e38087"} -->
 
 Unsaved work also goes to one file of its own, every 2 minutes (you can change this in the settings) and before each Play. After a crash, the editor offers it back. Your scenes do not change until you save. Another thread writes the file, so the editor does not stop for the disk.
 
-[`Engine/Source/Programs/Editor/Private/Autosave/Library/FAutosaves.cpp`](../../Source/Programs/Editor/Private/Autosave/Library/FAutosaves.cpp)
+[`Engine/Source/Programs/Editor/Private/Editor/Autosave/Libraries/LAutosavesLibrary.cpp`](../../Source/Programs/Editor/Private/Editor/Autosave/Libraries/LAutosavesLibrary.cpp)
 
 ## Settings that each scene saves
 
-<!-- stop {"id": "save-own", "file": "Engine/Source/Engine/Physics3D/Public/Physics3D/Components/Physics3DComponents.h", "from": "struct MSTRUCT(DisplayName(\"Physics 3D\")) FPhysics3DSettings", "to": null, "mark": ["FPhysics3DSettings", "MPROPERTY("], "checked": "45b7ba2d4771"} -->
+<!-- stop {"id": "save-own", "file": "Engine/Source/Features/Physics3D/Public/Physics3D/Types/FPhysics3DSettings.h", "from": "struct MSTRUCT(DisplayName(\"Physics 3D\")) FPhysics3DSettings", "to": null, "mark": ["FPhysics3DSettings", "MPROPERTY("], "checked": "45b7ba2d4771"} -->
 
 Your own values need no code for saving: each MPROPERTY of a component goes into the scene file. A value with `Transient` or `SaveGame` does not, and one without an MPROPERTY stays private to the code.
 
-The gravity belongs to a scene and not to one entity, so 3D physics keeps it in a struct of settings. To add your own, write such a struct and call `RegisterSceneSettings` with it in the Register of your module. The Details panel shows the values when nothing is selected, and the scene file saves them. Your code reads them with `FScene::GetSettings`. [Scenes and Prefabs](../Technical/ScenesAndPrefabs.md#add-settings-to-each-scene) shows each step.
+The gravity belongs to a scene and not to one entity, so 3D physics keeps it in a struct of settings. To add your own, write such a struct and call `RegisterSceneSettings` with it in the Register of your module. The Details panel shows the values when nothing is selected, and the scene file saves them. Your code reads them with `LSceneLibrary::GetSettings`. [Scenes and Prefabs](../Technical/ScenesAndPrefabs.md#add-settings-to-each-scene) shows each step.
 
-[`Engine/Source/Engine/Physics3D/Public/Physics3D/Components/Physics3DComponents.h`](../../Source/Engine/Physics3D/Public/Physics3D/Components/Physics3DComponents.h)
+[`Engine/Source/Features/Physics3D/Public/Physics3D/Types/FPhysics3DSettings.h`](../../Source/Features/Physics3D/Public/Physics3D/Types/FPhysics3DSettings.h)

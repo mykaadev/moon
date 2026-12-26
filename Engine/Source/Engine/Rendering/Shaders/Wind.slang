@@ -1,5 +1,5 @@
 // How the wind moves what its material lets sway: every pass that places a corner of a mesh asks here, so the mesh, its
-// shadow and its outline stay together. FWindField knows the same gusts and the same reach on the CPU
+// shadow and its outline stay together. LWindFieldLibrary knows the same gusts and the same reach on the CPU
 module Wind;
 
 import Instance;
@@ -37,7 +37,7 @@ public struct FWind
     public FMaterial* Materials;
 };
 
-// Whether the pipeline is made for a view with something that sways: without, it costs nothing. FVulkanPipelines sets it
+// Whether the pipeline is made for a view with something that sways: without, it costs nothing. LVulkanPipelinesLibrary sets it
 [[vk::constant_id(0)]]
 public const bool bWindBlows = false;
 

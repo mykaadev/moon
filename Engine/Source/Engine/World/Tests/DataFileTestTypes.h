@@ -1,6 +1,6 @@
 #pragma once
 
-#include "CoreMinimal.h"
+#include "Core/CoreMinimal.h"
 
 // An item of a game, as a data file holds it
 struct FDataTestItem final

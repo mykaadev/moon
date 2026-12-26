@@ -71,8 +71,8 @@ Culling, the choice of detail and the light grid use the view without the shift.
 
 | Type | Responsibility |
 |---|---|
-| `FAntiAliasing` | Where in the pixel each frame draws, and how much a new frame counts |
-| `FVulkanAntiAliasing` | Keeps the images of each view and records the pass |
+| `LAntiAliasingLibrary` | Where in the pixel each frame draws, and how much a new frame counts |
+| `LVulkanAntiAliasingLibrary` | Keeps the images of each view and records the pass |
 | `AntiAlias.slang` | Blends a frame into the history |
 | `MeshSurface.slang` | Works out the velocity of the meshes that moved. `Visibility.slang` writes it, or `Mesh.slang` when `r.VisibilityBuffer` is off |
 

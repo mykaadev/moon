@@ -1,10 +1,9 @@
-#include "Components/Data/Components.h"
-#include "Components/MComponentRegistry.h"
-#include "DataFiles/Library/FDataFiles.h"
-#include "Reflection/Library/FPropertyText.h"
-#include "World/FEntityRef.h"
-#include "World/MWorld.h"
 #include "ComponentRegistryTestTypes.h"
+#include "Core/Reflection/Libraries/LPropertyTextLibrary.h"
+#include "World/DataFiles/Libraries/LDataFilesLibrary.h"
+#include "World/Objects/MWorld.h"
+#include "World/Registries/MComponentRegistry.h"
+#include "World/Types/FEntityRef.h"
 
 #include <doctest/doctest.h>
 
@@ -12,14 +11,14 @@ TEST_CASE("Registering scene settings again does not turn another component into
 {
     MComponentRegistry Types;
     Types.RegisterSceneSettings<FRegistryTestGameSettings>();
-    Types.Register<FRegistryTestLinksComponent>();
+    Types.Register<CRegistryTestLinksComponent>();
     Types.RegisterSceneSettings<FRegistryTestGameSettings>();
 
     TUniquePtr<MWorld> World = MWorld::Create();
-    const MEntity Settings = World->CreateEntity("Settings");
+    const FEntity Settings = World->CreateEntity("Settings");
     CHECK(Types.AddSceneSettings(Settings));
     CHECK(Settings.HasComponent<FRegistryTestGameSettings>());
-    CHECK_FALSE(Settings.HasComponent<FRegistryTestLinksComponent>());
+    CHECK_FALSE(Settings.HasComponent<CRegistryTestLinksComponent>());
 }
 
 TEST_CASE("A registered struct of settings is found by its key, is no component, and is made with its defaults")
@@ -27,7 +26,7 @@ TEST_CASE("A registered struct of settings is found by its key, is no component,
     MComponentRegistry Types;
     Types.RegisterStruct<FRegistryTestGameSettings>();
     Types.RegisterStruct<FRegistryTestGameSettings>();
-    const FStructInfo& Struct = FReflection::GetStruct<FRegistryTestGameSettings>();
+    const FStructInfo& Struct = LReflectionLibrary::GetStruct<FRegistryTestGameSettings>();
     CHECK(Types.GetStructs().Num() == 1);
     CHECK(Types.FindStruct("RegistryTestGameSettings") == &Struct);
     CHECK(Types.FindStruct("RegistryTestStop") == nullptr);
@@ -43,16 +42,16 @@ TEST_CASE("A registered struct of settings is found by its key, is no component,
 
 TEST_CASE("A settings file is one table named by its struct's key, read back with its lists")
 {
-    const FStructInfo& Struct = FReflection::GetStruct<FRegistryTestGameSettings>();
+    const FStructInfo& Struct = LReflectionLibrary::GetStruct<FRegistryTestGameSettings>();
     FRegistryTestGameSettings Written;
     Written.Speed = 250.0f;
     Written.Stops.SetNum(2);
     Written.Stops[1].Wait = 4.0f;
-    const FString Document = FPropertyText::WriteDocument(Struct, &Written, "RegistryTestGameSettings");
+    const FString Document = LPropertyTextLibrary::WriteDocument(Struct, &Written, "RegistryTestGameSettings");
     CHECK(Document == "[RegistryTestGameSettings]\nSpeed = 250.0\n\n[[RegistryTestGameSettings.Stops]]\n\n[[RegistryTestGameSettings.Stops]]\nWait = 4.0\n");
 
     FRegistryTestGameSettings Read;
-    REQUIRE(FPropertyText::ReadDocument(Struct, &Read, Document, "RegistryTestGameSettings").IsOk());
+    REQUIRE(LPropertyTextLibrary::ReadDocument(Struct, &Read, Document, "RegistryTestGameSettings").IsOk());
     CHECK(Read.Speed == 250.0f);
     REQUIRE(Read.Stops.Num() == 2);
     CHECK(Read.Stops[0].Wait == 1.0f);
@@ -61,15 +60,15 @@ TEST_CASE("A settings file is one table named by its struct's key, read back wit
 
 TEST_CASE("Reading a settings file of another struct fails and names both tables; unknown keys are listed")
 {
-    const FStructInfo& Struct = FReflection::GetStruct<FRegistryTestGameSettings>();
+    const FStructInfo& Struct = LReflectionLibrary::GetStruct<FRegistryTestGameSettings>();
     FRegistryTestGameSettings Read;
-    const TResult<void> Other = FPropertyText::ReadDocument(Struct, &Read, "[ShipGameSettings]\nSpeed = 2.0\n", "RegistryTestGameSettings");
+    const TResult<void> Other = LPropertyTextLibrary::ReadDocument(Struct, &Read, "[ShipGameSettings]\nSpeed = 2.0\n", "RegistryTestGameSettings");
     REQUIRE(Other.IsError());
     CHECK(Other.GetError().Message.Contains("[ShipGameSettings]"));
     CHECK(Other.GetError().Message.Contains("[RegistryTestGameSettings]"));
 
     TArray<FString> Unknown;
-    REQUIRE(FPropertyText::ReadDocument(Struct, &Read, "[RegistryTestGameSettings]\nSped = 2.0\n\n[[RegistryTestGameSettings.Stops]]\nWiat = 3.0\n", "RegistryTestGameSettings", &Unknown).IsOk());
+    REQUIRE(LPropertyTextLibrary::ReadDocument(Struct, &Read, "[RegistryTestGameSettings]\nSped = 2.0\n\n[[RegistryTestGameSettings.Stops]]\nWiat = 3.0\n", "RegistryTestGameSettings", &Unknown).IsOk());
     Unknown.Sort();
     CHECK(Unknown == TArray<FString>{"Sped", "Stops[0].Wiat"});
 }
@@ -77,13 +76,13 @@ TEST_CASE("Reading a settings file of another struct fails and names both tables
 TEST_CASE("Entity references inside a list of structs follow the ids they map to")
 {
     MComponentRegistry Types;
-    Types.Register<FRegistryTestLinksComponent>();
+    Types.Register<CRegistryTestLinksComponent>();
     TUniquePtr<MWorld> World = MWorld::Create();
     const FEntityId Old = FEntityId::New();
     const FEntityId New = FEntityId::New();
     const FEntityId Other = FEntityId::New();
-    const MEntity Holder = World->CreateEntity("Holder");
-    FRegistryTestLinksComponent& Links = Holder.AddComponent<FRegistryTestLinksComponent>();
+    const FEntity Holder = World->CreateEntity("Holder");
+    CRegistryTestLinksComponent& Links = Holder.AddComponent<CRegistryTestLinksComponent>();
     Links.Links.SetNum(3);
     Links.Links[0].Target.Id = Old;
     Links.Links[2].Target.Id = Other;
@@ -92,30 +91,30 @@ TEST_CASE("Entity references inside a list of structs follow the ids they map to
     Ids.Add(Old, New);
     CHECK(Types.HasReferencesTo(Holder, Ids));
     Types.RemapReferences(Holder, Ids);
-    CHECK(Holder.GetComponent<FRegistryTestLinksComponent>().Links[0].Target.Id == New);
-    CHECK_FALSE(Holder.GetComponent<FRegistryTestLinksComponent>().Links[1].Target.IsSet());
-    CHECK(Holder.GetComponent<FRegistryTestLinksComponent>().Links[2].Target.Id == Other);
+    CHECK(Holder.GetComponent<CRegistryTestLinksComponent>().Links[0].Target.Id == New);
+    CHECK_FALSE(Holder.GetComponent<CRegistryTestLinksComponent>().Links[1].Target.IsSet());
+    CHECK(Holder.GetComponent<CRegistryTestLinksComponent>().Links[2].Target.Id == Other);
 }
 
 TEST_CASE("Entity references inside values of any type follow the ids they map to")
 {
     MComponentRegistry Types;
-    Types.Register<FRegistryTestActsComponent>();
+    Types.Register<CRegistryTestActsComponent>();
     TUniquePtr<MWorld> World = MWorld::Create();
     const FEntityId Old = FEntityId::New();
     const FEntityId New = FEntityId::New();
-    const MEntity Holder = World->CreateEntity("Holder");
-    FRegistryTestActsComponent& Acts = Holder.AddComponent<FRegistryTestActsComponent>();
+    const FEntity Holder = World->CreateEntity("Holder");
+    CRegistryTestActsComponent& Acts = Holder.AddComponent<CRegistryTestActsComponent>();
     Acts.Then.SetNum(2);
     TMap<FEntityId, FEntityId> Ids;
     Ids.Add(Old, New);
     CHECK_FALSE(Types.HasReferencesTo(Holder, Ids));
 
-    Holder.EditComponent<FRegistryTestActsComponent>().First.Set<FRegistryTestGoTo>().Target.Id = Old;
-    Holder.EditComponent<FRegistryTestActsComponent>().Then[1].Set<FRegistryTestGoTo>().Target.Id = Old;
+    Holder.EditComponent<CRegistryTestActsComponent>().First.Set<FRegistryTestGoTo>().Target.Id = Old;
+    Holder.EditComponent<CRegistryTestActsComponent>().Then[1].Set<FRegistryTestGoTo>().Target.Id = Old;
     CHECK(Types.HasReferencesTo(Holder, Ids));
     Types.RemapReferences(Holder, Ids);
-    const FRegistryTestActsComponent& Changed = Holder.GetComponent<FRegistryTestActsComponent>();
+    const CRegistryTestActsComponent& Changed = Holder.GetComponent<CRegistryTestActsComponent>();
     CHECK(Changed.First.Find<FRegistryTestGoTo>()->Target.Id == New);
     CHECK_FALSE(Changed.Then[0].IsSet());
     CHECK(Changed.Then[1].Find<FRegistryTestGoTo>()->Target.Id == New);
@@ -123,10 +122,10 @@ TEST_CASE("Entity references inside values of any type follow the ids they map t
 
 TEST_CASE("A data file with a value of an unknown type is read, and written again as it was")
 {
-    const FStructInfo& Struct = FReflection::GetStruct<FRegistryTestActsComponent>();
+    const FStructInfo& Struct = LReflectionLibrary::GetStruct<CRegistryTestActsComponent>();
     const FString Text = FString::Format("[{}]\nFirst = {{ Type = \"Jump\", Height = 2.5 }}\n", MComponentRegistry::GetKey(Struct));
-    FRegistryTestActsComponent Acts;
-    REQUIRE(FDataFiles::Read(Struct, &Acts, Text, "Acts").IsOk());
+    CRegistryTestActsComponent Acts;
+    REQUIRE(LDataFilesLibrary::Read(Struct, &Acts, Text, "Acts").IsOk());
     CHECK_FALSE(Acts.First.IsSet());
-    CHECK(FDataFiles::Write(Struct, &Acts, Text) == Text);
+    CHECK(LDataFilesLibrary::Write(Struct, &Acts, Text) == Text);
 }

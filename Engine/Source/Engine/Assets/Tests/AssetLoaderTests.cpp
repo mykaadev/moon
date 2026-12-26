@@ -1,7 +1,7 @@
-#include "Assets/MAssetLoader.h"
-#include "Assets/MAssetRegistry.h"
+#include "Assets/Objects/MAssetLoader.h"
+#include "Assets/Registries/MAssetRegistry.h"
 #include "AssetsTestHelpers.h"
-#include "Jobs/MJobSystem.h"
+#include "Core/Jobs/Objects/MJobSystem.h"
 
 // A content folder with one triangle model and a fake image, each an asset file
 class FAssetLoaderTest final
@@ -28,8 +28,8 @@ public: // Functions
                 Positions, Positions));
 
         // The model's text goes into its asset file, and its data stays in the .bin beside it
-        Directory.WriteAsset("Rock.asset", "Mesh", Rock, *FFileSystem::ReadTextFile(Gltf));
-        REQUIRE(FFileSystem::DeleteFile(Gltf).IsOk());
+        Directory.WriteAsset("Rock.asset", "Mesh", Rock, *LFileSystemLibrary::ReadTextFile(Gltf));
+        REQUIRE(LFileSystemLibrary::DeleteFile(Gltf).IsOk());
     }
 
 public: // Variables

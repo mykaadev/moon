@@ -114,7 +114,7 @@ Drag the point under **Values** to turn the character. While the direction is ze
 Not everything needs a state. For a wave or a reaction to a hit, your code can play one sequence over all the rest:
 
 ```cpp
-FAnimators::PlayOver(GetEntity(), "Wave");
+LAnimatorsLibrary::PlayOver(GetEntity(), "Wave");
 ```
 
 The **Slot** node is where that happens. It shows what is linked to it, until something plays over it. Then the graph shows again.
@@ -171,7 +171,7 @@ For a character that you have already, pick the graph in **Graph** of its **Anim
 A value that follows no property gets what your code gives it:
 
 ```cpp
-FAnimators::Fire(GetEntity(), "Attack");
+LAnimatorsLibrary::Fire(GetEntity(), "Attack");
 ```
 
 [Animation](../Technical/Animation.md#let-a-graph-decide) shows the rest.

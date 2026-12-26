@@ -57,7 +57,7 @@ Nothing needs to be linked to that slot. While nothing plays there, all of the c
 ```cpp
 FPlayOver How;
 How.Slot = "Arms";
-FAnimators::PlayOver(GetEntity(), "Slash", How);
+LAnimatorsLibrary::PlayOver(GetEntity(), "Slash", How);
 ```
 
 To try it without code, press **Play Over…** beside **Slot Arms** on the left.
@@ -95,7 +95,7 @@ The clip must begin as the character stands, and come back to that. **From** say
 Your code then says where the place is:
 
 ```cpp
-FAnimators::SetPlace(GetEntity(), "Ball", Ball.ComputeWorldTransform().Location);
+LAnimatorsLibrary::SetPlace(GetEntity(), "Ball", Ball.ComputeWorldTransform().Location);
 ```
 
 The value can also follow a property of a behavior by itself, as in Sandbox.

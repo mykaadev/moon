@@ -36,13 +36,13 @@ You save a plain struct. The engine knows its properties by name, so it can writ
 
 ## Into a slot
 
-<!-- stop {"id": "savegame-save", "file": "Engine/Source/Engine/Application/Private/SaveGame/MSaveGames.cpp", "from": "TResult<void> MSaveGames::SaveStruct(", "to": null, "mark": ["CheckSlotName", "Header.Type", "FPropertyText::Write(", "MemorySlots.Add"], "checked": "73586468dd8a"} -->
+<!-- stop {"id": "savegame-save", "file": "Engine/Source/Engine/Application/Private/Application/SaveGame/Objects/MSaveGames.cpp", "from": "TResult<void> MSaveGames::SaveStruct(", "to": null, "mark": ["CheckSlotName", "Header.Type", "LPropertyTextLibrary::Write(", "MemorySlots.Add"], "checked": "73586468dd8a"} -->
 
 Save takes a name and any struct with properties. The file starts with a small header that holds the name of the type, and then come the values. The function that writes them is the one that writes scenes. It walks a table of properties that the build made, so your struct needs no code of its own. The name of the slot becomes the name of the file, so only letters, digits, `-` and `_` are allowed.
 
 A run that a script drives or that ends by itself, such as a test, has no folder for saves. Its slots live in memory, so it never touches the saves of a player.
 
-[`Engine/Source/Engine/Application/Private/SaveGame/MSaveGames.cpp`](../../Source/Engine/Application/Private/SaveGame/MSaveGames.cpp)
+[`Engine/Source/Engine/Application/Private/Application/SaveGame/Objects/MSaveGames.cpp`](../../Source/Engine/Application/Private/Application/SaveGame/Objects/MSaveGames.cpp)
 
 ## [Properties as text](14-Saving.md#properties-as-text)
 
@@ -50,33 +50,33 @@ A run that a script drives or that ends by itself, such as a test, has no folder
 
 ## Never half a file
 
-<!-- stop {"id": "savegame-file", "file": "Engine/Source/Engine/Core/Private/FileSystem/Library/FFileSystem.cpp", "from": "TResult<void> FFileSystem::WriteTextFile(", "to": null, "mark": ["Temporary =", "rename(Temporary, Target"], "checked": "83743760ecd7"} -->
+<!-- stop {"id": "savegame-file", "file": "Engine/Source/Engine/Core/Private/Core/FileSystem/Libraries/LFileSystemLibrary.cpp", "from": "TResult<void> LFileSystemLibrary::WriteTextFile(", "to": null, "mark": ["Temporary =", "rename(Temporary, Target"], "checked": "83743760ecd7"} -->
 
 The program can stop at any moment, also in the middle of a write. So the text goes into a new file with a name of its own, in the same folder. Only when all of it is written does this file take the place of the old one, in one operation. If a write fails, the old save is still whole.
 
 Save returns when the write is done, so save at a quiet moment and not in each frame.
 
-[`Engine/Source/Engine/Core/Private/FileSystem/Library/FFileSystem.cpp`](../../Source/Engine/Core/Private/FileSystem/Library/FFileSystem.cpp)
+[`Engine/Source/Engine/Core/Private/Core/FileSystem/Libraries/LFileSystemLibrary.cpp`](../../Source/Engine/Core/Private/Core/FileSystem/Libraries/LFileSystemLibrary.cpp)
 
 ## Out of a slot
 
-<!-- stop {"id": "savegame-load", "file": "Engine/Source/Engine/Application/Private/SaveGame/MSaveGames.cpp", "from": "TResult<bool> MSaveGames::LoadStruct(", "to": null, "mark": ["return false;", "Header.Type != Struct.Name", "ReadTable(\"Values\""], "checked": "4a2442664245"} -->
+<!-- stop {"id": "savegame-load", "file": "Engine/Source/Engine/Application/Private/Application/SaveGame/Objects/MSaveGames.cpp", "from": "TResult<bool> MSaveGames::LoadStruct(", "to": null, "mark": ["return false;", "Header.Type != Struct.Name", "ReadTable(\"Values\""], "checked": "4a2442664245"} -->
 
 An empty slot is not an error: Load returns false, and your struct keeps its defaults. This is what a new player gets. A file that is damaged, or that holds a different type, is an error with the name of the slot.
 
 If a value in the file does not fit its property, the load stops there, and the struct can hold some of the values. Load into a new struct, and use it only after the result is good.
 
-[`Engine/Source/Engine/Application/Private/SaveGame/MSaveGames.cpp`](../../Source/Engine/Application/Private/SaveGame/MSaveGames.cpp)
+[`Engine/Source/Engine/Application/Private/Application/SaveGame/Objects/MSaveGames.cpp`](../../Source/Engine/Application/Private/Application/SaveGame/Objects/MSaveGames.cpp)
 
 ## Reading by name
 
-<!-- stop {"id": "savegame-read", "file": "Engine/Source/Engine/Core/Private/Reflection/Library/FPropertyText.cpp", "from": "static TResult<void> ReadProperties(", "to": 24, "mark": ["Table[Property.Name]", "Property.Redirect", "continue;"], "checked": "55f29ea726c7"} -->
+<!-- stop {"id": "savegame-read", "file": "Engine/Source/Engine/Core/Private/Core/Reflection/Libraries/LPropertyTextLibrary.cpp", "from": "static TResult<void> ReadProperties(", "to": 24, "mark": ["Table[Property.Name]", "Property.Redirect", "continue;"], "checked": "55f29ea726c7"} -->
 
 The reader asks the file for each property that the struct has now. If the file does not have it, the property keeps its value. A key in the file that no property asks for is ignored. So you can add and remove properties, and old saves still load.
 
 A value that was equal to its default is not in the file either. If a later version of the game has a different default, an old save thus gets the new one.
 
-[`Engine/Source/Engine/Core/Private/Reflection/Library/FPropertyText.cpp`](../../Source/Engine/Core/Private/Reflection/Library/FPropertyText.cpp)
+[`Engine/Source/Engine/Core/Private/Core/Reflection/Libraries/LPropertyTextLibrary.cpp`](../../Source/Engine/Core/Private/Core/Reflection/Libraries/LPropertyTextLibrary.cpp)
 
 ## A property with a new name
 

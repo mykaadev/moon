@@ -1,5 +1,5 @@
+#include "LocalizationEditor/TextLists/Libraries/LTextListsLibrary.h"
 #include "MTranslationsTest.h"
-#include "TextLists/Library/FTextLists.h"
 
 static constexpr FStringView ListCode = "auto A = MTEXT(\"Hud.Coins\", \"{Count} coins\");\nauto B = MTEXT(\"Hud.Play\", \"Play\");\nauto C = MTEXT(\"Hud.Score\", \"{Score}\");\n"
                                         "auto D = MTEXT(\"Menu.Main.Quit\", \"Quit\");\nauto E = MTEXT(\"Menu.Title\", \"Moon\");\n";
@@ -25,8 +25,8 @@ TEST_CASE("Text lists: a list has the texts of a category, in a state, with the 
     FTextList List;
     const auto Find = [&]()
     {
-        CHECK(FTextLists::Update(List, Query, Translations, ""));
-        CHECK_FALSE(FTextLists::Update(List, Query, Translations, ""));
+        CHECK(LTextListsLibrary::Update(List, Query, Translations, ""));
+        CHECK_FALSE(LTextListsLibrary::Update(List, Query, Translations, ""));
         return GetIds(List);
     };
     CHECK(Find() == "Hud.Coins Hud.Play Hud.Score Menu.Title Menu.Main.Quit");
@@ -56,18 +56,18 @@ TEST_CASE("Text lists: only what nothing uses for sure can be removed, and it co
     Query.Language = "fr";
     Query.Filter = ETextFilter::Unused;
     FTextList List;
-    CHECK(FTextLists::Update(List, Query, Test.Open(), ""));
+    CHECK(LTextListsLibrary::Update(List, Query, Test.Open(), ""));
     CHECK(GetIds(List) == "Old.Title");
     CHECK(List.RemovableCount == 0);
 
     // A window that opens with all of the code whole
     Test.WriteCode(ListCode);
     List = FTextList();
-    CHECK(FTextLists::Update(List, Query, Test.Open(), ""));
+    CHECK(LTextListsLibrary::Update(List, Query, Test.Open(), ""));
     CHECK(GetIds(List) == "Old.Title");
     CHECK(List.RemovableCount == 1);
     REQUIRE(Test.Translations->RemoveUnused("fr", List.Ids).IsOk());
-    CHECK(FTextLists::Update(List, Query, *Test.Translations, ""));
+    CHECK(LTextListsLibrary::Update(List, Query, *Test.Translations, ""));
     CHECK(List.Ids.IsEmpty());
     CHECK(List.RemovableCount == 0);
 }
@@ -81,18 +81,18 @@ TEST_CASE("Text lists: a text that was just translated stays in the list that it
     Query.Language = "fr";
     Query.Filter = ETextFilter::Missing;
     FTextList List;
-    CHECK(FTextLists::Update(List, Query, Translations, ""));
+    CHECK(LTextListsLibrary::Update(List, Query, Translations, ""));
     REQUIRE(Translations.SetTranslation("fr", "Menu.Main.Quit", "Quitter").IsOk());
-    CHECK_FALSE(FTextLists::Update(List, Query, Translations, "Menu.Main.Quit"));
+    CHECK_FALSE(LTextListsLibrary::Update(List, Query, Translations, "Menu.Main.Quit"));
 
     // Also when the code changed meanwhile, until another list is asked for
     Test.WriteCode(FString(ListCode) + "auto F = MTEXT(\"Menu.Back\", \"Back\");\n");
     Translations.Refresh();
     Translations.Finish();
-    CHECK(FTextLists::Update(List, Query, Translations, "Menu.Main.Quit"));
+    CHECK(LTextListsLibrary::Update(List, Query, Translations, "Menu.Main.Quit"));
     CHECK(GetIds(List) == "Menu.Back Menu.Main.Quit");
     Query.Category = "Menu";
-    CHECK(FTextLists::Update(List, Query, Translations, "Menu.Main.Quit"));
+    CHECK(LTextListsLibrary::Update(List, Query, Translations, "Menu.Main.Quit"));
     CHECK(GetIds(List) == "Menu.Back");
 }
 
@@ -104,24 +104,24 @@ TEST_CASE("Text lists: the keys go to the texts beside one, and to the next that
     FTextQuery Query;
     Query.Language = "fr";
     FTextList List;
-    CHECK(FTextLists::Update(List, Query, Translations, ""));
-    CHECK(FTextLists::FindBeside(List, "Hud.Coins", 1) == "Hud.Play");
-    CHECK(FTextLists::FindBeside(List, "Hud.Coins", -1) == "Hud.Coins");
-    CHECK(FTextLists::FindBeside(List, "Nothing", 1) == "Hud.Coins");
-    CHECK(FTextLists::FindNextLeft(List, "Hud.Coins", Translations) == "Hud.Play");
-    CHECK(FTextLists::FindNextLeft(List, "Hud.Play", Translations) == "Menu.Main.Quit");
-    CHECK(FTextLists::FindNextLeft(List, "Menu.Main.Quit", Translations) == "Hud.Coins");
-    CHECK(FTextLists::FindNextLeft(List, "", Translations) == "Hud.Coins");
+    CHECK(LTextListsLibrary::Update(List, Query, Translations, ""));
+    CHECK(LTextListsLibrary::FindBeside(List, "Hud.Coins", 1) == "Hud.Play");
+    CHECK(LTextListsLibrary::FindBeside(List, "Hud.Coins", -1) == "Hud.Coins");
+    CHECK(LTextListsLibrary::FindBeside(List, "Nothing", 1) == "Hud.Coins");
+    CHECK(LTextListsLibrary::FindNextLeft(List, "Hud.Coins", Translations) == "Hud.Play");
+    CHECK(LTextListsLibrary::FindNextLeft(List, "Hud.Play", Translations) == "Menu.Main.Quit");
+    CHECK(LTextListsLibrary::FindNextLeft(List, "Menu.Main.Quit", Translations) == "Hud.Coins");
+    CHECK(LTextListsLibrary::FindNextLeft(List, "", Translations) == "Hud.Coins");
     REQUIRE(Translations.SetTranslation("fr", "Hud.Play", "Jouer").IsOk());
     REQUIRE(Translations.SetTranslation("fr", "Hud.Coins", "{Count} sous").IsOk());
-    CHECK(FTextLists::FindNextLeft(List, "Menu.Main.Quit", Translations).IsEmpty());
+    CHECK(LTextListsLibrary::FindNextLeft(List, "Menu.Main.Quit", Translations).IsEmpty());
 }
 
 TEST_CASE("Text lists: the parts that go into a translation have the plural groups of its language")
 {
     const auto GetParts = [](FStringView Source, FStringView Language)
     {
-        const TArray<FString> Parts = FTextLists::GetParts(Source, Language);
+        const TArray<FString> Parts = LTextListsLibrary::GetParts(Source, Language);
         return FString::Join(Parts, " ");
     };
     CHECK(GetParts("Quit", "fr").IsEmpty());
@@ -136,7 +136,7 @@ TEST_CASE("Text lists: a translation reads with 1, with 5 and with the numbers b
     const auto GetExamples = [](FStringView Source, FStringView Translation, FStringView Language)
     {
         TArray<FString> Lines;
-        for (const FTextExample& Example : FTextLists::GetExamples(Source, Translation, Language))
+        for (const FTextExample& Example : LTextListsLibrary::GetExamples(Source, Translation, Language))
         {
             Lines.Add(FString::Format("{}: {}", Example.Number, Example.Words));
         }

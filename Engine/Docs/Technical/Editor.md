@@ -382,10 +382,10 @@ A command is a new function of the editor. It has a name in the top bar's search
 Register it in the module class of your game. If you have that class already, add only the function `Register`:
 
 ```cpp
-#include "Commands/MCommandArguments.h"
-#include "Commands/MCommands.h"
-#include "Modules/MModule.h"
-#include "Modules/MRegistries.h"
+#include "Core/Commands/Registries/MCommandRegistry.h"
+#include "Core/Commands/Types/FCommandArguments.h"
+#include "Core/Modules/Objects/MModule.h"
+#include "Core/Modules/Objects/MRegistries.h"
 
 class MMyGameModule final : public MModule
 {
@@ -397,11 +397,11 @@ public:
         Hello.Description = "Shows a message.";
         Hello.Shortcut = "Ctrl Shift H";
         Hello.Menus = {"MainMenu.Entity"};
-        Hello.Run = [](const MCommandArguments&) -> TResult<FCommandResult>
+        Hello.Run = [](const FCommandArguments&) -> TResult<FCommandResult>
         {
             return FCommandResult("Hello.");
         };
-        Registries.GetRegistry<MCommands>().Register(MoveTemp(Hello));
+        Registries.GetRegistry<MCommandRegistry>().Register(MoveTemp(Hello));
     }
 };
 
@@ -415,7 +415,7 @@ A command can take values. Give it one input for each value, and read the value 
 ```cpp
 FCommandDesc Greet("mygame.greet", "Greet a Person");
 Greet.Inputs.Add(FCommandInput::MakeRequired("name", "text", "Who to greet"));
-Greet.Run = [](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+Greet.Run = [](const FCommandArguments& Arguments) -> TResult<FCommandResult>
 {
     return FCommandResult(FString::Format("Hello, {}.", Arguments.GetArgument("name")));
 };
@@ -448,37 +448,37 @@ If the panel also helps while the game runs alone, make it in your game. Refer t
 
 If the panel needs the selection or the open scene, make it an editor tool in your editor module, such as `WeatherEditor`. That is an `EditorModule` with `"EditorFramework"` and `"UI"` in its `Dependencies`:
 
-1. Make the files `SelectionPanel/UI/SSelectionPanel.h` and `.cpp` in the module's `Private` folder:
+1. Make the files `Weather/SelectionPanel/Tools/MSelectionTool.h` and `.cpp` in the `Private` folder of the module `Weather`:
 
    ```cpp
-   // SSelectionPanel.h
+   // MSelectionTool.h
    #pragma once
 
-   #include "Panels/MEditorTool.h"
+   #include "EditorFramework/Panels/Tools/MEditorTool.h"
 
-   class SSelectionPanel final : public MEditorTool
+   class MSelectionTool final : public MEditorTool
    {
    public:
        static constexpr FName ToolId = FName("Weather.Selection");
 
-       explicit SSelectionPanel(class MEditorContext& InEditor);
+       explicit MSelectionTool(class IEditorContext& InEditor);
 
    private:
        void Draw();
 
-       class MEditorContext& Editor;
+       class IEditorContext& Editor;
    };
    ```
 
    ```cpp
-   // SSelectionPanel.cpp
-   #include "SelectionPanel/UI/SSelectionPanel.h"
+   // MSelectionTool.cpp
+   #include "Weather/SelectionPanel/Tools/MSelectionTool.h"
 
-   #include "EditorContext/MEditorContext.h"
-   #include "UI/Data/FUIPanelGroups.h"
-   #include "UI/Widgets/SUI.h"
+   #include "EditorFramework/EditorContext/Interfaces/IEditorContext.h"
+   #include "UI/Libraries/LUILibrary.h"
+   #include "UI/Types/FUIPanelGroups.h"
 
-   SSelectionPanel::SSelectionPanel(MEditorContext& InEditor)
+   MSelectionTool::MSelectionTool(IEditorContext& InEditor)
        : MEditorTool(InEditor), Editor(InEditor)
    {
        FUIPanelDesc Panel(ToolId, "Selection");
@@ -488,25 +488,25 @@ If the panel needs the selection or the open scene, make it an editor tool in yo
        RegisterPanel(MoveTemp(Panel));
    }
 
-   void SSelectionPanel::Draw()
+   void MSelectionTool::Draw()
    {
-       const MEntity Entity = Editor.GetSelection();
-       SUI::Text(Entity.IsValid() ? Entity.GetName() : "Nothing is selected.");
+       const FEntity Entity = Editor.GetSelection();
+       LUILibrary::Text(Entity.IsValid() ? Entity.GetName() : "Nothing is selected.");
    }
    ```
 
 2. Register the tool in the `Register` of the module class:
 
    ```cpp
-   #include "EditorRegistries/MEditorTools.h"
-   #include "SelectionPanel/UI/SSelectionPanel.h"
+   #include "EditorFramework/EditorRegistries/Registries/MEditorToolRegistry.h"
+   #include "Weather/SelectionPanel/Tools/MSelectionTool.h"
 
    void Register(MRegistries& Registries) override
    {
        FEditorToolDesc Tool;
-       Tool.Id = SSelectionPanel::ToolId;
-       Tool.Create = [](MEditorContext& Editor) -> TUniquePtr<MEditorTool> { return MakeUnique<SSelectionPanel>(Editor); };
-       Registries.GetRegistry<MEditorTools>().Register(MoveTemp(Tool));
+       Tool.Id = MSelectionTool::ToolId;
+       Tool.Create = [](IEditorContext& Editor) -> TUniquePtr<MEditorTool> { return MakeUnique<MSelectionTool>(Editor); };
+       Registries.GetRegistry<MEditorToolRegistry>().Register(MoveTemp(Tool));
    }
    ```
 
@@ -522,17 +522,17 @@ To work on the scene with the mouse, such as with a brush, override these functi
 | `AddViewShapes(Out)` | Adds lines and shapes to the scene in the viewport, such as the ring of a brush |
 | `FindBounds(Entity, OutMin, OutMax)` | Gives the box around an entity without a mesh of its own, such as a cave, so that `F` can show it |
 
-`Input.FindHit` gives what the sight line meets first. `Input.GetPixels(Point)` tells how far a point is from the mouse on the screen, to grab a handle. When your tool brings a new kind of ground, register an `FGroundFinderDesc` in `MGroundFinders`: then new entities, splines and pieces lie on it.
+`Input.FindHit` gives what the sight line meets first. `Input.GetPixels(Point)` tells how far a point is from the mouse on the screen, to grab a handle. When your tool brings a new kind of ground, register an `FGroundFinderDesc` in `MGroundFinderRegistry`: then new entities, splines and pieces lie on it.
 
-The Terrain panel works this way. See `STerrainPanel` and `FTerrainStrokes` in `Engine/Source/Editor/TerrainEditor`.
+The Terrain panel works this way. See `MTerrainTool` and `LTerrainStrokesLibrary` in `Engine/Source/Editor/TerrainEditor`.
 
 ### Show a graph
 
-A graph is boxes with lines between them, such as in the Reference Viewer. Your panel says which boxes and lines there are, and `SGraph` draws them. It scrolls, zooms and finds a box, and each box has a menu:
+A graph is boxes with lines between them, such as in the Reference Viewer. Your panel says which boxes and lines there are, and `WGraphWidget` draws them. It scrolls, zooms and finds a box, and each box has a menu:
 
 ```cpp
-#include "Graphs/Library/FGraphPictures.h"
-#include "Graphs/UI/SGraph.h"
+#include "Authoring/Graphs/Libraries/LGraphPicturesLibrary.h"
+#include "EditorFramework/Graphs/Widgets/WGraphWidget.h"
 
 // Members of the panel: FGraphPicture Picture; FGraphViewState ViewState;
 FGraphNodeView Sword;
@@ -548,31 +548,31 @@ Picture.Nodes = {Sword, Iron};
 Picture.Links = {FGraphLinkView(1, 0)};
 
 // In Draw
-const FVector2 Size = SUI::GetAvailableSize();
-FGraphPictures::PlaceColumns(Picture, SGraph::GetRoom(Size));
-const int32 Clicked = SGraph::Draw(FName("Recipes"), Editor, Picture, ViewState, Size);
+const FVector2 Size = LUILibrary::GetAvailableSize();
+LGraphPicturesLibrary::PlaceColumns(Picture, WGraphWidget::GetRoom(Size));
+const int32 Clicked = WGraphWidget::Draw(FName("Recipes"), Editor, Picture, ViewState, Size);
 ```
 
 A line goes from the box with the first index to the box with the second one. `Column` is 0 in the middle, less than 0 on the left and more than 0 on the right. `Row` counts from the top of the column. Give each box an `Id` that no other box has.
 
-`FName("Recipes")` is the kind of the graph. Other modules add commands to its menus with `Graph.Recipes.Node` and `Graph.Recipes.Canvas`. To find boxes, draw the field `SGraph::DrawFind` in the bar of your panel.
+`FName("Recipes")` is the kind of the graph. Other modules add commands to its menus with `Graph.Recipes.Node` and `Graph.Recipes.Canvas`. To find boxes, draw the field `WGraphWidget::DrawFind` in the bar of your panel.
 
-To let scripts and AI programs read your graph, register an `FGraphViewDesc` in `MGraphViews`. Its `Make` gives the boxes and lines about one thing, such as a recipe. Then `graph.view --kind=Recipes --about=Sword` lists them.
+To let scripts and AI programs read your graph, register an `FGraphViewDesc` in `MGraphViewRegistry`. Its `Make` gives the boxes and lines about one thing, such as a recipe. Then `graph.view --kind=Recipes --about=Sword` lists them.
 
 ### Add a mode
 
 A mode is a button in the viewport that opens a panel. Register it beside the tool that makes the panel:
 
 ```cpp
-#include "EditorRegistries/MEditorModes.h"
+#include "EditorFramework/EditorRegistries/Registries/MEditorModeRegistry.h"
 
 FEditorModeDesc Mode;
 Mode.Id = FName("Weather");
 Mode.Name = "Weather";
 Mode.Description = "Paint where it rains";
 Mode.Icon = "Weather.Rain";
-Mode.Panel = SWeatherPanel::ToolId;
-Registries.GetRegistry<MEditorModes>().Register(MoveTemp(Mode));
+Mode.Panel = MWeatherTool::ToolId;
+Registries.GetRegistry<MEditorModeRegistry>().Register(MoveTemp(Mode));
 ```
 
 `Icon` is the picture on the button, here `Resources/Icons/Rain.png` in the module `Weather`. See [icons](ToolUI.md#icons). The mode has a command, here `mode.weather`, and the next free one of the keys `Alt 2` to `Alt 9`.
@@ -596,15 +596,15 @@ The engine has these lists:
 Register your own list in `Register` of an editor module. The function runs when the field shows:
 
 ```cpp
-#include "EditorRegistries/MPropertyOptions.h"
+#include "EditorFramework/EditorRegistries/Registries/MPropertyOptionsRegistry.h"
 
 FPropertyOptionsDesc Elements;
 Elements.Name = "Elements";
-Elements.GetChoices = [](MEditorContext& Editor, const FPropertyRowView& Row) -> TOptional<TArray<FString>>
+Elements.GetChoices = [](IEditorContext& Editor, const FPropertyRowView& Row) -> TOptional<TArray<FString>>
 {
     return TArray<FString>{"Fire", "Ice", "Poison"};
 };
-Registries.GetRegistry<MPropertyOptions>().Register(MoveTemp(Elements));
+Registries.GetRegistry<MPropertyOptionsRegistry>().Register(MoveTemp(Elements));
 ```
 
 ### Change the scene from a panel
@@ -612,9 +612,9 @@ Registries.GetRegistry<MPropertyOptions>().Register(MoveTemp(Elements));
 A panel must change the scene only through commands, or the user cannot undo the change:
 
 ```cpp
-#include "Commands/MCommandArguments.h"
+#include "Core/Commands/Types/FCommandArguments.h"
 
-Editor.RunCommand("entity.create", MCommandArguments().SetArgument("name", "Rock"));
+Editor.RunCommand("entity.create", FCommandArguments().SetArgument("name", "Rock"));
 ```
 
 ## Source
@@ -623,9 +623,9 @@ Editor.RunCommand("entity.create", MCommandArguments().SetArgument("name", "Rock
 | --- | --- |
 | `MEditor` | Holds the open documents, the selection and the tools |
 | `MEditorTool` | The base of each tool: it registers its panels and commands, removes them when it goes, and can update each frame and draw bars and dialogs over the panels (`DrawOverlay`). Some tools have no panel, such as the menu bar, the status bar, the command bar, the builds and the copies of unsaved work |
-| `MEditorTools` | The registry of the tools, which editor modules fill in `Register` |
-| `MEditorContext` | What a panel can ask of the editor: commands, undo, the selection, the documents |
-| `FMainWindow` | Makes the menus of the top bar |
-| `MCommands` | Holds all commands |
+| `MEditorToolRegistry` | The registry of the tools, which editor modules fill in `Register` |
+| `IEditorContext` | What a panel can ask of the editor: commands, undo, the selection, the documents |
+| `LMainWindowLibrary` | Makes the menus of the top bar |
+| `MCommandRegistry` | Holds all commands |
 
-The editor is in `Engine/Source/Programs/Editor`. `MEditorTool`, `MEditorTools`, `MEditorContext`, the menus and the property grid are in the module `EditorFramework`, in `Engine/Source/Editor/EditorFramework`.
+The editor is in `Engine/Source/Programs/Editor`. `MEditorTool`, `MEditorToolRegistry`, `IEditorContext`, the menus and the property grid are in the module `EditorFramework`, in `Engine/Source/Editor/EditorFramework`.

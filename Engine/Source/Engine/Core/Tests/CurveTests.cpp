@@ -1,6 +1,6 @@
-#include "Math/FCurve.h"
-#include "Reflection/Library/FPropertyText.h"
-#include "Reflection/Library/FReflection.h"
+#include "Core/Math/Types/FCurve.h"
+#include "Core/Reflection/Libraries/LPropertyTextLibrary.h"
+#include "Core/Reflection/Libraries/LReflectionLibrary.h"
 #include "CurveTestTypes.h"
 
 #include <doctest/doctest.h>
@@ -56,10 +56,10 @@ TEST_CASE("A curve saves as one line of text and reads back the same")
     // As a property, it is a quoted string in a table
     FCurveHolder Holder;
     Holder.Falloff.Keys[1].Value = 0.1f;
-    const FString Text = FPropertyText::Write(FReflection::GetStruct<FCurveHolder>(), &Holder);
+    const FString Text = LPropertyTextLibrary::Write(LReflectionLibrary::GetStruct<FCurveHolder>(), &Holder);
     CHECK(Text.Contains("Falloff = \"0 1"));
     FCurveHolder Back;
-    REQUIRE(FPropertyText::Read(FReflection::GetStruct<FCurveHolder>(), &Back, Text).IsOk());
+    REQUIRE(LPropertyTextLibrary::Read(LReflectionLibrary::GetStruct<FCurveHolder>(), &Back, Text).IsOk());
     CHECK(Back.Falloff == Holder.Falloff);
-    CHECK(FPropertyText::Read(FReflection::GetStruct<FCurveHolder>(), &Back, "Falloff = 3").IsError());
+    CHECK(LPropertyTextLibrary::Read(LReflectionLibrary::GetStruct<FCurveHolder>(), &Back, "Falloff = 3").IsError());
 }

@@ -1,0 +1,150 @@
+#include "Physics2D/Libraries/LBox2DLibrary.h"
+
+#include "Physics2D/Components/CBody2DComponent.h"
+#include "Physics2D/Components/CCollider2DComponent.h"
+#include "Physics2D/Subsystems/SPhysics2DSubsystem.h"
+#include "World/Objects/MWorld.h"
+
+/** Centimeters in a meter: the engine measures in centimeters, the physics in meters */
+static constexpr float CentimetersPerMeter = 100.0f;
+
+float LBox2DLibrary::ToMeters(float Centimeters)
+{
+    return Centimeters / CentimetersPerMeter;
+}
+
+b2Vec2 LBox2DLibrary::ToMeters(FVector2 Value)
+{
+    return b2Vec2(ToMeters(Value.X), ToMeters(Value.Y));
+}
+
+FVector2 LBox2DLibrary::FromMeters(b2Vec2 Value)
+{
+    return FromDirection(Value) * CentimetersPerMeter;
+}
+
+b2Vec2 LBox2DLibrary::GetPosition(const FScenePlane& Plane, const FTransform& Placed)
+{
+    return ToMeters(Plane.ToPlane(Placed.Location));
+}
+
+b2Rot LBox2DLibrary::GetRotation(const FScenePlane& Plane, const FTransform& Placed)
+{
+    return b2MakeRot(Plane.ToPlaneAngle(Placed.Rotation));
+}
+
+b2BodyType LBox2DLibrary::GetType(const TOptional<CBody2DComponent>& Settings)
+{
+    if (!Settings.IsSet())
+    {
+        return b2_staticBody;
+    }
+    switch (Settings->Type)
+    {
+    case EBody2DType::Static:    return b2_staticBody;
+    case EBody2DType::Kinematic: return b2_kinematicBody;
+    case EBody2DType::Dynamic:   return b2_dynamicBody;
+    }
+    return b2_staticBody;
+}
+
+b2BodyDef LBox2DLibrary::MakeBodyDef(
+    const FScenePlane& Plane, const FTransform& Placed, const TOptional<CBody2DComponent>& Settings, uint32 Number)
+{
+    b2BodyDef Definition = b2DefaultBodyDef();
+    Definition.type = GetType(Settings);
+    Definition.position = GetPosition(Plane, Placed);
+    Definition.rotation = GetRotation(Plane, Placed);
+    Definition.userData = ToUserData(Number);
+    if (Settings.IsSet())
+    {
+        Definition.linearVelocity = ToMeters(Settings->Velocity);
+        Definition.angularVelocity = LMathLibrary::DegreesToRadians(Settings->AngularVelocity);
+        Definition.linearDamping = Settings->LinearDamping;
+        Definition.angularDamping = Settings->AngularDamping;
+        Definition.gravityScale = Settings->GravityScale;
+        Definition.isBullet = Settings->bBullet;
+        Definition.motionLocks.angularZ = Settings->bFixedRotation;
+    }
+    return Definition;
+}
+
+void LBox2DLibrary::AddShape(b2BodyId Body, const CCollider2DComponent& Collider)
+{
+    // Every shape reports what it touches, and is noticed by sensors
+    b2ShapeDef Shape = b2DefaultShapeDef();
+    Shape.density = Collider.Density;
+    Shape.material.friction = Collider.Friction;
+    Shape.material.restitution = Collider.Restitution;
+    Shape.isSensor = Collider.bSensor;
+    Shape.enableSensorEvents = true;
+    Shape.enableContactEvents = !Collider.bSensor;
+    if (Collider.Shape == ECollider2DShape::Circle)
+    {
+        b2Circle Circle;
+        Circle.center = ToMeters(Collider.Offset);
+        Circle.radius = ToMeters(Collider.Radius);
+        b2CreateCircleShape(Body, &Shape, &Circle);
+        return;
+    }
+    const FVector2 HalfSize = Collider.Size * ToMeters(0.5f);
+    const b2Polygon Box = b2MakeOffsetBox(HalfSize.X, HalfSize.Y, ToMeters(Collider.Offset), b2Rot_identity);
+    b2CreatePolygonShape(Body, &Shape, &Box);
+}
+
+void LBox2DLibrary::WakeAround(b2BodyId Body)
+{
+    const auto Wake = [](b2ShapeId Shape, void*)
+    {
+        b2Body_SetAwake(b2Shape_GetBody(Shape), true);
+        return true;
+    };
+    b2World_OverlapAABB(
+        b2Body_GetWorld(Body), b2Pos_zero, b2Body_ComputeBounds(Body), b2DefaultQueryFilter(), Wake, nullptr);
+}
+
+FContact2D LBox2DLibrary::MakeContact(FEntity A, FEntity B, const b2ContactBeginTouchEvent& Event)
+{
+    const b2BodyId BodyA = b2Shape_GetBody(Event.shapeIdA);
+    const b2Vec2 CenterA = b2Body_GetPosition(BodyA);
+    const b2Vec2 CenterB = b2Body_GetPosition(b2Shape_GetBody(Event.shapeIdB));
+    b2Vec2 Point = b2Vec2((CenterA.x + CenterB.x) * 0.5f, (CenterA.y + CenterB.y) * 0.5f);
+    b2Vec2 Normal = b2Normalize(b2Sub(CenterB, CenterA));
+    if (b2Contact_IsValid(Event.contactId))
+    {
+        const b2ContactData Data = b2Contact_GetData(Event.contactId);
+        if (Data.manifold.pointCount > 0)
+        {
+            Point = b2OffsetPos(b2Body_GetWorldCenter(BodyA), Data.manifold.points[0].anchorA);
+            Normal = Data.manifold.normal;
+        }
+    }
+    return FContact2D(A, B, FromMeters(Point), FromDirection(Normal));
+}
+
+FContact2D LBox2DLibrary::MakeSensorContact(FEntity Sensor, FEntity Visitor, const b2SensorBeginTouchEvent& Event)
+{
+    const b2Vec2 SensorCenter = b2Body_GetPosition(b2Shape_GetBody(Event.sensorShapeId));
+    const b2Vec2 VisitorCenter = b2Body_GetPosition(b2Shape_GetBody(Event.visitorShapeId));
+    const b2Vec2 Normal = b2Normalize(b2Sub(VisitorCenter, SensorCenter));
+    return FContact2D(Sensor, Visitor, FromMeters(VisitorCenter), FromDirection(Normal));
+}
+
+FEntity LBox2DLibrary::FindEntity(MWorld& World, b2ShapeId Shape)
+{
+    if (!b2Shape_IsValid(Shape))
+    {
+        return FEntity();
+    }
+    return World.GetEntity(FromUserData(b2Body_GetUserData(b2Shape_GetBody(Shape))));
+}
+
+void* LBox2DLibrary::ToUserData(uint32 Number)
+{
+    return reinterpret_cast<void*>(static_cast<uintptr_t>(Number));
+}
+
+uint32 LBox2DLibrary::FromUserData(void* UserData)
+{
+    return static_cast<uint32>(reinterpret_cast<uintptr_t>(UserData));
+}

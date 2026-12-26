@@ -5,11 +5,12 @@ One **Wind** blows over a scene. It bends the meshes whose material sways, and c
 ## Add a wind in code
 
 ```cpp
-#include "Atmosphere/Components/AtmosphereComponents.h"
+#include "Atmosphere/Components/CWindComponent.h"
+#include "World/Components/CTransformComponent.h"
 
-MEntity Wind = GetWorld().CreateEntity("Wind");
-Wind.AddComponent<FTransformComponent>().Local.Rotation = FRotator(0.0f, 45.0f, 0.0f).ToQuat();
-Wind.AddComponent<FWindComponent>().Speed = 1500.0f;
+FEntity Wind = GetWorld().CreateEntity("Wind");
+Wind.AddComponent<CTransformComponent>().Local.Rotation = FRotator(0.0f, 45.0f, 0.0f).ToQuat();
+Wind.AddComponent<CWindComponent>().Speed = 1500.0f;
 ```
 
 Change its values at any time, for example to let a storm come up.
@@ -17,9 +18,9 @@ Change its values at any time, for example to let a storm come up.
 ## Ask for the wind
 
 ```cpp
-#include "Atmosphere/Library/FWinds.h"
+#include "Atmosphere/Libraries/LWindsLibrary.h"
 
-const FVector Air = FWinds::GetVelocity(GetWorld(), GetTransform().World.Location);
+const FVector Air = LWindsLibrary::GetVelocity(GetWorld(), GetTransform().World.Location);
 ```
 
 `Air` is how fast the air moves there, in centimeters per second, with the gust that is there now. A mesh at the same place bends in the same gust. Use it to push smoke, sails or arrows. Without a wind it is zero.
@@ -74,11 +75,11 @@ To save time, turn off `bCastShadows` for small grass.
 
 | Type | Responsibility |
 |---|---|
-| `FWindComponent` | The properties |
-| `FWinds` | Tells code how the air moves |
-| `MAtmosphere` | Finds the wind of a scene, moves its gusts, and gives it to the renderer |
-| `FWindField` | The gusts, and how far and how fast something moves in them |
-| `FVulkanWind` | Gives the wind to the passes, and what it moves to the shadows |
+| `CWindComponent` | The properties |
+| `LWindsLibrary` | Tells code how the air moves |
+| `SAtmosphereSubsystem` | Finds the wind of a scene, moves its gusts, and gives it to the renderer |
+| `LWindFieldLibrary` | The gusts, and how far and how fast something moves in them |
+| `LVulkanWindLibrary` | Gives the wind to the passes, and what it moves to the shadows |
 | `Wind.slang` | Bends the corners |
 
-The component is in `Engine/Source/Engine/Atmosphere`. The renderer is in `Engine/Source/Engine/Rendering`.
+The component is in `Engine/Source/Features/Atmosphere`. The renderer is in `Engine/Source/Engine/Rendering`.

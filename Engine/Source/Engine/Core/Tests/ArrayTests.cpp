@@ -1,6 +1,6 @@
-#include "Containers/TArray.h"
-#include "Containers/TArrayView.h"
-#include "Containers/TStaticArray.h"
+#include "Core/Containers/Types/TArray.h"
+#include "Core/Containers/Types/TArrayView.h"
+#include "Core/Containers/Types/TStaticArray.h"
 #include "TestHelpers.h"
 
 #include <type_traits>

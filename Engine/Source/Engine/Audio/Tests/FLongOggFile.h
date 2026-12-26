@@ -1,8 +1,8 @@
 #pragma once
 
-#include "CoreMinimal.h"
-#include "FileSystem/Library/FFileSystem.h"
-#include "FileSystem/Library/FPath.h"
+#include "Core/CoreMinimal.h"
+#include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
+#include "Core/FileSystem/Libraries/LPathLibrary.h"
 
 #include <doctest/doctest.h>
 
@@ -15,7 +15,7 @@ public: // Functions
 
     /** Writes the file into the temporary folder; one with bDamaged has a good start and end, and no sound that can be decoded */
     explicit FLongOggFile(bool bDamaged = false)
-        : Path(FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonOggTest-{}.ogg", FGuid::NewGuid())))
+        : Path(LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(), FString::Format("MoonOggTest-{}.ogg", FGuid::NewGuid())))
     {
         // The three heads: one channel at 8 kHz in blocks of 512, no comments, and one codebook of the values -1 and 1
         static constexpr uint8 Start[] = {
@@ -40,11 +40,11 @@ public: // Functions
         {
             AddPage(Block, Index * 256);
         }
-        REQUIRE(FFileSystem::WriteBinaryFile(Path, File).IsOk());
+        REQUIRE(LFileSystemLibrary::WriteBinaryFile(Path, File).IsOk());
     }
 
     /** Deletes the file */
-    ~FLongOggFile() { (void)FFileSystem::DeleteFile(Path); }
+    ~FLongOggFile() { (void)LFileSystemLibrary::DeleteFile(Path); }
 
     FLongOggFile(const FLongOggFile&) = delete;
     FLongOggFile& operator=(const FLongOggFile&) = delete;
@@ -70,7 +70,7 @@ private:
         File.Add(static_cast<uint8>(Packet.Num() / 255 + 1));
         for (int32 Left = Packet.Num(); Left >= 0; Left -= 255)
         {
-            File.Add(static_cast<uint8>(FMath::Min(Left, 255)));
+            File.Add(static_cast<uint8>(LMathLibrary::Min(Left, 255)));
         }
         for (const uint8 Byte : Packet)
         {

@@ -36,11 +36,11 @@ The shadow map is a very large image of the scene as the sun sees it, and only t
 
 ## Remember what changed
 
-<!-- stop {"id": "shadows-caster", "file": "Engine/Source/Engine/Rendering/Private/Rendering/MInstanceScene.cpp", "from": "void MInstanceScene::MarkCaster(", "to": null, "mark": ["FlagCastsShadows", "Caster.Radius", "ChangedCasters.Add("], "checked": "7c9edf4fd0cf"} -->
+<!-- stop {"id": "shadows-caster", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MInstanceScene.cpp", "from": "void MInstanceScene::MarkCaster(", "to": null, "mark": ["FlagCastsShadows", "Caster.Radius", "ChangedCasters.Add("], "checked": "7c9edf4fd0cf"} -->
 
 When a mesh moves, the old shadow must go and a new one must appear. So the instance list calls this function two times: before the change with the old place of the mesh, and after it with the new one. Only the sphere around the mesh is kept, a larger one when the wind bends the mesh. A mesh that casts no shadow leaves no mark.
 
-[`Engine/Source/Engine/Rendering/Private/Rendering/MInstanceScene.cpp`](../../Source/Engine/Rendering/Private/Rendering/MInstanceScene.cpp)
+[`Engine/Source/Engine/Rendering/Private/Rendering/Objects/MInstanceScene.cpp`](../../Source/Engine/Rendering/Private/Rendering/Objects/MInstanceScene.cpp)
 
 ## [Submitting the frame](09-OneFrame.md#submitting-the-frame)
 
@@ -52,13 +52,13 @@ When a mesh moves, the old shadow must go and a new one must appear. So the inst
 
 ## The GPU plans its own work
 
-<!-- stop {"id": "shadows-steps", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Library/FVulkanShadows.cpp", "from": "if (Shadows.ChangedCount > 0)", "to": "BlocksPerLevel) + 63) / 64, 1));", "mark": ["ShadowChange", "ShadowKeep", "ShadowAsk", "ShadowPlan", "ShadowOffer", "ShadowGive", "ShadowTile"], "checked": "86a081f8b177"} -->
+<!-- stop {"id": "shadows-steps", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanShadowsLibrary.cpp", "from": "if (Shadows.ChangedCount > 0)", "to": "BlocksPerLevel) + 63) / 64, 1));", "mark": ["ShadowChange", "ShadowKeep", "ShadowAsk", "ShadowPlan", "ShadowOffer", "ShadowGive", "ShadowTile"], "checked": "86a081f8b177"} -->
 
 The map is divided into pages of 128 by 128 texels, and the pages live in one image with a fixed number of places. These small shaders manage the places like memory. They mark the pages that a change touched, keep the ones that are still right, collect the missing ones, and give them a free place, or the place of a page that nobody looked at for the longest time. The CPU only starts the steps. `ShadowGive` even gets its number of threads from a buffer that the steps before it wrote.
 
-[`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Library/FVulkanShadows.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/Library/FVulkanShadows.cpp)
+[`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanShadowsLibrary.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanShadowsLibrary.cpp)
 
-[`Engine/Docs/Technical/Shadows.md`](../Technical/Shadows.md#how-it-works)
+[`Engine/Docs/Technical/Shadows.md`](../Technical/Shadows.md)
 
 ## Keep, draw again, or let go
 
@@ -70,11 +70,11 @@ This is where a scene that stands still becomes cheap: a page without a change i
 
 ## Large tiles, small pages
 
-<!-- stop {"id": "shadows-draw", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Library/FVulkanShadows.cpp", "from": "// The casters' draws follow the camera's", "to": "sizeof(FShadowArgs));", "mark": ["DrawBatches(", "VK_ATTACHMENT_LOAD_OP_LOAD", "vkCmdDrawIndirect("], "checked": "28478079bcc8"} -->
+<!-- stop {"id": "shadows-draw", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanShadowsLibrary.cpp", "from": "// The casters' draws follow the camera's", "to": "sizeof(FShadowArgs));", "mark": ["DrawBatches(", "VK_ATTACHMENT_LOAD_OP_LOAD", "vkCmdDrawIndirect("], "checked": "28478079bcc8"} -->
 
 A mesh is not drawn into each page alone, because a large one would be drawn many times. It goes into tiles of 4 by 4 pages. Then the pages of this frame are copied to their places in the map, and all other pages stay untouched. The culling shaders fill the draws, and they leave out each mesh that touches no page of this frame.
 
-[`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Library/FVulkanShadows.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/Library/FVulkanShadows.cpp)
+[`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanShadowsLibrary.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanShadowsLibrary.cpp)
 
 ## Is this point in the sun?
 
@@ -102,20 +102,20 @@ After the meshes are drawn, their depth tells where each pixel is in the world. 
 
 ## Look at the pages
 
-<!-- stop {"id": "shadows-view", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Library/FRenderViews.cpp", "from": "FRenderViewDesc ShadowLevels(\"shadow.levels\"", "to": "AddMode(Registries, MoveTemp(ShadowUpdates));", "mark": ["\"shadow.levels\"", "\"shadow.pages\"", "\"shadow.updates\""], "checked": "e9a849aa3123"} -->
+<!-- stop {"id": "shadows-view", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp", "from": "FRenderViewDesc ShadowLevels(\"shadow.levels\"", "to": "AddMode(Registries, MoveTemp(ShadowUpdates));", "mark": ["\"shadow.levels\"", "\"shadow.pages\"", "\"shadow.updates\""], "checked": "e9a849aa3123"} -->
 
 Type `show shadow.updates` in the command bar. Red is a page that is drawn in this frame, and green is a page that was kept. Yellow is a place whose own page is missing, so it shows a coarser one. While nothing moves, not even the camera, nothing is red. If much stays red, look for a mesh that moves without need, or a sun that turns quickly. The Directional Light has the settings: `Distance`, `Sharpness`, and two biases against dark stripes.
 
-[`Engine/Source/Engine/Rendering/Private/Rendering/Library/FRenderViews.cpp`](../../Source/Engine/Rendering/Private/Rendering/Library/FRenderViews.cpp)
+[`Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp`](../../Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp)
 
-[`Engine/Docs/Technical/Shadows.md`](../Technical/Shadows.md#tune-shadows)
+[`Engine/Docs/Technical/Shadows.md`](../Technical/Shadows.md)
 
 ## A shadow for a mesh from code
 
-<!-- stop {"id": "shadows-own", "file": "Engine/Source/Engine/Blockout/Private/Blockout/MBlockout.cpp", "from": "const MEntity Child = FGeneratedChildren::FindOrMake(", "to": "&FStaticMeshComponent::bCastShadows,", "mark": ["FindOrMake(", "AddComponent<FStaticMeshComponent>()", "&FStaticMeshComponent::Mesh,", "&FStaticMeshComponent::bCastShadows,"], "checked": "e0c4c757f130"} -->
+<!-- stop {"id": "shadows-own", "file": "Engine/Source/Features/Blockout/Private/Blockout/Subsystems/SBlockoutSubsystem.cpp", "from": "const FEntity Child = LGeneratedChildrenLibrary::FindOrMake(", "to": "&CStaticMeshComponent::bCastShadows,", "mark": ["FindOrMake(", "AddComponent<CStaticMeshComponent>()", "&CStaticMeshComponent::Mesh,", "&CStaticMeshComponent::bCastShadows,"], "checked": "e0c4c757f130"} -->
 
-Blockout shapes are meshes that the engine makes in code, and this is all they do to get a shadow. To do the same, fill an `FMeshData`. For a large mesh, call `FMeshClusters::Cut` on it, in a job. Give it to the asset loader with `MAssetLoader::AddMeshData` under an id of your own, and put that id in a Static Mesh component. `bCastShadows` is on unless you turn it off. The instance list then marks each change, and the shadow follows. Only the sun and the moon cast shadows, not lamps.
+Blockout shapes are meshes that the engine makes in code, and this is all they do to get a shadow. To do the same, fill an `FMeshData`. For a large mesh, call `LMeshClustersLibrary::Cut` on it, in a job. Give it to the asset loader with `MAssetLoader::AddMeshData` under an id of your own, and put that id in a Static Mesh component. `bCastShadows` is on unless you turn it off. The instance list then marks each change, and the shadow follows. Only the sun and the moon cast shadows, not lamps.
 
-[`Engine/Source/Engine/Blockout/Private/Blockout/MBlockout.cpp`](../../Source/Engine/Blockout/Private/Blockout/MBlockout.cpp)
+[`Engine/Source/Features/Blockout/Private/Blockout/Subsystems/SBlockoutSubsystem.cpp`](../../Source/Features/Blockout/Private/Blockout/Subsystems/SBlockoutSubsystem.cpp)
 
 [`Engine/Docs/Technical/Shadows.md`](../Technical/Shadows.md)

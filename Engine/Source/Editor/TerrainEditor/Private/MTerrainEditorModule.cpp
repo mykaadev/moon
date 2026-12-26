@@ -1,12 +1,12 @@
-#include "EditorRegistries/MEditorModes.h"
-#include "EditorRegistries/MEditorTools.h"
-#include "EditorRegistries/MGroundFinders.h"
-#include "Modules/MModule.h"
-#include "Modules/MRegistries.h"
-#include "TerrainPanel/Library/FTerrainStrokes.h"
-#include "TerrainPanel/UI/STerrainPanel.h"
-#include "TerrainPieces/Library/FTerrainPieces.h"
-#include "TerrainPieces/MTerrainPieces.h"
+#include "Core/Modules/Objects/MModule.h"
+#include "Core/Modules/Objects/MRegistries.h"
+#include "EditorFramework/EditorRegistries/Registries/MEditorModeRegistry.h"
+#include "EditorFramework/EditorRegistries/Registries/MEditorToolRegistry.h"
+#include "EditorFramework/EditorRegistries/Registries/MGroundFinderRegistry.h"
+#include "TerrainEditor/TerrainPanel/Libraries/LTerrainStrokesLibrary.h"
+#include "TerrainEditor/TerrainPanel/Tools/MTerrainTool.h"
+#include "TerrainEditor/TerrainPieces/Libraries/LTerrainPiecesLibrary.h"
+#include "TerrainEditor/TerrainPieces/Registries/MTerrainPieceRegistry.h"
 
 // The Terrain panel: brushes that sculpt and paint the ground in the viewport, and the pieces that are put on it
 class MTerrainEditorModule final : public MModule
@@ -14,26 +14,26 @@ class MTerrainEditorModule final : public MModule
 public: // Functions
     void Register(MRegistries& Registries) override
     {
-        FTerrainPieces::RegisterPieces(Registries.AddRegistry<MTerrainPieces>());
+        LTerrainPiecesLibrary::RegisterPieces(Registries.AddRegistry<MTerrainPieceRegistry>());
         FGroundFinderDesc Ground;
         Ground.Id = "Terrain";
-        Ground.Find = FTerrainStrokes::FindGroundPlace;
-        Registries.GetRegistry<MGroundFinders>().Register(MoveTemp(Ground));
+        Ground.Find = LTerrainStrokesLibrary::FindGroundPlace;
+        Registries.GetRegistry<MGroundFinderRegistry>().Register(MoveTemp(Ground));
         FEditorToolDesc Desc;
-        Desc.Id = STerrainPanel::ToolId;
-        Desc.Create = [](MEditorContext& Editor) -> TUniquePtr<MEditorTool>
+        Desc.Id = MTerrainTool::ToolId;
+        Desc.Create = [](IEditorContext& Editor) -> TUniquePtr<MEditorTool>
         {
-            return MakeUnique<STerrainPanel>(Editor);
+            return MakeUnique<MTerrainTool>(Editor);
         };
-        Registries.GetRegistry<MEditorTools>().Register(MoveTemp(Desc));
+        Registries.GetRegistry<MEditorToolRegistry>().Register(MoveTemp(Desc));
         FEditorModeDesc Mode;
-        Mode.Id = STerrainPanel::ModeId;
+        Mode.Id = MTerrainTool::ModeId;
         Mode.Name = "Terrain";
         Mode.Description = "Makes ground: sculpts and paints it, and puts hills, roads and water on it.";
         Mode.Icon = "TerrainEditor.Terrain";
-        Mode.Panel = STerrainPanel::ToolId;
+        Mode.Panel = MTerrainTool::ToolId;
         Mode.Order = 10;
-        Registries.GetRegistry<MEditorModes>().Register(MoveTemp(Mode));
+        Registries.GetRegistry<MEditorModeRegistry>().Register(MoveTemp(Mode));
     }
 };
 

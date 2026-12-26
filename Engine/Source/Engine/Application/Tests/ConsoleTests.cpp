@@ -1,11 +1,11 @@
-#include "Console/MConsole.h"
-#include "Settings/MSettings.h"
+#include "Application/Console/Objects/MConsole.h"
+#include "Core/Settings/Registries/MSettingRegistry.h"
 
 #include <doctest/doctest.h>
 
 TEST_CASE("The console runs a line and says what it printed, whether it failed, and what it gives at the end")
 {
-    MSettings Settings;
+    MSettingRegistry Settings;
     MConsole Console(Settings);
     FConsoleCommandDesc Give;
     Give.Name = "give ore";

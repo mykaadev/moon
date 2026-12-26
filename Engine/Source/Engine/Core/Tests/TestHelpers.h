@@ -1,10 +1,10 @@
 #pragma once
 
-#include "FileSystem/Library/FFileSystem.h"
-#include "FileSystem/Library/FPath.h"
-#include "Misc/FGuid.h"
-#include "Strings/FString.h"
-#include "Strings/FStringView.h"
+#include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
+#include "Core/FileSystem/Libraries/LPathLibrary.h"
+#include "Core/Misc/Types/FGuid.h"
+#include "Core/Strings/Types/FString.h"
+#include "Core/Strings/Types/FStringView.h"
 
 #include <doctest/doctest.h>
 
@@ -30,15 +30,15 @@ class MTemporaryDirectory final
 public: // Functions
     /** Constructor */
     MTemporaryDirectory()
-        : Path(FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid())))
+        : Path(LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid())))
     {
-        REQUIRE(FFileSystem::CreateDirectories(Path).IsOk());
+        REQUIRE(LFileSystemLibrary::CreateDirectories(Path).IsOk());
     }
 
     /** Deletes the directory and its contents */
     ~MTemporaryDirectory()
     {
-        (void)FFileSystem::DeleteDirectoryRecursively(Path);
+        (void)LFileSystemLibrary::DeleteDirectoryRecursively(Path);
     }
 
     MTemporaryDirectory(const MTemporaryDirectory&) = delete;

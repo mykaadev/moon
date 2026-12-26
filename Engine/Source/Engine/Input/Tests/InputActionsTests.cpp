@@ -1,11 +1,11 @@
-#include "Assets/MAssetTypes.h"
-#include "Input/Data/FInputDeviceState.h"
-#include "Input/FInputAssetTypes.h"
-#include "Input/Library/FInputActionFile.h"
-#include "Input/MInput.h"
-#include "Input/MInputActions.h"
+#include "Assets/Registries/MAssetTypeRegistry.h"
+#include "Input/Libraries/LInputActionFileLibrary.h"
+#include "Input/Objects/MInputActions.h"
+#include "Input/Subsystems/SInputSubsystem.h"
+#include "Input/Types/FInputAssetTypes.h"
+#include "Input/Types/FInputDeviceState.h"
 
-#include "Toml/FTomlNode.h"
+#include "Core/Toml/Types/FTomlNode.h"
 
 #include <doctest/doctest.h>
 
@@ -17,7 +17,7 @@ public: // Functions
     explicit MInputActionsTest(FStringView Lines)
     {
         const TResult<FInputActionSet> Set =
-            FInputActionFile::Parse(FString::Format("[Contexts.Play]\n{}", Lines), "Test.input");
+            LInputActionFileLibrary::Parse(FString::Format("[Contexts.Play]\n{}", Lines), "Test.input");
         REQUIRE(GetLoadError(Lines).IsEmpty());
         REQUIRE(Actions.AddSet(Set.GetValue()).IsOk());
         REQUIRE(Actions.ActivateContext("Play"));
@@ -43,7 +43,7 @@ public: // Functions
     [[nodiscard]] static FString GetLoadError(FStringView Lines)
     {
         const TResult<FInputActionSet> Set =
-            FInputActionFile::Parse(FString::Format("[Contexts.Play]\n{}", Lines), "Test.input");
+            LInputActionFileLibrary::Parse(FString::Format("[Contexts.Play]\n{}", Lines), "Test.input");
         return Set.IsOk() ? FString() : Set.GetError().Message;
     }
 
@@ -322,8 +322,8 @@ Bindings = [{ Input = "Keyboard.Enter" }, { Input = "Keyboard.Space" }]
 
 TEST_CASE("Input - the wheel counts every notch of a frame once")
 {
-    MInput Input;
-    const TResult<FInputActionSet> Set = FInputActionFile::Parse(R"(
+    SInputSubsystem Input;
+    const TResult<FInputActionSet> Set = LInputActionFileLibrary::Parse(R"(
 [Contexts.Play.Actions.Zoom]
 Type = "Delta1D"
 Bindings = [{ Input = "Mouse.Wheel" }]
@@ -346,8 +346,8 @@ Bindings = [{ Input = "Mouse.Wheel" }]
 
 TEST_CASE("Input - the mouse turns actions only while the game holds it")
 {
-    MInput Input;
-    const TResult<FInputActionSet> Set = FInputActionFile::Parse(R"(
+    SInputSubsystem Input;
+    const TResult<FInputActionSet> Set = LInputActionFileLibrary::Parse(R"(
 [Contexts.Play.Actions.Look]
 Type = "Delta2D"
 Bindings = [{ Input = "Mouse.Motion" }]
@@ -399,7 +399,7 @@ TEST_CASE("Input - a key or button that goes down and up in one frame still coun
     // Space, as the platform numbers it, and the left mouse button
     static constexpr uint32 Space = 44;
     static constexpr uint8 Left = 1;
-    MInput Input;
+    SInputSubsystem Input;
     Input.BeginFrame();
     Input.OnKeyEvent(Space, true);
     Input.OnKeyEvent(Space, false);
@@ -421,8 +421,8 @@ TEST_CASE("Input - a key or button that goes down and up in one frame still coun
 
 TEST_CASE("Input - the keys of an action name the mouse beside the keyboard, for people")
 {
-    MInput Input;
-    const TResult<FInputActionSet> Set = FInputActionFile::Parse(R"(
+    SInputSubsystem Input;
+    const TResult<FInputActionSet> Set = LInputActionFileLibrary::Parse(R"(
 [Contexts.Play.Actions.Fire]
 Bindings = [
     { Input = "Keyboard.LeftShift" },
@@ -452,7 +452,7 @@ TEST_CASE("Input - every key has a place on the keyboard, and a name of its own 
     TArray<FInputSource> Found;
     for (uint32 Scancode = 0; Scancode < ScancodeCount; ++Scancode)
     {
-        MInput Input;
+        SInputSubsystem Input;
         Input.BeginFrame();
         Input.OnKeyEvent(Scancode, true);
         if (const TOptional<FInputSource> Pressed = Input.FindPressed(true))
@@ -491,7 +491,7 @@ TEST_CASE("Input - the keys that the platform numbers beside the letters are the
     };
     for (const FNumberedKey& Key : Keys)
     {
-        MInput Input;
+        SInputSubsystem Input;
         Input.BeginFrame();
         Input.OnKeyEvent(Key.Scancode, true);
         const TOptional<FInputSource> Pressed = Input.FindPressed(true);
@@ -520,14 +520,14 @@ Bindings = [
 ]
 )";
     const FString Text = FString::Format("{}\n{}", Comment, Rest);
-    const TResult<FInputActionSet> Set = FInputActionFile::Parse(Text, "Test.input");
+    const TResult<FInputActionSet> Set = LInputActionFileLibrary::Parse(Text, "Test.input");
     REQUIRE(Set.IsOk());
     CHECK(FTomlNode::ReadComment(Text) == Comment);
-    CHECK(FInputActionFile::Write(*Set, FTomlNode::ReadComment(Text)) == Text);
+    CHECK(LInputActionFileLibrary::Write(*Set, FTomlNode::ReadComment(Text)) == Text);
 
     // Without a comment, the first table is at the top
     CHECK(FTomlNode::ReadComment(Rest).IsEmpty());
-    CHECK(FInputActionFile::Write(*Set, "") == Rest);
+    CHECK(LInputActionFileLibrary::Write(*Set, "") == Rest);
 }
 
 TEST_CASE("Input - the input that was pressed is found, once")
@@ -535,7 +535,7 @@ TEST_CASE("Input - the input that was pressed is found, once")
     // W, as the platform numbers it, and the left mouse button
     static constexpr uint32 W = 26;
     static constexpr uint8 Left = 1;
-    MInput Input;
+    SInputSubsystem Input;
     Input.BeginFrame();
     CHECK_FALSE(Input.FindPressed(true).IsSet());
     Input.OnKeyEvent(W, true);
@@ -555,12 +555,12 @@ TEST_CASE("Input - the input that was pressed is found, once")
 
 TEST_CASE("A new input file is one that can be read, with a context to fill")
 {
-    MAssetTypes AssetTypes;
+    MAssetTypeRegistry AssetTypes;
     FInputAssetTypes::Register(AssetTypes);
     const FAssetTypeDesc* const Type = AssetTypes.FindDesc(FInputAssetTypes::InputActions);
     REQUIRE(Type != nullptr);
     REQUIRE(Type->NewText.IsSet());
-    const TResult<FInputActionSet> Set = FInputActionFile::Parse(*Type->NewText, "New.input");
+    const TResult<FInputActionSet> Set = LInputActionFileLibrary::Parse(*Type->NewText, "New.input");
     REQUIRE(Set.IsOk());
     CHECK(Set->Contexts.Num() == 1);
 }

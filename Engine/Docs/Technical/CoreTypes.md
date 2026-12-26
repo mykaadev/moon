@@ -3,22 +3,32 @@
 `moon` has its own types for text, lists, errors and math, and all its functions use them. This page shows the ones that you use most. One line gives you almost all of them:
 
 ```cpp
-#include "CoreMinimal.h"
+#include "Core/CoreMinimal.h"
 ```
 
 ## Names
 
 The first letter of a name tells you what the type is:
 
-| Prefix | Meaning | Example |
+| Name | What it is | Example |
 | --- | --- | --- |
-| `F` | A struct of data, a simple value, or a group of static functions | `FVector`, `FString`, `FMath` |
-| `M` | A class that has state and functions | `MWorld`, `MBehavior` |
-| `S` | A class that draws UI | `SInsights` |
-| `T` | A template | `TArray` |
-| `E` | An enum | `ELogLevel` |
-| `I` | An interface | `ILogListener` |
-| `b` | A `bool` variable | `bEnabled` |
+| `C...Component` | Data on an entity | `CBody3DComponent` |
+| `B...Behavior` | Game code on an entity | `BFollowCameraBehavior` |
+| `S...Subsystem` | The engine makes one for each world or session | `SPhysics3DSubsystem` |
+| `A...Asset` | An asset that is loaded and ready to use | `ASoundAsset` |
+| `L...Library` | Static functions. It keeps nothing | `LMathLibrary` |
+| `W...Widget` | Draws a part of a screen | `WPropertyGridWidget` |
+| `F...` | Plain data, which you can copy | `FVector`, `FString`, `FEntity` |
+| `M...` | An object that lives for a time and has state of its own | `MWorld` |
+| `M...Tool`, `M...Registry` | A tool of the editor, and a list that modules add to | `MOutlinerTool`, `MCommandRegistry` |
+| `T...` | A template | `TArray` |
+| `E...` | A list of choices | `ELogLevel` |
+| `I...` | Functions to override, and nothing else | `ILogListener` |
+| `b...` | A `bool` variable | `bEnabled` |
+
+The ending says the kind again. To choose between `F` and `M`, ask: if I copy it, do I have the same thing? A copied `FVector` is the same vector. A copied world would be a second world.
+
+A concept for templates has no letter. Its name is a question: `IsSettingValue`.
 
 Integers show their size: `int32`, `uint8`, `uint64`. Counts and indices are `int32`.
 
@@ -34,7 +44,7 @@ Scores.Sort();
 
 for (const int32 Score : Scores)
 {
-    FLog::Info(LogGame, "{}", Score);
+    LLogLibrary::Info(LogGame, "{}", Score);
 }
 ```
 
@@ -68,12 +78,12 @@ Scores.Add("Ana", 120);
 
 if (const int32* const Score = Scores.Find("Ana"))
 {
-    FLog::Info(LogGame, "Ana has {}.", *Score);
+    LLogLibrary::Info(LogGame, "Ana has {}.", *Score);
 }
 
 for (const auto& [Name, Score] : Scores)
 {
-    FLog::Info(LogGame, "{}: {}", Name, Score);
+    LLogLibrary::Info(LogGame, "{}: {}", Name, Score);
 }
 ```
 
@@ -106,7 +116,7 @@ const FString Time = FString::Format("{:.1f} s", Seconds);
 | `ToInt32()`, `ToFloat()` | Read a number. The result is empty if the text is not a number |
 | `ToBool()` | Read `true`, `1`, `on` or `yes`, and `false`, `0`, `off` or `no`, in any capitals. The result is empty for other text |
 
-Text from Windows is UTF-8 too: `FSystem::GetEnvironmentValue()`, and the arguments that `MCommandLine::FromMain()` reads. If you call a function of Windows yourself, take the one that ends in `W`, and convert with `FWideText::FromUtf8()` and `FWideText::ToUtf8()`.
+Text from Windows is UTF-8 too: `LSystemLibrary::GetEnvironmentValue()`, and the arguments that `FCommandLine::FromMain()` reads. If you call a function of Windows yourself, take the one that ends in `W`, and convert with `LWideTextLibrary::FromUtf8()` and `LWideTextLibrary::ToUtf8()`.
 
 Use `FStringView` for a function parameter. It accepts an `FString` or text in quotes and does not copy it. Do not store it: the text must live longer than the view.
 
@@ -132,11 +142,11 @@ To return nothing, write `return {};`.
 `TResult` holds a value or an error message. Functions that read files or load assets return it.
 
 ```cpp
-#include "FileSystem/Library/FFileSystem.h"
+#include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
 
 TResult<FString> ReadName(FStringView Path)
 {
-    const TResult<FString> Text = FFileSystem::ReadTextFile(Path);
+    const TResult<FString> Text = LFileSystemLibrary::ReadTextFile(Path);
     ENGINE_RETURN_IF_ERROR(Text);
     if (Text->IsEmpty())
     {
@@ -152,7 +162,7 @@ TResult<FString> ReadName(FStringView Path)
 const TResult<FString> Name = ReadName("Name.txt");
 if (Name.IsError())
 {
-    FLog::Error(LogGame, "{}", Name.GetError().Message);
+    LLogLibrary::Error(LogGame, "{}", Name.GetError().Message);
     return;
 }
 Use(Name.GetValue());
@@ -182,7 +192,7 @@ if (const TSharedPtr<FMap> Map = Weak.Pin(); Map.IsValid())
 }
 ```
 
-Use `MoveTemp` to give a unique pointer to a new owner. To refer to an entity, use an `MEntity`. See [World](World.md).
+Use `MoveTemp` to give a unique pointer to a new owner. To refer to an entity, use an `FEntity`. See [World](World.md).
 
 ## Functions and events
 
@@ -196,13 +206,13 @@ const int32 Four = Double(2);
 `TBehaviorEvent` is a list of behavior functions that run when something occurs. The engine uses it for collisions, and you can add one to a component of your own:
 
 ```cpp
-#include "World/TBehaviorEvent.h"
+#include "World/Types/TBehaviorEvent.h"
 
 // In the header, in your component
 TBehaviorEvent<int32> OnDamaged;
 
 // In the OnStart of a behavior
-Health.OnDamaged.Add(this, &MHealthBar::Show);
+Health.OnDamaged.Add(this, &BHealthBarBehavior::Show);
 
 // When the damage occurs
 Health.OnDamaged.Broadcast(World, 10);
@@ -218,7 +228,7 @@ X is forward, Y is right and Z is up. One unit is 1 cm.
 const FVector ToTarget = Target - Location;
 const float Distance = ToTarget.Length();
 const FVector Direction = ToTarget.GetSafeNormal();
-const FQuat Turn = FQuat::FromAxisAngle(FVector::Up(), FMath::DegreesToRadians(90.0f));
+const FQuat Turn = FQuat::FromAxisAngle(FVector::Up(), LMathLibrary::DegreesToRadians(90.0f));
 ```
 
 | Type | Use |
@@ -228,17 +238,17 @@ const FQuat Turn = FQuat::FromAxisAngle(FVector::Up(), FMath::DegreesToRadians(9
 | `FRotator` | A rotation for people: `Roll`, `Pitch` and `Yaw` in degrees |
 | `FTransform` | A `Location`, a `Rotation` and a `Scale` |
 | `FColor` | A color of the UI or a sprite, such as `FColor::FromHex(0xFF8000)` |
-| `FLinearColor` | A color that the renderer calculates with, in `Math/FLinearColor.h` |
-| `FMath` | `Clamp`, `Lerp`, `Min`, `Max`, `Abs`, `Sin`, `RoundToInt` and more |
-| `FEasing` | Curves for smooth animation, in `Math/Library/FEasing.h` |
-| `MRandomStream` | Random numbers. The same seed always gives the same numbers |
+| `FLinearColor` | A color that the renderer calculates with, in `Core/Math/Types/FLinearColor.h` |
+| `LMathLibrary` | `Clamp`, `Lerp`, `Min`, `Max`, `Abs`, `Sin`, `RoundToInt` and more |
+| `LEasingLibrary` | Curves for smooth animation, in `Core/Math/Libraries/LEasingLibrary.h` |
+| `FRandomStream` | Random numbers. The same seed always gives the same numbers |
 
-`FMath` gives the same bits on every computer, so the same seed and the same input give the same game. Use `FMath::Sin` and not `std::sin` in a game: each system library rounds its own way.
+`LMathLibrary` gives the same bits on every computer, so the same seed and the same input give the same game. Use `LMathLibrary::Sin` and not `std::sin` in a game: each system library rounds its own way.
 
-Angles in `FMath` and `FQuat` are in radians. Use `FMath::DegreesToRadians`.
+Angles in `LMathLibrary` and `FQuat` are in radians. Use `LMathLibrary::DegreesToRadians`.
 
 ```cpp
-MRandomStream Random(42);
+FRandomStream Random(42);
 const float Size = Random.FloatInRange(0.5f, 2.0f);
 const bool bLucky = Random.Chance(0.1f);
 ```
@@ -246,14 +256,14 @@ const bool bLucky = Random.Chance(0.1f);
 ## Files and paths
 
 ```cpp
-#include "FileSystem/Library/FFileSystem.h"
-#include "FileSystem/Library/FPath.h"
+#include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
+#include "Core/FileSystem/Libraries/LPathLibrary.h"
 
-const FString Path = FPath::Combine(Folder, "Notes.txt");
-const TResult<void> Written = FFileSystem::WriteTextFile(Path, "Hello");
+const FString Path = LPathLibrary::Combine(Folder, "Notes.txt");
+const TResult<void> Written = LFileSystemLibrary::WriteTextFile(Path, "Hello");
 ```
 
-| Function of `FFileSystem` | Effect |
+| Function of `LFileSystemLibrary` | Effect |
 | --- | --- |
 | `ReadTextFile`, `WriteTextFile` | Read or write text |
 | `AppendTextFile` | Add text at the end of a file |
@@ -264,7 +274,7 @@ const TResult<void> Written = FFileSystem::WriteTextFile(Path, "Hello");
 | `ListFiles(Directory, bRecursive)` | List the files in a folder |
 | `CreateDirectories`, `CopyFile`, `Move`, `DeleteFile` | Change files and folders |
 
-| Function of `FPath` | Result for `Art/Ship.png` |
+| Function of `LPathLibrary` | Result for `Art/Ship.png` |
 | --- | --- |
 | `GetFileName` | `Ship.png` |
 | `GetBaseFileName` | `Ship` |
@@ -272,7 +282,7 @@ const TResult<void> Written = FFileSystem::WriteTextFile(Path, "Hello");
 | `IsSame(Path, "art/ship.png")` | `true`. Capitals do not count, as on Windows |
 | `IsInside(Path, "Art")` | `true` |
 
-Use `/` in paths on all systems. To read data in the TOML format, use `FTomlNode`, in `Toml/FTomlNode.h`. For files of your game, use [assets](Assets.md) and [save games](SaveGames.md).
+Use `/` in paths on all systems. To read data in the TOML format, use `FTomlNode`, in `Core/Toml/Types/FTomlNode.h`. For files of your game, use [assets](Assets.md) and [save games](SaveGames.md).
 
 ## Logging
 
@@ -281,7 +291,7 @@ Make a category for your game, and write messages to it:
 ```cpp
 inline constexpr FLogCategory LogGame("Game");
 
-FLog::Info(LogGame, "Found {} coins.", Count);
+LLogLibrary::Info(LogGame, "Found {} coins.", Count);
 ```
 
 ```text
@@ -290,10 +300,10 @@ FLog::Info(LogGame, "Found {} coins.", Count);
 
 | Function | Use for |
 | --- | --- |
-| `FLog::Verbose` | Details. They are hidden unless you use `-Verbose` or `log.Level` |
-| `FLog::Info` | Normal events |
-| `FLog::Warning` | A problem that the game can continue from |
-| `FLog::Error` | A failure |
+| `LLogLibrary::Verbose` | Details. They are hidden unless you use `-Verbose` or `log.Level` |
+| `LLogLibrary::Info` | Normal events |
+| `LLogLibrary::Warning` | A problem that the game can continue from |
+| `LLogLibrary::Error` | A failure |
 
 ## Checks
 

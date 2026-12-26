@@ -1,5 +1,5 @@
-#include "Math/FMatrix44.h"
-#include "Math/Library/FMath.h"
+#include "Core/Math/Libraries/LMathLibrary.h"
+#include "Core/Math/Types/FMatrix44.h"
 
 #include <doctest/doctest.h>
 
@@ -7,7 +7,7 @@ TEST_CASE("A transform's matrix moves points as the transform does")
 {
     FTransform Transform;
     Transform.Location = FVector(100.0f, -20.0f, 5.0f);
-    Transform.Rotation = FQuat::FromAxisAngle(FVector(0.0f, 0.0f, 1.0f), FMath::Pi * 0.5f);
+    Transform.Rotation = FQuat::FromAxisAngle(FVector(0.0f, 0.0f, 1.0f), LMathLibrary::Pi * 0.5f);
     Transform.Scale = FVector(2.0f, 2.0f, 2.0f);
     const FVector Point = FVector(3.0f, 4.0f, 1.0f);
     const FVector Moved = FMatrix44::FromTransform(Transform).TransformPoint(Point);
@@ -33,7 +33,7 @@ TEST_CASE("The view puts what the eye looks at ahead, right on +X and up on -Y")
 
 TEST_CASE("Perspective depth is 1 at the near plane and falls toward 0 far away")
 {
-    const FMatrix44 Projection = FMatrix44::Perspective(FMath::Pi * 0.5f, 16.0f / 9.0f, 10.0f);
+    const FMatrix44 Projection = FMatrix44::Perspective(LMathLibrary::Pi * 0.5f, 16.0f / 9.0f, 10.0f);
     CHECK(Projection.TransformPoint(FVector(0.0f, 0.0f, 10.0f)).Z == doctest::Approx(1.0f));
     CHECK(Projection.TransformPoint(FVector(0.0f, 0.0f, 100.0f)).Z == doctest::Approx(0.1f));
     CHECK(Projection.TransformPoint(FVector(0.0f, 0.0f, 1.0e9f)).Z < 1.0e-6f);
@@ -56,7 +56,7 @@ TEST_CASE("Matrices chain: the right one applies first")
     FTransform Move;
     Move.Location = FVector(10.0f, 0.0f, 0.0f);
     FTransform Turn;
-    Turn.Rotation = FQuat::FromAxisAngle(FVector(0.0f, 0.0f, 1.0f), FMath::Pi * 0.5f);
+    Turn.Rotation = FQuat::FromAxisAngle(FVector(0.0f, 0.0f, 1.0f), LMathLibrary::Pi * 0.5f);
     const FVector Point = (FMatrix44::FromTransform(Turn) * FMatrix44::FromTransform(Move)).TransformPoint(FVector::Zero());
     CHECK(Point.X == doctest::Approx(0.0f).epsilon(0.0001));
     CHECK(Point.Y == doctest::Approx(10.0f));

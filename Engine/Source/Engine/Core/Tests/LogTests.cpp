@@ -1,4 +1,4 @@
-#include "Logging/Library/FLog.h"
+#include "Core/Logging/Libraries/LLogLibrary.h"
 
 #include <doctest/doctest.h>
 
@@ -20,11 +20,11 @@ TEST_CASE("A log listener receives each written line until it is removed")
     static constexpr FLogCategory LogListenerTest = FLogCategory("ListenerTest");
     FRecordingLogListener Listener;
 
-    FLog::AddListener(Listener);
-    FLog::Warning(LogListenerTest, "Health is {}.", 10);
-    FLog::Verbose(LogListenerTest, "Below the minimum level, so never written.");
-    FLog::RemoveListener(Listener);
-    FLog::Info(LogListenerTest, "Written after the listener was removed.");
+    LLogLibrary::AddListener(Listener);
+    LLogLibrary::Warning(LogListenerTest, "Health is {}.", 10);
+    LLogLibrary::Verbose(LogListenerTest, "Below the minimum level, so never written.");
+    LLogLibrary::RemoveListener(Listener);
+    LLogLibrary::Info(LogListenerTest, "Written after the listener was removed.");
 
     REQUIRE(Listener.Lines.Num() == 1);
     CHECK(Listener.Lines[0].Level == ELogLevel::Warning);

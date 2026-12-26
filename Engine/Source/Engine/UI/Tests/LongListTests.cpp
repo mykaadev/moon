@@ -1,8 +1,8 @@
 #include "MUITest.h"
-#include "UI/Widgets/SUICanvas.h"
-#include "UI/Widgets/SUILongList.h"
+#include "UI/Widgets/WUICanvasWidget.h"
+#include "UI/Widgets/WUILongListWidget.h"
 
-// A region of 100 rows of three tiles with room for a few, which draws only the rows SUILongList::SkipRow asks for
+// A region of 100 rows of three tiles with room for a few, which draws only the rows WUILongListWidget::SkipRow asks for
 struct FTestTiles final
 {
 public: // Functions
@@ -28,7 +28,7 @@ private: // Functions
     {
         Drawn.Clear();
         Held = IndexNone;
-        SUI::BeginRegion("Tiles", FVector2(300.0f, 200.0f));
+        LUILibrary::BeginRegion("Tiles", FVector2(300.0f, 200.0f));
         if (bScrollToEnd)
         {
             ImGui::SetScrollY(ImGui::GetScrollMaxY());
@@ -37,7 +37,7 @@ private: // Functions
         const float Height = 40.0f;
         for (int32 Row = 0; Row < 100; ++Row)
         {
-            if (!bAll && SUILongList::SkipRow(Height))
+            if (!bAll && WUILongListWidget::SkipRow(Height))
             {
                 continue;
             }
@@ -46,28 +46,28 @@ private: // Functions
             {
                 if (Column > 0)
                 {
-                    SUI::SameLine();
+                    LUILibrary::SameLine();
                 }
                 DrawTile(Row, Column, Height);
             }
         }
         ScrollRange = ImGui::GetScrollMaxY();
-        SUI::EndRegion();
+        LUILibrary::EndRegion();
     }
 
     /** Draws one tile */
     void DrawTile(int32 Row, int32 Column, float Height)
     {
-        SUI::BeginGroup();
+        LUILibrary::BeginGroup();
         {
-            const SUICanvas Canvas(FString::Format("Tile.{}.{}", Row, Column), FVector2(60.0f, Height));
+            const WUICanvasWidget Canvas(FString::Format("Tile.{}.{}", Row, Column), FVector2(60.0f, Height));
             Held = Canvas.IsDragging(EUIMouseButton::Left) ? Row : Held;
             if (Row == 0 && Column == 0)
             {
                 FirstTile = ImGui::GetItemRectMin();
             }
         }
-        SUI::EndGroup();
+        LUILibrary::EndGroup();
     }
 
 public: // Variables
@@ -132,17 +132,17 @@ TEST_CASE("Long lists: the empty menu items are exactly as tall as the drawn one
         MUITest Test([bAll, &Range, &Drawn]()
         {
             Drawn = 0;
-            SUI::BeginRegion("Items", FVector2(300.0f, 200.0f));
+            LUILibrary::BeginRegion("Items", FVector2(300.0f, 200.0f));
             for (int32 Row = 0; Row < 100; ++Row)
             {
-                if (bAll || !SUILongList::SkipMenuItem())
+                if (bAll || !WUILongListWidget::SkipMenuItem())
                 {
-                    (void)SUI::MenuItem(FString::Format("Item {}", Row));
+                    (void)LUILibrary::MenuItem(FString::Format("Item {}", Row));
                     ++Drawn;
                 }
             }
             Range = ImGui::GetScrollMaxY();
-            SUI::EndRegion();
+            LUILibrary::EndRegion();
         });
         if (Test.IsValid())
         {
@@ -172,27 +172,27 @@ TEST_CASE("Long lists: a log that draws only the lines in view looks the same as
         MUITest Test([&]()
         {
             Log = FTestLog();
-            SUI::BeginLog("Lines", FVector2(300.0f, 200.0f), EUILog::Rows);
+            LUILibrary::BeginLog("Lines", FVector2(300.0f, 200.0f), EUILog::Rows);
             ImGui::SetScrollY(NextScroll);
-            const float Height = SUI::GetLogLineHeight();
+            const float Height = LUILibrary::GetLogLineHeight();
             int32 First = 0;
             int32 Count = 1000;
             if (!bAll)
             {
-                SUILongList::FindRows(Height, First, Count);
+                WUILongListWidget::FindRows(Height, First, Count);
             }
-            const int32 End = FMath::Min(First + Count, 1000);
-            SUILongList::LeaveRows(First, Height);
+            const int32 End = LMathLibrary::Min(First + Count, 1000);
+            WUILongListWidget::LeaveRows(First, Height);
             for (int32 Line = First; Line < End; ++Line)
             {
                 Log.Lines.Add(Line);
                 Log.Places.Add(ImGui::GetCursorScreenPos().y);
-                SUI::LogEntry("0.000", "Test", Line == 3 ? FStringView("The widest line of this log, wider than the log is") : FStringView("Short"));
+                LUILibrary::LogEntry("0.000", "Test", Line == 3 ? FStringView("The widest line of this log, wider than the log is") : FStringView("Short"));
             }
-            SUILongList::LeaveRows(1000 - End, Height);
-            SUILongList::KeepWidth(Width);
+            WUILongListWidget::LeaveRows(1000 - End, Height);
+            WUILongListWidget::KeepWidth(Width);
             Log.Range = FVector2(ImGui::GetScrollMaxX(), ImGui::GetScrollMaxY());
-            SUI::EndLog(false);
+            LUILibrary::EndLog(false);
         });
         if (Test.IsValid())
         {

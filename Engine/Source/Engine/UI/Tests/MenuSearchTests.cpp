@@ -1,6 +1,6 @@
 #include "MUITest.h"
 
-#include "UI/Widgets/SUIMenuSearch.h"
+#include "UI/Widgets/WUIMenuSearchWidget.h"
 
 TEST_CASE("A menu with a search closes at the first Esc, also after some text")
 {
@@ -10,19 +10,19 @@ TEST_CASE("A menu with a search closes at the first Esc, also after some text")
     {
         if (bAsked)
         {
-            SUI::OpenPopupMenu("Menu");
+            LUILibrary::OpenPopupMenu("Menu");
             bAsked = false;
         }
-        bOpen = SUI::BeginPopupMenu("Menu");
+        bOpen = LUILibrary::BeginPopupMenu("Menu");
         if (bOpen)
         {
             {
-                SUIMenuSearch Search("Search", 200.0f);
+                WUIMenuSearchWidget Search("Search", 200.0f);
                 (void)Search.Shows("Rock");
-                SUI::Text("Rock");
+                LUILibrary::Text("Rock");
                 (void)Search.WasPicked();
             }
-            SUI::EndPopupMenu();
+            LUILibrary::EndPopupMenu();
         }
     });
     if (!Test.IsValid())

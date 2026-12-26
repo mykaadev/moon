@@ -1,11 +1,11 @@
 #pragma once
 
-#include "CoreMinimal.h"
-#include "Platform/MWindow.h"
-#include "Settings/MSettings.h"
-#include "UI/MUIContext.h"
-#include "UI/MUIPanelRegistry.h"
-#include "UI/Widgets/SUI.h"
+#include "Core/CoreMinimal.h"
+#include "Core/Settings/Registries/MSettingRegistry.h"
+#include "Platform/Objects/MWindow.h"
+#include "UI/Libraries/LUILibrary.h"
+#include "UI/Objects/MUIContext.h"
+#include "UI/Registries/MUIPanelRegistry.h"
 
 #include <doctest/doctest.h>
 #include <imgui.h>
@@ -44,9 +44,9 @@ public: // Functions
         for (int32 Frame = 0; Frame < Frames; ++Frame)
         {
             UI->BeginFrame();
-            SUI::BeginFullWindow("Test");
+            LUILibrary::BeginFullWindow("Test");
             Content();
-            SUI::EndFullWindow();
+            LUILibrary::EndFullWindow();
             (void)UI->EndFrame();
         }
     }
@@ -65,7 +65,7 @@ private: // Variables
     TFunction<void()> Content;
 
     /** The settings the UI reads */
-    MSettings Settings;
+    MSettingRegistry Settings;
 
     /** The panels of the UI: none */
     MUIPanelRegistry Panels;

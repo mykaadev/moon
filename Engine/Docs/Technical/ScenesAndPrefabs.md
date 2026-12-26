@@ -25,8 +25,8 @@ In the **Outliner**, an instance is one folded row. Click its arrow to see its p
 ### 1. Make a property for the prefab
 
 ```cpp
-#include "Assets/FAssetId.h"
-#include "World/FWorldAssetTypes.h"
+#include "Assets/Types/FAssetId.h"
+#include "World/Types/FWorldAssetTypes.h"
 
 MPROPERTY(EditAnywhere, AssetType(FWorldAssetTypes::Prefab))
 FAssetId RockPrefab;
@@ -36,18 +36,18 @@ You can now select the prefab in the editor.
 
 ### 2. Make an instance
 
-`MPrefabLibrary` makes the instances. It is a session subsystem, and it forgets its prefabs before a frame draws when their files changed. Your game gets it from the application, with `Application.GetSubsystem<MPrefabLibrary>()`.
+`SPrefabLibrarySubsystem` makes the instances. It is a session subsystem, and it forgets its prefabs before a frame draws when their files changed. Your game gets it from the application, with `Application.GetSubsystem<SPrefabLibrarySubsystem>()`.
 
 ```cpp
-#include "Prefabs/MPrefabLibrary.h"
+#include "World/Prefabs/Subsystems/SPrefabLibrarySubsystem.h"
 
-const TResult<MEntity> Rock = Prefabs.Instantiate(World, RockPrefab);
+const TResult<FEntity> Rock = Prefabs.Instantiate(World, RockPrefab);
 if (Rock.IsError())
 {
-    FLog::Error(LogGame, "{}", Rock.GetError().Message);
+    LLogLibrary::Error(LogGame, "{}", Rock.GetError().Message);
     return;
 }
-Rock->EditComponent<FTransformComponent>().Local.Location = FVector(500.0f, 0.0f, 100.0f);
+Rock->EditComponent<CTransformComponent>().Local.Location = FVector(500.0f, 0.0f, 100.0f);
 ```
 
 `Instantiate` returns the root of the instance, or an error, for example when the property is empty. Its behaviors start at the next step.
@@ -59,10 +59,10 @@ To attach the instance to another entity, give that entity as the third argument
 A behavior finds the prefab library through its world:
 
 ```cpp
-#include "Prefabs/MPrefabLibrary.h"
+#include "World/Prefabs/Subsystems/SPrefabLibrarySubsystem.h"
 
-MPrefabLibrary& Prefabs = *GetWorld().FindSubsystem<MPrefabLibrary>();
-const TResult<MEntity> Rock = Prefabs.Instantiate(GetWorld(), RockPrefab);
+SPrefabLibrarySubsystem& Prefabs = *GetWorld().FindSubsystem<SPrefabLibrarySubsystem>();
+const TResult<FEntity> Rock = Prefabs.Instantiate(GetWorld(), RockPrefab);
 ```
 
 [World](World.md) explains subsystems.
@@ -137,7 +137,7 @@ Place a scene in the same way as a prefab. Its entities come below a new entity 
 Make a struct for values that a scene holds one time, such as the length of a level. Register it in the module of your game:
 
 ```cpp
-#include "Components/MComponentRegistry.h"
+#include "World/Registries/MComponentRegistry.h"
 
 Types.RegisterSceneSettings<FLevelSettings>();
 ```
@@ -145,9 +145,9 @@ Types.RegisterSceneSettings<FLevelSettings>();
 The editor shows it with the world settings, in **Details** when you select nothing. Read it in the game:
 
 ```cpp
-#include "Scenes/Library/FScene.h"
+#include "World/Scenes/Libraries/LSceneLibrary.h"
 
-const FLevelSettings Settings = FScene::GetSettings<FLevelSettings>(GetWorld());
+const FLevelSettings Settings = LSceneLibrary::GetSettings<FLevelSettings>(GetWorld());
 ```
 
 If the scene has no such settings, you get the defaults of the struct.
@@ -159,13 +159,13 @@ The library reads the files of a prefab at its first use, together with those of
 When the prefab has a Collider 3D with the shape `Mesh`, the 3D physics reads the model and builds its collision at the first spawn. For a model of 200,000 triangles, this takes about 0.14 seconds. To do it when the level starts:
 
 ```cpp
-#include "Physics3D/MPhysics3D.h"
+#include "Physics3D/Subsystems/SPhysics3DSubsystem.h"
 
-MPhysics3D* const Physics = GetWorld().FindSubsystem<MPhysics3D>();
+SPhysics3DSubsystem* const Physics = GetWorld().FindSubsystem<SPhysics3DSubsystem>();
 MWorld* const Rock = Prefabs.GetWorld(RockPrefab);
 if (Physics != nullptr && Rock != nullptr)
 {
-    const TArray<MEntity> Entities = Rock->GetAuthoredEntities();
+    const TArray<FEntity> Entities = Rock->GetAuthoredEntities();
     Physics->Prepare(Entities);
 }
 ```
@@ -230,13 +230,13 @@ Tint = "#FF8040FF"
 
 | Function | Result |
 | --- | --- |
-| `MPrefabLibrary::Instantiate` | Makes an instance and returns its root |
-| `MPrefabLibrary::FindInstanceRoot` | The root of the instance that an entity is part of |
-| `MPrefabLibrary::FindPath` | An entity of the prefab itself. Give an empty path for the root, for example to read a value before you spawn |
+| `SPrefabLibrarySubsystem::Instantiate` | Makes an instance and returns its root |
+| `SPrefabLibrarySubsystem::FindInstanceRoot` | The root of the instance that an entity is part of |
+| `SPrefabLibrarySubsystem::FindPath` | An entity of the prefab itself. Give an empty path for the root, for example to read a value before you spawn |
 | `MApplication::LoadScene` | Adds the entities of a scene to the world |
 | `MApplication::ResetWorld` | Replaces the world with an empty one |
 | `MApplicationClient::OnWorldReset` | Override it to let go of entities before `ResetWorld` destroys them |
-| `FScene::GetSettings` | The settings of the scene |
+| `LSceneLibrary::GetSettings` | The settings of the scene |
 
 ## How it works
 
@@ -256,8 +256,8 @@ Tint = "#FF8040FF"
 
 | Type | Responsibility |
 | --- | --- |
-| `FScene` | Reads, writes and copies entities as object files |
-| `MPrefabLibrary` | Reads prefabs and makes instances. It is a session subsystem |
-| `FPrefabLinkComponent` | Connects an entity of an instance to its prefab |
+| `LSceneLibrary` | Reads, writes and copies entities as object files |
+| `SPrefabLibrarySubsystem` | Reads prefabs and makes instances. It is a session subsystem |
+| `CPrefabLinkComponent` | Connects an entity of an instance to its prefab |
 
 The code is in `Engine/Source/Engine/World`, in `Scenes` and `Prefabs`.

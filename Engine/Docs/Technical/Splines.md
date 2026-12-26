@@ -23,11 +23,11 @@ Each change is one step to undo.
 `MSplinePath` works out places along the line:
 
 ```cpp
-#include "Splines/Components/SplineComponents.h"
-#include "Splines/MSplinePath.h"
-#include "World/MWorld.h"
+#include "World/Objects/MWorld.h"
+#include "World/Splines/Components/CSplineComponent.h"
+#include "World/Splines/Objects/MSplinePath.h"
 
-const MSplinePath Path(Entity.GetComponent<FSplineComponent>());
+const MSplinePath Path(Entity.GetComponent<CSplineComponent>());
 const FVector Place = Path.GetPlace(DistanceWalked).Location;
 ```
 

@@ -40,43 +40,43 @@ Play copies the scene into a second world and runs the game there. Stop removes 
 
 ## The Play button
 
-<!-- stop {"id": "press-play", "file": "Engine/Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp", "from": "void FMainWindow::PressPlay(", "to": null, "mark": ["play.start"], "checked": "31ca6ecc550d"} -->
+<!-- stop {"id": "press-play", "file": "Engine/Source/Programs/Editor/Private/Editor/MainWindow/Libraries/LMainWindowLibrary.cpp", "from": "void LMainWindowLibrary::PressPlay(", "to": null, "mark": ["play.start"], "checked": "31ca6ecc550d"} -->
 
 The button only runs a command. The keyboard shortcut and the command bar run the same command.
 
-[`Engine/Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp`](../../Source/Programs/Editor/Private/MainWindow/Library/FMainWindow.cpp)
+[`Engine/Source/Programs/Editor/Private/Editor/MainWindow/Libraries/LMainWindowLibrary.cpp`](../../Source/Programs/Editor/Private/Editor/MainWindow/Libraries/LMainWindowLibrary.cpp)
 
-## MCommands::Run
+## MCommandRegistry::Run
 
-<!-- stop {"id": "run-command", "file": "Engine/Source/Engine/Core/Private/Commands/MCommands.cpp", "from": "TResult<FCommandResult> MCommands::Run(FStringView Id, const", "to": null, "mark": ["FindCommand(Id)", "CanRun()", "History->Begin", "Function(Arguments)"], "checked": "f00bdb929a79"} -->
+<!-- stop {"id": "run-command", "file": "Engine/Source/Engine/Core/Private/Core/Commands/Registries/MCommandRegistry.cpp", "from": "TResult<FCommandResult> MCommandRegistry::Run(FStringView Id, const", "to": null, "mark": ["FindCommand(Id)", "CanRun()", "History->Begin", "Function(Arguments)"], "checked": "f00bdb929a79"} -->
 
 All editor commands run through this function. It checks the inputs, checks that the command can run now, and records an undo step if the command needs one.
 
-[`Engine/Source/Engine/Core/Private/Commands/MCommands.cpp`](../../Source/Engine/Core/Private/Commands/MCommands.cpp)
+[`Engine/Source/Engine/Core/Private/Core/Commands/Registries/MCommandRegistry.cpp`](../../Source/Engine/Core/Private/Core/Commands/Registries/MCommandRegistry.cpp)
 
 ## The play.start command
 
-<!-- stop {"id": "play-command", "file": "Engine/Source/Programs/Editor/Private/MEditorCommands.cpp", "from": "FCommandDesc PlayCommand(\"play.start\"", "to": 18, "mark": ["\"play.start\"", ".Shortcut", "RunPlay("], "checked": "1f864ec039c7"} -->
+<!-- stop {"id": "play-command", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditorCommands.cpp", "from": "FCommandDesc PlayCommand(\"play.start\"", "to": 18, "mark": ["\"play.start\"", ".Shortcut", "RunPlay("], "checked": "1f864ec039c7"} -->
 
 A command is a block of data: an id, a title, a shortcut, its inputs, and the function to run.
 
-[`Engine/Source/Programs/Editor/Private/MEditorCommands.cpp`](../../Source/Programs/Editor/Private/MEditorCommands.cpp)
+[`Engine/Source/Programs/Editor/Private/Editor/Objects/MEditorCommands.cpp`](../../Source/Programs/Editor/Private/Editor/Objects/MEditorCommands.cpp)
 
 ## MEditor::Play
 
-<!-- stop {"id": "play", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::Play(", "to": null, "mark": ["CopyIntoPlayWorld", "Game = CreateGame();", "Game->OnStart"], "checked": "a4bd7b5330c0"} -->
+<!-- stop {"id": "play", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditor.cpp", "from": "void MEditor::Play(", "to": null, "mark": ["CopyIntoPlayWorld", "Game = CreateGame();", "Game->OnStart"], "checked": "a4bd7b5330c0"} -->
 
 The editor first keeps a copy of your unsaved work, because a game that crashes takes the editor with it. Then it copies the scene into the play world, makes the game, and starts it.
 
-[`Engine/Source/Programs/Editor/Private/MEditor.cpp`](../../Source/Programs/Editor/Private/MEditor.cpp)
+[`Engine/Source/Programs/Editor/Private/Editor/Objects/MEditor.cpp`](../../Source/Programs/Editor/Private/Editor/Objects/MEditor.cpp)
 
 ## Copying the world
 
-<!-- stop {"id": "copy-world", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::CopyIntoPlayWorld(", "to": null, "mark": ["ResetWorld()", "WriteObject", "ReadObjects"], "checked": "c4dea454c7d8"} -->
+<!-- stop {"id": "copy-world", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditor.cpp", "from": "void MEditor::CopyIntoPlayWorld(", "to": null, "mark": ["ResetWorld()", "WriteObject", "ReadObjects"], "checked": "c4dea454c7d8"} -->
 
 The editor adds the input actions of the project. Then it writes each entity as text and reads it into the play world, the same as a save and a load. The scene that you edit does not change. At the end, the viewport gets the focus, so the keys go to the game.
 
-[`Engine/Source/Programs/Editor/Private/MEditor.cpp`](../../Source/Programs/Editor/Private/MEditor.cpp)
+[`Engine/Source/Programs/Editor/Private/Editor/Objects/MEditor.cpp`](../../Source/Programs/Editor/Private/Editor/Objects/MEditor.cpp)
 
 ## [The game starts](02-Startup.md#the-game-starts)
 
@@ -84,11 +84,11 @@ The editor adds the input actions of the project. Then it writes each entity as 
 
 ## Stepping the game
 
-<!-- stop {"id": "ed-fixed", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::OnFixedUpdate(", "to": null, "mark": ["IsWorldSteppingNow()", "Game->OnFixedUpdate"], "checked": "98188a9b9e69"} -->
+<!-- stop {"id": "ed-fixed", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditor.cpp", "from": "void MEditor::OnFixedUpdate(", "to": null, "mark": ["IsWorldSteppingNow()", "Game->OnFixedUpdate"], "checked": "98188a9b9e69"} -->
 
 The application steps the editor, and the editor steps the game. When you pause, the world does not step, and the game does not either.
 
-[`Engine/Source/Programs/Editor/Private/MEditor.cpp`](../../Source/Programs/Editor/Private/MEditor.cpp)
+[`Engine/Source/Programs/Editor/Private/Editor/Objects/MEditor.cpp`](../../Source/Programs/Editor/Private/Editor/Objects/MEditor.cpp)
 
 ## [The viewport](07-TheEditor.md#the-viewport)
 
@@ -96,26 +96,26 @@ The application steps the editor, and the editor steps the game. When you pause,
 
 ## Drawing the game in the viewport
 
-<!-- stop {"id": "render-game", "file": "Engine/Source/Programs/Editor/Private/ViewportPanel/UI/SViewportPanelRendering.cpp", "from": "void SViewportPanel::RenderGame(", "to": null, "mark": ["FGameDrawing::Draw"], "checked": "806babc69edb"} -->
+<!-- stop {"id": "render-game", "file": "Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Tools/MViewportToolRendering.cpp", "from": "void MViewportTool::RenderGame(", "to": null, "mark": ["LGameDrawingLibrary::Draw"], "checked": "806babc69edb"} -->
 
 The viewport draws the game with the same function as the game program. What you see in the editor is thus what the player sees.
 
-[`Engine/Source/Programs/Editor/Private/ViewportPanel/UI/SViewportPanelRendering.cpp`](../../Source/Programs/Editor/Private/ViewportPanel/UI/SViewportPanelRendering.cpp)
+[`Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Tools/MViewportToolRendering.cpp`](../../Source/Programs/Editor/Private/Editor/ViewportPanel/Tools/MViewportToolRendering.cpp)
 
 ## MEditor::Stop
 
-<!-- stop {"id": "stop", "file": "Engine/Source/Programs/Editor/Private/MEditor.cpp", "from": "void MEditor::Stop()", "to": null, "mark": ["Game->OnShutdown", "ResetWorld();", "Game.Reset();"], "checked": "7951725a48d3"} -->
+<!-- stop {"id": "stop", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditor.cpp", "from": "void MEditor::Stop()", "to": null, "mark": ["Game->OnShutdown", "ResetWorld();", "Game.Reset();"], "checked": "7951725a48d3"} -->
 
 The editor shuts down the game, removes its world and its input actions, gives back a freed mouse, and then deletes the game. The game goes last because behaviors in its world can still use it. A prefab that you simulate has no game, so only its world and its actions go.
 
-[`Engine/Source/Programs/Editor/Private/MEditor.cpp`](../../Source/Programs/Editor/Private/MEditor.cpp)
+[`Engine/Source/Programs/Editor/Private/Editor/Objects/MEditor.cpp`](../../Source/Programs/Editor/Private/Editor/Objects/MEditor.cpp)
 
 ## Your own game class
 
-<!-- stop {"id": "play-own", "file": "Projects/Playground/Source/Playground/Private/Game/MPlaygroundGame.cpp", "from": "void MPlaygroundGame::OnUpdate(", "to": null, "mark": ["WasActionPressed(QuitAction)", "QuitGame()", "Restart(Application)"], "checked": "30e3dd86e7ca"} -->
+<!-- stop {"id": "play-own", "file": "Projects/Playground/Source/Playground/Private/Playground/Game/Objects/MPlaygroundGame.cpp", "from": "void MPlaygroundGame::OnUpdate(", "to": null, "mark": ["WasActionPressed(QuitAction)", "QuitGame()", "Restart(Application)"], "checked": "30e3dd86e7ca"} -->
 
 A game class is for what the whole program does. The class of the Playground game asks in each frame if the player quits, or starts again after the finish. In the editor, QuitGame stops Play. When the game runs alone, the program ends.
 
 To add one, write a class that derives from MGame, and override what you need, such as OnStart, OnUpdate and OnDrawUI. Put `IMPLEMENT_GAME(MMyGame)` in one `.cpp` file of the game module, at the start of a line. Without it, the ready-made game of the engine runs. The world that your class gets is a copy during Play, so it can change everything in it. [Architecture](../Technical/Architecture.md#where-your-code-goes) tells what belongs in this class.
 
-[`Projects/Playground/Source/Playground/Private/Game/MPlaygroundGame.cpp`](../../../Projects/Playground/Source/Playground/Private/Game/MPlaygroundGame.cpp)
+[`Projects/Playground/Source/Playground/Private/Playground/Game/Objects/MPlaygroundGame.cpp`](../../../Projects/Playground/Source/Playground/Private/Playground/Game/Objects/MPlaygroundGame.cpp)

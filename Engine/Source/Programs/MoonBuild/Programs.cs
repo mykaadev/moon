@@ -93,16 +93,16 @@ static class Programs
 
         // The editor modules of the engine, such as the terrain's brushes, are in every editor
         IEnumerable<Unit> Tools = Tree.Engine.Units.Where(Each => Each.Kind == UnitKind.EditorModule && Each.Directory.Contains("/Source/Editor/"));
-        AddOne(Tree, Editor, Editor, "EditorShell", Include, $"RunEditorShell(ArgumentCount, Arguments, \"{ProjectName}\", &{Create})",
+        AddOne(Tree, Editor, Editor, "Editor/EditorShell", Include, $"RunEditorShell(ArgumentCount, Arguments, \"{ProjectName}\", &{Create})",
             [Tree.Known["EditorShell"], Tree.Known["ReadyGame"], .. AllModules, .. Tools], Content);
-        AddOne(Tree, CommandLine, CommandLine, "CliProgram", "", $"RunCliProgram(ArgumentCount, Arguments, \"{ProjectName}\")",
+        AddOne(Tree, CommandLine, CommandLine, "CLI/CliProgram", "", $"RunCliProgram(ArgumentCount, Arguments, \"{ProjectName}\")",
             [Tree.Known["CliProgram"], .. AllModules, .. Tools], Content);
     }
 
     static Unit AddGame(SourceTree Tree, string Name, string ProjectName, List<Unit> Modules)
     {
         string Create = GetCreateFunction(Modules, out string Include);
-        return AddOne(Tree, Name, ProjectName == "" ? Name : ProjectName, "GameProgram", Include, $"RunGameProgram(ArgumentCount, Arguments, \"{ProjectName}\", &{Create})",
+        return AddOne(Tree, Name, ProjectName == "" ? Name : ProjectName, "Game/GameProgram", Include, $"RunGameProgram(ArgumentCount, Arguments, \"{ProjectName}\", &{Create})",
             [Tree.Known["GameProgram"], Tree.Known["ReadyGame"], .. Modules], null);
     }
 
@@ -118,7 +118,7 @@ static class Programs
     static string GetCreateFunction(List<Unit> Modules, out string Include)
     {
         bool bOwn = Modules.Where(Each => Each.Kind == UnitKind.Game).SelectMany(Each => Each.Sources).Any(Each => File.ReadAllText(Each).Contains("\nIMPLEMENT_GAME("));
-        Include = bOwn ? "" : "ReadyGame.h";
+        Include = bOwn ? "" : "ReadyGame/ReadyGame.h";
         return bOwn ? "CreateGame" : "CreateReadyGame";
     }
 }

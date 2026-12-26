@@ -1,12 +1,12 @@
-#include "Profiling/MTraceRecording.h"
+#include "Core/Profiling/Objects/MTraceRecording.h"
 
 #include <doctest/doctest.h>
 
 // Helpers for the tests in this file
-class FTraceRecordingTest final
+class LTraceRecordingTestLibrary final
 {
 public: // Functions
-    FTraceRecordingTest() = delete;
+    LTraceRecordingTestLibrary() = delete;
 
     /** A frame with a zone inside another and a counter, as the trace records them */
     [[nodiscard]] static FTraceFrame MakeFrame(uint64 Index, uint64 Start)
@@ -44,7 +44,7 @@ public: // Functions
 
 TEST_CASE("A trace recording keeps its frames through an .mtrace file, with names of its own")
 {
-    const FTraceFrame Frames[] = {FTraceRecordingTest::MakeFrame(7, 1'000'000'000), FTraceRecordingTest::MakeFrame(8, 1'016'000'000)};
+    const FTraceFrame Frames[] = {LTraceRecordingTestLibrary::MakeFrame(7, 1'000'000'000), LTraceRecordingTestLibrary::MakeFrame(8, 1'016'000'000)};
     const MTraceRecording Recording = MTraceRecording::FromFrames(Frames);
     const TArray<uint8> Bytes = Recording.Write();
     const TResult<MTraceRecording> Read = MTraceRecording::Read(TArrayView<const uint8>(Bytes.GetData(), Bytes.Num()));
@@ -80,7 +80,7 @@ TEST_CASE("A trace recording keeps its frames through an .mtrace file, with name
 
 TEST_CASE("A trace recording exports Chrome trace events: the frames and zones in microseconds, and the counters")
 {
-    const FTraceFrame Frames[] = {FTraceRecordingTest::MakeFrame(7, 1'000'000'000)};
+    const FTraceFrame Frames[] = {LTraceRecordingTestLibrary::MakeFrame(7, 1'000'000'000)};
     const FString Json = MTraceRecording::FromFrames(Frames).WriteChromeTrace();
     CHECK(Json.StartsWith("{\"traceEvents\":["));
     CHECK(Json.Contains("\"name\":\"Physics.Step\",\"ph\":\"X\",\"ts\":2000,\"dur\":3000"));

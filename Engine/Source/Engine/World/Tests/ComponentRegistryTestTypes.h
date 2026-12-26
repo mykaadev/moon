@@ -1,8 +1,8 @@
 #pragma once
 
-#include "CoreMinimal.h"
-#include "Reflection/TAnyOf.h"
-#include "World/FEntityRef.h"
+#include "Core/CoreMinimal.h"
+#include "Core/Reflection/Types/TAnyOf.h"
+#include "World/Types/FEntityRef.h"
 
 // One stop of FRegistryTestGameSettings' list
 struct FRegistryTestStop final
@@ -24,7 +24,7 @@ struct FRegistryTestGameSettings final
     TArray<FRegistryTestStop> Stops;
 };
 
-// One link of FRegistryTestLinksComponent's list
+// One link of CRegistryTestLinksComponent's list
 struct FRegistryTestLink final
 {
     /** The entity it points at */
@@ -33,7 +33,7 @@ struct FRegistryTestLink final
 };
 
 // A component with entity references inside a list of structs
-struct FRegistryTestLinksComponent final
+struct CRegistryTestLinksComponent final
 {
     /** The links */
     MPROPERTY(EditAnywhere)
@@ -53,7 +53,7 @@ struct FRegistryTestGoTo final : public FRegistryTestAct
 };
 
 // A component with entity references inside values of any type
-struct FRegistryTestActsComponent final
+struct CRegistryTestActsComponent final
 {
     /** One act */
     MPROPERTY(EditAnywhere)

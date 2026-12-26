@@ -1,8 +1,8 @@
-#include "Commands/MCommands.h"
-#include "Modules/FTestRegistries.h"
-#include "Modules/MModule.h"
-#include "Modules/MRegistries.h"
-#include "Strings/FName.h"
+#include "Core/Commands/Registries/MCommandRegistry.h"
+#include "Core/Modules/Objects/MModule.h"
+#include "Core/Modules/Objects/MRegistries.h"
+#include "Core/Modules/Types/FTestRegistries.h"
+#include "Core/Strings/Types/FName.h"
 
 #include <doctest/doctest.h>
 
@@ -97,5 +97,5 @@ TEST_CASE("Test registries hold what the linked modules registered, checked and 
 {
     const TUniquePtr<MRegistries> Registries = FTestRegistries::MakeWithLinkedModules();
     CHECK(Registries->IsFrozen());
-    CHECK(Registries->GetRegistry<MCommands>().GetCommands().IsEmpty());
+    CHECK(Registries->GetRegistry<MCommandRegistry>().GetCommands().IsEmpty());
 }

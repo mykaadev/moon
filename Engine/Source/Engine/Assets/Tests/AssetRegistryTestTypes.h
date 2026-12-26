@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Assets/FAssetId.h"
-#include "CoreMinimal.h"
+#include "Assets/Types/FAssetId.h"
+#include "Core/CoreMinimal.h"
 
 // A reflected type that holds an asset
 struct FSavedAssetUser final

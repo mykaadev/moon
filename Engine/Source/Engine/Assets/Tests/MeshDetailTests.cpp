@@ -1,4 +1,4 @@
-#include "Meshes/Library/FMeshDetail.h"
+#include "Assets/Meshes/Libraries/LMeshDetailLibrary.h"
 
 #include <doctest/doctest.h>
 
@@ -11,15 +11,15 @@ TEST_CASE("Detail is as simple as the pixels of a view allow")
     {
         // The nearest point of the ball counts, not its middle
         const FVector Center(Away + 50.0f, 0.0f, 0.0f);
-        return FMeshDetail::PickLevel(Errors, FMeshDetail::GetAllowedError(Views, Center, 50.0f));
+        return LMeshDetailLibrary::PickLevel(Errors, LMeshDetailLibrary::GetAllowedError(Views, Center, 50.0f));
     };
     CHECK(PickAt(-20.0f) == 0);
     CHECK(PickAt(990.0f) == 0);
     CHECK(PickAt(1010.0f) == 1);
     CHECK(PickAt(3990.0f) == 1);
     CHECK(PickAt(4010.0f) == 2);
-    CHECK(FMeshDetail::PickLevel({}, 100.0f) == 0);
-    CHECK(FMeshDetail::GetAllowedError({}, FVector(1.0e6f, 0.0f, 0.0f), 1.0f) == 0.0f);
+    CHECK(LMeshDetailLibrary::PickLevel({}, 100.0f) == 0);
+    CHECK(LMeshDetailLibrary::GetAllowedError({}, FVector(1.0e6f, 0.0f, 0.0f), 1.0f) == 0.0f);
 
     // Without perspective, distance does not count
     CHECK(FDetailView::Orthographic(0.5f, 2.0f).GetAllowedError(FVector(1.0e6f, 0.0f, 0.0f), 1.0f) == 1.0f);
@@ -28,12 +28,12 @@ TEST_CASE("Detail is as simple as the pixels of a view allow")
 TEST_CASE("A simpler level comes a little late, and a finer one at once")
 {
     const TArray<float> Errors = {0.0f, 1.0f, 4.0f};
-    CHECK(FMeshDetail::PickLevel(Errors, 1.05f, 0) == 0);
-    CHECK(FMeshDetail::PickLevel(Errors, 1.05f, 1) == 1);
-    CHECK(FMeshDetail::PickLevel(Errors, 1.2f, 0) == 1);
-    CHECK(FMeshDetail::PickLevel(Errors, 0.95f, 1) == 0);
-    CHECK(FMeshDetail::PickLevel(Errors, 4.1f, 0) == 1);
-    CHECK(FMeshDetail::PickLevel(Errors, 100.0f, 0) == 2);
+    CHECK(LMeshDetailLibrary::PickLevel(Errors, 1.05f, 0) == 0);
+    CHECK(LMeshDetailLibrary::PickLevel(Errors, 1.05f, 1) == 1);
+    CHECK(LMeshDetailLibrary::PickLevel(Errors, 1.2f, 0) == 1);
+    CHECK(LMeshDetailLibrary::PickLevel(Errors, 0.95f, 1) == 0);
+    CHECK(LMeshDetailLibrary::PickLevel(Errors, 4.1f, 0) == 1);
+    CHECK(LMeshDetailLibrary::PickLevel(Errors, 100.0f, 0) == 2);
 }
 
 TEST_CASE("A view allows the same error of a surface seen in the surface's own space")

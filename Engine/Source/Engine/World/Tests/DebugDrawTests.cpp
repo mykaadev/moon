@@ -1,20 +1,20 @@
-#include "Components/MComponentRegistry.h"
-#include "Debug/Library/FDebugLines.h"
-#include "Debug/MDebugCategories.h"
-#include "Debug/MDebugDraw.h"
-#include "Modules/MRegistries.h"
-#include "Settings/MSettings.h"
-#include "World/Data/FWorldDebugSettings.h"
-#include "World/MSession.h"
-#include "World/MWorld.h"
+#include "Core/Modules/Objects/MRegistries.h"
+#include "Core/Settings/Registries/MSettingRegistry.h"
+#include "World/Debug/Libraries/LDebugLinesLibrary.h"
+#include "World/Debug/Registries/MDebugCategoryRegistry.h"
+#include "World/Debug/Subsystems/SDebugDrawSubsystem.h"
+#include "World/Objects/MSession.h"
+#include "World/Objects/MWorld.h"
+#include "World/Registries/MComponentRegistry.h"
+#include "World/Types/FWorldDebugSettings.h"
 
 #include <doctest/doctest.h>
 
 // The categories that these tests make again and again
-class FDebugDrawTest final
+class LDebugDrawTestLibrary final
 {
 public: // Functions
-    FDebugDrawTest() = delete;
+    LDebugDrawTestLibrary() = delete;
 
     /** A view mode named Name, written as Label in menus */
     [[nodiscard]] static FDebugCategory MakeMode(FName Name, FStringView Label)
@@ -31,7 +31,7 @@ public: // Functions
 TEST_CASE("Debug drawing keeps shapes only in categories that are on, until the next fixed step")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
-    MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
+    SDebugDrawSubsystem& Debug = World->AddSubsystem<SDebugDrawSubsystem>(ETickGroup::PrePhysics);
     Debug.AddCategory(FDebugCategory("ai.paths", "AI Paths", "Gameplay", FColor::FromHex(0xF2A27E)));
     Debug.AddCategory(FDebugCategory("ai.goals", "AI Goals", "Gameplay", FColor::FromHex(0x7DCB9A)));
     Debug.Line("ai.paths", FVector::Zero(), FVector(100.0f, 0.0f, 0.0f));
@@ -50,10 +50,10 @@ TEST_CASE("Debug drawing keeps shapes only in categories that are on, until the 
 TEST_CASE("Debug modes are exclusive, and the shown list leaves them out")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
-    MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    Debug.AddCategory(FDebugDrawTest::MakeMode("lit", "Lit"));
-    Debug.AddCategory(FDebugDrawTest::MakeMode("unlit", "Unlit"));
-    Debug.AddCategory(FDebugDrawTest::MakeMode("wireframe", "Wireframe"));
+    SDebugDrawSubsystem& Debug = World->AddSubsystem<SDebugDrawSubsystem>(ETickGroup::PrePhysics);
+    Debug.AddCategory(LDebugDrawTestLibrary::MakeMode("lit", "Lit"));
+    Debug.AddCategory(LDebugDrawTestLibrary::MakeMode("unlit", "Unlit"));
+    Debug.AddCategory(LDebugDrawTestLibrary::MakeMode("wireframe", "Wireframe"));
     Debug.AddCategory(FDebugCategory("colliders", "Colliders", "Physics"));
     CHECK(Debug.GetMode() == "lit");
 
@@ -82,22 +82,22 @@ TEST_CASE("Debug modes are exclusive, and the shown list leaves them out")
 TEST_CASE("A shown list set before its categories are added reads back the same")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
-    MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
+    SDebugDrawSubsystem& Debug = World->AddSubsystem<SDebugDrawSubsystem>(ETickGroup::PrePhysics);
     Debug.SetShownList("ai.paths,contacts");
     Debug.AddCategory(FDebugCategory("contacts", "Contacts", "Physics"));
-    Debug.AddCategory(FDebugDrawTest::MakePaths());
+    Debug.AddCategory(LDebugDrawTestLibrary::MakePaths());
     CHECK(Debug.IsShown("contacts"));
     CHECK(Debug.GetShownList() == "ai.paths,contacts");
 }
 
 TEST_CASE("The session's debug drawing shows what debug.Show names as it starts and after each change")
 {
-    MSettings Settings;
+    MSettingRegistry Settings;
     static_cast<void>(Settings.Register<FWorldDebugSettings>());
     REQUIRE(Settings.SetValue("debug.Show", "colliders", ESettingLayer::Project).IsOk());
     MSession Session;
     Session.Seed(Settings);
-    MDebugDraw& Debug = Session.AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
+    SDebugDrawSubsystem& Debug = Session.AddSubsystem<SDebugDrawSubsystem>(ETickGroup::PrePhysics);
     Session.Start();
     CHECK(Debug.GetShownList() == "colliders");
 
@@ -109,7 +109,7 @@ TEST_CASE("The session's debug drawing shows what debug.Show names as it starts 
 TEST_CASE("Debug shapes and texts with seconds stay for that long in game time")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
-    MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
+    SDebugDrawSubsystem& Debug = World->AddSubsystem<SDebugDrawSubsystem>(ETickGroup::PrePhysics);
     Debug.SetShown("ai.goals", true);
     Debug.Text("ai.goals", FVector(10.0f, 20.0f, 0.0f), "chasing", 0.5f);
     Debug.Circle("ai.goals", FVector::Zero(), 50.0f);
@@ -130,10 +130,10 @@ TEST_CASE("Debug shapes and texts with seconds stay for that long in game time")
 TEST_CASE("A debug shape whose time is not a number goes at the next fixed step")
 {
     TUniquePtr<MWorld> World = MWorld::Create();
-    MDebugDraw& Debug = World->AddSubsystem<MDebugDraw>(ETickGroup::PrePhysics);
-    Debug.AddCategory(FDebugDrawTest::MakePaths());
+    SDebugDrawSubsystem& Debug = World->AddSubsystem<SDebugDrawSubsystem>(ETickGroup::PrePhysics);
+    Debug.AddCategory(LDebugDrawTestLibrary::MakePaths());
     Debug.SetShown("ai.paths", true);
-    Debug.Line("ai.paths", FVector::Zero(), FVector(100.0f, 0.0f, 0.0f), FMath::Sqrt(-1.0f));
+    Debug.Line("ai.paths", FVector::Zero(), FVector(100.0f, 0.0f, 0.0f), LMathLibrary::Sqrt(-1.0f));
     REQUIRE(Debug.GetShapes().Num() == 1);
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Debug.GetShapes().IsEmpty());
@@ -142,13 +142,13 @@ TEST_CASE("A debug shape whose time is not a number goes at the next fixed step"
 TEST_CASE("Line builders make a box of twelve different edges, a triangle of three, and a capsule of two balls")
 {
     TArray<FDebugShape> Lines;
-    FDebugLines::AddBox(Lines, FColor::White(), FVector(100.0f, 0.0f, 0.0f), FVector(20.0f, 40.0f, 60.0f), FQuat::Identity());
+    LDebugLinesLibrary::AddBox(Lines, FColor::White(), FVector(100.0f, 0.0f, 0.0f), FVector(20.0f, 40.0f, 60.0f), FQuat::Identity());
     REQUIRE(Lines.Num() == 12);
     for (const FDebugShape& Line : Lines)
     {
         CHECK(Line.Type == EDebugShape::Line3D);
-        CHECK(FMath::Abs(Line.From.X - 100.0f) == doctest::Approx(10.0f));
-        CHECK(FMath::Abs(Line.To.Z) == doctest::Approx(30.0f));
+        CHECK(LMathLibrary::Abs(Line.From.X - 100.0f) == doctest::Approx(10.0f));
+        CHECK(LMathLibrary::Abs(Line.To.Z) == doctest::Approx(30.0f));
     }
 
     // Each edge joins two corners one side apart, and no two edges join the same corners
@@ -165,14 +165,14 @@ TEST_CASE("Line builders make a box of twelve different edges, a triangle of thr
     }
 
     TArray<FDebugShape> Triangle;
-    FDebugLines::AddTriangle(Triangle, FColor::White(), FVector::Zero(), FVector(100.0f, 0.0f, 0.0f), FVector(0.0f, 100.0f, 0.0f));
+    LDebugLinesLibrary::AddTriangle(Triangle, FColor::White(), FVector::Zero(), FVector(100.0f, 0.0f, 0.0f), FVector(0.0f, 100.0f, 0.0f));
     REQUIRE(Triangle.Num() == 3);
     CHECK(Triangle[2].To == FVector::Zero());
 
     TArray<FDebugShape> Sphere;
-    FDebugLines::AddSphere(Sphere, FColor::White(), FVector::Zero(), FQuat::Identity(), 50.0f);
+    LDebugLinesLibrary::AddSphere(Sphere, FColor::White(), FVector::Zero(), FQuat::Identity(), 50.0f);
     TArray<FDebugShape> Capsule;
-    FDebugLines::AddCapsule(Capsule, FColor::White(), FVector::Zero(), FVector(0.0f, 0.0f, 100.0f), FQuat::Identity(), 50.0f);
+    LDebugLinesLibrary::AddCapsule(Capsule, FColor::White(), FVector::Zero(), FVector(0.0f, 0.0f, 100.0f), FQuat::Identity(), 50.0f);
     CHECK(Capsule.Num() == Sphere.Num() * 2 + 4);
     for (const FDebugShape& Line : Sphere)
     {
@@ -183,14 +183,14 @@ TEST_CASE("Line builders make a box of twelve different edges, a triangle of thr
 TEST_CASE("The session's debug drawing keeps shapes outside Shipping, and stays empty in Shipping")
 {
     MRegistries Registries;
-    Registries.AddRegistry<MDebugCategories>().Register(FDebugDrawTest::MakePaths());
-    Registries.GetRegistry<MDebugCategories>().Register(FDebugDrawTest::MakeMode("lit", "Lit"));
+    Registries.AddRegistry<MDebugCategoryRegistry>().Register(LDebugDrawTestLibrary::MakePaths());
+    Registries.GetRegistry<MDebugCategoryRegistry>().Register(LDebugDrawTestLibrary::MakeMode("lit", "Lit"));
     MComponentRegistry Types;
-    MDebugDraw::RegisterSubsystem(Types);
+    SDebugDrawSubsystem::RegisterSubsystem(Types);
     MSession Session;
-    Session.Seed(Registries.GetRegistry<MDebugCategories>());
+    Session.Seed(Registries.GetRegistry<MDebugCategoryRegistry>());
     Session.Start(Types);
-    MDebugDraw& Debug = Session.GetSubsystem<MDebugDraw>();
+    SDebugDrawSubsystem& Debug = Session.GetSubsystem<SDebugDrawSubsystem>();
     Debug.SetShown("ai.paths", true);
     Debug.Line("ai.paths", FVector::Zero(), FVector(1.0f, 0.0f, 0.0f));
 #if ENGINE_BUILD_SHIPPING

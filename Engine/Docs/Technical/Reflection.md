@@ -7,7 +7,7 @@ A property is a variable that the engine knows. You write `MPROPERTY` before a v
 Write `MPROPERTY` on the line before a variable of a component or a behavior:
 
 ```cpp
-class MDoor final : public MBehavior
+class BDoorBehavior final : public BBehavior
 {
 public: // Variables
     /** How fast the door opens, in centimeters per second */
@@ -55,8 +55,8 @@ Other conditions are `"!bHasShadow"` for false, and `"Shape == Box | Sphere"` fo
 ### Select an asset
 
 ```cpp
-#include "Assets/FAssetId.h"
-#include "Assets/FAssetsAssetTypes.h"
+#include "Assets/Types/FAssetId.h"
+#include "Assets/Types/FAssetsAssetTypes.h"
 
 MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture))
 FAssetId Icon;
@@ -64,13 +64,13 @@ FAssetId Icon;
 
 The editor offers only textures. Each module that owns a type of asset keeps its name as a constant, such as `FAssetsAssetTypes::Mesh`, `FWorldAssetTypes::Prefab` or `FGameUIAssetTypes::Widget`. A type that no linked module registers stops the program at the start. Refer to [Assets](Assets.md).
 
-`TAssetRef<MSound>` does the same for a sound, without `AssetType`.
+`TAssetRef<ASoundAsset>` does the same for a sound, without `AssetType`.
 
 ### Select another entity
 
 ```cpp
-#include "World/FEntityRef.h"
-#include "World/TBehaviorRef.h"
+#include "World/Types/FEntityRef.h"
+#include "World/Types/TBehaviorRef.h"
 
 MPROPERTY(EditAnywhere)
 FEntityRef Target;
@@ -141,7 +141,7 @@ The build finds each struct in your headers that derives from the kind, and regi
 A property holds one value of the kind, or a list of them:
 
 ```cpp
-#include "Reflection/TAnyOf.h"
+#include "Core/Reflection/Types/TAnyOf.h"
 
 MPROPERTY(EditAnywhere)
 TAnyOf<FItemEffect> OnUse;
@@ -176,19 +176,19 @@ Each value is a block of memory of its own. When code reads thousands of them ea
 ### Give a type a different name in the editor
 
 ```cpp
-struct MSTRUCT(DisplayName("Autopilot Route")) FAutopilotRouteComponent final
+struct MSTRUCT(DisplayName("Autopilot Route")) CAutopilotRouteComponent final
 ```
 
-Without `MSTRUCT`, the editor removes the prefix and the word `Component` from the name of the type: `FAutopilotRouteComponent` shows as **Autopilot Route**.
+Without `MSTRUCT`, the editor leaves out the letter and the ending that say the kind of the type: `CAutopilotRouteComponent` shows as **Autopilot Route**.
 
 ### Keep a value in range
 
 `ClampMin` and `ClampMax` work in the editor and for [settings](SettingsAndConsole.md#add-your-own-setting). A scene file or your code can still set a different value. To be sure, or to calculate one value from others, override `OnValidate` in a behavior:
 
 ```cpp
-void MDoor::OnValidate()
+void BDoorBehavior::OnValidate()
 {
-    Speed = FMath::Max(Speed, 0.0f);
+    Speed = LMathLibrary::Max(Speed, 0.0f);
 }
 ```
 
@@ -214,7 +214,7 @@ float OpenSpeed = 200.0f;
 
 Keep it until you save all scenes and prefabs again.
 
-For a type, look for its table. If you rename `MDoor` to `MGate`, replace `.Door]` with `.Gate]` in the object files. Close the editor first, and look at the changes in version control before you open it again.
+For a type, look for its table. If you rename `BDoorBehavior` to `BGateBehavior`, replace `.Door]` with `.Gate]` in the object files. Close the editor first, and look at the changes in version control before you open it again.
 
 If you forget, this is the result:
 
@@ -262,7 +262,7 @@ A property with `Localized` always holds the source text. A widget that shows th
 const FString Title = Localization.GetText(FText::FromSource(Item.Title, "Items.Names"));
 ```
 
-`Localization` is the `MLocalization` of the session. Refer to [Localization](Localization.md) for texts in code, and for how to translate them.
+`Localization` is the `SLocalizationSubsystem` of the session. Refer to [Localization](Localization.md) for texts in code, and for how to translate them.
 
 `MSTRUCT` takes only `DisplayName`, and `Category` and `Tooltip` for a type of a kind.
 
@@ -291,16 +291,16 @@ Other types, such as `int64`, `double` and `TMap`, do not compile as properties.
 
 ### Read properties from code
 
-You need this only for tools. `FReflection` gives the properties of a type:
+You need this only for tools. `LReflectionLibrary` gives the properties of a type:
 
 ```cpp
-for (const FPropertyInfo& Property : FReflection::GetStruct<FHealthComponent>().Properties)
+for (const FPropertyInfo& Property : LReflectionLibrary::GetStruct<CHealthComponent>().Properties)
 {
-    FLog::Info(LogGame, "{}", Property.Name);
+    LLogLibrary::Info(LogGame, "{}", Property.Name);
 }
 ```
 
-`FPropertyText` reads and writes the properties as TOML text.
+`LPropertyTextLibrary` reads and writes the properties as TOML text.
 
 ## How it works
 
@@ -318,17 +318,17 @@ Private and protected properties work too. Enums get a table of their values. A 
 - A type with properties needs a constructor without arguments.
 - A class template cannot have properties.
 - A type of a kind can be copied, and has no property with the name `Type`.
-- A type that has no table is a link error that names it: `undefined symbol: FReflection::DescribeMembers<FMyType>`. Give it `MSTRUCT()`.
+- A type that has no table is a link error that names it: `undefined symbol: LReflectionLibrary::DescribeMembers<FMyType>`. Give it `MSTRUCT()`.
 
 ## Source
 
 | Type | Responsibility |
 | --- | --- |
 | `PropertyMarkers.h` | The markers and their specifiers |
-| `FReflection` | Makes the list of properties of a type from its table |
+| `LReflectionLibrary` | Makes the list of properties of a type from its table |
 | `HeaderReader`, `ReflectionTables` | In the build tool: read the markers and write the tables |
 | `FPropertyInfo`, `FStructInfo`, `FEnumInfo` | Describe one property, one type or one enum |
-| `FPropertyText` | Reads and writes properties as text |
+| `LPropertyTextLibrary` | Reads and writes properties as text |
 | `TAnyOf`, `FAnyValue` | Hold a value of any type of a kind; the second is for code that does not know the kind |
 | `MKindRegistry`, `FKindInfo` | The types of each kind, with their names in files |
 | `TPropertyType` | Specialize it to make a property of your own value type |

@@ -86,7 +86,7 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 | Method | Benefit | Cost or limit | See it |
 | --- | --- | --- | --- |
 | Widget records on request | Widgets record their box, state and code line only while the UI inspector is open. Shipping leaves the inspector out | While the inspector is closed, each widget still makes one small check. In Shipping the check and the code lines compile to nothing | `ui.inspect` |
-| Settings structs | Code reads a setting as a plain struct member, with no lookup by name | Every file that includes `MSettings.h` also compiles the reflection templates | **Edit > Settings** |
+| Settings structs | Code reads a setting as a plain struct member, with no lookup by name | Every file that includes `MSettingRegistry.h` also compiles the reflection templates | **Edit > Settings** |
 
 ## Make your game faster
 

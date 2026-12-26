@@ -1,14 +1,14 @@
-#include "Assets/FAssetsAssetTypes.h"
-#include "Assets/MAssetTypes.h"
-#include "Modules/FTestRegistries.h"
-#include "Modules/MRegistries.h"
+#include "Assets/Registries/MAssetTypeRegistry.h"
+#include "Assets/Types/FAssetsAssetTypes.h"
+#include "Core/Modules/Objects/MRegistries.h"
+#include "Core/Modules/Types/FTestRegistries.h"
 
 #include <doctest/doctest.h>
 
 TEST_CASE("Assets registers its types, found by name in any letter case and by extension")
 {
     const TUniquePtr<MRegistries> Registries = FTestRegistries::MakeWithLinkedModules();
-    const MAssetTypes& AssetTypes = Registries->GetRegistry<MAssetTypes>();
+    const MAssetTypeRegistry& AssetTypes = Registries->GetRegistry<MAssetTypeRegistry>();
 
     CHECK(FName("Mesh") == FName::FromRuntime("mesh"));
     const FAssetTypeDesc* const Mesh = AssetTypes.FindDesc(FName::FromRuntime("mesh"));
@@ -38,7 +38,7 @@ TEST_CASE("A type's label and noun default to its name")
 
 TEST_CASE("AssetTypes list in their order, whatever order modules registered them in")
 {
-    MAssetTypes AssetTypes;
+    MAssetTypeRegistry AssetTypes;
     FAssetTypeDesc Late;
     Late.Name = "Late";
     Late.Extensions = {"late"};

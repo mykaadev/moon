@@ -52,8 +52,8 @@ public: // Variables
     /** The UI with the field */
     MUITest Test = MUITest([this]()
     {
-        SUI::SetNextWidth(200.0f);
-        Changes += SUI::TextArea("Area", Text, Next) ? 1 : 0;
+        LUILibrary::SetNextWidth(200.0f);
+        Changes += LUILibrary::TextArea("Area", Text, Next) ? 1 : 0;
         Height = ImGui::GetItemRectSize().y;
         Next.bFocus = false;
         Next.Insert = {};

@@ -95,7 +95,7 @@ class NinjaFile
         if (bShareHeader)
         {
             Unit Core = Tree.Engine.Units.First(Each => Each.Name == "Core");
-            Text.Append($"build {SharedHeader}: header {EscapePath($"{Core.Directory}/Public/CoreMinimal.h")}\n  flags = {Escape(GetFlags(Core))}\n  name = CoreMinimal.h\n\n");
+            Text.Append($"build {SharedHeader}: header {EscapePath($"{Core.Directory}/Public/Core/CoreMinimal.h")}\n  flags = {Escape(GetFlags(Core))}\n  name = CoreMinimal.h\n\n");
         }
     }
 

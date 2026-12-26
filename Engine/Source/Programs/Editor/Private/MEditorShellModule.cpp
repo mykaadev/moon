@@ -1,58 +1,58 @@
-#include "AssetTabs/MAssetTabsTool.h"
-#include "Assets/FAssetsAssetTypes.h"
-#include "Audio/FAudioAssetTypes.h"
-#include "AudioMixerPanel/UI/SAudioMixerPanel.h"
-#include "Autosave/MAutosaveTool.h"
-#include "Builds/MBuildsTool.h"
-#include "Builds/UI/SShareGamePanel.h"
-#include "CommandBar/MCommandBarTool.h"
-#include "Common/Library/FEditorFields.h"
-#include "ContentBrowserPanel/UI/SContentBrowserPanel.h"
-#include "Cooking/MCookingTool.h"
-#include "DataEditor/MDataAssetEditor.h"
-#include "DebugDrawPanel/UI/SDebugDrawPanel.h"
-#include "DetailsPanel/UI/SDetailsPanel.h"
-#include "EditorRegistries/MAssetEditors.h"
-#include "EditorRegistries/MAssetValues.h"
-#include "EditorRegistries/MEditorTools.h"
-#include "EditorRegistries/MGraphViews.h"
-#include "EditorSettings/Data/FContentBrowserSettings.h"
-#include "EditorSettings/Data/FEditorSettings.h"
-#include "FlipbookEditor/MFlipbookAssetEditor.h"
-#include "GameUI/FGameUIAssetTypes.h"
-#include "GraphViews/MGraphViewsTool.h"
-#include "HistoryPanel/UI/SHistoryPanel.h"
-#include "ImportDialog/MImportDialogTool.h"
-#include "Input/FInputAssetTypes.h"
-#include "InputEditor/MInputAssetEditor.h"
-#include "LightsPanel/UI/SLightsPanel.h"
-#include "MEditor.h"
-#include "MainWindow/MMainWindowTool.h"
-#include "MainWindow/UI/SEditorStatusBar.h"
-#include "Modules/MModule.h"
-#include "Modules/MRegistries.h"
-#include "OutlinerPanel/UI/SOutlinerPanel.h"
-#include "PhysicsPanel/UI/SPhysicsPanel.h"
-#include "PlayChanges/MPlayChangesTool.h"
-#include "PrefabInstancesPanel/UI/SPrefabInstancesPanel.h"
-#include "ProblemsPanel/MProblemsTool.h"
-#include "ProjectSettingsPanel/UI/SProjectSettingsPanel.h"
-#include "ReferencesPanel/Library/FReferences.h"
-#include "ReferencesPanel/UI/SReferencesPanel.h"
-#include "SceneDialogs/MSceneDialogsTool.h"
-#include "Scripts/MScriptsTool.h"
-#include "Settings/MSettings.h"
-#include "SharedPropertiesPanel/Library/FAssetValueTypes.h"
-#include "SharedPropertiesPanel/UI/SSharedPropertiesPanel.h"
-#include "SoundEditor/MSoundAssetEditor.h"
-#include "SpriteEditor/MSpriteAssetEditor.h"
-#include "StyleEditor/MStyleAssetEditor.h"
-#include "Tasks/MTasksTool.h"
-#include "TestsPanel/UI/STestsPanel.h"
-#include "Thumbnails/MAssetThumbnailsTool.h"
-#include "ViewportPanel/UI/SViewportPanel.h"
-#include "WidgetEditor/MWidgetAssetEditor.h"
-#include "World/FWorldAssetTypes.h"
+#include "Assets/Types/FAssetsAssetTypes.h"
+#include "Audio/Types/FAudioAssetTypes.h"
+#include "Core/Modules/Objects/MModule.h"
+#include "Core/Modules/Objects/MRegistries.h"
+#include "Core/Settings/Registries/MSettingRegistry.h"
+#include "Editor/AssetTabs/Tools/MAssetTabsTool.h"
+#include "Editor/AudioMixerPanel/Tools/MAudioMixerTool.h"
+#include "Editor/Autosave/Tools/MAutosaveTool.h"
+#include "Editor/Builds/Tools/MBuildsTool.h"
+#include "Editor/Builds/Tools/MShareGameTool.h"
+#include "Editor/CommandBar/Tools/MCommandBarTool.h"
+#include "Editor/Common/Libraries/LEditorFieldsLibrary.h"
+#include "Editor/ContentBrowserPanel/Tools/MContentBrowserTool.h"
+#include "Editor/Cooking/Tools/MCookingTool.h"
+#include "Editor/DataEditor/Objects/MDataAssetEditor.h"
+#include "Editor/DebugDrawPanel/Tools/MDebugDrawTool.h"
+#include "Editor/DetailsPanel/Tools/MDetailsTool.h"
+#include "Editor/FlipbookEditor/Objects/MFlipbookAssetEditor.h"
+#include "Editor/GraphViews/Tools/MGraphViewsTool.h"
+#include "Editor/HistoryPanel/Tools/MHistoryTool.h"
+#include "Editor/ImportDialog/Tools/MImportDialogTool.h"
+#include "Editor/InputEditor/Objects/MInputAssetEditor.h"
+#include "Editor/LightsPanel/Tools/MLightsTool.h"
+#include "Editor/MainWindow/Tools/MEditorStatusBarTool.h"
+#include "Editor/MainWindow/Tools/MMainWindowTool.h"
+#include "Editor/Objects/MEditor.h"
+#include "Editor/OutlinerPanel/Tools/MOutlinerTool.h"
+#include "Editor/PhysicsPanel/Tools/MPhysicsTool.h"
+#include "Editor/PlayChanges/Tools/MPlayChangesTool.h"
+#include "Editor/PrefabInstancesPanel/Tools/MPrefabInstancesTool.h"
+#include "Editor/ProblemsPanel/Tools/MProblemsTool.h"
+#include "Editor/ProjectSettingsPanel/Tools/MProjectSettingsTool.h"
+#include "Editor/ReferencesPanel/Libraries/LReferencesLibrary.h"
+#include "Editor/ReferencesPanel/Tools/MReferencesTool.h"
+#include "Editor/SceneDialogs/Tools/MSceneDialogsTool.h"
+#include "Editor/Scripts/Tools/MScriptsTool.h"
+#include "Editor/SharedPropertiesPanel/Libraries/LAssetValueTypesLibrary.h"
+#include "Editor/SharedPropertiesPanel/Tools/MSharedPropertiesTool.h"
+#include "Editor/SoundEditor/Objects/MSoundAssetEditor.h"
+#include "Editor/SpriteEditor/Objects/MSpriteAssetEditor.h"
+#include "Editor/StyleEditor/Objects/MStyleAssetEditor.h"
+#include "Editor/Tasks/Tools/MTasksTool.h"
+#include "Editor/TestsPanel/Tools/MTestsTool.h"
+#include "Editor/Thumbnails/Tools/MAssetThumbnailsTool.h"
+#include "Editor/ViewportPanel/Tools/MViewportTool.h"
+#include "Editor/WidgetEditor/Objects/MWidgetAssetEditor.h"
+#include "EditorFramework/EditorRegistries/Registries/MAssetEditorRegistry.h"
+#include "EditorFramework/EditorRegistries/Registries/MAssetValuesRegistry.h"
+#include "EditorFramework/EditorRegistries/Registries/MEditorToolRegistry.h"
+#include "EditorFramework/EditorRegistries/Registries/MGraphViewRegistry.h"
+#include "EditorFramework/EditorSettings/Types/FContentBrowserSettings.h"
+#include "EditorFramework/EditorSettings/Types/FEditorSettings.h"
+#include "GameUI/Types/FGameUIAssetTypes.h"
+#include "Input/Types/FInputAssetTypes.h"
+#include "World/Types/FWorldAssetTypes.h"
 
 // The editor shell's one module class, where its own tools register their descs
 class MEditorShellModule final : public MModule
@@ -60,14 +60,14 @@ class MEditorShellModule final : public MModule
 public: // Functions
     void Register(MRegistries& Registries) override
     {
-        MSettings& Settings = Registries.GetRegistry<MSettings>();
+        MSettingRegistry& Settings = Registries.GetRegistry<MSettingRegistry>();
         Settings.Register<FEditorSettings>();
         Settings.Register<FContentBrowserSettings>();
 
         // The editor makes, updates and draws tools in this order and destroys them in reverse
-        MEditorTools& Tools = Registries.GetRegistry<MEditorTools>();
+        MEditorToolRegistry& Tools = Registries.GetRegistry<MEditorToolRegistry>();
         RegisterTool<MMainWindowTool>(Tools);
-        RegisterTool<SEditorStatusBar>(Tools);
+        RegisterTool<MEditorStatusBarTool>(Tools);
         RegisterTool<MCommandBarTool>(Tools);
         RegisterTool<MImportDialogTool>(Tools);
         RegisterTool<MSceneDialogsTool>(Tools);
@@ -76,39 +76,39 @@ public: // Functions
         RegisterTool<MTasksTool>(Tools);
         RegisterTool<MCookingTool>(Tools);
         RegisterTool<MBuildsTool>(Tools);
-        RegisterTool<SShareGamePanel>(Tools);
-        RegisterTool<SViewportPanel>(Tools);
-        RegisterTool<SOutlinerPanel>(Tools);
-        RegisterTool<SDetailsPanel>(Tools);
-        RegisterTool<SContentBrowserPanel>(Tools);
+        RegisterTool<MShareGameTool>(Tools);
+        RegisterTool<MViewportTool>(Tools);
+        RegisterTool<MOutlinerTool>(Tools);
+        RegisterTool<MDetailsTool>(Tools);
+        RegisterTool<MContentBrowserTool>(Tools);
         RegisterTool<MAssetTabsTool>(Tools);
-        RegisterTool<SHistoryPanel>(Tools);
+        RegisterTool<MHistoryTool>(Tools);
         RegisterTool<MPlayChangesTool>(Tools);
         RegisterTool<MProblemsTool>(Tools);
-        RegisterTool<SPrefabInstancesPanel>(Tools);
-        RegisterTool<SReferencesPanel>(Tools);
+        RegisterTool<MPrefabInstancesTool>(Tools);
+        RegisterTool<MReferencesTool>(Tools);
         RegisterTool<MGraphViewsTool>(Tools);
-        RegisterTool<SSharedPropertiesPanel>(Tools);
-        RegisterTool<SAudioMixerPanel>(Tools);
-        RegisterTool<SLightsPanel>(Tools);
-        RegisterTool<SPhysicsPanel>(Tools);
-        RegisterTool<SDebugDrawPanel>(Tools);
-        RegisterTool<STestsPanel>(Tools);
-        RegisterTool<SProjectSettingsPanel>(Tools);
+        RegisterTool<MSharedPropertiesTool>(Tools);
+        RegisterTool<MAudioMixerTool>(Tools);
+        RegisterTool<MLightsTool>(Tools);
+        RegisterTool<MPhysicsTool>(Tools);
+        RegisterTool<MDebugDrawTool>(Tools);
+        RegisterTool<MTestsTool>(Tools);
+        RegisterTool<MProjectSettingsTool>(Tools);
 
         // Command files run last each frame, once the tasks advanced
         RegisterTool<MScriptsTool>(Tools);
 
         FGraphViewDesc References;
-        References.Kind = FReferences::GraphKind;
+        References.Kind = LReferencesLibrary::GraphKind;
         References.Label = "References";
         References.Description = "What uses an asset, and what the asset uses. It is about an asset: its name, its path or its id";
-        References.Make = &FReferences::MakeGraph;
-        Registries.GetRegistry<MGraphViews>().Register(MoveTemp(References));
+        References.Make = &LReferencesLibrary::MakeGraph;
+        Registries.GetRegistry<MGraphViewRegistry>().Register(MoveTemp(References));
 
-        FEditorFields::RegisterOptions(Registries);
-        FAssetValueTypes::Register(Registries.GetRegistry<MAssetValues>());
-        MAssetEditors& AssetEditors = Registries.GetRegistry<MAssetEditors>();
+        LEditorFieldsLibrary::RegisterOptions(Registries);
+        LAssetValueTypesLibrary::Register(Registries.GetRegistry<MAssetValuesRegistry>());
+        MAssetEditorRegistry& AssetEditors = Registries.GetRegistry<MAssetEditorRegistry>();
         RegisterAssetEditor<MInputAssetEditor>(AssetEditors, FInputAssetTypes::InputActions);
         RegisterAssetEditor<MDataAssetEditor>(AssetEditors, FAssetsAssetTypes::Data);
         RegisterAssetEditor<MWidgetAssetEditor>(AssetEditors, FGameUIAssetTypes::Widget);
@@ -121,11 +121,11 @@ public: // Functions
 private: // Functions
     /** Registers ToolType under its ToolId, made for the editor that starts */
     template <typename ToolType>
-    static void RegisterTool(MEditorTools& Tools)
+    static void RegisterTool(MEditorToolRegistry& Tools)
     {
         FEditorToolDesc Desc;
         Desc.Id = ToolType::ToolId;
-        Desc.Create = [](MEditorContext& Editor) -> TUniquePtr<MEditorTool>
+        Desc.Create = [](IEditorContext& Editor) -> TUniquePtr<MEditorTool>
         {
             return MakeUnique<ToolType>(static_cast<MEditor&>(Editor));
         };
@@ -134,11 +134,11 @@ private: // Functions
 
     /** Registers EditorType as what a tab shows for the assets of Type */
     template <typename EditorType>
-    static void RegisterAssetEditor(MAssetEditors& AssetEditors, FName Type)
+    static void RegisterAssetEditor(MAssetEditorRegistry& AssetEditors, FName Type)
     {
         FAssetEditorDesc Desc;
         Desc.Type = Type;
-        Desc.Create = [](MEditorContext& Editor, FAssetId Asset) -> TUniquePtr<MAssetEditor>
+        Desc.Create = [](IEditorContext& Editor, FAssetId Asset) -> TUniquePtr<MAssetEditor>
         {
             return MakeUnique<EditorType>(static_cast<MEditor&>(Editor), Asset);
         };

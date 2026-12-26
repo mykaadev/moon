@@ -53,7 +53,7 @@ Select what you want to move, in the row under **Change**: **Object** for a whol
 A shape is a type that comes from `FBlockoutForm`. Put it in a header:
 
 ```cpp
-#include "Blockout/BlockoutForms.h"
+#include "Blockout/Types/BlockoutForms.h"
 
 // A block with one corner cut off
 struct MSTRUCT(DisplayName("Wedge"), Tooltip("A block with one corner cut off")) FWedge final : public FBlockoutForm
@@ -67,14 +67,14 @@ struct MSTRUCT(DisplayName("Wedge"), Tooltip("A block with one corner cut off"))
 Then register it in `Register` of your [module](Modules.md):
 
 ```cpp
-#include "Modules/MKindRegistry.h"
+#include "Core/Modules/Registries/MKindRegistry.h"
 
 Registries.GetRegistry<MKindRegistry>().Register<FBlockoutForm, FWedge>("Wedge");
 ```
 
 The shape is now in the panel, with its properties below the buttons.
 
-`GetIcon` gives the picture on its button, here `Resources/Icons/Wedge.png` in the module `Garden`. See [icons](ToolUI.md#icons). `FBlockoutSolids` has functions to make and to change a solid, also in a game while it runs.
+`GetIcon` gives the picture on its button, here `Resources/Icons/Wedge.png` in the module `Garden`. See [icons](ToolUI.md#icons). `LBlockoutSolidsLibrary` has functions to make and to change a solid, also in a game while it runs.
 
 ## Reference
 
@@ -106,4 +106,4 @@ The shape is now in the panel, with its properties below the buttons.
 
 ## Source
 
-The meshes are in the module `Blockout`, in `Engine/Source/Engine/Blockout`. The mode is in `Engine/Source/Editor/BlockoutEditor`.
+The meshes are in the module `Blockout`, in `Engine/Source/Features/Blockout`. The mode is in `Engine/Source/Editor/BlockoutEditor`.

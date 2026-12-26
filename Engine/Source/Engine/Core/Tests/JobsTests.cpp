@@ -1,5 +1,5 @@
-#include "Jobs/MJobSystem.h"
-#include "Misc/Library/FSystem.h"
+#include "Core/Jobs/Objects/MJobSystem.h"
+#include "Core/Misc/Libraries/LSystemLibrary.h"
 
 #include <doctest/doctest.h>
 
@@ -58,7 +58,7 @@ TEST_CASE("Small jobs wake as many workers as they have batches")
         Arrived.FetchAdd(1);
         while (Arrived.Load() < Workers)
         {
-            FSystem::YieldThread();
+            LSystemLibrary::YieldThread();
         }
     };
     for (int32 Round = 0; Round < 2000; ++Round)
@@ -68,7 +68,7 @@ TEST_CASE("Small jobs wake as many workers as they have batches")
         const FJobHandle One = Jobs.Start(1, 1, [&Arrived, &Meet](int32, int32, int32) { Meet(Arrived); });
         while (!MJobSystem::IsDone(Two) || !MJobSystem::IsDone(One))
         {
-            FSystem::YieldThread();
+            LSystemLibrary::YieldThread();
         }
         REQUIRE(Arrived.Load() == Workers);
     }
@@ -82,11 +82,11 @@ TEST_CASE("Waiting on its own job runs no other job on the waiting thread")
     const FJobHandle Own = Jobs.Start(1, 1, [&Started](int32, int32, int32)
     {
         Started.Store(1);
-        FSystem::Sleep(0.05);
+        LSystemLibrary::Sleep(0.05);
     });
     while (Started.Load() == 0)
     {
-        FSystem::YieldThread();
+        LSystemLibrary::YieldThread();
     }
     TAtomic<int32> ForeignThread;
     ForeignThread.Store(-1);
@@ -102,7 +102,7 @@ TEST_CASE("Waiting on its own job runs no other job on the waiting thread")
     // The worker runs the foreign job once it is free
     while (!MJobSystem::IsDone(Foreign))
     {
-        FSystem::YieldThread();
+        LSystemLibrary::YieldThread();
     }
     CHECK(ForeignThread.Load() == 1);
 }
@@ -118,12 +118,12 @@ TEST_CASE("Waiting on its own job runs its queued batches on the waiting thread 
         Started.Store(1);
         while (Release.Load() == 0)
         {
-            FSystem::YieldThread();
+            LSystemLibrary::YieldThread();
         }
     });
     while (Started.Load() == 0)
     {
-        FSystem::YieldThread();
+        LSystemLibrary::YieldThread();
     }
     TAtomic<int32> OwnThread;
     OwnThread.Store(-1);

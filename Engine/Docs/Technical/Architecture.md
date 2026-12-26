@@ -71,7 +71,7 @@ A Shipping build makes only the game.
 IMPLEMENT_GAME(MMyGame)
 ```
 
-`MGame` is in `Application/MGame.h`. Code that uses `Application` includes `Application/MApplication.h`, and code that uses `GetWorld()` includes `World/MWorld.h`. The [components of every game](World.md#components-of-every-game), such as `FTransformComponent`, are in `Components/Data/Components.h`.
+`MGame` is in `Application/Objects/MGame.h`. Code that uses `Application` includes `Application/Objects/MApplication.h`, and code that uses `GetWorld()` includes `World/Objects/MWorld.h`. The [components of every game](World.md#components-of-every-game), such as `CTransformComponent`, have a header each in `World/Components`.
 
 A project without this line uses the ready-made class of the engine. Most of a game is in behaviors and subsystems, so this class usually stays small.
 
@@ -137,7 +137,7 @@ In each group, subsystems run before behaviors.
 | Worker threads | Load assets, build terrain, run physics, and your own [jobs](Jobs.md) |
 | GPU | Draws the previous frame while the main thread prepares the next one |
 
-Use the world, its entities and the renderer only on the main thread. `FLog` works on all threads.
+Use the world, its entities and the renderer only on the main thread. `LLogLibrary` works on all threads.
 
 ## Find a part
 
@@ -160,7 +160,8 @@ Use the world, its entities and the renderer only on the main thread. `FLog` wor
 
 | Folder | Contents |
 | --- | --- |
-| `Engine/Source/Engine` | The modules of the engine |
+| `Engine/Source/Engine` | What every program needs: the core, the window, assets, the world, input, sound and drawing |
+| `Engine/Source/Features` | What a game chooses, such as physics, animation, terrain and flows |
 | `Engine/Source/Editor` | The modules that only the editor and the CLI use |
 | `Engine/Source/Programs` | The game, the editor, the CLI, Insights and the Launcher |
 | `Engine/ThirdParty` | Code from other authors |

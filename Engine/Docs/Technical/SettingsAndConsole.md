@@ -109,9 +109,9 @@ void MMyGame::SetWindowSize(MApplication& Application, int32 Width, int32 Height
 To show the current values, read the settings structs:
 
 ```cpp
-#include "Platform/Data/FWindowSettings.h"
+#include "Platform/Types/FWindowSettings.h"
 
-const FWindowSettings& Window = Application.GetSubsystem<MSettings>().GetSettings<FWindowSettings>();
+const FWindowSettings& Window = Application.GetSubsystem<MSettingRegistry>().GetSettings<FWindowSettings>();
 const bool bFullScreen = Window.Mode == EWindowMode::BorderlessFullScreen;
 ```
 
@@ -131,7 +131,7 @@ Put the settings of a module in one struct, and mark each one with `Setting`. Gi
 
 ```cpp
 // In a header, such as FSpawnSettings.h
-#include "CoreMinimal.h"
+#include "Core/CoreMinimal.h"
 
 struct FSpawnSettings final
 {
@@ -143,28 +143,28 @@ struct FSpawnSettings final
 };
 
 // In the .cpp file of the module
-#include "Modules/MRegistries.h"
-#include "Settings/MSettings.h"
+#include "Core/Modules/Objects/MRegistries.h"
+#include "Core/Settings/Registries/MSettingRegistry.h"
 
 void Register(MRegistries& Registries) override
 {
-    Registries.GetRegistry<MSettings>().Register<FSpawnSettings>();
+    Registries.GetRegistry<MSettingRegistry>().Register<FSpawnSettings>();
 }
 ```
 
 The settings keep the values of the struct up to date. A session subsystem reads them in its `Initialize`, and again in `OnSettingsChanged`, which runs after each change:
 
 ```cpp
-#include "World/MSession.h"
+#include "World/Objects/MSession.h"
 
-void MSpawner::Initialize(MSession& Session)
+void BSpawnerBehavior::Initialize(MSession& Session)
 {
-    Settings = &Session.GetSubsystem<MSettings>().GetSettings<FSpawnSettings>();
+    Settings = &Session.GetSubsystem<MSettingRegistry>().GetSettings<FSpawnSettings>();
 }
 
-void MSpawner::OnSettingsChanged(const FStructInfo& Struct)
+void BSpawnerBehavior::OnSettingsChanged(const FStructInfo& Struct)
 {
-    if (&Struct == &FReflection::GetStruct<FSpawnSettings>())
+    if (&Struct == &LReflectionLibrary::GetStruct<FSpawnSettings>())
     {
         // Settings has the new values here
     }
@@ -200,7 +200,7 @@ A single setting with `bPreference` set to true is a person's own choice, such a
 Register a command when the game starts, and remove it when the game stops. The editor starts and stops your game each time that you play, and two commands cannot have the same name.
 
 ```cpp
-#include "Console/MConsole.h"
+#include "Application/Console/Objects/MConsole.h"
 
 void MMyGame::OnStart(MApplication& Application)
 {
@@ -236,7 +236,7 @@ A name can have more than one word. `Arguments` contains the words after the nam
 Use an argument for something that only the start of the game reads, such as a seed. An argument has the form `-Name` or `-Name=Value`:
 
 ```cpp
-const MCommandLine& CommandLine = Application.GetCommandLine();
+const FCommandLine& CommandLine = Application.GetCommandLine();
 const bool bAutopilot = CommandLine.HasFlag("Autopilot");
 const TOptional<int64> Seed = CommandLine.GetInt("Seed");
 const TOptional<FString> Open = CommandLine.GetValue("Open");
@@ -257,7 +257,7 @@ Settings are for single values. For the values that make your game, such as its 
 const TResult<FMyGameSettings> Settings = Application.ReadGameSettings<FMyGameSettings>();
 if (Settings.IsError())
 {
-    FLog::Error(LogGame, "{}", Settings.GetError().Message);
+    LLogLibrary::Error(LogGame, "{}", Settings.GetError().Message);
     return;
 }
 ```
@@ -344,10 +344,10 @@ Capital letters in an argument name are not important, and `--Name` is the same 
 
 | Type | Responsibility |
 | --- | --- |
-| `MSettings`, `TSetting` | Hold the layers and give the values |
+| `MSettingRegistry`, `TSetting` | Hold the layers and give the values |
 | `MConsole` | Runs commands and changes settings |
-| `MCommandLine` | Reads the arguments of the program |
-| `FApplicationSettings` | Registers the engine settings and loads the files |
-| `FApplicationCommandLine` | Applies the arguments of the engine |
+| `FCommandLine` | Reads the arguments of the program |
+| `LApplicationSettingsLibrary` | Registers the engine settings and loads the files |
+| `LApplicationCommandLineLibrary` | Applies the arguments of the engine |
 
-`MSettings` and `MCommandLine` are in `Engine/Source/Engine/Core`. The others are in `Engine/Source/Engine/Application`.
+`MSettingRegistry` and `FCommandLine` are in `Engine/Source/Engine/Core`. The others are in `Engine/Source/Engine/Application`.

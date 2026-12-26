@@ -22,16 +22,16 @@ This behavior lifts its entity, as a balloon.
 
 ### 1. Write the class
 
-Make `MBalloon.h`:
+Make `BBalloonBehavior.h`:
 
 ```cpp
 #pragma once
 
-#include "CoreMinimal.h"
-#include "World/MBehavior.h"
+#include "Core/CoreMinimal.h"
+#include "World/Behaviors/BBehavior.h"
 
 // Lifts its entity
-class MBalloon final : public MBehavior
+class BBalloonBehavior final : public BBehavior
 {
 public: // Functions
     void OnFixedUpdate(float FixedDeltaTime) override;
@@ -43,21 +43,21 @@ private: // Variables
 };
 ```
 
-Make `MBalloon.cpp`:
+Make `BBalloonBehavior.cpp`:
 
 ```cpp
-#include "MBalloon.h"
+#include "BBalloonBehavior.h"
 
-#include "Components/Data/Components.h"
-#include "World/MWorld.h"
+#include "World/Components/CTransformComponent.h"
+#include "World/Objects/MWorld.h"
 
-void MBalloon::OnFixedUpdate(float FixedDeltaTime)
+void BBalloonBehavior::OnFixedUpdate(float FixedDeltaTime)
 {
-    GetEntity().EditComponent<FTransformComponent>().Local.Location.Z += Speed * FixedDeltaTime;
+    GetEntity().EditComponent<CTransformComponent>().Local.Location.Z += Speed * FixedDeltaTime;
 }
 ```
 
-Code that uses `GetWorld()`, or the components of an entity, includes `World/MWorld.h`. Code that uses `Application` includes `Application/MApplication.h`. The [components of every game](#components-of-every-game), such as `FTransformComponent`, are in `Components/Data/Components.h`. The other examples do not repeat these three.
+Code that uses `GetWorld()`, or the components of an entity, includes `World/Objects/MWorld.h`. Code that uses `Application` includes `Application/Objects/MApplication.h`. The [components of every game](#components-of-every-game), such as `CTransformComponent`, have a header each in `World/Components`, such as `World/Components/CTransformComponent.h`. Most examples do not repeat these.
 
 `MPROPERTY` shows `Speed` in the editor and saves it with the scene. [Properties](Reflection.md) tells you more.
 
@@ -81,7 +81,7 @@ The entity rises. Change **Speed** in the **Details** panel to make it rise fast
 Use a component for data that more than one behavior reads, or that marks what an entity is. It is a plain struct, with a minimum of one `MPROPERTY`.
 
 ```cpp
-struct FHealthComponent final
+struct CHealthComponent final
 {
     MPROPERTY(EditAnywhere, ClampMin(0.0f))
     float Health = 100.0f;
@@ -93,9 +93,9 @@ The build registers it by itself, because its name ends in `Component`. Keep dat
 ### Read and change components
 
 ```cpp
-const FHealthComponent& Health = Entity.GetComponent<FHealthComponent>();      // to read
-Entity.EditComponent<FHealthComponent>().Health -= 10.0f;                      // to change
-if (const FHealthComponent* Found = Entity.FindComponent<FHealthComponent>())  // null when it is missing
+const CHealthComponent& Health = Entity.GetComponent<CHealthComponent>();      // to read
+Entity.EditComponent<CHealthComponent>().Health -= 10.0f;                      // to change
+if (const CHealthComponent* Found = Entity.FindComponent<CHealthComponent>())  // null when it is missing
 {
 }
 ```
@@ -109,9 +109,9 @@ Always use `EditComponent` to change a component, because it tells the engine th
 Most of the time, you spawn a [prefab](ScenesAndPrefabs.md). You can also make an entity from code:
 
 ```cpp
-MEntity Rock = GetWorld().CreateEntity("Rock");
-Rock.AddComponent<FTransformComponent>().Local.Location = FVector(0.0f, 200.0f, 0.0f);
-Rock.AddBehavior<MBalloon>();
+FEntity Rock = GetWorld().CreateEntity("Rock");
+Rock.AddComponent<CTransformComponent>().Local.Location = FVector(0.0f, 200.0f, 0.0f);
+Rock.AddBehavior<BBalloonBehavior>();
 ```
 
 ### Destroy an entity
@@ -120,13 +120,13 @@ Rock.AddBehavior<MBalloon>();
 Rock.Destroy();
 ```
 
-The entity and all its children go at the end of the current step. After that, `Rock.IsValid()` is false. An `MEntity` is only a handle, so you can keep one safely: test it with `IsValid` before you use it.
+The entity and all its children go at the end of the current step. After that, `Rock.IsValid()` is false. An `FEntity` is only a handle, so you can keep one safely: test it with `IsValid` before you use it.
 
 ### Find another entity
 
 | To find | Use |
 | --- | --- |
-| A behavior on the same entity | `FindBehavior<MShipController>()` |
+| A behavior on the same entity | `FindBehavior<BShipControllerBehavior>()` |
 | An entity that you select in the editor | An `FEntityRef` property, then `Target.Resolve(GetWorld())` |
 | A behavior on an entity that you select in the editor | A `TBehaviorRef<MLauncher>` property, then `Launcher.Resolve(GetWorld())` |
 | An entity by its name | `GetWorld().FindEntity("Player Start")` |
@@ -137,8 +137,8 @@ The entity and all its children go at the end of the current step. After that, `
 Each of these functions gives an invalid handle or null when it finds nothing.
 
 ```cpp
-GetWorld().Each<FTransformComponent, FHealthComponent>(
-    [](MEntity Entity, const FTransformComponent& Transform, const FHealthComponent& Health)
+GetWorld().Each<CTransformComponent, CHealthComponent>(
+    [](FEntity Entity, const CTransformComponent& Transform, const CHealthComponent& Health)
     {
         if (Health.Health <= 0.0f)
         {
@@ -152,7 +152,7 @@ GetWorld().Each<FTransformComponent, FHealthComponent>(
 Select an entity in the editor with a property:
 
 ```cpp
-#include "World/FEntityRef.h"
+#include "World/Types/FEntityRef.h"
 
 MPROPERTY(EditAnywhere)
 FEntityRef Target;
@@ -160,7 +160,7 @@ FEntityRef Target;
 
 ### Move an entity
 
-Change `Local` in its `FTransformComponent`. Do this in `OnFixedUpdate`, and the engine draws smooth motion between the steps.
+Change `Local` in its `CTransformComponent`. Do this in `OnFixedUpdate`, and the engine draws smooth motion between the steps.
 
 | To | Do this |
 | --- | --- |
@@ -178,16 +178,16 @@ If the entity has a body, let the physics move it. Refer to [2D Physics](Physics
 Turret.SetParent(Ship);
 ```
 
-The turret now moves with the ship, and `Local` is relative to the ship. `SetParent` does not change `Local`, so the turret can jump to a new place. When the ship goes, the turret goes also. To detach it, call `Turret.SetParent(MEntity())`.
+The turret now moves with the ship, and `Local` is relative to the ship. `SetParent` does not change `Local`, so the turret can jump to a new place. When the ship goes, the turret goes also. To detach it, call `Turret.SetParent(FEntity())`.
 
 ### Share data between many entities
 
 Use a subsystem for data that belongs to no single entity, such as the score.
 
 ```cpp
-#include "World/MSubsystem.h"
+#include "World/Subsystems/SSubsystem.h"
 
-class MScore final : public MSubsystem
+class SScoreSubsystem final : public SSubsystem
 {
 public: // Functions
     void Add(int32 Points) { Total += Points; }
@@ -201,50 +201,50 @@ Add it when the game starts, in `OnStart` of your `MGame` class. Then each behav
 
 ```cpp
 // In the game
-Application.GetWorld().AddSubsystem<MScore>(ETickGroup::PostPhysics);
+Application.GetWorld().AddSubsystem<SScoreSubsystem>(ETickGroup::PostPhysics);
 
 // In a behavior
-MScore* Score = GetWorld().FindSubsystem<MScore>();
+SScoreSubsystem* Score = GetWorld().FindSubsystem<SScoreSubsystem>();
 ```
 
 The table shows the places to add a subsystem:
 
 | Add it with | It lives |
 | --- | --- |
-| `World.AddSubsystem<MScore>(Group)` | As long as this world |
-| `Application.GetSession().AddSubsystem<MScore>(Group)` | As long as the program, through each world |
-| `Types.RegisterSubsystem<MScore>(Type)` in `Register` of your module | As long as its world. Each new world makes its own |
+| `World.AddSubsystem<SScoreSubsystem>(Group)` | As long as this world |
+| `Application.GetSession().AddSubsystem<SScoreSubsystem>(Group)` | As long as the program, through each world |
+| `Types.RegisterSubsystem<SScoreSubsystem>(Type)` in `Register` of your module | As long as its world. Each new world makes its own |
 | The same, with `Type.Scope` set to `ESubsystemScope::Session` | As long as the program. The session makes it when the program starts |
 
 `Type` is an `FSubsystemType`. It says when the subsystem runs:
 
 ```cpp
-#include "Components/MComponentRegistry.h"
+#include "World/Registries/MComponentRegistry.h"
 
 void Register(MRegistries& Registries) override
 {
     FSubsystemType Type;
     Type.Group = ETickGroup::PostPhysics;
-    Registries.GetRegistry<MComponentRegistry>().RegisterSubsystem<MScore>(Type);
+    Registries.GetRegistry<MComponentRegistry>().RegisterSubsystem<SScoreSubsystem>(Type);
 }
 ```
 
 A session subsystem registered with a `Phase`, such as `EFramePhase::AfterWorld`, runs its `OnFrame` once in each frame, with real time, also when no world runs. `Initialize` runs when the session starts and `Deinitialize` when it stops. A world's own subsystem gets `Initialize` when the world makes it, and `Deinitialize` when the world ends. A world made without a session gives it an empty one.
 
-In `Initialize`, a subsystem finds the program's services, such as `Session.GetSubsystem<MAudio>()`. A world's own subsystem uses `Session.FindSubsystem` and works without what is missing, as a tool's or a test's session may hold nothing. Its constructor takes no services. A game finds them with `Application.GetSubsystem<MAudio>()`. `OnPaused` runs when the game world pauses and continues. The editor holds the game world while you edit, so a session service that tools use too, such as sound, ignores it.
+In `Initialize`, a subsystem finds the program's services, such as `Session.GetSubsystem<SAudioSubsystem>()`. A world's own subsystem uses `Session.FindSubsystem` and works without what is missing, as a tool's or a test's session may hold nothing. Its constructor takes no services. A game finds them with `Application.GetSubsystem<SAudioSubsystem>()`. `OnPaused` runs when the game world pauses and continues. The editor holds the game world while you edit, so a session service that tools use too, such as sound, ignores it.
 
-A tool that needs only a few session subsystems seeds its objects, adds them with `Session.AddSubsystem<MPrefabLibrary>(EFramePhase::BeforeRender)`, and calls `Session.Start()` with no types. Only the added subsystems start.
+A tool that needs only a few session subsystems seeds its objects, adds them with `Session.AddSubsystem<SPrefabLibrarySubsystem>(EFramePhase::BeforeRender)`, and calls `Session.Start()` with no types. Only the added subsystems start.
 
 ### React to an event
 
 Some systems call you when something happens. Connect the event to a function of your behavior:
 
 ```cpp
-#include "Physics3D/Components/Physics3DComponents.h"
+#include "Physics3D/Types/FBody3DEvents.h"
 
-void MDeliveryBay::OnSetup()
+void BDeliveryBayBehavior::OnSetup()
 {
-    GetEntity().FindOrAddComponent<FBody3DEvents>().OnTouchBegin.Add(this, &MDeliveryBay::OnTouchBegin);
+    GetEntity().FindOrAddComponent<FBody3DEvents>().OnTouchBegin.Add(this, &BDeliveryBayBehavior::OnTouchBegin);
 }
 ```
 
@@ -256,17 +256,17 @@ The connection ends with the behavior. To offer an event of your own, make a `TB
 
 ### Animate a value
 
-`MTweens` changes a value during some time. This makes an entity grow and shrink one time:
+`STweensSubsystem` changes a value during some time. This makes an entity grow and shrink one time:
 
 ```cpp
-#include "Tweens/MTweens.h"
+#include "World/Tweens/Subsystems/STweensSubsystem.h"
 
-MTweens* Tweens = GetWorld().FindSubsystem<MTweens>();
+STweensSubsystem* Tweens = GetWorld().FindSubsystem<STweensSubsystem>();
 Tweens->Create(1.0f, 1.3f, 0.15f)
     .WithEase(EEase::OutQuad)
     .WithLoops(2, ETweenLoop::Yoyo)
     .WithEntity(GetEntity())
-    .Bind([Entity = GetEntity()](float Scale) { Entity.EditComponent<FTransformComponent>().Local.Scale = FVector::One() * Scale; });
+    .Bind([Entity = GetEntity()](float Scale) { Entity.EditComponent<CTransformComponent>().Local.Scale = FVector::One() * Scale; });
 ```
 
 The value goes from 1 to 1.3 in 0.15 seconds, then back.
@@ -316,7 +316,7 @@ Each subsystem and behavior is in one tick group. In each group, the subsystems 
 Set the group of a behavior in its constructor:
 
 ```cpp
-MBase::MBase()
+BBaseBehavior::BBaseBehavior()
 {
     SetTickGroup(ETickGroup::PostPhysics);
 }
@@ -372,12 +372,12 @@ A new behavior starts at the next step, not at the moment that you add it.
 
 | Component | What it does |
 | --- | --- |
-| `FNameComponent` | The name. Each entity has one |
-| `FTransformComponent` | The location, rotation and scale |
-| `FSpriteComponent` | Shows a picture. Refer to [2D Rendering](Rendering.md) |
-| `FStaticMeshComponent` | Shows a 3D model. Refer to [3D Rendering](Rendering3D.md) |
-| `FCameraComponent` | Shows the world to the player. The active camera with the highest `Priority` wins. Refer to [View Modes](Views.md) |
-| `FDirectionalLightComponent`, `FPointLightComponent`, `FSpotLightComponent`, `FSkyLightComponent` | Give light. Refer to [Light and Exposure](Light.md) |
+| `CNameComponent` | The name. Each entity has one |
+| `CTransformComponent` | The location, rotation and scale |
+| `CSpriteComponent` | Shows a picture. Refer to [2D Rendering](Rendering.md) |
+| `CStaticMeshComponent` | Shows a 3D model. Refer to [3D Rendering](Rendering3D.md) |
+| `CCameraComponent` | Shows the world to the player. The active camera with the highest `Priority` wins. Refer to [View Modes](Views.md) |
+| `CDirectionalLightComponent`, `CPointLightComponent`, `CSpotLightComponent`, `CSkyLightComponent` | Give light. Refer to [Light and Exposure](Light.md) |
 
 ## How it works
 
@@ -398,17 +398,17 @@ A new behavior starts at the next step, not at the moment that you add it.
 - In `Each`, do not add or remove the components that the loop reads. Collect the entities first, and change them after the loop.
 - A subsystem that a module registers with `UsedWith` does not exist before the first such component does. `FindSubsystem` is null until then.
 - Two components or behaviors cannot have the same name, also not in two namespaces, because files name them without `M`, `F` and `Component`. The engine checks this at startup.
-- An entity that you make in code has no lasting id, so an `FEntityRef` cannot refer to it. Keep its `MEntity`.
+- An entity that you make in code has no lasting id, so an `FEntityRef` cannot refer to it. Keep its `FEntity`.
 
 ## Source
 
 | Type | Responsibility |
 | --- | --- |
 | `MWorld` | Holds the entities and subsystems, and runs the steps |
-| `MEntity` | A handle to one entity |
-| `MBehavior`, `MSubsystem` | The base classes for your code |
+| `FEntity` | A handle to one entity |
+| `BBehavior`, `SSubsystem` | The base classes for your code |
 | `MSession` | Holds the subsystems that live as long as the program |
 | `MComponentRegistry` | The list of registered types |
-| `MTweens`, `MFlipbooks`, `MDebugDraw` | Subsystems for animation and debug drawing |
+| `STweensSubsystem`, `SFlipbooksSubsystem`, `SDebugDrawSubsystem` | Subsystems for animation and debug drawing |
 
 The module is in `Engine/Source/Engine/World`.

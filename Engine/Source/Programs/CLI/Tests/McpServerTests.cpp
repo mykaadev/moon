@@ -1,5 +1,5 @@
-#include "Json/Library/FJsonReader.h"
-#include "Mcp/MMcpServer.h"
+#include "CLI/Mcp/Objects/MMcpServer.h"
+#include "Core/Json/Libraries/LJsonReaderLibrary.h"
 
 #include <doctest/doctest.h>
 
@@ -13,7 +13,7 @@ public: // Functions
         const TOptional<FString> Answer = Server.Answer(Line);
         REQUIRE(Answer.IsSet());
         CHECK_FALSE(Answer->Contains("\n"));
-        const TResult<FJsonValue> Read = FJsonReader::Read(Answer.GetValue());
+        const TResult<FJsonValue> Read = LJsonReaderLibrary::Read(Answer.GetValue());
         REQUIRE(Read.IsOk());
         return *Read;
     }

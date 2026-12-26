@@ -1,7 +1,7 @@
-#include "EditorRegistries/MEditorTools.h"
-#include "LocalizationPanel/UI/SLocalizationPanel.h"
-#include "Modules/MModule.h"
-#include "Modules/MRegistries.h"
+#include "Core/Modules/Objects/MModule.h"
+#include "Core/Modules/Objects/MRegistries.h"
+#include "EditorFramework/EditorRegistries/Registries/MEditorToolRegistry.h"
+#include "LocalizationEditor/LocalizationPanel/Tools/MLocalizationTool.h"
 
 // The Localization window: the texts of the project for players, and their translations
 class MLocalizationEditorModule final : public MModule
@@ -10,12 +10,12 @@ public: // Functions
     void Register(MRegistries& Registries) override
     {
         FEditorToolDesc Desc;
-        Desc.Id = SLocalizationPanel::ToolId;
-        Desc.Create = [](MEditorContext& Editor) -> TUniquePtr<MEditorTool>
+        Desc.Id = MLocalizationTool::ToolId;
+        Desc.Create = [](IEditorContext& Editor) -> TUniquePtr<MEditorTool>
         {
-            return MakeUnique<SLocalizationPanel>(Editor);
+            return MakeUnique<MLocalizationTool>(Editor);
         };
-        Registries.GetRegistry<MEditorTools>().Register(MoveTemp(Desc));
+        Registries.GetRegistry<MEditorToolRegistry>().Register(MoveTemp(Desc));
     }
 };
 

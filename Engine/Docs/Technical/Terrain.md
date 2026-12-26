@@ -106,7 +106,7 @@ A piece is an entity with a **Terrain Modifier**, under the terrain. The modifie
 | **Smooth** | Evens out bumps |
 | **Paint** | Paints a surface, also only between two slopes |
 
-**Falloff** sets how far the edge fades out. In C++, derive a type from `FTerrainArea` or `FTerrainAction` and [register it](Reflection.md#hold-a-value-of-any-type-of-a-kind) in your module. It then appears in these lists. To add a button to the panel, register an `FTerrainPieceDesc` in `MTerrainPieces`. The water does this from its own module.
+**Falloff** sets how far the edge fades out. In C++, derive a type from `FTerrainArea` or `FTerrainAction` and [register it](Reflection.md#hold-a-value-of-any-type-of-a-kind) in your module. It then appears in these lists. To add a button to the panel, register an `FTerrainPieceDesc` in `MTerrainPieceRegistry`. The water does this from its own module.
 
 ## Dig caves and tunnels
 
@@ -159,23 +159,23 @@ The detail comes from the number of points and the size of the ground. For examp
 A game can make its terrain when a level starts, such as from the noise of [Procedural Content](ProceduralContent.md):
 
 ```cpp
-#include "Noise/Library/FNoise.h"
-#include "Terrain/Components/TerrainComponents.h"
-#include "Terrain/Library/FTerrainFill.h"
-#include "Terrain/MTerrainSculpts.h"
+#include "ProceduralContent/Noise/Libraries/LNoiseLibrary.h"
+#include "Terrain/Components/CTerrainComponent.h"
+#include "Terrain/Libraries/LTerrainFillLibrary.h"
+#include "Terrain/Subsystems/STerrainSculptsSubsystem.h"
 
-MTerrainSculpts& Sculpts = *GetWorld().FindSubsystem<MTerrainSculpts>();
-TResult<FTerrainGround> Ground = Sculpts.GetGround(Terrain.GetComponent<FTerrainComponent>());
+STerrainSculptsSubsystem& Sculpts = *GetWorld().FindSubsystem<STerrainSculptsSubsystem>();
+TResult<FTerrainGround> Ground = Sculpts.GetGround(Terrain.GetComponent<CTerrainComponent>());
 if (Ground.IsError())
 {
     return;
 }
 
-FTerrainFill::Shape(*Ground, [&](const FVector& Point)
+LTerrainFillLibrary::Shape(*Ground, [&](const FVector& Point)
 {
-    return FVector(Point.X, Point.Y, FNoise::Sample(Hills, Seed, FVector2(Point.X, Point.Y)) * 5000.0f);
+    return FVector(Point.X, Point.Y, LNoiseLibrary::Sample(Hills, Seed, FVector2(Point.X, Point.Y)) * 5000.0f);
 }, Jobs);
-FTerrainFill::Carve(*Ground, River, FTerrainCarve(), Jobs);
+LTerrainFillLibrary::Carve(*Ground, River, FTerrainCarve(), Jobs);
 Sculpts.Show(Terrain, *Ground);
 ```
 
@@ -183,11 +183,11 @@ Sculpts.Show(Terrain, *Ground);
 
 | Function | What it does |
 | --- | --- |
-| `FTerrainFill::Shape` | Moves each point to where your function says. It can move points to the side too |
-| `FTerrainFill::SetHeights` | Takes the heights from a `TGrid2D<float>` |
-| `FTerrainFill::Carve` | Cuts a tube of `FTubes` into the ground: a canyon, a river bed, or a road with `bFlat` |
-| `FTerrainBrushes::Apply` | Works a brush at a place, such as for a crater |
-| `MTerrainSculpts::Show` | Shows the ground on the terrain. It never changes the asset that you sculpted |
+| `LTerrainFillLibrary::Shape` | Moves each point to where your function says. It can move points to the side too |
+| `LTerrainFillLibrary::SetHeights` | Takes the heights from a `TGrid2D<float>` |
+| `LTerrainFillLibrary::Carve` | Cuts a tube of `LTubesLibrary` into the ground: a canyon, a river bed, or a road with `bFlat` |
+| `LTerrainBrushesLibrary::Apply` | Works a brush at a place, such as for a crater |
+| `STerrainSculptsSubsystem::Show` | Shows the ground on the terrain. It never changes the asset that you sculpted |
 
 You can call `Show` again at any time. Only the parts of the ground that changed are built again, together with their collision.
 
@@ -226,7 +226,7 @@ Bodies fall through the hole. Its edge follows the squares of the ground, so cov
 Use a ray from above:
 
 ```cpp
-#include "Physics3D/MPhysics3D.h"
+#include "Physics3D/Subsystems/SPhysics3DSubsystem.h"
 
 const FVector Down = Location - FVector::Up() * 10000.0f;
 const TOptional<FHit3D> Hit = Physics->CastRay(Location, Down);
@@ -296,7 +296,7 @@ Type `show areas` in the command bar to see the outline of each hole. `show coll
 
 - Brushes work on the ground, not on the walls of a cave. Paint the walls with **Surface**, and shape them with **Roughness**.
 - A wall shows one surface, and does not blend several.
-- `FindHeight` and `FTerrainSurface::SampleHeight` give the height of the open ground, without caves and arches. Cast a ray to find the floor of a cave.
+- `FindHeight` and `LTerrainSurfaceLibrary::SampleHeight` give the height of the open ground, without caves and arches. Cast a ray to find the floor of a cave.
 - In a corner of a sharp box, the edge can be cut off a little. A smaller **Cave Detail** makes this smaller.
 - Only a height image without a sculpt, pieces or caves uses its heights for collision. All other ground uses triangles, which take more memory.
 - The brush measures in the space of the terrain. On a terrain with a scale, its radius scales too.
@@ -307,15 +307,15 @@ Type `show areas` in the command bar to see the outline of each hole. `show coll
 
 | Type | Responsibility |
 | --- | --- |
-| `MTerrain` | Makes the ground |
-| `MTerrainSculpts` | Keeps the sculpts, and shows ground made in code |
+| `STerrainSubsystem` | Makes the ground |
+| `STerrainSculptsSubsystem` | Keeps the sculpts, and shows ground made in code |
 | `MTerrainModifiers` | Works out the ground with all modifiers and volumes |
 | `FTerrainArea`, `FTerrainAction`, `FTerrainShape` | The kinds that a module can add types to |
-| `FTerrainBrushes` | The brushes |
-| `FTerrainFill` | Shapes ground from code |
-| `FTerrainSurface` | Points, heights and rays on the ground |
-| `FTerrainChunks` | Builds the mesh of one chunk |
+| `LTerrainBrushesLibrary` | The brushes |
+| `LTerrainFillLibrary` | Shapes ground from code |
+| `LTerrainSurfaceLibrary` | Points, heights and rays on the ground |
+| `LTerrainChunksLibrary` | Builds the mesh of one chunk |
 | `MTerrainVolumeMesher` | Builds the walls of caves, tunnels and arches |
-| `STerrainPanel`, `MTerrainPieces` | The Terrain panel of the editor, and the pieces in it |
+| `MTerrainTool`, `MTerrainPieceRegistry` | The Terrain panel of the editor, and the pieces in it |
 
-The module is in `Engine/Source/Engine/Terrain`, and the panel is in `Engine/Source/Editor/TerrainEditor`.
+The module is in `Engine/Source/Features/Terrain`, and the panel is in `Engine/Source/Editor/TerrainEditor`.

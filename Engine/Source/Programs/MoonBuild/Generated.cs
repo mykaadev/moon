@@ -56,7 +56,7 @@ static class Generated
             Content.Append($"    Folders.Add({{\"{Each.Name}\", \"{Place}\"}});\n");
         }
         string ListFile = $"{Folder}/{Program.Name}Modules.cpp";
-        Files.WriteIfChanged(ListFile, $"{Header}#include \"Modules/MModule.h\"\n\nclass MRegistries;\n\n{Declarations}\n"
+        Files.WriteIfChanged(ListFile, $"{Header}#include \"Core/Modules/Objects/MModule.h\"\n\nclass MRegistries;\n\n{Declarations}\n"
             + $"TArray<TUniquePtr<MModule>> MModule::CreateLinked()\n{{\n    TArray<TUniquePtr<MModule>> Modules;\n{Calls}    return Modules;\n}}\n\n"
             + $"TArray<FModuleContent> MModule::GetContentFolders()\n{{\n    TArray<FModuleContent> Folders;\n{Content}    return Folders;\n}}\n");
         Program.Sources.Add(ListFile);
@@ -92,8 +92,8 @@ static class Generated
                     bKinds = true;
                 }
                 bool bBehavior = ReflectionTables.IsBehavior(Type, Unit);
-                string? Function = bBehavior && Type.Name.Length > 1 && Type.Name[0] is 'B' or 'M' && char.IsUpper(Type.Name[1]) ? "RegisterFoundBehavior"
-                    : !bBehavior && Type.Name[0] is 'C' or 'F' && Type.Name.EndsWith("Component") ? "RegisterFoundComponent" : null;
+                CheckName(Type.Name, bBehavior, Each);
+                string? Function = bBehavior ? "RegisterFoundBehavior" : Type.Name.EndsWith("Component") ? "RegisterFoundComponent" : null;
                 if (Function != null)
                 {
                     // A type inside #if is not in every configuration
@@ -118,12 +118,24 @@ static class Generated
             Unit.Dependencies.Add(World);
         }
         string TypesFile = $"{Folder}/{Unit.Name}Types.cpp";
-        Files.WriteIfChanged(TypesFile, $"{Header}#include \"Components/MComponentRegistry.h\"\n#include \"Modules/MKindRegistry.h\"\n#include \"Modules/MRegistries.h\"\n{Includes}\n"
+        Files.WriteIfChanged(TypesFile, $"{Header}#include \"World/Registries/MComponentRegistry.h\"\n#include \"Core/Modules/Registries/MKindRegistry.h\"\n#include \"Core/Modules/Objects/MRegistries.h\"\n{Includes}\n"
             + $"void RegisterTypesOf{Unit.Name}([[maybe_unused]] MComponentRegistry& Types)\n{{\n{Calls}}}\n\n"
             + $"void RegisterModuleTypesOf{Unit.Name}(MRegistries& Registries)\n{{\n    RegisterTypesOf{Unit.Name}(Registries.GetRegistry<MComponentRegistry>());\n"
             + (Kinds.Length > 0 ? $"    MKindRegistry& Kinds = Registries.GetRegistry<MKindRegistry>();\n{Kinds}" : "") + "}\n");
         Unit.Sources.Add(TypesFile);
         Unit.bFoundTypes = true;
+    }
+
+    /** Files hold a behavior and a component by its name without the letter and the ending, so each has both */
+    static void CheckName(string Name, bool bBehavior, string Header)
+    {
+        (char Letter, string Ending, string Kind) = bBehavior ? ('B', "Behavior", "a behavior") : ('C', "Component", "a component");
+        if ((!bBehavior && !Name.EndsWith(Ending)) || (Name[0] == Letter && Name.EndsWith(Ending) && Name.Length > Ending.Length + 1))
+        {
+            return;
+        }
+        string Middle = Name[1..].EndsWith(Ending) ? Name[1..^Ending.Length] : Name[1..];
+        throw new BuildException($"{Header}: {Name} is {Kind}, so its name starts with {Letter} and ends in {Ending}: {Letter}{Middle}{Ending}");
     }
 
     /** The names a project may not take, as the engine has a part with that name, and those the rule of its module cannot have */
@@ -136,10 +148,10 @@ static class Generated
         string GetFunction(string Name, IEnumerable<string> Listed)
         {
             string Quoted = string.Concat(Listed.Distinct().Order(StringComparer.OrdinalIgnoreCase).Select(Each => $"        \"{Each}\",\n"));
-            return $"TArrayView<const FStringView> FProjects::{Name}()\n{{\n    static constexpr FStringView Names[] = {{\n{Quoted}    }};\n    return Names;\n}}\n";
+            return $"TArrayView<const FStringView> LProjectsLibrary::{Name}()\n{{\n    static constexpr FStringView Names[] = {{\n{Quoted}    }};\n    return Names;\n}}\n";
         }
         string NamesFile = $"{Folder}/ProjectsReservedNames.cpp";
-        Files.WriteIfChanged(NamesFile, $"{Header}#include \"Projects/Library/FProjects.h\"\n\n{GetFunction("GetReservedNames", Names.Append("Engine"))}\n{GetFunction("GetReservedRuleNames", RuleNames)}");
+        Files.WriteIfChanged(NamesFile, $"{Header}#include \"Projects/Libraries/LProjectsLibrary.h\"\n\n{GetFunction("GetReservedNames", Names.Append("Engine"))}\n{GetFunction("GetReservedRuleNames", RuleNames)}");
         return NamesFile;
     }
 
@@ -177,8 +189,8 @@ static class Generated
             }
         }
         string LayoutsFile = $"{Folder}/{Program.Name}LayoutPresets.cpp";
-        Files.WriteIfChanged(LayoutsFile, $"{Header}#include \"UI/Library/FUILayouts.h\"\n\n{Arrays}TArrayView<const FUILayouts::FPresetFile> "
-            + $"FUILayouts::GetPresetFiles()\n{{\n    static const FPresetFile Files[] = {{\n{Entries}    }};\n    return Files;\n}}\n");
+        Files.WriteIfChanged(LayoutsFile, $"{Header}#include \"UI/Libraries/LUILayoutsLibrary.h\"\n\n{Arrays}TArrayView<const LUILayoutsLibrary::FPresetFile> "
+            + $"LUILayoutsLibrary::GetPresetFiles()\n{{\n    static const FPresetFile Files[] = {{\n{Entries}    }};\n    return Files;\n}}\n");
         return LayoutsFile;
     }
 
@@ -203,8 +215,8 @@ static class Generated
             }
         }
         string IconsFile = $"{Folder}/{Program.Name}Icons.cpp";
-        Files.WriteIfChanged(IconsFile, $"{Header}#include \"UI/Library/FUIIconFiles.h\"\n\n{Arrays}TArrayView<const FUIIconFile> "
-            + $"FUIIconFiles::GetAll()\n{{\n    static const FUIIconFile Icons[] = {{\n{Entries}    }};\n    return Icons;\n}}\n");
+        Files.WriteIfChanged(IconsFile, $"{Header}#include \"UI/Libraries/LUIIconFilesLibrary.h\"\n\n{Arrays}TArrayView<const FUIIconFile> "
+            + $"LUIIconFilesLibrary::GetAll()\n{{\n    static const FUIIconFile Icons[] = {{\n{Entries}    }};\n    return Icons;\n}}\n");
         return IconsFile;
     }
 }

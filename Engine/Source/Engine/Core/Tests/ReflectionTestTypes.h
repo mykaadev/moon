@@ -1,6 +1,6 @@
 #pragma once
 
-#include "CoreMinimal.h"
+#include "Core/CoreMinimal.h"
 
 // A position with properties of its own, held by FReflectedHealth
 struct FReflectedSpot final

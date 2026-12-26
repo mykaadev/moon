@@ -26,12 +26,14 @@ An entity with only a collider does not move. Use it for walls and floors.
 The crate falls onto the floor. The same crate in code:
 
 ```cpp
-#include "Physics3D/Components/Physics3DComponents.h"
+#include "Physics3D/Components/CBody3DComponent.h"
+#include "Physics3D/Components/CCollider3DComponent.h"
+#include "World/Components/CTransformComponent.h"
 
-const MEntity Crate = World.CreateEntity("Crate");
-Crate.AddComponent<FTransformComponent>().Local.Location = FVector(0.0f, 0.0f, 500.0f);
-Crate.AddComponent<FBody3DComponent>();
-Crate.AddComponent<FCollider3DComponent>().Shape = ECollider3DShape::Box;
+const FEntity Crate = World.CreateEntity("Crate");
+Crate.AddComponent<CTransformComponent>().Local.Location = FVector(0.0f, 0.0f, 500.0f);
+Crate.AddComponent<CBody3DComponent>();
+Crate.AddComponent<CCollider3DComponent>().Shape = ECollider3DShape::Box;
 ```
 
 ## Choose a shape
@@ -70,15 +72,15 @@ To add collision objects, make simple objects in your 3D program and name them w
 To set how fast it moves, change its velocity, in centimeters per second:
 
 ```cpp
-GetEntity().EditComponent<FBody3DComponent>().Velocity = FVector::Up() * 500.0f;
+GetEntity().EditComponent<CBody3DComponent>().Velocity = FVector::Up() * 500.0f;
 ```
 
-To push it, use `MPhysics3D`. A heavy body moves less than a light one:
+To push it, use `SPhysics3DSubsystem`. A heavy body moves less than a light one:
 
 ```cpp
-#include "Physics3D/MPhysics3D.h"
+#include "Physics3D/Subsystems/SPhysics3DSubsystem.h"
 
-MPhysics3D& Physics = *GetWorld().FindSubsystem<MPhysics3D>();
+SPhysics3DSubsystem& Physics = *GetWorld().FindSubsystem<SPhysics3DSubsystem>();
 Physics.AddImpulse(Crate, Forward * 50000.0f);          // One hit
 Physics.AddImpulseAt(Crate, Forward * 50000.0f, Point); // One hit at a point, which also turns it
 Physics.AddForce(Balloon, FVector::Up() * 98000.0f);    // A steady push. Call it in each fixed step
@@ -94,7 +96,7 @@ The push happens in the next physics step. Only a `Dynamic` body moves.
 To move a body to a different place immediately, change its transform and set `bTeleport`. Without `bTeleport`, the picture shows the body as it slides to the new place.
 
 ```cpp
-FTransformComponent& Transform = GetEntity().EditComponent<FTransformComponent>();
+CTransformComponent& Transform = GetEntity().EditComponent<CTransformComponent>();
 Transform.Local.Location = Start;
 Transform.bTeleport = true;
 ```
@@ -108,19 +110,19 @@ Set the **Type** of the body to `Kinematic`. Then set its velocity, or change it
 Add `FBody3DEvents` to the entity in `OnSetup`, and bind your functions:
 
 ```cpp
-void MDoor::OnSetup()
+void BDoorBehavior::OnSetup()
 {
     FBody3DEvents& Events = GetEntity().FindOrAddComponent<FBody3DEvents>();
-    Events.OnTouchBegin.Add(this, &MDoor::OnTouchBegin);
-    Events.OnTouchEnd.Add(this, &MDoor::OnTouchEnd);
+    Events.OnTouchBegin.Add(this, &BDoorBehavior::OnTouchBegin);
+    Events.OnTouchEnd.Add(this, &BDoorBehavior::OnTouchEnd);
 }
 
-void MDoor::OnTouchBegin(const FTouch3D& Touch)
+void BDoorBehavior::OnTouchBegin(const FTouch3D& Touch)
 {
-    FLog::Info(LogDoor, "{} is at the door.", Touch.Other.GetName());
+    LLogLibrary::Info(LogDoor, "{} is at the door.", Touch.Other.GetName());
 }
 
-void MDoor::OnTouchEnd(MEntity Other)
+void BDoorBehavior::OnTouchEnd(FEntity Other)
 {
 }
 ```
@@ -132,7 +134,7 @@ For an area that only finds bodies, such as the space before an automatic door, 
 `CastRay` returns the first collider between two points. Use it for shots, for a line of sight, or to find the ground.
 
 ```cpp
-const MPhysics3D* const Physics = GetWorld().FindSubsystem<MPhysics3D>();
+const SPhysics3DSubsystem* const Physics = GetWorld().FindSubsystem<SPhysics3DSubsystem>();
 if (Physics == nullptr)
 {
     return;
@@ -141,7 +143,7 @@ const FVector End = Eye + Forward * 10000.0f;
 const TOptional<FHit3D> Hit = Physics->CastRay(Eye, End, GetEntity());
 if (Hit.IsSet())
 {
-    FLog::Info(LogGun, "Hit {} at {} cm.", Hit->Entity.GetName(), Hit->Distance);
+    LLogLibrary::Info(LogGun, "Hit {} at {} cm.", Hit->Entity.GetName(), Hit->Distance);
 }
 ```
 
@@ -180,7 +182,7 @@ const FCharacterMoved3D Moved = Physics->MoveCharacter(Move, FixedDeltaTime);
 Give their colliders a layer name, such as `Vehicle`. Then remove that layer from the search:
 
 ```cpp
-const uint64 Layers = MPhysics3D::AllLayers & ~Physics->GetLayerMask("Vehicle");
+const uint64 Layers = SPhysics3DSubsystem::AllLayers & ~Physics->GetLayerMask("Vehicle");
 const TOptional<FHit3D> Hit = Physics->CastRay(Eye, End, GetEntity(), Layers);
 ```
 
@@ -218,7 +220,7 @@ A vehicle is one body with wheels as children. The [Playground](../../../Project
 Then drive the wheels in `OnFixedUpdate`:
 
 ```cpp
-FWheel3DComponent& Wheel = WheelEntity.EditComponent<FWheel3DComponent>();
+CWheel3DComponent& Wheel = WheelEntity.EditComponent<CWheel3DComponent>();
 Wheel.MotorSpeed = Throttle * 720.0f;   // degrees per second
 Wheel.MaxMotorTorque = 100.0f;          // newton meters
 Wheel.SteeringAngle = Steer * 30.0f;    // degrees, positive to the right
@@ -233,7 +235,7 @@ Positions become less accurate far from the center of the world. To prevent this
 All locations change at that moment, but nothing appears to move. If your behavior keeps a location, correct it:
 
 ```cpp
-void MPatrol::OnOriginShifted(const FVector& Offset)
+void BPatrolBehavior::OnOriginShifted(const FVector& Offset)
 {
     Target -= Offset;
 }
@@ -318,10 +320,10 @@ The **Physics** panel lists each body with its type, shape and speed, and if it 
 
 | Type | Responsibility |
 | --- | --- |
-| `MPhysics3D` | Runs the physics of a world, pushes bodies, moves characters and answers searches |
-| `FBody3DComponent`, `FCollider3DComponent` | The settings of one entity |
-| `FWheel3DComponent`, `FJoint3DComponent` | Attach one body to another |
+| `SPhysics3DSubsystem` | Runs the physics of a world, pushes bodies, moves characters and answers searches |
+| `CBody3DComponent`, `CCollider3DComponent` | The settings of one entity |
+| `CWheel3DComponent`, `CJoint3DComponent` | Attach one body to another |
 | `FBody3DEvents` | The touch events of one entity |
-| `FPhysics3DDebug` | Draws the colliders |
+| `LPhysics3DDebugLibrary` | Draws the colliders |
 
-The module is in `Engine/Source/Engine/Physics3D`.
+The module is in `Engine/Source/Features/Physics3D`.

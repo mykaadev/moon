@@ -123,8 +123,8 @@ At 1280 x 720 the pool takes 40 MB and the tiles 58 MB. At 1920 x 1080 the pool 
 | Type | Responsibility |
 |---|---|
 | `FShadowSettings` | The settings of a light |
-| `FShadowPages` | The levels, and the sizes of the pool and the pages |
-| `FVulkanShadows` | Records the passes above |
+| `LShadowPagesLibrary` | The levels, and the sizes of the pool and the pages |
+| `LVulkanShadowsLibrary` | Records the passes above |
 | `ShadowUpdate.slang` | Finds what changed, and updates the pages |
 | `Shadow.slang` | Draws meshes into the tiles, and copies the pages out of them |
 | `ShadowMark.slang` | Marks the pages that the camera sees |

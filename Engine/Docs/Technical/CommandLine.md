@@ -317,9 +317,9 @@ Engine/Binaries/Development/Launcher -NewProject=MyGame -Location=Projects
 
 | Type | Responsibility |
 | --- | --- |
-| `MCommandLine` | Reads the arguments of a program |
-| `MCommands` | Holds the commands, and runs a line of text |
-| `FWorldCommands`, `FAssetCommands`, `FSceneCommands`, `FPrefabCommands`, `FTextCommands` | Register the commands for entities, assets, scenes, prefabs and translations |
-| `FEditorScripts` | Runs editor scripts |
+| `FCommandLine` | Reads the arguments of a program |
+| `MCommandRegistry` | Holds the commands, and runs a line of text |
+| `LWorldCommandsLibrary`, `LAssetCommandsLibrary`, `LSceneCommandsLibrary`, `LPrefabCommandsLibrary`, `LTextCommandsLibrary` | Register the commands for entities, assets, scenes, prefabs and translations |
+| `LEditorScriptsLibrary` | Runs editor scripts |
 
-`MCommandLine` and `MCommands` are in `Engine/Source/Engine/Core`. The commands are in `Engine/Source/Engine/Authoring`, and the programs are in `Engine/Source/Programs`.
+`FCommandLine` and `MCommandRegistry` are in `Engine/Source/Engine/Core`. The commands are in `Engine/Source/Editor/Authoring`, and the programs are in `Engine/Source/Programs`.

@@ -1,8 +1,8 @@
-#include "Strings/Library/FBase64.h"
-#include "Strings/Data/FTextArgument.h"
-#include "Strings/FText.h"
-#include "Strings/Library/FPluralRules.h"
-#include "Strings/Library/FTextFormat.h"
+#include "Core/Strings/Libraries/LBase64Library.h"
+#include "Core/Strings/Libraries/LPluralRulesLibrary.h"
+#include "Core/Strings/Libraries/LTextFormatLibrary.h"
+#include "Core/Strings/Types/FText.h"
+#include "Core/Strings/Types/FTextArgument.h"
 #include "TestHelpers.h"
 
 #include <doctest/doctest.h>
@@ -10,7 +10,7 @@
 /** Text with Count and Name filled in, where Name has the form Form */
 static FString Fill(FStringView Text, FStringView Language, FStringView Count, FStringView Name = "Ana", FStringView Form = "")
 {
-    return FTextFormat::Format(Text, Language, [Count, Name, Form](FStringView Asked)
+    return LTextFormatLibrary::Format(Text, Language, [Count, Name, Form](FStringView Asked)
     {
         FTextValue Value;
         Value.Words = FString(Asked == "Count" ? Count : Name);
@@ -26,7 +26,7 @@ static FString GetGroups(FStringView Language, std::initializer_list<FStringView
     for (const FStringView Number : Numbers)
     {
         Groups += Groups.IsEmpty() ? "" : " ";
-        Groups += FPluralRules::GetGroup(Language, Number);
+        Groups += LPluralRulesLibrary::GetGroup(Language, Number);
     }
     return Groups;
 }
@@ -167,20 +167,20 @@ TEST_CASE("Each language groups numbers in its own way")
     CHECK(GetGroups("ru", {"99999999999999999999999"}) == "other");
     for (const FStringView Word : {"", "-", ".", "1.", ".5", "1.2.3", "Ana", "12 coins", "1e5"})
     {
-        CHECK(FPluralRules::GetGroup("en", Word).IsEmpty());
+        CHECK(LPluralRulesLibrary::GetGroup("en", Word).IsEmpty());
     }
 }
 
 TEST_CASE("The placeholders and the mistakes of a text are listed")
 {
-    const TArray<FString> Names = FTextFormat::GetPlaceholders("{Count} {Count|one:coin|other:coins} for {Name}");
+    const TArray<FString> Names = LTextFormatLibrary::GetPlaceholders("{Count} {Count|one:coin|other:coins} for {Name}");
     CHECK(Names == TArray<FString>({"Count", "Name"}));
-    CHECK(FTextFormat::FindMistakes("{Count} {Count|one:coin|other:coins}").IsEmpty());
-    CHECK(FTextFormat::FindMistakes("No braces").IsEmpty());
+    CHECK(LTextFormatLibrary::FindMistakes("{Count} {Count|one:coin|other:coins}").IsEmpty());
+    CHECK(LTextFormatLibrary::FindMistakes("No braces").IsEmpty());
 
     const auto GetMistake = [](FStringView Text)
     {
-        const TArray<FString> Mistakes = FTextFormat::FindMistakes(Text);
+        const TArray<FString> Mistakes = LTextFormatLibrary::FindMistakes(Text);
         REQUIRE(Mistakes.Num() == 1);
         return Mistakes[0];
     };
@@ -197,7 +197,7 @@ TEST_CASE("The mistakes of a translation are what its source text does not have"
 {
     const auto Find = [](FStringView Source, FStringView Translation, FStringView Language)
     {
-        const TArray<FString> Mistakes = FTextFormat::FindTranslationMistakes(Source, Translation, Language);
+        const TArray<FString> Mistakes = LTextFormatLibrary::FindTranslationMistakes(Source, Translation, Language);
         return FString::Join(Mistakes, " ");
     };
     CHECK(Find("You found {Count} coins", "Tu as {Count} pieces", "fr").IsEmpty());
@@ -213,7 +213,7 @@ TEST_CASE("A translation needs a form for each plural group of its language")
 {
     const auto Find = [](FStringView Source, FStringView Translation, FStringView Language)
     {
-        const TArray<FString> Mistakes = FTextFormat::FindTranslationMistakes(Source, Translation, Language);
+        const TArray<FString> Mistakes = LTextFormatLibrary::FindTranslationMistakes(Source, Translation, Language);
         return FString::Join(Mistakes, " ");
     };
     const FStringView Coins = "{Count} {Count|one:coin|other:coins}";
@@ -233,20 +233,20 @@ TEST_CASE("A translation needs a form for each plural group of its language")
 
 TEST_CASE("A text of only placeholders and signs has no words")
 {
-    CHECK(FTextFormat::HasWords("Play"));
-    CHECK(FTextFormat::HasWords("{Count} m"));
-    CHECK(FTextFormat::HasWords("\xE9\x87\x91"));
-    CHECK(FTextFormat::HasWords("{Count|one:coin|other:coins}"));
-    CHECK_FALSE(FTextFormat::HasWords(""));
-    CHECK_FALSE(FTextFormat::HasWords("{Title}"));
-    CHECK_FALSE(FTextFormat::HasWords("{Score} / 10"));
+    CHECK(LTextFormatLibrary::HasWords("Play"));
+    CHECK(LTextFormatLibrary::HasWords("{Count} m"));
+    CHECK(LTextFormatLibrary::HasWords("\xE9\x87\x91"));
+    CHECK(LTextFormatLibrary::HasWords("{Count|one:coin|other:coins}"));
+    CHECK_FALSE(LTextFormatLibrary::HasWords(""));
+    CHECK_FALSE(LTextFormatLibrary::HasWords("{Title}"));
+    CHECK_FALSE(LTextFormatLibrary::HasWords("{Score} / 10"));
 }
 
 TEST_CASE("Bytes are written in Base64 as everybody else writes them")
 {
     const auto Encode = [](FStringView Text)
     {
-        return FBase64::Encode(TArrayView<const uint8>(reinterpret_cast<const uint8*>(Text.GetData()), Text.Len()));
+        return LBase64Library::Encode(TArrayView<const uint8>(reinterpret_cast<const uint8*>(Text.GetData()), Text.Len()));
     };
     CHECK(Encode("").IsEmpty());
     CHECK(Encode("f") == "Zg==");

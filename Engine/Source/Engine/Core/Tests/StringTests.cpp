@@ -1,7 +1,7 @@
-#include "Strings/FString.h"
-#include "Strings/FStringView.h"
-#include "Strings/Library/FChar.h"
-#include "Strings/Library/FTextSearch.h"
+#include "Core/Strings/Libraries/LCharLibrary.h"
+#include "Core/Strings/Libraries/LTextSearchLibrary.h"
+#include "Core/Strings/Types/FString.h"
+#include "Core/Strings/Types/FStringView.h"
 #include "TestHelpers.h"
 
 TEST_CASE("FString builds and compares text")
@@ -102,17 +102,17 @@ TEST_CASE("FStringView views text without copying")
 
 TEST_CASE("A search finds what holds each of its words, in any order, in any of the texts")
 {
-    CHECK(FTextSearch::Matches("", {"Dark Rock"}));
-    CHECK(FTextSearch::Matches("  ", {"Dark Rock"}));
-    CHECK(FTextSearch::Matches("", {""}));
-    CHECK_FALSE(FTextSearch::Matches("rock", {""}));
-    CHECK(FTextSearch::Matches("ROCK", {"Dark Rock"}));
-    CHECK(FTextSearch::Matches(" rock ", {"Dark Rock"}));
-    CHECK(FTextSearch::Matches("rock  dark", {"Dark Rock"}));
-    CHECK_FALSE(FTextSearch::Matches("rock light", {"Dark Rock"}));
-    CHECK_FALSE(FTextSearch::Matches("darkrock", {"Dark Rock"}));
-    CHECK(FTextSearch::Matches("shadow bias", {"render.ShadowOffset", "The bias of a light"}));
-    CHECK_FALSE(FTextSearch::Matches("shadow bias", {"render.Shadow", "Offset"}));
+    CHECK(LTextSearchLibrary::Matches("", {"Dark Rock"}));
+    CHECK(LTextSearchLibrary::Matches("  ", {"Dark Rock"}));
+    CHECK(LTextSearchLibrary::Matches("", {""}));
+    CHECK_FALSE(LTextSearchLibrary::Matches("rock", {""}));
+    CHECK(LTextSearchLibrary::Matches("ROCK", {"Dark Rock"}));
+    CHECK(LTextSearchLibrary::Matches(" rock ", {"Dark Rock"}));
+    CHECK(LTextSearchLibrary::Matches("rock  dark", {"Dark Rock"}));
+    CHECK_FALSE(LTextSearchLibrary::Matches("rock light", {"Dark Rock"}));
+    CHECK_FALSE(LTextSearchLibrary::Matches("darkrock", {"Dark Rock"}));
+    CHECK(LTextSearchLibrary::Matches("shadow bias", {"render.ShadowOffset", "The bias of a light"}));
+    CHECK_FALSE(LTextSearchLibrary::Matches("shadow bias", {"render.Shadow", "Offset"}));
 }
 
 TEST_CASE("Text reads as a number only when all of it is one")
@@ -124,9 +124,9 @@ TEST_CASE("Text reads as a number only when all of it is one")
     CHECK_FALSE(FStringView("").ToDouble().IsSet());
     CHECK(FStringView("0.1").ToFloat() == 0.1f);
     CHECK_FALSE(FStringView("1e60").ToFloat().IsSet());
-    CHECK(FChar::GetHexValue('b') == 11);
-    CHECK(FChar::GetHexValue('F') == 15);
-    CHECK(FChar::GetHexValue('g') == -1);
+    CHECK(LCharLibrary::GetHexValue('b') == 11);
+    CHECK(LCharLibrary::GetHexValue('F') == 15);
+    CHECK(LCharLibrary::GetHexValue('g') == -1);
 }
 
 TEST_CASE("Text reads as on or off in eight words, in any capitals")

@@ -1,4 +1,4 @@
-#include "LocalizationPanel/Library/FTextPlaces.h"
+#include "LocalizationEditor/LocalizationPanel/Libraries/LTextPlacesLibrary.h"
 #include "MTranslationsTest.h"
 
 TEST_CASE("Text places: each kind of place says what it is and has a button that fits")
@@ -7,7 +7,7 @@ TEST_CASE("Text places: each kind of place says what it is and has a button that
     Test.Add("French", "[Language]\nCode = \"fr\"\nName = \"Français\"\n");
     const auto Describe = [&Test](const FTextPlace& Place)
     {
-        const FTextPlaceView View = FTextPlaces::Describe(Place, *Test.Assets);
+        const FTextPlaceView View = LTextPlacesLibrary::Describe(Place, *Test.Assets);
         return FString::Format("{} | {} | {}", View.Title, View.Detail, View.Button);
     };
     FTextPlace Code;

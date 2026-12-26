@@ -1,23 +1,23 @@
-#include "Assets/FAssetsAssetTypes.h"
-#include "Assets/Library/FAssetFile.h"
-#include "Assets/MAssetLoader.h"
-#include "Assets/MAssetRegistry.h"
-#include "Assets/MAssetTypes.h"
-#include "FileSystem/Library/FFileSystem.h"
-#include "FileSystem/Library/FPath.h"
-#include "Images/Library/FImageFile.h"
-#include "Jobs/MJobSystem.h"
-#include "Meshes/Library/FMeshes.h"
-#include "Misc/Library/FSystem.h"
-#include "Platform/MWindow.h"
-#include "Rendering/Data/FRenderSettings.h"
-#include "Rendering/MMaterial.h"
-#include "Rendering/MRenderAssets.h"
-#include "Rendering/MRenderer.h"
-#include "Rendering/MStaticMesh.h"
-#include "Rendering/MTexture.h"
-#include "Settings/MSettings.h"
-#include "World/MSession.h"
+#include "Assets/Images/Libraries/LImageFileLibrary.h"
+#include "Assets/Libraries/LAssetFileLibrary.h"
+#include "Assets/Meshes/Libraries/LMeshesLibrary.h"
+#include "Assets/Objects/MAssetLoader.h"
+#include "Assets/Registries/MAssetRegistry.h"
+#include "Assets/Registries/MAssetTypeRegistry.h"
+#include "Assets/Types/FAssetsAssetTypes.h"
+#include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
+#include "Core/FileSystem/Libraries/LPathLibrary.h"
+#include "Core/Jobs/Objects/MJobSystem.h"
+#include "Core/Misc/Libraries/LSystemLibrary.h"
+#include "Core/Settings/Registries/MSettingRegistry.h"
+#include "Platform/Objects/MWindow.h"
+#include "Rendering/Assets/AMaterialAsset.h"
+#include "Rendering/Assets/AStaticMeshAsset.h"
+#include "Rendering/Assets/ATextureAsset.h"
+#include "Rendering/Objects/MRenderer.h"
+#include "Rendering/Subsystems/SRenderAssetsSubsystem.h"
+#include "Rendering/Types/FRenderSettings.h"
+#include "World/Objects/MSession.h"
 
 #include <doctest/doctest.h>
 
@@ -52,7 +52,7 @@ public: // Functions
 
 public: // Variables
     /** The settings the renderer reads */
-    MSettings Settings;
+    MSettingRegistry Settings;
 
     /** The window it draws for */
     TUniquePtr<MWindow> Window;
@@ -69,36 +69,36 @@ TEST_CASE("A synchronous texture load joins a pending request")
         return;
     }
 
-    const FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonTextureTest-{}", FGuid::NewGuid()));
-    REQUIRE(FFileSystem::CreateDirectories(Directory).IsOk());
+    const FString Directory = LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(), FString::Format("MoonTextureTest-{}", FGuid::NewGuid()));
+    REQUIRE(LFileSystemLibrary::CreateDirectories(Directory).IsOk());
     struct FCleanup final
     {
         FString Path;
-        ~FCleanup() { (void)FFileSystem::DeleteDirectoryRecursively(Path); }
+        ~FCleanup() { (void)LFileSystemLibrary::DeleteDirectoryRecursively(Path); }
     } Cleanup{Directory};
-    const FString File = FPath::Combine(Directory, "Pixel.asset");
+    const FString File = LPathLibrary::Combine(Directory, "Pixel.asset");
     const auto SaveTexture = [](FStringView Path, const FAssetId& Id, FStringView Data)
     {
         FAssetMeta Meta;
         Meta.Id = Id;
         Meta.Type = "Texture";
-        REQUIRE(FAssetFile::Save(Path, Meta, Data).IsOk());
+        REQUIRE(LAssetFileLibrary::Save(Path, Meta, Data).IsOk());
     };
     FImage Pixel;
     Pixel.Width = 1;
     Pixel.Height = 1;
     Pixel.Pixels = {255, 0, 0, 255};
-    const FString Png = FPath::Combine(Directory, "Pixel.png");
-    REQUIRE(FImageFile::SavePng(Png, Pixel).IsOk());
-    const FString PngData = *FFileSystem::ReadTextFile(Png);
-    REQUIRE(FFileSystem::DeleteFile(Png).IsOk());
+    const FString Png = LPathLibrary::Combine(Directory, "Pixel.png");
+    REQUIRE(LImageFileLibrary::SavePng(Png, Pixel).IsOk());
+    const FString PngData = *LFileSystemLibrary::ReadTextFile(Png);
+    REQUIRE(LFileSystemLibrary::DeleteFile(Png).IsOk());
     const FAssetId Id = FAssetId::New();
     SaveTexture(File, Id, PngData);
     const FAssetId BrokenId = FAssetId::New();
-    SaveTexture(FPath::Combine(Directory, "Broken.asset"), BrokenId, "not an image");
+    SaveTexture(LPathLibrary::Combine(Directory, "Broken.asset"), BrokenId, "not an image");
     const FAssetId PendingId = FAssetId::New();
-    SaveTexture(FPath::Combine(Directory, "Pending.asset"), PendingId, PngData);
-    MAssetTypes Types;
+    SaveTexture(LPathLibrary::Combine(Directory, "Pending.asset"), PendingId, PngData);
+    MAssetTypeRegistry Types;
     FAssetsAssetTypes::Register(Types);
     TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(Directory, Types);
     REQUIRE(Registry.IsOk());
@@ -109,22 +109,22 @@ TEST_CASE("A synchronous texture load joins a pending request")
     Session.Seed(Jobs);
     Session.Seed(*Registry.GetValue());
     Session.Seed(Loader);
-    MRenderAssets Assets;
+    SRenderAssetsSubsystem Assets;
     Assets.Initialize(Session);
 
     CHECK(Assets.RequestTexture(Id));
     CHECK(Assets.RequestTexture(Id));
-    const TResult<TSharedPtr<MTexture>> Loaded = Assets.LoadTexture(Id);
+    const TResult<TSharedPtr<ATextureAsset>> Loaded = Assets.LoadTexture(Id);
     REQUIRE(Loaded.IsOk());
     Assets.OnFrame(0.0f);
     CHECK(Assets.FindTexture(Id) == Loaded.GetValue());
     CHECK_FALSE(Assets.RequestTexture(Id));
-    const TResult<TSharedPtr<MTexture>> Again = Assets.LoadTexture(Id);
+    const TResult<TSharedPtr<ATextureAsset>> Again = Assets.LoadTexture(Id);
     REQUIRE(Again.IsOk());
     CHECK(Again.GetValue() == Loaded.GetValue());
 
     CHECK(Assets.RequestTexture(BrokenId));
-    const TResult<TSharedPtr<MTexture>> Failed = Assets.LoadTexture(BrokenId);
+    const TResult<TSharedPtr<ATextureAsset>> Failed = Assets.LoadTexture(BrokenId);
     REQUIRE(Failed.IsError());
     CHECK_FALSE(Failed.GetError().Message.IsEmpty());
     CHECK_FALSE(Assets.RequestTexture(BrokenId));
@@ -141,32 +141,32 @@ TEST_CASE("A synchronous texture load joins a pending request")
                 Assets.OnFrame(0.0f);
                 return true;
             }
-            FSystem::Sleep(0.05);
+            LSystemLibrary::Sleep(0.05);
         }
         return false;
     };
     Assets.RequestTexture(PendingId);
-    REQUIRE(FAssetFile::SaveData(FPath::Combine(Directory, "Pending.asset"), "not an image anymore").IsOk());
+    REQUIRE(LAssetFileLibrary::SaveData(LPathLibrary::Combine(Directory, "Pending.asset"), "not an image anymore").IsOk());
     REQUIRE(Changed(PendingId));
     CHECK_FALSE(Assets.FindTexture(PendingId).IsValid());
     CHECK(Assets.LoadTexture(PendingId).IsError());
 
     // One that failed is asked for again once its file is good
-    REQUIRE(FAssetFile::SaveData(FPath::Combine(Directory, "Broken.asset"), PngData).IsOk());
+    REQUIRE(LAssetFileLibrary::SaveData(LPathLibrary::Combine(Directory, "Broken.asset"), PngData).IsOk());
     REQUIRE(Changed(BrokenId));
     CHECK(Assets.RequestTexture(BrokenId));
     Assets.OnFrame(0.0f);
     CHECK(Assets.FindTexture(BrokenId).IsValid());
 
-    const FString PixelAsset = FPath::Combine(Directory, "Pixel.asset");
-    const FString Whole = *FFileSystem::ReadTextFile(PixelAsset);
-    REQUIRE(FFileSystem::DeleteFile(PixelAsset).IsOk());
+    const FString PixelAsset = LPathLibrary::Combine(Directory, "Pixel.asset");
+    const FString Whole = *LFileSystemLibrary::ReadTextFile(PixelAsset);
+    REQUIRE(LFileSystemLibrary::DeleteFile(PixelAsset).IsOk());
     REQUIRE(Changed(Id));
     CHECK_FALSE(Assets.FindTexture(Id).IsValid());
     CHECK(Assets.LoadTexture(Id).IsError());
-    REQUIRE(FFileSystem::WriteTextFile(PixelAsset, Whole).IsOk());
+    REQUIRE(LFileSystemLibrary::WriteTextFile(PixelAsset, Whole).IsOk());
     REQUIRE(Changed(Id));
-    const TResult<TSharedPtr<MTexture>> Restored = Assets.LoadTexture(Id);
+    const TResult<TSharedPtr<ATextureAsset>> Restored = Assets.LoadTexture(Id);
     REQUIRE(Restored.IsOk());
     CHECK(Restored.GetValue() != Loaded.GetValue());
 #endif
@@ -180,20 +180,20 @@ TEST_CASE("A changed material is a new one for every material based on it, and t
     {
         return;
     }
-    const FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonMaterialTest-{}", FGuid::NewGuid()));
-    REQUIRE(FFileSystem::CreateDirectories(Directory).IsOk());
+    const FString Directory = LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(), FString::Format("MoonMaterialTest-{}", FGuid::NewGuid()));
+    REQUIRE(LFileSystemLibrary::CreateDirectories(Directory).IsOk());
     struct FCleanup final
     {
         FString Path;
-        ~FCleanup() { (void)FFileSystem::DeleteDirectoryRecursively(Path); }
+        ~FCleanup() { (void)LFileSystemLibrary::DeleteDirectoryRecursively(Path); }
     } Cleanup{Directory};
-    const auto GetPath = [&Directory](FStringView Name) { return FPath::Combine(Directory, FString::Format("{}.asset", Name)); };
+    const auto GetPath = [&Directory](FStringView Name) { return LPathLibrary::Combine(Directory, FString::Format("{}.asset", Name)); };
     const auto SaveMaterial = [&GetPath](FStringView Name, const FAssetId& Id, FStringView Values)
     {
         FAssetMeta Meta;
         Meta.Id = Id;
         Meta.Type = "Material";
-        REQUIRE(FAssetFile::Save(GetPath(Name), Meta, FString::Format("[Material]\n{}", Values)).IsOk());
+        REQUIRE(LAssetFileLibrary::Save(GetPath(Name), Meta, FString::Format("[Material]\n{}", Values)).IsOk());
     };
     const auto Write = [&SaveMaterial](FStringView Name, FStringView Values)
     {
@@ -205,7 +205,7 @@ TEST_CASE("A changed material is a new one for every material based on it, and t
     const FAssetId Based = Write("Based", FString::Format("BasedOn = \"{}\"\nMetallic = 1.0\n", Main));
     const FAssetId Other = Write("Other", "Metallic = 0.5\n");
 
-    MAssetTypes Types;
+    MAssetTypeRegistry Types;
     FAssetsAssetTypes::Register(Types);
     TResult<TUniquePtr<MAssetRegistry>> Registry = MAssetRegistry::Create(Directory, Types);
     REQUIRE(Registry.IsOk());
@@ -217,7 +217,7 @@ TEST_CASE("A changed material is a new one for every material based on it, and t
     Session.Seed(Jobs);
     Session.Seed(*Registry.GetValue());
     Session.Seed(Loader);
-    MRenderAssets Assets;
+    SRenderAssetsSubsystem Assets;
     Assets.Initialize(Session);
     const auto Changed = [&](FAssetId ChangedId)
     {
@@ -229,22 +229,22 @@ TEST_CASE("A changed material is a new one for every material based on it, and t
                 Assets.OnFrame(0.0f);
                 return true;
             }
-            FSystem::Sleep(0.05);
+            LSystemLibrary::Sleep(0.05);
         }
         return false;
     };
 
-    const TSharedPtr<MMaterial> FirstBased = Assets.FindMaterial(Based);
-    const TSharedPtr<MMaterial> FirstOther = Assets.FindMaterial(Other);
+    const TSharedPtr<AMaterialAsset> FirstBased = Assets.FindMaterial(Based);
+    const TSharedPtr<AMaterialAsset> FirstOther = Assets.FindMaterial(Other);
     REQUIRE(FirstBased.IsValid());
     REQUIRE(FirstOther.IsValid());
     CHECK(Assets.FindMaterial(Based) == FirstBased);
     CHECK_FALSE(Assets.FindMaterial(FAssetId::New()).IsValid());
 
     // The main one was never asked for, yet the one based on it follows it
-    REQUIRE(FAssetFile::SaveData(FPath::Combine(Directory, "Main.asset"), "[Material]\nRoughness = 0.75\n").IsOk());
+    REQUIRE(LAssetFileLibrary::SaveData(LPathLibrary::Combine(Directory, "Main.asset"), "[Material]\nRoughness = 0.75\n").IsOk());
     REQUIRE(Changed(Main));
-    const TSharedPtr<MMaterial> SecondBased = Assets.FindMaterial(Based);
+    const TSharedPtr<AMaterialAsset> SecondBased = Assets.FindMaterial(Based);
     REQUIRE(SecondBased.IsValid());
     CHECK(SecondBased != FirstBased);
     CHECK(Assets.FindMaterial(Other) == FirstOther);
@@ -258,13 +258,13 @@ TEST_CASE("A changed material is a new one for every material based on it, and t
     CHECK(Assets.FindMaterialValues(Other)->Metallic == 0.25f);
     Assets.ShowMaterial(Other, Tried);
     CHECK(Assets.GetReloads() == 2);
-    REQUIRE(FAssetFile::SaveData(FPath::Combine(Directory, "Other.asset"), "[Material]\nMetallic = 0.75\n").IsOk());
+    REQUIRE(LAssetFileLibrary::SaveData(LPathLibrary::Combine(Directory, "Other.asset"), "[Material]\nMetallic = 0.75\n").IsOk());
     REQUIRE(Changed(Other));
     CHECK(Assets.FindMaterialValues(Other)->Metallic == 0.75f);
     CHECK(Assets.GetReloads() == 3);
 
     // Without its file it is gone, and comes back with it
-    REQUIRE(FFileSystem::DeleteFile(GetPath("Based")).IsOk());
+    REQUIRE(LFileSystemLibrary::DeleteFile(GetPath("Based")).IsOk());
     REQUIRE(Changed(Based));
     CHECK_FALSE(Assets.FindMaterial(Based).IsValid());
     CHECK(Assets.GetReloads() == 4);
@@ -281,7 +281,7 @@ TEST_CASE("A mesh made in code draws in the frame that asks for it, so one that 
     {
         return;
     }
-    MAssetTypes Types;
+    MAssetTypeRegistry Types;
     FAssetsAssetTypes::Register(Types);
     const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create("RenderAssetTests-NoContent", Types).StealValue();
     MJobSystem Jobs(0);
@@ -291,10 +291,10 @@ TEST_CASE("A mesh made in code draws in the frame that asks for it, so one that 
     Session.Seed(Jobs);
     Session.Seed(*Registry);
     Session.Seed(Loader);
-    MRenderAssets Assets;
+    SRenderAssetsSubsystem Assets;
     Assets.Initialize(Session);
     const FAssetId Id = FAssetId::New();
-    Loader.AddMeshData(Id, FMeshes::MakeBox(100.0f));
+    Loader.AddMeshData(Id, LMeshesLibrary::MakeBox(100.0f));
     CHECK_FALSE(Assets.FindMesh(Id).IsValid());
     Assets.RequestMesh(Id);
     CHECK(Assets.FindMesh(Id).IsValid());
@@ -335,7 +335,7 @@ public: // Functions
     }
 
     /** The window with Texture drawn over its top left Size by Size pixels */
-    [[nodiscard]] FImage Draw(const MTexture& Texture, float Size)
+    [[nodiscard]] FImage Draw(const ATextureAsset& Texture, float Size)
     {
         Renderer.BeginFrame(0.0f);
         Renderer.DrawTexture(Texture, FVector2(0.0f, 0.0f), FVector2(Size, Size));
@@ -356,14 +356,14 @@ public: // Variables
     MRenderer& Renderer;
 
     /** What the render assets use */
-    MAssetTypes Types;
+    MAssetTypeRegistry Types;
     TUniquePtr<MAssetRegistry> Registry;
     MJobSystem Jobs;
     TUniquePtr<MAssetLoader> Loader;
     MSession Session;
 
     /** The render assets */
-    MRenderAssets Assets;
+    SRenderAssetsSubsystem Assets;
 };
 
 TEST_CASE("An image made in code draws at once, and the same texture shows what changes in it")
@@ -377,7 +377,7 @@ TEST_CASE("An image made in code draws at once, and the same texture shows what 
     const FAssetId Id = FAssetId::New();
     REQUIRE(Made.Loader->AddImage(Id, FCodeImageTest::MakeImage(32, 32, FColor(200, 0, 0, 255))).IsOk());
     Made.Assets.RequestTexture(Id);
-    const TSharedPtr<MTexture> Texture = Made.Assets.FindTexture(Id);
+    const TSharedPtr<ATextureAsset> Texture = Made.Assets.FindTexture(Id);
     REQUIRE(Texture.IsValid());
     CHECK_FALSE(Made.Assets.IsLoading());
     CHECK(FCodeImageTest::GetRed(Made.Draw(*Texture, 32.0f), 10, 10) == 200);
@@ -444,17 +444,17 @@ TEST_CASE("The smaller sizes of a changing texture are made in linear light and 
     }
     for (const bool bSrgb : {false, true})
     {
-        TResult<TUniquePtr<MTexture>> Created = Made.Renderer.CreateChangingTexture(Checks, bSrgb, true, "Checks");
+        TResult<TUniquePtr<ATextureAsset>> Created = Made.Renderer.CreateChangingTexture(Checks, bSrgb, true, "Checks");
         REQUIRE(Created.IsOk());
 
         // Half of the light, whichever way it is stored
-        CHECK(FMath::Abs(FCodeImageTest::GetRed(Made.Draw(*Created.GetValue(), 4.0f), 1, 1) - 128) <= 3);
+        CHECK(LMathLibrary::Abs(FCodeImageTest::GetRed(Made.Draw(*Created.GetValue(), 4.0f), 1, 1) - 128) <= 3);
         const FImage Black = FCodeImageTest::MakeImage(256, 256, FColor(0, 0, 0, 255));
         const FImageArea Left(0, 0, 128, 256);
         REQUIRE(Made.Renderer.ChangeTexture(*Created.GetValue(), Black, TArrayView<const FImageArea>(&Left, 1)).IsOk());
         const FImage Drawn = Made.Draw(*Created.GetValue(), 4.0f);
         CHECK(FCodeImageTest::GetRed(Drawn, 0, 1) <= 2);
-        CHECK(FMath::Abs(FCodeImageTest::GetRed(Drawn, 3, 1) - 128) <= 3);
+        CHECK(LMathLibrary::Abs(FCodeImageTest::GetRed(Drawn, 3, 1) - 128) <= 3);
     }
     CHECK(Made.Renderer.CreateChangingTexture(FImage(), true, true, "Nothing").IsError());
 }
@@ -470,7 +470,7 @@ TEST_CASE("Meshes that name an image made in code stay when its pixels change, a
     const FAssetId Image = FAssetId::New();
     const auto AddBox = [&Made](const TFunction<void(FMeshMaterial&)>& SetImage)
     {
-        FMeshData Box = FMeshes::MakeBox(100.0f);
+        FMeshData Box = LMeshesLibrary::MakeBox(100.0f);
         Box.Materials.SetNum(1);
         SetImage(Box.Materials[0]);
         const FAssetId Id = FAssetId::New();
@@ -482,7 +482,7 @@ TEST_CASE("Meshes that name an image made in code stay when its pixels change, a
     // One asks before the image is there, one names it as color, one as weights, one in a layer, and one not at all
     const FAssetId Early = AddBox([Image](FMeshMaterial& Material) { Material.ColorMap = Image; });
     Made.Assets.OnFrame(0.0f);
-    const TSharedPtr<MStaticMesh> WithoutImage = Made.Assets.FindMesh(Early);
+    const TSharedPtr<AStaticMeshAsset> WithoutImage = Made.Assets.FindMesh(Early);
     REQUIRE(WithoutImage.IsValid());
     REQUIRE(Made.Loader->AddImage(Image, FCodeImageTest::MakeImage(16, 16, FColor(9, 9, 9, 255))).IsOk());
     Made.Assets.OnFrame(0.0f);
@@ -498,7 +498,7 @@ TEST_CASE("Meshes that name an image made in code stay when its pixels change, a
     const FAssetId Plain = AddBox([](FMeshMaterial&) {});
     const auto GetMeshes = [&]
     {
-        TArray<TSharedPtr<MStaticMesh>> Found;
+        TArray<TSharedPtr<AStaticMeshAsset>> Found;
         for (const FAssetId Id : Showing)
         {
             Found.Add(Made.Assets.FindMesh(Id));
@@ -506,8 +506,8 @@ TEST_CASE("Meshes that name an image made in code stay when its pixels change, a
         }
         return Found;
     };
-    const TArray<TSharedPtr<MStaticMesh>> First = GetMeshes();
-    const TSharedPtr<MStaticMesh> FirstPlain = Made.Assets.FindMesh(Plain);
+    const TArray<TSharedPtr<AStaticMeshAsset>> First = GetMeshes();
+    const TSharedPtr<AStaticMeshAsset> FirstPlain = Made.Assets.FindMesh(Plain);
     const uint32 Reloads = Made.Assets.GetReloads();
 
     REQUIRE(Made.Loader->ChangeImage(Image, FCodeImageTest::MakeImage(4, 4, FColor(1, 1, 1, 255)), 2, 2).IsOk());
@@ -519,7 +519,7 @@ TEST_CASE("Meshes that name an image made in code stay when its pixels change, a
 
     REQUIRE(Made.Loader->AddImage(Image, FCodeImageTest::MakeImage(32, 16, FColor(5, 5, 5, 255))).IsOk());
     Made.Assets.OnFrame(0.0f);
-    const TArray<TSharedPtr<MStaticMesh>> Second = GetMeshes();
+    const TArray<TSharedPtr<AStaticMeshAsset>> Second = GetMeshes();
     for (int32 Index = 0; Index < First.Num(); ++Index)
     {
         CHECK(Second[Index] != First[Index]);

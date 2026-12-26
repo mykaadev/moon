@@ -1,7 +1,7 @@
-#include "FileSystem/Library/FFileSystem.h"
-#include "FileSystem/Library/FPath.h"
-#include "Projects/Data/FProjectDescriptor.h"
-#include "Projects/Library/FProjects.h"
+#include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
+#include "Core/FileSystem/Libraries/LPathLibrary.h"
+#include "Projects/Libraries/LProjectsLibrary.h"
+#include "Projects/Types/FProjectDescriptor.h"
 
 #include <doctest/doctest.h>
 
@@ -18,11 +18,11 @@ TEST_CASE("Projects - a project file keeps everything it names when it is saved 
     Project.StartupScene = FAssetId(FGuid::NewGuid());
     Project.InputActions = FAssetId(FGuid::NewGuid());
     Project.Scenes.Add(FAssetId(FGuid::NewGuid()));
-    const FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonProjectTest-{}", FGuid::NewGuid()));
-    const FString File = FPath::Combine(Directory, "Walk.project");
-    REQUIRE(FProjects::SaveDescriptor(Project, File).IsOk());
+    const FString Directory = LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(), FString::Format("MoonProjectTest-{}", FGuid::NewGuid()));
+    const FString File = LPathLibrary::Combine(Directory, "Walk.project");
+    REQUIRE(LProjectsLibrary::SaveDescriptor(Project, File).IsOk());
 
-    const TResult<FProjectDescriptor> Loaded = FProjects::LoadDescriptor(File);
+    const TResult<FProjectDescriptor> Loaded = LProjectsLibrary::LoadDescriptor(File);
     REQUIRE(Loaded.IsOk());
     CHECK(Loaded->Name == Project.Name);
     CHECK(Loaded->Id == Project.Id);
@@ -36,5 +36,5 @@ TEST_CASE("Projects - a project file keeps everything it names when it is saved 
     CHECK(Loaded->GameSettings == Project.GameSettings);
     CHECK(Loaded->StartupScene == Project.StartupScene);
     CHECK(Loaded->InputActions == Project.InputActions);
-    CHECK(FFileSystem::DeleteDirectoryRecursively(Directory).IsOk());
+    CHECK(LFileSystemLibrary::DeleteDirectoryRecursively(Directory).IsOk());
 }

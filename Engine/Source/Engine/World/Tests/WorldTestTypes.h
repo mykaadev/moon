@@ -1,20 +1,20 @@
 #pragma once
 
-#include "World/MBehavior.h"
+#include "World/Behaviors/BBehavior.h"
 
 // A component with a number, for the tests
-struct FCounterComponent final
+struct CCounterComponent final
 {
     /** The number */
     int32 Count = 0;
 };
 
 // Adds one to its entity's counter, and writes into a log when it starts, runs and goes
-class MCount : public MBehavior
+class BCountBehavior : public BBehavior
 {
 public: // Functions
     /** A behavior in Group that writes Name into Log */
-    MCount(TArray<FString>& InLog, FStringView InName, ETickGroup Group = ETickGroup::PrePhysics)
+    BCountBehavior(TArray<FString>& InLog, FStringView InName, ETickGroup Group = ETickGroup::PrePhysics)
         : Log(InLog), Name(InName)
     {
         SetTickGroup(Group);
@@ -27,7 +27,7 @@ public: // Functions
     void OnFixedUpdate(float) override
     {
         Log.Add(Name);
-        if (FCounterComponent* const Counter = GetEntity().FindComponentToEdit<FCounterComponent>())
+        if (CCounterComponent* const Counter = GetEntity().FindComponentToEdit<CCounterComponent>())
         {
             ++Counter->Count;
         }
@@ -45,17 +45,17 @@ private: // Variables
 };
 
 // A count that a test finds by its own type and by its base
-class MSpecialCount final : public MCount
+class BSpecialCountBehavior final : public BCountBehavior
 {
 public: // Functions
-    using MCount::MCount;
+    using BCountBehavior::BCountBehavior;
 };
 
 // A behavior that logs every call of its lifecycle, and can add a partner in OnSetup
-class MLifecycle final : public MBehavior
+class BLifecycleBehavior final : public BBehavior
 {
 public: // Functions
-    MLifecycle(TArray<FString>& InLog, FString InName, bool bInAddPartner = false)
+    BLifecycleBehavior(TArray<FString>& InLog, FString InName, bool bInAddPartner = false)
         : Log(InLog), Name(MoveTemp(InName)), bAddPartner(bInAddPartner)
     {
     }
@@ -65,7 +65,7 @@ public: // Functions
         Log.Add(FString::Format("{} setup", Name));
         if (bAddPartner)
         {
-            GetEntity().AddBehavior<MLifecycle>(Log, FString::Format("{}'s partner", Name));
+            GetEntity().AddBehavior<BLifecycleBehavior>(Log, FString::Format("{}'s partner", Name));
         }
     }
     void OnEnable() override { Log.Add(FString::Format("{} enable", Name)); }
@@ -81,16 +81,16 @@ private: // Variables
 };
 
 // A behavior that loops over the world and destroys a helper when it goes, and logs when it went and when it was freed
-class MFarewell final : public MBehavior
+class BFarewellBehavior final : public BBehavior
 {
 public: // Functions
     /** A behavior that writes into InLog and takes InHelper along; bInDestroysItself destroys its entity in a step */
-    MFarewell(TArray<FString>& InLog, MEntity InHelper, bool bInDestroysItself)
+    BFarewellBehavior(TArray<FString>& InLog, FEntity InHelper, bool bInDestroysItself)
         : Log(InLog), Helper(InHelper), bDestroysItself(bInDestroysItself)
     {
     }
 
-    ~MFarewell() override { Log.Add("freed"); }
+    ~BFarewellBehavior() override { Log.Add("freed"); }
 
     void OnFixedUpdate(float) override
     {
@@ -104,15 +104,15 @@ public: // Functions
     {
         // Not read from the behavior after the loop, so a test sees a wrong order and not a crash
         TArray<FString>& Lines = Log;
-        const MEntity Taken = Helper;
-        GetWorld().Each<FCounterComponent>([](MEntity, const FCounterComponent&) {});
+        const FEntity Taken = Helper;
+        GetWorld().Each<CCounterComponent>([](FEntity, const CCounterComponent&) {});
         Taken.Destroy();
         Lines.Add("went");
     }
 
 private: // Variables
     TArray<FString>& Log;
-    MEntity Helper;
+    FEntity Helper;
     bool bDestroysItself = false;
 };
 
@@ -131,7 +131,7 @@ struct FTestServiceSettings final
 };
 
 // A behavior that counts what it hears
-class MWorldTestListener final : public MBehavior
+class BWorldTestListenerBehavior final : public BBehavior
 {
 public: // Functions
     void OnHeard(int32 Amount) { Heard += Amount; }

@@ -1,12 +1,12 @@
-#include "CoreMinimal.h"
-#include "FileSystem/Library/FFileSystem.h"
-#include "FileSystem/Library/FPath.h"
-#include "Misc/FGuid.h"
-#include "Misc/Library/FSystem.h"
-#include "Platform/MWindow.h"
-#include "Settings/MSettings.h"
-#include "UI/MUIContext.h"
-#include "UI/MUIPanelRegistry.h"
+#include "Core/CoreMinimal.h"
+#include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
+#include "Core/FileSystem/Libraries/LPathLibrary.h"
+#include "Core/Misc/Libraries/LSystemLibrary.h"
+#include "Core/Misc/Types/FGuid.h"
+#include "Core/Settings/Registries/MSettingRegistry.h"
+#include "Platform/Objects/MWindow.h"
+#include "UI/Objects/MUIContext.h"
+#include "UI/Registries/MUIPanelRegistry.h"
 
 #include <doctest/doctest.h>
 #include <imgui.h>
@@ -28,14 +28,14 @@ public: // Functions
             return;
         }
         Window = Created.StealValue();
-        REQUIRE(Settings.LoadFile(ESettingLayer::User, FPath::Combine(Directory, "User.ini")).IsOk());
+        REQUIRE(Settings.LoadFile(ESettingLayer::User, LPathLibrary::Combine(Directory, "User.ini")).IsOk());
         Start();
     }
 
     ~MUserColorsTest()
     {
         UI.Reset();
-        (void)FFileSystem::DeleteDirectoryRecursively(Directory);
+        (void)LFileSystemLibrary::DeleteDirectoryRecursively(Directory);
     }
 
     MUserColorsTest(const MUserColorsTest&) = delete;
@@ -68,14 +68,14 @@ public: // Functions
     }
 
     /** True when the colors have a file */
-    [[nodiscard]] bool HasFile() const { return FFileSystem::IsFile(FPath::Combine(Directory, "Colors.ini")); }
+    [[nodiscard]] bool HasFile() const { return LFileSystemLibrary::IsFile(LPathLibrary::Combine(Directory, "Colors.ini")); }
 
 public: // Variables
     /** The folder of the user's settings */
-    FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonColorsTest-{}", FGuid::NewGuid()));
+    FString Directory = LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(), FString::Format("MoonColorsTest-{}", FGuid::NewGuid()));
 
     /** The settings the UI reads */
-    MSettings Settings;
+    MSettingRegistry Settings;
 
     /** The panels of the UI: none */
     MUIPanelRegistry Panels;
@@ -97,7 +97,7 @@ TEST_CASE("User colors: a drag in the picker is saved once it settles")
     Test.Pick(FColor::FromHex(0x102030));
     Test.Pick(FColor::FromHex(0x405060));
     CHECK_FALSE(Test.HasFile());
-    FSystem::Sleep(1.1);
+    LSystemLibrary::Sleep(1.1);
     Test.Draw();
     CHECK(Test.HasFile());
 }

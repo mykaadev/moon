@@ -1,8 +1,8 @@
 #pragma once
 
-#include "CoreMinimal.h"
-#include "Math/FVector.h"
-#include "Reflection/TAnyOf.h"
+#include "Core/CoreMinimal.h"
+#include "Core/Math/Types/FVector.h"
+#include "Core/Reflection/Types/TAnyOf.h"
 
 // A struct inside FChangesTestValues
 struct FChangesTestPlace final

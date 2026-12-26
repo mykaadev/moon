@@ -1,6 +1,6 @@
 #pragma once
 
-#include "CoreMinimal.h"
+#include "Core/CoreMinimal.h"
 
 // How well the sounds of the test settings mix
 enum class ETestQuality : uint8

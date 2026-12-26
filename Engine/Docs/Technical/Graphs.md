@@ -6,8 +6,8 @@ This page is about graphs that your own code reads. For steps that run one after
 
 | Example | Code | Asset |
 | --- | --- | --- |
-| A skill tree, which the game only reads | `Source/Sandbox/Private/Data/SandboxSkillTree.h` | `Skills/HeroSkills` |
-| A talk, which is a type of flow | `Source/Sandbox/Private/Data/SandboxTalk.h` | `Flows/KeeperTalk` |
+| A skill tree, which the game only reads | `Source/Sandbox/Private/Sandbox/Types/SandboxSkillTree.h` | `Skills/HeroSkills` |
+| A talk, which is a type of flow | `Source/Sandbox/Private/Sandbox/Types/SandboxTalk.h` | `Flows/KeeperTalk` |
 
 ## Make a kind of graph
 
@@ -16,8 +16,8 @@ You need three structs in a header: what a node holds, the node, and the graph.
 **1. What a node holds.** Derive a struct from `FGraphValue` and mark it with `Kind`. Then derive one struct from it for each type of node:
 
 ```cpp
-#include "Graphs/GraphKindTypes.h"
-#include "Reflection/TAnyOf.h"
+#include "Core/Reflection/Types/TAnyOf.h"
+#include "World/Graphs/Types/GraphKindTypes.h"
 
 struct MSTRUCT(Kind, DisplayName("Skill")) FSkill : public FGraphValue
 {
@@ -78,9 +78,9 @@ struct MSTRUCT(DisplayName("Skill Tree"), Tooltip("the skills of a hero")) FSkil
 **4. Register the graph** in `Register` of your module. The module needs `"World"` in its `Dependencies`:
 
 ```cpp
-#include "Graphs/Library/FGraphKinds.h"
+#include "World/Graphs/Libraries/LGraphKindsLibrary.h"
 
-FGraphKinds::Register<FSkillTree>(Registries);
+LGraphKindsLibrary::Register<FSkillTree>(Registries);
 ```
 
 Now `asset.create HeroSkills --type=SkillTree` makes a skill tree. The name of the asset type is the name of the struct without its `F`.
@@ -181,16 +181,16 @@ Out.AddInput("Value", "Float");
 Out.AddInput("With", "Float").Before = "Is";
 ```
 
-In the game, `FEntityProperties` reads the property and compares it:
+In the game, `LEntityPropertiesLibrary` reads the property and compares it:
 
 ```cpp
-#include "Components/Library/FEntityProperties.h"
+#include "World/Libraries/LEntityPropertiesLibrary.h"
 
-const TResult<FString> Now = FEntityProperties::ReadText(Entity, Value);
-const bool bYes = Now.IsOk() && FEntityProperties::Compare(*Now, Is, With);
+const TResult<FString> Now = LEntityPropertiesLibrary::ReadText(Entity, Value);
+const bool bYes = Now.IsOk() && LEntityPropertiesLibrary::Compare(*Now, Is, With);
 ```
 
-This works for numbers, for `true` and `false`, for texts and for the values of an enum. To read a number in every frame, call `FEntityProperties::Parse` once, and then `FindValue` and `ReadNumber`.
+This works for numbers, for `true` and `false`, for texts and for the values of an enum. To read a number in every frame, call `LEntityPropertiesLibrary::Parse` once, and then `FindValue` and `ReadNumber`.
 
 ### Start and run
 
@@ -247,13 +247,13 @@ void Check(TArray<FGraphProblem>& Out) const;
 
 ## Read a graph in the game
 
-The game reads a graph through `MDataLibrary`, like a [data file](Assets.md):
+The game reads a graph through `SDataLibrarySubsystem`, like a [data file](Assets.md):
 
 ```cpp
-#include "DataFiles/MDataLibrary.h"
+#include "World/DataFiles/Subsystems/SDataLibrarySubsystem.h"
 
 // In a behavior, with MPROPERTY(EditAnywhere, AssetType("SkillTree")) FAssetId Tree;
-if (const FSkillTree* const Skills = GetWorld().FindSubsystem<MDataLibrary>()->Find<FSkillTree>(Tree))
+if (const FSkillTree* const Skills = GetWorld().FindSubsystem<SDataLibrarySubsystem>()->Find<FSkillTree>(Tree))
 {
     for (const FSkillNode& Node : Skills->Nodes)
     {
@@ -301,18 +301,18 @@ Delay.Inputs = {FCommandInput::MakeRequired("graph", "asset", "The graph"), FCom
 Delay.Menus = {"Graph.Flow.Link"};
 ```
 
-In `Run`, change the graph with [the commands above](#change-a-graph-with-commands), inside one `MScopedTransaction`. Then one undo takes back all of it. `sandbox.add-delay` in `Projects/Sandbox/Source/Sandbox/Private/Commands/FSandboxCommands.cpp` does this.
+In `Run`, change the graph with [the commands above](#change-a-graph-with-commands), inside one `MScopedTransaction`. Then one undo takes back all of it. `sandbox.add-delay` in `Projects/Sandbox/Source/Sandbox/Private/Sandbox/Commands/Libraries/LSandboxCommandsLibrary.cpp` does this.
 
 ## Add a panel to the window
 
 The window of your graph can have a panel of its own on the left, such as the preview of an [animation graph](../Toolkit/AnimationGraphs.md). Write it in an [editor module](Modules.md):
 
 ```cpp
-#include "EditorContext/MEditorContext.h"
-#include "EditorRegistries/MGraphPanes.h"
-#include "Graphs/MGraph.h"
-#include "Graphs/MGraphPane.h"
-#include "UI/Widgets/SUI.h"
+#include "Authoring/Graphs/Objects/MGraph.h"
+#include "EditorFramework/EditorContext/Interfaces/IEditorContext.h"
+#include "EditorFramework/EditorRegistries/Registries/MGraphPaneRegistry.h"
+#include "EditorFramework/Graphs/Objects/MGraphPane.h"
+#include "UI/Libraries/LUILibrary.h"
 
 // Counts the skills
 class MSkillPane final : public MGraphPane
@@ -325,7 +325,7 @@ public:
 
     void Draw([[maybe_unused]] FVector2 Size) override
     {
-        SUI::Text(FString::Format("{} skills", Count));
+        LUILibrary::Text(FString::Format("{} skills", Count));
     }
 
 private:
@@ -340,11 +340,11 @@ FGraphPaneDesc Pane;
 Pane.Id = "MyGame.Skills";
 Pane.Kind = "SkillTree";
 Pane.Title = "Skills";
-Pane.Create = [](MEditorContext&, FAssetId) -> TUniquePtr<MGraphPane>
+Pane.Create = [](IEditorContext&, FAssetId) -> TUniquePtr<MGraphPane>
 {
     return MakeUnique<MSkillPane>();
 };
-Registries.GetRegistry<MGraphPanes>().Register(MoveTemp(Pane));
+Registries.GetRegistry<MGraphPaneRegistry>().Register(MoveTemp(Pane));
 ```
 
 | Function | Use |

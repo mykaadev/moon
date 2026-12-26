@@ -1,6 +1,6 @@
+#include "Assets/Images/Libraries/LImageFileLibrary.h"
+#include "Assets/Meshes/Libraries/LGltfFileLibrary.h"
 #include "AssetsTestHelpers.h"
-#include "Images/Library/FImageFile.h"
-#include "Meshes/Library/FGltfFile.h"
 
 TEST_CASE("A material keeps each image with its scale and strength, its cutoff, both sides and its cells")
 {
@@ -30,7 +30,7 @@ TEST_CASE("A material keeps each image with its scale and strength, its cutoff, 
                    {{"primitives": [{{"attributes": {{"POSITION": {}, "TEXCOORD_0": {}}}, "material": 1}}]}},
                    {{"primitives": [{{"attributes": {{"POSITION": {}, "TEXCOORD_0": {}}}, "material": 2}}]}}])",
             Positions, Coordinates, Positions, Coordinates, Positions, Coordinates));
-    const FMeshData Mesh = FMeshImportTest::Load(Path);
+    const FMeshData Mesh = LMeshImportTestLibrary::Load(Path);
 
     // Images are numbered as first used, once for each color space
     const FMeshMaterial& Crate = Mesh.Materials[0];
@@ -87,8 +87,8 @@ TEST_CASE("Tangents come from the file, or are made along +U when a material has
     for (const bool bTangent : {true, false})
     {
         const MTemporaryDirectory Directory;
-        const FString Path = FMeshImportTest::SaveSquare(Directory, R"({"name": "Square", "mesh": 0})", bTangent);
-        const FMeshData Mesh = FMeshImportTest::Load(Path);
+        const FString Path = LMeshImportTestLibrary::SaveSquare(Directory, R"({"name": "Square", "mesh": 0})", bTangent);
+        const FMeshData Mesh = LMeshImportTestLibrary::Load(Path);
         const TArray<FString>& Warnings = Mesh.Warnings;
         CHECK(Warnings.IsEmpty());
         REQUIRE(Mesh.Tangents.Num() == Mesh.Vertices.Num());
@@ -98,7 +98,7 @@ TEST_CASE("Tangents come from the file, or are made along +U when a material has
             CHECK(Tangent.Direction.Equals(FVector(0.0f, -1.0f, 0.0f), 0.001f));
             CHECK(Tangent.Sign == -1.0f);
         }
-        CHECK(FMeshImportTest::FacesItsNormals(Mesh));
+        CHECK(LMeshImportTestLibrary::FacesItsNormals(Mesh));
     }
 
     // A mirrored node mirrors the tangent and turns its sign around
@@ -106,8 +106,8 @@ TEST_CASE("Tangents come from the file, or are made along +U when a material has
     {
         const MTemporaryDirectory Directory;
         const FString Path =
-            FMeshImportTest::SaveSquare(Directory, R"({"name": "Square", "mesh": 0, "scale": [-1, 1, 1]})", bTangent);
-        const FMeshData Mesh = FMeshImportTest::Load(Path);
+            LMeshImportTestLibrary::SaveSquare(Directory, R"({"name": "Square", "mesh": 0, "scale": [-1, 1, 1]})", bTangent);
+        const FMeshData Mesh = LMeshImportTestLibrary::Load(Path);
         REQUIRE(Mesh.Tangents.Num() == Mesh.Vertices.Num());
         for (const FMeshTangent& Tangent : Mesh.Tangents)
         {
@@ -127,12 +127,12 @@ TEST_CASE("Made tangents match the ones a modeling tool exports, within a thousa
 #embed "Data/PebbleNoTangents.glb"
     };
     const MTemporaryDirectory Directory;
-    const FString Exported = FPath::Combine(Directory.GetPath(), "Pebble.glb");
-    const FString Made = FPath::Combine(Directory.GetPath(), "PebbleNoTangents.glb");
-    REQUIRE(FFileSystem::WriteBinaryFile(Exported, WithTangents).IsOk());
-    REQUIRE(FFileSystem::WriteBinaryFile(Made, WithoutTangents).IsOk());
-    const FMeshData FromFile = FMeshImportTest::Load(Exported);
-    const FMeshData FromMikk = FMeshImportTest::Load(Made);
+    const FString Exported = LPathLibrary::Combine(Directory.GetPath(), "Pebble.glb");
+    const FString Made = LPathLibrary::Combine(Directory.GetPath(), "PebbleNoTangents.glb");
+    REQUIRE(LFileSystemLibrary::WriteBinaryFile(Exported, WithTangents).IsOk());
+    REQUIRE(LFileSystemLibrary::WriteBinaryFile(Made, WithoutTangents).IsOk());
+    const FMeshData FromFile = LMeshImportTestLibrary::Load(Exported);
+    const FMeshData FromMikk = LMeshImportTestLibrary::Load(Made);
     CHECK(FromFile.Warnings.IsEmpty());
     CHECK(FromMikk.Warnings.IsEmpty());
     REQUIRE(FromFile.Tangents.Num() == FromFile.Vertices.Num());
@@ -154,7 +154,7 @@ TEST_CASE("Images in a model are PNG or JPEG, decoded with all their sizes once 
 #embed "Data/Orange.jpg"
     };
     const MTemporaryDirectory Directory;
-    REQUIRE(FFileSystem::WriteBinaryFile(FPath::Combine(Directory.GetPath(), "Orange.jpg"), Orange).IsOk());
+    REQUIRE(LFileSystemLibrary::WriteBinaryFile(LPathLibrary::Combine(Directory.GetPath(), "Orange.jpg"), Orange).IsOk());
     MGltfTestModel Model;
     const int32 Positions = Model.AddFloats({1, 0, 0, 0, 1, 0, 0, 0, 1}, 3);
     const int32 Coordinates = Model.AddFloats({0, 0, 1, 0, 0, 1}, 2);
@@ -165,7 +165,7 @@ TEST_CASE("Images in a model are PNG or JPEG, decoded with all their sizes once 
         "occlusionTexture": {{"index": 0}}, "normalTexture": {{"index": 1}}}}],
         "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}, "TEXCOORD_0": {}}}, "material": 0}}]}}])",
             Positions, Coordinates));
-    const FMeshData Mesh = FMeshImportTest::Load(Path);
+    const FMeshData Mesh = LMeshImportTestLibrary::Load(Path);
     const TArray<FString>& Warnings = Mesh.Warnings;
     CHECK(Warnings.IsEmpty());
     CHECK(Mesh.Materials[0].BaseColorImage == 0);
@@ -176,7 +176,7 @@ TEST_CASE("Images in a model are PNG or JPEG, decoded with all their sizes once 
     CHECK_FALSE(Mesh.Images[2].bSrgb);
     CHECK(Mesh.Images[2].FileImage == Mesh.Images[0].FileImage);
     TArray<FString> ImageWarnings;
-    const TResult<TArray<FImage>> Images = FGltfFile::LoadImages(Path, Mesh.Images, ImageWarnings);
+    const TResult<TArray<FImage>> Images = LGltfFileLibrary::LoadImages(Path, Mesh.Images, ImageWarnings);
     REQUIRE(Images.IsOk());
     REQUIRE(ImageWarnings.Num() == 1);
     CHECK(ImageWarnings[0].Contains("Bumps.png"));
@@ -186,9 +186,9 @@ TEST_CASE("Images in a model are PNG or JPEG, decoded with all their sizes once 
     CHECK(Color.Height == 8);
     CHECK(Color.bSrgb);
     CHECK(Color.MipCount == 4);
-    CHECK(FMath::Abs(static_cast<int32>(Color.Pixels[0]) - 240) <= 3);
-    CHECK(FMath::Abs(static_cast<int32>(Color.Pixels[1]) - 120) <= 3);
-    CHECK(FMath::Abs(static_cast<int32>(Color.Pixels[2]) - 16) <= 3);
+    CHECK(LMathLibrary::Abs(static_cast<int32>(Color.Pixels[0]) - 240) <= 3);
+    CHECK(LMathLibrary::Abs(static_cast<int32>(Color.Pixels[1]) - 120) <= 3);
+    CHECK(LMathLibrary::Abs(static_cast<int32>(Color.Pixels[2]) - 16) <= 3);
     CHECK(Images.GetValue()[1].Pixels.IsEmpty());
 
     // The occlusion is the same picture, kept linear: its sizes average the stored values
@@ -198,7 +198,7 @@ TEST_CASE("Images in a model are PNG or JPEG, decoded with all their sizes once 
     CHECK(Occlusion.Pixels[0] == Color.Pixels[0]);
 
     // The same bytes decode on their own
-    const TResult<FImage> Decoded = FImageFile::Decode(Orange, "Orange.jpg");
+    const TResult<FImage> Decoded = LImageFileLibrary::Decode(Orange, "Orange.jpg");
     REQUIRE(Decoded.IsOk());
     CHECK(Decoded->Width == 8);
     CHECK(Decoded->Pixels.Num() == 8 * 8 * 4);
@@ -213,7 +213,7 @@ TEST_CASE("A see-through material whose alpha is even is glass")
         FString::Format(R"("scene": 0, "scenes": [{{"nodes": [0]}}], "nodes": [{{"mesh": 0}}],
         "materials": [{{"alphaMode": "BLEND", "pbrMetallicRoughness": {{"baseColorFactor": [1, 1, 1, 0.2]}}}}],
         "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}}}, "material": 0}}]}}])", Positions));
-    const FMeshData Mesh = FMeshImportTest::Load(Path);
+    const FMeshData Mesh = LMeshImportTestLibrary::Load(Path);
     CHECK(Mesh.Materials[0].Kind == EMaterialKind::Glass);
     CHECK(Mesh.Materials[0].BaseColor.A == doctest::Approx(0.2f));
     CHECK(Mesh.Materials[0].AlphaCutoff == 0.0f);
@@ -237,7 +237,7 @@ TEST_CASE(
         "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}, "TEXCOORD_0": {}}}, "material": 0}},
         {{"attributes": {{"POSITION": {}, "TEXCOORD_0": {}}}, "material": 1}}]}}])",
             Positions, Coordinates, Positions, Coordinates));
-    const FMeshData Mesh = FMeshImportTest::Load(Path);
+    const FMeshData Mesh = LMeshImportTestLibrary::Load(Path);
     REQUIRE(Mesh.Materials.Num() >= 2);
 
     // The image is cut at the cutoff; the glow is a second, uncut image

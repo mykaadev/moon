@@ -1,14 +1,14 @@
+#include "Assets/Meshes/Libraries/LMeshesLibrary.h"
 #include "AssetsTestHelpers.h"
-#include "Math/MRandomStream.h"
-#include "Meshes/Library/FMeshes.h"
+#include "Core/Math/Types/FRandomStream.h"
 
 #include <cfloat>
 
 // A slow, plain answer to compare the tree of boxes with, and quick pieces of test meshes
-class FMeshesTest final
+class LMeshesTestLibrary final
 {
 public: // Functions
-    FMeshesTest() = delete;
+    LMeshesTestLibrary() = delete;
 
     /** How far Point is from the nearest point of the line from A to B */
     [[nodiscard]] static float GetSegmentDistance(const FVector& Point, const FVector& A, const FVector& B)
@@ -16,7 +16,7 @@ public: // Functions
         const FVector Along = B - A;
         const float LengthSquared = Along.LengthSquared();
         const float Share =
-            LengthSquared > 0.0f ? FMath::Clamp(FVector::DotProduct(Point - A, Along) / LengthSquared, 0.0f, 1.0f) : 0.0f;
+            LengthSquared > 0.0f ? LMathLibrary::Clamp(FVector::DotProduct(Point - A, Along) / LengthSquared, 0.0f, 1.0f) : 0.0f;
         return (A + Along * Share - Point).Length();
     }
 
@@ -36,7 +36,7 @@ public: // Functions
             const FVector EdgeC = C - A;
             const FVector Across = FVector::CrossProduct(Direction, EdgeC);
             const float Determinant = FVector::DotProduct(EdgeB, Across);
-            if (FMath::Abs(Determinant) < 1.0e-9f)
+            if (LMathLibrary::Abs(Determinant) < 1.0e-9f)
             {
                 continue;
             }
@@ -47,7 +47,7 @@ public: // Functions
             const float T = FVector::DotProduct(EdgeC, Up) / Determinant;
             if (T >= 0.0f && U >= 0.0f && V >= 0.0f && U + V <= 1.0f)
             {
-                Best = FMath::Min(Best, T);
+                Best = LMathLibrary::Min(Best, T);
             }
         }
         if (Best == FLT_MAX)
@@ -80,7 +80,7 @@ public: // Functions
 TEST_CASE("A line meets the same nearest triangle through the tree of boxes as by trying every triangle")
 {
     // A thousand small triangles scattered in a box 2 m wide
-    MRandomStream Random(7);
+    FRandomStream Random(7);
     FMeshData Mesh;
     for (int32 Triangle = 0; Triangle < 1000; ++Triangle)
     {
@@ -88,14 +88,14 @@ TEST_CASE("A line meets the same nearest triangle through the tree of boxes as b
             Random.FloatInRange(-100.0f, 100.0f));
         for (int32 Corner = 0; Corner < 3; ++Corner)
         {
-            Mesh.Vertices.Add(FMeshesTest::MakeVertex(Center
+            Mesh.Vertices.Add(LMeshesTestLibrary::MakeVertex(Center
                 + FVector(Random.FloatInRange(-10.0f, 10.0f), Random.FloatInRange(-10.0f, 10.0f),
                     Random.FloatInRange(-10.0f, 10.0f))));
             Mesh.Indices.Add(static_cast<uint32>(Mesh.Vertices.Num() - 1));
         }
     }
-    Mesh.Sections.Add(FMeshesTest::MakeSection(0, static_cast<uint32>(Mesh.Indices.Num())));
-    FMeshes::Finish(Mesh);
+    Mesh.Sections.Add(LMeshesTestLibrary::MakeSection(0, static_cast<uint32>(Mesh.Indices.Num())));
+    LMeshesLibrary::Finish(Mesh);
     REQUIRE_FALSE(Mesh.BvhNodes.IsEmpty());
     CHECK(Mesh.BvhTriangles.Num() == 1000);
     CHECK(Mesh.BoundsMin.X < -100.0f);
@@ -109,8 +109,8 @@ TEST_CASE("A line meets the same nearest triangle through the tree of boxes as b
         const FVector Toward = FVector(Random.FloatInRange(-100.0f, 100.0f), Random.FloatInRange(-100.0f, 100.0f),
             Random.FloatInRange(-100.0f, 100.0f));
         const FVector Direction = (Toward - Start).GetSafeNormal();
-        const TOptional<float> Fast = FMeshes::Raycast(Mesh, Start, Direction, FLT_MAX);
-        const TOptional<float> Slow = FMeshesTest::RaycastEvery(Mesh, Start, Direction);
+        const TOptional<float> Fast = LMeshesLibrary::Raycast(Mesh, Start, Direction, FLT_MAX);
+        const TOptional<float> Slow = LMeshesTestLibrary::RaycastEvery(Mesh, Start, Direction);
         REQUIRE(Fast.IsSet() == Slow.IsSet());
         if (Fast.IsSet())
         {
@@ -121,7 +121,7 @@ TEST_CASE("A line meets the same nearest triangle through the tree of boxes as b
     CHECK(Hits > 100);
 
     // Not past the farthest distance asked for
-    const TOptional<float> Near = FMeshes::Raycast(Mesh, FVector(0.0f, 0.0f, 300.0f), FVector(0.0f, 0.0f, -1.0f), 1.0f);
+    const TOptional<float> Near = LMeshesLibrary::Raycast(Mesh, FVector(0.0f, 0.0f, 300.0f), FVector(0.0f, 0.0f, -1.0f), 1.0f);
     CHECK_FALSE(Near.IsSet());
 
     // Straight down, as the flat views look, where two parts of the direction are 0
@@ -129,8 +129,8 @@ TEST_CASE("A line meets the same nearest triangle through the tree of boxes as b
     for (int32 Line = 0; Line < 200; ++Line)
     {
         const FVector Start = FVector(Random.FloatInRange(-100.0f, 100.0f), Random.FloatInRange(-100.0f, 100.0f), 300.0f);
-        const TOptional<float> Fast = FMeshes::Raycast(Mesh, Start, FVector(0.0f, 0.0f, -1.0f), FLT_MAX);
-        const TOptional<float> Slow = FMeshesTest::RaycastEvery(Mesh, Start, FVector(0.0f, 0.0f, -1.0f));
+        const TOptional<float> Fast = LMeshesLibrary::Raycast(Mesh, Start, FVector(0.0f, 0.0f, -1.0f), FLT_MAX);
+        const TOptional<float> Slow = LMeshesTestLibrary::RaycastEvery(Mesh, Start, FVector(0.0f, 0.0f, -1.0f));
         REQUIRE(Fast.IsSet() == Slow.IsSet());
         if (Fast.IsSet())
         {
@@ -144,18 +144,18 @@ TEST_CASE("A line meets the same nearest triangle through the tree of boxes as b
 TEST_CASE("A line meets a box where it enters it, at 0 from inside, and misses one beside or behind it")
 {
     const FVector Start = FVector(-1000.0f, 0.0f, 0.0f);
-    const FVector Inverse = FMeshes::GetInverse(FVector(1.0f, 0.0f, 0.0f));
+    const FVector Inverse = LMeshesLibrary::GetInverse(FVector(1.0f, 0.0f, 0.0f));
     const TOptional<float> Enter =
-        FMeshes::IntersectBox(Start, Inverse, FVector(-50.0f, -50.0f, -50.0f), FVector(50.0f, 50.0f, 50.0f), FLT_MAX);
+        LMeshesLibrary::IntersectBox(Start, Inverse, FVector(-50.0f, -50.0f, -50.0f), FVector(50.0f, 50.0f, 50.0f), FLT_MAX);
     REQUIRE(Enter.IsSet());
     CHECK(Enter.GetValue() == doctest::Approx(950.0f).epsilon(0.0001));
     CHECK_FALSE(
-        FMeshes::IntersectBox(Start, Inverse, FVector(-50.0f, 60.0f, -50.0f), FVector(50.0f, 160.0f, 50.0f), FLT_MAX).IsSet());
+        LMeshesLibrary::IntersectBox(Start, Inverse, FVector(-50.0f, 60.0f, -50.0f), FVector(50.0f, 160.0f, 50.0f), FLT_MAX).IsSet());
     CHECK_FALSE(
-        FMeshes::IntersectBox(Start, Inverse, FVector(-1500.0f, -50.0f, -50.0f), FVector(-1100.0f, 50.0f, 50.0f), FLT_MAX).IsSet());
-    CHECK_FALSE(FMeshes::IntersectBox(Start, Inverse, FVector(-50.0f, -50.0f, -50.0f), FVector(50.0f, 50.0f, 50.0f), 900.0f).IsSet());
+        LMeshesLibrary::IntersectBox(Start, Inverse, FVector(-1500.0f, -50.0f, -50.0f), FVector(-1100.0f, 50.0f, 50.0f), FLT_MAX).IsSet());
+    CHECK_FALSE(LMeshesLibrary::IntersectBox(Start, Inverse, FVector(-50.0f, -50.0f, -50.0f), FVector(50.0f, 50.0f, 50.0f), 900.0f).IsSet());
     const TOptional<float> Inside =
-        FMeshes::IntersectBox(FVector::Zero(), Inverse, FVector(-50.0f, -50.0f, -50.0f), FVector(50.0f, 50.0f, 50.0f), FLT_MAX);
+        LMeshesLibrary::IntersectBox(FVector::Zero(), Inverse, FVector(-50.0f, -50.0f, -50.0f), FVector(50.0f, 50.0f, 50.0f), FLT_MAX);
     REQUIRE(Inside.IsSet());
     CHECK(Inside.GetValue() == doctest::Approx(0.0f));
 }
@@ -164,35 +164,35 @@ TEST_CASE("Only the full mesh is hit and makes the hull; triangles in no section
 {
     // A triangle at X = 10 for the full mesh, and the same one at X = 5 in no section
     FMeshData Mesh;
-    Mesh.Vertices = {FMeshesTest::MakeVertex(FVector(10.0f, -5.0f, -5.0f)), FMeshesTest::MakeVertex(FVector(10.0f, 5.0f, -5.0f)),
-        FMeshesTest::MakeVertex(FVector(10.0f, 0.0f, 5.0f)), FMeshesTest::MakeVertex(FVector(5.0f, -5.0f, -5.0f)),
-        FMeshesTest::MakeVertex(FVector(5.0f, 5.0f, -5.0f)), FMeshesTest::MakeVertex(FVector(5.0f, 0.0f, 5.0f))};
+    Mesh.Vertices = {LMeshesTestLibrary::MakeVertex(FVector(10.0f, -5.0f, -5.0f)), LMeshesTestLibrary::MakeVertex(FVector(10.0f, 5.0f, -5.0f)),
+        LMeshesTestLibrary::MakeVertex(FVector(10.0f, 0.0f, 5.0f)), LMeshesTestLibrary::MakeVertex(FVector(5.0f, -5.0f, -5.0f)),
+        LMeshesTestLibrary::MakeVertex(FVector(5.0f, 5.0f, -5.0f)), LMeshesTestLibrary::MakeVertex(FVector(5.0f, 0.0f, 5.0f))};
     Mesh.Indices = {0, 1, 2, 3, 4, 5};
-    Mesh.Sections = {FMeshesTest::MakeSection(0, 3)};
-    FMeshes::Finish(Mesh);
-    const TOptional<float> Hit = FMeshes::Raycast(Mesh, FVector(0.0f, 0.0f, 0.0f), FVector(1.0f, 0.0f, 0.0f), 100.0f);
+    Mesh.Sections = {LMeshesTestLibrary::MakeSection(0, 3)};
+    LMeshesLibrary::Finish(Mesh);
+    const TOptional<float> Hit = LMeshesLibrary::Raycast(Mesh, FVector(0.0f, 0.0f, 0.0f), FVector(1.0f, 0.0f, 0.0f), 100.0f);
     REQUIRE(Hit.IsSet());
     CHECK(Hit.GetValue() == doctest::Approx(10.0f));
-    CHECK(FMeshes::GetFullMeshPoints(Mesh).Num() == 3);
-    CHECK(FMeshes::GetFullTriangles(Mesh).Num() == 1);
+    CHECK(LMeshesLibrary::GetFullMeshPoints(Mesh).Num() == 3);
+    CHECK(LMeshesLibrary::GetFullTriangles(Mesh).Num() == 1);
     CHECK(Mesh.BoundsMin.X == doctest::Approx(10.0f));
 
     // A mesh without its tree of boxes is not hit
     FMeshData Unfinished = Mesh;
     Unfinished.BvhNodes.Clear();
-    CHECK_FALSE(FMeshes::Raycast(Unfinished, FVector(0.0f, 0.0f, 0.0f), FVector(1.0f, 0.0f, 0.0f), 100.0f).IsSet());
+    CHECK_FALSE(LMeshesLibrary::Raycast(Unfinished, FVector(0.0f, 0.0f, 0.0f), FVector(1.0f, 0.0f, 0.0f), 100.0f).IsSet());
 }
 
 TEST_CASE("A run of triangles without any, or past the end of the indices, has none to draw")
 {
     FMeshData Mesh;
-    Mesh.Vertices = {FMeshesTest::MakeVertex(FVector(0.0f, 0.0f, 0.0f)), FMeshesTest::MakeVertex(FVector(1.0f, 0.0f, 0.0f)),
-        FMeshesTest::MakeVertex(FVector(0.0f, 1.0f, 0.0f))};
+    Mesh.Vertices = {LMeshesTestLibrary::MakeVertex(FVector(0.0f, 0.0f, 0.0f)), LMeshesTestLibrary::MakeVertex(FVector(1.0f, 0.0f, 0.0f)),
+        LMeshesTestLibrary::MakeVertex(FVector(0.0f, 1.0f, 0.0f))};
     Mesh.Indices = {0, 1, 2, 0, 1, 2};
-    Mesh.Sections = {FMeshesTest::MakeSection(0, 3), FMeshesTest::MakeSection(3, 0), FMeshesTest::MakeSection(3, 6)};
-    CHECK(FMeshes::HasTriangles(Mesh, Mesh.Sections[0]));
-    CHECK_FALSE(FMeshes::HasTriangles(Mesh, Mesh.Sections[1]));
-    CHECK_FALSE(FMeshes::HasTriangles(Mesh, Mesh.Sections[2]));
+    Mesh.Sections = {LMeshesTestLibrary::MakeSection(0, 3), LMeshesTestLibrary::MakeSection(3, 0), LMeshesTestLibrary::MakeSection(3, 6)};
+    CHECK(LMeshesLibrary::HasTriangles(Mesh, Mesh.Sections[0]));
+    CHECK_FALSE(LMeshesLibrary::HasTriangles(Mesh, Mesh.Sections[1]));
+    CHECK_FALSE(LMeshesLibrary::HasTriangles(Mesh, Mesh.Sections[2]));
 }
 
 TEST_CASE("A node's place adds up the places of the nodes above it")
@@ -200,7 +200,7 @@ TEST_CASE("A node's place adds up the places of the nodes above it")
     FMeshData Mesh;
     FTransform Body;
     Body.Location = FVector(0.0f, 0.0f, 100.0f);
-    Body.Rotation = FQuat::FromAxisAngle(FVector::Up(), FMath::Pi * 0.5f);
+    Body.Rotation = FQuat::FromAxisAngle(FVector::Up(), LMathLibrary::Pi * 0.5f);
     FTransform Hitch;
     Hitch.Location = FVector(-50.0f, 0.0f, 0.0f);
     FMeshNode BodyNode;
@@ -212,9 +212,9 @@ TEST_CASE("A node's place adds up the places of the nodes above it")
     HitchNode.Transform = Hitch;
     HitchNode.bSocket = true;
     Mesh.Nodes = {BodyNode, HitchNode};
-    const FTransform Placed = FMeshes::GetNodeTransform(Mesh, FMeshes::FindNode(Mesh, "Hitch"));
+    const FTransform Placed = LMeshesLibrary::GetNodeTransform(Mesh, LMeshesLibrary::FindNode(Mesh, "Hitch"));
     CHECK(Placed.Location.Equals(Body.TransformPosition(Hitch.Location), 0.001f));
-    CHECK(FMeshes::GetNodeTransform(Mesh, -1).Location.Equals(FVector::Zero()));
+    CHECK(LMeshesLibrary::GetNodeTransform(Mesh, -1).Location.Equals(FVector::Zero()));
 }
 
 TEST_CASE("The nearest point of a triangle lies on the corner, edge or face nearest to the point")
@@ -224,7 +224,7 @@ TEST_CASE("The nearest point of a triangle lies on the corner, edge or face near
     const FVector C = FVector(0.0f, 10.0f, 0.0f);
     const auto Closest = [&](const FVector& Point)
     {
-        return FMeshes::GetClosestOnTriangle(Point, A, B, C);
+        return LMeshesLibrary::GetClosestOnTriangle(Point, A, B, C);
     };
 
     // Past each corner
@@ -241,7 +241,7 @@ TEST_CASE("The nearest point of a triangle lies on the corner, edge or face near
     CHECK(Closest(FVector(2.0f, 3.0f, 7.0f)).Equals(FVector(2.0f, 3.0f, 0.0f)));
 
     // A zero-area triangle is a line, so its nearest point is on its edges
-    MRandomStream Random(11);
+    FRandomStream Random(11);
     int32 Far = 0;
     for (int32 Trial = 0; Trial < 2000; ++Trial)
     {
@@ -252,10 +252,10 @@ TEST_CASE("The nearest point of a triangle lies on the corner, edge or face near
         const FVector Third = Start + Along * Random.FloatInRange(-40.0f, 40.0f);
         const FVector Point = FVector(Random.FloatInRange(-100.0f, 100.0f), Random.FloatInRange(-100.0f, 100.0f),
             Random.FloatInRange(-100.0f, 100.0f));
-        const float Nearest = FMath::Min(FMath::Min(FMeshesTest::GetSegmentDistance(Point, First, Second),
-                                             FMeshesTest::GetSegmentDistance(Point, First, Third)),
-            FMeshesTest::GetSegmentDistance(Point, Second, Third));
-        const float Found = (FMeshes::GetClosestOnTriangle(Point, First, Second, Third) - Point).Length();
+        const float Nearest = LMathLibrary::Min(LMathLibrary::Min(LMeshesTestLibrary::GetSegmentDistance(Point, First, Second),
+                                             LMeshesTestLibrary::GetSegmentDistance(Point, First, Third)),
+            LMeshesTestLibrary::GetSegmentDistance(Point, Second, Third));
+        const float Found = (LMeshesLibrary::GetClosestOnTriangle(Point, First, Second, Third) - Point).Length();
         Far += Found > Nearest + 0.01f ? 1 : 0;
     }
     CHECK(Far == 0);
@@ -263,27 +263,27 @@ TEST_CASE("The nearest point of a triangle lies on the corner, edge or face near
 
 TEST_CASE("A ball made in code stands on the origin, round and facing outward")
 {
-    const FMeshData Ball = FMeshes::MakeBall(50.0f);
+    const FMeshData Ball = LMeshesLibrary::MakeBall(50.0f);
     CHECK((Ball.BoundsMin - FVector(-50.0f, -50.0f, 0.0f)).Length() < 0.01f);
     CHECK((Ball.BoundsMax - FVector(50.0f, 50.0f, 100.0f)).Length() < 0.01f);
-    CHECK(FMeshImportTest::FacesItsNormals(Ball));
+    CHECK(LMeshImportTestLibrary::FacesItsNormals(Ball));
     for (const FMeshVertex& Corner : Ball.Vertices)
     {
         CHECK((Corner.Position - FVector::Up() * 50.0f - Corner.Normal * 50.0f).Length() < 0.01f);
     }
-    const TOptional<float> Hit = FMeshes::Raycast(Ball, FVector(-200.0f, 0.0f, 50.0f), FVector::Forward(), 1000.0f);
+    const TOptional<float> Hit = LMeshesLibrary::Raycast(Ball, FVector(-200.0f, 0.0f, 50.0f), FVector::Forward(), 1000.0f);
     REQUIRE(Hit.IsSet());
     CHECK(*Hit == doctest::Approx(150.0f).epsilon(0.001));
 }
 
 TEST_CASE("The other shapes made in code face outward and stand on the origin")
 {
-    const FMeshData Box = FMeshes::MakeBox(100.0f);
-    const FMeshData Plane = FMeshes::MakePlane(100.0f);
-    const FMeshData Cylinder = FMeshes::MakeCylinder(50.0f, 100.0f);
-    CHECK(FMeshImportTest::FacesItsNormals(Box));
-    CHECK(FMeshImportTest::FacesItsNormals(Plane));
-    CHECK(FMeshImportTest::FacesItsNormals(Cylinder));
+    const FMeshData Box = LMeshesLibrary::MakeBox(100.0f);
+    const FMeshData Plane = LMeshesLibrary::MakePlane(100.0f);
+    const FMeshData Cylinder = LMeshesLibrary::MakeCylinder(50.0f, 100.0f);
+    CHECK(LMeshImportTestLibrary::FacesItsNormals(Box));
+    CHECK(LMeshImportTestLibrary::FacesItsNormals(Plane));
+    CHECK(LMeshImportTestLibrary::FacesItsNormals(Cylinder));
     for (const FMeshData* Shape : {&Box, &Cylinder})
     {
         CHECK((Shape->BoundsMin - FVector(-50.0f, -50.0f, 0.0f)).Length() < 0.1f);

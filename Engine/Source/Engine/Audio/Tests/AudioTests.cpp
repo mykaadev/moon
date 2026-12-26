@@ -1,12 +1,12 @@
-#include "Audio/MAudio.h"
-#include "Audio/MPannedStream.h"
-#include "Audio/MSound.h"
+#include "Audio/Assets/ASoundAsset.h"
+#include "Audio/Objects/MPannedStream.h"
+#include "Audio/Subsystems/SAudioSubsystem.h"
+#include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
+#include "Core/FileSystem/Libraries/LPathLibrary.h"
+#include "Core/Jobs/Objects/MJobSystem.h"
+#include "Core/Misc/Libraries/LSystemLibrary.h"
 #include "FLongOggFile.h"
-#include "FileSystem/Library/FFileSystem.h"
-#include "FileSystem/Library/FPath.h"
-#include "Jobs/MJobSystem.h"
-#include "Misc/Library/FSystem.h"
-#include "World/MSession.h"
+#include "World/Objects/MSession.h"
 
 #include <SDL3/SDL_hints.h>
 #include <doctest/doctest.h>
@@ -15,7 +15,7 @@
 struct FAudioTest final
 {
     /** One second of 16-bit stereo at 1 kHz: the first half loud on the left, then silence */
-    [[nodiscard]] static TSharedPtr<MSound> MakeSound()
+    [[nodiscard]] static TSharedPtr<ASoundAsset> MakeSound()
     {
         static constexpr int32 Frames = 1000;
         TArray<uint8> Wav = {
@@ -28,18 +28,18 @@ struct FAudioTest final
             const bool bLoud = Frame < Frames / 2;
             Wav.Append({0, static_cast<uint8>(bLoud ? 0x40 : 0), 0, 0});
         }
-        const FString Path = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonAudioTest-{}.wav", FGuid::NewGuid()));
-        REQUIRE(FFileSystem::WriteBinaryFile(Path, Wav).IsOk());
-        TResult<TUniquePtr<MSound>> Loaded = MSound::Load(Path);
-        (void)FFileSystem::DeleteFile(Path);
+        const FString Path = LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(), FString::Format("MoonAudioTest-{}.wav", FGuid::NewGuid()));
+        REQUIRE(LFileSystemLibrary::WriteBinaryFile(Path, Wav).IsOk());
+        TResult<TUniquePtr<ASoundAsset>> Loaded = ASoundAsset::Load(Path);
+        (void)LFileSystemLibrary::DeleteFile(Path);
         REQUIRE(Loaded.IsOk());
-        return TSharedPtr<MSound>(Loaded.StealValue());
+        return TSharedPtr<ASoundAsset>(Loaded.StealValue());
     }
 };
 
 TEST_CASE("A sound goes on from where it is sought")
 {
-    MAudio Audio;
+    SAudioSubsystem Audio;
     const FSoundHandle Handle = Audio.Play(FAudioTest::MakeSound());
     Audio.Update(0.25f);
     CHECK(Audio.GetTime(Handle).Get(0.0f) == doctest::Approx(0.25f));
@@ -54,7 +54,7 @@ TEST_CASE("A sound goes on from where it is sought")
 
 TEST_CASE("A loop counts its time from its start each round, and ends after the loop is turned off")
 {
-    MAudio Audio;
+    SAudioSubsystem Audio;
     const FSoundHandle Handle = Audio.Play(FAudioTest::MakeSound());
     Audio.SetLoop(Handle, true);
     Audio.Update(2.25f);
@@ -68,7 +68,7 @@ TEST_CASE("A loop counts its time from its start each round, and ends after the 
 
 TEST_CASE("The list of playing sounds has every volume and mute in it")
 {
-    MAudio Audio;
+    SAudioSubsystem Audio;
     FSoundParams Params;
     Params.Volume = 0.5f;
     Params.Bus = "Music";
@@ -98,7 +98,7 @@ TEST_CASE("The list of playing sounds has every volume and mute in it")
 
 TEST_CASE("A placed sound says how far it is and on which side")
 {
-    MAudio Audio;
+    SAudioSubsystem Audio;
     FSoundParams Params;
     Params.Position = FVector2(800.0f, 0.0f);
     (void)Audio.Play(FAudioTest::MakeSound(), Params);
@@ -148,7 +148,7 @@ struct FBusyWorker final
           {
               while (bBusy.Load())
               {
-                  FSystem::YieldThread();
+                  LSystemLibrary::YieldThread();
               }
           }))
     {
@@ -170,18 +170,18 @@ struct FBusyWorker final
 TEST_CASE("A long Ogg file is there at once, and plays from its start once it is decoded")
 {
     const FLongOggFile File;
-    TResult<TUniquePtr<MSound>> Now = MSound::Load(File.Path);
+    TResult<TUniquePtr<ASoundAsset>> Now = ASoundAsset::Load(File.Path);
     REQUIRE(Now.IsOk());
     FBusyWorker Worker;
-    TResult<TUniquePtr<MSound>> Later = MSound::Load(File.Path, &Worker.Jobs);
+    TResult<TUniquePtr<ASoundAsset>> Later = ASoundAsset::Load(File.Path, &Worker.Jobs);
     REQUIRE(Later.IsOk());
-    const TSharedPtr<MSound> Sound(Later.StealValue());
+    const TSharedPtr<ASoundAsset> Sound(Later.StealValue());
     CHECK(Sound->GetDuration() == doctest::Approx(FLongOggFile::Duration));
     CHECK(Sound->GetChannels() == 1);
     CHECK(Sound->GetSampleRate() == 8000);
 
     // Three wait for the samples: one goes on from its middle, one is held, and one is stopped before they come
-    MAudio Audio;
+    SAudioSubsystem Audio;
     const FSoundHandle Whole = Audio.Play(Sound);
     const FSoundHandle Half = Audio.Play(Sound);
     const FSoundHandle Held = Audio.Play(Sound);
@@ -216,12 +216,12 @@ TEST_CASE("A long Ogg file is there at once, and plays from its start once it is
 TEST_CASE("A long Ogg file that turns out to be damaged ends, and does not play again")
 {
     const FLongOggFile File(true);
-    CHECK(MSound::Load(File.Path).IsError());
+    CHECK(ASoundAsset::Load(File.Path).IsError());
     FBusyWorker Worker;
-    TResult<TUniquePtr<MSound>> Later = MSound::Load(File.Path, &Worker.Jobs);
+    TResult<TUniquePtr<ASoundAsset>> Later = ASoundAsset::Load(File.Path, &Worker.Jobs);
     REQUIRE(Later.IsOk());
-    const TSharedPtr<MSound> Sound(Later.StealValue());
-    MAudio Audio;
+    const TSharedPtr<ASoundAsset> Sound(Later.StealValue());
+    SAudioSubsystem Audio;
     FSoundParams Params;
     Params.bLoop = true;
     const FSoundHandle Handle = Audio.Play(Sound, Params);
@@ -237,14 +237,14 @@ TEST_CASE("A long Ogg file is heard to its end on the device")
     const FLongOggFile File;
     SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
     MSession Session;
-    MAudio Audio;
+    SAudioSubsystem Audio;
     Audio.Initialize(Session);
     SDL_ResetHint(SDL_HINT_AUDIO_DRIVER);
     REQUIRE(Audio.HasDevice());
     FBusyWorker Worker;
-    TResult<TUniquePtr<MSound>> Later = MSound::Load(File.Path, &Worker.Jobs);
+    TResult<TUniquePtr<ASoundAsset>> Later = ASoundAsset::Load(File.Path, &Worker.Jobs);
     REQUIRE(Later.IsOk());
-    const TSharedPtr<MSound> Sound(Later.StealValue());
+    const TSharedPtr<ASoundAsset> Sound(Later.StealValue());
     const FSoundHandle Handle = Audio.Play(Sound);
     Audio.Update(0.0f);
     CHECK(Audio.IsPlaying(Handle));
@@ -253,7 +253,7 @@ TEST_CASE("A long Ogg file is heard to its end on the device")
     CHECK(Audio.IsPlaying(Handle));
     for (int32 Attempt = 0; Attempt < 100 && Audio.IsPlaying(Handle); ++Attempt)
     {
-        FSystem::Sleep(0.05);
+        LSystemLibrary::Sleep(0.05);
         Audio.Update(0.0f);
     }
     CHECK_FALSE(Audio.IsPlaying(Handle));
@@ -263,7 +263,7 @@ TEST_CASE("A sound may go while a worker still decodes it")
 {
     const FLongOggFile File;
     FBusyWorker Worker;
-    TResult<TUniquePtr<MSound>> Later = MSound::Load(File.Path, &Worker.Jobs);
+    TResult<TUniquePtr<ASoundAsset>> Later = ASoundAsset::Load(File.Path, &Worker.Jobs);
     REQUIRE(Later.IsOk());
     Later.StealValue().Reset();
 }
@@ -273,7 +273,7 @@ TEST_CASE("Held sounds wait on the device and go on afterwards")
     // SDL's dummy device takes the samples as fast as speakers do, and nobody hears them
     SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
     MSession Session;
-    MAudio Audio;
+    SAudioSubsystem Audio;
     Audio.Initialize(Session);
     SDL_ResetHint(SDL_HINT_AUDIO_DRIVER);
     REQUIRE(Audio.HasDevice());
@@ -282,14 +282,14 @@ TEST_CASE("Held sounds wait on the device and go on afterwards")
     Audio.SetHeld(true);
     const FSoundHandle Handle = Audio.Play(FAudioTest::MakeSound());
     Audio.Seek(Handle, 0.9f);
-    FSystem::Sleep(0.3);
+    LSystemLibrary::Sleep(0.3);
     Audio.Update(0.0f);
     CHECK(Audio.IsPlaying(Handle));
 
     Audio.SetHeld(false);
     for (int32 Attempt = 0; Attempt < 100 && Audio.IsPlaying(Handle); ++Attempt)
     {
-        FSystem::Sleep(0.05);
+        LSystemLibrary::Sleep(0.05);
         Audio.Update(0.0f);
     }
     CHECK_FALSE(Audio.IsPlaying(Handle));

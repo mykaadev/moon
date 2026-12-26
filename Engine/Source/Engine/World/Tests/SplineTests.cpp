@@ -1,11 +1,12 @@
-#include "Splines/Components/SplineComponents.h"
-#include "Splines/MSplinePath.h"
+#include "World/Splines/Components/CSplineComponent.h"
+#include "World/Splines/Objects/MSplinePath.h"
+#include "World/Splines/Types/FSplinePoint.h"
 
 #include <doctest/doctest.h>
 
 TEST_CASE("A spline goes through its points, in bends that do not overshoot")
 {
-    FSplineComponent Spline;
+    CSplineComponent Spline;
     Spline.Points = {FSplinePoint(FVector(0.0f, 0.0f, 0.0f), 200.0f), FSplinePoint(FVector(1000.0f, 0.0f, 0.0f), 400.0f),
         FSplinePoint(FVector(1000.0f, 1000.0f, 100.0f), 600.0f)};
     const MSplinePath Path(Spline);
@@ -28,7 +29,7 @@ TEST_CASE("A spline goes through its points, in bends that do not overshoot")
 
 TEST_CASE("Places along a spline are even, and stop at its ends")
 {
-    FSplineComponent Spline;
+    CSplineComponent Spline;
     Spline.Points = {FSplinePoint(FVector(0.0f, 0.0f, 0.0f)), FSplinePoint(FVector(1000.0f, 0.0f, 0.0f))};
     const MSplinePath Path(Spline);
     CHECK(Path.GetLength() == doctest::Approx(1000.0f));
@@ -40,7 +41,7 @@ TEST_CASE("Places along a spline are even, and stop at its ends")
 
 TEST_CASE("A corner turns sharply, and a closed spline comes back to its start")
 {
-    FSplineComponent Spline;
+    CSplineComponent Spline;
     Spline.Points = {FSplinePoint(FVector(0.0f, 0.0f, 0.0f)), FSplinePoint(FVector(1000.0f, 0.0f, 0.0f)),
         FSplinePoint(FVector(1000.0f, 1000.0f, 0.0f)), FSplinePoint(FVector(0.0f, 1000.0f, 0.0f))};
     for (FSplinePoint& Point : Spline.Points)
@@ -61,11 +62,11 @@ TEST_CASE("A corner turns sharply, and a closed spline comes back to its start")
 
 TEST_CASE("Seen from above, the nearest place leaves heights out, also among the near pieces only")
 {
-    FSplineComponent Spline;
+    CSplineComponent Spline;
     for (int32 Index = 0; Index < 20; ++Index)
     {
         const float X = static_cast<float>(Index) * 500.0f;
-        Spline.Points.Add(FSplinePoint(FVector(X, FMath::Sin(X * 0.002f) * 600.0f, X * 0.5f), 300.0f));
+        Spline.Points.Add(FSplinePoint(FVector(X, LMathLibrary::Sin(X * 0.002f) * 600.0f, X * 0.5f), 300.0f));
     }
     const MSplinePath Path(Spline);
     const FVector2 Point(4100.0f, 900.0f);
@@ -80,7 +81,7 @@ TEST_CASE("Seen from above, the nearest place leaves heights out, also among the
 
 TEST_CASE("A spline follows the space it is in, and one point alone makes no path")
 {
-    FSplineComponent Spline;
+    CSplineComponent Spline;
     Spline.Points = {FSplinePoint(FVector(0.0f, 0.0f, 0.0f), 100.0f)};
     CHECK(MSplinePath(Spline).IsEmpty());
     CHECK(MSplinePath(Spline).GetLength() == 0.0f);

@@ -1,13 +1,13 @@
-#include "Settings/MSettings.h"
+#include "Core/Settings/Registries/MSettingRegistry.h"
 
-#include "TestHelpers.h"
 #include "SettingsTestTypes.h"
+#include "TestHelpers.h"
 
 #include <doctest/doctest.h>
 
 TEST_CASE("A setting takes the value of its highest layer, and goes back down when that value is reset")
 {
-    MSettings Settings;
+    MSettingRegistry Settings;
     FSettingDesc Desc;
     Desc.Name = "r.VSync";
     Desc.Description = "Wait for the display";
@@ -32,7 +32,7 @@ TEST_CASE("A setting takes the value of its highest layer, and goes back down wh
 
 TEST_CASE("Values are checked against the type and the options of their setting")
 {
-    MSettings Settings;
+    MSettingRegistry Settings;
     FSettingDesc StepsDesc;
     StepsDesc.Name = "p.MaxStepsPerFrame";
     const TSetting<int32> Steps = Settings.Register<int32>(StepsDesc, 5);
@@ -61,9 +61,9 @@ TEST_CASE("Values are checked against the type and the options of their setting"
 
 TEST_CASE("A read-only setting keeps the value it had when it was registered")
 {
-    MSettings Settings;
+    MSettingRegistry Settings;
     const char* Arguments[] = {"Game", "-p.FixedStepRate=120", "-ExitAfterFrames=5"};
-    MCommandLine CommandLine = MCommandLine::Parse(3, Arguments);
+    FCommandLine CommandLine = FCommandLine::Parse(3, Arguments);
     Settings.LoadCommandLine(CommandLine);
     FSettingDesc RateDesc;
     RateDesc.Name = "p.FixedStepRate";
@@ -75,13 +75,13 @@ TEST_CASE("A read-only setting keeps the value it had when it was registered")
     const TResult<void> Changed = Settings.SetValue("p.FixedStepRate", "30", ESettingLayer::Console);
     REQUIRE(Changed.IsError());
     CHECK(Changed.GetError().Message.Contains("read at start"));
-    Settings.LoadCommandLine(MCommandLine());
+    Settings.LoadCommandLine(FCommandLine());
     CHECK(Rate.Get() == 120);
 }
 
 TEST_CASE("OnChanged runs when the value changes, not when it is registered or set to the same value")
 {
-    MSettings Settings;
+    MSettingRegistry Settings;
     int32 Changes = 0;
     FSettingDesc GodModeDesc;
     GodModeDesc.Name = "game.GodMode";
@@ -108,9 +108,9 @@ TEST_CASE("OnChanged runs when the value changes, not when it is registered or s
 TEST_CASE("A settings file keeps its values through a save and a load, including values no code has registered")
 {
     const MTemporaryDirectory Directory;
-    const FString File = FPath::Combine(Directory.GetPath(), "User.ini");
+    const FString File = LPathLibrary::Combine(Directory.GetPath(), "User.ini");
     {
-        MSettings Settings;
+        MSettingRegistry Settings;
         REQUIRE(Settings.LoadFile(ESettingLayer::User, File).IsOk());
         FSettingDesc Desc;
         Desc.Name = "r.VSync";
@@ -125,14 +125,14 @@ TEST_CASE("A settings file keeps its values through a save and a load, including
         REQUIRE(Settings.SaveFile(ESettingLayer::User).IsOk());
     }
 
-    const TResult<FString> Text = FFileSystem::ReadTextFile(File);
+    const TResult<FString> Text = LFileSystemLibrary::ReadTextFile(File);
     REQUIRE(Text.IsOk());
     CHECK(Text->Contains("[r]\nVSync = false\n"));
     CHECK(Text->Contains("[ui]\nScale = 2.0\n"));
     CHECK(Text->Contains("[Playground.Cheats]\nSeed = \"a \\\"quoted\\\" seed\"\n"));
 
     // Values load before their settings register, and survive a save while unregistered
-    MSettings Settings;
+    MSettingRegistry Settings;
     REQUIRE(Settings.LoadFile(ESettingLayer::User, File).IsOk());
     REQUIRE(Settings.SaveFile(ESettingLayer::User).IsOk());
     REQUIRE(Settings.LoadFile(ESettingLayer::User, File).IsOk());
@@ -151,15 +151,15 @@ TEST_CASE("A settings file keeps its values through a save and a load, including
 TEST_CASE("A broken settings file is refused with its line, and a missing one is an empty layer")
 {
     const MTemporaryDirectory Directory;
-    const FString Broken = FPath::Combine(Directory.GetPath(), "Broken.ini");
-    REQUIRE(FFileSystem::WriteTextFile(Broken, "[r]\nVSync = \n").IsOk());
+    const FString Broken = LPathLibrary::Combine(Directory.GetPath(), "Broken.ini");
+    REQUIRE(LFileSystemLibrary::WriteTextFile(Broken, "[r]\nVSync = \n").IsOk());
 
-    MSettings Settings;
+    MSettingRegistry Settings;
     const TResult<void> Loaded = Settings.LoadFile(ESettingLayer::Project, Broken);
     REQUIRE(Loaded.IsError());
     CHECK(Loaded.GetError().Message.Contains("Broken.ini:2"));
 
-    CHECK(Settings.LoadFile(ESettingLayer::Platform, FPath::Combine(Directory.GetPath(), "Missing.ini")).IsOk());
+    CHECK(Settings.LoadFile(ESettingLayer::Platform, LPathLibrary::Combine(Directory.GetPath(), "Missing.ini")).IsOk());
     CHECK_FALSE(Settings.HasValues(ESettingLayer::Platform));
     CHECK(Settings.GetFile(ESettingLayer::Platform).EndsWith("Missing.ini"));
 }
@@ -167,11 +167,11 @@ TEST_CASE("A broken settings file is refused with its line, and a missing one is
 TEST_CASE("A settings file that could not be read is neither overwritten nor deleted")
 {
     const MTemporaryDirectory Directory;
-    const FString File = FPath::Combine(Directory.GetPath(), "Project.ini");
+    const FString File = LPathLibrary::Combine(Directory.GetPath(), "Project.ini");
     const FString Broken = "[ui]\nScale = 2.0\n[r]\nVSync = \n";
-    REQUIRE(FFileSystem::WriteTextFile(File, Broken).IsOk());
+    REQUIRE(LFileSystemLibrary::WriteTextFile(File, Broken).IsOk());
 
-    MSettings Settings;
+    MSettingRegistry Settings;
     FSettingDesc Desc;
     Desc.Name = "audio.Volume";
     (void)Settings.Register<float>(Desc, 1.0f);
@@ -181,18 +181,18 @@ TEST_CASE("A settings file that could not be read is neither overwritten nor del
     const TResult<void> Set = Settings.SetAndSave("audio.Volume", "0.5", ESettingLayer::Project);
     REQUIRE(Set.IsError());
     CHECK(Set.GetError().Message.Contains("Project.ini:4"));
-    CHECK(FFileSystem::ReadTextFile(File).GetValue() == Broken);
+    CHECK(LFileSystemLibrary::ReadTextFile(File).GetValue() == Broken);
 
     // A layer without values removes its file, but not this one
     CHECK(Settings.ResetAndSave("audio.Volume", ESettingLayer::Project).IsError());
-    REQUIRE(FFileSystem::Exists(File));
-    CHECK(FFileSystem::ReadTextFile(File).GetValue() == Broken);
+    REQUIRE(LFileSystemLibrary::Exists(File));
+    CHECK(LFileSystemLibrary::ReadTextFile(File).GetValue() == Broken);
 
     // Corrected and read again, the file takes changes and keeps its other values
-    REQUIRE(FFileSystem::WriteTextFile(File, "[ui]\nScale = 2.0\n[r]\nVSync = false\n").IsOk());
+    REQUIRE(LFileSystemLibrary::WriteTextFile(File, "[ui]\nScale = 2.0\n[r]\nVSync = false\n").IsOk());
     REQUIRE(Settings.LoadFile(ESettingLayer::Project, File).IsOk());
     REQUIRE(Settings.SetAndSave("audio.Volume", "0.5", ESettingLayer::Project).IsOk());
-    const TResult<FString> Text = FFileSystem::ReadTextFile(File);
+    const TResult<FString> Text = LFileSystemLibrary::ReadTextFile(File);
     REQUIRE(Text.IsOk());
     CHECK(Text->Contains("[audio]\nVolume = 0.5\n"));
     CHECK(Text->Contains("[ui]\nScale = "));
@@ -202,9 +202,9 @@ TEST_CASE("A settings file that could not be read is neither overwritten nor del
 TEST_CASE("A save keeps what others changed in the settings file since it was read")
 {
     const MTemporaryDirectory Directory;
-    const FString File = FPath::Combine(Directory.GetPath(), "Project.ini");
-    REQUIRE(FFileSystem::WriteTextFile(File, "[ui]\nScale = 2.0\n").IsOk());
-    MSettings Settings;
+    const FString File = LPathLibrary::Combine(Directory.GetPath(), "Project.ini");
+    REQUIRE(LFileSystemLibrary::WriteTextFile(File, "[ui]\nScale = 2.0\n").IsOk());
+    MSettingRegistry Settings;
     FSettingDesc Desc;
     Desc.Name = "ui.Scale";
     const TSetting<float> Scale = Settings.Register<float>(Desc, 1.0f);
@@ -221,12 +221,12 @@ TEST_CASE("A save keeps what others changed in the settings file since it was re
     REQUIRE(Settings.LoadFile(ESettingLayer::Project, File).IsOk());
 
     // Others change one value and add another
-    REQUIRE(FFileSystem::WriteTextFile(File, "[ui]\nScale = 3.0\n[audio]\nVolume = 0.5\n").IsOk());
+    REQUIRE(LFileSystemLibrary::WriteTextFile(File, "[ui]\nScale = 3.0\n[audio]\nVolume = 0.5\n").IsOk());
     REQUIRE(Settings.SetAndSave("r.VSync", "false", ESettingLayer::Project).IsOk());
     CHECK(Scale.Get() == 3.0f);
     CHECK(Volume.Get() == 0.5f);
     CHECK(Changes == 1);
-    FString Text = FFileSystem::ReadTextFile(File).GetValue();
+    FString Text = LFileSystemLibrary::ReadTextFile(File).GetValue();
     CHECK(Text.Contains("[ui]\nScale = 3.0\n"));
     CHECK(Text.Contains("[audio]\nVolume = 0.5\n"));
     CHECK(Text.Contains("[r]\nVSync = false\n"));
@@ -236,33 +236,33 @@ TEST_CASE("A save keeps what others changed in the settings file since it was re
     CHECK(Changes == 1);
 
     // The last value goes, but not the file, as it has a new one
-    REQUIRE(FFileSystem::WriteTextFile(File, "[r]\nVSync = false\n").IsOk());
+    REQUIRE(LFileSystemLibrary::WriteTextFile(File, "[r]\nVSync = false\n").IsOk());
     REQUIRE(Settings.ResetAndSave("audio.Volume", ESettingLayer::Project).IsOk());
-    REQUIRE(FFileSystem::WriteTextFile(File, "[r]\nVSync = false\n[game]\nSeed = 7\n").IsOk());
+    REQUIRE(LFileSystemLibrary::WriteTextFile(File, "[r]\nVSync = false\n[game]\nSeed = 7\n").IsOk());
     REQUIRE(Settings.ResetAndSave("r.VSync", ESettingLayer::Project).IsOk());
-    REQUIRE(FFileSystem::Exists(File));
-    CHECK(FFileSystem::ReadTextFile(File).GetValue().Contains("[game]\nSeed = "));
+    REQUIRE(LFileSystemLibrary::Exists(File));
+    CHECK(LFileSystemLibrary::ReadTextFile(File).GetValue().Contains("[game]\nSeed = "));
 
     // Values that move into a layer join those of its file
-    REQUIRE(FFileSystem::WriteTextFile(File, "[game]\nSeed = 8\n").IsOk());
+    REQUIRE(LFileSystemLibrary::WriteTextFile(File, "[game]\nSeed = 8\n").IsOk());
     REQUIRE(Settings.SetValue("audio.Volume", "0.25", ESettingLayer::Console).IsOk());
     Settings.MoveValues(ESettingLayer::Console, ESettingLayer::Project);
     REQUIRE(Settings.SaveFile(ESettingLayer::Project).IsOk());
-    Text = FFileSystem::ReadTextFile(File).GetValue();
+    Text = LFileSystemLibrary::ReadTextFile(File).GetValue();
     CHECK(Text.Contains("[audio]\nVolume = 0.25\n"));
     CHECK(Text.Contains("[game]\nSeed = \"8\"\n"));
 
     // A file that others removed holds only the new value
-    REQUIRE(FFileSystem::DeleteFile(File).IsOk());
+    REQUIRE(LFileSystemLibrary::DeleteFile(File).IsOk());
     REQUIRE(Settings.SetAndSave("ui.Scale", "2", ESettingLayer::Project).IsOk());
-    CHECK_FALSE(FFileSystem::ReadTextFile(File).GetValue().Contains("Volume"));
+    CHECK_FALSE(LFileSystemLibrary::ReadTextFile(File).GetValue().Contains("Volume"));
 }
 
 TEST_CASE("A settings file that others broke is not overwritten, and takes changes again once it is corrected")
 {
     const MTemporaryDirectory Directory;
-    const FString File = FPath::Combine(Directory.GetPath(), "Project.ini");
-    MSettings Settings;
+    const FString File = LPathLibrary::Combine(Directory.GetPath(), "Project.ini");
+    MSettingRegistry Settings;
     FSettingDesc Desc;
     Desc.Name = "ui.Scale";
     const TSetting<float> Scale = Settings.Register<float>(Desc, 1.0f);
@@ -272,45 +272,45 @@ TEST_CASE("A settings file that others broke is not overwritten, and takes chang
     REQUIRE(Settings.SetAndSave("ui.Scale", "2", ESettingLayer::Project).IsOk());
 
     const FString Broken = "[ui]\nScale = \n[audio]\nVolume = 0.5\n";
-    REQUIRE(FFileSystem::WriteTextFile(File, Broken).IsOk());
+    REQUIRE(LFileSystemLibrary::WriteTextFile(File, Broken).IsOk());
     for (int32 Try = 0; Try < 2; ++Try)
     {
         const TResult<void> Set = Settings.SetAndSave("audio.Volume", "0.75", ESettingLayer::Project);
         REQUIRE(Set.IsError());
         CHECK(Set.GetError().Message.Contains("Project.ini:2"));
-        CHECK(FFileSystem::ReadTextFile(File).GetValue() == Broken);
+        CHECK(LFileSystemLibrary::ReadTextFile(File).GetValue() == Broken);
         CHECK(Scale.Get() == 2.0f);
     }
 
-    REQUIRE(FFileSystem::WriteTextFile(File, "[ui]\nScale = 3.0\n").IsOk());
+    REQUIRE(LFileSystemLibrary::WriteTextFile(File, "[ui]\nScale = 3.0\n").IsOk());
     REQUIRE(Settings.SetAndSave("audio.Volume", "0.75", ESettingLayer::Project).IsOk());
     CHECK(Scale.Get() == 3.0f);
-    CHECK(FFileSystem::ReadTextFile(File).GetValue().Contains("[ui]\nScale = 3.0\n"));
+    CHECK(LFileSystemLibrary::ReadTextFile(File).GetValue().Contains("[ui]\nScale = 3.0\n"));
 }
 
 TEST_CASE("A settings file goes away with its last value")
 {
     const MTemporaryDirectory Directory;
-    const FString File = FPath::Combine(Directory.GetPath(), "Project.ini");
-    MSettings Settings;
+    const FString File = LPathLibrary::Combine(Directory.GetPath(), "Project.ini");
+    MSettingRegistry Settings;
     FSettingDesc Desc;
     Desc.Name = "audio.Volume";
     (void)Settings.Register<float>(Desc, 1.0f);
     REQUIRE(Settings.LoadFile(ESettingLayer::Project, File).IsOk());
     REQUIRE(Settings.SetValue("audio.Volume", "0.5", ESettingLayer::Project).IsOk());
     REQUIRE(Settings.SaveFile(ESettingLayer::Project).IsOk());
-    CHECK(FFileSystem::Exists(File));
+    CHECK(LFileSystemLibrary::Exists(File));
     Settings.ResetValue("audio.Volume", ESettingLayer::Project);
     CHECK(Settings.SaveFile(ESettingLayer::Project).IsOk());
-    CHECK_FALSE(FFileSystem::Exists(File));
+    CHECK_FALSE(LFileSystemLibrary::Exists(File));
     CHECK(Settings.SaveFile(ESettingLayer::Project).IsOk());
 }
 
 TEST_CASE("Setting and saving a value writes its layer's file, and a run without that file keeps the value")
 {
     const MTemporaryDirectory Directory;
-    const FString File = FPath::Combine(Directory.GetPath(), "User.ini");
-    MSettings Settings;
+    const FString File = LPathLibrary::Combine(Directory.GetPath(), "User.ini");
+    MSettingRegistry Settings;
     FSettingDesc Desc;
     Desc.Name = "ui.Scale";
     const TSetting<float> Scale = Settings.Register<float>(Desc, 1.0f);
@@ -321,7 +321,7 @@ TEST_CASE("Setting and saving a value writes its layer's file, and a run without
 
     REQUIRE(Settings.LoadFile(ESettingLayer::User, File).IsOk());
     REQUIRE(Settings.SetAndSave("ui.Scale", "2", ESettingLayer::User).IsOk());
-    const TResult<FString> Text = FFileSystem::ReadTextFile(File);
+    const TResult<FString> Text = LFileSystemLibrary::ReadTextFile(File);
     REQUIRE(Text.IsOk());
     CHECK(Text->Contains("[ui]\nScale = 2.0\n"));
 
@@ -329,16 +329,16 @@ TEST_CASE("Setting and saving a value writes its layer's file, and a run without
     CHECK(Settings.SetAndSave("ui.Scale", "big", ESettingLayer::User).IsError());
     CHECK(Scale.Get() == 2.0f);
     REQUIRE(Settings.ResetAndSave("ui.Scale", ESettingLayer::User).IsOk());
-    CHECK_FALSE(FFileSystem::Exists(File));
+    CHECK_FALSE(LFileSystemLibrary::Exists(File));
 
     // A file that cannot be written is an error: here a folder has its name
-    REQUIRE(FFileSystem::CreateDirectories(FPath::Combine(File, "Folder")).IsOk());
+    REQUIRE(LFileSystemLibrary::CreateDirectories(LPathLibrary::Combine(File, "Folder")).IsOk());
     CHECK(Settings.SetAndSave("ui.Scale", "3", ESettingLayer::User).IsError());
 }
 
 TEST_CASE("A setting's info tells what each layer holds")
 {
-    MSettings Settings;
+    MSettingRegistry Settings;
     FSettingDesc Desc;
     Desc.Name = "p.MaxStepsPerFrame";
     (void)Settings.Register<int32>(Desc, 5);
@@ -356,7 +356,7 @@ TEST_CASE("A setting's info tells what each layer holds")
 
 TEST_CASE("A settings struct listener may add and remove listeners while it runs")
 {
-    MSettings Settings;
+    MSettingRegistry Settings;
     Settings.Register<FTestSoundSettings>();
     TArray<FString> Calls;
     const int32 First = 0;
@@ -387,7 +387,7 @@ TEST_CASE("A settings struct listener may add and remove listeners while it runs
 
 TEST_CASE("A settings struct registers a setting for each member marked Setting and keeps the struct up to date")
 {
-    MSettings Settings;
+    MSettingRegistry Settings;
     TArray<FString> Changed;
     const int32 Owner = 0;
     Settings.AddOnStructChanged(&Owner, [&Changed](const FStructInfo& Struct)
@@ -421,9 +421,9 @@ TEST_CASE("A settings struct registers a setting for each member marked Setting 
     CHECK(Sound.MaxVoices == 32);
 
     // A value the layers had before the struct registered is its first value
-    MSettings Loaded;
+    MSettingRegistry Loaded;
     const char* Arguments[] = {"Game", "-audio.Volume=0.25"};
-    Loaded.LoadCommandLine(MCommandLine::Parse(2, Arguments));
+    Loaded.LoadCommandLine(FCommandLine::Parse(2, Arguments));
     CHECK(Loaded.Register<FTestSoundSettings>().Volume == 0.25f);
 
     Settings.RemoveOnStructChanged(&Owner);
@@ -435,9 +435,9 @@ TEST_CASE("A settings struct registers a setting for each member marked Setting 
 
 TEST_CASE("A number outside the ClampMin and ClampMax of its member is not a value of the setting")
 {
-    MSettings Settings;
+    MSettingRegistry Settings;
     const char* Arguments[] = {"Game", "-audio.Volume=1.5", "-audio.MaxVoices=0"};
-    Settings.LoadCommandLine(MCommandLine::Parse(3, Arguments));
+    Settings.LoadCommandLine(FCommandLine::Parse(3, Arguments));
     const FTestSoundSettings& Sound = Settings.Register<FTestSoundSettings>();
     CHECK(Sound.Volume == 1.0f);
     CHECK(Sound.MaxVoices == 32);
@@ -452,7 +452,7 @@ TEST_CASE("A number outside the ClampMin and ClampMax of its member is not a val
 
 TEST_CASE("A member of a settings struct marked Preference is a person's own choice, and the others are the project's")
 {
-    MSettings Settings;
+    MSettingRegistry Settings;
     Settings.Register<FTestSoundSettings>();
     Settings.Register<FTestLookSettings>();
     CHECK(Settings.FindSetting("look.ListWidth")->bPreference);
@@ -462,9 +462,9 @@ TEST_CASE("A member of a settings struct marked Preference is a person's own cho
 TEST_CASE("An area whose settings stand on both sides of another area is one table, so its file can be read again")
 {
     const MTemporaryDirectory Directory;
-    const FString File = FPath::Combine(Directory.GetPath(), "User.ini");
+    const FString File = LPathLibrary::Combine(Directory.GetPath(), "User.ini");
     static constexpr FStringView Names[] = {"look.Bold", "look.Colors.Back", "look.Dark"};
-    const auto Open = [&File](MSettings& Settings)
+    const auto Open = [&File](MSettingRegistry& Settings)
     {
         for (const FStringView Name : Names)
         {
@@ -474,14 +474,14 @@ TEST_CASE("An area whose settings stand on both sides of another area is one tab
         }
         return Settings.LoadFile(ESettingLayer::User, File).IsOk();
     };
-    MSettings Settings;
+    MSettingRegistry Settings;
     REQUIRE(Open(Settings));
     for (const FStringView Name : Names)
     {
         REQUIRE(Settings.SetAndSave(Name, "7", ESettingLayer::User).IsOk());
     }
 
-    MSettings Again;
+    MSettingRegistry Again;
     CHECK(Open(Again));
     for (const FStringView Name : Names)
     {

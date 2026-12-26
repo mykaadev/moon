@@ -1,0 +1,104 @@
+#pragma once
+
+#include "Core/CoreMinimal.h"
+#include "Editor/DetailsPanel/Types/FDetailsData.h"
+#include "EditorFramework/Menus/Libraries/LMenusLibrary.h"
+#include "EditorFramework/Menus/Types/FMenuItem.h"
+
+// Details' library: what it shows for the selection and World Settings, and every change
+class LDetailsLibrary final
+{
+public: // Functions
+    LDetailsLibrary() = delete;
+
+    /** Each frame, before drawing Details: ends an edit of an entity no longer selected */
+    static void BeginFrame(FDetailsData& Data, class MEditor& Editor);
+
+    /** Ends the open edit when the field that made it is let go; bFieldHeld from the UI */
+    static void EndFrame(FDetailsData& Data, class MEditor& Editor, bool bFieldHeld);
+
+    /** What Details shows: a note while an asset's tab hides the viewport, else the selection */
+    [[nodiscard]] static EDetailsPage GetPage(class MEditor& Editor);
+
+    /** The line Details shows while an asset's tab hides the viewport */
+    [[nodiscard]] static FString GetViewedAssetText(class MEditor& Editor);
+
+    // One entity
+
+    /** The top for the primary selected entity */
+    [[nodiscard]] static FDetailsHeaderView GetHeader(class MEditor& Editor);
+
+    /** Gives the entity a new name */
+    static void Rename(class MEditor& Editor, FStringView Name);
+
+    /** Takes the entity back to its prefab's values */
+    static void RevertToPrefab(class MEditor& Editor);
+
+    /** Writes the instance's values into its prefab; the text to show, empty for none */
+    [[nodiscard]] static TResult<FString> ApplyToPrefab(class MEditor& Editor);
+
+    /** Makes the instance's entities plain entities */
+    static void Unpack(class MEditor& Editor);
+
+    /** The search over property names */
+    [[nodiscard]] static const FString& GetSearch(const FDetailsData& Data) { return Data.Search; }
+
+    /** Keeps the typed search */
+    static void SetSearch(FDetailsData& Data, FStringView Text) { Data.Search = FString(Text); }
+
+    /** The Add menu: each registered component the entity does not have */
+    [[nodiscard]] static TArray<FMenuItem> BuildAddMenu(class MEditor& Editor);
+
+    /** The components of the primary selected entity, filtered by the search */
+    [[nodiscard]] static FDetailsComponentsView GetComponents(FDetailsData& Data, class MEditor& Editor);
+
+    /** Switches the behavior of Block on or off, as one undoable edit */
+    static void SetBehaviorEnabled(FDetailsData& Data, class MEditor& Editor, const struct FDetailsComponentView& Block, bool bEnabled);
+
+    /** Folds a component's properties, or shows them */
+    static void ToggleFolded(FDetailsData& Data, FStringView Key);
+
+    /** Called after a component's grid changed a value, so the entity jumps and others follow */
+    static void AfterEdit(FDetailsData& Data, class MEditor& Editor);
+
+    // Several entities
+
+    /** The top for several selected entities */
+    [[nodiscard]] static FDetailsManyView GetMany(class MEditor& Editor);
+
+    /** The components every selected entity has, with the primary's values */
+    [[nodiscard]] static FDetailsComponentsView GetSharedComponents(FDetailsData& Data, class MEditor& Editor);
+
+    // A folder
+
+    /** Why Name cannot be a folder's name */
+    [[nodiscard]] static TResult<void> CheckFolderName(FStringView Name);
+
+    /** Gives the selected folder a new name */
+    static void RenameFolder(class MEditor& Editor, FStringView Name);
+
+    // The open scene's settings, shown while nothing is selected
+
+    /** The scene's name and icon, with the settings entity */
+    [[nodiscard]] static FWorldSettingsView GetWorldSettings(class MEditor& Editor);
+
+    /** The settings entity's components, never filtered */
+    [[nodiscard]] static FDetailsComponentsView GetSettingsComponents(FDetailsData& Data, class MEditor& Editor, FEntity Settings);
+
+    // Menus
+
+    /** The menu under the top row's More button; empty with nothing selected */
+    [[nodiscard]] static TArray<FMenuItem> BuildMoreMenu(class MEditor& Editor);
+
+    /** The menu under the More button of a component of the selected entity */
+    [[nodiscard]] static TArray<FMenuItem> BuildComponentMenu(class MEditor& Editor, const struct FDetailsComponentView& Block);
+
+    /** True once after a property's label was right-clicked, so its menu opens */
+    [[nodiscard]] static bool TakePropertyMenuRequest(FDetailsData& Data);
+
+    /** The menu of the right-clicked property */
+    [[nodiscard]] static TArray<FMenuItem> BuildPropertyMenu(const FDetailsData& Data, class MEditor& Editor);
+
+    /** Runs what was chosen in one of Details' menus; the text to show, empty for none */
+    [[nodiscard]] static TResult<FString> RunMenuItem(FDetailsData& Data, class MEditor& Editor, const FMenuItem& Item);
+};

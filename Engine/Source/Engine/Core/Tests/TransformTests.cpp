@@ -1,4 +1,4 @@
-#include "Math/FTransform.h"
+#include "Core/Math/Types/FTransform.h"
 
 #include <doctest/doctest.h>
 
@@ -7,7 +7,7 @@ TEST_CASE("Yaw turns forward toward right, pitch turns it up, roll turns right t
     CHECK(FRotator(0.0f, 90.0f, 0.0f).ToQuat().RotateVector(FVector::Forward()).Equals(FVector::Right()));
     CHECK(FRotator(90.0f, 0.0f, 0.0f).ToQuat().RotateVector(FVector::Forward()).Equals(FVector::Up()));
     CHECK(FRotator(0.0f, 0.0f, 90.0f).ToQuat().RotateVector(FVector::Right()).Equals(-FVector::Up()));
-    CHECK(FQuat::FromAxisAngle(FVector::Up(), FMath::Pi * 0.5f).Equals(FRotator(0.0f, 90.0f, 0.0f).ToQuat()));
+    CHECK(FQuat::FromAxisAngle(FVector::Up(), LMathLibrary::Pi * 0.5f).Equals(FRotator(0.0f, 90.0f, 0.0f).ToQuat()));
 }
 
 TEST_CASE("Rotators survive a trip through quaternions, and angles normalize to -180..180")
@@ -77,7 +77,7 @@ TEST_CASE("InverseTransformPosition undoes TransformPosition")
 TEST_CASE("A box moved by a transform is wrapped by the box of its turned corners")
 {
     const FTransform Transform = FTransform(FVector(100.0f, 0.0f, 0.0f),
-        FQuat::FromAxisAngle(FVector::Up(), FMath::Pi * 0.5f), FVector(1.0f, 1.0f, 1.0f));
+        FQuat::FromAxisAngle(FVector::Up(), LMathLibrary::Pi * 0.5f), FVector(1.0f, 1.0f, 1.0f));
     FVector Min;
     FVector Max;
     Transform.TransformBox(FVector(-10.0f, -20.0f, 0.0f), FVector(10.0f, 20.0f, 5.0f), Min, Max);

@@ -1,16 +1,16 @@
-#include "FileSystem/Library/FFileSystem.h"
-#include "FileSystem/Library/FPath.h"
-#include "Misc/FGuid.h"
-#include "SaveGame/MSaveGames.h"
+#include "Application/SaveGame/Objects/MSaveGames.h"
+#include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
+#include "Core/FileSystem/Libraries/LPathLibrary.h"
+#include "Core/Misc/Types/FGuid.h"
 #include "SaveGameTestTypes.h"
 
 #include <doctest/doctest.h>
 
 // Helpers for the tests in this file
-class FSaveGameTest final
+class LSaveGameTestLibrary final
 {
 public: // Functions
-    FSaveGameTest() = delete;
+    LSaveGameTestLibrary() = delete;
 
     /** Saves a struct with an array and reads it back */
     static void CheckRoundTrip(MSaveGames& Saves)
@@ -50,40 +50,40 @@ public: // Functions
 TEST_CASE("A save keeps its values in memory and in a file, and an empty slot holds nothing")
 {
     MSaveGames InMemory = MSaveGames(FString());
-    FSaveGameTest::CheckRoundTrip(InMemory);
+    LSaveGameTestLibrary::CheckRoundTrip(InMemory);
 
-    const FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()));
+    const FString Directory = LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()));
     MSaveGames InFiles = MSaveGames(Directory);
-    FSaveGameTest::CheckRoundTrip(InFiles);
+    LSaveGameTestLibrary::CheckRoundTrip(InFiles);
     FTestSave Save;
     CHECK(InFiles.Load("Empty", Save).GetValue() == false);
     CHECK(Save.Level == 1);
-    (void)FFileSystem::DeleteDirectoryRecursively(Directory);
+    (void)LFileSystemLibrary::DeleteDirectoryRecursively(Directory);
 }
 
 TEST_CASE("A save that cannot be read says why")
 {
-    const FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()));
+    const FString Directory = LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(), FString::Format("EngineTests-{}", FGuid::NewGuid()));
     MSaveGames Saves = MSaveGames(Directory);
     const auto Write = [&Directory](FStringView Text)
     {
-        REQUIRE(FFileSystem::WriteTextFile(FPath::Combine(Directory, "Slot.sav"), Text).IsOk());
+        REQUIRE(LFileSystemLibrary::WriteTextFile(LPathLibrary::Combine(Directory, "Slot.sav"), Text).IsOk());
     };
     Write("[SaveGame]\nType = \n");
-    CHECK(FSaveGameTest::GetError(Saves, "Slot").StartsWith("The save 'Slot' cannot be read: The text is not TOML: line 2: "));
+    CHECK(LSaveGameTestLibrary::GetError(Saves, "Slot").StartsWith("The save 'Slot' cannot be read: The text is not TOML: line 2: "));
     Write("[Values]\nLevel = 2\n");
-    CHECK(FSaveGameTest::GetError(Saves, "Slot") == "The save 'Slot' cannot be read: There is no table [SaveGame].");
+    CHECK(LSaveGameTestLibrary::GetError(Saves, "Slot") == "The save 'Slot' cannot be read: There is no table [SaveGame].");
     Write("SaveGame = 1\n");
-    CHECK(FSaveGameTest::GetError(Saves, "Slot") == "The save 'Slot' cannot be read: There is no table [SaveGame].");
+    CHECK(LSaveGameTestLibrary::GetError(Saves, "Slot") == "The save 'Slot' cannot be read: There is no table [SaveGame].");
     Write("[SaveGame]\nType = \"FTestSave\"\n");
-    CHECK(FSaveGameTest::GetError(Saves, "Slot") == "The save 'Slot': There is no table [Values].");
+    CHECK(LSaveGameTestLibrary::GetError(Saves, "Slot") == "The save 'Slot': There is no table [Values].");
     Write("[SaveGame]\n[Values]\n");
-    CHECK(FSaveGameTest::GetError(Saves, "Slot") == "The save 'Slot' holds a save of no type, not a FTestSave.");
+    CHECK(LSaveGameTestLibrary::GetError(Saves, "Slot") == "The save 'Slot' holds a save of no type, not a FTestSave.");
     Write("[SaveGame]\nType = \"FTestSave\"\n[Values]\nLevel = \"two\"\n");
-    CHECK(FSaveGameTest::GetError(Saves, "Slot").StartsWith("The save 'Slot': Level "));
+    CHECK(LSaveGameTestLibrary::GetError(Saves, "Slot").StartsWith("The save 'Slot': Level "));
 
     REQUIRE(Saves.Save("Slot", FTestOtherSave()).IsOk());
-    CHECK(FSaveGameTest::GetError(Saves, "Slot") == "The save 'Slot' holds a FTestOtherSave, not a FTestSave.");
-    CHECK(FSaveGameTest::GetError(Saves, "No/Slot").Contains("is not a save slot name"));
-    (void)FFileSystem::DeleteDirectoryRecursively(Directory);
+    CHECK(LSaveGameTestLibrary::GetError(Saves, "Slot") == "The save 'Slot' holds a FTestOtherSave, not a FTestSave.");
+    CHECK(LSaveGameTestLibrary::GetError(Saves, "No/Slot").Contains("is not a save slot name"));
+    (void)LFileSystemLibrary::DeleteDirectoryRecursively(Directory);
 }

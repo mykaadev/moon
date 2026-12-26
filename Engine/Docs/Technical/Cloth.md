@@ -5,9 +5,9 @@ A **Cloth** component lets the Static Mesh of its entity hang and blow like clot
 ## Add a cloth in code
 
 ```cpp
-#include "Cloth/Components/FClothComponent.h"
+#include "Cloth/Components/CClothComponent.h"
 
-Banner.AddComponent<FClothComponent>().HeldAt = EClothHold::TopCorners;
+Banner.AddComponent<CClothComponent>().HeldAt = EClothHold::TopCorners;
 ```
 
 `Banner` needs a transform and a Static Mesh. If your game has C++ code from before, add `"Cloth"` to the `Dependencies` of your game module. See [Modules](Modules.md).
@@ -54,9 +54,9 @@ The cost grows with the number of points. Each cloth is one piece of work, so se
 
 | Type | Responsibility |
 |---|---|
-| `FClothComponent` | The properties |
-| `MCloths` | Finds the cloths of a world, moves them and shows them |
-| `FClothShapes` | Makes points and threads from a mesh, and the corners of the mesh from the points |
-| `FClothSteps` | Moves the points |
+| `CClothComponent` | The properties |
+| `SClothsSubsystem` | Finds the cloths of a world, moves them and shows them |
+| `LClothShapesLibrary` | Makes points and threads from a mesh, and the corners of the mesh from the points |
+| `LClothStepsLibrary` | Moves the points |
 
-The code is in `Engine/Source/Engine/Cloth`.
+The code is in `Engine/Source/Features/Cloth`.

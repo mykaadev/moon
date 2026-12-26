@@ -1,7 +1,7 @@
 #pragma once
 
-#include "CoreMinimal.h"
-#include "Reflection/TAnyOf.h"
+#include "Core/CoreMinimal.h"
+#include "Core/Reflection/Types/TAnyOf.h"
 
 // The kind of the tests: what an item does when it is used
 struct MSTRUCT(DisplayName("Item Effect")) FTestEffect

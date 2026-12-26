@@ -1,10 +1,10 @@
-#include "CoreMinimal.h"
-#include "EditorSettings/Data/FContentBrowserSettings.h"
-#include "EditorSettings/Data/FEditorSettings.h"
-#include "FileSystem/Library/FFileSystem.h"
-#include "FileSystem/Library/FPath.h"
-#include "Misc/FGuid.h"
-#include "Settings/MSettings.h"
+#include "Core/CoreMinimal.h"
+#include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
+#include "Core/FileSystem/Libraries/LPathLibrary.h"
+#include "Core/Misc/Types/FGuid.h"
+#include "Core/Settings/Registries/MSettingRegistry.h"
+#include "EditorFramework/EditorSettings/Types/FContentBrowserSettings.h"
+#include "EditorFramework/EditorSettings/Types/FEditorSettings.h"
 
 #include <doctest/doctest.h>
 
@@ -16,23 +16,23 @@ static constexpr FStringView OldBuildFile = "# Settings of the User layer. Each 
                                             "\n[editor]\nBuildConfiguration = \"Shipping\"\n";
 
 // Loads a user's file of the text Text into Settings before the editor's settings register, and gives the text they save
-static FString LoadAndSave(MSettings& Settings, FStringView Text)
+static FString LoadAndSave(MSettingRegistry& Settings, FStringView Text)
 {
-    const FString File = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("EditorSettings-{}.ini", FGuid::NewGuid()));
-    REQUIRE(FFileSystem::WriteTextFile(File, Text).IsOk());
+    const FString File = LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(), FString::Format("EditorSettings-{}.ini", FGuid::NewGuid()));
+    REQUIRE(LFileSystemLibrary::WriteTextFile(File, Text).IsOk());
     REQUIRE(Settings.LoadFile(ESettingLayer::User, File).IsOk());
     Settings.Register<FEditorSettings>();
     Settings.Register<FContentBrowserSettings>();
     REQUIRE(Settings.SaveFile(ESettingLayer::User).IsOk());
-    const TResult<FString> Saved = FFileSystem::ReadTextFile(File);
-    REQUIRE(FFileSystem::DeleteFile(File).IsOk());
+    const TResult<FString> Saved = LFileSystemLibrary::ReadTextFile(File);
+    REQUIRE(LFileSystemLibrary::DeleteFile(File).IsOk());
     REQUIRE(Saved.IsOk());
     return *Saved;
 }
 
 TEST_CASE("The editor's settings read a user's file from before they were structs, and write it the same")
 {
-    MSettings Settings;
+    MSettingRegistry Settings;
     CHECK(LoadAndSave(Settings, OldFile) == OldFile);
     const FEditorSettings& Editor = Settings.GetSettings<FEditorSettings>();
     CHECK(Editor.FlySpeed == 2500.0f);
@@ -43,14 +43,14 @@ TEST_CASE("The editor's settings read a user's file from before they were struct
     CHECK(Content.FoldersWidth == 204.0f);
     CHECK(Content.Tiles == "Large");
 
-    MSettings BuildSettings;
+    MSettingRegistry BuildSettings;
     CHECK(LoadAndSave(BuildSettings, OldBuildFile) == OldBuildFile);
     CHECK(BuildSettings.GetSettings<FEditorSettings>().BuildConfiguration == EBuildConfiguration::Shipping);
 }
 
 TEST_CASE("Each setting of the editor keeps its name, its default and its options, and is the person's own")
 {
-    MSettings Settings;
+    MSettingRegistry Settings;
     Settings.Register<FEditorSettings>();
     Settings.Register<FContentBrowserSettings>();
     static constexpr FStringView Expected[][2] = {

@@ -53,14 +53,14 @@ A project can have a class for the game itself. It starts with the game, and it 
 1. Make `MCoinPilotGame.cpp` in `Source/CoinPilot/Private`:
 
 ```cpp
-#include "Application/MApplication.h"
-#include "Application/MGame.h"
-#include "Assets/MAssetRegistry.h"
-#include "Behaviors/MShip.h"
-#include "GameUI/FGameUIAssetTypes.h"
-#include "GameUI/MWidgetScreen.h"
-#include "Input/MInput.h"
-#include "Rendering/FCameraView.h"
+#include "Application/Objects/MApplication.h"
+#include "Application/Objects/MGame.h"
+#include "Assets/Registries/MAssetRegistry.h"
+#include "CoinPilot/Behaviors/BShipBehavior.h"
+#include "GameUI/Objects/MWidgetScreen.h"
+#include "GameUI/Types/FGameUIAssetTypes.h"
+#include "Input/Subsystems/SInputSubsystem.h"
+#include "Rendering/Types/FCameraView.h"
 
 // The game: shows how many coins the ship has
 class MCoinPilotGame final : public MGame
@@ -81,18 +81,18 @@ public: // Functions
 
     void OnUpdate(MApplication& Application, float /*DeltaTime*/) override
     {
-        if (Application.GetSubsystem<MInput>().WasKeyPressed(EKey::Escape))
+        if (Application.GetSubsystem<SInputSubsystem>().WasKeyPressed(EKey::Escape))
         {
             Application.QuitGame();
         }
-        const MEntity Ship = Application.GetWorld().FindEntity("Ship");
-        if (const MShip* Pilot = Ship.IsValid() ? Ship.FindBehavior<MShip>() : nullptr)
+        const FEntity Ship = Application.GetWorld().FindEntity("Ship");
+        if (const BShipBehavior* Pilot = Ship.IsValid() ? Ship.FindBehavior<BShipBehavior>() : nullptr)
         {
             Bindings.Texts.Add("Coins", FString::Format("{}", Pilot->Coins));
         }
     }
 
-    void OnDrawUI(const SUICanvas& Canvas, const TOptional<FCameraView>& /*View*/) override
+    void OnDrawUI(const WUICanvasWidget& Canvas, const TOptional<FCameraView>& /*View*/) override
     {
         if (Hud.IsValid())
         {
@@ -120,11 +120,11 @@ Read it from the top:
 
 ## 4. Add the sound
 
-1. Add two includes to `MCoin.h`:
+1. Add two includes to `BCoinBehavior.h`:
 
 ```cpp
-#include "Audio/FSoundCue.h"
-#include "Audio/MSoundPlayer.h"
+#include "Audio/Subsystems/SSoundPlayerSubsystem.h"
+#include "Audio/Types/FSoundCue.h"
 ```
 
 2. Add a variable at the end of the class:
@@ -139,7 +139,7 @@ public: // Variables
 3. Play it, above `GetEntity().Destroy();`:
 
 ```cpp
-if (MSoundPlayer* Player = GetWorld().FindSubsystem<MSoundPlayer>())
+if (SSoundPlayerSubsystem* Player = GetWorld().FindSubsystem<SSoundPlayerSubsystem>())
 {
     Player->Play(CollectSound);
 }

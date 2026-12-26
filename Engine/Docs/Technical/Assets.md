@@ -25,8 +25,8 @@ A module can bring assets too. They are in a folder with the name of the module,
 Give your behavior or component a property. The engine then shows a list in **Details**, with only the assets of that type.
 
 ```cpp
-#include "Assets/FAssetId.h"
-#include "Assets/FAssetsAssetTypes.h"
+#include "Assets/Types/FAssetId.h"
+#include "Assets/Types/FAssetsAssetTypes.h"
 
 MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Mesh))
 FAssetId CrateMesh;
@@ -37,7 +37,7 @@ To show the mesh, give its id to a component. The engine loads the file for you.
 ```cpp
 if (CrateMesh.IsValid())
 {
-    Entity.AddComponent<FStaticMeshComponent>().Mesh = CrateMesh;
+    Entity.AddComponent<CStaticMeshComponent>().Mesh = CrateMesh;
 }
 ```
 
@@ -46,23 +46,23 @@ An id is all that most code needs. The next table shows how to load each type.
 | To get | Use |
 | --- | --- |
 | A mesh or a sprite on an entity | Set the id in its component |
-| A prefab in the world | `Application.GetSubsystem<MPrefabLibrary>().Instantiate(World, Id)` |
+| A prefab in the world | `Application.GetSubsystem<SPrefabLibrarySubsystem>().Instantiate(World, Id)` |
 | A different scene | `Application.LoadScene(Id)` |
 | Input actions | Name the file in the project settings. See [Input](Input.md) |
 | A sound to play | An `FSoundCue` property. See [Audio](Audio.md) |
 | A screen of game UI | `MWidgetScreen::Load`. See [Game UI](GameUI.md) |
-| A texture for your own drawing | `Application.GetSubsystem<MRenderAssets>().LoadTexture(Id)` |
+| A texture for your own drawing | `Application.GetSubsystem<SRenderAssetsSubsystem>().LoadTexture(Id)` |
 | The text of a data file | `Application.GetSubsystem<MAssetRegistry>().LoadText(Id, FAssetsAssetTypes::Data)` |
 
 Most of these functions return a `TResult`, because the file can be missing or incorrect. Check it before you use the value:
 
 ```cpp
-#include "Prefabs/MPrefabLibrary.h"
+#include "World/Prefabs/Subsystems/SPrefabLibrarySubsystem.h"
 
-const TResult<MEntity> Crate = Application.GetSubsystem<MPrefabLibrary>().Instantiate(World, CratePrefab);
+const TResult<FEntity> Crate = Application.GetSubsystem<SPrefabLibrarySubsystem>().Instantiate(World, CratePrefab);
 if (Crate.IsError())
 {
-    FLog::Error(LogGame, "No crate: {}", Crate.GetError().Message);
+    LLogLibrary::Error(LogGame, "No crate: {}", Crate.GetError().Message);
 }
 ```
 
@@ -86,13 +86,13 @@ if (Crate.IsError())
 | `TerrainSculpt` | made in the editor | What the brushes changed on a [terrain](Terrain.md) |
 | `Data` | `.toml` | Your own data |
 
-Each type belongs to the module that loads it. The module registers the type in `MAssetTypes` and keeps its name as a constant, such as `FAudioAssetTypes::Sound` or `FAssetsAssetTypes::Texture`. Code and the `AssetType` marker use the constant, so a misspelled type does not compile. Include the header of the constant, such as `Audio/FAudioAssetTypes.h`.
+Each type belongs to the module that loads it. The module registers the type in `MAssetTypeRegistry` and keeps its name as a constant, such as `FAudioAssetTypes::Sound` or `FAssetsAssetTypes::Texture`. Code and the `AssetType` marker use the constant, so a misspelled type does not compile. Include the header of the constant, such as `Audio/Types/FAudioAssetTypes.h`.
 
 A module that loads a new type registers it in the `Register` of its `F<Module>AssetTypes`, which the module's `Register` calls:
 
 ```cpp
-#include "Assets/MAssetTypes.h"
-#include "Audio/FAudioAssetTypes.h"
+#include "Assets/Registries/MAssetTypeRegistry.h"
+#include "Audio/Types/FAudioAssetTypes.h"
 
 FAssetTypeDesc SoundDesc;
 SoundDesc.Name = FAudioAssetTypes::Sound;
@@ -110,33 +110,33 @@ The search for texts that languages translate reads the same files. It looks at 
 
 The icon, hue, tone and summary are how the **Content Browser** and the tab of an open asset show it. `NewText` is the text of a new file: set it, and the type is in the **New** menu. Two types cannot have the same name or extension, and each `AssetType` marker of a registered component must name a registered type. The engine checks this at startup.
 
-An open asset shows a preview and its facts. For more, an editor module gives the type an editor of its own: a class made from `MAssetEditor`, registered in `MAssetEditors`:
+An open asset shows a preview and its facts. For more, an editor module gives the type an editor of its own: a class made from `MAssetEditor`, registered in `MAssetEditorRegistry`:
 
 ```cpp
-#include "AssetEditors/MAssetEditor.h"
-#include "EditorRegistries/MAssetEditors.h"
+#include "EditorFramework/AssetEditors/Objects/MAssetEditor.h"
+#include "EditorFramework/EditorRegistries/Registries/MAssetEditorRegistry.h"
 
 FAssetEditorDesc Desc;
 Desc.Type = FQuestAssetTypes::Quest;
-Desc.Create = [](MEditorContext& Editor, FAssetId Asset) -> TUniquePtr<MAssetEditor>
+Desc.Create = [](IEditorContext& Editor, FAssetId Asset) -> TUniquePtr<MAssetEditor>
 {
     return MakeUnique<MQuestEditor>(Editor, Asset);
 };
-Registries.GetRegistry<MAssetEditors>().Register(MoveTemp(Desc));
+Registries.GetRegistry<MAssetEditorRegistry>().Register(MoveTemp(Desc));
 ```
 
 `DrawView` draws the asset, and `DrawFields` draws the fields beside it. The tab saves a change when the field is let go. Your class must also have `Read`, which reads the asset again, `HasChange`, which tells if there is a change to save, and `Save`, which writes it to the file.
 
-To let people change many assets of the type at once in **Shared Properties**, tell the editor how to read and write their values. Register this in `MAssetValues`:
+To let people change many assets of the type at once in **Shared Properties**, tell the editor how to read and write their values. Register this in `MAssetValuesRegistry`:
 
 ```cpp
-#include "EditorRegistries/MAssetValues.h"
+#include "EditorFramework/EditorRegistries/Registries/MAssetValuesRegistry.h"
 
 FAssetValuesDesc Desc;
 Desc.Type = FQuestAssetTypes::Quest;
 Desc.Read = &FQuestValues::Read;         // The values of one asset, as a reflected struct
 Desc.MakeEdit = &FQuestValues::MakeEdit; // The new text of its file; it writes nothing
-Registries.GetRegistry<MAssetValues>().Register(MoveTemp(Desc));
+Registries.GetRegistry<MAssetValuesRegistry>().Register(MoveTemp(Desc));
 ```
 
 `Show` and `OnSaved` are optional. `Show` runs while a value is dragged, so that the viewport can follow. `OnSaved` runs once the files are written.
@@ -165,13 +165,13 @@ When each item needs values of its own kind, such as effects, give the struct a 
 
 The tab shows the values of the file beside a table of all your items. You can change both. **New Item** makes the next one.
 
-Your game reads a file through `MDataLibrary`:
+Your game reads a file through `SDataLibrarySubsystem`:
 
 ```cpp
-#include "DataFiles/MDataLibrary.h"
+#include "World/DataFiles/Subsystems/SDataLibrarySubsystem.h"
 
 // In a behavior, with MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Data)) FAssetId Item;
-if (const FItem* const Values = GetWorld().FindSubsystem<MDataLibrary>()->Find<FItem>(Item))
+if (const FItem* const Values = GetWorld().FindSubsystem<SDataLibrarySubsystem>()->Find<FItem>(Item))
 {
     Price = Values->Price;
 }
@@ -268,14 +268,14 @@ Export a `.glb` file from your 3D program. The engine converts its axes and unit
 `LoadTexture` waits until the file is loaded, which can stop the game for a moment. To load in the background, request the texture first:
 
 ```cpp
-#include "Rendering/MRenderAssets.h"
-#include "Rendering/MTexture.h"
+#include "Rendering/Assets/ATextureAsset.h"
+#include "Rendering/Subsystems/SRenderAssetsSubsystem.h"
 
-MRenderAssets& Assets = Application.GetSubsystem<MRenderAssets>();
+SRenderAssetsSubsystem& Assets = Application.GetSubsystem<SRenderAssetsSubsystem>();
 Assets.RequestTexture(Id);
 
 // In a later frame:
-const TSharedPtr<MTexture> Texture = Assets.FindTexture(Id);
+const TSharedPtr<ATextureAsset> Texture = Assets.FindTexture(Id);
 ```
 
 `FindTexture` returns null until the texture is ready. Meshes have the same functions, `RequestMesh` and `FindMesh`.
@@ -285,8 +285,8 @@ const TSharedPtr<MTexture> Texture = Assets.FindTexture(Id);
 A game can paint its own images while it runs, such as a map that shows where the player has been. Give the pixels an id, and use the id like that of any other image:
 
 ```cpp
-#include "Assets/MAssetLoader.h"
-#include "Terrain/Components/TerrainComponents.h"
+#include "Assets/Objects/MAssetLoader.h"
+#include "Terrain/Components/CTerrainComponent.h"
 
 MAssetLoader& Loader = *GetWorld().FindSubsystem<MAssetLoader>();
 
@@ -298,7 +298,7 @@ Map.Pixels = MoveTemp(Pixels); // Red, green, blue and alpha of each pixel, one 
 const FAssetId MapId = FAssetId::New();
 Loader.Acquire(MapId);
 ENGINE_RETURN_IF_ERROR(Loader.AddImage(MapId, MoveTemp(Map)));
-GetEntity().EditComponent<FTerrainComponent>().ColorMap = MapId;
+GetEntity().EditComponent<CTerrainComponent>().ColorMap = MapId;
 ```
 
 `ENGINE_RETURN_IF_ERROR` needs a function that returns a `TResult`. In a function that returns nothing, such as `OnStart`, check `IsError()`. See [errors](CoreTypes.md#an-operation-that-can-fail).
@@ -351,12 +351,12 @@ A game needs some assets that belong to no entity, such as its first menu. Put t
 | Type | Responsibility |
 | --- | --- |
 | `FAssetId` | The id of an asset |
-| `MAssetTypes` | The types of asset, with `FAssetTypeDesc` for each |
+| `MAssetTypeRegistry` | The types of asset, with `FAssetTypeDesc` for each |
 | `MAssetRegistry` | Finds the file of an id |
-| `TAssetRef` | A reference to one type of asset, such as `TAssetRef<MSound>` |
-| `MRenderAssets` | A session subsystem that loads textures and meshes, keeps them, and reloads changed ones before each frame draws |
-| `MDataLibrary` | Reads data files into your structs, and reads them again when they change |
+| `TAssetRef` | A reference to one type of asset, such as `TAssetRef<ASoundAsset>` |
+| `SRenderAssetsSubsystem` | A session subsystem that loads textures and meshes, keeps them, and reloads changed ones before each frame draws |
+| `SDataLibrarySubsystem` | Reads data files into your structs, and reads them again when they change |
 | `MAssetLoader` | Reads the CPU data of meshes and height maps, and keeps meshes, height maps and images made in code. Find it with `Application.GetSubsystem<MAssetLoader>()` |
-| `FCook` | Cooks models |
+| `LCookLibrary` | Cooks models |
 
 The module is in `Engine/Source/Engine/Assets`.

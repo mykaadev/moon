@@ -1,12 +1,12 @@
-#include "Commands/MCommandHistory.h"
-#include "Commands/MCommands.h"
-#include "Modules/MModule.h"
-#include "Modules/MRegistries.h"
+#include "Core/Commands/Interfaces/ICommandHistory.h"
+#include "Core/Commands/Registries/MCommandRegistry.h"
+#include "Core/Modules/Objects/MModule.h"
+#include "Core/Modules/Objects/MRegistries.h"
 
 #include <doctest/doctest.h>
 
 // A history that writes down each call, in order
-class MTestCommandHistory final : public MCommandHistory
+class MTestCommandHistory final : public ICommandHistory
 {
 public: // Functions
     void Begin(FStringView Title, EChangeSource Source) override
@@ -45,20 +45,20 @@ public: // Functions
         Ping.Title = "Ping";
         Ping.Category = "Test";
         Ping.Description = "Answers.";
-        Ping.Run = [](const MCommandArguments& /*Arguments*/) -> TResult<FCommandResult>
+        Ping.Run = [](const FCommandArguments& /*Arguments*/) -> TResult<FCommandResult>
         {
             FCommandResult Result;
             Result.Message = "Pong.";
             return Result;
         };
-        Registries.GetRegistry<MCommands>().Register(Ping);
+        Registries.GetRegistry<MCommandRegistry>().Register(Ping);
     }
 };
 
 TEST_CASE("An undoable command runs inside a change of the history, which records its line")
 {
     MTestCommandHistory History;
-    MCommands Commands(History);
+    MCommandRegistry Commands(History);
     FCommandInput NameInput;
     NameInput.Name = "name";
     NameInput.Type = "text";
@@ -70,7 +70,7 @@ TEST_CASE("An undoable command runs inside a change of the history, which record
     Rename.Description = "Renames.";
     Rename.Inputs = {NameInput};
     Rename.bUndoable = true;
-    Rename.Run = [](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    Rename.Run = [](const FCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         FCommandResult Result;
         Result.Message = *Arguments.FindArgument("name");
@@ -96,7 +96,7 @@ TEST_CASE("The commands are a registry that modules fill in their Register")
     MRegistries Registries;
     MModule::RegisterAll(Modules, Registries);
 
-    const MCommands& Commands = Registries.GetRegistry<MCommands>();
+    const MCommandRegistry& Commands = Registries.GetRegistry<MCommandRegistry>();
     REQUIRE(Commands.FindCommand("test.ping") != nullptr);
     CHECK(Commands.GetHistory() == nullptr);
     CHECK(Registries.IsFrozen());
@@ -108,13 +108,13 @@ TEST_CASE("The tools still add their commands once the registries froze")
     MRegistries Registries;
     MModule::RegisterAll(Modules, Registries);
 
-    MCommands& Commands = Registries.GetRegistry<MCommands>();
+    MCommandRegistry& Commands = Registries.GetRegistry<MCommandRegistry>();
     FCommandDesc Late;
     Late.Id = "test.late";
     Late.Title = "Late";
     Late.Category = "Test";
     Late.Description = "Added by a tool.";
-    Late.Run = [](const MCommandArguments& /*Arguments*/) -> TResult<FCommandResult>
+    Late.Run = [](const FCommandArguments& /*Arguments*/) -> TResult<FCommandResult>
     {
         return FCommandResult();
     };
@@ -124,7 +124,7 @@ TEST_CASE("The tools still add their commands once the registries froze")
 
 TEST_CASE("Command ids compare as names, and a removed command leaves the others found")
 {
-    MCommands Commands;
+    MCommandRegistry Commands;
     for (const char* Id : {"test.first", "test.second", "test.third"})
     {
         FCommandDesc Command;
@@ -132,7 +132,7 @@ TEST_CASE("Command ids compare as names, and a removed command leaves the others
         Command.Title = Id;
         Command.Category = "Test";
         Command.Description = "A test command.";
-        Command.Run = [](const MCommandArguments& /*Arguments*/) -> TResult<FCommandResult>
+        Command.Run = [](const FCommandArguments& /*Arguments*/) -> TResult<FCommandResult>
         {
             return FCommandResult();
         };
@@ -150,14 +150,14 @@ TEST_CASE("Command ids compare as names, and a removed command leaves the others
 
 TEST_CASE("A switch is on or off by its word, and any other word is an error that tells the usage")
 {
-    MCommands Commands;
+    MCommandRegistry Commands;
     FCommandDesc Delete;
     Delete.Id = "test.delete";
     Delete.Title = "Delete";
     Delete.Category = "Test";
     Delete.Description = "Tells whether it is forced.";
     Delete.Inputs = {FCommandInput::MakeRequired("name", "text", ""), FCommandInput::MakeOptional("force", "bool", "")};
-    Delete.Run = [](const MCommandArguments& Arguments) -> TResult<FCommandResult>
+    Delete.Run = [](const FCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         return FCommandResult(Arguments.IsOn("force") ? "forced" : "careful");
     };
@@ -190,14 +190,14 @@ TEST_CASE("A switch is on or off by its word, and any other word is an error tha
 TEST_CASE("A command that another command runs counts for whoever ran the outer one")
 {
     MTestCommandHistory History;
-    MCommands Commands;
+    MCommandRegistry Commands;
     Commands.SetHistory(History);
     TArray<EChangeSource> Seen;
     FCommandDesc Inner("test.inner", "Inner");
     Inner.Category = "Test";
     Inner.Description = "Changes something.";
     Inner.bUndoable = true;
-    Inner.Run = [&Commands, &Seen](const MCommandArguments&) -> TResult<FCommandResult>
+    Inner.Run = [&Commands, &Seen](const FCommandArguments&) -> TResult<FCommandResult>
     {
         Seen.Add(Commands.GetRunningSource().GetValue());
         return FCommandResult();
@@ -206,13 +206,13 @@ TEST_CASE("A command that another command runs counts for whoever ran the outer 
     FCommandDesc Outer("test.outer", "Outer");
     Outer.Category = "Test";
     Outer.Description = "Runs the other one.";
-    Outer.Run = [&Commands](const MCommandArguments&)
+    Outer.Run = [&Commands](const FCommandArguments&)
     {
-        return Commands.Run("test.inner", MCommandArguments(), EChangeSource::Editor);
+        return Commands.Run("test.inner", FCommandArguments(), EChangeSource::Editor);
     };
     Commands.Register(MoveTemp(Outer));
-    REQUIRE(Commands.Run("test.outer", MCommandArguments(), EChangeSource::Assistant).IsOk());
-    REQUIRE(Commands.Run("test.inner", MCommandArguments(), EChangeSource::Console).IsOk());
+    REQUIRE(Commands.Run("test.outer", FCommandArguments(), EChangeSource::Assistant).IsOk());
+    REQUIRE(Commands.Run("test.inner", FCommandArguments(), EChangeSource::Console).IsOk());
     CHECK(Seen == TArray<EChangeSource>({EChangeSource::Assistant, EChangeSource::Console}));
     CHECK(History.Sources == Seen);
     CHECK_FALSE(Commands.GetRunningSource().IsSet());

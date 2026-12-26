@@ -80,8 +80,8 @@ static partial class ReflectionTables
     /** The types of the tree whose tables are being written */
     static TypeIndex Index = new();
 
-    /** True when Type is MBehavior or derives from it */
-    public static bool IsBehavior(HeaderType Type, Unit Unit) => DerivesFrom(Type, "MBehavior", Unit, 0);
+    /** True when Type is BBehavior or derives from it */
+    public static bool IsBehavior(HeaderType Type, Unit Unit) => DerivesFrom(Type, "BBehavior", Unit, 0);
 
     /** True when the build writes a table for Type: it has properties, an MSTRUCT, or is a behavior */
     public static bool HasTable(HeaderType Type, Unit Unit) => !Type.bTemplate && (GetMembers(Type, Unit).Count > 0 || Type.Specifiers != null || IsBehavior(Type, Unit));
@@ -179,14 +179,14 @@ static partial class ReflectionTables
             return;
         }
         string TablesFile = $"{Folder}/{Unit.Name}Reflection.cpp";
-        Files.WriteIfChanged(TablesFile, $"{Header}#include \"Reflection/Library/FReflection.h\"\n{Includes}\n{Tags}{Bodies}");
+        Files.WriteIfChanged(TablesFile, $"{Header}#include \"Core/Reflection/Libraries/LReflectionLibrary.h\"\n{Includes}\n{Tags}{Bodies}");
         Unit.Sources.Add(TablesFile);
     }
 
     static void WriteType(HeaderType Type, List<(HeaderType Owner, HeaderMember Member)> Members, StringBuilder Tags, StringBuilder Bodies)
     {
         string Key = Type.Qualified.Replace("::", "_");
-        Bodies.Append(Begin(Type.Condition)).Append($"template <>\nvoid FReflection::DescribeMembers<{Type.Qualified}>(FMemberList& List)\n{{\n");
+        Bodies.Append(Begin(Type.Condition)).Append($"template <>\nvoid LReflectionLibrary::DescribeMembers<{Type.Qualified}>(FMemberList& List)\n{{\n");
         Bodies.Append($"    SetType(List, \"{Type.Name}\"{GetSpecifiers(Type.Specifiers ?? [])});\n");
         foreach ((HeaderType Owner, HeaderMember Member) in Members)
         {
@@ -205,7 +205,7 @@ static partial class ReflectionTables
 
     static void WriteEnum(HeaderEnum Enum, StringBuilder Bodies)
     {
-        Bodies.Append(Begin(Enum.Condition)).Append($"template <>\nvoid FReflection::DescribeEnumerators<{Enum.Qualified}>(FEnumInfo& Info)\n{{\n    Info.Name = \"{Enum.Name}\";\n");
+        Bodies.Append(Begin(Enum.Condition)).Append($"template <>\nvoid LReflectionLibrary::DescribeEnumerators<{Enum.Qualified}>(FEnumInfo& Info)\n{{\n    Info.Name = \"{Enum.Name}\";\n");
         for (int Index = 0; Index < Enum.Values.Count; ++Index)
         {
             if (Enum.Values[Index] != "Count")

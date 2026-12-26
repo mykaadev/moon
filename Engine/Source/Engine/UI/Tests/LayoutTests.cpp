@@ -1,9 +1,9 @@
-#include "FileSystem/Library/FFileSystem.h"
-#include "FileSystem/Library/FPath.h"
+#include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
+#include "Core/FileSystem/Libraries/LPathLibrary.h"
+#include "Core/Misc/Types/FGuid.h"
 #include "MUITest.h"
-#include "Misc/FGuid.h"
-#include "UI/Data/FUILayout.h"
-#include "UI/Library/FUILayouts.h"
+#include "UI/Libraries/LUILayoutsLibrary.h"
+#include "UI/Types/FUILayout.h"
 
 #include <imgui_internal.h>
 
@@ -17,19 +17,19 @@ TEST_CASE("A dialog with long words opens in the middle of the window")
     {
         if (bOpen)
         {
-            SUI::OpenConfirm("Test.Long");
+            LUILibrary::OpenConfirm("Test.Long");
             bOpen = false;
         }
-        if (SUI::BeginDialog("Test.Long", "Long"))
+        if (LUILibrary::BeginDialog("Test.Long", "Long"))
         {
-            SUI::TextWrapped("Pick a language, or write its code. It gets a file in the project's Content folder, which you can share with a translator.");
-            (void)SUI::DialogButtons("Add", EUIButton::Primary);
+            LUILibrary::TextWrapped("Pick a language, or write its code. It gets a file in the project's Content folder, which you can share with a translator.");
+            (void)LUILibrary::DialogButtons("Add", EUIButton::Primary);
             const ImVec2 Corner = ImGui::GetWindowPos();
             const ImVec2 Size = ImGui::GetWindowSize();
             Middle = ImVec2(Corner.x + Size.x * 0.5f, Corner.y + Size.y * 0.5f);
             Width = ImGui::GetContentRegionAvail().x;
-            Wanted = SUI::GetDialogWidth();
-            SUI::EndDialog();
+            Wanted = LUILibrary::GetDialogWidth();
+            LUILibrary::EndDialog();
         }
     });
     if (!Test.IsValid())
@@ -38,9 +38,9 @@ TEST_CASE("A dialog with long words opens in the middle of the window")
     }
     Test.Draw(6);
     const ImVec2 Center = ImGui::GetMainViewport()->GetCenter();
-    CHECK(FMath::Abs(Middle.x - Center.x) <= 1.0f);
-    CHECK(FMath::Abs(Middle.y - Center.y) <= 1.0f);
-    CHECK(FMath::Abs(Width - Wanted) <= 1.0f);
+    CHECK(LMathLibrary::Abs(Middle.x - Center.x) <= 1.0f);
+    CHECK(LMathLibrary::Abs(Middle.y - Center.y) <= 1.0f);
+    CHECK(LMathLibrary::Abs(Width - Wanted) <= 1.0f);
 }
 
 TEST_CASE("The tab of a panel shows its number until that is 0")
@@ -68,7 +68,7 @@ TEST_CASE("Layouts: a maximized panel is saved at the size it goes back to, also
         MESSAGE("Offscreen window unavailable: ", Window.GetError().Message.GetCStr());
         return;
     }
-    MSettings Settings;
+    MSettingRegistry Settings;
     MUIPanelRegistry Panels;
     static constexpr FName Id = FName("Test.Notes");
     FUIPanelDesc Notes(Id, "Notes");
@@ -79,8 +79,8 @@ TEST_CASE("Layouts: a maximized panel is saved at the size it goes back to, also
     REQUIRE(Made.IsOk());
     TUniquePtr<MUIContext> UI = Made.StealValue();
     ImGui::GetIO().BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
-    const FString Directory = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("MoonLayoutTest-{}", FGuid::NewGuid()));
-    const FString File = FPath::Combine(Directory, "Test.ini");
+    const FString Directory = LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(), FString::Format("MoonLayoutTest-{}", FGuid::NewGuid()));
+    const FString File = LPathLibrary::Combine(Directory, "Test.ini");
     REQUIRE(UI->SetSettingsFile(File).IsOk());
     const auto Draw = [&UI](int32 Frames)
     {
@@ -110,8 +110,8 @@ TEST_CASE("Layouts: a maximized panel is saved at the size it goes back to, also
     Panels.Unregister(Id);
     const float Scale = UI->GetScale();
     UI.Reset();
-    const TResult<FUILayout> Saved = FUILayouts::ReadFile(File);
-    (void)FFileSystem::DeleteDirectoryRecursively(Directory);
+    const TResult<FUILayout> Saved = LUILayoutsLibrary::ReadFile(File);
+    (void)LFileSystemLibrary::DeleteDirectoryRecursively(Directory);
     REQUIRE(Saved.IsOk());
     REQUIRE(Saved->Floating.Num() == 1);
     CHECK(Saved->Floating[0].Panel == "Test.Notes");
@@ -128,13 +128,13 @@ TEST_CASE("The game shows in the whole window until a panel shows it, and nowher
     Test.Draw(1);
     FVector2 Position;
     FVector2 Size;
-    CHECK(SUI::GetGameArea(Position, Size));
-    CHECK(Size == SUI::GetCentralSize());
-    SUI::SetGameArea(FVector2(20.0f, 30.0f), FVector2(400.0f, 200.0f));
+    CHECK(LUILibrary::GetGameArea(Position, Size));
+    CHECK(Size == LUILibrary::GetCentralSize());
+    LUILibrary::SetGameArea(FVector2(20.0f, 30.0f), FVector2(400.0f, 200.0f));
     Test.Draw(1);
-    CHECK(SUI::GetGameArea(Position, Size));
+    CHECK(LUILibrary::GetGameArea(Position, Size));
     CHECK(Position == FVector2(20.0f, 30.0f));
     CHECK(Size == FVector2(400.0f, 200.0f));
     Test.Draw(2);
-    CHECK_FALSE(SUI::GetGameArea(Position, Size));
+    CHECK_FALSE(LUILibrary::GetGameArea(Position, Size));
 }

@@ -38,12 +38,14 @@ Click **Play**. The ball falls and bounces. Restitution is the part of the speed
 You can make the same entities in code:
 
 ```cpp
-#include "Physics2D/Components/Physics2DComponents.h"
+#include "Physics2D/Components/CBody2DComponent.h"
+#include "Physics2D/Components/CCollider2DComponent.h"
+#include "World/Components/CTransformComponent.h"
 
-const MEntity Ball = World.CreateEntity("Ball");
-Ball.AddComponent<FTransformComponent>();
-Ball.AddComponent<FBody2DComponent>();
-Ball.AddComponent<FCollider2DComponent>().Restitution = 0.8f;
+const FEntity Ball = World.CreateEntity("Ball");
+Ball.AddComponent<CTransformComponent>();
+Ball.AddComponent<CBody2DComponent>();
+Ball.AddComponent<CCollider2DComponent>().Restitution = 0.8f;
 ```
 
 ## Common tasks
@@ -53,16 +55,16 @@ Ball.AddComponent<FCollider2DComponent>().Restitution = 0.8f;
 Set its velocity, in centimeters per second. X is right and Y is up.
 
 ```cpp
-FBody2DComponent& Body = GetEntity().EditComponent<FBody2DComponent>();
+CBody2DComponent& Body = GetEntity().EditComponent<CBody2DComponent>();
 Body.Velocity = FVector2(600.0f, 0.0f);
 ```
 
 To push a body, such as with an engine, add to the velocity in each fixed step:
 
 ```cpp
-void MShip::OnFixedUpdate(float FixedDeltaTime)
+void BShipBehavior::OnFixedUpdate(float FixedDeltaTime)
 {
-    GetEntity().EditComponent<FBody2DComponent>().Velocity += Direction * Acceleration * FixedDeltaTime;
+    GetEntity().EditComponent<CBody2DComponent>().Velocity += Direction * Acceleration * FixedDeltaTime;
 }
 ```
 
@@ -73,18 +75,18 @@ To put a body in a different place immediately, change the location in its trans
 Bind a function of your behavior to the touch event. Do this in `OnSetup`:
 
 ```cpp
-void MShip::OnSetup()
+void BShipBehavior::OnSetup()
 {
-    GetEntity().FindOrAddComponent<FBody2DEvents>().OnTouchBegin.Add(this, &MShip::OnTouchBegin);
+    GetEntity().FindOrAddComponent<FBody2DEvents>().OnTouchBegin.Add(this, &BShipBehavior::OnTouchBegin);
 }
 
-void MShip::OnTouchBegin(const FTouch2D& Touch)
+void BShipBehavior::OnTouchBegin(const FTouch2D& Touch)
 {
-    FLog::Info(LogShip, "Hit {}.", Touch.Other.GetName());
+    LLogLibrary::Info(LogShip, "Hit {}.", Touch.Other.GetName());
 }
 ```
 
-`Touch` contains the other entity, the point of contact, and the direction to the other entity. `OnTouchEnd` runs when the contact stops. Its function takes one `MEntity`, the other entity.
+`Touch` contains the other entity, the point of contact, and the direction to the other entity. `OnTouchEnd` runs when the contact stops. Its function takes one `FEntity`, the other entity.
 
 ### Make a trigger
 
@@ -94,7 +96,7 @@ A trigger is an area that reacts when something goes into it, such as a coin or 
 2. Bind a function to `OnTouchBegin`, as above.
 
 ```cpp
-void MCoin::OnTouchBegin(const FTouch2D& Touch)
+void BCoinBehavior::OnTouchBegin(const FTouch2D& Touch)
 {
     GetEntity().Destroy();
 }
@@ -103,12 +105,12 @@ void MCoin::OnTouchBegin(const FTouch2D& Touch)
 ### Find what is in contact now
 
 ```cpp
-#include "Physics2D/MPhysics2D.h"
+#include "Physics2D/Subsystems/SPhysics2DSubsystem.h"
 
-const MPhysics2D* const Physics = GetWorld().FindSubsystem<MPhysics2D>();
+const SPhysics2DSubsystem* const Physics = GetWorld().FindSubsystem<SPhysics2DSubsystem>();
 if (Physics != nullptr)
 {
-    for (const MEntity Other : Physics->GetTouching(GetEntity()))
+    for (const FEntity Other : Physics->GetTouching(GetEntity()))
     {
         // ...
     }
@@ -188,9 +190,9 @@ The **Physics** panel lists each body with its type, shape and speed, and if it 
 
 | Type | Responsibility |
 | --- | --- |
-| `MPhysics2D` | Runs the physics of a world and holds its contacts |
-| `FBody2DComponent`, `FCollider2DComponent` | The settings of one entity |
+| `SPhysics2DSubsystem` | Runs the physics of a world and holds its contacts |
+| `CBody2DComponent`, `CCollider2DComponent` | The settings of one entity |
 | `FBody2DEvents` | The touch events of one entity |
-| `FPhysics2DDebug` | Draws the colliders |
+| `LPhysics2DDebugLibrary` | Draws the colliders |
 
-The module is in `Engine/Source/Engine/Physics2D`.
+The module is in `Engine/Source/Features/Physics2D`.

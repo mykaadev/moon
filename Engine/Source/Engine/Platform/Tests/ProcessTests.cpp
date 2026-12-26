@@ -1,7 +1,7 @@
-#include "Misc/Library/FSystem.h"
-#include "Misc/MCommandLine.h"
-#include "Platform/Library/FPlatformPaths.h"
-#include "Platform/MProcess.h"
+#include "Core/Misc/Libraries/LSystemLibrary.h"
+#include "Core/Misc/Types/FCommandLine.h"
+#include "Platform/Libraries/LPlatformPathsLibrary.h"
+#include "Platform/Objects/MProcess.h"
 
 #include <doctest/doctest.h>
 
@@ -23,10 +23,10 @@ public: // Functions
         REQUIRE(Started.IsOk());
         Shell = Started.StealValue();
 
-        const uint64 Start = FSystem::GetMonotonicNanoseconds();
-        while (Ping == nullptr && FSystem::GetSecondsSince(Start) < 10.0)
+        const uint64 Start = LSystemLibrary::GetMonotonicNanoseconds();
+        while (Ping == nullptr && LSystemLibrary::GetSecondsSince(Start) < 10.0)
         {
-            FSystem::Sleep(0.02);
+            LSystemLibrary::Sleep(0.02);
             Ping = FindPing();
         }
     }
@@ -108,7 +108,7 @@ private: // Variables
 TEST_CASE("A program reads its arguments with every letter")
 {
     static constexpr const char* Folder = "C:/Users/Jos\xC3\xA9/\xD0\x96\xE2\x82\xAC";
-    const MCommandLine Own = MCommandLine::FromMain(0, nullptr);
+    const FCommandLine Own = FCommandLine::FromMain(0, nullptr);
     if (const TOptional<FString> Given = Own.GetValue("Folder"))
     {
         // This is the program that the test starts below
@@ -118,16 +118,16 @@ TEST_CASE("A program reads its arguments with every letter")
     }
 
     FProcessDesc Desc;
-    Desc.Arguments = {FPlatformPaths::GetExecutablePath(), "-test-case=A program reads its arguments with every letter", FString::Format("-Folder={}", Folder),
+    Desc.Arguments = {LPlatformPathsLibrary::GetExecutablePath(), "-test-case=A program reads its arguments with every letter", FString::Format("-Folder={}", Folder),
         "say \"a b\"", ""};
     const TResult<TUniquePtr<MProcess>> Started = MProcess::Create(Desc);
     REQUIRE(Started.IsOk());
     FString Output;
-    const uint64 Start = FSystem::GetMonotonicNanoseconds();
-    while (!Started.GetValue()->GetExitCode().IsSet() && FSystem::GetSecondsSince(Start) < 30.0)
+    const uint64 Start = LSystemLibrary::GetMonotonicNanoseconds();
+    while (!Started.GetValue()->GetExitCode().IsSet() && LSystemLibrary::GetSecondsSince(Start) < 30.0)
     {
         Output.Append(Started.GetValue()->ReadOutput());
-        FSystem::Sleep(0.01);
+        LSystemLibrary::Sleep(0.01);
     }
     Output.Append(Started.GetValue()->ReadOutput());
     INFO(Output.GetCStr());
@@ -142,10 +142,10 @@ TEST_CASE("Killing a program stops the programs it started")
 
     Running.GetShell().Kill();
     CHECK(Running.EndsWithin(5.0));
-    const uint64 Start = FSystem::GetMonotonicNanoseconds();
-    while (!Running.GetShell().GetExitCode().IsSet() && FSystem::GetSecondsSince(Start) < 5.0)
+    const uint64 Start = LSystemLibrary::GetMonotonicNanoseconds();
+    while (!Running.GetShell().GetExitCode().IsSet() && LSystemLibrary::GetSecondsSince(Start) < 5.0)
     {
-        FSystem::Sleep(0.02);
+        LSystemLibrary::Sleep(0.02);
     }
     CHECK(Running.GetShell().GetExitCode().IsSet());
 }

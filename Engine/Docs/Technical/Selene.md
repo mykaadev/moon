@@ -11,7 +11,7 @@ Selene draws every mesh of the engine: imported ones, [terrain](Terrain.md), and
 | Imported | By the editor in the background, the first time that it reads the mesh and after each change. The task shows in the status bar |
 | Imported, but not cooked yet | On the worker that reads it, each time. The mesh appears a little later |
 | Piece of a [mesh partition](MeshPartition.md), such as a chunk of terrain | On the worker that builds the piece |
-| Given to the engine by your code | When it is drawn for the first time, on the main thread. For a large mesh, call `FMeshClusters::Cut` in a [job](Jobs.md) first |
+| Given to the engine by your code | When it is drawn for the first time, on the main thread. For a large mesh, call `LMeshClustersLibrary::Cut` in a [job](Jobs.md) first |
 
 When you [share](../Guides/11-SharingAGame.md) a game, its meshes are cooked too. On a build machine, or before you start a game without the editor, cook the models yourself:
 
@@ -115,7 +115,7 @@ The engine shares this room between the camera and the shadows, by what each of 
 
 ## How it works
 
-1. `FMeshClusters::Cut` cuts the mesh. It puts the triangles in the order of their clusters, so each cluster is one range of the index buffer. Then it makes simpler clusters from groups of clusters, again and again, until few are left. See [Clusters with levels](MeshPartition.md#clusters-with-levels). The cooked file keeps a sphere, a cone of directions and the two groups of each cluster.
+1. `LMeshClustersLibrary::Cut` cuts the mesh. It puts the triangles in the order of their clusters, so each cluster is one range of the index buffer. Then it makes simpler clusters from groups of clusters, again and again, until few are left. See [Clusters with levels](MeshPartition.md#clusters-with-levels). The cooked file keeps a sphere, a cone of directions and the two groups of each cluster.
 2. `Cull.slang` tests whole meshes, as for any mesh. It writes **tasks** instead of a draw, but for a part of a mesh that is one cluster. A task is up to 64 clusters of one mesh for one view. The simplest clusters come first in the list, so a far mesh needs only the first few of them. A quick search finds how many. A mesh that needs more than two blocks gets tasks of 64 blocks instead. A mesh that needs 16 clusters or fewer, as most far ones do, puts them in a list of **single clusters**.
 3. `BlockCull.slang` tests those blocks. A block has a sphere around its clusters, and the largest and the smallest error of their levels. So one test tells that all of them are out of view, hidden, too fine or too simple. Each other block becomes a task of 64 clusters.
 4. `ClusterCull.slang` runs one group for each task of clusters, and one for each 64 single clusters, whatever mesh they come from. So no group of the GPU runs almost empty. It first tests if the cluster has the right level: it is good enough, and the next simpler one is not. Then it tests if the cluster shows, and writes one draw for each row of clusters that follow each other.
@@ -127,7 +127,7 @@ A cluster's cone is tested in the space of its mesh, so it is right for a mesh t
 
 **Why neighbors share a draw.** A draw for each cluster means many draws. One draw for all clusters needs three corners for each triangle, because corners cannot be shared. A draw for each row of neighbors shares the corners and needs few draws. The engine draws them this way.
 
-The code is in `FVulkanClusters`, beside the other passes of the [renderer](Renderer.md).
+The code is in `LVulkanClustersLibrary`, beside the other passes of the [renderer](Renderer.md).
 
 ## Limits
 

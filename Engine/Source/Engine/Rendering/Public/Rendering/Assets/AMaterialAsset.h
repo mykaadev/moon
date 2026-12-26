@@ -1,0 +1,49 @@
+#pragma once
+
+#include "Assets/Materials/Types/MaterialsTypes.h"
+#include "Assets/Types/FAssetsAssetTypes.h"
+#include "Assets/Types/TAssetRef.h"
+#include "Core/CoreMinimal.h"
+
+// A material in GPU memory that draws any mesh in place of its own
+class AMaterialAsset final
+{
+public: // Functions
+    /** Gives its GPU memory back */
+    ~AMaterialAsset();
+
+    AMaterialAsset(const AMaterialAsset&) = delete;
+    AMaterialAsset& operator=(const AMaterialAsset&) = delete;
+
+private:
+    // The renderer creates materials, and its scenes draw with them
+    friend class MRenderer;
+    friend class MInstanceScene;
+
+    /** The material placed at InRange in InStore, which shows InTextures, is made of InKind and sways as InWind says */
+    AMaterialAsset(class MVulkanAssetStore& InStore, const struct FMeshRange& InRange,
+        TArray<TSharedPtr<class ATextureAsset>> InTextures, EMaterialKind InKind, const FWindSway& InWind);
+
+private: // Variables
+    /** The store that gives its space back */
+    class MVulkanAssetStore* Store = nullptr;
+
+    /** Where it lies in the GPU's material buffer */
+    TUniquePtr<struct FMeshRange> Range;
+
+    /** What it is made of */
+    EMaterialKind Kind = EMaterialKind::Solid;
+
+    /** How the wind moves it */
+    FWindSway Wind;
+
+    /** Its images, shared with whatever else shows them */
+    TArray<TSharedPtr<class ATextureAsset>> Textures;
+};
+
+// A reference to a material holds a Material asset
+template <>
+struct TAssetTypeName<AMaterialAsset>
+{
+    static constexpr FName Name = FAssetsAssetTypes::Material;
+};

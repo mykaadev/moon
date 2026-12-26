@@ -1,10 +1,10 @@
 #pragma once
 
-#include "World/FEntityRef.h"
-#include "World/MBehavior.h"
+#include "World/Behaviors/BBehavior.h"
+#include "World/Types/FEntityRef.h"
 
 // A behavior that turns its entity, which the rock prefab has
-class MPrefabTestSpin final : public MBehavior
+class BPrefabTestSpinBehavior final : public BBehavior
 {
 public: // Functions
     void OnFixedUpdate(float FixedDeltaTime) override { Angle += Speed * FixedDeltaTime; }

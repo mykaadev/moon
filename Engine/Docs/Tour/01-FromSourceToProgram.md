@@ -24,11 +24,11 @@ The tool reads the engine first, then the project on top of it. The engine is bu
 
 ## The rule of a module
 
-<!-- stop {"id": "build-module", "file": "Engine/Source/Engine/Physics3D/Physics3D.cs", "from": "class Physics3D", "to": null, "mark": ["Dependencies"], "checked": "9f7131b8ed0c"} -->
+<!-- stop {"id": "build-module", "file": "Engine/Source/Features/Physics3D/Physics3D.cs", "from": "class Physics3D", "to": null, "mark": ["Dependencies"], "checked": "9f7131b8ed0c"} -->
 
 A module gives its name and the modules that it uses. This is all that one writes for the build.
 
-[`Engine/Source/Engine/Physics3D/Physics3D.cs`](../../Source/Engine/Physics3D/Physics3D.cs)
+[`Engine/Source/Features/Physics3D/Physics3D.cs`](../../Source/Features/Physics3D/Physics3D.cs)
 
 ## The files of a module
 
@@ -64,11 +64,11 @@ The tool writes a C++ file for each program, with one line for each module that 
 
 ## The module list
 
-<!-- stop {"id": "linked", "file": "Engine/Source/Engine/Core/Public/Modules/MModule.h", "from": "Makes one of each linked module", "to": "CreateLinked()", "mark": ["CreateLinked()"], "checked": "30b17da873de"} -->
+<!-- stop {"id": "linked", "file": "Engine/Source/Engine/Core/Public/Core/Modules/Objects/MModule.h", "from": "Makes one of each linked module", "to": "CreateLinked()", "mark": ["CreateLinked()"], "checked": "30b17da873de"} -->
 
 CreateLinked makes one object for each module in the program that has something to register. The build writes this function, so the list always agrees with the code that is linked.
 
-[`Engine/Source/Engine/Core/Public/Modules/MModule.h`](../../Source/Engine/Core/Public/Modules/MModule.h)
+[`Engine/Source/Engine/Core/Public/Core/Modules/Objects/MModule.h`](../../Source/Engine/Core/Public/Core/Modules/Objects/MModule.h)
 
 ## main() of the editor
 
@@ -96,8 +96,8 @@ A shared game is the Shipping program with its content in one folder. The tool l
 
 ## Opening the code
 
-<!-- stop {"id": "open-code", "file": "Engine/Source/Engine/Platform/Private/Platform/Library/FCodeEditor.cpp", "from": "TResult<FString> FCodeEditor::OpenSolution(", "to": null, "mark": ["FPlatformShell::HasProgramFor(\"sln\")", "FindProgram(Chosen)"], "checked": "40fab17d999b"} -->
+<!-- stop {"id": "open-code", "file": "Engine/Source/Engine/Platform/Private/Platform/Libraries/LCodeEditorLibrary.cpp", "from": "TResult<FString> LCodeEditorLibrary::OpenSolution(", "to": null, "mark": ["LPlatformShellLibrary::HasProgramFor(\"sln\")", "FindProgram(Chosen)"], "checked": "40fab17d999b"} -->
 
 Open Code in IDE, in the editor and the Launcher, first writes the solution with the build tool. Then it opens it in the code editor picked in the settings. Automatic asks Windows which program opens `.sln` files; with none, it opens the folder in Visual Studio Code.
 
-[`Engine/Source/Engine/Platform/Private/Platform/Library/FCodeEditor.cpp`](../../Source/Engine/Platform/Private/Platform/Library/FCodeEditor.cpp)
+[`Engine/Source/Engine/Platform/Private/Platform/Libraries/LCodeEditorLibrary.cpp`](../../Source/Engine/Platform/Private/Platform/Libraries/LCodeEditorLibrary.cpp)

@@ -11,19 +11,19 @@ To make a set, refer to [Animation Sets](../Toolkit/AnimationSets.md). For a 3D 
 Add the module `Animation` to the **Dependencies** of your module. See [Modules](Modules.md).
 
 ```cpp
-#include "Animators/Library/FAnimators.h"
+#include "Animation/Animators/Libraries/LAnimatorsLibrary.h"
 
-void MHero::OnFixedUpdate(float DeltaTime)
+void BHeroBehavior::OnFixedUpdate(float DeltaTime)
 {
     const FVector2 Way = FindWay();
-    FAnimators::Face(GetEntity(), Way);
-    FAnimators::Play(GetEntity(), Way.IsNearlyZero() ? "Idle" : "Walk");
+    LAnimatorsLibrary::Face(GetEntity(), Way);
+    LAnimatorsLibrary::Play(GetEntity(), Way.IsNearlyZero() ? "Idle" : "Walk");
 }
 ```
 
 `Play` does nothing when the sequence plays already, so you can call it in each step.
 
-| Function of `FAnimators` | Result |
+| Function of `LAnimatorsLibrary` | Result |
 | --- | --- |
 | `Play(Entity, Sequence, Speed)` | Plays a sequence |
 | `Restart(Entity, Sequence, Speed)` | Plays it from its start, also when it plays already |
@@ -39,17 +39,17 @@ With an **animation graph**, your code does not say what plays. It gives values 
 A value can also follow a property by itself, such as the velocity of a `Body2D`. Then a character that walks needs no code at all.
 
 ```cpp
-void MHero::OnFixedUpdate(float DeltaTime)
+void BHeroBehavior::OnFixedUpdate(float DeltaTime)
 {
-    FAnimators::SetFlag(GetEntity(), "Tired", Stamina < 10.0f);
+    LAnimatorsLibrary::SetFlag(GetEntity(), "Tired", Stamina < 10.0f);
     if (WantsToAttack())
     {
-        FAnimators::Fire(GetEntity(), "Attack");
+        LAnimatorsLibrary::Fire(GetEntity(), "Attack");
     }
 }
 ```
 
-| Function of `FAnimators` | Result |
+| Function of `LAnimatorsLibrary` | Result |
 | --- | --- |
 | `SetNumber`, `SetFlag`, `SetText`, `SetDirection`, `SetPlace` | Gives a value of the graph a new value |
 | `Fire(Entity, Name)` | Turns a trigger on, until an arrow uses it or its time is over |
@@ -68,12 +68,12 @@ To see all of this while the game runs, choose the character and [open its graph
 Sometimes your code wants one sequence now, such as a wave or a reaction to a hit, and you do not want a state for it. Put a **Slot** node into the graph. It shows what is linked to it, until code plays a sequence over it:
 
 ```cpp
-FAnimators::PlayOver(GetEntity(), "Wave");
+LAnimatorsLibrary::PlayOver(GetEntity(), "Wave");
 ```
 
 When the sequence is over, the graph shows again. It went on in the meantime.
 
-| Function of `FAnimators` | Result |
+| Function of `LAnimatorsLibrary` | Result |
 | --- | --- |
 | `PlayOver(Entity, Sequence, How)` | Plays a sequence over a slot. False when the graph has no such slot |
 | `StopOver(Entity, Slot)` | Ends it early |
@@ -85,7 +85,7 @@ When the sequence is over, the graph shows again. It went on in the meantime.
 FPlayOver How;
 How.Slot = "Arms";
 How.Speed = 1.5f;
-FAnimators::PlayOver(GetEntity(), "Attack", How);
+LAnimatorsLibrary::PlayOver(GetEntity(), "Attack", How);
 ```
 
 | Field | Default | Meaning |
@@ -102,13 +102,13 @@ FAnimators::PlayOver(GetEntity(), "Attack", How);
 The Animator tells what it does in `FAnimatorEvents`:
 
 ```cpp
-#include "Animators/Components/AnimatorComponents.h"
+#include "Animation/Animators/Types/FAnimatorEvents.h"
 
-void MHero::OnStart()
+void BHeroBehavior::OnStart()
 {
     FAnimatorEvents& Events = GetEntity().FindOrAddComponent<FAnimatorEvents>();
-    Events.OnNotify.Add(this, &MHero::OnNotify);
-    Events.OnCompleted.Add(this, &MHero::OnCompleted);
+    Events.OnNotify.Add(this, &BHeroBehavior::OnNotify);
+    Events.OnCompleted.Add(this, &BHeroBehavior::OnCompleted);
 }
 ```
 
@@ -128,7 +128,7 @@ void MHero::OnStart()
 A notify is something that happens at a time of a sequence. The engine has **Name**, **Sound**, **Spawn Prefab** and **Box**. Derive a struct from `FAnimationNotify` to add another. It appears in the list after the next build.
 
 ```cpp
-#include "AnimationSets/FAnimationNotify.h"
+#include "Animation/AnimationSets/Types/FAnimationNotify.h"
 
 // Shakes the camera
 struct MSTRUCT(DisplayName("Shake"), Tooltip("Shakes the camera")) FShakeNotify final : public FAnimationNotify
@@ -149,7 +149,7 @@ A set can have **layers**, such as Body and Weapon. The first layer shows on the
 `Dress` changes the pictures of one layer:
 
 ```cpp
-FAnimators::Dress(GetEntity(), "Weapon", AxeSet);
+LAnimatorsLibrary::Dress(GetEntity(), "Weapon", AxeSet);
 ```
 
 A sequence that the other set does not have still shows the pictures of the first set.
@@ -194,8 +194,8 @@ Choose a **Base** for a set, and it has all of the base. It changes only what it
 Derive a struct from `FAnimationNode` to add a node to all animation graphs. It appears in the menu after the next build. `Describe` gives its title, its color and its pins. `Run` gives what it shows.
 
 ```cpp
-#include "AnimationGraphs/FAnimationNode.h"
-#include "AnimationGraphs/MAnimationRun.h"
+#include "Animation/AnimationGraphs/Objects/MAnimationRun.h"
+#include "Animation/AnimationGraphs/Types/FAnimationNode.h"
 
 // Makes the character look the other way
 struct MSTRUCT(DisplayName("Look Back"), Tooltip("Makes the character look the other way")) FLookBackNode final : public FAnimationNode

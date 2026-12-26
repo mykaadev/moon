@@ -1,11 +1,11 @@
-#include "CoreMinimal.h"
-#include "FileSystem/Library/FFileSystem.h"
-#include "FileSystem/Library/FPath.h"
-#include "Misc/FGuid.h"
+#include "Core/CoreMinimal.h"
+#include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
+#include "Core/FileSystem/Libraries/LPathLibrary.h"
+#include "Core/Misc/Types/FGuid.h"
+#include "Core/Reflection/Libraries/LReflectionLibrary.h"
 #include "MUITest.h"
-#include "Reflection/Library/FReflection.h"
-#include "UI/Library/FUIIconFiles.h"
-#include "UI/MUIIcons.h"
+#include "UI/Libraries/LUIIconFilesLibrary.h"
+#include "UI/Objects/MUIIcons.h"
 
 #include <doctest/doctest.h>
 #include <imgui_internal.h>
@@ -20,7 +20,7 @@ static constexpr uint8 RedPicture[] = {
 /** The file of the engine's own icon Name */
 static const FUIIconFile* FindFile(FStringView Name)
 {
-    for (const FUIIconFile& File : FUIIconFiles::GetAll())
+    for (const FUIIconFile& File : LUIIconFilesLibrary::GetAll())
     {
         if (File.Name == Name)
         {
@@ -32,12 +32,12 @@ static const FUIIconFile* FindFile(FStringView Name)
 
 TEST_CASE("Icons: every icon of the engine has a file that can be read")
 {
-    MUIIcons Icons(FUIIconFiles::GetAll());
+    MUIIcons Icons(LUIIconFilesLibrary::GetAll());
     const uint32 Frame = Icons.FindCharacter("Garden.Nothing");
     for (int32 Index = 1; Index < static_cast<int32>(EUIIcon::Count); ++Index)
     {
         const EUIIcon Icon = static_cast<EUIIcon>(Index);
-        INFO(FReflection::GetEnum<EUIIcon>().Names[Index].GetCStr());
+        INFO(LReflectionLibrary::GetEnum<EUIIcon>().Names[Index].GetCStr());
         const uint32 Character = Icons.FindCharacter(Icon);
         CHECK(Character != Frame);
         const FUIIconPicture& Picture = Icons.GetPicture(Icons.FindPlace(Character));
@@ -52,10 +52,10 @@ TEST_CASE("Icons: a changed file shows its new picture, and a broken one shows t
 {
     const FUIIconFile* const Play = FindFile("UI.Play");
     REQUIRE(Play != nullptr);
-    const TResult<TArray<uint8>> White = FFileSystem::ReadBinaryFile(Play->Path);
+    const TResult<TArray<uint8>> White = LFileSystemLibrary::ReadBinaryFile(Play->Path);
     REQUIRE(White.IsOk());
-    const FString Path = FPath::Combine(FFileSystem::GetTempDirectory(), FString::Format("Rose-{}.png", FGuid::NewGuid()));
-    REQUIRE(FFileSystem::WriteBinaryFile(Path, White.GetValue()).IsOk());
+    const FString Path = LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(), FString::Format("Rose-{}.png", FGuid::NewGuid()));
+    REQUIRE(LFileSystemLibrary::WriteBinaryFile(Path, White.GetValue()).IsOk());
 
     FUIIconFile File;
     File.Name = "Garden.Rose";
@@ -66,17 +66,17 @@ TEST_CASE("Icons: a changed file shows its new picture, and a broken one shows t
     CHECK(Icons.GetPicture(Place).Width == 64);
     CHECK(!Icons.ForgetChanged());
 
-    REQUIRE(FFileSystem::WriteBinaryFile(Path, RedPicture).IsOk());
+    REQUIRE(LFileSystemLibrary::WriteBinaryFile(Path, RedPicture).IsOk());
     CHECK(Icons.ForgetChanged());
     CHECK(Icons.GetPicture(Place).Width == 2);
     CHECK(Icons.GetPicture(Place).bColored);
     CHECK(Icons.GetPicture(Place).Pixels == TArray<uint8>({255, 0, 0, 255, 0, 0, 0, 0}));
     CHECK(!Icons.ForgetChanged());
 
-    REQUIRE(FFileSystem::WriteTextFile(Path, "This is no picture, and it is longer").IsOk());
+    REQUIRE(LFileSystemLibrary::WriteTextFile(Path, "This is no picture, and it is longer").IsOk());
     CHECK(Icons.ForgetChanged());
     CHECK(Icons.GetPicture(Place).Pixels == Icons.GetPicture(0).Pixels);
-    CHECK(FFileSystem::DeleteFile(Path).IsOk());
+    CHECK(LFileSystemLibrary::DeleteFile(Path).IsOk());
 }
 
 TEST_CASE("Icons: a name without a file gives the frame")
@@ -93,7 +93,7 @@ TEST_CASE("Icons: an icon is as high as its text wants it, at every size")
     MUITest Test([&Heights]()
     {
         Heights.Clear();
-        const FString Text = SUI::IconText(EUIIcon::Square);
+        const FString Text = LUILibrary::IconText(EUIIcon::Square);
         unsigned int Character = 0;
         ImTextCharFromUtf8(&Character, Text.GetCStr(), nullptr);
         for (const float Size : {16.0f, 100.0f})
