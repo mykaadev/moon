@@ -1,5 +1,11 @@
 # The pictures of the guide Engine/Docs/Toolkit/Wind.md. Run it from the folder of Sandbox:
 # Binaries/Development/SandboxEditor -Offscreen -RunFile=Toolkit/Wind.commands
+scene.open --scene=Scenes/Atmosphere/TallGrass
+script.wait --seconds=2
+play.start
+script.wait --seconds=4
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Wind-TallGrass.png --panel=window --area=8,90,1422,658
+play.stop
 scene.open --scene=Scenes/Atmosphere/Wind
 script.wait --seconds=2
 play.start

@@ -7,6 +7,7 @@
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
 #include "Rendering/Vulkan/Objects/MVulkanFrames.h"
 #include "Rendering/Vulkan/Objects/MVulkanScenePipelines.h"
+#include "Rendering/Vulkan/Types/FVulkanPushMap.h"
 
 #include <volk.h>
 
@@ -208,6 +209,9 @@ struct FVulkanViewState final
 
     /** The wind it was last drawn with; unset for none */
     TOptional<FRenderWind> LastWind;
+
+    /** What is pushed aside around it */
+    FVulkanPushMap Pushes;
 
     /** The target it is drawn into: its serial, 0 for the frame */
     uint64 TargetSerial = 0;

@@ -106,7 +106,7 @@ This helper of a test makes a whole sky from code: a transform, a Directional Li
 
 ## Change the view from your own module
 
-<!-- stop {"id": "sky-add", "file": "Engine/Source/Features/Atmosphere/Private/Atmosphere/Subsystems/SAtmosphereSubsystem.cpp", "from": "void SAtmosphereSubsystem::RegisterSubsystem(", "to": "AddFog(World, View);", "mark": ["Type.UsedWith", "Type.bInEditor = true;", "RegisterSubsystem<SAtmosphereSubsystem>", "SAtmosphereSubsystem::AddToView("], "checked": "7f9fed933f6e"} -->
+<!-- stop {"id": "sky-add", "file": "Engine/Source/Features/Atmosphere/Private/Atmosphere/Subsystems/SAtmosphereSubsystem.cpp", "from": "void SAtmosphereSubsystem::RegisterSubsystem(", "to": "AddFog(World, View);", "mark": ["Type.UsedWith", "Type.bInEditor = true;", "RegisterSubsystem<SAtmosphereSubsystem>", "SAtmosphereSubsystem::AddToView("], "checked": "bf6e1a3aa607"} -->
 
 The sky uses nothing that your module cannot use. Derive a class from `SSubsystem` and override `AddToView`. It gets the world and the `FSceneView` of the frame, after the engine put the camera and the sun into it. So you can change the exposure or the sun, or add fog of your own. Then register the class as here, and call that from the `Register` function of your module.
 

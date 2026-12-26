@@ -1,6 +1,6 @@
 # Wind
 
-One **Wind** blows over a scene. It bends the meshes whose material sways, and code can ask how the air moves at any place. To set it up in the editor, see the [picture guide](../Toolkit/Wind.md).
+One **Wind** blows over a scene, and **Wind Sources** move the air at some places. They bend the meshes whose material sways, and code can ask how the air moves at any place. A **Plant Pusher** bends plants away from a character. To set it up in the editor, see the [picture guide](../Toolkit/Wind.md).
 
 ## Add a wind in code
 
@@ -15,6 +15,21 @@ Wind.AddComponent<CWindComponent>().Speed = 1500.0f;
 
 Change its values at any time, for example to let a storm come up.
 
+## Make a blast
+
+```cpp
+#include "Atmosphere/Components/CWindSourceComponent.h"
+
+FEntity Blast = GetWorld().CreateEntity("Blast");
+Blast.AddComponent<CTransformComponent>().Local.Location = Place;
+CWindSourceComponent& Source = Blast.AddComponent<CWindSourceComponent>();
+Source.Flow = EWindFlow::Outward;
+Source.Speed = 4000.0f;
+Source.Radius = 800.0f;
+```
+
+Lower its `Speed` over the next half second, then destroy the entity.
+
 ## Ask for the wind
 
 ```cpp
@@ -23,7 +38,7 @@ Change its values at any time, for example to let a storm come up.
 const FVector Air = LWindsLibrary::GetVelocity(GetWorld(), GetTransform().World.Location);
 ```
 
-`Air` is how fast the air moves there, in centimeters per second, with the gust that is there now. A mesh at the same place bends in the same gust. Use it to push smoke, sails or arrows. Without a wind it is zero.
+`Air` is how fast the air moves there, in centimeters per second, with the gust that is there now and with every Wind Source that reaches it. A mesh at the same place bends in the same gust. Use it to push smoke, sails or arrows. Without a wind it is zero.
 
 ## Reference
 
@@ -36,6 +51,24 @@ const FVector Air = LWindsLibrary::GetVelocity(GetWorld(), GetTransform().World.
 | `GustSize` | 2000 cm | How large one gust is. The gusts travel with the wind |
 
 The first active Wind of a scene blows. The log tells you about others, and about one that points straight up or down.
+
+### Wind Source component
+
+| Property | Default | Effect |
+|---|---|---|
+| `Speed` | 1500 cm/s | How fast the air moves in the middle |
+| `Radius` | 500 cm | How far it reaches. The air moves less the farther from the middle |
+| `Flow` | `Along` | `Along` the forward arrow, `Outward` from the middle, or `Around` the up arrow |
+
+A view shows the 8 sources that are nearest to its camera. `GetVelocity` counts all of them.
+
+### Plant Pusher component
+
+| Property | Default | Effect |
+|---|---|---|
+| `Radius` | 70 cm | How far around the entity plants lean away from it |
+
+It moves meshes whose material has a `Bend` and `HeldAt` at `Ground`. A view shows the 64 pushers that are nearest to its camera, up to 16 meters away.
 
 ### Material
 
@@ -54,13 +87,15 @@ The materials of a model take the same values from the custom properties `WindBe
 
 1. **Bend.** Each corner of a mesh that stands moves along an arc. The arc keeps its length, so grass lies down in a storm and does not get longer. A mesh that hangs turns around its origin.
 2. **Gusts.** Smooth noise over the ground, which moves with the wind, says how strong it is at each mesh. All of one mesh feels the same gust.
-3. **Same place everywhere.** The picture, the shadow, the outline of a selected mesh and the smoothing of edges all use the same function. So they stay together.
+3. **Pushed aside.** The GPU keeps a map of the ground around each camera. It says which way each spot was pushed, how hard and how high. The map fades, so the plants stand up again. Something soft goes far, and a trunk hardly moves.
+4. **Same place everywhere.** The picture, the shadow, the outline of a selected mesh and the smoothing of edges all use the same function. So they stay together.
 
 ## Cost
 
 A scene without a wind pays nothing. With one, only meshes that sway cost more:
 
 - Their corners take a little longer to place.
+- Plant Pushers add one small step on the GPU, `GPU.PushPlants`, only while something pushes or plants still stand up.
 - Their shadows change all the time, so the engine draws them again. Shadows far from the camera are drawn again less often, because a small movement does not show there.
 
 To save time, turn off `bCastShadows` for small grass.
@@ -70,16 +105,18 @@ To save time, turn off `bCastShadows` for small grass.
 - The wind does not move colliders. A tree that leans still collides where it stands upright.
 - Wind bends a mesh as one piece. For flags and curtains that fold, use [Cloth](Cloth.md).
 - Meshes do not shield each other from the wind.
+- Plants move only on the picture. The push does not reach colliders or code.
 
 ## Source
 
 | Type | Responsibility |
 |---|---|
-| `CWindComponent` | The properties |
+| `CWindComponent`, `CWindSourceComponent`, `CPlantPusherComponent` | The properties |
 | `LWindsLibrary` | Tells code how the air moves |
 | `SAtmosphereSubsystem` | Finds the wind of a scene, moves its gusts, and gives it to the renderer |
 | `LWindFieldLibrary` | The gusts, and how far and how fast something moves in them |
 | `LVulkanWindLibrary` | Gives the wind to the passes, and what it moves to the shadows |
 | `Wind.slang` | Bends the corners |
+| `PushPlants.slang` | Makes the map of what is pushed aside |
 
-The component is in `Engine/Source/Features/Atmosphere`. The renderer is in `Engine/Source/Engine/Rendering`.
+The components are in `Engine/Source/Features/Atmosphere`. The renderer is in `Engine/Source/Engine/Rendering`.

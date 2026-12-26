@@ -1,0 +1,8 @@
+[Object]
+Id = "a1433314-6e70-5c12-a0cd-388a425ffc38"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Notes = "Grass that gives way. The character has a Plant Pusher, so the grass leans away from it and stands up again after a while. The fan has a Wind Source."

@@ -423,6 +423,20 @@ struct FSceneConstants final
 };
 static_assert(sizeof(FSceneConstants) == 896, "The mesh shader reads 896 bytes of scene constants");
 
+// A ball of moving air, as the shaders read it
+struct FWindSource final
+{
+    /** Its middle, how far it reaches, the arrow that it blows along or around, and the most that it moves the air */
+    FVector Place;
+    float Radius = 1.0f;
+    FVector Direction;
+    float Speed = 0.0f;
+
+    /** Which way the air moves, numbered as EWindFlow */
+    uint32 Flow = 0;
+    uint32 Unused[3] = {};
+};
+
 // The wind at one moment, as the shaders read it
 struct FWindState final
 {
@@ -436,7 +450,34 @@ struct FWindState final
     float Gusts = 0.0f;
     float GustSize = 1.0f;
     float Time = 0.0f;
-    uint32 Unused[2] = {};
+
+    /** How far the world's origin moved up */
+    float OriginHeight = 0.0f;
+
+    /** How many sources there are, and where */
+    uint32 SourceCount = 0;
+    VkDeviceAddress Sources = 0;
+
+    /** Where the map of what is pushed aside is, zero for none, and its first cell */
+    VkDeviceAddress Pushes = 0;
+    int32 FirstPush[2] = {};
+};
+
+// What the shader that makes the map of what is pushed aside reads
+struct FPushConstants final
+{
+    /** Where the pushers are, the map of the frame before, zero for none, and the one to make */
+    VkDeviceAddress Pushers = 0;
+    VkDeviceAddress Last = 0;
+    VkDeviceAddress Now = 0;
+
+    /** The first cell of each map */
+    int32 LastFirst[2] = {};
+    int32 First[2] = {};
+
+    /** How many pushers there are, and how much is left of what was pushed in the frame before */
+    uint32 PusherCount = 0;
+    float Kept = 0.0f;
 };
 
 // All that the passes of one view know of the wind

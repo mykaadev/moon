@@ -21,7 +21,7 @@ public: // Functions
     /** Keeps the clouds and the gusts of World in their places over the level */
     void OnOriginShifted(class MWorld& World, const FVector& Offset) override;
 
-    /** The wind that blows in World now; unset for none */
+    /** The wind that blows in World now, with all its sources but nothing that pushes plants; unset for none */
     [[nodiscard]] TOptional<FRenderWind> FindWind(class MWorld& World) const;
 
 private: // Types
@@ -55,6 +55,12 @@ private: // Functions
     /** Puts World's wind into View */
     void AddWind(class MWorld& World, struct FSceneView& View);
 
+    /** Leaves Wind the sources that are nearest to Eye, and adds what pushes the plants there */
+    static void ChooseNear(class MWorld& World, const FVector& Eye, FRenderWind& Wind);
+
+    /** The way Wind blows along the ground, of length 1; zero when it points straight up or down */
+    [[nodiscard]] static FVector2 GetWindAlong(FEntity Wind);
+
     /** The first active wind of World, and how many there are */
     [[nodiscard]] static FEntity FindWindEntity(class MWorld& World, int32& OutCount);
 
@@ -79,8 +85,11 @@ private: // Variables
 
     /** How far the wind has moved its gusts, how far the world's origin moved, in centimeters, and the time of its swings */
     FVector2 WindDrift;
-    FVector2 WindOrigin;
+    FVector WindOrigin;
     float WindTime = 0.0f;
+
+    /** How long ago something pushed plants aside, in seconds */
+    float SincePush = FRenderWind::PushLasts;
 
     /** The last logged problem of the sky, night, clouds, fog and wind, so each logs once */
     FStringView SkyProblem;

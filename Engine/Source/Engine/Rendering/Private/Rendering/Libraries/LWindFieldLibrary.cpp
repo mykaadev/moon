@@ -8,7 +8,31 @@ FVector LWindFieldLibrary::GetVelocity(const FRenderWind& Wind, const FVector& P
     const FVector2 At = (FVector2(Place.X, Place.Y) - Wind.Drift) * (1.0f / Wind.GustSize);
     const float Noise = 0.7f * GetGroundNoise(At) + 0.3f * GetGroundNoise(At * 2.7f);
     const float Speed = Wind.Speed * (1.0f + Wind.Gusts * LMathLibrary::Clamp((Noise - 0.5f) * 2.6f, -1.0f, 1.0f));
-    return FVector(Wind.Direction.X * Speed, Wind.Direction.Y * Speed, 0.0f);
+    FVector Air = FVector(Wind.Direction.X * Speed, Wind.Direction.Y * Speed, 0.0f);
+    for (const FRenderWindSource& Source : Wind.Sources)
+    {
+        Air = Air + GetSourceVelocity(Source, Place);
+    }
+    return Air;
+}
+
+FVector LWindFieldLibrary::GetSourceVelocity(const FRenderWindSource& Source, const FVector& Place)
+{
+    const FVector Away = Place - Source.Place;
+    const float Distance = Away.Length();
+    if (Distance >= Source.Radius)
+    {
+        return FVector::Zero();
+    }
+    const float Share = 1.0f - (Distance * Distance) / (Source.Radius * Source.Radius);
+    if (Source.Flow == EWindFlow::Along)
+    {
+        return Source.Direction * (Source.Speed * Share);
+    }
+
+    // The middle of a blast or a whirl is still, and a tenth of the way out the air moves in full
+    const FVector Way = Source.Flow == EWindFlow::Outward ? Away : FVector::CrossProduct(Source.Direction, Away);
+    return Way * (Source.Speed * Share / LMathLibrary::Max(Way.Length(), 0.1f * Source.Radius));
 }
 
 float LWindFieldLibrary::GetReach(const FRenderWind& Wind, const FWindSway& Sway, float Distance)
@@ -64,7 +88,18 @@ float LWindFieldLibrary::GetGroundNoise(FVector2 Place)
 
 float LWindFieldLibrary::GetMostStrength(const FRenderWind& Wind)
 {
-    return Wind.Speed * (1.0f + Wind.Gusts) / UsualSpeed;
+    // Only sources that touch add up
+    float Most = 0.0f;
+    for (const FRenderWindSource& Source : Wind.Sources)
+    {
+        float Together = 0.0f;
+        for (const FRenderWindSource& Other : Wind.Sources)
+        {
+            Together += (Source.Place - Other.Place).Length() < Source.Radius + Other.Radius ? Other.Speed : 0.0f;
+        }
+        Most = LMathLibrary::Max(Most, Together);
+    }
+    return (Wind.Speed * (1.0f + Wind.Gusts) + Most) / UsualSpeed;
 }
 
 float LWindFieldLibrary::GetArm(const FWindSway& Sway, float Distance)

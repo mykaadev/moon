@@ -43,6 +43,8 @@
 #include "Shaders/OutlineMask.spv.h"
 #include "Shaders/Posing.layout.h"
 #include "Shaders/Posing.spv.h"
+#include "Shaders/PushPlants.layout.h"
+#include "Shaders/PushPlants.spv.h"
 #include "Shaders/PostComposite.layout.h"
 #include "Shaders/PostComposite.spv.h"
 #include "Shaders/Probe.layout.h"
@@ -87,6 +89,8 @@ static_assert(LShaderLayoutLibrary::Matches<FBatchDraw>(MeshLayout, "FBatchDraw"
 static_assert(LShaderLayoutLibrary::Matches<FMeshConstants>(VisibilityLayout, "FMeshConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FMeshSource>(VisibilityLayout, "FMeshSource"));
 static_assert(LShaderLayoutLibrary::Matches<FPosingConstants>(PosingLayout, "FPosingConstants"));
+static_assert(LShaderLayoutLibrary::Matches<FPushConstants>(PushPlantsLayout, "FPushConstants"));
+static_assert(LShaderLayoutLibrary::Matches<FRenderPusher>(PushPlantsLayout, "FPusher"));
 static_assert(LShaderLayoutLibrary::Matches<MInstanceScene::FPrimitive>(CullLayout, "FPrimitive"));
 static_assert(LShaderLayoutLibrary::Matches<MInstanceScene::FSection>(CullLayout, "FSection"));
 static_assert(LShaderLayoutLibrary::Matches<FCullView>(CullLayout, "FCullView"));
@@ -120,6 +124,7 @@ static_assert(LShaderLayoutLibrary::Matches<FShadowPageState>(ShadowUpdateLayout
 static_assert(LShaderLayoutLibrary::Matches<FShadowInstanceCount>(ShadowUpdateLayout, "FShadowInstanceCount"));
 static_assert(LShaderLayoutLibrary::Matches<FShadowMarkConstants>(ShadowMarkLayout, "FShadowMarkConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FGpuMaterial>(ShadowLayout, "FMaterial"));
+static_assert(LShaderLayoutLibrary::Matches<FWindSource>(ShadowLayout, "FWindSource"));
 static_assert(LShaderLayoutLibrary::Matches<FWindState>(ShadowLayout, "FWindState"));
 static_assert(LShaderLayoutLibrary::Matches<FWindConstants>(ShadowLayout, "FWind"));
 static_assert(LShaderLayoutLibrary::Matches<FAntiAliasConstants>(AntiAliasLayout, "FAntiAliasConstants"));
@@ -352,6 +357,7 @@ void MVulkanScenePipelines::DescribeAll()
     // The picture the post processes start from: replaced whole, in the target's format
     AddFullScreen(EScenePipeline::TonemapImage, "Tonemap into an image", FShaderCode("Tonemap", TonemapSpirv), Target);
     AddCompute(EScenePipeline::Posing, "Posing", FShaderCode("Posing", PosingSpirv), "PoseMain");
+    AddCompute(EScenePipeline::PushPlants, "What is pushed aside", FShaderCode("PushPlants", PushPlantsSpirv), "PushMain");
     AddCompute(EScenePipeline::Cull, "Culling", FShaderCode("Cull", CullSpirv), "CullMain");
     AddCompute(EScenePipeline::ShadowCull, "Culling for shadows", FShaderCode("Cull", CullSpirv), "ShadowCullMain");
     AddCompute(EScenePipeline::BlockCull, "Culling of cluster blocks", FShaderCode("BlockCull", BlockCullSpirv),

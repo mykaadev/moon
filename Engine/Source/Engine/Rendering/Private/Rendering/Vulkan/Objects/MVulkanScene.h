@@ -105,7 +105,7 @@ private:
     template <typename Type>
     void ReleaseMembers(Type& Held);
 
-    /** Releases Member when it is a buffer, an image, a list of them, or a frame slot */
+    /** Releases Member when it is a buffer, an image, a list of them, or a struct that holds some */
     template <typename Type>
     void Release(Type& Member);
 

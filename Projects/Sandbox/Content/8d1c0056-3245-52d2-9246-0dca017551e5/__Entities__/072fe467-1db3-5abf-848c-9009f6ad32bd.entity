@@ -1,0 +1,11 @@
+[Object]
+Id = "072fe467-1db3-5abf-848c-9009f6ad32bd"
+Name = "Path"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-60.0, 0.0, 0.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Turntable]
+DegreesPerSecond = 24.0

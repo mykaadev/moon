@@ -1,0 +1,8 @@
+# Grass lies down behind the character that walks through it, and away from the fan
+[Golden]
+Scene = "8d1c0056-3245-52d2-9246-0dca017551e5"
+Frames = 150
+Width = 960
+Height = 540
+Tolerance = 16
+MaxDifferentPercent = 1.5

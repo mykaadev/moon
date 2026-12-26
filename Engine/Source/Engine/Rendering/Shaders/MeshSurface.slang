@@ -102,6 +102,11 @@ public struct FSurfacePoint
     // Where the point would be without wind, relative to the eye
     public float3 RestPosition;
 
+    // For what the wind moves: how strong its gust is, and how far it moves RestPosition. WorldPosition may lie beside that, as
+    // triangles stay flat where the surface would bend
+    public float Gust;
+    public float3 Swayed;
+
     // How far it may lie from the full mesh, in centimeters
     public float Stray;
 };
@@ -541,7 +546,10 @@ float2 GetVelocity(FSurfacePoint Input)
     if (Sways(Primitive))
     {
         const FSway Sway = Scene.Wind.Materials[Draw.Sections[Input.Section].Material].Sway;
-        Before += GetSway(Placed, Sway, Scene.Wind.Last, Draw.Eye, Before).Offset;
+
+        // Its triangle lay as far beside the bent surface as now, and a gust hardly changes from one frame to the next
+        const float3 Beside = Input.WorldPosition - Input.RestPosition - Input.Swayed;
+        Before += GetSway(Placed, Sway, Scene.Wind.Last, Input.Gust, Draw.Eye, Before).Offset + Beside;
     }
     const float4 Clip = Transform(Scene.LastViewProjection, float4(Before + Scene.EyeMoved, 1.0));
     if (Clip.w <= 0.0)

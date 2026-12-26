@@ -49,6 +49,35 @@ The origin of the mesh is what stays in place. So put the origin of grass at its
 
 ![The same meadow in a storm. The grass lies almost flat](Images/Wind-Storm.png)
 
+## Let plants give way
+
+Grass that stays upright while someone walks through it looks painted. A **Plant Pusher** makes it lean away.
+
+1. Select the character, animal or wheel.
+2. In the **Details** panel, click **Add Component** and choose **Plant Pusher**.
+3. Set **Radius** to a little more than half the width of the character.
+
+![A character in tall grass. The grass behind it lies on the ground, and shows the way it came](Images/Wind-TallGrass.png)
+
+The picture shows the scene `Atmosphere/TallGrass` of the project Sandbox. The grass stands up again after a few seconds.
+
+Every material with a **Bend** gives way. The softer it is, the farther it goes: grass lies down, a bush leans, and a tree hardly moves. It works without a wind too.
+
+## Move the air at one place
+
+A **Wind Source** is a fan, a blast or the blades of a helicopter. It moves the air around it, on top of the wind over the level.
+
+1. In the **Content Browser**, open `Atmosphere/Prefabs`.
+2. Drag **Wind Source** into the viewport, to where the air moves.
+
+| Value | What it does |
+| --- | --- |
+| **Speed** | How fast the air moves in the middle |
+| **Radius** | How far it reaches. The air moves less the farther from the middle |
+| **Flow** | **Along** the forward arrow for a fan, **Outward** from the middle for a blast, or **Around** the up arrow for a whirl |
+
+[Cloth](Cloth.md) feels it too, at the place of its entity.
+
 ## Models with several materials
 
 A tree has bark and leaves. Set the wind for each in your 3D editor, as custom properties of the material:
@@ -69,6 +98,7 @@ Give the bark and the leaves the same `WindBend` and `WindSwings`, so that they 
 | Nothing moves | Press **Play**. Look for an active Wind in the scene, and for a **Bend** above 0 in the material |
 | A mesh moves away from the ground | Its origin is not at its roots. Move the origin in your 3D editor |
 | Leaves come off their branches | Give both materials the same **Bend** and **Swings** |
+| Grass stays upright around a character | Give its material a **Bend**, and look at the **Radius** of the Plant Pusher. It works up to 16 meters from the camera |
 | A message about several Winds | Only the first one blows. Remove the others |
 
 ## More

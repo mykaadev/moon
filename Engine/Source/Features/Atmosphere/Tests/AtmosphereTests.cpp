@@ -1,6 +1,8 @@
 #include "Atmosphere/Components/CMoonComponent.h"
+#include "Atmosphere/Components/CPlantPusherComponent.h"
 #include "Atmosphere/Components/CSkyComponent.h"
 #include "Atmosphere/Components/CWindComponent.h"
+#include "Atmosphere/Components/CWindSourceComponent.h"
 #include "Atmosphere/Libraries/LWindsLibrary.h"
 #include "Atmosphere/Subsystems/SAtmosphereSubsystem.h"
 #include "Core/Math/Types/FRotator.h"
@@ -152,5 +154,32 @@ TEST_CASE("A wind blows along its forward arrow, moves its gusts while the game 
     World->Update(0.1f);
     CHECK(See().IsSet());
     Wind.SetActive(false);
+    CHECK_FALSE(See().IsSet());
+
+    // A blast moves the air away from it, for code and for the picture
+    const FEntity Blast = World->CreateEntity("Blast");
+    Blast.AddComponent<CTransformComponent>();
+    CWindSourceComponent& Source = Blast.AddComponent<CWindSourceComponent>();
+    Source.Flow = EWindFlow::Outward;
+    Source.Radius = 500.0f;
+    World->Update(0.1f);
+    CHECK(See().GetValue().Sources.Num() == 1);
+    CHECK(LWindsLibrary::GetVelocity(*World, FVector(0.0f, -100.0f, 0.0f)).Y < -100.0f);
+    CHECK(LWindsLibrary::GetVelocity(*World, FVector(0.0f, 600.0f, 0.0f)) == FVector::Zero());
+    Blast.SetActive(false);
+
+    // What pushes plants is seen near the eye, and the plants have time to stand up again
+    const FEntity Pusher = World->CreateEntity("Pusher");
+    Pusher.AddComponent<CTransformComponent>();
+    Pusher.AddComponent<CPlantPusherComponent>();
+    World->Update(0.1f);
+    CHECK(See().GetValue().Pushers.Num() == 1);
+    Pusher.EditComponent<CTransformComponent>().Local.Location = FVector(100000.0f, 0.0f, 0.0f);
+    World->Update(0.1f);
+    CHECK(See().GetValue().Pushers.IsEmpty());
+    Pusher.SetActive(false);
+    World->Update(0.1f);
+    CHECK(See().IsSet());
+    World->Update(FRenderWind::PushLasts);
     CHECK_FALSE(See().IsSet());
 }

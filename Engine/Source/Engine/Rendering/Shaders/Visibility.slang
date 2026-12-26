@@ -133,11 +133,26 @@ FShownPixel FindSurface(float2 Pixel, uint2 Packed)
     float3 W;
     const float2 Size = Draw.Scene.PictureSize;
     const float2 Middle = Pixel / Size * 2.0 - 1.0;
+
+    // All of the mesh stands in the same gust
+    FWind* Wind = Draw.Scene.Wind;
+    const bool bSways = Sways(Primitive);
+    FSway Sway = {};
+    float Gust = 0.0;
+    if (bSways)
+    {
+        Sway = Wind.Materials[Section.Material].Sway;
+        Gust = GetGust(Primitive, Wind.Now);
+    }
     for (uint Index = 0; Index < 3; ++Index)
     {
         Corners[Index] = Source.Indices[First + Index];
         Rests[Index] = PlacePoint(Primitive, Draw.Eye, ReadThree(Source.Positions, Corners[Index] * 3));
-        Places[Index] = SwayPlace(Draw.Scene.Wind, Primitive, Section.Material, Draw.Eye, Rests[Index]);
+        Places[Index] = Rests[Index];
+        if (bSways)
+        {
+            Places[Index] += GetSway(Primitive, Sway, Wind.Now, Gust, Draw.Eye, Rests[Index]).Offset;
+        }
         const float4 Clip = Transform(Draw.Scene.ViewProjection, float4(Places[Index], 1.0));
         X[Index] = Clip.x - Middle.x * Clip.w;
         Y[Index] = Clip.y - Middle.y * Clip.w;
@@ -183,11 +198,11 @@ FShownPixel FindSurface(float2 Pixel, uint2 Packed)
     }
     Point.Normal = PlaceNormal(Primitive, Point.Normal);
     Point.Tangent.xyz = PlaceVector(Primitive, Point.Tangent.xyz);
-    if (Sways(Primitive))
+    if (bSways)
     {
-        FWind* Wind = Draw.Scene.Wind;
-        const FSwayed Swayed =
-            GetSway(Primitive, Wind.Materials[Section.Material].Sway, Wind.Now, Draw.Eye, Point.RestPosition);
+        const FSwayed Swayed = GetSway(Primitive, Sway, Wind.Now, Gust, Draw.Eye, Point.RestPosition);
+        Point.Gust = Gust;
+        Point.Swayed = Swayed.Offset;
         Point.Normal = TurnSwayed(Swayed, Point.Normal);
         Point.Tangent.xyz = TurnSwayed(Swayed, Point.Tangent.xyz);
     }

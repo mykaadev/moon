@@ -255,6 +255,45 @@ struct FRenderFog final
     bool bLightShafts = true;
 };
 
+// How the air of a wind source moves
+enum class EWindFlow : uint8
+{
+    Along,   // along the forward arrow, as from a fan
+    Outward, // away from the middle, as from a blast
+    Around,  // around the up arrow, as in a whirl
+};
+
+// A ball of moving air, strongest in its middle
+struct FRenderWindSource final
+{
+    /** Its middle, and how far it reaches, in centimeters */
+    FVector Place;
+    float Radius = 1.0f;
+
+    /** The arrow that it blows along or around, of length 1 */
+    FVector Direction = FVector(1.0f, 0.0f, 0.0f);
+
+    /** The most that it moves the air, in centimeters per second */
+    float Speed = 0.0f;
+
+    /** Which way the air moves in it */
+    EWindFlow Flow = EWindFlow::Along;
+
+    /** True when both move the same air the same way */
+    [[nodiscard]] bool operator==(const FRenderWindSource& Other) const = default;
+};
+
+// A ball that plants lean away from
+struct FRenderPusher final
+{
+    /** Its middle, and how far it reaches, in centimeters */
+    FVector Place;
+    float Radius = 1.0f;
+
+    /** True when both push at the same place */
+    [[nodiscard]] bool operator==(const FRenderPusher& Other) const = default;
+};
+
 // The wind over a scene. LWindFieldLibrary tells what it does at a place
 struct FRenderWind final
 {
@@ -263,9 +302,9 @@ struct FRenderWind final
 
     /** How far it blew since the start, which moves its gusts, and how far the world's origin moved, in centimeters */
     FVector2 Drift;
-    FVector2 Origin;
+    FVector Origin;
 
-    /** Its speed, in centimeters per second */
+    /** Its speed, in centimeters per second; 0 when only the sources move the air */
     float Speed = 0.0f;
 
     /** How much of the speed comes and goes, from 0 to 1, and how large one gust is, in centimeters */
@@ -274,6 +313,18 @@ struct FRenderWind final
 
     /** The time that swings go by, in seconds, from 0 to TimeAround */
     float Time = 0.0f;
+
+    /** What moves the air at some places, and what pushes plants aside. A view uses the first MaxSources and MaxPushers */
+    TArray<FRenderWindSource> Sources;
+    TArray<FRenderPusher> Pushers;
+
+    /** How many sources and pushers a view uses */
+    static constexpr int32 MaxSources = 8;
+    static constexpr int32 MaxPushers = 64;
+
+    /** How far from the eye plants are pushed aside, in centimeters, and after how many seconds they stand again */
+    static constexpr float PushRange = 1600.0f;
+    static constexpr float PushLasts = 10.0f;
 
     /** After this many seconds the time starts again at 0, with every swing where it began */
     static constexpr float TimeAround = 1000.0f;

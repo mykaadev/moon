@@ -61,6 +61,9 @@ enum class EScenePipeline : uint8
     /** The corners of the meshes that follow a pose, in compute */
     Posing,
 
+    /** The map of what is pushed aside, in compute */
+    PushPlants,
+
     /** Culling, that of clusters, the depth pyramid, the exposure measure and the light probe, in compute */
     Cull,
     ShadowCull,

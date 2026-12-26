@@ -9,6 +9,9 @@ public: // Functions
     /** How fast the air moves at Place, and which way, in centimeters per second */
     [[nodiscard]] static FVector GetVelocity(const struct FRenderWind& Wind, const FVector& Place);
 
+    /** The air that Source moves at Place, in centimeters per second */
+    [[nodiscard]] static FVector GetSourceVelocity(const struct FRenderWindSource& Source, const FVector& Place);
+
     /** How far Wind moves what sways as Sway says at most, for a point Distance centimeters from where it is held */
     [[nodiscard]] static float GetReach(const struct FRenderWind& Wind, const struct FWindSway& Sway, float Distance);
 
@@ -27,6 +30,9 @@ public: // Functions
 public: // Variables
     /** The speed that the values of a material are given for, in centimeters per second */
     static constexpr float UsualSpeed = 500.0f;
+
+    /** A wind of this many times the usual one reaches at least as far as what pushes a plant aside */
+    static constexpr float PushStrength = 6.7f;
 
 private: // Functions
     /** A number from 0 to 1 for the cell of the ground in Column and Row */

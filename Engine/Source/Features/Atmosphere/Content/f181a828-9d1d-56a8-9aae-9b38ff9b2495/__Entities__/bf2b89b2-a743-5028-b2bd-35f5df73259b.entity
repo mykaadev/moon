@@ -1,0 +1,8 @@
+[Object]
+Id = "bf2b89b2-a743-5028-b2bd-35f5df73259b"
+Name = "Wind Source"
+Format = 1
+
+[Components.Transform]
+
+[Components.WindSource]

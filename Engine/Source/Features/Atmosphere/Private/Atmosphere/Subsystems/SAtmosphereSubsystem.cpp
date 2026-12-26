@@ -3,9 +3,11 @@
 #include "Atmosphere/Components/CCloudsComponent.h"
 #include "Atmosphere/Components/CFogComponent.h"
 #include "Atmosphere/Components/CMoonComponent.h"
+#include "Atmosphere/Components/CPlantPusherComponent.h"
 #include "Atmosphere/Components/CSkyComponent.h"
 #include "Atmosphere/Components/CStarsComponent.h"
 #include "Atmosphere/Components/CWindComponent.h"
+#include "Atmosphere/Components/CWindSourceComponent.h"
 #include "Rendering/Types/RenderingTypes.h"
 #include "World/Components/CDirectionalLightComponent.h"
 #include "World/Components/CSkyLightComponent.h"
@@ -30,7 +32,8 @@ void SAtmosphereSubsystem::RegisterSubsystem(MComponentRegistry& Types)
     Type.Group = ETickGroup::Late;
     Type.UsedWith = {&LReflectionLibrary::GetStruct<CSkyComponent>(), &LReflectionLibrary::GetStruct<CStarsComponent>(),
         &LReflectionLibrary::GetStruct<CMoonComponent>(), &LReflectionLibrary::GetStruct<CCloudsComponent>(),
-        &LReflectionLibrary::GetStruct<CFogComponent>(), &LReflectionLibrary::GetStruct<CWindComponent>()};
+        &LReflectionLibrary::GetStruct<CFogComponent>(), &LReflectionLibrary::GetStruct<CWindComponent>(),
+        &LReflectionLibrary::GetStruct<CWindSourceComponent>(), &LReflectionLibrary::GetStruct<CPlantPusherComponent>()};
     Type.bInEditor = true;
     Types.RegisterSubsystem<SAtmosphereSubsystem>(MoveTemp(Type));
 }
@@ -56,6 +59,9 @@ void SAtmosphereSubsystem::OnUpdate(MWorld& World, float DeltaTime)
             CloudDrift = CloudDrift + FVector2(Forward.X, Forward.Y).GetSafeNormal() * (Clouds.Wind * DeltaTime);
         }
     });
+    bool bPushed = false;
+    World.Each<CPlantPusherComponent>([&bPushed](FEntity Entity, const CPlantPusherComponent&) { bPushed = bPushed || Entity.IsActive(); });
+    SincePush = bPushed ? 0.0f : SincePush + DeltaTime;
     if (const TOptional<FRenderWind> Wind = FindWind(World); Wind.IsSet())
     {
         WindDrift = WindDrift + Wind.GetValue().Direction * (Wind.GetValue().Speed * DeltaTime);
@@ -68,7 +74,7 @@ void SAtmosphereSubsystem::OnOriginShifted(MWorld&, const FVector& Offset)
 {
     CloudDrift = CloudDrift - FVector2(Offset.X, Offset.Y);
     WindDrift = WindDrift - FVector2(Offset.X, Offset.Y);
-    WindOrigin = WindOrigin - FVector2(Offset.X, Offset.Y);
+    WindOrigin = WindOrigin - Offset;
 }
 
 void SAtmosphereSubsystem::AddSky(MWorld& World, FSceneView& View)
@@ -220,6 +226,10 @@ void SAtmosphereSubsystem::AddFog(MWorld& World, FSceneView& View)
 void SAtmosphereSubsystem::AddWind(MWorld& World, FSceneView& View)
 {
     View.Wind = FindWind(World);
+    if (View.Wind.IsSet())
+    {
+        ChooseNear(World, View.Eye, View.Wind.GetValue());
+    }
     int32 Count = 0;
     const FEntity Found = FindWindEntity(World, Count);
     FStringView Problem;
@@ -227,7 +237,7 @@ void SAtmosphereSubsystem::AddWind(MWorld& World, FSceneView& View)
     {
         Problem = "The scene has several Winds; only the first blows. Turn the others off or remove them.";
     }
-    else if (Found.IsValid() && !View.Wind.IsSet() && Found.GetComponent<CWindComponent>().Speed > 0.0f)
+    else if (Found.IsValid() && Found.GetComponent<CWindComponent>().Speed > 0.0f && GetWindAlong(Found) == FVector2())
     {
         Problem = "The Wind points straight up or down, so it does not blow. Turn its entity to point along the ground.";
     }
@@ -236,28 +246,69 @@ void SAtmosphereSubsystem::AddWind(MWorld& World, FSceneView& View)
 
 TOptional<FRenderWind> SAtmosphereSubsystem::FindWind(MWorld& World) const
 {
-    int32 Count = 0;
-    const FEntity Found = FindWindEntity(World, Count);
-    if (!Found.IsValid())
-    {
-        return {};
-    }
-    const CWindComponent& Wind = Found.GetComponent<CWindComponent>();
-    const FVector Forward = Found.GetComponent<CTransformComponent>().World.Rotation.RotateVector(FVector::Forward());
-    const FVector2 Along = FVector2(Forward.X, Forward.Y);
-    if (Wind.Speed <= 0.0f || Along.Length() < 1.0e-3f)
-    {
-        return {};
-    }
     FRenderWind Blows;
-    Blows.Direction = Along.GetSafeNormal();
     Blows.Drift = WindDrift;
     Blows.Origin = WindOrigin;
-    Blows.Speed = Wind.Speed;
-    Blows.Gusts = LMathLibrary::Clamp(Wind.Gusts, 0.0f, 1.0f);
-    Blows.GustSize = LMathLibrary::Max(Wind.GustSize, 1.0f);
     Blows.Time = WindTime;
-    return Blows;
+    int32 Count = 0;
+    if (const FEntity Found = FindWindEntity(World, Count); Found.IsValid() && GetWindAlong(Found) != FVector2())
+    {
+        const CWindComponent& Wind = Found.GetComponent<CWindComponent>();
+        Blows.Direction = GetWindAlong(Found);
+        Blows.Speed = LMathLibrary::Max(Wind.Speed, 0.0f);
+        Blows.Gusts = LMathLibrary::Clamp(Wind.Gusts, 0.0f, 1.0f);
+        Blows.GustSize = LMathLibrary::Max(Wind.GustSize, 1.0f);
+    }
+    World.Each<CWindSourceComponent, CTransformComponent>([&Blows](FEntity Entity, const CWindSourceComponent& Source, const CTransformComponent& Place)
+    {
+        if (Entity.IsActive() && Source.Speed > 0.0f && Source.Radius > 0.0f)
+        {
+            FRenderWindSource& Seen = Blows.Sources.Emplace();
+            Seen.Place = Place.World.Location;
+            Seen.Radius = Source.Radius;
+            Seen.Direction = Place.World.Rotation.RotateVector(Source.Flow == EWindFlow::Around ? FVector::Up() : FVector::Forward());
+            Seen.Speed = Source.Speed;
+            Seen.Flow = Source.Flow;
+        }
+    });
+
+    // What was pushed aside needs time to stand up again, without a wind too
+    const bool bAny = Blows.Speed > 0.0f || !Blows.Sources.IsEmpty() || SincePush < FRenderWind::PushLasts;
+    return bAny ? TOptional<FRenderWind>(MoveTemp(Blows)) : TOptional<FRenderWind>();
+}
+
+void SAtmosphereSubsystem::ChooseNear(MWorld& World, const FVector& Eye, FRenderWind& Wind)
+{
+    const auto IsNearer = [&Eye](const auto& One, const auto& Other)
+    {
+        return (One.Place - Eye).Length() - One.Radius < (Other.Place - Eye).Length() - Other.Radius;
+    };
+    if (Wind.Sources.Num() > FRenderWind::MaxSources)
+    {
+        Wind.Sources.Sort(IsNearer);
+        Wind.Sources.SetNum(FRenderWind::MaxSources);
+    }
+    World.Each<CPlantPusherComponent, CTransformComponent>([&Wind, &Eye](FEntity Entity, const CPlantPusherComponent& Pusher, const CTransformComponent& Place)
+    {
+        if (Pusher.Radius > 0.0f && (Place.World.Location - Eye).Length() < FRenderWind::PushRange + Pusher.Radius && Entity.IsActive())
+        {
+            FRenderPusher& Seen = Wind.Pushers.Emplace();
+            Seen.Place = Place.World.Location;
+            Seen.Radius = Pusher.Radius;
+        }
+    });
+    if (Wind.Pushers.Num() > FRenderWind::MaxPushers)
+    {
+        Wind.Pushers.Sort(IsNearer);
+        Wind.Pushers.SetNum(FRenderWind::MaxPushers);
+    }
+}
+
+FVector2 SAtmosphereSubsystem::GetWindAlong(FEntity Wind)
+{
+    const FVector Forward = Wind.GetComponent<CTransformComponent>().World.Rotation.RotateVector(FVector::Forward());
+    const FVector2 Along = FVector2(Forward.X, Forward.Y);
+    return Along.Length() < 1.0e-3f ? FVector2() : Along.GetSafeNormal();
 }
 
 FEntity SAtmosphereSubsystem::FindWindEntity(MWorld& World, int32& OutCount)

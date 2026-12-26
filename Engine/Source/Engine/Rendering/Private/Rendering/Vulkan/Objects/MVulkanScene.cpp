@@ -568,7 +568,7 @@ void MVulkanScene::Release(Type& Member)
         }
         Member.Clear();
     }
-    else if constexpr (std::is_same_v<Type, FVulkanViewSlot>)
+    else if constexpr (std::is_same_v<Type, FVulkanViewSlot> || std::is_same_v<Type, FVulkanPushMap>)
     {
         ReleaseMembers(Member);
     }
