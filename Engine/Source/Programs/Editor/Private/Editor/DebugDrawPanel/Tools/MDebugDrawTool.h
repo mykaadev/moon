@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/CoreMinimal.h"
+#include "Editor/DebugDrawPanel/Widgets/WDebugDrawPanelWidget.h"
 #include "EditorFramework/Panels/Tools/MEditorTool.h"
 #include "EditorFramework/Panels/Types/FEditorPanels.h"
 
@@ -14,17 +15,7 @@ public: // Functions
     /** A Debug Draw panel for InEditor */
     explicit MDebugDrawTool(class MEditor& InEditor);
 
-private: // Functions
-    /** Draws the panel */
-    void Draw();
-
-    /** Draws the kinds of the group Group that match the search; false when none does */
-    bool DrawGroup(const class SDebugDrawSubsystem& Debug, FStringView Group);
-
 private: // Variables
-    /** The editor */
-    class MEditor& Editor;
-
-    /** The text the kinds are filtered by */
-    FString Search;
+    /** Draws the panel */
+    WDebugDrawPanelWidget Widget;
 };

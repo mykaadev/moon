@@ -36,7 +36,7 @@ The picture is made with real units: lamps have candela, and the sun has lux. A 
 
 ## Collecting the lamps
 
-<!-- stop {"id": "light-gather", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderFramesLibrary.cpp", "from": "void LRenderFramesLibrary::AddLocalLights(", "to": null, "mark": ["Each<CPointLightComponent", "FTransform::Blend(", "Each<CSpotLightComponent", "MakeLight("], "checked": "741b77a095bf"} -->
+<!-- stop {"id": "light-gather", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderFramesLibrary.cpp", "from": "void LRenderFramesLibrary::AddLocalLights(", "to": null, "mark": ["Each<CPointLightComponent", "FTransform::Blend(", "Each<CSpotLightComponent", "MakeLight("], "checked": "bf6aa5531e37"} -->
 
 Point lights and spot lights both become the same plain struct. A point light is a spot light whose cone is open all around, so the shader needs one formula and no branch. The place is a blend of the last two fixed steps, as for a mesh, so a lamp on a moving car does not shake.
 
@@ -44,7 +44,7 @@ Point lights and spot lights both become the same plain struct. A point light is
 
 ## Lamps in cells
 
-<!-- stop {"id": "light-grid", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LLightGridsLibrary.cpp", "from": "FLightGrid LLightGridsLibrary::Build(", "to": null, "mark": ["FitSlices(", "AddLight(", "Cell.First = First;", "Grid.Lights["], "checked": "088867335808"} -->
+<!-- stop {"id": "light-grid", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LLightGridsLibrary.cpp", "from": "FLightGrid LLightGridsLibrary::Build(", "to": null, "mark": ["FitSlices(", "AddLight(", "Cell.First = First;", "Grid.Lights["], "checked": "37817fa93c1c"} -->
 
 A scene can have thousands of lamps, but each one reaches only a small place. So the view is cut into 16 by 9 by 24 cells, and each cell lists the lamps that reach into it. With perspective, each slice of cells is deeper than the one before, so cells are about as deep as they are wide. All lists lie in one array. The first loop finds which lamps each cell needs, the second gives each cell its range, and the third fills the ranges. A view takes the nearest 4096 lamps, and a cell holds at most 256.
 
@@ -104,7 +104,7 @@ Bloom is a chain of smaller images. Each one is the mean of the one before, and 
 
 ## A new property for a light
 
-<!-- stop {"id": "light-own", "file": "Engine/Source/Engine/World/Public/World/Components/CPointLightComponent.h", "from": "struct CPointLightComponent final", "to": null, "mark": ["float Intensity", "float Range", "MPROPERTY("], "checked": "2633adb45a88"} -->
+<!-- stop {"id": "light-own", "file": "Engine/Source/Engine/World/Public/World/Components/CPointLightComponent.h", "from": "struct CPointLightComponent final", "to": null, "mark": ["float Intensity", "float Range", "MPROPERTY("], "checked": "355acfe0fca6"} -->
 
 A value that a lamp has starts here. Add a member with `MPROPERTY`, and the editor shows it and the scene file saves it, with nothing else to write. A spot light is a component of its own, `CSpotLightComponent`, so add it there too if you want both. Then add the value to `FRenderLight`, the struct that the renderer gets, and to `MakeLight`, which fills it. `AddLocalLights` reads your member and passes it on. `AddMeshLights` calls `MakeLight` for the lamps inside a mesh file, so it needs a value as well.
 
@@ -114,7 +114,7 @@ A value that a lamp has starts here. Add a member with `MPROPERTY`, and the edit
 
 ## And on to the shader
 
-<!-- stop {"id": "light-send", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MRendererScenes.cpp", "from": "void MRenderer::DrawLight(", "to": null, "mark": ["Light.Position - Scene->View.Eye", "Drawn.Range", "Scene->Lights.Add("], "checked": "f6443af0433c"} -->
+<!-- stop {"id": "light-send", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MRendererScenes.cpp", "from": "void MRenderer::DrawLight(", "to": null, "mark": ["Light.Position - Scene->View.Eye", "Drawn.Range", "Scene->Lights.Add("], "checked": "71aad7f43070"} -->
 
 This function copies a lamp into the struct that the GPU reads. Copy your value here too. Add it to `FDrawLight` in C++ and at the same place to `FLight` in `LightGrid.slang`, then use it in `LightIlluminance`. The size of `FDrawLight` is written in a check below the struct, so change the number there. If the two structs do not match, the build stops at the line that compares them. Positions are relative to the camera, because small numbers stay exact far from the origin of the world.
 

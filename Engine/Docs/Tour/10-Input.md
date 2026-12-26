@@ -28,7 +28,7 @@ The engine turns keys and sticks into named actions. Your code reads the actions
 
 ## Key state
 
-<!-- stop {"id": "on-key", "file": "Engine/Source/Engine/Input/Private/Input/Subsystems/SInputSubsystem.cpp", "from": "void SInputSubsystem::OnKeyEvent(", "to": null, "mark": ["Current.Keys"], "checked": "987534a75d26"} -->
+<!-- stop {"id": "on-key", "file": "Engine/Source/Engine/Input/Private/Input/Subsystems/SInputSubsystem.cpp", "from": "void SInputSubsystem::OnKeyEvent(", "to": null, "mark": ["Current.Keys"], "checked": "a2b997f0ca57"} -->
 
 The engine stores if each key is up or down. It compares this with the frame before to find the keys that you pressed just now. A key that goes down and up in the same frame stays down for that frame, so no press is lost.
 
@@ -52,7 +52,7 @@ The engine stores if each key is up or down. It compares this with the frame bef
 
 ## Finding the actions
 
-<!-- stop {"id": "camera-input", "file": "Engine/Source/Features/Gameplay/Private/Gameplay/Cameras/Behaviors/BFreeCameraBehavior.cpp", "from": "void BFreeCameraBehavior::OnSetup(", "to": null, "mark": ["FindAction("], "checked": "af46f02739fb"} -->
+<!-- stop {"id": "camera-input", "file": "Engine/Source/Features/Gameplay/Private/Gameplay/Cameras/Behaviors/BFreeCameraBehavior.cpp", "from": "void BFreeCameraBehavior::OnSetup(", "to": null, "mark": ["FindAction("], "checked": "20204a57c299"} -->
 
 The free camera finds its actions by name and knows no keys. The same code thus works with a keyboard and with a gamepad.
 
@@ -64,7 +64,7 @@ The free camera finds its actions by name and knows no keys. The same code thus 
 
 ## Your own action
 
-<!-- stop {"id": "input-own", "file": "Projects/Playground/Source/Playground/Private/Playground/Game/Objects/MPlaygroundGame.cpp", "from": "TResult<void> MPlaygroundGame::SetUp(", "to": null, "mark": ["RequireActions", "FindAction(\"Quit\")", "ActivateContext"], "checked": "a254fe15110c"} -->
+<!-- stop {"id": "input-own", "file": "Projects/Playground/Source/Playground/Private/Playground/Game/Objects/MPlaygroundGame.cpp", "from": "TResult<void> MPlaygroundGame::SetUp(", "to": null, "mark": ["RequireActions", "FindAction(\"Quit\")", "ActivateContext"], "checked": "ec112203c372"} -->
 
 The Playground game needs a few actions, and stops with an error if the input file does not have them. It finds each action once and keeps its id. An action works only while its context is on, so the game also turns on its context.
 

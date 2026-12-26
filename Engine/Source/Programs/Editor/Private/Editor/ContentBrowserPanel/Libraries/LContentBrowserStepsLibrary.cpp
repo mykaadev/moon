@@ -13,7 +13,7 @@
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
 #include "Editor/Common/Libraries/LEditorTextLibrary.h"
 #include "Editor/Objects/MEditor.h"
-#include "Editor/Thumbnails/Libraries/LAssetThumbnailsLibrary.h"
+#include "Editor/Thumbnails/Tools/MAssetThumbnailsTool.h"
 #include "Rendering/Assets/ATextureAsset.h"
 #include "World/Scenes/Libraries/LSceneLibrary.h"
 #include "World/Types/FWorldAssetTypes.h"
@@ -40,14 +40,14 @@ FString LContentBrowserStepsLibrary::Describe(MEditor& Editor, const FAssetEntry
 {
     if (Entry.Type == FAssetsAssetTypes::Texture)
     {
-        const TSharedPtr<ATextureAsset> Picture = LAssetThumbnailsLibrary::FindPicture(Editor, Entry.Id);
+        const TSharedPtr<ATextureAsset> Picture = Editor.GetTool<MAssetThumbnailsTool>().FindPicture(Entry.Id);
         return Picture.IsValid()
             ? FString::Format("{:.0f} \xC3\x97 {:.0f} px", Picture->GetSize().X, Picture->GetSize().Y)
             : FString("an image that cannot be loaded");
     }
     if (Entry.Type == FAudioAssetTypes::Sound)
     {
-        const TSharedPtr<ASoundAsset> Sound = LAssetThumbnailsLibrary::FindSound(Editor, Entry.Id);
+        const TSharedPtr<ASoundAsset> Sound = Editor.GetTool<MAssetThumbnailsTool>().FindSound(Entry.Id);
         return Sound.IsValid() ? FString::Format("{:.2f} s sound", Sound->GetDuration()) : FString("a sound that cannot be read");
     }
     if (Entry.Type == FWorldAssetTypes::Prefab || Entry.Type == FWorldAssetTypes::Scene)

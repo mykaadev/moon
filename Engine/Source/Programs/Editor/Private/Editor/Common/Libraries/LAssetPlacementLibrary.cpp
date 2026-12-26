@@ -11,7 +11,7 @@
 #include "Core/Reflection/Libraries/LPropertyPathsLibrary.h"
 #include "Core/Reflection/Libraries/LPropertyTextLibrary.h"
 #include "Editor/Objects/MEditor.h"
-#include "Editor/Thumbnails/Libraries/LAssetThumbnailsLibrary.h"
+#include "Editor/Thumbnails/Tools/MAssetThumbnailsTool.h"
 #include "EditorFramework/EditorRegistries/Registries/MAssetEditorRegistry.h"
 #include "Rendering/Assets/AStaticMeshAsset.h"
 #include "Rendering/Assets/ATextureAsset.h"
@@ -195,7 +195,7 @@ TOptional<FPlacedEntity> LAssetPlacementLibrary::FindPlaced(MEditor& Editor, con
 FPlacedEntity LAssetPlacementLibrary::MakeSprite(MEditor& Editor, const FAssetEntry& Entry, FStringView Name)
 {
     SSpriteSheetsSubsystem& Sheets = Editor.GetApplication().GetSubsystem<SSpriteSheetsSubsystem>();
-    const TSharedPtr<ATextureAsset> Picture = LAssetThumbnailsLibrary::FindPicture(Editor, Entry.Id);
+    const TSharedPtr<ATextureAsset> Picture = Editor.GetTool<MAssetThumbnailsTool>().FindPicture(Entry.Id);
     const FSpritePiece* const Piece = Sheets.FindPiece(Entry.Id, FString(Name));
     const FVector2 Whole = Picture.IsValid() ? Picture->GetSize() : FVector2(100.0f, 100.0f);
     const FVector2 Size = (Piece != nullptr ? Piece->Size : Whole) * Sheets.FindSheet(Entry.Id).PixelSize;

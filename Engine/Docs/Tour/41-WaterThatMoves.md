@@ -32,7 +32,7 @@ The waves that you see on water are not there. The surface is a mesh that stands
 
 ## From a spline to pieces
 
-<!-- stop {"id": "water-pieces", "file": "Engine/Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp", "from": "    FWaterSource Source;", "to": 23, "mark": ["MSplinePath(Made.Spline", "MakeShared<const FWaterSource>", "Body->GetPieces(*Made.Source)", "Made.Pieces->SetPieces"], "checked": "075fa95de5f6"} -->
+<!-- stop {"id": "water-pieces", "file": "Engine/Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp", "from": "    FWaterSource Source;", "to": 23, "mark": ["MSplinePath(Made.Spline", "MakeShared<const FWaterSource>", "Body->GetPieces(*Made.Source)", "Made.Pieces->SetPieces"], "checked": "4094990a2e60"} -->
 
 When the Water component or the spline beside it changes, this code runs. The body, such as a river or a lake, says which pieces its surface has. The [mesh partition](../Technical/MeshPartition.md) then builds the mesh of each piece on a worker thread. The source is shared and constant, so a build can still read it while you move the next point. Each piece carries a key made from its content, and a piece whose key is the same is not built again.
 
@@ -56,7 +56,7 @@ A long river has a piece about each 64 m, with a row of corners about each 2 m. 
 
 ## A copy of what lies behind
 
-<!-- stop {"id": "water-behind", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanSeeThroughLibrary.cpp", "from": "void LVulkanSeeThroughLibrary::CopyBehind(", "to": null, "mark": ["Images.BehindLight", "Images.BehindDepth", "EGpuUse::TransferRead", "vkCmdCopyImage"], "checked": "052f40f7cfcc"} -->
+<!-- stop {"id": "water-behind", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanSeeThroughLibrary.cpp", "from": "void LVulkanSeeThroughLibrary::CopyBehind(", "to": null, "mark": ["Images.BehindLight", "Images.BehindDepth", "EGpuUse::TransferRead", "vkCmdCopyImage"], "checked": "87fbf72e1cb3"} -->
 
 Water comes after everything solid. The shader of the water must not read the image that it draws into, so the engine first copies the light and the depth of the picture so far. The water then draws itself as a solid surface that looks up what is behind it. The copy happens only in a view with water or glass. It also sets a limit: water shows the ground, but no other water and no glass behind it.
 
@@ -80,7 +80,7 @@ The depth behind the water, less its own, is how much water you look through. Th
 
 ## Asking for the surface
 
-<!-- stop {"id": "water-ask", "file": "Engine/Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp", "from": "TOptional<FWaterSurface> SWaterSubsystem::FindSurface(", "to": null, "mark": ["InverseTransformPosition(Point)", "Body->FindSurface", "Made.Values.Level", "Found.Velocity", "bNearer"], "checked": "bb404e765dc2"} -->
+<!-- stop {"id": "water-ask", "file": "Engine/Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp", "from": "TOptional<FWaterSurface> SWaterSubsystem::FindSurface(", "to": null, "mark": ["InverseTransformPosition(Point)", "Body->FindSurface", "Made.Values.Level", "Found.Velocity", "bNearer"], "checked": "0ce5dbd4af80"} -->
 
 Code does not ask the mesh. It asks the body, which knows its shape as a formula: the outline of a lake, or the nearest place of a spline. The answer has the location, the way the surface faces and the speed of the flow. Water can lie over water, such as a pool on a roof above a lake. So the function takes the lowest surface over the point, and only without one the highest below it. The engine itself never asks: this is for the code of a game. The waves are not in the answer, because they are not in the shape.
 
@@ -88,7 +88,7 @@ Code does not ask the mesh. It asks the body, which knows its shape as a formula
 
 ## The water in your code
 
-<!-- stop {"id": "water-use", "file": "Engine/Source/Features/Water/Tests/WaterTests.cpp", "from": "TEST_CASE(\"A river runs down its spline in pieces", "to": "CHECK_FALSE(Test.Waters->FindSurface(FVector(10000.0f, 400.0f, 0.0f)).IsSet());", "mark": ["FWaterRiver()", "Water.Look.Flow = 150.0f", "FindSurface(FVector(10000.0f, 100.0f, 0.0f))", "Velocity.X > 140.0f"], "checked": "9432b7c1c659"} -->
+<!-- stop {"id": "water-use", "file": "Engine/Source/Features/Water/Tests/WaterTests.cpp", "from": "TEST_CASE(\"A river runs down its spline in pieces", "to": "CHECK_FALSE(Test.Waters->FindSurface(FVector(10000.0f, 400.0f, 0.0f)).IsSet());", "mark": ["FWaterRiver()", "Water.Look.Flow = 150.0f", "FindSurface(FVector(10000.0f, 100.0f, 0.0f))", "Velocity.X > 140.0f"], "checked": "d68ae272b6ae"} -->
 
 A test of the engine shows all of it: make a river, ask at a point, and read the height and the speed. No body floats by itself, so your code decides what the water does. In a behavior:
 
@@ -104,7 +104,7 @@ Add `Water` to the `Dependencies` of your module. The answer leaves out waterfal
 
 ## A body of your own
 
-<!-- stop {"id": "water-own", "file": "Engine/Source/Features/Water/Private/Water/Types/WaterBodies.cpp", "from": "TArray<FMeshPiece> FWaterRectangle::GetPieces(", "to": 28, "mark": ["Piece.Key", "MakePiece", "LWaterMeshesLibrary::MakeSheet", "FWaterRectangle::FindSurface"], "checked": "7dd1308283b2"} -->
+<!-- stop {"id": "water-own", "file": "Engine/Source/Features/Water/Private/Water/Types/WaterBodies.cpp", "from": "TArray<FMeshPiece> FWaterRectangle::GetPieces(", "to": 28, "mark": ["Piece.Key", "MakePiece", "LWaterMeshesLibrary::MakeSheet", "FWaterRectangle::FindSurface"], "checked": "5a618af0a507"} -->
 
 A pool needs three functions, and so does a body of yours:
 

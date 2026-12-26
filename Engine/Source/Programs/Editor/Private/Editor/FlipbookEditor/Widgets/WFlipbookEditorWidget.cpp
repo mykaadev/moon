@@ -4,7 +4,7 @@
 #include "Editor/FlipbookEditor/Libraries/LFlipbookEditorLibrary.h"
 #include "Editor/FlipbookEditor/Types/FFlipbookEditorData.h"
 #include "Editor/Objects/MEditor.h"
-#include "Editor/Thumbnails/Libraries/LAssetThumbnailsLibrary.h"
+#include "Editor/Thumbnails/Tools/MAssetThumbnailsTool.h"
 #include "EditorFramework/Menus/Widgets/WMenuListWidget.h"
 #include "EditorFramework/Pictures/Widgets/WPicturesWidget.h"
 #include "Rendering/Assets/ATextureAsset.h"
@@ -141,7 +141,7 @@ void WFlipbookEditorWidget::DrawPicture()
 void WFlipbookEditorWidget::DrawFrame(const WUICanvasWidget& Canvas, int32 Index, FVector2 Pivot, float Scale, FColor Tint) const
 {
     const FSpritePiece* const Piece = LFlipbookEditorLibrary::FindPiece(Data, Editor, Index);
-    const TSharedPtr<ATextureAsset> Picture = LAssetThumbnailsLibrary::FindPicture(Editor, Data.Flipbook.Texture);
+    const TSharedPtr<ATextureAsset> Picture = Editor.GetTool<MAssetThumbnailsTool>().FindPicture(Data.Flipbook.Texture);
     if (Piece == nullptr || !Picture.IsValid())
     {
         return;

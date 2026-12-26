@@ -1,0 +1,57 @@
+#pragma once
+
+#include "Core/CoreMinimal.h"
+#include "Editor/DetailsPanel/Types/FDetailsData.h"
+#include "EditorFramework/Menus/Types/FMenuItem.h"
+
+// Draws the panel of MDetailsTool
+class WDetailsPanelWidget final
+{
+public: // Functions
+    /** Draws for MDetailsTool, which holds what this refers to */
+    WDetailsPanelWidget(class MEditor& InEditor, FDetailsData& InData);
+
+    /** Draws Details */
+    void Draw();
+
+private:
+    /** Draws the top for one entity: name, Active, More and prefab */
+    void DrawHeader();
+
+    /** Draws the More button and its menu: Copy Id, Collapse All, Expand All and Delete */
+    void DrawMoreButton();
+
+    /** Draws an instance's prefab, and what moves values between the two */
+    void DrawPrefabBar(const FDetailsHeaderView& Header);
+
+    /** Puts the next button, named Label, beside the last one when it fits, else on a new row */
+    static void SameLineIfFits(FStringView Label);
+
+    /** Draws the search and Add Component */
+    void DrawToolBar();
+
+    /** Draws the components of View and the property menu */
+    void DrawComponents(const FDetailsComponentsView& View);
+
+    /** Draws a component's fold, switch, name and More menu; false when it was removed */
+    [[nodiscard]] bool DrawComponentHeader(const FDetailsComponentView& Block);
+
+    /** Draws Details for several selected entities */
+    void DrawMany();
+
+    /** Draws a selected Outliner folder */
+    void DrawFolder();
+
+    /** Draws the open scene's name and settings */
+    void DrawWorldSettings();
+
+    /** Draws a menu that the library built, and hands what was chosen back to it */
+    void DrawMenu(const TArray<FMenuItem>& Items);
+
+private: // Variables
+    /** The editor */
+    class MEditor& Editor;
+
+    /** Details' state */
+    FDetailsData& Data;
+};

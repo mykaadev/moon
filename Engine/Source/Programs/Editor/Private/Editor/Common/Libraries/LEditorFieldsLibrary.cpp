@@ -8,7 +8,7 @@
 #include "Core/Modules/Objects/MRegistries.h"
 #include "Core/Reflection/Libraries/LReflectionLibrary.h"
 #include "Editor/Objects/MEditor.h"
-#include "Editor/Thumbnails/Libraries/LAssetThumbnailsLibrary.h"
+#include "Editor/Thumbnails/Tools/MAssetThumbnailsTool.h"
 #include "EditorFramework/EditorRegistries/Registries/MPropertyOptionsRegistry.h"
 #include "EditorFramework/Properties/Types/PropertiesTypes.h"
 #include "World/Components/CStaticMeshComponent.h"
@@ -23,7 +23,7 @@ FPropertyGridContext LEditorFieldsLibrary::MakeContext(MEditor& Editor)
     Context.Assets = &Application.GetSubsystem<MAssetRegistry>();
     Context.DescribeAsset = [&Editor](const FAssetEntry& Asset)
     {
-        return LAssetThumbnailsLibrary::Describe(Editor, Asset);
+        return Editor.GetTool<MAssetThumbnailsTool>().Describe(Asset);
     };
     Context.GetMeshParts = [&Application](const FAssetId& Mesh)
     {

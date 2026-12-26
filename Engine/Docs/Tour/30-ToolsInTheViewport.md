@@ -36,7 +36,7 @@ The viewport has one mouse, and many things want it: the camera, the gizmo, the 
 
 ## One mouse for everyone
 
-<!-- stop {"id": "viewtool-share", "file": "Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Tools/MViewportTool.cpp", "from": "bool MViewportTool::ShareMouseWithTools(", "to": null, "mark": ["const bool bFree", "View.FindHit = [", "Tool->HandleViewInput(View)", "View.bOver = false;"], "checked": "c27b83ffce76"} -->
+<!-- stop {"id": "viewtool-share", "file": "Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Widgets/WViewportPanelWidget.cpp", "from": "bool WViewportPanelWidget::ShareMouseWithTools(", "to": null, "mark": ["const bool bFree", "View.FindHit = [", "Tool->HandleViewInput(View)", "View.bOver = false;"], "checked": "28e18d1769db"} -->
 
 Each frame, every tool of the editor gets the mouse as a line into the scene. A tool that uses it returns true. The tools after it then see a mouse that is elsewhere, and the gizmo and the selection do not see the left button.
 
@@ -44,11 +44,11 @@ So no tool needs a list of the others: to it, a mouse that is taken is a mouse t
 
 FindHit is a function and not a value. To search the whole scene for what is under the mouse takes time, so only a tool that needs the answer pays for it.
 
-[`Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Tools/MViewportTool.cpp`](../../Source/Programs/Editor/Private/Editor/ViewportPanel/Tools/MViewportTool.cpp)
+[`Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Widgets/WViewportPanelWidget.cpp`](../../Source/Programs/Editor/Private/Editor/ViewportPanel/Widgets/WViewportPanelWidget.cpp)
 
 ## Which handle is under the mouse
 
-<!-- stop {"id": "viewtool-hover", "file": "Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Libraries/LViewportEditsLibrary.cpp", "from": "void LViewportEditsLibrary::HoverGizmo(", "to": null, "mark": ["LViewportGizmoLibrary::BuildShapes(", "LViewportGizmoLibrary::HitTest(", "Drag.Entities = {", "GetSelectionRoots(Editor)"], "checked": "7ad88c882dd7"} -->
+<!-- stop {"id": "viewtool-hover", "file": "Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Libraries/LViewportEditsLibrary.cpp", "from": "void LViewportEditsLibrary::HoverGizmo(", "to": null, "mark": ["LViewportGizmoLibrary::BuildShapes(", "LViewportGizmoLibrary::HitTest(", "Drag.Entities = {", "GetSelectionRoots(Editor)"], "checked": "c77eb6295ced"} -->
 
 The gizmo is a list of flat shapes on the picture. The same function makes the shapes that are drawn and the shapes that are tested here, so what lights up is what you see.
 
@@ -58,7 +58,7 @@ A click on a handle starts a drag. The drag keeps where the mouse was, the axes 
 
 ## From pixels to an axis
 
-<!-- stop {"id": "viewtool-axis", "file": "Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Libraries/LViewportGizmoLibrary.cpp", "from": "float LViewportGizmoLibrary::GetAxisDistance(", "to": null, "mark": ["GetRay(Camera, PictureSize, Pixel)", "Denominator < 1.0e-6f", "return E + B * S;"], "checked": "b2374530ddde"} -->
+<!-- stop {"id": "viewtool-axis", "file": "Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Libraries/LViewportGizmoLibrary.cpp", "from": "float LViewportGizmoLibrary::GetAxisDistance(", "to": null, "mark": ["GetRay(Camera, PictureSize, Pixel)", "Denominator < 1.0e-6f", "return E + B * S;"], "checked": "a68d1f547258"} -->
 
 The mouse moves on a flat picture, but the arrow points into a 3D scene. The pixel is a line into the scene, and the axis is a line too. The point of the axis nearest to the line of the mouse is the place that you point at. A move is the difference between this place now and at the start of the drag, so the entity does not jump to the mouse.
 
@@ -68,7 +68,7 @@ If you look along the axis, the two lines are almost parallel, and there is no u
 
 ## A drag
 
-<!-- stop {"id": "viewtool-drag", "file": "Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Libraries/LViewportEditsLibrary.cpp", "from": "    // The first move opens the undo step, while the transform is still as it was", "to": null, "mark": ["BeginEdit(Editor,", "GetDragScale(Data, Mouse)", "GetDragMove(Data, Mouse)", "MoveOthers(Drag, World"], "checked": "2acff7135670"} -->
+<!-- stop {"id": "viewtool-drag", "file": "Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Libraries/LViewportEditsLibrary.cpp", "from": "    // The first move opens the undo step, while the transform is still as it was", "to": null, "mark": ["BeginEdit(Editor,", "GetDragScale(Data, Mouse)", "GetDragMove(Data, Mouse)", "MoveOthers(Drag, World"], "checked": "a3ea2ac5665f"} -->
 
 Until the mouse moves by a pixel, this is only a click. The first move opens the undo step, before the entity changes. During play there is no undo step, because the world of the game goes away when play stops.
 
@@ -78,7 +78,7 @@ Each frame computes the new place from the place at the start and the whole way 
 
 ## Esc takes it back
 
-<!-- stop {"id": "viewtool-cancel", "file": "Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Libraries/LViewportEditsLibrary.cpp", "from": "void LViewportEditsLibrary::CancelDrag(", "to": null, "mark": ["Transform.Local = Dragged.StartLocal;", "EndDrag(Data, Editor);"], "checked": "0f1abdac9596"} -->
+<!-- stop {"id": "viewtool-cancel", "file": "Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Libraries/LViewportEditsLibrary.cpp", "from": "void LViewportEditsLibrary::CancelDrag(", "to": null, "mark": ["Transform.Local = Dragged.StartLocal;", "EndDrag(Data, Editor);"], "checked": "5d907bf8f37b"} -->
 
 The drag kept the transforms from its start, so it only has to write them back. The undo step then closes with nothing changed, and the history drops it.
 
@@ -90,17 +90,17 @@ The drag kept the transforms from its start, so it only has to write them back. 
 
 ## Changing the mode
 
-<!-- stop {"id": "viewtool-mode", "file": "Engine/Source/Programs/Editor/Private/Editor/Registries/MEditorModeRegistry.cpp", "from": "void MEditor::SetMode(", "to": null, "mark": ["SetOpen(Before->Panel, false)", "ViewTool = FName();", "UI.FocusPanel(Next->Panel);"], "checked": "b1ecb516c8e8"} -->
+<!-- stop {"id": "viewtool-mode", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditorModes.cpp", "from": "void MEditor::SetMode(", "to": null, "mark": ["SetOpen(Before->Panel, false)", "ViewTool = FName();", "UI.FocusPanel(Next->Panel);"], "checked": "7b8fff2c349c"} -->
 
 The gizmo needs no panel. A brush does, for its size and its strength, and it should not stay on when you go on to something else. So the brushes of a terrain and the tools of Blockout are modes. SetMode closes the panel of the old mode, opens the panel of the new one, and takes the viewport from the tool that had it.
 
 The editor has no list of its own modes. All of them come from the registry, also those that a module of a game adds.
 
-[`Engine/Source/Programs/Editor/Private/Editor/Registries/MEditorModeRegistry.cpp`](../../Source/Programs/Editor/Private/Editor/Registries/MEditorModeRegistry.cpp)
+[`Engine/Source/Programs/Editor/Private/Editor/Objects/MEditorModes.cpp`](../../Source/Programs/Editor/Private/Editor/Objects/MEditorModes.cpp)
 
 ## Taking the viewport
 
-<!-- stop {"id": "viewtool-take", "file": "Engine/Source/Editor/BlockoutEditor/Private/BlockoutEditor/BlockoutPanel/Tools/MBlockoutTool.cpp", "from": "void MBlockoutTool::Update()", "to": null, "mark": ["Editor.GetMode() != ModeId", "Editor.GetViewTool().IsEmpty()", "Editor.SetViewTool(ToolId);", "Editor.SetViewTool(FName());"], "checked": "a183fbb41aa9"} -->
+<!-- stop {"id": "viewtool-take", "file": "Engine/Source/Editor/BlockoutEditor/Private/BlockoutEditor/BlockoutPanel/Tools/MBlockoutTool.cpp", "from": "void MBlockoutTool::Update()", "to": null, "mark": ["Editor.GetMode() != ModeId", "Editor.GetViewTool().IsEmpty()", "Editor.SetViewTool(ToolId);", "Editor.SetViewTool(FName());"], "checked": "fa574fe4d658"} -->
 
 The mouse is shared anew in each frame. That is not enough for a tool that stays in use: where it finds nothing under the mouse, the gizmo would come back. So one tool at a time can take the whole viewport, and until it gives it back, the gizmo is off.
 
@@ -110,7 +110,7 @@ Blockout takes it when it is free and you make a shape or work on faces. For who
 
 ## A tool of your own
 
-<!-- stop {"id": "viewtool-own", "file": "Engine/Source/Editor/BlockoutEditor/Private/BlockoutEditor/BlockoutPanel/Tools/MBlockoutTool.cpp", "from": "bool MBlockoutTool::HandleViewInput(", "to": null, "mark": ["bPressed = Input.bHeld && !Data.bWasHeld", "Editor.GetViewTool() != ToolId", "LUILibrary::HoldShortcut(\"Del\");", "LBlockoutEditsLibrary::HandleInput("], "checked": "2783f943b565"} -->
+<!-- stop {"id": "viewtool-own", "file": "Engine/Source/Editor/BlockoutEditor/Private/BlockoutEditor/BlockoutPanel/Tools/MBlockoutTool.cpp", "from": "bool MBlockoutTool::HandleViewInput(", "to": null, "mark": ["bPressed = Input.bHeld && !Data.bWasHeld", "Editor.GetViewTool() != ToolId", "LUILibrary::HoldShortcut(\"Del\");", "LBlockoutEditsLibrary::HandleInput("], "checked": "558d5eee6616"} -->
 
 This is where the Blockout panel gets the mouse. To make a tool that works in the picture, derive from MEditorTool, take the viewport with SetViewTool as on the stop before, and override HandleViewInput. Return false as soon as your tool is not the one in use, and true only while it works with the mouse.
 

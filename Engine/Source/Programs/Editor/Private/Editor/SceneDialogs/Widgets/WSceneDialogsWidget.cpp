@@ -2,7 +2,7 @@
 
 #include "Editor/Common/Libraries/LEditorFieldsLibrary.h"
 #include "Editor/Objects/MEditor.h"
-#include "Editor/SceneDialogs/Libraries/LSceneDialogsLibrary.h"
+#include "Editor/SceneDialogs/Tools/MSceneDialogsTool.h"
 #include "EditorFramework/Properties/Libraries/LPropertiesLibrary.h"
 #include "EditorFramework/Properties/Widgets/WAssetPickerWidget.h"
 #include "UI/Libraries/LUILibrary.h"
@@ -16,7 +16,7 @@ WSceneDialogsWidget::WSceneDialogsWidget(MEditor& InEditor)
 
 void WSceneDialogsWidget::Draw()
 {
-    if (const FString Dialog = LSceneDialogsLibrary::TakeDialogToOpen(Editor); !Dialog.IsEmpty())
+    if (const FString Dialog = Editor.GetTool<MSceneDialogsTool>().TakeDialogToOpen(); !Dialog.IsEmpty())
     {
         LUILibrary::OpenConfirm(Dialog);
     }
@@ -28,7 +28,7 @@ void WSceneDialogsWidget::Draw()
 
 void WSceneDialogsWidget::DrawConflictPrompt()
 {
-    if (!LUILibrary::BeginDialog(LSceneDialogsLibrary::ConflictPromptId, "Changed on Disk"))
+    if (!LUILibrary::BeginDialog(MSceneDialogsTool::ConflictPromptId, "Changed on Disk"))
     {
         return;
     }
@@ -37,7 +37,7 @@ void WSceneDialogsWidget::DrawConflictPrompt()
     {
         const WUICanvasWidget Width("Scene.ConflictPrompt.Width", FVector2(LUILibrary::GetDialogWidth(), 1.0f));
     }
-    const FUnsavedSummary& Conflicts = LSceneDialogsLibrary::GetConflicts(Editor);
+    const FUnsavedSummary& Conflicts = Editor.GetTool<MSceneDialogsTool>().GetConflicts();
     LUILibrary::Message(EUITone::Warning, Conflicts.Summary);
     LUILibrary::Space(4.0f);
     LUILibrary::TextInFont(Conflicts.List, EUIFont::MonoSmall, EUITone::Muted);
@@ -62,43 +62,43 @@ void WSceneDialogsWidget::DrawConflictPrompt()
 
     if (bSave)
     {
-        LSceneDialogsLibrary::SaveOver(Editor);
+        Editor.GetTool<MSceneDialogsTool>().SaveOver();
     }
     else if (bReload)
     {
-        LSceneDialogsLibrary::TakeFromDisk(Editor);
+        Editor.GetTool<MSceneDialogsTool>().TakeFromDisk();
     }
     else if (bCancel)
     {
-        LSceneDialogsLibrary::Cancel(Editor);
+        Editor.GetTool<MSceneDialogsTool>().Cancel();
     }
 }
 
 void WSceneDialogsWidget::DrawSaveAs()
 {
     // A name, which becomes Scenes/Name
-    if (!LUILibrary::BeginDialog(LSceneDialogsLibrary::SaveAsDialogId, "Save Scene As"))
+    if (!LUILibrary::BeginDialog(MSceneDialogsTool::SaveAsDialogId, "Save Scene As"))
     {
         return;
     }
     LUILibrary::TextWrapped("The scene is saved in the project's Content folder, as Scenes/Name, with one file per entity.", EUITone::Muted);
     LUILibrary::Space(6.0f);
     LUILibrary::SetNextWidth(LUILibrary::GetDialogWidth());
-    FString Name = LSceneDialogsLibrary::GetName(Editor);
+    FString Name = Editor.GetTool<MSceneDialogsTool>().GetName();
     if (LUILibrary::TextField("Scene.Name", Name, "Name"))
     {
-        LSceneDialogsLibrary::SetName(Editor, Name);
+        Editor.GetTool<MSceneDialogsTool>().SetName(Name);
     }
-    const FSceneNameCheck Check = LSceneDialogsLibrary::CheckName(Editor);
+    const FSceneNameCheck Check = Editor.GetTool<MSceneDialogsTool>().CheckName();
     LUILibrary::TextInFont(Check.Hint, EUIFont::Small, Check.Tone);
     const EUIConfirm Answer = LUILibrary::DialogButtons("Save", EUIButton::Primary, Check.bValid);
     if (Answer == EUIConfirm::Cancelled)
     {
-        LSceneDialogsLibrary::Cancel(Editor);
+        Editor.GetTool<MSceneDialogsTool>().Cancel();
     }
     else if (Answer == EUIConfirm::Confirmed)
     {
-        LSceneDialogsLibrary::ConfirmSaveAs(Editor);
+        Editor.GetTool<MSceneDialogsTool>().ConfirmSaveAs();
     }
     if (Answer != EUIConfirm::Waiting)
     {
@@ -110,11 +110,11 @@ void WSceneDialogsWidget::DrawSaveAs()
 void WSceneDialogsWidget::DrawOpen()
 {
     // The project's scenes
-    if (!LUILibrary::BeginDialog(LSceneDialogsLibrary::OpenDialogId, "Open Scene"))
+    if (!LUILibrary::BeginDialog(MSceneDialogsTool::OpenDialogId, "Open Scene"))
     {
         return;
     }
-    const FPropertyPickerView Scenes = LPropertiesLibrary::DescribeAssets(FWorldAssetTypes::Scene, LSceneDialogsLibrary::GetChosen(Editor), LEditorFieldsLibrary::MakeContext(Editor), false);
+    const FPropertyPickerView Scenes = LPropertiesLibrary::DescribeAssets(FWorldAssetTypes::Scene, Editor.GetTool<MSceneDialogsTool>().GetChosen(), LEditorFieldsLibrary::MakeContext(Editor), false);
     if (Scenes.Choices.IsEmpty())
     {
         LUILibrary::TextWrapped("The project has no scenes yet. Save the open one with Save Scene As.", EUITone::Faint);
@@ -123,13 +123,13 @@ void WSceneDialogsWidget::DrawOpen()
     {
         if (WAssetPickerWidget::DrawRow("SceneDialogs.Open", Scenes, Index))
         {
-            LSceneDialogsLibrary::Choose(Editor, Scenes.Assets[Index]);
+            Editor.GetTool<MSceneDialogsTool>().Choose(Scenes.Assets[Index]);
         }
     }
-    const EUIConfirm Answer = LUILibrary::DialogButtons("Open", EUIButton::Primary, LSceneDialogsLibrary::GetChosen(Editor).IsValid());
+    const EUIConfirm Answer = LUILibrary::DialogButtons("Open", EUIButton::Primary, Editor.GetTool<MSceneDialogsTool>().GetChosen().IsValid());
     if (Answer == EUIConfirm::Confirmed)
     {
-        LSceneDialogsLibrary::OpenChosen(Editor);
+        Editor.GetTool<MSceneDialogsTool>().OpenChosen();
     }
     if (Answer != EUIConfirm::Waiting)
     {
@@ -140,7 +140,7 @@ void WSceneDialogsWidget::DrawOpen()
 
 void WSceneDialogsWidget::DrawSavePrompt()
 {
-    if (!LUILibrary::BeginDialog(LSceneDialogsLibrary::SavePromptId, "Save Changes?"))
+    if (!LUILibrary::BeginDialog(MSceneDialogsTool::SavePromptId, "Save Changes?"))
     {
         return;
     }
@@ -149,7 +149,7 @@ void WSceneDialogsWidget::DrawSavePrompt()
     {
         const WUICanvasWidget Width("Scene.SavePrompt.Width", FVector2(LUILibrary::GetDialogWidth(), 1.0f));
     }
-    const FUnsavedSummary Unsaved = LSceneDialogsLibrary::DescribeUnsaved(Editor);
+    const FUnsavedSummary Unsaved = Editor.GetTool<MSceneDialogsTool>().DescribeUnsaved();
     LUILibrary::Message(EUITone::Warning, Unsaved.Summary);
     LUILibrary::Space(4.0f);
     LUILibrary::TextInFont(Unsaved.List, EUIFont::MonoSmall, EUITone::Muted);
@@ -174,14 +174,14 @@ void WSceneDialogsWidget::DrawSavePrompt()
 
     if (bSave)
     {
-        LSceneDialogsLibrary::SaveAll(Editor);
+        Editor.GetTool<MSceneDialogsTool>().SaveAll();
     }
     else if (bDiscard)
     {
-        LSceneDialogsLibrary::Discard(Editor);
+        Editor.GetTool<MSceneDialogsTool>().Discard();
     }
     else if (bCancel)
     {
-        LSceneDialogsLibrary::Cancel(Editor);
+        Editor.GetTool<MSceneDialogsTool>().Cancel();
     }
 }

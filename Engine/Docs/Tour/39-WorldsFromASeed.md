@@ -44,7 +44,7 @@ The engine makes no world by itself. The code of a game asks for one, often in t
 
 ## Noise without a table
 
-<!-- stop {"id": "seed-noise", "file": "Engine/Source/Features/ProceduralContent/Private/ProceduralContent/Noise/Libraries/LNoiseLibrary.cpp", "from": "float LNoiseLibrary::Gradient(uint64 Seed, FVector2 Point)", "to": null, "mark": ["LMathLibrary::Floor(Point.X)", "LSeedLibrary::Hash(Seed, X, Y)", "Fade(FromX)", "LMathLibrary::Lerp(Near, Far"], "checked": "8928fe63e8ef"} -->
+<!-- stop {"id": "seed-noise", "file": "Engine/Source/Features/ProceduralContent/Private/ProceduralContent/Noise/Libraries/LNoiseLibrary.cpp", "from": "float LNoiseLibrary::Gradient(uint64 Seed, FVector2 Point)", "to": null, "mark": ["LMathLibrary::Floor(Point.X)", "LSeedLibrary::Hash(Seed, X, Y)", "Fade(FromX)", "LMathLibrary::Lerp(Near, Far"], "checked": "2550e935b419"} -->
 
 Noise is random, but near points have near values, so it looks like hills. The plane is a grid with a slope at each corner, and a hash of the corner selects that slope. Each slope gives a height at the point, and the value blends these four. Nothing is stored and nothing repeats after a number of squares, and any thread can ask for any point. `LNoiseLibrary::Sample` can add several of these fields, each finer and fainter than the last, for ground that is rough from near too. Its values are precise to about a centimeter up to 100 km from the origin.
 
@@ -52,7 +52,7 @@ Noise is random, but near points have near values, so it looks like hills. The p
 
 ## The regions around a player
 
-<!-- stop {"id": "seed-regions", "file": "Engine/Source/Features/ProceduralContent/Private/ProceduralContent/Placement/Libraries/LRegionsLibrary.cpp", "from": "TArray<FRegion> LRegionsLibrary::GetRegionsInRadius(", "to": 25, "mark": ["GetRegionsInBox", "RemoveAll", "StableSort", "LRegionsLibrary::GetSeed"], "checked": "7269c4b438fe"} -->
+<!-- stop {"id": "seed-regions", "file": "Engine/Source/Features/ProceduralContent/Private/ProceduralContent/Placement/Libraries/LRegionsLibrary.cpp", "from": "TArray<FRegion> LRegionsLibrary::GetRegionsInRadius(", "to": 25, "mark": ["GetRegionsInBox", "RemoveAll", "StableSort", "LRegionsLibrary::GetSeed"], "checked": "f91798590109"} -->
 
 A world without an end is made in square regions, only near the player. This function gives them, the nearest first, so what the player sees soonest is made soonest. Each region has a seed of its own from its two numbers. So a region that you throw away and make again is the same, from whichever side the player comes.
 
@@ -60,7 +60,7 @@ A world without an end is made in square regions, only near the player. This fun
 
 ## A place for a village
 
-<!-- stop {"id": "seed-site", "file": "Engine/Source/Features/ProceduralContent/Private/ProceduralContent/Placement/Libraries/LPlacementGridLibrary.cpp", "from": "TOptional<FPlacementSite> LPlacementGridLibrary::GetSite(", "to": null, "mark": ["Settings.Salt", "ChanceUse", "Spacing - LMathLibrary::Clamp(Settings.Separation", "Site.Seed"], "checked": "44564a7a45c2"} -->
+<!-- stop {"id": "seed-site", "file": "Engine/Source/Features/ProceduralContent/Private/ProceduralContent/Placement/Libraries/LPlacementGridLibrary.cpp", "from": "TOptional<FPlacementSite> LPlacementGridLibrary::GetSite(", "to": null, "mark": ["Settings.Salt", "ChanceUse", "Spacing - LMathLibrary::Clamp(Settings.Separation", "Site.Seed"], "checked": "439bffaf5e57"} -->
 
 Villages must be far from each other, but no square may look at its neighbors, as they may not exist yet. The trick is a strip that stays empty. Each square has at most one start, and it lies in the first `Spacing - Separation` of the square. So the next start is always at least `Separation` away, and nobody has to check. Each number for one square comes from the same hash with a different use, so the chance and the place do not depend on each other.
 
@@ -68,7 +68,7 @@ Villages must be far from each other, but no square may look at its neighbors, a
 
 ## Trees that match at the border
 
-<!-- stop {"id": "seed-scatter", "file": "Engine/Source/Features/ProceduralContent/Private/ProceduralContent/Points/Libraries/LScatterLibrary.cpp", "from": "const float Spread = ", "to": "return Points;", "mark": ["LSeedLibrary::Hash(Seed, Column, Row)", "Offset * Spread", "Location.X >= Max.X", "ApplyDensity"], "checked": "028ec82b9212"} -->
+<!-- stop {"id": "seed-scatter", "file": "Engine/Source/Features/ProceduralContent/Private/ProceduralContent/Points/Libraries/LScatterLibrary.cpp", "from": "const float Spread = ", "to": "return Points;", "mark": ["LSeedLibrary::Hash(Seed, Column, Row)", "Offset * Spread", "Location.X >= Max.X", "ApplyDensity"], "checked": "7c40adbf7f0d"} -->
 
 For many things, the same grid has a point in each square, moved a little so that no rows show. The grid is fixed on the world and not on the area you ask for. So two areas that overlap get the same points there, and two areas side by side have no gap and no double tree. A density keeps a share of the points, by a number from the seed of the point itself. `PoissonDisk` spreads points more evenly, but each point depends on the others, so its areas do not match at the border.
 
@@ -92,7 +92,7 @@ A field that you read often goes into a grid once. Here the rule about places pa
 
 ## A generator of your own
 
-<!-- stop {"id": "seed-own", "file": "Engine/Source/Features/Terrain/Private/Terrain/Modifiers/Types/TerrainActions.cpp", "from": "void FTerrainNoiseAction::Apply(", "to": null, "mark": ["Patch.Shares[Index]", "LNoiseLibrary::Sample(Noise, 0", "Height"], "checked": "9eea2ad11e37"} -->
+<!-- stop {"id": "seed-own", "file": "Engine/Source/Features/Terrain/Private/Terrain/Modifiers/Types/TerrainActions.cpp", "from": "void FTerrainNoiseAction::Apply(", "to": null, "mark": ["Patch.Shares[Index]", "LNoiseLibrary::Sample(Noise, 0", "Height"], "checked": "bdabfc70149b"} -->
 
 This is the smallest generator of the engine: the Noise action of a terrain modifier. It shapes the ground patch by patch on the workers, and patches fit, because the height depends only on the place. To add an action like it:
 
@@ -112,7 +112,7 @@ It then appears in the list of actions of the Terrain Modifier. To make the whol
 
 ## A test for a generator
 
-<!-- stop {"id": "seed-own-test", "file": "Engine/Source/Features/ProceduralContent/Tests/PointsTests.cpp", "from": "TEST_CASE(\"A jittered grid gives the same points wherever two areas overlap\")", "to": null, "mark": ["FVector2(0.0f, 0.0f), FVector2(2000.0f, 2000.0f)", "FVector2(1000.0f, 0.0f), FVector2(3000.0f, 2000.0f)", "CHECK(Missing == 0)"], "checked": "928006887511"} -->
+<!-- stop {"id": "seed-own-test", "file": "Engine/Source/Features/ProceduralContent/Tests/PointsTests.cpp", "from": "TEST_CASE(\"A jittered grid gives the same points wherever two areas overlap\")", "to": null, "mark": ["FVector2(0.0f, 0.0f), FVector2(2000.0f, 2000.0f)", "FVector2(1000.0f, 0.0f), FVector2(3000.0f, 2000.0f)", "CHECK(Missing == 0)"], "checked": "51dbb80dab9a"} -->
 
 A generator can be wrong and still look right, until a seam shows somewhere. This test finds that fault. It makes two areas that overlap, and each point in the shared part must be in both. Write one like it for a generator of yours. If it fails, search for a number that depends on an order: a random stream that runs through a loop, or a neighbor that is not there in both areas. See [Testing the engine](38-TestingTheEngine.md).
 

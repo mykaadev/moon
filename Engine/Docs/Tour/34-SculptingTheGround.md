@@ -36,7 +36,7 @@ A brush changes a grid of samples, and a piece such as a river works on top of t
 
 ## A frame of a stroke
 
-<!-- stop {"id": "terrain-stroke", "file": "Engine/Source/Editor/TerrainEditor/Private/TerrainEditor/TerrainPanel/Libraries/LTerrainStrokesLibrary.cpp", "from": "void LTerrainStrokesLibrary::Continue(", "to": null, "mark": ["ToSculpted(Stroke, Point)", "LTerrainBrushesLibrary::ApplyLine(", "GetSculpts(Editor).Change("], "checked": "22ed7b6e10fa"} -->
+<!-- stop {"id": "terrain-stroke", "file": "Engine/Source/Editor/TerrainEditor/Private/TerrainEditor/TerrainPanel/Libraries/LTerrainStrokesLibrary.cpp", "from": "void LTerrainStrokesLibrary::Continue(", "to": null, "mark": ["ToSculpted(Stroke, Point)", "LTerrainBrushesLibrary::ApplyLine(", "GetSculpts(Editor).Change("], "checked": "41eecb788d01"} -->
 
 While you hold the button, the stroke goes on in each frame from the last place of the mouse to the new one. The stroke keeps the plane where it began, so Flatten has the same target all the way.
 
@@ -46,7 +46,7 @@ The mouse points at the ground that you see, with its pieces. The brush works on
 
 ## The same at any speed
 
-<!-- stop {"id": "terrain-line", "file": "Engine/Source/Features/Terrain/Private/Terrain/Libraries/LTerrainBrushesLibrary.cpp", "from": "void LTerrainBrushesLibrary::ApplyLine(", "to": null, "mark": ["Brush.Radius * StrokeSpacing", "Stamp.Time / LongestTouch", "Touch.Time = ", "Apply(Ground, Brush, Touch, Sculpt)"], "checked": "9caa4435f966"} -->
+<!-- stop {"id": "terrain-line", "file": "Engine/Source/Features/Terrain/Private/Terrain/Libraries/LTerrainBrushesLibrary.cpp", "from": "void LTerrainBrushesLibrary::ApplyLine(", "to": null, "mark": ["Brush.Radius * StrokeSpacing", "Stamp.Time / LongestTouch", "Touch.Time = ", "Apply(Ground, Brush, Touch, Sculpt)"], "checked": "a17a4a67db5b"} -->
 
 A fast mouse can jump far in one frame. The way is filled with touches that lie at most a quarter of the radius apart, so the stroke has no gaps. A slow frame is also cut into short touches.
 
@@ -56,7 +56,7 @@ The touches share the time of the frame. So the brush moves about the same amoun
 
 ## Only the tiles that changed
 
-<!-- stop {"id": "terrain-tiles", "file": "Engine/Source/Features/Terrain/Private/Terrain/Libraries/LTerrainSculptsLibrary.cpp", "from": "void LTerrainSculptsLibrary::Write(", "to": null, "mark": ["TSharedPtr<const FTerrainTile>& Tile", "Moved = Tile->Offsets;", "bChanged = bChanged || Old != Offset;", "Tile = MakeTile("], "checked": "a2eea6929386"} -->
+<!-- stop {"id": "terrain-tiles", "file": "Engine/Source/Features/Terrain/Private/Terrain/Libraries/LTerrainSculptsLibrary.cpp", "from": "void LTerrainSculptsLibrary::Write(", "to": null, "mark": ["TSharedPtr<const FTerrainTile>& Tile", "Moved = Tile->Offsets;", "bChanged = bChanged || Old != Offset;", "Tile = MakeTile("], "checked": "57b5a21ea763"} -->
 
 A sculpt is a list of tiles of 16 by 16 samples. A tile is shared and never changes: to write into one makes a new tile. A tile that nobody touched is empty and takes almost no memory.
 
@@ -68,7 +68,7 @@ Each sample has an offset in three directions, not only a height. So a brush tha
 
 ## Undo of a stroke
 
-<!-- stop {"id": "terrain-undo", "file": "Engine/Source/Editor/TerrainEditor/Private/TerrainEditor/TerrainPanel/Libraries/LTerrainStrokesLibrary.cpp", "from": "void LTerrainStrokesLibrary::End(", "to": null, "mark": ["MakeSetter(Stroke.Before)", "MakeSetter(Stroke.Ground.Sculpt)", "Transactions.AddStep(", "Sculpts->Save(Stroke.Sculpt)"], "checked": "ae2df8bf7b26"} -->
+<!-- stop {"id": "terrain-undo", "file": "Engine/Source/Editor/TerrainEditor/Private/TerrainEditor/TerrainPanel/Libraries/LTerrainStrokesLibrary.cpp", "from": "void LTerrainStrokesLibrary::End(", "to": null, "mark": ["MakeSetter(Stroke.Before)", "MakeSetter(Stroke.Ground.Sculpt)", "Transactions.AddStep(", "Sculpts->Save(Stroke.Sculpt)"], "checked": "02351d0877e3"} -->
 
 The sculpt is a file, not a part of an entity, so the undo step gets two functions: one that puts the old sculpt back and one that puts the new one back. Both sculpts stay in memory, but they share the tiles that the stroke did not touch.
 
@@ -78,7 +78,7 @@ The file is saved at the end of each stroke, and again after an undo.
 
 ## Placing a piece
 
-<!-- stop {"id": "terrain-piece", "file": "Engine/Source/Editor/TerrainEditor/Private/TerrainEditor/TerrainPieces/Libraries/LTerrainPiecesLibrary.cpp", "from": "TResult<FEntity> LTerrainPiecesLibrary::Place(", "to": "        Desc.Fill(Entity, Spot);", "mark": ["Transactions.Begin(", "Editor.RunCommand(\"entity.create\"", "Entity.AddComponent(Spline);", "Desc.Fill(Entity, Spot);"], "checked": "a5a9d739f003"} -->
+<!-- stop {"id": "terrain-piece", "file": "Engine/Source/Editor/TerrainEditor/Private/TerrainEditor/TerrainPieces/Libraries/LTerrainPiecesLibrary.cpp", "from": "TResult<FEntity> LTerrainPiecesLibrary::Place(", "to": "        Desc.Fill(Entity, Spot);", "mark": ["Transactions.Begin(", "Editor.RunCommand(\"entity.create\"", "Entity.AddComponent(Spline);", "Desc.Fill(Entity, Spot);"], "checked": "0b5da1935026"} -->
 
 A piece is an entity with the terrain as its parent, so you can move, copy and delete it as any other. One click makes the entity, turns it down the slope if the piece wants that, and gives it a spline if you draw it along a line.
 
@@ -98,7 +98,7 @@ If you move a river, the tiles where it was and the tiles where it is now are ou
 
 ## Only the chunks that changed
 
-<!-- stop {"id": "terrain-chunks", "file": "Engine/Source/Features/Terrain/Private/Terrain/Subsystems/STerrainSubsystem.cpp", "from": "uint64 STerrainSubsystem::GetChunkKey(", "to": null, "mark": ["LTerrainChunksLibrary::GetChunkRect(", "LTerrainVolumesLibrary::GetKey(", "LTerrainSculptsLibrary::GetKey(Key, *Ground.Sculpt, Rect)"], "checked": "dd4f59061cbc"} -->
+<!-- stop {"id": "terrain-chunks", "file": "Engine/Source/Features/Terrain/Private/Terrain/Subsystems/STerrainSubsystem.cpp", "from": "uint64 STerrainSubsystem::GetChunkKey(", "to": null, "mark": ["LTerrainChunksLibrary::GetChunkRect(", "LTerrainVolumesLibrary::GetKey(", "LTerrainSculptsLibrary::GetKey(Key, *Ground.Sculpt, Rect)"], "checked": "605352171adf"} -->
 
 The mesh of the ground is cut into chunks. Each chunk has a key: a hash of the samples, holes and caves that it is made from. A chunk with the same key as before keeps its mesh, and the others are built again on workers.
 
@@ -108,7 +108,7 @@ So nobody has to say which chunks a change touches. A brush, a piece, an undo an
 
 ## Your own piece
 
-<!-- stop {"id": "terrain-own-piece", "file": "Engine/Source/Editor/WaterEditor/Private/WaterEditor/WaterPieces/Libraries/LWaterPiecesLibrary.cpp", "from": "void LWaterPiecesLibrary::RegisterPieces(", "to": "FillRiver, 700.0f", "mark": ["Desc.Width = Width;", "Desc.Fill = Fill;", "Pieces.Register(MoveTemp(Desc));", "Add(\"River\""], "checked": "da3384605f1a"} -->
+<!-- stop {"id": "terrain-own-piece", "file": "Engine/Source/Editor/WaterEditor/Private/WaterEditor/WaterPieces/Libraries/LWaterPiecesLibrary.cpp", "from": "void LWaterPiecesLibrary::RegisterPieces(", "to": "FillRiver, 700.0f", "mark": ["Desc.Width = Width;", "Desc.Fill = Fill;", "Pieces.Register(MoveTemp(Desc));", "Add(\"River\""], "checked": "39a2b3bf29f2"} -->
 
 The terrain editor does not know water. An editor module of its own adds River, Lake, Ocean and Waterfall to the Pieces of the panel with this description. A Width above zero makes a piece that you draw point by point.
 
@@ -118,7 +118,7 @@ For your own button, make an editor module with `"Terrain"` and `"TerrainEditor"
 
 ## Your own change of the ground
 
-<!-- stop {"id": "terrain-own-action", "file": "Engine/Source/Features/Terrain/Private/Terrain/Modifiers/Types/TerrainActions.cpp", "from": "void FTerrainTerraceAction::Apply(", "to": null, "mark": ["Patch.Num()", "Patch.Points[Index].Z", "* Patch.Shares[Index]"], "checked": "b8c45cff4a78"} -->
+<!-- stop {"id": "terrain-own-action", "file": "Engine/Source/Features/Terrain/Private/Terrain/Modifiers/Types/TerrainActions.cpp", "from": "void FTerrainTerraceAction::Apply(", "to": null, "mark": ["Patch.Num()", "Patch.Points[Index].Z", "* Patch.Shares[Index]"], "checked": "2aca73842dab"} -->
 
 If no action does what you want, write one. This is all of Terrace, which cuts slopes into steps. An action gets a small patch of samples and moves them. Shares says how much the piece works on each sample, and fades out at the edge.
 

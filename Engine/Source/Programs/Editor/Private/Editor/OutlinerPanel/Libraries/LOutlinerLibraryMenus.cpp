@@ -7,7 +7,7 @@
 #include "Editor/DetailsPanel/Libraries/LDetailsLibrary.h"
 #include "Editor/Objects/MEditor.h"
 #include "Editor/OutlinerPanel/Libraries/LOutlinerStepsLibrary.h"
-#include "Editor/ProblemsPanel/Libraries/LProblemsLibrary.h"
+#include "Editor/ProblemsPanel/Tools/MProblemsTool.h"
 #include "EditorFramework/Menus/Types/FEditorMenus.h"
 #include "EditorFramework/Panels/Types/FEditorPanels.h"
 #include "World/Components/CNameComponent.h"
@@ -18,7 +18,7 @@ TArray<FMenuItem> LOutlinerLibrary::BuildFilterMenu(const FOutlinerData& Data, M
     Items.Add(LMenusLibrary::Section("Show only"));
     Items.Add(LMenusLibrary::Action(
         FString::Format("Unsaved Changes  ({})", List.Unsaved), EOutlinerAction::ToggleOnlyUnsaved, Data.bOnlyUnsaved));
-    Items.Add(LMenusLibrary::Action(FString::Format("Has Problems  ({})", LProblemsLibrary::Get(Editor).Num()),
+    Items.Add(LMenusLibrary::Action(FString::Format("Has Problems  ({})", Editor.GetTool<MProblemsTool>().Get().Num()),
         EOutlinerAction::ToggleOnlyProblems, Data.bOnlyProblems));
     Items.Add(LMenusLibrary::Action(FString::Format("Prefab Instances  ({})", LOutlinerStepsLibrary::CountType(List, "Prefab")),
         EOutlinerAction::ToggleOnlyPrefabs, Data.bOnlyPrefabs));

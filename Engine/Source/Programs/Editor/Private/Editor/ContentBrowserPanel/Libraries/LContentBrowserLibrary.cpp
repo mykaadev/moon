@@ -8,7 +8,7 @@
 #include "Editor/ContentBrowserPanel/Libraries/LContentBrowserStepsLibrary.h"
 #include "Editor/ImportDialog/Tools/MImportDialogTool.h"
 #include "Editor/Objects/MEditor.h"
-#include "Editor/Thumbnails/Libraries/LAssetThumbnailsLibrary.h"
+#include "Editor/Thumbnails/Tools/MAssetThumbnailsTool.h"
 #include "EditorFramework/EditorSettings/Types/FContentBrowserSettings.h"
 #include "Platform/Objects/MWindow.h"
 #include "UI/Libraries/LUILibrary.h"
@@ -240,7 +240,7 @@ void LContentBrowserLibrary::SetDetailsWidth(FContentBrowserData& Data, MEditor&
 FAssetThumbnailView LContentBrowserLibrary::GetPicture(MEditor& Editor, const FContentTileView& Tile)
 {
     const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Tile.Id);
-    return Entry != nullptr ? LAssetThumbnailsLibrary::Describe(Editor, *Entry) : FAssetThumbnailView();
+    return Entry != nullptr ? Editor.GetTool<MAssetThumbnailsTool>().Describe(*Entry) : FAssetThumbnailView();
 }
 
 FString LContentBrowserLibrary::GetTooltip(MEditor& Editor, const FContentTileView& Tile)

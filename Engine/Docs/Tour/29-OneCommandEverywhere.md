@@ -32,7 +32,7 @@ A command is a name, some words about it and a function. Menus, shortcuts, the c
 
 ## One registration
 
-<!-- stop {"id": "command-one", "file": "Engine/Source/Editor/Authoring/Private/Authoring/Commands/Objects/MWorldCommandRunnerGroups.cpp", "from": "void MWorldCommandRunner::RegisterGroupCommands(", "to": null, "mark": ["Group(\"entity.group\", \"Group\")", "Group.Shortcut", "Group.Inputs", "LAuthoringCommandsLibrary::RegisterEdit"], "checked": "2674337f14e4"} -->
+<!-- stop {"id": "command-one", "file": "Engine/Source/Editor/Authoring/Private/Authoring/Commands/Objects/MWorldCommandRunnerGroups.cpp", "from": "void MWorldCommandRunner::RegisterGroupCommands(", "to": null, "mark": ["Group(\"entity.group\", \"Group\")", "Group.Shortcut", "Group.Inputs", "LAuthoringCommandsLibrary::RegisterEdit"], "checked": "5e08eef3a04e"} -->
 
 Group and Ungroup are described in one place: an id, a title, a category, a description, the keys and the inputs. The function that does the work is the last argument. The search, the console, the shortcuts and the terminal have no line of their own for Group, and a menu names only its id.
 
@@ -42,7 +42,7 @@ RegisterEdit marks both commands as undoable, and lets them run only while the s
 
 ## Every command is typed too
 
-<!-- stop {"id": "command-console", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditorCommands.cpp", "from": "void MEditor::RegisterConsoleCommands()", "to": "        ConsoleCommands.Add(Id);", "mark": ["Commands->GetCommands()", "MCommandRegistry::GetUsage(Command)", "RunFromConsole("], "checked": "9b6e952e667d"} -->
+<!-- stop {"id": "command-console", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditorCommands.cpp", "from": "void MEditor::RegisterConsoleCommands()", "to": "        ConsoleCommands.Add(Id);", "mark": ["Commands->GetCommands()", "MCommandRegistry::GetUsage(Command)", "RunFromConsole("], "checked": "53762c0f1555"} -->
 
 Once all commands are there, the editor goes through the list and gives each one a line in the console, under its id. The usage text comes from the inputs of the command, so it is never out of date.
 
@@ -68,7 +68,7 @@ The console command keeps only the id, not the function. It asks the list again 
 
 ## From a key to a command
 
-<!-- stop {"id": "command-key", "file": "Engine/Source/Engine/UI/Private/UI/Libraries/LUILibraryInput.cpp", "from": "const FCommandDesc* LUILibrary::FindPressedCommand(", "to": null, "mark": ["IsShortcutPressed(", "IsShortcutHeld(", "Commands.CanRun("], "checked": "8b3b89aff398"} -->
+<!-- stop {"id": "command-key", "file": "Engine/Source/Engine/UI/Private/UI/Libraries/LUILibraryInput.cpp", "from": "const FCommandDesc* LUILibrary::FindPressedCommand(", "to": null, "mark": ["IsShortcutPressed(", "IsShortcutHeld(", "Commands.CanRun("], "checked": "6951d896fe22"} -->
 
 There is no table of keys. The keys are a value of the command, and this function looks for a command whose keys were just pressed. It skips a command that cannot run now, so two commands can share keys if only one of them can run at a time.
 
@@ -78,7 +78,7 @@ It also skips keys that a panel holds for itself. This is how `Del` can remove a
 
 ## From a menu to a command
 
-<!-- stop {"id": "command-menu", "file": "Engine/Source/Editor/EditorFramework/Private/EditorFramework/Menus/Libraries/LMenusLibrary.cpp", "from": "FMenuItem LMenusLibrary::Command(", "to": null, "mark": ["FindCommand(Id)", "Desc->Title", "Desc->Shortcut", "Desc->CanRun()"], "checked": "1e3ca7f0e36b"} -->
+<!-- stop {"id": "command-menu", "file": "Engine/Source/Editor/EditorFramework/Private/EditorFramework/Menus/Libraries/LMenusLibrary.cpp", "from": "FMenuItem LMenusLibrary::Command(", "to": null, "mark": ["FindCommand(Id)", "Desc->Title", "Desc->Shortcut", "Desc->CanRun()"], "checked": "0e2e4a9bb374"} -->
 
 A menu gives only the id. The title, the keys and the tooltip come from the command, and an entry is gray when the command cannot run now. If the keys change in the settings, the menu shows the new ones.
 
@@ -92,7 +92,7 @@ An id that no command has gives a gray entry that says so. The menu still opens 
 
 ## A line of text
 
-<!-- stop {"id": "command-text", "file": "Engine/Source/Engine/Core/Private/Core/Commands/Registries/MCommandRegistry.cpp", "from": "TResult<FCommandArguments> FCommandArguments::Parse(", "to": null, "mark": ["Word.StartsWith(\"--\")", "FString(\"true\")", "FindPositionalInput(Command)", "Value.Append(Word)"], "checked": "679899ef6cec"} -->
+<!-- stop {"id": "command-text", "file": "Engine/Source/Engine/Core/Private/Core/Commands/Registries/MCommandRegistry.cpp", "from": "TResult<FCommandArguments> FCommandArguments::Parse(", "to": null, "mark": ["Word.StartsWith(\"--\")", "FString(\"true\")", "FindPositionalInput(Command)", "Value.Append(Word)"], "checked": "4622fd4e2eec"} -->
 
 All text goes through this one parser. A word with `--` names an input. Without `=` the input is a switch, and its value is `true`. The first words without a name go to the main input. This is the first one that the command requires. If it requires none, it is the first of all, unless that one is a switch.
 
@@ -102,17 +102,17 @@ A word that comes after a value belongs to that value. So `--name=Big Rock` need
 
 ## A file of lines
 
-<!-- stop {"id": "command-script", "file": "Engine/Source/Programs/Editor/Private/Editor/Scripts/Libraries/LEditorScriptsLibrary.cpp", "from": "    // Each line runs on a scene that is all there", "to": "    Data.bInLine = false;", "mark": ["IsLoading()", "HasWaited(Data, MaxLoadSeconds)", "Console.Execute(Line);"], "checked": "02a207159a04"} -->
+<!-- stop {"id": "command-script", "file": "Engine/Source/Programs/Editor/Private/Editor/Scripts/Tools/MScriptsTool.cpp", "from": "    // Each line runs on a scene that is all there", "to": "    Data.bInLine = false;", "mark": ["IsLoading()", "HasWaited(Data, MaxLoadSeconds)", "Console.Execute(Line);"], "checked": "21710eb41d5e"} -->
 
 An editor script is a text file, and each line is what you could type in the console. The editor runs at most one line in each frame, so the panels take in what a line did before the next one runs.
 
 A line waits while the scene still loads, so a picture never shows half a scene. Only a script that holds a mouse button does not wait. If the scene loads for more than a minute, the line fails instead of waiting for ever.
 
-[`Engine/Source/Programs/Editor/Private/Editor/Scripts/Libraries/LEditorScriptsLibrary.cpp`](../../Source/Programs/Editor/Private/Editor/Scripts/Libraries/LEditorScriptsLibrary.cpp)
+[`Engine/Source/Programs/Editor/Private/Editor/Scripts/Tools/MScriptsTool.cpp`](../../Source/Programs/Editor/Private/Editor/Scripts/Tools/MScriptsTool.cpp)
 
 ## The same list in a terminal
 
-<!-- stop {"id": "command-terminal", "file": "Engine/Source/Programs/CLI/Private/CLI/Session/Objects/MCliSession.cpp", "from": "bool MCliSession::Run(", "to": null, "mark": ["Trimmed.StartsWith(\"#\")", "Commands.RunLine(Trimmed, EChangeSource::Tool)", "Result->Message"], "checked": "ba719a82983e"} -->
+<!-- stop {"id": "command-terminal", "file": "Engine/Source/Programs/CLI/Private/CLI/Session/Objects/MCliSession.cpp", "from": "bool MCliSession::Run(", "to": null, "mark": ["Trimmed.StartsWith(\"#\")", "Commands.RunLine(Trimmed, EChangeSource::Tool)", "Result->Message"], "checked": "bf37897c8831"} -->
 
 Each project also builds a command-line program. It opens no window, but it registers the same modules and the same scene commands, then runs its lines here. The answer is text, or one JSON object for each line.
 
@@ -122,7 +122,7 @@ Commands of panels, of play and of scripts are missing, because their editor is 
 
 ## Your own command
 
-<!-- stop {"id": "command-own", "file": "Engine/Source/Engine/Core/Tests/CommandsTests.cpp", "from": "class MTestCommandModule final", "to": null, "mark": ["Ping.Id", "Ping.Run", "GetRegistry<MCommandRegistry>().Register(Ping)"], "checked": "457f7ea676dd"} -->
+<!-- stop {"id": "command-own", "file": "Engine/Source/Engine/Core/Tests/CommandsTests.cpp", "from": "class MTestCommandModule final", "to": null, "mark": ["Ping.Id", "Ping.Run", "GetRegistry<MCommandRegistry>().Register(Ping)"], "checked": "6f55d7595969"} -->
 
 This module from the tests of the engine adds a whole command. Do the same in the Register of the module of your game. The command is then in the search of the top bar, in the console, in scripts and in the terminal, with no other line of code.
 
@@ -132,7 +132,7 @@ Set Shortcut to give it keys. Add a name such as `MainMenu.Entity` or `Outliner.
 
 ## Your own inputs
 
-<!-- stop {"id": "command-own-inputs", "file": "Engine/Source/Editor/SplineEditor/Private/SplineEditor/SplinePanel/Tools/MSplineTool.cpp", "from": "    FCommandDesc Delete(\"spline.deletePoint\"", "to": "    RegisterCommand(MoveTemp(Delete));", "mark": ["FCommandInput::MakeRequired", "FCommandInput::MakeOptional", "Delete.bUndoable = true;", "return MakeError("], "checked": "9e98f58b172d"} -->
+<!-- stop {"id": "command-own-inputs", "file": "Engine/Source/Editor/SplineEditor/Private/SplineEditor/SplinePanel/Tools/MSplineTool.cpp", "from": "    FCommandDesc Delete(\"spline.deletePoint\"", "to": "    RegisterCommand(MoveTemp(Delete));", "mark": ["FCommandInput::MakeRequired", "FCommandInput::MakeOptional", "Delete.bUndoable = true;", "return MakeError("], "checked": "9260c5f9535c"} -->
 
 A command that takes values lists them as inputs. MCommandRegistry::Run refuses a line that lacks a required input or names an unknown one, so your function only checks what the values mean. Return an error with a full sentence: the person who typed the line reads it.
 

@@ -2,6 +2,7 @@
 
 #include "Core/CoreMinimal.h"
 #include "Editor/ReferencesPanel/Types/FReferencesData.h"
+#include "Editor/ReferencesPanel/Widgets/WReferencesPanelWidget.h"
 #include "EditorFramework/Panels/Tools/MEditorTool.h"
 #include "EditorFramework/Panels/Types/FEditorPanels.h"
 
@@ -15,23 +16,13 @@ public: // Functions
     /** The panel of InEditor */
     explicit MReferencesTool(class MEditor& InEditor);
 
-private: // Functions
-    /** Draws the panel */
-    void Draw();
-
-    /** Which asset, how many levels and which sides */
-    void DrawBar();
-
-    /** The boxes and their lines; a click moves to that asset */
-    void DrawGraph(FVector2 Size);
-
-    /** The picked asset: its path, what is wrong, and what a delete breaks */
-    void DrawDetails(FVector2 Size);
-
 private: // Variables
     /** The editor */
     class MEditor& Editor;
 
     /** The links and the graph */
     FReferencesData Data;
+
+    /** Draws the panel */
+    WReferencesPanelWidget Widget;
 };

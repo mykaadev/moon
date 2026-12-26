@@ -32,7 +32,7 @@ An import does not convert a model. It puts the bytes of the file behind a short
 
 ## A dropped file
 
-<!-- stop {"id": "model-plan", "file": "Engine/Source/Programs/Editor/Private/Editor/ImportDialog/Libraries/LImportDialogLibrary.cpp", "from": "    // What the command would do with them", "to": null, "mark": ["Arguments.SetArgument(\"file\"", "LAssetCommandsLibrary::PlanImport(", "Data.Files.Add(MakeFile(Editor, File));", "Import(Data, Editor)"], "checked": "6bed35051474"} -->
+<!-- stop {"id": "model-plan", "file": "Engine/Source/Programs/Editor/Private/Editor/ImportDialog/Libraries/LImportDialogLibrary.cpp", "from": "    // What the command would do with them", "to": null, "mark": ["Arguments.SetArgument(\"file\"", "LAssetCommandsLibrary::PlanImport(", "Data.Files.Add(MakeFile(Editor, File));", "Import(Data, Editor)"], "checked": "59aabf4d6dea"} -->
 
 The Content Browser takes the files that you drop on the window or pick in a dialog, and gives them to the import dialog. The dialog does not decide what happens. PlanImport is the plan of the command `asset.import`, so the dialog shows what the command will do. A new file starts with the settings of its neighbors: those of the same type in the folder, if they are all the same.
 
@@ -42,7 +42,7 @@ If no new file has a setting to choose, no dialog opens and the import runs at o
 
 ## One new asset
 
-<!-- stop {"id": "model-one", "file": "Engine/Source/Editor/Authoring/Private/Authoring/Commands/Libraries/LAssetFilesLibrary.cpp", "from": "TResult<FAssetId> LAssetFilesLibrary::ImportOne(", "to": null, "mark": ["Meta.Id = FAssetId::New();", "LFileSystemLibrary::ReadTextFile(File.Source)", "Meta.Source = File.Source;", "LAssetFileLibrary::Save("], "checked": "30e03174dffa"} -->
+<!-- stop {"id": "model-one", "file": "Engine/Source/Editor/Authoring/Private/Authoring/Commands/Libraries/LAssetFilesLibrary.cpp", "from": "TResult<FAssetId> LAssetFilesLibrary::ImportOne(", "to": null, "mark": ["Meta.Id = FAssetId::New();", "LFileSystemLibrary::ReadTextFile(File.Source)", "Meta.Source = File.Source;", "LAssetFileLibrary::Save("], "checked": "335684d7e9cc"} -->
 
 A new asset gets a new id. One that takes the place of another keeps the old id, so each scene that uses it shows the new model. The bytes of the file go in as they are, and the file itself is only read.
 
@@ -52,7 +52,7 @@ Each step is noted in a list of moves. If the third file of ten fails, the moves
 
 ## What the file says
 
-<!-- stop {"id": "model-head", "file": "Engine/Source/Engine/Assets/Private/Assets/Libraries/LAssetFileLibrary.cpp", "from": "FString LAssetFileLibrary::WriteMeta(", "to": null, "mark": ["LTomlWriterLibrary::Table(\"Asset\"", "\"Id\"", "\"Source\"", "LPropertyTextLibrary::Write(*Import.Struct"], "checked": "658f2e610442"} -->
+<!-- stop {"id": "model-head", "file": "Engine/Source/Engine/Assets/Private/Assets/Libraries/LAssetFileLibrary.cpp", "from": "FString LAssetFileLibrary::WriteMeta(", "to": null, "mark": ["LTomlWriterLibrary::Table(\"Asset\"", "\"Id\"", "\"Source\"", "LPropertyTextLibrary::Write(*Import.Struct"], "checked": "097c9887a790"} -->
 
 The head of an `.asset` file is text: the id, the type, where the file came from, and the import settings that are not the default. A line that marks the start of the data follows, then the bytes of the model.
 
@@ -62,7 +62,7 @@ The id is inside the file, so you can rename or move the file and nothing that u
 
 ## Import it again
 
-<!-- stop {"id": "model-again", "file": "Engine/Source/Editor/Authoring/Private/Authoring/Commands/Libraries/LAssetFilesLibrary.cpp", "from": "TResult<FCommandResult> LAssetFilesLibrary::Reimport(", "to": null, "mark": ["LoadMetaOf(Entry->File).Source", "Again.SetArgument(\"asset\"", "return Import(Again, Context);"], "checked": "fecb5eb4baea"} -->
+<!-- stop {"id": "model-again", "file": "Engine/Source/Editor/Authoring/Private/Authoring/Commands/Libraries/LAssetFilesLibrary.cpp", "from": "TResult<FCommandResult> LAssetFilesLibrary::Reimport(", "to": null, "mark": ["LoadMetaOf(Entry->File).Source", "Again.SetArgument(\"asset\"", "return Import(Again, Context);"], "checked": "fc6ebfa63f6a"} -->
 
 The head keeps the path of the original, so the asset can take the new contents after you change the model in another program. This is the same import, which takes the place of the asset itself. The id and the settings stay.
 
@@ -80,7 +80,7 @@ The engine does not watch the original. It changes the asset only when you ask.
 
 ## Reading the model
 
-<!-- stop {"id": "model-gltf", "file": "Engine/Source/Engine/Assets/Private/Assets/Meshes/Libraries/LGltfFileLibrary.cpp", "from": "TResult<FMeshData> LGltfFileLibrary::Load(", "to": null, "mark": ["Data.Open(FilePath)", "CentimetersPerMeter * Scale", "LGltfReaderLibrary::AddNode(", "LMeshesLibrary::Finish(Import.Mesh);"], "checked": "71541fd6f861"} -->
+<!-- stop {"id": "model-gltf", "file": "Engine/Source/Engine/Assets/Private/Assets/Meshes/Libraries/LGltfFileLibrary.cpp", "from": "TResult<FMeshData> LGltfFileLibrary::Load(", "to": null, "mark": ["Data.Open(FilePath)", "CentimetersPerMeter * Scale", "LGltfReaderLibrary::AddNode(", "LMeshesLibrary::Finish(Import.Mesh);"], "checked": "e56d32d476ef"} -->
 
 The import stores the model and makes no mesh from it. The mesh is made here, when something needs it and there is no cooked file. The reader walks through the nodes of the scene and collects one mesh, in centimeters. The Scale of the import settings comes in here.
 
@@ -90,7 +90,7 @@ So a new Scale or a better reader needs no new import. The asset still has all t
 
 ## A name that cannot be old
 
-<!-- stop {"id": "model-key", "file": "Engine/Source/Engine/Assets/Private/Assets/Libraries/LCookedFileLibrary.cpp", "from": "uint64 LCookedFileLibrary::GetKey(", "to": "    return Key;", "mark": ["LHashLibrary::Bytes(0, Source)", "GetLayoutHash()", "ImportVersion", "ReadBinaryFile(SourcePath)"], "checked": "eea522323aa3"} -->
+<!-- stop {"id": "model-key", "file": "Engine/Source/Engine/Assets/Private/Assets/Libraries/LCookedFileLibrary.cpp", "from": "uint64 LCookedFileLibrary::GetKey(", "to": "    return Key;", "mark": ["LHashLibrary::Bytes(0, Source)", "GetLayoutHash()", "ImportVersion", "ReadBinaryFile(SourcePath)"], "checked": "75939393e2b6"} -->
 
 The cooked file is a copy of the mesh as the engine holds it in memory, which loads faster than glTF. Its name is a hash of all that it depends on: the whole asset file with its settings, the layout of the C++ types, how hard the images are compressed, and the version of the import code.
 
@@ -100,7 +100,7 @@ Nothing compares dates. If any of these changes, the name changes too, and the o
 
 ## Cooking
 
-<!-- stop {"id": "model-cook", "file": "Engine/Source/Editor/Authoring/Private/Authoring/AssetImport/Libraries/LCookLibrary.cpp", "from": "TResult<LCookLibrary::FReport> LCookLibrary::CookModel(", "to": null, "mark": ["LCookedFileLibrary::ReadKey(", "IsUpToDate(", "LMeshClustersLibrary::Cut(", "CompressImages(", "WriteBinaryFile(MeshPath"], "checked": "3c4e875f9e06"} -->
+<!-- stop {"id": "model-cook", "file": "Engine/Source/Editor/Authoring/Private/Authoring/AssetImport/Libraries/LCookLibrary.cpp", "from": "TResult<LCookLibrary::FReport> LCookLibrary::CookModel(", "to": null, "mark": ["LCookedFileLibrary::ReadKey(", "IsUpToDate(", "LMeshClustersLibrary::Cut(", "CompressImages(", "WriteBinaryFile(MeshPath"], "checked": "1f96f96889f3"} -->
 
 Cooking reads the model as a load from the source does, cuts it into clusters for the renderer and compresses its images. The editor does this in the background for each mesh that it had to load without a cooked file, and `asset.cook` does it for all of them.
 
@@ -114,7 +114,7 @@ If a model cannot be cooked, it still loads from its source, only slower. If you
 
 ## Reading your own files
 
-<!-- stop {"id": "model-own-read", "file": "Engine/Source/Engine/Audio/Private/Audio/Assets/ASoundAsset.cpp", "from": "TResult<TUniquePtr<ASoundAsset>> ASoundAsset::Load(", "to": null, "mark": ["LAssetFileLibrary::ReadBytes(Path)", "== \"OggS\"", "return MakeError("], "checked": "34758c61481c"} -->
+<!-- stop {"id": "model-own-read", "file": "Engine/Source/Engine/Audio/Private/Audio/Assets/ASoundAsset.cpp", "from": "TResult<TUniquePtr<ASoundAsset>> ASoundAsset::Load(", "to": null, "mark": ["LAssetFileLibrary::ReadBytes(Path)", "== \"OggS\"", "return MakeError("], "checked": "eb16a07e8db0"} -->
 
 You do not write an importer. After you register a type with its extensions, as on the stop before, the import, the undo and `asset.reimport` work for its files. What is left is the code that reads the bytes.
 

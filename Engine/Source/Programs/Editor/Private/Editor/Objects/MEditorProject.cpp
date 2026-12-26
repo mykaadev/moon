@@ -10,10 +10,10 @@
 #include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
 #include "Core/FileSystem/Types/FileSystemTypes.h"
-#include "Editor/Builds/Libraries/LEditorBuildsLibrary.h"
+#include "Editor/Builds/Tools/MBuildsTool.h"
 #include "Editor/GraphEditor/Libraries/LGraphEditorLibrary.h"
 #include "Editor/Restart/Libraries/LEditorSessionsLibrary.h"
-#include "Editor/Thumbnails/Libraries/LAssetThumbnailsLibrary.h"
+#include "Editor/Thumbnails/Tools/MAssetThumbnailsTool.h"
 #include "EditorFramework/Documents/Objects/MEditorDocument.h"
 #include "Platform/Libraries/LPlatformPathsLibrary.h"
 #include "Platform/Objects/MProcess.h"
@@ -26,7 +26,7 @@
 
 void MEditor::FollowContentChanges()
 {
-    LAssetThumbnailsLibrary::ForgetChanged(*this);
+    GetTool<MAssetThumbnailsTool>().ForgetChanged();
     const TArray<FFileChange>& Changes = Application->GetSubsystem<MAssetRegistry>().GetChangedFiles();
     if (Changes.IsEmpty())
     {
@@ -288,7 +288,7 @@ TResult<FCommandResult> MEditor::Restart(bool bRebuild)
     {
         return MakeError("Stop the game first.");
     }
-    if (LEditorBuildsLibrary::IsBuilding(*this))
+    if (GetTool<MBuildsTool>().IsBuilding())
     {
         return MakeError("A build is running already.");
     }
@@ -303,7 +303,7 @@ TResult<FCommandResult> MEditor::Restart(bool bRebuild)
 #endif
     if (bRebuild)
     {
-        ENGINE_RETURN_IF_ERROR(LEditorBuildsLibrary::StartEditor(*this, Configuration));
+        ENGINE_RETURN_IF_ERROR(GetTool<MBuildsTool>().StartEditor(Configuration));
         return FCommandResult("Building the editor; it restarts with this scene and selection when the build succeeds.");
     }
 

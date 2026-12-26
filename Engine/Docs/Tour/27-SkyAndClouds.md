@@ -36,7 +36,7 @@ There is no picture of a sky in the engine. The color comes from how air scatter
 
 ## A module adds the sky
 
-<!-- stop {"id": "sky-view", "file": "Engine/Source/Features/Atmosphere/Private/Atmosphere/Subsystems/SAtmosphereSubsystem.cpp", "from": "void SAtmosphereSubsystem::AddSky(", "to": null, "mark": ["FindSky(World)", "View.SunDirection", "View.Sky = Seen;", "View.SkyLight"], "checked": "c24b704c035d"} -->
+<!-- stop {"id": "sky-view", "file": "Engine/Source/Features/Atmosphere/Private/Atmosphere/Subsystems/SAtmosphereSubsystem.cpp", "from": "void SAtmosphereSubsystem::AddSky(", "to": null, "mark": ["FindSky(World)", "View.SunDirection", "View.Sky = Seen;", "View.SkyLight"], "checked": "c5961233044b"} -->
 
 The renderer knows nothing about a Sky component. When it collects the lights, it calls `AddToView` on each subsystem of the world, and the Atmosphere module writes the sky into the view as plain values. The sun is the Directional Light on the same entity. There is no property for the time of day: the rotation of that entity is the time of day.
 
@@ -78,7 +78,7 @@ A sunset must also be red on the ground. Before these lines, the shader reads th
 
 ## What the clouds keep
 
-<!-- stop {"id": "sky-kept", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanCloudsLibrary.cpp", "from": "void LVulkanCloudsLibrary::RecordShadow(", "to": null, "mark": ["Noise.bDrawn", "RecordNoise(", "bCloudShadowChanged", "EScenePipeline::CloudShadow"], "checked": "356d05fc7f24"} -->
+<!-- stop {"id": "sky-kept", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanCloudsLibrary.cpp", "from": "void LVulkanCloudsLibrary::RecordShadow(", "to": null, "mark": ["Noise.bDrawn", "RecordNoise(", "bCloudShadowChanged", "EScenePipeline::CloudShadow"], "checked": "6ce92ac6abcd"} -->
 
 The shapes of the clouds come from three images of noise. The GPU makes them one time, so there are no cloud images on the disk. The shadow of the clouds is one image, 20 km wide. It is drawn in the space of the clouds and moves in steps of one kilometer. So the wind does not make a new one each frame, but a sun that turns does.
 
@@ -96,7 +96,7 @@ For each pixel of an image of half the size, the shader goes along the line of s
 
 ## Set the time of day
 
-<!-- stop {"id": "sky-own", "file": "Engine/Source/Features/Atmosphere/Tests/AtmosphereTests.cpp", "from": "FEntity MakeSun(", "to": 11, "mark": ["FRotator(-Elevation", "Illuminance = Lux", "AddComponent<CSkyComponent>()"], "checked": "2e1e50146f2d"} -->
+<!-- stop {"id": "sky-own", "file": "Engine/Source/Features/Atmosphere/Tests/AtmosphereTests.cpp", "from": "FEntity MakeSun(", "to": 11, "mark": ["FRotator(-Elevation", "Illuminance = Lux", "AddComponent<CSkyComponent>()"], "checked": "c04ada784bae"} -->
 
 This helper of a test makes a whole sky from code: a transform, a Directional Light and a Sky on one entity. The light points down by the height of the sun in degrees. 45 is a bright day, 2 is a sunset, and a few degrees below 0 is dusk. To let the time go on, turn the entity a little each frame in a behavior of your own. The weather is a component too: change `Coverage`, `Density` or `Wind` of the Clouds with `EditComponent`, and the next frame shows it. Add `Atmosphere` to the dependencies of your module to use the components.
 
@@ -106,7 +106,7 @@ This helper of a test makes a whole sky from code: a transform, a Directional Li
 
 ## Change the view from your own module
 
-<!-- stop {"id": "sky-add", "file": "Engine/Source/Features/Atmosphere/Private/Atmosphere/Subsystems/SAtmosphereSubsystem.cpp", "from": "void SAtmosphereSubsystem::RegisterSubsystem(", "to": "AddFog(World, View);", "mark": ["Type.UsedWith", "Type.bInEditor = true;", "RegisterSubsystem<SAtmosphereSubsystem>", "SAtmosphereSubsystem::AddToView("], "checked": "fcd4096b0cb3"} -->
+<!-- stop {"id": "sky-add", "file": "Engine/Source/Features/Atmosphere/Private/Atmosphere/Subsystems/SAtmosphereSubsystem.cpp", "from": "void SAtmosphereSubsystem::RegisterSubsystem(", "to": "AddFog(World, View);", "mark": ["Type.UsedWith", "Type.bInEditor = true;", "RegisterSubsystem<SAtmosphereSubsystem>", "SAtmosphereSubsystem::AddToView("], "checked": "7f9fed933f6e"} -->
 
 The sky uses nothing that your module cannot use. Derive a class from `SSubsystem` and override `AddToView`. It gets the world and the `FSceneView` of the frame, after the engine put the camera and the sun into it. So you can change the exposure or the sun, or add fog of your own. Then register the class as here, and call that from the `Register` function of your module.
 

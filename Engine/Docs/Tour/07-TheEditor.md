@@ -40,7 +40,7 @@ The editor is a client of the same application that runs the game. It draws its 
 
 ## CreateTools
 
-<!-- stop {"id": "ed-panels", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditor.cpp", "from": "void MEditor::CreateTools()", "to": null, "mark": ["MEditorToolRegistry", "Desc.Create(*this)"], "checked": "2b772763f935"} -->
+<!-- stop {"id": "ed-panels", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditor.cpp", "from": "void MEditor::CreateTools()", "to": null, "mark": ["MEditorToolRegistry", "Desc.Create(*this)"], "checked": "7ac9bae6431c"} -->
 
 The editor makes each tool that the modules registered, in their order: the menu bar, the status bar, the dialogs, the viewport, the Outliner, the Details panel and the others.
 
@@ -56,7 +56,7 @@ Each tool calls this function for each of its panels. It adds the panel to the p
 
 ## OpenFirstScene
 
-<!-- stop {"id": "first-scene", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditorProject.cpp", "from": "void MEditor::OpenFirstScene()", "to": null, "mark": ["GetStartupScene", "GetSceneDocument().Open(File)"], "checked": "f72833598062"} -->
+<!-- stop {"id": "first-scene", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditorProject.cpp", "from": "void MEditor::OpenFirstScene()", "to": null, "mark": ["GetStartupScene", "GetSceneDocument().Open(File)"], "checked": "f895bbe94a5b"} -->
 
 The editor opens the startup scene of the project. If there is none, if it comes from a module, or if it does not load, the editor makes a new empty scene.
 
@@ -92,7 +92,7 @@ Each open panel draws itself again in each frame. Before its first draw, a panel
 
 ## The viewport
 
-<!-- stop {"id": "ed-view", "file": "Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Tools/MViewportToolRendering.cpp", "from": "void MViewportTool::RenderPane(", "to": null, "mark": ["SetRenderTarget(Pane.Picture", "RenderGame(", "RenderEditView("], "checked": "106c1701b9d8"} -->
+<!-- stop {"id": "ed-view", "file": "Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Tools/MViewportToolRendering.cpp", "from": "void MViewportTool::RenderPane(", "to": null, "mark": ["SetRenderTarget(Pane.Picture", "RenderGame(", "RenderEditView("], "checked": "cb3125aa6204"} -->
 
 The viewport draws a world into an image, and the panel shows that image. During play, it draws the game. At other times, it draws the scene that you edit.
 
@@ -108,7 +108,7 @@ The colors that a person picks in Settings go into the style at once. A moment a
 
 ## Your own mode
 
-<!-- stop {"id": "editor-own", "file": "Engine/Source/Editor/BlockoutEditor/Private/MBlockoutEditorModule.cpp", "from": "class MBlockoutEditorModule", "to": "IMPLEMENT_MODULE", "mark": ["Desc.Create", "Mode.Id", "Mode.Panel"], "checked": "9c9c0dc4e8db"} -->
+<!-- stop {"id": "editor-own", "file": "Engine/Source/Editor/BlockoutEditor/Private/MBlockoutEditorModule.cpp", "from": "class MBlockoutEditorModule", "to": "IMPLEMENT_MODULE", "mark": ["Desc.Create", "Mode.Id", "Mode.Panel"], "checked": "dc0ca60e289b"} -->
 
 A mode is a button in the viewport that opens a panel. This is the whole module of Blockout mode: it registers a tool, which makes the panel, and the mode that opens it. The code of the editor itself does not know this mode.
 

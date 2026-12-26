@@ -4,7 +4,7 @@
 #include "Editor/Objects/MEditor.h"
 #include "Editor/SpriteEditor/Libraries/LSpriteEditorLibrary.h"
 #include "Editor/SpriteEditor/Types/FSpriteEditorData.h"
-#include "Editor/Thumbnails/Libraries/LAssetThumbnailsLibrary.h"
+#include "Editor/Thumbnails/Tools/MAssetThumbnailsTool.h"
 #include "EditorFramework/Menus/Libraries/LMenusLibrary.h"
 #include "EditorFramework/Menus/Types/FEditorMenus.h"
 #include "EditorFramework/Menus/Widgets/WMenuListWidget.h"
@@ -43,7 +43,7 @@ WSpriteEditorWidget::WSpriteEditorWidget(MEditor& InEditor, FSpriteEditorData& I
 
 void WSpriteEditorWidget::Draw(FVector2 Size)
 {
-    const TSharedPtr<ATextureAsset> Picture = LAssetThumbnailsLibrary::FindPicture(Editor, Data.Asset);
+    const TSharedPtr<ATextureAsset> Picture = Editor.GetTool<MAssetThumbnailsTool>().FindPicture(Data.Asset);
     if (!Picture.IsValid())
     {
         LUILibrary::BeginRegion("SpriteEditor.Problem", Size);

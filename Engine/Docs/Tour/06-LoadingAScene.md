@@ -32,7 +32,7 @@ A scene is a folder with one text file for each entity. The engine reads the fil
 
 ## Reading the files
 
-<!-- stop {"id": "object-files", "file": "Engine/Source/Engine/World/Private/World/Scenes/Libraries/LSceneLibrary.cpp", "from": "TResult<TArray<FString>> LSceneLibrary::ReadObjectTexts(", "to": null, "mark": ["FindEntityFiles", "ReadTextFiles"], "checked": "a48c0a7c6ed6"} -->
+<!-- stop {"id": "object-files", "file": "Engine/Source/Engine/World/Private/World/Scenes/Libraries/LSceneLibrary.cpp", "from": "TResult<TArray<FString>> LSceneLibrary::ReadObjectTexts(", "to": null, "mark": ["FindEntityFiles", "ReadTextFiles"], "checked": "51cede286bed"} -->
 
 A scene has one text file for each entity, in `Content/<scene id>/__Entities__`. The engine reads all the files before it makes an entity. The worker threads read many files at the same time.
 
@@ -40,7 +40,7 @@ A scene has one text file for each entity, in `Content/<scene id>/__Entities__`.
 
 ## From text to entities
 
-<!-- stop {"id": "read-objects", "file": "Engine/Source/Engine/World/Private/World/Scenes/Libraries/LSceneLibrary.cpp", "from": "TResult<TArray<FEntity>> LSceneLibrary::ReadObjects(", "to": null, "mark": ["ReadEntities", "SetParent", "RefreshTransforms"], "checked": "a048f2bf0ff2"} -->
+<!-- stop {"id": "read-objects", "file": "Engine/Source/Engine/World/Private/World/Scenes/Libraries/LSceneLibrary.cpp", "from": "TResult<TArray<FEntity>> LSceneLibrary::ReadObjects(", "to": null, "mark": ["ReadEntities", "SetParent", "RefreshTransforms"], "checked": "013e0a85d76d"} -->
 
 The engine makes all the entities first, and then connects them to their parents. The order of the files is thus not important.
 
@@ -48,7 +48,7 @@ The engine makes all the entities first, and then connects them to their parents
 
 ## Entities and prefabs
 
-<!-- stop {"id": "make-entity", "file": "Engine/Source/Engine/World/Private/World/Scenes/Libraries/LSceneTextLibrary.cpp", "from": "FEntity LSceneTextLibrary::MakeEntity(", "to": null, "mark": ["Prefabs->Instantiate", "World.CreateEntity"], "checked": "53de85668360"} -->
+<!-- stop {"id": "make-entity", "file": "Engine/Source/Engine/World/Private/World/Scenes/Libraries/LSceneTextLibrary.cpp", "from": "FEntity LSceneTextLibrary::MakeEntity(", "to": null, "mark": ["Prefabs->Instantiate", "World.CreateEntity"], "checked": "02ef47c4fb9b"} -->
 
 If the file names a prefab, the engine makes a copy of the prefab. If not, it makes an empty entity.
 
@@ -56,7 +56,7 @@ If the file names a prefab, the engine makes a copy of the prefab. If not, it ma
 
 ## From text to components
 
-<!-- stop {"id": "read-components", "file": "Engine/Source/Engine/World/Private/World/Scenes/Libraries/LSceneTextLibrary.cpp", "from": "TResult<void> LSceneTextLibrary::ReadComponents(", "to": null, "mark": ["FindOrAddPart", "LPropertyTextLibrary::Read", "is skipped"], "checked": "88486d387d07"} -->
+<!-- stop {"id": "read-components", "file": "Engine/Source/Engine/World/Private/World/Scenes/Libraries/LSceneTextLibrary.cpp", "from": "TResult<void> LSceneTextLibrary::ReadComponents(", "to": null, "mark": ["FindOrAddPart", "LPropertyTextLibrary::Read", "is skipped"], "checked": "a4f726017f6f"} -->
 
 The engine finds each component by its name, adds it to the entity, and sets its values. If it does not know a name, it logs a warning and continues. The behaviors of an entity run in the order that the file has.
 
@@ -68,7 +68,7 @@ The engine finds each component by its name, adds it to the entity, and sets its
 
 ## Your own component
 
-<!-- stop {"id": "scene-own", "file": "Engine/Source/Features/Terrain/Public/Terrain/Components/CAreaComponent.h", "from": "struct MSTRUCT(DisplayName(\"Area\")) CAreaComponent", "to": null, "mark": ["CAreaComponent", "MPROPERTY("], "checked": "743a4ba71bad"} -->
+<!-- stop {"id": "scene-own", "file": "Engine/Source/Features/Terrain/Public/Terrain/Components/CAreaComponent.h", "from": "struct MSTRUCT(DisplayName(\"Area\")) CAreaComponent", "to": null, "mark": ["CAreaComponent", "MPROPERTY("], "checked": "dfa733a8384f"} -->
 
 An entity with this component, below a terrain, cuts away the ground in a circle or a strip. The component is only data: two numbers, each with an MPROPERTY. That is enough for the build to register it, for the scene file to save it, and for the Details panel to show it.
 

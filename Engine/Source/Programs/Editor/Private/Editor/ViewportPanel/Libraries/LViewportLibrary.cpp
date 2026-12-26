@@ -9,7 +9,7 @@
 #include "Editor/Common/Libraries/LAssetPlacementLibrary.h"
 #include "Editor/Common/Libraries/LEntityIconsLibrary.h"
 #include "Editor/Objects/MEditor.h"
-#include "Editor/SceneDialogs/Libraries/LSceneDialogsLibrary.h"
+#include "Editor/SceneDialogs/Tools/MSceneDialogsTool.h"
 #include "Editor/ViewportPanel/Libraries/LViewBookmarksLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportCommandsLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportDrawingLibrary.h"
@@ -320,7 +320,7 @@ void LViewportLibrary::ActivateDocument(MEditor& Editor, int32 Index)
 
 void LViewportLibrary::OpenOtherScene(MEditor& Editor)
 {
-    LSceneDialogsLibrary::ShowOpen(Editor);
+    Editor.GetTool<MSceneDialogsTool>().ShowOpen();
 }
 
 FString LViewportLibrary::DescribeDrop(MEditor& Editor, FStringView Payload)

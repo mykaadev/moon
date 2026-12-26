@@ -64,7 +64,7 @@ Here three ways lead to one answer. Linux tells about each change through a hand
 
 ## A file is whole or not there
 
-<!-- stop {"id": "system-write", "file": "Engine/Source/Engine/Core/Private/Core/FileSystem/Libraries/LFileSystemLibrary.cpp", "from": "    // Without the target's name, so that a path near", "to": 28, "mark": ["FGuid::NewGuid()", "File.flush()", "std::filesystem::remove(Temporary, Ignored)", "std::filesystem::rename(Temporary, Target, Error)"], "checked": "d9917de624e8"} -->
+<!-- stop {"id": "system-write", "file": "Engine/Source/Engine/Core/Private/Core/FileSystem/Libraries/LFileSystemLibrary.cpp", "from": "    // Without the target's name, so that a path near", "to": 28, "mark": ["FGuid::NewGuid()", "File.flush()", "std::filesystem::remove(Temporary, Ignored)", "std::filesystem::rename(Temporary, Target, Error)"], "checked": "1f8f75ff37c7"} -->
 
 The program can stop at any moment, also in the middle of a file. So this function never writes over a file. It writes a new one with another name in the same folder, and then renames it over the old one. Who reads the file finds the old text or the new one, never a half. Scenes, settings and saved games are all written here.
 
@@ -72,7 +72,7 @@ The program can stop at any moment, also in the middle of a file. So this functi
 
 ## When a check fails
 
-<!-- stop {"id": "system-check", "file": "Engine/Source/Engine/Core/Private/Core/Misc/Libraries/LCheckLibrary.cpp", "from": "bool LCheckLibrary::Report(", "to": null, "mark": ["LLogLibrary::Error", "File, Line, Message", "LSystemLibrary::IsDebuggerAttached()"], "checked": "33650ed55ca4"} -->
+<!-- stop {"id": "system-check", "file": "Engine/Source/Engine/Core/Private/Core/Misc/Libraries/LCheckLibrary.cpp", "from": "bool LCheckLibrary::Report(", "to": null, "mark": ["LLogLibrary::Error", "File, Line, Message", "LSystemLibrary::IsDebuggerAttached()"], "checked": "ff5ec85126c9"} -->
 
 `ENGINE_CHECK` guards what must be true if the code is right. When it is not, the program writes the expression, the file and the line to the log. If a debugger is attached, it halts on the line of the check, with all variables there to see. Then the program ends at once, and does not go on with wrong data. A Shipping build leaves these checks out. What can go wrong in correct code, such as a missing file, is no check: it returns a `TResult` with an error. The engine has no handler of its own for a crash, and saves no memory dump.
 
@@ -80,7 +80,7 @@ The program can stop at any moment, also in the middle of a file. So this functi
 
 ## After a crash
 
-<!-- stop {"id": "system-lock", "file": "Engine/Source/Engine/Platform/Private/Platform/Objects/MFileLock.cpp", "from": "TResult<TUniquePtr<MFileLock>> MFileLock::Create(", "to": null, "mark": ["GENERIC_WRITE, 0", "FILE_FLAG_DELETE_ON_CLOSE", "Another program holds"], "checked": "f9f0a81a853a"} -->
+<!-- stop {"id": "system-lock", "file": "Engine/Source/Engine/Platform/Private/Platform/Objects/MFileLock.cpp", "from": "TResult<TUniquePtr<MFileLock>> MFileLock::Create(", "to": null, "mark": ["GENERIC_WRITE, 0", "FILE_FLAG_DELETE_ON_CLOSE", "Another program holds"], "checked": "7101523d324b"} -->
 
 A program that crashed cannot tell anybody. So the editor lets the system tell. It holds a file open that nobody else may open. Windows closes the file when the program ends, however it ends, and deletes it. The next editor can then take the lock. If it takes the lock and still finds a safety copy of unsaved work, the editor before it did not close in order, and it offers the work back. On other systems this class always gives the lock, so there two editors do not notice each other.
 
@@ -96,7 +96,7 @@ The editor starts the build tool, and that starts compilers. When you cancel a b
 
 ## A service of your own
 
-<!-- stop {"id": "system-own", "file": "Engine/Source/Engine/Platform/Private/Platform/Libraries/LPlatformPathsLibrary.cpp", "from": "FString LPlatformPathsLibrary::GetExecutablePath()", "to": null, "mark": ["#if defined(_WIN32)", "GetModuleFileNameW", "LWideTextLibrary::ToUtf8", "#else", "readlink"], "checked": "ea1863e5f2ee"} -->
+<!-- stop {"id": "system-own", "file": "Engine/Source/Engine/Platform/Private/Platform/Libraries/LPlatformPathsLibrary.cpp", "from": "FString LPlatformPathsLibrary::GetExecutablePath()", "to": null, "mark": ["#if defined(_WIN32)", "GetModuleFileNameW", "LWideTextLibrary::ToUtf8", "#else", "readlink"], "checked": "f4314aa2c7fc"} -->
 
 To add something that only the system knows:
 
@@ -116,7 +116,7 @@ A test in `Platform/Tests` can then start real programs, as `ProcessTests.cpp` d
 
 ## What a new system must provide
 
-<!-- stop {"id": "system-new", "file": "Engine/Source/Engine/Core/Private/Core/FileSystem/Objects/MFolderEvents.cpp", "from": "TUniquePtr<MFolderEvents> MFolderEvents::Create(", "to": null, "mark": ["#if defined(_WIN32)", "CreateFileW", "return nullptr;"], "checked": "8e0e522aa521"} -->
+<!-- stop {"id": "system-new", "file": "Engine/Source/Engine/Core/Private/Core/FileSystem/Objects/MFolderEvents.cpp", "from": "TUniquePtr<MFolderEvents> MFolderEvents::Create(", "to": null, "mark": ["#if defined(_WIN32)", "CreateFileW", "return nullptr;"], "checked": "857d442b833d"} -->
 
 A system need not provide everything. This class has events only on Windows. Elsewhere it returns null, and the file watcher takes another way. For a new system, go through these parts:
 

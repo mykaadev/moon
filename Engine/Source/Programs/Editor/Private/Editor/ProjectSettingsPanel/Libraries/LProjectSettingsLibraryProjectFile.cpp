@@ -8,7 +8,7 @@
 #include "Core/Reflection/Libraries/LPropertyTextLibrary.h"
 #include "Editor/Common/Libraries/LEditorFieldsLibrary.h"
 #include "Editor/Objects/MEditor.h"
-#include "Editor/Thumbnails/Libraries/LAssetThumbnailsLibrary.h"
+#include "Editor/Thumbnails/Tools/MAssetThumbnailsTool.h"
 #include "EditorFramework/Properties/Libraries/LPropertiesLibrary.h"
 #include "Input/Types/FInputAssetTypes.h"
 #include "Projects/Libraries/LProjectsLibrary.h"

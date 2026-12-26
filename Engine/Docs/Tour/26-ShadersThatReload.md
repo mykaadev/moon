@@ -20,7 +20,7 @@ The build compiles each shader and puts it into the program, together with a lis
 
 ## The shader is in the program
 
-<!-- stop {"id": "shaders-embed", "file": "Engine/Source/Programs/MoonBuild/Shaders.cs", "from": "public static void Embed(", "to": 27, "mark": ["Base + \".spv.h\"", "Spirv[]", "AddFields(", "Layout[]"], "checked": "663a352eff39"} -->
+<!-- stop {"id": "shaders-embed", "file": "Engine/Source/Programs/MoonBuild/Shaders.cs", "from": "public static void Embed(", "to": 27, "mark": ["Base + \".spv.h\"", "Spirv[]", "AddFields(", "Layout[]"], "checked": "771bcafb475e"} -->
 
 A program needs no shader files beside it. The build compiles each .slang file that has an entry point, and this function writes the result as two C++ headers. The first holds the compiled code as one array of numbers. The second lists the fields of each struct that the shader reads, with their place and size. When the renderer starts, it makes its pipelines from these arrays. The headers are written only when they change, so the C++ files that include them do not compile again without need.
 
@@ -28,7 +28,7 @@ A program needs no shader files beside it. The build compiles each .slang file t
 
 ## One struct in two languages
 
-<!-- stop {"id": "shaders-match", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanScenePipelines.cpp", "from": "// Each struct the scene's shaders read places its fields where they do", "to": "Matches<FDrawLight>(", "mark": ["FSceneConstants", "FDrawLight", "MeshLayout"], "checked": "0b47526538b2"} -->
+<!-- stop {"id": "shaders-match", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanScenePipelines.cpp", "from": "// Each struct the scene's shaders read places its fields where they do", "to": "Matches<FDrawLight>(", "mark": ["FSceneConstants", "FDrawLight", "MeshLayout"], "checked": "b5224d60cf0b"} -->
 
 C++ fills a struct, and the shader reads the same bytes. If someone adds a field on one side only, all later fields are wrong, and the picture shows strange things with no error. So the compiler compares the C++ struct with the list from the header. It finds the places of the members without any macro on them. A mistake stops the build and does not reach the screen. The check is part of the build only, so build again after you change such a struct, and do not only save the shader.
 
@@ -48,7 +48,7 @@ C++ fills a struct, and the shader reads the same bytes. If someone adds a field
 
 ## Changed files, each frame
 
-<!-- stop {"id": "shaders-poll", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MRenderer.cpp", "from": "if (ShaderReloader.IsValid())", "to": 14, "mark": ["ShaderReloader->Update()", "Frames->ReloadShader(", "LLogLibrary::Error"], "checked": "b7f13c65f47e"} -->
+<!-- stop {"id": "shaders-poll", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MRenderer.cpp", "from": "if (ShaderReloader.IsValid())", "to": 14, "mark": ["ShaderReloader->Update()", "Frames->ReloadShader(", "LLogLibrary::Error"], "checked": "90aebc5c6b5c"} -->
 
 The renderer asks at the start of each frame if a shader is ready. When something is wrong, the log has the message and the old shader stays, so a typing mistake does not stop the game. Only the shaders of the engine reload. A Shipping build has none of this.
 
@@ -56,7 +56,7 @@ The renderer asks at the start of each frame if a shader is ready. When somethin
 
 ## Shared shader code
 
-<!-- stop {"id": "shaders-find", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MShaderReloader.cpp", "from": "TArray<FString> MShaderReloader::FindShadersToCompile(", "to": "Shaders.AddUnique(Shader);", "mark": ["Contains(\"[shader(\")", "import {};", "FindShadersToCompile(File)"], "checked": "b0f95ad83145"} -->
+<!-- stop {"id": "shaders-find", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MShaderReloader.cpp", "from": "TArray<FString> MShaderReloader::FindShadersToCompile(", "to": "Shaders.AddUnique(Shader);", "mark": ["Contains(\"[shader(\")", "import {};", "FindShadersToCompile(File)"], "checked": "bfc80b894fb2"} -->
 
 Most lighting code is in files that other shaders import. Such a file has no entry point, so it cannot be compiled alone. The engine then looks for the files that import it, and for the files that import those, and compiles each shader that it finds. That is why a change in `Lighting.slang` reloads more than one shader.
 
@@ -64,7 +64,7 @@ Most lighting code is in files that other shaders import. Such a file has no ent
 
 ## Compiling beside the game
 
-<!-- stop {"id": "shaders-compile", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MShaderReloader.cpp", "from": "void MShaderReloader::StartCompile(", "to": null, "mark": ["->Kill()", "Desc.Arguments", "MProcess::Create(Desc)", "Running.Add("], "checked": "5805dcdc11fc"} -->
+<!-- stop {"id": "shaders-compile", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MShaderReloader.cpp", "from": "void MShaderReloader::StartCompile(", "to": null, "mark": ["->Kill()", "Desc.Arguments", "MProcess::Create(Desc)", "Running.Add("], "checked": "bb382a901b25"} -->
 
 The compiler is its own program, so the game goes on while it works. If you save again before it is done, the engine stops the old run, because its result is already out of date. The target and the optimization are the same as in the build, so the shader that you see now is the one that you get when you build.
 
@@ -98,7 +98,7 @@ This shader draws one triangle that covers the picture, and copies the picture t
 
 ## Add a post process from a module
 
-<!-- stop {"id": "shaders-own", "file": "Engine/Source/Engine/Rendering/Tests/PostProcessTests.cpp", "from": "static FPostProcessDesc MakePass(", "to": null, "mark": ["Desc.Shader", "Desc.Order", "Desc.Gather", "Out.Set(Parameters)"], "checked": "7454e40188ff"} -->
+<!-- stop {"id": "shaders-own", "file": "Engine/Source/Engine/Rendering/Tests/PostProcessTests.cpp", "from": "static FPostProcessDesc MakePass(", "to": null, "mark": ["Desc.Shader", "Desc.Order", "Desc.Gather", "Out.Set(Parameters)"], "checked": "2b36e77d8995"} -->
 
 This is the description of a pass, from a test of the engine. `Gather` runs one time each frame. It decides if the pass runs, and fills the struct that the shader reads. For your own pass, set `Shader` to the name of your file without its ending. Include the two headers of your shader, set `Spirv` to the array from the first, and compare your struct with the second by `LShaderLayoutLibrary::Matches`. Then register the description with `MPostProcessRegistry` in the `Register` function of your module. The passes run after the tonemapper, sorted by `Order`, and each one gets the picture of the one before.
 

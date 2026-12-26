@@ -5,7 +5,7 @@
 #include "Authoring/SceneEditing/Objects/MSceneDocument.h"
 #include "Core/Strings/Libraries/LTextSearchLibrary.h"
 #include "Editor/Objects/MEditor.h"
-#include "Editor/ProblemsPanel/Libraries/LProblemsLibrary.h"
+#include "Editor/ProblemsPanel/Tools/MProblemsTool.h"
 #include "World/Components/CNameComponent.h"
 #include "World/Components/CPrefabLinkComponent.h"
 #include "World/Prefabs/Subsystems/SPrefabLibrarySubsystem.h"
@@ -65,7 +65,7 @@ void LOutlinerStepsLibrary::SortRows(FOutlinerList& List, const FOutlinerList& L
 TMap<uint32, FString> LOutlinerStepsLibrary::GetProblems(MEditor& Editor)
 {
     TMap<uint32, FString> Problems;
-    for (const FSceneProblem& Problem : LProblemsLibrary::Get(Editor))
+    for (const FSceneProblem& Problem : Editor.GetTool<MProblemsTool>().Get())
     {
         if (Problem.Entity.IsValid() && Problems.Find(Problem.Entity.GetNumber()) == nullptr)
         {

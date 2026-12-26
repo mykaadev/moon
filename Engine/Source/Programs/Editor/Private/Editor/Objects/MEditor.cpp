@@ -15,9 +15,9 @@
 #include "Editor/DetailsPanel/Tools/MDetailsTool.h"
 #include "Editor/Restart/Libraries/LEditorSessionsLibrary.h"
 #include "Editor/Restart/Types/FEditorSession.h"
-#include "Editor/SceneDialogs/Libraries/LSceneDialogsLibrary.h"
-#include "Editor/Scripts/Libraries/LEditorScriptsLibrary.h"
-#include "Editor/Thumbnails/Libraries/LAssetThumbnailsLibrary.h"
+#include "Editor/SceneDialogs/Tools/MSceneDialogsTool.h"
+#include "Editor/Scripts/Tools/MScriptsTool.h"
+#include "Editor/Thumbnails/Tools/MAssetThumbnailsTool.h"
 #include "EditorFramework/Documents/Objects/MEditorDocument.h"
 #include "EditorFramework/EditorRegistries/Registries/MEditorToolRegistry.h"
 #include "EditorFramework/Panels/Tools/MEditorTool.h"
@@ -110,7 +110,7 @@ void MEditor::ReadCommandLine()
     if (const TOptional<FString> File = Application->GetCommandLine().GetValue("RunFile"))
     {
         const FString Report = Application->GetCommandLine().GetValue("RunReport").Get({});
-        if (const TResult<void> Started = LEditorScriptsLibrary::Start(*this, File.GetValue(), true, Report); Started.IsError())
+        if (const TResult<void> Started = GetTool<MScriptsTool>().Start(File.GetValue(), true, Report); Started.IsError())
         {
             LLogLibrary::Error(LogEditor, "{}", Started.GetError().Message);
             Application->RequestExit(1);
@@ -184,7 +184,7 @@ bool MEditor::OnCloseRequested(MApplication&)
     {
         return true;
     }
-    (void)LSceneDialogsLibrary::Quit(*this);
+    (void)GetTool<MSceneDialogsTool>().Quit();
     return false;
 }
 
@@ -229,7 +229,7 @@ void MEditor::OnShutdown(MApplication& InApplication)
 
 bool MEditor::IsLoading() const
 {
-    if (LAssetThumbnailsLibrary::IsLoading(*this))
+    if (GetTool<MAssetThumbnailsTool>().IsLoading())
     {
         return true;
     }
@@ -605,7 +605,7 @@ SDebugDrawSubsystem* MEditor::GetDebugDraw() const
 bool MEditor::IsUnattended() const
 {
     const TOptional<EChangeSource> Source = Commands->GetRunningSource();
-    return LEditorScriptsLibrary::IsRunning(*this) || (Source.IsSet() && (Source.GetValue() == EChangeSource::Tool || Source.GetValue() == EChangeSource::Assistant));
+    return GetTool<MScriptsTool>().IsRunning() || (Source.IsSet() && (Source.GetValue() == EChangeSource::Tool || Source.GetValue() == EChangeSource::Assistant));
 }
 
 FPropertyGridContext MEditor::MakeGridContext()

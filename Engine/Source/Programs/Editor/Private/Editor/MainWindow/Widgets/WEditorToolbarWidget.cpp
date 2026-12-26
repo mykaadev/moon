@@ -2,9 +2,9 @@
 
 #include "Application/Objects/MApplication.h"
 #include "Editor/CommandBar/Tools/MCommandBarTool.h"
-#include "Editor/MainWindow/Libraries/LMainWindowLibrary.h"
+#include "Editor/MainWindow/Tools/MMainWindowTool.h"
 #include "Editor/Objects/MEditor.h"
-#include "Editor/SceneDialogs/Libraries/LSceneDialogsLibrary.h"
+#include "Editor/SceneDialogs/Tools/MSceneDialogsTool.h"
 #include "EditorFramework/Menus/Widgets/WMenuListWidget.h"
 #include "UI/Libraries/LUILibrary.h"
 #include "UI/Objects/MUIContext.h"
@@ -27,7 +27,7 @@ void WEditorToolbarWidget::Draw()
         DrawMenus();
 
         // The play controls sit in the middle of the room that the end of the bar leaves
-        const FToolbarView Bar = LMainWindowLibrary::GetToolbar(Editor);
+        const FToolbarView Bar = Editor.GetTool<MMainWindowTool>().GetToolbar();
         const float BarWidth = LUILibrary::Scaled(240.0f);
         const float EndWidth = BarWidth + LUILibrary::GetButtonWidth(Bar.SaveLabel, EUIIcon::Save)
             + LUILibrary::GetButtonWidth(Bar.BuildLabel, EUIIcon::Hammer) + LUILibrary::GetButtonWidth(Bar.Configuration)
@@ -52,7 +52,7 @@ void WEditorToolbarWidget::DrawBarEnd(const FToolbarView& Bar, float EndWidth, f
         const MUIDisabledScope Disabled(!Bar.bCanSave);
         if (LUILibrary::Button(Bar.SaveLabel, EUIButton::Outline, EUIIcon::Save))
         {
-            LSceneDialogsLibrary::SaveAll(Editor);
+            Editor.GetTool<MSceneDialogsTool>().SaveAll();
         }
     }
     LUILibrary::Tooltip(Bar.SaveTooltip);
@@ -62,7 +62,7 @@ void WEditorToolbarWidget::DrawBarEnd(const FToolbarView& Bar, float EndWidth, f
     LUILibrary::AlignMiddle(LUILibrary::GetFieldHeight());
     if (LUILibrary::Button(Bar.BuildLabel, Bar.bBuilding ? EUIButton::Danger : EUIButton::Secondary, EUIIcon::Hammer))
     {
-        LMainWindowLibrary::PressBuild(Editor);
+        Editor.GetTool<MMainWindowTool>().PressBuild();
     }
     LUILibrary::Tooltip(Bar.BuildTooltip);
     LUILibrary::SameLine(1.0f);
@@ -74,7 +74,7 @@ void WEditorToolbarWidget::DrawBarEnd(const FToolbarView& Bar, float EndWidth, f
     LUILibrary::Tooltip("Build type for Build & Run Game. Click for Build, Zip Project and the types.");
     if (LUILibrary::BeginPopupMenu("Toolbar.Build"))
     {
-        DrawMenu(LMainWindowLibrary::BuildMenu(Editor, EMainMenu::Build));
+        DrawMenu(Editor.GetTool<MMainWindowTool>().BuildMenu(EMainMenu::Build));
         LUILibrary::EndPopupMenu();
     }
 }
@@ -88,7 +88,7 @@ void WEditorToolbarWidget::DrawMenus()
     // The panels, then the layouts, which are the UI's own items
     if (LUILibrary::BeginMenu("Window"))
     {
-        DrawMenu(LMainWindowLibrary::BuildMenu(Editor, EMainMenu::Window));
+        DrawMenu(Editor.GetTool<MMainWindowTool>().BuildMenu(EMainMenu::Window));
         if (LUILibrary::BeginMenu("Layout"))
         {
             LUILibrary::LayoutMenuItems();
@@ -103,7 +103,7 @@ void WEditorToolbarWidget::DrawLibraryMenu(FStringView Label, EMainMenu Menu)
 {
     if (LUILibrary::BeginMenu(Label))
     {
-        DrawMenu(LMainWindowLibrary::BuildMenu(Editor, Menu));
+        DrawMenu(Editor.GetTool<MMainWindowTool>().BuildMenu(Menu));
         LUILibrary::EndMenu();
     }
 }
@@ -112,7 +112,7 @@ void WEditorToolbarWidget::DrawMenu(const TArray<FMenuItem>& Items)
 {
     const auto Run = [this](const FMenuItem& Item, const FMenuChoice&)
     {
-        return LMainWindowLibrary::RunMenuItem(Editor, Item);
+        return Editor.GetTool<MMainWindowTool>().RunMenuItem(Item);
     };
     WMenuListWidget::DrawAndRun(Items, Run);
 }
@@ -120,7 +120,7 @@ void WEditorToolbarWidget::DrawMenu(const TArray<FMenuItem>& Items)
 void WEditorToolbarWidget::DrawPlayControls(float EndWidth)
 {
     // The group sits in the middle of the bar; Free the View, Step and Stop show only while the game plays
-    const FPlayControlsView Play = LMainWindowLibrary::GetPlayControls(Editor);
+    const FPlayControlsView Play = Editor.GetTool<MMainWindowTool>().GetPlayControls();
     const float PlayWidth = LMathLibrary::Max(LUILibrary::GetButtonWidth(Play.PlayLabel, Play.PlayIcon), LUILibrary::Scaled(66.0f));
     const float IconWidth = LUILibrary::GetFieldHeight();
     const float Icons = Play.bPlaying ? 4.0f : 1.0f;
@@ -133,7 +133,7 @@ void WEditorToolbarWidget::DrawPlayControls(float EndWidth)
     LUILibrary::BeginFramedGroup();
     if (LUILibrary::ToolButton(Play.PlayLabel, Play.PlayIcon, Play.PlayTone, PlayWidth))
     {
-        LMainWindowLibrary::PressPlay(Editor);
+        Editor.GetTool<MMainWindowTool>().PressPlay();
     }
     LUILibrary::Tooltip(Play.PlayTooltip);
     LUILibrary::SameLine(2.0f);
@@ -145,7 +145,7 @@ void WEditorToolbarWidget::DrawPlayControls(float EndWidth)
     LUILibrary::Tooltip("Play options");
     if (LUILibrary::BeginPopupMenu("Toolbar.PlayOptions"))
     {
-        DrawMenu(LMainWindowLibrary::BuildPlayOptions(Editor));
+        DrawMenu(Editor.GetTool<MMainWindowTool>().BuildPlayOptions());
         LUILibrary::EndPopupMenu();
     }
     if (Play.bPlaying)
@@ -182,7 +182,7 @@ void WEditorToolbarWidget::DrawPlayControls(float EndWidth)
 
 void WEditorToolbarWidget::DrawDialogs()
 {
-    if (const FStringView Dialog = LMainWindowLibrary::TakeDialogToOpen(Editor); !Dialog.IsEmpty())
+    if (const FStringView Dialog = Editor.GetTool<MMainWindowTool>().TakeDialogToOpen(); !Dialog.IsEmpty())
     {
         LUILibrary::OpenConfirm(Dialog);
     }
@@ -192,12 +192,12 @@ void WEditorToolbarWidget::DrawDialogs()
 
 void WEditorToolbarWidget::DrawBuildFailedDialog()
 {
-    if (LUILibrary::BeginDialog(LMainWindowLibrary::BuildFailedId, "Build Failed"))
+    if (LUILibrary::BeginDialog(MMainWindowTool::BuildFailedId, "Build Failed"))
     {
         {
             const WUICanvasWidget Width("Toolbar.BuildFailed.Width", FVector2(LMathLibrary::Max(LUILibrary::GetDialogWidth(), LUILibrary::Scaled(LUILibrary::DialogWidth * 1.4f)), 1.0f));
         }
-        const FBuildFailedView Failed = LMainWindowLibrary::GetBuildFailed(Editor);
+        const FBuildFailedView Failed = Editor.GetTool<MMainWindowTool>().GetBuildFailed();
         LUILibrary::Message(EUITone::Error, Failed.Title);
         LUILibrary::Space(4.0f);
         LUILibrary::TextWrapped(Failed.Summary, EUITone::Muted);
@@ -228,9 +228,9 @@ void WEditorToolbarWidget::DrawBuildFailedDialog()
 
 void WEditorToolbarWidget::DrawAboutDialog()
 {
-    if (LUILibrary::BeginDialog(LMainWindowLibrary::AboutId, "About Moon"))
+    if (LUILibrary::BeginDialog(MMainWindowTool::AboutId, "About Moon"))
     {
-        const FAboutView About = LMainWindowLibrary::GetAbout(Editor);
+        const FAboutView About = Editor.GetTool<MMainWindowTool>().GetAbout();
         LUILibrary::Icon(EUIIcon::Moon, EUITone::Accent);
         LUILibrary::SameLine(6.0f);
         LUILibrary::Title("Moon Editor");

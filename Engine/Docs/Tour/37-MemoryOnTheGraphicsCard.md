@@ -68,7 +68,7 @@ The bytes go into a staging buffer, which the CPU can write, and the copy waits 
 
 ## The copies of a frame
 
-<!-- stop {"id": "gpu-copies", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanDeviceCopies.cpp", "from": "void MVulkanDevice::RecordCopies(", "to": "BufferCopies.Clear();", "mark": ["RecordRuns", "ReleaseLater(MoveTemp(Copy.Bytes))", "STAGE_2_COPY_BIT", "LVulkanBarriersLibrary::Record"], "checked": "63b54e341080"} -->
+<!-- stop {"id": "gpu-copies", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanDeviceCopies.cpp", "from": "void MVulkanDevice::RecordCopies(", "to": "BufferCopies.Clear();", "mark": ["RecordRuns", "ReleaseLater(MoveTemp(Copy.Bytes))", "STAGE_2_COPY_BIT", "LVulkanBarriersLibrary::Record"], "checked": "7d8d091f3e3c"} -->
 
 The waiting copies are the first commands of the frame, so all that is drawn after them finds the new data. One barrier stands behind all the buffer copies, and not one for each. None is needed before them, because a new mesh goes only where no earlier frame reads: its range was free. The images follow below, each with barriers of its own. The staging buffers are still needed when the GPU gets here, so they are released later.
 
@@ -92,7 +92,7 @@ A release is only a function with the number of the current frame. When the GPU 
 
 ## A number for a texture
 
-<!-- stop {"id": "gpu-index", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanDeviceMemory.cpp", "from": "void MVulkanDevice::AddTexture(", "to": 16, "mark": ["FreeTextureIndices.Pop()", "NextTextureIndex < MaxTextures", "Image.TextureIndex = 0"], "checked": "59343f213326"} -->
+<!-- stop {"id": "gpu-index", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanDeviceMemory.cpp", "from": "void MVulkanDevice::AddTexture(", "to": 16, "mark": ["FreeTextureIndices.Pop()", "NextTextureIndex < MaxTextures", "Image.TextureIndex = 0"], "checked": "e3e4837cd767"} -->
 
 Shaders read all textures from one array, so a material holds only a number. This function gives an image its number: one that became free, or the next. When the image is released, its number becomes free again, but not before the GPU is done with it. The array has 4096 places. When all are taken, the engine writes an error, and the newest texture draws as white. The program goes on.
 
@@ -100,7 +100,7 @@ Shaders read all textures from one array, so a material holds only a number. Thi
 
 ## A texture of your own
 
-<!-- stop {"id": "gpu-own-texture", "file": "Engine/Source/Programs/Launcher/Private/Launcher/ProjectBrowser/Libraries/LProjectBrowserLibrary.cpp", "from": "void LProjectBrowserLibrary::LoadPicture(", "to": null, "mark": ["LImageFileLibrary::Load(File)", "Renderer.CreateTexture", "Texture.StealValue()"], "checked": "e64b50837b1f"} -->
+<!-- stop {"id": "gpu-own-texture", "file": "Engine/Source/Programs/Launcher/Private/Launcher/ProjectBrowser/Libraries/LProjectBrowserLibrary.cpp", "from": "void LProjectBrowserLibrary::LoadPicture(", "to": null, "mark": ["LImageFileLibrary::Load(File)", "Renderer.CreateTexture", "Texture.StealValue()"], "checked": "1a4db1e884ca"} -->
 
 Assets get their textures without your help. For a picture that is no asset, such as this one of a project in the Launcher:
 
@@ -116,7 +116,7 @@ If the pixels change often, use `CreateChangingTexture`, and give the changed ar
 
 ## A buffer of your own
 
-<!-- stop {"id": "gpu-own-buffer", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanShapesLibrary.cpp", "from": "void LVulkanShapesLibrary::Upload(", "to": null, "mark": ["FVulkanViewSlot& InFlight", "ReserveBuffer", "InFlight.Shapes->Mapped", "FlushBuffer"], "checked": "00cb0afa3387"} -->
+<!-- stop {"id": "gpu-own-buffer", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanShapesLibrary.cpp", "from": "void LVulkanShapesLibrary::Upload(", "to": null, "mark": ["FVulkanViewSlot& InFlight", "ReserveBuffer", "InFlight.Shapes->Mapped", "FlushBuffer"], "checked": "862feaa820e4"} -->
 
 Inside the renderer, a new pass often needs data that changes in each frame. This is all it takes, here for the debug shapes:
 

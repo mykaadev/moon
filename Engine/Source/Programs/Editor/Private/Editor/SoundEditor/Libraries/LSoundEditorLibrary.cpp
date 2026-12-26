@@ -4,7 +4,7 @@
 #include "Audio/Assets/ASoundAsset.h"
 #include "Audio/Subsystems/SAudioSubsystem.h"
 #include "Editor/Objects/MEditor.h"
-#include "Editor/Thumbnails/Libraries/LAssetThumbnailsLibrary.h"
+#include "Editor/Thumbnails/Tools/MAssetThumbnailsTool.h"
 
 // A sound of at least this many seconds shows minutes
 static constexpr float MinuteSeconds = 60.0f;
@@ -63,7 +63,7 @@ float LSoundEditorLibrary::GetTime(const FSoundEditorData& Data, MEditor& Editor
 
 TSharedPtr<ASoundAsset> LSoundEditorLibrary::FindSound(const FSoundEditorData& Data, MEditor& Editor)
 {
-    return LAssetThumbnailsLibrary::FindSound(Editor, Data.Asset);
+    return Editor.GetTool<MAssetThumbnailsTool>().FindSound(Data.Asset);
 }
 
 const TArray<float>& LSoundEditorLibrary::GetWave(FSoundEditorData& Data, const ASoundAsset& Sound, int32 Columns)

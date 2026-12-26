@@ -9,7 +9,7 @@
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
 #include "Core/Settings/Registries/MSettingRegistry.h"
 #include "Editor/AssetTabs/Tools/MAssetTabsTool.h"
-#include "Editor/Builds/Libraries/LEditorBuildsLibrary.h"
+#include "Editor/Builds/Tools/MBuildsTool.h"
 #include "Editor/CommandBar/Tools/MCommandBarTool.h"
 #include "Editor/Common/Libraries/LAssetPlacementLibrary.h"
 #include "Editor/Common/Libraries/LConsoleLinesLibrary.h"
@@ -17,8 +17,8 @@
 #include "Editor/Common/Libraries/LSelectionCommandsLibrary.h"
 #include "Editor/ContentBrowserPanel/Libraries/LContentBrowserLibrary.h"
 #include "Editor/ContentBrowserPanel/Tools/MContentBrowserTool.h"
-#include "Editor/SceneDialogs/Libraries/LSceneDialogsLibrary.h"
-#include "Editor/Tasks/Libraries/LEditorTasksLibrary.h"
+#include "Editor/SceneDialogs/Tools/MSceneDialogsTool.h"
+#include "Editor/Tasks/Tools/MTasksTool.h"
 #include "Editor/ViewportPanel/Libraries/LViewportLibrary.h"
 #include "EditorFramework/Documents/Objects/MEditorDocument.h"
 #include "EditorFramework/Panels/Types/FEditorPanels.h"
@@ -342,7 +342,7 @@ void MEditor::RegisterRestartCommands()
     RebuildCommand.RunsWhen = "while the game is stopped and no build runs";
     RebuildCommand.CanRun = [this]()
     {
-        return CanEdit() && !LEditorBuildsLibrary::IsBuilding(*this);
+        return CanEdit() && !GetTool<MBuildsTool>().IsBuilding();
     };
     RebuildCommand.Run = [this](const FCommandArguments&)
     {
@@ -356,7 +356,7 @@ void MEditor::RegisterRestartCommands()
     CodeCommand.RunsWhen = "while the game is stopped and no build runs";
     CodeCommand.CanRun = [this]()
     {
-        return CanEdit() && !LEditorBuildsLibrary::IsBuilding(*this);
+        return CanEdit() && !GetTool<MBuildsTool>().IsBuilding();
     };
     CodeCommand.Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
     {
@@ -408,7 +408,7 @@ void MEditor::RegisterRestartCommands()
         {
             (*Writing)->Cancel();
         };
-        LEditorTasksLibrary::Start(*this, MoveTemp(Task));
+        GetTool<MTasksTool>().Start(MoveTemp(Task));
         return FCommandResult(FString::Format("Writing the solution of {}...", ProjectName));
     };
     Commands->Register(MoveTemp(OpenCodeCommand));
@@ -548,7 +548,7 @@ TResult<FCommandResult> MEditor::RunOpenAsset(const FCommandArguments& Arguments
         return Commands->Run(
             "scene.open", FCommandArguments().SetArgument("scene", Id).SetArgument("discard", "true"), EChangeSource::Editor);
     }
-    ENGINE_RETURN_IF_ERROR(LSceneDialogsLibrary::Open(*this, Id));
+    ENGINE_RETURN_IF_ERROR(GetTool<MSceneDialogsTool>().Open(Id));
 
     // With a person there, a question about unsaved changes may show first
     return IsUnattended() ? FCommandResult(FString::Format("Opened {}.", MAssetRegistry::GetDisplayName(*Entry))) : FCommandResult();
@@ -633,7 +633,7 @@ void MEditor::RegisterWindowCommands()
             AssetTabs.Close(Active);
             return FCommandResult();
         }
-        ENGINE_RETURN_IF_ERROR(LSceneDialogsLibrary::CloseTab(*this, ActiveDocument));
+        ENGINE_RETURN_IF_ERROR(GetTool<MSceneDialogsTool>().CloseTab(ActiveDocument));
         return FCommandResult();
     };
     Commands->Register(MoveTemp(CloseCommand));
@@ -659,7 +659,7 @@ void MEditor::RegisterWindowCommands()
     QuitCommand.Shortcut = "Ctrl Q";
     QuitCommand.Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
     {
-        ENGINE_RETURN_IF_ERROR(LSceneDialogsLibrary::Quit(*this));
+        ENGINE_RETURN_IF_ERROR(GetTool<MSceneDialogsTool>().Quit());
         return FCommandResult();
     };
     Commands->Register(MoveTemp(QuitCommand));
@@ -878,15 +878,15 @@ void MEditor::RunShortcuts()
     // Saving, opening and starting a scene go through their dialogs, which ask for what they need
     if (Command->Id == "file.saveAll")
     {
-        LSceneDialogsLibrary::SaveAll(*this);
+        GetTool<MSceneDialogsTool>().SaveAll();
     }
     else if (Command->Id == "scene.open")
     {
-        LSceneDialogsLibrary::ShowOpen(*this);
+        GetTool<MSceneDialogsTool>().ShowOpen();
     }
     else if (Command->Id == "scene.new")
     {
-        (void)LSceneDialogsLibrary::New(*this);
+        (void)GetTool<MSceneDialogsTool>().New();
     }
     else
     {

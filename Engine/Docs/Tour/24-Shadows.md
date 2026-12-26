@@ -52,7 +52,7 @@ When a mesh moves, the old shadow must go and a new one must appear. So the inst
 
 ## The GPU plans its own work
 
-<!-- stop {"id": "shadows-steps", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanShadowsLibrary.cpp", "from": "if (Shadows.ChangedCount > 0)", "to": "BlocksPerLevel) + 63) / 64, 1));", "mark": ["ShadowChange", "ShadowKeep", "ShadowAsk", "ShadowPlan", "ShadowOffer", "ShadowGive", "ShadowTile"], "checked": "86a081f8b177"} -->
+<!-- stop {"id": "shadows-steps", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanShadowsLibrary.cpp", "from": "if (Shadows.ChangedCount > 0)", "to": "BlocksPerLevel) + 63) / 64, 1));", "mark": ["ShadowChange", "ShadowKeep", "ShadowAsk", "ShadowPlan", "ShadowOffer", "ShadowGive", "ShadowTile"], "checked": "a50fd5b8f69e"} -->
 
 The map is divided into pages of 128 by 128 texels, and the pages live in one image with a fixed number of places. These small shaders manage the places like memory. They mark the pages that a change touched, keep the ones that are still right, collect the missing ones, and give them a free place, or the place of a page that nobody looked at for the longest time. The CPU only starts the steps. `ShadowGive` even gets its number of threads from a buffer that the steps before it wrote.
 
@@ -70,7 +70,7 @@ This is where a scene that stands still becomes cheap: a page without a change i
 
 ## Large tiles, small pages
 
-<!-- stop {"id": "shadows-draw", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanShadowsLibrary.cpp", "from": "// The casters' draws follow the camera's", "to": "sizeof(FShadowArgs));", "mark": ["DrawBatches(", "VK_ATTACHMENT_LOAD_OP_LOAD", "vkCmdDrawIndirect("], "checked": "28478079bcc8"} -->
+<!-- stop {"id": "shadows-draw", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanShadowsLibrary.cpp", "from": "// The casters' draws follow the camera's", "to": "sizeof(FShadowArgs));", "mark": ["DrawBatches(", "VK_ATTACHMENT_LOAD_OP_LOAD", "vkCmdDrawIndirect("], "checked": "8cf2e6d6bff6"} -->
 
 A mesh is not drawn into each page alone, because a large one would be drawn many times. It goes into tiles of 4 by 4 pages. Then the pages of this frame are copied to their places in the map, and all other pages stay untouched. The culling shaders fill the draws, and they leave out each mesh that touches no page of this frame.
 
@@ -112,7 +112,7 @@ Type `show shadow.updates` in the command bar. Red is a page that is drawn in th
 
 ## A shadow for a mesh from code
 
-<!-- stop {"id": "shadows-own", "file": "Engine/Source/Features/Blockout/Private/Blockout/Subsystems/SBlockoutSubsystem.cpp", "from": "const FEntity Child = LGeneratedChildrenLibrary::FindOrMake(", "to": "&CStaticMeshComponent::bCastShadows,", "mark": ["FindOrMake(", "AddComponent<CStaticMeshComponent>()", "&CStaticMeshComponent::Mesh,", "&CStaticMeshComponent::bCastShadows,"], "checked": "e0c4c757f130"} -->
+<!-- stop {"id": "shadows-own", "file": "Engine/Source/Features/Blockout/Private/Blockout/Subsystems/SBlockoutSubsystem.cpp", "from": "const FEntity Child = LGeneratedChildrenLibrary::FindOrMake(", "to": "&CStaticMeshComponent::bCastShadows,", "mark": ["FindOrMake(", "AddComponent<CStaticMeshComponent>()", "&CStaticMeshComponent::Mesh,", "&CStaticMeshComponent::bCastShadows,"], "checked": "b32402e15ed1"} -->
 
 Blockout shapes are meshes that the engine makes in code, and this is all they do to get a shadow. To do the same, fill an `FMeshData`. For a large mesh, call `LMeshClustersLibrary::Cut` on it, in a job. Give it to the asset loader with `MAssetLoader::AddMeshData` under an id of your own, and put that id in a Static Mesh component. `bCastShadows` is on unless you turn it off. The instance list then marks each change, and the shadow follows. Only the sun and the moon cast shadows, not lamps.
 

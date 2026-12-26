@@ -20,7 +20,7 @@
 #include "Editor/Common/Libraries/LEditorTextLibrary.h"
 #include "Editor/GraphEditor/Objects/MGraphAssetEditor.h"
 #include "Editor/Objects/MEditor.h"
-#include "Editor/Thumbnails/Libraries/LAssetThumbnailsLibrary.h"
+#include "Editor/Thumbnails/Tools/MAssetThumbnailsTool.h"
 #include "Editor/ViewportPanel/Libraries/LViewportDrawingLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportGizmoLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportLibrary.h"
@@ -238,7 +238,7 @@ TResult<FString> LAssetViewerLibrary::SaveMaterial(FAssetViewerData& Data, MEdit
 
 TSharedPtr<ATextureAsset> LAssetViewerLibrary::FindPicture(const FAssetViewerData& Data, MEditor& Editor)
 {
-    return Data.Type == FAssetsAssetTypes::Texture ? LAssetThumbnailsLibrary::FindPicture(Editor, Data.Asset) : nullptr;
+    return Data.Type == FAssetsAssetTypes::Texture ? Editor.GetTool<MAssetThumbnailsTool>().FindPicture(Data.Asset) : nullptr;
 }
 
 void LAssetViewerLibrary::ChangeMaterial(FAssetViewerData& Data, MEditor& Editor)
@@ -684,7 +684,7 @@ void LAssetViewerLibrary::AddWarning(FAssetFactSectionView& Section, FString Tex
 
 void LAssetViewerLibrary::AddSoundFacts(FAssetFactSectionView& Section, const FAssetViewerData& Data, MEditor& Editor)
 {
-    if (const TSharedPtr<ASoundAsset> Sound = LAssetThumbnailsLibrary::FindSound(Editor, Data.Asset); Sound.IsValid())
+    if (const TSharedPtr<ASoundAsset> Sound = Editor.GetTool<MAssetThumbnailsTool>().FindSound(Data.Asset); Sound.IsValid())
     {
         AddFact(Section, "Length", FString::Format("{:.2f} s", Sound->GetDuration()));
         AddFact(Section, "Channels", Sound->GetChannels() == 1 ? "Mono" : (Sound->GetChannels() == 2 ? "Stereo" : FString::Format("{}", Sound->GetChannels())));

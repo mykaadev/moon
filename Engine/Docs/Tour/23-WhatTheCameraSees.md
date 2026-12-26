@@ -36,7 +36,7 @@ The CPU gives the GPU a list of all meshes, and the GPU decides what to draw. It
 
 ## Many versions of small parts
 
-<!-- stop {"id": "sees-levels", "file": "Engine/Source/Engine/Assets/Private/Assets/Meshes/Libraries/LClusterLevelsLibrary.cpp", "from": "void LClusterLevelsLibrary::AddSection(", "to": "Set.Clusters[Index].Parent = Group;", "mark": ["MakeGroups(", "FindBorders(", "Simplify(Works[Index]", ".Parent = Group"], "checked": "e5d2c8b6a718"} -->
+<!-- stop {"id": "sees-levels", "file": "Engine/Source/Engine/Assets/Private/Assets/Meshes/Libraries/LClusterLevelsLibrary.cpp", "from": "void LClusterLevelsLibrary::AddSection(", "to": "Set.Clusters[Index].Parent = Group;", "mark": ["MakeGroups(", "FindBorders(", "Simplify(Works[Index]", ".Parent = Group"], "checked": "3df352c616be"} -->
 
 This work is done long before the frame. The engine cuts a mesh into clusters of up to 128 triangles that lie together. Here it takes about 16 clusters at a time and makes the whole group simpler. It does the same with the result, until one cluster is left or nothing gets simpler. The border of a group stays as it is, so a simple group still fits to a detailed one next to it. For an imported model, the editor does this work and keeps the result in a file, so a game that you share does not do it again.
 
@@ -72,7 +72,7 @@ A cluster is skipped when it is outside of the view, when all its triangles show
 
 ## Drawn in two passes
 
-<!-- stop {"id": "sees-passes", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanMeshPassLibrary.cpp", "from": "void LVulkanMeshPassLibrary::Record(", "to": null, "mark": ["RecordPass(Pass, Cull, 0)", "RecordSecondPass(", "RecordPass(Pass, Cull, 1)"], "checked": "b0780af9adbf"} -->
+<!-- stop {"id": "sees-passes", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanMeshPassLibrary.cpp", "from": "void LVulkanMeshPassLibrary::Record(", "to": null, "mark": ["RecordPass(Pass, Cull, 0)", "RecordSecondPass(", "RecordPass(Pass, Cull, 1)"], "checked": "3ceb0d7fa8a0"} -->
 
 To know what is hidden, the GPU needs the depth of a picture that is not drawn yet. The trick is that a frame looks much like the one before it. The first pass draws what the camera saw last frame. Its depth then hides most of the rest, and the second pass draws only what is new. A view without perspective has one pass, and does not skip hidden meshes. The `r.OcclusionCulling` setting turns this off for all views.
 
@@ -88,7 +88,7 @@ The depth of the first pass becomes a pyramid of smaller and smaller images. Eac
 
 ## One call, and the GPU counts
 
-<!-- stop {"id": "sees-draw", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanClustersLibrary.cpp", "from": "void LVulkanClustersLibrary::Draw(", "to": null, "mark": ["vkCmdDrawIndexedIndirectCount(", "Counts,", "Bin.Capacity"], "checked": "558d78b3af67"} -->
+<!-- stop {"id": "sees-draw", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanClustersLibrary.cpp", "from": "void LVulkanClustersLibrary::Draw(", "to": null, "mark": ["vkCmdDrawIndexedIndirectCount(", "Counts,", "Bin.Capacity"], "checked": "cb6d49f70cec"} -->
 
 The CPU does not know how many clusters are left, and does not wait to find out. It records one call for a whole group of draws. The GPU reads the draws and their number from buffers that the culling shader filled a moment before.
 
@@ -106,7 +106,7 @@ This view mode draws the skipped clusters too. A cluster is green when it is dra
 
 ## Add a view mode
 
-<!-- stop {"id": "sees-own", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp", "from": "void LRenderViewsLibrary::AddMode(", "to": null, "mark": ["MDebugCategoryRegistry>().Register", "MRenderViewRegistry>().Register", "GetLegend("], "checked": "40fd027876d0"} -->
+<!-- stop {"id": "sees-own", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp", "from": "void LRenderViewsLibrary::AddMode(", "to": null, "mark": ["MDebugCategoryRegistry>().Register", "MRenderViewRegistry>().Register", "GetLegend("], "checked": "2ceae813daae"} -->
 
 A view mode is an `FRenderViewDesc`: a name, a label, and one of the outputs that the shaders have. Fill `Ramp` with colors, and `Labels` if the colors need names. Both only point at your arrays, so make those `static`. Then call `LRenderViewsLibrary::AddMode` in the `Register` function of your module. The mode is now in the Show menu and in the `show` command, with a legend made from the colors and labels.
 

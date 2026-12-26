@@ -1,7 +1,5 @@
 #include "Application/Libraries/LGameDrawingLibrary.h"
-#include "Application/Objects/MApplication.h"
 #include "Application/Objects/MGame.h"
-#include "Editor/Objects/MEditor.h"
 #include "Editor/ViewportPanel/Libraries/LViewportBadgesLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportDrawingLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportLibrary.h"
@@ -14,13 +12,15 @@
 #include "Rendering/Libraries/LRenderFramesLibrary.h"
 #include "Rendering/Libraries/LRenderViewsLibrary.h"
 #include "Rendering/Objects/MRenderer.h"
-#include "Rendering/Objects/MWorldRenderer.h"
 #include "Rendering/Registries/MPostProcessRegistry.h"
 #include "Rendering/Registries/MRenderViewRegistry.h"
 #include "Rendering/Types/FRenderFrame.h"
 #include "UI/Libraries/LUILibrary.h"
 #include "World/Debug/Subsystems/SDebugDrawSubsystem.h"
 #include "World/Types/FScenePlane.h"
+
+#include "Editor/Objects/MEditor.h"
+#include "Rendering/Objects/MWorldRenderer.h"
 
 // A badge's width, and a dot's side unselected and selected, in unscaled pixels
 static constexpr float BadgePixels = 28.0f;
@@ -43,7 +43,7 @@ void MViewportTool::Render(MRenderer& Renderer)
     LViewportLibrary::SelectPane(Data, Data.ActivePane);
 }
 
-void MViewportTool::RenderPane(MRenderer& Renderer, FPaneRender& Pane)
+void MViewportTool::RenderPane(MRenderer& Renderer, FViewportPaneRender& Pane)
 {
     // The picture follows the pane's size
     const FVector2 PictureSize = FVector2(LMathLibrary::Floor(Data.GetPane().PictureSize.X), LMathLibrary::Floor(Data.GetPane().PictureSize.Y));

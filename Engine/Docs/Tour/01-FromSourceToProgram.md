@@ -32,7 +32,7 @@ A module gives its name and the modules that it uses. This is all that one write
 
 ## The files of a module
 
-<!-- stop {"id": "build-files", "file": "Engine/Source/Programs/MoonBuild/SourceTree.cs", "from": "void AddModule(", "to": 39, "mark": ["/Private/Developer/", "Unit.Include.Add(", "/Shaders"], "checked": "085c48114629"} -->
+<!-- stop {"id": "build-files", "file": "Engine/Source/Programs/MoonBuild/SourceTree.cs", "from": "void AddModule(", "to": 39, "mark": ["/Private/Developer/", "Unit.Include.Add(", "/Shaders"], "checked": "cc2feaf8f318"} -->
 
 The tool finds the files of a module by their folders, so you can add a file and change no list. A module needs at least one `.cpp` file in `Private/`. Shipping builds leave out the files in `Private/Developer/`.
 
@@ -40,7 +40,7 @@ The tool finds the files of a module by their folders, so you can add a file and
 
 ## A missing dependency
 
-<!-- stop {"id": "build-check", "file": "Engine/Source/Programs/MoonBuild/SourceTree.cs", "from": "void CheckIncludes(", "to": 16, "mark": ["GetIncludes(Name)", "Wrong.Add("], "checked": "2db508670c39"} -->
+<!-- stop {"id": "build-check", "file": "Engine/Source/Programs/MoonBuild/SourceTree.cs", "from": "void CheckIncludes(", "to": 16, "mark": ["GetIncludes(Name)", "Wrong.Add("], "checked": "3bc3634ca7fa"} -->
 
 A file can only include the modules that its rule names. The tool looks before it compiles anything, and tells you the name to add.
 
@@ -48,7 +48,7 @@ A file can only include the modules that its rule names. The tool looks before i
 
 ## Three programs
 
-<!-- stop {"id": "engine-project", "file": "Engine/Source/Programs/MoonBuild/Programs.cs", "from": "static void AddThree(", "to": 19, "mark": ["AddGame(", "RunEditorShell(", "RunCliProgram("], "checked": "f83866cf1cb3"} -->
+<!-- stop {"id": "engine-project", "file": "Engine/Source/Programs/MoonBuild/Programs.cs", "from": "static void AddThree(", "to": 19, "mark": ["AddGame(", "RunEditorShell(", "RunCliProgram("], "checked": "c098cacae5df"} -->
 
 A project becomes a game, an editor and a command-line tool. The game links only the runtime modules. The other two also link the editor modules, those of the project and those of the engine, such as the brushes of the terrain. Shipping builds do not make these two.
 
@@ -56,7 +56,7 @@ A project becomes a game, an editor and a command-line tool. The game links only
 
 ## Generating the list
 
-<!-- stop {"id": "lists", "file": "Engine/Source/Programs/MoonBuild/Generated.cs", "from": "public static void AddModuleList(", "to": 45, "mark": ["CreateModule{Each.Name}", "GetContentFolders()", "WriteLayouts("], "checked": "508fd244dfc3"} -->
+<!-- stop {"id": "lists", "file": "Engine/Source/Programs/MoonBuild/Generated.cs", "from": "public static void AddModuleList(", "to": 45, "mark": ["CreateModule{Each.Name}", "GetContentFolders()", "WriteLayouts("], "checked": "7d1211726769"} -->
 
 The tool writes a C++ file for each program, with one line for each module that has startup code or components and behaviors to register. The order puts each module after the modules that it uses. The file also names the `Content/` folder of each module that has one. A program that links the UI module also gets the preset layouts of its modules.
 
@@ -96,7 +96,7 @@ A shared game is the Shipping program with its content in one folder. The tool l
 
 ## Opening the code
 
-<!-- stop {"id": "open-code", "file": "Engine/Source/Engine/Platform/Private/Platform/Libraries/LCodeEditorLibrary.cpp", "from": "TResult<FString> LCodeEditorLibrary::OpenSolution(", "to": null, "mark": ["LPlatformShellLibrary::HasProgramFor(\"sln\")", "FindProgram(Chosen)"], "checked": "40fab17d999b"} -->
+<!-- stop {"id": "open-code", "file": "Engine/Source/Engine/Platform/Private/Platform/Libraries/LCodeEditorLibrary.cpp", "from": "TResult<FString> LCodeEditorLibrary::OpenSolution(", "to": null, "mark": ["LPlatformShellLibrary::HasProgramFor(\"sln\")", "FindProgram(Chosen)"], "checked": "da9080ca66e4"} -->
 
 Open Code in IDE, in the editor and the Launcher, first writes the solution with the build tool. Then it opens it in the code editor picked in the settings. Automatic asks Windows which program opens `.sln` files; with none, it opens the folder in Visual Studio Code.
 

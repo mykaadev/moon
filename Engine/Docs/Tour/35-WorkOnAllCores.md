@@ -36,7 +36,7 @@ A job is a function and a count of the batches that are not finished. A batch is
 
 ## Cutting the work
 
-<!-- stop {"id": "cores-cut", "file": "Engine/Source/Engine/Core/Private/Core/Jobs/Objects/MJobSystem.cpp", "from": "// Without workers the job runs now", "to": "return FJobHandle(State);", "mark": ["Queue->Workers.IsEmpty()", "Threads * 4", "std::scoped_lock", "notify_one", "notify_all"], "checked": "bcdfebf95f0e"} -->
+<!-- stop {"id": "cores-cut", "file": "Engine/Source/Engine/Core/Private/Core/Jobs/Objects/MJobSystem.cpp", "from": "// Without workers the job runs now", "to": "return FJobHandle(State);", "mark": ["Queue->Workers.IsEmpty()", "Threads * 4", "std::scoped_lock", "notify_one", "notify_all"], "checked": "abae62451fc3"} -->
 
 The size of a batch decides how well the cores share. One batch for each thread is bad: all wait for the slowest. Thus the engine makes about four for each thread, and a thread that ends early takes another one. `MinBatch` keeps the batches large enough to be worth the trip through the queue. A job of few batches wakes only that many workers. With no workers, the same call does all the work at once, so your code has one path.
 
@@ -44,7 +44,7 @@ The size of a batch decides how well the cores share. One batch for each thread 
 
 ## Waiting is also work
 
-<!-- stop {"id": "cores-wait", "file": "Engine/Source/Engine/Core/Private/Core/Jobs/Objects/MJobSystem.cpp", "from": "// Take the job's own batches first, else any other when allowed", "to": null, "mark": ["It->State == Job.State", "bAnyJob", "RunBatch(Batch)", "LSystemLibrary::YieldThread()"], "checked": "9ad5a65eb794"} -->
+<!-- stop {"id": "cores-wait", "file": "Engine/Source/Engine/Core/Private/Core/Jobs/Objects/MJobSystem.cpp", "from": "// Take the job's own batches first, else any other when allowed", "to": null, "mark": ["It->State == Job.State", "bAnyJob", "RunBatch(Batch)", "LSystemLibrary::YieldThread()"], "checked": "68f064719788"} -->
 
 A thread that waits takes the batches of its own job first. `Wait` then takes any other batch from the queue. `WaitOwn` does not, because a long job of another system would hold it up. Since a thread that waits runs the batches itself, a job may start a second job and wait for it: even when all workers wait, the work goes on. When there is no batch to take, the thread gives its time to others and looks again, until the count is zero.
 
@@ -80,7 +80,7 @@ When the engine finds the assets of a project, it reads the start of each file o
 
 ## Physics on the same workers
 
-<!-- stop {"id": "cores-physics", "file": "Engine/Source/Features/Physics3D/Private/Physics3D/Subsystems/SPhysics3DSubsystem.cpp", "from": "void SPhysics3DSubsystem::MakePhysicsWorld()", "to": null, "mark": ["GetWorkerCount() + 1", "bSplitsStep", "StartTask", "WaitOwn"], "checked": "429bb0fbaa3d"} -->
+<!-- stop {"id": "cores-physics", "file": "Engine/Source/Features/Physics3D/Private/Physics3D/Subsystems/SPhysics3DSubsystem.cpp", "from": "void SPhysics3DSubsystem::MakePhysicsWorld()", "to": null, "mark": ["GetWorkerCount() + 1", "bSplitsStep", "StartTask", "WaitOwn"], "checked": "f5bc3b01772c"} -->
 
 Box3D, the physics library, can split its step, but it has no threads of its own here. It asks the engine to start each task, and to wait for it. So physics, assets and your code share one set of threads, and do not compete for the cores. A step with few moving bodies and contacts does not split: it would take longer to hand out the work than to do it.
 
@@ -96,7 +96,7 @@ A job cannot be stopped, so what it uses must live longer than the job. The surf
 
 ## A job of your own
 
-<!-- stop {"id": "cores-own-job", "file": "Engine/Source/Programs/Editor/Private/Editor/Autosave/Libraries/LAutosavesLibrary.cpp", "from": "// A worker writes the file, so the frame does not wait for the disk", "to": "    });", "mark": ["GetSubsystem<MJobSystem>()", "Jobs.Wait(Data.WriteJob)", "[Text, File = GetFile(Data, Editor)]", "Jobs.Start(1, 1"], "checked": "e44cb2a0d15b"} -->
+<!-- stop {"id": "cores-own-job", "file": "Engine/Source/Programs/Editor/Private/Editor/Autosave/Libraries/LAutosavesLibrary.cpp", "from": "// A worker writes the file, so the frame does not wait for the disk", "to": "    });", "mark": ["GetSubsystem<MJobSystem>()", "Jobs.Wait(Data.WriteJob)", "[Text, File = GetFile(Data, Editor)]", "Jobs.Start(1, 1"], "checked": "829d606adaef"} -->
 
 The safety copy of the editor is a full example of work in the background. To write one like it:
 
@@ -114,7 +114,7 @@ The safety copy of the editor is a full example of work in the background. To wr
 
 ## A parallel loop of your own
 
-<!-- stop {"id": "cores-own-loop", "file": "Engine/Source/Editor/Authoring/Private/Authoring/AssetImport/Libraries/LCookLibrary.cpp", "from": "void LCookLibrary::EncodeMip(", "to": null, "mark": ["Jobs.ParallelFor(BlocksY, 4", "int32 Begin, int32 End, int32", "uint8 Block[16 * 4]", "Blocks +"], "checked": "a34c205eea70"} -->
+<!-- stop {"id": "cores-own-loop", "file": "Engine/Source/Editor/Authoring/Private/Authoring/AssetImport/Libraries/LCookLibrary.cpp", "from": "void LCookLibrary::EncodeMip(", "to": null, "mark": ["Jobs.ParallelFor(BlocksY, 4", "int32 Begin, int32 End, int32", "uint8 Block[16 * 4]", "Blocks +"], "checked": "41b00a9c91ef"} -->
 
 This loop compresses an image, one row of blocks an item. `ParallelFor` starts the job and returns when it is done, so the function may use the variables around it by reference. To change a loop of yours into this form, move its body into the function, run it from `Begin` to `End`, and keep each temporary value inside, like `Block` here. Each row writes its own part of `Blocks`. Then select the least batch: large for small items, 1 for an item that takes long. To see each batch in [Insights](../Technical/Profiling.md), include `Core/Profiling/Objects/MTraceScope.h` and put `ENGINE_TRACE_SCOPE("YourName")` in the function.
 

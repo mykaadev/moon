@@ -12,7 +12,7 @@ Each engine feature is a module, and so is your game. The build lists the module
 
 ## RunEditorShell
 
-<!-- stop {"id": "run-ed", "file": "Engine/Source/Programs/Editor/Private/Editor/EditorShell.cpp", "from": "int RunEditorShell(", "to": null, "mark": ["bDrawWorld = false", "bSetUpGame = false", "MApplication::Create", "MEditor Editor", "Run(Editor)"], "checked": "84500414a461"} -->
+<!-- stop {"id": "run-ed", "file": "Engine/Source/Programs/Editor/Private/Editor/EditorShell.cpp", "from": "int RunEditorShell(", "to": null, "mark": ["bDrawWorld = false", "bSetUpGame = false", "MApplication::Create", "MEditor Editor", "Run(Editor)"], "checked": "9bb458aebd0b"} -->
 
 The editor and the game run the same MApplication, with a different client. Here the editor tells the application not to draw the world, and not to load the first scene and the input actions. The editor does this itself. It also names its splash, which shows while it starts.
 
@@ -48,7 +48,7 @@ Each module file ends with this line. It defines the function that the generated
 
 ## Registering
 
-<!-- stop {"id": "mod-all", "file": "Engine/Source/Engine/Core/Private/Core/Modules/Objects/MModule.cpp", "from": "void MModule::RegisterAll(", "to": "LLogLibrary::Info", "mark": ["Register(Registries)", "ValidateAndFreeze()"], "checked": "c52abc7d8d73"} -->
+<!-- stop {"id": "mod-all", "file": "Engine/Source/Engine/Core/Private/Core/Modules/Objects/MModule.cpp", "from": "void MModule::RegisterAll(", "to": "LLogLibrary::Info", "mark": ["Register(Registries)", "ValidateAndFreeze()"], "checked": "ee28778f6883"} -->
 
 Each module registers what it adds. First come the components and behaviors that the build found in its headers, then its own Register: subsystems, settings and debug categories. Then the registries check the entries and close, so every type is known before the first world starts.
 
@@ -64,7 +64,7 @@ This is the module that a project gets with its first C++ code. Its components a
 
 ## A module's types
 
-<!-- stop {"id": "types-list", "file": "Engine/Source/Programs/MoonBuild/Generated.cs", "from": "foreach (string Each in ReflectionTables.GetHeaders(Unit))", "to": "Calls.Append(string.Concat(Lines));", "mark": ["HeaderReader.Get(Each)", "RegisterFoundBehavior", "RegisterFoundComponent"], "checked": "d411606beff9"} -->
+<!-- stop {"id": "types-list", "file": "Engine/Source/Programs/MoonBuild/Generated.cs", "from": "foreach (string Each in ReflectionTables.GetHeaders(Unit))", "to": "Calls.Append(string.Concat(Lines));", "mark": ["HeaderReader.Get(Each)", "RegisterFoundBehavior", "RegisterFoundComponent"], "checked": "b279b246424b"} -->
 
 Nobody lists a module's types by hand. The build reads the module's headers and writes one file that registers each behavior and component they define. A behavior is a class that derives from `BBehavior`, and a component is a struct named `F...Component` with at least one MPROPERTY. Then scenes can load them and the editor can show them.
 
@@ -72,7 +72,7 @@ Nobody lists a module's types by hand. The build reads the module's headers and 
 
 ## An engine module
 
-<!-- stop {"id": "mod-physics", "file": "Engine/Source/Features/Physics3D/Private/MPhysics3DModule.cpp", "from": "class MPhysics3DModule", "to": "IMPLEMENT_MODULE", "mark": ["Register(", "RegisterSubsystem(", "IMPLEMENT_MODULE"], "checked": "893968c996aa"} -->
+<!-- stop {"id": "mod-physics", "file": "Engine/Source/Features/Physics3D/Private/MPhysics3DModule.cpp", "from": "class MPhysics3DModule", "to": "IMPLEMENT_MODULE", "mark": ["Register(", "RegisterSubsystem(", "IMPLEMENT_MODULE"], "checked": "dcffc4e2142d"} -->
 
 An engine module has the same form as a game module. Register adds the scene settings of 3D physics and its simulation; its components register themselves.
 
@@ -80,7 +80,7 @@ An engine module has the same form as a game module. Register adds the scene set
 
 ## MEditor::OnStart
 
-<!-- stop {"id": "ed-start", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditor.cpp", "from": "void MEditor::OnStart(", "to": null, "mark": ["MakeDocument()", "GetRegistry<MCommandRegistry>()", "SetHistory", "CreateTools();", "RegisterCommands();", "OpenFirstScene();"], "checked": "9a64452376f8"} -->
+<!-- stop {"id": "ed-start", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditor.cpp", "from": "void MEditor::OnStart(", "to": null, "mark": ["MakeDocument()", "GetRegistry<MCommandRegistry>()", "SetHistory", "CreateTools();", "RegisterCommands();", "OpenFirstScene();"], "checked": "47a5761ed7a8"} -->
 
 The editor opens a document for the scene, takes the commands, makes its tools with their panels, turns on its default views, and opens the first scene.
 
@@ -88,7 +88,7 @@ The editor opens a document for the scene, takes the commands, makes its tools w
 
 ## Module commands
 
-<!-- stop {"id": "mod-commands", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditorCommands.cpp", "from": "void MEditor::RegisterCommands()", "to": null, "mark": ["RegisterEditCommands();", "RegisterConsoleCommands();"], "checked": "17fac0c0cc3f"} -->
+<!-- stop {"id": "mod-commands", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditorCommands.cpp", "from": "void MEditor::RegisterCommands()", "to": null, "mark": ["RegisterEditCommands();", "RegisterConsoleCommands();"], "checked": "8ad96b9adafe"} -->
 
 The editor adds its commands in groups, to the same list that the modules use. Its tools add their own commands when they are made. You can run each command from the command bar.
 
@@ -96,7 +96,7 @@ The editor adds its commands in groups, to the same list that the modules use. I
 
 ## Your own module
 
-<!-- stop {"id": "modules-own", "file": "Projects/Playground/Source/Playground/Private/MPlaygroundModule.cpp", "from": "class MPlaygroundModule", "to": "IMPLEMENT_MODULE", "mark": ["RegisterStruct<", "RegisterSubsystem(", "IMPLEMENT_MODULE"], "checked": "6f7d18a34c7d"} -->
+<!-- stop {"id": "modules-own", "file": "Projects/Playground/Source/Playground/Private/MPlaygroundModule.cpp", "from": "class MPlaygroundModule", "to": "IMPLEMENT_MODULE", "mark": ["RegisterStruct<", "RegisterSubsystem(", "IMPLEMENT_MODULE"], "checked": "dd7864228ac2"} -->
 
 This is the module of the Playground game. It registers only two things: the settings of the game, and the subsystem that counts the coins.
 

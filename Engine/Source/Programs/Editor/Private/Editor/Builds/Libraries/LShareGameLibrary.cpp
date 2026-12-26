@@ -4,7 +4,7 @@
 #include "Assets/Registries/MAssetRegistry.h"
 #include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
-#include "Editor/Builds/Libraries/LEditorBuildsLibrary.h"
+#include "Editor/Builds/Tools/MBuildsTool.h"
 #include "Editor/Objects/MEditor.h"
 #include "ProjectBuild/Objects/MProjectBuildTask.h"
 #include "Projects/Libraries/LProjectsLibrary.h"
@@ -33,10 +33,10 @@ void LShareGameLibrary::ReadProject(FShareGameView& View, const MEditor& Editor)
 
 void LShareGameLibrary::ReadBuild(FShareGameView& View, const MEditor& Editor)
 {
-    View.bBuilding = LEditorBuildsLibrary::IsBuilding(Editor);
+    View.bBuilding = Editor.GetTool<MBuildsTool>().IsBuilding();
     View.Errors.Clear();
     View.Fix.Clear();
-    View.Steps = LEditorBuildsLibrary::GetShareSteps(Editor);
+    View.Steps = Editor.GetTool<MBuildsTool>().GetShareSteps();
     for (FShareStep& Step : View.Steps)
     {
         if (Step.State == EShareState::Running)
@@ -45,13 +45,13 @@ void LShareGameLibrary::ReadBuild(FShareGameView& View, const MEditor& Editor)
         }
         else if (Step.State == EShareState::Failed)
         {
-            View.Errors = LEditorBuildsLibrary::GetErrors(Editor);
+            View.Errors = Editor.GetTool<MBuildsTool>().GetErrors();
             if (View.Errors.IsEmpty())
             {
                 View.Errors.Add(Step.Note);
             }
             Step.Note = "Stopped here";
-            View.Fix = LEditorBuildsLibrary::GetShareFix(Editor);
+            View.Fix = Editor.GetTool<MBuildsTool>().GetShareFix();
         }
     }
 }
@@ -59,7 +59,7 @@ void LShareGameLibrary::ReadBuild(FShareGameView& View, const MEditor& Editor)
 void LShareGameLibrary::AddProgress(FShareStep& Step, const MEditor& Editor)
 {
     Step.Seconds = Editor.GetApplication().GetRunSeconds() - Step.StartedAt;
-    const MProjectBuildTask* const Task = LEditorBuildsLibrary::GetTask(Editor);
+    const MProjectBuildTask* const Task = Editor.GetTool<MBuildsTool>().GetTask();
     const FBuildSteps Steps = Task != nullptr ? Task->GetSteps() : FBuildSteps();
     Step.Note = Step.Name == "Build" && Steps.Total > 0 ? FString::Format("{} of {} files", Steps.Done, Steps.Total) : Step.Description;
 }

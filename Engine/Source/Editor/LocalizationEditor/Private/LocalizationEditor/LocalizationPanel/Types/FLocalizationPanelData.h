@@ -48,4 +48,7 @@ struct FLocalizationPanelData final
 
     /** True once a question about unsaved changes took the keyboard since then */
     bool bWantedAsked = false;
+
+    /** True while the texts of one language are shown, not the overview */
+    [[nodiscard]] bool ShowsTexts() const { return bTexts && !Query.Language.IsEmpty(); }
 };

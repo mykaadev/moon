@@ -28,7 +28,7 @@ An event calls functions of behaviors that asked for it. A listener may destroy 
 
 ## A number for each behavior
 
-<!-- stop {"id": "event-serial", "file": "Engine/Source/Engine/World/Private/World/Objects/MWorld.cpp", "from": "void MWorld::AttachBehavior(", "to": null, "mark": ["NextBehaviorSerial++", "BehaviorsBySerial.Add"], "checked": "6a503fe111a3"} -->
+<!-- stop {"id": "event-serial", "file": "Engine/Source/Engine/World/Private/World/Objects/MWorld.cpp", "from": "void MWorld::AttachBehavior(", "to": null, "mark": ["NextBehaviorSerial++", "BehaviorsBySerial.Add"], "checked": "5220e110a0bc"} -->
 
 When a scene or your code puts a behavior on an entity, the world gives it a serial number. It never gives the same number again. A pointer can point at something new after the old thing is gone, but a number cannot. The events use this number.
 
@@ -52,7 +52,7 @@ When a scene or your code puts a behavior on an entity, the world gives it a ser
 
 ## Listening
 
-<!-- stop {"id": "event-add", "file": "Engine/Source/Engine/World/Public/World/Types/TBehaviorEvent.h", "from": "void Add(BehaviorType* Behavior", "to": "Bindings.Add(MoveTemp(Binding));", "mark": ["Binding.Serial", ".*Method)(Arguments"], "checked": "6286452bfb13"} -->
+<!-- stop {"id": "event-add", "file": "Engine/Source/Engine/World/Public/World/Types/TBehaviorEvent.h", "from": "void Add(BehaviorType* Behavior", "to": "Bindings.Add(MoveTemp(Binding));", "mark": ["Binding.Serial", ".*Method)(Arguments"], "checked": "651e464aece9"} -->
 
 A behavior adds one of its functions to an event, most often in OnSetup. The event keeps the serial number of the behavior and the function to call. It keeps no pointer to the behavior, so a listener that goes away does not have to say so.
 
@@ -68,7 +68,7 @@ A behavior adds one of its functions to an event, most often in OnSetup. The eve
 
 ## Broadcast
 
-<!-- stop {"id": "event-fire", "file": "Engine/Source/Engine/World/Public/World/Types/TBehaviorEvent.h", "from": "void Broadcast(", "to": 14, "mark": ["RemoveAll", "const TArray<FBinding> Calls", "FindBehavior(Binding.Serial);"], "checked": "573b922a42cc"} -->
+<!-- stop {"id": "event-fire", "file": "Engine/Source/Engine/World/Public/World/Types/TBehaviorEvent.h", "from": "void Broadcast(", "to": 14, "mark": ["RemoveAll", "const TArray<FBinding> Calls", "FindBehavior(Binding.Serial);"], "checked": "4fffe23e81f2"} -->
 
 The event first forgets the listeners that are gone. Then it copies the list, because a listener may add or remove others while the calls run. The calls run at once, in the order in which the listeners were added.
 
@@ -78,7 +78,7 @@ Before each call it looks the behavior up again, because the call before can hav
 
 ## A listener that ends its entity
 
-<!-- stop {"id": "event-coin", "file": "Projects/Playground/Source/Playground/Private/Playground/Round/Behaviors/BCoinBehavior.cpp", "from": "void BCoinBehavior::OnTouchBegin(", "to": null, "mark": ["CollectCoin", "SetActive(false)", ".Destroy()"], "checked": "bf4c72679673"} -->
+<!-- stop {"id": "event-coin", "file": "Projects/Playground/Source/Playground/Private/Playground/Round/Behaviors/BCoinBehavior.cpp", "from": "void BCoinBehavior::OnTouchBegin(", "to": null, "mark": ["CollectCoin", "SetActive(false)", ".Destroy()"], "checked": "c8b5f15c4dd8"} -->
 
 A coin of the Playground hears that something touched it. It looks at who that was, counts the coin, plays a sound, and destroys its entity. It is safe to do this here, in the middle of a step.
 
@@ -88,7 +88,7 @@ It also switches the entity off. Destroy waits for the end of the step, but SetA
 
 ## Destroy waits
 
-<!-- stop {"id": "event-destroy", "file": "Engine/Source/Engine/World/Private/World/Objects/MWorld.cpp", "from": "void MWorld::DestroyEntity(", "to": null, "mark": ["PendingDestroys.Add", "!bStepping"], "checked": "396c29d303b4"} -->
+<!-- stop {"id": "event-destroy", "file": "Engine/Source/Engine/World/Private/World/Objects/MWorld.cpp", "from": "void MWorld::DestroyEntity(", "to": null, "mark": ["PendingDestroys.Add", "!bStepping"], "checked": "e44b928c4bbb"} -->
 
 During a step, or during a loop over entities, Destroy only puts the entity on a list. The function that asked for it still runs, and its behavior is still there when it returns. Outside of both, the entity goes at once.
 
@@ -96,7 +96,7 @@ During a step, or during a loop over entities, Destroy only puts the entity on a
 
 ## The end of the step
 
-<!-- stop {"id": "event-end", "file": "Engine/Source/Engine/World/Private/World/Objects/MWorld.cpp", "from": "void MWorld::ApplyPendingDestroys()", "to": "Registry.destroy(ToStorage", "mark": ["while (!PendingDestroys", "DestroyNow(Child)", "DetachBehavior", "ReleaseRemovedBehaviors"], "checked": "c53ab341da7c"} -->
+<!-- stop {"id": "event-end", "file": "Engine/Source/Engine/World/Private/World/Objects/MWorld.cpp", "from": "void MWorld::ApplyPendingDestroys()", "to": "Registry.destroy(ToStorage", "mark": ["while (!PendingDestroys", "DestroyNow(Child)", "DetachBehavior", "ReleaseRemovedBehaviors"], "checked": "d8d5b978b471"} -->
 
 After the last group of the step, the world destroys what is on the list. The children go first, then the behaviors, then the components. OnDestroy of a behavior may destroy more entities, so the loop goes on until the list stays empty. The memory of the behaviors is freed last of all.
 
@@ -104,7 +104,7 @@ After the last group of the step, the world destroys what is on the list. The ch
 
 ## A behavior leaves
 
-<!-- stop {"id": "event-detach", "file": "Engine/Source/Engine/World/Private/World/Objects/MWorld.cpp", "from": "void MWorld::DetachBehavior(", "to": "Behavior.OnDestroy();", "mark": ["BehaviorsBySerial.Remove", "Removed.Add", "OnDisable", "OnDestroy"], "checked": "9f775c1f6741"} -->
+<!-- stop {"id": "event-detach", "file": "Engine/Source/Engine/World/Private/World/Objects/MWorld.cpp", "from": "void MWorld::DetachBehavior(", "to": "Behavior.OnDestroy();", "mark": ["BehaviorsBySerial.Remove", "Removed.Add", "OnDisable", "OnDestroy"], "checked": "64ea40b995ec"} -->
 
 The serial number goes first. From this line on, no event finds the behavior. Then OnDisable and OnDestroy run, and there the behavior can still use its entity. The object itself moves to a list that keeps it alive, because a function of it can be the one that asked for all this.
 
@@ -122,7 +122,7 @@ To listen, another behavior finds the character in OnSetup and adds a function, 
 
 ## Firing it
 
-<!-- stop {"id": "event-own-fire", "file": "Engine/Source/Features/Gameplay/Private/Gameplay/Characters/Behaviors/BCharacterBehavior.cpp", "from": "void BCharacterBehavior::Land(", "to": null, "mark": ["OnLanded.Broadcast"], "checked": "f6e9602033d9"} -->
+<!-- stop {"id": "event-own-fire", "file": "Engine/Source/Features/Gameplay/Private/Gameplay/Characters/Behaviors/BCharacterBehavior.cpp", "from": "void BCharacterBehavior::Land(", "to": null, "mark": ["OnLanded.Broadcast"], "checked": "f187b73a3ad6"} -->
 
 Call Broadcast with the world and the values. Do it after the last line that changes your own state: a listener can call back into your behavior, and must find it complete. The character lands at the end of its step, so a listener that teleports it has the last word.
 

@@ -625,7 +625,7 @@ Editor.RunCommand("entity.create", FCommandArguments().SetArgument("name", "Rock
 | `MEditorTool` | The base of each tool: it registers its panels and commands, removes them when it goes, and can update each frame and draw bars and dialogs over the panels (`DrawOverlay`). Some tools have no panel, such as the menu bar, the status bar, the command bar, the builds and the copies of unsaved work |
 | `MEditorToolRegistry` | The registry of the tools, which editor modules fill in `Register` |
 | `IEditorContext` | What a panel can ask of the editor: commands, undo, the selection, the documents |
-| `LMainWindowLibrary` | Makes the menus of the top bar |
+| `MMainWindowTool` | Makes the menus of the top bar |
 | `MCommandRegistry` | Holds all commands |
 
 The editor is in `Engine/Source/Programs/Editor`. `MEditorTool`, `MEditorToolRegistry`, `IEditorContext`, the menus and the property grid are in the module `EditorFramework`, in `Engine/Source/Editor/EditorFramework`.

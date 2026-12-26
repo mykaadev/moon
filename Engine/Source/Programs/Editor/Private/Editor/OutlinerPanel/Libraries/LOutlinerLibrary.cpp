@@ -8,7 +8,7 @@
 #include "Editor/Common/Libraries/LEntityIconsLibrary.h"
 #include "Editor/Objects/MEditor.h"
 #include "Editor/OutlinerPanel/Libraries/LOutlinerStepsLibrary.h"
-#include "Editor/SceneDialogs/Libraries/LSceneDialogsLibrary.h"
+#include "Editor/SceneDialogs/Tools/MSceneDialogsTool.h"
 #include "Editor/ViewportPanel/Libraries/LViewportLibrary.h"
 #include "EditorFramework/Panels/Tools/MEditorTool.h"
 #include "EditorFramework/Panels/Types/FEditorPanels.h"
@@ -439,5 +439,5 @@ void LOutlinerLibrary::OpenScene(MEditor& Editor, FAssetId Scene)
         LViewportLibrary::ActivateDocument(Editor, 0);
         return;
     }
-    (void)LSceneDialogsLibrary::Open(Editor, Scene.ToString());
+    (void)Editor.GetTool<MSceneDialogsTool>().Open(Scene.ToString());
 }

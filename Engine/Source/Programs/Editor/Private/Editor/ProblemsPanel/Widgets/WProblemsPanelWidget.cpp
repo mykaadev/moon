@@ -1,6 +1,6 @@
 #include "Editor/ProblemsPanel/Widgets/WProblemsPanelWidget.h"
 
-#include "Editor/ProblemsPanel/Libraries/LProblemsLibrary.h"
+#include "Editor/ProblemsPanel/Tools/MProblemsTool.h"
 
 #include "Editor/Objects/MEditor.h"
 #include "UI/Libraries/LUILibrary.h"
@@ -12,7 +12,7 @@ WProblemsPanelWidget::WProblemsPanelWidget(MEditor& InEditor)
 
 void WProblemsPanelWidget::Draw()
 {
-    const TArray<FProblemView> Problems = LProblemsLibrary::GetViews(Editor);
+    const TArray<FProblemView> Problems = Editor.GetTool<MProblemsTool>().GetViews();
     if (Problems.IsEmpty())
     {
         LUILibrary::Text("No problems.", EUITone::Faint);
@@ -28,7 +28,7 @@ void WProblemsPanelWidget::Draw()
         LUILibrary::SameLine();
         if (LUILibrary::Button(FString::Format("Select Entity##Problem{}", Problem.Index), EUIButton::Ghost))
         {
-            LProblemsLibrary::Select(Editor, Problem.Index);
+            Editor.GetTool<MProblemsTool>().Select(Problem.Index);
         }
         LUILibrary::Tooltip(FString::Format("Select Entity\nSelects {} so you can fix it.", Problem.Name));
         if (!Problem.FixLine.IsEmpty())
@@ -36,7 +36,7 @@ void WProblemsPanelWidget::Draw()
             LUILibrary::SameLine();
             if (LUILibrary::Button(FString::Format("{}##Problem{}", Problem.FixLabel, Problem.Index), EUIButton::Outline))
             {
-                if (const TOptional<FString> Error = LProblemsLibrary::Fix(Editor, Problem.Index))
+                if (const TOptional<FString> Error = Editor.GetTool<MProblemsTool>().Fix(Problem.Index))
                 {
                     LUILibrary::Notify(EUINotify::Warning, Error.GetValue());
                 }

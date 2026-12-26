@@ -1,6 +1,7 @@
 #pragma once
 
 #include "BlockoutEditor/BlockoutPanel/Types/FBlockoutPanelData.h"
+#include "BlockoutEditor/BlockoutPanel/Widgets/WBlockoutPanelWidget.h"
 #include "Core/CoreMinimal.h"
 #include "EditorFramework/Panels/Tools/MEditorTool.h"
 
@@ -18,21 +19,10 @@ public: // Functions
     explicit MBlockoutTool(class IEditorContext& InEditor);
 
     void Update() override;
+
     bool HandleViewInput(const FToolViewInput& Input) override;
+
     void AddViewShapes(TArray<struct FDebugShape>& Out) const override;
-
-private: // Functions
-    /** Draws the panel */
-    void Draw();
-
-    /** Draws the forms, what becomes of them, and their values */
-    void DrawForms();
-
-    /** Draws what works on the selected mesh and its parts */
-    void DrawParts();
-
-    /** What the mouse does now, for people */
-    [[nodiscard]] FStringView GetHint() const;
 
     /** Has the left button do Action from now on, and forgets the shape being drawn */
     void SetAction(EBlockoutAction Action);
@@ -40,6 +30,7 @@ private: // Functions
     /** Draws the form that Struct describes from now on */
     void SetForm(const struct FKindType& Type);
 
+private: // Functions
     /** The faces that a button works on: the selected ones, or all of the selected mesh */
     [[nodiscard]] TArray<int32> GetFaces(FEntity Entity) const;
 
@@ -68,4 +59,7 @@ private: // Variables
 
     /** What is drawn and selected */
     FBlockoutPanelData Data;
+
+    /** Draws the panel */
+    WBlockoutPanelWidget Widget;
 };

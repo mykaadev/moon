@@ -64,7 +64,7 @@ A request returns immediately and does not wait for the file. If two entities as
 
 ## Handing it to a worker
 
-<!-- stop {"id": "mesh-start", "file": "Engine/Source/Engine/Assets/Private/Assets/Objects/MAssetLoader.cpp", "from": "void MAssetLoader::StartRead(", "to": null, "mark": ["FindFile", "ReadOnWorker", "Jobs->Start"], "checked": "950c436052cd"} -->
+<!-- stop {"id": "mesh-start", "file": "Engine/Source/Engine/Assets/Private/Assets/Objects/MAssetLoader.cpp", "from": "void MAssetLoader::StartRead(", "to": null, "mark": ["FindFile", "ReadOnWorker", "Jobs->Start"], "checked": "1895ead46d77"} -->
 
 The engine finds the file of the mesh and gives the work to a worker thread. The worker writes to its own result, so it does not disturb the game.
 
@@ -72,7 +72,7 @@ The engine finds the file of the mesh and gives the work to a worker thread. The
 
 ## Reading on a worker
 
-<!-- stop {"id": "mesh-worker", "file": "Engine/Source/Engine/Assets/Private/Assets/Objects/MAssetLoader.cpp", "from": "void MAssetLoader::ReadOnWorker(", "to": null, "mark": ["ReadCooked", "LGltfFileLibrary::Load"], "checked": "bfe278656d8f"} -->
+<!-- stop {"id": "mesh-worker", "file": "Engine/Source/Engine/Assets/Private/Assets/Objects/MAssetLoader.cpp", "from": "void MAssetLoader::ReadOnWorker(", "to": null, "mark": ["ReadCooked", "LGltfFileLibrary::Load"], "checked": "584a4176eb71"} -->
 
 The worker first tries the cooked file, which is faster to read. If there is none, it reads the glTF inside the asset file and cuts the mesh into clusters, which takes much longer.
 
@@ -80,7 +80,7 @@ The worker first tries the cooked file, which is faster to read. If there is non
 
 ## Back on the main thread
 
-<!-- stop {"id": "mesh-finish", "file": "Engine/Source/Engine/Assets/Private/Assets/Objects/MAssetLoader.cpp", "from": "void MAssetLoader::FinishRead(", "to": null, "mark": ["Read->Error.IsEmpty()", "Entry.Data ="], "checked": "22b218e77179"} -->
+<!-- stop {"id": "mesh-finish", "file": "Engine/Source/Engine/Assets/Private/Assets/Objects/MAssetLoader.cpp", "from": "void MAssetLoader::FinishRead(", "to": null, "mark": ["Read->Error.IsEmpty()", "Entry.Data ="], "checked": "96bcca1d9c6f"} -->
 
 The main thread takes the result from the worker, and the mesh is ready to draw. If a new version cannot be read, the old one stays. The loader also notes a mesh without a cooked file, and the editor then makes that file.
 
@@ -88,7 +88,7 @@ The main thread takes the result from the worker, and the mesh is ready to draw.
 
 ## Files that change
 
-<!-- stop {"id": "poll", "file": "Engine/Source/Engine/Assets/Private/Assets/Registries/MAssetRegistry.cpp", "from": "void MAssetRegistry::PollChanges(", "to": "NextChangedAssets.AddUnique(Entry->Id);", "mark": ["Watcher->Poll()", "Rescan()", "ChangedAssets.Add"], "checked": "9efb8e8e49dd"} -->
+<!-- stop {"id": "poll", "file": "Engine/Source/Engine/Assets/Private/Assets/Registries/MAssetRegistry.cpp", "from": "void MAssetRegistry::PollChanges(", "to": "NextChangedAssets.AddUnique(Entry->Id);", "mark": ["Watcher->Poll()", "Rescan()", "ChangedAssets.Add"], "checked": "450f901ede30"} -->
 
 When an asset file changes, or an entity file of a scene or prefab, its asset goes on a list. Each cache reads the list and loads the new file. The registry scans its folders again only when a file came or went, or when a file has another id or type than before.
 
@@ -96,7 +96,7 @@ When an asset file changes, or an entity file of a scene or prefab, its asset go
 
 ## Your own background work
 
-<!-- stop {"id": "asset-load-own", "file": "Engine/Source/Programs/Editor/Private/Editor/Cooking/Tools/MCookingTool.cpp", "from": "bool MCookingTool::StartNext()", "to": null, "mark": ["MakeShared<", "Jobs.Start(1, 1,", "Written->Emplace"], "checked": "b0439f5493c2"} -->
+<!-- stop {"id": "asset-load-own", "file": "Engine/Source/Programs/Editor/Private/Editor/Cooking/Tools/MCookingTool.cpp", "from": "bool MCookingTool::StartNext()", "to": null, "mark": ["MakeShared<", "Jobs.Start(1, 1,", "Written->Emplace"], "checked": "858ee64cb988"} -->
 
 The editor cooks meshes on a worker thread, with the same job system that loads them. Start returns at once, and the worker runs the function later.
 
@@ -106,7 +106,7 @@ For your own work, get the MJobSystem and call Start. Give the function copies o
 
 ## Taking your own result
 
-<!-- stop {"id": "asset-load-own-result", "file": "Engine/Source/Programs/Editor/Private/Editor/Cooking/Tools/MCookingTool.cpp", "from": "bool MCookingTool::Advance(", "to": null, "mark": ["MJobSystem::IsDone(Job)", "Report->GetValue()", "return StartNext();"], "checked": "2c262c2b3dfc"} -->
+<!-- stop {"id": "asset-load-own-result", "file": "Engine/Source/Programs/Editor/Private/Editor/Cooking/Tools/MCookingTool.cpp", "from": "bool MCookingTool::Advance(", "to": null, "mark": ["MJobSystem::IsDone(Job)", "Report->GetValue()", "return StartNext();"], "checked": "001533c73676"} -->
 
 The main thread asks in each frame if the job is done, and does not wait for it. Then it reads the result, tells the renderer to load the mesh again, and starts the next one. If your job uses an object that you delete, call Wait before you delete it.
 

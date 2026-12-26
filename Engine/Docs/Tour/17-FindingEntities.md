@@ -28,7 +28,7 @@ A world can hold many thousands of entities, and most code wants only a few of t
 
 ## A component goes into its storage
 
-<!-- stop {"id": "find-storage", "file": "Engine/Source/Engine/World/Public/World/Objects/MWorld.h", "from": "ComponentType& FEntity::AddComponent(ArgumentTypes&&", "to": null, "mark": ["Registry.emplace"], "checked": "f08390afdf2a"} -->
+<!-- stop {"id": "find-storage", "file": "Engine/Source/Engine/World/Public/World/Objects/MWorld.h", "from": "ComponentType& FEntity::AddComponent(ArgumentTypes&&", "to": null, "mark": ["Registry.emplace"], "checked": "2133b468be5d"} -->
 
 The world has one storage for each type of component, from the EnTT library. All transforms are side by side in one, and all colliders in another. AddComponent, which the loading of a scene and your code call, makes the new component inside the storage of its type.
 
@@ -54,7 +54,7 @@ An FEntity is only a pointer to the world and a number. The number has a generat
 
 ## MWorld::Each
 
-<!-- stop {"id": "find-each", "file": "Engine/Source/Engine/World/Public/World/Objects/MWorld.h", "from": "void MWorld::Each(", "to": null, "mark": ["Registry.view", "const ComponentTypes&", "ApplyPendingDestroys"], "checked": "bd2abe0b3644"} -->
+<!-- stop {"id": "find-each", "file": "Engine/Source/Engine/World/Public/World/Objects/MWorld.h", "from": "void MWorld::Each(", "to": null, "mark": ["Registry.view", "const ComponentTypes&", "ApplyPendingDestroys"], "checked": "4adca8879edc"} -->
 
 Each calls your function for every entity that has all the components you name. It walks only the smallest of their storages, and tests each entity there for the others. If one of the components is rare, the walk is thus short, however many entities the world has. An entity that is switched off is found too.
 
@@ -64,7 +64,7 @@ Your function gets the components as const, so that it cannot change one without
 
 ## Changing a component
 
-<!-- stop {"id": "find-edit", "file": "Engine/Source/Engine/World/Public/World/Objects/MWorld.h", "from": "ComponentType& FEntity::EditComponent() const", "to": 16, "mark": ["Registry.patch", "== Value"], "checked": "73dd0c58a614"} -->
+<!-- stop {"id": "find-edit", "file": "Engine/Source/Engine/World/Public/World/Objects/MWorld.h", "from": "ComponentType& FEntity::EditComponent() const", "to": 16, "mark": ["Registry.patch", "== Value"], "checked": "77b176f7dfbd"} -->
 
 To write, you ask for the component with EditComponent. It gives you the same component, but it first tells everyone who listens to the storage that this entity changes. SetIfChanged compares before it writes, so an equal value tells nobody.
 
@@ -82,7 +82,7 @@ The world then listens when one of these is added, edited or removed. A new list
 
 ## On the list one time
 
-<!-- stop {"id": "find-list", "file": "Engine/Source/Engine/World/Private/World/Objects/MWorldChanges.cpp", "from": "void MWorld::AddToList(", "to": null, "mark": ["Changes.Listed[Index] != Handle", "Changes.Entities.Add"], "checked": "61c52e19a006"} -->
+<!-- stop {"id": "find-list", "file": "Engine/Source/Engine/World/Private/World/Objects/MWorldChanges.cpp", "from": "void MWorld::AddToList(", "to": null, "mark": ["Changes.Listed[Index] != Handle", "Changes.Entities.Add"], "checked": "8fc82be6e8d4"} -->
 
 An entity can change many times in a frame, but it must be on the list only once. Beside the list there is an array with one place for each entity number. One look there tells if the entity is on the list, so nothing is searched.
 
@@ -96,7 +96,7 @@ An entity that was destroyed is on the list too. Its reader tests IsValid, and l
 
 ## Only what moved
 
-<!-- stop {"id": "find-transforms", "file": "Engine/Source/Engine/World/Private/World/Objects/MWorldTransforms.cpp", "from": "void MWorld::UpdateWorldTransforms(", "to": null, "mark": ["ChangeLists[TransformChanges]", "UpdateListedTransform", "FindStaleTransform"], "checked": "4aa181f7ce25"} -->
+<!-- stop {"id": "find-transforms", "file": "Engine/Source/Engine/World/Private/World/Objects/MWorldTransforms.cpp", "from": "void MWorld::UpdateWorldTransforms(", "to": null, "mark": ["ChangeLists[TransformChanges]", "UpdateListedTransform", "FindStaleTransform"], "checked": "6c3f6c1f8deb"} -->
 
 The world uses a list of its own for the transforms. It computes the place in the world only for the entities on the list, and for the entities under them. A scene at rest computes nothing.
 
@@ -106,7 +106,7 @@ Such a list is only right if every write goes through the world. A debug build t
 
 ## A subsystem of your own
 
-<!-- stop {"id": "find-own", "file": "Projects/Playground/Source/Playground/Private/Playground/Round/Subsystems/SRoundSubsystem.cpp", "from": "void SRoundSubsystem::RegisterSubsystem(", "to": 11, "mark": ["ETickGroup::PostPhysics", "RegisterSubsystem<SRoundSubsystem>", "Time +="], "checked": "03f824217a12"} -->
+<!-- stop {"id": "find-own", "file": "Projects/Playground/Source/Playground/Private/Playground/Round/Subsystems/SRoundSubsystem.cpp", "from": "void SRoundSubsystem::RegisterSubsystem(", "to": 11, "mark": ["ETickGroup::PostPhysics", "RegisterSubsystem<SRoundSubsystem>", "Time +="], "checked": "5a5466e927de"} -->
 
 Code that is about many entities, or about none, belongs in a subsystem. This one of the Playground counts the time and the coins of a round. To write one, derive a class from SSubsystem and override OnFixedUpdate or OnUpdate. It needs a constructor without arguments. Then register it as here, and call this function from Register in your module.
 
@@ -116,7 +116,7 @@ Each world that plays now makes one, and runs it in the group that you chose. An
 
 ## Walking entities each frame
 
-<!-- stop {"id": "find-own-walk", "file": "Engine/Source/Engine/World/Private/World/Flipbooks/Subsystems/SFlipbooksSubsystem.cpp", "from": "void SFlipbooksSubsystem::OnUpdate(", "to": null, "mark": ["World.Each<CFlipbookComponent>", "EditComponent"], "checked": "8aec158c20de"} -->
+<!-- stop {"id": "find-own-walk", "file": "Engine/Source/Engine/World/Private/World/Flipbooks/Subsystems/SFlipbooksSubsystem.cpp", "from": "void SFlipbooksSubsystem::OnUpdate(", "to": null, "mark": ["World.Each<CFlipbookComponent>", "EditComponent"], "checked": "4ca30dd48bd7"} -->
 
 This subsystem of the engine plays the animations of sprites, and shows the pattern to copy: walk with Each, read the const component, and edit only the entities that need it. No entity needs an update function of its own.
 

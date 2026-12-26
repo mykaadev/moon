@@ -1,17 +1,17 @@
 #pragma once
 
+#include "Assets/Types/AssetsTypes.h"
 #include "Assets/Types/FAssetId.h"
 #include "Core/CoreMinimal.h"
 #include "Editor/Thumbnails/Types/FAssetThumbnailData.h"
 #include "EditorFramework/Panels/Tools/MEditorTool.h"
+#include "EditorFramework/Thumbnails/Types/ThumbnailsTypes.h"
 #include "Rendering/Assets/ATextureAsset.h"
 #include "World/Objects/MWorld.h"
 
 // What the editor loaded to picture assets, shared by panels, drawn one at a time
 class MAssetThumbnailsTool final : public MEditorTool
 {
-    friend class LAssetThumbnailsLibrary;
-
 public: // Functions
     /** The tool's id */
     static constexpr FName ToolId = FName("Editor.Thumbnails");
@@ -25,6 +25,21 @@ public: // Functions
     //~ Begin MEditorTool
     void Render(class MRenderer& Renderer) override;
     //~ End MEditorTool
+
+    /** The picture of Entry; the icon of its type while workers read what it needs */
+    [[nodiscard]] FAssetThumbnailView Describe(const struct FAssetEntry& Entry);
+
+    /** The texture of the asset Id, loaded now the first time; null when it cannot load */
+    [[nodiscard]] TSharedPtr<class ATextureAsset> FindPicture(FAssetId Id);
+
+    /** The sound of the asset Id, loaded once; null when it cannot be read */
+    [[nodiscard]] TSharedPtr<class ASoundAsset> FindSound(FAssetId Id);
+
+    /** True while a worker still makes a waveform */
+    [[nodiscard]] bool IsLoading() const;
+
+    /** Forgets the sounds, and the textures that could not load, whose files changed, so they are read again */
+    void ForgetChanged();
 
 private: // Types
     /** A mesh or prefab drawn into a picture, or waiting to be */
@@ -56,6 +71,21 @@ private: // Types
     };
 
 private: // Functions
+    /** The texture of the asset Id once a worker read it, which this asks for; null until then, and when it cannot load */
+    [[nodiscard]] TSharedPtr<class ATextureAsset> RequestPicture(FAssetId Id);
+
+    /** The waveform of the sound Entry, made once by a worker; empty until then */
+    [[nodiscard]] TArray<float> FindWaveform(const struct FAssetEntry& Entry);
+
+    /** Shows the flipbook Entry's frame of now in View: its sheet, and the frame's part of it */
+    void ShowFlipbook(const struct FAssetEntry& Entry, FAssetThumbnailView& View);
+
+    /** Shows the prefab Entry's sprites in View, as the prefab places them, fitted into a square, once all are read; false when it has none to show */
+    [[nodiscard]] bool ShowPrefab(const struct FAssetEntry& Entry, FAssetThumbnailView& View);
+
+    /** Shows the picture of the mesh or prefab Entry drawn in View, asking for it until drawn */
+    void ShowDrawn(const struct FAssetEntry& Entry, bool bPrefab, FAssetThumbnailView& View);
+
     /** The drawn picture of mesh or prefab Id on Background, or null while undrawn */
     [[nodiscard]] const class ATextureAsset* FindDrawn(FAssetId Id, bool bPrefab, FColor Background);
 
@@ -69,7 +99,7 @@ private: // Functions
     void Draw(class MRenderer& Renderer, FDrawnAsset& Asset, class MWorld& World);
 
     /** Draws everything again when meshes were read again or prefabs forgotten, as their files changed */
-    void ForgetChanged();
+    void ForgetDrawn();
 
 private: // Variables
     /** The size of each drawn picture, in pixels */

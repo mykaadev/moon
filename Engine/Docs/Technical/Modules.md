@@ -155,7 +155,7 @@ void Register(MRegistries& Registries) override
 
 Components and behaviors need no line. When it builds, the build finds each one that a header of the module defines, and registers it just before the module's `Register`:
 
-1. A behavior: a class that derives from `BBehavior`, whose name starts with `B`. It is not abstract, and has a constructor without arguments.
+1. A behavior: a class that derives from `BBehavior`, whose name starts with `B` and ends in `Behavior`. It is not abstract, and has a constructor without arguments.
 2. A component: a struct whose name starts with `C` and ends in `Component`, and that has at least one `MPROPERTY` or an `MSTRUCT`.
 
 A type that a person selects in a property, such as one more effect of an item, goes into a kind: a struct that derives from the kind's struct. The build registers it by itself. Refer to [Properties](Reflection.md#hold-a-value-of-any-type-of-a-kind).
@@ -265,7 +265,7 @@ void Register(MRegistries& Registries) override
 
 The tool calls `RegisterPanel` and `RegisterCommand` in its constructor. They go when the editor stops. [Editor](Editor.md) shows a whole tool.
 
-A tool that keeps data is an `M` class, such as `MProblemsTool`. It owns the data, and only its library writes it. Its `S` class, such as `WProblemsPanelWidget`, only draws.
+A tool, such as `MProblemsTool`, owns the data of its panel and changes it in its own functions. Its widget, such as `WProblemsPanelWidget`, only draws, and calls the tool when you click.
 
 ### Settings
 

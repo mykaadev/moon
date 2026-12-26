@@ -5,7 +5,7 @@
 #include "Authoring/SceneEditing/Objects/MSceneDocument.h"
 #include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Editor/Objects/MEditor.h"
-#include "Editor/Tasks/Libraries/LEditorTasksLibrary.h"
+#include "Editor/Tasks/Tools/MTasksTool.h"
 #include "EditorFramework/Documents/Objects/MEditorDocument.h"
 
 void LEditorStateLibrary::RegisterCommand(MEditor& Editor, MCommandRegistry& Commands)
@@ -34,7 +34,7 @@ FCommandTable LEditorStateLibrary::Describe(MEditor& Editor)
         }
     }
     TArray<FString> Tasks;
-    for (const FEditorTask& Task : LEditorTasksLibrary::GetTasks(Editor))
+    for (const FEditorTask& Task : Editor.GetTool<MTasksTool>().GetTasks())
     {
         Tasks.Add(Task.Text);
     }

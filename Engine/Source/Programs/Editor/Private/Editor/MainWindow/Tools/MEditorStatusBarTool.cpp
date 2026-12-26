@@ -2,9 +2,9 @@
 #include "UI/Libraries/LUIStylesLibrary.h"
 
 #include "Core/Commands/Types/FCommandArguments.h"
-#include "Editor/MainWindow/Libraries/LMainWindowLibrary.h"
+#include "Editor/MainWindow/Tools/MMainWindowTool.h"
 #include "Editor/Objects/MEditor.h"
-#include "Editor/Tasks/Libraries/LEditorTasksLibrary.h"
+#include "Editor/Tasks/Tools/MTasksTool.h"
 #include "UI/Libraries/LUILibrary.h"
 #include "UI/Objects/MUIScopes.h"
 #include "UI/Widgets/WUICanvasWidget.h"
@@ -30,7 +30,7 @@ void MEditorStatusBarTool::DrawOverlay()
         LUILibrary::EndBottomBar();
         return;
     }
-    const FStatusBarView Status = LMainWindowLibrary::GetStatusBar(Editor);
+    const FStatusBarView Status = Editor.GetTool<MMainWindowTool>().GetStatusBar();
 
     // What the editor does now, in a chip of its tone
     {
@@ -71,7 +71,7 @@ void MEditorStatusBarTool::DrawOverlay()
 void MEditorStatusBarTool::DrawTasks()
 {
     // The newest task, then how many more run; a click away from Cancel opens the list
-    const TArray<FEditorTask>& Tasks = LEditorTasksLibrary::GetTasks(Editor);
+    const TArray<FEditorTask>& Tasks = Editor.GetTool<MTasksTool>().GetTasks();
     if (Tasks.IsEmpty())
     {
         return;
@@ -102,7 +102,7 @@ void MEditorStatusBarTool::DrawTaskList()
         return;
     }
     LUILibrary::TextInFont("Background tasks", EUIFont::Section, EUITone::Faint);
-    const TArray<FEditorTask>& Tasks = LEditorTasksLibrary::GetTasks(Editor);
+    const TArray<FEditorTask>& Tasks = Editor.GetTool<MTasksTool>().GetTasks();
     if (Tasks.IsEmpty())
     {
         LUILibrary::TextInFont("Nothing runs in the background.", EUIFont::Small, EUITone::Muted);

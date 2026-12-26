@@ -5,7 +5,7 @@
 #include "Core/Commands/Types/FCommandArguments.h"
 #include "Editor/Common/Libraries/LAssetPlacementLibrary.h"
 #include "Editor/Objects/MEditor.h"
-#include "Editor/PlayChanges/Libraries/LPlayChangesLibrary.h"
+#include "Editor/PlayChanges/Tools/MPlayChangesTool.h"
 #include "Editor/ViewportPanel/Libraries/LViewportCommandsLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportGizmoLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportNavigationLibrary.h"
@@ -220,15 +220,15 @@ void LViewportEditsLibrary::NotePlayChanges(const FViewportData& Data, MEditor& 
         const bool bFirst = Entity == Data.Drag.Entities[0].Entity;
         if (Data.Tool == EViewportTool::Move || !bFirst)
         {
-            LPlayChangesLibrary::Note(Editor, Entity, "Transform.Local.Location");
+            Editor.GetTool<MPlayChangesTool>().Note(Entity, "Transform.Local.Location");
         }
         if (Data.Tool == EViewportTool::Rotate)
         {
-            LPlayChangesLibrary::Note(Editor, Entity, "Transform.Local.Rotation");
+            Editor.GetTool<MPlayChangesTool>().Note(Entity, "Transform.Local.Rotation");
         }
         if (Data.Tool == EViewportTool::Scale)
         {
-            LPlayChangesLibrary::Note(Editor, Entity, "Transform.Local.Scale");
+            Editor.GetTool<MPlayChangesTool>().Note(Entity, "Transform.Local.Scale");
         }
     }
 }

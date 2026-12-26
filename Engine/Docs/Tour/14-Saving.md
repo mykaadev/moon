@@ -32,7 +32,7 @@ The editor writes one file for each entity, and only for the entities that chang
 
 ## Shortcuts
 
-<!-- stop {"id": "shortcuts", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditorCommands.cpp", "from": "void MEditor::RunShortcuts()", "to": null, "mark": ["FindPressedCommand", "file.saveAll", "RunCommand(Command->Id)"], "checked": "edd5b7531f76"} -->
+<!-- stop {"id": "shortcuts", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditorCommands.cpp", "from": "void MEditor::RunShortcuts()", "to": null, "mark": ["FindPressedCommand", "file.saveAll", "RunCommand(Command->Id)"], "checked": "c7cb2f8e4956"} -->
 
 In each frame, the editor looks for the command whose shortcut you pressed, unless a panel holds those keys for itself. Save opens a dialog if the scene does not have a name.
 
@@ -40,7 +40,7 @@ In each frame, the editor looks for the command whose shortcut you pressed, unle
 
 ## What is not saved yet
 
-<!-- stop {"id": "save-unsaved", "file": "Engine/Source/Editor/Authoring/Private/Authoring/SceneEditing/Objects/MSceneDocument.cpp", "from": "int32 MSceneDocument::GetUnsavedCount()", "to": null, "mark": ["FindTouched()", "*Before == LSceneLibrary::WriteObject", "UnsavedIds.Add(Id)"], "checked": "f5d1f8870a76"} -->
+<!-- stop {"id": "save-unsaved", "file": "Engine/Source/Editor/Authoring/Private/Authoring/SceneEditing/Objects/MSceneDocument.cpp", "from": "int32 MSceneDocument::GetUnsavedCount()", "to": null, "mark": ["FindTouched()", "*Before == LSceneLibrary::WriteObject", "UnsavedIds.Add(Id)"], "checked": "c1014358ee0f"} -->
 
 The undo history knows which entities changed since the last count. Only these become text, and the editor compares that text with the last save. An entity that you changed and then changed back counts as saved. A change to a prefab can touch every instance, so then the editor compares them all.
 
@@ -48,7 +48,7 @@ The undo history knows which entities changed since the last count. Only these b
 
 ## Writing only what changed
 
-<!-- stop {"id": "write-changes", "file": "Engine/Source/Editor/Authoring/Private/Authoring/SceneEditing/Objects/MSceneDocument.cpp", "from": "TResult<int32> MSceneDocument::WriteChanges()", "to": null, "mark": ["GetUnsavedCount()", "UnsavedIds.Contains", "LSceneLibrary::WriteObject(", "WriteTextFile", "DeleteFile"], "checked": "d008eda4a9f8"} -->
+<!-- stop {"id": "write-changes", "file": "Engine/Source/Editor/Authoring/Private/Authoring/SceneEditing/Objects/MSceneDocument.cpp", "from": "TResult<int32> MSceneDocument::WriteChanges()", "to": null, "mark": ["GetUnsavedCount()", "UnsavedIds.Contains", "LSceneLibrary::WriteObject(", "WriteTextFile", "DeleteFile"], "checked": "5d9002e51b2b"} -->
 
 The editor writes only the entities that differ from their files, and deletes the files of the entities that you deleted. So your version control shows only your changes. Each file is replaced at once, so a save that fails halfway leaves only whole files.
 
@@ -56,7 +56,7 @@ The editor writes only the entities that differ from their files, and deletes th
 
 ## An entity as text
 
-<!-- stop {"id": "write-object", "file": "Engine/Source/Engine/World/Private/World/Scenes/Libraries/LSceneLibrary.cpp", "from": "FString LSceneLibrary::WriteObject(", "to": null, "mark": ["WriteEntity", "WriteOverrides"], "checked": "d9b64f8c1f92"} -->
+<!-- stop {"id": "write-object", "file": "Engine/Source/Engine/World/Private/World/Scenes/Libraries/LSceneLibrary.cpp", "from": "FString LSceneLibrary::WriteObject(", "to": null, "mark": ["WriteEntity", "WriteOverrides"], "checked": "f88420dadc43"} -->
 
 An entity becomes text with all its components. A copy of a prefab saves only the id of the prefab and what is different from it.
 
@@ -64,7 +64,7 @@ An entity becomes text with all its components. A copy of a prefab saves only th
 
 ## Properties as text
 
-<!-- stop {"id": "write-props", "file": "Engine/Source/Engine/Core/Private/Core/Reflection/Libraries/LPropertyTextLibrary.cpp", "from": "void LPropertyTextLibrary::WriteProperties(", "to": 16, "mark": ["Struct.Properties", "Property.bTransient", "IsEqual("], "checked": "cdb9f258f033"} -->
+<!-- stop {"id": "write-props", "file": "Engine/Source/Engine/Core/Private/Core/Reflection/Libraries/LPropertyTextLibrary.cpp", "from": "void LPropertyTextLibrary::WriteProperties(", "to": 16, "mark": ["Struct.Properties", "Property.bTransient", "IsEqual("], "checked": "884035afb1d8"} -->
 
 The file holds only the values that are different from the default. This keeps the files short and easy to read.
 
@@ -72,7 +72,7 @@ The file holds only the values that are different from the default. This keeps t
 
 ## A copy before a crash
 
-<!-- stop {"id": "autosave", "file": "Engine/Source/Programs/Editor/Private/Editor/Autosave/Libraries/LAutosavesLibrary.cpp", "from": "int32 LAutosavesLibrary::Copy(", "to": null, "mark": ["WriteBackup()", "LPropertyTextLibrary::WriteDocument", "Jobs.Start("], "checked": "7a8418e38087"} -->
+<!-- stop {"id": "autosave", "file": "Engine/Source/Programs/Editor/Private/Editor/Autosave/Libraries/LAutosavesLibrary.cpp", "from": "int32 LAutosavesLibrary::Copy(", "to": null, "mark": ["WriteBackup()", "LPropertyTextLibrary::WriteDocument", "Jobs.Start("], "checked": "298ef1ec5b72"} -->
 
 Unsaved work also goes to one file of its own, every 2 minutes (you can change this in the settings) and before each Play. After a crash, the editor offers it back. Your scenes do not change until you save. Another thread writes the file, so the editor does not stop for the disk.
 

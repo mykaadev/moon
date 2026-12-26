@@ -9,7 +9,7 @@
 #include "Core/Misc/Libraries/LBuildLibrary.h"
 #include "Core/Strings/Libraries/LTextSearchLibrary.h"
 #include "Editor/Objects/MEditor.h"
-#include "Editor/Tasks/Libraries/LEditorTasksLibrary.h"
+#include "Editor/Tasks/Tools/MTasksTool.h"
 #include "EditorFramework/Panels/Tools/MEditorTool.h"
 #include "EditorFramework/Panels/Types/FEditorPanels.h"
 #include "ProjectBuild/Objects/MProjectBuildTask.h"
@@ -112,7 +112,7 @@ TResult<void> LTestsLibrary::Start(FTestsData& Data, MEditor& Editor, TArray<FSt
     Data.Errors.Clear();
 
     // It goes on as a background task, so also with the panel closed
-    LEditorTasksLibrary::Remove(Editor, Data.TaskId);
+    Editor.GetTool<MTasksTool>().Remove(Data.TaskId);
     FEditorTask Task;
     Task.Text = FString(Name);
     Task.Update = [&Data](FEditorTask& Shown)
@@ -124,7 +124,7 @@ TResult<void> LTestsLibrary::Start(FTestsData& Data, MEditor& Editor, TArray<FSt
         return bBusy;
     };
     Task.Cancel = [&Data]() { Stop(Data); };
-    Data.TaskId = LEditorTasksLibrary::Start(Editor, MoveTemp(Task));
+    Data.TaskId = Editor.GetTool<MTasksTool>().Start(MoveTemp(Task));
     return {};
 }
 

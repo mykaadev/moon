@@ -24,7 +24,7 @@ A zone is one line at the start of a block, and Insights shows it as a bar. Zone
 
 ## A new frame
 
-<!-- stop {"id": "trace-frame", "file": "Engine/Source/Engine/Core/Private/Core/Profiling/Libraries/LTraceLibrary.cpp", "from": "void LTraceLibrary::BeginFrame()", "to": null, "mark": ["Frames.RemoveAt(0);", "Frames.Add(MoveTemp(Current));", "Current.StartNanoseconds = Time;"], "checked": "6c6c926f42e1"} -->
+<!-- stop {"id": "trace-frame", "file": "Engine/Source/Engine/Core/Private/Core/Profiling/Libraries/LTraceLibrary.cpp", "from": "void LTraceLibrary::BeginFrame()", "to": null, "mark": ["Frames.RemoveAt(0);", "Frames.Add(MoveTemp(Current));", "Current.StartNanoseconds = Time;"], "checked": "1f369785b616"} -->
 
 The first line of RunFrame closes the last frame and opens the next one. The newest 600 frames stay in memory, and the oldest one goes. So nobody has to start a recording before a hitch: when you see one, its frame is still there.
 
@@ -34,7 +34,7 @@ Log lines go into the frame too. Those from before the first frame, such as from
 
 ## One line in the code
 
-<!-- stop {"id": "trace-scope", "file": "Engine/Source/Engine/Core/Public/Core/Profiling/Objects/MTraceScope.h", "from": "class MTraceScope final", "to": 22, "mark": ["LTraceLibrary::BeginZone(Name)", "LTraceLibrary::EndZone()", "#if ENGINE_BUILD_SHIPPING", "(Name \"\")"], "checked": "c181c4480f3b"} -->
+<!-- stop {"id": "trace-scope", "file": "Engine/Source/Engine/Core/Public/Core/Profiling/Objects/MTraceScope.h", "from": "class MTraceScope final", "to": 22, "mark": ["LTraceLibrary::BeginZone(Name)", "LTraceLibrary::EndZone()", "#if ENGINE_BUILD_SHIPPING", "(Name \"\")"], "checked": "4318742acabc"} -->
 
 The line makes an object that begins the zone. The compiler destroys the object at the end of the block, also after an early return, and that ends the zone. In a Shipping build the line is empty.
 
@@ -44,7 +44,7 @@ The two quotes after Name are a trick. Next to a text in quotes they change noth
 
 ## Recording a zone
 
-<!-- stop {"id": "trace-record", "file": "Engine/Source/Engine/Core/Private/Core/Profiling/Libraries/LTraceLibrary.cpp", "from": "void LTraceLibrary::BeginZone(", "to": "    Current.Zones.Add(Zone);", "mark": ["OpenNames[OpenCount]", "OpenStarts[OpenCount] = Now();", "const MScopeLock Lock(Mutex);"], "checked": "73863af8ed37"} -->
+<!-- stop {"id": "trace-record", "file": "Engine/Source/Engine/Core/Private/Core/Profiling/Libraries/LTraceLibrary.cpp", "from": "void LTraceLibrary::BeginZone(", "to": "    Current.Zones.Add(Zone);", "mark": ["OpenNames[OpenCount]", "OpenStarts[OpenCount] = Now();", "const MScopeLock Lock(Mutex);"], "checked": "dd3b2e0d25cc"} -->
 
 The zones that are open belong to the thread, so to begin one takes no lock. Only a finished zone goes into the shared frame, under a lock that is held for one Add. The name is never copied: the zone keeps the pointer.
 
@@ -62,7 +62,7 @@ The number of open zones is the depth of the bar. A zone lands in the frame in w
 
 ## The time on the GPU
 
-<!-- stop {"id": "trace-gpu", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanFrames.cpp", "from": "void MVulkanFrames::TraceTimes(", "to": null, "mark": ["vkGetQueryPoolResults(", "Device.GetTraceOffset(ReferenceTicks)", "Device.GetTimestampPeriod()", "LTraceLibrary::AddGpuZone("], "checked": "e823293427f6"} -->
+<!-- stop {"id": "trace-gpu", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanFrames.cpp", "from": "void MVulkanFrames::TraceTimes(", "to": null, "mark": ["vkGetQueryPoolResults(", "Device.GetTraceOffset(ReferenceTicks)", "Device.GetTimestampPeriod()", "LTraceLibrary::AddGpuZone("], "checked": "4fce4db90ba8"} -->
 
 The GPU works on a frame after the CPU has gone on, so its times are not there yet. The renderer reads them when the GPU is done with the frame, and AddGpuZone puts them back into the frame that sent the work.
 
@@ -72,7 +72,7 @@ The GPU counts in ticks of its own. If the driver can read both clocks at one mo
 
 ## Saving the frames
 
-<!-- stop {"id": "trace-save", "file": "Engine/Source/Engine/Core/Private/Core/Profiling/Objects/MTraceRecording.cpp", "from": "TArray<uint8> MTraceRecording::Write() const", "to": "            LTraceFileBytesLibrary::Put<int32>(Bytes, Zone.Thread);", "mark": ["LTraceFileBytesLibrary::PutText(Bytes, *Name);", "Frame.Zones", "IndexOf(Zone.Name)"], "checked": "190ea5462046"} -->
+<!-- stop {"id": "trace-save", "file": "Engine/Source/Engine/Core/Private/Core/Profiling/Objects/MTraceRecording.cpp", "from": "TArray<uint8> MTraceRecording::Write() const", "to": "            LTraceFileBytesLibrary::Put<int32>(Bytes, Zone.Thread);", "mark": ["LTraceFileBytesLibrary::PutText(Bytes, *Name);", "Frame.Zones", "IndexOf(Zone.Name)"], "checked": "1d811300ca41"} -->
 
 The same few names occur in each frame. The file has a list of them at the start, and each zone holds only the number of its name. So a file with many frames stays small.
 
@@ -82,7 +82,7 @@ A pointer to a name means nothing in another program. A recording therefore has 
 
 ## Watching from outside
 
-<!-- stop {"id": "trace-publish", "file": "Engine/Source/Engine/Application/Private/Developer/Application/Insights/Libraries/LInsightsLinkLibrary.cpp", "from": "void LInsightsLinkLibrary::Publish(", "to": null, "mark": ["LTraceLibrary::ReadFrames(", "Jobs.Start(1, 1,", "LFileSystemLibrary::Replace(Temporary, LivePath)"], "checked": "cc30925fab32"} -->
+<!-- stop {"id": "trace-publish", "file": "Engine/Source/Engine/Application/Private/Developer/Application/Insights/Libraries/LInsightsLinkLibrary.cpp", "from": "void LInsightsLinkLibrary::Publish(", "to": null, "mark": ["LTraceLibrary::ReadFrames(", "Jobs.Start(1, 1,", "LFileSystemLibrary::Replace(Temporary, LivePath)"], "checked": "62ed816d79ab"} -->
 
 Insights can also be a program of its own. The two programs talk through files in one folder. While Insights is open, it keeps rewriting a small file there, and each other program of the engine that runs then writes its last frames beside it.
 
@@ -92,7 +92,7 @@ A worker writes them under another name first, then swaps the file in, so Insigh
 
 ## Drawing the bars
 
-<!-- stop {"id": "trace-bar", "file": "Engine/Source/Engine/Application/Private/Developer/Application/Insights/Widgets/WInsightsFramesWidget.cpp", "from": "int32 WInsightsFramesWidget::DrawZones(", "to": "        Canvas.FillRect(Min, Max", "mark": ["ToX(Zone.StartNanoseconds)", "Lane.Thread == Zone.Thread", "static_cast<float>(Zone.Depth)", "X0 + 1.0f", "LInsightsStatsLibrary::GetZoneColor("], "checked": "51ada97ca27b"} -->
+<!-- stop {"id": "trace-bar", "file": "Engine/Source/Engine/Application/Private/Developer/Application/Insights/Widgets/WInsightsFramesWidget.cpp", "from": "int32 WInsightsFramesWidget::DrawZones(", "to": "        Canvas.FillRect(Min, Max", "mark": ["ToX(Zone.StartNanoseconds)", "Lane.Thread == Zone.Thread", "static_cast<float>(Zone.Depth)", "X0 + 1.0f", "LInsightsStatsLibrary::GetZoneColor("], "checked": "76e3a5b1234d"} -->
 
 Now a zone is a rectangle: the thread gives the lane, the depth gives the row, and the time gives the left and right side. A very short zone is still one pixel wide, so it does not vanish.
 
@@ -102,7 +102,7 @@ The color comes from the name, so the same work has the same color in each frame
 
 ## Your own zone and counter
 
-<!-- stop {"id": "trace-own", "file": "Engine/Source/Features/Physics3D/Private/Physics3D/Subsystems/SPhysics3DSubsystem.cpp", "from": "void SPhysics3DSubsystem::StepPhysicsWorld(", "to": null, "mark": ["ENGINE_TRACE_SCOPE(\"Physics3D.Step\");", "LTraceLibrary::AddParts(Start, Parts);", "ENGINE_TRACE_COUNTER("], "checked": "d2f02e560ef1"} -->
+<!-- stop {"id": "trace-own", "file": "Engine/Source/Features/Physics3D/Private/Physics3D/Subsystems/SPhysics3DSubsystem.cpp", "from": "void SPhysics3DSubsystem::StepPhysicsWorld(", "to": null, "mark": ["ENGINE_TRACE_SCOPE(\"Physics3D.Step\");", "LTraceLibrary::AddParts(Start, Parts);", "ENGINE_TRACE_COUNTER("], "checked": "e1230d03317b"} -->
 
 The physics times its step and counts the bodies that are awake. Together they tell you whether a slow frame had more work, or did the same work slower. The step runs in a library that has no zones but times its parts itself, and AddParts puts those times inside the zone.
 
@@ -112,7 +112,7 @@ Do the same in your code. Put ENGINE_TRACE_SCOPE at the start of the block, and 
 
 ## Your own zone on the GPU
 
-<!-- stop {"id": "trace-own-gpu", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanGridLibrary.cpp", "from": "void LVulkanGridLibrary::Draw(", "to": null, "mark": ["const MGpuZone Zone(*Pass.Frames, Pass.Commands, \"GPU.Grid\");"], "checked": "502f46db0d6f"} -->
+<!-- stop {"id": "trace-own-gpu", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanGridLibrary.cpp", "from": "void LVulkanGridLibrary::Draw(", "to": null, "mark": ["const MGpuZone Zone(*Pass.Frames, Pass.Commands, \"GPU.Grid\");"], "checked": "5ed5da9313c3"} -->
 
 Commands for the GPU run later, so a normal zone only times how long it took to record them. MGpuZone, in the block that records the commands, writes a timestamp before the first of them and one after the last. Use it for a pass that you add to the Rendering module. Other modules cannot include it.
 

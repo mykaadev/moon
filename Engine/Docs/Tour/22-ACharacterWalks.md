@@ -32,7 +32,7 @@ A character is not pushed by forces. In each fixed step it asks the physics how 
 
 ## From input to a wish
 
-<!-- stop {"id": "walk-control", "file": "Engine/Source/Features/Gameplay/Private/Gameplay/Characters/Behaviors/BPlayerControlBehavior.cpp", "from": "void BPlayerControlBehavior::OnUpdate(", "to": null, "mark": ["GetYawOnly", "Character->Move", "Character->Jump"], "checked": "9515e0ddee59"} -->
+<!-- stop {"id": "walk-control", "file": "Engine/Source/Features/Gameplay/Private/Gameplay/Characters/Behaviors/BPlayerControlBehavior.cpp", "from": "void BPlayerControlBehavior::OnUpdate(", "to": null, "mark": ["GetYawOnly", "Character->Move", "Character->Jump"], "checked": "5716bf60c241"} -->
 
 The player control turns the stick by the direction of the camera, so that up on the stick is away from the camera. Then it tells the character where to go. Move, SetRunning and Jump move nothing: they only store a wish, and the next fixed step reads it.
 
@@ -54,7 +54,7 @@ This has two uses. The character moves in fixed steps, whatever the frame rate i
 
 ## One step of the character
 
-<!-- stop {"id": "walk-step", "file": "Engine/Source/Features/Gameplay/Private/Gameplay/Characters/Behaviors/BCharacterBehavior.cpp", "from": "void BCharacterBehavior::OnFixedUpdate(", "to": null, "mark": ["TakeGround", "Steer", "JumpOrFall", "MoveCharacter", "SetWorldPlace"], "checked": "ec0552b60b31"} -->
+<!-- stop {"id": "walk-step", "file": "Engine/Source/Features/Gameplay/Private/Gameplay/Characters/Behaviors/BCharacterBehavior.cpp", "from": "void BCharacterBehavior::OnFixedUpdate(", "to": null, "mark": ["TakeGround", "Steer", "JumpOrFall", "MoveCharacter", "SetWorldPlace"], "checked": "72f42bbb3399"} -->
 
 The character runs after the physics of the same step, when crates and platforms are at their new places. It collects a wish: how far the ground carried it, how fast it wants to go, and if it jumps or falls. MoveCharacter answers with the place that it can reach, and what it touched on the way.
 
@@ -64,7 +64,7 @@ The entity needs a capsule collider and a kinematic body. Without them the log w
 
 ## Standing on what moves
 
-<!-- stop {"id": "walk-ground", "file": "Engine/Source/Features/Gameplay/Private/Gameplay/Characters/Behaviors/BCharacterBehavior.cpp", "from": "FVector BCharacterBehavior::TakeGround(", "to": null, "mark": ["InverseTransformPosition(Feet)", "Teleports != GroundTeleports", "GroundVelocity ="], "checked": "9b31f5117f50"} -->
+<!-- stop {"id": "walk-ground", "file": "Engine/Source/Features/Gameplay/Private/Gameplay/Characters/Behaviors/BCharacterBehavior.cpp", "from": "FVector BCharacterBehavior::TakeGround(", "to": null, "mark": ["InverseTransformPosition(Feet)", "Teleports != GroundTeleports", "GroundVelocity ="], "checked": "4cd1c578a22b"} -->
 
 A character on a platform must go with it. It remembers where its ground was, and asks where that same point is now. The difference takes its feet along, for a lift and for a turning disk alike. If it jumps off, it keeps the speed of the ground.
 
@@ -74,7 +74,7 @@ A ground that teleports is different. It counts as having jumped away, and leave
 
 ## A jump that forgives
 
-<!-- stop {"id": "walk-jump", "file": "Engine/Source/Features/Gameplay/Private/Gameplay/Characters/Behaviors/BCharacterBehavior.cpp", "from": "bool BCharacterBehavior::JumpOrFall(", "to": null, "mark": ["AirTime < Forgiveness", "JumpHeight", "JumpAge < Forgiveness"], "checked": "f5abf164b59c"} -->
+<!-- stop {"id": "walk-jump", "file": "Engine/Source/Features/Gameplay/Private/Gameplay/Characters/Behaviors/BCharacterBehavior.cpp", "from": "bool BCharacterBehavior::JumpOrFall(", "to": null, "mark": ["AirTime < Forgiveness", "JumpHeight", "JumpAge < Forgiveness"], "checked": "2518e7db0287"} -->
 
 Players press the button a little late at a ledge, and a little early before they land. Both still count for a short time: AirTime measures the first, and JumpAge the second.
 
@@ -84,7 +84,7 @@ You set how high it jumps, not how fast. The speed follows from the height and t
 
 ## Walking on slopes and stairs
 
-<!-- stop {"id": "walk-move", "file": "Engine/Source/Features/Physics3D/Private/Physics3D/Objects/MCharacterMover.cpp", "from": "void MCharacterMover::Walk(", "to": null, "mark": ["Delta.Z =", "Slide(Start, Delta, true)", "StepUp(Start, Level)", "Drop(Location"], "checked": "327051cbad6c"} -->
+<!-- stop {"id": "walk-move", "file": "Engine/Source/Features/Physics3D/Private/Physics3D/Objects/MCharacterMover.cpp", "from": "void MCharacterMover::Walk(", "to": null, "mark": ["Delta.Z =", "Slide(Start, Delta, true)", "StepUp(Start, Level)", "Drop(Location"], "checked": "cd078223a0c0"} -->
 
 This is the move of a character that stands on the ground. In the air, Fly takes its place. Walk first tilts the way along the ground, so the character keeps its level speed uphill. Then it slides as far as it can. If it stops short, it tries to walk up a step. At the end it looks down by the height of a step, and stands on ground that it finds there. Without this last part, it would fly off the top of each stair on the way down.
 
@@ -92,7 +92,7 @@ This is the move of a character that stands on the ground. In the air, Fly takes
 
 ## Sliding along walls
 
-<!-- stop {"id": "walk-slide", "file": "Engine/Source/Features/Physics3D/Private/Physics3D/Objects/MCharacterMover.cpp", "from": "FVector MCharacterMover::Slide(", "to": null, "mark": ["GatherPlanes", "b3SolvePlanes", "b3World_CastMover"], "checked": "09de2da071ab"} -->
+<!-- stop {"id": "walk-slide", "file": "Engine/Source/Features/Physics3D/Private/Physics3D/Objects/MCharacterMover.cpp", "from": "FVector MCharacterMover::Slide(", "to": null, "mark": ["GatherPlanes", "b3SolvePlanes", "b3World_CastMover"], "checked": "cfd520b0d670"} -->
 
 The mover collects the surfaces that the capsule touches. Box3D computes the part of the way that does not go into any of them, and sweeps the capsule along it. The sweep stops at the first thing in the way, and then the loop begins again with the new surfaces.
 
@@ -112,7 +112,7 @@ The foot of a capsule is round, and could roll onto an edge that is too tall. So
 
 ## The camera behind it
 
-<!-- stop {"id": "walk-camera", "file": "Engine/Source/Features/Gameplay/Private/Gameplay/Cameras/Behaviors/BFollowCameraBehavior.cpp", "from": "void BFollowCameraBehavior::OnUpdate(", "to": null, "mark": ["ComputeDrawnTransform", "LMathLibrary::Exp(-FollowRate", "Sweep(Start", "bTeleport = true"], "checked": "f85fb0f8203f"} -->
+<!-- stop {"id": "walk-camera", "file": "Engine/Source/Features/Gameplay/Private/Gameplay/Cameras/Behaviors/BFollowCameraBehavior.cpp", "from": "void BFollowCameraBehavior::OnUpdate(", "to": null, "mark": ["ComputeDrawnTransform", "LMathLibrary::Exp(-FollowRate", "Sweep(Start", "bTeleport = true"], "checked": "dc159bc9e44c"} -->
 
 The camera runs once in each frame, in the last group. It follows the place where the picture shows the character, which is between two fixed steps, so the character does not shake in the picture. The exponent makes it catch up equally fast at any frame rate.
 
@@ -122,7 +122,7 @@ It then sweeps a ball from the character to its own place, and stops before a wa
 
 ## Driving it from your code
 
-<!-- stop {"id": "walk-own", "file": "Engine/Source/Features/Gameplay/Tests/CharacterTests.cpp", "from": "TEST_CASE(\"A character pushes a crate", "to": null, "mark": ["MakeCharacter", "Character.Move("], "checked": "26d7ec7b6bd8"} -->
+<!-- stop {"id": "walk-own", "file": "Engine/Source/Features/Gameplay/Tests/CharacterTests.cpp", "from": "TEST_CASE(\"A character pushes a crate", "to": null, "mark": ["MakeCharacter", "Character.Move("], "checked": "051c08f3d0b2"} -->
 
 In this test, one line of code takes the place of the player. For a character that walks by itself, make an entity with a capsule Collider 3D, a kinematic Body 3D and a Character, but no Player Control. In a behavior beside them, find the character with `FindBehavior<BCharacterBehavior>()`, and call Move with a direction in the world. It keeps that direction until you call Move again, with zero to stop.
 

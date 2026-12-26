@@ -1,6 +1,6 @@
 #include "Editor/MainWindow/Widgets/WDocumentRowWidget.h"
 
-#include "Editor/MainWindow/Libraries/LMainWindowLibrary.h"
+#include "Editor/MainWindow/Tools/MMainWindowTool.h"
 #include "Editor/Objects/MEditor.h"
 #include "Editor/ViewportPanel/Libraries/LViewportLibrary.h"
 #include "UI/Libraries/LUILibrary.h"
@@ -13,7 +13,7 @@ WDocumentRowWidget::WDocumentRowWidget(MEditor& InEditor)
 
 void WDocumentRowWidget::Draw()
 {
-    const FDocumentRowView Row = LMainWindowLibrary::GetDocumentRow(Editor);
+    const FDocumentRowView Row = Editor.GetTool<MMainWindowTool>().GetDocumentRow();
     if (LUILibrary::BeginTopBar("Documents", RowHeight, EUISurface::Base))
     {
         DrawTabs(Row);
@@ -42,8 +42,8 @@ void WDocumentRowWidget::DrawTabs(const FDocumentRowView& Row)
             Widths.Add(GetTabWidth(Tab));
         }
         const float Room = LMathLibrary::Max(Size.X - LUILibrary::Scaled(PlusPixels), 0.0f);
-        const float End = LMainWindowLibrary::ScrollTabs(Editor, Widths, Active, Room, Canvas.GetWheel());
-        float Left = -LMainWindowLibrary::GetTabScroll(Editor);
+        const float End = Editor.GetTool<MMainWindowTool>().ScrollTabs(Widths, Active, Room, Canvas.GetWheel());
+        float Left = -Editor.GetTool<MMainWindowTool>().GetTabScroll();
         for (int32 Index = 0; Index < Row.Tabs.Num(); ++Index)
         {
             const float Right = Left + Widths[Index];
@@ -112,7 +112,7 @@ void WDocumentRowWidget::DrawTab(const WUICanvasWidget& Canvas, const FDocumentR
     }
     if (Canvas.WasPressed())
     {
-        LMainWindowLibrary::PressTab(Editor, Index);
+        Editor.GetTool<MMainWindowTool>().PressTab(Index);
     }
     if (Canvas.WasRightClicked())
     {
@@ -121,18 +121,18 @@ void WDocumentRowWidget::DrawTab(const WUICanvasWidget& Canvas, const FDocumentR
     }
     else if ((Canvas.WasClicked() && bOverClose) || Canvas.WasMiddleClicked())
     {
-        LMainWindowLibrary::CloseTab(Editor, Tab);
+        Editor.GetTool<MMainWindowTool>().CloseTab(Tab);
     }
     else if (Canvas.WasClicked())
     {
-        LMainWindowLibrary::ShowTab(Editor, Tab);
+        Editor.GetTool<MMainWindowTool>().ShowTab(Tab);
     }
 }
 
 void WDocumentRowWidget::FollowDrag(const WUICanvasWidget& Canvas, const FDocumentRowView& Row)
 {
     const bool bHeld = Canvas.IsDragging(EUIMouseButton::Left) || Canvas.WasPressed();
-    LMainWindowLibrary::DragTab(Editor, Row, bHeld, Canvas.GetMousePosition().Y > Canvas.GetSize().Y + LUILibrary::Scaled(PullPixels));
+    Editor.GetTool<MMainWindowTool>().DragTab(Row, bHeld, Canvas.GetMousePosition().Y > Canvas.GetSize().Y + LUILibrary::Scaled(PullPixels));
 }
 
 void WDocumentRowWidget::DrawTabMenu(const FDocumentRowView& Row)
@@ -146,16 +146,16 @@ void WDocumentRowWidget::DrawTabMenu(const FDocumentRowView& Row)
         const FDocumentRowTab& Tab = Row.Tabs[MenuTab];
         if (LUILibrary::MenuItem("Close", "", false, Tab.bCanClose))
         {
-            LMainWindowLibrary::CloseTab(Editor, Tab);
+            Editor.GetTool<MMainWindowTool>().CloseTab(Tab);
         }
         if (LUILibrary::MenuItem("Close Other Tabs", "", false, Row.Tabs.Num() > 1))
         {
-            LMainWindowLibrary::CloseOtherTabs(Editor, Row, MenuTab);
+            Editor.GetTool<MMainWindowTool>().CloseOtherTabs(Row, MenuTab);
         }
         LUILibrary::Separator();
         if (LUILibrary::MenuItem("Undock", "", false, Tab.Document == IndexNone))
         {
-            LMainWindowLibrary::UndockTab(Editor, Tab);
+            Editor.GetTool<MMainWindowTool>().UndockTab(Tab);
         }
         if (Tab.Document != IndexNone)
         {

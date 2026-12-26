@@ -6,7 +6,7 @@
 #include "Core/Commands/Types/FCommandArguments.h"
 #include "Core/Reflection/Libraries/LPropertyTextLibrary.h"
 #include "Editor/Objects/MEditor.h"
-#include "Editor/PlayChanges/Libraries/LPlayChangesLibrary.h"
+#include "Editor/PlayChanges/Tools/MPlayChangesTool.h"
 #include "UI/Libraries/LUILibrary.h"
 #include "World/Libraries/LEntityPropertiesLibrary.h"
 
@@ -136,10 +136,10 @@ void LEntityEditsLibrary::NotePlay(MEditor& Editor, const FEntityEdit& Ended)
 {
     for (const FEntityChange& Change : Ended.Changes)
     {
-        LPlayChangesLibrary::Note(Editor, Ended.Entity, Change.Path);
+        Editor.GetTool<MPlayChangesTool>().Note(Ended.Entity, Change.Path);
         for (const FEntity Other : Ended.Others)
         {
-            LPlayChangesLibrary::Note(Editor, Other, Change.Path);
+            Editor.GetTool<MPlayChangesTool>().Note(Other, Change.Path);
         }
     }
 }

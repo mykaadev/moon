@@ -6,7 +6,7 @@
 #include "Assets/Registries/MAssetRegistry.h"
 #include "Core/Jobs/Objects/MJobSystem.h"
 #include "Editor/Objects/MEditor.h"
-#include "Editor/Tasks/Libraries/LEditorTasksLibrary.h"
+#include "Editor/Tasks/Tools/MTasksTool.h"
 #include "Rendering/Subsystems/SRenderAssetsSubsystem.h"
 
 MCookingTool::MCookingTool(MEditor& InEditor)
@@ -32,7 +32,7 @@ void MCookingTool::Update()
     {
         return Advance(Running);
     };
-    LEditorTasksLibrary::Start(Editor, MoveTemp(Task));
+    Editor.GetTool<MTasksTool>().Start(MoveTemp(Task));
 }
 
 bool MCookingTool::StartNext()

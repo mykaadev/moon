@@ -20,7 +20,7 @@ You type `r.VSync false`, and the picture changes in the next frames. A setting 
 
 ## The files come first
 
-<!-- stop {"id": "settings-files", "file": "Engine/Source/Engine/Application/Private/Application/Libraries/LApplicationSettingsLibrary.cpp", "from": "void LApplicationSettingsLibrary::LoadFiles(", "to": null, "mark": ["Project.ini", "GetPlatformName()", "Desc.IsAutomated()", "LoadCommandLine"], "checked": "bb1e014fe359"} -->
+<!-- stop {"id": "settings-files", "file": "Engine/Source/Engine/Application/Private/Application/Libraries/LApplicationSettingsLibrary.cpp", "from": "void LApplicationSettingsLibrary::LoadFiles(", "to": null, "mark": ["Project.ini", "GetPlatformName()", "Desc.IsAutomated()", "LoadCommandLine"], "checked": "f040445a21fb"} -->
 
 Before any module registers a setting, the application reads the files: the one of the project, the one for this system, and your own. The command line comes after them. Each source fills one layer with names and texts, and nothing checks yet whether such a setting exists. For this reason the order never matters: a setting has its right value from the moment it registers. In a released game, the file of the player takes the place of yours. A damaged one goes aside, so that the game starts and can save new options. Automated runs read neither file, so they act the same for all.
 
@@ -56,7 +56,7 @@ In the editor, the command bar looks for a command of the editor first, and give
 
 ## Checks before a change
 
-<!-- stop {"id": "settings-set", "file": "Engine/Source/Engine/Core/Private/Core/Settings/Registries/MSettingRegistry.cpp", "from": "TResult<void> MSettingRegistry::SetValue(", "to": null, "mark": ["Entry->Desc.bReadOnly", "ENGINE_BUILD_SHIPPING", "CheckValue", "Normalize", "Resolve(*Entry)"], "checked": "546bca5928c8"} -->
+<!-- stop {"id": "settings-set", "file": "Engine/Source/Engine/Core/Private/Core/Settings/Registries/MSettingRegistry.cpp", "from": "TResult<void> MSettingRegistry::SetValue(", "to": null, "mark": ["Entry->Desc.bReadOnly", "ENGINE_BUILD_SHIPPING", "CheckValue", "Normalize", "Resolve(*Entry)"], "checked": "3ed2a5846b4b"} -->
 
 The console, the panels and code change a value through this function, so one set of rules holds for all. A setting that is read at the start refuses, and says where to set it. A cheat refuses in a Shipping build. A text that does not fit the type or the options gives an error, and the old value stays. Only then does the text go into its layer.
 
@@ -64,7 +64,7 @@ The console, the panels and code change a value through this function, so one se
 
 ## Which value wins
 
-<!-- stop {"id": "settings-resolve", "file": "Engine/Source/Engine/Core/Private/Core/Settings/Registries/MSettingRegistry.cpp", "from": "void MSettingRegistry::Resolve(FEntry& Entry)", "to": "const FString Previous", "mark": ["Entry.DefaultText", "LayerCount - 1", "Layers[Index].Find(Key)", "Normalize"], "checked": "3a03ae1c4561"} -->
+<!-- stop {"id": "settings-resolve", "file": "Engine/Source/Engine/Core/Private/Core/Settings/Registries/MSettingRegistry.cpp", "from": "void MSettingRegistry::Resolve(FEntry& Entry)", "to": "const FString Previous", "mark": ["Entry.DefaultText", "LayerCount - 1", "Layers[Index].Find(Key)", "Normalize"], "checked": "155aed3ee29b"} -->
 
 A setting keeps no single value, but one text for each layer: default, project, platform, user, command line and console. This loop goes from the last layer down and takes the first text that is valid. A wrong text in a file is skipped, and the layer below it counts. Because the lower layers are still there, you can take a value away, and the one below it shows again. After this part, the function writes the winner into the member of the struct, and tells who listens if the value changed.
 
@@ -72,7 +72,7 @@ A setting keeps no single value, but one text for each layer: default, project, 
 
 ## Who hears of it
 
-<!-- stop {"id": "settings-heard", "file": "Engine/Source/Engine/World/Private/World/Objects/MSession.cpp", "from": "if (MSettingRegistry* const Settings = FindSubsystem<MSettingRegistry>())", "to": null, "mark": ["AddOnStructChanged", "OnSettingsChanged(Struct)"], "checked": "684474ab3f07"} -->
+<!-- stop {"id": "settings-heard", "file": "Engine/Source/Engine/World/Private/World/Objects/MSession.cpp", "from": "if (MSettingRegistry* const Settings = FindSubsystem<MSettingRegistry>())", "to": null, "mark": ["AddOnStructChanged", "OnSettingsChanged(Struct)"], "checked": "c78eddc93b8f"} -->
 
 Most code hears nothing: it reads the member the next time it runs. Code that must act on a change, such as the audio with its volume, needs a call. The session listens once for all its subsystems and calls `OnSettingsChanged` on each, with the struct that changed. The subsystem compares it with its own struct and ignores the others.
 
@@ -80,7 +80,7 @@ Most code hears nothing: it reads the member the next time it runs. Code that mu
 
 ## What is saved
 
-<!-- stop {"id": "settings-save", "file": "Engine/Source/Engine/Core/Private/Core/Settings/Registries/MSettingRegistry.cpp", "from": "TResult<void> MSettingRegistry::SetAndSave(", "to": null, "mark": ["ReadChangedFile(Layer)", "SetValue", "SaveFile(Layer)"], "checked": "0775ff434e2c"} -->
+<!-- stop {"id": "settings-save", "file": "Engine/Source/Engine/Core/Private/Core/Settings/Registries/MSettingRegistry.cpp", "from": "TResult<void> MSettingRegistry::SetAndSave(", "to": null, "mark": ["ReadChangedFile(Layer)", "SetValue", "SaveFile(Layer)"], "checked": "ad57d2a0ecdd"} -->
 
 Only a change made for a file goes to the disk, such as one from Edit > Settings. The engine reads the file again first, if somebody else changed it meanwhile, so an open editor does not remove a line that you wrote by hand. Then it writes the values of this one layer, sorted by name. The whole text is made new, so comments in the file are lost. A file with an error in it is never written over: you get an error until you correct it.
 
@@ -104,7 +104,7 @@ The console, the command line, the files and the settings window know it from th
 
 ## A command of your own
 
-<!-- stop {"id": "settings-own-command", "file": "Engine/Source/Engine/Application/Private/Developer/Application/Insights/Subsystems/SInsightsToolSubsystem.cpp", "from": "FConsoleCommandDesc OpenCommand;", "to": "Console->RegisterCommand(MoveTemp(OpenCommand));", "mark": ["OpenCommand.Arguments", "OpenCommand.Run = [this]", "Arguments.IsEmpty()", "RegisterCommand"], "checked": "f2c855a6f47f"} -->
+<!-- stop {"id": "settings-own-command", "file": "Engine/Source/Engine/Application/Private/Developer/Application/Insights/Subsystems/SInsightsToolSubsystem.cpp", "from": "FConsoleCommandDesc OpenCommand;", "to": "Console->RegisterCommand(MoveTemp(OpenCommand));", "mark": ["OpenCommand.Arguments", "OpenCommand.Run = [this]", "Arguments.IsEmpty()", "RegisterCommand"], "checked": "2c50ca22141a"} -->
 
 A setting is a value, and a command does something once. This one is `trace.open`, which shows a recording in Insights. To add one:
 

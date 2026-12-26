@@ -40,7 +40,7 @@ A behavior is a C++ class that runs on an entity. The editor shows its propertie
 
 ## Register<T>()
 
-<!-- stop {"id": "register-type", "file": "Engine/Source/Engine/World/Public/World/Registries/MComponentRegistry.h", "from": "void Register()", "to": "Types.Add(Type);", "mark": ["GetStruct<ComponentType>", "TIsDerivedFrom<ComponentType, BBehavior>", "Type.Find = &FindOn"], "checked": "b9272955e56e"} -->
+<!-- stop {"id": "register-type", "file": "Engine/Source/Engine/World/Public/World/Registries/MComponentRegistry.h", "from": "void Register()", "to": "Types.Add(Type);", "mark": ["GetStruct<ComponentType>", "TIsDerivedFrom<ComponentType, BBehavior>", "Type.Find = &FindOn"], "checked": "738f3265b274"} -->
 
 The registry stores how to find, add and remove one type on an entity. With that, the editor and the scene loader can use a component by its name.
 
@@ -48,7 +48,7 @@ The registry stores how to find, add and remove one type on an entity. With that
 
 ## A behavior
 
-<!-- stop {"id": "camera-h", "file": "Engine/Source/Features/Gameplay/Public/Gameplay/Cameras/Behaviors/BFreeCameraBehavior.h", "from": "class BFreeCameraBehavior final", "to": "float TurnRate", "mark": ["final : public BBehavior", "void OnSetup()", "void OnUpdate(", "MPROPERTY("], "checked": "1994a8d4e24c"} -->
+<!-- stop {"id": "camera-h", "file": "Engine/Source/Features/Gameplay/Public/Gameplay/Cameras/Behaviors/BFreeCameraBehavior.h", "from": "class BFreeCameraBehavior final", "to": "float TurnRate", "mark": ["final : public BBehavior", "void OnSetup()", "void OnUpdate(", "MPROPERTY("], "checked": "290a04a78ebe"} -->
 
 The free camera of the engine is a behavior. It overrides the events that it needs, and each MPROPERTY value shows in the editor.
 
@@ -56,7 +56,7 @@ The free camera of the engine is a behavior. It overrides the events that it nee
 
 ## MPROPERTY and reflection
 
-<!-- stop {"id": "describe", "file": "Engine/Source/Programs/MoonBuild/ReflectionTables.cs", "from": "    static void WriteType(", "to": "        Bodies.Append(\"}\\n\").Append(End(Type.Condition))", "mark": ["DescribeMembers<", "TReflectedMember<", "SetProperty(List"], "checked": "3ba7010636cf"} -->
+<!-- stop {"id": "describe", "file": "Engine/Source/Programs/MoonBuild/ReflectionTables.cs", "from": "    static void WriteType(", "to": "        Bodies.Append(\"}\\n\").Append(End(Type.Condition))", "mark": ["DescribeMembers<", "TReflectedMember<", "SetProperty(List"], "checked": "3f462a3ded77"} -->
 
 The build reads each MPROPERTY from your headers and writes a table for each type: its name, its properties and their specifiers. The compiler sees the marks as nothing. `LReflectionLibrary::GetStruct` runs the table once, the first time a tool asks.
 
@@ -64,7 +64,7 @@ The build reads each MPROPERTY from your headers and writes a table for each typ
 
 ## The Details panel
 
-<!-- stop {"id": "details-blocks", "file": "Engine/Source/Programs/Editor/Private/Editor/DetailsPanel/Libraries/LDetailsStepsLibrary.cpp", "from": "    // One block for each component, then", "to": "AddEditHooks(Data", "mark": ["Types.GetParts(Entity)", ".Struct = Type.Struct", ".Component = Part.Object", "AddEditHooks"], "checked": "c876ca7cf8c7"} -->
+<!-- stop {"id": "details-blocks", "file": "Engine/Source/Programs/Editor/Private/Editor/DetailsPanel/Libraries/LDetailsStepsLibrary.cpp", "from": "    // One block for each component, then", "to": "AddEditHooks(Data", "mark": ["Types.GetParts(Entity)", ".Struct = Type.Struct", ".Component = Part.Object", "AddEditHooks"], "checked": "0f66c25613a1"} -->
 
 The Details panel makes one block for each component of the selected entity. It reads the list of properties, so a new component needs no interface code.
 
@@ -72,7 +72,7 @@ The Details panel makes one block for each component of the selected entity. It 
 
 ## StartNew
 
-<!-- stop {"id": "start-new", "file": "Engine/Source/Engine/World/Private/World/Objects/MWorldSteps.cpp", "from": "void MWorld::StartNew()", "to": null, "mark": ["Behavior.OnSetup();", "Behavior.OnStart();"], "checked": "91d121af5dad"} -->
+<!-- stop {"id": "start-new", "file": "Engine/Source/Engine/World/Private/World/Objects/MWorldSteps.cpp", "from": "void MWorld::StartNew()", "to": null, "mark": ["Behavior.OnSetup();", "Behavior.OnStart();"], "checked": "ab43ed3d252f"} -->
 
 New behaviors start in rounds. All of them run OnSetup before one of them runs OnStart, so OnStart can safely use the others.
 
@@ -80,7 +80,7 @@ New behaviors start in rounds. All of them run OnSetup before one of them runs O
 
 ## RunGroup
 
-<!-- stop {"id": "run-group", "file": "Engine/Source/Engine/World/Private/World/Objects/MWorldSteps.cpp", "from": "void MWorld::RunGroup(", "to": null, "mark": ["ForEachSubsystem(Run, Group)", "Behavior.OnFixedUpdate", "Behavior.OnUpdate"], "checked": "316496718366"} -->
+<!-- stop {"id": "run-group", "file": "Engine/Source/Engine/World/Private/World/Objects/MWorldSteps.cpp", "from": "void MWorld::RunGroup(", "to": null, "mark": ["ForEachSubsystem(Run, Group)", "Behavior.OnFixedUpdate", "Behavior.OnUpdate"], "checked": "79b72ab0d37e"} -->
 
 The subsystems run first, and then the behaviors, in the order that you added them. This loop calls OnUpdate and OnFixedUpdate, and skips the behaviors that are off.
 
@@ -88,7 +88,7 @@ The subsystems run first, and then the behaviors, in the order that you added th
 
 ## A behavior's update
 
-<!-- stop {"id": "camera-cpp", "file": "Engine/Source/Features/Gameplay/Private/Gameplay/Cameras/Behaviors/BFreeCameraBehavior.cpp", "from": "void BFreeCameraBehavior::OnUpdate(", "to": null, "mark": ["EditComponent<CTransformComponent>()", "Local.Location +="], "checked": "fbce2bfdb645"} -->
+<!-- stop {"id": "camera-cpp", "file": "Engine/Source/Features/Gameplay/Private/Gameplay/Cameras/Behaviors/BFreeCameraBehavior.cpp", "from": "void BFreeCameraBehavior::OnUpdate(", "to": null, "mark": ["EditComponent<CTransformComponent>()", "Local.Location +="], "checked": "e579eae68da6"} -->
 
 The behavior reads its input actions, and then turns and moves the camera. EditComponent gives the component to change, and marks it as changed.
 
@@ -96,10 +96,10 @@ The behavior reads its input actions, and then turns and moves the camera. EditC
 
 ## Your own behavior
 
-<!-- stop {"id": "behavior-own", "file": "Projects/Playground/Source/Playground/Private/Playground/Round/Behaviors/BHintBehavior.h", "from": "class BHintBehavior", "to": null, "mark": [": public BBehavior", "void OnSetup()", "MPROPERTY("], "checked": "e57d20d19f31"} -->
+<!-- stop {"id": "behavior-own", "file": "Projects/Playground/Source/Playground/Private/Playground/Round/Behaviors/BHintBehavior.h", "from": "class BHintBehavior", "to": null, "mark": [": public BBehavior", "void OnSetup()", "MPROPERTY("], "checked": "f84626f5f11a"} -->
 
 This behavior of the Playground game shows a text while the player is near. The text is an MPROPERTY, so each hint in the scene has its own.
 
-To add one of your own, make a header and a `.cpp` file in your module. Write a class that starts with `B` and derives from BBehavior, override the events that you need, and mark the values to edit with MPROPERTY. Build, and select **Add Component** in the Details panel. There is no list to change. [World](../Technical/World.md#write-a-behavior) shows each step, and [Properties](../Technical/Reflection.md) has all the marks.
+To add one of your own, make a header and a `.cpp` file in your module. Write a class that derives from BBehavior, with a name that starts with `B` and ends in `Behavior`, override the events that you need, and mark the values to edit with MPROPERTY. Build, and select **Add Component** in the Details panel. There is no list to change. [World](../Technical/World.md#write-a-behavior) shows each step, and [Properties](../Technical/Reflection.md) has all the marks.
 
 [`Projects/Playground/Source/Playground/Private/Playground/Round/Behaviors/BHintBehavior.h`](../../../Projects/Playground/Source/Playground/Private/Playground/Round/Behaviors/BHintBehavior.h)
