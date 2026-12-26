@@ -185,6 +185,9 @@ public struct FClusterDraw
     public uint FirstIndex;
     public int VertexOffset;
     public uint FirstInstance;
+
+    // How far what it draws may lie from the full mesh, in centimeters of the world
+    public float Stray;
 };
 
 // What the culling of clusters reads and writes in one frame of one view
@@ -288,27 +291,50 @@ public static const uint ClusterFacingAway = 2;
 public static const uint ClusterHidden = 3;
 public static const uint ClusterReasonShift = 30;
 
-// How far a surface of Primitive in the sphere at Center may stray for View, in the mesh's own centimeters.
-// Precise, so that all who ask about the same sphere get the same answer to the last bit
-public float GetAllowedError(FCullView View, FPrimitive Primitive, float3 Eye, float3 Center, float Radius)
+// How far a surface of Primitive, drawn by Batch, in the sphere at Center may stray for View, in the mesh's own
+// centimeters. All of a mesh in a pose is one sphere, as its parts are where the bones are: then it is as fine
+// everywhere and no gap opens. Precise, so that all who ask about the same sphere get the same answer to the last bit
+public float GetAllowedError(FCullView View, FPrimitive Primitive, FBatchDraw Batch, float3 Eye, float3 Center,
+                             float Radius)
 {
     const float3 Axes = AxisLengths(Primitive);
+    const bool bPosed = (Batch.ClusterFlags & ClusterPosed) != 0;
     precise const float Scale = sqrt(max(Axes.x, max(Axes.y, Axes.z)));
-    precise const float Distance = max(length(PlacePoint(Primitive, Eye, Center)) - Radius * Scale, 0.0);
+    const float3 Place = bPosed ? Primitive.Sphere.xyz - Eye : PlacePoint(Primitive, Eye, Center);
+    precise const float Distance = max(length(Place) - (bPosed ? Primitive.Sphere.w : Radius * Scale), 0.0);
     precise const float Allowed = (View.DetailBase + View.DetailPerDistance * Distance) / max(Scale, 1e-6);
     return Allowed;
 }
 
-// True when View may show clusters of Block, a block of Primitive, that are as fine as it needs
-public bool MayShowBlock(FCullView View, FPrimitive Primitive, float3 Eye, FClusterBlock Block)
+// True when View may show clusters of Block, a block of Primitive drawn by Batch, that are as fine as it needs
+public bool MayShowBlock(FCullView View, FPrimitive Primitive, FBatchDraw Batch, float3 Eye, FClusterBlock Block)
 {
+    const float Least = GetAllowedError(View, Primitive, Batch, Eye, Block.DetailCenter, Block.DetailRadius);
+    if ((Batch.ClusterFlags & ClusterPosed) != 0)
+    {
+        return Block.MostError > Least && Block.LeastError <= Least;
+    }
+
     // The near side of the sphere allows least, its far side most; a little is left over for rounding
     const float3 Axes = AxisLengths(Primitive);
     const float Scale = sqrt(max(Axes.x, max(Axes.y, Axes.z)));
     const float Farthest = length(PlacePoint(Primitive, Eye, Block.DetailCenter)) + Block.DetailRadius * Scale;
-    const float Least = GetAllowedError(View, Primitive, Eye, Block.DetailCenter, Block.DetailRadius);
     const float Most = (View.DetailBase + View.DetailPerDistance * Farthest) / max(Scale, 1e-6);
     return Block.MostError > Least * 0.999 && Block.LeastError <= Most * 1.001;
+}
+
+// The sphere at Center around a part of Primitive drawn by Batch, relative to Eye and with room for the wind. The parts of
+// a mesh in a pose are where their bones are, so each gets the sphere around all of it
+public float4 GetPartSphere(FPrimitive Primitive, FBatchDraw Batch, float3 Eye, float WindStrength, float3 Center,
+                            float Radius)
+{
+    const float Sway = GetSwayReach(Primitive, WindStrength);
+    if ((Batch.ClusterFlags & ClusterPosed) != 0)
+    {
+        return float4(Primitive.Sphere.xyz - Eye, Primitive.Sphere.w + Sway);
+    }
+    const float3 Axes = AxisLengths(Primitive);
+    return float4(PlacePoint(Primitive, Eye, Center), Radius * sqrt(max(Axes.x, max(Axes.y, Axes.z))) + Sway);
 }
 
 // The farthest depth in level Level of the pyramid at Texel

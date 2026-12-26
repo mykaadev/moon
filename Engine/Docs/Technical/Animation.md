@@ -174,6 +174,7 @@ Many characters can play at the same time. The engine helps with this:
 - The graphs and the poses of several characters are worked out at once, on all cores of the processor.
 - A character that looks small on the screen gets a new pose in every second to fourth step. The poses between them are blended, so you do not see it.
 - A character whose mesh has `Visible` off gets no pose. Its graph and its notifies go on.
+- A far character draws with fewer triangles, in the picture and in the shadows. See [Selene](Selene.md#characters).
 - A character with something in its hand gets a pose in every step, so the thing stays in the hand.
 
 To see what your characters cost, look for these zones in [Insights](Profiling.md):

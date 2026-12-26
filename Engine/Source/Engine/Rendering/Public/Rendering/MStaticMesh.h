@@ -141,6 +141,9 @@ private: // Variables
 
     /** For a copy whose corners follow a pose: the mesh at rest, whose materials it draws with */
     TSharedPtr<const MStaticMesh> Rest;
+
+    /** True when a mesh that follows a pose gets simpler far away, as the one at rest does */
+    bool bPosedLevels = false;
 };
 
 // A reference to a mesh holds a Mesh asset

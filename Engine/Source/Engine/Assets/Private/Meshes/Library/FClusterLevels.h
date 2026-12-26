@@ -34,6 +34,22 @@ private: // Types
         float Error = 0.0f;
     };
 
+    // A bone that moves some of the corners that are made simpler together
+    struct FBend final
+    {
+        /** The bone among the mesh's */
+        int32 Bone = 0;
+
+        /** Where it turns, in the space of the mesh at rest */
+        FVector Joint;
+
+        /** How much of the corners follows it, added up */
+        float Share = 0.0f;
+
+        /** How far from the joint they are on average: as far as they move when it turns by one radian */
+        float Reach = 0.0f;
+    };
+
 private: // Functions
     /** Adds the simpler copies of the clusters Pending, all of one section, level by level */
     static void AddSection(FMeshData& Data, FMeshClusterSet& Set, TArray<FMeshClusterGroup>& Groups,
@@ -51,6 +67,15 @@ private: // Functions
     /** Halves the triangles of Work's clusters and cuts them into clusters again */
     static void Simplify(FWork& Work, const FMeshData& Data, const FMeshClusterSet& Set,
         TArrayView<const uint8> Borders, bool bKeepBorder);
+
+    /** The bones that move the corners Sources of Data the farthest, none for a mesh without bones. A corner that follows
+     * them otherwise than the surface around it strays in a pose, though it lies flat at rest */
+    [[nodiscard]] static TArray<FBend> FindBends(const FMeshData& Data, TArrayView<const uint32> Sources);
+
+    /** For each of Vertices, which are the corners Sources of Data: its normal, its texture coordinate and how much of it
+     * follows each of Bends */
+    [[nodiscard]] static TArray<float> GetAttributes(const FMeshData& Data, TArrayView<const FMeshVertex> Vertices,
+        TArrayView<const uint32> Sources, TArrayView<const FBend> Bends);
 
     /** How far the normals of the corners that Simple leaves out of Corners differ from what is around them, on average:
      * 0 for a flat or an even bend, much for rough rock */

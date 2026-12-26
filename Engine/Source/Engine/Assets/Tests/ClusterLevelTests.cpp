@@ -231,6 +231,58 @@ TEST_CASE("The error of clusters is about the distance that they stray from the 
     }
 }
 
+TEST_CASE("A sheet that lies flat at rest keeps the corners that it needs to bend with its bones")
+{
+    // The second half follows a bone in the middle, more and more over a short way
+    static constexpr int32 Cells = 96;
+    const FVector Joint(480.0f, 0.0f, 0.0f);
+    FMeshData Sheet;
+    for (int32 Place = 0; Place < (Cells + 1) * (Cells + 1); ++Place)
+    {
+        FMeshVertex Vertex;
+        Vertex.Position = FVector(static_cast<float>(Place % (Cells + 1)), static_cast<float>(Place / (Cells + 1)), 0.0f) * 10.0f;
+        Vertex.Normal = FVector::Up();
+        Sheet.Vertices.Add(Vertex);
+        const float Way = FMath::Clamp((Vertex.Position.X - 380.0f) / 200.0f, 0.0f, 1.0f);
+        const float Share = Way * Way * (3.0f - 2.0f * Way);
+        FMeshWeights Weights;
+        Weights.Bones[0] = Share > 0.5f ? 1 : 0;
+        Weights.Bones[1] = Share > 0.5f ? 0 : 1;
+        Weights.Weights[0] = static_cast<uint16>(FMath::Max(Share, 1.0f - Share) * static_cast<float>(FMeshWeights::Whole));
+        Weights.Weights[1] = static_cast<uint16>(FMeshWeights::Whole - Weights.Weights[0]);
+        Sheet.Weights.Add(Weights);
+    }
+    FMeshSection Section;
+    for (int32 Cell = 0; Cell < Cells * Cells; ++Cell)
+    {
+        const uint32 At = static_cast<uint32>(Cell / Cells * (Cells + 1) + Cell % Cells);
+        const uint32 Next = At + static_cast<uint32>(Cells + 1);
+        Sheet.Indices.Append({At, At + 1, Next, Next, At + 1, Next + 1});
+    }
+    Section.IndexCount = static_cast<uint32>(Sheet.Indices.Num());
+    Sheet.Sections.Add(Section);
+    Sheet.Materials.Add(FMeshMaterial());
+    Sheet.Bones.SetNum(2);
+    Sheet.Bones[1].InverseBind.M[3][0] = -Joint.X;
+    FMeshes::Finish(Sheet);
+    const TArray<uint32> Full = Sheet.Indices;
+    FMeshClusters::Cut(Sheet);
+    const TArray<uint32> Shown = FClusterLevelTest::GetShown(Sheet, FDetailView::Orthographic(1.0f, 4.0f));
+    CHECK(Shown.Num() < Full.Num() / 8);
+
+    // The bone turns by one radian
+    for (int32 Corner = 0; Corner < Sheet.Vertices.Num(); ++Corner)
+    {
+        const FMeshWeights& Weights = Sheet.Weights[Corner];
+        const float Share = static_cast<float>(Weights.Weights[Weights.Bones[0] == 1 ? 0 : 1]) / static_cast<float>(FMeshWeights::Whole);
+        FVector& Position = Sheet.Vertices[Corner].Position;
+        const float Along = Position.X - Joint.X;
+        const FVector Turned(Joint.X + Along * FMath::Cos(1.0f), Position.Y, Along * FMath::Sin(1.0f));
+        Position = Position * (1.0f - Share) + Turned * Share;
+    }
+    CHECK(FClusterLevelTest::GetFarthest(Sheet, Full, Shown) < 6.0f);
+}
+
 TEST_CASE("No simpler copy of a flat floor has triangles so thin that a picture shows holes along them")
 {
     // Flat, and turned so that no two rows round the same way

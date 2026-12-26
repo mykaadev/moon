@@ -54,7 +54,7 @@ This shader goes through all placed meshes, one material at a time, and asks if 
 
 ## The right level of detail
 
-<!-- stop {"id": "sees-level", "file": "Engine/Source/Engine/Rendering/Shaders/ClusterCull.slang", "from": "// True when View shows the simpler copy of the group Asked", "to": 15, "mark": ["Group.Error <= GetAllowedError(", "Cluster.Group", "Cluster.Parent"], "checked": "7affe28dfa0b"} -->
+<!-- stop {"id": "sees-level", "file": "Engine/Source/Engine/Rendering/Shaders/ClusterCull.slang", "from": "// True when View shows the simpler copy of the group Asked", "to": 15, "mark": ["Group.Error <= GetAllowedError(", "Cluster.Group", "Cluster.Parent"], "checked": "027ded5f2eb6"} -->
 
 Each group knows how far it strays from the full mesh. A cluster shows when its own group is close enough to the full mesh, and the next simpler one is not. No part of the mesh looks at its neighbors to decide. All the clusters of a group, and the simpler ones that replace them, ask the same question and get the same answer, so exactly one version shows and no hole opens. The `r.DetailError` setting is the allowed error in pixels.
 

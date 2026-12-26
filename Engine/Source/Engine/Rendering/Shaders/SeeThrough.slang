@@ -310,7 +310,7 @@ public float4 LitWater(FSurfacePoint Input, FSurfaceChange Change, bool bFrontFa
     float Lit = 0.0;
     if (SunRise > 0.0)
     {
-        Lit = SunRise * SunShadow(Scene, Surface.Position, Surface.VertexNormal, SunRise)
+        Lit = SunRise * SunShadow(Scene, Surface.Position, Surface.VertexNormal, SunRise, Surface.Stray)
               * GetCloudShadow(Scene.Clouds, Surface.Position - Scene.Eye);
     }
     const float3 Falling = Scene.SunLight * (Lit / Pi) + AmbientFrom(Scene, Surface.VertexNormal, 1.0);

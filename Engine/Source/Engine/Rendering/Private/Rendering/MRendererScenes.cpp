@@ -87,12 +87,14 @@ TSharedPtr<const MStaticMesh> MRenderer::FindPosedMesh(
     {
         return nullptr;
     }
-    if (const TSharedPtr<const MStaticMesh> Found = Instances.FindPosed(Instance.Slot, Mesh.Get()); Found.IsValid())
+    const bool bLevels = Pose->Corners.IsEmpty();
+    const TSharedPtr<const MStaticMesh> Found = Instances.FindPosed(Instance.Slot, Mesh.Get());
+    if (Found.IsValid() && Found->bPosedLevels == bLevels)
     {
         return Found;
     }
     TUniquePtr<MStaticMesh> Made(new MStaticMesh(*Store));
-    if (const TResult<void> Filled = FStaticMeshes::FillPosed(*Made, Mesh, *Pose->Mesh); Filled.IsError())
+    if (const TResult<void> Filled = FStaticMeshes::FillPosed(*Made, Mesh, bLevels); Filled.IsError())
     {
         if (!bToldNoRoomForPose)
         {

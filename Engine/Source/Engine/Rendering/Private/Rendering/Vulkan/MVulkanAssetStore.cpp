@@ -93,29 +93,25 @@ TResult<FMeshRange> MVulkanAssetStore::AllocateMesh(TArrayView<const FMeshVertex
     return Range;
 }
 
-TResult<FMeshRange> MVulkanAssetStore::AllocatePosedMesh(int32 CornerCount, TArrayView<const uint32> Indices)
+TResult<FMeshRange> MVulkanAssetStore::AllocatePosedMesh(const FMeshRange& Rest, int32 CornerCount)
 {
     FMeshRange Range;
     Range.Serial = NextMeshSerial++;
-    ENGINE_RETURN_IF_ERROR(AllocateMeshSpace(Range, CornerCount, Indices.Num()));
+    ENGINE_RETURN_IF_ERROR(AllocateMeshSpace(Range, CornerCount, 0));
+    Range.IndexPage = Rest.IndexPage;
+    Range.FirstIndex = Rest.FirstIndex;
+    Range.Clusters = Rest.Clusters;
+    Range.ClusterGroups = Rest.ClusterGroups;
+    Range.ClusterBlocks = Rest.ClusterBlocks;
     TResult<TUniquePtr<FVulkanBuffer>> Last = Device.CreateBuffer(static_cast<VkDeviceSize>(CornerCount) * sizeof(FVector),
         VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Last positions");
-    TResult<void> Result = Last.IsOk() ? TResult<void>() : TResult<void>(Last.GetError());
-    if (Result.IsOk())
-    {
-        Range.LastPositions = Last.GetValue()->Address;
-        CornerBuffers.Add(Range.Serial, Last.StealValue());
-        const TArrayView<const uint8> Bytes(
-            reinterpret_cast<const uint8*>(Indices.GetData()), Indices.Num() * static_cast<int32>(sizeof(uint32)));
-        const FVulkanCopy Copy = FVulkanCopy(MeshPages[Range.Page]->Indices->Buffer, Range.FirstIndex * sizeof(uint32),
-            static_cast<VkDeviceSize>(Bytes.Num()));
-        Result = Device.UploadLater(Range.Serial, Bytes, TArrayView<const FVulkanCopy>(&Copy, 1));
-    }
-    if (Result.IsError())
+    if (Last.IsError())
     {
         ReleaseLater(Range);
-        return Result.GetError();
+        return Last.GetError();
     }
+    Range.LastPositions = Last.GetValue()->Address;
+    CornerBuffers.Add(Range.Serial, Last.StealValue());
     return Range;
 }
 
@@ -160,13 +156,14 @@ TResult<void> MVulkanAssetStore::AllocateMeshSpace(FMeshRange& Range, int32 Vert
         {
             return false;
         }
-        if (!TakeSpace(Candidate.IndexSpace, IndexCount, Range.Indices, Range.FirstIndex))
+        if (IndexCount > 0 && !TakeSpace(Candidate.IndexSpace, IndexCount, Range.Indices, Range.FirstIndex))
         {
             vmaVirtualFree(Candidate.VertexSpace, Range.Vertices);
             Range.Vertices = VK_NULL_HANDLE;
             return false;
         }
         Range.Page = Page;
+        Range.IndexPage = Page;
         return true;
     };
     for (int32 Page = 0; Page < MeshPages.Num(); ++Page)

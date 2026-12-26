@@ -7,9 +7,9 @@ script.wait --seconds=2
 flow.list --at=Say
 flow.list --at=Wait Until
 flow.answer Please open it --run=Keeper
-script.wait --frames=6
+script.wait --seconds=0.5
 flow.answer I will find it --run=Keeper
-script.wait --frames=6
+script.wait --seconds=0.5
 flow.send LanternTaken
 script.wait --frames=10
 flow.list --at=Say
@@ -26,4 +26,4 @@ script.wait --frames=4
 flow.stop --run=Hero
 console.run flows
 play.stop
-script.wait --frames=6
+script.wait --seconds=0.5

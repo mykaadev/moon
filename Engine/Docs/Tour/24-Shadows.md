@@ -78,7 +78,7 @@ A mesh is not drawn into each page alone, because a large one would be drawn man
 
 ## Is this point in the sun?
 
-<!-- stop {"id": "shadows-read", "file": "Engine/Source/Engine/Rendering/Shaders/Lighting.slang", "from": "float SunShadow(", "to": null, "mark": ["GetShadowLevel(", "SampleShadow(Scene, Sharp,", "lerp(Lit, SampleShadow("], "checked": "5c9bc5b6e155"} -->
+<!-- stop {"id": "shadows-read", "file": "Engine/Source/Engine/Rendering/Shaders/Lighting.slang", "from": "float SunShadow(", "to": null, "mark": ["GetShadowLevel(", "SampleShadow(Scene, Sharp,", "lerp(Lit, SampleShadow("], "checked": "a4617ae8717e"} -->
 
 The light code asks this for each point that faces the sun. There are up to 16 levels, and the texels of each are twice as wide as those of the one before. A point uses the level whose texels are about as wide as its pixel, so a shadow is about as sharp far away as near the camera. Between two levels the result blends, so you see no line. The shadows also fade out before the `Distance` of the light ends.
 

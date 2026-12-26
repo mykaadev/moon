@@ -72,7 +72,7 @@ This function gives the slope of the water at a point, and no height for the mes
 
 ## The color of depth
 
-<!-- stop {"id": "water-color", "file": "Engine/Source/Engine/Rendering/Shaders/SeeThrough.slang", "from": "// The ground's light, dimmed on its way up", "to": "float3 Light = lerp(Behind.Light * Through", "mark": ["Behind.Thick", "Material.Clearness", "GetMirrorShare", "GetMirrored", "+ Glint"], "checked": "7919932ac8d0"} -->
+<!-- stop {"id": "water-color", "file": "Engine/Source/Engine/Rendering/Shaders/SeeThrough.slang", "from": "// The ground's light, dimmed on its way up", "to": "float3 Light = lerp(Behind.Light * Through", "mark": ["Behind.Thick", "Material.Clearness", "GetMirrorShare", "GetMirrored", "+ Glint"], "checked": "d36941c09151"} -->
 
 The depth behind the water, less its own, is how much water you look through. The light of the ground fades with it, fastest in the colors that the water lacks, so a shallow shore is clear and the deep is blue or brown. What is lost on the way is replaced with the color of the water in the light of the sun and the sky. Then the mirror comes on top: little when you look straight down, and most of the light when you look along the surface. The mirror shows what is in the picture, and the sky for the rest. Rough water mirrors only the sky.
 

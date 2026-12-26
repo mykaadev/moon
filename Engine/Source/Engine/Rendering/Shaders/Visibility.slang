@@ -161,6 +161,7 @@ FShownPixel FindSurface(float2 Pixel, uint2 Packed)
     FSurfaceChange Change = {};
     Point.Pixel = Pixel;
     Point.Section = SectionIndex;
+    Point.Stray = GetStray(Shown.Source.Slot);
     for (uint Corner = 0; Corner < 3; ++Corner)
     {
         const uint Place = Corners[Corner] * AttributeSize;

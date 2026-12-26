@@ -78,7 +78,7 @@ The `r.ShadowCache` setting keeps shadows between frames. It is on at the start.
 
 The engine draws the scene from the direction of the sun into a depth image, the shadow map. A pixel is in shadow when the map has something closer to the sun.
 
-A point of the map is about as wide as a pixel, and a surface that leans away from the sun changes its depth within it. So the engine compares each of the 16 points around a pixel with the depth that the surface itself has there. A wall then does not shade itself, and the biases can stay small. Large biases make the shadows on a wall shorter.
+A point of the map is about as wide as a pixel, and a surface that leans away from the sun changes its depth within it. So the engine compares each of the 16 points around a pixel with the depth that the surface itself has there. A wall then does not shade itself, and the biases can stay small. Large biases make the shadows on a wall shorter. Simpler triangles of [Selene](Selene.md) can lie a little behind the full surface that casts the shadow. The engine knows how far, and allows for just that.
 
 One image that is sharp near the camera and also reaches the horizon would be far too large. So the map is **virtual**: only the parts that the camera sees exist.
 

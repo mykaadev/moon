@@ -44,32 +44,22 @@ TResult<void> FStaticMeshes::Fill(MStaticMesh& Mesh, const FMeshData& Data, TArr
     return {};
 }
 
-TResult<void> FStaticMeshes::FillPosed(
-    MStaticMesh& Mesh, const TSharedPtr<const MStaticMesh>& Rest, const FMeshData& Data)
+TResult<void> FStaticMeshes::FillPosed(MStaticMesh& Mesh, const TSharedPtr<const MStaticMesh>& Rest, bool bLevels)
 {
-    // The runs of the body in full detail, drawn whole: the clusters are cut for the mesh at rest
-    uint32 IndexCount = 0;
+    // The runs of the body: a part of the mesh follows no pose
     for (const MStaticMesh::FSection& Section : Rest->Sections)
     {
-        if (Section.Part != -1)
+        if (Section.Part == -1)
         {
-            continue;
+            Mesh.Sections.Add(Section);
+            Mesh.Sections.Last().ClusterCount = bLevels ? Section.ClusterCount : 0;
         }
-        MStaticMesh::FSection& Drawn = Mesh.Sections.Emplace();
-        Drawn.FirstIndex = Section.FirstIndex;
-        Drawn.IndexCount = Section.IndexCount;
-        Drawn.Material = Section.Material;
-        Drawn.bMasked = Section.bMasked;
-        Drawn.Kind = Section.Kind;
-        Drawn.Wind = Section.Wind;
-        Drawn.bTwoSided = Section.bTwoSided;
-        IndexCount = FMath::Max(IndexCount, Section.FirstIndex + Section.IndexCount);
     }
-    TResult<FMeshRange> Range = Mesh.Store->AllocatePosedMesh(
-        Rest->CornerCount, TArrayView<const uint32>(Data.Indices.GetData(), static_cast<int32>(IndexCount)));
+    TResult<FMeshRange> Range = Mesh.Store->AllocatePosedMesh(*Rest->Range, Rest->CornerCount);
     ENGINE_RETURN_IF_ERROR(Range);
     Mesh.Range = MakeUnique<FMeshRange>(Range.GetValue());
     Mesh.Rest = Rest;
+    Mesh.bPosedLevels = bLevels;
     Mesh.BoundsMin = Rest->BoundsMin;
     Mesh.BoundsMax = Rest->BoundsMax;
     Mesh.GridStart = Rest->GridStart;

@@ -13,9 +13,10 @@ public: // Functions
     [[nodiscard]] static TResult<void> Fill(class MStaticMesh& Mesh, const struct FMeshData& Data,
         TArrayView<const uint32> ImageTextures, const FFindAssetTexture& FindAssetTexture, FStringView Name);
 
-    /** Fills the empty Mesh with a copy of Rest whose corners can follow a pose of Data, the same mesh */
+    /** Fills the empty Mesh with a copy of Rest whose corners can follow a pose. With bLevels it gets simpler far away as Rest
+     * does; without, for corners that go anywhere, such as those of a cloth that lies flat at rest, it is drawn whole */
     [[nodiscard]] static TResult<void> FillPosed(
-        class MStaticMesh& Mesh, const TSharedPtr<const class MStaticMesh>& Rest, const struct FMeshData& Data);
+        class MStaticMesh& Mesh, const TSharedPtr<const class MStaticMesh>& Rest, bool bLevels);
 
     /** Material as the GPU reads it, without its layers */
     [[nodiscard]] static struct FGpuMaterial MakeMaterial(const struct FMeshMaterial& Material,

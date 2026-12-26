@@ -9,17 +9,20 @@ struct FGpuMaterial;
 // Where one mesh's vertices and indices lie in the shared mesh pages
 struct FMeshRange final
 {
-    /** The page, or -1 for none */
+    /** The page of its vertices, or -1 for none */
     int32 Page = -1;
+
+    /** The page of its indices: its own, or for a mesh that follows a pose that of the mesh at rest */
+    int32 IndexPage = -1;
 
     /** A number no other placed mesh had, which names the mesh while its space may be reused */
     uint32 Serial = 0;
 
-    /** Its first vertex and its first index in the page */
+    /** Its first vertex and its first index in their pages */
     uint32 FirstVertex = 0;
     uint32 FirstIndex = 0;
 
-    /** The page's records of the space it takes */
+    /** The pages' records of the space it takes; no indices for a mesh that follows a pose */
     VmaVirtualAllocation Vertices = VK_NULL_HANDLE;
     VmaVirtualAllocation Indices = VK_NULL_HANDLE;
 
@@ -94,8 +97,9 @@ public: // Functions
         TArrayView<const struct FMeshTangent> Tangents, TArrayView<const uint32> Indices,
         TArrayView<const FGpuMaterial> Materials = {}, const struct FMeshData* Whole = nullptr);
 
-    /** Places a mesh of CornerCount corners that the GPU writes itself, joined by Indices; only on the device's thread */
-    [[nodiscard]] TResult<FMeshRange> AllocatePosedMesh(int32 CornerCount, TArrayView<const uint32> Indices);
+    /** Places a copy of the mesh Rest whose CornerCount corners the GPU writes itself. It has Rest's triangles, clusters and
+     * levels, so Rest has to stay as long; only on the device's thread */
+    [[nodiscard]] TResult<FMeshRange> AllocatePosedMesh(const FMeshRange& Rest, int32 CornerCount);
 
     /** Places Material alone in the material buffer; only on the thread that made the device */
     [[nodiscard]] TResult<FMeshRange> AllocateMaterial(const FGpuMaterial& Material);

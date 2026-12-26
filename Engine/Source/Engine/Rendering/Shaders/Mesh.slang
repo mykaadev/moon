@@ -22,6 +22,9 @@ struct FVertexOutput
 
     // Where it would be without wind
     float3 RestPosition : RESTPOSITION;
+
+    // How far it may lie from the full mesh, in centimeters
+    nointerpolation float Stray : STRAY;
 };
 
 [shader("vertex")]
@@ -52,6 +55,7 @@ FVertexOutput VertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID, ui
     }
     Output.TextureCoordinate = Input.TextureCoordinate;
     Output.Instance = Index;
+    Output.Stray = GetStray(Slot);
     Output.LastPlace = float3(0.0);
     const FMeshSource Source = Draw.Sources[Draw.Sections[Index].Batch];
     if (Source.LastPositions != nullptr)
@@ -76,6 +80,7 @@ FSurfacePoint GetPoint(FVertexOutput Input)
     Point.Section = Input.Instance;
     Point.LastPlace = Input.LastPlace;
     Point.RestPosition = bWindBlows ? Input.RestPosition : Input.WorldPosition;
+    Point.Stray = Input.Stray;
     return Point;
 }
 

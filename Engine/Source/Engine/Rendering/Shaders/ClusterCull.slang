@@ -47,7 +47,7 @@ bool FacesAway(FPrimitive Primitive, FCluster Cluster, float4 Viewer)
 bool IsSimpler(FCullView View, FPrimitive Primitive, FBatchDraw Batch, uint Asked)
 {
     const FClusterGroup Group = Batch.Groups[Asked];
-    return Group.Error <= GetAllowedError(View, Primitive, Constants.Eye, Group.Center, Group.Radius);
+    return Group.Error <= GetAllowedError(View, Primitive, Batch, Constants.Eye, Group.Center, Group.Radius);
 }
 
 // True when View shows Cluster at its level: it is simple enough, and what is simpler strays too far. A group's
@@ -93,16 +93,16 @@ static const uint ClusterOtherLevel = 4;
 // Where the clusters drawn before each one end, so that neighbors in the index buffer are known
 groupshared uint IndexEnds[64];
 
+// How far the clusters may lie from the full mesh, in centimeters of the world
+groupshared float Strays[64];
+
 // By cluster the group tests: its section, its views, and the blocks of shadow pages it may lie in
 groupshared uint3 Owners[64];
 
-// The sphere around Cluster of Primitive, relative to the eye, with room for the wind
-float4 GetSphere(FPrimitive Primitive, FCluster Cluster)
+// The sphere around Cluster of Primitive drawn by Batch, relative to the eye, with room for the wind
+float4 GetSphere(FPrimitive Primitive, FBatchDraw Batch, FCluster Cluster)
 {
-    const float3 Axes = AxisLengths(Primitive);
-    return float4(PlacePoint(Primitive, Constants.Eye, Cluster.Center),
-                  Cluster.Radius * sqrt(max(Axes.x, max(Axes.y, Axes.z)))
-                      + GetSwayReach(Primitive, Constants.WindStrength));
+    return GetPartSphere(Primitive, Batch, Constants.Eye, Constants.WindStrength, Cluster.Center, Cluster.Radius);
 }
 
 // Tests cluster Index of section SectionIndex for Views; gives why it is not drawn, and whether this pass draws it
@@ -122,7 +122,7 @@ bool IsDrawn(uint SectionIndex, uint Index, uint Views, out uint Reason)
         Reason = ClusterOtherLevel;
         return false;
     }
-    const float4 Sphere = GetSphere(Primitive, Cluster);
+    const float4 Sphere = GetSphere(Primitive, Batch, Cluster);
 
     // Whether it is in view and faces the viewer is the same in both passes of occlusion culling
     if (!IsInView(View, Constants.Shadows, Sphere))
@@ -191,18 +191,25 @@ void CullCluster(uint Local, bool bTested, uint SectionIndex, uint Index, uint V
     }
     uint FirstIndex = 0;
     IndexEnds[Local] = 0xFFFFFFFFu;
+    Strays[Local] = 0.0;
     FShadowBlockRect Blocks = {};
     uint PackedBlocks = 0;
     const uint ShadowLevel = Constants.Views[Views & 0xFFFFu].ShadowLevel;
     if (bDrawn)
     {
         const FSection Section = Constants.Sections[SectionIndex];
-        const FCluster Cluster = Constants.Batches[Section.Batch].Clusters[Index];
+        const FBatchDraw Batch = Constants.Batches[Section.Batch];
+        const FCluster Cluster = Batch.Clusters[Index];
         FirstIndex = Cluster.FirstIndex;
+        if (Cluster.Group != NoGroup)
+        {
+            const float3 Axes = AxisLengths(Constants.Primitives[Section.Primitive]);
+            Strays[Local] = Batch.Groups[Cluster.Group].Error * sqrt(max(Axes.x, max(Axes.y, Axes.z)));
+        }
         IndexEnds[Local] = FirstIndex + Cluster.IndexCount;
         if (ShadowLevel != 0)
         {
-            const float4 Sphere = GetSphere(Constants.Primitives[Section.Primitive], Cluster);
+            const float4 Sphere = GetSphere(Constants.Primitives[Section.Primitive], Batch, Cluster);
             Blocks = GetBlockRect(Constants.Shadows, GetShadowRect(Constants.Shadows, ShadowLevel - 1, Sphere));
             PackedBlocks = Blocks.Low.x | (Blocks.Low.y << 5) | (Blocks.High.x << 10) | (Blocks.High.y << 15);
         }
@@ -219,9 +226,11 @@ void CullCluster(uint Local, bool bTested, uint SectionIndex, uint Index, uint V
         return;
     }
     uint Last = Local;
+    float Stray = Strays[Local];
     while (!bShown && Last < 63 && Follows(Last + 1))
     {
         ++Last;
+        Stray = max(Stray, Strays[Last]);
     }
 
     // One add for all threads of the wave when their draws go into the same bin, as they mostly do
@@ -256,6 +265,7 @@ void CullCluster(uint Local, bool bTested, uint SectionIndex, uint Index, uint V
     Draw.FirstIndex = FirstIndex;
     Draw.VertexOffset = Constants.Commands[Command].VertexOffset;
     Draw.FirstInstance = Work.FirstVisible + Place;
+    Draw.Stray = Stray;
     Work.Draws[Place] = Draw;
     Constants.Visible[Work.FirstVisible + Place] = SectionIndex;
     if (bShown)

@@ -55,12 +55,22 @@ Shadows pick their own detail: a mesh may stray from its full shape by about one
 
 ### What counts as a change
 
-Two things make a part stray from its full shape:
+Three things make a part stray from its full shape:
 
 - **Its surface moves.** This is the distance between the simpler triangles and the full ones.
 - **Its light changes.** A rough rock is almost as flat as a smooth one from a few meters away, but each small facet catches the light another way. The engine measures how much the directions of the surface differ from what is left of them, and how large the triangles are that hide it. So a rough rock keeps its small triangles longer than a smooth wall.
+- **Its bones move it another way.** A sleeve can lie flat at rest and bend in a pose. The engine measures how much each corner follows its bones, so the corners at a joint stay longer.
 
 If the model file has simpler copies made by hand, such as `Rock_LOD1`, the engine leaves them out.
+
+## Characters
+
+A character that follows bones uses the clusters of its model, so a far one draws with fewer triangles, in the picture and in the shadows. Two things differ from a mesh that stands still:
+
+- All of the character has the same detail, as its nearest point needs it.
+- The engine draws or skips it as a whole. The clusters of its back draw too.
+
+A [cloth](Cloth.md) always draws with all its triangles, as nothing is known about its folds before it moves.
 
 ## What it gives and what it costs
 
@@ -80,7 +90,7 @@ Selene helps less, or not at all, when:
 - **Everything shows, close to the camera.** Then all of the full mesh is drawn, and the tests come on top.
 - **The surface is very rough.** The triangles of a cluster then face many ways, so few clusters show only backs.
 
-It also takes space. The simpler clusters add about as many triangles as the full mesh has, so the index buffer is about twice as large. Each cluster takes 48 bytes, each group 32 bytes and each block 48 bytes. The cooked file of a mesh gets larger too. Each cluster that a view could draw needs 24 bytes of room.
+It also takes space. The simpler clusters add about as many triangles as the full mesh has, so the index buffer is about twice as large. Each cluster takes 48 bytes, each group 32 bytes and each block 48 bytes. The cooked file of a mesh gets larger too. Each cluster that a view could draw needs 28 bytes of room.
 
 A mesh with more triangles takes longer to cook.
 

@@ -48,7 +48,7 @@ void FVulkanVisibility::WriteSources(FVulkanScenePass& Pass, TArrayView<const MI
         const FMeshPage& Page = Pass.Meshes->GetMeshPage(Batch.Run.Page);
         const VkDeviceSize First = static_cast<VkDeviceSize>(Batch.Run.VertexOffset);
         FMeshSource Source;
-        Source.Indices = Page.Indices->Address;
+        Source.Indices = Pass.Meshes->GetMeshPage(Batch.Run.IndexPage).Indices->Address;
         Source.Positions = Page.Positions->Address + First * sizeof(FVector);
         Source.Attributes = Page.Attributes->Address + First * sizeof(FMeshAttributes);
         Source.LastPositions = Batch.Run.LastPositions;

@@ -119,6 +119,9 @@ public static const uint NoGroup = 0xFFFFFFFFu;
 public static const uint ClusterConeCamera = 1;
 public static const uint ClusterConeShadow = 2;
 
+// The bit of a batch whose clusters follow a pose: only the sphere around the whole placed mesh holds for them
+public static const uint ClusterPosed = 4;
+
 // One draw of a scene: a run of one mesh's triangles, with every section that shows it
 public struct FBatchDraw
 {

@@ -119,10 +119,11 @@ void FVulkanOutline::DrawSections(
     Constants.Shift = Pass.GetShift();
     Pass.Pipelines->PushConstants(Commands, Constants);
 
-    // One draw per section; the mesh page is bound again only when it changes
+    // One draw per section; the mesh pages are bound again only when they change
     const TArrayView<const MInstanceScene::FSection> Records = Instances.GetSections();
     const TArrayView<const MInstanceScene::FBatch> Batches = Instances.GetBatches();
     int32 BoundPage = IndexNone;
+    int32 BoundIndexPage = IndexNone;
     for (const int32 Index : Sections)
     {
         const MInstanceScene::FMeshSection& Run = Batches[static_cast<int32>(Records[Index].Batch)].Run;
@@ -132,6 +133,11 @@ void FVulkanOutline::DrawSections(
             const FMeshPage& Page = Pass.Meshes->GetMeshPage(Run.Page);
             const VkDeviceSize Offset = 0;
             vkCmdBindVertexBuffers(Commands, 0, 1, &Page.Positions->Buffer, &Offset);
+        }
+        if (Run.IndexPage != BoundIndexPage)
+        {
+            BoundIndexPage = Run.IndexPage;
+            const FMeshPage& Page = Pass.Meshes->GetMeshPage(Run.IndexPage);
             vkCmdBindIndexBuffer(Commands, Page.Indices->Buffer, 0, VK_INDEX_TYPE_UINT32);
         }
         vkCmdDrawIndexed(Commands, Run.IndexCount, 1, Run.FirstIndex, Run.VertexOffset, static_cast<uint32>(Index));

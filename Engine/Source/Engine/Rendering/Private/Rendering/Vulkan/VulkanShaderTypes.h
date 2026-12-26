@@ -814,8 +814,11 @@ struct FClusterDraw final
     uint32 FirstIndex = 0;
     int32 VertexOffset = 0;
     uint32 FirstInstance = 0;
+
+    /** How far what it draws may lie from the full mesh, in centimeters of the world */
+    float Stray = 0.0f;
 };
-static_assert(sizeof(FClusterDraw) == sizeof(VkDrawIndexedIndirectCommand), "Indirect drawing reads cluster draws");
+static_assert(offsetof(FClusterDraw, Stray) == sizeof(VkDrawIndexedIndirectCommand), "Indirect drawing reads cluster draws");
 
 // What the culling of clusters reads and writes in one frame of one view
 struct FClusterWork final

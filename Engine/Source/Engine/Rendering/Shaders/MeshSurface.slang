@@ -101,6 +101,9 @@ public struct FSurfacePoint
 
     // Where the point would be without wind, relative to the eye
     public float3 RestPosition;
+
+    // How far it may lie from the full mesh, in centimeters
+    public float Stray;
 };
 
 // How a point of a surface changes from one pixel to the next, to the right and down
@@ -497,6 +500,7 @@ public FSurface EvaluateSurface(FSurfacePoint Input, FSurfaceChange Change, bool
     // A back face, seen only on a two-sided material, turns its normal around
     Surface.Normal = bFrontFace ? Normal : -Normal;
     Surface.VertexNormal = bFrontFace ? VertexNormal : -VertexNormal;
+    Surface.Stray = Input.Stray;
     return Surface;
 }
 
@@ -672,6 +676,13 @@ public uint GetFirstCorner(uint Slot, FSection Section, uint Triangle)
     const uint First =
         bCluster ? Work.Draws[Slot - Work.FirstVisible].FirstIndex : Draw.Sources[Section.Batch].FirstIndex;
     return First + Triangle * 3;
+}
+
+// How far what the draw of Slot shows may lie from the full mesh, in centimeters
+public float GetStray(uint Slot)
+{
+    FClusterWork* Work = Draw.Clusters;
+    return Work != nullptr && Slot >= Work.FirstVisible ? Work.Draws[Slot - Work.FirstVisible].Stray : 0.0;
 }
 
 // The mip level that anisotropic filtering reads of Texture where its coordinate changes by these per pixel

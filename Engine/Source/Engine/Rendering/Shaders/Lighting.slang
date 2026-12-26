@@ -141,6 +141,9 @@ struct FSurface
     // The unit normal smoothed between vertices, used to look up shadows
     float3 VertexNormal;
 
+    // How far it may lie from the full mesh, in centimeters: simpler triangles would else lie in the shadow of finer ones
+    float Stray;
+
     // Linear base color
     float3 BaseColor;
 
@@ -174,8 +177,8 @@ float GetShadowDistance(FSceneConstants* Scene, float3 Position)
 }
 
 // How much of the sun reaches Position, from the sharpest page at level Level or above, filtered over about four
-// texels
-float SampleShadow(FSceneConstants* Scene, uint Level, float3 Position, float3 Normal, float Slope)
+// texels. The surface there may lie Stray centimeters behind the one that casts the shadow
+float SampleShadow(FSceneConstants* Scene, uint Level, float3 Position, float3 Normal, float Slope, float Stray)
 {
     FShadowPages* Pages = Scene.Shadows;
     const FShadowPlace Place = FindShadowPage(Pages, Level, Position);
@@ -190,11 +193,12 @@ float SampleShadow(FSceneConstants* Scene, uint Level, float3 Position, float3 N
     const float2 Texel = GetPageCorner(Place.Entry & 0xFFFu) + ShadowPageBorder + Place.Inside * ShadowPageInside
                          + float2(dot(Pages.Right, Out), dot(Pages.Down, Out));
 
-    // Reversed depth: lit where its depth is at least the map's, biased by the slope
+    // Reversed depth: lit where its depth is at least the map's, biased by the slope and by how far the surface strays
     const float DepthPerTexel = TexelSize * Pages.DepthPerCentimeter;
     const float Along = dot(Pages.Along, Position + Out * TexelSize);
     const float Reference = GetShadowDepth(Pages, Along, GetCellsAway(Pages, Place.Entry))
-                            + Scene.DepthBias * (1.0 + Slope) * DepthPerTexel;
+                            + Scene.DepthBias * DepthPerTexel * (1.0 + Slope)
+                            + Stray * Pages.DepthPerCentimeter * length(float2(1.0, Slope));
 
     // How much deeper the surface itself lies for each texel aside. A leaning wall is then compared with its own depth
     // at every texel, and needs no large bias, which would shorten the shadows on it
@@ -221,7 +225,7 @@ float SampleShadow(FSceneConstants* Scene, uint Level, float3 Position, float3 N
 }
 
 // How much of the sun reaches Position, from 0 in full shadow to 1
-float SunShadow(FSceneConstants* Scene, float3 Position, float3 Normal, float NdotL)
+float SunShadow(FSceneConstants* Scene, float3 Position, float3 Normal, float NdotL, float Stray)
 {
     const float Left = Scene.ShadowDistance - GetShadowDistance(Scene, Position);
     if (Scene.Shadows == nullptr || Left <= 0.0)
@@ -231,13 +235,13 @@ float SunShadow(FSceneConstants* Scene, float3 Position, float3 Normal, float Nd
     const float Slope = min(sqrt(saturate(1.0 - NdotL * NdotL)) / max(NdotL, LeastFacing), MaxSlope);
     const float Level = GetShadowLevel(Scene.Shadows, Position, Scene.Shadows.State->Bias);
     const uint Sharp = uint(Level);
-    float Lit = SampleShadow(Scene, Sharp, Position, Normal, Slope);
+    float Lit = SampleShadow(Scene, Sharp, Position, Normal, Slope, Stray);
 
     // Before a level ends it blends into the next one, so the change in sharpness has no seam
     const float Blend = (Level - float(Sharp) - 1.0 + ShadowLevelBlend) / ShadowLevelBlend;
     if (Blend > 0.0 && Sharp + 1 < Scene.Shadows.LevelCount)
     {
-        Lit = lerp(Lit, SampleShadow(Scene, Sharp + 1, Position, Normal, Slope), Blend);
+        Lit = lerp(Lit, SampleShadow(Scene, Sharp + 1, Position, Normal, Slope, Stray), Blend);
     }
     return lerp(1.0, Lit, saturate(Left / (ShadowFade * Scene.ShadowDistance)));
 }
@@ -309,7 +313,7 @@ float3 ShadeSurface(FSurface Surface, FSceneConstants* Scene)
     const float NdotL = saturate(dot(Normal, ToSun));
     const float VertexNdotL = dot(Surface.VertexNormal, ToSun);
     const float Shadow = NdotL > 0.0 && VertexNdotL > 0.0
-                             ? SunShadow(Scene, Surface.Position, Surface.VertexNormal, VertexNdotL)
+                             ? SunShadow(Scene, Surface.Position, Surface.VertexNormal, VertexNdotL, Surface.Stray)
                              : 0.0;
     float3 Outgoing = float3(0.0);
     if (Shadow > 0.0)

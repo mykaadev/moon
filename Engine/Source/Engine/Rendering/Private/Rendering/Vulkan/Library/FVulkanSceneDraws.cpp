@@ -145,7 +145,8 @@ void FVulkanSceneDraws::DrawBatches(FVulkanScenePass& Pass, int32 FirstCommand, 
         const FMeshPage& Page = Pass.Meshes->GetMeshPage(First.Run.Page);
         const VkBuffer Streams[] = {Page.Positions->Buffer, Page.Attributes->Buffer};
         vkCmdBindVertexBuffers(Commands, 0, bPositions ? 1 : 2, Streams, Offsets);
-        vkCmdBindIndexBuffer(Commands, Page.Indices->Buffer, 0, VK_INDEX_TYPE_UINT32);
+        vkCmdBindIndexBuffer(
+            Commands, Pass.Meshes->GetMeshPage(First.Run.IndexPage).Indices->Buffer, 0, VK_INDEX_TYPE_UINT32);
 
         // Casters are drawn into the pages they lie in, which culling makes draws of its own for
         if (bShadows)
@@ -204,13 +205,14 @@ void FVulkanSceneDraws::BeginOver(FVulkanScenePass& Pass, FVulkanImage& Target, 
 
 int32 FVulkanSceneDraws::GetRunEnd(TArrayView<const MInstanceScene::FBatch> Batches, int32 Start, bool bShadows)
 {
-    // Batches are sorted by page, then state, the cut-out ones last
+    // Batches are sorted by their pages, then state, the cut-out ones last
     static constexpr int32 MostDrawsPerCall = 65535;
     static constexpr uint8 ShadowBits = MInstanceScene::StateMasked | MInstanceScene::StateSeeThrough;
     const uint8 Bits = bShadows ? ShadowBits : 0xFF;
     const MInstanceScene::FBatch& First = Batches[Start];
     int32 End = Start + 1;
     while (End < Batches.Num() && End - Start < MostDrawsPerCall && Batches[End].Run.Page == First.Run.Page
+        && Batches[End].Run.IndexPage == First.Run.IndexPage
         && ((Batches[End].Run.State ^ First.Run.State) & Bits) == 0)
     {
         ++End;

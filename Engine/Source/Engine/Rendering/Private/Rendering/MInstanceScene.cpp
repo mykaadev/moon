@@ -89,6 +89,7 @@ TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(
 
         FMeshSection Run;
         Run.Page = Mesh.Range->Page;
+        Run.IndexPage = Mesh.Range->IndexPage;
         Run.VertexOffset = static_cast<int32>(Mesh.Range->FirstVertex);
         Run.FirstIndex = Mesh.Range->FirstIndex + Section.FirstIndex;
         Run.IndexCount = Section.IndexCount;
@@ -104,7 +105,9 @@ TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(
         {
             Run.Clusters = Mesh.Range->Clusters + static_cast<uint64>(Section.FirstCluster) * sizeof(FGpuCluster);
             Run.ClusterCount = static_cast<uint32>(Section.ClusterCount);
-            Run.ClusterFlags = (Section.bTwoSided ? 0u : ConeCamera) | (Section.bClosed ? ConeShadow : 0u);
+            Run.ClusterFlags = Mesh.Rest.IsValid()
+                ? PosedClusters
+                : (Section.bTwoSided ? 0u : ConeCamera) | (Section.bClosed ? ConeShadow : 0u);
             Run.MostShown = static_cast<uint32>(Section.MostShown);
             Run.Groups = Mesh.Range->ClusterGroups + static_cast<uint64>(Section.FirstGroup) * sizeof(FGpuClusterGroup);
             Run.GroupCount = static_cast<uint32>(Section.GroupCount);
@@ -287,11 +290,16 @@ TArrayView<const int32> MInstanceScene::GetBatchOrder()
                 {
                     return A.Run.Page < B.Run.Page;
                 }
+                if (A.Run.IndexPage != B.Run.IndexPage)
+                {
+                    return A.Run.IndexPage < B.Run.IndexPage;
+                }
                 if (A.Run.State != B.Run.State)
                 {
                     return A.Run.State < B.Run.State;
                 }
-                return A.Run.FirstIndex < B.Run.FirstIndex;
+                return A.Run.FirstIndex != B.Run.FirstIndex ? A.Run.FirstIndex < B.Run.FirstIndex
+                                                             : A.Run.VertexOffset < B.Run.VertexOffset;
             });
         bOrderChanged = false;
     }
@@ -308,7 +316,7 @@ void MInstanceScene::FreeSections(int32 Index)
         FreeSeenWords(Sections[Record].SeenClusters, Batch.Run.ClusterCount);
         if (--Batch.Count == 0)
         {
-            BatchNumbers.Remove(GetBatchKey(Batch.Run.Page, Batch.Run.FirstIndex, Batch.Run.State));
+            BatchNumbers.Remove(GetBatchKey(Batch.Run, Batch.Run.State));
             FreeBatches.Add(static_cast<int32>(Sections[Record].Batch));
             bOrderChanged = true;
         }
@@ -340,8 +348,8 @@ bool MInstanceScene::HasSameSections(int32 Index, TArrayView<const FMeshSection>
             return false;
         }
         const FBatch& Batch = Batches[static_cast<int32>(Sections[Record].Batch)];
-        const bool bSame = Batch.Run.Page == Section.Page && Batch.Run.FirstIndex == Section.FirstIndex
-            && Batch.Run.State == (Section.State | Mirrored) && Batch.Run.Clusters == Section.Clusters
+        const bool bSame = GetBatchKey(Batch.Run, Batch.Run.State) == GetBatchKey(Section, static_cast<uint8>(Section.State | Mirrored))
+            && Batch.Run.Clusters == Section.Clusters
             && Sections[Record].Material == Section.Material;
         if (!bSame)
         {
@@ -500,7 +508,7 @@ void MInstanceScene::SetSwaying(int32 Index, TArrayView<const FMeshSection> InSe
 
 int32 MInstanceScene::FindBatch(const FMeshSection& Section, uint8 State)
 {
-    const uint64 Key = GetBatchKey(Section.Page, Section.FirstIndex, State);
+    const FBatchKey Key = GetBatchKey(Section, State);
     if (const int32* Found = BatchNumbers.Find(Key))
     {
         return *Found;
@@ -524,10 +532,14 @@ int32 MInstanceScene::FindBatch(const FMeshSection& Section, uint8 State)
     return Number;
 }
 
-uint64 MInstanceScene::GetBatchKey(int32 Page, uint32 FirstIndex, uint8 State)
+MInstanceScene::FBatchKey MInstanceScene::GetBatchKey(const FMeshSection& Section, uint8 State)
 {
-    // Five bits of state, then 32 of first index, then the page
-    return (static_cast<uint64>(Page) << 37) | (static_cast<uint64>(FirstIndex) << 5) | State;
+    FBatchKey Key;
+    Key.Page = Section.Page;
+    Key.VertexOffset = Section.VertexOffset;
+    Key.FirstIndex = Section.FirstIndex;
+    Key.State = State;
+    return Key;
 }
 
 uint8 MInstanceScene::GetKindState(EMaterialKind Kind)

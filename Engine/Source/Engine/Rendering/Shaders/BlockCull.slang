@@ -17,9 +17,10 @@ bool MayShow(FClusterTask Task, uint Index, uint ClusterCount)
     const bool bCamera = ViewIndex == 0;
     const FSection Section = Constants.Sections[Task.Section];
     const FPrimitive Primitive = Constants.Primitives[Section.Primitive];
-    const FClusterBlock Block = Constants.Batches[Section.Batch].Blocks[Index];
+    const FBatchDraw Batch = Constants.Batches[Section.Batch];
+    const FClusterBlock Block = Batch.Blocks[Index];
     const FCullView View = Constants.Views[ViewIndex];
-    if (!MayShowBlock(View, Primitive, Constants.Eye, Block))
+    if (!MayShowBlock(View, Primitive, Batch, Constants.Eye, Block))
     {
         return false;
     }
@@ -29,10 +30,8 @@ bool MayShow(FClusterTask Task, uint Index, uint ClusterCount)
     {
         return true;
     }
-    const float3 Axes = AxisLengths(Primitive);
-    const float4 Sphere = float4(PlacePoint(Primitive, Constants.Eye, Block.Center),
-                                 Block.Radius * sqrt(max(Axes.x, max(Axes.y, Axes.z)))
-                                     + GetSwayReach(Primitive, Constants.WindStrength));
+    const float4 Sphere =
+        GetPartSphere(Primitive, Batch, Constants.Eye, Constants.WindStrength, Block.Center, Block.Radius);
     if (!IsInView(View, Constants.Shadows, Sphere))
     {
         return false;

@@ -15,8 +15,8 @@ static constexpr float WorthwhileShare = 0.85f;
 /** An error so large that only the wanted count ends a simplification */
 static constexpr float AnyError = 1.0e15f;
 
-/** The numbers of a corner that a simpler surface keeps: its normal and its texture coordinate */
-static constexpr size_t AttributeCount = 5;
+/** How many bones at most count when a part of a mesh is made simpler: those that move it farthest */
+static constexpr int32 MostBones = 8;
 
 /** A triangle lower than this share of its longest side is a needle: the pixels along it fall between its neighbors */
 static constexpr float NeedleShare = 0.01f;
@@ -248,7 +248,14 @@ void FClusterLevels::Simplify(FWork& Work, const FMeshData& Data, const FMeshClu
     const float Normal = NormalWeight * Side / Extent;
     const float Texture =
         TextureArea > 0.0 ? FMath::Sqrt(static_cast<float>(Area / TextureArea)) / Extent : 0.0f;
-    const float Weights[AttributeCount] = {Normal, Normal, Normal, Texture, Texture};
+    TArray<float> Weights;
+    Weights.Append({Normal, Normal, Normal, Texture, Texture});
+    const TArray<FBend> Bends = FindBends(Data, Sources);
+    for (const FBend& Bend : Bends)
+    {
+        Weights.Add(Bend.Reach / Extent);
+    }
+    const TArray<float> Attributes = GetAttributes(Data, Vertices, Sources, Bends);
 
     // First with every seam and hard edge kept, then without when they leave too little to save
     TArray<uint32> Simple;
@@ -261,7 +268,8 @@ void FClusterLevels::Simplify(FWork& Work, const FMeshData& Data, const FMeshClu
         Simple.SetNum(Corners.Num());
         Count = meshopt_simplifyWithAttributes(Simple.GetData(), Corners.GetData(),
             static_cast<size_t>(Corners.Num()), &Vertices[0].Position.X, static_cast<size_t>(Vertices.Num()),
-            sizeof(FMeshVertex), &Vertices[0].Normal.X, sizeof(FMeshVertex), Weights, AttributeCount, Locks.GetData(),
+            sizeof(FMeshVertex), Attributes.GetData(), static_cast<size_t>(Weights.Num()) * sizeof(float), Weights.GetData(),
+            static_cast<size_t>(Weights.Num()), Locks.GetData(),
             static_cast<size_t>(Corners.Num() / 6 * 3), AnyError, Always | Kept | Options, &Work.Error);
         if (static_cast<float>(Count) <= static_cast<float>(Corners.Num()) * WorthwhileShare)
         {
@@ -291,6 +299,75 @@ void FClusterLevels::Simplify(FWork& Work, const FMeshData& Data, const FMeshClu
     }
     Work.Corners = MoveTemp(Ordered);
     Work.Counts = MoveTemp(Counts);
+}
+
+TArray<FClusterLevels::FBend> FClusterLevels::FindBends(const FMeshData& Data, TArrayView<const uint32> Sources)
+{
+    TArray<FBend> Bends;
+    if (Data.Weights.Num() != Data.Vertices.Num())
+    {
+        return Bends;
+    }
+    TMap<int32, int32> Places;
+    for (const uint32 Source : Sources)
+    {
+        const FMeshWeights& Weights = Data.Weights[static_cast<int32>(Source)];
+        for (int32 Index = 0; Index < FMeshWeights::MaxBones && Weights.Weights[Index] != 0; ++Index)
+        {
+            const int32 Bone = Weights.Bones[Index];
+            if (!Data.Bones.IsValidIndex(Bone))
+            {
+                continue;
+            }
+            const int32* const Known = Places.Find(Bone);
+            const int32 Place = Known != nullptr ? *Known : Bends.Num();
+            if (Known == nullptr)
+            {
+                const FMatrix44 Bind = Data.Bones[Bone].InverseBind.GetAffineInverse();
+                Places.Add(Bone, Place);
+                Bends.Add({});
+                Bends[Place].Bone = Bone;
+                Bends[Place].Joint = FVector(Bind.M[3][0], Bind.M[3][1], Bind.M[3][2]);
+            }
+            FBend& Bend = Bends[Place];
+            const float Share = static_cast<float>(Weights.Weights[Index]) / static_cast<float>(FMeshWeights::Whole);
+            Bend.Share += Share;
+            Bend.Reach += Share * (Data.Vertices[static_cast<int32>(Source)].Position - Bend.Joint).Length();
+        }
+    }
+    Bends.Sort(
+        [](const FBend& Left, const FBend& Right)
+        {
+            return Left.Reach != Right.Reach ? Left.Reach > Right.Reach : Left.Bone < Right.Bone;
+        });
+    Bends.SetNum(FMath::Min(Bends.Num(), MostBones));
+    for (FBend& Bend : Bends)
+    {
+        Bend.Reach /= Bend.Share;
+    }
+    return Bends;
+}
+
+TArray<float> FClusterLevels::GetAttributes(const FMeshData& Data, TArrayView<const FMeshVertex> Vertices,
+    TArrayView<const uint32> Sources, TArrayView<const FBend> Bends)
+{
+    TArray<float> Attributes;
+    for (int32 Vertex = 0; Vertex < Vertices.Num(); ++Vertex)
+    {
+        const FMeshVertex& At = Vertices[Vertex];
+        Attributes.Append({At.Normal.X, At.Normal.Y, At.Normal.Z, At.TextureCoordinate.X, At.TextureCoordinate.Y});
+        for (const FBend& Bend : Bends)
+        {
+            const FMeshWeights& Weights = Data.Weights[static_cast<int32>(Sources[Vertex])];
+            float Share = 0.0f;
+            for (int32 Index = 0; Index < FMeshWeights::MaxBones; ++Index)
+            {
+                Share += Weights.Bones[Index] == Bend.Bone ? static_cast<float>(Weights.Weights[Index]) : 0.0f;
+            }
+            Attributes.Add(Share / static_cast<float>(FMeshWeights::Whole));
+        }
+    }
+    return Attributes;
 }
 
 float FClusterLevels::GetLostTurn(TArrayView<const FMeshVertex> Vertices, TArrayView<const uint32> Corners, TArrayView<const uint32> Simple)

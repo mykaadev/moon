@@ -92,7 +92,7 @@ This pass selects the image to draw into, tells the shader where its data is, an
 
 ## The mesh shader
 
-<!-- stop {"id": "shader", "file": "Engine/Source/Engine/Rendering/Shaders/Mesh.slang", "from": "FVertexOutput VertexMain(", "to": "return Output;", "mark": ["Draw.Primitives[", "PlacePoint", "Transform(Draw.Scene.ViewProjection"], "checked": "0eaf1ff8f08f"} -->
+<!-- stop {"id": "shader", "file": "Engine/Source/Engine/Rendering/Shaders/Mesh.slang", "from": "FVertexOutput VertexMain(", "to": "return Output;", "mark": ["Draw.Primitives[", "PlacePoint", "Transform(Draw.Scene.ViewProjection"], "checked": "9258cc474d13"} -->
 
 This part of the shader runs for each vertex. It finds the position of the mesh, moves the vertex there, bends it in the wind when its material sways, and projects it onto the screen.
 

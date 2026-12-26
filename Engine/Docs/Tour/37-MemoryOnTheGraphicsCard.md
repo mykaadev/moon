@@ -48,7 +48,7 @@ With `bMapped`, the CPU writes the memory directly. This is for data that is new
 
 ## One large page for many meshes
 
-<!-- stop {"id": "gpu-page", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanAssetStore.cpp", "from": "TResult<void> MVulkanAssetStore::AllocateMeshSpace(", "to": null, "mark": ["TakeSpace(Candidate.VertexSpace", "vmaVirtualFree", "Range.Page = Page", "CreateMeshPage"], "checked": "a801c9e25e94"} -->
+<!-- stop {"id": "gpu-page", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/MVulkanAssetStore.cpp", "from": "TResult<void> MVulkanAssetStore::AllocateMeshSpace(", "to": null, "mark": ["TakeSpace(Candidate.VertexSpace", "vmaVirtualFree", "Range.Page = Page", "CreateMeshPage"], "checked": "e6860df5353b"} -->
 
 A mesh gets no buffers of its own. It gets a range in a page. A page is a set of large buffers that many meshes share: two for the vertices and one for the indices. So one draw call can cover many meshes, and only the numbers in it differ. The function tries each page in turn. If the vertices fit and the indices do not, it gives the vertices back and goes on. If no page has room, it makes a new one, larger than usual for a mesh that needs it.
 

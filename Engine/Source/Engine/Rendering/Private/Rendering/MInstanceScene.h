@@ -54,11 +54,12 @@ public: // Types
     /** A run of a mesh's triangles, as a placed mesh is given them */
     struct FMeshSection final
     {
-        /** The mesh page that holds the run, and where the mesh's vertices start in it */
+        /** The mesh page that holds the mesh's vertices, and where they start in it */
         int32 Page = 0;
         int32 VertexOffset = 0;
 
-        /** The run's indices, where they start in the page */
+        /** The mesh page that holds the run's indices, and where they start in it */
+        int32 IndexPage = 0;
         uint32 FirstIndex = 0;
         uint32 IndexCount = 0;
 
@@ -81,7 +82,7 @@ public: // Types
         uint64 Clusters = 0;
         uint32 ClusterCount = 0;
 
-        /** What holds for its clusters, as ConeCamera and ConeShadow bits */
+        /** What holds for its clusters, as ConeCamera, ConeShadow and PosedClusters bits */
         uint32 ClusterFlags = 0;
 
         /** The most of its clusters that one view can show: the finest ones */
@@ -261,8 +262,29 @@ public: // Variables
     /** A cluster flag: it closes a solid, so shadows skip clusters that face away from the light */
     static constexpr uint32 ConeShadow = 2;
 
+    /** A bit of a run's clusters: they follow a pose, so their spheres and cones do not hold */
+    static constexpr uint32 PosedClusters = 4;
+
     /** The primitive of a free section */
     static constexpr uint32 FreeRecord = 0xFFFFFFFFu;
+
+private: // Types
+    /** What makes two runs of triangles the same: their vertices, their indices and how they are drawn */
+    struct FBatchKey final
+    {
+        int32 Page = 0;
+        int32 VertexOffset = 0;
+        uint32 FirstIndex = 0;
+        uint8 State = 0;
+
+        [[nodiscard]] bool operator==(const FBatchKey& Other) const = default;
+
+        [[nodiscard]] uint64 GetTypeHash() const
+        {
+            const uint64 Vertices = (static_cast<uint64>(Page) << 32) | static_cast<uint32>(VertexOffset);
+            return HashCombine(Vertices, (static_cast<uint64>(FirstIndex) << 8) | State);
+        }
+    };
 
 private: // Functions
     /** Frees the sections of the primitive record Index */
@@ -307,8 +329,8 @@ private: // Functions
     /** The batch number for Section's run drawn with State, made the first time */
     int32 FindBatch(const FMeshSection& Section, uint8 State);
 
-    /** The number that names Batch's run: its page, where its indices start in the page, and its state */
-    [[nodiscard]] static uint64 GetBatchKey(int32 Page, uint32 FirstIndex, uint8 State);
+    /** What names the batch of Section drawn as State */
+    [[nodiscard]] static FBatchKey GetBatchKey(const FMeshSection& Section, uint8 State);
 
 private: // Variables
     /** A mark of a pose: it changed */
@@ -349,7 +371,7 @@ private: // Variables
 
     /** By batch number, and the number of each run */
     TArray<FBatch> Batches;
-    TMap<uint64, int32> BatchNumbers;
+    TMap<FBatchKey, int32> BatchNumbers;
 
     /** The batches with sections, in drawing order; made again when bOrderChanged */
     TArray<int32> BatchOrder;

@@ -88,7 +88,7 @@ uint CountClusters(FCullView View, FPrimitive Primitive, FBatchDraw Batch)
         return Batch.ClusterCount;
     }
     const float Allowed =
-        0.999 * GetAllowedError(View, Primitive, Constants.Eye, Batch.DetailCenter, Batch.DetailRadius);
+        0.999 * GetAllowedError(View, Primitive, Batch, Constants.Eye, Batch.DetailCenter, Batch.DetailRadius);
     uint Low = 0;
     uint High = Batch.GroupCount;
     while (Low < High)
