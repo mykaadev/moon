@@ -15,17 +15,34 @@ FString FReflection::MakePropertyDisplayName(FStringView Name, bool bIsBool)
 
 FString FReflection::MakeTypeDisplayName(FStringView Name)
 {
-    // The type prefix and the word Component say what type of code it is
-    FStringView Words = Name;
-    if (Words.Len() > 1 && FStringView("FMSTEI").Contains(Words.Left(1)) && FChar::IsUpper(Words[1]))
+    return SpaceWords(GetShortName(Name));
+}
+
+FStringView FReflection::GetShortName(FStringView Name)
+{
+    // The letter of each kind, and the ending that some kinds have too
+    static constexpr FStringView Kinds[][2] = {
+        {"C", "Component"},
+        {"B", "Behavior"},
+        {"S", "Subsystem"},
+        {"A", "Asset"},
+        {"L", "Library"},
+        {"W", "Widget"},
+        {"F", "Component"},
+        {"M", ""},
+        {"E", ""},
+        {"T", ""},
+        {"I", ""},
+    };
+    for (const auto& [Letter, Ending] : Kinds)
     {
-        Words = Words.RightChop(1);
+        if (Name.Len() > 1 && Name.StartsWith(Letter) && FChar::IsUpper(Name[1]))
+        {
+            const FStringView Short = Name.RightChop(1);
+            return !Ending.IsEmpty() && Short.EndsWith(Ending) && Short.Len() > Ending.Len() ? Short.LeftChop(Ending.Len()) : Short;
+        }
     }
-    if (Words.EndsWith("Component") && Words.Len() > 9)
-    {
-        Words = Words.LeftChop(9);
-    }
-    return SpaceWords(Words);
+    return Name;
 }
 
 FString FReflection::SpaceWords(FStringView Name)

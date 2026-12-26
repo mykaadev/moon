@@ -160,6 +160,10 @@ TEST_CASE("Display names put spaces between words and drop naming prefixes")
     CHECK(FReflection::MakeTypeDisplayName("FSpriteComponent") == "Sprite");
     CHECK(FReflection::MakeTypeDisplayName("FMiningRunComponent") == "Mining Run");
     CHECK(FReflection::MakeTypeDisplayName("Component") == "Component");
+    CHECK(FReflection::GetShortName("CBody3DComponent") == "Body3D");
+    CHECK(FReflection::GetShortName("BFollowCameraBehavior") == "FollowCamera");
+    CHECK(FReflection::GetShortName("FWheel") == "Wheel");
+    CHECK(FReflection::GetShortName("CComponent") == "Component");
 }
 
 TEST_CASE("Properties follow the #if branches of their header")

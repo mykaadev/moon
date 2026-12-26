@@ -186,7 +186,7 @@ public: // Functions
     /** The name of Part for people, such as "Sprite" or "Spinner (2)" */
     [[nodiscard]] static FString GetDisplayName(const FComponentPart& Part);
 
-    /** The key of a type's first part, its name without its prefix or "Component", such as "Body2D" */
+    /** The key of a type's first part, its name without what says its kind, such as "Body2D" */
     [[nodiscard]] static FString GetKey(const FStructInfo& Struct);
 
     /** The key of the part of Type at Index among the entity's of its type, such as "Spinner-2" */

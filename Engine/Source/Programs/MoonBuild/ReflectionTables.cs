@@ -170,7 +170,7 @@ static partial class ReflectionTables
             }
             if (bUsed)
             {
-                string Root = new[] { "Public", "Private", "Tests" }.Select(Each => $"{Unit.Directory}/{Each}/").First(File.StartsWith);
+                string Root = new[] { "Public", "Private/Developer", "Private", "Tests" }.Select(Each => $"{Unit.Directory}/{Each}/").First(File.StartsWith);
                 Includes.Append($"#include \"{File[Root.Length..]}\"\n");
             }
         }

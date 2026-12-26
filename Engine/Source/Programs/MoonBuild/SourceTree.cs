@@ -143,6 +143,11 @@ partial class SourceTree
             Unit.Include.Add($"{Place}/Public");
         }
         Unit.PrivateInclude.Add($"{Place}/Private");
+        if (!bShipping && Directory.Exists($"{Place}/Private/Developer"))
+        {
+            // What a Shipping program leaves out has a folder of its own, which is not part of an include
+            Unit.PrivateInclude.Add($"{Place}/Private/Developer");
+        }
         Unit.Views.AddRange(Files.Find(Place, ".natvis"));
         if (Kind == UnitKind.EditorModule)
         {
@@ -225,7 +230,7 @@ partial class SourceTree
             foreach (string Include in GetIncludes(Name))
             {
                 Unit? Owner = Headers.GetValueOrDefault(Include);
-                if (Owner != null && Owner != Unit && !Seen.Contains(Owner) && !Said.Contains(Owner) && !File.Exists($"{Unit.Directory}/Private/{Include}"))
+                if (Owner != null && Owner != Unit && !Seen.Contains(Owner) && !Said.Contains(Owner) && !Unit.PrivateInclude.Any(Place => File.Exists($"{Place}/{Include}")))
                 {
                     Said.Add(Owner);
                     Wrong.Add($"{Name} includes \"{Include}\" of {Owner.Name}. Add \"{Owner.Name}\" to the Dependencies of {Unit.Name}.");
@@ -253,7 +258,7 @@ partial class SourceTree
         }
         Tests.Dependencies = [.. Tests.Dependencies.Distinct()];
         Tests.PrivateInclude.Add($"{Module.Directory}/Tests");
-        Tests.PrivateInclude.Add($"{Module.Directory}/Private");
+        Tests.PrivateInclude.AddRange(Module.PrivateInclude.Where(Each => Each.StartsWith($"{Module.Directory}/Private")));
         Tests.PrivateDefines.Add($"ENGINE_DIRECTORY=\"{Engine.Folder}\"");
         Units.Add(Tests);
     }

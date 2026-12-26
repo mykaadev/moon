@@ -78,7 +78,11 @@ public: // Functions
     /** A property's name for people: "MaxHealth" becomes "Max Health" */
     [[nodiscard]] static FString MakePropertyDisplayName(FStringView Name, bool bIsBool);
 
-    /** A type's name for people, without its prefix and the word Component */
+    /** A type's name without the letter and the ending that say its kind: "CBody3DComponent" becomes "Body3D". Files
+     * hold this name, so a type can change its kind and old files still open */
+    [[nodiscard]] static FStringView GetShortName(FStringView Name);
+
+    /** A type's name for people, without what says its kind: "CBody3DComponent" becomes "Body 3D" */
     [[nodiscard]] static FString MakeTypeDisplayName(FStringView Name);
 
     /** True when Property holds the same value in A and B; structs compare property by property */

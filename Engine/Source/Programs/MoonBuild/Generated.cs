@@ -92,8 +92,8 @@ static class Generated
                     bKinds = true;
                 }
                 bool bBehavior = ReflectionTables.IsBehavior(Type, Unit);
-                string? Function = bBehavior && Type.Name.Length > 1 && Type.Name[0] == 'M' && char.IsUpper(Type.Name[1]) ? "RegisterFoundBehavior"
-                    : !bBehavior && Type.Name.StartsWith('F') && Type.Name.EndsWith("Component") ? "RegisterFoundComponent" : null;
+                string? Function = bBehavior && Type.Name.Length > 1 && Type.Name[0] is 'B' or 'M' && char.IsUpper(Type.Name[1]) ? "RegisterFoundBehavior"
+                    : !bBehavior && Type.Name[0] is 'C' or 'F' && Type.Name.EndsWith("Component") ? "RegisterFoundComponent" : null;
                 if (Function != null)
                 {
                     // A type inside #if is not in every configuration
@@ -102,7 +102,7 @@ static class Generated
             }
             if (Lines.Count > 0 || bKinds)
             {
-                string Root = new[] { "Public", "Private" }.Select(Folder => $"{Unit.Directory}/{Folder}/").First(Each.StartsWith);
+                string Root = new[] { "Public", "Private/Developer", "Private" }.Select(Folder => $"{Unit.Directory}/{Folder}/").First(Each.StartsWith);
                 Includes.Append($"#include \"{Each[Root.Length..]}\"\n");
                 Calls.Append(string.Concat(Lines));
             }

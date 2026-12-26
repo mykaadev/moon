@@ -336,16 +336,7 @@ void MComponentRegistry::SetParts(MEntity Entity, TArrayView<const FString> Keys
 
 FString MComponentRegistry::GetKey(const FStructInfo& Struct)
 {
-    FStringView Key = Struct.Name;
-    if (Key.Len() > 1 && (Key[0] == 'F' || Key[0] == 'M') && FChar::IsUpper(Key[1]))
-    {
-        Key = Key.Mid(1);
-    }
-    if (Key.EndsWith("Component") && Key.Len() > 9)
-    {
-        Key = Key.LeftChop(9);
-    }
-    return FString(Key);
+    return FString(FReflection::GetShortName(Struct.Name));
 }
 
 FString MComponentRegistry::GetDisplayName(const FComponentPart& Part)
