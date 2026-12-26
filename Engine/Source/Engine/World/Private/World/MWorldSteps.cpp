@@ -1,5 +1,21 @@
 #include "World/MWorld.h"
 
+#include <typeinfo>
+
+#if !ENGINE_BUILD_SHIPPING
+/** The name of the zone of Subsystem in a trace: that of its class */
+static const char* GetZoneName(const MSubsystem& Subsystem)
+{
+    // The compiler puts the length of the name before it
+    const char* Name = typeid(Subsystem).name();
+    while (*Name >= '0' && *Name <= '9')
+    {
+        ++Name;
+    }
+    return Name;
+}
+#endif
+
 void MWorld::FixedUpdate(float FixedDeltaTime)
 {
     ENGINE_CHECKF(WorldType == EWorldType::Game, "An Edit world does not take steps. Its tool calls EditUpdate.");
@@ -153,6 +169,9 @@ void MWorld::RunGroup(ETickGroup Group, EStep Step, float DeltaTime)
     // The session's subsystems in the order they were added, then the world's in run order
     const auto Run = [this, Step, DeltaTime](MSubsystem& Subsystem)
     {
+#if !ENGINE_BUILD_SHIPPING
+        const MTraceScope Zone(GetZoneName(Subsystem));
+#endif
         switch (Step)
         {
         case EStep::Fixed:
@@ -173,6 +192,7 @@ void MWorld::RunGroup(ETickGroup Group, EStep Step, float DeltaTime)
     }
 
     // Then the group's entity behaviors in the order added; those added in this step wait
+    ENGINE_TRACE_SCOPE("World.Behaviors");
     const int32 Count = Scheduled.Num();
     for (int32 Index = 0; Index < Count; ++Index)
     {

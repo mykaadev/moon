@@ -1,8 +1,8 @@
 #pragma once
 
-#include "Animators/Data/FAnimatorTold.h"
-#include "Animators/Data/FNotifyCall.h"
+#include "Animators/Data/FAnimatorMove.h"
 #include "CoreMinimal.h"
+#include "Poses/Data/FPoseEye.h"
 #include "World/MSubsystem.h"
 
 // Moves the Animators of a world on in each fixed step, and shows them on their meshes and sprites
@@ -27,6 +27,12 @@ public: // Functions
     /** Shows characters with a model in the first pose that they take */
     void OnEditUpdate(MWorld& World, float DeltaTime) override;
 
+    /** Notes where View looks from, as those far away need fewer poses */
+    void AddToView(MWorld& World, struct FSceneView& View) override;
+
+    /** Moves the noted places along with World */
+    void OnOriginShifted(MWorld& World, const FVector& Offset) override;
+
     /** Changes Sprite to the picture of Sequence for Layer at Share of its round, from the skins of Animator or from Set. Gives the picture, or null when the layer has none */
     static const struct FSequencePicture* ShowLayer(const struct FAnimatorComponent& Animator, const struct FAnimationSet& Set, const struct FAnimationSequence& Sequence,
         FStringView Layer, int32 Direction, float Share, class MAnimationSets& Sets, struct FSpriteComponent& Sprite);
@@ -44,23 +50,32 @@ private: // Functions
     /** Moves Which Animators on by DeltaTime and tells what happened */
     void Move(MWorld& World, EWhich Which, float DeltaTime);
 
-    /** Moves the Animator of Entity on by DeltaTime and shows it */
-    void Step(MEntity Entity, const FAnimatorComponent& Animator, float DeltaTime);
+    /** Finds Which Animators move on, with all that they need for a step of DeltaTime */
+    void FindMoving(MWorld& World, EWhich Which, float DeltaTime);
 
-    /** Moves the sequence that Animator names on by DeltaTime. The set that it plays, or null for nothing to show */
-    const FAnimationSet* StepSequence(MEntity Entity, const FAnimatorComponent& Animator, struct FAnimatorStateComponent& State, float DeltaTime);
+    /** Finds what Move needs; false when it plays nothing yet */
+    [[nodiscard]] bool Prepare(struct FAnimatorMove& Move, float DeltaTime) const;
 
-    /** Moves the graph of Animator on by DeltaTime. The set that it plays, or null for nothing to show */
-    const FAnimationSet* StepGraph(MEntity Entity, const FAnimatorComponent& Animator, FAnimatorStateComponent& State, float DeltaTime);
+    /** Moves Move on by DeltaTime and works out its pose. Workers run it for several at once */
+    void Step(FAnimatorMove& Move, float DeltaTime) const;
 
-    /** The mesh of Entity that Set moves, once it is read; null for a set of pictures */
-    [[nodiscard]] TSharedPtr<const struct FMeshData> FindMesh(MEntity Entity, const FAnimationSet& Set) const;
+    /** Moves the sequence that the Animator of Move names on by DeltaTime */
+    void StepSequence(FAnimatorMove& Move, float DeltaTime) const;
 
-    /** Notes the recipe Steps, whose pose is at Place, for the mesh of Entity */
-    static void TakePose(MEntity Entity, const TSharedPtr<const FMeshData>& Mesh, const TArray<struct FPoseStep>& Steps, int32 Place);
+    /** Moves the graph of Move on by DeltaTime */
+    void StepGraph(FAnimatorMove& Move, float DeltaTime) const;
 
-    /** Works out the poses that are due */
-    void WorkPoses(MWorld& World);
+    /** Takes the recipe Steps, whose pose is at Place, as the pose that Move comes to in this step */
+    static void TakePose(FAnimatorMove& Move, const TArray<struct FPoseStep>& Steps, int32 Place);
+
+    /** Works out the pose that is due for Pose */
+    static void WorkPose(struct FAnimatorPoseComponent& Pose);
+
+    /** Shows the pictures of Move on its sprite and on those of its layers */
+    void ShowPictures(const FAnimatorMove& Move) const;
+
+    /** Runs Work for each of Count, on several threads when there are */
+    void RunEach(int32 Count, const TFunction<void(int32)>& Work) const;
 
     /** Shows each mesh between its last two poses, and lets go of those that no Animator moves any more */
     void ShowPoses(MWorld& World);
@@ -81,6 +96,18 @@ private: // Variables
 
     /** Works out poses; null when the session has none, and one after the other then */
     class MJobSystem* Jobs = nullptr;
+
+    /** The Animators that move in this step, kept to reuse its memory */
+    TArray<FAnimatorMove> Moving;
+
+    /** How many fixed steps there were */
+    uint32 StepCount = 0;
+
+    /** Where the views of the last frame look from; none before the first frame */
+    TArray<FPoseEye> Eyes;
+
+    /** The same while the views of this frame are added */
+    TArray<FPoseEye> NextEyes;
 
     /** What the notifies of this step do, kept to reuse its memory */
     TArray<FNotifyCall> Calls;

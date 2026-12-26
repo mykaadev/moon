@@ -351,7 +351,7 @@ The subsystem finds the audio, the asset loader, the jobs and the other systems 
 | `Audio` | Sounds and music | `World` |
 | `Conditions` | Things that are true or not while the game runs, which people pick from a list | `World` |
 | `Flows` | Steps that run one after the other, such as those of a door or a quest | `World`, `Conditions`, `Audio`, and `Application` for the `flows` command |
-| `Animation` | Plays the animations of characters | `World`, `Audio`, `Conditions` |
+| `Animation` | Plays the animations of characters | `World`, `Audio`, `Conditions`, `Rendering` |
 | `Localization` | The texts of a game in the language of the player | `World`, `Platform` |
 | `Physics2D` | 2D collision and movement | `World` |
 | `Physics3D` | 3D collision and movement | `World` |

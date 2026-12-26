@@ -327,9 +327,20 @@ bool FAnimationGraphStates::StopOver(FAnimationGraphStateComponent& State, int32
     {
         return false;
     }
-    State.Cancelled.Add(Over.Sequence);
-    Over = FAnimationOver();
+    if (!Over.bHeld)
+    {
+        State.Cancelled.Add(Over.Sequence);
+    }
+    Clear(Over);
     return true;
+}
+
+void FAnimationGraphStates::Clear(FAnimationOver& Over)
+{
+    // It goes as softly as it came
+    const TOptional<float> Blend = Over.How.Blend;
+    Over = FAnimationOver();
+    Over.How.Blend = Blend;
 }
 
 FAnimatorSave FAnimationGraphStates::Save(const FAnimationGraphStateComponent& State)
@@ -359,6 +370,8 @@ FAnimatorSave FAnimationGraphStates::Save(const FAnimationGraphStateComponent& S
         Added.Sequence = Over.Sequence;
         Added.Speed = Over.How.Speed;
         Added.Loop = Over.How.Loop;
+        Added.bHold = Over.How.bHold;
+        Added.bHeld = Over.bHeld;
         Added.Time = Memory.bPlays && !Over.bStarts ? Memory.Play.Time : Over.How.Start;
     }
     const auto GetId = [&Program, Count](int32 Place) { return Place != IndexNone && Place < Count ? Program.Nodes[Place].Id : FString(); };
@@ -428,7 +441,9 @@ void FAnimationGraphStates::Restore(FAnimationGraphStateComponent& State, const 
             How.Speed = Over.Speed;
             How.Loop = Over.Loop;
             How.Start = Over.Time;
+            How.bHold = Over.bHold;
             PlayOver(State, Slot, Over.Sequence, How);
+            State.Overs[Slot].bHeld = Over.bHeld;
         }
     }
     for (const FAnimatorSavedNode& Node : Saved.Nodes)

@@ -9,6 +9,12 @@ struct FSequenceClip final
     /** The mesh that the clip moves */
     TSharedPtr<const FMeshData> Mesh;
 
-    /** The clip, whose tracks name nodes of Mesh */
-    FMeshClip Clip;
+    /** The clip, whose tracks name nodes of Mesh: one of Model, or Made */
+    const FMeshClip* Clip = nullptr;
+
+    /** The model that has the clip; null for one that was made */
+    TSharedPtr<const FMeshData> Model;
+
+    /** The clip of a model with other nodes, changed for those of Mesh */
+    FMeshClip Made;
 };

@@ -1,5 +1,6 @@
 #include "AnimationGraphs/MAnimationRun.h"
 
+#include "AnimationGraphs/Library/FAnimationGraphStates.h"
 #include "AnimationSets/Library/FAnimationSets.h"
 #include "AnimationSets/MAnimationSets.h"
 #include "Animators/Library/FSequencePlays.h"
@@ -11,6 +12,9 @@
 
 // How long the recipe of what goes can be. A longer one stands still from there on, so a graph that changes all the time costs no more
 static constexpr int32 MostFadeSteps = 24;
+
+// How long a clip can be and still be only a pose, in seconds. Programs save a single frame as one or two of them
+static constexpr float LongestStill = 0.05f;
 
 MAnimationRun::MAnimationRun(FAnimationGraphStateComponent& InState, const FAnimationSet& InSet, MAnimationSets& InSets, const FAnimationNotifyRun& InWhere, int32 InDirection,
     TArray<FNotifyCall>& InCalls, TArray<FAnimatorTold>& InTold)
@@ -174,12 +178,13 @@ bool MAnimationRun::RunOver(FAnimationOutput& Out, float Blend)
 {
     const int32 Slot = Program.Nodes[Node].Slot;
     int32& Shown = State.Memories[Node].Choice;
-    const auto EndShown = [this, &Shown, Blend]
+    const auto StartChange = [this, Slot, Blend] { StartBlend(Slot != IndexNone ? State.Overs[Slot].How.Blend.Get(Blend) : Blend); };
+    const auto EndShown = [&Shown, &StartChange]
     {
         if (Shown != IndexNone)
         {
             Shown = IndexNone;
-            StartBlend(Blend);
+            StartChange();
         }
         return false;
     };
@@ -201,7 +206,15 @@ bool MAnimationRun::RunOver(FAnimationOutput& Out, float Blend)
         }
         Memory.LastRun = State.Step;
         MovePlay(Place, Over.Sequence, Over.How.Speed, Over.How.Loop, Over.How.Start, Seconds);
-        if (!Memory.bPlays || Memory.Play.bDone)
+        if (Memory.bPlays && Memory.Play.bDone && Over.How.bHold)
+        {
+            if (!Over.bHeld)
+            {
+                Over.bHeld = true;
+                Tell(EAnimatorTold::OverCompleted, Over.Sequence);
+            }
+        }
+        else if (!Memory.bPlays || Memory.Play.bDone)
         {
             EndOver(Slot, Memory.bPlays ? EAnimatorTold::OverCompleted : EAnimatorTold::OverCancelled);
             return EndShown();
@@ -210,7 +223,7 @@ bool MAnimationRun::RunOver(FAnimationOutput& Out, float Blend)
     if (Shown != Over.Number)
     {
         Shown = Over.Number;
-        StartBlend(Blend);
+        StartChange();
     }
     Show(Place, Out);
     return true;
@@ -338,26 +351,38 @@ void MAnimationRun::PlayTogether(const TArray<FString>& Sequences, const TArray<
     FAnimationMemory& Memory = State.Memories[Node];
     TArray<const FAnimationSequence*> Known;
     int32 Leader = IndexNone;
+    bool bLeaderStill = false;
     float All = 0.0f;
     float Length = 0.0f;
     for (int32 Index = 0; Index < Sequences.Num(); ++Index)
     {
         const FAnimationSequence* const Sequence = Shares[Index] > 0.0f ? FAnimationSets::FindSequence(Set, Sequences[Index]) : nullptr;
         Known.Add(Sequence);
-        if (Sequence != nullptr)
+        if (Sequence == nullptr)
+        {
+            continue;
+        }
+
+        // A still pose has no pace of its own, so the others keep theirs beside it
+        const float Own = Sets.GetLength(Set, *Sequence);
+        const bool bStill = Own <= LongestStill;
+        if (!bStill)
         {
             All += Shares[Index];
-            Length += Shares[Index] * Sets.GetLength(Set, *Sequence);
-            Leader = Leader == IndexNone || Shares[Index] > Shares[Leader] ? Index : Leader;
+            Length += Shares[Index] * Own;
         }
+        const bool bLeads = Leader == IndexNone || (bLeaderStill && !bStill) || (bLeaderStill == bStill && Shares[Index] > Shares[Leader]);
+        Leader = bLeads ? Index : Leader;
+        bLeaderStill = bLeads ? bStill : bLeaderStill;
     }
     if (Leader == IndexNone)
     {
         return;
     }
     const int32 Before = Memory.bPlays ? Sequences.IndexOfByPredicate([&Memory](const FString& Name) { return Name == Memory.Play.Sequence; }) : IndexNone;
-    Leader = Before != IndexNone && Known[Before] != nullptr && Shares[Before] > Shares[Leader] - 0.1f ? Before : Leader;
-    Length /= All;
+    const bool bStays = Before != IndexNone && Known[Before] != nullptr && Shares[Before] > Shares[Leader] - 0.1f && (Sets.GetLength(Set, *Known[Before]) <= LongestStill) == bLeaderStill;
+    Leader = bStays ? Before : Leader;
+    Length = All > 0.0f ? Length / All : 0.0f;
 
     // One that takes the lead goes on at the same part of the round
     const float Whole = Sets.GetLength(Set, *Known[Leader]);
@@ -383,7 +408,7 @@ void MAnimationRun::EndOver(int32 Slot, EAnimatorTold How)
 {
     Stop(Program.Nodes.Num() + Slot);
     Tell(How, State.Overs[Slot].Sequence);
-    State.Overs[Slot] = FAnimationOver();
+    FAnimationGraphStates::Clear(State.Overs[Slot]);
 }
 
 void MAnimationRun::Hold(int32 Index)

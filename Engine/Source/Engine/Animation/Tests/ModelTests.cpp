@@ -1,8 +1,11 @@
+#include "Animators/Components/FAnimatorPoseComponent.h"
 #include "Clips/Components/ClipComponents.h"
 #include "Clips/Library/FBoneAttachments.h"
 #include "Clips/MBoneAttachments.h"
 #include "MAnimationTest.h"
 #include "Meshes/Data/FMeshPose.h"
+#include "Poses/Library/FPoseRates.h"
+#include "Rendering/RenderingTypes.h"
 
 /** A model with the bones Hips and Arm, the arm first when bArmFirst. Its clips take 1 second: Idle at 0, Run at X 100, and Rise, which goes up by 100 and lifts the arm */
 static FMeshData MakeModel(bool bArmFirst = false)
@@ -12,7 +15,7 @@ static FMeshData MakeModel(bool bArmFirst = false)
     Mesh.Vertices[1].Position = FVector(10.0f, 0.0f, 0.0f);
     Mesh.Vertices[2].Position = FVector(0.0f, 10.0f, 0.0f);
     Mesh.Indices = {0, 1, 2};
-    Mesh.BoundsMax = FVector(10.0f, 10.0f, 0.0f);
+    Mesh.Sections.Emplace().IndexCount = 3;
     Mesh.Nodes.SetNum(2);
     const int32 Hips = bArmFirst ? 1 : 0;
     const int32 Arm = 1 - Hips;
@@ -206,4 +209,57 @@ TEST_CASE("What is attached to a bone follows an Animator within the same step")
     FAnimators::Play(Hero, "Rise");
     (void)Step(Test, Hero, 0.5f);
     CHECK(Sword.GetComponent<FTransformComponent>().World.Location.Z == doctest::Approx(50.0f));
+}
+
+TEST_CASE("A model that nobody sees plays on without a new pose, and is in the right one once it shows")
+{
+    MAnimationTest Test;
+    const MEntity Hero = BeginModel(Test);
+    MAnimationListener& Heard = MAnimationTest::Listen(Hero);
+    (void)Step(Test, Hero, 0.25f);
+    (void)Heard.Take();
+    Hero.EditComponent<FStaticMeshComponent>().bVisible = false;
+    FAnimators::Play(Hero, "Rise");
+    CHECK(Step(Test, Hero, 0.25f).Z == doctest::Approx(0.0f));
+    CHECK(Step(Test, Hero, 0.25f).Z == doctest::Approx(0.0f));
+    CHECK(Heard.Take() == "start:Rise ");
+    Hero.EditComponent<FStaticMeshComponent>().bVisible = true;
+    Test.World->Update(0.1f, 0.5f);
+    CHECK(Hero.GetComponent<FPoseComponent>().Pose->Nodes[0].Location.Z == doctest::Approx(50.0f));
+    CHECK(Step(Test, Hero, 0.25f).Z == doctest::Approx(75.0f));
+}
+
+TEST_CASE("A model that is far away takes fewer poses, and moves softly between them")
+{
+    MAnimationTest Test;
+    const MEntity Hero = BeginModel(Test);
+    FSceneView View;
+    View.Eye = FVector(-100000.0f, 0.0f, 0.0f);
+    FAnimators::Play(Hero, "Rise");
+    const float Seconds = 1.0f / 60.0f;
+    const FAnimatorPoseComponent* Pose = nullptr;
+    float Last = 0.0f;
+    int32 Made = 0;
+    for (int32 Index = 1; Index <= 40; ++Index)
+    {
+        Test.World->AddToView(View);
+        const float Now = Step(Test, Hero, Seconds).Z;
+        const float Late = static_cast<float>(Index) * Seconds * 100.0f - Now;
+        CHECK(Now >= Last);
+        CHECK(Late >= -0.01f);
+        CHECK(Late <= 100.0f * Seconds * static_cast<float>(FPoseRates::MostSteps) + 0.01f);
+        Pose = Hero.FindComponent<FAnimatorPoseComponent>();
+        Made += Pose->StepsPassed == 0 ? 1 : 0;
+        Last = Now;
+    }
+    CHECK(Made < 16);
+
+    // Close to an eye it takes one in each step again
+    View.Eye = FVector(-200.0f, 0.0f, 0.0f);
+    for (int32 Index = 0; Index < 8; ++Index)
+    {
+        Test.World->AddToView(View);
+        Last = Step(Test, Hero, Seconds).Z;
+    }
+    CHECK(Last == doctest::Approx(80.0f));
 }

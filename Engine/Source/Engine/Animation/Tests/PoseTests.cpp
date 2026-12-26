@@ -216,13 +216,14 @@ TEST_CASE("A blend space mixes by a value, keeps its clips at the same part of t
     AddMove(Mesh, "Idle", 0.0f, 0.0f, 2.0f);
     AddMove(Mesh, "Walk", 0.0f, 100.0f, 1.0f);
     AddMove(Mesh, "Run", 0.0f, 300.0f, 0.5f);
+    AddMove(Mesh, "Glide", 0.0f, 0.0f, 0.03f);
     MAnimationTest Test;
     MAnimationGraphMaker Maker;
     Maker.Value("Speed", EValueKind::Number);
     FBlendSpaceNode& Moves = Maker.Add<FBlendSpaceNode>("Moves");
     Moves.Value = "Speed";
     Moves.Smooth = 0.0f;
-    for (const FStringView Name : TArray<FStringView>({"Idle", "Walk", "Run"}))
+    for (const FStringView Name : TArray<FStringView>({"Idle", "Walk", "Run", "Glide"}))
     {
         FBlendPoint& Point = Moves.Points.Emplace();
         Point.Sequence = FString(Name);
@@ -249,6 +250,13 @@ TEST_CASE("A blend space mixes by a value, keeps its clips at the same part of t
     (void)StepBody(Test, Hero, 0.01f);
     CHECK(FAnimators::GetNow(Hero).Sequence == "Run");
     CHECK(Heard.Take().IsEmpty());
+
+    // On the way to a clip that is only a pose, the run goes as fast as ever
+    const float Before = FAnimators::GetNow(Hero).Time;
+    CHECK(FAnimators::SetNumber(Hero, "Speed", 260.0f));
+    (void)StepBody(Test, Hero, 0.05f);
+    CHECK(FAnimators::GetNow(Hero).Sequence == "Run");
+    CHECK(FAnimators::GetNow(Hero).Time == doctest::Approx(Before + 0.05f));
 }
 
 TEST_CASE("A blend space follows a value that jumps within its time, and a direction gives both values")

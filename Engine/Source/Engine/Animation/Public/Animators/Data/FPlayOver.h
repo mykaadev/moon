@@ -17,4 +17,10 @@ struct FPlayOver final
 
     /** Whether it starts again at its end. One that does plays until StopOver */
     EAnimationLoop Loop = EAnimationLoop::AsTheSequence;
+
+    /** Whether it stays in its last pose at its end, such as somebody who fell, until StopOver or until another one takes its place */
+    bool bHold = false;
+
+    /** How long it takes to come and to go, in seconds. As long as the Slot node says when not set */
+    TOptional<float> Blend;
 };

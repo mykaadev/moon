@@ -85,6 +85,21 @@ TEST_CASE("Animation mix: a sequence over a slot has a speed, a start and rounds
     CHECK(MAnimationTest::GetPiece(Hero) == "Attack0");
     CHECK(FAnimators::GetNow(Hero).Rounds == 1);
     CHECK(FAnimators::GetOver(Hero) == "Attack");
+
+    // One that holds stays at its end, tells that once, and goes when code says so
+    MAnimationListener& Heard = MAnimationTest::Listen(Hero);
+    How = FPlayOver();
+    How.bHold = true;
+    CHECK(FAnimators::PlayOver(Hero, "Attack", How));
+    Test.World->FixedUpdate(0.5f);
+    CHECK(Heard.Take().Contains("over:Attack "));
+    Test.World->FixedUpdate(0.5f);
+    CHECK(MAnimationTest::GetPiece(Hero) == "Attack1");
+    CHECK(Heard.Take().IsEmpty());
+    CHECK(FAnimators::StopOver(Hero));
+    Test.World->FixedUpdate(0.01f);
+    CHECK(MAnimationTest::GetPiece(Hero).StartsWith("Walk"));
+    CHECK_FALSE(Heard.Take().Contains("Attack"));
 }
 
 TEST_CASE("Animation mix: a save in the middle of a sequence over a slot goes on")

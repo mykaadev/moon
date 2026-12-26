@@ -94,6 +94,8 @@ FAnimators::PlayOver(GetEntity(), "Attack", How);
 | `Speed` | 1 | 2 is twice as fast |
 | `Start` | 0 | Where in the sequence it starts, in seconds |
 | `Loop` | `AsTheSequence` | `Loop` plays it until `StopOver`, and `Once` plays it one time |
+| `bHold` | false | It stays in its last pose, such as somebody who fell, until `StopOver` or until something else plays there |
+| `Blend` | not set | How long it takes to come and to go, in seconds. The **Slot** node says it when this is not set |
 
 ## Hear what happens
 
@@ -119,7 +121,7 @@ void MHero::OnStart()
 | `OnCompleted` | A sequence that does not loop reaches its end |
 | `OnStateEntered` | The graph comes into a state |
 | `OnStateLeft` | The graph leaves a state |
-| `OnOverEnded` | A sequence that `PlayOver` started is over. It also says whether it came to its end |
+| `OnOverEnded` | A sequence that `PlayOver` started is over. It also says whether it came to its end. One with `bHold` tells this once, at its end |
 
 ## Add your own notify
 
@@ -165,6 +167,23 @@ A set with a **Model** plays the clips of that model, and all on this page works
 - The graph can mix poses, such as arms that strike while the legs walk, or a hand that goes to a door handle. See [Blending Poses](../Toolkit/BlendingPoses.md).
 - Layers, directions, skins and **Box** notifies are for pictures only.
 
+## Crowds
+
+Many characters can play at the same time. The engine helps with this:
+
+- The graphs and the poses of several characters are worked out at once, on all cores of the processor.
+- A character that looks small on the screen gets a new pose in every second to fourth step. The poses between them are blended, so you do not see it.
+- A character whose mesh has `Visible` off gets no pose. Its graph and its notifies go on.
+- A character with something in its hand gets a pose in every step, so the thing stays in the hand.
+
+To see what your characters cost, look for these zones in [Insights](Profiling.md):
+
+| Zone | What it covers |
+| --- | --- |
+| `Animators.Find` | Finding the characters that move |
+| `Animators.Step` | Their graphs and their poses |
+| `Animators.Show` | The poses that the frame shows |
+
 ## Sets that are alike
 
 Choose a **Base** for a set, and it has all of the base. It changes only what it names itself: a sequence with the same name replaces the pictures for the layers and directions that it has, and the notifies if it has any.
@@ -196,6 +215,8 @@ struct MSTRUCT(DisplayName("Look Back"), Tooltip("Makes the character look the o
     }
 };
 ```
+
+Several characters run at the same time, so `Run` must only read: the entity, the world and the graph's values. Keep what the node remembers in `GetMemory()`, not in a static variable. The same holds for a [condition](Conditions.md) that a graph asks. To change something in the world, use a notify.
 
 `Run` has what a node needs:
 

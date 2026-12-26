@@ -141,7 +141,7 @@ void FSetEditor::PoseModel(FSetEditorData& Data, MEditorContext& Editor)
     TArray<FPoseStep> Steps;
     FPoseStep& Step = Steps.Emplace();
     Step.Clip = Clip;
-    Step.Time = FMath::Min(Data.Time, Clip->Clip.Length);
+    Step.Time = FMath::Min(Data.Time, Clip->Clip->Length);
     Data.Scene->SetPose(FPoseSteps::MakePose(Steps, 0, Mesh));
 }
 
@@ -220,7 +220,7 @@ FString FSetEditor::FindClipProblem(const FSetEditorData& Data, MEditorContext& 
     {
         return FString::Format("The model has no clip called {}.", Sequence.Clip);
     }
-    return Clip->Clip.Tracks.IsEmpty() ? FString("The clip moves no bone of the model. The bones of both need the same names.") : FString();
+    return Clip->Clip->Tracks.IsEmpty() ? FString("The clip moves no bone of the model. The bones of both need the same names.") : FString();
 }
 
 TArray<FSetRow> FSetEditor::GetRows(const FSetEditorData& Data, MEditorContext& Editor)

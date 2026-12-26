@@ -40,6 +40,14 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 | Change lists | Physics, rendering and transforms examine only what changed | `EditComponent` marks a change, also when you change nothing | `show moved`, `World.TransformsChanged` |
 | Step limit | A slow frame cannot cause an endless number of fixed steps | The game goes into slow motion | `p.MaxStepsPerFrame` |
 
+## Animation
+
+| Method | Benefit | Cost or limit | See it |
+| --- | --- | --- | --- |
+| Worker threads | The graphs and poses of many characters use many cores | A node or a condition of your own can only read the world | `Animators.Step` |
+| Fewer poses far away | A character that looks small gets a new pose in every second to fourth step, with blends between them | It shows a few hundredths of a second later | `Animators.Step` |
+| No poses for hidden characters | A mesh with `Visible` off costs only its graph | | `Animators.Step` |
+
 ## Loading
 
 | Method | Benefit | Cost or limit | See it |

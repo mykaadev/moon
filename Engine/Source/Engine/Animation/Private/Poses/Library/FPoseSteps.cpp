@@ -61,7 +61,7 @@ void FPoseSteps::Work(const TArray<FPoseStep>& Steps, int32 Place, const FMeshDa
     if (Step.Kind == EPoseStep::Clip)
     {
         Out = FMeshPoses::GetRestPose(Mesh);
-        FMeshPoses::Sample(Step.Clip->Clip, Step.Time, Out);
+        FMeshPoses::Sample(*Step.Clip->Clip, Step.Time, Out);
         return;
     }
     if (Step.Kind == EPoseStep::Reach)

@@ -50,7 +50,7 @@ The **Timers** tab shows the same data as a list, with the longest **Inclusive**
 
 | What you see | Cause | What to do |
 | --- | --- | --- |
-| `World.Update` or `World.FixedUpdate` is wide | Your behaviors or subsystems | [Add zones](#add-your-own-zones) to your code |
+| `World.Update` or `World.FixedUpdate` is wide | A subsystem or your behaviors | Look at the zones inside it. Each subsystem has one with the name of its class, and `World.Behaviors` covers the behaviors. [Add zones](#add-your-own-zones) to your code to see more |
 | `Physics2D.Step` or `Physics3D.Step` is wide | Too many bodies that move or touch | Look at [the parts of the step](#parts-of-a-physics-step) |
 | Many `FixedUpdate` blocks in one frame | A slow frame before it | Find what made the first frame slow |
 | `Render.Record` or `Render.Upload` is wide | Too many objects that move or change | Type `show uploaded` to see them |

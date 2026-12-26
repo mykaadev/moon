@@ -90,6 +90,13 @@ struct MSTRUCT() FAnimatorSavedOver final
 
     MPROPERTY()
     EAnimationLoop Loop = EAnimationLoop::AsTheSequence;
+
+    /** Whether it stays at its end, and whether it is there */
+    MPROPERTY()
+    bool bHold = false;
+
+    MPROPERTY()
+    bool bHeld = false;
 };
 
 // Where the graph of an Animator is, for the save of a game. FAnimators::Save makes it and FAnimators::Restore goes back to it

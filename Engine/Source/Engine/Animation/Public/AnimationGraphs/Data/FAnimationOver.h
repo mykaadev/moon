@@ -9,7 +9,7 @@ struct FAnimationOver final
     /** The sequence; empty while the slot shows what is linked to it */
     FString Sequence;
 
-    /** How it plays */
+    /** How it plays, or how the last one did */
     FPlayOver How;
 
     /** Tells it from all others of the graph */
@@ -17,4 +17,7 @@ struct FAnimationOver final
 
     /** True until its first step */
     bool bStarts = false;
+
+    /** True once it came to its end and stays there */
+    bool bHeld = false;
 };

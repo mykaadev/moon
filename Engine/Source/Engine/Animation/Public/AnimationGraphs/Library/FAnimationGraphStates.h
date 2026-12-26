@@ -66,6 +66,9 @@ public: // Functions
     /** Ends what plays over the slot at Slot. False when nothing does */
     static bool StopOver(FAnimationGraphStateComponent& State, int32 Slot);
 
+    /** Nothing plays in Over any more */
+    static void Clear(FAnimationOver& Over);
+
     /** Where State is */
     [[nodiscard]] static FAnimatorSave Save(const FAnimationGraphStateComponent& State);
 
