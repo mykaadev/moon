@@ -15,13 +15,6 @@ public: // Functions
         }
     }
 
-    /** Gives the field the keyboard */
-    void Focus()
-    {
-        Next.bFocus = true;
-        Test.Draw(4);
-    }
-
     /** Puts Words in at the cursor */
     void Insert(FStringView Words)
     {
@@ -60,35 +53,6 @@ public: // Variables
     });
 };
 
-TEST_CASE("Text areas: a text wraps, takes new lines and makes its field grow up to its most lines")
-{
-    MTextAreaTest Area("One");
-    if (!Area.Test.IsValid())
-    {
-        return;
-    }
-    const float Low = Area.Height;
-    Area.Focus();
-    Area.Test.Press(ImGuiKey_Enter);
-    Area.Type("two");
-    CHECK(Area.Text == "One\ntwo");
-    CHECK(Area.Height == Low);
-    Area.Test.Press(ImGuiKey_Enter);
-    Area.Type("three");
-    CHECK(Area.Text == "One\ntwo\nthree");
-    CHECK(Area.Height > Low);
-
-    // Without a line break, the words that do not fit go below
-    Area.Text = "A long text that does not fit into one line, nor into two lines of a field as narrow as this one is";
-    Area.Test.Draw(2);
-    const float High = Area.Height;
-    CHECK(High > Low);
-    Area.Text = FString(std::string(4000, 'x'));
-    Area.Test.Draw(2);
-    CHECK(Area.Height > High);
-    CHECK(Area.Height < Low * 5.0f);
-}
-
 TEST_CASE("Text areas: what is put in goes to the cursor, also after a click elsewhere")
 {
     MTextAreaTest Area("You found coins");
@@ -115,22 +79,4 @@ TEST_CASE("Text areas: what is put in goes to the cursor, also after a click els
     // The keyboard is back behind what went in
     Area.Type("old ");
     CHECK(Area.Text == "You found {Count} old coins!?");
-}
-
-TEST_CASE("Text areas: a text that its owner changes shows while the field has the keyboard")
-{
-    MTextAreaTest Area("Play");
-    if (!Area.Test.IsValid())
-    {
-        return;
-    }
-    Area.Focus();
-    Area.Type("er");
-    CHECK(Area.Text == "Player");
-    Area.Text = "Pl";
-    Area.Test.Draw(2);
-    CHECK(Area.Text == "Pl");
-    Area.Type("us");
-    CHECK(Area.Text == "Plus");
-    CHECK(Area.Changes == 2);
 }

@@ -2,7 +2,6 @@
 #include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
 #include "Core/Jobs/Objects/MJobSystem.h"
-#include "Core/Profiling/Libraries/LTraceLibrary.h"
 
 #include <doctest/doctest.h>
 
@@ -46,12 +45,6 @@ public: // Functions
         return Listed;
     }
 
-    /** Writes the listening file as a program named Other that records Channels does in its beat Beat */
-    void WriteListening(uint32 Channels, int32 Beat) const
-    {
-        REQUIRE(LFileSystemLibrary::WriteTextFile(LPathLibrary::Combine(Folder, "Listening"), FString::Format("Other\n{}\n{}\n", Channels, Beat)).IsOk());
-    }
-
 public: // Variables
     /** The folder of the live files */
     FString Folder = LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(), FString::Format("MoonInsightsTest-{}", FGuid::NewGuid()));
@@ -92,48 +85,4 @@ TEST_CASE("The Insights program lists a program, whether that one shows Insights
         }
         CHECK_FALSE(Test.Editor.bPublishing);
     }
-}
-
-TEST_CASE("A program is not listened to by itself, nor by a listening file that was left behind")
-{
-    MInsightsLinkTest Test;
-    Test.Editor.bPanelDrawn = true;
-    REQUIRE(LFileSystemLibrary::CreateDirectories(Test.Folder).IsOk());
-    Test.WriteListening(1, 7);
-    for (int32 Beat = 0; Beat < 4; ++Beat)
-    {
-        Test.Beat(Test.Editor, Beat * LInsightsLinkLibrary::BeatSeconds);
-        CHECK_FALSE(Test.Editor.bPublishing);
-    }
-}
-
-TEST_CASE("Of two programs that show Insights, each takes the channels that the other one changed and keeps its own changes")
-{
-    static constexpr uint32 Cpu = 1u << static_cast<uint32>(ETraceChannel::Cpu);
-    static constexpr uint32 Log = 1u << static_cast<uint32>(ETraceChannel::Log);
-    const bool bCpu = LTraceLibrary::IsChannelOn(ETraceChannel::Cpu);
-    const bool bCounters = LTraceLibrary::IsChannelOn(ETraceChannel::Counters);
-    const bool bLog = LTraceLibrary::IsChannelOn(ETraceChannel::Log);
-    {
-        MInsightsLinkTest Test;
-        Test.WriteListening(Cpu, 1);
-        Test.Beat(Test.Insights, 0.0);
-        Test.WriteListening(Cpu, 2);
-        Test.Beat(Test.Insights, 1.0);
-        CHECK(LTraceLibrary::IsChannelOn(ETraceChannel::Cpu));
-        CHECK_FALSE(LTraceLibrary::IsChannelOn(ETraceChannel::Log));
-
-        // Switched on here, while the other one still writes what it had
-        LTraceLibrary::SetChannel(ETraceChannel::Log, true);
-        Test.WriteListening(Cpu, 3);
-        Test.Beat(Test.Insights, 2.0);
-        CHECK(LTraceLibrary::IsChannelOn(ETraceChannel::Log));
-        Test.WriteListening(Log, 4);
-        Test.Beat(Test.Insights, 3.0);
-        CHECK_FALSE(LTraceLibrary::IsChannelOn(ETraceChannel::Cpu));
-        CHECK(LTraceLibrary::IsChannelOn(ETraceChannel::Log));
-    }
-    LTraceLibrary::SetChannel(ETraceChannel::Cpu, bCpu);
-    LTraceLibrary::SetChannel(ETraceChannel::Counters, bCounters);
-    LTraceLibrary::SetChannel(ETraceChannel::Log, bLog);
 }

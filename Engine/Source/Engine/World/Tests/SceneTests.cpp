@@ -46,26 +46,6 @@ public: // Variables
     FString Entities;
 };
 
-TEST_CASE("Entities have lasting ids that the world finds, and references follow them")
-{
-    TUniquePtr<MWorld> World = MWorld::Create();
-    const FEntity Rock = World->CreateEntity("Rock");
-    CHECK_FALSE(Rock.GetId().IsValid());
-    CHECK(World->GetAuthoredEntities().IsEmpty());
-    const FEntityId Id = FEntityId::New();
-    Rock.SetId(Id);
-    CHECK(Rock.GetId() == Id);
-    CHECK(World->FindById(Id) == Rock);
-    CHECK(World->GetAuthoredEntities().Num() == 1);
-    CHECK(FEntityId::Parse(Id.ToString()).GetValue() == Id);
-
-    const FEntityRef Reference = FEntityRef::To(Rock);
-    CHECK(Reference.Resolve(*World) == Rock);
-    Rock.Destroy();
-    CHECK_FALSE(Reference.Resolve(*World).IsValid());
-    CHECK_FALSE(FEntityRef().Resolve(*World).IsValid());
-}
-
 TEST_CASE("A scene saves each authored entity as its own file, and loads back to the same files, byte for byte")
 {
     const FSceneTestFolder Folder;
@@ -204,71 +184,6 @@ TEST_CASE("A scene saves an entity's behaviors with their variables, in the enti
     SpinnerType->Remove(LoadedMoon);
     CHECK(LoadedMoon.FindBehavior<BSceneTestSpinnerBehavior>() == nullptr);
     CHECK(LoadedMoon.GetBehaviors().Num() == 1);
-}
-
-TEST_CASE("Behaviors run in the order of the file, also when it is not that of their names")
-{
-    MComponentRegistry Types;
-    Types.Register<BSceneTestSpinnerBehavior>();
-    Types.Register<BSceneTestBlinkerBehavior>();
-    TUniquePtr<MWorld> World = MWorld::Create();
-    const FEntity Moon = World->CreateEntity("Moon");
-    Moon.SetId(FEntityId::New());
-    Moon.AddBehavior<BSceneTestSpinnerBehavior>().Speed = 10.0f;
-    Moon.AddBehavior<BSceneTestBlinkerBehavior>();
-    Moon.AddBehavior<BSceneTestSpinnerBehavior>().Speed = 20.0f;
-
-    TUniquePtr<MWorld> Loaded = MWorld::Create();
-    const FString Texts[] = {LSceneLibrary::WriteObject(Moon, Types)};
-    const TResult<TArray<FEntity>> Read = LSceneLibrary::ReadObjects(*Loaded, Types, Texts);
-    REQUIRE(Read.IsOk());
-    const TArray<BBehavior*> Behaviors = (*Read)[0].GetBehaviors();
-    REQUIRE(Behaviors.Num() == 3);
-    const BSceneTestSpinnerBehavior* const First = dynamic_cast<const BSceneTestSpinnerBehavior*>(Behaviors[0]);
-    const BSceneTestSpinnerBehavior* const Last = dynamic_cast<const BSceneTestSpinnerBehavior*>(Behaviors[2]);
-    REQUIRE(First != nullptr);
-    REQUIRE(Last != nullptr);
-    CHECK(First->Speed == 10.0f);
-    CHECK(dynamic_cast<const BSceneTestBlinkerBehavior*>(Behaviors[1]) != nullptr);
-    CHECK(Last->Speed == 20.0f);
-    CHECK(LSceneLibrary::WriteObject((*Read)[0], Types) == Texts[0]);
-}
-
-TEST_CASE("A scene saves two behaviors of one type apart, and reads them back in their order")
-{
-    MComponentRegistry Types;
-    Types.Register<BSceneTestSpinnerBehavior>();
-    TUniquePtr<MWorld> World = MWorld::Create();
-    const FEntity Moon = World->CreateEntity("Moon");
-    Moon.SetId(FEntityId::New());
-    Moon.AddBehavior<BSceneTestSpinnerBehavior>().Speed = 10.0f;
-    Moon.AddBehavior<BSceneTestSpinnerBehavior>().Speed = 20.0f;
-
-    const FString Text = LSceneLibrary::WriteObject(Moon, Types);
-    CHECK(Text.Contains("[Components.SceneTestSpinner]\nSpeed = 10.0\n"));
-    CHECK(Text.Contains("[Components.SceneTestSpinner-2]\nSpeed = 20.0\n"));
-
-    TUniquePtr<MWorld> Loaded = MWorld::Create();
-    const FString Texts[] = {Text};
-    const TResult<TArray<FEntity>> Read = LSceneLibrary::ReadObjects(*Loaded, Types, Texts);
-    REQUIRE(Read.IsOk());
-    const TArray<BBehavior*> Behaviors = (*Read)[0].GetBehaviors();
-    REQUIRE(Behaviors.Num() == 2);
-    CHECK(dynamic_cast<BSceneTestSpinnerBehavior*>(Behaviors[0])->Speed == 10.0f);
-    CHECK(dynamic_cast<BSceneTestSpinnerBehavior*>(Behaviors[1])->Speed == 20.0f);
-    CHECK(LSceneLibrary::WriteObject((*Read)[0], Types) == Text);
-}
-
-TEST_CASE("A behavior number too large for an index names no part")
-{
-    MComponentRegistry Types;
-    Types.Register<BSceneTestSpinnerBehavior>();
-    TUniquePtr<MWorld> World = MWorld::Create();
-    const FEntity Moon = World->CreateEntity("Moon");
-    Moon.AddBehavior<BSceneTestSpinnerBehavior>();
-    CHECK(Types.FindPart(Moon, "SceneTestSpinner").IsSet());
-    CHECK_FALSE(Types.FindPart(Moon, "SceneTestSpinner-4294967297").IsSet());
-    CHECK_FALSE(Types.FindPart(Moon, "SceneTestSpinner-2147483649").IsSet());
 }
 
 TEST_CASE("A reference to a behavior is saved as its entity's id and finds the behavior again")

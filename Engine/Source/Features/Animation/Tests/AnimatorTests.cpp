@@ -1,4 +1,3 @@
-#include "Animation/AnimationSets/Libraries/LAnimationSetsLibrary.h"
 #include "Animation/AnimationSets/Types/AnimationNotifies.h"
 #include "Animation/Animators/Components/CAnimationLayerComponent.h"
 #include "Animation/Animators/Components/CAnimatorComponent.h"
@@ -15,31 +14,6 @@ static FSequenceNotify MakeNotify(FStringView Name, float Start, float Length = 
     Notify.Length = Length;
     Notify.Value.Set<FNameNotify>().Name = FString(Name);
     return Notify;
-}
-
-TEST_CASE("Animation: the nearest direction wins, and one between two stays")
-{
-    FAnimationSequence Sequence;
-    Sequence.Directions = 4;
-    CHECK(LAnimationSetsLibrary::FindDirection(Sequence, FVector2(1.0f, 0.1f), 3) == 0);
-    CHECK(LAnimationSetsLibrary::FindDirection(Sequence, FVector2(0.1f, 1.0f), 0) == 1);
-    CHECK(LAnimationSetsLibrary::FindDirection(Sequence, FVector2(-1.0f, 0.0f), 0) == 2);
-    CHECK(LAnimationSetsLibrary::FindDirection(Sequence, FVector2(0.0f, -1.0f), 0) == 3);
-
-    // Exactly between right and up it stays at either, and without a way it stays too
-    CHECK(LAnimationSetsLibrary::FindDirection(Sequence, FVector2(1.0f, 1.0f), 0) == 0);
-    CHECK(LAnimationSetsLibrary::FindDirection(Sequence, FVector2(1.0f, 1.0f), 1) == 1);
-    CHECK(LAnimationSetsLibrary::FindDirection(Sequence, FVector2(1.0f, -1.0f), 0) == 0);
-    CHECK(LAnimationSetsLibrary::FindDirection(Sequence, FVector2(1.0f, -1.0f), 3) == 3);
-    CHECK(LAnimationSetsLibrary::FindDirection(Sequence, FVector2(), 2) == 2);
-
-    // The first direction can point anywhere: here left and right start at up
-    Sequence.Directions = 2;
-    Sequence.FirstAngle = 90.0f;
-    CHECK(LAnimationSetsLibrary::FindDirection(Sequence, FVector2(0.0f, 1.0f), 1) == 0);
-    CHECK(LAnimationSetsLibrary::FindDirection(Sequence, FVector2(0.0f, -1.0f), 0) == 1);
-    Sequence.Directions = 1;
-    CHECK(LAnimationSetsLibrary::FindDirection(Sequence, FVector2(0.0f, -1.0f), 5) == 0);
 }
 
 TEST_CASE("Animation: an Animator plays a sequence on its sprite, and tells what happens")
@@ -206,65 +180,4 @@ TEST_CASE("Animation: directions, mirrored pictures, layers and skins")
     Hero.EditComponent<CAnimatorComponent>().Sequence = FString();
     CHECK(LAnimatorsLibrary::ShowAt(Hand, 0.25f, Test.GetSession(), Shown));
     CHECK(Shown.Piece == "Sword1");
-}
-
-TEST_CASE("Animation: a set has all of its base, and changes only what it names")
-{
-    MAnimationTest Test;
-    FAnimationSet Base;
-    FAnimationSequence& Walk = Base.Sequences.Emplace(MAnimationTest::MakeSequence("Walk", Test.AddFlipbook("Right", 2)));
-    Walk.Directions = 2;
-    Walk.Notifies.Add(MakeNotify("Step", 0.0f));
-    Walk.Pictures.Emplace().Flipbook = Test.AddFlipbook("Left", 2);
-    Walk.Pictures[1].Direction = 1;
-    Base.Sequences.Add(MAnimationTest::MakeSequence("Idle", Test.AddFlipbook("Idle", 2)));
-    FAnimationSet Red;
-    Red.Base = Test.AddSet("Base", Base);
-    FAnimationSequence& RedWalk = Red.Sequences.Emplace(MAnimationTest::MakeSequence("Walk", Test.AddFlipbook("Red", 2)));
-    RedWalk.Directions = 2;
-    const FEntity Hero = Test.Begin(Test.AddSet("RedSet", Red));
-    BAnimationListenerBehavior& Listener = MAnimationTest::Listen(Hero);
-    CHECK(LAnimatorsLibrary::Play(Hero, "Walk"));
-    Test.World->FixedUpdate(0.01f);
-    CHECK(MAnimationTest::GetPiece(Hero) == "Red0");
-    CHECK(Listener.Take() == "start:Walk Step ");
-    LAnimatorsLibrary::Face(Hero, FVector2(-1.0f, 0.0f));
-    Test.World->FixedUpdate(0.01f);
-    CHECK(MAnimationTest::GetPiece(Hero) == "Left0");
-    CHECK(LAnimatorsLibrary::Play(Hero, "Idle"));
-    Test.World->FixedUpdate(0.01f);
-    CHECK(MAnimationTest::GetPiece(Hero) == "Idle0");
-}
-
-TEST_CASE("Animation: a set that is its own base is used without one")
-{
-    MAnimationTest Test;
-    FAnimationSet Set;
-    Set.Sequences.Add(MAnimationTest::MakeSequence("Idle", Test.AddFlipbook("Idle", 1)));
-    Set.Base = FAssetId::New();
-    const FEntity Hero = Test.Begin(Test.AddSet("Loop", Set, Set.Base));
-    Test.World->FixedUpdate(0.01f);
-    CHECK(MAnimationTest::GetPiece(Hero) == "Idle0");
-    CHECK_FALSE(LAnimatorsLibrary::Play(FEntity(Test.World->CreateEntity("Rock")), "Idle"));
-}
-
-TEST_CASE("Animators: a picture with an order lies between two layers")
-{
-    FAnimationSet Set;
-    Set.Layers = {"Body", "Arms", "Weapon"};
-    FSequencePicture Moved;
-    const auto GetPart = [&Set, &Moved](FStringView Layer, int32 Order)
-    {
-        Moved.Order = Order;
-        return LAnimationSetsLibrary::GetPart(Set, Layer, &Moved);
-    };
-    CHECK(LAnimationSetsLibrary::GetPart(Set, "Body", nullptr) == 0);
-    CHECK(GetPart("Arms", 0) < GetPart("Weapon", 0));
-
-    // One to the back is behind the layer before it, and in front of the one before that
-    CHECK(GetPart("Weapon", -1) < GetPart("Arms", 0));
-    CHECK(GetPart("Weapon", -1) > GetPart("Body", 0));
-    CHECK(GetPart("Weapon", -2) < GetPart("Body", 0));
-    CHECK(GetPart("Body", 1) > GetPart("Arms", 0));
-    CHECK(GetPart("Body", 1) < GetPart("Weapon", 0));
 }

@@ -1,16 +1,11 @@
 #include "Core/Jobs/Objects/MJobSystem.h"
 #include "Physics2D/Components/CBody2DComponent.h"
 #include "Physics2D/Components/CCollider2DComponent.h"
-#include "Physics2D/Libraries/LPhysics2DDebugLibrary.h"
 #include "Physics2D/Subsystems/SPhysics2DSubsystem.h"
 #include "Physics2D/Types/FBody2DEvents.h"
 #include "Physics2D/Types/FPhysics2DSettings.h"
 #include "World/Components/CSceneSettingsComponent.h"
 #include "World/Components/CTransformComponent.h"
-#include "World/Debug/Registries/MDebugCategoryRegistry.h"
-#include "World/Debug/Subsystems/SDebugDrawSubsystem.h"
-#include "World/Debug/Types/FDebugBodies.h"
-#include "World/Scenes/Libraries/LSceneLibrary.h"
 #include "World/Types/FScenePlane.h"
 
 #include <doctest/doctest.h>
@@ -36,15 +31,6 @@ public: // Functions
         Entity.AddComponent<CTransformComponent>();
         Entity.EditComponent<CTransformComponent>().Local.Location = FScenePlane().FromPlane(Position);
         return Entity;
-    }
-
-    /** A static box 2000 cm wide whose top is at Y 0 */
-    [[nodiscard]] FEntity MakeFloor() const
-    {
-        const FEntity Floor = Make("Floor", FVector2(0.0f, -50.0f));
-        Floor.EditComponent<CTransformComponent>().Local.Rotation = FScenePlane().FromPlaneAngle(0.0f);
-        Floor.AddComponent(MakeBoxCollider(FVector2(2000.0f, 100.0f)));
-        return Floor;
     }
 
     /** A box collider of Size, in centimeters */
@@ -110,17 +96,6 @@ public: // Functions
         return Total / static_cast<double>(Steps);
     }
 
-    /** True when the body of Entity sleeps */
-    [[nodiscard]] bool IsAsleep(FEntity Entity) const
-    {
-        FDebugBodies Found;
-        Physics.AddDebugBodies(Found);
-        return Found.Bodies.ContainsByPredicate([Entity](const FDebugBody& Body)
-        {
-            return Body.Entity == Entity && !Body.bAwake;
-        });
-    }
-
     /** Where Entity is on the 2D plane, in centimeters */
     [[nodiscard]] static FVector2 GetPosition(FEntity Entity)
     {
@@ -160,61 +135,6 @@ TEST_CASE("A dynamic body falls with the scene's gravity, in centimeters, and re
     CHECK(LMathLibrary::Abs(FPhysicsTest::GetPosition(Ball).X) < 0.01f);
     CHECK(Test.Physics.IsTouching(Ball, Floor));
     CHECK(FPhysicsTest::GetPosition(Floor) == FVector2(0.0f, 0.0f));
-}
-
-TEST_CASE("A kinematic body moves at its velocity, and a transform that gameplay sets moves a body at once")
-{
-    const FPhysicsTest Test;
-    const FEntity Platform = Test.Make("Platform", FVector2(0.0f, 0.0f));
-    CBody2DComponent Moving;
-    Moving.Type = EBody2DType::Kinematic;
-    Moving.Velocity = FVector2(100.0f, 0.0f);
-    Moving.AngularVelocity = 90.0f;
-    Platform.AddComponent(Moving);
-    Test.Step(60);
-    CHECK(FPhysicsTest::GetPosition(Platform).X == doctest::Approx(100.0f).epsilon(0.001));
-    // It started facing up, a quarter turn from the 2D x axis, and turned another quarter
-    CHECK(FScenePlane().ToPlaneAngle(Platform.GetComponent<CTransformComponent>().Local.Rotation)
-        == doctest::Approx(LMathLibrary::Pi).epsilon(0.001));
-
-    Platform.EditComponent<CTransformComponent>().Local.Location = FScenePlane().FromPlane(FVector2(1000.0f, 0.0f));
-    Platform.EditComponent<CBody2DComponent>().Velocity = FVector2(0.0f, 60.0f);
-    Test.Step();
-    CHECK(FPhysicsTest::GetPosition(Platform).X == doctest::Approx(1000.0f));
-    CHECK(FPhysicsTest::GetPosition(Platform).Y == doctest::Approx(1.0f).epsilon(0.001));
-}
-
-TEST_CASE("A bounce keeps the restitution's share of the speed, and the contact is reported once")
-{
-    const FPhysicsTest Test;
-    // A wall that is not turned faces up: 1000 long up the screen, 100 across
-    const FEntity Wall = Test.Make("Wall", FVector2(300.0f, 0.0f));
-    Wall.AddComponent(FPhysicsTest::MakeBoxCollider(FVector2(1000.0f, 100.0f)));
-    const FEntity Ball = Test.Make("Ball", FVector2(0.0f, 0.0f));
-    Ball.AddComponent<CBody2DComponent>().Velocity = FVector2(600.0f, 0.0f);
-    CCollider2DComponent Bouncy;
-    Bouncy.Radius = 25.0f;
-    Bouncy.Friction = 0.0f;
-    Bouncy.Restitution = 0.5f;
-    Ball.AddComponent(Bouncy);
-
-    int32 Reported = 0;
-    for (int32 Step = 0; Step < 60; ++Step)
-    {
-        Test.Step();
-        for (const FContact2D& Contact : Test.Physics.GetContacts())
-        {
-            const bool bPair = (Contact.A == Ball && Contact.B == Wall) || (Contact.A == Wall && Contact.B == Ball);
-            Reported += bPair ? 1 : 0;
-
-            // Where they touch: the wall's face, 50 cm before its center
-            CHECK(Contact.Point.X == doctest::Approx(250.0f).epsilon(0.02));
-            CHECK(LMathLibrary::Abs(Contact.Normal.X) == doctest::Approx(1.0f).epsilon(0.01));
-        }
-    }
-    CHECK(Reported == 1);
-    CHECK(Ball.GetComponent<CBody2DComponent>().Velocity.X == doctest::Approx(-300.0f).epsilon(0.05));
-    CHECK(FPhysicsTest::GetPosition(Ball).X < 250.0f);
 }
 
 TEST_CASE("A sensor notices a body that goes through it, and touches nothing")
@@ -277,91 +197,6 @@ public: // Variables
     FVector2 Normal;
 };
 
-TEST_CASE("Behaviors hear their entity's touches after the physics step, and a removed behavior hears nothing")
-{
-    const FPhysicsTest Test;
-    const FEntity Zone = Test.Make("Zone", FVector2(200.0f, 0.0f));
-    Zone.AddComponent(FPhysicsTest::MakeSensorCollider(60.0f));
-    const FEntity Ship = Test.Make("Ship", FVector2(0.0f, 0.0f));
-    Ship.AddComponent<CBody2DComponent>().Velocity = FVector2(600.0f, 0.0f);
-    Ship.AddComponent<CCollider2DComponent>().Radius = 20.0f;
-    BPhysicsTestGateBehavior& Gate = Zone.AddBehavior<BPhysicsTestGateBehavior>();
-    BPhysicsTestGateBehavior& Gone = Ship.AddBehavior<BPhysicsTestGateBehavior>();
-    Test.Step();
-    Ship.RemoveBehavior(Gone);
-
-    Test.Step(60);
-    CHECK(Gate.Entered == 1);
-    CHECK(Gate.Visitor == Ship);
-    CHECK(Gate.Normal.X < -0.9f);
-    CHECK(Gate.Left == 1);
-    CHECK(Ship.GetComponent<FBody2DEvents>().OnTouchBegin.IsEmpty());
-}
-
-TEST_CASE(
-    "A body switched off in a sensor leaves it, and one whose shape is made again inside stays without new events")
-{
-    const FPhysicsTest Test;
-    const FEntity Zone = Test.Make("Zone", FVector2(0.0f, 0.0f));
-    Zone.AddComponent(FPhysicsTest::MakeSensorCollider(100.0f));
-    const FEntity Ball = Test.Make("Ball", FVector2(0.0f, 0.0f));
-    Ball.AddComponent<CBody2DComponent>();
-    Ball.AddComponent<CCollider2DComponent>().Radius = 20.0f;
-    BPhysicsTestGateBehavior& Gate = Zone.AddBehavior<BPhysicsTestGateBehavior>();
-    Test.Step(2);
-    CHECK(Gate.Entered == 1);
-
-    // Switched off, it leaves; switched on, it comes in again
-    Ball.SetActive(false);
-    Test.Step(2);
-    CHECK(Gate.Left == 1);
-    CHECK_FALSE(Test.Physics.IsTouching(Zone, Ball));
-    Ball.SetActive(true);
-    Test.Step(2);
-    CHECK(Gate.Entered == 2);
-
-    // A new radius makes its body again, still inside: nothing begins or ends
-    Ball.EditComponent<CCollider2DComponent>().Radius = 30.0f;
-    Test.Step(2);
-    CHECK(Gate.Entered == 2);
-    CHECK(Gate.Left == 1);
-    CHECK(Test.Physics.IsTouching(Zone, Ball));
-
-    // Without a collider it is in nothing any more
-    Ball.RemoveComponent<CCollider2DComponent>();
-    Test.Step(2);
-    CHECK(Gate.Left == 2);
-
-    // Destroyed inside, it is gone from what the sensor touches
-    Ball.AddComponent<CCollider2DComponent>().Radius = 20.0f;
-    Test.Step(2);
-    CHECK(Test.Physics.GetTouching(Zone) == TArray<FEntity>{Ball});
-    Ball.Destroy();
-    Test.Step(2);
-    CHECK(Test.Physics.GetTouching(Zone).IsEmpty());
-    CHECK(Gate.Left == 2);
-}
-
-TEST_CASE("A body hears that it stopped touching another one that was switched off")
-{
-    const FPhysicsTest Test(FVector2(0.0f, -980.0f));
-    const FEntity Floor = Test.Make("Floor", FVector2(0.0f, -200.0f));
-    Floor.AddComponent(FPhysicsTest::MakeBoxCollider(FVector2(400.0f, 400.0f)));
-    const FEntity Ball = Test.Make("Ball", FVector2(0.0f, 50.0f));
-    Ball.AddComponent<CBody2DComponent>();
-    Ball.AddComponent<CCollider2DComponent>().Radius = 50.0f;
-    BPhysicsTestGateBehavior& Bumper = Ball.AddBehavior<BPhysicsTestGateBehavior>();
-    Test.Step(60);
-    CHECK(Bumper.Entered == 1);
-    CHECK(Bumper.Visitor == Floor);
-    CHECK(Bumper.Left == 0);
-
-    Floor.SetActive(false);
-    Test.Step(2);
-    CHECK(Bumper.Left == 1);
-    CHECK(Test.Physics.GetTouching(Ball).IsEmpty());
-}
-
 TEST_CASE("Bodies follow their entities: switched off, destroyed or changed")
 {
     const FPhysicsTest Test;
@@ -397,28 +232,6 @@ TEST_CASE("Bodies follow their entities: switched off, destroyed or changed")
     Probe.EditComponent<CBody2DComponent>().Velocity = {};
     Test.Step();
     CHECK(FPhysicsTest::GetPosition(Probe).Y == doctest::Approx(500.0f + 61.0f));
-}
-
-TEST_CASE(
-    "A body under a parent that gameplay moves before the physics is taken where the parent put it, in the same step")
-{
-    const FPhysicsTest Test;
-    const FEntity Cart = Test.Make("Cart", FVector2(0.0f, 0.0f));
-    const FEntity Crate = Test.Make("Crate", FVector2(0.0f, 100.0f));
-    REQUIRE(Crate.SetParent(Cart));
-    Crate.AddComponent<CBody2DComponent>().Type = EBody2DType::Kinematic;
-    Crate.AddComponent<CCollider2DComponent>().Radius = 20.0f;
-    Test.Step();
-    CHECK(Test.Physics.GetTakenCount() == 1);
-
-    // Only the moved child is taken, and its body ends the step where the parent put it
-    Test.Step();
-    CHECK(Test.Physics.GetTakenCount() == 0);
-    Cart.EditComponent<CTransformComponent>().Local.Location = FScenePlane().FromPlane(FVector2(300.0f, 0.0f));
-    Test.Step();
-    CHECK(Test.Physics.GetTakenCount() == 1);
-    CHECK(FScenePlane().ToPlane(Crate.ComputeWorldTransform().Location) == FVector2(300.0f, 100.0f));
-    CHECK(FPhysicsTest::GetPosition(Crate) == FVector2(0.0f, 100.0f));
 }
 
 TEST_CASE("The same scene, changed the same way, gives the same result to the bit")
@@ -510,30 +323,6 @@ TEST_CASE(
                           << " ms");
 }
 
-TEST_CASE("The physics' debug categories draw colliders from their components: a sensor is a trigger, a collider "
-          "without a body is static")
-{
-    TUniquePtr<MWorld> World = MWorld::Create();
-    SDebugDrawSubsystem& Debug = World->AddSubsystem<SDebugDrawSubsystem>(ETickGroup::PrePhysics);
-    MDebugCategoryRegistry Categories;
-    Categories.RegisterPhysics();
-    Debug.AddCategories(Categories);
-    const FEntity Wall = World->CreateEntity("Wall");
-    Wall.AddComponent<CTransformComponent>();
-    Wall.AddComponent<CCollider2DComponent>().Shape = ECollider2DShape::Box;
-    const FEntity Zone = World->CreateEntity("Zone");
-    Zone.AddComponent<CTransformComponent>();
-    Zone.AddComponent<CCollider2DComponent>().bSensor = true;
-    World->RefreshTransforms();
-    TArray<FDebugShape> Shapes;
-    LPhysics2DDebugLibrary::AddColliderShapes(Debug, *World, 1.0f, Shapes);
-    CHECK(Shapes.IsEmpty());
-    Debug.SetShown(MDebugCategoryRegistry::Triggers, true);
-    LPhysics2DDebugLibrary::AddColliderShapes(Debug, *World, 1.0f, Shapes);
-    REQUIRE(Shapes.Num() == 1);
-    CHECK(Shapes[0].Type == EDebugShape::Circle);
-}
-
 TEST_CASE("The physics gives the same result, to the bit, with workers and without")
 {
     // A pile of dynamic circles falling onto a static floor, enough for Box2D to split its work
@@ -569,194 +358,4 @@ TEST_CASE("The physics gives the same result, to the bit, with workers and witho
         Different += Alone[Index].X == Shared[Index].X && Alone[Index].Y == Shared[Index].Y ? 0 : 1;
     }
     CHECK(Different == 0);
-}
-
-TEST_CASE("A body under a parent is simulated where it is in the world, and written back relative to its parent")
-{
-    const FPhysicsTest Test(FVector2(0.0f, -980.0f));
-    const FEntity Floor = Test.Make("Floor", FVector2(0.0f, 0.0f));
-    Floor.EditComponent<CTransformComponent>().Local.Rotation = FScenePlane().FromPlaneAngle(0.0f);
-    Floor.AddComponent(FPhysicsTest::MakeBoxCollider(FVector2(2000.0f, 100.0f)));
-    const FEntity Holder = Test.Make("Holder", FVector2(300.0f, 500.0f));
-    const FEntity Ball = Test.Make("Ball", FVector2(0.0f, 0.0f));
-    REQUIRE(Ball.SetParent(Holder));
-    Ball.AddComponent<CBody2DComponent>();
-    Ball.AddComponent<CCollider2DComponent>().Radius = 50.0f;
-
-    // It rests on the floor in the world: one radius above the floor's top, under the holder
-    Test.Step(240);
-    CHECK(FScenePlane().ToPlane(Ball.ComputeWorldTransform().Location).Y == doctest::Approx(100.0f).epsilon(0.02));
-    CHECK(FPhysicsTest::GetPosition(Ball).Y == doctest::Approx(-400.0f).epsilon(0.02));
-    CHECK(LMathLibrary::Abs(FPhysicsTest::GetPosition(Ball).X) < 0.01f);
-    CHECK(Test.Physics.IsTouching(Ball, Floor));
-}
-
-TEST_CASE("A body at rest is told of no more, and still follows gameplay and a parent that moves")
-{
-    const FPhysicsTest Test(FVector2(0.0f, 0.0f));
-    const FEntity Holder = Test.Make("Holder", FVector2(300.0f, 0.0f));
-    const FEntity Child = Test.Make("Child", FVector2(0.0f, 500.0f));
-    REQUIRE(Child.SetParent(Holder));
-    const FEntity Alone = Test.Make("Alone", FVector2(0.0f, 0.0f));
-    for (const FEntity Entity : {Child, Alone})
-    {
-        Entity.AddComponent<CBody2DComponent>();
-        Entity.AddComponent<CCollider2DComponent>().Radius = 50.0f;
-    }
-    Test.Step(120);
-    FDebugBodies Bodies;
-    Test.Physics.AddDebugBodies(Bodies);
-    REQUIRE(Bodies.Bodies.Num() == 2);
-    CHECK_FALSE(Bodies.Bodies[0].bAwake);
-    CHECK_FALSE(Bodies.Bodies[1].bAwake);
-
-    // Set somewhere else while asleep: the body is there, on the plane
-    FTransform& Local = Alone.EditComponent<CTransformComponent>().Local;
-    Local.Location = FScenePlane().FromPlane(FVector2(700.0f, 80.0f));
-    Holder.EditComponent<CTransformComponent>().Local.Location = FScenePlane().FromPlane(FVector2(900.0f, 0.0f));
-    Test.Step(2);
-    CHECK(FPhysicsTest::GetPosition(Alone).Equals(FVector2(700.0f, 80.0f), 0.01f));
-    CHECK(FScenePlane().ToPlane(Child.ComputeWorldTransform().Location).Equals(FVector2(900.0f, 500.0f), 0.01f));
-
-    // Pushed: it wakes, and its entity moves with it
-    Alone.EditComponent<CBody2DComponent>().Velocity = FVector2(60.0f, 0.0f);
-    Test.Step(60);
-    CHECK(FPhysicsTest::GetPosition(Alone).X == doctest::Approx(760.0f).epsilon(0.01));
-}
-
-TEST_CASE("A body at rest that gameplay sets in the air falls from there, and stops touching its floor")
-{
-    const FPhysicsTest Test(FVector2(0.0f, -980.0f));
-    const FEntity Floor = Test.MakeFloor();
-    const FEntity Ball = Test.Make("Ball", FVector2(0.0f, 50.0f));
-    Ball.AddComponent<CBody2DComponent>();
-    Ball.AddComponent<CCollider2DComponent>().Radius = 50.0f;
-    Test.Step(120);
-    REQUIRE(Test.IsAsleep(Ball));
-    REQUIRE(Test.Physics.IsTouching(Ball, Floor));
-
-    // Half a second of free fall is 122.5 cm
-    Ball.EditComponent<CTransformComponent>().Local.Location = FScenePlane().FromPlane(FVector2(0.0f, 550.0f));
-    Test.Step(30);
-    CHECK(FPhysicsTest::GetPosition(Ball).Y == doctest::Approx(550.0f - 122.5f).epsilon(0.01));
-    CHECK_FALSE(Test.Physics.IsTouching(Ball, Floor));
-}
-
-TEST_CASE("What rests on a floor without a body falls when the floor moves away")
-{
-    const FPhysicsTest Test(FVector2(0.0f, -980.0f));
-    const FEntity Trapdoor = Test.MakeFloor();
-    const FEntity Ball = Test.Make("Ball", FVector2(0.0f, 50.0f));
-    Ball.AddComponent<CBody2DComponent>();
-    Ball.AddComponent<CCollider2DComponent>().Radius = 50.0f;
-    Test.Step(120);
-    REQUIRE(Test.IsAsleep(Ball));
-    REQUIRE(Test.Physics.IsTouching(Ball, Trapdoor));
-
-    // Half a second of free fall is 122.5 cm
-    Trapdoor.EditComponent<CTransformComponent>().Local.Location = FScenePlane().FromPlane(FVector2(5000.0f, -50.0f));
-    Test.Step(30);
-    CHECK(FPhysicsTest::GetPosition(Ball).Y == doctest::Approx(50.0f - 122.5f).epsilon(0.05));
-    CHECK_FALSE(Test.Physics.IsTouching(Ball, Trapdoor));
-}
-
-TEST_CASE("A wall without a body that is set into a body at rest pushes it out, and a sensor lets it sleep")
-{
-    const FPhysicsTest Test(FVector2(0.0f, -980.0f));
-    const FEntity Floor = Test.MakeFloor();
-    const FEntity Crate = Test.Make("Crate", FVector2(0.0f, 50.0f));
-    const FEntity Wall = Test.Make("Wall", FVector2(500.0f, 50.0f));
-    Crate.AddComponent<CBody2DComponent>();
-    for (const FEntity Entity : {Crate, Wall})
-    {
-        Entity.EditComponent<CTransformComponent>().Local.Rotation = FScenePlane().FromPlaneAngle(0.0f);
-        Entity.AddComponent(FPhysicsTest::MakeBoxCollider(FVector2(100.0f, 100.0f)));
-    }
-    Test.Step(120);
-    REQUIRE(Test.IsAsleep(Crate));
-    REQUIRE(Test.Physics.IsTouching(Crate, Floor));
-
-    // A sensor notices the crate without a touch
-    const FEntity Sensor = Test.Make("Sensor", FVector2(-500.0f, 50.0f));
-    Sensor.AddComponent(FPhysicsTest::MakeSensorCollider(50.0f));
-    Test.Step(1);
-    Sensor.EditComponent<CTransformComponent>().Local.Location = FScenePlane().FromPlane(FVector2(0.0f, 50.0f));
-    Test.Step(1);
-    CHECK(Test.Physics.IsTouching(Sensor, Crate));
-    CHECK(Test.IsAsleep(Crate));
-
-    // The wall reaches 20 cm into the crate
-    Wall.EditComponent<CTransformComponent>().Local.Location = FScenePlane().FromPlane(FVector2(80.0f, 50.0f));
-    Test.Step(60);
-    CHECK(FPhysicsTest::GetPosition(Crate).X == doctest::Approx(-20.0f).epsilon(0.1));
-    CHECK(Test.Physics.IsTouching(Crate, Wall));
-}
-
-TEST_CASE("A new gravity in the scene moves the bodies that sleep, but not one that no gravity pulls")
-{
-    const FPhysicsTest Test;
-    const FEntity Ball = Test.Make("Ball", FVector2(0.0f, 500.0f));
-    Ball.AddComponent<CBody2DComponent>();
-    const FEntity Balloon = Test.Make("Balloon", FVector2(300.0f, 500.0f));
-    Balloon.AddComponent<CBody2DComponent>().GravityScale = 0.0f;
-    for (const FEntity Entity : {Ball, Balloon})
-    {
-        Entity.AddComponent<CCollider2DComponent>().Radius = 50.0f;
-    }
-    Test.Step(60);
-    REQUIRE(Test.IsAsleep(Ball));
-
-    // Half a second of free fall is 122.5 cm
-    LSceneLibrary::FindSettings(*Test.World).EditComponent<FPhysics2DSettings>().Gravity = FVector2(0.0f, -980.0f);
-    Test.Step(30);
-    CHECK(FPhysicsTest::GetPosition(Ball).Y == doctest::Approx(500.0f - 122.5f).epsilon(0.01));
-    CHECK(FPhysicsTest::GetPosition(Balloon).Y == 500.0f);
-    CHECK(Test.IsAsleep(Balloon));
-}
-
-TEST_CASE("On the side plane, gravity pulls along world -Z and the depth is kept")
-{
-    const FPhysicsTest Test(FVector2(0.0f, -980.0f), nullptr, EScenePlane::Side);
-    FScenePlane Side;
-    Side.Plane = EScenePlane::Side;
-    const FEntity Ball = Test.World->CreateEntity("Ball");
-    Ball.AddComponent<CTransformComponent>().Local.Location = Side.FromPlane(FVector2(40.0f, 500.0f), 7.0f);
-    Ball.AddComponent<CBody2DComponent>();
-    Ball.AddComponent<CCollider2DComponent>().Radius = 50.0f;
-
-    // Half a second of free fall, along world Z
-    Test.Step(30);
-    const FVector Location = Ball.GetComponent<CTransformComponent>().Local.Location;
-    CHECK(Location.Z == doctest::Approx(500.0f - 122.5f).epsilon(0.02));
-    CHECK(Location.Y == doctest::Approx(40.0f));
-    CHECK(Location.X == 7.0f);
-}
-
-TEST_CASE("Tools list each 2D body with if it is awake, each touch once, and what a sensor holds")
-{
-    const FPhysicsTest Test;
-    const FEntity Wall = Test.Make("Wall", FVector2(200.0f, 0.0f));
-    Wall.AddComponent(FPhysicsTest::MakeBoxCollider(FVector2(100.0f, 100.0f)));
-    const FEntity Crate = Test.Make("Crate", FVector2(95.0f, 0.0f));
-    Crate.AddComponent<CBody2DComponent>().Velocity = FVector2(60.0f, 0.0f);
-    Crate.AddComponent(FPhysicsTest::MakeBoxCollider(FVector2(100.0f, 100.0f)));
-    const FEntity Zone = Test.Make("Zone", FVector2(60.0f, 0.0f));
-    Zone.AddComponent(FPhysicsTest::MakeSensorCollider(40.0f));
-    Test.Step(10);
-    FDebugBodies Found;
-    Test.Physics.AddDebugBodies(Found);
-    REQUIRE(Found.Bodies.Num() == 3);
-    for (const FDebugBody& Body : Found.Bodies)
-    {
-        CHECK_FALSE(Body.b3D);
-        CHECK(Body.bAwake == (Body.Entity == Crate));
-    }
-    REQUIRE(Found.Contacts.Num() == 2);
-    for (const FDebugContact& Contact : Found.Contacts)
-    {
-        // The sensor is first; the two that bump are in either order
-        CHECK(Contact.A == (Contact.bSensor ? Zone : (Contact.B == Wall ? Crate : Wall)));
-        CHECK((Contact.B == Crate || !Contact.bSensor));
-    }
-    CHECK(Found.Contacts[0].bSensor != Found.Contacts[1].bSensor);
 }

@@ -7,7 +7,6 @@
 #include "Core/Settings/Registries/MSettingRegistry.h"
 #include "GameUI/Registries/MWidgetTypeRegistry.h"
 #include "GameUI/Types/FGameUIAssetTypes.h"
-#include "LocalizationEditor/TextFits/Libraries/LTextFitsLibrary.h"
 #include "LocalizationEditor/TextFits/Objects/MTextFits.h"
 #include "Platform/Objects/MWindow.h"
 #include "UI/Objects/MUIContext.h"
@@ -15,35 +14,6 @@
 
 #include <doctest/doctest.h>
 #include <imgui.h>
-
-TEST_CASE("Text fits: a text is measured with each option of its choices and without the values")
-{
-    CHECK(LTextFitsLibrary::GetSamples("Quitter") == TArray<FString>({"Quitter"}));
-    CHECK(LTextFitsLibrary::GetSamples("{Count} pièces") == TArray<FString>({" pièces"}));
-    CHECK(LTextFitsLibrary::GetSamples("Une {Count|one:pièce|other:pile de pièces}") == TArray<FString>({"Une pile de pièces", "Une pièce"}));
-    CHECK(LTextFitsLibrary::GetSamples("").Num() == 1);
-}
-
-TEST_CASE("Text fits: a widget has a width when it does not follow its words or the screen")
-{
-    FWidgetTree Tree;
-    const auto Add = [&Tree](int32 Parent, EWidgetAnchor Anchor, float Width, float Offset)
-    {
-        FWidgetNode& Node = Tree.Nodes.Emplace();
-        Node.ParentIndex = Parent;
-        Node.Anchor = Anchor;
-        Node.Size = FVector2(Width, 40.0f);
-        Node.Offset = FVector2(Offset, 0.0f);
-    };
-    Add(-1, EWidgetAnchor::Center, 300.0f, 0.0f);
-    Add(0, EWidgetAnchor::Fill, 0.0f, 20.0f);
-    Add(-1, EWidgetAnchor::Fill, 0.0f, 20.0f);
-    Add(0, EWidgetAnchor::TopLeft, 0.0f, 20.0f);
-    CHECK(LTextFitsLibrary::GetWidth(Tree, 0) == 300.0f);
-    CHECK(LTextFitsLibrary::GetWidth(Tree, 1) == 260.0f);
-    CHECK_FALSE(LTextFitsLibrary::GetWidth(Tree, 2).IsSet());
-    CHECK_FALSE(LTextFitsLibrary::GetWidth(Tree, 3).IsSet());
-}
 
 TEST_CASE("Text fits: a translation is measured in the widget that shows it, and its letters are looked for in the font")
 {

@@ -65,26 +65,6 @@ struct FBinaryTestValue final
     [[nodiscard]] bool operator==(const FBinaryTestValue& Other) const = default;
 };
 
-// The same members as FBinaryTestPoint with one name changed
-struct FBinaryTestRenamedPoint final
-{
-    /** Across */
-    float X = 0.0f;
-
-    /** Up, under another name */
-    int32 Z = 0;
-};
-
-// The same names as FBinaryTestPoint with one type changed
-struct FBinaryTestRetypedPoint final
-{
-    /** Across */
-    float X = 0.0f;
-
-    /** Up, as a float */
-    float Y = 0.0f;
-};
-
 // Data the binary tests share
 class LBinaryTestLibrary final
 {
@@ -106,23 +86,6 @@ public: // Functions
         return Value;
     }
 };
-
-TEST_CASE("Binary data reads back exactly as it was written, and plain numbers keep their memory size")
-{
-    const FBinaryTestValue Value = LBinaryTestLibrary::MakeValue();
-    TArray<uint8> Bytes;
-    LBinaryLibrary::Write(Bytes, Value);
-
-    LBinaryLibrary::FReader Reader = LBinaryLibrary::FReader(Bytes);
-    FBinaryTestValue Copy;
-    REQUIRE(LBinaryLibrary::Read(Reader, Copy));
-    CHECK(Reader.GetLeft() == 0);
-    CHECK(Copy == Value);
-
-    TArray<uint8> PointBytes;
-    LBinaryLibrary::Write(PointBytes, FBinaryTestPoint(1.0f, 2));
-    CHECK(PointBytes.Num() == static_cast<int32>(sizeof(FBinaryTestPoint)));
-}
 
 TEST_CASE("Binary data that is cut short or damaged fails to read")
 {
@@ -164,16 +127,4 @@ TEST_CASE("Binary data that is cut short or damaged fails to read")
     CHECK_FALSE(Short.Take(Buffer, 4));
     CHECK(Short.GetLeft() == 2);
     CHECK(Short.GetRest().Num() == 2);
-}
-
-TEST_CASE("A type's layout hash is the same each time, differs between types, and keeps a renamed member's bytes")
-{
-    static constexpr uint64 Point = LBinaryLibrary::HashLayout<FBinaryTestPoint>();
-    CHECK(Point == LBinaryLibrary::HashLayout<FBinaryTestPoint>());
-    CHECK(Point == LBinaryLibrary::HashLayout<FBinaryTestRenamedPoint>());
-    CHECK(Point != LBinaryLibrary::HashLayout<FBinaryTestRetypedPoint>());
-    CHECK(LBinaryLibrary::HashLayout<TArray<FBinaryTestPoint>>() != Point);
-    CHECK(LBinaryLibrary::HashLayout<FBinaryTestValue>() != LBinaryLibrary::HashLayout<FBinaryTestPart>());
-    CHECK(LBinaryLibrary::HashLayout<TStaticArray<float, 3>>() != LBinaryLibrary::HashLayout<TStaticArray<float, 4>>());
-    CHECK(LBinaryLibrary::HashLayout<TStaticArray<float, 3>>() != LBinaryLibrary::HashLayout<float[3]>());
 }

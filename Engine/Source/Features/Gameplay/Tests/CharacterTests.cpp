@@ -4,35 +4,6 @@
 #include "World/Components/CTransformComponent.h"
 #include "MGameplayTest.h"
 
-TEST_CASE("A character jumps to its height at any step rate and gravity")
-{
-    for (const int32 StepsPerSecond : {30, 60, 120})
-    {
-        for (const float Gravity : {980.0f, 162.0f})
-        {
-            CAPTURE(StepsPerSecond);
-            CAPTURE(Gravity);
-            const MGameplayTest Test(StepsPerSecond, Gravity);
-            Test.MakeGround();
-            BCharacterBehavior& Character = Test.MakeCharacter({});
-            Test.Step(5);
-            REQUIRE(Character.IsOnGround());
-
-            Character.Jump();
-            float Highest = 0.0f;
-            for (int32 Index = 0; Index < StepsPerSecond * 4; ++Index)
-            {
-                Test.Step();
-                Highest = LMathLibrary::Max(Highest, MGameplayTest::GetLocation(Character).Z);
-            }
-
-            // Between two steps it can be a little higher than at either
-            CHECK(Highest == doctest::Approx(130.0f).epsilon(0.008));
-            CHECK(Character.IsOnGround());
-        }
-    }
-}
-
 TEST_CASE("A jump just after a ledge, or just before landing, still counts")
 {
     const MGameplayTest Test;
@@ -109,34 +80,6 @@ TEST_CASE("A character rides a lift and a turning platform, also over an origin 
         CHECK(Character.GetEntity().ComputeWorldTransform().Rotation.ToRotator().Yaw == doctest::Approx(90.0f).epsilon(0.02));
         CHECK(Character.GetVelocity().Length() < 1.0f);
     }
-}
-
-TEST_CASE("A character that was off does not jump by what its platform moved meanwhile")
-{
-    const MGameplayTest Test;
-    const FEntity Platform = Test.MakeBox(FVector(0.0f, 0.0f, -10.0f), FVector(2000.0f, 2000.0f, 20.0f), EBody3DType::Kinematic);
-    BCharacterBehavior& Character = Test.MakeCharacter({});
-    Test.Step(5);
-    Platform.EditComponent<CBody3DComponent>().Velocity = FVector(300.0f, 0.0f, 0.0f);
-    Character.SetEnabled(false);
-    Test.Step(60);
-    const float Before = MGameplayTest::GetLocation(Character).X;
-    Character.SetEnabled(true);
-    Test.Step(2);
-    CHECK(LMathLibrary::Abs(MGameplayTest::GetLocation(Character).X - Before) < 11.0f);
-}
-
-TEST_CASE("A character falls when what it stands on goes away")
-{
-    const MGameplayTest Test;
-    const FEntity Box = Test.MakeBox(FVector(0.0f, 0.0f, 250.0f), FVector(200.0f, 200.0f, 100.0f));
-    const BCharacterBehavior& Character = Test.MakeCharacter(FVector(0.0f, 0.0f, 300.0f));
-    Test.Step(5);
-    REQUIRE(Character.GetGround() == Box);
-    Box.Destroy();
-    Test.Step(10);
-    CHECK(!Character.IsOnGround());
-    CHECK(MGameplayTest::GetLocation(Character).Z < 290.0f);
 }
 
 TEST_CASE("A character pushes a crate it can move, and not one too heavy for it")

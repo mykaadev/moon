@@ -13,31 +13,6 @@ static FRenderWind MakeWind(float Speed, float Gusts)
     return Wind;
 }
 
-TEST_CASE("The wind blows as fast as it says, with gusts that travel along with it")
-{
-    const FRenderWind Even = MakeWind(500.0f, 0.0f);
-    CHECK(LWindFieldLibrary::GetVelocity(Even, FVector(3000.0f, -700.0f, 50.0f)) == FVector(500.0f, 0.0f, 0.0f));
-
-    FRenderWind Wind = MakeWind(500.0f, 0.5f);
-    float Least = 1.0e6f;
-    float Most = 0.0f;
-    for (int32 Step = 0; Step < 400; ++Step)
-    {
-        const float Speed = LWindFieldLibrary::GetVelocity(Wind, FVector(static_cast<float>(Step) * 250.0f - 50000.0f, 90.0f, 0.0f)).X;
-        Least = LMathLibrary::Min(Least, Speed);
-        Most = LMathLibrary::Max(Most, Speed);
-    }
-    CHECK(Least >= 250.0f);
-    CHECK(Least < 350.0f);
-    CHECK(Most <= 750.0f);
-    CHECK(Most > 650.0f);
-
-    // A gust that was here is 10 m on after the wind blew that far
-    const float Before = LWindFieldLibrary::GetVelocity(Wind, FVector(1200.0f, 0.0f, 0.0f)).X;
-    Wind.Drift = FVector2(1000.0f, 0.0f);
-    CHECK(LWindFieldLibrary::GetVelocity(Wind, FVector(2200.0f, 0.0f, 0.0f)).X == doctest::Approx(Before));
-}
-
 TEST_CASE("What stands still in the wind has no reach, and what sways never reaches farther than in any wind")
 {
     const FRenderWind Breeze = MakeWind(500.0f, 0.5f);

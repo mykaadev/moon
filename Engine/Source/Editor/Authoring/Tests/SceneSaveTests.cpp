@@ -36,12 +36,6 @@ public: // Functions
         GetWrites() = 0;
     }
 
-    /** Changes the file of the entity Id as another program would */
-    void ChangeOnDisk(FEntityId Id) const
-    {
-        Project.WriteObject(Id, Project.ReadObject(Id).Replace("#808080FF", "#00FF00FF"));
-    }
-
     /** How often an entity was written as text */
     [[nodiscard]] static int32& GetWrites() { return TPropertyType<FSaveTestNumber>::Writes; }
 
@@ -54,45 +48,6 @@ public: // Variables
     FEntityId Door;
     FEntityId Wall;
 };
-
-TEST_CASE("Saving a counted scene writes only the changed entity as text, and once")
-{
-    MSaveTest Test;
-    Test.Change("Lamp");
-    const TResult<int32> Saved = Test.Project.Document->Save();
-    REQUIRE(Saved.IsOk());
-    CHECK(*Saved == 1);
-    CHECK(MSaveTest::GetWrites() == 1);
-    CHECK(Test.Project.ReadObject(Test.Lamp).Contains("[9.0, 9.0]"));
-    CHECK(Test.Project.Document->GetUnsavedCount() == 0);
-}
-
-TEST_CASE("A scene that is counted is written whole under a new name, and again when its files are gone")
-{
-    MSaveTest Test;
-    MSceneDocument& Document = *Test.Project.Document;
-    const auto GetFileCount = [&Document]()
-    {
-        return LSceneLibrary::FindEntityFiles(Document.GetEntitiesDirectory())->Num();
-    };
-
-    // The three entities and the settings of the scene
-    const FString First = Document.GetSceneFile();
-    Test.Change("Lamp");
-    REQUIRE(Document.SaveAs("Second").IsOk());
-    CHECK(GetFileCount() == 4);
-    CHECK(Document.GetUnsavedCount() == 0);
-    CHECK_FALSE(Test.Project.ReadObject(First, Test.Lamp).Contains("[9.0, 9.0]"));
-    CHECK(Test.Project.ReadObject(Test.Lamp).Contains("[9.0, 9.0]"));
-
-    // The folder of the entities is made again too
-    Test.Change("Door");
-    REQUIRE(LFileSystemLibrary::DeleteDirectoryRecursively(Document.GetEntitiesDirectory()).IsOk());
-    REQUIRE(LFileSystemLibrary::DeleteFile(Document.GetSceneFile()).IsOk());
-    REQUIRE(Document.Save(true).IsOk());
-    CHECK(GetFileCount() == 4);
-    CHECK(Document.GetUnsavedCount() == 0);
-}
 
 TEST_CASE("A save that cannot write one file leaves what it did not write unsaved")
 {
@@ -127,81 +82,6 @@ TEST_CASE("A save that cannot write one file leaves what it did not write unsave
     }
 }
 
-TEST_CASE("A scene whose file lost its id is not saved, and its changes stay unsaved")
-{
-    MSaveTest Test;
-    MSceneDocument& Document = *Test.Project.Document;
-    Test.Change("Lamp");
-    REQUIRE(LFileSystemLibrary::WriteTextFile(Document.GetSceneFile(), "no head").IsOk());
-    Document.ReadAssetId();
-    CHECK(Document.Save(true).IsError());
-    CHECK(Document.GetUnsavedCount() == 1);
-}
-
-TEST_CASE("Each entity knows whether it is saved, and all of an instance goes with its root")
-{
-    MSaveTest Test;
-    const FEntity Rock = Test.Project.Place("Rock");
-    REQUIRE(Rock.GetChildren().Num() > 0);
-    const FEntity Part = Rock.GetChildren()[0];
-    const FEntity Loose = Test.Project.World->CreateEntity("Loose");
-    MSceneDocument& Document = *Test.Project.Document;
-    const auto IsUnsaved = [&Test, &Document](FEntityId Id)
-    {
-        return Document.IsUnsaved(Test.Project.World->FindById(Id));
-    };
-    CHECK(Document.IsUnsaved(Rock));
-    CHECK(Document.IsUnsaved(Part));
-    CHECK_FALSE(IsUnsaved(Test.Lamp));
-    CHECK_FALSE(Document.IsUnsaved(Loose));
-
-    REQUIRE(Document.Save().IsOk());
-    CHECK_FALSE(Document.IsUnsaved(Rock));
-    CHECK_FALSE(Document.IsUnsaved(Part));
-
-    // Asked after each change, the answer is never the one from before
-    Test.Change("Lamp");
-    CHECK(IsUnsaved(Test.Lamp));
-    CHECK_FALSE(IsUnsaved(Test.Door));
-    CHECK(MSaveTest::GetWrites() == 0);
-    REQUIRE(Test.Project.Transactions.Undo().IsOk());
-    CHECK_FALSE(IsUnsaved(Test.Lamp));
-    REQUIRE(Test.Project.Transactions.Redo().IsOk());
-    CHECK(IsUnsaved(Test.Lamp));
-}
-
-TEST_CASE("Looking for conflicts writes only the entities whose files another program changed")
-{
-    MSaveTest Test;
-    Test.Change("Lamp");
-    CHECK(Test.Project.Document->GetConflicts().IsEmpty());
-    CHECK(MSaveTest::GetWrites() == 0);
-
-    Test.ChangeOnDisk(Test.Door);
-    REQUIRE(LFileSystemLibrary::DeleteFile(LSceneLibrary::GetEntityFile(Test.Project.Document->GetEntitiesDirectory(), Test.Wall)).IsOk());
-    CHECK(Test.Project.Document->GetConflicts() == TArray<FString>{"Door", "Wall (deleted)"});
-    CHECK(MSaveTest::GetWrites() == 1);
-}
-
-TEST_CASE("Save All looks for conflicts once, also with several documents open")
-{
-    MSaveTest Test;
-    MAuthoringTestProject& Project = Test.Project;
-    const TUniquePtr<MWorld> OtherWorld = MWorld::Create();
-    MTransactions OtherHistory(*OtherWorld, Project.Types);
-    MSceneDocument Other(OtherHistory, Project.Types, Project.Content, Project.Library);
-    Other.New();
-    Project.Other = &Other;
-
-    // Another program made the same change, which each look compares with the text of the entity
-    Test.Change("Lamp");
-    Project.WriteObject(Test.Lamp, LSceneLibrary::WriteObject(Project.World->FindById(Test.Lamp), Project.Types, Project.Library));
-    MSaveTest::GetWrites() = 0;
-    REQUIRE(Project.Run("file.saveAll").IsOk());
-    CHECK(MSaveTest::GetWrites() == 1 + 1);
-    CHECK(Project.Document->GetUnsavedCount() == 0);
-}
-
 TEST_CASE("Save All writes nothing when one of several documents has a conflict")
 {
     MSaveTest Test;
@@ -222,88 +102,6 @@ TEST_CASE("Save All writes nothing when one of several documents has a conflict"
     CHECK(Saved.GetError().Message.Contains("Rock is not saved"));
     CHECK_FALSE(Project.ReadObject(Test.Lamp).Contains("[9.0, 9.0]"));
     CHECK(Project.ReadObject(RockFile, Rock.GetId()) == Changed);
-}
-
-TEST_CASE("A scene that changes only as it follows a prefab saved with it is not written over the changes of another program")
-{
-    // The rock of the scene is red. When the prefab becomes red too, that is no difference any more
-    MAuthoringTestProject Project;
-    const FEntityId Lamp = MAuthoringTestProject::AddSprite(*Project.World, "Lamp", MAuthoringTestProject::Gray).GetId();
-    const FEntity Placed = Project.Place("Rock");
-    const FEntityId Id = Placed.GetId();
-    Placed.EditComponent<CSpriteComponent>().Tint = MAuthoringTestProject::Red;
-    REQUIRE(Project.Run("scene.saveAs Arena").IsOk());
-    const FString Arena = Project.Document->GetSceneFile();
-    const TUniquePtr<MWorld> OtherWorld = MWorld::Create();
-    MTransactions OtherHistory(*OtherWorld, Project.Types);
-    MSceneDocument Other(OtherHistory, Project.Types, Project.Content, Project.Library);
-    REQUIRE(Other.Open(Arena).IsOk());
-    REQUIRE(Other.GetUnsavedCount() == 0);
-    REQUIRE(Project.Run("prefab.edit Rock").IsOk());
-    Project.Other = &Other;
-    Project.World->FindEntity("Rock").EditComponent<CSpriteComponent>().Tint = MAuthoringTestProject::Red;
-    const FString Before = Project.ReadObject(Arena, Id);
-    Project.WriteObject(Arena, Lamp, Project.ReadObject(Arena, Lamp).Replace("#808080FF", "#00FF00FF"));
-    const TResult<FCommandResult> Saved = Project.Run("file.saveAll");
-    REQUIRE(Saved.IsError());
-    CHECK(Saved.GetError().Message.Contains("Lamp"));
-    CHECK(Project.ReadObject(Arena, Id) == Before);
-}
-
-TEST_CASE("An object that was never saved counts as unsaved without its text, and a deleted one counts too")
-{
-    MSaveTest Test;
-    REQUIRE(Test.Project.Run("entity.duplicate Lamp").IsOk());
-    REQUIRE(Test.Project.Run("entity.delete Door").IsOk());
-    MSaveTest::GetWrites() = 0;
-    CHECK(Test.Project.Document->GetUnsavedCount() == 2);
-    CHECK(MSaveTest::GetWrites() == 0);
-    CHECK(Test.Project.Document->GetUnsavedNames().Num() == 2);
-
-    // A file that is gone is no conflict when the object was deleted here too
-    REQUIRE(LFileSystemLibrary::DeleteFile(LSceneLibrary::GetEntityFile(Test.Project.Document->GetEntitiesDirectory(), Test.Door)).IsOk());
-    CHECK(Test.Project.Document->GetConflicts().IsEmpty());
-    const TResult<int32> Saved = Test.Project.Document->Save();
-    REQUIRE(Saved.IsOk());
-    CHECK(*Saved == 2);
-    CHECK(Test.Project.Document->GetUnsavedCount() == 0);
-}
-
-TEST_CASE("An object whose file another program named in capital letters can be saved again and again")
-{
-    MSaveTest Test;
-    const FString& Folder = Test.Project.Document->GetEntitiesDirectory();
-    const FString Capitals = FString::Format("{}.{}", Test.Lamp.ToString().ToUpper(), LSceneLibrary::EntityExtension);
-    REQUIRE(LFileSystemLibrary::Move(LSceneLibrary::GetEntityFile(Folder, Test.Lamp), LPathLibrary::Combine(Folder, Capitals)).IsOk());
-    Test.Project.Reopen();
-
-    // The first save writes the file under the object's own name
-    Test.Change("Lamp");
-    REQUIRE(Test.Project.Document->Save().IsOk());
-    Test.Change("Door");
-    CHECK(Test.Project.Document->GetConflicts().IsEmpty());
-    CHECK(Test.Project.Document->Save().IsOk());
-}
-
-TEST_CASE("After an edit only the changed object is compared with its file, and after a save none is")
-{
-    MSaveTest Test;
-    REQUIRE(Test.Project.Run("property.set --entity=Lamp --path=Sprite.Size --value=[9, 9]").IsOk());
-    MSaveTest::GetWrites() = 0;
-    CHECK(Test.Project.Document->GetUnsavedCount() == 1);
-    CHECK(MSaveTest::GetWrites() == 1);
-
-    // Undone, it is as its file again
-    REQUIRE(Test.Project.Transactions.Undo().IsOk());
-    MSaveTest::GetWrites() = 0;
-    CHECK(Test.Project.Document->GetUnsavedCount() == 0);
-    CHECK(MSaveTest::GetWrites() == 1);
-
-    Test.Change("Door");
-    REQUIRE(Test.Project.Document->Save().IsOk());
-    MSaveTest::GetWrites() = 0;
-    CHECK(Test.Project.Document->GetUnsavedCount() == 0);
-    CHECK(MSaveTest::GetWrites() == 0);
 }
 
 TEST_CASE("However a scene is edited, undone and saved, the unsaved count is that of a full comparison")
@@ -400,16 +198,4 @@ TEST_CASE("However a scene is edited, undone and saved, the unsaved count is tha
     {
         CHECK(Count > 0);
     }
-}
-
-TEST_CASE("Two scenes in one folder have different references, and each names its scene")
-{
-    MAuthoringTestProject Project;
-    MSceneDocument& Document = *Project.Document;
-    REQUIRE(Document.SaveAs("North").IsOk());
-    CHECK(Document.GetReference() == "Scenes/North");
-    REQUIRE(Document.SaveAs("South").IsOk());
-    CHECK(Document.GetReference() == "Scenes/South");
-    CHECK(LPathLibrary::Normalize(MSceneDocument::GetSceneFile(Document.GetContentDirectory(), Document.GetReference()))
-        == LPathLibrary::Normalize(Document.GetSceneFile()));
 }

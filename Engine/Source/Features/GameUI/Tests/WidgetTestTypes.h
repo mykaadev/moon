@@ -31,12 +31,3 @@ struct CTestHealthComponent final
     bool bHurt = true;
 };
 
-// A component whose name players read
-struct CTestShopComponent final
-{
-    MPROPERTY(EditAnywhere, Localized("Shops"))
-    FString Title = "Bakery";
-
-    MPROPERTY(EditAnywhere)
-    FString Code = "B1";
-};

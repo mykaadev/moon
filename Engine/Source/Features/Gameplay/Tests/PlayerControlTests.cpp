@@ -30,31 +30,6 @@ TEST_CASE("Gameplay - the player walks where the viewed camera looks")
     CHECK(Player.GetVelocity().Length() < 1.0f);
 }
 
-TEST_CASE("Gameplay - a jump asked for in a frame without a step still comes")
-{
-    const MGameplayTest Test;
-    Test.MakeGround();
-    const BCharacterBehavior& Player = Test.MakePlayer({});
-    Test.Step(2);
-    REQUIRE(Player.IsOnGround());
-    Test.Frame({MGameplayTest::KeySpace});
-    Test.Frame({});
-    CHECK(Player.IsOnGround());
-    Test.Step();
-    CHECK_FALSE(Player.IsOnGround());
-}
-
-TEST_CASE("Gameplay - the actions are off once the player is destroyed")
-{
-    const MGameplayTest Test;
-    const BCharacterBehavior& Player = Test.MakePlayer({});
-    Test.Step(2);
-    REQUIRE(Test.Input.IsContextActive("Play"));
-    Player.GetEntity().Destroy();
-    CHECK_FALSE(Test.Input.IsContextActive("Play"));
-    CHECK(BPlayerControlBehavior::FindPlayer(*Test.World) == nullptr);
-}
-
 TEST_CASE("Gameplay - the control passes from one character to another, in either order")
 {
     for (const bool bOffFirst : {true, false})

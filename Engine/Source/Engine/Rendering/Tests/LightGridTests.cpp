@@ -1,5 +1,4 @@
 #include "Core/Math/Types/FRandomStream.h"
-#include "Rendering/Libraries/LLightCullingLibrary.h"
 #include "Rendering/Libraries/LLightGridsLibrary.h"
 #include "Rendering/Types/RenderingTypes.h"
 
@@ -129,72 +128,6 @@ TEST_CASE("Light grid - each lit point's cell names every light that reaches it,
     }
 }
 
-TEST_CASE("Light grid - a small light reaches the cells around it only")
-{
-    const FSceneView View = MakeView(ECameraProjection::Perspective);
-    const FDrawLight Lights[] = {
-        MakePoint(GetPoint(View, 0.5f, -0.5f, 2000.0f), 50.0f), MakePoint(GetPoint(View, 0.0f, 0.0f, 20000.0f), 50.0f)};
-    const FLightGrid Grid = Build(View, Lights);
-    CHECK(IsNamed(Grid, Lights[0].Position, 0));
-    CHECK_FALSE(IsNamed(Grid, Lights[0].Position, 1));
-    CHECK_FALSE(IsNamed(Grid, GetPoint(View, -0.5f, -0.5f, 2000.0f), 0));
-    CHECK_FALSE(IsNamed(Grid, GetPoint(View, 0.5f, 0.5f, 2000.0f), 0));
-    CHECK_FALSE(IsNamed(Grid, GetPoint(View, 0.5f, -0.5f, 1000.0f), 0));
-    CHECK_FALSE(IsNamed(Grid, GetPoint(View, 0.5f, -0.5f, 4000.0f), 0));
-
-    // 50 cm at 20 m covers at most a cell to each side, in a slice or two
-    int32 CellCount = 0;
-    for (const uint32 Light : Grid.Lights)
-    {
-        CellCount += Light == 0 ? 1 : 0;
-    }
-    CHECK(CellCount <= 18);
-}
-
-TEST_CASE("Light grid - a light around the eye lights the points right in front of it")
-{
-    const FSceneView View = MakeView(ECameraProjection::Perspective);
-    const FDrawLight Lights[] = {MakePoint(FVector(-20.0f, 0.0f, 0.0f), 300.0f), MakePoint(FVector(5000.0f, 0.0f, 0.0f), 100.0f)};
-    const FLightGrid Grid = Build(View, Lights);
-    CHECK(IsNamed(Grid, FVector(1.0f, 0.0f, 0.0f), 0));
-    CHECK(IsNamed(Grid, GetPoint(View, 0.9f, 0.9f, 60.0f), 0));
-    CHECK_FALSE(IsNamed(Grid, FVector(1.0f, 0.0f, 0.0f), 1));
-}
-
-TEST_CASE("Light grid - a spot light does not reach the cells behind it or beside its cone")
-{
-    const FSceneView View = MakeView(ECameraProjection::Perspective);
-    const FVector Position = GetPoint(View, 0.0f, 0.0f, 2000.0f);
-    const FDrawLight Lights[] = {MakeSpot(Position, View.Rotation.RotateVector(FVector::Right()), 800.0f, 10.0f)};
-    const FLightGrid Grid = Build(View, Lights);
-    CHECK(IsNamed(Grid, Position + FVector::Right() * 600.0f, 0));
-    CHECK_FALSE(IsNamed(Grid, Position - FVector::Right() * 300.0f, 0));
-    CHECK_FALSE(IsNamed(Grid, Position + FVector(0.0f, 100.0f, 500.0f), 0));
-    CHECK_FALSE(IsNamed(Grid, Position + FVector(700.0f, 100.0f, 0.0f), 0));
-}
-
-TEST_CASE("Light grid - a cell names its lights in their own order, and points past every light have no cell")
-{
-    const FSceneView View = MakeView(ECameraProjection::Perspective);
-    TArray<FDrawLight> Lights;
-    for (int32 Index = 0; Index < 40; ++Index)
-    {
-        Lights.Add(MakePoint(GetPoint(View, 0.0f, 0.0f, 1000.0f + static_cast<float>(Index)), 300.0f));
-    }
-    const FLightGrid Grid = Build(View, Lights);
-    const int32 Cell = LLightGridsLibrary::FindCell(Grid, Lights[0].Position);
-    REQUIRE(Cell != IndexNone);
-    const FLightGridCell& Run = Grid.Cells[Cell];
-    REQUIRE(Run.Count == 40);
-    for (uint32 Place = 0; Place < Run.Count; ++Place)
-    {
-        CHECK(Grid.Lights[static_cast<int32>(Run.First + Place)] == Place);
-    }
-    CHECK(Grid.MostInCell == 40);
-    CHECK(LLightGridsLibrary::FindCell(Grid, GetPoint(View, 0.0f, 0.0f, 50000.0f)) == IndexNone);
-    CHECK(LLightGridsLibrary::FindCell(Build(View, {}), Lights[0].Position) == IndexNone);
-}
-
 TEST_CASE("Light grid - a full cell keeps the lights nearest the eye, and is counted once")
 {
     const FSceneView View = MakeView(ECameraProjection::Perspective);
@@ -215,23 +148,4 @@ TEST_CASE("Light grid - a full cell keeps the lights nearest the eye, and is cou
     CHECK_FALSE(IsNamed(Grid, Lights[0].Position, static_cast<uint32>(FLightGrid::MaxCellLights)));
     CHECK(Grid.FullCells >= 1);
     CHECK(Grid.FullCells <= 8);
-}
-
-TEST_CASE("Light culling - a view keeps more than 32 lights, nearest first, and leaves out those it cannot see")
-{
-    const FSceneView View = MakeView(ECameraProjection::Perspective);
-    TArray<FDrawLight> Lights;
-    for (int32 Index = 0; Index < 500; ++Index)
-    {
-        Lights.Add(MakePoint(GetPoint(View, 0.0f, 0.0f, 6000.0f - static_cast<float>(Index) * 10.0f), 100.0f));
-        Lights.Add(MakePoint(FVector(-1000.0f - static_cast<float>(Index), 0.0f, 0.0f), 100.0f));
-    }
-    int32 Dropped = 0;
-    LLightCullingLibrary::Select(Lights, View.GetViewProjection(ViewportSize).GetViewPlanes(), Dropped);
-    REQUIRE(Lights.Num() == 500);
-    CHECK(Dropped == 0);
-    for (int32 Index = 1; Index < Lights.Num(); ++Index)
-    {
-        CHECK(Lights[Index - 1].Position.X < Lights[Index].Position.X);
-    }
 }

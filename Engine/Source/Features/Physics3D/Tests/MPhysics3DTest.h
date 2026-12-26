@@ -134,26 +134,6 @@ public: // Functions
     /** Where Entity is in the world, in centimeters */
     [[nodiscard]] static FVector GetLocation(FEntity Entity) { return Entity.ComputeWorldTransform().Location; }
 
-    /** A mesh whose triangles use each of Points, so its hull is the hull of Points */
-    [[nodiscard]] static FMeshData MakeMesh(TArrayView<const FVector> Points)
-    {
-        FMeshData Mesh;
-        for (const FVector& Point : Points)
-        {
-            FMeshVertex Vertex;
-            Vertex.Position = Point;
-            Mesh.Vertices.Add(Vertex);
-        }
-        for (int32 Index = 0; Index < Points.Num(); ++Index)
-        {
-            Mesh.Indices.Add(static_cast<uint32>(Index));
-            Mesh.Indices.Add(static_cast<uint32>((Index + 1) % Points.Num()));
-            Mesh.Indices.Add(static_cast<uint32>((Index + 2) % Points.Num()));
-        }
-        AddSection(Mesh);
-        return Mesh;
-    }
-
     /** Adds to Mesh a section of all its indices */
     static void AddSection(FMeshData& Mesh)
     {

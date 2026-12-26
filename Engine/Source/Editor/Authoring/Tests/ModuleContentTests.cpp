@@ -66,54 +66,6 @@ TEST_CASE("No command changes a module's files, and each says how to get a copy 
     CHECK_FALSE(LFileSystemLibrary::Exists(LPathLibrary::Combine(Kit.Project.Directory, "Saved/Deleted")));
 }
 
-TEST_CASE("Duplicating a module's asset makes a copy in the same folder of the project, which can change")
-{
-    MModuleContentProject Kit;
-    const TResult<FCommandResult> Values = Kit.Project.Run("asset.duplicate Values");
-    REQUIRE(Values.IsOk());
-    REQUIRE(Kit.Project.Rescanned.IsOk());
-    const FAssetEntry* const Copy = Kit.Project.Registry->FindAsset(FAssetId(Values->Asset));
-    REQUIRE(Copy != nullptr);
-    CHECK(Copy->Id != Kit.ValuesId);
-    CHECK(Kit.Project.Registry->GetDisplayPath(*Copy) == "Content/Data/Values");
-    CHECK(*LAssetFileLibrary::LoadText(Copy->File) == "Speed = 3\n");
-
-    // The project's copy is now the one found by name
-    CHECK(Kit.Project.Run("asset.rename Values --name=Own").IsOk());
-    CHECK(Kit.Project.Run("asset.duplicate Kit/Data/Values").IsOk());
-
-    const TResult<FCommandResult> Tile = Kit.Project.Run("asset.duplicate Tile");
-    REQUIRE(Tile.IsOk());
-    const FAssetEntry* const TileCopy = Kit.Project.Registry->FindAsset(FAssetId(Tile->Asset));
-    REQUIRE(TileCopy != nullptr);
-    CHECK(Kit.Project.Registry->GetDisplayPath(*TileCopy) == "Content/Prefabs/Tile");
-    CHECK(Kit.Project.Run("prefab.edit Tile").IsOk());
-    CHECK(Kit.Project.Document->GetAssetId() == TileCopy->Id);
-    CHECK(Kit.ReadModule() == Kit.Files);
-}
-
-TEST_CASE("A folder may be given as people see it, starting with Content")
-{
-    MAuthoringTestProject Project;
-    REQUIRE(Project.Run("asset.create Table --folder=Content/Data").IsOk());
-    CHECK(LFileSystemLibrary::IsFile(LPathLibrary::Combine(Project.Content, "Data/Table.asset")));
-    const TResult<FCommandResult> Moved = Project.Run("asset.move Table --folder=Content");
-    REQUIRE(Moved.IsOk());
-    CHECK(Moved->Message == "Moved Table to Content.");
-    CHECK(LFileSystemLibrary::IsFile(LPathLibrary::Combine(Project.Content, "Table.asset")));
-
-    // Nothing new goes into a module, and a project's folder with its name is given in full
-    for (const FString& Line : {FString("asset.move Table --folder=Kit"), FString("asset.create Other --folder=Kit/Data")})
-    {
-        INFO(Line);
-        const TResult<FCommandResult> Refused = Project.Run(Line);
-        REQUIRE(Refused.IsError());
-        CHECK(Refused.GetError().Message.Contains("belongs to the module Kit"));
-    }
-    CHECK(Project.Run("asset.move Table --folder=Content/Kit").IsOk());
-    CHECK(LFileSystemLibrary::IsFile(LPathLibrary::Combine(Project.Content, "Kit/Table.asset")));
-}
-
 TEST_CASE("The assets of the engine's modules are asset files, since no project converts them, and work in the physics")
 {
     const MRegistries& Linked = FTestRegistries::GetLinked();

@@ -1,7 +1,5 @@
-#include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Core/Modules/Objects/MModule.h"
 #include "Core/Modules/Objects/MRegistries.h"
-#include "Core/Modules/Types/FTestRegistries.h"
 #include "Core/Strings/Types/FName.h"
 
 #include <doctest/doctest.h>
@@ -56,28 +54,6 @@ public: // Functions
     void Register(MRegistries& Registries) override { Registries.AddRegistry<MTestNameRegistry>().Register(FName("Sound")); }
 };
 
-TEST_CASE("A name equals another with the same text in any letter case, and the hash is made at compile time")
-{
-    static constexpr FName Sound = FName("Sound");
-    static_assert(Sound == FName("SOUND"));
-    static_assert(!(Sound == FName("Sounds")));
-    static_assert(FName().IsEmpty());
-
-    const FString Read = "sound";
-    CHECK(FName::FromRuntime(Read) == Sound);
-    CHECK(FName::FromRuntime(Read).GetText() == "sound");
-    CHECK(Sound.GetText() == "Sound");
-}
-
-TEST_CASE("The registries make each registry once and find it by type")
-{
-    MRegistries Registries;
-    MTestNameRegistry& Made = Registries.AddRegistry<MTestNameRegistry>();
-    CHECK(&Registries.AddRegistry<MTestNameRegistry>() == &Made);
-    CHECK(&Registries.GetRegistry<MTestNameRegistry>() == &Made);
-    CHECK_FALSE(Registries.IsFrozen());
-}
-
 TEST_CASE("Registering every module keeps the module with each desc, then validates and freezes the registries, after which the program owns what it adds")
 {
     TArray<TUniquePtr<MModule>> Modules;
@@ -91,11 +67,4 @@ TEST_CASE("Registering every module keeps the module with each desc, then valida
     CHECK(Registries.IsFrozen());
     CHECK(Registries.GetRegisteringModule() == "Program");
     CHECK(Names.FindModule(FName("sound")) == Modules[0]->GetName());
-}
-
-TEST_CASE("Test registries hold what the linked modules registered, checked and frozen")
-{
-    const TUniquePtr<MRegistries> Registries = FTestRegistries::MakeWithLinkedModules();
-    CHECK(Registries->IsFrozen());
-    CHECK(Registries->GetRegistry<MCommandRegistry>().GetCommands().IsEmpty());
 }

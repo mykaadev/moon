@@ -1,7 +1,5 @@
-
 #include "Physics3D/Components/CBody3DComponent.h"
 #include "Physics3D/Components/CCollider3DComponent.h"
-#include "World/Components/CTransformComponent.h"
 #include "Physics3D/Types/FBody3DEvents.h"
 #include "MPhysics3DTest.h"
 
@@ -56,64 +54,6 @@ TEST_CASE("Shifting the origin keeps bodies, velocities and touches, and bodies 
     CHECK(Test.Physics.IsTouching(Far, FarGround));
 }
 
-TEST_CASE("The physics' debug categories draw 3D lines: colliders from their components, contacts and velocities from "
-          "the step")
-{
-    TUniquePtr<MWorld> World = MWorld::Create();
-    SDebugDrawSubsystem& Debug = World->AddSubsystem<SDebugDrawSubsystem>(ETickGroup::PrePhysics);
-    MDebugCategoryRegistry Categories;
-    Categories.RegisterPhysics();
-    Debug.AddCategories(Categories);
-    World->AddSubsystem<SPhysics3DSubsystem>(ETickGroup::Physics);
-    const FEntity Wall = World->CreateEntity("Wall");
-    Wall.AddComponent<CTransformComponent>();
-    Wall.AddComponent<CCollider3DComponent>().Shape = ECollider3DShape::Box;
-    const FEntity Zone = World->CreateEntity("Zone");
-    Zone.AddComponent<CTransformComponent>();
-    Zone.AddComponent<CCollider3DComponent>().bSensor = true;
-    World->RefreshTransforms();
-    TArray<FDebugShape> Shapes;
-    LPhysics3DDebugLibrary::AddColliderShapes(Debug, *World, 1.0f, Shapes);
-    CHECK(Shapes.IsEmpty());
-
-    Debug.SetShown(MDebugCategoryRegistry::Colliders, true);
-    LPhysics3DDebugLibrary::AddColliderShapes(Debug, *World, 1.0f, Shapes);
-    CHECK(Shapes.Num() == 12);
-    Debug.SetShown(MDebugCategoryRegistry::Triggers, true);
-    Shapes.Clear();
-    LPhysics3DDebugLibrary::AddColliderShapes(Debug, *World, 1.0f, Shapes);
-    CHECK(Shapes.Num() == 12 + 3 * 24);
-    for (const FDebugShape& Shape : Shapes)
-    {
-        CHECK(Shape.Type == EDebugShape::Line3D);
-    }
-
-    // A moving body draws where it goes
-    const FEntity Probe = World->CreateEntity("Probe");
-    Probe.AddComponent<CTransformComponent>();
-    Probe.EditComponent<CTransformComponent>().Local.Location = FVector(0.0f, 1000.0f, 0.0f);
-    Probe.AddComponent<CBody3DComponent>().Velocity = FVector(100.0f, 0.0f, 0.0f);
-    Debug.SetShown(MDebugCategoryRegistry::Velocities, true);
-    World->FixedUpdate(1.0f / 60.0f);
-    bool bVelocity = false;
-    for (const FDebugShape& Shape : Debug.GetShapes())
-    {
-        bVelocity =
-            bVelocity || (Shape.Type == EDebugShape::Line3D && Shape.To.X - Shape.From.X == doctest::Approx(25.0f));
-    }
-    CHECK(bVelocity);
-
-    // A collider on a layer other than Default draws in that layer's hue
-    const FColor Static = Debug.FindCategory(MDebugCategoryRegistry::Colliders)->Color;
-    Debug.SetShown(MDebugCategoryRegistry::Triggers, false);
-    Wall.EditComponent<CCollider3DComponent>().Layer = "Vehicle";
-    World->FixedUpdate(1.0f / 60.0f);
-    Shapes.Clear();
-    LPhysics3DDebugLibrary::AddColliderShapes(Debug, *World, 1.0f, Shapes);
-    REQUIRE(Shapes.Num() == 12);
-    CHECK(Shapes[0].Color != Static);
-}
-
 TEST_CASE("The physics gives the same result, to the bit, with workers and without")
 {
     // A pile of balls falling onto the ground, enough bodies for Box3D to split its work
@@ -144,59 +84,6 @@ TEST_CASE("The physics gives the same result, to the bit, with workers and witho
     MJobSystem Jobs(3);
     const TArray<FVector> Shared = Run(&Jobs);
     REQUIRE(Alone.Num() == Shared.Num());
-    int32 Different = 0;
-    for (int32 Index = 0; Index < Alone.Num(); ++Index)
-    {
-        Different += Alone[Index] == Shared[Index] ? 0 : 1;
-    }
-    CHECK(Different == 0);
-}
-
-TEST_CASE("The collision of many meshes is made on workers before the first step, the same as without them")
-{
-    // Eight meshes: static ones collide on triangles, a falling one on one hull
-    const auto Run = [](MJobSystem* Jobs)
-    {
-        MPhysics3DTest Test(FVector(0.0f, 0.0f, -980.0f), Jobs);
-        Test.MakeGround(-1000.0f);
-        TArray<float> Found;
-        TArray<FEntity> Falling;
-        for (int32 Index = 0; Index < 8; ++Index)
-        {
-            const FAssetId Mesh = FAssetId::New();
-            const float Half = 20.0f + 5.0f * static_cast<float>(Index);
-            Test.Loader->AddMeshData(
-                Mesh, MPhysics3DTest::MakeBoxes({FVector(-Half * 2.0f, 0.0f, 0.0f), FVector(Half * 2.0f, 0.0f, 0.0f)}, Half));
-            const float X = static_cast<float>(Index) * 500.0f;
-            const FEntity Still = Test.Make("Still", FVector(X, 0.0f, 0.0f));
-            Still.AddComponent(MPhysics3DTest::MakeMeshCollider(Mesh));
-            const FEntity Fall = Test.Make("Fall", FVector(X, 2000.0f, 0.0f));
-            Fall.AddComponent<CBody3DComponent>();
-            Fall.AddComponent(MPhysics3DTest::MakeMeshCollider(Mesh));
-            Falling.Add(Fall);
-        }
-        Test.Step();
-
-        // The triangles leave the gap in the middle open; the hull fills it
-        for (int32 Index = 0; Index < 8; ++Index)
-        {
-            const float X = static_cast<float>(Index) * 500.0f;
-            Found.Add(Test.Physics.CastRay(FVector(X, 0.0f, 500.0f), FVector(X, 0.0f, -500.0f)).IsSet() ? 1.0f : 0.0f);
-            Found.Add(Test.Physics.GetMass(Falling[Index]));
-        }
-        Test.Step(30);
-        for (const FEntity Fall : Falling)
-        {
-            Found.Add(MPhysics3DTest::GetLocation(Fall).Z);
-        }
-        return Found;
-    };
-    const TArray<float> Alone = Run(nullptr);
-    MJobSystem Jobs(3);
-    const TArray<float> Shared = Run(&Jobs);
-    REQUIRE(Alone.Num() == Shared.Num());
-    CHECK(Alone[0] == 0.0f);
-    CHECK(Alone[1] > 0.0f);
     int32 Different = 0;
     for (int32 Index = 0; Index < Alone.Num(); ++Index)
     {

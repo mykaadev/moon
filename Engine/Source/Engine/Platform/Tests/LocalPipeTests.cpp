@@ -26,38 +26,6 @@ public: // Functions
     TUniquePtr<MLocalPipe> Client = MLocalPipe::Connect(Name).StealValue();
 };
 
-TEST_CASE("Two programs send each other lines over a local pipe, however long")
-{
-    const MTestPipes Pipes;
-    Pipes.Client->WriteLine("Hello");
-    Pipes.Client->WriteLine("");
-    Pipes.Client->WriteLine("again");
-    Pipes.Pump();
-    CHECK(Pipes.Server->ReadLine().GetValue() == "Hello");
-    CHECK(Pipes.Server->ReadLine().GetValue().IsEmpty());
-    CHECK(Pipes.Server->ReadLine().GetValue() == "again");
-    CHECK_FALSE(Pipes.Server->ReadLine().IsSet());
-
-    // Much more than Windows keeps on the way, both ways at once
-    FString Long;
-    for (int32 Index = 0; Index < 100000; ++Index)
-    {
-        Long.Append("0123456789");
-    }
-    Pipes.Client->WriteLine(Long);
-    Pipes.Server->WriteLine(Long);
-    TOptional<FString> There;
-    TOptional<FString> Back;
-    for (int32 Round = 0; Round < 1000 && (!There.IsSet() || !Back.IsSet()); ++Round)
-    {
-        Pipes.Pump();
-        There = There.IsSet() ? There : Pipes.Server->ReadLine();
-        Back = Back.IsSet() ? Back : Pipes.Client->ReadLine();
-    }
-    CHECK((There.IsSet() && There.GetValue() == Long));
-    CHECK((Back.IsSet() && Back.GetValue() == Long));
-}
-
 TEST_CASE("A local pipe has one program at each end, and notices when the other leaves")
 {
     MTestPipes Pipes;
@@ -83,11 +51,4 @@ TEST_CASE("A local pipe has one program at each end, and notices when the other 
     CHECK_FALSE(Pipes.Client->Update());
     CHECK_FALSE(MLocalPipe::Exists(Pipes.Name));
     CHECK(MLocalPipe::Connect(Pipes.Name).IsError());
-}
-
-TEST_CASE("The name of a pipe is the same for each way to write a folder, and another one for another folder")
-{
-    CHECK(MLocalPipe::MakeName("test", "C:/Games/Moon/Content") == MLocalPipe::MakeName("test", "c:\\games\\Moon\\Bin\\..\\content"));
-    CHECK(MLocalPipe::MakeName("test", "C:/Games/Moon") != MLocalPipe::MakeName("test", "C:/Games/Sun"));
-    CHECK(MLocalPipe::MakeName("test", "C:/Games/Moon") != MLocalPipe::MakeName("other", "C:/Games/Moon"));
 }

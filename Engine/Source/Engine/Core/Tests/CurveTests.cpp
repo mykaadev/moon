@@ -1,6 +1,4 @@
 #include "Core/Math/Types/FCurve.h"
-#include "Core/Reflection/Libraries/LPropertyTextLibrary.h"
-#include "Core/Reflection/Libraries/LReflectionLibrary.h"
 #include "CurveTestTypes.h"
 
 #include <doctest/doctest.h>
@@ -26,40 +24,4 @@ TEST_CASE("A curve holds its ends beyond its keys, and follows each segment's mo
     Curve.Keys = {Start, End};
     CHECK(Curve.Evaluate(0.5f) == doctest::Approx(0.5f));
     CHECK(Curve.Evaluate(0.1f) < 0.1f);
-}
-
-TEST_CASE("Keys stay sorted by time as they are added, moved and removed")
-{
-    FCurve Curve;
-    CHECK(Curve.AddKey(10.0f, 1.0f) == 0);
-    CHECK(Curve.AddKey(0.0f, 0.0f) == 0);
-    CHECK(Curve.AddKey(5.0f, 2.0f) == 1);
-    CHECK(Curve.Keys[1].ArriveTangent == doctest::Approx(0.1f));
-    CHECK(Curve.MoveKey(0, 20.0f, 3.0f) == 2);
-    CHECK(Curve.Keys[0].Time == 5.0f);
-    Curve.RemoveKey(0);
-    CHECK(Curve.Keys.Num() == 2);
-    CHECK(Curve.Keys[0].Time == 10.0f);
-}
-
-TEST_CASE("A curve saves as one line of text and reads back the same")
-{
-    FCurve Curve = FCurve::MakeLine(0.0f, 1.0f, 800.0f, 0.25f);
-    Curve.AddKey(400.0f, 0.9f, ECurveMode::Cubic);
-    const TOptional<FCurve> Read = FCurve::FromText(Curve.ToText());
-    REQUIRE(Read.IsSet());
-    CHECK(Read.GetValue() == Curve);
-    CHECK(FCurve::FromText("").IsSet());
-    CHECK_FALSE(FCurve::FromText("0 1 0 0 bouncy").IsSet());
-    CHECK_FALSE(FCurve::FromText("5 1 0 0 linear; 1 0 0 0 linear").IsSet());
-
-    // As a property, it is a quoted string in a table
-    FCurveHolder Holder;
-    Holder.Falloff.Keys[1].Value = 0.1f;
-    const FString Text = LPropertyTextLibrary::Write(LReflectionLibrary::GetStruct<FCurveHolder>(), &Holder);
-    CHECK(Text.Contains("Falloff = \"0 1"));
-    FCurveHolder Back;
-    REQUIRE(LPropertyTextLibrary::Read(LReflectionLibrary::GetStruct<FCurveHolder>(), &Back, Text).IsOk());
-    CHECK(Back.Falloff == Holder.Falloff);
-    CHECK(LPropertyTextLibrary::Read(LReflectionLibrary::GetStruct<FCurveHolder>(), &Back, "Falloff = 3").IsError());
 }

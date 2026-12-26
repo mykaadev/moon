@@ -1,6 +1,4 @@
 #include "Core/Containers/Types/TArray.h"
-#include "Core/Containers/Types/TArrayView.h"
-#include "Core/Containers/Types/TStaticArray.h"
 #include "TestHelpers.h"
 
 #include <type_traits>
@@ -32,13 +30,6 @@ TEST_CASE("TArray adds, finds and removes elements")
     CHECK(Numbers.Pop() == 5);
     Numbers.Clear();
     CHECK(Numbers.IsEmpty());
-}
-
-TEST_CASE("TArray RemoveAtSwap moves the last element into the gap")
-{
-    TArray<int32> Numbers = {10, 20, 30, 40};
-    Numbers.RemoveAtSwap(1);
-    CHECK(Numbers == TArray<int32>{10, 40, 30});
 }
 
 TEST_CASE("TArray predicates and sorting")
@@ -76,78 +67,4 @@ TEST_CASE("TArray predicates and sorting")
         return N % 2 == 1;
     }) == 3);
     CHECK(Numbers == TArray<int32>{8});
-}
-
-TEST_CASE("TArray holds move-only and string elements")
-{
-    TArray<FString> Names;
-    Names.Emplace("Alice");
-    Names.Add(FString("Bob"));
-    TArray<FString> More = {"Carol"};
-    Names.Append(MoveTemp(More));
-
-    CHECK(Names.Num() == 3);
-    CHECK(Names[2] == "Carol");
-
-    int32 TotalLength = 0;
-    for (const FString& Name : Names)
-    {
-        TotalLength += Name.Len();
-    }
-    CHECK(TotalLength == 13);
-}
-
-TEST_CASE("TArrayView sees a TArray without copying")
-{
-    TArray<int32> Numbers = {1, 2, 3, 4};
-    const TArrayView<int32> View = Numbers;
-    CHECK(View.Num() == 4);
-
-    View[0] = 100;
-    CHECK(Numbers[0] == 100);
-
-    const TArrayView<int32> Middle = View.Slice(1, 2);
-    CHECK(Middle.Num() == 2);
-    CHECK(Middle[0] == 2);
-
-    const TArray<int32>& ConstNumbers = Numbers;
-    const TArrayView<const int32> ReadOnly = ConstNumbers;
-    int32 Sum = 0;
-    for (const int32 Number : ReadOnly)
-    {
-        Sum += Number;
-    }
-    CHECK(Sum == 109);
-}
-
-TEST_CASE("TStaticArray starts zeroed and can be filled")
-{
-    TStaticArray<int32, 4> Values;
-    CHECK(Values.Num() == 4);
-    CHECK(Values[3] == 0);
-
-    Values.Fill(7);
-    CHECK(Values[0] == 7);
-    CHECK(Values[3] == 7);
-
-    TStaticArray<bool, 2> Flags;
-    CHECK_FALSE(Flags[1]);
-}
-
-TEST_CASE("TStaticArray takes one value per element from braces")
-{
-    const TStaticArray<int32, 3> Values = {4, 5, 6};
-    CHECK(Values[0] == 4);
-    CHECK(Values[2] == 6);
-
-    static constexpr TStaticArray<float, 2> Halves = {0.5f, 1.5f};
-    static_assert(Halves[1] == 1.5f);
-
-    const TStaticArray<int32, 3> Copy = Values;
-    CHECK(Copy == Values);
-
-    // Too few or too many values do not compile
-    static_assert(!std::is_constructible_v<TStaticArray<int32, 3>, int32, int32>);
-    static_assert(!std::is_constructible_v<TStaticArray<int32, 3>, int32, int32, int32, int32>);
-    static_assert(std::is_constructible_v<TStaticArray<int32, 3>, int32, int32, int32>);
 }

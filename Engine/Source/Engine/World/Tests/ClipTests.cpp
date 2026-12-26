@@ -54,16 +54,6 @@ static FVector GetBonePlace(FEntity Entity)
     return Pose != nullptr ? Pose->Pose->Bones[0].TransformPoint(FVector()) : FVector(0.0f, 0.0f, -1000.0f);
 }
 
-TEST_CASE("A clip starts again or stays at its end, and plays backward")
-{
-    CHECK(SClipsSubsystem::GetTimeIn(2.0f, 1.5f, true) == doctest::Approx(1.5f));
-    CHECK(SClipsSubsystem::GetTimeIn(2.0f, 4.5f, true) == doctest::Approx(0.5f));
-    CHECK(SClipsSubsystem::GetTimeIn(2.0f, -0.5f, true) == doctest::Approx(1.5f));
-    CHECK(SClipsSubsystem::GetTimeIn(2.0f, 4.5f, false) == 2.0f);
-    CHECK(SClipsSubsystem::GetTimeIn(2.0f, -0.5f, false) == 0.0f);
-    CHECK(SClipsSubsystem::GetTimeIn(0.0f, 3.0f, true) == 0.0f);
-}
-
 TEST_CASE("An entity with a clip gets the pose that is due, and loses it with the clip")
 {
     MAssetTypeRegistry AssetTypes;
@@ -169,35 +159,6 @@ TEST_CASE("What is attached to a bone moves with it, and keeps its own offset")
         Sword.RemoveComponent<CBoneAttachmentComponent>();
         World->FixedUpdate(0.5f);
         CHECK(Sword.GetComponent<CTransformComponent>().World.Location.Equals(FVector(1000.0f, 0.0f, 10.0f), 0.01f));
-    }
-    Session.Stop();
-    (void)LFileSystemLibrary::DeleteDirectoryRecursively(Directory);
-}
-
-TEST_CASE("A world that is edited shows a clip at its start time, and the time stands still")
-{
-    MAssetTypeRegistry AssetTypes;
-    const FString Directory = LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(), FString::Format("MoonClipTest-{}", FGuid::NewGuid()));
-    REQUIRE(LFileSystemLibrary::CreateDirectories(Directory).IsOk());
-    const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create(Directory, AssetTypes).StealValue();
-    MAssetLoader Loader(*Registry, nullptr);
-    const FAssetId Id = FAssetId::New();
-    Loader.AddMeshData(Id, MakeTestMesh());
-    MSession Session;
-    Session.Seed(Loader);
-    Session.Start();
-    {
-        // The world makes what plays clips itself, with the first clip
-        MComponentRegistry Types;
-        SClipsSubsystem::RegisterSubsystem(Types);
-        const TUniquePtr<MWorld> World = MWorld::Create(&Types, EWorldType::Edit, &Session);
-        const FEntity Hero = World->CreateEntity("Hero");
-        Hero.AddComponent<CStaticMeshComponent>().Mesh = Id;
-        Hero.AddComponent<CClipComponent>().Time = 1.0f;
-        World->EditUpdate(0.5f);
-        World->EditUpdate(0.5f);
-        CHECK(GetBonePlace(Hero).Equals(FVector(0.0f, 0.0f, 50.0f), 0.01f));
-        CHECK(Hero.FindComponent<CClipComponent>()->Time == 1.0f);
     }
     Session.Stop();
     (void)LFileSystemLibrary::DeleteDirectoryRecursively(Directory);

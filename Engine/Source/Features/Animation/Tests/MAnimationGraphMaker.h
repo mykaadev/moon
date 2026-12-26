@@ -70,14 +70,6 @@ public: // Functions
         return Link;
     }
 
-    /** Adds an arrow that is taken at the end of the state */
-    FAnimationArrow& ArrowAtEnd(FStringView From, FStringView To)
-    {
-        FAnimationArrow& Link = Arrow(From, To);
-        Link.bAtEnd = true;
-        return Link;
-    }
-
     /** Adds a condition to Rules */
     static void AddRule(TArray<TAnyOf<FCondition>>& Rules, FStringView Name, EComparison Is = EComparison::Equal, FStringView With = "true")
     {

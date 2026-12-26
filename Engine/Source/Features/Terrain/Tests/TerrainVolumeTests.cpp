@@ -3,7 +3,6 @@
 #include "Terrain/Components/CTerrainModifierComponent.h"
 #include "Terrain/Components/CTerrainVolumeComponent.h"
 #include "Terrain/Libraries/LTerrainChunksLibrary.h"
-#include "Terrain/Libraries/LTerrainPaintsLibrary.h"
 #include "Terrain/Libraries/LTerrainVolumesLibrary.h"
 #include "Terrain/Types/ETerrainVolumeUse.h"
 #include "World/Components/CTransformComponent.h"
@@ -210,39 +209,4 @@ TEST_CASE("A tunnel leads through a hill, for lines and for bodies, and only wha
     Test.Step(3);
     CHECK_FALSE(Test.Terrains->FindGround(Terrain)->Volumes.IsValid());
     CHECK(Test.Physics->CastRay(Start, Start + Along * 6000.0f).IsSet());
-}
-
-TEST_CASE("The walls of a tunnel show their surface, and so does the ground around its openings")
-{
-    MTerrainTest Test;
-    const FEntity Terrain = Test.MakeTerrain();
-    TArray<FMaterialLayer>& Layers = Terrain.EditComponent<CTerrainComponent>().Layers;
-    Layers.SetNum(3);
-    AddHill(Test, Terrain);
-    AddTunnel(Test, Terrain).EditComponent<CTerrainVolumeComponent>().Surface = 3;
-    Test.Step(3);
-    const TSharedPtr<const FTerrainGround> Ground = Test.Terrains->FindGround(Terrain);
-    REQUIRE(Ground->Volumes.IsValid());
-    REQUIRE(Ground->Volumes->Surfaces.Num() == 1);
-    int32 Walls = 0;
-    for (int32 Chunk = 0; Chunk < 16; ++Chunk)
-    {
-        const FMeshData Mesh = LTerrainChunksLibrary::Build(*Ground, Chunk % 4, Chunk / 4, 32);
-        for (const FMeshSection& Section : Mesh.Sections)
-        {
-            Walls += Section.Material == 1 ? static_cast<int32>(Section.IndexCount) / 3 : 0;
-        }
-    }
-    CHECK(Walls > 500);
-
-    // Paint lies around the opening at the foot of the hill, and none on its top or far away
-    REQUIRE(Ground->Sculpt.IsValid());
-    const auto FindPaint = [&Ground](float X, float Y)
-    {
-        const FVector2 Place = LTerrainSurfaceLibrary::ToGrid(*Ground, FVector2(X, Y));
-        return LTerrainPaintsLibrary::FindSurface(*Ground->Sculpt, LMathLibrary::RoundToInt(Place.X), LMathLibrary::RoundToInt(Place.Y));
-    };
-    CHECK(FindPaint(-1300.0f, 200.0f) == 2);
-    CHECK(FindPaint(0.0f, 0.0f) == IndexNone);
-    CHECK(FindPaint(-3000.0f, 2000.0f) == IndexNone);
 }

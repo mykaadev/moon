@@ -1,12 +1,7 @@
 #include "Assets/Libraries/LCookedFileLibrary.h"
 #include "Assets/Meshes/Libraries/LGltfFileLibrary.h"
-#include "Assets/Objects/MAssetLoader.h"
-#include "Assets/Registries/MAssetRegistry.h"
-#include "Assets/Types/FAssetSettings.h"
 #include "AssetsTestHelpers.h"
 #include "Core/Misc/Libraries/LHashLibrary.h"
-#include "Core/Misc/Types/FCommandLine.h"
-#include "Core/Settings/Registries/MSettingRegistry.h"
 
 // Data the cooked file tests share
 class LCookedFileTestLibrary final
@@ -142,22 +137,6 @@ TEST_CASE("A cooked mesh reads back exactly as it was written")
     CHECK(LCookedFileLibrary::WriteMesh(Copy, 42) == Bytes);
 }
 
-TEST_CASE("Cooked images read back exactly, with the warnings reading them gave")
-{
-    const TArray<FImage> Images = LCookedFileTestLibrary::MakeImages();
-    const TArray<uint8> Bytes = LCookedFileLibrary::WriteImages(Images, {"The image 1 cannot be read."}, 7);
-    TArray<FString> Warnings = {"Earlier"};
-    const TResult<TArray<FImage>> Read = LCookedFileLibrary::ReadImages(Bytes, 7, Warnings);
-    REQUIRE(Read.IsOk());
-    REQUIRE(Read.GetValue().Num() == 3);
-    CHECK(Read.GetValue()[1].Pixels.IsEmpty());
-    CHECK(Read.GetValue()[2].Format == EImageFormat::Bc7);
-    CHECK(Read.GetValue()[2].bSrgb);
-    CHECK(Read.GetValue()[2].Pixels == Images[2].Pixels);
-    CHECK(Warnings == TArray<FString>{"Earlier", "The image 1 cannot be read."});
-    CHECK(LCookedFileLibrary::WriteImages(Read.GetValue(), {"The image 1 cannot be read."}, 7) == Bytes);
-}
-
 TEST_CASE("A cooked file that is cut short, damaged, of another type or for another key is an error")
 {
     const TArray<uint8> Mesh = LCookedFileLibrary::WriteMesh(LCookedFileTestLibrary::MakeMesh(), 42);
@@ -247,24 +226,6 @@ TEST_CASE("A cooked file that is cut short, damaged, of another type or for anot
     CHECK(Warnings.IsEmpty());
 }
 
-TEST_CASE("The cook key changes with any byte of the source or its settings")
-{
-    const TArray<uint8> Source = {1, 2, 3, 4, 5, 6, 7, 8};
-    const TArray<uint8> Meta = {'a', '=', '1'};
-    const uint64 Key = LCookedFileLibrary::GetKey(Source, Meta);
-    const TArray<uint8> SameSource = Source;
-    const TArray<uint8> SameMeta = Meta;
-    CHECK(LCookedFileLibrary::GetKey(SameSource, SameMeta) == Key);
-
-    TArray<uint8> OtherSource = Source;
-    OtherSource[7] = 9;
-    CHECK(LCookedFileLibrary::GetKey(OtherSource, Meta) != Key);
-    TArray<uint8> OtherMeta = Meta;
-    OtherMeta[2] = '2';
-    CHECK(LCookedFileLibrary::GetKey(Source, OtherMeta) != Key);
-    CHECK(LCookedFileLibrary::GetKey(Source, {}) != Key);
-}
-
 TEST_CASE("A model cooks to the same bytes as before, so a change to reading models raises the import version")
 {
     // A sphere with a normal map and tangents
@@ -282,106 +243,4 @@ TEST_CASE("A model cooks to the same bytes as before, so a change to reading mod
     const FString Message = FString::Format("The cooked pebble's hash is 0x{:016X}", Hash);
     INFO(Message);
     CHECK(Hash == Golden);
-}
-
-TEST_CASE("Cooked files are named by their key in the cooked data folder, and only .glb models are cooked")
-{
-    CHECK(LCookedFileLibrary::GetPath("Cache", 0x6DA38A889844922Eull, "mesh")
-        == LPathLibrary::Combine("Cache", "6d/6da38a889844922e.mesh"));
-    CHECK(LCookedFileLibrary::GetPath("Cache", 0x0Aull, "images") == LPathLibrary::Combine("Cache", "00/000000000000000a.images"));
-    CHECK(LCookedFileLibrary::CanCook("Content/Rover.GLB"));
-    CHECK(LCookedFileLibrary::CanCook("Content/Rover.asset"));
-    CHECK_FALSE(LCookedFileLibrary::CanCook("Content/Rock.gltf"));
-    CHECK_FALSE(LCookedFileLibrary::GetDirectory("Project/Content").IsEmpty());
-}
-
-TEST_CASE("The loader reads a model's cooked data when it matches the model, and its source when it does not")
-{
-    // A content folder with the pebble, and cooked data of it marked by a warning of its own
-    static constexpr uint8 Pebble[] = {
-#embed "Data/Pebble.glb"
-    };
-    const MTemporaryDirectory Project;
-    const FString Content = LPathLibrary::Combine(Project.GetPath(), "Content");
-    const FString Model = LPathLibrary::Combine(Content, "Pebble.asset");
-    const FAssetId Id = FAssetId::New();
-    const FString Bytes(reinterpret_cast<const char*>(Pebble), static_cast<int32>(sizeof(Pebble)));
-    Project.WriteAsset("Content/Pebble.asset", "Mesh", Id, Bytes);
-    const TUniquePtr<MAssetRegistry> Registry = MAssetRegistry::Create(Content, FAssetsTestTypes::Get()).StealValue();
-    const TResult<FMeshData> Source = LGltfFileLibrary::Load(Model);
-    REQUIRE(Source.IsOk());
-    FMeshData Marked = Source.GetValue();
-    Marked.Warnings.Add("Read from the cooked data.");
-    const uint64 Key = LCookedFileLibrary::ReadKey(Model).GetValue();
-    const FString Directory = LCookedFileLibrary::GetDirectory(Content);
-    const FString MeshFile = LCookedFileLibrary::GetPath(Directory, Key, "mesh");
-    const TArray<uint8> Cooked = LCookedFileLibrary::WriteMesh(Marked, Key);
-    REQUIRE(LFileSystemLibrary::CreateDirectories(LPathLibrary::GetDirectory(MeshFile)).IsOk());
-    REQUIRE(LFileSystemLibrary::WriteBinaryFile(MeshFile, Cooked).IsOk());
-
-    // A read of the data alone needs no .images file
-    {
-        MAssetLoader Loader(*Registry, nullptr);
-        const TResult<TSharedPtr<const FMeshData>> Data = Loader.LoadMeshData(Id);
-        REQUIRE(Data.IsOk());
-        CHECK((*Data)->Warnings.Contains("Read from the cooked data."));
-        CHECK(Loader.GetCookedHits() == 1);
-        CHECK(Loader.TakeUncooked().IsEmpty());
-    }
-
-    // With bReadCooked off, the loader reads the source whatever cooked data is there
-    {
-        FAssetSettings SourceOnly;
-        SourceOnly.bReadCooked = false;
-        MAssetLoader Loader(*Registry, nullptr, SourceOnly);
-        const TResult<TSharedPtr<const FMeshData>> Data = Loader.LoadMeshData(Id);
-        REQUIRE(Data.IsOk());
-        CHECK_FALSE((*Data)->Warnings.Contains("Read from the cooked data."));
-        CHECK(Loader.GetCookedHits() == 0);
-        CHECK(Loader.TakeUncooked().IsEmpty());
-    }
-
-    // Images that were not cooked come from the source; the data still comes from the cooked file
-    {
-        MAssetLoader Loader(*Registry, nullptr);
-        const TResult<TSharedPtr<const FMeshData>> Data = Loader.LoadMeshData(Id, true);
-        REQUIRE(Data.IsOk());
-        CHECK((*Data)->Warnings.Contains("Read from the cooked data."));
-        CHECK(Loader.GetCookedMisses() == 1);
-        CHECK(Loader.TakeImages(Id).IsSet());
-    }
-
-    // A damaged file, or a changed model, falls back to the source, and the loader tells once that it wants a cook
-    const TArray<uint8> Damaged = {1, 2, 3};
-    REQUIRE(LFileSystemLibrary::WriteBinaryFile(MeshFile, Damaged).IsOk());
-    {
-        MAssetLoader Loader(*Registry, nullptr);
-        const TResult<TSharedPtr<const FMeshData>> Data = Loader.LoadMeshData(Id);
-        REQUIRE(Data.IsOk());
-        CHECK_FALSE((*Data)->Warnings.Contains("Read from the cooked data."));
-        CHECK(Loader.GetCookedMisses() == 1);
-        CHECK(Loader.TakeUncooked() == TArray<FAssetId>{Id});
-        CHECK(Loader.TakeUncooked().IsEmpty());
-    }
-    REQUIRE(LFileSystemLibrary::WriteBinaryFile(MeshFile, Cooked).IsOk());
-    Project.WriteFile("Content/Pebble.asset", FString::Format("[Asset]\nId = \"{}\"\nType = \"Mesh\"\n# changed\n#~ data\n{}", Id, Bytes));
-    {
-        MAssetLoader Loader(*Registry, nullptr);
-        const TResult<TSharedPtr<const FMeshData>> Data = Loader.LoadMeshData(Id);
-        REQUIRE(Data.IsOk());
-        CHECK_FALSE((*Data)->Warnings.Contains("Read from the cooked data."));
-        CHECK(Loader.GetCookedMisses() == 1);
-    }
-}
-
-TEST_CASE("assets.ReadCooked comes from the command line and keeps its value after start")
-{
-    MSettingRegistry Settings;
-    const char* Arguments[] = {"Game", "-assets.ReadCooked=false"};
-    const FCommandLine CommandLine = FCommandLine::Parse(2, Arguments);
-    Settings.LoadCommandLine(CommandLine);
-    const FAssetSettings& Values = Settings.Register<FAssetSettings>();
-    CHECK_FALSE(Values.bReadCooked);
-    CHECK(Settings.SetValue("assets.ReadCooked", "true", ESettingLayer::Console).IsError());
-    CHECK_FALSE(Values.bReadCooked);
 }

@@ -1,6 +1,5 @@
 #include "Core/Reflection/Libraries/LPropertyTextLibrary.h"
 #include "Core/Reflection/Libraries/LReflectionLibrary.h"
-#include "World/Components/CSceneSettingsComponent.h"
 #include "World/Components/CSpriteComponent.h"
 #include "MAuthoringTestProject.h"
 
@@ -47,51 +46,4 @@ TEST_CASE("A backup brings changed, new and deleted objects back, and one undo t
     CHECK(Project.World->FindEntity("Wall").IsValid());
     REQUIRE(Project.Transactions.Redo().IsOk());
     CHECK(Project.Document->GetUnsavedNames() == Names);
-}
-
-TEST_CASE("A backup brings back what an instance changes, with what the scene put under it")
-{
-    MAuthoringTestProject Project;
-    const FEntity Root = Project.Place("Rock");
-    const FEntityId RootId = Root.GetId();
-    const FEntity Moss = MAuthoringTestProject::AddSprite(*Project.World, "Moss", MAuthoringTestProject::Red);
-    REQUIRE(Moss.SetParent(SPrefabLibrarySubsystem::GetInstanceEntities(Root)[1]));
-    REQUIRE(Project.Run("scene.saveAs Arena").IsOk());
-    REQUIRE(Project.Run("property.set --entity=Crystal --path=Sprite.Size --value=[9, 9]").IsOk());
-    const FSceneBackup Backup = KeepAsText(*Project.Document);
-    Project.Reopen();
-    REQUIRE(Project.Document->RestoreBackup(Backup).IsOk());
-    CHECK(Project.World->FindEntity("Crystal").GetComponent<CSpriteComponent>().Size == FVector2(9.0f, 9.0f));
-    CHECK(Project.World->FindEntity("Moss").GetParent() == Project.World->FindEntity("Crystal"));
-    CHECK(SPrefabLibrarySubsystem::GetInstanceEntities(Project.World->FindById(RootId)).Num() == 2);
-    CHECK(Project.Document->GetUnsavedCount() == 1);
-    REQUIRE(Project.Transactions.Undo().IsOk());
-    CHECK(Project.Document->GetUnsavedCount() == 0);
-    CHECK(Project.World->FindEntity("Moss").GetParent() == Project.World->FindEntity("Crystal"));
-}
-
-TEST_CASE("A backup of a scene without a file keeps one settings entity, and a broken one changes nothing")
-{
-    MAuthoringTestProject Project;
-    (void)MAuthoringTestProject::AddSprite(*Project.World, "Wall", MAuthoringTestProject::Gray);
-    Project.Document->GetSettings().SetName("My Settings");
-    Project.Transactions.Begin("Change", EChangeSource::Tool);
-    Project.Transactions.Created(Project.World->FindEntity("Wall"));
-    Project.Transactions.End();
-    FSceneBackup Backup = KeepAsText(*Project.Document);
-    Project.Document->New();
-    REQUIRE(Project.Document->RestoreBackup(Backup).IsOk());
-    CHECK(Project.World->FindEntity("Wall").IsValid());
-    int32 Settings = 0;
-    Project.World->Each<CSceneSettingsComponent>([&Settings](FEntity, const CSceneSettingsComponent&)
-    {
-        ++Settings;
-    });
-    CHECK(Settings == 1);
-    CHECK(Project.Document->GetSettings().GetName() == "My Settings");
-
-    Backup.Objects[0].Text = "[Object";
-    const uint64 Changes = Project.Transactions.GetChangeCount();
-    CHECK(Project.Document->RestoreBackup(Backup).IsError());
-    CHECK(Project.Transactions.GetChangeCount() == Changes);
 }

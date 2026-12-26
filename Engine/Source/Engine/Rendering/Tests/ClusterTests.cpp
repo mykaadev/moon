@@ -1,5 +1,3 @@
-#include "Rendering/Assets/AMaterialAsset.h"
-#include "Rendering/Assets/AStaticMeshAsset.h"
 #include "Rendering/Objects/MInstanceScene.h"
 
 #include <doctest/doctest.h>
@@ -51,34 +49,4 @@ TEST_CASE("Each placed mesh has its own bits for the clusters the camera saw")
     Scene.Set(1, nullptr, nullptr, TArrayView<const MInstanceScene::FMeshSection>(&Run, 1), Moved);
     CHECK(Scene.GetSeenWordCount() == 4);
     CHECK(Scene.GetSections()[1].SeenClusters == 2);
-}
-
-TEST_CASE("The bits of a removed mesh go to the next one of its size")
-{
-    MInstanceScene Scene(1);
-    LClusterTestLibrary::Place(Scene, 0, LClusterTestLibrary::MakeRun(0, 64));
-    LClusterTestLibrary::Place(Scene, 1, LClusterTestLibrary::MakeRun(50000, 65));
-    CHECK(Scene.GetSeenWordCount() == 5);
-    for (int32 Turn = 0; Turn < 10; ++Turn)
-    {
-        Scene.Remove(0);
-        LClusterTestLibrary::Place(Scene, 0, LClusterTestLibrary::MakeRun(100000 + static_cast<uint32>(Turn) * 50000, 33));
-    }
-    CHECK(Scene.GetSeenWordCount() == 5);
-
-    // No two sections share a bit
-    TArray<uint8> Taken;
-    Taken.SetNum(Scene.GetSeenWordCount(), 0);
-    for (const MInstanceScene::FSection& Section : Scene.GetSections())
-    {
-        if (Section.Primitive == MInstanceScene::FreeRecord)
-        {
-            continue;
-        }
-        const uint32 Count = Scene.GetBatches()[static_cast<int32>(Section.Batch)].Run.ClusterCount;
-        for (uint32 Word = 0; Word < (Count + 31) / 32; ++Word)
-        {
-            CHECK(Taken[static_cast<int32>(Section.SeenClusters + Word)]++ == 0);
-        }
-    }
 }

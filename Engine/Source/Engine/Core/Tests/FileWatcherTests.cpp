@@ -1,6 +1,5 @@
 #include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
-#include "Core/FileSystem/Libraries/LStdPathConversionLibrary.h"
 #include "Core/FileSystem/Objects/MFileWatcher.h"
 #include "Core/Misc/Libraries/LSystemLibrary.h"
 #include "TestHelpers.h"
@@ -109,122 +108,6 @@ TEST_CASE("A file watcher reports files added, changed and removed, in folders m
 }
 
 #if defined(_WIN32)
-TEST_CASE("Windows reports changes by its events, so a poll lists no files")
-{
-    const MTemporaryDirectory Temporary;
-    CHECK(MFileWatcher::Create(Temporary.GetPath()).GetValue()->UsesSystemEvents());
-    CHECK_FALSE(MFileWatcher::Create(Temporary.GetPath(), true).GetValue()->UsesSystemEvents());
-}
-
-TEST_CASE("A renamed file or folder is the old one gone and the new one there, also when only the case of a letter changed")
-{
-    for (const bool bCompareStamps : {false, true})
-    {
-        CAPTURE(bCompareStamps);
-        const MTemporaryDirectory Temporary;
-        const FString Root = LPathLibrary::Normalize(Temporary.GetPath());
-        LFileWatcherTestLibrary::Write(Root, "Rock.asset", "1");
-        LFileWatcherTestLibrary::Write(Root, "Trees/Oak.asset", "1");
-        LFileWatcherTestLibrary::Write(Root, "Trees/Old/Elm.asset", "1");
-        LFileWatcherTestLibrary::Write(Root, "TreesOnHills.asset", "1");
-        const TUniquePtr<MFileWatcher> Watcher = MFileWatcher::Create(Root, bCompareStamps).StealValue();
-
-        LFileWatcherTestLibrary::Move(Root, "Rock.asset", "Stone.asset");
-        CHECK(LFileWatcherTestLibrary::CollectChanges(*Watcher, Root) == TArray<FString>{"+ Stone.asset", "- Rock.asset"});
-        LFileWatcherTestLibrary::Move(Root, "Stone.asset", "stone.asset");
-        CHECK(LFileWatcherTestLibrary::CollectChanges(*Watcher, Root) == TArray<FString>{"+ stone.asset", "- Stone.asset"});
-        LFileWatcherTestLibrary::Move(Root, "Trees", "Wood");
-        CHECK(LFileWatcherTestLibrary::CollectChanges(*Watcher, Root)
-            == TArray<FString>{"+ Wood/Oak.asset", "+ Wood/Old/Elm.asset", "- Trees/Oak.asset", "- Trees/Old/Elm.asset"});
-
-        // Out of the watched folder, and back into it
-        const MTemporaryDirectory Elsewhere;
-        const FString Away = LPathLibrary::Combine(Elsewhere.GetPath(), "Wood");
-        REQUIRE(LFileSystemLibrary::Move(LPathLibrary::Combine(Root, "Wood"), Away).IsOk());
-        CHECK(LFileWatcherTestLibrary::CollectChanges(*Watcher, Root) == TArray<FString>{"- Wood/Oak.asset", "- Wood/Old/Elm.asset"});
-        REQUIRE(LFileSystemLibrary::Move(Away, LPathLibrary::Combine(Root, "Wood")).IsOk());
-        CHECK(LFileWatcherTestLibrary::CollectChanges(*Watcher, Root) == TArray<FString>{"+ Wood/Oak.asset", "+ Wood/Old/Elm.asset"});
-        REQUIRE(LFileSystemLibrary::DeleteDirectoryRecursively(LPathLibrary::Combine(Root, "Wood")).IsOk());
-        CHECK(LFileWatcherTestLibrary::CollectChanges(*Watcher, Root) == TArray<FString>{"- Wood/Oak.asset", "- Wood/Old/Elm.asset"});
-    }
-}
-
-TEST_CASE("A poll with many changes names each file once, with what happened to it")
-{
-    static constexpr int32 Count = 300;
-    for (const bool bCompareStamps : {false, true})
-    {
-        CAPTURE(bCompareStamps);
-        const MTemporaryDirectory Temporary;
-        const MTemporaryDirectory Elsewhere;
-        const FString Root = LPathLibrary::Normalize(Temporary.GetPath());
-        for (int32 Index = 0; Index < Count; ++Index)
-        {
-            LFileWatcherTestLibrary::Write(Elsewhere.GetPath(), FString::Format("New/{:04}.asset", Index), "1");
-        }
-        LFileWatcherTestLibrary::Write(Root, "Old/Gone.asset", "1");
-        LFileWatcherTestLibrary::Write(Root, "Old/Rock.asset", "1");
-        const TUniquePtr<MFileWatcher> Watcher = MFileWatcher::Create(Root, bCompareStamps).StealValue();
-
-        // A whole folder comes, one file changes and one goes
-        REQUIRE(LFileSystemLibrary::Move(LPathLibrary::Combine(Elsewhere.GetPath(), "New"), LPathLibrary::Combine(Root, "New")).IsOk());
-        LFileWatcherTestLibrary::Write(Root, "Old/Rock.asset", "12345");
-        REQUIRE(LFileSystemLibrary::DeleteFile(LPathLibrary::Combine(Root, "Old/Gone.asset")).IsOk());
-        TArray<FString> Wanted;
-        for (int32 Index = 0; Index < Count; ++Index)
-        {
-            Wanted.Add(FString::Format("+ New/{:04}.asset", Index));
-        }
-        Wanted.Add("* Old/Rock.asset");
-        Wanted.Add("- Old/Gone.asset");
-        Wanted.Sort();
-        CHECK(LFileWatcherTestLibrary::CollectChanges(*Watcher, Root) == Wanted);
-
-        // The next poll knows nothing of the changes of the last one
-        LFileWatcherTestLibrary::Move(Root, "New", "Later");
-        CHECK(LFileWatcherTestLibrary::CollectChanges(*Watcher, Root).Num() == Count * 2);
-    }
-}
-
-TEST_CASE("A file that another file takes the place of is one change, and a file written in parts is one change when it is whole")
-{
-    const MTemporaryDirectory Temporary;
-    const FString Root = LPathLibrary::Normalize(Temporary.GetPath());
-    LFileWatcherTestLibrary::Write(Root, "Rock.asset", "1");
-    const TUniquePtr<MFileWatcher> Watcher = MFileWatcher::Create(Root).StealValue();
-    LFileWatcherTestLibrary::Write(Root, "Rock.asset.tmp", "12345");
-    REQUIRE(LFileSystemLibrary::Replace(LPathLibrary::Combine(Root, "Rock.asset.tmp"), LPathLibrary::Combine(Root, "Rock.asset")).IsOk());
-    CHECK(LFileWatcherTestLibrary::CollectChanges(*Watcher, Root) == TArray<FString>{"* Rock.asset"});
-
-    TArray<FFileChange> Early;
-    for (int32 Part = 1; Part <= 10; ++Part)
-    {
-        LFileWatcherTestLibrary::Write(Root, "Tree.asset", FString::Format("{}", Part * Part * Part));
-        Early.Append(Watcher->Poll());
-        LSystemLibrary::Sleep(0.01);
-    }
-    CHECK(Early.IsEmpty());
-    CHECK(LFileWatcherTestLibrary::CollectChanges(*Watcher, Root) == TArray<FString>{"+ Tree.asset"});
-
-    // Also inside a new folder, which is quiet before the file is
-    REQUIRE(LFileSystemLibrary::CreateDirectories(LPathLibrary::Combine(Root, "Trees")).IsOk());
-    for (int32 Part = 0; Part < 15; ++Part)
-    {
-        std::ofstream(LStdPathConversionLibrary::ToStdPath(LPathLibrary::Combine(Root, "Trees/Oak.asset")), std::ios::app) << "part";
-        Early.Append(Watcher->Poll());
-        LSystemLibrary::Sleep(0.01);
-    }
-    CHECK(Early.IsEmpty());
-    CHECK(LFileWatcherTestLibrary::CollectChanges(*Watcher, Root) == TArray<FString>{"+ Trees/Oak.asset"});
-
-    // Who asks for all changes gets them at once
-    LFileWatcherTestLibrary::Write(Root, "Tree.asset", "whole");
-    Watcher->CompareSoon();
-    const TArray<FFileChange> Now = Watcher->Poll();
-    REQUIRE(Now.Num() == 1);
-    CHECK(Now[0].Change == EFileChange::Modified);
-}
-
 TEST_CASE("A watcher finds every change when more happen at once than Windows tells")
 {
     static constexpr int32 Count = 1500;

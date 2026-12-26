@@ -82,17 +82,6 @@ public: // Functions
         REQUIRE(Assets->GetChangeCount() > Count);
     }
 
-    /** Runs Seconds of frames of a tenth of a second, and lets the worker threads get done in each */
-    void Run(float Seconds)
-    {
-        for (float Time = 0.0f; Time < Seconds; Time += 0.1f)
-        {
-            Assets->PollChanges();
-            Translations->Update(0.1f);
-            LSystemLibrary::Sleep(0.005);
-        }
-    }
-
     /** The data of the language file Name */
     [[nodiscard]] FString Read(FStringView Name) const
     {

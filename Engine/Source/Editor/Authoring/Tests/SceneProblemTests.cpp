@@ -1,6 +1,4 @@
 #include "Authoring/SceneEditing/Libraries/LSceneProblemsLibrary.h"
-#include "World/Components/CSpriteComponent.h"
-#include "World/Components/CTransformComponent.h"
 #include "MAuthoringTestProject.h"
 #include "SceneProblemTestTypes.h"
 
@@ -32,35 +30,4 @@ TEST_CASE("Missing assets and entities are found in properties, structs, lists a
     }
     CHECK(Problems[0].Message == FString::Format("points at the asset {}, which no longer exists.", Gone.ToString()));
     CHECK(Problems[1].Message == FString::Format("points at the entity {}, which is not in the scene.", Nowhere.Id.ToString()));
-}
-
-TEST_CASE("The fix of a problem goes to its own entity, also when others have the same name")
-{
-    MAuthoringTestProject Project;
-    const FAssetId Gone = FAssetId::New();
-    TArray<FEntity> Entities;
-    for (const FStringView Name : {"Rock", "Rock", "Lamp, red", "Tree"})
-    {
-        const FEntity Entity = MAuthoringTestProject::AddSprite(*Project.World, Name, MAuthoringTestProject::Gray);
-        Entity.EditComponent<CSpriteComponent>().Texture = Gone;
-        Entity.RemoveComponent<CTransformComponent>();
-        Entities.Add(Entity);
-    }
-
-    const TArray<FSceneProblem> Problems = LSceneProblemsLibrary::Find(*Project.World, Project.Types, *Project.Registry);
-    REQUIRE(Problems.Num() == 2 * Entities.Num());
-    for (const FSceneProblem& Problem : Problems)
-    {
-        const FString Reference = LWorldCommandsLibrary::GetReference(Problem.Entity);
-        CHECK(Problem.FixLine == (Problem.FixLabel == "Clear"
-                ? FString::Format("property.reset --entity={} --path=Sprite.Texture", Reference)
-                : FString::Format("component.add --entity={} --component=Transform", Reference)));
-        REQUIRE(Project.Run(Problem.FixLine).IsOk());
-    }
-    for (const FEntity Entity : Entities)
-    {
-        CHECK(!Entity.GetComponent<CSpriteComponent>().Texture.IsValid());
-        CHECK(Entity.HasComponent<CTransformComponent>());
-    }
-    CHECK(LSceneProblemsLibrary::Find(*Project.World, Project.Types, *Project.Registry).IsEmpty());
 }

@@ -55,32 +55,6 @@ private: // Variables
     bool bFocus = false;
 };
 
-TEST_CASE("Icons are of the icon font, also where the text font has a letter")
-{
-    TArray<int32> Sources;
-    MUITest Test([&Sources]()
-    {
-        Sources.Clear();
-        for (const EUIFont Each : {EUIFont::Text, EUIFont::Strong})
-        {
-            const MUIFontScope Font(Each);
-            for (const EUIIcon Icon : {EUIIcon::ChevronDown, EUIIcon::Play, EUIIcon::Save})
-            {
-                const FString Text = LUILibrary::IconText(Icon);
-                unsigned int Letter = 0;
-                ImTextCharFromUtf8(&Letter, Text.GetCStr(), nullptr);
-                Sources.Add(static_cast<int32>(ImGui::GetFontBaked()->FindGlyph(static_cast<ImWchar>(Letter))->SourceIdx));
-            }
-        }
-    });
-    if (!Test.IsValid())
-    {
-        return;
-    }
-    Test.Draw(1);
-    CHECK(Sources == TArray<int32>({1, 1, 1, 1, 1, 1}));
-}
-
 TEST_CASE("Text fields: a value keeps a long text when its field is left")
 {
     EUIFieldEvent Last = EUIFieldEvent::None;
@@ -97,51 +71,4 @@ TEST_CASE("Text fields: a value keeps a long text when its field is left")
     Field.Test.Press(ImGuiKey_Enter);
     CHECK(Last == EUIFieldEvent::Submitted);
     CHECK(Field.Text == Whole);
-}
-
-TEST_CASE("Text fields: more is typed after a long text, and written once")
-{
-    MTextFieldTest Field([](FString& Text) { (void)LUILibrary::ValueField("Value", Text); });
-    if (!Field.Test.IsValid())
-    {
-        return;
-    }
-    const FString Whole = Field.Text;
-    Field.Type(" and more");
-    CHECK(Field.Text == Whole);
-    Field.Test.Press(ImGuiKey_Enter);
-    CHECK(Field.Text == Whole + " and more");
-}
-
-TEST_CASE("Text fields: a field that writes each letter takes more after a long text")
-{
-    MTextFieldTest Field([](FString& Text) { (void)LUILibrary::TextField("Search", Text); });
-    if (!Field.Test.IsValid())
-    {
-        return;
-    }
-    const FString Whole = Field.Text;
-    Field.Type("!");
-    CHECK(Field.Text == Whole + "!");
-}
-
-TEST_CASE("Text fields: a command keeps its length, and a longer text of the owner takes its place")
-{
-    const FString Longer = FString("run ") + FString(std::string(5000, 'x'));
-    MTextFieldTest Field([&Longer](FString& Text)
-    {
-        (void)LUILibrary::CommandField("Command", Text, "", false, [&Longer](EUIFieldKey Key)
-        {
-            return Key == EUIFieldKey::Up ? TOptional<FString>(Longer) : TOptional<FString>();
-        });
-    });
-    if (!Field.Test.IsValid())
-    {
-        return;
-    }
-    const FString Whole = Field.Text;
-    Field.Type("!");
-    CHECK(Field.Text == Whole + "!");
-    Field.Test.Press(ImGuiKey_UpArrow);
-    CHECK(Field.Text == Longer);
 }

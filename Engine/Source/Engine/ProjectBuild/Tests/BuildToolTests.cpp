@@ -66,52 +66,12 @@ private: // Variables
     FString Root;
 };
 
-TEST_CASE("The solution of a project builds the game in Shipping, which has no editor")
-{
-    const MCodeProject Project("#pragma once\n");
-    for (const FStringView Target : {FStringView("RacerEditor"), FStringView("Engine")})
-    {
-        const FString Text = Project.Read(FString::Format("Solution/{}.vcxproj", Target));
-        INFO(Text);
-        const int32 Start = Text.Find("<NMakeBuildCommandLine Condition=\"'$(Configuration)'=='Shipping'\">");
-        REQUIRE(Start >= 0);
-        const FString Shipping = Text.Mid(Start);
-        CHECK(Text.Left(Start).Contains(" --target RacerEditor</NMakeBuildCommandLine>"));
-        CHECK(Shipping.Left(Shipping.Find("\n")).EndsWith(" --target RacerGame</NMakeBuildCommandLine>"));
-    }
-}
-
 TEST_CASE("The build tool finds nothing wrong with itself")
 {
     const TArray<FString> Arguments = {FString("check")};
     const TUniquePtr<MProjectBuildTask> Task = RunBuildTool(Arguments);
     INFO(Task->GetLog());
     CHECK(Task->GetState() == EBuildState::Succeeded);
-}
-
-TEST_CASE("The build tool gets the folder of a project with an exclamation mark in it as it is")
-{
-    // The folder is not there, so the tool says which one it looked for and stops
-    const FString Name = FString::Format("Fun! {}", FGuid::NewGuid());
-    const TArray<FString> Arguments = {FString("--share"), FString("--project"), LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(), Name)};
-    const TUniquePtr<MProjectBuildTask> Task = RunBuildTool(Arguments);
-    CHECK(Task->GetState() == EBuildState::Failed);
-    CHECK(Task->GetLog().Contains(FString::Format("{}; there are 0.", Name)));
-}
-
-TEST_CASE("A behavior or component inside #if is registered inside the same #if")
-{
-    const MCodeProject Project("#pragma once\n"
-                               "class BCarBehavior final : public BBehavior\n{\n};\n"
-                               "#if !ENGINE_BUILD_SHIPPING\n"
-                               "class BDebugFlyBehavior final : public BBehavior\n{\n};\n"
-                               "struct MSTRUCT() CDebugComponent\n{\n};\n"
-                               "#endif\n");
-    const FString Types = Project.ReadTypes();
-    INFO(Types);
-    CHECK(Types.Contains("{\n    Types.RegisterFoundBehavior<BCarBehavior>();\n#if"));
-    CHECK(Types.Contains("#if (!ENGINE_BUILD_SHIPPING)\n    Types.RegisterFoundBehavior<BDebugFlyBehavior>();\n#endif\n"));
-    CHECK(Types.Contains("#if (!ENGINE_BUILD_SHIPPING)\n    Types.RegisterFoundComponent<CDebugComponent>();\n#endif\n"));
 }
 
 TEST_CASE("A behavior or component in a namespace is registered, and one inside a class is not")

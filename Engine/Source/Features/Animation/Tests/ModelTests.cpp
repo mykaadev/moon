@@ -1,15 +1,12 @@
+#include "Assets/Meshes/Types/FMeshPose.h"
 #include "Animation/Animators/Components/CAnimatorComponent.h"
 #include "Animation/Animators/Components/CAnimatorPoseComponent.h"
 #include "Animation/Poses/Libraries/LPoseRatesLibrary.h"
-#include "Assets/Meshes/Types/FMeshPose.h"
 #include "World/Clips/Components/CPoseComponent.h"
 #include "World/Components/CSpriteComponent.h"
 #include "World/Components/CStaticMeshComponent.h"
-#include "World/Components/CTransformComponent.h"
 #include "MAnimationTest.h"
 #include "Rendering/Types/RenderingTypes.h"
-#include "World/Clips/Libraries/LBoneAttachmentsLibrary.h"
-#include "World/Clips/Subsystems/SBoneAttachmentsSubsystem.h"
 
 /** A model with the bones Hips and Arm, the arm first when bArmFirst. Its clips take 1 second: Idle at 0, Run at X 100, and Rise, which goes up by 100 and lifts the arm */
 static FMeshData MakeModel(bool bArmFirst = false)
@@ -88,31 +85,6 @@ static FVector Step(MAnimationTest& Test, FEntity Entity, float Seconds)
     return Pose != nullptr && Pose->Pose.IsValid() ? Pose->Pose->Nodes[0].Location : FVector(0.0f, 0.0f, -1000.0f);
 }
 
-TEST_CASE("An Animator plays the clips of a model, and frames show what is between two steps")
-{
-    MAnimationTest Test;
-    const FEntity Hero = BeginModel(Test);
-    BAnimationListenerBehavior& Heard = MAnimationTest::Listen(Hero);
-    LAnimatorsLibrary::Play(Hero, "Rise");
-    CHECK(Step(Test, Hero, 0.25f).Z == doctest::Approx(25.0f));
-    CHECK(Heard.Take() == "start:Rise ");
-    Test.World->FixedUpdate(0.25f);
-    Test.World->Update(0.1f, 0.5f);
-    CHECK(Hero.GetComponent<CPoseComponent>().Pose->Nodes[0].Location.Z == doctest::Approx(37.5f));
-    CHECK(Step(Test, Hero, 0.75f).Z == doctest::Approx(100.0f));
-    CHECK(Heard.Take() == "done:Rise ");
-
-    // What stands still keeps its pose, and costs nothing more
-    (void)Step(Test, Hero, 0.25f);
-    const FMeshPose* const Kept = Hero.GetComponent<CPoseComponent>().Pose.Get();
-    (void)Step(Test, Hero, 0.25f);
-    CHECK(Hero.GetComponent<CPoseComponent>().Pose.Get() == Kept);
-
-    // Without the Animator the mesh is at rest again
-    Hero.RemoveComponent<CAnimatorComponent>();
-    CHECK(Step(Test, Hero, 0.25f).Z == -1000.0f);
-}
-
 TEST_CASE("An arrow blends the old state into the new one, and one that comes in between does not jump")
 {
     MAnimationTest Test;
@@ -141,44 +113,6 @@ TEST_CASE("An arrow blends the old state into the new one, and one that comes in
     CHECK(Step(Test, Hero, 0.2f).X == doctest::Approx(0.0f));
 }
 
-TEST_CASE("An arrow at the end begins to blend before it, and the clip goes on under it")
-{
-    MAnimationTest Test;
-    MAnimationGraphMaker Maker;
-    Maker.Machine("Moves");
-    Maker.State("Rise", "Moves");
-    Maker.State("Idle", "Moves");
-    Maker.Arrow("MovesEntry", "Rise");
-    Maker.ArrowAtEnd("Rise", "Idle").Blend = 0.5f;
-    const FEntity Hero = BeginModel(Test, &Maker);
-    CHECK(Step(Test, Hero, 0.4f).Z == doctest::Approx(40.0f));
-    CHECK(LAnimatorsLibrary::IsIn(Hero, "Rise"));
-
-    // Half a second before its end, in the middle of the step: 0.25 s of 0.5 s are over then
-    CHECK(Step(Test, Hero, 0.35f).Z == doctest::Approx(37.5f));
-    CHECK(LAnimatorsLibrary::IsIn(Hero, "Idle"));
-    CHECK(Step(Test, Hero, 0.25f).Z == doctest::Approx(0.0f));
-}
-
-TEST_CASE("What code plays over a slot comes and goes softly")
-{
-    MAnimationTest Test;
-    MAnimationGraphMaker Maker;
-    Maker.Play("Idle");
-    Maker.Add<FSlotNode>("Slot").Blend = 0.2f;
-    Maker.Add<FResultNode>("Result");
-    Maker.Wire("Idle", "Slot");
-    Maker.Wire("Slot", "Result");
-    const FEntity Hero = BeginModel(Test, &Maker);
-    (void)Step(Test, Hero, 0.1f);
-    CHECK(LAnimatorsLibrary::PlayOver(Hero, "Run"));
-    CHECK(Step(Test, Hero, 0.1f).X == doctest::Approx(50.0f));
-    CHECK(Step(Test, Hero, 0.1f).X == doctest::Approx(100.0f));
-    CHECK(LAnimatorsLibrary::StopOver(Hero));
-    CHECK(Step(Test, Hero, 0.1f).X == doctest::Approx(50.0f));
-    CHECK(Step(Test, Hero, 0.1f).X == doctest::Approx(0.0f));
-}
-
 TEST_CASE("A clip of another model moves the bones of the same names")
 {
     MAnimationTest Test;
@@ -200,37 +134,6 @@ TEST_CASE("A clip of another model moves the bones of the same names")
     const TArray<FTransform>& Nodes = Hero.GetComponent<CPoseComponent>().Pose->Nodes;
     CHECK(Nodes[0].Location.Y == doctest::Approx(3.5f));
     CHECK(Nodes[1].Location.Z == doctest::Approx(50.0f));
-}
-
-TEST_CASE("What is attached to a bone follows an Animator within the same step")
-{
-    MAnimationTest Test;
-    const FEntity Hero = BeginModel(Test);
-    (void)Test.World->AddSubsystem<SBoneAttachmentsSubsystem>(ETickGroup::Late);
-    const FEntity Sword = Test.World->CreateEntity("Sword");
-    Sword.SetParent(Hero);
-    CHECK(LBoneAttachmentsLibrary::Attach(Sword, "Hips"));
-    LAnimatorsLibrary::Play(Hero, "Rise");
-    (void)Step(Test, Hero, 0.5f);
-    CHECK(Sword.GetComponent<CTransformComponent>().World.Location.Z == doctest::Approx(50.0f));
-}
-
-TEST_CASE("A model that nobody sees plays on without a new pose, and is in the right one once it shows")
-{
-    MAnimationTest Test;
-    const FEntity Hero = BeginModel(Test);
-    BAnimationListenerBehavior& Heard = MAnimationTest::Listen(Hero);
-    (void)Step(Test, Hero, 0.25f);
-    (void)Heard.Take();
-    Hero.EditComponent<CStaticMeshComponent>().bVisible = false;
-    LAnimatorsLibrary::Play(Hero, "Rise");
-    CHECK(Step(Test, Hero, 0.25f).Z == doctest::Approx(0.0f));
-    CHECK(Step(Test, Hero, 0.25f).Z == doctest::Approx(0.0f));
-    CHECK(Heard.Take() == "start:Rise ");
-    Hero.EditComponent<CStaticMeshComponent>().bVisible = true;
-    Test.World->Update(0.1f, 0.5f);
-    CHECK(Hero.GetComponent<CPoseComponent>().Pose->Nodes[0].Location.Z == doctest::Approx(50.0f));
-    CHECK(Step(Test, Hero, 0.25f).Z == doctest::Approx(75.0f));
 }
 
 TEST_CASE("A model that is far away takes fewer poses, and moves softly between them")

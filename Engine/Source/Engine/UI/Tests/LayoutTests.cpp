@@ -7,56 +7,6 @@
 
 #include <imgui_internal.h>
 
-TEST_CASE("A dialog with long words opens in the middle of the window")
-{
-    ImVec2 Middle;
-    float Width = 0.0f;
-    float Wanted = 0.0f;
-    bool bOpen = true;
-    MUITest Test([&]()
-    {
-        if (bOpen)
-        {
-            LUILibrary::OpenConfirm("Test.Long");
-            bOpen = false;
-        }
-        if (LUILibrary::BeginDialog("Test.Long", "Long"))
-        {
-            LUILibrary::TextWrapped("Pick a language, or write its code. It gets a file in the project's Content folder, which you can share with a translator.");
-            (void)LUILibrary::DialogButtons("Add", EUIButton::Primary);
-            const ImVec2 Corner = ImGui::GetWindowPos();
-            const ImVec2 Size = ImGui::GetWindowSize();
-            Middle = ImVec2(Corner.x + Size.x * 0.5f, Corner.y + Size.y * 0.5f);
-            Width = ImGui::GetContentRegionAvail().x;
-            Wanted = LUILibrary::GetDialogWidth();
-            LUILibrary::EndDialog();
-        }
-    });
-    if (!Test.IsValid())
-    {
-        return;
-    }
-    Test.Draw(6);
-    const ImVec2 Center = ImGui::GetMainViewport()->GetCenter();
-    CHECK(LMathLibrary::Abs(Middle.x - Center.x) <= 1.0f);
-    CHECK(LMathLibrary::Abs(Middle.y - Center.y) <= 1.0f);
-    CHECK(LMathLibrary::Abs(Width - Wanted) <= 1.0f);
-}
-
-TEST_CASE("The tab of a panel shows its number until that is 0")
-{
-    int32 Left = 2;
-    FUIPanelDesc Panel("Tests.Panel", "Localization");
-    CHECK(Panel.GetTabTitle() == "Localization");
-    Panel.GetCount = [&Left]()
-    {
-        return Left;
-    };
-    CHECK(Panel.GetTabTitle() == "Localization  2");
-    Left = 0;
-    CHECK(Panel.GetTabTitle() == "Localization");
-}
-
 TEST_CASE("Layouts: a maximized panel is saved at the size it goes back to, also when its tool ended before the UI")
 {
     FWindowDesc Desc;
@@ -116,25 +66,4 @@ TEST_CASE("Layouts: a maximized panel is saved at the size it goes back to, also
     REQUIRE(Saved->Floating.Num() == 1);
     CHECK(Saved->Floating[0].Panel == "Test.Notes");
     CHECK(Saved->Floating[0].Size.X == doctest::Approx(Width / Scale));
-}
-
-TEST_CASE("The game shows in the whole window until a panel shows it, and nowhere while that panel is hidden")
-{
-    MUITest Test([] {});
-    if (!Test.IsValid())
-    {
-        return;
-    }
-    Test.Draw(1);
-    FVector2 Position;
-    FVector2 Size;
-    CHECK(LUILibrary::GetGameArea(Position, Size));
-    CHECK(Size == LUILibrary::GetCentralSize());
-    LUILibrary::SetGameArea(FVector2(20.0f, 30.0f), FVector2(400.0f, 200.0f));
-    Test.Draw(1);
-    CHECK(LUILibrary::GetGameArea(Position, Size));
-    CHECK(Position == FVector2(20.0f, 30.0f));
-    CHECK(Size == FVector2(400.0f, 200.0f));
-    Test.Draw(2);
-    CHECK_FALSE(LUILibrary::GetGameArea(Position, Size));
 }

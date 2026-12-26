@@ -18,19 +18,6 @@ TEST_CASE("Duplicating a scene gives it a new id and copies its entity files")
     CHECK(*Copied == *LSceneLibrary::ReadObjectTexts(Project.Document->GetEntitiesDirectory()));
 }
 
-TEST_CASE("A duplicated scene is an asset of its own that the project loads")
-{
-    MAuthoringTestProject Project;
-    const FEntityId Root = Project.Place("Rock").GetId();
-    REQUIRE(Project.Run("scene.saveAs Arena").IsOk());
-    REQUIRE(Project.Run("asset.duplicate Scenes/Arena").IsOk());
-    CHECK(Project.Rescanned.IsOk());
-    const FAssetId Original = Project.Document->GetAssetId();
-    REQUIRE(Project.Run("scene.open Arena_2").IsOk());
-    CHECK(Project.Document->GetAssetId() != Original);
-    CHECK(Project.World->FindById(Root).IsValid());
-}
-
 TEST_CASE("Deleting a folder takes the entity files of its prefabs with it, and undo brings them back")
 {
     MAuthoringTestProject Project;

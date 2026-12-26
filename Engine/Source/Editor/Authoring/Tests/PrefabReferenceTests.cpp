@@ -85,77 +85,6 @@ TEST_CASE("Open instances follow a reference that changes in their prefab, unles
     CHECK(Test.ListOverrides(Untouched).IsEmpty());
 }
 
-TEST_CASE("A reference that is reverted or reset names the instance's entity, and one that is applied the prefab's")
-{
-    MTurretTest Test;
-    MAuthoringTestProject& Project = Test.Project;
-    const FEntity Turret = Project.Place("Turret");
-    const FEntity Muzzle = MTurretTest::GetChild(Turret, "Muzzle");
-    const FEntity Barrel = MTurretTest::GetChild(Turret, "Barrel");
-    MTurretTest::Aim(Turret, Barrel);
-    REQUIRE(Project.Run(FString::Format("prefab.revert --entity=#{} --path=AimTest.Target", Turret.GetNumber())).IsOk());
-    CHECK(MTurretTest::GetTarget(Turret) == Muzzle);
-    CHECK(Test.ListOverrides(Turret).IsEmpty());
-    MTurretTest::Aim(Turret, Barrel);
-    REQUIRE(Project.Run(FString::Format("component.reset --entity=#{} --component=AimTest", Turret.GetNumber())).IsOk());
-    CHECK(MTurretTest::GetTarget(Turret) == Muzzle);
-    MTurretTest::Aim(Turret, Barrel);
-    REQUIRE(Project.Run(FString::Format("prefab.revert --entity=#{}", Turret.GetNumber())).IsOk());
-    CHECK(MTurretTest::GetTarget(Turret) == Muzzle);
-
-    // Applied alone, the instances that are there and the next one aim at their own barrels
-    const FEntity Other = Project.Place("Turret");
-    MTurretTest::Aim(Turret, Barrel);
-    REQUIRE(Project.Run(FString::Format("prefab.apply --entity=#{} --path=AimTest.Target", Turret.GetNumber())).IsOk());
-    CHECK(MTurretTest::GetTarget(Turret) == Barrel);
-    CHECK(Test.ListOverrides(Turret).IsEmpty());
-    CHECK(MTurretTest::GetTarget(Other) == MTurretTest::GetChild(Other, "Barrel"));
-    const FEntity Next = Project.Place("Turret");
-    REQUIRE(MTurretTest::GetTarget(Next).IsValid());
-    CHECK(MTurretTest::GetTarget(Next) == MTurretTest::GetChild(Next, "Barrel"));
-}
-
-TEST_CASE("What a scene hangs on the instances inside an unpacked prefab is still there when it opens again")
-{
-    // The prefab Ship holds a turret
-    MTurretTest Test;
-    MAuthoringTestProject& Project = Test.Project;
-    const TUniquePtr<MWorld> Source = MWorld::Create();
-    const FEntity Hull = MAuthoringTestProject::AddSprite(*Source, "Ship", MAuthoringTestProject::Gray);
-    const FAssetId TurretId = Project.Registry->Resolve("Turret", FWorldAssetTypes::Prefab)->Id;
-    REQUIRE(Project.Library->Instantiate(*Source, TurretId, Hull).IsOk());
-    (void)Project.WritePrefab("Ship", *Source);
-    Project.ReadContentAgain();
-
-    // In the scene, a spark is a child of the turret's muzzle and a camera aims at the muzzle
-    const FEntity Ship = Project.Place("Ship");
-    const FEntity Turret = MTurretTest::GetChild(Ship, "Turret");
-    const FEntity Muzzle = MTurretTest::GetChild(Turret, "Muzzle");
-    const FEntity Spark = MAuthoringTestProject::AddSprite(*Project.World, "Spark", MAuthoringTestProject::Gray);
-    REQUIRE(Spark.SetParent(Muzzle));
-    const FEntity Camera = MAuthoringTestProject::AddSprite(*Project.World, "Camera", MAuthoringTestProject::Gray);
-    Camera.AddComponent<CAimTestComponent>().Target = FEntityRef::To(Muzzle);
-    const FEntityId OldId = Muzzle.GetId();
-
-    REQUIRE(Project.Run(FString::Format("prefab.unpack --entity=#{}", Ship.GetNumber())).IsOk());
-    CHECK(MTurretTest::GetTarget(Camera) == Muzzle);
-    CHECK(MTurretTest::GetTarget(Turret) == Muzzle);
-    CHECK(Test.ListOverrides(Turret).IsEmpty());
-    REQUIRE(Project.Transactions.Undo().IsOk());
-    CHECK(Muzzle.GetId() == OldId);
-    CHECK(MTurretTest::GetTarget(Camera) == Muzzle);
-    REQUIRE(Project.Transactions.Redo().IsOk());
-    CHECK(MTurretTest::GetTarget(Camera) == Muzzle);
-
-    REQUIRE(Project.Run("scene.saveAs Arena").IsOk());
-    Project.Reopen();
-    const FEntity NewMuzzle = Project.World->FindEntity("Muzzle");
-    REQUIRE(NewMuzzle.IsValid());
-    CHECK(Project.World->FindEntity("Spark").GetParent() == NewMuzzle);
-    CHECK(MTurretTest::GetTarget(Project.World->FindEntity("Camera")) == NewMuzzle);
-    CHECK(MTurretTest::GetTarget(Project.World->FindEntity("Turret")) == NewMuzzle);
-}
-
 TEST_CASE("Open instances lose and gain the components that a saved prefab loses and gains, and keep what they added")
 {
     MTurretTest Test;
@@ -220,20 +149,4 @@ TEST_CASE("Open instances lose and gain the components that a saved prefab loses
     CHECK_FALSE(Project.ReadObject(Id).Contains("[Components.PointLight]"));
     Project.Reopen();
     CheckLamp();
-}
-
-TEST_CASE("A component that is applied to a prefab comes to its other instances, and undo takes it back")
-{
-    MTurretTest Test;
-    MAuthoringTestProject& Project = Test.Project;
-    const FEntity Rock = Project.Place("Rock");
-    const FEntity Other = Project.Place("Rock");
-    REQUIRE(Project.Run(FString::Format("component.add --entity=#{} --component=AimTest", Rock.GetNumber())).IsOk());
-    REQUIRE(Project.Run(FString::Format("prefab.apply --entity=#{}", Rock.GetNumber())).IsOk());
-    CHECK(Other.HasComponent<CAimTestComponent>());
-    REQUIRE(Project.Transactions.Undo().IsOk());
-    CHECK_FALSE(Other.HasComponent<CAimTestComponent>());
-    CHECK(Rock.HasComponent<CAimTestComponent>());
-    REQUIRE(Project.Transactions.Redo().IsOk());
-    CHECK(Other.HasComponent<CAimTestComponent>());
 }

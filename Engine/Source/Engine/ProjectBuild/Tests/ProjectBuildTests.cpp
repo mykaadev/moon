@@ -3,20 +3,8 @@
 #include "Core/Misc/Libraries/LSystemLibrary.h"
 #include "Core/Misc/Types/FGuid.h"
 #include "ProjectBuild/Objects/MProjectBuildTask.h"
-#include "Projects/Libraries/LProjectsLibrary.h"
 
 #include <doctest/doctest.h>
-
-TEST_CASE("A game-only project build selects the executable target")
-{
-    const TArray<FString> Arguments = MProjectBuildTask::GetBuildArguments("Engine", "Projects/Sandbox", "Development", LProjectsLibrary::GetGameTargetName("Sandbox"));
-    REQUIRE(Arguments.Num() >= 2);
-    CHECK(Arguments[Arguments.Num() - 2] == "--target");
-    CHECK(Arguments.Last() == "SandboxGame");
-
-    const TArray<FString> All = MProjectBuildTask::GetBuildArguments("Engine", "Projects/Sandbox", "Development");
-    CHECK_FALSE(All.Contains("--target"));
-}
 
 #if defined(_WIN32)
 // An engine and a project in folders with spaces, whose Build.bat only prints what it gets

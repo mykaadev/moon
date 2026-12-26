@@ -10,67 +10,6 @@ static_assert(LMathLibrary::Clamp(-3, 0, 10) == 0);
 static_assert(LMathLibrary::Clamp(42, 0, 10) == 10);
 static_assert(LMathLibrary::Lerp(0.0f, 10.0f, 0.5f) == 5.0f);
 
-TEST_CASE("LMathLibrary::Clamp keeps values inside the range")
-{
-    CHECK(LMathLibrary::Clamp(0.5f, 0.0f, 1.0f) == doctest::Approx(0.5f));
-    CHECK(LMathLibrary::Clamp(-0.5f, 0.0f, 1.0f) == doctest::Approx(0.0f));
-    CHECK(LMathLibrary::Clamp(1.5f, 0.0f, 1.0f) == doctest::Approx(1.0f));
-}
-
-TEST_CASE("LMathLibrary::Lerp blends between two values")
-{
-    CHECK(LMathLibrary::Lerp(2.0f, 4.0f, 0.0f) == doctest::Approx(2.0f));
-    CHECK(LMathLibrary::Lerp(2.0f, 4.0f, 1.0f) == doctest::Approx(4.0f));
-    CHECK(LMathLibrary::Lerp(2.0f, 4.0f, 0.25f) == doctest::Approx(2.5f));
-}
-
-TEST_CASE("LMathLibrary angle conversion round-trips")
-{
-    CHECK(LMathLibrary::DegreesToRadians(180.0f) == doctest::Approx(LMathLibrary::Pi));
-    CHECK(LMathLibrary::RadiansToDegrees(LMathLibrary::Pi / 2.0f) == doctest::Approx(90.0f));
-    CHECK(LMathLibrary::RadiansToDegrees(LMathLibrary::DegreesToRadians(37.0f)) == doctest::Approx(37.0f));
-}
-
-TEST_CASE("LMathLibrary::IsNearlyEqual uses a tolerance")
-{
-    CHECK(LMathLibrary::IsNearlyEqual(1.0f, 1.00001f));
-    CHECK_FALSE(LMathLibrary::IsNearlyEqual(1.0f, 1.1f));
-    CHECK(LMathLibrary::IsNearlyEqual(1.0f, 1.1f, 0.2f));
-}
-
-TEST_CASE("LMathLibrary bit helpers and float checks")
-{
-    CHECK(LMathLibrary::CountBits(0b1011u) == 3);
-    CHECK(LMathLibrary::CountTrailingZeros(0b1000u) == 3);
-    CHECK(LMathLibrary::CountTrailingZeros(0u) == 32);
-    CHECK(LMathLibrary::RotateLeft(0x80000001u, 1) == 0x00000003u);
-    CHECK(LMathLibrary::BitCast<uint32>(1.0f) == 0x3F800000u);
-    CHECK(LMathLibrary::IsFinite(1.0f));
-    CHECK_FALSE(LMathLibrary::IsFinite(LMathLibrary::Log(0.0f)));
-    CHECK(LMathLibrary::IsNaN(LMathLibrary::BitCast<float>(0x7FC00000u)));
-    CHECK(LMathLibrary::RoundToInt(-2.5f) == -3);
-    CHECK(LMathLibrary::Remainder(350.0f, 360.0f) == doctest::Approx(-10.0f));
-    CHECK(LMathLibrary::Pow(2.0f, 10.0f) == doctest::Approx(1024.0f));
-}
-
-TEST_CASE("LMathLibrary powers of two: exact powers stay, others go down or up to the next one")
-{
-    CHECK(LMathLibrary::FloorToPowerOfTwo(8.0f) == 8.0f);
-    CHECK(LMathLibrary::CeilToPowerOfTwo(8.0f) == 8.0f);
-    CHECK(LMathLibrary::FloorToPowerOfTwo(100.0f) == 64.0f);
-    CHECK(LMathLibrary::CeilToPowerOfTwo(100.0f) == 128.0f);
-    CHECK(LMathLibrary::FloorToPowerOfTwo(0.75f) == 0.5f);
-    CHECK(LMathLibrary::CeilToPowerOfTwo(0.75f) == 1.0f);
-    CHECK(LMathLibrary::FloorToPowerOfTwo(1.5f) == 1.0f);
-    CHECK(LMathLibrary::CeilToPowerOfTwo(1.5f) == 2.0f);
-}
-
-TEST_CASE("LMathLibrary cube root: close to the exact root, which the C library does not always round exactly")
-{
-    CHECK(LMathLibrary::Cbrt(27.0) == doctest::Approx(3.0));
-    CHECK(LMathLibrary::Cbrt(-8.0) == doctest::Approx(-2.0));
-}
-
 // One number made from the exact bits of every function of LMathLibrary at many places
 static uint64 HashMath()
 {

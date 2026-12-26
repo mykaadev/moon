@@ -26,14 +26,3 @@ struct CGeneratorTestComponent final
     int32 Count = 2;
 };
 
-// A behavior that counts its steps and frames
-class BCountingTestBehavior final : public BBehavior
-{
-public: // Functions
-    void OnFixedUpdate(float) override { ++Calls; }
-    void OnUpdate(float) override { ++Calls; }
-
-public: // Variables
-    /** How many times it ran */
-    int32 Calls = 0;
-};

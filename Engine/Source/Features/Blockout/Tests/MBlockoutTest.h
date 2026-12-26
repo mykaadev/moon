@@ -64,21 +64,6 @@ public: // Functions
         return Entity;
     }
 
-    /** A body at Location with a collider of Shape, 50 cm from its middle to its lowest point */
-    [[nodiscard]] FEntity MakeBody(const FVector& Location, ECollider3DShape Shape) const
-    {
-        const FEntity Entity = World->CreateEntity("Body");
-        Entity.AddComponent<CTransformComponent>().Local.Location = Location;
-        Entity.AddComponent<CBody3DComponent>();
-        CCollider3DComponent Collider;
-        Collider.Shape = Shape;
-        Collider.Radius = Shape == ECollider3DShape::Capsule ? 25.0f : 50.0f;
-        Collider.Height = 100.0f;
-        Collider.Size = FVector(100.0f, 100.0f, 100.0f);
-        Entity.AddComponent(Collider);
-        return Entity;
-    }
-
     /** Takes Steps steps: each a fixed step and a frame of a game, or a frame of an editor */
     void Step(int32 Steps = 1) const
     {

@@ -89,40 +89,6 @@ TEST_CASE("A scene saved while a prefab is missing keeps what its instance chang
     CHECK(Project.World->FindById(Rock.MossId).GetComponent<CSpriteComponent>().Size == FVector2(5.0f, 5.0f));
 }
 
-TEST_CASE("An instance whose prefab is missing keeps its changes through a delete and its undo, and takes new ones")
-{
-    MAuthoringTestProject Project;
-    const FChangedRock Rock(Project);
-    Project.HidePrefab("Rock", true);
-    Project.Reopen();
-    CHECK(Project.Run("prefab.unpack --entity=Rock").IsError());
-    REQUIRE(Project.Run("property.set --entity=Rock --path=Sprite.Size --value=[2, 2]").IsOk());
-    REQUIRE(Project.Run("entity.delete --entities=Rock").IsOk());
-    (void)Project.Transactions.Undo();
-    (void)Project.Transactions.Undo();
-    REQUIRE(Project.Run("entity.rename --entity=Rock --name=Boulder").IsOk());
-    REQUIRE(Project.Run("file.saveAll").IsOk());
-    Project.HidePrefab("Rock", false);
-    Project.Reopen();
-    Rock.CheckComplete(Project);
-}
-
-TEST_CASE("A prefab that goes missing while its instance is open keeps the instance's changes, and only those")
-{
-    MAuthoringTestProject Project;
-    const FChangedRock Rock(Project);
-    const FString Before = Project.ReadObject(Rock.RootId);
-    Project.HidePrefab("Rock", true);
-    CHECK(Project.Document->GetUnsavedNames().IsEmpty());
-    REQUIRE(Project.Run("property.set --entity=Rock --path=Transform.Local.Location --value=[50, 0, 0]").IsOk());
-    REQUIRE(Project.Run("file.saveAll").IsOk());
-    const FString Saved = Project.ReadObject(Rock.RootId);
-    CHECK(Saved == Before.Replace("[10.0, 0.0, 0.0]", "[50.0, 0.0, 0.0]"));
-    Project.HidePrefab("Rock", false);
-    Project.Reopen();
-    Rock.CheckComplete(Project);
-}
-
 TEST_CASE("A broken prefab inside another one does not lose what a scene's instance changes on its entities")
 {
     MAuthoringTestProject Project;

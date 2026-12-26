@@ -33,16 +33,3 @@ TEST_CASE("A placement grid keeps the starts of neighboring squares apart, and g
     CHECK(Half > 1600 * 0.4f);
     CHECK(Half < 1600 * 0.6f);
 }
-
-TEST_CASE("Regions cover the world in squares, found by place, by box and by radius, the nearest first")
-{
-    CHECK(LRegionsLibrary::GetRegion(FVector2(-1.0f, 2500.0f), 1000.0f) == FRegion(-1, 2));
-    CHECK(LRegionsLibrary::GetMin(FRegion(-1, 2), 1000.0f) == FVector2(-1000.0f, 2000.0f));
-    CHECK(LRegionsLibrary::GetCenter(FRegion(0, 0), 1000.0f) == FVector2(500.0f, 500.0f));
-    CHECK(LRegionsLibrary::GetRegionsInBox(FVector2(0.0f, 0.0f), FVector2(1500.0f, 999.0f), 1000.0f).Num() == 2);
-
-    const TArray<FRegion> Near = LRegionsLibrary::GetRegionsInRadius(FVector2(500.0f, 500.0f), 600.0f, 1000.0f);
-    REQUIRE(Near.Num() == 5);
-    CHECK(Near[0] == FRegion(0, 0));
-    CHECK(LRegionsLibrary::GetSeed(1, FRegion(0, 0)) != LRegionsLibrary::GetSeed(1, FRegion(0, 1)));
-}

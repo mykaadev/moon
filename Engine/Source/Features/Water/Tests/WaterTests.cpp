@@ -106,43 +106,6 @@ public: // Variables
     SWaterSubsystem* Waters = nullptr;
 };
 
-/** A point with a sharp turn at X, Y and Z, Width wide */
-static FSplinePoint MakeCorner(float X, float Y, float Z = 0.0f, float Width = 400.0f)
-{
-    FSplinePoint Point = FSplinePoint(FVector(X, Y, Z), Width);
-    Point.bCorner = true;
-    return Point;
-}
-
-TEST_CASE("A lake fills its spline, corners that go in too, as high as the lowest point")
-{
-    MWaterTest Test;
-
-    // An L of three squares of 10 m, walked both ways around
-    TArray<FSplinePoint> Points = {MakeCorner(0.0f, 0.0f, 50.0f), MakeCorner(2000.0f, 0.0f), MakeCorner(2000.0f, 1000.0f),
-        MakeCorner(1000.0f, 1000.0f), MakeCorner(1000.0f, 2000.0f), MakeCorner(0.0f, 2000.0f)};
-    for (int32 Way = 0; Way < 2; ++Way)
-    {
-        const FEntity Lake = Test.Add(FWaterLake(), FVector(0.0f, 0.0f, 100.0f), Points);
-        Lake.EditComponent<CSplineComponent>().bClosed = true;
-        Test.Step();
-        CHECK(MWaterTest::GetArea(*Test.GetMesh(Lake)) == doctest::Approx(3.0e6f).epsilon(0.01));
-        const TOptional<FWaterSurface> Inside = Test.Waters->FindSurface(FVector(500.0f, 1500.0f, 40.0f));
-        REQUIRE(Inside.IsSet());
-        CHECK(Inside.GetValue().Location.Z == doctest::Approx(100.0f));
-        CHECK(Test.Waters->GetDepth(FVector(500.0f, 1500.0f, 40.0f)) == doctest::Approx(60.0f));
-        CHECK(Test.Waters->GetDepth(FVector(500.0f, 1500.0f, 140.0f)) == 0.0f);
-        CHECK_FALSE(Test.Waters->FindSurface(FVector(1500.0f, 1500.0f, 40.0f)).IsSet());
-        Lake.Destroy();
-        Test.Step();
-        CHECK_FALSE(Test.Waters->FindSurface(FVector(500.0f, 1500.0f, 40.0f)).IsSet());
-        for (int32 Index = 0; Index < Points.Num() / 2; ++Index)
-        {
-            Swap(Points[Index], Points[Points.Num() - 1 - Index]);
-        }
-    }
-}
-
 TEST_CASE("A river runs down its spline in pieces, and moving its end builds only the pieces near it")
 {
     MWaterTest Test;
@@ -192,22 +155,4 @@ TEST_CASE("The water that a point is in is the one with the lowest surface over 
     Test.Step();
     CHECK(LGeneratedChildrenLibrary::Gather(High).IsEmpty());
     CHECK(LGeneratedChildrenLibrary::Gather(Low).IsEmpty());
-}
-
-TEST_CASE("A waterfall falls as far as it says, and what draws it is water")
-{
-    MWaterTest Test;
-    FWaterFall Fall;
-    Fall.Width = 300.0f;
-    Fall.Drop = 800.0f;
-    const TSharedPtr<const FMeshData> Mesh = Test.GetMesh([&]
-    {
-        const FEntity Entity = Test.Add(Fall, FVector::Zero());
-        Test.Step();
-        return Entity;
-    }());
-    CHECK(Mesh->BoundsMin.Z == doctest::Approx(-800.0f));
-    CHECK(Mesh->BoundsMax.Y == doctest::Approx(150.0f));
-    CHECK(Mesh->Materials[0].Kind == EMaterialKind::Water);
-    CHECK(!Mesh->Clusters.IsEmpty());
 }

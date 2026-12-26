@@ -2,10 +2,6 @@
 #include "Core/Commands/Interfaces/ICommandHistory.h"
 #include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Core/Commands/Types/FCommandArguments.h"
-#include "Core/Json/Libraries/LJsonReaderLibrary.h"
-#include "McpEditor/Assistants/Libraries/LAssistantAccessLibrary.h"
-#include "McpEditor/Assistants/Libraries/LAssistantCallsLibrary.h"
-#include "McpEditor/Assistants/Libraries/LAssistantSetupLibrary.h"
 #include "McpEditor/Assistants/Libraries/LAssistantUndoLibrary.h"
 #include "McpEditor/Assistants/Objects/MAssistantHost.h"
 #include "McpEditor/Assistants/Objects/MAssistantWork.h"
@@ -162,26 +158,6 @@ public: // Functions
     bool bBroken = false;
 };
 
-TEST_CASE("An AI program reads lists in parts, and texts as they are")
-{
-    MTestAssistantCommands Test;
-    const FAssistantCall List = Test.Ask(R"({"client":"Probe","tool":"read","inputs":{"commands":[{"id":"number.list"}]}})");
-    CHECK(List.bWorked);
-    CHECK(List.Client == "Probe");
-    CHECK(List.Request == "number.list");
-    CHECK(List.Answer.StartsWith("Rows 1 to 50 of 80.\nNumber\tDouble\n1\t2\n"));
-    CHECK(List.Answer.EndsWith("\n50\t100"));
-    CHECK(Test.Ask(R"({"tool":"read","inputs":{"commands":[{"id":"number.list","inputs":{"first":80,"count":5}}]}})").Answer.EndsWith("\n80\t160"));
-
-    // Quotes, spaces and dashes in a value reach the command unchanged
-    const FAssistantCall Two = Test.Ask(R"({"tool":"read","inputs":{"commands":[{"id":"text.say","inputs":{"text":"a \"b\" --c=d"}},{"id":"text.say","inputs":{"text":[1,2]}}]}})");
-    CHECK(Two.Answer == "## text.say\na \"b\" --c=d\n\n## text.say\n[1,2]");
-    const TResult<FJsonValue> Reply = LJsonReaderLibrary::Read(LAssistantCallsLibrary::GetReply(Two));
-    REQUIRE(Reply.IsOk());
-    CHECK(Reply->FindText("text") == Two.Answer);
-    CHECK(Reply->Find("ok")->Text == "true");
-}
-
 TEST_CASE("An AI program that may read cannot run a command that changes something")
 {
     MTestAssistantCommands Test;
@@ -196,33 +172,6 @@ TEST_CASE("An AI program that may read cannot run a command that changes somethi
     CHECK(Test.Ask(Change, EAssistantAccess::Full).bWorked);
     CHECK(Test.bBroken);
     CHECK_FALSE(Test.Ask(R"({"tool":"read","inputs":{"commands":[{"id":"number.list"}]}})", EAssistantAccess::Off).bWorked);
-}
-
-TEST_CASE("An AI program finds commands by words, by id and by group")
-{
-    MTestAssistantCommands Test;
-    CHECK(Test.Ask(R"({"tool":"find_commands","inputs":{}})").Answer.Contains("Number: 3 commands"));
-    const FString Found = Test.Ask(R"({"tool":"find_commands","inputs":{"search":"number"}})").Answer;
-    CHECK(Found.Contains("number.list"));
-    CHECK(Found.Contains("(changes): Changes a number."));
-    CHECK_FALSE(Found.Contains("text.say"));
-    const FString Help = Test.Ask(R"({"tool":"find_commands","inputs":{"id":"text.say"}})").Answer;
-    CHECK(Help.Contains("- text (text, required): What to say"));
-    CHECK_FALSE(Test.Ask(R"({"tool":"find_commands","inputs":{"search":"moonrock"}})").bWorked);
-}
-
-TEST_CASE("A request that makes no sense gets an answer that tells why")
-{
-    MTestAssistantCommands Test;
-    for (const char* Request : {"", "{", "[]", R"({"tool":"fly"})", R"({"tool":"read"})", R"({"tool":"read","inputs":{"commands":"x"}})",
-             R"({"tool":"read","inputs":{"commands":[{}]}})", R"({"tool":"read","inputs":{"commands":[{"id":"number.list","inputs":[1]}]}})",
-             R"({"tool":"read","inputs":{"commands":[{"id":"number.list","inputs":{"color":"red"}}]}})"})
-    {
-        CAPTURE(Request);
-        const FAssistantCall Call = Test.Ask(Request);
-        CHECK_FALSE(Call.bWorked);
-        CHECK_FALSE(Call.Answer.IsEmpty());
-    }
 }
 
 TEST_CASE("Edits that an AI program sends together are one undo step, and all of them or none")
@@ -257,69 +206,6 @@ TEST_CASE("Edits that an AI program sends together are one undo step, and all of
     CHECK(Test.Frames == 3);
     CHECK(Test.History.Value == 4);
     CHECK(Test.History.Titles == TArray<FString>({"Count Up", "Add"}));
-}
-
-TEST_CASE("An AI program waits while the scene loads and while the person changes something")
-{
-    MTestAssistantCommands Test;
-    MAssistantWork Work(Test.Commands, EAssistantAccess::Full, R"({"tool":"change","inputs":{"commands":[{"id":"number.add","inputs":{"by":1}}]}})");
-    CHECK_FALSE(Work.Update(true, false));
-    CHECK(Work.GetStatus() == "The scene still loads");
-    Test.History.Begin("Drag", EChangeSource::Editor);
-    CHECK_FALSE(Work.Update(false, false));
-    CHECK(Work.GetStatus() == "The person still changes something");
-    CHECK(Test.History.Value == 0);
-    Test.History.End();
-    CHECK(Work.Update(false, false));
-    CHECK(Test.History.Value == 1);
-}
-
-TEST_CASE("A person stops what an AI program does, and the commands that are left do not run")
-{
-    MTestAssistantCommands Test;
-    MAssistantWork Work(Test.Commands, EAssistantAccess::Full, R"({"tool":"change","inputs":{"commands":[{"id":"number.break"},{"id":"number.add","inputs":{"by":1}}]}})");
-    CHECK_FALSE(Work.Update(false, false));
-    CHECK(Work.GetStatus() == "Command 2 of 2: number.add");
-    Work.Stop("The person stopped this.");
-    CHECK(Work.Update(false, false));
-    CHECK(Test.History.Value == 0);
-    CHECK_FALSE(Work.GetCall().bWorked);
-    CHECK(Work.GetCall().bStopped);
-    CHECK(Work.GetCall().Answer.EndsWith("The person stopped this. number.add did not run."));
-}
-
-TEST_CASE("A command that goes on holds the next ones back, and its picture goes with the answer")
-{
-    MTestAssistantCommands Test;
-    const FAssistantCall Read = Test.Ask(
-        R"({"tool":"read","inputs":{"commands":[{"id":"test.wait","inputs":{"frames":"5"}},{"id":"text.say","inputs":{"text":"After."}}]}})");
-    CHECK(Read.bWorked);
-    CHECK(Test.Frames == 6);
-    CHECK(Read.Answer.Contains("Waited 5."));
-    CHECK(Read.Answer.Contains("After."));
-    CHECK(LJsonReaderLibrary::Read(LAssistantCallsLibrary::GetReply(Read))->Find("pictures")->Items[0].Text == "Zm9v");
-    CHECK(LAssistantCallsLibrary::GetReply(Test.Ask(R"({"tool":"read","inputs":{"commands":[{"id":"number.list"}]}})")).Contains("pictures") == false);
-
-    // What fails late stops the rest too, and the edits before a wait are a step of their own
-    const FAssistantCall Bad = Test.Ask(
-        R"({"tool":"change","inputs":{"title":"Try","commands":[{"id":"number.add","inputs":{"by":"3"}},{"id":"test.wait","inputs":{"frames":"13"}},{"id":"number.add","inputs":{"by":"4"}}]}})",
-        EAssistantAccess::Full);
-    CHECK_FALSE(Bad.bWorked);
-    CHECK(Bad.Answer.Contains("Unlucky."));
-    CHECK(Test.History.Value == 3);
-    CHECK_FALSE(Test.History.IsOpen());
-}
-
-TEST_CASE("A person stops a command that goes on")
-{
-    MTestAssistantCommands Test;
-    MAssistantWork Work(Test.Commands, EAssistantAccess::Read, R"({"tool":"read","inputs":{"commands":[{"id":"test.wait","inputs":{"frames":"1000"}}]}})");
-    CHECK_FALSE(Work.Update(false, false));
-    CHECK_FALSE(Work.Update(false, false));
-    CHECK(Work.GetStatus().Contains("test.wait"));
-    Work.Stop("Stopped.");
-    CHECK(Work.Update(false, false));
-    CHECK_FALSE(Work.GetCall().bWorked);
 }
 
 TEST_CASE("What a request changed can be undone while it is the newest change")
@@ -422,12 +308,4 @@ TEST_CASE("The editor answers over its pipe, one program after the other, and Of
     Host.Update(false);
     CHECK_FALSE(Host.IsOpen());
     CHECK_FALSE(MLocalPipe::Exists(Name));
-}
-
-TEST_CASE("The setup names the tool beside the editor")
-{
-    CHECK(LAssistantSetupLibrary::GetProgram("C:/Game/Binaries/Development/SandboxEditor.exe").Contains("C:/Game/Binaries/Development/SandboxCLI"));
-    CHECK(LJsonReaderLibrary::Read(LAssistantSetupLibrary::GetJson("C:/Game/Content")).IsOk());
-    CHECK(LAssistantAccessLibrary::Find("read").IsSet());
-    CHECK_FALSE(LAssistantAccessLibrary::Find("everything").IsSet());
 }

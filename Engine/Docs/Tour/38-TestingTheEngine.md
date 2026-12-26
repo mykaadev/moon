@@ -92,7 +92,7 @@ A benchmark plays the game with the same fixed steps and writes down how long ea
 
 ## A test of your own
 
-<!-- stop {"id": "testing-own", "file": "Engine/Source/Engine/Core/Tests/EasingTests.cpp", "from": "#include \"Core/Math/Libraries/LEasingLibrary.h\"", "to": null, "mark": ["#include <doctest/doctest.h>", "TEST_CASE(", "CAPTURE(Value)", "CHECK(", "doctest::Approx"], "checked": "3bdbeb197675"} -->
+<!-- stop {"id": "testing-own", "file": "Engine/Source/Engine/Core/Tests/RandomStreamTests.cpp", "from": "#include \"Core/Math/Types/FRandomStream.h\"", "to": null, "mark": ["#include <doctest/doctest.h>", "TEST_CASE(", "CHECK("], "checked": "e35f2dcf33da"} -->
 
 This is a whole test file of the engine. To write one:
 
@@ -106,7 +106,7 @@ This is a whole test file of the engine. To write one:
 
 A test of a behavior makes a world without a window, and calls its `Update`. The guide [Testing and profiling](../Guides/10-TestingAndProfiling.md) does this step by step.
 
-[`Engine/Source/Engine/Core/Tests/EasingTests.cpp`](../../Source/Engine/Core/Tests/EasingTests.cpp)
+[`Engine/Source/Engine/Core/Tests/RandomStreamTests.cpp`](../../Source/Engine/Core/Tests/RandomStreamTests.cpp)
 
 ## A picture test of your own
 

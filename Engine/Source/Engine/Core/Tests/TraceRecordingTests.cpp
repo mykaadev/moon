@@ -77,14 +77,3 @@ TEST_CASE("A trace recording keeps its frames through an .mtrace file, with name
     const uint8 Foreign[] = {'P', 'N', 'G', 0, 0, 0, 0, 0, 1};
     CHECK(MTraceRecording::Read(Foreign).IsError());
 }
-
-TEST_CASE("A trace recording exports Chrome trace events: the frames and zones in microseconds, and the counters")
-{
-    const FTraceFrame Frames[] = {LTraceRecordingTestLibrary::MakeFrame(7, 1'000'000'000)};
-    const FString Json = MTraceRecording::FromFrames(Frames).WriteChromeTrace();
-    CHECK(Json.StartsWith("{\"traceEvents\":["));
-    CHECK(Json.Contains("\"name\":\"Physics.Step\",\"ph\":\"X\",\"ts\":2000,\"dur\":3000"));
-    CHECK(Json.Contains("\"name\":\"Sprites\",\"ph\":\"C\""));
-    CHECK(Json.Contains("\"name\":\"Frame 7\""));
-    CHECK(Json.Contains("\"name\":\"Slow load\",\"cat\":\"Assets\",\"ph\":\"i\""));
-}

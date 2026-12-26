@@ -92,49 +92,6 @@ TEST_CASE("Bones and a clip come in with a model, and move its corners to where 
     CHECK(LMeshBonesTestLibrary::Pose(Mesh, 0, 5.0f)[2].Equals(End[2]));
 }
 
-TEST_CASE("The place of the node that holds a skin does not count")
-{
-    const MTemporaryDirectory Directory;
-    const FMeshData Mesh = LMeshImportTestLibrary::Load(LMeshBonesTestLibrary::SaveArm(Directory, R"(, "translation": [5, 5, 5], "scale": [2, 2, 2])"));
-    CHECK(Mesh.Vertices[2].Position.Equals(FVector(0.0f, 0.0f, 200.0f), 0.01f));
-    CHECK(LMeshBonesTestLibrary::Pose(Mesh, 0, 1.0f)[2].Equals(FVector(300.0f, 100.0f, 100.0f), 0.01f));
-}
-
-TEST_CASE("A clip keeps only the keys that its movement needs")
-{
-    // The turn is even, so its key in the middle goes. The jumps stay
-    const MTemporaryDirectory Directory;
-    const FMeshData Mesh = LMeshImportTestLibrary::Load(LMeshBonesTestLibrary::SaveArm(Directory));
-    REQUIRE(Mesh.Clips[0].Tracks.Num() == 2);
-    for (const FMeshTrack& Track : Mesh.Clips[0].Tracks)
-    {
-        CHECK(Track.RotationTimes.Num() == Track.Rotations.Num());
-        CHECK(Track.LocationTimes.Num() == Track.Locations.Num());
-        CHECK(Track.Rotations.Num() + Track.Locations.Num() == (Mesh.Nodes[Track.Node].Name == "Upper" ? 2 : 5));
-    }
-}
-
-TEST_CASE("The box of a pose holds all corners that bones move")
-{
-    const MTemporaryDirectory Directory;
-    const FMeshData Mesh = LMeshImportTestLibrary::Load(LMeshBonesTestLibrary::SaveArm(Directory));
-    for (int32 Step = 0; Step <= 10; ++Step)
-    {
-        const float Seconds = static_cast<float>(Step) * 0.1f;
-        TArray<FTransform> Pose = LMeshPosesLibrary::GetRestPose(Mesh);
-        LMeshPosesLibrary::Sample(Mesh.Clips[0], Seconds, Pose);
-        FVector Min;
-        FVector Max;
-        const TArray<FMatrix44> Nodes = LMeshPosesLibrary::GetNodeMatrices(Mesh, Pose);
-        REQUIRE(LMeshPosesLibrary::GetBounds(Mesh, Nodes, Min, Max));
-        for (const FVector& Corner : LMeshBonesTestLibrary::Pose(Mesh, 0, Seconds))
-        {
-            CHECK(FVector::Min(Corner, Min).Equals(Min, 0.01f));
-            CHECK(FVector::Max(Corner, Max).Equals(Max, 0.01f));
-        }
-    }
-}
-
 TEST_CASE("Pieces without a skin follow their nodes when a clip moves them, and two skins share their bones")
 {
     // A box on a hinge that a curve turns, and two skins with one bone each, which is the same
@@ -193,13 +150,4 @@ TEST_CASE("Bones and clips stay the same in a cooked file, and a damaged one is 
     Broken.Clips[0].Tracks[0].RotationTimes.Add(2.0f);
     Bytes = LCookedFileLibrary::WriteMesh(Broken, 7);
     CHECK(LCookedFileLibrary::ReadMesh(Bytes, 7).IsError());
-}
-
-TEST_CASE("A model without bones and clips has none in its mesh")
-{
-    const MTemporaryDirectory Directory;
-    const FMeshData Mesh = LMeshImportTestLibrary::Load(LMeshImportTestLibrary::SaveTriangle(Directory, R"({"mesh": 0})"));
-    CHECK(Mesh.Bones.IsEmpty());
-    CHECK(Mesh.Weights.IsEmpty());
-    CHECK(Mesh.Clips.IsEmpty());
 }

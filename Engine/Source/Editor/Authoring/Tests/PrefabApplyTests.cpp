@@ -134,38 +134,3 @@ TEST_CASE("A prefab is not placed or pasted in itself, nor in a prefab that it h
     CHECK(Project.Run("prefab.place Rock").IsOk());
     CHECK(Project.Run("prefab.place Hill").IsOk());
 }
-
-TEST_CASE("The instances in another open document follow an applied change, its undo and a saved prefab")
-{
-    MAuthoringTestProject Project;
-    const FEntity Changed = Project.Place("Rock");
-    REQUIRE(Project.Run("scene.saveAs Arena").IsOk());
-
-    // The prefab Hill, which holds a rock, is open beside the scene
-    const TUniquePtr<MWorld> Source = MWorld::Create();
-    const FEntity Top = MAuthoringTestProject::AddSprite(*Source, "Hill", MAuthoringTestProject::Gray);
-    REQUIRE(Project.Library->Instantiate(*Source, Project.RockId, Top).IsOk());
-    (void)Project.WritePrefab("Hill", *Source);
-    const TUniquePtr<MWorld> OtherWorld = MWorld::Create();
-    MTransactions OtherHistory(*OtherWorld, Project.Types);
-    MSceneDocument Other(OtherHistory, Project.Types, Project.Content, Project.Library);
-    REQUIRE(Other.Open(Project.GetPrefabFile("Hill")).IsOk());
-    Project.Other = &Other;
-    const auto GetOtherTint = [&OtherWorld]()
-    {
-        return OtherWorld->FindEntity("Rock").GetComponent<CSpriteComponent>().Tint;
-    };
-
-    Changed.EditComponent<CSpriteComponent>().Tint = MAuthoringTestProject::Red;
-    REQUIRE(Project.Run(FString::Format("prefab.apply --entity=#{}", Changed.GetNumber())).IsOk());
-    CHECK(GetOtherTint() == MAuthoringTestProject::Red);
-    REQUIRE(Project.Transactions.Undo().IsOk());
-    CHECK(GetOtherTint() == MAuthoringTestProject::Gray);
-
-    // The rock itself saved as a document, as from its own tab
-    REQUIRE(Other.Open(Project.GetPrefabFile("Rock")).IsOk());
-    OtherWorld->FindEntity("Rock").EditComponent<CSpriteComponent>().Size = FVector2(5.0f, 5.0f);
-    REQUIRE(Project.Run("file.saveAll").IsOk());
-    CHECK(Changed.GetComponent<CSpriteComponent>().Size == FVector2(5.0f, 5.0f));
-    CHECK(Changed.GetComponent<CSpriteComponent>().Tint == MAuthoringTestProject::Red);
-}

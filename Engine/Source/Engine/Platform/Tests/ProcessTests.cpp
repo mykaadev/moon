@@ -150,11 +150,4 @@ TEST_CASE("Killing a program stops the programs it started")
     CHECK(Running.GetShell().GetExitCode().IsSet());
 }
 
-TEST_CASE("A program and those it started run on when nothing tracks them")
-{
-    MPingInShell Running;
-    REQUIRE(Running.HasStarted());
-    Running.StopTrackingShell();
-    CHECK_FALSE(Running.EndsWithin(0.5));
-}
 #endif

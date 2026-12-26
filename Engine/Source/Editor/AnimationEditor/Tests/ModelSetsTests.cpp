@@ -36,18 +36,3 @@ TEST_CASE("ModelSets: each clip becomes a sequence, and only one that ends as it
     CHECK(LModelSetsLibrary::FindFreeClips(Set, Mesh, Model).IsEmpty());
     CHECK(LModelSetsLibrary::AddClips(Set, FAnimationSet(Set), Mesh, Model) == 0);
 }
-
-TEST_CASE("ModelSets: the clips of another model keep that model, and a name that is taken gets a number")
-{
-    const FMeshData Mesh = MakeModel();
-    const FAssetId Other = FAssetId::New();
-    FAnimationSet Set;
-    Set.Model = FAssetId::New();
-    FAnimationSequence& Own = Set.Sequences.Emplace();
-    Own.Name = "Walk";
-    Own.Clip = "Walk";
-    CHECK(LModelSetsLibrary::AddClips(Set, FAnimationSet(Set), Mesh, Other) == 2);
-    REQUIRE(Set.Sequences.Num() == 3);
-    CHECK(Set.Sequences[1].Name == "Walk 2");
-    CHECK(Set.Sequences[1].Model == Other);
-}

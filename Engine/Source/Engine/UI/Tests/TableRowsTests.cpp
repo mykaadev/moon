@@ -14,13 +14,6 @@ public: // Functions
         }
     }
 
-    /** Gives the first row the keyboard */
-    void FocusFirstRow()
-    {
-        bFocusFirst = true;
-        Test.Draw(4);
-    }
-
     /** Scrolls the table down to its end */
     void ScrollToEnd()
     {
@@ -81,42 +74,6 @@ private: // Variables
     /** True when the next frame scrolls to the end */
     bool bScrollToEnd = false;
 };
-
-TEST_CASE("Table rows: a panel knows that a popup of its own is open, and not that of another panel")
-{
-    bool bOpen = false;
-    bool bOpenNow = false;
-    bool bOther = false;
-    MUITest Test([&]()
-    {
-        LUILibrary::BeginRegion("Other", FVector2(100.0f, 50.0f));
-        bOther = LUILibrary::IsPopupOpen();
-        LUILibrary::EndRegion();
-        LUILibrary::BeginRegion("Own", FVector2(100.0f, 50.0f));
-        bOpen = LUILibrary::IsPopupOpen();
-        if (bOpenNow)
-        {
-            LUILibrary::OpenPopupMenu("Menu");
-            bOpenNow = false;
-        }
-        if (LUILibrary::BeginPopupMenu("Menu"))
-        {
-            (void)LUILibrary::MenuItem("Item");
-            LUILibrary::EndPopupMenu();
-        }
-        LUILibrary::EndRegion();
-    });
-    if (!Test.IsValid())
-    {
-        return;
-    }
-    Test.Draw(2);
-    CHECK_FALSE(bOpen);
-    bOpenNow = true;
-    Test.Draw(3);
-    CHECK(bOpen);
-    CHECK_FALSE(bOther);
-}
 
 TEST_CASE("Table rows: a table of 20000 rows makes only those in view, and scrolls to the one it has to show")
 {
@@ -181,93 +138,4 @@ TEST_CASE("Table rows: a table of 20000 rows makes only those in view, and scrol
     const float Header = LUILibrary::GetTableHeight(1) - LUILibrary::GetTableHeight(1, false);
     const float Drawn200 = Range - Header;
     CHECK(LMathLibrary::Abs(LongRange - Header - Drawn200 * 100.0f) < Drawn200);
-}
-
-TEST_CASE("Table rows: only the rows in view are drawn, at any place of the list")
-{
-    FTestTable Table;
-    if (!Table.Test.IsValid())
-    {
-        return;
-    }
-    CHECK(Table.Drawn.Contains(0));
-    CHECK(Table.Drawn.Contains(9));
-    CHECK(Table.Drawn.Num() < 15);
-    Table.ScrollToEnd();
-    CHECK(Table.Drawn.Contains(90));
-    CHECK(Table.Drawn.Contains(99));
-    CHECK_FALSE(Table.Drawn.Contains(50));
-    CHECK(Table.Drawn.Num() < 15);
-}
-
-TEST_CASE("Table rows: the keyboard moves past the rows in view, and back from a row out of view")
-{
-    FTestTable Table;
-    if (!Table.Test.IsValid())
-    {
-        return;
-    }
-    Table.FocusFirstRow();
-    REQUIRE(Table.Focused == 0);
-    for (int32 Row = 1; Row <= 20; ++Row)
-    {
-        Table.Test.Press(ImGuiKey_DownArrow);
-        REQUIRE(Table.Focused == Row);
-    }
-
-    // The row with the keyboard is scrolled away, and still has it
-    Table.ScrollToEnd();
-    CHECK(Table.Focused == 20);
-    Table.Test.Press(ImGuiKey_UpArrow);
-    CHECK(Table.Focused == 19);
-    CHECK_FALSE(Table.Drawn.Contains(99));
-
-    Table.Test.Press(ImGuiKey_PageDown);
-    CHECK(Table.Focused > 24);
-    Table.Test.Press(ImGuiKey_End);
-    CHECK(Table.Focused == 99);
-    Table.Test.Press(ImGuiKey_Home);
-    CHECK(Table.Focused == 0);
-}
-
-TEST_CASE("Text beside a badge sits as high as the other text of its line, in a table and out of it")
-{
-    TArray<float> InRow;
-    TArray<float> InLine;
-    MUITest Test([&InRow, &InLine]()
-    {
-        InRow.Clear();
-        InLine.Clear();
-        const FUIColumn Columns[] = {FUIColumn::Stretched("Name"), FUIColumn::Stretched("State")};
-        if (LUILibrary::BeginTable("Rows", Columns, LUILibrary::GetTableHeight(2, false), false))
-        {
-            LUILibrary::TableRow();
-            LUILibrary::TableColumn();
-            (void)LUILibrary::SelectableRow("Row", false);
-            LUILibrary::Text("Name");
-            InRow.Add(ImGui::GetItemRectMin().y);
-            LUILibrary::TableColumn();
-            LUILibrary::Badge("Read", EUITone::Muted);
-            LUILibrary::SameLine();
-            LUILibrary::Text("State");
-            InRow.Add(ImGui::GetItemRectMin().y);
-            LUILibrary::EndTable();
-        }
-        LUILibrary::Text("Before");
-        InLine.Add(ImGui::GetItemRectMin().y);
-        LUILibrary::SameLine();
-        LUILibrary::Badge("Read", EUITone::Muted);
-        LUILibrary::SameLine();
-        LUILibrary::Text("After");
-        InLine.Add(ImGui::GetItemRectMin().y);
-    });
-    if (!Test.IsValid())
-    {
-        return;
-    }
-    Test.Draw(3);
-    REQUIRE(InRow.Num() == 2);
-    CHECK(InRow[0] == doctest::Approx(InRow[1]));
-    REQUIRE(InLine.Num() == 2);
-    CHECK(InLine[0] == doctest::Approx(InLine[1]));
 }

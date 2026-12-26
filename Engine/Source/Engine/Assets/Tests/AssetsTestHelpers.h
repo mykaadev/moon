@@ -160,25 +160,6 @@ public: // Functions
                 Nodes, Positions, Normals));
     }
 
-    /** A unit square model facing +Z with a normal map */
-    [[nodiscard]] static FString SaveSquare(const MTemporaryDirectory& Directory, FStringView Node, bool bTangent)
-    {
-        MGltfTestModel Model;
-        const int32 Positions = Model.AddFloats({0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0}, 3);
-        const int32 Normals = Model.AddFloats({0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1}, 3);
-        const int32 Coordinates = Model.AddFloats({0, 1, 1, 1, 1, 0, 0, 0}, 2);
-        const int32 Tangents = Model.AddFloats({1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1}, 4);
-        const int32 Indices = Model.AddIndices({0, 1, 2, 0, 2, 3});
-        const FString Attributes = bTangent ? FString::Format(R"(, "TANGENT": {})", Tangents) : FString();
-        return Model.Save(Directory.GetPath(), "Square",
-            FString::Format(R"("scene": 0, "scenes": [{{"nodes": [0]}}], "nodes": [{}],
-            "images": [{{"uri": "Bumps.png"}}], "textures": [{{"source": 0}}],
-            "materials": [{{"normalTexture": {{"index": 0}}}}],
-            "meshes": [{{"primitives": [{{"attributes": {{"POSITION": {}, "NORMAL": {}, "TEXCOORD_0": {}{}}},
-            "indices": {}, "material": 0}}]}}])",
-                Node, Positions, Normals, Coordinates, Attributes, Indices));
-    }
-
     /** Reads the model at Path, and requires that it can be */
     [[nodiscard]] static FMeshData Load(FStringView Path)
     {

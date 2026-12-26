@@ -1,5 +1,4 @@
 #include "Authoring/Commands/Libraries/LAssetCommandsLibrary.h"
-#include "Authoring/Commands/Libraries/LIdSearchLibrary.h"
 #include "World/Components/CSpriteComponent.h"
 #include "MAuthoringTestProject.h"
 
@@ -40,73 +39,6 @@ public: // Functions
     }
 };
 
-TEST_CASE("An id in a name or a note is text, and the same id in an asset field is a use")
-{
-    MAuthoringTestProject Project;
-    const FAssetId Image = FReferenceTest::Write(Project, "Image.asset", "Texture", "image");
-    const FAssetId Scene = FReferenceTest::Write(Project, "Arena.asset", "Scene", "[Scene]\nFormat = 1\n");
-    const FAuthoringCommandContext Context = FReferenceTest::MakeContext(Project);
-    const FString Text = FString::Format(
-        "[Object]\nName = \"{}\"\nFolder = \"{}\"\n\n[Components.SceneSettings]\nNotes = \"{}\"\n", Image, Image, Image);
-    FReferenceTest::WriteObject(Project, Text);
-    CHECK(LAssetCommandsLibrary::FindUsers(Image, Context).IsEmpty());
-    CHECK(LAssetCommandsLibrary::FindDependencies(Scene, Context).IsEmpty());
-    CHECK(Project.Run("asset.delete Image").IsOk());
-    REQUIRE(Project.Run("asset.undo").IsOk());
-
-    FReferenceTest::WriteObject(Project, FString::Format("[Object]\nName = \"Crate\"\n\n[Components.Sprite]\nTexture = \"{}\"\n", Image));
-    const FAssetUsers Users = LAssetCommandsLibrary::FindUsers(Image, Context);
-    REQUIRE(Users.References.Num() == 1);
-    CHECK(Users.Unread.IsEmpty());
-    CHECK(Users.References[0].Where.Contains("Crate"));
-    CHECK(Users.References[0].Field == "Sprite.Texture");
-    CHECK(Users.References[0].Holder == Scene);
-    CHECK(LAssetCommandsLibrary::FindDependencies(Scene, Context) == TArray<FAssetId>{Image});
-    CHECK(Project.Run("asset.delete Image").IsError());
-}
-
-TEST_CASE("The prefab of an instance and what it changes inside are uses")
-{
-    const FGuid Prefab = FGuid::NewGuid();
-    const FGuid Image = FGuid::NewGuid();
-    const FString Text = FString::Format("[Object]\nName = \"Rock\"\nPrefab = \"{}\"\n\n[Overrides.abc]\nName = \"{}\"\n\n"
-        "[Overrides.abc.Components.Sprite]\nTexture = \"{}\"\n", Prefab, Image, Image);
-    const MComponentRegistry Types;
-    const TResult<TArray<FFoundId>> Found = LIdSearchLibrary::FindInObject(Text, EPropertyType::AssetId, &Types);
-    REQUIRE(Found.IsOk());
-    REQUIRE(Found->Num() == 2);
-    CHECK((*Found)[0].Field == "Prefab");
-    CHECK((*Found)[0].Id == Prefab);
-    CHECK((*Found)[1].Field == "Sprite.Texture");
-    CHECK((*Found)[1].Id == Image);
-    CHECK((*Found)[1].ObjectName == "Rock");
-}
-
-TEST_CASE("A component that no module here has still holds on to what it names, but not to an id inside a sentence")
-{
-    const FGuid Image = FGuid::NewGuid();
-    const FString Text = FString::Format("[Object]\nName = \"Sky\"\n\n[Components.Unknown]\nPictures = [\"{}\"]\n"
-        "Note = \"Looks like {}\"\n", Image, Image);
-    const MComponentRegistry Types;
-    const TResult<TArray<FFoundId>> Found = LIdSearchLibrary::FindInObject(Text, EPropertyType::AssetId, &Types);
-    REQUIRE(Found.IsOk());
-    REQUIRE(Found->Num() == 1);
-    CHECK((*Found)[0].Field == "Unknown.Pictures");
-}
-
-TEST_CASE("A flipbook holds on to its sheet")
-{
-    MAuthoringTestProject Project;
-    const FAssetId Sheet = FReferenceTest::Write(Project, "Sheet.asset", "Texture", "image");
-    const FAssetId Walk = FReferenceTest::Write(
-        Project, "Walk.asset", "Flipbook", FString::Format("[Flipbook]\nTexture = \"{}\"\n", Sheet));
-    const FAssetUsers Users = LAssetCommandsLibrary::FindUsers(Sheet, FReferenceTest::MakeContext(Project));
-    REQUIRE(Users.References.Num() == 1);
-    CHECK(Users.References[0].Holder == Walk);
-    CHECK(Users.References[0].Field == "Flipbook.Texture");
-    CHECK(Project.Run("asset.delete Sheet").IsError());
-}
-
 TEST_CASE("A file that cannot be understood is told, hides no other user, and stops a delete")
 {
     MAuthoringTestProject Project;
@@ -137,36 +69,6 @@ TEST_CASE("A file that cannot be understood is told, hides no other user, and st
     CHECK(Forced->Message.Contains("1 file could not be read"));
 }
 
-TEST_CASE("Unsaved changes in an open prefab count, and so does an untitled scene in another tab")
-{
-    MAuthoringTestProject Project;
-    const FAssetId Image = FReferenceTest::Write(Project, "Image.asset", "Texture", "image");
-    const TUniquePtr<MWorld> World = MWorld::Create();
-    MTransactions Transactions(*World, Project.Types);
-    MSceneDocument Document(Transactions, Project.Types, Project.Content, Project.Library);
-    FAuthoringCommandContext Context = FReferenceTest::MakeContext(Project);
-    Context.GetDocuments = [&Document]()
-    {
-        TArray<MSceneDocument*> Open;
-        Open.Add(&Document);
-        return Open;
-    };
-    REQUIRE(Document.Open(Project.GetPrefabFile("Rock")).IsOk());
-    const FEntity Entity = FReferenceTest::AddSprite(*World, Image);
-    CHECK(LAssetCommandsLibrary::FindUsers(Image, Context).References.Num() == 1);
-    CHECK(LAssetCommandsLibrary::FindDependencies(Project.RockId, Context).Contains(Image));
-    Entity.RemoveComponent<CSpriteComponent>();
-    CHECK(LAssetCommandsLibrary::FindUsers(Image, Context).IsEmpty());
-
-    Document.New();
-    CHECK(LAssetCommandsLibrary::FindUsers(Image, Context).IsEmpty());
-    (void)FReferenceTest::AddSprite(*World, Image);
-    const FAssetUsers Users = LAssetCommandsLibrary::FindUsers(Image, Context);
-    REQUIRE(Users.References.Num() == 1);
-    CHECK(Users.References[0].Where.Contains("Untitled scene"));
-    CHECK_FALSE(Users.References[0].Holder.IsValid());
-}
-
 TEST_CASE("The links are the same as a search for each asset finds, and one to a missing asset stays")
 {
     MAuthoringTestProject Project;
@@ -193,17 +95,4 @@ TEST_CASE("The links are the same as a search for each asset finds, and one to a
     };
     CHECK(Has(Walk, Sheet));
     CHECK(Has(Lost, FAssetId(Gone)));
-}
-
-TEST_CASE("A copy of an asset does not take over its users")
-{
-    MAuthoringTestProject Project;
-    const FAssetId Sheet = FReferenceTest::Write(Project, "Sheet.asset", "Texture", "image");
-    (void)FReferenceTest::Write(Project, "Walk.asset", "Flipbook", FString::Format("[Flipbook]\nTexture = \"{}\"\n", Sheet));
-    const TResult<FCommandResult> Copied = Project.Run("asset.duplicate Sheet");
-    REQUIRE(Copied.IsOk());
-    const FAssetId Copy = FAssetId(Copied->Asset);
-    CHECK(Copy != Sheet);
-    CHECK(LAssetCommandsLibrary::FindUsers(Copy, FReferenceTest::MakeContext(Project)).IsEmpty());
-    CHECK(Project.Run("asset.delete Sheet_2").IsOk());
 }

@@ -124,21 +124,6 @@ struct MSTRUCT(DisplayName("Test Flow"), Tooltip("Steps for the tests")) FTestFl
     MPROPERTY(EditAnywhere)
     int32 Speed = 1;
 
-    /** Nothing goes from a quiet step to a loud one */
-    [[nodiscard]] static TResult<void> CanLink(const FTestStep& From, const FTestStep& To)
-    {
-        const FTestSayStep* const Start = dynamic_cast<const FTestSayStep*>(&From);
-        const FTestSayStep* const End = dynamic_cast<const FTestSayStep*>(&To);
-        return Start != nullptr && End != nullptr && Start->Loudness == 0 && End->Loudness > 5 ? MakeError("That is too sudden.") : TResult<void>();
-    }
-
-    /** Nobody says anything in a quiet step */
-    [[nodiscard]] static TResult<void> CanAdd(const FTestStep& Node, const FTestStep* Holder)
-    {
-        const bool bLoud = dynamic_cast<const FTestSayStep*>(&Node) != nullptr && dynamic_cast<const FTestQuietStep*>(Holder) != nullptr;
-        return bLoud ? MakeError("It is quiet in there.") : TResult<void>();
-    }
-
     /** A flow has a node */
     void Check(TArray<FGraphProblem>& Out) const
     {

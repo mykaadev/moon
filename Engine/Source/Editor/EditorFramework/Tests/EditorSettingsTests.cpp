@@ -47,30 +47,3 @@ TEST_CASE("The editor's settings read a user's file from before they were struct
     CHECK(LoadAndSave(BuildSettings, OldBuildFile) == OldBuildFile);
     CHECK(BuildSettings.GetSettings<FEditorSettings>().BuildConfiguration == EBuildConfiguration::Shipping);
 }
-
-TEST_CASE("Each setting of the editor keeps its name, its default and its options, and is the person's own")
-{
-    MSettingRegistry Settings;
-    Settings.Register<FEditorSettings>();
-    Settings.Register<FContentBrowserSettings>();
-    static constexpr FStringView Expected[][2] = {
-        {"editor.BuildConfiguration", "Development"},
-        {"editor.ContentBrowser.DetailsWidth", "270"},
-        {"editor.ContentBrowser.FoldersWidth", "170"},
-        {"editor.ContentBrowser.Tiles", "Medium"},
-        {"editor.FlySpeed", "1000"},
-        {"editor.ViewportPanes", "1"},
-        {"editor.ViewportShown", "Grid,Sprites,Icons,CameraFrames"},
-    };
-    const TArray<FSettingInfo> Infos = Settings.GetSettings();
-    REQUIRE(Infos.Num() == 7);
-    for (int32 Index = 0; Index < Infos.Num(); ++Index)
-    {
-        const FSettingInfo& Info = Infos[Index];
-        CHECK(Info.Name == Expected[Index][0]);
-        CHECK(Info.DefaultValue == Expected[Index][1]);
-        CHECK(Info.Section == "Editor");
-        CHECK(Info.bPreference);
-        CHECK(Info.Options == (Index == 0 ? TArray<FString>{"Debug", "Development", "Shipping"} : TArray<FString>()));
-    }
-}

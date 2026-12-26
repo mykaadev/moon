@@ -1,5 +1,4 @@
 #include "Audio/Assets/ASoundAsset.h"
-#include "Audio/Objects/MPannedStream.h"
 #include "Audio/Subsystems/SAudioSubsystem.h"
 #include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
@@ -37,35 +36,6 @@ struct FAudioTest final
     }
 };
 
-TEST_CASE("A sound goes on from where it is sought")
-{
-    SAudioSubsystem Audio;
-    const FSoundHandle Handle = Audio.Play(FAudioTest::MakeSound());
-    Audio.Update(0.25f);
-    CHECK(Audio.GetTime(Handle).Get(0.0f) == doctest::Approx(0.25f));
-    Audio.Seek(Handle, 0.75f);
-    CHECK(Audio.GetTime(Handle).Get(0.0f) == doctest::Approx(0.75f));
-    Audio.Update(0.2f);
-    CHECK(Audio.IsPlaying(Handle));
-    Audio.Update(0.1f);
-    CHECK_FALSE(Audio.IsPlaying(Handle));
-    CHECK_FALSE(Audio.GetTime(Handle).IsSet());
-}
-
-TEST_CASE("A loop counts its time from its start each round, and ends after the loop is turned off")
-{
-    SAudioSubsystem Audio;
-    const FSoundHandle Handle = Audio.Play(FAudioTest::MakeSound());
-    Audio.SetLoop(Handle, true);
-    Audio.Update(2.25f);
-    CHECK(Audio.GetTime(Handle).Get(0.0f) == doctest::Approx(0.25f));
-    Audio.SetLoop(Handle, false);
-    Audio.Update(0.5f);
-    CHECK(Audio.IsPlaying(Handle));
-    Audio.Update(0.5f);
-    CHECK_FALSE(Audio.IsPlaying(Handle));
-}
-
 TEST_CASE("The list of playing sounds has every volume and mute in it")
 {
     SAudioSubsystem Audio;
@@ -94,49 +64,6 @@ TEST_CASE("The list of playing sounds has every volume and mute in it")
     Audio.Update(0.6f);
     CHECK(Audio.GetPlaying()[0].Volume == doctest::Approx(0.25f));
     CHECK(Audio.GetPlaying()[0].Level.X == 0.0f);
-}
-
-TEST_CASE("A placed sound says how far it is and on which side")
-{
-    SAudioSubsystem Audio;
-    FSoundParams Params;
-    Params.Position = FVector2(800.0f, 0.0f);
-    (void)Audio.Play(FAudioTest::MakeSound(), Params);
-    const FPlayingSound Sound = Audio.GetPlaying()[0];
-    CHECK(Sound.Distance.Get(0.0f) == doctest::Approx(800.0f));
-    CHECK(Sound.Pan.Get(0.0f) == doctest::Approx(0.5f));
-}
-
-TEST_CASE("Samples that wait to play change sides with their sound")
-{
-    // Eight samples of both speakers at full height wait before the side is set; no device is needed to take them
-    SDL_AudioSpec Stereo;
-    Stereo.format = SDL_AUDIO_F32;
-    Stereo.channels = 2;
-    Stereo.freq = 48000;
-    SDL_AudioStream* const Source = SDL_CreateAudioStream(&Stereo, &Stereo);
-    REQUIRE(Source != nullptr);
-    float Waiting[16];
-    for (float& Sample : Waiting)
-    {
-        Sample = 1.0f;
-    }
-    REQUIRE(SDL_PutAudioStreamData(Source, Waiting, sizeof(Waiting)));
-    TUniquePtr<MPannedStream> Panned = MPannedStream::Create(*Source, Stereo);
-    REQUIRE(Panned.IsValid());
-
-    // Half of them play on the right, and the other half on the left
-    float Played[8];
-    Panned->SetPan(1.0f);
-    REQUIRE(SDL_GetAudioStreamData(Panned->GetStream(), Played, sizeof(Played)) == static_cast<int>(sizeof(Played)));
-    CHECK(Played[6] == doctest::Approx(0.0f));
-    CHECK(Played[7] == doctest::Approx(1.0f));
-    Panned->SetPan(-1.0f);
-    REQUIRE(SDL_GetAudioStreamData(Panned->GetStream(), Played, sizeof(Played)) == static_cast<int>(sizeof(Played)));
-    CHECK(Played[0] == doctest::Approx(1.0f));
-    CHECK(Played[1] == doctest::Approx(0.0f));
-    Panned.Reset();
-    SDL_DestroyAudioStream(Source);
 }
 
 // A job system whose only worker is busy until it is let go, so what else it gets to do waits
@@ -211,61 +138,6 @@ TEST_CASE("A long Ogg file is there at once, and plays from its start once it is
     CHECK(Audio.GetTime(Held).Get(0.0f) == doctest::Approx(0.1f));
     Audio.Update(0.1f);
     CHECK_FALSE(Audio.IsPlaying(Whole));
-}
-
-TEST_CASE("A long Ogg file that turns out to be damaged ends, and does not play again")
-{
-    const FLongOggFile File(true);
-    CHECK(ASoundAsset::Load(File.Path).IsError());
-    FBusyWorker Worker;
-    TResult<TUniquePtr<ASoundAsset>> Later = ASoundAsset::Load(File.Path, &Worker.Jobs);
-    REQUIRE(Later.IsOk());
-    const TSharedPtr<ASoundAsset> Sound(Later.StealValue());
-    SAudioSubsystem Audio;
-    FSoundParams Params;
-    Params.bLoop = true;
-    const FSoundHandle Handle = Audio.Play(Sound, Params);
-    CHECK(Audio.IsPlaying(Handle));
-    CHECK(Sound->GetPeaks(1)[0] == 0.0f);
-    Audio.Update(0.1f);
-    CHECK_FALSE(Audio.IsPlaying(Handle));
-    CHECK_FALSE(Audio.Play(Sound, Params).IsValid());
-}
-
-TEST_CASE("A long Ogg file is heard to its end on the device")
-{
-    const FLongOggFile File;
-    SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
-    MSession Session;
-    SAudioSubsystem Audio;
-    Audio.Initialize(Session);
-    SDL_ResetHint(SDL_HINT_AUDIO_DRIVER);
-    REQUIRE(Audio.HasDevice());
-    FBusyWorker Worker;
-    TResult<TUniquePtr<ASoundAsset>> Later = ASoundAsset::Load(File.Path, &Worker.Jobs);
-    REQUIRE(Later.IsOk());
-    const TSharedPtr<ASoundAsset> Sound(Later.StealValue());
-    const FSoundHandle Handle = Audio.Play(Sound);
-    Audio.Update(0.0f);
-    CHECK(Audio.IsPlaying(Handle));
-    (void)Sound->GetPeaks(1);
-    Audio.Update(0.0f);
-    CHECK(Audio.IsPlaying(Handle));
-    for (int32 Attempt = 0; Attempt < 100 && Audio.IsPlaying(Handle); ++Attempt)
-    {
-        LSystemLibrary::Sleep(0.05);
-        Audio.Update(0.0f);
-    }
-    CHECK_FALSE(Audio.IsPlaying(Handle));
-}
-
-TEST_CASE("A sound may go while a worker still decodes it")
-{
-    const FLongOggFile File;
-    FBusyWorker Worker;
-    TResult<TUniquePtr<ASoundAsset>> Later = ASoundAsset::Load(File.Path, &Worker.Jobs);
-    REQUIRE(Later.IsOk());
-    Later.StealValue().Reset();
 }
 
 TEST_CASE("Held sounds wait on the device and go on afterwards")

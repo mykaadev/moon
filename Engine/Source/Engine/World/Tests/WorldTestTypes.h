@@ -44,13 +44,6 @@ private: // Variables
     FString Name;
 };
 
-// A count that a test finds by its own type and by its base
-class BSpecialCountBehavior final : public BCountBehavior
-{
-public: // Functions
-    using BCountBehavior::BCountBehavior;
-};
-
 // A behavior that logs every call of its lifecycle, and can add a partner in OnSetup
 class BLifecycleBehavior final : public BBehavior
 {
@@ -114,20 +107,6 @@ private: // Variables
     TArray<FString>& Log;
     FEntity Helper;
     bool bDestroysItself = false;
-};
-
-// Settings of a test service
-struct FTestServiceSettings final
-{
-    /** The area of these settings */
-    static constexpr FStringView Prefix = "test";
-
-    /** The section of the settings panels that shows them */
-    static constexpr FStringView Section = "Test";
-
-    /** How fast the service runs */
-    MPROPERTY(Setting, Tooltip("How fast the service runs"))
-    float Speed = 1.0f;
 };
 
 // A behavior that counts what it hears
