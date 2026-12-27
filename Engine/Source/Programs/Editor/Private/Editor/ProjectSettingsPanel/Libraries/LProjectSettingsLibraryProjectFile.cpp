@@ -32,6 +32,8 @@ FProjectFileView LProjectSettingsLibrary::GetProjectFile(MEditor& Editor)
     View.Icon = LPropertiesLibrary::DescribeAssetField(Loaded->Icon, Context);
     View.Version = Loaded->Version;
     View.Description = Loaded->Description;
+    View.bPacked = Loaded->bPacked;
+    View.bEncrypted = Loaded->bEncrypted;
     View.StartupScene = LPropertiesLibrary::DescribeAssetField(Loaded->StartupScene, Context);
     const FPropertyPickerView Scenes = LPropertiesLibrary::DescribeAssets(FWorldAssetTypes::Scene, Loaded->StartupScene, Context);
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
@@ -109,6 +111,15 @@ TResult<FString> LProjectSettingsLibrary::SetProjectField(MEditor& Editor, EProj
     ENGINE_RETURN_IF_ERROR(Loaded);
     FString& Value = Field == EProjectField::Title ? Loaded->Title : (Field == EProjectField::Version ? Loaded->Version : Loaded->Description);
     Value = FString(Text);
+    return LProjectSettingsStepsLibrary::SaveProject(Editor, Loaded.GetValue());
+}
+
+TResult<FString> LProjectSettingsLibrary::SetPacking(MEditor& Editor, bool bPacked, bool bEncrypted)
+{
+    TResult<FProjectDescriptor> Loaded = LProjectsLibrary::LoadDescriptor(Editor.GetProjectFile());
+    ENGINE_RETURN_IF_ERROR(Loaded);
+    Loaded->bPacked = bPacked;
+    Loaded->bEncrypted = bPacked && bEncrypted;
     return LProjectSettingsStepsLibrary::SaveProject(Editor, Loaded.GetValue());
 }
 

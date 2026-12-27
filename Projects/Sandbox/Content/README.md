@@ -10,6 +10,7 @@
 | `Characters` | And for the model `NsCharacter`: the animation set `NsCharacterSet` and the animation graphs `NsCharacterMoves` and `NsCharacterBlends` |
 | `Characters/Parts` | The same character with its arms on a layer of their own: the set `ScoutParts` and the graph `ScoutPartsMoves` |
 | `Items` | Small data assets |
+| `Chunks` | The chunk `Effects`: the scenes with particles, which a shared game can have in a file of their own |
 | `UI` | A status screen and its style |
 | `Languages` | The name of English, and the French words of the status screen |
 | `Terrain` | `Heights` and `Tint` |

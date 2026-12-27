@@ -32,7 +32,7 @@ A module gives its name and the modules that it uses. This is all that one write
 
 ## The files of a module
 
-<!-- stop {"id": "build-files", "file": "Engine/Source/Programs/MoonBuild/SourceTree.cs", "from": "void AddModule(", "to": 39, "mark": ["/Private/Developer/", "Unit.Include.Add(", "/Shaders"], "checked": "cc2feaf8f318"} -->
+<!-- stop {"id": "build-files", "file": "Engine/Source/Programs/MoonBuild/SourceTree.cs", "from": "void AddModule(", "to": 39, "mark": ["/Private/Developer/", "Unit.Include.Add(", "/Shaders"], "checked": "afc5da878732"} -->
 
 The tool finds the files of a module by their folders, so you can add a file and change no list. A module needs at least one `.cpp` file in `Private/`. Shipping builds leave out the files in `Private/Developer/`.
 
@@ -88,9 +88,9 @@ The checks of the code and of the build run first. Each test after them is a pro
 
 ## The zip for a friend
 
-<!-- stop {"id": "build-share", "file": "Engine/Source/Programs/MoonBuild/Shared.cs", "from": "BeginStep(\"Pack\");", "to": "Ready to share", "mark": ["Content.FindLeftOut(", "ProgramStamp.Write(", "Trial.Run()", "ZipFile.CreateFromDirectory("], "checked": "0ae0119b6c76"} -->
+<!-- stop {"id": "build-share", "file": "Engine/Source/Programs/MoonBuild/Shared.cs", "from": "BeginStep(\"Pack\");", "to": "Ready to share", "mark": ["Content.FindLeftOut(", "ProgramStamp.Write(", "Trial.Run()", "ZipFile.CreateFromDirectory("], "checked": "de1637146dc7"} -->
 
-A shared game is the Shipping program with its content in one folder. The tool leaves out the scenes that you did not pick, and writes the icon and the name into the program. It also adds the cooked files of the meshes, so the game does not have to cut the meshes when it loads them. Then it starts the game from that folder. Only a game that starts becomes a zip.
+A shared game is the Shipping program with its content in one folder. The tool leaves out the scenes that you did not pick, and writes the icon and the name into the program. It also adds the cooked files of the meshes, so the game does not have to cut the meshes when it loads them. All of this goes into [packed files](../Technical/PackedFiles.md), and the key into the program when they are encrypted. Then it starts the game from that folder. Only a game that starts becomes a zip.
 
 [`Engine/Source/Programs/MoonBuild/Shared.cs`](../../Source/Programs/MoonBuild/Shared.cs)
 

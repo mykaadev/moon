@@ -5,6 +5,7 @@
 #include "Authoring/Commands/Libraries/LPrefabCommandsLibrary.h"
 #include "Authoring/Commands/Libraries/LWorldCommandsLibrary.h"
 #include "Authoring/Graphs/Libraries/LGraphCommandsLibrary.h"
+#include "Authoring/Packing/Libraries/LGamePacksLibrary.h"
 #include "Authoring/SceneEditing/Libraries/LSceneCommandsLibrary.h"
 
 void LAuthoringCommandsLibrary::RegisterAll(MCommandRegistry& Commands, const FAuthoringCommandContext& Context)
@@ -12,6 +13,7 @@ void LAuthoringCommandsLibrary::RegisterAll(MCommandRegistry& Commands, const FA
     LSceneCommandsLibrary::Register(Commands, Context);
     LWorldCommandsLibrary::Register(Commands, Context);
     LAssetCommandsLibrary::Register(Commands, Context);
+    LGamePacksLibrary::Register(Commands, Context);
     LAssetValueCommandsLibrary::Register(Commands, Context);
     LGraphCommandsLibrary::Register(Commands, Context);
     LPrefabCommandsLibrary::Register(Commands, Context);

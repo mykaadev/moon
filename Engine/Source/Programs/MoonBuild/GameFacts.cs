@@ -8,6 +8,9 @@ class GameFacts
     public readonly string Title, Version, Icon, Text;
     public readonly HashSet<string> Scenes;
 
+    /** Whether its content goes into packed files */
+    public readonly bool bPacked;
+
     /** Reads the .project file File, whose format the engine checks */
     public GameFacts(string File)
     {
@@ -16,6 +19,7 @@ class GameFacts
         Title = Own != "" ? Own : Get("Name");
         Version = Get("Version");
         Icon = Get("Icon").ToLowerInvariant();
+        bPacked = !Regex.IsMatch(Text, @"^Packed\s*=\s*false", RegexOptions.Multiline);
         string List = Regex.Match(Text, @"^Scenes\s*=\s*\[(.*?)\]", RegexOptions.Multiline | RegexOptions.Singleline).Groups[1].Value;
         Scenes = [.. Regex.Matches(List, "\"([^\"]+)\"").Select(Each => Each.Groups[1].Value.ToLowerInvariant())];
         if (Scenes.Count > 0)

@@ -635,13 +635,21 @@ void WContentBrowserPanelWidget::DrawMoveMenu()
 {
     TOptional<FString> Target;
     LUILibrary::SectionLabel("Move to");
-    for (const FContentMoveChoiceView& Choice : LContentBrowserLibrary::GetMoveChoices(Data, Editor))
+
+    // A long list scrolls, so that the field for a new folder below it always shows
+    static constexpr int32 MostRows = 12;
+    const TArray<FContentMoveChoiceView> Choices = LContentBrowserLibrary::GetMoveChoices(Data, Editor);
+    const float RowHeight = LUILibrary::GetLineHeight(EUIFont::Text) + LUILibrary::GetItemSpacing().Y;
+    LUILibrary::BeginRegion("MoveFolders", FVector2(LUILibrary::Scaled(250.0f), RowHeight * static_cast<float>(LMathLibrary::Min(Choices.Num(), MostRows))));
+    for (const FContentMoveChoiceView& Choice : Choices)
     {
         if (LUILibrary::MenuItem(Choice.Path, "", Choice.bCurrent))
         {
             Target = Choice.Path;
+            LUILibrary::ClosePopup();
         }
     }
+    LUILibrary::EndRegion();
     LUILibrary::Separator();
     LUILibrary::TextInFont("Or a new folder in Content", EUIFont::Small, EUITone::Faint);
     LUILibrary::SetNextWidth(LUILibrary::Scaled(180.0f));

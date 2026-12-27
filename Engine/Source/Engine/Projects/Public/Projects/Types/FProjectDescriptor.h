@@ -37,6 +37,10 @@ public: // Variables
     /** The scenes that a shared game has; empty for every scene */
     TArray<FAssetId> Scenes;
 
+    /** True when the content of a shared game goes into packed files, and true to encrypt that of the base game */
+    bool bPacked = true;
+    bool bEncrypted = false;
+
     /** The .input file with the player's actions; invalid when the project has none */
     FAssetId InputActions;
 

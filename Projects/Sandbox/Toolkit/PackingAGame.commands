@@ -1,0 +1,23 @@
+# The pictures of the guide Engine/Docs/Toolkit/PackingAGame.md. Run it from the folder of Sandbox:
+# Binaries/Development/SandboxEditor -Offscreen -RunFile=Toolkit/PackingAGame.commands
+scene.open --scene=Scenes/Rendering/LightReference
+script.wait --seconds=1
+settings.open --section=General
+script.wait --seconds=1
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Packing-Settings.png --panel=window
+script.wait --frames=4
+script.mouse --at=1427,231
+script.wait --frames=4
+asset.view Chunks/Effects
+script.wait --seconds=1
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Packing-Chunk.png --panel=window
+script.wait --frames=4
+panel.show Debug.Output
+script.wait --frames=6
+script.mouse --at=1440,16
+script.wait --frames=4
+script.type >chunk.list Effects
+script.wait --frames=4
+script.key Return
+script.wait --frames=10
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Packing-List.png --panel=window --area=0,892,760,160

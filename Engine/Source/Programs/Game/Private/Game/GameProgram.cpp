@@ -7,6 +7,7 @@
 #include "Game/Project/Libraries/LGameProjectLocatorLibrary.h"
 #include "Platform/Libraries/LPlatformPathsLibrary.h"
 #include "Projects/Libraries/LProjectsLibrary.h"
+#include "World/Chunks/Libraries/LChunksLibrary.h"
 
 static constexpr FLogCategory LogGameProgram = FLogCategory("GameProgram");
 
@@ -18,6 +19,7 @@ TResult<FApplicationDesc> MakeProjectApplicationDesc(const FCommandLine& Command
     }
 
     const FString ProjectFile = LGameProjectLocatorLibrary::FindProjectFile(CommandLine, ProjectName);
+    ENGINE_RETURN_IF_ERROR(LChunksLibrary::MountAll(LPathLibrary::GetDirectory(ProjectFile)));
     const TResult<FProjectDescriptor> Project = LProjectsLibrary::LoadDescriptor(ProjectFile);
     if (Project.IsError())
     {

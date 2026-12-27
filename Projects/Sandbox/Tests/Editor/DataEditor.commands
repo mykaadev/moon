@@ -41,5 +41,12 @@ script.expect --asset=Trial/Empty --holds=[SandboxItem]
 script.mouse --panel=Asset.Trial/Empty --at=1530,48
 script.wait --frames=12
 script.expect --front=Asset.Trial/New Sandbox Item
+# A type whose files hold one struct needs no window of its own: a chunk opens in the same table
+asset.create Forest --type=Chunk --folder=Content/Trial
+asset.view Trial/Forest
+script.wait --frames=12
+script.mouse --panel=Asset.Trial/Forest --at=412,113
+script.wait --frames=10
+script.expect --asset=Trial/Forest --holds=bEncrypted = true
 folder.delete --folder=Content/Trial --force
 script.wait --frames=10

@@ -2,6 +2,8 @@
 
 #include "Assets/Registries/MAssetTypeRegistry.h"
 #include "World/Prefabs/Subsystems/SPrefabLibrarySubsystem.h"
+#include "World/Chunks/Types/FChunk.h"
+#include "World/DataFiles/Libraries/LDataAssetTypesLibrary.h"
 #include "World/Scenes/Libraries/LSceneLibrary.h"
 
 void FWorldAssetTypes::Register(MAssetTypeRegistry& AssetTypes)
@@ -35,4 +37,11 @@ void FWorldAssetTypes::Register(MAssetTypeRegistry& AssetTypes)
     FlipbookDesc.Order = 3;
     FlipbookDesc.NewText = FStringView("[Flipbook]\n");
     AssetTypes.Register(MoveTemp(FlipbookDesc));
+
+    FAssetTypeDesc ChunkDesc;
+    ChunkDesc.Icon = EUIIcon::Package;
+    ChunkDesc.Hue = EUIHue::Sand;
+    ChunkDesc.Tone = EUITone::Special;
+    ChunkDesc.Order = 9;
+    LDataAssetTypesLibrary::Register<FChunk>(AssetTypes, MoveTemp(ChunkDesc));
 }

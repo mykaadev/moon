@@ -3,7 +3,7 @@
 #include "Core/CoreMinimal.h"
 #include "Editor/DataEditor/Types/FDataEditorData.h"
 
-// The data editor: the values of a data file, and a table of all files of its struct
+// The data editor: the values of a file that holds one struct, and a table of all files like it
 class LDataEditorLibrary final
 {
 public: // Functions
@@ -34,6 +34,9 @@ public: // Functions
     [[nodiscard]] static TArray<struct FPropertyTableRow> GetRows(const FDataEditorData& Data, class MEditor& Editor);
 
 private:
-    /** Writes Text into the data file Asset, as a change that undo takes back */
+    /** The struct that Text holds, the file of Type called Name */
+    [[nodiscard]] static TResult<const FStructInfo*> FindStruct(class MEditor& Editor, FName Type, FStringView Text, FStringView Name);
+
+    /** Writes Values into the file Asset, as a change that undo takes back */
     [[nodiscard]] static TResult<FString> Write(class MEditor& Editor, FAssetId Asset, const FStructInfo& Struct, const void* Values);
 };

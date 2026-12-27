@@ -42,7 +42,7 @@ A type of asset is a desc: its name in asset heads, the extensions of the files 
 
 ## AssetTypes and files
 
-<!-- stop {"id": "type-register", "file": "Engine/Source/Engine/World/Private/World/Types/FWorldAssetTypes.cpp", "from": "void FWorldAssetTypes::Register", "to": null, "mark": ["SceneDesc.NewText", "PrefabDesc"], "checked": "27a07a6d5f94"} -->
+<!-- stop {"id": "type-register", "file": "Engine/Source/Engine/World/Private/World/Types/FWorldAssetTypes.cpp", "from": "void FWorldAssetTypes::Register", "to": null, "mark": ["SceneDesc.NewText", "PrefabDesc"], "checked": "73e43fd0fb91"} -->
 
 The world registers its types, and the text that a new scene starts with. A scene and a prefab keep their entities in a folder named by their id. If two types claim one extension, the startup check fails.
 
@@ -92,9 +92,9 @@ The type of the asset selects the editor. Scenes and prefabs open where you edit
 
 ## An open asset's tab
 
-<!-- stop {"id": "asset-viewer", "file": "Engine/Source/Programs/Editor/Private/Editor/AssetViewerPanel/Libraries/LAssetViewerLibrary.cpp", "from": "void LAssetViewerLibrary::Open(", "to": null, "mark": ["Data.Asset =", "GetRegistry<MAssetEditorRegistry>", "Own->Create", "MakePreview"], "checked": "6cd784cad04a"} -->
+<!-- stop {"id": "asset-viewer", "file": "Engine/Source/Programs/Editor/Private/Editor/AssetViewerPanel/Libraries/LAssetViewerLibrary.cpp", "from": "void LAssetViewerLibrary::Open(", "to": null, "mark": ["Data.Asset =", "GetRegistry<MAssetEditorRegistry>", "Own->Create", "MakePreview"], "checked": "2f4ae6f9bb04"} -->
 
-The tab shows an asset with its file size and the things that use it. If a module registered an editor for the type, the tab shows that editor. A texture opens in one that cuts it into sprites, and a flipbook in one with a timeline. A mesh gets a small world of its own, so that you can see it in 3D. A material sits on a ball, another shape or a mesh in such a world, beside its values, which you can change.
+The tab shows an asset with its file size and the things that use it. If a module registered an editor for the type, the tab shows that editor. A texture opens in one that cuts it into sprites, and a flipbook in one with a timeline. A type whose files hold one struct needs none: its values show beside a table of all files like it. A mesh gets a small world of its own, so that you can see it in 3D. A material sits on a ball, another shape or a mesh in such a world, beside its values, which you can change.
 
 [`Engine/Source/Programs/Editor/Private/Editor/AssetViewerPanel/Libraries/LAssetViewerLibrary.cpp`](../../Source/Programs/Editor/Private/Editor/AssetViewerPanel/Libraries/LAssetViewerLibrary.cpp)
 

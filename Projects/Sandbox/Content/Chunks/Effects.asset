@@ -1,0 +1,6 @@
+[Asset]
+Id = "92c69f4b-1eca-5dab-8aa7-b5e9b12b75f6"
+Type = "Chunk"
+#~ data
+[Chunk]
+Folders = ["Scenes/Effects"]

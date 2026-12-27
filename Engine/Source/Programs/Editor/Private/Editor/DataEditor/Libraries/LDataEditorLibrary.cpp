@@ -22,18 +22,19 @@ void LDataEditorLibrary::Read(FDataEditorData& Data, MEditor& Editor)
     Data.Changed = IndexNone;
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
     Data.SeenChanges = Registry.GetChangeCount();
-    const MComponentRegistry& Types = Editor.GetApplication().GetComponentTypes();
-    const TResult<FString> Own = Registry.LoadText(Data.Asset, FAssetsAssetTypes::Data);
+    const FAssetEntry* const Open = Registry.FindAsset(Data.Asset);
+    Data.Type = Open != nullptr ? Open->Type : FAssetsAssetTypes::Data;
+    const TResult<FString> Own = Registry.LoadText(Data.Asset, Data.Type);
     if (Own.IsError())
     {
         Data.Problem = Own.GetError().Message;
         return;
     }
-    if (const TResult<TArray<FString>> Tables = LPropertyTextLibrary::GetTableNames(*Own); Tables.IsOk() && Tables->IsEmpty())
+    if (const TResult<TArray<FString>> Tables = LPropertyTextLibrary::GetTableNames(*Own); Data.Type == FAssetsAssetTypes::Data && Tables.IsOk() && Tables->IsEmpty())
     {
         return;
     }
-    const TResult<const FStructInfo*> Found = LDataFilesLibrary::FindStruct(Types, *Own, MAssetRegistry::GetDisplayName(*Registry.FindAsset(Data.Asset)));
+    const TResult<const FStructInfo*> Found = FindStruct(Editor, Data.Type, *Own, MAssetRegistry::GetDisplayName(*Open));
     if (Found.IsError())
     {
         Data.Problem = Found.GetError().Message;
@@ -41,12 +42,12 @@ void LDataEditorLibrary::Read(FDataEditorData& Data, MEditor& Editor)
     }
 
     // The open file, and every other one that holds the same struct
-    for (const FAssetEntry& Entry : Registry.GetEntries(FAssetsAssetTypes::Data))
+    for (const FAssetEntry& Entry : Registry.GetEntries(Data.Type))
     {
         const FString Name = MAssetRegistry::GetDisplayName(Entry);
-        const TResult<FString> Text = Registry.LoadText(Entry.Id, FAssetsAssetTypes::Data);
+        const TResult<FString> Text = Registry.LoadText(Entry.Id, Data.Type);
         const TResult<const FStructInfo*> Held =
-            Text.IsOk() ? LDataFilesLibrary::FindStruct(Types, *Text, Name) : TResult<const FStructInfo*>(Text.GetError());
+            Text.IsOk() ? FindStruct(Editor, Data.Type, *Text, Name) : TResult<const FStructInfo*>(Text.GetError());
         if (Held.IsError() || *Held != *Found)
         {
             continue;
@@ -74,6 +75,13 @@ void LDataEditorLibrary::Read(FDataEditorData& Data, MEditor& Editor)
     });
 }
 
+TResult<const FStructInfo*> LDataEditorLibrary::FindStruct(MEditor& Editor, FName Type, FStringView Text, FStringView Name)
+{
+    // All files of such a type hold the same one; a data file names its own
+    const FAssetTypeDesc* const Desc = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetAssetTypes().FindDesc(Type);
+    return Desc != nullptr && Desc->Struct != nullptr ? TResult<const FStructInfo*>(Desc->Struct) : LDataFilesLibrary::FindStruct(Editor.GetApplication().GetComponentTypes(), Text, Name);
+}
+
 void LDataEditorLibrary::Refresh(FDataEditorData& Data, MEditor& Editor)
 {
     // A change that is being made comes first
@@ -82,10 +90,10 @@ void LDataEditorLibrary::Refresh(FDataEditorData& Data, MEditor& Editor)
         return;
     }
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const bool bData = Registry.GetChangedAssets(Data.SeenChanges).ContainsByPredicate([&Registry](FAssetId Id)
+    const bool bData = Registry.GetChangedAssets(Data.SeenChanges).ContainsByPredicate([&Registry, &Data](FAssetId Id)
     {
         const FAssetEntry* const Entry = Registry.FindAsset(Id);
-        return Entry == nullptr || Entry->Type == FAssetsAssetTypes::Data;
+        return Entry == nullptr || Entry->Type == Data.Type;
     });
     Data.SeenChanges = Registry.GetChangeCount();
     if (bData)
@@ -146,7 +154,7 @@ TResult<FString> LDataEditorLibrary::MakeAnother(const FDataEditorData& Data, ME
     }
     FCommandArguments Arguments;
     Arguments.SetArgument("name", FString::Format("New {}", Data.Struct->DisplayName));
-    Arguments.SetArgument("type", FAssetsAssetTypes::Data.GetText());
+    Arguments.SetArgument("type", Data.Type.GetText());
     Arguments.SetArgument("text", LDataFilesLibrary::Write(*Data.Struct, Data.Struct->Defaults));
     if (MAssetRegistry::CheckCanChange(*Entry).IsOk())
     {
@@ -164,7 +172,7 @@ TResult<FString> LDataEditorLibrary::MakeAnother(const FDataEditorData& Data, ME
 TArray<FPropertyTableRow> LDataEditorLibrary::GetRows(const FDataEditorData& Data, MEditor& Editor)
 {
     const FAssetTypeDesc* const Type =
-        Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetAssetTypes().FindDesc(FAssetsAssetTypes::Data);
+        Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetAssetTypes().FindDesc(Data.Type);
     TArray<FPropertyTableRow> Rows;
     for (const FDataEditorFile& File : Data.Files)
     {
@@ -184,8 +192,9 @@ TArray<FPropertyTableRow> LDataEditorLibrary::GetRows(const FDataEditorData& Dat
 TResult<FString> LDataEditorLibrary::Write(MEditor& Editor, FAssetId Asset, const FStructInfo& Struct, const void* Values)
 {
     MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    const FAssetEntry* const Entry = Registry.FindAsset(Asset);
     return LFileEditsLibrary::ChangeAsset(
-        Editor.GetTransactions(), Registry, "", Asset, FAssetsAssetTypes::Data, [&Struct, Values](const FString& Before)
+        Editor.GetTransactions(), Registry, "", Asset, Entry != nullptr ? Entry->Type : FAssetsAssetTypes::Data, [&Struct, Values](const FString& Before)
     {
         return LDataFilesLibrary::Write(Struct, Values, Before);
     });

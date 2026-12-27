@@ -359,6 +359,21 @@ void WProjectSettingsPanelWidget::DrawProjectFile(bool bGeneral)
         DrawProjectAsset("Icon", EProjectField::Icon, File.Icon, EUIIcon::Image);
         DrawProjectText("Version", EProjectField::Version, File.Version);
         DrawProjectText("Description", EProjectField::Description, File.Description);
+        bool bPacked = File.bPacked;
+        bool bEncrypted = File.bEncrypted;
+        LUILibrary::Property("Pack Files");
+        LUILibrary::Tooltip("Pack Files\nA shared game has its content in packed files, which are smaller and start faster. Chunks need it.");
+        bool bChanged = LUILibrary::Checkbox("##Packed", bPacked);
+        LUILibrary::Property("Encrypt");
+        LUILibrary::Tooltip("Encrypt\nPlayers cannot look into the packed files. The key is in Saved/PackKey.txt of the project: keep a copy, as files that you pack later need the same one.");
+        {
+            const MUIDisabledScope Disabled(!bPacked);
+            bChanged = LUILibrary::Checkbox("##Encrypted", bEncrypted) || bChanged;
+        }
+        if (bChanged)
+        {
+            WMenuListWidget::Notify(LProjectSettingsLibrary::SetPacking(Editor, bPacked, bEncrypted));
+        }
     }
     else
     {

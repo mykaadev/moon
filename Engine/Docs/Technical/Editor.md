@@ -269,8 +269,9 @@ A step that fails says why. **Show the Problem** opens the place to fix it.
 | --- | --- |
 | The name that players see, the icon, the version | **General** |
 | The scenes that go in | **Scenes & Startup** |
+| Whether the files are packed and encrypted | **General** |
 
-A scene without a tick stays out, with what only it uses. The [Launcher](BuildSystem.md) shows the icon too.
+A scene without a tick stays out, with what only it uses. The [Launcher](BuildSystem.md) shows the icon too. To split a game into parts, see [Packing a Game](../Toolkit/PackingAGame.md).
 
 ## Save and undo
 

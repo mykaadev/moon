@@ -44,6 +44,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 | [Flipbook Editor](Toolkit/FlipbookEditor.md) | make a 2D animation from the pieces of a picture |
 | [Flows](Toolkit/Flows.md) | make things happen one after the other: doors, talks, quests and cutscenes |
 | [Graph Editor](Toolkit/GraphEditor.md) | link nodes in assets such as skill trees, and keep big graphs easy to read |
+| [Packing a Game](Toolkit/PackingAGame.md) | encrypt a game, and split it into parts that players get later |
 | [Reference Viewer](Toolkit/ReferenceViewer.md) | see what uses an asset and what it uses, and repair links to assets that are gone |
 | [Wind](Toolkit/Wind.md) | let grass, trees and hanging signs sway |
 
@@ -56,6 +57,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 | [Architecture](Technical/Architecture.md) | the parts of the engine, and what happens in a frame. Read it first |
 | [Modules](Technical/Modules.md) | how the engine and your game are divided into modules |
 | [Build System](Technical/BuildSystem.md) | how to build the engine and your game |
+| [Packed Files](Technical/PackedFiles.md) | encryption, chunks, and what is in a packed game |
 | [Core Types](Technical/CoreTypes.md) | arrays, strings, math, files and logs |
 | [Jobs](Technical/Jobs.md) | how to run work on other threads |
 

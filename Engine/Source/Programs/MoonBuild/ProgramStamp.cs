@@ -12,6 +12,9 @@ static class ProgramStamp
 
     // The types of resource, and the language: English, as the engine's own texts
     const int IconType = 3, IconGroupType = 14, VersionType = 16, ManifestType = 24;
+
+    // The type of the key of packed files, and what its bytes differ by. LProgramKeyLibrary.h has the same
+    const int KeyType = 777, KeyMask = 0xA7;
     const ushort Language = 0x0409;
 
     /** Writes Facts into Program, with the picture IconFile as its icon unless it is null */
@@ -29,6 +32,20 @@ static class ProgramStamp
             Add(Update, IconGroupType, 1, MakeIconGroup(Icons), Program);
         }
         Add(Update, VersionType, 1, MakeVersion(Facts, Path.GetFileName(Program)), Program);
+        Check(EndUpdateResourceW(Update, false), Program);
+    }
+
+    /** Writes Key, the 64 letters and digits that decrypt the packed files of a game, into Program */
+    public static void WriteKey(string Program, string Key)
+    {
+        byte[] Bytes = Convert.FromHexString(Key);
+        for (int Index = 0; Index < Bytes.Length; ++Index)
+        {
+            Bytes[Index] ^= (byte)(KeyMask + Index);
+        }
+        nint Update = BeginUpdateResourceW(Program, false);
+        Check(Update != 0, Program);
+        Add(Update, KeyType, 1, Bytes, Program);
         Check(EndUpdateResourceW(Update, false), Program);
     }
 

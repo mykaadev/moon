@@ -32,6 +32,8 @@ Your friend needs Windows 10 or 11 and a graphics card that supports Vulkan. The
 > [!IMPORTANT]
 > Leave `ThirdPartyNotices.txt` in the folder. It has the licenses of the libraries in your game, and those licenses say that you must include them.
 
+The files of your game are packed into one, in the folder `Packs`. To encrypt it, or to split the game into parts, see [Packing a Game](../Toolkit/PackingAGame.md).
+
 ## 3. Give it a name and an icon
 
 Your friend sees the name of the project and a plain icon. To choose your own:

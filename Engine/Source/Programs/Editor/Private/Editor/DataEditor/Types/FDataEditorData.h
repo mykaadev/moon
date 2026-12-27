@@ -23,8 +23,9 @@ struct FDataEditorFile final
 // The data editor's state. Its library writes it; its view reads it to draw
 struct FDataEditorData final
 {
-    /** The data file that is open */
+    /** The file that is open, and its asset type: a data file, or a type whose files all hold one struct */
     FAssetId Asset;
+    FName Type;
 
     /** The struct whose values it holds; null while it holds none */
     const FStructInfo* Struct = nullptr;
@@ -32,7 +33,7 @@ struct FDataEditorData final
     /** Why the file shows no values; empty when it does, or holds nothing yet */
     FString Problem;
 
-    /** Every data file of the same struct, by name, the open one included */
+    /** Every file of the same type and struct, by name, the open one included */
     TArray<FDataEditorFile> Files;
 
     /** The file with a change that is not saved yet, or IndexNone */

@@ -75,6 +75,7 @@ if (Crate.IsError())
 | `Material` | `.material` | The look of a surface. See [3D Rendering](Rendering3D.md#give-a-mesh-another-material) |
 | `Sound` | `.wav`, `.ogg` | A sound or music |
 | `Font` | `.ttf` | A font |
+| `Chunk` | made in the editor | A part of the game with a file of its own. See [Packing a Game](../Toolkit/PackingAGame.md) |
 | `Scene` | made in the editor | A place in your game. See [Scenes and Prefabs](ScenesAndPrefabs.md) |
 | `Prefab` | made in the editor | A group of entities to place many times |
 | `InputActions` | `.input` | The keys of your game |
@@ -110,7 +111,19 @@ The search for texts that languages translate reads the same files. It looks at 
 
 The icon, hue, tone and summary are how the **Content Browser** and the tab of an open asset show it. `NewText` is the text of a new file: set it, and the type is in the **New** menu. Two types cannot have the same name or extension, and each `AssetType` marker of a registered component must name a registered type. The engine checks this at startup.
 
-An open asset shows a preview and its facts. For more, an editor module gives the type an editor of its own: a class made from `MAssetEditor`, registered in `MAssetEditorRegistry`:
+When each file of your type holds one struct, let the engine do all of this. Such a type gets its own place in the **New** menu, and a tab with its values beside a table of all files like it:
+
+```cpp
+#include "World/DataFiles/Libraries/LDataAssetTypesLibrary.h"
+
+FAssetTypeDesc Look;
+Look.Icon = EUIIcon::Star;
+LDataAssetTypesLibrary::Register<FQuest>(Registries.GetRegistry<MAssetTypeRegistry>(), Look);
+```
+
+The type is called `Quest`, after its struct. Your game reads a file with `SDataLibrarySubsystem::Find<FQuest>`, as for a [data type](#make-your-own-data-type).
+
+Any open asset shows a preview and its facts. For more, an editor module gives the type an editor of its own: a class made from `MAssetEditor`, registered in `MAssetEditorRegistry`:
 
 ```cpp
 #include "EditorFramework/AssetEditors/Objects/MAssetEditor.h"

@@ -4,7 +4,7 @@
 #include "Editor/DataEditor/Types/FDataEditorData.h"
 #include "EditorFramework/AssetEditors/Objects/MAssetEditor.h"
 
-// The editor of one data file: its values, beside a table of all files of the same struct
+// The editor of one file that holds a struct: its values, beside a table of all files like it
 class MDataAssetEditor final : public MAssetEditor
 {
 public: // Functions

@@ -5,7 +5,7 @@ TArray<FShareStep> LShareStepsLibrary::Make()
     static constexpr FStringView Texts[][2] = {
         {Check, "Saves everything and looks for problems"},
         {"Build", "Makes the program that players get"},
-        {"Pack", "Collects the files and adds the icon"},
+        {"Pack", "Packs the files and adds the icon"},
         {"Try", "Starts the copy from its own folder"},
         {"Zip", "Makes one file to send"},
     };

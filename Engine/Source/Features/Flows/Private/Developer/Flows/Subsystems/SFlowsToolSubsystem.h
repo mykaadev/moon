@@ -7,6 +7,13 @@
 class SFlowsToolSubsystem final : public SSubsystem
 {
 public: // Functions
+#if ENGINE_BUILD_SHIPPING
+    /** Adds nothing: Shipping builds have no developer tools, so no session has this one */
+    static void RegisterSubsystem(class MComponentRegistry&) {}
+    void Watch(const class SFlowsSubsystem&) {}
+    void Leave(const SFlowsSubsystem&) {}
+};
+#else
     /** Registers the subsystem with Types, which the session then makes */
     static void RegisterSubsystem(class MComponentRegistry& Types);
 
@@ -32,3 +39,4 @@ private: // Variables
     /** True while it shows */
     bool bShown = false;
 };
+#endif

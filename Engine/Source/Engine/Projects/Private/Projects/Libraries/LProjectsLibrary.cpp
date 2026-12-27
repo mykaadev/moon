@@ -70,6 +70,8 @@ TResult<FProjectDescriptor> LProjectsLibrary::LoadDescriptor(FStringView FilePat
     const FString Where = FString::Format("'{}'", FilePath);
     ENGINE_RETURN_IF_ERROR(FAssetId::Read(Project, "Icon", Where, Descriptor.Icon));
     ENGINE_RETURN_IF_ERROR(FAssetId::ReadList(Project, "Scenes", Where, Descriptor.Scenes));
+    Descriptor.bPacked = Project["Packed"].GetBool().Get(Descriptor.bPacked);
+    Descriptor.bEncrypted = Project["Encrypted"].GetBool().Get(Descriptor.bEncrypted);
     const TResult<void> GameSettings = FAssetId::Read(Project, "GameSettings", Where, Descriptor.GameSettings);
     ENGINE_RETURN_IF_ERROR(GameSettings);
     const TResult<void> StartupScene = FAssetId::Read(Project, "StartupScene", Where, Descriptor.StartupScene);
@@ -125,6 +127,14 @@ TResult<void> LProjectsLibrary::SaveDescriptor(const FProjectDescriptor& Descrip
             Scenes.Add(Scene.ToString());
         }
         Text += LTomlWriterLibrary::Line("Scenes", LTomlWriterLibrary::Strings(Scenes));
+    }
+    if (!Descriptor.bPacked)
+    {
+        Text += LTomlWriterLibrary::Line("Packed", "false");
+    }
+    if (Descriptor.bEncrypted)
+    {
+        Text += LTomlWriterLibrary::Line("Encrypted", "true");
     }
     if (Descriptor.InputActions.IsValid())
     {

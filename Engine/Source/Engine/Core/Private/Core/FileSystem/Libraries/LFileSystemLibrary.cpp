@@ -6,6 +6,8 @@
 #include "Core/FileSystem/Libraries/LStdPathConversionLibrary.h"
 #include "Core/Jobs/Objects/MJobSystem.h"
 #include "Core/Misc/Types/FGuid.h"
+#include "Core/Packing/Libraries/LPackedFilesLibrary.h"
+#include "Core/Packing/Objects/MPackedFile.h"
 
 #include <chrono>
 #include <fstream>
@@ -36,20 +38,61 @@ static void ForEachFile(int32 Count, MJobSystem* Jobs, const TFunction<void(int3
     }
 }
 
+/** The file at Path in a mounted packed file, or nothing; without one mounted this costs nothing */
+static TOptional<LPackedFilesLibrary::FPlace> FindPacked(FStringView Path)
+{
+    return LPackedFilesLibrary::IsAnyMounted() ? LPackedFilesLibrary::Find(Path) : TOptional<LPackedFilesLibrary::FPlace>();
+}
+
+/** True when a mounted packed file has files in the folder Path */
+static bool HasPackedFolder(FStringView Path)
+{
+    return LPackedFilesLibrary::IsAnyMounted() && LPackedFilesLibrary::HasFolder(Path);
+}
+
+/** Sorts Paths and leaves each once, whatever its capitals, as a packed file and the disk can both have it */
+static void SortOnce(TArray<FString>& Paths)
+{
+    Paths.Sort();
+    if (LPackedFilesLibrary::IsAnyMounted())
+    {
+        TSet<FString> Seen;
+        Paths.RemoveAll([&Seen](const FString& Each)
+        {
+            const FString Lower = Each.ToLower();
+            const bool bTwice = Seen.Contains(Lower);
+            Seen.Add(Lower);
+            return bTwice;
+        });
+    }
+}
+
 bool LFileSystemLibrary::Exists(FStringView Path)
 {
+    if (FindPacked(Path).IsSet() || HasPackedFolder(Path))
+    {
+        return true;
+    }
     std::error_code Error;
     return std::filesystem::exists(LStdPathConversionLibrary::ToStdPath(Path), Error);
 }
 
 bool LFileSystemLibrary::IsFile(FStringView Path)
 {
+    if (FindPacked(Path).IsSet())
+    {
+        return true;
+    }
     std::error_code Error;
     return std::filesystem::is_regular_file(LStdPathConversionLibrary::ToStdPath(Path), Error);
 }
 
 bool LFileSystemLibrary::IsDirectory(FStringView Path)
 {
+    if (HasPackedFolder(Path))
+    {
+        return true;
+    }
     std::error_code Error;
     return std::filesystem::is_directory(LStdPathConversionLibrary::ToStdPath(Path), Error);
 }
@@ -94,8 +137,44 @@ TArray<TResult<FString>> LFileSystemLibrary::ReadTextFiles(TArrayView<const FStr
     return Texts;
 }
 
+/** The part of Text before its first line that is Mark, or nothing when no line is */
+static TOptional<FString> FindUntil(FStringView Text, FStringView Mark)
+{
+    for (int32 Start = 0; Start < Text.Len();)
+    {
+        const FStringView Rest = Text.RightChop(Start);
+        const int32 End = Rest.Find("\n");
+        const FStringView Line = End != IndexNone ? Rest.Left(End) : Rest;
+        if (End != IndexNone && (Line.EndsWith("\r") ? Line.Left(Line.Len() - 1) : Line) == Mark)
+        {
+            return FString(Text.Left(Start));
+        }
+        Start += End != IndexNone ? End + 1 : Rest.Len();
+    }
+    return {};
+}
+
 TResult<FString> LFileSystemLibrary::ReadTextFileUntil(FStringView Path, FStringView Mark)
 {
+    if (const TOptional<LPackedFilesLibrary::FPlace> Packed = FindPacked(Path); Packed.IsSet())
+    {
+        // The mark is near the start, so the first block of a large file is enough
+        const uint64 Size = Packed->Pack->GetEntries()[Packed->Entry].Size;
+        for (const uint64 Most : {static_cast<uint64>(FPackBlock::MostBytes), Size})
+        {
+            const TResult<TArray<uint8>> Bytes = Packed->Pack->Read(Packed->Entry, Most);
+            ENGINE_RETURN_IF_ERROR(Bytes);
+            const FStringView Text = FStringView(reinterpret_cast<const char*>(Bytes->GetData()), Bytes->Num());
+            if (TOptional<FString> Head = FindUntil(Text, Mark); Head.IsSet())
+            {
+                return MoveTemp(Head.GetValue());
+            }
+            if (Most >= Size)
+            {
+                return FString(Text);
+            }
+        }
+    }
     std::ifstream File(LStdPathConversionLibrary::ToStdPath(Path), std::ios::binary);
     if (!File)
     {
@@ -125,6 +204,10 @@ TResult<FString> LFileSystemLibrary::ReadTextFileUntil(FStringView Path, FString
 
 TResult<TArray<uint8>> LFileSystemLibrary::ReadBinaryFile(FStringView Path)
 {
+    if (const TOptional<LPackedFilesLibrary::FPlace> Packed = FindPacked(Path); Packed.IsSet())
+    {
+        return Packed->Pack->Read(Packed->Entry);
+    }
     std::ifstream File(LStdPathConversionLibrary::ToStdPath(Path), std::ios::binary | std::ios::ate);
     if (!File)
     {
@@ -313,6 +396,10 @@ TResult<void> LFileSystemLibrary::DeleteFile(FStringView Path)
 
 TOptional<uint64> LFileSystemLibrary::GetChangeStamp(FStringView Path)
 {
+    if (const TOptional<LPackedFilesLibrary::FPlace> Packed = FindPacked(Path); Packed.IsSet())
+    {
+        return Packed->Pack->GetStamp(Packed->Entry);
+    }
     return LFileStampsLibrary::FindStamp(LStdPathConversionLibrary::ToStdPath(Path));
 }
 
@@ -329,6 +416,10 @@ TArray<TOptional<uint64>> LFileSystemLibrary::GetChangeStamps(TArrayView<const F
 
 TOptional<uint64> LFileSystemLibrary::GetFileSize(FStringView Path)
 {
+    if (const TOptional<LPackedFilesLibrary::FPlace> Packed = FindPacked(Path); Packed.IsSet())
+    {
+        return Packed->Pack->GetEntries()[Packed->Entry].Size;
+    }
     std::error_code Error;
     const uintmax_t Size = std::filesystem::file_size(LStdPathConversionLibrary::ToStdPath(Path), Error);
     if (Error)
@@ -359,13 +450,14 @@ TResult<TArray<FString>> LFileSystemLibrary::ListFiles(FStringView Directory, bo
     TArray<FString> Files;
     TArray<FString> Folders;
     Folders.Emplace(Directory);
+    const bool bPacked = LPackedFilesLibrary::IsAnyMounted() && LPackedFilesLibrary::AddFiles(Directory, bRecursive, Files);
     for (int32 Index = 0; Index < Folders.Num(); ++Index)
     {
         TArray<FFolderItem> Items;
         if (const std::error_code Error = LFolderListingLibrary::List(LStdPathConversionLibrary::ToStdPath(Folders[Index]), Items); Error)
         {
             // A link to nothing, a path too long to open, or a folder that was just deleted has no files
-            if (Index > 0 && Error == std::errc::no_such_file_or_directory)
+            if ((Index > 0 || bPacked) && Error == std::errc::no_such_file_or_directory)
             {
                 continue;
             }
@@ -388,18 +480,20 @@ TResult<TArray<FString>> LFileSystemLibrary::ListFiles(FStringView Directory, bo
             }
         }
     }
-    Files.Sort();
+    SortOnce(Files);
     return Files;
 }
 
 TResult<TArray<FString>> LFileSystemLibrary::ListDirectories(FStringView Directory)
 {
+    TArray<FString> Directories;
+    const bool bPacked = LPackedFilesLibrary::IsAnyMounted() && LPackedFilesLibrary::AddFolders(Directory, Directories);
     TArray<FFolderItem> Items;
-    if (const std::error_code Error = LFolderListingLibrary::List(LStdPathConversionLibrary::ToStdPath(Directory), Items); Error)
+    if (const std::error_code Error = LFolderListingLibrary::List(LStdPathConversionLibrary::ToStdPath(Directory), Items);
+        Error && (!bPacked || Error != std::errc::no_such_file_or_directory))
     {
         return MakeError("Cannot list the directories in '{}': {}.", Directory, LFileErrorsLibrary::GetReason(Error.default_error_condition()));
     }
-    TArray<FString> Directories;
     for (FFolderItem& Item : Items)
     {
         if (Item.bFolder)
@@ -407,7 +501,7 @@ TResult<TArray<FString>> LFileSystemLibrary::ListDirectories(FStringView Directo
             Directories.Add(MoveTemp(Item.Path));
         }
     }
-    Directories.Sort();
+    SortOnce(Directories);
     return Directories;
 }
 

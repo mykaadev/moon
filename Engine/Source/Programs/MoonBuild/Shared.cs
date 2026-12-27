@@ -41,11 +41,16 @@ static class Shared
         Files.Mirror($"{Built}/{Generated.ShippedContent}", $"{Folder}/{Generated.ShippedContent}");
 
         string Whole = CookMeshes(Project, Name, Folder);
+        bool bPacks = Facts.bPacked && PackFiles(Project, Name, Folder);
 
         // Always a fresh copy, as the icon is written into it
         File.Copy($"{Built}/{Name}.exe", Program, true);
         string? Icon = Facts.Icon == "" ? null : Content.FindFile(Facts.Icon) ?? throw new BuildException("error: The icon of the game is missing. Choose another one in Settings, General.");
         ProgramStamp.Write(Program, Facts, Icon);
+        if (bPacks && File.Exists($"{Project}/Saved/PackKey.txt"))
+        {
+            ProgramStamp.WriteKey(Program, File.ReadAllText($"{Project}/Saved/PackKey.txt").Trim());
+        }
         List<string> All = Files.Find(Folder);
         string Without = Scenes == 0 ? "" : $", without {Scenes} {(Scenes == 1 ? "scene" : "scenes")}";
         EndStep($"{All.Count} files, {GetSize(All.Sum(Each => new FileInfo(Each).Length))}{Without}{Whole}");
@@ -82,21 +87,57 @@ static class Shared
             return "";
         }
 
-        // The tool of the project, or the one that opens every project: what was built last knows today's format
-        string Engine = Files.Full(AppContext.BaseDirectory, "../..");
-        string[] Tools = [$"{Project}/Binaries/{Configuration.Development}/{Name}CLI.exe", $"{Engine}/Binaries/{Configuration.Development}/{Programs.ReadyCommandLine}.exe"];
-        string? Tool = Tools.Where(File.Exists).MaxBy(File.GetLastWriteTimeUtc);
-        if (Tool == null)
+        if (FindTool(Project, Name) == null)
         {
             return ". Meshes load slowly: build the project for Development, then share again";
         }
-        ProcessStartInfo Info = new(Tool, [$"-Project={Project}/{Name}.project", "asset.cook"]);
+        RunTool(Project, Name, "The meshes cannot be prepared.", Cooked, "asset.cook");
+        return "";
+    }
+
+    /** Puts the content of the game in Folder into packed files, one for each chunk; false when no tool is built that can */
+    static bool PackFiles(string Project, string Name, string Folder)
+    {
+        if (Directory.Exists($"{Folder}/Packs"))
+        {
+            Directory.Delete($"{Folder}/Packs", true);
+        }
+        if (FindTool(Project, Name) == null)
+        {
+            Console.WriteLine("warning: The files of the game are not packed. Build the project for Development, then share again.");
+            return false;
+        }
+        Console.Write(RunTool(Project, Name, "The files of the game cannot be packed.", null, $"game.pack {Folder}"));
+
+        // They are in the packed files now
+        foreach (string Each in new[] { "Content", "Config", Generated.ShippedContent, "Intermediate" }.Select(Each => $"{Folder}/{Each}").Where(Directory.Exists))
+        {
+            Directory.Delete(Each, true);
+        }
+        return true;
+    }
+
+    /** The command-line tool of the project, or the one that opens every project: what was built last knows today's format. Null when none is */
+    static string? FindTool(string Project, string Name)
+    {
+        string Engine = Files.Full(AppContext.BaseDirectory, "../..");
+        string[] Tools = [$"{Project}/Binaries/{Configuration.Development}/{Name}CLI.exe", $"{Engine}/Binaries/{Configuration.Development}/{Programs.ReadyCommandLine}.exe"];
+        return Tools.Where(File.Exists).MaxBy(File.GetLastWriteTimeUtc);
+    }
+
+    /** What the tool of the project prints for Arguments. It takes cooked meshes from Cooked, unless that is null. A failure says Problem */
+    static string RunTool(string Project, string Name, string Problem, string? Cooked, params string[] Arguments)
+    {
+        ProcessStartInfo Info = new(FindTool(Project, Name)!, [$"-Project={Project}/{Name}.project", .. Arguments]);
         Info.RedirectStandardOutput = true;
-        Info.Environment["MOON_COOKED_DATA"] = Cooked;
+        if (Cooked != null)
+        {
+            Info.Environment["MOON_COOKED_DATA"] = Cooked;
+        }
         using Process Started = Process.Start(Info)!;
         string Text = Started.StandardOutput.ReadToEnd();
         Started.WaitForExit();
-        return Started.ExitCode == 0 ? "" : throw new BuildException($"{Text}\nerror: The meshes cannot be prepared.");
+        return Started.ExitCode == 0 ? Text : throw new BuildException($"{Text}\nerror: {Problem}");
     }
 
     /** True when the asset file at Name is a mesh */

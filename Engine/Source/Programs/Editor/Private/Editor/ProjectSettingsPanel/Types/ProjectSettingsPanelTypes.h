@@ -193,6 +193,10 @@ struct FProjectFileView final
     /** The description, as typed */
     FString Description;
 
+    /** True when a shared game is packed, and when the base game is encrypted */
+    bool bPacked = true;
+    bool bEncrypted = false;
+
     /** The closed field of the startup scene */
     FPropertyPickerView StartupScene;
 

@@ -147,12 +147,13 @@ A project with no C++ code uses `MoonGame.exe`, `MoonEditor.exe` and `MoonCLI.ex
 Moon Walk/
 ├─ Moon Walk.exe            with the icon, the name and the version
 ├─ Sandbox.project
-├─ Config/                  if the project has it
-├─ Content/
-├─ Intermediate/Cooked/     meshes that load faster, if the project has any
-├─ Modules/                 the content of the engine
+├─ Packs/
+│  ├─ Base.pack             the content of the project and of the engine, and Config
+│  └─ Forest.pack           one for each chunk, if the project has any
 └─ ThirdPartyNotices.txt
 ```
+
+[Packed Files](PackedFiles.md) shows what is in them. With `Packed = false`, the folders `Content`, `Config`, `Modules` and `Intermediate/Cooked` are there instead.
 
 The `.project` file says what goes in:
 
@@ -162,6 +163,8 @@ The `.project` file says what goes in:
 | `Icon` | The id of a PNG or JPG picture. The build makes every size that Windows needs |
 | `Version` | Goes in the name of the zip and in the properties of the program |
 | `Scenes` | The ids of the scenes that go in. The first scene of the game always goes in. Without this key, every scene |
+| `Packed` | `false` leaves the files as they are. Without this key, they go into packed files |
+| `Encrypted` | `true` encrypts `Base.pack` |
 
 A scene that stays out takes along what only it uses. An asset that no file uses stays in, because your code can load it by name.
 
@@ -178,7 +181,7 @@ class Weather : Module
 }
 ```
 
-There is nothing else to set. The build finds the source files, shaders, tests and content by their folders.
+A module that calls a library of Windows also names it, without `.lib`: `string[] System = ["bcrypt"];`. There is nothing else to set. The build finds the source files, shaders, tests and content by their folders.
 
 If a file includes a module that the list does not have, the build stops and tells you the line to add:
 

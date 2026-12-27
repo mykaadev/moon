@@ -18,6 +18,7 @@
 #include "Core/Jobs/Objects/MJobSystem.h"
 #include "Editor/Common/Libraries/LAssetMetaEditsLibrary.h"
 #include "Editor/Common/Libraries/LEditorTextLibrary.h"
+#include "Editor/DataEditor/Objects/MDataAssetEditor.h"
 #include "Editor/GraphEditor/Objects/MGraphAssetEditor.h"
 #include "Editor/Objects/MEditor.h"
 #include "Editor/Thumbnails/Tools/MAssetThumbnailsTool.h"
@@ -107,6 +108,12 @@ void LAssetViewerLibrary::Open(FAssetViewerData& Data, MEditor& Editor, const FA
     else if (Editor.GetAuthoringContext().GraphKinds->FindDesc(Entry.Type) != nullptr)
     {
         Data.AssetEditor = MakeUnique<MGraphAssetEditor>(Editor, Entry.Id);
+    }
+    else if (const FAssetTypeDesc* const Type = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetAssetTypes().FindDesc(Entry.Type);
+             Type != nullptr && Type->Struct != nullptr)
+    {
+        // A type of a project whose files hold one struct needs no window of its own
+        Data.AssetEditor = MakeUnique<MDataAssetEditor>(Editor, Entry.Id);
     }
     if (Entry.Type == FAssetsAssetTypes::Mesh)
     {

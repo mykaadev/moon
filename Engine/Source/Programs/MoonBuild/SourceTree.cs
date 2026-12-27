@@ -117,7 +117,7 @@ partial class SourceTree
             {
                 throw new BuildException($"{RuleFile}: the class must have the name of the file: class {Name} : Module");
             }
-            RuleLoader.CheckFields(Rule, ["Dependencies"]);
+            RuleLoader.CheckFields(Rule, ["Dependencies", "System"]);
             UnitKind Kind = Rule switch
             {
                 Game => UnitKind.Game,
@@ -143,9 +143,10 @@ partial class SourceTree
             Unit.Include.Add($"{Place}/Public");
         }
         Unit.PrivateInclude.Add($"{Place}/Private");
-        if (!bShipping && Directory.Exists($"{Place}/Private/Developer"))
+        if (Directory.Exists($"{Place}/Private/Developer"))
         {
-            // What a Shipping program leaves out has a folder of its own, which is not part of an include
+            // What a Shipping program leaves out has a folder of its own, which is not part of an include. It compiles none of the sources
+            // there, but a header can say what it gets in their place
             Unit.PrivateInclude.Add($"{Place}/Private/Developer");
         }
         Unit.Views.AddRange(Files.Find(Place, ".natvis"));
@@ -197,6 +198,7 @@ partial class SourceTree
     /** Finds what Unit uses by name, and which of it its own users see too */
     void Resolve(Unit Unit, Rule Rule)
     {
+        Unit.System.AddRange(RuleLoader.Get<string[]>(Rule, "System", []));
         foreach (string Name in RuleLoader.Get<string[]>(Rule, "Dependencies", []))
         {
             if (!Known.TryGetValue(Name, out Unit? Used))
