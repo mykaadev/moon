@@ -44,6 +44,12 @@ public: // Functions
     /** The entities that touch Entity now, or are inside it as a sensor */
     [[nodiscard]] TArray<FEntity> GetTouching(FEntity Entity) const;
 
+    /** The first collider that the line From to To meets, in centimeters on the 2D plane. No sensors, and none that From is inside */
+    [[nodiscard]] TOptional<FHit2D> CastRay(FVector2 From, FVector2 To) const;
+
+    /** True when no collider comes close to the box from Min to Max. Quicker than any cast, to leave many of them out at once */
+    [[nodiscard]] bool IsClear(FVector2 Min, FVector2 Max) const;
+
     /** Adds every body and what touches now to Out, for a tool */
     void AddDebugBodies(struct FDebugBodies& Out) const;
 

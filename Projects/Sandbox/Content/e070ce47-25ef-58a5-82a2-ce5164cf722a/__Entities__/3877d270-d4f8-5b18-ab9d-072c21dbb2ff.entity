@@ -1,0 +1,19 @@
+[Object]
+Id = "3877d270-d4f8-5b18-ab9d-072c21dbb2ff"
+Name = "Step 3"
+Format = 1
+Folder = "Steps"
+
+[Components.Transform]
+Local.Location = [26.0, -190.0, 0.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+Local.Scale = [0.62, 2.2, 0.8]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#6A645AFF"
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [100.0, 100.0, 100.0]
+Offset = [0.0, 0.0, 50.0]

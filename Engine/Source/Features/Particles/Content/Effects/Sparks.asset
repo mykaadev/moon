@@ -1,0 +1,31 @@
+[Asset]
+Id = "fcbc04c3-543e-50c9-bf6b-d75af19f15c2"
+Type = "Effect"
+#~ data
+[Effect]
+WarmUp = 2.0
+
+[[Effect.Emitters]]
+Name = "Sparks"
+Modules = [
+    { Type = "ParticleRateModule", PerSecond = { Kind = "Fixed", From = 220.0 } },
+    { Type = "ParticleBallModule", Radius = 2.0 },
+    { Type = "ParticleLifeModule", Seconds = { Kind = "Between", From = 0.9, To = 2.2 } },
+    { Type = "ParticleSpeedModule", Speed = { Kind = "Between", From = 160.0, To = 430.0 }, Direction = [1.0, 0.0, 0.5], Spread = 26.0 },
+    { Type = "ParticleSizeModule", Size = { Kind = "Between", From = 1.0, To = 2.4 } },
+    { Type = "ParticleGravityModule" },
+    { Type = "ParticleDragModule", Strength = 0.35 },
+    { Type = "ParticleCollideModule", Bounce = 0.45, Friction = 0.12, Radius = 1.0 },
+    { Type = "ParticleColorOverLifeModule", Colors = { Keys = [{ Time = 0.0, Color = "#FFF2D0FF" }, { Time = 0.35, Color = "#FFB050FF" }, { Time = 0.75, Color = "#FF6A20FF" }, { Time = 1.0, Color = "#50140000" }] } },
+]
+Look = { Type = "ParticleSpriteLook", Brightness = 16.0, Blend = "Add", Softness = 0.5, Stretch = 0.022 }
+
+[[Effect.Emitters]]
+Name = "Glow"
+Modules = [
+    { Type = "ParticleRateModule", PerSecond = { Kind = "Fixed", From = 24.0 } },
+    { Type = "ParticleLifeModule", Seconds = { Kind = "Fixed", From = 0.09 } },
+    { Type = "ParticleSizeModule", Size = { Kind = "Between", From = 12.0, To = 26.0 } },
+    { Type = "ParticleColorOverLifeModule", Colors = { Keys = [{ Time = 0.0, Color = "#BFE0FFFF" }, { Time = 1.0, Color = "#BFE0FF00" }] } },
+]
+Look = { Type = "ParticleSpriteLook", Brightness = 3.0, Blend = "Add", Softness = 4.0 }

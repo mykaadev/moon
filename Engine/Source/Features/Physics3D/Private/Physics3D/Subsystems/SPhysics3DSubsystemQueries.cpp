@@ -87,6 +87,22 @@ TOptional<FHit3D> SPhysics3DSubsystem::CastSphere(
     return CastProxy(From, To, &Ball, Ignored, Layers);
 }
 
+bool SPhysics3DSubsystem::IsClear(const FVector& Min, const FVector& Max, uint64 Layers) const
+{
+    b3AABB Box;
+    Box.lowerBound = b3ToVec3(LBox3DLibrary::ToPosition(Origin, Min));
+    Box.upperBound = b3ToVec3(LBox3DLibrary::ToPosition(Origin, Max));
+    bool bClear = true;
+    b3World_OverlapAABB(b3LoadWorldId(WorldId), Box, LBox3DLibrary::GetQueryFilter(Layers), [](b3ShapeId Shape, void* Context)
+    {
+        // The first one that is no sensor says enough
+        bool& bIsClear = *static_cast<bool*>(Context);
+        bIsClear = b3Shape_IsSensor(Shape);
+        return bIsClear;
+    }, &bClear);
+    return bClear;
+}
+
 TArray<FEntity> SPhysics3DSubsystem::OverlapSphere(const FVector& Center, float Radius, uint64 Layers) const
 {
     const b3Vec3 Middle = b3Vec3(0.0f, 0.0f, 0.0f);

@@ -21,6 +21,7 @@ FParticleMoment LParticleStepsLibrary::MakeMoment(const FEffectRun& Effect, cons
     Moment.Before = Effect.Before;
     Moment.Fall = Effect.Fall;
     Moment.Wind = Effect.Wind;
+    Moment.Scene = Effect.Scene;
     Moment.Values = Effect.Taken;
     Moment.Random = &Run.Random;
     return Moment;
@@ -38,6 +39,8 @@ FParticleRange LParticleStepsLibrary::MakeRange(FEmitterRun& Run, const FParticl
         *Arrays[Kind] = Numbers + Kind * Run.Room + First;
     }
     Range.StartColor = Run.Colors.GetData() + First;
+    Range.Up = Run.Ups.GetData() + First;
+    Range.Way = Run.Ways.GetData() + First;
     return Range;
 }
 
@@ -59,6 +62,8 @@ void LParticleStepsLibrary::Reserve(FEmitterRun& Run, int32 Count)
     }
     Run.Numbers = MoveTemp(Numbers);
     Run.Colors.SetNum(Room);
+    Run.Ups.SetNum(Room);
+    Run.Ways.SetNum(Room);
     Run.Room = Room;
 }
 
@@ -70,6 +75,8 @@ void LParticleStepsLibrary::Remove(FEmitterRun& Run, int32 Index)
         Run.Numbers[Kind * Run.Room + Index] = Run.Numbers[Kind * Run.Room + Last];
     }
     Run.Colors[Index] = Run.Colors[Last];
+    Run.Ups[Index] = Run.Ups[Last];
+    Run.Ways[Index] = Run.Ways[Last];
 }
 
 void LParticleStepsLibrary::Begin(const FParticleEmitter& Emitter, FEmitterRun& Run, FParticleMoment& Moment, bool bStopped)
@@ -96,6 +103,7 @@ void LParticleStepsLibrary::Begin(const FParticleEmitter& Emitter, FEmitterRun& 
             All.SpeedX[Index] = Speed.X;
             All.SpeedY[Index] = Speed.Y;
             All.SpeedZ[Index] = Speed.Z;
+            All.Up[Index] = Moment.Place.DirectionToWorld(Moment.Before.DirectionToLocal(All.Up[Index])).GetSafeNormal();
         }
     }
 
@@ -148,6 +156,7 @@ void LParticleStepsLibrary::Add(const FParticleEmitter& Emitter, FEmitterRun& Ru
     {
         std::fill_n(Zero, Count, 0.0f);
     }
+    std::fill_n(New.Up, Count, Moment.Place.GetFlatFacing());
     for (int32 Index = 0; Index < Count; ++Index)
     {
         New.Life[Index] = 1.0f;
@@ -176,7 +185,10 @@ void LParticleStepsLibrary::Add(const FParticleEmitter& Emitter, FEmitterRun& Ru
         const float Left = bAtOnce ? 0.0f : 1.0f - (static_cast<float>(Index) + 0.5f) / static_cast<float>(Count);
         const float Passed = Left * Moment.DeltaTime;
         const FVector Speed = Place.DirectionToWorld(FVector(New.SpeedX[Index], New.SpeedY[Index], New.SpeedZ[Index]));
-        const FVector At = Place.ToWorld(FVector(New.X[Index], New.Y[Index], New.Z[Index])) - Moved * (Emitter.bFollows ? 0.0f : Left) + Speed * Passed;
+        const FVector Start = Place.ToWorld(FVector(New.X[Index], New.Y[Index], New.Z[Index])) - Moved * (Emitter.bFollows ? 0.0f : Left);
+        const FVector At = Start + Speed * Passed;
+        New.Way[Index] = FParticleWay();
+        New.Way[Index].Place = Start;
         New.X[Index] = At.X;
         New.Y[Index] = At.Y;
         New.Z[Index] = At.Z;
@@ -196,11 +208,14 @@ void LParticleStepsLibrary::Move(const FParticleEmitter& Emitter, FEmitterRun& R
     std::fill_n(Pace, Count, 1.0f);
     FParticleRange Range = MakeRange(Run, Moment, First, Count);
     Range.Pace = Pace;
-    for (const TAnyOf<FParticleModule>& Each : Emitter.Modules)
+    for (const bool bHits : {false, true})
     {
-        if (const FParticleModule* const Module = Each.Get(); Module != nullptr && Module->bOn)
+        for (const TAnyOf<FParticleModule>& Each : Emitter.Modules)
         {
-            Module->Move(Range);
+            if (const FParticleModule* const Module = Each.Get(); Module != nullptr && Module->bOn && (Module->GetGroup() == EParticleGroup::Hits) == bHits)
+            {
+                Module->Move(Range);
+            }
         }
     }
     const float DeltaTime = Moment.DeltaTime;
@@ -265,7 +280,7 @@ void LParticleStepsLibrary::Show(const FParticleEmitter& Emitter, FEmitterRun& R
     const bool bFaces = Run.Drawn.bFaces;
     if (bFaces)
     {
-        std::fill_n(Facing, Count, Moment.Place.GetFlatFacing());
+        std::copy_n(Range.Up, Count, Facing);
     }
     for (const TAnyOf<FParticleModule>& Each : Emitter.Modules)
     {

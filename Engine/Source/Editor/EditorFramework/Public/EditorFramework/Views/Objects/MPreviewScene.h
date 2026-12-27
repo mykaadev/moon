@@ -30,6 +30,9 @@ public: // Functions
     /** Looks at the box from Min to Max, now and when F fits the view again */
     void ShowBox(const FVector& Min, const FVector& Max);
 
+    /** Puts the lines of the ground at Height, in centimeters; 0 at first */
+    void SetGroundHeight(float Height) { GroundHeight = Height; }
+
     /** Draws lines between the bones over the model, or not */
     void ShowBones(bool bShow) { bBones = bShow; }
 
@@ -80,6 +83,9 @@ private: // Variables
     /** The color of the lines between the bones, and of the ground, as the panel had it */
     FColor BoneColor;
     FColor GridColor;
+
+    /** How high the lines of the ground are */
+    float GroundHeight = 0.0f;
 
     /** True while the lines between the bones show */
     bool bBones = false;

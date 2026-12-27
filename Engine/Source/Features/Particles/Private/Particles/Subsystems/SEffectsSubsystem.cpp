@@ -299,6 +299,9 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
     const FScenePlane Plane = FScenePlane::Of(World);
     const FVector Fall = (bFlat ? Plane.FromPlane(FVector2(0.0f, -1.0f)) : FVector(0.0f, 0.0f, -1.0f)) * Gravity;
     const float Passed = LMathLibrary::Clamp(DeltaTime, 0.0f, LongestPause);
+    const TOptional<float> Floor = Scene.Floor;
+    Scene = FParticleScene::Of(World);
+    Scene.Floor = Floor;
 
     // What has to be done for each effect, which is little
     struct FWork final
@@ -342,6 +345,7 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
         Run.Rested = 0.0f;
         Run.bSeen = Run.bSeen && Passed <= 0.0f;
         Run.Fall = Fall;
+        Run.Scene = &Scene;
         Run.Wind = LWindsLibrary::GetVelocity(World, Run.Place.Location);
         Run.Taken = Run.Values;
         for (const FEffectValue& Value : Effect->Values)
@@ -450,6 +454,7 @@ void SEffectsSubsystem::OnOriginShifted(MWorld&, const FVector& Offset)
                 Emitter.Numbers[2 * Emitter.Room + Index] -= Offset.X;
                 Emitter.Numbers[3 * Emitter.Room + Index] -= Offset.Y;
                 Emitter.Numbers[4 * Emitter.Room + Index] -= Offset.Z;
+                Emitter.Ways[Index].Place = Emitter.Ways[Index].Place - Offset;
             }
             if (Emitter.Shown.IsValid())
             {

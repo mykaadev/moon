@@ -3,6 +3,7 @@
 #include "Assets/Types/FAssetId.h"
 #include "Core/CoreMinimal.h"
 #include "Core/Math/Types/FTransform.h"
+#include "Particles/Types/FParticleScene.h"
 #include "World/Subsystems/SSubsystem.h"
 #include "World/Types/FEntity.h"
 
@@ -58,6 +59,9 @@ public: // Functions
     /** True to move effects that nobody sees too, such as while a tool looks ahead */
     void KeepMoving(bool bKeep) { bKeepsMoving = bKeep; }
 
+    /** Gives particles a floor to hit at Height, for a window that shows an effect without a scene; none takes it away */
+    void SetFloor(TOptional<float> Height) { Scene.Floor = Height; }
+
     /** How many particles there are */
     [[nodiscard]] int32 GetParticleCount() const;
 
@@ -98,6 +102,9 @@ private: // Variables
 
     /** The effects that play, each at a place that stays */
     TArray<TUniquePtr<FEffectRun>> Runs;
+
+    /** What particles can hit */
+    FParticleScene Scene;
 
     /** True while effects that nobody sees move too */
     bool bKeepsMoving = false;

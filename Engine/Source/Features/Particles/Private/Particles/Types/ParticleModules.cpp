@@ -1,5 +1,6 @@
 #include "Particles/Types/ParticleModules.h"
 
+#include "Particles/Types/FParticleScene.h"
 #include "Particles/Types/FParticleTable.h"
 
 FParticleBirths FParticleRateModule::Appear(const FParticleMoment& Moment) const
@@ -217,6 +218,139 @@ void FParticleGroundModule::Move(FParticleRange& Range) const
         Range.SpeedY[Index] = (Range.SpeedY[Index] - Up.Y * Rising) * Along + Up.Y * After;
         Range.SpeedZ[Index] = (Range.SpeedZ[Index] - Up.Z * Rising) * Along + Up.Z * After;
     }
+}
+
+// The speed up to which a particle that touches something lies down on it: more than it falls in one step, else it would never rest
+static float GetRestSpeed(const FParticleMoment& Moment)
+{
+    static constexpr float Slowest = 5.0f;
+    return LMathLibrary::Max(Moment.Fall.Length() * Moment.DeltaTime * 1.5f, Slowest);
+}
+
+void FParticleCollideModule::Move(FParticleRange& Range) const
+{
+    // How long ahead one looks for something in its way, and how often one that lies still looks whether the ground is still there, in
+    // seconds. So most particles ask nothing in most steps
+    static constexpr float LooksAhead = 0.1f;
+    static constexpr float LiesFor = 0.25f;
+    const FParticleScene* const Scene = Range.Moment.Scene;
+    const float DeltaTime = Range.Moment.DeltaTime;
+    if (Scene == nullptr || DeltaTime <= 0.0f)
+    {
+        return;
+    }
+    const FVector Fall = Range.Moment.Fall;
+    const FVector Down = Fall.GetSafeNormal();
+    const float Rests = GetRestSpeed(Range.Moment);
+
+    // Its lowest point is what touches, so one ray is enough and none gets through a wall
+    const auto GetLowest = [&Range, &Down, this](int32 Index) { return Down * (Range.Size[Index] * 0.5f * Radius); };
+    const auto GetSpeed = [&Range](int32 Index) { return FVector(Range.SpeedX[Index], Range.SpeedY[Index], Range.SpeedZ[Index]); };
+    const auto GetPlace = [&Range](int32 Index) { return FVector(Range.X[Index], Range.Y[Index], Range.Z[Index]); };
+    const auto IsDue = [&Range, &GetSpeed, Rests, DeltaTime](int32 Index)
+    {
+        const FParticleWay& Way = Range.Way[Index];
+        const FVector Speed = GetSpeed(Index);
+        const float Lived = Range.Age[Index] * Range.Life[Index];
+        return Way.bRests ? Lived >= Way.Until || FVector::DotProduct(Speed, Speed) > Rests * Rests : Lived + DeltaTime >= Way.Until;
+    };
+    bool bAnyDue = false;
+    FVector Min = FVector::One() * 1.0e30f;
+    FVector Max = FVector::One() * -1.0e30f;
+    for (int32 Index = 0; Index < Range.Count; ++Index)
+    {
+        const FParticleWay& Way = Range.Way[Index];
+        if (!IsDue(Index))
+        {
+            // The ground holds what lies on it
+            const float Kept = Way.bRests ? 0.0f : 1.0f;
+            Range.SpeedX[Index] *= Kept;
+            Range.SpeedY[Index] *= Kept;
+            Range.SpeedZ[Index] *= Kept;
+            continue;
+        }
+        bAnyDue = true;
+        const FVector Speed = GetSpeed(Index);
+        const FVector Lowest = GetLowest(Index);
+        const FVector To = GetPlace(Index) + Speed * (DeltaTime * Range.Pace[Index]);
+        const FVector Later = To + Speed * (LooksAhead * Range.Pace[Index]) + Fall * (LooksAhead * LooksAhead * 0.5f);
+        Min = FVector::Min(Min, FVector::Min(Way.Place, FVector::Min(To, Later)) - Lowest.GetAbs());
+        Max = FVector::Max(Max, FVector::Max(Way.Place, FVector::Max(To, Later)) + Lowest.GetAbs());
+    }
+    if (!bAnyDue)
+    {
+        return;
+    }
+
+    // Often nothing is near any of them
+    const bool bClear = Scene->IsClear(Min, Max);
+    for (int32 Index = 0; Index < Range.Count; ++Index)
+    {
+        if (!IsDue(Index))
+        {
+            continue;
+        }
+        FParticleWay& Way = Range.Way[Index];
+        const FVector Lowest = GetLowest(Index);
+        const FVector Speed = GetSpeed(Index);
+        const float Passed = DeltaTime * Range.Pace[Index];
+        const FVector To = GetPlace(Index) + Speed * Passed;
+        const float Lived = Range.Age[Index] * Range.Life[Index] + DeltaTime;
+        FParticleHit Hit;
+        if (!bClear && Scene->Cast(Way.Place + Lowest, To + Lowest, Hit))
+        {
+            // The part of this step that is left once it is there
+            const float Left = (To - Way.Place).Length() * (1.0f - Hit.Share);
+            Meet(Range, Index, Hit, LMathLibrary::Min(Left / LMathLibrary::Max(Speed.Length(), 1.0e-3f), Passed));
+            Way.Place = GetPlace(Index);
+            Way.Until = Way.bRests ? Lived + LiesFor * (0.5f + Range.Random[Index]) : 0.0f;
+            continue;
+        }
+        Way.Place = To;
+        Way.bRests = false;
+        const FVector Later = To + Speed * (LooksAhead * Range.Pace[Index]) + Fall * (LooksAhead * LooksAhead * 0.5f);
+        const float Free = !bClear && Scene->Cast(To + Lowest, Later + Lowest, Hit) ? Hit.Share : 1.0f;
+        Way.Until = Lived + Free * LooksAhead;
+    }
+}
+
+void FParticleCollideModule::Meet(FParticleRange& Range, int32 Index, const FParticleHit& Hit, float Passed) const
+{
+    // How far from a surface it stops, in centimeters, so that its next step does not start behind it
+    static constexpr float Gap = 0.05f;
+    const FVector Down = Range.Moment.Fall.GetSafeNormal();
+    const FVector Speed = FVector(Range.SpeedX[Index], Range.SpeedY[Index], Range.SpeedZ[Index]);
+    const float Into = LMathLibrary::Max(-FVector::DotProduct(Speed, Hit.Normal), 0.0f);
+    const bool bLies = Into <= GetRestSpeed(Range.Moment);
+    const float Back = bLies ? 0.0f : Into * Bounce;
+
+    // The surface slows it along its way by as much as it presses on it
+    const FVector Along = Speed + Hit.Normal * Into;
+    const float Slide = Along.Length();
+    const float Kept = LMathLibrary::Max(1.0f - Friction * (Into + Back) / LMathLibrary::Max(Slide, 1.0e-3f), 0.0f);
+    const FVector After = Along * Kept + Hit.Normal * Back;
+
+    // It goes on for the rest of the step, and off a wall by as much as it is wide, unless that is into something else
+    const float Reach = Range.Size[Index] * 0.5f * Radius;
+    const float Off = bLies ? 0.0f : Reach * (1.0f - LMathLibrary::Abs(FVector::DotProduct(Down, Hit.Normal)));
+    const FVector Start = Hit.Point + Hit.Normal * Gap;
+    FVector End = Start + After * Passed + Hit.Normal * Off;
+    if (FParticleHit Next; Range.Moment.Scene->Cast(Start, End, Next))
+    {
+        End = Next.Point + Next.Normal * Gap;
+    }
+    const FVector At = End - Down * Reach;
+    Range.X[Index] = At.X;
+    Range.Y[Index] = At.Y;
+    Range.Z[Index] = At.Z;
+    Range.SpeedX[Index] = After.X;
+    Range.SpeedY[Index] = After.Y;
+    Range.SpeedZ[Index] = After.Z;
+    Range.Pace[Index] = 0.0f;
+    Range.Spin[Index] *= bLies ? 0.0f : 1.0f - Friction;
+    Range.Up[Index] = Hit.Normal;
+    Range.Way[Index].bRests = bLies && Slide * Kept <= 0.0f;
+    Range.Age[Index] = bGoes ? 1.0f : Range.Age[Index];
 }
 
 void FParticleSizeOverLifeModule::Show(FParticleRange& Range) const

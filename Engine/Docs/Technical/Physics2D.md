@@ -121,6 +121,19 @@ if (Physics != nullptr)
 
 `FindSubsystem` returns null until the world has its first body or collider.
 
+### Find what a line meets
+
+`CastRay` returns the first collider between two points of the plane. Use it for shots, for a line of sight, or to find the ground.
+
+```cpp
+if (const TOptional<FHit2D> Hit = Physics->CastRay(Gun, Target); Hit.IsSet())
+{
+    // Hit->Entity, Hit->Point, Hit->Normal and Hit->Distance
+}
+```
+
+It leaves out sensors, and a collider that the line starts in.
+
 ### Make a moving platform
 
 Set the **Type** of the body to `Kinematic` and set a velocity. A kinematic body pushes dynamic bodies, and nothing pushes it back.
@@ -184,7 +197,6 @@ The **Physics** panel lists each body with its type, shape and speed, and if it 
 
 - The scale of an entity does not change its collider. Set the size in the collider.
 - An entity has one collider.
-- There are no ray casts in 2D. Use a sensor to find what is near.
 
 ## Source
 

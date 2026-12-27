@@ -87,6 +87,21 @@ float LEffectEditorLibrary::GetLength(const FEffect& Effect)
     return Length;
 }
 
+bool LEffectEditorLibrary::NeedsFloor(const FEffect& Effect)
+{
+    return Effect.Emitters.ContainsByPredicate([](const FParticleEmitter& Emitter)
+    {
+        return Emitter.Modules.ContainsByPredicate([](const TAnyOf<FParticleModule>& Module) { return Module.IsSet() && Module.Get()->GetGroup() == EParticleGroup::Hits; });
+    });
+}
+
+void LEffectEditorLibrary::PutFloor(FEffectEditorData& Data)
+{
+    const bool bFloor = NeedsFloor(Data.Effect);
+    Data.Effects->SetFloor(bFloor ? TOptional<float>(Data.Floor) : TOptional<float>());
+    Data.Scene->SetGroundHeight(bFloor ? Data.Floor : 0.0f);
+}
+
 void LEffectEditorLibrary::MakeScene(FEffectEditorData& Data, IEditorContext& Editor)
 {
     if (!Data.Scene.IsValid())
@@ -113,6 +128,7 @@ void LEffectEditorLibrary::Restart(FEffectEditorData& Data)
     Data.Over = 0.0f;
     if (Data.Effects != nullptr)
     {
+        PutFloor(Data);
         Data.Effects->Remove(Data.Play);
         Data.Play = Data.Effects->Play(MakeShared<FEffect>(Data.Effect), FTransform());
         Data.bStale = false;
@@ -162,6 +178,7 @@ void LEffectEditorLibrary::Update(FEffectEditorData& Data, IEditorContext& Edito
     }
 
     // A change goes on where the effect is, so that a person sees it at once
+    PutFloor(Data);
     if (Data.bStale)
     {
         Data.Effects->Change(Data.Play, MakeShared<FEffect>(Data.Effect));

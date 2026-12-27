@@ -53,6 +53,9 @@ public: // Functions
     [[nodiscard]] TOptional<FHit3D> CastSphere(
         const FVector& From, const FVector& To, float Radius, FEntity Ignored = {}, uint64 Layers = AllLayers) const;
 
+    /** True when no collider on Layers comes close to the box from Min to Max. Quicker than any cast, to leave many of them out at once */
+    [[nodiscard]] bool IsClear(const FVector& Min, const FVector& Max, uint64 Layers = AllLayers) const;
+
     /** The entities whose colliders on Layers overlap a ball of Radius around Center, no sensors */
     [[nodiscard]] TArray<FEntity> OverlapSphere(const FVector& Center, float Radius, uint64 Layers = AllLayers) const;
 

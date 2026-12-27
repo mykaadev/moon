@@ -22,6 +22,7 @@ The picture shows the scene `Effects/Campfire` of the project Sandbox.
 | **Magic** | Lights that whirl up around a glow. They go along when the entity moves |
 | **Fountain** | Drops that rise and fall |
 | **Snow** | Flakes that fall out of a flat box, 16 meters wide |
+| **Sparks** | Sparks as from welding. They bounce off what has a collider |
 | **Leaves** | Leaves that tumble down out of a flat box, 5 meters wide |
 | **Ripples** | Rings of raindrops on still water. Place it on the water |
 
@@ -71,9 +72,9 @@ An effect has **emitters**, such as the flames, the smoke and the sparks of a fi
 
 ### Modules
 
-Click a bar. The column on the right has all that this emitter does, in five groups: when particles appear, where, what they are like at first, the forces on them, and how they change over their life.
+Click a bar. The column on the right has all that this emitter does, in six groups: when particles appear, where, what they are like at first, the forces on them, how they change over their life, and what they hit.
 
-![The menu of the group Forces: Gravity, Wind, Drag, Turbulence, Pull and Ground](Images/Effects-Modules.png)
+![The menu of the group Forces: Gravity, Wind, Drag, Turbulence and Pull](Images/Effects-Modules.png)
 
 The **+** of a group adds a **module**, which does one thing. The eye leaves a module out, and the cross removes it. Below the modules is the **Look**: the picture, whether it shines, and whether it hides what is behind it.
 
@@ -93,6 +94,24 @@ The **+** of a group adds a **module**, which does one thing. The eye leaves a m
 With **Up**, **Lift** says how far into the ground the picture still shows. Use more on uneven ground. Use less when it shows on feet that stand in it.
 
 **Nearest** leaves out particles close to the camera, such as rain in front of a camera high above.
+
+### Let them hit things
+
+![Sparks jump down some steps, and stones roll off a roof and stop at a wall](Images/Effects-Collisions.png)
+
+1. In the group **What They Hit**, add the module **Collide**.
+2. Give the floor and the walls of your scene a **Collider 3D**, or a **Collider 2D** in a 2D scene.
+
+| Property | What it does |
+| --- | --- |
+| **Bounce** | How high particles bounce. With 0 they stay where they land |
+| **Friction** | How much a surface holds on to them. Use little for sparks, and much for sand |
+| **Radius** | How much of a particle stays above the ground |
+| **Goes** | Particles are gone once they hit something, such as rain |
+
+The preview has no scene, so it gets a floor. **Floor** above the preview says how high it is.
+
+Sparks that only need a flat floor can use the module **Ground** instead. It needs no collider, and costs less.
 
 ### Numbers
 
@@ -134,7 +153,7 @@ The same effects work in 2D. Give the **Effect** a **Draw Order** between those 
 | Too small or too large | Change the scale of the entity |
 | Holes in what lies on the ground | Raise **Lift** in its **Look** |
 | It stops at the ground with a hard line | Raise **Softness** in the look of its emitter |
-| Sparks fall through the floor | Add the module **Ground** to their emitter, and set its **Height** |
+| Sparks fall through the floor | Add the module **Collide** to their emitter, and a **Collider 3D** to the floor |
 | Smoke does not drift | Add a **Wind** to the scene, and the module **Wind** to its emitter |
 | A bar has a warning | The emitter has as many particles as **Most at Once** allows. Raise it, or let fewer appear |
 | A new emitter shows nothing | It needs a module in the first group, such as **Rate** |

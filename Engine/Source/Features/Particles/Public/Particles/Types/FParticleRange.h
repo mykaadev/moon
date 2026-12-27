@@ -40,6 +40,12 @@ struct FParticleRange final
     /** The color that each has at first, as FColor::GetPacked gives it */
     uint32* StartColor = nullptr;
 
+    /** The way that is up for each, of length 1: at first that of the effect, and after it hit something the way that this faces */
+    FVector* Up = nullptr;
+
+    /** How far the way of each was looked at, for modules that let it hit something */
+    struct FParticleWay* Way = nullptr;
+
     /** While they move: how much of its speed each uses, usually 1 */
     float* Pace = nullptr;
 
@@ -55,7 +61,7 @@ struct FParticleRange final
     float* Stretch = nullptr;
 
     /** While they are shown: how far each is turned now, in whole turns. When the look sets FRenderParticles::bFaces, also the way each
-     * faces, of length 1, which is up for the effect until a module or the look changes it */
+     * faces, of length 1, which is its Up until a module or the look changes it */
     float* ShownTurn = nullptr;
     FVector* Facing = nullptr;
 };

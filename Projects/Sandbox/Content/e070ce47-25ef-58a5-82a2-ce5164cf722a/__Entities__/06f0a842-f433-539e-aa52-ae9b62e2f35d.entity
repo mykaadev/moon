@@ -1,0 +1,19 @@
+[Object]
+Id = "06f0a842-f433-539e-aa52-ae9b62e2f35d"
+Name = "Bench"
+Format = 1
+Folder = "Steps"
+
+[Components.Transform]
+Local.Location = [180.0, -190.0, 160.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+Local.Scale = [0.3, 0.7, 0.42]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#4A4E54FF"
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [100.0, 100.0, 100.0]
+Offset = [0.0, 0.0, 50.0]

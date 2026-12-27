@@ -409,6 +409,56 @@ void SPhysics2DSubsystem::EndForgottenTouches()
     }
 }
 
+TOptional<FHit2D> SPhysics2DSubsystem::CastRay(FVector2 From, FVector2 To) const
+{
+    b2RayResult Closest = b2RayResult();
+    const FVector2 Path = To - From;
+    b2World_CastRay(b2LoadWorldId(WorldId), LBox2DLibrary::ToMeters(From), LBox2DLibrary::ToMeters(Path), b2DefaultQueryFilter(),
+        [](b2ShapeId Shape, b2Pos Point, b2Vec2 Normal, float Fraction, void* Context)
+        {
+            if (Fraction <= 0.0f || b2Shape_IsSensor(Shape))
+            {
+                return -1.0f;
+            }
+
+            // Shapes come in any order: the closest stays, and the ray ends there
+            b2RayResult& Result = *static_cast<b2RayResult*>(Context);
+            Result.shapeId = Shape;
+            Result.point = Point;
+            Result.normal = Normal;
+            Result.fraction = Fraction;
+            Result.hit = true;
+            return Fraction;
+        }, &Closest);
+    const int32* const Index = Closest.hit ? BodyIndices.Find(LBox2DLibrary::FromUserData(b2Body_GetUserData(b2Shape_GetBody(Closest.shapeId)))) : nullptr;
+    if (Index == nullptr)
+    {
+        return {};
+    }
+    FHit2D Hit;
+    Hit.Entity = Bodies[*Index].Entity;
+    Hit.Point = LBox2DLibrary::FromMeters(Closest.point);
+    Hit.Normal = LBox2DLibrary::FromDirection(Closest.normal);
+    Hit.Distance = Path.Length() * Closest.fraction;
+    return Hit;
+}
+
+bool SPhysics2DSubsystem::IsClear(FVector2 Min, FVector2 Max) const
+{
+    b2AABB Box;
+    Box.lowerBound = LBox2DLibrary::ToMeters(Min);
+    Box.upperBound = LBox2DLibrary::ToMeters(Max);
+    bool bClear = true;
+    b2World_OverlapAABB(b2LoadWorldId(WorldId), b2Pos_zero, Box, b2DefaultQueryFilter(), [](b2ShapeId Shape, void* Context)
+    {
+        // The first one that is no sensor says enough
+        bool& bIsClear = *static_cast<bool*>(Context);
+        bIsClear = b2Shape_IsSensor(Shape);
+        return bIsClear;
+    }, &bClear);
+    return bClear;
+}
+
 void SPhysics2DSubsystem::ReadEvents(MWorld& World)
 {
     // Bodies that began or stopped touching, then sensors that a body went into or left

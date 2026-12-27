@@ -12,9 +12,9 @@ capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Effects-Window.png --
 script.wait --frames=4
 script.mouse --at=1750,600 --wheel=-30
 script.wait --frames=10
-capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Effects-Colors.png --panel=window --area=1612,229,296,118
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Effects-Colors.png --panel=window --area=1612,203,296,118
 script.wait --frames=4
-script.mouse --at=1891,139
+script.mouse --at=1891,114
 script.wait --frames=10
 capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Effects-Modules.png --panel=window --area=1500,60,420,300
 script.key Escape

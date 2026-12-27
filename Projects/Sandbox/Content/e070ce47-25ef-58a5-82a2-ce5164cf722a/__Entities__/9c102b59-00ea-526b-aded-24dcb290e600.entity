@@ -1,0 +1,11 @@
+[Object]
+Id = "9c102b59-00ea-526b-aded-24dcb290e600"
+Name = "Sparks"
+Format = 1
+
+[Components.Transform]
+Local.Location = [150.0, -190.0, 214.0]
+Local.Rotation = [-0.000000, 0.000000, 1.000000, 0.000000]
+
+[Components.Effect]
+Effect = "fcbc04c3-543e-50c9-bf6b-d75af19f15c2"

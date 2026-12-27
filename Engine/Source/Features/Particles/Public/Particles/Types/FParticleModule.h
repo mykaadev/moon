@@ -11,6 +11,7 @@ enum class EParticleGroup : uint8
     Start,    // What they are like at first
     Forces,   // What moves them
     OverLife, // How they change until they go
+    Hits,     // What they meet on their way. These move particles after all others, so that nothing pushes one into a wall later
 };
 
 // How many particles a module lets appear in a step

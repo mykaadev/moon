@@ -48,6 +48,9 @@ public: // Variables
     FVector Fall;
     FVector Wind;
 
+    /** What particles can hit; null where nothing can be asked, as while they appear */
+    const struct FParticleScene* Scene = nullptr;
+
     /** The values of the effect */
     TArrayView<const FEffectValue> Values;
 

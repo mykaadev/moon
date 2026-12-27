@@ -4,6 +4,7 @@
 #include "Core/Math/Types/FRandomStream.h"
 #include "Particles/Types/FEffect.h"
 #include "Particles/Types/FParticlePlace.h"
+#include "Particles/Types/FParticleScene.h"
 #include "Rendering/Types/FRenderParticles.h"
 #include "World/Types/FEntity.h"
 
@@ -16,6 +17,8 @@ struct FEmitterRun final
     /** The numbers: those of one kind for every particle, then those of the next. There is room for Room particles */
     TArray<float> Numbers;
     TArray<uint32> Colors;
+    TArray<FVector> Ups;
+    TArray<FParticleWay> Ways;
     int32 Room = 0;
 
     /** How many particles there are, and how many of them were there before this step */
@@ -75,6 +78,9 @@ struct FEffectRun final
 
     /** How things fall there */
     FVector Fall;
+
+    /** What its particles can hit, or null */
+    const struct FParticleScene* Scene = nullptr;
 
     /** True once it took its first step, and while no more particles appear */
     bool bStarted = false;

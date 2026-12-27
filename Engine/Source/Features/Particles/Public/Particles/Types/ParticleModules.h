@@ -227,8 +227,31 @@ struct MSTRUCT(DisplayName("Ground"), Tooltip("Particles bounce on a flat ground
     MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(1.0f), Tooltip("How much the ground slows it along the way at each bounce"))
     float Friction = 0.2f;
 
-    [[nodiscard]] EParticleGroup GetGroup() const override { return EParticleGroup::Forces; }
+    [[nodiscard]] EParticleGroup GetGroup() const override { return EParticleGroup::Hits; }
     void Move(FParticleRange& Range) const override;
+};
+
+// Particles bounce off the colliders of the scene
+struct MSTRUCT(DisplayName("Collide"), Tooltip("Particles bounce off what has a collider, such as floors, walls and people")) FParticleCollideModule final : public FParticleModule
+{
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(1.0f), Tooltip("How much of its speed a particle keeps when it bounces: 0 stays there, 1 bounces forever"))
+    float Bounce = 0.4f;
+
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(1.0f), Tooltip("How much a surface holds on to it: 0 slides as on ice, and with 1 it also stays on a slope"))
+    float Friction = 0.5f;
+
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(1.0f), Tooltip("How much of a particle stays above the ground: with 0 its middle touches, with 1 its edge"))
+    float Radius = 0.5f;
+
+    MPROPERTY(EditAnywhere, DisplayName("Goes"), Tooltip("It is gone once it hits something, such as a drop of rain"))
+    bool bGoes = false;
+
+    [[nodiscard]] EParticleGroup GetGroup() const override { return EParticleGroup::Hits; }
+    void Move(FParticleRange& Range) const override;
+
+private: // Functions
+    /** Lets the particle at Index bounce off or lie down where Hit is, with Passed seconds of the step left */
+    void Meet(FParticleRange& Range, int32 Index, const struct FParticleHit& Hit, float Passed) const;
 };
 
 // The size of particles changes

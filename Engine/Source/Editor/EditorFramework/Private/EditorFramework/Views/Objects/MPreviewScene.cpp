@@ -224,6 +224,7 @@ void MPreviewScene::Render(MRenderer& Renderer)
     Grid.ColorX = Grid.Color;
     Grid.ColorY = Grid.Color;
     Grid.Scale = Density;
+    Grid.Origin.Z = GroundHeight;
     Frame.Grid = Grid;
     if (bBones)
     {

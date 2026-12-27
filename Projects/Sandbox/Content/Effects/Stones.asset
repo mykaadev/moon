@@ -1,0 +1,22 @@
+[Asset]
+Id = "974c2cea-46e3-5018-9628-207a34089696"
+Type = "Effect"
+#~ data
+[Effect]
+WarmUp = 6.0
+
+[[Effect.Emitters]]
+Name = "Stones"
+Modules = [
+    { Type = "ParticleRateModule", PerSecond = { Kind = "Fixed", From = 26.0 } },
+    { Type = "ParticleBoxModule", Size = [30.0, 160.0, 10.0] },
+    { Type = "ParticleLifeModule", Seconds = { Kind = "Between", From = 5.0, To = 7.0 } },
+    { Type = "ParticleSpeedModule", Speed = { Kind = "Between", From = 20.0, To = 60.0 }, Direction = [0.0, 0.0, -1.0], Spread = 30.0 },
+    { Type = "ParticleSizeModule", Size = { Kind = "Between", From = 6.0, To = 15.0 } },
+    { Type = "ParticleColorModule", From = "#8A8378FF", To = "#5E574EFF" },
+    { Type = "ParticleTurnModule", Angle = { Kind = "Between", From = 0.0, To = 360.0 }, Spin = { Kind = "Between", From = -360.0, To = 360.0 } },
+    { Type = "ParticleGravityModule" },
+    { Type = "ParticleCollideModule", Bounce = 0.35, Friction = 0.2, Radius = 0.9 },
+    { Type = "ParticleColorOverLifeModule", Colors = { Keys = [{ Time = 0.0, Color = "#FFFFFFFF" }, { Time = 0.92, Color = "#FFFFFFFF" }, { Time = 1.0, Color = "#FFFFFF00" }] } },
+]
+Look = { Type = "ParticleSpriteLook", Light = "Scene", Softness = 0.0 }

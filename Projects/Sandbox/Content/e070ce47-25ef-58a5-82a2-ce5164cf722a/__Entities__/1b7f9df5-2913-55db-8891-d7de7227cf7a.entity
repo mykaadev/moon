@@ -1,0 +1,11 @@
+[Object]
+Id = "1b7f9df5-2913-55db-8891-d7de7227cf7a"
+Name = "Stones"
+Format = 1
+
+[Components.Transform]
+Local.Location = [225.0, 190.0, 330.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Effect]
+Effect = "974c2cea-46e3-5018-9628-207a34089696"

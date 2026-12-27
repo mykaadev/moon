@@ -58,10 +58,22 @@ An emitter does nothing by itself. Its modules say what its particles do, and ea
 | When particles appear | **Rate**, **Burst**, **Over Distance** |
 | Where | **Ball**, **Box**, **Ring**; without one, all at the middle |
 | What they are like at first | **Life**, **Speed**, **Size**, **Color**, **Turn** |
-| What moves them | **Gravity**, **Wind**, **Drag**, **Turbulence**, **Pull**, **Ground** |
+| What moves them | **Gravity**, **Wind**, **Drag**, **Turbulence**, **Pull** |
 | How they change | **Size over Life**, **Color over Life**, **Speed over Life** |
+| What they hit | **Collide**, **Ground** |
 
 A number of a module is fixed, another one each time between two, a curve while the emitter runs, or a value.
+
+**Collide** lets particles hit what has a collider: a **Collider 3D**, or a **Collider 2D** in a 2D scene. Sensors do not count.
+
+| Property | Default | Effect |
+|---|---|---|
+| `Bounce` | 0.4 | How much of its speed a particle keeps when it bounces |
+| `Friction` | 0.5 | How much a surface holds on to it. With 0 it slides as on ice, with 1 it stays on a slope |
+| `Radius` | 0.5 | How much of it stays above the ground: with 0 its middle touches, with 1 its edge |
+| `bGoes` | false | It is gone once it hits something |
+
+**Ground** is one flat ground without a collider, and costs the least.
 
 In a 2D scene, particles stay on its plane. Y of a module is right on the picture and Z is up.
 
@@ -110,6 +122,7 @@ It needs no registration, and the [window of effects](../Toolkit/Effects.md#make
 - `Range` has an array for each number of a particle, such as `SpeedZ`. The processor takes several of them at once when a loop does the same for each.
 - `Move` and `Show` run on several threads at once, so a module only writes to its `Range`.
 - With `Faces` set to `Up`, `Show` can write to `Range.Facing`, the way each particle faces. So each can lie on a slope of its own.
+- `Range.Moment.Scene` answers what a particle hits: `Cast` for a line, and `IsClear` for a whole box at once. A module that uses it returns `EParticleGroup::Hits`, so that it runs after those that change the speed.
 - A look of your own derives from `FParticleLook`.
 
 ## How it works
@@ -118,7 +131,8 @@ It needs no registration, and the [window of effects](../Toolkit/Effects.md#make
 2. **Between frames.** New particles appear at their own moment of the frame, and along the way that the effect moved. So a fast effect leaves no gaps at a low frame rate.
 3. **Picture.** All particles of a view are one draw. The farthest effect comes first, and in it, particles that cover what is behind them are sorted from far to near.
 4. **Light.** Lit particles get the sun, the shadows in the air, the sky and the lamps near them, worked out at their corners. Fog lies over them as over everything else.
-5. **Smooth edges.** Particles are drawn after the [edges are smoothed](AntiAliasing.md), so fast sparks leave no trail.
+5. **Collisions.** A particle looks a tenth of a second ahead. While nothing is in its way it asks nothing more, and one that lies still only looks now and then whether the ground is still there.
+6. **Smooth edges.** Particles are drawn after the [edges are smoothed](AntiAliasing.md), so fast sparks leave no trail.
 
 In a 2D scene they are drawn among the sprites instead, by `DrawOrder`.
 
@@ -129,11 +143,11 @@ A scene without effects does nothing. An effect that loops rests while no camera
 The zone `Effects.Update` tells the time to move particles, `Render.WriteParticles` the time to hand them to the graphics card, and `GPU.Particles` the time to draw them. See [Profiling](Profiling.md).
 
 - Large particles that lie over each other cost the graphics card most. Use fewer and denser ones for smoke.
-- `Turbulence` costs the most of the modules.
+- `Turbulence` and `Collide` cost the most of the modules. For sparks over a flat floor, `Ground` does the same for less.
 
 ## Limits
 
-- Particles do not meet colliders. **Ground** gives them one flat ground.
+- Particles do not hit each other, and they push nothing. A fast collider can pass through them.
 - They cast no shadow, and water and glass do not mirror them.
 - The views of the scene other than **Lit** do not show them.
 

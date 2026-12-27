@@ -18,6 +18,9 @@ static constexpr FStringView EmitterMenuId = "EffectEditor.Emitter";
 static constexpr float TimelineRest = 84.0f;
 static constexpr float TimelineRow = 24.0f;
 
+// How wide the field of the floor is, in UI pixels
+static constexpr float FloorWidth = 84.0f;
+
 // How much longer than the effect its timeline is
 static constexpr float TimelineRoom = 1.25f;
 
@@ -79,6 +82,19 @@ void WEffectEditorWidget::DrawBar(FEffectEditorData& Data, IEditorContext& Edito
         Data.bFits = true;
     }
     LUILibrary::Tooltip("Shows the effect as in a 3D or a 2D scene. In a 2D scene its particles stay on the plane");
+    if (LEffectEditorLibrary::NeedsFloor(Data.Effect))
+    {
+        LUILibrary::SameLine();
+        LUILibrary::AlignToFields();
+        LUILibrary::Text("Floor", EUITone::Muted);
+        LUILibrary::SameLine();
+        LUILibrary::SetNextWidth(LUILibrary::Scaled(FloorWidth));
+        FUIDragFloat Options;
+        Options.Unit = "cm";
+        Options.Decimals = 0;
+        (void)LUILibrary::DragFloat("Floor", Data.Floor, Options);
+        LUILibrary::Tooltip("How high the floor of this preview is, seen from the middle of the effect. In a scene, particles hit what has a collider");
+    }
     if (Data.bReadOnly)
     {
         LUILibrary::SameLine();

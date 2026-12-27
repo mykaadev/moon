@@ -1,0 +1,8 @@
+[Object]
+Id = "a75891ba-849d-5919-a90e-4321667e2e57"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Notes = "Particles that hit what has a collider: sparks jump down the steps, and stones roll off a roof and pile up behind a wall."

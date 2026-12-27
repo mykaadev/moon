@@ -32,6 +32,9 @@ public: // Functions
     /** The chosen emitter, or null */
     [[nodiscard]] static FParticleEmitter* FindEmitter(FEffectEditorData& Data);
 
+    /** True when particles of the effect hit what is in their scene, so that the preview needs a floor */
+    [[nodiscard]] static bool NeedsFloor(const FEffect& Effect);
+
     /** How long the timeline is, in seconds: until the last emitter ends */
     [[nodiscard]] static float GetLength(const FEffect& Effect);
 
@@ -53,6 +56,9 @@ public: // Functions
 private:
     /** Makes the world of the preview */
     static void MakeScene(FEffectEditorData& Data, IEditorContext& Editor);
+
+    /** Gives the preview the floor that the effect needs, or takes it away */
+    static void PutFloor(FEffectEditorData& Data);
 
     /** Lets the view show where the particles go in the first seconds */
     static void Fit(FEffectEditorData& Data);

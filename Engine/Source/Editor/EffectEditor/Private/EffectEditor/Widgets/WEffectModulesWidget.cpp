@@ -23,7 +23,7 @@ void WEffectModulesWidget::Draw(FEffectEditorData& Data, IEditorContext& Editor,
     {
         LEffectEditorLibrary::MarkChanged(Data);
     }
-    for (const EParticleGroup Group : {EParticleGroup::Appear, EParticleGroup::Shape, EParticleGroup::Start, EParticleGroup::Forces, EParticleGroup::OverLife})
+    for (const EParticleGroup Group : {EParticleGroup::Appear, EParticleGroup::Shape, EParticleGroup::Start, EParticleGroup::Forces, EParticleGroup::OverLife, EParticleGroup::Hits})
     {
         DrawGroup(Data, Editor, Fields, Context, Group);
     }
@@ -100,6 +100,7 @@ FStringView WEffectModulesWidget::GetName(EParticleGroup Group)
     case EParticleGroup::Start:    return "At First";
     case EParticleGroup::Forces:   return "Forces";
     case EParticleGroup::OverLife: return "Over Life";
+    case EParticleGroup::Hits:     return "What They Hit";
     }
     return "";
 }
@@ -113,6 +114,7 @@ FStringView WEffectModulesWidget::GetTooltip(EParticleGroup Group)
     case EParticleGroup::Start:    return "What particles are like when they appear";
     case EParticleGroup::Forces:   return "What moves particles";
     case EParticleGroup::OverLife: return "How particles change from when they appear until they go";
+    case EParticleGroup::Hits:     return "What particles meet on their way. Without one, they go through everything";
     }
     return "";
 }

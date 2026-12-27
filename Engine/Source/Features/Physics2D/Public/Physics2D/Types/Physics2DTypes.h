@@ -55,6 +55,22 @@ struct FTouch2D final
     FVector2 Normal;
 };
 
+// What a ray hit first
+struct FHit2D final
+{
+    /** The entity whose collider it hit */
+    FEntity Entity;
+
+    /** Where it hit, in centimeters on the 2D plane */
+    FVector2 Point;
+
+    /** The direction the hit surface faces there, of length 1 */
+    FVector2 Normal;
+
+    /** How far the ray went before the hit, in centimeters */
+    float Distance = 0.0f;
+};
+
 // How a body moves
 enum class EBody2DType : uint8
 {

@@ -1,8 +1,13 @@
+#include "Core/Jobs/Objects/MJobSystem.h"
 #include "Particles/Libraries/LParticleStepsLibrary.h"
 #include "Particles/Subsystems/SEffectsSubsystem.h"
 #include "Particles/Types/ParticleLooks.h"
 #include "Particles/Types/ParticleModules.h"
+#include "Physics2D/Components/CCollider2DComponent.h"
+#include "Physics2D/Subsystems/SPhysics2DSubsystem.h"
 #include "Rendering/Types/RenderingTypes.h"
+#include "World/Components/CSceneSettingsComponent.h"
+#include "World/Components/CTransformComponent.h"
 #include "World/Objects/MWorld.h"
 
 #include <doctest/doctest.h>
@@ -84,6 +89,49 @@ TEST_CASE("Particles.Ground")
     CHECK(Highest > -45.0f);
     const FEffectRun Rest = Play(Effect, 8.0f, 1.0f / 60.0f);
     CHECK(Rest.Emitters[0].Numbers[4 * Rest.Emitters[0].Room] == doctest::Approx(-50.0f).epsilon(0.03));
+}
+
+TEST_CASE("Particles.Collide")
+{
+    // A fast one meets a thin wall of a 2D scene, bounces back and comes to rest on the ground
+    const TUniquePtr<MWorld> World = MWorld::Create();
+    World->CreateEntity("World Settings").AddComponent<CSceneSettingsComponent>().Plane = EScenePlane::Side;
+    SPhysics2DSubsystem& Physics = World->AddSubsystem<SPhysics2DSubsystem>(ETickGroup::Physics);
+    for (const bool bWall : {false, true})
+    {
+        const FEntity Entity = World->CreateEntity(bWall ? "Wall" : "Ground");
+        Entity.AddComponent<CTransformComponent>().Local.Location = bWall ? FVector(0.0f, 200.0f, 0.0f) : FVector(0.0f, 0.0f, -60.0f);
+        CCollider2DComponent& Collider = Entity.AddComponent<CCollider2DComponent>();
+        Collider.Shape = ECollider2DShape::Box;
+        Collider.Size = bWall ? FVector2(4.0f, 1000.0f) : FVector2(10000.0f, 20.0f);
+    }
+    World->FixedUpdate(1.0f / 60.0f);
+    CHECK(Physics.CastRay(FVector2(0.0f, 0.0f), FVector2(300.0f, 0.0f)).Get({}).Distance == doctest::Approx(198.0f));
+    CHECK(Physics.IsClear(FVector2(-50.0f, -20.0f), FVector2(50.0f, 20.0f)));
+
+    FParticleBurstModule Burst;
+    Burst.Count = 1.0f;
+    FParticleSpeedModule Speed;
+    Speed.Speed = 3000.0f;
+    Speed.Direction = FVector(0.0f, 1.0f, 0.0f);
+    Speed.Spread = 0.0f;
+    const FEffect Effect = MakeEffect(false, {FParticleCollideModule(), Burst, MakeLife(20.0f), Speed, FParticleGravityModule()});
+    const FParticleScene Scene = FParticleScene::Of(*World);
+    FEffectRun Run;
+    Run.Fall = FVector(0.0f, 0.0f, -980.0f);
+    Run.Scene = &Scene;
+    float Farthest = 0.0f;
+    for (int32 Step = 0; Step < 600; ++Step)
+    {
+        LParticleStepsLibrary::Step(Effect, Run, 1.0f / 60.0f);
+        Farthest = LMathLibrary::Max(Farthest, Run.Emitters[0].Numbers[3 * Run.Emitters[0].Room]);
+    }
+    const FEmitterRun& Emitter = Run.Emitters[0];
+    CHECK(Farthest < 198.0f);
+    CHECK(Farthest > 150.0f);
+    CHECK(Emitter.Numbers[4 * Emitter.Room] == doctest::Approx(-47.5f).epsilon(0.01));
+    CHECK(Emitter.Numbers[6 * Emitter.Room] == 0.0f);
+    CHECK(Emitter.Ups[0] == FVector::Up());
 }
 
 TEST_CASE("Particles.Rate")
