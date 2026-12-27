@@ -75,10 +75,14 @@ void MRenderer::SetInstance(int32 Scene, const TSharedPtr<const AStaticMeshAsset
         Instances.Remove(Instance.Slot);
         return;
     }
+    if (!Instance.Pose.IsValid() && Instances.Move(Instance.Slot, *Mesh, Material.Get(), Part, MInstanceScene::MakePrimitive(*Mesh, Part, Instance)))
+    {
+        return;
+    }
     const TSharedPtr<const AStaticMeshAsset> Posed = Part == IndexNone ? FindPosedMesh(Instances, Mesh, Instance) : nullptr;
     const TSharedPtr<const AStaticMeshAsset> Drawn = Posed.IsValid() ? Posed : Mesh;
     const TArray<MInstanceScene::FMeshSection> Sections = MInstanceScene::MakeSections(*Drawn, Part, Material.Get());
-    Instances.Set(Instance.Slot, Drawn, Material, Sections, MInstanceScene::MakePrimitive(*Drawn, Part, Instance),
+    Instances.Set(Instance.Slot, Drawn, Material, Sections, Part, MInstanceScene::MakePrimitive(*Drawn, Part, Instance),
         Posed.IsValid() ? Instance.Pose : nullptr);
 }
 

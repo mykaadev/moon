@@ -1,5 +1,6 @@
 #include "Particles/Types/ParticleLooks.h"
 
+#include "Particles/Libraries/LParticleTurnsLibrary.h"
 #include "Rendering/Types/FRenderParticles.h"
 
 void FParticleSpriteLook::Describe(FRenderParticles& Out) const
@@ -55,52 +56,22 @@ void FParticleSpriteLook::Show(FParticleRange& Range) const
 
 void FParticleSpriteLook::Face(FParticleRange& Range) const
 {
-    const FParticlePlace& Place = Range.Moment.Place;
-    const FVector Up = Place.GetFlatFacing();
-    const FVector Forward = (Place.bFlat ? Place.Up : Place.Forward).GetSafeNormal();
-    FRenderParticle Lying;
-    Lying.SetAlong(Up);
-    const float Start = Lying.FindTurn(Forward);
     switch (Faces)
     {
     case EParticleFaces::Camera:
         break;
     case EParticleFaces::Up:
-        for (int32 Index = 0; Index < Range.Count; ++Index)
-        {
-            // Most lie as the effect does, and then the turn is found only once
-            const bool bAlong = Range.Stretch[Index] > 0.0f;
-            const FVector Top = bAlong ? FVector(Range.SpeedX[Index], Range.SpeedY[Index], Range.SpeedZ[Index]) : Forward;
-            float Found = Start;
-            if (bAlong || !(Range.Facing[Index] == Up))
-            {
-                FRenderParticle Turned;
-                Turned.SetAlong(Range.Facing[Index]);
-                Found = Turned.FindTurn(Top);
-            }
-            Range.ShownTurn[Index] = bAlong ? Found : Found + Range.Turn[Index];
-        }
+        LParticleTurnsLibrary::LieDown(Range);
         break;
     case EParticleFaces::Way:
         for (int32 Index = 0; Index < Range.Count; ++Index)
         {
             const FVector Way = FVector(Range.SpeedX[Index], Range.SpeedY[Index], Range.SpeedZ[Index]).GetSafeNormal();
-            Range.Facing[Index] = Way == FVector() ? Up : Way;
+            Range.Facing[Index] = Way == FVector() ? Range.Moment.Place.GetFlatFacing() : Way;
         }
         break;
     case EParticleFaces::Tumbles:
-        for (int32 Index = 0; Index < Range.Count; ++Index)
-        {
-            // Over an edge of its own, which stays level
-            const float Side = Range.Random[Index] * 2.0f * LMathLibrary::Pi;
-            const float Over = Range.Turn[Index] * 2.0f * LMathLibrary::Pi;
-            const FVector Edge = Forward * LMathLibrary::Cos(Side) + FVector::CrossProduct(Up, Forward) * LMathLibrary::Sin(Side);
-            const FVector Facing = Up * LMathLibrary::Cos(Over) + FVector::CrossProduct(Edge, Up) * LMathLibrary::Sin(Over);
-            FRenderParticle Turned;
-            Turned.SetAlong(Facing);
-            Range.Facing[Index] = Facing;
-            Range.ShownTurn[Index] = Turned.FindTurn(Edge);
-        }
+        LParticleTurnsLibrary::Tumble(Range);
         break;
     }
 }
@@ -122,4 +93,30 @@ TOptional<FParticleBand> FParticleRibbonLook::GetBand() const
     FParticleBand Band;
     Band.TextureLength = TextureLength;
     return Band;
+}
+
+void FParticleMeshLook::Describe(FRenderParticles& Out) const
+{
+    Out.Meshes = MakeShared<FRenderParticleMeshes>();
+    Out.Meshes->Mesh = Mesh;
+    Out.Meshes->Material = Material;
+    Out.Meshes->EmissiveScale = Glow;
+    Out.Meshes->bCastShadows = bCastShadows;
+    Out.bFaces = true;
+}
+
+void FParticleMeshLook::Show(FParticleRange& Range) const
+{
+    switch (Turns)
+    {
+    case EParticleMeshTurns::Upright:
+        LParticleTurnsLibrary::LieDown(Range);
+        break;
+    case EParticleMeshTurns::Way:
+        LParticleTurnsLibrary::PointAhead(Range);
+        break;
+    case EParticleMeshTurns::Tumbles:
+        LParticleTurnsLibrary::Tumble(Range);
+        break;
+    }
 }

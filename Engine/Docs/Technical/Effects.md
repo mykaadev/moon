@@ -119,6 +119,17 @@ A **Ribbon** is a band from each particle to the next, in the order in which the
 
 Particles that come from another emitter with `Lives` make one band for each particle that they came from. A band ends where that particle, or the effect, is now. When an entity jumps, with `bTeleport` in its transform, no band goes along the jump.
 
+A **Mesh** draws each particle as a mesh, together with the other meshes of the scene.
+
+| Property | Default | Effect |
+|---|---|---|
+| `Mesh`, `Material` | none | What each is; without a material, those of the mesh |
+| `Turns` | `Tumbles` | `Upright`, `Way` for its front to point ahead, or `Tumbles` |
+| `Glow` | 1 | Multiplies the light that its material gives off |
+| `bCastShadows` | true | Whether it casts shadows |
+
+Its `Size` is the length of its longest side. Only the red, green and blue of its color count.
+
 ## Write a module
 
 A module is a struct that derives from `FParticleModule`. This one keeps particles above the ground:
@@ -172,8 +183,9 @@ The zone `Effects.Update` tells the time to move particles, `Render.WriteParticl
 
 ## Limits
 
+- A 2D scene shows no particles that are meshes. Use a **Sprite** there.
 - Particles do not hit each other, and they push nothing. A fast collider can pass through them.
-- They cast no shadow, and water and glass do not mirror them.
+- Pictures and bands cast no shadow, and water and glass do not mirror them.
 - The views of the scene other than **Lit** do not show them.
 
 ## Source

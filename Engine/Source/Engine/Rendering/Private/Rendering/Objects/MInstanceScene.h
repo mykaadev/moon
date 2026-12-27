@@ -165,11 +165,15 @@ public: // Functions
     [[nodiscard]] static TArray<FMeshSection> MakeSections(
         const class AStaticMeshAsset& Mesh, int32 Part, const class AMaterialAsset* Material);
 
-    /** Puts Mesh into primitive record Slot; Mesh and Material are only held, so must outlive it. Pose is for a mesh with
+    /** Puts the part Part of Mesh, or its body for -1, into primitive record Slot; Mesh and Material are only held, so must outlive it. Pose is for a mesh with
      * corners of its own, which follow it */
     void Set(int32 Slot, const TSharedPtr<const class AStaticMeshAsset>& Mesh,
-        const TSharedPtr<const class AMaterialAsset>& Material, TArrayView<const FMeshSection> Sections,
+        const TSharedPtr<const class AMaterialAsset>& Material, TArrayView<const FMeshSection> Sections, int32 Part,
         const FPrimitive& Primitive, const TSharedPtr<const struct FMeshPose>& Pose = nullptr);
+
+    /** Does what Set does when Slot holds the same part Part of the same mesh with the same material already and nothing poses it, which is
+     * much less work; false when something else than its place, its color or its cell changed, and then nothing is done */
+    [[nodiscard]] bool Move(int32 Slot, const class AStaticMeshAsset& Mesh, const class AMaterialAsset* Material, int32 Part, const FPrimitive& Primitive);
 
     /** The primitive records whose meshes follow a pose */
     [[nodiscard]] TArrayView<const int32> GetPosedSlots() const { return PosedSlots; }
@@ -380,11 +384,12 @@ private: // Variables
     /** How many times FinishChanges was called */
     uint64 ChangeSerial = 0;
 
-    /** By primitive record: GPU data, held mesh and material, first section, and a changed flag */
+    /** By primitive record: GPU data, held mesh and material, the part of the mesh or -1, first section, and a changed flag */
     TArray<FPrimitive> Primitives;
     TArray<TSharedPtr<const class AStaticMeshAsset>> Meshes;
     TArray<TSharedPtr<const class AMaterialAsset>> Materials;
     TArray<TSharedPtr<const struct FMeshPose>> Poses;
+    TArray<int32> Parts;
     TArray<int32> FirstSections;
     TArray<uint8> PrimitiveMarks;
 

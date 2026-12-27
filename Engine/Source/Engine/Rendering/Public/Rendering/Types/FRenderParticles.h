@@ -2,6 +2,7 @@
 
 #include "Assets/Types/FAssetId.h"
 #include "Core/CoreMinimal.h"
+#include "Core/Math/Types/FQuat.h"
 #include "Core/Math/Types/FVector.h"
 
 // One particle to draw, as the particles' shader reads it
@@ -80,6 +81,18 @@ struct FRenderParticle final
         OutRight = FVector::CrossProduct(Facing, OutUp);
     }
 
+    /** How a mesh is turned whose up is the way that SetAlong got, and whose front is the top of the picture */
+    [[nodiscard]] FQuat GetRotation() const
+    {
+        FVector Right;
+        FVector Up;
+        GetSides(Right, Up);
+        const float Around = static_cast<float>(Turn) * (2.0f * LMathLibrary::Pi / 65536.0f);
+        const float Cosine = LMathLibrary::Cos(Around);
+        const float Sine = LMathLibrary::Sin(Around);
+        return FQuat::FromAxes(Up * Cosine - Right * Sine, Right * Cosine + Up * Sine, GetAlong());
+    }
+
     /** How far to turn it, in whole turns, for its top to point at Top as well as it can while it faces the way that SetAlong got */
     [[nodiscard]] float FindTurn(const FVector& Top) const
     {
@@ -91,11 +104,35 @@ struct FRenderParticle final
 };
 static_assert(sizeof(FRenderParticle) == 32, "The particles' shader reads 32 bytes per particle");
 
+// What the particles of one emitter have when each is drawn as a mesh. A particle's Along is then the way that is up for its mesh, its Turn
+// how far the mesh is turned around that, and its Size how long its longest side is
+struct FRenderParticleMeshes final
+{
+    /** The mesh, and the material that takes the place of its own ones; empty for those */
+    FAssetId Mesh;
+    FAssetId Material;
+
+    /** By particle: a number that it keeps for its life */
+    TArray<uint32> Ids;
+
+    /** Tells the emitter from all others of the world */
+    uint32 Emitter = 0;
+
+    /** Multiplies the light that the material gives off */
+    float EmissiveScale = 1.0f;
+
+    /** True when they cast shadows from the sun */
+    bool bCastShadows = true;
+};
+
 // The particles of one emitter and how they look
 struct FRenderParticles final
 {
     /** The particles, shared by every view that shows them */
     TSharedPtr<const TArray<FRenderParticle>> Each;
+
+    /** What they have when each is drawn as a mesh; null when they are pictures */
+    TSharedPtr<FRenderParticleMeshes> Meshes;
 
     /** Where their effect is, in the world. Farther effects are drawn first, and those of one place in the order of the view */
     FVector Place;

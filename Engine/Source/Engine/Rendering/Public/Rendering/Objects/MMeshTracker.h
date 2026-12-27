@@ -18,6 +18,12 @@ public: // Functions
     bool Gather(class MWorld& World, float Alpha, TArray<FRenderMesh>& OutSets, TArray<int32>& OutRemoved,
         class MWorld* Overlay = nullptr);
 
+    /** After Gather: the slot of the particle numbered Id of the emitter Emitter; bOutNew tells that it had none at the last gather */
+    [[nodiscard]] int32 PlaceParticle(uint32 Emitter, uint32 Id, bool& bOutNew);
+
+    /** After that: gives back the slots of the particles that are gone */
+    void DropParticles(TArray<int32>& OutRemoved);
+
     /** The number of entities that have a slot */
     [[nodiscard]] int32 GetCount() const { return Slots.Num(); }
 
@@ -29,8 +35,8 @@ private: // Functions
     /** Puts Entity's mesh in OutSets, or its slot in OutRemoved; once per gather */
     void Consider(FEntity Entity, bool bOverlay, float Alpha, TArray<FRenderMesh>& OutSets, TArray<int32>& OutRemoved);
 
-    /** A free slot, or a new one, now kept for the entity Key */
-    int32 TakeSlot(uint64 Key);
+    /** A free slot, or a new one */
+    int32 TakeSlot();
 
     /** The key of the entity numbered Number, of the overlay when bOverlay */
     [[nodiscard]] static uint64 GetKey(uint32 Number, bool bOverlay);
@@ -45,6 +51,9 @@ private: // Variables
 
     /** By entity key: its slot */
     TMap<uint64, int32> Slots;
+
+    /** By particle, its emitter in the high half: its slot */
+    TMap<uint64, int32> Particles;
 
     /** Slots given back, the last one given again first */
     TArray<int32> FreeSlots;

@@ -1,0 +1,23 @@
+[Asset]
+Id = "320b02ae-2c92-560e-b4c8-7fef267d12ad"
+Type = "Effect"
+#~ data
+[Effect]
+
+[[Effect.Emitters]]
+Name = "Pieces"
+bLoops = false
+Duration = 0.1
+Modules = [
+    { Type = "ParticleBurstModule", Count = { Kind = "Fixed", From = 46.0 } },
+    { Type = "ParticleBoxModule", Size = [60.0, 60.0, 60.0] },
+    { Type = "ParticleLifeModule", Seconds = { Kind = "Between", From = 4.0, To = 6.0 } },
+    { Type = "ParticleSpeedModule", Speed = { Kind = "Between", From = 180.0, To = 560.0 }, Spread = 65.0 },
+    { Type = "ParticleSizeModule", Size = { Kind = "Between", From = 6.0, To = 26.0 } },
+    { Type = "ParticleColorModule", From = "#B88A54FF", To = "#7E5A34FF" },
+    { Type = "ParticleTurnModule", Angle = { Kind = "Between", From = 0.0, To = 360.0 }, Spin = { Kind = "Between", From = -900.0, To = 900.0 } },
+    { Type = "ParticleGravityModule" },
+    { Type = "ParticleCollideModule", Bounce = 0.3, Friction = 0.45, Radius = 0.5 },
+    { Type = "ParticleSizeOverLifeModule", Size = "0 1 0 0 linear; 0.85 1 0 0 linear; 1 0 0 0 linear" },
+]
+Look = { Type = "ParticleMeshLook", Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1" }

@@ -8,15 +8,15 @@ WarmUp = 6.0
 [[Effect.Emitters]]
 Name = "Stones"
 Modules = [
-    { Type = "ParticleRateModule", PerSecond = { Kind = "Fixed", From = 26.0 } },
+    { Type = "ParticleRateModule", PerSecond = { Kind = "Fixed", From = 20.0 } },
     { Type = "ParticleBoxModule", Size = [30.0, 160.0, 10.0] },
-    { Type = "ParticleLifeModule", Seconds = { Kind = "Between", From = 5.0, To = 7.0 } },
+    { Type = "ParticleLifeModule", Seconds = { Kind = "Between", From = 6.0, To = 8.0 } },
     { Type = "ParticleSpeedModule", Speed = { Kind = "Between", From = 20.0, To = 60.0 }, Direction = [0.0, 0.0, -1.0], Spread = 30.0 },
-    { Type = "ParticleSizeModule", Size = { Kind = "Between", From = 6.0, To = 15.0 } },
-    { Type = "ParticleColorModule", From = "#8A8378FF", To = "#5E574EFF" },
-    { Type = "ParticleTurnModule", Angle = { Kind = "Between", From = 0.0, To = 360.0 }, Spin = { Kind = "Between", From = -360.0, To = 360.0 } },
+    { Type = "ParticleSizeModule", Size = { Kind = "Between", From = 9.0, To = 24.0 } },
+    { Type = "ParticleColorModule", From = "#C8C0B4FF", To = "#8E877CFF" },
+    { Type = "ParticleTurnModule", Angle = { Kind = "Between", From = 0.0, To = 360.0 }, Spin = { Kind = "Between", From = -500.0, To = 500.0 } },
     { Type = "ParticleGravityModule" },
-    { Type = "ParticleCollideModule", Bounce = 0.35, Friction = 0.2, Radius = 0.9 },
-    { Type = "ParticleColorOverLifeModule", Colors = { Keys = [{ Time = 0.0, Color = "#FFFFFFFF" }, { Time = 0.92, Color = "#FFFFFFFF" }, { Time = 1.0, Color = "#FFFFFF00" }] } },
+    { Type = "ParticleCollideModule", Bounce = 0.35, Friction = 0.2, Radius = 0.7 },
+    { Type = "ParticleSizeOverLifeModule", Size = "0 1 0 0 linear; 0.85 1 0 0 linear; 1 0 0 0 linear" },
 ]
-Look = { Type = "ParticleSpriteLook", Light = "Scene", Softness = 0.0 }
+Look = { Type = "ParticleMeshLook", Mesh = "6b1f0c2e-4a8d-4b7e-9a51-0c3d2e1f0a02" }

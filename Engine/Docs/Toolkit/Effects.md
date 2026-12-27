@@ -79,7 +79,7 @@ Click a bar. The column on the right has all that this emitter does, in six grou
 
 ![The menu of the group Forces: Gravity, Wind, Drag, Turbulence and Pull](Images/Effects-Modules.png)
 
-The **+** of a group adds a **module**, which does one thing. The eye leaves a module out, and the cross removes it. Below the modules is **What They Look Like**: the picture, whether it shines, and whether it hides what is behind it. Its arrow changes from pictures to a [band](#draw-a-band).
+The **+** of a group adds a **module**, which does one thing. The eye leaves a module out, and the cross removes it. Below the modules is **What They Look Like**: the picture, whether it shines, and whether it hides what is behind it. Its arrow changes from pictures to a [band](#draw-a-band) or to [meshes](#throw-stones-and-debris).
 
 ### Lie on the ground, or tumble
 
@@ -121,6 +121,28 @@ The **Size** of the particles is how wide the band is. With **Size over Life** i
 For tracks, use **Over Distance** in place of **Rate**. So a cart that stands still leaves none.
 
 To give each rocket or each spark a band of its own, let the emitter [wait for the other one](#let-one-emitter-start-another), with **Lives**.
+
+### Throw stones and debris
+
+![Rocks roll off a roof and pile up at a wall, each with its shadow](Images/Effects-Meshes.png)
+
+Each particle can be a mesh of its own, with shadows and the light of the scene.
+
+1. Click the arrow of **What They Look Like**, and choose **Mesh**.
+2. Pick the **Mesh**, such as a rock. **Material** can give it another one.
+3. In **Turns**, choose how it turns:
+
+| Choice | Use it for |
+| --- | --- |
+| **Upright** | What stands, such as mushrooms that grow out of the ground |
+| **Way** | What points where it goes, such as arrows |
+| **Tumbles** | Stones, wood and shells. **Spin** in the module **Turn** says how fast |
+
+**Size** is how long the longest side of the mesh is. A mesh does not fade, so let it shrink at the end with **Size over Life**.
+
+With **Collide**, a piece hits things as a ball would. So a box can come to rest on a corner.
+
+Turn **Cast Shadows** off for many small pieces. It is faster.
 
 ### Let them hit things
 

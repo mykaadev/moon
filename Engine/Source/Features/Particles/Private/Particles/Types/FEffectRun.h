@@ -60,6 +60,9 @@ struct FEmitterRun final
     /** Where its random numbers come from */
     FRandomStream Random = FRandomStream(1);
 
+    /** Its number in the world, which no other has */
+    uint32 Number = 0;
+
     /** What is drawn, written anew in each frame, and the arrays that it takes turns with: the renderer still holds the last ones */
     TSharedPtr<TArray<FRenderParticle>> Shown;
     TArray<TSharedPtr<TArray<FRenderParticle>>> Turns;

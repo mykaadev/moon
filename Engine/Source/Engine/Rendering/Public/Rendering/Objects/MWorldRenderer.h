@@ -58,8 +58,11 @@ private: // Functions
     /** Draws the boxes around the parts that World's entities draw, and unclaimed ones */
     void DrawPartBoxes(class MWorld& World);
 
-    /** Brings the kept instances up to World's changes at Alpha and sends loaded meshes */
-    void UpdateInstances(class MWorld& World, float Alpha, class MWorld* Overlay);
+    /** Brings the kept instances up to World's changes at Frame's time and sends loaded meshes */
+    void UpdateInstances(class MWorld& World, const struct FRenderFrame& Frame, class MWorld* Overlay);
+
+    /** Sends the particles of Frame that are meshes, and takes away those that are gone */
+    void SendMeshParticles(const struct FRenderFrame& Frame);
 
     /** Draws Frame's lights and those of meshes that carry lights */
     void DrawLights(const struct FRenderFrame& Frame);

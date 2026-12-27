@@ -66,5 +66,10 @@ TEST_CASE("Particles.Facing")
         FVector Up;
         Particle.GetSides(Right, Up);
         CHECK(FVector::DotProduct(Up * LMathLibrary::Cos(Turn) - Right * LMathLibrary::Sin(Turn), Top) > 0.9999f);
+
+        // A mesh stands on the same way, with its front where the top of a picture is
+        Particle.Turn = static_cast<uint16>(static_cast<int32>(Particle.FindTurn(Top) * 65536.0f) & 0xFFFF);
+        CHECK(FVector::DotProduct(Particle.GetRotation().RotateVector(FVector::Up()), Way) > 0.9999f);
+        CHECK(FVector::DotProduct(Particle.GetRotation().RotateVector(FVector::Forward()), Top) > 0.9999f);
     }
 }

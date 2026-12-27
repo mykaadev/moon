@@ -488,6 +488,12 @@ void LParticleStepsLibrary::PrepareShown(const FParticleEmitter& Emitter, FEmitt
     {
         Look->Describe(Run.Drawn);
     }
+    if (Run.Drawn.Meshes.IsValid())
+    {
+        Run.Drawn.Meshes->Emitter = Run.Number;
+        Run.Drawn.Meshes->Ids.SetNum(Run.Count);
+        std::copy_n(Run.Ids.GetData(), Run.Count, Run.Drawn.Meshes->Ids.GetData());
+    }
 }
 
 void LParticleStepsLibrary::Show(const FParticleEmitter& Emitter, FEmitterRun& Run, const FParticleMoment& Moment, FColor Tint, int32 First, int32 Count,

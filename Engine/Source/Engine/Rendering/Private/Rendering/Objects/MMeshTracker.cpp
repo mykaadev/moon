@@ -29,6 +29,7 @@ bool MMeshTracker::Gather(
     if (bReset)
     {
         Slots.Clear();
+        Particles.Clear();
         FreeSlots.Clear();
         SentIn.Clear();
     }
@@ -141,7 +142,11 @@ void MMeshTracker::Consider(
         return;
     }
 
-    const int32 Slot = Found != nullptr ? *Found : TakeSlot(Key);
+    const int32 Slot = Found != nullptr ? *Found : TakeSlot();
+    if (Found == nullptr)
+    {
+        Slots.Add(Key, Slot);
+    }
     SentIn[Slot] = Gathers;
 
     // An entity that is off shows darkly, so it can still be found, and gives off no light
@@ -173,7 +178,39 @@ void MMeshTracker::Consider(
     OutSets.Add(Drawn);
 }
 
-int32 MMeshTracker::TakeSlot(uint64 Key)
+int32 MMeshTracker::PlaceParticle(uint32 Emitter, uint32 Id, bool& bOutNew)
+{
+    const uint64 Key = static_cast<uint64>(Emitter) << 32 | Id;
+    const int32* const Found = Particles.Find(Key);
+    bOutNew = Found == nullptr;
+    const int32 Slot = Found != nullptr ? *Found : TakeSlot();
+    if (bOutNew)
+    {
+        Particles.Add(Key, Slot);
+    }
+    SentIn[Slot] = Gathers;
+    return Slot;
+}
+
+void MMeshTracker::DropParticles(TArray<int32>& OutRemoved)
+{
+    TArray<uint64> Gone;
+    for (const auto& [Key, Slot] : Particles)
+    {
+        if (SentIn[Slot] != Gathers)
+        {
+            Gone.Add(Key);
+            OutRemoved.Add(Slot);
+            FreeSlots.Add(Slot);
+        }
+    }
+    for (const uint64 Key : Gone)
+    {
+        Particles.Remove(Key);
+    }
+}
+
+int32 MMeshTracker::TakeSlot()
 {
     int32 Slot = SentIn.Num();
     if (!FreeSlots.IsEmpty())
@@ -184,6 +221,5 @@ int32 MMeshTracker::TakeSlot(uint64 Key)
     {
         SentIn.Add(0);
     }
-    Slots.Add(Key, Slot);
     return Slot;
 }

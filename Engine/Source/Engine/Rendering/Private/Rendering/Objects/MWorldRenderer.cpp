@@ -23,6 +23,9 @@
 
 static constexpr FLogCategory LogWorldRenderer = FLogCategory("World");
 
+// Particles that are meshes have numbers from here on, which no entity has
+static constexpr uint32 FirstParticle = 1u << 31;
+
 MWorldRenderer::MWorldRenderer(SRenderAssetsSubsystem& InAssets, MAssetLoader& InLoader, MRenderer& InRenderer)
     : Assets(InAssets),
       Loader(InLoader),
@@ -60,7 +63,7 @@ void MWorldRenderer::DrawMeshes(MWorld& World, const FRenderFrame& Frame, MWorld
     {
         return;
     }
-    UpdateInstances(World, Frame.Alpha, Overlay);
+    UpdateInstances(World, Frame, Overlay);
     FSceneView View = Frame.Scene;
     TakeParticles(Frame, View.Particles);
     Renderer.StartScene(View, InstanceScene);
@@ -79,8 +82,10 @@ void MWorldRenderer::DrawMeshes(MWorld& World, const FRenderFrame& Frame, MWorld
     }
 }
 
-void MWorldRenderer::UpdateInstances(MWorld& World, float Alpha, MWorld* Overlay)
+void MWorldRenderer::UpdateInstances(MWorld& World, const FRenderFrame& Frame, MWorld* Overlay)
 {
+    ENGINE_TRACE_SCOPE("Render.Instances");
+
     // A reloaded asset is a new one that entities take; a moved origin moves every kept place
     if (Assets.GetReloads() != Reloads || World.GetOrigin() != Origin)
     {
@@ -90,7 +95,7 @@ void MWorldRenderer::UpdateInstances(MWorld& World, float Alpha, MWorld* Overlay
     }
     TArray<FRenderMesh> Sets;
     TArray<int32> Removed;
-    if (Tracker.Gather(World, Alpha, Sets, Removed, Overlay))
+    if (Tracker.Gather(World, Frame.Alpha, Sets, Removed, Overlay))
     {
         Renderer.ResetInstances(InstanceScene);
         Pending.Clear();
@@ -106,6 +111,7 @@ void MWorldRenderer::UpdateInstances(MWorld& World, float Alpha, MWorld* Overlay
     {
         SendMesh(Mesh);
     }
+    SendMeshParticles(Frame);
 
     // Each mesh loads on a worker the first time it is seen, and draws once it is loaded
     TArray<int32> Loaded;
@@ -122,6 +128,60 @@ void MWorldRenderer::UpdateInstances(MWorld& World, float Alpha, MWorld* Overlay
         SendMesh(Mesh);
     }
     ENGINE_TRACE_COUNTER("Render.InstancesUploaded", Sets.Num() + Loaded.Num());
+}
+
+void MWorldRenderer::SendMeshParticles(const FRenderFrame& Frame)
+{
+    ENGINE_TRACE_SCOPE("Render.MeshParticles");
+    for (const FRenderParticles& Particles : Frame.Scene.Particles)
+    {
+        if (!Particles.Meshes.IsValid())
+        {
+            continue;
+        }
+        const FRenderParticleMeshes& Meshes = *Particles.Meshes;
+        const TSharedPtr<AStaticMeshAsset> Asset = Assets.FindMesh(Meshes.Mesh);
+        if (!Asset.IsValid())
+        {
+            Assets.RequestMesh(Meshes.Mesh);
+            continue;
+        }
+
+        // Whatever size it was made in, its longest side is as long as the particle says, and its middle is where the particle is
+        const FVector Sides = Asset->GetBoundsMax() - Asset->GetBoundsMin();
+        const FVector Middle = (Asset->GetBoundsMin() + Asset->GetBoundsMax()) * 0.5f;
+        const float ToSize = 1.0f / LMathLibrary::Max(LMathLibrary::Max(Sides.X, LMathLibrary::Max(Sides.Y, Sides.Z)), 1.0e-3f);
+        const TArray<FRenderParticle>& Each = *Particles.Each;
+        const TSharedPtr<AMaterialAsset> Material = Meshes.Material.IsValid() ? Assets.FindMaterial(Meshes.Material) : TSharedPtr<AMaterialAsset>();
+        FRenderMesh Mesh;
+        Mesh.Mesh = Meshes.Mesh;
+        Mesh.Material = Meshes.Material;
+        Mesh.bCastShadows = Meshes.bCastShadows;
+        Mesh.EmissiveScale = Meshes.EmissiveScale;
+        for (int32 Index = 0; Index < Meshes.Ids.Num(); ++Index)
+        {
+            const FRenderParticle& Particle = Each[Index];
+            if (Particle.Size <= 0.0f)
+            {
+                continue;
+            }
+            bool bNew = false;
+            Mesh.Slot = Tracker.PlaceParticle(Meshes.Emitter, Meshes.Ids[Index], bNew);
+            Mesh.Transform.Rotation = Particle.GetRotation();
+            Mesh.Transform.Scale = FVector::One() * (Particle.Size * ToSize);
+            Mesh.Transform.Location = Particle.Position - Mesh.Transform.Rotation.RotateVector(Middle * Mesh.Transform.Scale);
+            Mesh.Tint = FColor(static_cast<uint8>(Particle.Color & 0xFF), static_cast<uint8>((Particle.Color >> 8) & 0xFF), static_cast<uint8>((Particle.Color >> 16) & 0xFF));
+            Mesh.bMoved = !bNew;
+            Mesh.Id = FirstParticle | (static_cast<uint32>(HashCombine(static_cast<uint64>(Meshes.Emitter), static_cast<uint64>(Meshes.Ids[Index]))) & (FirstParticle / 2 - 1));
+            Renderer.SetInstance(InstanceScene, Asset, Material, Mesh);
+        }
+    }
+    TArray<int32> Gone;
+    Tracker.DropParticles(Gone);
+    for (const int32 Slot : Gone)
+    {
+        Renderer.RemoveInstance(InstanceScene, Slot);
+    }
 }
 
 void MWorldRenderer::DrawLights(const FRenderFrame& Frame)
@@ -282,6 +342,10 @@ void MWorldRenderer::TakeParticles(const FRenderFrame& Frame, TArray<FRenderPart
     }
     Particles.RemoveAll([this](FRenderParticles& Each)
     {
+        if (Each.Meshes.IsValid())
+        {
+            return true;
+        }
         Each.Image = Each.Texture.IsValid() ? Assets.TakeSceneTexture(Each.Texture).Get() : nullptr;
         return Each.Texture.IsValid() && Each.Image == nullptr;
     });
@@ -299,6 +363,11 @@ void MWorldRenderer::DrawSprites(const FRenderFrame& Frame)
     TArray<const FRenderParticles*> Effects;
     for (const FRenderParticles& Particles : Frame.Scene.Particles)
     {
+        // A 2D scene has no meshes
+        if (Particles.Meshes.IsValid())
+        {
+            continue;
+        }
         Effects.Add(&Particles);
     }
     Effects.StableSort([](const FRenderParticles* Left, const FRenderParticles* Right) { return Left->DrawOrder < Right->DrawOrder; });

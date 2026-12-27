@@ -111,4 +111,7 @@ private: // Variables
 
     /** The number of the last effect that Play started */
     uint32 LastNumber = 0;
+
+    /** The number of the newest emitter */
+    uint32 LastEmitter = 0;
 };

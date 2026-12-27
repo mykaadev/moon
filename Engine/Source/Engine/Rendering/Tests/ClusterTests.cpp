@@ -24,7 +24,7 @@ public: // Functions
     {
         MInstanceScene::FPrimitive Primitive;
         Primitive.Sphere[3] = 100.0f;
-        Scene.Set(Slot, nullptr, nullptr, TArrayView<const MInstanceScene::FMeshSection>(&Run, 1), Primitive);
+        Scene.Set(Slot, nullptr, nullptr, TArrayView<const MInstanceScene::FMeshSection>(&Run, 1), IndexNone, Primitive);
     }
 };
 
@@ -46,7 +46,7 @@ TEST_CASE("Each placed mesh has its own bits for the clusters the camera saw")
     // Placed again somewhere else it keeps its bits
     MInstanceScene::FPrimitive Moved;
     Moved.Rows[0][3] = 500.0f;
-    Scene.Set(1, nullptr, nullptr, TArrayView<const MInstanceScene::FMeshSection>(&Run, 1), Moved);
+    Scene.Set(1, nullptr, nullptr, TArrayView<const MInstanceScene::FMeshSection>(&Run, 1), IndexNone, Moved);
     CHECK(Scene.GetSeenWordCount() == 4);
     CHECK(Scene.GetSections()[1].SeenClusters == 2);
 }

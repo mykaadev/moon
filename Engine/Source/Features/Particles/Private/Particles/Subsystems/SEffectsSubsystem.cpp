@@ -365,7 +365,9 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
         }
         for (int32 Index = Run.Emitters.Num(); Index < Effect->Emitters.Num(); ++Index)
         {
-            Run.Emitters.Emplace().Random = FRandomStream(HashCombine(static_cast<uint64>(Run.Number) + Run.Entity.GetNumber(), static_cast<uint64>(Index) + 1));
+            FEmitterRun& Emitter = Run.Emitters.Emplace();
+            Emitter.Number = ++LastEmitter;
+            Emitter.Random = FRandomStream(HashCombine(static_cast<uint64>(Run.Number) + Run.Entity.GetNumber(), static_cast<uint64>(Index) + 1));
         }
         Run.Emitters.SetNum(Effect->Emitters.Num());
         Work.FirstMoment = MomentCount;
@@ -504,6 +506,11 @@ void SEffectsSubsystem::AddToView(MWorld&, FSceneView& View)
                 && MayBeSeen(View, (Emitter.Drawn.BoundsMin + Emitter.Drawn.BoundsMax) * 0.5f, (Emitter.Drawn.BoundsMax - Emitter.Drawn.BoundsMin).Length() * 0.5f))
             {
                 Run->bSeen = true;
+                View.Particles.Add(Emitter.Drawn);
+            }
+            else if (Emitter.Count > 0 && Emitter.Drawn.Meshes.IsValid() && Emitter.Drawn.Meshes->bCastShadows)
+            {
+                // The shadow of what nobody sees may still be seen
                 View.Particles.Add(Emitter.Drawn);
             }
         }

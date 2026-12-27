@@ -128,7 +128,7 @@ TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(
 }
 
 void MInstanceScene::Set(int32 Slot, const TSharedPtr<const AStaticMeshAsset>& Mesh,
-    const TSharedPtr<const AMaterialAsset>& Material, TArrayView<const FMeshSection> InSections, const FPrimitive& Primitive,
+    const TSharedPtr<const AMaterialAsset>& Material, TArrayView<const FMeshSection> InSections, int32 Part, const FPrimitive& Primitive,
     const TSharedPtr<const FMeshPose>& Pose)
 {
     ENGINE_CHECKF(Slot >= 0, "An instance needs a slot.");
@@ -167,6 +167,7 @@ void MInstanceScene::Set(int32 Slot, const TSharedPtr<const AStaticMeshAsset>& M
     }
     Meshes[Slot] = Mesh;
     Materials[Slot] = Material;
+    Parts[Slot] = Part;
     Primitives[Slot] = Primitive;
     SetSwaying(Slot, InSections);
     MarkChanged(Slot, ChangedPrimitives, PrimitiveMarks);
@@ -174,6 +175,29 @@ void MInstanceScene::Set(int32 Slot, const TSharedPtr<const AStaticMeshAsset>& M
     {
         MarkCaster(Slot, Moved);
     }
+}
+
+bool MInstanceScene::Move(int32 Slot, const AStaticMeshAsset& Mesh, const AMaterialAsset* Material, int32 Part, const FPrimitive& Primitive)
+{
+    static constexpr uint32 SectionFlags = FlagCastsShadows | FlagMirrored;
+    if (!Primitives.IsValidIndex(Slot) || FirstSections[Slot] == IndexNone || Meshes[Slot].Get() != &Mesh || Materials[Slot].Get() != Material
+        || Parts[Slot] != Part || Poses[Slot].IsValid() || ((Primitives[Slot].Flags ^ Primitive.Flags) & SectionFlags) != 0)
+    {
+        return false;
+    }
+    const bool bSamePlace = HasSamePlace(Primitives[Slot], Primitive);
+    const float Moved = Primitives[Slot].Cell == Primitive.Cell ? GetMoved(Primitives[Slot], Primitive) : LMathLibrary::MaxFloat;
+    if (!bSamePlace)
+    {
+        MarkCaster(Slot, Moved);
+    }
+    Primitives[Slot] = Primitive;
+    MarkChanged(Slot, ChangedPrimitives, PrimitiveMarks);
+    if (!bSamePlace)
+    {
+        MarkCaster(Slot, Moved);
+    }
+    return true;
 }
 
 void MInstanceScene::AddSections(int32 Slot, TArrayView<const FMeshSection> InSections, uint32 Flags)
@@ -469,6 +493,7 @@ void MInstanceScene::AddPrimitives(int32 Index)
         Meshes.Add({});
         Materials.Add({});
         Poses.Add({});
+        Parts.Add(IndexNone);
         SwayNumbers.Add(0);
         FirstSections.Add(IndexNone);
         PrimitiveMarks.Add(0);

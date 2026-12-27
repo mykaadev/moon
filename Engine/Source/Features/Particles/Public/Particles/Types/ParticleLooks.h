@@ -130,3 +130,33 @@ struct MSTRUCT(DisplayName("Ribbon"), Tooltip("A band from each particle to the 
     void Describe(FRenderParticles& Out) const override;
     [[nodiscard]] TOptional<FParticleBand> GetBand() const override;
 };
+
+// How the mesh of a particle is turned
+enum class EParticleMeshTurns : uint8
+{
+    Upright, // It stands as the effect does, or on the slope that it hit
+    Way,     // Its front points the way it goes, such as an arrow
+    Tumbles, // It turns over and over, such as stones and debris. Turn says how fast
+};
+
+// Each particle is a mesh
+struct MSTRUCT(DisplayName("Mesh"), Tooltip("Each particle is a mesh, such as a stone or a piece of wood")) FParticleMeshLook final : public FParticleLook
+{
+    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Mesh), Tooltip("What each of them is. The size of a particle is how long the longest side is"))
+    FAssetId Mesh;
+
+    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Material), Tooltip("Empty for the materials of the mesh"))
+    FAssetId Material;
+
+    MPROPERTY(EditAnywhere, Tooltip("Upright to stand, Way to point the way it goes, and Tumbles for stones and debris"))
+    EParticleMeshTurns Turns = EParticleMeshTurns::Tumbles;
+
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), Tooltip("Multiplies the light that the material gives off"))
+    float Glow = 1.0f;
+
+    MPROPERTY(EditAnywhere, DisplayName("Cast Shadows"), Tooltip("Turn it off for many small ones, which is faster"))
+    bool bCastShadows = true;
+
+    void Describe(FRenderParticles& Out) const override;
+    void Show(FParticleRange& Range) const override;
+};
