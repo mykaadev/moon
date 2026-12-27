@@ -278,10 +278,11 @@ void MWorldRenderer::TakeParticles(const FRenderFrame& Frame, TArray<FRenderPart
     if (Frame.bFlatEffects)
     {
         Particles.Clear();
+        return;
     }
     Particles.RemoveAll([this](FRenderParticles& Each)
     {
-        Each.Image = Each.Texture.IsValid() ? FindTexture(Each.Texture) : nullptr;
+        Each.Image = Each.Texture.IsValid() ? Assets.TakeSceneTexture(Each.Texture).Get() : nullptr;
         return Each.Texture.IsValid() && Each.Image == nullptr;
     });
 }

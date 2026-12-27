@@ -238,7 +238,8 @@ void LParticleStepsLibrary::Show(const FParticleEmitter& Emitter, FEmitterRun& R
     FVector& OutMin, FVector& OutMax)
 {
     static constexpr float Whole = 1.0f / 255.0f;
-    alignas(16) float Rooms[7][MostAtOnce];
+    alignas(16) float Rooms[8][MostAtOnce];
+    FVector Facing[MostAtOnce];
     FParticleRange Range = MakeRange(Run, Moment, First, Count);
     Range.ShownSize = Rooms[0];
     Range.Red = Rooms[1];
@@ -247,6 +248,8 @@ void LParticleStepsLibrary::Show(const FParticleEmitter& Emitter, FEmitterRun& R
     Range.Alpha = Rooms[4];
     Range.Picture = Rooms[5];
     Range.Stretch = Rooms[6];
+    Range.ShownTurn = Rooms[7];
+    Range.Facing = Facing;
     for (int32 Index = 0; Index < Count; ++Index)
     {
         const uint32 Color = Range.StartColor[Index];
@@ -257,6 +260,12 @@ void LParticleStepsLibrary::Show(const FParticleEmitter& Emitter, FEmitterRun& R
         Range.ShownSize[Index] = Range.Size[Index];
         Range.Picture[Index] = 0.0f;
         Range.Stretch[Index] = 0.0f;
+        Range.ShownTurn[Index] = Range.Turn[Index];
+    }
+    const bool bFaces = Run.Drawn.bFaces;
+    if (bFaces)
+    {
+        std::fill_n(Facing, Count, Moment.Place.GetFlatFacing());
     }
     for (const TAnyOf<FParticleModule>& Each : Emitter.Modules)
     {
@@ -290,13 +299,16 @@ void LParticleStepsLibrary::Show(const FParticleEmitter& Emitter, FEmitterRun& R
         Particle.Position = FVector(Range.X[Index], Range.Y[Index], Range.Z[Index]);
         Particle.Size = Range.Age[Index] < 1.0f ? LMathLibrary::Max(Range.ShownSize[Index], 0.0f) : 0.0f;
         Particle.Color = Colors[Index];
-        Particle.Turn = static_cast<uint16>(static_cast<int32>(Range.Turn[Index] * 65536.0f) & 0xFFFF);
+        Particle.Turn = static_cast<uint16>(static_cast<int32>(Range.ShownTurn[Index] * 65536.0f) & 0xFFFF);
         Particle.Frame = static_cast<uint16>(LMathLibrary::Clamp(Range.Picture[Index], 0.0f, 255.0f) * 256.0f);
         const float Stretch = LMathLibrary::Clamp(Range.Stretch[Index], 0.0f, 255.0f);
         if (Stretch > 0.0f)
         {
             Particle.Stretch = static_cast<uint16>(Stretch * 256.0f);
-            Particle.SetAlong(FVector(Range.SpeedX[Index], Range.SpeedY[Index], Range.SpeedZ[Index]).GetSafeNormal());
+        }
+        if (bFaces || Stretch > 0.0f)
+        {
+            Particle.SetAlong(bFaces ? Facing[Index] : FVector(Range.SpeedX[Index], Range.SpeedY[Index], Range.SpeedZ[Index]).GetSafeNormal());
         }
         Out[Index] = Particle;
         const float Reach = Particle.Size * (1.0f + Stretch);

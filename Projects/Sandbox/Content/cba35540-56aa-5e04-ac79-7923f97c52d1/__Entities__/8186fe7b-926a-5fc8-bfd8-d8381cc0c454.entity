@@ -1,0 +1,8 @@
+[Object]
+Id = "8186fe7b-926a-5fc8-bfd8-d8381cc0c454"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Notes = "Particles that lie on the ground, also on a slope, and leaves that tumble."

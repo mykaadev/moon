@@ -243,6 +243,18 @@ TSharedPtr<ATextureAsset> SRenderAssetsSubsystem::FindMeshTexture(FAssetId Id, E
     return Found != nullptr ? *Found : TSharedPtr<ATextureAsset>();
 }
 
+TSharedPtr<ATextureAsset> SRenderAssetsSubsystem::TakeSceneTexture(FAssetId Id)
+{
+    if (const TSharedPtr<ATextureAsset> Found = FindMeshTexture(Id, EMaterialImage::Color))
+    {
+        return Found;
+    }
+    FMeshMaterial Surface;
+    Surface.ColorMap = Id;
+    (void)RequestImages(TArrayView<const FMeshMaterial>(&Surface, 1));
+    return FindMeshTexture(Id, EMaterialImage::Color);
+}
+
 TSharedPtr<ATextureAsset> SRenderAssetsSubsystem::FindTexture(FAssetId Id) const
 {
     if (const TSharedPtr<ATextureAsset>* const Requested = KeptTextures.Find(FTextureKey(Id, ETextureUse::Sprite)))

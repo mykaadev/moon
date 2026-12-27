@@ -28,8 +28,17 @@ enum class EParticlePictures : uint8
     PerSecond, // One after the other, over and over
 };
 
-// Particles are pictures that face the camera
-struct MSTRUCT(DisplayName("Sprite"), Tooltip("Pictures that face the camera")) FParticleSpriteLook final : public FParticleLook
+// Which way the picture of a particle faces
+enum class EParticleFaces : uint8
+{
+    Camera,  // The camera, such as smoke and sparks
+    Up,      // The way that is up for the effect, so that it lies on the ground, such as a puddle or a scorch mark
+    Way,     // The way it goes, such as a ring of air
+    Tumbles, // It turns over and over as it falls, such as leaves and paper. Turn says how fast
+};
+
+// Particles are pictures that face the camera, lie flat or tumble
+struct MSTRUCT(DisplayName("Sprite"), Tooltip("Pictures that face the camera, lie flat or tumble")) FParticleSpriteLook final : public FParticleLook
 {
     MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture), Tooltip("Empty for a soft round dot"))
     FAssetId Texture;
@@ -43,8 +52,17 @@ struct MSTRUCT(DisplayName("Sprite"), Tooltip("Pictures that face the camera")) 
     MPROPERTY(EditAnywhere, Tooltip("Whether they hide what is behind them or add their light to it"))
     EParticleBlend Blend = EParticleBlend::Cover;
 
-    MPROPERTY(EditAnywhere, ClampMin(0.0f), Units("cm"), Tooltip("How far in front of a surface they fade, so that they do not cut into it"))
+    MPROPERTY(EditAnywhere, Tooltip("Camera for most, Up to lie on the ground, Way for the way they go, and Tumbles for leaves"))
+    EParticleFaces Faces = EParticleFaces::Camera;
+
+    MPROPERTY(EditAnywhere, EditCondition("Faces == Camera | Way | Tumbles"), ClampMin(0.0f), Units("cm"), Tooltip("How far in front of a surface they fade, so that they do not cut into it"))
     float Softness = 10.0f;
+
+    MPROPERTY(EditAnywhere, EditCondition("Faces == Up"), ClampMin(0.1f), Units("cm"), Tooltip("How far into the ground they still show. More for uneven ground, less where feet should cover them"))
+    float Lift = 3.0f;
+
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), Units("cm"), Tooltip("Leaves out those closer to the camera than this, such as rain in front of a camera high above"))
+    float Nearest = 0.0f;
 
     MPROPERTY(EditAnywhere, DisplayName("Width"), ClampMin(0.01f), Tooltip("How wide they are for their height: 1 is square"))
     float Aspect = 1.0f;
@@ -69,4 +87,8 @@ struct MSTRUCT(DisplayName("Sprite"), Tooltip("Pictures that face the camera")) 
 
     void Describe(FRenderParticles& Out) const override;
     void Show(FParticleRange& Range) const override;
+
+private: // Functions
+    /** Sets which way each particle faces, when not the camera */
+    void Face(FParticleRange& Range) const;
 };

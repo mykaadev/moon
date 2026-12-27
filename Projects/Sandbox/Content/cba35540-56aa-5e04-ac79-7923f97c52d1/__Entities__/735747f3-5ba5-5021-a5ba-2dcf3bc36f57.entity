@@ -1,0 +1,11 @@
+[Object]
+Id = "735747f3-5ba5-5021-a5ba-2dcf3bc36f57"
+Name = "Leaves"
+Format = 1
+
+[Components.Transform]
+Local.Location = [150.0, 0.0, 330.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Effect]
+Effect = "389885b8-d22b-542f-9a7f-4eb9be89a811"

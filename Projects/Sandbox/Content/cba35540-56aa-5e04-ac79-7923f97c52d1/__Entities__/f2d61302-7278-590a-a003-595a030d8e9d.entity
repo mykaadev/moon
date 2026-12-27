@@ -1,0 +1,11 @@
+[Object]
+Id = "f2d61302-7278-590a-a003-595a030d8e9d"
+Name = "Scorch"
+Format = 1
+
+[Components.Transform]
+Local.Location = [102.89899283371656, 330.0, 46.98463103929542]
+Local.Rotation = [0.000000, -0.173648, 0.000000, 0.984808]
+
+[Components.Effect]
+Effect = "1092913f-67ff-5c01-b21f-ed92e2c551fb"

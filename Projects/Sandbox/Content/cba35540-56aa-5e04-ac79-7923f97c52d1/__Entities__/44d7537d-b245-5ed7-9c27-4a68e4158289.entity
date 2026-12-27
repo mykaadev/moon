@@ -1,0 +1,11 @@
+[Object]
+Id = "44d7537d-b245-5ed7-9c27-4a68e4158289"
+Name = "Ripples"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, -300.0, 0.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Effect]
+Effect = "ac9292b8-d9aa-54d3-b1bd-f3827db846df"

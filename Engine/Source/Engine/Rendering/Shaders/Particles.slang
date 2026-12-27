@@ -1,4 +1,4 @@
-// The particles of effects: squares that face the eye, lit by the scene or by themselves, soft where they meet it
+// The particles of effects: squares that face the eye or a way of their own, lit by the scene or by themselves, soft where they meet it
 
 import Atmosphere;
 import Clouds;
@@ -19,7 +19,7 @@ struct FParticle
     // Its turn in the low half, 65536 for a whole one, and the picture of its sheet in the high half, in 256ths
     uint TurnAndFrame;
 
-    // The way it is stretched, folded onto a square, and how far in 256ths of its size; then its emitter
+    // The way it is stretched or faces, folded onto a square, and how far it is stretched in 256ths of its size; then its emitter
     uint Along;
     uint StretchAndGroup;
 };
@@ -32,19 +32,23 @@ struct FParticleGroup
     uint Columns;
     uint Rows;
 
-    // The bits of LooksLit, LooksAdded and LooksBlended
+    // The bits of LooksLit, LooksAdded, LooksBlended and LooksFacing
     uint Looks;
 
     // The width for each centimeter of height, the brightness of its own light, and how far it fades into surfaces
     float Aspect;
     float Brightness;
     float Softness;
-    float Unused;
+
+    // How far into a surface they still show, 0 for those that lie on none, and how close to the eye they are left out
+    float Lift;
+    float Nearest;
 };
 
 static const uint LooksLit = 1;
 static const uint LooksAdded = 2;
 static const uint LooksBlended = 4;
+static const uint LooksFacing = 8;
 
 struct FParticleConstants
 {
@@ -84,6 +88,9 @@ struct FParticleOutput
     // How much of the next picture shows, how far it fades into surfaces, its texture and its looks
     nointerpolation float Blend : BLEND;
     nointerpolation float Softness : SOFTNESS;
+
+    // For one that lies on a surface: how far the eye is above it and how far into the surface it shows, in centimeters; 0 for others
+    nointerpolation float2 Above : ABOVE;
     nointerpolation uint Texture : TEXTURE;
     nointerpolation uint Looks : LOOKS;
 };
@@ -165,12 +172,24 @@ FParticleOutput VertexMain(uint Vertex : SV_VertexID, uint Index : SV_InstanceID
         Size = Least;
     }
 
-    // Its own right and up: turned as it faces the eye, or up along the way it is stretched
+    // Close to the eye it fades, else the picture would jump as it passes. What does not show is not drawn at all
+    if (Scene.Orthographic == 0)
+    {
+        Color.a *= saturate((dot(Middle, Scene.ViewForward) - Constants.NearClip - Group.Nearest) / max(Size, 1.0));
+    }
+    if (Color.a <= 0.0)
+    {
+        return FParticleOutput();
+    }
+
+    // Its own right and up: turned as it faces the eye or a way of its own, or up along the way it is stretched
     float3 Right = Constants.Right;
     float3 Up = Constants.Up;
     float Longer = 1.0;
+    float3 Facing = cross(Constants.Up, Constants.Right);
     const float Stretch = float(Particle.StretchAndGroup & 0xFFFF) / 256.0;
-    if (Stretch > 0.0)
+    const bool bFaces = (Group.Looks & LooksFacing) != 0;
+    if (Stretch > 0.0 && !bFaces)
     {
         Up = Unfold(Particle.Along);
         const float3 ToEye = Scene.Orthographic != 0 ? -Scene.ViewForward : normalize(-Middle);
@@ -181,11 +200,21 @@ FParticleOutput VertexMain(uint Vertex : SV_VertexID, uint Index : SV_InstanceID
     }
     else
     {
+        if (bFaces)
+        {
+            // The same start as FRenderParticle::FindTurn has
+            Facing = Unfold(Particle.Along);
+            const float3 Start = abs(Facing.x) < 0.9 ? float3(1.0, 0.0, 0.0) : float3(0.0, 0.0, 1.0);
+            Up = normalize(Start - Facing * dot(Start, Facing));
+            Right = cross(Facing, Up);
+            Longer += Stretch;
+        }
         const float Turn = float(Particle.TurnAndFrame & 0xFFFF) * (2.0 * Pi / 65536.0);
         const float Cosine = cos(Turn);
         const float Sine = sin(Turn);
-        Right = Constants.Right * Cosine + Constants.Up * Sine;
-        Up = Constants.Up * Cosine - Constants.Right * Sine;
+        const float3 Turned = Right * Cosine + Up * Sine;
+        Up = Up * Cosine - Right * Sine;
+        Right = Turned;
     }
     const float3 Aside = Right * (Corner.x * Size * Group.Aspect * 0.5) + Up * (Corner.y * Size * Longer * 0.5);
     const float3 Position = Middle + Aside;
@@ -204,22 +233,22 @@ FParticleOutput VertexMain(uint Vertex : SV_VertexID, uint Index : SV_InstanceID
     Output.NextPlace = GetPlace(Group, Frame + 1, OnPicture);
     Output.Blend = (Group.Looks & LooksBlended) != 0 ? float((Particle.TurnAndFrame >> 16) & 0xFF) / 256.0 : 0.0;
     Output.Softness = Group.Softness;
+
+    // The scene's depth is of the middle of a pixel, so far away a surface seems uneven by the size of one
+    const float Height = abs(dot(Scene.Orthographic != 0 ? Scene.ViewForward : Middle, Facing));
+    Output.Above = Group.Lift > 0.0 ? float2(Height, Group.Lift + 2.0 * Least) : float2(0.0);
     Output.Texture = Group.Texture;
     Output.Looks = Group.Looks;
 
-    // It is lit as a ball is: the corners face aside, and the middle faces the eye
+    // One that faces the eye is lit as a ball is: the corners face aside. One that faces a way of its own is lit as the flat thing it is
     float3 Light = Group.Brightness;
     if ((Group.Looks & LooksLit) != 0)
     {
-        const float3 Normal = normalize(cross(Constants.Up, Constants.Right) + (Right * Corner.x + Up * Corner.y) * 0.8);
+        const bool bBehind = dot(Facing, Scene.Orthographic != 0 ? -Scene.ViewForward : -Middle) < 0.0;
+        const float3 Normal = bFaces ? (bBehind ? -Facing : Facing) : normalize(Facing + (Right * Corner.x + Up * Corner.y) * 0.8);
         Light = GetLight(Position, Normal) * Constants.Exposure.Exposure;
     }
 
-    // Close to the eye it fades, else the picture would jump as it passes
-    if (Scene.Orthographic == 0)
-    {
-        Color.a *= saturate((dot(Middle, Scene.ViewForward) - Constants.NearClip) / max(Size, 1.0));
-    }
     Output.Color = float4(Color.rgb * Light, Color.a);
     Output.Fog = 0.0;
     if (Scene.FogLoss > 0.0 && Scene.Orthographic == 0)
@@ -236,11 +265,17 @@ FParticleOutput VertexMain(uint Vertex : SV_VertexID, uint Index : SV_InstanceID
 [shader("fragment")]
 float4 FragmentMain(FParticleOutput Input) : SV_Target
 {
-    // Nothing of it shows behind a surface, and in front of one it fades in
+    // Nothing of it shows behind a surface, and in front of one it fades in. One that lies on a surface shows until it is Lift below it,
+    // measured straight down, as at a low angle a little height is a long way for the eye
     FSceneConstants* Scene = Constants.Scene;
     const int2 Pixel = int2(clamp(Input.Position.xy + Scene.Shift, float2(0.0), Scene.PictureSize - 1.0));
     const float Behind = GetAway(DepthMaps[NonUniformResourceIndex(Constants.DepthTexture)].Load(int3(Pixel, 0)));
-    const float Shown = saturate((Behind - Input.Away) / max(Input.Softness, 0.1));
+    float Shown = saturate((Behind - Input.Away) / max(Input.Softness, 0.1));
+    if (Input.Above.y > 0.0)
+    {
+        const float Under = (Input.Away - Behind) * Input.Above.x / (Scene.Orthographic == 0 ? max(Input.Away, 1e-3) : 1.0);
+        Shown = saturate(2.0 - 2.0 * Under / Input.Above.y);
+    }
     if (Shown <= 0.0)
     {
         discard;

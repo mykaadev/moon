@@ -46,10 +46,12 @@ void LParticleDrawsLibrary::Write(const FDrawScene& Scene, TArrayView<const int3
         Look.Columns = static_cast<uint32>(LMathLibrary::Max(Particles.Columns, 1));
         Look.Rows = static_cast<uint32>(LMathLibrary::Max(Particles.Rows, 1));
         Look.Looks = (Particles.bLit ? FDrawParticleGroup::Lit : 0) | (Particles.bAdds ? FDrawParticleGroup::Added : 0)
-            | (Particles.bBlendsFrames ? FDrawParticleGroup::Blended : 0);
+            | (Particles.bBlendsFrames ? FDrawParticleGroup::Blended : 0) | (Particles.bFaces ? FDrawParticleGroup::Facing : 0);
         Look.Aspect = Particles.Aspect;
         Look.Brightness = Particles.Brightness;
         Look.Softness = Particles.Softness;
+        Look.Lift = Particles.Lift;
+        Look.Nearest = Particles.Nearest;
         OutGroups[Group] = Look;
 
         // Light that adds up is the same in any order. The memory written is slow to read, so nothing reads it back

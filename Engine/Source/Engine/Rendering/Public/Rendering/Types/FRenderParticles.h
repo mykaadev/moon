@@ -22,17 +22,18 @@ struct FRenderParticle final
     /** Which picture of a sheet it shows, in 256ths, so that one can blend into the next */
     uint16 Frame = 0;
 
-    /** Which way it is stretched, folded from a sphere onto a square; from -32767 to 32767 */
+    /** Which way it is stretched, or the way it faces when its emitter has bFaces. Folded from a sphere onto a square; from -32767 to
+     * 32767 */
     int16 AlongX = 0;
     int16 AlongY = 0;
 
-    /** How much longer than its size it is along that way, in 256ths of its size */
+    /** How much longer than its size it is along that way, in 256ths of its size. One that faces a way gets longer from bottom to top */
     uint16 Stretch = 0;
 
     /** Which of the drawn emitters it is of. The renderer writes it */
     uint16 Group = 0;
 
-    /** Sets the way it is stretched, of length 1 */
+    /** Sets the way it is stretched or faces, of length 1 */
     void SetAlong(const FVector& Way)
     {
         const float Fold = 1.0f / LMathLibrary::Max(LMathLibrary::Abs(Way.X) + LMathLibrary::Abs(Way.Y) + LMathLibrary::Abs(Way.Z), 1.0e-6f);
@@ -48,7 +49,7 @@ struct FRenderParticle final
         AlongY = static_cast<int16>(Y * 32767.0f);
     }
 
-    /** The way it is stretched, about of length 1 */
+    /** The way it is stretched or faces, about of length 1 */
     [[nodiscard]] FVector GetAlong() const
     {
         FVector Way = FVector(static_cast<float>(AlongX) / 32767.0f, static_cast<float>(AlongY) / 32767.0f, 0.0f);
@@ -57,6 +58,24 @@ struct FRenderParticle final
         Way.X += Way.X >= 0.0f ? -Under : Under;
         Way.Y += Way.Y >= 0.0f ? -Under : Under;
         return Way.GetSafeNormal();
+    }
+
+    /** The right and up of its picture before it is turned, while it faces the way that SetAlong got. The shader has the same */
+    void GetSides(FVector& OutRight, FVector& OutUp) const
+    {
+        const FVector Facing = GetAlong();
+        const FVector Start = LMathLibrary::Abs(Facing.X) < 0.9f ? FVector(1.0f, 0.0f, 0.0f) : FVector(0.0f, 0.0f, 1.0f);
+        OutUp = (Start - Facing * FVector::DotProduct(Start, Facing)).GetSafeNormal();
+        OutRight = FVector::CrossProduct(Facing, OutUp);
+    }
+
+    /** How far to turn it, in whole turns, for its top to point at Top as well as it can while it faces the way that SetAlong got */
+    [[nodiscard]] float FindTurn(const FVector& Top) const
+    {
+        FVector Right;
+        FVector Up;
+        GetSides(Right, Up);
+        return LMathLibrary::Atan2(-FVector::DotProduct(Top, Right), FVector::DotProduct(Top, Up)) / (2.0f * LMathLibrary::Pi);
     }
 };
 static_assert(sizeof(FRenderParticle) == 32, "The particles' shader reads 32 bytes per particle");
@@ -101,6 +120,15 @@ struct FRenderParticles final
 
     /** How far in front of a surface they start to fade into it, in centimeters */
     float Softness = 0.0f;
+
+    /** True when each faces the way that its SetAlong got; false when they face the eye */
+    bool bFaces = false;
+
+    /** For those that lie on a surface: how far into it they still show, in centimeters, so that ground may be uneven. 0 for others */
+    float Lift = 0.0f;
+
+    /** Those closer to the eye than this are left out, in centimeters */
+    float Nearest = 0.0f;
 
     /** Among 2D sprites, their place from the back to the front */
     int32 DrawOrder = 0;

@@ -49,3 +49,22 @@ TEST_CASE("Particles.DrawOrder")
         CHECK(Out[Index].Group == (Index < 2 ? 0 : 1));
     }
 }
+
+TEST_CASE("Particles.Facing")
+{
+    // Whichever way one faces, its top points where it was asked to
+    const FVector Ways[] = {FVector(0.0f, 0.0f, 1.0f), FVector(0.0f, 0.0f, -1.0f), FVector(1.0f, 0.0f, 0.0f), FVector(0.3f, -0.7f, 0.2f).GetSafeNormal()};
+    for (const FVector& Way : Ways)
+    {
+        FRenderParticle Particle;
+        Particle.SetAlong(Way);
+        const FVector Facing = Particle.GetAlong();
+        CHECK(FVector::DotProduct(Facing, Way) > 0.9999f);
+        const FVector Top = FVector::CrossProduct(Way, FVector(0.2f, 0.9f, -0.4f)).GetSafeNormal();
+        const float Turn = Particle.FindTurn(Top) * 2.0f * LMathLibrary::Pi;
+        FVector Right;
+        FVector Up;
+        Particle.GetSides(Right, Up);
+        CHECK(FVector::DotProduct(Up * LMathLibrary::Cos(Turn) - Right * LMathLibrary::Sin(Turn), Top) > 0.9999f);
+    }
+}

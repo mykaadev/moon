@@ -72,10 +72,11 @@ static_assert(sizeof(FDrawShape) == 48, "The shapes shader reads 48 bytes per sh
 // How the particles of one emitter look, as their shader reads it
 struct FDrawParticleGroup final
 {
-    /** What Looks holds: lit by the scene, added to what is behind, and pictures that blend into the next */
+    /** What Looks holds: lit by the scene, added to what is behind, pictures that blend into the next, and a way of its own that each faces */
     static constexpr uint32 Lit = 1;
     static constexpr uint32 Added = 2;
     static constexpr uint32 Blended = 4;
+    static constexpr uint32 Facing = 8;
 
     /** The texture, 0 for a soft round dot, and how many pictures it has across and down */
     uint32 Texture = 0;
@@ -87,9 +88,12 @@ struct FDrawParticleGroup final
     float Aspect = 1.0f;
     float Brightness = 1.0f;
     float Softness = 0.0f;
-    float Unused = 0.0f;
+
+    /** How far into a surface they still show, and how close to the eye they are left out */
+    float Lift = 0.0f;
+    float Nearest = 0.0f;
 };
-static_assert(sizeof(FDrawParticleGroup) == 32, "The particles' shader reads 32 bytes per emitter");
+static_assert(sizeof(FDrawParticleGroup) == 36, "The particles' shader reads 36 bytes per emitter");
 
 // A point or spot light, as the mesh shader reads it
 struct FDrawLight final

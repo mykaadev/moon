@@ -1,0 +1,16 @@
+[Asset]
+Id = "9e5ef172-22a2-5ca2-845f-51854cd9e7e2"
+Type = "Effect"
+#~ data
+[Effect]
+WarmUp = 3.0
+
+[[Effect.Emitters]]
+Name = "Mark"
+Modules = [
+    { Type = "ParticleRateModule", PerSecond = { Kind = "Fixed", From = 1.0 } },
+    { Type = "ParticleLifeModule", Seconds = { Kind = "Fixed", From = 4.0 } },
+    { Type = "ParticleSizeModule", Size = { Kind = "Fixed", From = 260.0 } },
+    { Type = "ParticleColorOverLifeModule", Colors = { Keys = [{ Time = 0.0, Color = "#20405070" }, { Time = 1.0, Color = "#20405070" }] } },
+]
+Look = { Type = "ParticleSpriteLook", Light = "Scene", Faces = "Up" }

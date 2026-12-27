@@ -23,6 +23,9 @@ public: // Functions
     /** The way World, as the effect sees it */
     [[nodiscard]] FVector DirectionToLocal(const FVector& World) const;
 
+    /** The way that something which lies flat faces, of length 1: up, and in a 2D scene toward the camera, as there is no ground */
+    [[nodiscard]] FVector GetFlatFacing() const { return (bFlat ? Forward * -1.0f : Up).GetSafeNormal(); }
+
     /** How much larger than usual the effect is */
     [[nodiscard]] float GetScale() const { return Scale; }
 

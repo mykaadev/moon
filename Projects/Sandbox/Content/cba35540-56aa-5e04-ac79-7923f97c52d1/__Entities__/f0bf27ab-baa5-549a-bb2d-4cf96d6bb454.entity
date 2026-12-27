@@ -1,0 +1,13 @@
+[Object]
+Id = "f0bf27ab-baa5-549a-bb2d-4cf96d6bb454"
+Name = "Slope"
+Format = 1
+
+[Components.Transform]
+Local.Location = [120.0, 330.0, 0.0]
+Local.Rotation = [0.000000, -0.173648, 0.000000, 0.984808]
+Local.Scale = [3.6, 3.0, 0.5]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#7A7468FF"

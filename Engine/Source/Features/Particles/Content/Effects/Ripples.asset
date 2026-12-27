@@ -1,0 +1,18 @@
+[Asset]
+Id = "ac9292b8-d9aa-54d3-b1bd-f3827db846df"
+Type = "Effect"
+#~ data
+[Effect]
+WarmUp = 2.0
+
+[[Effect.Emitters]]
+Name = "Rings"
+Modules = [
+    { Type = "ParticleRateModule", PerSecond = { Kind = "Fixed", From = 14.0 } },
+    { Type = "ParticleBoxModule", Size = [300.0, 300.0, 0.0] },
+    { Type = "ParticleLifeModule", Seconds = { Kind = "Between", From = 0.9, To = 1.6 } },
+    { Type = "ParticleSizeModule", Size = { Kind = "Between", From = 45.0, To = 110.0 } },
+    { Type = "ParticleSizeOverLifeModule", Size = "0 0.05 1.8 1.8 cubic; 1 1 0.3 0.3 cubic" },
+    { Type = "ParticleColorOverLifeModule", Colors = { Keys = [{ Time = 0.0, Color = "#EAF4FA00" }, { Time = 0.12, Color = "#EAF4FAB0" }, { Time = 1.0, Color = "#EAF4FA00" }] } },
+]
+Look = { Type = "ParticleSpriteLook", Texture = "c51a8de5-9cbd-5176-8c46-7104a48602f1", Light = "Scene", Faces = "Up" }

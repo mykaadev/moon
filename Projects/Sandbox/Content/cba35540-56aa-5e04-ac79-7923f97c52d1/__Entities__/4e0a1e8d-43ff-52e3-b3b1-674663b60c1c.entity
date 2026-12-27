@@ -1,0 +1,11 @@
+[Object]
+Id = "4e0a1e8d-43ff-52e3-b3b1-674663b60c1c"
+Name = "Puddle"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 20.0, 0.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Effect]
+Effect = "9e5ef172-22a2-5ca2-845f-51854cd9e7e2"

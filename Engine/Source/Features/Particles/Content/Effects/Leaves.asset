@@ -1,0 +1,22 @@
+[Asset]
+Id = "389885b8-d22b-542f-9a7f-4eb9be89a811"
+Type = "Effect"
+#~ data
+[Effect]
+WarmUp = 6.0
+
+[[Effect.Emitters]]
+Name = "Leaves"
+Modules = [
+    { Type = "ParticleRateModule", PerSecond = { Kind = "Fixed", From = 12.0 } },
+    { Type = "ParticleBoxModule", Size = [500.0, 500.0, 10.0] },
+    { Type = "ParticleLifeModule", Seconds = { Kind = "Between", From = 4.0, To = 6.0 } },
+    { Type = "ParticleSpeedModule", Speed = { Kind = "Between", From = 50.0, To = 80.0 }, Direction = [0.0, 0.0, -1.0], Spread = 20.0 },
+    { Type = "ParticleSizeModule", Size = { Kind = "Between", From = 9.0, To = 16.0 } },
+    { Type = "ParticleColorModule", From = "#C8742AFF", To = "#8E9A34FF" },
+    { Type = "ParticleTurnModule", Angle = { Kind = "Between", From = 0.0, To = 360.0 }, Spin = { Kind = "Between", From = -220.0, To = 220.0 } },
+    { Type = "ParticleWindModule", Share = 0.5, Grip = 0.6 },
+    { Type = "ParticleTurbulenceModule", Strength = 90.0, Size = 150.0 },
+    { Type = "ParticleColorOverLifeModule", Colors = { Keys = [{ Time = 0.0, Color = "#FFFFFF00" }, { Time = 0.06, Color = "#FFFFFFFF" }, { Time = 0.9, Color = "#FFFFFFFF" }, { Time = 1.0, Color = "#FFFFFF00" }] } },
+]
+Look = { Type = "ParticleSpriteLook", Texture = "65319c38-d321-5824-be06-6c1730a585e7", Light = "Scene", Faces = "Tumbles", Softness = 1.0 }

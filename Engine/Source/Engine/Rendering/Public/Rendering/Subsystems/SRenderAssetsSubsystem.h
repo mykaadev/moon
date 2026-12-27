@@ -30,6 +30,10 @@ public: // Functions
     /** The texture Id when it is loaded, else null */
     [[nodiscard]] TSharedPtr<class ATextureAsset> FindTexture(FAssetId Id) const;
 
+    /** The image asset Id as things in a 3D scene show it: with smaller sizes, so that it is calm far away. Starts loading it when it is
+     * not loaded, and is null until then */
+    [[nodiscard]] TSharedPtr<class ATextureAsset> TakeSceneTexture(FAssetId Id);
+
     /** Reloads changed assets and turns decoded images into textures */
     void OnFrame(float DeltaTime) override;
 

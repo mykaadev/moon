@@ -53,4 +53,9 @@ struct FParticleRange final
     /** While they are shown: the picture of its sheet, and how much longer than its size it is along its way */
     float* Picture = nullptr;
     float* Stretch = nullptr;
+
+    /** While they are shown: how far each is turned now, in whole turns. When the look sets FRenderParticles::bFaces, also the way each
+     * faces, of length 1, which is up for the effect until a module or the look changes it */
+    float* ShownTurn = nullptr;
+    FVector* Facing = nullptr;
 };

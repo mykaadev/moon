@@ -22,6 +22,8 @@ The picture shows the scene `Effects/Campfire` of the project Sandbox.
 | **Magic** | Lights that whirl up around a glow. They go along when the entity moves |
 | **Fountain** | Drops that rise and fall |
 | **Snow** | Flakes that fall out of a flat box, 16 meters wide |
+| **Leaves** | Leaves that tumble down out of a flat box, 5 meters wide |
+| **Ripples** | Rings of raindrops on still water. Place it on the water |
 
 They feel the [wind](Wind.md) of the scene.
 
@@ -75,6 +77,23 @@ Click a bar. The column on the right has all that this emitter does, in five gro
 
 The **+** of a group adds a **module**, which does one thing. The eye leaves a module out, and the cross removes it. Below the modules is the **Look**: the picture, whether it shines, and whether it hides what is behind it.
 
+### Lie on the ground, or tumble
+
+![Rings on the ground, a puddle around a post, a dark mark on a slope, and leaves that turn as they fall](Images/Effects-OnTheGround.png)
+
+**Faces** in the **Look** says which way each picture looks:
+
+| Choice | Use it for |
+| --- | --- |
+| **Camera** | Smoke, sparks, and most others |
+| **Up** | What lies on the ground, such as puddles, scorch marks and magic circles. Turn the entity to lay it on a slope |
+| **Way** | What faces the way it goes, such as a ring of air |
+| **Tumbles** | Leaves and paper. **Spin** in the module **Turn** says how fast they turn over |
+
+With **Up**, **Lift** says how far into the ground the picture still shows. Use more on uneven ground. Use less when it shows on feet that stand in it.
+
+**Nearest** leaves out particles close to the camera, such as rain in front of a camera high above.
+
 ### Numbers
 
 Most numbers have a small arrow. It says where the number comes from:
@@ -113,6 +132,7 @@ The same effects work in 2D. Give the **Effect** a **Draw Order** between those 
 | --- | --- |
 | Nothing | Check that **Plays** is on and that **Effect** is set. An effect like **Explosion** is over after a few seconds |
 | Too small or too large | Change the scale of the entity |
+| Holes in what lies on the ground | Raise **Lift** in its **Look** |
 | It stops at the ground with a hard line | Raise **Softness** in the look of its emitter |
 | Sparks fall through the floor | Add the module **Ground** to their emitter, and set its **Height** |
 | Smoke does not drift | Add a **Wind** to the scene, and the module **Wind** to its emitter |

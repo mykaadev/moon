@@ -67,7 +67,7 @@ In a 2D scene, particles stay on its plane. Y of a module is right on the pictur
 
 ## The look
 
-A **Sprite** is a picture that faces the camera.
+A **Sprite** is a picture that faces the camera, lies flat or tumbles.
 
 | Property | Default | Effect |
 |---|---|---|
@@ -75,6 +75,9 @@ A **Sprite** is a picture that faces the camera.
 | `Light` | `Own` | `Own` for what shines itself, `Scene` for smoke and dust that the lights of the scene shine on |
 | `Brightness` | 1 | With `Own`: 1 is white on the screen, and more glows |
 | `Blend` | `Cover` | `Cover` hides what is behind, `Add` adds light to it |
+| `Faces` | `Camera` | `Up` lies flat, up as the effect sees it. `Way` faces the way it goes. `Tumbles` turns over an edge of its own, as fast as the **Turn** module says |
+| `Lift` | 3 cm | With `Up`: how far into the ground it still shows |
+| `Nearest` | 0 cm | Leaves out particles closer to the camera than this |
 | `Softness` | 10 cm | How far in front of a surface it fades, so that it does not cut into it |
 | `Stretch` | 0 s | Stretches it along its way, by as far as it goes in this time |
 | `Columns`, `Rows` | 1 | How many pictures the texture has |
@@ -106,6 +109,7 @@ It needs no registration, and the [window of effects](../Toolkit/Effects.md#make
 
 - `Range` has an array for each number of a particle, such as `SpeedZ`. The processor takes several of them at once when a loop does the same for each.
 - `Move` and `Show` run on several threads at once, so a module only writes to its `Range`.
+- With `Faces` set to `Up`, `Show` can write to `Range.Facing`, the way each particle faces. So each can lie on a slope of its own.
 - A look of your own derives from `FParticleLook`.
 
 ## How it works

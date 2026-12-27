@@ -73,20 +73,33 @@ void LSpriteBatchesLibrary::AddParticles(TArray<FRenderVertex>& Vertices, TArray
     Indices.Reserve(Indices.Num() + Each.Num() * 6);
     for (const FRenderParticle& Particle : Each)
     {
-        // Its up on the screen, whose Y points down: turned, or along the way it is stretched
+        // Its up on the screen, whose Y points down: turned, or along the way it is stretched. One that faces a way of its own is seen
+        // from the side, so it looks narrower
         const float Turn = static_cast<float>(Particle.Turn) * (2.0f * LMathLibrary::Pi / 65536.0f);
-        FVector2 Up = FVector2(-LMathLibrary::Sin(Turn), -LMathLibrary::Cos(Turn));
-        float Height = Particle.Size * Scale;
+        const float Sine = LMathLibrary::Sin(Turn);
+        const float Cosine = LMathLibrary::Cos(Turn);
+        FVector2 Up = FVector2(-Sine, -Cosine);
+        const float Height = Particle.Size * Scale;
         const float Width = Height * Particles.Aspect;
-        if (Particle.Stretch != 0)
+        FVector2 Right;
+        if (Particles.bFaces)
+        {
+            FVector Side;
+            FVector Top;
+            Particle.GetSides(Side, Top);
+            const FVector2 SideSeen = Plane.ToPlane(Side * Cosine + Top * Sine);
+            const FVector2 TopSeen = Plane.ToPlane(Top * Cosine - Side * Sine);
+            Right = FVector2(SideSeen.X, -SideSeen.Y);
+            Up = FVector2(TopSeen.X, -TopSeen.Y);
+        }
+        else if (Particle.Stretch != 0)
         {
             const FVector2 Along = Plane.ToPlane(Particle.GetAlong());
             const float Length = Along.Length();
             Up = Length > 1.0e-3f ? FVector2(Along.X / Length, -Along.Y / Length) : Up;
-            Height *= 1.0f + static_cast<float>(Particle.Stretch) / 256.0f;
         }
-        const FVector2 Right = FVector2(-Up.Y, Up.X) * Width;
-        Up = Up * Height;
+        Right = (Particles.bFaces ? Right : FVector2(-Up.Y, Up.X)) * Width;
+        Up = Up * (Height * (1.0f + static_cast<float>(Particle.Stretch) / 256.0f));
         const FVector2 Center = Camera.PlaneToScreen(Plane.ToPlane(Particle.Position), OutputSize);
         const int32 Picture = (Particle.Frame >> 8) % Pictures;
         const FVector2 Min = FVector2(static_cast<float>(Picture % Particles.Columns) * Cell.X, static_cast<float>(Picture / Particles.Columns) * Cell.Y);
