@@ -61,10 +61,10 @@ void LVulkanSeeThroughLibrary::WriteConstants(const FVulkanScenePass& Pass, FSce
         Constants.SkyRadius = View.Sky.GetValue().PlanetRadius;
     }
 
-    // The fog is drawn before them, so they work out what of it lies in front of them
+    // The fog is drawn before them, so they work out what of it lies in front of them. The tables of the sky may not be there yet
     if ((bSurfaces || LVulkanParticlesLibrary::IsDrawn(*Pass.Scene)) && LVulkanFogLibrary::IsDrawn(*Pass.Scene))
     {
-        const FFogConstants Fog = LVulkanFogLibrary::GetConstants(Pass);
+        const FFogConstants Fog = LVulkanFogLibrary::GetFogAlone(View.Fog.GetValue());
         Constants.FogAbove = Fog.FogAbove;
         Constants.FogColor = Fog.FogColor;
         Constants.FogLoss = Fog.FogLoss;

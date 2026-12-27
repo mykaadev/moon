@@ -49,7 +49,7 @@ FFogConstants LVulkanFogLibrary::GetConstants(const FVulkanScenePass& Pass)
 {
     const FSceneView& View = Pass.Scene->View;
     const FVector2 Size = Pass.GetViewSize();
-    FFogConstants Constants;
+    FFogConstants Constants = View.Fog.IsSet() ? GetFogAlone(View.Fog.GetValue()) : FFogConstants();
     Constants.Scene = Pass.GetSlot().Constants->Address;
     Constants.Exposure = Pass.State->Exposure->Address;
     Constants.Forward = Pass.Forward;
@@ -57,15 +57,6 @@ FFogConstants LVulkanFogLibrary::GetConstants(const FVulkanScenePass& Pass)
     Constants.Right = View.GetPictureRight(Size);
     Constants.Up = View.GetPictureUp(Size);
     Constants.NearClip = LMathLibrary::Max(View.NearClip, 0.01f);
-    if (View.Fog.IsSet())
-    {
-        const FRenderFog& Fog = View.Fog.GetValue();
-        Constants.FogColor = FVector(Fog.Color.R, Fog.Color.G, Fog.Color.B);
-        Constants.FogLoss = LossesToVisibility / LMathLibrary::Max(Fog.Visibility, LeastVisibility);
-        Constants.FogAbove = Fog.Above;
-        Constants.FogHeight = LMathLibrary::Max(Fog.Height, LeastHeight);
-        Constants.Glow = Fog.bLightShafts ? 1 : 0;
-    }
     if (View.Sky.IsSet())
     {
         const FRenderSky& Sky = View.Sky.GetValue();
@@ -77,6 +68,17 @@ FFogConstants LVulkanFogLibrary::GetConstants(const FVulkanScenePass& Pass)
         Constants.Haze = Sky.Haze;
         Constants.Transmittance = Pass.State->SkyTransmittance->TextureIndex;
     }
+    return Constants;
+}
+
+FFogConstants LVulkanFogLibrary::GetFogAlone(const FRenderFog& Fog)
+{
+    FFogConstants Constants;
+    Constants.FogColor = FVector(Fog.Color.R, Fog.Color.G, Fog.Color.B);
+    Constants.FogLoss = LossesToVisibility / LMathLibrary::Max(Fog.Visibility, LeastVisibility);
+    Constants.FogAbove = Fog.Above;
+    Constants.FogHeight = LMathLibrary::Max(Fog.Height, LeastHeight);
+    Constants.Glow = Fog.bLightShafts ? 1 : 0;
     return Constants;
 }
 
