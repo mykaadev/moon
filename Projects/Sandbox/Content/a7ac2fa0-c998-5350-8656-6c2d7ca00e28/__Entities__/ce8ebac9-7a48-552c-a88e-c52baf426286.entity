@@ -1,0 +1,12 @@
+[Object]
+Id = "ce8ebac9-7a48-552c-a88e-c52baf426286"
+Name = "Wind"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 300.0]
+Local.Rotation = [-0.000000, 0.000000, 0.573576, 0.819152]
+
+[Components.Wind]
+Speed = 220.0

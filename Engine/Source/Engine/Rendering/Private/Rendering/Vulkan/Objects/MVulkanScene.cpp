@@ -11,6 +11,7 @@
 #include "Rendering/Vulkan/Libraries/LVulkanMeshPassLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanNightLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanOutlineLibrary.h"
+#include "Rendering/Vulkan/Libraries/LVulkanParticlesLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanPipelinesLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanPosingLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanPostProcessLibrary.h"
@@ -122,7 +123,7 @@ void MVulkanScene::DrawForeground(
 bool MVulkanScene::IsEmpty(const FDrawScene& Scene)
 {
     return (Scene.Instances == nullptr || Scene.Instances->GetSectionCount() == 0) && !LVulkanSkyLibrary::IsDrawn(Scene)
-        && !LVulkanFogLibrary::IsDrawn(Scene);
+        && !LVulkanFogLibrary::IsDrawn(Scene) && !LVulkanParticlesLibrary::IsDrawn(Scene);
 }
 
 void MVulkanScene::ReleaseUnused(uint64 Frame)
@@ -301,6 +302,7 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
     LVulkanFogLibrary::Record(Pass, Shadows);
     LVulkanSeeThroughLibrary::RecordGlass(Pass, Cull);
     LVulkanAntiAliasingLibrary::Record(Pass);
+    LVulkanParticlesLibrary::Record(Pass);
     LVulkanPostProcessLibrary::RecordExposure(Pass);
     LVulkanPostProcessLibrary::RecordBloom(Pass);
     LVulkanOutlineLibrary::RecordMask(Pass, Instances);
@@ -521,7 +523,7 @@ FVulkanSceneImages& MVulkanScene::FindImages(VkExtent2D Size, uint64 Frame)
 
     // Depth is also read by later drawing, so it is kept and sampled
     static constexpr VkImageUsageFlags Copied = VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
-    Set.Light = Device.MakeTarget(Size, MVulkanScenePipelines::LightFormat, "Scene light", Copied);
+    Set.Light = Device.MakeTarget(Size, MVulkanScenePipelines::LightFormat, "Scene light", Copied | VK_IMAGE_USAGE_TRANSFER_DST_BIT);
     Set.Depth = Device.MakeTarget(Size, MVulkanScenePipelines::DepthFormat, "Scene depth", Copied);
     return Set;
 }

@@ -1,0 +1,14 @@
+[Object]
+Id = "62ffd993-0a90-52b5-8bb5-8c072815f632"
+Name = "Log 3"
+Format = 1
+Folder = "Logs"
+
+[Components.Transform]
+Local.Location = [0.0, 14.0, 12.0]
+Local.Rotation = [-0.000000, 0.000000, 0.866025, 0.500000]
+Local.Scale = [0.9, 0.13, 0.13]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#3A2818FF"

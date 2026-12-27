@@ -119,29 +119,6 @@ float GetShaftNearness(float Depth)
     return GetNearness(Depth, Constants.NearClip, Constants.Scene.ShadowDistance);
 }
 
-// How much of the sun a shadow takes at Position, 0 for lit to 1 for full shadow
-float GetShade(float3 Position)
-{
-    FSceneConstants* Scene = Constants.Scene;
-    const float Left = Scene.ShadowDistance - GetShadowDistance(Scene, Position);
-    if (Scene.Shadows == nullptr || Left <= 0.0)
-    {
-        return 0.0;
-    }
-    FShadowPages* Pages = Scene.Shadows;
-    const FShadowPlace Place =
-        FindShadowPage(Pages, uint(GetShadowLevel(Pages, Position, Pages.State->Bias)), Position);
-    if (Place.Entry == 0)
-    {
-        return 0.0;
-    }
-    const float2 Texel = GetPageCorner(Place.Entry & 0xFFFu) + ShadowPageBorder + Place.Inside * ShadowPageInside;
-    const float Depth = GetShadowDepth(Pages, dot(Pages.Along, Position), GetCellsAway(Pages, Place.Entry));
-    const float Lit =
-        DepthMaps[NonUniformResourceIndex(Pages.Map)].SampleCmpLevelZero(Texel * Pages.PoolTexel, Depth);
-    return (1.0 - Lit) * saturate(Left / (ShadowFade * Scene.ShadowDistance));
-}
-
 // One triangle that covers the image drawn into
 [shader("vertex")]
 FScreenOutput VertexMain(uint Vertex : SV_VertexID)
@@ -191,7 +168,7 @@ float2 MarchMain(FScreenOutput Input) : SV_Target
         const float Share = log(1.0 - Taken * float(Step) / float(Steps)) / log(1.0 - Taken);
         const float After = lerp(From, To, Share);
         const float ThroughAfter = ThroughFog(Sight, After);
-        Shaded += (ThroughBefore - ThroughAfter) * GetShade(Sight.Direction * lerp(Before, After, Start));
+        Shaded += (ThroughBefore - ThroughAfter) * GetAirShade(Constants.Scene, Sight.Direction * lerp(Before, After, Start));
         Before = After;
         ThroughBefore = ThroughAfter;
     }

@@ -58,6 +58,9 @@ struct FPipelineDesc final
     /** True to draw the edges of the triangles instead of filling them */
     bool bWire = false;
 
+    /** True when each corner after the second makes a triangle with the two before it */
+    bool bStrip = false;
+
     /** False to draw every triangle over the depth target without testing or writing depth */
     bool bDepthTest = true;
 

@@ -62,6 +62,7 @@ The CPU can prepare one frame while the GPU draws the one before it.
 | Fog | `GPU.Fog`, `GPU.LightShafts` | Haze, fog, beams of sunlight and the clouds over the picture. See [Fog and haze](Fog.md) |
 | Glass | `GPU.Glass` | The glass, over the picture |
 | Smooth edges | `GPU.AntiAliasing` | The frame, blended into the ones before. See [Smooth Edges](AntiAliasing.md) |
+| Particles | `GPU.Particles` | The particles of effects, over the smoothed frame. See [Effects](Effects.md) |
 | Exposure | `GPU.Exposure` | The brightness of the picture |
 | Bloom | `GPU.Bloom` | The glow |
 | Post processes | `GPU.PostProcess` | The tonemapped picture in an image, then changed by each pass that modules add. A pass can also read the depth. Only when the view runs some |

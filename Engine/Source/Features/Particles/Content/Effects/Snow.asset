@@ -1,0 +1,21 @@
+[Asset]
+Id = "fd9312ef-83cc-55ed-a735-da5fdedbcc69"
+Type = "Effect"
+#~ data
+[Effect]
+WarmUp = 8.0
+
+[[Effect.Emitters]]
+Name = "Flakes"
+Most = 4000
+Modules = [
+    { Type = "ParticleRateModule", PerSecond = { Kind = "Fixed", From = 400.0 } },
+    { Type = "ParticleBoxModule", Size = [1600.0, 1600.0, 10.0] },
+    { Type = "ParticleLifeModule", Seconds = { Kind = "Between", From = 7.0, To = 9.0 } },
+    { Type = "ParticleSpeedModule", Speed = { Kind = "Between", From = 70.0, To = 110.0 }, Direction = [0.0, 0.0, -1.0], Spread = 6.0 },
+    { Type = "ParticleSizeModule", Size = { Kind = "Between", From = 1.5, To = 3.5 } },
+    { Type = "ParticleWindModule", Share = 0.4, Grip = 0.5 },
+    { Type = "ParticleTurbulenceModule", Strength = 25.0, Size = 160.0 },
+    { Type = "ParticleColorOverLifeModule", Colors = { Keys = [{ Time = 0.0, Color = "#FFFFFF00" }, { Time = 0.06, Color = "#FFFFFFE8" }, { Time = 0.92, Color = "#FFFFFFE8" }, { Time = 1.0, Color = "#FFFFFF00" }] } },
+]
+Look = { Type = "ParticleSpriteLook", Light = "Scene", Softness = 2.0 }

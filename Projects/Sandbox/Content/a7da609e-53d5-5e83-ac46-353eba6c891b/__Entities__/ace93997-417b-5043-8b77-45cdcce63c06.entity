@@ -1,0 +1,11 @@
+[Object]
+Id = "ace93997-417b-5043-8b77-45cdcce63c06"
+Name = "Magic"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 140.0, 30.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Effect]
+Effect = "7d600ba5-8afa-50ac-9c8c-729d15c7bc12"

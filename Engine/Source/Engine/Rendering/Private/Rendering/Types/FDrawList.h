@@ -37,6 +37,9 @@ struct FDrawBatch final
 
     /** True to add each triangle's color by its alpha, so overlapping layers add up */
     bool bLayers = false;
+
+    /** True to add the light of each triangle to what is there, by its alpha */
+    bool bAdds = false;
 };
 
 // A line, point or billboard in a 3D scene, as the shapes shader reads it
@@ -65,6 +68,28 @@ struct FDrawShape final
     uint32 Unused = 0;
 };
 static_assert(sizeof(FDrawShape) == 48, "The shapes shader reads 48 bytes per shape");
+
+// How the particles of one emitter look, as their shader reads it
+struct FDrawParticleGroup final
+{
+    /** What Looks holds: lit by the scene, added to what is behind, and pictures that blend into the next */
+    static constexpr uint32 Lit = 1;
+    static constexpr uint32 Added = 2;
+    static constexpr uint32 Blended = 4;
+
+    /** The texture, 0 for a soft round dot, and how many pictures it has across and down */
+    uint32 Texture = 0;
+    uint32 Columns = 1;
+    uint32 Rows = 1;
+    uint32 Looks = 0;
+
+    /** The width for each centimeter of height, the brightness of its own light, and how far it fades into surfaces */
+    float Aspect = 1.0f;
+    float Brightness = 1.0f;
+    float Softness = 0.0f;
+    float Unused = 0.0f;
+};
+static_assert(sizeof(FDrawParticleGroup) == 32, "The particles' shader reads 32 bytes per emitter");
 
 // A point or spot light, as the mesh shader reads it
 struct FDrawLight final
@@ -137,6 +162,9 @@ struct FDrawScene final
 
     /** Which of those lights reach each part of the view; made once submitted */
     FLightGrid LightGrid;
+
+    /** The places among all textures of those of the view's particles, in their order; 0 for a soft round dot */
+    TArray<uint32> ParticleTextures;
 
     /** The lines, points and billboards over the scene */
     TArray<FDrawShape> Shapes;

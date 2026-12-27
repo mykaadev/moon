@@ -62,10 +62,10 @@ void MRenderer::DrawWorldLine(FVector2 From, FVector2 To, FColor Color)
 }
 
 void MRenderer::DrawTriangles(
-    const ATextureAsset* Texture, TArrayView<const FRenderVertex> Vertices, TArrayView<const int32> Indices)
+    const ATextureAsset* Texture, TArrayView<const FRenderVertex> Vertices, TArrayView<const int32> Indices, bool bAdds)
 {
     const uint32 TextureIndex = Texture != nullptr ? Texture->Image->TextureIndex : 0;
-    FDrawBatch& Batch = GetBatch();
+    FDrawBatch& Batch = GetBatch(bAdds);
     const uint32 First = static_cast<uint32>(DrawList->Vertices.Num());
     FDrawVertex Drawn;
     Drawn.Texture = TextureIndex;
@@ -156,7 +156,7 @@ FColor MRenderer::GetViewColor(FColor Color, const FDrawBatch& Batch) const
     return LRenderViewsLibrary::GetComplexityColor(1).WithAlpha(Color.A);
 }
 
-FDrawBatch& MRenderer::GetBatch()
+FDrawBatch& MRenderer::GetBatch(bool bAdds)
 {
     const FViewportArea Area = GetViewport();
     TArray<FDrawBatch>& Batches = DrawList->Passes.Last().Batches;
@@ -166,7 +166,7 @@ FDrawBatch& MRenderer::GetBatch()
     {
         FDrawBatch& Last = Batches.Last();
         if (Last.ViewportPosition == Area.Position && Last.ViewportSize == Area.Size
-            && Last.FirstIndex + Last.IndexCount == NextIndex && Last.bLayers == bLayers)
+            && Last.FirstIndex + Last.IndexCount == NextIndex && Last.bLayers == bLayers && Last.bAdds == bAdds)
         {
             return Last;
         }
@@ -176,5 +176,6 @@ FDrawBatch& MRenderer::GetBatch()
     Batch.ViewportSize = Area.Size;
     Batch.FirstIndex = NextIndex;
     Batch.bLayers = bLayers;
+    Batch.bAdds = bAdds;
     return Batch;
 }

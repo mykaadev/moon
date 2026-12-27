@@ -1,0 +1,11 @@
+[Object]
+Id = "cee1d855-c7c1-5635-b55a-b06c666a064d"
+Name = "Explosion"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 90.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Effect]
+Effect = "b4d905ea-4f25-5a8e-a172-d8482a854a14"

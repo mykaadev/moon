@@ -34,6 +34,10 @@ void MRenderer::StartScene(const FSceneView& View, int32 InstanceScene)
     Scene.MostClusters = MostClusters;
     Scene.DetailError = DetailError;
     Scene.Instances = &GetInstanceScene(InstanceScene);
+    for (const FRenderParticles& Particles : View.Particles)
+    {
+        Scene.ParticleTextures.Add(Particles.Image != nullptr ? Particles.Image->Image->TextureIndex : 0);
+    }
     DrawList->Passes.Last().Scene = MoveTemp(Scene);
 }
 

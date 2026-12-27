@@ -6,6 +6,7 @@
 #include "Rendering/Libraries/LStarCatalogLibrary.h"
 #include "Rendering/Objects/MInstanceScene.h"
 #include "Rendering/Types/FPostProcessDesc.h"
+#include "Rendering/Types/FDrawList.h"
 #include "Rendering/Types/FPostProcessScene.h"
 #include "Rendering/Vulkan/Libraries/LVulkanPipelinesLibrary.h"
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
@@ -41,6 +42,8 @@
 #include "Shaders/Outline.spv.h"
 #include "Shaders/OutlineMask.layout.h"
 #include "Shaders/OutlineMask.spv.h"
+#include "Shaders/Particles.layout.h"
+#include "Shaders/Particles.spv.h"
 #include "Shaders/Posing.layout.h"
 #include "Shaders/Posing.spv.h"
 #include "Shaders/PushPlants.layout.h"
@@ -143,6 +146,9 @@ static_assert(LShaderLayoutLibrary::Matches<FExposureConstants>(ExposureLayout, 
 static_assert(LShaderLayoutLibrary::Matches<FProbeConstants>(ProbeLayout, "FProbeConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FProbeResult>(ProbeLayout, "FProbeResult"));
 static_assert(LShaderLayoutLibrary::Matches<FShapeConstants>(ShapesLayout, "FShapeConstants"));
+static_assert(LShaderLayoutLibrary::Matches<FParticleConstants>(ParticlesLayout, "FParticleConstants"));
+static_assert(LShaderLayoutLibrary::Matches<FDrawParticleGroup>(ParticlesLayout, "FParticleGroup"));
+static_assert(LShaderLayoutLibrary::Matches<FSceneConstants>(ParticlesLayout, "FSceneConstants"));
 static_assert(LShaderLayoutLibrary::Matches<MInstanceScene::FPrimitive>(OutlineMaskLayout, "FPrimitive"));
 static_assert(LShaderLayoutLibrary::Matches<MInstanceScene::FSection>(OutlineMaskLayout, "FSection"));
 static_assert(LShaderLayoutLibrary::Matches<FOutlineMaskConstants>(OutlineMaskLayout, "FOutlineMaskConstants"));
@@ -413,6 +419,9 @@ void MVulkanScenePipelines::DescribeAll()
     FPipelineDesc& Sprites = AddFullScreen(EScenePipeline::Sprites, "Sprites", Sprite, Target);
     Sprites.Input = EVertexInput::Sprite;
     Sprites.Blend = EBlend::AlphaOver;
+    FPipelineDesc& Added = AddFullScreen(EScenePipeline::AddedSprites, "Sprites that add light", Sprite, Target);
+    Added.Input = EVertexInput::Sprite;
+    Added.Blend = EBlend::AlphaAdd;
     FPipelineDesc& Layers = AddFullScreen(EScenePipeline::SpriteLayers, "Sprites' layers", Sprite, Target);
     Layers.Fragment = "FragmentLayers";
     Layers.Input = EVertexInput::Sprite;
@@ -504,6 +513,10 @@ void MVulkanScenePipelines::DescribeAir()
     FPipelineDesc& Fog = AddFullScreen(EScenePipeline::Fog, "Fog", FogCode, Light);
     Fog.Fragment = "FogMain";
     Fog.Blend = EBlend::Through;
+
+    FPipelineDesc& Particles = AddFullScreen(EScenePipeline::Particles, "Particles", FShaderCode("Particles", ParticlesSpirv), Light);
+    Particles.Blend = EBlend::Over;
+    Particles.bStrip = true;
 
     const FShaderCode Clouds = FShaderCode("CloudMarch", CloudMarchSpirv);
     AddFullScreen(EScenePipeline::CloudNoise, "Clouds' noise", FShaderCode("CloudNoise", CloudNoiseSpirv), CloudNoiseFormat);

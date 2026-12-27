@@ -87,6 +87,9 @@ enum class EScenePipeline : uint8
     ShadowSettle,
     ShadowMark,
 
+    /** The particles of effects over the scene */
+    Particles,
+
     /** Lines, points and billboards over the scene */
     Shapes,
 
@@ -120,8 +123,9 @@ enum class EScenePipeline : uint8
     CloudMarch,
     CloudSmooth,
 
-    /** 2D sprites drawn over what is there, and 2D layers added to it */
+    /** 2D sprites drawn over what is there, those whose light is added to it, and 2D layers added up */
     Sprites,
+    AddedSprites,
     SpriteLayers,
 
     /** How many pipelines there are; not a pipeline */

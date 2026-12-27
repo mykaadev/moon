@@ -39,6 +39,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 | [Animation Graphs](Toolkit/AnimationGraphs.md) | decide what a character plays with states and the arrows between them |
 | [Characters in Parts](Toolkit/CharactersInParts.md) | swap the weapon or the clothes of a 2D character, and let its arms attack while its legs walk |
 | [Cloth](Toolkit/Cloth.md) | hang up flags and curtains, and give a character a cape |
+| [Effects](Toolkit/Effects.md) | add fire, smoke, snow and explosions |
 | [Commands](Toolkit/Commands.md) | find and run everything by its name, and get lists of entities, assets and problems |
 | [Flipbook Editor](Toolkit/FlipbookEditor.md) | make a 2D animation from the pieces of a picture |
 | [Flows](Toolkit/Flows.md) | make things happen one after the other: doors, talks, quests and cutscenes |
@@ -106,6 +107,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 | [2D Physics](Technical/Physics2D.md) | movement and collision in a flat game |
 | [3D Physics](Technical/Physics3D.md) | movement, collision, raycasts and wheels in a 3D game |
 | [Cloth](Technical/Cloth.md) | flags, curtains and capes |
+| [Effects](Technical/Effects.md) | fire, smoke and sparks, and modules of your own |
 | [Flows](Technical/Flows.md) | steps that run one after the other, your own steps, and your own types of flow such as a dialogue |
 | [Gameplay Parts](Technical/Gameplay.md) | a ready-made character, camera, lift and more for a 3D game |
 

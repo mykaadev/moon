@@ -49,10 +49,17 @@ FRenderFrame LRenderFramesLibrary::Build(
         AddDebugShapes(*Debug, World, Alpha, Frame);
     }
 
+    Frame.bFlatEffects = HasFlatEffects(World, Frame.Scene);
+
     // A perspective camera shows a 3D scene even when it is empty
     Frame.bScene = Frame.bScene || World.HasAny<CStaticMeshComponent>()
         || (Frame.Camera.bValid && Frame.Scene.IsPerspective());
     return Frame;
+}
+
+bool LRenderFramesLibrary::HasFlatEffects(MWorld& World, const FSceneView& View)
+{
+    return !View.IsPerspective() && !World.HasAny<CStaticMeshComponent>();
 }
 
 void LRenderFramesLibrary::AddPostProcesses(MWorld& World, FEntity Camera, const MPostProcessRegistry& PostProcesses, FSceneView& View)
@@ -132,7 +139,7 @@ void LRenderFramesLibrary::AddSprites(
     OutSprites.Reserve(Sorted.Num());
     for (const FSortedSprite& Entry : Sorted)
     {
-        OutSprites.Add(Entry.Sprite);
+        OutSprites.Emplace(Entry.Sprite).DrawOrder = Entry.Order.DrawOrder;
     }
 }
 

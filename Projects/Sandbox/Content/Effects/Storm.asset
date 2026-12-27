@@ -1,0 +1,22 @@
+[Asset]
+Id = "10785a47-aa86-5404-9935-42269804d334"
+Type = "Effect"
+#~ data
+[Effect]
+WarmUp = 5.0
+
+[[Effect.Emitters]]
+Name = "Storm"
+Most = 120000
+Modules = [
+    { Type = "ParticleRateModule", PerSecond = { Kind = "Fixed", From = 25000.0 } },
+    { Type = "ParticleBoxModule", Size = [6000.0, 6000.0, 1500.0] },
+    { Type = "ParticleLifeModule", Seconds = { Kind = "Between", From = 3.0, To = 5.0 } },
+    { Type = "ParticleSpeedModule", Speed = { Kind = "Between", From = 20.0, To = 120.0 }, Spread = 180.0 },
+    { Type = "ParticleSizeModule", Size = { Kind = "Between", From = 3.0, To = 9.0 } },
+    { Type = "ParticleWindModule", Share = 0.5, Grip = 0.5 },
+    { Type = "ParticleDragModule", Strength = 0.3 },
+    { Type = "ParticleTurbulenceModule", Strength = 200.0, Size = 400.0 },
+    { Type = "ParticleColorOverLifeModule", Colors = { Keys = [{ Time = 0.0, Color = "#FFD8A000" }, { Time = 0.2, Color = "#FFC890FF" }, { Time = 1.0, Color = "#FF703000" }] } },
+]
+Look = { Type = "ParticleSpriteLook", Brightness = 2.0, Blend = "Add", Softness = 5.0 }

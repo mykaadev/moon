@@ -1,0 +1,11 @@
+[Object]
+Id = "567ad40f-aa07-5d9b-8605-59f8c3093e33"
+Name = "Snow"
+Format = 1
+
+[Components.Transform]
+Local.Location = [200.0, 0.0, 620.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Effect]
+Effect = "fd9312ef-83cc-55ed-a735-da5fdedbcc69"

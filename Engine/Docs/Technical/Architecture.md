@@ -20,6 +20,7 @@ The engine is a set of modules. A module is a folder of code that does one job, 
                   Physics2D    Physics3D  Gameplay   Blockout
                   Terrain      Water      MeshPartition
                   Animation    Conditions Cloth      ProceduralContent
+                  Particles
  ----------------------------------------------------------------
  World            entities, components, behaviors, subsystems
  ----------------------------------------------------------------

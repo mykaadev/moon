@@ -93,7 +93,8 @@ void MVulkanFrames::RecordBatches(
     const int32 TargetHeight = static_cast<int32>(Target.Extent.height);
     for (const FDrawBatch& Batch : Pass.Batches)
     {
-        if (const EScenePipeline Wanted = Batch.bLayers ? EScenePipeline::SpriteLayers : EScenePipeline::Sprites;
+        if (const EScenePipeline Wanted = Batch.bLayers ? EScenePipeline::SpriteLayers
+                : Batch.bAdds ? EScenePipeline::AddedSprites : EScenePipeline::Sprites;
             Wanted != Bound)
         {
             Bound = Wanted;

@@ -246,6 +246,28 @@ float SunShadow(FSceneConstants* Scene, float3 Position, float3 Normal, float Nd
     return lerp(1.0, Lit, saturate(Left / (ShadowFade * Scene.ShadowDistance)));
 }
 
+// How much of the sun a shadow takes from the air at Position, 0 for lit to 1 for full shadow
+float GetAirShade(FSceneConstants* Scene, float3 Position)
+{
+    const float Left = Scene.ShadowDistance - GetShadowDistance(Scene, Position);
+    if (Scene.Shadows == nullptr || Left <= 0.0)
+    {
+        return 0.0;
+    }
+    FShadowPages* Pages = Scene.Shadows;
+    const FShadowPlace Place =
+        FindShadowPage(Pages, uint(GetShadowLevel(Pages, Position, Pages.State->Bias)), Position);
+    if (Place.Entry == 0)
+    {
+        return 0.0;
+    }
+    const float2 Texel = GetPageCorner(Place.Entry & 0xFFFu) + ShadowPageBorder + Place.Inside * ShadowPageInside;
+    const float Depth = GetShadowDepth(Pages, dot(Pages.Along, Position), GetCellsAway(Pages, Place.Entry));
+    const float Lit =
+        DepthMaps[NonUniformResourceIndex(Pages.Map)].SampleCmpLevelZero(Texel * Pages.PoolTexel, Depth);
+    return (1.0 - Lit) * saturate(Left / (ShadowFade * Scene.ShadowDistance));
+}
+
 // The all-around light arriving from Direction in nits
 float3 AmbientFrom(FSceneConstants* Scene, float3 Direction, float Sharpness)
 {

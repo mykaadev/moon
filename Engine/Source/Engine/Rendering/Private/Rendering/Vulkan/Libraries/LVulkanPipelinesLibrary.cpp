@@ -28,7 +28,7 @@ TResult<VkPipeline> LVulkanPipelinesLibrary::CreateGraphics(
     const VkPipelineVertexInputStateCreateInfo VertexInput = GetVertexInput(Desc.Input);
     VkPipelineInputAssemblyStateCreateInfo Assembly;
     Assembly.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
-    Assembly.topology = VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+    Assembly.topology = Desc.bStrip ? VK_PRIMITIVE_TOPOLOGY_TRIANGLE_STRIP : VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
     VkPipelineViewportStateCreateInfo ViewportState;
     ViewportState.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
     ViewportState.viewportCount = 1;

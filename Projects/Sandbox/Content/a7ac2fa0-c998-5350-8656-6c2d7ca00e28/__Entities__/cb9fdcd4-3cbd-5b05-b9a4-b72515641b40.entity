@@ -1,0 +1,14 @@
+[Object]
+Id = "cb9fdcd4-3cbd-5b05-b9a4-b72515641b40"
+Name = "Stone 6"
+Format = 1
+Folder = "Stones"
+
+[Components.Transform]
+Local.Location = [-58.26094248872632, -21.205248886191455, -4.0]
+Local.Rotation = [-0.000000, -0.000000, 0.866025, -0.500000]
+Local.Scale = [0.11037416057312031, 0.11037416057312031, 0.11037416057312031]
+
+[Components.StaticMesh]
+Mesh = "4b6e79be-458e-52cd-a11b-640972490871"
+Tint = "#7A746AFF"

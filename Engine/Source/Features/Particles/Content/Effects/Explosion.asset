@@ -1,0 +1,68 @@
+[Asset]
+Id = "b4d905ea-4f25-5a8e-a172-d8482a854a14"
+Type = "Effect"
+#~ data
+[Effect]
+
+[[Effect.Emitters]]
+Name = "Smoke"
+bLoops = false
+Duration = 0.1
+Modules = [
+    { Type = "ParticleBurstModule", Count = { Kind = "Fixed", From = 30.0 }, At = 0.05 },
+    { Type = "ParticleBallModule", Radius = 70.0 },
+    { Type = "ParticleLifeModule", Seconds = { Kind = "Between", From = 2.0, To = 4.0 } },
+    { Type = "ParticleSpeedModule", Speed = { Kind = "Between", From = 100.0, To = 420.0 }, Way = "Outward" },
+    { Type = "ParticleSizeModule", Size = { Kind = "Between", From = 220.0, To = 380.0 } },
+    { Type = "ParticleTurnModule", Spin = { Kind = "Between", From = -20.0, To = 20.0 } },
+    { Type = "ParticleDragModule", Strength = 2.4 },
+    { Type = "ParticleGravityModule", Share = -0.05 },
+    { Type = "ParticleWindModule", Share = 0.5, Grip = 0.3 },
+    { Type = "ParticleColorOverLifeModule", Colors = { Keys = [{ Time = 0.0, Color = "#2A262400" }, { Time = 0.12, Color = "#35302ED0" }, { Time = 0.5, Color = "#5A5654A0" }, { Time = 1.0, Color = "#7A767400" }] } },
+]
+Look = { Type = "ParticleSpriteLook", Texture = "413a39da-46e0-5906-bbfa-61e78ebd9faa", Light = "Scene", Softness = 60.0, Columns = 4, Rows = 4, bBlendPictures = true }
+
+[[Effect.Emitters]]
+Name = "Fireball"
+bLoops = false
+Duration = 0.1
+Modules = [
+    { Type = "ParticleBurstModule", Count = { Kind = "Fixed", From = 34.0 } },
+    { Type = "ParticleBallModule", Radius = 60.0 },
+    { Type = "ParticleLifeModule", Seconds = { Kind = "Between", From = 0.5, To = 1.1 } },
+    { Type = "ParticleSpeedModule", Speed = { Kind = "Between", From = 150.0, To = 520.0 }, Way = "Outward" },
+    { Type = "ParticleSizeModule", Size = { Kind = "Between", From = 150.0, To = 260.0 } },
+    { Type = "ParticleTurnModule", Spin = { Kind = "Between", From = -60.0, To = 60.0 } },
+    { Type = "ParticleDragModule", Strength = 3.5 },
+    { Type = "ParticleGravityModule", Share = -0.12 },
+    { Type = "ParticleColorOverLifeModule", Colors = { Keys = [{ Time = 0.0, Color = "#FFE0A0FF" }, { Time = 0.25, Color = "#FF9A38FF" }, { Time = 0.6, Color = "#B0401890" }, { Time = 1.0, Color = "#30100800" }] } },
+]
+Look = { Type = "ParticleSpriteLook", Texture = "413a39da-46e0-5906-bbfa-61e78ebd9faa", Brightness = 3.5, Blend = "Add", Softness = 40.0, Columns = 4, Rows = 4, bBlendPictures = true }
+
+[[Effect.Emitters]]
+Name = "Flash"
+bLoops = false
+Duration = 0.1
+Modules = [
+    { Type = "ParticleBurstModule", Count = { Kind = "Fixed", From = 1.0 } },
+    { Type = "ParticleLifeModule", Seconds = { Kind = "Fixed", From = 0.16 } },
+    { Type = "ParticleSizeModule", Size = { Kind = "Fixed", From = 900.0 } },
+    { Type = "ParticleColorOverLifeModule", Colors = { Keys = [{ Time = 0.0, Color = "#FFE2B0FF" }, { Time = 1.0, Color = "#FF802000" }] } },
+]
+Look = { Type = "ParticleSpriteLook", Brightness = 3.0, Blend = "Add", Softness = 300.0 }
+
+[[Effect.Emitters]]
+Name = "Sparks"
+bLoops = false
+Duration = 0.1
+Modules = [
+    { Type = "ParticleBurstModule", Count = { Kind = "Fixed", From = 90.0 } },
+    { Type = "ParticleBallModule", Radius = 30.0 },
+    { Type = "ParticleLifeModule", Seconds = { Kind = "Between", From = 0.6, To = 1.8 } },
+    { Type = "ParticleSpeedModule", Speed = { Kind = "Between", From = 500.0, To = 1500.0 }, Way = "Outward" },
+    { Type = "ParticleSizeModule", Size = { Kind = "Between", From = 2.0, To = 5.0 } },
+    { Type = "ParticleGravityModule" },
+    { Type = "ParticleDragModule", Strength = 1.2 },
+    { Type = "ParticleColorOverLifeModule", Colors = { Keys = [{ Time = 0.0, Color = "#FFF0C8FF" }, { Time = 0.5, Color = "#FF9A40FF" }, { Time = 1.0, Color = "#FF401000" }] } },
+]
+Look = { Type = "ParticleSpriteLook", Brightness = 16.0, Blend = "Add", Softness = 1.0, Stretch = 0.025 }

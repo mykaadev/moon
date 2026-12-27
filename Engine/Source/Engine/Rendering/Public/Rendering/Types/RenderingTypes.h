@@ -9,6 +9,7 @@
 #include "Core/Math/Types/FQuat.h"
 #include "Core/Math/Types/FTransform.h"
 #include "Core/Math/Types/FVector.h"
+#include "Rendering/Types/FRenderParticles.h"
 #include "World/Types/ComponentsTypes.h"
 
 #include <cstring>
@@ -409,6 +410,9 @@ struct FSceneView final
 
     /** The wind that moves what its material lets sway; unset for none */
     TOptional<FRenderWind> Wind;
+
+    /** The particles of effects, one entry per emitter */
+    TArray<FRenderParticles> Particles;
 
     /** How the eye exposes the scene's light and turns it into display colors */
     FExposureSettings Exposure;

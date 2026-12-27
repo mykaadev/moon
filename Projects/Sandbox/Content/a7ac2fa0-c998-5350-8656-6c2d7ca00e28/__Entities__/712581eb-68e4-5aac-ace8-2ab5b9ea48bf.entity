@@ -1,0 +1,8 @@
+[Object]
+Id = "712581eb-68e4-5aac-ace8-2ab5b9ea48bf"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Notes = "A campfire in the evening: flames, smoke that the last light of the sun shines on, and sparks that the wind takes along."

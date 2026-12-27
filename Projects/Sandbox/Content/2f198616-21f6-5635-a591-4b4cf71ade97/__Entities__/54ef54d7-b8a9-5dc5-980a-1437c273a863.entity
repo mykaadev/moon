@@ -1,0 +1,11 @@
+[Object]
+Id = "54ef54d7-b8a9-5dc5-980a-1437c273a863"
+Name = "Storm"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 800.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Effect]
+Effect = "10785a47-aa86-5404-9935-42269804d334"

@@ -1,0 +1,11 @@
+[Object]
+Id = "ec4bf116-e528-5f6d-9f28-72a19f3b33dd"
+Name = "Fountain"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 420.0, 30.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Effect]
+Effect = "17898194-d8ec-56e2-ae63-b558a238d799"

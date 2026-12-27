@@ -1,5 +1,6 @@
 #include "Rendering/Objects/MWorldRenderer.h"
 
+#include "Assets/Images/Types/FImage.h"
 #include "Assets/Meshes/Libraries/LMeshesLibrary.h"
 #include "Assets/Meshes/Types/FMeshData.h"
 #include "Assets/Objects/MAssetLoader.h"
@@ -60,7 +61,9 @@ void MWorldRenderer::DrawMeshes(MWorld& World, const FRenderFrame& Frame, MWorld
         return;
     }
     UpdateInstances(World, Frame.Alpha, Overlay);
-    Renderer.StartScene(Frame.Scene, InstanceScene);
+    FSceneView View = Frame.Scene;
+    TakeParticles(Frame, View.Particles);
+    Renderer.StartScene(View, InstanceScene);
     if (!Frame.Outline.IsEmpty())
     {
         Renderer.SetOutline(Frame.Outline);
@@ -269,10 +272,92 @@ void MWorldRenderer::WarnOnRise(bool bNow, bool& bBefore, FStringView Message)
     bBefore = bNow;
 }
 
+void MWorldRenderer::TakeParticles(const FRenderFrame& Frame, TArray<FRenderParticles>& Particles)
+{
+    // Those in the 2D scene are drawn among its sprites; those whose texture is not loaded yet wait for it
+    if (Frame.bFlatEffects)
+    {
+        Particles.Clear();
+    }
+    Particles.RemoveAll([this](FRenderParticles& Each)
+    {
+        Each.Image = Each.Texture.IsValid() ? FindTexture(Each.Texture) : nullptr;
+        return Each.Texture.IsValid() && Each.Image == nullptr;
+    });
+}
+
 void MWorldRenderer::DrawSprites(const FRenderFrame& Frame)
 {
+    if (!Frame.bFlatEffects || Frame.Scene.Particles.IsEmpty())
+    {
+        DrawSpriteRun(Frame.Sprites);
+        return;
+    }
+
+    // The effects among the sprites, each before the first sprite in front of it
+    TArray<const FRenderParticles*> Effects;
+    for (const FRenderParticles& Particles : Frame.Scene.Particles)
+    {
+        Effects.Add(&Particles);
+    }
+    Effects.StableSort([](const FRenderParticles* Left, const FRenderParticles* Right) { return Left->DrawOrder < Right->DrawOrder; });
+    const TArrayView<const FRenderSprite> Sprites = Frame.Sprites;
+    int32 Drawn = 0;
+    for (const FRenderParticles* const Particles : Effects)
+    {
+        int32 End = Drawn;
+        while (End < Sprites.Num() && Sprites[End].DrawOrder <= Particles->DrawOrder)
+        {
+            ++End;
+        }
+        DrawSpriteRun(Sprites.Slice(Drawn, End - Drawn));
+        DrawFlatParticles(*Particles, Frame.Plane);
+        Drawn = End;
+    }
+    DrawSpriteRun(Sprites.Slice(Drawn, Sprites.Num() - Drawn));
+}
+
+void MWorldRenderer::DrawFlatParticles(const FRenderParticles& Particles, const FScenePlane& Plane)
+{
+    const ATextureAsset* const Texture = Particles.Texture.IsValid() ? FindTexture(Particles.Texture) : FindDot();
+    if (Texture == nullptr || !Particles.Each.IsValid() || Particles.Each->IsEmpty())
+    {
+        return;
+    }
+    TArray<FRenderVertex> Vertices;
+    TArray<int32> Indices;
+    LSpriteBatchesLibrary::AddParticles(Vertices, Indices, Particles, Plane, Renderer.GetCamera(), Renderer.GetOutputSize());
+    Renderer.DrawTriangles(Texture, Vertices, Indices, Particles.bAdds);
+}
+
+const ATextureAsset* MWorldRenderer::FindDot()
+{
+    if (!Dot.IsValid())
+    {
+        // The same dot that the particles' shader draws in a 3D scene
+        static constexpr int32 Across = 64;
+        FImage Image;
+        Image.Width = Across;
+        Image.Height = Across;
+        Image.Pixels.SetNum(Across * Across * 4, 255);
+        for (int32 Pixel = 0; Pixel < Across * Across; ++Pixel)
+        {
+            const float X = (static_cast<float>(Pixel % Across) + 0.5f) / (Across * 0.5f) - 1.0f;
+            const float Y = (static_cast<float>(Pixel / Across) + 0.5f) / (Across * 0.5f) - 1.0f;
+            const float Inside = LMathLibrary::Max(1.0f - X * X - Y * Y, 0.0f);
+            Image.Pixels[Pixel * 4 + 3] = static_cast<uint8>(Inside * Inside * 255.0f + 0.5f);
+        }
+        TResult<TUniquePtr<ATextureAsset>> Made = Renderer.CreateTexture(Image, "Dot");
+        ENGINE_CHECKF(Made.IsOk(), "{}", Made.GetError().Message);
+        Dot = Made.StealValue();
+    }
+    return Dot.Get();
+}
+
+void MWorldRenderer::DrawSpriteRun(TArrayView<const FRenderSprite> Sprites)
+{
     // Each run of sprites sharing a texture is one call, with tints and regions in the corners
-    const TArray<FSpriteBatch> Batches = LSpriteBatchesLibrary::MakeBatches(Frame.Sprites);
+    const TArray<FSpriteBatch> Batches = LSpriteBatchesLibrary::MakeBatches(Sprites);
     const FCameraView Camera = Renderer.GetCamera();
     const FVector2 OutputSize = Renderer.GetOutputSize();
     TArray<FRenderVertex> Vertices;
@@ -288,11 +373,11 @@ void MWorldRenderer::DrawSprites(const FRenderFrame& Frame)
         Indices.SetNum(0);
         for (int32 Index = Batch.First; Index < Batch.First + Batch.Count; ++Index)
         {
-            LSpriteBatchesLibrary::AddQuad(Vertices, Indices, Frame.Sprites[Index], Camera, OutputSize, Texture->GetSize());
+            LSpriteBatchesLibrary::AddQuad(Vertices, Indices, Sprites[Index], Camera, OutputSize, Texture->GetSize());
         }
         Renderer.DrawTriangles(Texture, Vertices, Indices);
     }
-    ENGINE_TRACE_COUNTER("Render.Sprites", Frame.Sprites.Num());
+    ENGINE_TRACE_COUNTER("Render.Sprites", Sprites.Num());
     ENGINE_TRACE_COUNTER("Render.SpriteBatches", Batches.Num());
 }
 

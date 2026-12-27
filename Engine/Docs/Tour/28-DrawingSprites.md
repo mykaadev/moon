@@ -56,17 +56,17 @@ A sprite has no depth, so the order is the picture. First comes your `DrawOrder`
 
 ## Runs with the same texture
 
-<!-- stop {"id": "sprites-runs", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MWorldRenderer.cpp", "from": "void MWorldRenderer::DrawSprites(", "to": null, "mark": ["MakeBatches(", "FindTexture(", "AddQuad(", "Renderer.DrawTriangles("], "checked": "bb0d158bf450"} -->
+<!-- stop {"id": "sprites-runs", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MWorldRenderer.cpp", "from": "void MWorldRenderer::DrawSpriteRun(", "to": null, "mark": ["MakeBatches(", "FindTexture(", "AddQuad(", "Renderer.DrawTriangles("], "checked": "5765d3ad149a"} -->
 
-When the meshes and the background are drawn, the sprites follow. They are cut into runs that share a texture, and each run is one call to `DrawTriangles`. The angle, the tint and the part of the texture are already in the four corners, so sprites that look different still share a run. A texture that is not loaded yet is skipped and requested. Its sprites appear when it is ready, and the frame does not wait.
+When the meshes and the background are drawn, the sprites follow, and in a 2D scene the [effects](../Technical/Effects.md) among them. The sprites are cut into runs that share a texture, and each run is one call to `DrawTriangles`. The angle, the tint and the part of the texture are already in the four corners, so sprites that look different still share a run. A texture that is not loaded yet is skipped and requested. Its sprites appear when it is ready, and the frame does not wait.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Objects/MWorldRenderer.cpp`](../../Source/Engine/Rendering/Private/Rendering/Objects/MWorldRenderer.cpp)
 
 ## One draw for many textures
 
-<!-- stop {"id": "sprites-batch", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MRendererDrawing.cpp", "from": "FDrawBatch& MRenderer::GetBatch()", "to": null, "mark": ["Last.ViewportPosition == Area.Position", "return Last;", "Batches.Emplace()"], "checked": "480efbba34ee"} -->
+<!-- stop {"id": "sprites-batch", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MRendererDrawing.cpp", "from": "FDrawBatch& MRenderer::GetBatch(", "to": null, "mark": ["Last.ViewportPosition == Area.Position", "return Last;", "Batches.Emplace()"], "checked": "0c7926648e4d"} -->
 
-Every 2D function asks here for a batch to add its triangles to. It gets the last one again, as long as the viewport and the target are the same. A new texture does not end a batch, because each corner carries the number of its texture. So a thousand sprites with many textures, and the lines over them, can be one draw. Type `show draws` in the command bar to see each draw in its own color.
+Every 2D function asks here for a batch to add its triangles to. It gets the last one again, as long as the viewport, the target and the way of blending are the same. A new texture does not end a batch, because each corner carries the number of its texture. So a thousand sprites with many textures, and the lines over them, can be one draw. Type `show draws` in the command bar to see each draw in its own color.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Objects/MRendererDrawing.cpp`](../../Source/Engine/Rendering/Private/Rendering/Objects/MRendererDrawing.cpp)
 

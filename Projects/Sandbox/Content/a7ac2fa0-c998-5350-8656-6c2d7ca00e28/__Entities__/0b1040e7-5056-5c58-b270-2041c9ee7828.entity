@@ -1,0 +1,13 @@
+[Object]
+Id = "0b1040e7-5056-5c58-b270-2041c9ee7828"
+Name = "Light"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 75.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.PointLight]
+Color = "#FF9A4AFF"
+Intensity = 260.0
+Range = 900.0

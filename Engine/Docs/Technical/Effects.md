@@ -1,0 +1,147 @@
+# Effects
+
+An **Effect** is an asset with emitters: streams of particles that play together, such as the flames, the smoke and the sparks of a fire. An **Effect** component plays it where its entity is. The same effect works in 3D and in 2D scenes. For the ready-made ones, see the [picture guide](../Toolkit/Effects.md).
+
+## Play an effect in code
+
+If your game has C++ code from before, add `"Particles"` to the `Dependencies` of your game module. See [Modules](Modules.md).
+
+An effect that belongs to an entity is a component:
+
+```cpp
+#include "Particles/Components/CEffectComponent.h"
+
+CEffectComponent& Flame = Torch.AddComponent<CEffectComponent>();
+Flame.Effect = FlameEffect; // an FAssetId, picked in the editor
+Flame.bPlays = false;       // no more flames appear, and those there burn out
+```
+
+Turn `bPlays` on again to start it from its beginning.
+
+An effect that plays once, such as a hit, needs no entity:
+
+```cpp
+#include "Particles/Subsystems/SEffectsSubsystem.h"
+
+SEffectsSubsystem& Effects = *GetWorld().FindSubsystem<SEffectsSubsystem>();
+Effects.Play(HitEffect, FTransform(HitLocation));
+```
+
+It is gone once its last particle is. `Play` gives an `FEffectPlay`, with which `Move`, `SetValue` and `Stop` find the effect later.
+
+## Set values while it plays
+
+A number of an effect can come from a value, such as `Heat`. The effect lists its values and what they are at first. An **Effect** component has a list of its own, and code sets them at any time:
+
+```cpp
+Effects.SetValue(Engine, "Heat", 2.5f);
+```
+
+## Emitters
+
+| Property | Default | Effect |
+|---|---|---|
+| `Delay` | 0 s | How long after the effect it starts |
+| `Duration` | 2 s | How long it lets particles appear |
+| `bLoops` | true | Starts again after its `Duration` |
+| `bFollows` | false | Its particles go along when the effect moves |
+| `Most` | 1000 | How many particles it has at once, at most |
+
+Emitters are drawn in their order: the last one is over the others.
+
+## Modules
+
+An emitter does nothing by itself. Its modules say what its particles do, and each does one thing. They work in this order, wherever they are in the list:
+
+| Group | Modules |
+|---|---|
+| When particles appear | **Rate**, **Burst**, **Over Distance** |
+| Where | **Ball**, **Box**, **Ring**; without one, all at the middle |
+| What they are like at first | **Life**, **Speed**, **Size**, **Color**, **Turn** |
+| What moves them | **Gravity**, **Wind**, **Drag**, **Turbulence**, **Pull** |
+| How they change | **Size over Life**, **Color over Life**, **Speed over Life** |
+
+A number of a module is fixed, another one each time between two, a curve while the emitter runs, or a value.
+
+In a 2D scene, particles stay on its plane. Y of a module is right on the picture and Z is up.
+
+## The look
+
+A **Sprite** is a picture that faces the camera.
+
+| Property | Default | Effect |
+|---|---|---|
+| `Texture` | none | The picture; without one, a soft round dot |
+| `Light` | `Own` | `Own` for what shines itself, `Scene` for smoke and dust that the lights of the scene shine on |
+| `Brightness` | 1 | With `Own`: 1 is white on the screen, and more glows |
+| `Blend` | `Cover` | `Cover` hides what is behind, `Add` adds light to it |
+| `Softness` | 10 cm | How far in front of a surface it fades, so that it does not cut into it |
+| `Stretch` | 0 s | Stretches it along its way, by as far as it goes in this time |
+| `Columns`, `Rows` | 1 | How many pictures the texture has |
+| `Pictures` | `OverLife` | Which of them it shows: from the first to the last, a random one, or so many each second |
+
+## Write a module
+
+A module is a struct that derives from `FParticleModule`. This one keeps particles above the ground:
+
+```cpp
+#include "Particles/Types/FParticleModule.h"
+
+struct MSTRUCT(DisplayName("Floor"), Tooltip("Keeps particles above a height")) FFloorModule final : public FParticleModule
+{
+    MPROPERTY(EditAnywhere, Units("cm"))
+    float Height = 0.0f;
+
+    void Move(FParticleRange& Range) const override
+    {
+        for (int32 Index = 0; Index < Range.Count; ++Index)
+        {
+            Range.SpeedZ[Index] = Range.Z[Index] < Height ? 0.0f : Range.SpeedZ[Index];
+        }
+    }
+};
+```
+
+It needs no registration. `Start` says what new particles are like, `Move` changes speeds in each step, and `Show` says what particles look like now. A module that lets particles appear overrides `Appear` and `GetGroup`.
+
+- `Range` has an array for each number of a particle, such as `SpeedZ`. The processor takes several of them at once when a loop does the same for each.
+- `Move` and `Show` run on several threads at once, so a module only writes to its `Range`.
+- A look of your own derives from `FParticleLook`.
+
+## How it works
+
+1. **Steps.** In each frame, each emitter lets go of the particles whose life is over and adds new ones. Then the particles move, 512 at a time, spread over the processor's cores.
+2. **Between frames.** New particles appear at their own moment of the frame, and along the way that the effect moved. So a fast effect leaves no gaps at a low frame rate.
+3. **Picture.** All particles of a view are one draw. The farthest effect comes first, and in it, particles that cover what is behind them are sorted from far to near.
+4. **Light.** Lit particles get the sun, the shadows in the air, the sky and the lamps near them, worked out at their corners. Fog lies over them as over everything else.
+5. **Smooth edges.** Particles are drawn after the [edges are smoothed](AntiAliasing.md), so fast sparks leave no trail.
+
+In a 2D scene they are drawn among the sprites instead, by `DrawOrder`.
+
+## Cost
+
+A scene without effects does nothing. An effect that loops rests while no camera sees it, and catches up when one does.
+
+The zone `Effects.Update` tells the time to move particles, `Render.WriteParticles` the time to hand them to the graphics card, and `GPU.Particles` the time to draw them. See [Profiling](Profiling.md).
+
+- Large particles that lie over each other cost the graphics card most. Use fewer and denser ones for smoke.
+- `Turbulence` costs the most of the modules.
+
+## Limits
+
+- Particles do not meet the ground or colliders.
+- They cast no shadow, and water and glass do not mirror them.
+- The views of the scene other than **Lit** do not show them.
+
+## Source
+
+| Type | Responsibility |
+|---|---|
+| `FEffect`, `FParticleEmitter` | What an asset holds |
+| `FParticleModule`, `FParticleLook` | The bases of modules and looks |
+| `CEffectComponent` | Plays an effect at an entity |
+| `SEffectsSubsystem` | Plays the effects of a world and gives them to the views |
+| `LParticleStepsLibrary` | Takes the steps of an emitter |
+| `LVulkanParticlesLibrary` | Draws them |
+
+The code is in `Engine/Source/Features/Particles`, and the drawing in `Engine/Source/Engine/Rendering`.

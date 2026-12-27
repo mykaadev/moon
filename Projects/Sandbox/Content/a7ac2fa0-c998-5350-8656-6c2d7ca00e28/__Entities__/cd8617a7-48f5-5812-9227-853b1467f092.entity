@@ -1,0 +1,13 @@
+[Object]
+Id = "cd8617a7-48f5-5812-9227-853b1467f092"
+Name = "Ground"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, -50.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+Local.Scale = [60.0, 60.0, 0.5]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#5A5342FF"

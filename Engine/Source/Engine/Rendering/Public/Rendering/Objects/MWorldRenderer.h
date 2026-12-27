@@ -27,7 +27,7 @@ public: // Functions
     /** Rules for tools: leaves out entities IsHidden accepts; bDimInactive draws them dark */
     void SetEditRules(TFunction<bool(FEntity)> IsHidden, bool bDimInactive);
 
-    /** Draws Frame's sprites, in order */
+    /** Draws Frame's sprites, in order, with the particles of a 2D scene among them */
     void DrawSprites(const struct FRenderFrame& Frame);
 
     /** Draws Frame's debug shapes, over the sprites */
@@ -37,6 +37,18 @@ public: // Functions
     [[nodiscard]] const class ATextureAsset* FindTexture(FAssetId Id);
 
 private: // Functions
+    /** Leaves in Particles those that Frame shows in its 3D scene, with their textures */
+    void TakeParticles(const struct FRenderFrame& Frame, TArray<struct FRenderParticles>& Particles);
+
+    /** Draws Sprites, in order */
+    void DrawSpriteRun(TArrayView<const struct FRenderSprite> Sprites);
+
+    /** Draws the particles of one emitter on Plane, over what is drawn already */
+    void DrawFlatParticles(const struct FRenderParticles& Particles, const struct FScenePlane& Plane);
+
+    /** The soft round dot that particles without a texture show in a 2D scene */
+    [[nodiscard]] const class ATextureAsset* FindDot();
+
     /** Warns with Message when bNow is true and bBefore was not, then keeps bNow in bBefore */
     static void WarnOnRise(bool bNow, bool& bBefore, FStringView Message);
 
@@ -70,6 +82,9 @@ private: // Variables
 
     /** The renderer that keeps the meshes */
     class MRenderer& Renderer;
+
+    /** What FindDot gives, once something needs it */
+    TUniquePtr<class ATextureAsset> Dot;
 
     /** The renderer's number for the kept meshes */
     int32 InstanceScene = IndexNone;

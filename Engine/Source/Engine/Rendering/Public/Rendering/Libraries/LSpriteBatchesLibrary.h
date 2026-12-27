@@ -28,4 +28,8 @@ public: // Functions
     /** Adds Sprite's four corners and two triangles, as Camera shows it on OutputSize */
     static void AddQuad(TArray<FRenderVertex>& Vertices, TArray<int32>& Indices, const FRenderSprite& Sprite,
         const FCameraView& Camera, FVector2 OutputSize, FVector2 TextureSize);
+
+    /** Adds the corners and triangles of each of Particles, laid flat on Plane, as Camera shows them on OutputSize */
+    static void AddParticles(TArray<FRenderVertex>& Vertices, TArray<int32>& Indices, const FRenderParticles& Particles,
+        const FScenePlane& Plane, const FCameraView& Camera, FVector2 OutputSize);
 };

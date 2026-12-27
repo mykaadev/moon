@@ -1124,6 +1124,25 @@ struct FShapeConstants final
 };
 static_assert(sizeof(FShapeConstants) == 128, "The shapes shader reads 128 bytes of push constants");
 
+// What the particles' shader gets
+struct FParticleConstants final
+{
+    /** Where the scene's constants, the exposure, the particles and their emitters are */
+    VkDeviceAddress Scene = 0;
+    VkDeviceAddress Exposure = 0;
+    VkDeviceAddress Particles = 0;
+    VkDeviceAddress Groups = 0;
+
+    /** Which way is right and up for the eye, where it is in the world, and the scene's depth image */
+    FVector Right;
+    uint32 DepthTexture = 0;
+    FVector Up;
+    float NearClip = 0.0f;
+    FVector Eye;
+    uint32 Unused = 0;
+};
+static_assert(sizeof(FParticleConstants) == 80, "The particles' shader reads 80 bytes of push constants");
+
 // What the outline's mask shader gets
 struct FOutlineMaskConstants final
 {

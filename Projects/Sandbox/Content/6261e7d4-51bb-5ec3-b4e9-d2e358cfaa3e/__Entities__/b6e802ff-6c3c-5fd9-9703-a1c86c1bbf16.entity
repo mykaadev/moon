@@ -1,0 +1,8 @@
+[Object]
+Id = "b6e802ff-6c3c-5fd9-9703-a1c86c1bbf16"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Notes = "An explosion that plays once."

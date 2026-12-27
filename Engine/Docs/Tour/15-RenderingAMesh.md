@@ -32,17 +32,17 @@ A mesh goes from the world to a list of instances, and from there to the GPU and
 
 ## The world as plain data
 
-<!-- stop {"id": "frame-data", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderFramesLibrary.cpp", "from": "FRenderFrame LRenderFramesLibrary::Build(", "to": null, "mark": ["AddCamera", "AddLights", "AddSprites"], "checked": "cb6d4593c233"} -->
+<!-- stop {"id": "frame-data", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderFramesLibrary.cpp", "from": "FRenderFrame LRenderFramesLibrary::Build(", "to": null, "mark": ["AddCamera", "AddLights", "AddSprites"], "checked": "52e73409a17c"} -->
 
-The engine copies the camera, the lights and the sprites of the world into one structure, with the view mode to draw in and the post processes of the camera. After that, the code that draws them does not need the world.
+The engine copies the camera, the lights, the sprites and the particles of the world into one structure, with the view mode to draw in and the post processes of the camera. After that, the code that draws them does not need the world.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderFramesLibrary.cpp`](../../Source/Engine/Rendering/Private/Rendering/Libraries/LRenderFramesLibrary.cpp)
 
 ## DrawMeshes
 
-<!-- stop {"id": "draw-meshes", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MWorldRenderer.cpp", "from": "void MWorldRenderer::DrawMeshes(", "to": null, "mark": ["UpdateInstances", "StartScene"], "checked": "a4e6eeac1615"} -->
+<!-- stop {"id": "draw-meshes", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MWorldRenderer.cpp", "from": "void MWorldRenderer::DrawMeshes(", "to": null, "mark": ["UpdateInstances", "StartScene"], "checked": "bc62edc27ec4"} -->
 
-The renderer updates its list of meshes, and then adds the scene to the picture.
+The renderer updates its list of meshes, finds the textures of the particles, and then adds the scene to the picture.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Objects/MWorldRenderer.cpp`](../../Source/Engine/Rendering/Private/Rendering/Objects/MWorldRenderer.cpp)
 
@@ -76,9 +76,9 @@ This list holds each mesh in the scene, in the form that the GPU uses. When one 
 
 ## The passes of a lit scene
 
-<!-- stop {"id": "record-lit", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanScene.cpp", "from": "LVulkanSkyLibrary::RecordTables(Pass);", "to": "LVulkanPostProcessLibrary::RecordPostProcesses(Pass);", "mark": ["LVulkanCullingLibrary::Record(", "LVulkanShadowsLibrary::Record(", "LVulkanMeshPassLibrary::Record(", "RecordExposure", "RecordBloom", "RecordPostProcesses"], "checked": "8035f395543d"} -->
+<!-- stop {"id": "record-lit", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanScene.cpp", "from": "LVulkanSkyLibrary::RecordTables(Pass);", "to": "LVulkanPostProcessLibrary::RecordPostProcesses(Pass);", "mark": ["LVulkanCullingLibrary::Record(", "LVulkanShadowsLibrary::Record(", "LVulkanMeshPassLibrary::Record(", "RecordExposure", "RecordBloom", "RecordPostProcesses"], "checked": "d4d4bf96fd2a"} -->
 
-This is the order of a frame in 3D: the GPU finds what is visible, draws the shadows, and draws the meshes and the sky. Then it adds the water, the clouds, haze and fog, and the glass, smooths the edges, and calculates exposure and bloom. The post processes come last.
+This is the order of a frame in 3D: the GPU finds what is visible, draws the shadows, and draws the meshes and the sky. Then it adds the water, the clouds, haze and fog, and the glass, smooths the edges, draws the particles of effects over them, and calculates exposure and bloom. The post processes come last.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanScene.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanScene.cpp)
 

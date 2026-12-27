@@ -1,0 +1,8 @@
+# A fire in the evening: flames that glow, smoke that the sun shines on, and sparks along their way
+[Golden]
+Scene = "a7ac2fa0-c998-5350-8656-6c2d7ca00e28"
+Frames = 90
+Width = 960
+Height = 540
+Tolerance = 6
+MaxDifferentPercent = 0.5

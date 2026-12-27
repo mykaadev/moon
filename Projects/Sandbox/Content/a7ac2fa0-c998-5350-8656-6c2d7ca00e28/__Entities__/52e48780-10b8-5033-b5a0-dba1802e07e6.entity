@@ -1,0 +1,11 @@
+[Object]
+Id = "52e48780-10b8-5033-b5a0-dba1802e07e6"
+Name = "Fire"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 22.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Effect]
+Effect = "dbbb7709-c594-59ca-8192-0f44b7b91b64"

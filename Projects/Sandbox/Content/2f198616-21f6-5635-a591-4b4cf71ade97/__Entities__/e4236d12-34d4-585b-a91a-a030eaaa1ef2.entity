@@ -1,0 +1,8 @@
+[Object]
+Id = "e4236d12-34d4-585b-a91a-a030eaaa1ef2"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Notes = "About a hundred thousand particles, to measure what they cost."

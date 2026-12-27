@@ -15,6 +15,7 @@ void LVulkanAntiAliasingLibrary::Plan(FVulkanScenePass& Pass, const MInstanceSce
     const FDrawScene& Scene = *Pass.Scene;
     FVulkanViewState& State = *Pass.State;
     State.bSmoothed = IsSmoothed(Scene);
+    State.bLightHasParticles = false;
     State.Shift = FVector2();
     if (!State.bSmoothed)
     {
@@ -146,7 +147,7 @@ bool LVulkanAntiAliasingLibrary::ReserveImages(FVulkanScenePass& Pass)
     {
         Pass.Device->ReleaseLater(MoveTemp(State.History[Index]));
         Pass.Device->ReleaseLater(MoveTemp(State.ThinMarks[Index]));
-        State.History[Index] = Pass.Device->MakeTarget(Pass.Size, MVulkanScenePipelines::LightFormat, "History");
+        State.History[Index] = Pass.Device->MakeTarget(Pass.Size, MVulkanScenePipelines::LightFormat, "History", VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
         State.ThinMarks[Index] = Pass.Device->MakeTarget(Pass.Size, MVulkanScenePipelines::ThinMarkFormat, "Thin marks");
     }
     return true;

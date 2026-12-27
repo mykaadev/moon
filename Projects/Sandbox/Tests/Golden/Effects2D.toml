@@ -1,0 +1,8 @@
+# Effects in a 2D scene: the fire lies between the two characters
+[Golden]
+Scene = "20c090be-f568-5920-82bb-4ecdea71a40d"
+Frames = 60
+Width = 960
+Height = 540
+Tolerance = 6
+MaxDifferentPercent = 0.5

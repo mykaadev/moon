@@ -1,0 +1,9 @@
+[Object]
+Id = "e31d9d6e-036c-5b87-9bbc-d6e0e7840e5c"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Plane = "Side"
+Notes = "Effects in a 2D scene: the fire is between the two characters, as its Draw Order is between theirs."

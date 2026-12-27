@@ -1,0 +1,14 @@
+[Object]
+Id = "6bc00348-c1f0-5b7a-8fcb-6070e1a1fbbc"
+Name = "Smoke Stand"
+Format = 1
+Folder = "Stands"
+
+[Components.Transform]
+Local.Location = [0.0, -420.0, 0.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+Local.Scale = [0.6, 0.6, 0.28]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#8A8478FF"

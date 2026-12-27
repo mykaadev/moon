@@ -1,0 +1,14 @@
+[Object]
+Id = "c4d70333-178a-5d9f-9a6e-bf5c89e4a538"
+Name = "In Front"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 70.0, -170.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Sprite]
+Texture = "6a86178a-034f-420f-ab64-c1ec2c37bfa3"
+Piece = "Hero_Run_0"
+Size = [128.0, 192.0]
+DrawOrder = 2

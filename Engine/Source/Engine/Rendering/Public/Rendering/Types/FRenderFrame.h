@@ -19,6 +19,9 @@ struct FRenderSprite final
     /** The size, in centimeters, with the entity's scale */
     FVector2 Size;
 
+    /** Its place from the back to the front */
+    int32 DrawOrder = 0;
+
     /** The facing, in radians counterclockwise from the screen's right */
     float Angle = 0.0f;
 
@@ -75,6 +78,9 @@ struct FRenderFrame final
 
     /** True when the frame draws a 3D scene: meshes, 3D debug shapes, or a perspective camera */
     bool bScene = false;
+
+    /** True when effects lie among the 2D sprites; false when they are in the 3D scene */
+    bool bFlatEffects = false;
 
     /** True when more than one directional light shines, of which only the brightest lights the scene */
     bool bSeveralSuns = false;

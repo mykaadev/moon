@@ -1,0 +1,14 @@
+[Object]
+Id = "7f6f570f-5d9e-5cea-8ee5-81988523179e"
+Name = "Behind"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, -40.0, -150.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Sprite]
+Texture = "6a86178a-034f-420f-ab64-c1ec2c37bfa3"
+Piece = "Hero_Idle_0"
+Size = [128.0, 192.0]
+DrawOrder = 0

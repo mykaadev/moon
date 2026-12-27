@@ -50,6 +50,10 @@ struct FVulkanViewSlot final
     int32 ShapeCount = 0;
     uint32 TestedShapes = 0;
 
+    /** The particles that the view sees and how each emitter's look; made the first time it sees some */
+    TUniquePtr<FVulkanBuffer> Particles;
+    TUniquePtr<FVulkanBuffer> ParticleGroups;
+
     /** What post processes read depth with; made the first time one asks */
     TUniquePtr<FVulkanBuffer> PostProcessScene;
 
@@ -200,6 +204,9 @@ struct FVulkanViewState final
 
     /** True when the view's edges are smoothed; how far its picture is drawn aside, in pixels, and the next one's number */
     bool bSmoothed = false;
+
+    /** True when particles were drawn over a copy of the smoothed picture this frame */
+    bool bLightHasParticles = false;
     FVector2 Shift;
     uint32 ShiftFrame = 0;
 
@@ -421,10 +428,10 @@ struct FVulkanScenePass final
     /** What the view writes in this frame in flight */
     [[nodiscard]] FVulkanViewSlot& GetSlot() const { return State->Slots[Slot]; }
 
-    /** The light that the picture is made from: smoothed when the view is */
+    /** The light that the picture is made from: smoothed when the view is, with the particles over it */
     [[nodiscard]] FVulkanImage& GetLight() const
     {
-        return State->bSmoothed ? *State->History[State->LastHistory] : *Images->Light;
+        return State->bSmoothed && !State->bLightHasParticles ? *State->History[State->LastHistory] : *Images->Light;
     }
 
     /** How far the picture is drawn aside, as a share of its size */

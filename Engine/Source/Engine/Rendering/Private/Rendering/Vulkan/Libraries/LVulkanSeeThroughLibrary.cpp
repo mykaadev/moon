@@ -5,6 +5,7 @@
 #include "Rendering/Vulkan/Libraries/LVulkanBarriersLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanFogLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanMeshPassLibrary.h"
+#include "Rendering/Vulkan/Libraries/LVulkanParticlesLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanPipelinesLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanSceneDrawsLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanSkyLibrary.h"
@@ -44,22 +45,24 @@ void LVulkanSeeThroughLibrary::Plan(FVulkanScenePass& Pass, const MInstanceScene
 
 void LVulkanSeeThroughLibrary::WriteConstants(const FVulkanScenePass& Pass, FSceneConstants& Constants)
 {
-    if (!Pass.bWater && !Pass.bGlass)
-    {
-        return;
-    }
     const FSceneView& View = Pass.Scene->View;
-    Constants.BehindLight = Pass.Images->BehindLight->TextureIndex;
-    Constants.BehindDepth = Pass.Images->BehindDepth->TextureIndex;
-    Constants.NearClip = LMathLibrary::Max(View.NearClip, 0.01f);
-    Constants.Time = View.Time;
-    if (LVulkanSkyLibrary::IsLit(*Pass.Scene))
+    const bool bSurfaces = Pass.bWater || Pass.bGlass;
+    if (bSurfaces)
+    {
+        Constants.BehindLight = Pass.Images->BehindLight->TextureIndex;
+        Constants.BehindDepth = Pass.Images->BehindDepth->TextureIndex;
+        Constants.NearClip = LMathLibrary::Max(View.NearClip, 0.01f);
+        Constants.Time = View.Time;
+    }
+    if (bSurfaces && LVulkanSkyLibrary::IsLit(*Pass.Scene))
     {
         Constants.SkyView = Pass.State->SkyView->TextureIndex;
         Constants.SkyHeight = LVulkanSkyLibrary::GetHeight(View.Sky.GetValue());
         Constants.SkyRadius = View.Sky.GetValue().PlanetRadius;
     }
-    if (LVulkanFogLibrary::IsDrawn(*Pass.Scene))
+
+    // The fog is drawn before them, so they work out what of it lies in front of them
+    if ((bSurfaces || LVulkanParticlesLibrary::IsDrawn(*Pass.Scene)) && LVulkanFogLibrary::IsDrawn(*Pass.Scene))
     {
         const FFogConstants Fog = LVulkanFogLibrary::GetConstants(Pass);
         Constants.FogAbove = Fog.FogAbove;

@@ -1,0 +1,142 @@
+#include "Particles/Libraries/LParticleStepsLibrary.h"
+#include "Particles/Subsystems/SEffectsSubsystem.h"
+#include "Particles/Types/ParticleLooks.h"
+#include "Particles/Types/ParticleModules.h"
+#include "Rendering/Types/RenderingTypes.h"
+#include "World/Objects/MWorld.h"
+
+#include <doctest/doctest.h>
+
+// An effect with one emitter that has Modules
+static FEffect MakeEffect(bool bLoops, const TArray<TAnyOf<FParticleModule>>& Modules)
+{
+    FEffect Effect;
+    FParticleEmitter& Emitter = Effect.Emitters.Emplace();
+    Emitter.bLoops = bLoops;
+    Emitter.Modules = Modules;
+    Emitter.Look = FParticleSpriteLook();
+    return Effect;
+}
+
+// A module that lets particles live for Seconds
+static FParticleLifeModule MakeLife(float Seconds)
+{
+    FParticleLifeModule Life;
+    Life.Seconds = Seconds;
+    return Life;
+}
+
+// Effect after it played for Seconds, in steps of StepTime
+static FEffectRun Play(const FEffect& Effect, float Seconds, float StepTime)
+{
+    FEffectRun Run;
+    Run.Fall = FVector(0.0f, 0.0f, -980.0f);
+    const int32 Steps = LMathLibrary::RoundToInt(Seconds / StepTime);
+    for (int32 Step = 0; Step < Steps; ++Step)
+    {
+        LParticleStepsLibrary::Step(Effect, Run, StepTime);
+    }
+    return Run;
+}
+
+TEST_CASE("Particles.Burst")
+{
+    // Ten stones fall for a second, and are gone after their life
+    FParticleBurstModule Burst;
+    Burst.Count = 10.0f;
+    const FEffect Effect = MakeEffect(false, {Burst, MakeLife(1.5f), FParticleGravityModule()});
+    const FEffectRun Falling = Play(Effect, 1.0f, 1.0f / 120.0f);
+    const FEmitterRun& Emitter = Falling.Emitters[0];
+    REQUIRE(Emitter.Count == 10);
+    const float Height = Emitter.Numbers[4 * Emitter.Room];
+    CHECK(Height == doctest::Approx(-490.0f).epsilon(0.02));
+    const FEffectRun Over = Play(Effect, 2.5f, 1.0f / 120.0f);
+    CHECK(Over.Emitters[0].Count == 0);
+    CHECK(Over.Emitters[0].bOver);
+}
+
+TEST_CASE("Particles.Rate")
+{
+    // As many particles, spread as far, however many frames a second has
+    FParticleRateModule Rate;
+    Rate.PerSecond = 100.0f;
+    FParticleSpeedModule Speed;
+    Speed.Speed = 100.0f;
+    Speed.Spread = 0.0f;
+    const FEffect Effect = MakeEffect(true, {Rate, MakeLife(1.0f), Speed});
+    for (const float StepTime : {1.0f / 20.0f, 1.0f / 144.0f})
+    {
+        const FEffectRun Run = Play(Effect, 3.0f, StepTime);
+        const FEmitterRun& Emitter = Run.Emitters[0];
+        CHECK(Emitter.Count >= 99);
+        CHECK(Emitter.Count <= 106);
+
+        // One each centimeter: no gap between those of one step and those of the next
+        TArray<float> Heights;
+        for (int32 Index = 0; Index < Emitter.Count; ++Index)
+        {
+            Heights.Add(Emitter.Numbers[4 * Emitter.Room + Index]);
+        }
+        Heights.Sort();
+        for (int32 Index = 1; Index < Heights.Num(); ++Index)
+        {
+            CHECK(Heights[Index] - Heights[Index - 1] < 2.1f);
+        }
+    }
+}
+
+TEST_CASE("Particles.StandsStill")
+{
+    // Steps without time, such as those while a scene loads, change nothing of what comes after them
+    FParticleRateModule Rate;
+    Rate.PerSecond = FParticleNumber(50.0f, 150.0f);
+    const FEffect Effect = MakeEffect(true, {Rate, MakeLife(1.0f), FParticleBallModule()});
+    const FEffectRun Straight = Play(Effect, 1.0f, 1.0f / 60.0f);
+    FEffectRun Held;
+    Held.Fall = Straight.Fall;
+    for (int32 Step = 0; Step < 60; ++Step)
+    {
+        LParticleStepsLibrary::Step(Effect, Held, 0.0f);
+        LParticleStepsLibrary::Step(Effect, Held, 1.0f / 60.0f);
+    }
+    CHECK(Held.Emitters[0].Count == Straight.Emitters[0].Count);
+    CHECK(Held.Emitters[0].Numbers == Straight.Emitters[0].Numbers);
+}
+
+TEST_CASE("Particles.Play")
+{
+    const TUniquePtr<MWorld> World = MWorld::Create();
+    SEffectsSubsystem Effects;
+    FParticleRateModule Rate;
+    Rate.PerSecond = 100.0f;
+    const TSharedPtr<const FEffect> Endless = MakeShared<FEffect>(MakeEffect(true, {Rate, MakeLife(1.0f)}));
+    const auto Wait = [&World, &Effects](float Seconds, const FQuat& Looks)
+    {
+        FSceneView View;
+        View.Eye = FVector(-500.0f, 0.0f, 0.0f);
+        View.Rotation = Looks;
+        for (float Passed = 0.0f; Passed < Seconds; Passed += 1.0f / 60.0f)
+        {
+            Effects.OnUpdate(*World, 1.0f / 60.0f);
+            View.Particles.Clear();
+            Effects.AddToView(*World, View);
+        }
+        return View.Particles.Num();
+    };
+    const FEffectPlay Play = Effects.Play(Endless, FTransform());
+    CHECK(Wait(2.0f, FQuat::Identity()) == 1);
+    CHECK(Effects.GetParticleCount() >= 99);
+
+    // Behind the eye it rests, and it is as before once somebody looks
+    const FQuat Away = FQuat::FromAxisAngle(FVector::Up(), LMathLibrary::Pi);
+    CHECK(Wait(5.0f, Away) == 0);
+    CHECK(Effects.GetParticleCount() >= 99);
+    CHECK(Wait(0.1f, FQuat::Identity()) == 1);
+
+    // Its particles live on after Stop, and then it is over
+    Effects.Stop(Play);
+    CHECK(Wait(0.5f, FQuat::Identity()) == 1);
+    CHECK(Effects.IsPlaying(Play));
+    Wait(1.0f, FQuat::Identity());
+    CHECK_FALSE(Effects.IsPlaying(Play));
+}

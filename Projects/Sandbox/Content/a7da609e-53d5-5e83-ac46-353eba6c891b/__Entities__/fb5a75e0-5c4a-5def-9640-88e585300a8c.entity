@@ -1,0 +1,11 @@
+[Object]
+Id = "fb5a75e0-5c4a-5def-9640-88e585300a8c"
+Name = "Smoke"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, -420.0, 30.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Effect]
+Effect = "489b6a96-7cf1-5e5a-a3fe-bc54826cf64c"

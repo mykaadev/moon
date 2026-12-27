@@ -61,3 +61,46 @@ void LSpriteBatchesLibrary::AddQuad(TArray<FRenderVertex>& Vertices, TArray<int3
         Indices.Add(First + Corner);
     }
 }
+
+void LSpriteBatchesLibrary::AddParticles(TArray<FRenderVertex>& Vertices, TArray<int32>& Indices, const FRenderParticles& Particles,
+    const FScenePlane& Plane, const FCameraView& Camera, FVector2 OutputSize)
+{
+    const TArray<FRenderParticle>& Each = *Particles.Each;
+    const int32 Pictures = Particles.Columns * Particles.Rows;
+    const FVector2 Cell = FVector2(1.0f / static_cast<float>(Particles.Columns), 1.0f / static_cast<float>(Particles.Rows));
+    const float Scale = Camera.PixelsPerCentimeter * 0.5f;
+    Vertices.Reserve(Vertices.Num() + Each.Num() * 4);
+    Indices.Reserve(Indices.Num() + Each.Num() * 6);
+    for (const FRenderParticle& Particle : Each)
+    {
+        // Its up on the screen, whose Y points down: turned, or along the way it is stretched
+        const float Turn = static_cast<float>(Particle.Turn) * (2.0f * LMathLibrary::Pi / 65536.0f);
+        FVector2 Up = FVector2(-LMathLibrary::Sin(Turn), -LMathLibrary::Cos(Turn));
+        float Height = Particle.Size * Scale;
+        const float Width = Height * Particles.Aspect;
+        if (Particle.Stretch != 0)
+        {
+            const FVector2 Along = Plane.ToPlane(Particle.GetAlong());
+            const float Length = Along.Length();
+            Up = Length > 1.0e-3f ? FVector2(Along.X / Length, -Along.Y / Length) : Up;
+            Height *= 1.0f + static_cast<float>(Particle.Stretch) / 256.0f;
+        }
+        const FVector2 Right = FVector2(-Up.Y, Up.X) * Width;
+        Up = Up * Height;
+        const FVector2 Center = Camera.PlaneToScreen(Plane.ToPlane(Particle.Position), OutputSize);
+        const int32 Picture = (Particle.Frame >> 8) % Pictures;
+        const FVector2 Min = FVector2(static_cast<float>(Picture % Particles.Columns) * Cell.X, static_cast<float>(Picture / Particles.Columns) * Cell.Y);
+        const FVector2 Max = Min + Cell;
+        const FColor Color = FColor(static_cast<uint8>(Particle.Color & 0xFF), static_cast<uint8>((Particle.Color >> 8) & 0xFF),
+            static_cast<uint8>((Particle.Color >> 16) & 0xFF), static_cast<uint8>(Particle.Color >> 24));
+        const int32 First = Vertices.Num();
+        Vertices.Emplace(FRenderVertex(Center - Right + Up, Color, Min));
+        Vertices.Emplace(FRenderVertex(Center + Right + Up, Color, FVector2(Max.X, Min.Y)));
+        Vertices.Emplace(FRenderVertex(Center + Right - Up, Color, Max));
+        Vertices.Emplace(FRenderVertex(Center - Right - Up, Color, FVector2(Min.X, Max.Y)));
+        for (const int32 Corner : {0, 1, 2, 0, 2, 3})
+        {
+            Indices.Add(First + Corner);
+        }
+    }
+}

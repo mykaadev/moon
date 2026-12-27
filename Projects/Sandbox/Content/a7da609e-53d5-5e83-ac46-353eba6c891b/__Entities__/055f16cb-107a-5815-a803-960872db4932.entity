@@ -1,0 +1,8 @@
+[Object]
+Id = "055f16cb-107a-5815-a803-960872db4932"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Notes = "Effects that come with the engine: Smoke, Fire, Magic, Fountain and Snow."
