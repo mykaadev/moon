@@ -24,6 +24,7 @@ The picture shows the scene `Effects/Campfire` of the project Sandbox.
 | **Snow** | Flakes that fall out of a flat box, 16 meters wide |
 | **Sparks** | Sparks as from welding. They bounce off what has a collider |
 | **Rain** | Rain that splashes where it lands, 16 meters wide. Give the floors and roofs a collider |
+| **Trail** | A band of light behind what moves. Put it on a sword, a bullet or a bird |
 | **Fireworks** | Rockets with trails that burst into stars |
 | **Leaves** | Leaves that tumble down out of a flat box, 5 meters wide |
 | **Ripples** | Rings of raindrops on still water. Place it on the water |
@@ -78,7 +79,7 @@ Click a bar. The column on the right has all that this emitter does, in six grou
 
 ![The menu of the group Forces: Gravity, Wind, Drag, Turbulence and Pull](Images/Effects-Modules.png)
 
-The **+** of a group adds a **module**, which does one thing. The eye leaves a module out, and the cross removes it. Below the modules is the **Look**: the picture, whether it shines, and whether it hides what is behind it.
+The **+** of a group adds a **module**, which does one thing. The eye leaves a module out, and the cross removes it. Below the modules is **What They Look Like**: the picture, whether it shines, and whether it hides what is behind it. Its arrow changes from pictures to a [band](#draw-a-band).
 
 ### Lie on the ground, or tumble
 
@@ -96,6 +97,30 @@ The **+** of a group adds a **module**, which does one thing. The eye leaves a m
 With **Up**, **Lift** says how far into the ground the picture still shows. Use more on uneven ground. Use less when it shows on feet that stand in it.
 
 **Nearest** leaves out particles close to the camera, such as rain in front of a camera high above.
+
+### Draw a band
+
+![Trails of light whirl around a post, and a cart leaves tracks on the ground](Images/Effects-Ribbons.png)
+
+A trail, a beam or the track of a tire is one band that goes from particle to particle.
+
+1. Click the arrow of **What They Look Like**, and choose **Ribbon**.
+2. In **Rate**, let about 60 appear each second. More make a rounder band.
+3. Put the effect on an entity that moves, such as a sword. The band stays behind it.
+
+A trail shows nothing while it stands still. So the preview moves the effect in a circle. **Move** above it turns that on and off.
+
+| Property | What it does |
+| --- | --- |
+| **Texture** | The picture on the band. Without one, the band is soft at its edges |
+| **Texture Length** | How much of the band one picture covers, such as one part of a tire's tread. 0 stretches it over the whole band |
+| **Faces** | **Camera** for trails and beams, **Up** for what lies on the ground |
+
+The **Size** of the particles is how wide the band is. With **Size over Life** it gets thinner towards its end, and with **Color over Life** it fades.
+
+For tracks, use **Over Distance** in place of **Rate**. So a cart that stands still leaves none.
+
+To give each rocket or each spark a band of its own, let the emitter [wait for the other one](#let-one-emitter-start-another), with **Lives**.
 
 ### Let them hit things
 

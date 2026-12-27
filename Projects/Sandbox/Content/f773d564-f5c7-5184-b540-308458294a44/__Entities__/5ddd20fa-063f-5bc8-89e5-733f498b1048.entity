@@ -1,0 +1,13 @@
+[Object]
+Id = "5ddd20fa-063f-5bc8-89e5-733f498b1048"
+Name = "Tracks 1"
+Format = 1
+Folder = "Cart"
+Parent = "aaa66d60-f622-5896-b720-4ea0bd1ccbc7"
+
+[Components.Transform]
+Local.Location = [-20.0, 116.0, 0.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Effect]
+Effect = "b5f0cf2b-b945-53a2-b7e4-95729ce29f95"

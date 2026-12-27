@@ -107,6 +107,18 @@ A **Sprite** is a picture that faces the camera, lies flat or tumbles.
 | `Columns`, `Rows` | 1 | How many pictures the texture has |
 | `Pictures` | `OverLife` | Which of them it shows: from the first to the last, a random one, or so many each second |
 
+A **Ribbon** is a band from each particle to the next, in the order in which they appeared.
+
+| Property | Default | Effect |
+|---|---|---|
+| `Texture` | none | The picture on it, with its left end at the oldest particle; without one, soft edges |
+| `TextureLength` | 0 cm | How much of the band one texture covers, again and again. 0 stretches it over the whole band |
+| `Faces` | `Camera` | `Up` lies flat on the ground, or on the slope that a particle hit |
+| `Softness`, `Lift` | 5 cm, 3 cm | As for a **Sprite** |
+| `Light`, `Brightness`, `Blend` | | As for a **Sprite** |
+
+Particles that come from another emitter with `Lives` make one band for each particle that they came from. A band ends where that particle, or the effect, is now. When an entity jumps, with `bTeleport` in its transform, no band goes along the jump.
+
 ## Write a module
 
 A module is a struct that derives from `FParticleModule`. This one keeps particles above the ground:
@@ -173,6 +185,7 @@ The zone `Effects.Update` tells the time to move particles, `Render.WriteParticl
 | `CEffectComponent` | Plays an effect at an entity |
 | `SEffectsSubsystem` | Plays the effects of a world and gives them to the views |
 | `LParticleStepsLibrary` | Takes the steps of an emitter |
+| `LParticleBandsLibrary` | Lets a band go along particles |
 | `LVulkanParticlesLibrary` | Draws them |
 | `MEffectEditor` | The window |
 

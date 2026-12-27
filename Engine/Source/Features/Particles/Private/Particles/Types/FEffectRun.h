@@ -22,10 +22,20 @@ struct FEmitterRun final
     TArray<FParticleWay> Ways;
     int32 Room = 0;
 
-    /** The number that each has for its life, counted from 1, and that of the particle of another emitter that it came from, or 0 */
+    /** The number that each has for its life, counted from 1, and that of the particle of another emitter that it came from, or Strand */
     TArray<uint32> Ids;
     TArray<uint32> Owners;
     uint32 LastId = 0;
+
+    /** What the particles that came from no other have as owner, with the highest bit set. Another one after the effect jumped, so that no
+     * band goes from one place to the other */
+    uint32 Strand = 1u << 31;
+
+    /** By particle, where a band goes along them: how far along it each is, in centimeters; negative until that is known */
+    TArray<float> Lengths;
+
+    /** True while particles of its own may appear */
+    bool bAppears = false;
 
     /** What happened to its particles since the last step, and before that, which those who wait for it see in this one */
     TArray<FParticleEvent> Happened;

@@ -1,0 +1,14 @@
+[Object]
+Id = "24767d16-4769-5517-8958-a110cb2f95b6"
+Name = "Post"
+Format = 1
+Folder = "Lights"
+
+[Components.Transform]
+Local.Location = [60.0, -170.0, 0.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+Local.Scale = [0.16, 0.16, 1.5]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#3A3E46FF"

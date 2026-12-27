@@ -51,41 +51,48 @@ void WEffectModulesWidget::Draw(FEffectEditorData& Data, IEditorContext& Editor,
     {
         DrawGroup(Data, Editor, Fields, OfModules, Group);
     }
+    DrawTitle(Data, Editor, "What They Look Like", "Whether particles are pictures, or a band goes along them", EUIIcon::ChevronDown, "Choose another look",
+        [&Data] { return LEffectEditorLibrary::BuildLookMenu(Data); });
     if (Emitter->Look.IsSet() && Fields.Draw(FString::Format("Look: {}", Emitter->Look.GetStruct()->DisplayName), *Emitter->Look.GetStruct(), Emitter->Look.GetAddress(), Context))
     {
         LEffectEditorLibrary::MarkChanged(Data);
     }
 }
 
+void WEffectModulesWidget::DrawTitle(FEffectEditorData& Data, IEditorContext& Editor, FStringView Title, FStringView Tooltip, FUIIcon Icon, FStringView ButtonTooltip,
+    const TFunction<TArray<FMenuItem>()>& BuildMenu)
+{
+    const MUIIdScope Scope(Title);
+    LUILibrary::AlignToFields();
+    LUILibrary::TextInFont(Title, EUIFont::Section, EUITone::Faint);
+    LUILibrary::Tooltip(Tooltip);
+    LUILibrary::SameLine();
+    LUILibrary::AlignRight(LUILibrary::GetFieldHeight());
+    const FString MenuId = FString::Format("EffectEditor.{}", Title);
+    {
+        const MUIDisabledScope Disabled(Data.bReadOnly);
+        if (LUILibrary::IconButton(Icon, ButtonTooltip))
+        {
+            LUILibrary::OpenPopupMenu(MenuId);
+        }
+    }
+    if (LUILibrary::BeginPopupMenu(MenuId))
+    {
+        const TArray<FMenuItem> Items = BuildMenu();
+        WMenuListWidget::DrawAndRun(Items, [&Data, &Editor](const FMenuItem& Item, const FMenuChoice&) -> TResult<FString>
+        {
+            LEffectEditorLibrary::RunAction(Data, Editor, Item);
+            return FString();
+        });
+        LUILibrary::EndPopupMenu();
+    }
+}
+
 void WEffectModulesWidget::DrawGroup(FEffectEditorData& Data, IEditorContext& Editor, WAssetFieldsWidget& Fields, const FPropertyGridContext& Context, EParticleGroup Group)
 {
     const FStringView GroupName = GetName(Group);
-    {
-        const MUIIdScope Scope(GroupName);
-        LUILibrary::AlignToFields();
-        LUILibrary::TextInFont(GroupName, EUIFont::Section, EUITone::Faint);
-        LUILibrary::Tooltip(GetTooltip(Group));
-        LUILibrary::SameLine();
-        LUILibrary::AlignRight(LUILibrary::GetFieldHeight());
-        const FString MenuId = FString::Format("EffectEditor.Group{}", static_cast<int32>(Group));
-        {
-            const MUIDisabledScope Disabled(Data.bReadOnly);
-            if (LUILibrary::IconButton(EUIIcon::Plus, FString::Format("Add to {}", GroupName)))
-            {
-                LUILibrary::OpenPopupMenu(MenuId);
-            }
-        }
-        if (LUILibrary::BeginPopupMenu(MenuId))
-        {
-            const TArray<FMenuItem> Items = LEffectEditorLibrary::BuildModuleMenu(Group);
-            WMenuListWidget::DrawAndRun(Items, [&Data, &Editor](const FMenuItem& Item, const FMenuChoice&) -> TResult<FString>
-            {
-                LEffectEditorLibrary::RunAction(Data, Editor, Item);
-                return FString();
-            });
-            LUILibrary::EndPopupMenu();
-        }
-    }
+    DrawTitle(Data, Editor, GroupName, GetTooltip(Group), EUIIcon::Plus, FString::Format("Add to {}", GroupName),
+        [Group] { return LEffectEditorLibrary::BuildModuleMenu(Group); });
 
     // Two of one type have a number, so that each folds on its own
     TArray<TAnyOf<FParticleModule>>& Modules = Data.Effect.Emitters[Data.Emitter].Modules;

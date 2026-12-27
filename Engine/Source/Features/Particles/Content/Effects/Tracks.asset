@@ -1,0 +1,16 @@
+[Asset]
+Id = "b5f0cf2b-b945-53a2-b7e4-95729ce29f95"
+Type = "Effect"
+#~ data
+[Effect]
+
+[[Effect.Emitters]]
+Name = "Tracks"
+Most = 2000
+Modules = [
+    { Type = "ParticleDistanceModule", PerMeter = { Kind = "Fixed", From = 9.0 } },
+    { Type = "ParticleLifeModule", Seconds = { Kind = "Fixed", From = 6.0 } },
+    { Type = "ParticleSizeModule", Size = { Kind = "Fixed", From = 20.0 } },
+    { Type = "ParticleColorOverLifeModule", Colors = { Keys = [{ Time = 0.0, Color = "#100C08B0" }, { Time = 0.7, Color = "#100C08B0" }, { Time = 1.0, Color = "#100C0800" }] } },
+]
+Look = { Type = "ParticleRibbonLook", Texture = "1cb06810-632f-5e52-93c9-9a0be9b29eca", TextureLength = 26.0, Light = "Scene", Faces = "Up" }

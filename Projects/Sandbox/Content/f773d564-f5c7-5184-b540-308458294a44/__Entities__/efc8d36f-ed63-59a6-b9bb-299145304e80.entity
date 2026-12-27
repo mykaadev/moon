@@ -1,0 +1,15 @@
+[Object]
+Id = "efc8d36f-ed63-59a6-b9bb-299145304e80"
+Name = "Light 1"
+Format = 1
+Folder = "Lights"
+Parent = "ef40c737-6f21-5755-ad1d-a254ed1e8532"
+
+[Components.Transform]
+Local.Location = [0.0, 95.0, 0.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+Local.Scale = [0.14, 0.14, 0.14]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#BFE4FFFF"

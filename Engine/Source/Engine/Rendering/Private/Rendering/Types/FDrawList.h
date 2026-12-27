@@ -78,6 +78,9 @@ struct FDrawParticleGroup final
     static constexpr uint32 Blended = 4;
     static constexpr uint32 Facing = 8;
 
+    /** The same for bands from one particle to another */
+    static constexpr uint32 Ribbon = 16;
+
     /** The texture, 0 for a soft round dot, and how many pictures it has across and down */
     uint32 Texture = 0;
     uint32 Columns = 1;

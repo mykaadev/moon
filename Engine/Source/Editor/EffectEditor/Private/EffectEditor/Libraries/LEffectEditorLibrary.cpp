@@ -29,6 +29,10 @@ static constexpr float Pause = 0.6f;
 static constexpr float LooksAhead = 2.0f;
 static constexpr float JumpStep = 0.05f;
 
+// The circle in which the preview moves an effect, in centimeters, and how long one round takes, in seconds
+static constexpr float CircleRadius = 100.0f;
+static constexpr float CircleSeconds = 1.6f;
+
 void LEffectEditorLibrary::Read(FEffectEditorData& Data, IEditorContext& Editor)
 {
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
@@ -114,6 +118,35 @@ float LEffectEditorLibrary::FindFloor(const FEffect& Effect)
     return -Below;
 }
 
+bool LEffectEditorLibrary::NeedsMove(const FEffect& Effect)
+{
+    return Effect.Emitters.ContainsByPredicate([](const FParticleEmitter& Emitter)
+    {
+        const bool bBand = Emitter.Look.IsSet() && Emitter.Look.Get()->GetBand().IsSet();
+        return (bBand && !Emitter.WaitsForOthers()) || Emitter.Modules.ContainsByPredicate([](const TAnyOf<FParticleModule>& Module) { return Module.Find<FParticleDistanceModule>() != nullptr; });
+    });
+}
+
+FTransform LEffectEditorLibrary::GetPlace(const FEffectEditorData& Data)
+{
+    FTransform Place;
+    if (Data.bMoves)
+    {
+        const float Angle = LMathLibrary::Wrap(Data.Time / CircleSeconds, 1.0f) * 2.0f * LMathLibrary::Pi;
+        const FVector Side = Data.bFlat ? FVector::Up() : FVector::Right();
+        Place.Location = (FVector::Forward() * LMathLibrary::Cos(Angle) + Side * LMathLibrary::Sin(Angle)) * CircleRadius;
+        Place.Rotation = FQuat::FromAxisAngle(FVector::CrossProduct(FVector::Forward(), Side), Angle + LMathLibrary::Pi * 0.5f);
+    }
+    return Place;
+}
+
+void LEffectEditorLibrary::Advance(FEffectEditorData& Data, float Seconds)
+{
+    Data.Time += Seconds;
+    Data.Effects->Move(Data.Play, GetPlace(Data));
+    Data.Scene->GetWorld().Update(Seconds, 1.0f);
+}
+
 void LEffectEditorLibrary::PutFloor(FEffectEditorData& Data)
 {
     const bool bFloor = NeedsFloor(Data.Effect);
@@ -149,7 +182,7 @@ void LEffectEditorLibrary::Restart(FEffectEditorData& Data)
     {
         PutFloor(Data);
         Data.Effects->Remove(Data.Play);
-        Data.Play = Data.Effects->Play(MakeShared<FEffect>(Data.Effect), FTransform());
+        Data.Play = Data.Effects->Play(MakeShared<FEffect>(Data.Effect), GetPlace(Data));
         Data.bStale = false;
     }
 }
@@ -158,9 +191,9 @@ void LEffectEditorLibrary::GoTo(FEffectEditorData& Data, float Seconds)
 {
     Restart(Data);
     Data.bPlaying = false;
-    for (; Data.Effects != nullptr && Data.Time + JumpStep <= Seconds; Data.Time += JumpStep)
+    while (Data.Effects != nullptr && Data.Time + JumpStep <= Seconds)
     {
-        Data.Scene->GetWorld().Update(JumpStep, 1.0f);
+        Advance(Data, JumpStep);
     }
     Data.Time = Seconds;
 }
@@ -169,15 +202,16 @@ void LEffectEditorLibrary::Fit(FEffectEditorData& Data)
 {
     FVector Min = FVector(-20.0f, -20.0f, -20.0f);
     FVector Max = FVector(20.0f, 20.0f, 20.0f);
-    if (!Data.bFloorFound)
+    if (!Data.bPrepared)
     {
         Data.Floor = FindFloor(Data.Effect);
-        Data.bFloorFound = true;
+        Data.bMoves = NeedsMove(Data.Effect);
+        Data.bPrepared = true;
     }
     Restart(Data);
-    for (float Time = 0.0f; Time < LooksAhead; Time += JumpStep)
+    while (Data.Time < LooksAhead)
     {
-        Data.Scene->GetWorld().Update(JumpStep, 1.0f);
+        Advance(Data, JumpStep);
         Data.Effects->AddBounds(Data.Play, Min, Max);
     }
     Data.Scene->ShowBox(Min, Max);
@@ -217,9 +251,8 @@ void LEffectEditorLibrary::Update(FEffectEditorData& Data, IEditorContext& Edito
             Restart(Data);
         }
     }
-    Data.Time += Step;
     const uint64 Before = LSystemLibrary::GetMonotonicNanoseconds();
-    Data.Scene->GetWorld().Update(Step, 1.0f);
+    Advance(Data, Step);
     const float Cost = static_cast<float>(LSystemLibrary::GetSecondsSince(Before) * 1000.0);
     Data.Cost = LMathLibrary::Lerp(Data.Cost, Cost, 0.05f);
 }
@@ -329,6 +362,18 @@ TArray<FMenuItem> LEffectEditorLibrary::BuildModuleMenu(EParticleGroup Group)
     return Items;
 }
 
+TArray<FMenuItem> LEffectEditorLibrary::BuildLookMenu(FEffectEditorData& Data)
+{
+    TArray<FMenuItem> Items;
+    const FParticleEmitter* const Emitter = FindEmitter(Data);
+    for (const FKindEntry& Entry : LReflectionLibrary::GetKind<FParticleLook>().GetEntries())
+    {
+        const bool bNow = Emitter != nullptr && Emitter->Look.GetStruct() == Entry.Type->Struct;
+        Items.Add(LMenusLibrary::Action(Entry.Type->Struct->DisplayName, EEffectAction::ChangeLook, bNow, true, Entry.Name, Entry.Type->Struct->Tooltip));
+    }
+    return Items;
+}
+
 void LEffectEditorLibrary::MoveEmitter(FEffectEditorData& Data, int32 From, int32 To)
 {
     TArray<FParticleEmitter>& Emitters = Data.Effect.Emitters;
@@ -407,6 +452,23 @@ void LEffectEditorLibrary::RunAction(FEffectEditorData& Data, IEditorContext& Ed
             if (Emitter != nullptr && Entry.Name == Item.Value)
             {
                 Emitter->Modules.Emplace().SetType(*Entry.Type);
+                MarkChanged(Data);
+            }
+        }
+        break;
+    case EEffectAction::ChangeLook:
+        for (const FKindEntry& Entry : LReflectionLibrary::GetKind<FParticleLook>().GetEntries())
+        {
+            if (Emitter != nullptr && Entry.Name == Item.Value && Emitter->Look.GetStruct() != Entry.Type->Struct)
+            {
+                // What both have stays, such as the texture and the blend
+                TAnyOf<FParticleLook> Look;
+                Look.SetType(*Entry.Type);
+                if (Emitter->Look.IsSet())
+                {
+                    LReflectionLibrary::CopyShared(*Look.GetStruct(), Look.GetAddress(), *Emitter->Look.GetStruct(), Emitter->Look.GetAddress());
+                }
+                Emitter->Look = MoveTemp(Look);
                 MarkChanged(Data);
             }
         }

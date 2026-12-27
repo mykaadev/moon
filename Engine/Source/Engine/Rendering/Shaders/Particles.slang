@@ -1,4 +1,4 @@
-// The particles of effects: squares that face the eye or a way of their own, lit by the scene or by themselves, soft where they meet it
+// The particles of effects: squares that face the eye or a way of their own, or bands from one to the next, lit by the scene or by themselves, soft where they meet it
 
 import Atmosphere;
 import Clouds;
@@ -32,7 +32,7 @@ struct FParticleGroup
     uint Columns;
     uint Rows;
 
-    // The bits of LooksLit, LooksAdded, LooksBlended and LooksFacing
+    // The bits of LooksLit, LooksAdded, LooksBlended, LooksFacing and LooksRibbon
     uint Looks;
 
     // The width for each centimeter of height, the brightness of its own light, and how far it fades into surfaces
@@ -49,6 +49,10 @@ static const uint LooksLit = 1;
 static const uint LooksAdded = 2;
 static const uint LooksBlended = 4;
 static const uint LooksFacing = 8;
+
+// A band goes from each particle to the one that its stretch says is so many places further; none goes from one with 0. Along is then the way
+// of the band, or the way across it for one that faces a way, and TurnAndFrame the place on the texture in 65536ths
+static const uint LooksRibbon = 16;
 
 struct FParticleConstants
 {
@@ -153,8 +157,24 @@ float2 GetPlace(FParticleGroup Group, uint Frame, float2 Corner)
 FParticleOutput VertexMain(uint Vertex : SV_VertexID, uint Index : SV_InstanceID)
 {
     const float2 Corner = float2(float(Vertex & 1), float(Vertex >> 1)) * 2.0 - 1.0;
-    const FParticle Particle = Constants.Particles[Index];
+    FParticle Particle = Constants.Particles[Index];
     const FParticleGroup Group = Constants.Groups[Particle.StretchAndGroup >> 16];
+    const bool bRibbon = (Group.Looks & LooksRibbon) != 0;
+    float3 Band = 0.0;
+    if (bRibbon)
+    {
+        const uint Further = Particle.StretchAndGroup & 0xFFFF;
+        if (Further == 0)
+        {
+            return FParticleOutput();
+        }
+        const FParticle Next = Constants.Particles[Index + Further];
+        Band = Next.Position - Particle.Position;
+        if (Corner.y > 0.0)
+        {
+            Particle = Next;
+        }
+    }
     FSceneConstants* Scene = Constants.Scene;
     const float3 Middle = Particle.Position - Constants.Eye;
     float4 Color = UnpackColor(Particle.Color);
@@ -177,7 +197,7 @@ FParticleOutput VertexMain(uint Vertex : SV_VertexID, uint Index : SV_InstanceID
     {
         Color.a *= saturate((dot(Middle, Scene.ViewForward) - Constants.NearClip - Group.Nearest) / max(Size, 1.0));
     }
-    if (Color.a <= 0.0)
+    if (Color.a <= 0.0 && !bRibbon)
     {
         return FParticleOutput();
     }
@@ -189,7 +209,17 @@ FParticleOutput VertexMain(uint Vertex : SV_VertexID, uint Index : SV_InstanceID
     float3 Facing = cross(Constants.Up, Constants.Right);
     const float Stretch = float(Particle.StretchAndGroup & 0xFFFF) / 256.0;
     const bool bFaces = (Group.Looks & LooksFacing) != 0;
-    if (Stretch > 0.0 && !bFaces)
+    if (bRibbon)
+    {
+        // Both pieces that meet at a particle have the same way across there, so no gap shows
+        const float3 ToEye = Scene.Orthographic != 0 ? -Scene.ViewForward : normalize(-Middle);
+        const float3 Across = bFaces ? Unfold(Particle.Along) : cross(Unfold(Particle.Along), ToEye);
+        const float Width = length(Across);
+        Right = Width > 1e-3 ? Across / Width : Constants.Right;
+        Facing = bFaces ? normalize(cross(Right, Band) + float3(0.0, 0.0, 1e-6)) : Facing;
+        Up = 0.0;
+    }
+    else if (Stretch > 0.0 && !bFaces)
     {
         Up = Unfold(Particle.Along);
         const float3 ToEye = Scene.Orthographic != 0 ? -Scene.ViewForward : normalize(-Middle);
@@ -231,6 +261,13 @@ FParticleOutput VertexMain(uint Vertex : SV_VertexID, uint Index : SV_InstanceID
     const uint Frame = Particle.TurnAndFrame >> 24;
     Output.Place = GetPlace(Group, Frame, OnPicture);
     Output.NextPlace = GetPlace(Group, Frame + 1, OnPicture);
+    if (bRibbon)
+    {
+        // Without a texture it is soft across, as the dot is around
+        const float Along = float(Particle.TurnAndFrame >> 16) + float(Particle.TurnAndFrame & 0xFFFF) / 65536.0;
+        Output.Place = float2(Group.Texture != 0 ? Along : 0.5, OnPicture.x);
+        Output.NextPlace = Output.Place;
+    }
     Output.Blend = (Group.Looks & LooksBlended) != 0 ? float((Particle.TurnAndFrame >> 16) & 0xFF) / 256.0 : 0.0;
     Output.Softness = Group.Softness;
 
@@ -283,7 +320,8 @@ float4 FragmentMain(FParticleOutput Input) : SV_Target
     float4 Color = Input.Color;
     if (Input.Texture != 0)
     {
-        float4 Seen = Textures[NonUniformResourceIndex(Input.Texture)].Sample(Input.Place);
+        float4 Seen = (Input.Looks & LooksRibbon) != 0 ? WrappedTextures[NonUniformResourceIndex(Input.Texture)].Sample(Input.Place)
+                                                       : Textures[NonUniformResourceIndex(Input.Texture)].Sample(Input.Place);
         if (Input.Blend > 0.0)
         {
             Seen = lerp(Seen, Textures[NonUniformResourceIndex(Input.Texture)].Sample(Input.NextPlace), Input.Blend);

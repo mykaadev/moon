@@ -49,6 +49,17 @@ struct FRenderParticle final
         AlongY = static_cast<int16>(Y * 32767.0f);
     }
 
+    /** For a particle of a ribbon: sets where on the texture it is, counted in whole textures, from 0 to 65535. It is kept in Turn and Frame */
+    void SetPlaceAlong(float Place)
+    {
+        const uint32 Fixed = static_cast<uint32>(static_cast<double>(LMathLibrary::Clamp(Place, 0.0f, 65535.0f)) * 65536.0);
+        Turn = static_cast<uint16>(Fixed & 0xFFFF);
+        Frame = static_cast<uint16>(Fixed >> 16);
+    }
+
+    /** What SetPlaceAlong got */
+    [[nodiscard]] float GetPlaceAlong() const { return static_cast<float>(Frame) + static_cast<float>(Turn) / 65536.0f; }
+
     /** The way it is stretched or faces, about of length 1 */
     [[nodiscard]] FVector GetAlong() const
     {
@@ -123,6 +134,11 @@ struct FRenderParticles final
 
     /** True when each faces the way that its SetAlong got; false when they face the eye */
     bool bFaces = false;
+
+    /** True when a band goes from each particle to another one, as wide as they are. Stretch then says how many places further in Each that
+     * one is, or 0 for the end of a band; Along is the way of the band there, or with bFaces the way across it; and SetPlaceAlong says
+     * where on the texture it is */
+    bool bRibbon = false;
 
     /** For those that lie on a surface: how far into it they still show, in centimeters, so that ground may be uneven. 0 for others */
     float Lift = 0.0f;

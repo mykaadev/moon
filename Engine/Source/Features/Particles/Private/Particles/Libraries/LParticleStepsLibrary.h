@@ -36,6 +36,9 @@ public: // Functions
     /** Takes a step of DeltaTime seconds with every emitter, without showing it */
     static void Step(const FEffect& Effect, FEffectRun& Run, float DeltaTime);
 
+    /** The place in Effect of the emitter whose living particles leave those of Emitter behind, or -1 */
+    [[nodiscard]] static int32 FindFollowed(const FEffect& Effect, const FParticleEmitter& Emitter);
+
 private:
     /** Where a particle appears that comes from one of another emitter */
     struct FSeed
@@ -60,11 +63,14 @@ private:
     /** Lets go of the particles whose life is over, and takes the others along with the effect */
     static void LetGo(const FParticleEmitter& Emitter, FEmitterRun& Run, const FParticleMoment& Moment);
 
+    /** The same where a band goes along the particles: they stay in the order in which they appeared */
+    static void LetGoInOrder(FEmitterRun& Run);
+
     /** Adds the particles that the emitter lets appear by itself, in the last Left seconds of the step */
     static void AddOwn(const FParticleEmitter& Emitter, FEmitterRun& Run, FParticleMoment& Moment, float Left);
 
-    /** Puts the last particle in the place of the one at Index */
-    static void Remove(FEmitterRun& Run, int32 Index);
+    /** Copies Count particles from From on to To on, which comes before it */
+    static void Copy(FEmitterRun& Run, int32 From, int32 To, int32 Count);
 
     /** Makes Count particles as the modules want them, as the effect sees them */
     static FParticleRange Make(const FParticleEmitter& Emitter, FEmitterRun& Run, const FParticleMoment& Moment, int32 Count);

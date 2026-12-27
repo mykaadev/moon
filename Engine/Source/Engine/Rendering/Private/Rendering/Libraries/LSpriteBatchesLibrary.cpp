@@ -65,6 +65,11 @@ void LSpriteBatchesLibrary::AddQuad(TArray<FRenderVertex>& Vertices, TArray<int3
 void LSpriteBatchesLibrary::AddParticles(TArray<FRenderVertex>& Vertices, TArray<int32>& Indices, const FRenderParticles& Particles,
     const FScenePlane& Plane, const FCameraView& Camera, FVector2 OutputSize)
 {
+    if (Particles.bRibbon)
+    {
+        AddRibbons(Vertices, Indices, Particles, Plane, Camera, OutputSize);
+        return;
+    }
     const TArray<FRenderParticle>& Each = *Particles.Each;
     const int32 Pictures = Particles.Columns * Particles.Rows;
     const FVector2 Cell = FVector2(1.0f / static_cast<float>(Particles.Columns), 1.0f / static_cast<float>(Particles.Rows));
@@ -114,6 +119,77 @@ void LSpriteBatchesLibrary::AddParticles(TArray<FRenderVertex>& Vertices, TArray
         for (const int32 Corner : {0, 1, 2, 0, 2, 3})
         {
             Indices.Add(First + Corner);
+        }
+    }
+}
+
+void LSpriteBatchesLibrary::AddRibbons(TArray<FRenderVertex>& Vertices, TArray<int32>& Indices, const FRenderParticles& Particles,
+    const FScenePlane& Plane, const FCameraView& Camera, FVector2 OutputSize)
+{
+    // A piece is cut where its texture starts again, at most this many times
+    static constexpr int32 MostCuts = 64;
+    struct FEnd final
+    {
+        FVector2 Middle;
+        FVector2 Aside;
+        float Colors[4] = {};
+        float Along = 0.0f;
+    };
+    const TArray<FRenderParticle>& Each = *Particles.Each;
+    const float Scale = Camera.PixelsPerCentimeter * 0.5f;
+    const auto MakeEnd = [&Particles, &Plane, &Camera, OutputSize, Scale](const FRenderParticle& Particle)
+    {
+        const FVector2 Way = Plane.ToPlane(Particle.GetAlong());
+        const FVector2 Across = Particles.bFaces ? FVector2(Way.X, -Way.Y) : FVector2(Way.Y, Way.X);
+        const float Length = Particles.bFaces ? 1.0f : LMathLibrary::Max(Across.Length(), 1.0e-3f);
+        FEnd End;
+        End.Middle = Camera.PlaneToScreen(Plane.ToPlane(Particle.Position), OutputSize);
+        End.Aside = Across * (Particle.Size * Scale / Length);
+        End.Along = Particle.GetPlaceAlong();
+        for (int32 Channel = 0; Channel < 4; ++Channel)
+        {
+            End.Colors[Channel] = static_cast<float>((Particle.Color >> (Channel * 8)) & 0xFF);
+        }
+        return End;
+    };
+    const auto Add = [&Vertices](const FEnd& From, const FEnd& To, float Share, float Place)
+    {
+        const FVector2 Middle = From.Middle + (To.Middle - From.Middle) * Share;
+        const FVector2 Aside = From.Aside + (To.Aside - From.Aside) * Share;
+        uint8 Colors[4] = {};
+        for (int32 Channel = 0; Channel < 4; ++Channel)
+        {
+            Colors[Channel] = static_cast<uint8>(LMathLibrary::Lerp(From.Colors[Channel], To.Colors[Channel], Share) + 0.5f);
+        }
+        const FColor Color = FColor(Colors[0], Colors[1], Colors[2], Colors[3]);
+        Vertices.Emplace(FRenderVertex(Middle - Aside, Color, FVector2(Place, 0.0f)));
+        Vertices.Emplace(FRenderVertex(Middle + Aside, Color, FVector2(Place, 1.0f)));
+    };
+    const bool bTexture = Particles.Texture.IsValid();
+    for (int32 Index = 0; Index < Each.Num(); ++Index)
+    {
+        if (Each[Index].Stretch == 0)
+        {
+            continue;
+        }
+        const FEnd From = MakeEnd(Each[Index]);
+        const FEnd To = MakeEnd(Each[Index + Each[Index].Stretch]);
+        const float Length = To.Along - From.Along;
+        float Start = From.Along;
+        for (int32 Cut = 0; Cut < MostCuts && (Cut == 0 || Start < To.Along); ++Cut)
+        {
+            // The dot is soft at its middle line too, which is what a band without a texture shows
+            const float Whole = LMathLibrary::Floor(Start);
+            const float End = bTexture && Length > 0.0f ? LMathLibrary::Min(Whole + 1.0f, To.Along) : To.Along;
+            const float Shares[2] = {Length > 0.0f ? (Start - From.Along) / Length : 0.0f, Length > 0.0f ? (End - From.Along) / Length : 1.0f};
+            const int32 First = Vertices.Num();
+            Add(From, To, Shares[0], bTexture ? Start - Whole : 0.5f);
+            Add(From, To, Shares[1], bTexture ? End - Whole : 0.5f);
+            for (const int32 Corner : {0, 1, 3, 0, 3, 2})
+            {
+                Indices.Add(First + Corner);
+            }
+            Start = End;
         }
     }
 }

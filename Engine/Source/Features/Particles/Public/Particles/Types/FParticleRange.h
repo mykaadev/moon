@@ -57,7 +57,8 @@ public: // Variables
     /** The color that each has at first, as FColor::GetPacked gives it */
     uint32* StartColor = nullptr;
 
-    /** The number that each has for its life, counted from 1, and that of the particle of another emitter that it came from, or 0 */
+    /** The number that each has for its life, counted from 1, and that of the particle of another emitter that it came from. Those that came
+     * from none share a number with the highest bit set */
     uint32* Id = nullptr;
     uint32* Owner = nullptr;
 

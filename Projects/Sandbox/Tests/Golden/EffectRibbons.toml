@@ -1,0 +1,8 @@
+# Bands along particles: two trails that face the eye, and tracks with a texture on the ground
+[Golden]
+Scene = "f773d564-f5c7-5184-b540-308458294a44"
+Frames = 90
+Width = 960
+Height = 540
+Tolerance = 6
+MaxDifferentPercent = 0.5

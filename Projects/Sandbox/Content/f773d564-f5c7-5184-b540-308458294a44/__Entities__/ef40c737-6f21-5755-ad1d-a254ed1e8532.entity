@@ -1,0 +1,12 @@
+[Object]
+Id = "ef40c737-6f21-5755-ad1d-a254ed1e8532"
+Name = "Arm"
+Format = 1
+Folder = "Lights"
+
+[Components.Transform]
+Local.Location = [60.0, -170.0, 135.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Turntable]
+DegreesPerSecond = 260.0

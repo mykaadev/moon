@@ -1,0 +1,16 @@
+[Asset]
+Id = "ee718088-9e7d-51cf-adb0-595725276270"
+Type = "Effect"
+#~ data
+[Effect]
+
+[[Effect.Emitters]]
+Name = "Trail"
+Modules = [
+    { Type = "ParticleRateModule", PerSecond = { Kind = "Fixed", From = 90.0 } },
+    { Type = "ParticleLifeModule", Seconds = { Kind = "Fixed", From = 0.7 } },
+    { Type = "ParticleSizeModule", Size = { Kind = "Fixed", From = 16.0 } },
+    { Type = "ParticleSizeOverLifeModule", Size = "0 1 -0.6 -0.6 cubic; 1 0 -1.2 -1.2 cubic" },
+    { Type = "ParticleColorOverLifeModule", Colors = { Keys = [{ Time = 0.0, Color = "#E8F6FFFF" }, { Time = 0.2, Color = "#7CC8FFE0" }, { Time = 1.0, Color = "#3050FF00" }] } },
+]
+Look = { Type = "ParticleRibbonLook", Brightness = 4.0, Blend = "Add" }

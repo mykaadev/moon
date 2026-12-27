@@ -1,0 +1,8 @@
+[Object]
+Id = "0793561c-5f9b-5483-8ca4-1a8b7183ea83"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Notes = "Bands along particles: the trails of two lights that whirl around a post, and the tracks of a cart."

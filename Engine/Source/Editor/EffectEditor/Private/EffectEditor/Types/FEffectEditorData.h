@@ -18,6 +18,7 @@ enum class EEffectAction : uint8
     BringForward,     // Draws the chosen emitter over the next one
     SendBack,         // Draws the chosen emitter under the one before
     AddModule,        // Adds a module to the chosen emitter: Value is its type
+    ChangeLook,       // Gives the chosen emitter another look: Value is its type
 };
 
 // The state of the window of an effect
@@ -53,8 +54,11 @@ struct FEffectEditorData final
     /** How high the floor of the preview is, in centimeters, which only effects that hit things have */
     float Floor = -100.0f;
 
-    /** True once the floor was put where this effect needs it */
-    bool bFloorFound = false;
+    /** True while the preview moves the effect in a circle, so that trails show */
+    bool bMoves = false;
+
+    /** True once the preview has its floor where this effect needs it, and moves an effect that needs that */
+    bool bPrepared = false;
 
     /** True until the view fits the effect */
     bool bFits = true;

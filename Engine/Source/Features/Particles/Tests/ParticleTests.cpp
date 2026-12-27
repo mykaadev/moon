@@ -1,4 +1,5 @@
 #include "Core/Jobs/Objects/MJobSystem.h"
+#include "Particles/Libraries/LParticleBandsLibrary.h"
 #include "Particles/Libraries/LParticleStepsLibrary.h"
 #include "Particles/Subsystems/SEffectsSubsystem.h"
 #include "Particles/Types/ParticleLooks.h"
@@ -198,6 +199,52 @@ TEST_CASE("Particles.AfterAnother")
         }
         CHECK(Flying.Emitters[0].Numbers[4 * Flying.Emitters[0].Room] - Heights.Last() < 10.1f);
     }
+}
+
+TEST_CASE("Particles.Ribbon")
+{
+    // Two rockets, each with a trail: a band goes along the particles of each, from the oldest to the newest, and ends at its rocket
+    FParticleBurstModule Burst;
+    Burst.Count = 2.0f;
+    FParticleSpeedModule Speed;
+    Speed.Speed = 1000.0f;
+    Speed.Spread = 60.0f;
+    FEffect Trail = MakeEffect(false, {Burst, MakeLife(5.0f), Speed});
+    Trail.Emitters[0].Name = "Rocket";
+    FParticleAfterModule After;
+    After.Emitter = "Rocket";
+    After.When = EParticleEvent::Lives;
+    After.Count = 50.0f;
+    Trail.Emitters.Add(MakeEffect(true, {After, MakeLife(0.5f)}).Emitters[0]);
+    FParticleRibbonLook Look;
+    Look.TextureLength = 100.0f;
+    Trail.Emitters[1].Look = Look;
+    FEffectRun Run = Play(Trail, 2.0f, 1.0f / 60.0f);
+    FEmitterRun& Behind = Run.Emitters[1];
+    FParticleMoment Moment;
+    FVector Min;
+    FVector Max;
+    LParticleStepsLibrary::PrepareShown(Trail.Emitters[1], Behind);
+    LParticleStepsLibrary::Show(Trail.Emitters[1], Behind, Moment, FColor::White(), 0, Behind.Count, Min, Max);
+    LParticleBandsLibrary::Link(Behind, Look.GetBand().GetValue(), &Run.Emitters[0], FVector());
+    const TArray<FRenderParticle>& Shown = *Behind.Shown;
+    REQUIRE(Shown.Num() == Behind.Count + 2);
+    int32 Ends = 0;
+    for (int32 Index = 0; Index < Shown.Num(); ++Index)
+    {
+        if (Shown[Index].Stretch == 0)
+        {
+            // One without a size went in this step, and is no part of a band
+            Ends += Shown[Index].Size > 0.0f ? 1 : 0;
+            continue;
+        }
+        const FRenderParticle& Next = Shown[Index + Shown[Index].Stretch];
+        const FVector Way = Next.Position - Shown[Index].Position;
+        CHECK(Way.Length() < 20.5f);
+        CHECK(FVector::DotProduct(Way.GetSafeNormal(), Shown[Index].GetAlong()) > 0.999f);
+        CHECK(Next.GetPlaceAlong() - Shown[Index].GetPlaceAlong() == doctest::Approx(Way.Length() / 100.0f).epsilon(0.01));
+    }
+    CHECK(Ends == 2);
 }
 
 TEST_CASE("Particles.Rate")

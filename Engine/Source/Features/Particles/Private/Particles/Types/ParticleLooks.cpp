@@ -104,3 +104,22 @@ void FParticleSpriteLook::Face(FParticleRange& Range) const
         break;
     }
 }
+
+void FParticleRibbonLook::Describe(FRenderParticles& Out) const
+{
+    Out.Texture = Texture;
+    Out.bAdds = Blend == EParticleBlend::Add;
+    Out.bLit = Light == EParticleLight::Scene;
+    Out.Brightness = Brightness;
+    Out.Softness = Softness;
+    Out.bFaces = Faces == EParticleRibbonFaces::Up;
+    Out.Lift = Faces == EParticleRibbonFaces::Up ? LMathLibrary::Max(Lift, 0.1f) : 0.0f;
+    Out.bRibbon = true;
+}
+
+TOptional<FParticleBand> FParticleRibbonLook::GetBand() const
+{
+    FParticleBand Band;
+    Band.TextureLength = TextureLength;
+    return Band;
+}

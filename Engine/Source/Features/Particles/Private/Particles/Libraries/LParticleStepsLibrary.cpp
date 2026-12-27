@@ -70,26 +70,42 @@ void LParticleStepsLibrary::Reserve(FEmitterRun& Run, int32 Count)
     Run.Ids.SetNum(Room);
     Run.Owners.SetNum(Room);
     Run.Ways.SetNum(Room);
+    Run.Lengths.SetNum(Room);
     Run.Room = Room;
 }
 
-void LParticleStepsLibrary::Remove(FEmitterRun& Run, int32 Index)
+void LParticleStepsLibrary::Copy(FEmitterRun& Run, int32 From, int32 To, int32 Count)
 {
-    const int32 Last = --Run.Count;
+    const auto CopyEach = [From, To, Count](auto* Each) { std::copy_n(Each + From, Count, Each + To); };
     for (int32 Kind = 0; Kind < FEmitterRun::NumbersEach; ++Kind)
     {
-        Run.Numbers[Kind * Run.Room + Index] = Run.Numbers[Kind * Run.Room + Last];
+        CopyEach(Run.Numbers.GetData() + Kind * Run.Room);
     }
-    Run.Colors[Index] = Run.Colors[Last];
-    Run.Ups[Index] = Run.Ups[Last];
-    Run.Ids[Index] = Run.Ids[Last];
-    Run.Owners[Index] = Run.Owners[Last];
-    Run.Ways[Index] = Run.Ways[Last];
+    CopyEach(Run.Colors.GetData());
+    CopyEach(Run.Ups.GetData());
+    CopyEach(Run.Ids.GetData());
+    CopyEach(Run.Owners.GetData());
+    CopyEach(Run.Ways.GetData());
+    CopyEach(Run.Lengths.GetData());
 }
 
 int32 LParticleStepsLibrary::FindEmitter(const FEffect& Effect, FStringView Name)
 {
     return Name.IsEmpty() ? IndexNone : Effect.Emitters.IndexOfByPredicate([Name](const FParticleEmitter& Emitter) { return Emitter.Name == Name; });
+}
+
+int32 LParticleStepsLibrary::FindFollowed(const FEffect& Effect, const FParticleEmitter& Emitter)
+{
+    for (const TAnyOf<FParticleModule>& Each : Emitter.Modules)
+    {
+        const FParticleModule* const Module = Each.Get();
+        const FParticleSource Source = Module != nullptr && Module->bOn ? Module->GetSource() : FParticleSource();
+        if (Source.When == EParticleEvent::Lives && !Source.Emitter.IsEmpty())
+        {
+            return FindEmitter(Effect, Source.Emitter);
+        }
+    }
+    return IndexNone;
 }
 
 void LParticleStepsLibrary::Listen(const FEffect& Effect, FEffectRun& Run, float DeltaTime)
@@ -150,6 +166,7 @@ void LParticleStepsLibrary::Begin(const FEffect& Effect, FEffectRun& Effects, in
     const float DeltaTime = Moment.DeltaTime;
     const float End = Run.Time - Emitter.Delay + DeltaTime;
     Run.Time += DeltaTime;
+    Run.bAppears = false;
     const bool bEnds = Effects.bStopped || (!Emitter.bLoops && Moment.Time >= Moment.Duration) || Emitter.WaitsForOthers();
     if (Emitter.bOn && DeltaTime > 0.0f)
     {
@@ -174,12 +191,20 @@ void LParticleStepsLibrary::Begin(const FEffect& Effect, FEffectRun& Effects, in
 
 void LParticleStepsLibrary::LetGo(const FParticleEmitter& Emitter, FEmitterRun& Run, const FParticleMoment& Moment)
 {
-    const float* const Ages = Run.Numbers.GetData();
-    for (int32 Index = Moment.DeltaTime > 0.0f ? Run.Count - 1 : IndexNone; Index >= 0; --Index)
+    if (Moment.DeltaTime > 0.0f && Emitter.Look.IsSet() && Emitter.Look.Get()->GetBand().IsSet())
     {
-        if (Ages[Index] >= 1.0f)
+        LetGoInOrder(Run);
+    }
+    else if (Moment.DeltaTime > 0.0f)
+    {
+        // The last one takes the place of one that goes, which is little work
+        const float* const Ages = Run.Numbers.GetData();
+        for (int32 Index = 0; Index < Run.Count; ++Index)
         {
-            Remove(Run, Index);
+            while (Index < Run.Count && Ages[Index] >= 1.0f)
+            {
+                Copy(Run, --Run.Count, Index, 1);
+            }
         }
     }
     Run.Older = Run.Count;
@@ -201,8 +226,34 @@ void LParticleStepsLibrary::LetGo(const FParticleEmitter& Emitter, FEmitterRun& 
     }
 }
 
+void LParticleStepsLibrary::LetGoInOrder(FEmitterRun& Run)
+{
+    const float* const Ages = Run.Numbers.GetData();
+    int32 Kept = 0;
+    for (int32 Index = 0; Index < Run.Count;)
+    {
+        // Those that stay and follow each other move together
+        const int32 First = Index;
+        while (Index < Run.Count && Ages[Index] < 1.0f)
+        {
+            ++Index;
+        }
+        if (Kept != First && Index != First)
+        {
+            Copy(Run, First, Kept, Index - First);
+        }
+        Kept += Index - First;
+        while (Index < Run.Count && Ages[Index] >= 1.0f)
+        {
+            ++Index;
+        }
+    }
+    Run.Count = Kept;
+}
+
 void LParticleStepsLibrary::AddOwn(const FParticleEmitter& Emitter, FEmitterRun& Run, FParticleMoment& Moment, float Left)
 {
+    Run.bAppears = true;
     const float Asked = Moment.Time;
     const float DeltaTime = Moment.DeltaTime;
     Moment.Time = LMathLibrary::Max(Asked, 0.0f);
@@ -246,7 +297,8 @@ FParticleRange LParticleStepsLibrary::Make(const FParticleEmitter& Emitter, FEmi
         New.Random[Index] = Run.Random.Fraction();
         New.StartColor[Index] = 0xFFFFFFFF;
         New.Id[Index] = ++Run.LastId;
-        New.Owner[Index] = 0;
+        New.Owner[Index] = Run.Strand;
+        Run.Lengths[Run.Count - Count + Index] = -1.0f;
     }
 
     // Where they appear comes first, as the way they go can depend on it

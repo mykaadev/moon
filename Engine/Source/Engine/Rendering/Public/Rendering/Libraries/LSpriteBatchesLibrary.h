@@ -32,4 +32,9 @@ public: // Functions
     /** Adds the corners and triangles of each of Particles, laid flat on Plane, as Camera shows them on OutputSize */
     static void AddParticles(TArray<FRenderVertex>& Vertices, TArray<int32>& Indices, const FRenderParticles& Particles,
         const FScenePlane& Plane, const FCameraView& Camera, FVector2 OutputSize);
+
+private: // Functions
+    /** The same for particles that a band goes along */
+    static void AddRibbons(TArray<FRenderVertex>& Vertices, TArray<int32>& Indices, const FRenderParticles& Particles,
+        const FScenePlane& Plane, const FCameraView& Camera, FVector2 OutputSize);
 };

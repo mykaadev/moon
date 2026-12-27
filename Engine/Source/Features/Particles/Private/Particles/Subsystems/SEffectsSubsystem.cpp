@@ -3,6 +3,7 @@
 #include "Atmosphere/Libraries/LWindsLibrary.h"
 #include "Core/Jobs/Objects/MJobSystem.h"
 #include "Particles/Components/CEffectComponent.h"
+#include "Particles/Libraries/LParticleBandsLibrary.h"
 #include "Particles/Libraries/LParticleStepsLibrary.h"
 #include "Particles/Types/FEffect.h"
 #include "Particles/Types/FEffectRun.h"
@@ -342,6 +343,10 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
         if (!Run.bStarted)
         {
             Run.Before = Run.Place;
+            for (FEmitterRun& Emitter : Run.Emitters)
+            {
+                ++Emitter.Strand;
+            }
             Work.Seconds += Run.Emitters.IsEmpty() ? Effect->WarmUp : 0.0f;
         }
         Run.bStarted = true;
@@ -427,6 +432,19 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
         Drawn.BoundsMax = Part.First == 0 ? Part.Max : FVector::Max(Drawn.BoundsMax, Part.Max);
         Part.Run->Happened.Append(Part.Hits);
     }
+    RunEach(Works.Num(), [&Works](int32 Index)
+    {
+        FEffectRun& Run = *Works[Index].Run;
+        for (int32 Emitter = 0; Emitter < Run.Emitters.Num(); ++Emitter)
+        {
+            const FParticleEmitter& Settings = Works[Index].Effect->Emitters[Emitter];
+            if (const TOptional<FParticleBand> Band = Settings.Look.IsSet() ? Settings.Look.Get()->GetBand() : TOptional<FParticleBand>(); Band.IsSet())
+            {
+                const int32 From = LParticleStepsLibrary::FindFollowed(*Works[Index].Effect, Settings);
+                LParticleBandsLibrary::Link(Run.Emitters[Emitter], Band.GetValue(), From != IndexNone ? &Run.Emitters[From] : nullptr, Run.Place.Location);
+            }
+        }
+    });
     for (const FWork& Work : Works)
     {
         for (FEmitterRun& Emitter : Work.Run->Emitters)

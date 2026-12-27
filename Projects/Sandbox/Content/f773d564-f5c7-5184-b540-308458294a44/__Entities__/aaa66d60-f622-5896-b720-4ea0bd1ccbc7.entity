@@ -1,0 +1,12 @@
+[Object]
+Id = "aaa66d60-f622-5896-b720-4ea0bd1ccbc7"
+Name = "Way"
+Format = 1
+Folder = "Cart"
+
+[Components.Transform]
+Local.Location = [40.0, 150.0, 0.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Turntable]
+DegreesPerSecond = -75.0

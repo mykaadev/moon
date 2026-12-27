@@ -46,7 +46,8 @@ void LParticleDrawsLibrary::Write(const FDrawScene& Scene, TArrayView<const int3
         Look.Columns = static_cast<uint32>(LMathLibrary::Max(Particles.Columns, 1));
         Look.Rows = static_cast<uint32>(LMathLibrary::Max(Particles.Rows, 1));
         Look.Looks = (Particles.bLit ? FDrawParticleGroup::Lit : 0) | (Particles.bAdds ? FDrawParticleGroup::Added : 0)
-            | (Particles.bBlendsFrames ? FDrawParticleGroup::Blended : 0) | (Particles.bFaces ? FDrawParticleGroup::Facing : 0);
+            | (Particles.bBlendsFrames ? FDrawParticleGroup::Blended : 0) | (Particles.bFaces ? FDrawParticleGroup::Facing : 0)
+            | (Particles.bRibbon ? FDrawParticleGroup::Ribbon : 0);
         Look.Aspect = Particles.Aspect;
         Look.Brightness = Particles.Brightness;
         Look.Softness = Particles.Softness;
@@ -54,15 +55,16 @@ void LParticleDrawsLibrary::Write(const FDrawScene& Scene, TArrayView<const int3
         Look.Nearest = Particles.Nearest;
         OutGroups[Group] = Look;
 
-        // Light that adds up is the same in any order. The memory written is slow to read, so nothing reads it back
+        // Light that adds up is the same in any order, and the particles of a band know each other by their places. The memory written is slow to read, so nothing reads it back
         const TArray<FRenderParticle>& Each = *Particles.Each;
-        if (!Particles.bAdds)
+        const bool bInOrder = Particles.bAdds || Particles.bRibbon;
+        if (!bInOrder)
         {
             SortByDistance(Each, Scene.View.GetForward(), Order, Room);
         }
         for (int32 Index = 0; Index < Each.Num(); ++Index)
         {
-            FRenderParticle Particle = Each[Particles.bAdds ? Index : static_cast<int32>(Order[Index])];
+            FRenderParticle Particle = Each[bInOrder ? Index : static_cast<int32>(Order[Index])];
             Particle.Group = static_cast<uint16>(Group);
             Out[Index] = Particle;
         }

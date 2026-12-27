@@ -82,6 +82,13 @@ void WEffectEditorWidget::DrawBar(FEffectEditorData& Data, IEditorContext& Edito
         Data.bFits = true;
     }
     LUILibrary::Tooltip("Shows the effect as in a 3D or a 2D scene. In a 2D scene its particles stay on the plane");
+    LUILibrary::SameLine();
+    if (LUILibrary::Button("Move", Data.bMoves ? EUIButton::Primary : EUIButton::Secondary))
+    {
+        Data.bMoves = !Data.bMoves;
+        Data.bFits = true;
+    }
+    LUILibrary::Tooltip("Moves the effect in a circle, to see trails and what comes along its way");
     if (LEffectEditorLibrary::NeedsFloor(Data.Effect))
     {
         LUILibrary::SameLine();

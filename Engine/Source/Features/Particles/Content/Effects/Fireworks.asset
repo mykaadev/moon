@@ -6,6 +6,18 @@ Type = "Effect"
 WarmUp = 3.0
 
 [[Effect.Emitters]]
+Name = "Tails"
+Most = 1000
+Modules = [
+    { Type = "ParticleAfterModule", Emitter = "Rockets", When = "Lives", Count = { Kind = "Fixed", From = 45.0 } },
+    { Type = "ParticleLifeModule", Seconds = { Kind = "Fixed", From = 0.75 } },
+    { Type = "ParticleSizeModule", Size = { Kind = "Fixed", From = 13.0 } },
+    { Type = "ParticleSizeOverLifeModule", Size = "0 1 -0.6 -0.6 cubic; 1 0 -1.2 -1.2 cubic" },
+    { Type = "ParticleColorOverLifeModule", Colors = { Keys = [{ Time = 0.0, Color = "#FFD090FF" }, { Time = 0.3, Color = "#FF8A40A0" }, { Time = 1.0, Color = "#60180000" }] } },
+]
+Look = { Type = "ParticleRibbonLook", Brightness = 2.5, Blend = "Add", Softness = 0.0 }
+
+[[Effect.Emitters]]
 Name = "Trails"
 Most = 2000
 Modules = [

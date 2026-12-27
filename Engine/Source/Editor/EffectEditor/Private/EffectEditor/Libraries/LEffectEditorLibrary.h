@@ -35,6 +35,9 @@ public: // Functions
     /** True when particles of the effect hit what is in their scene, so that the preview needs a floor */
     [[nodiscard]] static bool NeedsFloor(const FEffect& Effect);
 
+    /** True when the effect shows little or nothing while it stands still: a trail, or dust along a way */
+    [[nodiscard]] static bool NeedsMove(const FEffect& Effect);
+
     /** How long the timeline is, in seconds: until the last emitter ends */
     [[nodiscard]] static float GetLength(const FEffect& Effect);
 
@@ -53,6 +56,9 @@ public: // Functions
     /** The menu that adds a module of Group */
     [[nodiscard]] static TArray<FMenuItem> BuildModuleMenu(EParticleGroup Group);
 
+    /** The menu that gives the chosen emitter another look */
+    [[nodiscard]] static TArray<FMenuItem> BuildLookMenu(FEffectEditorData& Data);
+
     /** Does what Item says */
     static void RunAction(FEffectEditorData& Data, IEditorContext& Editor, const FMenuItem& Item);
 
@@ -65,6 +71,12 @@ private:
 
     /** How high the floor is at first: farther below what falls out of a wide box, such as rain */
     [[nodiscard]] static float FindFloor(const FEffect& Effect);
+
+    /** Where the effect is in the preview at the time of Data */
+    [[nodiscard]] static FTransform GetPlace(const FEffectEditorData& Data);
+
+    /** Lets Seconds pass in the preview */
+    static void Advance(FEffectEditorData& Data, float Seconds);
 
     /** Gives the preview the floor that the effect needs, or takes it away */
     static void PutFloor(FEffectEditorData& Data);

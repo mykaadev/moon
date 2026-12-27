@@ -1,0 +1,13 @@
+[Object]
+Id = "260b4f60-c617-50ae-9f4d-07ddf1ecfbec"
+Name = "Trail 1"
+Format = 1
+Folder = "Lights"
+Parent = "ef40c737-6f21-5755-ad1d-a254ed1e8532"
+
+[Components.Transform]
+Local.Location = [0.0, 95.0, 7.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Effect]
+Effect = "ee718088-9e7d-51cf-adb0-595725276270"

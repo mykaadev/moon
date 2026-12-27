@@ -37,6 +37,13 @@ enum class EParticleFaces : uint8
     Tumbles, // It turns over and over as it falls, such as leaves and paper. Turn says how fast
 };
 
+// Which way the band along particles faces
+enum class EParticleRibbonFaces : uint8
+{
+    Camera, // The camera, such as the trail of a rocket or a beam
+    Up,     // The way that is up for the effect, so that it lies on the ground, such as the track of a tire
+};
+
 // Particles are pictures that face the camera, lie flat or tumble
 struct MSTRUCT(DisplayName("Sprite"), Tooltip("Pictures that face the camera, lie flat or tumble")) FParticleSpriteLook final : public FParticleLook
 {
@@ -91,4 +98,35 @@ struct MSTRUCT(DisplayName("Sprite"), Tooltip("Pictures that face the camera, li
 private: // Functions
     /** Sets which way each particle faces, when not the camera */
     void Face(FParticleRange& Range) const;
+};
+
+// A band goes along the particles
+struct MSTRUCT(DisplayName("Ribbon"), Tooltip("A band from each particle to the next, such as a trail, a beam or the track of a tire")) FParticleRibbonLook final : public FParticleLook
+{
+    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture), Tooltip("Its left end lies at the oldest particle. Empty for a band with soft edges"))
+    FAssetId Texture;
+
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), Units("cm"), Tooltip("How much of the band one texture covers, over and over. 0 stretches it over the whole band"))
+    float TextureLength = 0.0f;
+
+    MPROPERTY(EditAnywhere, Tooltip("Whether it shines itself or the lights of the scene shine on it"))
+    EParticleLight Light = EParticleLight::Own;
+
+    MPROPERTY(EditAnywhere, EditCondition("Light == Own"), ClampMin(0.0f), Tooltip("1 is white on the screen, and more glows"))
+    float Brightness = 1.0f;
+
+    MPROPERTY(EditAnywhere, Tooltip("Whether it hides what is behind it or adds its light to it"))
+    EParticleBlend Blend = EParticleBlend::Cover;
+
+    MPROPERTY(EditAnywhere, Tooltip("Camera for trails and beams, Up to lie on the ground"))
+    EParticleRibbonFaces Faces = EParticleRibbonFaces::Camera;
+
+    MPROPERTY(EditAnywhere, EditCondition("Faces == Camera"), ClampMin(0.0f), Units("cm"), Tooltip("How far in front of a surface it fades, so that it does not cut into it"))
+    float Softness = 5.0f;
+
+    MPROPERTY(EditAnywhere, EditCondition("Faces == Up"), ClampMin(0.1f), Units("cm"), Tooltip("How far into the ground it still shows. More for uneven ground, less where feet should cover it"))
+    float Lift = 3.0f;
+
+    void Describe(FRenderParticles& Out) const override;
+    [[nodiscard]] TOptional<FParticleBand> GetBand() const override;
 };
