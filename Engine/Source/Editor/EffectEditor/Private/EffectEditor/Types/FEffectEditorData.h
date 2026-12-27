@@ -53,6 +53,9 @@ struct FEffectEditorData final
     /** How high the floor of the preview is, in centimeters, which only effects that hit things have */
     float Floor = -100.0f;
 
+    /** True once the floor was put where this effect needs it */
+    bool bFloorFound = false;
+
     /** True until the view fits the effect */
     bool bFits = true;
 

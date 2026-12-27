@@ -41,6 +41,29 @@ FParticleDistanceModule final : public FParticleModule
     [[nodiscard]] FParticleBirths Appear(const FParticleMoment& Moment) const override;
 };
 
+// Particles appear where something happens to those of another emitter
+struct MSTRUCT(DisplayName("After Another"), Tooltip("Particles appear where those of another emitter hit something, go or fly, such as the splash of a drop or the trail of a spark"))
+FParticleAfterModule final : public FParticleModule
+{
+    MPROPERTY(EditAnywhere, Tooltip("The emitter of this effect whose particles it waits for"))
+    FString Emitter;
+
+    MPROPERTY(EditAnywhere, Tooltip("What has to happen to one of them: it appears, hits something, goes, or simply lives, for a trail"))
+    EParticleEvent When = EParticleEvent::Goes;
+
+    MPROPERTY(EditAnywhere, Tooltip("How many appear each time. With Lives, how many in each second for each of them"))
+    FParticleNumber Count = 5.0f;
+
+    MPROPERTY(EditAnywhere, DisplayName("Keep Speed"), ClampMin(-1.0f), ClampMax(1.0f), Tooltip("How much of its speed they get besides their own"))
+    float Speed = 0.0f;
+
+    MPROPERTY(EditAnywhere, DisplayName("Take Color"), Tooltip("They have its color besides their own"))
+    bool bColor = false;
+
+    [[nodiscard]] EParticleGroup GetGroup() const override { return EParticleGroup::Appear; }
+    [[nodiscard]] FParticleSource GetSource() const override;
+};
+
 // Particles appear in a ball
 struct MSTRUCT(DisplayName("Ball"), Tooltip("Particles appear in a ball, or in a disc in a 2D scene")) FParticleBallModule final : public FParticleModule
 {

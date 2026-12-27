@@ -1,0 +1,19 @@
+[Object]
+Id = "89e5f2fe-230d-51bf-a909-91bf5fc4635f"
+Name = "Roof"
+Format = 1
+Folder = "Shelter"
+
+[Components.Transform]
+Local.Location = [20.0, 130.0, 150.0]
+Local.Rotation = [0.000000, -0.121869, 0.000000, 0.992546]
+Local.Scale = [2.2, 2.6, 0.08]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#7E4636FF"
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [100.0, 100.0, 100.0]
+Offset = [0.0, 0.0, 50.0]

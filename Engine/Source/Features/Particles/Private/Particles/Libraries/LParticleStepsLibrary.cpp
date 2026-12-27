@@ -1,5 +1,7 @@
 #include "Particles/Libraries/LParticleStepsLibrary.h"
 
+#include "Particles/Types/FParticleNumber.h"
+
 #include <algorithm>
 
 // The shortest life of a particle, in seconds
@@ -40,6 +42,8 @@ FParticleRange LParticleStepsLibrary::MakeRange(FEmitterRun& Run, const FParticl
     }
     Range.StartColor = Run.Colors.GetData() + First;
     Range.Up = Run.Ups.GetData() + First;
+    Range.Id = Run.Ids.GetData() + First;
+    Range.Owner = Run.Owners.GetData() + First;
     Range.Way = Run.Ways.GetData() + First;
     return Range;
 }
@@ -63,6 +67,8 @@ void LParticleStepsLibrary::Reserve(FEmitterRun& Run, int32 Count)
     Run.Numbers = MoveTemp(Numbers);
     Run.Colors.SetNum(Room);
     Run.Ups.SetNum(Room);
+    Run.Ids.SetNum(Room);
+    Run.Owners.SetNum(Room);
     Run.Ways.SetNum(Room);
     Run.Room = Room;
 }
@@ -76,13 +82,100 @@ void LParticleStepsLibrary::Remove(FEmitterRun& Run, int32 Index)
     }
     Run.Colors[Index] = Run.Colors[Last];
     Run.Ups[Index] = Run.Ups[Last];
+    Run.Ids[Index] = Run.Ids[Last];
+    Run.Owners[Index] = Run.Owners[Last];
     Run.Ways[Index] = Run.Ways[Last];
 }
 
-void LParticleStepsLibrary::Begin(const FParticleEmitter& Emitter, FEmitterRun& Run, FParticleMoment& Moment, bool bStopped)
+int32 LParticleStepsLibrary::FindEmitter(const FEffect& Effect, FStringView Name)
+{
+    return Name.IsEmpty() ? IndexNone : Effect.Emitters.IndexOfByPredicate([Name](const FParticleEmitter& Emitter) { return Emitter.Name == Name; });
+}
+
+void LParticleStepsLibrary::Listen(const FEffect& Effect, FEffectRun& Run, float DeltaTime)
+{
+    // While the clock stands still nothing is told, so nothing is told twice or lost
+    for (FEmitterRun& Each : Run.Emitters)
+    {
+        Each.Heard = 0;
+        Each.Told.SetNum(0);
+    }
+    if (DeltaTime <= 0.0f)
+    {
+        return;
+    }
+    for (const FParticleEmitter& Emitter : Effect.Emitters)
+    {
+        for (const TAnyOf<FParticleModule>& Each : Emitter.Modules)
+        {
+            const FParticleModule* const Module = Each.Get();
+            const FParticleSource Source = Module != nullptr && Module->bOn && Emitter.bOn ? Module->GetSource() : FParticleSource();
+            if (const int32 From = FindEmitter(Effect, Source.Emitter); From != IndexNone)
+            {
+                Run.Emitters[From].Heard |= 1u << static_cast<uint32>(Source.When);
+            }
+        }
+    }
+    for (FEmitterRun& Each : Run.Emitters)
+    {
+        Swap(Each.Happened, Each.Told);
+        Each.Happened.SetNum(0);
+        const bool bGoes = (Each.Heard & (1u << static_cast<uint32>(EParticleEvent::Goes))) != 0;
+        const bool bLives = (Each.Heard & (1u << static_cast<uint32>(EParticleEvent::Lives))) != 0;
+        if (!bGoes && !bLives)
+        {
+            continue;
+        }
+        const FParticleMoment Moment;
+        const FParticleRange All = MakeRange(Each, Moment, 0, Each.Count);
+        for (int32 Index = 0; Index < All.Count; ++Index)
+        {
+            const bool bOver = All.Age[Index] >= 1.0f;
+            if (bOver ? bGoes : bLives)
+            {
+                Each.Told.Add(All.MakeEvent(Index, bOver ? EParticleEvent::Goes : EParticleEvent::Lives));
+            }
+        }
+    }
+}
+
+void LParticleStepsLibrary::Begin(const FEffect& Effect, FEffectRun& Effects, int32 Index, FParticleMoment& Moment)
+{
+    const FParticleEmitter& Emitter = Effect.Emitters[Index];
+    FEmitterRun& Run = Effects.Emitters[Index];
+    LetGo(Emitter, Run, Moment);
+
+    // New ones appear only in the part of the step in which the emitter runs. While the clock stands still nothing does, not even a
+    // random number is drawn, so an effect is the same however long the assets of its scene take to load
+    const float DeltaTime = Moment.DeltaTime;
+    const float End = Run.Time - Emitter.Delay + DeltaTime;
+    Run.Time += DeltaTime;
+    const bool bEnds = Effects.bStopped || (!Emitter.bLoops && Moment.Time >= Moment.Duration) || Emitter.WaitsForOthers();
+    if (Emitter.bOn && DeltaTime > 0.0f)
+    {
+        if (!bEnds && End > 0.0f)
+        {
+            AddOwn(Emitter, Run, Moment, LMathLibrary::Min(DeltaTime, End));
+        }
+
+        // Those that come from others do also after the effect was stopped: drops in the air still splash
+        for (const TAnyOf<FParticleModule>& Each : Emitter.Modules)
+        {
+            const FParticleModule* const Module = Each.Get();
+            const FParticleSource Source = Module != nullptr && Module->bOn ? Module->GetSource() : FParticleSource();
+            if (const int32 From = FindEmitter(Effect, Source.Emitter); From != IndexNone)
+            {
+                AddAfter(Emitter, Run, Moment, Source, Effects.Emitters[From]);
+            }
+        }
+    }
+    Run.bOver = bEnds && Run.Count == 0;
+}
+
+void LParticleStepsLibrary::LetGo(const FParticleEmitter& Emitter, FEmitterRun& Run, const FParticleMoment& Moment)
 {
     const float* const Ages = Run.Numbers.GetData();
-    for (int32 Index = Run.Count - 1; Index >= 0; --Index)
+    for (int32 Index = Moment.DeltaTime > 0.0f ? Run.Count - 1 : IndexNone; Index >= 0; --Index)
     {
         if (Ages[Index] >= 1.0f)
         {
@@ -106,21 +199,14 @@ void LParticleStepsLibrary::Begin(const FParticleEmitter& Emitter, FEmitterRun& 
             All.Up[Index] = Moment.Place.DirectionToWorld(Moment.Before.DirectionToLocal(All.Up[Index])).GetSafeNormal();
         }
     }
+}
 
-    // New ones appear only in the part of the step in which the emitter runs. While the clock stands still nothing does, not even a
-    // random number is drawn, so an effect is the same however long the assets of its scene take to load
-    const float DeltaTime = Moment.DeltaTime;
-    const float End = Run.Time - Emitter.Delay + DeltaTime;
-    Run.Time += DeltaTime;
-    const bool bEnds = bStopped || (!Emitter.bLoops && Moment.Time >= Moment.Duration);
-    Run.bOver = bEnds && Run.Count == 0;
-    if (bEnds || !Emitter.bOn || End <= 0.0f || DeltaTime <= 0.0f)
-    {
-        return;
-    }
+void LParticleStepsLibrary::AddOwn(const FParticleEmitter& Emitter, FEmitterRun& Run, FParticleMoment& Moment, float Left)
+{
     const float Asked = Moment.Time;
+    const float DeltaTime = Moment.DeltaTime;
     Moment.Time = LMathLibrary::Max(Asked, 0.0f);
-    Moment.DeltaTime = LMathLibrary::Min(DeltaTime, End);
+    Moment.DeltaTime = Left;
     if (!Emitter.bLoops)
     {
         Moment.DeltaTime = LMathLibrary::Min(Moment.DeltaTime, Moment.Duration - Moment.Time);
@@ -143,12 +229,8 @@ void LParticleStepsLibrary::Begin(const FParticleEmitter& Emitter, FEmitterRun& 
     Moment.DeltaTime = DeltaTime;
 }
 
-void LParticleStepsLibrary::Add(const FParticleEmitter& Emitter, FEmitterRun& Run, const FParticleMoment& Moment, int32 Count, bool bAtOnce)
+FParticleRange LParticleStepsLibrary::Make(const FParticleEmitter& Emitter, FEmitterRun& Run, const FParticleMoment& Moment, int32 Count)
 {
-    if (Count <= 0)
-    {
-        return;
-    }
     Reserve(Run, Run.Count + Count);
     FParticleRange New = MakeRange(Run, Moment, Run.Count, Count);
     Run.Count += Count;
@@ -163,6 +245,8 @@ void LParticleStepsLibrary::Add(const FParticleEmitter& Emitter, FEmitterRun& Ru
         New.Size[Index] = 10.0f;
         New.Random[Index] = Run.Random.Fraction();
         New.StartColor[Index] = 0xFFFFFFFF;
+        New.Id[Index] = ++Run.LastId;
+        New.Owner[Index] = 0;
     }
 
     // Where they appear comes first, as the way they go can depend on it
@@ -176,38 +260,143 @@ void LParticleStepsLibrary::Add(const FParticleEmitter& Emitter, FEmitterRun& Ru
             }
         }
     }
+    return New;
+}
 
-    // Into the world, each at its own moment of the step, so that a fast effect leaves a trail without gaps
-    const FParticlePlace& Place = Moment.Place;
-    const FVector Moved = Place.Location - Moment.Before.Location;
+void LParticleStepsLibrary::Place(FParticleRange& New, int32 Index, const FParticlePlace& Place, const FVector& Speed, float Passed)
+{
+    const FVector Whole = Place.DirectionToWorld(FVector(New.SpeedX[Index], New.SpeedY[Index], New.SpeedZ[Index])) + Speed;
+    const FVector Start = Place.ToWorld(FVector(New.X[Index], New.Y[Index], New.Z[Index]));
+    const FVector At = Start + Whole * Passed;
+    New.Way[Index] = FParticleWay();
+    New.Way[Index].Place = Start;
+    New.X[Index] = At.X;
+    New.Y[Index] = At.Y;
+    New.Z[Index] = At.Z;
+    New.SpeedX[Index] = Whole.X;
+    New.SpeedY[Index] = Whole.Y;
+    New.SpeedZ[Index] = Whole.Z;
+    New.Size[Index] *= Place.GetScale();
+    New.Life[Index] = LMathLibrary::Max(New.Life[Index], ShortestLife);
+    New.Age[Index] = Passed / New.Life[Index];
+    New.Turn[Index] += New.Spin[Index] * Passed;
+}
+
+void LParticleStepsLibrary::Add(const FParticleEmitter& Emitter, FEmitterRun& Run, const FParticleMoment& Moment, int32 Count, bool bAtOnce)
+{
+    if (Count <= 0)
+    {
+        return;
+    }
+
+    // Each at its own moment of the step, so that a fast effect leaves a trail without gaps
+    FParticleRange New = Make(Emitter, Run, Moment, Count);
+    const FVector Moved = Emitter.bFollows ? FVector() : Moment.Place.Location - Moment.Before.Location;
+    FParticlePlace At = Moment.Place;
     for (int32 Index = 0; Index < Count; ++Index)
     {
         const float Left = bAtOnce ? 0.0f : 1.0f - (static_cast<float>(Index) + 0.5f) / static_cast<float>(Count);
-        const float Passed = Left * Moment.DeltaTime;
-        const FVector Speed = Place.DirectionToWorld(FVector(New.SpeedX[Index], New.SpeedY[Index], New.SpeedZ[Index]));
-        const FVector Start = Place.ToWorld(FVector(New.X[Index], New.Y[Index], New.Z[Index])) - Moved * (Emitter.bFollows ? 0.0f : Left);
-        const FVector At = Start + Speed * Passed;
-        New.Way[Index] = FParticleWay();
-        New.Way[Index].Place = Start;
-        New.X[Index] = At.X;
-        New.Y[Index] = At.Y;
-        New.Z[Index] = At.Z;
-        New.SpeedX[Index] = Speed.X;
-        New.SpeedY[Index] = Speed.Y;
-        New.SpeedZ[Index] = Speed.Z;
-        New.Size[Index] *= Place.GetScale();
-        New.Life[Index] = LMathLibrary::Max(New.Life[Index], ShortestLife);
-        New.Age[Index] = Passed / New.Life[Index];
-        New.Turn[Index] += New.Spin[Index] * Passed;
+        At.Location = Moment.Place.Location - Moved * Left;
+        Place(New, Index, At, FVector(), Left * Moment.DeltaTime);
+    }
+    TellNew(Run, New);
+}
+
+void LParticleStepsLibrary::AddAfter(const FParticleEmitter& Emitter, FEmitterRun& Run, const FParticleMoment& Moment, const FParticleSource& Source, const FEmitterRun& From)
+{
+    // One that lives has some at even times of its life, whatever the steps are; each has its own start, so that they do not all come
+    // in the same moment
+    const float DeltaTime = Moment.DeltaTime;
+    TArray<FSeed> Seeds;
+    for (const FParticleEvent& Event : From.Told)
+    {
+        if (Event.What != Source.When)
+        {
+            continue;
+        }
+        FSeed Seed;
+        Seed.Event = &Event;
+        const bool bLives = Event.What == EParticleEvent::Lives;
+        const float Count = LMathLibrary::Max(Source.Count->Get(Moment, bLives ? Event.Random : Moment.Random->Fraction()), 0.0f);
+        const float Before = bLives ? Event.Seconds * Count + Event.Random : 0.0f;
+        const float After = bLives ? Before + DeltaTime * Count : Count + Moment.Random->Fraction();
+        const int32 Room = Emitter.Most - Run.Count - Seeds.Num();
+        const int32 Whole = static_cast<int32>(LMathLibrary::Min(LMathLibrary::Floor(After) - LMathLibrary::Floor(Before), static_cast<float>(Room)));
+        for (int32 Index = 0; Index < Whole; ++Index)
+        {
+            Seed.Passed = bLives ? (After - LMathLibrary::Floor(Before) - 1.0f - static_cast<float>(Index)) / Count : 0.0f;
+            Seeds.Add(Seed);
+        }
+    }
+    if (Seeds.IsEmpty())
+    {
+        return;
+    }
+    FParticleRange New = Make(Emitter, Run, Moment, Seeds.Num());
+    for (int32 Index = 0; Index < Seeds.Num(); ++Index)
+    {
+        // The other particle goes on in this step, so that a trail begins where it is and not where it was
+        const FSeed& Seed = Seeds[Index];
+        const FParticleEvent& Event = *Seed.Event;
+        const bool bHits = Event.What == EParticleEvent::Hits;
+        FParticlePlace At = bHits ? TurnUp(Moment.Place, Event.Up) : Moment.Place;
+        At.Location = Event.What == EParticleEvent::Lives ? Event.Place + Event.Speed * (DeltaTime - Seed.Passed) : Event.Place;
+        Place(New, Index, At, Event.Speed * Source.Speed, Seed.Passed);
+        New.Up[Index] = bHits ? Event.Up : New.Up[Index];
+        New.Owner[Index] = Event.Id;
+        if (Source.bColor)
+        {
+            uint32 Color = 0;
+            for (uint32 Shift = 0; Shift < 32; Shift += 8)
+            {
+                Color |= (((New.StartColor[Index] >> Shift) & 0xFF) * ((Event.Color >> Shift) & 0xFF) + 127) / 255 << Shift;
+            }
+            New.StartColor[Index] = Color;
+        }
+    }
+    TellNew(Run, New);
+}
+
+FParticlePlace LParticleStepsLibrary::TurnUp(const FParticlePlace& Place, const FVector& Up)
+{
+    const FVector Before = Place.Up.GetSafeNormal();
+    if (Up == Before)
+    {
+        return Place;
+    }
+
+    // Forward stays as well as it can. In a 2D scene it does entirely, as nothing goes along it
+    const FVector Forward = Place.Forward.GetSafeNormal();
+    const FVector Across = Forward - Up * FVector::DotProduct(Forward, Up);
+    const FVector Aside = Before - Up * FVector::DotProduct(Before, Up);
+    const FVector NewForward = (Across.Length() > 0.1f ? Across : Aside).GetSafeNormal();
+    const FVector Right = FVector::CrossProduct(Up, NewForward);
+    const float Side = FVector::DotProduct(FVector::CrossProduct(Before, Forward), Place.Right) >= 0.0f ? 1.0f : -1.0f;
+    FParticlePlace Turned = Place;
+    Turned.Forward = NewForward * Place.Forward.Length();
+    Turned.Right = Right * (Side * Place.Right.Length());
+    Turned.Up = Up * Place.Up.Length();
+    return Turned;
+}
+
+void LParticleStepsLibrary::TellNew(FEmitterRun& Run, const FParticleRange& New)
+{
+    if ((Run.Heard & (1u << static_cast<uint32>(EParticleEvent::Appears))) != 0)
+    {
+        for (int32 Index = 0; Index < New.Count; ++Index)
+        {
+            Run.Happened.Add(New.MakeEvent(Index, EParticleEvent::Appears));
+        }
     }
 }
 
-void LParticleStepsLibrary::Move(const FParticleEmitter& Emitter, FEmitterRun& Run, const FParticleMoment& Moment, int32 First, int32 Count)
+void LParticleStepsLibrary::Move(const FParticleEmitter& Emitter, FEmitterRun& Run, const FParticleMoment& Moment, int32 First, int32 Count, TArray<FParticleEvent>& OutHits)
 {
     alignas(16) float Pace[MostAtOnce];
     std::fill_n(Pace, Count, 1.0f);
     FParticleRange Range = MakeRange(Run, Moment, First, Count);
     Range.Pace = Pace;
+    Range.Hits = (Run.Heard & (1u << static_cast<uint32>(EParticleEvent::Hits))) != 0 ? &OutHits : nullptr;
     for (const bool bHits : {false, true})
     {
         for (const TAnyOf<FParticleModule>& Each : Emitter.Modules)
@@ -337,15 +526,16 @@ void LParticleStepsLibrary::Show(const FParticleEmitter& Emitter, FEmitterRun& R
 void LParticleStepsLibrary::Step(const FEffect& Effect, FEffectRun& Run, float DeltaTime)
 {
     Run.Emitters.SetNum(Effect.Emitters.Num());
+    Listen(Effect, Run, DeltaTime);
     for (int32 Index = 0; Index < Effect.Emitters.Num(); ++Index)
     {
         const FParticleEmitter& Emitter = Effect.Emitters[Index];
         FEmitterRun& Each = Run.Emitters[Index];
         FParticleMoment Moment = MakeMoment(Run, Emitter, Each, DeltaTime);
-        Begin(Emitter, Each, Moment, Run.bStopped);
+        Begin(Effect, Run, Index, Moment);
         for (int32 First = 0; First < Each.Older; First += MostAtOnce)
         {
-            Move(Emitter, Each, Moment, First, LMathLibrary::Min(Each.Older - First, MostAtOnce));
+            Move(Emitter, Each, Moment, First, LMathLibrary::Min(Each.Older - First, MostAtOnce), Each.Happened);
         }
     }
 }

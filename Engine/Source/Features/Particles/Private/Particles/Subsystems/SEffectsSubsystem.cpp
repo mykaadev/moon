@@ -43,6 +43,9 @@ struct FParticlePart final
     int32 First = 0;
     int32 Count = 0;
 
+    /** Those that hit something, when somebody waits for it */
+    TArray<FParticleEvent> Hits;
+
     /** The box around them */
     FVector Min = FVector::One() * 1.0e30f;
     FVector Max = FVector::One() * -1.0e30f;
@@ -324,7 +327,7 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
         }
 
         // One that never ends rests while nobody sees it, and catches up once somebody does
-        const bool bEndless = !Run.bStopped && !Effect->Emitters.ContainsByPredicate([](const FParticleEmitter& Emitter) { return !Emitter.bLoops; });
+        const bool bEndless = !Run.bStopped && !Effect->Emitters.ContainsByPredicate([](const FParticleEmitter& Emitter) { return !Emitter.bLoops && !Emitter.WaitsForOthers(); });
         if (Run.bStarted && !Run.bSeen && bEndless && !bKeepsMoving)
         {
             Run.Rested += Passed;
@@ -378,11 +381,12 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
             LParticleStepsLibrary::Step(*Work.Effect, Run, LongestStep);
             Run.Before = Run.Place;
         }
+        LParticleStepsLibrary::Listen(*Work.Effect, Run, Work.Seconds);
         for (int32 Emitter = 0; Emitter < Run.Emitters.Num(); ++Emitter)
         {
             FParticleMoment& Moment = Moments[Work.FirstMoment + Emitter];
             Moment = LParticleStepsLibrary::MakeMoment(Run, Work.Effect->Emitters[Emitter], Run.Emitters[Emitter], Work.Seconds);
-            LParticleStepsLibrary::Begin(Work.Effect->Emitters[Emitter], Run.Emitters[Emitter], Moment, Run.bStopped);
+            LParticleStepsLibrary::Begin(*Work.Effect, Run, Emitter, Moment);
             LParticleStepsLibrary::PrepareShown(Work.Effect->Emitters[Emitter], Run.Emitters[Emitter]);
         }
     });
@@ -412,7 +416,7 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
         FParticlePart& Part = Parts[Index];
         if (const int32 Older = LMathLibrary::Min(Part.Run->Older - Part.First, Part.Count); Older > 0)
         {
-            LParticleStepsLibrary::Move(*Part.Emitter, *Part.Run, *Part.Moment, Part.First, Older);
+            LParticleStepsLibrary::Move(*Part.Emitter, *Part.Run, *Part.Moment, Part.First, Older, Part.Hits);
         }
         LParticleStepsLibrary::Show(*Part.Emitter, *Part.Run, *Part.Moment, Part.Tint, Part.First, Part.Count, Part.Min, Part.Max);
     });
@@ -421,6 +425,7 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
         FRenderParticles& Drawn = Part.Run->Drawn;
         Drawn.BoundsMin = Part.First == 0 ? Part.Min : FVector::Min(Drawn.BoundsMin, Part.Min);
         Drawn.BoundsMax = Part.First == 0 ? Part.Max : FVector::Max(Drawn.BoundsMax, Part.Max);
+        Part.Run->Happened.Append(Part.Hits);
     }
     for (const FWork& Work : Works)
     {

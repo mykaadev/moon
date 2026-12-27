@@ -134,6 +134,72 @@ TEST_CASE("Particles.Collide")
     CHECK(Emitter.Ups[0] == FVector::Up());
 }
 
+TEST_CASE("Particles.AfterAnother")
+{
+    // Ten drops fall on a floor, and each splashes into three
+    FParticleBurstModule Burst;
+    Burst.Count = 10.0f;
+    FParticleCollideModule Collide;
+    Collide.bGoes = true;
+    Collide.Radius = 0.0f;
+    FEffect Rain = MakeEffect(false, {Burst, MakeLife(5.0f), FParticleGravityModule(), Collide});
+    Rain.Emitters[0].Name = "Drops";
+    FParticleAfterModule After;
+    After.Emitter = "Drops";
+    After.When = EParticleEvent::Hits;
+    After.Count = 3.0f;
+    Rain.Emitters.Add(MakeEffect(true, {After, MakeLife(1.0f)}).Emitters[0]);
+    FParticleScene Scene;
+    Scene.Floor = -100.0f;
+    FEffectRun Run;
+    Run.Fall = FVector(0.0f, 0.0f, -980.0f);
+    Run.Scene = &Scene;
+    int32 Most = 0;
+    for (int32 Step = 0; Step < 150; ++Step)
+    {
+        LParticleStepsLibrary::Step(Rain, Run, 1.0f / 60.0f);
+        Most = LMathLibrary::Max(Most, Run.Emitters[1].Count);
+        for (int32 Index = 0; Index < Run.Emitters[1].Count; ++Index)
+        {
+            CHECK(Run.Emitters[1].Numbers[4 * Run.Emitters[1].Room + Index] == doctest::Approx(-100.0f).epsilon(0.01));
+        }
+    }
+    CHECK(Most == 30);
+    CHECK(Run.Emitters[0].bOver);
+    CHECK(Run.Emitters[1].bOver);
+
+    // A trail has no gaps, however far its particle goes in one step
+    Burst.Count = 1.0f;
+    FParticleSpeedModule Speed;
+    Speed.Speed = 1000.0f;
+    Speed.Spread = 0.0f;
+    FEffect Trail = MakeEffect(false, {Burst, MakeLife(5.0f), Speed});
+    Trail.Emitters[0].Name = "Rocket";
+    After.Emitter = "Rocket";
+    After.When = EParticleEvent::Lives;
+    After.Count = 100.0f;
+    Trail.Emitters.Add(MakeEffect(true, {After, MakeLife(5.0f)}).Emitters[0]);
+    for (const float StepTime : {1.0f / 20.0f, 1.0f / 144.0f})
+    {
+        const FEffectRun Flying = Play(Trail, 1.0f, StepTime);
+        const FEmitterRun& Behind = Flying.Emitters[1];
+        CHECK(Behind.Count >= 93);
+        CHECK(Behind.Count <= 101);
+        TArray<float> Heights;
+        for (int32 Index = 0; Index < Behind.Count; ++Index)
+        {
+            Heights.Add(Behind.Numbers[4 * Behind.Room + Index]);
+            CHECK(Behind.Owners[Index] == Flying.Emitters[0].Ids[0]);
+        }
+        Heights.Sort();
+        for (int32 Index = 1; Index < Heights.Num(); ++Index)
+        {
+            CHECK(Heights[Index] - Heights[Index - 1] == doctest::Approx(10.0f).epsilon(0.01));
+        }
+        CHECK(Flying.Emitters[0].Numbers[4 * Flying.Emitters[0].Room] - Heights.Last() < 10.1f);
+    }
+}
+
 TEST_CASE("Particles.Rate")
 {
     // As many particles, spread as far, however many frames a second has

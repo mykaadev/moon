@@ -19,13 +19,37 @@ void WEffectModulesWidget::Draw(FEffectEditorData& Data, IEditorContext& Editor,
     FPropertyGridContext OfEmitter = Context;
     OfEmitter.HiddenProperties.Add("Modules");
     OfEmitter.HiddenProperties.Add("Look");
+    if (Emitter->WaitsForOthers())
+    {
+        for (const FStringView Property : {"Delay", "Duration", "bLoops"})
+        {
+            OfEmitter.HiddenProperties.Add(Property);
+        }
+    }
+    const FString Name = Emitter->Name;
     if (Fields.Draw("Emitter", LReflectionLibrary::GetStruct<FParticleEmitter>(), Emitter, OfEmitter))
     {
+        LEffectEditorLibrary::RenameSource(Data.Effect, Name, Emitter->Name);
         LEffectEditorLibrary::MarkChanged(Data);
     }
+
+    // A module that waits for another emitter picks it by its name
+    FPropertyGridContext OfModules = Context;
+    OfModules.GetChoices = [&Data](const FPropertyRowView& Row) -> TOptional<TArray<FString>>
+    {
+        TArray<FString> Names;
+        for (int32 Index = 0; Row.Property != nullptr && Row.Property->Name == "Emitter" && Index < Data.Effect.Emitters.Num(); ++Index)
+        {
+            if (Index != Data.Emitter)
+            {
+                Names.Add(Data.Effect.Emitters[Index].Name);
+            }
+        }
+        return Names.IsEmpty() ? TOptional<TArray<FString>>() : TOptional<TArray<FString>>(MoveTemp(Names));
+    };
     for (const EParticleGroup Group : {EParticleGroup::Appear, EParticleGroup::Shape, EParticleGroup::Start, EParticleGroup::Forces, EParticleGroup::OverLife, EParticleGroup::Hits})
     {
-        DrawGroup(Data, Editor, Fields, Context, Group);
+        DrawGroup(Data, Editor, Fields, OfModules, Group);
     }
     if (Emitter->Look.IsSet() && Fields.Draw(FString::Format("Look: {}", Emitter->Look.GetStruct()->DisplayName), *Emitter->Look.GetStruct(), Emitter->Look.GetAddress(), Context))
     {

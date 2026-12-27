@@ -38,6 +38,12 @@ public: // Functions
     /** How long the timeline is, in seconds: until the last emitter ends */
     [[nodiscard]] static float GetLength(const FEffect& Effect);
 
+    /** Lets modules that wait for the emitter Before wait for After, its new name */
+    static void RenameSource(FEffect& Effect, FStringView Before, FStringView After);
+
+    /** Why the emitter Index does not show what a person expects, or empty: it waits for one that is not there, or has too many particles */
+    [[nodiscard]] static FString FindProblem(const FEffect& Effect, int32 Index, int32 Count);
+
     /** The menu that adds an emitter: a simple one, or one of another effect */
     [[nodiscard]] static TArray<struct FMenuItem> BuildAddMenu(IEditorContext& Editor);
 
@@ -56,6 +62,9 @@ public: // Functions
 private:
     /** Makes the world of the preview */
     static void MakeScene(FEffectEditorData& Data, IEditorContext& Editor);
+
+    /** How high the floor is at first: farther below what falls out of a wide box, such as rain */
+    [[nodiscard]] static float FindFloor(const FEffect& Effect);
 
     /** Gives the preview the floor that the effect needs, or takes it away */
     static void PutFloor(FEffectEditorData& Data);

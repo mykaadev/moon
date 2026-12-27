@@ -1,0 +1,8 @@
+[Object]
+Id = "0cb18126-66fd-564f-b1ba-4eae9e5c67c2"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Notes = "Rain that splashes where it lands: on the ground, on a roof and on boxes. Under the roof it stays dry."

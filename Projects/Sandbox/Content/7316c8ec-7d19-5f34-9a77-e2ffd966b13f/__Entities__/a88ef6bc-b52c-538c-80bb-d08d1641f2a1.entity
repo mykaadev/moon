@@ -1,0 +1,11 @@
+[Object]
+Id = "a88ef6bc-b52c-538c-80bb-d08d1641f2a1"
+Name = "Left"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, -500.0, 0.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Effect]
+Effect = "39acb9a8-4cca-5eb1-9813-094e31e03aa5"

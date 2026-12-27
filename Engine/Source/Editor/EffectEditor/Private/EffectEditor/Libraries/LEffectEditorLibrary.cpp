@@ -8,6 +8,7 @@
 #include "EditorFramework/EditorContext/Interfaces/IEditorContext.h"
 #include "EditorFramework/EditorRegistries/Types/FPlacedEntity.h"
 #include "EditorFramework/Menus/Libraries/LMenusLibrary.h"
+#include "Particles/Types/ParticleModules.h"
 #include "World/Components/CCameraComponent.h"
 #include "World/Components/CSceneSettingsComponent.h"
 #include "World/Components/CTransformComponent.h"
@@ -82,7 +83,7 @@ float LEffectEditorLibrary::GetLength(const FEffect& Effect)
     float Length = 0.5f;
     for (const FParticleEmitter& Emitter : Effect.Emitters)
     {
-        Length = LMathLibrary::Max(Length, Emitter.Delay + Emitter.Duration);
+        Length = LMathLibrary::Max(Length, Emitter.WaitsForOthers() ? 0.0f : Emitter.Delay + Emitter.Duration);
     }
     return Length;
 }
@@ -93,6 +94,24 @@ bool LEffectEditorLibrary::NeedsFloor(const FEffect& Effect)
     {
         return Emitter.Modules.ContainsByPredicate([](const TAnyOf<FParticleModule>& Module) { return Module.IsSet() && Module.Get()->GetGroup() == EParticleGroup::Hits; });
     });
+}
+
+float LEffectEditorLibrary::FindFloor(const FEffect& Effect)
+{
+    static constexpr float Nearest = 100.0f;
+    static constexpr float ForWidth = 0.4f;
+    float Below = Nearest;
+    for (const FParticleEmitter& Emitter : Effect.Emitters)
+    {
+        for (const TAnyOf<FParticleModule>& Module : Emitter.Modules)
+        {
+            if (const FParticleBoxModule* const Box = Module.Find<FParticleBoxModule>())
+            {
+                Below = LMathLibrary::Max(Below, LMathLibrary::Max(Box->Size.X, Box->Size.Y) * ForWidth);
+            }
+        }
+    }
+    return -Below;
 }
 
 void LEffectEditorLibrary::PutFloor(FEffectEditorData& Data)
@@ -150,6 +169,11 @@ void LEffectEditorLibrary::Fit(FEffectEditorData& Data)
 {
     FVector Min = FVector(-20.0f, -20.0f, -20.0f);
     FVector Max = FVector(20.0f, 20.0f, 20.0f);
+    if (!Data.bFloorFound)
+    {
+        Data.Floor = FindFloor(Data.Effect);
+        Data.bFloorFound = true;
+    }
     Restart(Data);
     for (float Time = 0.0f; Time < LooksAhead; Time += JumpStep)
     {
@@ -198,6 +222,53 @@ void LEffectEditorLibrary::Update(FEffectEditorData& Data, IEditorContext& Edito
     Data.Scene->GetWorld().Update(Step, 1.0f);
     const float Cost = static_cast<float>(LSystemLibrary::GetSecondsSince(Before) * 1000.0);
     Data.Cost = LMathLibrary::Lerp(Data.Cost, Cost, 0.05f);
+}
+
+void LEffectEditorLibrary::RenameSource(FEffect& Effect, FStringView Before, FStringView After)
+{
+    if (Before == After || Effect.Emitters.ContainsByPredicate([Before](const FParticleEmitter& Emitter) { return Emitter.Name == Before; }))
+    {
+        return;
+    }
+    for (FParticleEmitter& Emitter : Effect.Emitters)
+    {
+        for (TAnyOf<FParticleModule>& Module : Emitter.Modules)
+        {
+            if (FParticleAfterModule* const Waits = Module.Find<FParticleAfterModule>(); Waits != nullptr && Waits->Emitter == Before)
+            {
+                Waits->Emitter = FString(After);
+            }
+        }
+    }
+}
+
+FString LEffectEditorLibrary::FindProblem(const FEffect& Effect, int32 Index, int32 Count)
+{
+    const FParticleEmitter& Emitter = Effect.Emitters[Index];
+    for (const TAnyOf<FParticleModule>& Each : Emitter.Modules)
+    {
+        const FParticleModule* const Module = Each.Get();
+        if (Module == nullptr || !Module->bOn || Module->GetGroup() != EParticleGroup::Appear)
+        {
+            continue;
+        }
+        if (Each.GetStruct() == &LReflectionLibrary::GetStruct<FParticleAfterModule>() && Module->GetSource().Emitter.IsEmpty())
+        {
+            return "After Another needs an emitter to wait for.";
+        }
+        const FParticleSource Source = Module->GetSource();
+        const FParticleEmitter* const From = Effect.Emitters.FindByPredicate([&Source](const FParticleEmitter& Other) { return Other.Name == Source.Emitter; });
+        if (!Source.Emitter.IsEmpty() && From == nullptr)
+        {
+            return FString::Format("It waits for the emitter {}, which this effect does not have.", Source.Emitter);
+        }
+        if (From != nullptr && Source.When == EParticleEvent::Hits
+            && !From->Modules.ContainsByPredicate([](const TAnyOf<FParticleModule>& Other) { return Other.IsSet() && Other.Get()->bOn && Other.Get()->GetGroup() == EParticleGroup::Hits; }))
+        {
+            return FString::Format("It waits until {} hits something, but that emitter goes through everything. Add Collide to it.", Source.Emitter);
+        }
+    }
+    return Count >= Emitter.Most ? FString("It has as many particles as Most at Once allows, so no more appear.") : FString();
 }
 
 TArray<FMenuItem> LEffectEditorLibrary::BuildAddMenu(IEditorContext& Editor)

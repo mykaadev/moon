@@ -198,6 +198,13 @@ void FParticlePullModule::Move(FParticleRange& Range) const
     }
 }
 
+// The speed up to which a particle that touches something lies down on it: more than it falls in one step, else it would never rest
+static float GetRestSpeed(const FParticleMoment& Moment)
+{
+    static constexpr float Slowest = 5.0f;
+    return LMathLibrary::Max(Moment.Fall.Length() * Moment.DeltaTime * 1.5f, Slowest);
+}
+
 void FParticleGroundModule::Move(FParticleRange& Range) const
 {
     // One that is below already, as after a long step, comes back up at this many times its depth in a second
@@ -207,6 +214,19 @@ void FParticleGroundModule::Move(FParticleRange& Range) const
     const float Ground = FVector::DotProduct(Place.ToWorld(FVector(0.0f, 0.0f, Height)), Up);
     const float DeltaTime = Range.Moment.DeltaTime;
     const float Kept = 1.0f - Friction;
+
+    // One that lies there touches the ground in every step, which is no news
+    TArray<int32> Landed;
+    const float Rests = GetRestSpeed(Range.Moment);
+    for (int32 Index = 0; Range.Hits != nullptr && Index < Range.Count; ++Index)
+    {
+        const float Above = Range.X[Index] * Up.X + Range.Y[Index] * Up.Y + Range.Z[Index] * Up.Z - Ground;
+        const float Rising = Range.SpeedX[Index] * Up.X + Range.SpeedY[Index] * Up.Y + Range.SpeedZ[Index] * Up.Z;
+        if (Rising < -Rests && Above + Rising * DeltaTime < 0.0f)
+        {
+            Landed.Add(Index);
+        }
+    }
     for (int32 Index = 0; Index < Range.Count; ++Index)
     {
         const float Above = Range.X[Index] * Up.X + Range.Y[Index] * Up.Y + Range.Z[Index] * Up.Z - Ground;
@@ -218,13 +238,11 @@ void FParticleGroundModule::Move(FParticleRange& Range) const
         Range.SpeedY[Index] = (Range.SpeedY[Index] - Up.Y * Rising) * Along + Up.Y * After;
         Range.SpeedZ[Index] = (Range.SpeedZ[Index] - Up.Z * Rising) * Along + Up.Z * After;
     }
-}
-
-// The speed up to which a particle that touches something lies down on it: more than it falls in one step, else it would never rest
-static float GetRestSpeed(const FParticleMoment& Moment)
-{
-    static constexpr float Slowest = 5.0f;
-    return LMathLibrary::Max(Moment.Fall.Length() * Moment.DeltaTime * 1.5f, Slowest);
+    for (const int32 Index : Landed)
+    {
+        const FVector At = FVector(Range.X[Index], Range.Y[Index], Range.Z[Index]);
+        Range.TellHit(Index, At + Up * (Ground - FVector::DotProduct(At, Up)));
+    }
 }
 
 void FParticleCollideModule::Move(FParticleRange& Range) const
@@ -350,7 +368,22 @@ void FParticleCollideModule::Meet(FParticleRange& Range, int32 Index, const FPar
     Range.Spin[Index] *= bLies ? 0.0f : 1.0f - Friction;
     Range.Up[Index] = Hit.Normal;
     Range.Way[Index].bRests = bLies && Slide * Kept <= 0.0f;
+    if (!bLies || bGoes)
+    {
+        Range.TellHit(Index, Start);
+    }
     Range.Age[Index] = bGoes ? 1.0f : Range.Age[Index];
+}
+
+FParticleSource FParticleAfterModule::GetSource() const
+{
+    FParticleSource Source;
+    Source.Emitter = Emitter;
+    Source.When = When;
+    Source.Count = &Count;
+    Source.Speed = Speed;
+    Source.bColor = bColor;
+    return Source;
 }
 
 void FParticleSizeOverLifeModule::Show(FParticleRange& Range) const

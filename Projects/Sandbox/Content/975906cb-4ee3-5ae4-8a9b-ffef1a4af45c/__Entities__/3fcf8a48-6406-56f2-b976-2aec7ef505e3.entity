@@ -1,0 +1,11 @@
+[Object]
+Id = "3fcf8a48-6406-56f2-b976-2aec7ef505e3"
+Name = "Rain"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 620.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Effect]
+Effect = "f6b6c58c-9545-5338-97cd-4d4b5734d519"

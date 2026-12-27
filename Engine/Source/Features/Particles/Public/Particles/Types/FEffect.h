@@ -7,6 +7,11 @@
 // One stream of particles of an effect, such as its smoke
 struct MSTRUCT(DisplayName("Emitter")) FParticleEmitter final
 {
+public: // Functions
+    /** True when its particles only appear at those of other emitters, so that it has no time of its own */
+    [[nodiscard]] bool WaitsForOthers() const;
+
+public: // Variables
     /** What people call it */
     MPROPERTY(EditAnywhere)
     FString Name = "Emitter";

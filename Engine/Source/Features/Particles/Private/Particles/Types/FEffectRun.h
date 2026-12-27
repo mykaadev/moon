@@ -3,6 +3,7 @@
 #include "Core/CoreMinimal.h"
 #include "Core/Math/Types/FRandomStream.h"
 #include "Particles/Types/FEffect.h"
+#include "Particles/Types/FParticleEvent.h"
 #include "Particles/Types/FParticlePlace.h"
 #include "Particles/Types/FParticleScene.h"
 #include "Rendering/Types/FRenderParticles.h"
@@ -20,6 +21,18 @@ struct FEmitterRun final
     TArray<FVector> Ups;
     TArray<FParticleWay> Ways;
     int32 Room = 0;
+
+    /** The number that each has for its life, counted from 1, and that of the particle of another emitter that it came from, or 0 */
+    TArray<uint32> Ids;
+    TArray<uint32> Owners;
+    uint32 LastId = 0;
+
+    /** What happened to its particles since the last step, and before that, which those who wait for it see in this one */
+    TArray<FParticleEvent> Happened;
+    TArray<FParticleEvent> Told;
+
+    /** What others wait for: a bit for each EParticleEvent */
+    uint32 Heard = 0;
 
     /** How many particles there are, and how many of them were there before this step */
     int32 Count = 0;

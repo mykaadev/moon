@@ -1,0 +1,57 @@
+[Asset]
+Id = "39acb9a8-4cca-5eb1-9813-094e31e03aa5"
+Type = "Effect"
+#~ data
+[Effect]
+WarmUp = 3.0
+
+[[Effect.Emitters]]
+Name = "Trails"
+Most = 2000
+Modules = [
+    { Type = "ParticleAfterModule", Emitter = "Rockets", When = "Lives", Count = { Kind = "Fixed", From = 90.0 } },
+    { Type = "ParticleBallModule", Radius = 2.0 },
+    { Type = "ParticleLifeModule", Seconds = { Kind = "Between", From = 0.3, To = 0.9 } },
+    { Type = "ParticleSpeedModule", Speed = { Kind = "Between", From = 0.0, To = 40.0 }, Spread = 180.0 },
+    { Type = "ParticleSizeModule", Size = { Kind = "Between", From = 2.5, To = 5.5 } },
+    { Type = "ParticleGravityModule", Share = 0.15 },
+    { Type = "ParticleColorOverLifeModule", Colors = { Keys = [{ Time = 0.0, Color = "#FFE0A8FF" }, { Time = 0.3, Color = "#FF9A48C0" }, { Time = 1.0, Color = "#60200000" }] } },
+]
+Look = { Type = "ParticleSpriteLook", Brightness = 5.0, Blend = "Add", Softness = 0.0 }
+
+[[Effect.Emitters]]
+Name = "Rockets"
+Modules = [
+    { Type = "ParticleRateModule", PerSecond = { Kind = "Fixed", From = 1.1 } },
+    { Type = "ParticleLifeModule", Seconds = { Kind = "Between", From = 1.1, To = 1.5 } },
+    { Type = "ParticleSpeedModule", Speed = { Kind = "Between", From = 1250.0, To = 1500.0 }, Spread = 9.0 },
+    { Type = "ParticleSizeModule", Size = { Kind = "Fixed", From = 7.0 } },
+    { Type = "ParticleGravityModule" },
+    { Type = "ParticleColorModule", From = "#FF3A1CFF", To = "#2A78FFFF" },
+    { Type = "ParticleTurbulenceModule", Strength = 120.0, Size = 200.0 },
+]
+Look = { Type = "ParticleSpriteLook", Brightness = 8.0, Blend = "Add", Softness = 0.0 }
+
+[[Effect.Emitters]]
+Name = "Stars"
+Most = 3000
+Modules = [
+    { Type = "ParticleAfterModule", Emitter = "Rockets", When = "Goes", Count = { Kind = "Between", From = 170.0, To = 240.0 }, Speed = 0.2, bColor = true },
+    { Type = "ParticleLifeModule", Seconds = { Kind = "Between", From = 1.0, To = 1.9 } },
+    { Type = "ParticleSpeedModule", Speed = { Kind = "Between", From = 620.0, To = 980.0 }, Spread = 180.0 },
+    { Type = "ParticleSizeModule", Size = { Kind = "Between", From = 6.0, To = 11.0 } },
+    { Type = "ParticleDragModule", Strength = 1.5 },
+    { Type = "ParticleGravityModule", Share = 0.25 },
+    { Type = "ParticleColorOverLifeModule", Colors = { Keys = [{ Time = 0.0, Color = "#FFFFFFFF" }, { Time = 0.5, Color = "#FFFFFFFF" }, { Time = 1.0, Color = "#FFFFFF00" }] } },
+]
+Look = { Type = "ParticleSpriteLook", Brightness = 6.0, Blend = "Add", Softness = 0.0, Stretch = 0.045 }
+
+[[Effect.Emitters]]
+Name = "Flash"
+Modules = [
+    { Type = "ParticleAfterModule", Emitter = "Rockets", When = "Goes", Count = { Kind = "Fixed", From = 1.0 }, bColor = true },
+    { Type = "ParticleLifeModule", Seconds = { Kind = "Fixed", From = 0.25 } },
+    { Type = "ParticleSizeModule", Size = { Kind = "Fixed", From = 520.0 } },
+    { Type = "ParticleColorOverLifeModule", Colors = { Keys = [{ Time = 0.0, Color = "#FFFFFFFF" }, { Time = 1.0, Color = "#FFFFFF00" }] } },
+]
+Look = { Type = "ParticleSpriteLook", Brightness = 0.8, Blend = "Add", Softness = 0.0 }

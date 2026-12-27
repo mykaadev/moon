@@ -23,6 +23,8 @@ The picture shows the scene `Effects/Campfire` of the project Sandbox.
 | **Fountain** | Drops that rise and fall |
 | **Snow** | Flakes that fall out of a flat box, 16 meters wide |
 | **Sparks** | Sparks as from welding. They bounce off what has a collider |
+| **Rain** | Rain that splashes where it lands, 16 meters wide. Give the floors and roofs a collider |
+| **Fireworks** | Rockets with trails that burst into stars |
 | **Leaves** | Leaves that tumble down out of a flat box, 5 meters wide |
 | **Ripples** | Rings of raindrops on still water. Place it on the water |
 
@@ -113,6 +115,30 @@ The preview has no scene, so it gets a floor. **Floor** above the preview says h
 
 Sparks that only need a flat floor can use the module **Ground** instead. It needs no collider, and costs less.
 
+### Let one emitter start another
+
+![Rain splashes on the ground, on boxes and on a roof, and it stays dry under the roof](Images/Effects-Rain.png)
+
+A splash where a drop lands, a trail behind a rocket, stars where it bursts: each is an emitter that waits for another one.
+
+1. Add an emitter for what should appear, such as the splash. Remove its **Rate**.
+2. In the first group, add the module **After Another**.
+3. In **Emitter**, pick the one to wait for, such as the drops.
+4. In **When**, pick the moment.
+
+| When | Use it for |
+| --- | --- |
+| **Appears** | A flash where a shot starts |
+| **Hits** | Splashes and dust where something lands. The other emitter needs **Collide** or **Ground** |
+| **Goes** | What bursts at the end, such as a rocket |
+| **Lives** | A trail. **Count** says how many appear in each second behind each particle |
+
+**Keep Speed** says how much of the other particle's speed the new ones get. **Take Color** gives them its color.
+
+![Rockets with trails burst into stars of their own color](Images/Effects-Fireworks.png)
+
+The bar of such an emitter says **after another**, as it has no time of its own.
+
 ### Numbers
 
 Most numbers have a small arrow. It says where the number comes from:
@@ -156,6 +182,7 @@ The same effects work in 2D. Give the **Effect** a **Draw Order** between those 
 | Sparks fall through the floor | Add the module **Collide** to their emitter, and a **Collider 3D** to the floor |
 | Smoke does not drift | Add a **Wind** to the scene, and the module **Wind** to its emitter |
 | A bar has a warning | The emitter has as many particles as **Most at Once** allows. Raise it, or let fewer appear |
+| An emitter that waits for another shows nothing | Check the name in **Emitter**. For **Hits**, the other one needs **Collide** or **Ground** |
 | A new emitter shows nothing | It needs a module in the first group, such as **Rate** |
 
 ## More

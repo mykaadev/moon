@@ -1,0 +1,8 @@
+[Object]
+Id = "740c4a10-1481-5f65-99ce-41e7b25d7c12"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Notes = "Rockets with trails that burst into stars of their own color: four emitters, and three of them wait for the first."

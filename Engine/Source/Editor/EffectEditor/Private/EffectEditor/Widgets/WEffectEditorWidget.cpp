@@ -197,14 +197,17 @@ FTimelineView WEffectEditorWidget::MakeTimeline(const FEffectEditorData& Data)
         Item.Color = LTimelinesLibrary::GetTypeColor(Index);
         Item.bChosen = Index == Data.Emitter;
         const int32 Count = Counts.IsValidIndex(Index) ? Counts[Index] : 0;
-        Item.Text = !Emitter.bOn ? FString("Left out") : FString::Format("{}{}", Count, Emitter.bLoops ? "  \xC2\xB7  loops" : "");
+        const bool bWaits = Emitter.WaitsForOthers();
+        Item.Start = bWaits ? 0.0f : Item.Start;
+        Item.Length = bWaits ? Round : Item.Length;
+        Item.Text = !Emitter.bOn ? FString("Left out") : FString::Format("{}{}", Count, bWaits ? "  \xC2\xB7  after another" : Emitter.bLoops ? "  \xC2\xB7  loops" : "");
         if (!Emitter.bOn)
         {
             Item.Color = Item.Color.WithAlpha(70);
         }
-        else if (Count >= Emitter.Most)
+        else if (FString Problem = LEffectEditorLibrary::FindProblem(Data.Effect, Index, Count); !Problem.IsEmpty())
         {
-            Item.Problem = FString("It has as many particles as Most at Once allows, so no more appear.");
+            Item.Problem = MoveTemp(Problem);
         }
     }
     return View;
@@ -217,7 +220,7 @@ void WEffectEditorWidget::MoveEmitter(FEffectEditorData& Data, const FTimelineCh
         return;
     }
     FParticleEmitter& Emitter = Data.Effect.Emitters[Change.Id];
-    if (Emitter.Delay != Change.Start || Emitter.Duration != Change.Length)
+    if (!Emitter.WaitsForOthers() && (Emitter.Delay != Change.Start || Emitter.Duration != Change.Length))
     {
         Emitter.Delay = LMathLibrary::Max(Change.Start, 0.0f);
         Emitter.Duration = LMathLibrary::Max(Change.Length, SnapStep);

@@ -2,6 +2,7 @@
 
 #include "Core/Reflection/Types/TAnyOf.h"
 #include "Particles/Types/FParticleRange.h"
+#include "Particles/Types/FParticleSource.h"
 
 // What a module of an emitter is about, in the order in which the modules do their work
 enum class EParticleGroup : uint8
@@ -37,6 +38,9 @@ public: // Functions
 
     /** How many particles it lets appear in the step Moment */
     [[nodiscard]] virtual FParticleBirths Appear([[maybe_unused]] const FParticleMoment& Moment) const { return FParticleBirths(); }
+
+    /** Another emitter of the effect whose particles it lets some appear at, such as the splash of a drop; none for most */
+    [[nodiscard]] virtual FParticleSource GetSource() const { return FParticleSource(); }
 
     /** Says what particles that appear are like: where they are, how fast they go, how large they are */
     virtual void Start([[maybe_unused]] FParticleRange& New) const {}

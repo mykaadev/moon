@@ -1,0 +1,19 @@
+[Object]
+Id = "1417326f-3656-58fb-8ec2-a4942842f29f"
+Name = "Box 4"
+Format = 1
+Folder = "Boxes"
+
+[Components.Transform]
+Local.Location = [20.0, 130.0, 0.0]
+Local.Rotation = [-0.000000, 0.000000, 0.069756, 0.997564]
+Local.Scale = [0.5, 0.5, 0.5]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#8A7A5EFF"
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [100.0, 100.0, 100.0]
+Offset = [0.0, 0.0, 50.0]

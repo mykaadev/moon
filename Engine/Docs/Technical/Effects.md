@@ -55,7 +55,7 @@ An emitter does nothing by itself. Its modules say what its particles do, and ea
 
 | Group | Modules |
 |---|---|
-| When particles appear | **Rate**, **Burst**, **Over Distance** |
+| When particles appear | **Rate**, **Burst**, **Over Distance**, **After Another** |
 | Where | **Ball**, **Box**, **Ring**; without one, all at the middle |
 | What they are like at first | **Life**, **Speed**, **Size**, **Color**, **Turn** |
 | What moves them | **Gravity**, **Wind**, **Drag**, **Turbulence**, **Pull** |
@@ -63,6 +63,18 @@ An emitter does nothing by itself. Its modules say what its particles do, and ea
 | What they hit | **Collide**, **Ground** |
 
 A number of a module is fixed, another one each time between two, a curve while the emitter runs, or a value.
+
+**After Another** lets particles appear where those of another emitter of the effect are, such as splashes, trails and bursts.
+
+| Property | Default | Effect |
+|---|---|---|
+| `Emitter` | none | The name of the emitter to wait for |
+| `When` | `Goes` | `Appears`, `Hits`, `Goes`, or `Lives` for a trail |
+| `Count` | 5 | How many appear each time. With `Lives`, how many in each second behind each particle |
+| `Speed` | 0 | The share of the other particle's speed that they keep |
+| `bColor` | false | They take the color of the other particle |
+
+Such an emitter has no `Delay`, `Duration` or loops of its own: it runs as long as the other one. It can wait for one that waits itself.
 
 **Collide** lets particles hit what has a collider: a **Collider 3D**, or a **Collider 2D** in a 2D scene. Sensors do not count.
 
@@ -123,6 +135,7 @@ It needs no registration, and the [window of effects](../Toolkit/Effects.md#make
 - `Move` and `Show` run on several threads at once, so a module only writes to its `Range`.
 - With `Faces` set to `Up`, `Show` can write to `Range.Facing`, the way each particle faces. So each can lie on a slope of its own.
 - `Range.Moment.Scene` answers what a particle hits: `Cast` for a line, and `IsClear` for a whole box at once. A module that uses it returns `EParticleGroup::Hits`, so that it runs after those that change the speed.
+- `Range.TellHit(Index, Place)` says that a particle hit something at a place, so that **After Another** hears of it.
 - A look of your own derives from `FParticleLook`.
 
 ## How it works

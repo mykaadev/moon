@@ -1,0 +1,19 @@
+[Object]
+Id = "acda13f4-7ff8-5fa9-80fa-b42876c1ef7b"
+Name = "Post 2"
+Format = 1
+Folder = "Shelter"
+
+[Components.Transform]
+Local.Location = [-70.0, 240.0, 0.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+Local.Scale = [0.08, 0.08, 1.25]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#5A4634FF"
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [100.0, 100.0, 100.0]
+Offset = [0.0, 0.0, 50.0]

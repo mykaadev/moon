@@ -1,0 +1,46 @@
+[Asset]
+Id = "f6b6c58c-9545-5338-97cd-4d4b5734d519"
+Type = "Effect"
+#~ data
+[Effect]
+WarmUp = 2.0
+
+[[Effect.Emitters]]
+Name = "Drops"
+Most = 4000
+Modules = [
+    { Type = "ParticleRateModule", PerSecond = { Kind = "Fixed", From = 900.0 } },
+    { Type = "ParticleBoxModule", Size = [1600.0, 1600.0, 20.0] },
+    { Type = "ParticleLifeModule", Seconds = { Kind = "Fixed", From = 2.5 } },
+    { Type = "ParticleSpeedModule", Speed = { Kind = "Between", From = 850.0, To = 1000.0 }, Direction = [0.0, 0.0, -1.0], Spread = 1.0 },
+    { Type = "ParticleSizeModule", Size = { Kind = "Between", From = 0.7, To = 1.3 } },
+    { Type = "ParticleWindModule", Share = 0.3, Grip = 0.5 },
+    { Type = "ParticleCollideModule", Bounce = 0.0, Friction = 1.0, Radius = 0.0, bGoes = true },
+    { Type = "ParticleColorModule", From = "#C8DCEA90", To = "#E4F0F8C0" },
+]
+Look = { Type = "ParticleSpriteLook", Light = "Scene", Softness = 1.0, Stretch = 0.028 }
+
+[[Effect.Emitters]]
+Name = "Splashes"
+Most = 4000
+Modules = [
+    { Type = "ParticleAfterModule", Emitter = "Drops", When = "Hits", Count = { Kind = "Fixed", From = 3.0 } },
+    { Type = "ParticleLifeModule", Seconds = { Kind = "Between", From = 0.16, To = 0.34 } },
+    { Type = "ParticleSpeedModule", Speed = { Kind = "Between", From = 60.0, To = 170.0 }, Spread = 55.0 },
+    { Type = "ParticleSizeModule", Size = { Kind = "Between", From = 0.8, To = 1.8 } },
+    { Type = "ParticleGravityModule" },
+    { Type = "ParticleColorOverLifeModule", Colors = { Keys = [{ Time = 0.0, Color = "#DCEAF4C0" }, { Time = 1.0, Color = "#DCEAF400" }] } },
+]
+Look = { Type = "ParticleSpriteLook", Light = "Scene", Softness = 0.5, Stretch = 0.012 }
+
+[[Effect.Emitters]]
+Name = "Rings"
+Most = 4000
+Modules = [
+    { Type = "ParticleAfterModule", Emitter = "Drops", When = "Hits", Count = { Kind = "Fixed", From = 1.0 } },
+    { Type = "ParticleLifeModule", Seconds = { Kind = "Between", From = 0.25, To = 0.45 } },
+    { Type = "ParticleSizeModule", Size = { Kind = "Between", From = 9.0, To = 17.0 } },
+    { Type = "ParticleSizeOverLifeModule", Size = "0 0.1 2 2 cubic; 1 1 0.3 0.3 cubic" },
+    { Type = "ParticleColorOverLifeModule", Colors = { Keys = [{ Time = 0.0, Color = "#E4F0F890" }, { Time = 1.0, Color = "#E4F0F800" }] } },
+]
+Look = { Type = "ParticleSpriteLook", Texture = "c51a8de5-9cbd-5176-8c46-7104a48602f1", Light = "Scene", Faces = "Up", Lift = 1.0 }
