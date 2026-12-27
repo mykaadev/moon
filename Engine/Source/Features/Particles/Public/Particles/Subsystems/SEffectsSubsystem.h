@@ -43,14 +43,30 @@ public: // Functions
     /** Lets no more particles appear in the effect that Play started; those there live on */
     void Stop(FEffectPlay Effect);
 
+    /** Takes the effect that Play started away at once, with its particles */
+    void Remove(FEffectPlay Effect);
+
+    /** Plays Changed from now on in place of what Play started; the particles there stay */
+    void Change(FEffectPlay Effect, const TSharedPtr<const FEffect>& Changed);
+
     /** Starts the effect of Entity from its beginning */
     void Restart(FEntity Entity);
 
     /** True while the effect that Play started still has or gets particles */
     [[nodiscard]] bool IsPlaying(FEffectPlay Effect) const;
 
+    /** True to move effects that nobody sees too, such as while a tool looks ahead */
+    void KeepMoving(bool bKeep) { bKeepsMoving = bKeep; }
+
     /** How many particles there are */
     [[nodiscard]] int32 GetParticleCount() const;
+
+    /** How many particles each emitter of the effect that Play started has */
+    [[nodiscard]] TArray<int32> GetEmitterCounts(FEffectPlay Effect) const;
+
+    /** Adds the box around most of what one sees of the effect that Play started to OutMin and OutMax: large and clear particles
+     * count more than small and faint ones. False when it shows nothing */
+    bool AddBounds(FEffectPlay Effect, FVector& OutMin, FVector& OutMax) const;
 
     //~ Begin SSubsystem
     void Initialize(class MSession& Session) override;
@@ -82,6 +98,9 @@ private: // Variables
 
     /** The effects that play, each at a place that stays */
     TArray<TUniquePtr<FEffectRun>> Runs;
+
+    /** True while effects that nobody sees move too */
+    bool bKeepsMoving = false;
 
     /** The number of the last effect that Play started */
     uint32 LastNumber = 0;

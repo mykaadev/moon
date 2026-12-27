@@ -71,12 +71,13 @@ A notify is something that happens at a time of the animation, such as the sound
 2. Click **Add Notify** and choose what happens.
 3. Set its values on the right.
 
-<img src="Images/AnimationSets-AddNotify.png" width="480" alt="The Add Notify menu with Name, Sound, Spawn Prefab and Box">
+<img src="Images/AnimationSets-AddNotify.png" width="480" alt="The Add Notify menu with Name, Sound, Effect, Spawn Prefab and Box">
 
 | Notify | What it does |
 | --- | --- |
 | **Name** | Tells your game the name, such as `Footstep` |
 | **Sound** | Plays a sound |
+| **Effect** | Plays an [effect](Effects.md) once, such as dust under the feet |
 | **Spawn Prefab** | Puts a prefab into the world, such as dust under the feet |
 | **Box** | Is a place on the character for a while, such as the reach of a sword |
 

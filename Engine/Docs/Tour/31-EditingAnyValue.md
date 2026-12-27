@@ -74,9 +74,9 @@ If the file names a type that no linked module has, its text is not lost. It sho
 
 ## Drawing the rows
 
-<!-- stop {"id": "values-draw", "file": "Engine/Source/Editor/EditorFramework/Private/EditorFramework/Properties/Widgets/WPropertyGridWidget.cpp", "from": "bool WPropertyGridWidget::Draw(", "to": null, "mark": ["LPropertiesLibrary::BuildRows(", "LUILibrary::IsRowVisible()", "DrawRow(Row, Context, OnBeforeEdit)"], "checked": "2204040d8b1f"} -->
+<!-- stop {"id": "values-draw", "file": "Engine/Source/Editor/EditorFramework/Private/EditorFramework/Properties/Widgets/WPropertyGridWidget.cpp", "from": "bool WPropertyGridWidget::Draw(", "to": null, "mark": ["LPropertiesLibrary::BuildRows(", "LUILibrary::IsRowVisible()", "DrawRow(Row, Context, OnBeforeEdit)"], "checked": "fa5abe8bdfd2"} -->
 
-The rows are made again in each frame, so the grid never shows an old value. A row out of view takes its place but draws nothing, so a long list costs little. A curve is always drawn, because its row is taller than the others. While a menu is open, all rows are drawn, so the row of the menu cannot vanish.
+The rows are made again in each frame, so the grid never shows an old value. A row out of view takes its place but draws nothing, so a long list costs little. A curve is always drawn, because its row is taller than the others, and so is a struct that has a field of its own. While a menu is open, all rows are drawn, so the row of the menu cannot vanish.
 
 A row holds the address of its value. When a list gets longer its elements can move in memory, and the addresses of the later rows are wrong. The grid then makes all rows again before it goes on.
 

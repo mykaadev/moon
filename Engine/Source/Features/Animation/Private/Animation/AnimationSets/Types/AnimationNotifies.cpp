@@ -2,6 +2,8 @@
 
 #include "Animation/Animators/Types/FAnimatorEvents.h"
 #include "Audio/Subsystems/SSoundPlayerSubsystem.h"
+#include "Particles/Subsystems/SEffectsSubsystem.h"
+#include "Rendering/Libraries/LRenderFramesLibrary.h"
 #include "World/Objects/MWorld.h"
 #include "World/Prefabs/Subsystems/SPrefabLibrarySubsystem.h"
 #include "World/Types/FScenePlane.h"
@@ -41,6 +43,33 @@ void FSoundNotify::OnBegin(const FAnimationNotifyRun& Run) const
 FString FSoundNotify::FindProblem() const
 {
     return Sound.Sound.IsSet() ? FString() : "has no sound to play";
+}
+
+void FEffectNotify::OnBegin(const FAnimationNotifyRun& Run) const
+{
+    MWorld& World = *Run.Entity.GetWorld();
+    SEffectsSubsystem* const Effects = World.FindSubsystem<SEffectsSubsystem>();
+    if (Effects == nullptr || !Effect.IsValid())
+    {
+        return;
+    }
+    FTransform Place = Run.Entity.ComputeWorldTransform();
+    if (LRenderFramesLibrary::IsFlat(World))
+    {
+        const FScenePlane Plane = FScenePlane::Of(World);
+        Place.Location = Place.Location + Plane.FromPlane(FVector2(Run.bMirror ? -Offset.Y : Offset.Y, Offset.Z).Rotated(Plane.ToPlaneAngle(Place.Rotation)));
+    }
+    else
+    {
+        Place.Location = Place.Location + Place.Rotation.RotateVector(Offset);
+    }
+    Place.Scale = FVector::One() * Scale;
+    (void)Effects->Play(Effect, Place);
+}
+
+FString FEffectNotify::FindProblem() const
+{
+    return Effect.IsValid() ? FString() : "has no effect to play";
 }
 
 void FSpawnNotify::OnBegin(const FAnimationNotifyRun& Run) const

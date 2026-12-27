@@ -7,6 +7,7 @@
 #include "EditorFramework/EditorRegistries/Registries/MGraphPaneRegistry.h"
 #include "EditorFramework/EditorRegistries/Registries/MGraphViewRegistry.h"
 #include "EditorFramework/EditorRegistries/Registries/MGroundFinderRegistry.h"
+#include "EditorFramework/EditorRegistries/Registries/MPropertyFieldRegistry.h"
 #include "EditorFramework/EditorRegistries/Registries/MPropertyOptionsRegistry.h"
 
 // What every editor module builds on: it makes the editor registries that editor modules fill
@@ -17,6 +18,7 @@ public: // Functions
     {
         Registries.AddRegistry<MAssetEditorRegistry>();
         Registries.AddRegistry<MAssetValuesRegistry>();
+        Registries.AddRegistry<MPropertyFieldRegistry>();
         Registries.AddRegistry<MPropertyOptionsRegistry>();
         Registries.AddRegistry<MEditorToolRegistry>();
         Registries.AddRegistry<MEditorModeRegistry>();

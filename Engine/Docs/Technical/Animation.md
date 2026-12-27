@@ -125,7 +125,7 @@ void BHeroBehavior::OnStart()
 
 ## Add your own notify
 
-A notify is something that happens at a time of a sequence. The engine has **Name**, **Sound**, **Spawn Prefab** and **Box**. Derive a struct from `FAnimationNotify` to add another. It appears in the list after the next build.
+A notify is something that happens at a time of a sequence. The engine has **Name**, **Sound**, **Effect**, **Spawn Prefab** and **Box**. Derive a struct from `FAnimationNotify` to add another. It appears in the list after the next build.
 
 ```cpp
 #include "Animation/AnimationSets/Types/FAnimationNotify.h"

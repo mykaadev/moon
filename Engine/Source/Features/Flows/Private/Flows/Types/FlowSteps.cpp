@@ -6,6 +6,7 @@
 #include "Core/Misc/Libraries/LSystemLibrary.h"
 #include "Flows/Libraries/LFlowTextLibrary.h"
 #include "Flows/Subsystems/SFlowsSubsystem.h"
+#include "Particles/Subsystems/SEffectsSubsystem.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Libraries/LEntityPropertiesLibrary.h"
 #include "World/Objects/MWorld.h"
@@ -730,6 +731,37 @@ void FFlowSoundStep::Update(MFlowRun& Flow) const
         Cue.Sound = Sound;
         Cue.Volume = Flow.GetInput("Volume", Volume);
         (void)Player->Play(Cue);
+    }
+    Flow.Exit();
+}
+
+void FFlowEffectStep::Describe(FGraphNodeDesc& Out) const
+{
+    FFlowStep::Describe(Out);
+    Out.Icon = EUIIcon::Star;
+    Out.Hue = EUIHue::Orange;
+    Out.AddField("Effect");
+    AddWho(Out, Who);
+    Out.AddInput("Offset").Show = EGraphShow::WhenSet;
+    if (!Effect.IsValid())
+    {
+        Out.Problems.Add("has no effect");
+    }
+}
+
+void FFlowEffectStep::Update(MFlowRun& Flow) const
+{
+    const FEntity Entity = Flow.FindEntity(Who);
+    if (!Entity.IsValid())
+    {
+        Flow.Warn(FString::Format("There is no entity called '{}' to play the effect at.", Who));
+    }
+    else if (SEffectsSubsystem* const Effects = Flow.GetWorld().FindSubsystem<SEffectsSubsystem>(); Effects != nullptr && Effect.IsValid())
+    {
+        FTransform Place = Entity.ComputeWorldTransform();
+        Place.Location = Place.Location + Flow.GetInput("Offset", Offset);
+        Place.Scale = FVector::One();
+        (void)Effects->Play(Effect, Place);
     }
     Flow.Exit();
 }

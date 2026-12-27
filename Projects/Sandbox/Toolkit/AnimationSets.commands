@@ -47,7 +47,7 @@ capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimationSets-NotifyF
 capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimationSets-Timeline.png --panel=Asset.Trial/Scout --area=204,540,1410,152
 script.mouse --panel=Asset.Trial/Scout --at=310,560
 script.wait --frames=8
-capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimationSets-AddNotify.png --panel=window --area=204,600,480,150
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/AnimationSets-AddNotify.png --panel=window --area=204,600,480,176
 script.key Escape
 script.wait --frames=4
 # The ring, turned to the left, and the pictures with the menu of one

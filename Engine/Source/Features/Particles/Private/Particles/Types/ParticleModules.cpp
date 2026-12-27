@@ -158,7 +158,7 @@ void FParticleTurbulenceModule::Move(FParticleRange& Range) const
     static constexpr float Quarter = 0.25f;
     const float Large = 1.0f / LMathLibrary::Max(Size, 1.0f);
     const float Small = Large * 2.7f;
-    const float Drift = Range.Moment.Time * Pace * 0.3f;
+    const float Drift = Range.Moment.Total * Pace * 0.3f;
     const float Gained = Strength * Range.Moment.DeltaTime * 0.6f;
     for (int32 Index = 0; Index < Range.Count; ++Index)
     {
@@ -194,6 +194,28 @@ void FParticlePullModule::Move(FParticleRange& Range) const
         Range.SpeedX[Index] += Gained.X;
         Range.SpeedY[Index] += Gained.Y;
         Range.SpeedZ[Index] += Gained.Z;
+    }
+}
+
+void FParticleGroundModule::Move(FParticleRange& Range) const
+{
+    // One that is below already, as after a long step, comes back up at this many times its depth in a second
+    static constexpr float ComesBack = 10.0f;
+    const FParticlePlace& Place = Range.Moment.Place;
+    const FVector Up = Place.Up.GetSafeNormal();
+    const float Ground = FVector::DotProduct(Place.ToWorld(FVector(0.0f, 0.0f, Height)), Up);
+    const float DeltaTime = Range.Moment.DeltaTime;
+    const float Kept = 1.0f - Friction;
+    for (int32 Index = 0; Index < Range.Count; ++Index)
+    {
+        const float Above = Range.X[Index] * Up.X + Range.Y[Index] * Up.Y + Range.Z[Index] * Up.Z - Ground;
+        const float Rising = Range.SpeedX[Index] * Up.X + Range.SpeedY[Index] * Up.Y + Range.SpeedZ[Index] * Up.Z;
+        const bool bHits = Rising < 0.0f && Above + Rising * DeltaTime < 0.0f;
+        const float After = bHits ? LMathLibrary::Max(-Rising * Bounce, -Above * ComesBack) : Rising;
+        const float Along = bHits ? Kept : 1.0f;
+        Range.SpeedX[Index] = (Range.SpeedX[Index] - Up.X * Rising) * Along + Up.X * After;
+        Range.SpeedY[Index] = (Range.SpeedY[Index] - Up.Y * Rising) * Along + Up.Y * After;
+        Range.SpeedZ[Index] = (Range.SpeedZ[Index] - Up.Z * Rising) * Along + Up.Z * After;
     }
 }
 

@@ -24,6 +24,12 @@ public: // Functions
     /** Puts the bones of the model where Pose has them; null for how the file holds it */
     void SetPose(const TSharedPtr<const struct FMeshPose>& Pose);
 
+    /** The world that it shows, for a tool that puts its own things there. ShowMesh makes a new one */
+    [[nodiscard]] class MWorld& GetWorld() const { return *World; }
+
+    /** Looks at the box from Min to Max, now and when F fits the view again */
+    void ShowBox(const FVector& Min, const FVector& Max);
+
     /** Draws lines between the bones over the model, or not */
     void ShowBones(bool bShow) { bBones = bShow; }
 
@@ -64,6 +70,12 @@ private: // Variables
 
     /** The size of the model that the view was fitted to; zero before it was read */
     FVector FittedSize;
+
+    /** The box that ShowBox gave, and whether the view still has to fit it */
+    FVector BoxMin;
+    FVector BoxMax;
+    bool bHasBox = false;
+    bool bFitsBox = false;
 
     /** The color of the lines between the bones, and of the ground, as the panel had it */
     FColor BoneColor;

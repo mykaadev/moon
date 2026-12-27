@@ -12,9 +12,10 @@ FParticleMoment LParticleStepsLibrary::MakeMoment(const FEffectRun& Effect, cons
     Moment.Duration = LMathLibrary::Max(Emitter.Duration, 0.01f);
     Moment.bLoops = Emitter.bLoops;
     Moment.Time = Run.Time - Emitter.Delay;
+    Moment.Total = LMathLibrary::Max(Moment.Time, 0.0f);
     if (Emitter.bLoops && Moment.Time > 0.0f)
     {
-        Moment.Time = LMathLibrary::Remainder(Moment.Time, Moment.Duration);
+        Moment.Time = LMathLibrary::Wrap(Moment.Time, Moment.Duration);
     }
     Moment.Place = Effect.Place;
     Moment.Before = Effect.Before;

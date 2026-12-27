@@ -6,6 +6,7 @@
 #include "Core/Reflection/Types/FAnyValue.h"
 #include "Core/Strings/Libraries/LTextSearchLibrary.h"
 #include "Core/Toml/Types/FTomlNode.h"
+#include "EditorFramework/EditorRegistries/Registries/MPropertyFieldRegistry.h"
 #include "EditorFramework/Properties/Libraries/LPropertiesLibrary.h"
 #include "World/Objects/MWorld.h"
 #include "World/Registries/MComponentRegistry.h"
@@ -254,6 +255,11 @@ void LPropertiesStepsLibrary::AddStructRows(
     TArray<FPropertyRowView>& Rows, FPropertyRowView&& Row, const FPropertyGridContext& Context, int32 Depth)
 {
     const FPropertyInfo& Property = *Row.Property;
+    if (Context.Fields != nullptr && Context.Fields->FindField(*Property.Struct) != nullptr)
+    {
+        AddValueRow(Rows, MoveTemp(Row), Context);
+        return;
+    }
     const FPropertyGridContext Inner = MakeInnerContext(Property, Context);
     Row.Type = EPropertyRow::Struct;
     Row.Text = Property.Struct->DisplayName;

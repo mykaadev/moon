@@ -31,7 +31,7 @@ void FParticleSpriteLook::Show(FParticleRange& Range) const
                 Range.Picture[Index] = LMathLibrary::Floor(Range.Random[Index] * Count);
                 break;
             case EParticlePictures::PerSecond:
-                Range.Picture[Index] = LMathLibrary::Remainder(Range.Age[Index] * Range.Life[Index] * PicturesPerSecond, Count);
+                Range.Picture[Index] = LMathLibrary::Wrap(Range.Age[Index] * Range.Life[Index] * PicturesPerSecond, Count);
                 break;
             }
         }

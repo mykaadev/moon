@@ -29,6 +29,22 @@ struct MSTRUCT(DisplayName("Sound"), Tooltip("Plays a sound where the entity is"
     [[nodiscard]] FString FindProblem() const override;
 };
 
+// Plays an effect where the entity is
+struct MSTRUCT(DisplayName("Effect"), Tooltip("Plays an effect once, such as dust below a foot. It stays where it was made")) FEffectNotify final : public FAnimationNotify
+{
+    MPROPERTY(EditAnywhere, AssetType("Effect"), Tooltip("One that ends by itself, such as Explosion"))
+    FAssetId Effect;
+
+    MPROPERTY(EditAnywhere, Units("cm"), Tooltip("How far from the entity, as it faces. In a 2D scene Y is right and Z is up, and a mirrored sequence mirrors it"))
+    FVector Offset;
+
+    MPROPERTY(EditAnywhere, ClampMin(0.01f), Tooltip("How large it is: 1 is as it was made"))
+    float Scale = 1.0f;
+
+    void OnBegin(const FAnimationNotifyRun& Run) const override;
+    [[nodiscard]] FString FindProblem() const override;
+};
+
 // Makes an instance of a prefab
 struct MSTRUCT(DisplayName("Spawn Prefab"), Tooltip("Makes an instance of a prefab, such as dust below a foot")) FSpawnNotify final : public FAnimationNotify
 {

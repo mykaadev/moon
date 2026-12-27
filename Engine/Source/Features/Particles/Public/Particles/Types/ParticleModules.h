@@ -106,7 +106,7 @@ struct MSTRUCT(DisplayName("Speed"), Tooltip("How fast each particle goes at fir
     MPROPERTY(EditAnywhere, EditCondition("Way == Direction"), Tooltip("0, 0, 1 is up. In a 2D scene Y is right and Z is up"))
     FVector Direction = FVector(0.0f, 0.0f, 1.0f);
 
-    MPROPERTY(EditAnywhere, EditCondition("Way == Direction"), ClampMin(0.0f), ClampMax(180.0f), Units("deg"),
+    MPROPERTY(EditAnywhere, EditCondition("Way == Direction"), ClampMin(0.0f), ClampMax(180.0f), Units("\xC2\xB0"),
         Tooltip("How far aside of the direction it can go: 180 is any way"))
     float Spread = 20.0f;
 
@@ -140,10 +140,10 @@ struct MSTRUCT(DisplayName("Color"), Tooltip("The color of each particle: one be
 // How particles are turned and how they spin
 struct MSTRUCT(DisplayName("Turn"), Tooltip("How each particle is turned at first, and how fast it spins")) FParticleTurnModule final : public FParticleModule
 {
-    MPROPERTY(EditAnywhere, Units("deg"))
+    MPROPERTY(EditAnywhere, Units("\xC2\xB0"))
     FParticleNumber Angle = FParticleNumber(0.0f, 360.0f);
 
-    MPROPERTY(EditAnywhere, Units("deg/s"), Tooltip("Degrees each second. Less than 0 spins the other way"))
+    MPROPERTY(EditAnywhere, Units("\xC2\xB0/s"), Tooltip("Degrees each second. Less than 0 spins the other way"))
     FParticleNumber Spin = 0.0f;
 
     [[nodiscard]] EParticleGroup GetGroup() const override { return EParticleGroup::Start; }
@@ -210,6 +210,22 @@ struct MSTRUCT(DisplayName("Pull"), Tooltip("Pulls particles to a point, or push
 
     MPROPERTY(EditAnywhere, Units("cm/s"), Tooltip("How much speed around the point it gives in each second, as in a whirl"))
     float Swirl = 0.0f;
+
+    [[nodiscard]] EParticleGroup GetGroup() const override { return EParticleGroup::Forces; }
+    void Move(FParticleRange& Range) const override;
+};
+
+// Particles bounce on the ground
+struct MSTRUCT(DisplayName("Ground"), Tooltip("Particles bounce on a flat ground below the effect, such as sparks and stones")) FParticleGroundModule final : public FParticleModule
+{
+    MPROPERTY(EditAnywhere, Units("cm"), Tooltip("How high the ground is, seen from the middle of the effect. Less than 0 is below it"))
+    float Height = 0.0f;
+
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(1.0f), Tooltip("How much of its speed a particle keeps when it bounces: 0 lies down, 1 bounces forever"))
+    float Bounce = 0.4f;
+
+    MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(1.0f), Tooltip("How much the ground slows it along the way at each bounce"))
+    float Friction = 0.2f;
 
     [[nodiscard]] EParticleGroup GetGroup() const override { return EParticleGroup::Forces; }
     void Move(FParticleRange& Range) const override;

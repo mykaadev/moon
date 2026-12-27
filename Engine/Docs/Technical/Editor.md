@@ -631,6 +631,24 @@ Elements.GetChoices = [](IEditorContext& Editor, const FPropertyRowView& Row) ->
 Registries.GetRegistry<MPropertyOptionsRegistry>().Register(MoveTemp(Elements));
 ```
 
+### Give a struct a field of its own
+
+The editor shows a struct as one row for each of its properties. When one field says it better, such as a bar for a range of colors, draw it yourself. Register it in `Register` of an editor module:
+
+```cpp
+#include "EditorFramework/EditorRegistries/Registries/MPropertyFieldRegistry.h"
+#include "UI/Libraries/LUILibrary.h"
+
+Registries.GetRegistry<MPropertyFieldRegistry>().RegisterField<FPrice>(
+    [](FStringView Id, FPrice& Price, const FPropertyRowView&, const FPropertyGridContext&, float Width)
+    {
+        LUILibrary::SetNextWidth(Width);
+        return LUILibrary::DragInt(Id, Price.Coins, 0);
+    });
+```
+
+`Price` is a copy. Change it and return true, and the editor writes it back for undo. Every panel that shows the struct uses your field.
+
 ### Change the scene from a panel
 
 A panel must change the scene only through commands, or the user cannot undo the change:

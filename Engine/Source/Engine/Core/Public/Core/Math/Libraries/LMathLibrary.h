@@ -166,7 +166,10 @@ public: // Functions
         return static_cast<int32>(std::lround(Value));
     }
 
-    /** What is left of Value after taking the nearest whole multiple of Divisor */
+    /** Value from 0 on and below Length, after which it starts again at 0, such as the time of a loop */
+    [[nodiscard]] static float Wrap(float Value, float Length) { return Value - Floor(Value / Length) * Length; }
+
+    /** What is left of Value after taking the nearest whole multiple of Divisor, which can be below 0 */
     [[nodiscard]] static float Remainder(float Value, float Divisor)
     {
         return std::remainder(Value, Divisor);

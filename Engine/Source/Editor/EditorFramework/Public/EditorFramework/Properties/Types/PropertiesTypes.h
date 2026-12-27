@@ -67,6 +67,9 @@ struct FPropertyGridContext final
     /** The part names of a mesh; unset while the mesh is being read; null offers no parts */
     TFunction<TOptional<TArray<FString>>(const struct FAssetId& Mesh)> GetMeshParts{};
 
+    /** The structs that have a field of their own; null for none */
+    const class MPropertyFieldRegistry* Fields = nullptr;
+
     /** The texts that the text field Row picks from; unset for a field to type in; may be null */
     TFunction<TOptional<TArray<FString>>(const struct FPropertyRowView& Row)> GetChoices{};
 

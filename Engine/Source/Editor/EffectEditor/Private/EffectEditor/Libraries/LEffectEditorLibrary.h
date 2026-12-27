@@ -1,0 +1,62 @@
+#pragma once
+
+#include "EffectEditor/Types/FEffectEditorData.h"
+
+// What the window of an effect does, apart from drawing it
+class LEffectEditorLibrary final
+{
+public: // Functions
+    LEffectEditorLibrary() = delete;
+
+    /** Reads the file of the effect */
+    static void Read(FEffectEditorData& Data, class IEditorContext& Editor);
+
+    /** Writes the effect into its file, for undo */
+    [[nodiscard]] static TResult<FString> Save(FEffectEditorData& Data, IEditorContext& Editor);
+
+    /** Takes over changes and lets the preview go on; once a frame */
+    static void Update(FEffectEditorData& Data, IEditorContext& Editor);
+
+    /** Copies the effect of a module into the project, and opens the copy */
+    [[nodiscard]] static TResult<FString> MakeCopy(const FEffectEditorData& Data, IEditorContext& Editor);
+
+    /** Notes a change of the effect */
+    static void MarkChanged(FEffectEditorData& Data);
+
+    /** Plays the preview from its start */
+    static void Restart(FEffectEditorData& Data);
+
+    /** Shows the effect as it is Seconds after its start, and holds it there */
+    static void GoTo(FEffectEditorData& Data, float Seconds);
+
+    /** The chosen emitter, or null */
+    [[nodiscard]] static FParticleEmitter* FindEmitter(FEffectEditorData& Data);
+
+    /** How long the timeline is, in seconds: until the last emitter ends */
+    [[nodiscard]] static float GetLength(const FEffect& Effect);
+
+    /** The menu that adds an emitter: a simple one, or one of another effect */
+    [[nodiscard]] static TArray<struct FMenuItem> BuildAddMenu(IEditorContext& Editor);
+
+    /** The menu of the chosen emitter */
+    [[nodiscard]] static TArray<FMenuItem> BuildEmitterMenu(FEffectEditorData& Data);
+
+    /** The menu that adds a module of Group */
+    [[nodiscard]] static TArray<FMenuItem> BuildModuleMenu(EParticleGroup Group);
+
+    /** Does what Item says */
+    static void RunAction(FEffectEditorData& Data, IEditorContext& Editor, const FMenuItem& Item);
+
+    /** The entity that a scene gets when a person drops the effect Entry there */
+    [[nodiscard]] static TOptional<struct FPlacedEntity> GetPlaced(IEditorContext& Editor, const struct FAssetEntry& Entry);
+
+private:
+    /** Makes the world of the preview */
+    static void MakeScene(FEffectEditorData& Data, IEditorContext& Editor);
+
+    /** Lets the view show where the particles go in the first seconds */
+    static void Fit(FEffectEditorData& Data);
+
+    /** Puts the emitter at From to To */
+    static void MoveEmitter(FEffectEditorData& Data, int32 From, int32 To);
+};

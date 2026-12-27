@@ -58,7 +58,7 @@ An emitter does nothing by itself. Its modules say what its particles do, and ea
 | When particles appear | **Rate**, **Burst**, **Over Distance** |
 | Where | **Ball**, **Box**, **Ring**; without one, all at the middle |
 | What they are like at first | **Life**, **Speed**, **Size**, **Color**, **Turn** |
-| What moves them | **Gravity**, **Wind**, **Drag**, **Turbulence**, **Pull** |
+| What moves them | **Gravity**, **Wind**, **Drag**, **Turbulence**, **Pull**, **Ground** |
 | How they change | **Size over Life**, **Color over Life**, **Speed over Life** |
 
 A number of a module is fixed, another one each time between two, a curve while the emitter runs, or a value.
@@ -102,7 +102,7 @@ struct MSTRUCT(DisplayName("Floor"), Tooltip("Keeps particles above a height")) 
 };
 ```
 
-It needs no registration. `Start` says what new particles are like, `Move` changes speeds in each step, and `Show` says what particles look like now. A module that lets particles appear overrides `Appear` and `GetGroup`.
+It needs no registration, and the [window of effects](../Toolkit/Effects.md#make-your-own-effect) shows it in the menu of its group. `Start` says what new particles are like, `Move` changes speeds in each step, and `Show` says what particles look like now. A module that lets particles appear overrides `Appear` and `GetGroup`.
 
 - `Range` has an array for each number of a particle, such as `SpeedZ`. The processor takes several of them at once when a loop does the same for each.
 - `Move` and `Show` run on several threads at once, so a module only writes to its `Range`.
@@ -129,7 +129,7 @@ The zone `Effects.Update` tells the time to move particles, `Render.WriteParticl
 
 ## Limits
 
-- Particles do not meet the ground or colliders.
+- Particles do not meet colliders. **Ground** gives them one flat ground.
 - They cast no shadow, and water and glass do not mirror them.
 - The views of the scene other than **Lit** do not show them.
 
@@ -143,5 +143,6 @@ The zone `Effects.Update` tells the time to move particles, `Render.WriteParticl
 | `SEffectsSubsystem` | Plays the effects of a world and gives them to the views |
 | `LParticleStepsLibrary` | Takes the steps of an emitter |
 | `LVulkanParticlesLibrary` | Draws them |
+| `MEffectEditor` | The window |
 
-The code is in `Engine/Source/Features/Particles`, and the drawing in `Engine/Source/Engine/Rendering`.
+The code is in `Engine/Source/Features/Particles`, the window in `Engine/Source/Editor/EffectEditor`, and the drawing in `Engine/Source/Engine/Rendering`.

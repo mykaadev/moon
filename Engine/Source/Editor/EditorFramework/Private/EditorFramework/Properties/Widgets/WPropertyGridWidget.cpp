@@ -4,6 +4,7 @@
 #include "Core/Math/Types/FCurve.h"
 #include "Core/Reflection/Libraries/LPropertyTextLibrary.h"
 #include "Core/Reflection/Types/FReflectionInfo.h"
+#include "EditorFramework/EditorRegistries/Registries/MPropertyFieldRegistry.h"
 #include "EditorFramework/Menus/Types/FEditorMenus.h"
 #include "EditorFramework/Properties/Libraries/LPropertiesLibrary.h"
 #include "EditorFramework/Properties/Libraries/LPropertiesStepsLibrary.h"
@@ -36,10 +37,11 @@ bool WPropertyGridWidget::Draw(FStringView Id, const FStructInfo& Struct, void* 
             continue;
         }
 
-        // A row out of view stays empty, but not the one of an open menu, nor a curve, whose row is taller than the others
+        // A row out of view stays empty, but not the one of an open menu, nor one that can be taller than the others, such as a curve
         LUILibrary::TableRow();
-        const bool bCurve = Row.Property != nullptr && Row.Property->Type == EPropertyType::Curve;
-        const bool bRowChanged = (bCurve || bPopupOpen || LUILibrary::IsRowVisible()) && DrawRow(Row, Context, OnBeforeEdit);
+        const bool bTall = Row.Property != nullptr
+            && (Row.Property->Type == EPropertyType::Curve || (Row.Property->Type == EPropertyType::Struct && Row.Type == EPropertyRow::Value));
+        const bool bRowChanged = (bTall || bPopupOpen || LUILibrary::IsRowVisible()) && DrawRow(Row, Context, OnBeforeEdit);
         FoldedDepth = IsFolded(Row) ? Row.Depth : IndexNone;
         bChanged = bChanged || bRowChanged;
 
@@ -357,6 +359,10 @@ bool WPropertyGridWidget::DrawValue(const FPropertyRowView& Row, const FProperty
     case EPropertyType::AnyOf:
         return DrawChoices(Row, Context, Width, OnBeforeEdit);
     case EPropertyType::Struct:
+    {
+        const FPropertyFieldDesc* const Field = Context.Fields != nullptr ? Context.Fields->FindField(*Property.Struct) : nullptr;
+        return Field != nullptr && Field->Draw(Row, Context, Width, OnBeforeEdit);
+    }
     case EPropertyType::List:
         return false;
     }

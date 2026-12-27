@@ -31,6 +31,9 @@ public: // Variables
     /** When the step starts, in seconds after the start of the emitter or of its round */
     float Time = 0.0f;
 
+    /** How long the emitter has run in all its rounds, in seconds */
+    float Total = 0.0f;
+
     /** How long the emitter, or a round of it, runs, in seconds */
     float Duration = 1.0f;
 

@@ -57,6 +57,17 @@ FRenderFrame LRenderFramesLibrary::Build(
     return Frame;
 }
 
+bool LRenderFramesLibrary::IsFlat(MWorld& World)
+{
+    FSceneView View;
+    View.Projection = ECameraProjection::Orthographic;
+    if (const FEntity Camera = World.FindViewCamera(); Camera.IsValid())
+    {
+        View.Projection = Camera.GetComponent<CCameraComponent>().Projection;
+    }
+    return HasFlatEffects(World, View);
+}
+
 bool LRenderFramesLibrary::HasFlatEffects(MWorld& World, const FSceneView& View)
 {
     return !View.IsPerspective() && !World.HasAny<CStaticMeshComponent>();

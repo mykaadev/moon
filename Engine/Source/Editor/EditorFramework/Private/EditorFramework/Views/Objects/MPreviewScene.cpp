@@ -144,8 +144,25 @@ void MPreviewScene::HandleMouse(const WUICanvasWidget& Canvas)
     }
 }
 
+void MPreviewScene::ShowBox(const FVector& Min, const FVector& Max)
+{
+    BoxMin = Min;
+    BoxMax = Max;
+    bHasBox = true;
+    bFitsBox = true;
+}
+
 void MPreviewScene::Fit(bool bAgain)
 {
+    if (bHasBox && PictureSize.X >= 1.0f && PictureSize.Y >= 1.0f)
+    {
+        if (bFitsBox || bAgain)
+        {
+            View.Frame(BoxMin, BoxMax, PictureSize, false);
+            bFitsBox = false;
+        }
+        return;
+    }
     const TSharedPtr<const FMeshData> Mesh = Shown.IsValid() ? Application.GetSubsystem<MAssetLoader>().FindMeshData(Shown) : nullptr;
     if (!Mesh.IsValid() || PictureSize.X < 1.0f || PictureSize.Y < 1.0f)
     {

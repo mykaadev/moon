@@ -344,6 +344,22 @@ struct MSTRUCT(DisplayName("Play Sound"), Tooltip("Plays a sound")) FFlowSoundSt
     void Update(MFlowRun& Flow) const override;
 };
 
+// Plays an effect
+struct MSTRUCT(DisplayName("Play Effect"), Tooltip("Plays an effect once, such as an explosion, and goes on at once")) FFlowEffectStep final : public FFlowStep
+{
+    MPROPERTY(EditAnywhere, AssetType("Effect"), Tooltip("One that ends by itself, such as Explosion. One that loops belongs on an entity"))
+    FAssetId Effect;
+
+    MPROPERTY(EditAnywhere, DisplayName("Entity"), Tooltip("Where it plays: the name of a role, a child or any entity. Empty for the one that the flow is about"))
+    FString Who;
+
+    MPROPERTY(EditAnywhere, Units("cm"), Tooltip("How far from the entity"))
+    FVector Offset;
+
+    void Describe(FGraphNodeDesc& Out) const override;
+    void Update(MFlowRun& Flow) const override;
+};
+
 // Writes a line on the log
 struct MSTRUCT(DisplayName("Log"), Tooltip("Writes a line on the Output Log, to see that the flow came here")) FFlowLogStep final : public FFlowStep
 {

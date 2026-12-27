@@ -8,7 +8,6 @@
 #include "Particles/Types/FEffectRun.h"
 #include "Rendering/Libraries/LRenderFramesLibrary.h"
 #include "Rendering/Types/RenderingTypes.h"
-#include "World/Components/CCameraComponent.h"
 #include "World/Components/CStaticMeshComponent.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/DataFiles/Subsystems/SDataLibrarySubsystem.h"
@@ -137,6 +136,64 @@ void SEffectsSubsystem::Stop(FEffectPlay Effect)
     }
 }
 
+void SEffectsSubsystem::Remove(FEffectPlay Effect)
+{
+    Runs.RemoveAll([Effect](const TUniquePtr<FEffectRun>& Run) { return Run->Number != 0 && Run->Number == Effect.Number; });
+}
+
+void SEffectsSubsystem::Change(FEffectPlay Effect, const TSharedPtr<const FEffect>& Changed)
+{
+    if (FEffectRun* const Run = FindRun(Effect))
+    {
+        Run->Own = Changed;
+    }
+}
+
+TArray<int32> SEffectsSubsystem::GetEmitterCounts(FEffectPlay Effect) const
+{
+    TArray<int32> Counts;
+    if (const FEffectRun* const Run = FindRun(Effect))
+    {
+        for (const FEmitterRun& Emitter : Run->Emitters)
+        {
+            Counts.Add(Emitter.Count);
+        }
+    }
+    return Counts;
+}
+
+bool SEffectsSubsystem::AddBounds(FEffectPlay Effect, FVector& OutMin, FVector& OutMax) const
+{
+    // How far on each side of the middle most of it is, in times the usual distance
+    static constexpr float Most = 1.0f;
+    const FEffectRun* const Run = FindRun(Effect);
+    float Whole = 0.0f;
+    FVector Sum;
+    FVector Squares;
+    for (int32 Index = 0; Run != nullptr && Index < Run->Emitters.Num(); ++Index)
+    {
+        const TSharedPtr<TArray<FRenderParticle>>& Shown = Run->Emitters[Index].Shown;
+        for (int32 Particle = 0; Shown.IsValid() && Particle < Shown->Num(); ++Particle)
+        {
+            const FRenderParticle& Each = (*Shown)[Particle];
+            const float Weight = Each.Size * Each.Size * static_cast<float>(Each.Color >> 24);
+            Whole += Weight;
+            Sum += Each.Position * Weight;
+            Squares += Each.Position * Each.Position * Weight + FVector::One() * (Each.Size * Each.Size * 0.08f * Weight);
+        }
+    }
+    if (Whole <= 0.0f)
+    {
+        return false;
+    }
+    const FVector Middle = Sum / Whole;
+    const FVector Spread = Squares / Whole - Middle * Middle;
+    const FVector Reach = FVector(LMathLibrary::Sqrt(LMathLibrary::Max(Spread.X, 0.0f)), LMathLibrary::Sqrt(LMathLibrary::Max(Spread.Y, 0.0f)), LMathLibrary::Sqrt(LMathLibrary::Max(Spread.Z, 0.0f))) * Most;
+    OutMin = FVector::Min(OutMin, Middle - Reach);
+    OutMax = FVector::Max(OutMax, Middle + Reach);
+    return true;
+}
+
 void SEffectsSubsystem::Restart(FEntity Entity)
 {
     Runs.RemoveAll([Entity](const TUniquePtr<FEffectRun>& Run) { return Run->Number == 0 && Run->Entity == Entity; });
@@ -238,13 +295,7 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
     FindEffects(World);
 
     // In a 2D scene effects lie on its plane, as the renderer draws them there
-    FSceneView View;
-    View.Projection = ECameraProjection::Orthographic;
-    if (const FEntity Camera = World.FindViewCamera(); Camera.IsValid())
-    {
-        View.Projection = Camera.GetComponent<CCameraComponent>().Projection;
-    }
-    const bool bFlat = LRenderFramesLibrary::HasFlatEffects(World, View);
+    const bool bFlat = LRenderFramesLibrary::IsFlat(World);
     const FScenePlane Plane = FScenePlane::Of(World);
     const FVector Fall = (bFlat ? Plane.FromPlane(FVector2(0.0f, -1.0f)) : FVector(0.0f, 0.0f, -1.0f)) * Gravity;
     const float Passed = LMathLibrary::Clamp(DeltaTime, 0.0f, LongestPause);
@@ -271,7 +322,7 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
 
         // One that never ends rests while nobody sees it, and catches up once somebody does
         const bool bEndless = !Run.bStopped && !Effect->Emitters.ContainsByPredicate([](const FParticleEmitter& Emitter) { return !Emitter.bLoops; });
-        if (Run.bStarted && !Run.bSeen && bEndless)
+        if (Run.bStarted && !Run.bSeen && bEndless && !bKeepsMoving)
         {
             Run.Rested += Passed;
             continue;

@@ -147,6 +147,7 @@ public: // Functions
         Kinds.Register<FFlowStep, FFlowMoveStep>("FlowMove");
         Kinds.Register<FFlowStep, FFlowSendStep>("FlowSend");
         Kinds.Register<FFlowStep, FFlowWaitForSignalStep>("FlowWaitForSignal");
+        Kinds.Register<FFlowStep, FFlowEffectStep>("FlowEffect");
         Kinds.Register<FFlowStep, FFlowLogStep>("FlowLog");
         Kinds.Register<FFlowStep, FAskStep>("Ask");
         Kinds.Register<FCondition, FValueCondition>("Value");

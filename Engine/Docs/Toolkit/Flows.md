@@ -59,6 +59,7 @@ Leave the name empty for the entity that the flow is about. So one flow works fo
 | **Set Value**, **Get Value** | Change and give a value of the flow. You add values when no node is selected |
 | **Send Signal** | Tells other flows and the game that something happened |
 | **Play Sound** | Plays a sound |
+| **Play Effect** | Plays an [effect](Effects.md) at an entity |
 | **Log** | Writes a line on the Output Log, to see that the flow came here |
 | **End** | Ends the whole flow, also its other lines |
 

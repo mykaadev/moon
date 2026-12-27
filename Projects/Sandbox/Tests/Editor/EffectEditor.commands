@@ -1,0 +1,36 @@
+# The window of an effect: a copy of an engine effect, its emitters on the timeline, their modules, and undo
+asset.duplicate --asset=Particles/Effects/Fire --folder=Content/Trial
+asset.view Trial/Fire
+script.wait --seconds=1
+capture.screenshot --file=EffectEditor/Window.png --panel=Asset.Trial/Fire
+# The bar of the flames is the second one. Delete takes the emitter away, and undo brings it back
+script.mouse --at=800,681
+script.wait --frames=6
+script.key Del
+script.wait --frames=20
+script.expect --asset=Trial/Fire --holds=Name = "Flames" --missing
+script.expect --asset=Trial/Fire --holds=Name = "Sparks"
+edit.undo
+script.wait --frames=20
+script.expect --asset=Trial/Fire --holds=Name = "Flames"
+# Its bar goes to a later start
+script.mouse --at=800,681 --do=down
+script.wait --frames=3
+script.mouse --at=1103,681 --do=move
+script.wait --frames=3
+script.mouse --at=1103,681 --do=up
+script.wait --frames=20
+script.expect --asset=Trial/Fire --holds=Delay = 0.5
+edit.undo
+script.wait --frames=20
+# Another emitter: the first row of the menu, dots to start from
+script.mouse --at=120,609
+script.wait --frames=8
+script.type dots
+script.wait --frames=6
+script.key Return
+script.wait --frames=20
+script.expect --asset=Trial/Fire --holds=Name = "Dots"
+capture.screenshot --file=EffectEditor/Dots.png --panel=Asset.Trial/Fire
+folder.delete --folder=Content/Trial --force
+script.wait --frames=10

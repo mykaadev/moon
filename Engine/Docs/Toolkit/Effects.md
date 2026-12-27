@@ -38,6 +38,69 @@ They feel the [wind](Wind.md) of the scene.
 
 The scale of the entity makes the effect larger or smaller.
 
+## Play one at the right moment
+
+| When | Do this |
+| --- | --- |
+| A foot comes down, or a sword hits | Add the notify **Effect** to the sequence in its [animation set](AnimationSets.md) |
+| Something happens in a quest or a cutscene | Add the step **Play Effect** to the [flow](Flows.md) |
+| Your code decides | See [Effects for programmers](../Technical/Effects.md#play-an-effect-in-code) |
+
+Use effects that end by themselves for this, such as **Explosion**.
+
+## Make your own effect
+
+1. In the **Content Browser**, right-click the empty ground and select **New > Effect**. Or start from one that comes with the engine: open it, and click **Copy to Change**. They are in `Particles/Effects`.
+2. Double-click it.
+
+![The window of an effect: the fire plays in the middle, its three emitters are bars below, and what the chosen one does is on the right](Images/Effects-Window.png)
+
+The effect plays all the time, also while you change it. The left mouse button turns the view, the right one moves it, the wheel comes nearer and `F` fits the effect again. **2D** shows it as in a 2D scene.
+
+### Emitters
+
+An effect has **emitters**, such as the flames, the smoke and the sparks of a fire. Each is a bar on the timeline, with how many particles it has now.
+
+- **Add Emitter** adds simple dots, or a copy of an emitter of another effect.
+- Drag a bar to start it later. Drag its end to let it run longer.
+- Right-click a bar to leave the emitter out for a moment, to copy it or to delete it.
+- The lowest bar is drawn over the others. **Bring Forward** and **Send Back** in the same menu change that.
+- Drag the playhead to see the effect at that time.
+
+### Modules
+
+Click a bar. The column on the right has all that this emitter does, in five groups: when particles appear, where, what they are like at first, the forces on them, and how they change over their life.
+
+![The menu of the group Forces: Gravity, Wind, Drag, Turbulence, Pull and Ground](Images/Effects-Modules.png)
+
+The **+** of a group adds a **module**, which does one thing. The eye leaves a module out, and the cross removes it. Below the modules is the **Look**: the picture, whether it shines, and whether it hides what is behind it.
+
+### Numbers
+
+Most numbers have a small arrow. It says where the number comes from:
+
+| Choice | Use it for |
+| --- | --- |
+| **Always the Same** | One number |
+| **Between Two** | Another one for each particle, so that they do not look alike |
+| **Along a Curve** | A number that changes while the emitter runs |
+| **From a Value** | A number that your game sets while the effect plays, such as how hard an engine works |
+
+### Colors over the life
+
+![The colors of a flame: from orange that is not there yet, over yellow, to a red that fades](Images/Effects-Colors.png)
+
+The bar shows the color from when a particle appears, on the left, until it goes. Double-click it to add a color. Drag a mark to move its color, and click it to change it. The squares show through where a particle does.
+
+### Try it: sparks
+
+1. Make a new effect, and open it.
+2. In **Rate**, set **Each Second** to 60.
+3. In **Speed**, set **Speed** to 300 and 600, and **Spread** to 40.
+4. In **Size**, set **Size** to 3.
+5. In the **Look**, set **Blend** to **Add**, **Brightness** to 10 and **Stretch** to 0.03.
+6. In **Color over Life**, make the first color yellow and the last one red.
+
 ## Use it in a 2D scene
 
 The same effects work in 2D. Give the **Effect** a **Draw Order** between those of the sprites that it should lie between.
@@ -51,7 +114,10 @@ The same effects work in 2D. Give the **Effect** a **Draw Order** between those 
 | Nothing | Check that **Plays** is on and that **Effect** is set. An effect like **Explosion** is over after a few seconds |
 | Too small or too large | Change the scale of the entity |
 | It stops at the ground with a hard line | Raise **Softness** in the look of its emitter |
-| Smoke does not drift | Add a **Wind** to the scene |
+| Sparks fall through the floor | Add the module **Ground** to their emitter, and set its **Height** |
+| Smoke does not drift | Add a **Wind** to the scene, and the module **Wind** to its emitter |
+| A bar has a warning | The emitter has as many particles as **Most at Once** allows. Raise it, or let fewer appear |
+| A new emitter shows nothing | It needs a module in the first group, such as **Rate** |
 
 ## More
 

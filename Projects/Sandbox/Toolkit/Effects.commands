@@ -1,0 +1,23 @@
+# The pictures of the window in the guide Engine/Docs/Toolkit/Effects.md. Run it from the folder of Sandbox:
+# Binaries/Development/SandboxEditor -Offscreen -RunFile=Toolkit/Effects.commands
+asset.duplicate --asset=Particles/Effects/Fire --folder=Content/Trial
+asset.view Trial/Fire
+script.wait --seconds=1
+script.mouse --at=800,681
+script.wait --frames=6
+script.mouse --at=1750,600 --wheel=-6
+script.mouse --at=800,300 --do=move
+script.wait --seconds=1
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Effects-Window.png --panel=window --area=0,58,1920,694
+script.wait --frames=4
+script.mouse --at=1750,600 --wheel=-30
+script.wait --frames=10
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Effects-Colors.png --panel=window --area=1612,275,296,118
+script.wait --frames=4
+script.mouse --at=1891,185
+script.wait --frames=10
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Effects-Modules.png --panel=window --area=1500,90,420,300
+script.key Escape
+script.wait --frames=4
+folder.delete --folder=Content/Trial --force
+script.wait --frames=10

@@ -40,6 +40,9 @@ public: // Functions
     /** True when the effects of World lie among its 2D sprites in View: there is no mesh, and no perspective */
     [[nodiscard]] static bool HasFlatEffects(class MWorld& World, const FSceneView& View);
 
+    /** The same for the view of World's own camera */
+    [[nodiscard]] static bool IsFlat(class MWorld& World);
+
     /** Lights View with World's brightest sun and sky light; returns the lights found */
     static FFoundLights AddLights(class MWorld& World, FSceneView& View);
 

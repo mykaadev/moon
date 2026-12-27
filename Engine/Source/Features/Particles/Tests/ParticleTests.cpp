@@ -50,9 +50,40 @@ TEST_CASE("Particles.Burst")
     REQUIRE(Emitter.Count == 10);
     const float Height = Emitter.Numbers[4 * Emitter.Room];
     CHECK(Height == doctest::Approx(-490.0f).epsilon(0.02));
+
+    // One that loops does it again in each round, also late in it
+    Burst.At = 0.9f;
+    FEffect Loop = MakeEffect(true, {Burst, MakeLife(10.0f)});
+    Loop.Emitters[0].Duration = 1.0f;
+    CHECK(Play(Loop, 0.8f, 1.0f / 60.0f).Emitters[0].Count == 0);
+    CHECK(Play(Loop, 1.5f, 1.0f / 60.0f).Emitters[0].Count == 10);
+    CHECK(Play(Loop, 3.5f, 1.0f / 60.0f).Emitters[0].Count == 30);
     const FEffectRun Over = Play(Effect, 2.5f, 1.0f / 120.0f);
     CHECK(Over.Emitters[0].Count == 0);
     CHECK(Over.Emitters[0].bOver);
+}
+
+TEST_CASE("Particles.Ground")
+{
+    // A stone falls half a meter, bounces, and then lies on the ground
+    FParticleBurstModule Burst;
+    Burst.Count = 1.0f;
+    FParticleGroundModule Ground;
+    Ground.Height = -50.0f;
+    const FEffect Effect = MakeEffect(false, {Burst, MakeLife(20.0f), FParticleGravityModule(), Ground});
+    float Lowest = 0.0f;
+    float Highest = -50.0f;
+    for (float Seconds = 0.1f; Seconds < 1.0f; Seconds += 0.05f)
+    {
+        const FEffectRun Run = Play(Effect, Seconds, 1.0f / 60.0f);
+        const float Height = Run.Emitters[0].Numbers[4 * Run.Emitters[0].Room];
+        Lowest = LMathLibrary::Min(Lowest, Height);
+        Highest = Seconds > 0.4f ? LMathLibrary::Max(Highest, Height) : Highest;
+    }
+    CHECK(Lowest > -52.0f);
+    CHECK(Highest > -45.0f);
+    const FEffectRun Rest = Play(Effect, 8.0f, 1.0f / 60.0f);
+    CHECK(Rest.Emitters[0].Numbers[4 * Rest.Emitters[0].Room] == doctest::Approx(-50.0f).epsilon(0.03));
 }
 
 TEST_CASE("Particles.Rate")
