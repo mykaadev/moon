@@ -90,9 +90,9 @@ So a new Scale or a better reader needs no new import. The asset still has all t
 
 ## A name that cannot be old
 
-<!-- stop {"id": "model-key", "file": "Engine/Source/Engine/Assets/Private/Assets/Libraries/LCookedFileLibrary.cpp", "from": "uint64 LCookedFileLibrary::GetKey(", "to": "    return Key;", "mark": ["LHashLibrary::Bytes(0, Source)", "GetLayoutHash()", "ImportVersion", "ReadBinaryFile(SourcePath)"], "checked": "75939393e2b6"} -->
+<!-- stop {"id": "model-key", "file": "Engine/Source/Engine/Assets/Private/Assets/Libraries/LCookedFileLibrary.cpp", "from": "uint64 LCookedFileLibrary::GetKey(", "to": "    return Key;", "mark": ["LHashLibrary::Bytes(0, Source)", "GetLayoutHash()", "ImportVersion", "ReadBinaryFile(SourcePath)"], "checked": "79df14a2d70d"} -->
 
-The cooked file is a copy of the mesh as the engine holds it in memory, which loads faster than glTF. Its name is a hash of all that it depends on: the whole asset file with its settings, the layout of the C++ types, how hard the images are compressed, and the version of the import code.
+The cooked file is a copy of the mesh as the engine holds it in memory, which loads faster than glTF. Its name is a hash of all that it depends on: the model in the asset file and its scale, the layout of the C++ types, how hard the images are compressed, and the version of the import code.
 
 Nothing compares dates. If any of these changes, the name changes too, and the old file is not found. One of them needs a person: whoever changes what the import makes from the same file must raise ImportVersion.
 

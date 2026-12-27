@@ -429,9 +429,9 @@ void MAssetLoader::ReadOnWorker(
     {
         ReadCooked(Read, File, CookedDirectory);
     }
+    const FMeshImportSettings Settings = Read.bData ? LAssetFileLibrary::LoadMetaOf(File).MeshImport : FMeshImportSettings();
     if (Read.bData && !Read.Data.IsSet())
     {
-        const FMeshImportSettings Settings = LAssetFileLibrary::LoadMetaOf(File).MeshImport;
         TResult<FMeshData> Data = LGltfFileLibrary::Load(File, Settings.Scale);
         if (Data.IsError())
         {
@@ -441,6 +441,10 @@ void MAssetLoader::ReadOnWorker(
         LMeshClustersLibrary::Cut(Data.GetValue(), Workers);
         Read.bUncooked = !CookedDirectory.IsEmpty();
         Read.Data = Data.StealValue();
+    }
+    if (Read.bData)
+    {
+        LMeshesLibrary::SetSoftness(Read.Data.GetValue(), Settings.Wind);
     }
     if (Read.bImages && !Read.Images.IsSet())
     {

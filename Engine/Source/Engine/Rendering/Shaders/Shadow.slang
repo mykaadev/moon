@@ -60,7 +60,7 @@ FCasterPoint PlaceCaster(FSection Section, uint Block, float3 Position)
     const int2 InSquare = int2(InLevel % ShadowBlocksAcross, InLevel / ShadowBlocksAcross) * ShadowBlockPages
                           - GetBlockShift(Pages, Level);
     const FPrimitive Primitive = Constants.Primitives[Section.Primitive];
-    const float3 World = SwayPlace(Constants.Wind, Primitive, Section.Primitive, Section.Material, Constants.Eye,
+    const float3 World = SwayPlace(Constants.Wind, Primitive, Section.Primitive, Section.Batch, Constants.Eye,
                                    PlacePoint(Primitive, Constants.Eye, Position));
     const float2 Inside = GetShadowPlace(Pages, Level, World) + float2(ShadowPagesAcross / 2 - InSquare);
     const float2 Texel = ShadowPageBorder + Inside * ShadowPageInside;

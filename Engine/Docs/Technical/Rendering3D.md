@@ -141,7 +141,7 @@ One mesh can show different images, such as numbers on doors:
 
 ### Let a model sway in the wind
 
-Set how the wind moves each of its materials with the custom properties `WindBend`, `WindSwings`, `WindFlutter` and `WindHeldAt`. See [Wind](../Toolkit/Wind.md#models-with-several-materials).
+Set how soft the mesh is under **Softness** in its tab, or in your 3D editor. See [Wind](../Toolkit/Wind.md#make-a-plant-soft).
 
 ### Use as many triangles as you like
 
@@ -309,7 +309,6 @@ For ground that covers kilometers, see [Terrain](Terrain.md).
 | `bCutOut` | false | Holes where the alpha of `ColorMap` is below half |
 | `Opacity` | 0.1 | Glass only: how much it hides of what lies behind it, from 0 to 1 |
 | `Water` | | Water only: the clearness, the waves, the flow and the foam. See [how water looks](Water.md#change-how-it-looks) |
-| `Wind` | | How the wind moves it: `Bend`, `HeldAt`, `Swings` and `Flutter`. See [Wind](Wind.md#material) |
 | `ColorMap` | none | The image that the color multiplies |
 | `NormalMap` | none | The image with the bumps of the surface |
 | `NormalStrength` | 1 | How strong the bumps are. 0 is flat |

@@ -1,3 +1,4 @@
+#include "Assets/Meshes/Libraries/LMeshesLibrary.h"
 #include "AssetsTestHelpers.h"
 
 TEST_CASE("A material keeps each image with its scale and strength, its cutoff, both sides and its cells")
@@ -107,4 +108,24 @@ TEST_CASE("Made tangents match the ones a modeling tool exports, within a thousa
         Different += bSame ? 0 : 1;
     }
     CHECK(Different == 0);
+}
+
+TEST_CASE("Meshes.Softness")
+{
+    // A tree bends as one, and only its leaves flutter
+    FMeshData Tree;
+    Tree.Materials.SetNum(2);
+    Tree.Materials[0].Sides = EMaterialSides::Front;
+    Tree.Materials[1].Sides = EMaterialSides::Alike;
+    Tree.Materials[1].Wind.Bend = 7.0f;
+    LMeshesLibrary::SetSoftness(Tree, FWindSway());
+    CHECK(Tree.Materials[1].Wind.Bend == 7.0f);
+    FWindSway Soft;
+    Soft.Bend = 2.0f;
+    Soft.Flutter = 1.5f;
+    LMeshesLibrary::SetSoftness(Tree, Soft);
+    CHECK(Tree.Materials[0].Wind.Bend == 2.0f);
+    CHECK(Tree.Materials[1].Wind.Bend == 2.0f);
+    CHECK(Tree.Materials[0].Wind.Flutter == 0.0f);
+    CHECK(Tree.Materials[1].Wind.Flutter == 1.5f);
 }

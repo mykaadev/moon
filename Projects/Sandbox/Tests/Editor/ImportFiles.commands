@@ -57,7 +57,7 @@ script.type 1000
 script.key Return
 script.wait --frames=60
 script.expect --asset=Trial/CellCard --path=Scale --value=1000.0
-script.mouse --at=1688,542
+script.mouse --at=1688,657
 script.wait --frames=60
 script.expect --asset=Trial/CellCard --path=Scale --value=10.0
 script.key Ctrl Z

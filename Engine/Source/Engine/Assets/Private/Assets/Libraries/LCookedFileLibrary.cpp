@@ -29,10 +29,15 @@ uint64 LCookedFileLibrary::GetKey(TArrayView<const uint8> Source, TArrayView<con
 
 TResult<uint64> LCookedFileLibrary::ReadKey(FStringView SourcePath, TArray<uint8>* OutSource)
 {
-    // An asset file holds its import settings, so the whole file is the key
+    // The model and its scale make the files. What else the head of an asset says, such as how soft a plant is, needs no new ones
     TResult<TArray<uint8>> Source = LFileSystemLibrary::ReadBinaryFile(SourcePath);
     ENGINE_RETURN_IF_ERROR(Source);
-    const uint64 Key = GetKey(Source.GetValue(), TArrayView<const uint8>());
+    const TArray<uint8>& Bytes = Source.GetValue();
+    const FStringView Whole = FStringView(reinterpret_cast<const char*>(Bytes.GetData()), Bytes.Num());
+    const FStringView Data = LAssetFileLibrary::IsAssetPath(SourcePath) ? LAssetFileLibrary::GetData(Whole) : Whole;
+    const float Scale = LAssetFileLibrary::LoadMetaOf(SourcePath).MeshImport.Scale;
+    const uint64 Key = GetKey(TArrayView<const uint8>(reinterpret_cast<const uint8*>(Data.GetData()), Data.Len()),
+        TArrayView<const uint8>(reinterpret_cast<const uint8*>(&Scale), static_cast<int32>(sizeof(Scale))));
     if (OutSource != nullptr)
     {
         *OutSource = Source.StealValue();

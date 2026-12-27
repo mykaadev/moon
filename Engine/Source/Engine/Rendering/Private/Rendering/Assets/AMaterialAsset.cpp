@@ -7,7 +7,7 @@
 AMaterialAsset::AMaterialAsset(MVulkanAssetStore& InStore, const FMeshRange& InRange, TArray<TSharedPtr<ATextureAsset>> InTextures,
     const FMeshMaterial& Values)
     : Store(&InStore), Range(MakeUnique<FMeshRange>(InRange)), Kind(Values.Kind), Sides(Values.Sides),
-      bMasked(Values.AlphaCutoff > 0.0f), Wind(Values.Wind), Textures(MoveTemp(InTextures))
+      bMasked(Values.AlphaCutoff > 0.0f), Textures(MoveTemp(InTextures))
 {
 }
 

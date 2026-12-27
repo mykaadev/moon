@@ -1,4 +1,4 @@
-// How the wind moves what its material lets sway: every pass that places a corner of a mesh asks here, so the mesh, its
+// How the wind moves the meshes that are soft: every pass that places a corner of a mesh asks here, so the mesh, its
 // shadow and its outline stay together. LWindFieldLibrary knows the same gusts and the same reach on the CPU
 module Wind;
 
@@ -48,12 +48,14 @@ public struct FWindState
     public uint SourceCount;
     public FWindSource* Sources;
 
-    // The map of what is pushed aside, null for nothing, and its first cell
+    // The map of what is pushed aside, null for nothing, its first cell, how many it has along each side, and how large one is
     public FPush* Pushes;
     public int2 FirstPush;
+    public int PushCells;
+    public float PushCellSize;
 };
 
-// A way that the wind moves placed meshes: the most that each value of their materials is, for what stands and what hangs
+// A way that the wind moves placed meshes: the most that each value of their parts is, for what stands and what hangs
 public struct FSwayKind
 {
     public FSway Stands;
@@ -67,8 +69,8 @@ public struct FWind
     public FWindState Now;
     public FWindState Last;
 
-    // Every mesh's materials, by slot
-    public FMaterial* Materials;
+    // By batch: how the wind moves its part of a mesh
+    public FSway* Sways;
 
     // The ways that placed meshes sway, by the number in their flags less one
     public FSwayKind* Kinds;
@@ -81,7 +83,7 @@ public struct FWind
 [[vk::constant_id(0)]]
 public const bool bWindBlows = false;
 
-// The speed that the bend of a material is given for, in centimeters per second
+// The speed that a bend is given for, in centimeters per second
 public static const float UsualSpeed = 500.0;
 
 // The most that anything bends, in radians: a storm lays grass flat, and does not push it into the ground
@@ -163,9 +165,9 @@ float2 GetPush(FWindState Wind, float3 Place)
     {
         return float2(0.0);
     }
-    const float2 At = (Place.xy - Wind.Origin) / PushCellSize - 0.5;
+    const float2 At = (Place.xy - Wind.Origin) / Wind.PushCellSize - 0.5;
     const int2 Cell = int2(floor(At));
-    if (!HoldsPush(Wind.FirstPush, Cell) || !HoldsPush(Wind.FirstPush, Cell + 1))
+    if (!HoldsPush(Wind.FirstPush, Wind.PushCells, Cell) || !HoldsPush(Wind.FirstPush, Wind.PushCells, Cell + 1))
     {
         return float2(0.0);
     }
@@ -176,7 +178,7 @@ float2 GetPush(FWindState Wind, float3 Place)
     {
         // Only what is about as high: nobody pushes the plants a floor below
         const int2 Step = int2(Corner & 1, Corner >> 1);
-        const FPush Push = Wind.Pushes[GetPushIndex(Cell + Step)];
+        const FPush Push = Wind.Pushes[GetPushIndex(Wind.PushCells, Cell + Step)];
         const float High = saturate(2.0 - abs(Height - Push.Height) / max(Push.Radius, 1.0));
         const float2 Share = select(Step == 1, In, 1.0 - In);
         Way += Push.Way * (High * Share.x * Share.y);
@@ -283,13 +285,13 @@ public FSwayed GetSway(FPrimitive Primitive, FSway Sway, FWindState Wind, FSwayF
     return Swayed;
 }
 
-// Where the point of Primitive, which is Index, and of its run with Material that is at Place without wind is now, both
+// Where the point of Primitive, which is Index, and of its run in Batch that is at Place without wind is now, both
 // relative to Eye
-public float3 SwayPlace(FWind* Wind, FPrimitive Primitive, uint Index, uint Material, float3 Eye, float3 Place)
+public float3 SwayPlace(FWind* Wind, FPrimitive Primitive, uint Index, uint Batch, float3 Eye, float3 Place)
 {
     if (!Sways(Primitive))
     {
         return Place;
     }
-    return Place + GetSway(Primitive, Wind.Materials[Material].Sway, Wind.Now, Wind.Forces[Index], Eye, Place).Offset;
+    return Place + GetSway(Primitive, Wind.Sways[Batch], Wind.Now, Wind.Forces[Index], Eye, Place).Offset;
 }

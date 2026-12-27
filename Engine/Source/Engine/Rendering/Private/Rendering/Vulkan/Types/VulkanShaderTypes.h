@@ -469,9 +469,12 @@ struct FWindState final
     uint32 SourceCount = 0;
     VkDeviceAddress Sources = 0;
 
-    /** Where the map of what is pushed aside is, zero for none, and its first cell */
+    /** Where the map of what is pushed aside is, zero for none, its first cell, how many cells it has along each side, and how
+     * large one is, in centimeters */
     VkDeviceAddress Pushes = 0;
     int32 FirstPush[2] = {};
+    int32 PushCells = 0;
+    float PushCellSize = 1.0f;
 };
 
 // What the shader that makes the map of what is pushed aside reads
@@ -489,6 +492,10 @@ struct FPushConstants final
     /** How many pushers there are, and how much is left of what was pushed in the frame before */
     uint32 PusherCount = 0;
     float Kept = 0.0f;
+
+    /** How many cells the maps have along each side, and how large one is, in centimeters */
+    int32 Cells = 0;
+    float CellSize = 1.0f;
 };
 
 // All that the passes of one view know of the wind
@@ -498,8 +505,8 @@ struct FWindConstants final
     FWindState Now;
     FWindState Last;
 
-    /** Where every mesh's materials are, each way to sway, as FGpuSwayKind, and the FGpuSwayForce of each primitive */
-    VkDeviceAddress Materials = 0;
+    /** Where it is how each batch sways, as FGpuSway, each way to sway, as FGpuSwayKind, and the FGpuSwayForce of each primitive */
+    VkDeviceAddress Sways = 0;
     VkDeviceAddress Kinds = 0;
     VkDeviceAddress Forces = 0;
 };
@@ -1514,7 +1521,7 @@ struct FExposureState final
     [[nodiscard]] static float ToEv100(float Exposure) { return LMathLibrary::Log2(1.0f / (Calibration * Exposure)); }
 };
 
-// How the wind moves a surface, as the shaders read it
+// How the wind moves a part of a mesh, as the shaders read it
 struct FGpuSway final
 {
     /** How far each centimeter of it bends in the usual wind, in radians */
@@ -1542,7 +1549,7 @@ struct FGpuSwayForce final
     float Reach = 0.0f;
 };
 
-// A way that the wind moves placed meshes: the most that each value of their materials is, for what stands and what hangs
+// A way that the wind moves placed meshes: the most that each value of their parts is, for what stands and what hangs
 struct FGpuSwayKind final
 {
     FGpuSway Stands;
@@ -1630,10 +1637,7 @@ struct FGpuMaterial final
     float Flow = 0.0f;
     float Foam = 0.0f;
 
-    /** What the wind does to it */
-    FGpuSway Sway;
-
     /** 1 when its back is lit like its front */
     uint32 BackAlike = 0;
 };
-static_assert(sizeof(FGpuMaterial) == 160, "The mesh shader reads 160 bytes per material");
+static_assert(sizeof(FGpuMaterial) == 144, "The mesh shader reads 144 bytes per material");

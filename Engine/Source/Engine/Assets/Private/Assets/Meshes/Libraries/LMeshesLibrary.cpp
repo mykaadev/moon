@@ -29,6 +29,20 @@ void LMeshesLibrary::Finish(FMeshData& Data)
     FinishParts(Data);
 }
 
+void LMeshesLibrary::SetSoftness(FMeshData& Data, const FWindSway& Wind)
+{
+    if (!Wind.Sways())
+    {
+        return;
+    }
+    for (FMeshMaterial& Material : Data.Materials)
+    {
+        const bool bLeaves = Material.Sides != EMaterialSides::Front || Material.AlphaCutoff > 0.0f;
+        Material.Wind = Wind;
+        Material.Wind.Flutter = bLeaves ? Wind.Flutter : 0.0f;
+    }
+}
+
 FMeshData LMeshesLibrary::MakeBall(float Radius)
 {
     // Rings of corners from the top down, the first of each repeated at its end

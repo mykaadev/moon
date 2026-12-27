@@ -203,7 +203,6 @@ FGpuMaterial LStaticMeshesLibrary::MakeMaterial(const FMeshMaterial& Material, T
     Gpu.Flow = Material.Water.Flow;
     Gpu.Foam = LMathLibrary::Max(Material.Water.Foam, 0.0f);
 
-    Gpu.Sway = MakeSway(Material.Wind);
     Gpu.BackAlike = Material.Sides == EMaterialSides::Alike ? 1u : 0u;
     return Gpu;
 }

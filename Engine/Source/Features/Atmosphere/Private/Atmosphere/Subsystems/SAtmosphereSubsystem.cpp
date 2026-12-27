@@ -8,12 +8,14 @@
 #include "Atmosphere/Components/CStarsComponent.h"
 #include "Atmosphere/Components/CWindComponent.h"
 #include "Atmosphere/Components/CWindSourceComponent.h"
+#include "Atmosphere/Types/FPlantSettings.h"
 #include "Rendering/Types/RenderingTypes.h"
 #include "World/Components/CDirectionalLightComponent.h"
 #include "World/Components/CSkyLightComponent.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Objects/MWorld.h"
 #include "World/Registries/MComponentRegistry.h"
+#include "World/Scenes/Libraries/LSceneLibrary.h"
 
 static constexpr FLogCategory LogAtmosphere = FLogCategory("Atmosphere");
 
@@ -288,9 +290,10 @@ void SAtmosphereSubsystem::ChooseNear(MWorld& World, const FVector& Eye, FRender
         Wind.Sources.Sort(IsNearer);
         Wind.Sources.SetNum(FRenderWind::MaxSources);
     }
+    Wind.PushRange = LSceneLibrary::GetSettings<FPlantSettings>(World).GiveWayWithin;
     World.Each<CPlantPusherComponent, CTransformComponent>([&Wind, &Eye](FEntity Entity, const CPlantPusherComponent& Pusher, const CTransformComponent& Place)
     {
-        if (Pusher.Radius > 0.0f && (Place.World.Location - Eye).Length() < FRenderWind::PushRange + Pusher.Radius && Entity.IsActive())
+        if (Pusher.Radius > 0.0f && (Place.World.Location - Eye).Length() < Wind.PushRange + Pusher.Radius && Entity.IsActive())
         {
             FRenderPusher& Seen = Wind.Pushers.Emplace();
             Seen.Place = Place.World.Location;

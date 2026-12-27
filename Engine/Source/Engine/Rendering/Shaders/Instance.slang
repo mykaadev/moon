@@ -257,7 +257,7 @@ public struct FSwayMove
     public float Moved;
 };
 
-// How the wind moves a surface
+// How the wind moves a part of a mesh
 public struct FSway
 {
     // How far each centimeter of it bends in a wind of the usual speed, in radians; 0 to stand still
@@ -353,9 +353,6 @@ public struct FMaterial
     public float WaveLength;
     public float Flow;
     public float Foam;
-
-    // What the wind does to it
-    public FSway Sway;
 
     // 1 when its back is lit like its front
     public uint BackAlike;

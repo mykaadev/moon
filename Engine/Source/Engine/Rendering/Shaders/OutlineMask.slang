@@ -43,7 +43,7 @@ float4 VertexMain(float3 Position : POSITION, uint Index : SV_VulkanInstanceID) 
 {
     const FSection Section = Constants.Sections[Index];
     const FPrimitive Primitive = Constants.Primitives[Section.Primitive];
-    const float3 World = SwayPlace(Constants.Wind, Primitive, Section.Primitive, Section.Material, Constants.Eye,
+    const float3 World = SwayPlace(Constants.Wind, Primitive, Section.Primitive, Section.Batch, Constants.Eye,
                                    PlacePoint(Primitive, Constants.Eye, Position));
     return Transform(Constants.ViewProjection, float4(World, 1.0));
 }

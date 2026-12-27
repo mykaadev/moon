@@ -72,9 +72,9 @@ The engine finds the file of the mesh and gives the work to a worker thread. The
 
 ## Reading on a worker
 
-<!-- stop {"id": "mesh-worker", "file": "Engine/Source/Engine/Assets/Private/Assets/Objects/MAssetLoader.cpp", "from": "void MAssetLoader::ReadOnWorker(", "to": null, "mark": ["ReadCooked", "LGltfFileLibrary::Load"], "checked": "584a4176eb71"} -->
+<!-- stop {"id": "mesh-worker", "file": "Engine/Source/Engine/Assets/Private/Assets/Objects/MAssetLoader.cpp", "from": "void MAssetLoader::ReadOnWorker(", "to": null, "mark": ["ReadCooked", "LGltfFileLibrary::Load"], "checked": "0ca2b0cef112"} -->
 
-The worker first tries the cooked file, which is faster to read. If there is none, it reads the glTF inside the asset file and cuts the mesh into clusters, which takes much longer.
+The worker first tries the cooked file, which is faster to read. If there is none, it reads the glTF inside the asset file and cuts the mesh into clusters, which takes much longer. Either way it then sets how soft the mesh is, as the asset says.
 
 [`Engine/Source/Engine/Assets/Private/Assets/Objects/MAssetLoader.cpp`](../../Source/Engine/Assets/Private/Assets/Objects/MAssetLoader.cpp)
 

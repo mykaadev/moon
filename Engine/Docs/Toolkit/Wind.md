@@ -1,6 +1,6 @@
 # Wind
 
-Grass, trees and hanging signs look dead when nothing moves them. A **Wind** in the scene gives them life: it bends every mesh whose material lets it, in gusts that pass over the level.
+Grass, trees and hanging signs look dead when nothing moves them. A **Wind** in the scene gives them life: it bends every mesh that is soft, in gusts that pass over the level.
 
 ![A meadow with trees and a wooden sign on chains. The grass and the trees lean away from the wind](Images/Wind-Meadow.png)
 
@@ -20,21 +20,23 @@ The picture shows the scene `Atmosphere/Wind` of the project Sandbox. Open it an
 | **Gusts** | How much the speed comes and goes. 0 blows evenly |
 | **Gust Size** | How large one gust is. Smaller gusts show as narrow waves in grass |
 
-Nothing moves yet, because no material lets the wind move it. In the editor, meshes lean but do not swing. They swing while the game runs.
+Nothing moves yet, because no mesh is soft. In the editor, meshes lean but do not swing. They swing while the game runs.
 
-## Let a material sway
+## Make a plant soft
 
-1. Double-click a material in the **Content Browser**.
-2. Under **Wind**, the last group, set **Bend**.
+1. Double-click the mesh of the plant in the **Content Browser**.
+2. In the fields beside it, under **Import**, set the **Bend** of its **Softness**.
 
-![The material Grass in its tab, with its values under Wind](Images/Wind-Material.png)
+![The mesh Grass in its tab, with its values under Softness](Images/Wind-Softness.png)
+
+Each mesh has its own softness, whatever material it wears.
 
 | Value | What it does |
 | --- | --- |
 | **Bend** | How many degrees each meter of it bends in a breeze of 500 cm/s. For what hangs, how many degrees it swings out. 0 stands still |
 | **Held At** | **Ground** for what stands on its origin and bends. **Top** for what hangs from its origin and swings as one piece |
 | **Swings** | How often it swings in a second |
-| **Flutter** | How far its parts shake on top of that, each in its own way |
+| **Flutter** | How far its leaves shake on top of that, each in its own way. Leaves are the parts that show both sides or are cut out, so a trunk stays calm |
 
 Good values to start with:
 
@@ -61,7 +63,13 @@ Grass that stays upright while someone walks through it looks painted. A **Plant
 
 The picture shows the scene `Atmosphere/TallGrass` of the project Sandbox. The grass stands up again after a few seconds.
 
-Every material with a **Bend** gives way. The softer it is, the farther it goes: grass lies down, a bush leans, and a tree hardly moves. It works without a wind too.
+Every mesh with a **Bend** gives way. The softer it is, the farther it goes: grass lies down, a bush leans, and a tree hardly moves. It works without a wind too.
+
+Plants give way up to 16 meters from the camera. When your camera looks from high above, raise it:
+
+1. Select the entity with the **Scene Settings**.
+2. Click **Add Component** and choose **Plants**.
+3. Set **Give Way Within** to how far the camera sees plants well.
 
 ## Move the air at one place
 
@@ -78,9 +86,9 @@ A **Wind Source** is a fan, a blast or the blades of a helicopter. It moves the 
 
 [Cloth](Cloth.md) feels it too, at the place of its entity.
 
-## Models with several materials
+## Set it in your 3D editor
 
-A tree has bark and leaves. Set the wind for each in your 3D editor, as custom properties of the material:
+A model can bring its softness along, also another one for each of its parts. Give its materials these custom properties:
 
 | Custom property | Value |
 | --- | --- |
@@ -89,7 +97,9 @@ A tree has bark and leaves. Set the wind for each in your 3D editor, as custom p
 | `WindFlutter` | A number |
 | `WindHeldAt` | `Ground` or `Top` |
 
-Give the bark and the leaves the same `WindBend` and `WindSwings`, so that they stay together. Give only the leaves a `WindFlutter`.
+Give the bark and the leaves of a tree the same `WindBend` and `WindSwings`, so that they stay together. Give only the leaves a `WindFlutter`.
+
+What you set under **Softness** in moon takes the place of all of it.
 
 Leaves and grass show from both sides. See [Leaves, grass and fences](../Technical/Rendering3D.md#leaves-grass-and-fences).
 
@@ -97,10 +107,10 @@ Leaves and grass show from both sides. See [Leaves, grass and fences](../Technic
 
 | You see | Do this |
 | --- | --- |
-| Nothing moves | Press **Play**. Look for an active Wind in the scene, and for a **Bend** above 0 in the material |
+| Nothing moves | Press **Play**. Look for an active Wind in the scene, and for a **Bend** above 0 in the mesh |
 | A mesh moves away from the ground | Its origin is not at its roots. Move the origin in your 3D editor |
-| Leaves come off their branches | Give both materials the same **Bend** and **Swings** |
-| Grass stays upright around a character | Give its material a **Bend**, and look at the **Radius** of the Plant Pusher. It works up to 16 meters from the camera |
+| Leaves come off their branches | The materials of the model have different values. Give them the same `WindBend` and `WindSwings`, or set **Bend** under **Softness** |
+| Grass stays upright around a character | Give its mesh a **Bend**, and look at the **Radius** of the Plant Pusher. Far from the camera, raise **Give Way Within** |
 | A message about several Winds | Only the first one blows. Remove the others |
 
 ## More

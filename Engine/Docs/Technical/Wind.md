@@ -1,6 +1,6 @@
 # Wind
 
-One **Wind** blows over a scene, and **Wind Sources** move the air at some places. They bend the meshes whose material sways, and code can ask how the air moves at any place. A **Plant Pusher** bends plants away from a character. To set it up in the editor, see the [picture guide](../Toolkit/Wind.md).
+One **Wind** blows over a scene, and **Wind Sources** move the air at some places. They bend the meshes that are soft, and code can ask how the air moves at any place. A **Plant Pusher** bends plants away from a character. To set it up in the editor, see the [picture guide](../Toolkit/Wind.md).
 
 ## Add a wind in code
 
@@ -68,20 +68,30 @@ A view shows the 8 sources that are nearest to its camera. `GetVelocity` counts 
 |---|---|---|
 | `Radius` | 70 cm | How far around the entity plants lean away from it |
 
-It moves meshes whose material has a `Bend` and `HeldAt` at `Ground`. A view shows the 64 pushers that are nearest to its camera, up to 16 meters away.
+It moves meshes that have a `Bend` and `HeldAt` at `Ground`. A view shows the 64 pushers that are nearest to its camera, as far away as the settings of the scene say.
 
-### Material
+### Plants settings
 
-A [material](Rendering3D.md#material-file) has these values in `Wind`. In C++, they are the struct `FWindSway`.
+Add these [scene settings](ScenesAndPrefabs.md) as `FPlantSettings`, which the editor calls **Plants**.
+
+| Property | Default | Effect |
+|---|---|---|
+| `GiveWayWithin` | 1600 cm | How far from the camera plants give way, from 400 to 6400 cm. Beyond 1600 cm the map of what is pushed has four times as many cells, and beyond 3200 cm sixteen times |
+
+### Softness of a mesh
+
+The [import settings](Assets.md#change-how-a-file-is-imported) of a mesh have these values in `Wind`, which the editor calls **Softness**. In C++, they are the struct `FWindSway`.
 
 | Property | Default | Effect |
 |---|---|---|
 | `Bend` | 0 | How many degrees each meter bends in a wind of 500 cm/s. With `HeldAt` at `Top`, how many degrees all of it swings out |
 | `HeldAt` | `Ground` | `Ground`: it stands on its origin and bends, more the higher a point is. `Top`: it hangs from its origin and swings as one piece |
 | `Swings` | 0.5 | How often it swings in a second |
-| `Flutter` | 0 cm | How far its parts shake in a wind of 500 cm/s |
+| `Flutter` | 0 cm | How far its leaves shake in a wind of 500 cm/s: the parts whose material shows both sides or is cut out |
 
-The materials of a model take the same values from the custom properties `WindBend`, `WindHeldAt`, `WindSwings` and `WindFlutter`.
+Every part of the mesh bends alike, so a trunk and its leaves stay together. A material on the entity changes nothing of it.
+
+A model can say it for each of its parts, with the custom properties `WindBend`, `WindHeldAt`, `WindSwings` and `WindFlutter` of its materials. They count while the mesh has neither a `Bend` nor a `Flutter` of its own.
 
 ## How it works
 

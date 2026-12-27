@@ -544,7 +544,7 @@ float2 GetVelocity(FSurfacePoint Input)
     }
     if (Sways(Primitive))
     {
-        const FSway Sway = Scene.Wind.Materials[Draw.Sections[Input.Section].Material].Sway;
+        const FSway Sway = Scene.Wind.Sways[Draw.Sections[Input.Section].Batch];
 
         // Its triangle lay as far beside the bent surface as now, and a gust hardly changes from one frame to the next
         const float3 Beside = Input.WorldPosition - Input.RestPosition - Input.Swayed;

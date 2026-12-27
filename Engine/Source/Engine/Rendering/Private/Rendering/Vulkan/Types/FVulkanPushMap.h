@@ -12,6 +12,10 @@ struct FVulkanPushMap final
     /** The first cell of each, along X and Y */
     int32 First[2][2] = {};
 
+    /** How many cells they have along each side, and how large one is, in centimeters */
+    int32 Cells = 0;
+    float CellSize = 1.0f;
+
     /** Which of the two is the last */
     int32 Current = 0;
 

@@ -16,12 +16,9 @@ script.wait --seconds=1
 entity.select Wind
 script.wait --seconds=1
 capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Wind-Details.png --panel=window
-asset.view Materials/Grass
+asset.view Meshes/Grass
 script.wait --seconds=2
-# The wind is the last group of the values
-script.mouse --panel=Asset.Materials/Grass --at=1740,500 --wheel=-20
-script.wait --seconds=1
-capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Wind-Material.png --panel=window
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Wind-Softness.png --panel=window
 property.set --entity=Wind --path=Wind.Speed --value=2600
 play.start
 script.wait --seconds=2

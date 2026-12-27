@@ -132,7 +132,7 @@ public: // Types
     /** A way that the wind moves placed meshes, which many of them share */
     struct FSwayKind final
     {
-        /** The most that each value of the materials of one is, for what stands and for what hangs, by EWindHold */
+        /** The most that each value of the parts of one is, for what stands and for what hangs, by EWindHold */
         FWindSway Most[2];
 
         /** How many primitive records it has */

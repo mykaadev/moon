@@ -110,5 +110,9 @@ void WImportDialogWidget::DrawSettings(FAssetMeta& Settings)
         FName::FromRuntime(Settings.Type));
     LUILibrary::Space(8.0f);
     LUILibrary::PanelHeader(Type->GetLabel(), FString::FormatCount(LImportDialogLibrary::CountNew(Data, Settings), "new file", "new files"));
-    (void)WPropertyGridWidget::Draw(FString::Format("Import.{}", Settings.Type), *Import.Struct, Import.Values, FPropertyGridContext());
+
+    // How soft a mesh is does not belong to getting it in. Its tab has that
+    FPropertyGridContext Context;
+    Context.HiddenProperties.Add("Wind");
+    (void)WPropertyGridWidget::Draw(FString::Format("Import.{}", Settings.Type), *Import.Struct, Import.Values, Context);
 }

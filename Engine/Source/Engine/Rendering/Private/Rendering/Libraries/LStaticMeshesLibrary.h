@@ -23,7 +23,7 @@ public: // Functions
         TArrayView<const uint32> ImageTextures, const FFindAssetTexture& FindAssetTexture,
         TArray<TSharedPtr<class ATextureAsset>>& OutTextures);
 
-    /** How the wind moves a surface as Sway says, as the shaders read it */
+    /** How the wind moves a part of a mesh as Sway says, as the shaders read it */
     [[nodiscard]] static struct FGpuSway MakeSway(const struct FWindSway& Sway);
 
 private:

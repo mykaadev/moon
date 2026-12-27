@@ -323,8 +323,12 @@ struct FRenderWind final
     static constexpr int32 MaxSources = 8;
     static constexpr int32 MaxPushers = 64;
 
-    /** How far from the eye plants are pushed aside, in centimeters, and after how many seconds they stand again */
-    static constexpr float PushRange = 1600.0f;
+    /** How far from the eye plants are pushed aside, in centimeters, and the most and the least that it can be */
+    float PushRange = 1600.0f;
+    static constexpr float LeastPushRange = 400.0f;
+    static constexpr float MostPushRange = 6400.0f;
+
+    /** After how many seconds what was pushed aside stands again */
     static constexpr float PushLasts = 10.0f;
 
     /** After this many seconds the time starts again at 0, with every swing where it began */

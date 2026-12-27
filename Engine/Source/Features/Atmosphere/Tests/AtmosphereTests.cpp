@@ -4,11 +4,13 @@
 #include "Atmosphere/Components/CWindComponent.h"
 #include "Atmosphere/Components/CWindSourceComponent.h"
 #include "Atmosphere/Libraries/LWindsLibrary.h"
+#include "Atmosphere/Types/FPlantSettings.h"
 #include "Atmosphere/Subsystems/SAtmosphereSubsystem.h"
 #include "Core/Math/Types/FRotator.h"
 #include "Rendering/Libraries/LRenderFramesLibrary.h"
 #include "World/Components/CDirectionalLightComponent.h"
 #include "World/Components/CSkyLightComponent.h"
+#include "World/Components/CSceneSettingsComponent.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Objects/MWorld.h"
 #include "World/Registries/MComponentRegistry.h"
@@ -177,6 +179,15 @@ TEST_CASE("A wind blows along its forward arrow, moves its gusts while the game 
     Pusher.EditComponent<CTransformComponent>().Local.Location = FVector(100000.0f, 0.0f, 0.0f);
     World->Update(0.1f);
     CHECK(See().GetValue().Pushers.IsEmpty());
+
+    // As far as the scene says
+    Pusher.EditComponent<CTransformComponent>().Local.Location = FVector(3000.0f, 0.0f, 0.0f);
+    World->Update(0.1f);
+    CHECK(See().GetValue().Pushers.IsEmpty());
+    const FEntity Settings = World->CreateEntity("Settings");
+    Settings.AddComponent<CSceneSettingsComponent>();
+    Settings.AddComponent<FPlantSettings>().GiveWayWithin = 4000.0f;
+    CHECK(See().GetValue().Pushers.Num() == 1);
     Pusher.SetActive(false);
     World->Update(0.1f);
     CHECK(See().IsSet());

@@ -102,7 +102,7 @@ TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(
         const EMaterialKind Kind = Material != nullptr ? Material->Kind : Section.Kind;
         Run.State = static_cast<uint8>((bMasked ? StateMasked : 0) | (bTwoSided ? StateTwoSided : 0) | GetKindState(Kind));
         Run.Material = Material != nullptr ? Material->Range->FirstMaterial : Section.Material;
-        Run.Wind = Material != nullptr ? Material->Wind : Section.Wind;
+        Run.Wind = Section.Wind;
         Run.LastPositions = Mesh.Range->LastPositions;
         Run.Corner = Corner;
 
@@ -583,7 +583,7 @@ int32 MInstanceScene::FindSwayKind(const FWindSway (&Most)[2])
     if (Free == IndexNone)
     {
         Free = SwayKinds.Add(FSwayKind());
-        ENGINE_CHECKF(Free < 65535, "Too many materials of one scene sway in different ways.");
+        ENGINE_CHECKF(Free < 65535, "Too many meshes of one scene sway in different ways.");
     }
     SwayKinds[Free].Most[0] = Most[0];
     SwayKinds[Free].Most[1] = Most[1];

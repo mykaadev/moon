@@ -26,8 +26,8 @@ enum class EWindHold : uint8
     Top, // It hangs from its origin, and swings as one piece
 };
 
-// How the wind moves a surface
-struct MSTRUCT(DisplayName("Wind Sway")) FWindSway final
+// How the wind moves a mesh, or a part of it
+struct MSTRUCT(DisplayName("Softness")) FWindSway final
 {
     /** How many degrees each meter of it bends in a breeze of 500 centimeters a second, or how far it swings out when it hangs;
      * 0 to stand still */
@@ -46,9 +46,9 @@ struct MSTRUCT(DisplayName("Wind Sway")) FWindSway final
     MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(10.0f), Tooltip("How often it swings in a second: 0.3 for a tree, 1 for grass"))
     float Swings = 0.5f;
 
-    /** How far its parts shake in the same breeze, in centimeters */
+    /** How far its leaves shake in the same breeze, in centimeters */
     MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(100.0f), Units("cm"),
-        Tooltip("How far its parts shake on top of that, each in its own way: 1 for leaves, 0 for a trunk"))
+        Tooltip("How far its leaves shake on top of that, each in its own way, such as 1. Leaves are the parts that show both sides or are cut out"))
     float Flutter = 0.0f;
 
     /** True when the wind moves it at all */

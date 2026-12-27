@@ -74,11 +74,12 @@ float2 GetMostPush(FWindState Wind, float3 Place, float Length)
     }
 
     // A square of cells more on each side, as a point between cells is pushed by all four
-    const float2 At = (Place.xy - Wind.Origin) / PushCellSize - float2(Wind.FirstPush);
-    const float Reach = Length / PushCellSize + 1.0;
+    const int PushSquares = Wind.PushCells / PushSquare;
+    const float2 At = (Place.xy - Wind.Origin) / Wind.PushCellSize - float2(Wind.FirstPush);
+    const float Reach = Length / Wind.PushCellSize + 1.0;
     const int2 Low = max(int2(floor((At - Reach) / PushSquare)), 0);
     const int2 High = min(int2(floor((At + Reach) / PushSquare)), PushSquares - 1);
-    float2* Squares = GetPushSquares(Wind.Pushes);
+    float2* Squares = GetPushSquares(Wind.Pushes, Wind.PushCells);
     float2 Most = float2(0.0);
     for (int Row = Low.y; Row <= High.y; ++Row)
     {

@@ -5,6 +5,3 @@ Type = "Material"
 [Material]
 Color = "#A8794AFF"
 Roughness = 0.75
-Wind.Bend = 15.0
-Wind.HeldAt = "Top"
-Wind.Swings = 0.6

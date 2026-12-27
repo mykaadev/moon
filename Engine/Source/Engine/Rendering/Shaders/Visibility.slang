@@ -24,7 +24,7 @@ FVisibleVertex VertexMain([[vk::location(0)]] float3 Position : POSITION, uint S
     FVisibleVertex Output;
     const FSection Section = Draw.Sections[Draw.Visible[Slot]];
     const FPrimitive Primitive = Draw.Primitives[Section.Primitive];
-    const float3 Place = SwayPlace(Draw.Scene.Wind, Primitive, Section.Primitive, Section.Material, Draw.Eye,
+    const float3 Place = SwayPlace(Draw.Scene.Wind, Primitive, Section.Primitive, Section.Batch, Draw.Eye,
                                    PlacePoint(Primitive, Draw.Eye, Position));
     Output.Position = Transform(Draw.Scene.ViewProjection, float4(Place, 1.0));
     Output.Slot = Slot;
@@ -141,7 +141,7 @@ FShownPixel FindSurface(float2 Pixel, uint2 Packed)
     FSwayForce Force = {};
     if (bSways)
     {
-        Sway = Wind.Materials[Section.Material].Sway;
+        Sway = Wind.Sways[Section.Batch];
         Force = Wind.Forces[Section.Primitive];
     }
     for (uint Index = 0; Index < 3; ++Index)

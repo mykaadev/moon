@@ -25,15 +25,17 @@ private: // Functions
     /** Finds what the wind and what walks by do to each mesh of Pass' scene, for its culling and its shadow pages */
     static void MakeForces(FVulkanScenePass& Pass, const FRenderWind& Now, const FRenderWind& Last);
 
+    /** Gives Map cells that reach Range centimeters from the eye; it forgets what it holds when they are others than before */
+    static void SetPushRange(FVulkanPushMap& Map, float Range);
+
     /** The seconds from Last to Now */
     [[nodiscard]] static float GetPassed(const FRenderWind& Now, const FRenderWind& Last);
 
 private: // Variables
-    /** How many cells the map of what is pushed aside has along each side, how large one is, in centimeters, and its bytes
-     * with those of its squares. Pushes.slang has the same */
-    static constexpr int32 PushCells = 128;
-    static constexpr float PushCellSize = 25.0f;
-    static constexpr uint64 PushMapBytes = static_cast<uint64>(PushCells) * PushCells * 16 + PushCells * PushCells / 64 * 8;
+    /** The fewest cells that the map of what is pushed aside has along each side, and the largest that one is, in centimeters:
+     * a map that reaches farther has twice or four times as many */
+    static constexpr int32 LeastPushCells = 128;
+    static constexpr float LargestPushCell = 25.0f;
 
     /** After this many seconds a plant that was pushed aside has come a third of the way back, and after how many all of it */
     static constexpr float PushFades = 3.0f;

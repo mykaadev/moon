@@ -15,6 +15,10 @@ public: // Functions
     /** Sets Data's box and tree of boxes */
     static void Finish(FMeshData& Data);
 
+    /** Makes every part of Data bend as Wind says, so that a trunk and its leaves stay together. Only the parts that show both sides
+     * or are cut out flutter. A Wind that moves nothing leaves the parts as the model has them */
+    static void SetSoftness(FMeshData& Data, const FWindSway& Wind);
+
     /** A round ball of Radius that stands on the origin, its image once around it, with one material */
     [[nodiscard]] static FMeshData MakeBall(float Radius);
 

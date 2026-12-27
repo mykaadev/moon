@@ -203,6 +203,7 @@ You can do this at any time after the import, in the **Import** section of the a
 | Type | Setting | Use it for |
 | --- | --- | --- |
 | Mesh | **Scale** | A model with the wrong size. `0.01` is right for a model made in centimeters |
+| Mesh | **Softness** | A plant that bends in the wind and gives way. See [Wind](../Toolkit/Wind.md#make-a-plant-soft) |
 | Texture | **Sharp Pixels** | Pixel art: each pixel stays a sharp square |
 
 The change shows in the open scenes at once, and `Ctrl Z` takes it back. The tab asks about a mesh longer than 100 m or smaller than 2 cm, with one button that fixes it.

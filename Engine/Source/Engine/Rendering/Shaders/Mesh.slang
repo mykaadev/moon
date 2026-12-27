@@ -38,7 +38,7 @@ FVertexOutput VertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID, ui
     if (Sways(Primitive))
     {
         FWind* Wind = Draw.Scene.Wind;
-        Swayed = GetSway(Primitive, Wind.Materials[Draw.Sections[Index].Material].Sway, Wind.Now,
+        Swayed = GetSway(Primitive, Wind.Sways[Draw.Sections[Index].Batch], Wind.Now,
                          Wind.Forces[Draw.Sections[Index].Primitive], Draw.Eye, Rest);
     }
     const float3 World = Rest + Swayed.Offset;
@@ -88,7 +88,7 @@ FSurfacePoint GetPoint(FVertexOutput Input)
     if (Sways(Primitive))
     {
         FWind* Wind = Draw.Scene.Wind;
-        Point.Swayed = GetSway(Primitive, Wind.Materials[Section.Material].Sway, Wind.Now, Wind.Forces[Section.Primitive], Draw.Eye, Input.RestPosition).Offset;
+        Point.Swayed = GetSway(Primitive, Wind.Sways[Section.Batch], Wind.Now, Wind.Forces[Section.Primitive], Draw.Eye, Input.RestPosition).Offset;
     }
     return Point;
 }

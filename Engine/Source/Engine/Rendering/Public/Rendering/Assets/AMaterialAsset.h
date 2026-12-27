@@ -40,9 +40,6 @@ private: // Variables
     /** True when it has holes */
     bool bMasked = false;
 
-    /** How the wind moves it */
-    FWindSway Wind;
-
     /** Its images, shared with whatever else shows them */
     TArray<TSharedPtr<class ATextureAsset>> Textures;
 };
