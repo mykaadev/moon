@@ -2,6 +2,7 @@
 
 #include "Assets/Meshes/Libraries/LMeshPosesLibrary.h"
 #include "Assets/Objects/MAssetLoader.h"
+#include "Core/Jobs/Objects/MJobSystem.h"
 #include "World/Clips/Components/CClipComponent.h"
 #include "World/Clips/Components/CPoseComponent.h"
 #include "World/Clips/Libraries/LBoneAttachmentsLibrary.h"
@@ -10,6 +11,9 @@
 #include "World/Registries/MComponentRegistry.h"
 
 static constexpr FLogCategory LogClips = FLogCategory("World");
+
+// The fewest poses that are worth another thread
+static constexpr int32 PosesPerJob = 8;
 
 void SClipsSubsystem::RegisterSubsystem(MComponentRegistry& Types)
 {
@@ -23,6 +27,7 @@ void SClipsSubsystem::RegisterSubsystem(MComponentRegistry& Types)
 void SClipsSubsystem::Initialize(MSession& Session)
 {
     Loader = Session.FindSubsystem<MAssetLoader>();
+    Jobs = Session.FindSubsystem<MJobSystem>();
 }
 
 void SClipsSubsystem::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
@@ -88,7 +93,8 @@ void SClipsSubsystem::ShowPoses(MWorld& World, float Blend)
     {
         return;
     }
-    const auto Show = [this, Blend](FEntity Entity, const CClipComponent& Player, const CStaticMeshComponent& Mesh)
+    TArray<FDue> Due;
+    const auto Find = [this, Blend, &Due](FEntity Entity, const CClipComponent& Player, const CStaticMeshComponent& Mesh)
     {
         int32 Clip = IndexNone;
         const TSharedPtr<const FMeshData> Data = FindClip(Player, Mesh, Clip);
@@ -104,14 +110,30 @@ void SClipsSubsystem::ShowPoses(MWorld& World, float Blend)
         {
             return;
         }
-        TArray<FTransform> Nodes = LMeshPosesLibrary::GetRestPose(*Data);
-        LMeshPosesLibrary::Sample(Data->Clips[Clip], Seconds, Nodes);
-        CPoseComponent& Pose = Shown != nullptr ? Entity.EditComponent<CPoseComponent>() : Entity.AddComponent<CPoseComponent>();
-        Pose.Pose = LMeshPosesLibrary::MakePose(Data, MoveTemp(Nodes));
-        Pose.Clip = Clip;
-        Pose.Seconds = Seconds;
+        FDue& Found = Due.Emplace();
+        Found.Entity = Entity;
+        Found.Data = Data;
+        Found.Clip = Clip;
+        Found.Seconds = Seconds;
     };
-    World.Each<CClipComponent, CStaticMeshComponent>(Show);
+    World.Each<CClipComponent, CStaticMeshComponent>(Find);
+
+    // A pose needs nothing of the others, so a crowd is posed on all threads
+    const auto Make = [&Due](int32 Index)
+    {
+        FDue& Each = Due[Index];
+        TArray<FTransform> Nodes = LMeshPosesLibrary::GetRestPose(*Each.Data);
+        LMeshPosesLibrary::Sample(Each.Data->Clips[Each.Clip], Each.Seconds, Nodes);
+        Each.Pose = LMeshPosesLibrary::MakePose(Each.Data, MoveTemp(Nodes));
+    };
+    MJobSystem::RunEach(Jobs, Due.Num(), PosesPerJob, Make);
+    for (const FDue& Each : Due)
+    {
+        CPoseComponent& Pose = Each.Entity.FindOrAddComponent<CPoseComponent>();
+        Pose.Pose = Each.Pose;
+        Pose.Clip = Each.Clip;
+        Pose.Seconds = Each.Seconds;
+    }
     RemovePoses(World);
 }
 
