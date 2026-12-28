@@ -39,6 +39,37 @@ public: // Functions
     [[nodiscard]] int32 GetTileCount() const { return TileCount; }
 
 private: // Types
+    /** What an entity under the terrain has now, before anything of it is copied */
+    template <typename ComponentType>
+    struct TFound final
+    {
+        /** The entity with its component, and its spline or null */
+        FEntity Entity;
+        const ComponentType* Values = nullptr;
+        const CSplineComponent* Spline = nullptr;
+
+        /** Its place relative to the terrain */
+        FTransform Space;
+
+        /** True when Kept, what was gathered before, is still the same */
+        template <typename KeptType>
+        [[nodiscard]] bool IsAs(const KeptType& Kept) const
+        {
+            static const CSplineComponent NoSpline;
+            return Entity == Kept.Entity && Space == Kept.Space && *Values == Kept.Values && (Spline != nullptr ? *Spline : NoSpline) == Kept.Spline;
+        }
+
+        /** Keeps a copy of it in Out */
+        template <typename KeptType>
+        void CopyTo(KeptType& Out) const
+        {
+            Out.Entity = Entity;
+            Out.Values = *Values;
+            Out.Space = Space;
+            Out.Spline = Spline != nullptr ? *Spline : CSplineComponent();
+        }
+    };
+
     /** One modifier as it was last gathered */
     struct FModifier final
     {
@@ -64,9 +95,6 @@ private: // Types
         CTerrainVolumeComponent Values;
         FTransform Space;
         CSplineComponent Spline;
-
-        /** True when both are the same */
-        [[nodiscard]] bool operator==(const FVolume& Other) const = default;
     };
 
     /** A box seen from above */
@@ -78,8 +106,10 @@ private: // Types
     };
 
 private: // Functions
-    /** The active modifiers under Entity, in the order of the entities, without what generated children hold */
-    static void Collect(FEntity Terrain, FEntity Entity, TArray<FModifier>& Out, TArray<FVolume>& OutVolumes);
+    /** The active modifiers and volumes under Entity, in the order of the entities, without what generated children hold.
+     * TerrainSpace is the place of the terrain in the world */
+    static void Collect(const FTransform& TerrainSpace, FEntity Entity, TArray<TFound<CTerrainModifierComponent>>& Out,
+        TArray<TFound<CTerrainVolumeComponent>>& OutVolumes);
 
     /** Paints the ground of Patch around the openings of the volumes that show a surface */
     static void PaintOpenings(const FTerrainVolumeSet& Set, FTerrainPatch& Patch);

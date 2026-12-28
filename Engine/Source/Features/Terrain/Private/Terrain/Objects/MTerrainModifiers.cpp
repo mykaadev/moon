@@ -21,83 +21,90 @@ static constexpr int32 TileSamples = Side * Side;
 
 bool MTerrainModifiers::Gather(FEntity Terrain)
 {
-    TArray<FModifier> Found;
-    TArray<FVolume> FoundVolumes;
-    Collect(Terrain, Terrain, Found, FoundVolumes);
-    Found.StableSort([](const FModifier& A, const FModifier& B)
+    // This is asked in each frame, so nothing is copied while all is as it was
+    TArray<TFound<CTerrainModifierComponent>> Found;
+    TArray<TFound<CTerrainVolumeComponent>> FoundVolumes;
+    Collect(Terrain.ComputeWorldTransform(), Terrain, Found, FoundVolumes);
+    const auto IsBefore = [](const auto& A, const auto& B)
     {
-        return A.Values.Order < B.Values.Order;
-    });
+        return A.Values->Order < B.Values->Order;
+    };
+    Found.StableSort(IsBefore);
+    FoundVolumes.StableSort(IsBefore);
+    const auto AreAsKept = [](const auto& All, const auto& Kept)
+    {
+        bool bSame = All.Num() == Kept.Num();
+        for (int32 Index = 0; bSame && Index < All.Num(); ++Index)
+        {
+            bSame = All[Index].IsAs(Kept[Index]);
+        }
+        return bSame;
+    };
+    const bool bVolumesChanged = !AreAsKept(FoundVolumes, Volumes);
+    if (bVolumesChanged)
+    {
+        Volumes.Clear();
+        for (const TFound<CTerrainVolumeComponent>& Each : FoundVolumes)
+        {
+            Each.CopyTo(Volumes.Emplace());
+        }
+        VolumeInputs = 0;
+    }
+    if (AreAsKept(Found, Modifiers))
+    {
+        return bVolumesChanged;
+    }
 
     // What changed, went away or moved in the order marks where it was and where it is
-    bool bChanged = false;
+    TArray<FModifier> New;
+    New.SetNum(Found.Num());
     for (int32 Index = 0; Index < LMathLibrary::Max(Found.Num(), Modifiers.Num()); ++Index)
     {
-        FModifier* const New = Found.IsValidIndex(Index) ? &Found[Index] : nullptr;
         FModifier* const Old = Modifiers.IsValidIndex(Index) ? &Modifiers[Index] : nullptr;
-        if (New != nullptr && Old != nullptr && New->Entity == Old->Entity && New->Space == Old->Space
-            && New->Values == Old->Values && New->Spline == Old->Spline)
+        if (Old != nullptr && Found.IsValidIndex(Index) && Found[Index].IsAs(*Old))
         {
-            *New = MoveTemp(*Old);
+            New[Index] = MoveTemp(*Old);
             continue;
         }
-        bChanged = true;
         if (Old != nullptr)
         {
             StaleBoxes.Add({Old->Min, Old->Max});
         }
-        if (New != nullptr)
+        if (Found.IsValidIndex(Index))
         {
-            Prepare(*New);
-            StaleBoxes.Add({New->Min, New->Max});
+            Found[Index].CopyTo(New[Index]);
+            Prepare(New[Index]);
+            StaleBoxes.Add({New[Index].Min, New[Index].Max});
         }
     }
-    Modifiers = MoveTemp(Found);
-    FoundVolumes.StableSort([](const FVolume& A, const FVolume& B)
-    {
-        return A.Values.Order < B.Values.Order;
-    });
-    if (FoundVolumes != Volumes)
-    {
-        bChanged = true;
-        Volumes = MoveTemp(FoundVolumes);
-        VolumeInputs = 0;
-    }
-    return bChanged;
+    Modifiers = MoveTemp(New);
+    return true;
 }
 
-void MTerrainModifiers::Collect(FEntity Terrain, FEntity Entity, TArray<FModifier>& Out, TArray<FVolume>& OutVolumes)
+void MTerrainModifiers::Collect(const FTransform& TerrainSpace, FEntity Entity, TArray<TFound<CTerrainModifierComponent>>& Out,
+    TArray<TFound<CTerrainVolumeComponent>>& OutVolumes)
 {
+    const auto Find = [&TerrainSpace]<typename ComponentType>(FEntity Child, TArray<TFound<ComponentType>>& All)
+    {
+        if (const ComponentType* const Values = Child.FindComponent<ComponentType>())
+        {
+            TFound<ComponentType>& Found = All.Emplace();
+            Found.Entity = Child;
+            Found.Values = Values;
+            Found.Spline = Child.FindComponent<CSplineComponent>();
+            Found.Space = Child.ComputeWorldTransform().GetRelativeTo(TerrainSpace);
+        }
+    };
     for (const FEntity Child : Entity.GetChildren())
     {
         // A terrain inside another one keeps its modifiers
-        if (!Child.IsActiveSelf() || Child.HasComponent<CGeneratedComponent>() || Child.HasComponent<CTerrainComponent>())
+        if (Child.HasComponent<CGeneratedComponent>() || !Child.IsActiveSelf() || Child.HasComponent<CTerrainComponent>())
         {
             continue;
         }
-        if (const CTerrainModifierComponent* const Values = Child.FindComponent<CTerrainModifierComponent>())
-        {
-            FModifier& Modifier = Out.Emplace();
-            Modifier.Entity = Child;
-            Modifier.Values = *Values;
-            Modifier.Space = Child.ComputeWorldTransform().GetRelativeTo(Terrain.ComputeWorldTransform());
-            if (const CSplineComponent* const Spline = Child.FindComponent<CSplineComponent>())
-            {
-                Modifier.Spline = *Spline;
-            }
-        }
-        if (const CTerrainVolumeComponent* const Values = Child.FindComponent<CTerrainVolumeComponent>())
-        {
-            FVolume& Volume = OutVolumes.Emplace();
-            Volume.Entity = Child;
-            Volume.Values = *Values;
-            Volume.Space = Child.ComputeWorldTransform().GetRelativeTo(Terrain.ComputeWorldTransform());
-            if (const CSplineComponent* const Spline = Child.FindComponent<CSplineComponent>())
-            {
-                Volume.Spline = *Spline;
-            }
-        }
-        Collect(Terrain, Child, Out, OutVolumes);
+        Find(Child, Out);
+        Find(Child, OutVolumes);
+        Collect(TerrainSpace, Child, Out, OutVolumes);
     }
 }
 
