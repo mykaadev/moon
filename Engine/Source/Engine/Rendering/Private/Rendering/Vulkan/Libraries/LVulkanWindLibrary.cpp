@@ -63,6 +63,7 @@ void LVulkanWindLibrary::Plan(FVulkanScenePass& Pass, const MInstanceScene& Inst
         Wind.PushCells = Map.Cells;
         Wind.PushCellSize = Map.CellSize;
     }
+    HoldGrids(Pass, Now, Last, Upload.Constants.Now, Upload.Constants.Last);
     std::memcpy(Buffer->Mapped, &Upload, sizeof(Upload));
     FGpuSwayKind* const Written = reinterpret_cast<FGpuSwayKind*>(static_cast<uint8*>(Buffer->Mapped) + sizeof(Upload));
     for (int32 Index = 0; Index < Kinds.Num(); ++Index)
@@ -133,6 +134,80 @@ void LVulkanWindLibrary::MakePushes(FVulkanScenePass& Pass, const FRenderWind& N
     Pass.Pipelines->PushConstants(Pass.Commands, Constants);
     vkCmdDispatch(Pass.Commands, static_cast<uint32>(Map.Cells / 8), static_cast<uint32>(Map.Cells / 8), 1);
     LVulkanBarriersLibrary::Use(Pass.Commands, Pass.Frame, FGpuAccess(*Made, EGpuUse::VertexRead));
+}
+
+void LVulkanWindLibrary::HoldGrids(
+    FVulkanScenePass& Pass, const FRenderWind& Now, const FRenderWind& Last, FWindState& OutNow, FWindState& OutLast)
+{
+    static constexpr int32 Count = FVulkanWindGrids::Count;
+    static constexpr uint64 GroundBytes = sizeof(float) * FWindGrid::Columns;
+    static constexpr uint64 ChangeBytes = sizeof(FWindGrid::FChange) * FWindGrid::Cells;
+    static constexpr uint64 GridBytes = sizeof(FWindGridHead) + GroundBytes + ChangeBytes;
+    FVulkanWindGrids& Grids = Pass.State->WindGrids;
+    const TSharedPtr<const FWindGrid>* const Wanted[Count] = {&Now.Grids[0], &Now.Grids[1], &Last.Grids[0], &Last.Grids[1]};
+    VkDeviceAddress* const Found[Count] = {&OutNow.Grids[0], &OutNow.Grids[1], &OutLast.Grids[0], &OutLast.Grids[1]};
+    OutNow.GridShare = Now.GridShare;
+    OutLast.GridShare = Last.GridShare;
+
+    // What nobody asks for any more makes room
+    int32 Missing = 0;
+    for (TSharedPtr<const FWindGrid>& Held : Grids.Held)
+    {
+        bool bWanted = false;
+        for (const TSharedPtr<const FWindGrid>* const Each : Wanted)
+        {
+            bWanted = bWanted || *Each == Held;
+        }
+        if (!bWanted)
+        {
+            Held.Reset();
+        }
+    }
+    for (int32 Index = 0; Index < Count; ++Index)
+    {
+        const TSharedPtr<const FWindGrid>& Grid = *Wanted[Index];
+        if (!Grid.IsValid())
+        {
+            continue;
+        }
+        int32 Place = 0;
+        while (Place < Count && Grids.Held[Place] != Grid)
+        {
+            ++Place;
+        }
+        if (Place == Count)
+        {
+            for (Place = 0; Grids.Held[Place].IsValid();)
+            {
+                ++Place;
+            }
+            Grids.Held[Place] = Grid;
+            TUniquePtr<FVulkanBuffer>& Buffer = Grids.Buffers[Place];
+            Pass.Device->ReserveBuffer(Buffer, GridBytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "Wind around solid things");
+            TUniquePtr<FVulkanBuffer>& Staging = Pass.GetSlot().WindGrids;
+            Pass.Device->ReserveBuffer(Staging, GridBytes * Count, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, true, "New wind around solid things");
+            const uint64 Offset = GridBytes * static_cast<uint64>(Missing++);
+            uint8* const Written = static_cast<uint8*>(Staging->Mapped) + Offset;
+            const uint64 UsedBytes = sizeof(FWindGrid::FChange) * static_cast<uint64>(Grid->Changes.Num());
+            FWindGridHead Head;
+            Head.First[0] = Grid->First[0];
+            Head.First[1] = Grid->First[1];
+            Head.Most = Grid->Most;
+            Head.Floors = Grid->UsedFloors;
+            std::memcpy(Written, &Head, sizeof(Head));
+            std::memcpy(Written + sizeof(Head), Grid->Ground.GetData(), GroundBytes);
+            std::memcpy(Written + sizeof(Head) + GroundBytes, Grid->Changes.GetData(), UsedBytes);
+            LVulkanBarriersLibrary::Use(Pass.Commands, Pass.Frame, FGpuAccess(*Buffer, EGpuUse::TransferWrite));
+            const VkBufferCopy Region = VkBufferCopy(Offset, 0, sizeof(Head) + GroundBytes + UsedBytes);
+            vkCmdCopyBuffer(Pass.Commands, Staging->Buffer, Buffer->Buffer, 1, &Region);
+            LVulkanBarriersLibrary::Use(Pass.Commands, Pass.Frame, FGpuAccess(*Buffer, EGpuUse::ShaderRead));
+        }
+        *Found[Index] = Grids.Buffers[Place]->Address;
+    }
+    if (Missing > 0)
+    {
+        Pass.Device->FlushBuffer(*Pass.GetSlot().WindGrids);
+    }
 }
 
 void LVulkanWindLibrary::MakeForces(FVulkanScenePass& Pass, const FRenderWind& Now, const FRenderWind& Last)

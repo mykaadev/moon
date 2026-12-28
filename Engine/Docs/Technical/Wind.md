@@ -1,6 +1,6 @@
 # Wind
 
-One **Wind** blows over a scene, and **Wind Sources** move the air at some places. They bend the meshes that are soft, and code can ask how the air moves at any place. A **Plant Pusher** bends plants away from a character. To set it up in the editor, see the [picture guide](../Toolkit/Wind.md).
+One **Wind** blows over a scene, and **Wind Sources** move the air at some places. They bend the meshes that are soft, and code can ask how the air moves at any place. Near the camera, the wind goes around walls, houses and rocks. A **Plant Pusher** bends plants away from a character. To set it up in the editor, see the [picture guide](../Toolkit/Wind.md).
 
 ## Add a wind in code
 
@@ -38,7 +38,7 @@ Lower its `Speed` over the next half second, then destroy the entity.
 const FVector Air = LWindsLibrary::GetVelocity(GetWorld(), GetTransform().World.Location);
 ```
 
-`Air` is how fast the air moves there, in centimeters per second, with the gust that is there now and with every Wind Source that reaches it. A mesh at the same place bends in the same gust. Use it to push smoke, sails or arrows. Without a wind it is zero.
+`Air` is how fast the air moves there, in centimeters per second, with the gust that is there now, with every Wind Source that reaches it, and around what is solid. A mesh at the same place bends in the same gust. Use it to push smoke, sails or arrows. Without a wind it is zero.
 
 ## Reference
 
@@ -78,6 +78,14 @@ Add these [scene settings](ScenesAndPrefabs.md) as `FPlantSettings`, which the e
 |---|---|---|
 | `GiveWayWithin` | 1600 cm | How far from the camera plants give way, from 400 to 6400 cm. Beyond 1600 cm the map of what is pushed has four times as many cells, and beyond 3200 cm sixteen times |
 
+### Wind settings
+
+Add these [scene settings](ScenesAndPrefabs.md) as `FWindSettings`, which the editor calls **Wind**.
+
+| Property | Default | Effect |
+|---|---|---|
+| `bFlowsAroundObstacles` | `true` | The wind goes around 3D colliders near the camera. When it is off, the wind blows through everything |
+
 ### Softness of a mesh
 
 The [import settings](Assets.md#change-how-a-file-is-imported) of a mesh have these values in `Wind`, which the editor calls **Softness**. In C++, they are the struct `FWindSway`.
@@ -93,13 +101,25 @@ Every part of the mesh bends alike, so a trunk and its leaves stay together. A m
 
 A model can say it for each of its parts, with the custom properties `WindBend`, `WindHeldAt`, `WindSwings` and `WindFlutter` of its materials. They count while the mesh has neither a `Bend` nor a `Flutter` of its own.
 
+## Wind around obstacles
+
+What has a [Collider 3D](Physics3D.md) stops the wind. The air is calm behind a wall, goes around its ends and over its top, and is faster through a gap. Plants, cloth, particles and `GetVelocity` all feel it.
+
+- It works up to about 25 meters from the camera, and up to 6 meters above the highest obstacle there, at most 16 meters above the ground. Farther away, the wind blows as if nothing stood there.
+- An obstacle counts when it is at least about half a meter wide and high. So a wall counts, however thin it is, and a pole does not.
+- The lowest collider at each place is the ground. The wind follows its hills, and only a sharp step or a cliff stops it. Past the edge of the ground, the wind blows as if the ground went on.
+- Colliders that physics moves, such as crates, do not count. Doors and lifts that code moves do. The wind notices a change within about a second.
+- Several views share the air around the first one.
+- The editor shows it while the game plays.
+
 ## How it works
 
-1. **Forces.** Once in each frame, the GPU finds the wind and the push at each mesh that sways, and how far it can move. All later steps read this.
-2. **Bend.** Each corner of a mesh that stands moves along an arc. The arc keeps its length, so grass lies down in a storm and does not get longer. A mesh that hangs turns around its origin.
-3. **Gusts.** Smooth noise over the ground, which moves with the wind, says how strong it is at each mesh. All of one mesh feels the same gust.
-4. **Pushed aside.** The GPU keeps a map of the ground around each camera. It says which way each spot was pushed, how hard and how high. The map fades, so the plants stand up again. Something soft goes far, and a trunk hardly moves.
-5. **Same place everywhere.** The picture, the shadow, the outline of a selected mesh and the smoothing of edges all use the same function. So they stay together.
+1. **Air.** The processor keeps a grid of cells around the camera. It holds only how much solid things change the wind, so without any of them it does nothing. Twenty times a second, on a worker thread, the air carries these changes along, stops at the solid cells and finds its balance: as much air goes into each cell as comes out of it. The picture blends from one step to the next.
+2. **Forces.** Once in each frame, the GPU finds the wind and the push at each mesh that sways, and how far it can move. All later steps read this.
+3. **Bend.** Each corner of a mesh that stands moves along an arc. The arc keeps its length, so grass lies down in a storm and does not get longer. A mesh that hangs turns around its origin.
+4. **Gusts.** Smooth noise over the ground, which moves with the wind, says how strong it is at each mesh. All of one mesh feels the same gust.
+5. **Pushed aside.** The GPU keeps a map of the ground around each camera. It says which way each spot was pushed, how hard and how high. The map fades, so the plants stand up again. Something soft goes far, and a trunk hardly moves.
+6. **Same place everywhere.** The picture, the shadow, the outline of a selected mesh and the smoothing of edges all use the same function. So they stay together.
 
 ## Cost
 
@@ -108,6 +128,7 @@ A scene without a wind pays nothing. With one, only meshes that sway cost more:
 - Their corners take a little longer to place.
 - `GPU.SwayForce` finds the forces. It is short, even for a hundred thousand plants.
 - Plant Pushers add one small step on the GPU, `GPU.PushPlants`, only while something pushes or plants still stand up.
+- With solid things near the camera, the air takes a step twenty times a second. It runs on a worker thread, so the frame does not wait for it. The trace shows it as `Wind.MoveAir`. The game's own thread looks at a small part of the colliders in each step, as `Wind.FindObstacles`. Without solid things only that look is left.
 - Their shadows change all the time, so the engine draws them again. Shadows far from the camera are drawn again less often, because a small movement does not show there.
 
 In a wide meadow, most of the time goes into the shadows of the grass near the camera. To save it, turn off `bCastShadows` for small grass, or lower the `Sharpness` of the [shadows](Shadows.md).
@@ -120,7 +141,7 @@ The scene `Atmosphere/Wilderness` of the project Sandbox has more than a hundred
 
 - The wind does not move colliders. A tree that leans still collides where it stands upright.
 - Wind bends a mesh as one piece. For flags and curtains that fold, use [Cloth](Cloth.md).
-- Meshes do not shield each other from the wind.
+- Only 3D colliders stop the wind, and only near the camera. A mesh without a collider does not.
 - Plants move only on the picture. The push does not reach colliders or code.
 
 ## Source
@@ -130,6 +151,10 @@ The scene `Atmosphere/Wilderness` of the project Sandbox has more than a hundred
 | `CWindComponent`, `CWindSourceComponent`, `CPlantPusherComponent` | The properties |
 | `LWindsLibrary` | Tells code how the air moves |
 | `SAtmosphereSubsystem` | Finds the wind of a scene, moves its gusts, and gives it to the renderer |
+| `MAirFlow` | Runs the steps of the air around the camera |
+| `MAirGrid` | Moves the air between solid things |
+| `LAirObstaclesLibrary` | Finds the ground and what is solid from the colliders |
+| `FWindGrid` | What solid things change of the wind, for the renderer and for code |
 | `LWindFieldLibrary` | The gusts, and how far and how fast something moves in them |
 | `LVulkanWindLibrary` | Gives the wind to the passes, and what it moves to the shadows |
 | `Wind.slang` | Bends the corners |

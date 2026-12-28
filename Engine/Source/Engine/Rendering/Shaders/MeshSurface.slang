@@ -549,7 +549,18 @@ float2 GetVelocity(FSurfacePoint Input)
         // Its triangle lay as far beside the bent surface as now, and a gust hardly changes from one frame to the next
         const float3 Beside = Input.WorldPosition - Input.RestPosition - Input.Swayed;
         FSwayForce Force = Scene.Wind.Forces[Index];
-        Force.Air = GetSourcesAir(Scene.Wind.Last, float3(Placed.Rows[0].w, Placed.Rows[1].w, Placed.Rows[2].w)) / UsualSpeed;
+        const float3 HeldBefore = float3(Placed.Rows[0].w, Placed.Rows[1].w, Placed.Rows[2].w);
+        const float3 SourcesBefore = GetSourcesAir(Scene.Wind.Last, HeldBefore) / UsualSpeed;
+        if (HasGrid(Scene.Wind.Now))
+        {
+            // Nor does the way the air goes around what is solid
+            const float3 Held = float3(Primitive.Rows[0].w, Primitive.Rows[1].w, Primitive.Rows[2].w);
+            Force.Air += SourcesBefore - GetSourcesAir(Scene.Wind.Now, Held) / UsualSpeed;
+        }
+        else
+        {
+            Force.Air = SourcesBefore;
+        }
         Before += GetSway(Placed, Sway, Scene.Wind.Last, Force, Draw.Eye, Before).Offset + Beside;
     }
     const float4 Clip = Transform(Scene.LastViewProjection, float4(Before + Scene.EyeMoved, 1.0));

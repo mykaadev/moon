@@ -1,0 +1,8 @@
+[Object]
+Id = "ef6bed37-bfef-5699-b13a-72b1ad3cf061"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Notes = "Wind that goes around and over walls, a house and a rock. The grass behind them is calm, and the wind rushes through the gap. To turn this off, add the Wind settings here and turn off Flows Around Obstacles."

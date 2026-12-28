@@ -6,6 +6,12 @@ play.start
 script.wait --seconds=4
 capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Wind-TallGrass.png --panel=window --area=8,90,1422,658
 play.stop
+scene.open --scene=Scenes/Atmosphere/WindAroundWalls
+script.wait --seconds=2
+play.start
+script.wait --seconds=6
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Wind-Walls.png --panel=window --area=8,90,1422,658
+play.stop
 scene.open --scene=Scenes/Atmosphere/Wind
 script.wait --seconds=2
 play.start

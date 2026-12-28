@@ -9,13 +9,22 @@
 class SAtmosphereSubsystem final : public SSubsystem
 {
 public: // Functions
+    /** Constructor */
+    SAtmosphereSubsystem();
+
+    /** Waits for the step of the air that runs */
+    ~SAtmosphereSubsystem() override;
+
     /** Registers the subsystem that worlds with any of them make, in games and editors */
     static void RegisterSubsystem(class MComponentRegistry& Types);
+
+    /** Finds what shares the work of the air among threads */
+    void Initialize(class MSession& Session) override;
 
     /** Puts World's sky, sun and fog into View; leaves View alone without them */
     void AddToView(class MWorld& World, struct FSceneView& View) override;
 
-    /** Moves the clouds of World, and the gusts of its wind */
+    /** Moves the clouds of World and the gusts of its wind, and lets the wind flow around what is solid */
     void OnUpdate(class MWorld& World, float DeltaTime) override;
 
     /** Keeps the clouds and the gusts of World in their places over the level */
@@ -55,6 +64,12 @@ private: // Functions
     /** Puts World's wind into View */
     void AddWind(class MWorld& World, struct FSceneView& View);
 
+    /** Lets Wind flow around the colliders of World for DeltaTime seconds, near the eye that saw it last */
+    void MoveAir(class MWorld& World, const FRenderWind& Wind, float DeltaTime);
+
+    /** The wind of World, as if nothing stood in its way */
+    [[nodiscard]] TOptional<FRenderWind> FindOpenWind(class MWorld& World) const;
+
     /** Leaves Wind the sources that are nearest to Eye, and adds what pushes the plants there */
     static void ChooseNear(class MWorld& World, const FVector& Eye, FRenderWind& Wind);
 
@@ -87,6 +102,16 @@ private: // Variables
     FVector2 WindDrift;
     FVector WindOrigin;
     float WindTime = 0.0f;
+
+    /** The wind around what is solid; null while nothing blows, and in scenes that turn it off */
+    TUniquePtr<class MAirFlow> Air;
+
+    /** Shares the work of the air among threads; may be null */
+    class MJobSystem* Jobs = nullptr;
+
+    /** Where the first view of the last frame looked from; unset before one did */
+    TOptional<FVector> AirEye;
+    bool bNewAirEye = true;
 
     /** How long ago something pushed plants aside, in seconds */
     float SincePush = FRenderWind::PushLasts;

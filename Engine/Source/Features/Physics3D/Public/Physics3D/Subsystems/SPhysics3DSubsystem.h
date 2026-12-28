@@ -53,6 +53,13 @@ public: // Functions
     [[nodiscard]] TOptional<FHit3D> CastSphere(
         const FVector& From, const FVector& To, float Radius, FEntity Ignored = {}, uint64 Layers = AllLayers) const;
 
+    /** Where the line From to To meets the last collider on Layers that does not move by itself, such as the ground under a house */
+    [[nodiscard]] TOptional<FVector> FindLastStill(const FVector& From, const FVector& To, uint64 Layers = AllLayers) const;
+
+    /** A number for the colliders on Layers near the box from Min to Max that do not move by themselves. It is another one when some
+     * came, went or moved. Quick, to tell whether something has to be looked at again */
+    [[nodiscard]] uint64 GetStillNumber(const FVector& Min, const FVector& Max, uint64 Layers = AllLayers) const;
+
     /** True when no collider on Layers comes close to the box from Min to Max. Quicker than any cast, to leave many of them out at once */
     [[nodiscard]] bool IsClear(const FVector& Min, const FVector& Max, uint64 Layers = AllLayers) const;
 

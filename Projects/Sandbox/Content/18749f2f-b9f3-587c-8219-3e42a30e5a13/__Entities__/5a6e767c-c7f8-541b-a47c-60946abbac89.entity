@@ -1,0 +1,18 @@
+[Object]
+Id = "5a6e767c-c7f8-541b-a47c-60946abbac89"
+Name = "Wall Left"
+Format = 1
+Folder = "Obstacles"
+
+[Components.Transform]
+Local.Location = [0.0, -560.0, 0.0]
+Local.Scale = [0.4, 9.0, 2.6]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#B8B2A6FF"
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [100.0, 100.0, 100.0]
+Offset = [0.0, 0.0, 50.0]

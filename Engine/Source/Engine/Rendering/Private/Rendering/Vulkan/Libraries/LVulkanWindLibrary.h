@@ -22,6 +22,10 @@ private: // Functions
     /** Makes the map of what is pushed aside, when Pass' view needs a new one; shaders find what pushes at Pushers */
     static void MakePushes(FVulkanScenePass& Pass, const FRenderWind& Now, const FRenderWind& Last, VkDeviceAddress Pushers);
 
+    /** Copies the grids of Now and Last to the GPU that it does not hold yet, and tells OutNow and OutLast where they are */
+    static void HoldGrids(FVulkanScenePass& Pass, const FRenderWind& Now, const FRenderWind& Last, struct FWindState& OutNow,
+        struct FWindState& OutLast);
+
     /** Finds what the wind and what walks by do to each mesh of Pass' scene, for its culling and its shadow pages */
     static void MakeForces(FVulkanScenePass& Pass, const FRenderWind& Now, const FRenderWind& Last);
 

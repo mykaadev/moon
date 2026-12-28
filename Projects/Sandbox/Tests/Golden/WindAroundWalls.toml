@@ -1,0 +1,8 @@
+# Wind that goes around two walls, a house and a rock: the grass behind them stands, and the grass in the gap and beside them lies down
+[Golden]
+Scene = "18749f2f-b9f3-587c-8219-3e42a30e5a13"
+Frames = 150
+Width = 960
+Height = 540
+Tolerance = 16
+MaxDifferentPercent = 0.2

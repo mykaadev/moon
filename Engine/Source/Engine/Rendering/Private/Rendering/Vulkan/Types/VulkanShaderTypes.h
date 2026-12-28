@@ -475,6 +475,21 @@ struct FWindState final
     int32 FirstPush[2] = {};
     int32 PushCells = 0;
     float PushCellSize = 1.0f;
+
+    /** Where the grids are of what solid things change of the wind, in the last two steps of the air, zero for none, and how far it is
+     * from the first to the second */
+    VkDeviceAddress Grids[2] = {};
+    float GridShare = 1.0f;
+    float Unused = 0.0f;
+};
+
+// What a grid of the changed wind starts with on the GPU. The heights of the ground and the cells follow
+struct FWindGridHead final
+{
+    /** The first cell along X and Y, the most that a cell changes of the wind, and how many floors there are */
+    int32 First[2] = {};
+    float Most = 0.0f;
+    int32 Floors = 0;
 };
 
 // What the shader that makes the map of what is pushed aside reads

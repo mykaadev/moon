@@ -51,6 +51,20 @@ The origin of the mesh is what stays in place. So put the origin of grass at its
 
 ![The same meadow in a storm. The grass lies almost flat](Images/Wind-Storm.png)
 
+## Shelter behind walls
+
+Grass that lies flat right behind a wall looks wrong. Near the camera, the wind goes around everything that has a **Collider 3D**: it is calm behind a wall, bends around its ends, and is faster through a gap.
+
+![Two walls in a meadow in strong wind. The grass behind them stands upright, and the grass beside them and in the gap lies down](Images/Wind-Walls.png)
+
+The picture shows the scene `Atmosphere/WindAroundWalls` of the project Sandbox. There is nothing to set up: give your walls, houses and rocks a **Collider 3D**, and press **Play**.
+
+To let the wind blow through everything:
+
+1. Select the entity with the **Scene Settings**.
+2. Click **Add Component** and choose **Wind** under the settings.
+3. Turn off **Flows Around Obstacles**.
+
 ## Let plants give way
 
 Grass that stays upright while someone walks through it looks painted. A **Plant Pusher** makes it lean away.
@@ -111,6 +125,7 @@ Leaves and grass show from both sides. See [Leaves, grass and fences](../Technic
 | A mesh moves away from the ground | Its origin is not at its roots. Move the origin in your 3D editor |
 | Leaves come off their branches | The materials of the model have different values. Give them the same `WindBend` and `WindSwings`, or set **Bend** under **Softness** |
 | Grass stays upright around a character | Give its mesh a **Bend**, and look at the **Radius** of the Plant Pusher. Far from the camera, raise **Give Way Within** |
+| Grass behind a wall is not calm | Give the wall a **Collider 3D**, press **Play**, and move the camera closer: it works up to about 25 meters away |
 | A message about several Winds | Only the first one blows. Remove the others |
 
 ## More

@@ -8,11 +8,16 @@
 #include "Atmosphere/Components/CStarsComponent.h"
 #include "Atmosphere/Components/CWindComponent.h"
 #include "Atmosphere/Components/CWindSourceComponent.h"
+#include "Atmosphere/Objects/MAirFlow.h"
 #include "Atmosphere/Types/FPlantSettings.h"
+#include "Atmosphere/Types/FWindSettings.h"
+#include "Core/Jobs/Objects/MJobSystem.h"
+#include "Physics3D/Subsystems/SPhysics3DSubsystem.h"
 #include "Rendering/Types/RenderingTypes.h"
 #include "World/Components/CDirectionalLightComponent.h"
 #include "World/Components/CSkyLightComponent.h"
 #include "World/Components/CTransformComponent.h"
+#include "World/Objects/MSession.h"
 #include "World/Objects/MWorld.h"
 #include "World/Registries/MComponentRegistry.h"
 #include "World/Scenes/Libraries/LSceneLibrary.h"
@@ -27,6 +32,15 @@ static constexpr float MoonRadius = 0.26f;
 
 // The least share of a full moon's light that casts shadows
 static constexpr float LeastShadowShare = 0.001f;
+
+SAtmosphereSubsystem::SAtmosphereSubsystem() = default;
+
+SAtmosphereSubsystem::~SAtmosphereSubsystem() = default;
+
+void SAtmosphereSubsystem::Initialize(MSession& Session)
+{
+    Jobs = Session.FindSubsystem<MJobSystem>();
+}
 
 void SAtmosphereSubsystem::RegisterSubsystem(MComponentRegistry& Types)
 {
@@ -64,12 +78,34 @@ void SAtmosphereSubsystem::OnUpdate(MWorld& World, float DeltaTime)
     bool bPushed = false;
     World.Each<CPlantPusherComponent>([&bPushed](FEntity Entity, const CPlantPusherComponent&) { bPushed = bPushed || Entity.IsActive(); });
     SincePush = bPushed ? 0.0f : SincePush + DeltaTime;
-    if (const TOptional<FRenderWind> Wind = FindWind(World); Wind.IsSet())
+    if (const TOptional<FRenderWind> Wind = FindOpenWind(World); Wind.IsSet())
     {
+        MoveAir(World, Wind.GetValue(), DeltaTime);
         WindDrift = WindDrift + Wind.GetValue().Direction * (Wind.GetValue().Speed * DeltaTime);
         WindTime += DeltaTime;
         WindTime -= WindTime >= FRenderWind::TimeAround ? FRenderWind::TimeAround : 0.0f;
     }
+    else
+    {
+        Air.Reset();
+    }
+    bNewAirEye = true;
+}
+
+void SAtmosphereSubsystem::MoveAir(MWorld& World, const FRenderWind& Wind, float DeltaTime)
+{
+    const SPhysics3DSubsystem* const Physics = World.FindSubsystem<SPhysics3DSubsystem>();
+    const bool bBlows = Wind.Speed > 0.0f || !Wind.Sources.IsEmpty();
+    if (Physics == nullptr || !bBlows || !AirEye.IsSet() || !LSceneLibrary::GetSettings<FWindSettings>(World).bFlowsAroundObstacles)
+    {
+        Air.Reset();
+        return;
+    }
+    if (!Air.IsValid())
+    {
+        Air = MakeUnique<MAirFlow>(Jobs);
+    }
+    Air->Update(*Physics, Wind, AirEye.GetValue(), DeltaTime);
 }
 
 void SAtmosphereSubsystem::OnOriginShifted(MWorld&, const FVector& Offset)
@@ -77,6 +113,10 @@ void SAtmosphereSubsystem::OnOriginShifted(MWorld&, const FVector& Offset)
     CloudDrift = CloudDrift - FVector2(Offset.X, Offset.Y);
     WindDrift = WindDrift - FVector2(Offset.X, Offset.Y);
     WindOrigin = WindOrigin - Offset;
+    if (AirEye.IsSet())
+    {
+        AirEye = AirEye.GetValue() - Offset;
+    }
 }
 
 void SAtmosphereSubsystem::AddSky(MWorld& World, FSceneView& View)
@@ -227,6 +267,11 @@ void SAtmosphereSubsystem::AddFog(MWorld& World, FSceneView& View)
 
 void SAtmosphereSubsystem::AddWind(MWorld& World, FSceneView& View)
 {
+    if (bNewAirEye)
+    {
+        AirEye = View.Eye;
+        bNewAirEye = false;
+    }
     View.Wind = FindWind(World);
     if (View.Wind.IsSet())
     {
@@ -247,6 +292,16 @@ void SAtmosphereSubsystem::AddWind(MWorld& World, FSceneView& View)
 }
 
 TOptional<FRenderWind> SAtmosphereSubsystem::FindWind(MWorld& World) const
+{
+    TOptional<FRenderWind> Wind = FindOpenWind(World);
+    if (Wind.IsSet() && Air.IsValid())
+    {
+        Air->AddTo(Wind.GetValue());
+    }
+    return Wind;
+}
+
+TOptional<FRenderWind> SAtmosphereSubsystem::FindOpenWind(MWorld& World) const
 {
     FRenderWind Blows;
     Blows.Drift = WindDrift;

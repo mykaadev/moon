@@ -1,10 +1,11 @@
 #include "Atmosphere/Subsystems/SAtmosphereSubsystem.h"
 #include "Atmosphere/Types/FPlantSettings.h"
+#include "Atmosphere/Types/FWindSettings.h"
 #include "Core/Modules/Objects/MModule.h"
 #include "Core/Modules/Objects/MRegistries.h"
 #include "World/Registries/MComponentRegistry.h"
 
-// The sky, the fog and the wind of a 3D world: the subsystem that gives them to the frame, and how plants give way
+// The sky, the fog and the wind of a 3D world: the subsystem that gives them to the frame, how plants give way, and how the wind meets what is solid
 class MAtmosphereModule final : public MModule
 {
 public: // Functions
@@ -13,6 +14,7 @@ public: // Functions
         MComponentRegistry& Types = Registries.GetRegistry<MComponentRegistry>();
         SAtmosphereSubsystem::RegisterSubsystem(Types);
         Types.RegisterSceneSettings<FPlantSettings>();
+        Types.RegisterSceneSettings<FWindSettings>();
     }
 };
 

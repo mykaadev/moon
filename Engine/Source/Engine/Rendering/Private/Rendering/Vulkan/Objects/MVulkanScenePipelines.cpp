@@ -135,6 +135,7 @@ static_assert(LShaderLayoutLibrary::Matches<FShadowMarkConstants>(ShadowMarkLayo
 static_assert(LShaderLayoutLibrary::Matches<FGpuMaterial>(ShadowLayout, "FMaterial"));
 static_assert(LShaderLayoutLibrary::Matches<FWindSource>(ShadowLayout, "FWindSource"));
 static_assert(LShaderLayoutLibrary::Matches<FWindState>(ShadowLayout, "FWindState"));
+static_assert(LShaderLayoutLibrary::Matches<FWindGridHead>(ShadowLayout, "FWindGridHead"));
 static_assert(LShaderLayoutLibrary::Matches<FWindConstants>(ShadowLayout, "FWind"));
 static_assert(LShaderLayoutLibrary::Matches<FAntiAliasConstants>(AntiAliasLayout, "FAntiAliasConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FSceneConstants>(AntiAliasLayout, "FSceneConstants"));

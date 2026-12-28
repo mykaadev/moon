@@ -1,0 +1,17 @@
+[Object]
+Id = "0203b05a-17ca-502e-bc8b-f5988dc14146"
+Name = "Ground"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, -100.0]
+Local.Scale = [120.0, 120.0, 1.0]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#6A7F42FF"
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [100.0, 100.0, 100.0]
+Offset = [0.0, 0.0, 50.0]

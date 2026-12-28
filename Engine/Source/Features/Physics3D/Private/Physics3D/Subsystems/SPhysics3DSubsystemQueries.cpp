@@ -1,5 +1,6 @@
 #include "Physics3D/Subsystems/SPhysics3DSubsystem.h"
 
+#include "Core/Misc/Libraries/LHashLibrary.h"
 #include "Physics3D/Components/CCollider3DComponent.h"
 #include "Physics3D/Libraries/LBox3DLibrary.h"
 #include "Physics3D/Objects/MCharacterMover.h"
@@ -85,6 +86,46 @@ TOptional<FHit3D> SPhysics3DSubsystem::CastSphere(
     Ball.count = 1;
     Ball.radius = LBox3DLibrary::ToMeters(Radius);
     return CastProxy(From, To, &Ball, Ignored, Layers);
+}
+
+TOptional<FVector> SPhysics3DSubsystem::FindLastStill(const FVector& From, const FVector& To, uint64 Layers) const
+{
+    float Last = -1.0f;
+    b3World_CastRay(b3LoadWorldId(WorldId), LBox3DLibrary::ToPosition(Origin, From), LBox3DLibrary::ToMeters(To - From),
+        LBox3DLibrary::GetQueryFilter(Layers), [](b3ShapeId Shape, b3Pos, b3Vec3, float Fraction, uint64_t, int, int, void* Context)
+    {
+        // Goes on through all of them
+        if (LBox3DLibrary::Stops(Shape, 0) && b3Body_GetType(b3Shape_GetBody(Shape)) != b3_dynamicBody)
+        {
+            float& Farthest = *static_cast<float*>(Context);
+            Farthest = LMathLibrary::Max(Farthest, Fraction);
+        }
+        return 1.0f;
+    }, &Last);
+    return Last >= 0.0f ? TOptional<FVector>(From + (To - From) * Last) : TOptional<FVector>();
+}
+
+uint64 SPhysics3DSubsystem::GetStillNumber(const FVector& Min, const FVector& Max, uint64 Layers) const
+{
+    b3AABB Box;
+    Box.lowerBound = b3ToVec3(LBox3DLibrary::ToPosition(Origin, Min));
+    Box.upperBound = b3ToVec3(LBox3DLibrary::ToPosition(Origin, Max));
+    uint64 Number = 0;
+    b3World_OverlapAABB(b3LoadWorldId(WorldId), Box, LBox3DLibrary::GetQueryFilter(Layers), [](b3ShapeId Shape, void* Context)
+    {
+        const b3BodyId Body = b3Shape_GetBody(Shape);
+        if (LBox3DLibrary::Stops(Shape, 0) && b3Body_GetType(Body) != b3_dynamicBody)
+        {
+            // They come in any order, so their hashes are added up
+            const b3AABB Around = b3Shape_GetAABB(Shape);
+            const b3Quat Turned = b3Body_GetRotation(Body);
+            const float Place[] = {Around.lowerBound.x, Around.lowerBound.y, Around.lowerBound.z, Around.upperBound.x, Around.upperBound.y,
+                Around.upperBound.z, Turned.v.x, Turned.v.y, Turned.v.z, Turned.s};
+            *static_cast<uint64*>(Context) += LHashLibrary::Floats(b3StoreShapeId(Shape), Place);
+        }
+        return true;
+    }, &Number);
+    return Number;
 }
 
 bool SPhysics3DSubsystem::IsClear(const FVector& Min, const FVector& Max, uint64 Layers) const

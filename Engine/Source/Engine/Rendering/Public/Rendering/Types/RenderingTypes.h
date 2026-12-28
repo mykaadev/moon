@@ -319,6 +319,11 @@ struct FRenderWind final
     TArray<FRenderWindSource> Sources;
     TArray<FRenderPusher> Pushers;
 
+    /** What solid things change of the wind, in the last two steps of the air, and how far it is from the first to the second, from
+     * 0 to 1. Null where nothing stands in its way */
+    TSharedPtr<const struct FWindGrid> Grids[2];
+    float GridShare = 1.0f;
+
     /** How many sources and pushers a view uses */
     static constexpr int32 MaxSources = 8;
     static constexpr int32 MaxPushers = 64;

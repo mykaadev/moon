@@ -1,0 +1,94 @@
+#include "Atmosphere/Components/CWindComponent.h"
+#include "Atmosphere/Libraries/LWindsLibrary.h"
+#include "Atmosphere/Subsystems/SAtmosphereSubsystem.h"
+#include "Atmosphere/Types/FWindSettings.h"
+#include "Physics3D/Components/CCollider3DComponent.h"
+#include "Physics3D/Subsystems/SPhysics3DSubsystem.h"
+#include "Rendering/Libraries/LRenderFramesLibrary.h"
+#include "World/Components/CSceneSettingsComponent.h"
+#include "World/Components/CTransformComponent.h"
+#include "World/Objects/MWorld.h"
+#include "World/Registries/MComponentRegistry.h"
+
+#include <doctest/doctest.h>
+
+// Written by the build: register the components that the headers of each module define
+void RegisterTypesOfAtmosphere(MComponentRegistry& Types);
+void RegisterTypesOfPhysics3D(MComponentRegistry& Types);
+
+TEST_CASE("The wind goes around and over a wall: calm behind it, faster beside and above it, and as before without one")
+{
+    MComponentRegistry Types;
+    RegisterTypesOfAtmosphere(Types);
+    RegisterTypesOfPhysics3D(Types);
+    SAtmosphereSubsystem::RegisterSubsystem(Types);
+    SPhysics3DSubsystem::RegisterSubsystem(Types);
+    Types.RegisterSceneSettings<FWindSettings>();
+    const TUniquePtr<MWorld> World = MWorld::Create(&Types, EWorldType::Game);
+    const auto AddBox = [&World](FStringView Name, const FVector& Middle, const FVector& Size)
+    {
+        const FEntity Box = World->CreateEntity(Name);
+        Box.AddComponent<CTransformComponent>().Local.Location = Middle;
+        CCollider3DComponent& Collider = Box.AddComponent<CCollider3DComponent>();
+        Collider.Shape = ECollider3DShape::Box;
+        Collider.Size = Size;
+        return Box;
+    };
+    AddBox("Ground", FVector(0.0f, 0.0f, -50.0f), FVector(4000.0f, 4000.0f, 100.0f));
+    const FEntity Wind = World->CreateEntity("Wind");
+    Wind.AddComponent<CTransformComponent>();
+    Wind.AddComponent<CWindComponent>().Gusts = 0.0f;
+
+    // The air follows the eye of a view, so each update shows one too
+    const auto Pass = [&World](float Seconds)
+    {
+        FSceneView View;
+        for (float Passed = 0.0f; Passed < Seconds; Passed += 0.05f)
+        {
+            World->FixedUpdate(0.05f);
+            World->Update(0.05f);
+            View = FSceneView();
+            LRenderFramesLibrary::AddLights(*World, View);
+        }
+        return View.Wind.GetValue();
+    };
+    const auto GetAir = [&World](float X, float Y, float Height = 100.0f)
+    {
+        return LWindsLibrary::GetVelocity(*World, FVector(X, Y, Height));
+    };
+
+    // Flat ground is no obstacle, and neither is its edge
+    CHECK_FALSE(Pass(0.5f).Grids[1].IsValid());
+    CHECK(GetAir(300.0f, 0.0f) == FVector(500.0f, 0.0f, 0.0f));
+
+    const FEntity Wall = AddBox("Wall", FVector(0.0f, 0.0f, 150.0f), FVector(40.0f, 1000.0f, 300.0f));
+    CHECK(Pass(10.0f).Grids[1].IsValid());
+    CHECK(GetAir(300.0f, 0.0f).X < 200.0f);
+    CHECK(LMathLibrary::Abs(GetAir(-80.0f, 0.0f).X) < 200.0f);
+    CHECK(GetAir(300.0f, 850.0f).X > 505.0f);
+    CHECK(GetAir(-150.0f, 400.0f).Y > 20.0f);
+    CHECK(GetAir(-150.0f, -400.0f).Y < -20.0f);
+    CHECK(GetAir(-100.0f, 0.0f, 250.0f).Z > 50.0f);
+    CHECK(GetAir(300.0f, 0.0f, 700.0f).X > 505.0f);
+    CHECK(GetAir(10000.0f, 0.0f) == FVector(500.0f, 0.0f, 0.0f));
+
+    // It keeps its place when the origin of the world moves
+    const FVector Behind = GetAir(300.0f, 0.0f);
+    World->ShiftOrigin(FVector(5000.0f, 0.0f, 0.0f));
+    CHECK(GetAir(300.0f - 5000.0f, 0.0f).X == doctest::Approx(Behind.X).epsilon(0.01));
+    World->ShiftOrigin(FVector(-5000.0f, 0.0f, 0.0f));
+
+    // Without the wall the air comes to rest, and then nothing changes the wind
+    Wall.SetActive(false);
+    CHECK_FALSE(Pass(60.0f).Grids[1].IsValid());
+    CHECK(GetAir(300.0f, 0.0f) == FVector(500.0f, 0.0f, 0.0f));
+    Wall.SetActive(true);
+    CHECK(Pass(10.0f).Grids[1].IsValid());
+
+    // A scene can turn it off
+    const FEntity Settings = World->CreateEntity("Settings");
+    Settings.AddComponent<CSceneSettingsComponent>();
+    Settings.AddComponent<FWindSettings>().bFlowsAroundObstacles = false;
+    CHECK_FALSE(Pass(0.1f).Grids[1].IsValid());
+    CHECK(GetAir(300.0f, 0.0f) == FVector(500.0f, 0.0f, 0.0f));
+}

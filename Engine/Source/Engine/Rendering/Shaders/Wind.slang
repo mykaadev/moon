@@ -21,6 +21,18 @@ public struct FWindSource
     public uint3 Unused;
 };
 
+// What solid things change of the wind around an eye: cells in floors over the ground, that stay where they are in the world. The
+// height of the ground in each column follows, row by row, and then the cells, floor by floor
+public struct FWindGridHead
+{
+    // The first cell, counted from the world's first origin
+    public int2 First;
+
+    // The most that a cell changes of the wind along an axis, in centimeters per second, and how many floors there are
+    public float Most;
+    public int Floors;
+};
+
 // The wind at one moment
 public struct FWindState
 {
@@ -53,6 +65,12 @@ public struct FWindState
     public int2 FirstPush;
     public int PushCells;
     public float PushCellSize;
+
+    // What solid things change of the wind, in the last two steps of the air, null for nothing, and how far it is from the first to
+    // the second, from 0 to 1
+    public FWindGridHead* Grids[2];
+    public float GridShare;
+    public float Unused;
 };
 
 // A way that the wind moves placed meshes: the most that each value of their parts is, for what stands and what hangs
@@ -91,6 +109,12 @@ public static const float MostBend = 1.4;
 
 // What hangs swings out as far as something of this length bends, in centimeters
 public static const float HangLength = 100.0;
+
+// How many cells a grid has along each side, how large a cell is, in centimeters, and over how many cells it fades where it ends,
+// as FWindGrid has them
+static const int GridAcross = 64;
+static const float GridCell = 100.0;
+static const float GridFade = 4.0;
 
 // How far from where it is held something flutters in full, in centimeters
 static const float FlutterFrom = 50.0;
@@ -158,6 +182,82 @@ public float3 GetSourcesAir(FWindState Wind, float3 Place)
     return Air;
 }
 
+// A cell of Changes, as shares of the most from -1 to 1
+float3 GetGridCell(uint2* Changes, int Index)
+{
+    const uint2 Cell = Changes[Index];
+    return float3(int3(int(Cell.x << 16) >> 16, int(Cell.x) >> 16, int(Cell.y << 16) >> 16)) / 32767.0;
+}
+
+// What the solid things of Grid change of the air at Place, measured from the world's first origin, as LWindFieldLibrary has it
+float3 GetGridChange(FWindGridHead* Grid, float3 Place)
+{
+    // Between the middles of the cells around it
+    const FWindGridHead Head = *Grid;
+    const float2 At = Place.xy / GridCell - 0.5 - float2(Head.First);
+    const float Inside = min(min(At.x, At.y), float(GridAcross - 1) - max(At.x, At.y));
+    if (!(Inside > 0.0))
+    {
+        return float3(0.0);
+    }
+    const int2 Cell = int2(At);
+    const float2 In = At - float2(Cell);
+    const int Lowest = Cell.y * GridAcross + Cell.x;
+    float* Grounds = (float*)(Grid + 1);
+    const float Height = lerp(lerp(Grounds[Lowest], Grounds[Lowest + 1], In.x),
+                              lerp(Grounds[Lowest + GridAcross], Grounds[Lowest + GridAcross + 1], In.x), In.y);
+    const float Above = (Place.z - Height) / GridCell;
+    const float AtFloor = max(Above - 0.5, 0.0);
+
+    // Nothing below the ground, such as in a cave, where the grid does not reach
+    const float Share = saturate(min(Inside, float(Head.Floors - 1) - AtFloor) / GridFade) * saturate(Above + 3.0) * Head.Most;
+    if (!(Share > 0.0))
+    {
+        return float3(0.0);
+    }
+    const int Floor = int(AtFloor);
+    const float InFloor = AtFloor - float(Floor);
+    uint2* Changes = (uint2*)(Grounds + GridAcross * GridAcross);
+    float3 Change = float3(0.0);
+    for (int Corner = 0; Corner < 8; ++Corner)
+    {
+        const int3 Step = int3(Corner & 1, (Corner >> 1) & 1, Corner >> 2);
+        const int Index = (Floor + Step.z) * GridAcross * GridAcross + Lowest + Step.y * GridAcross + Step.x;
+        const float3 Part = select(Step == 1, float3(In, InFloor), 1.0 - float3(In, InFloor));
+        Change += GetGridCell(Changes, Index) * (Part.x * Part.y * Part.z);
+    }
+    return Change * Share;
+}
+
+// True when solid things may change the wind somewhere
+public bool HasGrid(FWindState Wind)
+{
+    return Wind.Grids[0] != nullptr || Wind.Grids[1] != nullptr;
+}
+
+// What solid things change of the air at Place in the world, in centimeters per second
+public float3 GetSolidChange(FWindState Wind, float3 Place)
+{
+    const float3 From = Place - float3(Wind.Origin, Wind.OriginHeight);
+    float3 Change = float3(0.0);
+    if (Wind.Grids[0] != nullptr)
+    {
+        Change += GetGridChange(Wind.Grids[0], From) * (1.0 - Wind.GridShare);
+    }
+    if (Wind.Grids[1] != nullptr)
+    {
+        Change += GetGridChange(Wind.Grids[1], From) * Wind.GridShare;
+    }
+    return Change;
+}
+
+// How fast the air moves at Place in the world, and which way, in centimeters per second: the wind with its gust, its sources, and
+// how it goes around what is solid
+public float3 GetAir(FWindState Wind, float3 Place)
+{
+    return float3(Wind.Direction * GetWindSpeed(Wind, Place.xy), 0.0) + GetSourcesAir(Wind, Place) + GetSolidChange(Wind, Place);
+}
+
 // Which way, and how much, from 0 to 1, something pushes what is at Place in the world
 float2 GetPush(FWindState Wind, float3 Place)
 {
@@ -201,6 +301,12 @@ public float3 TurnSwayed(FSwayed Swayed, float3 Way)
     return Way * Cosine + cross(Swayed.Axis, Way) * sin(Swayed.Angle) + Swayed.Axis * (dot(Swayed.Axis, Way) * (1.0 - Cosine));
 }
 
+// How strong the air of Force is, as times the usual wind. Behind something solid it may blow back a little
+public float GetStrength(FSwayForce Force)
+{
+    return abs(Force.Gust) + length(Force.Air);
+}
+
 // What Wind does where Primitive stands, as if something may push all of it
 public FSwayForce GetForce(FPrimitive Primitive, FWindState Wind)
 {
@@ -208,6 +314,14 @@ public FSwayForce GetForce(FPrimitive Primitive, FWindState Wind)
     FSwayForce Force;
     Force.Air = GetSourcesAir(Wind, Held) / UsualSpeed;
     Force.Gust = GetWindSpeed(Wind, Held.xy) / UsualSpeed;
+    if (HasGrid(Wind))
+    {
+        // What goes along the wind makes its gust weaker or stronger, and only the rest is air of its own
+        const float3 Change = GetSolidChange(Wind, Held) / UsualSpeed;
+        const float Along = dot(Change.xy, Wind.Direction);
+        Force.Gust += Along;
+        Force.Air += Change - float3(Wind.Direction * Along, 0.0);
+    }
     Force.Push = 1.0;
     Force.Reach = 0.0;
     return Force;
@@ -239,7 +353,7 @@ public FSwayed GetSway(FPrimitive Primitive, FSway Sway, FWindState Wind, FSwayF
 
     // What stands side by side swings a little later each, as the wind reaches it later
     const float2 Ground = Held.xy + Eye.xy;
-    const float Strength = Force.Gust + length(Force.Air);
+    const float Strength = GetStrength(Force);
     const float Later = dot(Ground - Wind.Origin, float2(0.011, 0.007));
     const float Turn = 2.0 * 3.14159265 * Sway.Swings * Wind.Time;
     const float Lean = 1.0 + 0.25 * sin(Turn + Later) + 0.1 * sin(3.0 * Turn + 2.3 * Later);

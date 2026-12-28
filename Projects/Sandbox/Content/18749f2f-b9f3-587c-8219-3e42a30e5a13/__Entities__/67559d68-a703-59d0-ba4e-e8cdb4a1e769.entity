@@ -1,0 +1,14 @@
+[Object]
+Id = "67559d68-a703-59d0-ba4e-e8cdb4a1e769"
+Name = "Grass 191"
+Format = 1
+Folder = "Grass"
+
+[Components.Transform]
+Local.Location = [446.6, -148.5, 0.0]
+Local.Rotation = [0.0, 0.0, 0.670374, 0.742023]
+Local.Scale = [1.493, 1.493, 1.493]
+
+[Components.StaticMesh]
+Mesh = "91c0ff8d-90c4-567d-91f0-a4197f71b949"
+Material = "f4fa957b-0c7f-586c-bcf2-e9bbb46dc4b8"

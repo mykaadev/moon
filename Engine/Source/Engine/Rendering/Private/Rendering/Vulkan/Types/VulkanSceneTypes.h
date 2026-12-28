@@ -8,6 +8,7 @@
 #include "Rendering/Vulkan/Objects/MVulkanFrames.h"
 #include "Rendering/Vulkan/Objects/MVulkanScenePipelines.h"
 #include "Rendering/Vulkan/Types/FVulkanPushMap.h"
+#include "Rendering/Vulkan/Types/FVulkanWindGrids.h"
 
 #include <volk.h>
 
@@ -40,6 +41,9 @@ struct FVulkanViewSlot final
 
     /** The wind, as FWindConstants; made the first time one blows */
     TUniquePtr<FVulkanBuffer> Wind;
+
+    /** The new grids of what solid things change of the wind, on their way to FVulkanWindGrids */
+    TUniquePtr<FVulkanBuffer> WindGrids;
 
     /** The shadow map's layout, and the casters that changed */
     TUniquePtr<FVulkanBuffer> ShadowPages;
@@ -219,6 +223,9 @@ struct FVulkanViewState final
 
     /** What is pushed aside around it */
     FVulkanPushMap Pushes;
+
+    /** What solid things change of the wind around it */
+    FVulkanWindGrids WindGrids;
 
     /** By primitive: what the wind does to it, and how the shadow of it moves; made the first time one blows */
     TUniquePtr<FVulkanBuffer> SwayForces;

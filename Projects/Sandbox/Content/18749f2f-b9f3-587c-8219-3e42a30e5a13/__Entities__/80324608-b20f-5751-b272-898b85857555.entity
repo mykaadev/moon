@@ -1,0 +1,18 @@
+[Object]
+Id = "80324608-b20f-5751-b272-898b85857555"
+Name = "House"
+Format = 1
+Folder = "Obstacles"
+
+[Components.Transform]
+Local.Location = [-300.0, 1500.0, 0.0]
+Local.Scale = [5.0, 6.0, 4.0]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#B8B2A6FF"
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [100.0, 100.0, 100.0]
+Offset = [0.0, 0.0, 50.0]

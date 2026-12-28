@@ -48,7 +48,7 @@ float2 GetMoves(FSway Sway, FSwayForce Force, FForceChange Change, float Length)
         return float2(0.0);
     }
     const bool bHangs = Sway.HeldAt != 0;
-    const float Strength = Force.Gust + length(Force.Air);
+    const float Strength = GetStrength(Force);
     const float Turn = 2.0 * 3.14159265 * Sway.Swings * Constants.Passed;
     const float Free = Sway.Bend * (bHangs ? HangLength : Length);
     const float Wanted = Free * Strength * MostSwing;
