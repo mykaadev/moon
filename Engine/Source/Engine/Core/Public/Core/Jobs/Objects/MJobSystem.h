@@ -41,6 +41,9 @@ public: // Functions
      * but none of other jobs; up to MinBatch items it runs alone */
     void ParallelFor(int32 Count, int32 MinBatch, FJobWork Work);
 
+    /** Runs Work for each of Count items and returns once all are done, as ParallelFor of Jobs does; all on this thread when Jobs is null */
+    static void RunEach(MJobSystem* Jobs, int32 Count, int32 MinBatch, const TFunction<void(int32 Index)>& Work);
+
 private: // Functions
     /** Returns once the job is done, running other jobs' batches too when bAnyJob */
     void WaitFor(const FJobHandle& Job, bool bAnyJob);

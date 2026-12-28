@@ -108,24 +108,13 @@ TResult<FPackReport> LPackWriterLibrary::Write(FStringView Path, FStringView Nam
     const auto Flush = [&]()
     {
         const int32 First = Table.Blocks.Num();
-        const auto Work = [&](int32 Begin, int32 End, int32)
+        MJobSystem::RunEach(Jobs, Pieces.Num(), 1, [&](int32 Index)
         {
-            for (int32 Index = Begin; Index < End; ++Index)
+            if (!Pack(Pieces[Index], Header.Salt, static_cast<uint32>(First + Index), Cipher.Get()))
             {
-                if (!Pack(Pieces[Index], Header.Salt, static_cast<uint32>(First + Index), Cipher.Get()))
-                {
-                    Pieces[Index].Bytes.Clear();
-                }
+                Pieces[Index].Bytes.Clear();
             }
-        };
-        if (Jobs != nullptr)
-        {
-            Jobs->ParallelFor(Pieces.Num(), 1, Work);
-        }
-        else
-        {
-            Work(0, Pieces.Num(), 0);
-        }
+        });
         for (const FPiece& Piece : Pieces)
         {
             bGood = bGood && !Piece.Bytes.IsEmpty();

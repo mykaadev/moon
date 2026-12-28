@@ -90,9 +90,6 @@ private: // Functions
     /** The effect that Play started, or null */
     [[nodiscard]] FEffectRun* FindRun(FEffectPlay Effect) const;
 
-    /** Runs Work for each of Count things, on several threads when there are */
-    void RunEach(int32 Count, const TFunction<void(int32)>& Work) const;
-
 private: // Variables
     /** Reads effects; null when the session has none */
     class SDataLibrarySubsystem* Files = nullptr;

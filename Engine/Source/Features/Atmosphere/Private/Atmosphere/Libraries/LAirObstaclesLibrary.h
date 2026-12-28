@@ -33,9 +33,6 @@ private: // Types
     struct FBlock;
 
 private: // Functions
-    /** Runs Work with each of Tiles, on several threads when they are many and Jobs is not null */
-    static void RunEach(TArrayView<const int32> Tiles, class MJobSystem* Jobs, const TFunction<void(int32)>& Work);
-
     /** The number of the colliders that matter to the tile Tile */
     [[nodiscard]] static uint64 GetNumber(const FLook& Look, int32 Tile, const struct FAirTiles& Tiles);
 

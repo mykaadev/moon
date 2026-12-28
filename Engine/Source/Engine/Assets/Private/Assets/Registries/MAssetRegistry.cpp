@@ -181,22 +181,10 @@ TArray<MAssetRegistry::FAssetHead> MAssetRegistry::ReadHeads(TArrayView<const FS
     // The first read of a file just written is slow on Windows, which adds up when many are new together
     TArray<FAssetHead> Read;
     Read.SetNum(Files.Num());
-    const auto ReadBatch = [this, Files, &Read](int32 Begin, int32 End, int32)
+    MJobSystem::RunEach(Jobs, Files.Num(), 1, [this, Files, &Read](int32 Index)
     {
-        for (int32 Index = Begin; Index < End; ++Index)
-        {
-            Read[Index] = ReadHead(Files[Index]);
-        }
-    };
-    if (Jobs != nullptr && Files.Num() > 1)
-    {
-        // Only these files, as another system's long job would hold up the caller
-        Jobs->WaitOwn(Jobs->Start(Files.Num(), 1, ReadBatch));
-    }
-    else
-    {
-        ReadBatch(0, Files.Num(), 0);
-    }
+        Read[Index] = ReadHead(Files[Index]);
+    });
     return Read;
 }
 

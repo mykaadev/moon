@@ -32,10 +32,7 @@ private: // Functions
     static void MakeShape(struct FClothState& Cloth, const TSharedPtr<const struct FMeshData>& Data, const struct CClothComponent& Settings, const FVector& Scale);
 
     /** Writes where the entity of Cloth is, the wind there and what is close to it. False when it rests */
-    [[nodiscard]] bool Prepare(MWorld& World, FClothState& Cloth) const;
-
-    /** Runs Work for each of Count cloths, on several threads when there are */
-    void RunEach(int32 Count, const TFunction<void(int32)>& Work) const;
+    [[nodiscard]] bool Prepare(MWorld& World, const TOptional<struct FRenderWind>& Wind, FClothState& Cloth) const;
 
 private: // Variables
     /** Has the meshes; null when the session has none, and then nothing moves */

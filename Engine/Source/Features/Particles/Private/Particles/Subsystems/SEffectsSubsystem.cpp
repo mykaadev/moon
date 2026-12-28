@@ -315,6 +315,7 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
         float Seconds = 0.0f;
         int32 FirstMoment = 0;
     };
+    const TOptional<FRenderWind> Wind = LWindsLibrary::Find(World);
     TArray<FWork> Works;
     int32 MomentCount = 0;
     for (const TUniquePtr<FEffectRun>& Each : Runs)
@@ -354,7 +355,7 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
         Run.bSeen = Run.bSeen && Passed <= 0.0f;
         Run.Fall = Fall;
         Run.Scene = &Scene;
-        Run.Wind = LWindsLibrary::GetVelocity(World, Run.Place.Location);
+        Run.Wind = LWindsLibrary::GetVelocity(Wind, Run.Place.Location);
         Run.Taken = Run.Values;
         for (const FEffectValue& Value : Effect->Values)
         {
@@ -378,7 +379,7 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
     // First each effect on its own: long steps cut into several, and what appears in the last one
     TArray<FParticleMoment> Moments;
     Moments.SetNum(MomentCount);
-    RunEach(Works.Num(), [&Works, &Moments](int32 Index)
+    MJobSystem::RunEach(Jobs, Works.Num(), 1, [&Works, &Moments](int32 Index)
     {
         ENGINE_TRACE_SCOPE("Effects.Begin");
         FWork& Work = Works[Index];
@@ -417,7 +418,7 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
             }
         }
     }
-    RunEach(Parts.Num(), [&Parts](int32 Index)
+    MJobSystem::RunEach(Jobs, Parts.Num(), 1, [&Parts](int32 Index)
     {
         ENGINE_TRACE_SCOPE("Effects.Part");
         FParticlePart& Part = Parts[Index];
@@ -434,7 +435,7 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
         Drawn.BoundsMax = Part.First == 0 ? Part.Max : FVector::Max(Drawn.BoundsMax, Part.Max);
         Part.Run->Happened.Append(Part.Hits);
     }
-    RunEach(Works.Num(), [&Works](int32 Index)
+    MJobSystem::RunEach(Jobs, Works.Num(), 1, [&Works](int32 Index)
     {
         FEffectRun& Run = *Works[Index].Run;
         for (int32 Emitter = 0; Emitter < Run.Emitters.Num(); ++Emitter)
@@ -514,24 +515,5 @@ void SEffectsSubsystem::AddToView(MWorld&, FSceneView& View)
                 View.Particles.Add(Emitter.Drawn);
             }
         }
-    }
-}
-
-void SEffectsSubsystem::RunEach(int32 Count, const TFunction<void(int32)>& Work) const
-{
-    const auto Run = [&Work](int32 Begin, int32 End, int32)
-    {
-        for (int32 Index = Begin; Index < End; ++Index)
-        {
-            Work(Index);
-        }
-    };
-    if (Jobs != nullptr)
-    {
-        Jobs->ParallelFor(Count, 1, Run);
-    }
-    else
-    {
-        Run(0, Count, 0);
     }
 }

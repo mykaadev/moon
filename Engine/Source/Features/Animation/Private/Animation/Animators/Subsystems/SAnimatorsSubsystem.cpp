@@ -114,7 +114,7 @@ void SAnimatorsSubsystem::Move(MWorld& World, EWhich Which, float DeltaTime)
     if (!Moving.IsEmpty())
     {
         ENGINE_TRACE_SCOPE("Animators.Step");
-        RunEach(Moving.Num(), [this, DeltaTime](int32 Index) { Step(Moving[Index], DeltaTime); });
+        MJobSystem::RunEach(Jobs, Moving.Num(), AnimatorsPerJob, [this, DeltaTime](int32 Index) { Step(Moving[Index], DeltaTime); });
     }
     for (FAnimatorMove& Each : Moving)
     {
@@ -440,25 +440,6 @@ void SAnimatorsSubsystem::WorkPose(CAnimatorPoseComponent& Pose)
     Pose.StepsPassed = 0;
 }
 
-void SAnimatorsSubsystem::RunEach(int32 Count, const TFunction<void(int32)>& Work) const
-{
-    const auto Run = [&Work](int32 Begin, int32 End, int32)
-    {
-        for (int32 Index = Begin; Index < End; ++Index)
-        {
-            Work(Index);
-        }
-    };
-    if (Jobs != nullptr)
-    {
-        Jobs->ParallelFor(Count, AnimatorsPerJob, Run);
-    }
-    else
-    {
-        Run(0, Count, 0);
-    }
-}
-
 void SAnimatorsSubsystem::AddToView(MWorld&, FSceneView& View)
 {
     FPoseEye& Eye = NextEyes.Emplace();
@@ -525,7 +506,7 @@ void SAnimatorsSubsystem::ShowPoses(MWorld& World)
         }
         Poses[Index] = LMeshPosesLibrary::MakePose(Pose.Mesh, MoveTemp(Nodes));
     };
-    RunEach(Shown.Num(), Make);
+    MJobSystem::RunEach(Jobs, Shown.Num(), AnimatorsPerJob, Make);
     for (int32 Index = 0; Index < Shown.Num(); ++Index)
     {
         Now[Index]->bShown = Now[Index]->Last == Now[Index]->Now;

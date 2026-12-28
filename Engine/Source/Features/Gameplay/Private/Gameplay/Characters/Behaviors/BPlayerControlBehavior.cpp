@@ -81,6 +81,15 @@ BPlayerControlBehavior* BPlayerControlBehavior::FindPlayer(MWorld& World)
     return FindRunning(World, nullptr);
 }
 
+void BPlayerControlBehavior::StartPlayer(MWorld& World, const TOptional<FVector>& Place)
+{
+    const BPlayerControlBehavior* const Player = Place.IsSet() ? FindPlayer(World) : nullptr;
+    if (BCharacterBehavior* const Character = Player != nullptr ? Player->GetEntity().FindBehavior<BCharacterBehavior>() : nullptr)
+    {
+        Character->Teleport(Place.GetValue());
+    }
+}
+
 BPlayerControlBehavior* BPlayerControlBehavior::FindRunning(MWorld& World, const BPlayerControlBehavior* Ignored)
 {
     BPlayerControlBehavior* Found = nullptr;

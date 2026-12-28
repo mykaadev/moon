@@ -83,21 +83,10 @@ void LClusterLevelsLibrary::AddSection(FMeshData& Data, FMeshClusterSet& Set, TA
     {
         TArray<FWork> Works = MakeGroups(Data, Set, Pending, Places);
         const TArray<uint8> Borders = FindBorders(Data, Set, Works, Places, Fixed);
-        const FJobWork Work = [&Works, &Data, &Set, &Places, &Borders, bKeepBorder](int32 Begin, int32 End, int32)
+        MJobSystem::RunEach(Jobs, Works.Num(), 1, [&Works, &Data, &Set, &Places, &Borders, bKeepBorder](int32 Index)
         {
-            for (int32 Index = Begin; Index < End; ++Index)
-            {
-                Simplify(Works[Index], Data, Set, Places, Borders, bKeepBorder);
-            }
-        };
-        if (Jobs != nullptr)
-        {
-            Jobs->ParallelFor(Works.Num(), 1, Work);
-        }
-        else
-        {
-            Work(0, Works.Num(), 0);
-        }
+            Simplify(Works[Index], Data, Set, Places, Borders, bKeepBorder);
+        });
 
         // What could not be made simpler tries again next time, in another group with another border
         Pending.Clear();

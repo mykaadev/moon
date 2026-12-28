@@ -239,3 +239,22 @@ void MJobSystem::ParallelFor(int32 Count, int32 MinBatch, FJobWork Work)
     // The batch of another job could be long, such as the load of a file, and what waits here has no time for it
     WaitOwn(Start(Count, MinBatch, MoveTemp(Work)));
 }
+
+void MJobSystem::RunEach(MJobSystem* Jobs, int32 Count, int32 MinBatch, const TFunction<void(int32 Index)>& Work)
+{
+    const auto Run = [&Work](int32 Begin, int32 End, int32)
+    {
+        for (int32 Index = Begin; Index < End; ++Index)
+        {
+            Work(Index);
+        }
+    };
+    if (Jobs != nullptr)
+    {
+        Jobs->ParallelFor(Count, MinBatch, Run);
+    }
+    else
+    {
+        Run(0, Count, 0);
+    }
+}

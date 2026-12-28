@@ -115,14 +115,11 @@ void MTerrainModifiers::Prepare(FModifier& Modifier)
         return;
     }
 
-    // Paint may wander a little beyond the area
+    // An action may reach a little beyond the area
     float More = LMathLibrary::Max(Modifier.Values.Falloff, 0.0f);
     for (const TAnyOf<FTerrainAction>& Action : Modifier.Values.Actions)
     {
-        if (const FTerrainPaintAction* const Paint = Action.Find<FTerrainPaintAction>())
-        {
-            More = LMathLibrary::Max(More, Paint->Ragged + Paint->Seam);
-        }
+        More = LMathLibrary::Max(More, Action.IsSet() ? Action.Get()->GetSpread() : 0.0f);
     }
     Modifier.Min -= FVector2(More, More);
     Modifier.Max += FVector2(More, More);
@@ -298,21 +295,7 @@ void MTerrainModifiers::Apply(FTerrainGround& Ground, MJobSystem* Jobs, MAssetLo
             Work.Add(Index);
         }
     }
-    const FJobWork Run = [this, &Ground, &From, &Made, &Work](int32 Begin, int32 End, int32)
-    {
-        for (int32 Index = Begin; Index < End; ++Index)
-        {
-            MakeTile(Ground, From, Work[Index], Made);
-        }
-    };
-    if (Jobs != nullptr && Work.Num() > 1)
-    {
-        Jobs->ParallelFor(Work.Num(), 4, Run);
-    }
-    else
-    {
-        Run(0, Work.Num(), 0);
-    }
+    MJobSystem::RunEach(Jobs, Work.Num(), 4, [this, &Ground, &From, &Made, &Work](int32 Index) { MakeTile(Ground, From, Work[Index], Made); });
     TileCount += Work.Num();
     Last = Ground;
     Result = MakeShared<const FTerrainSculpt>(MoveTemp(Made));
@@ -478,7 +461,7 @@ void MTerrainModifiers::MakeTile(
         const bool bAny = FadeOut(Patch, Modifier.Values.Falloff);
         for (const TAnyOf<FTerrainAction>& Action : Modifier.Values.Actions)
         {
-            if (Action.IsSet() && (bAny || Action.Find<FTerrainPaintAction>() != nullptr))
+            if (Action.IsSet() && (bAny || Action.Get()->GetSpread() > 0.0f))
             {
                 Action.Get()->Apply(Patch);
             }

@@ -75,9 +75,6 @@ private: // Functions
     /** Shows the pictures of Move on its sprite and on those of its layers */
     void ShowPictures(const FAnimatorMove& Move) const;
 
-    /** Runs Work for each of Count, on several threads when there are */
-    void RunEach(int32 Count, const TFunction<void(int32)>& Work) const;
-
     /** Shows each mesh between its last two poses, and lets go of those that no Animator moves any more */
     void ShowPoses(MWorld& World);
 

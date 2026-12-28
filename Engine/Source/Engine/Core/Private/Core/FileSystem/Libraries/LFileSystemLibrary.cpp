@@ -17,25 +17,9 @@
 /** Asks the disk about Count files, on the worker threads of Jobs when it is given */
 static void ForEachFile(int32 Count, MJobSystem* Jobs, const TFunction<void(int32)>& Ask)
 {
-    const auto AskBatch = [&Ask](int32 Begin, int32 End, int32)
-    {
-        for (int32 Index = Begin; Index < End; ++Index)
-        {
-            Ask(Index);
-        }
-    };
-
     // The disk takes far longer than handing a file to a thread
     static constexpr int32 MinBatch = 8;
-    if (Jobs != nullptr)
-    {
-        // Only these files, as another system's long job would hold up the caller
-        Jobs->WaitOwn(Jobs->Start(Count, MinBatch, AskBatch));
-    }
-    else
-    {
-        AskBatch(0, Count, 0);
-    }
+    MJobSystem::RunEach(Jobs, Count, MinBatch, Ask);
 }
 
 /** The file at Path in a mounted packed file, or nothing; without one mounted this costs nothing */

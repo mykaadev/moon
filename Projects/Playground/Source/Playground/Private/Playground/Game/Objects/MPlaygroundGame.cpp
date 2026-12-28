@@ -2,7 +2,6 @@
 
 #include "Application/Objects/MApplication.h"
 #include "GameUI/Objects/MWidgetScreen.h"
-#include "Gameplay/Characters/Behaviors/BCharacterBehavior.h"
 #include "Gameplay/Characters/Behaviors/BPlayerControlBehavior.h"
 #include "Input/Subsystems/SInputSubsystem.h"
 #include "Playground/Game/Types/FPlaygroundGameSettings.h"
@@ -32,12 +31,7 @@ void MPlaygroundGame::OnStart(MApplication& Application)
     }
 
     // Play from Here in the editor starts the player at the place that was clicked
-    const BPlayerControlBehavior* const Player = BPlayerControlBehavior::FindPlayer(Application.GetWorld());
-    BCharacterBehavior* const Character = Player != nullptr ? Player->GetEntity().FindBehavior<BCharacterBehavior>() : nullptr;
-    if (Character != nullptr && Application.GetPlayStart().IsSet())
-    {
-        Character->Teleport(Application.GetPlayStart().GetValue());
-    }
+    BPlayerControlBehavior::StartPlayer(Application.GetWorld(), Application.GetPlayStart());
     LLogLibrary::Info(LogPlayground, "Started. Find all coins, then step on the pad. Escape quits.");
 }
 

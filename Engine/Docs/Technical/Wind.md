@@ -40,6 +40,16 @@ const FVector Air = LWindsLibrary::GetVelocity(GetWorld(), GetTransform().World.
 
 `Air` is how fast the air moves there, in centimeters per second, with the gust that is there now, with every Wind Source that reaches it, and around what is solid. A mesh at the same place bends in the same gust. Use it to push smoke, sails or arrows. Without a wind it is zero.
 
+To ask for many places in one frame, find the wind once:
+
+```cpp
+const TOptional<FRenderWind> Wind = LWindsLibrary::Find(GetWorld());
+for (FArrow& Arrow : Arrows)
+{
+    Arrow.Air = LWindsLibrary::GetVelocity(Wind, Arrow.Place);
+}
+```
+
 ## Reference
 
 ### Wind component

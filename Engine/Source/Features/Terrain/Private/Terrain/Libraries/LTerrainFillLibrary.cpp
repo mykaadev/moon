@@ -21,27 +21,14 @@ void LTerrainFillLibrary::ShapeRect(FTerrainGround& Ground, const FTerrainRect& 
     }
     FTerrainSculpt Sculpt = Ground.Sculpt.IsValid() ? *Ground.Sculpt : FTerrainSculpt(Ground.Columns, Ground.Rows);
     TArray<FVector> Offsets = LTerrainSculptsLibrary::Read(Sculpt, Rect);
-    const FJobWork Work = [&Ground, &Rect, &Move, &Offsets](int32 Begin, int32 End, int32)
+    MJobSystem::RunEach(Jobs, Rect.Rows, 4, [&Ground, &Rect, &Move, &Offsets](int32 Row)
     {
-        for (int32 Row = Begin; Row < End; ++Row)
+        for (int32 Column = 0; Column < Rect.Columns; ++Column)
         {
-            for (int32 Column = 0; Column < Rect.Columns; ++Column)
-            {
-                const int32 GridColumn = Rect.Column + Column;
-                const int32 GridRow = Rect.Row + Row;
-                const FVector Point = LTerrainSurfaceLibrary::GetPoint(Ground, GridColumn, GridRow);
-                Offsets[Row * Rect.Columns + Column] += Move(Point) - Point;
-            }
+            const FVector Point = LTerrainSurfaceLibrary::GetPoint(Ground, Rect.Column + Column, Rect.Row + Row);
+            Offsets[Row * Rect.Columns + Column] += Move(Point) - Point;
         }
-    };
-    if (Jobs != nullptr)
-    {
-        Jobs->ParallelFor(Rect.Rows, 4, Work);
-    }
-    else
-    {
-        Work(0, Rect.Rows, 0);
-    }
+    });
     LTerrainSculptsLibrary::Write(Sculpt, Rect, Offsets);
     Ground.Sculpt = MakeShared<const FTerrainSculpt>(MoveTemp(Sculpt));
 }

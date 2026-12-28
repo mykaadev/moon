@@ -53,16 +53,17 @@ void SClothsSubsystem::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
 {
     ENGINE_TRACE_SCOPE("Cloth.Move");
     FindCloths(World);
+    const TOptional<FRenderWind> Wind = Cloths.IsEmpty() ? TOptional<FRenderWind>() : LWindsLibrary::Find(World);
     TArray<FClothState*> Moving;
     for (const TUniquePtr<FClothState>& Cloth : Cloths)
     {
-        if (Prepare(World, *Cloth))
+        if (Prepare(World, Wind, *Cloth))
         {
             Moving.Add(Cloth.Get());
         }
     }
     ENGINE_TRACE_COUNTER("Cloth.Moving", Moving.Num());
-    RunEach(Moving.Num(), [&Moving, FixedDeltaTime](int32 Index) { LClothStepsLibrary::Step(*Moving[Index], FixedDeltaTime); });
+    MJobSystem::RunEach(Jobs, Moving.Num(), 1, [&Moving, FixedDeltaTime](int32 Index) { LClothStepsLibrary::Step(*Moving[Index], FixedDeltaTime); });
 }
 
 void SClothsSubsystem::OnUpdate(MWorld& World, float)
@@ -81,7 +82,7 @@ void SClothsSubsystem::OnUpdate(MWorld& World, float)
     TArray<TSharedPtr<const FMeshPose>> Poses;
     Poses.SetNum(Shown.Num());
     const float Blend = World.GetDrawnBlend();
-    RunEach(Shown.Num(), [&Shown, &Poses, Blend](int32 Index)
+    MJobSystem::RunEach(Jobs, Shown.Num(), 1, [&Shown, &Poses, Blend](int32 Index)
     {
         // Between the last two steps, as the entity itself is drawn
         const FClothState& Cloth = *Shown[Index];
@@ -212,7 +213,7 @@ void SClothsSubsystem::MakeShape(FClothState& Cloth, const TSharedPtr<const FMes
     LClothStepsLibrary::Reset(Cloth);
 }
 
-bool SClothsSubsystem::Prepare(MWorld& World, FClothState& Cloth) const
+bool SClothsSubsystem::Prepare(MWorld& World, const TOptional<FRenderWind>& Wind, FClothState& Cloth) const
 {
     if (Cloth.Points.IsEmpty())
     {
@@ -241,7 +242,7 @@ bool SClothsSubsystem::Prepare(MWorld& World, FClothState& Cloth) const
         return false;
     }
     Cloth.bShown = false;
-    Cloth.Air = LWindsLibrary::GetVelocity(World, Cloth.Place.Location) * Cloth.Settings.WindShare;
+    Cloth.Air = LWindsLibrary::GetVelocity(Wind, Cloth.Place.Location) * Cloth.Settings.WindShare;
 
     // The colliders around it that it can stay out of
     Cloth.Bodies.SetNum(0);
@@ -284,23 +285,4 @@ bool SClothsSubsystem::Prepare(MWorld& World, FClothState& Cloth) const
         Cloth.Bodies.Add(Body);
     }
     return true;
-}
-
-void SClothsSubsystem::RunEach(int32 Count, const TFunction<void(int32)>& Work) const
-{
-    const auto Run = [&Work](int32 Begin, int32 End, int32)
-    {
-        for (int32 Index = Begin; Index < End; ++Index)
-        {
-            Work(Index);
-        }
-    };
-    if (Jobs != nullptr)
-    {
-        Jobs->ParallelFor(Count, 1, Run);
-    }
-    else
-    {
-        Run(0, Count, 0);
-    }
 }

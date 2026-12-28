@@ -70,8 +70,9 @@ bool LAirObstaclesLibrary::Find(const SPhysics3DSubsystem& Physics, const FVecto
     }
 
     // First the ground of all, as the faces lie above that of the tile beside too
-    RunEach(Grounds, Jobs, [&Look, &Tiles](int32 Index)
+    MJobSystem::RunEach(Grounds.Num() > MostWaiting ? Jobs : nullptr, Grounds.Num(), 1, [&Look, &Tiles, &Grounds](int32 Each)
     {
+        const int32 Index = Grounds[Each];
         FindGround(Look, Index, Tiles);
         Tiles.Seen[Index] = FAirTiles::Waits;
     });
@@ -93,8 +94,9 @@ bool LAirObstaclesLibrary::Find(const SPhysics3DSubsystem& Physics, const FVecto
     }
     TArray<uint8> Changed;
     Changed.SetNum(FAirTiles::Count, 0);
-    RunEach(Waiting, Jobs, [&Look, &Tiles, &Changed](int32 Index)
+    MJobSystem::RunEach(Waiting.Num() > MostWaiting ? Jobs : nullptr, Waiting.Num(), 1, [&Look, &Tiles, &Changed, &Waiting](int32 Each)
     {
+        const int32 Index = Waiting[Each];
         const int32 X = Index % FAirTiles::Across * FAirTiles::Tile;
         const int32 Y = Index / FAirTiles::Across * FAirTiles::Tile;
         for (int32 Floor = 0; Floor < FWindGrid::Floors; Floor += FAirTiles::Tile)
@@ -137,25 +139,6 @@ void LAirObstaclesLibrary::MoveTiles(FAirTiles& Tiles, int32 X, int32 Y)
         }
     }
     Tiles.Seen = MoveTemp(Seen);
-}
-
-void LAirObstaclesLibrary::RunEach(TArrayView<const int32> Tiles, MJobSystem* Jobs, const TFunction<void(int32)>& Work)
-{
-    const auto RunSome = [Tiles, &Work](int32 Begin, int32 End, int32)
-    {
-        for (int32 Index = Begin; Index < End; ++Index)
-        {
-            Work(Tiles[Index]);
-        }
-    };
-    if (Jobs != nullptr && Tiles.Num() > MostWaiting)
-    {
-        Jobs->ParallelFor(Tiles.Num(), 1, RunSome);
-    }
-    else
-    {
-        RunSome(0, Tiles.Num(), 0);
-    }
 }
 
 uint64 LAirObstaclesLibrary::GetNumber(const FLook& Look, int32 Tile, const FAirTiles& Tiles)

@@ -123,21 +123,7 @@ TArray<SPhysics3DSubsystem::MCollisions::FAssetCollision*> SPhysics3DSubsystem::
 void SPhysics3DSubsystem::MCollisions::BuildAll(TArrayView<FAssetCollision* const> Built)
 {
     // Each collision on its own worker, so the others go on beside the longest
-    const auto BuildRange = [Built](int32 Begin, int32 End, int32)
-    {
-        for (int32 Index = Begin; Index < End; ++Index)
-        {
-            Build(*Built[Index]);
-        }
-    };
-    if (Jobs != nullptr)
-    {
-        Jobs->ParallelFor(Built.Num(), 1, BuildRange);
-    }
-    else
-    {
-        BuildRange(0, Built.Num(), 0);
-    }
+    MJobSystem::RunEach(Jobs, Built.Num(), 1, [Built](int32 Index) { Build(*Built[Index]); });
 }
 
 void SPhysics3DSubsystem::MCollisions::Build(FAssetCollision& Collision)
