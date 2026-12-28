@@ -128,7 +128,7 @@ Your struct can now be a property of a component, an element of a list, or part 
 
 ## Your own type in the menu
 
-<!-- stop {"id": "values-own-kind", "file": "Engine/Source/Features/Blockout/Private/MBlockoutModule.cpp", "from": "class MBlockoutModule final", "to": null, "mark": ["GetRegistry<MKindRegistry>()", "Kinds.Register<FBlockoutForm, FBlockoutStairs>(\"Stairs\")"], "checked": "63f128958714"} -->
+<!-- stop {"id": "values-own-kind", "file": "Engine/Source/Features/Blockout/Private/MBlockoutModule.cpp", "from": "class MBlockoutModule final", "to": null, "mark": ["GetRegistry<MKindRegistry>()", "Kinds.Register<FBlockoutForm, FBlockoutStairs>(\"Stairs\")"], "checked": "ebf5c729a132"} -->
 
 If your type derives from a kind that exists, one line in the Register of your module puts it into every menu of that kind. The name in quotes is what files store. If you change it later, give the old name too, as in `("Steps", {"Stairs"})`, or the files that hold it do not load the value.
 

@@ -1,6 +1,5 @@
 #include "Core/Modules/Objects/MModule.h"
 #include "Core/Modules/Objects/MRegistries.h"
-#include "Physics2D/Subsystems/SPhysics2DSubsystem.h"
 #include "Physics2D/Types/FPhysics2DSettings.h"
 #include "World/Registries/MComponentRegistry.h"
 
@@ -10,9 +9,7 @@ class MPhysics2DModule final : public MModule
 public: // Functions
     void Register(MRegistries& Registries) override
     {
-        MComponentRegistry& Types = Registries.GetRegistry<MComponentRegistry>();
-        Types.RegisterSceneSettings<FPhysics2DSettings>();
-        SPhysics2DSubsystem::RegisterSubsystem(Types);
+        Registries.GetRegistry<MComponentRegistry>().RegisterSceneSettings<FPhysics2DSettings>();
     }
 };
 

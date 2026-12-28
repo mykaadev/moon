@@ -333,21 +333,27 @@ The module keeps the name as a `static constexpr FName` in `F<Module>AssetTypes`
 
 A subsystem is code that the engine makes and runs for you. A world subsystem runs in each world. A session subsystem lives as long as the program. With a `Phase`, it runs in that phase of each frame, also when no world runs. To learn how to write one, refer to [World](World.md).
 
+The class says itself how the engine runs it, in a static function named `RegisterSubsystem`. The build finds the class in the headers of your module, as it finds components, so the module class has no line for it.
+
 ```cpp
-void Register(MRegistries& Registries) override
+// Declared in the class as: static void RegisterSubsystem(class MComponentRegistry& Types);
+void SStormSubsystem::RegisterSubsystem(MComponentRegistry& Types)
 {
-    MComponentRegistry& Types = Registries.GetRegistry<MComponentRegistry>();
+    FSubsystemType Type;
+    Type.Group = ETickGroup::PrePhysics;
+    Types.RegisterSubsystem<SStormSubsystem>(Type);
+}
 
-    FSubsystemType Storm;
-    Storm.Group = ETickGroup::PrePhysics;
-    Types.RegisterSubsystem<SStormSubsystem>(Storm);
-
-    FSubsystemType Service;
-    Service.Scope = ESubsystemScope::Session;
-    Service.Phase = EFramePhase::AfterWorld;
-    Types.RegisterSubsystem<SWeatherSubsystem>(Service);
+void SWeatherSubsystem::RegisterSubsystem(MComponentRegistry& Types)
+{
+    FSubsystemType Type;
+    Type.Scope = ESubsystemScope::Session;
+    Type.Phase = EFramePhase::AfterWorld;
+    Types.RegisterSubsystem<SWeatherSubsystem>(Type);
 }
 ```
+
+A subsystem without that function is not registered. Your code then adds it to the worlds that need it, with `World.AddSubsystem`.
 
 | Phase | When `OnFrame` runs |
 | --- | --- |
@@ -355,7 +361,7 @@ void Register(MRegistries& Registries) override
 | `AfterWorld` | After the world steps |
 | `BeforeRender` | Before the frame is drawn |
 
-The subsystem finds the audio, the asset loader, the jobs and the other systems of the engine in its `Initialize`, with `Session.GetSubsystem<T>()`. The engine's own services, such as `SInputSubsystem`, `SAudioSubsystem`, `SRenderAssetsSubsystem` and `SPrefabLibrarySubsystem`, are session subsystems that their modules register in the same way. A game finds them with `Application.GetSubsystem<T>()`.
+The subsystem finds the audio, the asset loader, the jobs and the other systems of the engine in its `Initialize`, with `Session.GetSubsystem<T>()`. The engine's own services, such as `SInputSubsystem`, `SAudioSubsystem`, `SRenderAssetsSubsystem` and `SPrefabLibrarySubsystem`, are session subsystems that register in the same way. A game finds them with `Application.GetSubsystem<T>()`.
 
 ## Engine modules
 
@@ -374,7 +380,7 @@ The subsystem finds the audio, the asset loader, the jobs and the other systems 
 | `Localization` | The texts of a game in the language of the player | `World`, `Platform` |
 | `Physics2D` | 2D collision and movement | `World` |
 | `Physics3D` | 3D collision and movement | `World` |
-| `MeshPartition` | Cuts any mesh into clusters, and keeps large surfaces as pieces that build and simplify on their own | `Assets` |
+| `MeshPartition` | Cuts any mesh into clusters, and keeps large surfaces as pieces that build and simplify on their own | `World` |
 | `Terrain` | Ground that you sculpt with brushes or shape from code | `World`, `Physics3D`, `MeshPartition`, `ProceduralContent` |
 | `Water` | Lakes, rivers, oceans and waterfalls | `World`, `MeshPartition` |
 | `Atmosphere` | The sky and the light it gives, fog and wind | `World`, `Rendering` |
@@ -386,7 +392,7 @@ The subsystem finds the audio, the asset loader, the jobs and the other systems 
 | `Rendering` | Draws the world | `World`, `UI`, `Platform` |
 | `GameUI` | The menus and the HUD of a game | `Input`, `Localization`, `Rendering`, `UI`, `Application` |
 | `Application` | The main loop and `MGame` | All modules above but `MeshPartition`, `Terrain`, `Water`, `Atmosphere`, `Cloth`, `Particles`, `Gameplay`, `ProceduralContent`, `Blockout`, `Conditions`, `Flows`, `Animation`, `Localization` and `GameUI` |
-| `Authoring` | Changes scenes, imports assets, undo, finds the texts of a project | `Localization`, `World`, `Physics3D`, `MeshPartition` |
+| `Authoring` | Changes scenes, imports assets, undo, finds the texts of a project | `Localization`, `World`, `Physics3D` |
 | `Projects` | Reads and makes project files | `Assets` |
 | `ProjectBuild` | Builds a project from the editor or the Launcher | `Platform`, `Projects` |
 | `EditorFramework` | The base of the editor: panels, menus, the property grid, the editor registries | `Application`, `Authoring` |

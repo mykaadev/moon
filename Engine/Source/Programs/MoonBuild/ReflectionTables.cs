@@ -83,6 +83,9 @@ static partial class ReflectionTables
     /** True when Type is BBehavior or derives from it */
     public static bool IsBehavior(HeaderType Type, Unit Unit) => DerivesFrom(Type, "BBehavior", Unit, 0);
 
+    /** True when Type derives from SSubsystem */
+    public static bool IsSubsystem(HeaderType Type, Unit Unit) => !Type.bTemplate && DerivesFrom(Type, "SSubsystem", Unit, 0);
+
     /** True when the build writes a table for Type: it has properties, an MSTRUCT, or is a behavior */
     public static bool HasTable(HeaderType Type, Unit Unit) => !Type.bTemplate && (GetMembers(Type, Unit).Count > 0 || Type.Specifiers != null || IsBehavior(Type, Unit));
 

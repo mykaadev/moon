@@ -108,7 +108,7 @@ This helper of a test makes a whole sky from code: a transform, a Directional Li
 
 <!-- stop {"id": "sky-add", "file": "Engine/Source/Features/Atmosphere/Private/Atmosphere/Subsystems/SAtmosphereSubsystem.cpp", "from": "void SAtmosphereSubsystem::RegisterSubsystem(", "to": "AddFog(World, View);", "mark": ["Type.UsedWith", "Type.bInEditor = true;", "RegisterSubsystem<SAtmosphereSubsystem>", "SAtmosphereSubsystem::AddToView("], "checked": "bf6e1a3aa607"} -->
 
-The sky uses nothing that your module cannot use. Derive a class from `SSubsystem` and override `AddToView`. It gets the world and the `FSceneView` of the frame, after the engine put the camera and the sun into it. So you can change the exposure or the sun, or add fog of your own. Then register the class as here, and call that from the `Register` function of your module.
+The sky uses nothing that your module cannot use. Derive a class from `SSubsystem` and override `AddToView`. It gets the world and the `FSceneView` of the frame, after the engine put the camera and the sun into it. So you can change the exposure or the sun, or add fog of your own. Then register the class as here. The build finds the function in your module.
 
 `UsedWith` names the components that need the subsystem, and a world without any of them never makes it. `bInEditor` makes it in the worlds of the editor too, so the viewport shows the same as the game.
 

@@ -67,7 +67,7 @@ static class Generated
         }
     }
 
-    /** Writes the file that registers the components, behaviors and types of kinds that Unit's headers define, and adds it to Unit */
+    /** Writes the file that registers the components, behaviors, subsystems and types of kinds that Unit's headers define, and adds it to Unit */
     public static void AddFoundTypes(Unit Unit, string Folder)
     {
         // World's own parts are listed in its registry, which also hides its inner components
@@ -79,8 +79,10 @@ static class Generated
         foreach (string Each in ReflectionTables.GetHeaders(Unit))
         {
             // Inner types and templates are not registered by themselves
-            List<HeaderType> Types = [.. HeaderReader.Get(Each).Types.Where(Type => !Type.bInner && ReflectionTables.HasTable(Type, Unit))];
-            List<string> Lines = [];
+            List<HeaderType> Found = [.. HeaderReader.Get(Each).Types.Where(Type => !Type.bInner)];
+            List<HeaderType> Types = [.. Found.Where(Type => ReflectionTables.HasTable(Type, Unit))];
+            List<string> Lines = [.. Found.Where(Type => ReflectionTables.IsSubsystem(Type, Unit)).Select(Type =>
+                $"{ReflectionTables.Begin(Type.Condition)}    Types.RegisterFoundSubsystem<{Type.Qualified}>();\n{ReflectionTables.End(Type.Condition)}")];
             bool bKinds = false;
             foreach (HeaderType Type in Types)
             {

@@ -130,6 +130,16 @@ public: // Functions
         }
     }
 
+    /** Calls the RegisterSubsystem of SubsystemType, when it has one; the build calls this for each subsystem a module's headers define */
+    template <typename SubsystemType>
+    void RegisterFoundSubsystem()
+    {
+        if constexpr (requires(MComponentRegistry& Registry) { SubsystemType::RegisterSubsystem(Registry); })
+        {
+            SubsystemType::RegisterSubsystem(*this);
+        }
+    }
+
     /** Adds a struct of settings that each scene holds once */
     template <typename SettingsType>
     void RegisterSceneSettings()

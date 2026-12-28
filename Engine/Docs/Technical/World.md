@@ -213,19 +213,20 @@ The table shows the places to add a subsystem:
 | --- | --- |
 | `World.AddSubsystem<SScoreSubsystem>(Group)` | As long as this world |
 | `Application.GetSession().AddSubsystem<SScoreSubsystem>(Group)` | As long as the program, through each world |
-| `Types.RegisterSubsystem<SScoreSubsystem>(Type)` in `Register` of your module | As long as its world. Each new world makes its own |
+| A static function `RegisterSubsystem` in the class, as below | As long as its world. Each new world makes its own |
 | The same, with `Type.Scope` set to `ESubsystemScope::Session` | As long as the program. The session makes it when the program starts |
 
-`Type` is an `FSubsystemType`. It says when the subsystem runs:
+The build finds the function in the headers of your module, so you do not call it. `Type` is an `FSubsystemType`. It says when the subsystem runs:
 
 ```cpp
 #include "World/Registries/MComponentRegistry.h"
 
-void Register(MRegistries& Registries) override
+// Declared in the class as: static void RegisterSubsystem(class MComponentRegistry& Types);
+void SScoreSubsystem::RegisterSubsystem(MComponentRegistry& Types)
 {
     FSubsystemType Type;
     Type.Group = ETickGroup::PostPhysics;
-    Registries.GetRegistry<MComponentRegistry>().RegisterSubsystem<SScoreSubsystem>(Type);
+    Types.RegisterSubsystem<SScoreSubsystem>(Type);
 }
 ```
 
@@ -234,6 +235,45 @@ A session subsystem registered with a `Phase`, such as `EFramePhase::AfterWorld`
 In `Initialize`, a subsystem finds the program's services, such as `Session.GetSubsystem<SAudioSubsystem>()`. A world's own subsystem uses `Session.FindSubsystem` and works without what is missing, as a tool's or a test's session may hold nothing. Its constructor takes no services. A game finds them with `Application.GetSubsystem<SAudioSubsystem>()`. `OnPaused` runs when the game world pauses and continues. The editor holds the game world while you edit, so a session service that tools use too, such as sound, ignores it.
 
 A tool that needs only a few session subsystems seeds its objects, adds them with `Session.AddSubsystem<SPrefabLibrarySubsystem>(EFramePhase::BeforeRender)`, and calls `Session.Start()` with no types. Only the added subsystems start.
+
+### Keep something for each entity with a component
+
+Some subsystems make something for each entity with their component, such as the surface of a lake. Use a `TEntityFollower`. It keeps one record for each such entity, and tells you which are new, changed or gone. Entities that rest cost nothing.
+
+```cpp
+#include "World/Subsystems/SSubsystem.h"
+#include "World/Types/TEntityFollower.h"
+
+class SFlagsSubsystem final : public SSubsystem
+{
+public: // Functions
+    void OnUpdate(MWorld& World, float DeltaTime) override
+    {
+        const auto Leave = [](FFlag& Flag) { TakeDown(Flag); };
+        const auto Change = [](FFlag& Flag) { Sew(Flag); };
+        (void)Flags.Follow(World, Leave, Change);
+    }
+
+private: // Types
+    struct FFlag final
+    {
+        FEntity Entity; // The follower sets it
+        FAssetId Mesh;
+    };
+
+private: // Variables
+    TEntityFollower<FFlag, CFlagComponent> Flags;
+};
+```
+
+- The first `Follow` calls `Change` for each entity that is there already. Later calls look only at what changed since the last one.
+- An entity has a record while it is active and has the component and a transform.
+- In `Leave`, the entity may be gone already. Check `Flag.Entity.IsValid()` before you use it.
+- Name more components after the first to hear of their changes too: `TEntityFollower<FFlag, CFlagComponent, CSplineComponent>`.
+- `Find(Entity)` gives the record of an entity, and `GetRecords()` all of them. A record stays at its place in memory while it lives.
+- A move is no change of the component. Read the transform each frame when you need it.
+
+It works the same in the editor. Call the same code from `OnEditUpdate`.
 
 ### React to an event
 

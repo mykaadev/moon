@@ -96,7 +96,7 @@ A scene has an id, not a fixed path. The asset registry finds the scene for the 
 
 ## The game starts
 
-<!-- stop {"id": "game-start", "file": "Engine/Source/Programs/ReadyGame/Private/ReadyGame/ReadyGame.cpp", "from": "void MReadyGame::OnStart(", "to": null, "mark": ["::OnStart(", "Teleport("], "checked": "665365dd1212"} -->
+<!-- stop {"id": "game-start", "file": "Engine/Source/Programs/ReadyGame/Private/ReadyGame/ReadyGame.cpp", "from": "void MReadyGame::OnStart(", "to": null, "mark": ["::OnStart(", "StartPlayer("], "checked": "8ab4029ee82b"} -->
 
 This is the game class of a project that writes none. It has the same functions in the game and in the editor. When you select Play from Here in the editor, it moves the player to that place. A project with its own class names it with IMPLEMENT_GAME.
 
