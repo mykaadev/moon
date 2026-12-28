@@ -76,7 +76,7 @@ void LUILibrary::EndBottomBar()
 void LUILibrary::MenuBarBrand(FStringView Name)
 {
     TextInFont(Name, EUIFont::Strong);
-    SameLine(Scaled(10.0f));
+    SameLine(10.0f);
 }
 
 bool LUILibrary::BeginMenu(FStringView Label, bool bEnabled, FUISite Site)
