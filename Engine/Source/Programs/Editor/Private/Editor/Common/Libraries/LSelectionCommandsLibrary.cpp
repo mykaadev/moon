@@ -168,7 +168,7 @@ TResult<FCommandResult> LSelectionCommandsLibrary::SelectSame(MEditor& Editor, c
     for (const FEntity Entity : GetAll(Editor))
     {
         const TResult<FAssetId> Theirs = bAsset ? LAssetPlacementLibrary::FindAssetOf(Editor, Entity) : TResult<FAssetId>(FAssetId());
-        const bool bSame = bAsset ? Theirs.IsOk() && *Theirs == *Asset : LEntityIconsLibrary::GetType(Entity) == LEntityIconsLibrary::GetType(Selected);
+        const bool bSame = bAsset ? Theirs.IsOk() && *Theirs == *Asset : LEntityIconsLibrary::GetName(Editor, Entity) == LEntityIconsLibrary::GetName(Editor, Selected);
         if (bSame && Entity != Selected)
         {
             Found.Add(Entity);

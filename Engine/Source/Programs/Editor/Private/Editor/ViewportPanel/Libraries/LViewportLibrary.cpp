@@ -203,8 +203,8 @@ FSceneStripView LViewportLibrary::GetSceneStrip(const FViewportData& Data, MEdit
         Piloted.IsValid())
     {
         Strip.Piloted = FString(Piloted.GetName());
-        Strip.PilotedIcon = LEntityIconsLibrary::GetIcon(Piloted);
-        Strip.PilotedColor = LEntityIconsLibrary::GetColor(Piloted);
+        Strip.PilotedIcon = LEntityIconsLibrary::GetIcon(Editor, Piloted);
+        Strip.PilotedColor = LEntityIconsLibrary::GetColor(Editor, Piloted);
     }
     if (const MSceneDocument& Active = Editor.GetActiveFile(); Active.IsPrefab() && (!Editor.IsPlaying() || Editor.IsSimulatingPrefab()))
     {

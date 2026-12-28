@@ -195,9 +195,9 @@ void MEditorBarSource::AddEntities(FCommandBarSearch& Search)
         Item.Id = References[Index];
         Item.Name = FString(Entity.GetName());
         Item.Context = FString(Entity.GetParent().IsValid() ? Entity.GetParent().GetName() : Entity.GetFolder());
-        Item.Tip = FString(LEntityIconsLibrary::GetName(LEntityIconsLibrary::GetType(Entity)));
-        Item.Icon = LEntityIconsLibrary::GetIcon(Entity);
-        Item.IconColor = LEntityIconsLibrary::GetColor(Entity);
+        Item.Tip = FString(LEntityIconsLibrary::GetName(Editor, Entity));
+        Item.Icon = LEntityIconsLibrary::GetIcon(Editor, Entity);
+        Item.IconColor = LEntityIconsLibrary::GetColor(Editor, Entity);
         Search.Add(MoveTemp(Item));
     }
 }

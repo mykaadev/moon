@@ -603,6 +603,43 @@ The editor calls `Enter` and `Leave` when the mode begins and ends. While it is 
 
 `Icon` is the picture on the button, here `Resources/Icons/Rain.png` in the module `Weather`. See [icons](ToolUI.md#icons). The mode has a command, here `mode.weather`, and the next free one of the keys `Alt 2` to `Alt 9`.
 
+### Give a component an icon, a badge and lines
+
+Tell the editor what an entity with your component is. The Outliner then has its type, its icon and its color, and the viewport marks it:
+
+```cpp
+#include "EditorFramework/EditorRegistries/Registries/MEntityKindRegistry.h"
+#include "EditorFramework/Views/Libraries/LBadgesLibrary.h"
+#include "Weather/Components/CStormComponent.h"
+#include "World/Objects/MWorld.h"
+
+void Register(MRegistries& Registries) override
+{
+    FEntityKindDesc Storm = FEntityKindDesc::Of<CStormComponent>("Storm", 100);
+    Storm.PaintBadge = [](FImage& Image)
+    {
+        LBadgesLibrary::Paint(Image, FColor::White(), LBadgesLibrary::Circle(FVector2(), 5.0f));
+    };
+    Storm.AddLines = [](FEntity Entity, const FTransform& World, const FEntityLines& Out)
+    {
+        Out.AddLine(World.Location, World.Location + FVector::Up() * Entity.GetComponent<CStormComponent>().Height);
+    };
+    Storm.Placing = FEntityPlacing("Storm", "Weather", "Storm");
+    Registries.GetRegistry<MEntityKindRegistry>().Register(MoveTemp(Storm));
+}
+```
+
+| Field | Use |
+| --- | --- |
+| `Name`, `Icon`, `Color` | How lists show the entity. Kinds with the same name are one type in the filters of the Outliner |
+| `Order` | An entity with several components is what the lowest number says. Lights have 10 to 13, a camera 20, a mesh 40 and a sprite 60 |
+| `PaintBadge` | Paints the round badge in the viewport. Without it, the entity has a small dot |
+| `bShows` | Set it when the entity is seen without a mark, such as a mesh |
+| `AddLines` | Adds lines while the entity is selected, such as where a camera looks |
+| `Placing` | Adds the entity to **Place Here** in the menu of the viewport: its label, its submenu, its name and its rotation |
+
+The lights, the camera and the terrain are made this way. See `LBuiltInEntityKindsLibrary` in `Engine/Source/Programs/Editor`.
+
 ### Offer a list to pick from
 
 A text that must be one of some names is easier to pick than to type. Mark it with `Options` and the name of a list:
@@ -668,8 +705,9 @@ Editor.RunCommand("entity.create", FCommandArguments().SetArgument("name", "Rock
 | `MEditor` | Holds the open documents, the selection and the tools |
 | `MEditorTool` | The base of each tool: it registers its panels and commands, removes them when it goes, and can update each frame and draw bars and dialogs over the panels (`DrawOverlay`). Some tools have no panel, such as the menu bar, the status bar, the command bar, the builds and the copies of unsaved work |
 | `MEditorToolRegistry` | The registry of the tools, which editor modules fill in `Register` |
+| `MEntityKindRegistry` | The registry of what the lists and the viewport show for an entity with a component |
 | `IEditorContext` | What a panel can ask of the editor: commands, undo, the selection, the documents |
 | `MMainWindowTool` | Makes the menus of the top bar |
 | `MCommandRegistry` | Holds all commands |
 
-The editor is in `Engine/Source/Programs/Editor`. `MEditorTool`, `MEditorToolRegistry`, `IEditorContext`, the menus and the property grid are in the module `EditorFramework`, in `Engine/Source/Editor/EditorFramework`.
+The editor is in `Engine/Source/Programs/Editor`. `MEditorTool`, `MEditorToolRegistry`, `MEntityKindRegistry`, `IEditorContext`, the menus and the property grid are in the module `EditorFramework`, in `Engine/Source/Editor/EditorFramework`.

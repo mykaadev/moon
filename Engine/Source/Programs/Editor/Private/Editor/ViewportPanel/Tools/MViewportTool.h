@@ -87,7 +87,8 @@ private: // Variables
     FViewportOverlayView Marks;
 
     /** Each badge picture's texture, by picture */
-    TStaticArray<TUniquePtr<class ATextureAsset>, static_cast<int32>(EBadgePicture::Count)> BadgeTextures;
+    TMap<FName, TUniquePtr<class ATextureAsset>> BadgeTextures;
+    TUniquePtr<ATextureAsset> RingTexture;
 
     /** The badge textures' size in pixels; 0 before they are made */
     int32 BadgeTextureSize = 0;

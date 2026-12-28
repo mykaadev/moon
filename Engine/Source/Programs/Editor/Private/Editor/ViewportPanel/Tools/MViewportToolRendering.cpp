@@ -1,12 +1,14 @@
 #include "Application/Libraries/LGameDrawingLibrary.h"
 #include "Application/Objects/MApplication.h"
 #include "Application/Objects/MGame.h"
-#include "Editor/ViewportPanel/Libraries/LViewportBadgesLibrary.h"
+#include "Core/Modules/Objects/MRegistries.h"
 #include "Editor/ViewportPanel/Libraries/LViewportDrawingLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportMenusLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportSceneLibrary.h"
 #include "Editor/ViewportPanel/Tools/MViewportTool.h"
+#include "EditorFramework/EditorRegistries/Registries/MEntityKindRegistry.h"
+#include "EditorFramework/Views/Libraries/LBadgesLibrary.h"
 #include "EditorFramework/Views/Libraries/LEditorViewsLibrary.h"
 #include "Rendering/Assets/ATextureAsset.h"
 #include "Rendering/Libraries/LDebugShapesLibrary.h"
@@ -239,18 +241,18 @@ void MViewportTool::DrawMarkers(MRenderer& Renderer)
     for (const FOverlayMarker& Marker : Marks.Markers)
     {
         const EDepthTest Depth = Marker.bOnTop || !bPerspective ? EDepthTest::OnTop : EDepthTest::Tested;
-        const ATextureAsset* const Badge = Marker.Badge.IsSet() ? BadgeTextures[static_cast<int32>(Marker.Badge.GetValue())].Get() : nullptr;
+        const TUniquePtr<ATextureAsset>* const Made = Marker.Badge != nullptr ? BadgeTextures.Find(Marker.Badge->Component) : nullptr;
+        const ATextureAsset* const Badge = Made != nullptr ? Made->Get() : nullptr;
         if (Badge == nullptr)
         {
             Renderer.DrawPoint3D(Marker.Location, Marker.Color, (Marker.bSelected ? SelectedDotPixels : DotPixels) * Data.Density, Depth);
             continue;
         }
         Renderer.DrawPoint3D(*Badge, Marker.Location, static_cast<float>(BadgeSize), Marker.Color, Depth);
-        const ATextureAsset* const Ring = BadgeTextures[static_cast<int32>(EBadgePicture::Ring)].Get();
-        if (Marker.bSelected && Ring != nullptr)
+        if (Marker.bSelected && RingTexture.IsValid())
         {
             // The picture keeps its color; the selection shows as an accent ring around it
-            Renderer.DrawPoint3D(*Ring, Marker.Location, static_cast<float>(BadgeSize), Accent, Depth);
+            Renderer.DrawPoint3D(*RingTexture, Marker.Location, static_cast<float>(BadgeSize), Accent, Depth);
         }
         if (Marker.bSeeThrough && Depth == EDepthTest::Tested)
         {
@@ -269,11 +271,18 @@ int32 MViewportTool::MakeBadgeTextures(MRenderer& Renderer)
         return BadgeSize;
     }
     BadgeTextureSize = BadgeSize;
-    for (int32 Index = 0; Index < static_cast<int32>(EBadgePicture::Count); ++Index)
+    const auto MakeTexture = [&Renderer](const FImage& Image)
     {
-        TResult<TUniquePtr<ATextureAsset>> Created = Renderer.CreateTexture(
-            LViewportBadgesLibrary::MakeBadgeImage(static_cast<EBadgePicture>(Index), BadgeSize), "Viewport badge");
-        BadgeTextures[Index] = Created.IsError() ? TUniquePtr<ATextureAsset>() : Created.StealValue();
+        TResult<TUniquePtr<ATextureAsset>> Created = Renderer.CreateTexture(Image, "Viewport badge");
+        return Created.IsError() ? TUniquePtr<ATextureAsset>() : Created.StealValue();
+    };
+    RingTexture = MakeTexture(LBadgesLibrary::MakeRing(BadgeSize));
+    for (const FEntityKindDesc& Kind : Editor.GetApplication().GetRegistries().GetRegistry<MEntityKindRegistry>().GetAll())
+    {
+        if (Kind.PaintBadge.IsSet())
+        {
+            BadgeTextures.Add(Kind.Component, MakeTexture(LBadgesLibrary::MakeBadge(BadgeSize, Kind.PaintBadge)));
+        }
     }
     return BadgeSize;
 }

@@ -42,7 +42,7 @@ FOutlinerList LOutlinerLibrary::GatherList(const FOutlinerData& Data, MEditor& E
     // Every entity, by label, with whether it passes the search and the filters
     FOutlinerList List;
     Editor.GetShownWorld().Each<CNameComponent>(
-        [&List](FEntity Entity, const CNameComponent& Name)
+        [&List, &Editor](FEntity Entity, const CNameComponent& Name)
     {
         // The scene's settings show in Details with nothing selected; generated ones nowhere
         if (!Entity.HasComponent<CSceneSettingsComponent>() && !Entity.HasComponent<CGeneratedComponent>())
@@ -50,7 +50,7 @@ FOutlinerList LOutlinerLibrary::GatherList(const FOutlinerData& Data, MEditor& E
             FOutlinerRow Row;
             Row.Entity = Entity;
             Row.Parent = Entity.GetParent();
-            Row.Type = LEntityIconsLibrary::GetName(LEntityIconsLibrary::GetType(Entity));
+            Row.Type = LEntityIconsLibrary::GetName(Editor, Entity);
             Row.SortName = Name.Name.ToLower();
             List.Rows.Add(MoveTemp(Row));
         }
@@ -242,8 +242,8 @@ FOutlinerEntityView LOutlinerLibrary::DescribeEntity(const FOutlinerData& Data, 
     View.Entity = Entity;
     View.Name = FString(Entity.GetName());
     View.Type = Row.Type;
-    View.Icon = LEntityIconsLibrary::GetIcon(Entity);
-    View.IconColor = LEntityIconsLibrary::GetColor(Entity);
+    View.Icon = LEntityIconsLibrary::GetIcon(Editor, Entity);
+    View.IconColor = LEntityIconsLibrary::GetColor(Editor, Entity);
     View.bSelected = Editor.IsSelected(Entity);
     View.bHidden = Editor.IsHiddenInEditor(Entity);
     View.bLocked = Editor.IsLockedInEditor(Entity);

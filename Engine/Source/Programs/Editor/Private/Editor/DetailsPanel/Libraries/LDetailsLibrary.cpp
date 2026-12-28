@@ -67,8 +67,8 @@ FDetailsHeaderView LDetailsLibrary::GetHeader(MEditor& Editor)
 {
     const FEntity Entity = Editor.GetSelection();
     FDetailsHeaderView View;
-    View.Icon = LEntityIconsLibrary::GetIcon(Entity);
-    View.IconColor = LEntityIconsLibrary::GetColor(Entity);
+    View.Icon = LEntityIconsLibrary::GetIcon(Editor, Entity);
+    View.IconColor = LEntityIconsLibrary::GetColor(Editor, Entity);
     View.Name = FString(Entity.GetName());
     View.bActive = Entity.IsActiveSelf();
     View.ActiveTooltip = FString(Entity.IsActive() || !Entity.IsActiveSelf()

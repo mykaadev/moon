@@ -146,7 +146,7 @@ void WPhysicsPanelWidget::DrawContacts(const FPhysicsPanelView& View)
 
 void WPhysicsPanelWidget::DrawName(FEntity Entity)
 {
-    LUILibrary::Icon(LEntityIconsLibrary::GetIcon(Entity), LEntityIconsLibrary::GetColor(Entity));
+    LUILibrary::Icon(LEntityIconsLibrary::GetIcon(Editor, Entity), LEntityIconsLibrary::GetColor(Editor, Entity));
     LUILibrary::SameLine();
     LUILibrary::TextClipped(Entity.GetName(), LUILibrary::GetAvailableSize().X);
 }

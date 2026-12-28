@@ -3,9 +3,11 @@
 #include "Application/Objects/MApplication.h"
 #include "Assets/Meshes/Libraries/LMeshesLibrary.h"
 #include "Assets/Objects/MAssetLoader.h"
+#include "Core/Modules/Objects/MRegistries.h"
 #include "Core/Profiling/Objects/MTraceScope.h"
 #include "Editor/Objects/MEditor.h"
 #include "Editor/ViewportPanel/Libraries/LViewportGizmoLibrary.h"
+#include "EditorFramework/EditorRegistries/Registries/MEntityKindRegistry.h"
 #include "EditorFramework/Panels/Tools/MEditorTool.h"
 #include "EditorFramework/Panels/Types/FToolViewHit.h"
 #include "Rendering/Assets/AStaticMeshAsset.h"
@@ -13,12 +15,6 @@
 #include "Rendering/Libraries/LRenderViewsLibrary.h"
 #include "Rendering/Registries/MRenderViewRegistry.h"
 #include "Rendering/Subsystems/SRenderAssetsSubsystem.h"
-#include "Terrain/Components/CTerrainComponent.h"
-#include "World/Components/CCameraComponent.h"
-#include "World/Components/CDirectionalLightComponent.h"
-#include "World/Components/CPointLightComponent.h"
-#include "World/Components/CSkyLightComponent.h"
-#include "World/Components/CSpotLightComponent.h"
 #include "World/Components/CSpriteComponent.h"
 #include "World/Components/CStaticMeshComponent.h"
 #include "World/Components/CTransformComponent.h"
@@ -31,16 +27,20 @@
 
 #include <cfloat>
 
-// How near the mouse must be to a badge to take it, and the selection lines' length
+// How near the mouse must be to a badge to take it
 static constexpr float BadgeReach = 12.0f;
-static constexpr float FrustumPixels = 80.0f;
-static constexpr float SunArrowPixels = 90.0f;
 
 // Past this many selected entities, one box around all of them stands for their lines
 static constexpr int32 MaxSelectionShapes = 256;
 
 // How strongly the main selection shows through what hides it, in perspective
 static constexpr float SeeThroughAlpha = 0.35f;
+
+/** The kinds of entities that modules registered */
+static const MEntityKindRegistry& GetKinds(MEditor& Editor)
+{
+    return Editor.GetApplication().GetRegistries().GetRegistry<MEntityKindRegistry>();
+}
 
 bool LViewportSceneLibrary::HasMeshes(MWorld& World)
 {
@@ -200,44 +200,16 @@ bool LViewportSceneLibrary::IsUnderAny(FEntity Entity, const TSet<FEntity>& Root
     return false;
 }
 
-TOptional<EBadgePicture> LViewportSceneLibrary::GetBadge(FEntity Entity)
-{
-    if (Entity.HasComponent<CDirectionalLightComponent>())
-    {
-        return EBadgePicture::Sun;
-    }
-    if (Entity.HasComponent<CSkyLightComponent>())
-    {
-        return EBadgePicture::Sky;
-    }
-    if (Entity.HasComponent<CPointLightComponent>())
-    {
-        return EBadgePicture::Point;
-    }
-    if (Entity.HasComponent<CSpotLightComponent>())
-    {
-        return EBadgePicture::Spot;
-    }
-    if (Entity.HasComponent<CCameraComponent>())
-    {
-        return EBadgePicture::Camera;
-    }
-    return {};
-}
-
-bool LViewportSceneLibrary::NeedsDot(FEntity Entity)
-{
-    return !Entity.HasComponent<CStaticMeshComponent>() && !Entity.HasComponent<CSpriteComponent>() && !GetBadge(Entity).IsSet();
-}
-
 FEntity LViewportSceneLibrary::PickBadge(const FViewportData& Data, MEditor& Editor, FVector2 Pixel)
 {
     const FCameraView Camera = Data.GetPane().View.GetCameraView();
     FEntity Best;
     float BestDistance = BadgeReach * Data.Density;
-    const auto ConsiderBadge = [&Best, &BestDistance, &Camera, &Data, &Editor, Pixel](FEntity Entity, const CTransformComponent& Transform)
+    const MEntityKindRegistry& Kinds = GetKinds(Editor);
+    const auto ConsiderBadge = [&Best, &BestDistance, &Camera, &Data, &Editor, &Kinds, Pixel](FEntity Entity, const CTransformComponent& Transform)
     {
-        if (!GetBadge(Entity).IsSet() || (!Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity)) || Editor.IsLockedInEditor(Entity))
+        const FEntityKindDesc* const Kind = Kinds.FindKind(Entity);
+        if (Kind == nullptr || !Kind->PaintBadge.IsSet() || (!Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity)) || Editor.IsLockedInEditor(Entity))
         {
             return;
         }
@@ -400,7 +372,7 @@ void LViewportSceneLibrary::AddSelectionLines(
     {
         return FindMeshBox(Assets, Entity, OutMin, OutMax);
     };
-    AddEntityLines(Lines, Data, Shown, Accent, BoundsColor, FindBounds);
+    AddEntityLines(Lines, Data, GetKinds(Editor), Shown, Accent, BoundsColor, FindBounds);
 }
 
 FRenderOutline LViewportSceneLibrary::MakeOutline(const FViewportData& Data, MEditor& Editor, FColor Accent)
@@ -425,7 +397,8 @@ FRenderOutline LViewportSceneLibrary::MakeOutline(const FViewportData& Data, MEd
     // The hover belongs to the world it was found in
     const FViewportPane& Pane = Data.GetPane();
     const FEntity Hovered = Pane.HoverWorld == Editor.GetShownWorld().GetSerial() ? Pane.HoveredEntity : FEntity();
-    if (Hovered.IsValid() && !Editor.IsSelected(Hovered) && !Hovered.HasComponent<CTerrainComponent>()
+    const FEntityKindDesc* const HoveredKind = Hovered.IsValid() ? GetKinds(Editor).FindKind(Hovered) : nullptr;
+    if (Hovered.IsValid() && !Editor.IsSelected(Hovered) && (HoveredKind == nullptr || HoveredKind->bOutlinesHover)
         && !AddOutlined(Outline.Hovered, Hovered, MaxSelectionShapes))
     {
         Outline.Hovered.Clear();
@@ -462,7 +435,7 @@ bool LViewportSceneLibrary::HasSelectedParent(const MEditor& Editor, FEntity Ent
     return false;
 }
 
-void LViewportSceneLibrary::AddEntityLines(TArray<FDebugShape>& Lines, const FViewportData& Data,
+void LViewportSceneLibrary::AddEntityLines(TArray<FDebugShape>& Lines, const FViewportData& Data, const MEntityKindRegistry& Kinds,
     TArrayView<const FEntity> Entities, FColor Accent, FColor BoundsColor,
     const TFunction<bool(FEntity, FVector&, FVector&)>& FindMeshBounds)
 {
@@ -489,15 +462,14 @@ void LViewportSceneLibrary::AddEntityLines(TArray<FDebugShape>& Lines, const FVi
     {
         const int32 First = Lines.Num();
         const FTransform& World = Entity.GetComponent<CTransformComponent>().World;
-        const float WorldPerPixel = LViewportGizmoLibrary::GetWorldPerPixel(Camera, Pane.PictureSize, World.Location) * Data.Density;
-        if (const CCameraComponent* const Lens = Entity.FindComponent<CCameraComponent>();
-            Lens != nullptr && Lens->Projection == ECameraProjection::Perspective)
+        const float PixelSize = LViewportGizmoLibrary::GetWorldPerPixel(Camera, Pane.PictureSize, World.Location) * Data.Density;
+        for (const FEntityKindDesc& Kind : Kinds.GetAll())
         {
-            AddFrustum(Lines, World, *Lens, WorldPerPixel, Data.Density, Style);
-        }
-        if (Entity.HasComponent<CDirectionalLightComponent>())
-        {
-            AddSunArrow(Lines, World, WorldPerPixel, Style);
+            // All its kinds, as a camera may have a light too
+            if (Kind.AddLines.IsSet() && Kind.IsOn(Entity))
+            {
+                Kind.AddLines(Entity, World, FEntityLines(Lines, Style, PixelSize, Data.Density));
+            }
         }
         FVector Min;
         FVector Max;
@@ -543,59 +515,6 @@ void LViewportSceneLibrary::AddSelectionBox(TArray<FDebugShape>& Lines, TArrayVi
         Max = FVector::Max(Max, BoxMax);
     }
     AddBox(Lines, FTransform::Identity(), Min, Max, Style.Color, Style.Thickness, Style.bOnTop);
-}
-
-void LViewportSceneLibrary::AddFrustum(TArray<FDebugShape>& Lines, const FTransform& World, const CCameraComponent& Lens,
-    float WorldPerPixel, float Density, const FDebugShape& Style)
-{
-    // Lines from the eye to the corners of what it sees, for a 16:9 picture, with the near frame thin
-    const FVector Forward = World.Rotation.RotateVector(FVector::Forward());
-    const FVector Right = World.Rotation.RotateVector(FVector::Right());
-    const FVector Up = World.Rotation.RotateVector(FVector::Up());
-    const float HalfHeight = LMathLibrary::Tan(LMathLibrary::DegreesToRadians(Lens.FieldOfView) * 0.5f);
-    const float HalfWidth = HalfHeight * 16.0f / 9.0f;
-    const float Near = Lens.NearClip;
-    const float Far = LMathLibrary::Max(FrustumPixels * WorldPerPixel, Near * 2.0f);
-    const auto Corner = [&World, &Forward, &Right, &Up, HalfWidth, HalfHeight](float Distance, float Across, float Above)
-    {
-        return World.Location + Forward * Distance + Right * (Across * HalfWidth * Distance) + Up * (Above * HalfHeight * Distance);
-    };
-    static constexpr float Signs[4][2] = {{-1.0f, 1.0f}, {1.0f, 1.0f}, {1.0f, -1.0f}, {-1.0f, -1.0f}};
-    for (int32 Index = 0; Index < 4; ++Index)
-    {
-        const int32 Next = (Index + 1) % 4;
-        AddLine(Lines, Style, World.Location, Corner(Far, Signs[Index][0], Signs[Index][1]), Density);
-        AddLine(Lines, Style, Corner(Far, Signs[Index][0], Signs[Index][1]), Corner(Far, Signs[Next][0], Signs[Next][1]), Style.Thickness);
-        AddLine(Lines, Style, Corner(Near, Signs[Index][0], Signs[Index][1]), Corner(Near, Signs[Next][0], Signs[Next][1]), Density);
-    }
-
-    // A small roof on the far frame's top edge shows which way is up
-    const FVector RoofTop = Corner(Far, 0.0f, 1.0f) + Up * (HalfHeight * Far * 0.35f);
-    AddLine(Lines, Style, Corner(Far, -0.3f, 1.0f), RoofTop, Style.Thickness);
-    AddLine(Lines, Style, RoofTop, Corner(Far, 0.3f, 1.0f), Style.Thickness);
-}
-
-void LViewportSceneLibrary::AddSunArrow(TArray<FDebugShape>& Lines, const FTransform& World, float WorldPerPixel, const FDebugShape& Style)
-{
-    // An arrow the way its light travels
-    const FVector Forward = World.Rotation.RotateVector(FVector::Forward());
-    const FVector Right = World.Rotation.RotateVector(FVector::Right());
-    const FVector Up = World.Rotation.RotateVector(FVector::Up());
-    const FVector Tip = World.Location + Forward * (SunArrowPixels * WorldPerPixel);
-    const float Head = SunArrowPixels * WorldPerPixel * 0.15f;
-    AddLine(Lines, Style, World.Location, Tip, Style.Thickness);
-    for (const FVector& Side : {Right, Right * -1.0f, Up, Up * -1.0f})
-    {
-        AddLine(Lines, Style, Tip, Tip - Forward * Head + Side * (Head * 0.5f), Style.Thickness);
-    }
-}
-
-void LViewportSceneLibrary::AddLine(TArray<FDebugShape>& Lines, const FDebugShape& Style, const FVector& From, const FVector& To, float Thickness)
-{
-    FDebugShape& Line = Lines.Emplace(Style);
-    Line.From = From;
-    Line.To = To;
-    Line.Thickness = Thickness;
 }
 
 void LViewportSceneLibrary::AddBox(TArray<FDebugShape>& Lines, const FTransform& Transform, const FVector& Min,

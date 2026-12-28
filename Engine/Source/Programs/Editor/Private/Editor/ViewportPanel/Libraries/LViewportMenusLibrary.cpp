@@ -4,6 +4,7 @@
 #include "Authoring/Commands/Libraries/LWorldCommandsLibrary.h"
 #include "Authoring/SceneEditing/Objects/MSceneDocument.h"
 #include "Core/Commands/Types/FCommandArguments.h"
+#include "Core/Modules/Objects/MRegistries.h"
 #include "Core/Settings/Registries/MSettingRegistry.h"
 #include "Editor/Common/Libraries/LAssetPlacementLibrary.h"
 #include "Editor/Common/Libraries/LDebugTogglesLibrary.h"
@@ -15,6 +16,7 @@
 #include "Editor/ViewportPanel/Libraries/LViewportCommandsLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportNavigationLibrary.h"
+#include "EditorFramework/EditorRegistries/Registries/MEntityKindRegistry.h"
 #include "EditorFramework/EditorSettings/Types/FEditorSettings.h"
 #include "EditorFramework/Menus/Types/FEditorMenus.h"
 #include "World/Components/CCameraComponent.h"
@@ -65,36 +67,6 @@ static constexpr FViewportLayoutChoice LayoutChoices[] = {
 
 // The camera speeds of the view menu, in meters per second
 static constexpr int32 CameraSpeeds[] = {1, 2, 5, 10, 20, 50, 100};
-
-// An entity that Place Here makes
-struct FViewportPlaceChoice
-{
-    // Its label in the menu
-    FStringView Label;
-
-    // The new entity's name
-    FStringView Name;
-
-    // The component it gets
-    FStringView Component;
-
-    // Its rotation as a quaternion's text, or empty for none
-    FStringView Rotation;
-};
-
-// The entities Place Here makes, before the lights
-static constexpr FViewportPlaceChoice PlaceEntities[] = {
-    {"Sprite", "Sprite", "Sprite", {}},
-    {"Camera", "Camera", "Camera", {}},
-};
-
-// The lights Place Here makes
-static constexpr FViewportPlaceChoice PlaceLights[] = {
-    {"Directional Light", "Sun", "DirectionalLight", "[0, 0.4226, 0, 0.9063]"},
-    {"Sky Light", "Sky Light", "SkyLight", {}},
-    {"Point Light", "Lamp", "PointLight", {}},
-    {"Spot Light", "Spot", "SpotLight", "[0, 0.7071, 0, 0.7071]"},
-};
 
 void LViewportMenusLibrary::ReadShown(FViewportData& Data, MEditor& Editor)
 {
@@ -284,7 +256,7 @@ TArray<FMenuItem> LViewportMenusLibrary::BuildContextMenu(const FViewportData& D
         const int32 SelectedCount = Editor.GetSelectedEntities().Num();
         Items.Add(LMenusLibrary::Header(SelectedCount > 1
                 ? FString::Format("{} entities", SelectedCount)
-                : FString::Format("{} \xC2\xB7 {}", Selected.GetName(), LEntityIconsLibrary::GetName(LEntityIconsLibrary::GetType(Selected)))));
+                : FString::Format("{} \xC2\xB7 {}", Selected.GetName(), LEntityIconsLibrary::GetName(Editor, Selected))));
         AddSelectionItems(Items, Editor, Selected);
         Subject.SetArgument("entity", LWorldCommandsLibrary::GetReference(Selected));
     }
@@ -299,30 +271,51 @@ TArray<FMenuItem> LViewportMenusLibrary::BuildContextMenu(const FViewportData& D
 
 void LViewportMenusLibrary::AddPlaceItems(TArray<FMenuItem>& Items, MEditor& Editor, const FString& At)
 {
-    const auto MakeItem = [&Editor, &At](const FViewportPlaceChoice& Choice)
+    const auto MakeItem = [&Editor, &At](const FEntityKindDesc& Kind)
     {
-        TArray<FString> Lines = {FString::Format("entity.create --name={} --location={}", Choice.Name, At),
-            FString::Format("component.add --component={}", Choice.Component)};
-        if (!Choice.Rotation.IsEmpty())
+        const FEntityPlacing& Placing = *Kind.Placing;
+        TArray<FString> Lines = {FString::Format("entity.create --name={} --location={}", Placing.Name, At),
+            FString::Format("component.add --component={}", Kind.Component.GetText())};
+        if (const FQuat& Turn = Placing.Rotation; Turn != FQuat::Identity())
         {
-            Lines.Add(FString::Format("property.set --path=Transform.Local.Rotation --value={}", Choice.Rotation));
+            Lines.Add(FString::Format("property.set --path=Transform.Local.Rotation --value=[{}, {}, {}, {}]", Turn.X, Turn.Y, Turn.Z, Turn.W));
         }
-        return LMenusLibrary::Lines(Editor, "entity.create", Choice.Label, Lines);
+        return LMenusLibrary::Lines(Editor, "entity.create", Placing.Label, Lines);
     };
 
     Items.Add(LMenusLibrary::SubmenuBegin("Place Here", !Editor.IsPlaying()));
     const FString Empty[] = {FString::Format("entity.create --location={}", At)};
     Items.Add(LMenusLibrary::Lines(Editor, "entity.create", "Empty Entity", Empty));
-    for (const FViewportPlaceChoice& Choice : PlaceEntities)
+
+    // The kinds without a group first, then a submenu for each group
+    TArray<const FEntityKindDesc*> Kinds = Editor.GetApplication().GetRegistries().GetRegistry<MEntityKindRegistry>().GetSorted();
+    Kinds.RemoveAll([](const FEntityKindDesc* Kind)
     {
-        Items.Add(MakeItem(Choice));
-    }
-    Items.Add(LMenusLibrary::SubmenuBegin("Light"));
-    for (const FViewportPlaceChoice& Choice : PlaceLights)
+        return !Kind->Placing.IsSet();
+    });
+    TArray<FString> Groups = {FString()};
+    for (const FEntityKindDesc* const Kind : Kinds)
     {
-        Items.Add(MakeItem(Choice));
+        Groups.AddUnique(Kind->Placing->Group);
     }
-    Items.Add(LMenusLibrary::SubmenuEnd());
+    for (const FString& Group : Groups)
+    {
+        if (!Group.IsEmpty())
+        {
+            Items.Add(LMenusLibrary::SubmenuBegin(Group));
+        }
+        for (const FEntityKindDesc* const Kind : Kinds)
+        {
+            if (Kind->Placing->Group == Group)
+            {
+                Items.Add(MakeItem(*Kind));
+            }
+        }
+        if (!Group.IsEmpty())
+        {
+            Items.Add(LMenusLibrary::SubmenuEnd());
+        }
+    }
     Items.Add(LMenusLibrary::SubmenuBegin("Prefab"));
     LMenusLibrary::AddPrefabs(Items, Editor, FString::Format("--location={}", At));
     Items.Add(LMenusLibrary::SubmenuEnd());

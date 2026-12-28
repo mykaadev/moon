@@ -38,11 +38,8 @@ MViewportTool::~MViewportTool()
 {
     LViewportLibrary::Stop(Editor);
     PaneRenders.Clear();
-    for (TUniquePtr<ATextureAsset>& Texture : BadgeTextures)
-    {
-        Texture.Reset();
-    }
-    BadgeTextureSize = 0;
+    BadgeTextures.Clear();
+    RingTexture.Reset();
     WorldRenderer.Reset();
 }
 

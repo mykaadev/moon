@@ -232,26 +232,14 @@ struct FOverlayText final
     FColor Color;
 };
 
-// What a badge shows
-enum class EBadgePicture : uint8
-{
-    Camera, // a camera
-    Sun,    // a directional light
-    Sky,    // a sky light
-    Point,  // a point light
-    Spot,   // a spot light
-    Ring,   // a thick white ring alone, drawn in the accent over a selected badge
-    Count,  // how many pictures there are
-};
-
 // An entity's marker in the scene, a fixed size in pixels at any distance
 struct FOverlayMarker final
 {
     /** Where it is in the world */
     FVector Location;
 
-    /** The picture of its round badge for cameras and lights; unset for a small square dot */
-    TOptional<EBadgePicture> Badge;
+    /** The kind of entity whose round badge it is; null for a small square dot */
+    const struct FEntityKindDesc* Badge = nullptr;
 
     /** True when its entity is selected, which draws a dot larger and a badge with an accent ring */
     bool bSelected = false;

@@ -1,4 +1,4 @@
-#include "Editor/ViewportPanel/Libraries/LViewportBadgesLibrary.h"
+#include "EditorFramework/Views/Libraries/LBadgesLibrary.h"
 
 #include "UI/Libraries/LUILibrary.h"
 
@@ -7,68 +7,34 @@
 // How wide a badge's picture is in its own units
 static constexpr float BadgeUnits = 28.0f;
 
-FImage LViewportBadgesLibrary::MakeBadgeImage(EBadgePicture Picture, int32 Size)
+/** An image Size pixels square with nothing on it */
+static FImage MakeClear(int32 Size)
 {
     FImage Image;
     Image.Width = Size;
     Image.Height = Size;
     Image.Pixels.SetNum(Size * Size * 4);
-
-    // The selection's ring: white, so the accent it is drawn in shows as it is
-    if (Picture == EBadgePicture::Ring)
-    {
-        PaintBadge(Image, FColor::White(), Outline(Circle(FVector2(0.0f, 0.0f), 12.0f), 2.0f));
-        return Image;
-    }
-
-    // A dark disc in a light ring, 12 units across from its middle, in its entity's color
-    const FUIColors& Colors = LUILibrary::GetStyle().Colors;
-    const FColor Light = Colors.EntityOther;
-    const FColor Warm = Colors.EntityLight;
-    const FColor Lens = Colors.EntityCamera;
-    PaintBadge(Image, FColor::FromHex(0x16181C).WithAlpha(200), Circle(FVector2(0.0f, 0.0f), 12.0f));
-    PaintBadge(Image, Light, Outline(Circle(FVector2(0.0f, 0.0f), 12.0f), 0.9f));
-    switch (Picture)
-    {
-    case EBadgePicture::Sun:
-        // A disc with eight rays
-        PaintBadge(Image, Warm, Circle(FVector2(0.0f, 0.0f), 3.5f));
-        for (int32 Ray = 0; Ray < 8; ++Ray)
-        {
-            const FVector2 Direction = FVector2::FromAngle(LMathLibrary::Pi * 0.25f * static_cast<float>(Ray));
-            PaintBadge(Image, Warm, Segment(Direction * 5.5f, Direction * 7.5f, 1.5f));
-        }
-        break;
-    case EBadgePicture::Sky:
-        // A cloud: three round tops on a flat base
-        PaintBadge(Image, Warm, Circle(FVector2(-3.5f, 1.0f), 3.0f));
-        PaintBadge(Image, Warm, Circle(FVector2(0.5f, -1.0f), 4.0f));
-        PaintBadge(Image, Warm, Circle(FVector2(4.0f, 1.5f), 2.5f));
-        PaintBadge(Image, Warm, Box(FVector2(-3.5f, 1.0f), FVector2(4.0f, 4.0f)));
-        break;
-    case EBadgePicture::Point:
-        // A bulb on a small base
-        PaintBadge(Image, Warm, Circle(FVector2(0.0f, -1.5f), 4.5f));
-        PaintBadge(Image, Light, Box(FVector2(-2.0f, 3.5f), FVector2(2.0f, 6.0f)));
-        break;
-    case EBadgePicture::Spot:
-        // A lamp head with its beam widening below
-        PaintBadge(Image, Light, Box(FVector2(-2.5f, -6.5f), FVector2(2.5f, -3.0f)));
-        PaintBadge(Image, Warm, Convex({FVector2(-2.5f, -3.0f), FVector2(2.5f, -3.0f), FVector2(6.0f, 6.0f), FVector2(-6.0f, 6.0f)}));
-        break;
-    case EBadgePicture::Camera:
-        // A body with a lens in front
-        PaintBadge(Image, Lens, Outline(Box(FVector2(-6.0f, -3.5f), FVector2(2.0f, 3.5f)), 0.75f));
-        PaintBadge(Image, Lens, Convex({FVector2(2.0f, 0.0f), FVector2(6.5f, -3.0f), FVector2(6.5f, 3.0f)}));
-        break;
-    case EBadgePicture::Ring:
-    case EBadgePicture::Count:
-        break;
-    }
     return Image;
 }
 
-LViewportBadgesLibrary::FShape LViewportBadgesLibrary::Circle(FVector2 Center, float Radius)
+FImage LBadgesLibrary::MakeBadge(int32 Size, const TFunction<void(FImage&)>& PaintContent)
+{
+    FImage Image = MakeClear(Size);
+    Paint(Image, FColor::FromHex(0x16181C).WithAlpha(200), Circle(FVector2(0.0f, 0.0f), 12.0f));
+    Paint(Image, LUILibrary::GetStyle().Colors.EntityOther, Outline(Circle(FVector2(0.0f, 0.0f), 12.0f), 0.9f));
+    PaintContent(Image);
+    return Image;
+}
+
+FImage LBadgesLibrary::MakeRing(int32 Size)
+{
+    // White, so the accent it is drawn in shows as it is
+    FImage Image = MakeClear(Size);
+    Paint(Image, FColor::White(), Outline(Circle(FVector2(0.0f, 0.0f), 12.0f), 2.0f));
+    return Image;
+}
+
+LBadgesLibrary::FShape LBadgesLibrary::Circle(FVector2 Center, float Radius)
 {
     return [Center, Radius](FVector2 Point)
     {
@@ -76,7 +42,7 @@ LViewportBadgesLibrary::FShape LViewportBadgesLibrary::Circle(FVector2 Center, f
     };
 }
 
-LViewportBadgesLibrary::FShape LViewportBadgesLibrary::Box(FVector2 Min, FVector2 Max)
+LBadgesLibrary::FShape LBadgesLibrary::Box(FVector2 Min, FVector2 Max)
 {
     return [Min, Max](FVector2 Point)
     {
@@ -88,7 +54,7 @@ LViewportBadgesLibrary::FShape LViewportBadgesLibrary::Box(FVector2 Min, FVector
     };
 }
 
-LViewportBadgesLibrary::FShape LViewportBadgesLibrary::Segment(FVector2 From, FVector2 To, float Width)
+LBadgesLibrary::FShape LBadgesLibrary::Segment(FVector2 From, FVector2 To, float Width)
 {
     return [From, To, Width](FVector2 Point)
     {
@@ -98,7 +64,7 @@ LViewportBadgesLibrary::FShape LViewportBadgesLibrary::Segment(FVector2 From, FV
     };
 }
 
-LViewportBadgesLibrary::FShape LViewportBadgesLibrary::Convex(TArray<FVector2> Corners)
+LBadgesLibrary::FShape LBadgesLibrary::Convex(TArray<FVector2> Corners)
 {
     // The corners may go either way round
     float Area = 0.0f;
@@ -125,7 +91,7 @@ LViewportBadgesLibrary::FShape LViewportBadgesLibrary::Convex(TArray<FVector2> C
     };
 }
 
-LViewportBadgesLibrary::FShape LViewportBadgesLibrary::Outline(FShape Shape, float HalfWidth)
+LBadgesLibrary::FShape LBadgesLibrary::Outline(FShape Shape, float HalfWidth)
 {
     return [Shape = MoveTemp(Shape), HalfWidth](FVector2 Point)
     {
@@ -133,7 +99,7 @@ LViewportBadgesLibrary::FShape LViewportBadgesLibrary::Outline(FShape Shape, flo
     };
 }
 
-void LViewportBadgesLibrary::PaintBadge(FImage& Image, FColor Color, const FShape& Distance)
+void LBadgesLibrary::Paint(FImage& Image, FColor Color, const FShape& Shape)
 {
     // The image spans 28 units, the disc and ring with room to blend
     const float UnitsPerPixel = BadgeUnits / static_cast<float>(LMathLibrary::Max(Image.Width, 1));
@@ -143,7 +109,7 @@ void LViewportBadgesLibrary::PaintBadge(FImage& Image, FColor Color, const FShap
         {
             const FVector2 Point = FVector2((static_cast<float>(X) + 0.5f) * UnitsPerPixel - BadgeUnits * 0.5f,
                 (static_cast<float>(Y) + 0.5f) * UnitsPerPixel - BadgeUnits * 0.5f);
-            const float Coverage = LMathLibrary::Clamp(0.5f - Distance(Point) / UnitsPerPixel, 0.0f, 1.0f);
+            const float Coverage = LMathLibrary::Clamp(0.5f - Shape(Point) / UnitsPerPixel, 0.0f, 1.0f);
             if (Coverage <= 0.0f)
             {
                 continue;

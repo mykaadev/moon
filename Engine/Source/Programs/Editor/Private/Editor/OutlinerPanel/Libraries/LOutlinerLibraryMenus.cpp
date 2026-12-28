@@ -28,9 +28,8 @@ TArray<FMenuItem> LOutlinerLibrary::BuildFilterMenu(const FOutlinerData& Data, M
     // The types that the scene has, with their counts
     Items.Add(LMenusLibrary::Separator());
     Items.Add(LMenusLibrary::Section("Types"));
-    for (const EEntityType Each : LEntityIconsLibrary::AssetTypes)
+    for (const FStringView Type : LEntityIconsLibrary::GetNames(Editor))
     {
-        const FStringView Type = LEntityIconsLibrary::GetName(Each);
         const int32 Count = LOutlinerStepsLibrary::CountType(List, Type);
         if (Count > 0)
         {
@@ -81,7 +80,7 @@ TArray<FMenuItem> LOutlinerLibrary::BuildEntityMenu(FOutlinerData& Data, MEditor
     // What the menu is about, then opening and framing it, editing, and folders and prefabs
     TArray<FMenuItem> Items;
     Items.Add(LMenusLibrary::Header(bMany ? FString::Format("{} entities", Targets.Num())
-                                   : FString::Format("{} \xC2\xB7 {}", Entity.GetName(), LEntityIconsLibrary::GetName(LEntityIconsLibrary::GetType(Entity)))));
+                                   : FString::Format("{} \xC2\xB7 {}", Entity.GetName(), LEntityIconsLibrary::GetName(Editor, Entity))));
     if (!bMany)
     {
         LMenusLibrary::AddEditPrefab(Items, Editor, Entity);

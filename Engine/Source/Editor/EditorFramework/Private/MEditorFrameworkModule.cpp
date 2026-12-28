@@ -4,6 +4,7 @@
 #include "EditorFramework/EditorRegistries/Registries/MAssetValuesRegistry.h"
 #include "EditorFramework/EditorRegistries/Registries/MEditorModeRegistry.h"
 #include "EditorFramework/EditorRegistries/Registries/MEditorToolRegistry.h"
+#include "EditorFramework/EditorRegistries/Registries/MEntityKindRegistry.h"
 #include "EditorFramework/EditorRegistries/Registries/MGraphPaneRegistry.h"
 #include "EditorFramework/EditorRegistries/Registries/MGraphViewRegistry.h"
 #include "EditorFramework/EditorRegistries/Registries/MGroundFinderRegistry.h"
@@ -22,6 +23,7 @@ public: // Functions
         Registries.AddRegistry<MPropertyOptionsRegistry>();
         Registries.AddRegistry<MEditorToolRegistry>();
         Registries.AddRegistry<MEditorModeRegistry>();
+        Registries.AddRegistry<MEntityKindRegistry>();
         Registries.AddRegistry<MGroundFinderRegistry>();
         Registries.AddRegistry<MGraphViewRegistry>();
         Registries.AddRegistry<MGraphPaneRegistry>();

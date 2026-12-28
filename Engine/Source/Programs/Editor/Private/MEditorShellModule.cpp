@@ -9,6 +9,7 @@
 #include "Editor/Builds/Tools/MShareGameTool.h"
 #include "Editor/CommandBar/Tools/MCommandBarTool.h"
 #include "Editor/Common/Libraries/LBuiltInAssetsLibrary.h"
+#include "Editor/Common/Libraries/LBuiltInEntityKindsLibrary.h"
 #include "Editor/Common/Libraries/LEditorFieldsLibrary.h"
 #include "Editor/ContentBrowserPanel/Tools/MContentBrowserTool.h"
 #include "Editor/Cooking/Tools/MCookingTool.h"
@@ -40,6 +41,7 @@
 #include "EditorFramework/EditorRegistries/Registries/MAssetEditorRegistry.h"
 #include "EditorFramework/EditorRegistries/Registries/MAssetValuesRegistry.h"
 #include "EditorFramework/EditorRegistries/Registries/MEditorToolRegistry.h"
+#include "EditorFramework/EditorRegistries/Registries/MEntityKindRegistry.h"
 #include "EditorFramework/EditorRegistries/Registries/MGraphPaneRegistry.h"
 #include "EditorFramework/EditorRegistries/Registries/MGraphViewRegistry.h"
 #include "EditorFramework/EditorSettings/Types/FContentBrowserSettings.h"
@@ -110,6 +112,7 @@ public: // Functions
         LEditorFieldsLibrary::RegisterOptions(Registries);
         LAssetValueTypesLibrary::Register(Registries.GetRegistry<MAssetValuesRegistry>());
         LBuiltInAssetsLibrary::Register(Registries.GetRegistry<MAssetEditorRegistry>());
+        LBuiltInEntityKindsLibrary::Register(Registries.GetRegistry<MEntityKindRegistry>());
     }
 
 private: // Functions

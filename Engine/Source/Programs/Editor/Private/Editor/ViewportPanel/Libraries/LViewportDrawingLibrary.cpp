@@ -2,10 +2,12 @@
 
 #include "Application/Objects/MApplication.h"
 #include "Authoring/SceneEditing/Objects/MSceneDocument.h"
+#include "Core/Modules/Objects/MRegistries.h"
 #include "Core/Profiling/Objects/MTraceScope.h"
 #include "Editor/Objects/MEditor.h"
 #include "Editor/ViewportPanel/Libraries/LViewportGizmoLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportSceneLibrary.h"
+#include "EditorFramework/EditorRegistries/Registries/MEntityKindRegistry.h"
 #include "Input/Subsystems/SInputSubsystem.h"
 #include "Rendering/Assets/ATextureAsset.h"
 #include "World/Components/CCameraComponent.h"
@@ -185,23 +187,25 @@ FViewportOverlayView LViewportDrawingLibrary::GetMarks(const FViewportData& Data
         Marks.Markers.Add(MoveTemp(Pivot));
     }
 
-    // A badge on every light and camera and a dot on what shows nothing else
+    // The badge of its kind, such as a light, or a dot on what shows nothing else
     const FEntity Primary = Editor.GetSelection();
     if (Data.bShowIcons)
     {
-        const auto AddMarker = [&Editor, &Marks, Primary, Accent, Faint](FEntity Entity, const CTransformComponent& Transform)
+        const MEntityKindRegistry& Kinds = Editor.GetApplication().GetRegistries().GetRegistry<MEntityKindRegistry>();
+        const auto AddMarker = [&Editor, &Marks, &Kinds, Primary, Accent, Faint](FEntity Entity, const CTransformComponent& Transform)
         {
-            const TOptional<EBadgePicture> Badge = LViewportSceneLibrary::GetBadge(Entity);
-            if ((!Badge.IsSet() && !LViewportSceneLibrary::NeedsDot(Entity)) || Editor.IsHiddenInEditor(Entity))
+            const FEntityKindDesc* const Kind = Kinds.FindKind(Entity);
+            const bool bBadge = Kind != nullptr && Kind->PaintBadge.IsSet();
+            if ((!bBadge && Kind != nullptr && Kind->bShows) || Editor.IsHiddenInEditor(Entity))
             {
                 return;
             }
             FOverlayMarker Marker;
             Marker.Location = Transform.World.Location;
-            Marker.Badge = Badge;
+            Marker.Badge = bBadge ? Kind : nullptr;
             Marker.bSelected = Editor.IsSelected(Entity);
-            Marker.bSeeThrough = Badge.IsSet() && Entity == Primary;
-            Marker.Color = Badge.IsSet() ? FColor::White() : (Marker.bSelected ? Accent : Faint);
+            Marker.bSeeThrough = bBadge && Entity == Primary;
+            Marker.Color = bBadge ? FColor::White() : (Marker.bSelected ? Accent : Faint);
             Marks.Markers.Add(MoveTemp(Marker));
         };
         World.Each<CTransformComponent>(AddMarker);
