@@ -2,8 +2,6 @@
 
 #include "Application/Objects/MApplication.h"
 #include "Assets/Registries/MAssetRegistry.h"
-#include "Authoring/Transactions/Libraries/LFileEditsLibrary.h"
-#include "Core/Commands/Types/FCommandArguments.h"
 #include "Core/Misc/Libraries/LSystemLibrary.h"
 #include "EditorFramework/EditorContext/Interfaces/IEditorContext.h"
 #include "EditorFramework/EditorRegistries/Types/FPlacedEntity.h"
@@ -12,7 +10,6 @@
 #include "World/Components/CCameraComponent.h"
 #include "World/Components/CSceneSettingsComponent.h"
 #include "World/Components/CTransformComponent.h"
-#include "World/DataFiles/Libraries/LDataFilesLibrary.h"
 #include "World/DataFiles/Subsystems/SDataLibrarySubsystem.h"
 #include "World/Objects/MWorld.h"
 
@@ -32,44 +29,6 @@ static constexpr float JumpStep = 0.05f;
 // The circle in which the preview moves an effect, in centimeters, and how long one round takes, in seconds
 static constexpr float CircleRadius = 100.0f;
 static constexpr float CircleSeconds = 1.6f;
-
-void LEffectEditorLibrary::Read(FEffectEditorData& Data, IEditorContext& Editor)
-{
-    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const FAssetEntry* const Entry = Registry.FindAsset(Data.Asset);
-    Data.bReadOnly = Entry != nullptr && MAssetRegistry::CheckCanChange(*Entry).IsError();
-    const TResult<FString> Text = Registry.LoadText(Data.Asset, EffectType);
-    FEffect Effect;
-    const TResult<void> Read = Text.IsOk() ? LDataFilesLibrary::Read(LReflectionLibrary::GetStruct<FEffect>(), &Effect, *Text, "The file") : TResult<void>(Text.GetError());
-    Data.Problem = Read.IsOk() ? FString() : Read.GetError().Message;
-    Data.Effect = MoveTemp(Effect);
-    Data.bChanged = false;
-    Data.bStale = true;
-}
-
-TResult<FString> LEffectEditorLibrary::Save(FEffectEditorData& Data, IEditorContext& Editor)
-{
-    MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const TResult<FString> Saved = LFileEditsLibrary::ChangeAsset(Editor.GetTransactions(), Registry, "", Data.Asset, EffectType, [&Data](const FString& Before) -> TResult<FString>
-    {
-        return LDataFilesLibrary::Write(LReflectionLibrary::GetStruct<FEffect>(), &Data.Effect, Before);
-    });
-
-    // What the file says counts, also after a change that failed
-    Read(Data, Editor);
-    return Saved;
-}
-
-TResult<FString> LEffectEditorLibrary::MakeCopy(const FEffectEditorData& Data, IEditorContext& Editor)
-{
-    const TOptional<FCommandResult> Made = Editor.RunCommand("asset.duplicate", FCommandArguments().SetArgument("asset", Data.Asset.ToString()).SetArgument("folder", "Content"));
-    if (!Made.IsSet())
-    {
-        return FString();
-    }
-    (void)Editor.RunCommand("asset.open", FCommandArguments().SetArgument("asset", FAssetId(Made->Asset).ToString()));
-    return Made->Message;
-}
 
 void LEffectEditorLibrary::MarkChanged(FEffectEditorData& Data)
 {

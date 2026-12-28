@@ -2,7 +2,6 @@
 
 #include "Application/Objects/MApplication.h"
 #include "Assets/Registries/MAssetRegistry.h"
-#include "Authoring/Transactions/Libraries/LFileEditsLibrary.h"
 #include "Core/Reflection/Libraries/LReflectionLibrary.h"
 #include "Core/Toml/Types/FTomlNode.h"
 #include "Editor/Objects/MEditor.h"
@@ -42,71 +41,48 @@ TArrayView<const FWidgetResolution> LWidgetEditorLibrary::GetResolutions()
     return Resolutions;
 }
 
-void LWidgetEditorLibrary::Read(FWidgetEditorData& Data, MEditor& Editor)
+TResult<void> LWidgetEditorLibrary::Load(FWidgetEditorData& Data, MEditor& Editor)
 {
     const FWidgetNode* const Chosen = FindSelected(Data);
     const FString Name = Chosen != nullptr ? Chosen->Name : FString();
-    Data.bChanged = false;
-    Data.Drag = EWidgetDrag::None;
-    Data.Selected = IndexNone;
     Data.SeenChanges = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetChangeCount();
     TResult<TUniquePtr<MWidgetScreen>> Loaded = MWidgetScreen::Load(Editor.GetApplication(), Data.Asset);
-    Data.Problem = Loaded.IsOk() ? FString() : Loaded.GetError().Message;
-    Data.Screen = Loaded.IsOk() ? Loaded.StealValue() : TUniquePtr<MWidgetScreen>();
-    if (!Data.Screen.IsValid())
-    {
-        return;
-    }
+    ENGINE_RETURN_IF_ERROR(Loaded);
+    Data.Screen = Loaded.StealValue();
     Data.Selected = Data.Screen->GetTree().Nodes.IndexOfByPredicate([&Name](const FWidgetNode& Node)
     {
         return Node.Name == Name;
     });
     FindNames(Data, Editor);
+    return {};
 }
 
-void LWidgetEditorLibrary::Refresh(FWidgetEditorData& Data, MEditor& Editor)
+bool LWidgetEditorLibrary::IsOutdated(FWidgetEditorData& Data, MEditor& Editor)
 {
     // A change that is being made comes first
     if (Data.bChanged || Data.Drag != EWidgetDrag::None)
     {
-        return;
+        return false;
     }
     const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const bool bStyles = Registry.GetChangedAssets(Data.SeenChanges).ContainsByPredicate([&Registry, &Data](FAssetId Id)
+    const TArray<FAssetId> Changed = Registry.GetChangedAssets(Data.SeenChanges);
+    Data.SeenChanges = Registry.GetChangeCount();
+    return Changed.ContainsByPredicate([&Registry, &Data](FAssetId Id)
     {
         const FAssetEntry* const Entry = Registry.FindAsset(Id);
         return Id == Data.Asset || (Entry != nullptr && (Entry->Type == FGameUIAssetTypes::Style || Entry->Type == FGameUIAssetTypes::Font));
     });
-    Data.SeenChanges = Registry.GetChangeCount();
-    if (bStyles)
-    {
-        Read(Data, Editor);
-    }
 }
 
-TResult<FString> LWidgetEditorLibrary::Save(FWidgetEditorData& Data, MEditor& Editor)
+FString LWidgetEditorLibrary::Write(FWidgetEditorData& Data, const FString& Before)
 {
-    if (!Data.Screen.IsValid())
-    {
-        return MakeError("The asset is gone.");
-    }
-
     // Two widgets never share a name, so a child always finds its parent
     if (FWidgetNode* const Chosen = FindSelected(Data))
     {
         const FStringView Typed = FStringView(Chosen->Name).TrimStartAndEnd();
         Chosen->Name = LWidgetTreesLibrary::MakeName(Data.Screen->GetTree(), Typed.IsEmpty() ? FStringView("Widget") : Typed, Data.Selected);
     }
-    MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const TResult<FString> Saved = LFileEditsLibrary::ChangeAsset(
-        Editor.GetTransactions(), Registry, "", Data.Asset, FGameUIAssetTypes::Widget, [&Data](const FString& Before)
-    {
-        return LWidgetFileLibrary::WriteTree(Data.Screen->GetTree(), FTomlNode::ReadComment(Before));
-    });
-
-    // What the file says counts, also after a change that failed
-    Read(Data, Editor);
-    return Saved;
+    return LWidgetFileLibrary::WriteTree(Data.Screen->GetTree(), FTomlNode::ReadComment(Before));
 }
 
 void LWidgetEditorLibrary::MarkChanged(FWidgetEditorData& Data, MEditor& Editor)

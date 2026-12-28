@@ -9,26 +9,31 @@
 #include "EditorFramework/AssetEditors/Widgets/WAssetFieldsWidget.h"
 #include "EditorFramework/Properties/Types/PropertiesTypes.h"
 #include "GameUI/Registries/MWidgetTypeRegistry.h"
+#include "GameUI/Types/FGameUIAssetTypes.h"
 
 MWidgetAssetEditor::MWidgetAssetEditor(MEditor& InEditor, FAssetId Asset)
-    : Editor(InEditor)
+    : MFileAssetEditor(InEditor, Data, Asset, FGameUIAssetTypes::Widget), Editor(InEditor)
 {
-    Data.Asset = Asset;
-    LWidgetEditorLibrary::Read(Data, Editor);
+    Read();
 }
 
 void MWidgetAssetEditor::Read()
 {
-    // A drag goes on, such as one whose press ended a field and so saved the file; Refresh reads it once the drag ended
+    // A drag goes on, such as one whose press ended a field and so saved the file; DrawFile reads it once the drag ended
     if (Data.Drag == EWidgetDrag::None)
     {
-        LWidgetEditorLibrary::Read(Data, Editor);
+        MFileAssetEditor::Read();
     }
 }
 
-TResult<FString> MWidgetAssetEditor::Save()
+TResult<void> MWidgetAssetEditor::ReadText(const FString&)
 {
-    return LWidgetEditorLibrary::Save(Data, Editor);
+    return LWidgetEditorLibrary::Load(Data, Editor);
+}
+
+TResult<FString> MWidgetAssetEditor::WriteText(const FString& Before)
+{
+    return LWidgetEditorLibrary::Write(Data, Before);
 }
 
 TResult<void> MWidgetAssetEditor::Select(FStringView Name)
@@ -50,17 +55,21 @@ TResult<void> MWidgetAssetEditor::Select(FStringView Name)
     return {};
 }
 
-void MWidgetAssetEditor::DrawView(FVector2 Size)
+void MWidgetAssetEditor::DrawFile(FVector2 Size)
 {
+    if (LWidgetEditorLibrary::IsOutdated(Data, Editor))
+    {
+        Read();
+        if (!Data.Problem.IsEmpty())
+        {
+            return;
+        }
+    }
     WWidgetEditorWidget(Editor, Data).Draw(Size);
 }
 
-void MWidgetAssetEditor::DrawFields(WAssetFieldsWidget& Fields)
+void MWidgetAssetEditor::DrawFileFields(WAssetFieldsWidget& Fields)
 {
-    if (!Data.Screen.IsValid())
-    {
-        return;
-    }
     FPropertyGridContext Context = LEditorFieldsLibrary::MakeContext(Editor);
     Context.GetChoices = [this](const FPropertyRowView& Row) -> TOptional<TArray<FString>>
     {

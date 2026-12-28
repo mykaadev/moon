@@ -1,8 +1,8 @@
 #pragma once
 
 #include "Animation/AnimationSets/Types/FAnimationSet.h"
-#include "Assets/Types/FAssetId.h"
 #include "Core/CoreMinimal.h"
+#include "EditorFramework/AssetEditors/Types/FOpenAssetFile.h"
 #include "EditorFramework/Timeline/Types/TimelineTypes.h"
 #include "EditorFramework/Views/Objects/MPreviewScene.h"
 
@@ -50,14 +50,8 @@ struct FSetRow final
 };
 
 // The state of the window of an animation set. Its library writes it, and its views read it to draw
-struct FSetEditorData final
+struct FSetEditorData final : FOpenAssetFile
 {
-    /** The file that is open */
-    FAssetId Asset;
-
-    /** Why the file cannot be read; empty when it can */
-    FString Problem;
-
     /** The set as the file has it, with a change that is being made */
     FAnimationSet Set;
 
@@ -69,9 +63,6 @@ struct FSetEditorData final
 
     /** The count of the sets when Merged was made, which grows as files change */
     uint64 SeenForgets = 0;
-
-    /** True when the file does not have the last change yet */
-    bool bChanged = false;
 
     /** What is chosen */
     FSetChoice Choice;

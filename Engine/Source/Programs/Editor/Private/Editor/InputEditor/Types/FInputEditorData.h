@@ -1,25 +1,16 @@
 #pragma once
 
-#include "Assets/Types/FAssetId.h"
 #include "Core/CoreMinimal.h"
 #include "Editor/InputEditor/Types/InputEditorTypes.h"
+#include "EditorFramework/AssetEditors/Types/FOpenAssetFile.h"
 #include "Input/Subsystems/SInputSubsystem.h"
 #include "Input/Types/FInputActionSet.h"
 
 // The input editor's state. Its library writes it; its view reads it to draw
-struct FInputEditorData final
+struct FInputEditorData final : FOpenAssetFile
 {
-    /** The .input asset that is open; invalid when none is */
-    FAssetId Asset;
-
     /** What the file says, with a change that is being made */
     FInputActionSet Set;
-
-    /** The comment at the top of the file, which a change keeps */
-    FString Comment;
-
-    /** Why the file cannot be read; empty when it can */
-    FString Problem;
 
     /** The chosen context, by name */
     FString Context;
@@ -32,9 +23,6 @@ struct FInputEditorData final
 
     /** The list that was clicked last, which F2 and Del work on */
     EInputList List = EInputList::Contexts;
-
-    /** True while Set has a change that the file does not have yet, such as while a value is dragged */
-    bool bChanged = false;
 
     /** The list whose chosen row is being named, or the new row at its end */
     TOptional<EInputList> Naming;

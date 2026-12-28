@@ -1,23 +1,14 @@
 #pragma once
 
-#include "Assets/Types/FAssetId.h"
 #include "Core/CoreMinimal.h"
+#include "EditorFramework/AssetEditors/Types/FOpenAssetFile.h"
 #include "World/Flipbooks/Types/FFlipbook.h"
 
 // The flipbook editor's state. Its library writes it; its view reads it to draw
-struct FFlipbookEditorData final
+struct FFlipbookEditorData final : FOpenAssetFile
 {
-    /** The .flipbook file that is open */
-    FAssetId Asset;
-
-    /** Why the file cannot be read; empty when it can */
-    FString Problem;
-
     /** The flipbook, with a change that is being made */
     FFlipbook Flipbook;
-
-    /** True when the file does not have the last change yet */
-    bool bChanged = false;
 
     /** The chosen frame, by its place, or IndexNone */
     int32 Selected = IndexNone;

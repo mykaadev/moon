@@ -10,14 +10,11 @@ class LStyleEditorLibrary final
 public: // Functions
     LStyleEditorLibrary() = delete;
 
-    /** Reads the file again; the chosen style stays so when it is still there */
-    static void Read(FStyleEditorData& Data, class MEditor& Editor);
+    /** Takes in Text of a .style file; the chosen style stays so when it is still there */
+    [[nodiscard]] static TResult<void> Read(FStyleEditorData& Data, const FString& Text);
 
-    /** Reads again when the file changed on the disk */
-    static void Refresh(FStyleEditorData& Data, class MEditor& Editor);
-
-    /** Writes the styles into the file, as a change that undo takes back */
-    [[nodiscard]] static TResult<FString> Save(FStyleEditorData& Data, class MEditor& Editor);
+    /** The text of the styles, each with its own name; Before is what the file says now, whose comment stays */
+    [[nodiscard]] static FString Write(FStyleEditorData& Data, const FString& Before);
 
     /** The chosen style, or null */
     [[nodiscard]] static FWidgetStyle* FindSelected(FStyleEditorData& Data);

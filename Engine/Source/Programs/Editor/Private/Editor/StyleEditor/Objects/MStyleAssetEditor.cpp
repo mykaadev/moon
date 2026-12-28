@@ -7,38 +7,31 @@
 #include "EditorFramework/AssetEditors/Widgets/WAssetFieldsWidget.h"
 #include "EditorFramework/Properties/Types/PropertiesTypes.h"
 #include "EditorFramework/Properties/Widgets/WPropertyTableWidget.h"
+#include "GameUI/Types/FGameUIAssetTypes.h"
 #include "UI/Libraries/LUILibrary.h"
 
 // The menu of a style's row
 static constexpr FStringView MenuId = "StyleEditor.Row";
 
 MStyleAssetEditor::MStyleAssetEditor(MEditor& InEditor, FAssetId Asset)
-    : Editor(InEditor)
+    : MFileAssetEditor(InEditor, Data, Asset, FGameUIAssetTypes::Style), Editor(InEditor)
 {
-    Data.Asset = Asset;
-    LStyleEditorLibrary::Read(Data, Editor);
+    Read();
 }
 
-void MStyleAssetEditor::Read()
+TResult<void> MStyleAssetEditor::ReadText(const FString& Text)
 {
-    LStyleEditorLibrary::Read(Data, Editor);
+    return LStyleEditorLibrary::Read(Data, Text);
 }
 
-TResult<FString> MStyleAssetEditor::Save()
+TResult<FString> MStyleAssetEditor::WriteText(const FString& Before)
 {
-    return LStyleEditorLibrary::Save(Data, Editor);
+    return LStyleEditorLibrary::Write(Data, Before);
 }
 
-void MStyleAssetEditor::DrawView(FVector2 Size)
+void MStyleAssetEditor::DrawFile(FVector2 Size)
 {
-    LStyleEditorLibrary::Refresh(Data, Editor);
     LUILibrary::BeginRegion("StyleEditor", Size, true);
-    if (!Data.Problem.IsEmpty())
-    {
-        LUILibrary::TextWrapped(Data.Problem, EUITone::Error);
-        LUILibrary::EndRegion();
-        return;
-    }
     LUILibrary::TextInFont("Styles", EUIFont::Strong);
     LUILibrary::SameLine();
     LUILibrary::AlignRight(LUILibrary::GetButtonWidth("New Style", EUIIcon::Plus));
@@ -91,7 +84,7 @@ void MStyleAssetEditor::RunActions(bool bOpenMenu)
     }
 }
 
-void MStyleAssetEditor::DrawFields(WAssetFieldsWidget& Fields)
+void MStyleAssetEditor::DrawFileFields(WAssetFieldsWidget& Fields)
 {
     if (FWidgetStyle* const Chosen = LStyleEditorLibrary::FindSelected(Data))
     {

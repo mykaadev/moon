@@ -8,17 +8,8 @@ class LEffectEditorLibrary final
 public: // Functions
     LEffectEditorLibrary() = delete;
 
-    /** Reads the file of the effect */
-    static void Read(FEffectEditorData& Data, class IEditorContext& Editor);
-
-    /** Writes the effect into its file, for undo */
-    [[nodiscard]] static TResult<FString> Save(FEffectEditorData& Data, IEditorContext& Editor);
-
     /** Takes over changes and lets the preview go on; once a frame */
-    static void Update(FEffectEditorData& Data, IEditorContext& Editor);
-
-    /** Copies the effect of a module into the project, and opens the copy */
-    [[nodiscard]] static TResult<FString> MakeCopy(const FEffectEditorData& Data, IEditorContext& Editor);
+    static void Update(FEffectEditorData& Data, class IEditorContext& Editor);
 
     /** Notes a change of the effect */
     static void MarkChanged(FEffectEditorData& Data);

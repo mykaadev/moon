@@ -34,14 +34,6 @@ WWidgetEditorWidget::WWidgetEditorWidget(MEditor& InEditor, FWidgetEditorData& I
 
 void WWidgetEditorWidget::Draw(FVector2 Size)
 {
-    LWidgetEditorLibrary::Refresh(Data, Editor);
-    if (!Data.Screen.IsValid())
-    {
-        LUILibrary::BeginRegion("WidgetEditor.Problem", Size);
-        LUILibrary::TextWrapped(FString::Format("The file cannot be read. {}", Data.Problem), EUITone::Error);
-        LUILibrary::EndRegion();
-        return;
-    }
     const float Left = LMathLibrary::Round(LMathLibrary::Min(LUILibrary::Scaled(ListWidth), Size.X * 0.4f));
     const float Top = LMathLibrary::Round(Size.Y * ListShare);
     LUILibrary::BeginGroup();

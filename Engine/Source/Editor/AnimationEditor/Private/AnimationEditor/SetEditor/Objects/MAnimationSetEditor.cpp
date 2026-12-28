@@ -8,22 +8,26 @@
 #include "EditorFramework/EditorContext/Interfaces/IEditorContext.h"
 #include "EditorFramework/Properties/Types/PropertiesTypes.h"
 #include "UI/Libraries/LUILibrary.h"
+#include "World/DataFiles/Libraries/LDataFilesLibrary.h"
 
 MAnimationSetEditor::MAnimationSetEditor(IEditorContext& InEditor, FAssetId Asset)
-    : Editor(InEditor)
+    : MFileAssetEditor(InEditor, Data, Asset, "AnimationSet"), Editor(InEditor)
 {
-    Data.Asset = Asset;
-    LSetEditorLibrary::Read(Data, Editor);
+    Read();
 }
 
-void MAnimationSetEditor::Read()
+TResult<void> MAnimationSetEditor::ReadText(const FString& Text)
 {
-    LSetEditorLibrary::Read(Data, Editor);
+    FAnimationSet Set;
+    ENGINE_RETURN_IF_ERROR(LDataFilesLibrary::Read(LReflectionLibrary::GetStruct<FAnimationSet>(), &Set, Text, "The file"));
+    Data.Set = MoveTemp(Set);
+    Data.bStale = true;
+    return {};
 }
 
-TResult<FString> MAnimationSetEditor::Save()
+TResult<FString> MAnimationSetEditor::WriteText(const FString& Before)
 {
-    return LSetEditorLibrary::Save(Data, Editor);
+    return LDataFilesLibrary::Write(LReflectionLibrary::GetStruct<FAnimationSet>(), &Data.Set, Before);
 }
 
 TResult<FString> MAnimationSetEditor::Play()
@@ -46,18 +50,14 @@ TResult<void> MAnimationSetEditor::Select(FStringView Name)
     return {};
 }
 
-void MAnimationSetEditor::DrawView(FVector2 Size)
+void MAnimationSetEditor::DrawFile(FVector2 Size)
 {
     LSetEditorLibrary::Update(Data, Editor);
     WSetEditorWidget::Draw(Data, Editor, Size);
 }
 
-void MAnimationSetEditor::DrawFields(WAssetFieldsWidget& Fields)
+void MAnimationSetEditor::DrawFileFields(WAssetFieldsWidget& Fields)
 {
-    if (!Data.Problem.IsEmpty())
-    {
-        return;
-    }
     // A set shows only what works on its character: clips for a model, and directions and layers for pictures
     const bool bModel = LSetEditorLibrary::IsModel(Data);
     FPropertyGridContext Context = Editor.MakeGridContext();

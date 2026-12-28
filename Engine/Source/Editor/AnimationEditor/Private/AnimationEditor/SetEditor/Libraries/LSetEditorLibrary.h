@@ -28,14 +28,8 @@ class LSetEditorLibrary final
 public: // Functions
     LSetEditorLibrary() = delete;
 
-    /** Reads the file again; what is chosen stays when it is still there */
-    static void Read(FSetEditorData& Data, class IEditorContext& Editor);
-
-    /** Writes the set into its file, for undo */
-    [[nodiscard]] static TResult<FString> Save(FSetEditorData& Data, IEditorContext& Editor);
-
     /** Goes on by a frame: takes the next choice, fits the set to its base and plays */
-    static void Update(FSetEditorData& Data, IEditorContext& Editor);
+    static void Update(FSetEditorData& Data, class IEditorContext& Editor);
 
     /** The lines of the list: the sequences without a category, then each category with its own */
     [[nodiscard]] static TArray<FSetRow> GetRows(const FSetEditorData& Data, IEditorContext& Editor);

@@ -1,40 +1,21 @@
 #include "Editor/FlipbookEditor/Libraries/LFlipbookEditorLibrary.h"
 
 #include "Application/Objects/MApplication.h"
-#include "Assets/Registries/MAssetRegistry.h"
-#include "Authoring/Transactions/Libraries/LFileEditsLibrary.h"
-#include "Core/Toml/Types/FTomlNode.h"
 #include "Editor/Common/Libraries/LEditorFieldsLibrary.h"
 #include "Editor/Objects/MEditor.h"
 #include "World/Flipbooks/Libraries/LFlipbooksLibrary.h"
 #include "World/Sprites/Subsystems/SSpriteSheetsSubsystem.h"
-#include "World/Types/FWorldAssetTypes.h"
 
 // The speeds of the buttons
 static constexpr float Speeds[] = {0.5f, 1.0f, 2.0f};
 
-void LFlipbookEditorLibrary::Read(FFlipbookEditorData& Data, MEditor& Editor)
+TResult<void> LFlipbookEditorLibrary::Read(FFlipbookEditorData& Data, const FString& Text)
 {
-    Data.bChanged = false;
-    const TResult<FString> Text = Editor.GetApplication().GetSubsystem<MAssetRegistry>().LoadText(Data.Asset, FWorldAssetTypes::Flipbook);
-    TResult<FFlipbook> Read = Text.IsOk() ? LFlipbooksLibrary::Parse(*Text, "The file") : TResult<FFlipbook>(Text.GetError());
-    Data.Problem = Read.IsOk() ? FString() : Read.GetError().Message;
-    Data.Flipbook = Read.IsOk() ? Read.StealValue() : FFlipbook();
+    TResult<FFlipbook> Read = LFlipbooksLibrary::Parse(Text, "The file");
+    ENGINE_RETURN_IF_ERROR(Read);
+    Data.Flipbook = Read.StealValue();
     Data.Selected = LMathLibrary::Min(Data.Selected, Data.Flipbook.Frames.Num() - 1);
-}
-
-TResult<FString> LFlipbookEditorLibrary::Save(FFlipbookEditorData& Data, MEditor& Editor)
-{
-    MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const TResult<FString> Saved = LFileEditsLibrary::ChangeAsset(
-        Editor.GetTransactions(), Registry, "", Data.Asset, FWorldAssetTypes::Flipbook, [&Data](const FString& Before)
-    {
-        return LFlipbooksLibrary::Write(Data.Flipbook, FTomlNode::ReadComment(Before));
-    });
-
-    // What the file says counts, also after a change that failed
-    Read(Data, Editor);
-    return Saved;
+    return {};
 }
 
 void LFlipbookEditorLibrary::Update(FFlipbookEditorData& Data, MEditor& Editor)

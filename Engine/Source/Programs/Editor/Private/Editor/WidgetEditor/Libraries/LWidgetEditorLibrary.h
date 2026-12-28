@@ -11,14 +11,14 @@ class LWidgetEditorLibrary final
 public: // Functions
     LWidgetEditorLibrary() = delete;
 
-    /** Reads the file again; the chosen widget stays so when its name is still there */
-    static void Read(FWidgetEditorData& Data, class MEditor& Editor);
+    /** Makes the screen from its file, its styles and its fonts; the chosen widget stays so when its name is still there */
+    [[nodiscard]] static TResult<void> Load(FWidgetEditorData& Data, class MEditor& Editor);
 
-    /** Reads again when the file or a style file changed on the disk, also while the editor did not show */
-    static void Refresh(FWidgetEditorData& Data, class MEditor& Editor);
+    /** True once after the file, a style file or a font changed on the disk, also while the editor did not show */
+    [[nodiscard]] static bool IsOutdated(FWidgetEditorData& Data, class MEditor& Editor);
 
-    /** Writes the widgets into the file, as a change that undo takes back */
-    [[nodiscard]] static TResult<FString> Save(FWidgetEditorData& Data, class MEditor& Editor);
+    /** The text of the widgets, each with its own name; Before is what the file says now, whose comment stays */
+    [[nodiscard]] static FString Write(FWidgetEditorData& Data, const FString& Before);
 
     /** Marks the widgets as changed and looks at their names again */
     static void MarkChanged(FWidgetEditorData& Data, class MEditor& Editor);

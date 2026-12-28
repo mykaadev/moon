@@ -1,7 +1,7 @@
 #pragma once
 
-#include "Assets/Types/FAssetId.h"
 #include "Core/CoreMinimal.h"
+#include "EditorFramework/AssetEditors/Types/FOpenAssetFile.h"
 #include "EditorFramework/Timeline/Types/TimelineTypes.h"
 #include "EditorFramework/Views/Objects/MPreviewScene.h"
 #include "Particles/Subsystems/SEffectsSubsystem.h"
@@ -22,20 +22,10 @@ enum class EEffectAction : uint8
 };
 
 // The state of the window of an effect
-struct FEffectEditorData final
+struct FEffectEditorData final : FOpenAssetFile
 {
-    /** The asset and what its file holds, with the changes that are not saved yet */
-    FAssetId Asset;
+    /** What the file holds, with the changes that are not saved yet */
     FEffect Effect;
-
-    /** Why the file cannot be read; empty when it can */
-    FString Problem;
-
-    /** True when the effect belongs to a module, so that only a copy of it can change */
-    bool bReadOnly = false;
-
-    /** True while the file does not have a change yet */
-    bool bChanged = false;
 
     /** True until the preview plays the last change */
     bool bStale = true;

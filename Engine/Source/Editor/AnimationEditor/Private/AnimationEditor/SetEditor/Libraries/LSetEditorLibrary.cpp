@@ -13,48 +13,19 @@
 #include "Assets/Objects/MAssetLoader.h"
 #include "Assets/Registries/MAssetRegistry.h"
 #include "Assets/Types/FAssetsAssetTypes.h"
-#include "Authoring/Transactions/Libraries/LFileEditsLibrary.h"
 #include "Core/Commands/Types/FCommandArguments.h"
 #include "Core/Reflection/Libraries/LReflectionLibrary.h"
 #include "EditorFramework/EditorContext/Interfaces/IEditorContext.h"
 #include "EditorFramework/Menus/Libraries/LMenusLibrary.h"
 #include "EditorFramework/Properties/Types/PropertiesTypes.h"
 #include "World/Components/CSpriteComponent.h"
-#include "World/DataFiles/Libraries/LDataFilesLibrary.h"
 #include "World/Types/FWorldAssetTypes.h"
-
-// The type of the files, as the module Animation registers it
-static constexpr FName SetType = FName("AnimationSet");
 
 // How long a step of the arrow keys is for a clip, which has no frames of its own, in seconds
 static constexpr float ClipStep = 1.0f / 30.0f;
 
 // The speeds of the buttons
 static constexpr float Speeds[] = {0.25f, 1.0f, 2.0f};
-
-void LSetEditorLibrary::Read(FSetEditorData& Data, IEditorContext& Editor)
-{
-    const TResult<FString> Text = Editor.GetApplication().GetSubsystem<MAssetRegistry>().LoadText(Data.Asset, SetType);
-    FAnimationSet Set;
-    const TResult<void> Read = Text.IsOk() ? LDataFilesLibrary::Read(LReflectionLibrary::GetStruct<FAnimationSet>(), &Set, *Text, "The file") : TResult<void>(Text.GetError());
-    Data.Problem = Read.IsOk() ? FString() : Read.GetError().Message;
-    Data.Set = MoveTemp(Set);
-    Data.bChanged = false;
-    Data.bStale = true;
-}
-
-TResult<FString> LSetEditorLibrary::Save(FSetEditorData& Data, IEditorContext& Editor)
-{
-    MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const TResult<FString> Saved = LFileEditsLibrary::ChangeAsset(Editor.GetTransactions(), Registry, "", Data.Asset, SetType, [&Data](const FString& Before) -> TResult<FString>
-    {
-        return LDataFilesLibrary::Write(LReflectionLibrary::GetStruct<FAnimationSet>(), &Data.Set, Before);
-    });
-
-    // What the file says counts, also after a change that failed
-    Read(Data, Editor);
-    return Saved;
-}
 
 void LSetEditorLibrary::Update(FSetEditorData& Data, IEditorContext& Editor)
 {

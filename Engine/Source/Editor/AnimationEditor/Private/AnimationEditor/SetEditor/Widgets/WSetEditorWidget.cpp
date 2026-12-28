@@ -21,13 +21,6 @@ static constexpr float MostList = 420.0f;
 
 void WSetEditorWidget::Draw(FSetEditorData& Data, IEditorContext& Editor, FVector2 Size)
 {
-    if (!Data.Problem.IsEmpty())
-    {
-        LUILibrary::BeginRegion("SetEditor.Problem", Size);
-        LUILibrary::TextWrapped(FString::Format("The file cannot be read. {}", Data.Problem), EUITone::Error);
-        LUILibrary::EndRegion();
-        return;
-    }
     const float Scale = LUILibrary::Scaled(1.0f);
     const FVector2 Gap = LUILibrary::GetItemSpacing();
     float List = LMathLibrary::Clamp(Data.ListWidth * Scale, LeastList * Scale, LMathLibrary::Max(Size.X * 0.4f, LeastList * Scale));

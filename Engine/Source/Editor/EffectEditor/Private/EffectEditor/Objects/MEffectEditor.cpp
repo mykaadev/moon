@@ -7,22 +7,26 @@
 #include "EffectEditor/Libraries/LEffectEditorLibrary.h"
 #include "EffectEditor/Widgets/WEffectEditorWidget.h"
 #include "EffectEditor/Widgets/WEffectModulesWidget.h"
+#include "World/DataFiles/Libraries/LDataFilesLibrary.h"
 
 MEffectEditor::MEffectEditor(IEditorContext& InEditor, FAssetId Asset)
-    : Editor(InEditor)
+    : MFileAssetEditor(InEditor, Data, Asset, "Effect"), Editor(InEditor)
 {
-    Data.Asset = Asset;
-    LEffectEditorLibrary::Read(Data, Editor);
+    Read();
 }
 
-void MEffectEditor::Read()
+TResult<void> MEffectEditor::ReadText(const FString& Text)
 {
-    LEffectEditorLibrary::Read(Data, Editor);
+    FEffect Effect;
+    ENGINE_RETURN_IF_ERROR(LDataFilesLibrary::Read(LReflectionLibrary::GetStruct<FEffect>(), &Effect, Text, "The file"));
+    Data.Effect = MoveTemp(Effect);
+    Data.bStale = true;
+    return {};
 }
 
-TResult<FString> MEffectEditor::Save()
+TResult<FString> MEffectEditor::WriteText(const FString& Before)
 {
-    return LEffectEditorLibrary::Save(Data, Editor);
+    return LDataFilesLibrary::Write(LReflectionLibrary::GetStruct<FEffect>(), &Data.Effect, Before);
 }
 
 TResult<FString> MEffectEditor::Play()
@@ -43,18 +47,14 @@ TResult<void> MEffectEditor::Select(FStringView Name)
     return {};
 }
 
-void MEffectEditor::DrawView(FVector2 Size)
+void MEffectEditor::DrawFile(FVector2 Size)
 {
     LEffectEditorLibrary::Update(Data, Editor);
     WEffectEditorWidget::Draw(Data, Editor, Size);
 }
 
-void MEffectEditor::DrawFields(WAssetFieldsWidget& Fields)
+void MEffectEditor::DrawFileFields(WAssetFieldsWidget& Fields)
 {
-    if (!Data.Problem.IsEmpty())
-    {
-        return;
-    }
     FPropertyGridContext Context = Editor.MakeGridContext();
     Context.WholeStruct = &LReflectionLibrary::GetStruct<FEffect>();
     Context.Whole = &Data.Effect;

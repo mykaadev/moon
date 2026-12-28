@@ -1,15 +1,12 @@
 #include "Editor/InputEditor/Libraries/LInputEditorLibrary.h"
 
 #include "Application/Objects/MApplication.h"
-#include "Assets/Registries/MAssetRegistry.h"
-#include "Authoring/Transactions/Libraries/LFileEditsLibrary.h"
 #include "Core/Reflection/Libraries/LReflectionLibrary.h"
 #include "Core/Strings/Libraries/LCharLibrary.h"
 #include "Core/Toml/Types/FTomlNode.h"
 #include "Editor/Objects/MEditor.h"
 #include "Editor/ViewportPanel/Libraries/LViewportNavigationLibrary.h"
 #include "Input/Libraries/LInputActionFileLibrary.h"
-#include "Input/Types/FInputAssetTypes.h"
 #include "Platform/Objects/MWindow.h"
 #include "UI/Libraries/LUILibrary.h"
 
@@ -26,25 +23,11 @@ static constexpr FStringView Directions1D[] = {"+", "\xE2\x88\x92"};
 // The name that a row shows until its input is pressed
 static constexpr FStringView WaitingText = "Press a key\xE2\x80\xA6";
 
-void LInputEditorLibrary::Open(FInputEditorData& Data, MEditor& Editor, FAssetId Asset)
+TResult<void> LInputEditorLibrary::Read(FInputEditorData& Data, const FString& Text)
 {
-    Data = FInputEditorData();
-    Data.Asset = Asset;
-    if (Asset.IsValid())
-    {
-        Read(Data, Editor);
-    }
-}
-
-void LInputEditorLibrary::Read(FInputEditorData& Data, MEditor& Editor)
-{
-    Data.bChanged = false;
-    const TResult<FString> Text =
-        Editor.GetApplication().GetSubsystem<MAssetRegistry>().LoadText(Data.Asset, FInputAssetTypes::InputActions);
-    const TResult<FInputActionSet> Set = Text.IsOk() ? LInputActionFileLibrary::Parse(*Text, "The file") : TResult<FInputActionSet>(Text.GetError());
-    Data.Problem = Set.IsOk() ? FString() : Set.GetError().Message;
-    Data.Set = Set.IsOk() ? *Set : FInputActionSet();
-    Data.Comment = Text.IsOk() ? FTomlNode::ReadComment(*Text) : FString();
+    const TResult<FInputActionSet> Set = LInputActionFileLibrary::Parse(Text, "The file");
+    ENGINE_RETURN_IF_ERROR(Set);
+    Data.Set = *Set;
 
     // What was chosen stays so; what is gone gives way to the first
     if (FindContext(Data) == nullptr)
@@ -62,24 +45,15 @@ void LInputEditorLibrary::Read(FInputEditorData& Data, MEditor& Editor)
         Data.Key = IndexNone;
     }
     StartTrying(Data);
+    return {};
 }
 
-TResult<FString> LInputEditorLibrary::Save(FInputEditorData& Data, MEditor& Editor, FStringView Title)
+TResult<FString> LInputEditorLibrary::Write(FInputEditorData& Data, const FString& Before)
 {
-    Data.bChanged = false;
     ShareType(Data);
-    MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const TResult<FString> Saved = LFileEditsLibrary::ChangeAsset(Editor.GetTransactions(), Registry, Title, Data.Asset, FInputAssetTypes::InputActions,
-        [&Data, &Registry](const FString&) -> TResult<FString>
-    {
-        const FString After = LInputActionFileLibrary::Write(Data.Set, Data.Comment);
-        ENGINE_RETURN_IF_ERROR(LInputActionFileLibrary::Parse(After, MAssetRegistry::GetDisplayName(*Registry.FindAsset(Data.Asset))));
-        return After;
-    });
-
-    // What the file says counts, also after a change that failed
-    Read(Data, Editor);
-    return Saved;
+    const FString After = LInputActionFileLibrary::Write(Data.Set, FTomlNode::ReadComment(Before));
+    ENGINE_RETURN_IF_ERROR(LInputActionFileLibrary::Parse(After, "The change"));
+    return After;
 }
 
 TResult<FString> LInputEditorLibrary::BeginFrame(FInputEditorData& Data, MEditor& Editor)
@@ -124,7 +98,7 @@ TResult<FString> LInputEditorLibrary::BeginFrame(FInputEditorData& Data, MEditor
     {
         return FString();
     }
-    return Bind(Data, Editor, Index, *Pressed);
+    return Bind(Data, Index, *Pressed);
 }
 
 void LInputEditorLibrary::EndFrame(FInputEditorData& Data)
@@ -308,7 +282,7 @@ bool LInputEditorLibrary::TakeNameFocus(FInputEditorData& Data)
     return bFocus;
 }
 
-TResult<FString> LInputEditorLibrary::EndNaming(FInputEditorData& Data, MEditor& Editor, FStringView Typed)
+TResult<FString> LInputEditorLibrary::EndNaming(FInputEditorData& Data, FStringView Typed)
 {
     const bool bSame = Typed == GetNameToChange(Data);
     const TResult<void> Checked = bSame ? TResult<void>() : CheckName(Data, Typed);
@@ -344,12 +318,12 @@ TResult<FString> LInputEditorLibrary::EndNaming(FInputEditorData& Data, MEditor&
     Chosen = *Name;
     Data.List = List;
     Data.Key = IndexNone;
-    const TResult<FString> Saved = Save(Data, Editor, Title);
-    if (Saved.IsOk() && Data.bNamingNew && List == EInputList::Actions)
+    MarkChanged(Data, Title);
+    if (Data.bNamingNew && List == EInputList::Actions)
     {
         StartWaiting(Data, 0);
     }
-    return Saved;
+    return FString();
 }
 
 void LInputEditorLibrary::StartWaiting(FInputEditorData& Data, int32 Index)
@@ -362,7 +336,7 @@ void LInputEditorLibrary::StartWaiting(FInputEditorData& Data, int32 Index)
     }
 }
 
-TResult<FString> LInputEditorLibrary::Bind(FInputEditorData& Data, MEditor& Editor, int32 Index, FInputSource Source)
+TResult<FString> LInputEditorLibrary::Bind(FInputEditorData& Data, int32 Index, FInputSource Source)
 {
     FInputActionDesc* const Action = FindAction(Data);
     if (Action == nullptr)
@@ -401,34 +375,37 @@ TResult<FString> LInputEditorLibrary::Bind(FInputEditorData& Data, MEditor& Edit
     Data.Key = Index;
     Data.List = EInputList::Keys;
     Data.Waiting.Reset();
-    return Save(Data, Editor, FString::Format("{} for {}", Source.GetLabel(), Action->Name));
+    MarkChanged(Data, FString::Format("{} for {}", Source.GetLabel(), Action->Name));
+    return FString();
 }
 
-TResult<FString> LInputEditorLibrary::Delete(FInputEditorData& Data, MEditor& Editor, EInputList List)
+void LInputEditorLibrary::Delete(FInputEditorData& Data, EInputList List)
 {
     FInputContextDesc* const Context = FindContext(Data);
     FInputActionDesc* const Action = FindAction(Data);
     Data.Waiting.Reset();
     if (List == EInputList::Contexts && Context != nullptr)
     {
-        const FString Title = FString::Format("Delete {}", Context->Name);
+        MarkChanged(Data, FString::Format("Delete {}", Context->Name));
         Data.Set.Contexts.RemoveAt(static_cast<int32>(Context - Data.Set.Contexts.GetData()));
-        return Save(Data, Editor, Title);
     }
-    if (List == EInputList::Actions && Action != nullptr)
+    else if (List == EInputList::Actions && Action != nullptr)
     {
-        const FString Title = FString::Format("Delete {}", Action->Name);
+        MarkChanged(Data, FString::Format("Delete {}", Action->Name));
         Context->Actions.RemoveAt(static_cast<int32>(Action - Context->Actions.GetData()));
-        return Save(Data, Editor, Title);
     }
-    if (List == EInputList::Keys && FindKey(Data) != nullptr)
+    else if (List == EInputList::Keys && FindKey(Data) != nullptr)
     {
-        const FString Title = FString::Format("Delete {} of {}", Action->Bindings[Data.Key].Input.GetLabel(), Action->Name);
+        MarkChanged(Data, FString::Format("Delete {} of {}", Action->Bindings[Data.Key].Input.GetLabel(), Action->Name));
         Action->Bindings.RemoveAt(Data.Key);
         Data.Key = LMathLibrary::Min(Data.Key, Action->Bindings.Num() - 1);
-        return Save(Data, Editor, Title);
     }
-    return FString();
+}
+
+void LInputEditorLibrary::MarkChanged(FInputEditorData& Data, FStringView Title)
+{
+    Data.Title = FString(Title);
+    Data.bChanged = true;
 }
 
 TArrayView<const FStringView> LInputEditorLibrary::GetDirections(EInputValueType Type)
@@ -522,7 +499,7 @@ TArray<FMenuItem> LInputEditorLibrary::BuildInputMenu()
     return Items;
 }
 
-TResult<FString> LInputEditorLibrary::RunMenuItem(FInputEditorData& Data, MEditor& Editor, EInputList List, const FMenuItem& Item)
+TResult<FString> LInputEditorLibrary::RunMenuItem(FInputEditorData& Data, EInputList List, const FMenuItem& Item)
 {
     switch (static_cast<EInputEditorAction>(Item.Action))
     {
@@ -530,11 +507,12 @@ TResult<FString> LInputEditorLibrary::RunMenuItem(FInputEditorData& Data, MEdito
         StartNaming(Data, List, false);
         break;
     case EInputEditorAction::Delete:
-        return Delete(Data, Editor, List);
+        Delete(Data, List);
+        break;
     case EInputEditorAction::Bind:
         if (const TOptional<FInputSource> Source = FInputSource::FromName(Item.Value))
         {
-            return Bind(Data, Editor, Data.Key, *Source);
+            return Bind(Data, Data.Key, *Source);
         }
         break;
     }

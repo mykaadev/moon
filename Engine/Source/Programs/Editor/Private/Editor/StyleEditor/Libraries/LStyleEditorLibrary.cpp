@@ -1,36 +1,21 @@
 #include "Editor/StyleEditor/Libraries/LStyleEditorLibrary.h"
 
-#include "Application/Objects/MApplication.h"
-#include "Assets/Registries/MAssetRegistry.h"
-#include "Authoring/Transactions/Libraries/LFileEditsLibrary.h"
 #include "Core/Reflection/Libraries/LReflectionLibrary.h"
 #include "Core/Toml/Types/FTomlNode.h"
-#include "Editor/Objects/MEditor.h"
 #include "EditorFramework/Properties/Types/PropertiesTypes.h"
 #include "GameUI/Libraries/LWidgetFileLibrary.h"
-#include "GameUI/Types/FGameUIAssetTypes.h"
 #include "UI/Libraries/LUILibrary.h"
 
-void LStyleEditorLibrary::Read(FStyleEditorData& Data, MEditor& Editor)
+TResult<void> LStyleEditorLibrary::Read(FStyleEditorData& Data, const FString& Text)
 {
-    Data.bChanged = false;
-    const TResult<FString> Text = Editor.GetApplication().GetSubsystem<MAssetRegistry>().LoadText(Data.Asset, FGameUIAssetTypes::Style);
-    TResult<FWidgetStyleSet> Set =
-        Text.IsOk() ? LWidgetFileLibrary::ParseStyles(*Text, "The file") : TResult<FWidgetStyleSet>(Text.GetError());
-    Data.Problem = Set.IsOk() ? FString() : Set.GetError().Message;
-    Data.Set = Set.IsOk() ? Set.StealValue() : FWidgetStyleSet();
+    TResult<FWidgetStyleSet> Set = LWidgetFileLibrary::ParseStyles(Text, "The file");
+    ENGINE_RETURN_IF_ERROR(Set);
+    Data.Set = Set.StealValue();
     Data.Selected = LMathLibrary::Min(Data.Selected, Data.Set.Styles.Num() - 1);
+    return {};
 }
 
-void LStyleEditorLibrary::Refresh(FStyleEditorData& Data, MEditor& Editor)
-{
-    if (!Data.bChanged && Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetChangedAssets().Contains(Data.Asset))
-    {
-        Read(Data, Editor);
-    }
-}
-
-TResult<FString> LStyleEditorLibrary::Save(FStyleEditorData& Data, MEditor& Editor)
+FString LStyleEditorLibrary::Write(FStyleEditorData& Data, const FString& Before)
 {
     // Two styles never share a name, so a widget always finds the one it picked
     if (FWidgetStyle* const Chosen = FindSelected(Data))
@@ -38,16 +23,7 @@ TResult<FString> LStyleEditorLibrary::Save(FStyleEditorData& Data, MEditor& Edit
         const FStringView Typed = FStringView(Chosen->Name).TrimStartAndEnd();
         Chosen->Name = MakeName(Data, Typed.IsEmpty() ? FStringView("Style") : Typed, Data.Selected);
     }
-    MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const TResult<FString> Saved = LFileEditsLibrary::ChangeAsset(
-        Editor.GetTransactions(), Registry, "", Data.Asset, FGameUIAssetTypes::Style, [&Data](const FString& Before)
-    {
-        return LWidgetFileLibrary::WriteStyles(Data.Set, FTomlNode::ReadComment(Before));
-    });
-
-    // What the file says counts, also after a change that failed
-    Read(Data, Editor);
-    return Saved;
+    return LWidgetFileLibrary::WriteStyles(Data.Set, FTomlNode::ReadComment(Before));
 }
 
 FWidgetStyle* LStyleEditorLibrary::FindSelected(FStyleEditorData& Data)
