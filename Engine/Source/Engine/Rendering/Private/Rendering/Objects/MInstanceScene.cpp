@@ -192,6 +192,9 @@ bool MInstanceScene::Move(int32 Slot, const AStaticMeshAsset& Mesh, const AMater
         MarkCaster(Slot, Moved);
     }
     Primitives[Slot] = Primitive;
+
+    // Its sections are the same, so the wind still moves it the same way
+    Primitives[Slot].Flags |= static_cast<uint32>(SwayNumbers[Slot]) << SwayShift;
     MarkChanged(Slot, ChangedPrimitives, PrimitiveMarks);
     if (!bSamePlace)
     {

@@ -11,7 +11,9 @@
 #include "Core/Settings/Registries/MSettingRegistry.h"
 #include "Platform/Objects/MWindow.h"
 #include "Rendering/Assets/AMaterialAsset.h"
+#include "Rendering/Assets/AStaticMeshAsset.h"
 #include "Rendering/Assets/ATextureAsset.h"
+#include "Rendering/Objects/MInstanceScene.h"
 #include "Rendering/Objects/MRenderer.h"
 #include "Rendering/Subsystems/SRenderAssetsSubsystem.h"
 #include "Rendering/Types/FRenderSettings.h"
@@ -186,6 +188,32 @@ TEST_CASE("A mesh made in code draws in the frame that asks for it, so one that 
     Assets.RequestMesh(Id);
     CHECK(Assets.FindMesh(Id).IsValid());
     CHECK_FALSE(Assets.IsLoading());
+}
+
+TEST_CASE("A plant that moves still sways in the wind")
+{
+    const FTestRenderer Test;
+    if (!Test.Renderer.IsValid())
+    {
+        return;
+    }
+    TResult<TUniquePtr<AStaticMeshAsset>> Made = Test.Renderer->CreateMesh(LMeshesLibrary::MakeBox(100.0f), {}, {}, "Plant");
+    REQUIRE(Made.IsOk());
+    const TSharedPtr<const AStaticMeshAsset> Mesh = Made.StealValue();
+    MInstanceScene::FMeshSection Run;
+    Run.Wind.Bend = 2.0f;
+    MInstanceScene Scene(1);
+    MInstanceScene::FPrimitive Primitive;
+    Primitive.Flags = MInstanceScene::FlagCastsShadows;
+    Scene.Set(0, Mesh, nullptr, TArrayView<const MInstanceScene::FMeshSection>(&Run, 1), IndexNone, Primitive);
+    REQUIRE((Scene.GetPrimitives()[0].Flags >> MInstanceScene::SwayShift) == 1);
+
+    Primitive.Rows[0][3] = 500.0f;
+    Primitive.Flags |= MInstanceScene::FlagMoved;
+    REQUIRE(Scene.Move(0, *Mesh, nullptr, IndexNone, Primitive));
+    CHECK(Scene.GetPrimitives()[0].Rows[0][3] == 500.0f);
+    CHECK((Scene.GetPrimitives()[0].Flags >> MInstanceScene::SwayShift) == 1);
+    CHECK((Scene.GetPrimitives()[0].Flags & MInstanceScene::FlagMoved) != 0);
 }
 
 // Render assets with nothing in their content, for images and meshes made in code
