@@ -16,7 +16,7 @@ A **prefab** is an entity that you keep as an asset. Each copy that you place is
 2. Select **Make Prefab**.
 3. Find the new prefab in the Content Browser, in `Prefabs/Coin`.
 
-The coin in your scene is now the first instance. Details shows some new buttons for it, such as **Apply to Prefab** and **Revert to Prefab**.
+The coin in your scene is now the first instance. Details now shows the name of the prefab at the top. Click the name to see what you can do with it.
 
 ## 2. Place more coins
 
@@ -49,7 +49,7 @@ An instance can also have a value of its own.
 2. Set **Speed** in **Spin** to `400`.
 3. Press `Alt P`.
 
-Only that coin spins fast. You have three choices for a change like this:
+Only that coin spins fast. You have three choices for a change like this. The last two are in the menu that opens when you click *Coin* at the top of Details:
 
 | Choice | What happens |
 | --- | --- |

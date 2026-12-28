@@ -50,6 +50,9 @@ public: // Functions
     /** Registers the command Desc, which the tool removes when it goes */
     void RegisterCommand(FCommandDesc Desc);
 
+    /** Registers the command Desc, which changes the scene, so it runs only while the game is stopped */
+    void RegisterEditCommand(FCommandDesc Desc);
+
 protected:
     /** A tool of the editor InEditor, whose panels and commands go into the editor's registries */
     explicit MEditorTool(class IEditorContext& InEditor);
@@ -61,6 +64,9 @@ protected:
     void UnregisterPanel(FName Id);
 
 private: // Variables
+    /** The editor the tool is of */
+    class IEditorContext& Context;
+
     /** The registry that holds the tool's panels */
     class MUIPanelRegistry& Panels;
 

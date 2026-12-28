@@ -24,6 +24,9 @@ public: // Functions
     /** The value of Name, or Default when it was not given */
     [[nodiscard]] FString GetArgumentOr(FStringView Name, FStringView Default) const;
 
+    /** The number Name, or Default when it was not given; an error when it is no number */
+    [[nodiscard]] TResult<float> ReadNumber(FStringView Name, float Default) const;
+
     /** True when the switch Name was given as --name alone, or with a value that FStringView::ToBool reads as true */
     [[nodiscard]] bool IsOn(FStringView Name) const;
 

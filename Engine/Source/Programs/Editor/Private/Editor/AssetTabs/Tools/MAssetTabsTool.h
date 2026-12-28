@@ -43,8 +43,11 @@ public: // Functions
     [[nodiscard]] FAssetId FindActive() const;
 
 private: // Functions
-    /** Registers asset.view, asset.play and material.makegraph */
+    /** Registers asset.open, asset.view, asset.play and material.makegraph */
     void RegisterCommands();
+
+    /** Opens asset of Arguments where it is edited, for asset.open */
+    TResult<FCommandResult> RunOpenAsset(const FCommandArguments& Arguments);
 
     /** Plays the sound in the active tab, or the one opened last */
     [[nodiscard]] TResult<FCommandResult> RunPlay();

@@ -32,7 +32,7 @@ Before any module registers a setting, the application reads the files: the one 
 
 ## A struct becomes settings
 
-<!-- stop {"id": "settings-struct", "file": "Engine/Source/Engine/Core/Private/Core/Settings/Registries/MSettingRegistry.cpp", "from": "for (const FPropertyInfo& Property : Struct.Properties)", "to": 19, "mark": ["Property.bSetting", "Property.Tooltip.IsEmpty()", "Property.GetAddress(Values)", "GetSettingName(Property)", "bReadAtStart"], "checked": "05d03d87dada"} -->
+<!-- stop {"id": "settings-struct", "file": "Engine/Source/Engine/Core/Private/Core/Settings/Registries/MSettingRegistry.cpp", "from": "for (const FPropertyInfo& Property : Struct.Properties)", "to": 19, "mark": ["Property.bSetting", "Property.Tooltip.IsEmpty()", "Property.GetAddress(Values)", "GetSettingName(Property)", "bReadAtStart"], "checked": "ee5e10f36932"} -->
 
 A module registers a struct, and the engine goes through its [described members](../Technical/Reflection.md). Each member marked `Setting` becomes one setting: the prefix of the struct and the name of the member give its name, and the tooltip gives its description. A setting without a tooltip fails a check in every build but Shipping, so none stays without an explanation. The address of the member is kept too, because a change is written right into it.
 
@@ -48,9 +48,9 @@ A module registers a struct, and the engine goes through its [described members]
 
 ## From a line to a value
 
-<!-- stop {"id": "settings-line", "file": "Engine/Source/Engine/Application/Private/Application/Console/Objects/MConsole.cpp", "from": "const TArray<FString> Words = Text.Split", "to": 28, "mark": ["Settings.FindSetting(Words[0])", "PrintSetting", "ESettingLayer::Console", "FindCommand"], "checked": "b901e5fbcdad"} -->
+<!-- stop {"id": "settings-line", "file": "Engine/Source/Engine/Application/Private/Application/Console/Objects/MConsole.cpp", "from": "const TArray<FString> Words = Text.Split", "to": 28, "mark": ["Settings.FindSetting(Words[0])", "PrintSetting", "ESettingLayer::Console", "FindCommand"], "checked": "c78b218638f2"} -->
 
-In the editor, the command bar looks for a command of the editor first, and gives every other line to the console. In a game, the console gets each line. It asks if the first word is a setting. The name alone prints the value, and a name with a value changes it. The change goes into the console layer, which is above all others and ends with the run, so a value that you only tried is gone at the next start. If the word is no setting, the console looks for a console command.
+In the editor, the command bar looks for a command of the editor first, and gives every other line to the console. In a game, the console gets each line. It asks if the first word is a setting. The name alone prints the value, and a name with a value changes it. The change goes into the console layer, which is above all others and ends with the run, so a value that you only tried is gone at the next start. If the word is no setting, the console looks for a console command, and then for a command that a module registered.
 
 [`Engine/Source/Engine/Application/Private/Application/Console/Objects/MConsole.cpp`](../../Source/Engine/Application/Private/Application/Console/Objects/MConsole.cpp)
 

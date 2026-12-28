@@ -18,7 +18,7 @@ void LContentBrowserLibrary::Start(FContentBrowserData& Data, MEditor& Editor)
     const FContentBrowserSettings& Settings = Editor.GetApplication().GetSubsystem<MSettingRegistry>().GetSettings<FContentBrowserSettings>();
     Data.FoldersWidth = Settings.FoldersWidth;
     Data.DetailsWidth = Settings.DetailsWidth;
-    Data.TileSize = Settings.Tiles == "Small" ? EContentTileSize::Small : (Settings.Tiles == "Large" ? EContentTileSize::Large : EContentTileSize::Medium);
+    Data.TileSize = Settings.Tiles;
 }
 
 void LContentBrowserLibrary::Update(FContentBrowserData& Data, MEditor& Editor, bool bPressed)

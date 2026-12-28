@@ -15,6 +15,7 @@
 #include "World/Components/CPrefabLinkComponent.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Libraries/LEntityPropertiesLibrary.h"
+#include "World/Objects/MWorld.h"
 #include "World/Prefabs/Subsystems/SPrefabLibrarySubsystem.h"
 #include "World/Registries/MComponentRegistry.h"
 #include "World/Scenes/Libraries/LSceneLibrary.h"
@@ -86,16 +87,6 @@ FDetailsHeaderView LDetailsLibrary::GetHeader(MEditor& Editor)
         View.PrefabLabel = Prefab != nullptr ? MAssetRegistry::GetDisplayName(*Prefab) : FString("Missing prefab");
         View.bPrefabMissing = Prefab == nullptr;
         View.PartOf = Root != Entity ? FString::Format("part of '{}'", Root.GetName()) : FString();
-        View.bCanUsePrefab = !Editor.IsPlaying() && Prefab != nullptr;
-        View.bCanApply = !bScene;
-        View.RevertTooltip =
-            FString(bScene ? FStringView("Take this entity back to the scene's values; its place stays its own")
-                           : FStringView("Take this entity back to the prefab's values; its place stays its own"));
-        View.UnpackTooltip =
-            FString(bScene ? FStringView("Make the instance's entities plain entities, which no longer follow the "
-                                         "scene; the prefab instances it holds stay instances")
-                           : FStringView("Make the instance's entities plain entities, which no longer follow the "
-                                         "prefab; the instances it holds stay instances"));
     }
     return View;
 }
@@ -110,23 +101,6 @@ void LDetailsLibrary::Rename(MEditor& Editor, FStringView Name)
     }
     (void)Editor.RunCommand("entity.rename",
         FCommandArguments().SetArgument("entity", LWorldCommandsLibrary::GetReference(Entity)).SetArgument("name", Name));
-}
-
-void LDetailsLibrary::RevertToPrefab(MEditor& Editor)
-{
-    (void)Editor.RunCommand("prefab.revert", FCommandArguments().SetArgument("entity", LWorldCommandsLibrary::GetReference(Editor.GetSelection())));
-}
-
-TResult<FString> LDetailsLibrary::ApplyToPrefab(MEditor& Editor)
-{
-    const TOptional<FCommandResult> Applied = Editor.RunCommand(
-        "prefab.apply", FCommandArguments().SetArgument("entity", LWorldCommandsLibrary::GetReference(Editor.GetSelection())));
-    return Applied.IsSet() ? Applied->Message : FString();
-}
-
-void LDetailsLibrary::Unpack(MEditor& Editor)
-{
-    (void)Editor.RunCommand("prefab.unpack", FCommandArguments().SetArgument("entity", LWorldCommandsLibrary::GetReference(Editor.GetSelection())));
 }
 
 FDetailsComponentsView LDetailsLibrary::GetComponents(FDetailsData& Data, MEditor& Editor)
@@ -266,6 +240,7 @@ void LDetailsLibrary::RenameFolder(MEditor& Editor, FStringView Name)
         Editor.SelectFolder(Name.TrimStartAndEnd());
     }
 }
+
 FWorldSettingsView LDetailsLibrary::GetWorldSettings(MEditor& Editor)
 {
     MSceneDocument& Scene = Editor.GetActiveFile();

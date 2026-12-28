@@ -47,18 +47,6 @@ struct FDetailsHeaderView final
 
     /** The instance's root, when the entity is inside the instance */
     FString PartOf;
-
-    /** True when the prefab's buttons can be used */
-    bool bCanUsePrefab = false;
-
-    /** True when Apply shows; a scene changes where it is open */
-    bool bCanApply = false;
-
-    /** What Revert does */
-    FString RevertTooltip;
-
-    /** What Unpack does */
-    FString UnpackTooltip;
 };
 
 // A component's block: its header, and what the property grid needs to draw and edit it

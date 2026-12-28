@@ -137,6 +137,9 @@ public: // Functions
     /** A number for logs, unique among the living entities of the world */
     [[nodiscard]] uint32 GetNumber() const { return Handle; }
 
+    /** Its hash for sets and maps */
+    [[nodiscard]] uint64 GetTypeHash() const { return HashCombine(reinterpret_cast<uint64>(World), Handle); }
+
     /** Equal when both refer to the same entity of the same world */
     [[nodiscard]] bool operator==(const FEntity& Other) const = default;
 

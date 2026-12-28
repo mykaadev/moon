@@ -16,6 +16,9 @@ struct FToolViewInput final
     /** True while the left button, pressed on the picture, is held, also once the mouse left it */
     bool bHeld = false;
 
+    /** True in the frame in which that button goes down */
+    bool bPressed = false;
+
     /** True while Shift is held */
     bool bShift = false;
 

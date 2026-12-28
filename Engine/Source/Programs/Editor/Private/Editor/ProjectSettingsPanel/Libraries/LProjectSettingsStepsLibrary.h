@@ -14,6 +14,9 @@ public: // Functions
     /** The section that Info shows in: its own, or Other when it has none */
     [[nodiscard]] static FString GetSectionOf(const struct FSettingInfo& Info);
 
+    /** Name with spaces between its words: "FixedStepRate" becomes "Fixed Step Rate" */
+    [[nodiscard]] static FString SplitWords(FStringView Name);
+
     /** The name of a setting for people: "p.FixedStepRate" becomes "Fixed Step Rate" */
     [[nodiscard]] static FString GetDisplayName(FStringView Name);
 
@@ -26,12 +29,10 @@ public: // Functions
     /** The layer that changes to the setting Name go to: the user's file for preferences */
     [[nodiscard]] static ESettingLayer GetTarget(class MEditor& Editor, FStringView Name);
 
-
-
     /** True when Info shows: in the section or matching the search */
     [[nodiscard]] static bool IsListed(const FProjectSettingsData& Data, const struct FSettingInfo& Info);
 
-    /** Sets the field of Row from Info: a check for a bool, choices, else text */
+    /** Sets the field of Row from Info, and its value */
     static void SetField(FSettingRowView& Row, const struct FSettingInfo& Info);
 
     /** Adds to Row each layer that has a value of Info: the one in use, and those it overrides */

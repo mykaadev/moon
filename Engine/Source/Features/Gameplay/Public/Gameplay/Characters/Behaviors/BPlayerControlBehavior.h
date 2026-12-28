@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/CoreMinimal.h"
+#include "Gameplay/Types/FGameplayActions.h"
 #include "Input/Types/InputTypes.h"
 #include "World/Behaviors/BBehavior.h"
 
@@ -23,6 +24,22 @@ private: // Functions
     [[nodiscard]] static BPlayerControlBehavior* FindRunning(class MWorld& World, const BPlayerControlBehavior* Ignored);
 
 private: // Variables
+    /** The input context that holds the actions; it is on while the player is in control */
+    MPROPERTY(EditAnywhere, Advanced, Category("Input"), DisplayName("Context"), Suggestions("InputContexts"))
+    FString ContextName = FString(FGameplayActions::Play);
+
+    /** The input action that walks: X to the right and Y forward */
+    MPROPERTY(EditAnywhere, Advanced, Category("Input"), DisplayName("Move Action"), Suggestions("InputActions"))
+    FString MoveName = FString(FGameplayActions::Move);
+
+    /** The input action to hold to run */
+    MPROPERTY(EditAnywhere, Advanced, Category("Input"), DisplayName("Run Action"), Suggestions("InputActions"))
+    FString RunName = FString(FGameplayActions::Run);
+
+    /** The input action that jumps */
+    MPROPERTY(EditAnywhere, Advanced, Category("Input"), DisplayName("Jump Action"), Suggestions("InputActions"))
+    FString JumpName = FString(FGameplayActions::Jump);
+
     /** The player's input, owned by the session; null in a world without it */
     class SInputSubsystem* Input = nullptr;
 

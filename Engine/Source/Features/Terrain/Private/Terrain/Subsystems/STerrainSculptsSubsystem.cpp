@@ -188,6 +188,13 @@ TResult<FTerrainSculpt> STerrainSculptsSubsystem::Load(FAssetId Id) const
 
 void STerrainSculptsSubsystem::Read(FAssetId Id, FEntry& Entry) const
 {
+    if (Entry.Sculpt.IsValid() && Registry != nullptr && Registry->FindAsset(Id) == nullptr)
+    {
+        // Deleted on purpose; the terrain that used it says that it is missing
+        Entry.Sculpt.Reset();
+        Entry.bFailed = true;
+        return;
+    }
     TResult<FTerrainSculpt> File = Load(Id);
     if (File.IsError())
     {

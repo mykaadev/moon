@@ -31,14 +31,17 @@
 #include "Platform/Libraries/LPlatformShellLibrary.h"
 #include "ProjectBuild/Objects/MProjectBuildTask.h"
 #include "Projects/Libraries/LProjectsLibrary.h"
+#include "UI/Libraries/LUILayoutsLibrary.h"
 #include "UI/Libraries/LUILibrary.h"
 #include "UI/Libraries/LUIStylesLibrary.h"
 #include "UI/Objects/MUIContext.h"
 #include "UI/Registries/MUIPanelRegistry.h"
+#include "World/Objects/MWorld.h"
 
 MMainWindowTool::MMainWindowTool(MEditor& InEditor)
     : MEditorTool(InEditor), Editor(InEditor), Toolbar(InEditor)
 {
+    RegisterCommands();
 }
 
 void MMainWindowTool::DrawOverlay()
@@ -661,4 +664,75 @@ FMenuItem MMainWindowTool::PanelItem(const FUIPanel& Panel)
         return Item;
     }
     return Action(Panel.Desc.Title, EMainWindowAction::TogglePanel, Panel.Desc.Id.GetText(), true, Panel.bOpen);
+}
+
+void MMainWindowTool::RegisterCommands()
+{
+    FCommandDesc PanelCommand("panel.show", "Show Panel");
+    PanelCommand.Category = "View";
+    PanelCommand.Description = "Opens a panel and brings it to the front; --dock puts it in a dock, such as Bottom, or Floating.";
+    PanelCommand.Inputs.Add(FCommandInput::MakeRequired("panel", "panel id", ""));
+    PanelCommand.Inputs.Add(FCommandInput::MakeOptional("dock", "dock", "Where it goes: Left, Right, RightTop, RightBottom, Bottom, Center or Floating"));
+    PanelCommand.Run = [this](const FCommandArguments& Arguments)
+    {
+        return RunShowPanel(Arguments);
+    };
+    RegisterCommand(MoveTemp(PanelCommand));
+
+    FCommandDesc LayoutCommand("layout.check", "Check Layout Presets");
+    LayoutCommand.Category = "View";
+    LayoutCommand.Description = "Fails when one of the editor's layout presets names a panel that no panel has; other "
+                                "programs' presets are not checked.";
+    LayoutCommand.bReadsOnly = true;
+    LayoutCommand.Run = [this](const FCommandArguments&)
+    {
+        return RunCheckLayouts();
+    };
+    RegisterCommand(MoveTemp(LayoutCommand));
+}
+
+TResult<FCommandResult> MMainWindowTool::RunShowPanel(const FCommandArguments& Arguments)
+{
+    const FString& Id = Arguments.GetArgument("panel");
+    MUIContext& UI = Editor.GetApplication().GetUI();
+    if (UI.GetPanels().FindDesc(FName::FromRuntime(Id)) == nullptr)
+    {
+        return MakeError("No panel has the id '{}'. The Window menu lists the panels.", Id);
+    }
+    if (const FString* const DockName = Arguments.FindArgument("dock"); DockName != nullptr && !DockName->IsEmpty())
+    {
+        const TOptional<EUIDock> Dock = LUILayoutsLibrary::FindDock(*DockName);
+        if (!Dock.IsSet())
+        {
+            return MakeError("'{}' is no dock. Write Left, Right, RightTop, RightBottom, Bottom, Center or Floating.", *DockName);
+        }
+        UI.MovePanel(FName::FromRuntime(Id), Dock.GetValue());
+    }
+    UI.FocusPanel(FName::FromRuntime(Id));
+    return FCommandResult(FString::Format("Showed {}.", Id));
+}
+
+TResult<FCommandResult> MMainWindowTool::RunCheckLayouts()
+{
+    const MUIPanelRegistry& Panels = Editor.GetApplication().GetUI().GetPanels();
+    const TArray<FString> Names = LUILayoutsLibrary::GetNames("");
+    TArray<FString> Unknown;
+    for (const FString& Name : Names)
+    {
+        const TResult<FUILayout> Layout = LUILayoutsLibrary::FindLayout(Name, "");
+        ENGINE_RETURN_IF_ERROR(Layout);
+        for (const FString& Id : LUILayoutsLibrary::GetPanelIds(Layout.GetValue()))
+        {
+            if (Panels.FindDesc(FName::FromRuntime(Id)) == nullptr)
+            {
+                Unknown.Add(FString::Format("{} in {}", Id, Name));
+            }
+        }
+    }
+    if (!Unknown.IsEmpty())
+    {
+        return MakeError("No panel has these ids: {}.", FString::Join(Unknown, ", "));
+    }
+    return FCommandResult(
+        FString::Format("Every panel that the presets {} name is registered.", FString::Join(Names, ", ")));
 }

@@ -5,7 +5,7 @@ entity.create --name=Tuned --location=[0, 0, 100]
 select Tuned
 play.start
 script.wait --frames=4
-script.mouse --panel=Scene.Details --at=250,182 --do=double
+script.mouse --panel=Scene.Details --at=250,159 --do=double
 script.wait --frames=6
 script.key Ctrl A
 script.type 4
@@ -73,7 +73,7 @@ entity.create --name=Second --location=[0, 600, 100]
 select First, Second
 play.start
 script.wait --frames=4
-script.mouse --panel=Scene.Details --at=250,159 --do=double
+script.mouse --panel=Scene.Details --at=250,136 --do=double
 script.wait --frames=6
 script.key Ctrl A
 script.type 3
@@ -83,7 +83,7 @@ script.expect --entity=First --path=Transform.Local.Scale --value=[3.0, 1.0, 1.0
 script.expect --entity=Second --path=Transform.Local.Scale --value=[3.0, 1.0, 1.0]
 select First
 script.wait --frames=4
-script.mouse --panel=Scene.Details --at=330,182 --do=double
+script.mouse --panel=Scene.Details --at=330,159 --do=double
 script.wait --frames=6
 script.key Ctrl A
 script.type 5

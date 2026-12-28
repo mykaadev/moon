@@ -8,6 +8,7 @@
 #include "Editor/ProblemsPanel/Tools/MProblemsTool.h"
 #include "World/Components/CNameComponent.h"
 #include "World/Components/CPrefabLinkComponent.h"
+#include "World/Objects/MWorld.h"
 #include "World/Prefabs/Subsystems/SPrefabLibrarySubsystem.h"
 
 void LOutlinerStepsLibrary::KeepSortNames(FOutlinerList& List, const FOutlinerList& Last)

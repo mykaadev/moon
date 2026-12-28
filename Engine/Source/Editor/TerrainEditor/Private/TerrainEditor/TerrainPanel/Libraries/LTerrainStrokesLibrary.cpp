@@ -41,9 +41,8 @@ static constexpr int32 GroundTries = 8;
 
 bool LTerrainStrokesLibrary::HandleInput(FTerrainPanelData& Data, IEditorContext& Editor, const FToolViewInput& Input)
 {
-    const bool bPressed = Input.bHeld && !Data.bWasHeld;
-    Data.bWasHeld = Input.bHeld;
-    const bool bStroking = Data.Stroke.Terrain.IsValid();
+    // Also when the terrain itself was deleted under the brush
+    const bool bStroking = Data.Stroke.Sculpt.IsValid();
     if (!IsOn(Editor) || Editor.IsPlaying())
     {
         if (!IsOn(Editor))
@@ -57,7 +56,7 @@ bool LTerrainStrokesLibrary::HandleInput(FTerrainPanelData& Data, IEditorContext
     if (!Data.Piece.IsEmpty())
     {
         End(Data, Editor);
-        HandlePlacing(Data, Editor, Input, bPressed);
+        HandlePlacing(Data, Editor, Input);
         return true;
     }
     if (bStroking && !Input.bHeld)
@@ -82,7 +81,7 @@ bool LTerrainStrokesLibrary::HandleInput(FTerrainPanelData& Data, IEditorContext
         // Beside the ground and on the walls of caves, a click still selects, and a stroke waits for the ground to come back
         return bStroking;
     }
-    if (bPressed && Input.bOver && !bStroking)
+    if (Input.bPressed && Input.bOver && !bStroking)
     {
         if (const TResult<void> Begun = Begin(Data, Editor, *Data.Hover); Begun.IsError())
         {
@@ -115,7 +114,7 @@ bool LTerrainStrokesLibrary::HandleInput(FTerrainPanelData& Data, IEditorContext
 }
 
 void LTerrainStrokesLibrary::HandlePlacing(
-    FTerrainPanelData& Data, IEditorContext& Editor, const FToolViewInput& Input, bool bPressed)
+    FTerrainPanelData& Data, IEditorContext& Editor, const FToolViewInput& Input)
 {
     LUILibrary::HoldShortcut("Esc");
     if (LUILibrary::IsShortcutPressed("Esc", true))
@@ -124,7 +123,7 @@ void LTerrainStrokesLibrary::HandlePlacing(
         return;
     }
     Data.Hover = Input.bOver ? FindSpot(Editor, Input) : TOptional<FTerrainSpot>();
-    if (!bPressed || !Data.Hover.IsSet())
+    if (!Input.bPressed || !Data.Hover.IsSet())
     {
         return;
     }
@@ -190,7 +189,7 @@ TOptional<FVector> LTerrainStrokesLibrary::FindGroundPlace(FEntity Entity, const
             break;
         }
 
-        // Half of the way each time, so that a steep slope does not throw it back and forth
+        // Not the whole way each time, so that a steep slope does not throw it back and forth
         Point = Point + Direction * (Off / Direction.Z * 0.7f);
     }
 

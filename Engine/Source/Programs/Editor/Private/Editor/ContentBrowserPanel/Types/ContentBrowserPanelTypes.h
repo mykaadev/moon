@@ -4,14 +4,6 @@
 #include "EditorFramework/Properties/Types/PropertiesTypes.h"
 #include "UI/Types/UITypes.h"
 
-// How big the Content Browser's tiles are
-enum class EContentTileSize : uint8
-{
-    Small,
-    Medium,
-    Large,
-};
-
 // A place the Content Browser showed: Back and Forward return to it
 struct FContentPlace final
 {
@@ -150,8 +142,8 @@ struct FContentDetailsView final
     /** True for one asset, which has a place, dependencies and settings of its own */
     bool bOneAsset = false;
 
-    /** True when it can have a new name: one asset or a folder */
-    bool bCanRename = false;
+    /** True for several assets, which can be edited together */
+    bool bSeveral = false;
 
     /** Its type's name in capitals, or how many are selected */
     FString TypeTag;
@@ -162,7 +154,7 @@ struct FContentDetailsView final
     /** Its name without the extension */
     FString Name;
 
-    /** Its type and a line about it */
+    /** A line about it */
     FString Line;
 
     /** A second line, empty when there is none */
@@ -173,9 +165,6 @@ struct FContentDetailsView final
 
     /** Its path in Content */
     FString Path;
-
-    /** False while the game plays */
-    bool bCanEdit = true;
 
     /** Why the asset cannot change, and what to do instead; empty for the project's */
     FString KeptText;
@@ -217,6 +206,7 @@ enum class EContentAction : uint8
     PlaceInScene,
     ShowInFileManager,
     Rename,
+    Move,
     Duplicate,
     Copy,
     Cut,

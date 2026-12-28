@@ -29,6 +29,7 @@
 #include "UI/Libraries/LUILibrary.h"
 #include "UI/Objects/MUIContext.h"
 #include "World/Debug/Subsystems/SDebugDrawSubsystem.h"
+#include "World/Objects/MWorld.h"
 #include "World/Prefabs/Subsystems/SPrefabLibrarySubsystem.h"
 #include "World/Scenes/Libraries/LSceneLibrary.h"
 
@@ -197,11 +198,7 @@ void MEditor::OnShutdown(MApplication& InApplication)
 {
     Stop();
     InApplication.GetSubsystem<SPrefabLibrarySubsystem>().SetOnFilesChanged(nullptr);
-    for (const FString& Command : ConsoleCommands)
-    {
-        InApplication.GetConsole().UnregisterCommand(Command);
-    }
-    ConsoleCommands.SetNum(0);
+    InApplication.GetConsole().UnregisterCommand("select");
 
     // The tools stop their tasks and let go of their pictures' textures first
     DestroyTools();

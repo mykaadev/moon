@@ -35,19 +35,16 @@ void MAnimationTool::DrawOverlay()
 
 void MAnimationTool::RegisterCommands()
 {
-    const auto IsEditing = [this]() { return !Editor.IsPlaying(); };
     const FCommandInput Texture = FCommandInput::MakeRequired("asset", "asset", "A texture that is cut into pieces that lie in rows, each row an animation");
 
     FCommandDesc Open("animation.sheet", "Make Animations\xE2\x80\xA6");
     Open.Category = "Animation";
     Open.Description = "Makes flipbooks of the rows of a sheet, and puts them into an animation set. Asks for the names first.";
     Open.Inputs = {Texture};
-    Open.CanRun = IsEditing;
-    Open.RunsWhen = "while the game is stopped";
     Open.bBuiltIn = true;
     Open.Menus = {FString::Format("{}.{}", FEditorMenus::ContentBrowserContext.GetText(), FAssetsAssetTypes::Texture.GetText()), FString(FEditorMenus::SpriteSheet.GetText())};
     Open.Run = [this](const FCommandArguments& Arguments) { return OpenSheet(Arguments); };
-    RegisterCommand(MoveTemp(Open));
+    RegisterEditCommand(MoveTemp(Open));
 
     FCommandDesc Make("animation.make", "Make Animations of a Sheet");
     Make.Category = "Animation";
@@ -60,12 +57,10 @@ void MAnimationTool::RegisterCommands()
         FCommandInput::MakeOptional("once", "text", "The names of the animations that do not start again, such as \"Hit, Die\""),
         FCommandInput::MakeOptional("mirror", "bool", "Whether a side without a row shows the other one mirrored; left out, true"),
     };
-    Make.CanRun = IsEditing;
-    Make.RunsWhen = "while the game is stopped";
     Make.bUndoable = true;
     Make.bBuiltIn = true;
     Make.Run = [this](const FCommandArguments& Arguments) { return MakeAnimations(Arguments); };
-    RegisterCommand(MoveTemp(Make));
+    RegisterEditCommand(MoveTemp(Make));
 
     RegisterCommand(LModelSetsLibrary::MakeCommand(Editor));
     for (FCommandDesc& Command : LAnimatorCommandsLibrary::Make(Editor))

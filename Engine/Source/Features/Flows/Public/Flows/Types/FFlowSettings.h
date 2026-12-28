@@ -13,7 +13,7 @@ struct MSTRUCT(DisplayName("Flow")) FSceneFlow final
     MPROPERTY(EditAnywhere, DisplayName("Entity"), Tooltip("The one that it is about, such as a door. Steps that name nobody mean this one, and names look among its children first"))
     FEntityRef Entity;
 
-    MPROPERTY(EditAnywhere, DisplayName("Save Name"), Tooltip("Set it to keep the progress of the flow in a save. No two flows have the same"))
+    MPROPERTY(EditAnywhere, Advanced, DisplayName("Save Name"), Tooltip("Set it to keep the progress of the flow in a save. No two flows have the same"))
     FString SaveName;
 };
 

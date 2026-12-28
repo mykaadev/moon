@@ -10,6 +10,7 @@
 #include "UI/Objects/MUIContext.h"
 #include "World/Components/CGeneratedComponent.h"
 #include "World/Components/CTransformComponent.h"
+#include "World/Objects/MWorld.h"
 #include "World/Types/FScenePlane.h"
 
 MWorld& MEditor::GetShownWorld()
@@ -127,6 +128,11 @@ void MEditor::SetSelection(TArray<FEntity> Entities, FStringView Folder)
         }
     }
     Selected = MoveTemp(Entities);
+    SelectedLookup.Clear();
+    for (const FEntity Entity : Selected)
+    {
+        SelectedLookup.Add(Entity);
+    }
     SelectedFolder = FString(Folder);
     ++SelectionSerial;
 
@@ -172,9 +178,9 @@ bool MEditor::StepSelection(bool bForward)
 
 bool MEditor::IsHiddenInEditor(FEntity Entity) const
 {
-    for (FEntity Current = Entity; Current.IsValid(); Current = Current.GetParent())
+    for (FEntity Current = Entity; Current.IsValid() && !HiddenInEditor.IsEmpty(); Current = Current.GetParent())
     {
-        if (HiddenInEditor.Contains(Current.GetNumber()))
+        if (HiddenInEditor.Contains(Current))
         {
             return true;
         }
@@ -185,20 +191,29 @@ bool MEditor::IsHiddenInEditor(FEntity Entity) const
 void MEditor::SetHiddenInEditor(FEntity Entity, bool bHidden)
 {
     ++HiddenChanges;
-    HiddenInEditor.Remove(Entity.GetNumber());
     if (bHidden)
     {
-        HiddenInEditor.Add(Entity.GetNumber());
+        HiddenInEditor.Add(Entity);
+    }
+    else
+    {
+        HiddenInEditor.Remove(Entity);
     }
 }
 
 void MEditor::HideOnly(TArrayView<const FEntity> Entities)
 {
     ++HiddenChanges;
-    HiddenInEditor.SetNum(0);
+    for (const FEntity Entity : HiddenInEditor.ToArray())
+    {
+        if (Entity.GetWorld() == &GetShownWorld())
+        {
+            HiddenInEditor.Remove(Entity);
+        }
+    }
     for (const FEntity Entity : Entities)
     {
-        HiddenInEditor.Add(Entity.GetNumber());
+        HiddenInEditor.Add(Entity);
     }
 }
 
@@ -216,9 +231,12 @@ bool MEditor::IsLockedInEditor(FEntity Entity) const
 
 void MEditor::SetLockedInEditor(FEntity Entity, bool bLocked)
 {
-    LockedInEditor.Remove(Entity);
     if (bLocked)
     {
         LockedInEditor.Add(Entity);
+    }
+    else
+    {
+        LockedInEditor.Remove(Entity);
     }
 }

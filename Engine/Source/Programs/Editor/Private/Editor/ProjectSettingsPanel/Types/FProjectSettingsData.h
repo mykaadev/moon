@@ -22,9 +22,17 @@ struct FProjectSettingsData final
     /** The settings whose layers are unfolded */
     TArray<FString> Unfolded;
 
+    /** The sections whose rarely changed settings show */
+    TArray<FString> OpenedSections;
+
+    /** The setting whose number is being dragged or typed, which is saved as it is let go; empty for none */
+    FString DraggedSetting;
+
+    /** That number */
+    float DraggedValue = 0.0f;
+
     /** The command whose new keys are being recorded, or empty */
     FString RecordingFor;
-
 
     /** The game settings file whose values the draft holds */
     FAssetId GameSettingsId;

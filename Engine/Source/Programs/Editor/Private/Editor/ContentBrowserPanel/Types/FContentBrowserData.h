@@ -4,6 +4,7 @@
 #include "Authoring/Commands/Libraries/LAssetCommandsLibrary.h"
 #include "Core/CoreMinimal.h"
 #include "Editor/ContentBrowserPanel/Types/ContentBrowserPanelTypes.h"
+#include "EditorFramework/EditorSettings/Types/EditorSettingsTypes.h"
 #include "Platform/Objects/MFileDialog.h"
 #include "UI/Types/FUIStyle.h"
 
@@ -79,6 +80,9 @@ struct FContentBrowserData final
     /** The change count they were found at; the largest value finds them again */
     uint64 ReferencesAt = UINT64_MAX;
 
+    /** The change count of the project's files they were found at */
+    uint64 ReferencesAtFiles = 0;
+
     /** A second line about the selected asset, empty when it has nothing to add */
     FString InfoMore;
 
@@ -100,6 +104,9 @@ struct FContentBrowserData final
 
     /** The folder typed in the Move menu */
     FString MoveTarget;
+
+    /** True when the Move menu opens next */
+    bool bOpenMoveMenu = false;
 
     /** The clipboard's text while it holds assets to move; pasting any other text copies */
     FString CutText;

@@ -20,7 +20,7 @@ static constexpr float SmallestAside = 0.2f;
 /** How steep a face must be to be drawn on as a wall */
 static constexpr float WallSteepness = 0.9f;
 
-bool LBlockoutDraftsLibrary::HandleInput(FBlockoutPanelData& Data, IEditorContext& Editor, const FToolViewInput& Input, bool bPressed)
+bool LBlockoutDraftsLibrary::HandleInput(FBlockoutPanelData& Data, IEditorContext& Editor, const FToolViewInput& Input)
 {
     FBlockoutDraft& Draft = Data.Draft;
     Data.Next.Reset();
@@ -52,7 +52,7 @@ bool LBlockoutDraftsLibrary::HandleInput(FBlockoutPanelData& Data, IEditorContex
             const bool bPush = Draft.HeightAxis != Draft.Ground.Up && Data.Result == EBlockoutResult::Cut;
             Draft.Height = Snap(*Height - *Draft.HeightStart, Grid) * (bPush ? -1.0f : 1.0f);
         }
-        if (bPressed && Input.bOver && LMathLibrary::Abs(Draft.Height) > SmallestSide)
+        if (Input.bPressed && Input.bOver && LMathLibrary::Abs(Draft.Height) > SmallestSide)
         {
             LBlockoutEditsLibrary::Finish(Data, Editor);
             Draft = FBlockoutDraft();
@@ -68,7 +68,7 @@ bool LBlockoutDraftsLibrary::HandleInput(FBlockoutPanelData& Data, IEditorContex
             return true;
         }
         Data.Next = ToWorld(*Ground, *Place);
-        if (bPressed)
+        if (Input.bPressed)
         {
             Draft.Stage = EBlockoutStage::Ground;
             Draft.Ground = *Ground;
@@ -92,7 +92,7 @@ bool LBlockoutDraftsLibrary::HandleInput(FBlockoutPanelData& Data, IEditorContex
         }
         const bool bWide = Draft.Corners.Num() == 2 && LMathLibrary::Abs(Draft.Corners[1].X - Draft.Corners[0].X) > SmallestSide
             && LMathLibrary::Abs(Draft.Corners[1].Y - Draft.Corners[0].Y) > SmallestSide;
-        if (bWide && (bPressed || (Data.bDraftHeld && !Input.bHeld)))
+        if (bWide && (Input.bPressed || (Data.bDraftHeld && !Input.bHeld)))
         {
             StartHeight(Data);
         }
@@ -101,7 +101,7 @@ bool LBlockoutDraftsLibrary::HandleInput(FBlockoutPanelData& Data, IEditorContex
     }
     LUILibrary::HoldShortcut("Enter");
     const bool bOnFirst = Input.GetPixels(ToWorld(Draft.Ground, Draft.Corners[0])) < CloseReach;
-    if (LUILibrary::IsShortcutPressed("Enter", true) || (bPressed && Input.bOver && bOnFirst && Draft.Corners.Num() > 2))
+    if (LUILibrary::IsShortcutPressed("Enter", true) || (Input.bPressed && Input.bOver && bOnFirst && Draft.Corners.Num() > 2))
     {
         if (Draft.Corners.Num() > 2 && !LPolygonsLibrary::CrossesItself(Draft.Corners)
             && LMathLibrary::Abs(LPolygonsLibrary::GetArea(Draft.Corners)) > SmallestSide)
@@ -112,7 +112,7 @@ bool LBlockoutDraftsLibrary::HandleInput(FBlockoutPanelData& Data, IEditorContex
         LUILibrary::Notify(EUINotify::Error, "The outline crosses itself or covers nothing.");
         return true;
     }
-    if (bPressed && Input.bOver && Place.IsSet() && Draft.Corners.Last() != *Place)
+    if (Input.bPressed && Input.bOver && Place.IsSet() && Draft.Corners.Last() != *Place)
     {
         Draft.Corners.Add(*Place);
     }
@@ -247,11 +247,11 @@ TOptional<FBlockoutGround> LBlockoutDraftsLibrary::FindGround(const FToolViewInp
     }
 
     // On a blockout mesh, a shape can stand on every face. A mesh that is turned brings its own grid along
-    const FVector Normal = LBlockoutSolidsLibrary::GetNormal(Solid, Face->Face);
     const bool bTurned = !Space.Rotation.Equals(FQuat::Identity(), 1.0e-4f);
     Ground.Entity = Entity;
     Ground.Rotation = Space.Rotation;
-    Ground.Up = Space.Rotation.RotateVector(Normal);
+    Ground.Up = LBlockoutSolidsLibrary::GetWorldNormal(Solid, Face->Face, Space);
+    const FVector Normal = Space.Rotation.Inverse().RotateVector(Ground.Up);
     const FVector Side = LMathLibrary::Abs(Normal.Z) > WallSteepness ? FVector::CrossProduct(FVector::Right(), Normal)
                                                              : FVector::CrossProduct(FVector::Up(), Normal);
     Ground.X = Space.Rotation.RotateVector(Side.GetSafeNormal());

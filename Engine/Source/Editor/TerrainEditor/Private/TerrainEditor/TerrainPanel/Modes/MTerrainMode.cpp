@@ -8,12 +8,6 @@
 
 MTerrainMode::MTerrainMode(IEditorContext& InEditor, FTerrainPanelData& InData) : MEditorMode(InEditor, ModeId), Data(InData) {}
 
-void MTerrainMode::Enter()
-{
-    // A button that is down since before the mode began starts no stroke
-    Data.bWasHeld = true;
-}
-
 void MTerrainMode::Leave()
 {
     LTerrainStrokesLibrary::End(Data, Editor);

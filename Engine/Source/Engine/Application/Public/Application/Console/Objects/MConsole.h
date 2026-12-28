@@ -18,6 +18,9 @@ public: // Functions
     /** Adds a command. Its name must be new */
     void RegisterCommand(FConsoleCommandDesc Desc);
 
+    /** Also runs the commands of Registry, by their ids; null for none. A command of the console with the same name comes first */
+    void SetCommands(class MCommandRegistry* Registry) { Shared = Registry; }
+
     /** Removes the command Name */
     void UnregisterCommand(FStringView Name);
 
@@ -69,12 +72,15 @@ public: // Functions
     /** The lines typed so far, newest first, without repeats */
     [[nodiscard]] const TArray<FString>& GetHistory() const { return History; }
 
-    /** The registered commands, sorted by name */
+    /** The commands of the console itself, sorted by name, without those of SetCommands */
     [[nodiscard]] TArray<const FConsoleCommandDesc*> GetCommands() const;
 
 private:
     /** Runs Text, which is trimmed and not empty */
     void RunText(const FString& Text);
+
+    /** Runs Text as a line of the shared commands, printing its result or error */
+    void RunShared(const FString& Text);
 
     /** Adds help, cvars, reset and clear */
     void RegisterOwnCommands();
@@ -112,6 +118,9 @@ private: // Variables
 
     /** The commands, by name in lower case */
     TMap<FString, FConsoleCommandDesc> Commands;
+
+    /** The commands of the program that the console runs too, or null */
+    MCommandRegistry* Shared = nullptr;
 
     /** The output, oldest first */
     TArray<FConsoleLine> Lines;

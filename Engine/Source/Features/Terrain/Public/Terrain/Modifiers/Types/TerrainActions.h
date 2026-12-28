@@ -137,11 +137,11 @@ struct MSTRUCT(DisplayName("Paint"), Category("Surface"), Tooltip("Paints one of
     FVector2 Slope = FVector2(0.0f, 90.0f);
 
     /** How far its edge wanders in and out, so it does not look drawn with a ruler */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f), Units("cm"), Tooltip("How far its edge wanders in and out, so it looks grown and not drawn"))
+    MPROPERTY(EditAnywhere, Advanced, ClampMin(0.0f), Units("cm"), Tooltip("How far its edge wanders in and out, so it looks grown and not drawn"))
     float Ragged = 0.0f;
 
     /** How wide the seam to the ground around it is; 0 fades as far as the modifier does */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f), Units("cm"), Tooltip("How wide the seam to the ground around it is. 0: as wide as the modifier's Falloff"))
+    MPROPERTY(EditAnywhere, Advanced, ClampMin(0.0f), Units("cm"), Tooltip("How wide the seam to the ground around it is. 0: as wide as the modifier's Falloff"))
     float Seam = 100.0f;
 
     void Apply(FTerrainPatch& Patch) const override;

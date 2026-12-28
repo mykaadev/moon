@@ -21,7 +21,7 @@ struct MSTRUCT(DisplayName("Blockout Mesh")) CBlockoutMeshComponent final
     bool bCollides = true;
 
     /** How much it grips what slides on it: 0 is ice */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f), EditCondition("bCollides"))
+    MPROPERTY(EditAnywhere, Advanced, ClampMin(0.0f), EditCondition("bCollides"))
     float Friction = 0.6f;
 
     /** True to cast shadows */

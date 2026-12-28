@@ -10,12 +10,9 @@
 #include "Core/Settings/Registries/MSettingRegistry.h"
 #include "Editor/AssetTabs/Tools/MAssetTabsTool.h"
 #include "Editor/Builds/Tools/MBuildsTool.h"
-#include "Editor/CommandBar/Tools/MCommandBarTool.h"
-#include "Editor/Common/Libraries/LAssetPlacementLibrary.h"
 #include "Editor/Common/Libraries/LConsoleLinesLibrary.h"
 #include "Editor/Common/Libraries/LEditorStateLibrary.h"
 #include "Editor/Common/Libraries/LSelectionCommandsLibrary.h"
-#include "Editor/ContentBrowserPanel/Libraries/LContentBrowserLibrary.h"
 #include "Editor/ContentBrowserPanel/Tools/MContentBrowserTool.h"
 #include "Editor/SceneDialogs/Tools/MSceneDialogsTool.h"
 #include "Editor/Tasks/Tools/MTasksTool.h"
@@ -25,10 +22,8 @@
 #include "Input/Subsystems/SInputSubsystem.h"
 #include "ProjectBuild/Libraries/LProjectCodeLibrary.h"
 #include "Projects/Libraries/LProjectsLibrary.h"
-#include "UI/Libraries/LUILayoutsLibrary.h"
 #include "UI/Libraries/LUILibrary.h"
 #include "UI/Objects/MUIContext.h"
-#include "World/Types/FWorldAssetTypes.h"
 
 /** When the commands of a running game work, for the one who tries them without a game */
 static constexpr FStringView WhilePlaying = "while the game plays";
@@ -45,7 +40,6 @@ void MEditor::RegisterCommands()
     RegisterRunCommands();
     RegisterProjectCommands();
     RegisterRestartCommands();
-    RegisterAssetCommands();
     RegisterWindowCommands();
     RegisterModeCommands();
     RegisterConsoleCommands();
@@ -85,28 +79,6 @@ void MEditor::RegisterEditCommands()
         return RunRedo();
     };
     Commands->Register(MoveTemp(RedoCommand));
-
-    FCommandDesc HistoryCommand("edit.history", "Undo History");
-    HistoryCommand.Category = "Edit";
-    HistoryCommand.Description = "Shows every change of the document in front, to go back to one.";
-    HistoryCommand.Shortcut = "Ctrl H";
-    HistoryCommand.Run = [this](const FCommandArguments&)
-    {
-        Application->GetUI().FocusPanel(FEditorPanels::History);
-        return FCommandResult();
-    };
-    Commands->Register(MoveTemp(HistoryCommand));
-
-    FCommandDesc BarCommand("bar.open", "Search or Run");
-    BarCommand.Category = "Edit";
-    BarCommand.Description = "Opens the command bar, which finds assets, commands, settings, panels and entities.";
-    BarCommand.Inputs.Add(FCommandInput::MakeOptional("search", "text", "What to search for, such as \"@Crate\""));
-    BarCommand.Run = [this](const FCommandArguments& Arguments)
-    {
-        GetTool<MCommandBarTool>().Open(Arguments.GetArgumentOr("search", ""));
-        return FCommandResult();
-    };
-    Commands->Register(MoveTemp(BarCommand));
 }
 
 TResult<FCommandResult> MEditor::RunUndo(const FCommandArguments& Arguments)
@@ -437,184 +409,8 @@ const FAssetEntry* MEditor::FindDocumentAsset(const MSceneDocument& File) const
     return File.GetAssetId().IsValid() ? Application->GetSubsystem<MAssetRegistry>().FindAsset(File.GetAssetId()) : nullptr;
 }
 
-TResult<FAssetId> MEditor::FindBrowseTarget() const
-{
-    if (const FAssetId Viewed = FindViewedAsset(); Viewed.IsValid())
-    {
-        return Viewed;
-    }
-    const MSceneDocument& Active = GetActiveFile();
-    if (!GetSelection().IsValid() && Active.IsPrefab())
-    {
-        if (!Active.GetAssetId().IsValid())
-        {
-            return MakeError("{} is not imported yet; try again in a moment.", Active.GetName());
-        }
-        return Active.GetAssetId();
-    }
-    return LAssetPlacementLibrary::FindAssetOf(GetApplication(), GetSelection());
-}
-
-void MEditor::RegisterAssetCommands()
-{
-    FCommandDesc ToggleCommand("content.toggle", "Content Browser");
-    ToggleCommand.Category = "View";
-    ToggleCommand.Description =
-        "Opens the Content Browser and brings it to the front, or closes it when it is in front already.";
-    ToggleCommand.Shortcut = "Ctrl Space";
-    ToggleCommand.Run = [this](const FCommandArguments&)
-    {
-        return RunToggleContent();
-    };
-    Commands->Register(MoveTemp(ToggleCommand));
-
-    FCommandDesc OpenCommand("asset.open", "Open");
-    OpenCommand.Category = "Asset";
-    OpenCommand.Description = "Opens an asset where it is edited: a scene in place of the open one, a prefab in a tab of "
-                              "its own, and so anything else.";
-    OpenCommand.Inputs.Add(FCommandInput::MakeRequired(
-        "asset", "asset", "The asset's name, its path in Content such as Meshes/Rover, or its id"));
-    OpenCommand.Inputs.Add(
-        FCommandInput::MakeOptional("discard", "bool", "Leave the scene even with unsaved changes"));
-    OpenCommand.Run = [this](const FCommandArguments& Arguments)
-    {
-        return RunOpenAsset(Arguments);
-    };
-    Commands->Register(MoveTemp(OpenCommand));
-
-    FCommandDesc BrowseCommand("content.browse", "Show in Content Browser");
-    BrowseCommand.Category = "Asset";
-    BrowseCommand.Description =
-        "Shows an asset in the Content Browser, selected: the asset whose tab is in front, else the selected "
-        "entity's, else the open prefab's.";
-    BrowseCommand.Shortcut = "Ctrl B";
-    BrowseCommand.Inputs.Add(FCommandInput::MakeOptional("asset", "asset",
-        "The asset's name, its path in Content such as Meshes/Rover, or its id; left out, the one in front"));
-    BrowseCommand.Run = [this](const FCommandArguments& Arguments)
-    {
-        return RunBrowse(Arguments);
-    };
-    Commands->Register(MoveTemp(BrowseCommand));
-
-    FCommandDesc CopyIdCommand("asset.copyid", "Copy Asset Id");
-    CopyIdCommand.Category = "Asset";
-    CopyIdCommand.Description =
-        "Puts an asset's id on the clipboard: the asset given, or the one selected in the Content Browser.";
-    CopyIdCommand.Inputs.Add(FCommandInput::MakeOptional(
-        "asset", "asset", "The asset's name, its path in Content, or its id; left out, the selected one"));
-    CopyIdCommand.Run = [this](const FCommandArguments& Arguments)
-    {
-        return RunCopyAssetId(Arguments);
-    };
-    Commands->Register(MoveTemp(CopyIdCommand));
-}
-
-TResult<FCommandResult> MEditor::RunToggleContent()
-{
-    MUIContext& UI = Application->GetUI();
-    if (UI.IsPanelShown(FEditorPanels::ContentBrowser))
-    {
-        UI.GetPanels().SetOpen(FEditorPanels::ContentBrowser, false);
-    }
-    else
-    {
-        UI.FocusPanel(FEditorPanels::ContentBrowser);
-    }
-    return FCommandResult();
-}
-
-TResult<FCommandResult> MEditor::RunOpenAsset(const FCommandArguments& Arguments)
-{
-    const TResult<FAssetEntry> Entry = Application->GetSubsystem<MAssetRegistry>().Resolve(Arguments.GetArgument("asset"));
-    ENGINE_RETURN_IF_ERROR(Entry);
-    const FString Id = Entry->Id.ToString();
-    GetTool<MCommandBarTool>().NoteOpened(Entry->Id);
-    if (Entry->Type != FWorldAssetTypes::Scene && Entry->Type != FWorldAssetTypes::Prefab)
-    {
-        return Commands->Run("asset.view", FCommandArguments().SetArgument("asset", Id), EChangeSource::Editor);
-    }
-
-    // Scenes and prefabs open where they are edited, which play cannot share
-    if (IsPlaying())
-    {
-        return MakeError("Stop playing to open {}.", MAssetRegistry::GetDisplayName(*Entry));
-    }
-    if (Entry->Type == FWorldAssetTypes::Prefab)
-    {
-        return Commands->Run("prefab.edit", FCommandArguments().SetArgument("prefab", Id), EChangeSource::Editor);
-    }
-    if (Arguments.IsOn("discard"))
-    {
-        return Commands->Run(
-            "scene.open", FCommandArguments().SetArgument("scene", Id).SetArgument("discard", "true"), EChangeSource::Editor);
-    }
-    ENGINE_RETURN_IF_ERROR(GetTool<MSceneDialogsTool>().Open(Id));
-
-    // With a person there, a question about unsaved changes may show first
-    return IsUnattended() ? FCommandResult(FString::Format("Opened {}.", MAssetRegistry::GetDisplayName(*Entry))) : FCommandResult();
-}
-
-TResult<FCommandResult> MEditor::RunBrowse(const FCommandArguments& Arguments)
-{
-    FString Asset;
-    if (const FString* const Named = Arguments.FindArgument("asset"))
-    {
-        Asset = *Named;
-    }
-    else
-    {
-        const TResult<FAssetId> Target = FindBrowseTarget();
-        ENGINE_RETURN_IF_ERROR(Target);
-        Asset = Target->ToString();
-    }
-    const TResult<FAssetEntry> Entry = Application->GetSubsystem<MAssetRegistry>().Resolve(Asset);
-    ENGINE_RETURN_IF_ERROR(Entry);
-    Application->GetUI().FocusPanel(FEditorPanels::ContentBrowser);
-    GetTool<MContentBrowserTool>().BrowseTo(Entry->Id);
-    return FCommandResult(FString::Format("Showing {} in the Content Browser.", MAssetRegistry::GetDisplayName(*Entry)));
-}
-
-TResult<FCommandResult> MEditor::RunCopyAssetId(const FCommandArguments& Arguments)
-{
-    FAssetId Id = GetBrowsedAsset();
-    if (const FString* const Asset = Arguments.FindArgument("asset"))
-    {
-        const TResult<FAssetEntry> Entry = Application->GetSubsystem<MAssetRegistry>().Resolve(*Asset);
-        ENGINE_RETURN_IF_ERROR(Entry);
-        Id = Entry->Id;
-    }
-    if (!Id.IsValid())
-    {
-        return MakeError("Select an asset in the Content Browser, or give --asset.");
-    }
-    LUILibrary::CopyToClipboard(Id.ToString());
-    return FCommandResult("Copied the asset's id.");
-}
-
 void MEditor::RegisterWindowCommands()
 {
-    FCommandDesc PanelCommand("panel.show", "Show Panel");
-    PanelCommand.Category = "View";
-    PanelCommand.Description = "Opens a panel and brings it to the front; --dock puts it in a dock, such as Bottom, or Floating.";
-    PanelCommand.Inputs.Add(FCommandInput::MakeRequired("panel", "panel id", ""));
-    PanelCommand.Inputs.Add(FCommandInput::MakeOptional("dock", "dock", "Where it goes: Left, Right, RightTop, RightBottom, Bottom, Center or Floating"));
-    PanelCommand.Run = [this](const FCommandArguments& Arguments)
-    {
-        return RunShowPanel(Arguments);
-    };
-    Commands->Register(MoveTemp(PanelCommand));
-
-    FCommandDesc LayoutCommand("layout.check", "Check Layout Presets");
-    LayoutCommand.Category = "View";
-    LayoutCommand.Description = "Fails when one of the editor's layout presets names a panel that no panel has; other "
-                                "programs' presets are not checked.";
-    LayoutCommand.bReadsOnly = true;
-    LayoutCommand.Run = [this](const FCommandArguments&)
-    {
-        return RunCheckLayouts();
-    };
-    Commands->Register(MoveTemp(LayoutCommand));
-
     FCommandDesc CloseCommand("file.close", "Close Tab");
     CloseCommand.Category = "File";
     CloseCommand.Description =
@@ -652,17 +448,6 @@ void MEditor::RegisterWindowCommands()
         return RunNextTab();
     };
     Commands->Register(MoveTemp(NextCommand));
-
-    FCommandDesc QuitCommand("file.quit", "Quit");
-    QuitCommand.Category = "File";
-    QuitCommand.Description = "Closes the editor.";
-    QuitCommand.Shortcut = "Ctrl Q";
-    QuitCommand.Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
-    {
-        ENGINE_RETURN_IF_ERROR(GetTool<MSceneDialogsTool>().Quit());
-        return FCommandResult();
-    };
-    Commands->Register(MoveTemp(QuitCommand));
 }
 
 TResult<FCommandResult> MEditor::RunNextTab()
@@ -681,72 +466,9 @@ TResult<FCommandResult> MEditor::RunNextTab()
     return FCommandResult(FString::Format("Showing {}.", GetActiveFile().GetName()));
 }
 
-TResult<FCommandResult> MEditor::RunShowPanel(const FCommandArguments& Arguments)
-{
-    const FString& Id = Arguments.GetArgument("panel");
-    MUIContext& UI = Application->GetUI();
-    if (UI.GetPanels().FindDesc(FName::FromRuntime(Id)) == nullptr)
-    {
-        return MakeError("No panel has the id '{}'. The Window menu lists the panels.", Id);
-    }
-    if (const FString* const DockName = Arguments.FindArgument("dock"); DockName != nullptr && !DockName->IsEmpty())
-    {
-        const TOptional<EUIDock> Dock = LUILayoutsLibrary::FindDock(*DockName);
-        if (!Dock.IsSet())
-        {
-            return MakeError("'{}' is no dock. Write Left, Right, RightTop, RightBottom, Bottom, Center or Floating.", *DockName);
-        }
-        UI.MovePanel(FName::FromRuntime(Id), Dock.GetValue());
-    }
-    UI.FocusPanel(FName::FromRuntime(Id));
-    return FCommandResult(FString::Format("Showed {}.", Id));
-}
-
-TResult<FCommandResult> MEditor::RunCheckLayouts()
-{
-    const MUIPanelRegistry& Panels = Application->GetUI().GetPanels();
-    const TArray<FString> Names = LUILayoutsLibrary::GetNames("");
-    TArray<FString> Unknown;
-    for (const FString& Name : Names)
-    {
-        const TResult<FUILayout> Layout = LUILayoutsLibrary::FindLayout(Name, "");
-        ENGINE_RETURN_IF_ERROR(Layout);
-        for (const FString& Id : LUILayoutsLibrary::GetPanelIds(Layout.GetValue()))
-        {
-            if (Panels.FindDesc(FName::FromRuntime(Id)) == nullptr)
-            {
-                Unknown.Add(FString::Format("{} in {}", Id, Name));
-            }
-        }
-    }
-    if (!Unknown.IsEmpty())
-    {
-        return MakeError("No panel has these ids: {}.", FString::Join(Unknown, ", "));
-    }
-    return FCommandResult(
-        FString::Format("Every panel that the presets {} name is registered.", FString::Join(Names, ", ")));
-}
-
 void MEditor::RegisterConsoleCommands()
 {
-    // Each command also runs from the console, by its id, as the palette shows it
-    MConsole& Console = Application->GetConsole();
-    for (const FCommandDesc& Command : Commands->GetCommands())
-    {
-        const FString Id = Command.Id;
-        FConsoleCommandDesc ConsoleCommand;
-        ConsoleCommand.Name = Id;
-        ConsoleCommand.Arguments = MCommandRegistry::GetUsage(Command).Mid(Id.Len()).TrimStartAndEnd();
-        ConsoleCommand.Description = Command.Title;
-        ConsoleCommand.Run = [this, Id](MConsole& InConsole, TArrayView<const FString> Words)
-        {
-            RunFromConsole(InConsole, Id, Words);
-        };
-        Console.RegisterCommand(MoveTemp(ConsoleCommand));
-        ConsoleCommands.Add(Id);
-    }
-
-    // The short word for entity.select
+    // The short word for entity.select, whose names may hold spaces and commas
     FConsoleCommandDesc SelectCommand;
     SelectCommand.Name = "select";
     SelectCommand.Arguments = "<name>[, <name>...]";
@@ -756,8 +478,7 @@ void MEditor::RegisterConsoleCommands()
     {
         SelectFromConsole(InConsole, Words);
     };
-    Console.RegisterCommand(MoveTemp(SelectCommand));
-    ConsoleCommands.Add("select");
+    Application->GetConsole().RegisterCommand(MoveTemp(SelectCommand));
 }
 
 TResult<FCommandResult> MEditor::RunStep(const FCommandArguments& Arguments)
@@ -797,26 +518,6 @@ TResult<FCommandResult> MEditor::RunStep(const FCommandArguments& Arguments)
     return Result;
 }
 
-void MEditor::RunFromConsole(MConsole& Console, FStringView Id, TArrayView<const FString> Words)
-{
-    const FCommandDesc* const Command = Commands->FindCommand(Id);
-    const TResult<FCommandArguments> Arguments =
-        Command != nullptr ? FCommandArguments::Parse(Words, *Command) : TResult<FCommandArguments>(FCommandArguments());
-    const TResult<FCommandResult> Result = Arguments.IsOk() ? Commands->Run(Id, *Arguments, EChangeSource::Console)
-                                                            : TResult<FCommandResult>(Arguments.GetError());
-    // A failed command prints as an error, which also fails its line in a command file
-    if (Result.IsError())
-    {
-        Console.Print(Result.GetError().Message, EConsoleTone::Error);
-        return;
-    }
-    Console.Follow(*Result);
-    if (const FString Text = LCommandTablesLibrary::GetText(*Result); !Text.IsEmpty())
-    {
-        Console.Print(Text);
-    }
-}
-
 void MEditor::SelectFromConsole(MConsole& Console, TArrayView<const FString> Words)
 {
     const FString Names = FString::Join(Words, " ").TrimStartAndEnd();
@@ -826,7 +527,16 @@ void MEditor::SelectFromConsole(MConsole& Console, TArrayView<const FString> Wor
         Console.Print("select needs a name, such as select Ship, or several, such as select Rock, Ship.", EConsoleTone::Warning);
         return;
     }
-    RunFromConsole(Console, "entity.select", Words);
+    const TResult<FCommandResult> Result = Commands->RunLine(FString::Format("entity.select {}", Names), EChangeSource::Console);
+    if (Result.IsError())
+    {
+        Console.Print(Result.GetError().Message, EConsoleTone::Error);
+        return;
+    }
+    if (const FString Text = LCommandTablesLibrary::GetText(*Result); !Text.IsEmpty())
+    {
+        Console.Print(Text);
+    }
 }
 
 void MEditor::RegisterShortcutSettings()

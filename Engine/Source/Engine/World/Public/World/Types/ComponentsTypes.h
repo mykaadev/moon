@@ -49,7 +49,7 @@ struct FExposureSettings final
     bool bAutomatic = true;
 
     /** Exposure value at ISO 100 when not automatic: 15 sunny, 7 lit room, -2 moonlight */
-    MPROPERTY(EditAnywhere, ClampMin(-10.0f), ClampMax(25.0f))
+    MPROPERTY(EditAnywhere, EditCondition("!bAutomatic"), ClampMin(-10.0f), ClampMax(25.0f))
     float ExposureValue = 15.0f;
 
     /** Stops brighter (above 0) or darker (below 0), automatic or not */
@@ -57,19 +57,19 @@ struct FExposureSettings final
     float Compensation = 0.0f;
 
     /** The darkest exposure value that automatic exposure goes to */
-    MPROPERTY(EditAnywhere, ClampMin(-10.0f), ClampMax(25.0f))
+    MPROPERTY(EditAnywhere, Advanced, EditCondition("bAutomatic"), ClampMin(-10.0f), ClampMax(25.0f))
     float MinimumExposureValue = -4.0f;
 
     /** The brightest exposure value that automatic exposure goes to */
-    MPROPERTY(EditAnywhere, ClampMin(-10.0f), ClampMax(25.0f))
+    MPROPERTY(EditAnywhere, Advanced, EditCondition("bAutomatic"), ClampMin(-10.0f), ClampMax(25.0f))
     float MaximumExposureValue = 18.0f;
 
     /** How fast automatic exposure follows a change, per second */
-    MPROPERTY(EditAnywhere, ClampMin(0.01f))
+    MPROPERTY(EditAnywhere, Advanced, EditCondition("bAutomatic"), ClampMin(0.01f))
     float AdaptationSpeed = 1.5f;
 
     /** How scene light becomes display colors */
-    MPROPERTY(EditAnywhere)
+    MPROPERTY(EditAnywhere, Advanced)
     ETonemapper Tonemapper = ETonemapper::AgX;
 };
 
@@ -77,7 +77,7 @@ struct FExposureSettings final
 struct FShadowSettings final
 {
     /** How far from the camera shadows reach, in centimeters */
-    MPROPERTY(EditAnywhere, ClampMin(100.0f))
+    MPROPERTY(EditAnywhere, Units("cm"), ClampMin(100.0f))
     float Distance = 20000.0f;
 
     /** How many shadow texels a pixel gets across: 1 is as sharp as the screen, and less is softer and costs less */
@@ -85,10 +85,10 @@ struct FShadowSettings final
     float Sharpness = 1.0f;
 
     /** Moves surfaces toward the sun before shadow tests, in shadow texels */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f))
+    MPROPERTY(EditAnywhere, Advanced, ClampMin(0.0f))
     float DepthBias = 0.5f;
 
     /** Moves surfaces out along normals before shadow tests, in shadow texels */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f))
+    MPROPERTY(EditAnywhere, Advanced, ClampMin(0.0f))
     float NormalBias = 0.5f;
 };

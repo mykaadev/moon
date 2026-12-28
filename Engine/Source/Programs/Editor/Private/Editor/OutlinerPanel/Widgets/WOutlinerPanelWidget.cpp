@@ -202,7 +202,6 @@ void WOutlinerPanelWidget::DrawFolderRow(const FOutlinerFolderView& Folder)
         ContextFolder = Folder.Folder;
         OpenMenu = FolderMenuId;
     }
-    LUILibrary::Tooltip(FString::Format("{}\nClick to select the folder. Right-click for more.", Folder.Folder));
     LUILibrary::TableColumn();
     if (LUILibrary::IconButton(Folder.bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, Folder.bFolded ? "Expand" : "Collapse"))
     {
@@ -238,15 +237,15 @@ void WOutlinerPanelWidget::DrawEntityRow(const FOutlinerEntityView& Row, int32 D
         ContextEntity = Row.Entity;
         OpenMenu = EntityMenuId;
     }
-    LUILibrary::Tooltip(FString::Format("{}\nClick to select. Ctrl or Shift adds to the selection. Right-click for more.", Row.Name));
+    LUILibrary::Tooltip(FString::Format("{}\n{}", Row.Name, Row.Type));
     if (Row.bUnsaved)
     {
         LUILibrary::MarkRowChanged();
     }
 
-    // Visible in the viewport: an eye that hides it there, in the editor only
+    // Visible in the viewport: an eye that hides it there, in the editor only. It shows on the row under the mouse, and on hidden ones
     const FUIColors& Colors = LUILibrary::GetStyle().Colors;
-    if (LUILibrary::IconButton(Row.bHidden ? EUIIcon::EyeOff : EUIIcon::Eye, Row.bHidden ? "Show in Editor\nOnly hides it here; the game still draws it." : "Hide in Editor\nOnly hides it here; the game still draws it.",
+    if ((Row.bHidden || LUILibrary::IsRowHovered()) && LUILibrary::IconButton(Row.bHidden ? EUIIcon::EyeOff : EUIIcon::Eye, Row.bHidden ? "Show in Editor\nOnly hides it here; the game still draws it." : "Hide in Editor\nOnly hides it here; the game still draws it.",
             Row.bHidden ? Colors.TextMuted : Colors.TextFaint))
     {
         LOutlinerLibrary::ToggleHidden(Editor, Row.Entity);

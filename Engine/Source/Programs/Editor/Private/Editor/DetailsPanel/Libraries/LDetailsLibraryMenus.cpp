@@ -1,12 +1,15 @@
 #include "Editor/DetailsPanel/Libraries/LDetailsLibrary.h"
 
 #include "Application/Objects/MApplication.h"
+#include "Assets/Registries/MAssetRegistry.h"
 #include "Authoring/Commands/Libraries/LWorldCommandsLibrary.h"
 #include "Core/Reflection/Libraries/LPropertyTextLibrary.h"
 #include "Editor/DetailsPanel/Libraries/LDetailsStepsLibrary.h"
 #include "Editor/Objects/MEditor.h"
 #include "UI/Libraries/LUILibrary.h"
+#include "World/Components/CPrefabLinkComponent.h"
 #include "World/Registries/MComponentRegistry.h"
+#include "World/Types/FWorldAssetTypes.h"
 
 TArray<FMenuItem> LDetailsLibrary::BuildAddMenu(MEditor& Editor)
 {
@@ -58,6 +61,35 @@ TArray<FMenuItem> LDetailsLibrary::BuildMoreMenu(MEditor& Editor)
     Items.Add(LMenusLibrary::Action("Expand All", EDetailsAction::ExpandAll));
     Items.Add(LMenusLibrary::Separator());
     Items.Add(LMenusLibrary::Command(Editor, "entity.delete", {}, {}, EUITone::Error));
+    return Items;
+}
+
+TArray<FMenuItem> LDetailsLibrary::BuildPrefabMenu(MEditor& Editor)
+{
+    TArray<FMenuItem> Items;
+    const FEntity Entity = Editor.GetSelection();
+    const CPrefabLinkComponent* const Link = Entity.IsValid() ? Entity.FindComponent<CPrefabLinkComponent>() : nullptr;
+    if (Link == nullptr)
+    {
+        return Items;
+    }
+
+    // Without its asset, all that is left to do is to unpack
+    const FAssetEntry* const Prefab = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Link->Prefab);
+    const FCommandArguments OnEntity = FCommandArguments().SetArgument("entity", LWorldCommandsLibrary::GetReference(Entity));
+    if (Prefab != nullptr)
+    {
+        LMenusLibrary::AddEditPrefab(Items, Editor, Entity);
+        Items.Add(LMenusLibrary::BrowseToAsset(Editor, Link->Prefab));
+        Items.Add(LMenusLibrary::Separator());
+        if (Prefab->Type != FWorldAssetTypes::Scene)
+        {
+            Items.Add(LMenusLibrary::Command(Editor, "prefab.apply", OnEntity));
+        }
+        Items.Add(LMenusLibrary::Command(Editor, "prefab.revert", OnEntity));
+        Items.Add(LMenusLibrary::Separator());
+    }
+    Items.Add(LMenusLibrary::Command(Editor, "prefab.unpack", OnEntity));
     return Items;
 }
 

@@ -16,7 +16,7 @@ struct CSpriteComponent final
     FString Piece;
 
     /** The size in centimeters: X is texture width, Y is texture height */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f))
+    MPROPERTY(EditAnywhere, Units("cm"), EditCondition("!bSizeFromPiece"), ClampMin(0.0f))
     FVector2 Size = FVector2(100.0f, 100.0f);
 
     /** True when a piece sets the size: its pixels times the Size of a Pixel of the texture. So a flipbook keeps its shape when its frames differ */
@@ -25,7 +25,7 @@ struct CSpriteComponent final
     bool bSizeFromPiece = false;
 
     /** Moves the picture away from the entity, in centimeters: X to the right and Y up */
-    MPROPERTY(EditAnywhere, Units("cm"), Tooltip("Moves the picture away from the entity: X to the right and Y up"))
+    MPROPERTY(EditAnywhere, Advanced, Units("cm"), Tooltip("Moves the picture away from the entity: X to the right and Y up"))
     FVector2 Offset;
 
     /** True to show the picture the other way around, left to right, around the pivot of its piece */
@@ -41,7 +41,7 @@ struct CSpriteComponent final
     int32 DrawOrder = 0;
 
     /** True to draw it as one with the sprite of its parent. DrawOrder then counts only among them: the parent is 0 */
-    MPROPERTY(EditAnywhere,
+    MPROPERTY(EditAnywhere, Advanced,
         Tooltip("Draws it as one with the sprite of its parent, such as a weapon in a hand. Draw Order then counts only among them: below 0 is behind the parent"))
     bool bWithParent = false;
 

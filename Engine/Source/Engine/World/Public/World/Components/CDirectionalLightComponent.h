@@ -7,7 +7,7 @@
 struct CDirectionalLightComponent final
 {
     /** How much light falls on a surface facing it, in lux */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f))
+    MPROPERTY(EditAnywhere, Units("lx"), ClampMin(0.0f))
     float Illuminance = 100000.0f;
 
     /** Its color */
@@ -19,6 +19,6 @@ struct CDirectionalLightComponent final
     bool bCastShadows = true;
 
     /** How its shadows are drawn */
-    MPROPERTY(EditAnywhere, Category("Shadows"))
+    MPROPERTY(EditAnywhere, EditCondition("bCastShadows"), Category("Shadows"))
     FShadowSettings Shadows;
 };

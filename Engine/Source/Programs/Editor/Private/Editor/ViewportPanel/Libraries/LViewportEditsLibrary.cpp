@@ -14,6 +14,7 @@
 #include "UI/Libraries/LUILibrary.h"
 #include "World/Components/CCameraComponent.h"
 #include "World/Components/CTransformComponent.h"
+#include "World/Objects/MWorld.h"
 
 // How far inside the box's edges the corner lines of Snap to Floor start, as a share of its size
 static constexpr float FloorInset = 0.1f;
@@ -380,6 +381,11 @@ TResult<FCommandResult> LViewportEditsLibrary::SnapToFloor(MEditor& Editor)
     {
         return MakeError("The selection's meshes are still loading; try again in a moment.");
     }
+    TSet<FEntity> Ignored;
+    for (const FEntity Root : Roots)
+    {
+        Ignored.Add(Root);
+    }
     BeginEdit(Editor, "Snap to Floor", Roots);
     TArray<FEntity> Resting;
     for (const FEntity Root : Roots)
@@ -391,7 +397,7 @@ TResult<FCommandResult> LViewportEditsLibrary::SnapToFloor(MEditor& Editor)
             Min = Location;
             Max = Location;
         }
-        if (const TOptional<float> Floor = FindFloor(Editor, Min, Max, Roots))
+        if (const TOptional<float> Floor = FindFloor(Editor, Min, Max, Ignored))
         {
             SetWorldPlace(Root, FVector(Location.X, Location.Y, Location.Z + Floor.GetValue() - Min.Z));
             Resting.Add(Root);
@@ -555,15 +561,17 @@ void LViewportEditsLibrary::BeginEdit(MEditor& Editor, FStringView Title, TArray
 void LViewportEditsLibrary::EndEdit(MEditor& Editor, TArrayView<const FEntity> Entities)
 {
     MTransactions& Transactions = Editor.GetTransactions();
-    for (const FEntity Entity : Entities)
+    const TArray<FString> References = LWorldCommandsLibrary::GetReferences(Entities);
+    for (int32 Index = 0; Index < Entities.Num(); ++Index)
     {
+        const FEntity Entity = Entities[Index];
         const CTransformComponent* const Transform = Entity.IsValid() ? Entity.FindComponent<CTransformComponent>() : nullptr;
         if (Transform == nullptr)
         {
             continue;
         }
         const FTransform& Local = Transform->Local;
-        const FString Reference = LWorldCommandsLibrary::GetReference(Entity);
+        const FString& Reference = References[Index];
         Transactions.AddCommand(
             FString::Format("property.set --entity={} --path=Transform.Local.Location --value=[{}, {}, {}]", Reference,
                 Local.Location.X, Local.Location.Y, Local.Location.Z));
@@ -635,7 +643,7 @@ void LViewportEditsLibrary::SetWorldPlace(FEntity Entity, const FVector& Locatio
     Transform.bTeleport = true;
 }
 
-TOptional<float> LViewportEditsLibrary::FindFloor(MEditor& Editor, const FVector& Min, const FVector& Max, TArrayView<const FEntity> Ignored)
+TOptional<float> LViewportEditsLibrary::FindFloor(MEditor& Editor, const FVector& Min, const FVector& Max, const TSet<FEntity>& Ignored)
 {
     // The middle and four corners a little inside the edges, each straight down
     const FVector Inset = (Max - Min) * FloorInset;

@@ -21,6 +21,9 @@ static constexpr float EdgeReach = 9.0f;
 static constexpr float PointMark = 7.0f;
 static constexpr float SelectedMark = 11.0f;
 
+/** From which cosine of the angle between them two faces face one way */
+static constexpr float SameWay = 0.9999f;
+
 /** The place on the line from A to B that is nearest to the sight line of Input */
 static FVector FindNearest(const FToolViewInput& Input, const FVector& A, const FVector& B)
 {
@@ -32,7 +35,7 @@ static FVector FindNearest(const FToolViewInput& Input, const FVector& A, const 
     return A + Way * (Squared > 1.0e-6f ? LMathLibrary::Clamp(-FVector::DotProduct(FlatFrom, FlatWay) / Squared, 0.0f, 1.0f) : 0.0f);
 }
 
-bool LBlockoutEditsLibrary::HandleInput(FBlockoutPanelData& Data, IEditorContext& Editor, const FToolViewInput& Input, bool bPressed)
+bool LBlockoutEditsLibrary::HandleInput(FBlockoutPanelData& Data, IEditorContext& Editor, const FToolViewInput& Input)
 {
     if (Data.Drag.bOn)
     {
@@ -57,7 +60,7 @@ bool LBlockoutEditsLibrary::HandleInput(FBlockoutPanelData& Data, IEditorContext
             return true;
         }
         FindSlice(Data, Input);
-        if (bPressed && Input.bOver && Data.SlicePoint.IsSet())
+        if (Input.bPressed && Input.bOver && Data.SlicePoint.IsSet())
         {
             const FEntity Entity = Data.Hover.Entity;
             Change(Editor, Entity, "Slice", [&Data](CBlockoutMeshComponent& Mesh)
@@ -72,14 +75,14 @@ bool LBlockoutEditsLibrary::HandleInput(FBlockoutPanelData& Data, IEditorContext
     if (Data.Hover.IsEmpty())
     {
         // A click beside all parts lets go of them first; the next one selects as anywhere else
-        if (bPressed && Input.bOver && !Data.Selected.IsEmpty())
+        if (Input.bPressed && Input.bOver && !Data.Selected.IsEmpty())
         {
             Data.Selected = FBlockoutParts();
             return true;
         }
         return false;
     }
-    if (bPressed && Input.bOver)
+    if (Input.bPressed && Input.bOver)
     {
         if (Input.bCtrl && Data.Selected.Entity == Data.Hover.Entity)
         {
@@ -122,11 +125,10 @@ void LBlockoutEditsLibrary::UpdateSelection(FBlockoutPanelData& Data, const IEdi
         return !Solid.Points.IsValidIndex(Point);
     };
     const bool bGone = Data.Selected.Points.ContainsByPredicate(IsGone)
-        || Data.Selected.Edges.ContainsByPredicate([Edges = Data.Selected.Edges.IsEmpty() ? TArray<FBlockoutEdge>()
-                                                                                          : LBlockoutSolidsLibrary::GatherEdges(Solid)](const FBlockoutEdge& Edge)
+        || Data.Selected.Edges.ContainsByPredicate([&Solid](const FBlockoutEdge& Edge)
         {
             // Undo may leave both points without a side between them
-            return !Edges.Contains(Edge);
+            return !LBlockoutSolidsLibrary::HasEdge(Solid, Edge);
         })
         || Data.Selected.Faces.ContainsByPredicate([&Solid](int32 Face)
         {
@@ -258,8 +260,7 @@ void LBlockoutEditsLibrary::BeginDrag(FBlockoutPanelData& Data, const FToolViewI
     Data.Drag.bExtrude = Input.bShift && !Data.Selected.Faces.IsEmpty();
     if (!Data.Selected.Faces.IsEmpty())
     {
-        Data.Drag.Axis =
-            Data.Selected.Entity.ComputeWorldTransform().Rotation.RotateVector(LBlockoutSolidsLibrary::GetNormal(Solid, Data.Hover.Faces[0]));
+        Data.Drag.Axis = LBlockoutSolidsLibrary::GetWorldNormal(Solid, Data.Hover.Faces[0], Data.Selected.Entity.ComputeWorldTransform());
         Data.Drag.PullAxis = LBlockoutDraftsLibrary::GetPullAxis(Input, Data.Drag.Axis);
     }
 }
@@ -439,27 +440,17 @@ void LBlockoutEditsLibrary::Finish(const FBlockoutPanelData& Data, IEditorContex
         return;
     }
     const FBlockoutSolid InWorld = LBlockoutSolidsLibrary::Transform(Solid, Place);
-    MTransactions& Transactions = Editor.GetTransactions();
-    Transactions.Begin(FString::Format("{} {}", Data.Result == EBlockoutResult::Join ? "Join" : "Cut", Name), EChangeSource::Editor);
-    bool bChanged = false;
-    if (Data.Result == EBlockoutResult::Join)
+    const bool bJoin = Data.Result == EBlockoutResult::Join;
+    const TResult<bool> Changed = Combine(Editor, bJoin ? TArray<FEntity>({On}) : GatherTouched(Editor, InWorld), Name, InWorld,
+        Material, bJoin ? EBlockoutCombine::Join : EBlockoutCombine::Cut);
+    if (Changed.IsError())
     {
-        bChanged = Combine(Editor, On, InWorld, Material, EBlockoutCombine::Join);
+        LUILibrary::Notify(EUINotify::Error, Changed.GetError().Message);
     }
-    else
+    else if (!*Changed)
     {
-        for (const FEntity Entity : GatherTouched(Editor, InWorld))
-        {
-            bChanged = Combine(Editor, Entity, InWorld, Material, EBlockoutCombine::Cut) || bChanged;
-        }
-    }
-    if (!bChanged)
-    {
-        (void)Transactions.Cancel();
         LUILibrary::Notify(EUINotify::Info, "The shape reaches into no blockout mesh. Push it into one to cut.");
-        return;
     }
-    Transactions.End();
 }
 
 TResult<FEntity> LBlockoutEditsLibrary::Add(
@@ -491,11 +482,99 @@ TResult<FEntity> LBlockoutEditsLibrary::Add(
     return Entity;
 }
 
-bool LBlockoutEditsLibrary::Combine(
-    IEditorContext& Editor, FEntity Entity, const FBlockoutSolid& Solid, FAssetId Material, EBlockoutCombine How)
+TResult<bool> LBlockoutEditsLibrary::Combine(IEditorContext& Editor, const TArray<FEntity>& Entities, FStringView Name,
+    const FBlockoutSolid& Solid, FAssetId Material, EBlockoutCombine How)
 {
-    const CBlockoutMeshComponent& Mesh = Entity.GetComponent<CBlockoutMeshComponent>();
-    FBlockoutSolid Other = LBlockoutSolidsLibrary::InverseTransform(Solid, Entity.ComputeWorldTransform());
+    MTransactions& Transactions = Editor.GetTransactions();
+    Transactions.Begin(FString::Format("{} {}", How == EBlockoutCombine::Join ? "Join" : "Cut", Name), EChangeSource::Editor);
+    bool bChanged = false;
+    TArray<FEntity> Empty;
+    for (const FEntity Entity : Entities)
+    {
+        TOptional<FBlockoutSolid> Worked =
+            Work(Entity.GetComponent<CBlockoutMeshComponent>(), Entity.ComputeWorldTransform(), Solid, Material, How);
+        if (!Worked.IsSet())
+        {
+            continue;
+        }
+        bChanged = true;
+        if (Worked->Faces.IsEmpty())
+        {
+            // Not yet, since that would take the children, which may still be among the entities to work on
+            Empty.Add(Entity);
+            continue;
+        }
+        Transactions.Modify(Entity);
+        Entity.EditComponent<CBlockoutMeshComponent>().Solid = MoveTemp(*Worked);
+    }
+    ENGINE_RETURN_IF_ERROR(DeleteAndEnd(Editor, Empty));
+    return bChanged;
+}
+
+TResult<void> LBlockoutEditsLibrary::CombineMeshes(IEditorContext& Editor, FEntity Main, const TArray<FEntity>& Others, EBlockoutCombine How)
+{
+    // Main and the others may be parents of each other, so nothing goes before all of them are worked in
+    const FTransform Space = Main.ComputeWorldTransform();
+    CBlockoutMeshComponent Mesh = Main.GetComponent<CBlockoutMeshComponent>();
+    TArray<FEntity> Used;
+    for (const FEntity Other : Others)
+    {
+        const CBlockoutMeshComponent& Each = Other.GetComponent<CBlockoutMeshComponent>();
+        TOptional<FBlockoutSolid> Worked =
+            Work(Mesh, Space, LBlockoutSolidsLibrary::Transform(Each.Solid, Other.ComputeWorldTransform()), Each.Material, How);
+        if (Worked.IsSet())
+        {
+            Mesh.Solid = MoveTemp(*Worked);
+            Used.Add(Other);
+        }
+        if (Mesh.Solid.Faces.IsEmpty())
+        {
+            // Nothing is left for the rest to change, so they stay
+            break;
+        }
+    }
+    if (Used.IsEmpty())
+    {
+        return MakeError("None of the other meshes reaches into '{}'.", Main.GetName());
+    }
+    MTransactions& Transactions = Editor.GetTransactions();
+    Transactions.Begin(How == EBlockoutCombine::Join ? "Join Blockout Meshes" : "Cut Blockout Meshes", EChangeSource::Editor);
+    if (Mesh.Solid.Faces.IsEmpty())
+    {
+        Used.Add(Main);
+    }
+    else
+    {
+        Transactions.Modify(Main);
+        Main.EditComponent<CBlockoutMeshComponent>().Solid = MoveTemp(Mesh.Solid);
+    }
+    return DeleteAndEnd(Editor, Used);
+}
+
+TResult<void> LBlockoutEditsLibrary::DeleteAndEnd(IEditorContext& Editor, const TArray<FEntity>& Entities)
+{
+    MTransactions& Transactions = Editor.GetTransactions();
+    if (!Entities.IsEmpty())
+    {
+        const TArray<FString> References = LWorldCommandsLibrary::GetReferences(Entities);
+        FCommandArguments Arguments;
+        Arguments.SetArgument("entities", FString::Join(References, ","));
+        Arguments.SetArgument("keep", "true");
+        const TResult<FCommandResult> Deleted = Editor.GetCommands().Run("entity.delete", Arguments, EChangeSource::Editor);
+        if (Deleted.IsError())
+        {
+            (void)Transactions.Cancel();
+            return Deleted.GetError();
+        }
+    }
+    Transactions.End();
+    return {};
+}
+
+TOptional<FBlockoutSolid> LBlockoutEditsLibrary::Work(const CBlockoutMeshComponent& Mesh, const FTransform& Space,
+    const FBlockoutSolid& Solid, FAssetId Material, EBlockoutCombine How)
+{
+    FBlockoutSolid Other = LBlockoutSolidsLibrary::InverseTransform(Solid, Space);
     for (FBlockoutFace& Face : Other.Faces)
     {
         const FAssetId Own = Face.Material.IsValid() ? Face.Material : Material;
@@ -513,18 +592,28 @@ bool LBlockoutEditsLibrary::Combine(
         LBlockoutSolidsLibrary::GetBounds(Mesh.Solid, OldMin, OldMax);
         if ((Min - OldMin).Length() + (Max - OldMax).Length() < 0.1f)
         {
-            return false;
+            return {};
         }
     }
-    if (Combined.Faces.IsEmpty())
+    return Combined;
+}
+
+void LBlockoutEditsLibrary::Extrude(FBlockoutSolid& Solid, const TArray<int32>& Faces, float Distance)
+{
+    TArray<int32> Left = Faces;
+    while (!Left.IsEmpty())
     {
-        FCommandArguments Arguments;
-        Arguments.SetArgument("entity", LWorldCommandsLibrary::GetReference(Entity));
-        return Editor.RunCommand("entity.delete", Arguments).IsSet();
+        const FVector Normal = LBlockoutSolidsLibrary::GetNormal(Solid, Left[0]);
+        TArray<int32> Same = {Left[0]};
+        TArray<int32> Others;
+        for (int32 Index = 1; Index < Left.Num(); ++Index)
+        {
+            const bool bSame = FVector::DotProduct(LBlockoutSolidsLibrary::GetNormal(Solid, Left[Index]), Normal) > SameWay;
+            (bSame ? Same : Others).Add(Left[Index]);
+        }
+        LBlockoutSolidsLibrary::ExtrudeFaces(Solid, Same, Normal * Distance);
+        Left = MoveTemp(Others);
     }
-    Editor.GetTransactions().Modify(Entity);
-    Entity.EditComponent<CBlockoutMeshComponent>().Solid = MoveTemp(Combined);
-    return true;
 }
 
 TArray<FEntity> LBlockoutEditsLibrary::GatherTouched(IEditorContext& Editor, const FBlockoutSolid& Solid)

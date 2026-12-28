@@ -102,23 +102,13 @@ void LUILibrary::TextClipped(FStringView Text, float Width, EUITone Tone, FUISit
         return;
     }
 
-    // Drop whole characters from the end until the text and the ellipsis fit
+    // As many whole characters as fit together with the ellipsis
     static constexpr FStringView Ellipsis = "…";
     const float EllipsisWidth = ImGui::CalcTextSize(LUIImGuiLibrary::Begin(Ellipsis), LUIImGuiLibrary::End(Ellipsis)).x;
-    int32 Length = Text.Len();
-    while (Length > 0)
-    {
-        --Length;
-        while (Length > 0 && (static_cast<uint8>(Text[Length]) & 0xC0) == 0x80)
-        {
-            --Length;
-        }
-        const FStringView Part = Text.Left(Length);
-        if (ImGui::CalcTextSize(LUIImGuiLibrary::Begin(Part), LUIImGuiLibrary::End(Part)).x + EllipsisWidth <= Width)
-        {
-            break;
-        }
-    }
+    const char* Fits = LUIImGuiLibrary::Begin(Text);
+    (void)ImGui::GetFont()->CalcTextSizeA(ImGui::GetFontSize(), LMathLibrary::Max(Width - EllipsisWidth, 0.0f), 0.0f,
+        LUIImGuiLibrary::Begin(Text), LUIImGuiLibrary::End(Text), &Fits);
+    const int32 Length = static_cast<int32>(Fits - LUIImGuiLibrary::Begin(Text));
     LUILibrary::Text(FString::Format("{}{}", Text.Left(Length), Ellipsis), Tone, Site);
     LUILibrary::Tooltip(Text);
 }

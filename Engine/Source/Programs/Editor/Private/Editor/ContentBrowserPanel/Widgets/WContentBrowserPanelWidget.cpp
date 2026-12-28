@@ -468,12 +468,16 @@ void WContentBrowserPanelWidget::DrawDetails(float Width, float Height)
     if (Details.bHasSelection)
     {
         DrawDetailsHeader(Details);
-        DrawAssetButtons(Details);
+        DrawAssetActions(Details);
         if (Details.bConfirmingDelete)
         {
             DrawDeleteConfirm(Details);
         }
         DrawReferences(Details);
+    }
+    else
+    {
+        LUILibrary::TextWrapped("Select an asset to see what it is, what uses it and what it uses.", EUITone::Faint);
     }
     LUILibrary::EndRegion();
 }
@@ -487,6 +491,10 @@ void WContentBrowserPanelWidget::DrawDetailsHeader(const FContentDetailsView& De
         LUILibrary::SameLine();
         LUILibrary::Heading(Details.Name);
     }
+    LUILibrary::SameLine();
+    LUILibrary::AlignRight(LUILibrary::GetFieldHeight());
+    const bool bOpenMenu = LUILibrary::IconButton(EUIIcon::Ellipsis, "More\nOpen, rename, move, duplicate and delete. A right click on the asset opens the same menu.");
+    DrawPopupMenu("Content.Selected", bOpenMenu, false);
     {
         const MUIFontScope Small(EUIFont::Small);
         LUILibrary::TextWrapped(Details.Line, EUITone::Faint);
@@ -501,73 +509,39 @@ void WContentBrowserPanelWidget::DrawDetailsHeader(const FContentDetailsView& De
     }
 
     // Wrapped, so a long path keeps its name in view
-    LUILibrary::Space(4.0f);
-    if (!Details.Path.IsEmpty() && LUILibrary::BeginProperties("Place"))
+    if (!Details.Path.IsEmpty())
     {
-        LUILibrary::Property("Path");
-        {
-            const MUIFontScope Mono(EUIFont::MonoSmall);
-            LUILibrary::TextWrapped(Details.Path, EUITone::Normal);
-        }
-        LUILibrary::EndProperties();
+        const MUIFontScope Mono(EUIFont::MonoSmall);
+        LUILibrary::TextWrapped(Details.Path, EUITone::Muted);
     }
 }
 
-void WContentBrowserPanelWidget::DrawAssetButtons(const FContentDetailsView& Details)
+void WContentBrowserPanelWidget::DrawAssetActions(const FContentDetailsView& Details)
 {
-    // A playing game keeps its files, and a module always; its asset can only be duplicated
-    LUILibrary::Space(4.0f);
-    const bool bKept = !Details.KeptText.IsEmpty();
-    TOptional<EContentAction> Action;
-    const auto Button = [&Action](FStringView Label, FStringView Tip, EContentAction Does, EUIButton Type = EUIButton::Secondary)
+    if (Details.bSeveral)
     {
-        if (LUILibrary::Button(Label, Type))
+        LUILibrary::Space(4.0f);
+        const bool bEdit = LUILibrary::Button("Edit Together", EUIButton::Secondary);
+        LUILibrary::Tooltip("Edit Together\nShows the properties they share; a change goes to all of them.");
+        if (bEdit)
         {
-            Action = Does;
-        }
-        LUILibrary::Tooltip(Tip);
-        LUILibrary::SameLine(4.0f);
-    };
-    if (!Details.bCanRename)
-    {
-        Button("Edit Together", "Edit Together\nShows the properties they share; a change goes to all of them.", EContentAction::EditTogether);
-        LUILibrary::Space(0.0f);
-    }
-    {
-        const MUIDisabledScope Disabled(!Details.bCanEdit);
-        if (Details.bCanRename && !bKept)
-        {
-            Button("Rename", "Rename\nGives it a new name; every reference keeps working.", EContentAction::Rename);
-        }
-        if (!Details.TypeTag.Equals("FOLDER"))
-        {
-            Button("Duplicate", "Duplicate\nMakes a copy beside it, named _2.", EContentAction::Duplicate);
-        }
-        if (!bKept)
-        {
-            if (LUILibrary::Button("Move\xE2\x80\xA6", EUIButton::Secondary))
-            {
-                LContentBrowserLibrary::SetMoveTarget(Data, Data.Folder);
-                LUILibrary::OpenPopupMenu("Content.Move");
-            }
-            LUILibrary::Tooltip("Move\nPicks a folder to move it to; every reference keeps working.");
-            LUILibrary::SameLine(4.0f);
-            Button("Delete", "Delete\nMoves it to Saved/Deleted, and asks first when references would break.", EContentAction::Delete, EUIButton::Danger);
+            WMenuListWidget::Notify(LContentBrowserLibrary::Run(Data, Editor, EContentAction::EditTogether));
         }
     }
-    LUILibrary::Space(0.0f);
-    if (bKept)
+    if (!Details.KeptText.IsEmpty())
     {
+        LUILibrary::Space(4.0f);
         LUILibrary::TextWrapped(Details.KeptText, EUITone::Faint);
+    }
+    if (Data.bOpenMoveMenu)
+    {
+        Data.bOpenMoveMenu = false;
+        LUILibrary::OpenPopupMenu("Content.Move");
     }
     if (LUILibrary::BeginPopupMenu("Content.Move"))
     {
         DrawMoveMenu();
         LUILibrary::EndPopupMenu();
-    }
-    if (Action.IsSet())
-    {
-        WMenuListWidget::Notify(LContentBrowserLibrary::Run(Data, Editor, Action.GetValue()));
     }
 }
 

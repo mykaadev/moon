@@ -84,11 +84,11 @@ The Content Browser does not open an asset itself. It runs the command asset.ope
 
 ## Choosing the editor
 
-<!-- stop {"id": "asset-open", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditorCommands.cpp", "from": "if (Entry->Type != FWorldAssetTypes::Scene && Entry->Type", "to": "return FCommandResult();", "mark": ["asset.view", "prefab.edit", "scene.open"], "checked": "ee11b80ab417"} -->
+<!-- stop {"id": "asset-open", "file": "Engine/Source/Programs/Editor/Private/Editor/AssetTabs/Tools/MAssetTabsTool.cpp", "from": "if (Entry->Type != FWorldAssetTypes::Scene && Entry->Type", "to": "GetTool<MSceneDialogsTool>().Open(Id)", "mark": ["asset.view", "prefab.edit", "scene.open"], "checked": "23718153463c"} -->
 
 The type of the asset selects the editor. Scenes and prefabs open where you edit them, and each asset of another type opens in a tab of its own.
 
-[`Engine/Source/Programs/Editor/Private/Editor/Objects/MEditorCommands.cpp`](../../Source/Programs/Editor/Private/Editor/Objects/MEditorCommands.cpp)
+[`Engine/Source/Programs/Editor/Private/Editor/AssetTabs/Tools/MAssetTabsTool.cpp`](../../Source/Programs/Editor/Private/Editor/AssetTabs/Tools/MAssetTabsTool.cpp)
 
 ## An open asset's tab
 

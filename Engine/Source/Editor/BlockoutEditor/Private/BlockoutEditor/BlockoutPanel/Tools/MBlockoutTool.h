@@ -27,9 +27,6 @@ public: // Functions
     void SetForm(const struct FKindType& Type);
 
 private: // Functions
-    /** The faces that a button works on: the selected ones, or all of the selected mesh */
-    [[nodiscard]] TArray<int32> GetFaces(FEntity Entity) const;
-
     /** Registers the commands blockout.* */
     void RegisterCommands();
 
@@ -37,7 +34,7 @@ private: // Functions
     void RegisterFaceCommands();
 
     /** Registers a command that changes faces of a blockout mesh; Change gets its solid, the faces and the arguments */
-    void RegisterFaceCommand(FStringView Id, FStringView Title, FStringView Description, TOptional<FCommandInput> Input,
+    void RegisterFaceCommand(FStringView Id, FStringView Title, FStringView Description, bool bNeedsChosen, TOptional<FCommandInput> Input,
         TFunction<TResult<void>(struct CBlockoutMeshComponent& Mesh, const TArray<int32>& Faces, const class FCommandArguments& Arguments)> Change);
 
     /** Has the left button draw what Arguments name */

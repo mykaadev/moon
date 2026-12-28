@@ -64,7 +64,8 @@ FString LContentBrowserStepsLibrary::Describe(MEditor& Editor, const FAssetEntry
 void LContentBrowserStepsLibrary::RefreshReferences(FContentBrowserData& Data, MEditor& Editor)
 {
     const uint64 Changes = Editor.GetTransactions().GetChangeCount();
-    const bool bFound = Data.ReferencesAt == Changes && Data.ReferencesOf == Data.SelectedAssets
+    const uint64 FileChanges = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetChangeCount();
+    const bool bFound = Data.ReferencesAt == Changes && Data.ReferencesAtFiles == FileChanges && Data.ReferencesOf == Data.SelectedAssets
         && Data.ReferencesOfFolder == Data.SelectedFolder;
     if (bFound && !Data.bInfoPending)
     {
@@ -86,6 +87,7 @@ void LContentBrowserStepsLibrary::RefreshReferences(FContentBrowserData& Data, M
     Data.ReferencesOf = Data.SelectedAssets;
     Data.ReferencesOfFolder = Data.SelectedFolder;
     Data.ReferencesAt = Changes;
+    Data.ReferencesAtFiles = FileChanges;
     Data.InfoMore.Clear();
     Data.InfoWarnings.Clear();
     Data.bInfoPending = false;

@@ -7,14 +7,14 @@
 struct MSTRUCT(DisplayName("Assembly Socket")) CAssemblySocketComponent final
 {
     /** What the socket is, for others to name as their target, such as "street" or "door" */
-    MPROPERTY(EditAnywhere)
+    MPROPERTY(EditAnywhere, Suggestions("AssemblySocket.Name"))
     FString Name;
 
     /** The name of the sockets that may join this one */
-    MPROPERTY(EditAnywhere)
+    MPROPERTY(EditAnywhere, Suggestions("AssemblySocket.Name"))
     FString Target;
 
     /** The pool that the joining piece comes from; empty for a socket that only receives */
-    MPROPERTY(EditAnywhere)
+    MPROPERTY(EditAnywhere, Suggestions("AssemblySocket.Pool"))
     FString Pool;
 };

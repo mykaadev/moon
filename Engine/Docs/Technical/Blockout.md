@@ -95,9 +95,9 @@ The shape is now in the panel, with its properties below the buttons.
 | `mode.blockout` | Starts Blockout mode |
 | `blockout.draw Box` | Starts to draw a shape. `--result` is `New`, `Join` or `Cut`, and `--grid` sets the grid |
 | `blockout.add Box` | Adds a shape without the mouse. Inputs: `--size`, `--at`, `--turn`, `--join` and `--cut` |
-| `blockout.extrude`, `blockout.inset`, `blockout.deleteFaces` | Change faces |
+| `blockout.extrude`, `blockout.inset`, `blockout.deleteFaces` | Change the selected faces, or those that `--facing 0,0,1` picks |
 | `blockout.setMaterial`, `blockout.turnInsideOut` | Change a mesh |
-| `blockout.combine` | Joins the selected meshes |
+| `blockout.combine` | Joins the selected meshes, or with `--cut` cuts the others out of the last one |
 
 ## Limits
 

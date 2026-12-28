@@ -17,6 +17,9 @@ public: // Functions
     /** The way face Face faces, with a length of 1 */
     [[nodiscard]] static FVector GetNormal(const FBlockoutSolid& Solid, int32 Face);
 
+    /** The way face Face of a solid that stands at Space faces in the world, also when Space stretches or mirrors it */
+    [[nodiscard]] static FVector GetWorldNormal(const FBlockoutSolid& Solid, int32 Face, const FTransform& Space);
+
     /** The middle of the corners of face Face */
     [[nodiscard]] static FVector GetCenter(const FBlockoutSolid& Solid, int32 Face);
 
@@ -31,6 +34,9 @@ public: // Functions
 
     /** The sides of all faces, once each, without those inside one flat side of the mesh */
     [[nodiscard]] static TArray<FBlockoutEdge> GatherEdges(const FBlockoutSolid& Solid);
+
+    /** True when Edge is one that GatherEdges gives, found without gathering them */
+    [[nodiscard]] static bool HasEdge(const FBlockoutSolid& Solid, const FBlockoutEdge& Edge);
 
     /** The points of the faces Faces, once each */
     [[nodiscard]] static TArray<int32> GatherPoints(const FBlockoutSolid& Solid, const TArray<int32>& Faces);

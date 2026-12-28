@@ -35,6 +35,13 @@ public: // Functions
     [[nodiscard]] static bool IsConditionShown(const FStructInfo& Struct, const FPropertyInfo& Property,
         const void* Object, FStringView PathPrefix, const FPropertyGridContext& Context);
 
+    /** True when Property and all in it have their defaults, or Base's values, in every entity edited together */
+    [[nodiscard]] static bool IsUntouched(const FStructInfo& Struct, const FPropertyInfo& Property,
+        const void* Object, const void* Base, FStringView Path, const FPropertyGridContext& Context);
+
+    /** Adds the row that shows or hides the advanced properties with the names in Advanced */
+    static void AddMoreRow(TArray<FPropertyRowView>& Rows, FString&& MoreId, const TArray<FString>& Advanced, bool bOpened, int32 Depth);
+
     /** The context for the rows inside a struct property */
     [[nodiscard]] static FPropertyGridContext MakeInnerContext(const FPropertyInfo& Property, const FPropertyGridContext& Context);
 
@@ -82,6 +89,12 @@ public: // Functions
     static void AddPropertyRows(TArray<FPropertyRowView>& Rows, FStringView Id, FStringView PathPrefix,
         const FStructInfo& Struct, const FPropertyInfo& Property, void* Object, const FPropertyGridContext& Context,
         int32 Depth);
+
+    /** The one property of Struct that shows, when it is a struct without a field of its own; null otherwise */
+    [[nodiscard]] static const FPropertyInfo* FindOnlyStruct(const FStructInfo& Struct, const FPropertyGridContext& Context);
+
+    /** True when a field that was registered for the type draws Property, which is a struct */
+    [[nodiscard]] static bool HasOwnField(const FPropertyInfo& Property, const FPropertyGridContext& Context);
 
     /** Adds the rows of Struct's properties in Object, Depth levels in, under PathPrefix */
     static void AddRows(TArray<FPropertyRowView>& Rows, FStringView Id, FStringView PathPrefix,

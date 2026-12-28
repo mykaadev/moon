@@ -10,6 +10,7 @@
 #include "World/Components/CPointLightComponent.h"
 #include "World/Components/CSkyLightComponent.h"
 #include "World/Components/CSpotLightComponent.h"
+#include "World/Objects/MWorld.h"
 
 FLightsView LLightsLibrary::GetView(const FLightsData& Data, MEditor& Editor)
 {
@@ -39,7 +40,11 @@ FLightsView LLightsLibrary::GetView(const FLightsData& Data, MEditor& Editor)
             View.Tables.Add(MoveTemp(*Table));
         }
     }
-    View.Summary = FString::Format("{} {}, {} off", Count, Count == 1 ? "light" : "lights", Off);
+    if (Count > 0)
+    {
+        View.Summary = FString::Format("{} {}", Count, Count == 1 ? "light" : "lights");
+        View.Summary += Off > 0 ? FString::Format(", {} off", Off) : FString();
+    }
     return View;
 }
 

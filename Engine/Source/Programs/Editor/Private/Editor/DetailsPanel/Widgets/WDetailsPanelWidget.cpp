@@ -109,51 +109,27 @@ void WDetailsPanelWidget::DrawMoreButton()
     }
 }
 
-void WDetailsPanelWidget::SameLineIfFits(FStringView Label)
-{
-    LUILibrary::SameLine(4.0f);
-    if (LUILibrary::GetAvailableSize().X < LUILibrary::GetButtonWidth(Label))
-    {
-        LUILibrary::Space(0.0f);
-    }
-}
-
 void WDetailsPanelWidget::DrawPrefabBar(const FDetailsHeaderView& Header)
 {
+    // One line: the prefab's name opens what there is to do with it
     LUILibrary::Tag(Header.PrefabTag, EUITone::Code);
     LUILibrary::SameLine(6.0f);
-    LUILibrary::Text(Header.PrefabLabel, Header.bPrefabMissing ? EUITone::Error : EUITone::Normal);
+    const FString Label = FString::Format("{}  {}", Header.PrefabLabel, LUILibrary::IconText(EUIIcon::ChevronDown));
+    if (LUILibrary::ToolButton(Label, EUIIcon::None, Header.bPrefabMissing ? EUITone::Error : EUITone::Normal))
+    {
+        LUILibrary::OpenPopupMenu("Details.Prefab");
+    }
+    LUILibrary::Tooltip("Edit, show, apply to, revert to or unpack it");
+    if (LUILibrary::BeginPopupMenu("Details.Prefab"))
+    {
+        DrawMenu(LDetailsLibrary::BuildPrefabMenu(Editor));
+        LUILibrary::EndPopupMenu();
+    }
     if (!Header.PartOf.IsEmpty())
     {
         LUILibrary::SameLine(6.0f);
         LUILibrary::TextInFont(Header.PartOf, EUIFont::Small, EUITone::Faint);
     }
-    const MUIDisabledScope Disabled(!Header.bCanUsePrefab);
-    SameLineIfFits("Show in Content Browser");
-    if (LUILibrary::Button("Show in Content Browser", EUIButton::Ghost))
-    {
-        (void)Editor.RunCommand("content.browse");
-    }
-    if (LUILibrary::Button("Revert to Prefab", EUIButton::Ghost))
-    {
-        LDetailsLibrary::RevertToPrefab(Editor);
-    }
-    LUILibrary::Tooltip(Header.RevertTooltip);
-    if (Header.bCanApply)
-    {
-        SameLineIfFits("Apply to Prefab");
-        if (LUILibrary::Button("Apply to Prefab", EUIButton::Secondary))
-        {
-            WMenuListWidget::Notify(LDetailsLibrary::ApplyToPrefab(Editor));
-        }
-        LUILibrary::Tooltip("Apply to Prefab\nChanges the prefab and every instance that kept its value.");
-    }
-    SameLineIfFits("Unpack Prefab");
-    if (LUILibrary::Button("Unpack Prefab", EUIButton::Ghost))
-    {
-        LDetailsLibrary::Unpack(Editor);
-    }
-    LUILibrary::Tooltip(Header.UnpackTooltip);
 }
 
 void WDetailsPanelWidget::DrawToolBar()

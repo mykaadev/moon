@@ -1,4 +1,5 @@
 #include "Application/Libraries/LGameDrawingLibrary.h"
+#include "Application/Objects/MApplication.h"
 #include "Application/Objects/MGame.h"
 #include "Editor/ViewportPanel/Libraries/LViewportBadgesLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportDrawingLibrary.h"
@@ -17,6 +18,7 @@
 #include "Rendering/Types/FRenderFrame.h"
 #include "UI/Libraries/LUILibrary.h"
 #include "World/Debug/Subsystems/SDebugDrawSubsystem.h"
+#include "World/Objects/MWorld.h"
 #include "World/Types/FScenePlane.h"
 
 #include "Editor/Objects/MEditor.h"

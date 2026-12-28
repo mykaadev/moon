@@ -103,10 +103,21 @@ FString LProjectSettingsLibrary::GetHeading(const FProjectSettingsData& Data)
     return Data.Search.IsEmpty() ? Data.Section : FString::Format("Settings that match \"{}\"", Data.Search);
 }
 
-TArray<FSettingRowView> LProjectSettingsLibrary::GetSettingRows(const FProjectSettingsData& Data, MEditor& Editor)
+TArray<FSettingRowView> LProjectSettingsLibrary::GetSettingRows(const FProjectSettingsData& Data, MEditor& Editor, TArray<FString>& OutAdvanced)
 {
+    // A search goes through every section, so each has its name over its settings
+    const bool bSearching = !Data.Search.IsEmpty();
+    TArray<FSettingInfo> Infos = Editor.GetApplication().GetSubsystem<MSettingRegistry>().GetSettings();
+    Infos.Sort([bSearching](const FSettingInfo& A, const FSettingInfo& B)
+    {
+        const FString SectionA = bSearching ? LProjectSettingsStepsLibrary::GetSectionOf(A) : FString();
+        const FString SectionB = bSearching ? LProjectSettingsStepsLibrary::GetSectionOf(B) : FString();
+        return SectionA != SectionB ? SectionA < SectionB : A.Order < B.Order;
+    });
     TArray<FSettingRowView> Rows;
-    for (const FSettingInfo& Info : Editor.GetApplication().GetSubsystem<MSettingRegistry>().GetSettings())
+    TArray<FSettingRowView> AdvancedRows;
+    FString Heading;
+    for (const FSettingInfo& Info : Infos)
     {
         if (!LProjectSettingsStepsLibrary::IsListed(Data, Info))
         {
@@ -116,23 +127,52 @@ TArray<FSettingRowView> LProjectSettingsLibrary::GetSettingRows(const FProjectSe
         FSettingRowView Row;
         Row.Name = Info.Name;
         Row.DisplayName = LProjectSettingsStepsLibrary::GetDisplayName(Info.Name);
-        Row.Tooltip = FString::Format("{}\n{}", Info.Name, Info.Description);
+        if (Info.bAdvanced && !bSearching)
+        {
+            OutAdvanced.Add(Row.DisplayName);
+            if (!IsOpened(Data))
+            {
+                continue;
+            }
+        }
+        if (const FString Section = LProjectSettingsStepsLibrary::GetSectionOf(Info); bSearching && Section != Heading)
+        {
+            Heading = Section;
+            Row.Heading = Section;
+        }
+        Row.Tooltip = FString::Format("{}\n{}\nDefault: {}{}", Info.Name, Info.Description,
+            Info.DefaultValue.IsEmpty() ? FString("empty") : Info.DefaultValue,
+            Info.bReadOnly ? "\nRead once at the start, so a change shows with the next one." : "");
         Row.bChanged = Info.Source != ESettingLayer::Default;
         Row.bReadOnly = Info.bReadOnly;
         LProjectSettingsStepsLibrary::SetField(Row, Info);
-        Row.LayerLabel = LProjectSettingsStepsLibrary::GetLayerLabel(Editor, Info.Source);
-        Row.LayerTone = LProjectSettingsStepsLibrary::GetLayerTone(Info.Source);
+        if (Info.Source != ESettingLayer::Default && Info.Source != Target)
+        {
+            // Something else decides, so what is set here may do nothing
+            Row.LayerLabel = LProjectSettingsStepsLibrary::GetLayerLabel(Editor, Info.Source);
+            Row.LayerTone = LProjectSettingsStepsLibrary::GetLayerTone(Info.Source);
+        }
         Row.bCheat = Info.bCheat;
         Row.bCanReset = Info.LayerValues.Num() > static_cast<int32>(Target) && Info.LayerValues[static_cast<int32>(Target)].IsSet();
         Row.ResetTooltip = FString::Format("Take the value out of the {} layer", LProjectSettingsStepsLibrary::GetLayerLabel(Editor, Target));
-        Row.bUnfolded = Data.Unfolded.Contains(Info.Name);
+        Row.bHasLayers = Info.Source != ESettingLayer::Default;
+        Row.bUnfolded = Row.bHasLayers && Data.Unfolded.Contains(Info.Name);
         if (Row.bUnfolded)
         {
             LProjectSettingsStepsLibrary::AddLayers(Row, Editor, Info);
         }
-        Rows.Add(MoveTemp(Row));
+        (Info.bAdvanced && !bSearching ? AdvancedRows : Rows).Add(MoveTemp(Row));
     }
+    Rows.Append(MoveTemp(AdvancedRows));
     return Rows;
+}
+
+void LProjectSettingsLibrary::ToggleOpened(FProjectSettingsData& Data)
+{
+    if (Data.OpenedSections.Remove(Data.Section) == 0)
+    {
+        Data.OpenedSections.Add(Data.Section);
+    }
 }
 
 FStringView LProjectSettingsLibrary::GetNoRowsText()
@@ -158,6 +198,33 @@ TResult<FString> LProjectSettingsLibrary::SetChoice(MEditor& Editor, const FSett
         return FString();
     }
     return SetValue(Editor, Row.Name, Row.Choices[Choice]);
+}
+
+float LProjectSettingsLibrary::GetNumber(const FProjectSettingsData& Data, const FSettingRowView& Row)
+{
+    return Data.DraggedSetting == Row.Name ? Data.DraggedValue : Row.Number;
+}
+
+void LProjectSettingsLibrary::DragNumber(FProjectSettingsData& Data, const FSettingRowView& Row, float Value)
+{
+    Data.DraggedSetting = Row.Name;
+    Data.DraggedValue = Value;
+}
+
+TResult<FString> LProjectSettingsLibrary::DropNumber(FProjectSettingsData& Data, MEditor& Editor, const FSettingRowView& Row, bool bHeld)
+{
+    // Its file is written once, not in each frame of a drag
+    if (Data.DraggedSetting != Row.Name || bHeld)
+    {
+        return FString();
+    }
+    const float Value = Data.DraggedValue;
+    Data.DraggedSetting.Clear();
+    if (Value == Row.Number)
+    {
+        return FString();
+    }
+    return SetValue(Editor, Row.Name, Row.Field == ESettingField::Integer ? FString::Format("{}", static_cast<int32>(Value)) : FString::Format("{}", Value));
 }
 
 TResult<void> LProjectSettingsLibrary::CheckText(MEditor& Editor, const FSettingRowView& Row, FStringView Text)

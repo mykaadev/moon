@@ -32,11 +32,13 @@ enum class EPropertySpecifier : uint8
     Units,           // the unit a number is in, shown next to it
     MeshPartOf,      // the sibling asset id whose mesh's parts a string names
     Options,         // the list that a string is picked from
+    Suggestions,     // the list that helps to type a string
     Localized,       // the category of the words for players that a string holds
     ClampMin,        // the smallest value the editor and a setting accept
     ClampMax,        // the largest value the editor and a setting accept
     Kind,            // the base of a kind, whose types the build finds
     AutoId,          // a string that tools fill with a new id
+    Advanced,        // kept behind the editor's More button until it is changed
 };
 
 // One specifier of MPROPERTY or MSTRUCT, with its text or number
@@ -90,6 +92,9 @@ public: // Variables
     /** For a string: tools fill it with an id that no other element of its list has, and keep that when the element moves */
     static constexpr FPropertySpecifier AutoId = FPropertySpecifier(EPropertySpecifier::AutoId);
 
+    /** Rarely needed: the editor keeps it behind a More button while it has its default, and always finds it in a search */
+    static constexpr FPropertySpecifier Advanced = FPropertySpecifier(EPropertySpecifier::Advanced);
+
     /** For a struct that others derive from: a TAnyOf of it holds any of them, and the build registers each one it finds */
     static constexpr FPropertySpecifier Kind = FPropertySpecifier(EPropertySpecifier::Kind);
 
@@ -120,6 +125,10 @@ public: // Functions
 
     /** For a string that people pick from a list, such as Options("EntityProperties"): an editor module registers what the list has under that name */
     static constexpr FPropertySpecifier Options(FStringView List) { return FPropertySpecifier(EPropertySpecifier::Options, List); }
+
+    /** For a string that people type, with a menu of texts to take instead: a list as Options has it, such as Suggestions("InputActions"), or what
+     * a property has on the entities of the world, such as Suggestions("Collider3D.Layer") */
+    static constexpr FPropertySpecifier Suggestions(FStringView List) { return FPropertySpecifier(EPropertySpecifier::Suggestions, List); }
 
     /** For a text or a list of texts that players read, such as Localized("Items.Names"): languages translate it, under that category */
     static constexpr FPropertySpecifier Localized(FStringView Category) { return FPropertySpecifier(EPropertySpecifier::Localized, Category); }

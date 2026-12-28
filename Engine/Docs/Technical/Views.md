@@ -6,7 +6,9 @@ Use them to find out why something looks wrong or draws slowly.
 
 ## Turn on a view
 
-In the editor, click a mode in the bar at the top of the viewport: **Lit**, **Unlit**, **Wireframe**, **Lighting**, or **Complexity**. The **Show** menu has the rest, and all the overlays.
+In the editor, click **Lit** in the bar at the top of the viewport, and choose a mode: **Lit**, **Unlit**, **Wireframe**, **Lighting**, or **Complexity**. The rest are under **More**. The button shows the name of the mode that is on, and has an outline while that is not **Lit**.
+
+The **Show** menu beside it has all the overlays.
 
 In a game, press the `` ` `` key to open the command bar, and type a command:
 

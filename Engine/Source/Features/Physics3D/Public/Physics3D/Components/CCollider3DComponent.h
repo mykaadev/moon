@@ -44,19 +44,19 @@ struct MSTRUCT(DisplayName("Collider 3D")) CCollider3DComponent final
     FVector2 HeightRange = FVector2(0.0f, 1000.0f);
 
     /** How heavy the shape is for its size, in kilograms per cubic meter; water is 1000 */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f))
+    MPROPERTY(EditAnywhere, Advanced, Units("kg/m\xC2\xB3"), ClampMin(0.0f))
     float Density = 1000.0f;
 
     /** How much the shape grips what it slides on: 0 is ice */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f))
+    MPROPERTY(EditAnywhere, Advanced, ClampMin(0.0f))
     float Friction = 0.6f;
 
     /** How much speed a bounce keeps: 0 stops dead, 1 keeps it all. Of two shapes, the bouncier wins */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(1.0f))
+    MPROPERTY(EditAnywhere, Advanced, ClampMin(0.0f), ClampMax(1.0f))
     float Restitution = 0.0f;
 
     /** The layer the shape is on, a name such as "Vehicle": casts and overlaps can leave layers out */
-    MPROPERTY(EditAnywhere, Tooltip("A name, such as Vehicle. Casts and overlaps can leave a layer out"))
+    MPROPERTY(EditAnywhere, Suggestions("Collider3D.Layer"), Tooltip("A name, such as Vehicle. Casts and overlaps can leave a layer out"))
     FString Layer = FString("Default");
 
     /** True for a sensor, which touches nothing and only notices the bodies inside it */

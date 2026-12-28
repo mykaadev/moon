@@ -12,7 +12,7 @@ struct FPhysicsPanelView final
     /** The contacts with a body that matches the search */
     TArray<FDebugContact> Contacts;
 
-    /** How many there are, such as "214 bodies, 12 awake, 96 contacts" */
+    /** How many there are, such as "214 bodies, 12 awake, 96 contacts"; empty without bodies */
     FString Summary;
 };
 

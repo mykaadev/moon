@@ -1,5 +1,6 @@
 #include "Editor/AudioMixerPanel/Widgets/WAudioMixerPanelWidget.h"
 
+#include "Application/Objects/MApplication.h"
 #include "Editor/AudioMixerPanel/Libraries/LAudioMixerLibrary.h"
 #include "Editor/Objects/MEditor.h"
 #include "EditorFramework/Menus/Widgets/WMenuListWidget.h"
@@ -164,12 +165,18 @@ void WAudioMixerPanelWidget::DrawSounds(const FAudioMixerView& View)
     LUILibrary::SetNextWidth(LUILibrary::GetAvailableSize().X - ResetWidth - LUILibrary::GetItemSpacing().X);
     (void)LUILibrary::SearchBox("AudioMixer.Search", Data.Search, "Search sounds");
     LUILibrary::SameLine();
-    if (LUILibrary::Button("Reset All Volumes"))
     {
-        WMenuListWidget::Notify(LAudioMixerLibrary::Reset(Data, Editor));
+        const MUIDisabledScope Disabled(!View.bCanReset);
+        if (LUILibrary::Button("Reset All Volumes"))
+        {
+            WMenuListWidget::Notify(LAudioMixerLibrary::Reset(Data, Editor));
+        }
+        LUILibrary::Tooltip(View.bCanReset ? "Every volume back to default, saved in the project." : "Every volume has its default already.");
     }
-    LUILibrary::Tooltip("Every volume back to default, saved in the project.");
-    LUILibrary::TextInFont(View.Summary, EUIFont::Small, EUITone::Faint);
+    if (!View.Summary.IsEmpty())
+    {
+        LUILibrary::TextInFont(View.Summary, EUIFont::Small, EUITone::Faint);
+    }
     if (View.Sounds.IsEmpty())
     {
         LUILibrary::Text(Data.Search.IsEmpty() ? "Nothing plays. Press Play to hear the game." : "No sound that plays matches.", EUITone::Faint);

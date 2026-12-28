@@ -4,6 +4,7 @@
 #include "Application/Objects/MApplication.h"
 #include "Assets/Registries/MAssetRegistry.h"
 #include "Authoring/SceneEditing/Objects/MSceneDocument.h"
+#include "Core/Commands/Types/FCommandArguments.h"
 #include "Editor/Objects/MEditor.h"
 #include "Editor/Scripts/Tools/MScriptsTool.h"
 #include "EditorFramework/Documents/Objects/MEditorDocument.h"
@@ -16,6 +17,16 @@ static constexpr int32 MaxListedNames = 6;
 MSceneDialogsTool::MSceneDialogsTool(MEditor& InEditor)
     : MEditorTool(InEditor), Editor(InEditor), Dialogs(InEditor)
 {
+    FCommandDesc QuitCommand("file.quit", "Quit");
+    QuitCommand.Category = "File";
+    QuitCommand.Description = "Closes the editor.";
+    QuitCommand.Shortcut = "Ctrl Q";
+    QuitCommand.Run = [this](const FCommandArguments&) -> TResult<FCommandResult>
+    {
+        ENGINE_RETURN_IF_ERROR(Quit());
+        return FCommandResult();
+    };
+    RegisterCommand(MoveTemp(QuitCommand));
 }
 
 void MSceneDialogsTool::DrawOverlay()

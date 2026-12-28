@@ -42,13 +42,13 @@ RegisterEdit marks both commands as undoable, and lets them run only while the s
 
 ## Every command is typed too
 
-<!-- stop {"id": "command-console", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditorCommands.cpp", "from": "void MEditor::RegisterConsoleCommands()", "to": "        ConsoleCommands.Add(Id);", "mark": ["Commands->GetCommands()", "MCommandRegistry::GetUsage(Command)", "RunFromConsole("], "checked": "53762c0f1555"} -->
+<!-- stop {"id": "command-console", "file": "Engine/Source/Engine/Application/Private/Application/Console/Objects/MConsole.cpp", "from": "void MConsole::RunShared(", "to": null, "mark": ["Shared->RunLine(", "EChangeSource::Console", "Follow(*Result);"], "checked": "18ffb6341e07"} -->
 
-Once all commands are there, the editor goes through the list and gives each one a line in the console, under its id. The usage text comes from the inputs of the command, so it is never out of date.
+The console knows the list of commands too. A line that is no setting and no command of its own goes to the list, which reads the inputs and runs the command. So a new command can be typed at once, in the editor and in a game that you develop. `help` lists it with the rest.
 
-The console command keeps only the id, not the function. It asks the list again when it runs.
+The answer comes back as text. An error prints as an error, which also fails the line when it comes from a command file.
 
-[`Engine/Source/Programs/Editor/Private/Editor/Objects/MEditorCommands.cpp`](../../Source/Programs/Editor/Private/Editor/Objects/MEditorCommands.cpp)
+[`Engine/Source/Engine/Application/Private/Application/Console/Objects/MConsole.cpp`](../../Source/Engine/Application/Private/Application/Console/Objects/MConsole.cpp)
 
 ## [RunFrame](02-Startup.md#runframe)
 
@@ -132,10 +132,10 @@ Set Shortcut to give it keys. Add a name such as `MainMenu.Entity` or `Outliner.
 
 ## Your own inputs
 
-<!-- stop {"id": "command-own-inputs", "file": "Engine/Source/Editor/SplineEditor/Private/SplineEditor/SplinePanel/Tools/MSplineTool.cpp", "from": "    FCommandDesc Delete(\"spline.deletePoint\"", "to": "    RegisterCommand(MoveTemp(Delete));", "mark": ["FCommandInput::MakeRequired", "FCommandInput::MakeOptional", "Delete.bUndoable = true;", "return MakeError("], "checked": "9260c5f9535c"} -->
+<!-- stop {"id": "command-own-inputs", "file": "Engine/Source/Editor/SplineEditor/Private/SplineEditor/SplinePanel/Tools/MSplineTool.cpp", "from": "    FCommandDesc Delete(\"spline.deletePoint\"", "to": "    RegisterEditCommand(MoveTemp(Delete));", "mark": ["FCommandInput::MakeRequired", "FCommandInput::MakeOptional", "Delete.bUndoable = true;", "return MakeError("], "checked": "e75aa2eb6d6a"} -->
 
 A command that takes values lists them as inputs. MCommandRegistry::Run refuses a line that lacks a required input or names an unknown one, so your function only checks what the values mean. Return an error with a full sentence: the person who typed the line reads it.
 
-With bUndoable, the run is inside an undo step. The function must still say what it is about to change, as LSplineEditsLibrary does here. A tool of the editor registers its commands with RegisterCommand, which also removes them with the tool.
+With bUndoable, the run is inside an undo step. The function must still say what it is about to change, as LSplineEditsLibrary does here. A tool of the editor registers such a command with RegisterEditCommand, so it runs only while the game is stopped. RegisterCommand is for the others. Both remove the command with the tool.
 
 [`Engine/Source/Editor/SplineEditor/Private/SplineEditor/SplinePanel/Tools/MSplineTool.cpp`](../../Source/Editor/SplineEditor/Private/SplineEditor/SplinePanel/Tools/MSplineTool.cpp)

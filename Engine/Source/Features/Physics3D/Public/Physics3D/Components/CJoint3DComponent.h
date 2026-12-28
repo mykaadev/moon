@@ -33,18 +33,18 @@ struct MSTRUCT(DisplayName("Joint 3D")) CJoint3DComponent final
     float UpperAngle = 45.0f;
 
     /** How fast the motor turns the body on the hinge, in degrees per second */
-    MPROPERTY(EditAnywhere, EditCondition("Type == Hinge"),
+    MPROPERTY(EditAnywhere, Advanced, Units("\xC2\xB0/s"), EditCondition("Type == Hinge"),
         Tooltip("In degrees per second; about an Axis of Up, positive turns forward toward right. Gameplay sets it to "
                 "drive the hinge"))
     float MotorSpeed = 0.0f;
 
     /** The most the motor can push to reach its speed, in newton meters; 0 turns freely */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f), EditCondition("Type == Hinge"),
+    MPROPERTY(EditAnywhere, Advanced, Units("N m"), ClampMin(0.0f), EditCondition("Type == Hinge"),
         Tooltip("In newton meters; 0 lets the hinge turn freely. With a motor speed of 0, it holds"))
     float MaxMotorTorque = 0.0f;
 
     /** True when the two bodies still touch each other */
-    MPROPERTY(EditAnywhere, Tooltip("The joined bodies touch each other too"))
+    MPROPERTY(EditAnywhere, Advanced, Tooltip("The joined bodies touch each other too"))
     bool bCollideConnected = false;
 
     /** True when every value is the same */

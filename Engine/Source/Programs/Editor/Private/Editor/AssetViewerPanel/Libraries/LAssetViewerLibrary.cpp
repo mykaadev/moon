@@ -470,6 +470,9 @@ TArray<FMenuItem> LAssetViewerLibrary::BuildShowMenu(const FAssetViewerData& Dat
         LMaterialGraphViewLibrary::IsSurface(Data.Type) ? LMenusLibrary::Action("Checker", Toggle, Data.bShowChecker, true, "checker")
                                                  : LMenusLibrary::Action("Sockets", Toggle, Data.bShowSockets, true, "sockets"),
     };
+    Items.Add(LMenusLibrary::SubmenuBegin("View Mode"));
+    Items.Append(LViewportMenusLibrary::BuildModeMenu(Editor));
+    Items.Add(LMenusLibrary::SubmenuEnd());
     LViewportMenusLibrary::AddDebugItems(Items, Editor);
     return Items;
 }

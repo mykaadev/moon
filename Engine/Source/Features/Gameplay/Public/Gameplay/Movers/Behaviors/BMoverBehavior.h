@@ -40,7 +40,7 @@ private: // Variables
     float WaitTime = 1.0f;
 
     /** How far along it begins: 0 at the start, 1 at the end */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(1.0f),
+    MPROPERTY(EditAnywhere, Advanced, ClampMin(0.0f), ClampMax(1.0f),
         Tooltip("0 at the start, 1 at the end. Give several platforms different ones to keep them apart"))
     float StartProgress = 0.0f;
 

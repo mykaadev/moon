@@ -352,6 +352,7 @@ MSettingRegistry::FEntry& MSettingRegistry::AddEntry(FSettingDesc Desc, ESetting
     TUniquePtr<FEntry> NewEntry = MakeUnique<FEntry>();
     NewEntry->Desc = MoveTemp(Desc);
     NewEntry->Type = Type;
+    NewEntry->Order = Registered++;
     NewEntry->DefaultText = MoveTemp(DefaultText);
     NewEntry->Property = Property;
     NewEntry->Field = Field;
@@ -397,6 +398,10 @@ void MSettingRegistry::AddStruct(const FStructInfo& Struct, FStringView Prefix, 
         Setting.Name = FString::Format("{}.{}", Prefix, GetSettingName(Property));
         Setting.Description = Property.Tooltip;
         Setting.Section = FString(Section);
+        Setting.Min = Property.ClampMin;
+        Setting.Max = Property.ClampMax;
+        Setting.Units = FString(Property.Units);
+        Setting.bAdvanced = Property.bAdvanced;
         Setting.bReadOnly = Property.bReadAtStart;
         Setting.bCheat = Property.bCheat;
         Setting.bPreference = Property.bPreference;
@@ -617,19 +622,15 @@ TOptional<FString> MSettingRegistry::Normalize(const FEntry& Entry, FStringView 
 
 bool MSettingRegistry::IsInRange(const FEntry& Entry, double Value)
 {
-    if (Entry.Property == nullptr)
-    {
-        return true;
-    }
-    const TOptional<float>& Min = Entry.Property->ClampMin;
-    const TOptional<float>& Max = Entry.Property->ClampMax;
+    const TOptional<float>& Min = Entry.Desc.Min;
+    const TOptional<float>& Max = Entry.Desc.Max;
     return (!Min.IsSet() || Value >= *Min) && (!Max.IsSet() || Value <= *Max);
 }
 
 FString MSettingRegistry::GetRangeText(const FEntry& Entry)
 {
-    const TOptional<float> Min = Entry.Property != nullptr ? Entry.Property->ClampMin : TOptional<float>();
-    const TOptional<float> Max = Entry.Property != nullptr ? Entry.Property->ClampMax : TOptional<float>();
+    const TOptional<float>& Min = Entry.Desc.Min;
+    const TOptional<float>& Max = Entry.Desc.Max;
     if (Min.IsSet() && Max.IsSet())
     {
         return FString::Format(" from {} to {}", *Min, *Max);
@@ -708,6 +709,11 @@ FSettingInfo MSettingRegistry::MakeInfo(const FEntry& Entry) const
     Info.Section = Entry.Desc.Section;
     Info.Type = Entry.Type;
     Info.Options = Entry.Desc.Options;
+    Info.Min = Entry.Desc.Min;
+    Info.Max = Entry.Desc.Max;
+    Info.Units = Entry.Desc.Units;
+    Info.Order = Entry.Order;
+    Info.bAdvanced = Entry.Desc.bAdvanced;
     Info.bReadOnly = Entry.Desc.bReadOnly;
     Info.bCheat = Entry.Desc.bCheat;
     Info.bPreference = Entry.Desc.bPreference;

@@ -241,7 +241,8 @@ A value of a kind is safer: a save writes the text back as it was. This also hel
 | `SaveGame` | All | Only [save games](SaveGames.md) save the property. Scenes do not |
 | `Category("Name")` | All | The group in the editor |
 | `DisplayName("Name")` | All, and types | The name in the editor |
-| `Tooltip("Text")` | All | The help text in the editor |
+| `Tooltip("Text")` | All | The help text in the editor. Without it, the editor shows the `/** */` comment above the property |
+| `Advanced` | All | The editor hides the property under a **More** row while it has its default |
 | `EditCondition("Text")` | All | Shows the property only when another property has a value |
 | `Redirect("OldName")` | All | Reads the old name of a property from files |
 | `ClampMin(0.0f)` | Numbers | The smallest value that the editor and a setting accept |
@@ -250,6 +251,7 @@ A value of a kind is safer: a save writes the text back as it was. This also hel
 | `AssetType(FAssetsAssetTypes::Texture)` | `FAssetId` | The type of asset that you can select |
 | `MeshPartOf("Mesh")` | `FString` | Offers the parts of the mesh that the property `Mesh` selects |
 | `Options("EntityProperties")` | `FString` | Offers a list to pick from. Refer to [Editor](Editor.md#offer-a-list-to-pick-from) for the lists of the engine and your own |
+| `Suggestions("InputActions")` | `FString` | Offers a list to pick from, and also takes a text that is not in the list. The lists are the ones of `Options` |
 | `Localized("Items.Names")` | `FString`, `TArray<FString>` | Players read the text, so languages can translate it. The name is its category in the language files |
 | `Setting` | Settings structs | The property is a setting. Refer to [Settings and Console](SettingsAndConsole.md) |
 | `ReadAtStart` | Settings | The setting is read one time, at the start |

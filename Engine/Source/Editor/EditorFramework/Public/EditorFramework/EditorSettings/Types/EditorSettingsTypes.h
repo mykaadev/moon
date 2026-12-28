@@ -9,3 +9,11 @@ enum class EBuildConfiguration : uint8
     Development,
     Shipping,
 };
+
+// How big the Content Browser's tiles are
+enum class EContentTileSize : uint8
+{
+    Small,
+    Medium,
+    Large,
+};

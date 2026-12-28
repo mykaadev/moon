@@ -23,15 +23,15 @@ struct MSTRUCT(DisplayName("Collider 2D")) CCollider2DComponent final
     FVector2 Offset;
 
     /** How heavy the shape is for its size; a dynamic body's mass comes from it */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f))
+    MPROPERTY(EditAnywhere, Advanced, ClampMin(0.0f))
     float Density = 1.0f;
 
     /** How much the shape grips what it slides on: 0 is ice */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f))
+    MPROPERTY(EditAnywhere, Advanced, ClampMin(0.0f))
     float Friction = 0.6f;
 
     /** How much speed a bounce keeps: 0 stops dead, 1 keeps it all. Of two shapes, the bouncier wins */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(1.0f))
+    MPROPERTY(EditAnywhere, Advanced, ClampMin(0.0f), ClampMax(1.0f))
     float Restitution = 0.0f;
 
     /** True for a sensor, which touches nothing and only notices the bodies inside it */

@@ -95,7 +95,7 @@ The view button in the viewport toolbar changes between the perspective view and
 
 - The layout button of the toolbar divides the viewport into two or four panes. Keys go to the pane that you clicked last.
 - A bookmark keeps a view. Press `Ctrl Shift 1` to set one, and `Shift 1` to go back to it.
-- The mode bar and the **Show** menu help you find problems of light and speed. Refer to [View Modes](Views.md).
+- The menu of view modes, which says **Lit**, and the **Show** menu help you find problems of light and speed. Refer to [View Modes](Views.md).
 
 ## Change the mode
 
@@ -180,7 +180,9 @@ Every asset field looks the same, in Details, Settings and the other panels. It 
 
 Right-click a value to copy it, paste it, or set it back to its default.
 
-A value made of several values, such as **Local** in **Transform**, has an arrow that folds it. Its values sit one step to the right. A list with elements has the arrow too.
+A row such as **2 More** hides the values that you change less often. Click it to see them, and click **Less** to hide them again. A value that is not its default shows without a click.
+
+A value made of several values has an arrow that folds it. Its values sit one step to the right. A list with elements has the arrow too.
 
 The menu on a component's header does the same for all its values:
 
@@ -422,7 +424,7 @@ Greet.Run = [](const FCommandArguments& Arguments) -> TResult<FCommandResult>
 };
 ```
 
-For a value that the user can leave out, use `MakeOptional`, and read it with `GetArgumentOr("name", "you")`.
+For a value that the user can leave out, use `MakeOptional`, and read it with `GetArgumentOr("name", "you")`, or a number with `ReadNumber("size", 100.0f)`.
 
 In the editor, the command `mygame.hello` is in the **Entity** menu. `Menus` can hold these names:
 
@@ -511,7 +513,7 @@ If the panel needs the selection or the open scene, make it an editor tool in yo
    }
    ```
 
-   The editor makes each registered tool when it starts, in this order, and destroys it when it stops. The panels and commands that the tool registered (`RegisterPanel`, `RegisterCommand`) go with it.
+   The editor makes each registered tool when it starts, in this order, and destroys it when it stops. The panels and commands that the tool registered (`RegisterPanel`, `RegisterCommand`) go with it. Register a command that changes the scene with `RegisterEditCommand`: it runs only while the game is stopped.
 
 3. Build the project and start its editor. The panel is in **Window > Debug**. To put it at the top of the **Window** menu, with **Outliner** and **Details**, set `Panel.bMainSection = true`.
 

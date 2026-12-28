@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Commands/Types/CommandsTypes.h"
 #include "Core/CoreMinimal.h"
 #include "Editor/MainWindow/Types/FMainWindowData.h"
 #include "Editor/MainWindow/Widgets/WEditorToolbarWidget.h"
@@ -96,6 +97,15 @@ public: // Functions
     [[nodiscard]] FAboutView GetAbout();
 
 private: // Functions
+    /** Registers the commands of the tool */
+    void RegisterCommands();
+
+    /** Brings panel of Arguments to the front, for panel.show */
+    TResult<FCommandResult> RunShowPanel(const FCommandArguments& Arguments);
+
+    /** Fails when a layout preset of the editor names a panel that is not registered, for layout.check */
+    TResult<FCommandResult> RunCheckLayouts();
+
     /** An item of the main window's own */
     [[nodiscard]] static FMenuItem Action(FStringView Label, EMainWindowAction Action, FStringView Value = {},
         bool bEnabled = true, bool bChecked = false, FStringView Shortcut = {});

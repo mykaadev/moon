@@ -368,6 +368,11 @@ FVector2 WUICanvasWidget::MeasureText(FUIFont Font, float FontSize, FStringView 
     {
         return {};
     }
+    if (Text.IsEmpty())
+    {
+        // A line without words is as high as one with them
+        return FVector2(0.0f, FontSize);
+    }
     return LUIImGuiLibrary::FromVec2(
         Font.Font->CalcTextSizeA(FontSize, LMathLibrary::MaxFloat, 0.0f, LUIImGuiLibrary::Begin(Text), LUIImGuiLibrary::End(Text)));
 }

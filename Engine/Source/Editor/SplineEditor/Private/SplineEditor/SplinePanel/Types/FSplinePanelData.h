@@ -43,9 +43,6 @@ struct FSplineDrag final
 
     /** True when the point lay on the ground, so it stays on it */
     bool bOnGround = false;
-
-    /** True once it moved, so a click changes nothing */
-    bool bMoved = false;
 };
 
 // What the Spline panel remembers
@@ -65,7 +62,4 @@ struct FSplinePanelData final
 
     /** While drawing: where a click puts the next point */
     TOptional<FVector> Next;
-
-    /** True while the left button was down in the last frame */
-    bool bWasHeld = false;
 };

@@ -10,6 +10,7 @@
 #include "EditorFramework/Menus/Widgets/WMenuListWidget.h"
 #include "UI/Objects/MUIContext.h"
 #include "World/Libraries/LEntityPropertiesLibrary.h"
+#include "World/Objects/MWorld.h"
 
 MPlayChangesTool::MPlayChangesTool(MEditor& InEditor)
     : MEditorTool(InEditor), Editor(InEditor)

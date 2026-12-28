@@ -14,8 +14,6 @@ public: // Functions
     /** The mode of InEditor that works on InData, which the panel shows */
     MTerrainMode(class IEditorContext& InEditor, FTerrainPanelData& InData);
 
-    void Enter() override;
-
     void Leave() override;
 
     void Update() override;

@@ -97,6 +97,7 @@ TArray<FMenuItem> LContentBrowserLibrary::BuildAssetMenu(const FContentBrowserDa
 
     // Changing, finding, and the delete last
     Add("Rename", EContentAction::Rename, bChanges && bOne, Explain(bFolder ? "Renames the folder; every reference keeps working." : "Renames the file; every reference keeps working."));
+    Add("Move\xE2\x80\xA6", EContentAction::Move, bChanges, Explain("Picks a folder to move it to; every reference keeps working."));
     if (!bFolder)
     {
         Add("Duplicate", EContentAction::Duplicate, bCanEdit, "Makes a copy beside it, named _2.");
@@ -238,6 +239,10 @@ TResult<FString> LContentBrowserLibrary::Run(FContentBrowserData& Data, MEditor&
         return LContentBrowserStepsLibrary::ShowInFileManager(Data, Editor);
     case EContentAction::Rename:
         return LContentBrowserStepsLibrary::StartRename(Data, Editor);
+    case EContentAction::Move:
+        Data.MoveTarget = Data.Folder;
+        Data.bOpenMoveMenu = true;
+        return FString();
     case EContentAction::Duplicate:
         return LContentBrowserStepsLibrary::Duplicate(Data, Editor,
             Data.SelectedFolder.IsEmpty() ? LContentBrowserStepsLibrary::GetSelectionText(Data) : FString(), {});
@@ -298,18 +303,16 @@ FContentDetailsView LContentBrowserLibrary::GetDetails(FContentBrowserData& Data
     LContentBrowserStepsLibrary::RefreshReferences(Data, Editor);
     View.bHasSelection = true;
     View.bOneAsset = !bFolder && Data.SelectedAssets.Num() == 1;
-    View.bCanRename = bFolder || View.bOneAsset;
-    View.bCanEdit = !Editor.IsPlaying();
+    View.bSeveral = !bFolder && !View.bOneAsset;
     View.MoreLine = Data.InfoMore;
     View.MoreTooltip = Data.InfoWarnings;
     if (View.bOneAsset)
     {
         const FAssetTypeDesc* const Type = Registry.GetAssetTypes().FindDesc(Entry->Type);
-        const FString TypeName = Registry.GetLabel(Entry->Type);
-        View.TypeTag = TypeName.ToUpper();
+        View.TypeTag = Registry.GetLabel(Entry->Type).ToUpper();
         View.Tone = Type != nullptr ? Type->Tone : EUITone::Muted;
         View.Name = MAssetRegistry::GetDisplayName(*Entry);
-        View.Line = FString::Format("{} \xC2\xB7 {}", TypeName, Data.Info);
+        View.Line = Data.Info;
         View.Path = Registry.GetDisplayPath(*Entry);
     }
     else
@@ -336,7 +339,7 @@ FContentDetailsView LContentBrowserLibrary::GetDetails(FContentBrowserData& Data
         : "Fix the file first to be sure. Undo brings it back.";
 
     // What points at it, and what it points at
-    View.ReferencesTitle = FString::Format("Referenced by \xC2\xB7 {}", Broken);
+    View.ReferencesTitle = Broken > 0 ? FString::Format("Referenced by \xC2\xB7 {}", Broken) : FString("Referenced by");
     for (const FAssetReference& Reference : Data.Users.References)
     {
         FContentReferenceView Row;

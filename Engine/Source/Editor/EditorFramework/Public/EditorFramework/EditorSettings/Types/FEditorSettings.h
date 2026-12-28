@@ -13,15 +13,15 @@ struct FEditorSettings final
     static constexpr FStringView Section = "Editor";
 
     /** What the viewport shows, with commas between */
-    MPROPERTY(Setting, Preference, Tooltip("What the editor's viewport shows: Grid, Sprites, Icons, CameraFrames, Bounds"))
+    MPROPERTY(Setting, Preference, Advanced, Tooltip("What the editor's viewport shows: Grid, Sprites, Icons, CameraFrames, Bounds"))
     FString ViewportShown = "Grid,Sprites,Icons,CameraFrames";
 
     /** How many panes the viewport shows */
-    MPROPERTY(Setting, Preference, Tooltip("How many panes the viewport shows: 1, 2 or 4"))
+    MPROPERTY(Setting, Preference, Advanced, ClampMin(1), ClampMax(4), Tooltip("How many panes the viewport shows: 1, 2 or 4"))
     int32 ViewportPanes = 1;
 
     /** How fast the perspective view flies, in centimeters per second */
-    MPROPERTY(Setting, Preference, Tooltip("How fast the editor's perspective view flies, in centimeters per second"))
+    MPROPERTY(Setting, Preference, ClampMin(1.0f), Units("cm/s"), Tooltip("How fast the editor's perspective view flies"))
     float FlySpeed = 1000.0f;
 
     /** The configuration of Build and Build & Run Game */

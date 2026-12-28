@@ -59,6 +59,9 @@ struct FAudioMixerView final
     /** The sounds that play and match the search */
     TArray<FAudioSoundView> Sounds;
 
-    /** How many sounds play, such as "3 playing, at most 9" */
+    /** How many sounds play, such as "3 playing, at most 9", or empty while none has played */
     FString Summary;
+
+    /** True when a volume is changed or a group is muted, so there is something to reset */
+    bool bCanReset = false;
 };

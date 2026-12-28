@@ -11,7 +11,7 @@ public: // Functions
     LBlockoutDraftsLibrary() = delete;
 
     /** Goes on with the shape being drawn. True when the mouse belongs to it */
-    [[nodiscard]] static bool HandleInput(FBlockoutPanelData& Data, class IEditorContext& Editor, const FToolViewInput& Input, bool bPressed);
+    [[nodiscard]] static bool HandleInput(FBlockoutPanelData& Data, class IEditorContext& Editor, const FToolViewInput& Input);
 
     /** The shape being drawn, around the middle of what it covers, which is OutMiddle in the world */
     [[nodiscard]] static FBlockoutSolid MakeSolid(const FBlockoutPanelData& Data, FVector& OutMiddle);

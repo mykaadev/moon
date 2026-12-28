@@ -120,7 +120,7 @@ void LViewportCommandsLibrary::RegisterLooks(MEditorTool& Tool, FViewportData& D
     FCommandDesc ModeCommand("view.mode", "View Mode");
     ModeCommand.Category = "Viewport";
     ModeCommand.Description =
-        "Chooses how every view draws the scene: any view mode of the Show menu, such as lit, unlit or wireframe.";
+        "Chooses how every view draws the scene: any view mode of the viewport, such as lit, unlit or wireframe.";
     ModeCommand.Inputs.Add(FCommandInput::MakeRequired("mode", "lit | unlit | wireframe | ...", ""));
     ModeCommand.Run = [&Editor](const FCommandArguments& Arguments)
     {
@@ -161,7 +161,7 @@ TResult<FCommandResult> LViewportCommandsLibrary::RunMode(MEditor& Editor, const
     const FString& Mode = Arguments.GetArgument("mode");
     if (!LViewportMenusLibrary::SetMode(Editor, Mode))
     {
-        return MakeError("There is no view mode '{}': the Show menu lists them.", Mode);
+        return MakeError("There is no view mode '{}': the menu of view modes on the viewport's bar lists them.", Mode);
     }
     return FCommandResult();
 }

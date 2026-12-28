@@ -64,6 +64,16 @@ struct FSettingDesc final
     /** For text: the values allowed, compared without regard to case. Empty allows any text */
     TArray<FString> Options;
 
+    /** For a number: the smallest and largest value allowed; unset for no limit */
+    TOptional<float> Min;
+    TOptional<float> Max;
+
+    /** For a number: what it counts, such as "cm", which the settings panels show behind it */
+    FString Units;
+
+    /** True for one that is rarely changed by hand, such as the width of a panel. The settings panels fold it away */
+    bool bAdvanced = false;
+
     /** True for a setting read once at registration; the console cannot change it */
     bool bReadOnly = false;
 
@@ -94,6 +104,19 @@ struct FSettingInfo final
 
     /** For text: the values allowed */
     TArray<FString> Options;
+
+    /** For a number: the smallest and largest value allowed; unset for no limit */
+    TOptional<float> Min;
+    TOptional<float> Max;
+
+    /** For a number: what it counts, or empty */
+    FString Units;
+
+    /** Its place among all settings by when they were registered, so the members of a struct keep their order */
+    int32 Order = 0;
+
+    /** True for one that is rarely changed by hand */
+    bool bAdvanced = false;
 
     /** True when the console cannot change it */
     bool bReadOnly = false;

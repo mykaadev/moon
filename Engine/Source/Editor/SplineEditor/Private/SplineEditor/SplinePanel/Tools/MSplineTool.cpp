@@ -68,16 +68,10 @@ static TResult<FEntity> ReadSpline(IEditorContext& Editor, const FCommandArgumen
 
 void MSplineTool::RegisterCommands()
 {
-    const TFunction<bool()> CanEdit = [this]()
-    {
-        return !Editor.IsPlaying();
-    };
     FCommandDesc Drawing("spline.draw", "Draw Spline");
     Drawing.Category = "Spline";
     Drawing.Description = "Turns drawing the selected entity's spline in the viewport on or off: each click adds a point.";
     Drawing.Inputs.Add(FCommandInput::MakeOptional("on", "bool", "True or false; left out, it switches"));
-    Drawing.RunsWhen = "while the game is stopped";
-    Drawing.CanRun = CanEdit;
     Drawing.Run = [this](const FCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         const bool bOn = Arguments.FindArgument("on") != nullptr ? Arguments.IsOn("on") : !LSplineEditsLibrary::IsDrawing(Editor);
@@ -88,7 +82,7 @@ void MSplineTool::RegisterCommands()
         LSplineEditsLibrary::SetDrawing(Editor, bOn);
         return FCommandResult(bOn ? "Clicks in the viewport add points." : "Clicks in the viewport select.");
     };
-    RegisterCommand(MoveTemp(Drawing));
+    RegisterEditCommand(MoveTemp(Drawing));
 
     FCommandDesc Add("spline.addPoint", "Add Spline Point");
     Add.Category = "Spline";
@@ -98,8 +92,6 @@ void MSplineTool::RegisterCommands()
     Add.Inputs.Add(FCommandInput::MakeOptional("width", "number", "How wide the spline is there; left out, as at the last point"));
     Add.Inputs.Add(FCommandInput::MakeOptional("point", "number", "The number it gets, counted from 1; left out, the last one"));
     Add.bUndoable = true;
-    Add.RunsWhen = "while the game is stopped";
-    Add.CanRun = CanEdit;
     Add.Run = [this](const FCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         const TResult<FEntity> Entity = ReadSpline(Editor, Arguments);
@@ -124,7 +116,7 @@ void MSplineTool::RegisterCommands()
         return FCommandResult(FString::Format("The spline of '{}' has {}.", Entity->GetName(),
             FString::FormatCount(Entity->GetComponent<CSplineComponent>().Points.Num(), "point", "points")));
     };
-    RegisterCommand(MoveTemp(Add));
+    RegisterEditCommand(MoveTemp(Add));
 
     FCommandDesc Delete("spline.deletePoint", "Delete Spline Point");
     Delete.Category = "Spline";
@@ -132,8 +124,6 @@ void MSplineTool::RegisterCommands()
     Delete.Inputs.Add(FCommandInput::MakeRequired("entity", "entity", "The entity's name or #number"));
     Delete.Inputs.Add(FCommandInput::MakeOptional("point", "number", "Its number, counted from 1; left out, the last one"));
     Delete.bUndoable = true;
-    Delete.RunsWhen = "while the game is stopped";
-    Delete.CanRun = CanEdit;
     Delete.Run = [this](const FCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         const TResult<FEntity> Entity = ReadSpline(Editor, Arguments);
@@ -149,5 +139,5 @@ void MSplineTool::RegisterCommands()
         return FCommandResult(FString::Format("The spline of '{}' has {}.", Entity->GetName(),
             FString::FormatCount(Count - 1, "point", "points")));
     };
-    RegisterCommand(MoveTemp(Delete));
+    RegisterEditCommand(MoveTemp(Delete));
 }

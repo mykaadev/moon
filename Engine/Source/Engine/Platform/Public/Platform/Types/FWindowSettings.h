@@ -23,10 +23,10 @@ struct FWindowSettings final
     EWindowMode Mode = EWindowMode::Windowed;
 
     /** The width while it is not full screen, in screen points */
-    MPROPERTY(Setting, ClampMin(320.0f), Tooltip("The width of the game's window while it is not full screen. A display with less room makes it smaller"))
+    MPROPERTY(Setting, ClampMin(320.0f), Units("px"), Tooltip("The width of the game's window while it is not full screen. A display with less room makes it smaller"))
     int32 Width = 1280;
 
     /** The height while it is not full screen, in screen points */
-    MPROPERTY(Setting, ClampMin(240.0f), Tooltip("The height of the game's window while it is not full screen. A display with less room makes it smaller"))
+    MPROPERTY(Setting, ClampMin(240.0f), Units("px"), Tooltip("The height of the game's window while it is not full screen. A display with less room makes it smaller"))
     int32 Height = 720;
 };

@@ -138,7 +138,7 @@ A player control lets the player drive the **Character** on the same entity. For
 
 ### Let the player control a character
 
-1. Add a **Player Control** to the entity of the character. It has no properties.
+1. Add a **Player Control** to the entity of the character.
 2. Make sure that the [input file](Input.md#add-an-action) of your project has a context named `Play` with these actions. A new project has them:
 
 | Action | Type | What it does |
@@ -149,6 +149,8 @@ A player control lets the player drive the **Character** on the same entity. For
 | `Look` | `Delta2D` | Turns the [follow camera](#follow-camera), in degrees |
 
 The player control turns the context on and off, so your code does not do it.
+
+To use other names, open **More** in **Details** and choose your own context and actions. The follow camera and the free camera have the same fields.
 
 ### Stop the controls while a menu is open
 

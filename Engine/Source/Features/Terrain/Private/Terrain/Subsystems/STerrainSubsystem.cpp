@@ -98,13 +98,21 @@ void STerrainSubsystem::OnEditUpdate(MWorld& World, float)
 
 bool STerrainSubsystem::HaveModifiersChanged()
 {
-    // Moving an entity is no change of its components, so those of the few modifiers are looked at
+    // Moving an entity is no change of its components, so those of the few modifiers and holes are looked at
     bool bChanged = false;
     for (const FMade& Made : Terrains)
     {
-        if (Made.Modifiers.IsValid() && !Made.Modifiers->IsEmpty() && Made.Terrain.IsValid())
+        if (!Made.Terrain.IsValid())
+        {
+            continue;
+        }
+        if (Made.Modifiers.IsValid() && !Made.Modifiers->IsEmpty())
         {
             bChanged = Made.Modifiers->Gather(Made.Terrain) || bChanged;
+        }
+        if (!Made.HoleAreas.IsEmpty())
+        {
+            bChanged = LAreasLibrary::GatherHoles(Made.Terrain) != Made.HoleAreas || bChanged;
         }
     }
     return bChanged;
@@ -262,9 +270,9 @@ void STerrainSubsystem::RefreshTerrain(MWorld& World, FMade& Made, bool bReload)
     const uint64 Layout = LHashLibrary::Floats(1, Places) | 1;
 
     // The shape, then the friction, the surface and the hole areas; never 0, which means not made
-    const TArray<FAreaCapsule> HoleAreas = LAreasLibrary::GatherHoles(Made.Terrain);
+    Made.HoleAreas = LAreasLibrary::GatherHoles(Made.Terrain);
     TArray<float> Values = {Ground.HeightRange.X, Ground.HeightRange.Y, Terrain.Friction};
-    for (const FAreaCapsule& Hole : HoleAreas)
+    for (const FAreaCapsule& Hole : Made.HoleAreas)
     {
         Values.Append(TArray<float>{Hole.Start.X, Hole.Start.Y, Hole.End.X, Hole.End.Y, Hole.Radius});
     }
@@ -300,7 +308,7 @@ void STerrainSubsystem::RefreshTerrain(MWorld& World, FMade& Made, bool bReload)
         Made.NextChunks = MakeUnique<MMeshPartition>(Jobs, *Loader);
         Made.Collision.Reset();
     }
-    CutHoles(Made, Ground, HoleAreas);
+    CutHoles(Made, Ground);
     Made.Ground = MakeShared<const FTerrainGround>(MoveTemp(Ground));
     SetChunks(Made);
     SetViews(World, Made);
@@ -436,10 +444,10 @@ void STerrainSubsystem::TakeImages(FMade& Made)
     Surface.Tiling = 1.0f;
 }
 
-void STerrainSubsystem::CutHoles(FMade& Made, FTerrainGround& Ground, TArrayView<const FAreaCapsule> HoleAreas)
+void STerrainSubsystem::CutHoles(FMade& Made, FTerrainGround& Ground)
 {
     TArray<float> Values;
-    for (const FAreaCapsule& Hole : HoleAreas)
+    for (const FAreaCapsule& Hole : Made.HoleAreas)
     {
         Values.Append(TArray<float>{Hole.Start.X, Hole.Start.Y, Hole.End.X, Hole.End.Y, Hole.Radius});
     }
@@ -447,7 +455,7 @@ void STerrainSubsystem::CutHoles(FMade& Made, FTerrainGround& Ground, TArrayView
     if (HolesKey != Made.HolesKey)
     {
         Made.HolesKey = HolesKey;
-        TArray<uint8> Holes = LTerrainSurfaceLibrary::MakeHoles(Ground, HoleAreas);
+        TArray<uint8> Holes = LTerrainSurfaceLibrary::MakeHoles(Ground, Made.HoleAreas);
         Made.Holes = Holes.IsEmpty() ? TSharedPtr<const TArray<uint8>>()
                                      : MakeShared<const TArray<uint8>>(MoveTemp(Holes));
         Ground.Holes = Made.Holes;
@@ -581,6 +589,15 @@ void STerrainSubsystem::SetCollision(MWorld& World, FMade& Made)
     Made.Collision->SetPieces(MakePieces(Made, Seed), MoveTemp(Build));
     if (!bFirst)
     {
+        // Chunks that are built anew take the friction then, the others now
+        for (int32 Chunk = 0; Chunk < Made.Collision->Num(); ++Chunk)
+        {
+            const FEntity Child = FindChunk(Made, Chunk);
+            if (Child.HasComponent<CCollider3DComponent>())
+            {
+                Child.SetIfChanged(&CCollider3DComponent::Friction, Terrain.Friction);
+            }
+        }
         return;
     }
 
@@ -592,7 +609,7 @@ void STerrainSubsystem::SetCollision(MWorld& World, FMade& Made)
     }
 }
 
-void STerrainSubsystem::SetChunkCollider(const FMade& Made, int32 Chunk)
+void STerrainSubsystem::SetChunkCollider(FMade& Made, int32 Chunk)
 {
     const FEntity Child = FindChunk(Made, Chunk);
     CCollider3DComponent Wanted;
@@ -676,14 +693,7 @@ void STerrainSubsystem::FinishBuilds()
             const TUniquePtr<MMeshPartition> Old = MoveTemp(Made.Chunks);
             Made.Chunks = MoveTemp(Made.NextChunks);
             Made.NextChunks.Reset();
-            for (const FEntity Child : LGeneratedChildrenLibrary::Gather(Made.Terrain))
-            {
-                const uint64 Key = Child.GetComponent<CGeneratedComponent>().Key;
-                if (Key != ColliderKey && Key >= static_cast<uint64>(Made.Chunks->Num()))
-                {
-                    Child.Destroy();
-                }
-            }
+            LGeneratedChildrenLibrary::DestroyFrom(Made.Terrain, Made.Chunks->Num(), ColliderKey);
             for (int32 Chunk = 0; Chunk < Made.Chunks->Num(); ++Chunk)
             {
                 ShowChunk(Made, Chunk);
@@ -713,32 +723,37 @@ void STerrainSubsystem::ShowGraphMaterial(FMade& Made, FAssetId Id)
     }
 }
 
-void STerrainSubsystem::ShowChunk(const FMade& Made, int32 Chunk)
+void STerrainSubsystem::ShowChunk(FMade& Made, int32 Chunk)
 {
     const FEntity Child = FindChunk(Made, Chunk);
-    const FAssetId Mesh = Made.Chunks->GetMesh(Chunk);
-    if (Child.HasComponent<CStaticMeshComponent>())
-    {
-        Child.SetIfChanged(&CStaticMeshComponent::Mesh, Mesh);
-    }
-    else
-    {
-        CStaticMeshComponent& Drawn = Child.AddComponent<CStaticMeshComponent>();
-        Drawn.Mesh = Mesh;
-        Drawn.Material = Made.GraphMaterial;
-    }
+    LGeneratedChildrenLibrary::SetMesh(Child, Made.Chunks->GetMesh(Chunk));
+    Child.SetIfChanged(&CStaticMeshComponent::Material, Made.GraphMaterial);
 }
 
-FEntity STerrainSubsystem::FindChunk(const FMade& Made, int32 Chunk)
+FEntity STerrainSubsystem::FindChunk(FMade& Made, int32 Chunk)
 {
-    const FEntity Child = LGeneratedChildrenLibrary::FindOrMake(
-        Made.Terrain, static_cast<uint64>(Chunk), FString::Format("{} Chunk {}", Made.Terrain.GetName(), Chunk));
+    if (!Made.Children.IsValidIndex(Chunk))
+    {
+        // Listed once, since a walk through all children for each chunk would take long on a large terrain
+        Made.Children.SetNum(Made.Across * Made.Down);
+        for (const FEntity Child : LGeneratedChildrenLibrary::Gather(Made.Terrain))
+        {
+            const uint64 Key = Child.GetComponent<CGeneratedComponent>().Key;
+            if (Key < static_cast<uint64>(Made.Children.Num()))
+            {
+                Made.Children[static_cast<int32>(Key)] = Child;
+            }
+        }
+    }
+    FEntity& Child = Made.Children[Chunk];
+    if (!Child.IsValid())
+    {
+        Child = LGeneratedChildrenLibrary::Make(
+            Made.Terrain, static_cast<uint64>(Chunk), FString::Format("{} Chunk {}", Made.Terrain.GetName(), Chunk));
+    }
     const FVector Origin =
         LTerrainChunksLibrary::GetChunkOrigin(*Made.Ground, Chunk % Made.Across, Chunk / Made.Across, Made.ChunkQuads);
-    if (Child.GetComponent<CTransformComponent>().Local.Location != Origin)
-    {
-        Child.EditComponent<CTransformComponent>().Local.Location = Origin;
-    }
+    LGeneratedChildrenLibrary::SetLocation(Child, Origin);
     return Child;
 }
 

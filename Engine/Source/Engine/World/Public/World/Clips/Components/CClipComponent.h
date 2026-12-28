@@ -22,7 +22,7 @@ struct MSTRUCT(DisplayName("Clip")) CClipComponent final
     bool bPlaying = true;
 
     /** Seconds it has played */
-    MPROPERTY(EditAnywhere, DisplayName("Start Time"), Tooltip("How many seconds of the clip have played when the game starts. The editor shows the pose at this time"))
+    MPROPERTY(EditAnywhere, Advanced, Units("s"), DisplayName("Start Time"), Tooltip("How many seconds of the clip have played when the game starts. The editor shows the pose at this time"))
     float Time = 0.0f;
 
     /** How far the last step moved Time, so frames between two steps show times between them */

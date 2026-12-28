@@ -22,7 +22,7 @@ script.expect --selected=Second
 property.set --entity=First --path=Transform.Local.Scale --value=[2, 1, 1]
 property.set --entity=Second --path=Transform.Local.Scale --value=[1, 5, 1]
 script.wait --frames=4
-script.mouse --panel=Scene.Details --at=250,159 --do=double
+script.mouse --panel=Scene.Details --at=250,136 --do=double
 script.wait --frames=6
 script.key A
 script.type 4

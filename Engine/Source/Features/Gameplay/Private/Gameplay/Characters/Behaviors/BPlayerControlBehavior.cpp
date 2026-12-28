@@ -1,7 +1,6 @@
 #include "Gameplay/Characters/Behaviors/BPlayerControlBehavior.h"
 
 #include "Gameplay/Characters/Behaviors/BCharacterBehavior.h"
-#include "Gameplay/Types/FGameplayActions.h"
 #include "Input/Subsystems/SInputSubsystem.h"
 #include "World/Objects/MWorld.h"
 
@@ -21,15 +20,15 @@ void BPlayerControlBehavior::OnSetup()
     {
         return;
     }
-    MoveAction = Input->FindAction(FGameplayActions::Move);
-    RunAction = Input->FindAction(FGameplayActions::Run);
-    JumpAction = Input->FindAction(FGameplayActions::Jump);
+    MoveAction = Input->FindAction(MoveName);
+    RunAction = Input->FindAction(RunName);
+    JumpAction = Input->FindAction(JumpName);
     if (!MoveAction.IsValid())
     {
         LLogLibrary::Warning(LogPlayerControl,
             "The player cannot walk '{}': the project's input actions have no '{}'. Choose an input file that has it in "
             "Edit > Settings > Scenes & Startup.",
-            GetEntity().GetName(), FGameplayActions::Move);
+            GetEntity().GetName(), MoveName);
     }
 }
 
@@ -37,7 +36,7 @@ void BPlayerControlBehavior::OnEnable()
 {
     if (Input != nullptr)
     {
-        Input->ActivateContext(FGameplayActions::Play);
+        Input->ActivateContext(ContextName);
     }
 }
 
@@ -50,9 +49,10 @@ void BPlayerControlBehavior::OnDisable()
     }
 
     // Another one that took over keeps the actions on, whichever of the two hears of it first
-    if (Input != nullptr && FindRunning(GetWorld(), this) == nullptr)
+    const BPlayerControlBehavior* const Other = Input != nullptr ? FindRunning(GetWorld(), this) : nullptr;
+    if (Input != nullptr && (Other == nullptr || Other->ContextName != ContextName))
     {
-        Input->DeactivateContext(FGameplayActions::Play);
+        Input->DeactivateContext(ContextName);
     }
 }
 

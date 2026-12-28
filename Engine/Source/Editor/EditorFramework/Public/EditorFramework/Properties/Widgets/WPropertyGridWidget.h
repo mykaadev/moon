@@ -29,6 +29,12 @@ private:
     /** The ids of the rows folded shut, for the whole run */
     [[nodiscard]] static TSet<FString>& GetFoldedRows();
 
+    /** The ids of the More rows that are open, for the whole run */
+    [[nodiscard]] static TSet<FString>& GetOpenedRows();
+
+    /** Draws the button that shows or hides the advanced properties */
+    static void DrawMore(const FPropertyRowView& Row);
+
     /** True when Row can fold the rows under it, and has */
     [[nodiscard]] static bool IsFolded(const FPropertyRowView& Row);
 
@@ -57,6 +63,13 @@ private:
 
     /** Draws a float field, a slider when limited on both sides */
     [[nodiscard]] static bool DrawFloat(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width, const FPropertyEditFunction& OnBeforeEdit);
+
+    /** Draws a text field; true when the text changed */
+    [[nodiscard]] static bool DrawText(const FPropertyRowView& Row, const FPropertyGridContext& Context, const FPropertyEditFunction& OnBeforeEdit);
+
+    /** Draws a text field with a menu of texts to take instead; true when the text changed */
+    [[nodiscard]] static bool DrawSuggested(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width,
+        const FPropertyEditFunction& OnBeforeEdit);
 
     /** Draws a value picked from a menu, such as an enum or asset: its name and its menu on click */
     [[nodiscard]] static bool DrawChoices(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width,

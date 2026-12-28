@@ -8,31 +8,32 @@
 #include "Editor/Objects/MEditor.h"
 #include "Projects/Libraries/LProjectsLibrary.h"
 
+/** The most named values that stand side by side */
+static constexpr int32 MostChoices = 4;
+
 FString LProjectSettingsStepsLibrary::GetSectionOf(const FSettingInfo& Info)
 {
     return Info.Section.IsEmpty() ? FString("Other") : Info.Section;
 }
 
-FString LProjectSettingsStepsLibrary::GetDisplayName(FStringView Name)
+FString LProjectSettingsStepsLibrary::SplitWords(FStringView Name)
 {
-    const int32 Dot = Name.Find(".");
-    const FString Rest(Dot == IndexNone ? Name : Name.Mid(Dot + 1));
     FString Spaced;
-    for (int32 Index = 0; Index < Rest.Len(); ++Index)
+    for (int32 Index = 0; Index < Name.Len(); ++Index)
     {
-        const char Character = Rest[Index];
-        if (Character == '.')
-        {
-            Spaced += " \xC2\xB7 ";
-            continue;
-        }
-        if (Index > 0 && LCharLibrary::IsUpper(Character) && LCharLibrary::IsLower(Rest[Index - 1]))
+        if (Index > 0 && LCharLibrary::IsUpper(Name[Index]) && LCharLibrary::IsLower(Name[Index - 1]))
         {
             Spaced += ' ';
         }
-        Spaced += Character;
+        Spaced += Name[Index];
     }
     return Spaced;
+}
+
+FString LProjectSettingsStepsLibrary::GetDisplayName(FStringView Name)
+{
+    const int32 Dot = Name.Find(".");
+    return SplitWords(Dot == IndexNone ? Name : Name.Mid(Dot + 1)).Replace(".", " \xC2\xB7 ");
 }
 
 FString LProjectSettingsStepsLibrary::GetLayerLabel(MEditor& Editor, ESettingLayer Layer)
@@ -104,14 +105,23 @@ void LProjectSettingsStepsLibrary::SetField(FSettingRowView& Row, const FSetting
         Row.Field = ESettingField::Check;
         Row.bOn = Info.Value == "true";
     }
-    else if (!Info.Options.IsEmpty() && Info.Options.Num() <= 4)
+    else if (!Info.Options.IsEmpty())
     {
-        Row.Field = ESettingField::Choices;
+        Row.Field = Info.Options.Num() <= MostChoices ? ESettingField::Choices : ESettingField::List;
         for (int32 Index = 0; Index < Info.Options.Num(); ++Index)
         {
             Row.Choices.Add(Info.Options[Index]);
+            Row.ChoiceLabels.Add(SplitWords(Info.Options[Index]));
             Row.Chosen = Info.Options[Index].Equals(Info.Value, ECaseSensitivity::Insensitive) ? Index : Row.Chosen;
         }
+    }
+    else if (Info.Type == ESettingType::Int || Info.Type == ESettingType::Float)
+    {
+        Row.Field = Info.Type == ESettingType::Int ? ESettingField::Integer : ESettingField::Number;
+        Row.Number = Info.Value.ToFloat().Get(0.0f);
+        Row.Min = Info.Min;
+        Row.Max = Info.Max;
+        Row.Units = Info.Units;
     }
     else
     {

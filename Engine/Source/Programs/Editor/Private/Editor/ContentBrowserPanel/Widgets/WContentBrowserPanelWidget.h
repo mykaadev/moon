@@ -63,8 +63,8 @@ private:
     /** Draws the selection's type, its name, the lines about it and where it is */
     void DrawDetailsHeader(const FContentDetailsView& Details);
 
-    /** Draws Rename, Duplicate, Move and Delete */
-    void DrawAssetButtons(const FContentDetailsView& Details);
+    /** Draws Edit Together for several assets, or why the asset cannot change, and the Move menu while it is open */
+    void DrawAssetActions(const FContentDetailsView& Details);
 
     /** Draws what points at the selection and what it points at */
     void DrawReferences(const FContentDetailsView& Details);

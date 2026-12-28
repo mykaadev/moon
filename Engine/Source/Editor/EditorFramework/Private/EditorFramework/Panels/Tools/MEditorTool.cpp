@@ -7,7 +7,7 @@
 #include "UI/Registries/MUIPanelRegistry.h"
 
 MEditorTool::MEditorTool(IEditorContext& InEditor)
-    : Panels(InEditor.GetApplication().GetUI().GetPanels()), Commands(InEditor.GetCommands())
+    : Context(InEditor), Panels(InEditor.GetApplication().GetUI().GetPanels()), Commands(InEditor.GetCommands())
 {
 }
 
@@ -27,6 +27,16 @@ void MEditorTool::RegisterCommand(FCommandDesc Desc)
 {
     CommandIds.Add(Desc.Id);
     Commands.Register(MoveTemp(Desc));
+}
+
+void MEditorTool::RegisterEditCommand(FCommandDesc Desc)
+{
+    Desc.RunsWhen = "while the game is stopped";
+    Desc.CanRun = [this]()
+    {
+        return !Context.IsPlaying();
+    };
+    RegisterCommand(MoveTemp(Desc));
 }
 
 void MEditorTool::RegisterPanel(FUIPanelDesc Desc)

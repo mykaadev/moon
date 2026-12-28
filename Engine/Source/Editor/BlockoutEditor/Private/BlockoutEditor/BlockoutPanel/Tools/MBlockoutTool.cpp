@@ -61,36 +61,6 @@ void MBlockoutTool::SetForm(const FKindType& Type)
     Data.Form.ChangeType(Type);
 }
 
-TArray<int32> MBlockoutTool::GetFaces(FEntity Entity) const
-{
-    if (Data.Selected.Entity == Entity && !Data.Selected.Faces.IsEmpty())
-    {
-        return Data.Selected.Faces;
-    }
-    TArray<int32> Faces;
-    for (int32 Face = 0; Face < Entity.GetComponent<CBlockoutMeshComponent>().Solid.Faces.Num(); ++Face)
-    {
-        Faces.Add(Face);
-    }
-    return Faces;
-}
-
-/** Reads the number Name of Arguments; Default when left out */
-static TResult<float> ReadNumber(const FCommandArguments& Arguments, FStringView Name, float Default)
-{
-    const FString* const Text = Arguments.FindArgument(Name);
-    if (Text == nullptr)
-    {
-        return Default;
-    }
-    const TOptional<float> Number = Text->ToFloat();
-    if (!Number.IsSet())
-    {
-        return MakeError("--{} takes a number, not '{}'.", Name, *Text);
-    }
-    return *Number;
-}
-
 /** Reads the three numbers Name of Arguments, such as 200,100,300; Default when left out */
 static TResult<FVector> ReadVector(const FCommandArguments& Arguments, FStringView Name, const FVector& Default)
 {
@@ -115,23 +85,17 @@ static TResult<FVector> ReadVector(const FCommandArguments& Arguments, FStringVi
 
 void MBlockoutTool::RegisterCommands()
 {
-    const TFunction<bool()> CanEdit = [this]()
-    {
-        return !Editor.IsPlaying();
-    };
     FCommandDesc Drawing("blockout.draw", "Draw a Blockout Shape");
     Drawing.Category = "Blockout";
     Drawing.Description = "Enters Blockout mode and has the left button draw a shape in the viewport.";
     Drawing.Inputs.Add(FCommandInput::MakeRequired("shape", "text", "A form such as Box, Ramp or Stairs, or Outline; None stops"));
     Drawing.Inputs.Add(FCommandInput::MakeOptional("result", "text", "New, Join or Cut; left out, as before"));
     Drawing.Inputs.Add(FCommandInput::MakeOptional("grid", "number", "The size of the grid, in centimeters"));
-    Drawing.RunsWhen = "while the game is stopped";
-    Drawing.CanRun = CanEdit;
     Drawing.Run = [this](const FCommandArguments& Arguments)
     {
         return StartDrawing(Arguments);
     };
-    RegisterCommand(MoveTemp(Drawing));
+    RegisterEditCommand(MoveTemp(Drawing));
 
     FCommandDesc Adding("blockout.add", "Add a Blockout Shape");
     Adding.Category = "Blockout";
@@ -143,26 +107,22 @@ void MBlockoutTool::RegisterCommands()
     Adding.Inputs.Add(FCommandInput::MakeOptional("join", "entity", "The blockout mesh it becomes part of"));
     Adding.Inputs.Add(FCommandInput::MakeOptional("cut", "entity", "The blockout mesh it is cut out of"));
     Adding.bUndoable = true;
-    Adding.RunsWhen = "while the game is stopped";
-    Adding.CanRun = CanEdit;
     Adding.Run = [this](const FCommandArguments& Arguments)
     {
         return AddShape(Arguments);
     };
-    RegisterCommand(MoveTemp(Adding));
+    RegisterEditCommand(MoveTemp(Adding));
 
     FCommandDesc Combining("blockout.combine", "Join Blockout Meshes");
     Combining.Category = "Blockout";
     Combining.Description = "Makes one mesh of the selected blockout meshes, or cuts the others out of the one picked last.";
     Combining.Inputs.Add(FCommandInput::MakeOptional("cut", "bool", "True to cut instead"));
     Combining.bUndoable = true;
-    Combining.RunsWhen = "while the game is stopped";
-    Combining.CanRun = CanEdit;
     Combining.Run = [this](const FCommandArguments& Arguments)
     {
         return CombineMeshes(Arguments);
     };
-    RegisterCommand(MoveTemp(Combining));
+    RegisterEditCommand(MoveTemp(Combining));
     RegisterFaceCommands();
 }
 
@@ -170,20 +130,20 @@ void MBlockoutTool::RegisterFaceCommands()
 {
     using FMesh = CBlockoutMeshComponent;
     using FFaces = TArray<int32>;
-    RegisterFaceCommand("blockout.extrude", "Extrude Blockout Faces", "Pulls faces out along the way they face, with new faces along their sides.",
+    RegisterFaceCommand("blockout.extrude", "Extrude Blockout Faces", "Pulls faces out along the way they face, with new faces along their sides.", true,
         FCommandInput::MakeOptional("distance", "number", "How far, in centimeters; below 0 inward, and the grid when left out"),
         [this](FMesh& Mesh, const FFaces& Faces, const FCommandArguments& Arguments) -> TResult<void>
         {
-            const TResult<float> Distance = ReadNumber(Arguments, "distance", LMathLibrary::Max(Data.Settings.Grid, 1.0f));
+            const TResult<float> Distance = Arguments.ReadNumber("distance", LMathLibrary::Max(Data.Settings.Grid, 1.0f));
             ENGINE_RETURN_IF_ERROR(Distance);
-            LBlockoutSolidsLibrary::ExtrudeFaces(Mesh.Solid, Faces, LBlockoutSolidsLibrary::GetNormal(Mesh.Solid, Faces[0]) * *Distance);
+            LBlockoutEditsLibrary::Extrude(Mesh.Solid, Faces, *Distance);
             return {};
         });
-    RegisterFaceCommand("blockout.inset", "Inset Blockout Faces", "Puts a frame of new faces inside flat faces, which shrink.",
+    RegisterFaceCommand("blockout.inset", "Inset Blockout Faces", "Puts a frame of new faces inside flat faces, which shrink.", true,
         FCommandInput::MakeOptional("width", "number", "How wide the frame is, in centimeters; the grid when left out"),
         [this](FMesh& Mesh, const FFaces& Faces, const FCommandArguments& Arguments) -> TResult<void>
         {
-            const TResult<float> Width = ReadNumber(Arguments, "width", Data.Settings.Grid > 0.0f ? Data.Settings.Grid : FirstInset);
+            const TResult<float> Width = Arguments.ReadNumber("width", Data.Settings.Grid > 0.0f ? Data.Settings.Grid : FirstInset);
             ENGINE_RETURN_IF_ERROR(Width);
             if (!LBlockoutSolidsLibrary::InsetFaces(Mesh.Solid, Faces, *Width))
             {
@@ -191,7 +151,7 @@ void MBlockoutTool::RegisterFaceCommands()
             }
             return {};
         });
-    RegisterFaceCommand("blockout.deleteFaces", "Delete Blockout Faces", "Takes faces of a blockout mesh away, which leaves a hole.", {},
+    RegisterFaceCommand("blockout.deleteFaces", "Delete Blockout Faces", "Takes faces of a blockout mesh away, which leaves a hole.", true, {},
         [this](FMesh& Mesh, const FFaces& Faces, const FCommandArguments&) -> TResult<void>
         {
             if (Faces.Num() == Mesh.Solid.Faces.Num())
@@ -202,13 +162,13 @@ void MBlockoutTool::RegisterFaceCommands()
             Data.Selected = FBlockoutParts();
             return {};
         });
-    RegisterFaceCommand("blockout.turnInsideOut", "Turn a Blockout Mesh Inside Out", "Turns every face of a blockout mesh around.", {},
+    RegisterFaceCommand("blockout.turnInsideOut", "Turn a Blockout Mesh Inside Out", "Turns every face of a blockout mesh around.", false, {},
         [](FMesh& Mesh, const FFaces&, const FCommandArguments&) -> TResult<void>
         {
             LBlockoutSolidsLibrary::TurnInsideOut(Mesh.Solid);
             return {};
         });
-    RegisterFaceCommand("blockout.setMaterial", "Set the Blockout Material", "Gives a material to faces, or to a whole blockout mesh.",
+    RegisterFaceCommand("blockout.setMaterial", "Set the Blockout Material", "Gives a material to faces, or to a whole blockout mesh.", false,
         FCommandInput::MakeOptional("material", "asset", "The material; that of the panel when left out"),
         [this](FMesh& Mesh, const FFaces& Faces, const FCommandArguments& Arguments) -> TResult<void>
         {
@@ -230,7 +190,7 @@ void MBlockoutTool::RegisterFaceCommands()
         });
 }
 
-void MBlockoutTool::RegisterFaceCommand(FStringView Id, FStringView Title, FStringView Description, TOptional<FCommandInput> Input,
+void MBlockoutTool::RegisterFaceCommand(FStringView Id, FStringView Title, FStringView Description, bool bNeedsChosen, TOptional<FCommandInput> Input,
     TFunction<TResult<void>(CBlockoutMeshComponent& Mesh, const TArray<int32>& Faces, const FCommandArguments& Arguments)> Change)
 {
     FCommandDesc Desc(Id, Title);
@@ -243,12 +203,7 @@ void MBlockoutTool::RegisterFaceCommand(FStringView Id, FStringView Title, FStri
         Desc.Inputs.Add(*Input);
     }
     Desc.bUndoable = true;
-    Desc.RunsWhen = "while the game is stopped";
-    Desc.CanRun = [this]()
-    {
-        return !Editor.IsPlaying();
-    };
-    Desc.Run = [this, Title = FString(Title), Change = MoveTemp(Change)](const FCommandArguments& Arguments) -> TResult<FCommandResult>
+    Desc.Run = [this, Title = FString(Title), bNeedsChosen, Change = MoveTemp(Change)](const FCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         FEntity Entity = LBlockoutEditsLibrary::FindSelected(Editor);
         if (Arguments.FindArgument("entity") != nullptr)
@@ -261,16 +216,21 @@ void MBlockoutTool::RegisterFaceCommand(FStringView Id, FStringView Title, FStri
         {
             return MakeError("Select an entity with a Blockout Mesh first.");
         }
-        TArray<int32> Faces = GetFaces(Entity);
-        if (Arguments.FindArgument("facing") != nullptr)
+        TArray<int32> Faces = Data.Selected.Entity == Entity ? Data.Selected.Faces : TArray<int32>();
+        const bool bFacing = Arguments.FindArgument("facing") != nullptr;
+        if (bFacing || Faces.IsEmpty())
         {
+            if (bNeedsChosen && !bFacing)
+            {
+                return MakeError("Select faces of '{}' first, or say with --facing which way they face.", Entity.GetName());
+            }
             const TResult<FVector> Facing = ReadVector(Arguments, "facing", FVector::Up());
             ENGINE_RETURN_IF_ERROR(Facing);
             const FBlockoutSolid& Solid = Entity.GetComponent<CBlockoutMeshComponent>().Solid;
             Faces.Clear();
             for (int32 Face = 0; Face < Solid.Faces.Num(); ++Face)
             {
-                if (FVector::DotProduct(LBlockoutSolidsLibrary::GetNormal(Solid, Face), Facing->GetSafeNormal()) > 0.999f)
+                if (!bFacing || FVector::DotProduct(LBlockoutSolidsLibrary::GetNormal(Solid, Face), Facing->GetSafeNormal()) > 0.999f)
                 {
                     Faces.Add(Face);
                 }
@@ -292,13 +252,13 @@ void MBlockoutTool::RegisterFaceCommand(FStringView Id, FStringView Title, FStri
         return FCommandResult(FString::Format(
             "'{}' has {}.", Entity.GetName(), FString::FormatCount(Mesh.Solid.Faces.Num(), "face", "faces")));
     };
-    RegisterCommand(MoveTemp(Desc));
+    RegisterEditCommand(MoveTemp(Desc));
 }
 
 TResult<FCommandResult> MBlockoutTool::StartDrawing(const FCommandArguments& Arguments)
 {
     const FString Shape = Arguments.GetArgument("shape");
-    const TResult<float> Grid = ReadNumber(Arguments, "grid", Data.Settings.Grid);
+    const TResult<float> Grid = Arguments.ReadNumber("grid", Data.Settings.Grid);
     ENGINE_RETURN_IF_ERROR(Grid);
     EBlockoutResult Result = Data.Result;
     if (const FString* const Name = Arguments.FindArgument("result"))
@@ -347,7 +307,7 @@ TResult<FCommandResult> MBlockoutTool::AddShape(const FCommandArguments& Argumen
     ENGINE_RETURN_IF_ERROR(Size);
     const TResult<FVector> At = ReadVector(Arguments, "at", FVector());
     ENGINE_RETURN_IF_ERROR(At);
-    const TResult<float> Turn = ReadNumber(Arguments, "turn", 0.0f);
+    const TResult<float> Turn = Arguments.ReadNumber("turn", 0.0f);
     ENGINE_RETURN_IF_ERROR(Turn);
     if (Size->X <= 0.0f || Size->Y <= 0.0f || Size->Z <= 0.0f)
     {
@@ -374,16 +334,13 @@ TResult<FCommandResult> MBlockoutTool::AddShape(const FCommandArguments& Argumen
             return MakeError("'{}' has no Blockout Mesh.", Entity.GetName());
         }
         const FString Name(Entity.GetName());
-        MTransactions& Transactions = Editor.GetTransactions();
-        Transactions.Begin(FString::Format("{} {}", Way == "join" ? "Join" : "Cut", Entry->Type->Struct->DisplayName), EChangeSource::Editor);
-        const bool bChanged = LBlockoutEditsLibrary::Combine(Editor, Entity, LBlockoutSolidsLibrary::Transform(Solid, Place), Data.Settings.Material,
-            Way == "join" ? EBlockoutCombine::Join : EBlockoutCombine::Cut);
-        if (!bChanged)
+        const TResult<bool> Changed = LBlockoutEditsLibrary::Combine(Editor, TArray<FEntity>({Entity}), Entry->Type->Struct->DisplayName,
+            LBlockoutSolidsLibrary::Transform(Solid, Place), Data.Settings.Material, Way == "join" ? EBlockoutCombine::Join : EBlockoutCombine::Cut);
+        ENGINE_RETURN_IF_ERROR(Changed);
+        if (!*Changed)
         {
-            (void)Transactions.Cancel();
             return MakeError("The shape does not reach into '{}'.", Name);
         }
-        Transactions.End();
         return FCommandResult(FString::Format("Changed '{}'.", Name));
     }
     const TResult<FEntity> Made = LBlockoutEditsLibrary::Add(Editor, Entry->Type->Struct->DisplayName, Solid, Place, Data.Settings.Material);
@@ -406,23 +363,8 @@ TResult<FCommandResult> MBlockoutTool::CombineMeshes(const FCommandArguments& Ar
     {
         return MakeError("Select two or more blockout meshes first.");
     }
-    const bool bCut = Arguments.IsOn("cut");
-    MTransactions& Transactions = Editor.GetTransactions();
-    Transactions.Begin(bCut ? "Cut Blockout Meshes" : "Join Blockout Meshes", EChangeSource::Editor);
-    for (const FEntity Other : Others)
-    {
-        const CBlockoutMeshComponent Mesh = Other.GetComponent<CBlockoutMeshComponent>();
-        (void)LBlockoutEditsLibrary::Combine(Editor, Main, LBlockoutSolidsLibrary::Transform(Mesh.Solid, Other.ComputeWorldTransform()), Mesh.Material,
-            bCut ? EBlockoutCombine::Cut : EBlockoutCombine::Join);
-        FCommandArguments Deleting;
-        Deleting.SetArgument("entity", LWorldCommandsLibrary::GetReference(Other));
-        (void)Editor.RunCommand("entity.delete", Deleting);
-        if (!Main.IsValid())
-        {
-            break;
-        }
-    }
-    Transactions.End();
+    ENGINE_RETURN_IF_ERROR(LBlockoutEditsLibrary::CombineMeshes(
+        Editor, Main, Others, Arguments.IsOn("cut") ? EBlockoutCombine::Cut : EBlockoutCombine::Join));
     if (!Main.IsValid())
     {
         return FCommandResult("Nothing was left of the mesh.");

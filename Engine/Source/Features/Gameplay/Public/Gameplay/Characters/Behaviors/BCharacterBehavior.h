@@ -88,7 +88,7 @@ private: // Variables
     float Acceleration = 4000.0f;
 
     /** How quickly it changes its speed in the air, in centimeters per second squared */
-    MPROPERTY(EditAnywhere, Category("Speed"), ClampMin(0.0f), Units("cm/s\xC2\xB2"))
+    MPROPERTY(EditAnywhere, Advanced, Category("Speed"), ClampMin(0.0f), Units("cm/s\xC2\xB2"))
     float AirAcceleration = 1200.0f;
 
     /** How fast it turns to where it goes, in degrees per second; 0 to never turn */
@@ -100,7 +100,7 @@ private: // Variables
     float JumpHeight = 130.0f;
 
     /** How long a jump still counts around a ledge or landing, in seconds */
-    MPROPERTY(EditAnywhere, Category("Jumping"), ClampMin(0.0f), Units("s"),
+    MPROPERTY(EditAnywhere, Advanced, Category("Jumping"), ClampMin(0.0f), Units("s"),
         Tooltip("A jump this late after a ledge, or this early before landing, still counts"))
     float JumpForgiveness = 0.1f;
 
@@ -113,7 +113,7 @@ private: // Variables
     float MaxSlope = 46.0f;
 
     /** How hard it pushes the bodies it walks into, in kilograms times centimeters per second squared */
-    MPROPERTY(EditAnywhere, Category("Ground"), ClampMin(0.0f),
+    MPROPERTY(EditAnywhere, Advanced, Category("Ground"), ClampMin(0.0f),
         Tooltip("The default slides a crate of up to about 150 kg"))
     float PushForce = 100000.0f;
 

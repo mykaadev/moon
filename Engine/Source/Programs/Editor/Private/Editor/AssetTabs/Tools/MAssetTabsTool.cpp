@@ -6,13 +6,17 @@
 #include "Assets/Types/FAssetsAssetTypes.h"
 #include "Audio/Types/FAudioAssetTypes.h"
 #include "Core/Commands/Registries/MCommandRegistry.h"
+#include "Core/Commands/Types/FCommandArguments.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
 #include "Editor/AssetViewerPanel/Libraries/LMaterialGraphViewLibrary.h"
 #include "Editor/AssetViewerPanel/Widgets/WAssetViewerPanelWidget.h"
+#include "Editor/CommandBar/Tools/MCommandBarTool.h"
 #include "Editor/Objects/MEditor.h"
+#include "Editor/SceneDialogs/Tools/MSceneDialogsTool.h"
 #include "EditorFramework/Panels/Types/FEditorPanels.h"
 #include "UI/Objects/MUIContext.h"
 #include "World/Scenes/Libraries/LSceneLibrary.h"
+#include "World/Types/FWorldAssetTypes.h"
 
 MAssetTabsTool::MAssetTabsTool(MEditor& InEditor)
     : MEditorTool(InEditor), Editor(InEditor)
@@ -24,6 +28,20 @@ MAssetTabsTool::~MAssetTabsTool() = default;
 
 void MAssetTabsTool::RegisterCommands()
 {
+    FCommandDesc OpenCommand("asset.open", "Open");
+    OpenCommand.Category = "Asset";
+    OpenCommand.Description = "Opens an asset where it is edited: a scene in place of the open one, a prefab in a tab of "
+                              "its own, and so anything else.";
+    OpenCommand.Inputs.Add(FCommandInput::MakeRequired(
+        "asset", "asset", "The asset's name, its path in Content such as Meshes/Rover, or its id"));
+    OpenCommand.Inputs.Add(
+        FCommandInput::MakeOptional("discard", "bool", "Leave the scene even with unsaved changes"));
+    OpenCommand.Run = [this](const FCommandArguments& Arguments)
+    {
+        return RunOpenAsset(Arguments);
+    };
+    RegisterCommand(MoveTemp(OpenCommand));
+
     FCommandDesc View = FCommandDesc("asset.view", "View Asset");
     View.Category = "Asset";
     View.Description = "Opens an asset other than a scene or prefab in its own tab, or shows the tab when it is open: a mesh in a "
@@ -59,6 +77,37 @@ void MAssetTabsTool::RegisterCommands()
         return FCommandResult(Made.StealValue());
     };
     RegisterCommand(MoveTemp(Graph));
+}
+
+TResult<FCommandResult> MAssetTabsTool::RunOpenAsset(const FCommandArguments& Arguments)
+{
+    const TResult<FAssetEntry> Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().Resolve(Arguments.GetArgument("asset"));
+    ENGINE_RETURN_IF_ERROR(Entry);
+    const FString Id = Entry->Id.ToString();
+    Editor.GetTool<MCommandBarTool>().NoteOpened(Entry->Id);
+    if (Entry->Type != FWorldAssetTypes::Scene && Entry->Type != FWorldAssetTypes::Prefab)
+    {
+        return Editor.GetCommands().Run("asset.view", FCommandArguments().SetArgument("asset", Id), EChangeSource::Editor);
+    }
+
+    // Scenes and prefabs open where they are edited, which play cannot share
+    if (Editor.IsPlaying())
+    {
+        return MakeError("Stop playing to open {}.", MAssetRegistry::GetDisplayName(*Entry));
+    }
+    if (Entry->Type == FWorldAssetTypes::Prefab)
+    {
+        return Editor.GetCommands().Run("prefab.edit", FCommandArguments().SetArgument("prefab", Id), EChangeSource::Editor);
+    }
+    if (Arguments.IsOn("discard"))
+    {
+        return Editor.GetCommands().Run(
+            "scene.open", FCommandArguments().SetArgument("scene", Id).SetArgument("discard", "true"), EChangeSource::Editor);
+    }
+    ENGINE_RETURN_IF_ERROR(Editor.GetTool<MSceneDialogsTool>().Open(Id));
+
+    // With a person there, a question about unsaved changes may show first
+    return Editor.IsUnattended() ? FCommandResult(FString::Format("Opened {}.", MAssetRegistry::GetDisplayName(*Entry))) : FCommandResult();
 }
 
 void MAssetTabsTool::Update()

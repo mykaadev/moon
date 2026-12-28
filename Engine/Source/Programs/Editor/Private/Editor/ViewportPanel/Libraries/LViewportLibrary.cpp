@@ -26,6 +26,7 @@
 #include "UI/Libraries/LUILibrary.h"
 #include "World/Components/CSpriteComponent.h"
 #include "World/Components/CTransformComponent.h"
+#include "World/Objects/MWorld.h"
 #include "World/Sprites/Subsystems/SSpriteSheetsSubsystem.h"
 #include "World/Types/FScenePlane.h"
 

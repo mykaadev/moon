@@ -26,7 +26,7 @@ struct MSTRUCT(DisplayName("Terrain Volume")) CTerrainVolumeComponent final
     float Roughness = 60.0f;
 
     /** How large those bumps are */
-    MPROPERTY(EditAnywhere, ClampMin(10.0f), Units("cm"), Tooltip("How large the bumps of its walls are"))
+    MPROPERTY(EditAnywhere, Advanced, ClampMin(10.0f), Units("cm"), Tooltip("How large the bumps of its walls are"))
     float Bumps = 600.0f;
 
     /** The number of the surface that its walls show, counted from 1; 0 for what the ground above shows */
@@ -34,11 +34,11 @@ struct MSTRUCT(DisplayName("Terrain Volume")) CTerrainVolumeComponent final
     int32 Surface = 0;
 
     /** How far around its openings the ground shows that surface too */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f), Units("cm"), Tooltip("How far around its openings the ground shows that surface too"))
+    MPROPERTY(EditAnywhere, Advanced, ClampMin(0.0f), Units("cm"), Tooltip("How far around its openings the ground shows that surface too"))
     float Seam = 250.0f;
 
     /** Volumes with a higher number work after those with a lower one; with the same, in the order of the entities */
-    MPROPERTY(EditAnywhere, Tooltip("Higher numbers work after lower ones: a pillar added after a cave stands in it. With the same number, the order in the Outliner counts"))
+    MPROPERTY(EditAnywhere, Advanced, Tooltip("Higher numbers work after lower ones: a pillar added after a cave stands in it. With the same number, the order in the Outliner counts"))
     int32 Order = 0;
 
     /** True when both do the same */

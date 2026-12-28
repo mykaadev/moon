@@ -1,5 +1,6 @@
 #include "Editor/Builds/Widgets/WShareGamePanelWidget.h"
 
+#include "Application/Objects/MApplication.h"
 #include "Editor/Builds/Libraries/LShareGameLibrary.h"
 #include "Editor/Builds/Tools/MBuildsTool.h"
 #include "Editor/Objects/MEditor.h"

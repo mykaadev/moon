@@ -80,7 +80,7 @@ Unsaved work also goes to one file of its own, every 2 minutes (you can change t
 
 ## Settings that each scene saves
 
-<!-- stop {"id": "save-own", "file": "Engine/Source/Features/Physics3D/Public/Physics3D/Types/FPhysics3DSettings.h", "from": "struct MSTRUCT(DisplayName(\"Physics 3D\")) FPhysics3DSettings", "to": null, "mark": ["FPhysics3DSettings", "MPROPERTY("], "checked": "45b7ba2d4771"} -->
+<!-- stop {"id": "save-own", "file": "Engine/Source/Features/Physics3D/Public/Physics3D/Types/FPhysics3DSettings.h", "from": "struct MSTRUCT(DisplayName(\"Physics 3D\")) FPhysics3DSettings", "to": null, "mark": ["FPhysics3DSettings", "MPROPERTY("], "checked": "1bdae9c2256e"} -->
 
 Your own values need no code for saving: each MPROPERTY of a component goes into the scene file. A value with `Transient` or `SaveGame` does not, and one without an MPROPERTY stays private to the code.
 

@@ -13,6 +13,7 @@
 #include "World/Components/CCameraComponent.h"
 #include "World/Components/CSceneSettingsComponent.h"
 #include "World/Components/CTransformComponent.h"
+#include "World/Objects/MWorld.h"
 
 // The range of the flying speed in centimeters per second, and the wheel step
 static constexpr float MinimumFlySpeed = 10.0f;

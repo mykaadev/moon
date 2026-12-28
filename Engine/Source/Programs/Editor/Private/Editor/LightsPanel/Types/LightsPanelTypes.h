@@ -29,6 +29,6 @@ struct FLightsView final
     /** The kinds that have lights */
     TArray<FLightsTableView> Tables;
 
-    /** How many lights there are, such as "12 lights, 2 off" */
+    /** How many lights there are, such as "12 lights, 2 off"; empty without lights */
     FString Summary;
 };

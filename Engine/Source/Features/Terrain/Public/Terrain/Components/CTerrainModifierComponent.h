@@ -22,7 +22,7 @@ struct MSTRUCT(DisplayName("Terrain Modifier")) CTerrainModifierComponent final
     float Falloff = 500.0f;
 
     /** Modifiers with a higher number work after those with a lower one; with the same, in the order of the entities */
-    MPROPERTY(EditAnywhere, Tooltip("Higher numbers work after lower ones, on top of them. With the same number, the "
+    MPROPERTY(EditAnywhere, Advanced, Tooltip("Higher numbers work after lower ones, on top of them. With the same number, the "
                                     "order in the Outliner counts"))
     int32 Order = 0;
 

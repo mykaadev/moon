@@ -128,24 +128,63 @@ bool LViewportMenusLibrary::SetMode(MEditor& Editor, FStringView Mode)
     return true;
 }
 
-TArray<const FDebugCategory*> LViewportMenusLibrary::GetBarModes(const SDebugDrawSubsystem* Debug)
+FString LViewportMenusLibrary::GetModeLabel(MEditor& Editor)
+{
+    const SDebugDrawSubsystem* const Debug = Editor.GetDebugDraw();
+    const FDebugCategory* const Category = Debug != nullptr ? Debug->FindCategory(Debug->GetMode()) : nullptr;
+    return Category != nullptr ? Category->Label : FString();
+}
+
+TArray<const FDebugCategory*> LViewportMenusLibrary::GetModes(const SDebugDrawSubsystem& Debug, bool bCommon)
 {
     TArray<const FDebugCategory*> Modes;
-    if (Debug != nullptr)
+    for (const FDebugCategory& Category : Debug.GetCategories())
     {
-        for (const FDebugCategory& Category : Debug->GetCategories())
+        if (Category.bMode && (Category.BarOrder > 0) == bCommon)
         {
-            if (Category.bMode && Category.BarOrder > 0)
-            {
-                Modes.Add(&Category);
-            }
+            Modes.Add(&Category);
         }
     }
-    Modes.Sort([](const FDebugCategory* Left, const FDebugCategory* Right)
+    if (bCommon)
     {
-        return Left->BarOrder < Right->BarOrder;
-    });
+        Modes.Sort([](const FDebugCategory* Left, const FDebugCategory* Right)
+        {
+            return Left->BarOrder < Right->BarOrder;
+        });
+    }
     return Modes;
+}
+
+TArray<FMenuItem> LViewportMenusLibrary::BuildModeMenu(MEditor& Editor)
+{
+    TArray<FMenuItem> Items;
+    const SDebugDrawSubsystem* const Debug = Editor.GetDebugDraw();
+    if (Debug == nullptr)
+    {
+        return Items;
+    }
+    for (const bool bCommon : {true, false})
+    {
+        const TArray<const FDebugCategory*> Modes = GetModes(*Debug, bCommon);
+        if (!bCommon && !Modes.IsEmpty())
+        {
+            Items.Add(LMenusLibrary::Separator());
+            Items.Add(LMenusLibrary::SubmenuBegin("More"));
+        }
+        for (const FDebugCategory* const Mode : Modes)
+        {
+            const FStringView Name = Mode->Name.GetText();
+            FMenuItem Item = LMenusLibrary::Command(Editor, "view.mode", FCommandArguments().SetArgument("mode", Name), Mode->Label);
+            Item.bChecked = Debug->IsShown(Name);
+            Item.Tooltip = FString::Format("In the console: show {}", Name);
+            Items.Add(MoveTemp(Item));
+        }
+        if (!bCommon && !Modes.IsEmpty())
+        {
+            Items.Add(LMenusLibrary::SubmenuEnd());
+        }
+    }
+    return Items;
 }
 
 bool LViewportMenusLibrary::IsCollisionShown(const SDebugDrawSubsystem* Debug)
@@ -211,23 +250,22 @@ void LViewportMenusLibrary::AddDebugItems(TArray<FMenuItem>& Items, MEditor& Edi
         return;
     }
 
-    // The view modes, then the debug drawing: a mode is chosen, the rest switch
     for (const FString& Group : LDebugTogglesLibrary::GetGroups(*Debug))
     {
-        Items.Add(LMenusLibrary::Header(Group));
+        bool bHeaderAdded = false;
         for (const FDebugCategory& Category : Debug->GetCategories())
         {
-            if (Category.Group != Group)
+            if (Category.Group != Group || Category.bMode)
             {
                 continue;
             }
+            if (!bHeaderAdded)
+            {
+                Items.Add(LMenusLibrary::Header(Group));
+                bHeaderAdded = true;
+            }
             const FStringView Name = Category.Name.GetText();
-            FMenuItem Item = Category.bMode
-                ? LMenusLibrary::Command(Editor, "view.mode", FCommandArguments().SetArgument("mode", Name), Category.Label)
-                : LMenusLibrary::Action(Category.Label, EViewportAction::ToggleDebug, false, true, Name);
-            Item.bChecked = Debug->IsShown(Name);
-            Item.Tooltip = FString::Format("show {}", Name);
-            Items.Add(MoveTemp(Item));
+            Items.Add(LMenusLibrary::Action(Category.Label, EViewportAction::ToggleDebug, Debug->IsShown(Name), true, Name, FString::Format("In the console: show {}", Name)));
         }
     }
 }

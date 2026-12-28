@@ -6,10 +6,8 @@
 #include "Authoring/Commands/Types/AuthoringCommandsTypes.h"
 #include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Core/CoreMinimal.h"
-#include "Core/Settings/Registries/MSettingRegistry.h"
 #include "EditorFramework/EditorContext/Interfaces/IEditorContext.h"
-#include "Game/GameProgram.h"
-#include "World/Objects/MWorld.h"
+#include "Game/Types/FCreateGameFunction.h"
 
 // The editor of a project: it edits documents through undoable commands and runs Play
 class MEditor final : public MApplicationClient, public IEditorContext
@@ -107,14 +105,11 @@ public: // Functions
     /** The asset whose tab hides the viewport; none otherwise */
     [[nodiscard]] FAssetId FindViewedAsset() const;
 
-    /** The asset Show in Content Browser shows when none is named; the reason when there is none */
-    [[nodiscard]] TResult<FAssetId> FindBrowseTarget() const;
-
     /** The asset of the scene or prefab File, or null while it is untitled or not imported yet */
     [[nodiscard]] const struct FAssetEntry* FindDocumentAsset(const class MSceneDocument& File) const;
 
     /** True when Entity is one of the selected entities */
-    [[nodiscard]] bool IsSelected(FEntity Entity) const override { return Entity.IsValid() && Selected.Contains(Entity); }
+    [[nodiscard]] bool IsSelected(FEntity Entity) const override { return Entity.IsValid() && SelectedLookup.Contains(Entity); }
 
     /** Entity, or for a generated entity the nearest parent that is not generated */
     [[nodiscard]] static FEntity GetSelectable(FEntity Entity);
@@ -143,7 +138,7 @@ public: // Functions
     /** Hides Entity in the editor's viewport, or shows it again */
     void SetHiddenInEditor(FEntity Entity, bool bHidden);
 
-    /** Hides these entities in the editor's viewport, and shows every other */
+    /** Hides these entities in the editor's viewport, and shows every other of the shown world */
     void HideOnly(TArrayView<const FEntity> Entities);
 
     /** True when the viewport cannot pick Entity, because it or one of its parents is locked */
@@ -153,7 +148,7 @@ public: // Functions
     void SetLockedInEditor(FEntity Entity, bool bLocked);
 
     /** The entities that the viewport cannot pick */
-    [[nodiscard]] const TArray<FEntity>& GetLockedInEditor() const { return LockedInEditor; }
+    [[nodiscard]] const TSet<FEntity>& GetLockedInEditor() const { return LockedInEditor; }
 
     /** Selects what was selected before, or with bForward what was after; false when there is nothing */
     bool StepSelection(bool bForward);
@@ -316,7 +311,7 @@ private: // Functions
     /** What the authoring commands need from the editor; edits only while CanEdit */
     [[nodiscard]] FAuthoringCommandContext MakeAuthoringContext();
 
-    /** Registers undo, redo and the command palette */
+    /** Registers undo and redo */
     void RegisterEditCommands();
 
     /** Registers Play, Free the View and the game speed */
@@ -331,16 +326,13 @@ private: // Functions
     /** Registers the editor's restarts, with and without a build */
     void RegisterRestartCommands();
 
-    /** Registers the commands that find assets: the Content Browser, opening and browsing */
-    void RegisterAssetCommands();
-
-    /** Registers the panel, layout, tab and quit commands */
+    /** Registers Close Tab and Next Tab */
     void RegisterWindowCommands();
 
     /** Registers a command for each mode, with the keys Alt 1 to Alt 9 */
     void RegisterModeCommands();
 
-    /** Registers each command in the console by its id, and the console's select */
+    /** Registers the console's select */
     void RegisterConsoleCommands();
 
     /** Takes back the last change of the active document, for edit.undo */
@@ -364,32 +356,11 @@ private: // Functions
     /** Runs a copy of the open prefab, for prefab.simulate */
     TResult<FCommandResult> RunSimulatePrefab();
 
-    /** Brings the Content Browser to the front, or closes it when it is there, for content.toggle */
-    TResult<FCommandResult> RunToggleContent();
-
-    /** Opens asset of Arguments where it is edited, for asset.open */
-    TResult<FCommandResult> RunOpenAsset(const FCommandArguments& Arguments);
-
-    /** Shows asset of Arguments, or the one in front, in the Content Browser, for content.browse */
-    TResult<FCommandResult> RunBrowse(const FCommandArguments& Arguments);
-
-    /** Puts the id of asset of Arguments, or of the browsed one, on the clipboard, for asset.copyid */
-    TResult<FCommandResult> RunCopyAssetId(const FCommandArguments& Arguments);
-
     /** view.nextTab */
     [[nodiscard]] TResult<FCommandResult> RunNextTab();
 
-    /** Brings panel of Arguments to the front, for panel.show */
-    TResult<FCommandResult> RunShowPanel(const FCommandArguments& Arguments);
-
     /** Runs as many fixed steps of the paused game as frames of Arguments says, for play.step */
     TResult<FCommandResult> RunStep(const FCommandArguments& Arguments);
-
-    /** Fails when a layout preset of the editor names a panel that is not registered, for layout.check */
-    TResult<FCommandResult> RunCheckLayouts();
-
-    /** Runs the command Id with the console words Words, printing its result or error */
-    void RunFromConsole(class MConsole& Console, FStringView Id, TArrayView<const FString> Words);
 
     /** Selects the entities named in Words, separated by commas, printing what was found */
     void SelectFromConsole(class MConsole& Console, TArrayView<const FString> Words);
@@ -417,9 +388,6 @@ private: // Functions
 
     /** The entities of World with the lasting ids Ids, skipping those that are gone */
     [[nodiscard]] static TArray<FEntity> FindByIds(MWorld& World, TArrayView<const FEntityId> Ids);
-    /** Which assets each asset's files name, for the lists of what uses an asset */
-    MAssetMentions AssetMentions;
-
 
     /** Follows content files other programs changed: new files become assets */
     void FollowContentChanges();
@@ -449,6 +417,9 @@ private: // Variables
     /** What the asset commands changed, for undoing it in the Content Browser */
     FAssetHistory AssetHistory;
 
+    /** Which assets each asset's files name, for the lists of what uses an asset */
+    MAssetMentions AssetMentions;
+
     /** The open documents, the scene first */
     TArray<TUniquePtr<class MEditorDocument>> Documents;
 
@@ -463,9 +434,6 @@ private: // Variables
 
     /** Counts document switches, so a change of document can be told apart */
     uint64 ActivationCount = 0;
-
-    /** The ids of the console commands that run registered commands */
-    TArray<FString> ConsoleCommands;
 
     /** The ids of the commands the modules registered before the editor started, which outlive it */
     TArray<FString> ModuleCommands;
@@ -492,6 +460,9 @@ private: // Variables
     /** The selected entities, the primary one last */
     TArray<FEntity> Selected;
 
+    /** The same entities, to ask fast whether one is selected */
+    TSet<FEntity> SelectedLookup;
+
     /** The selected Outliner folder */
     FString SelectedFolder;
 
@@ -505,10 +476,10 @@ private: // Variables
     TArray<TArray<FEntity>> SelectedAfter;
 
     /** The entities that the viewport cannot pick */
-    TArray<FEntity> LockedInEditor;
+    TSet<FEntity> LockedInEditor;
 
-    /** The numbers of the entities hidden in the editor's viewport */
-    TArray<uint32> HiddenInEditor;
+    /** The entities hidden in the editor's viewport */
+    TSet<FEntity> HiddenInEditor;
 
     /** How many times HiddenInEditor changed */
     uint32 HiddenChanges = 0;

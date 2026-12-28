@@ -1,6 +1,8 @@
 #include "Editor/ProjectSettingsPanel/Widgets/WProjectSettingsPanelWidget.h"
 
+#include "Application/Objects/MApplication.h"
 #include "Assets/Registries/MAssetRegistry.h"
+#include "Core/Math/Libraries/LMathLibrary.h"
 #include "Core/Reflection/Libraries/LReflectionLibrary.h"
 #include "Core/Strings/Libraries/LTextSearchLibrary.h"
 #include "Editor/Common/Libraries/LEditorFieldsLibrary.h"
@@ -13,6 +15,8 @@
 #include "UI/Libraries/LUILibrary.h"
 #include "UI/Objects/MUIContext.h"
 #include "UI/Objects/MUIScopes.h"
+#include "UI/Types/FUIDragFloat.h"
+#include "UI/Types/FUIDrop.h"
 
 WProjectSettingsPanelWidget::WProjectSettingsPanelWidget(MEditor& InEditor, FProjectSettingsData& InData)
     : Editor(InEditor), Data(InData)
@@ -78,14 +82,41 @@ void WProjectSettingsPanelWidget::DrawSections(const TArray<FSettingsSectionView
 
 void WProjectSettingsPanelWidget::DrawSettings()
 {
-    const TArray<FSettingRowView> Rows = LProjectSettingsLibrary::GetSettingRows(Data, Editor);
-    if (LUILibrary::BeginProperties("Settings"))
+    TArray<FString> Advanced;
+    const TArray<FSettingRowView> Rows = LProjectSettingsLibrary::GetSettingRows(Data, Editor, Advanced);
+    bool bTable = false;
+    for (const FSettingRowView& Row : Rows)
     {
-        for (const FSettingRowView& Row : Rows)
+        if (!Row.Heading.IsEmpty())
         {
-            DrawSetting(Row);
+            if (bTable)
+            {
+                LUILibrary::EndProperties();
+            }
+            LUILibrary::Space();
+            LUILibrary::SectionLabel(Row.Heading);
+            bTable = false;
         }
+        bTable = bTable || LUILibrary::BeginProperties(FString::Format("Settings{}", Row.Heading));
+        if (!bTable)
+        {
+            break;
+        }
+        DrawSetting(Row);
+    }
+    if (bTable)
+    {
         LUILibrary::EndProperties();
+    }
+    if (!Advanced.IsEmpty())
+    {
+        const bool bOpened = LProjectSettingsLibrary::IsOpened(Data);
+        if (LUILibrary::Button(bOpened ? FString("Less") : FString::Format("{} More", Advanced.Num()), EUIButton::Ghost,
+                bOpened ? EUIIcon::ChevronDown : EUIIcon::ChevronRight))
+        {
+            LProjectSettingsLibrary::ToggleOpened(Data);
+        }
+        LUILibrary::Tooltip(FString::Format("{} what is rarely needed: {}", bOpened ? "Hide" : "Show", FString::Join(Advanced, ", ")));
     }
 
     // A search finds shortcuts too, in the same table as on their own page
@@ -97,7 +128,7 @@ void WProjectSettingsPanelWidget::DrawSettings()
         LUILibrary::SectionLabel(MEditor::ShortcutsSection);
         DrawShortcutTable(Shortcuts, LUILibrary::GetTableHeight(Shortcuts.Num()));
     }
-    if (Rows.IsEmpty() && Shortcuts.IsEmpty())
+    if (Rows.IsEmpty() && Shortcuts.IsEmpty() && Advanced.IsEmpty())
     {
         LUILibrary::Text(LProjectSettingsLibrary::GetNoRowsText(), EUITone::Faint);
     }
@@ -231,40 +262,42 @@ void WProjectSettingsPanelWidget::DrawColorPreview()
 
 void WProjectSettingsPanelWidget::DrawSetting(const FSettingRowView& Row)
 {
-    // The name and its line, then the value, its layer, and the arrow that removes it
+    // The name, then the value, and beside it only what there is to know or do
     const MUIIdScope Scope(Row.Name);
     LUILibrary::Property(Row.DisplayName, Row.bChanged);
     LUILibrary::Tooltip(Row.Tooltip);
     const float FieldWidth = LMathLibrary::Max(LUILibrary::GetAvailableSize().X - LUILibrary::Scaled(150.0f), LUILibrary::Scaled(80.0f));
-    if (Row.bReadOnly)
+    DrawSettingField(Row, FieldWidth);
+    if (!Row.LayerLabel.IsEmpty())
     {
-        LUILibrary::Icon(EUIIcon::Lock, EUITone::Dim);
-        LUILibrary::SameLine(5.0f);
+        LUILibrary::SameLine(8.0f);
+        LUILibrary::Tag(Row.LayerLabel, Row.LayerTone);
+        LUILibrary::Tooltip("The value in use comes from here, over what this window sets");
     }
-    LUILibrary::SetNextWidth(Row.bReadOnly ? FieldWidth - LUILibrary::Scaled(20.0f) : FieldWidth);
-    DrawSettingField(Row);
-
-    // The layer it comes from, then the arrow and the fold
-    LUILibrary::SameLine(8.0f);
-    LUILibrary::Tag(Row.LayerLabel, Row.LayerTone);
     if (Row.bCheat)
     {
         LUILibrary::SameLine(4.0f);
         LUILibrary::Tag("cheat", EUITone::Warning);
+        LUILibrary::Tooltip("A shared game keeps the default");
     }
-    LUILibrary::SameLine();
-    LUILibrary::AlignRight(LUILibrary::GetFieldHeight() * 2.0f + LUILibrary::GetItemSpacing().X);
+
+    // The arrow that takes the value back, and the fold with what each layer holds
+    if (Row.bHasLayers)
     {
-        const MUIDisabledScope Disabled(!Row.bCanReset);
-        if (LUILibrary::IconButton(EUIIcon::RotateCcw, Row.ResetTooltip))
+        LUILibrary::SameLine();
+        LUILibrary::AlignRight(LUILibrary::GetFieldHeight() * (Row.bCanReset ? 2.0f : 1.0f) + (Row.bCanReset ? LUILibrary::GetItemSpacing().X : 0.0f));
+        if (Row.bCanReset)
         {
-            WMenuListWidget::Notify(LProjectSettingsLibrary::Reset(Editor, Row.Name));
+            if (LUILibrary::IconButton(EUIIcon::RotateCcw, Row.ResetTooltip))
+            {
+                WMenuListWidget::Notify(LProjectSettingsLibrary::Reset(Editor, Row.Name));
+            }
+            LUILibrary::SameLine();
         }
-    }
-    LUILibrary::SameLine();
-    if (LUILibrary::IconButton(Row.bUnfolded ? EUIIcon::ChevronDown : EUIIcon::ChevronRight, "What each layer holds"))
-    {
-        LProjectSettingsLibrary::ToggleUnfolded(Data, Row.Name);
+        if (LUILibrary::IconButton(Row.bUnfolded ? EUIIcon::ChevronDown : EUIIcon::ChevronRight, "What each layer holds"))
+        {
+            LProjectSettingsLibrary::ToggleUnfolded(Data, Row.Name);
+        }
     }
 
     // Unfolded: each layer that has a value, the one in use bright, those under it faint
@@ -280,8 +313,9 @@ void WProjectSettingsPanelWidget::DrawSetting(const FSettingRowView& Row)
     }
 }
 
-void WProjectSettingsPanelWidget::DrawSettingField(const FSettingRowView& Row)
+void WProjectSettingsPanelWidget::DrawSettingField(const FSettingRowView& Row, float Width)
 {
+    LUILibrary::SetNextWidth(Width);
     switch (Row.Field)
     {
     case ESettingField::Check:
@@ -298,7 +332,7 @@ void WProjectSettingsPanelWidget::DrawSettingField(const FSettingRowView& Row)
     {
         TArray<FStringView> Choices;
         TArray<FString> Tips;
-        for (const FString& Choice : Row.Choices)
+        for (const FString& Choice : Row.ChoiceLabels)
         {
             Choices.Add(Choice);
             Tips.Add(FString::Format("{}\nSets {} to this value.", Choice, Row.DisplayName));
@@ -315,6 +349,13 @@ void WProjectSettingsPanelWidget::DrawSettingField(const FSettingRowView& Row)
         }
         break;
     }
+    case ESettingField::List:
+        DrawSettingList(Row, Width);
+        break;
+    case ESettingField::Integer:
+    case ESettingField::Number:
+        DrawSettingNumber(Row, Width);
+        break;
     case ESettingField::Text:
     {
         FString Text = Row.Text;
@@ -330,6 +371,63 @@ void WProjectSettingsPanelWidget::DrawSettingField(const FSettingRowView& Row)
         break;
     }
     }
+}
+
+void WProjectSettingsPanelWidget::DrawSettingNumber(const FSettingRowView& Row, float Width)
+{
+    float Value = LProjectSettingsLibrary::GetNumber(Data, Row);
+    bool bEdited = false;
+    if (Row.Field == ESettingField::Integer)
+    {
+        int32 Whole = static_cast<int32>(Value);
+        bEdited = LUILibrary::DragInt(Row.Name, Whole, Row.Min.IsSet() ? static_cast<int32>(*Row.Min) : INT32_MIN, Row.Max.IsSet() ? static_cast<int32>(*Row.Max) : INT32_MAX);
+        Value = static_cast<float>(Whole);
+    }
+    else
+    {
+        FUIDragFloat Options;
+        Options.Min = Row.Min.Get(Options.Min);
+        Options.Max = Row.Max.Get(Options.Max);
+        Options.Unit = Row.Units;
+        Options.Speed = LMathLibrary::Clamp(LMathLibrary::Abs(Value) * 0.005f, 0.01f, 1000.0f);
+        if (Row.Min.IsSet() && Row.Max.IsSet())
+        {
+            const float NumberWidth = LMathLibrary::Min(LUILibrary::Scaled(64.0f), Width * 0.35f);
+            LUILibrary::SetNextWidth(Width - NumberWidth - LUILibrary::GetItemSpacing().X);
+            bEdited = LUILibrary::SliderFloat(FString::Format("{}.Slider", Row.Name), Value, Options.Min, Options.Max, Options.Decimals, false);
+            LUILibrary::SameLine();
+            LUILibrary::SetNextWidth(NumberWidth);
+        }
+        bEdited = LUILibrary::DragFloat(Row.Name, Value, Options) || bEdited;
+    }
+    if (bEdited)
+    {
+        LProjectSettingsLibrary::DragNumber(Data, Row, Value);
+    }
+    WMenuListWidget::Notify(LProjectSettingsLibrary::DropNumber(Data, Editor, Row, LUILibrary::IsFieldChanging()));
+}
+
+void WProjectSettingsPanelWidget::DrawSettingList(const FSettingRowView& Row, float Width)
+{
+    FPropertyPickerView Picker;
+    Picker.Label = Row.ChoiceLabels[Row.Chosen];
+    Picker.Choices = Row.ChoiceLabels;
+    Picker.Chosen = Row.Chosen;
+    FUIDrop Drop;
+    if (WAssetPickerWidget::DrawField(Row.Name, EUIIcon::None, LUILibrary::GetStyle().Colors.TextMuted, Picker.Label, false, false, Width, nullptr, false, Drop))
+    {
+        LUILibrary::OpenPopupMenu("Values");
+    }
+    if (!LUILibrary::BeginPopupMenu("Values"))
+    {
+        return;
+    }
+    if (const int32 Picked = WAssetPickerWidget::DrawMenu(Row.Name, Picker); Picked != IndexNone)
+    {
+        LUILibrary::ClosePopup();
+        WMenuListWidget::Notify(LProjectSettingsLibrary::SetChoice(Editor, Row, Picked));
+    }
+    LUILibrary::EndPopupMenu();
 }
 
 void WProjectSettingsPanelWidget::DrawProjectFile(bool bGeneral)
@@ -386,8 +484,6 @@ void WProjectSettingsPanelWidget::DrawProjectFile(bool bGeneral)
         LUILibrary::Property("Game Settings");
         LUILibrary::Tooltip("Game Settings\nThe data file of the game's settings, which the game reads when it starts; edited below.");
         DrawProjectAsset("GameSettings", EProjectField::GameSettings, File.GameSettings, EUIIcon::File);
-        LUILibrary::Property("Default 2D Plane");
-        LUILibrary::Text("each scene's own, in World Settings", EUITone::Faint);
     }
     LUILibrary::EndProperties();
     if (!bGeneral)
@@ -494,8 +590,7 @@ void WProjectSettingsPanelWidget::DrawShortcutTable(const TArray<FShortcutRowVie
         LUILibrary::HoldShortcuts();
         WMenuListWidget::Notify(LProjectSettingsLibrary::TakeKeys(Data, Editor, LUILibrary::TakePressedShortcut()));
     }
-    static constexpr FUIColumn Columns[] = {FUIColumn::Stretched("Command"), FUIColumn::Fixed("Id", 170.0f),
-        FUIColumn::Fixed("Keys", 150.0f), FUIColumn::Fixed("", 28.0f)};
+    static constexpr FUIColumn Columns[] = {FUIColumn::Stretched("Command"), FUIColumn::Fixed("Keys", 150.0f), FUIColumn::Fixed("", 28.0f)};
     if (!LUILibrary::BeginTable("Shortcuts", Columns, Height, true))
     {
         return;
@@ -506,10 +601,9 @@ void WProjectSettingsPanelWidget::DrawShortcutTable(const TArray<FShortcutRowVie
         LUILibrary::TableRow();
         LUILibrary::TableColumn();
         LUILibrary::Text(Row.Title);
+        LUILibrary::Tooltip(FString::Format("{}\nIts name for the command bar and scripts", Row.Id));
         LUILibrary::SameLine(6.0f);
         LUILibrary::TextInFont(Row.Category, EUIFont::Small, EUITone::Faint);
-        LUILibrary::TableColumn();
-        LUILibrary::TextInFont(Row.Id, EUIFont::MonoSmall, EUITone::Dim);
         LUILibrary::TableColumn();
 
         // The keys, as a button that records new ones; shared keys show as a warning

@@ -16,16 +16,16 @@ void BFreeCameraBehavior::OnSetup()
     {
         return;
     }
-    MoveAction = Input->FindAction("FreeCameraMove");
-    LiftAction = Input->FindAction("FreeCameraLift");
-    LookAction = Input->FindAction("FreeCameraLook");
-    FastAction = Input->FindAction("FreeCameraFast");
+    MoveAction = Input->FindAction(MoveName);
+    LiftAction = Input->FindAction(LiftName);
+    LookAction = Input->FindAction(LookName);
+    FastAction = Input->FindAction(FastName);
     if (!HasActions())
     {
         LLogLibrary::Warning(LogFreeCamera,
-            "The Free Camera on '{}' stays still: the game's input has no FreeCameraMove, FreeCameraLift, FreeCameraLook "
-            "and FreeCameraFast actions. Add them to a FreeCamera context in the game's input file.",
-            GetEntity().GetName());
+            "The Free Camera on '{}' stays still: the game's input has not all of the actions {}, {}, {} and {}. Add them to the "
+            "context {} in the game's input file.",
+            GetEntity().GetName(), MoveName, LiftName, LookName, FastName, ContextName);
     }
 }
 

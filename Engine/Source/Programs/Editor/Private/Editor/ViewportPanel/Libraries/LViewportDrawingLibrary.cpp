@@ -14,6 +14,7 @@
 #include "World/Components/CTransformComponent.h"
 #include "World/Debug/Libraries/LDebugLinesLibrary.h"
 #include "World/Debug/Subsystems/SDebugDrawSubsystem.h"
+#include "World/Objects/MWorld.h"
 #include "World/Scenes/Libraries/LSceneLibrary.h"
 #include "World/Sprites/Libraries/LSpriteOrdersLibrary.h"
 #include "World/Sprites/Subsystems/SSpriteSheetsSubsystem.h"

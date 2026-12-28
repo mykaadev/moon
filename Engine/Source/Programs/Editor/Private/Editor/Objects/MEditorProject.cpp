@@ -20,6 +20,7 @@
 #include "Projects/Libraries/LProjectsLibrary.h"
 #include "UI/Libraries/LUILibrary.h"
 #include "World/Graphs/Registries/MGraphKindRegistry.h"
+#include "World/Objects/MWorld.h"
 #include "World/Prefabs/Subsystems/SPrefabLibrarySubsystem.h"
 #include "World/Scenes/Libraries/LSceneLibrary.h"
 #include "World/Types/FWorldAssetTypes.h"
@@ -189,8 +190,8 @@ FAuthoringCommandContext MEditor::MakeAuthoringContext()
         return GetSceneDocument();
     };
     Context.Assets = &Application->GetSubsystem<MAssetRegistry>();
-    Context.AssetHistory = &AssetHistory;
     Context.Mentions = &AssetMentions;
+    Context.AssetHistory = &AssetHistory;
     Context.Types = &Application->GetComponentTypes();
     Context.GraphKinds = &Application->GetRegistries().GetRegistry<MGraphKindRegistry>();
     Context.CheckGraph = [this](const MGraph& Graph, TArray<FGraphProblem>& Out)

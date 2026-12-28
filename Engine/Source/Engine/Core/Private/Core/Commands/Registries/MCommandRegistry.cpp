@@ -94,6 +94,21 @@ FString FCommandArguments::GetArgumentOr(FStringView Name, FStringView Default) 
     return Value != nullptr ? *Value : FString(Default);
 }
 
+TResult<float> FCommandArguments::ReadNumber(FStringView Name, float Default) const
+{
+    const FString* const Text = FindArgument(Name);
+    if (Text == nullptr)
+    {
+        return Default;
+    }
+    const TOptional<float> Number = Text->ToFloat();
+    if (!Number.IsSet())
+    {
+        return MakeError("--{} takes a number, not '{}'.", Name, *Text);
+    }
+    return *Number;
+}
+
 bool FCommandArguments::IsOn(FStringView Name) const
 {
     const FString* const Value = FindArgument(Name);

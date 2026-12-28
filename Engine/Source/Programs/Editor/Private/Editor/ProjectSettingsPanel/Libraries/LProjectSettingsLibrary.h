@@ -37,8 +37,16 @@ public: // Functions
     /** The right side's heading: the section's name, or what the search matches */
     [[nodiscard]] static FString GetHeading(const FProjectSettingsData& Data);
 
-    /** The rows of the shown settings: the section's, or every match of the search */
-    [[nodiscard]] static TArray<FSettingRowView> GetSettingRows(const FProjectSettingsData& Data, class MEditor& Editor);
+    /** The rows of the shown settings: the section's, or every match of the search. Adds the names of those that are
+     * rarely changed to OutAdvanced, which have rows only while they are opened */
+    [[nodiscard]] static TArray<FSettingRowView> GetSettingRows(
+        const FProjectSettingsData& Data, class MEditor& Editor, TArray<FString>& OutAdvanced);
+
+    /** True while the rarely changed settings of the shown section have rows */
+    [[nodiscard]] static bool IsOpened(const FProjectSettingsData& Data) { return Data.OpenedSections.Contains(Data.Section); }
+
+    /** Shows the rarely changed settings of the shown section, or folds them */
+    static void ToggleOpened(FProjectSettingsData& Data);
 
     /** What the page says when no row shows */
     [[nodiscard]] static FStringView GetNoRowsText();
@@ -53,6 +61,15 @@ public: // Functions
 
     /** Sets a choices setting to its Choice-th value, from its row */
     [[nodiscard]] static TResult<FString> SetChoice(class MEditor& Editor, const FSettingRowView& Row, int32 Choice);
+
+    /** The number that the field of Row shows, which is the dragged one while it is held */
+    [[nodiscard]] static float GetNumber(const FProjectSettingsData& Data, const FSettingRowView& Row);
+
+    /** Keeps Value for the held field of Row, without saving it */
+    static void DragNumber(FProjectSettingsData& Data, const FSettingRowView& Row, float Value);
+
+    /** Saves the dragged number of Row, if it has one, once no field is held any more */
+    [[nodiscard]] static TResult<FString> DropNumber(FProjectSettingsData& Data, class MEditor& Editor, const FSettingRowView& Row, bool bHeld);
 
     /** Why Text cannot be the setting's value */
     [[nodiscard]] static TResult<void> CheckText(class MEditor& Editor, const FSettingRowView& Row, FStringView Text);

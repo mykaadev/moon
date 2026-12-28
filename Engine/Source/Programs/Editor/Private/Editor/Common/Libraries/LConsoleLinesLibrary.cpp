@@ -1,6 +1,7 @@
 #include "Editor/Common/Libraries/LConsoleLinesLibrary.h"
 
 #include "Application/Console/Objects/MConsole.h"
+#include "Application/Objects/MApplication.h"
 #include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Core/Commands/Types/FCommandArguments.h"
 #include "Core/Strings/Libraries/LTextSearchLibrary.h"

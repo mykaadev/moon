@@ -214,6 +214,8 @@ void MUIContext::RegisterSettings()
     ScaleDesc.Description = "The size of tool panels on top of the display scale, such as 1.25";
     ScaleDesc.Section = FString(SettingsSection);
     ScaleDesc.bPreference = true;
+    ScaleDesc.Min = LUIStylesLibrary::MinScale;
+    ScaleDesc.Max = LUIStylesLibrary::MaxScale;
     ScaleDesc.OnChanged = [this]()
     {
         SetStyle(MakeSettingsStyle());

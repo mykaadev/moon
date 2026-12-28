@@ -8,6 +8,7 @@
 #include "Terrain/Objects/MTerrainModifiers.h"
 #include "Terrain/Subsystems/STerrainSculptsSubsystem.h"
 #include "Terrain/Types/FTerrainGround.h"
+#include "Terrain/Types/TerrainTypes.h"
 #include "World/Subsystems/SSubsystem.h"
 #include "World/Types/FEntity.h"
 
@@ -85,6 +86,12 @@ private: // Types
         /** The hash of what is painted; 0 for nothing */
         uint64 PaintKey = 0;
 
+        /** The areas that cut holes, as they were when the ground was last looked at */
+        TArray<FAreaCapsule> HoleAreas;
+
+        /** The child of each chunk; one may be gone, or not made yet */
+        TArray<FEntity> Children;
+
         /** The holes and what they were made from, and a hash of those in each chunk */
         uint64 HolesKey = 0;
         TSharedPtr<const TArray<uint8>> Holes;
@@ -135,7 +142,7 @@ private: // Functions
     /** Finds Made's ground, without its holes; false, with the reason in the log, when there is none */
     [[nodiscard]] bool ReadGround(FMade& Made, FTerrainGround& Ground);
 
-    /** True when a modifier of a terrain changed or moved since the ground was made */
+    /** True when a modifier or a hole of a terrain changed or moved since the ground was made */
     [[nodiscard]] bool HaveModifiersChanged();
 
     /** Makes Made's Surface from its material and layers */
@@ -144,8 +151,8 @@ private: // Functions
     /** Moves the images of the material that Made's Surface holds into its Images */
     static void TakeImages(FMade& Made);
 
-    /** Cuts HoleAreas holes into Ground, unless they are the ones it had */
-    static void CutHoles(FMade& Made, FTerrainGround& Ground, TArrayView<const struct FAreaCapsule> HoleAreas);
+    /** Cuts the holes of Made's HoleAreas into Ground, unless they are the ones it had */
+    static void CutHoles(FMade& Made, FTerrainGround& Ground);
 
     /** Names the chunks to draw by what they are made from, and has the ones that changed built */
     void SetChunks(FMade& Made);
@@ -157,10 +164,10 @@ private: // Functions
     void SetHeightField(FMade& Made, FAssetId Heights);
 
     /** Gives Made's child for chunk Chunk the shape that was built for it to collide with */
-    static void SetChunkCollider(const FMade& Made, int32 Chunk);
+    static void SetChunkCollider(FMade& Made, int32 Chunk);
 
     /** Has Made's child for chunk Chunk draw the mesh that was built for it */
-    static void ShowChunk(const FMade& Made, int32 Chunk);
+    static void ShowChunk(FMade& Made, int32 Chunk);
 
     /** Has Made's chunks draw with the material Id, or with their own for an empty one */
     static void ShowGraphMaterial(FMade& Made, FAssetId Id);
@@ -178,7 +185,7 @@ private: // Functions
     static void SetViews(class MWorld& World, FMade& Made);
 
     /** Made's child for chunk Chunk, at its place */
-    [[nodiscard]] static FEntity FindChunk(const FMade& Made, int32 Chunk);
+    [[nodiscard]] static FEntity FindChunk(FMade& Made, int32 Chunk);
 
     /** Lets go of everything Made holds */
     void ReleaseAll(FMade& Made);

@@ -36,7 +36,7 @@ The viewport has one mouse, and many things want it: the camera, the gizmo, the 
 
 ## One mouse for everyone
 
-<!-- stop {"id": "viewtool-share", "file": "Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Widgets/WViewportPanelWidget.cpp", "from": "bool WViewportPanelWidget::ShareMouseWithTools(", "to": null, "mark": ["const bool bFree", "View.FindHit = [", "Tool->HandleViewInput(View)", "View.bOver = false;"], "checked": "e60971230e9a"} -->
+<!-- stop {"id": "viewtool-share", "file": "Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Widgets/WViewportPanelWidget.cpp", "from": "bool WViewportPanelWidget::ShareMouseWithTools(", "to": null, "mark": ["const bool bFree", "View.FindHit = [", "Tool->HandleViewInput(View)", "View.bOver = false;"], "checked": "a9fba7b9d269"} -->
 
 Each frame, every tool of the editor gets the mouse as a line into the scene. A tool that uses it returns true. The tools after it then see a mouse that is elsewhere, and the gizmo and the selection do not see the left button.
 
@@ -110,11 +110,11 @@ Blockout takes it when it is free and you make a shape or work on faces. For who
 
 ## A tool of your own
 
-<!-- stop {"id": "viewtool-own", "file": "Engine/Source/Editor/BlockoutEditor/Private/BlockoutEditor/BlockoutPanel/Modes/MBlockoutMode.cpp", "from": "bool MBlockoutMode::HandleViewInput(", "to": null, "mark": ["bPressed = Input.bHeld && !Data.bWasHeld", "Editor.GetViewTool() != MBlockoutTool::ToolId", "LUILibrary::HoldShortcut(\"Del\");", "LBlockoutEditsLibrary::HandleInput("], "checked": "5b3de8a5215f"} -->
+<!-- stop {"id": "viewtool-own", "file": "Engine/Source/Editor/BlockoutEditor/Private/BlockoutEditor/BlockoutPanel/Modes/MBlockoutMode.cpp", "from": "bool MBlockoutMode::HandleViewInput(", "to": null, "mark": ["Editor.GetViewTool() != MBlockoutTool::ToolId", "LUILibrary::HoldShortcut(\"Del\");", "LBlockoutEditsLibrary::HandleInput("], "checked": "1510ff2480dd"} -->
 
 This is where Blockout gets the mouse. It is a mode, so it derives from MEditorMode, and its tool gives it in GetMode. A tool that works without a mode derives from MEditorTool, which has the same functions. Take the viewport with SetViewTool as on the stop before, and override HandleViewInput. Return false as soon as your tool is not the one in use, and true only while it works with the mouse.
 
-A press is the frame where bHeld turns on, so keep the value of the last frame. Override AddViewShapes to draw into the scene, such as the ring of a brush. If your tool uses a key that is also a shortcut, hold it, as this one does with `Del`. [Editor](../Technical/Editor.md#add-a-panel) shows how to register the tool, and lists what it can override.
+bPressed is true in the frame in which the button goes down, and bHeld for as long as it is held. Override AddViewShapes to draw into the scene, such as the ring of a brush. If your tool uses a key that is also a shortcut, hold it, as this one does with `Del`. [Editor](../Technical/Editor.md#add-a-panel) shows how to register the tool, and lists what it can override.
 
 [`Engine/Source/Editor/BlockoutEditor/Private/BlockoutEditor/BlockoutPanel/Modes/MBlockoutMode.cpp`](../../Source/Editor/BlockoutEditor/Private/BlockoutEditor/BlockoutPanel/Modes/MBlockoutMode.cpp)
 

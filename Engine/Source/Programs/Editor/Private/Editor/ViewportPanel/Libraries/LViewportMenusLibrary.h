@@ -21,8 +21,8 @@ public: // Functions
     /** Switches every view to the view mode named Mode; false when there is no mode of that name */
     static bool SetMode(class MEditor& Editor, FStringView Mode);
 
-    /** The view modes Debug puts on the bar, by their bar order; none without debug drawing */
-    [[nodiscard]] static TArray<const FDebugCategory*> GetBarModes(const class SDebugDrawSubsystem* Debug);
+    /** The name for people of the view mode that every view draws; empty without debug drawing */
+    [[nodiscard]] static FString GetModeLabel(class MEditor& Editor);
 
     /** True while any collision category of Debug shows */
     [[nodiscard]] static bool IsCollisionShown(const class SDebugDrawSubsystem* Debug);
@@ -33,10 +33,13 @@ public: // Functions
     /** The layout menu: one, two or four panes */
     [[nodiscard]] static TArray<FMenuItem> BuildLayoutMenu(const FViewportData& Data, class MEditor& Editor);
 
-    /** The Show menu: the viewport's own things, then the view modes and the debug drawing, by group */
+    /** The menu of view modes: the ones with a bar order first, then the rest in a submenu */
+    [[nodiscard]] static TArray<FMenuItem> BuildModeMenu(class MEditor& Editor);
+
+    /** The Show menu: the viewport's own things, then the debug drawing by group */
     [[nodiscard]] static TArray<FMenuItem> BuildShowMenu(const FViewportData& Data, class MEditor& Editor);
 
-    /** Adds to Items the view modes, then the debug drawing by group */
+    /** Adds to Items the debug drawing by group, without the view modes */
     static void AddDebugItems(TArray<FMenuItem>& Items, class MEditor& Editor);
 
     /** The right-click menu: the selection's when an entity was hit, else Place Here */
@@ -54,6 +57,9 @@ private:
 
     /** Adds the selection's menu items, such as Edit, Frame, Duplicate, Delete and Snap to Floor */
     static void AddSelectionItems(TArray<FMenuItem>& Items, class MEditor& Editor, FEntity Selected);
+
+    /** The view modes of Debug with a bar order, by it, or those without one */
+    [[nodiscard]] static TArray<const FDebugCategory*> GetModes(const class SDebugDrawSubsystem& Debug, bool bCommon);
 
     /** Saves the shown things in the user's settings */
     static void SaveShown(const FViewportData& Data, class MEditor& Editor);

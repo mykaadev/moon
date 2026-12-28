@@ -161,7 +161,7 @@ static partial class ReflectionTables
             foreach (HeaderType Type in Facts.Types.Where(Each => HasTable(Each, Unit)))
             {
                 bUsed = true;
-                WriteType(Type, GetMembers(Type, Unit), Tags, Bodies);
+                WriteType(Type, GetMembers(Type, Unit), Unit.Tree.Configuration != Configuration.Shipping, Tags, Bodies);
             }
             foreach (HeaderEnum Enum in Facts.Enums)
             {
@@ -183,7 +183,8 @@ static partial class ReflectionTables
         Unit.Sources.Add(TablesFile);
     }
 
-    static void WriteType(HeaderType Type, List<(HeaderType Owner, HeaderMember Member)> Members, StringBuilder Tags, StringBuilder Bodies)
+    /** Writes the table of Type; with bComments, the comment above a member that the editor shows is its Tooltip when it has none */
+    static void WriteType(HeaderType Type, List<(HeaderType Owner, HeaderMember Member)> Members, bool bComments, StringBuilder Tags, StringBuilder Bodies)
     {
         string Key = Type.Qualified.Replace("::", "_");
         Bodies.Append(Begin(Type.Condition)).Append($"template <>\nvoid LReflectionLibrary::DescribeMembers<{Type.Qualified}>(FMemberList& List)\n{{\n");
@@ -197,7 +198,7 @@ static partial class ReflectionTables
             Tags.Append($"template struct TReflectedMember<{Tag}, {Type.Qualified}, &{Owner.Qualified}::{Member.Name}>;\n");
             Tags.Append(End(Condition)).Append(End(Type.Condition)).Append('\n');
             Bodies.Append(Begin(Condition));
-            Bodies.Append($"    SetProperty(List, ReachMember({Tag}(), List), \"{Member.Name}\"{GetSpecifiers(Member.Specifiers)});\n");
+            Bodies.Append($"    SetProperty(List, ReachMember({Tag}(), List), \"{Member.Name}\"{GetSpecifiers(Member.Specifiers)}{(bComments ? GetCommentTooltip(Member) : "")});\n");
             Bodies.Append(End(Condition));
         }
         Bodies.Append("}\n").Append(End(Type.Condition)).Append('\n');
@@ -226,6 +227,17 @@ static partial class ReflectionTables
 
     /** The specifiers as arguments, each named in FPropertySpecifiers */
     static string GetSpecifiers(List<string> Specifiers) => string.Concat(Specifiers.Select(Each => $", FPropertySpecifiers::{Each}"));
+
+    /** The comment above Member as its Tooltip; nothing when it has one, does not show, or is a setting, which Shipping builds describe too */
+    static string GetCommentTooltip(HeaderMember Member)
+    {
+        bool bShows = Member.Specifiers.Any(Each => Each is "EditAnywhere" or "VisibleAnywhere");
+        if (Member.Comment == "" || !bShows || Member.Specifiers.Any(Each => Each == "Setting" || Each.StartsWith("Tooltip(")))
+        {
+            return "";
+        }
+        return $", FPropertySpecifiers::Tooltip(\"{Member.Comment.Replace("\\", "\\\\").Replace("\"", "\\\"")}\")";
+    }
 
     [GeneratedRegex(@"^[ \t]*(?:MPROPERTY\(|(?:struct|class)[ \t]+MSTRUCT\()", RegexOptions.Multiline)]
     private static partial Regex MarkedLine();

@@ -14,8 +14,6 @@ public: // Functions
     /** The mode of InEditor that works on InData, which the panel shows */
     MBlockoutMode(class IEditorContext& InEditor, FBlockoutPanelData& InData);
 
-    void Enter() override;
-
     void Leave() override;
 
     void Update() override;

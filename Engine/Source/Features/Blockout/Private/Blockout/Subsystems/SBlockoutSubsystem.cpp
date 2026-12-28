@@ -5,7 +5,6 @@
 #include "Blockout/Libraries/LBlockoutMeshesLibrary.h"
 #include "Core/Jobs/Objects/MJobSystem.h"
 #include "Physics3D/Components/CCollider3DComponent.h"
-#include "World/Components/CGeneratedComponent.h"
 #include "World/Components/CStaticMeshComponent.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Libraries/LGeneratedChildrenLibrary.h"
@@ -189,13 +188,7 @@ void SBlockoutSubsystem::ShowNext(FMade& Made)
     const FPieces Old = MoveTemp(Made.Shown);
     Made.Shown = MoveTemp(Made.Next);
     Made.Next = FPieces();
-    for (const FEntity Child : LGeneratedChildrenLibrary::Gather(Made.Entity))
-    {
-        if (Child.GetComponent<CGeneratedComponent>().Key >= static_cast<uint64>(Made.Shown.Meshes->Num()))
-        {
-            Child.Destroy();
-        }
-    }
+    LGeneratedChildrenLibrary::DestroyFrom(Made.Entity, Made.Shown.Meshes->Num());
     ShowAll(Made);
 }
 
@@ -220,11 +213,7 @@ void SBlockoutSubsystem::ShowPiece(const FMade& Made, int32 Piece)
     const CBlockoutMeshComponent& Values = Made.Values;
     const FAssetId Mesh = Made.Shown.Meshes->GetMesh(Piece);
     const FAssetId Own = Made.Shown.Materials[Piece];
-    if (!Child.HasComponent<CStaticMeshComponent>())
-    {
-        Child.AddComponent<CStaticMeshComponent>();
-    }
-    Child.SetIfChanged(&CStaticMeshComponent::Mesh, Mesh);
+    LGeneratedChildrenLibrary::SetMesh(Child, Mesh);
     Child.SetIfChanged(&CStaticMeshComponent::Material, Own.IsValid() ? Own : Values.Material);
     Child.SetIfChanged(&CStaticMeshComponent::bCastShadows, Values.bCastShadows);
     if (!Collides(Made))

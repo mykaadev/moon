@@ -1,5 +1,6 @@
 #include "Editor/ImportDialog/Widgets/WImportDialogWidget.h"
 
+#include "Application/Objects/MApplication.h"
 #include "Assets/Libraries/LAssetFileLibrary.h"
 #include "Assets/Registries/MAssetRegistry.h"
 #include "Assets/Registries/MAssetTypeRegistry.h"

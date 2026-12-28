@@ -180,6 +180,8 @@ A setting can be a `bool`, an `int32`, a `float`, an `FString` or an enum. `Sect
 | `Setting` | The member is a setting |
 | `Tooltip("...")` | One line of help. Each setting needs one |
 | `ClampMin(0.0f)`, `ClampMax(1.0f)` | The smallest and the largest number that the setting takes |
+| `Units("cm")` | The unit that **Edit > Settings** shows after the number |
+| `Advanced` | **Edit > Settings** hides the setting under a **More** row while it has its default |
 | `ReadAtStart` | Read the value one time, at the start. The console cannot change it |
 | `Cheat` | Shipping builds always use the default |
 | `Preference` | A person's own choice. **Edit > Settings** shows it in the Editor group and saves it in the user file. The settings of one section are all preferences, or none are |

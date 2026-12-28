@@ -41,11 +41,11 @@ struct FPlacementGridSettings final
     float Chance = 1.0f;
 
     /** How the starts are spread in their squares */
-    MPROPERTY(EditAnywhere)
+    MPROPERTY(EditAnywhere, Advanced)
     EPlacementSpread Spread = EPlacementSpread::Uniform;
 
     /** Sets the grid apart from the others of one seed: two kinds of structure with one salt start at the same places */
-    MPROPERTY(EditAnywhere)
+    MPROPERTY(EditAnywhere, Advanced)
     int32 Salt = 0;
 };
 

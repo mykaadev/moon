@@ -133,6 +133,14 @@ bool LUILibrary::IsRowVisible()
         || LUIImGuiLibrary::IsRowNeeded(Table->RowPosY1, Table->RowPosY1 + Table->RowMinHeight, Table->InnerClipRect);
 }
 
+bool LUILibrary::IsRowHovered()
+{
+    const ImGuiTable* const Table = ImGui::GetCurrentTable();
+    return Table != nullptr && ImGui::IsWindowHovered()
+        && ImGui::IsMouseHoveringRect(ImVec2(Table->InnerClipRect.Min.x, Table->RowPosY1),
+            ImVec2(Table->InnerClipRect.Max.x, Table->RowPosY1 + Table->RowMinHeight));
+}
+
 void LUILibrary::TableColumn()
 {
     // Centers content in the row
@@ -292,8 +300,12 @@ void LUILibrary::MarkRowChanged()
     const float Center = Edge + Scaled(5.0f);
     // In a table, the middle of the row; elsewhere, the middle of this frame-high line
     const float Middle = RowTable != nullptr ? RowTable->RowPosY1 + RowTable->RowMinHeight * 0.5f : ImGui::GetCursorScreenPos().y + ImGui::GetFrameHeight() * 0.5f;
+
+    // Only as high as the table shows: when nothing else is in the column, all columns of the table are clipped like the mark
+    const float Top = RowTable != nullptr ? RowTable->BgClipRect.Min.y : Panel->Rect().Min.y;
+    const float Bottom = RowTable != nullptr ? RowTable->BgClipRect.Max.y : Panel->Rect().Max.y;
     ImDrawList* const DrawList = ImGui::GetWindowDrawList();
-    DrawList->PushClipRect(Panel->Rect().Min, Panel->Rect().Max, false);
+    DrawList->PushClipRect(ImVec2(Panel->Rect().Min.x, Top), ImVec2(Panel->Rect().Max.x, Bottom), false);
     DrawList->AddCircleFilled(ImVec2(Center, Middle), Scaled(2.5f), LUIImGuiLibrary::ToU32(GetStyle().Colors.Accent));
     DrawList->PopClipRect();
 }

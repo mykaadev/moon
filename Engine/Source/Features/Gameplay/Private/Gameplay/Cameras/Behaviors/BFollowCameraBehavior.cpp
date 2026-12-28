@@ -30,7 +30,7 @@ void BFollowCameraBehavior::OnSetup()
     Input = GetWorld().FindSubsystem<SInputSubsystem>();
     if (Input != nullptr)
     {
-        LookAction = Input->FindAction(FGameplayActions::Look);
+        LookAction = Input->FindAction(LookName);
     }
 }
 
@@ -123,7 +123,7 @@ FEntity BFollowCameraBehavior::FindTarget() const
 void BFollowCameraBehavior::TurnByPlayer()
 {
     if (Input == nullptr || !LookAction.IsValid() || Input->AreActionsMuted()
-        || !Input->IsContextActive(FGameplayActions::Play) || GetWorld().FindViewCamera() != GetEntity())
+        || !Input->IsContextActive(ContextName) || GetWorld().FindViewCamera() != GetEntity())
     {
         return;
     }

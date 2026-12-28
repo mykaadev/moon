@@ -15,7 +15,7 @@ public: // Functions
     void Draw();
 
 private:
-    /** Draws the bar: the search, Modified, and where project changes go */
+    /** Draws the bar: the search */
     void DrawBar();
 
     /** Draws Sections, grouped, Height pixels tall */
@@ -27,8 +27,14 @@ private:
     /** Draws one setting's row */
     void DrawSetting(const FSettingRowView& Row);
 
-    /** Draws a setting's value field: a check, choices or text */
-    void DrawSettingField(const FSettingRowView& Row);
+    /** Draws a setting's value field, Width pixels wide */
+    void DrawSettingField(const FSettingRowView& Row, float Width);
+
+    /** Draws a field for a number, with a slider when it has both limits; saves it as it is let go */
+    void DrawSettingNumber(const FSettingRowView& Row, float Width);
+
+    /** Draws the value in use of a list, and the menu that opens under it */
+    void DrawSettingList(const FSettingRowView& Row, float Width);
 
     /** Draws the user's colors: accents, a preview, then every color by group */
     void DrawColors();

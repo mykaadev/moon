@@ -12,9 +12,11 @@
 #include "EditorFramework/EditorRegistries/Registries/MPropertyFieldRegistry.h"
 #include "EditorFramework/EditorRegistries/Registries/MPropertyOptionsRegistry.h"
 #include "EditorFramework/Properties/Types/PropertiesTypes.h"
+#include "Input/Libraries/LInputActionFileLibrary.h"
 #include "World/Components/CStaticMeshComponent.h"
 #include "World/Graphs/Registries/MGraphKindRegistry.h"
 #include "World/Libraries/LEntityPropertiesLibrary.h"
+#include "World/Objects/MWorld.h"
 #include "World/Sprites/Subsystems/SSpriteSheetsSubsystem.h"
 
 FPropertyGridContext LEditorFieldsLibrary::MakeContext(MEditor& Editor)
@@ -84,6 +86,16 @@ void LEditorFieldsLibrary::RegisterOptions(MRegistries& Registries)
     Bones.Name = "ParentBones";
     Bones.GetChoices = &LEditorFieldsLibrary::GetParentBones;
     Options.Register(MoveTemp(Bones));
+
+    FPropertyOptionsDesc Actions;
+    Actions.Name = "InputActions";
+    Actions.GetChoices = [](IEditorContext& Editor, const FPropertyRowView&) { return GetInputNames(Editor, true); };
+    Options.Register(MoveTemp(Actions));
+
+    FPropertyOptionsDesc Contexts;
+    Contexts.Name = "InputContexts";
+    Contexts.GetChoices = [](IEditorContext& Editor, const FPropertyRowView&) { return GetInputNames(Editor, false); };
+    Options.Register(MoveTemp(Contexts));
 }
 
 TOptional<TArray<FString>> LEditorFieldsLibrary::GetChoices(IEditorContext& Editor, const FPropertyRowView& Row)
@@ -91,7 +103,56 @@ TOptional<TArray<FString>> LEditorFieldsLibrary::GetChoices(IEditorContext& Edit
     const FString& Name = Row.Property->Options;
     const FPropertyOptionsDesc* const Options = Name.IsEmpty()
         ? nullptr : Editor.GetApplication().GetRegistries().GetRegistry<MPropertyOptionsRegistry>().FindDesc(FName::FromRuntime(Name));
+    if (Options == nullptr && Row.Property->bSuggests)
+    {
+        return GetUsedTexts(Editor, Name);
+    }
     return Options != nullptr ? Options->GetChoices(Editor, Row) : TOptional<TArray<FString>>();
+}
+
+TArray<FString> LEditorFieldsLibrary::GetUsedTexts(IEditorContext& Editor, FStringView Path)
+{
+    TArray<FString> Texts;
+    const TResult<FEntityProperty> Property = LEntityPropertiesLibrary::Parse(Editor.GetApplication().GetComponentTypes(), Path);
+    if (Property.IsError() || Property->GetType() != EPropertyType::String)
+    {
+        return Texts;
+    }
+    for (const FEntity Entity : Editor.GetShownWorld().GetAuthoredEntities())
+    {
+        const FString* const Text = static_cast<const FString*>(LEntityPropertiesLibrary::FindValue(*Property, Entity));
+        if (Text != nullptr && !Text->IsEmpty())
+        {
+            Texts.AddUnique(*Text);
+        }
+    }
+    Texts.Sort();
+    return Texts;
+}
+
+TOptional<TArray<FString>> LEditorFieldsLibrary::GetInputNames(IEditorContext& Editor, bool bActions)
+{
+    MApplication& Application = Editor.GetApplication();
+    const TResult<FInputActionSet> Set = LInputActionFileLibrary::Load(Application.GetSubsystem<MAssetRegistry>(), Application.GetProjectInputActions());
+    TArray<FString> Names;
+    if (Set.IsError())
+    {
+        return Names;
+    }
+    for (const FInputContextDesc& Context : Set->Contexts)
+    {
+        if (!bActions)
+        {
+            Names.Add(Context.Name);
+            continue;
+        }
+        for (const FInputActionDesc& Action : Context.Actions)
+        {
+            Names.AddUnique(Action.Name);
+        }
+    }
+    Names.Sort();
+    return Names;
 }
 
 TOptional<TArray<FString>> LEditorFieldsLibrary::GetSpritePieces(IEditorContext& Editor, const FPropertyRowView& Row)

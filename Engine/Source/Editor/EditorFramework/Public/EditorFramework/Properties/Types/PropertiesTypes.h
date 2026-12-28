@@ -82,6 +82,9 @@ struct FPropertyGridContext final
     /** True to leave out what is as Base has it, or as the defaults do without a Base */
     bool bChangedOnly = false;
 
+    /** The ids of the More rows that are open; null shows the advanced properties with the others */
+    const TSet<FString>* OpenedRows = nullptr;
+
     /** Called when a property label is right-clicked, with its path; may be null */
     TFunction<void(FStringView Path)> OnContextMenu{};
 
@@ -121,6 +124,7 @@ enum class EPropertyRow : uint8
     Mixed,    // A property whose value differs between the entities edited together
     List,     // A list's name, its count and a button that adds an element; its elements follow, one level in
     AnyOf,    // A value of any type of a kind, with a field that picks the type; its properties follow, one level in
+    More,     // A button that shows or hides the advanced properties of the struct above it
 };
 
 // One row of the property grid
@@ -174,6 +178,9 @@ struct FPropertyRowView final
 
     /** For a list and a value of any type: true when rows follow it, which it can fold */
     bool bFolds = false;
+
+    /** For a More row: true while it shows the advanced properties */
+    bool bOpened = false;
 
     /** For a read-only value: true when it is never saved */
     bool bTransient = false;

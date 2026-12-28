@@ -39,23 +39,23 @@ struct MSTRUCT(DisplayName("Noise")) FNoiseSettings final
     int32 Octaves = 4;
 
     /** How much finer each octave is than the last, usually 2 */
-    MPROPERTY(EditAnywhere, ClampMin(1.0f), ClampMax(4.0f))
+    MPROPERTY(EditAnywhere, Advanced, ClampMin(1.0f), ClampMax(4.0f))
     float Lacunarity = 2.0f;
 
     /** How much fainter each octave is than the last, usually 0.5 */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(1.0f))
+    MPROPERTY(EditAnywhere, Advanced, ClampMin(0.0f), ClampMax(1.0f))
     float Gain = 0.5f;
 
     /** How far a second noise pushes each point before this one draws; 0 draws it straight */
-    MPROPERTY(EditAnywhere, Category("Warp"), ClampMin(0.0f), Units("cm"))
+    MPROPERTY(EditAnywhere, Advanced, Category("Warp"), ClampMin(0.0f), Units("cm"))
     float WarpStrength = 0.0f;
 
     /** The size of the lumps of the pushing noise */
-    MPROPERTY(EditAnywhere, Category("Warp"), ClampMin(1.0f), Units("cm"))
+    MPROPERTY(EditAnywhere, Advanced, Category("Warp"), ClampMin(1.0f), Units("cm"))
     float WarpScale = 20000.0f;
 
     /** Sets the field apart from the others of one seed: two fields with the same salt and settings are the same */
-    MPROPERTY(EditAnywhere)
+    MPROPERTY(EditAnywhere, Advanced)
     int32 Salt = 0;
 };
 

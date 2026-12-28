@@ -65,7 +65,4 @@ struct FTerrainPanelData final
 
     /** How many strokes were made, so each has other bumps */
     uint64 Strokes = 0;
-
-    /** True while the left button was down in the last frame */
-    bool bWasHeld = false;
 };

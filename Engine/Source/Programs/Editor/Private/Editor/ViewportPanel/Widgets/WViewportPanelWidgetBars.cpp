@@ -1,5 +1,6 @@
 #include "Editor/ViewportPanel/Widgets/WViewportPanelWidget.h"
 
+#include "Application/Objects/MApplication.h"
 #include "Editor/Objects/MEditor.h"
 #include "Editor/ViewportPanel/Libraries/LViewportCommandsLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportLibrary.h"
@@ -7,6 +8,7 @@
 #include "Editor/ViewportPanel/Libraries/LViewportNavigationLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportSnapsLibrary.h"
 #include "EditorFramework/EditorRegistries/Registries/MEditorModeRegistry.h"
+#include "Rendering/Registries/MRenderViewRegistry.h"
 #include "UI/Libraries/LUILibrary.h"
 
 void WViewportPanelWidget::DrawSceneStrip()
@@ -155,32 +157,25 @@ void WViewportPanelWidget::DrawSnaps()
 
 void WViewportPanelWidget::DrawModeBar()
 {
-    // The view modes the bar has, the one on highlighted, each telling its console command
-    const TArray<const FDebugCategory*> Modes = LViewportMenusLibrary::GetBarModes(Editor.GetDebugDraw());
-    const FStringView ModeOn = LViewportMenusLibrary::GetMode(Editor);
-    TArray<FStringView> Labels;
-    TArray<FString> Tips;
-    int32 Mode = -1;
-    for (const FDebugCategory* const Category : Modes)
-    {
-        Mode = Category->Name == FName::FromRuntime(ModeOn) ? Labels.Num() : Mode;
-        Labels.Add(Category->Label);
-        Tips.Add(FString::Format("{}\nDraws the view in this mode; the command bar runs it as show {}", Category->Label, Category->Name.GetText()));
-    }
-    TArray<FStringView> TipViews;
-    for (const FString& Tip : Tips)
-    {
-        TipViews.Add(Tip);
-    }
-
-    // Right-aligned with the Show menu and the layout button after them
-    const FString ShowLabel = FString::Format("Show  {}", LUILibrary::IconText(EUIIcon::ChevronDown));
+    // Right-aligned: the view mode, then the Show menu and the layout button
+    const FString Arrow = LUILibrary::IconText(EUIIcon::ChevronDown);
+    const FString ModeLabel = FString::Format("{}  {}", LViewportMenusLibrary::GetModeLabel(Editor), Arrow);
+    const FString ShowLabel = FString::Format("Show  {}", Arrow);
     const float LayoutWidth = LUILibrary::GetFieldHeight();
     LUILibrary::SameLine();
-    LUILibrary::AlignRight(LUILibrary::GetSegmentedWidth(Labels) + LUILibrary::GetButtonWidth(ShowLabel) + LayoutWidth + LUILibrary::GetItemSpacing().X * 2.0f);
-    if (LUILibrary::Segmented("Viewport.Mode", Labels, Mode, TipViews) && Modes.IsValidIndex(Mode))
+    LUILibrary::AlignRight(LUILibrary::GetButtonWidth(ModeLabel) + LUILibrary::GetButtonWidth(ShowLabel) + LayoutWidth + LUILibrary::GetItemSpacing().X * 2.0f);
+
+    // Outlined in any mode but the scene's own look, so that nobody forgets that one is on
+    const bool bLit = MRenderViewRegistry::Lit.Name.GetText() == LViewportMenusLibrary::GetMode(Editor);
+    if (LUILibrary::Button(ModeLabel, bLit ? EUIButton::Ghost : EUIButton::Outline))
     {
-        LViewportMenusLibrary::SetMode(Editor, Modes[Mode]->Name.GetText());
+        LUILibrary::OpenPopupMenu("Viewport.Mode");
+    }
+    LUILibrary::Tooltip("View mode\nHow the viewport draws the scene.");
+    if (LUILibrary::BeginPopupMenu("Viewport.Mode"))
+    {
+        DrawMenu(LViewportMenusLibrary::BuildModeMenu(Editor));
+        LUILibrary::EndPopupMenu();
     }
     LUILibrary::SameLine();
     if (LUILibrary::Button(ShowLabel, EUIButton::Ghost))

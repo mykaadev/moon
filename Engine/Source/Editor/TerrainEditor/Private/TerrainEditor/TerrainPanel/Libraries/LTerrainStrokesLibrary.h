@@ -47,7 +47,7 @@ public: // Functions
 
 private: // Functions
     /** Waits for the click that places Data's piece */
-    static void HandlePlacing(FTerrainPanelData& Data, class IEditorContext& Editor, const FToolViewInput& Input, bool bPressed);
+    static void HandlePlacing(FTerrainPanelData& Data, class IEditorContext& Editor, const FToolViewInput& Input);
 
     /** Point on the ground that shows, as the place on the ground that brushes made, which modifiers hide */
     [[nodiscard]] static FVector ToSculpted(const FTerrainStroke& Stroke, const FVector& Point);

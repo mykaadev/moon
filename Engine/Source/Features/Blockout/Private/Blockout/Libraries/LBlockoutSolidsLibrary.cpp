@@ -61,6 +61,16 @@ FVector LBlockoutSolidsLibrary::GetNormal(const FBlockoutSolid& Solid, int32 Fac
     return Sum.GetSafeNormal();
 }
 
+FVector LBlockoutSolidsLibrary::GetWorldNormal(const FBlockoutSolid& Solid, int32 Face, const FTransform& Space)
+{
+    // Divided by the scale, but times its product, so that a scale of 0 along an axis divides nothing
+    const FVector Normal = GetNormal(Solid, Face);
+    const FVector Scale = Space.Scale;
+    const FVector Divided(Normal.X * Scale.Y * Scale.Z, Normal.Y * Scale.X * Scale.Z, Normal.Z * Scale.X * Scale.Y);
+    const float Way = Scale.X * Scale.Y * Scale.Z < 0.0f ? -1.0f : 1.0f;
+    return Space.Rotation.RotateVector(Divided.GetSafeNormal() * Way);
+}
+
 FVector LBlockoutSolidsLibrary::GetCenter(const FBlockoutSolid& Solid, int32 Face)
 {
     FVector Sum;
@@ -194,6 +204,32 @@ TArray<FBlockoutEdge> LBlockoutSolidsLibrary::GatherEdges(const FBlockoutSolid& 
         });
     }
     return Edges;
+}
+
+bool LBlockoutSolidsLibrary::HasEdge(const FBlockoutSolid& Solid, const FBlockoutEdge& Edge)
+{
+    // The faces at the edge go along it in opposite ways
+    int32 Forward = IndexNone;
+    int32 Back = IndexNone;
+    for (int32 Face = 0; Face < Solid.Faces.Num(); ++Face)
+    {
+        EachSide(Solid.Faces[Face], [&](int32 A, int32 B)
+        {
+            if (A == Edge.First && B == Edge.Second)
+            {
+                Forward = Face;
+            }
+            else if (A == Edge.Second && B == Edge.First)
+            {
+                Back = Face;
+            }
+        });
+    }
+    if (Forward == IndexNone || Back == IndexNone)
+    {
+        return Forward != Back;
+    }
+    return !IsOneSide(Solid, Forward, Back);
 }
 
 TArray<int32> LBlockoutSolidsLibrary::GatherPoints(const FBlockoutSolid& Solid, const TArray<int32>& Faces)

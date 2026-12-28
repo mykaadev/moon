@@ -1,6 +1,7 @@
 #include "Application/Console/Objects/MConsole.h"
 
 #include "Core/Commands/Libraries/LCommandTablesLibrary.h"
+#include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Core/Math/Libraries/LMathLibrary.h"
 
 static constexpr FLogCategory LogConsole = FLogCategory("Console");
@@ -126,6 +127,11 @@ void MConsole::RunText(const FString& Text)
 
     int32 NameWordCount = 0;
     const FConsoleCommandDesc* const Command = FindCommand(Words, NameWordCount);
+    if (Command == nullptr && Shared != nullptr && Shared->FindCommand(Words[0]) != nullptr)
+    {
+        RunShared(Text);
+        return;
+    }
     if (Command == nullptr)
     {
         Print(FString::Format("Unknown command: {}. Type help.", Words[0]), EConsoleTone::Error);
@@ -142,6 +148,22 @@ void MConsole::RunText(const FString& Text)
     // The command may unregister itself, so it runs from a copy
     const TFunction<void(MConsole&, TArrayView<const FString>)> Run = Command->Run;
     Run(*this, TArrayView<const FString>(Words.GetData() + NameWordCount, Words.Num() - NameWordCount));
+}
+
+void MConsole::RunShared(const FString& Text)
+{
+    // A failed command prints as an error, which also fails its line in a command file
+    const TResult<FCommandResult> Result = Shared->RunLine(Text, EChangeSource::Console);
+    if (Result.IsError())
+    {
+        Print(Result.GetError().Message, EConsoleTone::Error);
+        return;
+    }
+    Follow(*Result);
+    if (const FString Answer = LCommandTablesLibrary::GetText(*Result); !Answer.IsEmpty())
+    {
+        Print(Answer);
+    }
 }
 
 void MConsole::Follow(const FCommandResult& Result)
@@ -241,6 +263,14 @@ void MConsole::ListCommands(MConsole& Console, TArrayView<const FString>)
     for (const FConsoleCommandDesc* const Command : Console.GetCommands())
     {
         Names.Add(Command->Name);
+    }
+    if (Console.Shared != nullptr)
+    {
+        for (const FCommandDesc& Command : Console.Shared->GetCommands())
+        {
+            Names.Add(Command.Id);
+        }
+        Names.Sort();
     }
     Console.Print(FString::Format("Commands: {}.", FString::Join(Names, ", ")));
     Console.Print("Variables: type a name to read it, or a name and a value to set it. Try cvars r.", EConsoleTone::Muted);

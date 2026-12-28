@@ -54,11 +54,13 @@ After this, the editor does not need the C++ type. It works with an address and 
 
 ## From properties to rows
 
-<!-- stop {"id": "values-rows", "file": "Engine/Source/Editor/EditorFramework/Private/EditorFramework/Properties/Libraries/LPropertiesStepsLibrary.cpp", "from": "void LPropertiesStepsLibrary::AddRows(", "to": null, "mark": ["Categories.AddUnique", "IsConditionShown(", "Header.Type = EPropertyRow::Category;", "AddPropertyRows("], "checked": "ee6fe26ebcf8"} -->
+<!-- stop {"id": "values-rows", "file": "Engine/Source/Editor/EditorFramework/Private/EditorFramework/Properties/Libraries/LPropertiesStepsLibrary.cpp", "from": "void LPropertiesStepsLibrary::AddRows(", "to": null, "mark": ["Categories.AddUnique", "IsConditionShown(", "Header.Type = EPropertyRow::Category;", "AddPropertyRows("], "checked": "11e99e472e3e"} -->
 
 Before anything is drawn, the object becomes a flat list of rows. The rows are data, so a test can check them without a window. The same function runs again for a struct inside a struct.
 
 A header is added only when its first property shows. So a category is never empty, whatever the search and the conditions hide.
+
+A value marked `Advanced` waits behind a row such as "2 More" until someone changes it. A struct that says no more than its category adds its values without a row of its own.
 
 [`Engine/Source/Editor/EditorFramework/Private/EditorFramework/Properties/Libraries/LPropertiesStepsLibrary.cpp`](../../Source/Editor/EditorFramework/Private/EditorFramework/Properties/Libraries/LPropertiesStepsLibrary.cpp)
 
@@ -74,7 +76,7 @@ If the file names a type that no linked module has, its text is not lost. It sho
 
 ## Drawing the rows
 
-<!-- stop {"id": "values-draw", "file": "Engine/Source/Editor/EditorFramework/Private/EditorFramework/Properties/Widgets/WPropertyGridWidget.cpp", "from": "bool WPropertyGridWidget::Draw(", "to": null, "mark": ["LPropertiesLibrary::BuildRows(", "LUILibrary::IsRowVisible()", "DrawRow(Row, Context, OnBeforeEdit)"], "checked": "fa5abe8bdfd2"} -->
+<!-- stop {"id": "values-draw", "file": "Engine/Source/Editor/EditorFramework/Private/EditorFramework/Properties/Widgets/WPropertyGridWidget.cpp", "from": "bool WPropertyGridWidget::Draw(", "to": null, "mark": ["LPropertiesLibrary::BuildRows(", "LUILibrary::IsRowVisible()", "DrawRow(Row, Shown, OnBeforeEdit)"], "checked": "cd31e4173342"} -->
 
 The rows are made again in each frame, so the grid never shows an old value. A row out of view takes its place but draws nothing, so a long list costs little. A curve is always drawn, because its row is taller than the others, and so is a struct that has a field of its own. While a menu is open, all rows are drawn, so the row of the menu cannot vanish.
 
@@ -84,9 +86,9 @@ A row holds the address of its value. When a list gets longer its elements can m
 
 ## Hints instead of code
 
-<!-- stop {"id": "values-hints", "file": "Engine/Source/Editor/EditorFramework/Private/EditorFramework/Properties/Widgets/WPropertyGridWidget.cpp", "from": "bool WPropertyGridWidget::DrawFloat(", "to": null, "mark": ["Property.Units", "ClampMin.IsSet() && Property.ClampMax.IsSet()", "LUILibrary::SliderFloat(", "LPropertiesLibrary::Write("], "checked": "839ce4a7c601"} -->
+<!-- stop {"id": "values-hints", "file": "Engine/Source/Editor/EditorFramework/Private/EditorFramework/Properties/Widgets/WPropertyGridWidget.cpp", "from": "bool WPropertyGridWidget::DrawFloat(", "to": null, "mark": ["Property.Units", "ClampMin.IsSet() && Property.ClampMax.IsSet()", "LUILibrary::SliderFloat(", "LPropertiesLibrary::Write("], "checked": "29a173bdb321"} -->
 
-The words in MPROPERTY choose the field. A number with a lowest and a highest value is a slider with the number beside it. Without one of them it is a number that you drag. The unit is written after it.
+The words in MPROPERTY choose the field. A number with a lowest and a highest value is a slider with the number beside it. Without one of them it is a number that you drag. The unit is written after it where there is room.
 
 The field changes a copy. The real value changes only in Write, after the owner of the grid had the chance to keep the old one.
 

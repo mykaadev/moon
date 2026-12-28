@@ -19,23 +19,23 @@ struct FRenderSettings final
     bool bVSync = true;
 
     /** True when the pages of the sun's shadow map are kept over frames */
-    MPROPERTY(Setting, Tooltip("Keep the pages of the sun's shadow map over frames, drawing again only where casters changed"))
+    MPROPERTY(Setting, Advanced, Tooltip("Keep the pages of the sun's shadow map over frames, drawing again only where casters changed"))
     bool bShadowCache = true;
 
     /** True when the camera skips meshes hidden behind others */
-    MPROPERTY(Setting, Tooltip("Skip meshes hidden behind what the camera saw last frame, tested against a depth pyramid in a second culling pass"))
+    MPROPERTY(Setting, Advanced, Tooltip("Skip meshes hidden behind what the camera saw last frame, tested against a depth pyramid in a second culling pass"))
     bool bOcclusionCulling = true;
 
     /** The most clusters that one view has room for, its shadows included; meshes past it draw whole */
-    MPROPERTY(Setting, Tooltip("The most clusters that one view has room for, its shadows included. Meshes that do not fit draw whole. 1048576 take up to 24 MB of GPU memory"))
+    MPROPERTY(Setting, Advanced, ClampMin(0), Tooltip("The most clusters that one view has room for, its shadows included. Meshes that do not fit draw whole. 1048576 take up to 24 MB of GPU memory"))
     int32 MostClusters = 1048576;
 
     /** The most pixels that what is drawn may stray from the full mesh */
-    MPROPERTY(Setting, Tooltip("The most pixels that a mesh may stray from its full detail on screen; 0 draws every triangle"))
+    MPROPERTY(Setting, ClampMin(0.0f), Units("px"), Tooltip("The most pixels that a mesh may stray from its full detail on screen; 0 draws every triangle"))
     float DetailError = 1.0f;
 
     /** True when each pixel's light is worked out once, after all meshes are drawn */
-    MPROPERTY(Setting, Tooltip("Draw which triangle each pixel shows first, then work out each pixel's light once; false lights every triangle as it is drawn"))
+    MPROPERTY(Setting, Advanced, Tooltip("Draw which triangle each pixel shows first, then work out each pixel's light once; false lights every triangle as it is drawn"))
     bool bVisibilityBuffer = true;
 
     /** True when the edges of 3D views with perspective are smoothed over frames */

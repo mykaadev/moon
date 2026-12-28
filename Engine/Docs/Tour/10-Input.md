@@ -52,9 +52,9 @@ The engine stores if each key is up or down. It compares this with the frame bef
 
 ## Finding the actions
 
-<!-- stop {"id": "camera-input", "file": "Engine/Source/Features/Gameplay/Private/Gameplay/Cameras/Behaviors/BFreeCameraBehavior.cpp", "from": "void BFreeCameraBehavior::OnSetup(", "to": null, "mark": ["FindAction("], "checked": "20204a57c299"} -->
+<!-- stop {"id": "camera-input", "file": "Engine/Source/Features/Gameplay/Private/Gameplay/Cameras/Behaviors/BFreeCameraBehavior.cpp", "from": "void BFreeCameraBehavior::OnSetup(", "to": null, "mark": ["FindAction("], "checked": "972cbc5b136c"} -->
 
-The free camera finds its actions by name and knows no keys. The same code thus works with a keyboard and with a gamepad.
+The free camera finds its actions by name and knows no keys. The names are properties, so you can choose other actions in the editor. The same code thus works with a keyboard and with a gamepad.
 
 [`Engine/Source/Features/Gameplay/Private/Gameplay/Cameras/Behaviors/BFreeCameraBehavior.cpp`](../../Source/Features/Gameplay/Private/Gameplay/Cameras/Behaviors/BFreeCameraBehavior.cpp)
 

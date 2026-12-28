@@ -48,7 +48,7 @@ The registry stores how to find, add and remove one type on an entity. With that
 
 ## A behavior
 
-<!-- stop {"id": "camera-h", "file": "Engine/Source/Features/Gameplay/Public/Gameplay/Cameras/Behaviors/BFreeCameraBehavior.h", "from": "class BFreeCameraBehavior final", "to": "float TurnRate", "mark": ["final : public BBehavior", "void OnSetup()", "void OnUpdate(", "MPROPERTY("], "checked": "290a04a78ebe"} -->
+<!-- stop {"id": "camera-h", "file": "Engine/Source/Features/Gameplay/Public/Gameplay/Cameras/Behaviors/BFreeCameraBehavior.h", "from": "class BFreeCameraBehavior final", "to": "float TurnRate", "mark": ["final : public BBehavior", "void OnSetup()", "void OnUpdate(", "MPROPERTY("], "checked": "dba460b8680f"} -->
 
 The free camera of the engine is a behavior. It overrides the events that it needs, and each MPROPERTY value shows in the editor.
 
@@ -56,9 +56,9 @@ The free camera of the engine is a behavior. It overrides the events that it nee
 
 ## MPROPERTY and reflection
 
-<!-- stop {"id": "describe", "file": "Engine/Source/Programs/MoonBuild/ReflectionTables.cs", "from": "    static void WriteType(", "to": "        Bodies.Append(\"}\\n\").Append(End(Type.Condition))", "mark": ["DescribeMembers<", "TReflectedMember<", "SetProperty(List"], "checked": "3f462a3ded77"} -->
+<!-- stop {"id": "describe", "file": "Engine/Source/Programs/MoonBuild/ReflectionTables.cs", "from": "    static void WriteType(", "to": "        Bodies.Append(\"}\\n\").Append(End(Type.Condition))", "mark": ["DescribeMembers<", "TReflectedMember<", "SetProperty(List"], "checked": "852e3e655338"} -->
 
-The build reads each MPROPERTY from your headers and writes a table for each type: its name, its properties and their specifiers. The compiler sees the marks as nothing. `LReflectionLibrary::GetStruct` runs the table once, the first time a tool asks.
+The build reads each MPROPERTY from your headers and writes a table for each type: its name, its properties and their specifiers. The comment above a property becomes its tooltip. The compiler sees the marks as nothing. `LReflectionLibrary::GetStruct` runs the table once, the first time a tool asks.
 
 [`Engine/Source/Programs/MoonBuild/ReflectionTables.cs`](../../Source/Programs/MoonBuild/ReflectionTables.cs)
 

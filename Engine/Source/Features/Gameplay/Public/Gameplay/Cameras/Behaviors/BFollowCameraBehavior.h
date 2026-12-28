@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/CoreMinimal.h"
+#include "Gameplay/Types/FGameplayActions.h"
 #include "Input/Types/InputTypes.h"
 #include "World/Behaviors/BBehavior.h"
 #include "World/Types/FEntityRef.h"
@@ -57,16 +58,24 @@ private: // Variables
     FVector2 PitchRange = FVector2(-75.0f, 60.0f);
 
     /** How fast it catches up with the target, per second: higher is stiffer, 0 does not lag */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f), Tooltip("Per second. Higher is stiffer; 0 does not lag"))
+    MPROPERTY(EditAnywhere, Advanced, ClampMin(0.0f), Tooltip("Per second. Higher is stiffer; 0 does not lag"))
     float FollowRate = 18.0f;
 
     /** The radius of the ball that keeps it out of walls, in centimeters */
-    MPROPERTY(EditAnywhere, ClampMin(1.0f), Units("cm"))
+    MPROPERTY(EditAnywhere, Advanced, ClampMin(1.0f), Units("cm"))
     float CollisionRadius = 20.0f;
 
     /** A collider layer that it looks through, such as the crates'; empty for none */
-    MPROPERTY(EditAnywhere, Tooltip("A collider layer that it looks through, such as crates"))
+    MPROPERTY(EditAnywhere, Advanced, Suggestions("Collider3D.Layer"), Tooltip("A collider layer that it looks through, such as crates"))
     FString PassedLayer;
+
+    /** The input action that turns it: X to the right and Y up */
+    MPROPERTY(EditAnywhere, Advanced, Category("Input"), DisplayName("Look Action"), Suggestions("InputActions"))
+    FString LookName = FString(FGameplayActions::Look);
+
+    /** The input context that must be on for the player to turn it */
+    MPROPERTY(EditAnywhere, Advanced, Category("Input"), DisplayName("Context"), Suggestions("InputContexts"))
+    FString ContextName = FString(FGameplayActions::Play);
 
     /** The player's input, owned by the session; null in a world without it */
     class SInputSubsystem* Input = nullptr;

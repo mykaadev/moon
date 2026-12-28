@@ -569,7 +569,13 @@ bool LUILibrary::DragFloat(FStringView Id, float& Value, const FUIDragFloat& Opt
     const float Size = LMathLibrary::Abs(Value);
     const bool bSmall = Size >= SmallestShown && Size < SmallBelow;
     const FString Number = bSmall ? FString("%.3g") : FString::Format("%.{}f", Options.Decimals);
-    const FString Format = Options.Unit.IsEmpty() ? Number : FString::Format("{} {}", Number, Options.Unit);
+
+    // The number matters more than its unit, which goes where both do not fit
+    char Shown[64];
+    ImFormatString(Shown, sizeof(Shown), Number.GetCStr(), Value);
+    const float Room = ImGui::CalcItemWidth() - ImGui::GetStyle().FramePadding.x * 2.0f;
+    const bool bUnit = !Options.Unit.IsEmpty() && MeasureText(FString::Format("{} {}", Shown, Options.Unit)) <= Room;
+    const FString Format = bUnit ? FString::Format("{} {}", Number, Options.Unit) : Number;
     const bool bLimited = Options.Min > -3.0e38f || Options.Max < 3.0e38f;
     const float Before = Value;
     bool bChanged = ImGui::DragFloat(Label.GetCStr(), &Value, Options.Speed, Options.Min, Options.Max, Format.GetCStr(), bLimited ? ImGuiSliderFlags_AlwaysClamp : ImGuiSliderFlags_None);
@@ -625,7 +631,8 @@ bool LUILibrary::ColorHexField(FStringView Id, FColor& Value)
     {
         return FColor::FromText(Typed.TrimStartAndEnd()).IsSet() ? TResult<void>() : MakeError("Write #RRGGBB or #RRGGBBAA.");
     };
-    const FString Before = Value.ToText();
+    // A color that is not seen through needs no last two digits, as leaving them out means the same
+    const FString Before = Value.A == 255 ? Value.ToText().Left(7) : Value.ToText();
     FString Text = Before;
     if (ValueField("Hex", Text, Options) == EUIFieldEvent::Submitted && Text != Before)
     {

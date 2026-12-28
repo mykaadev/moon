@@ -167,6 +167,9 @@ public: // Functions
     /** Names the project's .input file for the next AddProjectInputActions */
     void SetProjectInputActions(FAssetId Id) { Desc.InputActions = Id; }
 
+    /** The project's .input file */
+    [[nodiscard]] FAssetId GetProjectInputActions() const { return Desc.InputActions; }
+
     /** Adds the actions of the project's .input file, or logs why it cannot */
     void AddProjectInputActions();
 

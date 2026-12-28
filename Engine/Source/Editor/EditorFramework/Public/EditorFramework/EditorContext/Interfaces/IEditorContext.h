@@ -51,7 +51,7 @@ public: // Functions
     /** The tool that has the left button in the viewport, such as a brush; empty while the button selects */
     [[nodiscard]] virtual FName GetViewTool() const = 0;
 
-    /** Gives the left button in the viewport to the tool Id, which ends the mode of another one; empty selects again */
+    /** Gives the left button in the viewport to the tool Id; empty selects again. The mode that is on stays */
     virtual void SetViewTool(FName Id) = 0;
 
     /** The asset selected in the Content Browser, the last of several; none while it has no selection */

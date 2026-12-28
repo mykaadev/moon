@@ -42,15 +42,12 @@ static FVector FindNearest(const FToolViewInput& Input, const FVector& A, const 
 
 bool LSplineEditsLibrary::HandleInput(FSplinePanelData& Data, IEditorContext& Editor, const FToolViewInput& Input)
 {
-    const bool bPressed = Input.bHeld && !Data.bWasHeld;
-    Data.bWasHeld = Input.bHeld;
     const FEntity Entity = FindEntity(Editor);
     if (Entity != Data.Entity)
     {
         EndDrag(Data, Editor, false);
         Data = FSplinePanelData();
         Data.Entity = Entity;
-        Data.bWasHeld = Input.bHeld;
     }
     Data.Next.Reset();
     const bool bDrawing = IsDrawing(Editor);
@@ -85,7 +82,7 @@ bool LSplineEditsLibrary::HandleInput(FSplinePanelData& Data, IEditorContext& Ed
     Data.Hover = Input.bOver ? FindSpot(Data, Input) : FSplineSpot();
     if (bDrawing)
     {
-        Draw(Data, Editor, Input, bPressed);
+        Draw(Data, Editor, Input);
         return true;
     }
     if (Input.bOver && Data.Point != IndexNone)
@@ -106,14 +103,14 @@ bool LSplineEditsLibrary::HandleInput(FSplinePanelData& Data, IEditorContext& Ed
         Data.Hover = FSplineSpot();
         return false;
     }
-    if (bPressed && Input.bOver)
+    if (Input.bPressed && Input.bOver)
     {
         BeginDrag(Data, Editor, Input);
     }
     return true;
 }
 
-void LSplineEditsLibrary::Draw(FSplinePanelData& Data, IEditorContext& Editor, const FToolViewInput& Input, bool bPressed)
+void LSplineEditsLibrary::Draw(FSplinePanelData& Data, IEditorContext& Editor, const FToolViewInput& Input)
 {
     for (const FStringView Key : {FStringView("Esc"), FStringView("Enter")})
     {
@@ -135,7 +132,7 @@ void LSplineEditsLibrary::Draw(FSplinePanelData& Data, IEditorContext& Editor, c
     if (bOnPoint && (Data.Hover.Point == 0 || Data.Hover.Point == Count - 1) && Count > 1)
     {
         // On the first point a click closes the line, on the last one it ends it
-        if (bPressed)
+        if (Input.bPressed)
         {
             if (Data.Hover.Point == 0 && Count > 2 && !Spline.bClosed)
             {
@@ -150,7 +147,7 @@ void LSplineEditsLibrary::Draw(FSplinePanelData& Data, IEditorContext& Editor, c
     }
     Data.Hover = FSplineSpot();
     Data.Next = FindPlace(Editor, Data.Entity, Input);
-    if (bPressed && Data.Next.IsSet())
+    if (Input.bPressed && Data.Next.IsSet())
     {
         const FVector Local = Data.Entity.ComputeWorldTransform().InverseTransformPosition(*Data.Next);
         AddPoint(Editor, Data.Entity, FSplinePoint(Local, Count > 0 ? Spline.Points.Last().Width : FirstWidth));
@@ -228,7 +225,6 @@ void LSplineEditsLibrary::BeginDrag(FSplinePanelData& Data, IEditorContext& Edit
         Drag.Spot.Point += 1;
         Drag.Spot.Handle = ESplineHandle::Point;
         Data.Entity.EditComponent<CSplineComponent>().Points.Insert(FSplinePoint(Local, Drag.Spot.Width), Drag.Spot.Point);
-        Drag.bMoved = true;
     }
     Data.Point = Drag.Spot.Point;
     const TOptional<FVector> Ground =
@@ -274,7 +270,6 @@ void LSplineEditsLibrary::UpdateDrag(FSplinePanelData& Data, IEditorContext& Edi
         const float Width = LMathLibrary::Max(LMathLibrary::Abs(Shown) * 2.0f / Scale, 1.0f);
         if ((*Place - Drag.Start).Length() > Input.PixelSize)
         {
-            Drag.bMoved = true;
             Data.Entity.EditComponent<CSplineComponent>().Points[Drag.Spot.Point].Width = Width;
         }
         return;
@@ -314,7 +309,6 @@ void LSplineEditsLibrary::UpdateDrag(FSplinePanelData& Data, IEditorContext& Edi
     const FVector Before = Data.Entity.GetComponent<CSplineComponent>().Points[Drag.Spot.Point].Location;
     if ((Local - Before).Length() > 0.01f)
     {
-        Drag.bMoved = true;
         Data.Entity.EditComponent<CSplineComponent>().Points[Drag.Spot.Point].Location = Local;
     }
 }
@@ -325,20 +319,19 @@ void LSplineEditsLibrary::EndDrag(FSplinePanelData& Data, IEditorContext& Editor
     {
         return;
     }
-    const bool bKeep = Data.Drag.bMoved && !bCancel;
     Data.Drag = FSplineDrag();
     if (!Editor.GetTransactions().IsOpen())
     {
         return;
     }
-    if (bKeep)
-    {
-        Editor.GetTransactions().End();
-    }
-    else
+    if (bCancel)
     {
         (void)Editor.GetTransactions().Cancel();
+        return;
     }
+
+    // A click that moved nothing leaves no step
+    Editor.GetTransactions().End();
 }
 
 void LSplineEditsLibrary::AddShapes(const FSplinePanelData& Data, IEditorContext& Editor, FColor Color, TArray<FDebugShape>& Out)

@@ -77,7 +77,7 @@ private:
 
     /** The floor under the box from Min to Max, skipping Ignored and their children */
     [[nodiscard]] static TOptional<float> FindFloor(
-        class MEditor& Editor, const FVector& Min, const FVector& Max, TArrayView<const FEntity> Ignored);
+        class MEditor& Editor, const FVector& Min, const FVector& Max, const TSet<FEntity>& Ignored);
 
     /** True when cameras placed at A and B see the same thing */
     [[nodiscard]] static bool IsSameShot(const FEditorViewPose& A, const FEditorViewPose& B);

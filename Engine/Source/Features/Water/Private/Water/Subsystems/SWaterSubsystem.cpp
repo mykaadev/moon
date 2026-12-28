@@ -4,7 +4,6 @@
 #include "Core/Jobs/Objects/MJobSystem.h"
 #include "Core/Misc/Libraries/LHashLibrary.h"
 #include "Water/Components/CWaterComponent.h"
-#include "World/Components/CGeneratedComponent.h"
 #include "World/Components/CStaticMeshComponent.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Libraries/LGeneratedChildrenLibrary.h"
@@ -184,14 +183,7 @@ void SWaterSubsystem::SetPieces(FMade& Made) const
     });
 
     // A piece keeps its mesh where only its place changed; those that are no more go
-    for (const FEntity Child : LGeneratedChildrenLibrary::Gather(Made.Entity))
-    {
-        const uint64 Key = Child.GetComponent<CGeneratedComponent>().Key;
-        if (Key >= static_cast<uint64>(Pieces.Num()))
-        {
-            Child.Destroy();
-        }
-    }
+    LGeneratedChildrenLibrary::DestroyFrom(Made.Entity, Pieces.Num());
     for (int32 Piece = 0; Piece < Pieces.Num(); ++Piece)
     {
         if (Made.Pieces->GetMesh(Piece).IsValid())
@@ -220,20 +212,8 @@ void SWaterSubsystem::ShowPiece(const FMade& Made, int32 Piece)
 {
     const FEntity Child = LGeneratedChildrenLibrary::FindOrMake(
         Made.Entity, static_cast<uint64>(Piece), FString::Format("{} Surface {}", Made.Entity.GetName(), Piece));
-    const FVector Place = Made.Origins[Piece] + FVector(0.0f, 0.0f, Made.Values.Level);
-    if (Child.GetComponent<CTransformComponent>().Local.Location != Place)
-    {
-        Child.EditComponent<CTransformComponent>().Local.Location = Place;
-    }
-    const FAssetId Mesh = Made.Pieces->GetMesh(Piece);
-    if (Child.HasComponent<CStaticMeshComponent>())
-    {
-        Child.SetIfChanged(&CStaticMeshComponent::Mesh, Mesh);
-    }
-    else
-    {
-        Child.AddComponent<CStaticMeshComponent>().Mesh = Mesh;
-    }
+    LGeneratedChildrenLibrary::SetLocation(Child, Made.Origins[Piece] + FVector(0.0f, 0.0f, Made.Values.Level));
+    LGeneratedChildrenLibrary::SetMesh(Child, Made.Pieces->GetMesh(Piece));
 }
 
 FMeshMaterial SWaterSubsystem::MakeMaterial(const CWaterComponent& Values)

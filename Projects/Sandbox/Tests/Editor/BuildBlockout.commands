@@ -1,5 +1,5 @@
-# A level from nothing with the mouse alone: a box, pulled, framed, pushed in and sliced, an outline, an arch, stairs that
-# join it and a door cut through a wall. Each step undoes
+# A level from nothing with the mouse alone: a box, pulled, framed, pushed in and sliced, an outline beside it and a door
+# cut through a side of the box. Three undos take back the slice and what was dragged
 scene.new
 script.wait --frames=5
 mode.blockout
@@ -120,6 +120,8 @@ script.wait --frames=3
 script.mouse --panel=Scene.Viewport --at=490,290 --do=up
 script.wait --frames=8
 script.wait --frames=30
+script.expect --entity=Box --path=BlockoutMesh.Solid.Points[8] --value=[225.00002, -250.00002, 350.0]
+script.expect --entity=Box --path=BlockoutMesh.Solid.Points[12] --value=[175.00002, -200.00002, 250.0]
 capture.screenshot --file=BuildBlockout/Pushed.png --panel=window
 # Slicing cuts all around, and a corner and a side go where they are dragged
 script.mouse --panel=Scene.Blockout --at=25,312
@@ -179,6 +181,8 @@ script.wait --frames=3
 script.mouse --panel=Scene.Viewport --at=670,270 --do=up
 script.wait --frames=8
 script.wait --frames=30
+script.expect --entity=Box --path=BlockoutMesh.Solid.Points[9] --value=[-225.0, 400.0, 350.0]
+script.expect --entity=Box --path=BlockoutMesh.Solid.Points[11] --value=[-275.0, -150.00002, 350.0]
 capture.screenshot --file=BuildBlockout/Dragged.png --panel=window
 script.key Ctrl Z
 script.wait --frames=10
@@ -187,6 +191,8 @@ script.wait --frames=10
 script.key Ctrl Z
 script.wait --frames=10
 script.wait --frames=30
+script.expect --entity=Box --path=BlockoutMesh.Solid.Points[8] --value=[225.00002, -250.00002, 350.0]
+script.expect --entity=Box --path=BlockoutMesh.Solid.Points[12] --value=[175.00002, -200.00002, 250.0]
 capture.screenshot --file=BuildBlockout/Undone.png --panel=window
 # Beside it an outline, corner by corner, that Enter closes
 script.mouse --panel=Scene.Blockout --at=253,60
@@ -284,6 +290,8 @@ script.mouse --panel=Scene.Viewport --at=660,250
 script.wait --frames=8
 script.wait --frames=20
 script.wait --frames=30
+script.expect --entity=Box --path=BlockoutMesh.Solid.Points[12] --value=[-225.00002, 50.000004, 49.999996]
+script.expect --entity=Box --path=BlockoutMesh.Solid.Points[22] --value=[-175.00002, 50.000004, 49.999996]
 capture.screenshot --file=BuildBlockout/Door.png --panel=window
 # The gizmo has the button again for whole objects, and playing keeps the mode
 script.mouse --panel=Scene.Blockout --at=25,260

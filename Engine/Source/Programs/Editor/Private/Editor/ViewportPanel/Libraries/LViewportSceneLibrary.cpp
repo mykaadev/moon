@@ -90,16 +90,18 @@ FVector LViewportSceneLibrary::FindPlacePoint(const FViewportData& Data, MEditor
 }
 
 TOptional<FMeshHit> LViewportSceneLibrary::TraceMeshes(
-    MEditor& Editor, MWorld& World, const FViewRay& Ray, TArrayView<const FEntity> Ignored, bool bWait)
+    MEditor& Editor, MWorld& World, const FViewRay& Ray, const TSet<FEntity>& Ignored, bool bWait, bool bThroughWater)
 {
     ENGINE_TRACE_SCOPE("Editor.TraceMeshes");
 
     // The boxes the line meets, nearest first, then the triangles of the nearer ones
-    TArray<FMeshCandidate> Candidates = GatherMeshCandidates(Editor, World, Ray, Ignored);
+    TArray<FMeshCandidate> Candidates = GatherMeshCandidates(Editor, World, Ray);
     Candidates.Sort([](const FMeshCandidate& Left, const FMeshCandidate& Right)
     {
         return Left.BoxDistance < Right.BoxDistance;
     });
+    SRenderAssetsSubsystem& Assets = Editor.GetApplication().GetSubsystem<SRenderAssetsSubsystem>();
+    const bool bEditWorld = &World == &Editor.GetShownWorld() && !Editor.IsPlaying();
     TOptional<FMeshHit> Best;
     float BestDistance = FLT_MAX;
     for (const FMeshCandidate& Candidate : Candidates)
@@ -107,6 +109,16 @@ TOptional<FMeshHit> LViewportSceneLibrary::TraceMeshes(
         if (Candidate.BoxDistance >= BestDistance)
         {
             break;
+        }
+
+        // Asked only of the few whose box the line meets, since it looks at every parent
+        if ((bEditWorld && Editor.IsHiddenInEditor(Candidate.Entity)) || IsUnderAny(Candidate.Entity, Ignored))
+        {
+            continue;
+        }
+        if (bThroughWater && Assets.FindMesh(Candidate.Mesh)->IsWater())
+        {
+            continue;
         }
         const TSharedPtr<const FMeshData> Triangles =
             Candidate.bPart ? TSharedPtr<const FMeshData>() : GetPickData(Editor, Candidate.Mesh, bWait);
@@ -125,22 +137,10 @@ TOptional<FMeshHit> LViewportSceneLibrary::TraceMeshes(
     return Best;
 }
 
-TOptional<FToolViewHit> LViewportSceneLibrary::FindToolHit(MEditor& Editor, const FViewRay& Ray)
+TOptional<FToolViewHit> LViewportSceneLibrary::FindToolHit(MEditor& Editor, const FViewRay& Ray, bool bWait)
 {
-    // Water lets the mouse through to the ground under it
-    MWorld& World = Editor.GetShownWorld();
-    SRenderAssetsSubsystem& Assets = Editor.GetApplication().GetSubsystem<SRenderAssetsSubsystem>();
-    TArray<FEntity> Waters;
-    World.Each<CStaticMeshComponent>([&Assets, &Waters](FEntity Entity, const CStaticMeshComponent& Component)
-    {
-        const TSharedPtr<AStaticMeshAsset> Mesh = Component.Mesh.IsValid() ? Assets.FindMesh(Component.Mesh) : TSharedPtr<AStaticMeshAsset>();
-        if (Mesh.IsValid() && Mesh->IsWater())
-        {
-            Waters.Add(Entity);
-        }
-    });
     FToolViewHit Hit;
-    if (const TOptional<FMeshHit> Found = TraceMeshes(Editor, World, Ray, Waters, true); Found.IsSet())
+    if (const TOptional<FMeshHit> Found = TraceMeshes(Editor, Editor.GetShownWorld(), Ray, {}, bWait, true); Found.IsSet())
     {
         Hit.Entity = Found->Entity;
         Hit.Location = Found->Location;
@@ -155,15 +155,13 @@ TOptional<FToolViewHit> LViewportSceneLibrary::FindToolHit(MEditor& Editor, cons
 }
 
 TArray<LViewportSceneLibrary::FMeshCandidate> LViewportSceneLibrary::GatherMeshCandidates(
-    MEditor& Editor, MWorld& World, const FViewRay& Ray, TArrayView<const FEntity> Ignored)
+    MEditor& Editor, MWorld& World, const FViewRay& Ray)
 {
     SRenderAssetsSubsystem& Assets = Editor.GetApplication().GetSubsystem<SRenderAssetsSubsystem>();
-    const bool bEditWorld = &World == &Editor.GetShownWorld() && !Editor.IsPlaying();
     TArray<FMeshCandidate> Candidates;
-    const auto AddCandidate = [&Editor, &Ray, Ignored, &Assets, bEditWorld, &Candidates](FEntity Entity,
-                                  const CStaticMeshComponent& Mesh, const CTransformComponent& Transform)
+    const auto AddCandidate = [&Ray, &Assets, &Candidates](FEntity Entity, const CStaticMeshComponent& Mesh, const CTransformComponent& Transform)
     {
-        if (!Mesh.bVisible || !Mesh.Mesh.IsValid() || (bEditWorld && Editor.IsHiddenInEditor(Entity)) || IsUnderAny(Entity, Ignored))
+        if (!Mesh.bVisible || !Mesh.Mesh.IsValid())
         {
             return;
         }
@@ -190,16 +188,13 @@ TArray<LViewportSceneLibrary::FMeshCandidate> LViewportSceneLibrary::GatherMeshC
     return Candidates;
 }
 
-bool LViewportSceneLibrary::IsUnderAny(FEntity Entity, TArrayView<const FEntity> Roots)
+bool LViewportSceneLibrary::IsUnderAny(FEntity Entity, const TSet<FEntity>& Roots)
 {
-    for (FEntity Above = Entity; Above.IsValid(); Above = Above.GetParent())
+    for (FEntity Above = Entity; Above.IsValid() && !Roots.IsEmpty(); Above = Above.GetParent())
     {
-        for (const FEntity Root : Roots)
+        if (Roots.Contains(Above))
         {
-            if (Above == Root)
-            {
-                return true;
-            }
+            return true;
         }
     }
     return false;

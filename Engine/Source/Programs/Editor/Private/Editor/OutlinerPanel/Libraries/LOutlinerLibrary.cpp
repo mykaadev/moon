@@ -16,6 +16,7 @@
 #include "World/Components/CGeneratedComponent.h"
 #include "World/Components/CNameComponent.h"
 #include "World/Components/CSceneSettingsComponent.h"
+#include "World/Objects/MWorld.h"
 
 void LOutlinerLibrary::RegisterCommands(MEditorTool& Tool, FOutlinerData& Data, MEditor& Editor)
 {

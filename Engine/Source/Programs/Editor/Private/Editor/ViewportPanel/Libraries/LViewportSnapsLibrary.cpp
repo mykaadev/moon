@@ -10,6 +10,9 @@
 // How many sizes a snap's menu has
 static constexpr int32 SizeCount = 8;
 
+// The smallest size that a snap can have
+static constexpr float SmallestSnap = 0.001f;
+
 // What each snap is
 struct FViewportSnapInfo
 {
@@ -66,6 +69,8 @@ void LViewportSnapsLibrary::RegisterSettings(FViewportData& Data, MEditor& Edito
         Size.Description = FString(Info.Description);
         Size.Section = "Editor";
         Size.bPreference = true;
+        Size.Min = SmallestSnap;
+        Size.Units = FString(Info.Unit).TrimStartAndEnd();
         Data.SnapSizes[static_cast<int32>(Snap)] =
             Editor.GetApplication().GetSubsystem<MSettingRegistry>().Register<float>(MoveTemp(Size), float(Info.Default));
     }

@@ -1,6 +1,7 @@
 #include "World/Libraries/LGeneratedChildrenLibrary.h"
 
 #include "World/Components/CGeneratedComponent.h"
+#include "World/Components/CStaticMeshComponent.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Objects/MWorld.h"
 
@@ -38,8 +39,37 @@ FEntity LGeneratedChildrenLibrary::Make(FEntity Maker, uint64 Key, FStringView N
 
 void LGeneratedChildrenLibrary::DestroyAll(FEntity Maker)
 {
+    DestroyFrom(Maker, 0);
+}
+
+void LGeneratedChildrenLibrary::DestroyFrom(FEntity Maker, int32 Num, uint64 Kept)
+{
     for (const FEntity Child : Gather(Maker))
     {
-        Child.Destroy();
+        const uint64 Key = Child.GetComponent<CGeneratedComponent>().Key;
+        if (Key >= static_cast<uint64>(Num) && Key != Kept)
+        {
+            Child.Destroy();
+        }
+    }
+}
+
+void LGeneratedChildrenLibrary::SetLocation(FEntity Child, const FVector& Location)
+{
+    if (Child.GetComponent<CTransformComponent>().Local.Location != Location)
+    {
+        Child.EditComponent<CTransformComponent>().Local.Location = Location;
+    }
+}
+
+void LGeneratedChildrenLibrary::SetMesh(FEntity Child, FAssetId Mesh)
+{
+    if (Child.HasComponent<CStaticMeshComponent>())
+    {
+        Child.SetIfChanged(&CStaticMeshComponent::Mesh, Mesh);
+    }
+    else
+    {
+        Child.AddComponent<CStaticMeshComponent>().Mesh = Mesh;
     }
 }

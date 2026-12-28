@@ -1,5 +1,6 @@
 #include "Editor/Common/Libraries/LSelectionCommandsLibrary.h"
 
+#include "Application/Objects/MApplication.h"
 #include "Authoring/Commands/Libraries/LWorldCommandsLibrary.h"
 #include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Editor/Common/Libraries/LAssetPlacementLibrary.h"
@@ -9,6 +10,7 @@
 #include "World/Components/CGeneratedComponent.h"
 #include "World/Components/CNameComponent.h"
 #include "World/Components/CSceneSettingsComponent.h"
+#include "World/Objects/MWorld.h"
 
 void LSelectionCommandsLibrary::Register(MEditor& Editor, MCommandRegistry& Commands)
 {

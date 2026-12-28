@@ -48,6 +48,9 @@ enum class ESettingField : uint8
 {
     Check,   // On or off
     Choices, // A few named values side by side
+    List,    // Many named values, in a menu
+    Integer, // A whole number, dragged or typed
+    Number,  // A number, dragged or typed, with a slider when it has both limits
     Text,    // Typed text
 };
 
@@ -76,7 +79,10 @@ struct FSettingRowView final
     /** Its name for people, such as "Fixed Step Rate" */
     FString DisplayName;
 
-    /** Its name and description */
+    /** The section over it while a search shows several; empty for the ones under the first */
+    FString Heading;
+
+    /** Its name, description and default */
     FString Tooltip;
 
     /** True when a layer above the defaults sets it */
@@ -91,16 +97,25 @@ struct FSettingRowView final
     /** For a check: true when on */
     bool bOn = false;
 
-    /** For choices: the named values */
+    /** For choices and a list: the named values */
     TArray<FString> Choices;
 
-    /** For choices: the index of the value in use */
+    /** For choices and a list: what each is called for people */
+    TArray<FString> ChoiceLabels;
+
+    /** For a number: the value, its limits and what it counts */
+    float Number = 0.0f;
+    TOptional<float> Min;
+    TOptional<float> Max;
+    FString Units;
+
+    /** For choices and a list: the index of the value in use */
     int32 Chosen = 0;
 
     /** For text: the text in the field */
     FString Text;
 
-    /** The name of the layer its value comes from */
+    /** The name of the layer its value comes from; empty where it comes from the default or the layer that this window writes */
     FString LayerLabel;
 
     /** The tone of that layer's chip */
@@ -114,6 +129,9 @@ struct FSettingRowView final
 
     /** The reset arrow's tooltip */
     FString ResetTooltip;
+
+    /** True when more than the default has a value, so there are layers to show */
+    bool bHasLayers = false;
 
     /** True when it shows each layer's value under it */
     bool bUnfolded = false;

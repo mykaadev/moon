@@ -60,15 +60,15 @@ struct FWidgetNode final
     FString Value;
 
     /** The flag that shows it, by name, or !Name to show it while off */
-    MPROPERTY(EditAnywhere, Category("Bindings"), DisplayName("Visible When"), Tooltip("The flag that shows it. !Name shows it while the flag is off"))
+    MPROPERTY(EditAnywhere, Advanced, Category("Bindings"), DisplayName("Visible When"), Tooltip("The flag that shows it. !Name shows it while the flag is off"))
     FString Visible;
 
     /** The color that replaces its style's text or fill color, by name */
-    MPROPERTY(EditAnywhere, Category("Bindings"), Tooltip("The color that replaces the color of the style"))
+    MPROPERTY(EditAnywhere, Advanced, Category("Bindings"), Tooltip("The color that replaces the color of the style"))
     FString Color;
 
     /** The bound screen point it sits on, by name; empty to sit in its parent */
-    MPROPERTY(EditAnywhere, Category("Bindings"), Tooltip("The point on the screen that it stays on"))
+    MPROPERTY(EditAnywhere, Advanced, Category("Bindings"), Tooltip("The point on the screen that it stays on"))
     FString Follow;
 
     /** The widget it sits in, by its place in the tree; -1 for the screen */

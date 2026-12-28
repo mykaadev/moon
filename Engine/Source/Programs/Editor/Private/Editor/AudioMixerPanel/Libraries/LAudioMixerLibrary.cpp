@@ -3,6 +3,7 @@
 #include "Application/Objects/MApplication.h"
 #include "Assets/Registries/MAssetRegistry.h"
 #include "Audio/Subsystems/SAudioSubsystem.h"
+#include "Core/Settings/Registries/MSettingRegistry.h"
 #include "Core/Settings/Types/SettingsTypes.h"
 #include "Core/Strings/Libraries/LTextSearchLibrary.h"
 #include "Editor/Common/Libraries/LEditorTextLibrary.h"
@@ -32,6 +33,7 @@ FAudioMixerView LAudioMixerLibrary::GetView(FAudioMixerData& Data, MEditor& Edit
     const SAudioSubsystem& Audio = Editor.GetApplication().GetSubsystem<SAudioSubsystem>();
     const MAssetRegistry& Assets = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
     const TArray<FPlayingSound> Playing = Audio.GetPlaying();
+    const MSettingRegistry& Settings = Editor.GetApplication().GetSubsystem<MSettingRegistry>();
     FAudioMixerView View;
     for (int32 Index = 0; Index < StripCount; ++Index)
     {
@@ -42,6 +44,10 @@ FAudioMixerView LAudioMixerLibrary::GetView(FAudioMixerData& Data, MEditor& Edit
         Strip.Volume = bMaster ? Audio.GetMasterVolume() : Audio.GetBusVolume(Strip.Name);
         Strip.bMuted = bMaster ? Audio.IsMuted() : Audio.IsBusMuted(Strip.Name);
         View.Strips.Add(Strip);
+
+        const TOptional<FSettingInfo> Info = Settings.FindSetting(Strip.Setting);
+        View.bCanReset = View.bCanReset || Strip.bMuted
+            || (Info.IsSet() && Info.GetValue().LayerValues[static_cast<int32>(ESettingLayer::Project)].IsSet());
     }
     for (const FPlayingSound& Sound : Playing)
     {
@@ -80,7 +86,10 @@ FAudioMixerView LAudioMixerLibrary::GetView(FAudioMixerData& Data, MEditor& Edit
         View.Strips[Index].Peak = Peak;
     }
     Data.Most = LMathLibrary::Max(Data.Most, Playing.Num());
-    View.Summary = FString::Format("{} playing, at most {}", Playing.Num(), Data.Most);
+    if (Data.Most > 0)
+    {
+        View.Summary = FString::Format("{} playing, at most {}", Playing.Num(), Data.Most);
+    }
     return View;
 }
 

@@ -42,10 +42,10 @@ public: // Variables
     TArray<FFlowValue> Values;
 
     /** Flows with one channel do not run at the same time */
-    MPROPERTY(EditAnywhere, Tooltip("Flows with the same channel, such as Talk, do not run at the same time: a new one waits until the last is over. Empty for none"))
+    MPROPERTY(EditAnywhere, Advanced, Tooltip("Flows with the same channel, such as Talk, do not run at the same time: a new one waits until the last is over. Empty for none"))
     FString Channel;
 
-    MPROPERTY(EditAnywhere, DisplayName("Can Skip"), Tooltip("Whether a player can skip to the next step that needs them"))
+    MPROPERTY(EditAnywhere, Advanced, DisplayName("Can Skip"), Tooltip("Whether a player can skip to the next step that needs them"))
     bool bCanSkip = true;
 
     MPROPERTY()

@@ -25,20 +25,37 @@ private: // Functions
     void LetGo();
 
 private: // Variables
-    /** The input context that holds the actions */
-    static constexpr FStringView ContextName = "FreeCamera";
-
     /** Flying speed, in centimeters per second */
     MPROPERTY(EditAnywhere, ClampMin(1.0f), Units("cm/s"))
     float FlySpeed = 900.0f;
 
-    /** How many times faster it flies while FreeCameraFast is held */
+    /** How many times faster it flies while the player holds the Fast action */
     MPROPERTY(EditAnywhere, ClampMin(1.0f))
     float FastMultiplier = 5.0f;
 
     /** How fast it turns at full look, in degrees per second */
     MPROPERTY(EditAnywhere, ClampMin(1.0f), Units("\xC2\xB0/s"))
     float TurnRate = 80.0f;
+
+    /** The input context that holds the actions; it is on while the player sees through this camera */
+    MPROPERTY(EditAnywhere, Advanced, Category("Input"), DisplayName("Context"), Suggestions("InputContexts"))
+    FString ContextName = FString("FreeCamera");
+
+    /** The input action that flies along the ground: X to the right and Y forward */
+    MPROPERTY(EditAnywhere, Advanced, Category("Input"), DisplayName("Move Action"), Suggestions("InputActions"))
+    FString MoveName = FString("FreeCameraMove");
+
+    /** The input action that flies straight up and down */
+    MPROPERTY(EditAnywhere, Advanced, Category("Input"), DisplayName("Lift Action"), Suggestions("InputActions"))
+    FString LiftName = FString("FreeCameraLift");
+
+    /** The input action that turns it: X to the right and Y up */
+    MPROPERTY(EditAnywhere, Advanced, Category("Input"), DisplayName("Look Action"), Suggestions("InputActions"))
+    FString LookName = FString("FreeCameraLook");
+
+    /** The input action to hold to fly faster */
+    MPROPERTY(EditAnywhere, Advanced, Category("Input"), DisplayName("Fast Action"), Suggestions("InputActions"))
+    FString FastName = FString("FreeCameraFast");
 
     /** The player's input, owned by the session; null in a world without it */
     class SInputSubsystem* Input = nullptr;

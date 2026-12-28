@@ -15,14 +15,14 @@ struct FTimeSettings final
     static constexpr FStringView TimeScaleName = "p.TimeScale";
 
     /** Fixed simulation steps per second */
-    MPROPERTY(Setting, ReadAtStart, ClampMin(1.0f), Tooltip("Fixed simulation steps per second"))
+    MPROPERTY(Setting, ReadAtStart, ClampMin(1.0f), Units("Hz"), Tooltip("Fixed simulation steps per second"))
     float FixedStepRate = 60.0f;
 
     /** The most fixed steps in one frame; simulation time beyond them is dropped */
-    MPROPERTY(Setting, Tooltip("The most fixed steps in one frame, to catch up after a slow frame"))
+    MPROPERTY(Setting, Advanced, ClampMin(1), Tooltip("The most fixed steps in one frame, to catch up after a slow frame"))
     int32 MaxStepsPerFrame = 5;
 
     /** Game time for each second of real time */
-    MPROPERTY(Setting, Cheat, Tooltip("Game time for each second of real time: 0.5 is half speed, 0 pauses"))
+    MPROPERTY(Setting, Cheat, ClampMin(0.0f), Units("x"), Tooltip("Game time for each second of real time: 0.5 is half speed, 0 pauses"))
     float TimeScale = 1.0f;
 };

@@ -31,14 +31,8 @@ public: // Functions
     /** Gives the entity a new name */
     static void Rename(class MEditor& Editor, FStringView Name);
 
-    /** Takes the entity back to its prefab's values */
-    static void RevertToPrefab(class MEditor& Editor);
-
-    /** Writes the instance's values into its prefab; the text to show, empty for none */
-    [[nodiscard]] static TResult<FString> ApplyToPrefab(class MEditor& Editor);
-
-    /** Makes the instance's entities plain entities */
-    static void Unpack(class MEditor& Editor);
+    /** What there is to do with the prefab of the selected instance: edit, show, apply to, revert to and unpack */
+    [[nodiscard]] static TArray<FMenuItem> BuildPrefabMenu(class MEditor& Editor);
 
     /** The search over property names */
     [[nodiscard]] static const FString& GetSearch(const FDetailsData& Data) { return Data.Search; }

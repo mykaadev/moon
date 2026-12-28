@@ -122,7 +122,6 @@ struct FBlockoutPanelData final
     TOptional<FVector> SlicePoint;
     FVector SliceNormal;
 
-    /** Whether the left button was held in the last frame, over all and while the ground of a shape was drawn */
-    bool bWasHeld = false;
+    /** Whether the left button was held in the last frame, while the ground of a shape was drawn */
     bool bDraftHeld = false;
 };

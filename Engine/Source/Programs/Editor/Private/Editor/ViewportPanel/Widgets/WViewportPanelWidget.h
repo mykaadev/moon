@@ -95,4 +95,7 @@ private: // Variables
 
     /** True while a tool, such as a brush, takes the left button over the active pane */
     bool bToolMouse = false;
+
+    /** True while the left button, pressed on a pane, was held in the last frame */
+    bool bWasHeld = false;
 };

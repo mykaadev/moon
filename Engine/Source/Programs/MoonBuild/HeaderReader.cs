@@ -10,6 +10,9 @@ class HeaderMember
     /** What its MPROPERTY says, each as written */
     public List<string> Specifiers = [];
 
+    /** The comment above it, on one line, or empty */
+    public string Comment = "";
+
     /** The #if it sits in, or null */
     public string? Condition;
 }
@@ -93,7 +96,7 @@ static class HeaderReader
         List<(int Line, string Text)> Directives = [];
         string Clean = Blank(Text, Directives);
         List<Token> Tokens = Split(Clean);
-        new Parser(File, Clean, Tokens, Facts, GetConditions(Directives, Clean.Count(Each => Each == '\n') + 2)).Run();
+        new Parser(File, Text, Clean, Tokens, Facts, GetConditions(Directives, Clean.Count(Each => Each == '\n') + 2)).Run();
         return Facts;
     }
 
@@ -314,7 +317,7 @@ static class HeaderReader
     }
 
     // Walks the tokens of one header with a stack of namespaces and classes
-    sealed class Parser(string File, string Text, List<Token> Tokens, HeaderFacts Facts, string?[] Conditions)
+    sealed class Parser(string File, string Written, string Text, List<Token> Tokens, HeaderFacts Facts, string?[] Conditions)
     {
         sealed class Scope
         {
@@ -603,6 +606,7 @@ static class HeaderReader
         void ReadMember(Scope Current)
         {
             int Line = Tokens[Place].Line;
+            string Comment = ReadComment(Tokens[Place].Start);
             ++Place;
             List<string> Specifiers = At() == "(" ? ReadArguments() : [];
             string Name = "";
@@ -643,7 +647,20 @@ static class HeaderReader
             {
                 throw new BuildException($"{File}({Line}): the build cannot find the member's name after MPROPERTY.");
             }
-            Current.Type.Members.Add(new HeaderMember { Name = Name, Specifiers = Specifiers, Condition = NameLine < Conditions.Length ? Conditions[NameLine] : null });
+            Current.Type.Members.Add(new HeaderMember { Name = Name, Specifiers = Specifiers, Comment = Comment, Condition = NameLine < Conditions.Length ? Conditions[NameLine] : null });
+        }
+
+        /** The text of the doc comment that ends right before End, on one line; empty without one */
+        string ReadComment(int End)
+        {
+            string Before = Written[..End].TrimEnd();
+            int Start = Before.EndsWith("*/") ? Before.LastIndexOf("/*", StringComparison.Ordinal) : -1;
+            if (Start < 0 || !Before[Start..].StartsWith("/**") || Before.Length - Start < 5)
+            {
+                return "";
+            }
+            IEnumerable<string> Lines = Before[(Start + 3)..^2].Split('\n').Select(Each => Each.Trim().TrimStart('*').Trim());
+            return string.Join(' ', Lines.Where(Each => Each != ""));
         }
 
         /** The arguments of the brackets at Place, each as written, and moves past them */

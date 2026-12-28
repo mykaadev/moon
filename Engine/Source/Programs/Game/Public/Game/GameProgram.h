@@ -3,9 +3,7 @@
 #include "Application/Objects/MApplication.h"
 #include "Application/Objects/MGame.h"
 #include "Core/CoreMinimal.h"
-
-/** A function that creates the game of a project */
-using FCreateGameFunction = TUniquePtr<MGame> (*)();
+#include "Game/Types/FCreateGameFunction.h"
 
 /** Makes the application settings of the program of project ProjectName */
 [[nodiscard]] TResult<FApplicationDesc> MakeProjectApplicationDesc(const FCommandLine& CommandLine, FStringView ProjectName);

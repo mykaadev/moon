@@ -329,6 +329,9 @@ public: // Functions
     /** Makes the whole current row selectable; true in the frame it is clicked */
     [[nodiscard]] static bool SelectableRow(FStringView Id, bool bSelected, float Height = 0.0f, FUISite Site = FUISite::Here());
 
+    /** True while the mouse is over the table row being drawn, or over a widget in it */
+    [[nodiscard]] static bool IsRowHovered();
+
     /** Ends BeginTable */
     static void EndTable();
 

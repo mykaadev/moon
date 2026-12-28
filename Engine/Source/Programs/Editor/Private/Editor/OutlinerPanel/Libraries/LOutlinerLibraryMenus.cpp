@@ -1,5 +1,6 @@
 #include "Editor/OutlinerPanel/Libraries/LOutlinerLibrary.h"
 
+#include "Application/Objects/MApplication.h"
 #include "Authoring/Commands/Libraries/LWorldCommandsLibrary.h"
 #include "Editor/Common/Libraries/LAssetPlacementLibrary.h"
 #include "Editor/Common/Libraries/LEntityIconsLibrary.h"
@@ -11,6 +12,7 @@
 #include "EditorFramework/Menus/Types/FEditorMenus.h"
 #include "EditorFramework/Panels/Types/FEditorPanels.h"
 #include "World/Components/CNameComponent.h"
+#include "World/Objects/MWorld.h"
 
 TArray<FMenuItem> LOutlinerLibrary::BuildFilterMenu(const FOutlinerData& Data, MEditor& Editor, const FOutlinerList& List)
 {

@@ -101,6 +101,12 @@ public: // Variables
     /** True for a string that tools fill with a new id: AutoId */
     bool bAutoId = false;
 
+    /** True for a string that people also type, where Options only helps: Suggestions */
+    bool bSuggests = false;
+
+    /** True when the editor keeps it behind a More button until it is changed: Advanced */
+    bool bAdvanced = false;
+
     /** True for a setting of a settings struct: Setting */
     bool bSetting = false;
 

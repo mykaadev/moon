@@ -41,7 +41,7 @@ TEST_CASE("The editor's settings read a user's file from before they were struct
     const FContentBrowserSettings& Content = Settings.GetSettings<FContentBrowserSettings>();
     CHECK(Content.DetailsWidth == 312.0f);
     CHECK(Content.FoldersWidth == 204.0f);
-    CHECK(Content.Tiles == "Large");
+    CHECK(Content.Tiles == EContentTileSize::Large);
 
     MSettingRegistry BuildSettings;
     CHECK(LoadAndSave(BuildSettings, OldBuildFile) == OldBuildFile);

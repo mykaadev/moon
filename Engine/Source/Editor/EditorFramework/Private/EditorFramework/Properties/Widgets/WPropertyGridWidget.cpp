@@ -16,6 +16,9 @@
 #include "UI/Widgets/WUICanvasWidget.h"
 #include "UI/Widgets/WUIMenuSearchWidget.h"
 
+/** How much of a number a drag changes for each pixel */
+static constexpr float DragShare = 0.005f;
+
 bool WPropertyGridWidget::Draw(FStringView Id, const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context,
     const FPropertyEditFunction& OnBeforeEdit)
 {
@@ -23,10 +26,12 @@ bool WPropertyGridWidget::Draw(FStringView Id, const FStructInfo& Struct, void* 
     {
         return false;
     }
+    FPropertyGridContext Shown = Context;
+    Shown.OpenedRows = &GetOpenedRows();
     bool bChanged = false;
     int32 FoldedDepth = IndexNone;
     const bool bPopupOpen = LUILibrary::IsPopupOpen();
-    TArray<FPropertyRowView> Rows = LPropertiesLibrary::BuildRows(Id, Struct, Object, Context);
+    TArray<FPropertyRowView> Rows = LPropertiesLibrary::BuildRows(Id, Struct, Object, Shown);
     for (int32 Index = 0; Index < Rows.Num(); ++Index)
     {
         const FPropertyRowView& Row = Rows[Index];
@@ -41,14 +46,14 @@ bool WPropertyGridWidget::Draw(FStringView Id, const FStructInfo& Struct, void* 
         LUILibrary::TableRow();
         const bool bTall = Row.Property != nullptr
             && (Row.Property->Type == EPropertyType::Curve || (Row.Property->Type == EPropertyType::Struct && Row.Type == EPropertyRow::Value));
-        const bool bRowChanged = (bTall || bPopupOpen || LUILibrary::IsRowVisible()) && DrawRow(Row, Context, OnBeforeEdit);
+        const bool bRowChanged = (bTall || bPopupOpen || LUILibrary::IsRowVisible()) && DrawRow(Row, Shown, OnBeforeEdit);
         FoldedDepth = IsFolded(Row) ? Row.Depth : IndexNone;
         bChanged = bChanged || bRowChanged;
 
         // The rows after a changed list or type point at values that may be gone
         if (bRowChanged && (Row.Type == EPropertyRow::List || Row.Type == EPropertyRow::AnyOf || Row.ElementIndex != IndexNone))
         {
-            Rows = LPropertiesLibrary::BuildRows(Id, Struct, Object, Context);
+            Rows = LPropertiesLibrary::BuildRows(Id, Struct, Object, Shown);
         }
     }
     LUILibrary::EndProperties();
@@ -81,6 +86,11 @@ bool WPropertyGridWidget::DrawRow(const FPropertyRowView& Row, const FPropertyGr
         LUILibrary::Unindent(GetIndent(Row));
         return false;
     }
+    if (Row.Type == EPropertyRow::More)
+    {
+        DrawMore(Row);
+        return false;
+    }
     if (DrawLabel(Row, Context, OnBeforeEdit))
     {
         return true;
@@ -100,6 +110,7 @@ bool WPropertyGridWidget::DrawRow(const FPropertyRowView& Row, const FPropertyGr
         return DrawListRow(Row, OnBeforeEdit);
     case EPropertyRow::Category:
     case EPropertyRow::Struct:
+    case EPropertyRow::More:
         return false;
     }
     return false;
@@ -166,6 +177,32 @@ TSet<FString>& WPropertyGridWidget::GetFoldedRows()
 {
     static TSet<FString> Folded;
     return Folded;
+}
+
+TSet<FString>& WPropertyGridWidget::GetOpenedRows()
+{
+    static TSet<FString> Opened;
+    return Opened;
+}
+
+void WPropertyGridWidget::DrawMore(const FPropertyRowView& Row)
+{
+    LUILibrary::TableColumn();
+    LUILibrary::Indent(GetIndent(Row));
+    const MUIIdScope MoreScope(Row.Id);
+    if (LUILibrary::Button(Row.Label, EUIButton::Ghost, Row.bOpened ? EUIIcon::ChevronDown : EUIIcon::ChevronRight))
+    {
+        if (Row.bOpened)
+        {
+            GetOpenedRows().Remove(Row.Id);
+        }
+        else
+        {
+            GetOpenedRows().Add(Row.Id);
+        }
+    }
+    LUILibrary::Tooltip(Row.Tooltip);
+    LUILibrary::Unindent(GetIndent(Row));
 }
 
 bool WPropertyGridWidget::IsFolded(const FPropertyRowView& Row)
@@ -296,20 +333,15 @@ bool WPropertyGridWidget::DrawValue(const FPropertyRowView& Row, const FProperty
         return DrawFloat(Row, Context, Width, OnBeforeEdit);
     case EPropertyType::String:
     {
+        if (Property.bSuggests && Context.GetChoices)
+        {
+            return DrawSuggested(Row, Context, Width, OnBeforeEdit);
+        }
         if (!Property.MeshPartOf.IsEmpty() || (Context.GetChoices && Context.GetChoices(Row).IsSet()))
         {
             return DrawChoices(Row, Context, Width, OnBeforeEdit);
         }
-        const FString& Before = LPropertiesLibrary::Read<FString>(Row);
-        FString Edited = Before;
-        FUIValueField Options;
-        Options.Hint = Context.Hint;
-        if (LUILibrary::ValueField(Id, Edited, Options) != EUIFieldEvent::Submitted || (Edited == Before && !WasSetForOthers(Row)))
-        {
-            return false;
-        }
-        LPropertiesLibrary::Write(Row, MoveTemp(Edited), OnBeforeEdit);
-        return true;
+        return DrawText(Row, Context, OnBeforeEdit);
     }
     case EPropertyType::Vector2:
     {
@@ -409,13 +441,23 @@ bool WPropertyGridWidget::DrawFloat(const FPropertyRowView& Row, const FProperty
         bEdited = LUILibrary::SliderFloat(FString::Format("{}.Slider", Id), Edited, Options.Min, Options.Max, Options.Decimals, false);
         LUILibrary::SameLine();
         LUILibrary::SetNextWidth(NumberWidth);
+
+        // The unit shows only when it fits beside every value of the range, so it does not come and go
+        const FString Longest = FString::Format("{:.{}f} {}", LMathLibrary::Max(LMathLibrary::Abs(Options.Min), LMathLibrary::Abs(Options.Max)),
+            Options.Decimals, Options.Unit);
+        if (LUILibrary::MeasureText(Longest) + LUILibrary::Scaled(16.0f) > NumberWidth)
+        {
+            Options.Unit = FStringView();
+        }
         Options.Speed = 0.01f;
         bEdited = LUILibrary::DragFloat(Id, Edited, Options) || bEdited;
     }
     else
     {
-        // A number without a unit is most often a share, near 0 to 1
-        Options.Speed = Property.Units.IsEmpty() ? 0.01f : 0.1f;
+        // A large number moves faster, so that a drag across the field is worth it at any size. One without a unit is most often a share,
+        // near 0 to 1
+        const bool bFine = Property.ClampMax.IsSet() || Property.Units.IsEmpty();
+        Options.Speed = LMathLibrary::Clamp(LMathLibrary::Abs(Edited) * DragShare, bFine ? 0.01f : 0.1f, 1000.0f);
         bEdited = LUILibrary::DragFloat(Id, Edited, Options);
     }
     if (!bEdited && !WasSetForOthers(Row))
@@ -424,6 +466,51 @@ bool WPropertyGridWidget::DrawFloat(const FPropertyRowView& Row, const FProperty
     }
     LPropertiesLibrary::Write(Row, Edited, OnBeforeEdit);
     return true;
+}
+
+bool WPropertyGridWidget::DrawText(const FPropertyRowView& Row, const FPropertyGridContext& Context, const FPropertyEditFunction& OnBeforeEdit)
+{
+    const FString& Before = LPropertiesLibrary::Read<FString>(Row);
+    FString Edited = Before;
+    FUIValueField Options;
+    Options.Hint = Context.Hint;
+    if (LUILibrary::ValueField(Row.Id, Edited, Options) != EUIFieldEvent::Submitted || (Edited == Before && !WasSetForOthers(Row)))
+    {
+        return false;
+    }
+    LPropertiesLibrary::Write(Row, MoveTemp(Edited), OnBeforeEdit);
+    return true;
+}
+
+bool WPropertyGridWidget::DrawSuggested(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width,
+    const FPropertyEditFunction& OnBeforeEdit)
+{
+    // The field to type in, then an arrow that opens the menu; what it lists is looked up only while it is open
+    LUILibrary::SetNextWidth(Width - LUILibrary::GetFieldHeight() - LUILibrary::GetItemSpacing().X);
+    bool bChanged = DrawText(Row, Context, OnBeforeEdit);
+    LUILibrary::SameLine();
+    const MUIIdScope Scope(Row.Id);
+    if (LUILibrary::IconButton(EUIIcon::ChevronDown, "Take one that is there"))
+    {
+        LUILibrary::OpenPopupMenu("Suggested");
+    }
+    if (!LUILibrary::BeginPopupMenu("Suggested"))
+    {
+        return bChanged;
+    }
+    const TFunction<FPropertyPickerView()> GetPicker = [&Row, &Context]()
+    {
+        return LPropertiesLibrary::DescribePicker(Row, Context);
+    };
+    FPropertyPickerView Choices;
+    const int32 Picked = WAssetPickerWidget::DrawMenu(Row.Id, GetPicker, Choices);
+    if (Picked != IndexNone)
+    {
+        LUILibrary::ClosePopup();
+        bChanged = LPropertiesLibrary::Pick(Row, Context, Choices, Picked, OnBeforeEdit) || bChanged;
+    }
+    LUILibrary::EndPopupMenu();
+    return bChanged;
 }
 
 bool WPropertyGridWidget::DrawChoices(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width,
@@ -444,9 +531,8 @@ bool WPropertyGridWidget::DrawChoices(const FPropertyRowView& Row, const FProper
     FColor IconColor = Colors.EntityOther;
     if (Property.Type == EPropertyType::Enum || Property.Type == EPropertyType::String || Property.Type == EPropertyType::AnyOf)
     {
-        // In a narrow place its name says enough
-        Icon = Context.bCompact ? EUIIcon::None : EUIIcon::Ellipsis;
-        IconColor = Colors.TextMuted;
+        // Its name says enough
+        Icon = EUIIcon::None;
     }
     else if (Property.Type == EPropertyType::AssetId)
     {
@@ -463,8 +549,9 @@ bool WPropertyGridWidget::DrawChoices(const FPropertyRowView& Row, const FProper
     // An asset dragged from the Content Browser that the field takes; set on drop
     const TOptional<FString> Dragged = LUILibrary::GetDragged(FEditorMenus::AssetDrag.GetText());
     const bool bWelcome = Dragged.IsSet() && LPropertiesLibrary::CanDrop(Row, Context, Dragged.GetValue());
-    // An asset field ends with a Show in Content Browser button
-    const bool bBrowse = Property.Type == EPropertyType::AssetId && Context.OnBrowseAsset;
+    // An asset field ends with a Show in Content Browser button, when it has an asset to show
+    const bool bBrowse = Property.Type == EPropertyType::AssetId && Context.OnBrowseAsset && Context.Assets != nullptr
+        && Context.Assets->FindAsset(LPropertiesLibrary::Read<FAssetId>(Row)) != nullptr;
     const float BrowseWidth = bBrowse ? LUILibrary::GetFieldHeight() + LUILibrary::GetItemSpacing().X : 0.0f;
     FUIDrop Drop;
     if (WAssetPickerWidget::DrawField(FString::Format("{}.Picker", Id), Icon, IconColor, Picker.Label, Picker.bMissing, Picker.bFaint, Width - BrowseWidth,
@@ -522,14 +609,11 @@ void WPropertyGridWidget::ShortenLabel(FPropertyPickerView& Picker, FStringView 
 
 void WPropertyGridWidget::DrawBrowseButton(const FPropertyRowView& Row, const FPropertyGridContext& Context)
 {
-    const FAssetId& Asset = LPropertiesLibrary::Read<FAssetId>(Row);
-    const bool bKnown = Asset.IsValid() && Context.Assets != nullptr && Context.Assets->FindAsset(Asset) != nullptr;
     const MUIIdScope Scope(Row.Id);
     LUILibrary::SameLine();
-    const MUIDisabledScope Disabled(!bKnown);
-    if (LUILibrary::IconButton(EUIIcon::Search, bKnown ? "Show in Content Browser" : "No asset to show: pick one first."))
+    if (LUILibrary::IconButton(EUIIcon::Search, "Show in Content Browser"))
     {
-        Context.OnBrowseAsset(Asset);
+        Context.OnBrowseAsset(LPropertiesLibrary::Read<FAssetId>(Row));
     }
 }
 
@@ -598,7 +682,14 @@ bool WPropertyGridWidget::DrawNumbers(const FPropertyRowView& Row, float* Values
     Options.Max = Property.ClampMax.Get(3.0e38f);
     Options.Decimals = Unit == "px" ? 0 : Options.Decimals;
     Options.Speed = Speed;
-    Options.Unit = Unit;
+
+    // All of them show the unit, or none does
+    float Widest = 0.0f;
+    for (int32 Index = 0; Index < Count; ++Index)
+    {
+        Widest = LMathLibrary::Max(Widest, LUILibrary::MeasureText(FString::Format("{:.{}f} {}", Values[Index], Options.Decimals, Unit)));
+    }
+    Options.Unit = Widest + LUILibrary::GetItemSpacing().X * 2.0f <= FieldWidth ? Unit : FStringView();
     bool bChanged = false;
     for (int32 Index = 0; Index < Count; ++Index)
     {

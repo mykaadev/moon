@@ -102,7 +102,7 @@ void MTerrainTool::RegisterCommands()
             Data.Section = Data.Section == ETerrainSection::Pieces ? ETerrainSection::Sculpt : Data.Section;
             LTerrainStrokesLibrary::SetOn(Data, Editor, true);
         }
-        else
+        else if (Editor.GetMode() == MTerrainMode::ModeId)
         {
             Editor.SetMode(FName());
         }
@@ -138,29 +138,21 @@ void MTerrainTool::RegisterCommands()
     Stroke.Inputs.Add(FCommandInput::MakeOptional("to", "text", "Where it ends; left out, it stays where it starts"));
     Stroke.Inputs.Add(FCommandInput::MakeOptional("time", "number", "How long it works, in seconds; 1 when left out"));
     Stroke.bUndoable = true;
-    Stroke.RunsWhen = "while the game is stopped";
-    Stroke.CanRun = [this]()
-    {
-        return !Editor.IsPlaying();
-    };
     Stroke.Run = [this](const FCommandArguments& Arguments)
     {
         return MakeStroke(Arguments);
     };
-    RegisterCommand(MoveTemp(Stroke));
+    RegisterEditCommand(MoveTemp(Stroke));
 }
 
 /** Reads the number Name of Arguments into Value, when it was given, kept from Min to Max */
 static TResult<void> ReadNumber(
     const FCommandArguments& Arguments, FStringView Name, float Min, float Max, float& Value)
 {
-    if (const FString* const Text = Arguments.FindArgument(Name))
+    if (Arguments.FindArgument(Name) != nullptr)
     {
-        const TOptional<float> Number = Text->ToFloat();
-        if (!Number.IsSet())
-        {
-            return MakeError("--{} takes a number, not '{}'.", Name, *Text);
-        }
+        const TResult<float> Number = Arguments.ReadNumber(Name, Value);
+        ENGINE_RETURN_IF_ERROR(Number);
         Value = LMathLibrary::Clamp(*Number, Min, Max);
     }
     return {};
@@ -181,10 +173,6 @@ static TResult<FVector2> ReadPlace(FStringView Text)
 
 void MTerrainTool::RegisterPieceCommands()
 {
-    const TFunction<bool()> CanEdit = [this]()
-    {
-        return !Editor.IsPlaying();
-    };
     FCommandDesc Create("terrain.create", "Make a Terrain");
     Create.Category = "Terrain";
     Create.Description = "Adds a flat terrain with the plain surfaces Grass, Rock, Sand and Dirt.";
@@ -192,13 +180,11 @@ void MTerrainTool::RegisterPieceCommands()
     Create.Inputs.Add(FCommandInput::MakeOptional("size", "number", "How long each side is, in centimeters; 50000 when left out"));
     Create.Inputs.Add(FCommandInput::MakeOptional("points", "number", "How many points it has along a side; 513 when left out"));
     Create.bUndoable = true;
-    Create.RunsWhen = "while the game is stopped";
-    Create.CanRun = CanEdit;
     Create.Run = [this](const FCommandArguments& Arguments)
     {
         return CreateTerrain(Arguments);
     };
-    RegisterCommand(MoveTemp(Create));
+    RegisterEditCommand(MoveTemp(Create));
 
     FString Kinds;
     for (const FTerrainPieceDesc& Piece : Editor.GetApplication().GetRegistries().GetRegistry<MTerrainPieceRegistry>().GetAll())
@@ -215,13 +201,11 @@ void MTerrainTool::RegisterPieceCommands()
         "says it"));
     Add.Inputs.Add(FCommandInput::MakeOptional("terrain", "entity", "The terrain; left out, the selected or only one"));
     Add.bUndoable = true;
-    Add.RunsWhen = "while the game is stopped";
-    Add.CanRun = CanEdit;
     Add.Run = [this](const FCommandArguments& Arguments)
     {
         return AddPiece(Arguments);
     };
-    RegisterCommand(MoveTemp(Add));
+    RegisterEditCommand(MoveTemp(Add));
 }
 
 TResult<FCommandResult> MTerrainTool::SetBrush(const FCommandArguments& Arguments)

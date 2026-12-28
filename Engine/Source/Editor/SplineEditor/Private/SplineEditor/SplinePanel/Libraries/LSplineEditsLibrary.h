@@ -38,7 +38,7 @@ public: // Functions
 
 private: // Functions
     /** Draws: shows where the next point goes, and adds it with a press */
-    static void Draw(FSplinePanelData& Data, class IEditorContext& Editor, const FToolViewInput& Input, bool bPressed);
+    static void Draw(FSplinePanelData& Data, class IEditorContext& Editor, const FToolViewInput& Input);
 
     /** The handle under the mouse */
     [[nodiscard]] static FSplineSpot FindSpot(const FSplinePanelData& Data, const FToolViewInput& Input);

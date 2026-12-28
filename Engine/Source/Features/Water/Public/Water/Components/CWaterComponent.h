@@ -22,11 +22,11 @@ struct MSTRUCT(DisplayName("Water")) CWaterComponent final
     FColor Color = FColor(24, 74, 72);
 
     /** How rough the surface is besides its waves: 0 for a mirror */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(1.0f), Tooltip("How rough the surface is besides its waves. 0 for a mirror"))
+    MPROPERTY(EditAnywhere, Advanced, ClampMin(0.0f), ClampMax(1.0f), Tooltip("How rough the surface is besides its waves. 0 for a mirror"))
     float Roughness = 0.05f;
 
     /** What it looks like */
-    MPROPERTY(EditAnywhere)
+    MPROPERTY(EditAnywhere, Advanced)
     FWaterLook Look;
 
     /** True when both are the same water */

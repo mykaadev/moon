@@ -9,6 +9,7 @@
 #include "Physics3D/Components/CBody3DComponent.h"
 #include "Physics3D/Components/CCollider3DComponent.h"
 #include "Physics3D/Subsystems/SPhysics3DSubsystem.h"
+#include "World/Objects/MWorld.h"
 
 FPhysicsPanelView LPhysicsPanelLibrary::GetView(const FPhysicsPanelData& Data, MEditor& Editor)
 {
@@ -43,7 +44,10 @@ FPhysicsPanelView LPhysicsPanelLibrary::GetView(const FPhysicsPanelData& Data, M
             View.Contacts.Add(Contact);
         }
     }
-    View.Summary = FString::Format("{} bodies, {} awake, {} contacts", Found.Bodies.Num(), Awake, Found.Contacts.Num());
+    if (!Found.Bodies.IsEmpty())
+    {
+        View.Summary = FString::Format("{} bodies, {} awake, {} contacts", Found.Bodies.Num(), Awake, Found.Contacts.Num());
+    }
     return View;
 }
 

@@ -21,6 +21,12 @@ private:
     /** What Row picks from by its Options marker; unset without one */
     [[nodiscard]] static TOptional<TArray<FString>> GetChoices(class IEditorContext& Editor, const struct FPropertyRowView& Row);
 
+    /** The texts that the property Path, such as "Collider3D.Layer", has on the entities of the world, each once */
+    [[nodiscard]] static TArray<FString> GetUsedTexts(class IEditorContext& Editor, FStringView Path);
+
+    /** The names of the actions, or else of the contexts, in the project's input file */
+    [[nodiscard]] static TOptional<TArray<FString>> GetInputNames(class IEditorContext& Editor, bool bActions);
+
     /** The pieces of the texture that lies beside Row in the property Texture */
     [[nodiscard]] static TOptional<TArray<FString>> GetSpritePieces(class IEditorContext& Editor, const struct FPropertyRowView& Row);
 

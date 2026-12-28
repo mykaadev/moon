@@ -1,5 +1,7 @@
 #include "Editor/ViewportPanel/Widgets/WViewportPanelWidget.h"
 
+#include "Application/Objects/MApplication.h"
+#include "Application/Objects/MGame.h"
 #include "Editor/Objects/MEditor.h"
 #include "Editor/ViewportPanel/Libraries/LViewportDrawingLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportEditsLibrary.h"
@@ -212,6 +214,8 @@ bool WViewportPanelWidget::ShareMouseWithTools(const WUICanvasWidget& Canvas, co
     View.RayDirection = Ray.Direction;
     View.bOver = bFree && Canvas.IsHovered() && !bOverNavigation;
     View.bHeld = bFree && Input.bDraggingLeft;
+    View.bPressed = View.bHeld && !bWasHeld;
+    bWasHeld = Input.bDraggingLeft;
     View.bShift = LUILibrary::IsShiftDown();
     View.bCtrl = Input.bCtrl;
     View.DeltaTime = LViewportNavigationLibrary::GetFrameSeconds(Editor);
@@ -220,9 +224,15 @@ bool WViewportPanelWidget::ShareMouseWithTools(const WUICanvasWidget& Canvas, co
     const FVector Farther = Ray.Start + Ray.Direction * PixelGrowthStep;
     View.PixelGrowth =
         (LViewportGizmoLibrary::GetWorldPerPixel(Camera, Pane.PictureSize, Farther) * Data.Density - View.PixelSize) / PixelGrowthStep;
-    View.FindHit = [this, Ray]()
+    TOptional<TOptional<FToolViewHit>> Found;
+    View.FindHit = [this, Ray, bHeld = View.bHeld, &Found]()
     {
-        return LViewportSceneLibrary::FindToolHit(Editor, Ray);
+        // All tools ask about one sight line, which waits for no file while the mouse only passes over
+        if (!Found.IsSet())
+        {
+            Found = LViewportSceneLibrary::FindToolHit(Editor, Ray, bHeld);
+        }
+        return *Found;
     };
     bool bTaken = false;
     for (const TUniquePtr<MEditorTool>& Tool : Editor.GetTools())
@@ -233,6 +243,7 @@ bool WViewportPanelWidget::ShareMouseWithTools(const WUICanvasWidget& Canvas, co
             bTaken = true;
             View.bOver = false;
             View.bHeld = false;
+            View.bPressed = false;
         }
     }
     return bTaken;

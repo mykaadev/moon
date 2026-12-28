@@ -132,6 +132,9 @@ private:
         /** The type of value */
         ESettingType Type = ESettingType::Bool;
 
+        /** How many were registered before it */
+        int32 Order = 0;
+
         /** The default, as text */
         FString DefaultText;
 
@@ -240,7 +243,7 @@ private:
     /** The value in Text as canonical text of Type; empty when Text is not such a value */
     [[nodiscard]] static TOptional<FString> Normalize(const FEntry& Entry, FStringView Text);
 
-    /** True when Value is within the ClampMin and ClampMax of Entry's member */
+    /** True when Value is within the Min and Max of Entry */
     [[nodiscard]] static bool IsInRange(const FEntry& Entry, double Value);
 
     /** The numbers that Entry takes, such as " from 0 to 1"; empty when it takes all */
@@ -320,6 +323,9 @@ private:
 private: // Variables
     /** The registered settings, by key */
     TMap<FString, TUniquePtr<FEntry>> Entries;
+
+    /** How many settings were registered so far */
+    int32 Registered = 0;
 
     /** The values of each layer, by key. Values of settings not registered yet are kept */
     TStaticArray<TMap<FString, FLayerValue>, LayerCount> Layers;

@@ -225,6 +225,8 @@ TEST_CASE("The error of clusters is about the distance that they stray from the 
             CAPTURE(Error);
             CHECK(Shown.Num() < Before);
             CHECK(Farthest < Error * 1.5f);
+
+            // Straying far less than it may would keep triangles that nobody sees; the error is a bound, so it rarely gets close
             CHECK(Farthest > Error * 0.3f);
             Before = Shown.Num();
         }

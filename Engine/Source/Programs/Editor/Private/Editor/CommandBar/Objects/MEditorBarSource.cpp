@@ -21,6 +21,7 @@
 #include "World/Components/CNameComponent.h"
 #include "World/Components/CSceneSettingsComponent.h"
 #include "World/Components/CTransformComponent.h"
+#include "World/Objects/MWorld.h"
 
 static constexpr FLogCategory LogEditorBar = FLogCategory("CommandBar");
 

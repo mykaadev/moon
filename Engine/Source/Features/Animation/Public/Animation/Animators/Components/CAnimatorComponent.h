@@ -32,10 +32,10 @@ struct MSTRUCT(DisplayName("Animator")) CAnimatorComponent final
     bool bPlaying = true;
 
     /** True to play on at full speed while the game is in slow motion */
-    MPROPERTY(EditAnywhere, DisplayName("Ignore Time Scale"), Tooltip("Plays at full speed while the game is in slow motion. It still stops while the game is paused"))
+    MPROPERTY(EditAnywhere, Advanced, DisplayName("Ignore Time Scale"), Tooltip("Plays at full speed while the game is in slow motion. It still stops while the game is paused"))
     bool bIgnoreTimeScale = false;
 
     /** Sets that dress it, the last one on top */
-    MPROPERTY(EditAnywhere, Tooltip("Sets that dress it, such as another armor. A picture that a skin does not have comes from the set"))
+    MPROPERTY(EditAnywhere, Advanced, Tooltip("Sets that dress it, such as another armor. A picture that a skin does not have comes from the set"))
     TArray<FAnimatorSkin> Skins;
 };

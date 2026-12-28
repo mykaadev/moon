@@ -9,14 +9,9 @@
 
 MBlockoutMode::MBlockoutMode(IEditorContext& InEditor, FBlockoutPanelData& InData) : MEditorMode(InEditor, ModeId), Data(InData) {}
 
-void MBlockoutMode::Enter()
-{
-    // A button that is down since before the mode began draws nothing
-    Data.bWasHeld = true;
-}
-
 void MBlockoutMode::Leave()
 {
+    LBlockoutEditsLibrary::EndDrag(Data, Editor, false);
     Data.Draft = FBlockoutDraft();
     Data.Hover = FBlockoutParts();
     Data.Next.Reset();
@@ -39,15 +34,15 @@ void MBlockoutMode::Update()
 
 bool MBlockoutMode::HandleViewInput(const FToolViewInput& Input)
 {
-    const bool bPressed = Input.bHeld && !Data.bWasHeld;
-    Data.bWasHeld = Input.bHeld;
     if (Editor.GetViewTool() != MBlockoutTool::ToolId || Editor.IsPlaying())
     {
+        // What was pulled so far stays, as when the button is let go
+        LBlockoutEditsLibrary::EndDrag(Data, Editor, false);
         return false;
     }
     if (Data.Action == EBlockoutAction::Shape || Data.Action == EBlockoutAction::Outline)
     {
-        return LBlockoutDraftsLibrary::HandleInput(Data, Editor, Input, bPressed);
+        return LBlockoutDraftsLibrary::HandleInput(Data, Editor, Input);
     }
     if (Input.bOver && !Data.Selected.Faces.IsEmpty() && !Data.Drag.bOn)
     {
@@ -59,7 +54,7 @@ bool MBlockoutMode::HandleViewInput(const FToolViewInput& Input)
             return true;
         }
     }
-    return LBlockoutEditsLibrary::HandleInput(Data, Editor, Input, bPressed);
+    return LBlockoutEditsLibrary::HandleInput(Data, Editor, Input);
 }
 
 void MBlockoutMode::AddViewShapes(TArray<FDebugShape>& Out) const

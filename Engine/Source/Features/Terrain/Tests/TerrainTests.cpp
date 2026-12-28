@@ -51,7 +51,7 @@ TEST_CASE("Chunks beside each other share their border, however simple each of t
     CHECK(Solid.Indices.Num() == 16 * 16 * 6);
 }
 
-TEST_CASE("A body rests on sculpted ground, falls through a hole, and notices ground that code raises")
+TEST_CASE("A body rests on sculpted ground, falls through a hole, also one that moved, and notices ground that code raises")
 {
     MTerrainTest Test;
     const FEntity Settings = Test.World->CreateEntity("World Settings");
@@ -85,6 +85,14 @@ TEST_CASE("A body rests on sculpted ground, falls through a hole, and notices gr
     Test.Step(180);
     CHECK(OnHill.ComputeWorldTransform().Location.Z == doctest::Approx(450.0f).epsilon(0.02));
     CHECK(InHole.ComputeWorldTransform().Location.Z < -500.0f);
+
+    // The hole moves under a body that rests beside it
+    const FEntity Beside = MakeBall(FVector(2400.0f, 2400.0f, 100.0f));
+    Test.Step(60);
+    CHECK(Beside.ComputeWorldTransform().Location.Z > 0.0f);
+    Hole.EditComponent<CTransformComponent>().Local.Location = FVector(2400.0f, 2400.0f, 0.0f);
+    Test.Step(120);
+    CHECK(Beside.ComputeWorldTransform().Location.Z < -500.0f);
 
     // Code makes the hill higher, under a body that falls onto it from above
     MTerrainTest::Sculpt(Ground, Brush, FVector(0.0f, 0.0f, 400.0f));

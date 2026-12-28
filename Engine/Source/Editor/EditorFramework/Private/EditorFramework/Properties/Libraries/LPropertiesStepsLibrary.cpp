@@ -124,6 +124,38 @@ bool LPropertiesStepsLibrary::IsConditionShown(const FStructInfo& Struct, const 
     return Context.IsMixed && Context.IsMixed(FString::Format("{}{}", PathPrefix, Sibling.Name));
 }
 
+bool LPropertiesStepsLibrary::IsUntouched(const FStructInfo& Struct, const FPropertyInfo& Property,
+    const void* Object, const void* Base, FStringView Path, const FPropertyGridContext& Context)
+{
+    if (Property.Type != EPropertyType::Struct)
+    {
+        const bool bDiffers = (Context.IsMixed && Context.IsMixed(Path)) || (Context.IsRevealedMixed && Context.IsRevealedMixed(Path));
+        return !bDiffers && IsUnchanged(Struct, Property, Object, Base);
+    }
+    const void* const Inner = Property.GetAddress(const_cast<void*>(Object));
+    const void* const InnerBase = Base != nullptr ? Property.GetAddress(const_cast<void*>(Base)) : nullptr;
+    for (const FPropertyInfo& Each : Property.Struct->Properties)
+    {
+        if (Each.bVisible && !IsUntouched(*Property.Struct, Each, Inner, InnerBase, FString::Format("{}.{}", Path, Each.Name), Context))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+void LPropertiesStepsLibrary::AddMoreRow(TArray<FPropertyRowView>& Rows, FString&& MoreId, const TArray<FString>& Advanced, bool bOpened, int32 Depth)
+{
+    FPropertyRowView Row;
+    Row.Type = EPropertyRow::More;
+    Row.Label = bOpened ? FString("Less") : FString::Format("{} More", Advanced.Num());
+    Row.Tooltip = FString::Format("{} what is rarely needed: {}", bOpened ? "Hide" : "Show", FString::Join(Advanced, ", "));
+    Row.Id = MoveTemp(MoreId);
+    Row.bOpened = bOpened;
+    Row.Depth = Depth;
+    Rows.Add(MoveTemp(Row));
+}
+
 FPropertyGridContext LPropertiesStepsLibrary::MakeInnerContext(const FPropertyInfo& Property, const FPropertyGridContext& Context)
 {
     FPropertyGridContext Inner = Context;
@@ -464,15 +496,53 @@ void LPropertiesStepsLibrary::AddPropertyRows(TArray<FPropertyRowView>& Rows, FS
     }
 }
 
+const FPropertyInfo* LPropertiesStepsLibrary::FindOnlyStruct(const FStructInfo& Struct, const FPropertyGridContext& Context)
+{
+    const FPropertyInfo* Only = nullptr;
+    for (const FPropertyInfo& Property : Struct.Properties)
+    {
+        if (!Property.bVisible)
+        {
+            continue;
+        }
+        if (Only != nullptr || Property.Type != EPropertyType::Struct)
+        {
+            return nullptr;
+        }
+        Only = &Property;
+    }
+    return Only != nullptr && HasOwnField(*Only, Context) ? nullptr : Only;
+}
+
+bool LPropertiesStepsLibrary::HasOwnField(const FPropertyInfo& Property, const FPropertyGridContext& Context)
+{
+    return Context.Fields != nullptr && Context.Fields->FindField(*Property.Struct) != nullptr;
+}
+
 void LPropertiesStepsLibrary::AddRows(TArray<FPropertyRowView>& Rows, FStringView Id, FStringView PathPrefix,
     const FStructInfo& Struct, void* Object, const FPropertyGridContext& Context, int32 Depth)
 {
+    // An object that is only one struct, such as a Transform, needs no row to say so
+    const FPropertyInfo* const Only = Depth == 0 ? FindOnlyStruct(Struct, Context) : nullptr;
+    if (Only != nullptr)
+    {
+        AddRows(Rows, FString::Format("{}.{}", Id, Only->Name), FString::Format("{}{}.", PathPrefix, Only->Name), *Only->Struct,
+            Only->GetAddress(Object), MakeInnerContext(*Only, Context), Depth);
+        return;
+    }
+
     // Properties without a category first, then each category under its header
     TArray<FString> Categories = {FString()};
     for (const FPropertyInfo& Property : Struct.Properties)
     {
         Categories.AddUnique(Property.Category);
     }
+
+    // A search and a list of changes leave nothing behind the More row
+    const bool bKeepsAdvanced = Context.OpenedRows != nullptr && Context.Search.IsEmpty() && !Context.bChangedOnly;
+    FString MoreId = bKeepsAdvanced ? FString::Format("{}.More", Id) : FString();
+    const bool bOpened = bKeepsAdvanced && Context.OpenedRows->Contains(MoreId);
+    TArray<FString> Advanced;
     for (const FString& Category : Categories)
     {
         bool bHeaderAdded = Category.IsEmpty();
@@ -483,6 +553,15 @@ void LPropertiesStepsLibrary::AddRows(TArray<FPropertyRowView>& Rows, FStringVie
             {
                 continue;
             }
+            if (bKeepsAdvanced && Property.bAdvanced
+                && IsUntouched(Struct, Property, Object, Context.Base, FString::Format("{}{}", PathPrefix, Property.Name), Context))
+            {
+                Advanced.Add(Property.DisplayName);
+                if (!bOpened)
+                {
+                    continue;
+                }
+            }
             if (!bHeaderAdded)
             {
                 FPropertyRowView Header;
@@ -492,8 +571,22 @@ void LPropertiesStepsLibrary::AddRows(TArray<FPropertyRowView>& Rows, FStringVie
                 Rows.Add(MoveTemp(Header));
                 bHeaderAdded = true;
             }
+
+            // A struct that says no more than its category does, such as the Shadows of a light, needs no row either
+            const bool bSaysCategory = Property.Type == EPropertyType::Struct && !Category.IsEmpty() && Property.DisplayName == Category
+                && Property.bEditable && Context.Search.IsEmpty() && !HasOwnField(Property, Context);
+            if (bSaysCategory)
+            {
+                AddRows(Rows, FString::Format("{}.{}", Id, Property.Name), FString::Format("{}{}.", PathPrefix, Property.Name),
+                    *Property.Struct, Property.GetAddress(Object), MakeInnerContext(Property, Context), Depth);
+                continue;
+            }
             AddPropertyRows(Rows, Id, PathPrefix, Struct, Property, Object, Context, Depth);
         }
+    }
+    if (!Advanced.IsEmpty())
+    {
+        AddMoreRow(Rows, MoveTemp(MoreId), Advanced, bOpened, Depth);
     }
 }
 

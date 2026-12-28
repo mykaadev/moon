@@ -21,11 +21,8 @@ private:
     /** Draws the More button and its menu: Copy Id, Collapse All, Expand All and Delete */
     void DrawMoreButton();
 
-    /** Draws an instance's prefab, and what moves values between the two */
+    /** Draws an instance's prefab, whose name opens its menu */
     void DrawPrefabBar(const FDetailsHeaderView& Header);
-
-    /** Puts the next button, named Label, beside the last one when it fits, else on a new row */
-    static void SameLineIfFits(FStringView Label);
 
     /** Draws the search and Add Component */
     void DrawToolBar();

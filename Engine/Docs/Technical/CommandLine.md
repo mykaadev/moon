@@ -166,7 +166,7 @@ With `-Json`, the answer has a `rows` field with an object for each row, and a `
 | `entity.create <name>` | Add an entity. Inputs: `--location`, `--parent` |
 | `entity.rename <name> --entity=Lamp` | Change the name of an entity |
 | `entity.duplicate <entity>` | Copy an entity |
-| `entity.delete <entities>` | Remove entities, such as `Lamp,Rock` |
+| `entity.delete <entities>` | Remove entities, such as `Lamp,Rock`, and what is under them. With `--keep`, children that you do not name stay where they are |
 | `entity.group <entities>`, `entity.ungroup <entity>` | Put entities under a new one so that they move together, or take them out |
 | `entity.setActive <true or false>` | Turn an entity on or off |
 | `component.add <component>`, `component.remove <component>` | Add or remove a component |

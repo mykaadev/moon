@@ -20,12 +20,14 @@ public: // Functions
     /** The nearest visible mesh entity the line of sight through Pixel meets */
     [[nodiscard]] static FMeshHit PickMesh(const FViewportData& Data, class MEditor& Editor, FVector2 Pixel, bool bWait);
 
-    /** The nearest visible mesh of World that Ray meets, skipping Ignored; unset when none */
-    [[nodiscard]] static TOptional<FMeshHit> TraceMeshes(
-        class MEditor& Editor, MWorld& World, const FViewRay& Ray, TArrayView<const FEntity> Ignored, bool bWait);
+    /** The nearest visible mesh of World that Ray meets, skipping Ignored and what is under them; unset when none.
+     * bWait reads mesh files that are not in memory, which are passed over without it. bThroughWater skips water too */
+    [[nodiscard]] static TOptional<FMeshHit> TraceMeshes(class MEditor& Editor, MWorld& World, const FViewRay& Ray,
+        const TSet<FEntity>& Ignored, bool bWait, bool bThroughWater = false);
 
-    /** What Ray meets first in the shown world for a tool, water left out: a mesh, or the plane at height 0 */
-    [[nodiscard]] static TOptional<struct FToolViewHit> FindToolHit(class MEditor& Editor, const FViewRay& Ray);
+    /** What Ray meets first in the shown world for a tool, water left out: a mesh, or the plane at height 0. bWait as
+     * for TraceMeshes */
+    [[nodiscard]] static TOptional<struct FToolViewHit> FindToolHit(class MEditor& Editor, const FViewRay& Ray, bool bWait);
 
     /** Where something placed at Pixel in World lands: on a mesh, else the ground, else the plane */
     [[nodiscard]] static FVector FindPlacePoint(const FViewportData& Data, class MEditor& Editor, MWorld& World, FVector2 Pixel);
@@ -89,12 +91,11 @@ private:
         float BoxDistance = 0.0f;
     };
 
-    /** The visible meshes of World whose boxes Ray meets, skipping Ignored and their children */
-    [[nodiscard]] static TArray<FMeshCandidate> GatherMeshCandidates(
-        class MEditor& Editor, MWorld& World, const FViewRay& Ray, TArrayView<const FEntity> Ignored);
+    /** The visible meshes of World whose boxes Ray meets */
+    [[nodiscard]] static TArray<FMeshCandidate> GatherMeshCandidates(class MEditor& Editor, MWorld& World, const FViewRay& Ray);
 
     /** True when Entity is one of Roots or under one of them */
-    [[nodiscard]] static bool IsUnderAny(FEntity Entity, TArrayView<const FEntity> Roots);
+    [[nodiscard]] static bool IsUnderAny(FEntity Entity, const TSet<FEntity>& Roots);
 
     /** The box, in its own space, of what an entity showing Component draws of Mesh */
     [[nodiscard]] static bool GetMeshBox(

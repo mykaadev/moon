@@ -18,11 +18,11 @@ struct MSTRUCT(DisplayName("Clouds"), Tooltip("A layer of clouds in a Sky. They 
     float Thickness = 150000.0f;
 
     /** How thick they are, as times the usual */
-    MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(10.0f), Tooltip("How much light they take: less than 1 is a thin veil, more is a dark storm"))
+    MPROPERTY(EditAnywhere, Advanced, ClampMin(0.0f), ClampMax(10.0f), Tooltip("How much light they take: less than 1 is a thin veil, more is a dark storm"))
     float Density = 1.0f;
 
     /** How large each one is, as times the usual */
-    MPROPERTY(EditAnywhere, ClampMin(0.1f), ClampMax(10.0f), Tooltip("How large each cloud is, as times the usual"))
+    MPROPERTY(EditAnywhere, Advanced, ClampMin(0.1f), ClampMax(10.0f), Tooltip("How large each cloud is, as times the usual"))
     float Size = 1.0f;
 
     /** How fast they move along the entity's forward arrow, in centimeters per second */
@@ -30,6 +30,6 @@ struct MSTRUCT(DisplayName("Clouds"), Tooltip("A layer of clouds in a Sky. They 
     float Wind = 1000.0f;
 
     /** True to throw soft shadows on the level */
-    MPROPERTY(EditAnywhere, Tooltip("Throws the soft shadows of the clouds on the level and into the fog"))
+    MPROPERTY(EditAnywhere, Advanced, Tooltip("Throws the soft shadows of the clouds on the level and into the fog"))
     bool bCastShadows = true;
 };

@@ -111,6 +111,12 @@ TResult<FCommandResult> MWorldCommandRunner::Delete(const FCommandArguments& Arg
 {
     const TResult<TArray<FEntity>> Entities = GetEntities(Arguments);
     ENGINE_RETURN_IF_ERROR(Entities);
+    TSet<uint32> Numbers;
+    for (const FEntity Entity : *Entities)
+    {
+        Numbers.Add(Entity.GetNumber());
+    }
+
     // An instance's entities come from its prefab, so they go only with the whole instance
     for (const FEntity Entity : *Entities)
     {
@@ -119,22 +125,46 @@ TResult<FCommandResult> MWorldCommandRunner::Delete(const FCommandArguments& Arg
         {
             continue;
         }
-        if (const FEntity Root = SPrefabLibrarySubsystem::FindInstanceRoot(Entity); Root.IsValid())
+        if (const FEntity Root = SPrefabLibrarySubsystem::FindInstanceRoot(Entity); Root.IsValid() && !Numbers.Contains(Root.GetNumber()))
         {
             return MakeError("'{}' is part of the instance '{}': switch it off with entity.setActive, delete the whole "
                              "instance, or unpack it first with prefab.unpack.",
                 Entity.GetName(), Root.GetName());
         }
     }
+    TArray<FEntity> Kept;
+    for (const FEntity Entity : Arguments.IsOn("keep") ? *Entities : TArray<FEntity>())
+    {
+        for (const FEntity Child : Entity.GetChildren())
+        {
+            if (!Numbers.Contains(Child.GetNumber()) && !Child.HasComponent<CGeneratedComponent>())
+            {
+                ENGINE_RETURN_IF_ERROR(CheckCanMove(Child));
+                Kept.Add(Child);
+            }
+        }
+    }
     for (const FEntity Entity : *Entities)
     {
         GetTransactions().Modify(Entity);
+    }
+    for (const FEntity Child : Kept)
+    {
+        // Up to the place of the highest one that goes
+        FEntity Highest = Child.GetParent();
+        while (Numbers.Contains(Highest.GetParent().GetNumber()))
+        {
+            Highest = Highest.GetParent();
+        }
+        MoveUnder(Child, Highest.GetParent());
+        Child.SetFolder(FString(Highest.GetFolder()));
     }
     const FString First((*Entities)[0].GetName());
     for (const FEntity Entity : *Entities)
     {
         Entity.Destroy();
     }
+    GetWorld().RefreshTransforms();
     LWorldCommandsLibrary::Select(Context.Select, FEntity());
     if (Entities->Num() == 1)
     {
@@ -369,7 +399,8 @@ void MWorldCommandRunner::RegisterEntityCommands(MCommandRegistry& Commands, con
     Delete.Category = "Entity";
     Delete.Description = "Removes entities and their children.";
     Delete.Shortcut = "Del";
-    Delete.Inputs = {Entities};
+    Delete.Inputs = {Entities,
+        FCommandInput::MakeOptional("keep", "bool", "Keep the children that are not named, where they are in the world")};
     Delete.bDestructive = true;
     LAuthoringCommandsLibrary::RegisterEdit(Commands, MoveTemp(Delete), Context,
         MCommandRegistry::Bind(Runner, &MWorldCommandRunner::Delete));
