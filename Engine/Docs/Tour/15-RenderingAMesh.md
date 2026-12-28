@@ -64,9 +64,9 @@ If the mesh is not loaded, the engine asks for it and draws nothing yet. If it i
 
 ## The instance list
 
-<!-- stop {"id": "instance-set", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MInstanceScene.cpp", "from": "void MInstanceScene::Set(", "to": null, "mark": ["Primitives[Slot] = Primitive", "MarkChanged", "MarkCaster"], "checked": "1d5fc28c555a"} -->
+<!-- stop {"id": "instance-set", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MInstanceScene.cpp", "from": "void MInstanceScene::Set(", "to": null, "mark": ["Primitives[Slot] = Primitive", "MarkChanged", "MarkCaster"], "checked": "a4c2489aa0b3"} -->
 
-This list holds each mesh in the scene, in the form that the GPU uses. When one moves, only its data and the shadows at its old and its new place are made again.
+This list holds each mesh in the scene, in the form that the GPU uses. When one moves, only its data, its [group](23-WhatTheCameraSees.md) and the shadows at its old and its new place are made again.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Objects/MInstanceScene.cpp`](../../Source/Engine/Rendering/Private/Rendering/Objects/MInstanceScene.cpp)
 

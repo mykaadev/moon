@@ -174,6 +174,7 @@ void MInstanceScene::Set(int32 Slot, const TSharedPtr<const AStaticMeshAsset>& M
     Parts[Slot] = Part;
     Primitives[Slot] = Primitive;
     SetSwaying(Slot, InSections);
+    GroupSections(Slot);
     MarkChanged(Slot, ChangedPrimitives, PrimitiveMarks);
     if (!bSamePlace)
     {
@@ -202,6 +203,7 @@ bool MInstanceScene::Move(int32 Slot, const AStaticMeshAsset& Mesh, const AMater
     MarkChanged(Slot, ChangedPrimitives, PrimitiveMarks);
     if (!bSamePlace)
     {
+        GroupSections(Slot);
         MarkCaster(Slot, Moved);
     }
     return true;
@@ -227,6 +229,20 @@ void MInstanceScene::AddSections(int32 Slot, TArrayView<const FMeshSection> InSe
         Last = Record;
         ++SectionCount;
         CasterCount += bCaster ? 1 : 0;
+    }
+}
+
+void MInstanceScene::GroupSections(int32 Index)
+{
+    // Its sphere has room for any wind, so a gust changes no group
+    const FPrimitive& Primitive = Primitives[Index];
+    MSceneGroups::FMember Member;
+    Member.Center = FVector(Primitive.Sphere[0], Primitive.Sphere[1], Primitive.Sphere[2]);
+    Member.Radius = Primitive.Sphere[3] + GetSwayReach(Index);
+    Member.Kinds = Primitive.Flags & GroupedFlags;
+    for (int32 Record = FirstSections[Index]; Record != IndexNone; Record = NextSections[Record])
+    {
+        Groups.Set(Record, Member);
     }
 }
 
@@ -291,6 +307,7 @@ void MInstanceScene::FinishChanges()
     }
     ChangedPrimitives.Clear();
     ChangedSections.Clear();
+    Groups.FinishChanges();
     FinishedCasters = MoveTemp(ChangedCasters);
     ChangedCasters.Clear();
     ++ChangeSerial;
@@ -337,6 +354,7 @@ void MInstanceScene::ChangePosedMesh(int32 Slot, const TSharedPtr<const AStaticM
     FreeSections(Slot);
     const TArray<FMeshSection> Runs = MakeSections(*Mesh, IndexNone, Materials[Slot].Get());
     AddSections(Slot, Runs, Primitives[Slot].Flags);
+    GroupSections(Slot);
     MarkPose(Slot, PoseMarks[Slot] == PoseNew ? PoseNew : PoseChanged);
 }
 
@@ -485,6 +503,7 @@ void MInstanceScene::FreeSections(int32 Index)
         const int32 Next = NextSections[Record];
         Sections[Record] = {};
         NextSections[Record] = IndexNone;
+        Groups.Remove(Record);
         MarkChanged(Record, ChangedSections, SectionMarks);
         FreeSectionRecords.Add(Record);
         --SectionCount;

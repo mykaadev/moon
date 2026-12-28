@@ -77,7 +77,9 @@ enum class EScenePipeline : uint8
     PushPlants,
     SwayForce,
 
-    /** Culling, that of clusters, the depth pyramid, the exposure measure and the light probe, in compute */
+    /** Culling: that of groups, of what is in them, and of clusters; the depth pyramid, the exposure measure and the light probe, in compute */
+    GroupCull,
+    ShadowGroupCull,
     Cull,
     ShadowCull,
     BlockCull,

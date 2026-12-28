@@ -2,6 +2,7 @@
 
 #include "Assets/Materials/Types/MaterialsTypes.h"
 #include "Core/CoreMinimal.h"
+#include "Rendering/Objects/MSceneGroups.h"
 
 // The meshes one scene draws, kept by the renderer between frames in records the GPU reads
 class MInstanceScene final
@@ -222,6 +223,9 @@ public: // Functions
     [[nodiscard]] TArrayView<const FPrimitive> GetPrimitives() const { return Primitives; }
     [[nodiscard]] TArrayView<const FSection> GetSections() const { return Sections; }
 
+    /** The sections in groups that stand close together, by section record: what is culled as one */
+    [[nodiscard]] MSceneGroups& GetGroups() { return Groups; }
+
     /** Every batch, by number; free ones have no sections */
     [[nodiscard]] TArrayView<const FBatch> GetBatches() const { return Batches; }
 
@@ -324,6 +328,9 @@ private: // Functions
     /** Gives the primitive in Slot a section record per section */
     void AddSections(int32 Slot, TArrayView<const FMeshSection> InSections, uint32 Flags);
 
+    /** Tells the groups where the sections of the primitive record Index are now */
+    void GroupSections(int32 Index);
+
     /** True when the primitive record Index already has Sections */
     [[nodiscard]] bool HasSameSections(int32 Index, TArrayView<const FMeshSection> InSections, uint32 Flags) const;
 
@@ -379,6 +386,9 @@ private: // Variables
     /** The share of its radius that a new pose moves a mesh from one frame to the next */
     static constexpr float PoseMoves = 0.1f;
 
+    /** The primitive flags that a view may ask for, which the groups know of */
+    static constexpr uint32 GroupedFlags = FlagCastsShadows;
+
     /** A mark of a pose: it changed */
     static constexpr uint8 PoseChanged = 1;
 
@@ -429,6 +439,9 @@ private: // Variables
     TArray<FSection> Sections;
     TArray<int32> NextSections;
     TArray<uint8> SectionMarks;
+
+    /** The sections in groups */
+    MSceneGroups Groups;
 
     /** By batch number, and the number of each run */
     TArray<FBatch> Batches;

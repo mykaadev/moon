@@ -4,6 +4,7 @@
 import Common;
 import Culling;
 import Instance;
+import SceneGroups;
 import ShadowPages;
 
 struct FCullConstants
@@ -20,15 +21,18 @@ struct FCullConstants
     // Where culling counts what it lets through; null for no count
     FCullCounts* Counts;
 
-    // How many section records there are, free ones too, and how many draws each view has
-    uint Count;
+    // How many draws each view has
     uint BatchCount;
-
-    // The eye, relative to the world's origin
-    float3 Eye;
 
     // 0 to cull every view once; 1 and 2 for occlusion culling's passes
     uint Pass;
+
+    // The eye, relative to the world's origin
+    float3 Eye;
+    uint Unused;
+
+    // The groups of sections, and those among them to test
+    FGroupWork* Groups;
 
     // What occlusion culling reads and writes; null without it
     FOcclusion* Occlusion;
@@ -209,15 +213,7 @@ void CountKept(uint Command)
 // Tests section Index for the view SeenBy, 0 for the camera and else 1 plus a level of shadow pages
 void CullSection(uint Index, uint SeenBy)
 {
-    if (Index >= Constants.Count)
-    {
-        return;
-    }
     const FSection Section = Constants.Sections[Index];
-    if (Section.Primitive == FreeSection)
-    {
-        return;
-    }
     const FCullView View = Constants.Views[SeenBy];
     const FPrimitive Primitive = Constants.Primitives[Section.Primitive];
     if ((Primitive.Flags & View.FlagMask) != View.FlagMatch || Primitive.Sphere.w < View.MinRadius)
@@ -283,44 +279,47 @@ void CullSection(uint Index, uint SeenBy)
     CountKept(Command);
 }
 
-// The camera, for each section
+// The camera, for each section of a group that it may show
 [shader("compute")]
 [numthreads(64, 1, 1)]
-void CullMain(uint3 Thread : SV_DispatchThreadID)
+void CullMain(uint3 Group : SV_GroupID, uint Local : SV_GroupIndex)
 {
-    CullSection(Thread.x, 0);
+    uint Views;
+    const uint Index = FindMember(Constants.Groups->Groups, Constants.Groups->Camera, Group, Local, Views);
+    if (Index != NoMember)
+    {
+        CullSection(Index, 0);
+    }
 }
 
-// The levels of shadow pages that draw something this frame, for each section. Most sections touch none of their pages, so the
-// section is read once for all levels
+// The levels of shadow pages that may show some of a group, for each section of it. Most sections touch none of their pages, so
+// the section is read once for all levels
 [shader("compute")]
 [numthreads(64, 1, 1)]
-void ShadowCullMain(uint3 Thread : SV_DispatchThreadID)
+void ShadowCullMain(uint3 Group : SV_GroupID, uint Local : SV_GroupIndex)
 {
-    if (Thread.x >= Constants.Count)
+    uint Views;
+    const uint Index = FindMember(Constants.Groups->Groups, Constants.Groups->Shadows, Group, Local, Views);
+    if (Index == NoMember)
     {
         return;
     }
-    const FSection Section = Constants.Sections[Thread.x];
-    if (Section.Primitive == FreeSection)
-    {
-        return;
-    }
-    const FPrimitive Primitive = Constants.Primitives[Section.Primitive];
+    const uint Placed = Constants.Sections[Index].Primitive;
+    const FPrimitive Primitive = Constants.Primitives[Placed];
     if ((Primitive.Flags & InstanceCastsShadows) == 0)
     {
         return;
     }
     FShadowPages* Shadows = Constants.Shadows;
     const float4 Sphere = float4(Primitive.Sphere.xyz - Constants.Eye,
-                                 Primitive.Sphere.w + GetSwayReach(Primitive, Constants.Forces, Section.Primitive));
-    for (uint Place = 0; Place < Shadows.Counts->DrawnLevelCount; ++Place)
+                                 Primitive.Sphere.w + GetSwayReach(Primitive, Constants.Forces, Placed));
+    for (; Views != 0; Views &= Views - 1)
     {
-        const uint Level = Shadows.Counts->DrawnLevels[Place];
-        if (Primitive.Sphere.w >= Constants.Views[1 + Level].MinRadius
-            && TouchesDrawnPage(Shadows, GetShadowRect(Shadows, Level, Sphere)))
+        const uint View = firstbitlow(Views);
+        if (Primitive.Sphere.w >= Constants.Views[View].MinRadius
+            && TouchesDrawnPage(Shadows, GetShadowRect(Shadows, View - 1, Sphere)))
         {
-            CullSection(Thread.x, 1 + Level);
+            CullSection(Index, View);
         }
     }
 }

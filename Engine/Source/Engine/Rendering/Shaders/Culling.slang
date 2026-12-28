@@ -69,7 +69,7 @@ public struct FCullCounts
     // The draws into shadow pages
     public uint ShadowDraws;
 
-    // The sections the first pass did not draw that the depth pyramid hides
+    // The sections the first pass did not draw that the depth pyramid hides, and all those of the groups that it hides
     public uint Occluded;
 
     // The clusters the camera draws, and those the levels of shadow pages draw
@@ -95,6 +95,10 @@ public struct FCullCounts
 
     // The tiles that casters were drawn into for them
     public uint ShadowTiles;
+
+    // The groups whose members were tested for the camera, and for the levels of shadow pages
+    public uint Groups;
+    public uint ShadowGroups;
 };
 
 // What the second pass of occlusion culling tests against

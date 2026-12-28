@@ -191,8 +191,8 @@ struct FShadowUpdateConstants final
     VkDeviceAddress Changed = 0;
     uint32 ChangedCount = 0;
 
-    /** How many section records culling looks at */
-    uint32 SectionCount = 0;
+    /** How many group records culling looks at, free ones too */
+    uint32 GroupCount = 0;
 
     /** The eye, relative to the world's origin */
     FVector Eye;
@@ -777,15 +777,18 @@ struct FCullConstants final
     /** Where culling counts what it lets through, as FCullCounts; zero for no count */
     VkDeviceAddress Counts = 0;
 
-    /** How many section records there are, free ones too, and how many draws each view has */
-    uint32 Count = 0;
+    /** How many draws each view has */
     uint32 BatchCount = 0;
-
-    /** The eye, relative to the world's origin */
-    FVector Eye;
 
     /** 0 culls every view once; 1 and 2 are occlusion culling's two passes */
     uint32 Pass = 0;
+
+    /** The eye, relative to the world's origin */
+    FVector Eye;
+    uint32 Unused = 0;
+
+    /** Where FGroupWork is */
+    VkDeviceAddress Groups = 0;
 
     /** Where FOcclusion is; zero without occlusion culling */
     VkDeviceAddress Occlusion = 0;
@@ -798,6 +801,59 @@ struct FCullConstants final
 
     /** Where the FGpuSwayForce of each primitive is; zero when nothing sways */
     VkDeviceAddress Forces = 0;
+};
+
+// One group of a scene whose members are to be tested
+struct FGroupTask final
+{
+    uint32 Group = 0;
+
+    /** The views that may show some of them, a bit for each: the first for the camera, then the levels of shadow pages */
+    uint32 Views = 0;
+};
+
+// The groups that the camera, or the levels of shadow pages, may show
+struct FGroupList final
+{
+    /** Where its tasks are, and the FClusterDispatch that starts a group of threads for each */
+    VkDeviceAddress Tasks = 0;
+    VkDeviceAddress Dispatch = 0;
+};
+
+// What the test of a scene's groups reads and writes
+struct FGroupWork final
+{
+    /** Where the groups are */
+    VkDeviceAddress Groups = 0;
+
+    /** Those that pass, for the camera and for all levels of shadow pages */
+    FGroupList Camera;
+    FGroupList Shadows;
+
+    /** How many group records there are, free ones too */
+    uint32 Count = 0;
+
+    /** 1 to pass every group on to the camera, to see what it culls */
+    uint32 ShowCulled = 0;
+};
+
+// What the shader that tests groups gets
+struct FGroupCullConstants final
+{
+    /** The eye, relative to the world's origin */
+    FVector Eye;
+
+    /** 0 culls every view once; 1 and 2 are occlusion culling's two passes */
+    uint32 Pass = 0;
+
+    /** Where FGroupWork and the views are */
+    VkDeviceAddress Work = 0;
+    VkDeviceAddress Views = 0;
+
+    /** Where FOcclusion, FShadowPageConstants and FCullCounts are; zero without occlusion culling, shadows or a count */
+    VkDeviceAddress Occlusion = 0;
+    VkDeviceAddress Shadows = 0;
+    VkDeviceAddress Counts = 0;
 };
 
 // What the second pass of occlusion culling tests against
@@ -1063,7 +1119,7 @@ struct FCullCounts final
     /** The draws into shadow pages */
     uint32 ShadowDraws = 0;
 
-    /** The sections the first pass did not draw that the depth pyramid hides */
+    /** The sections the first pass did not draw that the depth pyramid hides, and all those of the groups that it hides */
     uint32 Occluded = 0;
 
     /** The clusters the camera draws, and those the levels of shadow pages draw */
@@ -1089,6 +1145,10 @@ struct FCullCounts final
 
     /** The tiles that casters were drawn into for them */
     uint32 ShadowTiles = 0;
+
+    /** The groups whose members were tested for the camera, and for the levels of shadow pages */
+    uint32 Groups = 0;
+    uint32 ShadowGroups = 0;
 };
 
 // What the tonemap shader gets

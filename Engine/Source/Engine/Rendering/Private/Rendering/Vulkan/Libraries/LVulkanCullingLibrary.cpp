@@ -6,6 +6,7 @@
 #include "Rendering/Vulkan/Libraries/LVulkanBarriersLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanClustersLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanSceneDrawsLibrary.h"
+#include "Rendering/Vulkan/Libraries/LVulkanSceneGroupsLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanShadowsLibrary.h"
 #include "Rendering/Vulkan/Objects/MGpuZone.h"
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
@@ -66,11 +67,11 @@ FCullConstants LVulkanCullingLibrary::Record(
     Cull.Views = InFlight.CullViews->Address;
     Cull.Draws = InFlight.BatchDraws->Address;
     Cull.Counts = Counter != nullptr ? Counter->Address : 0;
-    Cull.Count = static_cast<uint32>(Instances.GetSections().Num());
     Cull.BatchCount = static_cast<uint32>(Pass.Batches.Num());
     Cull.Eye = Pass.Scene->View.Eye;
     Cull.Pass = bTwoPasses ? 1u : 0u;
     Cull.Occlusion = bTwoPasses ? InFlight.Occlusion->Address : 0;
+    Cull.Groups = LVulkanSceneGroupsLibrary::Prepare(Pass);
     Cull.Clusters = Clusters;
     Cull.Shadows = Shadows.Pages;
     Cull.Forces = Pass.SwayForces;
@@ -83,10 +84,17 @@ FCullConstants LVulkanCullingLibrary::Record(
         Occlusion.LastSeen = State.Seen[State.LastSeen]->Address;
         Occlusion.Seen = State.Seen[1 - State.LastSeen]->Address;
     }
-    LVulkanSceneDrawsLibrary::Dispatch(Pass, EScenePipeline::Cull, Cull, VkExtent2D((Cull.Count + 63) / 64, 1));
-
-    // The casters go into other draws, so they do not wait for the camera's
-    LVulkanShadowsLibrary::Cull(Pass, Cull);
+    LVulkanSceneGroupsLibrary::Record(Pass, Cull);
+    Pass.Bind(EScenePipeline::Cull);
+    Pass.Pipelines->PushConstants(Commands, Cull);
+    LVulkanSceneGroupsLibrary::DispatchCamera(Pass);
+    if (Pass.ShadowLevels > 0)
+    {
+        // The casters go into other draws, so they do not wait for the camera's
+        Pass.Bind(EScenePipeline::ShadowCull);
+        Pass.Pipelines->PushConstants(Commands, Cull);
+        LVulkanSceneGroupsLibrary::DispatchShadows(Pass);
+    }
     LVulkanClustersLibrary::Record(Pass, Cull);
     return Cull;
 }
@@ -136,7 +144,10 @@ void LVulkanCullingLibrary::RecordSecondPass(FVulkanScenePass& Pass, const FCull
     LVulkanBarriersLibrary::Use(Commands, Pass.Frame, TArrayView<const FGpuAccess>(Culled, CulledCount));
     FCullConstants Second = Cull;
     Second.Pass = 2;
-    LVulkanSceneDrawsLibrary::Dispatch(Pass, EScenePipeline::Cull, Second, VkExtent2D((Second.Count + 63) / 64, 1));
+    LVulkanSceneGroupsLibrary::Record(Pass, Second);
+    Pass.Bind(EScenePipeline::Cull);
+    Pass.Pipelines->PushConstants(Commands, Second);
+    LVulkanSceneGroupsLibrary::DispatchCamera(Pass);
     LVulkanClustersLibrary::Record(Pass, Second);
 }
 
@@ -194,6 +205,8 @@ void LVulkanCullingLibrary::ReadCounts(MVulkanDevice& Device, TArrayView<FVulkan
     uint64 PagesSeen = 0;
     uint64 PagesMissing = 0;
     uint64 ShadowTiles = 0;
+    uint64 Groups = 0;
+    uint64 ShadowGroups = 0;
     for (FVulkanViewSlot* const InFlight : Finished)
     {
         if (!InFlight->bCounted || !InFlight->VisibleCounts.IsValid())
@@ -221,6 +234,8 @@ void LVulkanCullingLibrary::ReadCounts(MVulkanDevice& Device, TArrayView<FVulkan
         PagesSeen += Counts.ShadowPagesSeen;
         PagesMissing += Counts.ShadowPagesMissing;
         ShadowTiles += Counts.ShadowTiles;
+        Groups += Counts.Groups;
+        ShadowGroups += Counts.ShadowGroups;
         InFlight->bCounted = false;
         bCounted = true;
     }
@@ -243,6 +258,8 @@ void LVulkanCullingLibrary::ReadCounts(MVulkanDevice& Device, TArrayView<FVulkan
         ENGINE_TRACE_COUNTER("Render.ShadowPages.Seen", PagesSeen);
         ENGINE_TRACE_COUNTER("Render.ShadowPages.Missing", PagesMissing);
         ENGINE_TRACE_COUNTER("Render.ShadowPages.Tiles", ShadowTiles);
+        ENGINE_TRACE_COUNTER("Render.Groups.Tested", Groups);
+        ENGINE_TRACE_COUNTER("Render.Groups.TestedForShadows", ShadowGroups);
     }
 #else
     (void)Device;

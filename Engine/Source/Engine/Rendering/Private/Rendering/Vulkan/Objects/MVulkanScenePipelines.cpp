@@ -35,6 +35,8 @@
 #include "Shaders/GraphSort.spv.h"
 #include "Shaders/Grid.layout.h"
 #include "Shaders/Grid.spv.h"
+#include "Shaders/GroupCull.layout.h"
+#include "Shaders/GroupCull.spv.h"
 #include "Shaders/Hzb.layout.h"
 #include "Shaders/Hzb.spv.h"
 #include "Shaders/Mesh.layout.h"
@@ -105,6 +107,11 @@ static_assert(LShaderLayoutLibrary::Matches<FRenderPusher>(PushPlantsLayout, "FP
 static_assert(LShaderLayoutLibrary::Matches<FSwayForceConstants>(SwayForceLayout, "FSwayForceConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FGpuSwayKind>(SwayForceLayout, "FSwayKind"));
 static_assert(LShaderLayoutLibrary::Matches<FGpuSwayForce>(SwayForceLayout, "FSwayForce"));
+static_assert(LShaderLayoutLibrary::Matches<MSceneGroups::FGroup>(GroupCullLayout, "FSceneGroup"));
+static_assert(LShaderLayoutLibrary::Matches<FGroupTask>(GroupCullLayout, "FGroupTask"));
+static_assert(LShaderLayoutLibrary::Matches<FGroupList>(GroupCullLayout, "FGroupList"));
+static_assert(LShaderLayoutLibrary::Matches<FGroupWork>(GroupCullLayout, "FGroupWork"));
+static_assert(LShaderLayoutLibrary::Matches<FGroupCullConstants>(GroupCullLayout, "FGroupCullConstants"));
 static_assert(LShaderLayoutLibrary::Matches<MInstanceScene::FPrimitive>(CullLayout, "FPrimitive"));
 static_assert(LShaderLayoutLibrary::Matches<MInstanceScene::FSection>(CullLayout, "FSection"));
 static_assert(LShaderLayoutLibrary::Matches<FCullView>(CullLayout, "FCullView"));
@@ -450,6 +457,9 @@ void MVulkanScenePipelines::DescribeAll()
     AddCompute(EScenePipeline::Posing, "Posing", FShaderCode("Posing", PosingSpirv), "PoseMain");
     AddCompute(EScenePipeline::PushPlants, "What is pushed aside", FShaderCode("PushPlants", PushPlantsSpirv), "PushMain");
     AddCompute(EScenePipeline::SwayForce, "What moves plants", FShaderCode("SwayForce", SwayForceSpirv), "ForceMain");
+    AddCompute(EScenePipeline::GroupCull, "Culling of groups", FShaderCode("GroupCull", GroupCullSpirv), "GroupCullMain");
+    AddCompute(EScenePipeline::ShadowGroupCull, "Culling of groups for shadows", FShaderCode("GroupCull", GroupCullSpirv),
+        "ShadowGroupCullMain");
     AddCompute(EScenePipeline::Cull, "Culling", FShaderCode("Cull", CullSpirv), "CullMain");
     AddCompute(EScenePipeline::ShadowCull, "Culling for shadows", FShaderCode("Cull", CullSpirv), "ShadowCullMain");
     AddCompute(EScenePipeline::BlockCull, "Culling of cluster blocks", FShaderCode("BlockCull", BlockCullSpirv),

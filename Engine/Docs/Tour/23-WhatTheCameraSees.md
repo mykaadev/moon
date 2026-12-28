@@ -48,7 +48,7 @@ This work is done long before the frame. The engine cuts a mesh into clusters of
 
 <!-- stop {"id": "sees-mesh", "file": "Engine/Source/Engine/Rendering/Shaders/Cull.slang", "from": "const bool bInView = IsInView(View, Constants.Shadows, Sphere);", "to": 33, "mark": ["IsInView(", "Constants.Pass == 1", "FindSeen(", "AddTasks("], "checked": "6109da56bedd"} -->
 
-This shader goes through all placed meshes, one material at a time, and asks if the sphere around the mesh is in view. With `Constants.Pass`, it also asks what the camera saw last frame. A later stop shows why. A mesh that passes is not drawn yet: `AddTasks` puts its clusters on a list for the next shader. If that list is full, the mesh is drawn whole, so nothing is ever missing from the picture. The same shader also runs for each level of the shadow map, with the sun as the viewer.
+Meshes that stand close together are in groups of up to 64, and a shader before this one skips each group that cannot show. This shader then goes through the meshes of the groups that are left, and asks if the sphere around the mesh is in view. With `Constants.Pass`, it also asks what the camera saw last frame. A later stop shows why. A mesh that passes is not drawn yet: `AddTasks` puts its clusters on a list for the next shader. If that list is full, the mesh is drawn whole, so nothing is ever missing from the picture. The same shader also runs for each level of the shadow map, with the sun as the viewer.
 
 [`Engine/Source/Engine/Rendering/Shaders/Cull.slang`](../../Source/Engine/Rendering/Shaders/Cull.slang)
 

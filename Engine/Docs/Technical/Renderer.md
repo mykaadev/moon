@@ -85,7 +85,15 @@ Because all meshes share the same buffers, the GPU can draw many of them with on
 
 ## How culling works
 
-The CPU does not decide which meshes to draw. The `Cull` compute shader does it for each section:
+The CPU does not decide which meshes to draw. The GPU does it, and starts with whole groups.
+
+`MSceneGroups` keeps the sections in **groups** of up to 64 that stand close together and have about the same size. A group knows the sphere around all of its sections. The `GroupCull` compute shader tests these spheres first. When no part of a group can show, the GPU does not look at its sections at all, so a large world costs little where the camera does not look.
+
+- The CPU updates a group only when something in it is added, changed or removed.
+- A mesh that moved goes to a group with other meshes that move. So it does not make a group of still meshes larger.
+- A group has room for the farthest that the wind can move its plants, so a gust changes no group.
+
+The `Cull` compute shader then tests each section of the groups that are left:
 
 1. It compares the bounding sphere with the view of the camera, and with the shadow pages that are drawn in this frame.
 2. It finds the clusters of the section that the view may need, or writes a draw command when it has only one.
@@ -94,7 +102,7 @@ Occlusion culling then skips the meshes that are behind other meshes. It works i
 
 1. The GPU draws the meshes that were visible in the last frame.
 2. It makes a depth pyramid: a chain of smaller depth images, which each keep the farthest depth.
-3. It tests all other meshes against the pyramid, and draws the ones that are visible.
+3. It tests the groups against the pyramid, then all other meshes of the groups that are left, and draws the ones that are visible.
 
 [Selene](Selene.md) culls each mesh in small parts, its clusters, with the same tests. Two more compute shaders do this after `Cull`: `BlockCull` tests blocks of 64 clusters, and `ClusterCull` the clusters of the blocks that are left. It draws the simplest clusters that stray less than `r.DetailError` pixels from the full mesh.
 
@@ -409,10 +417,11 @@ The mode then appears in the **Show** menu and in the `show` command. [View Mode
 | `MWorldRenderer` | Turns a frame into draws |
 | `MMeshTracker` | Finds the meshes that changed |
 | `MInstanceScene` | Keeps the primitives and sections |
+| `MSceneGroups` | Keeps what stands close together in groups. It knows only numbers and spheres, so it can group anything that is placed |
 | `MRenderer` | The public class for drawing |
 | `MVulkanFrames` | Records and sends the GPU commands |
 | `MVulkanScene` | Runs the 3D passes |
-| `LVulkanCullingLibrary`, `LVulkanShadowsLibrary`, `LVulkanMeshPassLibrary`, `LVulkanSkyLibrary`, `LVulkanCloudsLibrary`, `LVulkanFogLibrary`, `LVulkanSeeThroughLibrary`, `LVulkanAntiAliasingLibrary`, `LVulkanPostProcessLibrary` | The passes. `LVulkanSeeThroughLibrary` draws water and glass |
+| `LVulkanSceneGroupsLibrary`, `LVulkanCullingLibrary`, `LVulkanShadowsLibrary`, `LVulkanMeshPassLibrary`, `LVulkanSkyLibrary`, `LVulkanCloudsLibrary`, `LVulkanFogLibrary`, `LVulkanSeeThroughLibrary`, `LVulkanAntiAliasingLibrary`, `LVulkanPostProcessLibrary` | The passes. `LVulkanSeeThroughLibrary` draws water and glass |
 | `MVulkanScenePipelines` | The shaders and pipelines of the 3D passes, and of the post processes that modules add |
 | `MPostProcessRegistry`, `FPostProcessDesc` | The post processes that modules register |
 | `MVulkanAssetStore` | Meshes, materials, and textures on the GPU |

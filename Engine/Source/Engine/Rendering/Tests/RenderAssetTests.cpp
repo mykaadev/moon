@@ -216,6 +216,37 @@ TEST_CASE("A plant that moves still sways in the wind")
     CHECK((Scene.GetPrimitives()[0].Flags & MInstanceScene::FlagMoved) != 0);
 }
 
+TEST_CASE("A character that gets a mesh of another detail stays in the groups that culling tests")
+{
+    const FTestRenderer Test;
+    if (!Test.Renderer.IsValid())
+    {
+        return;
+    }
+    TSharedPtr<const AStaticMeshAsset> Meshes[2];
+    for (TSharedPtr<const AStaticMeshAsset>& Mesh : Meshes)
+    {
+        TResult<TUniquePtr<AStaticMeshAsset>> Made = Test.Renderer->CreateMesh(LMeshesLibrary::MakeBox(100.0f), {}, {}, "Character");
+        REQUIRE(Made.IsOk());
+        Mesh = Made.StealValue();
+    }
+    MInstanceScene Scene(1);
+    MInstanceScene::FPrimitive Primitive;
+    Primitive.Sphere[3] = 100.0f;
+    const TArray<MInstanceScene::FMeshSection> Runs = MInstanceScene::MakeSections(*Meshes[0], IndexNone, nullptr);
+    Scene.Set(0, Meshes[0], nullptr, Runs, IndexNone, Primitive);
+    Scene.GetGroups().Update();
+    Scene.ChangePosedMesh(0, Meshes[1]);
+    Scene.GetGroups().Update();
+    int32 Members = 0;
+    for (const MSceneGroups::FGroup& Group : Scene.GetGroups().GetGroups())
+    {
+        Members += static_cast<int32>(Group.Count);
+    }
+    CHECK(Scene.GetSectionCount() > 0);
+    CHECK(Members == Scene.GetSectionCount());
+}
+
 // Render assets with nothing in their content, for images and meshes made in code
 struct FCodeImageTest final
 {

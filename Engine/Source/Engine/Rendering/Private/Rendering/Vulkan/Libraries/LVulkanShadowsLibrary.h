@@ -27,8 +27,8 @@ public: // Functions
     /** Adds what culling reads and writes for shadows to Accesses, after the Count that it holds */
     static void AddCullAccesses(const FVulkanScenePass& Pass, TArrayView<FGpuAccess> Accesses, int32& Count);
 
-    /** Culls the casters of each level that draws a page, a dispatch that the GPU sizes; its pipeline takes Cull */
-    static void Cull(FVulkanScenePass& Pass, const FCullConstants& Cull);
+    /** Finds the groups of casters that touch a page drawn, a dispatch that the GPU sizes; its pipeline takes Constants */
+    static void CullGroups(FVulkanScenePass& Pass, const FGroupCullConstants& Constants);
 
     /** Draws the pages picked this frame; runs after culling */
     static void Record(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows);

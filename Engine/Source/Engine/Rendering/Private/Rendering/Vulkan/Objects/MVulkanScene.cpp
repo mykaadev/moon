@@ -176,7 +176,7 @@ TResult<void> MVulkanScene::ReloadShader(FStringView Name, TArrayView<const uint
     ENGINE_RETURN_IF_ERROR(Pipelines->Reload(Name, Spirv));
 
     // A new shadow or culling shader may draw other casters, so every shadow page is drawn again
-    if (Name == "Shadow" || Name == "ShadowUpdate" || Name == "ShadowMark" || Name == "Cull" || Name == "BlockCull" || Name == "ClusterCull")
+    if (Name == "Shadow" || Name == "ShadowUpdate" || Name == "ShadowMark" || Name == "GroupCull" || Name == "Cull" || Name == "BlockCull" || Name == "ClusterCull")
     {
         for (auto& [Key, State] : Views)
         {
@@ -260,7 +260,7 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
     const FDrawScene& Scene = *Pass.Scene;
     LVulkanAntiAliasingLibrary::Plan(Pass, Instances);
     LVulkanVisibilityLibrary::Reserve(Pass);
-    Pass.SectionCount = Instances.GetSections().Num();
+    Pass.GroupCount = Instances.GetGroups().GetGroups().Num();
     Pass.PrimitiveCount = Instances.GetPrimitives().Num();
     LVulkanWindLibrary::Plan(Pass, Instances);
     const FVulkanShadowFrame Shadows = LVulkanShadowsLibrary::Plan(Pass, Instances);
@@ -343,10 +343,14 @@ void MVulkanScene::UploadGpuScene(
     ENGINE_TRACE_SCOPE("Render.Upload");
     using FPrimitive = MInstanceScene::FPrimitive;
     using FSection = MInstanceScene::FSection;
+    using FGroup = MSceneGroups::FGroup;
 
     // A copy that is new or too small is made twice the size needed, and sent whole
     const TArrayView<const FPrimitive> Primitives = Instances.GetPrimitives();
     const TArrayView<const FSection> Sections = Instances.GetSections();
+    MSceneGroups& SceneGroups = Instances.GetGroups();
+    SceneGroups.Update();
+    const TArrayView<const FGroup> Groups = SceneGroups.GetGroups();
     static constexpr VkBufferUsageFlags CopyUsage =
         VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
     const bool bNewPrimitives = Device.ReserveBuffer(Gpu.Primitives,
@@ -355,21 +359,27 @@ void MVulkanScene::UploadGpuScene(
     Device.ReserveBuffer(Gpu.LastPrimitives, Gpu.Primitives->Size, CopyUsage, false, "Last primitives");
     const bool bNewSections = Device.ReserveBuffer(
         Gpu.Sections, static_cast<uint64>(Sections.Num()) * sizeof(FSection), CopyUsage, false, "Sections", 2.0f);
-    const bool bWhole = bNewPrimitives || bNewSections;
+    const bool bNewGroups = Device.ReserveBuffer(
+        Gpu.Groups, static_cast<uint64>(Groups.Num()) * sizeof(FGroup), CopyUsage, false, "Scene groups", 2.0f);
+    const bool bWhole = bNewPrimitives || bNewSections || bNewGroups;
 
     // The changed records in order, so neighbors go in one copy
     TArray<int32> ChangedPrimitives;
     TArray<int32> ChangedSections;
+    TArray<int32> ChangedGroups;
     if (!bWhole)
     {
         ChangedPrimitives = GetSorted(Instances.GetChangedPrimitives());
         ChangedSections = GetSorted(Instances.GetChangedSections());
+        ChangedGroups = GetSorted(SceneGroups.GetChangedGroups());
     }
     Instances.FinishChanges();
     const int32 PrimitiveCount = bWhole ? Primitives.Num() : ChangedPrimitives.Num();
     const int32 SectionCount = bWhole ? Sections.Num() : ChangedSections.Num();
+    const int32 GroupCount = bWhole ? Groups.Num() : ChangedGroups.Num();
     const uint64 PrimitiveBytes = static_cast<uint64>(PrimitiveCount) * sizeof(FPrimitive);
-    const uint64 Bytes = PrimitiveBytes + static_cast<uint64>(SectionCount) * sizeof(FSection);
+    const uint64 GroupStart = PrimitiveBytes + static_cast<uint64>(SectionCount) * sizeof(FSection);
+    const uint64 Bytes = GroupStart + static_cast<uint64>(GroupCount) * sizeof(FGroup);
     if (Bytes == 0)
     {
         return;
@@ -381,6 +391,7 @@ void MVulkanScene::UploadGpuScene(
     FVulkanBuffer& Staging = *Gpu.Staging[Slot];
     const TArray<VkBufferCopy> PrimitiveCopies = Stage(Primitives, ChangedPrimitives, bWhole, Staging, 0);
     const TArray<VkBufferCopy> SectionCopies = Stage(Sections, ChangedSections, bWhole, Staging, PrimitiveBytes);
+    const TArray<VkBufferCopy> GroupCopies = Stage(Groups, ChangedGroups, bWhole, Staging, GroupStart);
     FPrimitive* const StagedPrimitives = static_cast<FPrimitive*>(Staging.Mapped);
     for (int32 Staged = 0; Staged < PrimitiveCount; ++Staged)
     {
@@ -388,8 +399,8 @@ void MVulkanScene::UploadGpuScene(
     }
     Device.FlushBuffer(Staging);
     CopyLastPrimitives(Commands, Gpu, Staging, PrimitiveCopies, bWhole, Frame);
-    const FGpuAccess Written[] = {
-        FGpuAccess(*Gpu.Primitives, EGpuUse::TransferWrite), FGpuAccess(*Gpu.Sections, EGpuUse::TransferWrite)};
+    const FGpuAccess Written[] = {FGpuAccess(*Gpu.Primitives, EGpuUse::TransferWrite),
+        FGpuAccess(*Gpu.Sections, EGpuUse::TransferWrite), FGpuAccess(*Gpu.Groups, EGpuUse::TransferWrite)};
     LVulkanBarriersLibrary::Use(Commands, Frame, Written);
     if (!PrimitiveCopies.IsEmpty())
     {
@@ -400,6 +411,11 @@ void MVulkanScene::UploadGpuScene(
     {
         vkCmdCopyBuffer(Commands, Staging.Buffer, Gpu.Sections->Buffer, static_cast<uint32>(SectionCopies.Num()),
             SectionCopies.GetData());
+    }
+    if (!GroupCopies.IsEmpty())
+    {
+        vkCmdCopyBuffer(Commands, Staging.Buffer, Gpu.Groups->Buffer, static_cast<uint32>(GroupCopies.Num()),
+            GroupCopies.GetData());
     }
 }
 

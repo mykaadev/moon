@@ -80,7 +80,7 @@ One shader file can serve many pipelines. The new ones are all made first, and o
 
 ## Images from the old shader
 
-<!-- stop {"id": "shaders-kept", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanScene.cpp", "from": "TResult<void> MVulkanScene::ReloadShader(", "to": null, "mark": ["State.ShadowKey.Reset()", "State.SkyAir.Reset()", "CloudNoise.bDrawn = false"], "checked": "972eabbc80ef"} -->
+<!-- stop {"id": "shaders-kept", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanScene.cpp", "from": "TResult<void> MVulkanScene::ReloadShader(", "to": null, "mark": ["State.ShadowKey.Reset()", "State.SkyAir.Reset()", "CloudNoise.bDrawn = false"], "checked": "778e79a059b9"} -->
 
 Some images are kept over many frames: shadow pages, sky tables, the noise of the clouds. A new shader would change nothing on the screen while its old result is still there. So the engine forgets those images, and the next frame makes them again. If you add a pass that keeps an image, add its shader here.
 

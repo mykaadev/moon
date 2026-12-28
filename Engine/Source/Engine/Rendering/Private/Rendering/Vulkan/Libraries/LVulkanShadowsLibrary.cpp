@@ -298,7 +298,7 @@ void LVulkanShadowsLibrary::RecordPages(FVulkanScenePass& Pass, const FVulkanSha
     Update.ChangedCount = static_cast<uint32>(Shadows.ChangedCount);
     Update.Primitives = Pass.Gpu->Primitives->Address;
     Update.Frame = static_cast<uint32>(Pass.Frame);
-    Update.SectionCount = static_cast<uint32>(Pass.SectionCount);
+    Update.GroupCount = static_cast<uint32>(Pass.GroupCount);
     Update.Eye = Pass.Scene->View.Eye;
     Update.Turned = Shadows.bTurned ? 1u : 0u;
     Update.Totals = State.VisibleCounter.IsValid() ? State.VisibleCounter->Address : 0;
@@ -375,14 +375,10 @@ void LVulkanShadowsLibrary::AddCullAccesses(const FVulkanScenePass& Pass, TArray
     Accesses[Count++] = FGpuAccess(*State.ShadowInstanceCount, EGpuUse::ShaderWrite);
 }
 
-void LVulkanShadowsLibrary::Cull(FVulkanScenePass& Pass, const FCullConstants& Cull)
+void LVulkanShadowsLibrary::CullGroups(FVulkanScenePass& Pass, const FGroupCullConstants& Constants)
 {
-    if (Pass.ShadowLevels == 0)
-    {
-        return;
-    }
-    Pass.Bind(EScenePipeline::ShadowCull);
-    Pass.Pipelines->PushConstants(Pass.Commands, Cull);
+    Pass.Bind(EScenePipeline::ShadowGroupCull);
+    Pass.Pipelines->PushConstants(Pass.Commands, Constants);
     vkCmdDispatchIndirect(Pass.Commands, Pass.State->ShadowArgs->Buffer, offsetof(FShadowArgs, CullGroups));
 }
 

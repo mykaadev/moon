@@ -38,8 +38,8 @@ struct FShadowUpdateConstants
     FChangedCaster* Changed;
     uint ChangedCount;
 
-    // How many section records culling looks at
-    uint SectionCount;
+    // How many groups of sections culling looks at
+    uint GroupCount;
 
     // The eye, relative to the world's origin
     float3 Eye;
@@ -389,7 +389,7 @@ void PlanMain()
     }
     Counts->DrawnLevelCount = DrawnLevels;
     Constants.Args->GiveGroups = uint3(Given > 0 ? (Counts->Asked + 63) / 64 : 0, 1, 1);
-    Constants.Args->CullGroups = uint3(DrawnLevels > 0 ? (Constants.SectionCount + 63) / 64 : 0, 1, 1);
+    Constants.Args->CullGroups = uint3(DrawnLevels > 0 ? (Constants.GroupCount + 63) / 64 : 0, 1, 1);
     Constants.Args->CopyCorners = 6;
     Constants.Args->CopyPages = Redrawn + Given;
     Constants.Args->CopyFirstCorner = 0;

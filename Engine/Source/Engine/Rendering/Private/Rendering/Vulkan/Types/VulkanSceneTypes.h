@@ -79,6 +79,9 @@ struct FVulkanViewSlot final
     /** What occlusion culling's second pass reads */
     TUniquePtr<FVulkanBuffer> Occlusion;
 
+    /** What the test of the scene's groups reads: FGroupWork */
+    TUniquePtr<FVulkanBuffer> GroupWork;
+
     /** What the culling of clusters reads: FClusterWork, and the bins its draws go into */
     TUniquePtr<FVulkanBuffer> ClusterWork;
     TUniquePtr<FVulkanBuffer> ClusterBins;
@@ -142,6 +145,10 @@ struct FVulkanViewState final
 
     /** By cluster of each placed mesh, a bit for whether the camera saw it; swapped with Seen */
     TUniquePtr<FVulkanBuffer> SeenClusters[2];
+
+    /** The groups of the scene that the camera and the shadow pages may show, and what starts the test of their members */
+    TUniquePtr<FVulkanBuffer> GroupTasks;
+    TUniquePtr<FVulkanBuffer> GroupDispatch;
 
     /** What the GPU culls blocks of clusters with, then clusters: tasks or single clusters, and how many */
     TUniquePtr<FVulkanBuffer> BlockTasks;
@@ -327,6 +334,9 @@ struct FVulkanGpuScene final
     TUniquePtr<FVulkanBuffer> Primitives;
     TUniquePtr<FVulkanBuffer> Sections;
 
+    /** The groups of its sections */
+    TUniquePtr<FVulkanBuffer> Groups;
+
     /** The primitives sent this frame as they were before it, by record; the others are old */
     TUniquePtr<FVulkanBuffer> LastPrimitives;
 
@@ -439,8 +449,8 @@ struct FVulkanScenePass final
     /** How many levels of shadow pages culling sees, 0 without shadows */
     int32 ShadowLevels = 0;
 
-    /** How many section records the scene has, and how many primitive records, free ones too */
-    int32 SectionCount = 0;
+    /** How many groups of sections the scene has, and how many primitive records, free ones too */
+    int32 GroupCount = 0;
     int32 PrimitiveCount = 0;
 
     /** Binds the pipeline Pipeline, the one for a wind when something in the scene sways in it */
