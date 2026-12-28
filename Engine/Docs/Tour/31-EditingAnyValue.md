@@ -40,7 +40,7 @@ Details can edit a type that was written after the editor. There is no field cod
 
 ## A type becomes a description
 
-<!-- stop {"id": "values-describe", "file": "Engine/Source/Engine/Core/Public/Core/Reflection/Libraries/LReflectionLibrary.h", "from": "void LReflectionLibrary::DescribeValue(FPropertyInfo& Property)", "to": null, "mark": ["TPropertyType<ValueType>::Type", "std::is_enum_v<ValueType>", "IsList<ValueType>()", "&GetStruct<ValueType>()"], "checked": "0136d1e5b8c5"} -->
+<!-- stop {"id": "values-describe", "file": "Engine/Source/Engine/Core/Public/Core/Reflection/Libraries/LReflectionLibrary.h", "from": "void LReflectionLibrary::DescribeValue(FPropertyInfo& Property)", "to": null, "mark": ["TPropertyType<ValueType>::Type", "std::is_enum_v<ValueType>", "IsList<ValueType>()", "&GetStruct<ValueType>()"], "checked": "5a2d198fa4f4"} -->
 
 The compiler makes this choice for the type of each property. It is a simple value, an enum, a list, or a struct that has properties of its own. What the editor needs later, such as how to copy or to compare the value, is kept as a pointer to a function.
 

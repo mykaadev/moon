@@ -1,5 +1,6 @@
 #include "Core/Reflection/Libraries/LReflectionLibrary.h"
 
+#include "Core/Misc/Libraries/LMemoryLibrary.h"
 #include "Core/Strings/Libraries/LCharLibrary.h"
 #include "Core/Strings/Types/FTextLiteral.h"
 
@@ -92,6 +93,68 @@ void LReflectionLibrary::Copy(const FPropertyInfo& Property, void* To, const voi
     for (const FPropertyInfo& Inner : Property.Struct->Properties)
     {
         Copy(Inner, ValueTo, ValueFrom);
+    }
+}
+
+void LReflectionLibrary::Copy(const FStructInfo& Struct, void* To, const void* From)
+{
+    for (const FCopyStep& Step : Struct.CopySteps)
+    {
+        uint8* const ValueTo = static_cast<uint8*>(To) + Step.Offset;
+        const uint8* const ValueFrom = static_cast<const uint8*>(From) + Step.Offset;
+        if (Step.CopyValue != nullptr)
+        {
+            Step.CopyValue(ValueTo, ValueFrom);
+        }
+        else
+        {
+            LMemoryLibrary::Copy(ValueTo, ValueFrom, Step.Size);
+        }
+    }
+}
+
+void LReflectionLibrary::PlanCopy(FStructInfo& Struct)
+{
+    TArray<FCopyStep>& Steps = Struct.CopySteps;
+    const auto Add = [&Steps](int32 Offset, int32 Size, void (*CopyValue)(void*, const void*))
+    {
+        // Plain values side by side are one step
+        if (CopyValue == nullptr && !Steps.IsEmpty() && Steps.Last().CopyValue == nullptr && Steps.Last().Offset + Steps.Last().Size == Offset)
+        {
+            Steps.Last().Size += Size;
+            return;
+        }
+        FCopyStep& Step = Steps.Emplace();
+        Step.Offset = Offset;
+        Step.Size = Size;
+        Step.CopyValue = CopyValue;
+    };
+    for (const FPropertyInfo& Property : Struct.Properties)
+    {
+        if (Property.bTransient)
+        {
+            continue;
+        }
+        const void* const Address = Property.GetAddress(const_cast<void*>(Struct.Defaults));
+        const int32 Offset = static_cast<int32>(static_cast<const uint8*>(Address) - static_cast<const uint8*>(Struct.Defaults));
+        const FPropertyInfo& Value = Property.List != nullptr ? Property.List->Element : Property;
+        Struct.bHoldsReferences = Struct.bHoldsReferences || Value.Type == EPropertyType::EntityRef || Value.Type == EPropertyType::AnyOf
+            || (Value.Struct != nullptr && Value.Struct->bHoldsReferences);
+        if (Property.Type == EPropertyType::Struct)
+        {
+            for (const FCopyStep& Inner : Property.Struct->CopySteps)
+            {
+                Add(Offset + Inner.Offset, Inner.Size, Inner.CopyValue);
+            }
+        }
+        else if (Property.PlainSize > 0)
+        {
+            Add(Offset, Property.PlainSize, nullptr);
+        }
+        else
+        {
+            Add(Offset, 0, Property.CopyValue);
+        }
     }
 }
 

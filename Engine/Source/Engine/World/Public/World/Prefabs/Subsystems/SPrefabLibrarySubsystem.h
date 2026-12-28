@@ -98,6 +98,24 @@ private: // Types
         FEntity Entity;
     };
 
+    /** What makes a copy of a member, found once and not for each instance */
+    struct FPrefabCopy
+    {
+        /** The member it copies, and the place among the members of its parent; IndexNone without one */
+        FEntity Source;
+        int32 Parent = IndexNone;
+
+        /** What the entity is called, and where the Outliner keeps it */
+        FString Name;
+        FString Folder;
+
+        /** False for an entity that starts inactive */
+        bool bActive = true;
+
+        /** The types of its parts */
+        TArray<const struct FComponentType*> PartTypes;
+    };
+
     /** A prefab read so far */
     struct FLoadedPrefab
     {
@@ -106,6 +124,9 @@ private: // Types
 
         /** Its entities, sorted by path, so the root comes first */
         TArray<FPrefabMember> Members;
+
+        /** What copies each member, in the same order; empty before the first instance */
+        TArray<FPrefabCopy> Copies;
 
         /** True for a scene placed as an instance */
         bool bScene = false;
@@ -123,6 +144,12 @@ private: // Functions
 
     /** Reads the files of the prefabs that Objects place, and of those in them, on the worker threads, for the Load that follows */
     void ReadAhead(TArrayView<const FString> Objects);
+
+    /** Finds what copies the members of Prefab */
+    void PlanCopies(FLoadedPrefab& Prefab) const;
+
+    /** True when an entity of Prefab refers to another one of it */
+    [[nodiscard]] bool HasInnerReferences(FLoadedPrefab& Prefab) const;
 
     /** Reads Prefab's files and makes its entities, unless it did already; null when it cannot */
     FLoadedPrefab* Load(FAssetId Prefab);

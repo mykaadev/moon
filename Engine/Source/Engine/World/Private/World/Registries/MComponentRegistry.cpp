@@ -54,16 +54,60 @@ void MComponentRegistry::CopyParts(FEntity From, FEntity To, const TMap<FEntityI
         {
             continue;
         }
-        for (const FPropertyInfo& Property : Part.Type->Struct->Properties)
+        LReflectionLibrary::Copy(*Part.Type->Struct, Copy->Object, Part.Object);
+        if (Part.Type->Struct->bHoldsReferences)
         {
-            if (!Property.bTransient)
-            {
-                LReflectionLibrary::Copy(Property, Copy->Object, Part.Object);
-            }
+            RemapReferences(*Part.Type->Struct, Copy->Object, Ids);
         }
-        RemapReferences(*Part.Type->Struct, Copy->Object, Ids);
     }
     To.MarkChanged();
+}
+
+TArray<const FComponentType*> MComponentRegistry::GetPartTypes(FEntity Entity) const
+{
+    TArray<const FComponentType*> PartTypes;
+    for (const FComponentPart& Part : GetParts(Entity))
+    {
+        if (Part.Type->Struct != &LReflectionLibrary::GetStruct<CNameComponent>())
+        {
+            PartTypes.Add(Part.Type);
+        }
+    }
+    return PartTypes;
+}
+
+void MComponentRegistry::AddCopies(TArrayView<const FComponentType* const> PartTypes, FEntity From, FEntity To, const TMap<FEntityId, FEntityId>* Ids)
+{
+    const CBehaviorListComponent* const List = From.FindComponent<CBehaviorListComponent>();
+    int32 Next = 0;
+    for (const FComponentType* const Type : PartTypes)
+    {
+        const void* Source = nullptr;
+        if (Type->bBehavior)
+        {
+            // The types are in the order of the behaviors, of which one can have no registered type
+            while (List != nullptr && Next < List->Behaviors.Num() && !Type->IsType(*List->Behaviors[Next]))
+            {
+                ++Next;
+            }
+            Source = List != nullptr && Next < List->Behaviors.Num() ? dynamic_cast<const void*>(List->Behaviors[Next++].Get()) : nullptr;
+        }
+        else
+        {
+            Source = Type->Find(From);
+        }
+        if (Source == nullptr)
+        {
+            continue;
+        }
+        void* const Copy = Type->Add(To);
+        LReflectionLibrary::Copy(*Type->Struct, Copy, Source);
+        if (Ids != nullptr && Type->Struct->bHoldsReferences)
+        {
+            RemapReferences(*Type->Struct, Copy, *Ids);
+        }
+    }
+    ValidateBehaviors(To);
 }
 
 bool MComponentRegistry::HasReferencesTo(FEntity Entity, const TMap<FEntityId, FEntityId>& Ids) const
@@ -136,9 +180,10 @@ bool MComponentRegistry::RemapValue(const FPropertyInfo& Property, void* Value, 
 
 void MComponentRegistry::ValidateBehaviors(FEntity Entity)
 {
-    for (BBehavior* const Behavior : Entity.GetBehaviors())
+    const CBehaviorListComponent* const List = Entity.FindComponent<CBehaviorListComponent>();
+    for (int32 Index = 0; List != nullptr && Index < List->Behaviors.Num(); ++Index)
     {
-        Behavior->OnValidate();
+        List->Behaviors[Index]->OnValidate();
     }
 }
 

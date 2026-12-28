@@ -91,6 +91,9 @@ public: // Functions
     /** Copies Property's value from From to To, two instances of its type */
     static void Copy(const FPropertyInfo& Property, void* To, const void* From);
 
+    /** Copies every property but the transient ones from From to To, two instances of the type of Struct */
+    static void Copy(const FStructInfo& Struct, void* To, const void* From);
+
     /** Copies to To each property that its type and the type of From have under one name and with one form */
     static void CopyShared(const FStructInfo& ToStruct, void* To, const FStructInfo& FromStruct, const void* From);
 
@@ -242,6 +245,9 @@ private:
 
     /** Finds the sibling and values each edit condition reads; checks each names a bool or enum */
     static void ResolveConditions(FStructInfo& Struct, const TArray<FString>& Conditions);
+
+    /** Fills in how to copy all properties of Struct at once */
+    static void PlanCopy(FStructInfo& Struct);
 
     /** True when ValueType is a TArray */
     template <typename ValueType>
@@ -434,6 +440,7 @@ FStructInfo LReflectionLibrary::Describe()
     FMemberList List(Info);
     DescribeMembers<Type>(List);
     ResolveConditions(Info, List.Conditions);
+    PlanCopy(Info);
     return Info;
 }
 
@@ -468,6 +475,10 @@ FPropertyInfo& LReflectionLibrary::AddProperty(FMemberList& List)
 template <typename ValueType>
 void LReflectionLibrary::DescribeValue(FPropertyInfo& Property)
 {
+    if constexpr (std::is_trivially_copyable_v<ValueType>)
+    {
+        Property.PlainSize = static_cast<int32>(sizeof(ValueType));
+    }
     if constexpr (IsPropertyValue<ValueType>)
     {
         Property.Type = TPropertyType<ValueType>::Type;

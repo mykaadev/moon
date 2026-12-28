@@ -181,6 +181,12 @@ public: // Functions
     /** Removes Part from Entity */
     static void RemovePart(FEntity Entity, const FComponentPart& Part);
 
+    /** The types of the parts of Entity but its name, in the order of GetParts, for AddCopies */
+    [[nodiscard]] TArray<const FComponentType*> GetPartTypes(FEntity Entity) const;
+
+    /** Gives To, an entity without parts, a copy of the parts of From, whose types PartTypes are. References to an id in Ids follow it; null for none */
+    static void AddCopies(TArrayView<const FComponentType* const> PartTypes, FEntity From, FEntity To, const TMap<FEntityId, FEntityId>* Ids);
+
     /** Copies each registered part of From to To except the name, remapping references */
     void CopyParts(FEntity From, FEntity To, const TMap<FEntityId, FEntityId>& Ids) const;
 
@@ -235,9 +241,9 @@ private:
 
     /** Gives Entity the component with its default values */
     template <typename ComponentType>
-    static void AddTo(FEntity Entity)
+    static void* AddTo(FEntity Entity)
     {
-        Entity.AddComponent<ComponentType>(ComponentType{});
+        return &Entity.AddComponent<ComponentType>(ComponentType{});
     }
 
     /** Removes the component from Entity */
@@ -282,9 +288,9 @@ private:
 
     /** Gives Entity a behavior of BehaviorType with its default values, after its others */
     template <typename BehaviorType>
-    static void AddBehaviorTo(FEntity Entity)
+    static void* AddBehaviorTo(FEntity Entity)
     {
-        Entity.AddBehavior<BehaviorType>();
+        return &Entity.AddBehavior<BehaviorType>();
     }
 
     /** Removes Entity's behavior of exactly BehaviorType */
