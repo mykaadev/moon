@@ -96,9 +96,9 @@ Before these lines, the shader reads 32 by 32 points of the picture and takes th
 
 ## Bloom and screen colors
 
-<!-- stop {"id": "light-bloom", "file": "Engine/Source/Engine/Rendering/Shaders/Tonemap.slang", "from": "const float Cover = saturate(Scene.a);", "to": "const float3 Display = Constants.Tonemapper", "mark": ["lerp(Light, Glow", "Constants.Exposure.Scale", "AgX("], "checked": "066c84d77f24"} -->
+<!-- stop {"id": "light-bloom", "file": "Engine/Source/Engine/Rendering/Shaders/Tonemap.slang", "from": "const float Cover = saturate(Scene.a);", "to": "const float3 Display = ToPicture", "mark": ["lerp(Light, Glow", "Constants.Exposure.Scale", "ToPicture("], "checked": "b3b923045cee"} -->
 
-Bloom is a chain of smaller images. Each one is the mean of the one before, and then they are added up again from the smallest. That gives a wide and soft glow with a few cheap reads. `lerp` mixes the glow in and does not add it, so bloom spreads the light and does not make the whole picture brighter. At the end, the tonemapper fits light of any strength into the colors of a screen.
+Bloom is a chain of smaller images. Each one is the mean of the one before, and then they are added up again from the smallest. That gives a wide and soft glow with a few cheap reads. `lerp` mixes the glow in and does not add it, so bloom spreads the light and does not make the whole picture brighter. At the end, `ToPicture` runs the tonemapper, which fits light of any strength into the colors of a screen.
 
 [`Engine/Source/Engine/Rendering/Shaders/Tonemap.slang`](../../Source/Engine/Rendering/Shaders/Tonemap.slang)
 
