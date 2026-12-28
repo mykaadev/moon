@@ -9,7 +9,7 @@ import ShadowPages;
 // How many threads to start and what to draw this frame, as the GPU reads it
 struct FShadowArgs
 {
-    // The groups that give pages, and those that cull the casters: one row for each level that draws
+    // The groups that give pages, and those that cull the casters
     uint3 GiveGroups;
     uint Unused;
     uint3 CullGroups;
@@ -225,6 +225,14 @@ bool IsMarked(uint2* Marked, uint Level, int2 FromEye)
     return (Columns[InSquare.x / 32] & (1u << (InSquare.x % 32))) != 0;
 }
 
+// True when what sways in Page of level Level, counted from the world's origin, is drawn in this frame. All pages of a block have
+// the same turn, as they share a tile
+bool IsSwayTurn(uint Level, int2 Page)
+{
+    const uint2 Odd = select((Page & ShadowBlockPages) != 0, uint2(1), uint2(0));
+    return (Constants.Frame + Level + Odd.x + Odd.y * 2) % ShadowSwayTurns == 0;
+}
+
 // Goes through the pool: frees the pages that left their level's square, and draws those again that changed
 [shader("compute")]
 [numthreads(64, 1, 1)]
@@ -252,9 +260,10 @@ void KeepMain(uint3 Thread : SV_DispatchThreadID)
         const bool bWaits = IsInSquare(FromEye) && IsMarked(Pages.WaitingRows, Level, FromEye);
         const bool bRests = (Entry & ShadowEntryLater) != 0 && !bWaits;
         const bool bMoved = bRests || (IsInSquare(FromEye) && IsMarked(Pages.ChangedRows, Level, FromEye));
-        const bool bSways = IsInSquare(FromEye) && IsMarked(Pages.SwayingRows, Level, FromEye);
-        const bool bChanged = bMoved || bSways || bWaited || bUnfinished
-                              || abs(GetCellsAway(Pages, Entry)) > MostCellsAway;
+        const bool bSways = (Entry & ShadowEntrySways) != 0
+                            || (IsInSquare(FromEye) && IsMarked(Pages.SwayingRows, Level, FromEye));
+        const bool bUrgent = bMoved || bWaited || bUnfinished || abs(GetCellsAway(Pages, Entry)) > MostCellsAway;
+        const bool bChanged = bUrgent || bSways;
         Page.Age = bSeen ? 0 : min(Page.Age + 1, 255u);
         Page.FromEye = FromEye;
         if (!IsInSquare(FromEye) || (bChanged && Page.Age >= ShadowPageKeptAge))
@@ -264,9 +273,13 @@ void KeepMain(uint3 Thread : SV_DispatchThreadID)
         }
         else
         {
-            Entry &= ~(ShadowEntryDrawn | ShadowEntryStale | ShadowEntryLater);
+            Entry &= ~(ShadowEntryDrawn | ShadowEntryStale | ShadowEntryLater | ShadowEntrySways);
             Entry |= bWaits ? ShadowEntryLater : 0;
-            if (bChanged)
+            if (!bUrgent && bSways && !IsSwayTurn(Level, Held.EyePage + FromEye))
+            {
+                Entry |= ShadowEntrySways;
+            }
+            else if (bChanged)
             {
                 uint Order;
                 InterlockedAdd(Pages.Counts->Redrawn, 1u, Order);
@@ -374,8 +387,9 @@ void PlanMain()
         }
         Start += Asks;
     }
+    Counts->DrawnLevelCount = DrawnLevels;
     Constants.Args->GiveGroups = uint3(Given > 0 ? (Counts->Asked + 63) / 64 : 0, 1, 1);
-    Constants.Args->CullGroups = uint3(DrawnLevels > 0 ? (Constants.SectionCount + 63) / 64 : 0, DrawnLevels, 1);
+    Constants.Args->CullGroups = uint3(DrawnLevels > 0 ? (Constants.SectionCount + 63) / 64 : 0, 1, 1);
     Constants.Args->CopyCorners = 6;
     Constants.Args->CopyPages = Redrawn + Given;
     Constants.Args->CopyFirstCorner = 0;

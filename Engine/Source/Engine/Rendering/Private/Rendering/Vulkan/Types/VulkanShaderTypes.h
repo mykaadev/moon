@@ -74,11 +74,12 @@ struct FShadowPageCounts final
     uint32 Ages[8] = {};
     uint32 AgePlaces[8] = {};
 
-    /** By level: what is asked, where it starts and what is drawn; then the levels drawn */
+    /** By level: what is asked, where it starts and what is drawn; then the levels drawn and how many they are */
     uint32 LevelAsks[16] = {};
     uint32 LevelPlaces[16] = {};
     uint32 LevelDrawn[16] = {};
     uint32 DrawnLevels[16] = {};
+    uint32 DrawnLevelCount = 0;
 };
 
 // What the shadow pages keep between frames; the GPU alone writes it
@@ -697,7 +698,9 @@ struct FCullView final
 
     /** 1 plus the level of shadow pages it draws; 0 for the camera */
     uint32 ShadowLevel = 0;
-    uint32 Unused = 0;
+
+    /** How many times farther a cluster may stray when the wind moves it */
+    float SwayDetail = 1.0f;
 
     /** With W 1 where it looks from, relative to the eye; with W 0 the direction it looks along */
     FVector Viewer;

@@ -49,7 +49,7 @@ A part gets simpler when that changes the picture by less than about one pixel. 
 | `1` | The default. Outlines look the same, and fine shading can change a little |
 | `2` and more | Fewer triangles, and you can see the changes |
 
-Shadows pick their own detail: a mesh may stray from its full shape by about one point of the [shadow map](Shadows.md#how-it-works), which is about as wide as a pixel. With `0`, shadows have the full shape too.
+Shadows pick their own detail: a mesh may stray from its full shape by about one point of the [shadow map](Shadows.md#how-it-works), which is about as wide as a pixel. Plants that sway in the wind may stray by two. With `0`, shadows have the full shape too.
 
 `show clusterlevels` gives each cluster the color of its level. `show detailerror` shows how many pixels it is away from the full mesh. See [View Modes](Views.md#cluster-levels).
 

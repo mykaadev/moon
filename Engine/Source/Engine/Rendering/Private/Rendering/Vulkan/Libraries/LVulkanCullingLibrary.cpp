@@ -300,7 +300,7 @@ void LVulkanCullingLibrary::WriteViews(FVulkanScenePass& Pass, const FVulkanShad
     Views[0] = Camera;
     for (int32 Level = 0; Level < Shadows.LevelCount; ++Level)
     {
-        Views[1 + Level] = MakeShadowView(Shadows, Level);
+        Views[1 + Level] = MakeShadowView(Shadows, Level, Pass.Wind != 0);
     }
     Pass.Device->FlushBuffer(Buffer);
 }
@@ -314,7 +314,7 @@ FDetailView LVulkanCullingLibrary::GetDetailView(const FDrawScene& Scene, float 
                                       : FDetailView::Orthographic(PixelSize, Pixels);
 }
 
-FCullView LVulkanCullingLibrary::MakeShadowView(const FVulkanShadowFrame& Shadows, int32 Level)
+FCullView LVulkanCullingLibrary::MakeShadowView(const FVulkanShadowFrame& Shadows, int32 Level, bool bWind)
 {
     // Pages outlive the camera's moves, so their casters allow the same error everywhere
     const float Texel = LShadowPagesLibrary::GetTexelSize(Level);
@@ -323,6 +323,7 @@ FCullView LVulkanCullingLibrary::MakeShadowView(const FVulkanShadowFrame& Shadow
     View.FlagMatch = MInstanceScene::FlagCastsShadows;
     View.MinRadius = 0.5f * Texel;
     View.DetailBase = Shadows.CasterTexels * Texel;
+    View.SwayDetail = bWind ? SwayDetail : 1.0f;
     View.Viewer = Shadows.Sun;
     View.ShadowLevel = static_cast<uint32>(1 + Level);
     return View;

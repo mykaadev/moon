@@ -47,6 +47,7 @@ The engine keeps the shadows that it drew. A scene that stands still draws none,
 | Nothing moves | Nothing |
 | The camera moves | The shadows that come into view |
 | A mesh moves, appears or changes | The parts of the map that it touches |
+| Plants sway in the wind | A quarter of the parts with plants in each frame |
 | The sun turns by a tenth of a degree | All shadows in view |
 
 So let a sun of a day and night cycle turn slowly. A sun that turns more than a tenth of a degree each second draws all shadows in each frame. `show shadow.updates` shows in red what the engine drew in this frame.
@@ -90,8 +91,8 @@ In each frame, the GPU does these steps:
 
 1. **Find what changed.** It marks the pages that a changed mesh touched, before and after the change. Where a texel is wide, a small movement does not show. Such a page waits until the mesh has moved by about half a texel.
 2. **Update the pages.** It keeps the pages that are still true, and gives a place in the pool to those that the camera needs for the first time. The pages that nobody looked at for the longest time make room.
-3. **Cull.** The passes that cull the meshes for the camera do so for each level too, with [Selene](Selene.md) by cluster. They skip all that touches no page that is drawn in this frame.
-4. **Draw.** Meshes go into **tiles** of 4 by 4 pages. A triangle that covers many pages is then drawn one time and not many times. When there are too few tiles, what moves by itself comes first. Pages with only plants in the wind take turns, and keep their last shadow until then.
+3. **Cull.** The passes that cull the meshes for the camera do so for each level too, with [Selene](Selene.md) by cluster. They skip all that touches no page that is drawn in this frame. The shadows of plants in the wind use simpler triangles than those of other meshes, as nobody sees it while they move.
+4. **Draw.** Meshes go into **tiles** of 4 by 4 pages. A triangle that covers many pages is then drawn one time and not many times. When there are too few tiles, what moves by itself comes first. Pages with only plants in the wind take turns: each one is drawn every fourth frame, and keeps its last shadow until then.
 5. **Copy.** The pages go from the tiles into the pool.
 6. **Mark.** After the picture is drawn, its depth tells which pages the camera sees. The next frame has them.
 

@@ -62,9 +62,9 @@ The map is divided into pages of 128 by 128 texels, and the pages live in one im
 
 ## Keep, draw again, or let go
 
-<!-- stop {"id": "shadows-keep", "file": "Engine/Source/Engine/Rendering/Shaders/ShadowUpdate.slang", "from": "const bool bSeen = Pages.Marks[Place] != 0", "to": "Pages.Table[Place] = Entry;", "mark": ["bSeen", "IsMarked(", "Page.Owner = 0;", "GetBudget()", "ShadowEntryStale;"], "checked": "1bba1b5c7a3b"} -->
+<!-- stop {"id": "shadows-keep", "file": "Engine/Source/Engine/Rendering/Shaders/ShadowUpdate.slang", "from": "const bool bSeen = Pages.Marks[Place] != 0", "to": "Pages.Table[Place] = Entry;", "mark": ["bSeen", "IsMarked(", "Page.Owner = 0;", "GetBudget()", "ShadowEntryStale;"], "checked": "707a4eadc72b"} -->
 
-This is where a scene that stands still becomes cheap: a page without a change is kept as it is, and so is one where a mesh moved too little to show. A changed page is drawn again, even if that is every page of the frame. Only after a frame with more meshes or tiles than there was room for, a limit applies: half of the pages that the last frame drew, and then two times as many with each frame. The pages past the limit keep their old content and wait. A changed page that no pixel needed for four frames is not worth a new drawing, so it gives its place back.
+This is where a scene that stands still becomes cheap: a page without a change is kept as it is, and so is one where a mesh moved too little to show. A changed page is drawn again, even if that is every page of the frame. Where nothing changed but plants that sway in the wind, a page waits for its turn, which comes every fourth frame. Only after a frame with more meshes or tiles than there was room for, a limit applies: half of the pages that the last frame drew, and then two times as many with each frame. The pages past the limit keep their old content and wait. A changed page that no pixel needed for four frames is not worth a new drawing, so it gives its place back.
 
 [`Engine/Source/Engine/Rendering/Shaders/ShadowUpdate.slang`](../../Source/Engine/Rendering/Shaders/ShadowUpdate.slang)
 

@@ -48,7 +48,9 @@ public struct FCullView
 
     // 1 plus the level of shadow pages it draws; 0 for the camera
     public uint ShadowLevel;
-    public uint Unused;
+
+    // How many times farther a cluster may stray when the wind moves it
+    public float SwayDetail;
 
     // With w 1 where it looks from, relative to the eye; with w 0 the direction it looks along
     public float4 Viewer;
@@ -294,6 +296,14 @@ public static const uint ClusterFacingAway = 2;
 public static const uint ClusterHidden = 3;
 public static const uint ClusterReasonShift = 30;
 
+// How far a surface of Primitive that is Distance from the eye may stray for View, in centimeters of the world
+float GetStrayAllowed(FCullView View, FPrimitive Primitive, float Distance)
+{
+    precise const float Allowed =
+        (View.DetailBase + View.DetailPerDistance * Distance) * (MaySway(Primitive) ? View.SwayDetail : 1.0);
+    return Allowed;
+}
+
 // How far a surface of Primitive, drawn by Batch, in the sphere at Center may stray for View, in the mesh's own
 // centimeters. All of a mesh in a pose is one sphere, as its parts are where the bones are: then it is as fine
 // everywhere and no gap opens. Precise, so that all who ask about the same sphere get the same answer to the last bit
@@ -305,7 +315,7 @@ public float GetAllowedError(FCullView View, FPrimitive Primitive, FBatchDraw Ba
     precise const float Scale = sqrt(max(Axes.x, max(Axes.y, Axes.z)));
     const float3 Place = bPosed ? Primitive.Sphere.xyz - Eye : PlacePoint(Primitive, Eye, Center);
     precise const float Distance = max(length(Place) - (bPosed ? Primitive.Sphere.w : Radius * Scale), 0.0);
-    precise const float Allowed = (View.DetailBase + View.DetailPerDistance * Distance) / max(Scale, 1e-6);
+    precise const float Allowed = GetStrayAllowed(View, Primitive, Distance) / max(Scale, 1e-6);
     return max(Allowed, Batch.LeastError);
 }
 
@@ -322,7 +332,7 @@ public bool MayShowBlock(FCullView View, FPrimitive Primitive, FBatchDraw Batch,
     const float3 Axes = AxisLengths(Primitive);
     const float Scale = sqrt(max(Axes.x, max(Axes.y, Axes.z)));
     const float Farthest = length(PlacePoint(Primitive, Eye, Block.DetailCenter)) + Block.DetailRadius * Scale;
-    const float Most = (View.DetailBase + View.DetailPerDistance * Farthest) / max(Scale, 1e-6);
+    const float Most = GetStrayAllowed(View, Primitive, Farthest) / max(Scale, 1e-6);
     return Block.MostError > Least * 0.999 && Block.LeastError <= Most * 1.001;
 }
 

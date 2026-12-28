@@ -35,14 +35,20 @@ public static const uint ShadowEntryStale = 1u << 21;
 // Another bit: a caster in it moved, by less than half a texel
 public static const uint ShadowEntryLater = 1u << 22;
 
+// And one more: something in it sways, and its turn comes in one of the next frames
+public static const uint ShadowEntrySways = 1u << 23;
+
 // Bits of a block until it has its tile: it draws a page of what sways, one that waited in the frame before, and one that is
 // new or in which a caster moved
 public static const uint ShadowBlockSways = 1u << 29;
 public static const uint ShadowBlockWaited = 1u << 30;
 public static const uint ShadowBlockMoved = 1u << 31;
 
-// How many tiles of a frame go to what only sways. In a wide meadow the shadows of the grass take turns, and follow it a
-// frame or two later
+// Shadows of what only sways are drawn every so many frames. Each of four blocks side by side has another turn, so all frames
+// take about as long
+public static const uint ShadowSwayTurns = 4;
+
+// How many tiles of a frame go to what only sways. What gets none comes first in the next frame
 public static const uint ShadowSwayTiles = 48;
 
 // A page is thrown away after this many frames without being seen when a caster in it changes. One frame looks at one
@@ -104,8 +110,9 @@ public struct FShadowPageCounts
     public uint LevelPlaces[16];
     public uint LevelDrawn[16];
 
-    // The levels that draw a page
+    // The levels that draw a page, and how many they are
     public uint DrawnLevels[16];
+    public uint DrawnLevelCount;
 };
 
 // What the pages keep from frame to frame

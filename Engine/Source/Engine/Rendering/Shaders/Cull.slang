@@ -291,10 +291,36 @@ void CullMain(uint3 Thread : SV_DispatchThreadID)
     CullSection(Thread.x, 0);
 }
 
-// The levels of shadow pages that draw something this frame, for each section
+// The levels of shadow pages that draw something this frame, for each section. Most sections touch none of their pages, so the
+// section is read once for all levels
 [shader("compute")]
 [numthreads(64, 1, 1)]
 void ShadowCullMain(uint3 Thread : SV_DispatchThreadID)
 {
-    CullSection(Thread.x, 1 + Constants.Shadows.Counts->DrawnLevels[Thread.y]);
+    if (Thread.x >= Constants.Count)
+    {
+        return;
+    }
+    const FSection Section = Constants.Sections[Thread.x];
+    if (Section.Primitive == FreeSection)
+    {
+        return;
+    }
+    const FPrimitive Primitive = Constants.Primitives[Section.Primitive];
+    if ((Primitive.Flags & InstanceCastsShadows) == 0)
+    {
+        return;
+    }
+    FShadowPages* Shadows = Constants.Shadows;
+    const float4 Sphere = float4(Primitive.Sphere.xyz - Constants.Eye,
+                                 Primitive.Sphere.w + GetSwayReach(Primitive, Constants.Forces, Section.Primitive));
+    for (uint Place = 0; Place < Shadows.Counts->DrawnLevelCount; ++Place)
+    {
+        const uint Level = Shadows.Counts->DrawnLevels[Place];
+        if (Primitive.Sphere.w >= Constants.Views[1 + Level].MinRadius
+            && TouchesDrawnPage(Shadows, GetShadowRect(Shadows, Level, Sphere)))
+        {
+            CullSection(Thread.x, 1 + Level);
+        }
+    }
 }

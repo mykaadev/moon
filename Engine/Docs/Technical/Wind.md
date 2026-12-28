@@ -142,7 +142,7 @@ A scene without a wind pays nothing. With one, only meshes that sway cost more:
 - `GPU.SwayForce` finds the forces. It is short, even for a hundred thousand plants.
 - Plant Pushers add one small step on the GPU, `GPU.PushPlants`, only while something pushes or plants still stand up.
 - With solid things near the camera, the air takes a step twenty times a second. It runs on a worker thread, so the frame does not wait for it. The trace shows it as `Wind.MoveAir`. The game's own thread looks at a small part of the colliders in each step, as `Wind.FindObstacles`. Without solid things only that look is left.
-- Their shadows change all the time, so the engine draws them again. Shadows far from the camera are drawn again less often, because a small movement does not show there.
+- Their shadows change all the time, so the engine draws them again: a quarter of them in each frame, with simpler triangles. Shadows far from the camera are drawn again less often, because a small movement does not show there.
 
 In a wide meadow, most of the time goes into the shadows of the grass near the camera. To save it, turn off `bCastShadows` for small grass, or lower the `Sharpness` of the [shadows](Shadows.md).
 
