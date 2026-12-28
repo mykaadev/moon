@@ -3,7 +3,7 @@
 #include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
 #include "Core/FileSystem/Objects/MFileWatcher.h"
-#include "Platform/Objects/MProcess.h"
+#include "Rendering/Objects/MShaderCompile.h"
 
 static constexpr FLogCategory LogShaders = FLogCategory("Shaders");
 
@@ -38,13 +38,7 @@ MShaderReloader::MShaderReloader(TUniquePtr<MFileWatcher> InWatcher, FStringView
 {
 }
 
-MShaderReloader::~MShaderReloader()
-{
-    for (FCompile& Compile : Running)
-    {
-        Compile.Process->Kill();
-    }
-}
+MShaderReloader::~MShaderReloader() = default;
 
 TArray<MShaderReloader::FCompiled> MShaderReloader::Update()
 {
@@ -64,36 +58,22 @@ TArray<MShaderReloader::FCompiled> MShaderReloader::Update()
     for (int32 Index = Running.Num() - 1; Index >= 0; --Index)
     {
         FCompile& Compile = Running[Index];
-        Compile.Log += Compile.Process->ReadOutput();
-        const TOptional<int32> ExitCode = Compile.Process->GetExitCode();
-        if (!ExitCode.IsSet())
+        TOptional<TResult<TArray<uint32>>> Spirv = Compile.Compile->TakeResult();
+        if (!Spirv.IsSet())
         {
             continue;
         }
-        Compile.Log += Compile.Process->ReadOutput();
-        const TResult<TArray<uint8>> Bytes = ExitCode.GetValue() == 0
-            ? LFileSystemLibrary::ReadBinaryFile(Compile.Output)
-            : TResult<TArray<uint8>>(MakeError("{}", Compile.Log.TrimStartAndEnd()));
-        if (Bytes.IsError() || Bytes.GetValue().Num() % 4 != 0 || Bytes.GetValue().IsEmpty())
+        if (Spirv->IsError())
         {
-            LLogLibrary::Error(LogShaders, "The shader {} did not compile: {}", Compile.Name,
-                Bytes.IsError() ? Bytes.GetError().Message : FString("the compiler wrote no SPIR-V."));
+            LLogLibrary::Error(LogShaders, "The shader {} did not compile: {}", Compile.Name, Spirv->GetError().Message);
         }
         else
         {
-            // SPIR-V is a list of 32-bit words, written lowest byte first
-            const TArray<uint8>& Code = Bytes.GetValue();
             FCompiled Shader;
             Shader.Name = Compile.Name;
-            Shader.Spirv.Reserve(Code.Num() / 4);
-            for (int32 Byte = 0; Byte < Code.Num(); Byte += 4)
-            {
-                Shader.Spirv.Add(static_cast<uint32>(Code[Byte]) | (static_cast<uint32>(Code[Byte + 1]) << 8)
-                    | (static_cast<uint32>(Code[Byte + 2]) << 16) | (static_cast<uint32>(Code[Byte + 3]) << 24));
-            }
+            Shader.Spirv = Spirv->StealValue();
             Compiled.Add(MoveTemp(Shader));
         }
-        (void)LFileSystemLibrary::DeleteFile(Compile.Output);
         Running.RemoveAt(Index);
     }
     return Compiled;
@@ -154,26 +134,21 @@ void MShaderReloader::StartCompile(FStringView Path)
     {
         if (Running[Index].Name == Name)
         {
-            Running[Index].Process->Kill();
             Running.RemoveAt(Index);
         }
     }
 
-    // The same options as the build's, into a file of its own
     const FString Output = LPathLibrary::Combine(
         LFileSystemLibrary::GetTempDirectory(), FString::Format("moon-{}-{}.spv", Name, reinterpret_cast<uintptr_t>(this)));
-    FProcessDesc Desc;
-    Desc.Arguments = {Compiler, FString(Path), "-target", "spirv", "-fvk-use-entrypoint-name", "-O2", "-o", Output};
-    TResult<TUniquePtr<MProcess>> Process = MProcess::Create(Desc);
-    if (Process.IsError())
+    TResult<TUniquePtr<MShaderCompile>> Compile = MShaderCompile::Start(Compiler, LPathLibrary::GetDirectory(Path), Path, Output);
+    if (Compile.IsError())
     {
-        LLogLibrary::Error(LogShaders, "Cannot start the shader compiler: {}", Process.GetError().Message);
+        LLogLibrary::Error(LogShaders, "Cannot start the shader compiler: {}", Compile.GetError().Message);
         return;
     }
     LLogLibrary::Info(LogShaders, "Compiling the shader {}.", Name);
     FCompile Started;
     Started.Name = Name;
-    Started.Output = Output;
-    Started.Process = Process.StealValue();
+    Started.Compile = Compile.StealValue();
     Running.Add(MoveTemp(Started));
 }

@@ -1,0 +1,168 @@
+[Asset]
+Id = "4844acc8-cafd-5364-a9e0-bfb63a51d830"
+Type = "MaterialGraph"
+#~ data
+[MaterialGraph]
+
+[[MaterialGraph.Nodes]]
+Id = "surface"
+Place = [1500.0, 0.0]
+Value = { Type = "MaterialSurfaceNode" }
+
+[[MaterialGraph.Nodes]]
+Id = "bricks"
+Place = [0.0, 0.0]
+Value = { Type = "MaterialImageNode", Name = "Wall", Image = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9", Tiling = 2.0 }
+
+[[MaterialGraph.Nodes]]
+Id = "bumps"
+Place = [0.0, 620.0]
+Value = { Type = "MaterialNormalImageNode", Name = "Wall Bumps", Image = "7ae30ca3-296f-492c-ac38-308982cb267e", Tiling = 2.0 }
+
+[[MaterialGraph.Nodes]]
+Id = "moss"
+Place = [820.0, -150.0]
+Value = { Type = "MaterialColorNode", Name = "Moss", Value = "#3E5B1FFF" }
+
+[[MaterialGraph.Nodes]]
+Id = "facing"
+Place = [0.0, 240.0]
+Value = { Type = "MaterialFacingNode" }
+
+[[MaterialGraph.Nodes]]
+Id = "split"
+Place = [220.0, 240.0]
+Value = { Type = "MaterialSplitNode" }
+
+[[MaterialGraph.Nodes]]
+Id = "noise"
+Place = [0.0, 400.0]
+Value = { Type = "MaterialNoiseNode", Size = 35.0, Detail = 4 }
+
+[[MaterialGraph.Nodes]]
+Id = "sum"
+Place = [480.0, 260.0]
+Value = { Type = "MaterialAddNode" }
+
+[[MaterialGraph.Nodes]]
+Id = "much"
+Place = [480.0, 430.0]
+Value = { Type = "MaterialNumberNode", Name = "Moss Starts", Value = 1.25 }
+
+[[MaterialGraph.Nodes]]
+Id = "end"
+Place = [700.0, 430.0]
+Value = { Type = "MaterialAddNode", Second = 0.25 }
+
+[[MaterialGraph.Nodes]]
+Id = "step"
+Place = [900.0, 260.0]
+Value = { Type = "MaterialStepNode" }
+
+[[MaterialGraph.Nodes]]
+Id = "mix"
+Place = [1180.0, 0.0]
+Value = { Type = "MaterialMixNode" }
+
+[[MaterialGraph.Nodes]]
+Id = "rough"
+Place = [1180.0, 260.0]
+Value = { Type = "MaterialMixNode", First = 0.8, Second = 1.0 }
+
+[[MaterialGraph.Links]]
+Id = "link-1"
+From = "facing"
+Out = "Way"
+To = "split"
+In = "Value"
+
+[[MaterialGraph.Links]]
+Id = "link-2"
+From = "split"
+Out = "Z"
+To = "sum"
+In = "First"
+
+[[MaterialGraph.Links]]
+Id = "link-3"
+From = "noise"
+Out = "Result"
+To = "sum"
+In = "Second"
+
+[[MaterialGraph.Links]]
+Id = "link-4"
+From = "sum"
+Out = "Result"
+To = "step"
+In = "Value"
+
+[[MaterialGraph.Links]]
+Id = "link-5"
+From = "much"
+Out = "Number"
+To = "step"
+In = "From"
+
+[[MaterialGraph.Links]]
+Id = "link-6"
+From = "much"
+Out = "Number"
+To = "end"
+In = "First"
+
+[[MaterialGraph.Links]]
+Id = "link-7"
+From = "end"
+Out = "Result"
+To = "step"
+In = "To"
+
+[[MaterialGraph.Links]]
+Id = "link-8"
+From = "bricks"
+Out = "Color"
+To = "mix"
+In = "First"
+
+[[MaterialGraph.Links]]
+Id = "link-9"
+From = "moss"
+Out = "Color"
+To = "mix"
+In = "Second"
+
+[[MaterialGraph.Links]]
+Id = "link-10"
+From = "step"
+Out = "Result"
+To = "mix"
+In = "Share"
+
+[[MaterialGraph.Links]]
+Id = "link-11"
+From = "step"
+Out = "Result"
+To = "rough"
+In = "Share"
+
+[[MaterialGraph.Links]]
+Id = "link-12"
+From = "mix"
+Out = "Result"
+To = "surface"
+In = "Color"
+
+[[MaterialGraph.Links]]
+Id = "link-13"
+From = "rough"
+Out = "Result"
+To = "surface"
+In = "Roughness"
+
+[[MaterialGraph.Links]]
+Id = "link-14"
+From = "bumps"
+Out = "Normal"
+To = "surface"
+In = "Normal"

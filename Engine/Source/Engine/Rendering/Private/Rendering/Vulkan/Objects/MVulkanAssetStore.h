@@ -5,6 +5,7 @@
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
 
 struct FGpuMaterial;
+struct FGraphPipelines;
 
 // Where one mesh's vertices and indices lie in the shared mesh pages
 struct FMeshRange final
@@ -104,8 +105,23 @@ public: // Functions
      * levels, so Rest has to stay as long; only on the device's thread */
     [[nodiscard]] TResult<FMeshRange> AllocatePosedMesh(const FMeshRange& Rest, int32 CornerCount);
 
-    /** Places Material alone in the material buffer; only on the thread that made the device */
-    [[nodiscard]] TResult<FMeshRange> AllocateMaterial(const FGpuMaterial& Material);
+    /** Places Material alone in the material buffer, with the Numbers of its graph after it; only on the thread that made the device */
+    [[nodiscard]] TResult<FMeshRange> AllocateMaterial(const FGpuMaterial& Material, TArrayView<const float> Numbers = {});
+
+    /** Keeps Pipelines, the shader of a material graph, and gives the number that materials name it by, from 1 on */
+    [[nodiscard]] TResult<uint32> AddGraph(const FGraphPipelines& Pipelines);
+
+    /** Destroys Pipelines, which no frame uses */
+    void DestroyGraph(const FGraphPipelines& Pipelines) const;
+
+    /** Destroys the shader Graph and frees its number once the frames that may use it have finished */
+    void ReleaseGraphLater(uint32 Graph);
+
+    /** The numbers of the shaders of material graphs that there are, in no order */
+    [[nodiscard]] TArrayView<const uint32> GetGraphs() const { return Graphs; }
+
+    /** The shader Graph, one of GetGraphs */
+    [[nodiscard]] const FGraphPipelines& GetGraph(uint32 Graph) const;
 
     /** Gives Range's space and material slots back once the frames that may use them have finished */
     void ReleaseLater(const FMeshRange& Range);
@@ -194,6 +210,12 @@ private: // Variables
     /** Every placed mesh's materials, and which of its slots are taken */
     TUniquePtr<FVulkanBuffer> MaterialBuffer;
     VmaVirtualBlock MaterialSpace = VK_NULL_HANDLE;
+
+    /** The shaders of material graphs, by their number less one; null for a free number */
+    TArray<TUniquePtr<FGraphPipelines>> GraphPipelines;
+
+    /** The numbers of those that materials may still get */
+    TArray<uint32> Graphs;
 
     /** The textures in GPU memory, by image serial */
     TMap<uint64, FResidentTexture> ResidentTextures;

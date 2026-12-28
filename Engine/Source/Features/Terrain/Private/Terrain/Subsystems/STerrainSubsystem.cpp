@@ -361,6 +361,7 @@ void STerrainSubsystem::UpdateSurface(FMade& Made, const FTerrainGround& Ground,
         // With layers, their images give the roughness and metalness, so the material's own stay at 1
         Made.Material = FAssetId();
         Made.Images.Reset();
+        Made.bGraph = false;
         Surface = FMeshMaterial();
         if (bLayered)
         {
@@ -373,6 +374,7 @@ void STerrainSubsystem::UpdateSurface(FMade& Made, const FTerrainGround& Ground,
         Made.Material = Terrain.Material;
         const TResult<FMaterial> Read = LMaterialsLibrary::Load(*Registry, Terrain.Material);
         Surface = LMaterialsLibrary::MakeMeshMaterial(Read.IsOk() ? Read.GetValue() : FMaterial());
+        Made.bGraph = Read.IsOk() && Read->Graph.IsValid();
         if (Read.IsError())
         {
             LLogLibrary::Warning(LogTerrain, "Terrain '{}' draws plain white under its layers: {}", Made.Terrain.GetName(),
@@ -380,6 +382,7 @@ void STerrainSubsystem::UpdateSurface(FMade& Made, const FTerrainGround& Ground,
         }
         TakeImages(Made);
     }
+    ShowGraphMaterial(Made, Made.bGraph && !bLayered ? Terrain.Material : FAssetId());
     Surface.Layers.SetNum(0);
     for (int32 Index = 0; Index < LMathLibrary::Min(Terrain.Layers.Num(), FMeshMaterial::MaxLayers); ++Index)
     {
@@ -694,6 +697,22 @@ void STerrainSubsystem::FinishBuilds()
     }
 }
 
+void STerrainSubsystem::ShowGraphMaterial(FMade& Made, FAssetId Id)
+{
+    if (Made.GraphMaterial == Id)
+    {
+        return;
+    }
+    Made.GraphMaterial = Id;
+    for (const FEntity Child : LGeneratedChildrenLibrary::Gather(Made.Terrain))
+    {
+        if (Child.HasComponent<CStaticMeshComponent>())
+        {
+            Child.SetIfChanged(&CStaticMeshComponent::Material, Id);
+        }
+    }
+}
+
 void STerrainSubsystem::ShowChunk(const FMade& Made, int32 Chunk)
 {
     const FEntity Child = FindChunk(Made, Chunk);
@@ -704,7 +723,9 @@ void STerrainSubsystem::ShowChunk(const FMade& Made, int32 Chunk)
     }
     else
     {
-        Child.AddComponent<CStaticMeshComponent>().Mesh = Mesh;
+        CStaticMeshComponent& Drawn = Child.AddComponent<CStaticMeshComponent>();
+        Drawn.Mesh = Mesh;
+        Drawn.Material = Made.GraphMaterial;
     }
 }
 

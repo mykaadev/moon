@@ -20,9 +20,9 @@ private:
     friend class MRenderer;
     friend class MInstanceScene;
 
-    /** The material Values placed at InRange in InStore, which shows InTextures */
+    /** The material Values placed at InRange in InStore, which shows InTextures and draws with InShader, null for the usual one */
     AMaterialAsset(class MVulkanAssetStore& InStore, const struct FMeshRange& InRange,
-        TArray<TSharedPtr<class ATextureAsset>> InTextures, const struct FMeshMaterial& Values);
+        TArray<TSharedPtr<class ATextureAsset>> InTextures, const struct FMeshMaterial& Values, TSharedPtr<class MMaterialShader> InShader);
 
 private: // Variables
     /** The store that gives its space back */
@@ -42,6 +42,9 @@ private: // Variables
 
     /** Its images, shared with whatever else shows them */
     TArray<TSharedPtr<class ATextureAsset>> Textures;
+
+    /** The shader of its graph, shared with other materials; null without one */
+    TSharedPtr<class MMaterialShader> Shader;
 };
 
 // A reference to a material holds a Material asset

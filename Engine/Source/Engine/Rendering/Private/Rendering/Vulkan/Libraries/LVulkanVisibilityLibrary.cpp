@@ -4,6 +4,7 @@
 #include "Rendering/Vulkan/Libraries/LVulkanAntiAliasingLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanBarriersLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanClustersLibrary.h"
+#include "Rendering/Vulkan/Libraries/LVulkanGraphsLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanMeshPassLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanPipelinesLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanSceneDrawsLibrary.h"
@@ -30,6 +31,7 @@ void LVulkanVisibilityLibrary::Reserve(FVulkanScenePass& Pass)
         Pass.Images->Shown =
             Pass.Device->MakeTarget(Pass.Size, MVulkanScenePipelines::ShownFormat, "Visibility buffer");
     }
+    LVulkanGraphsLibrary::Reserve(Pass);
 }
 
 void LVulkanVisibilityLibrary::WriteSources(FVulkanScenePass& Pass, TArrayView<const MInstanceScene::FBatch> Batches)
@@ -88,14 +90,22 @@ void LVulkanVisibilityLibrary::Resolve(FVulkanScenePass& Pass, const FCullConsta
     LVulkanShadowsLibrary::AddReadAccesses(Pass, Accesses, Count);
     LVulkanAntiAliasingLibrary::AddAccesses(Pass, Accesses, Count);
     LVulkanBarriersLibrary::Use(Commands, Pass.Frame, TArrayView<const FGpuAccess>(Accesses, Count));
+    const bool bLit = LVulkanMeshPassLibrary::GetPipeline(Pass.Scene->View.ViewMode) == EScenePipeline::Mesh;
+    const bool bGraphs = bDraws && LVulkanGraphsLibrary::IsUsed(Pass);
+    FMeshConstants Constants = bDraws ? LVulkanMeshPassLibrary::MakeConstants(Pass, Cull) : FMeshConstants();
+    if (bGraphs)
+    {
+        LVulkanGraphsLibrary::Record(Pass, Constants, bLit);
+    }
     LVulkanPipelinesLibrary::BeginRendering(Commands, VkRect2D(VkOffset2D(0, 0), Pass.Size), Images.Light->View, VK_NULL_HANDLE,
         VK_ATTACHMENT_LOAD_OP_CLEAR, VkClearColorValue(), State.bSmoothed ? Images.Velocity->View : VK_NULL_HANDLE);
     if (bDraws)
     {
         LVulkanPipelinesLibrary::SetFullViewport(Commands, Pass.Size);
-        const bool bLit = LVulkanMeshPassLibrary::GetPipeline(Pass.Scene->View.ViewMode) == EScenePipeline::Mesh;
-        const EScenePipeline Lit = State.bSmoothed ? EScenePipeline::MovingResolve : EScenePipeline::Resolve;
-        LVulkanSceneDrawsLibrary::Draw(Pass, bLit ? Lit : EScenePipeline::DebugResolve, LVulkanMeshPassLibrary::MakeConstants(Pass, Cull));
+        const EScenePipeline Plain = State.bSmoothed ? EScenePipeline::MovingResolve : EScenePipeline::Resolve;
+        const EScenePipeline Graphs = State.bSmoothed ? EScenePipeline::MovingGraphResolve : EScenePipeline::GraphResolve;
+        const EScenePipeline View = bGraphs ? EScenePipeline::DebugGraphResolve : EScenePipeline::DebugResolve;
+        LVulkanSceneDrawsLibrary::Draw(Pass, bLit ? (bGraphs ? Graphs : Plain) : View, Constants);
     }
     vkCmdEndRendering(Commands);
 }

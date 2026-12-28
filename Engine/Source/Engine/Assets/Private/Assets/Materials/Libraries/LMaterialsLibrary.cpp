@@ -48,7 +48,21 @@ TResult<FMaterial> LMaterialsLibrary::Load(const MAssetRegistry& Registry, FAsse
     FMaterial Material;
     for (int32 Index = Texts.Num() - 1; Index >= 0; --Index)
     {
+        // Each file lists only the values that it changes; the others stay as in the material below it
+        TArray<FMaterialValue> Below = MoveTemp(Material.Values);
+        Material.Values = {};
         ENGINE_RETURN_IF_ERROR(Read(Material, Texts[Index], Names[Index]));
+        for (FMaterialValue& Value : Below)
+        {
+            const bool bChanged = Material.Values.ContainsByPredicate([&Value](const FMaterialValue& Own)
+            {
+                return Own.Name == Value.Name;
+            });
+            if (!bChanged)
+            {
+                Material.Values.Add(MoveTemp(Value));
+            }
+        }
     }
     Material.BasedOn = BasedOn;
     return Material;
@@ -89,8 +103,11 @@ FString LMaterialsLibrary::Write(const FMaterial& Material, const FMaterial& Bas
     // What the other one is based on is no value of this one
     FMaterial Compared = Base;
     Compared.BasedOn = {};
+    Compared.Values = {};
+    FMaterial Own = Material;
+    Own.Values.RemoveAll([&Base](const FMaterialValue& Value) { return Base.Values.Contains(Value); });
     return FString::Format("[{}]\n{}", Table,
-        LPropertyTextLibrary::WriteDifferences(LReflectionLibrary::GetStruct<FMaterial>(), &Material, &Compared, Table));
+        LPropertyTextLibrary::WriteDifferences(LReflectionLibrary::GetStruct<FMaterial>(), &Own, &Compared, Table));
 }
 
 TResult<FMaterial> LMaterialsLibrary::Save(

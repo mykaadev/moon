@@ -40,6 +40,9 @@ struct FGraphKindDesc final
     /** The groups of Graph. Null for a kind that has none */
     TArray<FGraphGroup>& (*GetGroups)(void* Graph) = nullptr;
 
+    /** True when what passes through a pin of the type Out fits one of the type In. Null when only the same type does */
+    bool (*CanJoin)(FName Out, FName In) = nullptr;
+
     /** Why no link can go from From to To, two elements of the list of nodes. Null when only the pins decide */
     TResult<void> (*CanLink)(const void* From, const void* To) = nullptr;
 

@@ -45,14 +45,8 @@ private: // Types
         /** The shader's name */
         FString Name;
 
-        /** Where the compiler writes the SPIR-V */
-        FString Output;
-
         /** The compiler */
-        TUniquePtr<class MProcess> Process;
-
-        /** What the compiler printed so far */
-        FString Log;
+        TUniquePtr<class MShaderCompile> Compile;
     };
 
 private:

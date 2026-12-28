@@ -356,6 +356,10 @@ public struct FMaterial
 
     // 1 when its back is lit like its front
     public uint BackAlike;
+
+    // The shader of the graph that it is made of, whose numbers follow in the next slots; 0 for none
+    public uint Graph;
+    uint Unused[3];
 };
 
 // One vertex of a mesh as the pages store it: the position in one stream, the rest in a second

@@ -6,6 +6,7 @@
 #include "Assets/Meshes/Types/FMeshData.h"
 #include "Assets/Meshes/Types/MeshesTypes.h"
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
+#include "Rendering/Vulkan/Objects/MVulkanScenePipelines.h"
 #include "Rendering/Vulkan/Types/VulkanShaderTypes.h"
 
 #include <cstring>
@@ -107,14 +108,23 @@ TResult<FMeshRange> MVulkanAssetStore::AllocatePosedMesh(const FMeshRange& Rest,
     return Range;
 }
 
-TResult<FMeshRange> MVulkanAssetStore::AllocateMaterial(const FGpuMaterial& Material)
+TResult<FMeshRange> MVulkanAssetStore::AllocateMaterial(const FGpuMaterial& Material, TArrayView<const float> Numbers)
 {
+    // The numbers take whole slots, as every material lies in one
+    static constexpr int32 SlotNumbers = static_cast<int32>(sizeof(FGpuMaterial) / sizeof(float));
+    TArray<FGpuMaterial> Slots;
+    Slots.SetNum(1 + (Numbers.Num() + SlotNumbers - 1) / SlotNumbers);
+    Slots[0] = Material;
+    if (!Numbers.IsEmpty())
+    {
+        std::memcpy(&Slots[1], Numbers.GetData(), static_cast<size_t>(Numbers.Num()) * sizeof(float));
+    }
     FMeshRange Range;
     Range.Serial = NextMeshSerial++;
-    ENGINE_RETURN_IF_ERROR(AllocateMaterials(Range, 1));
-    const TArrayView<const uint8> Bytes(reinterpret_cast<const uint8*>(&Material), sizeof(FGpuMaterial));
-    const FVulkanCopy Copy =
-        FVulkanCopy(MaterialBuffer->Buffer, Range.FirstMaterial * sizeof(FGpuMaterial), sizeof(FGpuMaterial));
+    ENGINE_RETURN_IF_ERROR(AllocateMaterials(Range, Slots.Num()));
+    const uint64 Size = static_cast<uint64>(Slots.Num()) * sizeof(FGpuMaterial);
+    const TArrayView<const uint8> Bytes(reinterpret_cast<const uint8*>(Slots.GetData()), static_cast<int32>(Size));
+    const FVulkanCopy Copy = FVulkanCopy(MaterialBuffer->Buffer, Range.FirstMaterial * sizeof(FGpuMaterial), Size);
     if (const TResult<void> Uploaded = Device.UploadLater(Range.Serial, Bytes, TArrayView<const FVulkanCopy>(&Copy, 1));
         Uploaded.IsError())
     {
@@ -122,6 +132,48 @@ TResult<FMeshRange> MVulkanAssetStore::AllocateMaterial(const FGpuMaterial& Mate
         return Uploaded.GetError();
     }
     return Range;
+}
+
+TResult<uint32> MVulkanAssetStore::AddGraph(const FGraphPipelines& Pipelines)
+{
+    int32 Free = GraphPipelines.IndexOfByPredicate([](const TUniquePtr<FGraphPipelines>& Each) { return !Each.IsValid(); });
+    if (Free == IndexNone)
+    {
+        // The number 0 stands for no graph
+        Free = GraphPipelines.Num();
+        if (static_cast<uint32>(Free) + 1 >= FGraphPixels::MaxGraphs)
+        {
+            return MakeError("There are {} material graphs in use, and no more fit.", Free);
+        }
+        GraphPipelines.Emplace();
+    }
+    GraphPipelines[Free] = MakeUnique<FGraphPipelines>(Pipelines);
+    Graphs.Add(static_cast<uint32>(Free) + 1);
+    return static_cast<uint32>(Free) + 1;
+}
+
+void MVulkanAssetStore::DestroyGraph(const FGraphPipelines& Pipelines) const
+{
+    for (const VkPipeline Handle : Pipelines.Handles)
+    {
+        vkDestroyPipeline(Device.GetDevice(), Handle, nullptr);
+    }
+}
+
+void MVulkanAssetStore::ReleaseGraphLater(uint32 Graph)
+{
+    Graphs.Remove(Graph);
+    Device.ReleaseLater([this, Graph]
+    {
+        TUniquePtr<FGraphPipelines>& Pipelines = GraphPipelines[static_cast<int32>(Graph) - 1];
+        DestroyGraph(*Pipelines);
+        Pipelines.Reset();
+    });
+}
+
+const FGraphPipelines& MVulkanAssetStore::GetGraph(uint32 Graph) const
+{
+    return *GraphPipelines[static_cast<int32>(Graph) - 1];
 }
 
 TResult<void> MVulkanAssetStore::AllocateMaterials(FMeshRange& Range, int32 Count)

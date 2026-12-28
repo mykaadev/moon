@@ -31,6 +31,8 @@
 #include "Shaders/Exposure.spv.h"
 #include "Shaders/Fog.layout.h"
 #include "Shaders/Fog.spv.h"
+#include "Shaders/GraphSort.layout.h"
+#include "Shaders/GraphSort.spv.h"
 #include "Shaders/Grid.layout.h"
 #include "Shaders/Grid.spv.h"
 #include "Shaders/Hzb.layout.h"
@@ -93,6 +95,8 @@ static_assert(LShaderLayoutLibrary::Matches<FGpuMaterial>(MeshLayout, "FMaterial
 static_assert(LShaderLayoutLibrary::Matches<FBatchDraw>(MeshLayout, "FBatchDraw"));
 static_assert(LShaderLayoutLibrary::Matches<FMeshConstants>(VisibilityLayout, "FMeshConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FMeshSource>(VisibilityLayout, "FMeshSource"));
+static_assert(LShaderLayoutLibrary::Matches<FMeshConstants>(GraphSortLayout, "FMeshConstants"));
+static_assert(LShaderLayoutLibrary::Matches<FGraphPixels>(GraphSortLayout, "FGraphPixels"));
 static_assert(LShaderLayoutLibrary::Matches<FPosingConstants>(PosingLayout, "FPosingConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FPushConstants>(PushPlantsLayout, "FPushConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FRenderPusher>(PushPlantsLayout, "FPusher"));
@@ -247,6 +251,23 @@ TResult<void> MVulkanScenePipelines::Reload(FStringView Name, TArrayView<const u
         *Matching[Made] = Created.GetValue()[Made];
     }
     return {};
+}
+
+TResult<VkPipeline> MVulkanScenePipelines::CreateGraph(EGraphPipeline Which, TArrayView<const uint32> Spirv, const char* Label) const
+{
+    FPipelineDesc Desc;
+    Desc.Compute = "ShadeMain";
+    Desc.Label = Label;
+    Desc.bWindBlows = Which != EGraphPipeline::Lit;
+    Desc.bShowsView = Which == EGraphPipeline::View;
+    return LVulkanPipelinesLibrary::Create(Device, Desc, Spirv, Layout);
+}
+
+void MVulkanScenePipelines::BindGraph(VkCommandBuffer Commands, const FGraphPipelines& Graph, EGraphPipeline Which) const
+{
+    const VkDescriptorSet TextureSet = Device.GetTextureSet();
+    vkCmdBindPipeline(Commands, VK_PIPELINE_BIND_POINT_COMPUTE, Graph.Handles[static_cast<int32>(Which)]);
+    vkCmdBindDescriptorSets(Commands, VK_PIPELINE_BIND_POINT_COMPUTE, Layout, 0, 1, &TextureSet, 0, nullptr);
 }
 
 TResult<void> MVulkanScenePipelines::AddPostProcess(const FPostProcessDesc& Desc)
@@ -463,10 +484,13 @@ void MVulkanScenePipelines::DescribeMeshes()
     MaskedVisible.Input = EVertexInput::Mesh;
     Visible.Color = MaskedVisible.Color = ShownFormat;
     Visible.Depth = MaskedVisible.Depth = DepthFormat;
-    AddResolve(EScenePipeline::Resolve, "Light of what is visible", "ResolveMain");
-    AddResolve(EScenePipeline::MovingResolve, "Light and movement of what is visible", "MovingResolveMain").Second =
-        VelocityFormat;
-    AddResolve(EScenePipeline::DebugResolve, "What is visible in a view mode", "DebugResolveMain");
+    AddResolve(EScenePipeline::Resolve, EScenePipeline::GraphResolve, "Light of what is visible", "ResolveMain", VK_FORMAT_UNDEFINED);
+    AddResolve(EScenePipeline::MovingResolve, EScenePipeline::MovingGraphResolve, "Light and movement of what is visible", "MovingResolveMain", VelocityFormat);
+    AddResolve(EScenePipeline::DebugResolve, EScenePipeline::DebugGraphResolve, "What is visible in a view mode", "DebugResolveMain", VK_FORMAT_UNDEFINED);
+    const FShaderCode Sort = FShaderCode("GraphSort", GraphSortSpirv);
+    AddCompute(EScenePipeline::GraphCount, "Pixels of each material graph", Sort, "CountMain");
+    AddCompute(EScenePipeline::GraphOffset, "Room for each material graph", Sort, "OffsetMain");
+    AddCompute(EScenePipeline::GraphPlace, "Sorting by material graph", Sort, "PlaceMain");
 
     const FShaderCode ShadowCode = FShaderCode("Shadow", ShadowSpirv, true);
     FPipelineDesc& Shadow = Add(EScenePipeline::Shadow, "Shadows", ShadowCode);
@@ -546,12 +570,16 @@ FPipelineDesc& MVulkanScenePipelines::AddMesh(EScenePipeline Pipeline, const cha
     return Desc;
 }
 
-FPipelineDesc& MVulkanScenePipelines::AddResolve(EScenePipeline Pipeline, const char* Label, const char* Fragment)
+void MVulkanScenePipelines::AddResolve(EScenePipeline Pipeline, EScenePipeline Graphs, const char* Label, const char* Fragment, VkFormat Second)
 {
-    FPipelineDesc& Desc = AddFullScreen(Pipeline, Label, FShaderCode("Visibility", VisibilitySpirv, true), LightFormat);
-    Desc.Vertex = "ResolveVertexMain";
-    Desc.Fragment = Fragment;
-    return Desc;
+    for (const EScenePipeline Each : {Pipeline, Graphs})
+    {
+        FPipelineDesc& Desc = AddFullScreen(Each, Label, FShaderCode("Visibility", VisibilitySpirv, true), LightFormat);
+        Desc.Vertex = "ResolveVertexMain";
+        Desc.Fragment = Fragment;
+        Desc.Second = Second;
+        Desc.bHasGraphs = Each == Graphs;
+    }
 }
 
 FPipelineDesc& MVulkanScenePipelines::AddFullScreen(

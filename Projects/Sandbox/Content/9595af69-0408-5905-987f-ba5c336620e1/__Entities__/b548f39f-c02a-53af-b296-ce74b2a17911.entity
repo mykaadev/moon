@@ -1,0 +1,9 @@
+[Object]
+Id = "b548f39f-c02a-53af-b296-ce74b2a17911"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#000000FF"
+Notes = "Materials made of nodes. The box and the ground share one graph, whose moss grows where they face up. The sphere and the cylinder share another one, and their materials change its paint and its rust."

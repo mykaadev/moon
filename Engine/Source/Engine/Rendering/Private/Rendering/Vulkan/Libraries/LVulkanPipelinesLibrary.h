@@ -76,6 +76,12 @@ struct FPipelineDesc final
     /** True to make that second one */
     bool bWindBlows = false;
 
+    /** True for a view that shows materials made of nodes, whose pixels are worked out before */
+    bool bHasGraphs = false;
+
+    /** True for the shader of such a material in a view that shows something else than the lit scene */
+    bool bShowsView = false;
+
     /** Its name in GPU debuggers */
     const char* Label = "";
 };
@@ -98,7 +104,38 @@ public: // Functions
     /** Draws into the whole of a target Size pixels large from now on */
     static void SetFullViewport(VkCommandBuffer Commands, VkExtent2D Size);
 
-private:
+private: // Types
+    // What the shaders of one pipeline take as constants, by the number that each has in them
+    struct FShaderConstants final
+    {
+        /** What Desc asks for */
+        explicit FShaderConstants(const FPipelineDesc& Desc)
+            : Values {Desc.bWindBlows ? VK_TRUE : VK_FALSE, Desc.bHasGraphs ? VK_TRUE : VK_FALSE, Desc.bShowsView ? VK_TRUE : VK_FALSE}
+        {
+            for (uint32 Index = 0; Index < Count; ++Index)
+            {
+                Entries[Index] = VkSpecializationMapEntry(Index, Index * static_cast<uint32>(sizeof(VkBool32)), sizeof(VkBool32));
+            }
+            Info = VkSpecializationInfo(Count, Entries, sizeof(Values), Values);
+        }
+
+        FShaderConstants(const FShaderConstants&) = delete;
+        FShaderConstants& operator=(const FShaderConstants&) = delete;
+
+        /** How many there are */
+        static constexpr uint32 Count = 3;
+
+        /** Whether the wind blows, whether graphs show, and whether the view shows something else than the lit scene */
+        VkBool32 Values[Count];
+
+        /** Where each is among them */
+        VkSpecializationMapEntry Entries[Count];
+
+        /** Both, as Vulkan takes them */
+        VkSpecializationInfo Info;
+    };
+
+private: // Functions
     /** The graphics pipeline that Desc describes, made from Spirv with Layout */
     [[nodiscard]] static TResult<VkPipeline> CreateGraphics(const class MVulkanDevice& Device,
         const FPipelineDesc& Desc, TArrayView<const uint32> Spirv, VkPipelineLayout Layout);
@@ -110,9 +147,9 @@ private:
     /** The vertices a pipeline with the input Input reads */
     [[nodiscard]] static VkPipelineVertexInputStateCreateInfo GetVertexInput(EVertexInput Input);
 
-    /** The stage Stage of a pipeline: the entry point Entry of Module, made for the wind or not */
+    /** The stage Stage of a pipeline: the entry point Entry of Module, with what Constants says, which outlives it */
     [[nodiscard]] static VkPipelineShaderStageCreateInfo GetStage(
-        VkShaderStageFlagBits Stage, VkShaderModule Module, const char* Entry, bool bWindBlows);
+        VkShaderStageFlagBits Stage, VkShaderModule Module, const char* Entry, const VkSpecializationInfo& Constants);
 
     /** How Blend writes a color */
     [[nodiscard]] static VkPipelineColorBlendAttachmentState GetBlend(EBlend Blend);

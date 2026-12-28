@@ -1,0 +1,8 @@
+# Materials made of nodes: two graphs with four materials, on meshes and on a terrain
+[Golden]
+Scene = "9595af69-0408-5905-987f-ba5c336620e1"
+Frames = 60
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

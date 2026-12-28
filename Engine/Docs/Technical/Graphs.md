@@ -233,17 +233,20 @@ struct FAnswer final
 
 ## Check a graph
 
-Two functions of the graph are optional:
+Three functions of the graph are optional:
 
 ```cpp
 /** Says why no link can go from From to To */
 [[nodiscard]] static TResult<void> CanLink(const FSkill& From, const FSkill& To);
 
+/** True when what passes through a pin of the type Out fits one of the type In */
+[[nodiscard]] static bool CanJoin(FName Out, FName In);
+
 /** Finds what is wrong with the whole graph */
 void Check(TArray<FGraphProblem>& Out) const;
 ```
 
-`CanLink` runs before a tool makes a link, after the check of the pins. `graph.check` lists what `Check` and the nodes report, and the links that lead nowhere.
+`CanLink` runs before a tool makes a link, after the check of the pins. Without `CanJoin`, only pins of the same type can be linked. `graph.check` lists what `Check` and the nodes report, and the links that lead nowhere.
 
 ## Read a graph in the game
 

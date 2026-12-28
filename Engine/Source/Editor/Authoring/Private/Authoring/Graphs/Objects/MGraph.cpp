@@ -294,7 +294,7 @@ TResult<void> MGraph::CheckLink(FStringView From, FStringView Out, FStringView T
         {
             return MakeError("{} cannot link to itself.", StartDesc.Title);
         }
-        if (OutPin->Type != InPin->Type)
+        if (Kind.CanJoin != nullptr ? !Kind.CanJoin(OutPin->Type, InPin->Type) : OutPin->Type != InPin->Type)
         {
             return MakeError("{} gives {}, and {} takes {}.", Out, OutPin->Type.GetText(), In, InPin->Type.GetText());
         }

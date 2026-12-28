@@ -111,6 +111,18 @@ So the light of a pixel is worked out once, however many meshes were drawn on to
 
 The second pass costs time for each pixel of the picture. It wins that time back where many meshes cover each other, or where triangles are smaller than a pixel, because less light is worked out twice. With few meshes on top of each other, or with thousands of tiny meshes, the frame can take a little longer. So compare both ways in a scene of your own. `GPU.Meshes.Resolve` is the time of this pass.
 
+### Materials made from nodes
+
+Each [material graph](Rendering3D.md#make-a-material-from-nodes) has a shader of its own. `MMaterialWriter` writes it as Slang code, and `MMaterialShaders` compiles it while the engine runs. The numbers and images of a graph are not in the code but beside the material in its buffer. So a change of a number needs no new shader, and materials that differ only in numbers share one.
+
+The pixels that show such materials get their light in compute shaders, before the pass over the picture:
+
+1. `GraphSort.slang` sorts the pixels by the shader of their material.
+2. Each shader runs once for each of its own pixels, and keeps the light in a buffer.
+3. The pass over the picture copies that light, and works out all other pixels as always.
+
+So a graph costs only what its own pixels cost, however many graphs a scene has. A view without them skips all of this. `GPU.Meshes.SortGraphs` and `GPU.Meshes.Graphs` are the times of the two steps, which are a part of `GPU.Meshes.Resolve`.
+
 ## How point and spot lights work
 
 A pixel does not test every lamp of the scene. It reads only the lamps near it, from a light grid:
@@ -158,6 +170,8 @@ Some files have no entry point, because other shaders import them:
 | `LightGrid.slang` | The point and spot lights that reach a point |
 | `Atmosphere.slang` | The air of the sky |
 | `DebugViews.slang` | The colors of the view modes |
+| `ShownSurface.slang` | What a pixel of the visibility buffer shows |
+| `MaterialGraph.slang` | What the shaders of material graphs use |
 | `PostProcess.slang` | What a module's post process reads: `FPostProcessInput`, `FPostProcessConstants`, `ReadPicture` and `ReadPixel`, and the functions that [read the scene's depth](#read-the-scenes-depth). It imports `Common` for you |
 
 A module's own shaders can import these files too. The build looks for them in the engine's `Shaders` folder.
@@ -397,5 +411,6 @@ The mode then appears in the **Show** menu and in the `show` command. [View Mode
 | `LLightCullingLibrary`, `LLightGridsLibrary` | The point and spot lights of a view, and the cells that they reach |
 | `LVulkanBarriersLibrary` | The barriers |
 | `MShaderReloader` | Compiles a shader again after you save it |
+| `MMaterialWriter`, `MMaterialShaders`, `LVulkanGraphsLibrary` | Write the shaders of material graphs, compile them, and draw with them |
 
 The module is in `Engine/Source/Engine/Rendering`.

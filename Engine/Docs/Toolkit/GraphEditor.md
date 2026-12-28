@@ -44,7 +44,7 @@ In some graphs, the game goes from node to node, such as in the [flow](Flows.md)
 | **Circle on the left** | An input: a value that the node takes |
 | **Circle on the right** | An output: a value that the node gives |
 
-Each type of value has its own color. Only pins of the same type can be linked.
+Each type of value has its own color. Only pins of the same type can be linked, unless the type of graph says that others fit too: in a material graph, a number fits a color.
 
 ### States with arrows
 

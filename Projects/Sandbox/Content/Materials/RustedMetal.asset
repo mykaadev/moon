@@ -1,0 +1,7 @@
+[Asset]
+Id = "e40069a5-2049-5178-8c82-46afb422584e"
+Type = "Material"
+#~ data
+[Material]
+Graph = "25983b3d-b25d-5931-a3f2-47e7f325e7cb"
+Values = [{ Name = "Paint", Kind = "Color", Color = "#A8342AFF" }, { Name = "Rust", Number = 0.35 }]

@@ -106,6 +106,12 @@ private: // Types
         /** The material its Surface was read from */
         FAssetId Material;
 
+        /** True when it is made of a graph */
+        bool bGraph = false;
+
+        /** That material when it is made of a graph and there are no layers: the chunks draw with it as any mesh does; else empty */
+        FAssetId GraphMaterial;
+
         /** The terrain's material with its layers, which every chunk draws with */
         FMeshMaterial Surface;
 
@@ -155,6 +161,9 @@ private: // Functions
 
     /** Has Made's child for chunk Chunk draw the mesh that was built for it */
     static void ShowChunk(const FMade& Made, int32 Chunk);
+
+    /** Has Made's chunks draw with the material Id, or with their own for an empty one */
+    static void ShowGraphMaterial(FMade& Made, FAssetId Id);
 
     /** Takes the chunks that were built, and shows them */
     void FinishBuilds();

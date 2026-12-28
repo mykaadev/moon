@@ -4,6 +4,7 @@
 #include "Assets/Images/Libraries/LImagesLibrary.h"
 #include "Assets/Images/Types/FImage.h"
 #include "Assets/Libraries/LAssetFileLibrary.h"
+#include "Assets/Libraries/LCookedFileLibrary.h"
 #include "Assets/Materials/Libraries/LMaterialsLibrary.h"
 #include "Assets/Meshes/Types/FMeshData.h"
 #include "Assets/Objects/MAssetLoader.h"
@@ -15,7 +16,13 @@
 #include "Rendering/Assets/AMaterialAsset.h"
 #include "Rendering/Assets/AStaticMeshAsset.h"
 #include "Rendering/Assets/ATextureAsset.h"
+#include "Rendering/MaterialGraphs/Libraries/LMaterialGraphsLibrary.h"
+#include "Rendering/MaterialGraphs/Objects/MMaterialShader.h"
+#include "Rendering/MaterialGraphs/Objects/MMaterialShaders.h"
+#include "Rendering/MaterialGraphs/Objects/MMaterialWriter.h"
+#include "Rendering/MaterialGraphs/Types/FMaterialGraph.h"
 #include "Rendering/Objects/MRenderer.h"
+#include "World/DataFiles/Libraries/LDataFilesLibrary.h"
 #include "World/Objects/MSession.h"
 #include "World/Registries/MComponentRegistry.h"
 
@@ -45,7 +52,10 @@ void SRenderAssetsSubsystem::Initialize(MSession& Session)
     Jobs = &Session.GetSubsystem<MJobSystem>();
     Registry = &Session.GetSubsystem<MAssetRegistry>();
     Loader = &Session.GetSubsystem<MAssetLoader>();
+    Shaders = Renderer->CreateMaterialShaders(*Jobs, LCookedFileLibrary::GetDirectory(Registry->GetContentDirectory()));
 }
+
+SRenderAssetsSubsystem::SRenderAssetsSubsystem() = default;
 
 SRenderAssetsSubsystem::~SRenderAssetsSubsystem()
 {
@@ -168,36 +178,41 @@ void SRenderAssetsSubsystem::StartDecode(FAssetId Id, FStringView Path, ETexture
     PendingTextures.Add(MoveTemp(Pending));
 }
 
+void SRenderAssetsSubsystem::RequestImage(FAssetId Id, EMaterialImage Read, TArray<FAssetId>& Waiting)
+{
+    if (!Id.IsValid() || FindMeshTexture(Id, Read).IsValid() || FailedTextures.Contains(Id))
+    {
+        return;
+    }
+    const ETextureUse Use = GetUse(Read);
+    if (TakeCodeImage(Id, Use))
+    {
+        return;
+    }
+    Waiting.AddUnique(Id);
+    for (const FPendingTexture& Pending : PendingTextures)
+    {
+        if (Pending.Id == Id && Pending.Use == Use)
+        {
+            return;
+        }
+    }
+    const TResult<FString> SourcePath = Registry->FindFile(Id, FAssetsAssetTypes::Texture);
+    if (SourcePath.IsError())
+    {
+        LLogLibrary::Error(LogRenderAssets, "A material's image cannot be loaded: {}", SourcePath.GetError().Message);
+        FailedTextures.Add(Id);
+        return;
+    }
+    StartDecode(Id, SourcePath.GetValue(), Use, false);
+}
+
 TArray<FAssetId> SRenderAssetsSubsystem::RequestImages(TArrayView<const FMeshMaterial> Surfaces)
 {
     TArray<FAssetId> Waiting;
     const auto Request = [this, &Waiting](FAssetId Id, EMaterialImage Read)
     {
-        if (!Id.IsValid() || FindMeshTexture(Id, Read).IsValid() || FailedTextures.Contains(Id))
-        {
-            return;
-        }
-        const ETextureUse Use = GetUse(Read);
-        if (TakeCodeImage(Id, Use))
-        {
-            return;
-        }
-        Waiting.AddUnique(Id);
-        for (const FPendingTexture& Pending : PendingTextures)
-        {
-            if (Pending.Id == Id && Pending.Use == Use)
-            {
-                return;
-            }
-        }
-        const TResult<FString> SourcePath = Registry->FindFile(Id, FAssetsAssetTypes::Texture);
-        if (SourcePath.IsError())
-        {
-            LLogLibrary::Error(LogRenderAssets, "A material's image cannot be loaded: {}", SourcePath.GetError().Message);
-            FailedTextures.Add(Id);
-            return;
-        }
-        StartDecode(Id, SourcePath.GetValue(), Use, false);
+        RequestImage(Id, Read, Waiting);
     };
     for (const FMeshMaterial& Material : Surfaces)
     {
@@ -289,6 +304,7 @@ void SRenderAssetsSubsystem::OnFrame([[maybe_unused]] float DeltaTime)
         FailedTextures.Remove(Id);
     }
     ShowImageChanges();
+    Shaders->Update();
     FinishTextures();
     Loader->Update();
     FinishMeshes();
@@ -376,7 +392,7 @@ void SRenderAssetsSubsystem::FinishTextures()
         PendingTextures.RemoveAt(Index);
     }
 
-    // The materials that waited for an image show it now
+    // The materials that waited for an image or a shader show it now
     for (auto& [Id, Loaded] : Materials)
     {
         Reloads += Loaded.bWaiting && PlaceMaterial(Loaded) ? 1 : 0;
@@ -404,7 +420,7 @@ void SRenderAssetsSubsystem::KeepTexture(const FPendingTexture& Pending, TUnique
 
 bool SRenderAssetsSubsystem::IsLoading() const
 {
-    return !PendingTextures.IsEmpty() || !PendingMeshes.IsEmpty() || Loader->IsLoading();
+    return !PendingTextures.IsEmpty() || !PendingMeshes.IsEmpty() || Loader->IsLoading() || Shaders->IsBusy();
 }
 
 void SRenderAssetsSubsystem::RequestMesh(FAssetId Id)
@@ -527,14 +543,35 @@ bool SRenderAssetsSubsystem::SetMaterial(FLoadedMaterial& Loaded, const TResult<
 
 bool SRenderAssetsSubsystem::PlaceMaterial(FLoadedMaterial& Loaded)
 {
-    // It keeps its look until the new images are there; a new one draws without them until then
+    // It keeps its look until the new images and the shader of its graph are there; a new one draws without them until then
     const FMeshMaterial Surface = LMaterialsLibrary::MakeMeshMaterial(Loaded.Values);
-    Loaded.bWaiting = !RequestImages(TArrayView<const FMeshMaterial>(&Surface, 1)).IsEmpty();
+    TArray<FAssetId> Images = RequestImages(TArrayView<const FMeshMaterial>(&Surface, 1));
+    FMaterialGraphUse Use;
+    bool bMaking = false;
+    if (Loaded.Values.Graph.IsValid() && Loaded.Values.Kind == EMaterialKind::Solid)
+    {
+        const FLoadedGraph& Graph = TakeGraph(Loaded.Values.Graph);
+        for (const FMaterialSlot& Slot : Graph.Code.Slots)
+        {
+            if (Slot.Kind == EMaterialValueKind::Image)
+            {
+                RequestImage(LMaterialGraphsLibrary::GetImage(Slot, Loaded.Values.Values), Slot.Read, Images);
+            }
+        }
+        if (Graph.Shader.IsValid() && Graph.Shader->IsReady())
+        {
+            Use.Shader = Graph.Shader;
+            Use.Code = &Graph.Code;
+            Use.Values = Loaded.Values.Values;
+        }
+        bMaking = Graph.Shader.IsValid() && !Graph.Shader->IsReady() && Graph.Shader->GetError().IsEmpty();
+    }
+    Loaded.bWaiting = bMaking || !Images.IsEmpty();
     if (Loaded.bWaiting && Loaded.Material.IsValid())
     {
         return false;
     }
-    TResult<TUniquePtr<AMaterialAsset>> Created = Renderer->CreateMaterial(Surface, [this](FAssetId Image, EMaterialImage Read)
+    TResult<TUniquePtr<AMaterialAsset>> Created = Renderer->CreateMaterial(Surface, Use, [this](FAssetId Image, EMaterialImage Read)
     {
         return FindMeshTexture(Image, Read);
     });
@@ -547,6 +584,64 @@ bool SRenderAssetsSubsystem::PlaceMaterial(FLoadedMaterial& Loaded)
     Loaded.Material = TSharedPtr<AMaterialAsset>(Created.StealValue());
     Loaded.Error.Clear();
     return true;
+}
+
+const SRenderAssetsSubsystem::FLoadedGraph& SRenderAssetsSubsystem::TakeGraph(FAssetId Id)
+{
+    if (const FLoadedGraph* const Known = Graphs.Find(Id))
+    {
+        return *Known;
+    }
+    FLoadedGraph& Loaded = Graphs.Add(Id, FLoadedGraph());
+    TResult<FMaterialCode> Read = ReadGraph(Id);
+    if (Read.IsError())
+    {
+        LLogLibrary::Error(LogRenderAssets, "A material graph cannot be drawn: {}", Read.GetError().Message);
+        return Loaded;
+    }
+    Loaded.Code = Read.StealValue();
+    Loaded.Shader = Shaders->Request(Loaded.Code.Text);
+    return Loaded;
+}
+
+TResult<FMaterialCode> SRenderAssetsSubsystem::ReadGraph(FAssetId Id) const
+{
+    const FStructInfo& Struct = LReflectionLibrary::GetStruct<FMaterialGraph>();
+    const TResult<FString> Text = Registry->LoadText(Id, FMaterialGraph::AssetType);
+    ENGINE_RETURN_IF_ERROR(Text);
+    FMaterialGraph Graph;
+    ENGINE_RETURN_IF_ERROR(LDataFilesLibrary::Read(Struct, &Graph, *Text, GetDebugName(Id)));
+    FMaterialCode Code = MMaterialWriter::Write(Graph);
+    if (!Code.Problems.IsEmpty())
+    {
+        const FGraphProblem& First = Code.Problems[0];
+        return MakeError("{}: {}{}", GetDebugName(Id), First.Part.IsEmpty() ? FString() : FString::Format("the node {}: ", First.Part), First.Message);
+    }
+    return Code;
+}
+
+void SRenderAssetsSubsystem::ReloadGraph(FAssetId Id)
+{
+    if (!Graphs.Remove(Id))
+    {
+        return;
+    }
+    for (auto& [Material, Loaded] : Materials)
+    {
+        if (Loaded.Error.IsEmpty() && Loaded.Values.Graph == Id)
+        {
+            Reloads += PlaceMaterial(Loaded) ? 1 : 0;
+        }
+    }
+}
+
+bool SRenderAssetsSubsystem::ShowsInGraph(const FMaterial& Values, FAssetId Id) const
+{
+    const FLoadedGraph* const Graph = Graphs.Find(Values.Graph);
+    return Graph != nullptr && Graph->Code.Slots.ContainsByPredicate([&Values, Id](const FMaterialSlot& Slot)
+    {
+        return Slot.Kind == EMaterialValueKind::Image && LMaterialGraphsLibrary::GetImage(Slot, Values.Values) == Id;
+    });
 }
 
 bool SRenderAssetsSubsystem::FailMaterial(FLoadedMaterial& Loaded, FStringView Error)
@@ -573,7 +668,7 @@ void SRenderAssetsSubsystem::ReloadMaterialImage(FAssetId Id)
     for (auto& [Material, Loaded] : Materials)
     {
         const FMaterial& Values = Loaded.Values;
-        if (Loaded.Error.IsEmpty() && (Values.ColorMap == Id || Values.NormalMap == Id || Values.OrmMap == Id))
+        if (Loaded.Error.IsEmpty() && (Values.ColorMap == Id || Values.NormalMap == Id || Values.OrmMap == Id || ShowsInGraph(Values, Id)))
         {
             Reloads += PlaceMaterial(Loaded) ? 1 : 0;
         }
@@ -621,6 +716,10 @@ void SRenderAssetsSubsystem::ApplyChanges()
     if (bMaterials)
     {
         ReloadMaterials();
+    }
+    for (const FAssetId Id : Registry->GetChangedAssets())
+    {
+        ReloadGraph(Id);
     }
 
     // A changed texture reloads where it is used; a changed mesh is read again

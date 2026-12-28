@@ -64,11 +64,11 @@ Most lighting code is in files that other shaders import. Such a file has no ent
 
 ## Compiling beside the game
 
-<!-- stop {"id": "shaders-compile", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MShaderReloader.cpp", "from": "void MShaderReloader::StartCompile(", "to": null, "mark": ["->Kill()", "Desc.Arguments", "MProcess::Create(Desc)", "Running.Add("], "checked": "bb382a901b25"} -->
+<!-- stop {"id": "shaders-compile", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MShaderCompile.cpp", "from": "MShaderCompile::Start(", "to": null, "mark": ["Desc.Arguments", "MProcess::Create(Desc)"], "checked": "401bafe19446"} -->
 
-The compiler is its own program, so the game goes on while it works. If you save again before it is done, the engine stops the old run, because its result is already out of date. The target and the optimization are the same as in the build, so the shader that you see now is the one that you get when you build.
+The compiler is its own program, so the game goes on while it works. The engine keeps the object that this function returns, and looks at it each frame. If you save again before it is done, the engine lets go of that object. This stops the old run, because its result is already out of date. The target and the optimization are the same as in the build, so the shader that you see now is the one that you get when you build.
 
-[`Engine/Source/Engine/Rendering/Private/Rendering/Objects/MShaderReloader.cpp`](../../Source/Engine/Rendering/Private/Rendering/Objects/MShaderReloader.cpp)
+[`Engine/Source/Engine/Rendering/Private/Rendering/Objects/MShaderCompile.cpp`](../../Source/Engine/Rendering/Private/Rendering/Objects/MShaderCompile.cpp)
 
 ## All pipelines or none
 

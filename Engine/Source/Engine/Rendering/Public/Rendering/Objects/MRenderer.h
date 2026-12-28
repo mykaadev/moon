@@ -70,9 +70,12 @@ public: // Functions
     [[nodiscard]] TResult<TUniquePtr<class AStaticMeshAsset>> CreateMesh(const struct FMeshData& Data,
         TArrayView<const struct FImage> Images, const FFindAssetTexture& FindAssetTexture, FStringView Name);
 
-    /** Material on its own, to draw any mesh with. Waits for the GPU. Main thread only */
+    /** Material on its own, to draw any mesh with, that looks as Graph says when it has a shader. Main thread only */
     [[nodiscard]] TResult<TUniquePtr<class AMaterialAsset>> CreateMaterial(
-        const struct FMeshMaterial& Material, const FFindAssetTexture& FindAssetTexture);
+        const struct FMeshMaterial& Material, const struct FMaterialGraphUse& Graph, const FFindAssetTexture& FindAssetTexture);
+
+    /** What makes the shaders of material graphs, on the threads of Jobs, and keeps them in Folder. It goes before the renderer */
+    [[nodiscard]] TUniquePtr<class MMaterialShaders> CreateMaterialShaders(class MJobSystem& Jobs, FStringView Folder);
 
     /** Forgets the frames that smooth edges, in every view, so the frames from now on alone make the picture */
     void RestartSmoothing() { ++SmoothingStart; }

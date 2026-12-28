@@ -45,6 +45,9 @@ public: // Functions
     /** Uses the shader Name from now on; on an error the old one stays */
     TResult<void> ReloadShader(FStringView Name, TArrayView<const uint32> Spirv);
 
+    /** The pipelines that scenes draw with */
+    [[nodiscard]] const class MVulkanScenePipelines& GetPipelines() const;
+
     /** Starts a named region of Commands that the GPU times; Name must be a string literal */
     void BeginZone(VkCommandBuffer Commands, const char* Name);
 

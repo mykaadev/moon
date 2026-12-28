@@ -21,9 +21,10 @@ TResult<VkPipeline> LVulkanPipelinesLibrary::CreateGraphics(
 {
     const TResult<VkShaderModule> Module = CreateModule(Device, Spirv, Desc.Label);
     ENGINE_RETURN_IF_ERROR(Module);
+    const FShaderConstants Constants(Desc);
     const VkPipelineShaderStageCreateInfo Stages[] = {
-        GetStage(VK_SHADER_STAGE_VERTEX_BIT, Module.GetValue(), Desc.Vertex, Desc.bWindBlows),
-        GetStage(VK_SHADER_STAGE_FRAGMENT_BIT, Module.GetValue(), Desc.Fragment, Desc.bWindBlows),
+        GetStage(VK_SHADER_STAGE_VERTEX_BIT, Module.GetValue(), Desc.Vertex, Constants.Info),
+        GetStage(VK_SHADER_STAGE_FRAGMENT_BIT, Module.GetValue(), Desc.Fragment, Constants.Info),
     };
     const VkPipelineVertexInputStateCreateInfo VertexInput = GetVertexInput(Desc.Input);
     VkPipelineInputAssemblyStateCreateInfo Assembly;
@@ -95,7 +96,8 @@ TResult<VkPipeline> LVulkanPipelinesLibrary::CreateCompute(
     ENGINE_RETURN_IF_ERROR(Module);
     VkComputePipelineCreateInfo PipelineInfo;
     PipelineInfo.sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO;
-    PipelineInfo.stage = GetStage(VK_SHADER_STAGE_COMPUTE_BIT, Module.GetValue(), Desc.Compute, Desc.bWindBlows);
+    const FShaderConstants Constants(Desc);
+    PipelineInfo.stage = GetStage(VK_SHADER_STAGE_COMPUTE_BIT, Module.GetValue(), Desc.Compute, Constants.Info);
     PipelineInfo.layout = Layout;
     VkPipeline Created = VK_NULL_HANDLE;
     const VkResult Result =
@@ -140,18 +142,14 @@ VkPipelineVertexInputStateCreateInfo LVulkanPipelinesLibrary::GetVertexInput(EVe
 }
 
 VkPipelineShaderStageCreateInfo LVulkanPipelinesLibrary::GetStage(
-    VkShaderStageFlagBits Stage, VkShaderModule Module, const char* Entry, bool bWindBlows)
+    VkShaderStageFlagBits Stage, VkShaderModule Module, const char* Entry, const VkSpecializationInfo& Constants)
 {
-    // The constant 0 of Wind.slang, which is false in the shader
-    static constexpr VkBool32 Blows = VK_TRUE;
-    static constexpr VkSpecializationMapEntry Entries[] = {VkSpecializationMapEntry(0, 0, sizeof(Blows))};
-    static constexpr VkSpecializationInfo Wind = VkSpecializationInfo(1, Entries, sizeof(Blows), &Blows);
     VkPipelineShaderStageCreateInfo StageInfo = VkPipelineShaderStageCreateInfo();
     StageInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
     StageInfo.stage = Stage;
     StageInfo.module = Module;
     StageInfo.pName = Entry;
-    StageInfo.pSpecializationInfo = bWindBlows ? &Wind : nullptr;
+    StageInfo.pSpecializationInfo = &Constants;
     return StageInfo;
 }
 

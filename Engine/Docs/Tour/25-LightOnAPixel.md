@@ -62,9 +62,9 @@ A scene can have thousands of lamps, but each one reaches only a small place. So
 
 ## Light each pixel one time
 
-<!-- stop {"id": "light-pixel", "file": "Engine/Source/Engine/Rendering/Shaders/Visibility.slang", "from": "float4 ResolveMain(", "to": null, "mark": ["GetPacked(", "FindSurface(", "EvaluateSurface("], "checked": "7f91b2c0a5f5"} -->
+<!-- stop {"id": "light-pixel", "file": "Engine/Source/Engine/Rendering/Shaders/Visibility.slang", "from": "float4 ResolveMain(", "to": null, "mark": ["GetPacked(", "FindSurface(", "EvaluateSurface("], "checked": "d8e691f699e1"} -->
 
-Where meshes overlap, a pixel is drawn more than one time, and light is expensive. So the meshes first write only which triangle a pixel shows. This shader runs after all of them. It finds the triangle again, works out the point on it, reads the images of its material, and calculates the light one time. When edges are smoothed over frames, a twin of it runs, which also writes how far each pixel moved. The `r.VisibilityBuffer` setting turns this off, to compare the two ways.
+Where meshes overlap, a pixel is drawn more than one time, and light is expensive. So the meshes first write only which triangle a pixel shows. This shader runs after all of them. It finds the triangle again, works out the point on it, reads the images of its material, and calculates the light one time. A pixel of a material made of nodes has its light already, so the shader only copies it. When edges are smoothed over frames, a twin of it runs, which also writes how far each pixel moved. The `r.VisibilityBuffer` setting turns this off, to compare the two ways.
 
 [`Engine/Source/Engine/Rendering/Shaders/Visibility.slang`](../../Source/Engine/Rendering/Shaders/Visibility.slang)
 

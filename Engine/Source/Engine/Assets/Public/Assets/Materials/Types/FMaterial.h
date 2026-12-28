@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/Materials/Types/FMaterialValue.h"
 #include "Assets/Materials/Types/MaterialsTypes.h"
 #include "Assets/Types/FAssetId.h"
 #include "Assets/Types/FAssetsAssetTypes.h"
@@ -90,6 +91,16 @@ struct MSTRUCT(DisplayName("Material")) FMaterial final
     MPROPERTY(EditAnywhere, Category("Grid"), ClampMin(0.0f), Units("cm"),
         Tooltip("How wide a square of the grid is. 0 for no grid. Near the eye each square shows ten smaller ones"))
     float Square = 0.0f;
+
+    /** The graph that says how a solid surface looks, in place of the color, the images, the light and the grid; empty for none */
+    MPROPERTY(EditAnywhere, Category("Graph"), EditCondition("Kind == Solid"), AssetType("MaterialGraph"),
+        Tooltip("A material graph that says how the surface looks, in place of the values above. Many materials can share one"))
+    FAssetId Graph;
+
+    /** What it changes of the named values of the graph */
+    MPROPERTY(EditAnywhere, Category("Graph"), EditCondition("Kind == Solid"),
+        Tooltip("What this material changes of the values that have a name in the graph"))
+    TArray<FMaterialValue> Values;
 
     /** True when both look the same and are based on the same material */
     [[nodiscard]] bool operator==(const FMaterial& Other) const = default;

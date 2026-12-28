@@ -10,6 +10,9 @@
 #include "Rendering/Assets/AStaticMeshAsset.h"
 #include "Rendering/Assets/ATextureAsset.h"
 #include "Rendering/Libraries/LStaticMeshesLibrary.h"
+#include "Rendering/MaterialGraphs/Libraries/LMaterialGraphsLibrary.h"
+#include "Rendering/MaterialGraphs/Objects/MMaterialShader.h"
+#include "Rendering/MaterialGraphs/Objects/MMaterialShaders.h"
 #include "Rendering/Vulkan/Objects/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
 #include "Rendering/Vulkan/Objects/MVulkanFrames.h"
@@ -180,12 +183,24 @@ TResult<TUniquePtr<AStaticMeshAsset>> MRenderer::CreateMesh(const FMeshData& Dat
 }
 
 TResult<TUniquePtr<AMaterialAsset>> MRenderer::CreateMaterial(
-    const FMeshMaterial& Material, const FFindAssetTexture& FindAssetTexture)
+    const FMeshMaterial& Material, const FMaterialGraphUse& Graph, const FFindAssetTexture& FindAssetTexture)
 {
     TArray<TSharedPtr<ATextureAsset>> Textures;
-    const TResult<FMeshRange> Range = Store->AllocateMaterial(LStaticMeshesLibrary::MakeMaterial(Material, {}, FindAssetTexture, Textures));
+    FGpuMaterial Gpu = LStaticMeshesLibrary::MakeMaterial(Material, {}, FindAssetTexture, Textures);
+    TArray<float> Numbers;
+    if (Graph.Shader.IsValid())
+    {
+        Gpu.Graph = Graph.Shader->GetNumber();
+        Numbers = LMaterialGraphsLibrary::MakeNumbers(*Graph.Code, Graph.Values, FindAssetTexture, Textures);
+    }
+    const TResult<FMeshRange> Range = Store->AllocateMaterial(Gpu, Numbers);
     ENGINE_RETURN_IF_ERROR(Range);
-    return TUniquePtr<AMaterialAsset>(new AMaterialAsset(*Store, Range.GetValue(), MoveTemp(Textures), Material));
+    return TUniquePtr<AMaterialAsset>(new AMaterialAsset(*Store, Range.GetValue(), MoveTemp(Textures), Material, Graph.Shader));
+}
+
+TUniquePtr<MMaterialShaders> MRenderer::CreateMaterialShaders(MJobSystem& Jobs, FStringView Folder)
+{
+    return MakeUnique<MMaterialShaders>(*Store, Frames->GetPipelines(), Jobs, Folder);
 }
 
 TArray<uint32> MRenderer::CreateImageTextures(TArrayView<const FImage> Images, FStringView Name, AStaticMeshAsset& Mesh)

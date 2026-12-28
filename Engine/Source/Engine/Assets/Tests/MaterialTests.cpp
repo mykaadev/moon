@@ -58,3 +58,24 @@ TEST_CASE("A material's file holds only what differs from the one it is based on
 
     CHECK(LMaterialsLibrary::Write(FMaterial(), FMaterial()) == "[Material]\n");
 }
+
+TEST_CASE("A material changes single values of the graph that the one below it is made of")
+{
+    const MTemporaryDirectory Directory;
+    const FAssetId Main = WriteMaterial(Directory, "Main",
+        "Values = [{ Name = \"Rust\", Number = 0.2 }, { Name = \"Paint\", Kind = \"Color\", Color = \"#FF0000FF\" }]\n");
+    const FAssetId Old = WriteMaterial(Directory, "Old", FString::Format("BasedOn = \"{}\"\nValues = [{{ Name = \"Rust\", Number = 0.9 }}]\n", Main));
+    const TUniquePtr<MAssetRegistry> Registry = MakeRegistry(Directory);
+    const TResult<FMaterial> Base = LMaterialsLibrary::Load(*Registry, Main);
+    const TResult<FMaterial> Loaded = LMaterialsLibrary::Load(*Registry, Old);
+    REQUIRE(Base.IsOk());
+    REQUIRE(Loaded.IsOk());
+    REQUIRE(Loaded->Values.Num() == 2);
+    CHECK(Loaded->Values[0].Number == 0.9f);
+    CHECK(Loaded->Values[1].Color == FColor(255, 0, 0, 255));
+
+    // Its file still has only the one that it changes
+    const FString Text = LMaterialsLibrary::Write(*Loaded, *Base);
+    CHECK(Text.Contains("Rust"));
+    CHECK_FALSE(Text.Contains("Paint"));
+}

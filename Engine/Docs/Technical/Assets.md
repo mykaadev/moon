@@ -73,6 +73,7 @@ if (Crate.IsError())
 | `Texture` | `.png` | An image. See [2D Rendering](Rendering.md#cut-a-texture-into-pieces) to cut it into sprites |
 | `Mesh` | `.glb`, `.gltf` | A 3D model with its materials. A `.gltf` must hold all its data itself; if other files hold a part of it, export one `.glb` |
 | `Material` | `.material` | The look of a surface. See [3D Rendering](Rendering3D.md#give-a-mesh-another-material) |
+| `MaterialGraph` | made in the editor | The look of a surface, made from nodes. See [3D Rendering](Rendering3D.md#make-a-material-from-nodes) |
 | `Sound` | `.wav`, `.ogg` | A sound or music |
 | `Font` | `.ttf` | A font |
 | `Chunk` | made in the editor | A part of the game with a file of its own. See [Packing a Game](../Toolkit/PackingAGame.md) |

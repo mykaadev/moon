@@ -2,10 +2,12 @@
 #include "Core/Modules/Objects/MRegistries.h"
 #include "Core/Settings/Registries/MSettingRegistry.h"
 #include "Rendering/Libraries/LRenderViewsLibrary.h"
+#include "Rendering/MaterialGraphs/Types/FMaterialGraph.h"
 #include "Rendering/Registries/MPostProcessRegistry.h"
 #include "Rendering/Registries/MRenderViewRegistry.h"
 #include "Rendering/Subsystems/SRenderAssetsSubsystem.h"
 #include "Rendering/Types/FRenderSettings.h"
+#include "World/Graphs/Libraries/LGraphKindsLibrary.h"
 #include "World/Registries/MComponentRegistry.h"
 
 // The renderer, GPU assets and scene drawing, with its views, overlays and settings
@@ -18,6 +20,11 @@ public: // Functions
         Registries.AddRegistry<MRenderViewRegistry>();
         Registries.AddRegistry<MPostProcessRegistry>();
         LRenderViewsLibrary::RegisterViews(Registries);
+        FAssetTypeDesc Graph;
+        Graph.Icon = EUIIcon::Palette;
+        Graph.Hue = EUIHue::Teal;
+        Graph.Tone = EUITone::Accent;
+        LGraphKindsLibrary::Register<FMaterialGraph>(Registries, MoveTemp(Graph));
         static_cast<void>(Registries.GetRegistry<MSettingRegistry>().Register<FRenderSettings>());
     }
 };

@@ -1,0 +1,12 @@
+[Object]
+Id = "21b8a469-e0e0-5338-8166-a3faefb0b6cd"
+Name = "Box"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0, -130.0, 0.0]
+Local.Scale = [1, 1, 1]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "2e65e038-b58a-5861-acc6-3e112b89aa73"

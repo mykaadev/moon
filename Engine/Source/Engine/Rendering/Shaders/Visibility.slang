@@ -2,13 +2,12 @@
 // the surface and the light of each pixel once, however many triangles were drawn over it
 
 import Common;
+import GraphPixels;
 import Instance;
 import Lighting;
 import MeshSurface;
+import ShownSurface;
 import Wind;
-
-// Set in the second number of a pixel that occlusion culling's second pass drew
-static const uint SecondPassBit = 1u << 31;
 
 struct FVisibleVertex
 {
@@ -84,130 +83,21 @@ float4 ResolveVertexMain(uint Corner : SV_VertexID) : SV_Position
     return float4(Corner == 1 ? 3.0 : -1.0, Corner == 2 ? 3.0 : -1.0, 0.0, 1.0);
 }
 
-// The surface that a pixel of the visibility buffer shows
-struct FShownPixel
+// True in the pipelines for views that show a material made of nodes, whose pixels are worked out already
+[[vk::constant_id(1)]]
+const bool bHasGraphs = false;
+
+// Finds the light and the movement of a pixel that shows such a material, by its GetPacked; false for any other
+bool FindGraphLight(float2 Pixel, uint2 Packed, out float3 Light, out float2 Velocity)
 {
-    FSurfacePoint Point;
-    FSurfaceChange Change;
-    FPixelSource Source;
-    bool bFrontFace;
-};
-
-float2 ReadTwo(float* Numbers, uint First)
-{
-    return float2(Numbers[First], Numbers[First + 1]);
-}
-
-float3 ReadThree(float* Numbers, uint First)
-{
-    return float3(Numbers[First], Numbers[First + 1], Numbers[First + 2]);
-}
-
-// What the pixel with its middle at Pixel shows, as PackPixel wrote it; 0 where it shows no mesh. An entry
-// gives such a pixel the color that the picture was cleared to. It must not drop it: with a discard here
-// a driver still made the reads that follow, of a slot that does not exist, and lost the device
-uint2 GetPacked(float2 Pixel)
-{
-    return NumberImages[Draw.Shown].Load(int3(int2(Pixel), 0)).xy;
-}
-
-// The surface that the pixel with its middle at Pixel shows, by its GetPacked, which must not be 0
-FShownPixel FindSurface(float2 Pixel, uint2 Packed)
-{
-    FShownPixel Shown;
-    Shown.Source.Slot = Packed.x - 1;
-    Shown.Source.Triangle = Packed.y & ~SecondPassBit;
-    Shown.Source.bSecondPass = (Packed.y & SecondPassBit) != 0;
-    const uint SectionIndex = Draw.Visible[Shown.Source.Slot];
-    const FSection Section = Draw.Sections[SectionIndex];
-    const FPrimitive Primitive = Draw.Primitives[Section.Primitive];
-    const FMeshSource Source = Draw.Sources[Section.Batch];
-
-    // The corners of its triangle, on the picture seen from the pixel, so that a small one far away stays exact
-    const uint First = GetFirstCorner(Shown.Source.Slot, Section, Shown.Source.Triangle);
-    uint Corners[3];
-    float3 Rests[3];
-    float3 Places[3];
-    float3 X;
-    float3 Y;
-    float3 W;
-    const float2 Size = Draw.Scene.PictureSize;
-    const float2 Middle = Pixel / Size * 2.0 - 1.0;
-
-    // The same moves all of the mesh
-    FWind* Wind = Draw.Scene.Wind;
-    const bool bSways = Sways(Primitive);
-    FSway Sway = {};
-    FSwayForce Force = {};
-    if (bSways)
+    Light = 0.0;
+    Velocity = 0.0;
+    if (!bHasGraphs || GetGraph(Packed) == 0)
     {
-        Sway = Wind.Sways[Section.Batch];
-        Force = Wind.Forces[Section.Primitive];
+        return false;
     }
-    for (uint Index = 0; Index < 3; ++Index)
-    {
-        Corners[Index] = Source.Indices[First + Index];
-        Rests[Index] = PlacePoint(Primitive, Draw.Eye, ReadThree(Source.Positions, Corners[Index] * 3));
-        Places[Index] = Rests[Index];
-        if (bSways)
-        {
-            Places[Index] += GetSway(Primitive, Sway, Wind.Now, Force, Draw.Eye, Rests[Index]).Offset;
-        }
-        const float4 Clip = Transform(Draw.Scene.ViewProjection, float4(Places[Index], 1.0));
-        X[Index] = Clip.x - Middle.x * Clip.w;
-        Y[Index] = Clip.y - Middle.y * Clip.w;
-        W[Index] = Clip.w;
-    }
-
-    // How much each corner weighs, not yet made to add up to 1. It holds for corners behind the eye too
-    const float3 Weights = cross(X, Y);
-    const float3 WeightsAcrossX = cross(Y, W) * (2.0 / Size.x);
-    const float3 WeightsAcrossY = cross(W, X) * (2.0 / Size.y);
-    const float Sum = dot(Weights, 1.0);
-    const float Scale = 1.0 / (Sum == 0.0 ? 1e-30 : Sum);
-    const float3 Shares = Weights * Scale;
-    const float3 SharesAcrossX = (WeightsAcrossX - Shares * dot(WeightsAcrossX, 1.0)) * Scale;
-    const float3 SharesAcrossY = (WeightsAcrossY - Shares * dot(WeightsAcrossY, 1.0)) * Scale;
-
-    // A mirrored mesh's triangles wind the other way. What shows one side shows its front, whatever the area of a
-    // triangle seen edge on rounds to
-    Shown.bFrontFace = Source.TwoSided == 0 || (Sum < 0.0) != ((Primitive.Flags & InstanceMirrored) != 0);
-    FSurfacePoint Point = {};
-    FSurfaceChange Change = {};
-    Point.Pixel = Pixel;
-    Point.Section = SectionIndex;
-    Point.Stray = GetStray(Shown.Source.Slot);
-    for (uint Corner = 0; Corner < 3; ++Corner)
-    {
-        const uint Place = Corners[Corner] * AttributeSize;
-        const float2 Coordinate = ReadTwo(Source.Attributes, Place + 7);
-        const float Share = Shares[Corner];
-        Point.WorldPosition += Places[Corner] * Share;
-        Point.RestPosition += Rests[Corner] * Share;
-        Point.Normal += ReadThree(Source.Attributes, Place) * Share;
-        Point.Tangent += float4(ReadThree(Source.Attributes, Place + 3), Source.Attributes[Place + 6]) * Share;
-        Point.TextureCoordinate += Coordinate * Share;
-        if (Source.LastPositions != nullptr)
-        {
-            Point.LastPlace += ReadThree(Source.LastPositions, Corners[Corner] * 3) * Share;
-        }
-        Change.CoordinateAcrossX += Coordinate * SharesAcrossX[Corner];
-        Change.CoordinateAcrossY += Coordinate * SharesAcrossY[Corner];
-        Change.PositionAcrossX += Places[Corner] * SharesAcrossX[Corner];
-        Change.PositionAcrossY += Places[Corner] * SharesAcrossY[Corner];
-    }
-    Point.Normal = PlaceNormal(Primitive, Point.Normal);
-    Point.Tangent.xyz = PlaceVector(Primitive, Point.Tangent.xyz);
-    if (bSways)
-    {
-        const FSwayed Swayed = GetSway(Primitive, Sway, Wind.Now, Force, Draw.Eye, Point.RestPosition);
-        Point.Swayed = Swayed.Offset;
-        Point.Normal = TurnSwayed(Swayed, Point.Normal);
-        Point.Tangent.xyz = TurnSwayed(Swayed, Point.Tangent.xyz);
-    }
-    Shown.Point = Point;
-    Shown.Change = Change;
-    return Shown;
+    ReadPixelLight(GetPixelLight(Draw.Graphs, uint2(Pixel), Draw.Scene.PictureSize), Light, Velocity);
+    return true;
 }
 
 // The lit scene
@@ -218,6 +108,12 @@ float4 ResolveMain(float4 Place : SV_Position) : SV_Target
     if (Packed.x == 0)
     {
         return float4(0.0);
+    }
+    float3 Light;
+    float2 Velocity;
+    if (FindGraphLight(Place.xy, Packed, Light, Velocity))
+    {
+        return float4(Light, 1.0);
     }
     const FShownPixel Shown = FindSurface(Place.xy, Packed);
     return Lit(EvaluateSurface(Shown.Point, Shown.Change, Shown.bFrontFace, false));
@@ -240,6 +136,14 @@ FMovingPixel MovingResolveMain(float4 Place : SV_Position)
     {
         return Pixel;
     }
+    float3 Light;
+    float2 Velocity;
+    if (FindGraphLight(Place.xy, Packed, Light, Velocity))
+    {
+        Pixel.Light = float4(Light, 1.0);
+        Pixel.Velocity = Velocity;
+        return Pixel;
+    }
     const FShownPixel Shown = FindSurface(Place.xy, Packed);
     Pixel.Light = Lit(EvaluateSurface(Shown.Point, Shown.Change, Shown.bFrontFace, false));
     Pixel.Velocity = GetOwnVelocity(Shown.Point);
@@ -254,6 +158,12 @@ float4 DebugResolveMain(float4 Place : SV_Position) : SV_Target
     if (Packed.x == 0)
     {
         return float4(0.0);
+    }
+    float3 Light;
+    float2 Velocity;
+    if (FindGraphLight(Place.xy, Packed, Light, Velocity))
+    {
+        return float4(Light, 1.0);
     }
     const FShownPixel Shown = FindSurface(Place.xy, Packed);
     return GetDebugLight(Shown.Point, Shown.Change, Shown.Source, Shown.bFrontFace, false);

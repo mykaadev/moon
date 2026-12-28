@@ -15,6 +15,11 @@ TResult<void> MVulkanFrames::AddPostProcess(const FPostProcessDesc& Desc)
     return Scene->AddPostProcess(Desc);
 }
 
+const MVulkanScenePipelines& MVulkanFrames::GetPipelines() const
+{
+    return Scene->GetPipelines();
+}
+
 TResult<void> MVulkanFrames::ReloadShader(FStringView Name, TArrayView<const uint32> Spirv)
 {
     return Scene->ReloadShader(Name, Spirv);

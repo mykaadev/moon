@@ -24,6 +24,7 @@ static constexpr FGraphTypeHue KnownHues[] = {
     FGraphTypeHue("Execute", EUIHue::Gold), FGraphTypeHue("Bool", EUIHue::Orange), FGraphTypeHue("Int", EUIHue::Cyan),
     FGraphTypeHue("Float", EUIHue::Green), FGraphTypeHue("Text", EUIHue::Pink), FGraphTypeHue("Vector2", EUIHue::Mint),
     FGraphTypeHue("Vector", EUIHue::Sand), FGraphTypeHue("Rotation", EUIHue::Violet), FGraphTypeHue("Color", EUIHue::Blue),
+    FGraphTypeHue("Numbers", EUIHue::Steel), FGraphTypeHue("Normal", EUIHue::Violet),
 };
 
 /** The colors of all other types */

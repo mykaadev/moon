@@ -52,6 +52,10 @@ public: // Functions
         {
             Desc.GetGroups = [](void* Graph) -> TArray<FGraphGroup>& { return static_cast<GraphType*>(Graph)->Groups; };
         }
+        if constexpr (requires(FName Type) { GraphType::CanJoin(Type, Type); })
+        {
+            Desc.CanJoin = [](FName Out, FName In) { return GraphType::CanJoin(Out, In); };
+        }
         if constexpr (requires(const NodeType& Node) { GraphType::CanLink(*Node.Value.Get(), *Node.Value.Get()); })
         {
             Desc.CanLink = [](const void* From, const void* To) -> TResult<void>

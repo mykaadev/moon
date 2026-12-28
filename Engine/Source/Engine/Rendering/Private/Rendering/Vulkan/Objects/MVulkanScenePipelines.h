@@ -36,6 +36,16 @@ enum class EScenePipeline : uint8
     MovingResolve,
     DebugResolve,
 
+    /** The same three for a view that shows materials made of nodes */
+    GraphResolve,
+    MovingGraphResolve,
+    DebugGraphResolve,
+
+    /** The steps that sort the pixels of such materials by their shader */
+    GraphCount,
+    GraphOffset,
+    GraphPlace,
+
     /** Water over what lies behind it, the same with how far it moved, and glass */
     Water,
     MovingWater,
@@ -132,6 +142,27 @@ enum class EScenePipeline : uint8
     Count,
 };
 
+/** The pipelines of the shader that one material graph wrote */
+enum class EGraphPipeline : uint8
+{
+    /** The lit scene, without wind and with it */
+    Lit,
+    LitInWind,
+
+    /** A view that shows something else, such as the base color */
+    View,
+
+    /** How many there are; not a pipeline */
+    Count,
+};
+
+// The shader of one material graph, ready to run
+struct FGraphPipelines final
+{
+    /** By EGraphPipeline */
+    VkPipeline Handles[static_cast<int32>(EGraphPipeline::Count)] = {};
+};
+
 // The renderer's 3D and 2D pipelines and their shared layout; rebuilt when a shader reloads
 class MVulkanScenePipelines final
 {
@@ -158,6 +189,12 @@ public: // Functions
 
     /** Uses the shader Name for every pipeline made from it, after waiting for the GPU */
     TResult<void> Reload(FStringView Name, TArrayView<const uint32> Spirv);
+
+    /** One pipeline of the shader that a material graph wrote, for tools called Label. Any thread may call it */
+    [[nodiscard]] TResult<VkPipeline> CreateGraph(EGraphPipeline Which, TArrayView<const uint32> Spirv, const char* Label) const;
+
+    /** Binds Which of Graph with the texture array */
+    void BindGraph(VkCommandBuffer Commands, const FGraphPipelines& Graph, EGraphPipeline Which) const;
 
     /** Makes the pipeline of a pass after the tonemap, numbered by how many came before it */
     TResult<void> AddPostProcess(const struct FPostProcessDesc& Desc);
@@ -265,8 +302,9 @@ private: // Functions
     /** The same for lit meshes drawn with the entry point Fragment of the mesh shader */
     FPipelineDesc& AddMesh(EScenePipeline Pipeline, const char* Label, const char* Fragment);
 
-    /** The same for a pipeline that lights what the visibility buffer shows, from the entry Fragment */
-    FPipelineDesc& AddResolve(EScenePipeline Pipeline, const char* Label, const char* Fragment);
+    /** The same for a pipeline that lights what the visibility buffer shows, from the entry Fragment, and for Graphs, the one
+     * for views with materials made of nodes */
+    void AddResolve(EScenePipeline Pipeline, EScenePipeline Graphs, const char* Label, const char* Fragment, VkFormat Second);
 
     /** The same for a pipeline whose shader makes its own vertices, drawn into Color */
     FPipelineDesc& AddFullScreen(

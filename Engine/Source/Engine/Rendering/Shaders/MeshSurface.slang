@@ -5,6 +5,7 @@ module MeshSurface;
 import Common;
 import Culling;
 import DebugViews;
+import GraphPixels;
 import GridPattern;
 import Instance;
 import LightGrid;
@@ -73,6 +74,11 @@ public struct FMeshConstants
 
     // By batch: where its triangles are, for what finds them by number
     public FMeshSource* Sources;
+
+    // The pixels that show materials made of nodes, and the graph whose shader runs, counted from 1; null without any
+    public FGraphPixels* Graphs;
+    public uint Graph;
+    uint Unused;
 };
 
 [[vk::push_constant]]
@@ -130,7 +136,7 @@ public struct FPixelSource
 };
 
 // One of the material's images at Coordinate, with the pixel change taken before any branch
-float4 SampleImage(uint Texture, float2 Coordinate, float2 AcrossX, float2 AcrossY)
+public float4 SampleImage(uint Texture, float2 Coordinate, float2 AcrossX, float2 AcrossY)
 {
     return WrappedTextures[NonUniformResourceIndex(Texture)].SampleGrad(Coordinate, AcrossX, AcrossY);
 }
@@ -144,17 +150,24 @@ float3 MappedNormal(FSurfacePoint Input, FMaterial Material, bool bMirrored, flo
         return Normal;
     }
     const float2 Tilt = SampleImage(Material.NormalTexture, Coordinate, AcrossX, AcrossY).rg * 2.0 - 1.0;
+    const float Up = sqrt(saturate(1.0 - dot(Tilt, Tilt)));
+    return BentNormal(Input, bMirrored, AcrossX, AcrossY, Normal, PositionAcrossX, PositionAcrossY,
+                      float3(Tilt * Material.NormalScale, Up));
+}
+
+// The normal bent by Tilt: how far to the right and up of the texture, and how far away from the surface
+public float3 BentNormal(FSurfacePoint Input, bool bMirrored, float2 AcrossX, float2 AcrossY, float3 Normal,
+                         float3 PositionAcrossX, float3 PositionAcrossY, float3 Tilt)
+{
     const float3 Along = Input.Tangent.xyz - Normal * dot(Normal, Input.Tangent.xyz);
     if (dot(Along, Along) < 1e-12)
     {
         // A mesh without tangents finds them from the texture coordinate
-        return TiltedNormal(Normal, PositionAcrossX, PositionAcrossY, AcrossX, AcrossY, Tilt * Material.NormalScale);
+        return TiltedNormal(Normal, PositionAcrossX, PositionAcrossY, AcrossX, AcrossY, Tilt.xy);
     }
     const float3 Tangent = normalize(Along);
     const float3 Bitangent = ((Input.Tangent.w < 0.0) != bMirrored ? -1.0 : 1.0) * cross(Normal, Tangent);
-    const float Up = sqrt(saturate(1.0 - dot(Tilt, Tilt)));
-    const float2 Scaled = Tilt * Material.NormalScale;
-    return normalize(Tangent * Scaled.x + Bitangent * Scaled.y + Normal * Up);
+    return normalize(Tangent * Tilt.x + Bitangent * Tilt.y + Normal * Tilt.z);
 }
 
 // The normal tilted by Tilt along a frame from the texture coordinate
@@ -500,12 +513,17 @@ public FSurface EvaluateSurface(FSurfacePoint Input, FSurfaceChange Change, bool
         Normal = BlendLayers(Surface, Material, Section.Material, Place, Coordinate, Change, Normal);
     }
 
-    // A back face, seen only on a two-sided material, turns its normal around, unless it is lit like the front
+    SetNormals(Surface, Material, Normal, VertexNormal, bFrontFace);
+    Surface.Stray = Input.Stray;
+    return Surface;
+}
+
+// Gives Surface its normals. A back face, seen only on a two-sided material, turns them around, unless it is lit like the front
+public void SetNormals(inout FSurface Surface, FMaterial Material, float3 Normal, float3 VertexNormal, bool bFrontFace)
+{
     const bool bAsFront = bFrontFace || Material.BackAlike != 0;
     Surface.Normal = bAsFront ? Normal : -Normal;
     Surface.VertexNormal = bAsFront ? VertexNormal : -VertexNormal;
-    Surface.Stray = Input.Stray;
-    return Surface;
 }
 
 // Surface lit, as exposed scene light
@@ -663,7 +681,12 @@ FDebugPixel MakeDebugPixel(
 // The light that the view the scene's constants name shows of Input's pixel, in place of the lit scene
 public float4 GetDebugLight(FSurfacePoint Input, FSurfaceChange Change, FPixelSource Source, bool bFrontFace, bool bMasked)
 {
-    FSurface Surface = EvaluateSurface(Input, Change, bFrontFace, bMasked);
+    return ShowSurface(Input, Change, Source, EvaluateSurface(Input, Change, bFrontFace, bMasked));
+}
+
+// The same for a surface that is known already
+public float4 ShowSurface(FSurfacePoint Input, FSurfaceChange Change, FPixelSource Source, FSurface Surface)
+{
     const uint Mode = Draw.Scene.ViewMode;
     if (Mode == DebugLighting)
     {

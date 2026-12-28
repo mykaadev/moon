@@ -113,6 +113,42 @@ The squares lie along the axes of the mesh and start at a corner of its box. Whe
 
 The values are in [Material file](#material-file).
 
+### Make a material from nodes
+
+A **material graph** works out the look of a surface from nodes: images, colors, noise and math. Use one when the values of a material are not enough, such as for moss that grows only where a wall faces up.
+
+1. Right-click an empty place in the **Content Browser** and select **Material Graph**.
+2. Double-click it, and add and link nodes in the [Graph Editor](../Toolkit/GraphEditor.md). What reaches the node **Surface** is what shows.
+3. Open a material and set `Graph` to the new asset. The graph then takes the place of the color, the images, the light and the grid of that material.
+
+Many materials can share one graph and still look different. Give a **Number**, **Color**, **Image** or **Normal Image** node a `Name`, and each material can change it in its `Values`:
+
+```toml
+[Material]
+Graph = "25983b3d-b25d-5931-a3f2-47e7f325e7cb"
+Values = [{ Name = "Paint", Kind = "Color", Color = "#A8342AFF" }, { Name = "Rust", Number = 0.35 }]
+```
+
+A number, a color or an image that changes shows at once. New nodes and links need a new shader, which takes a few seconds: until it is ready, the surface keeps its last look. The engine keeps the shader in `Intermediate/Cooked`, so the next start does not wait for it.
+
+| Nodes | What they give |
+|---|---|
+| **Surface** | Nothing: it takes the color, the metalness, the roughness, the normal, the glow and the occlusion |
+| **Number**, **Color** | A value |
+| **Image** | The color of an image at a place, and each of its four channels. Turn on **Holds Numbers** for an image that is not a picture, such as a mask |
+| **Normal Image** | The bumps of a normal map |
+| **Texture Place**, **World Place** | A place on the texture of the mesh, or in the world in cm |
+| **Facing**, **Distance to the Eye**, **Time** | The way that the surface faces, how far away it is, and the seconds that the world has run |
+| **Add**, **Subtract**, **Multiply**, **Divide**, **Power**, **Mix**, **Clamp**, **One Minus**, **Sine**, **Remap**, **Step** | Math with numbers, places and colors |
+| **Split**, **Join** | The single numbers of a value, and a value made of single numbers |
+| **Noise**, **Edge Glow** | Soft spots, and a value that grows toward the edges of what you see |
+
+A single number fits every pin that takes more of them. A color and a place in the world both have three numbers, so they fit each other. When two values do not fit, the node says so, and the material shows without its graph until you fix it.
+
+A graph works on solid materials, on meshes and on a terrain without layers. Holes still come from the alpha of `ColorMap`. It needs `r.VisibilityBuffer`, which is on by default.
+
+The Sandbox scene `Materials/MaterialGraph` has two graphs and four materials that use them.
+
 ### Make the materials of a model
 
 Set them in your 3D editor, and the engine reads them on import:
@@ -318,6 +354,8 @@ For ground that covers kilometers, see [Terrain](Terrain.md).
 | `EmissiveStrength` | 0 | How much light it gives off, in nits. 200 is a screen, 5000 is a lamp |
 | `Square` | 0 | How wide a square of the grid on the surface is, in cm. 0 draws no grid |
 | `LineColor` | black, half covering | The color of the lines. Its alpha is how much they cover the color of the surface |
+| `Graph` | none | A material graph that says how a solid surface looks. See [Make a material from nodes](#make-a-material-from-nodes) |
+| `Values` | none | What the material changes of the values that have a name in the graph |
 
 In C++, the values are the struct `FMaterial`, and `LMaterialsLibrary` reads and writes the files.
 

@@ -1,0 +1,175 @@
+[Asset]
+Id = "25983b3d-b25d-5931-a3f2-47e7f325e7cb"
+Type = "MaterialGraph"
+#~ data
+[MaterialGraph]
+
+[[MaterialGraph.Nodes]]
+Id = "surface"
+Place = [1100.0, 0.0]
+Value = { Type = "MaterialSurfaceNode" }
+
+[[MaterialGraph.Nodes]]
+Id = "paint"
+Place = [0.0, 0.0]
+Value = { Type = "MaterialColorNode", Name = "Paint", Value = "#2C6E8FFF" }
+
+[[MaterialGraph.Nodes]]
+Id = "rust"
+Place = [0.0, 160.0]
+Value = { Type = "MaterialNoiseNode", Size = 14.0, Detail = 5 }
+
+[[MaterialGraph.Nodes]]
+Id = "spots"
+Place = [0.0, 330.0]
+Value = { Type = "MaterialNoiseNode", Size = 60.0, Detail = 2 }
+
+[[MaterialGraph.Nodes]]
+Id = "color"
+Place = [0.0, 480.0]
+Value = { Type = "MaterialMixNode", First = 0.0 }
+
+[[MaterialGraph.Nodes]]
+Id = "dark"
+Place = [-260.0, 480.0]
+Value = { Type = "MaterialColorNode", Value = "#3A1C10FF" }
+
+[[MaterialGraph.Nodes]]
+Id = "light"
+Place = [-260.0, 620.0]
+Value = { Type = "MaterialColorNode", Value = "#A5522BFF" }
+
+[[MaterialGraph.Nodes]]
+Id = "amount"
+Place = [240.0, 480.0]
+Value = { Type = "MaterialNumberNode", Name = "Rust", Value = 0.45 }
+
+[[MaterialGraph.Nodes]]
+Id = "soft"
+Place = [480.0, 480.0]
+Value = { Type = "MaterialAddNode", Second = 0.06 }
+
+[[MaterialGraph.Nodes]]
+Id = "step"
+Place = [700.0, 330.0]
+Value = { Type = "MaterialStepNode" }
+
+[[MaterialGraph.Nodes]]
+Id = "mix"
+Place = [900.0, 0.0]
+Value = { Type = "MaterialMixNode" }
+
+[[MaterialGraph.Nodes]]
+Id = "metal"
+Place = [900.0, 200.0]
+Value = { Type = "MaterialMixNode", First = 0.9, Second = 0.0 }
+
+[[MaterialGraph.Nodes]]
+Id = "rough"
+Place = [900.0, 380.0]
+Value = { Type = "MaterialMixNode", First = 0.3, Second = 0.95 }
+
+[[MaterialGraph.Links]]
+Id = "link-1"
+From = "dark"
+Out = "Color"
+To = "color"
+In = "First"
+
+[[MaterialGraph.Links]]
+Id = "link-2"
+From = "light"
+Out = "Color"
+To = "color"
+In = "Second"
+
+[[MaterialGraph.Links]]
+Id = "link-3"
+From = "rust"
+Out = "Result"
+To = "color"
+In = "Share"
+
+[[MaterialGraph.Links]]
+Id = "link-4"
+From = "spots"
+Out = "Result"
+To = "step"
+In = "Value"
+
+[[MaterialGraph.Links]]
+Id = "link-5"
+From = "amount"
+Out = "Number"
+To = "step"
+In = "From"
+
+[[MaterialGraph.Links]]
+Id = "link-6"
+From = "amount"
+Out = "Number"
+To = "soft"
+In = "First"
+
+[[MaterialGraph.Links]]
+Id = "link-7"
+From = "soft"
+Out = "Result"
+To = "step"
+In = "To"
+
+[[MaterialGraph.Links]]
+Id = "link-8"
+From = "paint"
+Out = "Color"
+To = "mix"
+In = "First"
+
+[[MaterialGraph.Links]]
+Id = "link-9"
+From = "color"
+Out = "Result"
+To = "mix"
+In = "Second"
+
+[[MaterialGraph.Links]]
+Id = "link-10"
+From = "step"
+Out = "Result"
+To = "mix"
+In = "Share"
+
+[[MaterialGraph.Links]]
+Id = "link-11"
+From = "step"
+Out = "Result"
+To = "metal"
+In = "Share"
+
+[[MaterialGraph.Links]]
+Id = "link-12"
+From = "step"
+Out = "Result"
+To = "rough"
+In = "Share"
+
+[[MaterialGraph.Links]]
+Id = "link-13"
+From = "mix"
+Out = "Result"
+To = "surface"
+In = "Color"
+
+[[MaterialGraph.Links]]
+Id = "link-14"
+From = "metal"
+Out = "Result"
+To = "surface"
+In = "Metallic"
+
+[[MaterialGraph.Links]]
+Id = "link-15"
+From = "rough"
+Out = "Result"
+To = "surface"
+In = "Roughness"

@@ -580,6 +580,26 @@ struct FMeshConstants final
 
     /** Where each batch's FMeshSource is */
     VkDeviceAddress Sources = 0;
+
+    /** Where the FGraphPixels is, and the graph whose shader runs; zero for a view without materials made of nodes */
+    VkDeviceAddress Graphs = 0;
+    uint32 Graph = 0;
+    uint32 Unused = 0;
+};
+
+// Which pixels show materials made of nodes, by the material's shader. Each pixel's place and then its light follow it in memory
+struct FGraphPixels final
+{
+    /** The most shaders of graphs at once; 0 stands for a material without a graph */
+    static constexpr uint32 MaxGraphs = 256;
+
+    /** Where the groups of threads are that each shader runs: four numbers each */
+    VkDeviceAddress Dispatches = 0;
+
+    /** By shader: how many pixels show it, where the first is, and where the last one placed ends */
+    uint32 Counts[MaxGraphs] = {};
+    uint32 Firsts[MaxGraphs] = {};
+    uint32 Ends[MaxGraphs] = {};
 };
 
 // What the shader that moves the corners of a mesh into a pose gets
@@ -1654,5 +1674,10 @@ struct FGpuMaterial final
 
     /** 1 when its back is lit like its front */
     uint32 BackAlike = 0;
+
+    /** The shader of the graph that it is made of, whose numbers follow in the next slots; 0 for none */
+    uint32 Graph = 0;
+    uint32 Unused[3] = {};
 };
-static_assert(sizeof(FGpuMaterial) == 144, "The mesh shader reads 144 bytes per material");
+static_assert(sizeof(FGpuMaterial) == 160, "The mesh shader reads 160 bytes per material");
+static_assert(sizeof(FGpuMaterial) % 16 == 0, "The numbers of a graph are read four at a time");

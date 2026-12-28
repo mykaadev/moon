@@ -252,6 +252,11 @@ struct FVulkanSceneImages final
     /** The visibility buffer: which triangle each pixel shows; made the first time a view needs it */
     TUniquePtr<FVulkanImage> Shown;
 
+    /** The pixels that show materials made of nodes with their light, an FGraphPixels, and how much work each shader has; made the
+     * first time there are such materials */
+    TUniquePtr<FVulkanBuffer> GraphPixels;
+    TUniquePtr<FVulkanBuffer> GraphDispatches;
+
     /** How far each pixel moved since last frame, in pixels; made the first time a view is smoothed */
     TUniquePtr<FVulkanImage> Velocity;
 

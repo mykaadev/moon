@@ -1,0 +1,7 @@
+[Asset]
+Id = "dc7587a6-8d93-52f5-9122-6a2630f362cf"
+Type = "Material"
+#~ data
+[Material]
+Graph = "4844acc8-cafd-5364-a9e0-bfb63a51d830"
+Values = [{ Name = "Moss Starts", Number = 1.5 }]

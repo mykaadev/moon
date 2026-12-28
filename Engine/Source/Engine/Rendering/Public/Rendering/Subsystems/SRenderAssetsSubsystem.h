@@ -4,9 +4,8 @@
 #include "Assets/Types/FAssetId.h"
 #include "Core/CoreMinimal.h"
 #include "Core/Jobs/Types/JobsTypes.h"
+#include "Rendering/MaterialGraphs/Types/MaterialGraphTypes.h"
 #include "World/Subsystems/SSubsystem.h"
-
-enum class EMaterialImage : uint8;
 
 // Loads the project's textures, meshes and materials by id
 class SRenderAssetsSubsystem final : public SSubsystem
@@ -17,6 +16,9 @@ public: // Functions
 
     /** Finds the session's renderer, jobs, asset registry and asset loader, which outlive it */
     void Initialize(class MSession& Session) override;
+
+    /** Constructor */
+    SRenderAssetsSubsystem();
 
     /** Waits for the decodes still running, and releases the cache */
     ~SRenderAssetsSubsystem() override;
@@ -138,8 +140,18 @@ private: // Types
         /** Why it cannot be read, so the log says it once */
         FString Error;
 
-        /** True while an image it names is still being read */
+        /** True while an image it names is still being read, or the shader of its graph is still made */
         bool bWaiting = false;
+    };
+
+    /** A material graph as it was read */
+    struct FLoadedGraph final
+    {
+        /** What it became */
+        FMaterialCode Code;
+
+        /** The shader of that; null for a graph that cannot be drawn */
+        TSharedPtr<class MMaterialShader> Shader;
     };
 
     /** All that images become for materials, and all that they become */
@@ -175,6 +187,21 @@ private: // Functions
 
     /** Starts decoding the image assets that Surfaces name; returns those still to come */
     TArray<FAssetId> RequestImages(TArrayView<const struct FMeshMaterial> Surfaces);
+
+    /** Starts decoding the image asset Id for a material that reads Read from it, unless it is there; adds it to Waiting while it is to come */
+    void RequestImage(FAssetId Id, EMaterialImage Read, TArray<FAssetId>& Waiting);
+
+    /** The graph Id, read when it is not yet; the log says what is wrong with it */
+    [[nodiscard]] const FLoadedGraph& TakeGraph(FAssetId Id);
+
+    /** The graph Id as code; an error when it cannot be drawn */
+    [[nodiscard]] TResult<FMaterialCode> ReadGraph(FAssetId Id) const;
+
+    /** Reads the graph Id again, and shows it in the materials that are made of it */
+    void ReloadGraph(FAssetId Id);
+
+    /** True when the graph of Values shows the image Id */
+    [[nodiscard]] bool ShowsInGraph(const FMaterial& Values, FAssetId Id) const;
 
     /** What an image becomes for a material that reads Read from it */
     [[nodiscard]] static ETextureUse GetUse(EMaterialImage Read);
@@ -239,6 +266,12 @@ private: // Variables
 
     /** Loaded materials, by asset, kept while the manager lives */
     TMap<FAssetId, FLoadedMaterial> Materials;
+
+    /** The graphs that materials are made of, kept while the manager lives */
+    TMap<FAssetId, FLoadedGraph> Graphs;
+
+    /** Makes the shaders of the graphs */
+    TUniquePtr<class MMaterialShaders> Shaders;
 
     /** How many loaded meshes and materials were replaced by a new reading */
     uint32 Reloads = 0;
