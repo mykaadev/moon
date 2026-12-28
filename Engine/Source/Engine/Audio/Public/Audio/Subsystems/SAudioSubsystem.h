@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Assets/Types/FAssetId.h"
+#include "Assets/Types/TAssetStore.h"
 #include "Audio/Types/AudioTypes.h"
 #include "Core/CoreMinimal.h"
 #include "World/Subsystems/SSubsystem.h"
@@ -34,7 +34,7 @@ public: // Functions
     void OnFrame(float DeltaTime) override;
 
     /** The sound asset Id of Assets, loaded once while anything still holds it; a long .ogg file decodes on a worker afterwards */
-    [[nodiscard]] TResult<TSharedPtr<class ASoundAsset>> LoadSound(const class MAssetRegistry& Assets, FAssetId Id);
+    [[nodiscard]] TResult<TSharedPtr<class ASoundAsset>> LoadSound(const MAssetRegistry& Assets, FAssetId Id);
 
     /** Starts Sound with Params, as soon as it is decoded, and returns its handle; an invalid handle when it is null or damaged */
     FSoundHandle Play(const TSharedPtr<class ASoundAsset>& Sound, const FSoundParams& Params = {});
@@ -217,9 +217,6 @@ private: // Variables
     /** The buses that are silenced */
     TArray<FString> MutedBuses;
 
-    /** The asset registry's change count when Sounds was last looked through */
-    uint64 SeenChanges = 0;
-
     /** Decodes long files, or null to decode them while they load */
     class MJobSystem* Jobs = nullptr;
 
@@ -227,7 +224,7 @@ private: // Variables
     const class MSettingRegistry* Settings = nullptr;
 
     /** Loaded sounds, by asset */
-    TMap<FAssetId, TWeakPtr<class ASoundAsset>> Sounds;
+    TAssetStore<TWeakPtr<class ASoundAsset>> Sounds;
 
     /** Where placed sounds are heard from */
     FVector2 Listener;

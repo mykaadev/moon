@@ -38,7 +38,7 @@ If a sound is missing, you get an invalid handle, and the game goes on. The log 
 
 ## One copy of each sound
 
-<!-- stop {"id": "sound-load", "file": "Engine/Source/Engine/Audio/Private/Audio/Subsystems/SAudioSubsystem.cpp", "from": "SAudioSubsystem::LoadSound(", "to": null, "mark": ["Cached->Pin()", "ASoundAsset::Load", "GetChangedAssets"], "checked": "38ed0368cab4"} -->
+<!-- stop {"id": "sound-load", "file": "Engine/Source/Engine/Audio/Private/Audio/Subsystems/SAudioSubsystem.cpp", "from": "SAudioSubsystem::LoadSound(", "to": null, "mark": ["Cached->Pin()", "ASoundAsset::Load", "Sounds.Find(Assets, Id)"], "checked": "fa433a2825f3"} -->
 
 Many entities can play the same sound at the same time, and all use the same samples. The audio only knows the sounds that somebody still holds. The player of each world holds those that it played, so a short effect is read from the disk one time for a world. This happens at the first Play. A sound whose file changed is read again when it next plays.
 

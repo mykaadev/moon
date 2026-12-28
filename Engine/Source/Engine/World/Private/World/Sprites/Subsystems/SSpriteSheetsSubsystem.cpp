@@ -1,7 +1,6 @@
 #include "World/Sprites/Subsystems/SSpriteSheetsSubsystem.h"
 
 #include "Assets/Libraries/LAssetFileLibrary.h"
-#include "Assets/Registries/MAssetRegistry.h"
 #include "World/Components/CSpriteComponent.h"
 #include "World/Objects/MSession.h"
 #include "World/Registries/MComponentRegistry.h"
@@ -10,21 +9,12 @@ void SSpriteSheetsSubsystem::RegisterSubsystem(MComponentRegistry& Types)
 {
     FSubsystemType Type;
     Type.Scope = ESubsystemScope::Session;
-    Type.Phase = EFramePhase::BeforeRender;
     Types.RegisterSubsystem<SSpriteSheetsSubsystem>(MoveTemp(Type));
 }
 
 void SSpriteSheetsSubsystem::Initialize(MSession& Session)
 {
     Assets = &Session.GetSubsystem<MAssetRegistry>();
-}
-
-void SSpriteSheetsSubsystem::OnFrame([[maybe_unused]] float DeltaTime)
-{
-    for (const FAssetId Id : Assets->GetChangedAssets())
-    {
-        Sheets.Remove(Id);
-    }
 }
 
 const FSpriteSheet& SSpriteSheetsSubsystem::FindSheet(FAssetId Texture)
@@ -65,7 +55,7 @@ FSpriteShape SSpriteSheetsSubsystem::MakeShape(const CSpriteComponent& Sprite, c
 
 const SSpriteSheetsSubsystem::FReadSheet& SSpriteSheetsSubsystem::Read(FAssetId Texture)
 {
-    if (const FReadSheet* const Found = Sheets.Find(Texture))
+    if (const FReadSheet* const Found = Sheets.Find(*Assets, Texture))
     {
         return *Found;
     }

@@ -1,6 +1,5 @@
 #include "Audio/Subsystems/SAudioSubsystem.h"
 
-#include "Assets/Registries/MAssetRegistry.h"
 #include "Audio/Assets/ASoundAsset.h"
 #include "Audio/Libraries/LAudioSpaceLibrary.h"
 #include "Audio/Objects/MPannedStream.h"
@@ -114,13 +113,7 @@ SDL_AudioStream* SAudioSubsystem::GetDeviceStream(const FVoice& Voice)
 
 TResult<TSharedPtr<ASoundAsset>> SAudioSubsystem::LoadSound(const MAssetRegistry& Assets, FAssetId Id)
 {
-    // Sounds whose files changed load fresh
-    for (const FAssetId Changed : Assets.GetChangedAssets(SeenChanges))
-    {
-        Sounds.Remove(Changed);
-    }
-    SeenChanges = Assets.GetChangeCount();
-    const TWeakPtr<ASoundAsset>* const Cached = Sounds.Find(Id);
+    const TWeakPtr<ASoundAsset>* const Cached = Sounds.Find(Assets, Id);
     TSharedPtr<ASoundAsset> Sound = Cached != nullptr ? Cached->Pin() : TSharedPtr<ASoundAsset>();
     if (!Sound.IsValid())
     {

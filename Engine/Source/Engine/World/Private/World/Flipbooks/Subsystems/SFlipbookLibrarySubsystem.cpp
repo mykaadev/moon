@@ -1,6 +1,5 @@
 #include "World/Flipbooks/Subsystems/SFlipbookLibrarySubsystem.h"
 
-#include "Assets/Registries/MAssetRegistry.h"
 #include "World/Flipbooks/Libraries/LFlipbooksLibrary.h"
 #include "World/Objects/MSession.h"
 #include "World/Registries/MComponentRegistry.h"
@@ -12,7 +11,6 @@ void SFlipbookLibrarySubsystem::RegisterSubsystem(MComponentRegistry& Types)
 {
     FSubsystemType Type;
     Type.Scope = ESubsystemScope::Session;
-    Type.Phase = EFramePhase::BeforeRender;
     Types.RegisterSubsystem<SFlipbookLibrarySubsystem>(MoveTemp(Type));
 }
 
@@ -23,7 +21,7 @@ void SFlipbookLibrarySubsystem::Initialize(MSession& Session)
 
 const FFlipbook* SFlipbookLibrarySubsystem::FindFlipbook(FAssetId Id)
 {
-    if (const TOptional<FFlipbook>* const Read = Flipbooks.Find(Id))
+    if (const TOptional<FFlipbook>* const Read = Flipbooks.Find(*Assets, Id))
     {
         return Read->IsSet() ? &Read->GetValue() : nullptr;
     }
@@ -35,14 +33,5 @@ const FFlipbook* SFlipbookLibrarySubsystem::FindFlipbook(FAssetId Id)
         Flipbooks.Add(Id, TOptional<FFlipbook>());
         return nullptr;
     }
-    const TOptional<FFlipbook>& Kept = Flipbooks.Add(Id, Parsed.StealValue());
-    return &Kept.GetValue();
-}
-
-void SFlipbookLibrarySubsystem::OnFrame([[maybe_unused]] float DeltaTime)
-{
-    for (const FAssetId Id : Assets->GetChangedAssets())
-    {
-        Flipbooks.Remove(Id);
-    }
+    return &Flipbooks.Add(Id, Parsed.StealValue()).GetValue();
 }

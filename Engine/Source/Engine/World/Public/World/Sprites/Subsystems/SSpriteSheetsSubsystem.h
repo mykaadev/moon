@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Assets/Images/Types/FSpriteSheet.h"
-#include "Assets/Types/FAssetId.h"
+#include "Assets/Types/TAssetStore.h"
 #include "Core/CoreMinimal.h"
 #include "World/Components/CSpriteComponent.h"
 #include "World/Sprites/Types/FSpriteShape.h"
@@ -11,14 +11,11 @@
 class SSpriteSheetsSubsystem final : public SSubsystem
 {
 public: // Functions
-    /** Registers it with Types as a subsystem of the session, run before each frame draws */
+    /** Registers it with Types as a subsystem of the session */
     static void RegisterSubsystem(class MComponentRegistry& Types);
 
     /** Finds the session's asset registry, which holds the textures */
     void Initialize(class MSession& Session) override;
-
-    /** Forgets the textures whose files changed, so they are read again */
-    void OnFrame(float DeltaTime) override;
 
     /** How sprites use Texture; the defaults for one that is not cut */
     [[nodiscard]] const FSpriteSheet& FindSheet(FAssetId Texture);
@@ -49,8 +46,8 @@ private: // Functions
 
 private: // Variables
     /** Finds the textures' files */
-    const class MAssetRegistry* Assets = nullptr;
+    const MAssetRegistry* Assets = nullptr;
 
     /** The sheets that were read, by texture */
-    TMap<FAssetId, FReadSheet> Sheets;
+    TAssetStore<FReadSheet> Sheets;
 };

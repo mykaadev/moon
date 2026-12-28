@@ -60,7 +60,7 @@ Before all this, it takes back a change of asset files that a crash cut off. Wit
 
 ## Loading an asset
 
-<!-- stop {"id": "asset-load", "file": "Engine/Source/Engine/World/Private/World/Flipbooks/Subsystems/SFlipbookLibrarySubsystem.cpp", "from": "const FFlipbook* SFlipbookLibrarySubsystem::FindFlipbook(", "to": null, "mark": ["Flipbooks.Find(Id)", "Assets->LoadText", "LFlipbooksLibrary::Parse"], "checked": "69816f98e6b9"} -->
+<!-- stop {"id": "asset-load", "file": "Engine/Source/Engine/World/Private/World/Flipbooks/Subsystems/SFlipbookLibrarySubsystem.cpp", "from": "const FFlipbook* SFlipbookLibrarySubsystem::FindFlipbook(", "to": null, "mark": ["Flipbooks.Find(*Assets, Id)", "Assets->LoadText", "LFlipbooksLibrary::Parse"], "checked": "2d2c34bd9276"} -->
 
 The library reads a file the first time that something asks for it, and then keeps it. If the file is bad, the library logs the error one time.
 
@@ -68,11 +68,11 @@ The library reads a file the first time that something asks for it, and then kee
 
 ## Reloading an asset
 
-<!-- stop {"id": "asset-reload", "file": "Engine/Source/Engine/World/Private/World/Flipbooks/Subsystems/SFlipbookLibrarySubsystem.cpp", "from": "void SFlipbookLibrarySubsystem::OnFrame(", "to": null, "mark": ["GetChangedAssets", "Flipbooks.Remove"], "checked": "2e556c9dad1f"} -->
+<!-- stop {"id": "asset-reload", "file": "Engine/Source/Engine/Assets/Public/Assets/Types/TAssetStore.h", "from": "const ValueType* Find(", "to": null, "mark": ["GetChangedAssets", "Values.Remove"], "checked": "5717bc04188f"} -->
 
-When a file changes, the library forgets the old copy before the next frame draws. The next request reads the new file, so you see the change while the game runs.
+The library keeps its flipbooks in a store, as sounds, data files and animation graphs are kept. When a file changes, the store forgets the old copy at the next request. The library then reads the new file, so you see the change while the game runs.
 
-[`Engine/Source/Engine/World/Private/World/Flipbooks/Subsystems/SFlipbookLibrarySubsystem.cpp`](../../Source/Engine/World/Private/World/Flipbooks/Subsystems/SFlipbookLibrarySubsystem.cpp)
+[`Engine/Source/Engine/Assets/Public/Assets/Types/TAssetStore.h`](../../Source/Engine/Assets/Public/Assets/Types/TAssetStore.h)
 
 ## Opening an asset
 
@@ -108,9 +108,9 @@ The Reference Viewer shows who uses what. The files keep no list for this, becau
 
 ## Colors and icons
 
-<!-- stop {"id": "asset-icon", "file": "Engine/Source/Programs/Editor/Private/Editor/Thumbnails/Tools/MAssetThumbnailsTool.cpp", "from": "FAssetThumbnailView MAssetThumbnailsTool::Describe(", "to": "if (Entry.Type == FAssetsAssetTypes::Texture)", "mark": ["GetHueColor", "Type->Icon"], "checked": "90582114e883"} -->
+<!-- stop {"id": "asset-icon", "file": "Engine/Source/Programs/Editor/Private/Editor/Thumbnails/Tools/MAssetThumbnailsTool.cpp", "from": "FAssetThumbnailView MAssetThumbnailsTool::Describe(", "to": "Desc->Describe(Editor, Entry, View);", "mark": ["GetHueColor", "Type->Icon", "Desc->Describe("], "checked": "4dd5f198ca5c"} -->
 
-Each type of asset has its own color and icon. The module that registers the type picks them, and the Content Browser draws them, so you can find an asset quickly.
+Each type of asset has its own color and icon. The module that registers the type picks them, and the Content Browser draws them, so you can find an asset quickly. The editor of the type may then put a picture in place of the icon.
 
 [`Engine/Source/Programs/Editor/Private/Editor/Thumbnails/Tools/MAssetThumbnailsTool.cpp`](../../Source/Programs/Editor/Private/Editor/Thumbnails/Tools/MAssetThumbnailsTool.cpp)
 
@@ -134,10 +134,10 @@ To add a type, call a function like this one from the Register of your module. G
 
 ## Your own asset editor
 
-<!-- stop {"id": "asset-editor-own", "file": "Engine/Source/Programs/Editor/Private/MEditorShellModule.cpp", "from": "static void RegisterAssetEditor(", "to": "AssetEditors.Register(MoveTemp(Desc));", "mark": ["Desc.Type = Type;", "Desc.Create", "AssetEditors.Register"], "checked": "e74db9943d45"} -->
+<!-- stop {"id": "asset-editor-own", "file": "Engine/Source/Programs/Editor/Private/Editor/Common/Libraries/LBuiltInAssetsLibrary.cpp", "from": "static FAssetEditorDesc MakeSound(", "to": null, "mark": ["MakeDesc<MSoundAssetEditor>", "Desc.Describe", "Desc.GetSummary"], "checked": "74dcf1b65326"} -->
 
-An asset editor is a class that derives from `MAssetEditor`. It reads the asset, draws its view and its fields, says if there is a change, and saves. The tab does the rest.
+An asset editor is a class that derives from `MAssetEditor`. It reads the asset, draws its view and its fields, says if there is a change, and saves. The tab does the rest. If the asset is one text file, derive from `MFileAssetEditor`, which reads and saves the file for you.
 
-To add one, register a desc like this one in `MAssetEditorRegistry`, from an editor module: the type of the asset, and a function that makes your class. A type without an editor still opens in a tab, which shows its size and what uses it.
+To add one, register a desc like this one in `MAssetEditorRegistry`, from an editor module: the type of the asset, and a function that makes your class. This one also says how a sound looks in lists: its waveform, and its length as text. A type without an editor still opens in a tab, which shows its size and what uses it.
 
-[`Engine/Source/Programs/Editor/Private/MEditorShellModule.cpp`](../../Source/Programs/Editor/Private/MEditorShellModule.cpp)
+[`Engine/Source/Programs/Editor/Private/Editor/Common/Libraries/LBuiltInAssetsLibrary.cpp`](../../Source/Programs/Editor/Private/Editor/Common/Libraries/LBuiltInAssetsLibrary.cpp)

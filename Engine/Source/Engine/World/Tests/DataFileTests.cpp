@@ -49,7 +49,6 @@ TEST_CASE("A data file is read once into its struct, and again after it changed"
         LSystemLibrary::Sleep(0.01);
         Registry->PollChanges();
     }
-    Session.RunPhase(EFramePhase::BeforeRender, 0.016f);
     const FDataTestItem* const Changed = Library.Find<FDataTestItem>(Id);
     REQUIRE(Changed != nullptr);
     CHECK(Changed->Price == 4000);

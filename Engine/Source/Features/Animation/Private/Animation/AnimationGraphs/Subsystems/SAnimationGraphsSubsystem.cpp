@@ -1,7 +1,6 @@
 #include "Animation/AnimationGraphs/Subsystems/SAnimationGraphsSubsystem.h"
 
 #include "Animation/AnimationGraphs/Libraries/LAnimationProgramsLibrary.h"
-#include "Assets/Registries/MAssetRegistry.h"
 #include "World/DataFiles/Subsystems/SDataLibrarySubsystem.h"
 #include "World/Objects/MSession.h"
 #include "World/Registries/MComponentRegistry.h"
@@ -10,7 +9,6 @@ void SAnimationGraphsSubsystem::RegisterSubsystem(MComponentRegistry& Types)
 {
     FSubsystemType Type;
     Type.Scope = ESubsystemScope::Session;
-    Type.Phase = EFramePhase::BeforeRender;
     Types.RegisterSubsystem<SAnimationGraphsSubsystem>(MoveTemp(Type));
 }
 
@@ -20,21 +18,13 @@ void SAnimationGraphsSubsystem::Initialize(MSession& Session)
     Files = &Session.GetSubsystem<SDataLibrarySubsystem>();
 }
 
-void SAnimationGraphsSubsystem::OnFrame([[maybe_unused]] float DeltaTime)
-{
-    for (const FAssetId Changed : Assets->GetChangedAssets())
-    {
-        Programs.Remove(Changed);
-    }
-}
-
 TSharedPtr<const FAnimationProgram> SAnimationGraphsSubsystem::Find(FAssetId Id, const MComponentRegistry* Types)
 {
     if (!Id.IsValid())
     {
         return nullptr;
     }
-    if (const FMade* const Found = Programs.Find(Id); Found != nullptr && (Found->bTypes || Types == nullptr))
+    if (const FMade* const Found = Programs.Find(*Assets, Id); Found != nullptr && (Found->bTypes || Types == nullptr))
     {
         return Found->Program;
     }
