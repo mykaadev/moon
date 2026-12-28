@@ -235,7 +235,7 @@ bool MComponentRegistry::AddSceneSettings(FEntity Settings) const
 
 const FComponentType* MComponentRegistry::FindByAnyName(FStringView Name) const
 {
-    const int32* const Found = TypeNames.Find(FString(Name));
+    const int32* const Found = TypeNames.Find(Name);
     return Found != nullptr ? &Types[*Found] : nullptr;
 }
 

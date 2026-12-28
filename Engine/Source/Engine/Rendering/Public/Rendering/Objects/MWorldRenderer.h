@@ -2,6 +2,7 @@
 
 #include "Assets/Types/FAssetId.h"
 #include "Core/CoreMinimal.h"
+#include "Core/Containers/Types/TDenseMap.h"
 #include "Core/Math/Types/FDoubleVector.h"
 #include "Rendering/Objects/MMeshTracker.h"
 
@@ -92,11 +93,14 @@ private: // Variables
     /** The renderer's number for the kept meshes */
     int32 InstanceScene = IndexNone;
 
+    /** The meshes that changed since the last draw, which keeps its memory from frame to frame */
+    TArray<FRenderMesh> Sets;
+
     /** By slot: the meshes whose asset is still loading, sent once it is loaded */
-    TMap<int32, FRenderMesh> Pending;
+    TDenseMap<int32, FRenderMesh> Pending;
 
     /** By slot: the meshes that have lamps inside, whose lights are added each frame */
-    TMap<int32, FRenderMesh> Lit;
+    TDenseMap<int32, FRenderMesh> Lit;
 
     /** How many loaded meshes and materials the asset manager had replaced at the last draw */
     uint32 Reloads = 0;

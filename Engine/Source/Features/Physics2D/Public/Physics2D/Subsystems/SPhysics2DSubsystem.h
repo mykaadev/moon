@@ -4,8 +4,10 @@
 #include "Physics2D/Components/CBody2DComponent.h"
 #include "Physics2D/Components/CCollider2DComponent.h"
 #include "Physics2D/Types/Physics2DTypes.h"
+#include "World/Objects/MTouchingPairs.h"
 #include "World/Objects/MWorld.h"
 #include "World/Types/FScenePlane.h"
+#include "World/Types/TEntityMap.h"
 
 // The 2D physics of a world: each entity with a Body 2D or Collider 2D has a body
 class SPhysics2DSubsystem final : public SSubsystem
@@ -88,23 +90,6 @@ private: // Types
         bool bMoved = false;
     };
 
-    /** A touching pair, and how many of their shapes touch */
-    struct FTouch
-    {
-        /** True when the pair is A and B, in either order */
-        [[nodiscard]] bool IsPair(FEntity InA, FEntity InB) const
-        {
-            return (A == InA && B == InB) || (A == InB && B == InA);
-        }
-
-        /** The two entities, in the order they began to touch */
-        FEntity A;
-        FEntity B;
-
-        /** How many pairs of their shapes touch: two sensors inside each other touch once */
-        int32 ShapePairs = 0;
-    };
-
 private: // Functions
     /** Makes the Box2D world, which can split its step over Jobs when they have workers */
     void MakePhysicsWorld();
@@ -114,6 +99,9 @@ private: // Functions
 
     /** Makes, changes and removes the bodies of the entities that changed */
     void TakeFromEntities(MWorld& World);
+
+    /** Puts the entities that something else than the last step moved on the list Changes */
+    void AddMoved(MWorld& World);
 
     /** Makes, remakes or removes Entity's body to follow its components, then passes on its state */
     void TakeEntity(FEntity Entity);
@@ -139,14 +127,8 @@ private: // Functions
     /** Reads the contacts and sensor events of the step */
     void ReadEvents(MWorld& World);
 
-    /** Ends each forgotten pair whose shapes did not begin touching again */
-    void EndForgottenTouches();
-
     /** Draws the recent contacts and the velocities, when the world's debug drawing shows them */
     void DrawDebug(MWorld& World);
-
-    /** Counts one touching pair of shapes of A and B; true when A and B began or stopped touching */
-    bool SetTouching(FEntity A, FEntity B, bool bTouching);
 
     /** Fires the touch events of the entities whose touches began or ended in the step */
     void FireEvents(MWorld& World);
@@ -179,23 +161,23 @@ private: // Variables
     /** The bodies; the last takes the place of a removed one */
     TArray<FBody> Bodies;
 
-    /** The change list of the entities whose transform, body or collider changed */
+    /** The change list of the entities that moved, also those that the step moved */
+    int32 Moves = IndexNone;
+
+    /** The change list of the entities whose body, collider or other physics data changed, and not by the step itself */
     int32 Changes = IndexNone;
 
     /** How many entities with a body, or that had one, the last take took */
     int32 TakenCount = 0;
 
     /** Where each entity's body is in Bodies, by the entity's number */
-    TMap<uint32, int32> BodyIndices;
+    TEntityMap<int32> BodyIndices;
 
     /** The contacts that began in the last step */
     TArray<FContact2D> Contacts;
 
-    /** The pairs that touch now, in the order they began to */
-    TArray<FTouch> Touching;
-
-    /** The pairs that stopped touching in the last step */
-    TArray<FTouch> Ended;
+    /** The pairs that touch now, and those that stopped touching in the last step */
+    MTouchingPairs Touches;
 
     /** The gravity the physics world has, in centimeters per second squared */
     FVector2 Gravity;

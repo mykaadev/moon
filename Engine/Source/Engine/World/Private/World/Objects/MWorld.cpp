@@ -30,6 +30,10 @@ MWorld::MWorld(const MComponentRegistry* InTypes, EWorldType InWorldType, MSessi
     Connections.Add(Registry.on_update<CParentComponent>().connect<&MWorld::OnActivityChanged>(*this));
     Connections.Add(Registry.on_destroy<CParentComponent>().connect<&MWorld::OnActivityChanged>(*this));
 
+    // These are asked for all the time, also where the world has none
+    KeepStorage<CEntityInactiveComponent>();
+    KeepStorage<CNameComponent>();
+
     // The transform update computes only what changed, and the next step settles only what moved
     TransformChanges = WatchChanges<CTransformComponent, CParentComponent>();
     if (Types == nullptr)

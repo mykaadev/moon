@@ -94,7 +94,7 @@ void MWorldRenderer::UpdateInstances(MWorld& World, const FRenderFrame& Frame, M
         Origin = World.GetOrigin();
         Tracker.Reset();
     }
-    TArray<FRenderMesh> Sets;
+    Sets.Clear();
     TArray<int32> Removed;
     if (Tracker.Gather(World, Frame.Alpha, Sets, Removed, Overlay))
     {

@@ -157,13 +157,7 @@ void SPhysics3DSubsystem::DestroyHeightField(FBody& Body)
 void SPhysics3DSubsystem::ForgetTouches(FEntity Entity)
 {
     // Box3D reports old shapes' ends without bodies, so each pair counts again
-    for (FTouch& Touch : Touching)
-    {
-        if (Touch.A == Entity || Touch.B == Entity)
-        {
-            Touch.ShapePairs = 0;
-        }
-    }
+    Touches.Forget(Entity);
 }
 
 void SPhysics3DSubsystem::ApplyMass(FBody& Body)

@@ -1,8 +1,10 @@
 #pragma once
 
 #include "Core/CoreMinimal.h"
+#include "Core/Containers/Types/TDenseMap.h"
 #include "Rendering/Types/RenderingTypes.h"
 #include "World/Types/FEntity.h"
+#include "World/Types/TEntityMap.h"
 
 // Follows a world's meshes frame to frame so drawing pays only for what changed
 class MMeshTracker final
@@ -25,7 +27,7 @@ public: // Functions
     void DropParticles(TArray<int32>& OutRemoved);
 
     /** The number of entities that have a slot */
-    [[nodiscard]] int32 GetCount() const { return Slots.Num(); }
+    [[nodiscard]] int32 GetCount() const { return Slots[0].Num() + Slots[1].Num(); }
 
 private: // Functions
     /** Gathers World, the overlay when bOverlay: all meshes when bAll, else changed ones */
@@ -49,11 +51,11 @@ private: // Variables
     /** The change list of transforms, meshes and poses, by world serial */
     TMap<uint64, int32> Lists;
 
-    /** By entity key: its slot */
-    TMap<uint64, int32> Slots;
+    /** The entities of the world, then those of the overlay: their slots */
+    TStaticArray<TEntityMap<int32>, 2> Slots;
 
     /** By particle, its emitter in the high half: its slot */
-    TMap<uint64, int32> Particles;
+    TDenseMap<uint64, int32> Particles;
 
     /** Slots given back, the last one given again first */
     TArray<int32> FreeSlots;

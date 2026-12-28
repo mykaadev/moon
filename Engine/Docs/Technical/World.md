@@ -275,6 +275,8 @@ private: // Variables
 
 It works the same in the editor. Call the same code from `OnEditUpdate`.
 
+To keep only a small value for many entities, and to look at it all the time, use `TEntityMap` from `World/Types/TEntityMap.h`. Its key is `Entity.GetNumber()`. It is the fastest map for entities, but you must remove the entities that are gone.
+
 ### React to an event
 
 Some systems call you when something happens. Connect the event to a function of your behavior:

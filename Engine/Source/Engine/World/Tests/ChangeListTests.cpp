@@ -146,6 +146,36 @@ public: // Variables
     float FrameStride = 0.0f;
 };
 
+TEST_CASE("TEntityMap holds the same as a TMap, also while a new entity has the place of one that is gone")
+{
+    // The low bits are the place, the high ones how often it was used again
+    FRandomStream Random(7);
+    TEntityMap<int32> Fast;
+    TMap<uint32, int32> Map;
+    bool bSame = true;
+    for (int32 Turn = 0; Turn < 20000; ++Turn)
+    {
+        const uint32 Number = static_cast<uint32>(Random.IntInRange(0, 2)) << 20 | static_cast<uint32>(Random.IntInRange(0, 200));
+        if (Random.IntInRange(0, 1) == 0)
+        {
+            bSame = bSame && Fast.Remove(Number) == Map.Remove(Number);
+        }
+        else
+        {
+            Fast.Add(Number, Turn);
+            Map.Add(Number, Turn);
+        }
+        const int32* const Found = Fast.Find(Number);
+        bSame = bSame && (Found != nullptr ? *Found == Map.FindRef(Number) : !Map.Contains(Number));
+    }
+    for (const auto& [Number, Value] : Map)
+    {
+        bSame = bSame && Fast.Contains(Number) && *Fast.Find(Number) == Value;
+    }
+    CHECK(bSame);
+    CHECK(Fast.Num() == Map.Num());
+}
+
 // What a follower keeps for an entity in the test
 struct FChangeTestRecord final
 {

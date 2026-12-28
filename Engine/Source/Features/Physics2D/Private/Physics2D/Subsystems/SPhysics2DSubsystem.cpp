@@ -110,7 +110,10 @@ void SPhysics2DSubsystem::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
 {
     TakeFromEntities(World);
     StepPhysicsWorld(FixedDeltaTime);
-    WriteToEntities();
+    World.ChangeQuietly(Changes, [this]
+    {
+        WriteToEntities();
+    });
     ReadEvents(World);
     DrawDebug(World);
     FireEvents(World);
@@ -131,8 +134,13 @@ void SPhysics2DSubsystem::TakeFromEntities(MWorld& World)
     // Only the entities that changed since the last take; the first take lists every one
     if (Changes == IndexNone)
     {
-        Changes = World.WatchChanges<CTransformComponent, CBody2DComponent, CCollider2DComponent>();
+        Moves = World.WatchChanges<CTransformComponent>();
+        Changes = World.WatchChanges<CBody2DComponent, CCollider2DComponent>();
+
+        // Every body has a transform, so the first list has them all, in the order they were made. The simulation keeps that order
+        (void)World.TakeChanges(Changes);
     }
+    AddMoved(World);
     TArray<FEntity> Changed = World.TakeChanges(Changes);
 
     // The scene's plane: when it changes, every body is made again on the new one
@@ -171,6 +179,28 @@ void SPhysics2DSubsystem::TakeFromEntities(MWorld& World)
         TakeEntity(Entity);
     }
     ENGINE_TRACE_COUNTER("Physics2D.Taken", TakenCount);
+}
+
+void SPhysics2DSubsystem::AddMoved(MWorld& World)
+{
+    for (const FEntity Entity : World.TakeChanges(Moves))
+    {
+        const int32* const Index = BodyIndices.Find(Entity.GetNumber());
+        if (Index == nullptr)
+        {
+            if (WantsBody(Entity))
+            {
+                World.AddChange(Changes, Entity);
+            }
+            continue;
+        }
+        const FBody& Body = Bodies[*Index];
+        const CTransformComponent* const Placed = Entity.FindComponent<CTransformComponent>();
+        if (Placed == nullptr || Placed->World != Body.Transform)
+        {
+            World.AddChange(Changes, Entity);
+        }
+    }
 }
 
 bool SPhysics2DSubsystem::WantsBody(FEntity Entity)
@@ -299,13 +329,7 @@ void SPhysics2DSubsystem::DestroyBody(const FBody& Body)
 void SPhysics2DSubsystem::ForgetTouches(FEntity Entity)
 {
     // Box2D reports the old shape's ends without its body
-    for (FTouch& Touch : Touching)
-    {
-        if (Touch.A == Entity || Touch.B == Entity)
-        {
-            Touch.ShapePairs = 0;
-        }
-    }
+    Touches.Forget(Entity);
 }
 
 void SPhysics2DSubsystem::WriteToEntities()
@@ -313,10 +337,10 @@ void SPhysics2DSubsystem::WriteToEntities()
     ENGINE_TRACE_SCOPE("Physics2D.Write");
 
     // Box2D tells which bodies are awake: the others are where they were
-    const b2BodyEvents Moves = b2World_GetBodyEvents(b2LoadWorldId(WorldId));
-    for (int32 Event = 0; Event < Moves.moveCount; ++Event)
+    const b2BodyEvents Reported = b2World_GetBodyEvents(b2LoadWorldId(WorldId));
+    for (int32 Event = 0; Event < Reported.moveCount; ++Event)
     {
-        if (const int32* const Index = BodyIndices.Find(LBox2DLibrary::FromUserData(Moves.moveEvents[Event].userData)))
+        if (const int32* const Index = BodyIndices.Find(LBox2DLibrary::FromUserData(Reported.moveEvents[Event].userData)))
         {
             Bodies[*Index].bMoved = true;
         }
@@ -385,55 +409,6 @@ void SPhysics2DSubsystem::WriteBody(FBody& Body)
     Body.AngularVelocity = AngularVelocity;
 }
 
-bool SPhysics2DSubsystem::SetTouching(FEntity A, FEntity B, bool bTouching)
-{
-    if (!A.IsValid() || !B.IsValid())
-    {
-        return false;
-    }
-    for (int32 Index = 0; Index < Touching.Num(); ++Index)
-    {
-        FTouch& Touch = Touching[Index];
-        if (Touch.IsPair(A, B))
-        {
-            Touch.ShapePairs += bTouching ? 1 : -1;
-            if (Touch.ShapePairs > 0)
-            {
-                return false;
-            }
-            Ended.Add(Touch);
-            Touching.RemoveAt(Index);
-            return true;
-        }
-    }
-    if (!bTouching)
-    {
-        return false;
-    }
-    FTouch Began;
-    Began.A = A;
-    Began.B = B;
-    Began.ShapePairs = 1;
-    Touching.Add(Began);
-    return true;
-}
-
-void SPhysics2DSubsystem::EndForgottenTouches()
-{
-    // Its entity was destroyed or switched off, or its shape was made again apart
-    int32 Index = 0;
-    while (Index < Touching.Num())
-    {
-        if (Touching[Index].ShapePairs > 0)
-        {
-            ++Index;
-            continue;
-        }
-        Ended.Add(Touching[Index]);
-        Touching.RemoveAt(Index);
-    }
-}
-
 TOptional<FHit2D> SPhysics2DSubsystem::CastRay(FVector2 From, FVector2 To) const
 {
     b2RayResult Closest = b2RayResult();
@@ -488,23 +463,23 @@ void SPhysics2DSubsystem::ReadEvents(MWorld& World)
 {
     // Bodies that began or stopped touching, then sensors that a body went into or left
     Contacts.SetNum(0);
-    Ended.SetNum(0);
+    Touches.StartStep();
     const b2WorldId Id = b2LoadWorldId(WorldId);
-    const b2ContactEvents Touches = b2World_GetContactEvents(Id);
+    const b2ContactEvents Reported = b2World_GetContactEvents(Id);
     for (const b2ContactBeginTouchEvent& Event :
-        TArrayView<const b2ContactBeginTouchEvent>(Touches.beginEvents, Touches.beginCount))
+        TArrayView<const b2ContactBeginTouchEvent>(Reported.beginEvents, Reported.beginCount))
     {
         const FEntity A = LBox2DLibrary::FindEntity(World, Event.shapeIdA);
         const FEntity B = LBox2DLibrary::FindEntity(World, Event.shapeIdB);
-        if (SetTouching(A, B, true))
+        if (Touches.SetTouching(A, B, true))
         {
             Contacts.Add(LBox2DLibrary::MakeContact(A, B, Event));
         }
     }
     for (const b2ContactEndTouchEvent& Event :
-        TArrayView<const b2ContactEndTouchEvent>(Touches.endEvents, Touches.endCount))
+        TArrayView<const b2ContactEndTouchEvent>(Reported.endEvents, Reported.endCount))
     {
-        SetTouching(LBox2DLibrary::FindEntity(World, Event.shapeIdA), LBox2DLibrary::FindEntity(World, Event.shapeIdB), false);
+        Touches.SetTouching(LBox2DLibrary::FindEntity(World, Event.shapeIdA), LBox2DLibrary::FindEntity(World, Event.shapeIdB), false);
     }
     const b2SensorEvents Sensors = b2World_GetSensorEvents(Id);
     for (const b2SensorBeginTouchEvent& Event :
@@ -512,7 +487,7 @@ void SPhysics2DSubsystem::ReadEvents(MWorld& World)
     {
         const FEntity Sensor = LBox2DLibrary::FindEntity(World, Event.sensorShapeId);
         const FEntity Visitor = LBox2DLibrary::FindEntity(World, Event.visitorShapeId);
-        if (SetTouching(Sensor, Visitor, true))
+        if (Touches.SetTouching(Sensor, Visitor, true))
         {
             Contacts.Add(LBox2DLibrary::MakeSensorContact(Sensor, Visitor, Event));
         }
@@ -520,10 +495,10 @@ void SPhysics2DSubsystem::ReadEvents(MWorld& World)
     for (const b2SensorEndTouchEvent& Event :
         TArrayView<const b2SensorEndTouchEvent>(Sensors.endEvents, Sensors.endCount))
     {
-        SetTouching(
+        Touches.SetTouching(
             LBox2DLibrary::FindEntity(World, Event.sensorShapeId), LBox2DLibrary::FindEntity(World, Event.visitorShapeId), false);
     }
-    EndForgottenTouches();
+    Touches.FinishStep();
 }
 
 void SPhysics2DSubsystem::FireEvents(MWorld& World)
@@ -535,8 +510,8 @@ void SPhysics2DSubsystem::FireEvents(MWorld& World)
         FireTouchBegin(World, Contact.A, FTouch2D(Contact.B, Contact.Point, Contact.Normal));
         FireTouchBegin(World, Contact.B, FTouch2D(Contact.A, Contact.Point, -Contact.Normal));
     }
-    const TArray<FTouch> Stopped(Ended);
-    for (const FTouch& Pair : Stopped)
+    const TArray<MTouchingPairs::FPair> Stopped(Touches.GetEnded());
+    for (const MTouchingPairs::FPair& Pair : Stopped)
     {
         FireTouchEnd(World, Pair.A, Pair.B);
         FireTouchEnd(World, Pair.B, Pair.A);
@@ -561,27 +536,12 @@ void SPhysics2DSubsystem::FireTouchEnd(MWorld& World, FEntity Entity, FEntity Ot
 
 bool SPhysics2DSubsystem::IsTouching(FEntity A, FEntity B) const
 {
-    return Touching.ContainsByPredicate([A, B](const FTouch& Touch)
-    {
-        return Touch.IsPair(A, B);
-    });
+    return Touches.Contains(A, B);
 }
 
 TArray<FEntity> SPhysics2DSubsystem::GetTouching(FEntity Entity) const
 {
-    TArray<FEntity> Found;
-    for (const FTouch& Touch : Touching)
-    {
-        if (Touch.A == Entity)
-        {
-            Found.Add(Touch.B);
-        }
-        else if (Touch.B == Entity)
-        {
-            Found.Add(Touch.A);
-        }
-    }
-    return Found;
+    return Touches.GetTouching(Entity);
 }
 
 void SPhysics2DSubsystem::AddDebugBodies(FDebugBodies& Out) const
@@ -594,7 +554,7 @@ void SPhysics2DSubsystem::AddDebugBodies(FDebugBodies& Out) const
         Found.bAwake = b2Body_GetType(Id) != b2_staticBody && b2Body_IsAwake(Id);
         Out.Bodies.Add(Found);
     }
-    for (const FTouch& Touch : Touching)
+    for (const MTouchingPairs::FPair& Touch : Touches.GetPairs())
     {
         // The sensor comes first, then what is in it
         const CCollider2DComponent* const Second = Touch.B.FindComponent<CCollider2DComponent>();

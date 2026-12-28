@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/CoreMinimal.h"
+#include "Core/Containers/Types/TDenseMap.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Objects/MWorld.h"
 
@@ -93,5 +94,5 @@ private: // Variables
     TArray<TUniquePtr<RecordType>> Records;
 
     /** By the number of an entity: its record */
-    TMap<uint32, int32> Indices;
+    TDenseMap<uint32, int32> Indices;
 };

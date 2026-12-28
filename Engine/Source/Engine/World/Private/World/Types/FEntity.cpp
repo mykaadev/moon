@@ -11,6 +11,7 @@
 
 // FEntity stores its handle as a number so its header needs no storage types
 static_assert(static_cast<uint32>(entt::entity(entt::null)) == 0xFFFFFFFFu);
+static_assert(TEntityMap<int32>::PlaceBits == entt::entt_traits<entt::entity>::entity_mask);
 
 bool FEntity::IsValid() const
 {
@@ -151,6 +152,7 @@ TArray<FEntity> FEntity::GetChildren() const
     TArray<FEntity> Result;
     if (const TArray<uint32>* const Children = World->ChildrenByParent.Find(Handle))
     {
+        Result.Reserve(Children->Num());
         for (const uint32 Child : *Children)
         {
             Result.Add(FEntity(World, Child));
@@ -179,6 +181,11 @@ FEntityId FEntity::GetId() const
 
 bool FEntity::IsActive() const
 {
+    // Most worlds have nothing that is switched off
+    if (World == nullptr || !World->HasAny<CEntityInactiveComponent>())
+    {
+        return IsValid();
+    }
     for (FEntity Current = *this; Current.IsValid(); Current = Current.GetParent())
     {
         if (Current.HasComponent<CEntityInactiveComponent>())

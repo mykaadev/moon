@@ -28,7 +28,8 @@ bool MMeshTracker::Gather(
     bResetNext = false;
     if (bReset)
     {
-        Slots.Clear();
+        Slots[0].Clear();
+        Slots[1].Clear();
         Particles.Clear();
         FreeSlots.Clear();
         SentIn.Clear();
@@ -40,20 +41,12 @@ bool MMeshTracker::Gather(
     if (bNewOverlay && OverlaySerial != 0)
     {
         Lists.Remove(OverlaySerial);
-        TArray<uint64> Gone;
-        for (const auto& [Key, Slot] : Slots)
+        for (const TEntityMap<int32>::FPair& Each : Slots[1])
         {
-            if (Key >= GetKey(0, true))
-            {
-                Gone.Add(Key);
-                OutRemoved.Add(Slot);
-                FreeSlots.Add(Slot);
-            }
+            OutRemoved.Add(Each.Value);
+            FreeSlots.Add(Each.Value);
         }
-        for (const uint64 Key : Gone)
-        {
-            Slots.Remove(Key);
-        }
+        Slots[1].Clear();
     }
     OverlaySerial = NewOverlay;
 
@@ -120,8 +113,8 @@ void MMeshTracker::Consider(
     FEntity Entity, bool bOverlay, float Alpha, TArray<FRenderMesh>& OutSets, TArray<int32>& OutRemoved)
 {
     const uint32 Number = Entity.GetNumber();
-    const uint64 Key = GetKey(Number, bOverlay);
-    const int32* const Found = Slots.Find(Key);
+    TEntityMap<int32>& Placed = Slots[bOverlay ? 1 : 0];
+    const int32* const Found = Placed.Find(Number);
     if (Found != nullptr && SentIn[*Found] == Gathers)
     {
         return;
@@ -137,7 +130,7 @@ void MMeshTracker::Consider(
         {
             OutRemoved.Add(*Found);
             FreeSlots.Add(*Found);
-            Slots.Remove(Key);
+            Placed.Remove(Number);
         }
         return;
     }
@@ -145,7 +138,7 @@ void MMeshTracker::Consider(
     const int32 Slot = Found != nullptr ? *Found : TakeSlot();
     if (Found == nullptr)
     {
-        Slots.Add(Key, Slot);
+        Placed.Add(Number, Slot);
     }
     SentIn[Slot] = Gathers;
 

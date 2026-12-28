@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/CoreMinimal.h"
+#include "Core/Containers/Types/TDenseMap.h"
 #include "Core/Reflection/Libraries/LReflectionLibrary.h"
 #include "World/Behaviors/BBehavior.h"
 #include "World/Components/CBehaviorListComponent.h"
@@ -8,6 +9,7 @@
 #include "World/Subsystems/SSubsystem.h"
 #include "World/Types/FEntity.h"
 #include "World/Types/FSubsystemEntry.h"
+#include "World/Types/TEntityMap.h"
 #include "World/Types/WorldTypes.h"
 
 // The entity storage, kept out of anything games use
@@ -88,7 +90,7 @@ public: // Functions
     template <typename ComponentType>
     [[nodiscard]] bool HasAny() const
     {
-        const entt::sparse_set* const Storage = Registry.storage(entt::type_hash<ComponentType>::value());
+        const auto* const Storage = FindStorage<ComponentType>();
         return Storage != nullptr && !Storage->empty();
     }
 
@@ -110,6 +112,20 @@ public: // Functions
 
     /** The entities that changed since the last call on change list List, each once */
     [[nodiscard]] TArray<FEntity> TakeChanges(int32 List);
+
+    /** Puts Entity on the change list List, as a change of one of its types does */
+    void AddChange(int32 List, FEntity Entity);
+
+    /** Runs Work, and the change list List hears of nothing that it changes: for a system that writes to entities what it knows
+     * already */
+    template <typename WorkType>
+    void ChangeQuietly(int32 List, const WorkType& Work)
+    {
+        const int32 Before = QuietList;
+        QuietList = List;
+        Work();
+        QuietList = Before;
+    }
 
     /** Takes one fixed step: starts new things, runs each tick group, then destroys queued ones */
     void FixedUpdate(float FixedDeltaTime);
@@ -174,6 +190,16 @@ private: // Types
         TArray<uint32> Listed;
     };
 
+    /** Where the components of one type are */
+    struct FKeptStorage final
+    {
+        /** The type, by its storage id */
+        uint32 Type = 0;
+
+        /** Its components, or null while the place is free */
+        entt::sparse_set* Storage = nullptr;
+    };
+
 private:
     // Handles reach the storage
     friend class FEntity;
@@ -211,6 +237,39 @@ private:
 
     /** The entity number of a storage handle */
     [[nodiscard]] static uint32 ToHandle(entt::entity Handle) { return static_cast<uint32>(Handle); }
+
+    /** The place of ComponentType in KeptStorages. Two types can have the same one, which then belongs to the last one kept */
+    template <typename ComponentType>
+    [[nodiscard]] static constexpr int32 GetKeptPlace()
+    {
+        return static_cast<int32>(entt::type_hash<ComponentType>::value() % static_cast<uint32>(KeptCount));
+    }
+
+    /** The components of ComponentType, or null when the world never had one. Any thread may ask while no component is added */
+    template <typename ComponentType>
+    [[nodiscard]] entt::storage_for_t<ComponentType>* FindStorage() const
+    {
+        const FKeptStorage& Kept = KeptStorages[GetKeptPlace<ComponentType>()];
+        if (Kept.Storage != nullptr && Kept.Type == entt::type_hash<ComponentType>::value()) [[likely]]
+        {
+            return static_cast<entt::storage_for_t<ComponentType>*>(Kept.Storage);
+        }
+        return const_cast<entt::storage_for_t<ComponentType>*>(Registry.storage<ComponentType>());
+    }
+
+    /** The components of ComponentType, which FindStorage finds at once from now on */
+    template <typename ComponentType>
+    entt::storage_for_t<ComponentType>& KeepStorage()
+    {
+        entt::storage_for_t<ComponentType>& Storage = Registry.storage<ComponentType>();
+        FKeptStorage& Kept = KeptStorages[GetKeptPlace<ComponentType>()];
+        if (Kept.Storage != &Storage)
+        {
+            Kept.Type = entt::type_hash<ComponentType>::value();
+            Kept.Storage = &Storage;
+        }
+        return Storage;
+    }
 
     /** Makes the registered subsystem Type; it starts before the next tick group runs */
     void MakeRegisteredSubsystem(const struct FSubsystemType& Type);
@@ -318,16 +377,17 @@ private:
         RecordChange(entt::type_hash<ComponentType>::value(), ToHandle(Handle));
     }
 
-    /** Hears of the changes of ComponentType from now on, once for the whole world */
+    /** Tells the change list List of the changes of ComponentType from now on */
     template <typename ComponentType>
-    void Watch()
+    void Watch(int32 List)
     {
-        const uint32 TypeHash = entt::type_hash<ComponentType>::value();
-        if (WatchedTypes.Contains(TypeHash))
+        KeepStorage<ComponentType>();
+        TArray<int32>& Lists = Watchers.FindOrAdd(entt::type_hash<ComponentType>::value());
+        Lists.AddUnique(List);
+        if (Lists.Num() > 1)
         {
             return;
         }
-        WatchedTypes.Add(TypeHash);
         Connections.Add(Registry.on_construct<ComponentType>().template connect<&MWorld::OnWatchedChange<ComponentType>>(*this));
         Connections.Add(Registry.on_update<ComponentType>().template connect<&MWorld::OnWatchedChange<ComponentType>>(*this));
         Connections.Add(Registry.on_destroy<ComponentType>().template connect<&MWorld::OnWatchedChange<ComponentType>>(*this));
@@ -387,8 +447,11 @@ private: // Variables
     /** The change lists, by number */
     TArray<FChangeList> ChangeLists;
 
-    /** The component types whose changes the world hears, by their storage ids */
-    TArray<uint32> WatchedTypes;
+    /** The change list that hears of no change while ChangeQuietly runs, or IndexNone */
+    int32 QuietList = IndexNone;
+
+    /** By the storage id of a component type: the change lists that watch it */
+    TDenseMap<uint32, TArray<int32>> Watchers;
 
 #if ENGINE_BUILD_DEBUG
     /** The thread that made the world, the only one that may change its components */
@@ -399,10 +462,16 @@ private: // Variables
     TMap<FEntityId, uint32> EntitiesById;
 
     /** The children of each parent, by number, in the order they were put under it */
-    TMap<uint32, TArray<uint32>> ChildrenByParent;
+    TEntityMap<TArray<uint32>> ChildrenByParent;
 
     /** The entities and their components */
     entt::registry Registry;
+
+    /** How many places KeptStorages has, several times the usual number of types */
+    static constexpr int32 KeptCount = 256;
+
+    /** By a part of the storage id: where the components of the types in use are, as most code asks for components all the time */
+    TStaticArray<FKeptStorage, KeptCount> KeptStorages;
 
     /** The world's hookups to the registry's signals; after it, so they let go before it ends */
     TArray<entt::scoped_connection> Connections;
@@ -488,6 +557,7 @@ ComponentType& FEntity::AddComponent(ArgumentTypes&&... Arguments) const
 {
     ENGINE_CHECKF(IsValid(), "FEntity::AddComponent was called on an invalid entity.");
     ENGINE_CHECKF(!HasComponent<ComponentType>(), "The entity {} already has this component.", Handle);
+    World->KeepStorage<ComponentType>();
     if constexpr (TIsAggregate<ComponentType>)
     {
         return World->Registry.emplace<ComponentType>(MWorld::ToStorage(Handle), ComponentType{Forward<ArgumentTypes>(Arguments)...});
@@ -503,6 +573,7 @@ ComponentType& FEntity::AddComponent(ComponentType Value) const
 {
     ENGINE_CHECKF(IsValid(), "FEntity::AddComponent was called on an invalid entity.");
     ENGINE_CHECKF(!HasComponent<ComponentType>(), "The entity {} already has this component.", Handle);
+    World->KeepStorage<ComponentType>();
     return World->Registry.emplace<ComponentType>(MWorld::ToStorage(Handle), MoveTemp(Value));
 }
 
@@ -523,14 +594,16 @@ const ComponentType* FEntity::FindComponent() const
 template <typename ComponentType>
 ComponentType* FEntity::FindUnmarked() const
 {
-    return IsValid() ? World->Registry.try_get<ComponentType>(MWorld::ToStorage(Handle)) : nullptr;
+    // The storage knows a handle of an entity that is gone from the one that took its number
+    auto* const Storage = World != nullptr ? World->FindStorage<ComponentType>() : nullptr;
+    return Storage != nullptr && Storage->contains(MWorld::ToStorage(Handle)) ? &Storage->get(MWorld::ToStorage(Handle)) : nullptr;
 }
 
 template <typename ComponentType>
 ComponentType& FEntity::EditComponent() const
 {
     ENGINE_CHECKF(HasComponent<ComponentType>(), "The entity {} has no such component to edit.", Handle);
-    return World->Registry.patch<ComponentType>(MWorld::ToStorage(Handle));
+    return World->FindStorage<ComponentType>()->patch(MWorld::ToStorage(Handle));
 }
 
 template <typename ComponentType, typename FieldType>
@@ -547,7 +620,7 @@ bool FEntity::SetIfChanged(FieldType ComponentType::* Field, const FieldType& Va
 template <typename ComponentType>
 ComponentType* FEntity::FindComponentToEdit() const
 {
-    return HasComponent<ComponentType>() ? &World->Registry.patch<ComponentType>(MWorld::ToStorage(Handle)) : nullptr;
+    return HasComponent<ComponentType>() ? &World->FindStorage<ComponentType>()->patch(MWorld::ToStorage(Handle)) : nullptr;
 }
 
 template <typename ComponentType>
@@ -556,15 +629,17 @@ ComponentType& FEntity::FindOrAddComponent() const
     ENGINE_CHECKF(IsValid(), "FEntity::FindOrAddComponent was called on an invalid entity.");
     if (HasComponent<ComponentType>())
     {
-        return World->Registry.patch<ComponentType>(MWorld::ToStorage(Handle));
+        return World->FindStorage<ComponentType>()->patch(MWorld::ToStorage(Handle));
     }
+    World->KeepStorage<ComponentType>();
     return World->Registry.emplace<ComponentType>(MWorld::ToStorage(Handle));
 }
 
 template <typename ComponentType>
 bool FEntity::HasComponent() const
 {
-    return IsValid() && World->Registry.all_of<ComponentType>(MWorld::ToStorage(Handle));
+    const auto* const Storage = World != nullptr ? World->FindStorage<ComponentType>() : nullptr;
+    return Storage != nullptr && Storage->contains(MWorld::ToStorage(Handle));
 }
 
 template <typename ComponentType>
@@ -634,9 +709,10 @@ template <typename... ComponentTypes, typename FunctionType>
 void MWorld::Each(FunctionType&& Function)
 {
     ++IterationDepth;
-    for (const entt::entity Handle : Registry.view<ComponentTypes...>())
+    const auto View = Registry.view<ComponentTypes...>();
+    for (const entt::entity Handle : View)
     {
-        Function(FEntity(this, ToHandle(Handle)), static_cast<const ComponentTypes&>(Registry.get<ComponentTypes>(Handle))...);
+        Function(FEntity(this, ToHandle(Handle)), static_cast<const ComponentTypes&>(View.template get<ComponentTypes>(Handle))...);
     }
     --IterationDepth;
 
@@ -653,8 +729,8 @@ int32 MWorld::WatchChanges()
     static_assert(sizeof...(ComponentTypes) > 0, "WatchChanges needs at least one component type.");
     FChangeList& List = ChangeLists.Emplace();
     (List.Types.Add(entt::type_hash<ComponentTypes>::value()), ...);
-    (Watch<ComponentTypes>(), ...);
     const int32 Number = ChangeLists.Num() - 1;
+    (Watch<ComponentTypes>(Number), ...);
 
     // The list starts with what is there now, so its owner needs no first pass of its own
     (AddExisting(Number, entt::type_hash<ComponentTypes>::value()), ...);

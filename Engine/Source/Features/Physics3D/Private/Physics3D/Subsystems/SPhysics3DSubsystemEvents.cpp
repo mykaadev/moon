@@ -9,22 +9,22 @@ void SPhysics3DSubsystem::ReadEvents()
 {
     // Bodies that began or stopped touching, then sensors that a body went into or left
     Contacts.SetNum(0);
-    Ended.SetNum(0);
+    Touches.StartStep();
     ReadContactEvents();
     ReadSensorEvents();
-    EndForgottenTouches();
+    Touches.FinishStep();
 }
 
 void SPhysics3DSubsystem::ReadContactEvents()
 {
-    const b3ContactEvents Touches = b3World_GetContactEvents(b3LoadWorldId(WorldId));
-    for (int32 Index = 0; Index < Touches.beginCount; ++Index)
+    const b3ContactEvents Reported = b3World_GetContactEvents(b3LoadWorldId(WorldId));
+    for (int32 Index = 0; Index < Reported.beginCount; ++Index)
     {
         // A body of several shapes begins touching once, with its first pair of shapes
-        const b3ContactBeginTouchEvent& Event = Touches.beginEvents[Index];
+        const b3ContactBeginTouchEvent& Event = Reported.beginEvents[Index];
         const FEntity A = FindShapeEntity(b3StoreShapeId(Event.shapeIdA));
         const FEntity B = FindShapeEntity(b3StoreShapeId(Event.shapeIdB));
-        if (!SetTouching(A, B, true))
+        if (!Touches.SetTouching(A, B, true))
         {
             continue;
         }
@@ -33,10 +33,10 @@ void SPhysics3DSubsystem::ReadContactEvents()
         LBox3DLibrary::GetTouchPlace(Event, Point, Normal);
         Contacts.Add(FContact3D(A, B, LBox3DLibrary::FromPosition(Origin, Point), LBox3DLibrary::FromDirection(Normal)));
     }
-    for (int32 Index = 0; Index < Touches.endCount; ++Index)
+    for (int32 Index = 0; Index < Reported.endCount; ++Index)
     {
-        SetTouching(FindShapeEntity(b3StoreShapeId(Touches.endEvents[Index].shapeIdA)),
-            FindShapeEntity(b3StoreShapeId(Touches.endEvents[Index].shapeIdB)), false);
+        Touches.SetTouching(FindShapeEntity(b3StoreShapeId(Reported.endEvents[Index].shapeIdA)),
+            FindShapeEntity(b3StoreShapeId(Reported.endEvents[Index].shapeIdB)), false);
     }
 }
 
@@ -48,7 +48,7 @@ void SPhysics3DSubsystem::ReadSensorEvents()
         const b3SensorBeginTouchEvent& Event = Sensors.beginEvents[Index];
         const FEntity Sensor = FindShapeEntity(b3StoreShapeId(Event.sensorShapeId));
         const FEntity Visitor = FindShapeEntity(b3StoreShapeId(Event.visitorShapeId));
-        if (SetTouching(Sensor, Visitor, true))
+        if (Touches.SetTouching(Sensor, Visitor, true))
         {
             const b3Pos SensorCenter = b3Body_GetPosition(b3Shape_GetBody(Event.sensorShapeId));
             const b3Pos VisitorCenter = b3Body_GetPosition(b3Shape_GetBody(Event.visitorShapeId));
@@ -59,58 +59,9 @@ void SPhysics3DSubsystem::ReadSensorEvents()
     }
     for (int32 Index = 0; Index < Sensors.endCount; ++Index)
     {
-        SetTouching(FindShapeEntity(b3StoreShapeId(Sensors.endEvents[Index].sensorShapeId)),
+        Touches.SetTouching(FindShapeEntity(b3StoreShapeId(Sensors.endEvents[Index].sensorShapeId)),
             FindShapeEntity(b3StoreShapeId(Sensors.endEvents[Index].visitorShapeId)), false);
     }
-}
-
-void SPhysics3DSubsystem::EndForgottenTouches()
-{
-    // Its entity was switched off, or its shapes were made again apart
-    int32 Index = 0;
-    while (Index < Touching.Num())
-    {
-        if (Touching[Index].ShapePairs > 0)
-        {
-            ++Index;
-            continue;
-        }
-        Ended.Add(Touching[Index]);
-        Touching.RemoveAt(Index);
-    }
-}
-
-bool SPhysics3DSubsystem::SetTouching(FEntity A, FEntity B, bool bTouching)
-{
-    if (!A.IsValid() || !B.IsValid())
-    {
-        return false;
-    }
-    for (int32 Index = 0; Index < Touching.Num(); ++Index)
-    {
-        FTouch& Touch = Touching[Index];
-        if (Touch.IsPair(A, B))
-        {
-            Touch.ShapePairs += bTouching ? 1 : -1;
-            if (Touch.ShapePairs > 0)
-            {
-                return false;
-            }
-            Ended.Add(Touch);
-            Touching.RemoveAt(Index);
-            return true;
-        }
-    }
-    if (!bTouching)
-    {
-        return false;
-    }
-    FTouch Began;
-    Began.A = A;
-    Began.B = B;
-    Began.ShapePairs = 1;
-    Touching.Add(Began);
-    return true;
 }
 
 void SPhysics3DSubsystem::FireEvents(MWorld& World)
@@ -122,8 +73,8 @@ void SPhysics3DSubsystem::FireEvents(MWorld& World)
         FireTouchBegin(World, Contact.A, FTouch3D(Contact.B, Contact.Point, Contact.Normal));
         FireTouchBegin(World, Contact.B, FTouch3D(Contact.A, Contact.Point, -Contact.Normal));
     }
-    const TArray<FTouch> Stopped(Ended);
-    for (const FTouch& Pair : Stopped)
+    const TArray<MTouchingPairs::FPair> Stopped(Touches.GetEnded());
+    for (const MTouchingPairs::FPair& Pair : Stopped)
     {
         FireTouchEnd(World, Pair.A, Pair.B);
         FireTouchEnd(World, Pair.B, Pair.A);
@@ -148,25 +99,10 @@ void SPhysics3DSubsystem::FireTouchEnd(MWorld& World, FEntity Entity, FEntity Ot
 
 bool SPhysics3DSubsystem::IsTouching(FEntity A, FEntity B) const
 {
-    return Touching.ContainsByPredicate([A, B](const FTouch& Touch)
-    {
-        return Touch.IsPair(A, B);
-    });
+    return Touches.Contains(A, B);
 }
 
 TArray<FEntity> SPhysics3DSubsystem::GetTouching(FEntity Entity) const
 {
-    TArray<FEntity> Found;
-    for (const FTouch& Touch : Touching)
-    {
-        if (Touch.A == Entity)
-        {
-            Found.Add(Touch.B);
-        }
-        else if (Touch.B == Entity)
-        {
-            Found.Add(Touch.A);
-        }
-    }
-    return Found;
+    return Touches.GetTouching(Entity);
 }

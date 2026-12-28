@@ -60,7 +60,7 @@ void SPhysics3DSubsystem::AddDebugBodies(FDebugBodies& Out) const
     }
 
     // A sensor has no contacts, so what is in it comes from the touches that games hear of
-    for (const FTouch& Touch : Touching)
+    for (const MTouchingPairs::FPair& Touch : Touches.GetPairs())
     {
         const CCollider3DComponent* const A = Touch.A.FindComponent<CCollider3DComponent>();
         const CCollider3DComponent* const B = Touch.B.FindComponent<CCollider3DComponent>();
@@ -236,7 +236,7 @@ FCharacterMoved3D SPhysics3DSubsystem::MoveCharacter(const FCharacterMove3D& Mov
 
 uint64 SPhysics3DSubsystem::GetLayerMask(FStringView Layer) const
 {
-    const int32 Index = LayerNames.Find(FString(Layer));
+    const int32 Index = LayerNames.Find(Layer);
     if (Index == IndexNone)
     {
         return 0;
@@ -247,7 +247,7 @@ uint64 SPhysics3DSubsystem::GetLayerMask(FStringView Layer) const
 uint64 SPhysics3DSubsystem::AddLayer(FStringView Layer)
 {
     // Past the last bit, a new name shares Default's, said once for each name
-    if (!LayerNames.Contains(FString(Layer)))
+    if (!LayerNames.Contains(Layer))
     {
         if (LayerNames.Num() >= MaxLayers)
         {
