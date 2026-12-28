@@ -5,7 +5,9 @@
 #include "Assets/Objects/MAssetLoader.h"
 #include "Assets/Registries/MAssetRegistry.h"
 #include "Assets/Registries/MAssetTypeRegistry.h"
+#include "Core/Strings/Libraries/LTextSearchLibrary.h"
 #include "Editor/AssetViewerPanel/Libraries/LAssetViewerLibrary.h"
+#include "Editor/AssetViewerPanel/Libraries/LMaterialGraphViewLibrary.h"
 #include "Editor/Common/Libraries/LEditorFieldsLibrary.h"
 #include "Editor/ContentBrowserPanel/Libraries/LContentBrowserLibrary.h"
 #include "Editor/Objects/MEditor.h"
@@ -19,6 +21,7 @@
 #include "EditorFramework/Properties/Libraries/LPropertiesLibrary.h"
 #include "EditorFramework/Properties/Types/PropertiesTypes.h"
 #include "EditorFramework/Properties/Widgets/WAssetPickerWidget.h"
+#include "EditorFramework/Properties/Widgets/WPropertyGridWidget.h"
 #include "Rendering/Assets/ATextureAsset.h"
 #include "Rendering/Libraries/LDebugShapesLibrary.h"
 #include "Rendering/Libraries/LRenderViewsLibrary.h"
@@ -36,6 +39,9 @@
 // The facts column's width in UI pixels, and the most of the panel's width it takes
 static constexpr float ColumnWidth = 300.0f;
 static constexpr float MaxColumnShare = 0.45f;
+
+// The least width of the picture beside a graph, in UI pixels
+static constexpr float LeastPicture = 160.0f;
 
 // The share of the column's width the labels take
 static constexpr float LabelShare = 0.44f;
@@ -82,7 +88,20 @@ void WAssetViewerPanelWidget::Draw()
     const FVector2 Room = LUILibrary::GetAvailableSize();
     const float Column = LMathLibrary::Round(LMathLibrary::Min(LUILibrary::Scaled(ColumnWidth), Room.X * MaxColumnShare));
     const FVector2 View = FVector2(Room.X - Column, Room.Y);
-    if (Data.AssetEditor.IsValid())
+    if (MGraphAssetEditor* const Graph = LMaterialGraphViewLibrary::GetShown(Data))
+    {
+        // What the nodes make beside them
+        const float Scale = LUILibrary::Scaled(1.0f);
+        const float Most = LMathLibrary::Max(View.X * 0.6f, LeastPicture * Scale);
+        float Width = LMathLibrary::Round(LMathLibrary::Clamp(Data.PictureWidth * Scale, LeastPicture * Scale, Most));
+        DrawPicture(FVector2(Width, View.Y));
+        LUILibrary::SameLine(0.0f);
+        (void)LUILibrary::Splitter("AssetViewer.PictureWidth", Width, LeastPicture * Scale, Most, View.Y);
+        Data.PictureWidth = Width / Scale;
+        LUILibrary::SameLine(0.0f);
+        Graph->DrawView(FVector2(LUILibrary::GetAvailableSize().X - Column, View.Y));
+    }
+    else if (Data.AssetEditor.IsValid())
     {
         Data.AssetEditor->DrawView(View);
     }
@@ -179,20 +198,29 @@ void WAssetViewerPanelWidget::DrawFacts(FVector2 Size)
     {
         DrawImport(Import, Fields);
     }
-    if (Data.Material.IsSet())
+    if (Data.bShowGraph && Data.GraphEditor.IsValid())
+    {
+        DrawEditorFields(*Data.GraphEditor, Fields);
+    }
+    else if (Data.Material.IsSet())
     {
         DrawMaterial(Fields);
     }
     if (Data.AssetEditor.IsValid())
     {
-        // Saved once, when the value is let go
-        Data.AssetEditor->DrawFields(Fields);
-        if (Data.AssetEditor->HasChange() && !LUILibrary::IsFieldChanging())
-        {
-            WMenuListWidget::Notify(Data.AssetEditor->Save());
-        }
+        DrawEditorFields(*Data.AssetEditor, Fields);
     }
     LUILibrary::EndRegion();
+}
+
+void WAssetViewerPanelWidget::DrawEditorFields(MAssetEditor& Shown, WAssetFieldsWidget& Fields)
+{
+    // Saved once, when the value is let go
+    Shown.DrawFields(Fields);
+    if (Shown.HasChange() && !LUILibrary::IsFieldChanging())
+    {
+        WMenuListWidget::Notify(Shown.Save());
+    }
 }
 
 void WAssetViewerPanelWidget::DrawImport(const FImportSettings& Import, WAssetFieldsWidget& Fields)
@@ -222,7 +250,24 @@ void WAssetViewerPanelWidget::DrawMaterial(WAssetFieldsWidget& Fields)
     Context.bChangedOnly = Data.bChangedOnly;
     (void)LUILibrary::Checkbox("Changed only", Data.bChangedOnly);
     LUILibrary::Tooltip("Shows only the values this material changes from the one it is based on");
-    if (Fields.Draw("Values", LReflectionLibrary::GetStruct<FMaterial>(), &Data.Material.GetValue(), MoveTemp(Context)))
+    bool bChanged = false;
+    if (LMaterialGraphViewLibrary::HasGraph(Data))
+    {
+        // The graph has taken the place of these
+        for (const FStringView Hidden : {"Color", "Metallic", "Roughness", "NormalMap", "NormalStrength", "OrmMap", "Emissive", "EmissiveStrength", "LineColor", "Square"})
+        {
+            Context.HiddenProperties.Add(Hidden);
+        }
+        if (!Data.Material->bCutOut)
+        {
+            Context.HiddenProperties.Add("ColorMap");
+            Context.HiddenProperties.Add("Tiling");
+        }
+        bChanged = DrawGraphValues(Fields, Context, LUILibrary::GetAvailableSize().X);
+    }
+    Context.HiddenProperties.Add("Values");
+    bChanged |= Fields.Draw("Values", LReflectionLibrary::GetStruct<FMaterial>(), &Data.Material.GetValue(), MoveTemp(Context));
+    if (bChanged)
     {
         LAssetViewerLibrary::ChangeMaterial(Data, Editor);
     }
@@ -230,6 +275,45 @@ void WAssetViewerPanelWidget::DrawMaterial(WAssetFieldsWidget& Fields)
     {
         WMenuListWidget::Notify(LAssetViewerLibrary::SaveMaterial(Data, Editor));
     }
+}
+
+bool WAssetViewerPanelWidget::DrawGraphValues(WAssetFieldsWidget& Fields, const FPropertyGridContext& Context, float Width)
+{
+    static constexpr FStringView Section = "Graph Values";
+    {
+        const WUICanvasWidget Header("Facts.GraphValuesHeader", FVector2(Width, LUILibrary::Scaled(LUILibrary::GetStyle().Metrics.RowHeight)));
+        Fields.DrawHeader(Header, Section, 0.0f);
+    }
+    if (WAssetFieldsWidget::IsFolded(Data.Fields, Section))
+    {
+        return false;
+    }
+
+    // One row for each, called what the graph calls it
+    TArray<FPropertyRowView> Rows;
+    for (int32 Index = 0; Index < Data.GraphValues.Num(); ++Index)
+    {
+        FMaterialValue& Value = Data.GraphValues[Index];
+        FPropertyGridContext Own = Context;
+        Own.HiddenProperties.Clear();
+        Own.Base = &Data.GraphDefaults[Index];
+        const FStringView Kinds[] = {"Number", "Color", "Image"};
+        TOptional<FPropertyRowView> Row = LPropertiesLibrary::BuildRow(
+            FString::Format("GraphValues.{}", Value.Name), LReflectionLibrary::GetStruct<FMaterialValue>(), &Value, Kinds[static_cast<int32>(Value.Kind)], Own);
+        if (Row.IsSet() && LTextSearchLibrary::Matches(Data.Fields.Search, {Value.Name}))
+        {
+            Row->Label = Value.Name;
+            Row->Tooltip = "A value of the graph, by the name that it has there";
+            Rows.Add(MoveTemp(*Row));
+        }
+    }
+    const MUIDisabledScope Disabled(Data.Fields.bReadOnly);
+    if (Rows.IsEmpty() || !WPropertyGridWidget::DrawRows("Facts.GraphValues", Rows, Context))
+    {
+        return false;
+    }
+    LMaterialGraphViewLibrary::KeepValues(Data);
+    return true;
 }
 
 void WAssetViewerPanelWidget::DrawSections(const TArray<FAssetFactSectionView>& Sections, float Width)
@@ -323,6 +407,10 @@ void WAssetViewerPanelWidget::DrawBar()
     LUILibrary::Text(LAssetViewerLibrary::GetTitle(Data, Editor));
     if (Data.Material.IsSet())
     {
+        DrawGraphSwitch();
+    }
+    if (LMaterialGraphViewLibrary::IsSurface(Data.Type))
+    {
         DrawMaterialBar();
     }
 
@@ -364,6 +452,26 @@ void WAssetViewerPanelWidget::DrawBar()
         const TArray<FMenuItem> Items = LAssetViewerLibrary::BuildAssetMenu(Data, Editor);
         WMenuListWidget::DrawAndRun(Items, Run);
         LUILibrary::EndPopupMenu();
+    }
+}
+
+void WAssetViewerPanelWidget::DrawGraphSwitch()
+{
+    LUILibrary::SameLine(16.0f);
+    const bool bGraph = LMaterialGraphViewLibrary::HasGraph(Data);
+    const MUIDisabledScope Disabled(!bGraph && (Data.Fields.bReadOnly || Data.Material->Kind != EMaterialKind::Solid));
+    static constexpr FStringView Names[] = {"Simple", "Graph"};
+    const FStringView Tips[] = {"Simple\nShows the values of the material.",
+        bGraph ? FStringView("Graph\nShows the nodes that the material is made of.")
+               : FStringView("Graph\nMakes the material of nodes. It keeps its look, and you go on from there.")};
+    int32 Chosen = Data.bShowGraph ? 1 : 0;
+    if (LUILibrary::Segmented("AssetViewer.Graph", Names, Chosen, Tips))
+    {
+        const TResult<FString> Shown = LMaterialGraphViewLibrary::Show(Data, Editor, Chosen == 1);
+        if (Shown.IsError() || !Shown->IsEmpty())
+        {
+            WMenuListWidget::Notify(Shown);
+        }
     }
 }
 
@@ -429,6 +537,10 @@ void WAssetViewerPanelWidget::Render(MRenderer& Renderer)
     if (Data.AssetEditor.IsValid())
     {
         Data.AssetEditor->Render(Renderer);
+    }
+    if (Data.GraphEditor.IsValid())
+    {
+        Data.GraphEditor->Render(Renderer);
     }
 
     // Only while the panel shows

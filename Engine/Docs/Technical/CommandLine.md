@@ -188,7 +188,7 @@ With `-Json`, the answer has a `rows` field with an object for each row, and a `
 | `asset.reimport <asset>` | Import the asset again from the file it was imported from. It keeps its id and settings |
 | `asset.rename Rock --name=Stone`, `asset.move <asset>`, `asset.delete <asset>` | Change the file of an asset. References stay correct |
 | `asset.duplicate <asset>` | Copy an asset. The copy gets `_2` after its name. Input: `--folder` |
-| `asset.cook` | Prepare models so that they load faster |
+| `asset.cook` | Prepare models so that they load faster, and make the shaders of material graphs |
 | `asset.show Crystal` | Show the values in a data asset. Input: `--path=Price` for one of them |
 | `asset.set Crystal --path=Price --value=120` | Change one value in a data asset. The path can go into a list, such as `OnUse[0].Volume` |
 | `asset.add Crystal --path=OnUse` | Add an element to a list in a data asset. Inputs: `--value` for what is in it, `--at` for its place |

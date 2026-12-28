@@ -113,9 +113,12 @@ public: // Functions
     [[nodiscard]] static TResult<FCommandResult> Cook(
         const FCommandArguments& Arguments, const FAuthoringCommandContext& Context);
 
-    /** The source files of the models that asset.cook cooks */
-    [[nodiscard]] static TResult<TArray<FString>> GetModelsToCook(
+    /** The assets that asset.cook cooks: models, and what other modules cook */
+    [[nodiscard]] static TResult<TArray<FAssetEntry>> GetAssetsToCook(
         const FCommandArguments& Arguments, const FAuthoringCommandContext& Context);
+
+    /** Cooks Entries, which are no models, a few at once. Gives what went wrong */
+    [[nodiscard]] static TArray<FString> CookOthers(const TArray<FAssetEntry>& Entries, const MAssetRegistry& Assets, FStringView Directory, class MJobSystem& Jobs);
 
     /** The folder in Content that --folder names, as a full path */
     [[nodiscard]] static TResult<FString> GetFolder(

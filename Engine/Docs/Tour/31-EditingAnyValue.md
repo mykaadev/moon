@@ -84,7 +84,7 @@ A row holds the address of its value. When a list gets longer its elements can m
 
 ## Hints instead of code
 
-<!-- stop {"id": "values-hints", "file": "Engine/Source/Editor/EditorFramework/Private/EditorFramework/Properties/Widgets/WPropertyGridWidget.cpp", "from": "bool WPropertyGridWidget::DrawFloat(", "to": null, "mark": ["Property.Units", "ClampMin.IsSet() && Property.ClampMax.IsSet()", "LUILibrary::SliderFloat(", "LPropertiesLibrary::Write("], "checked": "3d367a9d89a3"} -->
+<!-- stop {"id": "values-hints", "file": "Engine/Source/Editor/EditorFramework/Private/EditorFramework/Properties/Widgets/WPropertyGridWidget.cpp", "from": "bool WPropertyGridWidget::DrawFloat(", "to": null, "mark": ["Property.Units", "ClampMin.IsSet() && Property.ClampMax.IsSet()", "LUILibrary::SliderFloat(", "LPropertiesLibrary::Write("], "checked": "839ce4a7c601"} -->
 
 The words in MPROPERTY choose the field. A number with a lowest and a highest value is a slider with the number beside it. Without one of them it is a number that you drag. The unit is written after it.
 

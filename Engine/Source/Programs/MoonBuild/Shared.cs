@@ -40,7 +40,7 @@ static class Shared
         Files.Mirror($"{Project}/Config", $"{Folder}/Config");
         Files.Mirror($"{Built}/{Generated.ShippedContent}", $"{Folder}/{Generated.ShippedContent}");
 
-        string Whole = CookMeshes(Project, Name, Folder);
+        string Whole = CookAssets(Project, Name, Folder);
         bool bPacks = Facts.bPacked && PackFiles(Project, Name, Folder);
 
         // Always a fresh copy, as the icon is written into it
@@ -72,26 +72,26 @@ static class Shared
     }
 
     /**
-     * Puts the cooked meshes into the game in Folder, so that it does not cut them each time it loads them.
+     * Puts what is made of its assets into the game in Folder: cut meshes, which load faster, and the shaders of material graphs.
      * Gives what a player misses, or nothing
      */
-    static string CookMeshes(string Project, string Name, string Folder)
+    static string CookAssets(string Project, string Name, string Folder)
     {
         string Cooked = $"{Folder}/Intermediate/Cooked";
         if (Directory.Exists(Cooked))
         {
             Directory.Delete(Cooked, true);
         }
-        if (!Files.Find($"{Project}/Content", ".asset").Any(IsMesh))
+        if (!Files.Find($"{Project}/Content", ".asset").Any(IsCooked))
         {
             return "";
         }
 
         if (FindTool(Project, Name) == null)
         {
-            return ". Meshes load slowly: build the project for Development, then share again";
+            return ". Meshes load slowly, and materials do not show their graphs: build the project for Development, then share again";
         }
-        RunTool(Project, Name, "The meshes cannot be prepared.", Cooked, "asset.cook");
+        RunTool(Project, Name, "The assets cannot be prepared.", Cooked, "asset.cook");
         return "";
     }
 
@@ -125,7 +125,7 @@ static class Shared
         return Tools.Where(File.Exists).MaxBy(File.GetLastWriteTimeUtc);
     }
 
-    /** What the tool of the project prints for Arguments. It takes cooked meshes from Cooked, unless that is null. A failure says Problem */
+    /** What the tool of the project prints for Arguments. It takes cooked files from Cooked, unless that is null. A failure says Problem */
     static string RunTool(string Project, string Name, string Problem, string? Cooked, params string[] Arguments)
     {
         ProcessStartInfo Info = new(FindTool(Project, Name)!, [$"-Project={Project}/{Name}.project", .. Arguments]);
@@ -140,16 +140,16 @@ static class Shared
         return Started.ExitCode == 0 ? Text : throw new BuildException($"{Text}\nerror: {Problem}");
     }
 
-    /** True when the asset file at Name is a mesh */
-    static bool IsMesh(string Name)
+    /** True when something is made of the asset file at Name for a game */
+    static bool IsCooked(string Name)
     {
         using StreamReader Reader = new(Name, System.Text.Encoding.Latin1);
-        bool bMesh = false;
+        bool bCooked = false;
         while (Reader.ReadLine() is string Line && !Line.StartsWith("#~ data"))
         {
-            bMesh |= Line.Replace(" ", "") == "Type=\"Mesh\"";
+            bCooked |= Line.Replace(" ", "") is "Type=\"Mesh\"" or "Type=\"MaterialGraph\"";
         }
-        return bMesh;
+        return bCooked;
     }
 
     static string GetSize(long Bytes) => FormattableString.Invariant($"{Bytes / 1048576.0:0.0} MB");

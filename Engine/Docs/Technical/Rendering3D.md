@@ -117,9 +117,9 @@ The values are in [Material file](#material-file).
 
 A **material graph** works out the look of a surface from nodes: images, colors, noise and math. Use one when the values of a material are not enough, such as for moss that grows only where a wall faces up.
 
-1. Right-click an empty place in the **Content Browser** and select **Material Graph**.
-2. Double-click it, and add and link nodes in the [Graph Editor](../Toolkit/GraphEditor.md). What reaches the node **Surface** is what shows.
-3. Open a material and set `Graph` to the new asset. The graph then takes the place of the color, the images, the light and the grid of that material.
+Open a material and select **Graph** at the top of its tab. This makes a graph that looks as the material did, and sets `Graph` to it. What reaches the node **Surface** is what shows. [Materials](../Toolkit/Materials.md) shows it with pictures.
+
+The graph takes the place of the color, the images, the light and the grid of that material.
 
 Many materials can share one graph and still look different. Give a **Number**, **Color**, **Image** or **Normal Image** node a `Name`, and each material can change it in its `Values`:
 
@@ -130,6 +130,8 @@ Values = [{ Name = "Paint", Kind = "Color", Color = "#A8342AFF" }, { Name = "Rus
 ```
 
 A number, a color or an image that changes shows at once. New nodes and links need a new shader, which takes a few seconds: until it is ready, the surface keeps its last look. The engine keeps the shader in `Intermediate/Cooked`, so the next start does not wait for it.
+
+A game that you [share](../Guides/11-SharingAGame.md) has no shader compiler, so its shaders are made as you share it. If a graph has a problem, sharing stops and says which one.
 
 | Nodes | What they give |
 |---|---|

@@ -1,8 +1,10 @@
 #include "Rendering/Objects/MShaderCompile.h"
 
 #include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
+#include "Core/FileSystem/Libraries/LPathLibrary.h"
 #include "Platform/Objects/MProcess.h"
 #include "Platform/Types/PlatformTypes.h"
+#include "Rendering/Objects/MShaderReloader.h"
 
 /** What each file of SPIR-V starts with */
 static constexpr uint32 SpirvMark = 0x07230203;
@@ -17,6 +19,26 @@ TResult<TUniquePtr<MShaderCompile>> MShaderCompile::Start(FStringView Compiler, 
     return TUniquePtr<MShaderCompile>(new MShaderCompile(Process.StealValue(), Output));
 }
 
+TResult<TUniquePtr<MShaderCompile>> MShaderCompile::StartText(FStringView Text)
+{
+    const FStringView Compiler = MShaderReloader::GetEngineCompiler();
+    if (Compiler.IsEmpty())
+    {
+        return MakeError("This program has no shader compiler.");
+    }
+    const FString Name = LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(), FString::Format("moon-shader-{}", FGuid::NewGuid()));
+    const FString Source = Name + ".slang";
+    ENGINE_RETURN_IF_ERROR(LFileSystemLibrary::WriteTextFile(Source, Text));
+    TResult<TUniquePtr<MShaderCompile>> Started = Start(Compiler, MShaderReloader::GetEngineShaderDirectory(), Source, Name + ".spv");
+    if (Started.IsError())
+    {
+        (void)LFileSystemLibrary::DeleteFile(Source);
+        return Started;
+    }
+    Started.GetValue()->Source = Source;
+    return Started;
+}
+
 MShaderCompile::MShaderCompile(TUniquePtr<MProcess> InProcess, FStringView InOutput)
     : Process(MoveTemp(InProcess)), Output(InOutput)
 {
@@ -29,6 +51,10 @@ MShaderCompile::~MShaderCompile()
         Process->Kill();
     }
     (void)LFileSystemLibrary::DeleteFile(Output);
+    if (!Source.IsEmpty())
+    {
+        (void)LFileSystemLibrary::DeleteFile(Source);
+    }
 }
 
 TOptional<TResult<TArray<uint32>>> MShaderCompile::TakeResult()

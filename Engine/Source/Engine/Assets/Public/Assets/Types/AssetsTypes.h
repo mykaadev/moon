@@ -77,4 +77,10 @@ public: // Variables
 
     /** The types that other modules add for the tables, whose defaults in C++ can hold words for players. Null for none */
     TFunction<TArray<const FStructInfo*>()> GetTableTypes{};
+
+    /** The file in Directory that Cook makes of the asset Entry. Null when nothing is made of an asset of the type */
+    TFunction<TResult<FString>(const class MAssetRegistry& Assets, const FAssetEntry& Entry, FStringView Directory)> GetCookedFile{};
+
+    /** Makes that file, which a shared game needs because it cannot make it itself. Runs on any thread, and can take seconds */
+    TFunction<TResult<void>(const class MAssetRegistry& Assets, const FAssetEntry& Entry, FStringView Directory)> Cook{};
 };

@@ -62,9 +62,8 @@ private: // Types
         FJobHandle Job;
         TSharedPtr<FResult> Result;
 
-        /** The compiler, and the file that it reads */
+        /** The compiler, while it runs */
         TUniquePtr<class MShaderCompile> Compile;
-        FString Source;
     };
 
 private: // Functions
@@ -73,9 +72,6 @@ private: // Functions
 
     /** Starts a compiler for Work */
     [[nodiscard]] TResult<void> StartCompile(FWork& Work) const;
-
-    /** Stops the compiler of Work when it still runs, and deletes its files */
-    static void EndCompile(FWork& Work);
 
     /** Starts to make the pipelines of Work, whose SPIR-V is there. bKeep also writes it to its file */
     void StartMaking(FWork& Work, bool bKeep);
@@ -86,7 +82,7 @@ private: // Functions
     /** Says in the log and in the shader of Work why it cannot be made */
     static void Fail(const FWork& Work, FStringView Error);
 
-    /** A hash of Text and of the engine's own shader code, which it imports */
+    /** A hash of Text and of the engine's own shader code, which it imports. A game, which has no such code, finds the cooked shader by it */
     [[nodiscard]] static uint64 GetKey(FStringView Text);
 
 private: // Variables

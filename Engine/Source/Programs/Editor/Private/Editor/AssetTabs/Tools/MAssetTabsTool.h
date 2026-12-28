@@ -43,7 +43,7 @@ public: // Functions
     [[nodiscard]] FAssetId FindActive() const;
 
 private: // Functions
-    /** Registers asset.view and asset.play */
+    /** Registers asset.view, asset.play and material.makegraph */
     void RegisterCommands();
 
     /** Plays the sound in the active tab, or the one opened last */

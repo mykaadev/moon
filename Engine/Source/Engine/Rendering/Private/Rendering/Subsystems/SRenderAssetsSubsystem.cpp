@@ -16,6 +16,7 @@
 #include "Rendering/Assets/AMaterialAsset.h"
 #include "Rendering/Assets/AStaticMeshAsset.h"
 #include "Rendering/Assets/ATextureAsset.h"
+#include "Rendering/MaterialGraphs/Libraries/LMaterialCookLibrary.h"
 #include "Rendering/MaterialGraphs/Libraries/LMaterialGraphsLibrary.h"
 #include "Rendering/MaterialGraphs/Objects/MMaterialShader.h"
 #include "Rendering/MaterialGraphs/Objects/MMaterialShaders.h"
@@ -524,7 +525,27 @@ const FMaterial* SRenderAssetsSubsystem::FindMaterialValues(FAssetId Id)
 
 void SRenderAssetsSubsystem::ShowMaterial(FAssetId Id, const FMaterial& Values)
 {
-    Reloads += SetMaterial(Materials.FindOrAdd(Id), Values) ? 1 : 0;
+    FLoadedMaterial& Loaded = Materials.FindOrAdd(Id);
+    Loaded.bHasFile = Registry->FindAsset(Id) != nullptr;
+    Reloads += SetMaterial(Loaded, Values) ? 1 : 0;
+}
+
+void SRenderAssetsSubsystem::ShowGraph(FAssetId Id, const FMaterialGraph& Graph)
+{
+    // One that is not whole, such as while its links are made, keeps the last look
+    FMaterialCode Code = MMaterialWriter::Write(Graph);
+    if (!Code.Problems.IsEmpty())
+    {
+        return;
+    }
+    FLoadedGraph& Loaded = Graphs.FindOrAdd(Id);
+    if (Code.Text == Loaded.Code.Text && Code.Numbers == Loaded.Code.Numbers && Code.Slots == Loaded.Code.Slots)
+    {
+        return;
+    }
+    Loaded.Code = MoveTemp(Code);
+    Loaded.Shader = Shaders->Request(Loaded.Code.Text);
+    PlaceGraph(Id);
 }
 
 bool SRenderAssetsSubsystem::SetMaterial(FLoadedMaterial& Loaded, const TResult<FMaterial>& Read)
@@ -553,7 +574,7 @@ bool SRenderAssetsSubsystem::PlaceMaterial(FLoadedMaterial& Loaded)
         const FLoadedGraph& Graph = TakeGraph(Loaded.Values.Graph);
         for (const FMaterialSlot& Slot : Graph.Code.Slots)
         {
-            if (Slot.Kind == EMaterialValueKind::Image)
+            if (Slot.Value.Kind == EMaterialValueKind::Image)
             {
                 RequestImage(LMaterialGraphsLibrary::GetImage(Slot, Loaded.Values.Values), Slot.Read, Images);
             }
@@ -593,7 +614,7 @@ const SRenderAssetsSubsystem::FLoadedGraph& SRenderAssetsSubsystem::TakeGraph(FA
         return *Known;
     }
     FLoadedGraph& Loaded = Graphs.Add(Id, FLoadedGraph());
-    TResult<FMaterialCode> Read = ReadGraph(Id);
+    TResult<FMaterialCode> Read = LMaterialCookLibrary::ReadGraph(*Registry, Id);
     if (Read.IsError())
     {
         LLogLibrary::Error(LogRenderAssets, "A material graph cannot be drawn: {}", Read.GetError().Message);
@@ -604,28 +625,16 @@ const SRenderAssetsSubsystem::FLoadedGraph& SRenderAssetsSubsystem::TakeGraph(FA
     return Loaded;
 }
 
-TResult<FMaterialCode> SRenderAssetsSubsystem::ReadGraph(FAssetId Id) const
-{
-    const FStructInfo& Struct = LReflectionLibrary::GetStruct<FMaterialGraph>();
-    const TResult<FString> Text = Registry->LoadText(Id, FMaterialGraph::AssetType);
-    ENGINE_RETURN_IF_ERROR(Text);
-    FMaterialGraph Graph;
-    ENGINE_RETURN_IF_ERROR(LDataFilesLibrary::Read(Struct, &Graph, *Text, GetDebugName(Id)));
-    FMaterialCode Code = MMaterialWriter::Write(Graph);
-    if (!Code.Problems.IsEmpty())
-    {
-        const FGraphProblem& First = Code.Problems[0];
-        return MakeError("{}: {}{}", GetDebugName(Id), First.Part.IsEmpty() ? FString() : FString::Format("the node {}: ", First.Part), First.Message);
-    }
-    return Code;
-}
-
 void SRenderAssetsSubsystem::ReloadGraph(FAssetId Id)
 {
-    if (!Graphs.Remove(Id))
+    if (Graphs.Remove(Id))
     {
-        return;
+        PlaceGraph(Id);
     }
+}
+
+void SRenderAssetsSubsystem::PlaceGraph(FAssetId Id)
+{
     for (auto& [Material, Loaded] : Materials)
     {
         if (Loaded.Error.IsEmpty() && Loaded.Values.Graph == Id)
@@ -640,7 +649,7 @@ bool SRenderAssetsSubsystem::ShowsInGraph(const FMaterial& Values, FAssetId Id) 
     const FLoadedGraph* const Graph = Graphs.Find(Values.Graph);
     return Graph != nullptr && Graph->Code.Slots.ContainsByPredicate([&Values, Id](const FMaterialSlot& Slot)
     {
-        return Slot.Kind == EMaterialValueKind::Image && LMaterialGraphsLibrary::GetImage(Slot, Values.Values) == Id;
+        return Slot.Value.Kind == EMaterialValueKind::Image && LMaterialGraphsLibrary::GetImage(Slot, Values.Values) == Id;
     });
 }
 
@@ -702,7 +711,10 @@ void SRenderAssetsSubsystem::ReloadMaterials()
 {
     for (auto& [Id, Loaded] : Materials)
     {
-        Reloads += SetMaterial(Loaded, LMaterialsLibrary::Load(*Registry, Id)) ? 1 : 0;
+        if (Loaded.bHasFile)
+        {
+            Reloads += SetMaterial(Loaded, LMaterialsLibrary::Load(*Registry, Id)) ? 1 : 0;
+        }
     }
 }
 

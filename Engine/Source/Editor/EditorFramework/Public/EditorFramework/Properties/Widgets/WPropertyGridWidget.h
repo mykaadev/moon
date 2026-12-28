@@ -15,6 +15,9 @@ public: // Functions
     [[nodiscard]] static bool Draw(FStringView Id, const FStructInfo& Struct, void* Object,
         const FPropertyGridContext& Context, const FPropertyEditFunction& OnBeforeEdit = {});
 
+    /** Draws Rows, one value each, as a properties table named Id; true when a value changed */
+    [[nodiscard]] static bool DrawRows(FStringView Id, TArrayView<const FPropertyRowView> Rows, const FPropertyGridContext& Context);
+
     /** Draws a value's field, Width pixels wide; true when it changed */
     [[nodiscard]] static bool DrawValue(const FPropertyRowView& Row, const FPropertyGridContext& Context, float Width,
         const FPropertyEditFunction& OnBeforeEdit);

@@ -55,6 +55,22 @@ bool WPropertyGridWidget::Draw(FStringView Id, const FStructInfo& Struct, void* 
     return bChanged;
 }
 
+bool WPropertyGridWidget::DrawRows(FStringView Id, TArrayView<const FPropertyRowView> Rows, const FPropertyGridContext& Context)
+{
+    if (!LUILibrary::BeginProperties(Id))
+    {
+        return false;
+    }
+    bool bChanged = false;
+    for (const FPropertyRowView& Row : Rows)
+    {
+        LUILibrary::TableRow();
+        bChanged |= DrawRow(Row, Context, {});
+    }
+    LUILibrary::EndProperties();
+    return bChanged;
+}
+
 bool WPropertyGridWidget::DrawRow(const FPropertyRowView& Row, const FPropertyGridContext& Context, const FPropertyEditFunction& OnBeforeEdit)
 {
     if (Row.Type == EPropertyRow::Category)
@@ -398,7 +414,8 @@ bool WPropertyGridWidget::DrawFloat(const FPropertyRowView& Row, const FProperty
     }
     else
     {
-        Options.Speed = 0.1f;
+        // A number without a unit is most often a share, near 0 to 1
+        Options.Speed = Property.Units.IsEmpty() ? 0.01f : 0.1f;
         bEdited = LUILibrary::DragFloat(Id, Edited, Options);
     }
     if (!bEdited && !WasSetForOthers(Row))

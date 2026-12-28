@@ -18,4 +18,10 @@ public: // Functions
     /** The numbers beside a material that has Values, whose images FindAssetTexture finds; it shows OutTextures */
     [[nodiscard]] static TArray<float> MakeNumbers(const FMaterialCode& Code, TArrayView<const FMaterialValue> Values,
         const FFindAssetTexture& FindAssetTexture, TArray<TSharedPtr<class ATextureAsset>>& OutTextures);
+
+    /** Every value of Code that has a name, as a material with Values has it */
+    [[nodiscard]] static TArray<FMaterialValue> GetValues(const FMaterialCode& Code, TArrayView<const FMaterialValue> Values);
+
+    /** A graph that looks as Material does without one, apart from its grid. Its values have the names that they have there */
+    [[nodiscard]] static struct FMaterialGraph MakeGraph(const struct FMaterial& Material);
 };

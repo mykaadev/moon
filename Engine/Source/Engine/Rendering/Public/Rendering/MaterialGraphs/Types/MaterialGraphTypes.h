@@ -35,17 +35,16 @@ struct FMaterialPlace final
 // A number, a color or an image that lies beside a material and not in the code, so that it changes without a new shader
 struct FMaterialSlot final
 {
-    /** The name that materials change it by; empty when only the graph does */
-    FString Name;
-
-    EMaterialValueKind Kind = EMaterialValueKind::Number;
+    /** What the graph has. Materials change it by its name; without one only the graph does */
+    FMaterialValue Value;
 
     /** The first of its places among the numbers */
     int32 Place = 0;
 
-    /** For an image: the one that the graph has, and what the code reads from it */
-    FAssetId Image;
+    /** What the code reads from an image */
     EMaterialImage Read = EMaterialImage::Color;
+
+    [[nodiscard]] bool operator==(const FMaterialSlot& Other) const = default;
 };
 
 // What a graph becomes

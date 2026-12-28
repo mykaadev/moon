@@ -3,9 +3,11 @@
 #include "Application/Objects/MApplication.h"
 #include "Assets/Registries/MAssetRegistry.h"
 #include "Assets/Registries/MAssetTypeRegistry.h"
+#include "Assets/Types/FAssetsAssetTypes.h"
 #include "Audio/Types/FAudioAssetTypes.h"
 #include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
+#include "Editor/AssetViewerPanel/Libraries/LMaterialGraphViewLibrary.h"
 #include "Editor/AssetViewerPanel/Widgets/WAssetViewerPanelWidget.h"
 #include "Editor/Objects/MEditor.h"
 #include "EditorFramework/Panels/Types/FEditorPanels.h"
@@ -43,6 +45,20 @@ void MAssetTabsTool::RegisterCommands()
         return RunPlay();
     };
     RegisterCommand(MoveTemp(Play));
+
+    FCommandDesc Graph = FCommandDesc("material.makegraph", "Make Material Graph");
+    Graph.Category = "Asset";
+    Graph.Description = "Gives a solid material a material graph of its own beside it, which looks as the material did. The graph commands change it from there.";
+    Graph.Inputs = {FCommandInput::MakeRequired("asset", "asset", "The material's name, its path in Content such as Materials/Wall, or its id")};
+    Graph.Run = [this](const FCommandArguments& Arguments) -> TResult<FCommandResult>
+    {
+        const TResult<FAssetEntry> Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().Resolve(Arguments.GetArgument("asset"), FAssetsAssetTypes::Material);
+        ENGINE_RETURN_IF_ERROR(Entry);
+        TResult<FString> Made = LMaterialGraphViewLibrary::MakeGraph(Editor, Entry->Id);
+        ENGINE_RETURN_IF_ERROR(Made);
+        return FCommandResult(Made.StealValue());
+    };
+    RegisterCommand(MoveTemp(Graph));
 }
 
 void MAssetTabsTool::Update()

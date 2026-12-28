@@ -51,8 +51,14 @@ public: // Functions
     /** The values of the material Id, as FindMaterial reads them; null when it cannot be read */
     [[nodiscard]] const FMaterial* FindMaterialValues(FAssetId Id);
 
-    /** Draws material Id with Values until a file of a material changes */
+    /** Draws material Id with Values until a file of a material changes, or for good when no file has that id */
     void ShowMaterial(FAssetId Id, const FMaterial& Values);
+
+    /** Draws the materials that are made of the graph Id as Graph says until its file changes. A graph with problems changes nothing */
+    void ShowGraph(FAssetId Id, const struct FMaterialGraph& Graph);
+
+    /** What the graph Id became, read when it is not yet; empty for one that cannot be drawn */
+    [[nodiscard]] const FMaterialCode& GetGraphCode(FAssetId Id) { return TakeGraph(Id).Code; }
 
     /** How many loaded meshes and materials were replaced, so holders know to look again */
     [[nodiscard]] uint32 GetReloads() const { return Reloads; }
@@ -142,6 +148,9 @@ private: // Types
 
         /** True while an image it names is still being read, or the shader of its graph is still made */
         bool bWaiting = false;
+
+        /** False for one made in code, such as for a preview, which no change of a file touches */
+        bool bHasFile = true;
     };
 
     /** A material graph as it was read */
@@ -194,11 +203,11 @@ private: // Functions
     /** The graph Id, read when it is not yet; the log says what is wrong with it */
     [[nodiscard]] const FLoadedGraph& TakeGraph(FAssetId Id);
 
-    /** The graph Id as code; an error when it cannot be drawn */
-    [[nodiscard]] TResult<FMaterialCode> ReadGraph(FAssetId Id) const;
-
     /** Reads the graph Id again, and shows it in the materials that are made of it */
     void ReloadGraph(FAssetId Id);
+
+    /** Shows what the graph Id became in the materials that are made of it */
+    void PlaceGraph(FAssetId Id);
 
     /** True when the graph of Values shows the image Id */
     [[nodiscard]] bool ShowsInGraph(const FMaterial& Values, FAssetId Id) const;

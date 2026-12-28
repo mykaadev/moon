@@ -16,6 +16,7 @@
 #include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
 #include "Core/Jobs/Objects/MJobSystem.h"
+#include "Editor/AssetViewerPanel/Libraries/LMaterialGraphViewLibrary.h"
 #include "Editor/Common/Libraries/LAssetMetaEditsLibrary.h"
 #include "Editor/Common/Libraries/LEditorTextLibrary.h"
 #include "Editor/DataEditor/Objects/MDataAssetEditor.h"
@@ -84,8 +85,13 @@ void LAssetViewerLibrary::Stop(FAssetViewerData& Data, MEditor& Editor)
     {
         (void)Data.AssetEditor->Save();
     }
+    if (Data.GraphEditor.IsValid() && Data.GraphEditor->HasChange())
+    {
+        (void)Data.GraphEditor->Save();
+    }
     Data.Preview.Reset();
     Data.AssetEditor.Reset();
+    Data.GraphEditor.Reset();
 }
 
 void LAssetViewerLibrary::Open(FAssetViewerData& Data, MEditor& Editor, const FAssetEntry& Entry)
@@ -119,9 +125,9 @@ void LAssetViewerLibrary::Open(FAssetViewerData& Data, MEditor& Editor, const FA
     {
         Data.Preview = MakePreview(Entry.Id, Name);
     }
-    else if (Entry.Type == FAssetsAssetTypes::Material)
+    else if (LMaterialGraphViewLibrary::IsSurface(Entry.Type))
     {
-        Data.Preview = MakePreview(GetShownMesh(Data), Name, Entry.Id);
+        Data.Preview = MakePreview(GetShownMesh(Data), Name, LMaterialGraphViewLibrary::MakePreviewMaterial(Data, Editor));
     }
     if (Data.Preview.IsValid())
     {
@@ -219,9 +225,7 @@ TResult<FString> LAssetViewerLibrary::SaveMaterial(FAssetViewerData& Data, MEdit
     {
         return MakeError("Only a material has these values.");
     }
-    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-    const TResult<FString> Before = Registry.LoadText(Data.Asset, FAssetsAssetTypes::Material);
-    const TResult<FMaterial> Saved = LMaterialsLibrary::Save(Registry, Data.Asset, Data.Material.GetValue(), Data.MaterialBase);
+    const TResult<void> Saved = WriteMaterial(Editor, Data.Asset, Data.Material.GetValue(), Data.MaterialBase);
     ReadMaterial(Data, Editor);
     if (Saved.IsError())
     {
@@ -232,15 +236,24 @@ TResult<FString> LAssetViewerLibrary::SaveMaterial(FAssetViewerData& Data, MEdit
         }
         return Saved.GetError();
     }
-    if (const TResult<FString> After = Registry.LoadText(Data.Asset, FAssetsAssetTypes::Material); Before.IsOk() && After.IsOk())
+    return FString::Format("Saved {}.", GetTitle(Data, Editor));
+}
+
+TResult<void> LAssetViewerLibrary::WriteMaterial(MEditor& Editor, FAssetId Id, const FMaterial& Values, const FMaterial& Base)
+{
+    const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
+    const TResult<FString> Before = Registry.LoadText(Id, FAssetsAssetTypes::Material);
+    ENGINE_RETURN_IF_ERROR(LMaterialsLibrary::Save(Registry, Id, Values, Base));
+    if (const TResult<FString> After = Registry.LoadText(Id, FAssetsAssetTypes::Material); Before.IsOk() && After.IsOk())
     {
+        const FAssetEntry& Entry = *Registry.FindAsset(Id);
         FFileEdit Edit;
-        Edit.Path = Registry.FindAsset(Data.Asset)->File;
+        Edit.Path = Entry.File;
         Edit.Before = *Before;
         Edit.After = *After;
-        LFileEditsLibrary::Record(Editor.GetTransactions(), FString::Format("Change {}", GetTitle(Data, Editor)), EChangeSource::Editor, {Edit});
+        LFileEditsLibrary::Record(Editor.GetTransactions(), FString::Format("Change {}", MAssetRegistry::GetDisplayName(Entry)), EChangeSource::Editor, {Edit});
     }
-    return FString::Format("Saved {}.", GetTitle(Data, Editor));
+    return {};
 }
 
 TSharedPtr<ATextureAsset> LAssetViewerLibrary::FindPicture(const FAssetViewerData& Data, MEditor& Editor)
@@ -271,7 +284,7 @@ void LAssetViewerLibrary::RequestShown(const FAssetViewerData& Data, MEditor& Ed
 {
     const FAssetId Shown = GetShownMesh(Data);
     MAssetLoader& Loader = Editor.GetApplication().GetSubsystem<MAssetLoader>();
-    if (Data.Type == FAssetsAssetTypes::Material && Data.Shape != EMaterialShape::Mesh && !Loader.FindMeshData(Shown).IsValid())
+    if (LMaterialGraphViewLibrary::IsSurface(Data.Type) && Data.Shape != EMaterialShape::Mesh && !Loader.FindMeshData(Shown).IsValid())
     {
         Loader.AddMeshData(Shown, MakeShape(Data.Shape));
     }
@@ -358,7 +371,7 @@ TSharedPtr<const FMeshData> LAssetViewerLibrary::FindMesh(const FAssetViewerData
 
 FAssetId LAssetViewerLibrary::GetShownMesh(const FAssetViewerData& Data)
 {
-    if (Data.Type != FAssetsAssetTypes::Material)
+    if (!LMaterialGraphViewLibrary::IsSurface(Data.Type))
     {
         return Data.Asset;
     }
@@ -454,7 +467,7 @@ TArray<FMenuItem> LAssetViewerLibrary::BuildShowMenu(const FAssetViewerData& Dat
     TArray<FMenuItem> Items = {
         LMenusLibrary::Action("Grid", Toggle, Data.bShowGrid, true, "grid"),
         LMenusLibrary::Action("Bounds", Toggle, Data.bShowBounds, true, "bounds"),
-        Data.Type == FAssetsAssetTypes::Material ? LMenusLibrary::Action("Checker", Toggle, Data.bShowChecker, true, "checker")
+        LMaterialGraphViewLibrary::IsSurface(Data.Type) ? LMenusLibrary::Action("Checker", Toggle, Data.bShowChecker, true, "checker")
                                                  : LMenusLibrary::Action("Sockets", Toggle, Data.bShowSockets, true, "sockets"),
     };
     LViewportMenusLibrary::AddDebugItems(Items, Editor);
@@ -548,6 +561,7 @@ void LAssetViewerLibrary::Refresh(FAssetViewerData& Data, MEditor& Editor)
         Data.bMaterialChanged = false;
         Data.bImportChanged = false;
         Data.AssetEditor.Reset();
+        Data.GraphEditor.Reset();
         return;
     }
 
@@ -578,6 +592,12 @@ void LAssetViewerLibrary::Refresh(FAssetViewerData& Data, MEditor& Editor)
     {
         Data.AssetEditor->Read();
     }
+    if (Data.GraphEditor.IsValid() && !Data.GraphEditor->HasChange()
+        && (bChanges || Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetChangedAssets().Contains(Data.GraphEditor->GetAsset())))
+    {
+        Data.GraphEditor->Read();
+    }
+    LMaterialGraphViewLibrary::Refresh(Data, Editor);
     if (!bChanges)
     {
         return;

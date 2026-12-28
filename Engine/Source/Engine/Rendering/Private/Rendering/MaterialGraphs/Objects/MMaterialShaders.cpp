@@ -2,10 +2,10 @@
 
 #include "Assets/Libraries/LCookedFileLibrary.h"
 #include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
-#include "Core/FileSystem/Libraries/LPathLibrary.h"
 #include "Core/Jobs/Objects/MJobSystem.h"
 #include "Core/Misc/Libraries/LHashLibrary.h"
 #include "Core/Profiling/Objects/MTraceScope.h"
+#include "Rendering/MaterialGraphs/Libraries/LMaterialCookLibrary.h"
 #include "Rendering/MaterialGraphs/Objects/MMaterialShader.h"
 #include "Rendering/Objects/MShaderCompile.h"
 #include "Rendering/Objects/MShaderReloader.h"
@@ -13,9 +13,6 @@
 #include "Rendering/Vulkan/Objects/MVulkanScenePipelines.h"
 
 static constexpr FLogCategory LogMaterialGraphs = FLogCategory("MaterialGraphs");
-
-/** What the files of these shaders end with */
-static constexpr FStringView Extension = "shader";
 
 struct MMaterialShaders::FResult final
 {
@@ -46,7 +43,7 @@ MMaterialShaders::~MMaterialShaders()
     for (FWork& Work : Works)
     {
         Jobs.Wait(Work.Job);
-        EndCompile(Work);
+        Work.Compile.Reset();
         Store.DestroyGraph(Work.Result->Pipelines);
     }
 }
@@ -71,7 +68,7 @@ TSharedPtr<MMaterialShader> MMaterialShaders::Request(FStringView Text)
     {
         ENGINE_TRACE_SCOPE("MaterialGraphs.Look");
         Result->Key = GetKey(Code);
-        const FString Path = LCookedFileLibrary::GetPath(In, Result->Key, Extension);
+        const FString Path = LCookedFileLibrary::GetPath(In, Result->Key, LMaterialCookLibrary::Extension);
         TResult<TArray<uint32>> Kept = LFileSystemLibrary::IsFile(Path) ? MShaderCompile::ReadSpirv(Path) : TResult<TArray<uint32>>(TArray<uint32>());
         if (Kept.IsOk())
         {
@@ -83,12 +80,12 @@ TSharedPtr<MMaterialShader> MMaterialShaders::Request(FStringView Text)
 
 uint64 MMaterialShaders::GetKey(FStringView Text)
 {
-    uint64 Key = LHashLibrary::Bytes(0, GetBytes(Text));
     const TResult<TArray<FString>> Files = LFileSystemLibrary::ListFiles(MShaderReloader::GetEngineShaderDirectory());
-    if (Files.IsError())
+    if (MShaderReloader::GetEngineShaderDirectory().IsEmpty() || Files.IsError())
     {
-        return Key;
+        return LMaterialCookLibrary::GetGameKey(Text);
     }
+    uint64 Key = LHashLibrary::Bytes(0, GetBytes(Text));
     for (const FString& File : *Files)
     {
         const TResult<FString> Module = File.EndsWith(".slang") ? LFileSystemLibrary::ReadTextFile(File) : TResult<FString>(FString());
@@ -136,7 +133,6 @@ bool MMaterialShaders::Advance(FWork& Work)
     // A graph that changes again while its last shader is made needs only the newest one
     if (!Work.Shader.Pin().IsValid())
     {
-        EndCompile(Work);
         return false;
     }
     if (Work.Step == EStep::Looking)
@@ -162,7 +158,6 @@ bool MMaterialShaders::Advance(FWork& Work)
         const TResult<void> Started = StartCompile(Work);
         if (Started.IsError())
         {
-            EndCompile(Work);
             Fail(Work, Started.GetError().Message);
         }
         return Started.IsOk();
@@ -172,7 +167,7 @@ bool MMaterialShaders::Advance(FWork& Work)
     {
         return true;
     }
-    EndCompile(Work);
+    Work.Compile.Reset();
     if (Spirv->IsError())
     {
         Fail(Work, Spirv->GetError().Message);
@@ -185,31 +180,14 @@ bool MMaterialShaders::Advance(FWork& Work)
 
 TResult<void> MMaterialShaders::StartCompile(FWork& Work) const
 {
-    const FStringView Compiler = MShaderReloader::GetEngineCompiler();
-    if (Compiler.IsEmpty())
+    TResult<TUniquePtr<MShaderCompile>> Started = MShaderCompile::StartText(Work.Text);
+    if (Started.IsError())
     {
-        return MakeError("This program has no shader compiler, and the shader is not among the files in '{}'.", Folder);
+        return MakeError("{} The shader is not among the files in '{}'.", Started.GetError().Message, Folder);
     }
-    const FString Name = LPathLibrary::Combine(LFileSystemLibrary::GetTempDirectory(),
-        FString::Format("moon-material-{}-{}", Work.Result->Key, reinterpret_cast<uintptr_t>(this)));
-    Work.Source = Name + ".slang";
-    ENGINE_RETURN_IF_ERROR(LFileSystemLibrary::WriteTextFile(Work.Source, Work.Text));
-    TResult<TUniquePtr<MShaderCompile>> Started =
-        MShaderCompile::Start(Compiler, MShaderReloader::GetEngineShaderDirectory(), Work.Source, Name + ".spv");
-    ENGINE_RETURN_IF_ERROR(Started);
     Work.Compile = Started.StealValue();
     Work.Step = EStep::Compiling;
     return {};
-}
-
-void MMaterialShaders::EndCompile(FWork& Work)
-{
-    Work.Compile.Reset();
-    if (!Work.Source.IsEmpty())
-    {
-        (void)LFileSystemLibrary::DeleteFile(Work.Source);
-        Work.Source.Clear();
-    }
 }
 
 void MMaterialShaders::StartMaking(FWork& Work, bool bKeep)
@@ -233,11 +211,7 @@ void MMaterialShaders::StartMaking(FWork& Work, bool bKeep)
         // Without its file the next start compiles it again, which is slow and nothing worse
         if (Begin == 0 && !In.IsEmpty())
         {
-            const TArrayView<const uint8> Bytes(reinterpret_cast<const uint8*>(Result->Spirv.GetData()), Result->Spirv.Num() * 4);
-            if (LFileSystemLibrary::CreateDirectories(In).IsOk())
-            {
-                (void)LFileSystemLibrary::WriteBinaryFile(LCookedFileLibrary::GetPath(In, Result->Key, Extension), Bytes);
-            }
+            (void)LMaterialCookLibrary::Save(LCookedFileLibrary::GetPath(In, Result->Key, LMaterialCookLibrary::Extension), Result->Spirv);
         }
     });
 }

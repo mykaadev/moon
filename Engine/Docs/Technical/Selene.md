@@ -19,7 +19,7 @@ When you [share](../Guides/11-SharingAGame.md) a game, its meshes are cooked too
 Binaries\Development\MyGameCLI.exe "asset.cook"
 ```
 
-This skips the models that are cooked already.
+This skips the models that are cooked already. It also makes the shaders of [material graphs](Rendering3D.md#make-a-material-from-nodes).
 
 ## What the engine skips
 

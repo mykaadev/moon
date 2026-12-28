@@ -88,9 +88,9 @@ The checks of the code and of the build run first. Each test after them is a pro
 
 ## The zip for a friend
 
-<!-- stop {"id": "build-share", "file": "Engine/Source/Programs/MoonBuild/Shared.cs", "from": "BeginStep(\"Pack\");", "to": "Ready to share", "mark": ["Content.FindLeftOut(", "ProgramStamp.Write(", "Trial.Run()", "ZipFile.CreateFromDirectory("], "checked": "de1637146dc7"} -->
+<!-- stop {"id": "build-share", "file": "Engine/Source/Programs/MoonBuild/Shared.cs", "from": "BeginStep(\"Pack\");", "to": "Ready to share", "mark": ["Content.FindLeftOut(", "ProgramStamp.Write(", "Trial.Run()", "ZipFile.CreateFromDirectory("], "checked": "05b66afc21ea"} -->
 
-A shared game is the Shipping program with its content in one folder. The tool leaves out the scenes that you did not pick, and writes the icon and the name into the program. It also adds the cooked files of the meshes, so the game does not have to cut the meshes when it loads them. All of this goes into [packed files](../Technical/PackedFiles.md), and the key into the program when they are encrypted. Then it starts the game from that folder. Only a game that starts becomes a zip.
+A shared game is the Shipping program with its content in one folder. The tool leaves out the scenes that you did not pick, and writes the icon and the name into the program. It also adds the cooked files of the meshes, so the game does not have to cut the meshes when it loads them, and the shaders of materials made of nodes. All of this goes into [packed files](../Technical/PackedFiles.md), and the key into the program when they are encrypted. Then it starts the game from that folder. Only a game that starts becomes a zip.
 
 [`Engine/Source/Programs/MoonBuild/Shared.cs`](../../Source/Programs/MoonBuild/Shared.cs)
 

@@ -2,6 +2,7 @@
 #include "Core/Modules/Objects/MRegistries.h"
 #include "Core/Settings/Registries/MSettingRegistry.h"
 #include "Rendering/Libraries/LRenderViewsLibrary.h"
+#include "Rendering/MaterialGraphs/Libraries/LMaterialCookLibrary.h"
 #include "Rendering/MaterialGraphs/Types/FMaterialGraph.h"
 #include "Rendering/Registries/MPostProcessRegistry.h"
 #include "Rendering/Registries/MRenderViewRegistry.h"
@@ -24,6 +25,8 @@ public: // Functions
         Graph.Icon = EUIIcon::Palette;
         Graph.Hue = EUIHue::Teal;
         Graph.Tone = EUITone::Accent;
+        Graph.GetCookedFile = &LMaterialCookLibrary::GetFile;
+        Graph.Cook = &LMaterialCookLibrary::Cook;
         LGraphKindsLibrary::Register<FMaterialGraph>(Registries, MoveTemp(Graph));
         static_cast<void>(Registries.GetRegistry<MSettingRegistry>().Register<FRenderSettings>());
     }

@@ -1,0 +1,89 @@
+# Materials
+
+A **Material** says how a surface looks: its color, how it shines, and its images. You can set it with a few values, or build it from nodes, such as bricks with snow on every side that faces up.
+
+![The tab of the material Bricks. A ball shows the material, and its values are on the right](Images/Materials-Simple.png)
+
+## Make a material
+
+1. Right-click an empty place in the **Content Browser** and select **Material**.
+2. Double-click it to open its tab.
+3. Set its values on the right. The ball shows each change at once.
+
+Above the ball, choose another shape, or a mesh of your project. **Studio** and **Scene** choose the light.
+
+To give a mesh the material, set **Material** on its **Static Mesh** component. [3D Rendering](../Technical/Rendering3D.md#material-file) lists each value, and shows how to make [glass and water](../Technical/Rendering3D.md#glass-and-water).
+
+## Go from values to nodes
+
+At the top of the tab, select **Graph**:
+
+![The switch between Simple and Graph at the top of the tab](Images/Materials-Switch.png)
+
+The first time, this makes a **Material Graph** beside the material, with its name and `Graph` at the end. The nodes do what the values did, so the material looks the same. Only a grid of **Square** is not kept. To go back, press `Ctrl Z`. The graph stays in the **Content Browser**, where you can delete it.
+
+![The same material as nodes. The ball is on the left, and the nodes are beside it](Images/Materials-Graph.png)
+
+What reaches the node **Surface** is what shows. A material can be made of nodes when its **Kind** is **Solid**.
+
+## Add snow
+
+This example puts snow on the bricks where they face up. The [Graph Editor](GraphEditor.md) shows how to add and link nodes.
+
+![The new nodes: Facing, Split, Step, Number, Add, Color and Mix, linked to Surface](Images/Materials-Nodes.png)
+
+1. Add **Facing** and link it to **Split**. **Z** is now 1 where the surface faces up, 0 on a wall, and -1 where it faces down.
+2. Add a **Number** with the name `Snow Starts` and the value 0.4. Add an **Add** that puts 0.2 on top of it.
+3. Add a **Step**. Link **Z** to **Value**, the number to **From**, and the sum to **To**. It gives 0 where there is no snow and 1 where there is, with a soft edge between.
+4. Add a **Color** with the name `Snow`, and make it white.
+5. Add a **Mix**. Link the color of the bricks to **First**, the snow to **Second**, and the step to **Share**.
+6. Link the mix to **Color** of **Surface**.
+
+![The bricks with snow on top, and all nodes of the graph](Images/Materials-Snow.png)
+
+A changed number, color or image shows at once. New nodes and links take a few seconds to show. Until then, the ball keeps its last look.
+
+[Make a material from nodes](../Technical/Rendering3D.md#make-a-material-from-nodes) lists all nodes.
+
+## Change a graph without opening it
+
+Every **Number**, **Color**, **Image** and **Normal Image** that has a name is also a value of the material. Select **Simple** to see them under **Graph Values**:
+
+![The values Color Map, Color, Snow, Snow Starts, ORM Map, Metallic, Roughness and Normal Map](Images/Materials-Values.png)
+
+A value that you change here belongs to this material only, and an arrow appears beside it. Select the arrow to go back to the value of the graph.
+
+So one graph can serve many materials:
+
+1. Make another material.
+2. Under **Graph**, set **Graph** to the same graph.
+3. Change its values.
+
+Such materials share the work of the graph, so a project with many of them needs only one shader.
+
+## Open the graph itself
+
+Double-click a **Material Graph** in the **Content Browser** to open it alone. The ball then shows it with the values of its nodes, and **Used By** lists the materials that it changes.
+
+![The graph RustyPaint in its own tab, with two materials under Used By](Images/Materials-Asset.png)
+
+The project Sandbox has two graphs to look at, `Materials/MossyBricks` and `Materials/RustyPaint`. The scene `Materials/MaterialGraph` shows them on walls and balls.
+
+## With commands
+
+```
+> material.makegraph Materials/Wall
+> graph.add Materials/WallGraph --type=MaterialNoiseNode --id=spots
+> graph.check Materials/WallGraph
+```
+
+`material.makegraph` does what **Graph** does the first time. The commands of the [Graph Editor](GraphEditor.md#change-a-graph-from-a-script) change the nodes.
+
+## Problems
+
+| You see | Cause |
+| --- | --- |
+| **Graph** cannot be selected | The material is glass or water, or it belongs to the engine or a plugin |
+| A node has a red outline | Two values do not fit, or something is missing. Hold the mouse over it to read why. The material shows without its graph until you fix it |
+| A value is missing under **Graph Values** | Its node has no name, or nothing links it to **Surface** |
+| Two nodes change together | They have the same name |

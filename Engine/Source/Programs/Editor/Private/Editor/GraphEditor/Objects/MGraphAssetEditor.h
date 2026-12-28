@@ -11,6 +11,12 @@ public: // Functions
     /** Opens the graph in the asset Asset in InEditor */
     MGraphAssetEditor(class MEditor& InEditor, FAssetId Asset);
 
+    /** The asset */
+    [[nodiscard]] FAssetId GetAsset() const { return Data.Asset; }
+
+    /** The graph with a change that the file may not have yet; null when the file cannot be read */
+    [[nodiscard]] const void* GetGraph() const { return Data.Problem.IsEmpty() ? Data.Values.Get() : nullptr; }
+
     void Read() override;
 
     [[nodiscard]] bool HasChange() const override { return Data.bChanged; }

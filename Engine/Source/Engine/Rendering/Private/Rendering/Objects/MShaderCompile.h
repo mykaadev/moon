@@ -10,6 +10,9 @@ public: // Functions
     [[nodiscard]] static TResult<TUniquePtr<MShaderCompile>> Start(
         FStringView Compiler, FStringView Folder, FStringView Source, FStringView Output);
 
+    /** Starts the engine's compiler over Text, which can import the engine's modules. A program for players has no compiler */
+    [[nodiscard]] static TResult<TUniquePtr<MShaderCompile>> StartText(FStringView Text);
+
     /** Stops the compiler when it still runs, and deletes its output */
     ~MShaderCompile();
 
@@ -32,6 +35,9 @@ private: // Variables
 
     /** The file that it writes */
     FString Output;
+
+    /** The file that it reads, when that goes away with this one; empty otherwise */
+    FString Source;
 
     /** What it printed so far */
     FString Log;

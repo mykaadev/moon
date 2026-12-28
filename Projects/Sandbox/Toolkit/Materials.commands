@@ -1,0 +1,68 @@
+# The pictures of the guide Engine/Docs/Toolkit/Materials.md. Run it from the folder of Sandbox:
+# Binaries/Development/SandboxEditor -Offscreen -RunFile=Toolkit/Materials.commands
+asset.duplicate --asset=Materials/Bricks --folder=Content/Trial
+asset.view Trial/Bricks
+script.wait --seconds=2
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Materials-Simple.png --panel=window --area=0,0,1920,752
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/Bricks --at=138,17 --do=move
+script.wait --seconds=1
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Materials-Switch.png --panel=Asset.Trial/Bricks --area=0,0,700,84
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/Bricks --at=138,17
+script.wait --seconds=6
+script.mouse --panel=Asset.Trial/Bricks --at=1300,592 --do=move
+script.wait --seconds=5
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Materials-Graph.png --panel=window --area=0,0,1920,752
+script.wait --frames=4
+# Snow where the surface faces up
+graph.move Trial/BricksGraph --parts=Surface --by=[850, 0]
+graph.add Trial/BricksGraph --type=MaterialFacingNode --id=facing --at=[480, -60]
+graph.add Trial/BricksGraph --type=MaterialSplitNode --id=split --at=[680, -60]
+graph.link Trial/BricksGraph --from=facing --to=split
+graph.add Trial/BricksGraph --type=MaterialNumberNode --id=starts --at=[480, 90] --values={ Name = "Snow Starts", Value = 0.4 }
+graph.add Trial/BricksGraph --type=MaterialAddNode --id=ends --at=[680, 110] --values={ Second = 0.2 }
+graph.link Trial/BricksGraph --from=starts --to=ends.First
+graph.add Trial/BricksGraph --type=MaterialStepNode --id=step --at=[890, -60]
+graph.link Trial/BricksGraph --from=split.Z --to=step.Value
+graph.link Trial/BricksGraph --from=starts --to=step.From
+graph.link Trial/BricksGraph --from=ends --to=step.To
+graph.add Trial/BricksGraph --type=MaterialColorNode --id=snow --at=[890, 90] --values={ Name = "Snow", Value = "#F2F6FFFF" }
+graph.add Trial/BricksGraph --type=MaterialMixNode --id=mix --at=[1110, 30]
+graph.link Trial/BricksGraph --from=ColorTimes --to=mix.First
+graph.link Trial/BricksGraph --from=snow --to=mix.Second
+graph.link Trial/BricksGraph --from=step --to=mix.Share
+graph.link Trial/BricksGraph --from=mix --to=Surface.Color
+script.mouse --panel=Asset.Trial/Bricks --at=1450,600 --do=move
+script.mouse --panel=Asset.Trial/Bricks --at=1450,600 --do=down --button=right
+script.mouse --panel=Asset.Trial/Bricks --at=1300,640 --do=move
+script.mouse --panel=Asset.Trial/Bricks --at=1000,680 --do=move
+script.mouse --panel=Asset.Trial/Bricks --at=1000,680 --do=up --button=right
+script.wait --seconds=5
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Materials-Nodes.png --panel=Asset.Trial/Bricks --around=facing,Surface,ends,snow --margin=16
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/Bricks --at=498,42
+script.wait --frames=6
+script.mouse --panel=Asset.Trial/Bricks --at=1500,592 --do=move
+script.wait --seconds=6
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Materials-Snow.png --panel=window --area=0,0,1920,752
+script.wait --frames=4
+script.mouse --panel=Asset.Trial/Bricks --at=88,17
+script.wait --frames=20
+script.mouse --panel=Asset.Trial/Bricks --at=1300,592 --do=move
+script.wait --seconds=1
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Materials-Values.png --panel=Asset.Trial/Bricks --area=1604,226,316,370
+script.wait --frames=4
+asset.view Materials/RustyPaint
+script.wait --seconds=4
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Materials-Asset.png --panel=window --area=0,0,1920,752
+script.wait --frames=4
+folder.delete --folder=Content/Trial --force
+script.wait --frames=10

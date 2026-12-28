@@ -129,12 +129,12 @@ void LAssetCommandsLibrary::Register(MCommandRegistry& Commands, const FAuthorin
     List.Run = MCommandRegistry::Bind(&LAssetCommandsLibrary::List, Context);
     Commands.Register(MoveTemp(List));
 
-    FCommandDesc Cook("asset.cook", "Prepare Models for Fast Loading");
+    FCommandDesc Cook("asset.cook", "Prepare Assets for a Game");
     Cook.Category = "Asset";
-    Cook.Description = "Cuts models into clusters and compresses their images; can take minutes.";
+    Cook.Description = "Cuts models into clusters, compresses their images, and makes the shaders of material graphs, so that a game loads fast; can take minutes.";
     Cook.Inputs = {
         FCommandInput::MakeOptional("asset", "asset",
-            "The model's name, its path in Content, or its id; left out, every model"),
+            "The name of a model or a material graph, its path in Content, or its id; left out, all of them"),
     };
     Cook.Run = MCommandRegistry::Bind(&LAssetFilesLibrary::Cook, Context);
     Commands.Register(MoveTemp(Cook));

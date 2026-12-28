@@ -59,6 +59,15 @@ private: // Functions
     /** Draws a material's Values section; saves once its field is let go */
     void DrawMaterial(class WAssetFieldsWidget& Fields);
 
+    /** Draws the named values of a material's graph; true when one changed */
+    [[nodiscard]] bool DrawGraphValues(WAssetFieldsWidget& Fields, const struct FPropertyGridContext& Context, float Width);
+
+    /** Draws the fields of Shown, and saves it once a value is let go */
+    static void DrawEditorFields(MAssetEditor& Shown, WAssetFieldsWidget& Fields);
+
+    /** Draws the switch between the values of a material and its graph */
+    void DrawGraphSwitch();
+
     /** Draws one line that says what there is to do, for an asset without a picture */
     void DrawFlat(const class WUICanvasWidget& Canvas);
 

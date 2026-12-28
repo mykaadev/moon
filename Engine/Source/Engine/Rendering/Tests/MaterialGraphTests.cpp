@@ -1,3 +1,4 @@
+#include "Assets/Materials/Types/FMaterial.h"
 #include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
 #include "Rendering/MaterialGraphs/Libraries/LMaterialGraphsLibrary.h"
@@ -72,7 +73,7 @@ TEST_CASE("Rendering - a number of a material graph changes without a new shader
     Blue.Color = FColor(0, 0, 255, 255);
     TArray<TSharedPtr<class ATextureAsset>> Textures;
     const TArray<float> Numbers = LMaterialGraphsLibrary::MakeNumbers(After, TArrayView<const FMaterialValue>(&Blue, 1), {}, Textures);
-    const FMaterialSlot* const Slot = After.Slots.FindByPredicate([](const FMaterialSlot& Each) { return Each.Name == "Color"; });
+    const FMaterialSlot* const Slot = After.Slots.FindByPredicate([](const FMaterialSlot& Each) { return Each.Value.Name == "Color"; });
     REQUIRE(Slot != nullptr);
     CHECK(Numbers[Slot->Place] == 0.0f);
     CHECK(Numbers[Slot->Place + 2] == 1.0f);
@@ -170,4 +171,26 @@ TEST_CASE("Rendering - the code of every node of a material graph compiles")
     }
     const FString Wrong = Compile(Code.Text);
     CHECK_MESSAGE(Wrong.IsEmpty(), Wrong.GetCStr());
+}
+
+TEST_CASE("Rendering - a material becomes a graph with the same values")
+{
+    FMaterial Simple;
+    Simple.Color = FColor(200, 80, 60, 255);
+    Simple.Roughness = 0.4f;
+    Simple.EmissiveStrength = 200.0f;
+    Simple.ColorMap = FAssetId::FromHash(1);
+    Simple.NormalMap = FAssetId::FromHash(2);
+    Simple.OrmMap = FAssetId::FromHash(3);
+    const FMaterialCode Code = MMaterialWriter::Write(LMaterialGraphsLibrary::MakeGraph(Simple));
+    CHECK(Code.Problems.IsEmpty());
+
+    // What a material changes takes the place of what the graph has
+    FMaterialValue Rough;
+    Rough.Name = "Roughness";
+    Rough.Number = 0.9f;
+    const TArray<FMaterialValue> Values = LMaterialGraphsLibrary::GetValues(Code, TArrayView<const FMaterialValue>(&Rough, 1));
+    CHECK(Values.Num() == 8);
+    CHECK(Values.Contains(Rough));
+    CHECK(Values.ContainsByPredicate([&Simple](const FMaterialValue& Each) { return Each.Name == "Color" && Each.Color == Simple.Color; }));
 }

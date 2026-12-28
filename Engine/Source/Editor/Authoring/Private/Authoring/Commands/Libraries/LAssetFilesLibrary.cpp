@@ -21,6 +21,9 @@ static constexpr FLogCategory LogCook = FLogCategory("Cook");
 /** The bytes in a megabyte, for the cook's summary */
 static constexpr double BytesPerMegabyte = 1048576.0;
 
+/** How many assets other modules cook at once. Each can run a program of its own, such as the shader compiler */
+static constexpr int32 MaxCooksAtOnce = 4;
+
 /** The most places a refused delete lists */
 static constexpr int32 MaxListedPlaces = 3;
 
@@ -143,8 +146,17 @@ TArray<const MSceneDocument*> LAssetFilesLibrary::GetDocuments(const FAuthoringC
 }
 TResult<FCommandResult> LAssetFilesLibrary::Cook(const FCommandArguments& Arguments, const FAuthoringCommandContext& Context)
 {
-    const TResult<TArray<FString>> Models = GetModelsToCook(Arguments, Context);
+    TResult<TArray<FAssetEntry>> Models = GetAssetsToCook(Arguments, Context);
     ENGINE_RETURN_IF_ERROR(Models);
+    TArray<FAssetEntry> Others;
+    for (const FAssetEntry& Entry : *Models)
+    {
+        if (Entry.Type != FAssetsAssetTypes::Mesh)
+        {
+            Others.Add(Entry);
+        }
+    }
+    Models->RemoveAll([](const FAssetEntry& Entry) { return Entry.Type != FAssetsAssetTypes::Mesh; });
 
     // A model that cannot be cooked does not stop the others; every failure is reported at the end
     MJobSystem Jobs(MJobSystem::GetDefaultWorkerCount());
@@ -154,8 +166,9 @@ TResult<FCommandResult> LAssetFilesLibrary::Cook(const FCommandArguments& Argume
     int64 SourceBytes = 0;
     int64 CookedBytes = 0;
     double Milliseconds = 0.0;
-    for (const FString& Model : *Models)
+    for (const FAssetEntry& Entry : *Models)
     {
+        const FString& Model = Entry.File;
         const TResult<LCookLibrary::FReport> Report = LCookLibrary::CookModel(Model, Directory, Jobs);
         if (Report.IsError())
         {
@@ -169,10 +182,19 @@ TResult<FCommandResult> LAssetFilesLibrary::Cook(const FCommandArguments& Argume
         Milliseconds += Report->Milliseconds;
     }
     const int32 UpToDate = Models->Num() - Cooked - Failures.Num();
-    const FString Summary = FString::Format(
-        "Prepared {} of {} models for fast loading ({} up to date), {:.2f} MB to {:.2f} MB, in {:.1f} s", Cooked, Models->Num(), UpToDate,
-        static_cast<double>(SourceBytes) / BytesPerMegabyte, static_cast<double>(CookedBytes) / BytesPerMegabyte,
-        Milliseconds / 1000.0);
+    const TArray<FString> OtherFailures = CookOthers(Others, *Context.Assets, Directory, Jobs);
+    TArray<FString> Done;
+    if (!Models->IsEmpty() || Others.IsEmpty())
+    {
+        Done.Add(FString::Format("Prepared {} of {} models for fast loading ({} up to date), {:.2f} MB to {:.2f} MB, in {:.1f} s", Cooked, Models->Num(), UpToDate,
+            static_cast<double>(SourceBytes) / BytesPerMegabyte, static_cast<double>(CookedBytes) / BytesPerMegabyte, Milliseconds / 1000.0));
+    }
+    if (!Others.IsEmpty())
+    {
+        Done.Add(FString::Format("Made the files of {} of {} other assets", Others.Num() - OtherFailures.Num(), Others.Num()));
+    }
+    const FString Summary = FString::Join(Done, "; ");
+    Failures.Append(OtherFailures);
     if (!Failures.IsEmpty())
     {
         return MakeError("{}; {} could not be prepared: {}", Summary, Failures.Num(), FString::Join(Failures, "; "));
@@ -180,33 +202,69 @@ TResult<FCommandResult> LAssetFilesLibrary::Cook(const FCommandArguments& Argume
     return FCommandResult(Summary);
 }
 
-TResult<TArray<FString>> LAssetFilesLibrary::GetModelsToCook(
+TArray<FString> LAssetFilesLibrary::CookOthers(const TArray<FAssetEntry>& Entries, const MAssetRegistry& Assets, FStringView Directory, MJobSystem& Jobs)
+{
+    TArray<TOptional<FString>> Errors;
+    Errors.SetNum(Entries.Num());
+    const int32 Lanes = LMathLibrary::Min(Entries.Num(), MaxCooksAtOnce);
+    Jobs.ParallelFor(Lanes, 1, [&](int32 Begin, int32 End, int32)
+    {
+        for (int32 Lane = Begin; Lane < End; ++Lane)
+        {
+            for (int32 Index = Lane; Index < Entries.Num(); Index += Lanes)
+            {
+                const FAssetEntry& Entry = Entries[Index];
+                const TResult<void> Cooked = Assets.GetAssetTypes().FindDesc(Entry.Type)->Cook(Assets, Entry, Directory);
+                if (Cooked.IsError())
+                {
+                    Errors[Index] = FString::Format("{}: {}", MAssetRegistry::GetDisplayName(Entry), Cooked.GetError().Message);
+                }
+            }
+        }
+    });
+    TArray<FString> Failures;
+    for (const TOptional<FString>& Error : Errors)
+    {
+        if (Error.IsSet())
+        {
+            Failures.Add(*Error);
+        }
+    }
+    return Failures;
+}
+
+TResult<TArray<FAssetEntry>> LAssetFilesLibrary::GetAssetsToCook(
     const FCommandArguments& Arguments, const FAuthoringCommandContext& Context)
 {
     if (Context.Assets == nullptr)
     {
-        return MakeError("There is no project, so there are no models to prepare.");
+        return MakeError("There is no project, so there are no assets to prepare.");
     }
-    TArray<FString> Models;
+    const auto CanCook = [&Context](const FAssetEntry& Entry)
+    {
+        const FAssetTypeDesc* const Type = Context.Assets->GetAssetTypes().FindDesc(Entry.Type);
+        return Entry.Type == FAssetsAssetTypes::Mesh ? LCookedFileLibrary::CanCook(Entry.File) : Type != nullptr && Type->Cook;
+    };
+    TArray<FAssetEntry> Found;
     if (const FString Asset = Arguments.GetArgumentOr("asset", ""); !Asset.IsEmpty())
     {
         const TResult<FAssetEntry> Entry = Context.Assets->Resolve(Asset);
         ENGINE_RETURN_IF_ERROR(Entry);
-        if (Entry->Type != FAssetsAssetTypes::Mesh || !LCookedFileLibrary::CanCook(Entry->File))
+        if (!CanCook(*Entry))
         {
-            return MakeError("'{}' is not a .glb model, and only those are prepared for fast loading.", Asset);
+            return MakeError("Nothing is prepared for '{}'. Only .glb models and material graphs need it.", Asset);
         }
-        Models.Add(Entry->File);
-        return Models;
+        Found.Add(*Entry);
+        return Found;
     }
     for (const FAssetEntry& Entry : Context.Assets->GetEntries())
     {
-        if (Entry.Type == FAssetsAssetTypes::Mesh && LCookedFileLibrary::CanCook(Entry.File))
+        if (CanCook(Entry))
         {
-            Models.Add(Entry.File);
+            Found.Add(Entry);
         }
     }
-    return Models;
+    return Found;
 }
 
 TResult<FCommandResult> LAssetFilesLibrary::Import(const FCommandArguments& Arguments, const FAuthoringCommandContext& Context)

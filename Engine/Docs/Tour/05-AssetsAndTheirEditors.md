@@ -92,9 +92,9 @@ The type of the asset selects the editor. Scenes and prefabs open where you edit
 
 ## An open asset's tab
 
-<!-- stop {"id": "asset-viewer", "file": "Engine/Source/Programs/Editor/Private/Editor/AssetViewerPanel/Libraries/LAssetViewerLibrary.cpp", "from": "void LAssetViewerLibrary::Open(", "to": null, "mark": ["Data.Asset =", "GetRegistry<MAssetEditorRegistry>", "Own->Create", "MakePreview"], "checked": "2f4ae6f9bb04"} -->
+<!-- stop {"id": "asset-viewer", "file": "Engine/Source/Programs/Editor/Private/Editor/AssetViewerPanel/Libraries/LAssetViewerLibrary.cpp", "from": "void LAssetViewerLibrary::Open(", "to": null, "mark": ["Data.Asset =", "GetRegistry<MAssetEditorRegistry>", "Own->Create", "MakePreview"], "checked": "d6d3634a0906"} -->
 
-The tab shows an asset with its file size and the things that use it. If a module registered an editor for the type, the tab shows that editor. A texture opens in one that cuts it into sprites, and a flipbook in one with a timeline. A type whose files hold one struct needs none: its values show beside a table of all files like it. A mesh gets a small world of its own, so that you can see it in 3D. A material sits on a ball, another shape or a mesh in such a world, beside its values, which you can change.
+The tab shows an asset with its file size and the things that use it. If a module registered an editor for the type, the tab shows that editor. A texture opens in one that cuts it into sprites, and a flipbook in one with a timeline. A type whose files hold one struct needs none: its values show beside a table of all files like it. A mesh gets a small world of its own, so that you can see it in 3D. A material sits on a ball, another shape or a mesh in such a world, beside its values, which you can change. **Graph** shows it as nodes instead.
 
 [`Engine/Source/Programs/Editor/Private/Editor/AssetViewerPanel/Libraries/LAssetViewerLibrary.cpp`](../../Source/Programs/Editor/Private/Editor/AssetViewerPanel/Libraries/LAssetViewerLibrary.cpp)
 

@@ -44,6 +44,9 @@ public: // Functions
     /** Writes the shown material's changed values into its file, as an undoable change */
     [[nodiscard]] static TResult<FString> SaveMaterial(FAssetViewerData& Data, class MEditor& Editor);
 
+    /** Writes what Values changes of Base into the file of the material Id, as an undoable change */
+    [[nodiscard]] static TResult<void> WriteMaterial(class MEditor& Editor, FAssetId Id, const FMaterial& Values, const FMaterial& Base);
+
     /** Notes that Data.Material changed and redraws everything showing it */
     static void ChangeMaterial(FAssetViewerData& Data, class MEditor& Editor);
 

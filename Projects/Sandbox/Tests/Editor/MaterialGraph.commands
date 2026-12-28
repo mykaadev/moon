@@ -1,0 +1,35 @@
+# A material becomes nodes with one click and keeps its look; its values stay in the simple view, and undo takes the nodes away
+asset.duplicate --asset=Materials/Bricks --folder=Content/Trial
+asset.view Trial/Bricks
+script.wait --seconds=1
+script.mouse --panel=Asset.Trial/Bricks --at=138,17
+script.wait --seconds=5
+script.expect --asset=Trial/Bricks --holds=Graph = 
+capture.screenshot --file=MaterialGraph/Graph.png --panel=Asset.Trial/Bricks
+
+# A node less changes the look, and undo brings it back
+graph.remove Trial/BricksGraph --parts=ColorTimes
+script.wait --seconds=5
+capture.screenshot --file=MaterialGraph/NoColor.png --panel=Asset.Trial/Bricks
+edit.undo
+script.wait --seconds=1
+
+# The material keeps only what it changes of the graph
+script.mouse --panel=Asset.Trial/Bricks --at=88,17
+script.wait --frames=10
+script.mouse --panel=Asset.Trial/Bricks --at=1824,334 --do=double
+script.wait --frames=4
+script.key Ctrl A
+script.type 0.2
+script.key Return
+script.wait --frames=20
+script.expect --asset=Trial/Bricks --holds=Name = "Metallic"
+script.expect --asset=Trial/Bricks --holds=Name = "Roughness" --missing
+edit.undo
+script.wait --frames=10
+script.expect --asset=Trial/Bricks --holds=Name = "Metallic" --missing
+edit.undo
+script.wait --frames=10
+script.expect --asset=Trial/Bricks --holds=Graph --missing
+folder.delete --folder=Content/Trial --force
+script.wait --frames=10

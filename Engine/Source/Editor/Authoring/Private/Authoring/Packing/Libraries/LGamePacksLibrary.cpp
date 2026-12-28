@@ -273,6 +273,16 @@ TResult<FCommandResult> LGamePacksLibrary::Pack(const FCommandArguments& Argumen
             }
         }
     }
+    for (const FAssetEntry& Entry : Context.Assets->GetEntries())
+    {
+        // One that could not be made is told by asset.cook
+        const FAssetTypeDesc* const Type = Context.Assets->GetAssetTypes().FindDesc(Entry.Type);
+        const TResult<FString> File = Type != nullptr && Type->GetCookedFile ? Type->GetCookedFile(*Context.Assets, Entry, Cooked) : TResult<FString>(FString());
+        if (File.IsOk() && !File->IsEmpty())
+        {
+            Files.Add(LPathLibrary::Normalize(*File).ToLower(), Entry.Id);
+        }
+    }
     TResult<TArray<FGameChunk>> Chunks = FindChunks(Context, Shipped);
     ENGINE_RETURN_IF_ERROR(Chunks);
     Chunks.GetValue()[0].bEncrypted = Project->bEncrypted;
@@ -307,7 +317,7 @@ TResult<FCommandResult> LGamePacksLibrary::Pack(const FCommandArguments& Argumen
             const FAssetId* Asset = Files.Find(Whole.ToLower());
             if (Asset == nullptr && LPathLibrary::IsInside(Whole, Cooked))
             {
-                // It was made of a mesh that is not in the game, or of an older file of one
+                // It was made of an asset that is not in the game, or of an older file of one
                 continue;
             }
             const TArray<FString> Names = Input.Path.Split("/", true);

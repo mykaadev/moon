@@ -176,7 +176,8 @@ FMaterialPlace MMaterialWriter::ReadPlace(FStringView Input, float Tiling)
 FMaterialTerm MMaterialWriter::Keep(float Value, FStringView Name)
 {
     FMaterialSlot Slot;
-    Slot.Name = FString(Name);
+    Slot.Value.Name = FString(Name);
+    Slot.Value.Number = Value;
     return FMaterialTerm(GetNumbers(KeepNumbers(TArrayView<const float>(&Value, 1), MoveTemp(Slot)), 1), 1);
 }
 
@@ -191,17 +192,18 @@ FMaterialTerm MMaterialWriter::Keep(FColor Value, FStringView Name)
     const FLinearColor Color = FLinearColor::FromColor(Value);
     const float Numbers[] = {Color.R, Color.G, Color.B};
     FMaterialSlot Slot;
-    Slot.Name = FString(Name);
-    Slot.Kind = EMaterialValueKind::Color;
+    Slot.Value.Name = FString(Name);
+    Slot.Value.Kind = EMaterialValueKind::Color;
+    Slot.Value.Color = Value;
     return FMaterialTerm(GetNumbers(KeepNumbers(Numbers, MoveTemp(Slot)), 3), 3);
 }
 
 FString MMaterialWriter::KeepImage(FAssetId Id, EMaterialImage Read, FStringView Name)
 {
     FMaterialSlot Slot;
-    Slot.Name = FString(Name);
-    Slot.Kind = EMaterialValueKind::Image;
-    Slot.Image = Id;
+    Slot.Value.Name = FString(Name);
+    Slot.Value.Kind = EMaterialValueKind::Image;
+    Slot.Value.Image = Id;
     Slot.Read = Read;
     const float None = 0.0f;
     return GetNumbers(KeepNumbers(TArrayView<const float>(&None, 1), MoveTemp(Slot)), 1);
@@ -217,9 +219,9 @@ int32 MMaterialWriter::KeepNumbers(TArrayView<const float> Value, FMaterialSlot 
     }
     for (const FMaterialSlot& Other : Made.Slots)
     {
-        if (!Slot.Name.IsEmpty() && Other.Name == Slot.Name && Other.Kind != Slot.Kind)
+        if (!Slot.Value.Name.IsEmpty() && Other.Value.Name == Slot.Value.Name && Other.Value.Kind != Slot.Value.Kind)
         {
-            Fail(FString::Format("Another node names something else '{}'. Give one of them another name", Slot.Name));
+            Fail(FString::Format("Another node names something else '{}'. Give one of them another name", Slot.Value.Name));
         }
     }
 

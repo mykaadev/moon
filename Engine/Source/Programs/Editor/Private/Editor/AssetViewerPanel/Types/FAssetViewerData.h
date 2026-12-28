@@ -6,6 +6,7 @@
 #include "Authoring/Commands/Types/AuthoringCommandsTypes.h"
 #include "Core/CoreMinimal.h"
 #include "Core/Strings/Types/FName.h"
+#include "Editor/GraphEditor/Objects/MGraphAssetEditor.h"
 #include "Editor/AssetViewerPanel/Types/AssetViewerPanelTypes.h"
 #include "Editor/ViewportPanel/Types/FViewportData.h"
 #include "EditorFramework/AssetEditors/Objects/MAssetEditor.h"
@@ -54,6 +55,20 @@ struct FAssetViewerData final
 
     /** True while Material has a change that its file does not have yet */
     bool bMaterialChanged = false;
+
+    /** The values that have a name in the graph of the material: as this material has them, and as they are without a change */
+    TArray<FMaterialValue> GraphValues;
+    TArray<FMaterialValue> GraphDefaults;
+
+    /** True while a material shows the nodes of its graph, and what shows them */
+    bool bShowGraph = false;
+    TUniquePtr<MGraphAssetEditor> GraphEditor;
+
+    /** True while the preview shows a graph as it is being changed, before its file has the change */
+    bool bGraphChanging = false;
+
+    /** How wide the picture beside a graph is, in UI pixels */
+    float PictureWidth = 330.0f;
 
     /** The count of reloaded assets that Material was read at */
     uint32 MaterialReadAt = 0;
