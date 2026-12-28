@@ -6,6 +6,7 @@
 #include "Assets/Types/FAssetsAssetTypes.h"
 #include "Authoring/AssetImport/Libraries/LCookLibrary.h"
 #include "Authoring/Commands/Libraries/LAssetMovesLibrary.h"
+#include "Authoring/Commands/Objects/MAssetMentions.h"
 #include "Authoring/Commands/Objects/MFreePaths.h"
 #include "Authoring/SceneEditing/Objects/MSceneDocument.h"
 #include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
@@ -27,15 +28,29 @@ static constexpr int32 MaxCooksAtOnce = 4;
 /** The most places a refused delete lists */
 static constexpr int32 MaxListedPlaces = 3;
 
+const MSceneDocument* LAssetFilesLibrary::FindDocument(const FAssetEntry& Entry, const FAuthoringCommandContext& Context)
+{
+    if (!LSceneLibrary::HoldsObjects(Entry.Type))
+    {
+        return nullptr;
+    }
+    const FString File = LPathLibrary::Normalize(Entry.File);
+    for (const MSceneDocument* const Document : GetDocuments(Context))
+    {
+        if (!Document->IsUntitled() && LPathLibrary::Normalize(Document->GetSceneFile()) == File)
+        {
+            return Document;
+        }
+    }
+    return nullptr;
+}
+
 FAssetTexts LAssetFilesLibrary::ReadTexts(const FAssetEntry& Entry, const FAuthoringCommandContext& Context)
 {
     // An open scene or prefab as it is now, with what is not saved yet
-    for (const MSceneDocument* const Document : GetDocuments(Context))
+    if (const MSceneDocument* const Document = FindDocument(Entry, Context); Document != nullptr)
     {
-        if (!Document->IsUntitled() && LPathLibrary::Normalize(Document->GetSceneFile()) == LPathLibrary::Normalize(Entry.File))
-        {
-            return ReadDocument(*Document);
-        }
+        return ReadDocument(*Document);
     }
     FAssetTexts Texts;
     Texts.bObjects = LSceneLibrary::HoldsObjects(Entry.Type);
@@ -66,15 +81,32 @@ FAssetTexts LAssetFilesLibrary::ReadTexts(const FAssetEntry& Entry, const FAutho
     return Texts;
 }
 
-void LAssetFilesLibrary::VisitSources(const FAuthoringCommandContext& Context, TArrayView<const FAssetId> Skipped,
+void LAssetFilesLibrary::VisitSources(const FAuthoringCommandContext& Context, TArrayView<const FAssetId> Wanted,
     const TFunction<void(const FAssetTexts& Texts, const FString& Where, FAssetId Holder)>& Visit)
 {
+    if (Context.Mentions != nullptr)
+    {
+        Context.Mentions->ForgetChanged(*Context.Assets);
+    }
     for (const FAssetEntry& Entry : Context.Assets->GetEntries())
     {
-        if (!Skipped.Contains(Entry.Id))
+        if (Wanted.Contains(Entry.Id))
         {
-            Visit(ReadTexts(Entry, Context), Context.Assets->GetDisplayPath(Entry), Entry.Id);
+            continue;
         }
+
+        // What an open document names changes with each edit, so only files are remembered
+        const bool bKeeps = Context.Mentions != nullptr && FindDocument(Entry, Context) == nullptr;
+        if (bKeeps && !Wanted.IsEmpty() && !Context.Mentions->MayMention(Entry.Id, Wanted))
+        {
+            continue;
+        }
+        const FAssetTexts Texts = ReadTexts(Entry, Context);
+        if (bKeeps && Texts.Unread.IsEmpty())
+        {
+            Context.Mentions->Keep(Entry.Id, Texts.Texts);
+        }
+        Visit(Texts, Context.Assets->GetDisplayPath(Entry), Entry.Id);
     }
 
     // An untitled scene has no file yet, but its entities count
@@ -336,6 +368,9 @@ TResult<TArray<FAssetImport>> LAssetFilesLibrary::PlanImport(
     {
         return MakeError("Name a file to import.");
     }
+    const bool bNamed = Arguments.FindArgument("asset") != nullptr;
+    const bool bReplaces = !bNamed && Arguments.IsOn("replace");
+    const TMap<FString, FAssetEntry> ByPath = bReplaces ? GetByPath(Context) : TMap<FString, FAssetEntry>();
     for (const FString& Source : Sources)
     {
         FAssetImport File;
@@ -357,7 +392,7 @@ TResult<TArray<FAssetImport>> LAssetFilesLibrary::PlanImport(
         }
 
         // The asset it takes the place of: the one named, or the one of that name in the folder
-        if (Arguments.FindArgument("asset") != nullptr)
+        if (bNamed)
         {
             TResult<FAssetEntry> Named = GetAsset(Arguments, Context, true);
             ENGINE_RETURN_IF_ERROR(Named);
@@ -368,9 +403,14 @@ TResult<TArray<FAssetImport>> LAssetFilesLibrary::PlanImport(
             }
             File.Replaced = Named.StealValue();
         }
-        else if (Arguments.IsOn("replace"))
+        else if (bReplaces)
         {
-            File.Replaced = FindNamed(LAssetFileLibrary::GetPath(*Folder, LPathLibrary::GetBaseFileName(File.Source)), File.Type->Name, Context);
+            const FString Path = LAssetFileLibrary::GetPath(*Folder, LPathLibrary::GetBaseFileName(File.Source));
+            const FAssetEntry* const There = ByPath.Find(LPathLibrary::Normalize(Path).ToLower());
+            if (There != nullptr && There->Type == File.Type->Name)
+            {
+                File.Replaced = *There;
+            }
         }
         ENGINE_RETURN_IF_ERROR(CheckImportable(File.Source));
 
@@ -437,17 +477,14 @@ TResult<void> LAssetFilesLibrary::SetImport(TArray<FAssetImport>& Files, FString
     return {};
 }
 
-TOptional<FAssetEntry> LAssetFilesLibrary::FindNamed(FStringView Path, FName Type, const FAuthoringCommandContext& Context)
+TMap<FString, FAssetEntry> LAssetFilesLibrary::GetByPath(const FAuthoringCommandContext& Context)
 {
-    const FString Wanted = LPathLibrary::Normalize(Path);
+    TMap<FString, FAssetEntry> Assets;
     for (const FAssetEntry& Entry : Context.Assets->GetEntries())
     {
-        if (Entry.Type == Type && LPathLibrary::Normalize(Entry.File).Equals(Wanted, ECaseSensitivity::Insensitive))
-        {
-            return Entry;
-        }
+        Assets.Add(LPathLibrary::Normalize(Entry.File).ToLower(), Entry);
     }
-    return {};
+    return Assets;
 }
 
 TResult<FAssetId> LAssetFilesLibrary::ImportOne(const FAssetImport& File, FStringView Folder,
@@ -760,7 +797,11 @@ TResult<FString> LAssetFilesLibrary::CheckReferences(
     {
         Ids.Add(Entry.Id);
     }
-    const FAssetUsers Users = LAssetCommandsLibrary::FindUsers(Ids, Context);
+
+    // A wrong answer here would break something, so the files are read again
+    FAuthoringCommandContext Fresh = Context;
+    Fresh.Mentions = nullptr;
+    const FAssetUsers Users = LAssetCommandsLibrary::FindUsers(Ids, Fresh);
     if (Users.IsEmpty())
     {
         return FString();
@@ -797,13 +838,19 @@ TResult<TArray<FAssetEntry>> LAssetFilesLibrary::GetAssets(
         return MakeError("The project has no assets.");
     }
 
-    // A name may hold a comma, so the whole text is tried first
+    // A name may hold a comma, so the whole text is tried first, but not when it begins with an id
     const FString& Text = Arguments.GetArgument("asset");
     TArray<FString> Names = {Text};
-    if (Text.Contains(",") && Context.Assets->Resolve(Text).IsError())
+    if (Text.Contains(","))
     {
-        Names = Text.Split(",", true);
+        TArray<FString> Parts = Text.Split(",", true);
+        const bool bIds = !Parts.IsEmpty() && FAssetId::Parse(Parts[0].TrimStartAndEnd()).IsSet();
+        if (bIds || Context.Assets->Resolve(Text).IsError())
+        {
+            Names = MoveTemp(Parts);
+        }
     }
+    TSet<FAssetId> Added;
     TArray<FAssetEntry> Entries;
     for (const FString& Name : Names)
     {
@@ -813,12 +860,9 @@ TResult<TArray<FAssetEntry>> LAssetFilesLibrary::GetAssets(
         {
             ENGINE_RETURN_IF_ERROR(MAssetRegistry::CheckCanChange(*Entry));
         }
-        const bool bNamed = Entries.ContainsByPredicate([&Entry](const FAssetEntry& Other)
+        if (!Added.Contains(Entry->Id))
         {
-            return Other.Id == Entry->Id;
-        });
-        if (!bNamed)
-        {
+            Added.Add(Entry->Id);
             Entries.Add(*Entry);
         }
     }

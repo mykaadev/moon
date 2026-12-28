@@ -168,6 +168,9 @@ struct FAuthoringCommandContext final
     /** Adds to Out what is wrong with Graph that only a tool with the whole project can tell, such as a name that another asset does not have; may be null */
     TFunction<void(const class MGraph& Graph, TArray<struct FGraphProblem>& Out)> CheckGraph{};
 
+    /** Which assets each asset's files name, so that a search for users reads only those that matter. Null: it reads them all */
+    class MAssetMentions* Mentions = nullptr;
+
     /** Where the asset commands keep what they did, for asset.undo */
     FAssetHistory* AssetHistory = nullptr;
 

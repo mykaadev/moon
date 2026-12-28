@@ -27,9 +27,12 @@ public: // Functions
     /** The texts of Entry that may name other assets, as an open document has them */
     [[nodiscard]] static FAssetTexts ReadTexts(const FAssetEntry& Entry, const FAuthoringCommandContext& Context);
 
-    /** Gives Visit every place that may name assets, but not the assets Skipped */
-    static void VisitSources(const FAuthoringCommandContext& Context, TArrayView<const FAssetId> Skipped,
+    /** Gives Visit every place that may name assets. With Wanted, only the places that may name one of them, and not those assets themselves */
+    static void VisitSources(const FAuthoringCommandContext& Context, TArrayView<const FAssetId> Wanted,
         const TFunction<void(const FAssetTexts& Texts, const FString& Where, FAssetId Holder)>& Visit);
+
+    /** The open document of Entry, or null */
+    [[nodiscard]] static const class MSceneDocument* FindDocument(const FAssetEntry& Entry, const FAuthoringCommandContext& Context);
 
     /** The objects of Document as they would be saved now */
     [[nodiscard]] static FAssetTexts ReadDocument(const class MSceneDocument& Document);
@@ -54,9 +57,8 @@ public: // Functions
     [[nodiscard]] static TResult<TArray<FAssetImport>> PlanImport(
         const FCommandArguments& Arguments, const FAuthoringCommandContext& Context);
 
-    /** The asset of the type Type whose file is at Path, whatever its capitals */
-    [[nodiscard]] static TOptional<FAssetEntry> FindNamed(
-        FStringView Path, FName Type, const FAuthoringCommandContext& Context);
+    /** The assets of Context by the path of their file in small letters, for looking up many files */
+    [[nodiscard]] static TMap<FString, FAssetEntry> GetByPath(const FAuthoringCommandContext& Context);
 
     /** Makes File an asset in Folder, at a path of Paths, or in its replaced one's place */
     [[nodiscard]] static TResult<FAssetId> ImportOne(const FAssetImport& File, FStringView Folder,

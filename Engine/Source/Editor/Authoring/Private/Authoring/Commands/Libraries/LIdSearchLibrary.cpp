@@ -80,3 +80,27 @@ void LIdSearchLibrary::AddId(FSearch& Search, const FTomlNode& Node, const FStri
         Search.Found.Add(FFoundId(*Id, Field, FString()));
     }
 }
+
+TArray<FAssetId> LIdSearchLibrary::FindAssetIds(TArrayView<const uint8> Bytes)
+{
+    // An id is 36 letters with a dash at four places, wherever it is
+    static constexpr int32 Length = 36;
+    TArray<FAssetId> Ids;
+    const char* const Text = reinterpret_cast<const char*>(Bytes.GetData());
+    for (int32 At = 8; At + Length - 8 <= Bytes.Num(); ++At)
+    {
+        if (Text[At] == '-' && Text[At + 5] == '-' && Text[At + 10] == '-' && Text[At + 15] == '-')
+        {
+            if (const TOptional<FAssetId> Id = FAssetId::Parse(FStringView(Text + At - 8, Length)); Id.IsSet())
+            {
+                Ids.AddUnique(Id.GetValue());
+            }
+        }
+    }
+    return Ids;
+}
+
+TArray<FAssetId> LIdSearchLibrary::FindAssetIds(FStringView Text)
+{
+    return FindAssetIds(TArrayView<const uint8>(reinterpret_cast<const uint8*>(Text.GetData()), Text.Len()));
+}

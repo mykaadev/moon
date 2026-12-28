@@ -4,6 +4,7 @@
 #include "Authoring/Commands/Libraries/LAssetFoldersLibrary.h"
 #include "Authoring/Commands/Libraries/LAssetMovesLibrary.h"
 #include "Authoring/Commands/Libraries/LAuthoringCommandsLibrary.h"
+#include "Authoring/Commands/Libraries/LIdSearchLibrary.h"
 #include "Authoring/SceneEditing/Objects/MSceneDocument.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
 #include "World/Types/FWorldAssetTypes.h"
@@ -208,21 +209,13 @@ FAssetUsers LAssetCommandsLibrary::FindUsers(TArrayView<const FAssetId> Ids, con
     {
         return Users;
     }
-    TArray<FString> IdTexts;
-    for (const FAssetId Id : Ids)
-    {
-        IdTexts.Add(Id.ToString());
-    }
-    const auto AddFrom = [&Users, &Ids, &IdTexts, &Context](const FAssetTexts& Texts, const FString& Where, FAssetId Holder)
+    const auto AddFrom = [&Users, &Ids, &Context](const FAssetTexts& Texts, const FString& Where, FAssetId Holder)
     {
         FString Reason = Texts.Unread;
         for (const FString& Text : Texts.Texts)
         {
             // A text without an id needs no closer look, which most files are
-            const bool bMentions = IdTexts.ContainsByPredicate([&Text](const FString& IdText)
-            {
-                return Text.Contains(IdText, ECaseSensitivity::Insensitive);
-            });
+            const bool bMentions = LIdSearchLibrary::FindAssetIds(Text).ContainsByPredicate([&Ids](FAssetId Id) { return Ids.Contains(Id); });
             if (!bMentions)
             {
                 continue;
@@ -286,6 +279,7 @@ FAssetLinks LAssetCommandsLibrary::FindLinks(const FAuthoringCommandContext& Con
     LAssetFilesLibrary::VisitSources(Context, {}, AddFrom);
     return Links;
 }
+
 TArray<FAssetId> LAssetCommandsLibrary::FindDependencies(FAssetId Id, const FAuthoringCommandContext& Context)
 {
     TArray<FAssetId> Dependencies;

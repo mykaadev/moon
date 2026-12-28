@@ -2,6 +2,7 @@
 
 #include "Application/Objects/MApplicationClient.h"
 #include "Assets/Types/FAssetId.h"
+#include "Authoring/Commands/Objects/MAssetMentions.h"
 #include "Authoring/Commands/Types/AuthoringCommandsTypes.h"
 #include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Core/CoreMinimal.h"
@@ -416,6 +417,9 @@ private: // Functions
 
     /** The entities of World with the lasting ids Ids, skipping those that are gone */
     [[nodiscard]] static TArray<FEntity> FindByIds(MWorld& World, TArrayView<const FEntityId> Ids);
+    /** Which assets each asset's files name, for the lists of what uses an asset */
+    MAssetMentions AssetMentions;
+
 
     /** Follows content files other programs changed: new files become assets */
     void FollowContentChanges();

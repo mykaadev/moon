@@ -3,6 +3,7 @@
 #include "Assets/Libraries/LCookedFileLibrary.h"
 #include "Assets/Registries/MAssetRegistry.h"
 #include "Assets/Types/FAssetsAssetTypes.h"
+#include "Authoring/Commands/Libraries/LIdSearchLibrary.h"
 #include "Authoring/Commands/Types/AuthoringCommandsTypes.h"
 #include "Authoring/Packing/Libraries/LChunkPlanLibrary.h"
 #include "Core/Commands/Registries/MCommandRegistry.h"
@@ -61,25 +62,6 @@ TResult<FPackKey> LGamePacksLibrary::FindKey(FStringView ProjectDirectory)
     ENGINE_RETURN_IF_ERROR(Key);
     ENGINE_RETURN_IF_ERROR(LFileSystemLibrary::WriteTextFile(Path, FString::Format("{}\n", Key->ToText())));
     return Key;
-}
-
-TArray<FAssetId> LGamePacksLibrary::FindIds(TArrayView<const uint8> Bytes)
-{
-    // An id is 36 letters with a dash at four places, wherever it is
-    static constexpr int32 Length = 36;
-    TArray<FAssetId> Ids;
-    const char* const Text = reinterpret_cast<const char*>(Bytes.GetData());
-    for (int32 At = 8; At + Length - 8 <= Bytes.Num(); ++At)
-    {
-        if (Text[At] == '-' && Text[At + 5] == '-' && Text[At + 10] == '-' && Text[At + 15] == '-')
-        {
-            if (const TOptional<FAssetId> Id = FAssetId::Parse(FStringView(Text + At - 8, Length)); Id.IsSet())
-            {
-                Ids.AddUnique(Id.GetValue());
-            }
-        }
-    }
-    return Ids;
 }
 
 TResult<TArray<FGameChunk>> LGamePacksLibrary::FindChunks(const FAuthoringCommandContext& Context, const TSet<FAssetId>& Shipped)
@@ -189,7 +171,7 @@ TResult<TArray<FGameChunk>> LGamePacksLibrary::FindChunks(const FAuthoringComman
         {
             const TResult<TArray<uint8>> Bytes = LFileSystemLibrary::ReadBinaryFile(File);
             ENGINE_RETURN_IF_ERROR(Bytes);
-            for (const FAssetId Id : FindIds(Bytes.GetValue()))
+            for (const FAssetId Id : LIdSearchLibrary::FindAssetIds(Bytes.GetValue()))
             {
                 if (const int32* const Used = Places.Find(Id); Used != nullptr && *Used != Place)
                 {

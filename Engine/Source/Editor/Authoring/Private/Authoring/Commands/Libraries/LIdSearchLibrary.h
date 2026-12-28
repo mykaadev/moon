@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/Types/FAssetId.h"
 #include "Core/CoreMinimal.h"
 #include "Core/Reflection/Types/ReflectionTypes.h"
 
@@ -28,6 +29,10 @@ public: // Functions
 
     /** The asset ids in any other file's Text, using settings Types knows; fails if not TOML */
     [[nodiscard]] static TResult<TArray<FFoundId>> FindInFile(FStringView Text, const class MComponentRegistry* Types);
+
+    /** The ids that Bytes, which may be a text, name anywhere, each once; faster than the others, but without the fields */
+    [[nodiscard]] static TArray<FAssetId> FindAssetIds(TArrayView<const uint8> Bytes);
+    [[nodiscard]] static TArray<FAssetId> FindAssetIds(FStringView Text);
 
 private: // Types
     /** What one search looks for, and what it found */

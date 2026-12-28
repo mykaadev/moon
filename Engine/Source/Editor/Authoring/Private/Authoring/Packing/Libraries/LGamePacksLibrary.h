@@ -41,7 +41,4 @@ private: // Functions
 
     /** Lists the assets of the chunk that Arguments name, or how many each has */
     [[nodiscard]] static TResult<FCommandResult> List(const FCommandArguments& Arguments, const FAuthoringCommandContext& Context);
-
-    /** The ids that the text or the bytes of the file at Path name */
-    [[nodiscard]] static TArray<FAssetId> FindIds(TArrayView<const uint8> Bytes);
 };
