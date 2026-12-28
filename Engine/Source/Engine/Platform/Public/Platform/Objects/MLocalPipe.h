@@ -34,9 +34,6 @@ public: // Functions
     /** Sends Line, which holds no line break; what does not fit now follows in later updates */
     void WriteLine(FStringView Line);
 
-    /** Whether everything written has left this program */
-    [[nodiscard]] bool IsSent() const { return Outgoing.IsEmpty(); }
-
     /** Ends the connection, and listens for the next when this side listens */
     void Disconnect();
 

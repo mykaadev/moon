@@ -178,6 +178,26 @@ if (const TResult<void> Added = Application.AddInputActions(MiniGameActions); Ad
 
 A context can be in one file only. The second file fails to load when it has a context that is already there.
 
+### Read a key without an action
+
+For a quick test, or for a tool that only you use, you can read a key or a mouse button directly:
+
+```cpp
+if (Input->WasKeyReleased(EKey::F))
+{
+    Shoot();
+}
+bAiming = Input->IsMouseButtonDown(EMouseButton::Right);
+```
+
+| Function | True |
+| --- | --- |
+| `IsKeyDown`, `IsMouseButtonDown` | While the player holds it |
+| `WasKeyPressed`, `WasMouseButtonPressed` | In the frame when it goes down |
+| `WasKeyReleased` | In the frame when it goes up |
+
+Use actions for everything that a player does. A player cannot change a key that you read directly, and a gamepad does not work with it.
+
 ### Find missing actions at startup
 
 Call `RequireActions` with the names that your game uses. It returns an error that contains the first missing name.

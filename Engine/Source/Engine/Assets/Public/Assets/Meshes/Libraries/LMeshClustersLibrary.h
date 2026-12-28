@@ -35,9 +35,6 @@ public: // Functions
     /** The pieces of Data's full mesh, without its parts, each of at most MaxTriangles triangles of any material */
     [[nodiscard]] static FMeshClusterSet SplitPieces(const FMeshData& Data, int32 MaxTriangles);
 
-    /** Updates the clusters that touch a box after corners in it moved, and returns those that changed */
-    static TArray<int32> Update(FMeshClusterSet& Set, const FMeshData& Data, const FVector& Min, const FVector& Max);
-
     /** The clusters whose boxes touch the box from Min to Max */
     [[nodiscard]] static TArray<int32> FindInBox(const FMeshClusterSet& Set, const FVector& Min, const FVector& Max);
 

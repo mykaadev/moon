@@ -41,16 +41,6 @@ bool LPackedFilesLibrary::IsMounted(FStringView Name)
     return GetMounts().ContainsByPredicate([Name](const FMount& Mount) { return Mount.Pack->GetName().View().Equals(Name, ECaseSensitivity::Insensitive); });
 }
 
-TArray<FString> LPackedFilesLibrary::GetNames()
-{
-    TArray<FString> Names;
-    for (const FMount& Mount : GetMounts())
-    {
-        Names.Insert(Mount.Pack->GetName(), 0);
-    }
-    return Names;
-}
-
 TOptional<FString> LPackedFilesLibrary::GetInside(const FMount& Mount, FStringView Path)
 {
     const FString Whole = LPathLibrary::Normalize(LPathLibrary::MakeAbsolute(Path));

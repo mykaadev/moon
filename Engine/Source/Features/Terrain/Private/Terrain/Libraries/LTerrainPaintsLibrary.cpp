@@ -95,20 +95,6 @@ void LTerrainPaintsLibrary::Blend(
     }
 }
 
-TArray<uint8> LTerrainPaintsLibrary::Read(const FTerrainSculpt& Sculpt, const FTerrainRect& Rect, int32 Surface)
-{
-    TArray<uint8> Weights;
-    Weights.Reserve(LMathLibrary::Max(Rect.Columns * Rect.Rows, 0));
-    for (int32 Row = Rect.Row; Row < Rect.Row + Rect.Rows; ++Row)
-    {
-        for (int32 Column = Rect.Column; Column < Rect.Column + Rect.Columns; ++Column)
-        {
-            Weights.Add(Sculpt.GetPaint(Surface, Column, Row));
-        }
-    }
-    return Weights;
-}
-
 int32 LTerrainPaintsLibrary::FindSurface(const FTerrainSculpt& Sculpt, int32 Column, int32 Row)
 {
     int32 Best = IndexNone;

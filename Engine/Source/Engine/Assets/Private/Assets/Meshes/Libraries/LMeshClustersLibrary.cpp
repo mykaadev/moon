@@ -581,22 +581,6 @@ void LMeshClustersLibrary::Measure(FMeshCluster& Cluster, const FMeshClusterSet&
     }
 }
 
-TArray<int32> LMeshClustersLibrary::Update(FMeshClusterSet& Set, const FMeshData& Data, const FVector& Min, const FVector& Max)
-{
-    TArray<int32> Changed;
-    for (const int32 Index : FindInBox(Set, Min, Max))
-    {
-        FMeshCluster& Cluster = Set.Clusters[Index];
-        const uint64 Before = Cluster.Key;
-        Measure(Cluster, Set, Data);
-        if (Cluster.Key != Before)
-        {
-            Changed.Add(Index);
-        }
-    }
-    return Changed;
-}
-
 TArray<int32> LMeshClustersLibrary::FindInBox(const FMeshClusterSet& Set, const FVector& Min, const FVector& Max)
 {
     TArray<int32> Found;

@@ -29,9 +29,6 @@ public: // Functions
     /** True when one that is called Name is mounted, whatever its capitals */
     [[nodiscard]] static bool IsMounted(FStringView Name);
 
-    /** What the mounted ones are called, in the order in which they came */
-    [[nodiscard]] static TArray<FString> GetNames();
-
     /** The file at Path in a mounted one, or nothing */
     [[nodiscard]] static TOptional<FPlace> Find(FStringView Path);
 

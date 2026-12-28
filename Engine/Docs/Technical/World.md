@@ -271,6 +271,27 @@ Tweens->Create(1.0f, 1.3f, 0.15f)
 
 The value goes from 1 to 1.3 in 0.15 seconds, then back.
 
+`Bind` returns an `FTweenHandle`. Keep it to change the tween while it runs:
+
+| Function | What it does |
+| --- | --- |
+| `Complete(Handle)` | Goes to the end of the tween at once, and calls its `OnComplete`. Use it when the player skips an animation |
+| `Cancel(Handle)` | Stops the tween where it is, and does not call its `OnComplete` |
+| `SetPaused(Handle, true)` | Holds the tween until you call it with `false` |
+
+To give the movement your own shape, use `WithCurve` in place of `WithEase`. The time of the curve goes from 0 to 1. A value of 0 is the start of the tween, and 1 is its end. A value above 1 goes past the end:
+
+```cpp
+FCurve Pop;
+Pop.AddKey(0.0f, 0.0f);
+Pop.AddKey(0.7f, 1.2f); // Too large for a moment
+Pop.AddKey(1.0f, 1.0f);
+Tweens->Create(0.0f, 1.0f, 0.3f)
+    .WithCurve(Pop)
+    .WithEntity(GetEntity())
+    .Bind([Entity = GetEntity()](float Scale) { Entity.EditComponent<CTransformComponent>().Local.Scale = FVector::One() * Scale; });
+```
+
 ## When your code runs
 
 The engine moves the game forward in two types of step:

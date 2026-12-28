@@ -19,9 +19,6 @@ public: // Functions
     static void Uncover(
         FTerrainSculpt& Sculpt, const FTerrainRect& Rect, TArrayView<const float> Shares, uint64 Seed = 0);
 
-    /** How much Surface, counted from 0, covers each sample of Rect, from 0 to 255, row after row */
-    [[nodiscard]] static TArray<uint8> Read(const FTerrainSculpt& Sculpt, const FTerrainRect& Rect, int32 Surface);
-
     /** The surface, counted from 0, that covers most of the sample at Column and Row; IndexNone where paint covers
      * less than half of it, so what the terrain shows without paint decides */
     [[nodiscard]] static int32 FindSurface(const FTerrainSculpt& Sculpt, int32 Column, int32 Row);

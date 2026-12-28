@@ -191,6 +191,31 @@ Sculpts.Show(Terrain, *Ground);
 
 You can call `Show` again at any time. Only the parts of the ground that changed are built again, together with their collision.
 
+### Find the surface under a place
+
+`LTerrainPaintsLibrary::FindSurface` tells you which surface is painted at a place, such as to play the correct sound for a footstep:
+
+```cpp
+#include "Terrain/Libraries/LTerrainPaintsLibrary.h"
+#include "Terrain/Libraries/LTerrainSurfaceLibrary.h"
+#include "Terrain/Subsystems/STerrainSubsystem.h"
+
+int32 BFootstepsBehavior::FindSurface(FEntity Terrain, FVector2 Point) const
+{
+    const TSharedPtr<const FTerrainGround> Ground = GetWorld().FindSubsystem<STerrainSubsystem>()->FindGround(Terrain);
+    if (Ground == nullptr || Ground->Sculpt == nullptr || !Ground->Sculpt->HasGrid())
+    {
+        return IndexNone;
+    }
+    const FVector2 Grid = LTerrainSurfaceLibrary::ToGrid(*Ground, Point);
+    const int32 Column = LMathLibrary::Clamp(LMathLibrary::RoundToInt(Grid.X), 0, Ground->Columns - 1);
+    const int32 Row = LMathLibrary::Clamp(LMathLibrary::RoundToInt(Grid.Y), 0, Ground->Rows - 1);
+    return LTerrainPaintsLibrary::FindSurface(*Ground->Sculpt, Column, Row);
+}
+```
+
+`Point` is in the space of the terrain. The result is the number of the layer, and the first layer is 0. It is `IndexNone` where paint covers less than half of the ground. It knows only what is painted: it does not read the images of **Layer Weights**.
+
 ### Give the ground a surface
 
 A terrain from the panel has four plain surfaces. Without a surface, the ground is white. To add one, go to the **Material** properties of the terrain:

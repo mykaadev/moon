@@ -157,6 +157,17 @@ if (View.IsSet())
 
 `Depth` is positive when the place is in front of the camera.
 
+To do the opposite in a 2D game, `ScreenToPlane` gives the place under a point of the screen, such as under the mouse:
+
+```cpp
+if (View.IsSet() && View->bOrthographic)
+{
+    const FVector2 Place = View->ScreenToPlane(Canvas.GetMousePosition(), Canvas.GetSize());
+}
+```
+
+`X` of the result goes to the right of the picture, and `Y` goes up, both in centimeters. In a 3D game, use `GetRayStart` and `GetRayDirection` of the view, and cast a ray.
+
 ### Draw a background
 
 Override `OnRenderBackground` to draw behind all sprites, and `OnRender` to draw over them. Both give you an `MRenderer`:
@@ -167,6 +178,18 @@ Override `OnRenderBackground` to draw behind all sprites, and `OnRender` to draw
 void MMyGame::OnRenderBackground(MRenderer& Renderer)
 {
     Renderer.DrawWorldCircle(FVector2(0.0f, 0.0f), 500.0f, FColor::FromHex(0x202632));
+}
+```
+
+In `OnRender`, `Renderer.ProjectToScreen(Point)` gives the pixel where a place in the world shows. It has no value when the place is behind the camera:
+
+```cpp
+void MMyGame::OnRender(MRenderer& Renderer)
+{
+    if (const TOptional<FVector2> Pixel = Renderer.ProjectToScreen(ShipLocation))
+    {
+        Renderer.FillRect(*Pixel, FVector2(8.0f, 8.0f), FColor::White());
+    }
 }
 ```
 
