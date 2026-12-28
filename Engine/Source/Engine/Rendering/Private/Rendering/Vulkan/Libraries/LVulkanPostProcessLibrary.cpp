@@ -1,7 +1,9 @@
 #include "Rendering/Vulkan/Libraries/LVulkanPostProcessLibrary.h"
 
+#include "Rendering/Libraries/LAntiAliasingLibrary.h"
 #include "Rendering/Libraries/LPostProcessScenesLibrary.h"
 #include "Rendering/Types/FDrawList.h"
+#include "Rendering/Vulkan/Libraries/LVulkanAntiAliasingLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanBarriersLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanSceneDrawsLibrary.h"
 #include "Rendering/Vulkan/Objects/MGpuZone.h"
@@ -50,20 +52,37 @@ void LVulkanPostProcessLibrary::RecordExposure(FVulkanScenePass& Pass)
         const FGpuAccess Probed[] = {
             FGpuAccess(*State.Exposure, EGpuUse::ShaderRead), FGpuAccess(Result, EGpuUse::ShaderWrite)};
         LVulkanBarriersLibrary::Use(Commands, Pass.Frame, Probed);
-        const FVector2 Pixel = Scene.ProbePixel.GetValue();
-        FProbeConstants Probe;
-        Probe.Exposure = State.Exposure->Address;
-        Probe.Result = Result.Address;
-        Probe.Texture = Light.TextureIndex;
-        Probe.X = static_cast<uint32>(
-            LMathLibrary::Clamp(static_cast<int32>(Pixel.X), 0, static_cast<int32>(Pass.Size.width) - 1));
-        Probe.Y = static_cast<uint32>(
-            LMathLibrary::Clamp(static_cast<int32>(Pixel.Y), 0, static_cast<int32>(Pass.Size.height) - 1));
+        const FProbeConstants Probe = MakeProbe(Pass, Light);
         LVulkanSceneDrawsLibrary::Dispatch(Pass, EScenePipeline::Probe, Probe);
         LVulkanBarriersLibrary::Use(Commands, Pass.Frame, FGpuAccess(Result, EGpuUse::HostRead));
         Pass.GetSlot().ProbePixel = FVector2(static_cast<float>(Probe.X), static_cast<float>(Probe.Y));
         Pass.GetSlot().ProbeRequest = Scene.ProbeRequest;
+        Pass.GetSlot().ProbeBackground = Scene.ProbeBackground;
+        Pass.GetSlot().ProbePlace = State.bSmoothed ? LAntiAliasingLibrary::GetPlace(State.ShiftFrame - 1) : TOptional<int32>();
     }
+}
+
+void LVulkanPostProcessLibrary::ProbeSeen(FVulkanScenePass& Pass)
+{
+    if (Pass.Scene->ProbePixel.IsSet())
+    {
+        const FGpuAccess Used[] = {FGpuAccess(*Pass.Images->Light, EGpuUse::ShaderRead), FGpuAccess(*Pass.GetSlot().ProbeResult, EGpuUse::ShaderWrite)};
+        LVulkanBarriersLibrary::Use(Pass.Commands, Pass.Frame, Used);
+        LVulkanSceneDrawsLibrary::Dispatch(Pass, EScenePipeline::ProbeSeen, MakeProbe(Pass, *Pass.Images->Light));
+    }
+}
+
+FProbeConstants LVulkanPostProcessLibrary::MakeProbe(const FVulkanScenePass& Pass, const FVulkanImage& Image)
+{
+    const FVector2 Pixel = Pass.Scene->ProbePixel.GetValue();
+    FProbeConstants Probe;
+    Probe.Exposure = Pass.State->Exposure->Address;
+    Probe.Result = Pass.GetSlot().ProbeResult->Address;
+    Probe.Texture = Image.TextureIndex;
+    Probe.X = static_cast<uint32>(LMathLibrary::Clamp(static_cast<int32>(Pixel.X), 0, static_cast<int32>(Pass.Size.width) - 1));
+    Probe.Y = static_cast<uint32>(LMathLibrary::Clamp(static_cast<int32>(Pixel.Y), 0, static_cast<int32>(Pass.Size.height) - 1));
+    Probe.Tonemapper = Pass.Scene->View.Exposure.Tonemapper == ETonemapper::AgX ? 0u : 1u;
+    return Probe;
 }
 
 void LVulkanPostProcessLibrary::RecordBloom(FVulkanScenePass& Pass)
@@ -176,8 +195,8 @@ FTonemapConstants LVulkanPostProcessLibrary::GetTonemapConstants(const FVulkanSc
     const bool bBloom = HasBloom(Scene) && !Images.Bloom.IsEmpty();
     FTonemapConstants Constants;
     Constants.Exposure = Pass.State->Exposure->Address;
-    const bool bHistory = Scene.View.ViewMode == ESceneViewMode::History && Pass.State->bSmoothed;
-    Constants.Texture = bHistory ? Images.HistoryView->TextureIndex : Pass.GetLight().TextureIndex;
+    const bool bSmoothing = LVulkanAntiAliasingLibrary::ShowsSmoothing(Scene.View.ViewMode) && Pass.State->bSmoothed;
+    Constants.Texture = bSmoothing ? Images.SmoothingView->TextureIndex : Pass.GetLight().TextureIndex;
     Constants.Tonemapper = Scene.View.Exposure.Tonemapper == ETonemapper::AgX ? 0u : 1u;
     Constants.Bloom = bBloom ? Images.Bloom[0]->TextureIndex : 0u;
     Constants.BloomLevels = static_cast<uint32>(Images.Bloom.Num());
@@ -228,6 +247,15 @@ void LVulkanPostProcessLibrary::ReservePost(MVulkanDevice& Device, FVulkanSceneI
     }
 }
 
+FColor LVulkanPostProcessLibrary::ToColor(const FLinearColor& Display, FColor Background)
+{
+    const auto ToByte = [](float Channel)
+    {
+        return static_cast<uint8>(LMathLibrary::Round(LMathLibrary::Clamp(Channel, 0.0f, 1.0f) * 255.0f));
+    };
+    return FColor::Lerp(Background, FColor(ToByte(Display.R), ToByte(Display.G), ToByte(Display.B), 255), Display.A).WithAlpha(255);
+}
+
 void LVulkanPostProcessLibrary::ReadProbe(MVulkanDevice& Device, FVulkanViewSlot& InFlight, TOptional<FLightProbe>& OutProbe)
 {
     if (!InFlight.ProbePixel.IsSet() || !InFlight.ProbeResult.IsValid())
@@ -248,6 +276,17 @@ void LVulkanPostProcessLibrary::ReadProbe(MVulkanDevice& Device, FVulkanViewSlot
     Probe.Stops = LMathLibrary::Log2(LMathLibrary::Max(Probe.Luminance * Result.Exposure, 1.0e-10f) / 0.18f);
     Probe.ViewEv100 = FExposureState::ToEv100(LMathLibrary::Max(Result.Exposure, 1.0e-30f));
     Probe.Request = InFlight.ProbeRequest;
+    Probe.Shown = ToColor(Result.Shown, InFlight.ProbeBackground);
+    Probe.Place = InFlight.ProbePlace;
+    if (Probe.Place.IsSet())
+    {
+        // Each frame looks at one place, so the others stay as the frames before saw them
+        if (OutProbe.IsSet() && OutProbe.GetValue().Pixel == Probe.Pixel)
+        {
+            Probe.Seen = OutProbe.GetValue().Seen;
+        }
+        Probe.Seen[Probe.Place.GetValue()] = ToColor(Result.Seen, InFlight.ProbeBackground);
+    }
     OutProbe = Probe;
     InFlight.ProbePixel.Reset();
 }
@@ -282,6 +321,7 @@ ETonemapMode LVulkanPostProcessLibrary::GetTonemapMode(ESceneViewMode Mode)
     case ESceneViewMode::ClusterBlocks:
     case ESceneViewMode::Velocity:
     case ESceneViewMode::History:
+    case ESceneViewMode::ThinPixels:
     case ESceneViewMode::Overdraw:
     case ESceneViewMode::Triangles:
         return ETonemapMode::Display;

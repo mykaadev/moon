@@ -66,6 +66,12 @@ struct FVulkanViewSlot final
     TOptional<FVector2> ProbePixel;
     uint32 ProbeRequest = 0;
 
+    /** The place in the pixel that the probe's frame looked at; unset without smooth edges */
+    TOptional<int32> ProbePlace;
+
+    /** The color behind the scene of the probe's frame */
+    FColor ProbeBackground;
+
     /** The culling counts copied out for the CPU, and whether this frame counted */
     TUniquePtr<FVulkanBuffer> VisibleCounts;
     bool bCounted = false;
@@ -227,6 +233,9 @@ struct FVulkanViewState final
     /** What solid things change of the wind around it */
     FVulkanWindGrids WindGrids;
 
+    /** Where FWindConstants is for the overlays that show the wind; zero while none is on, and without a wind */
+    VkDeviceAddress ShownWind = 0;
+
     /** By primitive: what the wind does to it, and how the shadow of it moves; made the first time one blows */
     TUniquePtr<FVulkanBuffer> SwayForces;
     TUniquePtr<FVulkanBuffer> SwayMoves;
@@ -260,8 +269,8 @@ struct FVulkanSceneImages final
     /** How far each pixel moved since last frame, in pixels; made the first time a view is smoothed */
     TUniquePtr<FVulkanImage> Velocity;
 
-    /** What the view of the smoothing's history shows; made on its first frame */
-    TUniquePtr<FVulkanImage> HistoryView;
+    /** What the views of the smoothing show, its history or its thin pixels; made on the first frame of one */
+    TUniquePtr<FVulkanImage> SmoothingView;
 
     /** The bloom chain, each image half the size of the one before; made the first time a view blooms */
     TArray<TUniquePtr<FVulkanImage>> Bloom;

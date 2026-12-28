@@ -200,6 +200,14 @@ void MRenderer::SetGrid(const FRenderGrid& Grid)
     }
 }
 
+void MRenderer::SetWindView(const FRenderWindView& Shown)
+{
+    if (FDrawScene* const Scene = FindScene(); Scene != nullptr)
+    {
+        Scene->WindView = Shown;
+    }
+}
+
 void MRenderer::DrawLight(const FRenderLight& Light)
 {
     FDrawScene* const Scene = FindScene();
@@ -226,6 +234,7 @@ uint32 MRenderer::RequestLightProbe(FVector2 Pixel)
         return 0;
     }
     Scene->ProbePixel = Pixel;
+    Scene->ProbeBackground = DrawList->Passes.Last().Clear.Get(ClearColor);
     Scene->ProbeRequest = ++ProbeRequests;
     return Scene->ProbeRequest;
 }

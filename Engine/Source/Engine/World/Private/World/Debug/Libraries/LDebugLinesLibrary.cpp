@@ -3,6 +3,10 @@
 /** The straight pieces a circle is drawn with */
 static constexpr int32 CircleSegments = 24;
 
+/** How long the head of an arrow is, and how far it goes to each side, as shares of the arrow */
+static constexpr float HeadLength = 0.3f;
+static constexpr float HeadSide = 0.12f;
+
 void LDebugLinesLibrary::AddLine(TArray<FDebugShape>& Out, FColor Color, const FVector& From, const FVector& To, float Thickness)
 {
     FDebugShape Line;
@@ -12,6 +16,26 @@ void LDebugLinesLibrary::AddLine(TArray<FDebugShape>& Out, FColor Color, const F
     Line.Thickness = Thickness;
     Line.Color = Color;
     Out.Add(MoveTemp(Line));
+}
+
+void LDebugLinesLibrary::AddArrow(TArray<FDebugShape>& Out, FColor Color, const FVector& From, const FVector& To, float Thickness)
+{
+    const FVector Way = To - From;
+    const float Length = Way.Length();
+    if (Length < LMathLibrary::SmallNumber)
+    {
+        return;
+    }
+
+    // Four strokes back from the tip, so the head shows from every side
+    const FVector Along = Way / Length;
+    const FVector Side = FVector::CrossProduct(Along, LMathLibrary::Abs(Along.Z) < 0.9f ? FVector::Up() : FVector::Forward()).GetSafeNormal();
+    const FVector Other = FVector::CrossProduct(Along, Side);
+    AddLine(Out, Color, From, To, Thickness);
+    for (const FVector& Across : {Side, -Side, Other, -Other})
+    {
+        AddLine(Out, Color, To, To - Way * HeadLength + Across * (Length * HeadSide), Thickness);
+    }
 }
 
 void LDebugLinesLibrary::AddLoop(TArray<FDebugShape>& Out, FColor Color, TArrayView<const FVector> Points, float Thickness)

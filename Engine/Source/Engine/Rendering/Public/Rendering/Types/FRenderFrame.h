@@ -94,6 +94,9 @@ struct FRenderFrame final
     /** True when the boxes around mesh parts are drawn over the scene */
     bool bPartBoxes = false;
 
+    /** What is drawn of the wind over the ground */
+    FRenderWindView WindView;
+
     /** False when no point or spot light lights the scene, lamps in meshes included */
     bool bLocalLights = true;
 };

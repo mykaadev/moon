@@ -12,6 +12,9 @@ public: // Functions
     /** How far frame Frame is drawn aside, in pixels: up to half a pixel each way, even over ShiftCount frames */
     [[nodiscard]] static FVector2 GetShift(uint32 Frame);
 
+    /** The number, from 0 to ShiftCount - 1, of the place in its pixels that frame Frame looks at */
+    [[nodiscard]] static int32 GetPlace(uint32 Frame) { return static_cast<int32>(Frame % ShiftCount); }
+
     /** ViewProjection with its picture, Size pixels large, moved Pixels to the right and down */
     [[nodiscard]] static FMatrix44 Shift(const FMatrix44& ViewProjection, FVector2 Pixels, FVector2 Size);
 

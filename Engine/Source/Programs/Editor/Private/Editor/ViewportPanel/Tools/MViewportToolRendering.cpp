@@ -156,6 +156,7 @@ void MViewportTool::RenderScene(MRenderer& Renderer, const FRenderViewDesc& Mode
     });
     Frame.bLightRanges = Debug != nullptr && Debug->IsShown(LRenderViewsLibrary::RangesCategory);
     Frame.bPartBoxes = Debug != nullptr && Debug->IsShown(LRenderViewsLibrary::PartsCategory);
+    Frame.WindView = LRenderViewsLibrary::GetWindView(Debug);
     Frame.Plane = FScenePlane::Of(World);
     if (Debug != nullptr)
     {

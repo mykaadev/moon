@@ -100,6 +100,21 @@ A **Wind Source** is a fan, a blast or the blades of a helicopter. It moves the 
 
 [Cloth](Cloth.md) feels it too, at the place of its entity.
 
+## See the wind
+
+You can see the air itself. In the bar at the top of the viewport, open **Show** and turn on one of these under **Wind**:
+
+| Name | What it shows |
+| --- | --- |
+| **Wind Arrows** | Which way the air moves. A longer arrow means faster air. Gold arrows are where a Wind Source moves it |
+| **Gust Map** | How fast the air moves: blue is slow, yellow is a breeze and red is a storm |
+| **Wind Sources** | How far each Wind Source reaches, and which way it blows |
+| **Pushed Plants** | In purple, where something pushes plants aside |
+
+![The two walls again. Arrows and colors on the grass show slow air behind the walls and fast air in the gap](Images/Wind-Overlays.png)
+
+They only show the wind and change nothing. [View Modes](../Technical/Views.md#wind) explains all colors.
+
 ## Set it in your 3D editor
 
 A model can bring its softness along, also another one for each of its parts. Give its materials these custom properties:
@@ -121,6 +136,7 @@ Leaves and grass show from both sides. See [Leaves, grass and fences](../Technic
 
 | You see | Do this |
 | --- | --- |
+| You do not know where the wind blows | Turn on **Wind Arrows** in the **Show** menu |
 | Nothing moves | Press **Play**. Look for an active Wind in the scene, and for a **Bend** above 0 in the mesh |
 | A mesh moves away from the ground | Its origin is not at its roots. Move the origin in your 3D editor |
 | Leaves come off their branches | The materials of the model have different values. Give them the same `WindBend` and `WindSwings`, or set **Bend** under **Softness** |

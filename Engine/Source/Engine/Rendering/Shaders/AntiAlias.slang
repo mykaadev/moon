@@ -377,3 +377,16 @@ float4 ViewMain(FScreenOutput Input) : SV_Target
     const float Shade = 0.25 + 0.75 * saturate(FromBrightness(Around.Color).g);
     return float4(Constants.Scene.Ramp[Step].rgb * Shade, 1.0);
 }
+
+// Which pixels show something thin: the ramp's colors for a mark that keeps the history of the pixel, for one that is too weak
+// for that, and for none, which shows the picture faintly
+[shader("fragment")]
+float4 ThinMain(FScreenOutput Input) : SV_Target
+{
+    const int2 Last = int2(Constants.Scene.PictureSize) - 1;
+    const FAround Around = LookAround(int2(Input.Position.xy), Last);
+    const float Thin = GetKept(Input.Position.xy, Around).Thin;
+    const uint Step = Thin > ThinEnough ? 0 : (Thin > 0.004 ? 1 : 2);
+    const float Shade = Step < 2 ? 1.0 : 0.25 + 0.75 * saturate(FromBrightness(Around.Color).g);
+    return float4(Constants.Scene.Ramp[Step].rgb * Shade, 1.0);
+}

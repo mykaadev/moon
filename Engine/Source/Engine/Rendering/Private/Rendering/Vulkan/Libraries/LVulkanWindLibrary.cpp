@@ -23,7 +23,12 @@ void LVulkanWindLibrary::Plan(FVulkanScenePass& Pass, const MInstanceScene& Inst
     FVulkanViewState& State = *Pass.State;
     Pass.LastWind = State.LastWind;
     State.LastWind = Pass.Scene->View.Wind;
-    if (!State.LastWind.IsSet() || Instances.GetSwayKinds().IsEmpty())
+    State.ShownWind = 0;
+
+    // The overlays show the wind also where nothing sways, but then nothing else needs it
+    const bool bSways = !Instances.GetSwayKinds().IsEmpty();
+    const bool bShown = !Pass.Scene->WindView.IsEmpty();
+    if (!State.LastWind.IsSet() || (!bSways && !bShown))
     {
         State.Pushes.Held = 0;
         return;
@@ -33,9 +38,12 @@ void LVulkanWindLibrary::Plan(FVulkanScenePass& Pass, const MInstanceScene& Inst
     const TArrayView<const MInstanceScene::FSwayKind> Kinds = Instances.GetSwayKinds();
     const uint64 KindBytes = static_cast<uint64>(Kinds.Num()) * sizeof(FGpuSwayKind);
     const TArrayView<const MInstanceScene::FBatch> Batches = Instances.GetBatches();
-    Pass.Device->ReserveBuffer(State.SwayForces, static_cast<uint64>(Pass.PrimitiveCount) * sizeof(FGpuSwayForce),
-        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "What moves plants");
-    Pass.SwayForces = State.SwayForces->Address;
+    if (bSways)
+    {
+        Pass.Device->ReserveBuffer(State.SwayForces, static_cast<uint64>(Pass.PrimitiveCount) * sizeof(FGpuSwayForce),
+            VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, false, "What moves plants");
+        Pass.SwayForces = State.SwayForces->Address;
+    }
     TUniquePtr<FVulkanBuffer>& Buffer = Pass.GetSlot().Wind;
     Pass.Device->ReserveBuffer(Buffer, sizeof(FUpload) + KindBytes + static_cast<uint64>(Batches.Num()) * sizeof(FGpuSway), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Wind");
     MakePushes(Pass, Now, Last, Buffer->Address + offsetof(FUpload, Pushers));
@@ -77,8 +85,12 @@ void LVulkanWindLibrary::Plan(FVulkanScenePass& Pass, const MInstanceScene& Inst
         Sways[Index] = LStaticMeshesLibrary::MakeSway(Batches[Index].Run.Wind);
     }
     Pass.Device->FlushBuffer(*Buffer);
-    Pass.Wind = Buffer->Address;
-    MakeForces(Pass, Now, Last);
+    State.ShownWind = bShown ? Buffer->Address : 0;
+    if (bSways)
+    {
+        Pass.Wind = Buffer->Address;
+        MakeForces(Pass, Now, Last);
+    }
 }
 
 void LVulkanWindLibrary::MakePushes(FVulkanScenePass& Pass, const FRenderWind& Now, const FRenderWind& Last, VkDeviceAddress Pushers)

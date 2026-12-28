@@ -22,6 +22,7 @@
 #include "Rendering/Vulkan/Libraries/LVulkanSkyLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanVisibilityLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanWindLibrary.h"
+#include "Rendering/Vulkan/Libraries/LVulkanWindViewLibrary.h"
 #include "Rendering/Vulkan/Objects/MGpuZone.h"
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
 #include "Rendering/Vulkan/Objects/MVulkanFrames.h"
@@ -96,6 +97,7 @@ void MVulkanScene::Composite(VkCommandBuffer Commands, MVulkanFrames& Frames, co
     if (!IsEmpty(Scene))
     {
         LVulkanPostProcessLibrary::DrawTonemap(Pass);
+        LVulkanWindViewLibrary::Draw(Pass);
     }
     LVulkanGridLibrary::Draw(Pass);
     LVulkanShapesLibrary::Draw(Pass, 0, Pass.GetSlot().TestedShapes);

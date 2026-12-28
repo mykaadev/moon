@@ -94,6 +94,13 @@ static constexpr FColor HistoryRamp[] = {FColor::FromHex(0x4CB848), FColor::From
     FColor::FromHex(0xF08C2E), FColor::FromHex(0xDE3A2E)};
 static constexpr FStringView HistoryLabels[] = {"All", "Nearly all", "Some", "None"};
 
+// The colors and labels of the view of pixels that show something thin
+static constexpr FColor ThinRamp[] = {FColor::FromHex(0x4CB848), FColor::FromHex(0xE6D04A), FColor::FromHex(0x737373)};
+static constexpr FStringView ThinLabels[] = {"Keeps its past", "Weak mark", "Not thin"};
+
+// The labels of the gust map: how fast the air moves at each color
+static constexpr FStringView WindSpeedLabels[] = {"125 cm/s or less", "250 cm/s", "500 cm/s", "1000 cm/s", "2000 cm/s or more"};
+
 // The color the shaders give pixels that a ramp has no color for: no texture, or past the shadows
 static constexpr FColor NoValueColor = FColor::FromHex(0x737373);
 
@@ -213,6 +220,11 @@ void LRenderViewsLibrary::RegisterViews(MRegistries& Registries)
     History.Labels = HistoryLabels;
     AddMode(Registries, MoveTemp(History));
 
+    FRenderViewDesc Thin("thin", "Thin Pixels", ESceneViewMode::ThinPixels);
+    Thin.Ramp = ThinRamp;
+    Thin.Labels = ThinLabels;
+    AddMode(Registries, MoveTemp(Thin));
+
     FRenderViewDesc Overdraw("overdraw", "Overdraw", ESceneViewMode::Overdraw);
     Overdraw.Ramp = ComplexityRamp;
     AddMode(Registries, MoveTemp(Overdraw));
@@ -223,6 +235,7 @@ void LRenderViewsLibrary::RegisterViews(MRegistries& Registries)
     Categories.Register(
         FDebugCategory(FName::FromRuntime(ProbeCategory), "Brightness Probe", "Light", FColor::FromHex(0xE6D04A)));
     Categories.Register(FDebugCategory(FName::FromRuntime(RangesCategory), "Light Ranges", "Light", RangeColor));
+    Categories.Register(FDebugCategory(FName::FromRuntime(PixelCategory), "Magnified Pixel", "Rendering", FColor::White()));
     Categories.Register(FDebugCategory(FName::FromRuntime(FreezeCategory), "Frozen Culling", "Rendering", FrozenColor));
 
     FDebugCategory Parts(FName::FromRuntime(PartsCategory), "Mesh Parts", "Meshes", PartColor);
@@ -233,6 +246,19 @@ void LRenderViewsLibrary::RegisterViews(MRegistries& Registries)
 
     Categories.Register(
         FDebugCategory(FName::FromRuntime(TexturesCategory), "Resident Textures", "Rendering", FColor::FromHex(0xC2A6F4)));
+
+    FDebugCategory Arrows(FName::FromRuntime(WindArrowsCategory), "Wind Arrows", "Wind", WindColor);
+    Arrows.Legend.Add(FDebugLegendEntry(WindColor, "The wind over the level"));
+    Arrows.Legend.Add(FDebugLegendEntry(WindSourceColor, "Moved by a Wind Source"));
+    Categories.Register(MoveTemp(Arrows));
+
+    FDebugCategory Gusts(FName::FromRuntime(WindGustsCategory), "Gust Map", "Wind", WindSpeedColors[1]);
+    for (int32 Index = 0; Index < TArrayView<const FColor>(WindSpeedColors).Num(); ++Index)
+    {
+        Gusts.Legend.Add(FDebugLegendEntry(WindSpeedColors[Index], WindSpeedLabels[Index]));
+    }
+    Categories.Register(MoveTemp(Gusts));
+    Categories.Register(FDebugCategory(FName::FromRuntime(WindPushesCategory), "Pushed Plants", "Wind", PushColor));
 }
 
 void LRenderViewsLibrary::AddMode(MRegistries& Registries, FRenderViewDesc Desc, int32 BarOrder)
@@ -278,6 +304,18 @@ TArray<FDebugLegendEntry> LRenderViewsLibrary::GetLegend(const FRenderViewDesc& 
         Legend.Add(FDebugLegendEntry(NoValueColor, "None"));
     }
     return Legend;
+}
+
+FRenderWindView LRenderViewsLibrary::GetWindView(const SDebugDrawSubsystem* Debug)
+{
+    FRenderWindView Shown;
+    if (Debug != nullptr)
+    {
+        Shown.bArrows = Debug->IsShown(WindArrowsCategory);
+        Shown.bGusts = Debug->IsShown(WindGustsCategory);
+        Shown.bPushes = Debug->IsShown(WindPushesCategory);
+    }
+    return Shown;
 }
 
 void LRenderViewsLibrary::FreezeCulling(const SDebugDrawSubsystem* Debug, const MWorld& World, FVector2 ViewportSize, FSceneView& View,
@@ -456,7 +494,7 @@ FColor LRenderViewsLibrary::GetHashColor(uint32 Value)
 bool LRenderViewsLibrary::HasSceneLight(ESceneViewMode Mode)
 {
     return Mode == ESceneViewMode::Lit || Mode == ESceneViewMode::Lighting
-        || Mode == ESceneViewMode::ExposureFalseColor || Mode == ESceneViewMode::History;
+        || Mode == ESceneViewMode::ExposureFalseColor || Mode == ESceneViewMode::History || Mode == ESceneViewMode::ThinPixels;
 }
 
 bool LRenderViewsLibrary::HasLayers(ESceneViewMode Mode)

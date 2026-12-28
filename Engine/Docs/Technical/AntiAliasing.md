@@ -21,7 +21,7 @@ Views without perspective, such as 2D games and the flat views of the editor, ar
 |---|---|
 | A moving thing leaves a trail | Type `show velocity`. If the thing moves and is gray, the engine does not know that it moves. See [Limits](#limits) |
 | Fine detail is a little soft while the camera moves | This is normal. It gets sharp when the camera stops |
-| Something small flickers | Type `show history`. Orange and red pixels cannot keep their past. If the thing is very bright and thinner than a pixel, make it larger or darker |
+| Something small flickers | Type `show thin`. Green pixels keep their past. If the thing is gray, type `show history`. Orange and red pixels cannot keep their past. If the thing is very bright and thinner than a pixel, make it larger or darker |
 | The frame takes too long | The cost grows with the number of pixels. See [What it costs](#what-it-costs) |
 
 ## What it costs
@@ -56,6 +56,8 @@ Culling, the choice of detail and the light grid use the view without the shift.
 |---|---|
 | `show velocity` | How far each pixel of a moving mesh moved |
 | `show history` | How much of the history each pixel kept |
+| `show thin` | Which pixels are marked because something thin is there |
+| `show pixel` | The pixel under the mouse, much larger, with what each frame saw at its place in it |
 
 [View Modes](Views.md#velocity) explains the colors.
 

@@ -105,6 +105,9 @@ public: // Functions
     /** Draws Grid over the current scene, hidden where the scene is nearer; nothing without a scene */
     void SetGrid(const FRenderGrid& Grid);
 
+    /** Draws what Shown asks for of the wind over the ground of the current scene; nothing without a scene */
+    void SetWindView(const FRenderWindView& Shown);
+
     /** Lights the scene with Light; of those in view, the 32 nearest the eye draw */
     void DrawLight(const struct FRenderLight& Light);
 

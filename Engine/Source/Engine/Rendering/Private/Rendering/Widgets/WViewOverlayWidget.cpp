@@ -1,5 +1,7 @@
 #include "Rendering/Widgets/WViewOverlayWidget.h"
 
+#include "Rendering/Assets/ATextureAsset.h"
+#include "Rendering/Libraries/LAntiAliasingLibrary.h"
 #include "Rendering/Libraries/LRenderViewsLibrary.h"
 #include "Rendering/Objects/MRenderer.h"
 #include "Rendering/Registries/MRenderViewRegistry.h"
@@ -21,6 +23,14 @@ static constexpr FVector2 SwatchSize = FVector2(30.0f, 14.0f);
 // The space around the legend and the probe's reading, in points
 static constexpr float Padding = 6.0f;
 
+// How large one pixel is drawn in the magnified pixel, in points, and how many pixels are around it on each side
+static constexpr float MagnifiedSize = 64.0f;
+static constexpr int32 MagnifiedAround = 2;
+
+// How large the dot of a place in the magnified pixel is, and how far it is from the mouse, in points
+static constexpr float PlaceRadius = 6.0f;
+static constexpr float MagnifiedAway = 24.0f;
+
 TOptional<FVector2> WViewOverlayWidget::Draw(const WUICanvasWidget& Canvas, FUIFont Font, const SDebugDrawSubsystem& Debug, const MRenderViewRegistry& Views, MRenderer& Renderer, FVector2 PixelScale, const ATextureAsset* Picture)
 {
     if (const FDebugCategory* const Mode = Debug.FindCategory(Debug.GetMode()))
@@ -28,15 +38,17 @@ TOptional<FVector2> WViewOverlayWidget::Draw(const WUICanvasWidget& Canvas, FUIF
         DrawLegend(Canvas, Font, *Mode);
     }
     WTextureOverlayWidget::DrawIfShown(Canvas, Font, Debug, Renderer);
-    return DrawProbeUnderMouse(Canvas, Font, Debug, Views, Renderer, PixelScale, Picture);
+    return DrawUnderMouse(Canvas, Font, Debug, Views, Renderer, PixelScale, Picture);
 }
 
-TOptional<FVector2> WViewOverlayWidget::DrawProbeUnderMouse(const WUICanvasWidget& Canvas, FUIFont Font, const SDebugDrawSubsystem& Debug, const MRenderViewRegistry& Views, MRenderer& Renderer, FVector2 PixelScale, const ATextureAsset* Picture)
+TOptional<FVector2> WViewOverlayWidget::DrawUnderMouse(const WUICanvasWidget& Canvas, FUIFont Font, const SDebugDrawSubsystem& Debug, const MRenderViewRegistry& Views, MRenderer& Renderer, FVector2 PixelScale, const ATextureAsset* Picture)
 {
-    // The probe reads the pixel under the mouse; its reading comes back a frame or two later
+    // Both read the pixel under the mouse with the probe; its reading comes back a frame or two later
     const FVector2 Mouse = Canvas.GetMousePosition();
     const FVector2 Size = Canvas.GetSize();
-    if (!Debug.IsShown(LRenderViewsLibrary::ProbeCategory) || Mouse.X < 0.0f || Mouse.Y < 0.0f || Mouse.X >= Size.X || Mouse.Y >= Size.Y)
+    const bool bProbe = Debug.IsShown(LRenderViewsLibrary::ProbeCategory);
+    const bool bPixel = Debug.IsShown(LRenderViewsLibrary::PixelCategory);
+    if ((!bProbe && !bPixel) || Mouse.X < 0.0f || Mouse.Y < 0.0f || Mouse.X >= Size.X || Mouse.Y >= Size.Y)
     {
         return {};
     }
@@ -52,7 +64,14 @@ TOptional<FVector2> WViewOverlayWidget::DrawProbeUnderMouse(const WUICanvasWidge
     }
     if (const TOptional<FLightProbe> Probe = Renderer.GetLightProbe(Picture); Probe.IsSet())
     {
-        DrawProbe(Canvas, Font, Mouse, Probe);
+        if (bPixel)
+        {
+            DrawPixel(Canvas, Font, Mouse, Probe.GetValue(), Picture);
+        }
+        if (bProbe)
+        {
+            DrawProbe(Canvas, Font, Mouse, Probe);
+        }
     }
     return Pixel;
 }
@@ -119,4 +138,58 @@ void WViewOverlayWidget::DrawProbe(const WUICanvasWidget& Canvas, FUIFont Font, 
                       : FColor::FromHex(0x737373));
     Canvas.Text(
         Font, ProbeFontSize, BoxPosition + FVector2(Padding * 2.0f + SwatchSize.Y, Padding), Line, FColor::White());
+}
+
+void WViewOverlayWidget::DrawPixel(const WUICanvasWidget& Canvas, FUIFont Font, FVector2 At, const FLightProbe& Probe, const ATextureAsset* Picture)
+{
+    static_assert(FLightProbe::PlaceCount == static_cast<int32>(LAntiAliasingLibrary::ShiftCount), "The probe keeps what each place saw.");
+    const FStringView Words = Probe.Place.IsSet() ? "Each dot is what one frame saw" : "Smooth edges are off here";
+    const FVector2 TextSize = WUICanvasWidget::MeasureText(Font, LegendFontSize, Words);
+    const FVector2 Around = FVector2::One() * static_cast<float>(MagnifiedAround);
+    const FVector2 PixelSize = FVector2::One() * MagnifiedSize;
+    const FVector2 Pixels = PixelSize + Around * (2.0f * MagnifiedSize);
+    const FVector2 BoxSize = FVector2(LMathLibrary::Max(Pixels.X, TextSize.X), Pixels.Y + TextSize.Y + Padding) + FVector2::One() * (2.0f * Padding);
+
+    // Right of the mouse and above it, as the probe's reading is below, and on the other side where there is no room
+    const bool bRight = At.X + MagnifiedAway + BoxSize.X <= Canvas.GetSize().X;
+    const FVector2 Box = FVector2(bRight ? At.X + MagnifiedAway : LMathLibrary::Max(At.X - MagnifiedAway - BoxSize.X, 0.0f),
+        LMathLibrary::Clamp(At.Y - BoxSize.Y, 0.0f, LMathLibrary::Max(Canvas.GetSize().Y - BoxSize.Y, 0.0f)));
+    const FVector2 Corner = Box + FVector2((BoxSize.X - Pixels.X) * 0.5f, Padding);
+    Canvas.FillRect(Box, Box + BoxSize, FColor::Black().WithAlpha(210));
+
+    // The pixel and those around it, as the picture has them
+    if (Picture != nullptr)
+    {
+        const FVector2 Texel = FVector2(1.0f / Picture->GetSize().X, 1.0f / Picture->GetSize().Y);
+        const FVector2 First = Probe.Pixel - Around;
+        const FVector2 Last = Probe.Pixel + Around + FVector2::One();
+        Canvas.SetSharpPixels(true);
+        Canvas.ImagePart(Picture->GetUITextureId(), Corner, Corner + Pixels, FVector2(First.X * Texel.X, First.Y * Texel.Y), FVector2(Last.X * Texel.X, Last.Y * Texel.Y));
+        Canvas.SetSharpPixels(false);
+    }
+
+    // The pixel itself, and in it what each frame saw at its own place
+    const FVector2 Pixel = Corner + Around * MagnifiedSize;
+    if (Picture == nullptr)
+    {
+        Canvas.FillRect(Pixel, Pixel + PixelSize, Probe.Shown);
+    }
+    Canvas.StrokeRect(Pixel - FVector2::One(), Pixel + PixelSize + FVector2::One(), FColor::Black(), 1.0f);
+    Canvas.StrokeRect(Pixel, Pixel + PixelSize, FColor::White(), 1.0f);
+    for (int32 Place = 0; Probe.Place.IsSet() && Place < FLightProbe::PlaceCount; ++Place)
+    {
+        if (!Probe.Seen[Place].IsSet())
+        {
+            continue;
+        }
+
+        // The scene is drawn aside, so the middle of the pixel sees what is as far on the other side
+        const FVector2 Shift = LAntiAliasingLibrary::GetShift(static_cast<uint32>(Place));
+        const FVector2 Center = Pixel + PixelSize * 0.5f - Shift * MagnifiedSize;
+        const bool bNow = Place == Probe.Place.GetValue();
+        Canvas.FillCircle(Center, PlaceRadius + (bNow ? 3.0f : 1.5f), FColor::Black());
+        Canvas.FillCircle(Center, PlaceRadius + (bNow ? 2.0f : 0.5f), FColor::White());
+        Canvas.FillCircle(Center, PlaceRadius - 0.5f, Probe.Seen[Place].GetValue());
+    }
+    Canvas.Text(Font, LegendFontSize, FVector2(Box.X + (BoxSize.X - TextSize.X) * 0.5f, Corner.Y + Pixels.Y + Padding), Words, FColor::White());
 }

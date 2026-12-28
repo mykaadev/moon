@@ -37,7 +37,9 @@ A Shipping build has no view modes.
 | How exact is the shape of this far mesh? | `clusterlevels`, `detailerror` |
 | Is this texture too large? | `mips`, `textures` |
 | Why does something change each frame? | `moved`, `uploaded`, `shadow.updates` |
-| Why does this edge flicker, or leave a trail? | `velocity`, `history` |
+| Why does this edge flicker, or leave a trail? | `velocity`, `history`, `thin`, `pixel` |
+| Where does the wind blow, and how strong is it? | `wind.arrows`, `wind.gusts`, `wind.sources` |
+| Why does this plant bend? | `wind.arrows`, `wind.pushes` |
 | Are the parts of this model set up? | `parts` |
 
 To measure how long a frame takes, see [Profiling](Profiling.md).
@@ -236,6 +238,18 @@ A mesh that moves but stays gray leaves a trail.
 
 Orange along the edges of things that move is normal.
 
+## Thin Pixels
+
+`show thin` shows which pixels the smoothing of edges marks as thin. A wire that is thinner than a pixel is missing in some frames. A marked pixel keeps its past, so the wire does not flicker.
+
+| Color | Meaning |
+|---|---|
+| Green | The mark is strong. The pixel keeps its past |
+| Yellow | The mark is weak. The pixel keeps a part of its past |
+| Gray | Nothing thin is here |
+
+Green along wires and fences is normal. A wire that flickers and is gray has no mark.
+
 ## Overlays
 
 The editor shows **Light Ranges** until you turn them off. A game does not show them unless you turn them on.
@@ -245,6 +259,11 @@ When you click **Play**, the viewport shows only the game, in the Lit mode and w
 | Command | Name | Shows |
 |---|---|---|
 | `show probe` | **Brightness Probe** | The brightness under the mouse, in edit mode and in Play. Works in the Lit, Lighting, Exposure False Color, and Smoothing History modes |
+| `show pixel` | **Magnified Pixel** | The pixel under the mouse and those around it, much larger. See [Magnified Pixel](#magnified-pixel) |
+| `show wind.arrows` | **Wind Arrows** | Which way the air moves over the ground, and how fast. See [Wind](#wind) |
+| `show wind.gusts` | **Gust Map** | How fast the air moves, as colors on everything it touches |
+| `show wind.sources` | **Wind Sources** | How far each Wind Source reaches, and which way it moves the air |
+| `show wind.pushes` | **Pushed Plants** | Where something pushes plants aside, and which way |
 | `show lights` | **Light Ranges** | Where each lamp ends, in orange, and where it still gives 10 lux, in yellow. Lines behind walls are faint |
 | `show culling.freeze` | **Frozen Culling** | Keeps the current set of visible meshes, so you can fly out and see what the engine skips |
 | `show parts` | **Mesh Parts** | The parts of models. Red is a name that is not in the model. Orange is a part that no entity draws |
@@ -255,6 +274,40 @@ When you click **Play**, the viewport shows only the game, in the Lit mode and w
 | `show contacts` | **Contacts** | Where bodies touch |
 | `show velocities` | **Velocities** | The speed and direction of each body |
 | `show areas` | **Areas** | Where the terrain is clear or has a hole |
+
+### Wind
+
+These four overlays show the [wind](Wind.md) that the plants feel. They are drawn over any mode, and work together.
+
+![A meadow with two walls. Arrows and colors on the grass show that the air is slow behind the walls and fast in the gap between them](../Images/ViewWind.jpg)
+
+**Wind Arrows** puts an arrow on each square of the ground. Far away the squares are larger, so the arrows stay readable. A longer arrow means faster air, and slow air has a faint arrow. Gold arrows are where a Wind Source moves the air. The arrows lie flat, so they do not show air that goes up or down.
+
+**Gust Map** has one color for each speed:
+
+| Color | Speed of the air |
+|---|---|
+| Blue | 125 cm/s or less |
+| Cyan | 250 cm/s |
+| Yellow | 500 cm/s, a breeze |
+| Orange | 1000 cm/s |
+| Red | 2000 cm/s or more |
+
+The colors show the air and not the plants. So a stone has a color too, although it does not bend.
+
+**Wind Sources** draws a ball around each Wind Source, as large as its `Radius`. The arrows in it show its `Flow`: along, outward or around.
+
+**Pushed Plants** is purple where something pushes plants aside. The stronger the color, the harder the push. It fades while the plants stand up again.
+
+### Magnified Pixel
+
+`show pixel` draws the pixel under the mouse, and two pixels on each side of it, much larger.
+
+![A wire in front of the sky. A box beside the mouse shows a few pixels as large squares, with eight dots in the middle one](../Images/ViewPixel.jpg)
+
+[Smooth edges](AntiAliasing.md#how-it-works) look at eight places in each pixel, one in each frame. Each dot is one of these places, in the color that its frame saw there. The large dot is the newest one. The color of the pixel is the average of many frames, so on the edge of a wire some dots have the color of the wire and others the color behind it.
+
+It works in the same modes as the Brightness Probe. Without smooth edges it shows no dots.
 
 The viewport of the editor also has **Grid**, **Sprites**, **Icons**, **Camera frames**, and **Bounds**.
 

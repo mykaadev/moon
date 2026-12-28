@@ -75,6 +75,7 @@ void MWorldRenderer::DrawMeshes(MWorld& World, const FRenderFrame& Frame, MWorld
     {
         Renderer.SetGrid(Frame.Grid.GetValue());
     }
+    Renderer.SetWindView(Frame.WindView);
     DrawLights(Frame);
     if (Frame.bPartBoxes)
     {

@@ -77,6 +77,8 @@
 #include "Shaders/Tonemap.spv.h"
 #include "Shaders/Visibility.layout.h"
 #include "Shaders/Visibility.spv.h"
+#include "Shaders/WindView.layout.h"
+#include "Shaders/WindView.spv.h"
 
 #include <cstddef>
 
@@ -159,6 +161,9 @@ static_assert(LShaderLayoutLibrary::Matches<MInstanceScene::FSection>(OutlineMas
 static_assert(LShaderLayoutLibrary::Matches<FOutlineMaskConstants>(OutlineMaskLayout, "FOutlineMaskConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FOutlineConstants>(OutlineLayout, "FOutlineConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FGridConstants>(GridLayout, "FGridConstants"));
+static_assert(LShaderLayoutLibrary::Matches<FWindViewConstants>(WindViewLayout, "FWindViewConstants"));
+static_assert(LShaderLayoutLibrary::Matches<FWindConstants>(WindViewLayout, "FWind"));
+static_assert(LShaderLayoutLibrary::Matches<FPostProcessScene>(WindViewLayout, "FPostProcessScene"));
 static_assert(LShaderLayoutLibrary::Matches<FSkyTableConstants>(SkyTablesLayout, "FSkyTableConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FSkyLightConstants>(SkyLightLayout, "FSkyLightConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FSceneConstants>(SkyLightLayout, "FSceneConstants"));
@@ -404,6 +409,7 @@ void MVulkanScenePipelines::DescribeAll()
     AddCompute(EScenePipeline::Hzb, "Depth pyramid", FShaderCode("Hzb", HzbSpirv), "HzbMain");
     AddCompute(EScenePipeline::Exposure, "Exposure", FShaderCode("Exposure", ExposureSpirv), "MeasureMain");
     AddCompute(EScenePipeline::Probe, "Probe", FShaderCode("Probe", ProbeSpirv), "ProbeMain");
+    AddCompute(EScenePipeline::ProbeSeen, "Probe of one frame", FShaderCode("Probe", ProbeSpirv), "SeenMain");
 
     const FShaderCode Update = FShaderCode("ShadowUpdate", ShadowUpdateSpirv);
     AddCompute(EScenePipeline::ShadowChange, "Shadow pages changed", Update, "ChangeMain");
@@ -420,6 +426,7 @@ void MVulkanScenePipelines::DescribeAll()
     const FShaderCode AntiAlias = FShaderCode("AntiAlias", AntiAliasSpirv);
     AddFullScreen(EScenePipeline::AntiAlias, "Anti-aliasing", AntiAlias, LightFormat).Second = ThinMarkFormat;
     AddFullScreen(EScenePipeline::AntiAliasView, "Anti-aliasing history", AntiAlias, LightFormat).Fragment = "ViewMain";
+    AddFullScreen(EScenePipeline::AntiAliasThin, "Anti-aliasing thin pixels", AntiAlias, LightFormat).Fragment = "ThinMain";
 
     const FShaderCode Bloom = FShaderCode("Bloom", BloomSpirv);
     AddFullScreen(EScenePipeline::Downsample, "Bloom down", Bloom, LightFormat).Fragment = "DownsampleMain";
@@ -436,6 +443,12 @@ void MVulkanScenePipelines::DescribeAll()
     AddFullScreen(EScenePipeline::Outline, "Outline", FShaderCode("Outline", OutlineSpirv), Target).Blend =
         EBlend::Over;
     AddFullScreen(EScenePipeline::Grid, "Grid", FShaderCode("Grid", GridSpirv), Target).Blend = EBlend::Over;
+    const FShaderCode WindView = FShaderCode("WindView", WindViewSpirv);
+    AddFullScreen(EScenePipeline::WindView, "Wind over the ground", WindView, Target).Blend = EBlend::Over;
+    FPipelineDesc& WindArrows = AddFullScreen(EScenePipeline::WindArrows, "Wind arrows", WindView, Target);
+    WindArrows.Vertex = "ArrowVertexMain";
+    WindArrows.Fragment = "ArrowFragmentMain";
+    WindArrows.Blend = EBlend::Over;
 
     const FShaderCode Sprite = FShaderCode("Sprite", SpriteSpirv);
     FPipelineDesc& Sprites = AddFullScreen(EScenePipeline::Sprites, "Sprites", Sprite, Target);

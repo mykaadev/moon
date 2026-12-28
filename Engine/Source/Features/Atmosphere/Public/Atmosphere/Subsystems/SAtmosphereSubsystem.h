@@ -30,6 +30,9 @@ public: // Functions
     /** Keeps the clouds and the gusts of World in their places over the level */
     void OnOriginShifted(class MWorld& World, const FVector& Offset) override;
 
+    /** Adds the wind sources of World to Out while Debug shows them */
+    void AddDebugShapes(class MWorld& World, const class SDebugDrawSubsystem& Debug, float Alpha, TArray<struct FDebugShape>& Out) const override;
+
     /** The wind that blows in World now, with all its sources but nothing that pushes plants; unset for none */
     [[nodiscard]] TOptional<FRenderWind> FindWind(class MWorld& World) const;
 

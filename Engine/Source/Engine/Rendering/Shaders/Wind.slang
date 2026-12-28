@@ -259,7 +259,7 @@ public float3 GetAir(FWindState Wind, float3 Place)
 }
 
 // Which way, and how much, from 0 to 1, something pushes what is at Place in the world
-float2 GetPush(FWindState Wind, float3 Place)
+public float2 GetPush(FWindState Wind, float3 Place)
 {
     if (Wind.Pushes == nullptr)
     {

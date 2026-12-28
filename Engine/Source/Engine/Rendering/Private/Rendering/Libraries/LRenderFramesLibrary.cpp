@@ -40,6 +40,7 @@ FRenderFrame LRenderFramesLibrary::Build(
 
     Frame.bLightRanges = Debug != nullptr && Debug->IsShown(LRenderViewsLibrary::RangesCategory);
     Frame.bPartBoxes = Debug != nullptr && Debug->IsShown(LRenderViewsLibrary::PartsCategory);
+    Frame.WindView = LRenderViewsLibrary::GetWindView(Debug);
 
     AddSprites(World, Frame.Plane, Alpha, Frame.Sprites);
 

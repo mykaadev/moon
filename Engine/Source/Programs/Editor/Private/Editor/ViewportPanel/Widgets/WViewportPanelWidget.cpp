@@ -379,11 +379,11 @@ void WViewportPanelWidget::DrawOverlays(const WUICanvasWidget& Canvas, FVector2 
         WViewOverlayWidget::DrawLegend(Legend, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall), *Mode);
     }
 
-    // The brightness probe reads the pixel under the mouse, as it does in Play
+    // The brightness probe and the magnified pixel read the pixel under the mouse, as they do in Play
     const ATextureAsset* const Picture = GetPicture(Data.CurrentPane);
     if (Debug != nullptr && Picture != nullptr)
     {
-        LViewportLibrary::SetProbePixel(Data, WViewOverlayWidget::DrawProbeUnderMouse(Canvas, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall), *Debug,
+        LViewportLibrary::SetProbePixel(Data, WViewOverlayWidget::DrawUnderMouse(Canvas, Editor.GetApplication().GetUI().GetToolFont(EUIFont::MonoSmall), *Debug,
             Editor.GetApplication().GetRegistries().GetRegistry<MRenderViewRegistry>(), Editor.GetApplication().GetSubsystem<MRenderer>(),
             FVector2::One() * LUILibrary::GetPixelDensity(), Picture));
     }

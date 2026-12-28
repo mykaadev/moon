@@ -1299,6 +1299,27 @@ struct FGridConstants final
     float ShiftY = 0.0f;
 };
 
+// What the shader that draws the wind over the ground gets
+struct FWindViewConstants final
+{
+    /** Where FWindConstants and FPostProcessScene are */
+    VkDeviceAddress Wind = 0;
+    VkDeviceAddress Scene = 0;
+
+    /** The part of the target the scene covers, in pixels */
+    FVector2 ViewportPosition;
+    FVector2 ViewportSize;
+
+    /** What to draw: 1 for the arrows, 2 for the speed of the air, and 4 for what is pushed aside, added up */
+    uint32 Shown = 0;
+
+    /** The colors of the arrows, of those that a wind source moves, of what is pushed aside, and of the speeds */
+    FColor WindColor;
+    FColor SourceColor;
+    FColor PushColor;
+    FColor SpeedColors[5];
+};
+
 // What the shaders of the sky's tables get
 struct FSkyTableConstants final
 {
@@ -1518,7 +1539,9 @@ struct FProbeConstants final
     uint32 Texture = 0;
     uint32 X = 0;
     uint32 Y = 0;
-    uint32 Unused = 0;
+
+    /** 0 for AgX, 1 for PBR Neutral */
+    uint32 Tonemapper = 0;
 };
 
 // What the probe shader writes
@@ -1531,6 +1554,11 @@ struct FProbeResult final
     float Ev100 = 0.0f;
     float Exposure = 0.0f;
     float Unused[2] = {};
+
+    /** The pixel as the picture shows it, and what this frame alone saw at its place in it: in the colors of the display, with how much
+     * of it the scene covers */
+    FLinearColor Shown;
+    FLinearColor Seen;
 };
 
 // The exposure as the shaders keep it

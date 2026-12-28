@@ -121,6 +121,19 @@ What has a [Collider 3D](Physics3D.md) stops the wind. The air is calm behind a 
 5. **Pushed aside.** The GPU keeps a map of the ground around each camera. It says which way each spot was pushed, how hard and how high. The map fades, so the plants stand up again. Something soft goes far, and a trunk hardly moves.
 6. **Same place everywhere.** The picture, the shadow, the outline of a selected mesh and the smoothing of edges all use the same function. So they stay together.
 
+## See the wind
+
+Four overlays show the wind over your own scene, in the editor and in a game. Turn them on in the **Show** menu, or type a command:
+
+| Command | Shows |
+|---|---|
+| `show wind.arrows` | Which way the air moves over the ground, and how fast |
+| `show wind.gusts` | How fast the air moves, as colors |
+| `show wind.sources` | How far each Wind Source reaches, and which way it moves the air |
+| `show wind.pushes` | Where something pushes plants aside |
+
+They read the same wind as the plants, on the GPU. While they are off they cost nothing. [View Modes](Views.md#wind) explains the colors.
+
 ## Cost
 
 A scene without a wind pays nothing. With one, only meshes that sway cost more:
@@ -159,5 +172,7 @@ The scene `Atmosphere/Wilderness` of the project Sandbox has more than a hundred
 | `LVulkanWindLibrary` | Gives the wind to the passes, and what it moves to the shadows |
 | `Wind.slang` | Bends the corners |
 | `PushPlants.slang` | Makes the map of what is pushed aside |
+| `LVulkanWindViewLibrary`, `WindView.slang` | Draw the arrows, the colors of the speed and what is pushed aside over the scene |
+| `LWindShapesLibrary` | Draws the Wind Sources |
 
 The components are in `Engine/Source/Features/Atmosphere`. The renderer is in `Engine/Source/Engine/Rendering`.

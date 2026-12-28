@@ -29,6 +29,9 @@ public: // Functions
     static void DrawFrozenCulling(
         const TOptional<FFrozenCulling>& Frozen, const class MWorld& World, class MRenderer& Renderer);
 
+    /** What Debug shows of the wind over the ground; nothing without one */
+    [[nodiscard]] static FRenderWindView GetWindView(const class SDebugDrawSubsystem* Debug);
+
     /** Draws where Light is bright and where it ends with Renderer's depth-tested lines */
     static void DrawLightRange(class MRenderer& Renderer, const FRenderLight& Light);
 
@@ -77,11 +80,29 @@ public: // Variables
     /** The brightness probe's name, as the console's show and the setting debug.Show write it */
     static constexpr FStringView ProbeCategory = "probe";
 
+    /** The magnified pixel's name, as the console's show and the setting debug.Show write it */
+    static constexpr FStringView PixelCategory = "pixel";
+
     /** The light ranges overlay's name, as the console's show and the setting debug.Show write it */
     static constexpr FStringView RangesCategory = "lights";
 
     /** The frozen culling overlay's name, as the console's show and the setting debug.Show write it */
     static constexpr FStringView FreezeCategory = "culling.freeze";
+
+    /** The names of the overlays of the wind over the ground, as the console's show and the setting debug.Show write them */
+    static constexpr FStringView WindArrowsCategory = "wind.arrows";
+    static constexpr FStringView WindGustsCategory = "wind.gusts";
+    static constexpr FStringView WindPushesCategory = "wind.pushes";
+
+    /** The colors of the wind's arrows, of what is pushed aside, and of the speed of the air: 125 centimeters per second, then twice
+     * as fast for each color */
+    static constexpr FColor WindColor = FColor::FromHex(0xDCE6FF);
+    static constexpr FColor PushColor = FColor::FromHex(0x9B6BFF);
+    static constexpr FColor WindSpeedColors[] = {FColor::FromHex(0x2F78DE), FColor::FromHex(0x2AB0C8), FColor::FromHex(0xE6D04A),
+        FColor::FromHex(0xF08C2E), FColor::FromHex(0xE04848)};
+
+    /** The color of the air that a wind source moves, in every overlay of the wind */
+    static constexpr FColor WindSourceColor = FColor::FromHex(0xF2C46D);
 
     /** The mesh parts overlay's name, as the console's show and the setting debug.Show write it */
     static constexpr FStringView PartsCategory = "parts";

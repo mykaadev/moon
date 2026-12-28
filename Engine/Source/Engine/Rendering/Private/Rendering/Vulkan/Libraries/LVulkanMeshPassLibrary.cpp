@@ -90,6 +90,7 @@ EScenePipeline LVulkanMeshPassLibrary::GetPipeline(ESceneViewMode Mode)
     case ESceneViewMode::Lit:
     case ESceneViewMode::ExposureFalseColor:
     case ESceneViewMode::History:
+    case ESceneViewMode::ThinPixels:
         return EScenePipeline::Mesh;
     case ESceneViewMode::Wireframe:
         return EScenePipeline::MeshWire;

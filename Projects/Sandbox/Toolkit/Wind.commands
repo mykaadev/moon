@@ -11,6 +11,11 @@ script.wait --seconds=2
 play.start
 script.wait --seconds=6
 capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Wind-Walls.png --panel=window --area=8,90,1422,658
+show wind.arrows
+show wind.gusts
+script.wait --seconds=1
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Wind-Overlays.png --panel=window --area=8,90,1422,658
+show none
 play.stop
 scene.open --scene=Scenes/Atmosphere/Wind
 script.wait --seconds=2

@@ -16,9 +16,10 @@ enum class EScenePipeline : uint8
     MovingMesh,
     MovingMaskedMesh,
 
-    /** The smoothing of edges over frames, and the view of how much of the past it kept */
+    /** The smoothing of edges over frames, and the views of how much of the past it kept and of what it marked as thin */
     AntiAlias,
     AntiAliasView,
+    AntiAliasThin,
 
     /** Shadow casters by their positions alone, and casters that cut out pixels by their texture */
     Shadow,
@@ -84,6 +85,7 @@ enum class EScenePipeline : uint8
     Hzb,
     Exposure,
     Probe,
+    ProbeSeen,
 
     /** The steps that keep the shadow pages, in their order, and the marking of those the camera sees */
     ShadowChange,
@@ -109,6 +111,10 @@ enum class EScenePipeline : uint8
 
     /** The grid over the scene */
     Grid,
+
+    /** The wind over the ground, for the overlays that show it: its colors, and its arrows */
+    WindView,
+    WindArrows,
 
     /** The sky's tables, the light it gives the scene, in compute, and the sky behind the scene */
     SkyTransmittance,

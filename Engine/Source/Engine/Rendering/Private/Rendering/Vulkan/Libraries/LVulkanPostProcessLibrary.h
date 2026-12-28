@@ -24,13 +24,25 @@ public: // Functions
     /** Draws the view's light tonemapped, or its last post process, over the target. Inside the target's rendering */
     static void DrawTonemap(FVulkanScenePass& Pass);
 
+    /** Keeps the light that this frame alone saw at the probe's pixel, before its edges are smoothed, if the view's probe asked */
+    static void ProbeSeen(FVulkanScenePass& Pass);
+
     /** Reads into OutProbe the light the view's probe asked for, if it asked */
     static void ReadProbe(class MVulkanDevice& Device, FVulkanViewSlot& InFlight, TOptional<FLightProbe>& OutProbe);
 
     /** How the tonemap shows the image in the view Mode */
     [[nodiscard]] static ETonemapMode GetTonemapMode(ESceneViewMode Mode);
 
+    /** Writes what post processes and overlays read the depth of the view with, and gives its address */
+    [[nodiscard]] static VkDeviceAddress WriteScene(FVulkanScenePass& Pass);
+
 private:
+    /** Display, whose values are those of the display already, over Background as much as its alpha says */
+    [[nodiscard]] static FColor ToColor(const FLinearColor& Display, FColor Background);
+
+    /** What the probe shader gets to read the probe's pixel of Image */
+    [[nodiscard]] static struct FProbeConstants MakeProbe(const FVulkanScenePass& Pass, const struct FVulkanImage& Image);
+
     /** What the tonemap reads for the view */
     [[nodiscard]] static FTonemapConstants GetTonemapConstants(const FVulkanScenePass& Pass);
 
@@ -39,9 +51,6 @@ private:
 
     /** Whether the post process Run has a pipeline */
     [[nodiscard]] static bool HasPipeline(const FVulkanScenePass& Pass, const FPostProcessRun& Run);
-
-    /** Writes what the view's post processes read depth with, and gives its address */
-    [[nodiscard]] static VkDeviceAddress WriteScene(FVulkanScenePass& Pass);
 
     /** Makes Images' two post process pictures once, the size of the light */
     static void ReservePost(class MVulkanDevice& Device, FVulkanSceneImages& Images);

@@ -182,11 +182,17 @@ struct FDrawScene final
     /** The grid over the scene; unset for none, which costs nothing */
     TOptional<FRenderGrid> Grid;
 
+    /** What is drawn of the wind over the ground; empty for nothing */
+    FRenderWindView WindView;
+
     /** The pixel, from the top-left of the viewport, whose light is read back */
     TOptional<FVector2> ProbePixel;
 
     /** The number the reading at ProbePixel carries back */
     uint32 ProbeRequest = 0;
+
+    /** The color behind the scene, which the pixel at ProbePixel shows where the scene has nothing */
+    FColor ProbeBackground;
 };
 
 // Drawing into one target, in order

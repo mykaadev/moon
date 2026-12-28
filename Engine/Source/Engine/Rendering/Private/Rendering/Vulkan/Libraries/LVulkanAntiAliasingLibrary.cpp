@@ -4,6 +4,7 @@
 #include "Rendering/Types/FDrawList.h"
 #include "Rendering/Vulkan/Libraries/LVulkanBarriersLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanPipelinesLibrary.h"
+#include "Rendering/Vulkan/Libraries/LVulkanPostProcessLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanSceneDrawsLibrary.h"
 #include "Rendering/Vulkan/Objects/MGpuZone.h"
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
@@ -99,19 +100,26 @@ void LVulkanAntiAliasingLibrary::Record(FVulkanScenePass& Pass)
     LVulkanSceneDrawsLibrary::Draw(Pass, EScenePipeline::AntiAlias, Constants);
     vkCmdEndRendering(Pass.Commands);
 
-    // The view of what was kept is drawn from the same images, so it does not change the picture it shows
-    if (View.ViewMode == ESceneViewMode::History)
+    // The views of the smoothing are drawn from the same images, so they do not change the picture they show
+    if (ShowsSmoothing(View.ViewMode))
     {
-        if (!Images.HistoryView.IsValid())
+        if (!Images.SmoothingView.IsValid())
         {
-            Images.HistoryView = Pass.Device->MakeTarget(Pass.Size, MVulkanScenePipelines::LightFormat, "History view");
+            Images.SmoothingView = Pass.Device->MakeTarget(Pass.Size, MVulkanScenePipelines::LightFormat, "Smoothing view");
         }
-        LVulkanBarriersLibrary::Use(Pass.Commands, Pass.Frame, FGpuAccess(*Images.HistoryView, EGpuUse::ColorTarget));
-        LVulkanSceneDrawsLibrary::DrawOver(Pass, *Images.HistoryView, EScenePipeline::AntiAliasView, Constants, false);
-        LVulkanBarriersLibrary::Use(Pass.Commands, Pass.Frame, FGpuAccess(*Images.HistoryView, EGpuUse::ShaderRead));
+        const EScenePipeline Pipeline = View.ViewMode == ESceneViewMode::ThinPixels ? EScenePipeline::AntiAliasThin : EScenePipeline::AntiAliasView;
+        LVulkanBarriersLibrary::Use(Pass.Commands, Pass.Frame, FGpuAccess(*Images.SmoothingView, EGpuUse::ColorTarget));
+        LVulkanSceneDrawsLibrary::DrawOver(Pass, *Images.SmoothingView, Pipeline, Constants, false);
+        LVulkanBarriersLibrary::Use(Pass.Commands, Pass.Frame, FGpuAccess(*Images.SmoothingView, EGpuUse::ShaderRead));
     }
+    LVulkanPostProcessLibrary::ProbeSeen(Pass);
     State.LastHistory = 1 - State.LastHistory;
     ++State.HistoryFrames;
+}
+
+bool LVulkanAntiAliasingLibrary::ShowsSmoothing(ESceneViewMode Mode)
+{
+    return Mode == ESceneViewMode::History || Mode == ESceneViewMode::ThinPixels;
 }
 
 void LVulkanAntiAliasingLibrary::AddAccesses(const FVulkanScenePass& Pass, TArrayView<FGpuAccess> Accesses, int32& Count)
@@ -126,7 +134,7 @@ bool LVulkanAntiAliasingLibrary::IsSmoothed(const FDrawScene& Scene)
 {
     const ESceneViewMode Mode = Scene.View.ViewMode;
     const bool bShowsLight =
-        Mode == ESceneViewMode::Lit || Mode == ESceneViewMode::ExposureFalseColor || Mode == ESceneViewMode::History;
+        Mode == ESceneViewMode::Lit || Mode == ESceneViewMode::ExposureFalseColor || ShowsSmoothing(Mode);
     return Scene.bAntiAliasing && Scene.View.IsPerspective() && bShowsLight;
 }
 

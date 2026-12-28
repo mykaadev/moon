@@ -8,7 +8,7 @@ class LVulkanWindLibrary final
 {
 public: // Functions
     /** Writes the wind of Pass, now and when its view was last drawn, for its passes to read, and makes the map of what is
-     * pushed aside. Nothing when no mesh sways */
+     * pushed aside. Nothing when no mesh sways and no overlay shows the wind */
     static void Plan(FVulkanScenePass& Pass, const MInstanceScene& Instances);
 
 private: // Types

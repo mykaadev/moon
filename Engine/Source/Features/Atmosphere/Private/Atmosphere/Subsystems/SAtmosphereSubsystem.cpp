@@ -8,6 +8,7 @@
 #include "Atmosphere/Components/CStarsComponent.h"
 #include "Atmosphere/Components/CWindComponent.h"
 #include "Atmosphere/Components/CWindSourceComponent.h"
+#include "Atmosphere/Libraries/LWindShapesLibrary.h"
 #include "Atmosphere/Objects/MAirFlow.h"
 #include "Atmosphere/Types/FPlantSettings.h"
 #include "Atmosphere/Types/FWindSettings.h"
@@ -17,6 +18,7 @@
 #include "World/Components/CDirectionalLightComponent.h"
 #include "World/Components/CSkyLightComponent.h"
 #include "World/Components/CTransformComponent.h"
+#include "World/Debug/Subsystems/SDebugDrawSubsystem.h"
 #include "World/Objects/MSession.h"
 #include "World/Objects/MWorld.h"
 #include "World/Registries/MComponentRegistry.h"
@@ -289,6 +291,21 @@ void SAtmosphereSubsystem::AddWind(MWorld& World, FSceneView& View)
         Problem = "The Wind points straight up or down, so it does not blow. Turn its entity to point along the ground.";
     }
     LogProblem(Problem, WindProblem);
+}
+
+void SAtmosphereSubsystem::AddDebugShapes(MWorld& World, const SDebugDrawSubsystem& Debug, float, TArray<FDebugShape>& Out) const
+{
+    if (!Debug.IsShown(LWindShapesLibrary::Category))
+    {
+        return;
+    }
+    if (const TOptional<FRenderWind> Wind = FindOpenWind(World); Wind.IsSet())
+    {
+        for (const FRenderWindSource& Source : Wind.GetValue().Sources)
+        {
+            LWindShapesLibrary::AddSource(Out, Source);
+        }
+    }
 }
 
 TOptional<FRenderWind> SAtmosphereSubsystem::FindWind(MWorld& World) const

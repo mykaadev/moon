@@ -105,6 +105,9 @@ enum class ESceneViewMode : uint8
 
     /** Each triangle in a color of its own */
     Triangles,
+
+    /** Which pixels show something thinner than a pixel, and so keep their past when edges are smoothed */
+    ThinPixels,
 };
 
 // The scene's light at one pixel of a view, read back from the GPU
@@ -130,6 +133,18 @@ struct FLightProbe final
 
     /** The number RequestLightProbe returned when this reading was asked for */
     uint32 Request = 0;
+
+    /** How many places in a pixel the frames look at in turn when edges are smooth */
+    static constexpr int32 PlaceCount = 8;
+
+    /** The pixel as the picture shows it */
+    FColor Shown;
+
+    /** The place in the pixel that the last frame looked at, as LAntiAliasingLibrary counts them; unset without smooth edges */
+    TOptional<int32> Place;
+
+    /** What the last frame that looked at each place saw there; unset until one did */
+    TStaticArray<TOptional<FColor>, PlaceCount> Seen;
 };
 
 // Whether a shape drawn in a 3D scene is hidden behind the scene's surfaces
@@ -595,6 +610,22 @@ struct FRenderGrid final
 
     /** Pixels per point of the display: the least width of a line */
     float Scale = 1.0f;
+};
+
+// What a view shows of the wind over its ground
+struct FRenderWindView final
+{
+    /** An arrow in each cell of the ground, the way the air moves there and as long as it is fast */
+    bool bArrows = false;
+
+    /** How fast the air moves, as colors */
+    bool bGusts = false;
+
+    /** What was pushed aside, and which way */
+    bool bPushes = false;
+
+    /** True when it shows nothing, which costs nothing */
+    [[nodiscard]] bool IsEmpty() const { return !bArrows && !bGusts && !bPushes; }
 };
 
 // A texture loaded into GPU memory from an image, as the textures view lists it

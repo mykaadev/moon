@@ -18,6 +18,9 @@ public: // Functions
     /** Records the blend of this frame's light into the view's picture, which later passes read */
     static void Record(FVulkanScenePass& Pass);
 
+    /** True for a mode that shows what the smoothing did to each pixel, and not the picture */
+    [[nodiscard]] static bool ShowsSmoothing(ESceneViewMode Mode);
+
     /** What the images of the view need before meshes are drawn that write how far they moved */
     static void AddAccesses(const FVulkanScenePass& Pass, TArrayView<struct FGpuAccess> Accesses, int32& Count);
 
