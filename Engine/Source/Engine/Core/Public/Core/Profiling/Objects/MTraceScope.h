@@ -21,7 +21,11 @@ public: // Functions
 
 #if ENGINE_BUILD_SHIPPING
     #define ENGINE_TRACE_SCOPE(Name)
+    #define ENGINE_TRACE_SCOPE_TEXT(Text)
 #else
     /** Times the rest of the scope as a zone. Name must be a string literal */
     #define ENGINE_TRACE_SCOPE(Name) const MTraceScope ENGINE_TRACE_JOIN(TraceScope, __LINE__)(Name "")
+
+    /** Times the rest of the scope as a zone named Text, which may be made at runtime, such as the id of a panel */
+    #define ENGINE_TRACE_SCOPE_TEXT(Text) const MTraceScope ENGINE_TRACE_JOIN(TraceScope, __LINE__)(LTraceLibrary::KeepName(Text))
 #endif

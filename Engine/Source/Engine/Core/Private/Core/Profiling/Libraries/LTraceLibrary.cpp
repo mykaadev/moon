@@ -4,6 +4,8 @@
 #include "Core/Math/Libraries/LMathLibrary.h"
 #include "Core/Misc/Libraries/LCheckLibrary.h"
 #include "Core/Misc/Libraries/LSystemLibrary.h"
+#include "Core/Strings/Types/FString.h"
+#include "Core/Templates/Types/TUniquePtr.h"
 
 MMutex LTraceLibrary::Mutex;
 TArray<FTraceFrame> LTraceLibrary::Frames;
@@ -127,6 +129,21 @@ void LTraceLibrary::BeginFrame()
     Current.Index = NextIndex;
     Current.Messages = MoveTemp(Startup);
     Current.StartNanoseconds = Time;
+}
+
+const char* LTraceLibrary::KeepName(FStringView Text)
+{
+    // Each text has its own place in memory, which stays when the map grows
+    static TMap<FString, TUniquePtr<FString>> Names;
+    const MScopeLock Lock(Mutex);
+    if (const TUniquePtr<FString>* const Known = Names.Find(Text))
+    {
+        return (*Known)->GetCStr();
+    }
+    TUniquePtr<FString> Name = MakeUnique<FString>(Text);
+    const char* const Letters = Name->GetCStr();
+    Names.Add(FString(Text), MoveTemp(Name));
+    return Letters;
 }
 
 void LTraceLibrary::BeginZone(const char* Name)

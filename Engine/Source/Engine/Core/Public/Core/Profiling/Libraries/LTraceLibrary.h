@@ -27,6 +27,9 @@ public: // Functions
     /** Starts a zone on this thread. Name must be a string literal */
     static void BeginZone(const char* Name);
 
+    /** Text as the name of zones and counters, for names that are only known at runtime. Each text is kept until the program ends */
+    [[nodiscard]] static const char* KeepName(FStringView Text);
+
     /** Ends the zone that this thread started last */
     static void EndZone();
 

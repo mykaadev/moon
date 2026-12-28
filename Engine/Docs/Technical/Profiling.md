@@ -75,7 +75,7 @@ void BEnemySpawnerBehavior::OnFixedUpdate(float FixedDeltaTime)
 }
 ```
 
-The zone ends at the end of the block. Its name must be text in quotes, not a variable. Zones also work in [jobs](Jobs.md).
+The zone ends at the end of the block. Its name must be text in quotes. For a name in a variable, such as the name of a level, use `ENGINE_TRACE_SCOPE_TEXT(Name)`. Zones also work in [jobs](Jobs.md).
 
 ### Count something
 

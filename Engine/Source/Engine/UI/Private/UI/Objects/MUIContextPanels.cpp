@@ -1,5 +1,6 @@
 #include "UI/Objects/MUIContext.h"
 
+#include "Core/Profiling/Objects/MTraceScope.h"
 #include "UI/Libraries/LUIDockTreesLibrary.h"
 #include "UI/Libraries/LUIImGuiLibrary.h"
 #include "UI/Libraries/LUILayoutsLibrary.h"
@@ -251,6 +252,7 @@ void MUIContext::BuildPendingLayout(uint32 DockSpaceId)
 
 void MUIContext::DrawPanel(const FUIPanel& Panel)
 {
+    ENGINE_TRACE_SCOPE_TEXT(Panel.Desc.Id.GetText());
     const FUIPanelDesc& Desc = Panel.Desc;
     const FName Id = Desc.Id;
     const FString Name = LUIDockTreesLibrary::GetWindowName(Desc);
