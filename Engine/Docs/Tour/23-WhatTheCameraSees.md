@@ -36,7 +36,7 @@ The CPU gives the GPU a list of all meshes, and the GPU decides what to draw. It
 
 ## Many versions of small parts
 
-<!-- stop {"id": "sees-levels", "file": "Engine/Source/Engine/Assets/Private/Assets/Meshes/Libraries/LClusterLevelsLibrary.cpp", "from": "void LClusterLevelsLibrary::AddSection(", "to": "Set.Clusters[Index].Parent = Group;", "mark": ["MakeGroups(", "FindBorders(", "Simplify(Works[Index]", ".Parent = Group"], "checked": "21f90aafb632"} -->
+<!-- stop {"id": "sees-levels", "file": "Engine/Source/Engine/Assets/Private/Assets/Meshes/Libraries/LClusterLevelsLibrary.cpp", "from": "void LClusterLevelsLibrary::AddSection(", "to": "Set.Clusters[Index].Parent = Group;", "mark": ["MakeGroups(", "FindBorders(", "Simplify(Works[Index]", ".Parent = Group"], "checked": "a0ae3d7b1d79"} -->
 
 This work is done long before the frame. The engine cuts a mesh into clusters of up to 128 triangles that lie together. Here it takes about 16 clusters at a time and makes the whole group simpler. It does the same with the result, until one cluster is left or nothing gets simpler. The border of a group stays as it is, so a simple group still fits to a detailed one next to it. Loose leaves and blades of grass have no such border: they get fewer and larger, so a far tree stays full. For an imported model, the editor does this work and keeps the result in a file, so a game that you share does not do it again.
 

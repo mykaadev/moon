@@ -48,6 +48,7 @@ void MMeshPartition::SetPieces(const TArray<FMeshPiece>& InPieces, FPieceBuild B
         Piece.Source = Source;
         PickDetail(Piece);
     }
+    bSettled = false;
     BuildMesh = MakeShared<const FPieceBuild>(MoveTemp(Build));
 }
 
@@ -60,8 +61,18 @@ void MMeshPartition::SetMaterials(TArray<FMeshMaterial> InMaterials, uint64 InKe
     }
 }
 
+void MMeshPartition::SetViews(TArray<FDetailView> InViews)
+{
+    bSettled = bSettled && Views.IsEmpty() && InViews.IsEmpty();
+    Views = MoveTemp(InViews);
+}
+
 TArray<int32> MMeshPartition::Update()
 {
+    if (bSettled)
+    {
+        return {};
+    }
     Running.RemoveAll([](const FJobHandle& Job)
     {
         return MJobSystem::IsDone(Job);
@@ -107,6 +118,7 @@ TArray<int32> MMeshPartition::Update()
     }
     if (Waiting.IsEmpty())
     {
+        bSettled = Views.IsEmpty() && !IsBuilding();
         return Changed;
     }
     ENGINE_TRACE_COUNTER("MeshPartition.Builds", Waiting.Num());

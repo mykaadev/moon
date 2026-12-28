@@ -5,12 +5,14 @@
 #include "Assets/Types/FAssetId.h"
 #include "Core/CoreMinimal.h"
 #include "MeshPartition/Partition/Objects/MMeshPartition.h"
+#include "MeshPartition/Partition/Objects/MPieceChildren.h"
 #include "Terrain/Objects/MTerrainModifiers.h"
 #include "Terrain/Subsystems/STerrainSculptsSubsystem.h"
 #include "Terrain/Types/FTerrainGround.h"
 #include "Terrain/Types/TerrainTypes.h"
 #include "World/Subsystems/SSubsystem.h"
 #include "World/Types/FEntity.h"
+#include "World/Types/TEntityFollower.h"
 
 // Makes each Terrain's generated, unsaved ground: chunks that are each built on their own, and what bodies stand on
 class STerrainSubsystem final : public SSubsystem
@@ -56,7 +58,7 @@ private: // Types
     struct FMade final
     {
         /** The terrain's entity */
-        FEntity Terrain;
+        FEntity Entity;
 
         /** A hash of everything the ground was made from; 0 before it is made */
         uint64 Inputs = 0;
@@ -89,17 +91,13 @@ private: // Types
         /** The areas that cut holes, as they were when the ground was last looked at */
         TArray<FAreaCapsule> HoleAreas;
 
-        /** The child of each chunk; one may be gone, or not made yet */
-        TArray<FEntity> Children;
-
         /** The holes and what they were made from, and a hash of those in each chunk */
         uint64 HolesKey = 0;
         TSharedPtr<const TArray<uint8>> Holes;
         TArray<uint64> ChunkHoles;
 
-        /** The chunks that show, and those that take their place once they are all built */
-        TUniquePtr<MMeshPartition> Chunks;
-        TUniquePtr<MMeshPartition> NextChunks;
+        /** The chunks that show; with another Layout, all together once they are built */
+        TUniquePtr<MPieceChildren> Chunks;
 
         /** What bodies stand on in each chunk; null while the height image does that */
         TUniquePtr<MMeshPartition> Collision;
@@ -133,7 +131,10 @@ private: // Types
     };
 
 private: // Functions
-    /** Remakes the ground of each World terrain whose inputs changed and releases what went away */
+    /** Takes in the terrains that came to World and lets go of those that went. True when one, or what may shape it, changed */
+    bool FollowTerrains(class MWorld& World);
+
+    /** Remakes the ground of each terrain whose inputs changed */
     void Refresh(class MWorld& World);
 
     /** Remakes Made's ground when its inputs changed */
@@ -169,12 +170,6 @@ private: // Functions
     /** Gives Made's child for chunk Chunk the shape that was built for it to collide with */
     static void SetChunkCollider(FMade& Made, int32 Chunk);
 
-    /** Has Made's child for chunk Chunk draw the mesh that was built for it */
-    static void ShowChunk(FMade& Made, int32 Chunk);
-
-    /** Has Made's chunks draw with the material Id, or with their own for an empty one */
-    static void ShowGraphMaterial(FMade& Made, FAssetId Id);
-
     /** Takes the chunks that were built, and shows them */
     void FinishBuilds();
 
@@ -187,14 +182,8 @@ private: // Functions
     /** Tells Made's chunks which camera of World looks at them */
     static void SetViews(class MWorld& World, FMade& Made);
 
-    /** Made's child for chunk Chunk, at its place */
-    [[nodiscard]] static FEntity FindChunk(FMade& Made, int32 Chunk);
-
     /** Lets go of everything Made holds */
     void ReleaseAll(FMade& Made);
-
-    /** The terrain of Entity, or null */
-    [[nodiscard]] const FMade* FindMade(FEntity Entity) const;
 
     /** A hash of what gives chunk Chunk of Made its shape, continuing Seed */
     [[nodiscard]] static uint64 GetChunkKey(const FMade& Made, uint64 Seed, int32 Chunk);
@@ -203,9 +192,6 @@ private: // Functions
     [[nodiscard]] static uint64 GetSurfaceHash(const FMeshMaterial& Surface);
 
 private: // Variables
-    /** The change list of terrains and areas, so a game builds ground added later */
-    int32 Changes = IndexNone;
-
     /** Runs the builds, or null to build at once; the application owns it */
     class MJobSystem* Jobs = nullptr;
 
@@ -227,6 +213,6 @@ private: // Variables
     /** The change of the assets that the terrains were last made after */
     uint64 SeenAssets = 0;
 
-    /** The terrains seen, with what was made for them */
-    TArray<FMade> Terrains;
+    /** The terrains, with what was made for them */
+    TEntityFollower<FMade, struct CTerrainComponent, struct CAreaComponent, struct CTerrainModifierComponent, struct CTerrainVolumeComponent, struct CSplineComponent> Terrains;
 };

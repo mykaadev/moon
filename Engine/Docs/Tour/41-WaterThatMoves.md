@@ -32,7 +32,7 @@ The waves that you see on water are not there. The surface is a mesh that stands
 
 ## From a spline to pieces
 
-<!-- stop {"id": "water-pieces", "file": "Engine/Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp", "from": "    FWaterSource Source;", "to": 23, "mark": ["MSplinePath(Made.Spline", "MakeShared<const FWaterSource>", "Body->GetPieces(*Made.Source)", "Made.Pieces->SetPieces"], "checked": "4094990a2e60"} -->
+<!-- stop {"id": "water-pieces", "file": "Engine/Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp", "from": "    FWaterSource Source;", "to": "    Made.Surface->ShowAll();", "mark": ["MSplinePath(", "MakeShared<const FWaterSource>", "Body->GetPieces(*Made.Source)", "Partition.SetPieces("], "checked": "7c14fa0b37e8"} -->
 
 When the Water component or the spline beside it changes, this code runs. The body, such as a river or a lake, says which pieces its surface has. The [mesh partition](../Technical/MeshPartition.md) then builds the mesh of each piece on a worker thread. The source is shared and constant, so a build can still read it while you move the next point. Each piece carries a key made from its content, and a piece whose key is the same is not built again.
 
@@ -80,7 +80,7 @@ The depth behind the water, less its own, is how much water you look through. Th
 
 ## Asking for the surface
 
-<!-- stop {"id": "water-ask", "file": "Engine/Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp", "from": "TOptional<FWaterSurface> SWaterSubsystem::FindSurface(", "to": null, "mark": ["InverseTransformPosition(Point)", "Body->FindSurface", "Made.Values.Level", "Found.Velocity", "bNearer"], "checked": "0ce5dbd4af80"} -->
+<!-- stop {"id": "water-ask", "file": "Engine/Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp", "from": "TOptional<FWaterSurface> SWaterSubsystem::FindSurface(", "to": null, "mark": ["InverseTransformPosition(Point)", "Body->FindSurface", "Made.Values.Level", "Found.Velocity", "bNearer"], "checked": "732281fea492"} -->
 
 Code does not ask the mesh. It asks the body, which knows its shape as a formula: the outline of a lake, or the nearest place of a spline. The answer has the location, the way the surface faces and the speed of the flow. Water can lie over water, such as a pool on a roof above a lake. So the function takes the lowest surface over the point, and only without one the highest below it. The engine itself never asks: this is for the code of a game. The waves are not in the answer, because they are not in the shape.
 

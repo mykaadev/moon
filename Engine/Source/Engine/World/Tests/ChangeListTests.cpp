@@ -1,5 +1,6 @@
 #include "World/Components/CTransformComponent.h"
 #include "World/Objects/MWorld.h"
+#include "World/Types/TEntityFollower.h"
 
 #include <doctest/doctest.h>
 
@@ -144,3 +145,60 @@ public: // Variables
     /** How far it goes in a frame, in centimeters */
     float FrameStride = 0.0f;
 };
+
+// What a follower keeps for an entity in the test
+struct FChangeTestRecord final
+{
+    /** Its entity */
+    FEntity Entity;
+
+    /** How often it changed, the first time included */
+    int32 Changes = 0;
+};
+
+TEST_CASE("A follower keeps one record for each active entity with the component, and looks only at what changed")
+{
+    TUniquePtr<MWorld> World = MWorld::Create();
+    const auto Make = [&World](FStringView Name)
+    {
+        const FEntity Entity = World->CreateEntity(Name);
+        Entity.AddComponent<CTransformComponent>();
+        Entity.AddComponent<FChangeTestA>();
+        return Entity;
+    };
+    const FEntity First = Make("First");
+    const FEntity Second = Make("Second");
+    const FEntity Third = Make("Third");
+    TEntityFollower<FChangeTestRecord, FChangeTestA, FChangeTestB> Follower;
+    int32 Left = 0;
+    const auto Follow = [&World, &Follower, &Left]()
+    {
+        return Follower.Follow(*World, [&Left](const FChangeTestRecord&) { ++Left; }, [](FChangeTestRecord& Record) { ++Record.Changes; });
+    };
+    CHECK(Follow());
+    CHECK(Follower.GetRecords().Num() == 3);
+    CHECK_FALSE(Follow());
+
+    // An edit reaches its record alone, also through the other type
+    const FChangeTestRecord* const Kept = Follower.Find(Third);
+    Third.EditComponent<FChangeTestA>().Value = 1;
+    CHECK(Follow());
+    Third.AddComponent<FChangeTestB>();
+    CHECK(Follow());
+    CHECK(Kept->Changes == 3);
+    CHECK(Follower.Find(Second)->Changes == 1);
+
+    // Off, without the component or destroyed: gone, and the others keep their records
+    First.SetActive(false);
+    Second.RemoveComponent<FChangeTestA>();
+    CHECK(Follow());
+    CHECK(Left == 2);
+    CHECK(Follower.Find(First) == nullptr);
+    CHECK(Follower.Find(Third) == Kept);
+    First.SetActive(true);
+    Third.Destroy();
+    CHECK(Follow());
+    CHECK(Left == 3);
+    REQUIRE(Follower.GetRecords().Num() == 1);
+    CHECK(Follower.Find(First)->Changes == 1);
+}

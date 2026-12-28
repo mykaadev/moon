@@ -4,8 +4,6 @@
 #include "Core/Jobs/Objects/MJobSystem.h"
 #include "Core/Misc/Libraries/LHashLibrary.h"
 #include "Water/Components/CWaterComponent.h"
-#include "World/Components/CStaticMeshComponent.h"
-#include "World/Components/CTransformComponent.h"
 #include "World/Libraries/LGeneratedChildrenLibrary.h"
 #include "World/Objects/MSession.h"
 #include "World/Registries/MComponentRegistry.h"
@@ -33,40 +31,47 @@ void SWaterSubsystem::Initialize(MSession& Session)
 
 void SWaterSubsystem::OnStart(MWorld& World)
 {
-    Changes = World.WatchChanges<CWaterComponent, CSplineComponent>();
-    Refresh(World);
-    ShowFinished();
-    static_cast<void>(World.TakeChanges(Changes));
+    OnUpdate(World, 0.0f);
 }
 
 void SWaterSubsystem::OnUpdate(MWorld& World, float)
 {
-    ShowFinished();
-    if (!World.TakeChanges(Changes).IsEmpty())
+    const auto Leave = [](const FMade& Made)
     {
-        Refresh(World);
+        if (Made.Entity.IsValid())
+        {
+            LGeneratedChildrenLibrary::DestroyAll(Made.Entity);
+        }
+    };
+    (void)Waters.Follow(World, Leave, [this](FMade& Made) { SetPieces(Made); });
+    for (const TUniquePtr<FMade>& Made : Waters.GetRecords())
+    {
+        if (Made->Surface.IsValid())
+        {
+            Made->Surface->Update();
+        }
     }
 }
 
-void SWaterSubsystem::OnEditUpdate(MWorld& World, float)
+void SWaterSubsystem::OnEditUpdate(MWorld& World, float DeltaTime)
 {
-    Refresh(World);
-    ShowFinished();
+    OnUpdate(World, DeltaTime);
 }
 
 bool SWaterSubsystem::IsLoading() const
 {
-    return Waters.ContainsByPredicate([](const FMade& Made)
+    return Waters.GetRecords().ContainsByPredicate([](const TUniquePtr<FMade>& Made)
     {
-        return Made.Pieces.IsValid() && Made.Pieces->IsBuilding();
+        return Made->Surface.IsValid() && Made->Surface->IsBuilding();
     });
 }
 
 TOptional<FWaterSurface> SWaterSubsystem::FindSurface(const FVector& Point) const
 {
     TOptional<FWaterSurface> Best;
-    for (const FMade& Made : Waters)
+    for (const TUniquePtr<FMade>& Each : Waters.GetRecords())
     {
+        const FMade& Made = *Each;
         const FWaterBody* const Body = Made.Values.Body.Get();
         if (Body == nullptr || !Made.Source.IsValid() || !Made.Entity.IsValid())
         {
@@ -101,65 +106,20 @@ float SWaterSubsystem::GetDepth(const FVector& Point) const
     return Surface.IsSet() ? LMathLibrary::Max(Surface.GetValue().Location.Z - Point.Z, 0.0f) : 0.0f;
 }
 
-void SWaterSubsystem::Refresh(MWorld& World)
-{
-    TArray<FEntity> Entities;
-    World.Each<CWaterComponent>([&Entities](FEntity Entity, const CWaterComponent&)
-    {
-        if (Entity.IsActive() && Entity.HasComponent<CTransformComponent>())
-        {
-            Entities.Add(Entity);
-        }
-    });
-    for (int32 Index = Waters.Num() - 1; Index >= 0; --Index)
-    {
-        const FEntity Entity = Waters[Index].Entity;
-        if (Entities.Contains(Entity))
-        {
-            continue;
-        }
-        if (Entity.IsValid())
-        {
-            LGeneratedChildrenLibrary::DestroyAll(Entity);
-        }
-        Waters.RemoveAt(Index);
-    }
-    for (const FEntity Entity : Entities)
-    {
-        FMade* Made = Waters.FindByPredicate([Entity](const FMade& Each)
-        {
-            return Each.Entity == Entity;
-        });
-        const CWaterComponent& Values = Entity.GetComponent<CWaterComponent>();
-        const CSplineComponent* const Found = Entity.FindComponent<CSplineComponent>();
-        const CSplineComponent Spline = Found != nullptr ? *Found : CSplineComponent();
-        if (Made != nullptr && Made->Values == Values && Made->Spline == Spline)
-        {
-            continue;
-        }
-        if (Made == nullptr)
-        {
-            Made = &Waters.Emplace();
-            Made->Entity = Entity;
-        }
-        Made->Values = Values;
-        Made->Spline = Spline;
-        SetPieces(*Made);
-    }
-}
-
 void SWaterSubsystem::SetPieces(FMade& Made) const
 {
     if (Loader == nullptr)
     {
         return;
     }
-    if (!Made.Pieces.IsValid())
+    if (!Made.Surface.IsValid())
     {
-        Made.Pieces = MakeUnique<MMeshPartition>(Jobs, *Loader);
+        Made.Surface = MakeUnique<MPieceChildren>(Jobs, *Loader, Made.Entity, "Surface");
     }
+    Made.Values = Made.Entity.GetComponent<CWaterComponent>();
+    const CSplineComponent* const Spline = Made.Entity.FindComponent<CSplineComponent>();
     FWaterSource Source;
-    Source.Spline = MSplinePath(Made.Spline, FTransform(), SplineError);
+    Source.Spline = MSplinePath(Spline != nullptr ? *Spline : CSplineComponent(), FTransform(), SplineError);
     Source.Flow = Made.Values.Look.Flow;
     Made.Source = MakeShared<const FWaterSource>(MoveTemp(Source));
     TArray<FMeshPiece> Pieces;
@@ -167,53 +127,23 @@ void SWaterSubsystem::SetPieces(FMade& Made) const
     {
         Pieces = Body->GetPieces(*Made.Source);
     }
-    Made.Origins.Clear();
-    for (const FMeshPiece& Piece : Pieces)
+    for (FMeshPiece& Piece : Pieces)
     {
-        Made.Origins.Add(Piece.Origin);
+        Piece.Origin.Z += Made.Values.Level;
     }
     const FMeshMaterial Material = MakeMaterial(Made.Values);
     const FWaterLook& Look = Material.Water;
     const TArray<float> Looks = {
         Material.Roughness, Look.Clearness, Look.WaveHeight, Look.WaveLength, Look.Flow, Look.Foam};
-    Made.Pieces->SetMaterials({Material}, LHashLibrary::Floats(LMathLibrary::BitCast<uint32>(Made.Values.Color), Looks));
-    Made.Pieces->SetPieces(Pieces, [Body = Made.Values.Body, Shared = Made.Source](int32 Piece)
+
+    // Each piece changes on its own, so all of them have one layout
+    MMeshPartition& Partition = Made.Surface->Choose(0);
+    Partition.SetMaterials({Material}, LHashLibrary::Floats(LMathLibrary::BitCast<uint32>(Made.Values.Color), Looks));
+    Partition.SetPieces(Pieces, [Body = Made.Values.Body, Shared = Made.Source](int32 Piece)
     {
         return Body.Get()->MakePiece(*Shared, Piece);
     });
-
-    // A piece keeps its mesh where only its place changed; those that are no more go
-    LGeneratedChildrenLibrary::DestroyFrom(Made.Entity, Pieces.Num());
-    for (int32 Piece = 0; Piece < Pieces.Num(); ++Piece)
-    {
-        if (Made.Pieces->GetMesh(Piece).IsValid())
-        {
-            ShowPiece(Made, Piece);
-        }
-    }
-}
-
-void SWaterSubsystem::ShowFinished()
-{
-    for (const FMade& Made : Waters)
-    {
-        if (!Made.Pieces.IsValid() || !Made.Entity.IsValid())
-        {
-            continue;
-        }
-        for (const int32 Piece : Made.Pieces->Update())
-        {
-            ShowPiece(Made, Piece);
-        }
-    }
-}
-
-void SWaterSubsystem::ShowPiece(const FMade& Made, int32 Piece)
-{
-    const FEntity Child = LGeneratedChildrenLibrary::FindOrMake(
-        Made.Entity, static_cast<uint64>(Piece), FString::Format("{} Surface {}", Made.Entity.GetName(), Piece));
-    LGeneratedChildrenLibrary::SetLocation(Child, Made.Origins[Piece] + FVector(0.0f, 0.0f, Made.Values.Level));
-    LGeneratedChildrenLibrary::SetMesh(Child, Made.Pieces->GetMesh(Piece));
+    Made.Surface->ShowAll();
 }
 
 FMeshMaterial SWaterSubsystem::MakeMaterial(const CWaterComponent& Values)

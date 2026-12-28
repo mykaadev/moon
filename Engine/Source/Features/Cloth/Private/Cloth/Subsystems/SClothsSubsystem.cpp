@@ -140,6 +140,8 @@ void SClothsSubsystem::AddToView(MWorld&, FSceneView& View)
 
 void SClothsSubsystem::FindCloths(MWorld& World)
 {
+    TSet<uint32> Known;
+
     // Those that are gone, whose mesh is another one, or whose shape changed are made again
     for (int32 Index = Cloths.Num() - 1; Index >= 0; --Index)
     {
@@ -160,13 +162,14 @@ void SClothsSubsystem::FindCloths(MWorld& World)
         else
         {
             Cloth.Settings = *Settings;
+            Known.Add(Entity.GetNumber());
         }
     }
     TArray<FEntity> Found;
     World.Each<CClothComponent, CStaticMeshComponent, CTransformComponent>(
-        [this, &Found](FEntity Entity, const CClothComponent&, const CStaticMeshComponent&, const CTransformComponent&)
+        [&Known, &Found](FEntity Entity, const CClothComponent&, const CStaticMeshComponent&, const CTransformComponent&)
     {
-        if (!Cloths.ContainsByPredicate([Entity](const TUniquePtr<FClothState>& Each) { return Each->Entity == Entity; }))
+        if (!Known.Contains(Entity.GetNumber()))
         {
             Found.Add(Entity);
         }

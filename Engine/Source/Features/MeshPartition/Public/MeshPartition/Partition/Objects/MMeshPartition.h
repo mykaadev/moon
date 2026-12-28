@@ -29,7 +29,7 @@ public: // Functions
     void SetMaterials(TArray<FMeshMaterial> InMaterials, uint64 InKey);
 
     /** Sets what looks at the pieces: each leaves out of memory what is too fine for all of InViews; none keeps everything */
-    void SetViews(TArray<FDetailView> InViews) { Views = MoveTemp(InViews); }
+    void SetViews(TArray<FDetailView> InViews);
 
     /** Takes finished meshes and starts the builds that wait; returns the pieces that have a new mesh */
     TArray<int32> Update();
@@ -39,6 +39,9 @@ public: // Functions
 
     /** How many pieces there are */
     [[nodiscard]] int32 Num() const { return Pieces.Num(); }
+
+    /** What piece Index is made from and where it is, as SetPieces got it */
+    [[nodiscard]] const FMeshPiece& GetPiece(int32 Index) const { return Pieces[Index].Source; }
 
     /** The mesh to show for piece Index: its last finished one; empty before the first */
     [[nodiscard]] FAssetId GetMesh(int32 Index) const { return Pieces[Index].Shown; }
@@ -148,6 +151,9 @@ private: // Variables
 
     /** The jobs that may still run */
     TArray<FJobHandle> Running;
+
+    /** True while every piece shows what it wants and no view can change that, so there is nothing to look at */
+    bool bSettled = false;
 
     /** How many meshes were built so far, those with only new materials left out */
     int32 BuildCount = 0;

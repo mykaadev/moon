@@ -108,7 +108,7 @@ Such a list is only right if every write goes through the world. A debug build t
 
 <!-- stop {"id": "find-own", "file": "Projects/Playground/Source/Playground/Private/Playground/Round/Subsystems/SRoundSubsystem.cpp", "from": "void SRoundSubsystem::RegisterSubsystem(", "to": 11, "mark": ["ETickGroup::PostPhysics", "RegisterSubsystem<SRoundSubsystem>", "Time +="], "checked": "5a5466e927de"} -->
 
-Code that is about many entities, or about none, belongs in a subsystem. This one of the Playground counts the time and the coins of a round. To write one, derive a class from SSubsystem and override OnFixedUpdate or OnUpdate. It needs a constructor without arguments. Then register it as here, and call this function from Register in your module.
+Code that is about many entities, or about none, belongs in a subsystem. This one of the Playground counts the time and the coins of a round. To write one, derive a class from SSubsystem and override OnFixedUpdate or OnUpdate. It needs a constructor without arguments. Then register it as here. The build finds this function, so nothing calls it by hand.
 
 Each world that plays now makes one, and runs it in the group that you chose. Any behavior finds it with `GetWorld().FindSubsystem<SRoundSubsystem>()`. [World](../Technical/World.md#share-data-between-many-entities) shows each step.
 

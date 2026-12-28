@@ -112,10 +112,10 @@ Type `show shadow.updates` in the command bar. Red is a page that is drawn in th
 
 ## A shadow for a mesh from code
 
-<!-- stop {"id": "shadows-own", "file": "Engine/Source/Features/Blockout/Private/Blockout/Subsystems/SBlockoutSubsystem.cpp", "from": "const FEntity Child = LGeneratedChildrenLibrary::FindOrMake(", "to": "&CStaticMeshComponent::bCastShadows,", "mark": ["FindOrMake(", "LGeneratedChildrenLibrary::SetMesh(", "&CStaticMeshComponent::bCastShadows,"], "checked": "7d311dc9765a"} -->
+<!-- stop {"id": "shadows-own", "file": "Engine/Source/Features/MeshPartition/Private/MeshPartition/Partition/Objects/MPieceChildren.cpp", "from": "void MPieceChildren::ShowPiece(", "to": null, "mark": ["FindOrMake(", "LGeneratedChildrenLibrary::SetMesh(", "&CStaticMeshComponent::Material"], "checked": "6b261b7a3538"} -->
 
-Blockout shapes are meshes that the engine makes in code, and this is all they do to get a shadow. To do the same, fill an `FMeshData`. For a large mesh, call `LMeshClustersLibrary::Cut` on it, in a job. Give it to the asset loader with `MAssetLoader::AddMeshData` under an id of your own, and put that id in a Static Mesh component, as `SetMesh` does here. `bCastShadows` is on unless you turn it off. The instance list then marks each change, and the shadow follows. Only the sun and the moon cast shadows, not lamps.
+Blockout shapes and terrain are meshes that the engine makes in code, and this is all they do to get a shadow. To do the same, fill an `FMeshData`. For a large mesh, call `LMeshClustersLibrary::Cut` on it, in a job. Give it to the asset loader with `MAssetLoader::AddMeshData` under an id of your own, and put that id in a Static Mesh component, as `SetMesh` does here. `bCastShadows` is on unless you turn it off. The instance list then marks each change, and the shadow follows. Only the sun and the moon cast shadows, not lamps.
 
-[`Engine/Source/Features/Blockout/Private/Blockout/Subsystems/SBlockoutSubsystem.cpp`](../../Source/Features/Blockout/Private/Blockout/Subsystems/SBlockoutSubsystem.cpp)
+[`Engine/Source/Features/MeshPartition/Private/MeshPartition/Partition/Objects/MPieceChildren.cpp`](../../Source/Features/MeshPartition/Private/MeshPartition/Partition/Objects/MPieceChildren.cpp)
 
 [`Engine/Docs/Technical/Shadows.md`](../Technical/Shadows.md)

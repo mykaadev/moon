@@ -56,7 +56,7 @@ A thread that waits takes the batches of its own job first. `Wait` then takes an
 
 ## A result for each item
 
-<!-- stop {"id": "cores-own-results", "file": "Engine/Source/Engine/Assets/Private/Assets/Registries/MAssetRegistry.cpp", "from": "TArray<MAssetRegistry::FAssetHead> MAssetRegistry::ReadHeads(", "to": null, "mark": ["Read.SetNum(Files.Num())", "Read[Index] = ReadHead(Files[Index])", "WaitOwn"], "checked": "c529cffa7f3a"} -->
+<!-- stop {"id": "cores-own-results", "file": "Engine/Source/Engine/Assets/Private/Assets/Registries/MAssetRegistry.cpp", "from": "TArray<MAssetRegistry::FAssetHead> MAssetRegistry::ReadHeads(", "to": null, "mark": ["Read.SetNum(Files.Num())", "MJobSystem::RunEach(", "Read[Index] = ReadHead(Files[Index])"], "checked": "26b36a0aa7e0"} -->
 
 When the engine finds the assets of a project, it reads the start of each file on the workers. There is no lock here. The array gets its full size first, and then each item writes only its own element, so no two threads touch the same data. The order of the result is also the order of the files, whichever thread was faster. A loop that gives one result for each item can always have this form.
 
