@@ -2,6 +2,7 @@
 module Culling;
 
 import Common;
+import DetailRules;
 import Instance;
 import ShadowPages;
 
@@ -33,12 +34,12 @@ public struct FCullView
     // Only primitives whose flags, masked by FlagMask, equal FlagMatch count
     public uint FlagMask;
 
-    // Casters with a smaller bounding radius cover less than a texel and are skipped
-    public float MinRadius;
+    // The least size of what it shows, among all kinds, in pixels
+    public float LeastSize;
 
-    // How far a simpler cluster may stray, in centimeters
-    public float DetailBase;
-    public float DetailPerDistance;
+    // How many centimeters a pixel covers: at any distance, and on top for each centimeter from the eye
+    public float PixelBase;
+    public float PixelPerDistance;
 
     // How many of Planes it tests
     public uint PlaneCount;
@@ -49,11 +50,13 @@ public struct FCullView
     // 1 plus the level of shadow pages it draws; 0 for the camera
     public uint ShadowLevel;
 
-    // How many times farther a cluster may stray when the wind moves it
-    public float SwayDetail;
+    uint Unused;
 
     // With w 1 where it looks from, relative to the eye; with w 0 the direction it looks along
     public float4 Viewer;
+
+    // What each kind gets in it
+    public FDetailRule* Rules;
 };
 
 // What culling counts
@@ -278,8 +281,8 @@ public struct FClusterCullConstants
     // The pages of the sun's shadow map; null without shadows
     public FShadowPages* Shadows;
 
-    // By primitive: what the wind does to it; null when nothing sways
-    public FSwayForce* Forces;
+    // By primitive: how the GPU moves it; null when nothing does
+    public FMovement* Movements;
 };
 
 // Takes Count places in the list that Dispatch starts groups for, each of GroupSize places, and gives the first
@@ -300,11 +303,23 @@ public static const uint ClusterFacingAway = 2;
 public static const uint ClusterHidden = 3;
 public static const uint ClusterReasonShift = 30;
 
+// How many centimeters a pixel of View covers Distance from the eye
+public float GetPixelSize(FCullView View, float Distance)
+{
+    precise const float Size = View.PixelBase + View.PixelPerDistance * Distance;
+    return Size;
+}
+
+// True when View draws Primitive, whose middle is at Center from the eye: it is not smaller than its kind may be
+public bool IsLargeEnough(FCullView View, FPrimitive Primitive, float3 Center)
+{
+    return Primitive.Sphere.w >= GetDetailRule(View.Rules, Primitive).LeastSize * GetPixelSize(View, length(Center));
+}
+
 // How far a surface of Primitive that is Distance from the eye may stray for View, in centimeters of the world
 float GetStrayAllowed(FCullView View, FPrimitive Primitive, float Distance)
 {
-    precise const float Allowed =
-        (View.DetailBase + View.DetailPerDistance * Distance) * (MaySway(Primitive) ? View.SwayDetail : 1.0);
+    precise const float Allowed = GetPixelSize(View, Distance) * GetDetailRule(View.Rules, Primitive).Error;
     return Allowed;
 }
 

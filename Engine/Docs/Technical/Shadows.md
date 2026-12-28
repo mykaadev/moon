@@ -89,7 +89,7 @@ One image that is sharp near the camera and also reaches the horizon would be fa
 
 In each frame, the GPU does these steps:
 
-1. **Find what changed.** It marks the pages that a changed mesh touched, before and after the change. Where a texel is wide, a small movement does not show. Such a page waits until the mesh has moved by about half a texel.
+1. **Find what changed.** It marks the pages that a changed mesh touched, before and after the change. Where a texel is wide, a small movement does not show. Such a page waits until the mesh has moved by about half a texel, or by what its [detail rules](DetailRules.md) say.
 2. **Update the pages.** It keeps the pages that are still true, and gives a place in the pool to those that the camera needs for the first time. The pages that nobody looked at for the longest time make room.
 3. **Cull.** The passes that cull the meshes for the camera do so for each level too, with [Selene](Selene.md) by cluster. They skip all that touches no page that is drawn in this frame: first whole [groups of meshes](Renderer.md#how-culling-works), then single ones. The shadows of plants in the wind use simpler triangles than those of other meshes, as nobody sees it while they move.
 4. **Draw.** Meshes go into **tiles** of 4 by 4 pages. A triangle that covers many pages is then drawn one time and not many times. When there are too few tiles, what moves by itself comes first. Pages with only plants in the wind take turns: each one is drawn every fourth frame, and keeps its last shadow until then.

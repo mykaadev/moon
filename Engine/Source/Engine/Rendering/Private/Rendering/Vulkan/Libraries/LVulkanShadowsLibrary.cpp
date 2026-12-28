@@ -40,7 +40,6 @@ FVulkanShadowFrame LVulkanShadowsLibrary::Plan(FVulkanScenePass& Pass, const MIn
     State.ShadowFrame = Pass.Frame;
     Shadows.LevelCount = LShadowPagesLibrary::GetLevelCount(View.Shadows.Distance);
     Shadows.PageCount = LShadowPagesLibrary::GetPageCount(Pass.Size.width, Pass.Size.height);
-    Shadows.CasterTexels = GetCasterTexels(Scene);
     FVulkanShadowKey Now;
     Now.Scene = Instances.GetSerial();
     Now.Changes = Instances.GetChangeSerial();
@@ -48,7 +47,6 @@ FVulkanShadowFrame LVulkanShadowsLibrary::Plan(FVulkanScenePass& Pass, const MIn
     Now.Distance = View.Shadows.Distance;
     Now.LevelCount = Shadows.LevelCount;
     Now.PageCount = Shadows.PageCount;
-    Now.CasterTexels = Shadows.CasterTexels;
     const LShadowPagesLibrary::FAxes Axes = LShadowPagesLibrary::GetAxes(Shadows.Sun);
     for (int32 Level = 0; Level < Shadows.LevelCount; ++Level)
     {
@@ -62,12 +60,11 @@ FVulkanShadowFrame LVulkanShadowsLibrary::Plan(FVulkanScenePass& Pass, const MIn
     Shadows.bForgetAll = !bKept || Last.LevelCount != Now.LevelCount || Last.PageCount != Now.PageCount;
     Shadows.bTurned = !(Last.Sun == Now.Sun);
     const bool bSameCasters = Last.Scene == Now.Scene && (Last.Changes == Now.Changes || Last.Changes + 1 == Now.Changes);
-    const bool bSameMap = !Shadows.bTurned && Last.Distance == Now.Distance && Last.CasterTexels == Now.CasterTexels;
-    const bool bSameWind = State.LastWind.IsSet() == Pass.LastWind.IsSet() || Instances.GetSwayKinds().IsEmpty();
-    Shadows.bForgetPages = Shadows.bForgetAll || !Scene.bShadowCache || !bSameCasters || !bSameMap || !bSameWind;
+    const bool bSameMap = !Shadows.bTurned && Last.Distance == Now.Distance && !Pass.bNewShadowRules;
+    Shadows.bForgetPages = Shadows.bForgetAll || !Scene.bShadowCache || !bSameCasters || !bSameMap || Pass.bLostOnGpu;
 
-    // The casters that changed, whose pages are drawn again. The GPU finds those that the wind moves
-    Shadows.bSways = !Shadows.bForgetPages && Pass.SwayForces != 0 && !(State.LastWind == Pass.LastWind);
+    // The casters that changed, whose pages are drawn again. The GPU finds those that it moves
+    Shadows.bMovesOnGpu = !Shadows.bForgetPages && Pass.Movements != 0 && Pass.bMovesOnGpu;
     if (!Shadows.bForgetPages)
     {
         TArray<MInstanceScene::FChangedCaster> Changed;
@@ -297,6 +294,7 @@ void LVulkanShadowsLibrary::RecordPages(FVulkanScenePass& Pass, const FVulkanSha
     Update.Changed = Shadows.ChangedCount > 0 ? Pass.GetSlot().ChangedCasters->Address : 0;
     Update.ChangedCount = static_cast<uint32>(Shadows.ChangedCount);
     Update.Primitives = Pass.Gpu->Primitives->Address;
+    Update.Rules = Pass.ShadowRules.Address;
     Update.Frame = static_cast<uint32>(Pass.Frame);
     Update.GroupCount = static_cast<uint32>(Pass.GroupCount);
     Update.Eye = Pass.Scene->View.Eye;
@@ -326,11 +324,11 @@ void LVulkanShadowsLibrary::RecordPages(FVulkanScenePass& Pass, const FVulkanSha
         LVulkanSceneDrawsLibrary::Dispatch(
             Pass, EScenePipeline::ShadowChange, Update, VkExtent2D((Update.ChangedCount + 63) / 64, Levels));
     }
-    if (Shadows.bSways)
+    if (Shadows.bMovesOnGpu)
     {
         Wait(EGpuUse::ShaderWrite);
         FShadowUpdateConstants Sway = Update;
-        Sway.Moves = State.SwayMoves->Address;
+        Sway.Movements = Pass.Movements;
         Sway.ChangedCount = static_cast<uint32>(Pass.PrimitiveCount);
         LVulkanSceneDrawsLibrary::Dispatch(Pass, EScenePipeline::ShadowSway, Sway, VkExtent2D((Sway.ChangedCount + 63) / 64, 1));
     }

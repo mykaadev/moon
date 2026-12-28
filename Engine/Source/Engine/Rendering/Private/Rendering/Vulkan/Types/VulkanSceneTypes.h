@@ -7,8 +7,10 @@
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
 #include "Rendering/Vulkan/Objects/MVulkanFrames.h"
 #include "Rendering/Vulkan/Objects/MVulkanScenePipelines.h"
+#include "Rendering/Vulkan/Types/FVulkanDetailRules.h"
 #include "Rendering/Vulkan/Types/FVulkanPushMap.h"
 #include "Rendering/Vulkan/Types/FVulkanWindGrids.h"
+#include "Rendering/Vulkan/Types/VulkanShaderTypes.h"
 
 #include <volk.h>
 
@@ -38,6 +40,9 @@ struct FVulkanViewSlot final
 
     /** The views culling sees */
     TUniquePtr<FVulkanBuffer> CullViews;
+
+    /** What each kind of thing gets in the camera's view, then in the shadow map */
+    TUniquePtr<FVulkanBuffer> DetailRules;
 
     /** The wind, as FWindConstants; made the first time one blows */
     TUniquePtr<FVulkanBuffer> Wind;
@@ -121,8 +126,6 @@ struct FVulkanShadowKey final
     int32 PageCount = 0;
     FShadowPageLevel Levels[LShadowPagesLibrary::MaxLevels];
 
-    /** How far casters may stray, in texels */
-    float CasterTexels = 0.0f;
 };
 
 // What one view keeps from frame to frame
@@ -243,9 +246,14 @@ struct FVulkanViewState final
     /** Where FWindConstants is for the overlays that show the wind; zero while none is on, and without a wind */
     VkDeviceAddress ShownWind = 0;
 
-    /** By primitive: what the wind does to it, and how the shadow of it moves; made the first time one blows */
+    /** By primitive: what the wind does to it; made the first time one blows */
     TUniquePtr<FVulkanBuffer> SwayForces;
-    TUniquePtr<FVulkanBuffer> SwayMoves;
+
+    /** By primitive: how the GPU moves it, as FGpuMovement; made the first time it does */
+    TUniquePtr<FVulkanBuffer> Movements;
+
+    /** The detail rules that it was last drawn with, those of the camera first */
+    TArray<FGpuDetailRule> Rules;
 
     /** The target it is drawn into: its serial, 0 for the frame */
     uint64 TargetSerial = 0;
@@ -446,6 +454,19 @@ struct FVulkanScenePass final
     /** Where it is what the wind does to each primitive, as FGpuSwayForce; zero when nothing sways */
     VkDeviceAddress SwayForces = 0;
 
+    /** Where it is how the GPU moves each primitive, as FGpuMovement; zero when it moves none */
+    VkDeviceAddress Movements = 0;
+
+    /** Whether something that the GPU moves is not where it was, and whether it can be anywhere else, without a movement that tells how
+     * far. Set by whatever moves it */
+    bool bMovesOnGpu = false;
+    bool bLostOnGpu = false;
+
+    /** What each kind of thing gets in the camera's view and in the shadow map, and whether that of the shadows changed */
+    FVulkanDetailRules CameraRules;
+    FVulkanDetailRules ShadowRules;
+    bool bNewShadowRules = false;
+
     /** How many levels of shadow pages culling sees, 0 without shadows */
     int32 ShadowLevels = 0;
 
@@ -491,12 +512,9 @@ struct FVulkanShadowFrame final
     int32 LevelCount = 0;
     int32 PageCount = 0;
 
-    /** How far casters may stray from their full mesh, in texels */
-    float CasterTexels = 0.0f;
-
-    /** How many casters changed, and whether the wind moves others */
+    /** How many casters changed, and whether the GPU moves others */
     int32 ChangedCount = 0;
-    bool bSways = false;
+    bool bMovesOnGpu = false;
 
     /** True when no page of last frame holds, when nothing of it does, and when the light turned */
     bool bForgetPages = false;

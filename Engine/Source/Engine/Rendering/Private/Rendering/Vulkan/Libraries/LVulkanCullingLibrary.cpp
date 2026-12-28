@@ -74,7 +74,7 @@ FCullConstants LVulkanCullingLibrary::Record(
     Cull.Groups = LVulkanSceneGroupsLibrary::Prepare(Pass);
     Cull.Clusters = Clusters;
     Cull.Shadows = Shadows.Pages;
-    Cull.Forces = Pass.SwayForces;
+    Cull.Movements = Pass.Movements;
     if (bTwoPasses)
     {
         // The first pass reads only last frame's answers, which stay where the second pass reads them too
@@ -298,10 +298,12 @@ uint32 LVulkanCullingLibrary::GetPyramidLevels(VkExtent2D Size, uint32& OutLevel
 void LVulkanCullingLibrary::WriteViews(FVulkanScenePass& Pass, const FVulkanShadowFrame& Shadows)
 {
     const FDrawScene& Scene = *Pass.Scene;
-    const FDetailView Detail = GetDetailView(Scene, Scene.DetailError);
+    const FDetailView Pixel = GetDetailView(Scene, 1.0f);
     FCullView Camera;
-    Camera.DetailBase = Detail.Base;
-    Camera.DetailPerDistance = Detail.PerDistance;
+    Camera.PixelBase = Pixel.Base;
+    Camera.PixelPerDistance = Pixel.PerDistance;
+    Camera.LeastSize = Pass.CameraRules.LeastSize;
+    Camera.Rules = Pass.CameraRules.Address;
     Camera.PlaneCount = 6;
 
     // Frozen culling keeps looking from where it froze
@@ -317,7 +319,7 @@ void LVulkanCullingLibrary::WriteViews(FVulkanScenePass& Pass, const FVulkanShad
     Views[0] = Camera;
     for (int32 Level = 0; Level < Shadows.LevelCount; ++Level)
     {
-        Views[1 + Level] = MakeShadowView(Shadows, Level, Pass.Wind != 0);
+        Views[1 + Level] = MakeShadowView(Shadows, Level, Pass.ShadowRules);
     }
     Pass.Device->FlushBuffer(Buffer);
 }
@@ -331,16 +333,15 @@ FDetailView LVulkanCullingLibrary::GetDetailView(const FDrawScene& Scene, float 
                                       : FDetailView::Orthographic(PixelSize, Pixels);
 }
 
-FCullView LVulkanCullingLibrary::MakeShadowView(const FVulkanShadowFrame& Shadows, int32 Level, bool bWind)
+FCullView LVulkanCullingLibrary::MakeShadowView(const FVulkanShadowFrame& Shadows, int32 Level, const FVulkanDetailRules& Rules)
 {
     // Pages outlive the camera's moves, so their casters allow the same error everywhere
-    const float Texel = LShadowPagesLibrary::GetTexelSize(Level);
     FCullView View;
     View.FlagMask = MInstanceScene::FlagCastsShadows;
     View.FlagMatch = MInstanceScene::FlagCastsShadows;
-    View.MinRadius = 0.5f * Texel;
-    View.DetailBase = Shadows.CasterTexels * Texel;
-    View.SwayDetail = bWind ? SwayDetail : 1.0f;
+    View.LeastSize = Rules.LeastSize;
+    View.PixelBase = LShadowPagesLibrary::GetTexelSize(Level);
+    View.Rules = Rules.Address;
     View.Viewer = Shadows.Sun;
     View.ShadowLevel = static_cast<uint32>(1 + Level);
     return View;

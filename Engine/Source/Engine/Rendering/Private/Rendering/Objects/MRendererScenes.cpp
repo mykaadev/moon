@@ -6,9 +6,11 @@
 #include "Rendering/Assets/AMaterialAsset.h"
 #include "Rendering/Assets/AStaticMeshAsset.h"
 #include "Rendering/Assets/ATextureAsset.h"
+#include "Rendering/Libraries/LDetailRulesLibrary.h"
 #include "Rendering/Libraries/LPosedDetailLibrary.h"
 #include "Rendering/Libraries/LStaticMeshesLibrary.h"
 #include "Rendering/Objects/MInstanceScene.h"
+#include "Rendering/Registries/MDetailRulesRegistry.h"
 #include "Rendering/Types/FDrawList.h"
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
 #include "Rendering/Vulkan/Objects/MVulkanFrames.h"
@@ -33,6 +35,7 @@ void MRenderer::StartScene(const FSceneView& View, int32 InstanceScene)
     Scene.SmoothingStart = SmoothingStart;
     Scene.MostClusters = MostClusters;
     Scene.DetailError = DetailError;
+    Scene.Detail = LDetailRulesLibrary::GetValues(*DetailRules, View);
     Scene.Instances = &GetInstanceScene(InstanceScene);
     for (const FRenderParticles& Particles : View.Particles)
     {
@@ -75,15 +78,53 @@ void MRenderer::SetInstance(int32 Scene, const TSharedPtr<const AStaticMeshAsset
         Instances.Remove(Instance.Slot);
         return;
     }
-    if (!Instance.Pose.IsValid() && Instances.Move(Instance.Slot, *Mesh, Material.Get(), Part, MInstanceScene::MakePrimitive(*Mesh, Part, Instance)))
+    const uint32 Asked = GetAskedRules(Instance.RulesKey);
+    if (!Instance.Pose.IsValid())
     {
-        return;
+        MInstanceScene::FPrimitive Moved = MInstanceScene::MakePrimitive(*Mesh, Part, Instance);
+        Moved.Flags |= Asked;
+        if (Instances.Move(Instance.Slot, *Mesh, Material.Get(), Part, Moved))
+        {
+            return;
+        }
     }
     const TSharedPtr<const AStaticMeshAsset> Posed = Part == IndexNone ? FindPosedMesh(Instances, Mesh, Instance) : nullptr;
     const TSharedPtr<const AStaticMeshAsset> Drawn = Posed.IsValid() ? Posed : Mesh;
     const TArray<MInstanceScene::FMeshSection> Sections = MInstanceScene::MakeSections(*Drawn, Part, Material.Get());
-    Instances.Set(Instance.Slot, Drawn, Material, Sections, Part, MInstanceScene::MakePrimitive(*Drawn, Part, Instance),
-        Posed.IsValid() ? Instance.Pose : nullptr);
+    MInstanceScene::FPrimitive Primitive = MInstanceScene::MakePrimitive(*Drawn, Part, Instance);
+    Primitive.Flags |= Asked;
+    if (Asked == 0)
+    {
+        FDetailSubject Subject;
+        Subject.Mesh = Mesh.Get();
+        Subject.Material = Material.Get();
+        Subject.bPosed = Posed.IsValid();
+        for (const MInstanceScene::FMeshSection& Section : Sections)
+        {
+            Subject.bSways = Subject.bSways || Section.Wind.Sways();
+        }
+        Primitive.Flags |= static_cast<uint32>(DetailRules->Pick(Subject)) << MInstanceScene::RulesShift;
+    }
+    Instances.Set(Instance.Slot, Drawn, Material, Sections, Part, Primitive, Posed.IsValid() ? Instance.Pose : nullptr);
+}
+
+uint32 MRenderer::GetAskedRules(uint64 Key)
+{
+    if (Key == 0)
+    {
+        return 0;
+    }
+    const int32 Number = DetailRules->FindIndex(Key);
+    if (Number == IndexNone)
+    {
+        if (!bToldNoRules)
+        {
+            bToldNoRules = true;
+            LLogLibrary::Warning(LogRenderer, "An entity names detail rules that no module registers, so it gets those that fit it.");
+        }
+        return 0;
+    }
+    return MInstanceScene::FlagAskedRules | static_cast<uint32>(Number) << MInstanceScene::RulesShift;
 }
 
 TSharedPtr<const AStaticMeshAsset> MRenderer::FindPosedMesh(
@@ -144,7 +185,8 @@ void MRenderer::FitPoses(MInstanceScene& Instances)
         for (const FPosedView& View : Views)
         {
             const bool bWhole = View.Outlined.Contains(Primitive.Id);
-            Needed = LMathLibrary::Min(Needed, bWhole ? 0.0f : LPosedDetailLibrary::GetNeededError(View, Center, Radius, bCastsShadow));
+            const FDetailValues& Values = View.Values[static_cast<int32>(MInstanceScene::GetRules(Primitive.Flags))];
+            Needed = LMathLibrary::Min(Needed, bWhole ? 0.0f : LPosedDetailLibrary::GetNeededError(View, Values, Center, Radius, bCastsShadow));
         }
         const bool bSeen = Needed < LMathLibrary::MaxFloat;
         Instances.SetSeen(Slot, bSeen);

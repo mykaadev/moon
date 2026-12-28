@@ -107,6 +107,7 @@ static_assert(LShaderLayoutLibrary::Matches<FRenderPusher>(PushPlantsLayout, "FP
 static_assert(LShaderLayoutLibrary::Matches<FSwayForceConstants>(SwayForceLayout, "FSwayForceConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FGpuSwayKind>(SwayForceLayout, "FSwayKind"));
 static_assert(LShaderLayoutLibrary::Matches<FGpuSwayForce>(SwayForceLayout, "FSwayForce"));
+static_assert(LShaderLayoutLibrary::Matches<FGpuMovement>(SwayForceLayout, "FMovement"));
 static_assert(LShaderLayoutLibrary::Matches<MSceneGroups::FGroup>(GroupCullLayout, "FSceneGroup"));
 static_assert(LShaderLayoutLibrary::Matches<FGroupTask>(GroupCullLayout, "FGroupTask"));
 static_assert(LShaderLayoutLibrary::Matches<FGroupList>(GroupCullLayout, "FGroupList"));
@@ -115,6 +116,7 @@ static_assert(LShaderLayoutLibrary::Matches<FGroupCullConstants>(GroupCullLayout
 static_assert(LShaderLayoutLibrary::Matches<MInstanceScene::FPrimitive>(CullLayout, "FPrimitive"));
 static_assert(LShaderLayoutLibrary::Matches<MInstanceScene::FSection>(CullLayout, "FSection"));
 static_assert(LShaderLayoutLibrary::Matches<FCullView>(CullLayout, "FCullView"));
+static_assert(LShaderLayoutLibrary::Matches<FGpuDetailRule>(CullLayout, "FDetailRule"));
 static_assert(LShaderLayoutLibrary::Matches<FDrawCommand>(CullLayout, "FDrawCommand"));
 static_assert(LShaderLayoutLibrary::Matches<FCullCounts>(CullLayout, "FCullCounts"));
 static_assert(LShaderLayoutLibrary::Matches<FBatchDraw>(CullLayout, "FBatchDraw"));

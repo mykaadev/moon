@@ -3,6 +3,7 @@
 #include "Core/CoreMinimal.h"
 #include "Core/Math/Types/FLinearColor.h"
 #include "Core/Math/Types/FMatrix44.h"
+#include "Rendering/Types/FDetailValues.h"
 #include "Rendering/Types/FLightGrid.h"
 #include "Rendering/Types/RenderingTypes.h"
 
@@ -160,6 +161,9 @@ struct FDrawScene final
 
     /** The most pixels that what is drawn may stray from the full mesh */
     float DetailError = 1.0f;
+
+    /** What each of the detail rules gives in this view, by their number */
+    TArray<FDetailValues> Detail;
 
     /** The meshes, kept from frame to frame */
     class MInstanceScene* Instances = nullptr;

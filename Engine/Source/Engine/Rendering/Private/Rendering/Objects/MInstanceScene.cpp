@@ -142,9 +142,10 @@ void MInstanceScene::Set(int32 Slot, const TSharedPtr<const AStaticMeshAsset>& M
     const bool bPlaced = FirstSections[Slot] != IndexNone;
     const bool bSameSections = HasSameSections(Slot, InSections, Primitive.Flags);
     const bool bNewPose = Pose != Poses[Slot] || Mesh != Meshes[Slot];
-    const bool bSamePlace = bPlaced && bSameSections && HasSamePlace(Old, Primitive) && (!Pose.IsValid() || !bNewPose);
+    const bool bSameRules = GetRules(Old.Flags) == GetRules(Primitive.Flags);
+    const bool bSamePlace = bPlaced && bSameSections && bSameRules && HasSamePlace(Old, Primitive) && (!Pose.IsValid() || !bNewPose);
     float Moved = LMathLibrary::MaxFloat;
-    if (bPlaced && bSameSections && Old.Cell == Primitive.Cell && ((Old.Flags ^ Primitive.Flags) & FlagCastsShadows) == 0)
+    if (bPlaced && bSameSections && bSameRules && Old.Cell == Primitive.Cell && ((Old.Flags ^ Primitive.Flags) & FlagCastsShadows) == 0)
     {
         Moved = GetMoved(Old, Primitive) + (Pose.IsValid() && bNewPose ? PoseMoves * Primitive.Sphere[3] : 0.0f);
     }
@@ -184,9 +185,11 @@ void MInstanceScene::Set(int32 Slot, const TSharedPtr<const AStaticMeshAsset>& M
 
 bool MInstanceScene::Move(int32 Slot, const AStaticMeshAsset& Mesh, const AMaterialAsset* Material, int32 Part, const FPrimitive& Primitive)
 {
-    static constexpr uint32 SectionFlags = FlagCastsShadows | FlagMirrored;
+    static constexpr uint32 SectionFlags = FlagCastsShadows | FlagMirrored | FlagAskedRules;
+    static constexpr uint32 KeptFlags = FlagMovesOnGpu | 0xFFu << RulesShift | 0xFFFFu << SwayShift;
     if (!Primitives.IsValidIndex(Slot) || FirstSections[Slot] == IndexNone || Meshes[Slot].Get() != &Mesh || Materials[Slot].Get() != Material
-        || Parts[Slot] != Part || Poses[Slot].IsValid() || ((Primitives[Slot].Flags ^ Primitive.Flags) & SectionFlags) != 0)
+        || Parts[Slot] != Part || Poses[Slot].IsValid() || ((Primitives[Slot].Flags ^ Primitive.Flags) & SectionFlags) != 0
+        || ((Primitive.Flags & FlagAskedRules) != 0 && GetRules(Primitives[Slot].Flags) != GetRules(Primitive.Flags)))
     {
         return false;
     }
@@ -196,10 +199,11 @@ bool MInstanceScene::Move(int32 Slot, const AStaticMeshAsset& Mesh, const AMater
     {
         MarkCaster(Slot, Moved);
     }
+    const uint32 Kept = Primitives[Slot].Flags & KeptFlags;
     Primitives[Slot] = Primitive;
 
-    // Its sections are the same, so the wind still moves it the same way
-    Primitives[Slot].Flags |= static_cast<uint32>(SwayNumbers[Slot]) << SwayShift;
+    // Its sections are the same, so the same rules fit it, and the wind still moves it the same way
+    Primitives[Slot].Flags |= Kept;
     MarkChanged(Slot, ChangedPrimitives, PrimitiveMarks);
     if (!bSamePlace)
     {
@@ -638,6 +642,7 @@ void MInstanceScene::MarkCaster(int32 Index, float Moved)
         Caster.Radius = Primitive.Sphere[3];
         Caster.Radius += GetSwayReach(Index);
         Caster.Moved = Moved;
+        Caster.Rules = GetRules(Primitive.Flags);
         ChangedCasters.Add(Caster);
     }
 }
@@ -697,7 +702,7 @@ void MInstanceScene::SetSwaying(int32 Index, TArrayView<const FMeshSection> InSe
         const int32 Kind = FindSwayKind(Most);
         ++SwayKinds[Kind].Count;
         Number = static_cast<uint16>(Kind + 1);
-        Primitives[Index].Flags |= static_cast<uint32>(Number) << SwayShift;
+        Primitives[Index].Flags |= FlagMovesOnGpu | static_cast<uint32>(Number) << SwayShift;
     }
     while (!SwayKinds.IsEmpty() && SwayKinds[SwayKinds.Num() - 1].Count == 0)
     {

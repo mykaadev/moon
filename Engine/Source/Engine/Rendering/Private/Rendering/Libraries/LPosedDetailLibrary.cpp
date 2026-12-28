@@ -18,7 +18,9 @@ FPosedView LPosedDetailLibrary::MakeView(const FDrawScene& Scene)
     FPosedView View;
     View.Eye = From.Eye;
     View.Planes = LRenderViewsLibrary::GetCullPlanes(From, Scene.ViewProjection);
-    View.Detail = LVulkanCullingLibrary::GetDetailView(Scene, Scene.DetailError);
+    View.Pixel = LVulkanCullingLibrary::GetDetailView(Scene, 1.0f);
+    View.DetailError = Scene.DetailError;
+    View.Values = Scene.Detail;
     if (From.bSunShadows && From.Shadows.Distance > 0.0f)
     {
         View.Sun = LShadowPagesLibrary::GetSunDirection(From, false);
@@ -37,10 +39,16 @@ FPosedView LPosedDetailLibrary::MakeView(const FDrawScene& Scene)
     return View;
 }
 
-float LPosedDetailLibrary::GetNeededError(const FPosedView& View, const FVector& Center, float Radius, bool bCastsShadow)
+float LPosedDetailLibrary::GetNeededError(
+    const FPosedView& View, const FDetailValues& Values, const FVector& Center, float Radius, bool bCastsShadow)
 {
     const FVector Place = Center - View.Eye;
-    float Needed = Touches(View.Planes, Place, Radius, FVector::Zero()) ? View.Detail.GetAllowedError(Place, Radius) : LMathLibrary::MaxFloat;
+    const bool bDrawn = Radius >= Values.Camera.LeastSize * View.Pixel.GetAllowedError(Place, 0.0f);
+    float Needed = LMathLibrary::MaxFloat;
+    if (bDrawn && Touches(View.Planes, Place, Radius, FVector::Zero()))
+    {
+        Needed = View.DetailError * Values.Camera.Error * View.Pixel.GetAllowedError(Place, Radius);
+    }
     if (!bCastsShadow || View.ShadowDistance <= 0.0f)
     {
         return Needed;
@@ -56,7 +64,7 @@ float LPosedDetailLibrary::GetNeededError(const FPosedView& View, const FVector&
         return Needed;
     }
     const float Texel = LMathLibrary::Min(LeastTexelShare * View.ShadowTexel.GetAllowedError(Nearest, Wide), View.WidestTexel);
-    return LMathLibrary::Min(Needed, View.CasterTexels * Texel);
+    return LMathLibrary::Min(Needed, View.CasterTexels * Values.Shadows.Error * Texel);
 }
 
 bool LPosedDetailLibrary::Touches(const TStaticArray<FPlane, 6>& Planes, const FVector& Center, float Radius, const FVector& Way)

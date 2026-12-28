@@ -10,6 +10,7 @@
 #include "World/Clips/Components/CBoneAttachmentComponent.h"
 #include "World/Clips/Components/CClipComponent.h"
 #include "World/Components/CCameraComponent.h"
+#include "World/Components/CDetailRulesComponent.h"
 #include "World/Components/CDirectionalLightComponent.h"
 #include "World/Components/CNameComponent.h"
 #include "World/Components/CPointLightComponent.h"
@@ -30,6 +31,7 @@ MComponentRegistry::MComponentRegistry()
     Register<CSpriteComponent>();
     Register<CCameraComponent>();
     Register<CStaticMeshComponent>();
+    Register<CDetailRulesComponent>();
     Register<CDirectionalLightComponent>();
     Register<CSkyLightComponent>();
     Register<CPointLightComponent>();

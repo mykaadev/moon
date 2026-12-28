@@ -13,8 +13,10 @@
 #include "Rendering/Assets/AMaterialAsset.h"
 #include "Rendering/Assets/AStaticMeshAsset.h"
 #include "Rendering/Assets/ATextureAsset.h"
+#include "Rendering/Libraries/LDetailRulesLibrary.h"
 #include "Rendering/Objects/MInstanceScene.h"
 #include "Rendering/Objects/MRenderer.h"
+#include "Rendering/Registries/MDetailRulesRegistry.h"
 #include "Rendering/Subsystems/SRenderAssetsSubsystem.h"
 #include "Rendering/Types/FRenderSettings.h"
 #include "World/Objects/MSession.h"
@@ -41,7 +43,8 @@ public: // Functions
         }
         Window = Created.StealValue();
         (void)Settings.Register<FRenderSettings>();
-        TResult<TUniquePtr<MRenderer>> Made = MRenderer::Create(*Window, Settings, false);
+        LDetailRulesLibrary::RegisterRules(Rules);
+        TResult<TUniquePtr<MRenderer>> Made = MRenderer::Create(*Window, Settings, Rules, false);
         if (Made.IsError())
         {
             MESSAGE("Vulkan unavailable: ", Made.GetError().Message.GetCStr());
@@ -53,6 +56,9 @@ public: // Functions
 public: // Variables
     /** The settings the renderer reads */
     MSettingRegistry Settings;
+
+    /** The rules of how much detail things need, only the engine's own */
+    MDetailRulesRegistry Rules;
 
     /** The window it draws for */
     TUniquePtr<MWindow> Window;

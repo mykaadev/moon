@@ -26,7 +26,7 @@ public: // Types
         /** The number its caller gave it, which lasts from frame to frame */
         uint32 Id = 0;
 
-        /** FlagCastsShadows, FlagMoved, FlagMirrored and FlagKeepsRoundEdges, and what SwayShift says */
+        /** Its Flag bits, and what RulesShift and SwayShift say */
         uint32 Flags = 0;
 
         /** Which cell of its materials' numbered images it shows */
@@ -154,6 +154,9 @@ public: // Types
 
         /** How far any part of it moved at the most, in centimeters; MaxFloat for one that came, went or looks different */
         float Moved = LMathLibrary::MaxFloat;
+
+        /** The number of its detail rules */
+        uint32 Rules = 0;
     };
 
 public: // Functions
@@ -191,6 +194,9 @@ public: // Functions
     /** Says whether some view of the frame shows Slot, whose mesh follows a pose, or its shadow. The corners of one that none
      * shows stay where they are until one does */
     void SetSeen(int32 Slot, bool bSeen);
+
+    /** The number of the detail rules that a primitive with Flags has */
+    [[nodiscard]] static constexpr uint32 GetRules(uint32 Flags) { return Flags >> RulesShift & 0xFF; }
 
     /** The largest scale of Primitive along an axis */
     [[nodiscard]] static float GetLargestScale(const FPrimitive& Primitive);
@@ -265,6 +271,15 @@ public: // Variables
 
     /** A primitive flag: it is a cube whose round edges keep their width under any scale */
     static constexpr uint32 FlagKeepsRoundEdges = 16;
+
+    /** A primitive flag: something moves it on the GPU, such as the wind, and writes how far */
+    static constexpr uint32 FlagMovesOnGpu = 8;
+
+    /** A primitive flag: its detail rules were asked for, and are not just those that fit it */
+    static constexpr uint32 FlagAskedRules = 32;
+
+    /** From this bit of a primitive's flags on: the number of its detail rules, 8 bits long */
+    static constexpr uint32 RulesShift = 8;
 
     /** From this bit of a primitive's flags on: one more than the number of its sway kind, and 0 when no material of it sways */
     static constexpr uint32 SwayShift = 16;

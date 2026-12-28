@@ -197,6 +197,8 @@ The `r.DetailError` setting controls how much error is acceptable, in pixels. Th
 
 To see how detailed each part is drawn, type `show clusterlevels` in the command bar.
 
+One object can have more or less detail than the others. Add a **Detail Rules** component to it, and choose the rules. See [Detail Rules](DetailRules.md).
+
 ### Move a part of a model
 
 Some models have parts that move, such as a wheel or a door:
@@ -401,6 +403,7 @@ The rendering module registers these settings as the struct `FRenderSettings`, i
 | Type | Responsibility |
 |---|---|
 | `CStaticMeshComponent` | Puts a mesh on an entity |
+| `CDetailRulesComponent` | Names the [rules](DetailRules.md) for its detail |
 | `LGltfFileLibrary` | Reads the model files |
 | `SRenderAssetsSubsystem` | Loads meshes and textures |
 | `AStaticMeshAsset` | A mesh that is ready to draw |

@@ -99,6 +99,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 | [Splines](Technical/Splines.md) | lines that roads, rivers and paths follow |
 | [Blockout](Technical/Blockout.md) | rooms, walls and stairs that you draw in the editor |
 | [Selene](Technical/Selene.md) | meshes with very many triangles, drawn in small parts so that only what shows costs time |
+| [Detail Rules](Technical/DetailRules.md) | how much detail each kind of thing needs, and how your game changes that |
 | [Mesh Partition](Technical/MeshPartition.md) | meshes cut into clusters, and large surfaces kept as pieces that build and simplify on their own |
 | [View Modes](Technical/Views.md) | views that show how a scene is drawn |
 | [Inside the Renderer](Technical/Renderer.md) | how the renderer works, and how to change it |

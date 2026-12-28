@@ -94,6 +94,7 @@ public uint FindMember(FSceneGroup* Groups, FGroupList List, uint3 ThreadGroup, 
 // True when View may show a member of Group whose sphere, relative to the eye, is Sphere
 public bool MayShowGroup(FCullView View, FShadowPages* Shadows, FSceneGroup* Group, float4 Sphere)
 {
-    return (Group->Kinds & View.FlagMatch) == View.FlagMatch && Group->LargestRadius >= View.MinRadius
-           && IsInView(View, Shadows, Sphere);
+    const float Nearest = max(length(Sphere.xyz) - Sphere.w, 0.0);
+    return (Group->Kinds & View.FlagMatch) == View.FlagMatch
+           && Group->LargestRadius >= View.LeastSize * GetPixelSize(View, Nearest) && IsInView(View, Shadows, Sphere);
 }

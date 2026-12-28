@@ -102,7 +102,7 @@ groupshared uint3 Owners[64];
 // The sphere around Cluster of Primitive, which is Index and drawn by Batch, relative to the eye, with room for the wind
 float4 GetSphere(FPrimitive Primitive, uint Index, FBatchDraw Batch, FCluster Cluster)
 {
-    const float Sway = GetSwayReach(Primitive, Constants.Forces, Index);
+    const float Sway = GetReach(Primitive, Constants.Movements, Index);
     return GetPartSphere(Primitive, Batch, Constants.Eye, Sway, Cluster.Center, Cluster.Radius);
 }
 
@@ -131,7 +131,7 @@ bool IsDrawn(uint SectionIndex, uint Index, uint Views, out uint Reason)
         Reason = ClusterOutside;
     }
     else if ((Batch.ClusterFlags & (bCamera ? ClusterConeCamera : ClusterConeShadow)) != 0
-             && !MaySway(Primitive) && FacesAway(Primitive, Cluster, View.Viewer))
+             && !MovesOnGpu(Primitive) && FacesAway(Primitive, Cluster, View.Viewer))
     {
         Reason = ClusterFacingAway;
     }

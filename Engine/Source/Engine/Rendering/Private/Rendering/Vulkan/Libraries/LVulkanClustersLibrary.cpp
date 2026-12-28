@@ -315,7 +315,7 @@ FClusterCullConstants LVulkanClustersLibrary::GetConstants(const FCullConstants&
     Constants.Pass = Cull.Pass;
     Constants.BatchCount = Cull.BatchCount;
     Constants.Shadows = Cull.Shadows;
-    Constants.Forces = Cull.Forces;
+    Constants.Movements = Cull.Movements;
     return Constants;
 }
 

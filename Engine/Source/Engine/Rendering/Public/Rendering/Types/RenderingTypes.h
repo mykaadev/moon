@@ -570,6 +570,9 @@ struct FRenderMesh final
     /** 0 to draw the mesh's body; else the key of the one part it draws, from the part's name */
     uint64 PartKey = 0;
 
+    /** 0 for the detail rules that fit it; else the hash of the name of those that it asks for */
+    uint64 RulesKey = 0;
+
     /** The pose that its bones have; null to draw it at rest */
     TSharedPtr<const struct FMeshPose> Pose;
 };

@@ -203,9 +203,10 @@ struct FShadowUpdateConstants final
     /** Where culling counts, or zero */
     VkDeviceAddress Totals = 0;
 
-    /** Where the primitives are, and the FSwayMove of each */
+    /** Where the primitives are, the FGpuMovement of each, and what the shadows of each kind get, as FGpuDetailRule */
     VkDeviceAddress Primitives = 0;
-    VkDeviceAddress Moves = 0;
+    VkDeviceAddress Movements = 0;
+    VkDeviceAddress Rules = 0;
 
     /** The number of the frame, and which blocks get their tiles, as a bit of theirs */
     uint32 Frame = 0;
@@ -534,9 +535,9 @@ struct FSwayForceConstants final
     VkDeviceAddress Wind = 0;
     VkDeviceAddress Primitives = 0;
 
-    /** Where it writes the FGpuSwayForce and the FSwayMove of each primitive */
+    /** Where it writes the FGpuSwayForce and the FGpuMovement of each primitive */
     VkDeviceAddress Forces = 0;
-    VkDeviceAddress Moves = 0;
+    VkDeviceAddress Movements = 0;
 
     /** How many primitive records there are, free ones too */
     uint32 Count = 0;
@@ -674,6 +675,21 @@ struct FShadowConstants final
     VkDeviceAddress Wind = 0;
 };
 
+// What one kind of placed mesh gets in one view, as the shaders read it: FDetailValues in pixels of the view
+struct FGpuDetailRule final
+{
+    /** How far it may stray, and the least radius that it is still drawn with */
+    float Error = 1.0f;
+    float LeastSize = 0.0f;
+
+    /** How far it moves before its shadow is drawn again, and 1 when that waits for its turn after what the GPU moved */
+    float Motion = 0.0f;
+    uint32 TakesTurns = 0;
+
+    /** True when every value is the same */
+    [[nodiscard]] bool operator==(const FGpuDetailRule&) const = default;
+};
+
 // One view as the culling shader reads it
 struct FCullView final
 {
@@ -683,12 +699,12 @@ struct FCullView final
     /** Only primitives whose flags, masked by FlagMask, equal FlagMatch count */
     uint32 FlagMask = 0;
 
-    /** Casters with a smaller bounding radius are skipped, in centimeters */
-    float MinRadius = 0.0f;
+    /** The least size of what it shows, among all kinds, in pixels */
+    float LeastSize = 0.0f;
 
-    /** Allowed detail error in centimeters: DetailBase plus DetailPerDistance per cm from the eye */
-    float DetailBase = 0.0f;
-    float DetailPerDistance = 0.0f;
+    /** How many centimeters a pixel covers: at any distance, and on top for each centimeter from the eye */
+    float PixelBase = 0.0f;
+    float PixelPerDistance = 0.0f;
 
     /** How many of Planes it tests */
     uint32 PlaneCount = 0;
@@ -699,14 +715,16 @@ struct FCullView final
     /** 1 plus the level of shadow pages it draws; 0 for the camera */
     uint32 ShadowLevel = 0;
 
-    /** How many times farther a cluster may stray when the wind moves it */
-    float SwayDetail = 1.0f;
+    uint32 Unused = 0;
 
     /** With W 1 where it looks from, relative to the eye; with W 0 the direction it looks along */
     FVector Viewer;
     float ViewerW = 0.0f;
+
+    /** Where it is what each kind gets in it, as FGpuDetailRule */
+    VkDeviceAddress Rules = 0;
 };
-static_assert(sizeof(FCullView) == 240, "The culling shader reads 240 bytes per view");
+static_assert(sizeof(FCullView) == 248, "The culling shader reads 248 bytes per view");
 
 // One indirect indexed draw, as the GPU reads it, and the run of draws it is issued in
 struct FDrawCommand final
@@ -799,8 +817,8 @@ struct FCullConstants final
     /** Where FShadowPageConstants is, or zero without shadows */
     VkDeviceAddress Shadows = 0;
 
-    /** Where the FGpuSwayForce of each primitive is; zero when nothing sways */
-    VkDeviceAddress Forces = 0;
+    /** Where the FGpuMovement of each primitive is; zero when the GPU moves nothing */
+    VkDeviceAddress Movements = 0;
 };
 
 // One group of a scene whose members are to be tested
@@ -1083,8 +1101,8 @@ struct FClusterCullConstants final
     /** Where FShadowPageConstants is, or zero without shadows */
     VkDeviceAddress Shadows = 0;
 
-    /** Where the FGpuSwayForce of each primitive is; zero when nothing sways */
-    VkDeviceAddress Forces = 0;
+    /** Where the FGpuMovement of each primitive is; zero when the GPU moves nothing */
+    VkDeviceAddress Movements = 0;
 };
 
 // What the depth pyramid shader gets
@@ -1670,9 +1688,18 @@ struct FGpuSwayForce final
     FVector Air;
     float Gust = 0.0f;
 
-    /** The most that something pushes it aside, from 0 to 1, and how far any part of it moves, in centimeters */
+    /** The most that something pushes it aside, from 0 to 1 */
     float Push = 0.0f;
+};
+
+// How the GPU moves a placed mesh in one frame, written by whatever moves it
+struct FGpuMovement final
+{
+    /** How far any part of it is from where it rests, at the most, in centimeters */
     float Reach = 0.0f;
+
+    /** How far any part of it went since the frame before, at the most, in centimeters */
+    float Moved = 0.0f;
 };
 
 // A way that the wind moves placed meshes: the most that each value of their parts is, for what stands and what hangs

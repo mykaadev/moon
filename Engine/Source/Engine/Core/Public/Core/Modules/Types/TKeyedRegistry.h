@@ -23,12 +23,23 @@ public: // Functions
     /** The desc registered under DescKey, or null */
     [[nodiscard]] const DescType* FindDesc(FName DescKey) const
     {
-        const int32* const Found = Indices.Find(DescKey.GetTypeHash());
-        return Found != nullptr ? &Descs[*Found] : nullptr;
+        const int32 Index = FindIndex(DescKey.GetTypeHash());
+        return Index != IndexNone ? &Descs[Index] : nullptr;
+    }
+
+    /** The place in GetAll of the desc whose key has the hash KeyHash, or IndexNone */
+    [[nodiscard]] int32 FindIndex(uint64 KeyHash) const
+    {
+        const int32* const Found = Indices.Find(KeyHash);
+        return Found != nullptr ? *Found : IndexNone;
     }
 
     /** Every registered desc, in registration order */
     [[nodiscard]] const TArray<DescType>& GetAll() const { return Descs; }
+
+protected: // Functions
+    /** The desc at Index of GetAll, for a registry that lets modules change it. Its key must stay */
+    [[nodiscard]] DescType& EditDesc(int32 Index) { return Descs[Index]; }
 
 private: // Variables
     /** The registered descs */

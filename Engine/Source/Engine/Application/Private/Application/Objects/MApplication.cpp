@@ -27,6 +27,7 @@
 #include "Platform/Types/FWindowSettings.h"
 #include "Rendering/Objects/MRenderer.h"
 #include "Rendering/Objects/MWorldRenderer.h"
+#include "Rendering/Registries/MDetailRulesRegistry.h"
 #include "Rendering/Registries/MPostProcessRegistry.h"
 #include "Rendering/Subsystems/SRenderAssetsSubsystem.h"
 #include "UI/Objects/MUIContext.h"
@@ -98,7 +99,8 @@ TResult<void> MApplication::StartPlatform()
         }
     }
 
-    TResult<TUniquePtr<MRenderer>> NewRenderer = MRenderer::Create(*Window, Settings, Desc.bValidation);
+    TResult<TUniquePtr<MRenderer>> NewRenderer = MRenderer::Create(
+        *Window, Settings, Registries.GetRegistry<MDetailRulesRegistry>(), Desc.bValidation);
     ENGINE_RETURN_IF_ERROR(NewRenderer);
     Renderer = NewRenderer.StealValue();
     ENGINE_RETURN_IF_ERROR(Renderer->AddPostProcesses(Registries.GetRegistry<MPostProcessRegistry>()));

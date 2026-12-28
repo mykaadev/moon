@@ -36,7 +36,7 @@ The shadow map is a very large image of the scene as the sun sees it, and only t
 
 ## Remember what changed
 
-<!-- stop {"id": "shadows-caster", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MInstanceScene.cpp", "from": "void MInstanceScene::MarkCaster(", "to": null, "mark": ["FlagCastsShadows", "Caster.Radius", "Caster.Moved", "ChangedCasters.Add("], "checked": "674c6e96d067"} -->
+<!-- stop {"id": "shadows-caster", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MInstanceScene.cpp", "from": "void MInstanceScene::MarkCaster(", "to": null, "mark": ["FlagCastsShadows", "Caster.Radius", "Caster.Moved", "ChangedCasters.Add("], "checked": "0b3d551556cd"} -->
 
 When a mesh moves, the old shadow must go and a new one must appear. So the instance list calls this function two times: before the change with the old place of the mesh, and after it with the new one. Only the sphere around the mesh is kept, a larger one when the wind bends the mesh, and how far the mesh moved. Far away, where one texel of the shadow map is wide, a tiny step does not show, so the shadow waits until the steps add up. A mesh that casts no shadow leaves no mark.
 
@@ -52,9 +52,9 @@ When a mesh moves, the old shadow must go and a new one must appear. So the inst
 
 ## The GPU plans its own work
 
-<!-- stop {"id": "shadows-steps", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanShadowsLibrary.cpp", "from": "if (Shadows.ChangedCount > 0)", "to": "ShadowSettle, Update, VkExtent2D(PageGroups, 1));", "mark": ["ShadowChange", "ShadowSway", "ShadowKeep", "ShadowAsk", "ShadowPlan", "ShadowOffer", "ShadowGive", "ShadowTile", "ShadowSettle"], "checked": "ae47633a5ee5"} -->
+<!-- stop {"id": "shadows-steps", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanShadowsLibrary.cpp", "from": "if (Shadows.ChangedCount > 0)", "to": "ShadowSettle, Update, VkExtent2D(PageGroups, 1));", "mark": ["ShadowChange", "ShadowSway", "ShadowKeep", "ShadowAsk", "ShadowPlan", "ShadowOffer", "ShadowGive", "ShadowTile", "ShadowSettle"], "checked": "0e8740ad98b6"} -->
 
-The map is divided into pages of 128 by 128 texels, and the pages live in one image with a fixed number of places. These small shaders manage the places like memory. They mark the pages that a change touched, keep the ones that are still right, collect the missing ones, and give them a free place, or the place of a page that nobody looked at for the longest time. `ShadowTile` gives the pages a place to be drawn: first where something moved, then where a page already waited, and last where plants only sway. A page that gets no such place keeps its old content, and `ShadowSettle` makes it wait for the next frame. The CPU only starts the steps. `ShadowGive` even gets its number of threads from a buffer that the steps before it wrote.
+The map is divided into pages of 128 by 128 texels, and the pages live in one image with a fixed number of places. These small shaders manage the places like memory. They mark the pages that a change touched, keep the ones that are still right, collect the missing ones, and give them a free place, or the place of a page that nobody looked at for the longest time. `ShadowTile` gives the pages a place to be drawn: first where something moved, then where a page already waited, and last where the GPU only moves something a little, such as plants in the wind. A page that gets no such place keeps its old content, and `ShadowSettle` makes it wait for the next frame. The CPU only starts the steps. `ShadowGive` even gets its number of threads from a buffer that the steps before it wrote.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanShadowsLibrary.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanShadowsLibrary.cpp)
 

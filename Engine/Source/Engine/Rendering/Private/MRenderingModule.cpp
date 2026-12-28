@@ -1,9 +1,11 @@
 #include "Core/Modules/Objects/MModule.h"
 #include "Core/Modules/Objects/MRegistries.h"
 #include "Core/Settings/Registries/MSettingRegistry.h"
+#include "Rendering/Libraries/LDetailRulesLibrary.h"
 #include "Rendering/Libraries/LRenderViewsLibrary.h"
 #include "Rendering/MaterialGraphs/Libraries/LMaterialCookLibrary.h"
 #include "Rendering/MaterialGraphs/Types/FMaterialGraph.h"
+#include "Rendering/Registries/MDetailRulesRegistry.h"
 #include "Rendering/Registries/MPostProcessRegistry.h"
 #include "Rendering/Registries/MRenderViewRegistry.h"
 #include "Rendering/Types/FRenderSettings.h"
@@ -17,6 +19,8 @@ public: // Functions
     {
         Registries.AddRegistry<MRenderViewRegistry>();
         Registries.AddRegistry<MPostProcessRegistry>();
+        Registries.AddRegistry<MDetailRulesRegistry>();
+        LDetailRulesLibrary::RegisterRules(Registries.GetRegistry<MDetailRulesRegistry>());
         LRenderViewsLibrary::RegisterViews(Registries);
         FAssetTypeDesc Graph;
         Graph.Icon = EUIIcon::Palette;

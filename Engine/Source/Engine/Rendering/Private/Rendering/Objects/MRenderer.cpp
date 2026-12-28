@@ -9,6 +9,7 @@
 #include "Rendering/Libraries/LLightGridsLibrary.h"
 #include "Rendering/Objects/MInstanceScene.h"
 #include "Rendering/Objects/MShaderReloader.h"
+#include "Rendering/Registries/MDetailRulesRegistry.h"
 #include "Rendering/Registries/MPostProcessRegistry.h"
 #include "Rendering/Types/FDrawList.h"
 #include "Rendering/Types/FRenderSettings.h"
@@ -24,10 +25,14 @@
 
 static constexpr FLogCategory LogRendering = FLogCategory("Rendering");
 
-TResult<TUniquePtr<MRenderer>> MRenderer::Create(const MWindow& Window, MSettingRegistry& Settings, bool bValidation)
+TResult<TUniquePtr<MRenderer>> MRenderer::Create(
+    const MWindow& Window, MSettingRegistry& Settings, const MDetailRulesRegistry& Rules, bool bValidation)
 {
+    ENGINE_CHECKF(!Rules.GetAll().IsEmpty() && Rules.GetAll().Num() <= MDetailRulesRegistry::MaxRules,
+        "There must be 1 to {} detail rules, and there are {}.", MDetailRulesRegistry::MaxRules, Rules.GetAll().Num());
     TUniquePtr<MRenderer> Renderer(new MRenderer(Window));
     Renderer->Settings = &Settings;
+    Renderer->DetailRules = &Rules;
     const bool bShows = (SDL_GetWindowFlags(Window.GetPlatformHandle()) & SDL_WINDOW_VULKAN) != 0;
     TResult<TUniquePtr<MVulkanDevice>> Device =
         MVulkanDevice::Create(bShows ? Window.GetPlatformHandle() : nullptr, bValidation);

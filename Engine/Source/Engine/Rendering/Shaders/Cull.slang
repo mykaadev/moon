@@ -43,8 +43,8 @@ struct FCullConstants
     // The pages of the sun's shadow map; null without shadows
     FShadowPages* Shadows;
 
-    // By primitive: what the wind does to it; null when nothing sways
-    FSwayForce* Forces;
+    // By primitive: how the GPU moves it; null when nothing does
+    FMovement* Movements;
 };
 
 [[vk::push_constant]]
@@ -216,12 +216,12 @@ void CullSection(uint Index, uint SeenBy)
     const FSection Section = Constants.Sections[Index];
     const FCullView View = Constants.Views[SeenBy];
     const FPrimitive Primitive = Constants.Primitives[Section.Primitive];
-    if ((Primitive.Flags & View.FlagMask) != View.FlagMatch || Primitive.Sphere.w < View.MinRadius)
+    const float3 Center = Primitive.Sphere.xyz - Constants.Eye;
+    if ((Primitive.Flags & View.FlagMask) != View.FlagMatch || !IsLargeEnough(View, Primitive, Center))
     {
         return;
     }
-    const float4 Sphere = float4(Primitive.Sphere.xyz - Constants.Eye,
-                                 Primitive.Sphere.w + GetSwayReach(Primitive, Constants.Forces, Section.Primitive));
+    const float4 Sphere = float4(Center, Primitive.Sphere.w + GetReach(Primitive, Constants.Movements, Section.Primitive));
     FOcclusion* Occlusion = Constants.Occlusion;
     const FBatchDraw Batch = Constants.Draws[Section.Batch];
 
@@ -312,11 +312,11 @@ void ShadowCullMain(uint3 Group : SV_GroupID, uint Local : SV_GroupIndex)
     }
     FShadowPages* Shadows = Constants.Shadows;
     const float4 Sphere = float4(Primitive.Sphere.xyz - Constants.Eye,
-                                 Primitive.Sphere.w + GetSwayReach(Primitive, Constants.Forces, Placed));
+                                 Primitive.Sphere.w + GetReach(Primitive, Constants.Movements, Placed));
     for (; Views != 0; Views &= Views - 1)
     {
         const uint View = firstbitlow(Views);
-        if (Primitive.Sphere.w >= Constants.Views[View].MinRadius
+        if (IsLargeEnough(Constants.Views[View], Primitive, Sphere.xyz)
             && TouchesDrawnPage(Shadows, GetShadowRect(Shadows, View - 1, Sphere)))
         {
             CullSection(Index, View);

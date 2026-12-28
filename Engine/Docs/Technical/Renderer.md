@@ -180,6 +180,7 @@ Some files have no entry point, because other shaders import them:
 |---|---|
 | `Common.slang` | Helper functions |
 | `Instance.slang` | The layout of primitives, sections, and materials |
+| `DetailRules.slang` | The [detail rule](DetailRules.md) of a primitive |
 | `Lighting.slang` | Light and shadows |
 | `LightGrid.slang` | The point and spot lights that reach a point |
 | `Atmosphere.slang` | The air of the sky |
@@ -418,10 +419,11 @@ The mode then appears in the **Show** menu and in the `show` command. [View Mode
 | `MMeshTracker` | Finds the meshes that changed |
 | `MInstanceScene` | Keeps the primitives and sections |
 | `MSceneGroups` | Keeps what stands close together in groups. It knows only numbers and spheres, so it can group anything that is placed |
+| `MDetailRulesRegistry`, `LDetailRulesLibrary` | How much detail each [kind of thing](DetailRules.md) needs |
 | `MRenderer` | The public class for drawing |
 | `MVulkanFrames` | Records and sends the GPU commands |
 | `MVulkanScene` | Runs the 3D passes |
-| `LVulkanSceneGroupsLibrary`, `LVulkanCullingLibrary`, `LVulkanShadowsLibrary`, `LVulkanMeshPassLibrary`, `LVulkanSkyLibrary`, `LVulkanCloudsLibrary`, `LVulkanFogLibrary`, `LVulkanSeeThroughLibrary`, `LVulkanAntiAliasingLibrary`, `LVulkanPostProcessLibrary` | The passes. `LVulkanSeeThroughLibrary` draws water and glass |
+| `LVulkanSceneGroupsLibrary`, `LVulkanDetailRulesLibrary`, `LVulkanCullingLibrary`, `LVulkanShadowsLibrary`, `LVulkanMeshPassLibrary`, `LVulkanSkyLibrary`, `LVulkanCloudsLibrary`, `LVulkanFogLibrary`, `LVulkanSeeThroughLibrary`, `LVulkanAntiAliasingLibrary`, `LVulkanPostProcessLibrary` | The passes. `LVulkanSeeThroughLibrary` draws water and glass |
 | `MVulkanScenePipelines` | The shaders and pipelines of the 3D passes, and of the post processes that modules add |
 | `MPostProcessRegistry`, `FPostProcessDesc` | The post processes that modules register |
 | `MVulkanAssetStore` | Meshes, materials, and textures on the GPU |

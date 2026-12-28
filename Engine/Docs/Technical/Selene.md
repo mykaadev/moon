@@ -51,6 +51,8 @@ A part gets simpler when that changes the picture by less than about one pixel. 
 
 Shadows pick their own detail: a mesh may stray from its full shape by about one point of the [shadow map](Shadows.md#how-it-works), which is about as wide as a pixel. Plants that sway in the wind may stray by two. With `0`, shadows have the full shape too.
 
+You can choose other limits for one kind of thing, such as coins or foliage. See [Detail Rules](DetailRules.md).
+
 `show clusterlevels` gives each cluster the color of its level. `show detailerror` shows how many pixels it is away from the full mesh. See [View Modes](Views.md#cluster-levels).
 
 ### What counts as a change

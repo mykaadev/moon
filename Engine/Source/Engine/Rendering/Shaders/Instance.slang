@@ -5,7 +5,11 @@ module Instance;
 public static const uint InstanceCastsShadows = 1;
 public static const uint InstanceMoved = 2;
 public static const uint InstanceMirrored = 4;
+public static const uint InstanceMovesOnGpu = 8;
 public static const uint InstanceKeepsRoundEdges = 16;
+
+// From this bit on, 8 bits long: the number of its detail rules
+public static const uint InstanceRulesShift = 8;
 
 // One placed mesh
 public struct FPrimitive
@@ -25,8 +29,8 @@ public struct FPrimitive
     // The number its caller gave it, which lasts from frame to frame
     public uint Id;
 
-    // The Instance flag bits, such as InstanceCastsShadows and InstanceMoved, and in the high 16 bits one more than the number
-    // of the way that the wind moves it; 0 when none of it sways
+    // The Instance flag bits, such as InstanceCastsShadows and InstanceMoved, the number of its detail rules, and in the high 16
+    // bits one more than the number of the way that the wind moves it; 0 when none of it sways
     public uint Flags;
 
     // Which cell of its materials' numbered images it shows
@@ -237,25 +241,28 @@ public struct FSwayForce
 
     // The most that something pushes a part of it aside, from 0 to 1
     public float Push;
-
-    // How far any part of it moves at the most, in centimeters
-    public float Reach;
 };
 
-// How far the wind moves any part of Primitive, which is Index, at the most. Forces is null when nothing sways, and culling
-// adds this to what it tests
-public float GetSwayReach(FPrimitive Primitive, FSwayForce* Forces, uint Index)
+// How the GPU moves a placed mesh in this frame. Whatever moves it writes this, such as the wind, and culling and shadows read it
+// without knowing who that was
+public struct FMovement
 {
-    return Forces != nullptr && MaySway(Primitive) ? Forces[Index].Reach : 0.0;
-}
-
-// How the shadow of a placed mesh moves with the wind
-public struct FSwayMove
-{
-    // How far from where it stands still, and how far in one frame, at the most, in centimeters
+    // How far any part of it is from where it rests, and how far it went since the frame before; both at the most, in centimeters
     public float Reach;
     public float Moved;
 };
+
+// True when something moves Primitive on the GPU, so it has an FMovement while Movements is not null
+public bool MovesOnGpu(FPrimitive Primitive)
+{
+    return (Primitive.Flags & InstanceMovesOnGpu) != 0;
+}
+
+// How far any part of Primitive, which is Index, is from where it rests at the most. Movements is null when nothing moves
+public float GetReach(FPrimitive Primitive, FMovement* Movements, uint Index)
+{
+    return Movements != nullptr && MovesOnGpu(Primitive) ? Movements[Index].Reach : 0.0;
+}
 
 // How the wind moves a part of a mesh
 public struct FSway

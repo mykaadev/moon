@@ -48,9 +48,9 @@ The application makes the modules and calls each of them once, to register what 
 
 ## StartPlatform
 
-<!-- stop {"id": "platform", "file": "Engine/Source/Engine/Application/Private/Application/Objects/MApplication.cpp", "from": "TResult<void> MApplication::StartPlatform()", "to": null, "mark": ["MWindow::Create", "MRenderer::Create", "MUIContext::Create", "MJobSystem>"], "checked": "3f62ad5ceb25"} -->
+<!-- stop {"id": "platform", "file": "Engine/Source/Engine/Application/Private/Application/Objects/MApplication.cpp", "from": "TResult<void> MApplication::StartPlatform()", "to": null, "mark": ["MWindow::Create", "MRenderer::Create", "MUIContext::Create", "MJobSystem>"], "checked": "0ed9d1dfe717"} -->
 
-The engine opens the window, in a game with the mode and the size of the window settings, starts the Vulkan renderer and the interface, and starts the worker threads. The renderer takes its settings, such as r.VSync, and follows their changes. It also takes the post processes that the modules registered.
+The engine opens the window, in a game with the mode and the size of the window settings, starts the Vulkan renderer and the interface, and starts the worker threads. The renderer takes its settings, such as r.VSync, and follows their changes. It also takes the post processes and the [detail rules](../Technical/DetailRules.md) that the modules registered.
 
 [`Engine/Source/Engine/Application/Private/Application/Objects/MApplication.cpp`](../../Source/Engine/Application/Private/Application/Objects/MApplication.cpp)
 

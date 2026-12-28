@@ -3,6 +3,7 @@
 #include "Assets/Meshes/Libraries/LMeshesLibrary.h"
 #include "Assets/Meshes/Types/MeshesTypes.h"
 #include "World/Clips/Components/CPoseComponent.h"
+#include "World/Components/CDetailRulesComponent.h"
 #include "World/Components/CStaticMeshComponent.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Objects/MWorld.h"
@@ -67,7 +68,7 @@ void MMeshTracker::GatherWorld(
     const uint64 Serial = World.GetSerial();
     if (!Lists.Contains(Serial))
     {
-        Lists.Add(Serial, World.WatchChanges<CTransformComponent, CStaticMeshComponent, CPoseComponent>());
+        Lists.Add(Serial, World.WatchChanges<CTransformComponent, CStaticMeshComponent, CPoseComponent, CDetailRulesComponent>());
     }
     const TArray<FEntity> Changed = World.TakeChanges(Lists.FindChecked(Serial));
     if (bAll)
@@ -167,6 +168,10 @@ void MMeshTracker::Consider(
     if (const CPoseComponent* const Pose = Entity.FindComponent<CPoseComponent>(); Pose != nullptr && Drawn.PartKey == 0)
     {
         Drawn.Pose = Pose->Pose;
+    }
+    if (const CDetailRulesComponent* const Rules = Entity.FindComponent<CDetailRulesComponent>(); Rules != nullptr && !Rules->Rules.IsEmpty())
+    {
+        Drawn.RulesKey = FName::FromRuntime(Rules->Rules).GetTypeHash();
     }
     OutSets.Add(Drawn);
 }

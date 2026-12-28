@@ -6,6 +6,7 @@
 #include "Rendering/Vulkan/Libraries/LVulkanBarriersLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanCloudsLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanCullingLibrary.h"
+#include "Rendering/Vulkan/Libraries/LVulkanDetailRulesLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanFogLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanGridLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanMeshPassLibrary.h"
@@ -263,6 +264,7 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
     Pass.GroupCount = Instances.GetGroups().GetGroups().Num();
     Pass.PrimitiveCount = Instances.GetPrimitives().Num();
     LVulkanWindLibrary::Plan(Pass, Instances);
+    LVulkanDetailRulesLibrary::Plan(Pass);
     const FVulkanShadowFrame Shadows = LVulkanShadowsLibrary::Plan(Pass, Instances);
     Pass.ShadowLevels = Shadows.LevelCount;
     LVulkanSeeThroughLibrary::Plan(Pass, Instances);

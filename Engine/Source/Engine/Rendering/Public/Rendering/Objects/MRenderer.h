@@ -8,9 +8,9 @@
 class MRenderer final
 {
 public: // Functions
-    /** Starts the GPU for Window, which must outlive the renderer, and follows Settings */
-    [[nodiscard]] static TResult<TUniquePtr<MRenderer>> Create(
-        const class MWindow& Window, class MSettingRegistry& Settings, bool bValidation);
+    /** Starts the GPU for Window, and follows Settings and the detail rules in Rules; all three must outlive the renderer */
+    [[nodiscard]] static TResult<TUniquePtr<MRenderer>> Create(const class MWindow& Window, class MSettingRegistry& Settings,
+        const class MDetailRulesRegistry& Rules, bool bValidation);
 
     /** Waits for the GPU, then releases it */
     ~MRenderer();
@@ -265,6 +265,9 @@ private:
      * shows */
     void FitPoses(class MInstanceScene& Instances);
 
+    /** The bits of a primitive's flags for the detail rules whose name has the hash Key; 0 for those that fit it */
+    [[nodiscard]] uint32 GetAskedRules(uint64 Key);
+
     /** A copy of Rest that follows a pose, with the corners of its level CornerLevel; null when there is no room for them */
     [[nodiscard]] TSharedPtr<const class AStaticMeshAsset> MakePosed(
         const TSharedPtr<const class AStaticMeshAsset>& Rest, bool bLevels, int32 CornerLevel);
@@ -305,6 +308,12 @@ private: // Variables
 
     /** The settings that hold the FRenderSettings */
     class MSettingRegistry* Settings = nullptr;
+
+    /** The rules that say how much detail each kind of thing needs */
+    const class MDetailRulesRegistry* DetailRules = nullptr;
+
+    /** True once the log says that something names rules that there are not */
+    bool bToldNoRules = false;
 
     /** The GPU */
     TUniquePtr<class MVulkanDevice> Device;
