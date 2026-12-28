@@ -4,63 +4,133 @@
 #include "Authoring/Commands/Libraries/LWorldCommandsLibrary.h"
 #include "Authoring/SceneEditing/Objects/MSceneDocument.h"
 #include "Core/Strings/Libraries/LTextSearchLibrary.h"
+#include "Editor/Common/Libraries/LEntityIconsLibrary.h"
 #include "Editor/Objects/MEditor.h"
 #include "Editor/ProblemsPanel/Tools/MProblemsTool.h"
+#include "World/Components/CEntityFolderComponent.h"
+#include "World/Components/CGeneratedComponent.h"
 #include "World/Components/CNameComponent.h"
+#include "World/Components/CParentComponent.h"
 #include "World/Components/CPrefabLinkComponent.h"
+#include "World/Components/CSceneSettingsComponent.h"
 #include "World/Objects/MWorld.h"
 #include "World/Prefabs/Subsystems/SPrefabLibrarySubsystem.h"
 
-void LOutlinerStepsLibrary::KeepSortNames(FOutlinerList& List, const FOutlinerList& Last)
+bool LOutlinerStepsLibrary::UpdateRows(FOutlinerData& Data, MWorld& World, bool bPressed)
 {
-    TMap<uint32, const FString*> Names;
-    for (const FOutlinerRow& Row : Last.Rows)
+    TArray<FEntity> Changed = TakeChanged(Data, World);
+    if (!bPressed)
     {
-        Names.Add(Row.Entity.GetNumber(), &Row.SortName);
+        Changed.Append(MoveTemp(Data.Held));
+        Data.Held.Clear();
     }
-    for (FOutlinerRow& Row : List.Rows)
+    if (Changed.IsEmpty())
     {
-        const FString* const* const Name = Names.Find(Row.Entity.GetNumber());
-        Row.SortName = Name != nullptr ? **Name : Row.SortName;
+        return false;
     }
+
+    // The rows of what changed go. A pressed one keeps the name it is sorted under
+    TSet<uint32> Numbers;
+    for (const FEntity Entity : Changed)
+    {
+        Numbers.Add(Entity.GetNumber());
+    }
+    TArray<FOutlinerRow> Kept;
+    Kept.Reserve(Data.List.Rows.Num());
+    TMap<uint32, FString> OldNames;
+    for (FOutlinerRow& Row : Data.List.Rows)
+    {
+        if (!Numbers.Contains(Row.Entity.GetNumber()))
+        {
+            Kept.Add(MoveTemp(Row));
+        }
+        else if (bPressed)
+        {
+            OldNames.Add(Row.Entity.GetNumber(), MoveTemp(Row.SortName));
+        }
+    }
+
+    // What is still there gets a new row
+    TArray<FOutlinerRow> Made;
+    for (const uint32 Number : Numbers)
+    {
+        const FEntity Entity = World.GetEntity(Number);
+        if (!IsListed(Entity))
+        {
+            continue;
+        }
+        FOutlinerRow& Row = Made.Emplace();
+        Row.Entity = Entity;
+        Row.Parent = Entity.GetParent();
+        if (FString* const OldName = OldNames.Find(Number))
+        {
+            Row.SortName = MoveTemp(*OldName);
+            Data.Held.Add(Entity);
+        }
+        else
+        {
+            Row.SortName = FString(Entity.GetName()).ToLower();
+        }
+    }
+    Made.Sort(&IsBefore);
+
+    // Both are sorted, so one walk puts them together
+    TArray<FOutlinerRow>& Rows = Data.List.Rows;
+    Rows.Clear();
+    Rows.Reserve(Kept.Num() + Made.Num());
+    int32 Next = 0;
+    for (FOutlinerRow& Row : Kept)
+    {
+        for (; Next < Made.Num() && IsBefore(Made[Next], Row); ++Next)
+        {
+            Rows.Add(MoveTemp(Made[Next]));
+        }
+        Rows.Add(MoveTemp(Row));
+    }
+    for (; Next < Made.Num(); ++Next)
+    {
+        Rows.Add(MoveTemp(Made[Next]));
+    }
+    return true;
 }
 
-void LOutlinerStepsLibrary::SortRows(FOutlinerList& List, const FOutlinerList& Last)
+TArray<FEntity> LOutlinerStepsLibrary::TakeChanged(FOutlinerData& Data, MWorld& World)
 {
-    const auto IsBefore = [&List](int32 Left, int32 Right)
+    // A world seen first starts its list; one seen before keeps it, such as the scene under a game
+    const uint64 Serial = World.GetSerial();
+    const int32* const Known = Data.ChangeLists.Find(Serial);
+    const int32 List = Known != nullptr ? *Known
+                                        : World.WatchChanges<CNameComponent, CParentComponent, CEntityFolderComponent, CPrefabLinkComponent, CGeneratedComponent, CSceneSettingsComponent>();
+    Data.ChangeLists.Add(Serial, List);
+    TArray<FEntity> Changed = World.TakeChanges(List);
+    if (Data.ListWorld == Serial)
     {
-        if (List.Rows[Left].SortName != List.Rows[Right].SortName)
-        {
-            return List.Rows[Left].SortName < List.Rows[Right].SortName;
-        }
-        return List.Rows[Left].Entity.GetNumber() < List.Rows[Right].Entity.GetNumber();
-    };
+        return Changed;
+    }
+    Data.ListWorld = Serial;
+    Data.List = FOutlinerList();
+    Data.ListKey.Reset();
+    Data.Held.Clear();
+    Changed.Clear();
+    World.Each<CNameComponent>([&Changed](FEntity Entity, const CNameComponent&)
+    {
+        Changed.Add(Entity);
+    });
+    return Changed;
+}
 
-    // The order of the last list is nearly always right still, which one look at each row tells
-    List.Order = Last.Order;
-    bool bSorted = List.Order.Num() == List.Rows.Num();
-    for (int32 Index = 1; bSorted && Index < List.Order.Num(); ++Index)
-    {
-        bSorted = IsBefore(List.Order[Index - 1], List.Order[Index]);
-    }
-    if (!bSorted)
-    {
-        List.Order.SetNum(0);
-        for (int32 Index = 0; Index < List.Rows.Num(); ++Index)
-        {
-            List.Order.Add(Index);
-        }
-        List.Order.Sort(IsBefore);
-    }
+bool LOutlinerStepsLibrary::IsListed(FEntity Entity)
+{
+    return Entity.HasComponent<CNameComponent>() && !Entity.HasComponent<CSceneSettingsComponent>() && !Entity.HasComponent<CGeneratedComponent>();
+}
 
-    // Sorted through their places, so each name is lowered once
-    TArray<FOutlinerRow> Sorted;
-    Sorted.Reserve(List.Rows.Num());
-    for (const int32 Index : List.Order)
+bool LOutlinerStepsLibrary::IsBefore(const FOutlinerRow& Left, const FOutlinerRow& Right)
+{
+    if (Left.SortName != Right.SortName)
     {
-        Sorted.Add(MoveTemp(List.Rows[Index]));
+        return Left.SortName < Right.SortName;
     }
-    List.Rows = MoveTemp(Sorted);
+    return Left.Entity.GetNumber() < Right.Entity.GetNumber();
 }
 
 TMap<uint32, FString> LOutlinerStepsLibrary::GetProblems(MEditor& Editor)
@@ -79,24 +149,22 @@ TMap<uint32, FString> LOutlinerStepsLibrary::GetProblems(MEditor& Editor)
 void LOutlinerStepsLibrary::MarkRows(const FOutlinerData& Data, MEditor& Editor, FOutlinerList& List)
 {
     const TMap<uint32, FString> Problems = GetProblems(Editor);
+    List.Shown = 0;
     for (FOutlinerRow& Row : List.Rows)
     {
         Row.bUnsaved = !Editor.IsPlaying() && Editor.GetActiveFile().IsUnsaved(Row.Entity);
-        if (const FString* const Problem = Problems.Find(Row.Entity.GetNumber()))
-        {
-            Row.Problem = *Problem;
-        }
-        Row.bMatches = Matches(Data, Row);
+        const FString* const Problem = Problems.IsEmpty() ? nullptr : Problems.Find(Row.Entity.GetNumber());
+        Row.Problem = Problem != nullptr ? *Problem : FString();
+        Row.bMatches = Matches(Data, Editor, Row);
         List.Shown += Row.bMatches ? 1 : 0;
-        List.Unsaved += Row.bUnsaved ? 1 : 0;
     }
 }
 
-bool LOutlinerStepsLibrary::Matches(const FOutlinerData& Data, const FOutlinerRow& Row)
+bool LOutlinerStepsLibrary::Matches(const FOutlinerData& Data, MEditor& Editor, const FOutlinerRow& Row)
 {
     const bool bPasses = (!Data.bOnlyUnsaved || Row.bUnsaved) && (!Data.bOnlyProblems || !Row.Problem.IsEmpty())
         && (!Data.bOnlyPrefabs || Row.Entity.HasComponent<CPrefabLinkComponent>())
-        && !Data.HiddenTypes.Contains(FString(Row.Type));
+        && (Data.HiddenTypes.IsEmpty() || !Data.HiddenTypes.Contains(LEntityIconsLibrary::GetName(Editor, Row.Entity)));
     if (!bPasses || Data.Search.IsEmpty())
     {
         return bPasses;
@@ -104,32 +172,58 @@ bool LOutlinerStepsLibrary::Matches(const FOutlinerData& Data, const FOutlinerRo
 
     // Every entity comes here, so the text of its id is made only when needed. The id counts alone, as most
     // ids hold the 2 of "Crate 2"
-    return LTextSearchLibrary::Matches(Data.Search, {Row.Entity.GetName(), Row.Type})
+    return LTextSearchLibrary::Matches(Data.Search, {Row.Entity.GetName(), LEntityIconsLibrary::GetName(Editor, Row.Entity)})
         || (Row.Entity.GetId().IsValid() && LTextSearchLibrary::Matches(Data.Search, {Row.Entity.GetId().ToString()}));
 }
 
 void LOutlinerStepsLibrary::LinkRows(FOutlinerList& List)
 {
+    // The places of the parents; most entities have no children, so only parents are looked up
     TMap<uint32, int32> Places;
-    for (int32 Index = 0; Index < List.Rows.Num(); ++Index)
+    for (FOutlinerRow& Row : List.Rows)
     {
-        Places.Add(List.Rows[Index].Entity.GetNumber(), Index);
-    }
-
-    // The children of each row, and the rows needed to reach a match, marked up from each match
-    for (int32 Index = 0; Index < List.Rows.Num(); ++Index)
-    {
-        const FOutlinerRow& Row = List.Rows[Index];
+        Row.FirstChild = IndexNone;
+        Row.NextSibling = IndexNone;
+        Row.bNeeded = Row.bMatches;
         if (Row.Parent.IsValid())
         {
-            List.Children.FindOrAdd(Row.Parent.GetNumber()).Add(Index);
+            Places.Add(Row.Parent.GetNumber(), IndexNone);
         }
-        for (int32 Up = Index; Up != IndexNone && Row.bMatches && !List.Rows[Up].bNeeded;)
+    }
+    if (Places.IsEmpty())
+    {
+        return;
+    }
+    for (int32 Index = 0; Index < List.Rows.Num(); ++Index)
+    {
+        if (int32* const Place = Places.Find(List.Rows[Index].Entity.GetNumber()))
+        {
+            *Place = Index;
+        }
+    }
+    const auto FindParent = [&List, &Places](int32 Index)
+    {
+        const FEntity Parent = List.Rows[Index].Parent;
+        const int32* const Place = Parent.IsValid() ? Places.Find(Parent.GetNumber()) : nullptr;
+        return Place != nullptr ? *Place : IndexNone;
+    };
+
+    // From the last row to the first, so that each child goes before the ones after it
+    for (int32 Index = List.Rows.Num() - 1; Index >= 0; --Index)
+    {
+        if (const int32 Parent = FindParent(Index); Parent != IndexNone)
+        {
+            List.Rows[Index].NextSibling = List.Rows[Parent].FirstChild;
+            List.Rows[Parent].FirstChild = Index;
+        }
+    }
+
+    // The rows needed to reach a match, marked up from each match to the first one that is marked already
+    for (int32 Index = 0; Index < List.Rows.Num(); ++Index)
+    {
+        for (int32 Up = List.Rows[Index].bMatches ? FindParent(Index) : IndexNone; Up != IndexNone && !List.Rows[Up].bNeeded; Up = FindParent(Up))
         {
             List.Rows[Up].bNeeded = true;
-            const FEntity Parent = List.Rows[Up].Parent;
-            const int32* const Place = Parent.IsValid() ? Places.Find(Parent.GetNumber()) : nullptr;
-            Up = Place != nullptr ? *Place : IndexNone;
         }
     }
 }
@@ -137,13 +231,9 @@ void LOutlinerStepsLibrary::LinkRows(FOutlinerList& List)
 TArray<FString> LOutlinerStepsLibrary::GetRootFolders(const FOutlinerList& List)
 {
     TArray<FString> Folders;
-    for (const FOutlinerRow& Row : List.Rows)
+    for (const auto& [Folder, Roots] : GetFolderRoots(List))
     {
-        const FString Folder(Row.Entity.GetFolder());
-        if (!Row.Parent.IsValid() && !Folder.IsEmpty())
-        {
-            Folders.AddUnique(Folder);
-        }
+        Folders.Add(Folder);
     }
     Folders.Sort();
     return Folders;
@@ -154,21 +244,39 @@ TMap<FString, TArray<int32>> LOutlinerStepsLibrary::GetFolderRoots(const FOutlin
     TMap<FString, TArray<int32>> FolderRoots;
     for (int32 Index = 0; Index < List.Rows.Num(); ++Index)
     {
-        if (!List.Rows[Index].Parent.IsValid() && !List.Rows[Index].Entity.GetFolder().IsEmpty())
+        const FStringView Folder = List.Rows[Index].Parent.IsValid() ? FStringView() : List.Rows[Index].Entity.GetFolder();
+        if (!Folder.IsEmpty())
         {
-            FolderRoots.FindOrAdd(FString(List.Rows[Index].Entity.GetFolder())).Add(Index);
+            FolderRoots.FindOrAdd(Folder).Add(Index);
         }
     }
     return FolderRoots;
 }
 
-int32 LOutlinerStepsLibrary::CountType(const FOutlinerList& List, FStringView Type)
+TMap<FString, int32> LOutlinerStepsLibrary::CountTypes(MEditor& Editor)
 {
-    int32 Count = 0;
-    for (const FOutlinerRow& Row : List.Rows)
+    TMap<FString, int32> Counts;
+    Editor.GetShownWorld().Each<CNameComponent>([&Counts, &Editor](FEntity Entity, const CNameComponent&)
     {
-        Count += Row.Type == Type ? 1 : 0;
+        if (IsListed(Entity))
+        {
+            ++Counts.FindOrAdd(LEntityIconsLibrary::GetName(Editor, Entity));
+        }
+    });
+    return Counts;
+}
+
+int32 LOutlinerStepsLibrary::CountUnsaved(MEditor& Editor)
+{
+    if (Editor.IsPlaying())
+    {
+        return 0;
     }
+    int32 Count = 0;
+    Editor.GetShownWorld().Each<CNameComponent>([&Count, &Editor](FEntity Entity, const CNameComponent&)
+    {
+        Count += IsListed(Entity) && Editor.GetActiveFile().IsUnsaved(Entity) ? 1 : 0;
+    });
     return Count;
 }
 
@@ -179,7 +287,7 @@ void LOutlinerStepsLibrary::FoldAll(FOutlinerData& Data)
     Data.OpenPrefabs.Clear();
     for (const FOutlinerRow& Row : Data.List.Rows)
     {
-        if (Data.List.Children.Find(Row.Entity.GetNumber()) != nullptr)
+        if (Row.FirstChild != IndexNone)
         {
             Data.FoldedEntities.Add(Row.Entity.GetNumber());
         }
@@ -224,19 +332,17 @@ void LOutlinerStepsLibrary::AddLine(const FOutlinerData& Data, FOutlinerList& Li
     {
         return;
     }
-    const TArray<int32>* const Children = bTree ? List.Children.Find(Row.Entity.GetNumber()) : nullptr;
-    const bool bFolded = IsFolded(Data, Row.Entity);
     FOutlinerLine Line;
     Line.Depth = Depth;
     Line.Index = Index;
-    Line.bHasChildren = Children != nullptr;
-    Line.bFolded = bFolded;
+    Line.bHasChildren = bTree && Row.FirstChild != IndexNone;
+    Line.bFolded = Line.bHasChildren && IsFolded(Data, Row.Entity);
     List.Lines.Add(Line);
-    if (!bTree || bFolded || Children == nullptr)
+    if (!Line.bHasChildren || Line.bFolded)
     {
         return;
     }
-    for (const int32 Child : *Children)
+    for (int32 Child = Row.FirstChild; Child != IndexNone; Child = List.Rows[Child].NextSibling)
     {
         AddLine(Data, List, Child, Depth + 1, true);
     }

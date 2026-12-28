@@ -11,11 +11,18 @@ public: // Functions
 
     // The list
 
-    /** Sorts each row under the name it had in Last, so that no row moves under the mouse */
-    static void KeepSortNames(FOutlinerList& List, const FOutlinerList& Last);
+    /** Brings the rows in Data up to date with World, sorted A to Z. Only the rows of what changed are made again, and while
+        bPressed they stay at their place, so that no row moves under the mouse. True when any changed */
+    static bool UpdateRows(FOutlinerData& Data, class MWorld& World, bool bPressed);
 
-    /** Sorts the rows of List A to Z by their lowered names, then by entity number; at once when the order of Last is still right */
-    static void SortRows(FOutlinerList& List, const FOutlinerList& Last);
+    /** The entities whose rows have to be made again: all of World when the list showed another world */
+    [[nodiscard]] static TArray<FEntity> TakeChanged(FOutlinerData& Data, class MWorld& World);
+
+    /** True when Entity has a row: a scene's settings show in Details with nothing selected, and generated entities nowhere */
+    [[nodiscard]] static bool IsListed(FEntity Entity);
+
+    /** True when the row Left comes before the row Right: by their lowered names, then by their entities' numbers */
+    [[nodiscard]] static bool IsBefore(const FOutlinerRow& Left, const FOutlinerRow& Right);
 
     /** The first problem of each entity that has one, as a line, by the entity's number */
     [[nodiscard]] static TMap<uint32, FString> GetProblems(class MEditor& Editor);
@@ -24,9 +31,9 @@ public: // Functions
     static void MarkRows(const FOutlinerData& Data, class MEditor& Editor, FOutlinerList& List);
 
     /** True when Row passes the search and the filters of Data */
-    [[nodiscard]] static bool Matches(const FOutlinerData& Data, const FOutlinerRow& Row);
+    [[nodiscard]] static bool Matches(const FOutlinerData& Data, class MEditor& Editor, const FOutlinerRow& Row);
 
-    /** Fills the children of each row of List, and marks the rows needed to reach a match */
+    /** Links each row of List to its children, and marks the rows needed to reach a match */
     static void LinkRows(FOutlinerList& List);
 
     /** The folders of the roots of List, sorted */
@@ -35,8 +42,11 @@ public: // Functions
     /** The places in List of the roots in each folder, by folder */
     [[nodiscard]] static TMap<FString, TArray<int32>> GetFolderRoots(const FOutlinerList& List);
 
-    /** How many rows of List are of Type */
-    [[nodiscard]] static int32 CountType(const FOutlinerList& List, FStringView Type);
+    /** How many entities with a row the shown world has of each type */
+    [[nodiscard]] static TMap<FString, int32> CountTypes(class MEditor& Editor);
+
+    /** How many entities with a row are not saved */
+    [[nodiscard]] static int32 CountUnsaved(class MEditor& Editor);
 
     // The lines
 

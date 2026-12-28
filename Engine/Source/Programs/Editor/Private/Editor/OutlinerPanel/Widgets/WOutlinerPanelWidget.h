@@ -15,7 +15,7 @@ public: // Functions
 
 private:
     /** Draws the bar: Filter and its menu, the search, +, the More menu and the world's tag */
-    void DrawBar(const FOutlinerList& List);
+    void DrawBar();
 
     /** Draws the table of folders and entities */
     void DrawTable(const FOutlinerList& List);

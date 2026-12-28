@@ -17,7 +17,7 @@ public: // Functions
 
     // The list
 
-    /** Gathers the list into Data again when what it shows may have changed, and scrolls the selection into view when it changed */
+    /** Brings the list in Data up to date with what changed, and scrolls the selection into view when that changed */
     static void Refresh(FOutlinerData& Data, class MEditor& Editor, bool bPressed);
 
     /** Takes the selection change Serial; true once per unseen change */
@@ -25,9 +25,6 @@ public: // Functions
 
     /** True when the list shows a tree: no search and no filter flatten it */
     [[nodiscard]] static bool IsTree(const FOutlinerData& Data) { return !HasFilters(Data) && Data.Search.IsEmpty(); }
-
-    /** The shown world's entities as rows, sorted and filtered by Data */
-    [[nodiscard]] static FOutlinerList GatherList(const FOutlinerData& Data, class MEditor& Editor, bool bKeepOrder);
 
     /** Fills the lines of List in order: flat while filtered, otherwise folders and roots */
     static void BuildLines(const FOutlinerData& Data, FOutlinerList& List);
@@ -43,6 +40,10 @@ public: // Functions
 
     /** The entities whose lines lie from From's to To's, folders skipped */
     [[nodiscard]] static TArray<FEntity> GetRange(const FOutlinerList& List, FEntity From, FEntity To);
+
+    /** Widens the lines from InOutFirst to before InOutEnd, those in view, by the ones that are drawn anywhere: the line
+        to scroll into view, and the one that is renamed */
+    static void WidenLines(const FOutlinerData& Data, int32& InOutFirst, int32& InOutEnd);
 
     /** True once when Line is the line to scroll into view */
     [[nodiscard]] static bool TakeReveal(FOutlinerData& Data, int32 Line);
@@ -114,7 +115,7 @@ public: // Functions
     // Menus
 
     /** The Filter menu */
-    [[nodiscard]] static TArray<FMenuItem> BuildFilterMenu(const FOutlinerData& Data, class MEditor& Editor, const FOutlinerList& List);
+    [[nodiscard]] static TArray<FMenuItem> BuildFilterMenu(const FOutlinerData& Data, class MEditor& Editor);
 
     /** The More menu: the columns, folders, and folding everything while the list is a tree */
     [[nodiscard]] static TArray<FMenuItem> BuildMoreMenu(const FOutlinerData& Data);

@@ -634,8 +634,7 @@ TResult<TArray<FMenuItem>> MScriptsTool::BuildMenu(FStringView Name)
     }
     if (Name.Equals("OutlinerFilter", ECaseSensitivity::Insensitive))
     {
-        const FOutlinerData Outliner;
-        return LOutlinerLibrary::BuildFilterMenu(Outliner, Editor, LOutlinerLibrary::GatherList(Outliner, Editor, false));
+        return LOutlinerLibrary::BuildFilterMenu(FOutlinerData(), Editor);
     }
     if (Name.Equals("Outliner", ECaseSensitivity::Insensitive) || Name.Equals("Viewport", ECaseSensitivity::Insensitive))
     {

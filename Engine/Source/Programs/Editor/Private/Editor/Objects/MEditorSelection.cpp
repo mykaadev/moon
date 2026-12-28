@@ -101,11 +101,12 @@ void MEditor::ToggleSelected(FEntity Entity)
 void MEditor::SelectMany(TArrayView<const FEntity> Entities)
 {
     TArray<FEntity> Selectable;
+    TSet<FEntity> Known;
     for (const FEntity Entity : Entities)
     {
-        if (const FEntity Found = GetSelectable(Entity); Found.IsValid())
+        if (const FEntity Found = GetSelectable(Entity); Found.IsValid() && Known.Add(Found))
         {
-            Selectable.AddUnique(Found);
+            Selectable.Add(Found);
         }
     }
     SetSelection(MoveTemp(Selectable), {});

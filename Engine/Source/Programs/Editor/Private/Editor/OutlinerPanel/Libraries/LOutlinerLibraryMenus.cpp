@@ -14,15 +14,21 @@
 #include "World/Components/CNameComponent.h"
 #include "World/Objects/MWorld.h"
 
-TArray<FMenuItem> LOutlinerLibrary::BuildFilterMenu(const FOutlinerData& Data, MEditor& Editor, const FOutlinerList& List)
+TArray<FMenuItem> LOutlinerLibrary::BuildFilterMenu(const FOutlinerData& Data, MEditor& Editor)
 {
+    const TMap<FString, int32> Counts = LOutlinerStepsLibrary::CountTypes(Editor);
+    const auto CountType = [&Counts](FStringView Type)
+    {
+        const int32* const Count = Counts.Find(Type);
+        return Count != nullptr ? *Count : 0;
+    };
     TArray<FMenuItem> Items;
     Items.Add(LMenusLibrary::Section("Show only"));
     Items.Add(LMenusLibrary::Action(
-        FString::Format("Unsaved Changes  ({})", List.Unsaved), EOutlinerAction::ToggleOnlyUnsaved, Data.bOnlyUnsaved));
+        FString::Format("Unsaved Changes  ({})", LOutlinerStepsLibrary::CountUnsaved(Editor)), EOutlinerAction::ToggleOnlyUnsaved, Data.bOnlyUnsaved));
     Items.Add(LMenusLibrary::Action(FString::Format("Has Problems  ({})", Editor.GetTool<MProblemsTool>().Get().Num()),
         EOutlinerAction::ToggleOnlyProblems, Data.bOnlyProblems));
-    Items.Add(LMenusLibrary::Action(FString::Format("Prefab Instances  ({})", LOutlinerStepsLibrary::CountType(List, "Prefab")),
+    Items.Add(LMenusLibrary::Action(FString::Format("Prefab Instances  ({})", CountType("Prefab")),
         EOutlinerAction::ToggleOnlyPrefabs, Data.bOnlyPrefabs));
 
     // The types that the scene has, with their counts
@@ -30,11 +36,11 @@ TArray<FMenuItem> LOutlinerLibrary::BuildFilterMenu(const FOutlinerData& Data, M
     Items.Add(LMenusLibrary::Section("Types"));
     for (const FStringView Type : LEntityIconsLibrary::GetNames(Editor))
     {
-        const int32 Count = LOutlinerStepsLibrary::CountType(List, Type);
+        const int32 Count = CountType(Type);
         if (Count > 0)
         {
             Items.Add(LMenusLibrary::Action(FString::Format("{}  ({})", Type, Count), EOutlinerAction::ToggleType,
-                !Data.HiddenTypes.Contains(FString(Type)), true, Type));
+                !Data.HiddenTypes.Contains(Type), true, Type));
         }
     }
     if (HasFilters(Data))
@@ -125,7 +131,7 @@ TArray<FMenuItem> LOutlinerLibrary::BuildFolderMenu(const FOutlinerData& Data, M
     FMenuItem Rename = LMenusLibrary::Action("Rename Folder\xE2\x80\xA6", EOutlinerAction::RenameFolder, false, true, Folder);
     Rename.Tooltip = "Details shows the folder's name, which renames it for every entity in it";
     Items.Add(MoveTemp(Rename));
-    const FStringView FoldLabel = Data.FoldedFolders.Contains(FString(Folder)) ? "Unfold" : "Fold";
+    const FStringView FoldLabel = Data.FoldedFolders.Contains(Folder) ? "Unfold" : "Fold";
     Items.Add(LMenusLibrary::Action(FoldLabel, EOutlinerAction::ToggleFolded, false, true, Folder));
     Items.Add(LMenusLibrary::Separator());
     FCommandArguments Arguments;
