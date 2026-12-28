@@ -100,7 +100,7 @@ The CPU and the GPU work at the same time, and the slower one sets the frame rat
 
 ### 2. If the CPU is slow
 
-- Do less in `OnUpdate`. Do not look for a target in each frame: look two times each second, or use an event.
+- Do less in `OnUpdate`. Do not look for a target in each frame: look two times each second, or use an event. A behavior that has no `OnUpdate` costs nothing in a frame.
 - Find other entities and subsystems one time, in `OnSetup` or `OnStart`, and keep them.
 - Read a component with `GetComponent`. Use `EditComponent` only when you write a new value.
 - For thousands of equal things, do not give each one a behavior. Write one subsystem that uses `World.Each`.

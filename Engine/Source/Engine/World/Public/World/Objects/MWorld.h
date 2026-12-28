@@ -178,6 +178,9 @@ private:
     // Handles reach the storage
     friend class FEntity;
 
+    // A behavior tells it that it was turned on or off
+    friend class BBehavior;
+
     // A registered component type connects the signal that makes the subsystems used with it
     friend class MComponentRegistry;
 
@@ -243,10 +246,40 @@ private:
     }
 
     /** Runs OnEnable or OnDisable on Behavior when whether it should run changed */
-    static void UpdateRunning(BBehavior& Behavior);
+    void UpdateRunning(BBehavior& Behavior);
 
-    /** Gives Entity the behavior Behavior, after its others, and schedules it */
-    void AttachBehavior(FEntity Entity, TUniquePtr<BBehavior> Behavior);
+    /** True when Behavior's entity and all above it are active; walks up only after something changed that */
+    [[nodiscard]] bool IsEntityActive(BBehavior& Behavior) const;
+
+    /** Hears that an entity was made active or inactive, or got or lost a parent */
+    void OnActivityChanged(entt::registry& Storage, entt::entity Handle);
+
+    /** Which steps a behavior does something in */
+    struct FBehaviorSteps final
+    {
+        /** True when it has an OnFixedUpdate of its own */
+        bool bFixed = true;
+
+        /** True when it has an OnUpdate of its own */
+        bool bFrame = true;
+    };
+
+    /** The steps that BehaviorType does something in, which its functions tell */
+    template <typename BehaviorType>
+    [[nodiscard]] static constexpr FBehaviorSteps GetSteps()
+    {
+        // A function that the type did not write is still one of BBehavior
+        FBehaviorSteps Steps;
+        Steps.bFixed = !requires { requires std::is_same_v<decltype(&BehaviorType::OnFixedUpdate), void (BBehavior::*)(float)>; };
+        Steps.bFrame = !requires { requires std::is_same_v<decltype(&BehaviorType::OnUpdate), void (BBehavior::*)(float)>; };
+        return Steps;
+    }
+
+    /** The behaviors that do something in Group in a step Step, which is a fixed step or a frame */
+    [[nodiscard]] TArray<BBehavior*>& GetStepped(ETickGroup Group, EStep Step) { return Stepped[static_cast<int32>(Group) * 2 + (Step == EStep::Fixed ? 0 : 1)]; }
+
+    /** Gives Entity the behavior Behavior, after its others, and schedules it for Steps */
+    void AttachBehavior(FEntity Entity, TUniquePtr<BBehavior> Behavior, FBehaviorSteps Steps);
 
     /** Takes Behavior off its entity and runs OnDisable and OnDestroy */
     void DetachBehavior(BBehavior& Behavior);
@@ -389,11 +422,20 @@ private: // Variables
     /** Every entity's behaviors in the order added, which is the order they start and run */
     TArray<BBehavior*> Scheduled;
 
+    /** Those of them that do something in a fixed step, and in a frame, for each tick group */
+    TStaticArray<TArray<BBehavior*>, 8> Stepped;
+
+    /** True when a behavior may have to start, or to run or stop, before the next step */
+    bool bBehaviorsChanged = false;
+
     /** Behaviors taken off their entities, kept until no step is running */
     TArray<TUniquePtr<BBehavior>> Removed;
 
     /** The behaviors on entities, by their serial numbers */
     TMap<uint64, BBehavior*> BehaviorsBySerial;
+
+    /** Goes up each time something changes which entities are active */
+    uint64 ActivityChanges = 1;
 
     /** The serial number of the next behavior added */
     uint64 NextBehaviorSerial = 1;
@@ -626,7 +668,7 @@ BehaviorType& FEntity::AddBehavior(ArgumentTypes&&... Arguments) const
     ENGINE_CHECKF(IsValid(), "FEntity::AddBehavior was called on an invalid entity.");
     TUniquePtr<BehaviorType> Behavior = MakeUnique<BehaviorType>(Forward<ArgumentTypes>(Arguments)...);
     BehaviorType& Result = *Behavior;
-    World->AttachBehavior(*this, MoveTemp(Behavior));
+    World->AttachBehavior(*this, MoveTemp(Behavior), MWorld::GetSteps<BehaviorType>());
     return Result;
 }
 

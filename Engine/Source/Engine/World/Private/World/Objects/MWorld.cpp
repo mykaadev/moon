@@ -2,6 +2,7 @@
 
 #include "World/Components/CCameraComponent.h"
 #include "World/Components/CEntityIdComponent.h"
+#include "World/Components/CEntityInactiveComponent.h"
 #include "World/Components/CNameComponent.h"
 #include "World/Components/CParentComponent.h"
 #include "World/Components/CTransformComponent.h"
@@ -21,6 +22,13 @@ MWorld::MWorld(const MComponentRegistry* InTypes, EWorldType InWorldType, MSessi
     // The indexes follow the ids and parents that go away, however they go
     Connections.Add(Registry.on_destroy<CEntityIdComponent>().connect<&MWorld::OnIdRemoved>(*this));
     Connections.Add(Registry.on_destroy<CParentComponent>().connect<&MWorld::OnParentRemoved>(*this));
+
+    // Behaviors keep whether their entity is active until one of these changes it
+    Connections.Add(Registry.on_construct<CEntityInactiveComponent>().connect<&MWorld::OnActivityChanged>(*this));
+    Connections.Add(Registry.on_destroy<CEntityInactiveComponent>().connect<&MWorld::OnActivityChanged>(*this));
+    Connections.Add(Registry.on_construct<CParentComponent>().connect<&MWorld::OnActivityChanged>(*this));
+    Connections.Add(Registry.on_update<CParentComponent>().connect<&MWorld::OnActivityChanged>(*this));
+    Connections.Add(Registry.on_destroy<CParentComponent>().connect<&MWorld::OnActivityChanged>(*this));
 
     // The transform update computes only what changed, and the next step settles only what moved
     TransformChanges = WatchChanges<CTransformComponent, CParentComponent>();
@@ -133,6 +141,10 @@ MWorld::~MWorld()
         DetachBehavior(*Behavior);
     }
     Scheduled.Clear();
+    for (TArray<BBehavior*>& Behaviors : Stepped)
+    {
+        Behaviors.Clear();
+    }
     Removed.Clear();
 
     // The subsystems deinitialize in reverse order while the session still exists
@@ -287,12 +299,21 @@ void MWorld::AddToView(FSceneView& View)
     });
 }
 
-void MWorld::AttachBehavior(FEntity Entity, TUniquePtr<BBehavior> Behavior)
+void MWorld::AttachBehavior(FEntity Entity, TUniquePtr<BBehavior> Behavior, FBehaviorSteps Steps)
 {
     Behavior->Entity = Entity;
     Behavior->Serial = NextBehaviorSerial++;
     BehaviorsBySerial.Add(Behavior->Serial, Behavior.Get());
     Scheduled.Add(Behavior.Get());
+    if (Steps.bFixed)
+    {
+        GetStepped(Behavior->TickGroup, EStep::Fixed).Add(Behavior.Get());
+    }
+    if (Steps.bFrame)
+    {
+        GetStepped(Behavior->TickGroup, EStep::Frame).Add(Behavior.Get());
+    }
+    bBehaviorsChanged = true;
     CBehaviorListComponent* List = Entity.FindUnmarked<CBehaviorListComponent>();
     if (List == nullptr)
     {
@@ -380,17 +401,25 @@ void MWorld::ReleaseRemovedBehaviors()
 
     // Behaviors are scheduled in the order of their serials, so only those between the first and the last removed one are
     // looked at. The later ones move down unseen, which keeps one destroy quick among many behaviors
-    int32 Kept = FindPlace(Scheduled, Lowest);
-    const int32 Last = FindPlace(Scheduled, Highest);
-    for (int32 Index = Kept; Index < Scheduled.Num(); ++Index)
+    const auto Release = [Lowest, Highest](TArray<BBehavior*>& Behaviors)
     {
-        if (Index > Last || !Scheduled[Index]->bRemoved)
+        int32 Kept = FindPlace(Behaviors, Lowest);
+        const int32 Last = FindPlace(Behaviors, Highest);
+        for (int32 Index = Kept; Index < Behaviors.Num(); ++Index)
         {
-            Scheduled[Kept] = Scheduled[Index];
-            ++Kept;
+            if (Index > Last || !Behaviors[Index]->bRemoved)
+            {
+                Behaviors[Kept] = Behaviors[Index];
+                ++Kept;
+            }
         }
+        Behaviors.SetNum(Kept);
+    };
+    Release(Scheduled);
+    for (TArray<BBehavior*>& Behaviors : Stepped)
+    {
+        Release(Behaviors);
     }
-    Scheduled.SetNum(Kept);
     Removed.Clear();
 }
 
@@ -448,6 +477,12 @@ void MWorld::OnParentRemoved(entt::registry& Storage, entt::entity Handle)
 {
     const FEntity Parent = Storage.get<CParentComponent>(Handle).Parent;
     RemoveChild(Parent.Handle, ToHandle(Handle));
+}
+
+void MWorld::OnActivityChanged([[maybe_unused]] entt::registry& Storage, [[maybe_unused]] entt::entity Handle)
+{
+    ++ActivityChanges;
+    bBehaviorsChanged = true;
 }
 
 void MWorld::RemoveChild(uint32 Parent, uint32 Child)

@@ -32,6 +32,8 @@ void MWorld::RecordChange(uint32 Type, uint32 Handle, int32 SkipList)
 
 void MWorld::MarkComponents(uint32 Handle)
 {
+    // One of the values can be whether a behavior is on
+    bBehaviorsChanged = bBehaviorsChanged || Registry.all_of<CBehaviorListComponent>(ToStorage(Handle));
     for (int32 Index = 0; Index < ChangeLists.Num(); ++Index)
     {
         for (const uint32 Type : ChangeLists[Index].Types)

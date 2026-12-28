@@ -28,7 +28,7 @@ An event calls functions of behaviors that asked for it. A listener may destroy 
 
 ## A number for each behavior
 
-<!-- stop {"id": "event-serial", "file": "Engine/Source/Engine/World/Private/World/Objects/MWorld.cpp", "from": "void MWorld::AttachBehavior(", "to": null, "mark": ["NextBehaviorSerial++", "BehaviorsBySerial.Add"], "checked": "5220e110a0bc"} -->
+<!-- stop {"id": "event-serial", "file": "Engine/Source/Engine/World/Private/World/Objects/MWorld.cpp", "from": "void MWorld::AttachBehavior(", "to": null, "mark": ["NextBehaviorSerial++", "BehaviorsBySerial.Add"], "checked": "cba7f0ae0129"} -->
 
 When a scene or your code puts a behavior on an entity, the world gives it a serial number. It never gives the same number again. A pointer can point at something new after the old thing is gone, but a number cannot. The events use this number.
 
