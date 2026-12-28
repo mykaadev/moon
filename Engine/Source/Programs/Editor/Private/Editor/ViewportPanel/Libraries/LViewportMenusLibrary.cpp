@@ -334,7 +334,7 @@ void LViewportMenusLibrary::AddSelectionItems(TArray<FMenuItem>& Items, MEditor&
     // Editing its prefab, framing, piloting, clipboard, delete, snapping, making a prefab
     const FString Reference = LWorldCommandsLibrary::GetReference(Selected);
     LMenusLibrary::AddEditPrefab(Items, Editor, Selected);
-    Items.Add(LMenusLibrary::BrowseToAsset(Editor, LAssetPlacementLibrary::FindAssetOf(Editor.GetApplication(), Selected)));
+    Items.Add(LMenusLibrary::BrowseToAsset(Editor, LAssetPlacementLibrary::FindAssetOf(Editor, Selected)));
     Items.Add(LMenusLibrary::Command(Editor, "view.focus"));
     if (Selected.HasComponent<CCameraComponent>() && Selected.HasComponent<CTransformComponent>())
     {

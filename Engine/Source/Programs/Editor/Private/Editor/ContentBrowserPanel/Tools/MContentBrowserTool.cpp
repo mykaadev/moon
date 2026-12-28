@@ -112,7 +112,7 @@ TResult<FAssetId> MContentBrowserTool::FindBrowseTarget() const
         }
         return Active.GetAssetId();
     }
-    return LAssetPlacementLibrary::FindAssetOf(Editor.GetApplication(), Editor.GetSelection());
+    return LAssetPlacementLibrary::FindAssetOf(Editor, Editor.GetSelection());
 }
 
 TResult<FCommandResult> MContentBrowserTool::RunBrowse(const FCommandArguments& Arguments)

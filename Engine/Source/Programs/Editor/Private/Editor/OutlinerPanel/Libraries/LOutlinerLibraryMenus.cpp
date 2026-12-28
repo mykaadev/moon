@@ -85,7 +85,7 @@ TArray<FMenuItem> LOutlinerLibrary::BuildEntityMenu(FOutlinerData& Data, MEditor
     if (!bMany)
     {
         LMenusLibrary::AddEditPrefab(Items, Editor, Entity);
-        Items.Add(LMenusLibrary::BrowseToAsset(Editor, LAssetPlacementLibrary::FindAssetOf(Editor.GetApplication(), Entity)));
+        Items.Add(LMenusLibrary::BrowseToAsset(Editor, LAssetPlacementLibrary::FindAssetOf(Editor, Entity)));
     }
     Items.Add(LMenusLibrary::Command(Editor, "view.focus"));
 

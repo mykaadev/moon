@@ -248,7 +248,7 @@ bool MEditorBarSource::Browse(const FCommandBarItem& Item)
     if (Item.Kind == FEditorBarKinds::Entity)
     {
         const TResult<FEntity> Entity = LWorldCommandsLibrary::FindEntity(Editor.GetShownWorld(), Item.Id);
-        const TResult<FAssetId> Found = Entity.IsOk() ? LAssetPlacementLibrary::FindAssetOf(Editor.GetApplication(), *Entity) : TResult<FAssetId>(FAssetId());
+        const TResult<FAssetId> Found = Entity.IsOk() ? LAssetPlacementLibrary::FindAssetOf(Editor, *Entity) : TResult<FAssetId>(FAssetId());
         Asset = Found.IsOk() && Found->IsValid() ? Found->ToString() : FString();
     }
     return !Asset.IsEmpty() && RunCommand("content.browse", FCommandArguments().SetArgument("asset", Asset)).IsOk();

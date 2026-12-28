@@ -6,7 +6,6 @@
 #include "Assets/Types/FAssetsAssetTypes.h"
 #include "Audio/Assets/ASoundAsset.h"
 #include "Audio/Subsystems/SAudioSubsystem.h"
-#include "Audio/Types/FAudioAssetTypes.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
 #include "Core/FileSystem/Types/FileSystemTypes.h"
 #include "Core/Jobs/Objects/MJobSystem.h"
@@ -37,7 +36,6 @@
 #include "World/Prefabs/Subsystems/SPrefabLibrarySubsystem.h"
 #include "World/Sprites/Subsystems/SSpriteSheetsSubsystem.h"
 #include "World/Types/FScenePlane.h"
-#include "World/Types/FWorldAssetTypes.h"
 
 /** How many bars the waveform of a sound has */
 static constexpr int32 WaveformBars = 40;
@@ -236,52 +234,20 @@ FAssetThumbnailView MAssetThumbnailsTool::Describe(const FAssetEntry& Entry)
     View.Color = Color;
     View.Background = FColor::Lerp(LUILibrary::GetStyle().Colors.PanelHeader, Color, 0.16f);
     View.Icon = Type != nullptr ? Type->Icon : EUIIcon::File;
-    if (Entry.Type == FAssetsAssetTypes::Texture)
-    {
-        if (const TSharedPtr<ATextureAsset> Picture = RequestPicture(Entry.Id); Picture.IsValid())
-        {
-            View.PictureId = Picture->GetUITextureId();
-            View.PictureSize = Picture->GetSize();
-            View.bSharpPixels = Picture->HasSharpPixels();
-        }
-    }
-    else if (Entry.Type == FWorldAssetTypes::Flipbook)
-    {
-        ShowFlipbook(Entry, View);
-    }
-    else if (Entry.Type == FAssetsAssetTypes::Mesh)
-    {
-        ShowDrawn(Entry, false, View);
-    }
-    else if (Entry.Type == FAssetsAssetTypes::Material)
-    {
-        // Its color fills the tile
-        if (const FMaterial* const Material = Editor.GetApplication().GetSubsystem<SRenderAssetsSubsystem>().FindMaterialValues(Entry.Id))
-        {
-            View.Background = FColor(Material->Color.R, Material->Color.G, Material->Color.B, 255);
-            View.Icon = EUIIcon::None;
-        }
-    }
-    else if (Entry.Type == FWorldAssetTypes::Prefab)
-    {
-        // Sprites lay out flat; a prefab without them is drawn from its meshes, if it has any
-        if (!ShowPrefab(Entry, View))
-        {
-            ShowDrawn(Entry, true, View);
-        }
-    }
-    else if (Entry.Type == FAudioAssetTypes::Sound)
-    {
-        View.Waveform = FindWaveform(Entry);
-    }
-    else if (const FAssetEditorDesc* const Desc = Editor.GetApplication().GetRegistries().GetRegistry<MAssetEditorRegistry>().FindDesc(Entry.Type); Desc != nullptr && Desc->Describe.IsSet())
+    if (const FAssetEditorDesc* const Desc = Editor.GetApplication().GetRegistries().GetRegistry<MAssetEditorRegistry>().FindDesc(Entry.Type); Desc != nullptr && Desc->Describe)
     {
         Desc->Describe(Editor, Entry, View);
-        const FAssetEntry* const Other = View.PictureOf.IsValid() ? Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(View.PictureOf) : nullptr;
-        if (Other != nullptr && Other->Type == FAssetsAssetTypes::Mesh)
-        {
-            ShowDrawn(*Other, false, View);
-        }
+    }
+    const FAssetEntry* const Other = View.PictureOf.IsValid() ? Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(View.PictureOf) : nullptr;
+    if (Other != nullptr && Other->Type == FAssetsAssetTypes::Mesh)
+    {
+        ShowDrawn(*Other, false, View);
+    }
+    else if (const TSharedPtr<ATextureAsset> Picture = Other != nullptr && Other->Type == FAssetsAssetTypes::Texture ? RequestPicture(Other->Id) : nullptr; Picture.IsValid())
+    {
+        View.PictureId = Picture->GetUITextureId();
+        View.PictureSize = Picture->GetSize();
+        View.bSharpPixels = Picture->HasSharpPixels();
     }
     return View;
 }
@@ -391,7 +357,16 @@ void MAssetThumbnailsTool::ShowFlipbook(const FAssetEntry& Entry, FAssetThumbnai
     View.PictureUvMax = FVector2((Piece->Position.X + Piece->Size.X) / SheetSize.X, (Piece->Position.Y + Piece->Size.Y) / SheetSize.Y);
 }
 
-bool MAssetThumbnailsTool::ShowPrefab(const FAssetEntry& Entry, FAssetThumbnailView& View)
+void MAssetThumbnailsTool::ShowPrefab(const FAssetEntry& Entry, FAssetThumbnailView& View)
+{
+    // Sprites lay out flat; a prefab without them is drawn from its meshes, if it has any
+    if (!ShowSprites(Entry, View))
+    {
+        ShowDrawn(Entry, true, View);
+    }
+}
+
+bool MAssetThumbnailsTool::ShowSprites(const FAssetEntry& Entry, FAssetThumbnailView& View)
 {
     SPrefabLibrarySubsystem& Prefabs = Editor.GetApplication().GetSubsystem<SPrefabLibrarySubsystem>();
     if (MWorld* const World = Prefabs.GetWorld(Entry.Id))

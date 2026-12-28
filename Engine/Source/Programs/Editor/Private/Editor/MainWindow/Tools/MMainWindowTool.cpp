@@ -567,7 +567,7 @@ TArray<FMenuItem> MMainWindowTool::BuildEntityMenu()
 
     // An instance edits its prefab and can be unpacked
     LMenusLibrary::AddEditPrefab(Items, Editor, Entity);
-    Items.Add(LMenusLibrary::BrowseToAsset(Editor, LAssetPlacementLibrary::FindAssetOf(Editor.GetApplication(), Entity)));
+    Items.Add(LMenusLibrary::BrowseToAsset(Editor, LAssetPlacementLibrary::FindAssetOf(Editor, Entity)));
     Items.Add(LMenusLibrary::ForSelection(LMenusLibrary::Command(Editor, "view.focus"), bSelected));
     Items.Add(LMenusLibrary::Separator());
     LSelectionCommandsLibrary::AddEntityItems(Items, Editor);

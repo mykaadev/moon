@@ -40,6 +40,9 @@ public: // Variables
     /** The values of the components that differ from the defaults */
     TArray<FPlacedValue> Values;
 
+    /** How far above its place it goes, in centimeters, such as for a model to stand on the ground with its lowest point */
+    float Lift = 0.0f;
+
     /** The entities under it */
     TArray<FPlacedEntity> Children;
 };

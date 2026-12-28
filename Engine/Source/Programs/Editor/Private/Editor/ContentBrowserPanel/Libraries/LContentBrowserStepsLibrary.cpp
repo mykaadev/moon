@@ -4,19 +4,14 @@
 #include "Assets/Objects/MAssetLoader.h"
 #include "Assets/Registries/MAssetRegistry.h"
 #include "Assets/Types/FAssetsAssetTypes.h"
-#include "Audio/Assets/ASoundAsset.h"
-#include "Audio/Types/FAudioAssetTypes.h"
 #include "Authoring/Commands/Libraries/LAssetCommandsLibrary.h"
 #include "Authoring/Transactions/Objects/MTransactions.h"
 #include "Core/Commands/Registries/MCommandRegistry.h"
-#include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
+#include "Core/Modules/Objects/MRegistries.h"
 #include "Editor/Common/Libraries/LEditorTextLibrary.h"
 #include "Editor/Objects/MEditor.h"
-#include "Editor/Thumbnails/Tools/MAssetThumbnailsTool.h"
-#include "Rendering/Assets/ATextureAsset.h"
-#include "World/Scenes/Libraries/LSceneLibrary.h"
-#include "World/Types/FWorldAssetTypes.h"
+#include "EditorFramework/EditorRegistries/Registries/MAssetEditorRegistry.h"
 
 TResult<FString> LContentBrowserStepsLibrary::OpenAsset(MEditor& Editor, const FAssetEntry& Entry)
 {
@@ -38,24 +33,9 @@ bool LContentBrowserStepsLibrary::IsInFolder(FStringView Path, FStringView Folde
 
 FString LContentBrowserStepsLibrary::Describe(MEditor& Editor, const FAssetEntry& Entry)
 {
-    if (Entry.Type == FAssetsAssetTypes::Texture)
+    if (const FAssetEditorDesc* const Desc = Editor.GetApplication().GetRegistries().GetRegistry<MAssetEditorRegistry>().FindDesc(Entry.Type); Desc != nullptr && Desc->GetSummary)
     {
-        const TSharedPtr<ATextureAsset> Picture = Editor.GetTool<MAssetThumbnailsTool>().FindPicture(Entry.Id);
-        return Picture.IsValid()
-            ? FString::Format("{:.0f} \xC3\x97 {:.0f} px", Picture->GetSize().X, Picture->GetSize().Y)
-            : FString("an image that cannot be loaded");
-    }
-    if (Entry.Type == FAudioAssetTypes::Sound)
-    {
-        const TSharedPtr<ASoundAsset> Sound = Editor.GetTool<MAssetThumbnailsTool>().FindSound(Entry.Id);
-        return Sound.IsValid() ? FString::Format("{:.2f} s sound", Sound->GetDuration()) : FString("a sound that cannot be read");
-    }
-    if (Entry.Type == FWorldAssetTypes::Prefab || Entry.Type == FWorldAssetTypes::Scene)
-    {
-        const MAssetRegistry& Assets = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-        const FString Entities = LSceneLibrary::GetEntitiesDirectory(Assets, Entry);
-        const TResult<TArray<FString>> Files = LFileSystemLibrary::IsDirectory(Entities) ? LFileSystemLibrary::ListFiles(Entities) : TResult<TArray<FString>>(TArray<FString>());
-        return FString::FormatCount(Files.IsOk() ? Files->Num() : 0, "entity", "entities");
+        return Desc->GetSummary(Editor, Entry);
     }
     const FAssetTypeDesc* const Type = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetAssetTypes().FindDesc(Entry.Type);
     return Type != nullptr ? FString(Type->Summary) : FString();
