@@ -251,7 +251,8 @@ TResult<void> LAssetViewerLibrary::WriteMaterial(MEditor& Editor, FAssetId Id, c
         Edit.Path = Entry.File;
         Edit.Before = *Before;
         Edit.After = *After;
-        LFileEditsLibrary::Record(Editor.GetTransactions(), FString::Format("Change {}", MAssetRegistry::GetDisplayName(Entry)), EChangeSource::Editor, {Edit});
+        Edit.Asset = Id;
+        LFileEditsLibrary::Record(Editor.GetTransactions(), FString::Format("Change {}", MAssetRegistry::GetDisplayName(Entry)), EChangeSource::Editor, {Edit}, &Registry);
     }
     return {};
 }

@@ -508,9 +508,9 @@ void SEffectsSubsystem::AddToView(MWorld&, FSceneView& View)
                 Run->bSeen = true;
                 View.Particles.Add(Emitter.Drawn);
             }
-            else if (Emitter.Count > 0 && Emitter.Drawn.Meshes.IsValid() && Emitter.Drawn.Meshes->bCastShadows)
+            else if (Emitter.Count > 0 && Emitter.Drawn.Meshes.IsValid())
             {
-                // The shadow of what nobody sees may still be seen
+                // Its shadow may still be seen, and the views of the editor share the meshes that are kept
                 View.Particles.Add(Emitter.Drawn);
             }
         }

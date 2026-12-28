@@ -145,6 +145,9 @@ private: // Functions
     /** True when a modifier or a hole of a terrain changed or moved since the ground was made */
     [[nodiscard]] bool HaveModifiersChanged();
 
+    /** True when a material changed since the terrains were last made */
+    [[nodiscard]] bool HaveMaterialsChanged() const;
+
     /** Makes Made's Surface from its material and layers */
     void UpdateSurface(FMade& Made, const FTerrainGround& Ground, bool bReload) const;
 
@@ -220,6 +223,9 @@ private: // Variables
 
     /** The change of the sculpts that the terrains were last made from */
     uint64 SeenSculpts = 0;
+
+    /** The change of the assets that the terrains were last made after */
+    uint64 SeenAssets = 0;
 
     /** The terrains seen, with what was made for them */
     TArray<FMade> Terrains;

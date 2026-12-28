@@ -147,7 +147,7 @@ void LContentBrowserLibrary::AddOpenItems(
     {
         Items.Add(LMenusLibrary::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit, {}, "Places an instance of this prefab in the scene."));
     }
-    else if (Entry.Type == FAssetsAssetTypes::Mesh || Entry.Type == FAssetsAssetTypes::Texture || Entry.Type == FWorldAssetTypes::Flipbook)
+    else if (LAssetPlacementLibrary::CanPlace(Editor, Entry))
     {
         Items.Add(LMenusLibrary::Action("Place in Scene", EContentAction::PlaceInScene, false, bCanEdit, {},
             "Places it in the middle of the view"));

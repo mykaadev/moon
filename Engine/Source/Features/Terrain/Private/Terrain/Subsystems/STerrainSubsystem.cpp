@@ -84,7 +84,7 @@ void STerrainSubsystem::OnUpdate(MWorld& World, float)
     }
     FinishBuilds();
     const bool bSculpted = Sculpts != nullptr && Sculpts->GetRevision() != SeenSculpts;
-    if (!World.TakeChanges(Changes).IsEmpty() || bSculpted || HaveModifiersChanged())
+    if (!World.TakeChanges(Changes).IsEmpty() || bSculpted || HaveModifiersChanged() || HaveMaterialsChanged())
     {
         Refresh(World);
     }
@@ -94,6 +94,15 @@ void STerrainSubsystem::OnEditUpdate(MWorld& World, float)
 {
     Refresh(World);
     FinishBuilds();
+}
+
+bool STerrainSubsystem::HaveMaterialsChanged() const
+{
+    return Registry != nullptr && Registry->GetChangedAssets(SeenAssets).ContainsByPredicate([this](FAssetId Id)
+    {
+        const FAssetEntry* const Entry = Registry->FindAsset(Id);
+        return Entry != nullptr && Entry->Type == FAssetsAssetTypes::Material;
+    });
 }
 
 bool STerrainSubsystem::HaveModifiersChanged()
@@ -230,11 +239,8 @@ void STerrainSubsystem::Refresh(MWorld& World)
     }
 
     // The others are made again when what their ground is made from changed
-    const bool bReload = Registry != nullptr && Registry->GetChangedAssets().ContainsByPredicate([this](FAssetId Id)
-    {
-        const FAssetEntry* const Entry = Registry->FindAsset(Id);
-        return Entry != nullptr && Entry->Type == FAssetsAssetTypes::Material;
-    });
+    const bool bReload = HaveMaterialsChanged();
+    SeenAssets = Registry != nullptr ? Registry->GetChangeCount() : 0;
     for (const FEntity Source : Sources)
     {
         FMade* Made = Terrains.FindByPredicate([Source](const FMade& Each)
