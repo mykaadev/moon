@@ -316,7 +316,7 @@ void MUIContext::Notify(EUINotify Type, FStringView Text, FUINotifyAction Action
 
 FUIFont MUIContext::FindOrAddFont(FStringView Key, const TFunction<TResult<TArray<uint8>>()>& Read)
 {
-    if (const FUIFont* const Found = FileFonts.Find(FString(Key)))
+    if (const FUIFont* const Found = FileFonts.Find(Key))
     {
         return *Found;
     }

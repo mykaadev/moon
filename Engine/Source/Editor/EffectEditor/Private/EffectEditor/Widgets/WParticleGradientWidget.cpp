@@ -17,7 +17,7 @@ bool WParticleGradientWidget::Draw(FStringView Id, FParticleGradient& Gradient, 
 {
     // By field: the color whose fields show, for the whole run
     static TMap<FString, int32> Choices;
-    int32& Chosen = Choices.FindOrAdd(FString(Id));
+    int32& Chosen = Choices.FindOrAdd(Id);
     const MUIIdScope Scope(Id);
     LUILibrary::BeginGroup();
     bool bChanged = DrawBar(Gradient, Chosen, Width);

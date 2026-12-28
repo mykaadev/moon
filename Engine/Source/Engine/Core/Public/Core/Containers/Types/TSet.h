@@ -6,6 +6,7 @@
 #include "Core/Types/CoreTypes.h"
 
 #include <cstddef>
+#include <functional>
 #include <initializer_list>
 #include <unordered_set>
 
@@ -13,7 +14,10 @@
 template <typename ElementType>
 class TSet final
 {
-    using StorageType = std::unordered_set<ElementType, FTypeHasher>;
+    using StorageType = std::unordered_set<ElementType, FTypeHasher, std::equal_to<>>;
+
+    /** What the set is asked with: the element, or a view of it such as FStringView for FString */
+    using ElementViewType = TKeyViewOf<ElementType>;
 
 public:
     /** Iterator over the elements, for range-based for loops */
@@ -48,10 +52,19 @@ public: // Functions
     bool Add(ElementType&& Item) { return Elements.insert(MoveTemp(Item)).second; }
 
     /** True when an element equals Item */
-    [[nodiscard]] bool Contains(const ElementType& Item) const { return Elements.contains(Item); }
+    [[nodiscard]] bool Contains(ElementViewType Item) const { return Elements.contains(Item); }
 
     /** Removes Item. Returns false when it was not present */
-    bool Remove(const ElementType& Item) { return Elements.erase(Item) > 0; }
+    bool Remove(ElementViewType Item)
+    {
+        const ConstIterator Found = Elements.find(Item);
+        if (Found == Elements.end())
+        {
+            return false;
+        }
+        Elements.erase(Found);
+        return true;
+    }
 
     /** Every element, in iteration order */
     [[nodiscard]] TArray<ElementType> ToArray() const

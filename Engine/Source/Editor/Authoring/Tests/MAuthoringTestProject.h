@@ -112,13 +112,13 @@ public: // Functions
     {
         static TMap<FString, uint64> Stamps;
         const TOptional<uint64> Now = LFileSystemLibrary::GetChangeStamp(Path);
-        const uint64 Before = Now.IsSet() ? *Now : Stamps.FindOrAdd(FString(Path));
+        const uint64 Before = Now.IsSet() ? *Now : Stamps.FindOrAdd(Path);
         do
         {
             REQUIRE(LFileSystemLibrary::WriteTextFile(Path, Text).IsOk());
         }
         while (LFileSystemLibrary::GetChangeStamp(Path).Get(0) == Before);
-        Stamps.FindOrAdd(FString(Path)) = LFileSystemLibrary::GetChangeStamp(Path).Get(0);
+        Stamps.FindOrAdd(Path) = LFileSystemLibrary::GetChangeStamp(Path).Get(0);
     }
 
     /** Writes the asset file Path of the type Type holding Data; its new id */

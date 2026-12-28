@@ -174,7 +174,7 @@ TArray<FString> LTextFormatLibrary::FindTranslationMistakes(FStringView Source, 
     AddPluralNames(Translation, PluralNames);
     for (const FTextPiece& Piece : Split(Translation))
     {
-        if (!Piece.Options.IsEmpty() && PluralNames.Contains(FString(Piece.Name)))
+        if (!Piece.Options.IsEmpty() && PluralNames.Contains(Piece.Name))
         {
             AddMissingGroups(Piece, Language, Mistakes);
         }

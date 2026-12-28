@@ -7,6 +7,8 @@
 #include "Core/Types/CoreTypes.h"
 
 #include <cstddef>
+#include <functional>
+#include <type_traits>
 #include <unordered_map>
 #include <utility>
 
@@ -14,7 +16,10 @@
 template <typename KeyType, typename ValueType>
 class TMap final
 {
-    using StorageType = std::unordered_map<KeyType, ValueType, FTypeHasher>;
+    using StorageType = std::unordered_map<KeyType, ValueType, FTypeHasher, std::equal_to<>>;
+
+    /** What the map is asked with: the key, or a view of it such as FStringView for FString */
+    using KeyViewType = TKeyViewOf<KeyType>;
 
 public:
     /** Iterator over the pairs, for range-based for loops */
@@ -47,24 +52,35 @@ public: // Functions
     }
 
     /** The value for Key. Adds a default-constructed value when Key is missing */
-    ValueType& FindOrAdd(const KeyType& Key) { return Pairs[Key]; }
+    ValueType& FindOrAdd(KeyViewType Key)
+    {
+        if constexpr (std::is_same_v<KeyViewType, const KeyType&>)
+        {
+            return Pairs[Key];
+        }
+        else
+        {
+            ValueType* const Value = Find(Key);
+            return Value != nullptr ? *Value : Pairs[KeyType(Key)];
+        }
+    }
 
     /** The value for Key, or null when Key is missing */
-    [[nodiscard]] ValueType* Find(const KeyType& Key)
+    [[nodiscard]] ValueType* Find(KeyViewType Key)
     {
         const Iterator Found = Pairs.find(Key);
         return Found == Pairs.end() ? nullptr : &Found->second;
     }
 
     /** The value for Key, or null when Key is missing */
-    [[nodiscard]] const ValueType* Find(const KeyType& Key) const
+    [[nodiscard]] const ValueType* Find(KeyViewType Key) const
     {
         const ConstIterator Found = Pairs.find(Key);
         return Found == Pairs.end() ? nullptr : &Found->second;
     }
 
     /** The value for Key. Checks that Key exists */
-    [[nodiscard]] ValueType& FindChecked(const KeyType& Key)
+    [[nodiscard]] ValueType& FindChecked(KeyViewType Key)
     {
         ValueType* const Value = Find(Key);
         ENGINE_CHECKF(Value != nullptr, "TMap::FindChecked was called with a key that is not in the map.");
@@ -72,7 +88,7 @@ public: // Functions
     }
 
     /** The value for Key. Checks that Key exists */
-    [[nodiscard]] const ValueType& FindChecked(const KeyType& Key) const
+    [[nodiscard]] const ValueType& FindChecked(KeyViewType Key) const
     {
         const ValueType* const Value = Find(Key);
         ENGINE_CHECKF(Value != nullptr, "TMap::FindChecked was called with a key that is not in the map.");
@@ -80,17 +96,26 @@ public: // Functions
     }
 
     /** A copy of the value for Key, or a default-constructed value when Key is missing */
-    [[nodiscard]] ValueType FindRef(const KeyType& Key) const
+    [[nodiscard]] ValueType FindRef(KeyViewType Key) const
     {
         const ValueType* const Value = Find(Key);
         return Value != nullptr ? *Value : ValueType{};
     }
 
     /** True when Key is in the map */
-    [[nodiscard]] bool Contains(const KeyType& Key) const { return Pairs.contains(Key); }
+    [[nodiscard]] bool Contains(KeyViewType Key) const { return Pairs.contains(Key); }
 
     /** Removes Key and its value. Returns false when Key was not in the map */
-    bool Remove(const KeyType& Key) { return Pairs.erase(Key) > 0; }
+    bool Remove(KeyViewType Key)
+    {
+        const Iterator Found = Pairs.find(Key);
+        if (Found == Pairs.end())
+        {
+            return false;
+        }
+        Pairs.erase(Found);
+        return true;
+    }
 
     /** Every key, in iteration order */
     [[nodiscard]] TArray<KeyType> GetKeys() const

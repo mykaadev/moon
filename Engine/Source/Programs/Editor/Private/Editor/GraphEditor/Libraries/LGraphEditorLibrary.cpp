@@ -143,7 +143,7 @@ TResult<void> LGraphEditorLibrary::Select(FGraphEditorData& Data, FStringView Na
     }
     const MGraph Graph = GetGraph(Data);
     const TArray<FString> Ids = GetIds(Graph);
-    FString Id = Ids.Contains(FString(Name)) ? FString(Name) : FString();
+    FString Id = Ids.Contains(Name) ? FString(Name) : FString();
     for (int32 Index = 0; Index < Ids.Num() && Id.IsEmpty(); ++Index)
     {
         Id = LGraphLevelsLibrary::GetName(Graph, Ids[Index]) == Name ? Ids[Index] : FString();

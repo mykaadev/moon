@@ -73,7 +73,7 @@ public: // Functions
     void WriteFile(FStringView Name, FStringView Text)
     {
         FAssetMeta Meta;
-        Meta.Id = Ids.FindOrAdd(FString(Name));
+        Meta.Id = Ids.FindOrAdd(Name);
         if (!Meta.Id.IsValid())
         {
             Meta.Id = FAssetId::New();

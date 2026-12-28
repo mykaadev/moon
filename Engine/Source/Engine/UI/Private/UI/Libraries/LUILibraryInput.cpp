@@ -120,7 +120,7 @@ bool LUILibrary::IsShortcutPressed(FStringView Shortcut, bool bWhileTyping)
 
 void LUILibrary::HoldShortcut(FStringView Shortcut)
 {
-    MUIContext::GetCurrent().HeldShortcuts.FindOrAdd(FString(Shortcut)) = ImGui::GetFrameCount();
+    MUIContext::GetCurrent().HeldShortcuts.FindOrAdd(Shortcut) = ImGui::GetFrameCount();
 }
 
 void LUILibrary::HoldShortcuts()
@@ -136,7 +136,7 @@ bool LUILibrary::IsShortcutHeld(FStringView Shortcut)
     {
         return true;
     }
-    const int32* const Frame = Context.HeldShortcuts.Find(FString(Shortcut));
+    const int32* const Frame = Context.HeldShortcuts.Find(Shortcut);
     return Frame != nullptr && *Frame >= LastFrame;
 }
 

@@ -82,7 +82,7 @@ FString LWidgetLayoutLibrary::ResolveText(FStringView Text, FStringView Language
 {
     return LTextFormatLibrary::Format(Text, Language, [&Bindings](FStringView Name)
     {
-        const FString* const Bound = Bindings.Texts.Find(FString(Name));
+        const FString* const Bound = Bindings.Texts.Find(Name);
         if (Bound == nullptr)
         {
             return TOptional<FTextValue>();

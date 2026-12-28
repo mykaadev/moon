@@ -742,7 +742,7 @@ TMap<FString, FString> MSceneDocument::ReadDisk() const
 
 bool MSceneDocument::IsAsKnown(FStringView Id, const TOptional<uint64>& Stamp) const
 {
-    const uint64* const Known = Stamps.Find(FString(Id));
+    const uint64* const Known = Stamps.Find(Id);
     return Known != nullptr && Stamp == *Known;
 }
 

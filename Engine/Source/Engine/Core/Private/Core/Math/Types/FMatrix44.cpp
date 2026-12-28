@@ -67,34 +67,6 @@ FMatrix44 FMatrix44::Orthographic(float Width, float Height, float Near, float F
     return Result;
 }
 
-FMatrix44 FMatrix44::operator*(const FMatrix44& Other) const
-{
-    FMatrix44 Result;
-    for (int32 Column = 0; Column < 4; ++Column)
-    {
-        for (int32 Row = 0; Row < 4; ++Row)
-        {
-            float Sum = 0.0f;
-            for (int32 Index = 0; Index < 4; ++Index)
-            {
-                Sum += M[Index][Row] * Other.M[Column][Index];
-            }
-            Result.M[Column][Row] = Sum;
-        }
-    }
-    return Result;
-}
-
-TStaticArray<float, 4> FMatrix44::TransformPointToClip(const FVector& Point) const
-{
-    TStaticArray<float, 4> Clip;
-    for (int32 Row = 0; Row < 4; ++Row)
-    {
-        Clip[Row] = M[0][Row] * Point.X + M[1][Row] * Point.Y + M[2][Row] * Point.Z + M[3][Row];
-    }
-    return Clip;
-}
-
 TStaticArray<FPlane, 6> FMatrix44::GetViewPlanes() const
 {
     // Left, right, top, bottom and near are the last row plus or minus another
@@ -113,13 +85,6 @@ TStaticArray<FPlane, 6> FMatrix44::GetViewPlanes() const
         Planes[Plane] = FPlane(Normal / Length, Values[3] / Length);
     }
     return Planes;
-}
-
-FVector FMatrix44::TransformPoint(const FVector& Point) const
-{
-    const TStaticArray<float, 4> Out = TransformPointToClip(Point);
-    const float W = Out[3] != 0.0f ? Out[3] : 1.0f;
-    return FVector(Out[0] / W, Out[1] / W, Out[2] / W);
 }
 
 FMatrix44 FMatrix44::GetAffineInverse() const

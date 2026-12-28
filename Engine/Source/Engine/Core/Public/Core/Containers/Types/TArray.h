@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Misc/Libraries/LCheckLibrary.h"
+#include "Core/Templates/Types/TypeHash.h"
 #include "Core/Templates/Types/Utility.h"
 #include "Core/Types/CoreTypes.h"
 
@@ -186,7 +187,7 @@ public: // Functions
     }
 
     /** Removes every element equal to Item, and returns how many were removed */
-    int32 Remove(const ElementType& Item)
+    int32 Remove(TKeyViewOf<ElementType> Item)
     {
         return static_cast<int32>(std::erase(Elements, Item));
     }
@@ -208,7 +209,7 @@ public: // Functions
     }
 
     /** Index of the first element equal to Item, or IndexNone */
-    [[nodiscard]] int32 Find(const ElementType& Item) const
+    [[nodiscard]] int32 Find(TKeyViewOf<ElementType> Item) const
     {
         const ConstIterator Found = std::find(Elements.begin(), Elements.end(), Item);
         return Found == Elements.end() ? IndexNone : static_cast<int32>(Found - Elements.begin());
@@ -239,7 +240,7 @@ public: // Functions
     }
 
     /** True when an element equals Item */
-    [[nodiscard]] bool Contains(const ElementType& Item) const { return Find(Item) != IndexNone; }
+    [[nodiscard]] bool Contains(TKeyViewOf<ElementType> Item) const { return Find(Item) != IndexNone; }
 
     /** True when Predicate(Element) is true for an element */
     template <typename PredicateType>

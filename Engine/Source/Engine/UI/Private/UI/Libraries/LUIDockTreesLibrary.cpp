@@ -163,7 +163,7 @@ bool LUIDockTreesLibrary::IsNodeUsed(const LBuildLibrary& Build, int32 NodeId)
     }
     return Build.Panels.GetPanels().ContainsByPredicate([Node](const FUIPanel& Panel)
     {
-        return Node->Tabs.Contains(FString(Panel.Desc.Id.GetText())) || Node->Docks.Contains(Panel.Desc.DefaultDock);
+        return Node->Tabs.Contains(Panel.Desc.Id.GetText()) || Node->Docks.Contains(Panel.Desc.DefaultDock);
     });
 }
 
@@ -244,7 +244,7 @@ bool LUIDockTreesLibrary::Capture(const FUIDockTree& Tree, uint32 DockSpaceId, f
         }
 
         // A closed panel keeps its place in the tree, so it opens there again
-        if (!Layout.Panels.Open.Contains(FString(Id)))
+        if (!Layout.Panels.Open.Contains(Id))
         {
             if (const int32* const Leaf = Leaves.Find(Window->DockId))
             {

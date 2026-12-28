@@ -18,7 +18,7 @@ TResult<void> LWidgetFileLibrary::ReadTable(const FStructInfo& Struct, void* Obj
     {
         return MakeError("{}: {}", Where, Read.GetError().Message);
     }
-    UnknownKeys.Remove(FString(Extra));
+    UnknownKeys.Remove(Extra);
     if (!UnknownKeys.IsEmpty())
     {
         return MakeError("{} has the unknown key '{}'.", Where, UnknownKeys[0]);

@@ -111,7 +111,7 @@ TArray<FString> LTextListsLibrary::GetParts(FStringView Source, FStringView Lang
             Names.Clear();
             for (const FStringView Group : Groups)
             {
-                if (Known.Contains(FString(Group)))
+                if (Known.Contains(Group))
                 {
                     Names.Add(FString(Group));
                 }
@@ -176,7 +176,7 @@ TArray<FTextExample> LTextListsLibrary::GetExamples(FStringView Source, FStringV
         {
             FTextValue Value;
             Value.Words = Example.Number;
-            return Counts.Contains(FString(Name)) ? TOptional<FTextValue>(Value) : TOptional<FTextValue>();
+            return Counts.Contains(Name) ? TOptional<FTextValue>(Value) : TOptional<FTextValue>();
         });
     }
     return Examples;

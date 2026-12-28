@@ -220,6 +220,6 @@ FColor MWidgetScreen::GetStyleColor(FStringView Name) const
 
 FUIFont MWidgetScreen::GetStyleFont(FStringView Name) const
 {
-    const FUIFont* const Font = Fonts.Find(FString(Name));
+    const FUIFont* const Font = Fonts.Find(Name);
     return Font != nullptr ? *Font : UI.GetToolFont(EUIFont::Text);
 }

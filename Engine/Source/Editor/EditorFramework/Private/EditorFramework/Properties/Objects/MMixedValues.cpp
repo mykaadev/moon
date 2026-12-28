@@ -21,7 +21,7 @@ bool MMixedValues::Contains(FStringView Path)
     }
     if (!IsInMixed(Path))
     {
-        return Paths.Contains(FString(Path));
+        return Paths.Contains(Path);
     }
 
     // The others may not have this value, or have it in an object of another type

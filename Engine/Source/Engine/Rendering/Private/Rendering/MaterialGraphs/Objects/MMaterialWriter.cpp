@@ -229,7 +229,7 @@ TOptional<FGraphProblem> MMaterialWriter::ReadMistake(FStringView Error)
 
 FMaterialTerm MMaterialWriter::ReadNamed(FStringView Name)
 {
-    const int32* const Node = NodesByName.Find(FString(Name));
+    const int32* const Node = NodesByName.Find(Name);
     if (Node == nullptr)
     {
         Fail(FString::Format("No Set Value of this graph has the name '{}'", Name));

@@ -82,7 +82,7 @@ void WAssetFieldsWidget::DrawHeaderRow(const WUICanvasWidget& Canvas, FStringVie
             return;
         }
     }
-    if (bOver && Canvas.WasClicked() && Data.Folded.Remove(FString(Name)) == 0)
+    if (bOver && Canvas.WasClicked() && Data.Folded.Remove(Name) == 0)
     {
         Data.Folded.Add(FString(Name));
     }
@@ -90,5 +90,5 @@ void WAssetFieldsWidget::DrawHeaderRow(const WUICanvasWidget& Canvas, FStringVie
 
 bool WAssetFieldsWidget::IsFolded(const FAssetFieldsData& Data, FStringView Name)
 {
-    return Data.Search.IsEmpty() && Data.Folded.Contains(FString(Name));
+    return Data.Search.IsEmpty() && Data.Folded.Contains(Name);
 }

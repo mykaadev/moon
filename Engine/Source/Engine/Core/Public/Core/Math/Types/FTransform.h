@@ -51,3 +51,23 @@ public: // Variables
     MPROPERTY(EditAnywhere)
     FVector Scale = FVector::One();
 };
+
+// Here, as they run for each entity, bone and corner
+inline FVector FTransform::TransformPosition(const FVector& Position) const
+{
+    return Rotation.RotateVector(Position * Scale) + Location;
+}
+
+inline FVector FTransform::TransformVector(const FVector& Vector) const
+{
+    return Rotation.RotateVector(Vector * Scale);
+}
+
+inline FTransform FTransform::operator*(const FTransform& Parent) const
+{
+    FTransform Result;
+    Result.Rotation = Parent.Rotation * Rotation;
+    Result.Scale = Scale * Parent.Scale;
+    Result.Location = Parent.TransformPosition(Location);
+    return Result;
+}

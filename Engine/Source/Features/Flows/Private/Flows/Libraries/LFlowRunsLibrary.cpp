@@ -161,7 +161,7 @@ FFlowNodeState& LFlowRunsLibrary::EditNode(MFlowRun& Run, FStringView Id)
 void LFlowRunsLibrary::AskGiver(MFlowRun& Run, FStringView Id)
 {
     // A step that runs has nothing to do in Give, so it keeps what it gave when it ran
-    if (Run.Asked.Contains(FString(Id)))
+    if (Run.Asked.Contains(Id))
     {
         return;
     }

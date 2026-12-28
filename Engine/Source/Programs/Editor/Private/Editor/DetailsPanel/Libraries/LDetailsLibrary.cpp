@@ -125,7 +125,7 @@ void LDetailsLibrary::SetBehaviorEnabled(FDetailsData& Data, MEditor& Editor, co
 
 void LDetailsLibrary::ToggleFolded(FDetailsData& Data, FStringView Key)
 {
-    if (Data.Folded.Remove(FString(Key)) == 0)
+    if (Data.Folded.Remove(Key) == 0)
     {
         Data.Folded.Add(FString(Key));
     }
