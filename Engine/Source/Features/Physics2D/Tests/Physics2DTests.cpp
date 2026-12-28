@@ -137,6 +137,27 @@ TEST_CASE("A dynamic body falls with the scene's gravity, in centimeters, and re
     CHECK(FPhysicsTest::GetPosition(Floor) == FVector2(0.0f, 0.0f));
 }
 
+TEST_CASE("A body under another body goes where the physics takes it, also when it was made first")
+{
+    const FPhysicsTest Test(FVector2(0.0f, 0.0f));
+    const FEntity Child = Test.Make("Child", FVector2(300.0f, 0.0f));
+    Child.AddComponent<CBody2DComponent>().LinearDamping = 0.0f;
+    Child.AddComponent<CCollider2DComponent>().Radius = 10.0f;
+    Test.Step();
+    const FEntity Parent = Test.Make("Parent", FVector2(0.0f, 0.0f));
+    CBody2DComponent& Settings = Parent.AddComponent<CBody2DComponent>();
+    Settings.LinearDamping = 0.0f;
+    Settings.Velocity = FVector2(600.0f, 0.0f);
+    Parent.AddComponent<CCollider2DComponent>().Radius = 10.0f;
+    REQUIRE(Child.SetParent(Parent));
+
+    // The parent flies away under it, and nothing moves the child
+    Test.Step(20);
+    CHECK(FPhysicsTest::GetPosition(Parent).X == doctest::Approx(200.0f).epsilon(0.01));
+    CHECK(FScenePlane().ToPlane(Child.ComputeWorldTransform().Location).X == doctest::Approx(300.0f).epsilon(0.001));
+    CHECK(LMathLibrary::Abs(Child.GetComponent<CBody2DComponent>().Velocity.X) < 0.01f);
+}
+
 TEST_CASE("A sensor notices a body that goes through it, and touches nothing")
 {
     const FPhysicsTest Test;

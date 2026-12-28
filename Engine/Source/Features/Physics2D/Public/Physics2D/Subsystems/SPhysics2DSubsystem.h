@@ -133,6 +133,9 @@ private: // Functions
     /** Writes where each moving body ended up, and its velocity, into its entity */
     void WriteToEntities();
 
+    /** Writes Body's place and velocity when it moved, after those of the body above it */
+    void WriteBody(FBody& Body);
+
     /** Reads the contacts and sensor events of the step */
     void ReadEvents(MWorld& World);
 

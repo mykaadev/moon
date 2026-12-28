@@ -322,42 +322,67 @@ void SPhysics2DSubsystem::WriteToEntities()
         }
     }
 
-    // Static bodies stay where gameplay puts them; the others write where the step took them, a child also when its parent moved
+    // A child also writes when its parent moved
     for (FBody& Body : Bodies)
     {
-        const bool bMoved = Body.bMoved || Body.Entity.GetParent().IsValid();
-        Body.bMoved = false;
-        if (!bMoved || !Body.Settings.IsSet() || Body.Settings->Type == EBody2DType::Static)
-        {
-            continue;
-        }
-        // The body's place in the world, made local to the parent when there is one
-        const b2BodyId Id = b2LoadBodyId(Body.BodyId);
-        FTransform Placed = Body.Entity.ComputeWorldTransform();
-        Placed.Location = Plane.FromPlane(LBox2DLibrary::FromMeters(b2Body_GetPosition(Id)), Plane.GetDepth(Placed.Location));
-        Placed.Rotation = Plane.FromPlaneAngle(b2Rot_GetAngle(b2Body_GetRotation(Id)));
-        const bool bHasParent = Body.Entity.HasSpace();
-        const FTransform Local = bHasParent ? Placed.GetRelativeTo(Body.Entity.ComputeSpace()) : Placed;
-
-        // A body at rest changes nothing, so the change lists hear only of the bodies that moved
-        Body.Entity.SetIfChanged(&CTransformComponent::Local, Local);
-        if (bHasParent)
-        {
-            Placed = Body.Entity.ComputeWorldTransform();
-        }
-        const FVector2 Velocity = LBox2DLibrary::FromMeters(b2Body_GetLinearVelocity(Id));
-        const float AngularVelocity = LMathLibrary::RadiansToDegrees(b2Body_GetAngularVelocity(Id));
-        if (const CBody2DComponent& Settings = Body.Entity.GetComponent<CBody2DComponent>();
-            Settings.Velocity != Velocity || Settings.AngularVelocity != AngularVelocity)
-        {
-            CBody2DComponent& Changed = Body.Entity.EditComponent<CBody2DComponent>();
-            Changed.Velocity = Velocity;
-            Changed.AngularVelocity = AngularVelocity;
-        }
-        Body.Transform = Placed;
-        Body.Velocity = Velocity;
-        Body.AngularVelocity = AngularVelocity;
+        Body.bMoved = Body.bMoved || Body.Entity.GetParent().IsValid();
     }
+    for (FBody& Body : Bodies)
+    {
+        WriteBody(Body);
+    }
+}
+
+void SPhysics2DSubsystem::WriteBody(FBody& Body)
+{
+    if (!Body.bMoved)
+    {
+        return;
+    }
+    Body.bMoved = false;
+
+    // The body above it first, whatever their order, as its own place is told from there
+    for (FEntity Above = Body.Entity.GetParent(); Above.IsValid(); Above = Above.GetParent())
+    {
+        if (const int32* const Index = BodyIndices.Find(Above.GetNumber()))
+        {
+            WriteBody(Bodies[*Index]);
+            break;
+        }
+    }
+
+    // Static bodies stay where gameplay puts them; the others write where the step took them
+    if (!Body.Settings.IsSet() || Body.Settings->Type == EBody2DType::Static)
+    {
+        return;
+    }
+
+    // The body's place in the world, made local to the parent when there is one
+    const b2BodyId Id = b2LoadBodyId(Body.BodyId);
+    FTransform Placed = Body.Entity.ComputeWorldTransform();
+    Placed.Location = Plane.FromPlane(LBox2DLibrary::FromMeters(b2Body_GetPosition(Id)), Plane.GetDepth(Placed.Location));
+    Placed.Rotation = Plane.FromPlaneAngle(b2Rot_GetAngle(b2Body_GetRotation(Id)));
+    const bool bHasParent = Body.Entity.HasSpace();
+    const FTransform Local = bHasParent ? Placed.GetRelativeTo(Body.Entity.ComputeSpace()) : Placed;
+
+    // A body at rest changes nothing, so the change lists hear only of the bodies that moved
+    Body.Entity.SetIfChanged(&CTransformComponent::Local, Local);
+    if (bHasParent)
+    {
+        Placed = Body.Entity.ComputeWorldTransform();
+    }
+    const FVector2 Velocity = LBox2DLibrary::FromMeters(b2Body_GetLinearVelocity(Id));
+    const float AngularVelocity = LMathLibrary::RadiansToDegrees(b2Body_GetAngularVelocity(Id));
+    if (const CBody2DComponent& Settings = Body.Entity.GetComponent<CBody2DComponent>();
+        Settings.Velocity != Velocity || Settings.AngularVelocity != AngularVelocity)
+    {
+        CBody2DComponent& Changed = Body.Entity.EditComponent<CBody2DComponent>();
+        Changed.Velocity = Velocity;
+        Changed.AngularVelocity = AngularVelocity;
+    }
+    Body.Transform = Placed;
+    Body.Velocity = Velocity;
+    Body.AngularVelocity = AngularVelocity;
 }
 
 bool SPhysics2DSubsystem::SetTouching(FEntity A, FEntity B, bool bTouching)
