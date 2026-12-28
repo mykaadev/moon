@@ -44,13 +44,16 @@ The other values say what it is made of:
 
 Set **Wind Share** to 0 for a cloth indoors.
 
+> [!NOTE]
+> Details shows first what you need most. Click **3 More** at the end of **Cloth** to see the other values, such as **Damping**.
+
 ## Let someone walk through
 
 Cloth stays outside of every **Collider 3D** that is a sphere, a capsule or a box. Characters have a capsule already, so nothing else is needed.
 
 ![A character runs through a gate, and the two curtains part around it](Images/Cloth-Curtain.png)
 
-If a body shows through the cloth, raise **Distance**.
+If a body shows through the cloth, click **3 More** and raise **Distance**.
 
 ## Give a character a cape
 
@@ -80,7 +83,7 @@ Good cloth has triangles of about the same size, 3 to 10 centimeters wide. Fewer
 | It falls down | Nothing holds it. Choose another **Held At** |
 | It passes through something | Only spheres, capsules and boxes push it. Add one of these |
 | A flag hangs down | Add a **Wind** to the scene, or lower **Weight** |
-| It stands still far away | Raise **Rests Beyond** |
+| It stands still far away | Click **3 More** in **Cloth** and raise **Rests Beyond** |
 
 ## More
 

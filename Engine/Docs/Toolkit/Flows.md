@@ -87,7 +87,7 @@ Open the console and type `flows`. Every flow that runs shows over the game: its
 
 ## Keep the progress in a save
 
-Give the flow a **Save Name** in the World Settings. [Flows in code](../Technical/Flows.md#save-where-flows-are) shows how your game puts it in a save file.
+Give the flow a **Save Name** in the World Settings: click **1 More** below the flow to see it. [Flows in code](../Technical/Flows.md#save-where-flows-are) shows how your game puts it in a save file.
 
 ## Make a type of your own
 

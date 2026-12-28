@@ -56,7 +56,7 @@ The game draws all parts as one. When two characters stand close together, the a
 A skin is another set that dresses the character. It needs only what is different, such as the pictures of an axe on the layer *Weapon*.
 
 1. Choose the character in the scene.
-2. In its **Animator**, press **+** beside **Skins**.
+2. In its **Animator**, click the row that ends in **More**, then press **+** beside **Skins**.
 3. Type the name of the **Layer** and pick the **Set**.
 
 ![The character holds an axe, because Skins has the set ScoutAxe for the layer Weapon](Images/CharactersInParts-Skin.png)
