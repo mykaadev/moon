@@ -3,6 +3,9 @@
 // The most emitters that one view draws: a particle keeps the number of its own in 16 bits
 static constexpr int32 MostGroups = 65535;
 
+// How many particles ahead of the one it copies Write asks the memory for
+static constexpr int32 AskedAhead = 16;
+
 TArray<int32> LParticleDrawsLibrary::FindSeen(const FDrawScene& Scene)
 {
     const FSceneView& View = Scene.View;
@@ -64,6 +67,11 @@ void LParticleDrawsLibrary::Write(const FDrawScene& Scene, TArrayView<const int3
         }
         for (int32 Index = 0; Index < Each.Num(); ++Index)
         {
+            // Sorted, they lie all over the memory, so those that come soon are asked for ahead
+            if (!bInOrder && Index + AskedAhead < Each.Num())
+            {
+                __builtin_prefetch(&Each[static_cast<int32>(Order[Index + AskedAhead])]);
+            }
             FRenderParticle Particle = Each[bInOrder ? Index : static_cast<int32>(Order[Index])];
             Particle.Group = static_cast<uint16>(Group);
             Out[Index] = Particle;

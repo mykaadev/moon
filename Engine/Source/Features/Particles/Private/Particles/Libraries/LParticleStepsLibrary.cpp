@@ -197,13 +197,24 @@ void LParticleStepsLibrary::LetGo(const FParticleEmitter& Emitter, FEmitterRun& 
     }
     else if (Moment.DeltaTime > 0.0f)
     {
-        // The last one takes the place of one that goes, which is little work
+        // Most groups lose none in a step, which is told for a whole group at once
+        static constexpr int32 Together = 32;
         const float* const Ages = Run.Numbers.GetData();
-        for (int32 Index = 0; Index < Run.Count; ++Index)
+        for (int32 First = 0; First < Run.Count; First += Together)
         {
-            while (Index < Run.Count && Ages[Index] >= 1.0f)
+            int32 Going = 0;
+            for (int32 Index = First; Index < LMathLibrary::Min(First + Together, Run.Count); ++Index)
             {
-                Copy(Run, --Run.Count, Index, 1);
+                Going += Ages[Index] >= 1.0f ? 1 : 0;
+            }
+
+            // The last one takes the place of one that goes, which is little work
+            for (int32 Index = First; Going > 0 && Index < LMathLibrary::Min(First + Together, Run.Count); ++Index)
+            {
+                while (Index < Run.Count && Ages[Index] >= 1.0f)
+                {
+                    Copy(Run, --Run.Count, Index, 1);
+                }
             }
         }
     }
