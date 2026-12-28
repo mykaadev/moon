@@ -39,8 +39,9 @@ void LVulkanClustersLibrary::Plan(FVulkanScenePass& Pass, TArrayView<const MInst
     }
 
     // Each run asks for room for every cluster of its full meshes, as a view may see all of them; a caster is mostly
-    // drawn into the pages of a few levels at once
+    // drawn into the pages of a few levels at once. Few casters get room for all levels, which a first frame draws
     static constexpr uint64 CasterLevels = 4;
+    static constexpr uint64 FewCasterDraws = 4096;
     Plan.RunBins.SetNum(Draws.Num(), IndexNone);
     TArray<uint64> Asked;
     TArray<uint64> Wholes;
@@ -63,8 +64,9 @@ void LVulkanClustersLibrary::Plan(FVulkanScenePass& Pass, TArrayView<const MInst
                 if (bShadows)
                 {
                     // Whole meshes have room apart, so that clusters never leave one without a shadow
-                    Whole += static_cast<uint64>(Batches[Index].Count) * CasterLevels
-                        + static_cast<uint64>(Pass.ShadowLevels);
+                    const uint64 Casters = static_cast<uint64>(Batches[Index].Count);
+                    const uint64 EveryLevel = Casters * static_cast<uint64>(Pass.ShadowLevels);
+                    Whole += LMathLibrary::Min(EveryLevel, LMathLibrary::Max(Casters * CasterLevels, FewCasterDraws));
                 }
                 if (HasClusters(Batches[Index]))
                 {
