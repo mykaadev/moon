@@ -25,7 +25,7 @@ public: // Functions
     /** True for a solid material that is made of a graph */
     [[nodiscard]] static bool HasGraph(const FAssetViewerData& Data)
     {
-        return Data.Material.IsSet() && Data.Material->Graph.IsValid() && Data.Material->Kind == EMaterialKind::Solid;
+        return Data.Material.IsSet() && Data.Material->Graph.IsValid() && Data.Material->Kind != EMaterialKind::Water;
     }
 
     /** What shows the nodes in the tab now; null for none */

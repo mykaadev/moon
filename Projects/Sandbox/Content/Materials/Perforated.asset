@@ -1,0 +1,101 @@
+[Asset]
+Id = "36acd4dd-2588-5cfb-a4a9-068aabc46a93"
+Type = "MaterialGraph"
+#~ data
+[MaterialGraph]
+
+[[MaterialGraph.Nodes]]
+Id = "surface"
+Place = [1240.0, 0.0]
+Value = { Type = "MaterialSurfaceNode", Metallic = 1.0, Roughness = 0.35 }
+
+[[MaterialGraph.Nodes]]
+Id = "color"
+Place = [900.0, -120.0]
+Value = { Type = "MaterialColorNode", Name = "Metal", Value = "#C9CDD2FF" }
+
+[[MaterialGraph.Nodes]]
+Id = "place"
+Place = [0.0, 120.0]
+Value = { Type = "MaterialTexturePlaceNode", Tiling = [12.0, 6.0] }
+
+[[MaterialGraph.Nodes]]
+Id = "split"
+Place = [240.0, 120.0]
+Value = { Type = "MaterialSplitNode" }
+
+[[MaterialGraph.Nodes]]
+Id = "across"
+Place = [440.0, 60.0]
+Value = { Type = "MaterialSineNode" }
+
+[[MaterialGraph.Nodes]]
+Id = "down"
+Place = [440.0, 200.0]
+Value = { Type = "MaterialSineNode" }
+
+[[MaterialGraph.Nodes]]
+Id = "both"
+Place = [660.0, 120.0]
+Value = { Type = "MaterialMultiplyNode" }
+
+[[MaterialGraph.Nodes]]
+Id = "cover"
+Place = [900.0, 120.0]
+Value = { Type = "MaterialOneMinusNode" }
+
+[[MaterialGraph.Links]]
+Id = "link-1"
+From = "place"
+Out = "Place"
+To = "split"
+In = "Value"
+
+[[MaterialGraph.Links]]
+Id = "link-2"
+From = "split"
+Out = "X"
+To = "across"
+In = "Value"
+
+[[MaterialGraph.Links]]
+Id = "link-3"
+From = "split"
+Out = "Y"
+To = "down"
+In = "Value"
+
+[[MaterialGraph.Links]]
+Id = "link-4"
+From = "across"
+Out = "Result"
+To = "both"
+In = "First"
+
+[[MaterialGraph.Links]]
+Id = "link-5"
+From = "down"
+Out = "Result"
+To = "both"
+In = "Second"
+
+[[MaterialGraph.Links]]
+Id = "link-6"
+From = "both"
+Out = "Result"
+To = "cover"
+In = "Value"
+
+[[MaterialGraph.Links]]
+Id = "link-7"
+From = "color"
+Out = "Color"
+To = "surface"
+In = "Color"
+
+[[MaterialGraph.Links]]
+Id = "link-8"
+From = "cover"
+Out = "Result"
+To = "surface"
+In = "Opacity"

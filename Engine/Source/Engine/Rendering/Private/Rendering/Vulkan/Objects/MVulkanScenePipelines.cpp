@@ -260,19 +260,71 @@ TResult<void> MVulkanScenePipelines::Reload(FStringView Name, TArrayView<const u
 
 TResult<VkPipeline> MVulkanScenePipelines::CreateGraph(EGraphPipeline Which, TArrayView<const uint32> Spirv, const char* Label) const
 {
+    FPipelineDesc Desc = DescribeGraph(Which);
+    Desc.Label = Label;
+    return LVulkanPipelinesLibrary::Create(Device, Desc, Spirv, Layout);
+}
+
+FPipelineDesc MVulkanScenePipelines::DescribeGraph(EGraphPipeline Which) const
+{
+    // What draws triangles is made like the engine's own, whose shader places the corners
+    const auto MakeDrawn = [this](EScenePipeline Like, const char* Vertex, const char* Fragment, bool bWind)
+    {
+        FPipelineDesc Desc = Descs[static_cast<int32>(Like)];
+        Desc.VertexSpirv = Desc.Spirv;
+        Desc.Vertex = Vertex;
+        Desc.Fragment = Fragment;
+        Desc.bWindBlows = bWind;
+        return Desc;
+    };
+    switch (Which)
+    {
+    case EGraphPipeline::Holes:
+    case EGraphPipeline::HolesInWind:
+        return MakeDrawn(EScenePipeline::MaskedVisible, "HoleVertexMain", "HolesMain", Which == EGraphPipeline::HolesInWind);
+    case EGraphPipeline::HoleShadows:
+    case EGraphPipeline::HoleShadowsInWind:
+        return MakeDrawn(EScenePipeline::MaskedShadow, "HoleVertexMain", "HoleShadowMain", Which == EGraphPipeline::HoleShadowsInWind);
+    case EGraphPipeline::Glass:
+    case EGraphPipeline::GlassInWind:
+        return MakeDrawn(EScenePipeline::Glass, "VertexMain", "GlassMain", Which == EGraphPipeline::GlassInWind);
+    default:
+        break;
+    }
     FPipelineDesc Desc;
     Desc.Compute = "ShadeMain";
-    Desc.Label = Label;
     Desc.bWindBlows = Which != EGraphPipeline::Lit;
     Desc.bShowsView = Which == EGraphPipeline::View;
-    return LVulkanPipelinesLibrary::Create(Device, Desc, Spirv, Layout);
+    return Desc;
+}
+
+bool MVulkanScenePipelines::HasGraph(EGraphPipeline Which, EMaterialKind Kind, bool bHoles)
+{
+    switch (Which)
+    {
+    case EGraphPipeline::Lit:
+    case EGraphPipeline::LitInWind:
+    case EGraphPipeline::View:
+        return Kind == EMaterialKind::Solid;
+    case EGraphPipeline::Holes:
+    case EGraphPipeline::HolesInWind:
+    case EGraphPipeline::HoleShadows:
+    case EGraphPipeline::HoleShadowsInWind:
+        return Kind == EMaterialKind::Solid && bHoles;
+    case EGraphPipeline::Glass:
+    case EGraphPipeline::GlassInWind:
+        return Kind == EMaterialKind::Glass;
+    default:
+        return false;
+    }
 }
 
 void MVulkanScenePipelines::BindGraph(VkCommandBuffer Commands, const FGraphPipelines& Graph, EGraphPipeline Which) const
 {
+    const VkPipelineBindPoint BindPoint = Which <= EGraphPipeline::View ? VK_PIPELINE_BIND_POINT_COMPUTE : VK_PIPELINE_BIND_POINT_GRAPHICS;
     const VkDescriptorSet TextureSet = Device.GetTextureSet();
-    vkCmdBindPipeline(Commands, VK_PIPELINE_BIND_POINT_COMPUTE, Graph.Handles[static_cast<int32>(Which)]);
-    vkCmdBindDescriptorSets(Commands, VK_PIPELINE_BIND_POINT_COMPUTE, Layout, 0, 1, &TextureSet, 0, nullptr);
+    vkCmdBindPipeline(Commands, BindPoint, Graph.Handles[static_cast<int32>(Which)]);
+    vkCmdBindDescriptorSets(Commands, BindPoint, Layout, 0, 1, &TextureSet, 0, nullptr);
 }
 
 TResult<void> MVulkanScenePipelines::AddPostProcess(const FPostProcessDesc& Desc)

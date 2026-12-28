@@ -66,6 +66,9 @@ public: // Types
         /** How its material draws it, as StateMasked, StateTwoSided, StateGlass and StateWater bits */
         uint8 State = 0;
 
+        /** The shader of the graph that cuts its holes or makes it glass; 0 when the engine's own draws it */
+        uint32 Graph = 0;
+
         /** Its material's slot in the material buffer */
         uint32 Material = 0;
 
@@ -203,6 +206,9 @@ public: // Functions
     /** Empties every slot, as Remove does each, so the GPU's copy is sent the change like any other */
     void RemoveAll();
 
+    /** Lists what has holes that change with the time or the eye among the changed casters, when Time or Eye is another one than the last time */
+    void MarkMovingHoles(float Time, const FVector& Eye);
+
     /** Ends what the GPU was sent: the changed lists start empty */
     void FinishChanges();
 
@@ -219,7 +225,7 @@ public: // Functions
     /** Every batch, by number; free ones have no sections */
     [[nodiscard]] TArrayView<const FBatch> GetBatches() const { return Batches; }
 
-    /** The numbers of batches with sections, by page, then state, then first index */
+    /** The numbers of batches with sections, by page, then state, then graph, then first index */
     [[nodiscard]] TArrayView<const int32> GetBatchOrder();
 
     /** The primitives and sections changed since FinishChanges, each once */
@@ -299,6 +305,7 @@ private: // Types
         int32 Page = 0;
         int32 VertexOffset = 0;
         uint32 FirstIndex = 0;
+        uint32 Graph = 0;
         uint8 State = 0;
 
         [[nodiscard]] bool operator==(const FBatchKey& Other) const = default;
@@ -306,7 +313,7 @@ private: // Types
         [[nodiscard]] uint64 GetTypeHash() const
         {
             const uint64 Vertices = (static_cast<uint64>(Page) << 32) | static_cast<uint32>(VertexOffset);
-            return HashCombine(Vertices, (static_cast<uint64>(FirstIndex) << 8) | State);
+            return HashCombine(Vertices, (static_cast<uint64>(FirstIndex) << 32) | (static_cast<uint64>(Graph) << 8) | State);
         }
     };
 
@@ -352,6 +359,9 @@ private: // Functions
 
     /** Lists the primitive record Index among those that follow a pose, or takes it off */
     void SetPosed(int32 Index, bool bPosed);
+
+    /** Lists the primitive record Index in Slots, or takes it off. Places has by record its place there or IndexNone. True when that changes something */
+    static bool SetListed(int32 Index, bool bListed, TArray<int32>& Slots, TArray<int32>& Places);
 
     /** How far any part of a mesh placed as Old moves at the most when it is placed as New */
     [[nodiscard]] static float GetMoved(const FPrimitive& Old, const FPrimitive& New);
@@ -404,6 +414,12 @@ private: // Variables
     /** The primitive records that follow a pose, and by record its place among them or IndexNone */
     TArray<int32> PosedSlots;
     TArray<int32> PosedPlaces;
+
+    /** The same for those with holes that change with the time or the eye, and what these were the last time */
+    TArray<int32> MovingHoleSlots;
+    TArray<int32> MovingHolePlaces;
+    float HoleTime = 0.0f;
+    FVector HoleEye;
 
     /** How the wind moves placed meshes, and by primitive record one more than the number of its kind, 0 for none */
     TArray<FSwayKind> SwayKinds;

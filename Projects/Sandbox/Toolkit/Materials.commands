@@ -64,5 +64,15 @@ script.wait --seconds=4
 script.wait --frames=8
 capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Materials-Asset.png --panel=window --area=0,0,1920,752
 script.wait --frames=4
+asset.view Materials/Dissolving
+script.wait --seconds=4
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Materials-Holes.png --panel=window --area=0,0,1920,752
+script.wait --frames=4
+asset.view Materials/StripedGlass
+script.wait --seconds=4
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Materials-Glass.png --panel=window --area=0,0,1920,752
+script.wait --frames=4
 folder.delete --folder=Content/Trial --force
 script.wait --frames=10

@@ -1,0 +1,8 @@
+# Holes and glass made of nodes: a box that dissolves, a ball with a pattern of holes and glass with stripes, with their shadows
+[Golden]
+Scene = "180b8727-a20d-5e10-8367-2b0d749a9ccb"
+Frames = 60
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

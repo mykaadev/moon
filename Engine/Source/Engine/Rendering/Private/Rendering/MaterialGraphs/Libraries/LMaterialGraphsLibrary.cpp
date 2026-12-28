@@ -139,7 +139,9 @@ FMaterialGraph LMaterialGraphsLibrary::MakeGraph(const FMaterial& Material)
     };
     const FStringView ColorMap = Material.ColorMap.IsValid() ? FStringView("Color Map") : FStringView();
     const FStringView OrmMap = Material.OrmMap.IsValid() ? FStringView("ORM Map") : FStringView();
-    AddNode(Surface, FVector2(Right, 0.0f), FMaterialSurfaceNode());
+    FMaterialSurfaceNode Look;
+    Look.bGlass = Material.Kind == EMaterialKind::Glass;
+    AddNode(Surface, FVector2(Right, 0.0f), Look);
     if (!ColorMap.IsEmpty())
     {
         AddImage(ColorMap, Material.ColorMap, false);
@@ -165,6 +167,15 @@ FMaterialGraph LMaterialGraphsLibrary::MakeGraph(const FMaterial& Material)
         AddNode(Bumps.Name, FVector2(0.0f, Down), Bumps);
         AddLink(Bumps.Name, "Normal", Surface, "Normal");
         Down += Row * 1.5f;
+    }
+    if (Look.bGlass)
+    {
+        AddNumber("Opacity", Material.Opacity);
+        Join("Opacity", "Number", ColorMap, "Alpha", "Opacity");
+    }
+    else if (Material.bCutOut && !ColorMap.IsEmpty())
+    {
+        AddLink(ColorMap, "Alpha", Surface, "Opacity");
     }
     if (Material.EmissiveStrength > 0.0f)
     {

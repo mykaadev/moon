@@ -164,13 +164,26 @@ TEST_CASE("Rendering - the code of every node of a material graph compiles")
     AddLink(Graph, "FlatNoise", "Result", "Surface", "Metallic");
     AddLink(Graph, "Edge", "Result", "Surface", "GlowStrength");
     AddLink(Graph, "Image", "Alpha", "Surface", "Occlusion");
-    const FMaterialCode Code = MMaterialWriter::Write(Graph);
-    for (const FGraphProblem& Problem : Code.Problems)
+
+    // Whole, with holes and as glass
+    const FMaterialCode Whole = MMaterialWriter::Write(Graph);
+    AddLink(Graph, "Step", "Result", "Surface", "Opacity");
+    const FMaterialCode Holes = MMaterialWriter::Write(Graph);
+    FMaterialSurfaceNode Look;
+    Look.bGlass = true;
+    Graph.Nodes.FindByPredicate([](const FMaterialGraphNode& Each) { return Each.Id == "Surface"; })->Value = Look;
+    const FMaterialCode Glass = MMaterialWriter::Write(Graph);
+    CHECK((!Whole.bHoles && Holes.bHoles && Holes.bHolesMove && !Glass.bHoles));
+    CHECK(Glass.Kind == EMaterialKind::Glass);
+    for (const FMaterialCode* const Code : {&Whole, &Holes, &Glass})
     {
-        FAIL_CHECK(Problem.Part.GetCStr(), ": ", Problem.Message.GetCStr());
+        for (const FGraphProblem& Problem : Code->Problems)
+        {
+            FAIL_CHECK(Problem.Part.GetCStr(), ": ", Problem.Message.GetCStr());
+        }
+        const FString Wrong = Compile(Code->Text);
+        CHECK_MESSAGE(Wrong.IsEmpty(), Wrong.GetCStr());
     }
-    const FString Wrong = Compile(Code.Text);
-    CHECK_MESSAGE(Wrong.IsEmpty(), Wrong.GetCStr());
 }
 
 TEST_CASE("Rendering - a material becomes a graph with the same values")
@@ -192,5 +205,11 @@ TEST_CASE("Rendering - a material becomes a graph with the same values")
     const TArray<FMaterialValue> Values = LMaterialGraphsLibrary::GetValues(Code, TArrayView<const FMaterialValue>(&Rough, 1));
     CHECK(Values.Num() == 8);
     CHECK(Values.Contains(Rough));
+
+    // The alpha of the color map still cuts the holes, and is read so that these stay as large far away
+    Simple.bCutOut = true;
+    const FMaterialCode Holes = MMaterialWriter::Write(LMaterialGraphsLibrary::MakeGraph(Simple));
+    CHECK((Holes.bHoles && !Holes.bHolesMove));
+    CHECK(Holes.Slots.ContainsByPredicate([](const FMaterialSlot& Each) { return Each.Read == EMaterialImage::CutOut; }));
     CHECK(Values.ContainsByPredicate([&Simple](const FMaterialValue& Each) { return Each.Name == "Color" && Each.Color == Simple.Color; }));
 }

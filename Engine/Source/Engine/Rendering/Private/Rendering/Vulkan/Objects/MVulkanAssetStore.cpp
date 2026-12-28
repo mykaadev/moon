@@ -148,7 +148,10 @@ TResult<uint32> MVulkanAssetStore::AddGraph(const FGraphPipelines& Pipelines)
         GraphPipelines.Emplace();
     }
     GraphPipelines[Free] = MakeUnique<FGraphPipelines>(Pipelines);
-    Graphs.Add(static_cast<uint32>(Free) + 1);
+    if (Pipelines.Handles[static_cast<int32>(EGraphPipeline::Lit)] != VK_NULL_HANDLE)
+    {
+        SolidGraphs.Add(static_cast<uint32>(Free) + 1);
+    }
     return static_cast<uint32>(Free) + 1;
 }
 
@@ -162,7 +165,7 @@ void MVulkanAssetStore::DestroyGraph(const FGraphPipelines& Pipelines) const
 
 void MVulkanAssetStore::ReleaseGraphLater(uint32 Graph)
 {
-    Graphs.Remove(Graph);
+    SolidGraphs.Remove(Graph);
     Device.ReleaseLater([this, Graph]
     {
         TUniquePtr<FGraphPipelines>& Pipelines = GraphPipelines[static_cast<int32>(Graph) - 1];

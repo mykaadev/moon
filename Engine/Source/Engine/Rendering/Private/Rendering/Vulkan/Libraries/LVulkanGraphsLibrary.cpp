@@ -11,7 +11,7 @@
 
 bool LVulkanGraphsLibrary::IsUsed(const FVulkanScenePass& Pass)
 {
-    return LVulkanVisibilityLibrary::IsUsed(Pass) && !Pass.Meshes->GetGraphs().IsEmpty();
+    return LVulkanVisibilityLibrary::IsUsed(Pass) && !Pass.Meshes->GetSolidGraphs().IsEmpty();
 }
 
 void LVulkanGraphsLibrary::Reserve(FVulkanScenePass& Pass)
@@ -53,7 +53,7 @@ void LVulkanGraphsLibrary::Record(FVulkanScenePass& Pass, FMeshConstants& Consta
 
     // No two shaders write the same pixel, so none waits for another
     const EGraphPipeline Lit = Pass.Wind != 0 ? EGraphPipeline::LitInWind : EGraphPipeline::Lit;
-    for (const uint32 Graph : Pass.Meshes->GetGraphs())
+    for (const uint32 Graph : Pass.Meshes->GetSolidGraphs())
     {
         Constants.Graph = Graph;
         Pass.Pipelines->BindGraph(Commands, Pass.Meshes->GetGraph(Graph), bLit ? Lit : EGraphPipeline::View);

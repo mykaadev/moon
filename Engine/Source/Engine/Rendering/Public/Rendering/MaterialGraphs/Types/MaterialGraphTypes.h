@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Assets/Materials/Types/FMaterialValue.h"
+#include "Assets/Materials/Types/MaterialsTypes.h"
 #include "Core/CoreMinimal.h"
 #include "Rendering/Types/RenderingTypes.h"
 #include "World/Graphs/Types/GraphKindTypes.h"
@@ -52,6 +53,13 @@ struct FMaterialCode final
 {
     /** The shader. Two graphs that differ in numbers alone have the same */
     FString Text;
+
+    /** Solid or glass */
+    EMaterialKind Kind = EMaterialKind::Solid;
+
+    /** Whether a solid surface has holes, and whether these change with the time or the eye */
+    bool bHoles = false;
+    bool bHolesMove = false;
 
     /** The numbers beside a material, as the graph has them */
     TArray<float> Numbers;

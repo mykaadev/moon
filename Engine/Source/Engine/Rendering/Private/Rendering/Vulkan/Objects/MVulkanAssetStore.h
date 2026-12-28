@@ -117,10 +117,10 @@ public: // Functions
     /** Destroys the shader Graph and frees its number once the frames that may use it have finished */
     void ReleaseGraphLater(uint32 Graph);
 
-    /** The numbers of the shaders of material graphs that there are, in no order */
-    [[nodiscard]] TArrayView<const uint32> GetGraphs() const { return Graphs; }
+    /** The numbers of the shaders of material graphs that light solid surfaces, in no order. Glass is lit as it is drawn */
+    [[nodiscard]] TArrayView<const uint32> GetSolidGraphs() const { return SolidGraphs; }
 
-    /** The shader Graph, one of GetGraphs */
+    /** The shader with the number Graph, which a material uses */
     [[nodiscard]] const FGraphPipelines& GetGraph(uint32 Graph) const;
 
     /** Gives Range's space and material slots back once the frames that may use them have finished */
@@ -215,7 +215,7 @@ private: // Variables
     TArray<TUniquePtr<FGraphPipelines>> GraphPipelines;
 
     /** The numbers of those that materials may still get */
-    TArray<uint32> Graphs;
+    TArray<uint32> SolidGraphs;
 
     /** The textures in GPU memory, by image serial */
     TMap<uint64, FResidentTexture> ResidentTextures;

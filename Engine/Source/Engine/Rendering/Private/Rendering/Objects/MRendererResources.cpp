@@ -195,7 +195,7 @@ TResult<TUniquePtr<AMaterialAsset>> MRenderer::CreateMaterial(
     }
     const TResult<FMeshRange> Range = Store->AllocateMaterial(Gpu, Numbers);
     ENGINE_RETURN_IF_ERROR(Range);
-    return TUniquePtr<AMaterialAsset>(new AMaterialAsset(*Store, Range.GetValue(), MoveTemp(Textures), Material, Graph.Shader));
+    return TUniquePtr<AMaterialAsset>(new AMaterialAsset(*Store, Range.GetValue(), MoveTemp(Textures), Material, Graph));
 }
 
 TUniquePtr<MMaterialShaders> MRenderer::CreateMaterialShaders(MJobSystem& Jobs, FStringView Folder)

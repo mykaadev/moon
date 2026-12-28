@@ -24,7 +24,7 @@ The first time, this makes a **Material Graph** beside the material, with its na
 
 ![The same material as nodes. The ball is on the left, and the nodes are beside it](Images/Materials-Graph.png)
 
-What reaches the node **Surface** is what shows. A material can be made of nodes when its **Kind** is **Solid**.
+What reaches the node **Surface** is what shows. A material can be made of nodes when its **Kind** is **Solid** or **Glass**. Water cannot.
 
 ## Add snow
 
@@ -44,6 +44,29 @@ This example puts snow on the bricks where they face up. The [Graph Editor](Grap
 A changed number, color or image shows at once. New nodes and links take a few seconds to show. Until then, the ball keeps its last look.
 
 [Make a material from nodes](../Technical/Rendering3D.md#make-a-material-from-nodes) lists all nodes.
+
+## Cut holes
+
+Link a number to **Opacity** of **Surface**. The surface has a hole wherever that number is less than 0.5, and its shadow has the same holes. This example lets metal dissolve:
+
+![A ball with holes that glow at their edges, and the nodes that make them](Images/Materials-Holes.png)
+
+1. Add a **Noise**. It gives soft spots between 0 and 1.
+2. Add a **Number** with the name `Gone`. The higher it is, the more of the metal is gone.
+3. Add a **Subtract** that takes the number away from the noise. What is less than 0 becomes a hole.
+4. Add an **Add** that puts 0.5 on top, and link it to **Opacity**.
+
+For the edges that glow, link the **Subtract** to a **Step** that goes from 0.05 to 0, and that to **Glow Strength** through a **Multiply**.
+
+A **Time** that leads to **Opacity** makes the holes move while the game runs, and their shadows with them.
+
+To see the inside through the holes, set **Sides** of the material to **Both**.
+
+## Make glass
+
+Double-click **Surface** to show all of it, and turn on **Glass**. **Color** is now the tint of the glass, and **Opacity** says how much it hides of what lies behind it.
+
+![A ball of green glass with stripes that hide more, and its nodes](Images/Materials-Glass.png)
 
 ## Change a graph without opening it
 
@@ -67,7 +90,7 @@ Double-click a **Material Graph** in the **Content Browser** to open it alone. T
 
 ![The graph RustyPaint in its own tab, with two materials under Used By](Images/Materials-Asset.png)
 
-The project Sandbox has two graphs to look at, `Materials/MossyBricks` and `Materials/RustyPaint`. The scene `Materials/MaterialGraph` shows them on walls and balls.
+The project Sandbox has graphs to look at. The scene `Materials/MaterialGraph` shows `MossyBricks` and `RustyPaint` on walls and balls, and `Materials/GraphHolesAndGlass` shows `Dissolving`, `Perforated` and `StripedGlass`.
 
 ## With commands
 
@@ -83,7 +106,8 @@ The project Sandbox has two graphs to look at, `Materials/MossyBricks` and `Mate
 
 | You see | Cause |
 | --- | --- |
-| **Graph** cannot be selected | The material is glass or water, or it belongs to the engine or a plugin |
+| **Graph** cannot be selected | The material is water, or it belongs to the engine or a plugin |
 | A node has a red outline | Two values do not fit, or something is missing. Hold the mouse over it to read why. The material shows without its graph until you fix it |
 | A value is missing under **Graph Values** | Its node has no name, or nothing links it to **Surface** |
+| The surface is gone | What reaches **Opacity** is less than 0.5 everywhere |
 | Two nodes change together | They have the same name |

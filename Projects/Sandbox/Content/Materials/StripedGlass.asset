@@ -1,0 +1,82 @@
+[Asset]
+Id = "41b5f3e3-42ce-557b-81c4-21d900c03144"
+Type = "MaterialGraph"
+#~ data
+[MaterialGraph]
+
+[[MaterialGraph.Nodes]]
+Id = "surface"
+Place = [1240.0, 0.0]
+Value = { Type = "MaterialSurfaceNode", Roughness = 0.08, bGlass = true }
+
+[[MaterialGraph.Nodes]]
+Id = "color"
+Place = [900.0, -120.0]
+Value = { Type = "MaterialColorNode", Name = "Tint", Value = "#7FE0A8FF" }
+
+[[MaterialGraph.Nodes]]
+Id = "place"
+Place = [0.0, 120.0]
+Value = { Type = "MaterialTexturePlaceNode", Tiling = [1.0, 5.0] }
+
+[[MaterialGraph.Nodes]]
+Id = "split"
+Place = [240.0, 120.0]
+Value = { Type = "MaterialSplitNode" }
+
+[[MaterialGraph.Nodes]]
+Id = "wave"
+Place = [440.0, 120.0]
+Value = { Type = "MaterialSineNode" }
+
+[[MaterialGraph.Nodes]]
+Id = "stripe"
+Place = [660.0, 120.0]
+Value = { Type = "MaterialStepNode", From = 0.4, To = 0.6 }
+
+[[MaterialGraph.Nodes]]
+Id = "cover"
+Place = [900.0, 120.0]
+Value = { Type = "MaterialMixNode", First = 0.08, Second = 0.85 }
+
+[[MaterialGraph.Links]]
+Id = "link-1"
+From = "place"
+Out = "Place"
+To = "split"
+In = "Value"
+
+[[MaterialGraph.Links]]
+Id = "link-2"
+From = "split"
+Out = "Y"
+To = "wave"
+In = "Value"
+
+[[MaterialGraph.Links]]
+Id = "link-3"
+From = "wave"
+Out = "Result"
+To = "stripe"
+In = "Value"
+
+[[MaterialGraph.Links]]
+Id = "link-4"
+From = "stripe"
+Out = "Result"
+To = "cover"
+In = "Share"
+
+[[MaterialGraph.Links]]
+Id = "link-5"
+From = "color"
+Out = "Color"
+To = "surface"
+In = "Color"
+
+[[MaterialGraph.Links]]
+Id = "link-6"
+From = "cover"
+Out = "Result"
+To = "surface"
+In = "Opacity"

@@ -80,4 +80,7 @@ private:
 
     /** The pipeline a run of draws with Pipeline binds, cut-out for a cut-out run */
     [[nodiscard]] static EScenePipeline GetRunPipeline(EScenePipeline Pipeline, bool bMasked);
+
+    /** What a graph has in place of Pipeline; empty where the engine's own draws its meshes too */
+    [[nodiscard]] static TOptional<EGraphPipeline> GetGraphPipeline(EScenePipeline Pipeline, bool bWind);
 };

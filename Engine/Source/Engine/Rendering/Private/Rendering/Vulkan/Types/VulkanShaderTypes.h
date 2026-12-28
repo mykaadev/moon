@@ -658,9 +658,9 @@ struct FMeshSource final
 // What the shadow shader gets
 struct FShadowConstants final
 {
-    /** The eye, relative to the world's origin */
+    /** The eye, relative to the world's origin, and the seconds that the world has run */
     FVector Eye;
-    uint32 Unused = 0;
+    float Time = 0.0f;
 
     /** Where the primitives, the sections, the casters of each tile, the materials and the pages are */
     VkDeviceAddress Primitives = 0;

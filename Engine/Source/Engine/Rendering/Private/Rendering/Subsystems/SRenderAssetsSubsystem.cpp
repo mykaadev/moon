@@ -544,7 +544,7 @@ void SRenderAssetsSubsystem::ShowGraph(FAssetId Id, const FMaterialGraph& Graph)
         return;
     }
     Loaded.Code = MoveTemp(Code);
-    Loaded.Shader = Shaders->Request(Loaded.Code.Text);
+    Loaded.Shader = Shaders->Request(Loaded.Code);
     PlaceGraph(Id);
 }
 
@@ -569,7 +569,7 @@ bool SRenderAssetsSubsystem::PlaceMaterial(FLoadedMaterial& Loaded)
     TArray<FAssetId> Images = RequestImages(TArrayView<const FMeshMaterial>(&Surface, 1));
     FMaterialGraphUse Use;
     bool bMaking = false;
-    if (Loaded.Values.Graph.IsValid() && Loaded.Values.Kind == EMaterialKind::Solid)
+    if (Loaded.Values.Graph.IsValid() && Loaded.Values.Kind != EMaterialKind::Water)
     {
         const FLoadedGraph& Graph = TakeGraph(Loaded.Values.Graph);
         for (const FMaterialSlot& Slot : Graph.Code.Slots)
@@ -621,7 +621,7 @@ const SRenderAssetsSubsystem::FLoadedGraph& SRenderAssetsSubsystem::TakeGraph(FA
         return Loaded;
     }
     Loaded.Code = Read.StealValue();
-    Loaded.Shader = Shaders->Request(Loaded.Code.Text);
+    Loaded.Shader = Shaders->Request(Loaded.Code);
     return Loaded;
 }
 

@@ -1,0 +1,113 @@
+[Asset]
+Id = "854fb92d-b33f-56bd-9fb2-2ed260cdd933"
+Type = "MaterialGraph"
+#~ data
+[MaterialGraph]
+
+[[MaterialGraph.Nodes]]
+Id = "surface"
+Place = [1240.0, 0.0]
+Value = { Type = "MaterialSurfaceNode" }
+
+[[MaterialGraph.Nodes]]
+Id = "color"
+Place = [900.0, -120.0]
+Value = { Type = "MaterialColorNode", Name = "Color", Value = "#4C5B66FF" }
+
+[[MaterialGraph.Nodes]]
+Id = "spots"
+Place = [0.0, 120.0]
+Value = { Type = "MaterialNoiseNode", Size = 32.0, Detail = 4 }
+
+[[MaterialGraph.Nodes]]
+Id = "gone"
+Place = [0.0, 320.0]
+Value = { Type = "MaterialNumberNode", Name = "Gone", Value = 0.48 }
+
+[[MaterialGraph.Nodes]]
+Id = "left"
+Place = [320.0, 120.0]
+Value = { Type = "MaterialSubtractNode" }
+
+[[MaterialGraph.Nodes]]
+Id = "cover"
+Place = [900.0, 240.0]
+Value = { Type = "MaterialAddNode", Second = 0.5 }
+
+[[MaterialGraph.Nodes]]
+Id = "edge"
+Place = [560.0, 120.0]
+Value = { Type = "MaterialStepNode", From = 0.05, To = 0.0 }
+
+[[MaterialGraph.Nodes]]
+Id = "glow"
+Place = [900.0, 60.0]
+Value = { Type = "MaterialColorNode", Name = "Edge", Value = "#FF7A1EFF" }
+
+[[MaterialGraph.Nodes]]
+Id = "bright"
+Place = [900.0, 400.0]
+Value = { Type = "MaterialMultiplyNode", Second = 9000.0 }
+
+[[MaterialGraph.Links]]
+Id = "link-1"
+From = "spots"
+Out = "Result"
+To = "left"
+In = "First"
+
+[[MaterialGraph.Links]]
+Id = "link-2"
+From = "gone"
+Out = "Number"
+To = "left"
+In = "Second"
+
+[[MaterialGraph.Links]]
+Id = "link-3"
+From = "left"
+Out = "Result"
+To = "cover"
+In = "First"
+
+[[MaterialGraph.Links]]
+Id = "link-4"
+From = "left"
+Out = "Result"
+To = "edge"
+In = "Value"
+
+[[MaterialGraph.Links]]
+Id = "link-5"
+From = "edge"
+Out = "Result"
+To = "bright"
+In = "First"
+
+[[MaterialGraph.Links]]
+Id = "link-6"
+From = "color"
+Out = "Color"
+To = "surface"
+In = "Color"
+
+[[MaterialGraph.Links]]
+Id = "link-7"
+From = "glow"
+Out = "Color"
+To = "surface"
+In = "Glow"
+
+[[MaterialGraph.Links]]
+Id = "link-8"
+From = "bright"
+Out = "Result"
+To = "surface"
+In = "GlowStrength"
+
+[[MaterialGraph.Links]]
+Id = "link-9"
+From = "cover"
+Out = "Result"
+To = "surface"
+In = "Opacity"

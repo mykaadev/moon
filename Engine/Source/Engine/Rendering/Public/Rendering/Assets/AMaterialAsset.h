@@ -20,9 +20,9 @@ private:
     friend class MRenderer;
     friend class MInstanceScene;
 
-    /** The material Values placed at InRange in InStore, which shows InTextures and draws with InShader, null for the usual one */
+    /** The material Values placed at InRange in InStore, which shows InTextures and draws as InGraph says */
     AMaterialAsset(class MVulkanAssetStore& InStore, const struct FMeshRange& InRange,
-        TArray<TSharedPtr<class ATextureAsset>> InTextures, const struct FMeshMaterial& Values, TSharedPtr<class MMaterialShader> InShader);
+        TArray<TSharedPtr<class ATextureAsset>> InTextures, const struct FMeshMaterial& Values, const struct FMaterialGraphUse& InGraph);
 
 private: // Variables
     /** The store that gives its space back */
@@ -39,6 +39,9 @@ private: // Variables
 
     /** True when it has holes */
     bool bMasked = false;
+
+    /** True when these change with the time or the eye */
+    bool bHolesMove = false;
 
     /** Its images, shared with whatever else shows them */
     TArray<TSharedPtr<class ATextureAsset>> Textures;

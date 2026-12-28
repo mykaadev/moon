@@ -412,6 +412,7 @@ void LVulkanShadowsLibrary::Record(FVulkanScenePass& Pass, const FVulkanShadowFr
     LVulkanPipelinesLibrary::SetFullViewport(Commands, Tiles.Extent);
     FShadowConstants Constants;
     Constants.Eye = Pass.Scene->View.Eye;
+    Constants.Time = Pass.Scene->View.Time;
     Constants.Primitives = Pass.Gpu->Primitives->Address;
     Constants.Sections = Pass.Gpu->Sections->Address;
     Constants.Instances = State.ShadowInstances->Address;

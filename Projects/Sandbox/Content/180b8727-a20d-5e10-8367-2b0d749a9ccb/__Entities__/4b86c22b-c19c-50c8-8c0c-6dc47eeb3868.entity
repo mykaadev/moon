@@ -1,0 +1,9 @@
+[Object]
+Id = "4b86c22b-c19c-50c8-8c0c-6dc47eeb3868"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#1B222CFF"
+Notes = "Holes and glass made of nodes. The box dissolves as its value Gone grows, and its shadow has the same holes. The sphere has a pattern of holes. The cylinder is glass, with stripes that hide more of what lies behind them."

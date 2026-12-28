@@ -44,6 +44,7 @@ void LVulkanMeshPassLibrary::WriteConstants(FVulkanScenePass& Pass, const FVulka
     Constants.Orthographic = View.IsPerspective() ? 0u : 1u;
     Constants.ViewMode = static_cast<uint32>(View.ViewMode);
     Constants.Wind = Pass.Wind;
+    Constants.Time = View.Time;
 
     // The ground sends back its albedo's share of the sun's and the sky's light
     const float SunOnGround = LMathLibrary::Max(-View.SunDirection.GetSafeNormal().Z, 0.0f) / LMathLibrary::Pi;

@@ -21,9 +21,16 @@ TResult<VkPipeline> LVulkanPipelinesLibrary::CreateGraphics(
 {
     const TResult<VkShaderModule> Module = CreateModule(Device, Spirv, Desc.Label);
     ENGINE_RETURN_IF_ERROR(Module);
+    const bool bOther = !Desc.VertexSpirv.IsEmpty();
+    const TResult<VkShaderModule> Other = bOther ? CreateModule(Device, Desc.VertexSpirv, Desc.Label) : TResult<VkShaderModule>(Module.GetValue());
+    if (Other.IsError())
+    {
+        vkDestroyShaderModule(Device.GetDevice(), Module.GetValue(), nullptr);
+        return Other.GetError();
+    }
     const FShaderConstants Constants(Desc);
     const VkPipelineShaderStageCreateInfo Stages[] = {
-        GetStage(VK_SHADER_STAGE_VERTEX_BIT, Module.GetValue(), Desc.Vertex, Constants.Info),
+        GetStage(VK_SHADER_STAGE_VERTEX_BIT, Other.GetValue(), Desc.Vertex, Constants.Info),
         GetStage(VK_SHADER_STAGE_FRAGMENT_BIT, Module.GetValue(), Desc.Fragment, Constants.Info),
     };
     const VkPipelineVertexInputStateCreateInfo VertexInput = GetVertexInput(Desc.Input);
@@ -87,8 +94,13 @@ TResult<VkPipeline> LVulkanPipelinesLibrary::CreateGraphics(
     const VkResult Result =
         vkCreateGraphicsPipelines(Device.GetDevice(), VK_NULL_HANDLE, 1, &PipelineInfo, nullptr, &Created);
     vkDestroyShaderModule(Device.GetDevice(), Module.GetValue(), nullptr);
+    if (bOther)
+    {
+        vkDestroyShaderModule(Device.GetDevice(), Other.GetValue(), nullptr);
+    }
     return Finish(Device, Result, Created, Desc.Label);
 }
+
 TResult<VkPipeline> LVulkanPipelinesLibrary::CreateCompute(
     const MVulkanDevice& Device, const FPipelineDesc& Desc, TArrayView<const uint32> Spirv, VkPipelineLayout Layout)
 {

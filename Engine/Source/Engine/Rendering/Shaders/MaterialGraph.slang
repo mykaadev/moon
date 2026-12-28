@@ -32,6 +32,9 @@ public struct FGraphPoint
 
     // How far away the eye is, in centimeters
     public float Distance;
+
+    // The seconds that the world has run
+    public float Time;
 };
 
 // What a graph says of a point
@@ -62,6 +65,30 @@ public struct FGraphPixel
     public FShownPixel Shown;
 };
 
+// What a graph looks at in the point Input
+public FGraphPoint GetGraphPoint(FSurfacePoint Input, FSurfaceChange Change, bool bFrontFace)
+{
+    FGraphPoint At;
+    At.Texture = Input.TextureCoordinate;
+    At.TextureAcrossX = Change.CoordinateAcrossX;
+    At.TextureAcrossY = Change.CoordinateAcrossY;
+    At.World = Draw.Eye + Input.RestPosition;
+    At.WorldAcrossX = Change.PositionAcrossX;
+    At.WorldAcrossY = Change.PositionAcrossY;
+    At.Normal = normalize(bFrontFace ? Input.Normal : -Input.Normal);
+    const float3 ToEye = Draw.Scene.Eye - Input.WorldPosition;
+    At.Distance = length(ToEye);
+    At.ToEye = ToEye / max(At.Distance, 1e-4);
+    At.Time = Draw.Scene.Time;
+    return At;
+}
+
+// The numbers and images that lie behind the material of Section
+public float4* GetNumbers(FMaterial* Materials, FSection Section)
+{
+    return (float4*)(Materials + Section.Material + 1);
+}
+
 // Finds the pixel that Thread lights among those of the shader that runs; false past the last one
 public bool FindGraphPixel(uint2 Thread, out FGraphPixel Pixel)
 {
@@ -76,27 +103,14 @@ public bool FindGraphPixel(uint2 Thread, out FGraphPixel Pixel)
     Pixel.Place = UnpackPlace(GetPlaces(Graphs)[Place]);
     const float2 Middle = float2(Pixel.Place) + 0.5;
     Pixel.Shown = FindSurface(Middle, GetPacked(Middle));
-    const FSurfacePoint Input = Pixel.Shown.Point;
-    const FSurfaceChange Change = Pixel.Shown.Change;
-    Pixel.Numbers = (float4*)(Draw.Materials + Draw.Sections[Input.Section].Material + 1);
-    Pixel.Point.Texture = Input.TextureCoordinate;
-    Pixel.Point.TextureAcrossX = Change.CoordinateAcrossX;
-    Pixel.Point.TextureAcrossY = Change.CoordinateAcrossY;
-    Pixel.Point.World = Draw.Eye + Input.RestPosition;
-    Pixel.Point.WorldAcrossX = Change.PositionAcrossX;
-    Pixel.Point.WorldAcrossY = Change.PositionAcrossY;
-    Pixel.Point.Normal = normalize(Pixel.Shown.bFrontFace ? Input.Normal : -Input.Normal);
-    const float3 ToEye = Draw.Scene.Eye - Input.WorldPosition;
-    Pixel.Point.Distance = length(ToEye);
-    Pixel.Point.ToEye = ToEye / max(Pixel.Point.Distance, 1e-4);
+    Pixel.Numbers = GetNumbers(Draw.Materials, Draw.Sections[Pixel.Shown.Point.Section]);
+    Pixel.Point = GetGraphPoint(Pixel.Shown.Point, Pixel.Shown.Change, Pixel.Shown.bFrontFace);
     return true;
 }
 
-// Keeps the light of Pixel, whose graph says Look of it
-public void LightGraphPixel(FGraphPixel Pixel, FGraphSurface Look)
+// The surface in the point Input, of which its graph says Look
+public FSurface MakeGraphSurface(FGraphSurface Look, FSurfacePoint Input, FSurfaceChange Change, bool bFrontFace)
 {
-    const FSurfacePoint Input = Pixel.Shown.Point;
-    const FSurfaceChange Change = Pixel.Shown.Change;
     const FSection Section = Draw.Sections[Input.Section];
     const FPrimitive Instance = Draw.Primitives[Section.Primitive];
     const float3 VertexNormal = normalize(Input.Normal);
@@ -114,8 +128,17 @@ public void LightGraphPixel(FGraphPixel Pixel, FGraphSurface Look)
     Surface.Roughness = saturate(Look.Roughness);
     Surface.Occlusion = saturate(Look.Occlusion);
     Surface.Emissive = max(Look.Glow, 0.0) * Instance.EmissiveScale;
-    SetNormals(Surface, Draw.Materials[Section.Material], Normal, VertexNormal, Pixel.Shown.bFrontFace);
+    SetNormals(Surface, Draw.Materials[Section.Material], Normal, VertexNormal, bFrontFace);
     Surface.Stray = Input.Stray;
+    return Surface;
+}
+
+// Keeps the light of Pixel, whose graph says Look of it
+public void LightGraphPixel(FGraphPixel Pixel, FGraphSurface Look)
+{
+    const FSurfacePoint Input = Pixel.Shown.Point;
+    const FSurfaceChange Change = Pixel.Shown.Change;
+    const FSurface Surface = MakeGraphSurface(Look, Input, Change, Pixel.Shown.bFrontFace);
     const float4 Light = bShowsView ? ShowSurface(Input, Change, Pixel.Shown.Source, Surface) : Lit(Surface);
     WritePixelLight(GetPixelLight(Draw.Graphs, Pixel.Place, Draw.Scene.PictureSize), Light.rgb, GetOwnVelocity(Input));
 }
@@ -152,12 +175,6 @@ public float3 ReadTilt(float Number, float2 Place, float2 AcrossX, float2 Across
     }
     const float2 Tilt = ReadImage(Number, Place, AcrossX, AcrossY).rg * 2.0 - 1.0;
     return float3(Tilt * Strength, sqrt(saturate(1.0 - dot(Tilt, Tilt))));
-}
-
-// The seconds that the world has run
-public float GetTime()
-{
-    return Draw.Scene.Time;
 }
 
 // A number from 0 to 1 for each corner of a grid

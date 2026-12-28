@@ -123,6 +123,10 @@ The pixels that show such materials get their light in compute shaders, before t
 
 So a graph costs only what its own pixels cost, however many graphs a scene has. A view without them skips all of this. `GPU.Meshes.SortGraphs` and `GPU.Meshes.Graphs` are the times of the two steps, which are a part of `GPU.Meshes.Resolve`.
 
+A graph with holes also has a shader for the first pass and one for the shadows. They run only what leads to **Opacity**. A graph of glass has one that lights it as it is drawn, in the pass for glass. Only meshes with such a graph switch shaders between them; all others are drawn together as before.
+
+Holes that depend on the time or on the eye change without a move of the mesh. The engine finds them by their nodes, and draws their shadows again in each frame, as for a mesh that moves.
+
 A game for players has no shader compiler. `asset.cook` makes the shader of each graph in advance, and `LMaterialCookLibrary` names its file by a hash of the code and of `GraphVersion.slang`. So a game never runs a shader that was made for another version of the engine. A material whose shader is missing shows its simple values.
 
 ## How point and spot lights work
@@ -173,8 +177,9 @@ Some files have no entry point, because other shaders import them:
 | `Atmosphere.slang` | The air of the sky |
 | `DebugViews.slang` | The colors of the view modes |
 | `ShownSurface.slang` | What a pixel of the visibility buffer shows |
-| `MaterialGraph.slang` | What the shaders of material graphs use |
-| `GraphVersion.slang` | The shader of an empty graph, whose code tells this version of those shaders from others |
+| `MaterialGraph.slang`, `GraphHoles.slang`, `GraphGlass.slang` | What the shaders of material graphs use |
+| `MeshPoint.slang`, `HolePoint.slang` | What the points of a triangle send to its pixels |
+| `GraphVersion.slang` | The shaders of an empty graph, whose code tells this version of those shaders from others |
 | `PostProcess.slang` | What a module's post process reads: `FPostProcessInput`, `FPostProcessConstants`, `ReadPicture` and `ReadPixel`, and the functions that [read the scene's depth](#read-the-scenes-depth). It imports `Common` for you |
 
 A module's own shaders can import these files too. The build looks for them in the engine's `Shaders` folder.

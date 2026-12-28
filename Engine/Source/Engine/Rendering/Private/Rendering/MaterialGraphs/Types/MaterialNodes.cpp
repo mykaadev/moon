@@ -12,11 +12,16 @@ void FMaterialSurfaceNode::Describe(FGraphNodeDesc& Out) const
     Out.AddInput("Normal", Normal);
     Out.AddInput("Glow", FMaterialNode::Color);
     Out.AddInput("GlowStrength", Number).Label = "Glow Strength";
+    Out.AddInput("Opacity", Number);
     Out.AddInput("Occlusion", Number).Show = EGraphShow::WhenSet;
+    FGraphPin& Glass = Out.AddField("bGlass");
+    Glass.Label = "Glass";
+    Glass.Show = EGraphShow::WhenSet;
 }
 
 void FMaterialSurfaceNode::Write(MMaterialWriter& Writer) const
 {
+    Writer.WriteCover("Opacity", Opacity, bGlass);
     Writer.Give("Color", FMaterialTerm(Writer.ReadAs(3, "Color", Color), 3));
     Writer.Give("Metallic", FMaterialTerm(Writer.ReadAs(1, "Metallic", Metallic), 1));
     Writer.Give("Roughness", FMaterialTerm(Writer.ReadAs(1, "Roughness", Roughness), 1));
@@ -76,7 +81,8 @@ void FMaterialImageNode::Describe(FGraphNodeDesc& Out) const
 void FMaterialImageNode::Write(MMaterialWriter& Writer) const
 {
     const FMaterialPlace Place = Writer.ReadPlace("Place", Tiling);
-    const FString Texture = Writer.KeepImage(Image, bNumbers ? EMaterialImage::Numbers : EMaterialImage::Color, Name);
+    const EMaterialImage Colors = Writer.CutsHoles("Alpha") ? EMaterialImage::CutOut : EMaterialImage::Color;
+    const FString Texture = Writer.KeepImage(Image, bNumbers ? EMaterialImage::Numbers : Colors, Name);
     const FMaterialTerm Sample = Writer.Set(4, FString::Format("ReadImage({}, {}, {}, {})", Texture, Place.Place, Place.AcrossX, Place.AcrossY));
     Writer.Give("Color", FMaterialTerm(Sample.Code + ".rgb", 3));
     Writer.Give("Red", FMaterialTerm(Sample.Code + ".r", 1));
@@ -154,6 +160,7 @@ void FMaterialDistanceNode::Describe(FGraphNodeDesc& Out) const
 
 void FMaterialDistanceNode::Write(MMaterialWriter& Writer) const
 {
+    Writer.MarkMoving();
     Writer.Give("Distance", FMaterialTerm("At.Distance", 1));
 }
 
@@ -166,7 +173,8 @@ void FMaterialTimeNode::Describe(FGraphNodeDesc& Out) const
 
 void FMaterialTimeNode::Write(MMaterialWriter& Writer) const
 {
-    Writer.Give("Seconds", FMaterialTerm("GetTime()", 1));
+    Writer.MarkMoving();
+    Writer.Give("Seconds", FMaterialTerm("At.Time", 1));
 }
 
 void FMaterialAddNode::Describe(FGraphNodeDesc& Out) const
@@ -430,6 +438,7 @@ void FMaterialEdgeNode::Describe(FGraphNodeDesc& Out) const
 
 void FMaterialEdgeNode::Write(MMaterialWriter& Writer) const
 {
+    Writer.MarkMoving();
     const FString Close = Writer.ReadAs(1, "Power", Power);
     Writer.Give("Result", Writer.Set(1, FString::Format("GetEdge(At, {})", Close)));
 }

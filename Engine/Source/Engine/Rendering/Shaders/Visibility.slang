@@ -3,6 +3,7 @@
 
 import Common;
 import GraphPixels;
+import HolePoint;
 import Instance;
 import Lighting;
 import MeshSurface;
@@ -28,12 +29,6 @@ FVisibleVertex VertexMain([[vk::location(0)]] float3 Position : POSITION, uint S
     Output.Position = Transform(Draw.Scene.ViewProjection, float4(Place, 1.0));
     Output.Slot = Slot;
     return Output;
-}
-
-// What a pixel shows: its slot counted from 1, as 0 is no mesh, and its triangle's number in the draw
-uint2 PackPixel(uint Slot, uint Triangle)
-{
-    return uint2(Slot + 1, Triangle | (Draw.Pass == 2 ? SecondPassBit : 0));
 }
 
 [shader("fragment")]
@@ -74,6 +69,23 @@ uint2 MaskedMain(FMaskedVertex Input, uint Triangle : SV_PrimitiveID) : SV_Targe
         discard;
     }
     return PackPixel(Input.Vertex.Slot, Triangle);
+}
+
+// A point of a mesh whose material's graph cuts holes
+struct FHoleVertex
+{
+    float4 Position : SV_Position;
+    FHolePoint Hole;
+};
+
+[shader("vertex")]
+FHoleVertex HoleVertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID)
+{
+    const uint Index = Draw.Visible[Slot];
+    FHoleVertex Output;
+    Output.Position = VertexMain(Input.Position, Slot).Position;
+    Output.Hole = MakeHolePoint(Draw.Primitives[Draw.Sections[Index].Primitive], Draw.Eye, Input, Index, Slot);
+    return Output;
 }
 
 // Three corners that cover the picture

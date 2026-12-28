@@ -7,10 +7,10 @@
 #include "Core/Profiling/Objects/MTraceScope.h"
 #include "Rendering/MaterialGraphs/Libraries/LMaterialCookLibrary.h"
 #include "Rendering/MaterialGraphs/Objects/MMaterialShader.h"
+#include "Rendering/MaterialGraphs/Types/MaterialGraphTypes.h"
 #include "Rendering/Objects/MShaderCompile.h"
 #include "Rendering/Objects/MShaderReloader.h"
 #include "Rendering/Vulkan/Objects/MVulkanAssetStore.h"
-#include "Rendering/Vulkan/Objects/MVulkanScenePipelines.h"
 
 static constexpr FLogCategory LogMaterialGraphs = FLogCategory("MaterialGraphs");
 
@@ -48,9 +48,9 @@ MMaterialShaders::~MMaterialShaders()
     }
 }
 
-TSharedPtr<MMaterialShader> MMaterialShaders::Request(FStringView Text)
+TSharedPtr<MMaterialShader> MMaterialShaders::Request(const FMaterialCode& Code)
 {
-    const uint64 Hash = LHashLibrary::Bytes(0, GetBytes(Text));
+    const uint64 Hash = LHashLibrary::Bytes(0, GetBytes(Code.Text));
     if (const TWeakPtr<MMaterialShader>* const Known = Shaders.Find(Hash))
     {
         if (TSharedPtr<MMaterialShader> Shader = Known->Pin())
@@ -62,12 +62,16 @@ TSharedPtr<MMaterialShader> MMaterialShaders::Request(FStringView Text)
     Shaders.Add(Hash, TWeakPtr<MMaterialShader>(Shader));
     FWork& Work = Works.Emplace();
     Work.Shader = TWeakPtr<MMaterialShader>(Shader);
-    Work.Text = FString(Text);
+    Work.Text = Code.Text;
+    for (int32 Index = 0; Index < static_cast<int32>(EGraphPipeline::Count); ++Index)
+    {
+        Work.bHas[Index] = MVulkanScenePipelines::HasGraph(static_cast<EGraphPipeline>(Index), Code.Kind, Code.bHoles);
+    }
     Work.Result = MakeShared<FResult>();
-    Work.Job = Jobs.Start(1, 1, [Result = Work.Result, Code = Work.Text, In = Folder](int32, int32, int32)
+    Work.Job = Jobs.Start(1, 1, [Result = Work.Result, Text = Work.Text, In = Folder](int32, int32, int32)
     {
         ENGINE_TRACE_SCOPE("MaterialGraphs.Look");
-        Result->Key = GetKey(Code);
+        Result->Key = GetKey(Text);
         const FString Path = LCookedFileLibrary::GetPath(In, Result->Key, LMaterialCookLibrary::Extension);
         TResult<TArray<uint32>> Kept = LFileSystemLibrary::IsFile(Path) ? MShaderCompile::ReadSpirv(Path) : TResult<TArray<uint32>>(TArray<uint32>());
         if (Kept.IsOk())
@@ -193,19 +197,29 @@ TResult<void> MMaterialShaders::StartCompile(FWork& Work) const
 void MMaterialShaders::StartMaking(FWork& Work, bool bKeep)
 {
     Work.Step = EStep::Making;
-    Work.Job = Jobs.Start(static_cast<int32>(EGraphPipeline::Count), 1,
-        [Result = Work.Result, In = bKeep ? Folder : FString(), Make = &Pipelines](int32 Begin, int32 End, int32)
+    TArray<EGraphPipeline> Each;
+    for (int32 Index = 0; Index < static_cast<int32>(EGraphPipeline::Count); ++Index)
+    {
+        if (Work.bHas[Index])
+        {
+            Each.Add(static_cast<EGraphPipeline>(Index));
+        }
+    }
+    const int32 Count = Each.Num();
+    Work.Job = Jobs.Start(Count, 1,
+        [Which = MoveTemp(Each), Result = Work.Result, In = bKeep ? Folder : FString(), Make = &Pipelines](int32 Begin, int32 End, int32)
     {
         for (int32 Index = Begin; Index < End; ++Index)
         {
             ENGINE_TRACE_SCOPE("MaterialGraphs.Pipeline");
-            const TResult<VkPipeline> Made = Make->CreateGraph(static_cast<EGraphPipeline>(Index), Result->Spirv, "Material graph");
+            const int32 Place = static_cast<int32>(Which[Index]);
+            const TResult<VkPipeline> Made = Make->CreateGraph(Which[Index], Result->Spirv, "Material graph");
             if (Made.IsError())
             {
-                Result->Errors[Index] = Made.GetError().Message;
+                Result->Errors[Place] = Made.GetError().Message;
                 continue;
             }
-            Result->Pipelines.Handles[Index] = Made.GetValue();
+            Result->Pipelines.Handles[Place] = Made.GetValue();
         }
 
         // Without its file the next start compiles it again, which is slow and nothing worse

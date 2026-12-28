@@ -66,7 +66,7 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
 
     // The placed meshes' changes, sent once a frame however many views draw them
     MInstanceScene& Instances = *Scene.Instances;
-    Pass.Gpu = &FindGpuScene(Commands, Frames, Instances, Frame);
+    Pass.Gpu = &FindGpuScene(Commands, Frames, Instances, Scene.View, Frame);
 
     // A scene with nothing to light only clears its depth for its grid and shapes
     Pass.GetSlot().ProbePixel.Reset();
@@ -323,13 +323,14 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
 }
 
 FVulkanGpuScene& MVulkanScene::FindGpuScene(
-    VkCommandBuffer Commands, MVulkanFrames& Frames, MInstanceScene& Instances, uint64 Frame)
+    VkCommandBuffer Commands, MVulkanFrames& Frames, MInstanceScene& Instances, const FSceneView& View, uint64 Frame)
 {
     FVulkanGpuScene& Gpu = GpuScenes.FindOrAdd(Instances.GetSerial());
     Gpu.LastFrame = Frame;
     if (Gpu.UploadFrame != Frame)
     {
         Gpu.UploadFrame = Frame;
+        Instances.MarkMovingHoles(View.Time, View.Eye);
         LVulkanPosingLibrary::Record(Commands, Frames, Device, Meshes, *Pipelines, Instances, Gpu, Frame);
         UploadGpuScene(Commands, Instances, Gpu, Frame);
     }

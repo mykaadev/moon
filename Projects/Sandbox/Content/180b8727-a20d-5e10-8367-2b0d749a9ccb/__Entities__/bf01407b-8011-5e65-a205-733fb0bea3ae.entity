@@ -1,0 +1,12 @@
+[Object]
+Id = "bf01407b-8011-5e65-a205-733fb0bea3ae"
+Name = "Cylinder"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0, 130, 0.0]
+Local.Scale = [1, 1, 1]
+
+[Components.StaticMesh]
+Mesh = "fe87ef1c-56ed-4b78-8b46-81d14e8848a6"
+Material = "1d3141ef-68b3-50a6-9195-ca0d2bae4429"

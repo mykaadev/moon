@@ -52,7 +52,6 @@ void LVulkanSeeThroughLibrary::WriteConstants(const FVulkanScenePass& Pass, FSce
         Constants.BehindLight = Pass.Images->BehindLight->TextureIndex;
         Constants.BehindDepth = Pass.Images->BehindDepth->TextureIndex;
         Constants.NearClip = LMathLibrary::Max(View.NearClip, 0.01f);
-        Constants.Time = View.Time;
     }
     if (bSurfaces && LVulkanSkyLibrary::IsLit(*Pass.Scene))
     {

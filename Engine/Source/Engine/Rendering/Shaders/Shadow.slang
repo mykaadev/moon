@@ -2,32 +2,11 @@
 // of several pages, and the pages drawn this frame are then copied into the pool
 
 import Common;
+import HolePoint;
 import Instance;
+import ShadowDraw;
 import ShadowPages;
 import Wind;
-
-struct FShadowConstants
-{
-    // The eye, relative to the world's origin
-    float3 Eye;
-    uint Unused;
-
-    FPrimitive* Primitives;
-    FSection* Sections;
-
-    // Which caster goes into which tile, by instance
-    FShadowInstance* Instances;
-
-    // Every mesh's materials, by slot
-    FMaterial* Materials;
-    FShadowPages* Pages;
-
-    // The wind; null when nothing sways
-    FWind* Wind;
-};
-
-[[vk::push_constant]]
-ConstantBuffer<FShadowConstants> Constants;
 
 // A caster's point in its tile
 struct FCasterPoint
@@ -53,15 +32,15 @@ struct FMaskedOutput
 // Position on Section, in the tile of Block
 FCasterPoint PlaceCaster(FSection Section, uint Block, float3 Position)
 {
-    FShadowPages* Pages = Constants.Pages;
+    FShadowPages* Pages = ShadowDraw.Pages;
     const uint Number = Block & 0xFFFFu;
     const uint Level = Number / ShadowBlocksPerLevel;
     const uint InLevel = Number % ShadowBlocksPerLevel;
     const int2 InSquare = int2(InLevel % ShadowBlocksAcross, InLevel / ShadowBlocksAcross) * ShadowBlockPages
                           - GetBlockShift(Pages, Level);
-    const FPrimitive Primitive = Constants.Primitives[Section.Primitive];
-    const float3 World = SwayPlace(Constants.Wind, Primitive, Section.Primitive, Section.Batch, Constants.Eye,
-                                   PlacePoint(Primitive, Constants.Eye, Position));
+    const FPrimitive Primitive = ShadowDraw.Primitives[Section.Primitive];
+    const float3 World = SwayPlace(ShadowDraw.Wind, Primitive, Section.Primitive, Section.Batch, ShadowDraw.Eye,
+                                   PlacePoint(Primitive, ShadowDraw.Eye, Position));
     const float2 Inside = GetShadowPlace(Pages, Level, World) + float2(ShadowPagesAcross / 2 - InSquare);
     const float2 Texel = ShadowPageBorder + Inside * ShadowPageInside;
 
@@ -79,21 +58,39 @@ FCasterPoint PlaceCaster(FSection Section, uint Block, float3 Position)
 [shader("vertex")]
 FCasterPoint VertexMain(float3 Position : POSITION, uint Slot : SV_VulkanInstanceID)
 {
-    const FShadowInstance Drawn = Constants.Instances[Slot];
-    return PlaceCaster(Constants.Sections[Drawn.Section], Drawn.Block, Position);
+    const FShadowInstance Drawn = ShadowDraw.Instances[Slot];
+    return PlaceCaster(ShadowDraw.Sections[Drawn.Section], Drawn.Block, Position);
 }
 
 [shader("vertex")]
 FMaskedOutput MaskedVertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID)
 {
-    const FShadowInstance Drawn = Constants.Instances[Slot];
-    const FSection Section = Constants.Sections[Drawn.Section];
+    const FShadowInstance Drawn = ShadowDraw.Instances[Slot];
+    const FSection Section = ShadowDraw.Sections[Drawn.Section];
     FMaskedOutput Output;
     Output.Point = PlaceCaster(Section, Drawn.Block, Input.Position);
-    const FMaterial Material = Constants.Materials[Section.Material];
-    const uint Cell = Constants.Primitives[Section.Primitive].Cell;
+    const FMaterial Material = ShadowDraw.Materials[Section.Material];
+    const uint Cell = ShadowDraw.Primitives[Section.Primitive].Cell;
     Output.TextureCoordinate = CellCoordinate(Input.TextureCoordinate, Material, Cell);
     Output.Section = Drawn.Section;
+    return Output;
+}
+
+// A caster whose material's graph cuts holes
+struct FHoleCaster
+{
+    FCasterPoint Point;
+    FHolePoint Hole;
+};
+
+[shader("vertex")]
+FHoleCaster HoleVertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID)
+{
+    const FShadowInstance Drawn = ShadowDraw.Instances[Slot];
+    const FSection Section = ShadowDraw.Sections[Drawn.Section];
+    FHoleCaster Output;
+    Output.Point = PlaceCaster(Section, Drawn.Block, Input.Position);
+    Output.Hole = MakeHolePoint(ShadowDraw.Primitives[Section.Primitive], ShadowDraw.Eye, Input, Drawn.Section, Slot);
     return Output;
 }
 
@@ -101,7 +98,7 @@ FMaskedOutput MaskedVertexMain(FVertexInput Input, uint Slot : SV_VulkanInstance
 [shader("fragment")]
 void MaskedFragmentMain(FMaskedOutput Input)
 {
-    const FMaterial Material = Constants.Materials[Constants.Sections[Input.Section].Material];
+    const FMaterial Material = ShadowDraw.Materials[ShadowDraw.Sections[Input.Section].Material];
     const float Alpha = WrappedTextures[NonUniformResourceIndex(Material.BaseColorTexture)]
                             .Sample(Input.TextureCoordinate)
                             .a;
@@ -124,7 +121,7 @@ struct FCopyOutput
 FCopyOutput CopyVertexMain(uint Vertex : SV_VertexID, uint Slot : SV_VulkanInstanceID)
 {
     static const float2 Corners[6] = {float2(0, 0), float2(1, 0), float2(0, 1), float2(0, 1), float2(1, 0), float2(1, 1)};
-    FShadowPages* Pages = Constants.Pages;
+    FShadowPages* Pages = ShadowDraw.Pages;
     const uint Index = Pages.Drawn[Slot];
     const FShadowPage Page = Pages.Pages[Index];
     FCopyOutput Output;
@@ -152,5 +149,5 @@ FCopyOutput CopyVertexMain(uint Vertex : SV_VertexID, uint Slot : SV_VulkanInsta
 float CopyFragmentMain(FCopyOutput Input) : SV_Depth
 {
     const int2 Texel = int2(Input.Position.xy + Input.ToTile);
-    return DepthMaps[NonUniformResourceIndex(Constants.Pages.Tiles)].Load(int3(Texel, 0));
+    return DepthMaps[NonUniformResourceIndex(ShadowDraw.Pages.Tiles)].Load(int3(Texel, 0));
 }

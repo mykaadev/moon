@@ -27,6 +27,12 @@ struct MSTRUCT(DisplayName("Surface"), Category("Surface"), Tooltip("How the sur
     MPROPERTY(EditAnywhere, ClampMin(0), ClampMax(1), Tooltip("How much of the light from all around reaches it: 0 in a deep gap, 1 in the open"))
     float Occlusion = 1.0f;
 
+    MPROPERTY(EditAnywhere, ClampMin(0), ClampMax(1), Tooltip("A link that ends here cuts holes where it gives less than half. For glass it says how much it hides of what lies behind it"))
+    float Opacity = 1.0f;
+
+    MPROPERTY(EditAnywhere, DisplayName("Glass"), Tooltip("Shows what lies behind it, tinted by the color, as much as Opacity says"))
+    bool bGlass = false;
+
     void Describe(FGraphNodeDesc& Out) const override;
     void Write(MMaterialWriter& Writer) const override;
 };

@@ -1,0 +1,7 @@
+[Asset]
+Id = "a1250b5a-ad5e-5177-84cc-694c8290aa71"
+Type = "Material"
+#~ data
+[Material]
+Sides = "Both"
+Graph = "36acd4dd-2588-5cfb-a4a9-068aabc46a93"

@@ -92,13 +92,13 @@ struct MSTRUCT(DisplayName("Material")) FMaterial final
         Tooltip("How wide a square of the grid is. 0 for no grid. Near the eye each square shows ten smaller ones"))
     float Square = 0.0f;
 
-    /** The graph that says how a solid surface looks, in place of the color, the images, the light and the grid; empty for none */
-    MPROPERTY(EditAnywhere, Category("Graph"), EditCondition("Kind == Solid"), AssetType("MaterialGraph"),
+    /** The graph that says how the surface looks, in place of the color, the images, the light and the grid; empty for none */
+    MPROPERTY(EditAnywhere, Category("Graph"), EditCondition("Kind == Solid|Glass"), AssetType("MaterialGraph"),
         Tooltip("A material graph that says how the surface looks, in place of the values above. Many materials can share one"))
     FAssetId Graph;
 
     /** What it changes of the named values of the graph */
-    MPROPERTY(EditAnywhere, Category("Graph"), EditCondition("Kind == Solid"),
+    MPROPERTY(EditAnywhere, Category("Graph"), EditCondition("Kind == Solid|Glass"),
         Tooltip("What this material changes of the values that have a name in the graph"))
     TArray<FMaterialValue> Values;
 

@@ -2,6 +2,7 @@
 
 #include "Core/CoreMinimal.h"
 #include "Core/Jobs/Types/JobsTypes.h"
+#include "Rendering/Vulkan/Objects/MVulkanScenePipelines.h"
 
 // Makes the shaders of material graphs away from the main thread. What the compiler gives stays in a file, so that the next
 // start needs no compiler
@@ -17,8 +18,8 @@ public: // Functions
     MMaterialShaders(const MMaterialShaders&) = delete;
     MMaterialShaders& operator=(const MMaterialShaders&) = delete;
 
-    /** The shader of Text, which starts to be made when nobody has it yet */
-    [[nodiscard]] TSharedPtr<class MMaterialShader> Request(FStringView Text);
+    /** The shader of Code, which starts to be made when nobody has it yet */
+    [[nodiscard]] TSharedPtr<class MMaterialShader> Request(const struct FMaterialCode& Code);
 
     /** Takes each unfinished shader one step on. Never waits */
     void Update();
@@ -52,8 +53,9 @@ private: // Types
         /** The shader; nobody needs it any more once this is gone */
         TWeakPtr<class MMaterialShader> Shader;
 
-        /** Its code */
+        /** Its code, by EGraphPipeline which pipelines that has */
         FString Text;
+        bool bHas[static_cast<int32>(EGraphPipeline::Count)] = {};
 
         /** What it waits for */
         EStep Step = EStep::Looking;

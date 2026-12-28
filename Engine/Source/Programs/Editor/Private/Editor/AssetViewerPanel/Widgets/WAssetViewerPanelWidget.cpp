@@ -254,14 +254,10 @@ void WAssetViewerPanelWidget::DrawMaterial(WAssetFieldsWidget& Fields)
     if (LMaterialGraphViewLibrary::HasGraph(Data))
     {
         // The graph has taken the place of these
-        for (const FStringView Hidden : {"Color", "Metallic", "Roughness", "NormalMap", "NormalStrength", "OrmMap", "Emissive", "EmissiveStrength", "LineColor", "Square"})
+        for (const FStringView Hidden : {"Color", "Metallic", "Roughness", "Kind", "Opacity", "bCutOut", "ColorMap", "NormalMap", "NormalStrength", "OrmMap", "Tiling", "Emissive",
+                 "EmissiveStrength", "LineColor", "Square"})
         {
             Context.HiddenProperties.Add(Hidden);
-        }
-        if (!Data.Material->bCutOut)
-        {
-            Context.HiddenProperties.Add("ColorMap");
-            Context.HiddenProperties.Add("Tiling");
         }
         bChanged = DrawGraphValues(Fields, Context, LUILibrary::GetAvailableSize().X);
     }
@@ -459,7 +455,7 @@ void WAssetViewerPanelWidget::DrawGraphSwitch()
 {
     LUILibrary::SameLine(16.0f);
     const bool bGraph = LMaterialGraphViewLibrary::HasGraph(Data);
-    const MUIDisabledScope Disabled(!bGraph && (Data.Fields.bReadOnly || Data.Material->Kind != EMaterialKind::Solid));
+    const MUIDisabledScope Disabled(!bGraph && (Data.Fields.bReadOnly || Data.Material->Kind == EMaterialKind::Water));
     static constexpr FStringView Names[] = {"Simple", "Graph"};
     const FStringView Tips[] = {"Simple\nShows the values of the material.",
         bGraph ? FStringView("Graph\nShows the nodes that the material is made of.")

@@ -135,7 +135,7 @@ A game that you [share](../Guides/11-SharingAGame.md) has no shader compiler, so
 
 | Nodes | What they give |
 |---|---|
-| **Surface** | Nothing: it takes the color, the metalness, the roughness, the normal, the glow and the occlusion |
+| **Surface** | Nothing: it takes the color, the metalness, the roughness, the normal, the glow, the opacity and the occlusion |
 | **Number**, **Color** | A value |
 | **Image** | The color of an image at a place, and each of its four channels. Turn on **Holds Numbers** for an image that is not a picture, such as a mask |
 | **Normal Image** | The bumps of a normal map |
@@ -147,9 +147,13 @@ A game that you [share](../Guides/11-SharingAGame.md) has no shader compiler, so
 
 A single number fits every pin that takes more of them. A color and a place in the world both have three numbers, so they fit each other. When two values do not fit, the node says so, and the material shows without its graph until you fix it.
 
-A graph works on solid materials, on meshes and on a terrain without layers. Holes still come from the alpha of `ColorMap`. It needs `r.VisibilityBuffer`, which is on by default.
+A link to **Opacity** of **Surface** cuts holes: there is a hole where it gets less than half. The shadow has the same holes, also while they move. With **Glass** on, the surface is glass instead, and **Opacity** says how much it hides of what lies behind it: 0 for clear glass, 1 for none.
 
-The Sandbox scene `Materials/MaterialGraph` has two graphs and four materials that use them.
+Holes and glass cost more than a whole surface, as the graph also runs where nothing of the surface is seen. So link **Opacity** only where you need holes, and keep what leads to it small.
+
+A graph works on solid materials and on glass, on meshes and on a terrain without layers. A terrain has no holes from a graph. Solid materials need `r.VisibilityBuffer`, which is on by default.
+
+The Sandbox scene `Materials/MaterialGraph` has two graphs and four materials that use them, and `Materials/GraphHolesAndGlass` has two with holes and one of glass.
 
 ### Make the materials of a model
 
@@ -356,7 +360,7 @@ For ground that covers kilometers, see [Terrain](Terrain.md).
 | `EmissiveStrength` | 0 | How much light it gives off, in nits. 200 is a screen, 5000 is a lamp |
 | `Square` | 0 | How wide a square of the grid on the surface is, in cm. 0 draws no grid |
 | `LineColor` | black, half covering | The color of the lines. Its alpha is how much they cover the color of the surface |
-| `Graph` | none | A material graph that says how a solid surface looks. See [Make a material from nodes](#make-a-material-from-nodes) |
+| `Graph` | none | A material graph that says how a surface looks, solid or of glass. See [Make a material from nodes](#make-a-material-from-nodes) |
 | `Values` | none | What the material changes of the values that have a name in the graph |
 
 In C++, the values are the struct `FMaterial`, and `LMaterialsLibrary` reads and writes the files.

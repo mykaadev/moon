@@ -345,12 +345,11 @@ public struct FGlassLight
     public float3 Kept;
 };
 
-// The light of glass at Input's pixel
-public FGlassLight LitGlass(FSurfacePoint Input, FSurfaceChange Change, bool bFrontFace)
+// The light of glass with Surface at Input's pixel, which hides Cover of what lies behind it, from 0 to 1
+public FGlassLight LitGlass(FSurfacePoint Input, FSurface Surface, float Cover)
 {
     FSceneConstants* Scene = Draw.Scene;
-    FSurface Surface = EvaluateSurface(Input, Change, bFrontFace, false);
-    const float Opacity = saturate(GetOpacity(Input, Change));
+    const float Opacity = saturate(Cover);
     const float3 ToEye = Scene.Orthographic != 0 ? -Scene.ViewForward : normalize(-Surface.Position);
     const float NdotV = max(dot(Surface.Normal, ToEye), 1e-3);
     const float Mirrors = GetMirrorShare(GlassMirrors, NdotV, Surface.Roughness);

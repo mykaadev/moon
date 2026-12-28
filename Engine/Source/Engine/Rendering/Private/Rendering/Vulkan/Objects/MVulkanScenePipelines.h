@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/Materials/Types/MaterialsTypes.h"
 #include "Core/CoreMinimal.h"
 #include "Rendering/Vulkan/Libraries/LVulkanPipelinesLibrary.h"
 
@@ -158,6 +159,16 @@ enum class EGraphPipeline : uint8
     /** A view that shows something else, such as the base color */
     View,
 
+    /** The triangles of a surface with holes, for the picture and for the shadows */
+    Holes,
+    HolesInWind,
+    HoleShadows,
+    HoleShadowsInWind,
+
+    /** Glass, which is lit as it is drawn */
+    Glass,
+    GlassInWind,
+
     /** How many there are; not a pipeline */
     Count,
 };
@@ -165,7 +176,7 @@ enum class EGraphPipeline : uint8
 // The shader of one material graph, ready to run
 struct FGraphPipelines final
 {
-    /** By EGraphPipeline */
+    /** By EGraphPipeline; null for those that the graph has no use for */
     VkPipeline Handles[static_cast<int32>(EGraphPipeline::Count)] = {};
 };
 
@@ -198,6 +209,9 @@ public: // Functions
 
     /** One pipeline of the shader that a material graph wrote, for tools called Label. Any thread may call it */
     [[nodiscard]] TResult<VkPipeline> CreateGraph(EGraphPipeline Which, TArrayView<const uint32> Spirv, const char* Label) const;
+
+    /** Whether the shader of a graph has Which, for a surface of Kind, with holes or without */
+    [[nodiscard]] static bool HasGraph(EGraphPipeline Which, EMaterialKind Kind, bool bHoles);
 
     /** Binds Which of Graph with the texture array */
     void BindGraph(VkCommandBuffer Commands, const FGraphPipelines& Graph, EGraphPipeline Which) const;
@@ -301,6 +315,9 @@ private: // Functions
 
     /** Describes the pipelines of the sky, the night, the fog and the clouds */
     void DescribeAir();
+
+    /** How Which is made, but for its shader */
+    [[nodiscard]] FPipelineDesc DescribeGraph(EGraphPipeline Which) const;
 
     /** Describes Pipeline, made from Shader and named Label */
     FPipelineDesc& Add(EScenePipeline Pipeline, const char* Label, const FShaderCode& Shader);

@@ -66,6 +66,7 @@ The reports go into a new folder in `Saved/Benchmarks`.
 | `Lights/SkyLight` | The sky light |
 | `Materials/BlockoutColors` | Each color of the Blockout module, and its grid on ramps, a ball and a turned wall |
 | `Materials/Fence` | A material with holes |
+| `Materials/GraphHolesAndGlass` | Materials with holes and one of glass, made of nodes |
 | `Materials/ImageMaterial` | A material made of images, on a ball, a box, a cylinder and the ground |
 | `Materials/MaterialProbes` | Shapes and cards with different materials |
 | `Materials/MaterialSample` | A material with each type of image |

@@ -47,10 +47,38 @@ void MMaterialWriter::WriteAll()
     Functions.Emplace();
     Nodes.Add(Surface);
     Graph.Nodes[Surface].Value.Get()->Write(*this);
-    Made.Text = FString::Format("import GraphPixels;\nimport MaterialGraph;\n{}\nFGraphSurface GetLook(FGraphPoint At, float4* Numbers)\n{{\n    FGraphSurface Look;\n{}    return Look;\n}}\n"
-        "\n[shader(\"compute\")]\n[numthreads(GraphGroupSize, 1, 1)]\nvoid ShadeMain(uint3 Thread : SV_DispatchThreadID)\n{{\n    FGraphPixel Pixel;\n"
-        "    if (FindGraphPixel(Thread.xy, Pixel))\n    {{\n        LightGraphPixel(Pixel, GetLook(Pixel.Point, Pixel.Numbers));\n    }}\n}}\n",
-        Finished, Functions[0].Body);
+    Made.Text = FString::Format("{}{}\nFGraphSurface GetLook(FGraphPoint At, float4* Numbers)\n{{\n    FGraphSurface Look;\n{}    return Look;\n}}\n{}",
+        GetImports(), Finished, Functions[0].Body, GetEntries());
+}
+
+FStringView MMaterialWriter::GetImports() const
+{
+    if (Made.Kind == EMaterialKind::Glass)
+    {
+        return "import GraphGlass;\nimport MaterialGraph;\nimport MeshPoint;\n";
+    }
+    return Made.bHoles ? "import GraphHoles;\nimport GraphPixels;\nimport HolePoint;\nimport MaterialGraph;\nimport ShownSurface;\n"
+                       : "import GraphPixels;\nimport MaterialGraph;\n";
+}
+
+FString MMaterialWriter::GetEntries() const
+{
+    if (Made.Kind == EMaterialKind::Glass)
+    {
+        return "\n[shader(\"fragment\")]\nFGlassPixel GlassMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace)\n{\n"
+            "    const FGraphGlass Glass = FindGlass(Input, bFrontFace);\n"
+            "    return LightGlass(Glass, GetLook(Glass.Point, Glass.Numbers), GetCover(Glass.Point, Glass.Numbers));\n}\n";
+    }
+    FString Entries = "\n[shader(\"compute\")]\n[numthreads(GraphGroupSize, 1, 1)]\nvoid ShadeMain(uint3 Thread : SV_DispatchThreadID)\n{\n    FGraphPixel Pixel;\n"
+        "    if (FindGraphPixel(Thread.xy, Pixel))\n    {\n        LightGraphPixel(Pixel, GetLook(Pixel.Point, Pixel.Numbers));\n    }\n}\n";
+    if (Made.bHoles)
+    {
+        Entries += "\n[shader(\"fragment\")]\nuint2 HolesMain(FHolePoint Input, uint Triangle : SV_PrimitiveID, bool bFrontFace : SV_IsFrontFace) : SV_Target\n{\n"
+            "    const FGraphHole Hole = FindHole(Input, bFrontFace);\n    CutHole(GetCover(Hole.Point, Hole.Numbers));\n    return PackPixel(Input.Slot, Triangle);\n}\n"
+            "\n[shader(\"fragment\")]\nvoid HoleShadowMain(FHolePoint Input)\n{\n"
+            "    const FGraphHole Hole = FindShadowHole(Input);\n    CutHole(GetCover(Hole.Point, Hole.Numbers));\n}\n";
+    }
+    return Entries;
 }
 
 bool MMaterialWriter::IsLinked(FStringView Input) const
@@ -264,6 +292,29 @@ void MMaterialWriter::Give(FStringView Output, const FMaterialTerm& Term)
         return;
     }
     Functions.Last().Given.Add(GetPin(Node, Output), Term);
+}
+
+void MMaterialWriter::WriteCover(FStringView Input, float Value, bool bGlass)
+{
+    Made.Kind = bGlass ? EMaterialKind::Glass : EMaterialKind::Solid;
+    Made.bHoles = !bGlass && IsLinked(Input);
+    if (!bGlass && !Made.bHoles)
+    {
+        return;
+    }
+
+    // It is the first one written, so every node that it needs is written for it, and says whether it moves
+    Functions.Emplace();
+    const FString Cover = ReadAs(1, Input, Value);
+    Finished += FString::Format("\nfloat GetCover(FGraphPoint At, float4* Numbers)\n{{\n{}    return {};\n}}\n", Functions.Last().Body, Cover);
+    Functions.Pop();
+    Made.bHolesMove = Made.bHoles && bMoving;
+}
+
+bool MMaterialWriter::CutsHoles(FStringView Output) const
+{
+    const FGraphLink* const Link = Made.bHoles ? FindLink(Nodes[0], "Opacity") : nullptr;
+    return Link != nullptr && Link->From == Graph.Nodes[Nodes.Last()].Id && Link->Out == Output;
 }
 
 void MMaterialWriter::Fail(FStringView Message)

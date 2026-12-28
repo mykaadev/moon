@@ -70,9 +70,9 @@ TResult<FString> LMaterialGraphViewLibrary::MakeGraph(MEditor& Editor, FAssetId 
     {
         return MakeError("{} has a graph already.", Name);
     }
-    if (Values->Kind != EMaterialKind::Solid)
+    if (Values->Kind == EMaterialKind::Water)
     {
-        return MakeError("Only a solid material can be made of nodes, not glass or water.");
+        return MakeError("Water cannot be made of nodes, only what is solid or glass.");
     }
 
     // The new asset, then the material that names it
@@ -113,8 +113,7 @@ void LMaterialGraphViewLibrary::Refresh(FAssetViewerData& Data, MEditor& Editor)
     if (Data.Type == FAssetsAssetTypes::Material)
     {
         const MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
-        const bool bSolid = Data.Material.IsSet() && Data.Material->Kind == EMaterialKind::Solid;
-        const FAssetId Graph = bSolid && Registry.FindAsset(Data.Material->Graph) != nullptr ? Data.Material->Graph : FAssetId();
+        const FAssetId Graph = HasGraph(Data) && Registry.FindAsset(Data.Material->Graph) != nullptr ? Data.Material->Graph : FAssetId();
         Data.bShowGraph = Data.bShowGraph && Graph.IsValid();
         if (Data.GraphEditor.IsValid() && (!Data.bShowGraph || Data.GraphEditor->GetAsset() != Graph))
         {

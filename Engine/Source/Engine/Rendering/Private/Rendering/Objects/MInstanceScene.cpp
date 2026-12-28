@@ -5,6 +5,7 @@
 #include "Rendering/Assets/AMaterialAsset.h"
 #include "Rendering/Assets/AStaticMeshAsset.h"
 #include "Rendering/Libraries/LWindFieldLibrary.h"
+#include "Rendering/MaterialGraphs/Objects/MMaterialShader.h"
 #include "Rendering/Types/RenderingTypes.h"
 #include "Rendering/Vulkan/Objects/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/Types/VulkanShaderTypes.h"
@@ -101,6 +102,8 @@ TArray<MInstanceScene::FMeshSection> MInstanceScene::MakeSections(
             : Section.bTwoSided;
         const EMaterialKind Kind = Material != nullptr ? Material->Kind : Section.Kind;
         Run.State = static_cast<uint8>((bMasked ? StateMasked : 0) | (bTwoSided ? StateTwoSided : 0) | GetKindState(Kind));
+        const bool bOwnShader = Material != nullptr && Material->Shader.IsValid() && (bMasked || Kind != EMaterialKind::Solid);
+        Run.Graph = bOwnShader ? Material->Shader->GetNumber() : 0;
         Run.Material = Material != nullptr ? Material->Range->FirstMaterial : Section.Material;
         Run.Wind = Section.Wind;
         Run.LastPositions = Mesh.Range->LastPositions;
@@ -161,6 +164,7 @@ void MInstanceScene::Set(int32 Slot, const TSharedPtr<const AStaticMeshAsset>& M
     }
     Poses[Slot] = Pose;
     SetPosed(Slot, Pose.IsValid());
+    (void)SetListed(Slot, Material.IsValid() && Material->bHolesMove, MovingHoleSlots, MovingHolePlaces);
     if (Mesh != Meshes[Slot])
     {
         MeshesBefore[Slot].Reset();
@@ -239,6 +243,7 @@ void MInstanceScene::Remove(int32 Slot)
     Poses[Slot].Reset();
     MeshesBefore[Slot].Reset();
     SetPosed(Slot, false);
+    (void)SetListed(Slot, false, MovingHoleSlots, MovingHolePlaces);
     SetSwaying(Slot, {});
     Primitives[Slot] = {};
     MarkChanged(Slot, ChangedPrimitives, PrimitiveMarks);
@@ -368,23 +373,48 @@ float MInstanceScene::GetSwayReach(int32 Slot) const
 
 void MInstanceScene::SetPosed(int32 Index, bool bPosed)
 {
-    int32& Place = PosedPlaces[Index];
-    if (bPosed && Place == IndexNone)
+    if (SetListed(Index, bPosed, PosedSlots, PosedPlaces) && bPosed)
     {
-        Place = PosedSlots.Num();
-        PosedSlots.Add(Index);
         Unseen[Index] = 0;
     }
-    else if (!bPosed && Place != IndexNone)
+}
+
+bool MInstanceScene::SetListed(int32 Index, bool bListed, TArray<int32>& Slots, TArray<int32>& Places)
+{
+    int32& Place = Places[Index];
+    if (bListed == (Place != IndexNone))
     {
-        // The last one takes the free place
-        const int32 Last = PosedSlots.Pop();
-        if (Last != Index)
-        {
-            PosedSlots[Place] = Last;
-            PosedPlaces[Last] = Place;
-        }
-        Place = IndexNone;
+        return false;
+    }
+    if (bListed)
+    {
+        Place = Slots.Num();
+        Slots.Add(Index);
+        return true;
+    }
+
+    // The last one takes the free place
+    const int32 Last = Slots.Pop();
+    if (Last != Index)
+    {
+        Slots[Place] = Last;
+        Places[Last] = Place;
+    }
+    Place = IndexNone;
+    return true;
+}
+
+void MInstanceScene::MarkMovingHoles(float Time, const FVector& Eye)
+{
+    if (MovingHoleSlots.IsEmpty() || (Time == HoleTime && Eye == HoleEye))
+    {
+        return;
+    }
+    HoleTime = Time;
+    HoleEye = Eye;
+    for (const int32 Slot : MovingHoleSlots)
+    {
+        MarkCaster(Slot, LMathLibrary::MaxFloat);
     }
 }
 
@@ -425,6 +455,10 @@ TArrayView<const int32> MInstanceScene::GetBatchOrder()
                 if (A.Run.State != B.Run.State)
                 {
                     return A.Run.State < B.Run.State;
+                }
+                if (A.Run.Graph != B.Run.Graph)
+                {
+                    return A.Run.Graph < B.Run.Graph;
                 }
                 return A.Run.FirstIndex != B.Run.FirstIndex ? A.Run.FirstIndex < B.Run.FirstIndex
                                                              : A.Run.VertexOffset < B.Run.VertexOffset;
@@ -504,6 +538,7 @@ void MInstanceScene::AddPrimitives(int32 Index)
         MeshesBefore.Add({});
         Unseen.Add(0);
         PosedPlaces.Add(IndexNone);
+        MovingHolePlaces.Add(IndexNone);
     }
 }
 
@@ -683,6 +718,7 @@ MInstanceScene::FBatchKey MInstanceScene::GetBatchKey(const FMeshSection& Sectio
     Key.Page = Section.Page;
     Key.VertexOffset = Section.VertexOffset;
     Key.FirstIndex = Section.FirstIndex;
+    Key.Graph = Section.Graph;
     Key.State = State;
     return Key;
 }

@@ -4,28 +4,10 @@ import Common;
 import DebugViews;
 import Instance;
 import Lighting;
+import MeshPoint;
 import MeshSurface;
 import SeeThrough;
 import Wind;
-
-struct FVertexOutput
-{
-    float4 Position : SV_Position;
-    float3 WorldPosition : POSITION;
-    float3 Normal : NORMAL;
-    float2 TextureCoordinate : TEXCOORD0;
-    float4 Tangent : TANGENT;
-    nointerpolation uint Instance : INSTANCE;
-
-    // For a mesh that follows a pose: where the vertex was in the frame before, in the mesh's own space
-    float3 LastPlace : LASTPLACE;
-
-    // Where it would be without wind
-    float3 RestPosition : RESTPOSITION;
-
-    // How far it may lie from the full mesh, in centimeters
-    nointerpolation float Stray : STRAY;
-};
 
 [shader("vertex")]
 FVertexOutput VertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID, uint Vertex : SV_VulkanVertexID)
@@ -67,41 +49,6 @@ FVertexOutput VertexMain(FVertexInput Input, uint Slot : SV_VulkanInstanceID, ui
             float3(Source.LastPositions[First], Source.LastPositions[First + 1], Source.LastPositions[First + 2]);
     }
     return Output;
-}
-
-// The point of the surface that Input is at
-FSurfacePoint GetPoint(FVertexOutput Input)
-{
-    FSurfacePoint Point;
-    Point.Pixel = Input.Position.xy;
-    Point.WorldPosition = Input.WorldPosition;
-    Point.Normal = Input.Normal;
-    Point.TextureCoordinate = Input.TextureCoordinate;
-    Point.Tangent = Input.Tangent;
-    Point.Section = Input.Instance;
-    Point.LastPlace = Input.LastPlace;
-    Point.RestPosition = bWindBlows ? Input.RestPosition : Input.WorldPosition;
-    Point.Stray = Input.Stray;
-    Point.Swayed = float3(0.0);
-    const FSection Section = Draw.Sections[Input.Instance];
-    const FPrimitive Primitive = Draw.Primitives[Section.Primitive];
-    if (Sways(Primitive))
-    {
-        FWind* Wind = Draw.Scene.Wind;
-        Point.Swayed = GetSway(Primitive, Wind.Sways[Section.Batch], Wind.Now, Wind.Forces[Section.Primitive], Draw.Eye, Input.RestPosition).Offset;
-    }
-    return Point;
-}
-
-// How the point of Input changes toward its neighbor pixels
-FSurfaceChange GetChange(FVertexOutput Input)
-{
-    FSurfaceChange Change;
-    Change.CoordinateAcrossX = ddx(Input.TextureCoordinate);
-    Change.CoordinateAcrossY = ddy(Input.TextureCoordinate);
-    Change.PositionAcrossX = ddx(Input.WorldPosition);
-    Change.PositionAcrossY = ddy(Input.WorldPosition);
-    return Change;
 }
 
 // Input's surface; bMasked cuts pixels below the alpha cutoff
@@ -168,24 +115,13 @@ FMovingPixel MovingWaterMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFa
     return Pixel;
 }
 
-// What glass adds to a pixel, and how much of it stays
-struct FGlassPixel
-{
-    [[vk::location(0), vk::index(0)]]
-    float4 Added : SV_Target0;
-    [[vk::location(0), vk::index(1)]]
-    float4 Kept : SV_Target1;
-};
-
 // Glass, over what lies behind it
 [shader("fragment")]
 FGlassPixel GlassMain(FVertexOutput Input, bool bFrontFace : SV_IsFrontFace)
 {
-    const FGlassLight Light = LitGlass(GetPoint(Input), GetChange(Input), bFrontFace);
-    FGlassPixel Pixel;
-    Pixel.Added = float4(Light.Added, 0.0);
-    Pixel.Kept = float4(Light.Kept, 1.0);
-    return Pixel;
+    const FSurfacePoint Point = GetPoint(Input);
+    const FSurfaceChange Change = GetChange(Input);
+    return PackGlass(LitGlass(Point, EvaluateSurface(Point, Change, bFrontFace, false), GetOpacity(Point, Change)));
 }
 
 // What the debug views read of a vertex

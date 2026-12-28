@@ -106,6 +106,7 @@ void LVulkanSceneDrawsLibrary::DrawBatches(FVulkanScenePass& Pass, int32 FirstCo
     const VkDeviceSize Offsets[] = {0, 0};
     const bool bShadows = Pipeline == EScenePipeline::Shadow;
     TOptional<EScenePipeline> Bound;
+    uint32 BoundGraph = 0;
     int32 Start = 0;
     while (Start < Batches.Num())
     {
@@ -118,11 +119,21 @@ void LVulkanSceneDrawsLibrary::DrawBatches(FVulkanScenePass& Pass, int32 FirstCo
         }
         const bool bMasked = (First.Run.State & MInstanceScene::StateMasked) != 0;
         const EScenePipeline RunPipeline = GetRunPipeline(Pipeline, bMasked);
-        if (!Bound.IsSet() || Bound.GetValue() != RunPipeline)
+        const TOptional<EGraphPipeline> Own = First.Run.Graph != 0 ? GetGraphPipeline(RunPipeline, Pass.Wind != 0) : TOptional<EGraphPipeline>();
+        const uint32 Graph = Own.IsSet() ? First.Run.Graph : 0;
+        if (!Bound.IsSet() || Bound.GetValue() != RunPipeline || BoundGraph != Graph)
         {
             // Push constants stay across pipelines of the same layout
-            Pass.Bind(RunPipeline);
+            if (Own.IsSet())
+            {
+                Pass.Pipelines->BindGraph(Commands, Pass.Meshes->GetGraph(Graph), Own.GetValue());
+            }
+            else
+            {
+                Pass.Bind(RunPipeline);
+            }
             Bound = RunPipeline;
+            BoundGraph = Graph;
             if (RunPipeline == EScenePipeline::MaskedShadow)
             {
                 // Shadows draw every face; each bind sets these again, as the plain pipeline drops them
@@ -206,14 +217,14 @@ void LVulkanSceneDrawsLibrary::BeginOver(FVulkanScenePass& Pass, FVulkanImage& T
 
 int32 LVulkanSceneDrawsLibrary::GetRunEnd(TArrayView<const MInstanceScene::FBatch> Batches, int32 Start, bool bShadows)
 {
-    // Batches are sorted by their pages, then state, the cut-out ones last
+    // Batches are sorted by their pages, then state, the cut-out ones last, then the graph that draws them
     static constexpr int32 MostDrawsPerCall = 65535;
     static constexpr uint8 ShadowBits = MInstanceScene::StateMasked | MInstanceScene::StateSeeThrough;
     const uint8 Bits = bShadows ? ShadowBits : 0xFF;
     const MInstanceScene::FBatch& First = Batches[Start];
     int32 End = Start + 1;
     while (End < Batches.Num() && End - Start < MostDrawsPerCall && Batches[End].Run.Page == First.Run.Page
-        && Batches[End].Run.IndexPage == First.Run.IndexPage
+        && Batches[End].Run.IndexPage == First.Run.IndexPage && Batches[End].Run.Graph == First.Run.Graph
         && ((Batches[End].Run.State ^ First.Run.State) & Bits) == 0)
     {
         ++End;
@@ -275,6 +286,21 @@ EScenePipeline LVulkanSceneDrawsLibrary::GetRunPipeline(EScenePipeline Pipeline,
         return EScenePipeline::MovingMaskedMesh;
     }
     return Pipeline;
+}
+
+TOptional<EGraphPipeline> LVulkanSceneDrawsLibrary::GetGraphPipeline(EScenePipeline Pipeline, bool bWind)
+{
+    switch (Pipeline)
+    {
+    case EScenePipeline::MaskedVisible:
+        return bWind ? EGraphPipeline::HolesInWind : EGraphPipeline::Holes;
+    case EScenePipeline::MaskedShadow:
+        return bWind ? EGraphPipeline::HoleShadowsInWind : EGraphPipeline::HoleShadows;
+    case EScenePipeline::Glass:
+        return bWind ? EGraphPipeline::GlassInWind : EGraphPipeline::Glass;
+    default:
+        return {};
+    }
 }
 
 FVector2 LVulkanSceneDrawsLibrary::SetSceneViewport(FVulkanScenePass& Pass)

@@ -50,6 +50,16 @@ public: // Functions
     /** Says that the node gives Term at Output */
     void Give(FStringView Output, const FMaterialTerm& Term);
 
+    /** For the Surface, before it reads anything else: writes how much of it is there as a function of its own, which runs while the
+     * triangles are drawn. For glass that is what Input gives, or Value; anything else has holes only when a link ends at Input */
+    void WriteCover(FStringView Input, float Value, bool bGlass);
+
+    /** True when Output of the node cuts the holes of the surface as it is */
+    [[nodiscard]] bool CutsHoles(FStringView Output) const;
+
+    /** Says that what the node gives changes with the time or the eye, though the mesh stays where it is */
+    void MarkMoving() { bMoving = true; }
+
     /** Says what is wrong with the node, in words for a person */
     void Fail(FStringView Message);
 
@@ -76,6 +86,12 @@ private: // Functions
 
     /** What the link that ends at Input gives */
     [[nodiscard]] FMaterialTerm ReadLink(FStringView Input);
+
+    /** The code that the shader starts with */
+    [[nodiscard]] FStringView GetImports() const;
+
+    /** The code of the entry points, which the engine runs */
+    [[nodiscard]] FString GetEntries() const;
 
     /** Term as the code of Width numbers for Input */
     [[nodiscard]] FString Widen(const FMaterialTerm& Term, int32 Width, FStringView Input);
@@ -116,6 +132,9 @@ private: // Variables
     /** The nodes by their ids, and the links by the pins where they end */
     TMap<FString, int32> NodesById;
     TMap<FString, int32> LinksByEnd;
+
+    /** Whether a node so far said that what it gives changes with the time or the eye */
+    bool bMoving = false;
 
     /** How many names it gave */
     int32 NameCount = 0;

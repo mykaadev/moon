@@ -10,6 +10,12 @@ import Wind;
 // Set in the second number of a pixel that occlusion culling's second pass drew
 public static const uint SecondPassBit = 1u << 31;
 
+// What a pixel shows: its slot counted from 1, as 0 is no mesh, and its triangle's number in the draw
+public uint2 PackPixel(uint Slot, uint Triangle)
+{
+    return uint2(Slot + 1, Triangle | (Draw.Pass == 2 ? SecondPassBit : 0));
+}
+
 // The surface that a pixel of the visibility buffer shows
 public struct FShownPixel
 {

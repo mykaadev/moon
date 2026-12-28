@@ -32,6 +32,9 @@ struct FPipelineDesc final
     const char* Shader = "";
     TArrayView<const uint32> Spirv;
 
+    /** The SPIR-V of its vertex entry when that is in another shader; else empty */
+    TArrayView<const uint32> VertexSpirv;
+
     /** The entry points of a graphics pipeline; no fragment entry for depth only */
     const char* Vertex = "VertexMain";
     const char* Fragment = nullptr;
