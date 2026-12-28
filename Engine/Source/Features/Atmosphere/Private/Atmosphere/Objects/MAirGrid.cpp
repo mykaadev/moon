@@ -59,6 +59,13 @@ void MAirGrid::MoveTo(int32 FirstX, int32 FirstY)
         Shift(Changes[Axis], MovedX, MovedY, 0.0f);
         Shift(Open[Axis], MovedX, MovedY, 1.0f);
     }
+
+    // No cell lies before those at the first sides, so their faces are open, also where one that came there was solid
+    for (int32 Cell = 0; Cell < Cells; ++Cell)
+    {
+        Open[0][Cell] = Cell % Across == 0 ? 1.0f : Open[0][Cell];
+        Open[1][Cell] = Cell / Across % Across == 0 ? 1.0f : Open[1][Cell];
+    }
     for (int32 Color = 0; Color < 2; ++Color)
     {
         std::memset(Pressure[Color].GetData(), 0, sizeof(float) * Cells / 2);

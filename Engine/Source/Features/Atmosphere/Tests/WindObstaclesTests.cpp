@@ -5,6 +5,7 @@
 #include "Physics3D/Components/CCollider3DComponent.h"
 #include "Physics3D/Subsystems/SPhysics3DSubsystem.h"
 #include "Rendering/Libraries/LRenderFramesLibrary.h"
+#include "Rendering/Types/FWindGrid.h"
 #include "World/Components/CSceneSettingsComponent.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Objects/MWorld.h"
@@ -40,7 +41,8 @@ TEST_CASE("The wind goes around and over a wall: calm behind it, faster beside a
     Wind.AddComponent<CWindComponent>().Gusts = 0.0f;
 
     // The air follows the eye of a view, so each update shows one too
-    const auto Pass = [&World](float Seconds)
+    FVector Eye;
+    const auto Pass = [&World, &Eye](float Seconds)
     {
         FSceneView View;
         for (float Passed = 0.0f; Passed < Seconds; Passed += 0.05f)
@@ -48,6 +50,7 @@ TEST_CASE("The wind goes around and over a wall: calm behind it, faster beside a
             World->FixedUpdate(0.05f);
             World->Update(0.05f);
             View = FSceneView();
+            View.Eye = Eye;
             LRenderFramesLibrary::AddLights(*World, View);
         }
         return View.Wind.GetValue();
@@ -77,6 +80,20 @@ TEST_CASE("The wind goes around and over a wall: calm behind it, faster beside a
     World->ShiftOrigin(FVector(5000.0f, 0.0f, 0.0f));
     CHECK(GetAir(300.0f - 5000.0f, 0.0f).X == doctest::Approx(Behind.X).epsilon(0.01));
     World->ShiftOrigin(FVector(-5000.0f, 0.0f, 0.0f));
+
+    // Walls that lie on the first sides of the cells once these have followed the eye have no cell before them
+    static constexpr float Moved = 1600.0f;
+    static constexpr float Edge = Moved - 0.5f * static_cast<float>(FWindGrid::Across) * FWindGrid::CellSize;
+    const FEntity Front = AddBox("Front", FVector(Edge, 0.0f, 150.0f), FVector(40.0f, 1000.0f, 300.0f));
+    const FEntity Side = AddBox("Side", FVector(0.0f, Edge, 150.0f), FVector(1000.0f, 40.0f, 300.0f));
+    CHECK(Pass(10.0f).Grids[1].IsValid());
+    CHECK(GetAir(Edge + 150.0f, 0.0f).X < 300.0f);
+    Eye = FVector(Moved, Moved, 0.0f);
+    CHECK(Pass(1.0f).Grids[1].IsValid());
+    CHECK(GetAir(300.0f, 0.0f).X < 300.0f);
+    Eye = FVector();
+    Front.SetActive(false);
+    Side.SetActive(false);
 
     // Without the wall the air comes to rest, and then nothing changes the wind
     Wall.SetActive(false);
