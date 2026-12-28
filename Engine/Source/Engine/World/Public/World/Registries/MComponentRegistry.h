@@ -54,7 +54,7 @@ public: // Functions
             Type.Remove = &RemoveFrom<ComponentType>;
             Type.ConnectAdded = &MWorld::ConnectAdded<ComponentType>;
         }
-        Types.Add(Type);
+        AddType(Type);
     }
 
     /** Adds world subsystem SubsystemType, made in new worlds at once or with its first component */
@@ -212,6 +212,12 @@ public: // Functions
     void Validate(const MRegistries& AllRegistries) const override;
 
 private:
+    /** Adds Type, and the names that find it */
+    void AddType(const FComponentType& Type);
+
+    /** The part that Object is: a component of Type, or its behavior at Index */
+    [[nodiscard]] static FComponentPart MakePart(const FComponentType& Type, void* Object, BBehavior* Behavior = nullptr, int32 Index = 0);
+
     /** Checks that Struct has another key than Taken, as files name a type by its key, without its namespace */
     void CheckKey(const FStructInfo& Struct, const FStructInfo& Taken) const
     {
@@ -294,6 +300,9 @@ private:
 private: // Variables
     /** The types, in the order they were registered */
     TArray<FComponentType> Types;
+
+    /** The place in Types of each type, by its name, its key and its name for people */
+    TMap<FString, int32> TypeNames;
 
     /** The world subsystems, in the order they were registered */
     TArray<FSubsystemType> SubsystemTypes;

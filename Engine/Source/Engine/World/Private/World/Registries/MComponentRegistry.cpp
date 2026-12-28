@@ -190,10 +190,32 @@ bool MComponentRegistry::AddSceneSettings(FEntity Settings) const
 
 const FComponentType* MComponentRegistry::FindByAnyName(FStringView Name) const
 {
-    return Types.FindByPredicate([Name](const FComponentType& Type)
+    const int32* const Found = TypeNames.Find(FString(Name));
+    return Found != nullptr ? &Types[*Found] : nullptr;
+}
+
+void MComponentRegistry::AddType(const FComponentType& Type)
+{
+    // Of two types with one name for people, the first has it
+    for (const FString& Name : {FString(Type.Struct->Name), FString(Type.Struct->DisplayName), GetKey(*Type.Struct)})
     {
-        return Type.Struct->Name == Name || Type.Struct->DisplayName == Name || GetKey(*Type.Struct) == Name;
-    });
+        if (!TypeNames.Contains(Name))
+        {
+            TypeNames.Add(Name, Types.Num());
+        }
+    }
+    Types.Add(Type);
+}
+
+FComponentPart MComponentRegistry::MakePart(const FComponentType& Type, void* Object, BBehavior* Behavior, int32 Index)
+{
+    FComponentPart Part;
+    Part.Type = &Type;
+    Part.Object = Object;
+    Part.Behavior = Behavior;
+    Part.Index = Index;
+    Part.Key = GetKey(*Type.Struct, Index);
+    return Part;
 }
 
 const FComponentType* MComponentRegistry::FindPartType(FStringView Name) const
@@ -209,11 +231,7 @@ TArray<FComponentPart> MComponentRegistry::GetParts(FEntity Entity) const
     {
         if (void* const Component = Type.bBehavior ? nullptr : Type.Find(Entity))
         {
-            FComponentPart Part;
-            Part.Type = &Type;
-            Part.Object = Component;
-            Part.Key = GetKey(*Type.Struct);
-            Parts.Add(MoveTemp(Part));
+            Parts.Add(MakePart(Type, Component));
         }
     }
     for (BBehavior* const Behavior : Entity.GetBehaviors())
@@ -224,13 +242,7 @@ TArray<FComponentPart> MComponentRegistry::GetParts(FEntity Entity) const
             {
                 continue;
             }
-            FComponentPart Part;
-            Part.Type = &Type;
-            Part.Object = dynamic_cast<void*>(Behavior);
-            Part.Behavior = Behavior;
-            Part.Index = CountParts(Parts, &Type);
-            Part.Key = GetKey(*Type.Struct, Part.Index);
-            Parts.Add(MoveTemp(Part));
+            Parts.Add(MakePart(Type, dynamic_cast<void*>(Behavior), Behavior, CountParts(Parts, &Type)));
             break;
         }
     }
@@ -241,11 +253,21 @@ TOptional<FComponentPart> MComponentRegistry::FindPart(FEntity Entity, FStringVi
 {
     int32 Index = 0;
     const FComponentType* const Type = FindPartType(Name, Index);
-    for (const FComponentPart& Part : Type != nullptr ? GetParts(Entity) : TArray<FComponentPart>())
+    if (Type == nullptr)
     {
-        if (Part.Type == Type && Part.Index == Index)
+        return {};
+    }
+    if (!Type->bBehavior)
+    {
+        void* const Component = Index == 0 ? Type->Find(Entity) : nullptr;
+        return Component != nullptr ? TOptional<FComponentPart>(MakePart(*Type, Component)) : TOptional<FComponentPart>();
+    }
+    int32 Left = Index;
+    for (BBehavior* const Behavior : Entity.GetBehaviors())
+    {
+        if (Type->IsType(*Behavior) && Left-- == 0)
         {
-            return Part;
+            return MakePart(*Type, dynamic_cast<void*>(Behavior), Behavior, Index);
         }
     }
     return {};
