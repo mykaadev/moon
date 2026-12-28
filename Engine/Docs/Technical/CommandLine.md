@@ -19,6 +19,7 @@ Binaries/Development/MyGame -Scene=Arena -r.VSync=false
 | Run console commands at the start | `-Exec="stat fps;show colliders"` |
 | Get more messages in the log | `-Verbose` |
 | Save a picture and stop | `-Offscreen -ExitAfterFrames=60 -Screenshot=Arena.png` |
+| Run without sound, such as for a test | `-NoSound` |
 | Measure the speed | `-Benchmark=30`. See [Profiling](Profiling.md) |
 
 Capital letters make no difference in the name of an argument. If you give an argument two times, the last one wins. Put quotes around a value that contains a space.

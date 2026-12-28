@@ -12,6 +12,9 @@ public: // Functions
     /** Registers the audio with Types as a subsystem of the session, run after each frame's world */
     static void RegisterSubsystem(class MComponentRegistry& Types);
 
+    /** Makes the audio of this program run on a device that nobody hears; call it before Initialize */
+    static void PlayUnheard();
+
     /** An audio that plays silently until Initialize opens the device */
     SAudioSubsystem();
 
@@ -94,7 +97,7 @@ public: // Functions
     void SetBusMuted(FStringView Bus, bool bInMuted);
 
     /** True while the bus Bus is silenced */
-    [[nodiscard]] bool IsBusMuted(FStringView Bus) const { return MutedBuses.Contains(FString(Bus)); }
+    [[nodiscard]] bool IsBusMuted(FStringView Bus) const { return MutedBuses.Contains(Bus); }
 
     /** Places the listener in centimeters on the scene's plane, such as at the camera */
     void SetListener(FVector2 Position) { Listener = Position; }
@@ -147,6 +150,9 @@ private: // Types
 
         /** Seconds it has played since its start; a loop counts on */
         float Elapsed = 0.0f;
+
+        /** What Elapsed is when the device is next asked how much it has left */
+        float NextLook = 0.0f;
     };
 
 private:
@@ -173,6 +179,9 @@ private:
 
     /** Where Voice is, in seconds from its start */
     [[nodiscard]] static float GetVoiceTime(const FVoice& Voice);
+
+    /** What Elapsed is when the samples of Voice, asked for just now, can next run low or out */
+    [[nodiscard]] static float GetNextLook(const FVoice& Voice);
 
     /** The gain of Voice's stream */
     [[nodiscard]] float GetGain(const FVoice& Voice) const;

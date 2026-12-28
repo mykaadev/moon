@@ -323,6 +323,7 @@ Each area is a settings struct of the module that owns it: `FWindowSettings`, `F
 | `-ExitAfterFrames=60` | Stop after this number of frames |
 | `-Screenshot=File.png` | Save the last frame. Needs `-ExitAfterFrames` |
 | `-Offscreen` | Run without a window |
+| `-NoSound` | Run without sound. The game works the same, but you hear nothing |
 | `-Size=1920x1080` | Open the window with this width and height, and do not follow the `window` settings |
 | `-Benchmark=30` | Measure the game for this number of seconds. Without a number, 30. Refer to [Profiling](Profiling.md) |
 | `-BenchmarkReport=File` | Write the result of the benchmark to this file. Needs `-Benchmark` |

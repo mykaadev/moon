@@ -86,9 +86,9 @@ The audio thread must never be late, or you hear a crack. So the function works 
 
 ## Once in each frame
 
-<!-- stop {"id": "sound-update", "file": "Engine/Source/Engine/Audio/Private/Audio/Subsystems/SAudioSubsystem.cpp", "from": "void SAudioSubsystem::Update(", "to": null, "mark": ["!Voice.bStarted && !StartVoice", "QueueSamples", "ApplyGain", "Release(Voice)"], "checked": "3a7dc3276514"} -->
+<!-- stop {"id": "sound-update", "file": "Engine/Source/Engine/Audio/Private/Audio/Subsystems/SAudioSubsystem.cpp", "from": "void SAudioSubsystem::Update(", "to": null, "mark": ["!Voice.bStarted && !StartVoice", "QueueSamples", "ApplyGain", "Release(Voice)"], "checked": "bfc333387867"} -->
 
-After the world, the audio looks at each voice. It starts one whose samples have arrived. It gives a loop another copy of its samples when less than one copy is left, so there is no gap between two rounds. Only a frame that is longer than the whole loop could leave one. It follows the listener, and lets go of what has ended.
+After the world, the audio looks at each voice. It starts one whose samples have arrived. It gives a loop another copy of its samples when less than one copy is left, so there is no gap between two rounds. Only a frame that is longer than the whole loop could leave one. To ask how much is left makes the thread of the device wait, so the audio asks only when it can be too little. It follows the listener, and lets go of what has ended.
 
 From then on the handle names nothing. You can still call Stop or SetVolume with it, and nothing happens.
 

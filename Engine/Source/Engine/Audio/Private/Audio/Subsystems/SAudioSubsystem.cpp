@@ -29,6 +29,11 @@ SAudioSubsystem::~SAudioSubsystem()
     Close();
 }
 
+void SAudioSubsystem::PlayUnheard()
+{
+    SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
+}
+
 void SAudioSubsystem::Initialize(MSession& Session)
 {
     Jobs = Session.FindSubsystem<MJobSystem>();
@@ -235,6 +240,15 @@ float SAudioSubsystem::GetVoiceTime(const FVoice& Voice)
     return Voice.Elapsed - LMathLibrary::Floor(Voice.Elapsed / Duration) * Duration;
 }
 
+float SAudioSubsystem::GetNextLook(const FVoice& Voice)
+{
+    // A loop has one copy or more after a look, which lasts at least half of its time longer. Another sound cannot be over
+    // before its end, but for the little that the device is ahead of the frames
+    static constexpr float MostAhead = 0.1f;
+    const float Duration = Voice.Sound->GetDuration();
+    return Voice.bLoop ? Voice.Elapsed + Duration * 0.5f : LMathLibrary::Max(Duration - MostAhead, Voice.Elapsed);
+}
+
 float SAudioSubsystem::GetGain(const FVoice& Voice) const
 {
     if (bMuted || IsBusMuted(Voice.Bus))
@@ -268,10 +282,22 @@ void SAudioSubsystem::ApplyGains() const
 
 int32 SAudioSubsystem::FindVoiceIndex(FSoundHandle Handle) const
 {
-    return Voices.IndexOfByPredicate([Handle](const FVoice& Voice)
+    // The voices stay in the order they began, so their numbers rise
+    int32 First = 0;
+    int32 End = Voices.Num();
+    while (First < End)
     {
-        return Voice.Id == Handle.Id;
-    });
+        const int32 Middle = (First + End) / 2;
+        if (Voices[Middle].Id < Handle.Id)
+        {
+            First = Middle + 1;
+        }
+        else
+        {
+            End = Middle;
+        }
+    }
+    return First < Voices.Num() && Voices[First].Id == Handle.Id ? First : IndexNone;
 }
 
 SAudioSubsystem::FVoice* SAudioSubsystem::FindVoice(FSoundHandle Handle)
@@ -288,7 +314,7 @@ void SAudioSubsystem::SetBusVolume(FStringView Bus, float Volume)
 
 float SAudioSubsystem::GetBusVolume(FStringView Bus) const
 {
-    const float* const Volume = BusVolumes.Find(FString(Bus));
+    const float* const Volume = BusVolumes.Find(Bus);
     return Volume != nullptr ? *Volume : 1.0f;
 }
 
@@ -422,6 +448,7 @@ void SAudioSubsystem::Seek(FSoundHandle Handle, float Time)
     if (FVoice* const Voice = FindVoice(Handle))
     {
         Voice->Elapsed = LMathLibrary::Clamp(Time, 0.0f, Voice->Sound->GetDuration());
+        Voice->NextLook = 0.0f;
         FillStream(*Voice);
     }
 }
@@ -434,6 +461,7 @@ void SAudioSubsystem::SetLoop(FSoundHandle Handle, bool bLoop)
         // The stream holds the copies of the old way, so it fills anew from here
         Voice->Elapsed = GetVoiceTime(*Voice);
         Voice->bLoop = bLoop;
+        Voice->NextLook = 0.0f;
         FillStream(*Voice);
     }
 }
@@ -474,16 +502,22 @@ void SAudioSubsystem::Update(float DeltaTime)
         bool bFinished = false;
         if (Voice.Stream != nullptr)
         {
-            const int32 Queued = SDL_GetAudioStreamQueued(Voice.Stream);
-            if (Voice.bLoop && Queued < static_cast<int32>(Voice.Sound->Samples->ByteCount))
-            {
-                QueueSamples(Voice);
-            }
             if (Voice.Position.IsSet())
             {
                 ApplyGain(Voice);
             }
-            bFinished = !Voice.bLoop && Queued <= 0 && SDL_GetAudioStreamAvailable(Voice.Stream) <= 0;
+
+            // The device holds its thread up to answer, so it is asked only once the samples can run low
+            if (Voice.Elapsed >= Voice.NextLook)
+            {
+                const int32 Queued = SDL_GetAudioStreamQueued(Voice.Stream);
+                if (Voice.bLoop && Queued < static_cast<int32>(Voice.Sound->Samples->ByteCount))
+                {
+                    QueueSamples(Voice);
+                }
+                bFinished = !Voice.bLoop && Queued <= 0 && SDL_GetAudioStreamAvailable(Voice.Stream) <= 0;
+                Voice.NextLook = GetNextLook(Voice);
+            }
         }
         else
         {
