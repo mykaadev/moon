@@ -24,13 +24,13 @@ graph.add Trial/BricksGraph --type=MaterialFacingNode --id=facing --at=[480, -60
 graph.add Trial/BricksGraph --type=MaterialSplitNode --id=split --at=[680, -60]
 graph.link Trial/BricksGraph --from=facing --to=split
 graph.add Trial/BricksGraph --type=MaterialNumberNode --id=starts --at=[480, 90] --values={ Name = "Snow Starts", Value = 0.4 }
-graph.add Trial/BricksGraph --type=MaterialAddNode --id=ends --at=[680, 110] --values={ Second = 0.2 }
+graph.add Trial/BricksGraph --type=MaterialAddNode --id=ends --at=[680, 130] --values={ Second = 0.2 }
 graph.link Trial/BricksGraph --from=starts --to=ends.First
-graph.add Trial/BricksGraph --type=MaterialStepNode --id=step --at=[890, -60]
+graph.add Trial/BricksGraph --type=MaterialStepNode --id=step --at=[890, -70]
 graph.link Trial/BricksGraph --from=split.Z --to=step.Value
 graph.link Trial/BricksGraph --from=starts --to=step.From
 graph.link Trial/BricksGraph --from=ends --to=step.To
-graph.add Trial/BricksGraph --type=MaterialColorNode --id=snow --at=[890, 90] --values={ Name = "Snow", Value = "#F2F6FFFF" }
+graph.add Trial/BricksGraph --type=MaterialColorNode --id=snow --at=[890, 140] --values={ Name = "Snow", Value = "#F2F6FFFF" }
 graph.add Trial/BricksGraph --type=MaterialMixNode --id=mix --at=[1110, 30]
 graph.link Trial/BricksGraph --from=ColorTimes --to=mix.First
 graph.link Trial/BricksGraph --from=snow --to=mix.Second
@@ -73,6 +73,59 @@ asset.view Materials/StripedGlass
 script.wait --seconds=4
 script.wait --frames=8
 capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Materials-Glass.png --panel=window --area=0,0,1920,752
+script.wait --frames=4
+asset.duplicate --asset=Materials/Perforated --folder=Content/Trial
+graph.remove Trial/Perforated --parts=place
+graph.remove Trial/Perforated --parts=split
+graph.remove Trial/Perforated --parts=across
+graph.remove Trial/Perforated --parts=down
+graph.remove Trial/Perforated --parts=both
+graph.remove Trial/Perforated --parts=cover
+graph.add Trial/Perforated --type=MaterialNoiseNode --id=spots --at=[0, 0] --values={ Size = 40.0, Detail = 4 }
+graph.add Trial/Perforated --type=MaterialStepNode --id=step --at=[220, 0] --values={ From = 0.45, To = 0.6 }
+graph.link Trial/Perforated --from=spots --to=step.Value
+graph.add Trial/Perforated --type=MaterialSetValueNode --id=keep --at=[440, 0] --values={ Name = "Wetness" }
+graph.link Trial/Perforated --from=step --to=keep
+graph.add Trial/Perforated --type=MaterialGetValueNode --id=wet1 --at=[0, 280] --values={ Name = "Wetness" }
+graph.add Trial/Perforated --type=MaterialColorNode --id=dry --at=[0, 440] --values={ Name = "Dry", Value = "#B9A58CFF" }
+graph.add Trial/Perforated --type=MaterialColorNode --id=wet --at=[0, 560] --values={ Name = "Wet", Value = "#4A3B2CFF" }
+graph.add Trial/Perforated --type=MaterialMixNode --id=mix --at=[240, 440]
+graph.link Trial/Perforated --from=dry --to=mix.First
+graph.link Trial/Perforated --from=wet --to=mix.Second
+graph.link Trial/Perforated --from=wet1 --to=mix.Share
+graph.add Trial/Perforated --type=MaterialGetValueNode --id=wet2 --at=[440, 280] --values={ Name = "Wetness" }
+graph.add Trial/Perforated --type=MaterialMixNode --id=rough --at=[660, 280] --values={ First = 0.9, Second = 0.1 }
+graph.link Trial/Perforated --from=wet2 --to=rough.Share
+graph.remove Trial/Perforated --parts=color
+graph.link Trial/Perforated --from=mix --to=surface.Color
+graph.link Trial/Perforated --from=rough --to=surface.Roughness
+graph.set Trial/Perforated --part=surface --path=Metallic --value=0
+graph.move Trial/Perforated --parts=surface --by=[-300, 440]
+asset.view Trial/Perforated
+script.wait --seconds=8
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Materials-NamedValues.png --panel=Asset.Trial/Perforated --around=spots,keep,wet1,wet2,mix,rough,surface --margin=16
+script.wait --frames=4
+asset.duplicate --asset=Materials/Perforated --folder=Content/Trial/Code
+graph.remove Trial/Code/Perforated --parts=place
+graph.remove Trial/Code/Perforated --parts=split
+graph.remove Trial/Code/Perforated --parts=across
+graph.remove Trial/Code/Perforated --parts=down
+graph.remove Trial/Code/Perforated --parts=both
+graph.remove Trial/Code/Perforated --parts=cover
+graph.add Trial/Code/Perforated --type=MaterialColorNode --id=inner --at=[560, 120] --values={ Name = "Second", Value = "#1E6FE0FF" }
+graph.add Trial/Code/Perforated --type=MaterialCodeNode --id=rings --at=[900, 0] --values={ Name = "Rings", Code = "const float Way = length(At.Texture - 0.5);\nreturn lerp(A, B, sin(Way * 40.0 - At.Time * 2.0) * 0.5 + 0.5);" }
+graph.move Trial/Code/Perforated --parts=color --by=[-340, 120]
+graph.link Trial/Code/Perforated --from=color --to=rings.A
+graph.link Trial/Code/Perforated --from=inner --to=rings.B
+graph.link Trial/Code/Perforated --from=rings --to=surface.Color
+graph.set Trial/Code/Perforated --part=surface --path=Metallic --value=0
+asset.view Trial/Code/Perforated
+script.wait --seconds=8
+script.mouse --panel=Asset.Trial/Code/Perforated --on=rings
+script.wait --frames=8
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Materials-Code.png --panel=window --area=0,0,1920,752
 script.wait --frames=4
 folder.delete --folder=Content/Trial --force
 script.wait --frames=10

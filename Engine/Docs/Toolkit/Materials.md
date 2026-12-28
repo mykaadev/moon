@@ -41,9 +41,51 @@ This example puts snow on the bricks where they face up. The [Graph Editor](Grap
 
 ![The bricks with snow on top, and all nodes of the graph](Images/Materials-Snow.png)
 
+The small picture on a node shows what the node gives: gray for a number, and the colors themselves for a color. A place shows as red and green. A node that depends on how the surface faces, such as **Facing**, shows a ball, and each other one a square of 1 m. A node with a problem has no picture.
+
 A changed number, color or image shows at once. New nodes and links take a few seconds to show. Until then, the ball keeps its last look.
 
 [Make a material from nodes](../Technical/Rendering3D.md#make-a-material-from-nodes) lists all nodes.
+
+## Use a value in several places
+
+A long link across the graph is hard to follow. Give the value a name instead:
+
+1. Add a **Set Value**, type a name such as `Wetness`, and link the value to it.
+2. Wherever you need it, add a **Get Value** with the same name.
+
+![A Set Value at the left, and two Get Value nodes that read it](Images/Materials-NamedValues.png)
+
+Each name can be set once in a graph. The name is only for the graph itself: to let materials change a value, give a name to its **Number**, **Color** or **Image**.
+
+## Write shader code
+
+Add a **Code** node to work something out that no other node does. Its details are on the right:
+
+![A Code node, and its code, inputs and result in the details](Images/Materials-Code.png)
+
+- **Code** is one value, such as `A * B`, or several lines that end with `return`. It is [Slang](https://shader-slang.org), which is close to HLSL.
+- **Inputs** are the names that the code uses. Each one is also a pin. One without a link is 0.
+- **Result** says how many numbers the code gives.
+
+The code also knows the point of the surface:
+
+| In the code | What it is |
+| --- | --- |
+| `At.Texture` | The place on the texture of the mesh |
+| `At.World` | The place in the world, in cm |
+| `At.Normal`, `At.ToEye` | The way that the surface faces, and the way to the eye |
+| `At.Distance` | How far away the eye is, in cm |
+| `At.Time` | The seconds that the world has run |
+
+This code makes rings that grow:
+
+```
+const float Way = length(At.Texture - 0.5);
+return lerp(A, B, sin(Way * 40.0 - At.Time * 2.0) * 0.5 + 0.5);
+```
+
+When the code has a mistake, the node says what is wrong and in which line, and the material keeps its last look.
 
 ## Cut holes
 
@@ -110,4 +152,5 @@ The project Sandbox has graphs to look at. The scene `Materials/MaterialGraph` s
 | A node has a red outline | Two values do not fit, or something is missing. Hold the mouse over it to read why. The material shows without its graph until you fix it |
 | A value is missing under **Graph Values** | Its node has no name, or nothing links it to **Surface** |
 | The surface is gone | What reaches **Opacity** is less than 0.5 everywhere |
+| **Get Value** has a red outline | No **Set Value** of this graph has its name |
 | Two nodes change together | They have the same name |

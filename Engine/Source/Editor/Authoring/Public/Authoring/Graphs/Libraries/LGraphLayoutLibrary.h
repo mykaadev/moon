@@ -12,6 +12,9 @@ struct FGraphNodeLayout final
     /** The middle of each pin */
     TArray<FVector2> Pins;
 
+    /** The top left corner of its picture, when it has one */
+    FVector2 Picture;
+
     /** Where the field of each pin ends, from the left side of the box */
     TArray<float> FieldEnds;
 
@@ -33,6 +36,9 @@ public: // Variables
 
     /** The height of a line of the summary */
     static constexpr float LineHeight = 16.0f;
+
+    /** The size of the picture of what a node gives */
+    static constexpr float PictureSize = 72.0f;
 
     /** How far a pin lies inside the box, and how far its label starts behind its middle */
     static constexpr float PinInset = 14.0f;

@@ -57,6 +57,12 @@ public: // Functions
     /** Draws the materials that are made of the graph Id as Graph says until its file changes. A graph with problems changes nothing */
     void ShowGraph(FAssetId Id, const struct FMaterialGraph& Graph);
 
+    /** The same for a graph that is written already */
+    void ShowGraphCode(FAssetId Id, FMaterialCode Code);
+
+    /** What the compiler says about the newest shader of the graph Id; empty while nothing is wrong */
+    [[nodiscard]] FString GetGraphError(FAssetId Id) const;
+
     /** What the graph Id became, read when it is not yet; empty for one that cannot be drawn */
     [[nodiscard]] const FMaterialCode& GetGraphCode(FAssetId Id) { return TakeGraph(Id).Code; }
 

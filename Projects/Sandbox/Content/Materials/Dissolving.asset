@@ -21,7 +21,7 @@ Value = { Type = "MaterialNoiseNode", Size = 32.0, Detail = 4 }
 
 [[MaterialGraph.Nodes]]
 Id = "gone"
-Place = [0.0, 320.0]
+Place = [0.0, 340.0]
 Value = { Type = "MaterialNumberNode", Name = "Gone", Value = 0.48 }
 
 [[MaterialGraph.Nodes]]
@@ -46,7 +46,7 @@ Value = { Type = "MaterialColorNode", Name = "Edge", Value = "#FF7A1EFF" }
 
 [[MaterialGraph.Nodes]]
 Id = "bright"
-Place = [900.0, 400.0]
+Place = [900.0, 430.0]
 Value = { Type = "MaterialMultiplyNode", Second = 9000.0 }
 
 [[MaterialGraph.Links]]

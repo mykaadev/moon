@@ -29,6 +29,9 @@ private: // Variables
     static constexpr float ArrowHead = 11.0f;
 
 private: // Functions
+    /** Says what Node is, and its whole problem, which is often longer than it is wide */
+    static void ShowTooltip(const FGraphNodeView& Node);
+
     /** Reads the mouse over an edited graph */
     [[nodiscard]] static FGraphEvent ReadMouse(const class WUICanvasWidget& Canvas, const FGraphPicture& Picture, FGraphViewState& State, bool bReadOnly);
 

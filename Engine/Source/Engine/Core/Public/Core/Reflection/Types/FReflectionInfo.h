@@ -104,6 +104,9 @@ public: // Variables
     /** True for a string that people also type, where Options only helps: Suggestions */
     bool bSuggests = false;
 
+    /** True for a string whose field shows several lines: MultiLine */
+    bool bMultiLine = false;
+
     /** True when the editor keeps it behind a More button until it is changed: Advanced */
     bool bAdvanced = false;
 

@@ -26,7 +26,7 @@ Value = { Type = "MaterialSplitNode" }
 
 [[MaterialGraph.Nodes]]
 Id = "across"
-Place = [440.0, 60.0]
+Place = [440.0, 20.0]
 Value = { Type = "MaterialSineNode" }
 
 [[MaterialGraph.Nodes]]

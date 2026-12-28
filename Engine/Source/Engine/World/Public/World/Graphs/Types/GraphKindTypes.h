@@ -123,6 +123,9 @@ public: // Variables
     /** Where its links start and end, and its fields, in the order from the top. A node without pins is joined by arrows at its border */
     TArray<FGraphPin> Pins;
 
+    /** True to keep room below its pins for a small picture of what it gives, which a pane of the window fills in */
+    bool bPicture = false;
+
     /** What is wrong with its values, in words for a person */
     TArray<FString> Problems;
 

@@ -71,10 +71,10 @@ void FMaterialImageNode::Describe(FGraphNodeDesc& Out) const
     Holds.Show = EGraphShow::WhenSet;
     Out.AddInput("Place", Two);
     Out.AddField("Tiling").Show = EGraphShow::WhenSet;
-    Out.AddOutput("Color", FMaterialNode::Color);
+    AddResult(Out, "Color", FMaterialNode::Color);
     for (const FStringView Channel : {"Red", "Green", "Blue", "Alpha"})
     {
-        Out.AddOutput(Channel, Number).Show = bNumbers ? EGraphShow::Always : EGraphShow::WhenOpen;
+        AddResult(Out, Channel, Number).Show = bNumbers ? EGraphShow::Always : EGraphShow::WhenOpen;
     }
 }
 
@@ -100,7 +100,7 @@ void FMaterialNormalImageNode::Describe(FGraphNodeDesc& Out) const
     Out.AddInput("Place", Two);
     Out.AddInput("Strength", Number);
     Out.AddField("Tiling").Show = EGraphShow::WhenSet;
-    Out.AddOutput("Normal", Normal);
+    AddResult(Out, "Normal", Normal);
 }
 
 void FMaterialNormalImageNode::Write(MMaterialWriter& Writer) const
@@ -117,7 +117,7 @@ void FMaterialTexturePlaceNode::Describe(FGraphNodeDesc& Out) const
     Out.Hue = EUIHue::Mint;
     Out.AddInput("Tiling", Two);
     Out.AddInput("Offset", Two);
-    Out.AddOutput("Place", Two);
+    AddResult(Out, "Place", Two);
 }
 
 void FMaterialTexturePlaceNode::Write(MMaterialWriter& Writer) const
@@ -131,7 +131,7 @@ void FMaterialWorldPlaceNode::Describe(FGraphNodeDesc& Out) const
 {
     Out.Icon = EUIIcon::Map;
     Out.Hue = EUIHue::Sand;
-    Out.AddOutput("Place", Three);
+    AddResult(Out, "Place", Three);
 }
 
 void FMaterialWorldPlaceNode::Write(MMaterialWriter& Writer) const
@@ -143,11 +143,12 @@ void FMaterialFacingNode::Describe(FGraphNodeDesc& Out) const
 {
     Out.Icon = EUIIcon::Move;
     Out.Hue = EUIHue::Sand;
-    Out.AddOutput("Way", Three);
+    AddResult(Out, "Way", Three);
 }
 
 void FMaterialFacingNode::Write(MMaterialWriter& Writer) const
 {
+    Writer.MarkFacing();
     Writer.Give("Way", FMaterialTerm("At.Normal", 3));
 }
 
@@ -183,7 +184,7 @@ void FMaterialAddNode::Describe(FGraphNodeDesc& Out) const
     Out.Hue = EUIHue::Steel;
     Out.AddInput("First", Any);
     Out.AddInput("Second", Any);
-    Out.AddOutput("Result", Any);
+    AddResult(Out, "Result", Any);
 }
 
 void FMaterialAddNode::Write(MMaterialWriter& Writer) const
@@ -200,7 +201,7 @@ void FMaterialSubtractNode::Describe(FGraphNodeDesc& Out) const
     Out.Hue = EUIHue::Steel;
     Out.AddInput("First", Any);
     Out.AddInput("Second", Any);
-    Out.AddOutput("Result", Any);
+    AddResult(Out, "Result", Any);
 }
 
 void FMaterialSubtractNode::Write(MMaterialWriter& Writer) const
@@ -217,7 +218,7 @@ void FMaterialMultiplyNode::Describe(FGraphNodeDesc& Out) const
     Out.Hue = EUIHue::Steel;
     Out.AddInput("First", Any);
     Out.AddInput("Second", Any);
-    Out.AddOutput("Result", Any);
+    AddResult(Out, "Result", Any);
 }
 
 void FMaterialMultiplyNode::Write(MMaterialWriter& Writer) const
@@ -234,7 +235,7 @@ void FMaterialDivideNode::Describe(FGraphNodeDesc& Out) const
     Out.Hue = EUIHue::Steel;
     Out.AddInput("First", Any);
     Out.AddInput("Second", Any);
-    Out.AddOutput("Result", Any);
+    AddResult(Out, "Result", Any);
 }
 
 void FMaterialDivideNode::Write(MMaterialWriter& Writer) const
@@ -251,7 +252,7 @@ void FMaterialPowerNode::Describe(FGraphNodeDesc& Out) const
     Out.Hue = EUIHue::Steel;
     Out.AddInput("Value", Any);
     Out.AddInput("Exponent", Any);
-    Out.AddOutput("Result", Any);
+    AddResult(Out, "Result", Any);
 }
 
 void FMaterialPowerNode::Write(MMaterialWriter& Writer) const
@@ -269,7 +270,7 @@ void FMaterialMixNode::Describe(FGraphNodeDesc& Out) const
     Out.AddInput("First", Any);
     Out.AddInput("Second", Any);
     Out.AddInput("Share", Number);
-    Out.AddOutput("Result", Any);
+    AddResult(Out, "Result", Any);
 }
 
 void FMaterialMixNode::Write(MMaterialWriter& Writer) const
@@ -288,7 +289,7 @@ void FMaterialClampNode::Describe(FGraphNodeDesc& Out) const
     Out.AddInput("Value", Any);
     Out.AddInput("Least", Number);
     Out.AddInput("Most", Number);
-    Out.AddOutput("Result", Any);
+    AddResult(Out, "Result", Any);
 }
 
 void FMaterialClampNode::Write(MMaterialWriter& Writer) const
@@ -304,7 +305,7 @@ void FMaterialOneMinusNode::Describe(FGraphNodeDesc& Out) const
     Out.Icon = EUIIcon::Plus;
     Out.Hue = EUIHue::Steel;
     Out.AddInput("Value", Any);
-    Out.AddOutput("Result", Any);
+    AddResult(Out, "Result", Any);
 }
 
 void FMaterialOneMinusNode::Write(MMaterialWriter& Writer) const
@@ -318,7 +319,7 @@ void FMaterialSineNode::Describe(FGraphNodeDesc& Out) const
     Out.Icon = EUIIcon::Plus;
     Out.Hue = EUIHue::Steel;
     Out.AddInput("Value", Any);
-    Out.AddOutput("Result", Any);
+    AddResult(Out, "Result", Any);
 }
 
 void FMaterialSineNode::Write(MMaterialWriter& Writer) const
@@ -336,7 +337,7 @@ void FMaterialRemapNode::Describe(FGraphNodeDesc& Out) const
     Out.AddInput("FromHigh", Number).Label = "From High";
     Out.AddInput("ToLow", Number).Label = "To Low";
     Out.AddInput("ToHigh", Number).Label = "To High";
-    Out.AddOutput("Result", Any);
+    AddResult(Out, "Result", Any);
 }
 
 void FMaterialRemapNode::Write(MMaterialWriter& Writer) const
@@ -356,7 +357,7 @@ void FMaterialStepNode::Describe(FGraphNodeDesc& Out) const
     Out.AddInput("Value", Any);
     Out.AddInput("From", Number);
     Out.AddInput("To", Number);
-    Out.AddOutput("Result", Any);
+    AddResult(Out, "Result", Any);
 }
 
 void FMaterialStepNode::Write(MMaterialWriter& Writer) const
@@ -372,9 +373,9 @@ void FMaterialSplitNode::Describe(FGraphNodeDesc& Out) const
     Out.Icon = EUIIcon::Plus;
     Out.Hue = EUIHue::Steel;
     Out.AddInput("Value", Any);
-    Out.AddOutput("X", Number);
-    Out.AddOutput("Y", Number);
-    Out.AddOutput("Z", Number);
+    AddResult(Out, "X", Number);
+    AddResult(Out, "Y", Number);
+    AddResult(Out, "Z", Number);
 }
 
 void FMaterialSplitNode::Write(MMaterialWriter& Writer) const
@@ -396,8 +397,8 @@ void FMaterialJoinNode::Describe(FGraphNodeDesc& Out) const
     Out.AddInput("X", Number);
     Out.AddInput("Y", Number);
     Out.AddInput("Z", Number);
-    Out.AddOutput("Two", FMaterialNode::Two);
-    Out.AddOutput("Three", FMaterialNode::Three);
+    AddResult(Out, "Two", FMaterialNode::Two);
+    AddResult(Out, "Three", FMaterialNode::Three);
 }
 
 void FMaterialJoinNode::Write(MMaterialWriter& Writer) const
@@ -416,7 +417,7 @@ void FMaterialNoiseNode::Describe(FGraphNodeDesc& Out) const
     Out.AddInput("Place", Any);
     Out.AddInput("Size", Number);
     Out.AddField("Detail");
-    Out.AddOutput("Result", Number);
+    AddResult(Out, "Result", Number);
 }
 
 void FMaterialNoiseNode::Write(MMaterialWriter& Writer) const
@@ -433,12 +434,63 @@ void FMaterialEdgeNode::Describe(FGraphNodeDesc& Out) const
     Out.Icon = EUIIcon::Moon;
     Out.Hue = EUIHue::Orange;
     Out.AddInput("Power", Number);
-    Out.AddOutput("Result", Number);
+    AddResult(Out, "Result", Number);
 }
 
 void FMaterialEdgeNode::Write(MMaterialWriter& Writer) const
 {
     Writer.MarkMoving();
+    Writer.MarkFacing();
     const FString Close = Writer.ReadAs(1, "Power", Power);
     Writer.Give("Result", Writer.Set(1, FString::Format("GetEdge(At, {})", Close)));
+}
+
+void FMaterialSetValueNode::Describe(FGraphNodeDesc& Out) const
+{
+    Out.Icon = EUIIcon::Save;
+    Out.Hue = EUIHue::Pink;
+    Out.bPicture = true;
+    Out.AddField("Name");
+    Out.AddInput("Value", Any);
+}
+
+void FMaterialSetValueNode::Write(MMaterialWriter& Writer) const
+{
+    Writer.Give("Value", Writer.Read("Value", Value));
+}
+
+void FMaterialGetValueNode::Describe(FGraphNodeDesc& Out) const
+{
+    Out.Icon = EUIIcon::Link;
+    Out.Hue = EUIHue::Pink;
+    Out.AddField("Name");
+    AddResult(Out, "Value", Any);
+}
+
+void FMaterialGetValueNode::Write(MMaterialWriter& Writer) const
+{
+    Writer.Give("Value", Writer.ReadNamed(Name));
+}
+
+void FMaterialCodeNode::Describe(FGraphNodeDesc& Out) const
+{
+    Out.Icon = EUIIcon::Code;
+    Out.Hue = EUIHue::Violet;
+    Out.Subject = Name;
+    for (const FString& Input : Inputs)
+    {
+        Out.AddInput(Input, Any);
+    }
+    static constexpr FName Types[] = {Number, Two, FMaterialNode::Color};
+    AddResult(Out, "Result", Types[static_cast<int32>(Result)]);
+}
+
+void FMaterialCodeNode::Write(MMaterialWriter& Writer) const
+{
+    TArray<FMaterialTerm> Terms;
+    for (const FString& Input : Inputs)
+    {
+        Terms.Add(Writer.ReadOr(Input, FMaterialTerm()));
+    }
+    Writer.Give("Result", Writer.Call(static_cast<int32>(Result) + 1, Code, Inputs, Terms));
 }

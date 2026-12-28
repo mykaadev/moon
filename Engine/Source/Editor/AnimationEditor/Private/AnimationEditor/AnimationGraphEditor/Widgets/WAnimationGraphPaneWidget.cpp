@@ -167,7 +167,7 @@ void WAnimationGraphPaneWidget::DrawValues(const CAnimationGraphStateComponent& 
         {
             LUILibrary::Tooltip(bFollows ? FString::Format("Follows {}", Values[Index].From) : FString::Format("In the game it follows {}. Here you set it.", Values[Index].From));
         }
-        LUILibrary::SameLine(LUILibrary::GetItemSpacing().X);
+        LUILibrary::SameLine();
         const MUIDisabledScope Disabled(bFollows);
         DrawValue(State.Values[CAnimationGraphStateComponent::FirstValue + Index], Index);
     }

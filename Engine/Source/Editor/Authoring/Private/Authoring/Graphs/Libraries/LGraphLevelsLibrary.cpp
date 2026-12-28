@@ -352,6 +352,7 @@ void LGraphLevelsLibrary::Place(FGraphNodeView& View, const FGraphNodeDesc& Desc
         View.Pins[Index].Label = !LGraphLayoutLibrary::HasLabel(Desc, Index) ? FString() : FString(LGraphLayoutLibrary::GetLabel(Pin));
     }
     View.LinesPlace = Layout.Lines;
+    View.PicturePlace = Desc.bPicture ? TOptional<FVector2>(Layout.Picture) : TOptional<FVector2>();
     View.LinesEnd = Layout.LinesEnd;
     View.Size = Layout.Size;
     View.Place = Corner + View.Size * 0.5f;

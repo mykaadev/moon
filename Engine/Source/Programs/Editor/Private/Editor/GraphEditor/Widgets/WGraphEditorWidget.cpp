@@ -64,7 +64,7 @@ void WGraphEditorWidget::Draw(FVector2 Size)
         LUILibrary::EndRegion();
         return;
     }
-    const bool bPane = Data.bShowPane && Data.Panes.IsValidIndex(Data.Pane);
+    const bool bPane = Data.bShowPane && Data.Pane < Data.PanelCount;
     if (bPane)
     {
         const float Scale = LUILibrary::Scaled(1.0f);
@@ -83,12 +83,12 @@ void WGraphEditorWidget::Draw(FVector2 Size)
 void WGraphEditorWidget::DrawPanes(FVector2 Size)
 {
     LUILibrary::BeginRegion("GraphEditor.Panes", Size);
-    if (Data.Panes.Num() > 1)
+    if (Data.PanelCount > 1)
     {
         TArray<FStringView> Titles;
-        for (const FGraphEditorPane& Each : Data.Panes)
+        for (int32 Index = 0; Index < Data.PanelCount; ++Index)
         {
-            Titles.Add(Each.Title);
+            Titles.Add(Data.Panes[Index].Title);
         }
         (void)LUILibrary::Segmented("GraphEditor.Pane", Titles, Data.Pane, {}, Size.X);
     }
@@ -122,6 +122,11 @@ void WGraphEditorWidget::DrawGraph(FVector2 Size)
     Shown = Data.Picture;
     for (const FGraphEditorPane& Each : Data.Panes)
     {
+        if (Data.bChanged)
+        {
+            // A value that is dragged is not in the file yet
+            Each.Pane->Read(LGraphEditorLibrary::GetGraph(Data));
+        }
         Each.Pane->Choose(Data.View.Chosen);
         Each.Pane->Update(Shown, Data.Level);
     }
@@ -154,7 +159,7 @@ void WGraphEditorWidget::DrawField(const FGraphNodeView& Node, FStringView Field
 
 void WGraphEditorWidget::DrawBar()
 {
-    if (!Data.Panes.IsEmpty())
+    if (Data.PanelCount > 0)
     {
         if (LUILibrary::IconButton(Data.bShowPane ? EUIIcon::ChevronLeft : EUIIcon::ChevronRight, Data.bShowPane ? "Hide the panel at the left" : "Show the panel at the left"))
         {

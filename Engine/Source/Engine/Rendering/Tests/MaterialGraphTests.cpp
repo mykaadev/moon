@@ -4,6 +4,7 @@
 #include "Rendering/MaterialGraphs/Libraries/LMaterialGraphsLibrary.h"
 #include "Rendering/MaterialGraphs/Objects/MMaterialWriter.h"
 #include "Rendering/MaterialGraphs/Types/FMaterialGraph.h"
+#include "Rendering/MaterialGraphs/Types/FMaterialPreviews.h"
 #include "Rendering/MaterialGraphs/Types/MaterialNodes.h"
 #include "Rendering/Objects/MShaderCompile.h"
 #include "Rendering/Objects/MShaderReloader.h"
@@ -212,4 +213,52 @@ TEST_CASE("Rendering - a material becomes a graph with the same values")
     CHECK((Holes.bHoles && !Holes.bHolesMove));
     CHECK(Holes.Slots.ContainsByPredicate([](const FMaterialSlot& Each) { return Each.Read == EMaterialImage::CutOut; }));
     CHECK(Values.ContainsByPredicate([&Simple](const FMaterialValue& Each) { return Each.Name == "Color" && Each.Color == Simple.Color; }));
+}
+
+TEST_CASE("Rendering - a material graph reads named values and code that a person wrote")
+{
+    FMaterialGraph Graph;
+    FMaterialColorNode Red;
+    Red.Value = FColor(255, 0, 0, 255);
+    AddNode(Graph, "Red", Red);
+    FMaterialSetValueNode Set;
+    Set.Name = "Paint";
+    AddNode(Graph, "Set", Set);
+    FMaterialGetValueNode Get;
+    Get.Name = "Paint";
+    AddNode(Graph, "Get", Get);
+    FMaterialCodeNode Own;
+    Own.Code = "const float3 Twice = A * 2.0;\nreturn Twice * abs(sin(At.Time));";
+    AddNode(Graph, "Own", Own);
+    AddNode(Graph, "Surface", FMaterialSurfaceNode());
+    AddLink(Graph, "Red", "Color", "Set", "Value");
+    AddLink(Graph, "Get", "Value", "Own", "A");
+    AddLink(Graph, "Own", "Result", "Surface", "Color");
+    const FMaterialCode Code = MMaterialWriter::Write(Graph);
+    CHECK(Code.Problems.IsEmpty());
+    const FString Wrong = Compile(Code.Text);
+    CHECK_MESSAGE(Wrong.IsEmpty(), Wrong.GetCStr());
+
+    // Each node but the plain color and the surface has a picture, and a mistake in the code names its node and its line
+    const FMaterialPreviews Previews = MMaterialWriter::WritePreviews(Graph);
+    CHECK(Previews.Nodes == TArray<FString>({FString("Set"), FString("Get"), FString("Own")}));
+    CHECK(Previews.bMoves);
+    const FString WrongPicture = Compile(Previews.Code.Text);
+    CHECK_MESSAGE(WrongPicture.IsEmpty(), WrongPicture.GetCStr());
+    Own.Code = "const float3 Twice = A;\nreturn Missing;";
+    Graph.Nodes[3].Value = Own;
+    const TOptional<FGraphProblem> Mistake = MMaterialWriter::ReadMistake(Compile(MMaterialWriter::Write(Graph).Text));
+    REQUIRE(Mistake.IsSet());
+    CHECK(Mistake->Part == "Own");
+    CHECK(Mistake->Message == "Line 2: undefined identifier 'Missing'.");
+
+    // A name that nothing sets, and a value that needs itself
+    Get.Name = "Glue";
+    Graph.Nodes[2].Value = Get;
+    CHECK(MMaterialWriter::Write(Graph).Problems.Num() == 1);
+    Get.Name = "Paint";
+    Graph.Nodes[2].Value = Get;
+    Graph.Links[0].From = "Get";
+    Graph.Links[0].Out = "Value";
+    CHECK_FALSE(MMaterialWriter::Write(Graph).Problems.IsEmpty());
 }

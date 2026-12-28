@@ -76,7 +76,7 @@ FMaterialGraph LMaterialGraphsLibrary::MakeGraph(const FMaterial& Material)
     // The images at the left, the values under each, and what joins them in the middle
     static constexpr float Middle = 260.0f;
     static constexpr float Right = 480.0f;
-    static constexpr float Row = 130.0f;
+    static constexpr float Row = 180.0f;
     static constexpr FStringView Surface = "Surface";
     FMaterialGraph Graph;
     float Down = 0.0f;

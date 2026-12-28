@@ -33,6 +33,7 @@ enum class EPropertySpecifier : uint8
     MeshPartOf,      // the sibling asset id whose mesh's parts a string names
     Options,         // the list that a string is picked from
     Suggestions,     // the list that helps to type a string
+    MultiLine,       // a string whose field shows several lines
     Localized,       // the category of the words for players that a string holds
     ClampMin,        // the smallest value the editor and a setting accept
     ClampMax,        // the largest value the editor and a setting accept
@@ -129,6 +130,9 @@ public: // Functions
     /** For a string that people type, with a menu of texts to take instead: a list as Options has it, such as Suggestions("InputActions"), or what
      * a property has on the entities of the world, such as Suggestions("Collider3D.Layer") */
     static constexpr FPropertySpecifier Suggestions(FStringView List) { return FPropertySpecifier(EPropertySpecifier::Suggestions, List); }
+
+    /** For a string with several lines, such as code: its field is as tall as the text */
+    static constexpr FPropertySpecifier MultiLine = FPropertySpecifier(EPropertySpecifier::MultiLine);
 
     /** For a text or a list of texts that players read, such as Localized("Items.Names"): languages translate it, under that category */
     static constexpr FPropertySpecifier Localized(FStringView Category) { return FPropertySpecifier(EPropertySpecifier::Localized, Category); }

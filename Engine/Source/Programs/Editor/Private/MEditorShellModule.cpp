@@ -4,6 +4,7 @@
 #include "Core/Modules/Objects/MRegistries.h"
 #include "Core/Settings/Registries/MSettingRegistry.h"
 #include "Editor/AssetTabs/Tools/MAssetTabsTool.h"
+#include "Editor/AssetViewerPanel/Objects/MMaterialPreviewPane.h"
 #include "Editor/AudioMixerPanel/Tools/MAudioMixerTool.h"
 #include "Editor/Autosave/Tools/MAutosaveTool.h"
 #include "Editor/Builds/Tools/MBuildsTool.h"
@@ -47,11 +48,13 @@
 #include "EditorFramework/EditorRegistries/Registries/MAssetEditorRegistry.h"
 #include "EditorFramework/EditorRegistries/Registries/MAssetValuesRegistry.h"
 #include "EditorFramework/EditorRegistries/Registries/MEditorToolRegistry.h"
+#include "EditorFramework/EditorRegistries/Registries/MGraphPaneRegistry.h"
 #include "EditorFramework/EditorRegistries/Registries/MGraphViewRegistry.h"
 #include "EditorFramework/EditorSettings/Types/FContentBrowserSettings.h"
 #include "EditorFramework/EditorSettings/Types/FEditorSettings.h"
 #include "GameUI/Types/FGameUIAssetTypes.h"
 #include "Input/Types/FInputAssetTypes.h"
+#include "Rendering/MaterialGraphs/Types/FMaterialGraph.h"
 #include "World/Types/FWorldAssetTypes.h"
 
 // The editor shell's one module class, where its own tools register their descs
@@ -105,6 +108,15 @@ public: // Functions
         References.Description = "What uses an asset, and what the asset uses. It is about an asset: its name, its path or its id";
         References.Make = &LReferencesLibrary::MakeGraph;
         Registries.GetRegistry<MGraphViewRegistry>().Register(MoveTemp(References));
+
+        FGraphPaneDesc Previews;
+        Previews.Id = "MaterialGraph.Previews";
+        Previews.Kind = FMaterialGraph::AssetType;
+        Previews.Create = [](IEditorContext& Editor, FAssetId Asset) -> TUniquePtr<MGraphPane>
+        {
+            return MakeUnique<MMaterialPreviewPane>(Editor, Asset);
+        };
+        Registries.GetRegistry<MGraphPaneRegistry>().Register(MoveTemp(Previews));
 
         LEditorFieldsLibrary::RegisterOptions(Registries);
         LAssetValueTypesLibrary::Register(Registries.GetRegistry<MAssetValuesRegistry>());

@@ -92,7 +92,7 @@ int32 WGraphWidget::Draw(FName Kind, IEditorContext& Editor, const FGraphPicture
         }
         if (Hovered != IndexNone)
         {
-            LUILibrary::Tooltip(Picture.Nodes[Hovered].Tooltip);
+            ShowTooltip(Picture.Nodes[Hovered]);
         }
         DrawPicture(Canvas, Picture, State, View, Hovered, nullptr);
 
@@ -416,6 +416,11 @@ void WGraphWidget::DrawLink(const WUICanvasWidget& Canvas, const FGraphPicture& 
     }
 }
 
+void WGraphWidget::ShowTooltip(const FGraphNodeView& Node)
+{
+    LUILibrary::Tooltip(Node.Problem.IsEmpty() ? Node.Tooltip : FString::Format("{}\n\n{}", Node.Tooltip, Node.Problem));
+}
+
 void WGraphWidget::DrawNode(const WUICanvasWidget& Canvas, const FGraphNodeView& Node, const FGraphViewState& State, const FUICanvasView& View, bool bHovered,
     const FGraphEditing* Editing)
 {
@@ -513,6 +518,17 @@ void WGraphWidget::DrawNode(const WUICanvasWidget& Canvas, const FGraphNodeView&
             }
         }
         DrawPins(Canvas, Node, Min, Scale, bFaint, Editing);
+        if (Node.PicturePlace.IsSet())
+        {
+            // Its place stays dark until the picture is there
+            const FVector2 Corner = Min + *Node.PicturePlace * Scale;
+            const FVector2 End = Corner + FVector2(LGraphLayoutLibrary::PictureSize, LGraphLayoutLibrary::PictureSize) * Scale;
+            Canvas.FillRect(Corner, End, Colors.Field, Rounding);
+            if (Node.PictureTexture != 0)
+            {
+                Canvas.ImagePart(Node.PictureTexture, Corner, End, Node.PictureMin, Node.PictureMax, Fade(FColor::White()));
+            }
+        }
         if (bText && !Node.Note.IsEmpty())
         {
             (void)Canvas.TextWrapped(FVector2(Min.X + 4.0f * Scale, Whole.Y + 4.0f * Scale), Node.Size.X * Scale - 8.0f * Scale, Node.Note, Fade(Colors.TextMuted));

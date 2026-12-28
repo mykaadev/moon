@@ -532,8 +532,12 @@ void SRenderAssetsSubsystem::ShowMaterial(FAssetId Id, const FMaterial& Values)
 
 void SRenderAssetsSubsystem::ShowGraph(FAssetId Id, const FMaterialGraph& Graph)
 {
+    ShowGraphCode(Id, MMaterialWriter::Write(Graph));
+}
+
+void SRenderAssetsSubsystem::ShowGraphCode(FAssetId Id, FMaterialCode Code)
+{
     // One that is not whole, such as while its links are made, keeps the last look
-    FMaterialCode Code = MMaterialWriter::Write(Graph);
     if (!Code.Problems.IsEmpty())
     {
         return;
@@ -605,6 +609,12 @@ bool SRenderAssetsSubsystem::PlaceMaterial(FLoadedMaterial& Loaded)
     Loaded.Material = TSharedPtr<AMaterialAsset>(Created.StealValue());
     Loaded.Error.Clear();
     return true;
+}
+
+FString SRenderAssetsSubsystem::GetGraphError(FAssetId Id) const
+{
+    const FLoadedGraph* const Known = Graphs.Find(Id);
+    return Known != nullptr && Known->Shader.IsValid() ? Known->Shader->GetError() : FString();
 }
 
 const SRenderAssetsSubsystem::FLoadedGraph& SRenderAssetsSubsystem::TakeGraph(FAssetId Id)

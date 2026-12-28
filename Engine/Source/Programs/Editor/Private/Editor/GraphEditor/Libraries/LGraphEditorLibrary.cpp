@@ -34,7 +34,10 @@ void LGraphEditorLibrary::MakePanes(FGraphEditorData& Data, MEditor& Editor)
         TUniquePtr<MGraphPane> Made = Desc.Create && IsFor(Desc, Data.Kind->Name, Editor) ? Desc.Create(Editor, Data.Asset) : nullptr;
         if (Made.IsValid())
         {
-            FGraphEditorPane& Pane = Data.Panes.Emplace();
+            // One without a panel goes last, so that the numbers of the tabs are those of the panels
+            const int32 Place = Desc.Title.IsEmpty() ? Data.Panes.Num() : Data.PanelCount++;
+            Data.Panes.Insert(FGraphEditorPane(), Place);
+            FGraphEditorPane& Pane = Data.Panes[Place];
             Pane.Title = Desc.Title;
             Pane.Pane = MoveTemp(Made);
         }

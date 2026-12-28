@@ -81,8 +81,8 @@ private: // Functions
     /** Gives the pipelines of Work to its shader */
     void Finish(FWork& Work);
 
-    /** Says in the log and in the shader of Work why it cannot be made */
-    static void Fail(const FWork& Work, FStringView Error);
+    /** Says in the shader of Work why it cannot be made, and in the log when that did not say so last */
+    void Fail(const FWork& Work, FStringView Error);
 
     /** A hash of Text and of the engine's own shader code, which it imports. A game, which has no such code, finds the cooked shader by it */
     [[nodiscard]] static uint64 GetKey(FStringView Text);
@@ -93,6 +93,9 @@ private: // Variables
 
     /** Where the pipelines go */
     class MVulkanAssetStore& Store;
+
+    /** The last mistake in the log since a shader was made: a material and the pictures of its nodes share their code */
+    FString ToldError;
 
     /** What makes them */
     const class MVulkanScenePipelines& Pipelines;

@@ -255,13 +255,18 @@ void MMaterialShaders::Finish(FWork& Work)
         return;
     }
     Shader->Number = Number.GetValue();
+    ToldError = FString();
 }
 
 void MMaterialShaders::Fail(const FWork& Work, FStringView Error)
 {
     if (const TSharedPtr<MMaterialShader> Shader = Work.Shader.Pin())
     {
-        LLogLibrary::Error(LogMaterialGraphs, "The shader of a material graph cannot be made: {}", Error);
         Shader->Error = FString(Error);
+        if (ToldError != Shader->Error)
+        {
+            LLogLibrary::Error(LogMaterialGraphs, "The shader of a material graph cannot be made: {}", Error);
+            ToldError = Shader->Error;
+        }
     }
 }

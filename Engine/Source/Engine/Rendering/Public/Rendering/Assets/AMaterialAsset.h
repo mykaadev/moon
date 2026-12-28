@@ -15,6 +15,9 @@ public: // Functions
     AMaterialAsset(const AMaterialAsset&) = delete;
     AMaterialAsset& operator=(const AMaterialAsset&) = delete;
 
+    /** True when a graph says how it looks, whose shader is there */
+    [[nodiscard]] bool HasGraph() const { return Shader.IsValid(); }
+
 private:
     // The renderer creates materials, and its scenes draw with them
     friend class MRenderer;

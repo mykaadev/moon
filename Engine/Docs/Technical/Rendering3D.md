@@ -143,6 +143,8 @@ A game that you [share](../Guides/11-SharingAGame.md) has no shader compiler, so
 | **Facing**, **Distance to the Eye**, **Time** | The way that the surface faces, how far away it is, and the seconds that the world has run |
 | **Add**, **Subtract**, **Multiply**, **Divide**, **Power**, **Mix**, **Clamp**, **One Minus**, **Sine**, **Remap**, **Step** | Math with numbers, places and colors |
 | **Split**, **Join** | The single numbers of a value, and a value made of single numbers |
+| **Set Value**, **Get Value** | A value with a name, which any other place of the graph reads without a link |
+| **Code** | What shader code of your own works out. See [Write shader code](../Toolkit/Materials.md#write-shader-code) |
 | **Noise**, **Edge Glow** | Soft spots, and a value that grows toward the edges of what you see |
 
 A single number fits every pin that takes more of them. A color and a place in the world both have three numbers, so they fit each other. When two values do not fit, the node says so, and the material shows without its graph until you fix it.

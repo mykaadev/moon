@@ -16,7 +16,7 @@ Value = { Type = "MaterialColorNode", Name = "Paint", Value = "#2C6E8FFF" }
 
 [[MaterialGraph.Nodes]]
 Id = "rust"
-Place = [0.0, 160.0]
+Place = [0.0, 120.0]
 Value = { Type = "MaterialNoiseNode", Size = 14.0, Detail = 5 }
 
 [[MaterialGraph.Nodes]]
@@ -26,27 +26,27 @@ Value = { Type = "MaterialNoiseNode", Size = 60.0, Detail = 2 }
 
 [[MaterialGraph.Nodes]]
 Id = "color"
-Place = [0.0, 480.0]
+Place = [0.0, 560.0]
 Value = { Type = "MaterialMixNode", First = 0.0 }
 
 [[MaterialGraph.Nodes]]
 Id = "dark"
-Place = [-260.0, 480.0]
+Place = [-260.0, 560.0]
 Value = { Type = "MaterialColorNode", Value = "#3A1C10FF" }
 
 [[MaterialGraph.Nodes]]
 Id = "light"
-Place = [-260.0, 620.0]
+Place = [-260.0, 690.0]
 Value = { Type = "MaterialColorNode", Value = "#A5522BFF" }
 
 [[MaterialGraph.Nodes]]
 Id = "amount"
-Place = [240.0, 480.0]
+Place = [240.0, 560.0]
 Value = { Type = "MaterialNumberNode", Name = "Rust", Value = 0.45 }
 
 [[MaterialGraph.Nodes]]
 Id = "soft"
-Place = [480.0, 480.0]
+Place = [480.0, 560.0]
 Value = { Type = "MaterialAddNode", Second = 0.06 }
 
 [[MaterialGraph.Nodes]]
@@ -61,12 +61,12 @@ Value = { Type = "MaterialMixNode" }
 
 [[MaterialGraph.Nodes]]
 Id = "metal"
-Place = [900.0, 200.0]
+Place = [900.0, 230.0]
 Value = { Type = "MaterialMixNode", First = 0.9, Second = 0.0 }
 
 [[MaterialGraph.Nodes]]
 Id = "rough"
-Place = [900.0, 380.0]
+Place = [900.0, 460.0]
 Value = { Type = "MaterialMixNode", First = 0.3, Second = 0.95 }
 
 [[MaterialGraph.Links]]
