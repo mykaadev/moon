@@ -24,7 +24,7 @@ A game starts in four steps: read the project, create the application, create th
 
 ## The description of a run
 
-<!-- stop {"id": "desc", "file": "Engine/Source/Programs/Game/Private/Game/GameProgram.cpp", "from": "TResult<FApplicationDesc> MakeProjectApplicationDesc", "to": null, "mark": ["LProjectsLibrary::LoadDescriptor", "ContentDirectory =", "StartupScene =", "LApplicationCommandLineLibrary::Apply"], "checked": "8fb5211357d2"} -->
+<!-- stop {"id": "desc", "file": "Engine/Source/Programs/Game/Private/Game/GameProgram.cpp", "from": "TResult<FApplicationDesc> MakeProjectApplicationDesc", "to": null, "mark": ["LProjectsLibrary::LoadDescriptor", "ContentDirectory =", "StartupScene =", "LApplicationCommandLineLibrary::Apply"], "checked": "8a446024a5c8"} -->
 
 A shared game has its content in packed files, so this function mounts them first. Then it turns the project file into settings: the title, the content folder, the first scene, the file with the keys, and the folder for saved games. In a released game, the options of the player are in a file beside them. The command line comes last, so it can change some of them, such as the first scene and the size of the window.
 

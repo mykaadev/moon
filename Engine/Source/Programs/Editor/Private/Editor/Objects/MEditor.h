@@ -17,8 +17,8 @@ public: // Variables
     static constexpr FStringView ShortcutsSection = "Keyboard Shortcuts";
 
 public: // Functions
-    /** An editor for the project ProjectName, which plays the game that InCreateGame makes */
-    MEditor(FStringView InProjectName, FCreateGameFunction InCreateGame);
+    /** An editor for the project in the file InProjectFile, which players know as InProjectTitle. Play runs the game that InCreateGame makes */
+    MEditor(FStringView InProjectFile, FStringView InProjectTitle, FCreateGameFunction InCreateGame);
 
     /** Checks that OnShutdown ran */
     ~MEditor() override;
@@ -228,8 +228,11 @@ public: // Functions
     /** Brings Details to the front with its menu of components to add open */
     void OpenAddComponentMenu();
 
-    /** The name of the project */
+    /** The name of the project, as its files have it */
     [[nodiscard]] const FString& GetProjectName() const { return ProjectName; }
+
+    /** The name of the project for people, which can have spaces */
+    [[nodiscard]] const FString& GetProjectTitle() const { return ProjectTitle; }
 
     /** The tool ToolType found by its ToolId; null before the tools are made */
     template <typename ToolType>
@@ -260,7 +263,7 @@ public: // Functions
     [[nodiscard]] class SDebugDrawSubsystem* GetDebugDraw() const;
 
     /** The project file */
-    [[nodiscard]] FString GetProjectFile() const;
+    [[nodiscard]] const FString& GetProjectFile() const { return ProjectFile; }
 
     /** What a property grid needs to show assets, pieces and lists */
     [[nodiscard]] struct FPropertyGridContext MakeGridContext() override;
@@ -399,8 +402,14 @@ private: // Variables
     /** The log category of the editor */
     static constexpr FLogCategory LogEditor = FLogCategory("Editor");
 
-    /** The name of the project */
+    /** The project file */
+    FString ProjectFile;
+
+    /** The name of the project, as its files have it */
     FString ProjectName;
+
+    /** The name of the project for people */
+    FString ProjectTitle;
 
     /** Makes the game when Play starts */
     FCreateGameFunction CreateGame = nullptr;

@@ -172,7 +172,7 @@ TResult<FCommandResult> MEditor::RunPlay(const FCommandArguments& Arguments)
 {
     const bool bSimulate = Arguments.IsOn("simulate");
     Play(bSimulate, Arguments.IsOn("here") ? TOptional<FVector>(GetViewCenter()) : TOptional<FVector>());
-    return FCommandResult(FString::Format("{} {}.", bSimulate ? "Simulating" : "Playing", ProjectName));
+    return FCommandResult(FString::Format("{} {}.", bSimulate ? "Simulating" : "Playing", ProjectTitle));
 }
 
 TResult<FCommandResult> MEditor::RunEject()
@@ -353,7 +353,7 @@ void MEditor::RegisterRestartCommands()
         ENGINE_RETURN_IF_ERROR(Started);
         const TSharedPtr<TUniquePtr<MProjectBuildTask>> Writing = MakeShared<TUniquePtr<MProjectBuildTask>>(Started.StealValue());
         FEditorTask Task;
-        Task.Text = FString::Format("Writing the solution of {}", ProjectName);
+        Task.Text = FString::Format("Writing the solution of {}", ProjectTitle);
         Task.Update = [this, Writing, File = GetProjectFile()](FEditorTask& Shown)
         {
             MProjectBuildTask& Build = **Writing;
@@ -381,7 +381,7 @@ void MEditor::RegisterRestartCommands()
             (*Writing)->Cancel();
         };
         GetTool<MTasksTool>().Start(MoveTemp(Task));
-        return FCommandResult(FString::Format("Writing the solution of {}...", ProjectName));
+        return FCommandResult(FString::Format("Writing the solution of {}...", ProjectTitle));
     };
     Commands->Register(MoveTemp(OpenCodeCommand));
 }

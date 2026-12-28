@@ -26,6 +26,9 @@ struct FApplicationDesc final
     /** The splash that shows until the first frame is there; unset for none. Automated runs show none */
     TOptional<FSplashDesc> Splash;
 
+    /** The project file; empty for an application without a project */
+    FString ProjectFile;
+
     /** The folder with the project's settings files; empty for an application without a project */
     FString ConfigDirectory;
 

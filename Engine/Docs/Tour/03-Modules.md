@@ -12,7 +12,7 @@ Each engine feature is a module, and so is your game. The build lists the module
 
 ## RunEditorShell
 
-<!-- stop {"id": "run-ed", "file": "Engine/Source/Programs/Editor/Private/Editor/EditorShell.cpp", "from": "int RunEditorShell(", "to": null, "mark": ["bDrawWorld = false", "bSetUpGame = false", "MApplication::Create", "MEditor Editor", "Run(Editor)"], "checked": "9bb458aebd0b"} -->
+<!-- stop {"id": "run-ed", "file": "Engine/Source/Programs/Editor/Private/Editor/EditorShell.cpp", "from": "int RunEditorShell(", "to": null, "mark": ["bDrawWorld = false", "bSetUpGame = false", "MApplication::Create", "MEditor Editor", "Run(Editor)"], "checked": "1a5ec707514f"} -->
 
 The editor and the game run the same MApplication, with a different client. Here the editor tells the application not to draw the world, and not to load the first scene and the input actions. The editor does this itself. It also names its splash, which shows while it starts.
 
@@ -80,7 +80,7 @@ An engine module has the same form as a game module. Register adds only the scen
 
 ## MEditor::OnStart
 
-<!-- stop {"id": "ed-start", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditor.cpp", "from": "void MEditor::OnStart(", "to": null, "mark": ["MakeDocument()", "GetRegistry<MCommandRegistry>()", "SetHistory", "CreateTools();", "RegisterCommands();", "OpenFirstScene();"], "checked": "47a5761ed7a8"} -->
+<!-- stop {"id": "ed-start", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditor.cpp", "from": "void MEditor::OnStart(", "to": null, "mark": ["MakeDocument()", "GetRegistry<MCommandRegistry>()", "SetHistory", "CreateTools();", "RegisterCommands();", "OpenFirstScene();"], "checked": "b0374544630f"} -->
 
 The editor opens a document for the scene, takes the commands, makes its tools with their panels, turns on its default views, and opens the first scene.
 

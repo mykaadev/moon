@@ -33,8 +33,8 @@
 #include "World/Prefabs/Subsystems/SPrefabLibrarySubsystem.h"
 #include "World/Scenes/Libraries/LSceneLibrary.h"
 
-MEditor::MEditor(FStringView InProjectName, FCreateGameFunction InCreateGame)
-    : ProjectName(InProjectName), CreateGame(InCreateGame)
+MEditor::MEditor(FStringView InProjectFile, FStringView InProjectTitle, FCreateGameFunction InCreateGame)
+    : ProjectFile(InProjectFile), ProjectName(LPathLibrary::GetBaseFileName(InProjectFile)), ProjectTitle(InProjectTitle), CreateGame(InCreateGame)
 {
 }
 
@@ -60,7 +60,7 @@ void MEditor::OnStart(MApplication& InApplication)
     OnSceneFilesAdded();
     CreateTools();
     LDebugTogglesLibrary::ShowEditorDefaults(*this);
-    LLogLibrary::Info(LogEditor, "Editing {}. Play runs the game in the viewport.", ProjectName);
+    LLogLibrary::Info(LogEditor, "Editing {}. Play runs the game in the viewport.", ProjectTitle);
     RegisterCommands();
     RegisterShortcutSettings();
     Application->GetSubsystem<SPrefabLibrarySubsystem>().SetOnFilesChanged([this]()
@@ -277,7 +277,7 @@ void MEditor::Play(bool bSimulate, TOptional<FVector> Start)
     Application->SetPlayStart(Start);
     Game = CreateGame();
     ENGINE_CHECKF(Game.IsValid(), "CreateGame() returned nothing for the project '{}'.", ProjectName);
-    LLogLibrary::Info(LogEditor, "{} {}.", bSimulate ? "Simulating" : "Playing", ProjectName);
+    LLogLibrary::Info(LogEditor, "{} {}.", bSimulate ? "Simulating" : "Playing", ProjectTitle);
     Game->OnStart(*Application);
     SetEjected(bSimulate);
     ShowKeptSelection();
@@ -415,7 +415,7 @@ void MEditor::Stop()
     OtherDebugMode = FString();
     Application->SetPlayStart({});
     ShowKeptSelection();
-    LLogLibrary::Info(LogEditor, "Stopped {}; the play world is gone.", ProjectName);
+    LLogLibrary::Info(LogEditor, "Stopped {}; the play world is gone.", ProjectTitle);
 }
 
 MTransactions& MEditor::GetTransactions() const

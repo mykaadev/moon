@@ -264,12 +264,6 @@ FAuthoringCommandContext MEditor::MakeAuthoringContext()
     return Context;
 }
 
-FString MEditor::GetProjectFile() const
-{
-    const FString Content = LPathLibrary::Normalize(Application->GetSubsystem<MAssetRegistry>().GetContentDirectory());
-    return LPathLibrary::Combine(LPathLibrary::GetDirectory(Content), FString::Format("{}.{}", ProjectName, FProjectDescriptor::FileExtension));
-}
-
 TResult<void> MEditor::SaveBeforeRestart()
 {
     if (!HasUnsavedChanges())
@@ -326,12 +320,11 @@ TResult<FCommandResult> MEditor::SetStartupScene()
     {
         return MakeError("{} is not an asset yet; save it with a name first.", GetSceneDocument().GetName());
     }
-    const FString ProjectFile = GetProjectFile();
     TResult<FProjectDescriptor> Project = LProjectsLibrary::LoadDescriptor(ProjectFile);
     ENGINE_RETURN_IF_ERROR(Project);
     Project->StartupScene = Scene->Id;
     ENGINE_RETURN_IF_ERROR(LProjectsLibrary::SaveDescriptor(*Project, ProjectFile));
-    return FCommandResult(FString::Format("{} is the startup scene of {}.", GetSceneDocument().GetName(), ProjectName));
+    return FCommandResult(FString::Format("{} is the startup scene of {}.", GetSceneDocument().GetName(), ProjectTitle));
 }
 
 void MEditor::OpenFirstScene()

@@ -477,7 +477,7 @@ FBuildFailedView MMainWindowTool::GetBuildFailed()
     const bool bShare = Task != nullptr && Task->GetTarget() == EBuildTarget::Share;
     FBuildFailedView View;
     View.Title = bShare ? "The game is not ready to share" : "The game does not compile";
-    View.Summary = FString::Format("{} in {} ({}).{}", FString::FormatCount(Errors.Num(), "error", "errors"), Editor.GetProjectName(),
+    View.Summary = FString::Format("{} in {} ({}).{}", FString::FormatCount(Errors.Num(), "error", "errors"), Editor.GetProjectTitle(),
         Task != nullptr ? FStringView(Task->GetConfiguration()) : FStringView(),
         bShare ? "" : " Play in the editor still runs the game this editor was built with.");
     for (int32 Index = 0; Index < Errors.Num() && Index < 6; ++Index)
@@ -491,7 +491,7 @@ FAboutView MMainWindowTool::GetAbout()
 {
     FAboutView View;
     View.Version = FString::Format("Version {} \xC2\xB7 {}", ENGINE_VERSION_TEXT, GetBuildText());
-    View.Project = FString(Editor.GetProjectName());
+    View.Project = FString(Editor.GetProjectTitle());
     View.EngineFolder = FString(ENGINE_DIRECTORY);
     return View;
 }

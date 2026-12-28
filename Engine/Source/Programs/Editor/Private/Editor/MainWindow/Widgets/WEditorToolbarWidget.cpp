@@ -22,7 +22,7 @@ void WEditorToolbarWidget::Draw()
         // The crescent and the project, then the menus
         LUILibrary::Icon(EUIIcon::Moon, EUITone::Muted);
         LUILibrary::SameLine(6.0f);
-        LUILibrary::TextInFont(Editor.GetProjectName(), EUIFont::Strong);
+        LUILibrary::TextInFont(Editor.GetProjectTitle(), EUIFont::Strong);
         LUILibrary::SameLine(10.0f);
         DrawMenus();
 
