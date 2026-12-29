@@ -126,19 +126,6 @@ private: // Types
         TUniquePtr<struct FVulkanBuffer> Indices;
     };
 
-    /** What the sprite shader gets with each batch: pixels to clip space */
-    struct FSpriteConstants
-    {
-        /** Multiplies a position */
-        FVector2 Scale;
-
-        /** Then is added */
-        FVector2 Offset;
-
-        /** The picture of the light on them, among all textures; 0 for what shows as it is */
-        uint32 Light = 0;
-    };
-
     /** What the frame drew, counted for Insights */
     struct FFrameCounts
     {

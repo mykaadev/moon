@@ -7,16 +7,16 @@ struct FFlatLight
     // Where it is on the picture, in clip space without depth
     float3 Clip;
 
-    // How far it reaches, in centimeters
+    // How far it reaches, in centimeters; 0 for the sun, which reaches everything
     float Range;
 
-    // Its brightness in candela, times its color and the exposure
+    // Its brightness in candela, or in lux for the sun, times its color and the exposure
     float3 Intensity;
 
     // How far in front of the plane it hangs, in centimeters
     float Height;
 
-    // The way it shines: right and up on the plane, then off it
+    // The way it shines: right and up on the plane, then off it. For the sun the way to it: right and down on the picture
     float3 Direction;
 
     // How far off the plane its cone starts
@@ -41,9 +41,11 @@ struct FFlatLightConstants
 
     // How one centimeter to the right and one up on the plane move a point in clip space
     float3 Right;
-    float Unused;
+
+    // The picture of how far what is drawn tilts, among all textures; only for FragmentOnBumps
+    uint Bumps;
     float3 Up;
-    float AlsoUnused;
+    float Unused;
 };
 
 [[vk::push_constant]]
@@ -71,10 +73,15 @@ FFlatLightOutput VertexMain(uint Vertex : SV_VertexID, uint Instance : SV_Instan
 {
     const FFlatLight Light = Constants.Lights[Instance];
     FFlatLightOutput Output;
-    Output.Offset = (float2(Vertex & 1, Vertex >> 1) * 2.0 - 1.0) * Light.Range;
+    const float2 Corner = float2(Vertex & 1, Vertex >> 1) * 2.0 - 1.0;
+    Output.Offset = Corner * Light.Range;
     const float3 Clip = Light.Clip + Constants.Right * Output.Offset.x + Constants.Up * Output.Offset.y;
     Output.Position = float4(Clip.xy, 0.0, Clip.z);
     Output.Light = Instance;
+    if (Light.Range == 0.0)
+    {
+        Output.Position = float4(Corner, 0.0, 1.0);
+    }
     return Output;
 }
 
@@ -129,17 +136,60 @@ float GetShown(FFlatLight Light, float2 Offset)
     return smoothstep(0.0, 1.0, Shown / float(Looks));
 }
 
+// How much of a light a surface gets that tilts by Tilt, as many times what a flat one gets. The light comes from the way Toward beside the
+// plane, 1 long when all of it comes from the side
+float GetFacing(float2 Tilt, float2 Toward)
+{
+    return max(sqrt(saturate(1.0 - dot(Tilt, Tilt))) + dot(Tilt, Toward), 0.0);
+}
+
+// How bright the light is at Offset from it, for each candela, where nothing stands in its way
+float GetStrength(FFlatLight Light, float2 Offset)
+{
+    const float Distance2 = dot(Offset, Offset);
+    const float Ratio = Distance2 / (Light.Range * Light.Range);
+    const float Window = saturate(1.0 - Ratio * Ratio);
+    const float3 Way = float3(Offset, -Light.Depth);
+    const float Cosine = dot(Way, Light.Direction) / max(length(Way), 0.01);
+    const float Cone = saturate((Cosine - Light.CosOuter) / (Light.CosInner - Light.CosOuter));
+    return 10000.0 / (Distance2 + Light.Height * Light.Height) * (Window * Window) * (Cone * Cone);
+}
+
+// The light on flat sprites
 [shader("fragment")]
 float4 FragmentMain(FFlatLightOutput Input) : SV_Target
 {
     const FFlatLight Light = Constants.Lights[Input.Light];
-    const float Distance2 = dot(Input.Offset, Input.Offset);
-    const float Ratio = Distance2 / (Light.Range * Light.Range);
-    const float Window = saturate(1.0 - Ratio * Ratio);
-    const float3 Way = float3(Input.Offset, -Light.Depth);
-    const float Cosine = dot(Way, Light.Direction) / max(length(Way), 0.01);
-    const float Cone = saturate((Cosine - Light.CosOuter) / (Light.CosInner - Light.CosOuter));
-    float Strength = 10000.0 / (Distance2 + Light.Height * Light.Height) * (Window * Window) * (Cone * Cone);
+    float Strength = GetStrength(Light, Input.Offset);
+    if (Strength <= 0.0)
+    {
+        discard;
+    }
+    if (Light.FirstDistance != NoShadows)
+    {
+        Strength *= GetShown(Light, Input.Offset);
+    }
+    return float4(Light.Intensity * Strength, 0.0);
+}
+
+// The light where some sprites have bumps. An own entry, so that a scene without any pays nothing for them
+[shader("fragment")]
+float4 FragmentOnBumps(FFlatLightOutput Input) : SV_Target
+{
+    const FFlatLight Light = Constants.Lights[Input.Light];
+
+    // How one pixel to the right and one down move the place on the plane
+    const float2 AcrossX = ddx(Input.Offset);
+    const float2 AcrossY = ddy(Input.Offset);
+    const float2 Tilt = Textures[Constants.Bumps].Load(int3(int2(Input.Position.xy), 0)).rg;
+    if (Light.Range == 0.0)
+    {
+        return float4(Light.Intensity * GetFacing(Tilt, Light.Direction.xy), 0.0);
+    }
+    const float2 OnPlane = AcrossX * Tilt.x + AcrossY * Tilt.y;
+    const float2 Turned = OnPlane * (length(Tilt) / max(length(OnPlane), 1.0e-6));
+    const float2 Toward = -Input.Offset / sqrt(dot(Input.Offset, Input.Offset) + Light.Height * Light.Height);
+    float Strength = GetStrength(Light, Input.Offset) * GetFacing(Turned, Toward);
     if (Strength <= 0.0)
     {
         discard;

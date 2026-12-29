@@ -517,9 +517,14 @@ void MVulkanScenePipelines::DescribeAll()
     AddFullScreen(EScenePipeline::WindView, "Wind over the ground", WindView, Target).Blend = EBlend::Over;
     AddCompute(EScenePipeline::WindArrows, "Wind arrows", WindView, "ArrowMain");
 
-    FPipelineDesc& FlatLights = AddFullScreen(EScenePipeline::FlatLights, "Lights of a 2D scene", FShaderCode("FlatLight", FlatLightSpirv), LightFormat);
-    FlatLights.Blend = EBlend::Add;
-    FlatLights.bStrip = true;
+    for (const bool bBumps : {false, true})
+    {
+        FPipelineDesc& FlatLights = AddFullScreen(bBumps ? EScenePipeline::FlatLightsOnBumps : EScenePipeline::FlatLights,
+            bBumps ? "Lights on bumps of a 2D scene" : "Lights of a 2D scene", FShaderCode("FlatLight", FlatLightSpirv), LightFormat);
+        FlatLights.Fragment = bBumps ? "FragmentOnBumps" : "FragmentMain";
+        FlatLights.Blend = EBlend::Add;
+        FlatLights.bStrip = true;
+    }
 
     const FShaderCode Sprite = FShaderCode("Sprite", SpriteSpirv);
     FPipelineDesc& Sprites = AddFullScreen(EScenePipeline::Sprites, "Sprites", Sprite, Target);
@@ -532,6 +537,14 @@ void MVulkanScenePipelines::DescribeAll()
     Layers.Fragment = "FragmentLayers";
     Layers.Input = EVertexInput::Sprite;
     Layers.Blend = EBlend::AlphaAdd;
+    FPipelineDesc& Normals = AddFullScreen(EScenePipeline::SpriteNormals, "Normals of sprites", Sprite, Target);
+    Normals.Fragment = "FragmentNormals";
+    Normals.Input = EVertexInput::Sprite;
+    Normals.Blend = EBlend::AlphaOver;
+    FPipelineDesc& Bumps = AddFullScreen(EScenePipeline::SpriteBumps, "Bumps of sprites", Sprite, BumpFormat);
+    Bumps.Fragment = "FragmentBumps";
+    Bumps.Input = EVertexInput::Sprite;
+    Bumps.Blend = EBlend::AlphaOver;
 }
 
 void MVulkanScenePipelines::DescribeMeshes()

@@ -77,6 +77,7 @@ void MRenderer::SetFlatLights(const FFlatLights& Lights, const FCameraView& View
     FDrawFlatView Drawn;
     Drawn.Size = Size;
     Drawn.Even = Lights.Even * Lights.Exposure;
+    Drawn.Sun = Lights.Sun * Lights.Exposure;
     Drawn.Right = ToClip(FVector2(1.0f, 0.0f)) - Origin;
     Drawn.Up = ToClip(FVector2(0.0f, 1.0f)) - Origin;
     Drawn.FirstLight = DrawList->FlatLights.Num();
@@ -97,6 +98,13 @@ void MRenderer::SetFlatLights(const FFlatLights& Lights, const FCameraView& View
         Each.Size = Light.Size;
         Each.FirstDistance = Light.FirstDistance != IndexNone ? FirstDistance + static_cast<uint32>(Light.FirstDistance) : FDrawFlatLight::NoShadows;
     }
+
+    // The way to the sun as the picture shows it, as long as it is on the plane
+    FDrawFlatLight& Sun = DrawList->FlatLights.Emplace();
+    const FVector Way = Drawn.Right * Lights.ToSun.X + Drawn.Up * Lights.ToSun.Y;
+    const FVector2 Shown = FVector2(Way.X * Size.X, Way.Y * Size.Y).GetSafeNormal() * Lights.ToSun.Length();
+    Sun.Intensity = FVector(Drawn.Sun.R, Drawn.Sun.G, Drawn.Sun.B);
+    Sun.Direction = FVector(Shown.X, Shown.Y, 0.0f);
     DrawList->Passes.Last().FlatViews.Add(Drawn);
 }
 
@@ -115,13 +123,15 @@ void MRenderer::RunPostProcesses(TArrayView<const FPostProcessRun> Runs)
     Over.Runs.Append(Runs.GetData(), Runs.Num());
 }
 
-void MRenderer::DrawTriangles(const ATextureAsset* Texture, TArrayView<const FRenderVertex> Vertices, TArrayView<const int32> Indices, bool bAdds, bool bLit)
+void MRenderer::DrawTriangles(const ATextureAsset* Texture, TArrayView<const FRenderVertex> Vertices, TArrayView<const int32> Indices, bool bAdds, bool bLit,
+    const ATextureAsset* NormalMap)
 {
-    const uint32 TextureIndex = Texture != nullptr ? Texture->Image->TextureIndex : 0;
     FDrawBatch& Batch = GetBatch(bAdds, bLit);
+    Batch.bBumps = Batch.bBumps || NormalMap != nullptr;
     const uint32 First = static_cast<uint32>(DrawList->Vertices.Num());
     FDrawVertex Drawn;
-    Drawn.Texture = TextureIndex;
+    Drawn.Texture = static_cast<uint16>(Texture != nullptr ? Texture->Image->TextureIndex : 0);
+    Drawn.NormalMap = static_cast<uint16>(NormalMap != nullptr ? NormalMap->Image->TextureIndex : 0);
     for (const FRenderVertex& Vertex : Vertices)
     {
         Drawn.Position = Vertex.Position;
@@ -180,7 +190,7 @@ void MRenderer::AddQuad(const TStaticArray<FVector2, 4>& Corners, const TStaticA
     const uint32 First = static_cast<uint32>(DrawList->Vertices.Num());
     FDrawVertex Drawn;
     Drawn.Color = GetViewColor(Color, Batch);
-    Drawn.Texture = Texture;
+    Drawn.Texture = static_cast<uint16>(Texture);
     for (int32 Corner = 0; Corner < 4; ++Corner)
     {
         Drawn.Position = Corners[Corner];
@@ -216,12 +226,13 @@ FDrawBatch& MRenderer::GetBatch(bool bAdds, bool bLit)
     TArray<FDrawBatch>& Batches = Pass.Batches;
     const uint32 NextIndex = static_cast<uint32>(DrawList->Indices.Num());
     const bool bLayers = Look.HasLayers();
+    const bool bNormals = Look.Color == EViewColor::Normals;
     const int32 FlatView = bLit ? Pass.FlatViews.Num() - 1 : IndexNone;
     if (Batches.Num() > (Pass.Overs.IsEmpty() ? 0 : Pass.Overs.Last().BatchCount))
     {
         FDrawBatch& Last = Batches.Last();
         if (Last.ViewportPosition == Area.Position && Last.ViewportSize == Area.Size
-            && Last.FirstIndex + Last.IndexCount == NextIndex && Last.bLayers == bLayers && Last.bAdds == bAdds && Last.FlatView == FlatView)
+            && Last.FirstIndex + Last.IndexCount == NextIndex && Last.bLayers == bLayers && Last.bNormals == bNormals && Last.bAdds == bAdds && Last.FlatView == FlatView)
         {
             return Last;
         }
@@ -231,6 +242,7 @@ FDrawBatch& MRenderer::GetBatch(bool bAdds, bool bLit)
     Batch.ViewportSize = Area.Size;
     Batch.FirstIndex = NextIndex;
     Batch.bLayers = bLayers;
+    Batch.bNormals = bNormals;
     Batch.bAdds = bAdds;
     Batch.FlatView = FlatView;
     return Batch;

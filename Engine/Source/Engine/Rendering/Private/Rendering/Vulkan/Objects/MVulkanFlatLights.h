@@ -21,11 +21,18 @@ public: // Functions
     /** Copies the lights of List to where the GPU reads those of the frame in Slot */
     void Upload(int32 Slot, const struct FDrawList& List);
 
-    /** Draws the picture of View, kept under Key from frame to frame, with the lights of the frame in Slot. Gives its place among all textures */
-    [[nodiscard]] uint32 Record(VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawFlatView& View, uint64 Key, int32 Slot, uint64 Frame);
+    /** Draws the picture of the view Index of Pass, kept under Key from frame to frame, with the lights of the frame in Slot and the bumps of
+     * its sprites, whose corners are in Vertices and Indices. Gives its place among all textures */
+    [[nodiscard]] uint32 Record(VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawPass& Pass, int32 Index, const FVulkanBuffer& Vertices,
+        const FVulkanBuffer& Indices, uint64 Key, int32 Slot, uint64 Frame);
 
     /** Releases the pictures that no view needed since the frame before Frame */
-    void ReleaseUnused(uint64 Frame) { Pictures.ReleaseUnused(Frame); }
+    void ReleaseUnused(uint64 Frame);
+
+private: // Functions
+    /** Draws how the lit sprites of the view Index of Pass tilt, the front ones over those behind. Gives its place among all textures, 0 when all are flat */
+    [[nodiscard]] uint32 RecordBumps(VkCommandBuffer Commands, class MVulkanFrames& Frames, const struct FDrawPass& Pass, int32 Index, const FVulkanBuffer& Vertices,
+        const FVulkanBuffer& Indices, uint64 Key, uint64 Frame);
 
 private: // Variables
     /** The device */
@@ -35,6 +42,9 @@ private: // Variables
     TUniquePtr<FVulkanBuffer> Lights[FramesInFlight];
     TUniquePtr<FVulkanBuffer> Distances[FramesInFlight];
 
-    /** The light of each view, half as large as the view each way */
+    /** The light of each view: half as large as the view each way, or as large as it when its sprites have bumps */
     MVulkanViewPictures Pictures;
+
+    /** The bumps of each view that has some */
+    MVulkanViewPictures Bumps;
 };

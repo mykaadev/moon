@@ -202,9 +202,10 @@ public: // Functions
     void RunPostProcesses(TArrayView<const struct FPostProcessRun> Runs);
 
     /** Draws screen-space triangles from Vertices, three Indices per triangle. With bAdds they add their light to what is there; with bLit the
-     * lights that SetFlatLights gave light them */
+     * lights that SetFlatLights gave light them, and shade the bumps that NormalMap holds */
     void DrawTriangles(const class ATextureAsset* Texture, TArrayView<const struct FRenderVertex> Vertices,
-        TArrayView<const int32> Indices, bool bAdds = false, bool bLit = false);
+        TArrayView<const int32> Indices, bool bAdds = false, bool bLit = false,
+        const class ATextureAsset* NormalMap = nullptr);
 
     /** Draws a line in screen space, Thickness pixels wide */
     void DrawLine(FVector2 From, FVector2 To, FColor Color, float Thickness = 1.0f);

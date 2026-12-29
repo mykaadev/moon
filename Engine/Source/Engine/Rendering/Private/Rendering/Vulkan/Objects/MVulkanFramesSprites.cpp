@@ -11,6 +11,7 @@
 #include "Rendering/Vulkan/Objects/MVulkanFlatPosts.h"
 #include "Rendering/Vulkan/Objects/MVulkanScene.h"
 #include "Rendering/Vulkan/Objects/MVulkanScenePipelines.h"
+#include "Rendering/Vulkan/Types/VulkanShaderTypes.h"
 
 TResult<void> MVulkanFrames::AddPostProcess(const FPostProcessDesc& Desc)
 {
@@ -50,10 +51,11 @@ void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, con
             Scene->Record(Commands, *this, Pass.Scene.GetValue(), ViewKey, TargetSerial, FrameNumber);
         }
         TArray<uint32> Lights;
-        for (const FDrawFlatView& View : Pass.FlatViews)
+        for (int32 View = 0; View < Pass.FlatViews.Num(); ++View)
         {
             int32& Index = FlatViewsOfTarget.FindOrAdd(TargetSerial);
-            Lights.Add(FlatLights->Record(Commands, *this, View, (TargetSerial << 8) | static_cast<uint64>(LMathLibrary::Min(Index, 255)), Current, FrameNumber));
+            Lights.Add(FlatLights->Record(Commands, *this, Pass, View, *Slot.Vertices, *Slot.Indices,
+                (TargetSerial << 8) | static_cast<uint64>(LMathLibrary::Min(Index, 255)), Current, FrameNumber));
             ++Index;
         }
         RecordPass(Commands, Slot, Pass, Target, ViewKey, Lights);
@@ -128,6 +130,7 @@ void MVulkanFrames::RecordBatches(
     for (const FDrawBatch& Batch : Batches)
     {
         if (const EScenePipeline Wanted = Batch.bLayers ? EScenePipeline::SpriteLayers
+                : Batch.bNormals ? EScenePipeline::SpriteNormals
                 : Batch.bAdds ? EScenePipeline::AddedSprites : EScenePipeline::Sprites;
             Wanted != Bound)
         {
@@ -148,9 +151,7 @@ void MVulkanFrames::RecordBatches(
         const VkRect2D Scissor = VkRect2D(VkOffset2D(Left, Top), Inside);
         vkCmdSetScissor(Commands, 0, 1, &Scissor);
 
-        FSpriteConstants Constants;
-        Constants.Scale = FVector2(2.0f / Size.X, 2.0f / Size.Y);
-        Constants.Offset = FVector2(-1.0f, -1.0f);
+        FSpriteConstants Constants(Size);
         Constants.Light = Lights.IsValidIndex(Batch.FlatView) ? Lights[Batch.FlatView] : 0;
         Pipelines.PushConstants(Commands, Constants);
         vkCmdDrawIndexed(Commands, Batch.IndexCount, 1, Batch.FirstIndex, 0, 0);

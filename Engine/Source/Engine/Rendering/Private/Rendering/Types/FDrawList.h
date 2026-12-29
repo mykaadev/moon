@@ -22,8 +22,12 @@ struct FDrawVertex final
     FColor Color;
 
     /** The texture's place among all textures; 0 is plain white */
-    uint32 Texture = 0;
+    uint16 Texture = 0;
+
+    /** The place of the texture that holds its bumps; 0 for a flat one */
+    uint16 NormalMap = 0;
 };
+static_assert(sizeof(FDrawVertex) == 24, "The sprites' shader reads 24 bytes per corner");
 
 // Triangles drawn into one part of the target
 struct FDrawBatch final
@@ -41,8 +45,14 @@ struct FDrawBatch final
     /** True to add each triangle's color by its alpha, so overlapping layers add up */
     bool bLayers = false;
 
+    /** True to show the way each surface faces in place of its color */
+    bool bNormals = false;
+
     /** True to add the light of each triangle to what is there, by its alpha */
     bool bAdds = false;
+
+    /** True when a triangle of it has bumps that light shades */
+    bool bBumps = false;
 
     /** Which of the pass's FlatViews lights it; IndexNone for what shows as it is */
     int32 FlatView = IndexNone;
@@ -71,16 +81,16 @@ struct FDrawFlatLight final
     /** Where it is on the picture, in clip space without depth */
     FVector Clip;
 
-    /** How far it reaches, in centimeters */
+    /** How far it reaches, in centimeters; 0 for the sun, which reaches everything */
     float Range = 0.0f;
 
-    /** Its brightness in candela, times its color and the exposure */
+    /** Its brightness in candela, or in lux for the sun, times its color and the exposure */
     FVector Intensity;
 
     /** How far in front of the plane it hangs, in centimeters */
     float Height = 50.0f;
 
-    /** The way it shines: right and up on the plane, then off it */
+    /** The way it shines: right and up on the plane, then off it. For the sun the way to it: right and down on the picture */
     FVector Direction;
 
     /** How far off the plane its cone starts */
@@ -104,14 +114,15 @@ struct FDrawFlatView final
     /** The size of the view, in pixels */
     FVector2 Size;
 
-    /** The light that falls everywhere alike, times the exposure */
+    /** The light that falls everywhere from all sides, and that of the sun, both times the exposure */
     FLinearColor Even;
+    FLinearColor Sun;
 
     /** How one centimeter to the right and one up on the plane move a point in clip space without depth */
     FVector Right;
     FVector Up;
 
-    /** Its run in the list's FlatLights */
+    /** Its run in the list's FlatLights. The sun follows it as one more, for a view with bumps */
     int32 FirstLight = 0;
     int32 LightCount = 0;
 };

@@ -56,7 +56,7 @@ A sprite has no depth, so the order is the picture. First comes your `DrawOrder`
 
 ## Runs with the same texture
 
-<!-- stop {"id": "sprites-runs", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MWorldRenderer.cpp", "from": "void MWorldRenderer::DrawSpriteRun(", "to": null, "mark": ["MakeBatches(", "FindTexture(", "AddSprite(", "Renderer.DrawTriangles("], "checked": "8a5dc0e60dc4"} -->
+<!-- stop {"id": "sprites-runs", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MWorldRenderer.cpp", "from": "void MWorldRenderer::DrawSpriteRun(", "to": null, "mark": ["MakeBatches(", "FindTexture(", "AddSprite(", "Renderer.DrawTriangles("], "checked": "3a73c2a36d87"} -->
 
 When the meshes and the background are drawn, the sprites follow, and in a 2D scene the [effects](../Technical/Effects.md) among them. The sprites are cut into runs that share a texture, and each run is one call to `DrawTriangles`. The angle, the tint and the part of the texture are already in the corners, so sprites that look different still share a run. A texture that is not loaded yet is skipped and requested. Its sprites appear when it is ready, and the frame does not wait.
 
@@ -64,7 +64,7 @@ When the meshes and the background are drawn, the sprites follow, and in a 2D sc
 
 ## One draw for many textures
 
-<!-- stop {"id": "sprites-batch", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MRendererDrawing.cpp", "from": "FDrawBatch& MRenderer::GetBatch(", "to": null, "mark": ["Last.ViewportPosition == Area.Position", "return Last;", "Batches.Emplace()"], "checked": "6bfe8bf45542"} -->
+<!-- stop {"id": "sprites-batch", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MRendererDrawing.cpp", "from": "FDrawBatch& MRenderer::GetBatch(", "to": null, "mark": ["Last.ViewportPosition == Area.Position", "return Last;", "Batches.Emplace()"], "checked": "5f35fe433b1b"} -->
 
 Every 2D function asks here for a batch to add its triangles to. It gets the last one again, as long as the viewport, the target, the way of blending and the light are the same. A new texture does not end a batch, because each corner carries the number of its texture. So a thousand sprites with many textures, and the lines over them, can be one draw. Type `show draws` in the command bar to see each draw in its own color.
 
@@ -78,11 +78,11 @@ Every 2D function asks here for a batch to add its triangles to. It gets the las
 
 ## The sprite shader
 
-<!-- stop {"id": "sprites-shader", "file": "Engine/Source/Engine/Rendering/Shaders/Sprite.slang", "from": "FVertexOutput VertexMain(FVertexInput Input)", "to": "return Color;", "mark": ["Constants.Scale", "Output.Texture", "Textures[NonUniformResourceIndex(", "LightUp(Color.rgb"], "checked": "b78a2af566f0"} -->
+<!-- stop {"id": "sprites-shader", "file": "Engine/Source/Engine/Rendering/Shaders/Sprite.slang", "from": "FVertexOutput VertexMain(FVertexInput Input)", "to": "return Color;", "mark": ["Constants.Scale", "Output.Texture", "Textures[NonUniformResourceIndex(", "LightUp(Color.rgb"], "checked": "659779685899"} -->
 
 All textures are in one large array that every shader can read, and the number from the corner picks one. Texture 0 is a single white pixel. A line or a filled rectangle uses it, so white times the color is the color, and shapes need no shader of their own. That is why shapes and sprites can share a draw.
 
-In a 2D scene with lights, the engine first draws all its light into a small picture. The shader looks up how bright this place is, and lights the color with it. So the number of lights does not matter for the cost of a sprite.
+In a 2D scene with lights, the engine first draws all its light into a small picture. With normal maps the picture is as large as the view, and the sides of each bump get their own light. The shader looks up how bright this place is, and lights the color with it. So the number of lights does not matter for the cost of a sprite.
 
 [`Engine/Source/Engine/Rendering/Shaders/Sprite.slang`](../../Source/Engine/Rendering/Shaders/Sprite.slang)
 

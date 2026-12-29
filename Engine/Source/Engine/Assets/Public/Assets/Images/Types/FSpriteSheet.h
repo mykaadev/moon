@@ -1,5 +1,7 @@
 #pragma once
 
+#include "Assets/Types/FAssetId.h"
+#include "Assets/Types/FAssetsAssetTypes.h"
 #include "Core/CoreMinimal.h"
 
 // One piece of a picture, which a sprite shows by its name
@@ -29,6 +31,11 @@ struct MSTRUCT(DisplayName("Sprites")) FSpriteSheet final
     MPROPERTY(EditAnywhere, DisplayName("Size of a Pixel"), ClampMin(0.001f), Units("cm"),
         Tooltip("How large a pixel is in the world. A sprite gets its size from it when you place it"))
     float PixelSize = 1.0f;
+
+    /** The bumps of what it shows, a texture with the same layout; the lights of a 2D scene then shade each side of them */
+    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture),
+        Tooltip("The bumps of what it shows: a normal map with the same layout, whose green points up. The lights of a 2D scene then shade each side of them"))
+    FAssetId NormalMap;
 
     /** The pieces that the picture is cut into */
     MPROPERTY()

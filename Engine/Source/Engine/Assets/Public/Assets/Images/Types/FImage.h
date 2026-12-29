@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Assets/Images/Types/ImagesTypes.h"
+#include "Assets/Types/FAssetId.h"
 #include "Core/CoreMinimal.h"
 
 // An image in memory: RGBA pixels or GPU blocks, with optional smaller sizes
@@ -20,6 +21,9 @@ struct FImage final
 
     /** True when its pixels stay sharp squares where it draws larger than it is, as pixel art does */
     bool bSharpPixels = false;
+
+    /** The texture that holds the bumps of what it shows, for the lights of a 2D scene; none for a flat picture */
+    FAssetId NormalMap;
 
     /** How Pixels stores them; work on pixels, such as making smaller sizes, takes only Rgba8 */
     EImageFormat Format = EImageFormat::Rgba8;

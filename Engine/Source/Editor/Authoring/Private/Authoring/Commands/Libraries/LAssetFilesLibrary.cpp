@@ -77,6 +77,14 @@ FAssetTexts LAssetFilesLibrary::ReadTexts(const FAssetEntry& Entry, const FAutho
     if (Type != nullptr && Type->bTextReferences)
     {
         ReadInto(Texts, Entry.File);
+        return Texts;
+    }
+
+    // The head of any other asset can name some too, such as the normal map of a texture. Its first table is the asset itself
+    const TResult<FString> Head = LAssetFileLibrary::LoadHead(Entry.File);
+    if (const int32 Settings = Head.IsOk() ? Head->Find("\n[") : IndexNone; Settings != IndexNone)
+    {
+        Texts.Texts.Add(FString(FStringView(*Head).Mid(Settings)));
     }
     return Texts;
 }

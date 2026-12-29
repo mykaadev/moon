@@ -233,6 +233,9 @@ private: // Functions
     /** The image asset Id as a mesh's materials read it; null when not loaded */
     [[nodiscard]] TSharedPtr<class ATextureAsset> FindMeshTexture(FAssetId Id, EMaterialImage Read) const;
 
+    /** Sets how OutImage draws to what the asset File says */
+    static void ReadSettings(const FString& File, struct FImage& OutImage);
+
     /** Decodes texture Id from its file on a worker; bReload swaps in the new image */
     void StartDecode(FAssetId Id, FStringView Path, ETextureUse Use, bool bReload);
 

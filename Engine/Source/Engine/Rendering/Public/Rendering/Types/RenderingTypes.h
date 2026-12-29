@@ -117,6 +117,9 @@ enum class EViewColor : uint8
 
     /** How far it moved on the picture since last frame, in pixels */
     Velocity,
+
+    /** The way its surface faces, normal maps included: in the world for meshes, and on the picture for sprites */
+    Normals,
 };
 
 // How the light of a 3D view becomes the colors of the picture, numbered as Tonemap.slang numbers them

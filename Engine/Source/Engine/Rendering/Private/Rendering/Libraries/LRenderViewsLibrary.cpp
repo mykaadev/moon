@@ -228,6 +228,8 @@ void LRenderViewsLibrary::RegisterViews(MRegistries& Registries)
     Velocity.bNoValue = true;
     AddMode(Registries, MoveTemp(Velocity));
 
+    AddMode(Registries, FRenderViewDesc("normals", "Normals", EViewColor::Normals));
+
     FRenderViewDesc History("history", "Smoothing History");
     History.Look.Tonemap = ETonemapMode::Display;
     History.Look.Smoothing = ESmoothingView::History;

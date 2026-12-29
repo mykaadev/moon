@@ -646,6 +646,7 @@ FDebugPixel MakeDebugPixel(
     const uint Shown = GetShownCluster(Source.Slot);
     FDebugPixel Pixel;
     Pixel.BaseColor = Surface.BaseColor;
+    Pixel.Normal = Surface.Normal;
     Pixel.Shade = 0.35 + 0.65 * saturate(dot(Surface.Normal, normalize(Draw.Scene.Eye - Input.WorldPosition)));
     Pixel.Draw = Section.Batch;
     Pixel.Instance = Instance.Id;

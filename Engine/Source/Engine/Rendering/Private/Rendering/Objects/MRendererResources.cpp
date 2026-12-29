@@ -67,8 +67,10 @@ TResult<TUniquePtr<ATextureAsset>> MRenderer::CreateTexture(const FImage& Image,
         return MakeError("Cannot upload '{}': {}", Name, Uploaded.GetError().Message);
     }
     Device->AddTexture(*GpuImage);
-    return TUniquePtr<ATextureAsset>(
+    TUniquePtr<ATextureAsset> Texture(
         new ATextureAsset(*Store, MoveTemp(GpuImage), FVector2(static_cast<float>(Image.Width), static_cast<float>(Image.Height))));
+    Texture->NormalMap = Image.NormalMap;
+    return Texture;
 }
 
 TResult<TUniquePtr<ATextureAsset>> MRenderer::CreateChangingTexture(

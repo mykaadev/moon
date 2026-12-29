@@ -199,7 +199,23 @@ Open **In 2D Scenes** of the light to change how it shines:
 
 Turn off `bLit` of a sprite that shines by itself, such as a window or a sign. Particles are lit when **Lit** is on in the look of their emitter.
 
-Type `show lights` to see how far each light reaches.
+#### Give a sprite bumps
+
+With a normal map, the lights shade each side of what a sprite shows, so that a flat picture looks round.
+
+![Stone balls around a lamp, each bright on the side of the lamp, and one between a red and a blue lamp](../Images/Bumps2D.jpg)
+
+1. Add the normal map to the project as a texture. It has the same layout as the picture: each pixel holds the bump of the pixel in the same place. Its green points up, as in OpenGL.
+2. Open the texture of the sprite, and pick the map in **Normal Map**.
+
+All that draws with this texture has the bumps now, such as each piece, each frame of a flipbook and lit particles. They turn with the sprite and swap sides with `bMirror`.
+
+- The side toward a lamp gets more light than a flat sprite, and the side away from it less or none. What faces you is as bright as before.
+- The **Height** of a light also says how much of its light comes from the side. A low lamp shows bumps more.
+- A **Directional Light** shades bumps from its direction. A **Sky Light** lights all sides alike.
+- For pixel art, turn on **Sharp Pixels** in the import settings of the normal map too.
+
+Type `show lights` to see how far each light reaches, and `show normals` to see the bumps alone.
 
 ### Draw a background
 

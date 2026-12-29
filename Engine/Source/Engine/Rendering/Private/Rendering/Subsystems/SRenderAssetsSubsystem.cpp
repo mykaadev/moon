@@ -180,12 +180,19 @@ TResult<TSharedPtr<ATextureAsset>> SRenderAssetsSubsystem::LoadTexture(FAssetId 
 
     TResult<FImage> Image = LImageFileLibrary::Load(SourcePath.GetValue());
     ENGINE_RETURN_IF_ERROR(Image);
-    Image->bSharpPixels = LAssetFileLibrary::LoadMetaOf(SourcePath.GetValue()).TextureImport.bSharpPixels;
+    ReadSettings(SourcePath.GetValue(), Image.GetValue());
     TResult<TUniquePtr<ATextureAsset>> Loaded = Renderer->CreateTexture(Image.GetValue(), GetDebugName(Id));
     ENGINE_RETURN_IF_ERROR(Loaded);
     TSharedPtr<ATextureAsset> Texture(Loaded.StealValue());
     Textures.Add(Id, TWeakPtr<ATextureAsset>(Texture));
     return Texture;
+}
+
+void SRenderAssetsSubsystem::ReadSettings(const FString& File, FImage& OutImage)
+{
+    const FAssetMeta Meta = LAssetFileLibrary::LoadMetaOf(File);
+    OutImage.bSharpPixels = Meta.TextureImport.bSharpPixels;
+    OutImage.NormalMap = Meta.Sprites.NormalMap;
 }
 
 bool SRenderAssetsSubsystem::RequestTexture(FAssetId Id)
@@ -236,7 +243,7 @@ void SRenderAssetsSubsystem::StartDecode(FAssetId Id, FStringView Path, ETexture
             Result->Error = Image.GetError().Message;
             return;
         }
-        Image->bSharpPixels = LAssetFileLibrary::LoadMetaOf(File).TextureImport.bSharpPixels;
+        ReadSettings(File, Image.GetValue());
         if (Use != ETextureUse::Sprite)
         {
             Image->bSrgb = Use != ETextureUse::MeshLinear;

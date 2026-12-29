@@ -287,6 +287,7 @@ public: // Functions
 
     /** The most textures shaders can read at once */
     static constexpr uint32 MaxTextures = 4096;
+    static_assert(MaxTextures <= 65536, "The corners of sprites name a texture in 16 bits");
 
     /** Reads a Vulkan list through Function, called once for the count, once to fill */
     template <typename ItemType, typename FunctionType, typename... ArgTypes>

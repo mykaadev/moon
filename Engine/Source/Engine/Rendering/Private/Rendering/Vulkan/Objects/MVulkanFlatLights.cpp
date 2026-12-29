@@ -10,7 +10,9 @@
 #include <cstring>
 
 MVulkanFlatLights::MVulkanFlatLights(MVulkanDevice& InDevice)
-    : Device(InDevice), Pictures(InDevice, MVulkanScenePipelines::LightFormat, "Light of a 2D scene")
+    : Device(InDevice),
+      Pictures(InDevice, MVulkanScenePipelines::LightFormat, "Light of a 2D scene"),
+      Bumps(InDevice, MVulkanScenePipelines::BumpFormat, "Bumps of a 2D scene")
 {
 }
 
@@ -38,32 +40,83 @@ void MVulkanFlatLights::Upload(int32 Slot, const FDrawList& List)
     Copy(Distances[Slot], List.FlatDistances.GetData(), static_cast<size_t>(List.FlatDistances.Num()) * sizeof(float), "Distances of 2D lights");
 }
 
-uint32 MVulkanFlatLights::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawFlatView& View, uint64 Key, int32 Slot, uint64 Frame)
+void MVulkanFlatLights::ReleaseUnused(uint64 Frame)
 {
-    const MGpuZone Zone(Frames, Commands, "GPU.FlatLights");
-    const VkExtent2D Size = VkExtent2D(LMathLibrary::Max((static_cast<uint32>(View.Size.X) + 1) / 2, 1u), LMathLibrary::Max((static_cast<uint32>(View.Size.Y) + 1) / 2, 1u));
+    Pictures.ReleaseUnused(Frame);
+    Bumps.ReleaseUnused(Frame);
+}
 
-    // The light that is everywhere, then what each light adds
+uint32 MVulkanFlatLights::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawPass& Pass, int32 Index, const FVulkanBuffer& Vertices,
+    const FVulkanBuffer& Indices, uint64 Key, int32 Slot, uint64 Frame)
+{
+    const uint32 BumpsIndex = RecordBumps(Commands, Frames, Pass, Index, Vertices, Indices, Key, Frame);
+    const bool bBumps = BumpsIndex != 0;
+    const MGpuZone Zone(Frames, Commands, "GPU.FlatLights");
+
+    // Light on flat sprites changes slowly from place to place, so half the size does. That on bumps is as fine as they are
+    const FDrawFlatView& View = Pass.FlatViews[Index];
+    const uint32 Share = bBumps ? 1 : 2;
+    const VkExtent2D Size = VkExtent2D(LMathLibrary::Max((static_cast<uint32>(View.Size.X) + Share - 1) / Share, 1u),
+        LMathLibrary::Max((static_cast<uint32>(View.Size.Y) + Share - 1) / Share, 1u));
+
+    // The light that is everywhere, then what each light adds. The sun is everywhere too, but the sides of bumps get more or less of it
     FVulkanImage& Image = Pictures.Take(Key, Size, Frame);
     LVulkanBarriersLibrary::Use(Commands, Frame, FGpuAccess(Image, EGpuUse::ColorTarget));
-    VkClearColorValue Even;
-    Even.float32[0] = View.Even.R;
-    Even.float32[1] = View.Even.G;
-    Even.float32[2] = View.Even.B;
-    Even.float32[3] = 1.0f;
-    LVulkanPipelinesLibrary::BeginRendering(Commands, VkRect2D(VkOffset2D(0, 0), Size), Image.View, VK_NULL_HANDLE, VK_ATTACHMENT_LOAD_OP_CLEAR, Even);
-    if (View.LightCount > 0)
+    const FLinearColor Even = bBumps ? View.Even : View.Even + View.Sun;
+    VkClearColorValue Clear;
+    Clear.float32[0] = Even.R;
+    Clear.float32[1] = Even.G;
+    Clear.float32[2] = Even.B;
+    Clear.float32[3] = 1.0f;
+    LVulkanPipelinesLibrary::BeginRendering(Commands, VkRect2D(VkOffset2D(0, 0), Size), Image.View, VK_NULL_HANDLE, VK_ATTACHMENT_LOAD_OP_CLEAR, Clear);
+    if (const int32 Count = View.LightCount + (bBumps ? 1 : 0); Count > 0)
     {
         LVulkanPipelinesLibrary::SetFullViewport(Commands, Size);
         const MVulkanScenePipelines& Pipelines = Frames.GetPipelines();
-        Pipelines.Bind(Commands, EScenePipeline::FlatLights);
+        Pipelines.Bind(Commands, bBumps ? EScenePipeline::FlatLightsOnBumps : EScenePipeline::FlatLights);
         FFlatLightConstants Constants;
         Constants.Lights = Lights[Slot]->Address + static_cast<VkDeviceSize>(View.FirstLight) * sizeof(FDrawFlatLight);
         Constants.Distances = Distances[Slot].IsValid() ? Distances[Slot]->Address : 0;
         Constants.Right = View.Right;
         Constants.Up = View.Up;
+        Constants.Bumps = BumpsIndex;
         Pipelines.PushConstants(Commands, Constants);
-        vkCmdDraw(Commands, 4, static_cast<uint32>(View.LightCount), 0, 0);
+        vkCmdDraw(Commands, 4, static_cast<uint32>(Count), 0, 0);
+        Frames.CountDraws(1);
+    }
+    vkCmdEndRendering(Commands);
+    LVulkanBarriersLibrary::Use(Commands, Frame, FGpuAccess(Image, EGpuUse::ShaderRead));
+    return Image.TextureIndex;
+}
+
+uint32 MVulkanFlatLights::RecordBumps(VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawPass& Pass, int32 Index, const FVulkanBuffer& Vertices,
+    const FVulkanBuffer& Indices, uint64 Key, uint64 Frame)
+{
+    if (!Pass.Batches.ContainsByPredicate([Index](const FDrawBatch& Batch) { return Batch.FlatView == Index && Batch.bBumps; }))
+    {
+        return 0;
+    }
+    const MGpuZone Zone(Frames, Commands, "GPU.SpriteBumps");
+    const FVector2 Shown = Pass.FlatViews[Index].Size;
+    const VkExtent2D Size = VkExtent2D(LMathLibrary::Max(static_cast<uint32>(Shown.X), 1u), LMathLibrary::Max(static_cast<uint32>(Shown.Y), 1u));
+    FVulkanImage& Image = Bumps.Take(Key, Size, Frame);
+    LVulkanBarriersLibrary::Use(Commands, Frame, FGpuAccess(Image, EGpuUse::ColorTarget));
+    LVulkanPipelinesLibrary::BeginRendering(Commands, VkRect2D(VkOffset2D(0, 0), Size), Image.View, VK_NULL_HANDLE, VK_ATTACHMENT_LOAD_OP_CLEAR);
+    LVulkanPipelinesLibrary::SetFullViewport(Commands, Size);
+    const MVulkanScenePipelines& Pipelines = Frames.GetPipelines();
+    Pipelines.Bind(Commands, EScenePipeline::SpriteBumps);
+    const VkDeviceSize Offset = 0;
+    vkCmdBindVertexBuffers(Commands, 0, 1, &Vertices.Buffer, &Offset);
+    vkCmdBindIndexBuffer(Commands, Indices.Buffer, 0, VK_INDEX_TYPE_UINT32);
+    for (const FDrawBatch& Batch : Pass.Batches)
+    {
+        // A flat sprite hides the bumps behind it. One that only adds light has nothing to hide them with
+        if (Batch.FlatView != Index || Batch.bAdds)
+        {
+            continue;
+        }
+        Pipelines.PushConstants(Commands, FSpriteConstants(Batch.ViewportSize));
+        vkCmdDrawIndexed(Commands, Batch.IndexCount, 1, Batch.FirstIndex, 0, 0);
         Frames.CountDraws(1);
     }
     vkCmdEndRendering(Commands);

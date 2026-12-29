@@ -1,0 +1,14 @@
+[Object]
+Id = "93bc023e-f9ab-5a5d-ba56-4332fbcd6946"
+Name = "Blue Lamp"
+Format = 1
+Folder = "Lights"
+
+[Components.Transform]
+Local.Location = [0.0, 450.000, 60.000]
+Local.Rotation = [0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.PointLight]
+Intensity = 190.0
+Color = "#5078FFFF"
+Range = 420.0

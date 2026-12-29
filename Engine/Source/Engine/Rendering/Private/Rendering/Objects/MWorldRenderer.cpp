@@ -460,7 +460,7 @@ void MWorldRenderer::DrawFlatParticles(const FRenderParticles& Particles, const 
     TArray<FRenderVertex> Vertices;
     TArray<int32> Indices;
     LSpriteBatchesLibrary::AddParticles(Vertices, Indices, Particles, Plane, Renderer.GetCamera(), Renderer.GetOutputSize());
-    Renderer.DrawTriangles(Texture, Vertices, Indices, Particles.bAdds, Particles.bLit);
+    Renderer.DrawTriangles(Texture, Vertices, Indices, Particles.bAdds, Particles.bLit, FindNormalMap(*Texture, Particles.bLit));
 }
 
 const ATextureAsset* MWorldRenderer::FindDot()
@@ -508,10 +508,15 @@ void MWorldRenderer::DrawSpriteRun(TArrayView<const FRenderSprite> Sprites)
         {
             LSpriteBatchesLibrary::AddSprite(Vertices, Indices, Sprites[Index], Camera, OutputSize, Texture->GetSize());
         }
-        Renderer.DrawTriangles(Texture, Vertices, Indices, false, Batch.bLit);
+        Renderer.DrawTriangles(Texture, Vertices, Indices, false, Batch.bLit, FindNormalMap(*Texture, Batch.bLit));
     }
     ENGINE_TRACE_COUNTER("Render.Sprites", Sprites.Num());
     ENGINE_TRACE_COUNTER("Render.SpriteBatches", Batches.Num());
+}
+
+const ATextureAsset* MWorldRenderer::FindNormalMap(const ATextureAsset& Texture, bool bLit)
+{
+    return bLit && Texture.GetNormalMap().IsValid() ? FindTexture(Texture.GetNormalMap()) : nullptr;
 }
 
 const ATextureAsset* MWorldRenderer::FindTexture(FAssetId Id)

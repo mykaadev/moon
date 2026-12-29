@@ -142,13 +142,18 @@ enum class EScenePipeline : uint8
     CloudMarch,
     CloudSmooth,
 
-    /** The lights of a 2D scene, added up in a picture */
+    /** The bumps of the sprites of a 2D scene, and its lights, added up in a picture; one for flat sprites and one for bumps */
+    SpriteBumps,
     FlatLights,
+    FlatLightsOnBumps,
 
     /** 2D sprites drawn over what is there, those whose light is added to it, and 2D layers added up */
     Sprites,
     AddedSprites,
     SpriteLayers,
+
+    /** The ways that 2D sprites face, for the view that shows them */
+    SpriteNormals,
 
     /** How many pipelines there are; not a pipeline */
     Count,
@@ -241,6 +246,9 @@ public: // Functions
 
     /** The format of how far each pixel moved, in pixels */
     static constexpr VkFormat VelocityFormat = VK_FORMAT_R16G16_SFLOAT;
+
+    /** Of the bumps of sprites: how far each tilts to the right and down on the picture */
+    static constexpr VkFormat BumpFormat = VK_FORMAT_R16G16_SFLOAT;
 
     /** The format of the visibility buffer: a visible section and a triangle */
     static constexpr VkFormat ShownFormat = VK_FORMAT_R32G32_UINT;

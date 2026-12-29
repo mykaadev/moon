@@ -139,7 +139,7 @@ VkPipelineVertexInputStateCreateInfo LVulkanPipelinesLibrary::GetVertexInput(EVe
         VkVertexInputAttributeDescription(0, 0, VK_FORMAT_R32G32_SFLOAT, offsetof(FDrawVertex, Position)),
         VkVertexInputAttributeDescription(1, 0, VK_FORMAT_R32G32_SFLOAT, offsetof(FDrawVertex, TextureCoordinate)),
         VkVertexInputAttributeDescription(2, 0, VK_FORMAT_R8G8B8A8_UNORM, offsetof(FDrawVertex, Color)),
-        VkVertexInputAttributeDescription(3, 0, VK_FORMAT_R32_UINT, offsetof(FDrawVertex, Texture)),
+        VkVertexInputAttributeDescription(3, 0, VK_FORMAT_R16G16_UINT, offsetof(FDrawVertex, Texture)),
     };
     const bool bSprite = Input == EVertexInput::Sprite;
     const bool bMesh = Input == EVertexInput::Mesh;

@@ -41,8 +41,12 @@ struct FFlatLights final
     /** The plane that the sprites are on */
     FScenePlane Plane;
 
-    /** The light that falls everywhere alike, in lux */
+    /** The light that falls everywhere from all sides, in lux */
     FLinearColor Even = FLinearColor(0.0f, 0.0f, 0.0f, 1.0f);
+
+    /** The light of the sun, in lux, which falls everywhere too, and the way to it along the plane: 1 long for a sun at the side, 0 for one in front */
+    FLinearColor Sun = FLinearColor(0.0f, 0.0f, 0.0f, 0.0f);
+    FVector2 ToSun;
 
     /** What the light in lux is multiplied by: 1 then shows a sprite as its texture is */
     float Exposure = 1.0f;

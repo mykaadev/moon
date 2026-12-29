@@ -1275,6 +1275,25 @@ struct FParticleConstants final
 };
 static_assert(sizeof(FParticleConstants) == 80, "The particles' shader reads 80 bytes of push constants");
 
+// What the shader of 2D sprites gets
+struct FSpriteConstants final
+{
+    /** For corners in the pixels of a view that is Size large */
+    explicit FSpriteConstants(FVector2 Size)
+        : Scale(FVector2(2.0f / Size.X, 2.0f / Size.Y))
+    {
+    }
+
+    /** Multiplies a position */
+    FVector2 Scale;
+
+    /** Then is added */
+    FVector2 Offset = FVector2(-1.0f, -1.0f);
+
+    /** The picture of the light on them, among all textures; 0 for what shows as it is */
+    uint32 Light = 0;
+};
+
 // What the shader of the lights of 2D scenes gets
 struct FFlatLightConstants final
 {
@@ -1284,9 +1303,11 @@ struct FFlatLightConstants final
 
     /** How one centimeter to the right and one up on the plane move a point in clip space without depth */
     FVector Right;
-    float Unused = 0.0f;
+
+    /** The picture of the bumps that the lights shade, among all textures; 0 for a view without any */
+    uint32 Bumps = 0;
     FVector Up;
-    float AlsoUnused = 0.0f;
+    float Unused = 0.0f;
 };
 
 // What the outline's mask shader gets

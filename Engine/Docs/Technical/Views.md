@@ -39,6 +39,7 @@ A Shipping build has no view modes.
 | Is this texture too large? | `mips`, `textures` |
 | Why does something change each frame? | `moved`, `uploaded`, `shadow.updates` |
 | Why does this edge flicker, or leave a trail? | `velocity`, `history`, `thin`, `pixel` |
+| Is this normal map the right way up? | `normals` |
 | Where does the wind blow, and how strong is it? | `wind.arrows`, `wind.gusts`, `wind.sources` |
 | Why does this plant bend? | `wind.arrows`, `wind.pushes` |
 | Are the parts of this model set up? | `parts` |
@@ -53,6 +54,7 @@ To measure how long a frame takes, see [Profiling](Profiling.md).
 | `show unlit` | The base colors, with no light |
 | `show wireframe` | The edges of the triangles |
 | `show lighting` | The light alone, as if every surface were gray |
+| `show normals` | The way each surface faces, normal maps included. In 3D the color is the direction in the world. In 2D a sprite has the colors of a normal map: red faces right, green faces up and blue faces you |
 
 ![Gray boxes and balls at night, with the light of a few lamps on them](../Images/ViewLighting.jpg)
 

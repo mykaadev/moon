@@ -28,7 +28,9 @@ FFlatLights LFlatLightsLibrary::Make(const FRenderFrame& Frame, FVector2 Min, FV
     if (Frame.Found.bAny)
     {
         // A sky of one brightness gives pi times its nits in lux
-        Made.Even = Frame.Scene.SkyLight * LMathLibrary::Pi + Frame.Scene.SunLight;
+        Made.Even = Frame.Scene.SkyLight * LMathLibrary::Pi;
+        Made.Sun = Frame.Scene.SunLight;
+        Made.ToSun = Frame.Plane.ToPlane((-Frame.Scene.SunDirection).GetSafeNormal());
     }
     for (const FRenderLight& Light : Frame.Lights)
     {
@@ -173,10 +175,10 @@ void LFlatLightsLibrary::AddShadow(TArrayView<const FVector2> Corners, const FFl
 
 FLinearColor LFlatLightsLibrary::GetLight(const FFlatLights& Lights, FVector2 At)
 {
-    FLinearColor Sum = Lights.Even;
+    FLinearColor Sum = Lights.Even + Lights.Sun;
     for (const FFlatLight& Light : Lights.Each)
     {
-        // As the shader FlatLight works it out
+        // As the shader FlatLight works it out for a flat sprite
         const FVector2 Offset = At - Light.Position;
         const float Ratio = Offset.LengthSquared() / (Light.Range * Light.Range);
         const float Window = LMathLibrary::Max(1.0f - Ratio * Ratio, 0.0f);

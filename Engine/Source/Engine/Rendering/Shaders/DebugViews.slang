@@ -68,6 +68,9 @@ public static const uint DebugDetailError = 20;
 // How far each pixel moved on the picture since last frame, as the ramp's colors
 public static const uint DebugVelocity = 21;
 
+// The way each surface faces, normal maps included
+public static const uint DebugNormals = 22;
+
 // The cluster of a pixel whose mesh is drawn whole
 public static const uint NoCluster = 0xFFFFFFFFu;
 
@@ -94,6 +97,9 @@ public struct FDebugPixel
 {
     // The surface's linear base color, texture and tint together
     public float3 BaseColor;
+
+    // The way the surface faces in the world
+    public float3 Normal;
 
     // How much the surface faces the eye, from 0.35 edge on to 1 head on
     public float Shade;
@@ -223,6 +229,8 @@ public float3 DebugColor(uint Mode, FDebugPixel Pixel, float4 Ramp[8])
         return DetailErrorColor(Pixel.DetailError, Ramp) * Pixel.Shade;
     case DebugVelocity:
         return SpeedColor(Pixel.Speed, Ramp) * Pixel.Shade;
+    case DebugNormals:
+        return Pixel.Normal * 0.5 + 0.5;
     default:
         return float3(1.0, 0.0, 1.0);
     }

@@ -1,4 +1,5 @@
 #include "Authoring/Commands/Libraries/LAssetCommandsLibrary.h"
+#include "Assets/Libraries/LAssetFileLibrary.h"
 #include "World/Components/CSpriteComponent.h"
 #include "MAuthoringTestProject.h"
 
@@ -78,6 +79,13 @@ TEST_CASE("The links are the same as a search for each asset finds, and one to a
     const FGuid Gone = FGuid::NewGuid();
     const FAssetId Lost = FReferenceTest::Write(
         Project, "Lost.asset", "Flipbook", FString::Format("[Flipbook]\nTexture = \"{}\"\n", Gone));
+    const FAssetId Bumps = FReferenceTest::Write(Project, "Bumps.asset", "Texture", "image");
+    FAssetMeta Bumpy;
+    Bumpy.Id = FAssetId::New();
+    Bumpy.Type = "Texture";
+    Bumpy.Sprites.NormalMap = Bumps;
+    REQUIRE(LAssetFileLibrary::Save(LPathLibrary::Combine(Project.Content, "Bumpy.asset"), Bumpy, "image").IsOk());
+    Project.ReadContentAgain();
     const FAuthoringCommandContext Context = FReferenceTest::MakeContext(Project);
     const FAssetLinks Found = LAssetCommandsLibrary::FindLinks(Context);
     for (const FAssetEntry& Entry : Context.Assets->GetEntries())
@@ -95,4 +103,5 @@ TEST_CASE("The links are the same as a search for each asset finds, and one to a
     };
     CHECK(Has(Walk, Sheet));
     CHECK(Has(Lost, FAssetId(Gone)));
+    CHECK(Has(Bumpy.Id, Bumps));
 }
