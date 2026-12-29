@@ -24,4 +24,7 @@ struct FWaterSource final
 
     /** How fast the water flows, in centimeters per second */
     float Flow = 0.0f;
+
+    /** How fast it falls faster, in centimeters per second squared */
+    float Gravity = 980.0f;
 };

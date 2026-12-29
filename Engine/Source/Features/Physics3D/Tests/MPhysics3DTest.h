@@ -10,7 +10,6 @@
 #include "Physics3D/Libraries/LPhysics3DDebugLibrary.h"
 #include "Physics3D/Subsystems/SPhysics3DSubsystem.h"
 #include "Physics3D/Types/FBody3DEvents.h"
-#include "Physics3D/Types/FPhysics3DSettings.h"
 #include "World/Components/CSceneSettingsComponent.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Debug/Registries/MDebugCategoryRegistry.h"
@@ -31,8 +30,7 @@ public: // Functions
           Physics(World->AddSubsystem<SPhysics3DSubsystem>(ETickGroup::Physics))
     {
         const FEntity Settings = World->CreateEntity("World Settings");
-        Settings.AddComponent<CSceneSettingsComponent>();
-        Settings.AddComponent<FPhysics3DSettings>().Gravity = Gravity;
+        Settings.AddComponent<CSceneSettingsComponent>().Gravity = Gravity;
     }
 
     /** An entity at Location, in centimeters */

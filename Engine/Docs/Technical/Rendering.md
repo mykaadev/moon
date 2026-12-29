@@ -276,6 +276,7 @@ The other camera properties are for 3D. See [3D Rendering](Rendering3D.md).
 | Property | Default | Effect |
 |---|---|---|
 | `Plane` | `TopDown` | `TopDown` puts sprites on the ground. `Side` puts them on a vertical plane |
+| `Gravity` | `(0, 0, -980)` | What pulls bodies, characters, cloth and particles, in centimeters per second squared |
 | `Background` | `#111317` | The color behind everything |
 | `SpriteSort` | `DrawOrder` | How sprites sort |
 

@@ -7,7 +7,6 @@
 #include "Physics2D/Libraries/LBox2DLibrary.h"
 #include "Physics2D/Libraries/LPhysics2DDebugLibrary.h"
 #include "Physics2D/Types/FBody2DEvents.h"
-#include "Physics2D/Types/FPhysics2DSettings.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Debug/Registries/MDebugCategoryRegistry.h"
 #include "World/Debug/Subsystems/SDebugDrawSubsystem.h"
@@ -156,8 +155,8 @@ void SPhysics2DSubsystem::TakeFromEntities(MWorld& World)
         Plane = WantedPlane;
     }
 
-    // The scene's gravity
-    const FVector2 WantedGravity = LSceneLibrary::GetSettings<FPhysics2DSettings>(World).Gravity;
+    // The scene's gravity along its plane
+    const FVector2 WantedGravity = Plane.ToPlane(LSceneLibrary::GetGravity(World));
     if (WantedGravity != Gravity)
     {
         Gravity = WantedGravity;

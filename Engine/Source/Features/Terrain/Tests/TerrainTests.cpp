@@ -1,7 +1,6 @@
 #include "Assets/Meshes/Libraries/LMeshClustersLibrary.h"
 #include "Physics3D/Components/CBody3DComponent.h"
 #include "Physics3D/Components/CCollider3DComponent.h"
-#include "Physics3D/Types/FPhysics3DSettings.h"
 #include "Terrain/Components/CAreaComponent.h"
 #include "World/Components/CSceneSettingsComponent.h"
 #include "World/Components/CTransformComponent.h"
@@ -55,8 +54,7 @@ TEST_CASE("A body rests on sculpted ground, falls through a hole, also one that 
 {
     MTerrainTest Test;
     const FEntity Settings = Test.World->CreateEntity("World Settings");
-    Settings.AddComponent<CSceneSettingsComponent>();
-    Settings.AddComponent<FPhysics3DSettings>().Gravity = FVector(0.0f, 0.0f, -980.0f);
+    Settings.AddComponent<CSceneSettingsComponent>().Gravity = FVector(0.0f, 0.0f, -980.0f);
     const FEntity Terrain = Test.MakeTerrain();
     FTerrainGround Ground = MTerrainTest::MakeGround();
     FTerrainBrush Brush;

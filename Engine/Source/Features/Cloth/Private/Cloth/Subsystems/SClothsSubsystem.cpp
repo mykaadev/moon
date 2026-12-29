@@ -16,6 +16,7 @@
 #include "World/Objects/MSession.h"
 #include "World/Objects/MWorld.h"
 #include "World/Registries/MComponentRegistry.h"
+#include "World/Scenes/Libraries/LSceneLibrary.h"
 
 static constexpr FLogCategory LogCloth = FLogCategory("Cloth");
 
@@ -54,9 +55,11 @@ void SClothsSubsystem::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
     ENGINE_TRACE_SCOPE("Cloth.Move");
     FindCloths(World);
     const TOptional<FRenderWind> Wind = Cloths.IsEmpty() ? TOptional<FRenderWind>() : LWindsLibrary::Find(World);
+    const FVector Gravity = LSceneLibrary::GetGravity(World);
     TArray<FClothState*> Moving;
     for (const TUniquePtr<FClothState>& Cloth : Cloths)
     {
+        Cloth->Gravity = Gravity;
         if (Prepare(World, Wind, *Cloth))
         {
             Moving.Add(Cloth.Get());

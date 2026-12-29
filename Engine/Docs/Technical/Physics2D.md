@@ -19,11 +19,10 @@ An entity with only a collider is an object that does not move, such as a wall. 
 
 ### 1. Make the scene a side view
 
-A new scene is a view from above, with no gravity. For a side view, change two settings:
+A new scene is a view from above, where nothing falls. Make it a side view, and things fall down the screen:
 
 1. In the editor, click an empty place in the viewport. **Details** then shows the **World Settings**.
 2. Set **Plane** to `Side`.
-3. Under **Physics 2D**, set **Gravity** to `(0, -980)`.
 
 ### 2. Add the ground and the ball
 
@@ -174,7 +173,8 @@ Set **Bullet** to on in the body of the small, fast object. This costs more time
 
 | Property | Default | Meaning |
 | --- | --- | --- |
-| **Gravity** in **Physics 2D** | `(0, 0)` | The pull on each dynamic body, in centimeters per second squared |
+| **Plane** in the **World Settings** | `TopDown` | Where the 2D world lies: on the ground, or upright with `Side` |
+| **Gravity** in the **World Settings** | `(0, 0, -980)` | The pull on each dynamic body along the plane, in centimeters per second squared. With `Side`, Y is to the right and Z is up. With `TopDown`, Y is to the right and X is up, so only a pull along X or Y moves a body |
 
 ## How it works
 

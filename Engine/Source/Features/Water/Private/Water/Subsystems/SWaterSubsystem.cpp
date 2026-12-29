@@ -7,6 +7,7 @@
 #include "World/Libraries/LGeneratedChildrenLibrary.h"
 #include "World/Objects/MSession.h"
 #include "World/Registries/MComponentRegistry.h"
+#include "World/Scenes/Libraries/LSceneLibrary.h"
 #include "World/Splines/Components/CSplineComponent.h"
 
 /** How far the pieces of a spline may stray from its curve, in centimeters */
@@ -121,6 +122,7 @@ void SWaterSubsystem::SetPieces(FMade& Made) const
     FWaterSource Source;
     Source.Spline = MSplinePath(Spline != nullptr ? *Spline : CSplineComponent(), FTransform(), SplineError);
     Source.Flow = Made.Values.Look.Flow;
+    Source.Gravity = LMathLibrary::Max(-LSceneLibrary::GetGravity(*Made.Entity.GetWorld()).Z, 1.0f);
     Made.Source = MakeShared<const FWaterSource>(MoveTemp(Source));
     TArray<FMeshPiece> Pieces;
     if (const FWaterBody* const Body = Made.Values.Body.Get())

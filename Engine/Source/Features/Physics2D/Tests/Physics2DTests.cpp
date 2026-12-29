@@ -3,7 +3,6 @@
 #include "Physics2D/Components/CCollider2DComponent.h"
 #include "Physics2D/Subsystems/SPhysics2DSubsystem.h"
 #include "Physics2D/Types/FBody2DEvents.h"
-#include "Physics2D/Types/FPhysics2DSettings.h"
 #include "World/Components/CSceneSettingsComponent.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Types/FScenePlane.h"
@@ -20,8 +19,9 @@ public: // Functions
           Physics(World->AddSubsystem<SPhysics2DSubsystem>(ETickGroup::Physics))
     {
         const FEntity Settings = World->CreateEntity("World Settings");
-        Settings.AddComponent<CSceneSettingsComponent>().Plane = Plane;
-        Settings.AddComponent<FPhysics2DSettings>().Gravity = Gravity;
+        CSceneSettingsComponent& Scene = Settings.AddComponent<CSceneSettingsComponent>();
+        Scene.Plane = Plane;
+        Scene.Gravity = FScenePlane(Plane).FromPlane(Gravity);
     }
 
     /** An entity at Position on the 2D plane, in centimeters */

@@ -7,7 +7,5 @@ Format = 1
 OriginShiftDistance = 500000.0
 Background = "#8DB9E8FF"
 
-[Components.Physics2DSettings]
-
 [Components.Physics3DSettings]
 MaxSpeed = 10000000.0

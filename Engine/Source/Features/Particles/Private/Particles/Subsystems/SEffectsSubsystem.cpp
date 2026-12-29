@@ -15,6 +15,7 @@
 #include "World/Objects/MSession.h"
 #include "World/Objects/MWorld.h"
 #include "World/Registries/MComponentRegistry.h"
+#include "World/Scenes/Libraries/LSceneLibrary.h"
 
 // The longest step that particles take, in seconds; a longer one is cut into several
 static constexpr float LongestStep = 0.05f;
@@ -24,9 +25,6 @@ static constexpr float LongestPause = 0.25f;
 
 // The longest time that an effect which nobody saw catches up on when somebody sees it again, in seconds
 static constexpr float LongestRest = 3.0f;
-
-// How fast things fall, in centimeters per second squared
-static constexpr float Gravity = 980.0f;
 
 // Around an effect without particles, the ball that counts as seen, in centimeters
 static constexpr float RoomAround = 200.0f;
@@ -301,7 +299,12 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
     // In a 2D scene effects lie on its plane, as the renderer draws them there
     const bool bFlat = LRenderFramesLibrary::IsFlat(World);
     const FScenePlane Plane = FScenePlane::Of(World);
-    const FVector Fall = (bFlat ? Plane.FromPlane(FVector2(0.0f, -1.0f)) : FVector(0.0f, 0.0f, -1.0f)) * Gravity;
+
+    // Seen from above, what falls goes down the picture, as fast as gravity pulls it into the ground
+    const FVector Gravity = LSceneLibrary::GetGravity(World);
+    const bool bFromAbove = bFlat && Plane.Plane == EScenePlane::TopDown;
+    const FVector Fall = bFromAbove ? Plane.FromPlane(FVector2(0.0f, Gravity.Z)) : Gravity;
+
     const float Passed = LMathLibrary::Clamp(DeltaTime, 0.0f, LongestPause);
     const TOptional<float> Floor = Scene.Floor;
     Scene = FParticleScene::Of(World);

@@ -190,13 +190,13 @@ A layer changes only searches. Objects on different layers still collide with ea
 
 ### Change the gravity
 
-Click an empty place in the viewport of the editor. **Details** then shows the **World Settings**. Under **Physics 3D**, set **Gravity**. The Moon is `(0, 0, -162)`, and space is `(0, 0, 0)`.
+Click an empty place in the viewport of the editor. **Details** then shows the **World Settings**. Set **Gravity**. It pulls bodies, characters, cloth and particles. The Moon is `(0, 0, -162)`, and space is `(0, 0, 0)`.
 
 To change the gravity of one body, use its `GravityScale`.
 
 ### Let something fly very fast
 
-No body moves faster than **Max Speed** in the same settings: 400 m/s, or `40000`. For a rocket, make it larger. Keep it low in other games, because a limit keeps piles of things calm.
+No body moves faster than **Max Speed** under **Physics 3D** in the **World Settings**: 400 m/s, or `40000`. For a rocket, make it larger. Keep it low in other games, because a limit keeps piles of things calm.
 
 ### Make a door with a hinge
 

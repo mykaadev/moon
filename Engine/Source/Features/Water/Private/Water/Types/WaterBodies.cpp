@@ -7,9 +7,6 @@
 /** Texture coordinates are in meters */
 static constexpr float PerMeter = 0.01f;
 
-/** The pull of the Earth, in centimeters per second squared */
-static constexpr float Gravity = 981.0f;
-
 /** How many squares a flat rectangle has along a side */
 static constexpr int32 RectangleSquares = 16;
 
@@ -239,26 +236,26 @@ bool FWaterRiver::FindSurface(const FWaterSource& Source, FVector2 Point, FWater
     return true;
 }
 
-TArray<FMeshPiece> FWaterFall::GetPieces(const FWaterSource&) const
+TArray<FMeshPiece> FWaterFall::GetPieces(const FWaterSource& Source) const
 {
-    const TArray<float> Values = {Width, Drop, Speed};
+    const TArray<float> Values = {Width, Drop, Speed, Source.Gravity};
     FMeshPiece Piece;
     Piece.Key = LHashLibrary::Floats(4, Values) | 1;
     return {Piece};
 }
 
-FMeshData FWaterFall::MakePiece(const FWaterSource&, int32) const
+FMeshData FWaterFall::MakePiece(const FWaterSource& Source, int32) const
 {
     // Down the way that a stone falls which leaves the edge as fast
-    const float Time = LMathLibrary::Sqrt(2.0f * Drop / Gravity);
+    const float Time = LMathLibrary::Sqrt(2.0f * Drop / Source.Gravity);
     TArray<FMeshVertex> Corners;
     FVector Last;
     float Along = 0.0f;
     for (int32 Row = 0; Row < FallRows; ++Row)
     {
         const float Now = Time * static_cast<float>(Row) / static_cast<float>(FallRows - 1);
-        const FVector Place = FVector(Speed * Now, 0.0f, -0.5f * Gravity * Now * Now);
-        const FVector Way = FVector(Speed, 0.0f, -Gravity * Now).GetSafeNormal();
+        const FVector Place = FVector(Speed * Now, 0.0f, -0.5f * Source.Gravity * Now * Now);
+        const FVector Way = FVector(Speed, 0.0f, -Source.Gravity * Now).GetSafeNormal();
         Along += (Place - Last).Length();
         Last = Place;
         for (int32 Column = 0; Column < FallColumns; ++Column)

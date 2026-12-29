@@ -80,10 +80,10 @@ Unsaved work also goes to one file of its own, every 2 minutes (you can change t
 
 ## Settings that each scene saves
 
-<!-- stop {"id": "save-own", "file": "Engine/Source/Features/Physics3D/Public/Physics3D/Types/FPhysics3DSettings.h", "from": "struct MSTRUCT(DisplayName(\"Physics 3D\")) FPhysics3DSettings", "to": null, "mark": ["FPhysics3DSettings", "MPROPERTY("], "checked": "1bdae9c2256e"} -->
+<!-- stop {"id": "save-own", "file": "Engine/Source/Features/Physics3D/Public/Physics3D/Types/FPhysics3DSettings.h", "from": "struct MSTRUCT(DisplayName(\"Physics 3D\")) FPhysics3DSettings", "to": null, "mark": ["FPhysics3DSettings", "MPROPERTY("], "checked": "a27de3b10a67"} -->
 
 Your own values need no code for saving: each MPROPERTY of a component goes into the scene file. A value with `Transient` or `SaveGame` does not, and one without an MPROPERTY stays private to the code.
 
-The gravity belongs to a scene and not to one entity, so 3D physics keeps it in a struct of settings. To add your own, write such a struct and call `RegisterSceneSettings` with it in the Register of your module. The Details panel shows the values when nothing is selected, and the scene file saves them. Your code reads them with `LSceneLibrary::GetSettings`. [Scenes and Prefabs](../Technical/ScenesAndPrefabs.md#add-settings-to-each-scene) shows each step.
+The speed limit of all bodies belongs to a scene and not to one entity, so 3D physics keeps it in a struct of settings. To add your own, write such a struct and call `RegisterSceneSettings` with it in the Register of your module. The Details panel shows the values when nothing is selected, and the scene file saves them. Your code reads them with `LSceneLibrary::GetSettings`. [Scenes and Prefabs](../Technical/ScenesAndPrefabs.md#add-settings-to-each-scene) shows each step.
 
 [`Engine/Source/Features/Physics3D/Public/Physics3D/Types/FPhysics3DSettings.h`](../../Source/Features/Physics3D/Public/Physics3D/Types/FPhysics3DSettings.h)

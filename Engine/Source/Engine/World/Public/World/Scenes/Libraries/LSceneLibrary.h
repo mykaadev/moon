@@ -88,6 +88,9 @@ public: // Functions
         return Found != nullptr ? *Found : SettingsType{};
     }
 
+    /** What pulls everything that falls in World's scene, in centimeters per second squared */
+    [[nodiscard]] static FVector GetGravity(MWorld& World);
+
     /** The version of the object file format that this engine writes */
     static constexpr int32 FileFormat = 1;
 

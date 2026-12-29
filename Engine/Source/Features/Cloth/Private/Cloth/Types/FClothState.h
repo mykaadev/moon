@@ -31,6 +31,9 @@ struct FClothState final
     /** How many teleports of the entity it has followed */
     uint32 Teleports = 0;
 
+    /** What pulls it, in centimeters per second squared */
+    FVector Gravity;
+
     /** The air around it, in centimeters per second, and what it meets */
     FVector Air;
     TArray<FClothBody> Bodies;

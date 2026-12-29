@@ -158,9 +158,9 @@ void SPhysics3DSubsystem::TakeFromEntities(MWorld& World, float StepTime)
 
     // The scene's gravity and speed limit
     const FPhysics3DSettings Settings = LSceneLibrary::GetSettings<FPhysics3DSettings>(World);
-    if (Settings.Gravity != Gravity)
+    if (const FVector WantedGravity = LSceneLibrary::GetGravity(World); WantedGravity != Gravity)
     {
-        Gravity = Settings.Gravity;
+        Gravity = WantedGravity;
         b3World_SetGravity(b3LoadWorldId(WorldId), LBox3DLibrary::ToMeters(Gravity));
 
         // Box3D wakes nothing for a new gravity, so what it pulls would hang where it sleeps

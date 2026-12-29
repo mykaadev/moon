@@ -9,7 +9,6 @@
 #include "Physics3D/Components/CBody3DComponent.h"
 #include "Physics3D/Components/CCollider3DComponent.h"
 #include "Physics3D/Subsystems/SPhysics3DSubsystem.h"
-#include "Physics3D/Types/FPhysics3DSettings.h"
 #include "World/Components/CSceneSettingsComponent.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Objects/MSession.h"
@@ -29,8 +28,7 @@ public: // Functions
           Physics(World->AddSubsystem<SPhysics3DSubsystem>(ETickGroup::Physics))
     {
         const FEntity Settings = World->CreateEntity("World Settings");
-        Settings.AddComponent<CSceneSettingsComponent>();
-        Settings.AddComponent<FPhysics3DSettings>().Gravity = FVector(0.0f, 0.0f, -Gravity);
+        Settings.AddComponent<CSceneSettingsComponent>().Gravity = FVector(0.0f, 0.0f, -Gravity);
         const TResult<FInputActionSet> Actions = LInputActionFileLibrary::Parse(ActionsFile, "Test.input");
         REQUIRE(Actions.IsOk());
         REQUIRE(Input.AddActions(Actions.GetValue()).IsOk());

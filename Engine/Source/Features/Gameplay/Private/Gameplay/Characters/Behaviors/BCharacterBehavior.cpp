@@ -4,7 +4,6 @@
 #include "Physics3D/Components/CBody3DComponent.h"
 #include "Physics3D/Components/CCollider3DComponent.h"
 #include "Physics3D/Subsystems/SPhysics3DSubsystem.h"
-#include "Physics3D/Types/FPhysics3DSettings.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Objects/MWorld.h"
 #include "World/Scenes/Libraries/LSceneLibrary.h"
@@ -172,7 +171,7 @@ bool BCharacterBehavior::JumpOrFall(float FixedDeltaTime)
 {
     // Half a step more, so a rounded sum of steps does not miss the last one
     const float Forgiveness = JumpForgiveness + FixedDeltaTime * 0.5f;
-    const float SceneGravity = LSceneLibrary::GetSettings<FPhysics3DSettings>(GetWorld()).Gravity.Z;
+    const float SceneGravity = LSceneLibrary::GetGravity(GetWorld()).Z;
     const float Gravity = -SceneGravity * GetEntity().GetComponent<CBody3DComponent>().GravityScale;
     AirTime = bOnGround ? 0.0f : AirTime + FixedDeltaTime;
     if (bJumpAsked && bMayJump && AirTime < Forgiveness)

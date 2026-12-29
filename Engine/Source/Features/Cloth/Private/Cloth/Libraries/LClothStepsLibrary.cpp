@@ -5,9 +5,6 @@
 // In how many parts a step is solved
 static constexpr int32 PartsPerStep = 8;
 
-// How fast things fall, in centimeters per second squared
-static constexpr float Gravity = 981.0f;
-
 // Half of what a cubic meter of air weighs, in kilograms, times how much a flat sheet catches
 static constexpr float AirPressure = 0.75f;
 
@@ -153,10 +150,10 @@ void LClothStepsLibrary::Push(const FClothState& Cloth, float DeltaTime, FWork& 
     FFloat4* const Speeds = Work.Speeds.GetData();
     FFloat4* const Meets = Work.Meets.GetData();
     FFloat4* const Gained = Work.Gained.GetData();
-    const FFloat4 Fall = LFoursLibrary::Make(0.0f, 0.0f, Gravity * DeltaTime, 0.0f);
+    const FFloat4 Fall = LFoursLibrary::Make(Cloth.Gravity.X * DeltaTime, Cloth.Gravity.Y * DeltaTime, Cloth.Gravity.Z * DeltaTime, 0.0f);
     for (int32 Index = 0; Index < Count; ++Index)
     {
-        Speeds[Index] -= Fall * Free[Index];
+        Speeds[Index] += Fall * Free[Index];
         Meets[Index] = (Air[Index] - Speeds[Index]) * (1.0f / 3.0f);
         Gained[Index] = FFloat4(0.0f);
     }

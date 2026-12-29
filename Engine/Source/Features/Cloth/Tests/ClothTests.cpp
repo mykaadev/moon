@@ -36,6 +36,7 @@ public: // Functions
         Section.IndexCount = static_cast<uint32>(Data.Indices.Num());
         Data.Materials.Add(FMeshMaterial());
         Cloth.Settings.HeldAt = HeldAt;
+        Cloth.Gravity = FVector(0.0f, 0.0f, -980.0f);
         Cloth.Shape = LClothShapesLibrary::Make(Data, FVector::One(), HeldAt).GetValue();
         LClothStepsLibrary::Reset(Cloth);
     }
@@ -87,6 +88,11 @@ TEST_CASE("Cloth: a cloth without wind hangs down from what holds it, and does n
     CHECK(Lowest.Z > -165.0f);
     CHECK(LMathLibrary::Abs(Lowest.X) < 10.0f);
     CHECK(Test.Cloth.Points[0] == Test.Cloth.Place.TransformPosition(Test.Cloth.Shape.Rest[0]));
+
+    // Where the scene falls another way, it hangs that way
+    Test.Cloth.Gravity = FVector(-980.0f, 0.0f, 0.0f);
+    Test.Wait(6.0f);
+    CHECK(Test.Cloth.Points[16 * 17 + 8].X < -150.0f);
 }
 
 TEST_CASE("Cloth: a cloth stays outside of balls, capsules and boxes, moving ones too")

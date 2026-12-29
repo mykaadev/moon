@@ -25,6 +25,12 @@ FEntity LSceneLibrary::FindSettings(MWorld& World)
     return Found;
 }
 
+FVector LSceneLibrary::GetGravity(MWorld& World)
+{
+    const CSceneSettingsComponent* const Scene = FindSettings(World).FindComponent<CSceneSettingsComponent>();
+    return Scene != nullptr ? Scene->Gravity : CSceneSettingsComponent().Gravity;
+}
+
 bool LSceneLibrary::HoldsObjects(FName Type)
 {
     return Type == FWorldAssetTypes::Scene || Type == FWorldAssetTypes::Prefab;
