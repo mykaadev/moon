@@ -72,6 +72,12 @@ public: // Functions
     /** Shares the mouse over the canvas, and the keys while a button holds it, with the game; call it every frame */
     void ShareInput() const;
 
+    /** Cuts what is drawn from now on at the edges of the box from Min to Max, until EndClip */
+    void BeginClip(FVector2 Min, FVector2 Max) const;
+
+    /** Ends the last BeginClip */
+    void EndClip() const;
+
     /** Draws a texture from Min to Max, tinted and turned by Angle radians; nothing for the texture 0 */
     void Image(uint64 TextureId, FVector2 Min, FVector2 Max, FColor Tint = FColor::White(), float Angle = 0.0f) const;
 

@@ -1,6 +1,5 @@
 #include "Editor/WidgetEditor/Objects/MWidgetAssetEditor.h"
 
-#include "Application/Objects/MApplication.h"
 #include "Core/Reflection/Libraries/LReflectionLibrary.h"
 #include "Editor/Common/Libraries/LEditorFieldsLibrary.h"
 #include "Editor/Objects/MEditor.h"
@@ -8,7 +7,6 @@
 #include "Editor/WidgetEditor/Widgets/WWidgetEditorWidget.h"
 #include "EditorFramework/AssetEditors/Widgets/WAssetFieldsWidget.h"
 #include "EditorFramework/Properties/Types/PropertiesTypes.h"
-#include "GameUI/Registries/MWidgetTypeRegistry.h"
 #include "GameUI/Types/FGameUIAssetTypes.h"
 
 MWidgetAssetEditor::MWidgetAssetEditor(MEditor& InEditor, FAssetId Asset)
@@ -73,15 +71,7 @@ void MWidgetAssetEditor::DrawFileFields(WAssetFieldsWidget& Fields)
     FPropertyGridContext Context = LEditorFieldsLibrary::MakeContext(Editor);
     Context.GetChoices = [this](const FPropertyRowView& Row) -> TOptional<TArray<FString>>
     {
-        if (Row.Struct != &LReflectionLibrary::GetStruct<FWidgetNode>())
-        {
-            return {};
-        }
-        if (Row.Property->Name == "Class")
-        {
-            return Editor.GetApplication().GetRegistries().GetRegistry<MWidgetTypeRegistry>().GetNames();
-        }
-        if (Row.Property->Name != "Style")
+        if (Row.Struct != &LReflectionLibrary::GetStruct<FWidgetNode>() || Row.Property->Name != "Style")
         {
             return {};
         }
@@ -95,17 +85,7 @@ void MWidgetAssetEditor::DrawFileFields(WAssetFieldsWidget& Fields)
     if (FWidgetNode* const Chosen = LWidgetEditorLibrary::FindSelected(Data))
     {
         WWidgetEditorWidget(Editor, Data).DrawAnchors();
-        const FString ClassBefore = Chosen->Class;
         if (Fields.Draw("Chosen Widget", LReflectionLibrary::GetStruct<FWidgetNode>(), Chosen, Context))
-        {
-            if (Chosen->Class != ClassBefore)
-            {
-                Chosen->Object = Editor.GetApplication().GetRegistries().GetRegistry<MWidgetTypeRegistry>().Make(Chosen->Class);
-            }
-            LWidgetEditorLibrary::MarkChanged(Data, Editor);
-        }
-        if (Chosen->Type == EWidgetType::Custom && Chosen->Object.Struct != nullptr
-            && Fields.Draw(Chosen->Object.Struct->DisplayName, *Chosen->Object.Struct, Chosen->Object.Object, Context))
         {
             LWidgetEditorLibrary::MarkChanged(Data, Editor);
         }

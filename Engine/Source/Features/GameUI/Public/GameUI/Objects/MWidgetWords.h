@@ -17,14 +17,8 @@ public: // Functions
     /** Takes the text of each widget of Tree as it is, in the source language */
     void TakeSource(const FWidgetTree& Tree, const SLocalizationSubsystem& Localization);
 
-    /** Adds the words of the localized texts of Bindings to its texts; after Translate */
-    void AddLocalizedTexts(FWidgetBindings& Bindings, const SLocalizationSubsystem& Localization);
-
-    /** Puts the values of Bindings into the words */
-    void Fill(const FWidgetBindings& Bindings);
-
-    /** The words that the widget at Index shows, as the last Fill made them */
-    [[nodiscard]] const FString& GetShown(int32 Index) const { return Nodes[Index].Shown; }
+    /** The words of the widget at Index with what it reads from Values in them */
+    [[nodiscard]] FString Fill(int32 Index, const class FWidgetValues& Values) const;
 
 private: // Types
     /** The words of one widget */
@@ -35,31 +29,15 @@ private: // Types
 
         /** The text in the language of the player */
         FTranslation Translation;
-
-        /** The translation with its values */
-        FString Shown;
-    };
-
-    /** The words of a text that the game bound */
-    struct FBoundWords final
-    {
-        /** The text that the game gave */
-        FText Text;
-
-        /** Its words in the language of the player */
-        FString Words;
     };
 
 private: // Variables
     /** The words of each widget, in the order of the tree */
     TArray<FNodeWords> Nodes;
 
-    /** The words of the localized texts that the game bound, by name */
-    TMap<FString, FBoundWords> Bound;
-
     /** The category that Nodes were translated in */
     FString Category;
 
-    /** The revision of the localization that Nodes and Bound are of; 0 for none */
+    /** The revision of the localization that Nodes are of; 0 for none */
     uint64 Revision = 0;
 };

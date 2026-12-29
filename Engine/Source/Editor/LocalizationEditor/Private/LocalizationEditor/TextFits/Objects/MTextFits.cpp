@@ -5,15 +5,13 @@
 #include "Core/Strings/Libraries/LTextFormatLibrary.h"
 #include "GameUI/Libraries/LWidgetFileLibrary.h"
 #include "GameUI/Libraries/LWidgetLayoutLibrary.h"
-#include "GameUI/Registries/MWidgetTypeRegistry.h"
 #include "GameUI/Types/FGameUIAssetTypes.h"
 #include "LocalizationEditor/TextFits/Libraries/LTextFitsLibrary.h"
 #include "UI/Objects/MUIContext.h"
 #include "UI/Widgets/WUICanvasWidget.h"
 
-MTextFits::MTextFits(const MAssetRegistry& InAssets, const MWidgetTypeRegistry& InTypes, MUIContext& InUI)
+MTextFits::MTextFits(const MAssetRegistry& InAssets, MUIContext& InUI)
     : Assets(InAssets)
-    , Types(InTypes)
     , UI(InUI)
 {
 }
@@ -45,8 +43,8 @@ TArray<FTextFit> MTextFits::Check(const FProjectText& Text, const FString& Words
         for (int32 Index = 0; Index < Screen.Tree.Nodes.Num(); ++Index)
         {
             const FWidgetNode& Node = Screen.Tree.Nodes[Index];
-            const bool bShows = (Node.Type == EWidgetType::Text || Node.Type == EWidgetType::Button) && Node.Name == Place.Name && Node.Text == Text.Source;
-            if (!bShows)
+            const FString* const Shown = Node.FindText();
+            if (Shown == nullptr || *Shown != Text.Source || Node.Name != Place.Name)
             {
                 continue;
             }
@@ -80,7 +78,7 @@ const FWidgetScreenLook& MTextFits::FindScreen(FAssetId Id)
         return *Known;
     }
     const TResult<FString> Data = Assets.LoadText(Id, FGameUIAssetTypes::Widget);
-    TResult<FWidgetTree> Tree = Data.IsOk() ? LWidgetFileLibrary::ParseTree(*Data, Id.ToString(), Types)
+    TResult<FWidgetTree> Tree = Data.IsOk() ? LWidgetFileLibrary::ParseTree(*Data, Id.ToString())
                                             : TResult<FWidgetTree>(Data.GetError());
     FWidgetScreenLook Screen;
     if (Tree.IsOk())

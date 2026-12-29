@@ -113,6 +113,16 @@ void WUICanvasWidget::ShareInput() const
     }
 }
 
+void WUICanvasWidget::BeginClip(FVector2 Min, FVector2 Max) const
+{
+    DrawList->PushClipRect(LUIImGuiLibrary::ToVec2(Origin + Min), LUIImGuiLibrary::ToVec2(Origin + Max), true);
+}
+
+void WUICanvasWidget::EndClip() const
+{
+    DrawList->PopClipRect();
+}
+
 void WUICanvasWidget::Image(uint64 TextureId, FVector2 Min, FVector2 Max, FColor Tint, float Angle) const
 {
     // The UI had no room for the texture, and the graphics card must not draw with an empty handle

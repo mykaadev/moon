@@ -3,10 +3,11 @@
 #include "Assets/Registries/MAssetTypeRegistry.h"
 #include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
+#include "Core/Modules/Registries/MKindRegistry.h"
 #include "Core/Settings/Registries/MSettingRegistry.h"
 #include "GameUI/Libraries/LWidgetFileLibrary.h"
 #include "GameUI/Objects/MWidgetWords.h"
-#include "GameUI/Registries/MWidgetTypeRegistry.h"
+#include "GameUI/Types/FWidgetValues.h"
 #include "Localization/Subsystems/SLocalizationSubsystem.h"
 #include "Localization/Types/FLocalizationAssetTypes.h"
 #include "Localization/Types/FTextSettings.h"
@@ -17,9 +18,9 @@
 #include <doctest/doctest.h>
 
 static constexpr FStringView Hud = "[Widget]\n\n"
-                                   "[[Node]]\nName = \"Play\"\nType = \"Button\"\nText = \"PLAY\"\n\n"
-                                   "[[Node]]\nName = \"Coins\"\nType = \"Text\"\nText = \"{Coins} {Coins|one:coin|other:coins}\"\n\n"
-                                   "[[Node]]\nName = \"Hint\"\nType = \"Text\"\nText = \"{Hint}\"\n";
+                                   "[[Node]]\nName = \"Play\"\nWhat = { Type = \"ButtonContent\", Text = \"PLAY\" }\n\n"
+                                   "[[Node]]\nName = \"Coins\"\nWhat = { Type = \"TextContent\", Text = \"{Coins} {Coins|one:coin|other:coins}\" }\n\n"
+                                   "[[Node]]\nName = \"Hint\"\nWhat = { Type = \"TextContent\", Text = \"{Hint}\" }\n";
 
 TEST_CASE("Widgets show the language of the player, and their file keeps the source texts")
 {
@@ -46,8 +47,10 @@ TEST_CASE("Widgets show the language of the player, and their file keeps the sou
     const SLocalizationSubsystem& Localization = Session.AddSubsystem<SLocalizationSubsystem>(EFramePhase::BeforeRender);
     Session.Start();
 
-    const MWidgetTypeRegistry Types;
-    FWidgetTree Tree = *LWidgetFileLibrary::ParseTree(Hud, "Hud.widget", Types);
+    MKindRegistry Kinds;
+    Kinds.Register<FWidgetContent, FTextContent>("TextContent");
+    Kinds.Register<FWidgetContent, FButtonContent>("ButtonContent");
+    FWidgetTree Tree = *LWidgetFileLibrary::ParseTree(Hud, "Hud.widget");
     MWidgetWords Words;
     const auto Show = [&Tree, &Words, &Localization](FStringView Path)
     {
@@ -55,9 +58,8 @@ TEST_CASE("Widgets show the language of the player, and their file keeps the sou
         Bindings.Texts.Add("Coins", "0");
         Bindings.LocalizedTexts.Add("Hint", MTEXT("Hints.Jump", "Press {Key}").With("Key", "Space"));
         Words.Translate(Tree, Path, Localization);
-        Words.AddLocalizedTexts(Bindings, Localization);
-        Words.Fill(Bindings);
-        return Words.GetShown(0) + ", " + Words.GetShown(1) + ", " + Words.GetShown(2);
+        const FWidgetValues Values(Bindings, Localization);
+        return Words.Fill(0, Values) + ", " + Words.Fill(1, Values) + ", " + Words.Fill(2, Values);
     };
     CHECK(Show("Content/UI/Hud.asset") == "PLAY, 0 coins, Press Space");
 
@@ -68,14 +70,13 @@ TEST_CASE("Widgets show the language of the player, and their file keeps the sou
 
     // A tool that draws the screen sees the texts of the file, and the game draws its language after it
     Words.TakeSource(Tree, Localization);
-    Words.Fill(FWidgetBindings());
-    CHECK(Words.GetShown(0) == "PLAY");
+    CHECK(Words.Fill(0, FWidgetValues(FWidgetBindings(), Localization)) == "PLAY");
     CHECK(Show("Content/UI/Hud.asset").StartsWith("JOUER"));
 
     // A changed text has no translation yet
-    Tree.Nodes[0].Text = "START";
+    Tree.Nodes[0].What.Find<FButtonContent>()->Text = "START";
     CHECK(Show("Content/UI/Hud.asset").StartsWith("START"));
-    Tree.Nodes[0].Text = "PLAY";
+    Tree.Nodes[0].What.Find<FButtonContent>()->Text = "PLAY";
     CHECK(Show("Content/UI/Hud.asset").StartsWith("JOUER"));
 
     // Languages find a text by its category too, which the file gives or its name

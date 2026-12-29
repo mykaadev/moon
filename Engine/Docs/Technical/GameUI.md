@@ -9,7 +9,7 @@ The game UI is what the player sees on top of the game: the score, the health ba
 | Term | Meaning |
 | --- | --- |
 | Screen | One widget asset, such as a HUD or a menu |
-| Widget | One item on a screen: a text, a bar, an image, a button or a panel |
+| Widget | One item on a screen: a text, a bar, an image, a button, a panel, a list, or one of your own |
 | Style | A font, a size and colors with a name. A style asset holds the styles |
 | Binding | A value that the screen shows by name, such as `Score` or `Health.Current` |
 
@@ -25,11 +25,11 @@ The game UI is what the player sees on top of the game: the score, the health ba
 
 ![The widget editor: the list of widgets, the screen, and the fields of the chosen one](Images/Editor-WidgetEditor.png)
 
-Each change is saved. Undo takes it back. **Preview Values** gives the picture something to show, and is not part of the game.
+Each change is saved. Undo takes it back. **Preview Values** gives the picture something to show, and is not part of the game. The [guide of the Widget Editor](../Toolkit/WidgetEditor.md) shows every part of it.
 
 | To do this | Do this |
 | --- | --- |
-| Put a widget in a panel | Drag its row onto the row of the panel |
+| Put a widget in a panel or a list | Drag its row onto the row of the panel or the list |
 | Move it by one unit, or ten | Press an arrow key, or Shift and an arrow key |
 | Copy or delete it | Press Ctrl D or Delete |
 | Bring it to the front | Right-click it, and select **Bring Forward** |
@@ -43,6 +43,8 @@ Write the name of a component and one of its properties. No code is necessary:
 | --- | --- | --- |
 | Text | **Text** | `Health: {Health.Current}` |
 | Bar | **Fill** | `Health.Current / Health.Max` |
+| Image | **Image From** | `Player.Portrait` |
+| List | **Items** | `Inventory.Items` |
 | Any | **Visible When** | `Health.IsHurt` |
 
 The first entity with the component gives the value. For other values, use a name such as `Score` and give it in code, as in step 4.
@@ -125,23 +127,21 @@ Styles = "25fe8963-0c6d-4379-9439-cd1d1de73cfb"
 
 [[Node]]
 Name = "Score"
-Type = "Text"
+Style = "Hud"
+What = { Type = "TextContent", Text = "SCORE {Score}" }
 Anchor = "TopRight"
 Offset = [20, 20]
-Style = "Hud"
-Text = "SCORE {Score}"
 
 [[Node]]
 Name = "HealthBar"
-Type = "Bar"
+Style = "Bar"
+What = { Type = "BarContent", Value = "Health" }
 Anchor = "TopLeft"
 Offset = [20, 20]
 Size = [260, 14]
-Style = "Bar"
-Value = "Health"
 ```
 
-Each `[[Node]]` is one widget. `Anchor` is the corner that it stays in, and `Offset` is the distance from that corner. `{Score}` and `Health` are bindings.
+Each `[[Node]]` is one widget. `What` is its type and the fields of that type; without it, the widget is a panel. `Anchor` is the corner that it stays in, and `Offset` is the distance from that corner. `{Score}` and `Health` are bindings.
 
 ## Common tasks
 
@@ -152,22 +152,18 @@ Add buttons to a screen:
 ```toml
 [[Node]]
 Name = "Play"
-Type = "Button"
+Style = "Button"
+What = { Type = "ButtonContent", Text = "PLAY" }
 Anchor = "Center"
 Size = [240, 34]
-Align = "Center"
-Style = "Button"
-Text = "PLAY"
 
 [[Node]]
 Name = "Quit"
-Type = "Button"
+Style = "Button"
+What = { Type = "ButtonContent", Text = "QUIT" }
 Anchor = "Center"
 Offset = [0, 40]
 Size = [240, 34]
-Align = "Center"
-Style = "Button"
-Text = "QUIT"
 ```
 
 The mouse works without code. For keys and gamepads, make [input actions](Input.md) that move the focus. The focus is the button that is selected. When that button hides, the focus goes to the first button that shows.
@@ -201,6 +197,70 @@ else if (Chosen == "Quit")
 
 Put this in `OnUpdate`, and call `Menu->Draw` in `OnDrawUI` while the menu is open. `GetClickedButton` gives a click only in the update after the drawing, so a click that closes the menu counts once.
 
+### Show an inventory
+
+A **List** widget shows the widgets inside it once for each item. Add a **List**, then add a **Text** and an **Image** while the list is selected. They are the look of one item.
+
+![A list in the widget editor, with three items in the picture](Images/Editor-WidgetList.png)
+
+When a component has the items, no code is necessary. Write the name of its list in **Items**:
+
+```cpp
+// One thing that the player carries
+struct FCarriedItem final
+{
+    MPROPERTY(EditAnywhere)
+    FString Name;
+
+    MPROPERTY(EditAnywhere)
+    int32 Count = 1;
+
+    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture))
+    FAssetId Icon;
+};
+
+// What the player carries
+struct CInventoryComponent final
+{
+    MPROPERTY(EditAnywhere)
+    TArray<FCarriedItem> Items;
+};
+```
+
+Here **Items** is `Inventory.Items`. The text of an item is `{Name} x{Count}`, and its image takes its picture from `Icon`. In a list of numbers or words, each item has the name `Value`.
+
+Code can give the items too. Each item has its own bindings:
+
+```cpp
+TArray<FWidgetBindings>& Answers = Bindings.Lists.FindOrAdd("Answers");
+for (const FString& Words : Choices)
+{
+    Answers.Emplace().Texts.Add("Text", Words);
+}
+```
+
+A name that the item does not have is read from the bindings around the list.
+
+| Field | Meaning |
+| --- | --- |
+| **Columns** | The number of items beside each other |
+| **Item Size** | The size of one item. A width of 0 shares the width of the list |
+| **Gap** | The room between two items |
+| **Scroll** | Cuts the items at the edges of the list, and scrolls |
+
+A list with a height of 0 is as high as its items. A list with less room scrolls with the mouse wheel, and to the button that has the focus.
+
+To know which item the player chose, put a button in the list:
+
+```cpp
+if (Bag->GetClickedButton() == "Take")
+{
+    Take(Bag->GetClickedItem());
+}
+```
+
+`GetFocusedItem` gives the item of the button that has the focus. To move the focus in a grid, use `MoveFocusTowards` with a direction, such as `FVector2(0.0f, 1.0f)` for down.
+
 ### Show or hide a widget
 
 Give the widget the name of a flag: `Visible = "LowHealth"`. Then set the flag in code:
@@ -221,7 +281,7 @@ Bindings.Colors.Add("ScoreColor", Hud->GetStyleColor("Good"));
 
 ### Put widgets in a box
 
-Make a `Panel` widget, then set `Parent` to its name in the other widgets. Their anchors are then the corners of the panel. A parent must come before its children in the file.
+Make a **Panel** widget, then set `Parent` to its name in the other widgets. Their anchors are then the corners of the panel. A parent must come before its children in the file.
 
 To cover the whole screen, such as to make the game darker behind a menu, use `Anchor = "Fill"`.
 
@@ -254,40 +314,54 @@ if (View.IsSet())
 
 ### Make a widget of your own
 
-For a shape that the widgets cannot make, such as a speed dial, write a class in a header:
+For a shape that the widgets cannot make, such as a speed dial, derive a struct from `FWidgetContent` in a header. The build finds it, so you do not register it:
 
 ```cpp
-#include "GameUI/Widgets/WWidget.h"
+#include "GameUI/Types/FWidgetContent.h"
 
 // A round dial for the speed
-class WSpeedDialWidget final : public WWidget
+struct MSTRUCT(DisplayName("Speed Dial"), Category("My Game")) FSpeedDialContent final : public FWidgetContent
 {
-public: // Functions
-    void OnDraw(const WUICanvasWidget& Canvas, const FWidgetRect& Rect, const FWidgetBindings& Bindings, const SLocalizationSubsystem& Localization, float Scale) override;
+    void Draw(const FWidgetDrawing& Drawing) const override;
 
     void AddNames(TArray<FWidgetBindingName>& Names) const override { Names.Emplace(Value, EWidgetBinding::Number); }
 
-private: // Variables
     /** The number from 0 to 1 that the needle shows */
     MPROPERTY(EditAnywhere)
     FString Value;
 };
 ```
 
-Register it in your module:
-
 ```cpp
-#include "GameUI/Registries/MWidgetTypeRegistry.h"
+#include "GameUI/Types/FWidgetDrawing.h"
+#include "GameUI/Types/FWidgetValues.h"
+#include "UI/Widgets/WUICanvasWidget.h"
 
-Registries.GetRegistry<MWidgetTypeRegistry>().Register<WSpeedDialWidget>();
+void FSpeedDialContent::Draw(const FWidgetDrawing& Drawing) const
+{
+    const float* const Speed = Drawing.Values.FindNumber(Value);
+    const float Radius = Drawing.Rect.Size.Y * 0.5f * (Speed != nullptr ? *Speed : 0.0f);
+    Drawing.Canvas.FillCircle(Drawing.Rect.Position + Drawing.Rect.Size * 0.5f, Radius, Drawing.Style.Color);
+}
 ```
 
-It is now in the **Add Widget** menu, and its properties are fields in the editor. `AddNames` tells which names it reads, so `Vehicle.Speed` works in it too. In the file it is `Type = "Custom"`, with `Class = "SpeedDial"` and `Values = { Value = "Speed" }`.
+It is now in the **Add Widget** menu, and its properties are fields in the editor. `AddNames` tells which names it reads, so `Vehicle.Speed` works in it too. In the file it is `What = { Type = "SpeedDialContent", Value = "Speed" }`.
 
-To draw words in the language of the player, ask `Localization` for them. Include `Localization/Subsystems/SLocalizationSubsystem.h`, and add `"Localization"` to the `Dependencies` of your module:
+`Drawing` also has `DrawText` and `DrawImage`, which use the style of the widget, and the scale: multiply sizes in units of the screen by `Drawing.Scale`.
+
+Override more functions for more control:
+
+| Function | Use it to |
+| --- | --- |
+| `FindText` | Give words that are translated and filled with values. They come in `Drawing.Words` |
+| `IsButton` | Let the mouse and the keys choose the widget |
+| `Measure` | Give the size of the widget where its size is 0 |
+| `PlaceInside` | Choose where the widgets inside it go, such as in a circle around it, and how many times they show |
+
+To draw other words in the language of the player, ask `Drawing.Localization` for them. Include `Localization/Subsystems/SLocalizationSubsystem.h`, and add `"Localization"` to the `Dependencies` of your module:
 
 ```cpp
-const FString Title = Localization.GetText(MTEXT("Hud.Speed", "Speed"));
+const FString Title = Drawing.Localization.GetText(MTEXT("Hud.Speed", "Speed"));
 ```
 
 ### Draw without a widget
@@ -307,21 +381,30 @@ The two points are corners, measured from the top left of the picture. `WUICanva
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `Name` | necessary | The name of the widget |
-| `Type` | `"Panel"` | `Panel`, `Text`, `Bar`, `Image`, `Button` or `Custom` |
-| `Class` | empty | The class that draws a `Custom` widget |
-| `Values` | empty | The properties of that class |
+| `What` | a panel | What the widget shows: a table with its `Type` and the keys of that type |
 | `Parent` | empty | The widget that contains this one. Empty is the whole screen |
 | `Anchor` | `"TopLeft"` | `TopLeft`, `Top`, `TopRight`, `Left`, `Center`, `Right`, `BottomLeft`, `Bottom`, `BottomRight` or `Fill` |
 | `Offset` | `[0, 0]` | The distance from the anchor, toward the center |
-| `Size` | `[0, 0]` | Width and height. A text or a button without a size fits its words |
+| `Size` | `[0, 0]` | Width and height. A size of 0 fits the words, or the items of a list |
 | `Style` | empty | The name of a style |
-| `Text` | empty | The words, with bindings in braces |
-| `Align` | `"Left"` | `Left`, `Center` or `Right` |
-| `Value` | empty | The number that fills a bar, from 0 to 1 |
-| `Image` | empty | The id of a texture |
 | `Visible` | empty | The flag that shows the widget |
 | `Color` | empty | The color that replaces the color of the style |
 | `Follow` | empty | The point that the widget stays on |
+
+### Types of widgets
+
+| `Type` | Keys |
+| --- | --- |
+| `PanelWidget` | None. It only holds other widgets |
+| `TextWidget` | `Text`: the words, with bindings in braces. `Align`: `Left`, `Center` or `Right` |
+| `ButtonWidget` | The same as a text. `Align` is `Center` |
+| `BarWidget` | `Value`: the number that fills it, from 0 to 1 |
+| `ImageWidget` | `Image`: the id of a texture. `Source`: the name of a picture that a component or code gives in place of it |
+| `ListWidget` | `Items`: the name of the list. `Columns`, `ItemSize`, `Gap` and `bScroll` |
+
+A widget of your own has the name of its struct without the `F`.
+
+### Keys of the screen
 
 In the `[Widget]` section, `Styles` is the id of the style file. `Category` is the category of the words for translators, such as `Menu.Pause`. Empty is the name of the file. `Height` is the height of the screen in units, and its default is 720. All sizes are in these units, so a screen looks the same at each resolution.
 
@@ -343,6 +426,7 @@ In the `[Widget]` section, `Styles` is the id of the style file. `Category` is t
 - If a text shows `{Score}`, your code did not add that binding.
 - If a name in **Preview Values** has a warning, the component has no such property, or one of the wrong type. Point at it to see why.
 - If a widget does not find its style after you rename the style, select the style again.
+- If a widget shows nothing and the log says that its type is not known, the module with that type is not part of your game. The file keeps the widget as it is.
 - If a file has an error, the screen keeps its last correct version. The log tells you what is wrong.
 - To find a widget on the screen, open the UI inspector (`ui.inspect`) and pick it. It shows the widget's anchor, text, style and flags, and **Open Code** opens its line in the widget's `.asset` file. See [Tool UI](ToolUI.md).
 
@@ -353,7 +437,9 @@ In the `[Widget]` section, `Styles` is the id of the style file. `Category` is t
 | `MWidgetScreen` | Loads and draws one screen and holds its focus |
 | `FWidgetBindings` | The values that your code gives to a screen |
 | `LWidgetPathsLibrary` | Finds the values that components give by name |
-| `WWidget`, `MWidgetTypeRegistry` | A widget that your class draws, and the list of those classes |
+| `FWidgetContent` | What a widget shows. Each type derives from it, also those of your game |
+| `FWidgetValues` | The values that a widget reads by name |
+| `MWidgetLayout` | Where each widget is, with the focus and the scrolling |
 | `MWidgetAssetEditor`, `MStyleAssetEditor` | The tabs of both files in the editor |
 | `FWidgetTree`, `FWidgetStyleSet` | The contents of a widget and a style asset |
 | `WUICanvasWidget` | Draws shapes and text |

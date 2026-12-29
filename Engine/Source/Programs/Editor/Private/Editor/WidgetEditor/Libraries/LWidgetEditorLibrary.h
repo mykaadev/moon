@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Core/CoreMinimal.h"
-#include "Core/Style/Types/FUIIcon.h"
+#include "Core/Reflection/Types/FKindChoice.h"
 #include "Editor/WidgetEditor/Types/FWidgetEditorData.h"
 #include "EditorFramework/Menus/Types/FMenuItem.h"
 
@@ -30,7 +30,7 @@ public: // Functions
     [[nodiscard]] static TArrayView<const FWidgetResolution> GetResolutions();
 
     /** The menu of every widget that can be added */
-    [[nodiscard]] static TArray<FMenuItem> BuildAddMenu(class MEditor& Editor);
+    [[nodiscard]] static TArray<FMenuItem> BuildAddMenu();
 
     /** The menu of the chosen widget */
     [[nodiscard]] static TArray<FMenuItem> BuildWidgetMenu(FWidgetEditorData& Data);
@@ -71,8 +71,8 @@ public: // Functions
     /** The point of Parent that a widget with Anchor keeps to */
     [[nodiscard]] static FVector2 GetAnchorPoint(const FWidgetRect& Parent, EWidgetAnchor Anchor);
 
-    /** The icon of a widget of Type */
-    [[nodiscard]] static FUIIcon GetIcon(EWidgetType Type);
+    /** Where the chosen widget was last drawn, the first time for one in a list; null when it was not */
+    [[nodiscard]] static const FWidgetPlace* FindSelectedPlace(const FWidgetEditorData& Data);
 
 private:
     /** Looks for the names that the widgets give, and fills in a value for each new one */
@@ -81,8 +81,8 @@ private:
     /** Gives each new widget name a value to show */
     static void AddPreview(FWidgetBindings& Preview, const FWidgetBindingName& Binding);
 
-    /** Adds a widget of Type, or of the game's class Class, inside the chosen panel or beside the widget */
-    static void Add(FWidgetEditorData& Data, class MEditor& Editor, EWidgetType Type, FStringView Class);
+    /** Adds a widget that shows Type, inside the chosen panel or list, or beside the chosen widget */
+    static void Add(FWidgetEditorData& Data, class MEditor& Editor, const FKindChoice& Type);
 
     /** Where Anchor is along an axis, 1 for X or 3 for Y: 0 the start, 1 the middle, 2 the end */
     [[nodiscard]] static int32 GetSide(EWidgetAnchor Anchor, int32 Axis);

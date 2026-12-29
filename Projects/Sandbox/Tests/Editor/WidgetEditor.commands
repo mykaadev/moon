@@ -89,7 +89,7 @@ script.wait --frames=4
 script.mouse --panel=Asset.Trial/Status --at=208,48
 script.wait --frames=6
 capture.screenshot --file=WidgetEditor/Add.png --panel=Asset.Trial/Status
-script.mouse --panel=Asset.Trial/Status --at=256,161
+script.mouse --panel=Asset.Trial/Status --at=256,88
 script.wait --frames=10
 script.expect --asset=Trial/Status --holds=Name = "Button"
 # The anchor puts it at that place

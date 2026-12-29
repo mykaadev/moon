@@ -8,7 +8,6 @@
 #include "GameUI/Libraries/LWidgetFileLibrary.h"
 #include "GameUI/Libraries/LWidgetLayoutLibrary.h"
 #include "GameUI/Libraries/LWidgetPathsLibrary.h"
-#include "GameUI/Registries/MWidgetTypeRegistry.h"
 #include "GameUI/Types/FGameUIAssetTypes.h"
 #include "GameUI/Widgets/WWidgetScreenWidget.h"
 #include "Localization/Subsystems/SLocalizationSubsystem.h"
@@ -39,8 +38,7 @@ TResult<void> MWidgetScreen::Reload()
     ENGINE_RETURN_IF_ERROR(Path);
     const TResult<FString> Whole = LFileSystemLibrary::ReadTextFile(Path.GetValue());
     ENGINE_RETURN_IF_ERROR(Whole);
-    TResult<FWidgetTree> Parsed = LWidgetFileLibrary::ParseTree(LAssetFileLibrary::GetData(*Whole), LPathLibrary::GetFileName(Path.GetValue()),
-        Application.GetRegistries().GetRegistry<MWidgetTypeRegistry>());
+    TResult<FWidgetTree> Parsed = LWidgetFileLibrary::ParseTree(LAssetFileLibrary::GetData(*Whole), LPathLibrary::GetFileName(Path.GetValue()));
     ENGINE_RETURN_IF_ERROR(Parsed);
 
     // Lines count from the top of the asset file, where Open Code finds them
@@ -57,27 +55,32 @@ TResult<void> MWidgetScreen::Reload()
     ENGINE_RETURN_IF_ERROR(NewFonts);
 
     // The focus stays on the button of the same name
-    const FString FocusedName = GetFocusedButton();
+    Layout.Reset();
     Tree = Parsed.StealValue();
+    for (const FWidgetNode& Node : Tree.Nodes)
+    {
+        if (!Node.What.GetProblem().IsEmpty())
+        {
+            LLogLibrary::Warning(LogGameUI, "{}: what the widget '{}' shows {}.", LPathLibrary::GetFileName(Path.GetValue()), Node.Name, Node.What.GetProblem());
+        }
+    }
     Styles = MoveTemp(NewStyles);
     Fonts = NewFonts.StealValue();
     Paths.Clear();
     for (const FWidgetBindingName& Name : LWidgetPathsLibrary::GetNames(Tree))
     {
-        const TResult<TOptional<FWidgetPath>> Found = LWidgetPathsLibrary::Parse(Name, Application.GetComponentTypes());
-        if (Found.IsError())
+        const TResult<TOptional<FWidgetPath>> Known = LWidgetPathsLibrary::Parse(Name, Application.GetComponentTypes());
+        if (Known.IsError())
         {
-            LLogLibrary::Warning(LogGameUI, "{}: {}", LPathLibrary::GetFileName(Path.GetValue()), Found.GetError().Message);
+            LLogLibrary::Warning(LogGameUI, "{}: {}", LPathLibrary::GetFileName(Path.GetValue()), Known.GetError().Message);
         }
-        else if (Found->IsSet())
+        else if (Known->IsSet())
         {
-            Paths.Add(Found->GetValue());
+            Paths.Add(Known->GetValue());
         }
     }
     WidgetFile = LPathLibrary::Normalize(Path.GetValue());
     StyleFile = NewStyleFile;
-    Focused = -1;
-    Focus(FocusedName);
     return {};
 }
 
@@ -138,79 +141,51 @@ void MWidgetScreen::Refresh()
 
 void MWidgetScreen::Arrange(FVector2 Size, const FWidgetBindings& Bindings)
 {
-    Words.Fill(Bindings);
-    Rects = LWidgetLayoutLibrary::Arrange(Tree, Size, GetScale(Size.Y), Bindings, [this](int32 Index)
+    const auto MeasureText = [this](const FWidgetNode& Node, FStringView Text)
     {
-        const FString& Style = Tree.Nodes[Index].Style;
-        return WUICanvasWidget::MeasureText(GetStyleFont(Style), LWidgetLayoutLibrary::FindStyle(Styles, Style).FontSize, Words.GetShown(Index));
-    });
+        return WUICanvasWidget::MeasureText(GetStyleFont(Node.Style), LWidgetLayoutLibrary::FindStyle(Styles, Node.Style).FontSize, Text);
+    };
+    Layout.Arrange(FWidgetLayoutInput(Tree, Words, Bindings, Found, Localization, Size, GetScale(Size.Y), MeasureText));
 }
 
 void MWidgetScreen::DrawPreview(const WUICanvasWidget& Canvas, const FWidgetBindings& Bindings)
 {
     // A person who edits a text sees that text, not its translation
-    Focused = -1;
+    Layout.ClearFocus();
+    Found.Clear();
     Words.TakeSource(Tree, Localization);
     Arrange(Canvas.GetSize(), Bindings);
-    WWidgetScreenWidget::DrawWidgets(Canvas, *this, Bindings, GetScale(Canvas.GetSize().Y));
+    WWidgetScreenWidget::DrawWidgets(Canvas, *this, GetScale(Canvas.GetSize().Y));
 }
 
-void MWidgetScreen::Draw(const WUICanvasWidget& Canvas, const FWidgetBindings& GameBindings)
+void MWidgetScreen::Draw(const WUICanvasWidget& Canvas, const FWidgetBindings& Bindings)
 {
-    // What the game gives counts before what a component has
     Refresh();
     Words.Translate(Tree, WidgetFile, Localization);
-    const FWidgetBindings* Given = &GameBindings;
-    if (!Paths.IsEmpty() || !GameBindings.LocalizedTexts.IsEmpty())
-    {
-        AllBindings = GameBindings;
-        LWidgetPathsLibrary::AddValues(Paths, Application.GetWorld(), AllBindings);
-        Words.AddLocalizedTexts(AllBindings, Localization);
-        Given = &AllBindings;
-    }
-    const FWidgetBindings& Bindings = *Given;
+    Found.Clear();
+    LWidgetPathsLibrary::AddValues(Paths, Application.GetWorld(), Found);
+    Layout.Scroll(Canvas.GetMousePosition(), Canvas.GetWheel());
     Arrange(Canvas.GetSize(), Bindings);
 
     // The mouse focuses the button it moves onto, and a click chooses it
-    const int32 Under = Canvas.IsHovered() ? LWidgetLayoutLibrary::FindButton(Tree, Rects, Canvas.GetMousePosition()) : IndexNone;
+    const int32 Under = Canvas.IsHovered() ? Layout.FindButtonAt(Canvas.GetMousePosition()) : IndexNone;
     if (Under != IndexNone && Canvas.HasMouseMoved())
     {
-        Focused = Under;
+        Layout.Focus(Under);
     }
-    Click.Button = Under != IndexNone && Canvas.WasClicked() ? Tree.Nodes[Under].Name : FString();
-    Click.Frame = Application.GetFrameCount();
+    Clicked = Layout.GetButton(Canvas.WasClicked() ? Under : IndexNone);
+    DrawnFrame = Application.GetFrameCount();
 
     // A button that hid since the last drawing gives the focus to one that shows
-    MoveFocus(0);
-
-    WWidgetScreenWidget::DrawWidgets(Canvas, *this, Bindings, GetScale(Canvas.GetSize().Y));
+    Layout.MoveFocus(0);
+    WWidgetScreenWidget::DrawWidgets(Canvas, *this, GetScale(Canvas.GetSize().Y));
 }
 
-const FString& MWidgetScreen::GetClickedButton() const
+const FWidgetButton& MWidgetScreen::GetClicked() const
 {
     // A click often closes the menu, and then no later Draw takes the click back
-    return Click.GetButton(Application.GetFrameCount());
-}
-
-void MWidgetScreen::MoveFocus(int32 Step)
-{
-    Focused = LWidgetLayoutLibrary::MoveFocus(Tree, Rects, Focused, Step);
-}
-
-void MWidgetScreen::Focus(FStringView Name)
-{
-    for (int32 Index = 0; Index < Tree.Nodes.Num(); ++Index)
-    {
-        if (Tree.Nodes[Index].Type == EWidgetType::Button && Tree.Nodes[Index].Name == Name)
-        {
-            Focused = Index;
-        }
-    }
-}
-
-FString MWidgetScreen::GetFocusedButton() const
-{
-    return Tree.Nodes.IsValidIndex(Focused) ? Tree.Nodes[Focused].Name : FString();
+    static const FWidgetButton None;
+    return Application.GetFrameCount() - DrawnFrame <= 1 ? Clicked : None;
 }
 
 FColor MWidgetScreen::GetStyleColor(FStringView Name) const

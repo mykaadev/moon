@@ -1,26 +1,24 @@
 #pragma once
 
 #include "Assets/Types/FAssetId.h"
-#include "Assets/Types/FAssetsAssetTypes.h"
 #include "Core/CoreMinimal.h"
+#include "Core/Reflection/Types/TAnyOf.h"
 #include "GameUI/Types/FGameUIAssetTypes.h"
-#include "GameUI/Types/FWidgetObject.h"
+#include "GameUI/Types/GameWidgets.h"
 #include "GameUI/Types/GameUITypes.h"
 
 // One widget of a screen, as a .widget file describes it
 struct FWidgetNode final
 {
+    /** True when it can be chosen */
+    [[nodiscard]] bool IsButton() const { return What.IsSet() && What.Get()->IsButton(); }
+
+    /** The words that it shows, before they are translated; null when it shows none */
+    [[nodiscard]] const FString* FindText() const { return What.IsSet() ? What.Get()->FindText() : nullptr; }
+
     /** Its name, which the game and its children refer to */
     MPROPERTY(EditAnywhere, Tooltip("The name that the game finds it by"))
     FString Name;
-
-    /** What it is */
-    MPROPERTY(EditAnywhere)
-    EWidgetType Type = EWidgetType::Panel;
-
-    /** For a Custom widget: the class of the game that draws it */
-    MPROPERTY(EditAnywhere, EditCondition("Type == Custom"), Tooltip("The class of the game that draws it"))
-    FString Class;
 
     /** The widget it sits in, by name, as the file gives it; empty for the screen */
     MPROPERTY()
@@ -30,17 +28,9 @@ struct FWidgetNode final
     MPROPERTY(EditAnywhere, Tooltip("The font and the colors, from the screen's style file"))
     FString Style;
 
-    /** Its text, where {Name} becomes the text bound to Name. Its category in the language files is the one of LWidgetTreesLibrary::GetCategory */
-    MPROPERTY(EditAnywhere, Localized("Widgets"), EditCondition("Type == Text | Button"), Tooltip("The words. {Score} becomes what the game gives as Score"))
-    FString Text;
-
-    /** Where its text sits across its box */
-    MPROPERTY(EditAnywhere, EditCondition("Type == Text | Button"), Tooltip("Where the words sit in the box"))
-    EWidgetAlign Align = EWidgetAlign::Left;
-
-    /** The texture an image shows */
-    MPROPERTY(EditAnywhere, AssetType(FAssetsAssetTypes::Texture), EditCondition("Type == Image"))
-    FAssetId Image;
+    /** What it shows. A type that no module has now is kept as it is in the file, and shows nothing */
+    MPROPERTY(EditAnywhere, Tooltip("What it shows. A module of the game can add more types"))
+    TAnyOf<FWidgetContent> What = FPanelContent();
 
     /** Where it keeps to in its parent */
     MPROPERTY()
@@ -50,20 +40,15 @@ struct FWidgetNode final
     MPROPERTY(EditAnywhere, Category("Layout"), Tooltip("How far inward from its anchor it sits, in units of the screen"))
     FVector2 Offset;
 
-    /** Its size in units of the screen; a text with no width takes its text's width */
-    MPROPERTY(EditAnywhere, Category("Layout"), ClampMin(0.0f), Tooltip("Width and height in units of the screen. 0 fits a text to its words"))
+    /** Its size in units of the screen; 0 takes that of what it holds */
+    MPROPERTY(EditAnywhere, Category("Layout"), ClampMin(0.0f), Tooltip("Width and height in units of the screen. 0 fits its words, or the items of a list"))
     FVector2 Size;
-
-    /** The number that fills a bar, by name */
-    MPROPERTY(EditAnywhere, Category("Bindings"), DisplayName("Fill"), EditCondition("Type == Bar"),
-        Tooltip("The number that fills it, from 0 to 1, such as Health, or Player.Health / Player.MaxHealth from a component"))
-    FString Value;
 
     /** The flag that shows it, by name, or !Name to show it while off */
     MPROPERTY(EditAnywhere, Advanced, Category("Bindings"), DisplayName("Visible When"), Tooltip("The flag that shows it. !Name shows it while the flag is off"))
     FString Visible;
 
-    /** The color that replaces its style's text or fill color, by name */
+    /** The color that it draws in, in place of the one of its style, by name */
     MPROPERTY(EditAnywhere, Advanced, Category("Bindings"), Tooltip("The color that replaces the color of the style"))
     FString Color;
 
@@ -74,14 +59,11 @@ struct FWidgetNode final
     /** The widget it sits in, by its place in the tree; -1 for the screen */
     int32 ParentIndex = -1;
 
-    /** For a Custom widget: its object */
-    FWidgetObject Object;
-
     /** The line of its [[Node]] table in its file; 0 when no file placed it */
     int32 Line = 0;
 };
 
-// A screen of game UI: its widgets, parents before their children, and the styles they use
+// A screen of game UI: its widgets and the styles they use
 struct FWidgetTree final
 {
     /** The .style asset that names the widgets' styles */
@@ -96,7 +78,7 @@ struct FWidgetTree final
     MPROPERTY(EditAnywhere, Tooltip("The category of its words in the language files, such as Menu.Pause. Empty is the name of this file"))
     FString Category;
 
-    /** The widgets, each parent before its children */
+    /** The widgets, each one right before the widgets in it */
     TArray<FWidgetNode> Nodes;
 
     /** The line of its [Widget] table in its file; 0 when it has none */

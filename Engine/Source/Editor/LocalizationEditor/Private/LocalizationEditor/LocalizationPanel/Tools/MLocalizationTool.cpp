@@ -8,7 +8,6 @@
 #include "Core/Jobs/Objects/MJobSystem.h"
 #include "Core/Settings/Registries/MSettingRegistry.h"
 #include "EditorFramework/EditorContext/Interfaces/IEditorContext.h"
-#include "GameUI/Registries/MWidgetTypeRegistry.h"
 #include "Localization/Types/FTextSettings.h"
 #include "LocalizationEditor/LocalizationPanel/Libraries/LLocalizationCommandsLibrary.h"
 #include "LocalizationEditor/LocalizationPanel/Libraries/LLocalizationPanelLibrary.h"
@@ -22,7 +21,7 @@ MLocalizationTool::MLocalizationTool(IEditorContext& InEditor)
     : MEditorTool(InEditor)
     , Editor(InEditor)
     , Translations(InEditor.GetApplication().GetSubsystem<MAssetRegistry>(), InEditor.GetApplication().GetComponentTypes(), InEditor.GetApplication().GetSubsystem<MJobSystem>())
-    , Fits(InEditor.GetApplication().GetSubsystem<MAssetRegistry>(), InEditor.GetApplication().GetRegistries().GetRegistry<MWidgetTypeRegistry>(), InEditor.GetApplication().GetUI()), Widget(InEditor, Translations, Fits, Data)
+    , Fits(InEditor.GetApplication().GetSubsystem<MAssetRegistry>(), InEditor.GetApplication().GetUI()), Widget(InEditor, Translations, Fits, Data)
 {
     FUIPanelDesc Panel(ToolId, "Localization");
     Panel.Group = FUIPanelGroups::Editor;
