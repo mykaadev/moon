@@ -104,6 +104,7 @@ Guard.Jump();
 | `Move(Direction)` | Goes in a direction until the next call. A direction of length 1 is the full speed, and zero stops |
 | `SetRunning(bRunning)` | Runs, or walks |
 | `Jump()` | Jumps, also when it lands a moment later |
+| `DropDown()` | Falls through the platform that it stands on, when the collider of that has **One Way** on |
 | `Launch(Velocity)` | Throws it, such as from a spring |
 | `Teleport(Location)` | Puts its feet at a place at once, and stops it |
 | `IsOnGround()`, `GetGround()` | Tell you if it stands, and on which entity |
@@ -144,7 +145,7 @@ The size of the character is the capsule of its collider. **Gravity Scale** of i
 - Without a capsule and a kinematic body, the character gives one warning and stays still.
 - A door or a lift that moves into it pushes it aside. When there is no space, the two overlap and nothing hurts the character. Damage is for your game.
 - It does not climb or hang from a ledge.
-- In 2D, it jumps up through a platform only when the collider of the platform has **One Way** on. It cannot drop down through it.
+- In 2D, it jumps up through a platform only when the collider of the platform has **One Way** on. It drops down through that platform when the player holds down and jumps, or when your code calls `DropDown()`.
 - It does not choose an animation. An [animation graph](../Toolkit/AnimatedModels.md#decide-what-plays) does that, and can follow `Character.Velocity` and `Character.bOnGround`.
 
 ## Player Control
@@ -160,7 +161,7 @@ A player control lets the player drive the **Character** on the same entity. For
 | --- | --- | --- |
 | `Move` | `Axis2D` | Walks |
 | `Run` | `Bool` | Runs while the player holds it. You can leave it out |
-| `Jump` | `Bool` | Jumps. Use the trigger `Pressed`. You can leave it out |
+| `Jump` | `Bool` | Jumps. In a 2D scene from the side, it drops through a one-way platform while `Move` points down. Use the trigger `Pressed`. You can leave it out |
 | `Look` | `Delta2D` | Turns the [follow camera](#follow-camera), in degrees |
 
 The player control turns the context on and off, so your code does not do it.

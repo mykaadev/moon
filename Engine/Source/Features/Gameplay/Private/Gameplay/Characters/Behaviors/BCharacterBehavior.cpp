@@ -14,6 +14,9 @@ static constexpr FLogCategory LogCharacter = FLogCategory("Character");
 /** The least upward part of the direction of what it stands on rather than walks into */
 static constexpr float FloorUp = 0.5f;
 
+/** How far below a platform its feet are when that no longer catches it, in centimeters */
+static constexpr float DropDepth = 15.0f;
+
 BCharacterBehavior::BCharacterBehavior()
 {
     // After the physics, so it stands where platforms and crates ended up
@@ -43,6 +46,7 @@ void BCharacterBehavior::OnDisable()
 void BCharacterBehavior::OnOriginShifted(const FVector& Offset)
 {
     GroundPlace.Location -= Offset;
+    DropHeight -= Offset.Z;
 }
 
 void BCharacterBehavior::Move(const FVector& Direction)
@@ -56,6 +60,15 @@ void BCharacterBehavior::Jump()
 {
     bJumpAsked = true;
     JumpAge = 0.0f;
+}
+
+void BCharacterBehavior::DropDown()
+{
+    if (bOnGround)
+    {
+        bDropsThrough = true;
+        DropHeight = GetEntity().ComputeWorldTransform().Location.Z;
+    }
 }
 
 void BCharacterBehavior::Launch(const FVector& InVelocity)
@@ -80,6 +93,7 @@ void BCharacterBehavior::Teleport(const FVector& Location)
     bOnGround = false;
     bMayJump = false;
     bJumpAsked = false;
+    bDropsThrough = false;
 }
 
 void BCharacterBehavior::OnFixedUpdate(float FixedDeltaTime)
@@ -111,6 +125,8 @@ void BCharacterBehavior::OnFixedUpdate(float FixedDeltaTime)
     Wanted.MaxSlope = MaxSlope;
     Wanted.Velocity = Velocity;
     Wanted.bOnGround = bOnGround;
+    bDropsThrough = bDropsThrough && !bJumped && Placed.Location.Z > DropHeight - DropDepth;
+    Wanted.bDropsThrough = bDropsThrough;
     const FCharacterMoved Moved = GetWorld().GetSolids().MoveCharacter(Wanted, FixedDeltaTime);
 
     GetEntity().SetWorldPlace(Moved.Location - Middle, Rotation);
@@ -267,6 +283,7 @@ void BCharacterBehavior::Land(const FCharacterMoved& Moved, float FallSpeed)
         return;
     }
     bMayJump = true;
+    bDropsThrough = false;
     GroundPlace = Ground.ComputeWorldTransform();
     GroundTeleports = Ground.GetComponent<CTransformComponent>().Teleports;
     if (!bWasOnGround)

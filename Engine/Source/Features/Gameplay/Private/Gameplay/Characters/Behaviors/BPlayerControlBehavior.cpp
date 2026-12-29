@@ -8,6 +8,9 @@
 /** The log category of player controls */
 static constexpr FLogCategory LogPlayerControl = FLogCategory("PlayerControl");
 
+/** How far down the player holds to drop through a platform in place of a jump */
+static constexpr float DropAsked = 0.5f;
+
 void BPlayerControlBehavior::OnSetup()
 {
     Character = FindBehavior<BCharacterBehavior>();
@@ -66,7 +69,9 @@ void BPlayerControlBehavior::OnUpdate(float)
 
     // Forward is where the camera looks, along the ground. In a 2D scene it is up in the picture
     const FVector2 Asked = Input->GetAxis2D(MoveAction);
-    if (const FScenePlane Plane = FScenePlane::Of(GetWorld()); Plane.bFlat && Plane.Plane == EScenePlane::Side)
+    const FScenePlane Plane = FScenePlane::Of(GetWorld());
+    const bool bFromSide = Plane.bFlat && Plane.Plane == EScenePlane::Side;
+    if (bFromSide)
     {
         // Seen from the side it only goes left and right: up or down beside that, a diagonal, does not slow it
         Character->Move(Plane.FromPlane(FVector2(Asked.X * LMathLibrary::Sqrt(2.0f), 0.0f)));
@@ -84,7 +89,15 @@ void BPlayerControlBehavior::OnUpdate(float)
     Character->SetRunning(RunAction.IsValid() && Input->IsActionActive(RunAction));
     if (JumpAction.IsValid() && Input->WasActionPressed(JumpAction))
     {
-        Character->Jump();
+        // Down and jump, as in most platform games
+        if (bFromSide && Asked.Y < -DropAsked)
+        {
+            Character->DropDown();
+        }
+        else
+        {
+            Character->Jump();
+        }
     }
 }
 

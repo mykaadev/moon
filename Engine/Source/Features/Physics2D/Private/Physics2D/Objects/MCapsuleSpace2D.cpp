@@ -14,7 +14,8 @@ MCapsuleSpace2D::MCapsuleSpace2D(const SPhysics2DSubsystem& InPhysics, b2WorldId
     : Physics(InPhysics),
       World(InWorld),
       Plane(InPlane),
-      IgnoredBody(InIgnoredBody)
+      IgnoredBody(InIgnoredBody),
+      bDropsThrough(Move.bDropsThrough)
 {
     // The physics wants two ends, so those of a circle are a millimeter apart
     const float HalfLine = Plane.Plane == EScenePlane::Side ? LMathLibrary::Max(Move.Height * 0.5f - Move.Radius, 0.1f) : 0.1f;
@@ -37,7 +38,8 @@ void MCapsuleSpace2D::GatherPlanes(const FVector& Place, TArray<FCapsulePlane>& 
             const FGather& To = *static_cast<const FGather*>(Context);
             const bool bStops = Result->hit && LBox2DLibrary::Stops(Shape, To.Space.IgnoredBody)
                 && (!LBox2DLibrary::IsOneWay(Shape)
-                    || LBox2DLibrary::StopsOneWay(LBox2DLibrary::FromDirection(Result->plane.normal), LBox2DLibrary::FromMeters(Result->plane.offset)));
+                    || (!To.Space.bDropsThrough
+                        && LBox2DLibrary::StopsOneWay(LBox2DLibrary::FromDirection(Result->plane.normal), LBox2DLibrary::FromMeters(Result->plane.offset))));
             const FEntity Entity = bStops ? To.Space.Physics.FindShapeEntity(b2StoreShapeId(Shape)) : FEntity();
             if (Entity.IsValid())
             {
@@ -59,7 +61,7 @@ float MCapsuleSpace2D::CastCapsule(const FVector& Place, const FVector& Delta) c
     const b2Pos Start = LBox2DLibrary::ToMeters(Plane.ToPlane(Place));
     const b2Vec2 Way = LBox2DLibrary::ToMeters(Plane.ToPlane(Delta));
     float Free = b2World_CastMover(World, Start, &Capsule, Way, LBox2DLibrary::GetSolidFilter(false));
-    if (Way.y < 0.0f)
+    if (Way.y < 0.0f && !bDropsThrough)
     {
         // Only on the way down can something that is one way stop it
         const b2Vec2 Ends[] = {Capsule.center1, Capsule.center2};
@@ -80,16 +82,18 @@ TOptional<FCapsuleHit> MCapsuleSpace2D::CastBall(const FVector& From, const FVec
     struct FCast
     {
         uint64 IgnoredBody = 0;
+        bool bDropsThrough = false;
         b2RayResult Closest = b2RayResult();
     };
     FCast Cast;
     Cast.IgnoredBody = IgnoredBody;
+    Cast.bDropsThrough = bDropsThrough;
     Cast.Closest.fraction = 1.0f;
     const auto OnHit = [](b2ShapeId Shape, b2Pos Point, b2Vec2 Normal, float Fraction, void* Context)
     {
         FCast& Kept = *static_cast<FCast*>(Context);
         if (!LBox2DLibrary::Stops(Shape, Kept.IgnoredBody)
-            || (LBox2DLibrary::IsOneWay(Shape) && (Fraction <= 0.0f || !LBox2DLibrary::StopsOneWay(LBox2DLibrary::FromDirection(Normal), 0.0f))))
+            || (LBox2DLibrary::IsOneWay(Shape) && (Kept.bDropsThrough || Fraction <= 0.0f || !LBox2DLibrary::StopsOneWay(LBox2DLibrary::FromDirection(Normal), 0.0f))))
         {
             return -1.0f;
         }

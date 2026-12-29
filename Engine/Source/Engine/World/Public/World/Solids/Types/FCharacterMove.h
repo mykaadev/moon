@@ -41,6 +41,9 @@ struct FCharacterMove final
     /** True when it stands on the ground: it then follows slopes and steps rather than flying off them */
     bool bOnGround = false;
 
+    /** True while it goes down through what is one way, rather than stand on it */
+    bool bDropsThrough = false;
+
     /** The tallest step it walks up, or down without falling, in centimeters */
     float StepHeight = 40.0f;
 

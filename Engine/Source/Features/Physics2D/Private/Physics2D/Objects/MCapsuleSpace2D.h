@@ -30,6 +30,9 @@ private: // Variables
     /** The capsule's own body, as a stored id; 0 for none */
     uint64 IgnoredBody = 0;
 
+    /** True when the capsule goes through what is one way, from above too */
+    bool bDropsThrough = false;
+
     /** The capsule around its middle, in meters */
     b2Capsule Capsule = b2Capsule();
 };

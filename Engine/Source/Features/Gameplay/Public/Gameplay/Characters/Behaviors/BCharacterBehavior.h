@@ -30,6 +30,9 @@ public: // Functions
     /** Jumps in the next step, or as it lands when that comes soon enough */
     void Jump();
 
+    /** Falls through the platform that it stands on, when that is one way; on anything else nothing happens */
+    void DropDown();
+
     /** Throws it at InVelocity in centimeters per second; it leaves the ground when pointing up */
     void Launch(const FVector& InVelocity);
 
@@ -159,6 +162,10 @@ private: // Variables
 
     /** True from landing until it jumps or is launched */
     bool bMayJump = false;
+
+    /** True while it falls through a platform, and where its feet were on it */
+    bool bDropsThrough = false;
+    float DropHeight = 0.0f;
 
     /** True while it runs */
     bool bRunning = false;

@@ -121,6 +121,15 @@ TEST_CASE("In a 2D scene seen from the side, a character climbs a step, pushes a
     Test.Step(120);
     CHECK(Player.IsOnGround());
     CHECK(Flat.GetPlace(Player.GetEntity()).Y == doctest::Approx(Below.Y + 70.0f).epsilon(0.02));
+
+    // It drops down through that again, but not through solid ground
+    for (int32 Index = 0; Index < 2; ++Index)
+    {
+        Player.DropDown();
+        Test.Step(60);
+        CHECK(Player.IsOnGround());
+        CHECK(Flat.GetPlace(Player.GetEntity()).Y == doctest::Approx(Below.Y).epsilon(0.02));
+    }
 }
 
 TEST_CASE("In a 2D scene seen from above, a character walks in all directions, slides along a wall and never falls")

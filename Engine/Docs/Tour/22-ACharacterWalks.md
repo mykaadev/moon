@@ -32,9 +32,9 @@ A character is not pushed by forces. In each fixed step it asks the physics how 
 
 ## From input to a wish
 
-<!-- stop {"id": "walk-control", "file": "Engine/Source/Features/Gameplay/Private/Gameplay/Characters/Behaviors/BPlayerControlBehavior.cpp", "from": "void BPlayerControlBehavior::OnUpdate(", "to": null, "mark": ["GetYawOnly", "Character->Move", "Character->Jump"], "checked": "725c46eac9f5"} -->
+<!-- stop {"id": "walk-control", "file": "Engine/Source/Features/Gameplay/Private/Gameplay/Characters/Behaviors/BPlayerControlBehavior.cpp", "from": "void BPlayerControlBehavior::OnUpdate(", "to": null, "mark": ["GetYawOnly", "Character->Move", "Character->Jump"], "checked": "b43f72758fd6"} -->
 
-The player control turns the stick by the direction of the camera, so that up on the stick is away from the camera. In a 2D scene, up on the stick is up in the picture. Then it tells the character where to go. Move, SetRunning and Jump move nothing: they only store a wish, and the next fixed step reads it.
+The player control turns the stick by the direction of the camera, so that up on the stick is away from the camera. In a 2D scene, up on the stick is up in the picture. Then it tells the character where to go. Move, SetRunning, Jump and DropDown move nothing: they only store a wish, and the next fixed step reads it.
 
 This has two uses. The character moves in fixed steps, whatever the frame rate is. And it does not know who asks, so code can drive it as well as a player.
 
@@ -54,7 +54,7 @@ This has two uses. The character moves in fixed steps, whatever the frame rate i
 
 ## One step of the character
 
-<!-- stop {"id": "walk-step", "file": "Engine/Source/Features/Gameplay/Private/Gameplay/Characters/Behaviors/BCharacterBehavior.cpp", "from": "void BCharacterBehavior::OnFixedUpdate(", "to": null, "mark": ["TakeGround", "Steer", "JumpOrFall", "MoveCharacter", "SetWorldPlace"], "checked": "59085a14f204"} -->
+<!-- stop {"id": "walk-step", "file": "Engine/Source/Features/Gameplay/Private/Gameplay/Characters/Behaviors/BCharacterBehavior.cpp", "from": "void BCharacterBehavior::OnFixedUpdate(", "to": null, "mark": ["TakeGround", "Steer", "JumpOrFall", "MoveCharacter", "SetWorldPlace"], "checked": "31e60306b29d"} -->
 
 The character runs after the physics of the same step, when crates and platforms are at their new places. It collects a wish: how far the ground carried it, how fast it wants to go, and if it jumps or falls. MoveCharacter answers with the place that it can reach, and what it touched on the way.
 
