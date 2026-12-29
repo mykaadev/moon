@@ -69,6 +69,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 | [World](Technical/World.md) | entities, components, behaviors and subsystems |
 | [Scenes and Prefabs](Technical/ScenesAndPrefabs.md) | levels, and groups of entities that you place many times |
 | [Properties](Technical/Reflection.md) | values that you can edit and save |
+| [Actions](Technical/Actions.md) | things that happen at once, such as a sound, which people pick from a list |
 | [Conditions](Technical/Conditions.md) | things that are true or not while the game runs, which people pick from a list |
 | [Graphs](Technical/Graphs.md) | assets of nodes and links, such as a skill tree |
 | [Assets](Technical/Assets.md) | images, sounds, models and other files |

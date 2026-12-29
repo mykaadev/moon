@@ -267,7 +267,7 @@ const FString Title = Localization.GetText(FText::FromSource(Item.Title, "Items.
 
 `Localization` is the `SLocalizationSubsystem` of the session. Refer to [Localization](Localization.md) for texts in code, and for how to translate them.
 
-`MSTRUCT` takes only `DisplayName`, and `Category` and `Tooltip` for a type of a kind.
+`MSTRUCT` takes only `DisplayName`, and for a type of a kind also `Category`, `Tooltip` and `Shows`. `Shows("What")` is for a type that only holds a value of another kind, in its property `What`: people then pick the types of that kind directly, in the same list.
 
 ### Types
 

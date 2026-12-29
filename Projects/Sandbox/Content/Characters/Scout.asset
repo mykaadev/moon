@@ -157,7 +157,8 @@ Track = 1
 Start = 0.1667
 
 [AnimationSet.Sequences.Notifies.Value]
-Type = "SoundNotify"
+Type = "DoNotify"
 
-[AnimationSet.Sequences.Notifies.Value.Sound]
+[AnimationSet.Sequences.Notifies.Value.Action]
+Type = "PlaySoundAction"
 Sound = "020f4d25-6d3c-4937-844a-89f4e698a942"

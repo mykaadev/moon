@@ -22,7 +22,7 @@ Value = { Type = "FlowSendStep", Signal = "LanternTaken" }
 [[Flow.Nodes]]
 Id = "off"
 Place = [800.0, 0.0]
-Value = { Type = "FlowSwitchStep", bOn = false }
+Value = { Type = "FlowDoStep", Action = { Type = "SwitchAction", bOn = false } }
 
 [[Flow.Links]]
 Id = "link-1"

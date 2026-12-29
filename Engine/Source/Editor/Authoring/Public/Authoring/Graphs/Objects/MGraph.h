@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/CoreMinimal.h"
+#include "Core/Reflection/Types/FKindChoice.h"
 #include "World/Graphs/Types/FGraphKindDesc.h"
 
 // The values of one part of a graph that a person can change
@@ -116,7 +117,7 @@ private: // Functions
     [[nodiscard]] static FName GetPinType(const FPropertyInfo& Property);
 
     /** The type of the kind's values with the name Type */
-    [[nodiscard]] TResult<const struct FKindEntry*> FindType(FStringView Type) const;
+    [[nodiscard]] TResult<FKindChoice> FindType(FStringView Type) const;
 
     /** Why the node at Index, whose type is known, cannot lie in Inside */
     [[nodiscard]] TResult<void> CheckHolder(int32 Index, FStringView Inside) const;

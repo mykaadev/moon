@@ -1,11 +1,12 @@
 #pragma once
 
-#include "Conditions/Objects/MKnownEntities.h"
 #include "Conditions/Types/FConditionRun.h"
 #include "Flows/Libraries/LFlowTextLibrary.h"
 #include "Flows/Types/FFlow.h"
 #include "Flows/Types/FFlowPlay.h"
 #include "Flows/Types/FFlowState.h"
+#include "World/Actions/Types/FActionRun.h"
+#include "World/Objects/MKnownEntities.h"
 
 // One run of a flow. A step uses it to leave, to read and give values, and to find the entities that it is about
 class MFlowRun final
@@ -73,6 +74,9 @@ public: // Functions
 
     /** What conditions look at */
     [[nodiscard]] FConditionRun GetConditionRun() const;
+
+    /** Whom actions are about */
+    [[nodiscard]] FActionRun GetActionRun() const;
 
     /** The value of the flow named Name, or null */
     [[nodiscard]] const FNamedValue* FindValue(FStringView Name) const { return GetConditionRun().FindValue(Name); }

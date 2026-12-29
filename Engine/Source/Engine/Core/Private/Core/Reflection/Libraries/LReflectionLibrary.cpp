@@ -284,6 +284,9 @@ void LReflectionLibrary::ApplyTypeSpecifier(FMemberList& List, const FPropertySp
     case EPropertySpecifier::Tooltip:
         List.Info.Tooltip = FString(Specifier.Text);
         break;
+    case EPropertySpecifier::Shows:
+        List.Info.Shows = FString(Specifier.Text);
+        break;
     default:
         break;
     }
@@ -376,7 +379,8 @@ void LReflectionLibrary::ApplySpecifier(FMemberList& List, FPropertyInfo& Proper
         Property.ClampMax = Specifier.Number;
         break;
     case EPropertySpecifier::Kind:
-        // It is for types, not for members
+    case EPropertySpecifier::Shows:
+        // They are for types, not for members
         break;
     }
 }

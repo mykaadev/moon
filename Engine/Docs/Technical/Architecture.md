@@ -152,7 +152,7 @@ Use the world, its entities and the renderer only on the main thread. `LLogLibra
 | Physics, sound and input | [2D Physics](Physics2D.md), [3D Physics](Physics3D.md), [Audio](Audio.md), [Input](Input.md) |
 | Ready-made parts for 3D games | [Gameplay Parts](Gameplay.md) |
 | Menus and tools | [Game UI](GameUI.md), [Tool Panels](ToolUI.md) |
-| Assets of nodes and rules | [Graphs](Graphs.md), [Conditions](Conditions.md) |
+| Assets of nodes and rules | [Graphs](Graphs.md), [Conditions](Conditions.md), [Actions](Actions.md) |
 | Strings, arrays, math and files | [Core Types](CoreTypes.md) |
 | Saves and settings | [Save Games](SaveGames.md), [Settings and Console](SettingsAndConsole.md) |
 | Speed | [Profiling](Profiling.md), [Performance](Performance.md) |

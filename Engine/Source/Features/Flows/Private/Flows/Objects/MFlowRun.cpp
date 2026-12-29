@@ -109,6 +109,13 @@ FConditionRun MFlowRun::GetConditionRun() const
     return Run;
 }
 
+FActionRun MFlowRun::GetActionRun() const
+{
+    FActionRun Run;
+    static_cast<FEntitySearch&>(Run) = GetConditionRun();
+    return Run;
+}
+
 TResult<void> MFlowRun::SetValue(FStringView Name, FStringView Text)
 {
     FNamedValue* const Value = Values.FindByPredicate([Name](const FNamedValue& Each) { return Each.Name == Name; });

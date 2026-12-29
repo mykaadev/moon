@@ -60,10 +60,11 @@ Leave the name empty for the entity that the flow is about. So one flow works fo
 | **Send Signal** | Tells other flows and the game that something happened |
 | **Play Sound** | Plays a sound |
 | **Play Effect** | Plays an [effect](Effects.md) at an entity |
+| **Spawn Prefab** | Puts a prefab into the world |
 | **Log** | Writes a line on the Output Log, to see that the flow came here |
 | **End** | Ends the whole flow, also its other lines |
 
-Your project can add its own steps. The **Say** step of the Sandbox is one of them: it shows a line and waits for an answer.
+Your project can add its own steps, and [actions](../Technical/Actions.md#add-your-own-action), which are steps that take no time. The **Say** step of the Sandbox is one of them: it shows a line and waits for an answer.
 
 ## Try it
 

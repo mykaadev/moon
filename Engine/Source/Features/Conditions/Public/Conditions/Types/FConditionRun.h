@@ -1,33 +1,17 @@
 #pragma once
 
-#include "Conditions/Types/FNamedEntity.h"
 #include "Conditions/Types/FNamedValue.h"
 #include "Core/CoreMinimal.h"
-#include "World/Types/FEntity.h"
+#include "World/Types/FEntitySearch.h"
 
-// What a condition looks at when it is tested
-struct FConditionRun final
+// What a condition looks at when it is tested: the entity that the graph runs on, those it finds by name, and the values of the graph
+struct FConditionRun final : public FEntitySearch
 {
 public: // Functions
     /** The value named Name, or null */
     [[nodiscard]] const FNamedValue* FindValue(FStringView Name) const;
 
-    /** The entity named Name: who plays that part, a child of Entity, or else any in the world. Entity itself for an empty name */
-    [[nodiscard]] FEntity FindEntity(FStringView Name) const;
-
 public: // Variables
-    /** The entity that the graph runs on */
-    FEntity Entity;
-
-    /** The world to look in; null for that of Entity */
-    MWorld* World = nullptr;
-
-    /** Who plays the parts that the graph names */
-    TArrayView<const FNamedEntity> Roles;
-
-    /** Whom the graph found by name so far, which makes the next time fast; null to look each time */
-    class MKnownEntities* Known = nullptr;
-
     /** The values that the graph keeps */
     TArrayView<const FNamedValue> Values;
 

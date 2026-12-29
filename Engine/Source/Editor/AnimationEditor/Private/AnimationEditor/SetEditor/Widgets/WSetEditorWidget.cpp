@@ -4,6 +4,7 @@
 #include "AnimationEditor/SetEditor/Widgets/WSequenceListWidget.h"
 #include "AnimationEditor/SetEditor/Widgets/WSetPicturesWidget.h"
 #include "AnimationEditor/SetEditor/Widgets/WSetPreviewWidget.h"
+#include "Core/Reflection/Libraries/LKindChoicesLibrary.h"
 #include "Core/Reflection/Libraries/LReflectionLibrary.h"
 #include "EditorFramework/EditorContext/Interfaces/IEditorContext.h"
 #include "EditorFramework/Menus/Widgets/WMenuListWidget.h"
@@ -111,7 +112,7 @@ FTimelineView WSetEditorWidget::MakeTimeline(const FSetEditorData& Data, IEditor
     View.Step = LSetEditorLibrary::GetStep(Data, Editor);
     View.Time = LMathLibrary::Min(Data.Time, View.Length);
     int32 Rows = 2;
-    const TArray<FKindEntry>& Types = LReflectionLibrary::GetKind<FAnimationNotify>().GetEntries();
+    const TArray<FKindChoice> Types = LKindChoicesLibrary::Gather(LReflectionLibrary::GetKind<FAnimationNotify>());
     for (int32 Index = 0; Index < Sequence.Notifies.Num(); ++Index)
     {
         const FSequenceNotify& Notify = Sequence.Notifies[Index];
@@ -121,8 +122,8 @@ FTimelineView WSetEditorWidget::MakeTimeline(const FSetEditorData& Data, IEditor
         Item.Start = Notify.Start;
         Item.Length = Notify.Length;
         Item.bChosen = Data.Choice.Part == ESetPart::Notify && Data.Choice.Notify == Index;
-        const FStructInfo* const Struct = Notify.Value.GetStruct();
-        Item.Color = LTimelinesLibrary::GetTypeColor(Types.IndexOfByPredicate([Struct](const FKindEntry& Entry) { return Entry.Type->Struct == Struct; }));
+        const FStructInfo* const Struct = Notify.Value.GetShown().GetStruct();
+        Item.Color = LTimelinesLibrary::GetTypeColor(Types.IndexOfByPredicate([&Notify](const FKindChoice& Choice) { return Choice.IsIn(Notify.Value); }));
         if (const FAnimationNotify* const Value = Notify.Value.Get())
         {
             Item.Text = Value->GetText();

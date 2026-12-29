@@ -1,6 +1,5 @@
 #include "Flows/Libraries/LFlowsViewsLibrary.h"
 #include "Flows/Types/FFlowSettings.h"
-#include "Particles/Subsystems/SEffectsSubsystem.h"
 #include "World/Components/CSceneSettingsComponent.h"
 #include "World/Components/CTransformComponent.h"
 #include "MFlowTest.h"
@@ -43,19 +42,24 @@ TEST_CASE("Flows: steps run one after the other, and a delay takes its time")
     CHECK(Test.GetFlows().Find(Id) == nullptr);
 }
 
-TEST_CASE("Flows: an effect starts, and the flow goes on at once")
+TEST_CASE("Flows: a step does an action with the value of a link, and the flow goes on at once")
 {
     MFlowMaker Maker;
-    Maker.Add<FFlowEffectStep>("dust", "start").Effect = FAssetId::New();
-    Maker.Add<FFlowEndStep>("end", "dust");
+    Maker.Value("Shown", EValueKind::Flag, "false");
+    FSwitchAction Switch;
+    Switch.Who = "Lamp";
+    Maker.Add<FFlowDoStep>("lamp", "start").Action = Switch;
+    Maker.Add<FFlowGetValueStep>("shown").Name = "Shown";
+    Maker.Link("shown", "Number", "lamp", "bOn");
+    Maker.Add<FFlowEndStep>("end", "lamp");
     MFlowTest Test;
     const FAssetId Flow = Test.Add(Maker);
     Test.Begin();
-    const SEffectsSubsystem& Effects = Test.World->AddSubsystem<SEffectsSubsystem>(ETickGroup::Late);
+    const FEntity Lamp = Test.World->CreateEntity("Lamp");
     (void)Test.Play(Flow);
     Test.Step();
-    CHECK(Test.Listener->Take() == "start dust end end: ");
-    CHECK(Effects.IsPlaying(FEffectPlay(1)));
+    CHECK(Test.Listener->Take() == "start lamp end end: ");
+    CHECK(!Lamp.IsActive());
 }
 
 TEST_CASE("Flows: lines run side by side and join again")

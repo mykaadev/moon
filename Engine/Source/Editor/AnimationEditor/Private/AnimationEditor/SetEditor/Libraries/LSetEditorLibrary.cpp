@@ -14,6 +14,7 @@
 #include "Assets/Registries/MAssetRegistry.h"
 #include "Assets/Types/FAssetsAssetTypes.h"
 #include "Core/Commands/Types/FCommandArguments.h"
+#include "Core/Reflection/Libraries/LKindChoicesLibrary.h"
 #include "Core/Reflection/Libraries/LReflectionLibrary.h"
 #include "EditorFramework/EditorContext/Interfaces/IEditorContext.h"
 #include "EditorFramework/Menus/Libraries/LMenusLibrary.h"
@@ -402,14 +403,14 @@ void LSetEditorLibrary::SetFlipbook(FSetEditorData& Data, FStringView Layer, int
 
 void LSetEditorLibrary::AddNotify(FSetEditorData& Data, IEditorContext& Editor, FStringView Type, const FTimelineSpot& Spot)
 {
-    const FKindEntry* const Entry = LReflectionLibrary::GetKind<FAnimationNotify>().Find(Type);
-    FAnimationSequence* const Own = Entry != nullptr ? MakeOwn(Data, true) : nullptr;
+    const TOptional<FKindChoice> Picked = LKindChoicesLibrary::Find(LReflectionLibrary::GetKind<FAnimationNotify>(), Type);
+    FAnimationSequence* const Own = Picked.IsSet() ? MakeOwn(Data, true) : nullptr;
     if (Own == nullptr)
     {
         return;
     }
     FSequenceNotify Notify;
-    Notify.Value.SetType(*Entry->Type);
+    Picked->PutIn(Notify.Value);
     Notify.Track = Spot.Track;
     Notify.Start = Spot.Time;
     if (Notify.Value.Find<FBoxNotify>() != nullptr)
@@ -601,15 +602,15 @@ TArray<FMenuItem> LSetEditorLibrary::BuildNotifyMenu(const FSetEditorData& Data)
         Items.Add(MoveTemp(Delete));
     }
     Items.Add(LMenusLibrary::Section(FString::Format("Add at {:.2f} s", Data.MenuSpot.Time)));
-    for (const FKindEntry& Entry : LReflectionLibrary::GetKind<FAnimationNotify>().GetEntries())
+    for (const FKindChoice& Choice : LKindChoicesLibrary::Gather(LReflectionLibrary::GetKind<FAnimationNotify>()))
     {
         TAnyOf<FAnimationNotify> Sample;
-        Sample.SetType(*Entry.Type);
+        Choice.PutIn(Sample);
         if (IsModel(Data) && Sample.Get()->GetArt() == EAnimationArt::Pictures)
         {
             continue;
         }
-        Items.Add(LMenusLibrary::Action(Entry.Type->Struct->DisplayName, ESetAction::AddNotify, false, true, Entry.Name, Entry.Type->Struct->Tooltip));
+        Items.Add(LMenusLibrary::Action(Choice.GetStruct().DisplayName, ESetAction::AddNotify, false, true, Choice.GetName(), Choice.GetStruct().Tooltip));
     }
     return Items;
 }

@@ -1,4 +1,4 @@
-#include "Conditions/Objects/MKnownEntities.h"
+#include "World/Objects/MKnownEntities.h"
 
 #include "World/Objects/MWorld.h"
 

@@ -1,9 +1,10 @@
 #pragma once
 
-#include "Audio/Types/FSoundCue.h"
+#include "Assets/Types/FAssetId.h"
 #include "Conditions/Types/FCondition.h"
 #include "Core/Math/Libraries/LEasingLibrary.h"
 #include "Flows/Types/FFlowStep.h"
+#include "World/Actions/Types/FAction.h"
 #include "World/Types/ComponentsTypes.h"
 
 // The steps that come with the engine
@@ -257,20 +258,6 @@ struct MSTRUCT(DisplayName("Get Property"), Tooltip("Gives a property of an enti
     void Give(MFlowRun& Flow) const override;
 };
 
-// Switches an entity on or off
-struct MSTRUCT(DisplayName("Turn On or Off"), Tooltip("Shows an entity and lets it run, or hides and stops it")) FFlowSwitchStep final : public FFlowStep
-{
-    MPROPERTY(EditAnywhere, DisplayName("Entity"), Tooltip("The name of a role, a child or any entity. Empty for the one that the flow is about"))
-    FString Who;
-
-    MPROPERTY(EditAnywhere, DisplayName("On"))
-    bool bOn = true;
-
-    void Describe(FGraphNodeDesc& Out) const override;
-    void Update(MFlowRun& Flow) const override;
-    void Settle(MFlowRun& Flow) const override;
-};
-
 // Moves an entity
 struct MSTRUCT(DisplayName("Move"), Tooltip("Moves an entity to another one, or a way from where it is")) FFlowMoveStep final : public FFlowStep
 {
@@ -331,33 +318,19 @@ struct MSTRUCT(DisplayName("Wait for Signal"), Tooltip("Waits until code or anot
     [[nodiscard]] FStringView GetSkipExit() const override { return FStringView(); }
 };
 
-// Plays a sound
-struct MSTRUCT(DisplayName("Play Sound"), Tooltip("Plays a sound")) FFlowSoundStep final : public FFlowStep
+// Does an action
+struct MSTRUCT(DisplayName("Do"), Shows("Action"), Tooltip("Does something at once, such as to play a sound, and goes on")) FFlowDoStep final : public FFlowStep
 {
     MPROPERTY(EditAnywhere)
-    TAssetRef<ASoundAsset> Sound;
-
-    MPROPERTY(EditAnywhere, ClampMin(0), ClampMax(1))
-    float Volume = 1.0f;
+    TAnyOf<FAction> Action;
 
     void Describe(FGraphNodeDesc& Out) const override;
     void Update(MFlowRun& Flow) const override;
-};
+    void Settle(MFlowRun& Flow) const override;
 
-// Plays an effect
-struct MSTRUCT(DisplayName("Play Effect"), Tooltip("Plays an effect once, such as an explosion, and goes on at once")) FFlowEffectStep final : public FFlowStep
-{
-    MPROPERTY(EditAnywhere, AssetType("Effect"), Tooltip("One that ends by itself, such as Explosion. One that loops belongs on an entity"))
-    FAssetId Effect;
-
-    MPROPERTY(EditAnywhere, DisplayName("Entity"), Tooltip("Where it plays: the name of a role, a child or any entity. Empty for the one that the flow is about"))
-    FString Who;
-
-    MPROPERTY(EditAnywhere, Units("cm"), Tooltip("How far from the entity"))
-    FVector Offset;
-
-    void Describe(FGraphNodeDesc& Out) const override;
-    void Update(MFlowRun& Flow) const override;
+private: // Functions
+    /** The action with the values that links bring */
+    [[nodiscard]] TAnyOf<FAction> Take(MFlowRun& Flow) const;
 };
 
 // Writes a line on the log

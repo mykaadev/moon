@@ -70,7 +70,7 @@ if (LConditionsLibrary::AreTrue(Needs, Run))
 When you ask in each step, keep an `MKnownEntities` beside the list and give it in `Run.Known`. Names are then looked up once, which matters in big scenes:
 
 ```cpp
-#include "Conditions/Objects/MKnownEntities.h"
+#include "World/Objects/MKnownEntities.h"
 
 MKnownEntities Known; // a member of your behavior
 

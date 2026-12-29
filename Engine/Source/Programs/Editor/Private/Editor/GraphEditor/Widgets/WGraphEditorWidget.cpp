@@ -1,6 +1,7 @@
 #include "Editor/GraphEditor/Widgets/WGraphEditorWidget.h"
 
 #include "Authoring/Graphs/Libraries/LGraphLevelsLibrary.h"
+#include "Core/Reflection/Libraries/LPropertyPathsLibrary.h"
 #include "Editor/Common/Libraries/LEditorFieldsLibrary.h"
 #include "Editor/GraphEditor/Libraries/LGraphEditorLibrary.h"
 #include "Editor/Objects/MEditor.h"
@@ -140,7 +141,8 @@ void WGraphEditorWidget::DrawGraph(FVector2 Size)
 void WGraphEditorWidget::DrawField(const FGraphNodeView& Node, FStringView Field, FStringView Hint, float Width)
 {
     const TResult<FGraphPart> Part = LGraphEditorLibrary::GetGraph(Data).FindPart(Node.Id);
-    if (Part.IsError())
+    const TResult<FPropertyTarget> Target = Part.IsOk() ? LPropertyPathsLibrary::Find(*Part->Struct, Part->Object, Field) : TResult<FPropertyTarget>(Part.GetError());
+    if (Target.IsError())
     {
         return;
     }
@@ -149,7 +151,7 @@ void WGraphEditorWidget::DrawField(const FGraphNodeView& Node, FStringView Field
     Context.Whole = Data.Values.Get();
     Context.bCompact = true;
     Context.Hint = Hint;
-    const TOptional<FPropertyRowView> Row = LPropertiesLibrary::BuildRow("Field", *Part->Struct, Part->Object, Field, Context);
+    const TOptional<FPropertyRowView> Row = LPropertiesLibrary::BuildRow("Field", *Target->Owner, Target->Object, Target->Property->Name, Context);
     if (Row.IsSet() && Row->Type == EPropertyRow::Value && WPropertyGridWidget::DrawValue(*Row, Context, Width, {}))
     {
         Data.bChanged = true;

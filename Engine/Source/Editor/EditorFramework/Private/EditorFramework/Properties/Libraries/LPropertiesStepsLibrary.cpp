@@ -2,6 +2,7 @@
 
 #include "Assets/Registries/MAssetRegistry.h"
 #include "Assets/Types/FAssetId.h"
+#include "Core/Reflection/Libraries/LKindChoicesLibrary.h"
 #include "Core/Reflection/Libraries/LPropertyTextLibrary.h"
 #include "Core/Reflection/Types/FAnyValue.h"
 #include "Core/Strings/Libraries/LTextSearchLibrary.h"
@@ -386,29 +387,13 @@ FString LPropertiesStepsLibrary::DescribeAny(const FAnyValue& Value, const FProp
     return Values.IsEmpty() ? Struct.DisplayName : FString::Format("{} ({})", Struct.DisplayName, FString::Join(Values, ", "));
 }
 
-TArray<const FKindEntry*> LPropertiesStepsLibrary::GetTypeChoices(const FKindInfo& Kind)
-{
-    TArray<const FKindEntry*> Choices;
-    for (const FKindEntry& Entry : Kind.GetEntries())
-    {
-        Choices.Add(&Entry);
-    }
-    Choices.Sort([](const FKindEntry* A, const FKindEntry* B)
-    {
-        const FStructInfo& First = *A->Type->Struct;
-        const FStructInfo& Second = *B->Type->Struct;
-        return First.Category == Second.Category ? First.DisplayName < Second.DisplayName : First.Category < Second.Category;
-    });
-    return Choices;
-}
-
 void LPropertiesStepsLibrary::AddTypes(FPropertyPickerView& View, const FKindInfo& Kind)
 {
-    for (const FKindEntry* const Entry : GetTypeChoices(Kind))
+    for (const FKindChoice& Choice : LKindChoicesLibrary::Gather(Kind))
     {
-        View.Choices.Add(Entry->Type->Struct->DisplayName);
-        View.Groups.Add(Entry->Type->Struct->Category);
-        View.Tooltips.Add(Entry->Type->Struct->Tooltip);
+        View.Choices.Add(Choice.GetStruct().DisplayName);
+        View.Groups.Add(Choice.GetStruct().Category);
+        View.Tooltips.Add(Choice.GetStruct().Tooltip);
     }
     View.SearchHint = View.Choices.Num() > MaxWithoutSearch ? FString("Search types") : FString();
 }
@@ -422,16 +407,17 @@ void LPropertiesStepsLibrary::DescribeTypePicker(FPropertyPickerView& View, cons
     View.Tooltips.Add(FString());
     AddTypes(View, Kind);
     View.Chosen = Value.IsSet() || !Value.GetKeptText().IsEmpty() ? IndexNone : 0;
-    const TArray<const FKindEntry*> Types = GetTypeChoices(Kind);
+    const TArray<FKindChoice> Types = LKindChoicesLibrary::Gather(Kind);
     for (int32 Index = 0; Index < Types.Num(); ++Index)
     {
-        View.Chosen = Types[Index]->Type->Struct == Value.GetStruct() ? Index + 1 : View.Chosen;
+        View.Chosen = Types[Index].IsIn(Value) ? Index + 1 : View.Chosen;
     }
+    const FStructInfo* const Struct = Value.GetShown().GetStruct();
     View.bMissing = !Value.GetProblem().IsEmpty();
-    View.Label = Value.IsSet() ? Value.GetStruct()->DisplayName : DescribeAny(Value, FPropertyGridContext());
+    View.Label = Struct != nullptr ? Struct->DisplayName : DescribeAny(Value, FPropertyGridContext());
     View.Tooltip = View.bMissing ? FString::Format("The file {}. Its text stays in the file until you pick a type.", Value.GetProblem())
-        : Value.IsSet() && !Value.GetStruct()->Tooltip.IsEmpty() ? Value.GetStruct()->Tooltip
-                                                                  : FString::Format("Pick a type of {}", Kind.GetBase().DisplayName);
+        : Struct != nullptr && !Struct->Tooltip.IsEmpty() ? Struct->Tooltip
+                                                          : FString::Format("Pick a type of {}", Kind.GetBase().DisplayName);
 }
 
 void LPropertiesStepsLibrary::AddValueRow(TArray<FPropertyRowView>& Rows, FPropertyRowView&& Row, const FPropertyGridContext& Context)

@@ -43,7 +43,7 @@ To play another clip in a sequence, choose it in **Clip** on the right. **Clip F
 
 ## Make something happen at a moment
 
-Notifies work as for a 2D character. For the sound of a step, click the numbers where the foot comes down, click **Add Notify**, and select **Sound**. Refer to [Animation Sets](AnimationSets.md#make-something-happen-at-a-moment).
+Notifies work as for a 2D character. For the sound of a step, click the numbers where the foot comes down, click **Add Notify**, and select **Play Sound**. Refer to [Animation Sets](AnimationSets.md#make-something-happen-at-a-moment).
 
 ## Decide what plays
 

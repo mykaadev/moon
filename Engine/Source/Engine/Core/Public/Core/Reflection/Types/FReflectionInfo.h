@@ -242,6 +242,9 @@ struct FStructInfo final
     /** What the type is for, shown when the mouse rests on it, or empty */
     FString Tooltip;
 
+    /** The name of the property whose value tools show in place of the type; empty for a type that shows itself */
+    FString Shows;
+
     /** The properties, in declaration order */
     TArray<FPropertyInfo> Properties;
 

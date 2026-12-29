@@ -7,6 +7,7 @@
 #include "Authoring/Graphs/Libraries/LGraphLevelsLibrary.h"
 #include "Authoring/Transactions/Objects/MScopedTransaction.h"
 #include "Core/Modules/Objects/MRegistries.h"
+#include "Core/Reflection/Libraries/LKindChoicesLibrary.h"
 #include "Core/Reflection/Libraries/LPropertyIdsLibrary.h"
 #include "Core/Reflection/Libraries/LReflectionLibrary.h"
 #include "Editor/Objects/MEditor.h"
@@ -249,28 +250,18 @@ void LGraphEditorLibrary::OpenAddMenu(FGraphEditorData& Data, MEditor& Editor, c
     Data.Menu.Clear();
     Data.bOpenMenu = true;
     Data.bSearchMenu = true;
-    TArray<const FKindEntry*> Types;
-    for (const FKindEntry& Entry : Data.Kind->Values->GetEntries())
-    {
-        Types.Add(&Entry);
-    }
-    Types.StableSort([](const FKindEntry* A, const FKindEntry* B)
-    {
-        const FStructInfo& First = *A->Type->Struct;
-        const FStructInfo& Second = *B->Type->Struct;
-        return First.Category != Second.Category ? First.Category < Second.Category : First.DisplayName < Second.DisplayName;
-    });
 
     // Only the types that this level takes, and after a link was dropped only those that it can join
     const bool bLinked = Event.Type == EGraphEvent::AddLinked;
     const MStructObject Copy = MakeCopy(Data);
     const MGraph Graph = MGraph(*Data.Kind, Copy.Get());
     FString Section;
-    for (const FKindEntry* const Entry : Types)
+    for (const FKindChoice& Choice : LKindChoicesLibrary::Gather(*Data.Kind->Values))
     {
+        const FString Type = Choice.GetName();
         if (bLinked || Data.Kind->CanAdd != nullptr)
         {
-            const TResult<FString> Added = Graph.AddNode(Entry->Name, FVector2(), Data.Level);
+            const TResult<FString> Added = Graph.AddNode(Type, FVector2(), Data.Level);
             const bool bFits = Added.IsOk()
                 && (!bLinked || Graph.AddLinkAnywhere(Event.From.IsEmpty() ? *Added : Event.From, Event.Out, Event.To.IsEmpty() ? *Added : Event.To, Event.In).IsOk());
             if (!bFits)
@@ -278,14 +269,14 @@ void LGraphEditorLibrary::OpenAddMenu(FGraphEditorData& Data, MEditor& Editor, c
                 continue;
             }
         }
-        const FStructInfo& Struct = *Entry->Type->Struct;
+        const FStructInfo& Struct = Choice.GetStruct();
         const FString Category = Struct.Category.IsEmpty() ? FString("Nodes") : Struct.Category;
         if (Category != Section)
         {
             Section = Category;
             Data.Menu.Add(LMenusLibrary::Section(Section));
         }
-        Data.Menu.Add(LMenusLibrary::Action(Struct.DisplayName, EGraphEditorAction::Add, false, true, Entry->Name, Struct.Tooltip));
+        Data.Menu.Add(LMenusLibrary::Action(Struct.DisplayName, EGraphEditorAction::Add, false, true, Type, Struct.Tooltip));
     }
     if (bLinked)
     {

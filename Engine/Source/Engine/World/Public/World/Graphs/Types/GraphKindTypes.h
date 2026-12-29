@@ -51,6 +51,9 @@ struct FGraphPin final
     /** The property that Before names, or null. The tools set it */
     const struct FPropertyInfo* BeforeProperty = nullptr;
 
+    /** Where both properties are from the value of the node, such as "Action." for those of the action that a step does; empty for its own. The tools set it */
+    FString Within;
+
     /** What its field shows while it is empty: the name of its property. The tools set it */
     FString Hint;
 

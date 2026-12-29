@@ -328,14 +328,14 @@ void LGraphLevelsLibrary::AddPin(FGraphNodeView& View, const FGraphNodeDesc& Des
     Added.bLinks = Pin.bLinks;
     if (Pin.Property != nullptr)
     {
-        Added.Field = Pin.Property->Name;
+        Added.Field = Pin.Within + Pin.Property->Name;
         Added.Hint = Pin.Hint;
         Added.bFills = Pin.Property->Type == EPropertyType::String || Pin.Property->Type == EPropertyType::AssetId;
         Added.FieldWidth = LGraphLayoutLibrary::GetFieldWidth(*Pin.Property, Pin.Text);
     }
     if (Pin.BeforeProperty != nullptr)
     {
-        Added.Before = Pin.BeforeProperty->Name;
+        Added.Before = Pin.Within + Pin.BeforeProperty->Name;
         Added.BeforeWidth = LGraphLayoutLibrary::GetFieldWidth(*Pin.BeforeProperty, {});
     }
 }

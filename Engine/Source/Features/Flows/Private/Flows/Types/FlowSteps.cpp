@@ -1,12 +1,10 @@
 #include "Flows/Types/FlowSteps.h"
 
-#include "Audio/Subsystems/SSoundPlayerSubsystem.h"
 #include "Conditions/Libraries/LConditionsLibrary.h"
 #include "Core/Math/Types/FRandomStream.h"
 #include "Core/Misc/Libraries/LSystemLibrary.h"
 #include "Flows/Libraries/LFlowTextLibrary.h"
 #include "Flows/Subsystems/SFlowsSubsystem.h"
-#include "Particles/Subsystems/SEffectsSubsystem.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Libraries/LEntityPropertiesLibrary.h"
 #include "World/Objects/MWorld.h"
@@ -538,33 +536,6 @@ void FFlowGetPropertyStep::Give(MFlowRun& Flow) const
     GiveText(Flow, *Now);
 }
 
-void FFlowSwitchStep::Describe(FGraphNodeDesc& Out) const
-{
-    FFlowStep::Describe(Out);
-    Out.Icon = EUIIcon::Eye;
-    Out.Hue = EUIHue::Cyan;
-    Out.AddInput("bOn");
-    AddWho(Out, Who);
-}
-
-void FFlowSwitchStep::Update(MFlowRun& Flow) const
-{
-    Flow.SetOutput("On", Flow.GetInput("bOn", bOn));
-    Settle(Flow);
-    Flow.Exit();
-}
-
-void FFlowSwitchStep::Settle(MFlowRun& Flow) const
-{
-    const FEntity Entity = Flow.FindEntity(Who);
-    if (!Entity.IsValid())
-    {
-        Flow.Warn(FString::Format("There is no entity called '{}'.", Who));
-        return;
-    }
-    Entity.SetActive(Flow.FindOutput<bool>("On").Get(bOn));
-}
-
 void FFlowMoveStep::Describe(FGraphNodeDesc& Out) const
 {
     FFlowStep::Describe(Out);
@@ -710,60 +681,69 @@ FString FFlowWaitForSignalStep::Explain(MFlowRun& Flow) const
     return FString::Format("{}: {} of {}", Signal, Flow.GetSignalCount(Signal) - Flow.FindOutput<int32>("Before").Get(0), Flow.GetInput("Times", Times));
 }
 
-void FFlowSoundStep::Describe(FGraphNodeDesc& Out) const
+void FFlowDoStep::Describe(FGraphNodeDesc& Out) const
 {
     FFlowStep::Describe(Out);
-    Out.Icon = EUIIcon::Music;
-    Out.Hue = EUIHue::Mint;
-    Out.AddField("Sound");
-    Out.AddInput("Volume").Show = EGraphShow::WhenSet;
-    if (!Sound.Id.IsValid())
+    if (!Action.IsSet())
     {
-        Out.Problems.Add("has no sound");
+        Out.AddField("Action");
+        Out.Problems.Add("does nothing");
+        return;
+    }
+    Action.Get()->Describe(Out);
+    bool bFirst = true;
+    for (const FPropertyInfo& Property : Action.GetStruct()->Properties)
+    {
+        if (!Property.bEditable)
+        {
+            continue;
+        }
+        // The first value says what it does. A link can bring what changes while the game runs
+        const bool bTakes = Property.Type == EPropertyType::Bool || Property.Type == EPropertyType::Int32 || Property.Type == EPropertyType::Float
+            || Property.Type == EPropertyType::Vector2 || Property.Type == EPropertyType::Vector;
+        (bTakes ? Out.AddInput(Property.Name) : Out.AddField(Property.Name)).Show = bFirst ? EGraphShow::Always : Property.Name == "Who" ? EGraphShow::WhenOpen : EGraphShow::WhenSet;
+        bFirst = false;
+    }
+    if (const FString Problem = Action.Get()->FindProblem(); !Problem.IsEmpty())
+    {
+        Out.Problems.Add(Problem);
     }
 }
 
-void FFlowSoundStep::Update(MFlowRun& Flow) const
+TAnyOf<FAction> FFlowDoStep::Take(MFlowRun& Flow) const
 {
-    if (SSoundPlayerSubsystem* const Player = Flow.GetWorld().FindSubsystem<SSoundPlayerSubsystem>())
+    TAnyOf<FAction> Taken = Action;
+    for (const FPropertyInfo& Property : Taken.IsSet() ? Taken.GetStruct()->Properties : TArray<FPropertyInfo>())
     {
-        FSoundCue Cue;
-        Cue.Sound = Sound;
-        Cue.Volume = Flow.GetInput("Volume", Volume);
-        (void)Player->Play(Cue);
+        if (const TOptional<FString> Given = Flow.FindInput(Property.Name); Given.IsSet())
+        {
+            LFlowTextLibrary::ReadInto(Property, Property.GetAddress(Taken.GetAddress()), *Given);
+        }
+    }
+    return Taken;
+}
+
+void FFlowDoStep::Update(MFlowRun& Flow) const
+{
+    if (const TAnyOf<FAction> Now = Take(Flow); Now.IsSet())
+    {
+        if (const TResult<void> Done = Now.Get()->Run(Flow.GetActionRun()); Done.IsError())
+        {
+            Flow.Warn(Done.GetError().Message);
+        }
     }
     Flow.Exit();
 }
 
-void FFlowEffectStep::Describe(FGraphNodeDesc& Out) const
+void FFlowDoStep::Settle(MFlowRun& Flow) const
 {
-    FFlowStep::Describe(Out);
-    Out.Icon = EUIIcon::Star;
-    Out.Hue = EUIHue::Orange;
-    Out.AddField("Effect");
-    AddWho(Out, Who);
-    Out.AddInput("Offset").Show = EGraphShow::WhenSet;
-    if (!Effect.IsValid())
+    if (const TAnyOf<FAction> Now = Take(Flow); Now.IsSet())
     {
-        Out.Problems.Add("has no effect");
+        if (const TResult<void> Done = Now.Get()->Settle(Flow.GetActionRun()); Done.IsError())
+        {
+            Flow.Warn(Done.GetError().Message);
+        }
     }
-}
-
-void FFlowEffectStep::Update(MFlowRun& Flow) const
-{
-    const FEntity Entity = Flow.FindEntity(Who);
-    if (!Entity.IsValid())
-    {
-        Flow.Warn(FString::Format("There is no entity called '{}' to play the effect at.", Who));
-    }
-    else if (SEffectsSubsystem* const Effects = Flow.GetWorld().FindSubsystem<SEffectsSubsystem>(); Effects != nullptr && Effect.IsValid())
-    {
-        FTransform Place = Entity.ComputeWorldTransform();
-        Place.Location = Place.Location + Flow.GetInput("Offset", Offset);
-        Place.Scale = FVector::One();
-        (void)Effects->Play(Effect, Place);
-    }
-    Flow.Exit();
 }
 
 void FFlowLogStep::Describe(FGraphNodeDesc& Out) const

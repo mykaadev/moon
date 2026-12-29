@@ -48,7 +48,7 @@ The scale of the entity makes the effect larger or smaller.
 
 | When | Do this |
 | --- | --- |
-| A foot comes down, or a sword hits | Add the notify **Effect** to the sequence in its [animation set](AnimationSets.md) |
+| A foot comes down, or a sword hits | Add the notify **Play Effect** to the sequence in its [animation set](AnimationSets.md) |
 | Something happens in a quest or a cutscene | Add the step **Play Effect** to the [flow](Flows.md) |
 | Your code decides | See [Effects for programmers](../Technical/Effects.md#play-an-effect-in-code) |
 

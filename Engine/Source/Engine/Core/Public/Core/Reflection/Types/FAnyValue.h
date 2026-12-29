@@ -42,6 +42,9 @@ public: // Functions
     /** The object, or null */
     [[nodiscard]] const void* GetAddress() const { return Object; }
 
+    /** The value that people see: the one that the object holds for a type that Shows it, or this one */
+    [[nodiscard]] const FAnyValue& GetShown() const;
+
     /** Holds nothing, and forgets text that it kept */
     void Reset();
 

@@ -7,6 +7,7 @@
 #include "Authoring/Graphs/Libraries/LGraphFilesLibrary.h"
 #include "Authoring/Graphs/Libraries/LGraphTidyLibrary.h"
 #include "Authoring/Transactions/Objects/MTransactions.h"
+#include "Core/Reflection/Libraries/LKindChoicesLibrary.h"
 #include "Core/Reflection/Libraries/LPropertyPathsLibrary.h"
 #include "Core/Reflection/Libraries/LPropertyTextLibrary.h"
 #include "Core/Toml/Types/FTomlNode.h"
@@ -197,7 +198,7 @@ TResult<FCommandResult> LGraphCommandsLibrary::ListKinds([[maybe_unused]] const 
     Table.Columns = {"Kind", "Name", "Node Types", "Description"};
     for (const FGraphKindDesc& Kind : Context.GraphKinds->GetAll())
     {
-        Table.Rows.Add({FString(Kind.Name.GetText()), Kind.Struct->DisplayName, FString::Format("{}", Kind.Values->GetEntries().Num()), Kind.Struct->Tooltip});
+        Table.Rows.Add({FString(Kind.Name.GetText()), Kind.Struct->DisplayName, FString::Format("{}", LKindChoicesLibrary::Gather(*Kind.Values).Num()), Kind.Struct->Tooltip});
     }
     return Result;
 }
@@ -216,9 +217,9 @@ TResult<FCommandResult> LGraphCommandsLibrary::ListTypes(const FCommandArguments
     FCommandResult Result;
     FCommandTable& Table = Result.Table.Emplace();
     Table.Columns = {"Type", "Name", "Category", "Inputs", "Outputs", "Description"};
-    for (const FKindEntry& Entry : Kind->Values->GetEntries())
+    for (const FKindChoice& Choice : LKindChoicesLibrary::Gather(*Kind->Values))
     {
-        const TResult<FGraphNodeDesc> Desc = Graph.DescribeType(Entry.Name);
+        const TResult<FGraphNodeDesc> Desc = Graph.DescribeType(Choice.GetName());
         ENGINE_RETURN_IF_ERROR(Desc);
         TArray<FString> Inputs;
         TArray<FString> Outputs;
@@ -229,8 +230,8 @@ TResult<FCommandResult> LGraphCommandsLibrary::ListTypes(const FCommandArguments
                 (Pin.bInput ? Inputs : Outputs).Add(Pin.Name);
             }
         }
-        const FStructInfo& Struct = *Entry.Type->Struct;
-        Table.Rows.Add({Entry.Name, Struct.DisplayName, Struct.Category, FString::Join(Inputs, ", "), FString::Join(Outputs, ", "), Struct.Tooltip});
+        const FStructInfo& Struct = Choice.GetStruct();
+        Table.Rows.Add({Choice.GetName(), Struct.DisplayName, Struct.Category, FString::Join(Inputs, ", "), FString::Join(Outputs, ", "), Struct.Tooltip});
     }
     return Result;
 }
@@ -265,10 +266,8 @@ TResult<FCommandResult> LGraphCommandsLibrary::Show(const FCommandArguments& Arg
     {
         const FGraphNode& Node = Graph.GetNode(Index);
         const FGraphNodeDesc Desc = Graph.Describe(Index);
-        const FStructInfo* const Struct = Graph.GetValue(Index).GetStruct();
-        const FKindEntry* const Type = Struct != nullptr ? Graph.GetKind().Values->FindByStruct(*Struct) : nullptr;
         const TArray<FString>* const Own = Links.Find(Node.Id);
-        Table.Rows.Add({Node.Id, Type != nullptr ? Type->Name : FString(), Desc.Title, Desc.Summary,
+        Table.Rows.Add({Node.Id, LKindChoicesLibrary::GetName(*Graph.GetKind().Values, Graph.GetValue(Index)), Desc.Title, Desc.Summary,
             Own != nullptr ? FString::Join(*Own, ", ") : FString(), Node.Inside, Node.Note});
     }
     const auto AddParts = [&Table](const auto* Parts, FStringView Type)

@@ -40,6 +40,7 @@ enum class EPropertySpecifier : uint8
     Kind,            // the base of a kind, whose types the build finds
     AutoId,          // a string that tools fill with a new id
     Advanced,        // kept behind the editor's More button until it is changed
+    Shows,           // the property whose value stands for the whole type where people pick one
 };
 
 // One specifier of MPROPERTY or MSTRUCT, with its text or number
@@ -111,6 +112,9 @@ public: // Functions
 
     /** The previous name of the member, or of a type of a kind, so files that use it still load */
     static constexpr FPropertySpecifier Redirect(FStringView OldName) { return FPropertySpecifier(EPropertySpecifier::Redirect, OldName); }
+
+    /** For a type of a kind that only holds a value of another kind, in the property Name: tools show that value in its place, and offer its types to pick */
+    static constexpr FPropertySpecifier Shows(FStringView Name) { return FPropertySpecifier(EPropertySpecifier::Shows, Name); }
 
     /** The type of asset an asset id may hold; the editor offers only those */
     static constexpr FPropertySpecifier AssetType(FName Type) { return FPropertySpecifier(EPropertySpecifier::AssetType, Type.GetText()); }
