@@ -444,6 +444,9 @@ private: // Variables
     /** Counts document switches, so a change of document can be told apart */
     uint64 ActivationCount = 0;
 
+    /** How often the scene's tab had opened a scene when it was last looked at */
+    uint64 SeenOpenCount = 0;
+
     /** The ids of the commands the modules registered before the editor started, which outlive it */
     TArray<FString> ModuleCommands;
 

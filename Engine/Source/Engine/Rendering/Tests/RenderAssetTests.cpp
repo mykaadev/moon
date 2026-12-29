@@ -158,6 +158,16 @@ TEST_CASE("A changed material is a new one for every material based on it, and t
     CHECK(Assets.FindMaterialValues(Other)->Metallic == 0.75f);
     CHECK(Assets.GetReloads() == 3);
 
+    // In the next scene, what nobody holds or asks for is freed; what somebody holds stays the same
+    const TWeakPtr<AMaterialAsset> Unused(Assets.FindMaterial(Other));
+    const TSharedPtr<AMaterialAsset> Held = Assets.FindMaterial(Based);
+    REQUIRE(Unused.Pin().IsValid());
+    Assets.ReleaseUnused();
+    Assets.OnFrame(60.0f);
+    CHECK_FALSE(Unused.Pin().IsValid());
+    CHECK(Assets.FindMaterial(Based) == Held);
+    CHECK(Assets.FindMaterialValues(Other)->Metallic == 0.75f);
+
     // Without its file it is gone, and comes back with it
     REQUIRE(LFileSystemLibrary::DeleteFile(GetPath("Based")).IsOk());
     REQUIRE(Changed(Based));

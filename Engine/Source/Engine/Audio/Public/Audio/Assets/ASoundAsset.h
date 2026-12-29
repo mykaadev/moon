@@ -30,6 +30,9 @@ public: // Functions
     /** The loudest sample left and right in the moment after Time, in seconds; 0 while the file still decodes */
     [[nodiscard]] FVector2 GetLevel(float Time) const;
 
+    /** Why the file could not be decoded; empty when it could, or while it still decodes */
+    [[nodiscard]] FStringView GetProblem() const;
+
 private: // Types
     /** The samples, which a worker may still decode */
     struct FSampleData final
@@ -72,9 +75,6 @@ private: // Functions
 
     /** True once the samples are there, or the file turned out to be damaged; no worker touches them any more */
     [[nodiscard]] bool IsDecoded() const;
-
-    /** Why the file could not be decoded; empty when it could, or while it still decodes */
-    [[nodiscard]] FStringView GetProblem() const;
 
 private: // Variables
     /** The samples; only to be read once IsDecoded */

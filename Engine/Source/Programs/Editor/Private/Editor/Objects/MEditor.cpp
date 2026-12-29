@@ -26,6 +26,7 @@
 #include "EditorFramework/Properties/Types/PropertiesTypes.h"
 #include "Input/Subsystems/SInputSubsystem.h"
 #include "ProjectBuild/Objects/MProjectBuildTask.h"
+#include "Rendering/Subsystems/SRenderAssetsSubsystem.h"
 #include "UI/Libraries/LUILibrary.h"
 #include "UI/Objects/MUIContext.h"
 #include "World/Debug/Subsystems/SDebugDrawSubsystem.h"
@@ -142,6 +143,13 @@ void MEditor::OnUpdate(MApplication& InApplication, float DeltaTime)
     }
     RunShortcuts();
     FollowContentChanges();
+
+    // What only the scene before showed is freed, whichever command opened the next one
+    if (const uint64 Opened = Documents[0]->GetFile().GetOpenCount(); Opened != SeenOpenCount)
+    {
+        SeenOpenCount = Opened;
+        InApplication.GetSubsystem<SRenderAssetsSubsystem>().ReleaseUnused();
+    }
     for (const TUniquePtr<MEditorTool>& Tool : Tools)
     {
         Tool->DrawOverlay();

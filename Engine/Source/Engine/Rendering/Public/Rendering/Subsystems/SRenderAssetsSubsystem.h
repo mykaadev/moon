@@ -72,6 +72,9 @@ public: // Functions
     /** Reads the mesh Id again, as when its cooked data was made; the old one draws until the new one is ready */
     void ReloadMesh(FAssetId Id);
 
+    /** Another scene opens: once it has loaded, frees the meshes, materials and textures that nobody holds or asked for since. Each loads again when it is asked for */
+    void ReleaseUnused();
+
     /** True while a worker is still reading a texture or a mesh */
     [[nodiscard]] bool IsLoading() const override;
 
@@ -157,6 +160,9 @@ private: // Types
 
         /** False for one made in code, such as for a preview, which no change of a file touches */
         bool bHasFile = true;
+
+        /** True while it shows values that its file does not have */
+        bool bTried = false;
     };
 
     /** A material graph as it was read */
@@ -167,6 +173,9 @@ private: // Types
 
         /** The shader of that; null for a graph that cannot be drawn */
         TSharedPtr<class MMaterialShader> Shader;
+
+        /** True while it shows a graph that its file does not have */
+        bool bTried = false;
     };
 
     /** All that images become for materials, and all that they become */
@@ -227,6 +236,9 @@ private: // Functions
     /** Decodes texture Id from its file on a worker; bReload swaps in the new image */
     void StartDecode(FAssetId Id, FStringView Path, ETextureUse Use, bool bReload);
 
+    /** Frees what the scene that opened does not use, once nothing has loaded for a while */
+    void FreeUnused(float DeltaTime);
+
     /** Reloads the textures, meshes and materials whose files changed */
     void ApplyChanges();
 
@@ -261,7 +273,7 @@ private: // Variables
     /** Loaded textures, by asset, while anything holds them */
     TMap<FAssetId, TWeakPtr<class ATextureAsset>> Textures;
 
-    /** Textures loaded by request and images that meshes name, kept while the manager lives */
+    /** Textures loaded by request and images that meshes name, kept while the scene uses them */
     TMap<FTextureKey, TSharedPtr<class ATextureAsset>> KeptTextures;
 
     /** Textures being decoded */
@@ -270,7 +282,7 @@ private: // Variables
     /** Textures that failed to load, so they are not requested again */
     TSet<FAssetId> FailedTextures;
 
-    /** Loaded meshes, by asset, kept while the manager lives */
+    /** Loaded meshes, by asset, kept while the scene uses them */
     TMap<FAssetId, TSharedPtr<class AStaticMeshAsset>> Meshes;
 
     /** Meshes whose data and images the loader is reading */
@@ -279,10 +291,10 @@ private: // Variables
     /** Meshes that failed to load, so they are not requested again */
     TSet<FAssetId> FailedMeshes;
 
-    /** Loaded materials, by asset, kept while the manager lives */
+    /** Loaded materials, by asset, kept while the scene uses them */
     TMap<FAssetId, FLoadedMaterial> Materials;
 
-    /** The graphs that materials are made of, kept while the manager lives */
+    /** The graphs that the loaded materials are made of */
     TMap<FAssetId, FLoadedGraph> Graphs;
 
     /** Makes the shaders of the graphs */
@@ -290,4 +302,10 @@ private: // Variables
 
     /** How many loaded meshes and materials were replaced by a new reading */
     uint32 Reloads = 0;
+
+    /** What was loaded when the scene opened and nobody asked for since; empty once the unused ones are freed. Asking is no change for those who ask */
+    mutable TSet<FAssetId> Unasked;
+
+    /** For how many seconds nothing has loaded since the scene opened */
+    float QuietSeconds = 0.0f;
 };

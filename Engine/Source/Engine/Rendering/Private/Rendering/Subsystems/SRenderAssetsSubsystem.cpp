@@ -29,6 +29,9 @@
 
 static constexpr FLogCategory LogRenderAssets = FLogCategory("Assets");
 
+// How long nothing loads until a scene is taken to be there with all that it shows
+static constexpr float SecondsUntilQuiet = 2.0f;
+
 // What a texture's decoding job hands back: the image, or why it failed
 struct FTextureDecode final
 {
@@ -64,6 +67,76 @@ SRenderAssetsSubsystem::~SRenderAssetsSubsystem()
     for (const FPendingTexture& Pending : PendingTextures)
     {
         Jobs->Wait(Pending.Job);
+    }
+}
+
+void SRenderAssetsSubsystem::ReleaseUnused()
+{
+    QuietSeconds = 0.0f;
+    for (const auto& [Id, Loaded] : Materials)
+    {
+        Unasked.Add(Id);
+    }
+    for (const auto& [Id, Mesh] : Meshes)
+    {
+        Unasked.Add(Id);
+    }
+    for (const auto& [Key, Texture] : KeptTextures)
+    {
+        Unasked.Add(Key.Id);
+    }
+}
+
+void SRenderAssetsSubsystem::FreeUnused(float DeltaTime)
+{
+    if (Unasked.IsEmpty())
+    {
+        return;
+    }
+    QuietSeconds = IsLoading() ? 0.0f : QuietSeconds + DeltaTime;
+    if (QuietSeconds < SecondsUntilQuiet)
+    {
+        return;
+    }
+
+    // Materials and meshes go first, as they hold the textures that they show
+    for (const FAssetId Id : Unasked)
+    {
+        const FLoadedMaterial* const Loaded = Materials.Find(Id);
+        if (Loaded != nullptr && Loaded->bHasFile && !Loaded->bTried && Loaded->Material.GetOwnerCount() <= 1)
+        {
+            Materials.Remove(Id);
+        }
+        const TSharedPtr<AStaticMeshAsset>* const Mesh = Meshes.Find(Id);
+        if (Mesh != nullptr && Mesh->GetOwnerCount() <= 1)
+        {
+            Meshes.Remove(Id);
+        }
+    }
+    for (const FAssetId Id : Unasked)
+    {
+        for (const ETextureUse Use : AllUses)
+        {
+            const TSharedPtr<ATextureAsset>* const Texture = KeptTextures.Find(FTextureKey(Id, Use));
+            if (Texture != nullptr && Texture->GetOwnerCount() <= 1)
+            {
+                KeptTextures.Remove(FTextureKey(Id, Use));
+            }
+        }
+    }
+    Unasked.Clear();
+
+    TSet<FAssetId> UsedGraphs;
+    for (const auto& [Id, Loaded] : Materials)
+    {
+        UsedGraphs.Add(Loaded.Values.Graph);
+    }
+    for (const FAssetId Id : Graphs.GetKeys())
+    {
+        if (!UsedGraphs.Contains(Id) && !Graphs.FindChecked(Id).bTried)
+        {
+            Graphs.Remove(Id);
+        }
     }
 }
 
@@ -255,6 +328,7 @@ SRenderAssetsSubsystem::ETextureUse SRenderAssetsSubsystem::GetUse(EMaterialImag
 
 TSharedPtr<ATextureAsset> SRenderAssetsSubsystem::FindMeshTexture(FAssetId Id, EMaterialImage Read) const
 {
+    Unasked.Remove(Id);
     const TSharedPtr<ATextureAsset>* const Found = KeptTextures.Find(FTextureKey(Id, GetUse(Read)));
     return Found != nullptr ? *Found : TSharedPtr<ATextureAsset>();
 }
@@ -273,6 +347,7 @@ TSharedPtr<ATextureAsset> SRenderAssetsSubsystem::TakeSceneTexture(FAssetId Id)
 
 TSharedPtr<ATextureAsset> SRenderAssetsSubsystem::FindTexture(FAssetId Id) const
 {
+    Unasked.Remove(Id);
     if (const TSharedPtr<ATextureAsset>* const Requested = KeptTextures.Find(FTextureKey(Id, ETextureUse::Sprite)))
     {
         return *Requested;
@@ -284,7 +359,7 @@ TSharedPtr<ATextureAsset> SRenderAssetsSubsystem::FindTexture(FAssetId Id) const
     return {};
 }
 
-void SRenderAssetsSubsystem::OnFrame([[maybe_unused]] float DeltaTime)
+void SRenderAssetsSubsystem::OnFrame(float DeltaTime)
 {
     if (!Registry->GetChangedAssets().IsEmpty())
     {
@@ -309,6 +384,7 @@ void SRenderAssetsSubsystem::OnFrame([[maybe_unused]] float DeltaTime)
     FinishTextures();
     Loader->Update();
     FinishMeshes();
+    FreeUnused(DeltaTime);
 }
 
 bool SRenderAssetsSubsystem::TakeCodeImage(FAssetId Id, ETextureUse Use)
@@ -441,6 +517,7 @@ void SRenderAssetsSubsystem::RequestMesh(FAssetId Id)
 
 TSharedPtr<AStaticMeshAsset> SRenderAssetsSubsystem::FindMesh(FAssetId Id) const
 {
+    Unasked.Remove(Id);
     if (const TSharedPtr<AStaticMeshAsset>* const Loaded = Meshes.Find(Id))
     {
         return *Loaded;
@@ -509,6 +586,7 @@ TResult<TUniquePtr<AStaticMeshAsset>> SRenderAssetsSubsystem::MakeMesh(
 
 TSharedPtr<AMaterialAsset> SRenderAssetsSubsystem::FindMaterial(FAssetId Id)
 {
+    Unasked.Remove(Id);
     if (const FLoadedMaterial* const Known = Materials.Find(Id))
     {
         return Known->Material;
@@ -527,6 +605,7 @@ void SRenderAssetsSubsystem::ShowMaterial(FAssetId Id, const FMaterial& Values)
 {
     FLoadedMaterial& Loaded = Materials.FindOrAdd(Id);
     Loaded.bHasFile = Registry->FindAsset(Id) != nullptr;
+    Loaded.bTried = true;
     Reloads += SetMaterial(Loaded, Values) ? 1 : 0;
 }
 
@@ -548,6 +627,7 @@ void SRenderAssetsSubsystem::ShowGraphCode(FAssetId Id, FMaterialCode Code)
         return;
     }
     Loaded.Code = MoveTemp(Code);
+    Loaded.bTried = true;
     Loaded.Shader = Shaders->Request(Loaded.Code);
     PlaceGraph(Id);
 }
@@ -723,6 +803,7 @@ void SRenderAssetsSubsystem::ReloadMaterials()
     {
         if (Loaded.bHasFile)
         {
+            Loaded.bTried = false;
             Reloads += SetMaterial(Loaded, LMaterialsLibrary::Load(*Registry, Id)) ? 1 : 0;
         }
     }

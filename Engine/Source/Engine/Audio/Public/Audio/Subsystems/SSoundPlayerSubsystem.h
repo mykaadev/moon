@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/Types/TAssetStore.h"
 #include "Audio/Types/AudioTypes.h"
 #include "Audio/Types/FSoundCue.h"
 #include "Core/CoreMinimal.h"
@@ -62,14 +63,8 @@ private: // Variables
     /** Finds the sounds' files; null when the session has none */
     const class MAssetRegistry* Assets = nullptr;
 
-    /** Keeps the world's sounds alive between plays */
-    TMap<FAssetId, TSharedPtr<ASoundAsset>> Loaded;
-
-    /** The sounds that could not load, not tried again until their files change */
-    TSet<FAssetId> Failed;
-
-    /** The registry's change count when Failed was last looked through */
-    uint64 SeenChanges = 0;
+    /** The sounds that this world played, so short ones are not read again; null for one that failed */
+    TAssetStore<TSharedPtr<ASoundAsset>> Loaded;
 
     /** The sounds the world started that may still play */
     TArray<FSoundHandle> Playing;

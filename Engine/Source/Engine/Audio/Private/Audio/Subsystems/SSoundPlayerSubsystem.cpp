@@ -122,29 +122,20 @@ TSharedPtr<ASoundAsset> SSoundPlayerSubsystem::FindSound(const TAssetRef<ASoundA
         return nullptr;
     }
 
-    // A sound that failed is tried again once its file changed
-    for (const FAssetId Changed : Assets->GetChangedAssets(SeenChanges))
+    // One that failed is tried again once its file changed. A long one may turn out to be damaged only while it plays
+    const TSharedPtr<ASoundAsset>* const Known = Loaded.Find(*Assets, Reference.Id);
+    if (Known != nullptr && (!Known->IsValid() || (*Known)->GetProblem().IsEmpty()))
     {
-        Failed.Remove(Changed);
+        return *Known;
     }
-    SeenChanges = Assets->GetChangeCount();
-    if (Failed.Contains(Reference.Id))
-    {
-        return nullptr;
-    }
-
-    // Audio owns the lookup; the world keeps the sound alive so short effects are not reloaded
     TResult<TSharedPtr<ASoundAsset>> Sound = Audio->LoadSound(*Assets, Reference.Id);
     if (Sound.IsError())
     {
-        Loaded.Remove(Reference.Id);
-        Failed.Add(Reference.Id);
+        Loaded.Add(Reference.Id, nullptr);
         LLogLibrary::Warning(LogSounds, "{}", Sound.GetError().Message);
         return nullptr;
     }
-    const TSharedPtr<ASoundAsset> Result = Sound.GetValue();
-    Loaded.Add(Reference.Id, Result);
-    return Result;
+    return Loaded.Add(Reference.Id, Sound.GetValue());
 }
 
 void SSoundPlayerSubsystem::StopAll()

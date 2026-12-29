@@ -290,8 +290,9 @@ TResult<void> MApplication::ResetSetting(FStringView Name, ESettingLayer Layer)
 
 TResult<int32> MApplication::LoadScene(FAssetId Scene)
 {
-    // The mesh data of the scene before is freed, unless something still holds it
+    // What only the scene before showed is freed
     AssetLoader->ReleaseUnused();
+    Session.GetSubsystem<SRenderAssetsSubsystem>().ReleaseUnused();
     const TResult<FString> SceneFile = AssetRegistry->FindFile(Scene, FWorldAssetTypes::Scene);
     ENGINE_RETURN_IF_ERROR(SceneFile);
     const FString Entities = LSceneLibrary::GetEntitiesDirectory(*AssetRegistry, *AssetRegistry->FindAsset(Scene));
