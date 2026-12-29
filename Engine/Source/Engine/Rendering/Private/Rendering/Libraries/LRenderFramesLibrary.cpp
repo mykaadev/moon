@@ -14,6 +14,7 @@
 #include "World/Components/CTransformComponent.h"
 #include "World/Debug/Subsystems/SDebugDrawSubsystem.h"
 #include "World/Objects/MWorld.h"
+#include "World/Sprites/Components/CSpritePoseComponent.h"
 #include "World/Sprites/Libraries/LSpriteOrdersLibrary.h"
 #include "World/Sprites/Subsystems/SSpriteSheetsSubsystem.h"
 #include "World/Types/FScenePlane.h"
@@ -101,9 +102,10 @@ void LRenderFramesLibrary::AddSprites(
         const FVector2 Right = FVector2::FromAngle(Plane.ToPlaneAngle(Place.Rotation));
         return Plane.ToPlane(Place.Location) + Right * Shape.Middle.X + FVector2(Right.Y, -Right.X) * Shape.Middle.Y;
     };
+    const bool bPoses = World.HasAny<CSpritePoseComponent>();
     TArray<FSortedSprite> Sorted;
     World.Each<CSpriteComponent, CTransformComponent>(
-        [&Sorted, &FindShape, &FindCenter, &Plane, Alpha, bByHeight](FEntity Entity, const CSpriteComponent& Sprite, const CTransformComponent& Transform)
+        [&Sorted, &FindShape, &FindCenter, &Plane, Alpha, bByHeight, bPoses](FEntity Entity, const CSpriteComponent& Sprite, const CTransformComponent& Transform)
     {
         if (!Sprite.bVisible || !Sprite.Texture.IsValid() || !Entity.IsActive())
         {
@@ -124,6 +126,8 @@ void LRenderFramesLibrary::AddSprites(
             Entry.Sprite.RegionPosition = Shape.Piece->Position;
             Entry.Sprite.RegionSize = Shape.Piece->Size;
         }
+        const CSpritePoseComponent* const Posed = bPoses ? Entity.FindComponent<CSpritePoseComponent>() : nullptr;
+        Entry.Sprite.Pose = Posed != nullptr ? Posed->Pose : nullptr;
         Entry.Order = LSpriteOrdersLibrary::Make(Entity, Sprite);
         if (bByHeight)
         {

@@ -65,6 +65,18 @@ If a body shows through the cloth, click **3 More** and raise **Distance**.
 
 The capsule of the character keeps the cape off its back.
 
+## Hang up a picture in a 2D game
+
+A **Sprite** can be a cloth too, such as a banner or the cape of a 2D character.
+
+1. Turn on **2D Scene** in the **World Settings**.
+2. Select the sprite. Click **Add Component** and choose **Cloth**.
+3. Set **Held At**, and press **Play**.
+
+![Two banners on the wall of a street in 2D](../Images/Street2D.jpg)
+
+The wind of the scene blows it, and a **Collider 2D** stops it. The picture shows the scene `Lights/Street2D` of the project Sandbox.
+
 ## Mark what is held in your 3D editor
 
 When neither an edge nor its corners fit, such as for a cape with a collar:

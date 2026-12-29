@@ -1,0 +1,18 @@
+[Object]
+Id = "b994a938-b4e3-53cb-b0af-861989f290e6"
+Name = "Street 2"
+Format = 1
+Folder = "Street"
+
+[Components.Transform]
+Local.Location = [0.0, -100.0, -260.0]
+Local.Rotation = [0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [200.0, 80.0]
+DrawOrder = -5
+
+[Components.Collider2D]
+Shape = "Box"
+Size = [200.0, 80.0]

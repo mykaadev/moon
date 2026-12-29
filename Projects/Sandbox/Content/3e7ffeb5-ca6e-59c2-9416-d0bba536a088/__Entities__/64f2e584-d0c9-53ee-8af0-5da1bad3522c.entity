@@ -1,0 +1,16 @@
+[Object]
+Id = "64f2e584-d0c9-53ee-8af0-5da1bad3522c"
+Name = "Banner In The Wind"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, -440.0, 170.0]
+Local.Rotation = [0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Sprite]
+Texture = "df9cce9a-7e2a-5b50-9bad-6c7e5de8a91e"
+Size = [90.0, 180.0]
+DrawOrder = 2
+
+[Components.Cloth]
+HeldAt = "SideEdge"

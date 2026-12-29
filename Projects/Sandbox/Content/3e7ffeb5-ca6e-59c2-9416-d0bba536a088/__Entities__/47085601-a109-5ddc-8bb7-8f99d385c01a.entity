@@ -1,0 +1,14 @@
+[Object]
+Id = "47085601-a109-5ddc-8bb7-8f99d385c01a"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+Local.Rotation = [0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.SceneSettings]
+Plane = "Side"
+bFlat = true
+Notes = "A street at night in 2D: the lamps light the sprites, what has a collider casts shadows, the wind moves the banners, and the crates muffle the radio."

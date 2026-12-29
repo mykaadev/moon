@@ -506,7 +506,7 @@ void MWorldRenderer::DrawSpriteRun(TArrayView<const FRenderSprite> Sprites)
         Indices.SetNum(0);
         for (int32 Index = Batch.First; Index < Batch.First + Batch.Count; ++Index)
         {
-            LSpriteBatchesLibrary::AddQuad(Vertices, Indices, Sprites[Index], Camera, OutputSize, Texture->GetSize());
+            LSpriteBatchesLibrary::AddSprite(Vertices, Indices, Sprites[Index], Camera, OutputSize, Texture->GetSize());
         }
         Renderer.DrawTriangles(Texture, Vertices, Indices, false, Batch.bLit);
     }

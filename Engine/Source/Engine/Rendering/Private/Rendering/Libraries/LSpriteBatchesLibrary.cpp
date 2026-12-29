@@ -1,5 +1,7 @@
 #include "Rendering/Libraries/LSpriteBatchesLibrary.h"
 
+#include "World/Sprites/Types/FSpritePose.h"
+
 TArray<FSpriteBatch> LSpriteBatchesLibrary::MakeBatches(TArrayView<const FRenderSprite> Sprites)
 {
     TArray<FSpriteBatch> Batches;
@@ -20,17 +22,9 @@ TArray<FSpriteBatch> LSpriteBatchesLibrary::MakeBatches(TArrayView<const FRender
     return Batches;
 }
 
-void LSpriteBatchesLibrary::AddQuad(TArray<FRenderVertex>& Vertices, TArray<int32>& Indices, const FRenderSprite& Sprite,
+void LSpriteBatchesLibrary::AddSprite(TArray<FRenderVertex>& Vertices, TArray<int32>& Indices, const FRenderSprite& Sprite,
     const FCameraView& Camera, FVector2 OutputSize, FVector2 TextureSize)
 {
-    // The sprite's right and up on the screen, turned counterclockwise by its angle
-    const FVector2 Center = Camera.PlaneToScreen(Sprite.Center, OutputSize);
-    const FVector2 Half = Sprite.Size * (Camera.PixelsPerCentimeter * 0.5f);
-    const float Cosine = LMathLibrary::Cos(Sprite.Angle);
-    const float Sine = LMathLibrary::Sin(Sprite.Angle);
-    const FVector2 Right = FVector2(Cosine, -Sine) * Half.X;
-    const FVector2 Up = FVector2(-Sine, -Cosine) * Half.Y;
-
     // The region, or the whole texture, as coordinates from 0 to 1
     FVector2 Min = FVector2(0.0f, 0.0f);
     FVector2 Max = FVector2(1.0f, 1.0f);
@@ -40,6 +34,20 @@ void LSpriteBatchesLibrary::AddQuad(TArray<FRenderVertex>& Vertices, TArray<int3
         Max = FVector2((Sprite.RegionPosition.X + Sprite.RegionSize.X) / TextureSize.X,
             (Sprite.RegionPosition.Y + Sprite.RegionSize.Y) / TextureSize.Y);
     }
+
+    if (Sprite.Pose.IsValid())
+    {
+        AddPosed(Vertices, Indices, Sprite, Camera, OutputSize, Min, Max);
+        return;
+    }
+
+    // The sprite's right and up on the screen, turned counterclockwise by its angle
+    const FVector2 Center = Camera.PlaneToScreen(Sprite.Center, OutputSize);
+    const FVector2 Half = Sprite.Size * (Camera.PixelsPerCentimeter * 0.5f);
+    const float Cosine = LMathLibrary::Cos(Sprite.Angle);
+    const float Sine = LMathLibrary::Sin(Sprite.Angle);
+    const FVector2 Right = FVector2(Cosine, -Sine) * Half.X;
+    const FVector2 Up = FVector2(-Sine, -Cosine) * Half.Y;
 
     // Clockwise from the top left corner
     const int32 First = Vertices.Num();
@@ -60,6 +68,34 @@ void LSpriteBatchesLibrary::AddQuad(TArray<FRenderVertex>& Vertices, TArray<int3
     for (const int32 Corner : {0, 1, 2, 0, 2, 3})
     {
         Indices.Add(First + Corner);
+    }
+}
+
+void LSpriteBatchesLibrary::AddPosed(TArray<FRenderVertex>& Vertices, TArray<int32>& Indices, const FRenderSprite& Sprite, const FCameraView& Camera,
+    FVector2 OutputSize, FVector2 Min, FVector2 Max)
+{
+    const FSpritePose& Pose = *Sprite.Pose;
+    const int32 First = Vertices.Num();
+    for (int32 Index = 0; Index < Pose.Points.Num(); ++Index)
+    {
+        const FVector2 Share = FVector2(static_cast<float>(Index % Pose.Columns) / static_cast<float>(Pose.Columns - 1),
+            static_cast<float>(Index / Pose.Columns) / static_cast<float>(Pose.Rows - 1));
+        const auto Shade = [&Pose, Index](uint8 Channel) { return static_cast<uint8>(static_cast<float>(Channel) * Pose.Shades[Index] + 0.5f); };
+        FRenderVertex& Vertex = Vertices.Emplace();
+        Vertex.Position = Camera.PlaneToScreen(Pose.Points[Index], OutputSize);
+        Vertex.TextureCoordinate = Min + (Max - Min) * Share;
+        Vertex.Color = FColor(Shade(Sprite.Tint.R), Shade(Sprite.Tint.G), Shade(Sprite.Tint.B), Sprite.Tint.A);
+    }
+    for (int32 Row = 0; Row + 1 < Pose.Rows; ++Row)
+    {
+        for (int32 Column = 0; Column + 1 < Pose.Columns; ++Column)
+        {
+            const int32 Corner = First + Row * Pose.Columns + Column;
+            for (const int32 Index : {Corner, Corner + 1, Corner + 1 + Pose.Columns, Corner, Corner + 1 + Pose.Columns, Corner + Pose.Columns})
+            {
+                Indices.Add(Index);
+            }
+        }
     }
 }
 

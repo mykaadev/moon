@@ -1,0 +1,17 @@
+[Object]
+Id = "2d1a230d-b09a-55e8-8e68-ab77c03713e7"
+Name = "Crate On Top"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 125.0, -125.0]
+Local.Rotation = [0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [50.0, 50.0]
+DrawOrder = 1
+
+[Components.Collider2D]
+Shape = "Box"
+Size = [50.0, 50.0]

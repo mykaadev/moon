@@ -1,0 +1,16 @@
+[Object]
+Id = "a6de060b-424f-5a6d-a79e-5b55d225a95a"
+Name = "Banner"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 150.0]
+Local.Rotation = [0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.Sprite]
+Texture = "df9cce9a-7e2a-5b50-9bad-6c7e5de8a91e"
+Size = [90.0, 180.0]
+DrawOrder = 2
+
+[Components.Cloth]
+HeldAt = "TopEdge"

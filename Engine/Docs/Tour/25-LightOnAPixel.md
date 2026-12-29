@@ -36,7 +36,7 @@ The picture is made with real units: lamps have candela, and the sun has lux. A 
 
 ## Collecting the lamps
 
-<!-- stop {"id": "light-gather", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderFramesLibrary.cpp", "from": "void LRenderFramesLibrary::AddLocalLights(", "to": null, "mark": ["Each<CPointLightComponent", "FTransform::Blend(", "Each<CSpotLightComponent", "MakeLight("], "checked": "bf6aa5531e37"} -->
+<!-- stop {"id": "light-gather", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderFramesLibrary.cpp", "from": "void LRenderFramesLibrary::AddLocalLights(", "to": null, "mark": ["Each<CPointLightComponent", "FTransform::Blend(", "Each<CSpotLightComponent", "MakeLight("], "checked": "e8b660eb1728"} -->
 
 Point lights and spot lights both become the same plain struct. A point light is a spot light whose cone is open all around, so the shader needs one formula and no branch. The place is a blend of the last two fixed steps, as for a mesh, so a lamp on a moving car does not shake.
 
@@ -104,7 +104,7 @@ Bloom is a chain of smaller images. Each one is the mean of the one before, and 
 
 ## A new property for a light
 
-<!-- stop {"id": "light-own", "file": "Engine/Source/Engine/World/Public/World/Components/CPointLightComponent.h", "from": "struct CPointLightComponent final", "to": null, "mark": ["float Intensity", "float Range", "MPROPERTY("], "checked": "355acfe0fca6"} -->
+<!-- stop {"id": "light-own", "file": "Engine/Source/Engine/World/Public/World/Components/CPointLightComponent.h", "from": "struct CPointLightComponent final", "to": null, "mark": ["float Intensity", "float Range", "MPROPERTY("], "checked": "cd7316f8641c"} -->
 
 A value that a lamp has starts here. Add a member with `MPROPERTY`, and the editor shows it and the scene file saves it, with nothing else to write. A spot light is a component of its own, `CSpotLightComponent`, so add it there too if you want both. Then add the value to `FRenderLight`, the struct that the renderer gets, and to `MakeLight`, which fills it. `AddLocalLights` reads your member and passes it on. `AddMeshLights` calls `MakeLight` for the lamps inside a mesh file, so it needs a value as well.
 

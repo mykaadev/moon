@@ -80,7 +80,7 @@ The worker first tries the cooked file, which is faster to read. If there is non
 
 ## Back on the main thread
 
-<!-- stop {"id": "mesh-finish", "file": "Engine/Source/Engine/Assets/Private/Assets/Objects/MAssetLoader.cpp", "from": "void MAssetLoader::FinishRead(", "to": null, "mark": ["Read->Error.IsEmpty()", "Entry.Data ="], "checked": "96bcca1d9c6f"} -->
+<!-- stop {"id": "mesh-finish", "file": "Engine/Source/Engine/Assets/Private/Assets/Objects/MAssetLoader.cpp", "from": "void MAssetLoader::FinishRead(", "to": null, "mark": ["Read->Error.IsEmpty()", "Entry.Data ="], "checked": "20a869916431"} -->
 
 The main thread takes the result from the worker, and the mesh is ready to draw. If a new version cannot be read, the old one stays. The loader also notes a mesh without a cooked file, and the editor then makes that file.
 

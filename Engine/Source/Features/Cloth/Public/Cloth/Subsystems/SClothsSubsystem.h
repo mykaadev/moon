@@ -3,7 +3,7 @@
 #include "Core/CoreMinimal.h"
 #include "World/Subsystems/SSubsystem.h"
 
-// Moves every Cloth of a world in each fixed step, and shows it on its mesh
+// Moves every Cloth of a world in each fixed step, and shows it on its mesh or its sprite
 class SClothsSubsystem final : public SSubsystem
 {
 public: // Functions
@@ -24,11 +24,17 @@ public: // Functions
     //~ End SSubsystem
 
 private: // Functions
-    /** Makes what new Cloths need once their mesh is read, and lets go of those whose Cloth or mesh is gone */
+    /** Makes what new Cloths need once their mesh is read, and lets go of those whose Cloth, mesh or sprite is gone */
     void FindCloths(MWorld& World);
 
-    /** Works out the shape that Cloth takes from Data at Scale, or logs why it has none */
-    static void MakeShape(struct FClothState& Cloth, const TSharedPtr<const struct FMeshData>& Data, const struct CClothComponent& Settings, const FVector& Scale);
+    /** Brings Cloth to what its entity says now; false when it must be made again */
+    [[nodiscard]] bool Follow(MWorld& World, struct FClothState& Cloth) const;
+
+    /** Works out the shape that Cloth takes from the mesh Data, or logs why it has none */
+    static void MakeShape(FClothState& Cloth, const struct FMeshData& Data);
+
+    /** Lets Cloth be the picture of Sprite, which hangs on Plane. One that it already is, but mirrored or moved, turns over with it */
+    static void PlacePicture(FClothState& Cloth, const struct FSpriteShape& Sprite, const struct FScenePlane& Plane);
 
     /** Writes where the entity of Cloth is, the wind there and what is close to it. False when it rests */
     [[nodiscard]] bool Prepare(MWorld& World, const TOptional<struct FRenderWind>& Wind, FClothState& Cloth) const;

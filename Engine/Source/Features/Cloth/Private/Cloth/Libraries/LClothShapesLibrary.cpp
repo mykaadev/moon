@@ -3,6 +3,8 @@
 #include "Assets/Meshes/Types/FMeshData.h"
 #include "Assets/Meshes/Types/FMeshPose.h"
 #include "Core/Math/Types/FTransform.h"
+#include "World/Sprites/Types/FSpritePose.h"
+#include "World/Types/FScenePlane.h"
 
 // How close to an edge of the mesh a point counts as on it, as a share of the size of the mesh
 static constexpr float EdgeShare = 0.01f;
@@ -320,6 +322,85 @@ void LClothShapesLibrary::AddCorners(FClothShape& Shape, const FMeshData& Data, 
         Corner.Normal = FVector(FVector::DotProduct(Normal, Up), FVector::DotProduct(Normal, Along), FVector::DotProduct(Normal, Aside));
         Corner.Tangent = FVector(FVector::DotProduct(Tangent, Up), FVector::DotProduct(Tangent, Along), FVector::DotProduct(Tangent, Aside));
     }
+}
+
+FMeshData LClothShapesLibrary::MakeSheet(FVector2 Size, int32& OutColumns)
+{
+    // Square cells, this many along the longer side
+    static constexpr float MostCells = 20.0f;
+    const FVector2 Whole = FVector2(LMathLibrary::Max(LMathLibrary::Abs(Size.X), 0.1f), LMathLibrary::Max(LMathLibrary::Abs(Size.Y), 0.1f));
+    const float Cell = LMathLibrary::Max(Whole.X, Whole.Y) / MostCells;
+    const int32 Across = LMathLibrary::Max(static_cast<int32>(LMathLibrary::Round(Whole.X / Cell)), 1);
+    const int32 Down = LMathLibrary::Max(static_cast<int32>(LMathLibrary::Round(Whole.Y / Cell)), 1);
+    OutColumns = Across + 1;
+    FMeshData Data;
+    for (int32 Row = 0; Row <= Down; ++Row)
+    {
+        for (int32 Column = 0; Column <= Across; ++Column)
+        {
+            FMeshVertex& Vertex = Data.Vertices.Emplace();
+            Vertex.Position = FVector(0.0f, (0.5f - static_cast<float>(Column) / static_cast<float>(Across)) * Whole.X,
+                (0.5f - static_cast<float>(Row) / static_cast<float>(Down)) * Whole.Y);
+            Vertex.Normal = FVector::Forward();
+        }
+    }
+    for (int32 Square = 0; Square < Across * Down; ++Square)
+    {
+        // Every other square is cut the other way, so it folds alike to both sides
+        const int32 Column = Square % Across;
+        const int32 Row = Square / Across;
+        const uint32 A = static_cast<uint32>(Row * OutColumns + Column);
+        const uint32 B = A + 1;
+        const uint32 C = A + static_cast<uint32>(OutColumns);
+        const uint32 D = C + 1;
+        const bool bOther = ((Column + Row) & 1) != 0;
+        for (const uint32 Index : {A, C, bOther ? D : B, bOther ? A : B, bOther ? D : C, bOther ? B : D})
+        {
+            Data.Indices.Add(Index);
+        }
+    }
+    FMeshSection& Section = Data.Sections.Emplace();
+    Section.IndexCount = static_cast<uint32>(Data.Indices.Num());
+    Data.Materials.Add(FMeshMaterial());
+    return Data;
+}
+
+void LClothShapesLibrary::PlaceSheet(FClothShape& Shape, int32 Columns, FVector2 Size, FVector2 Middle, const FScenePlane& Plane)
+{
+    // Pictures count down where the plane counts up, and an entity that faces no angle need not look along the plane's X
+    const FQuat Back = Plane.FromPlaneAngle(0.0f).Inverse();
+    const int32 Rows = Shape.Corners.Num() / Columns;
+    for (int32 Corner = 0; Corner < Shape.Corners.Num(); ++Corner)
+    {
+        const float Right = static_cast<float>(Corner % Columns) / static_cast<float>(Columns - 1) - 0.5f;
+        const float Down = static_cast<float>(Corner / Columns) / static_cast<float>(Rows - 1) - 0.5f;
+        Shape.Rest[Shape.Corners[Corner].Point] = Back.RotateVector(Plane.FromPlane(FVector2(Middle.X + Right * Size.X, -Middle.Y - Down * Size.Y)));
+    }
+}
+
+TSharedPtr<FSpritePose> LClothShapesLibrary::MakePose(const FClothShape& Shape, TArrayView<const FVector> Points, int32 Columns, const FScenePlane& Plane)
+{
+    // Seen a little from above, so that folds also show at the edges, and lit from the top left
+    static constexpr float Tilt = 0.3f;
+    static constexpr float Darkest = 0.45f;
+    static constexpr FVector2 ToLight = FVector2(-0.6f, 0.8f);
+    const TArray<FVector> Normals = GetNormals(Shape, Points);
+    const float Held = Plane.GetDepth(Points[0]);
+    const TSharedPtr<FSpritePose> Pose = MakeShared<FSpritePose>();
+    Pose->Columns = Columns;
+    Pose->Rows = Shape.Corners.Num() / Columns;
+    Pose->Points.Reserve(Shape.Corners.Num());
+    Pose->Shades.Reserve(Shape.Corners.Num());
+    for (const FClothShape::FCorner& Corner : Shape.Corners)
+    {
+        const FVector& Point = Points[Corner.Point];
+        const FVector& Normal = Normals[Corner.Point];
+        const float Facing = Plane.GetDepth(Normal) < 0.0f ? -1.0f : 1.0f;
+        const float Lit = FVector2::DotProduct(Plane.ToPlane(Normal) * Facing, ToLight);
+        Pose->Points.Add(Plane.ToPlane(Point) + FVector2(0.0f, (Plane.GetDepth(Point) - Held) * Tilt));
+        Pose->Shades.Add(LMathLibrary::Clamp(1.0f + Lit * (1.0f - Darkest), Darkest, 1.0f));
+    }
+    return Pose;
 }
 
 TArray<FPosedCorner> LClothShapesLibrary::MakeCorners(const FClothShape& Shape, TArrayView<const FVector> Points, const FTransform& Transform)

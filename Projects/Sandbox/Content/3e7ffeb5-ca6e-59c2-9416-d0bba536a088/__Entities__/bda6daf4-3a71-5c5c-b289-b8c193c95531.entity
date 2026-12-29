@@ -1,0 +1,15 @@
+[Object]
+Id = "bda6daf4-3a71-5c5c-b289-b8c193c95531"
+Name = "Fire Light"
+Format = 1
+Folder = "Lights"
+
+[Components.Transform]
+Local.Location = [0.0, 300.0, -170.0]
+Local.Rotation = [0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.PointLight]
+Intensity = 160.0
+Color = "#FF7A32FF"
+Range = 500.0
+Flat.Size = 30.0

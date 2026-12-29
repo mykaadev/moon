@@ -34,6 +34,9 @@ struct FRenderSprite final
 
     /** False for one that the lights of the scene do not light */
     bool bLit = true;
+
+    /** How it is bent, in place of its center, size and angle; null for a flat one */
+    TSharedPtr<const struct FSpritePose> Pose;
 };
 
 // The camera a frame is seen through

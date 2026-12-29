@@ -1,0 +1,16 @@
+[Object]
+Id = "7bcbd510-e78d-5146-80ec-3f75adc1bbac"
+Name = "Flashlight"
+Format = 1
+Folder = "Lights"
+
+[Components.Transform]
+Local.Location = [0.0, 470.0, 240.0]
+Local.Rotation = [0.000000, 0.500000, -0.500000, 0.707107]
+
+[Components.SpotLight]
+Intensity = 900.0
+Color = "#9CC4FFFF"
+Range = 1200.0
+InnerConeAngle = 14.0
+OuterConeAngle = 22.0

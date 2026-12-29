@@ -65,6 +65,7 @@ The reports go into a new folder in `Saved/Benchmarks`.
 | `Lights/LocalLights` | Point and spot lights |
 | `Lights/ManyLights` | 256 point lights |
 | `Lights/SkyLight` | The sky light |
+| `Lights/Street2D` | A 2D street at night: lights on sprites, shadows, banners of cloth, a fire and a radio |
 | `Materials/BlockoutColors` | Each color of the Blockout module, and its grid on ramps, a ball and a turned wall |
 | `Materials/Fence` | A material with holes |
 | `Materials/GraphHolesAndGlass` | Materials with holes and one of glass, made of nodes |
