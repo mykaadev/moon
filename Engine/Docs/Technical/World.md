@@ -285,6 +285,26 @@ It works the same in the editor. Call the same code from `OnEditUpdate`.
 
 To keep only a small value for many entities, and to look at it all the time, use `TEntityMap` from `World/Types/TEntityMap.h`. Its key is `Entity.GetNumber()`. It is the fastest map for entities, but you must remove the entities that are gone.
 
+### Find what is solid
+
+`GetSolids` tells what is in the way, whichever physics knows it. The same code then works in 2D and in 3D, also in a module that uses neither physics.
+
+```cpp
+#include "World/Solids/Objects/MWorldSolids.h"
+
+const TOptional<FSolidHit> Hit = World.GetSolids().FindSolid(Lamp, Player);
+const bool bInShadow = Hit.IsSet();
+```
+
+| Function | What it tells |
+| --- | --- |
+| `FindSolid(From, To)` | The first solid thing on a line: its entity, the point, the way its surface faces and how far away it is |
+| `FindLastStill(From, To)` | Where a line meets the last thing that does not move by itself, such as the ground under a house |
+| `GetStillNumber(Min, Max)` | A number that changes when something in the box that does not move by itself came, went or moved |
+| `MayHaveSolid(Min, Max)` | False when nothing solid is near the box. It is quicker than a line, so ask it first when you have many of them |
+
+In a 2D scene, 2D colliders are solid as well. To make something of your own solid, derive a subsystem from `ISolids` too, and return it from its `GetSolids`.
+
 ### React to an event
 
 Some systems call you when something happens. Connect the event to a function of your behavior:

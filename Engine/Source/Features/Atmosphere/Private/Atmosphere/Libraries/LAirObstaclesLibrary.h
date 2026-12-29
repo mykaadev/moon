@@ -12,7 +12,7 @@ public: // Functions
     /** Looks at the tiles of Tiles that are new or whose colliders changed, and closes the faces of Grid that a collider is in. Eye is
      * where the camera is, and Origin how far the world's origin moved, in centimeters. True when a face opened or closed. Jobs may be
      * null */
-    static bool Find(const class SPhysics3DSubsystem& Physics, const FVector& Eye, const FVector& Origin, struct FAirTiles& Tiles,
+    static bool Find(const class ISolids& Solids, const FVector& Eye, const FVector& Origin, struct FAirTiles& Tiles,
         class MAirGrid& Grid, class MJobSystem* Jobs);
 
     /** Keeps what Tiles know when their grid moves by X and Y tiles */

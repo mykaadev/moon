@@ -11,7 +11,7 @@
 #include "World/Types/TEntityMap.h"
 
 // The 3D physics of a world: each entity with a Body 3D or Collider 3D has a body
-class SPhysics3DSubsystem final : public SSubsystem
+class SPhysics3DSubsystem final : public SSubsystem, public ISolids
 {
 public: // Functions
     /** Registers the subsystem with Types, made on the first Body 3D or Collider 3D */
@@ -55,22 +55,21 @@ public: // Functions
     [[nodiscard]] TOptional<FHit3D> CastSphere(
         const FVector& From, const FVector& To, float Radius, FEntity Ignored = {}, uint64 Layers = AllLayers) const;
 
-    /** Where the line From to To meets the last collider on Layers that does not move by itself, such as the ground under a house */
-    [[nodiscard]] TOptional<FVector> FindLastStill(const FVector& From, const FVector& To, uint64 Layers = AllLayers) const;
-
-    /** A number for the colliders on Layers near the box from Min to Max that do not move by themselves. It is another one when some
-     * came, went or moved. Quick, to tell whether something has to be looked at again */
-    [[nodiscard]] uint64 GetStillNumber(const FVector& Min, const FVector& Max, uint64 Layers = AllLayers) const;
-
-    /** True when no collider on Layers comes close to the box from Min to Max. Quicker than any cast, to leave many of them out at once */
-    [[nodiscard]] bool IsClear(const FVector& Min, const FVector& Max, uint64 Layers = AllLayers) const;
-
     /** The entities whose colliders on Layers overlap a ball of Radius around Center, no sensors */
     [[nodiscard]] TArray<FEntity> OverlapSphere(const FVector& Center, float Radius, uint64 Layers = AllLayers) const;
 
     /** The entities whose colliders on Layers overlap a box around Center, no sensors */
     [[nodiscard]] TArray<FEntity> OverlapBox(
         const FVector& Center, const FVector& Size, const FQuat& Rotation, uint64 Layers = AllLayers) const;
+
+    //~ Begin ISolids
+    [[nodiscard]] TOptional<FSolidHit> FindSolid(const FVector& From, const FVector& To) const override;
+    [[nodiscard]] TOptional<FVector> FindLastStill(const FVector& From, const FVector& To) const override;
+    [[nodiscard]] uint64 GetStillNumber(const FVector& Min, const FVector& Max) const override;
+    [[nodiscard]] bool MayHaveSolid(const FVector& Min, const FVector& Max) const override;
+    [[nodiscard]] bool HasSolid(const FVector& Min, const FVector& Max) const override;
+    //~ End ISolids
+    [[nodiscard]] const ISolids* GetSolids() const override { return this; }
 
     /** Pushes Entity's dynamic body once at its center of mass; Impulse in kg times cm per second */
     void AddImpulse(FEntity Entity, const FVector& Impulse);

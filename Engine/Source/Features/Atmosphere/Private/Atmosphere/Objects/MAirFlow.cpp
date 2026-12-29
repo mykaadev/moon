@@ -2,7 +2,7 @@
 
 #include "Atmosphere/Libraries/LAirObstaclesLibrary.h"
 #include "Core/Jobs/Objects/MJobSystem.h"
-#include "Physics3D/Subsystems/SPhysics3DSubsystem.h"
+#include "World/Solids/Interfaces/ISolids.h"
 
 MAirFlow::MAirFlow(MJobSystem* InJobs)
     : Jobs(InJobs)
@@ -17,7 +17,7 @@ MAirFlow::~MAirFlow()
     }
 }
 
-void MAirFlow::Update(const SPhysics3DSubsystem& Physics, const FRenderWind& Wind, const FVector& Eye, float DeltaTime)
+void MAirFlow::Update(const ISolids& Solids, const FRenderWind& Wind, const FVector& Eye, float DeltaTime)
 {
     Since += DeltaTime;
     if (Since < StepTime)
@@ -29,7 +29,7 @@ void MAirFlow::Update(const SPhysics3DSubsystem& Physics, const FRenderWind& Win
     Since = Since < 2.0f * StepTime ? Since - StepTime : 0.0f;
     Follow(Eye - Wind.Origin);
     const bool bBegins = !Tiles.Seen.ContainsByPredicate([](uint64 Seen) { return Seen != FAirTiles::New; });
-    if (LAirObstaclesLibrary::Find(Physics, Eye, Wind.Origin, Tiles, Grid, Jobs))
+    if (LAirObstaclesLibrary::Find(Solids, Eye, Wind.Origin, Tiles, Grid, Jobs))
     {
         Grid.UseFaces();
     }

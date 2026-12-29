@@ -6,6 +6,7 @@
 #include "World/Behaviors/BBehavior.h"
 #include "World/Components/CBehaviorListComponent.h"
 #include "World/Objects/MSession.h"
+#include "World/Solids/Objects/MWorldSolids.h"
 #include "World/Subsystems/SSubsystem.h"
 #include "World/Types/FEntity.h"
 #include "World/Types/FSubsystemEntry.h"
@@ -148,6 +149,9 @@ public: // Functions
 
     /** Who looks at the world: what draws a picture of it adds itself, and what may rest unseen asks */
     [[nodiscard]] MWorldViews& GetViews() { return Views; }
+
+    /** What is solid in the world, in 2D and in 3D */
+    [[nodiscard]] const MWorldSolids& GetSolids() const { return Solids; }
 
     /** Where the world's (0, 0, 0) is, in the universe */
     [[nodiscard]] const FDoubleVector& GetOrigin() const { return Origin; }
@@ -450,6 +454,9 @@ private: // Variables
 
     /** Who looks at the world */
     MWorldViews Views;
+
+    /** What is solid in it */
+    MWorldSolids Solids;
 
     /** The change lists, by number */
     TArray<FChangeList> ChangeLists;

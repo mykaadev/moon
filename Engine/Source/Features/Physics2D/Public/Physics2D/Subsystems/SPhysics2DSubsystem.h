@@ -10,7 +10,7 @@
 #include "World/Types/TEntityMap.h"
 
 // The 2D physics of a world: each entity with a Body 2D or Collider 2D has a body
-class SPhysics2DSubsystem final : public SSubsystem
+class SPhysics2DSubsystem final : public SSubsystem, public ISolids
 {
 public: // Functions
     /** Registers the subsystem with Types, which worlds make with their first Body 2D or Collider 2D */
@@ -49,8 +49,13 @@ public: // Functions
     /** The first collider that the line From to To meets, in centimeters on the 2D plane. No sensors, and none that From is inside */
     [[nodiscard]] TOptional<FHit2D> CastRay(FVector2 From, FVector2 To) const;
 
-    /** True when no collider comes close to the box from Min to Max. Quicker than any cast, to leave many of them out at once */
-    [[nodiscard]] bool IsClear(FVector2 Min, FVector2 Max) const;
+    //~ Begin ISolids
+    [[nodiscard]] TOptional<FSolidHit> FindSolid(const FVector& From, const FVector& To) const override;
+    [[nodiscard]] TOptional<FVector> FindLastStill(const FVector& From, const FVector& To) const override;
+    [[nodiscard]] uint64 GetStillNumber(const FVector& Min, const FVector& Max) const override;
+    [[nodiscard]] bool MayHaveSolid(const FVector& Min, const FVector& Max) const override;
+    //~ End ISolids
+    [[nodiscard]] const ISolids* GetSolids() const override { return this; }
 
     /** Adds every body and what touches now to Out, for a tool */
     void AddDebugBodies(struct FDebugBodies& Out) const;
@@ -129,6 +134,9 @@ private: // Functions
 
     /** Draws the recent contacts and the velocities, when the world's debug drawing shows them */
     void DrawDebug(MWorld& World);
+
+    /** Calls Found with Context for each shape near the box from Min to Max, until it says false; for none in a 3D scene */
+    void OverlapShapes(const FVector& Min, const FVector& Max, bool (*Found)(struct b2ShapeId Shape, void* Context), void* Context) const;
 
     /** Fires the touch events of the entities whose touches began or ended in the step */
     void FireEvents(MWorld& World);

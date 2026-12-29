@@ -3,7 +3,7 @@
 #include "Atmosphere/Objects/MAirGrid.h"
 #include "Atmosphere/Types/FAirTiles.h"
 #include "Core/Jobs/Objects/MJobSystem.h"
-#include "Physics3D/Subsystems/SPhysics3DSubsystem.h"
+#include "World/Solids/Interfaces/ISolids.h"
 
 // How far above and below the eye the ground is looked for, and how far below it lies in a world without any, in centimeters
 static constexpr float GroundReach = 20000.0f;
@@ -19,8 +19,8 @@ static constexpr int32 EnoughLines = 3;
 
 struct LAirObstaclesLibrary::FLook final
 {
-    /** The colliders */
-    const SPhysics3DSubsystem& Physics;
+    /** What is solid */
+    const ISolids& Solids;
 
     /** The camera, and how far the world's origin moved */
     FVector Eye;
@@ -47,11 +47,11 @@ struct LAirObstaclesLibrary::FBlock final
     int32 Size;
 };
 
-bool LAirObstaclesLibrary::Find(const SPhysics3DSubsystem& Physics, const FVector& Eye, const FVector& Origin, FAirTiles& Tiles,
+bool LAirObstaclesLibrary::Find(const ISolids& Solids, const FVector& Eye, const FVector& Origin, FAirTiles& Tiles,
     MAirGrid& Grid, MJobSystem* Jobs)
 {
     ENGINE_TRACE_SCOPE("Wind.FindObstacles");
-    const FLook Look = FLook(Physics, Eye, Origin, Grid);
+    const FLook Look = FLook(Solids, Eye, Origin, Grid);
     TArray<int32> Grounds;
     for (int32 Index = 0; Index < FAirTiles::Count; ++Index)
     {
@@ -164,7 +164,7 @@ uint64 LAirObstaclesLibrary::GetNumber(const FLook& Look, int32 Tile, const FAir
         static_cast<float>(Look.Grid.GetFirst(1) + Y) * FWindGrid::CellSize, 0.0f) + Look.Origin;
     const FVector More = FVector::One() * FWindGrid::CellSize;
     const uint64 Number =
-        Look.Physics.GetStillNumber(Corner + FVector(0.0f, 0.0f, Lowest) - More, Corner + FVector(Size, Size, Top) + More);
+        Look.Solids.GetStillNumber(Corner + FVector(0.0f, 0.0f, Lowest) - More, Corner + FVector(Size, Size, Top) + More);
     return LMathLibrary::Max(Number, FAirTiles::Waits + 1);
 }
 
@@ -179,7 +179,7 @@ void LAirObstaclesLibrary::FindGround(const FLook& Look, int32 Tile, FAirTiles& 
 
         // The lowest collider is the ground: houses and rocks stand on it
         const FVector From = FVector(X, Y, Look.Eye.Z + GroundReach);
-        const TOptional<FVector> Met = Look.Physics.FindLastStill(From, FVector(X, Y, Look.Eye.Z - GroundReach));
+        const TOptional<FVector> Met = Look.Solids.FindLastStill(From, FVector(X, Y, Look.Eye.Z - GroundReach));
         Tiles.Ground[Row * FWindGrid::Across + Column] = Met.IsSet() ? Met.GetValue().Z - Look.Origin.Z : FAirTiles::NoGround;
     }
 }
@@ -238,8 +238,7 @@ bool LAirObstaclesLibrary::FindFaces(const FLook& Look, const FBlock& Block)
     FVector Max = Min + FVector(Size, Size, static_cast<float>(Block.Floor + Block.Size) - First.Z) * FWindGrid::CellSize;
     Min.Z += Lowest + (Block.Floor == 0 ? OffGround : 0.0f);
     Max.Z += Highest;
-    const bool bClear =
-        Look.Physics.IsClear(Min, Max) || Look.Physics.OverlapBox((Min + Max) * 0.5f, Max - Min, FQuat()).IsEmpty();
+    const bool bClear = !Look.Solids.HasSolid(Min, Max);
     bool bChanged = false;
     if (!bClear && Block.Size > 1)
     {
@@ -285,8 +284,8 @@ bool LAirObstaclesLibrary::IsSolid(const FLook& Look, int32 Axis, int32 Cell)
         const float One = (Line & 1) != 0 ? Quarter : -Quarter;
         const float Other = (Line & 2) != 0 ? -Quarter : Quarter;
         const FVector Aside = Axis == 0 ? FVector(0.0f, One, Other) : Axis == 1 ? FVector(One, 0.0f, Other) : FVector(One, Other, 0.0f);
-        const bool bMet = Look.Physics.FindLastStill(From + Aside, To + Aside).IsSet()
-            || Look.Physics.FindLastStill(To + Aside, From + Aside).IsSet();
+        const bool bMet = Look.Solids.FindLastStill(From + Aside, To + Aside).IsSet()
+            || Look.Solids.FindLastStill(To + Aside, From + Aside).IsSet();
         Met += bMet ? 1 : 0;
     }
     return Met >= EnoughLines;

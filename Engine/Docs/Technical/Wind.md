@@ -94,7 +94,7 @@ Add these [scene settings](ScenesAndPrefabs.md) as `FWindSettings`, which the ed
 
 | Property | Default | Effect |
 |---|---|---|
-| `bFlowsAroundObstacles` | `true` | The wind goes around 3D colliders near the camera. When it is off, the wind blows through everything |
+| `bFlowsAroundObstacles` | `true` | The wind goes around colliders near the camera. When it is off, the wind blows through everything |
 
 ### Softness of a mesh
 
@@ -114,6 +114,8 @@ A model can say it for each of its parts, with the custom properties `WindBend`,
 ## Wind around obstacles
 
 What has a [Collider 3D](Physics3D.md) stops the wind. The air is calm behind a wall, goes around its ends and over its top, and is faster through a gap. Plants, cloth, particles and `GetVelocity` all feel it.
+
+In a [2D scene](Rendering.md#make-the-scene-a-2d-scene), each [Collider 2D](Physics2D.md) stops it in the same way. Seen from the side, the wind goes over a wall and is calm behind it. Seen from above, it goes around.
 
 - It works up to about 25 meters from the camera, and up to 6 meters above the highest obstacle there, at most 16 meters above the ground. Farther away, the wind blows as if nothing stood there.
 - An obstacle counts when it is at least about half a meter wide and high. So a wall counts, however thin it is, and a pole does not.
@@ -164,7 +166,7 @@ The scene `Atmosphere/Wilderness` of the project Sandbox has more than a hundred
 
 - The wind does not move colliders. A tree that leans still collides where it stands upright.
 - Wind bends a mesh as one piece. For flags and curtains that fold, use [Cloth](Cloth.md).
-- Only 3D colliders stop the wind, and only near the camera. A mesh without a collider does not.
+- Only colliders stop the wind, and only near the camera. A mesh or a sprite without a collider does not.
 - Plants move only on the picture. The push does not reach colliders or code.
 
 ## Source

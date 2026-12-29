@@ -13,7 +13,6 @@
 #include "Atmosphere/Types/FPlantSettings.h"
 #include "Atmosphere/Types/FWindSettings.h"
 #include "Core/Jobs/Objects/MJobSystem.h"
-#include "Physics3D/Subsystems/SPhysics3DSubsystem.h"
 #include "Rendering/Types/RenderingTypes.h"
 #include "World/Components/CDirectionalLightComponent.h"
 #include "World/Components/CSkyLightComponent.h"
@@ -23,6 +22,7 @@
 #include "World/Objects/MWorld.h"
 #include "World/Registries/MComponentRegistry.h"
 #include "World/Scenes/Libraries/LSceneLibrary.h"
+#include "World/Types/FScenePlane.h"
 
 static constexpr FLogCategory LogAtmosphere = FLogCategory("Atmosphere");
 
@@ -95,10 +95,9 @@ void SAtmosphereSubsystem::OnUpdate(MWorld& World, float DeltaTime)
 
 void SAtmosphereSubsystem::MoveAir(MWorld& World, const FRenderWind& Wind, float DeltaTime)
 {
-    const SPhysics3DSubsystem* const Physics = World.FindSubsystem<SPhysics3DSubsystem>();
     const TArrayView<const FWorldView> Views = World.GetViews().GetAll();
     const bool bBlows = Wind.Speed > 0.0f || !Wind.Sources.IsEmpty();
-    if (Physics == nullptr || !bBlows || Views.IsEmpty() || !LSceneLibrary::GetSettings<FWindSettings>(World).bFlowsAroundObstacles)
+    if (World.GetSolids().IsEmpty() || !bBlows || Views.IsEmpty() || !LSceneLibrary::GetSettings<FWindSettings>(World).bFlowsAroundObstacles)
     {
         Air.Reset();
         return;
@@ -107,7 +106,11 @@ void SAtmosphereSubsystem::MoveAir(MWorld& World, const FRenderWind& Wind, float
     {
         Air = MakeUnique<MAirFlow>(Jobs);
     }
-    Air->Update(*Physics, Wind, Views[0].Eye, DeltaTime);
+
+    // The camera of a 2D scene may be anywhere before it, and what the wind blows at is on the plane
+    const FScenePlane Plane = FScenePlane::Of(World);
+    const FVector& Eye = Views[0].Eye;
+    Air->Update(World.GetSolids(), Wind, Plane.bFlat ? Plane.FromPlane(Plane.ToPlane(Eye)) : Eye, DeltaTime);
 }
 
 void SAtmosphereSubsystem::OnOriginShifted(MWorld&, const FVector& Offset)

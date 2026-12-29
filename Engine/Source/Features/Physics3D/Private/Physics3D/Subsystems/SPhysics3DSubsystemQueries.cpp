@@ -88,11 +88,11 @@ TOptional<FHit3D> SPhysics3DSubsystem::CastSphere(
     return CastProxy(From, To, &Ball, Ignored, Layers);
 }
 
-TOptional<FVector> SPhysics3DSubsystem::FindLastStill(const FVector& From, const FVector& To, uint64 Layers) const
+TOptional<FVector> SPhysics3DSubsystem::FindLastStill(const FVector& From, const FVector& To) const
 {
     float Last = -1.0f;
     b3World_CastRay(b3LoadWorldId(WorldId), LBox3DLibrary::ToPosition(Origin, From), LBox3DLibrary::ToMeters(To - From),
-        LBox3DLibrary::GetQueryFilter(Layers), [](b3ShapeId Shape, b3Pos, b3Vec3, float Fraction, uint64_t, int, int, void* Context)
+        LBox3DLibrary::GetQueryFilter(AllLayers), [](b3ShapeId Shape, b3Pos, b3Vec3, float Fraction, uint64_t, int, int, void* Context)
     {
         // Goes on through all of them
         if (LBox3DLibrary::Stops(Shape, 0) && b3Body_GetType(b3Shape_GetBody(Shape)) != b3_dynamicBody)
@@ -105,13 +105,13 @@ TOptional<FVector> SPhysics3DSubsystem::FindLastStill(const FVector& From, const
     return Last >= 0.0f ? TOptional<FVector>(From + (To - From) * Last) : TOptional<FVector>();
 }
 
-uint64 SPhysics3DSubsystem::GetStillNumber(const FVector& Min, const FVector& Max, uint64 Layers) const
+uint64 SPhysics3DSubsystem::GetStillNumber(const FVector& Min, const FVector& Max) const
 {
     b3AABB Box;
     Box.lowerBound = b3ToVec3(LBox3DLibrary::ToPosition(Origin, Min));
     Box.upperBound = b3ToVec3(LBox3DLibrary::ToPosition(Origin, Max));
     uint64 Number = 0;
-    b3World_OverlapAABB(b3LoadWorldId(WorldId), Box, LBox3DLibrary::GetQueryFilter(Layers), [](b3ShapeId Shape, void* Context)
+    b3World_OverlapAABB(b3LoadWorldId(WorldId), Box, LBox3DLibrary::GetQueryFilter(AllLayers), [](b3ShapeId Shape, void* Context)
     {
         const b3BodyId Body = b3Shape_GetBody(Shape);
         if (LBox3DLibrary::Stops(Shape, 0) && b3Body_GetType(Body) != b3_dynamicBody)
@@ -128,20 +128,36 @@ uint64 SPhysics3DSubsystem::GetStillNumber(const FVector& Min, const FVector& Ma
     return Number;
 }
 
-bool SPhysics3DSubsystem::IsClear(const FVector& Min, const FVector& Max, uint64 Layers) const
+bool SPhysics3DSubsystem::MayHaveSolid(const FVector& Min, const FVector& Max) const
 {
     b3AABB Box;
     Box.lowerBound = b3ToVec3(LBox3DLibrary::ToPosition(Origin, Min));
     Box.upperBound = b3ToVec3(LBox3DLibrary::ToPosition(Origin, Max));
     bool bClear = true;
-    b3World_OverlapAABB(b3LoadWorldId(WorldId), Box, LBox3DLibrary::GetQueryFilter(Layers), [](b3ShapeId Shape, void* Context)
+    b3World_OverlapAABB(b3LoadWorldId(WorldId), Box, LBox3DLibrary::GetQueryFilter(AllLayers), [](b3ShapeId Shape, void* Context)
     {
         // The first one that is no sensor says enough
         bool& bIsClear = *static_cast<bool*>(Context);
         bIsClear = b3Shape_IsSensor(Shape);
         return bIsClear;
     }, &bClear);
-    return bClear;
+    return !bClear;
+}
+
+bool SPhysics3DSubsystem::HasSolid(const FVector& Min, const FVector& Max) const
+{
+    return MayHaveSolid(Min, Max) && !OverlapBox((Min + Max) * 0.5f, Max - Min, FQuat()).IsEmpty();
+}
+
+TOptional<FSolidHit> SPhysics3DSubsystem::FindSolid(const FVector& From, const FVector& To) const
+{
+    // A shape around the start gives no way that its surface faces
+    const TOptional<FHit3D> Hit = CastRay(From, To);
+    if (!Hit.IsSet() || Hit->Distance <= 0.0f)
+    {
+        return {};
+    }
+    return FSolidHit(Hit->Entity, Hit->Point, Hit->Normal, Hit->Distance);
 }
 
 TArray<FEntity> SPhysics3DSubsystem::OverlapSphere(const FVector& Center, float Radius, uint64 Layers) const

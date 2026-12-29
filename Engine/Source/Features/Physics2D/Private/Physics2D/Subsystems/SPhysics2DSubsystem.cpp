@@ -1,6 +1,7 @@
 #include "Physics2D/Subsystems/SPhysics2DSubsystem.h"
 
 #include "Core/Jobs/Objects/MJobSystem.h"
+#include "Core/Misc/Libraries/LHashLibrary.h"
 #include "Core/Profiling/Libraries/LTraceLibrary.h"
 #include "Physics2D/Components/CBody2DComponent.h"
 #include "Physics2D/Components/CCollider2DComponent.h"
@@ -442,20 +443,80 @@ TOptional<FHit2D> SPhysics2DSubsystem::CastRay(FVector2 From, FVector2 To) const
     return Hit;
 }
 
-bool SPhysics2DSubsystem::IsClear(FVector2 Min, FVector2 Max) const
+TOptional<FSolidHit> SPhysics2DSubsystem::FindSolid(const FVector& From, const FVector& To) const
 {
-    b2AABB Box;
-    Box.lowerBound = LBox2DLibrary::ToMeters(Min);
-    Box.upperBound = LBox2DLibrary::ToMeters(Max);
-    bool bClear = true;
-    b2World_OverlapAABB(b2LoadWorldId(WorldId), b2Pos_zero, Box, b2DefaultQueryFilter(), [](b2ShapeId Shape, void* Context)
+    // In a 3D scene, what is on the plane is no wall for what is not
+    const TOptional<FHit2D> Hit = Plane.bFlat && Plane.ToPlane(From) != Plane.ToPlane(To) ? CastRay(Plane.ToPlane(From), Plane.ToPlane(To)) : TOptional<FHit2D>();
+    if (!Hit.IsSet())
     {
-        // The first one that is no sensor says enough
-        bool& bIsClear = *static_cast<bool*>(Context);
-        bIsClear = b2Shape_IsSensor(Shape);
-        return bIsClear;
-    }, &bClear);
-    return bClear;
+        return {};
+    }
+    return FSolidHit(Hit->Entity, Plane.FromPlane(Hit->Point, Plane.GetDepth(From)), Plane.FromPlane(Hit->Normal), Hit->Distance);
+}
+
+TOptional<FVector> SPhysics2DSubsystem::FindLastStill(const FVector& From, const FVector& To) const
+{
+    // A way straight at the plane meets nothing: what is on it has no end above and below
+    const FVector2 Start = Plane.ToPlane(From);
+    if (!Plane.bFlat || Plane.ToPlane(To) == Start)
+    {
+        return {};
+    }
+    float Last = -1.0f;
+    b2World_CastRay(b2LoadWorldId(WorldId), LBox2DLibrary::ToMeters(Start), LBox2DLibrary::ToMeters(Plane.ToPlane(To) - Start), b2DefaultQueryFilter(),
+        [](b2ShapeId Shape, b2Pos, b2Vec2, float Fraction, void* Context)
+        {
+            // Goes on through all of them
+            if (!b2Shape_IsSensor(Shape) && b2Body_GetType(b2Shape_GetBody(Shape)) != b2_dynamicBody)
+            {
+                float& Farthest = *static_cast<float*>(Context);
+                Farthest = LMathLibrary::Max(Farthest, Fraction);
+            }
+            return 1.0f;
+        }, &Last);
+    return Last >= 0.0f ? TOptional<FVector>(From + (To - From) * Last) : TOptional<FVector>();
+}
+
+uint64 SPhysics2DSubsystem::GetStillNumber(const FVector& Min, const FVector& Max) const
+{
+    uint64 Number = 0;
+    OverlapShapes(Min, Max, [](b2ShapeId Shape, void* Context)
+    {
+        const b2BodyId Body = b2Shape_GetBody(Shape);
+        if (!b2Shape_IsSensor(Shape) && b2Body_GetType(Body) != b2_dynamicBody)
+        {
+            // They come in any order, so their hashes are added up
+            const FVector2 Middle = LBox2DLibrary::FromMeters(b2Body_GetPosition(Body));
+            const float Place[] = {Middle.X, Middle.Y, b2Rot_GetAngle(b2Body_GetRotation(Body))};
+            *static_cast<uint64*>(Context) += LHashLibrary::Floats(b2StoreShapeId(Shape), Place);
+        }
+        return true;
+    }, &Number);
+    return Number;
+}
+
+bool SPhysics2DSubsystem::MayHaveSolid(const FVector& Min, const FVector& Max) const
+{
+    // The first one that is no sensor says enough
+    bool bNone = true;
+    OverlapShapes(Min, Max, [](b2ShapeId Shape, void* Context)
+    {
+        bool& bClear = *static_cast<bool*>(Context);
+        bClear = b2Shape_IsSensor(Shape);
+        return bClear;
+    }, &bNone);
+    return !bNone;
+}
+
+void SPhysics2DSubsystem::OverlapShapes(const FVector& Min, const FVector& Max, bool (*Found)(b2ShapeId Shape, void* Context), void* Context) const
+{
+    if (Plane.bFlat)
+    {
+        b2AABB Box;
+        Box.lowerBound = LBox2DLibrary::ToMeters(Plane.ToPlane(Min));
+        Box.upperBound = LBox2DLibrary::ToMeters(Plane.ToPlane(Max));
+        b2World_OverlapAABB(b2LoadWorldId(WorldId), b2Pos_zero, Box, b2DefaultQueryFilter(), Found, Context);
+    }
 }
 
 void SPhysics2DSubsystem::ReadEvents(MWorld& World)

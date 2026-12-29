@@ -110,7 +110,7 @@ TEST_CASE("Particles.Collide")
     }
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Physics.CastRay(FVector2(0.0f, 0.0f), FVector2(300.0f, 0.0f)).Get({}).Distance == doctest::Approx(198.0f));
-    CHECK(Physics.IsClear(FVector2(-50.0f, -20.0f), FVector2(50.0f, 20.0f)));
+    CHECK_FALSE(World->GetSolids().MayHaveSolid(FVector(0.0f, -50.0f, -20.0f), FVector(0.0f, 50.0f, 20.0f)));
 
     FParticleBurstModule Burst;
     Burst.Count = 1.0f;
