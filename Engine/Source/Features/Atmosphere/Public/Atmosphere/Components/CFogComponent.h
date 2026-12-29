@@ -3,8 +3,8 @@
 #include "Core/CoreMinimal.h"
 #include "Core/Math/Types/FColor.h"
 
-// Fog over a level, even below the entity's height and thinner above it; a scene has one
-struct MSTRUCT(DisplayName("Fog"), Tooltip("Fog over the whole level, lit by its sun and its sky. It is evenly thick below the entity's height and thins out above it")) CFogComponent final
+// Fog over a level, even below the entity's height and thinner above it; a scene has one. In a 2D scene it lies before what is behind the plane
+struct MSTRUCT(DisplayName("Fog"), Tooltip("Fog over the whole level, lit by its sun and its sky. It is evenly thick below the entity's height and thins out above it. In a 2D scene, the farther a sprite is behind the plane, the more fog lies before it")) CFogComponent final
 {
     /** How far you can see in it, in centimeters */
     MPROPERTY(EditAnywhere, ClampMin(100.0f), Units("cm"),
@@ -20,7 +20,7 @@ struct MSTRUCT(DisplayName("Fog"), Tooltip("Fog over the whole level, lit by its
     MPROPERTY(EditAnywhere, Tooltip("The color of the light that the fog sends on: white for water, gray for smoke, brown for dust. Alpha is ignored"))
     FColor Color = FColor::White();
 
-    /** True to let the sun's shadows cut beams out of it */
-    MPROPERTY(EditAnywhere, Tooltip("Lets the shadows of the sun cut beams out of the fog, as far as the shadow Distance of the Directional Light. Without it the fog in front of near objects is lit evenly"))
+    /** True to let the sun's shadows cut beams out of it, and the lights of a 2D scene glow in it */
+    MPROPERTY(EditAnywhere, Tooltip("Lets the shadows of the sun cut beams out of the fog, as far as the shadow Distance of the Directional Light. Without it the fog in front of near objects is lit evenly. In a 2D scene, lets its lights glow in the fog, and their shadows"))
     bool bLightShafts = true;
 };

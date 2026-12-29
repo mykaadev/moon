@@ -144,21 +144,26 @@ enum class EScenePipeline : uint8
     CloudMarch,
     CloudSmooth,
 
-    /** The bumps of the sprites of a 2D scene, and its lights, added up in a picture; one for flat sprites and one for bumps */
+    /** The bumps of the sprites of a 2D scene, and its lights, added up in a picture; one for flat sprites and one for bumps. Then how thick its
+     * fog is at each height, in the same picture */
     SpriteBumps,
     FlatLights,
     FlatLightsOnBumps,
+    FlatFog,
 
-    /** 2D sprites drawn over what is there, those whose light is added to it, and 2D layers added up */
+    /** 2D sprites drawn over what is there, those whose light is added to it, both behind fog, and 2D layers added up */
     Sprites,
     AddedSprites,
+    FoggedSprites,
+    FoggedAddedSprites,
     SpriteLayers,
 
     /** The ways that 2D sprites face, for the view that shows them */
     SpriteNormals,
 
-    /** Grids of tiles drawn among them, their layers added up, the ways that they face, and their bumps */
+    /** Grids of tiles drawn among them, also behind fog, their layers added up, the ways that they face, and their bumps */
     Tiles,
+    FoggedTiles,
     TileLayers,
     TileNormals,
     TileBumps,

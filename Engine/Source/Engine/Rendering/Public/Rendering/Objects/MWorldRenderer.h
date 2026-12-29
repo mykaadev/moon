@@ -47,8 +47,8 @@ public: // Functions
     /** The texture Id when loaded; else asks for it to load and returns null */
     [[nodiscard]] const class ATextureAsset* FindTexture(FAssetId Id);
 
-    /** The normal map of Texture for what is drawn bLit, once it has loaded; null for a flat one */
-    [[nodiscard]] const class ATextureAsset* FindNormalMap(const class ATextureAsset& Texture, bool bLit);
+    /** How a sprite or tiles with Texture look that are bLit and behind Fog, with the bumps of its normal map once that has loaded */
+    [[nodiscard]] struct FFlatLook MakeLook(const class ATextureAsset& Texture, bool bLit, float Fog);
 
 private: // Functions
     /** Leaves in Particles those that Frame shows in its 3D scene, with their textures */

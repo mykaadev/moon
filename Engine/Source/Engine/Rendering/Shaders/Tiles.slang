@@ -2,6 +2,7 @@
 
 import Bumps;
 import Common;
+import FlatFog;
 import Tonemappers;
 
 struct FTileChunk
@@ -44,7 +45,11 @@ struct FTileConstants
 
     // The texture that holds the bumps, among all textures; 0 for flat tiles
     uint NormalMap;
-    uint Unused;
+
+    // The fog over them, for FragmentInFog
+    uint FogLooks;
+    float3 FogColor;
+    float Fog;
 };
 
 [[vk::push_constant]]
@@ -146,6 +151,16 @@ float4 FragmentMain(FTileOutput Input) : SV_Target
     {
         Color.rgb = LightUp(Color.rgb, Textures[Constants.Light].SampleLevel(Input.Screen.xy / Input.Screen.z, 0.0).rgb);
     }
+    return Color;
+}
+
+// The same behind fog
+[shader("fragment")]
+float4 FragmentInFog(FTileOutput Input) : SV_Target
+{
+    float4 Color = FindOnTexture(Input.Place, Input.FirstCell).Sample(Constants.Texture) * GetTint();
+    const float4 Light = Textures[Constants.Light].SampleLevel(Input.Screen.xy / Input.Screen.z, 0.0);
+    Color.rgb = ShowInFog(Color.rgb, Light, Constants.FogColor, Constants.Fog, Constants.FogLooks);
     return Color;
 }
 

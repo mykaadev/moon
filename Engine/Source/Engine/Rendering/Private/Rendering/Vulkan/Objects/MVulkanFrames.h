@@ -172,9 +172,12 @@ private:
     void RecordPass(VkCommandBuffer Commands, FFrameSlot& Slot, const FDrawList& List, const struct FDrawPass& Pass,
         struct FVulkanImage& Target, uint64 ViewKey, TArrayView<const uint32> Lights);
 
-    /** Records batches of List into Target, lit by Lights */
-    void RecordBatches(VkCommandBuffer Commands, FFrameSlot& Slot, const FDrawList& List, TArrayView<const struct FDrawBatch> Batches, const struct FVulkanImage& Target,
-        TArrayView<const uint32> Lights);
+    /** Records the batches from First to before End of Pass, one of List, into Target, lit by Lights */
+    void RecordBatches(VkCommandBuffer Commands, FFrameSlot& Slot, const FDrawList& List, const FDrawPass& Pass, int32 First, int32 End,
+        const struct FVulkanImage& Target, TArrayView<const uint32> Lights);
+
+    /** The light and the fog over Batch, one of Pass, whose lights are in the pictures Lights */
+    [[nodiscard]] static struct FFlatShade GetShade(const FDrawPass& Pass, const struct FDrawBatch& Batch, TArrayView<const uint32> Lights);
 
     /** Adds the GPU times of Slot to the trace */
     void TraceTimes(const FFrameSlot& Slot);

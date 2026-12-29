@@ -98,6 +98,21 @@ void MRenderer::SetFlatLights(const FFlatLights& Lights, const FCameraView& View
     const FVector2 Shown = FVector2(Way.X * Size.X, Way.Y * Size.Y).GetSafeNormal() * Lights.ToSun.Length();
     Sun.Intensity = FVector(Drawn.Sun.R, Drawn.Sun.G, Drawn.Sun.B);
     Sun.Direction = FVector(Shown.X, Shown.Y, 0.0f);
+    if (Lights.Fog.IsSet())
+    {
+        const FFlatFog& Fog = Lights.Fog.GetValue();
+        const FLinearColor Color = Fog.bLightShafts ? Fog.Color : Fog.Color * (Drawn.Even + Drawn.Sun);
+        Drawn.FogColor = FVector(Color.R, Color.G, Color.B);
+        Drawn.bFogGlows = Fog.bLightShafts;
+        Drawn.bFogThins = Fog.IsThinner();
+
+        // A square around the height where it starts to thin out, over all that the view sees
+        FDrawFlatLight& Heights = DrawList->FlatLights.Emplace();
+        Heights.Clip = ToClip(FVector2((Lights.Min.X + Lights.Max.X) * 0.5f, Fog.Base));
+        Heights.Range = 1.0f + LMathLibrary::Max((Lights.Max.X - Lights.Min.X) * 0.5f,
+            LMathLibrary::Max(LMathLibrary::Abs(Lights.Max.Y - Fog.Base), LMathLibrary::Abs(Lights.Min.Y - Fog.Base)));
+        Heights.Height = Fog.Height;
+    }
     DrawList->Passes.Last().FlatViews.Add(Drawn);
 }
 
@@ -116,15 +131,13 @@ void MRenderer::RunPostProcesses(TArrayView<const FPostProcessRun> Runs)
     Over.Runs.Append(Runs.GetData(), Runs.Num());
 }
 
-void MRenderer::DrawTriangles(const ATextureAsset* Texture, TArrayView<const FRenderVertex> Vertices, TArrayView<const int32> Indices, bool bAdds, bool bLit,
-    const ATextureAsset* NormalMap)
+void MRenderer::DrawTriangles(const ATextureAsset* Texture, TArrayView<const FRenderVertex> Vertices, TArrayView<const int32> Indices, const FFlatLook& FlatLook)
 {
-    FDrawBatch& Batch = GetBatch(bAdds, bLit);
-    Batch.bBumps = Batch.bBumps || NormalMap != nullptr;
+    FDrawBatch& Batch = GetBatch(FlatLook);
     const uint32 First = static_cast<uint32>(DrawList->Vertices.Num());
     FDrawVertex Drawn;
     Drawn.Texture = static_cast<uint16>(Texture != nullptr ? Texture->Image->TextureIndex : 0);
-    Drawn.NormalMap = static_cast<uint16>(NormalMap != nullptr ? NormalMap->Image->TextureIndex : 0);
+    Drawn.NormalMap = static_cast<uint16>(FlatLook.NormalMap != nullptr ? FlatLook.NormalMap->Image->TextureIndex : 0);
     for (const FRenderVertex& Vertex : Vertices)
     {
         Drawn.Position = Vertex.Position;
@@ -212,39 +225,46 @@ FColor MRenderer::GetViewColor(FColor Color, const FDrawBatch& Batch) const
     return LRenderViewsLibrary::GetComplexityColor(1).WithAlpha(Color.A);
 }
 
-FDrawBatch& MRenderer::GetBatch(bool bAdds, bool bLit)
+FDrawBatch& MRenderer::GetBatch(const FFlatLook& FlatLook)
 {
-    const FViewportArea Area = GetViewport();
-    FDrawPass& Pass = DrawList->Passes.Last();
-    TArray<FDrawBatch>& Batches = Pass.Batches;
-    const uint32 NextIndex = static_cast<uint32>(DrawList->Indices.Num());
-    const bool bLayers = Look.HasLayers();
-    const bool bNormals = Look.Color == EViewColor::Normals;
-    const int32 FlatView = bLit ? Pass.FlatViews.Num() - 1 : IndexNone;
-    if (Batches.Num() > (Pass.Overs.IsEmpty() ? 0 : Pass.Overs.Last().BatchCount))
+    // What looks the same in the same place joins the last batch, unless post processes run between them
+    const FDrawPass& Pass = DrawList->Passes.Last();
+    if (Pass.Batches.Num() <= (Pass.Overs.IsEmpty() ? 0 : Pass.Overs.Last().BatchCount))
     {
-        FDrawBatch& Last = Batches.Last();
-        if (Last.ViewportPosition == Area.Position && Last.ViewportSize == Area.Size
-            && Last.FirstIndex + Last.IndexCount == NextIndex && Last.Tiles == IndexNone && Last.bLayers == bLayers && Last.bNormals == bNormals
-            && Last.bAdds == bAdds && Last.FlatView == FlatView)
-        {
-            return Last;
-        }
+        return AddBatch(FlatLook);
     }
-    return AddBatch(bAdds, bLit);
+    const FDrawBatch Next = MakeBatch(FlatLook);
+    FDrawBatch& Last = DrawList->Passes.Last().Batches.Last();
+    const bool bJoins = Last.ViewportPosition == Next.ViewportPosition && Last.ViewportSize == Next.ViewportSize && Last.FirstIndex + Last.IndexCount == Next.FirstIndex
+        && Last.Tiles == IndexNone && Last.bLayers == Next.bLayers && Last.bNormals == Next.bNormals && Last.bAdds == Next.bAdds && Last.bLit == Next.bLit
+        && Last.Fog == Next.Fog && Last.FlatView == Next.FlatView;
+    if (!bJoins)
+    {
+        return AddBatch(FlatLook);
+    }
+    Last.bBumps = Last.bBumps || Next.bBumps;
+    return Last;
 }
 
-FDrawBatch& MRenderer::AddBatch(bool bAdds, bool bLit)
+FDrawBatch& MRenderer::AddBatch(const FFlatLook& FlatLook)
+{
+    return DrawList->Passes.Last().Batches.Emplace(MakeBatch(FlatLook));
+}
+
+FDrawBatch MRenderer::MakeBatch(const FFlatLook& FlatLook) const
 {
     const FViewportArea Area = GetViewport();
-    FDrawPass& Pass = DrawList->Passes.Last();
-    FDrawBatch& Batch = Pass.Batches.Emplace();
+    const int32 FlatView = DrawList->Passes.Last().FlatViews.Num() - 1;
+    FDrawBatch Batch;
     Batch.ViewportPosition = Area.Position;
     Batch.ViewportSize = Area.Size;
     Batch.FirstIndex = static_cast<uint32>(DrawList->Indices.Num());
     Batch.bLayers = Look.HasLayers();
     Batch.bNormals = Look.Color == EViewColor::Normals;
-    Batch.bAdds = bAdds;
-    Batch.FlatView = bLit ? Pass.FlatViews.Num() - 1 : IndexNone;
+    Batch.bAdds = FlatLook.bAdds;
+    Batch.bBumps = FlatLook.NormalMap != nullptr;
+    Batch.bLit = FlatLook.bLit && FlatView != IndexNone;
+    Batch.Fog = FlatView != IndexNone ? FlatLook.Fog : 0.0f;
+    Batch.FlatView = Batch.bLit || Batch.Fog > 0.0f ? FlatView : IndexNone;
     return Batch;
 }

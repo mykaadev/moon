@@ -99,7 +99,8 @@ void MViewportTool::RenderEditView(MRenderer& Renderer, TOptional<FFrozenCulling
     const FRenderViewDesc& Mode = Editor.GetApplication().GetRegistries().GetRegistry<MRenderViewRegistry>().FindMode(LViewportMenusLibrary::GetMode(Editor));
     Renderer.Clear(LRenderViewsLibrary::GetBackground(Mode.Look, LViewportDrawingLibrary::GetBackground(Editor, LUILibrary::GetStyle().Colors.Base)));
     Renderer.SetCamera(FCameraView());
-    TArray<FRenderTiles> Tiles = RenderScene(Renderer, Mode, Frozen);
+    FRenderFrame Frame = RenderScene(Renderer, Mode, Frozen);
+    TArray<FRenderTiles>& Tiles = Frame.Scene.Tiles;
     DrawSceneOverlay(Renderer);
 
     // The tiles and sprites, and what a dragged asset would place, faded, over the world
@@ -111,6 +112,13 @@ void MViewportTool::RenderEditView(MRenderer& Renderer, TOptional<FFrozenCulling
     Quads.Append(LViewportDrawingLibrary::GatherDropPreview(Data, Editor, FindTexture));
     Tiles.RemoveAll([this](const FRenderTiles& Each) { return !Data.bShowSprites || (!Editor.IsPlaying() && Editor.IsHiddenInEditor(Each.Entity)); });
     MWorldRenderer::SortTiles(Tiles);
+    if (Frame.FlatFog.IsSet())
+    {
+        for (FSpriteQuad& Quad : Quads)
+        {
+            Quad.Fog = Frame.FlatFog.GetValue().GetThickness(Quad.OffPlane);
+        }
+    }
     Renderer.SetLook(Mode.Look);
     const TArrayView<const FSpriteQuad> Sprites = Quads;
     const bool bWireframe = Mode.Look.Surfaces == EViewSurfaces::Edges;
@@ -155,11 +163,11 @@ void MViewportTool::DrawSpriteQuads(MRenderer& Renderer, TArrayView<const FSprit
         {
             Vertices[Corner] = FRenderVertex(Quad.Corners[Corner], Quad.Tint, Coordinates[Corner]);
         }
-        Renderer.DrawTriangles(Quad.Texture, Vertices, Indices, false, Quad.bLit && Quad.Texture != nullptr);
+        Renderer.DrawTriangles(Quad.Texture, Vertices, Indices, Quad.Texture != nullptr ? WorldRenderer->MakeLook(*Quad.Texture, Quad.bLit, Quad.Fog) : FFlatLook());
     }
 }
 
-TArray<FRenderTiles> MViewportTool::RenderScene(MRenderer& Renderer, const FRenderViewDesc& Mode, TOptional<FFrozenCulling>& Frozen)
+FRenderFrame MViewportTool::RenderScene(MRenderer& Renderer, const FRenderViewDesc& Mode, TOptional<FFrozenCulling>& Frozen)
 {
     // The shown world's meshes and the drop preview's, kept in one scene every pane shows
     MWorld& World = Editor.GetShownWorld();
@@ -188,7 +196,7 @@ TArray<FRenderTiles> MViewportTool::RenderScene(MRenderer& Renderer, const FRend
     }
     WorldRenderer->DrawDebug(Frame);
     WorldRenderer->LightSprites(World, Frame, Pane.View.GetCameraView());
-    return MoveTemp(Frame.Scene.Tiles);
+    return Frame;
 }
 
 void MViewportTool::UseMeshRules(bool bEdit)

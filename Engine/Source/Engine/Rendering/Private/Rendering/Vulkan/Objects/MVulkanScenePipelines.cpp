@@ -558,6 +558,10 @@ void MVulkanScenePipelines::DescribeAll()
         FlatLights.Blend = EBlend::Add;
         FlatLights.bStrip = true;
     }
+    FPipelineDesc& Fog = AddFullScreen(EScenePipeline::FlatFog, "Heights of the fog of a 2D scene", FShaderCode("FlatLight", FlatLightSpirv), LightFormat);
+    Fog.Fragment = "FragmentFog";
+    Fog.Blend = EBlend::Add;
+    Fog.bStrip = true;
 
     const FShaderCode Sprite = FShaderCode("Sprite", SpriteSpirv);
     FPipelineDesc& Sprites = AddFullScreen(EScenePipeline::Sprites, "Sprites", Sprite, Target);
@@ -566,6 +570,14 @@ void MVulkanScenePipelines::DescribeAll()
     FPipelineDesc& Added = AddFullScreen(EScenePipeline::AddedSprites, "Sprites that add light", Sprite, Target);
     Added.Input = EVertexInput::Sprite;
     Added.Blend = EBlend::AlphaAdd;
+    for (const bool bAdds : {false, true})
+    {
+        FPipelineDesc& Fogged = AddFullScreen(bAdds ? EScenePipeline::FoggedAddedSprites : EScenePipeline::FoggedSprites,
+            bAdds ? "Sprites that add light in fog" : "Sprites in fog", Sprite, Target);
+        Fogged.Fragment = "FragmentInFog";
+        Fogged.Input = EVertexInput::Sprite;
+        Fogged.Blend = bAdds ? EBlend::AlphaAdd : EBlend::AlphaOver;
+    }
     FPipelineDesc& Layers = AddFullScreen(EScenePipeline::SpriteLayers, "Sprites' layers", Sprite, Target);
     Layers.Fragment = "FragmentLayers";
     Layers.Input = EVertexInput::Sprite;
@@ -589,6 +601,7 @@ void MVulkanScenePipelines::DescribeAll()
         Tiles.bStrip = true;
     };
     AddTiles(EScenePipeline::Tiles, "Tiles", "FragmentMain", Target, EBlend::AlphaOver);
+    AddTiles(EScenePipeline::FoggedTiles, "Tiles in fog", "FragmentInFog", Target, EBlend::AlphaOver);
     AddTiles(EScenePipeline::TileLayers, "Tiles' layers", "FragmentLayers", Target, EBlend::AlphaAdd);
     AddTiles(EScenePipeline::TileNormals, "Normals of tiles", "FragmentNormals", Target, EBlend::AlphaOver);
     AddTiles(EScenePipeline::TileBumps, "Bumps of tiles", "FragmentBumps", BumpFormat, EBlend::AlphaOver);

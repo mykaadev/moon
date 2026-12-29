@@ -2,6 +2,7 @@
 
 import Bumps;
 import Common;
+import FlatFog;
 import Tonemappers;
 
 struct FSpriteConstants
@@ -10,8 +11,13 @@ struct FSpriteConstants
     float2 Scale;
     float2 Offset;
 
+    // The fog over what is drawn, for FragmentInFog
+    float3 FogColor;
+    float Fog;
+
     // The picture of the light on what is drawn, among all textures; 0 for what shows as it is
     uint Light;
+    uint FogLooks;
 };
 
 [[vk::push_constant]]
@@ -59,6 +65,16 @@ float4 FragmentMain(FVertexOutput Input) : SV_Target
     {
         Color.rgb = LightUp(Color.rgb, Textures[Constants.Light].SampleLevel(Input.Place, 0.0).rgb);
     }
+    return Color;
+}
+
+// The same behind fog. An own entry, so that a scene without fog pays nothing for it
+[shader("fragment")]
+float4 FragmentInFog(FVertexOutput Input) : SV_Target
+{
+    float4 Color = Textures[NonUniformResourceIndex(Input.Texture)].Sample(Input.TextureCoordinate) * Input.Color;
+    const float4 Light = Textures[Constants.Light].SampleLevel(Input.Place, 0.0);
+    Color.rgb = ShowInFog(Color.rgb, Light, Constants.FogColor, Constants.Fog, Constants.FogLooks);
     return Color;
 }
 

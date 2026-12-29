@@ -51,4 +51,7 @@ struct FRenderTiles final
 
     /** Its place among the sprites, from the back to the front: under those of the same order */
     int32 DrawOrder = 0;
+
+    /** How thick the fog of a 2D scene before it is. The renderer writes it */
+    float Fog = 0.0f;
 };

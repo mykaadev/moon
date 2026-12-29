@@ -1,0 +1,13 @@
+[Object]
+Id = "968f2f5c-a01e-5250-9855-e2f964f90692"
+Name = "Ground 4"
+Format = 1
+Folder = "Ground"
+
+[Components.Transform]
+Local.Location = [0.000, 300.000, -260.000]
+
+[Components.Sprite]
+Texture = "46f4d461-d2fc-5557-9127-ff41d2e37da9"
+Size = [200.0, 100.0]
+DrawOrder = 0

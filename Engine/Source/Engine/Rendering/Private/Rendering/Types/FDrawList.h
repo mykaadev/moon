@@ -54,7 +54,13 @@ struct FDrawBatch final
     /** True when something of it has bumps that light shades */
     bool bBumps = false;
 
-    /** Which of the pass's FlatViews lights it; IndexNone for what shows as it is */
+    /** True when the lights of its FlatView light it */
+    bool bLit = false;
+
+    /** How thick the fog over it is; 0 for none */
+    float Fog = 0.0f;
+
+    /** Which of the pass's FlatViews has its light and fog; IndexNone for what shows as it is */
     int32 FlatView = IndexNone;
 
     /** Which of the list's Tiles it draws in place of triangles; IndexNone for triangles */
@@ -135,7 +141,7 @@ struct FDrawFlatLight final
     /** Its brightness in candela, or in lux for the sun, times its color and the exposure */
     FVector Intensity;
 
-    /** How far in front of the plane it hangs, in centimeters */
+    /** How far in front of the plane it hangs, in centimeters. For the fog, over how much height it thins to about a third */
     float Height = 50.0f;
 
     /** The way it shines: right and up on the plane, then off it. For the sun the way to it: right and down on the picture */
@@ -170,9 +176,16 @@ struct FDrawFlatView final
     FVector Right;
     FVector Up;
 
-    /** Its run in the list's FlatLights. The sun follows it as one more, for a view with bumps */
+    /** Its run in the list's FlatLights. Two more follow it: the sun, for a view with bumps, and the heights of the fog */
     int32 FirstLight = 0;
     int32 LightCount = 0;
+
+    /** The color of its fog. When it glows, the light at each place still multiplies it */
+    FVector FogColor;
+    bool bFogGlows = false;
+
+    /** True when the fog gets thinner toward the top of the picture */
+    bool bFogThins = false;
 };
 
 // A line, point or billboard in a 3D scene, as the shapes shader reads it

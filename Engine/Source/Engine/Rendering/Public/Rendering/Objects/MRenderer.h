@@ -2,6 +2,7 @@
 
 #include "Core/CoreMinimal.h"
 #include "Rendering/Types/FCameraView.h"
+#include "Rendering/Types/FFlatLook.h"
 #include "Rendering/Types/RenderingTypes.h"
 
 // Draws each frame; screen is in pixels with Y down, world in centimeters with Y up
@@ -201,15 +202,13 @@ public: // Functions
     /** Runs post processes over all that the viewport shows by now. What is drawn later lies on top. They read no depth */
     void RunPostProcesses(TArrayView<const struct FPostProcessRun> Runs);
 
-    /** Draws screen-space triangles from Vertices, three Indices per triangle. With bAdds they add their light to what is there; with bLit the
-     * lights that SetFlatLights gave light them, and shade the bumps that NormalMap holds */
+    /** Draws screen-space triangles from Vertices, three Indices per triangle. Those that Look says are lit get
+     * the light that SetFlatLights gave, and those behind fog its fog */
     void DrawTriangles(const class ATextureAsset* Texture, TArrayView<const struct FRenderVertex> Vertices,
-        TArrayView<const int32> Indices, bool bAdds = false, bool bLit = false,
-        const class ATextureAsset* NormalMap = nullptr);
+        TArrayView<const int32> Indices, const FFlatLook& Look = FFlatLook());
 
-    /** Draws the chunks of Tiles that View sees with the pictures of Texture, as one draw. With Tiles.bLit the lights that SetFlatLights gave
-     * light them, and shade the bumps that NormalMap holds */
-    void DrawTiles(const class ATextureAsset& Texture, const struct FRenderTiles& Tiles, const FCameraView& View, const class ATextureAsset* NormalMap = nullptr);
+    /** Draws the chunks of Tiles that View sees with the pictures of Texture, as one draw, lit and behind fog as DrawTriangles does */
+    void DrawTiles(const class ATextureAsset& Texture, const struct FRenderTiles& Tiles, const FCameraView& View, const FFlatLook& Look = FFlatLook());
 
     /** Draws a line in screen space, Thickness pixels wide */
     void DrawLine(FVector2 From, FVector2 To, FColor Color, float Thickness = 1.0f);
@@ -309,11 +308,14 @@ private:
     struct FDrawShape* AddShape(EShapeType Type, uint32 Texture, const FVector& From, const FVector& To, FColor Color, float Size,
         EDepthTest DepthTest);
 
-    /** The batch that the next indices join; bAdds for triangles that add their light, bLit for those that the 2D lights light */
-    struct FDrawBatch& GetBatch(bool bAdds = false, bool bLit = false);
+    /** The batch that the next indices join, for triangles that look as FlatLook says */
+    struct FDrawBatch& GetBatch(const FFlatLook& FlatLook = FFlatLook());
+
+    /** What GetBatch looks for: a batch without indices where the next ones start */
+    [[nodiscard]] struct FDrawBatch MakeBatch(const FFlatLook& FlatLook) const;
 
     /** A new batch, which nothing drawn before joins */
-    struct FDrawBatch& AddBatch(bool bAdds, bool bLit);
+    struct FDrawBatch& AddBatch(const FFlatLook& FlatLook);
 
     /** The color a vertex of Color in Batch gets in the view mode of the 2D drawing */
     [[nodiscard]] FColor GetViewColor(FColor Color, const struct FDrawBatch& Batch) const;

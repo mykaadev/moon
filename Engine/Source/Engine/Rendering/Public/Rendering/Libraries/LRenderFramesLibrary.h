@@ -23,6 +23,9 @@ public: // Functions
     /** Adds to Frame all that Debug shows over World, such as shapes and the reach of lights, placed at Alpha; nothing without Debug */
     static void AddDebugViews(const class SDebugDrawSubsystem* Debug, class MWorld& World, float Alpha, FRenderFrame& Frame);
 
+    /** Finds the fog of Frame's 2D scene, and says how thick it is before each sprite, grid of tiles and effect. Does nothing without fog */
+    static void AddFlatFog(struct FRenderFrame& Frame);
+
     /** Lights View with World's brightest sun and sky light, and gives it the scene values and what the systems of World add, such as the wind;
      * returns the lights found */
     static FFoundLights AddLights(class MWorld& World, FSceneView& View);

@@ -357,7 +357,8 @@ void MWorldRenderer::TakeParticles(const FRenderFrame& Frame, TArray<FRenderPart
 
 bool MWorldRenderer::LightSprites(MWorld& World, const FRenderFrame& Frame, const FCameraView& Camera)
 {
-    if (!LFlatLightsLibrary::AreLit(Frame))
+    const bool bLit = LFlatLightsLibrary::AreLit(Frame);
+    if (!bLit && !Frame.FlatFog.IsSet())
     {
         return false;
     }
@@ -381,6 +382,11 @@ bool MWorldRenderer::LightSprites(MWorld& World, const FRenderFrame& Frame, cons
     }
 
     FFlatLights Lights = LFlatLightsLibrary::Make(Frame, Min, Max);
+    if (!bLit)
+    {
+        Renderer.SetFlatLights(Lights, Camera);
+        return true;
+    }
     if (!Lights.Closeness.IsEmpty())
     {
         FVector2 Low = Min;
@@ -479,7 +485,7 @@ void MWorldRenderer::DrawTiles(const FRenderTiles& Tiles, const FCameraView& Cam
 {
     if (const ATextureAsset* const Texture = Tiles.Texture.IsValid() ? FindTexture(Tiles.Texture) : nullptr)
     {
-        Renderer.DrawTiles(*Texture, Tiles, Camera, FindNormalMap(*Texture, Tiles.bLit));
+        Renderer.DrawTiles(*Texture, Tiles, Camera, MakeLook(*Texture, Tiles.bLit, Tiles.Fog));
     }
 }
 
@@ -493,7 +499,9 @@ void MWorldRenderer::DrawFlatParticles(const FRenderParticles& Particles, const 
     TArray<FRenderVertex> Vertices;
     TArray<int32> Indices;
     LSpriteBatchesLibrary::AddParticles(Vertices, Indices, Particles, Plane, Renderer.GetCamera(), Renderer.GetOutputSize());
-    Renderer.DrawTriangles(Texture, Vertices, Indices, Particles.bAdds, Particles.bLit, FindNormalMap(*Texture, Particles.bLit));
+    FFlatLook Look = MakeLook(*Texture, Particles.bLit, Particles.Fog);
+    Look.bAdds = Particles.bAdds;
+    Renderer.DrawTriangles(Texture, Vertices, Indices, Look);
 }
 
 const ATextureAsset* MWorldRenderer::FindDot()
@@ -541,15 +549,19 @@ void MWorldRenderer::DrawSpriteRun(TArrayView<const FRenderSprite> Sprites)
         {
             LSpriteBatchesLibrary::AddSprite(Vertices, Indices, Sprites[Index], Camera, OutputSize, Texture->GetSize());
         }
-        Renderer.DrawTriangles(Texture, Vertices, Indices, false, Batch.bLit, FindNormalMap(*Texture, Batch.bLit));
+        Renderer.DrawTriangles(Texture, Vertices, Indices, MakeLook(*Texture, Batch.bLit, Batch.Fog));
     }
     ENGINE_TRACE_COUNTER("Render.Sprites", Sprites.Num());
     ENGINE_TRACE_COUNTER("Render.SpriteBatches", Batches.Num());
 }
 
-const ATextureAsset* MWorldRenderer::FindNormalMap(const ATextureAsset& Texture, bool bLit)
+FFlatLook MWorldRenderer::MakeLook(const ATextureAsset& Texture, bool bLit, float Fog)
 {
-    return bLit && Texture.GetNormalMap().IsValid() ? FindTexture(Texture.GetNormalMap()) : nullptr;
+    FFlatLook Look;
+    Look.NormalMap = bLit && Texture.GetNormalMap().IsValid() ? FindTexture(Texture.GetNormalMap()) : nullptr;
+    Look.bLit = bLit;
+    Look.Fog = Fog;
+    return Look;
 }
 
 const ATextureAsset* MWorldRenderer::FindTexture(FAssetId Id)

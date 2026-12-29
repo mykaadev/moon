@@ -2,6 +2,7 @@
 
 #include "Core/CoreMinimal.h"
 #include "Core/Math/Types/FLinearColor.h"
+#include "Rendering/Types/FFlatFog.h"
 #include "World/Types/FScenePlane.h"
 
 // A light in front of the plane of a 2D scene
@@ -38,8 +39,13 @@ struct FFlatLights final
     /** How many ways around it a light with shadows looks, a power of two */
     static constexpr int32 Ways = 1024;
 
-    /** The plane that the sprites are on */
+    /** The plane that the sprites are on, and the part of it that the view sees */
     FScenePlane Plane;
+    FVector2 Min;
+    FVector2 Max;
+
+    /** The fog of the scene, which they light too; unset for none */
+    TOptional<FFlatFog> Fog;
 
     /** The light that falls everywhere from all sides, in lux */
     FLinearColor Even = FLinearColor(0.0f, 0.0f, 0.0f, 1.0f);

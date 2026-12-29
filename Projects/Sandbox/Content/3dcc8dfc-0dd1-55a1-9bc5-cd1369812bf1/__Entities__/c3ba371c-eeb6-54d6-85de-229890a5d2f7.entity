@@ -1,0 +1,13 @@
+[Object]
+Id = "c3ba371c-eeb6-54d6-85de-229890a5d2f7"
+Name = "Unlit Dome In The Fog"
+Format = 1
+
+[Components.Transform]
+Local.Location = [1500.000, 230.000, -160.000]
+
+[Components.Sprite]
+Texture = "6a95e0a9-7f9a-5ffd-91c5-bd5f9d76e2ba"
+Size = [100.0, 100.0]
+DrawOrder = -10
+bLit = false

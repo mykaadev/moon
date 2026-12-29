@@ -69,6 +69,7 @@ TArray<FSpriteQuad> LViewportDrawingLibrary::GatherWorldSprites(FViewportData& D
         Quad.Texture = Shown.Texture.IsValid() && Find.IsSet() ? Find(Shown.Texture) : nullptr;
         Quad.Tint = Sprite.Tint;
         Quad.bLit = Sprite.bLit;
+        Quad.OffPlane = Plane.GetDepth(Transform.World.Location);
         Quad.Order = LSpriteOrdersLibrary::Make(Entity, Shown);
         if (bByHeight)
         {
@@ -93,7 +94,7 @@ TArray<FSpriteQuad> LViewportDrawingLibrary::GatherWorldSprites(FViewportData& D
         for (int32 Index = 0; Index < 4; ++Index)
         {
             const FCameraPoint Point = Pane.View.Project(
-                Plane.FromPlane(PlaneCorners[Index], Plane.GetDepth(Transform.World.Location)), Pane.PictureSize);
+                Plane.FromPlane(PlaneCorners[Index], Quad.OffPlane), Pane.PictureSize);
             Quad.Corners[Index] = Point.Screen;
             Quad.bBehind = Quad.bBehind || Point.Depth <= 1.0f;
             Quad.Depth += Point.Depth * 0.25f;

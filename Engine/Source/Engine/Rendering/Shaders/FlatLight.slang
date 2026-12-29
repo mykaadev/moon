@@ -222,3 +222,11 @@ float4 FragmentOnBumps(FFlatLightOutput Input) : SV_Target
     }
     return float4(Light.Intensity * Strength, 0.0);
 }
+
+// How thick the fog is at each height, as a share of where it is thickest, in the last value of the picture. Offset counts from the height where
+// it starts to thin out, and Height says how fast it does
+[shader("fragment")]
+float4 FragmentFog(FFlatLightOutput Input) : SV_Target
+{
+    return float4(0.0, 0.0, 0.0, exp(-max(Input.Offset.y, 0.0) / Constants.Lights[Input.Light].Height));
+}

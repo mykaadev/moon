@@ -66,3 +66,29 @@ TEST_CASE("FlatLights.Brightness")
     Even.Even = FLinearColor(300.0f, 300.0f, 300.0f);
     CHECK(LFlatLightsLibrary::GetScale(LFlatLightsLibrary::Measure(Even, FVector2(), FVector2(1.0f, 1.0f))) == doctest::Approx(1.0f / 300.0f));
 }
+
+TEST_CASE("FlatFog.Thickness")
+{
+    // From the side: clear on the plane and before it, a fiftieth left at the end of the visibility, and nothing at all in other scenes
+    FRenderFrame Frame = MakeLitFrame(FVector2());
+    CHECK(!FFlatFog::Find(Frame.Scene, Frame.Plane).IsSet());
+    FRenderFog& Seen = Frame.Scene.Fog.Emplace();
+    Seen.Visibility = 1000.0f;
+    Seen.Height = 200.0f;
+    Seen.Above = -50.0f;
+    const FFlatFog Side = FFlatFog::Find(Frame.Scene, Frame.Plane).GetValue();
+    CHECK(Side.Base == doctest::Approx(50.0f));
+    CHECK(Side.GetThickness(-300.0f) == 0.0f);
+    CHECK(Side.GetThickness(0.0f) == 0.0f);
+    CHECK(LMathLibrary::Exp(-Side.GetThickness(1000.0f)) == doctest::Approx(0.02f).epsilon(0.1));
+    CHECK(Side.GetThickness(1.0e9f) < 10.0f);
+
+    // From above: the lower the thicker, and what is high enough stands out of it
+    Frame.Plane.Plane = EScenePlane::TopDown;
+    const FFlatFog Above = FFlatFog::Find(Frame.Scene, Frame.Plane).GetValue();
+    CHECK(Above.GetThickness(50.0f) == doctest::Approx(3.912f * 0.2f).epsilon(0.02));
+    CHECK(Above.GetThickness(-150.0f) == doctest::Approx(3.912f * 0.4f).epsilon(0.02));
+    CHECK(Above.GetThickness(3000.0f) == 0.0f);
+    Frame.Plane.bFlat = false;
+    CHECK(!FFlatFog::Find(Frame.Scene, Frame.Plane).IsSet());
+}

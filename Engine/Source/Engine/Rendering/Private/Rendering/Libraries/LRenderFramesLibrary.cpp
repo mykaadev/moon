@@ -53,7 +53,30 @@ FRenderFrame LRenderFramesLibrary::Build(
     // A perspective camera shows a 3D scene even when it is empty
     Frame.bScene = Frame.bScene || World.HasAny<CStaticMeshComponent>()
         || (Frame.Camera.bValid && Frame.Scene.IsPerspective());
+    AddFlatFog(Frame);
     return Frame;
+}
+
+void LRenderFramesLibrary::AddFlatFog(FRenderFrame& Frame)
+{
+    Frame.FlatFog = FFlatFog::Find(Frame.Scene, Frame.Plane);
+    if (!Frame.FlatFog.IsSet())
+    {
+        return;
+    }
+    const FFlatFog& Fog = Frame.FlatFog.GetValue();
+    for (FRenderSprite& Sprite : Frame.Sprites)
+    {
+        Sprite.Fog = Fog.GetThickness(Sprite.Depth);
+    }
+    for (FRenderTiles& Tiles : Frame.Scene.Tiles)
+    {
+        Tiles.Fog = Fog.GetThickness(Frame.Plane.GetDepth(Tiles.Origin));
+    }
+    for (FRenderParticles& Particles : Frame.Scene.Particles)
+    {
+        Particles.Fog = Fog.GetThickness(Frame.Plane.GetDepth(Particles.Place));
+    }
 }
 
 void LRenderFramesLibrary::AddPostProcesses(MWorld& World, FEntity Camera, const MPostProcessRegistry& PostProcesses, FSceneView& View)
@@ -109,6 +132,7 @@ void LRenderFramesLibrary::AddSprites(
         Entry.Sprite.Texture = Sprite.Texture;
         Entry.Sprite.Angle = Plane.ToPlaneAngle(Blended.Rotation);
         Entry.Sprite.Tint = Sprite.Tint;
+        Entry.Sprite.Depth = Plane.GetDepth(Blended.Location);
         Entry.Sprite.bLit = Sprite.bLit;
         const FSpriteShape Shape = FindShape(Sprite, Blended);
         Entry.Sprite.Center = FindCenter(Shape, Blended);

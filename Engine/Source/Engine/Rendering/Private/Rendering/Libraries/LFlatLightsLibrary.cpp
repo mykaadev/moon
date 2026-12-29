@@ -22,6 +22,15 @@ FFlatLights LFlatLightsLibrary::Make(const FRenderFrame& Frame, FVector2 Min, FV
 {
     FFlatLights Made;
     Made.Plane = Frame.Plane;
+    Made.Min = Min;
+    Made.Max = Max;
+    Made.Fog = Frame.FlatFog;
+    if (!AreLit(Frame))
+    {
+        // Everything shows as its texture is, and the fog in its own color
+        Made.Even = FLinearColor(1.0f, 1.0f, 1.0f);
+        return Made;
+    }
     if (Frame.Found.bAny)
     {
         // A sky of one brightness gives pi times its nits in lux

@@ -1285,6 +1285,22 @@ struct FParticleConstants final
 };
 static_assert(sizeof(FParticleConstants) == 80, "The particles' shader reads 80 bytes of push constants");
 
+// The light and the fog over one draw of a 2D scene
+struct FFlatShade final
+{
+    /** What Looks holds: the light at each place multiplies the color of the fog, and the light does not light what is drawn */
+    static constexpr uint32 Glows = 1;
+    static constexpr uint32 Unlit = 2;
+
+    /** The picture of the light, and of how thick the fog is at each height, among all textures; 0 for what shows as it is */
+    uint32 Light = 0;
+    uint32 Looks = 0;
+
+    /** The color of the fog, and how thick it is where it is thickest; 0 for none */
+    FVector FogColor;
+    float Fog = 0.0f;
+};
+
 // What the shader of 2D sprites gets
 struct FSpriteConstants final
 {
@@ -1300,9 +1316,13 @@ struct FSpriteConstants final
     /** Then is added */
     FVector2 Offset = FVector2(-1.0f, -1.0f);
 
-    /** The picture of the light on them, among all textures; 0 for what shows as it is */
+    /** What FFlatShade says */
+    FVector FogColor;
+    float Fog = 0.0f;
     uint32 Light = 0;
+    uint32 FogLooks = 0;
 };
+static_assert(sizeof(FSpriteConstants) == 40, "The shader of sprites reads 40 bytes of push constants");
 
 // What the shader of the lights of 2D scenes gets
 struct FFlatLightConstants final
@@ -1347,9 +1367,13 @@ struct FTileConstants final
 
     /** The texture that holds the bumps, among all textures; 0 for flat tiles */
     uint32 NormalMap = 0;
-    uint32 Unused = 0;
+
+    /** What FFlatShade says */
+    uint32 FogLooks = 0;
+    FVector FogColor;
+    float Fog = 0.0f;
 };
-static_assert(sizeof(FTileConstants) == 112, "The shader of tiles reads 112 bytes of push constants");
+static_assert(sizeof(FTileConstants) == 128, "The shader of tiles reads 128 bytes of push constants");
 
 // What the outline's mask shader gets
 struct FOutlineMaskConstants final

@@ -61,6 +61,7 @@ FRenderFrame LEditorViewsLibrary::MakeFrame(MWorld& World, const MEditorViewCame
     {
         SetDefaultLight(Scene);
     }
+    LRenderFramesLibrary::AddFlatFog(Frame);
     return Frame;
 }
 

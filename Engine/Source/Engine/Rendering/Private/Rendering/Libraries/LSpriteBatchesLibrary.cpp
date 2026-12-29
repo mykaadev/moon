@@ -7,7 +7,8 @@ TArray<FSpriteBatch> LSpriteBatchesLibrary::MakeBatches(TArrayView<const FRender
     TArray<FSpriteBatch> Batches;
     for (int32 Index = 0; Index < Sprites.Num(); ++Index)
     {
-        if (!Batches.IsEmpty() && Batches.Last().Texture == Sprites[Index].Texture && Batches.Last().bLit == Sprites[Index].bLit)
+        if (!Batches.IsEmpty() && Batches.Last().Texture == Sprites[Index].Texture && Batches.Last().bLit == Sprites[Index].bLit
+            && Batches.Last().Fog == Sprites[Index].Fog)
         {
             ++Batches.Last().Count;
             continue;
@@ -15,6 +16,7 @@ TArray<FSpriteBatch> LSpriteBatchesLibrary::MakeBatches(TArrayView<const FRender
         FSpriteBatch Batch;
         Batch.Texture = Sprites[Index].Texture;
         Batch.bLit = Sprites[Index].bLit;
+        Batch.Fog = Sprites[Index].Fog;
         Batch.First = Index;
         Batch.Count = 1;
         Batches.Add(Batch);

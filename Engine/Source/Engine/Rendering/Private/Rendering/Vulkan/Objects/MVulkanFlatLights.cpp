@@ -68,15 +68,19 @@ uint32 MVulkanFlatLights::Record(VkCommandBuffer Commands, MVulkanFrames& Frames
     Clear.float32[0] = Even.R;
     Clear.float32[1] = Even.G;
     Clear.float32[2] = Even.B;
-    Clear.float32[3] = 1.0f;
+    Clear.float32[3] = View.bFogThins ? 0.0f : 1.0f;
     LVulkanPipelinesLibrary::BeginRendering(Commands, VkRect2D(VkOffset2D(0, 0), Size), Image.View, VK_NULL_HANDLE, VK_ATTACHMENT_LOAD_OP_CLEAR, Clear);
-    if (const int32 Count = View.LightCount + (bBumps ? 1 : 0); Count > 0)
+    LVulkanPipelinesLibrary::SetFullViewport(Commands, Size);
+    const auto Draw = [&](EScenePipeline Pipeline, int32 First, int32 Count)
     {
-        LVulkanPipelinesLibrary::SetFullViewport(Commands, Size);
+        if (Count == 0)
+        {
+            return;
+        }
         const MVulkanScenePipelines& Pipelines = Frames.GetPipelines();
-        Pipelines.Bind(Commands, bBumps ? EScenePipeline::FlatLightsOnBumps : EScenePipeline::FlatLights);
+        Pipelines.Bind(Commands, Pipeline);
         FFlatLightConstants Constants;
-        Constants.Lights = Lights[Slot]->Address + static_cast<VkDeviceSize>(View.FirstLight) * sizeof(FDrawFlatLight);
+        Constants.Lights = Lights[Slot]->Address + static_cast<VkDeviceSize>(First) * sizeof(FDrawFlatLight);
         Constants.Closeness = Closeness[Slot].IsValid() ? Closeness[Slot]->Address : 0;
         Constants.Right = View.Right;
         Constants.Up = View.Up;
@@ -84,7 +88,9 @@ uint32 MVulkanFlatLights::Record(VkCommandBuffer Commands, MVulkanFrames& Frames
         Pipelines.PushConstants(Commands, Constants);
         vkCmdDraw(Commands, 4, static_cast<uint32>(Count), 0, 0);
         Frames.CountDraws(1);
-    }
+    };
+    Draw(bBumps ? EScenePipeline::FlatLightsOnBumps : EScenePipeline::FlatLights, View.FirstLight, View.LightCount + (bBumps ? 1 : 0));
+    Draw(EScenePipeline::FlatFog, View.FirstLight + View.LightCount + 1, View.bFogThins ? 1 : 0);
     vkCmdEndRendering(Commands);
     LVulkanBarriersLibrary::Use(Commands, Frame, FGpuAccess(Image, EGpuUse::ShaderRead));
     return Image.TextureIndex;
@@ -113,7 +119,7 @@ uint32 MVulkanFlatLights::RecordBumps(VkCommandBuffer Commands, MVulkanFrames& F
     for (const FDrawBatch& Batch : Pass.Batches)
     {
         // A flat sprite hides the bumps behind it. One that only adds light has nothing to hide them with
-        if (Batch.FlatView != Index || Batch.bAdds)
+        if (Batch.FlatView != Index || !Batch.bLit || Batch.bAdds)
         {
             continue;
         }
@@ -125,7 +131,7 @@ uint32 MVulkanFlatLights::RecordBumps(VkCommandBuffer Commands, MVulkanFrames& F
         }
         if (bTiles)
         {
-            Frames.GetTiles().Record(Commands, Frames, List, Batch.Tiles, 0, Slot);
+            Frames.GetTiles().Record(Commands, Frames, List, Batch.Tiles, FFlatShade(), Slot);
             continue;
         }
         Pipelines.PushConstants(Commands, FSpriteConstants(Batch.ViewportSize));

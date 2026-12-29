@@ -5,7 +5,7 @@
 #include "Rendering/Types/FRenderFrame.h"
 #include "Rendering/Types/RenderingTypes.h"
 
-// A run of sprites in a frame that share a texture and are all lit or all not, which the renderer draws in one call
+// A run of sprites in a frame that share a texture, their fog and whether they are lit, which the renderer draws in one call
 struct FSpriteBatch final
 {
     /** The texture they share */
@@ -13,6 +13,9 @@ struct FSpriteBatch final
 
     /** True when the lights of the scene light them */
     bool bLit = true;
+
+    /** How thick the fog before them is */
+    float Fog = 0.0f;
 
     /** The first sprite of the run, and how many there are */
     int32 First = 0;
@@ -25,7 +28,7 @@ class LSpriteBatchesLibrary final
 public: // Functions
     LSpriteBatchesLibrary() = delete;
 
-    /** The runs of Sprites that share a texture, in drawing order */
+    /** The runs of Sprites that are drawn alike, in drawing order */
     [[nodiscard]] static TArray<FSpriteBatch> MakeBatches(TArrayView<const FRenderSprite> Sprites);
 
     /** Adds Sprite's four corners and two triangles, as Camera shows it on OutputSize; nothing for one that lies beside the picture */

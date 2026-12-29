@@ -40,7 +40,7 @@ void MVulkanTiles::Upload(int32 Slot, const FDrawList& List)
     Device.FlushBuffer(*Cells[Slot]);
 }
 
-void MVulkanTiles::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawList& List, int32 Index, uint32 Light, int32 Slot) const
+void MVulkanTiles::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawList& List, int32 Index, const FFlatShade& Shade, int32 Slot) const
 {
     const FDrawTiles& Tiles = List.Tiles[Index];
     FTileConstants Constants;
@@ -49,7 +49,7 @@ void MVulkanTiles::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     Constants.Origin = Tiles.Origin;
     Constants.Texture = Tiles.Texture;
     Constants.Right = Tiles.Right;
-    Constants.Light = Light;
+    Constants.Light = Shade.Light;
     Constants.Up = Tiles.Up;
     Constants.Tint = static_cast<uint32>(Tiles.Tint.R) | static_cast<uint32>(Tiles.Tint.G) << 8 | static_cast<uint32>(Tiles.Tint.B) << 16 | static_cast<uint32>(Tiles.Tint.A) << 24;
     Constants.PictureSize = Tiles.PictureSize;
@@ -59,6 +59,9 @@ void MVulkanTiles::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
     Constants.Columns = Tiles.Columns;
     Constants.Count = Tiles.Count;
     Constants.NormalMap = Tiles.NormalMap;
+    Constants.FogLooks = Shade.Looks;
+    Constants.FogColor = Shade.FogColor;
+    Constants.Fog = Shade.Fog;
     Frames.GetPipelines().PushConstants(Commands, Constants);
     vkCmdDraw(Commands, 4, static_cast<uint32>(Tiles.ChunkCount), 0, 0);
     Frames.CountDraws(1);

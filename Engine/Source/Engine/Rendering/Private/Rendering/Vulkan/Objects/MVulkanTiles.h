@@ -20,8 +20,8 @@ public: // Functions
     /** Copies the chunks of List to where the GPU reads those of the frame in Slot */
     void Upload(int32 Slot, const struct FDrawList& List);
 
-    /** Draws the grid numbered Index of List, whose chunks are in Slot, lit by the picture Light; 0 for none. Its pipeline is bound */
-    void Record(VkCommandBuffer Commands, class MVulkanFrames& Frames, const FDrawList& List, int32 Index, uint32 Light, int32 Slot) const;
+    /** Draws the grid numbered Index of List, whose chunks are in Slot, with the light and fog that Shade says. Its pipeline is bound */
+    void Record(VkCommandBuffer Commands, class MVulkanFrames& Frames, const FDrawList& List, int32 Index, const struct FFlatShade& Shade, int32 Slot) const;
 
 private: // Variables
     /** The device */

@@ -3,6 +3,7 @@
 #include "Assets/Types/FAssetId.h"
 #include "Core/CoreMinimal.h"
 #include "Core/Math/Types/FTransform.h"
+#include "Rendering/Types/FFlatFog.h"
 #include "Rendering/Types/FFoundLights.h"
 #include "Rendering/Types/RenderingTypes.h"
 #include "World/Debug/Types/DebugTypes.h"
@@ -22,6 +23,10 @@ struct FRenderSprite final
 
     /** Its place from the back to the front */
     int32 DrawOrder = 0;
+
+    /** How far off the plane it is, in centimeters, and how thick the fog before it is */
+    float Depth = 0.0f;
+    float Fog = 0.0f;
 
     /** The facing, in radians counterclockwise from the screen's right */
     float Angle = 0.0f;
@@ -67,6 +72,9 @@ struct FRenderFrame final
 
     /** How far the frame is between the last step and the next, from 0 to 1, which places what moves */
     float Alpha = 1.0f;
+
+    /** The fog of a 2D scene; unset for none */
+    TOptional<FFlatFog> FlatFog;
 
     /** The point and spot lights of active entities */
     TArray<FRenderLight> Lights;

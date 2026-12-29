@@ -24,7 +24,7 @@ static bool IsBeside(const FVector (&Corners)[4])
     return Left == 4 || Right == 4 || Above == 4 || Below == 4 || Behind == 4;
 }
 
-void MRenderer::DrawTiles(const ATextureAsset& Texture, const FRenderTiles& Tiles, const FCameraView& View, const ATextureAsset* NormalMap)
+void MRenderer::DrawTiles(const ATextureAsset& Texture, const FRenderTiles& Tiles, const FCameraView& View, const FFlatLook& FlatLook)
 {
     const FVector2 Size = GetOutputSize();
     const FVector2 Whole = Texture.GetSize();
@@ -45,7 +45,7 @@ void MRenderer::DrawTiles(const ATextureAsset& Texture, const FRenderTiles& Tile
     Drawn.First = ToShare(Tiles.Offset);
     Drawn.Pixel = ToShare(FVector2(1.0f, 1.0f));
     Drawn.Texture = Texture.Image->TextureIndex;
-    Drawn.NormalMap = NormalMap != nullptr ? NormalMap->Image->TextureIndex : 0;
+    Drawn.NormalMap = FlatLook.NormalMap != nullptr ? FlatLook.NormalMap->Image->TextureIndex : 0;
     Drawn.Columns = static_cast<uint32>(Columns);
     Drawn.Count = static_cast<uint32>(Columns * Rows);
     Drawn.FirstChunk = DrawList->TileChunks.Num();
@@ -73,9 +73,8 @@ void MRenderer::DrawTiles(const ATextureAsset& Texture, const FRenderTiles& Tile
     {
         return;
     }
-    FDrawBatch& Batch = AddBatch(false, Tiles.bLit);
+    FDrawBatch& Batch = AddBatch(FlatLook);
     Batch.Tiles = DrawList->Tiles.Num();
-    Batch.bBumps = NormalMap != nullptr;
     Drawn.Tint = GetViewColor(Tiles.Tint, Batch);
     DrawList->Tiles.Add(Drawn);
     ENGINE_TRACE_COUNTER("Render.TileChunks", Drawn.ChunkCount);

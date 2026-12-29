@@ -206,6 +206,10 @@ struct FSpriteQuad final
     /** True when the lights of a 2D scene light it */
     bool bLit = true;
 
+    /** How far off the plane of the scene it is, in centimeters, and how thick the fog before it is */
+    float OffPlane = 0.0f;
+    float Fog = 0.0f;
+
     /** The texture's coordinates at the top-left corner, from 0 to 1 */
     FVector2 TexelMin = FVector2(0.0f, 0.0f);
 

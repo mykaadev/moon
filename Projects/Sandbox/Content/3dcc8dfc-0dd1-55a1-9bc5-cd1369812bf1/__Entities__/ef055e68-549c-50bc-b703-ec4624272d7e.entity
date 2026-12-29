@@ -1,0 +1,13 @@
+[Object]
+Id = "ef055e68-549c-50bc-b703-ec4624272d7e"
+Name = "Trees Before The Plane"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-500.000, 800.000, -20.000]
+
+[Components.Sprite]
+Texture = "8937a360-ea06-5aac-a25b-2ca0de38e455"
+Size = [1000.0, 560.0]
+DrawOrder = 5
+Tint = "#404040FF"

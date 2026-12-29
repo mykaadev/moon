@@ -50,6 +50,22 @@ Only the height of the entity has an effect. Fog covers the whole level.
 
 Put the entity near the bottom of the valley, and give `Height` a small value. Hills then stand out of the fog.
 
+### Put the background of a 2D game in fog
+
+![Rows of pines that fade into fog, with a lamp that glows in it](Images/Fog-2D.png)
+
+A [2D scene](Rendering.md#make-the-scene-a-2d-scene) uses the same component. The distance of a sprite from the plane of the scene says how much fog is in front of it.
+
+1. Drag **Fog** into the scene, and put it at the height of the ground.
+2. Move each background away from the plane. In a scene seen from the side, that is `X`: 1000 for near trees, 4000 for far hills.
+3. Change `Visibility` until the farthest one is as pale as you like.
+
+- What is on the plane or in front of it stays clear, so the player is always easy to see.
+- The 2D lights glow in the fog, and their shadows cut beams out of it. Turn off `bLightShafts` for fog with an even light.
+- In a scene seen from above, the fog lies on the ground. Sprites below the entity are deep in it, and sprites high above it stand out.
+- Grids of tiles and effects are in the fog too.
+- The background color of the scene gets no fog. Use a sprite for the sky.
+
 ### Make the distance hazier
 
 Increase `Haze` of the Sky. This also changes the sky.
@@ -98,6 +114,8 @@ Haze and fog are added in one step, after the meshes and the sky.
 
 No step uses older frames, so a moving camera leaves no trails.
 
+In a 2D scene, there is no such step. Each sprite, grid of tiles and effect mixes the fog into its own color while it is drawn. The picture of the 2D lights gives the light of the fog.
+
 ### Cost
 
 Beams cost the most. Fog without beams costs much less, and haze alone the least. The cost grows with the number of pixels.
@@ -114,11 +132,12 @@ The cost is in the zones `GPU.Fog` and `GPU.LightShafts`. `GPU.Fog` contains the
 | No beams | Turn on the shadows of the Directional Light |
 | Beams end in the distance | Increase the shadow `Distance` of the Directional Light |
 | Fog on top of hills too | Make `Height` smaller, or move the entity down |
-| No fog in a view from the top or the side | Such a view has no distance. This is intended |
+| No fog in a view of a 3D scene from the top or the side | Such a view has no distance. This is intended |
+| No fog on a sprite of a 2D scene | Move the sprite away from the plane, to the far side of it |
 
 ## Limits
 
-- Beams come only from the sun, or from the moon at night. Point lights and spot lights light meshes in the fog, but not the fog.
+- In a 3D scene, beams come only from the sun, or from the moon at night. Point lights and spot lights light meshes in the fog, but not the fog.
 - Fog has one thickness over the whole level. It has no shapes, and it does not move with the wind. For shapes in the sky, use [Clouds](Clouds.md).
 - The edges of beams are soft, about 8 pixels wide. Objects thinner than that make weak beams.
 - The light of the sky reaches fog everywhere, also inside a closed room.
@@ -131,6 +150,7 @@ The cost is in the zones `GPU.Fog` and `GPU.LightShafts`. `GPU.Fog` contains the
 | `CFogComponent` | The properties |
 | `SAtmosphereSubsystem` | Finds the fog of a scene and gives it to the renderer |
 | `LVulkanFogLibrary` | Draws haze, fog and beams |
-| `Fog.slang` | The formulas |
+| `FFlatFog` | How much fog is in front of a sprite of a 2D scene |
+| `Fog.slang`, `FlatFog.slang` | The formulas, for 3D and 2D scenes |
 
 The component is in `Engine/Source/Features/Atmosphere`. The renderer is in `Engine/Source/Engine/Rendering`.
