@@ -190,6 +190,7 @@ TEST_CASE("A translation counts only for the source text that it was made from")
     CHECK(Localization.GetText(MTEXT("Hud.Took", "You carry {Thing}").With("Thing", "Rope")) == "You carry Rope");
 }
 
+#if !ENGINE_BUILD_SHIPPING
 TEST_CASE("A damaged file shows the source texts, and the game goes on when it is repaired")
 {
     MLocalizationTest Test;
@@ -212,3 +213,4 @@ TEST_CASE("A damaged file shows the source texts, and the game goes on when it i
     Test.RunQuietFrame();
     CHECK(Localization.GetRevision() == After);
 }
+#endif

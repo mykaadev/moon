@@ -3,6 +3,7 @@
 
 #include <doctest/doctest.h>
 
+#if !ENGINE_BUILD_SHIPPING
 // The categories that these tests make again and again
 class LDebugDrawTestLibrary final
 {
@@ -31,3 +32,4 @@ TEST_CASE("Debug drawing keeps shapes only in categories that are on, until the 
     World->FixedUpdate(1.0f / 60.0f);
     CHECK(Debug.GetShapes().IsEmpty());
 }
+#endif

@@ -33,6 +33,7 @@ static void AddLink(FMaterialGraph& Graph, FStringView From, FStringView Out, FS
     Link.In = FString(In);
 }
 
+#if !ENGINE_BUILD_SHIPPING
 /** Runs the shader compiler over Text; what is wrong with it, or nothing */
 static FString Compile(FStringView Text)
 {
@@ -53,6 +54,7 @@ static FString Compile(FStringView Text)
     REQUIRE(Spirv.IsSet());
     return Spirv->IsError() ? Spirv->GetError().Message : FString();
 }
+#endif
 
 TEST_CASE("Rendering - a number of a material graph changes without a new shader")
 {
@@ -101,6 +103,7 @@ TEST_CASE("Rendering - a material graph says which node keeps it from being draw
     CHECK(MMaterialWriter::Write(FMaterialGraph()).Problems.Num() == 1);
 }
 
+#if !ENGINE_BUILD_SHIPPING
 TEST_CASE("Rendering - the code of every node of a material graph compiles")
 {
     // A chain through all of them, whose place on the image depends on more nodes
@@ -186,6 +189,7 @@ TEST_CASE("Rendering - the code of every node of a material graph compiles")
         CHECK_MESSAGE(Wrong.IsEmpty(), Wrong.GetCStr());
     }
 }
+#endif
 
 TEST_CASE("Rendering - a material becomes a graph with the same values")
 {
@@ -215,6 +219,7 @@ TEST_CASE("Rendering - a material becomes a graph with the same values")
     CHECK(Values.ContainsByPredicate([&Simple](const FMaterialValue& Each) { return Each.Name == "Color" && Each.Color == Simple.Color; }));
 }
 
+#if !ENGINE_BUILD_SHIPPING
 TEST_CASE("Rendering - a material graph reads named values and code that a person wrote")
 {
     FMaterialGraph Graph;
@@ -262,3 +267,4 @@ TEST_CASE("Rendering - a material graph reads named values and code that a perso
     Graph.Links[0].Out = "Value";
     CHECK_FALSE(MMaterialWriter::Write(Graph).Problems.IsEmpty());
 }
+#endif

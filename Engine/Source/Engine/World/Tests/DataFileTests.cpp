@@ -42,6 +42,7 @@ TEST_CASE("A data file is read once into its struct, and again after it changed"
     CHECK(Library.Find<FDataTestItem>(Id) == Item);
     CHECK(Library.Find<FDataTestItem>(Broken) == nullptr);
 
+#if !ENGINE_BUILD_SHIPPING
     // The library forgets what the registry says changed
     WriteFile("Iron.asset", Id, "[DataTestItem]\nPrice = 4000\n");
     for (int32 Try = 0; Try < 500 && !Registry->GetChangedAssets().Contains(Id); ++Try)
@@ -53,6 +54,7 @@ TEST_CASE("A data file is read once into its struct, and again after it changed"
     REQUIRE(Changed != nullptr);
     CHECK(Changed->Price == 4000);
     CHECK(Changed->Names.IsEmpty());
+#endif
     Session.Stop();
     (void)LFileSystemLibrary::DeleteDirectoryRecursively(Directory);
 }

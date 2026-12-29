@@ -56,7 +56,9 @@ partial class SourceTree
         {
             throw new BuildException(string.Join("\n", Wrong));
         }
-        foreach (Unit Each in Units.Where(Each => Each.Kind is UnitKind.Module or UnitKind.EditorModule or UnitKind.Game).ToList())
+
+        // A Shipping build is for players, so it has nothing of the editor to test
+        foreach (Unit Each in Units.Where(Each => Each.Kind is UnitKind.Module or UnitKind.Game || (Each.Kind == UnitKind.EditorModule && Configuration != Configuration.Shipping)).ToList())
         {
             AddTests(Each);
         }
