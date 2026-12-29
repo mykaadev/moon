@@ -1,0 +1,26 @@
+[Object]
+Id = "90d62d31-8a21-5751-a6d7-b11aa6910587"
+Name = "Chain Link 5"
+Format = 1
+Folder = "Chain"
+
+[Components.Transform]
+Local.Location = [0.0, -620.0, 184.0]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [12.0, 48.0]
+Offset = [0.0, -22.0]
+DrawOrder = 1
+Tint = "#B8BCC8FF"
+
+[Components.Body2D]
+AngularDamping = 0.5
+
+[Components.Collider2D]
+Shape = "Box"
+Size = [12.0, 44.0]
+Offset = [0.0, -22.0]
+
+[Components.Joint2D]
+Other = "338f94ee-f30c-5159-977b-b6244b5d0f2b"

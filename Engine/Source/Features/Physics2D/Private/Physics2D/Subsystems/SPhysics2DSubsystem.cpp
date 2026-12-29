@@ -6,9 +6,11 @@
 #include "Core/Profiling/Libraries/LTraceLibrary.h"
 #include "Physics2D/Components/CBody2DComponent.h"
 #include "Physics2D/Components/CCollider2DComponent.h"
+#include "Physics2D/Components/CJoint2DComponent.h"
 #include "Physics2D/Libraries/LBox2DLibrary.h"
 #include "Physics2D/Libraries/LPhysics2DDebugLibrary.h"
 #include "Physics2D/Objects/MCapsuleSpace2D.h"
+#include "Physics2D/Objects/MJoints2D.h"
 #include "Physics2D/Types/FBody2DEvents.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Debug/Registries/MDebugCategoryRegistry.h"
@@ -25,6 +27,11 @@ void SPhysics2DSubsystem::RegisterSubsystem(MComponentRegistry& Types)
     Type.UsedWith = {&LReflectionLibrary::GetStruct<CBody2DComponent>(), &LReflectionLibrary::GetStruct<CCollider2DComponent>()};
     Type.bInEditor = true;
     Types.RegisterSubsystem<SPhysics2DSubsystem>(MoveTemp(Type));
+}
+
+SPhysics2DSubsystem::SPhysics2DSubsystem()
+    : Joints(MakeUnique<MJoints2D>())
+{
 }
 
 void SPhysics2DSubsystem::Initialize(MSession& Session)
@@ -74,6 +81,7 @@ SPhysics2DSubsystem::~SPhysics2DSubsystem()
 void SPhysics2DSubsystem::AddDebugShapes(MWorld& World, const SDebugDrawSubsystem& Debug, float Alpha, TArray<FDebugShape>& Out) const
 {
     LPhysics2DDebugLibrary::AddColliderShapes(Debug, World, Alpha, Out);
+    LPhysics2DDebugLibrary::AddJointShapes(Debug, World, Alpha, Out);
 }
 
 void SPhysics2DSubsystem::OnOriginShifted(MWorld& World, const FVector& Offset)
@@ -85,6 +93,7 @@ void SPhysics2DSubsystem::OnOriginShifted(MWorld& World, const FVector& Offset)
         b2Body_SetTransform(b2LoadBodyId(Body.BodyId), LBox2DLibrary::GetPosition(ScenePlane, Body.Transform),
             LBox2DLibrary::GetRotation(ScenePlane, Body.Transform));
     }
+    Joints->Shift(LBox2DLibrary::ToMeters(ScenePlane.ToPlane(Offset)));
 }
 
 void SPhysics2DSubsystem::StepPhysicsWorld(float FixedDeltaTime)
@@ -140,17 +149,18 @@ void SPhysics2DSubsystem::TakeFromEntities(MWorld& World)
     if (Changes == IndexNone)
     {
         Moves = World.WatchChanges<CTransformComponent>();
-        Changes = World.WatchChanges<CBody2DComponent, CCollider2DComponent>();
+        Changes = World.WatchChanges<CBody2DComponent, CCollider2DComponent, CJoint2DComponent>();
 
         // Every body has a transform, so the first list has them all, in the order they were made. The simulation keeps that order
         (void)World.TakeChanges(Changes);
     }
-    AddMoved(World);
+    bool bFollowJoints = AddMoved(World);
     TArray<FEntity> Changed = World.TakeChanges(Changes);
 
     // The scene's plane: when it changes, every body is made again on the new one
     if (const FScenePlane WantedPlane = FScenePlane::Of(World); WantedPlane != Plane)
     {
+        Joints->Clear();
         for (FBody& Body : Bodies)
         {
             DestroyBody(Body);
@@ -184,10 +194,22 @@ void SPhysics2DSubsystem::TakeFromEntities(MWorld& World)
         TakeEntity(Entity);
     }
     ENGINE_TRACE_COUNTER("Physics2D.Taken", TakenCount);
+
+    // Once every body is there
+    bFollowJoints |= TakenCount > 0;
+    if (bFollowJoints && !Joints->IsEmpty())
+    {
+        Joints->Follow(World, b2LoadWorldId(WorldId), [this](FEntity Entity)
+        {
+            const int32* const Index = BodyIndices.Find(Entity.GetNumber());
+            return Index != nullptr ? b2LoadBodyId(Bodies[*Index].BodyId) : b2_nullBodyId;
+        });
+    }
 }
 
-void SPhysics2DSubsystem::AddMoved(MWorld& World)
+bool SPhysics2DSubsystem::AddMoved(MWorld& World)
 {
+    bool bJoined = false;
     for (const FEntity Entity : World.TakeChanges(Moves))
     {
         const int32* const Index = BodyIndices.Find(Entity.GetNumber());
@@ -205,7 +227,11 @@ void SPhysics2DSubsystem::AddMoved(MWorld& World)
         {
             World.AddChange(Changes, Entity);
         }
+
+        // It can have another parent now, which its joint holds on to
+        bJoined = bJoined || (!Joints->IsEmpty() && Entity.HasComponent<CJoint2DComponent>());
     }
+    return bJoined;
 }
 
 bool SPhysics2DSubsystem::WantsBody(FEntity Entity)
@@ -230,6 +256,10 @@ void SPhysics2DSubsystem::TakeEntity(FEntity Entity)
         return;
     }
     ++TakenCount;
+    if (Entity.HasComponent<CJoint2DComponent>())
+    {
+        Joints->Add(Entity);
+    }
     const CBody2DComponent* const Settings = Entity.FindComponent<CBody2DComponent>();
     const CCollider2DComponent* const Collider = Entity.FindComponent<CCollider2DComponent>();
     const FTransform& Placed = Entity.GetComponent<CTransformComponent>().World;

@@ -2,6 +2,7 @@
 
 #include "Physics2D/Components/CBody2DComponent.h"
 #include "Physics2D/Components/CCollider2DComponent.h"
+#include "Physics2D/Components/CJoint2DComponent.h"
 #include "Physics2D/Types/Physics2DTypes.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Debug/Registries/MDebugCategoryRegistry.h"
@@ -11,6 +12,9 @@
 
 /** How long a contact stays drawn, in seconds, so a bump that lasts one step can be seen */
 static constexpr float ContactDrawTime = 0.5f;
+
+/** The radius of the ring that shows a hinge, in centimeters */
+static constexpr float HingeRadius = 10.0f;
 
 void LPhysics2DDebugLibrary::AddColliderShapes(const SDebugDrawSubsystem& Debug, MWorld& World, float Alpha, TArray<FDebugShape>& Out)
 {
@@ -79,6 +83,39 @@ void LPhysics2DDebugLibrary::AddColliderShapes(const SDebugDrawSubsystem& Debug,
             Shape.Type = EDebugShape::Line;
             Shape.From = Middle + Side * Sign - Up;
             Shape.To = Middle + Side * Sign + Up;
+            Out.Add(Shape);
+        }
+    });
+}
+
+void LPhysics2DDebugLibrary::AddJointShapes(const SDebugDrawSubsystem& Debug, MWorld& World, float Alpha, TArray<FDebugShape>& Out)
+{
+    const FDebugCategory* const Moving = Debug.FindCategory(MDebugCategoryRegistry::Bodies);
+    if (!Debug.IsShown(MDebugCategoryRegistry::Bodies) || Moving == nullptr)
+    {
+        return;
+    }
+    World.Each<CJoint2DComponent, CTransformComponent>(
+        [&World, Alpha, &Out, Moving](FEntity Entity, const CJoint2DComponent& Joint, const CTransformComponent& Transform)
+    {
+        if (!Entity.IsActive())
+        {
+            return;
+        }
+        FDebugShape Shape;
+        Shape.Color = Moving->Color;
+        Shape.From = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha).Location;
+        const FEntity Other = Joint.Other.IsSet() ? Joint.Other.Resolve(World) : Entity.GetParent();
+        if (const CTransformComponent* const Held = Other.IsValid() ? Other.FindComponent<CTransformComponent>() : nullptr)
+        {
+            Shape.Type = EDebugShape::Line;
+            Shape.To = FTransform::Blend(Held->PreviousWorld, Held->World, Alpha).Location;
+            Out.Add(Shape);
+        }
+        if (Joint.Type == EJoint2DType::Hinge)
+        {
+            Shape.Type = EDebugShape::Circle;
+            Shape.Radius = HingeRadius;
             Out.Add(Shape);
         }
     });

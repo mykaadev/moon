@@ -17,7 +17,7 @@ public: // Functions
     static void RegisterSubsystem(class MComponentRegistry& Types);
 
     /** A physics subsystem whose world Initialize makes */
-    SPhysics2DSubsystem() = default;
+    SPhysics2DSubsystem();
 
     /** Makes the physics world, with no bodies yet; results do not depend on thread count */
     void Initialize(class MSession& Session) override;
@@ -112,8 +112,9 @@ private: // Functions
     /** Makes, changes and removes the bodies of the entities that changed */
     void TakeFromEntities(MWorld& World);
 
-    /** Puts the entities that something else than the last step moved on the list Changes */
-    void AddMoved(MWorld& World);
+    /** Puts the entities that something else than the last step moved on the list Changes. True when one with a joint moved or got
+        another parent */
+    bool AddMoved(MWorld& World);
 
     /** Makes, remakes or removes Entity's body to follow its components, then passes on its state */
     void TakeEntity(FEntity Entity);
@@ -187,6 +188,9 @@ private: // Variables
 
     /** Where each entity's body is in Bodies, by the entity's number */
     TEntityMap<int32> BodyIndices;
+
+    /** The joints that hold bodies together */
+    TUniquePtr<class MJoints2D> Joints;
 
     /** The contacts that began in the last step */
     TArray<FContact2D> Contacts;

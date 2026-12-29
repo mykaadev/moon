@@ -1,6 +1,7 @@
 #include "Core/Jobs/Objects/MJobSystem.h"
 #include "Physics2D/Components/CBody2DComponent.h"
 #include "Physics2D/Components/CCollider2DComponent.h"
+#include "Physics2D/Components/CJoint2DComponent.h"
 #include "Physics2D/Subsystems/SPhysics2DSubsystem.h"
 #include "Physics2D/Types/FBody2DEvents.h"
 #include "World/Components/CSceneSettingsComponent.h"
@@ -308,6 +309,59 @@ TEST_CASE("Bodies follow their entities: switched off, destroyed or changed")
     Probe.EditComponent<CBody2DComponent>().Velocity = {};
     Test.Step();
     CHECK(FPhysicsTest::GetPosition(Probe).Y == doctest::Approx(500.0f + 61.0f));
+}
+
+TEST_CASE("A joint holds a body on another or on the world, and keeps a hinge's limits when the body is made again")
+{
+    // A door that hangs on the world by its entity and reaches to the right, as an entity faces up in the picture
+    const FPhysicsTest Test = FPhysicsTest(FVector2(0.0f, -980.0f));
+    const FEntity Door = Test.Make("Door", FVector2(0.0f, 500.0f));
+    Door.SetId(FEntityId::New());
+    CCollider2DComponent Side = FPhysicsTest::MakeBoxCollider(FVector2(10.0f, 100.0f));
+    Side.Offset = FVector2(0.0f, -50.0f);
+    Door.AddComponent<CCollider2DComponent>(Side);
+    Door.AddComponent<CBody2DComponent>();
+    CJoint2DComponent Hinge;
+    Hinge.bLimited = true;
+    Hinge.LowerAngle = -30.0f;
+    Door.AddComponent<CJoint2DComponent>(Hinge);
+
+    // A body glued to the end of the door
+    const FEntity Weight = Test.Make("Weight", FVector2(100.0f, 500.0f));
+    Weight.AddComponent<CCollider2DComponent>(FPhysicsTest::MakeBoxCollider(FVector2(10.0f, 10.0f)));
+    Weight.AddComponent<CBody2DComponent>();
+    CJoint2DComponent Glue;
+    Glue.Type = EJoint2DType::Fixed;
+    Glue.Other = FEntityRef::To(Door);
+    Weight.AddComponent<CJoint2DComponent>(Glue);
+
+    const FScenePlane Plane = FScenePlane::Of(*Test.World);
+    const auto GetAngle = [&Plane, Door]
+    {
+        return LMathLibrary::RadiansToDegrees(Plane.ToPlaneAngle(Door.GetComponent<CTransformComponent>().World.Rotation)) - 90.0f;
+    };
+    const auto GetPlace = [&Plane](FEntity Entity)
+    {
+        return Plane.ToPlane(Entity.GetComponent<CTransformComponent>().World.Location);
+    };
+    Test.Step(120);
+    CHECK(GetAngle() == doctest::Approx(-30.0f).epsilon(0.05));
+    CHECK((GetPlace(Door) - FVector2(0.0f, 500.0f)).Length() < 2.0f);
+    CHECK((GetPlace(Weight) - FVector2(86.6f, 450.0f)).Length() < 4.0f);
+
+    // Another weight makes the body again: the limit is still from where the door was placed
+    Door.EditComponent<CBody2DComponent>().GravityScale = 2.0f;
+    Test.Step(120);
+    CHECK(GetAngle() == doctest::Approx(-30.0f).epsilon(0.05));
+
+    // A motor lifts it, and without the joint it falls
+    Door.EditComponent<CJoint2DComponent>().MotorSpeed = 90.0f;
+    Door.EditComponent<CJoint2DComponent>().MaxMotorTorque = 20.0f;
+    Test.Step(120);
+    CHECK(GetAngle() == doctest::Approx(45.0f).epsilon(0.05));
+    Door.RemoveComponent<CJoint2DComponent>();
+    Test.Step(60);
+    CHECK(GetPlace(Door).Y < 300.0f);
 }
 
 TEST_CASE("The same scene, changed the same way, gives the same result to the bit")

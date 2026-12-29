@@ -13,6 +13,10 @@ public: // Functions
     static void AddColliderShapes(
         const class SDebugDrawSubsystem& Debug, class MWorld& World, float Alpha, TArray<FDebugShape>& Out);
 
+    /** Adds a line from each joint to the body that it holds on to, and a ring where a hinge turns, while bodies are shown */
+    static void AddJointShapes(
+        const class SDebugDrawSubsystem& Debug, class MWorld& World, float Alpha, TArray<FDebugShape>& Out);
+
     /** Draws a short-lived dot where Contact's bodies touched, with a line from A to B */
     static void DrawContact(class SDebugDrawSubsystem& Debug, const struct FScenePlane& Plane, const struct FContact2D& Contact);
 
