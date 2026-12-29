@@ -364,7 +364,7 @@ void MWorldRenderer::DrawSprites(const FRenderFrame& Frame)
     TArray<const FRenderParticles*> Effects;
     for (const FRenderParticles& Particles : Frame.Scene.Particles)
     {
-        // A 2D scene has no meshes
+        // Particles that are meshes are drawn with the meshes of the scene
         if (Particles.Meshes.IsValid())
         {
             continue;

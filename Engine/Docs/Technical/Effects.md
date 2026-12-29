@@ -87,7 +87,7 @@ Such an emitter has no `Delay`, `Duration` or loops of its own: it runs as long 
 
 **Ground** is one flat ground without a collider, and costs the least.
 
-In a 2D scene, particles stay on its plane. Y of a module is right on the picture and Z is up.
+In a 2D scene, one with **2D Scene** on in its World Settings, particles stay on its plane. Y of a module is right on the picture and Z is up.
 
 ## The look
 
@@ -183,7 +183,7 @@ The zone `Effects.Update` tells the time to move particles, `Render.WriteParticl
 
 ## Limits
 
-- A 2D scene shows no particles that are meshes. Use a **Sprite** there.
+- In a 2D scene, particles that are meshes lie behind the sprites, as all meshes do. Use a **Sprite** to have them among the sprites.
 - Particles do not hit each other, and they push nothing. A fast collider can pass through them.
 - Pictures and bands cast no shadow, and water and glass do not mirror them.
 - The views of the scene other than **Lit** do not show them.

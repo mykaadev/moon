@@ -2,16 +2,15 @@
 
 #include "Physics2D/Subsystems/SPhysics2DSubsystem.h"
 #include "Physics3D/Subsystems/SPhysics3DSubsystem.h"
-#include "Rendering/Libraries/LRenderFramesLibrary.h"
 #include "World/Objects/MWorld.h"
 
 FParticleScene FParticleScene::Of(MWorld& World)
 {
     FParticleScene Scene;
-    if (LRenderFramesLibrary::IsFlat(World))
+    if (const FScenePlane Plane = FScenePlane::Of(World); Plane.bFlat)
     {
         Scene.Flat = World.FindSubsystem<SPhysics2DSubsystem>();
-        Scene.Plane = FScenePlane::Of(World);
+        Scene.Plane = Plane;
     }
     else
     {

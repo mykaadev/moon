@@ -12,6 +12,7 @@
 #include "World/Components/CTransformComponent.h"
 #include "World/DataFiles/Subsystems/SDataLibrarySubsystem.h"
 #include "World/Objects/MWorld.h"
+#include "World/Scenes/Libraries/LSceneLibrary.h"
 
 // The type of the files, as the module Particles registers it
 static constexpr FName EffectType = FName("Effect");
@@ -128,9 +129,9 @@ void LEffectEditorLibrary::MakeScene(FEffectEditorData& Data, IEditorContext& Ed
         Data.Effects->KeepMoving(true);
     }
 
-    // Effects are flat where the camera is, so this camera only says which way it is
-    const FEntity Camera = Data.Scene->GetWorld().FindViewCamera();
-    Camera.EditComponent<CCameraComponent>().Projection = Data.bFlat ? ECameraProjection::Orthographic : ECameraProjection::Perspective;
+    MWorld& World = Data.Scene->GetWorld();
+    LSceneLibrary::FindSettings(World).EditComponent<CSceneSettingsComponent>().bFlat = Data.bFlat;
+    World.FindViewCamera().EditComponent<CCameraComponent>().Projection = Data.bFlat ? ECameraProjection::Orthographic : ECameraProjection::Perspective;
 }
 
 void LEffectEditorLibrary::Restart(FEffectEditorData& Data)

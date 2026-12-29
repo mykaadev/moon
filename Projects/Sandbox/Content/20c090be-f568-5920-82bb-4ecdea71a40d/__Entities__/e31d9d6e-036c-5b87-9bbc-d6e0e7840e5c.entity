@@ -6,4 +6,5 @@ Folder = "Setup"
 
 [Components.SceneSettings]
 Plane = "Side"
+bFlat = true
 Notes = "Effects in a 2D scene: the fire is between the two characters, as its Draw Order is between theirs."

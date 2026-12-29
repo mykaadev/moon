@@ -27,6 +27,12 @@ Ship.AddComponent(Sprite);
 
 The scene also needs a camera. Right-click in the viewport and select **Place Here > Camera**.
 
+## Make the scene a 2D scene
+
+Click an empty place in the viewport, and turn on **2D Scene** in the **World Settings**. Effects then stay on the plane of the scene, hit 2D colliders and are drawn among the sprites. **Plane** says how one looks at the scene: from above, or from the side.
+
+In code, `FScenePlane::Of(World)` gives the plane, and its `bFlat` is true in a 2D scene.
+
 ## Common tasks
 
 ### Change a sprite in code
@@ -275,6 +281,7 @@ The other camera properties are for 3D. See [3D Rendering](Rendering3D.md).
 
 | Property | Default | Effect |
 |---|---|---|
+| `bFlat` | false | **2D Scene**: all of the scene happens on its plane |
 | `Plane` | `TopDown` | `TopDown` puts sprites on the ground. `Side` puts them on a vertical plane |
 | `Gravity` | `(0, 0, -980)` | What pulls bodies, characters, cloth and particles, in centimeters per second squared |
 | `Background` | `#111317` | The color behind everything |

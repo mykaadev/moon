@@ -7,7 +7,6 @@
 #include "Particles/Libraries/LParticleStepsLibrary.h"
 #include "Particles/Types/FEffect.h"
 #include "Particles/Types/FEffectRun.h"
-#include "Rendering/Libraries/LRenderFramesLibrary.h"
 #include "Rendering/Types/RenderingTypes.h"
 #include "World/Components/CStaticMeshComponent.h"
 #include "World/Components/CTransformComponent.h"
@@ -292,12 +291,11 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
     FindEffects(World);
 
     // In a 2D scene effects lie on its plane, as the renderer draws them there
-    const bool bFlat = LRenderFramesLibrary::IsFlat(World);
     const FScenePlane Plane = FScenePlane::Of(World);
 
     // Seen from above, what falls goes down the picture, as fast as gravity pulls it into the ground
     const FVector Gravity = LSceneLibrary::GetGravity(World);
-    const bool bFromAbove = bFlat && Plane.Plane == EScenePlane::TopDown;
+    const bool bFromAbove = Plane.bFlat && Plane.Plane == EScenePlane::TopDown;
     const FVector Fall = bFromAbove ? Plane.FromPlane(FVector2(0.0f, Gravity.Z)) : Gravity;
 
     const float Passed = LMathLibrary::Clamp(DeltaTime, 0.0f, LongestPause);
@@ -334,7 +332,7 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
             continue;
         }
         Run.Before = Run.Place;
-        Run.Place = bFlat ? FParticlePlace::MakeFlat(Run.Transform, Plane) : FParticlePlace::Make(Run.Transform);
+        Run.Place = Plane.bFlat ? FParticlePlace::MakeFlat(Run.Transform, Plane) : FParticlePlace::Make(Run.Transform);
         FWork Work;
         Work.Effect = Effect;
         Work.Run = &Run;

@@ -96,7 +96,9 @@ TEST_CASE("Particles.Collide")
 {
     // A fast one meets a thin wall of a 2D scene, bounces back and comes to rest on the ground
     const TUniquePtr<MWorld> World = MWorld::Create();
-    World->CreateEntity("World Settings").AddComponent<CSceneSettingsComponent>().Plane = EScenePlane::Side;
+    CSceneSettingsComponent& Settings = World->CreateEntity("World Settings").AddComponent<CSceneSettingsComponent>();
+    Settings.bFlat = true;
+    Settings.Plane = EScenePlane::Side;
     SPhysics2DSubsystem& Physics = World->AddSubsystem<SPhysics2DSubsystem>(ETickGroup::Physics);
     for (const bool bWall : {false, true})
     {

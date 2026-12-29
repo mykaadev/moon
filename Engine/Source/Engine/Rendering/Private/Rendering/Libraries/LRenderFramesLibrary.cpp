@@ -54,28 +54,12 @@ FRenderFrame LRenderFramesLibrary::Build(
         AddDebugShapes(*Debug, World, Alpha, Frame);
     }
 
-    Frame.bFlatEffects = HasFlatEffects(World, Frame.Scene);
+    Frame.bFlatEffects = Frame.Plane.bFlat && !Frame.Scene.IsPerspective();
 
     // A perspective camera shows a 3D scene even when it is empty
     Frame.bScene = Frame.bScene || World.HasAny<CStaticMeshComponent>()
         || (Frame.Camera.bValid && Frame.Scene.IsPerspective());
     return Frame;
-}
-
-bool LRenderFramesLibrary::IsFlat(MWorld& World)
-{
-    FSceneView View;
-    View.Projection = ECameraProjection::Orthographic;
-    if (const FEntity Camera = World.FindViewCamera(); Camera.IsValid())
-    {
-        View.Projection = Camera.GetComponent<CCameraComponent>().Projection;
-    }
-    return HasFlatEffects(World, View);
-}
-
-bool LRenderFramesLibrary::HasFlatEffects(MWorld& World, const FSceneView& View)
-{
-    return !View.IsPerspective() && !World.HasAny<CStaticMeshComponent>();
 }
 
 void LRenderFramesLibrary::AddPostProcesses(MWorld& World, FEntity Camera, const MPostProcessRegistry& PostProcesses, FSceneView& View)

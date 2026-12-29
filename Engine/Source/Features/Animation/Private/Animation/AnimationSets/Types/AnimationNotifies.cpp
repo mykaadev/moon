@@ -3,7 +3,6 @@
 #include "Animation/Animators/Types/FAnimatorEvents.h"
 #include "Audio/Subsystems/SSoundPlayerSubsystem.h"
 #include "Particles/Subsystems/SEffectsSubsystem.h"
-#include "Rendering/Libraries/LRenderFramesLibrary.h"
 #include "World/Objects/MWorld.h"
 #include "World/Prefabs/Subsystems/SPrefabLibrarySubsystem.h"
 #include "World/Types/FScenePlane.h"
@@ -54,9 +53,8 @@ void FEffectNotify::OnBegin(const FAnimationNotifyRun& Run) const
         return;
     }
     FTransform Place = Run.Entity.ComputeWorldTransform();
-    if (LRenderFramesLibrary::IsFlat(World))
+    if (const FScenePlane Plane = FScenePlane::Of(World); Plane.bFlat)
     {
-        const FScenePlane Plane = FScenePlane::Of(World);
         Place.Location = Place.Location + Plane.FromPlane(FVector2(Run.bMirror ? -Offset.Y : Offset.Y, Offset.Z).Rotated(Plane.ToPlaneAngle(Place.Rotation)));
     }
     else

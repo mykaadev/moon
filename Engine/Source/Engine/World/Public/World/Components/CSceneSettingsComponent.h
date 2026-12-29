@@ -6,6 +6,11 @@
 // A scene's settings, held by one entity: 2D plane, gravity, background color and notes
 struct MSTRUCT(DisplayName("World Settings")) CSceneSettingsComponent final
 {
+    /** True for a 2D scene: all of it happens on its plane */
+    MPROPERTY(EditAnywhere, DisplayName("2D Scene"),
+        Tooltip("Everything happens on the plane below: effects stay on it, hit 2D bodies and are drawn among the sprites. Off for a 3D scene"))
+    bool bFlat = false;
+
     /** The 2D plane: the editor looks at it from above or from the front */
     MPROPERTY(EditAnywhere, Tooltip("The scene's 2D plane: top-down on XY, or a side view on YZ"))
     EScenePlane Plane = EScenePlane::TopDown;

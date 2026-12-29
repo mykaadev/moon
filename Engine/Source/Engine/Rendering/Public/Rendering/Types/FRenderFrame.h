@@ -79,7 +79,7 @@ struct FRenderFrame final
     /** True when the frame draws a 3D scene: meshes, 3D debug shapes, or a perspective camera */
     bool bScene = false;
 
-    /** True when effects lie among the 2D sprites; false when they are in the 3D scene */
+    /** True when effects lie among the sprites of a 2D scene; false when they are in the 3D scene */
     bool bFlatEffects = false;
 
     /** True when more than one directional light shines, of which only the brightest lights the scene */
