@@ -80,7 +80,11 @@ TEST_CASE("A step keeps each of many entities once, as it was before the first c
     REQUIRE(History.Cancel().IsOk());
     CHECK(HaveName("Second"));
     CHECK(History.IsOpen());
-    Rename("After");
+    for (int32 Index = 0; Index < Count; ++Index)
+    {
+        // The one around it told of these already, so it does not have to again
+        Project.World->FindById(Ids[Index]).SetName("After");
+    }
     History.End();
     CHECK_FALSE(History.IsOpen());
     REQUIRE(History.Undo().IsOk());

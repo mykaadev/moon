@@ -152,6 +152,15 @@ TResult<void> MTransactions::Cancel()
     {
         AddChange(Dropped);
     }
+
+    // The transactions around it still have the entities that they told of, so what these change from now on can be undone
+    for (int32 Index = 0; Depth > 0 && Index < Dropped.Before.Num(); ++Index)
+    {
+        if (Dropped.Before[Index].bAlive)
+        {
+            Keep(World.FindById(Dropped.Before[Index].Id), MoveTemp(Dropped.Before[Index]));
+        }
+    }
     return Done;
 }
 
