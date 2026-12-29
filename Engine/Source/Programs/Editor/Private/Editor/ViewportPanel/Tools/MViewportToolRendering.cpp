@@ -97,7 +97,7 @@ void MViewportTool::RenderEditView(MRenderer& Renderer, TOptional<FFrozenCulling
     // The edit world as the view sees it: scene meshes, debug drawing and overlay, then sprites
     Editor.GetShownWorld().RefreshTransforms();
     const FRenderViewDesc& Mode = Editor.GetApplication().GetRegistries().GetRegistry<MRenderViewRegistry>().FindMode(LViewportMenusLibrary::GetMode(Editor));
-    Renderer.Clear(LRenderViewsLibrary::GetBackground(Mode.Output, LViewportDrawingLibrary::GetBackground(Editor, LUILibrary::GetStyle().Colors.Base)));
+    Renderer.Clear(LRenderViewsLibrary::GetBackground(Mode.Look, LViewportDrawingLibrary::GetBackground(Editor, LUILibrary::GetStyle().Colors.Base)));
     Renderer.SetCamera(FCameraView());
     RenderScene(Renderer, Mode, Frozen);
     DrawSceneOverlay(Renderer);
@@ -109,9 +109,9 @@ void MViewportTool::RenderEditView(MRenderer& Renderer, TOptional<FFrozenCulling
     };
     TArray<FSpriteQuad> Quads = Data.bShowSprites ? LViewportDrawingLibrary::GatherSprites(Data, Editor, FindTexture) : TArray<FSpriteQuad>();
     Quads.Append(LViewportDrawingLibrary::GatherDropPreview(Data, Editor, FindTexture));
-    Renderer.SetViewMode(Mode.Output);
-    DrawSpriteQuads(Renderer, Quads, Mode.Output == ESceneViewMode::Wireframe);
-    Renderer.SetViewMode(ESceneViewMode::Lit);
+    Renderer.SetLook(Mode.Look);
+    DrawSpriteQuads(Renderer, Quads, Mode.Look.Surfaces == EViewSurfaces::Edges);
+    Renderer.SetLook(FViewLook());
 }
 
 void MViewportTool::DrawSpriteQuads(MRenderer& Renderer, const TArray<FSpriteQuad>& Quads, bool bWireframe)

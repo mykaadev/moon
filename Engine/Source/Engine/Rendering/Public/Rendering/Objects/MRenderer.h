@@ -209,8 +209,8 @@ public: // Functions
     /** Draws a line in screen space, Thickness pixels wide */
     void DrawLine(FVector2 From, FVector2 To, FColor Color, float Thickness = 1.0f);
 
-    /** How the following 2D drawing shows in a view mode; each frame starts lit */
-    void SetViewMode(ESceneViewMode Mode);
+    /** Shows the following 2D drawing with the look of a view mode; each frame starts lit */
+    void SetLook(const FViewLook& InLook);
 
 private: // Types
     /** A part of what is drawn into, in pixels */
@@ -391,7 +391,7 @@ private: // Variables
     FColor ClearColor = FColor::Black();
 
     /** How the 2D drawing shows */
-    ESceneViewMode ViewMode = ESceneViewMode::Lit;
+    FViewLook Look;
 
     /** The camera that world-space drawing uses */
     FCameraView Camera;

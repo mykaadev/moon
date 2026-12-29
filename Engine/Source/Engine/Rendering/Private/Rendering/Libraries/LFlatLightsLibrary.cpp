@@ -18,7 +18,7 @@ static float Cross(FVector2 From, FVector2 To)
 
 bool LFlatLightsLibrary::AreLit(const FRenderFrame& Frame)
 {
-    return Frame.Plane.bFlat && Frame.Scene.ViewMode == ESceneViewMode::Lit && (Frame.Found.bAny || !Frame.Lights.IsEmpty());
+    return Frame.Plane.bFlat && Frame.Scene.Look.IsPicture() && (Frame.Found.bAny || !Frame.Lights.IsEmpty());
 }
 
 FFlatLights LFlatLightsLibrary::Make(const FRenderFrame& Frame, FVector2 Min, FVector2 Max)

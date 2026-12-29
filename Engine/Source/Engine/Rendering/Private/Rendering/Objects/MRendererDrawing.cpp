@@ -16,9 +16,9 @@ void MRenderer::SetCamera(const FCameraView& InCamera)
     Camera = InCamera;
 }
 
-void MRenderer::SetViewMode(ESceneViewMode Mode)
+void MRenderer::SetLook(const FViewLook& InLook)
 {
-    ViewMode = Mode;
+    Look = InLook;
 }
 
 void MRenderer::FillRect(FVector2 Position, FVector2 Size, FColor Color)
@@ -196,12 +196,12 @@ void MRenderer::AddQuad(const TStaticArray<FVector2, 4>& Corners, const TStaticA
 
 FColor MRenderer::GetViewColor(FColor Color, const FDrawBatch& Batch) const
 {
-    if (ViewMode == ESceneViewMode::Draws)
+    if (Look.Color == EViewColor::Draws)
     {
         // A batch is one GPU draw; where its indices start tells it from the frame's other batches
         return LRenderViewsLibrary::GetHashColor(Batch.FirstIndex).WithAlpha(Color.A);
     }
-    if (!LRenderViewsLibrary::HasLayers(ViewMode))
+    if (!Look.HasLayers())
     {
         return Color;
     }
@@ -215,7 +215,7 @@ FDrawBatch& MRenderer::GetBatch(bool bAdds, bool bLit)
     FDrawPass& Pass = DrawList->Passes.Last();
     TArray<FDrawBatch>& Batches = Pass.Batches;
     const uint32 NextIndex = static_cast<uint32>(DrawList->Indices.Num());
-    const bool bLayers = LRenderViewsLibrary::HasLayers(ViewMode);
+    const bool bLayers = Look.HasLayers();
     const int32 FlatView = bLit ? Pass.FlatViews.Num() - 1 : IndexNone;
     if (Batches.Num() > (Pass.Overs.IsEmpty() ? 0 : Pass.Overs.Last().BatchCount))
     {

@@ -19,7 +19,7 @@ struct FTonemapConstants
     float BloomIntensity;
 
     // How the image is shown, one of the Show values
-    uint ViewMode;
+    uint Mode;
 };
 
 // The lit scene, exposed and tonemapped
@@ -66,7 +66,7 @@ static const float3 FalseColors[13] = {
 float4 FragmentMain(FScreenOutput Input) : SV_Target
 {
     const float4 Scene = Textures[NonUniformResourceIndex(Constants.Texture)].SampleLevel(Input.TextureCoordinate, 0.0);
-    if (Constants.ViewMode == ShowFalseColor)
+    if (Constants.Mode == ShowFalseColor)
     {
         if (Scene.a < 0.5)
         {
@@ -76,11 +76,11 @@ float4 FragmentMain(FScreenOutput Input) : SV_Target
         const int Band = int(clamp(floor(Stops + 0.5), -6.0, 6.0));
         return float4(FalseColors[Band + 6], 1.0);
     }
-    if (Constants.ViewMode == ShowRaw)
+    if (Constants.Mode == ShowRaw)
     {
         return Scene.a < 0.5 ? float4(0.0) : float4(ToDisplay(Scene.rgb), 1.0);
     }
-    if (Constants.ViewMode == ShowDisplay)
+    if (Constants.Mode == ShowDisplay)
     {
         return Scene.a < 0.5 ? float4(0.0) : float4(saturate(Scene.rgb), 1.0);
     }

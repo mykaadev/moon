@@ -30,26 +30,42 @@ struct FRenderVertex final
     FVector2 TextureCoordinate;
 };
 
-// What the shaders of a 3D view draw, numbered as the shaders number them
-enum class ESceneViewMode : uint8
+// How the triangles of a 3D view are drawn
+enum class EViewSurfaces : uint8
 {
-    /** The lit scene, exposed and tonemapped */
+    /** With their materials, in the scene's light */
     Lit,
 
-    /** Each surface in its base color, without light */
+    /** Each pixel in one color, which EViewColor chooses */
+    Colors,
+
+    /** Their edges only */
+    Edges,
+
+    /** Each surface adds its color to the pixel, the hidden ones too */
+    Layers,
+
+    /** Each surface adds its color to the pixel when it is drawn over what was there */
+    Overdraw,
+};
+
+// The color of a pixel of a debug view, numbered as DebugViews.slang numbers them
+enum class EViewColor : uint8
+{
+    /** None: the surface shows itself */
+    None,
+
+    /** Its base color, without light */
     Unlit,
 
     /** The light alone, on surfaces of middle gray */
     Lighting,
 
-    /** The edges of the triangles only */
-    Wireframe,
+    /** One gray for the edges of all triangles */
+    Edge,
 
-    /** How many layers of surface each pixel drew, from dark red through yellow to white */
-    Complexity,
-
-    /** Each pixel's brightness in stops from middle gray, as a fixed ramp of colors */
-    ExposureFalseColor,
+    /** The first color of the ramp, a step for each time a pixel is drawn */
+    Step,
 
     /** Each GPU draw in a color of its own, so the meshes and sprites that draw together share one */
     Draws,
@@ -57,59 +73,124 @@ enum class ESceneViewMode : uint8
     /** Each placed mesh in a color of its own */
     Instances,
 
-    /** The mip level each pixel's texture reads, from full size through smaller and smaller */
+    /** Each triangle in a color of its own */
+    Triangles,
+
+    /** The mip level that its texture reads, from full size through smaller and smaller */
     MipLevels,
 
-    /** The level of the sun's shadow map each pixel reads, from the sharpest through wider and wider texels */
+    /** The level of the sun's shadow map that it reads, from the sharpest through wider and wider texels */
     ShadowLevels,
 
-    /** Whether the page of the shadow map each pixel reads was drawn this frame or kept */
+    /** Each page of the sun's shadow map in a color of its own */
+    ShadowPages,
+
+    /** Whether the page of the shadow map that it reads was drawn this frame or kept */
     ShadowUpdates,
 
     /** The meshes that moved this step in red, over the others in gray */
     Moved,
 
-    /** How often the triangles of each cluster were made simpler, from the full mesh on */
-    ClusterLevels,
-
     /** The meshes sent to the GPU this frame in orange, over the others in gray */
     Uploaded,
 
-    /** The meshes seen last frame, and those occlusion culling's second test found */
+    /** The meshes seen last frame, and those that the second test of occlusion culling found */
     Occlusion,
 
-    /** How many point and spot lights reach each pixel's cell of the light grid */
+    /** How many point and spot lights reach its cell of the light grid */
     LightCells,
 
     /** Each cluster in a color of its own, over the meshes drawn whole in gray */
     Clusters,
 
-    /** The clusters the camera draws, and those it culls by why; for a camera with frozen culling */
-    ClusterCull,
-
-    /** How many pixels each cluster strays from the full mesh */
-    DetailError,
-
     /** Each block of clusters, which culling can skip as one, in a color of its own */
     ClusterBlocks,
 
-    /** Each page of the sun's shadow map in a color of its own */
-    ShadowPages,
+    /** How often the triangles of its cluster were made simpler, from the full mesh on */
+    ClusterLevels,
 
-    /** How far each pixel moved on the picture since last frame, in pixels */
+    /** The clusters that the camera draws, and those it culls by why; for a camera with frozen culling */
+    ClusterCull,
+
+    /** How many pixels its cluster strays from the full mesh */
+    DetailError,
+
+    /** How far it moved on the picture since last frame, in pixels */
     Velocity,
+};
 
-    /** How much of the frames before each pixel kept when its edges were smoothed */
+// How the light of a 3D view becomes the colors of the picture, numbered as Tonemap.slang numbers them
+enum class ETonemapMode : uint32
+{
+    /** Exposed and tonemapped */
+    Lit,
+
+    /** Exposed, in false colors by stops from middle gray */
+    FalseColor,
+
+    /** The colors as they are, only encoded for the display */
+    Raw,
+
+    /** The colors as they are, which the display has already */
+    Display,
+};
+
+// What a view shows of the smoothing of its edges
+enum class ESmoothingView : uint8
+{
+    /** Nothing: the smoothed picture */
+    None,
+
+    /** How much of the frames before each pixel kept */
     History,
 
-    /** Each time a pixel was drawn over adds one step of red */
-    Overdraw,
+    /** Which pixels show something thinner than a pixel, and so keep their past */
+    Thin,
+};
 
-    /** Each triangle in a color of its own */
-    Triangles,
+// What a view mode changes about how a scene is drawn. The passes read only this, so a new mode needs no change in them
+struct FViewLook final
+{
+    /** The lit scene */
+    FViewLook() = default;
 
-    /** Which pixels show something thinner than a pixel, and so keep their past when edges are smoothed */
-    ThinPixels,
+    /** Each pixel in the debug color InColor, shown by InTonemap */
+    FViewLook(EViewColor InColor, ETonemapMode InTonemap = ETonemapMode::Display)
+        : Surfaces(EViewSurfaces::Colors),
+          Color(InColor),
+          Tonemap(InTonemap)
+    {
+    }
+
+    /** True for the scene as a player sees it, with bloom and post processes */
+    [[nodiscard]] bool IsPicture() const { return Surfaces == EViewSurfaces::Lit && Tonemap == ETonemapMode::Lit; }
+
+    /** True when it holds the scene's light, which the probe reads */
+    [[nodiscard]] bool HasSceneLight() const { return Surfaces == EViewSurfaces::Lit || Tonemap == ETonemapMode::Lit; }
+
+    /** True when it adds up what is drawn over each pixel */
+    [[nodiscard]] bool HasLayers() const { return Surfaces == EViewSurfaces::Layers || Surfaces == EViewSurfaces::Overdraw; }
+
+    /** How the triangles are drawn */
+    EViewSurfaces Surfaces = EViewSurfaces::Lit;
+
+    /** The debug color of each pixel, when the surfaces do not show themselves */
+    EViewColor Color = EViewColor::None;
+
+    /** How the light becomes the picture */
+    ETonemapMode Tonemap = ETonemapMode::Lit;
+
+    /** What it shows of the smoothing of edges */
+    ESmoothingView Smoothing = ESmoothingView::None;
+
+    /** True when its color needs to know the cluster of each pixel */
+    bool bClusters = false;
+
+    /** True when the clusters that culling leaves out are drawn too */
+    bool bCulledClusters = false;
+
+    /** The colors that the shaders draw with, in display space; none for a look without a ramp */
+    TArrayView<const FColor> Ramp = {};
 };
 
 // The scene's light at one pixel of a view, read back from the GPU
@@ -459,11 +540,8 @@ struct FSceneView final
     /** How the sun's shadows are drawn */
     FShadowSettings Shadows;
 
-    /** What the view shows */
-    ESceneViewMode ViewMode = ESceneViewMode::Lit;
-
-    /** The colors the view mode's shaders draw with, in display space; none for a mode without a ramp */
-    TArrayView<const FColor> Ramp = {};
+    /** What the view mode changes */
+    FViewLook Look;
 
     /** World to clip space relative to another eye, to cull by; unset to cull by what it sees */
     TOptional<FMatrix44> CullViewProjection;

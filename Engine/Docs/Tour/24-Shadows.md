@@ -102,7 +102,7 @@ After the meshes are drawn, their depth tells where each pixel is in the world. 
 
 ## Look at the pages
 
-<!-- stop {"id": "shadows-view", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp", "from": "FRenderViewDesc ShadowLevels(\"shadow.levels\"", "to": "AddMode(Registries, MoveTemp(ShadowUpdates));", "mark": ["\"shadow.levels\"", "\"shadow.pages\"", "\"shadow.updates\""], "checked": "e9a849aa3123"} -->
+<!-- stop {"id": "shadows-view", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp", "from": "FRenderViewDesc ShadowLevels(\"shadow.levels\"", "to": "AddMode(Registries, MoveTemp(ShadowUpdates));", "mark": ["\"shadow.levels\"", "\"shadow.pages\"", "\"shadow.updates\""], "checked": "29dbabc0d9bb"} -->
 
 Type `show shadow.updates` in the command bar. Red is a page that is drawn in this frame, and green is a page that was kept. Yellow is a place whose own page is missing, so it shows a coarser one. While nothing moves, not even the camera, nothing is red. If much stays red, look for a mesh that moves without need, or a sun that turns quickly. The Directional Light has the settings: `Distance`, `Sharpness`, and two biases against dark stripes.
 

@@ -25,8 +25,7 @@ FRenderFrame LRenderFramesLibrary::Build(
 {
     FRenderFrame Frame;
     Frame.Alpha = Alpha;
-    LRenderViewsLibrary::SetMode(
-        Debug != nullptr && Views != nullptr ? Views->FindMode(Debug->GetMode()) : MRenderViewRegistry::Lit, Frame.Scene);
+    Frame.Scene.Look = Debug != nullptr && Views != nullptr ? Views->FindMode(Debug->GetMode()).Look : FViewLook();
     Frame.Plane = FScenePlane::Of(World);
     AddCamera(World, Alpha, Frame);
     if (Frame.Camera.bValid)
@@ -37,7 +36,7 @@ FRenderFrame LRenderFramesLibrary::Build(
     AddLocalLights(World, Alpha, Frame.Lights);
 
     // A view mode shows the scene's own colors, which a post process would change
-    if (PostProcesses != nullptr && Frame.Scene.ViewMode == ESceneViewMode::Lit && Frame.Camera.bValid)
+    if (PostProcesses != nullptr && Frame.Scene.Look.IsPicture() && Frame.Camera.bValid)
     {
         AddPostProcesses(World, World.FindViewCamera(), *PostProcesses, Frame.Scene);
         if (Frame.Plane.bFlat)

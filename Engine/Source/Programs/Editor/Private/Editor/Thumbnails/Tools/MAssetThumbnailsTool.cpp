@@ -185,7 +185,7 @@ void MAssetThumbnailsTool::Draw(MRenderer& Renderer, FDrawnAsset& Asset, MWorld&
     {
         Frame.Scene.SunDirection = (-TowardSun).GetSafeNormal();
     }
-    Asset.bFailed = !Painter.Draw(Renderer, Asset.Picture, Size, World, Frame, LRenderViewsLibrary::GetBackground(Mode.Output, Asset.Background));
+    Asset.bFailed = !Painter.Draw(Renderer, Asset.Picture, Size, World, Frame, LRenderViewsLibrary::GetBackground(Mode.Look, Asset.Background));
 }
 
 void MAssetThumbnailsTool::ForgetDrawn()

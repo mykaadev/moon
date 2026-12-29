@@ -386,24 +386,37 @@ What a post process cannot do:
 
 ## Add a view mode
 
-A mode that draws with an output the shaders already have is one registration in a module's `Register`:
+A mode that draws with a debug color the shaders already have is one registration in a module's `Register`:
 
 ```cpp
 #include "Rendering/Libraries/LRenderViewsLibrary.h"
 #include "Rendering/Types/FRenderViewDesc.h"
 
-FRenderViewDesc Terrain("terrain.detail", "Terrain Detail", ESceneViewMode::ClusterLevels);
-Terrain.Ramp = DetailColors;
+FRenderViewDesc Terrain("terrain.detail", "Terrain Detail", EViewColor::ClusterLevels);
+Terrain.Look.bClusters = true;
+Terrain.Look.Ramp = DetailColors;
 LRenderViewsLibrary::AddMode(Registries, MoveTemp(Terrain));
 ```
 
-`AddMode` also registers the mode's debug category, with its legend. A frame reads the mode from `MRenderViewRegistry` when `LRenderFramesLibrary::Build` makes it. A new shader output needs more:
+`AddMode` also registers the mode's debug category, with its legend. A frame reads the mode from `MRenderViewRegistry` when `LRenderFramesLibrary::Build` makes it.
 
-1. Add a value to `ESceneViewMode`.
+The `FViewLook` of a mode says how it draws, and the passes of the renderer read only that:
+
+| Field | What it chooses |
+|---|---|
+| `Surfaces` | `Lit` draws the materials in the scene's light, `Colors` one debug color for each pixel, `Edges` the lines of the triangles. `Layers` and `Overdraw` add a color for each surface |
+| `Color` | The debug color of each pixel |
+| `Tonemap` | How the light becomes the picture: `Lit` with exposure, `FalseColor` by stops, `Raw` linear colors as they are, `Display` colors that are ready |
+| `Smoothing` | A view of the smoothing of edges in place of the picture |
+| `bClusters`, `bCulledClusters` | That the color needs the cluster of each pixel, or that the culled clusters are drawn too |
+| `Ramp` | Up to 8 colors for the shader |
+
+A look made from an `EViewColor` has the `Surfaces` and the `Tonemap` for it. A new debug color needs more:
+
+1. Add a value to `EViewColor`.
 2. Add a constant with the same number and the color to `DebugViews.slang`.
-3. Choose its pipeline in `LVulkanMeshPassLibrary::GetPipeline`.
-4. Choose its tonemapping in `LVulkanPostProcessLibrary::GetTonemapMode`.
-5. Register a mode that draws with it.
+3. If it shows something that no other color does, find it out in `MakeDebugPixel` of `MeshSurface.slang`.
+4. Register a mode that draws with it.
 
 The mode then appears in the **Show** menu and in the `show` command. [View Modes](Views.md) lists them all.
 

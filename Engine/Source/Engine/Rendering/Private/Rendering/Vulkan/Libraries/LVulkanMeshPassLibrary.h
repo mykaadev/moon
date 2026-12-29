@@ -18,7 +18,7 @@ public: // Functions
     static void Record(FVulkanScenePass& Pass, const struct FCullConstants& Cull);
 
     /** The pipeline that draws the meshes in the view Mode */
-    [[nodiscard]] static EScenePipeline GetPipeline(ESceneViewMode Mode);
+    [[nodiscard]] static EScenePipeline GetPipeline(EViewSurfaces Surfaces);
 
     /** What the shaders of the meshes get while they draw for Pass, culled with Cull */
     [[nodiscard]] static struct FMeshConstants MakeConstants(const FVulkanScenePass& Pass, const struct FCullConstants& Cull);

@@ -18,7 +18,7 @@ static constexpr float LeastHeight = 0.005f;
 
 bool LVulkanSkyLibrary::IsLit(const FDrawScene& Scene)
 {
-    return Scene.View.Sky.IsSet() && LRenderViewsLibrary::HasSceneLight(Scene.View.ViewMode);
+    return Scene.View.Sky.IsSet() && Scene.View.Look.HasSceneLight();
 }
 
 bool LVulkanSkyLibrary::IsDrawn(const FDrawScene& Scene)
@@ -29,8 +29,7 @@ bool LVulkanSkyLibrary::IsDrawn(const FDrawScene& Scene)
 bool LVulkanSkyLibrary::ShowsAir(const FDrawScene& Scene)
 {
     const FSceneView& View = Scene.View;
-    return LRenderViewsLibrary::HasSceneLight(View.ViewMode) && View.ViewMode != ESceneViewMode::Lighting
-        && View.IsPerspective();
+    return View.Look.Surfaces == EViewSurfaces::Lit && View.IsPerspective();
 }
 
 void LVulkanSkyLibrary::RecordTables(FVulkanScenePass& Pass)

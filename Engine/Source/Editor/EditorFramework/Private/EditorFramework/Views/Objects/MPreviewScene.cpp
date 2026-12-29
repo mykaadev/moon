@@ -221,5 +221,5 @@ void MPreviewScene::Render(MRenderer& Renderer)
     {
         Frame.DebugShapes = MakeBones();
     }
-    (void)Painter.Draw(Renderer, Picture, Size, *World, Frame, LRenderViewsLibrary::GetBackground(Mode.Output, BackgroundColor));
+    (void)Painter.Draw(Renderer, Picture, Size, *World, Frame, LRenderViewsLibrary::GetBackground(Mode.Look, BackgroundColor));
 }

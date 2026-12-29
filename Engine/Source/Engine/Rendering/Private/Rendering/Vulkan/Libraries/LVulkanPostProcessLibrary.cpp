@@ -29,7 +29,7 @@ void LVulkanPostProcessLibrary::RecordExposure(FVulkanScenePass& Pass)
     LVulkanBarriersLibrary::Use(Commands, Pass.Frame, Measured);
 
     // Views that show their colors as they are keep the last exposure
-    const ETonemapMode Tonemap = GetTonemapMode(View.ViewMode);
+    const ETonemapMode Tonemap = View.Look.Tonemap;
     if (Tonemap == ETonemapMode::Lit || Tonemap == ETonemapMode::FalseColor)
     {
         FExposureConstants Exposure;
@@ -195,20 +195,20 @@ FTonemapConstants LVulkanPostProcessLibrary::GetTonemapConstants(const FVulkanSc
     const bool bBloom = HasBloom(Scene) && !Images.Bloom.IsEmpty();
     FTonemapConstants Constants;
     Constants.Exposure = Pass.State->Exposure->Address;
-    const bool bSmoothing = LVulkanAntiAliasingLibrary::ShowsSmoothing(Scene.View.ViewMode) && Pass.State->bSmoothed;
+    const bool bSmoothing = Scene.View.Look.Smoothing != ESmoothingView::None && Pass.State->bSmoothed;
     Constants.Texture = bSmoothing ? Images.SmoothingView->TextureIndex : Pass.GetLight().TextureIndex;
     Constants.Tonemapper = Scene.View.Exposure.Tonemapper == ETonemapper::AgX ? 0u : 1u;
     Constants.Bloom = bBloom ? Images.Bloom[0]->TextureIndex : 0u;
     Constants.BloomLevels = static_cast<uint32>(Images.Bloom.Num());
     Constants.BloomIntensity = LMathLibrary::Clamp(Scene.View.BloomIntensity, 0.0f, 1.0f);
-    Constants.ViewMode = GetTonemapMode(Scene.View.ViewMode);
+    Constants.Mode = Scene.View.Look.Tonemap;
     return Constants;
 }
 
 int32 LVulkanPostProcessLibrary::CountPostProcesses(const FVulkanScenePass& Pass)
 {
     const FSceneView& View = Pass.Scene->View;
-    if (View.ViewMode != ESceneViewMode::Lit)
+    if (!View.Look.IsPicture())
     {
         return 0;
     }
@@ -287,47 +287,9 @@ void LVulkanPostProcessLibrary::ReadProbe(MVulkanDevice& Device, FVulkanViewSlot
     InFlight.ProbePixel.Reset();
 }
 
-ETonemapMode LVulkanPostProcessLibrary::GetTonemapMode(ESceneViewMode Mode)
-{
-    switch (Mode)
-    {
-    case ESceneViewMode::Lit:
-    case ESceneViewMode::Lighting:
-        return ETonemapMode::Lit;
-    case ESceneViewMode::ExposureFalseColor:
-        return ETonemapMode::FalseColor;
-    case ESceneViewMode::Unlit:
-    case ESceneViewMode::Wireframe:
-        return ETonemapMode::Raw;
-    case ESceneViewMode::Complexity:
-    case ESceneViewMode::Draws:
-    case ESceneViewMode::Instances:
-    case ESceneViewMode::MipLevels:
-    case ESceneViewMode::ShadowLevels:
-    case ESceneViewMode::ShadowUpdates:
-    case ESceneViewMode::ShadowPages:
-    case ESceneViewMode::Moved:
-    case ESceneViewMode::ClusterLevels:
-    case ESceneViewMode::Uploaded:
-    case ESceneViewMode::Occlusion:
-    case ESceneViewMode::LightCells:
-    case ESceneViewMode::Clusters:
-    case ESceneViewMode::ClusterCull:
-    case ESceneViewMode::DetailError:
-    case ESceneViewMode::ClusterBlocks:
-    case ESceneViewMode::Velocity:
-    case ESceneViewMode::History:
-    case ESceneViewMode::ThinPixels:
-    case ESceneViewMode::Overdraw:
-    case ESceneViewMode::Triangles:
-        return ETonemapMode::Display;
-    }
-    return ETonemapMode::Lit;
-}
-
 bool LVulkanPostProcessLibrary::HasBloom(const FDrawScene& Scene)
 {
-    return Scene.View.BloomIntensity > 0.0f && Scene.View.ViewMode == ESceneViewMode::Lit;
+    return Scene.View.BloomIntensity > 0.0f && Scene.View.Look.IsPicture();
 }
 
 void LVulkanPostProcessLibrary::ReserveBloom(MVulkanDevice& Device, FVulkanSceneImages& Images)

@@ -17,7 +17,7 @@
 void LVulkanSeeThroughLibrary::Plan(FVulkanScenePass& Pass, const MInstanceScene& Instances)
 {
     // The debug views show them as they show everything else
-    if (LVulkanMeshPassLibrary::GetPipeline(Pass.Scene->View.ViewMode) != EScenePipeline::Mesh)
+    if (Pass.Scene->View.Look.Surfaces != EViewSurfaces::Lit)
     {
         return;
     }

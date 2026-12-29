@@ -39,7 +39,7 @@ VkDeviceAddress LVulkanSceneGroupsLibrary::Prepare(FVulkanScenePass& Pass)
     Work.Shadows.Tasks = State.GroupTasks->Address + ListBytes;
     Work.Shadows.Dispatch = State.GroupDispatch->Address + offsetof(FGroupDispatches, Shadows);
     Work.Count = static_cast<uint32>(Pass.GroupCount);
-    Work.ShowCulled = Pass.Scene->View.ViewMode == ESceneViewMode::ClusterCull ? 1u : 0u;
+    Work.ShowCulled = Pass.Scene->View.Look.bCulledClusters ? 1u : 0u;
     std::memcpy(Buffer->Mapped, &Work, sizeof(Work));
     Device.FlushBuffer(*Buffer);
     return Buffer->Address;

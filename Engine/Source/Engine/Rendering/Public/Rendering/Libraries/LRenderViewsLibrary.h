@@ -15,9 +15,6 @@ public: // Functions
     /** Adds Desc to the view modes of Registries; a BarOrder above 0 puts it on the bar */
     static void AddMode(class MRegistries& Registries, struct FRenderViewDesc Desc, int32 BarOrder = 0);
 
-    /** Has View draw in Mode: its shader output and its colors */
-    static void SetMode(const struct FRenderViewDesc& Mode, FSceneView& View);
-
     /** The legend Mode shows under its label: its ramp's colors and names */
     [[nodiscard]] static TArray<struct FDebugLegendEntry> GetLegend(const struct FRenderViewDesc& Mode);
 
@@ -47,14 +44,8 @@ public: // Functions
     /** The six planes View's camera culls by, facing in, relative to its eye */
     [[nodiscard]] static TStaticArray<FPlane, 6> GetCullPlanes(const FSceneView& View, const FMatrix44& ViewProjection);
 
-    /** True when a view in Mode holds the scene's light that the probe reads */
-    [[nodiscard]] static bool HasSceneLight(ESceneViewMode Mode);
-
-    /** True when a view in Mode adds up what is drawn over each pixel */
-    [[nodiscard]] static bool HasLayers(ESceneViewMode Mode);
-
-    /** What a view in Mode is cleared to: black where layers add up, otherwise Usual */
-    [[nodiscard]] static FColor GetBackground(ESceneViewMode Mode, FColor Usual);
+    /** What a view with Look is cleared to: black where layers add up, otherwise Usual */
+    [[nodiscard]] static FColor GetBackground(const FViewLook& Look, FColor Usual);
 
     /** The false-color ramp's color for Stop, in whole stops from middle gray */
     [[nodiscard]] static FColor GetFalseColor(int32 Stop);

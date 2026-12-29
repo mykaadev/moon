@@ -95,13 +95,13 @@ void LVulkanAntiAliasingLibrary::Record(FVulkanScenePass& Pass)
     vkCmdEndRendering(Pass.Commands);
 
     // The views of the smoothing are drawn from the same images, so they do not change the picture they show
-    if (ShowsSmoothing(View.ViewMode))
+    if (View.Look.Smoothing != ESmoothingView::None)
     {
         if (!Images.SmoothingView.IsValid())
         {
             Images.SmoothingView = Pass.Device->MakeTarget(Pass.Size, MVulkanScenePipelines::LightFormat, "Smoothing view");
         }
-        const EScenePipeline Pipeline = View.ViewMode == ESceneViewMode::ThinPixels ? EScenePipeline::AntiAliasThin : EScenePipeline::AntiAliasView;
+        const EScenePipeline Pipeline = View.Look.Smoothing == ESmoothingView::Thin ? EScenePipeline::AntiAliasThin : EScenePipeline::AntiAliasView;
         LVulkanBarriersLibrary::Use(Pass.Commands, Pass.Frame, FGpuAccess(*Images.SmoothingView, EGpuUse::ColorTarget));
         LVulkanSceneDrawsLibrary::DrawOver(Pass, *Images.SmoothingView, Pipeline, Constants, false);
         LVulkanBarriersLibrary::Use(Pass.Commands, Pass.Frame, FGpuAccess(*Images.SmoothingView, EGpuUse::ShaderRead));
@@ -109,11 +109,6 @@ void LVulkanAntiAliasingLibrary::Record(FVulkanScenePass& Pass)
     LVulkanPostProcessLibrary::ProbeSeen(Pass);
     State.LastHistory = 1 - State.LastHistory;
     ++State.HistoryFrames;
-}
-
-bool LVulkanAntiAliasingLibrary::ShowsSmoothing(ESceneViewMode Mode)
-{
-    return Mode == ESceneViewMode::History || Mode == ESceneViewMode::ThinPixels;
 }
 
 void LVulkanAntiAliasingLibrary::AddAccesses(const FVulkanScenePass& Pass, TArrayView<FGpuAccess> Accesses, int32& Count)
@@ -126,10 +121,7 @@ void LVulkanAntiAliasingLibrary::AddAccesses(const FVulkanScenePass& Pass, TArra
 
 bool LVulkanAntiAliasingLibrary::IsSmoothed(const FDrawScene& Scene)
 {
-    const ESceneViewMode Mode = Scene.View.ViewMode;
-    const bool bShowsLight =
-        Mode == ESceneViewMode::Lit || Mode == ESceneViewMode::ExposureFalseColor || ShowsSmoothing(Mode);
-    return Scene.Settings.bAntiAliasing && Scene.View.IsPerspective() && bShowsLight;
+    return Scene.Settings.bAntiAliasing && Scene.View.IsPerspective() && Scene.View.Look.Surfaces == EViewSurfaces::Lit;
 }
 
 bool LVulkanAntiAliasingLibrary::ReserveImages(FVulkanScenePass& Pass)

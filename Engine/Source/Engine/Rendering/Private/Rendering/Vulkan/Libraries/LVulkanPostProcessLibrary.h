@@ -30,9 +30,6 @@ public: // Functions
     /** Reads into OutProbe the light the view's probe asked for, if it asked */
     static void ReadProbe(class MVulkanDevice& Device, FVulkanViewSlot& InFlight, TOptional<FLightProbe>& OutProbe);
 
-    /** How the tonemap shows the image in the view Mode */
-    [[nodiscard]] static ETonemapMode GetTonemapMode(ESceneViewMode Mode);
-
     /** Writes what post processes and overlays read the depth of the view with, and gives its address */
     [[nodiscard]] static VkDeviceAddress WriteScene(FVulkanScenePass& Pass);
 

@@ -96,7 +96,7 @@ The CPU does not know how many clusters are left, and does not wait to find out.
 
 ## See what is skipped
 
-<!-- stop {"id": "sees-view", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp", "from": "FRenderViewDesc ClusterCull(\"clustercull\"", "to": "AddMode(Registries, MoveTemp(ClusterCull));", "mark": ["\"clustercull\"", "ESceneViewMode::ClusterCull", "ClusterCullLabels"], "checked": "44c46c1f62ef"} -->
+<!-- stop {"id": "sees-view", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp", "from": "FRenderViewDesc ClusterCull(\"clustercull\"", "to": "AddMode(Registries, MoveTemp(ClusterCull));", "mark": ["\"clustercull\"", "EViewColor::ClusterCull", "ClusterCullLabels"], "checked": "7ab2c44f117f"} -->
 
 This view mode draws the skipped clusters too. A cluster is green when it is drawn, blue when it is outside of the view, orange when it faces away, and red when something hides it. Type `show clustercull` in the command bar, then `show culling.freeze`, and move the camera. The culling stays where it was, and you see from the side what the camera left out.
 
@@ -106,11 +106,11 @@ This view mode draws the skipped clusters too. A cluster is green when it is dra
 
 ## Add a view mode
 
-<!-- stop {"id": "sees-own", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp", "from": "void LRenderViewsLibrary::AddMode(", "to": null, "mark": ["MDebugCategoryRegistry>().Register", "MRenderViewRegistry>().Register", "GetLegend("], "checked": "2ceae813daae"} -->
+<!-- stop {"id": "sees-own", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp", "from": "void LRenderViewsLibrary::AddMode(", "to": null, "mark": ["MDebugCategoryRegistry>().Register", "MRenderViewRegistry>().Register", "GetLegend("], "checked": "fc3a3b70d24f"} -->
 
-A view mode is an `FRenderViewDesc`: a name, a label, and one of the outputs that the shaders have. Fill `Ramp` with colors, and `Labels` if the colors need names. Both only point at your arrays, so make those `static`. Then call `LRenderViewsLibrary::AddMode` in the `Register` function of your module. The mode is now in the Show menu and in the `show` command, with a legend made from the colors and labels.
+A view mode is an `FRenderViewDesc`: a name, a label, and a look, such as one of the debug colors that the shaders have. Fill the `Ramp` of the look with colors, and `Labels` if the colors need names. Both only point at your arrays, so make those `static`. Then call `LRenderViewsLibrary::AddMode` in the `Register` function of your module. The mode is now in the Show menu and in the `show` command, with a legend made from the colors and labels.
 
-For an output that no shader has yet, add a value to `ESceneViewMode`. In `DebugViews.slang`, add a constant with the same number, and its color to `DebugColor`. Then choose its pipeline in `LVulkanMeshPassLibrary::GetPipeline` and its tonemapping in `LVulkanPostProcessLibrary::GetTonemapMode`. Shipping builds have no view modes.
+For a color that no shader has yet, add a value to `EViewColor`. In `DebugViews.slang`, add a constant with the same number, and its color to `DebugColor`. The passes of the renderer need no change, because they read only the look. Shipping builds have no view modes.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp`](../../Source/Engine/Rendering/Private/Rendering/Libraries/LRenderViewsLibrary.cpp)
 

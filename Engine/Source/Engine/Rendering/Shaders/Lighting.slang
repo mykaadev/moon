@@ -47,7 +47,7 @@ struct FSceneConstants
     uint Orthographic;
 
     // What the debug entry point shows
-    uint ViewMode;
+    uint ViewColor;
     uint Unused6;
 
     // The pages of the sun's shadow map; null for no shadows

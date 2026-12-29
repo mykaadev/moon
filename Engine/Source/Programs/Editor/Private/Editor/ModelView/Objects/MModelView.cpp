@@ -266,6 +266,6 @@ void MModelView::Render(MRenderer& Renderer)
     {
         Frame.Grid = LViewportDrawingLibrary::MakeGrid(View, *World, LUILibrary::GetStyle().Colors.TextFaint);
     }
-    const FColor Background = bShowChecker ? FColor::Transparent() : LRenderViewsLibrary::GetBackground(Mode.Output, BackgroundColor);
+    const FColor Background = bShowChecker ? FColor::Transparent() : LRenderViewsLibrary::GetBackground(Mode.Look, BackgroundColor);
     (void)Painter.Draw(Renderer, Picture, PictureSize, *World, Frame, Background);
 }

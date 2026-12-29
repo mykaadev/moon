@@ -16,22 +16,6 @@ inline constexpr int32 MaxCullViews = 1 + LShadowPagesLibrary::MaxLevels;
 /** The most levels a depth pyramid has: enough for views 65536 pixels across */
 inline constexpr uint32 MaxPyramidLevels = 16;
 
-/** How the tonemap shows the scene's light, numbered as the tonemap shader reads it */
-enum class ETonemapMode : uint32
-{
-    /** Exposed and tonemapped */
-    Lit,
-
-    /** Exposed, in false colors by stops */
-    FalseColor,
-
-    /** The colors as they are */
-    Raw,
-
-    /** Colors already in display space */
-    Display,
-};
-
 // One level of shadow pages as the shaders read it
 struct FShadowLevelConstants final
 {
@@ -352,8 +336,8 @@ struct FSceneConstants final
     /** 1 for a view without perspective */
     uint32 Orthographic = 0;
 
-    /** The view mode, numbered as ESceneViewMode */
-    uint32 ViewMode = 0;
+    /** The debug color, numbered as EViewColor */
+    uint32 ViewColor = 0;
     uint32 Unused6 = 0;
 
     /** Where FShadowPageConstants is, or zero for no shadows */
@@ -1196,7 +1180,7 @@ struct FTonemapConstants final
     float BloomIntensity = 0.0f;
 
     /** How the image is shown */
-    ETonemapMode ViewMode = ETonemapMode::Lit;
+    ETonemapMode Mode = ETonemapMode::Lit;
 };
 
 // What every post process reads first: the picture the passes before it made

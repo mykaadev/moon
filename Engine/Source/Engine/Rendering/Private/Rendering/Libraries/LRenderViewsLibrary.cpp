@@ -130,106 +130,124 @@ static constexpr float FrozenDepth = 10000.0f;
 void LRenderViewsLibrary::RegisterViews(MRegistries& Registries)
 {
     AddMode(Registries, MRenderViewRegistry::Lit, 1);
-    AddMode(Registries, FRenderViewDesc("unlit", "Unlit", ESceneViewMode::Unlit), 2);
-    AddMode(Registries, FRenderViewDesc(FName::FromRuntime(WireframeMode), "Wireframe", ESceneViewMode::Wireframe), 3);
-    AddMode(Registries, FRenderViewDesc("lighting", "Lighting", ESceneViewMode::Lighting), 4);
+    AddMode(Registries, MRenderViewRegistry::Unlit, 2);
 
-    FRenderViewDesc Complexity("complexity", "Complexity", ESceneViewMode::Complexity);
-    Complexity.Ramp = ComplexityRamp;
+    FRenderViewDesc Wireframe(FName::FromRuntime(WireframeMode), "Wireframe", FViewLook(EViewColor::Edge, ETonemapMode::Raw));
+    Wireframe.Look.Surfaces = EViewSurfaces::Edges;
+    AddMode(Registries, MoveTemp(Wireframe), 3);
+    AddMode(Registries, FRenderViewDesc("lighting", "Lighting", FViewLook(EViewColor::Lighting, ETonemapMode::Lit)), 4);
+
+    FRenderViewDesc Complexity("complexity", "Complexity", EViewColor::Step);
+    Complexity.Look.Surfaces = EViewSurfaces::Layers;
+    Complexity.Look.Ramp = ComplexityRamp;
     AddMode(Registries, MoveTemp(Complexity), 5);
 
-    AddMode(Registries, FRenderViewDesc("exposure", "Exposure False Color", ESceneViewMode::ExposureFalseColor));
-    AddMode(Registries, FRenderViewDesc("draws", "Draws", ESceneViewMode::Draws));
-    AddMode(Registries, FRenderViewDesc("instances", "Instances", ESceneViewMode::Instances));
+    FRenderViewDesc Exposure("exposure", "Exposure False Color");
+    Exposure.Look.Tonemap = ETonemapMode::FalseColor;
+    AddMode(Registries, MoveTemp(Exposure));
 
-    FRenderViewDesc Mips("mips", "Mip Levels", ESceneViewMode::MipLevels);
-    Mips.Ramp = MipRamp;
+    AddMode(Registries, FRenderViewDesc("draws", "Draws", EViewColor::Draws));
+    AddMode(Registries, FRenderViewDesc("instances", "Instances", EViewColor::Instances));
+
+    FRenderViewDesc Mips("mips", "Mip Levels", EViewColor::MipLevels);
+    Mips.Look.Ramp = MipRamp;
     Mips.Labels = MipLabels;
     Mips.bNoValue = true;
     AddMode(Registries, MoveTemp(Mips));
 
-    FRenderViewDesc ShadowLevels("shadow.levels", "Shadow Levels", ESceneViewMode::ShadowLevels);
-    ShadowLevels.Ramp = MipRamp;
+    FRenderViewDesc ShadowLevels("shadow.levels", "Shadow Levels", EViewColor::ShadowLevels);
+    ShadowLevels.Look.Ramp = MipRamp;
     ShadowLevels.Labels = ShadowLevelLabels;
     ShadowLevels.bNoValue = true;
     AddMode(Registries, MoveTemp(ShadowLevels));
 
-    FRenderViewDesc ShadowPages("shadow.pages", "Shadow Pages", ESceneViewMode::ShadowPages);
+    FRenderViewDesc ShadowPages("shadow.pages", "Shadow Pages", EViewColor::ShadowPages);
     ShadowPages.bNoValue = true;
     AddMode(Registries, MoveTemp(ShadowPages));
 
-    FRenderViewDesc ShadowUpdates("shadow.updates", "Shadow Pages Drawn", ESceneViewMode::ShadowUpdates);
-    ShadowUpdates.Ramp = ShadowUpdateRamp;
+    FRenderViewDesc ShadowUpdates("shadow.updates", "Shadow Pages Drawn", EViewColor::ShadowUpdates);
+    ShadowUpdates.Look.Ramp = ShadowUpdateRamp;
     ShadowUpdates.Labels = ShadowUpdateLabels;
     AddMode(Registries, MoveTemp(ShadowUpdates));
 
-    FRenderViewDesc Moved("moved", "Moved", ESceneViewMode::Moved);
-    Moved.Ramp = MovedRamp;
+    FRenderViewDesc Moved("moved", "Moved", EViewColor::Moved);
+    Moved.Look.Ramp = MovedRamp;
     Moved.Labels = MovedLabels;
     AddMode(Registries, MoveTemp(Moved));
 
-    FRenderViewDesc Levels("clusterlevels", "Cluster Levels", ESceneViewMode::ClusterLevels);
-    Levels.Ramp = MipRamp;
+    FRenderViewDesc Levels("clusterlevels", "Cluster Levels", EViewColor::ClusterLevels);
+    Levels.Look.bClusters = true;
+    Levels.Look.Ramp = MipRamp;
     Levels.Labels = ClusterLevelLabels;
     AddMode(Registries, MoveTemp(Levels));
 
-    FRenderViewDesc LevelErrors("detailerror", "Pixels Astray", ESceneViewMode::DetailError);
-    LevelErrors.Ramp = LightCellRamp;
+    FRenderViewDesc LevelErrors("detailerror", "Pixels Astray", EViewColor::DetailError);
+    LevelErrors.Look.bClusters = true;
+    LevelErrors.Look.Ramp = LightCellRamp;
     LevelErrors.Labels = DetailErrorLabels;
     LevelErrors.bNoValue = true;
     AddMode(Registries, MoveTemp(LevelErrors));
 
-    FRenderViewDesc Uploaded("uploaded", "Instances Uploaded", ESceneViewMode::Uploaded);
-    Uploaded.Ramp = UploadedRamp;
+    FRenderViewDesc Uploaded("uploaded", "Instances Uploaded", EViewColor::Uploaded);
+    Uploaded.Look.Ramp = UploadedRamp;
     Uploaded.Labels = UploadedLabels;
     AddMode(Registries, MoveTemp(Uploaded));
 
-    FRenderViewDesc Occlusion("occlusion", "Occlusion", ESceneViewMode::Occlusion);
-    Occlusion.Ramp = OcclusionRamp;
+    FRenderViewDesc Occlusion("occlusion", "Occlusion", EViewColor::Occlusion);
+    Occlusion.Look.Ramp = OcclusionRamp;
     Occlusion.Labels = OcclusionLabels;
     AddMode(Registries, MoveTemp(Occlusion));
 
-    FRenderViewDesc LightCells("lights.cells", "Lights per Cell", ESceneViewMode::LightCells);
-    LightCells.Ramp = LightCellRamp;
+    FRenderViewDesc LightCells("lights.cells", "Lights per Cell", EViewColor::LightCells);
+    LightCells.Look.Ramp = LightCellRamp;
     LightCells.Labels = LightCellLabels;
     LightCells.bNoValue = true;
     AddMode(Registries, MoveTemp(LightCells));
 
-    FRenderViewDesc Clusters("clusters", "Clusters", ESceneViewMode::Clusters);
+    FRenderViewDesc Clusters("clusters", "Clusters", EViewColor::Clusters);
+    Clusters.Look.bClusters = true;
     Clusters.bNoValue = true;
     AddMode(Registries, MoveTemp(Clusters));
 
-    FRenderViewDesc Blocks("clusterblocks", "Cluster Blocks", ESceneViewMode::ClusterBlocks);
+    FRenderViewDesc Blocks("clusterblocks", "Cluster Blocks", EViewColor::ClusterBlocks);
+    Blocks.Look.bClusters = true;
     Blocks.bNoValue = true;
     AddMode(Registries, MoveTemp(Blocks));
 
-    FRenderViewDesc ClusterCull("clustercull", "Cluster Culling", ESceneViewMode::ClusterCull);
-    ClusterCull.Ramp = ClusterCullRamp;
+    FRenderViewDesc ClusterCull("clustercull", "Cluster Culling", EViewColor::ClusterCull);
+    ClusterCull.Look.bClusters = true;
+    ClusterCull.Look.bCulledClusters = true;
+    ClusterCull.Look.Ramp = ClusterCullRamp;
     ClusterCull.Labels = ClusterCullLabels;
     ClusterCull.bNoValue = true;
     AddMode(Registries, MoveTemp(ClusterCull));
 
-    FRenderViewDesc Velocity("velocity", "Velocity", ESceneViewMode::Velocity);
-    Velocity.Ramp = LightCellRamp;
+    FRenderViewDesc Velocity("velocity", "Velocity", EViewColor::Velocity);
+    Velocity.Look.Ramp = LightCellRamp;
     Velocity.Labels = VelocityLabels;
     Velocity.bNoValue = true;
     AddMode(Registries, MoveTemp(Velocity));
 
-    FRenderViewDesc History("history", "Smoothing History", ESceneViewMode::History);
-    History.Ramp = HistoryRamp;
+    FRenderViewDesc History("history", "Smoothing History");
+    History.Look.Tonemap = ETonemapMode::Display;
+    History.Look.Smoothing = ESmoothingView::History;
+    History.Look.Ramp = HistoryRamp;
     History.Labels = HistoryLabels;
     AddMode(Registries, MoveTemp(History));
 
-    FRenderViewDesc Thin("thin", "Thin Pixels", ESceneViewMode::ThinPixels);
-    Thin.Ramp = ThinRamp;
+    FRenderViewDesc Thin("thin", "Thin Pixels");
+    Thin.Look.Tonemap = ETonemapMode::Display;
+    Thin.Look.Smoothing = ESmoothingView::Thin;
+    Thin.Look.Ramp = ThinRamp;
     Thin.Labels = ThinLabels;
     AddMode(Registries, MoveTemp(Thin));
 
-    FRenderViewDesc Overdraw("overdraw", "Overdraw", ESceneViewMode::Overdraw);
-    Overdraw.Ramp = ComplexityRamp;
+    FRenderViewDesc Overdraw("overdraw", "Overdraw", EViewColor::Step);
+    Overdraw.Look.Surfaces = EViewSurfaces::Overdraw;
+    Overdraw.Look.Ramp = ComplexityRamp;
     AddMode(Registries, MoveTemp(Overdraw));
 
-    AddMode(Registries, FRenderViewDesc("triangles", "Triangles", ESceneViewMode::Triangles));
+    AddMode(Registries, FRenderViewDesc("triangles", "Triangles", EViewColor::Triangles));
 
     MDebugCategoryRegistry& Categories = Registries.GetRegistry<MDebugCategoryRegistry>();
     Categories.Register(
@@ -263,9 +281,9 @@ void LRenderViewsLibrary::RegisterViews(MRegistries& Registries)
 
 void LRenderViewsLibrary::AddMode(MRegistries& Registries, FRenderViewDesc Desc, int32 BarOrder)
 {
-    ENGINE_CHECKF(Desc.Labels.Num() <= Desc.Ramp.Num(),
+    ENGINE_CHECKF(Desc.Labels.Num() <= Desc.Look.Ramp.Num(),
         "The view mode '{}' has {} labels but only {} colors. Give each label its color in the ramp.", Desc.Label,
-        Desc.Labels.Num(), Desc.Ramp.Num());
+        Desc.Labels.Num(), Desc.Look.Ramp.Num());
     FDebugCategory Category(Desc.Name, Desc.Label, MRenderViewRegistry::Group);
     Category.bMode = true;
     Category.BarOrder = BarOrder;
@@ -277,7 +295,7 @@ void LRenderViewsLibrary::AddMode(MRegistries& Registries, FRenderViewDesc Desc,
 TArray<FDebugLegendEntry> LRenderViewsLibrary::GetLegend(const FRenderViewDesc& Mode)
 {
     TArray<FDebugLegendEntry> Legend;
-    if (Mode.Output == ESceneViewMode::ExposureFalseColor)
+    if (Mode.Look.Tonemap == ETonemapMode::FalseColor)
     {
         // A swatch per whole stop; the ends stand for everything past them
         for (int32 Stop = LowestStop - 1; Stop <= HighestStop + 1; ++Stop)
@@ -285,7 +303,7 @@ TArray<FDebugLegendEntry> LRenderViewsLibrary::GetLegend(const FRenderViewDesc& 
             Legend.Add(FDebugLegendEntry(GetFalseColor(Stop), GetStopLabel(Stop)));
         }
     }
-    if (HasLayers(Mode.Output))
+    if (Mode.Look.HasLayers())
     {
         const TArrayView<const int32> AllLayers(ComplexityLegendLayers);
         for (const int32 Layers : AllLayers)
@@ -297,7 +315,7 @@ TArray<FDebugLegendEntry> LRenderViewsLibrary::GetLegend(const FRenderViewDesc& 
     }
     for (int32 Index = 0; Index < Mode.Labels.Num(); ++Index)
     {
-        Legend.Add(FDebugLegendEntry(Mode.Ramp[Index], Mode.Labels[Index]));
+        Legend.Add(FDebugLegendEntry(Mode.Look.Ramp[Index], Mode.Labels[Index]));
     }
     if (Mode.bNoValue)
     {
@@ -506,12 +524,6 @@ TStaticArray<FPlane, 6> LRenderViewsLibrary::GetCullPlanes(const FSceneView& Vie
     return Planes;
 }
 
-void LRenderViewsLibrary::SetMode(const FRenderViewDesc& Mode, FSceneView& View)
-{
-    View.ViewMode = Mode.Output;
-    View.Ramp = Mode.Ramp;
-}
-
 FColor LRenderViewsLibrary::GetHashColor(uint32 Value)
 {
     // A 32-bit integer hash; values count from one, so zero is not the darkest gray
@@ -526,20 +538,9 @@ FColor LRenderViewsLibrary::GetHashColor(uint32 Value)
     return FColor(Channel(8), Channel(16), Channel(24), 255);
 }
 
-bool LRenderViewsLibrary::HasSceneLight(ESceneViewMode Mode)
+FColor LRenderViewsLibrary::GetBackground(const FViewLook& Look, FColor Usual)
 {
-    return Mode == ESceneViewMode::Lit || Mode == ESceneViewMode::Lighting
-        || Mode == ESceneViewMode::ExposureFalseColor || Mode == ESceneViewMode::History || Mode == ESceneViewMode::ThinPixels;
-}
-
-bool LRenderViewsLibrary::HasLayers(ESceneViewMode Mode)
-{
-    return Mode == ESceneViewMode::Complexity || Mode == ESceneViewMode::Overdraw;
-}
-
-FColor LRenderViewsLibrary::GetBackground(ESceneViewMode Mode, FColor Usual)
-{
-    return HasLayers(Mode) ? FColor::Black() : Usual;
+    return Look.HasLayers() ? FColor::Black() : Usual;
 }
 
 FColor LRenderViewsLibrary::GetComplexityColor(int32 Layers)

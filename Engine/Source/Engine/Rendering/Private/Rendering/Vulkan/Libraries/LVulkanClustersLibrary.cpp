@@ -20,9 +20,7 @@ bool LVulkanClustersLibrary::HasClusters(const MInstanceScene::FBatch& Batch)
 
 bool LVulkanClustersLibrary::IsShown(const FVulkanScenePass& Pass)
 {
-    const ESceneViewMode Mode = Pass.Scene->View.ViewMode;
-    return Mode == ESceneViewMode::Clusters || Mode == ESceneViewMode::ClusterCull || Mode == ESceneViewMode::ClusterLevels
-        || Mode == ESceneViewMode::DetailError || Mode == ESceneViewMode::ClusterBlocks;
+    return Pass.Scene->View.Look.bClusters;
 }
 
 void LVulkanClustersLibrary::Plan(FVulkanScenePass& Pass, TArrayView<const MInstanceScene::FBatch> Batches, int32 ViewCount,
@@ -254,7 +252,7 @@ VkDeviceAddress LVulkanClustersLibrary::Prepare(FVulkanScenePass& Pass)
     Work.LackBin = static_cast<uint32>(Plan.Bins.Num() - 1);
     Work.SingleCapacity = Plan.SingleCapacity;
     Work.FirstVisible = Plan.FirstVisible;
-    Work.ShowCulled = Pass.Scene->View.ViewMode == ESceneViewMode::ClusterCull ? 1u : 0u;
+    Work.ShowCulled = Pass.Scene->View.Look.bCulledClusters ? 1u : 0u;
     const FDetailView Pixel = LVulkanCullingLibrary::GetDetailView(*Pass.Scene, 1.0f);
     Work.PixelBase = Pixel.Base;
     Work.PixelPerDistance = Pixel.PerDistance;

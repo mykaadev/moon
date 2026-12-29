@@ -14,6 +14,7 @@
 #include "Rendering/MaterialGraphs/Types/FMaterialGraph.h"
 #include "Rendering/MaterialGraphs/Types/FMaterialPreviews.h"
 #include "Rendering/Objects/MRenderer.h"
+#include "Rendering/Registries/MRenderViewRegistry.h"
 #include "Rendering/Subsystems/SRenderAssetsSubsystem.h"
 #include "World/Graphs/Types/GraphKindTypes.h"
 
@@ -133,7 +134,7 @@ void MMaterialPreviewPane::DrawPicture(MRenderer& Renderer)
     View.ViewSize = LMathLibrary::Min(Cells.X, Cells.Y);
     const float Seconds = static_cast<float>(Editor.GetApplication().GetRunSeconds());
     View.Time = Seconds - LMathLibrary::Floor(Seconds / FSceneView::TimeAround) * FSceneView::TimeAround;
-    View.ViewMode = ESceneViewMode::Unlit;
+    View.Look = MRenderViewRegistry::Unlit.Look;
     Renderer.SetRenderTarget(Texture.Get());
     Renderer.Clear(FColor::Black());
     Renderer.StartScene(View, Scene);

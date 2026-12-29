@@ -687,7 +687,7 @@ public float4 GetDebugLight(FSurfacePoint Input, FSurfaceChange Change, FPixelSo
 // The same for a surface that is known already
 public float4 ShowSurface(FSurfacePoint Input, FSurfaceChange Change, FPixelSource Source, FSurface Surface)
 {
-    const uint Mode = Draw.Scene.ViewMode;
+    const uint Mode = Draw.Scene.ViewColor;
     if (Mode == DebugLighting)
     {
         // Every surface a fully rough middle gray that gives off nothing, so only the light differs
