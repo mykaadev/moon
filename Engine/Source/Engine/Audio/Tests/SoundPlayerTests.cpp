@@ -9,7 +9,12 @@
 #include "Core/Jobs/Objects/MJobSystem.h"
 #include "Core/Logging/Libraries/LLogLibrary.h"
 #include "Core/Misc/Libraries/LSystemLibrary.h"
+#include "Core/Modules/Objects/MRegistries.h"
+#include "Core/Modules/Registries/MKindRegistry.h"
+#include "Core/Modules/Types/FTestRegistries.h"
+#include "Core/Reflection/Libraries/LReflectionLibrary.h"
 #include "FLongOggFile.h"
+#include "World/Actions/Types/FAction.h"
 #include "World/Objects/MSession.h"
 
 #include <doctest/doctest.h>
@@ -146,5 +151,11 @@ TEST_CASE("A world sound follows reloads and retries a repaired file")
     REQUIRE(LAssetFileLibrary::Save(SoundFile, Meta, WavData).IsOk());
     REQUIRE(Changed());
     CHECK(Player.Play(Cue).IsValid());
+
+    // The build makes it an action, so flows and animations can play one, as it does with those of the World module
+    CHECK(FTestRegistries::GetLinked().GetRegistry<MKindRegistry>().GetStructs().Num() > 0);
+    const FKindInfo& Actions = LReflectionLibrary::GetKind<FAction>();
+    CHECK(Actions.Find("PlaySoundAction") != nullptr);
+    CHECK(Actions.Find("SwitchAction") != nullptr);
 }
 #endif
