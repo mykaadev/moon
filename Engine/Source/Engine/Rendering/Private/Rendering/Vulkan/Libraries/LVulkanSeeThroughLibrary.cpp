@@ -121,7 +121,7 @@ void LVulkanSeeThroughLibrary::Record(FVulkanScenePass& Pass, const FCullConstan
 {
     const VkCommandBuffer Commands = Pass.Commands;
     const FVulkanSceneImages& Images = *Pass.Images;
-    FGpuAccess Accesses[16] = {
+    FGpuAccess Accesses[17] = {
         FGpuAccess(*Images.Light, EGpuUse::ColorTarget),
         FGpuAccess(*Images.Depth, EGpuUse::DepthTarget),
         FGpuAccess(*Images.BehindLight, EGpuUse::ShaderRead),

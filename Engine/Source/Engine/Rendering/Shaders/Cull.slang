@@ -148,7 +148,7 @@ bool AddOnlyCluster(uint Target, FPrimitive Primitive, FBatchDraw Batch, uint Se
             InterlockedAdd(Constants.Counts->Triangles, Triangles);
         }
     }
-    AddCameraDraw(Work, Constants.Visible, Section, Whole.Bin, Cluster.IndexCount, Cluster.FirstIndex, Whole.VertexOffset,
+    AddSharedDraw(Work, Constants.Visible, Section, Whole.Bin, Cluster.IndexCount, Cluster.FirstIndex, Whole.VertexOffset,
                   GetStray(Primitive, Batch, Cluster));
     return true;
 }

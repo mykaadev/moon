@@ -140,6 +140,7 @@ static_assert(LShaderLayoutLibrary::Matches<FGpuClusterBlock>(BlockCullLayout, "
 static_assert(LShaderLayoutLibrary::Matches<FGpuCluster>(ClusterCullLayout, "FCluster"));
 static_assert(LShaderLayoutLibrary::Matches<FGpuClusterGroup>(ClusterCullLayout, "FClusterGroup"));
 static_assert(LShaderLayoutLibrary::Matches<FClusterDraw>(ClusterCullLayout, "FClusterDraw"));
+static_assert(LShaderLayoutLibrary::Matches<FClusterPlace>(ClusterCullLayout, "FClusterPlace"));
 static_assert(LShaderLayoutLibrary::Matches<FHzbConstants>(HzbLayout, "FHzbConstants"));
 static_assert(LShaderLayoutLibrary::Matches<MInstanceScene::FPrimitive>(ShadowLayout, "FPrimitive"));
 static_assert(LShaderLayoutLibrary::Matches<MInstanceScene::FSection>(ShadowLayout, "FSection"));

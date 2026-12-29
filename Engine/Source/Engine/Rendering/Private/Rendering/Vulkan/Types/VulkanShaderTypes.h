@@ -975,13 +975,15 @@ struct FSingleCluster final
 // The clusters that one run of draws of one view shows
 struct FClusterBin final
 {
-    /** Its first draw among the cluster draws, and how many it has room for */
+    /** Its first draw among the cluster draws, which is its first place too, and for how many of each it has room */
     uint32 First = 0;
     uint32 Capacity = 0;
 
-    /** How many places its meshes asked for, and how many draws show its clusters; culling raises them from 0 */
+    /** How many places its meshes asked for, how many draws show its clusters, and how many places those draws use; culling
+     * raises them from 0 */
     uint32 Reserved = 0;
     uint32 Count = 0;
+    uint32 Placed = 0;
 };
 
 // How many groups of a culling shader to start, as indirect dispatch reads it
@@ -1006,11 +1008,18 @@ struct FClusterDraw final
     uint32 FirstIndex = 0;
     int32 VertexOffset = 0;
     uint32 FirstInstance = 0;
+};
+static_assert(sizeof(FClusterDraw) == sizeof(VkDrawIndexedIndirectCommand), "Indirect drawing reads cluster draws");
 
-    /** How far what it draws may lie from the full mesh, in centimeters of the world */
+// What one copy of a cluster draw of the camera shows. A pixel knows its copy, but not its draw
+struct FClusterPlace final
+{
+    /** Where its triangles start among the indices */
+    uint32 FirstIndex = 0;
+
+    /** How far they may lie from the full mesh, in centimeters of the world */
     float Stray = 0.0f;
 };
-static_assert(offsetof(FClusterDraw, Stray) == sizeof(VkDrawIndexedIndirectCommand), "Indirect drawing reads cluster draws");
 
 // What the culling of clusters reads and writes in one frame of one view
 struct FClusterWork final
@@ -1025,11 +1034,12 @@ struct FClusterWork final
     VkDeviceAddress Singles = 0;
     VkDeviceAddress SingleDispatch = 0;
 
-    /** Where the bins and the cluster draws are */
+    /** Where the bins and the cluster draws are, and what each copy of those draws shows */
     VkDeviceAddress Bins = 0;
     VkDeviceAddress Draws = 0;
+    VkDeviceAddress Places = 0;
 
-    /** By draw, which cluster it shows and why it was culled; zero unless a debug view asks */
+    /** By place, which cluster it shows and why it was culled; zero unless a debug view asks */
     VkDeviceAddress Shown = 0;
 
     /** Bits of the clusters that the camera saw last frame, and this frame */

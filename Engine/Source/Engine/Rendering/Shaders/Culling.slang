@@ -162,13 +162,14 @@ public struct FSingleCluster
 // The clusters that one run of draws of one view shows
 public struct FClusterBin
 {
-    // Its first draw, and how many it has room for
+    // Its first draw, which is its first place too, and for how many of each it has room
     public uint First;
     public uint Capacity;
 
-    // How many places its meshes asked for, and how many draws show its clusters
+    // How many places its meshes asked for, how many draws show its clusters, and how many places those draws use
     public uint Reserved;
     public uint Count;
+    public uint Placed;
 };
 
 // The most groups that one side of a compute dispatch can have on every GPU; more go into the next row
@@ -195,8 +196,15 @@ public struct FClusterDraw
     public uint FirstIndex;
     public int VertexOffset;
     public uint FirstInstance;
+};
 
-    // How far what it draws may lie from the full mesh, in centimeters of the world
+// What one copy of a cluster draw of the camera shows. A pixel knows its copy, but not its draw
+public struct FClusterPlace
+{
+    // Where its triangles start among the indices
+    public uint FirstIndex;
+
+    // How far they may lie from the full mesh, in centimeters of the world
     public float Stray;
 };
 
@@ -215,8 +223,9 @@ public struct FClusterWork
     public FClusterDispatch* SingleDispatch;
     public FClusterBin* Bins;
     public FClusterDraw* Draws;
+    public FClusterPlace* Places;
 
-    // By draw: which cluster it shows and why it was culled; null unless a debug view asks
+    // By place: which cluster it shows and why it was culled; null unless a debug view asks
     public uint* Shown;
 
     // By placed mesh a run of bits, one per cluster: those the camera saw last frame, and this frame
@@ -300,37 +309,85 @@ public uint TakePlaces(FClusterDispatch* Dispatch, uint Count, uint GroupSize)
     return First;
 }
 
-// Adds a draw of triangles of section Section, which lie at most Stray from the full mesh, to Bin; gives its place among the draws
+// Writes the draw at Draw, whose copies take the places from Place on
+void WriteCameraDraw(FClusterWork* Work, uint Draw, uint Place, uint Copies, uint IndexCount, uint FirstIndex, int VertexOffset)
+{
+    FClusterDraw Command;
+    Command.IndexCount = IndexCount;
+    Command.InstanceCount = Copies;
+    Command.FirstIndex = FirstIndex;
+    Command.VertexOffset = VertexOffset;
+    Command.FirstInstance = Work.FirstVisible + Place;
+    Work.Draws[Draw] = Command;
+}
+
+// Writes that Place shows the triangles from FirstIndex on of section Section, which lie at most Stray from the full mesh
+void WritePlace(FClusterWork* Work, uint* Visible, uint Place, uint Section, uint FirstIndex, float Stray)
+{
+    FClusterPlace Shows;
+    Shows.FirstIndex = FirstIndex;
+    Shows.Stray = Stray;
+    Work.Places[Place] = Shows;
+    Visible[Work.FirstVisible + Place] = Section;
+}
+
+// Adds a draw of triangles of section Section, which lie at most Stray from the full mesh, to Bin; gives its place
 public uint AddCameraDraw(FClusterWork* Work, uint* Visible, uint Section, uint Bin, uint IndexCount, uint FirstIndex,
                           int VertexOffset, float Stray)
 {
     // One add for all threads of the wave when their draws go into the same bin, as they mostly do
-    uint First = 0;
+    uint Draw = 0;
+    uint Place = 0;
     if (WaveActiveAllEqual(Bin))
     {
         const uint Starts = WaveActiveCountBits(true);
         const uint Before = WavePrefixCountBits(true);
         if (WaveIsFirstLane())
         {
-            InterlockedAdd(Work.Bins[Bin].Count, Starts, First);
+            InterlockedAdd(Work.Bins[Bin].Count, Starts, Draw);
+            InterlockedAdd(Work.Bins[Bin].Placed, Starts, Place);
         }
-        First = WaveReadLaneFirst(First) + Before;
+        Draw = WaveReadLaneFirst(Draw) + Before;
+        Place = WaveReadLaneFirst(Place) + Before;
     }
     else
     {
-        InterlockedAdd(Work.Bins[Bin].Count, 1u, First);
+        InterlockedAdd(Work.Bins[Bin].Count, 1u, Draw);
+        InterlockedAdd(Work.Bins[Bin].Placed, 1u, Place);
     }
-    const uint Place = Work.Bins[Bin].First + First;
-    FClusterDraw Draw;
-    Draw.IndexCount = IndexCount;
-    Draw.InstanceCount = 1;
-    Draw.FirstIndex = FirstIndex;
-    Draw.VertexOffset = VertexOffset;
-    Draw.FirstInstance = Work.FirstVisible + Place;
-    Draw.Stray = Stray;
-    Work.Draws[Place] = Draw;
-    Visible[Work.FirstVisible + Place] = Section;
+    Draw += Work.Bins[Bin].First;
+    Place += Work.Bins[Bin].First;
+    WriteCameraDraw(Work, Draw, Place, 1, IndexCount, FirstIndex, VertexOffset);
+    WritePlace(Work, Visible, Place, Section, FirstIndex, Stray);
     return Place;
+}
+
+// Like AddCameraDraw, with one draw for all threads of the wave that show the same triangles of the same vertices. Many far copies of
+// a mesh do, and one draw with many copies costs the GPU less than a draw for each. A mesh that bends has vertices of its own
+public void AddSharedDraw(FClusterWork* Work, uint* Visible, uint Section, uint Bin, uint IndexCount, uint FirstIndex,
+                          int VertexOffset, float Stray)
+{
+    const uint3 Shown = uint3(Bin, FirstIndex, uint(VertexOffset));
+    bool bAdded = false;
+    while (!bAdded)
+    {
+        // Each turn adds the draw of the first thread that is left, with all that show the same
+        if (all(WaveReadLaneFirst(Shown) == Shown))
+        {
+            const uint Copies = WaveActiveCountBits(true);
+            uint First = 0;
+            if (WaveIsFirstLane())
+            {
+                uint Draw;
+                InterlockedAdd(Work.Bins[Bin].Count, 1u, Draw);
+                InterlockedAdd(Work.Bins[Bin].Placed, Copies, First);
+                First += Work.Bins[Bin].First;
+                WriteCameraDraw(Work, Work.Bins[Bin].First + Draw, First, Copies, IndexCount, FirstIndex, VertexOffset);
+            }
+            WritePlace(Work, Visible, WaveReadLaneFirst(First) + WavePrefixCountBits(true), Section, FirstIndex, Stray);
+            bAdded = true;
+        }
+    }
 }
 
 // How far Cluster of Primitive, drawn by Batch, lies from the full mesh at most, in centimeters of the world

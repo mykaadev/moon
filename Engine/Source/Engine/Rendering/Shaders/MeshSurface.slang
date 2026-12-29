@@ -718,7 +718,7 @@ public uint GetFirstCorner(uint Slot, FSection Section, uint Triangle)
     FClusterWork* Work = Draw.Clusters;
     const bool bCluster = Work != nullptr && Slot >= Work.FirstVisible;
     const uint First =
-        bCluster ? Work.Draws[Slot - Work.FirstVisible].FirstIndex : Draw.Sources[Section.Batch].FirstIndex;
+        bCluster ? Work.Places[Slot - Work.FirstVisible].FirstIndex : Draw.Sources[Section.Batch].FirstIndex;
     return First + Triangle * 3;
 }
 
@@ -726,7 +726,7 @@ public uint GetFirstCorner(uint Slot, FSection Section, uint Triangle)
 public float GetStray(uint Slot)
 {
     FClusterWork* Work = Draw.Clusters;
-    return Work != nullptr && Slot >= Work.FirstVisible ? Work.Draws[Slot - Work.FirstVisible].Stray : 0.0;
+    return Work != nullptr && Slot >= Work.FirstVisible ? Work.Places[Slot - Work.FirstVisible].Stray : 0.0;
 }
 
 // The mip level that anisotropic filtering reads of Texture where its coordinate changes by these per pixel

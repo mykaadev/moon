@@ -185,8 +185,9 @@ public: // Variables
     TUniquePtr<FVulkanBuffer> SingleClusters;
     TUniquePtr<FVulkanBuffer> SingleDispatch;
 
-    /** The draws of clusters that culling makes, and what a debug view shows of them */
+    /** The draws of clusters that culling makes, what each copy of them shows, and what a debug view shows of them */
     TUniquePtr<FVulkanBuffer> ClusterDraws;
+    TUniquePtr<FVulkanBuffer> ClusterPlaces;
     TUniquePtr<FVulkanBuffer> ClusterShown;
 
     /** For how many cluster draws, and tasks of the camera and of shadows, there is room. It grows with what the view asked for */

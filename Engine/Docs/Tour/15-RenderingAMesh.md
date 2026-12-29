@@ -84,7 +84,7 @@ This is the order of a frame in 3D: the GPU finds what is visible, draws the sha
 
 ## The mesh pass
 
-<!-- stop {"id": "mesh-pass", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanMeshPassLibrary.cpp", "from": "void LVulkanMeshPassLibrary::RecordPass(", "to": null, "mark": ["BeginRendering", "PushConstants", "DrawBatches", "vkCmdEndRendering"], "checked": "209883b9b546"} -->
+<!-- stop {"id": "mesh-pass", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanMeshPassLibrary.cpp", "from": "void LVulkanMeshPassLibrary::RecordPass(", "to": null, "mark": ["BeginRendering", "PushConstants", "DrawBatches", "vkCmdEndRendering"], "checked": "3c6367d6b986"} -->
 
 This pass selects the image to draw into, tells the shader where its data is, and draws the meshes in batches. When the GPU skips hidden meshes, the pass runs two times: first for the meshes that the last frame showed, then for those that came into view. The sky comes after it, so the GPU works out the sky only where there is no mesh.
 

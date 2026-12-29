@@ -137,6 +137,8 @@ A cluster's cone is tested in the space of its mesh, so it is right for a mesh t
 
 **Why neighbors share a draw.** A draw for each cluster means many draws. One draw for all clusters needs three corners for each triangle, because corners cannot be shared. A draw for each row of neighbors shares the corners and needs few draws. The engine draws them this way.
 
+**Why far copies share a draw.** A far mesh mostly shows one simple cluster, and many copies of it show the same one. The culling joins such copies into one draw with many instances. So a field of far plants needs few draws, and the picture is the same.
+
 The code is in `LVulkanClustersLibrary`, beside the other passes of the [renderer](Renderer.md).
 
 ## Limits

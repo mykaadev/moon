@@ -150,7 +150,7 @@ void LVulkanMeshPassLibrary::RecordPass(FVulkanScenePass& Pass, const FCullConst
     const bool bDraws = !Pass.Batches.IsEmpty();
     const bool bShown = LVulkanVisibilityLibrary::IsUsed(Pass);
     FVulkanImage& Target = bShown ? *Images.Shown : *Images.Light;
-    FGpuAccess Accesses[14] = {
+    FGpuAccess Accesses[15] = {
         FGpuAccess(Target, EGpuUse::ColorTarget),
         FGpuAccess(*Images.Depth, EGpuUse::DepthTarget),
         FGpuAccess(*State.Exposure, EGpuUse::ShaderRead),

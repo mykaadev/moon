@@ -390,7 +390,7 @@ void LVulkanShadowsLibrary::Record(FVulkanScenePass& Pass, const FVulkanShadowFr
     const FVulkanViewState& State = *Pass.State;
     FVulkanImage& Tiles = *Pass.Images->ShadowTiles;
     const MGpuZone Zone(*Pass.Frames, Commands, "GPU.Shadows");
-    FGpuAccess Drawn[9] = {
+    FGpuAccess Drawn[10] = {
         FGpuAccess(Tiles, EGpuUse::DepthTarget),
         FGpuAccess(*State.ShadowMemory, EGpuUse::ShaderRead),
         FGpuAccess(*State.ShadowArgs, EGpuUse::IndirectRead),
