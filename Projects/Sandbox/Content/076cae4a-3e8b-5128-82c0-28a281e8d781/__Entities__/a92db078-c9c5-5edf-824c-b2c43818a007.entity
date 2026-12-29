@@ -1,0 +1,13 @@
+[Object]
+Id = "a92db078-c9c5-5edf-824c-b2c43818a007"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+
+[Components.SceneSettings]
+Plane = "Side"
+bFlat = true
+Notes = "Tile layers with normal maps. Around the lamp is one tile, turned and mirrored in all eight ways, and the bright side of each faces the lamp. The ground has no normal map: it is flat, and hides the bumps of the wall behind it."

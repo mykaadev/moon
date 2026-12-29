@@ -1,0 +1,28 @@
+[Object]
+Id = "2eb8ddca-d9d0-52d2-8193-8244f686c2c1"
+Name = "Domes"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, -50.0, -30.0]
+
+[Components.TileLayer]
+TileSet = "a6dc411c-c09b-578e-a393-67082cbebbe2"
+DrawOrder = 1
+bCollides = false
+
+[[Components.TileLayer.Chunks]]
+X = -1
+Y = -1
+Tiles = "1023*0 1"
+
+[[Components.TileLayer.Chunks]]
+Y = -1
+Tiles = "992*0 1x 1y"
+
+[[Components.TileLayer.Chunks]]
+X = -1
+Tiles = "31*0 1xyt 31*0 1yt"
+
+[[Components.TileLayer.Chunks]]
+Tiles = "0 1xy 30*0 1xt 1t"

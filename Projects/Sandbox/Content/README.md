@@ -17,7 +17,7 @@
 | `Prefabs` | A marker prefab |
 | `Sounds` | `Bell`, `Drops`, `Hit`, `Thrust` and `Tune` |
 | `Input` | The input actions and their keys |
-| `Tiles` | The tile set `LevelTiles` and its texture |
+| `Tiles` | The tile set `LevelTiles` and its texture, and `StoneWallTiles` and `DomeTiles`, whose textures have normal maps |
 
 Each asset is one `.asset` file that holds its id. A scene or prefab keeps its entities in a folder named by its id. Move and rename assets in the Content Browser.
 
