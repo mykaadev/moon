@@ -173,9 +173,19 @@ TResult<void> MVulkanScene::AddPostProcess(const FPostProcessDesc& Desc)
     return Pipelines->AddPostProcess(Desc);
 }
 
-TResult<void> MVulkanScene::ReloadShader(FStringView Name, TArrayView<const uint32> Spirv)
+void MVulkanScene::ReloadShader(FStringView Name, TArray<uint32> Spirv)
 {
-    ENGINE_RETURN_IF_ERROR(Pipelines->Reload(Name, Spirv));
+    Pipelines->Reload(Name, MoveTemp(Spirv));
+}
+
+void MVulkanScene::UseReloaded()
+{
+    const TOptional<FString> Reloaded = Pipelines->TakeReloaded();
+    if (!Reloaded.IsSet())
+    {
+        return;
+    }
+    const FStringView Name = Reloaded.GetValue();
 
     // A new shadow or culling shader may draw other casters, so every shadow page is drawn again
     if (Name == "Shadow" || Name == "ShadowUpdate" || Name == "ShadowMark" || Name == "GroupCull" || Name == "Cull" || Name == "BlockCull" || Name == "ClusterCull")
@@ -204,7 +214,6 @@ TResult<void> MVulkanScene::ReloadShader(FStringView Name, TArrayView<const uint
             State.CloudShadowKey.Reset();
         }
     }
-    return {};
 }
 
 TOptional<FVulkanScenePass> MVulkanScene::FindPass(

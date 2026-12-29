@@ -29,9 +29,9 @@ const MVulkanTiles& MVulkanFrames::GetTiles() const
     return *Tiles;
 }
 
-TResult<void> MVulkanFrames::ReloadShader(FStringView Name, TArrayView<const uint32> Spirv)
+void MVulkanFrames::ReloadShader(FStringView Name, TArray<uint32> Spirv)
 {
-    return Scene->ReloadShader(Name, Spirv);
+    Scene->ReloadShader(Name, MoveTemp(Spirv));
 }
 
 void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, const FDrawList& List)

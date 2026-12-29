@@ -10,6 +10,7 @@
 #include "Rendering/Types/FPostProcessScene.h"
 #include "Rendering/Vulkan/Libraries/LVulkanPipelinesLibrary.h"
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
+#include "Rendering/Vulkan/Objects/MVulkanPipelineBatch.h"
 #include "Rendering/Vulkan/Objects/MVulkanFrames.h"
 #include "Rendering/Vulkan/Types/VulkanShaderTypes.h"
 
@@ -87,6 +88,8 @@
 #include "Shaders/WindView.spv.h"
 
 #include <cstddef>
+
+static constexpr FLogCategory LogPipelines = FLogCategory("Rendering");
 
 // Each struct the scene's shaders read places its fields where they do
 static_assert(LShaderLayoutLibrary::Matches<FSceneConstants>(MeshLayout, "FSceneConstants"));
@@ -211,6 +214,7 @@ MVulkanScenePipelines::MVulkanScenePipelines(MVulkanDevice& InDevice)
 
 MVulkanScenePipelines::~MVulkanScenePipelines()
 {
+    Reloads.Clear();
     const VkDevice Handle = Device.GetDevice();
     for (const VkPipeline Pipeline : Handles)
     {
@@ -237,44 +241,86 @@ void MVulkanScenePipelines::Bind(VkCommandBuffer Commands, EScenePipeline Pipeli
     vkCmdBindDescriptorSets(Commands, BindPoint, Layout, 0, 1, &TextureSet, 0, nullptr);
 }
 
-TResult<void> MVulkanScenePipelines::Reload(FStringView Name, TArrayView<const uint32> Spirv)
+void MVulkanScenePipelines::Reload(FStringView Name, TArray<uint32> Spirv)
 {
-    // Every pipeline of the file is made again, and all of them change, or none
-    TArray<FPipelineDesc> MatchingDescs;
-    TArray<VkPipeline*> Matching;
+    // What still waits for its turn is out of date
+    for (int32 Index = Reloads.Num() - 1; Index >= 0; --Index)
+    {
+        if (Reloads[Index]->Name == Name && !Reloads[Index]->Batch.IsValid())
+        {
+            Reloads.RemoveAt(Index);
+        }
+    }
+    TUniquePtr<FReload> Reload = MakeUnique<FReload>();
+    Reload->Name = FString(Name);
+    Reload->Spirv = MoveTemp(Spirv);
+    Reloads.Add(MoveTemp(Reload));
+}
+
+TOptional<FString> MVulkanScenePipelines::TakeReloaded()
+{
+    if (Reloads.IsEmpty())
+    {
+        return {};
+    }
+
+    // One shader at a time, so that they leave most cores to the program
+    if (!Reloads[0]->Batch.IsValid())
+    {
+        StartReload(*Reloads[0]);
+        return {};
+    }
+    if (!Reloads[0]->Batch->IsDone())
+    {
+        return {};
+    }
+
+    // Every pipeline of the file changes, or none
+    const TUniquePtr<FReload> Done = MoveTemp(Reloads[0]);
+    Reloads.RemoveAt(0);
+    const TResult<TArray<VkPipeline>> Made = Done->Batch->Take();
+    if (Made.IsError() || Made.GetValue().IsEmpty())
+    {
+        LLogLibrary::Error(LogPipelines, "The shader {} did not reload: {}", Done->Name,
+            Made.IsError() ? FString(Made.GetError().Message) : FString("no pipeline uses it."));
+        return {};
+    }
+    for (int32 Index = 0; Index < Done->Targets.Num(); ++Index)
+    {
+        Device.ReleaseLater([Handle = Device.GetDevice(), Old = *Done->Targets[Index]]
+        {
+            vkDestroyPipeline(Handle, Old, nullptr);
+        });
+        *Done->Targets[Index] = Made.GetValue()[Index];
+    }
+    LLogLibrary::Info(LogPipelines, "Reloaded the shader {}.", Done->Name);
+    return Done->Name;
+}
+
+void MVulkanScenePipelines::StartReload(FReload& Reload)
+{
+    TArray<FPipelineDesc> Matching;
     for (int32 Index = 0; Index < static_cast<int32>(EScenePipeline::Count); ++Index)
     {
-        if (FStringView(Descs[Index].Shader) == Name)
+        if (FStringView(Descs[Index].Shader) == Reload.Name)
         {
-            AddMakings(Index, MatchingDescs, Matching);
+            AddMakings(Index, Matching, Reload.Targets);
         }
     }
     for (const TUniquePtr<FPostPipeline>& Post : PostProcesses)
     {
-        if (Post->Shader.View() == Name)
+        if (Post->Shader == Reload.Name)
         {
-            MatchingDescs.Add(Post->Desc);
-            Matching.Add(&Post->Handle);
+            Matching.Add(Post->Desc);
+            Reload.Targets.Add(&Post->Handle);
         }
     }
-    if (Matching.IsEmpty())
+    for (FPipelineDesc& Desc : Matching)
     {
-        return MakeError("No pipeline uses the shader {}.", Name);
+        Desc.Spirv = Reload.Spirv;
     }
-    for (FPipelineDesc& Desc : MatchingDescs)
-    {
-        Desc.Spirv = Spirv;
-    }
-    const TResult<TArray<VkPipeline>> Created = CreateEach(MatchingDescs);
-    ENGINE_RETURN_IF_ERROR(Created);
-    const VkDevice Handle = Device.GetDevice();
-    vkDeviceWaitIdle(Handle);
-    for (int32 Made = 0; Made < Matching.Num(); ++Made)
-    {
-        vkDestroyPipeline(Handle, *Matching[Made], nullptr);
-        *Matching[Made] = Created.GetValue()[Made];
-    }
-    return {};
+    const int32 WorkerCount = LMathLibrary::Clamp(MJobSystem::GetDefaultWorkerCount() / 2, 1, LMathLibrary::Max(Matching.Num(), 1));
+    Reload.Batch = MakeUnique<MVulkanPipelineBatch>(Device, Layout, MoveTemp(Matching), WorkerCount);
 }
 
 TResult<VkPipeline> MVulkanScenePipelines::CreateGraph(EGraphPipeline Which, TArrayView<const uint32> Spirv, const char* Label) const
@@ -403,7 +449,8 @@ TResult<void> MVulkanScenePipelines::CreateAll()
         ENGINE_CHECKF(!Descs[Index].Spirv.IsEmpty(), "The pipeline {} of EScenePipeline has no description.", Index);
         AddMakings(Index, AllDescs, All);
     }
-    const TResult<TArray<VkPipeline>> Created = CreateEach(AllDescs);
+    const int32 WorkerCount = LMathLibrary::Min(MJobSystem::GetDefaultWorkerCount(), AllDescs.Num() - 1);
+    const TResult<TArray<VkPipeline>> Created = MVulkanPipelineBatch(Device, Layout, MoveTemp(AllDescs), WorkerCount).Take();
     ENGINE_RETURN_IF_ERROR(Created);
     for (int32 Made = 0; Made < All.Num(); ++Made)
     {
@@ -421,41 +468,6 @@ void MVulkanScenePipelines::AddMakings(int32 Index, TArray<FPipelineDesc>& OutDe
         OutDescs.Emplace(Descs[Index]).bWindBlows = true;
         OutHandles.Add(&WindHandles[Index]);
     }
-}
-
-TResult<TArray<VkPipeline>> MVulkanScenePipelines::CreateEach(const TArray<FPipelineDesc>& Each) const
-{
-    // A driver that has not kept them yet takes long for each one, so several threads share them
-    TArray<TResult<VkPipeline>> Made;
-    for (int32 Index = 0; Index < Each.Num(); ++Index)
-    {
-        Made.Add(TResult<VkPipeline>(static_cast<VkPipeline>(VK_NULL_HANDLE)));
-    }
-    MJobSystem(LMathLibrary::Min(MJobSystem::GetDefaultWorkerCount(), Each.Num() - 1)).ParallelFor(Each.Num(), 1, [this, &Each, &Made](int32 Begin, int32 End, int32)
-    {
-        for (int32 Index = Begin; Index < End; ++Index)
-        {
-            Made[Index] = LVulkanPipelinesLibrary::Create(Device, Each[Index], Each[Index].Spirv, Layout);
-        }
-    });
-    const TResult<VkPipeline>* const Failed = Made.FindByPredicate([](const TResult<VkPipeline>& Result) { return Result.IsError(); });
-    TArray<VkPipeline> Created;
-    for (const TResult<VkPipeline>& Result : Made)
-    {
-        if (Failed == nullptr)
-        {
-            Created.Add(Result.GetValue());
-        }
-        else if (Result.IsOk())
-        {
-            vkDestroyPipeline(Device.GetDevice(), Result.GetValue(), nullptr);
-        }
-    }
-    if (Failed != nullptr)
-    {
-        return Failed->GetError();
-    }
-    return Created;
 }
 
 void MVulkanScenePipelines::DescribeAll()

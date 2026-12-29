@@ -441,6 +441,7 @@ The mode then appears in the **Show** menu and in the `show` command. [View Mode
 | `MVulkanScene` | Runs the 3D passes |
 | `LVulkanSceneGroupsLibrary`, `LVulkanDetailRulesLibrary`, `LVulkanCullingLibrary`, `LVulkanShadowsLibrary`, `LVulkanMeshPassLibrary`, `LVulkanSkyLibrary`, `LVulkanCloudsLibrary`, `LVulkanFogLibrary`, `LVulkanSeeThroughLibrary`, `LVulkanAntiAliasingLibrary`, `LVulkanPostProcessLibrary` | The passes. `LVulkanSeeThroughLibrary` draws water and glass |
 | `MVulkanScenePipelines` | The shaders and pipelines of the 3D passes, and of the post processes that modules add |
+| `MVulkanPipelineBatch` | Pipelines that threads of their own make while the frames go on |
 | `MPostProcessRegistry`, `FPostProcessDesc` | The post processes that modules register |
 | `MVulkanPipelineCache` | The pipelines that the driver built before, in a file |
 | `MVulkanAssetStore` | Meshes, materials, and textures on the GPU |

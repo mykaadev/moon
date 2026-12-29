@@ -47,8 +47,11 @@ public: // Functions
     /** Makes the pipeline of a pass after the tonemap; passes are numbered in the order they are added */
     TResult<void> AddPostProcess(const struct FPostProcessDesc& Desc);
 
-    /** Uses the shader Name for every pipeline made from it; an error keeps the old ones */
-    TResult<void> ReloadShader(FStringView Name, TArrayView<const uint32> Spirv);
+    /** Starts to make every pipeline of the shader Name again, from Spirv, beside the frames */
+    void ReloadShader(FStringView Name, TArray<uint32> Spirv);
+
+    /** Uses the pipelines that ReloadShader started and that are ready now, and draws again what older ones left */
+    void UseReloaded();
 
     /** The pipelines every pass draws with, the 2D sprites' too */
     [[nodiscard]] const class MVulkanScenePipelines& GetPipelines() const { return *Pipelines; }

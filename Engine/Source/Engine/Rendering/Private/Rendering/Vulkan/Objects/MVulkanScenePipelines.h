@@ -3,6 +3,7 @@
 #include "Assets/Materials/Types/MaterialsTypes.h"
 #include "Core/CoreMinimal.h"
 #include "Rendering/Vulkan/Libraries/LVulkanPipelinesLibrary.h"
+#include "Rendering/Vulkan/Objects/MVulkanPipelineBatch.h"
 
 #include <volk.h>
 
@@ -221,8 +222,12 @@ public: // Functions
         vkCmdPushConstants(Commands, Layout, PushStages, 0, sizeof(ConstantsType), &Constants);
     }
 
-    /** Uses the shader Name for every pipeline made from it, after waiting for the GPU */
-    TResult<void> Reload(FStringView Name, TArrayView<const uint32> Spirv);
+    /** Starts to make every pipeline of the shader Name again, from Spirv. The old ones draw until TakeReloaded finds the new ones ready */
+    void Reload(FStringView Name, TArray<uint32> Spirv);
+
+    /** Uses what Reload started once it is ready, one shader for each call, and gives the shader's name. An error is logged and keeps the old
+     * pipelines. Call it each frame */
+    [[nodiscard]] TOptional<FString> TakeReloaded();
 
     /** One pipeline of the shader that a material graph wrote, for tools called Label. Any thread may call it */
     [[nodiscard]] TResult<VkPipeline> CreateGraph(EGraphPipeline Which, TArrayView<const uint32> Spirv, const char* Label) const;
@@ -317,6 +322,20 @@ private: // Types
         VkPipeline Handle = VK_NULL_HANDLE;
     };
 
+    // A shader that changed while the program runs
+    struct FReload final
+    {
+        /** The shader file's name, and its new SPIR-V */
+        FString Name;
+        TArray<uint32> Spirv;
+
+        /** Where its pipelines go */
+        TArray<VkPipeline*> Targets;
+
+        /** The pipelines, which end before the SPIR-V they are made from; none before its turn */
+        TUniquePtr<MVulkanPipelineBatch> Batch;
+    };
+
 private: // Functions
     /** Constructor */
     explicit MVulkanScenePipelines(class MVulkanDevice& InDevice);
@@ -327,8 +346,8 @@ private: // Functions
     /** Adds how the pipeline Index is made to OutDescs, and where it goes to OutHandles: twice for one that asks for the wind */
     void AddMakings(int32 Index, TArray<FPipelineDesc>& OutDescs, TArray<VkPipeline*>& OutHandles);
 
-    /** Makes a pipeline of each of Each, on several threads: all of them, or none and an error */
-    [[nodiscard]] TResult<TArray<VkPipeline>> CreateEach(const TArray<FPipelineDesc>& Each) const;
+    /** Starts to make the pipelines of Reload */
+    void StartReload(FReload& Reload);
 
     /** Describes every pipeline */
     void DescribeAll();
@@ -380,4 +399,7 @@ private: // Variables
 
     /** The passes modules added after the tonemap, by the index their runs name */
     TArray<TUniquePtr<FPostPipeline>> PostProcesses;
+
+    /** The shaders that changed, the oldest first. Only the first is being made */
+    TArray<TUniquePtr<FReload>> Reloads;
 };

@@ -76,7 +76,7 @@ The waiting copies are the first commands of the frame, so all that is drawn aft
 
 ## Two frames on their way
 
-<!-- stop {"id": "gpu-frames", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanFrames.cpp", "from": "void MVulkanFrames::BeginFrame(", "to": "AcquiredImage.Reset();", "mark": ["FrameNumber % FramesInFlight", "vkWaitForFences", "CollectGarbage(Slot.FrameNumber)", "Device.BeginFrame(FrameNumber)"], "checked": "ef8c4cc90474"} -->
+<!-- stop {"id": "gpu-frames", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanFrames.cpp", "from": "void MVulkanFrames::BeginFrame(", "to": "AcquiredImage.Reset();", "mark": ["FrameNumber % FramesInFlight", "vkWaitForFences", "CollectGarbage(Slot.FrameNumber)", "Device.BeginFrame(FrameNumber)"], "checked": "851c596caa4a"} -->
 
 This runs when the next frame starts to draw. There are two slots, and frames use them in turn. Before the CPU uses a slot again, it waits for the fence of the frame that had it. So at most two frames are on their way: the GPU draws one while the CPU prepares the next. More slots would let the CPU run farther ahead, and your input would show later. This wait is also the one place where the engine knows for certain what the GPU no longer reads: that frame, and all before it.
 

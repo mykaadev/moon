@@ -160,16 +160,9 @@ void MRenderer::BeginFrame(float DeltaTime)
     FrameSeconds = DeltaTime;
     if (ShaderReloader.IsValid())
     {
-        for (const MShaderReloader::FCompiled& Shader : ShaderReloader->Update())
+        for (MShaderReloader::FCompiled& Shader : ShaderReloader->Update())
         {
-            if (const TResult<void> Reloaded = Frames->ReloadShader(Shader.Name, Shader.Spirv); Reloaded.IsError())
-            {
-                LLogLibrary::Error(LogRendering, "{}", Reloaded.GetError().Message);
-            }
-            else
-            {
-                LLogLibrary::Info(LogRendering, "Reloaded the shader {}.", Shader.Name);
-            }
+            Frames->ReloadShader(Shader.Name, MoveTemp(Shader.Spirv));
         }
     }
     DrawList->Vertices.Clear();

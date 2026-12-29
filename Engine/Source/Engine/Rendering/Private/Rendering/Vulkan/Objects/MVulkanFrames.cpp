@@ -85,6 +85,7 @@ void MVulkanFrames::BeginFrame(VkExtent2D Size)
     Scene->ReleaseUnused(FrameNumber);
     FlatLights->ReleaseUnused(FrameNumber);
     FlatPosts->ReleaseUnused(FrameNumber);
+    Scene->UseReloaded();
     Slot.FrameNumber = FrameNumber;
     AcquiredImage.Reset();
 

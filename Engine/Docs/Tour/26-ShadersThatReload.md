@@ -48,9 +48,9 @@ C++ fills a struct, and the shader reads the same bytes. If someone adds a field
 
 ## Changed files, each frame
 
-<!-- stop {"id": "shaders-poll", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MRenderer.cpp", "from": "if (ShaderReloader.IsValid())", "to": 14, "mark": ["ShaderReloader->Update()", "Frames->ReloadShader(", "LLogLibrary::Error"], "checked": "90aebc5c6b5c"} -->
+<!-- stop {"id": "shaders-poll", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MRenderer.cpp", "from": "if (ShaderReloader.IsValid())", "to": 7, "mark": ["ShaderReloader->Update()", "Frames->ReloadShader("], "checked": "e0872fa6b8ff"} -->
 
-The renderer asks at the start of each frame if a shader is ready. When something is wrong, the log has the message and the old shader stays, so a typing mistake does not stop the game. Only the shaders of the engine reload. A Shipping build has none of this.
+The renderer asks at the start of each frame if a shader is compiled, and hands it on. When something is wrong, the log has the message and the old shader stays, so a typing mistake does not stop the game. Only the shaders of the engine reload. A Shipping build has none of this.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Objects/MRenderer.cpp`](../../Source/Engine/Rendering/Private/Rendering/Objects/MRenderer.cpp)
 
@@ -72,15 +72,15 @@ The compiler is its own program, so the game goes on while it works. The engine 
 
 ## All pipelines or none
 
-<!-- stop {"id": "shaders-swap", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanScenePipelines.cpp", "from": "const TResult<TArray<VkPipeline>> Created = CreateEach(MatchingDescs);", "to": null, "mark": ["CreateEach(MatchingDescs)", "ENGINE_RETURN_IF_ERROR(Created)", "vkDeviceWaitIdle(", "*Matching[Made] = Created.GetValue()[Made];"], "checked": "c8350e5615cc"} -->
+<!-- stop {"id": "shaders-swap", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanScenePipelines.cpp", "from": "TOptional<FString> MVulkanScenePipelines::TakeReloaded()", "to": null, "mark": ["StartReload(*Reloads[0])", "Batch->IsDone()", "Batch->Take()", "Device.ReleaseLater(", "*Done->Targets[Index] = Made.GetValue()[Index];"], "checked": "af98331e5857"} -->
 
-One shader file can serve many pipelines. The new ones are all made first, and only when each of them works do they take the place of the old ones. So the picture is never half old and half new. The GPU must finish its work before the old pipelines go. This wait is acceptable here, because it happens only when a file changes.
+One shader file can serve many pipelines. The graphics driver can take seconds to make one, so other threads do it, and the old pipelines draw until then. This function looks at them once each frame. Only when each new one works do they all take the place of the old ones, so the picture is never half old and half new. The GPU may still draw with the old pipelines, so they are destroyed a few frames later.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanScenePipelines.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanScenePipelines.cpp)
 
 ## Images from the old shader
 
-<!-- stop {"id": "shaders-kept", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanScene.cpp", "from": "TResult<void> MVulkanScene::ReloadShader(", "to": null, "mark": ["State.ShadowKey.Reset()", "State.SkyAir.Reset()", "CloudNoise.bDrawn = false"], "checked": "778e79a059b9"} -->
+<!-- stop {"id": "shaders-kept", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanScene.cpp", "from": "void MVulkanScene::UseReloaded(", "to": null, "mark": ["State.ShadowKey.Reset()", "State.SkyAir.Reset()", "CloudNoise.bDrawn = false"], "checked": "1c7935a693da"} -->
 
 Some images are kept over many frames: shadow pages, sky tables, the noise of the clouds. A new shader would change nothing on the screen while its old result is still there. So the engine forgets those images, and the next frame makes them again. If you add a pass that keeps an image, add its shader here.
 

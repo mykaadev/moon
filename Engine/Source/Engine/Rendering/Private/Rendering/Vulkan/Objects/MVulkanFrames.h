@@ -42,8 +42,8 @@ public: // Functions
     /** Makes the pipeline of a pass after the tonemap; passes are numbered in the order they are added */
     TResult<void> AddPostProcess(const struct FPostProcessDesc& Desc);
 
-    /** Uses the shader Name from now on; on an error the old one stays */
-    TResult<void> ReloadShader(FStringView Name, TArrayView<const uint32> Spirv);
+    /** Uses the shader Name from Spirv as soon as its pipelines are made; on an error the old one stays */
+    void ReloadShader(FStringView Name, TArray<uint32> Spirv);
 
     /** The pipelines that scenes draw with */
     [[nodiscard]] const class MVulkanScenePipelines& GetPipelines() const;
