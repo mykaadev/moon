@@ -36,10 +36,4 @@ struct FOutlineHandlesData final
 
     /** The place under the mouse */
     FOutlineSpot Hover;
-
-    /** True while the selected point follows the mouse */
-    bool bDragging = false;
-
-    /** From the mouse to the dragged point when it was taken */
-    FVector2 Grip;
 };

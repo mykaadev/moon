@@ -4,6 +4,7 @@
 #include "Authoring/Transactions/Objects/MTransactions.h"
 #include "Core/Modules/Objects/MRegistries.h"
 #include "Core/Reflection/Libraries/LReflectionLibrary.h"
+#include "Editor/OutlineHandles/Objects/MOutlineDrag.h"
 #include "EditorFramework/EditorContext/Interfaces/IEditorContext.h"
 #include "EditorFramework/Panels/Types/FToolViewInput.h"
 #include "UI/Libraries/LUILibrary.h"
@@ -29,25 +30,12 @@ bool LOutlineHandlesLibrary::HandleInput(FOutlineHandlesData& Data, IEditorConte
     const FEntity Entity = Editor.GetSelection();
     if (Entity != Data.Entity || Editor.IsPlaying() || !Editor.GetViewTool().IsEmpty())
     {
-        EndDrag(Data, Editor, false);
         Data = FOutlineHandlesData();
         Data.Entity = Entity;
     }
     if (!Entity.IsValid() || Editor.IsPlaying() || !Editor.GetViewTool().IsEmpty())
     {
         return false;
-    }
-    if (Data.bDragging)
-    {
-        LUILibrary::HoldShortcut("Esc");
-        const bool bCancel = LUILibrary::IsShortcutPressed("Esc", true);
-        if (bCancel || !Input.bHeld)
-        {
-            EndDrag(Data, Editor, bCancel);
-            return true;
-        }
-        UpdateDrag(Data, Input);
-        return true;
     }
     Data.Hover = Input.bOver ? FindSpot(Entity, Input) : FOutlineSpot();
     if (Input.bOver && Data.Selected.Type != nullptr)
@@ -68,7 +56,7 @@ bool LOutlineHandlesLibrary::HandleInput(FOutlineHandlesData& Data, IEditorConte
     }
     if (Input.bPressed)
     {
-        BeginDrag(Data, Editor, Input);
+        Editor.BeginDrag(Data.Hover.bSide ? "Add Point" : "Move Point", MakeUnique<MOutlineDrag>(Data, Editor));
     }
     return true;
 }
@@ -141,11 +129,6 @@ FOutlineSpot LOutlineHandlesLibrary::FindSpot(FEntity Entity, const FToolViewInp
     FOutlineSpot Side;
     float NearestPoint = PointReach;
     float NearestSide = SideReach;
-    const TOptional<FVector2> Mouse = FindPlace(Entity, Input);
-    if (!Mouse.IsSet())
-    {
-        return Point;
-    }
     const auto Compare = [&](FOutlineSpot& Best, float& Nearest, const FOutlineSpot& Spot)
     {
         const float Pixels = Input.GetPixels(ToWorld(Entity, Spot.Place));
@@ -165,10 +148,9 @@ FOutlineSpot LOutlineHandlesLibrary::FindSpot(FEntity Entity, const FToolViewInp
             Spot.Point = Index;
             Spot.Place = Points[Index];
             Compare(Point, NearestPoint, Spot);
-            const FVector2 Way = Points[(Index + 1) % Points.Num()] - Points[Index];
-            const float Share = FVector2::DotProduct(*Mouse - Points[Index], Way) / LMathLibrary::Max(FVector2::DotProduct(Way, Way), 1.0e-6f);
+            const FVector2 Next = Points[(Index + 1) % Points.Num()];
             Spot.bSide = true;
-            Spot.Place = Points[Index] + Way * LMathLibrary::Clamp(Share, 0.0f, 1.0f);
+            Spot.Place = Points[Index] + (Next - Points[Index]) * Input.FindNearest(ToWorld(Entity, Points[Index]), ToWorld(Entity, Next));
             Compare(Side, NearestSide, Spot);
         }
     });
@@ -179,13 +161,8 @@ TOptional<FVector2> LOutlineHandlesLibrary::FindPlace(FEntity Entity, const FToo
 {
     const FScenePlane Plane = FScenePlane::Of(*Entity.GetWorld());
     const FTransform Place = Entity.ComputeWorldTransform();
-    const float Toward = Plane.GetDepth(Input.RayDirection);
-    const float Distance = LMathLibrary::Abs(Toward) > 1.0e-4f ? Plane.GetDepth(Place.Location - Input.RayStart) / Toward : -1.0f;
-    if (Distance <= 0.0f)
-    {
-        return {};
-    }
-    return (Plane.ToPlane(Input.RayStart + Input.RayDirection * Distance) - Plane.ToPlane(Place.Location)).Rotated(-Plane.ToPlaneAngle(Place.Rotation));
+    const TOptional<FVector> Mouse = Input.FindOnPlane(Place.Location, Plane.FromPlane(FVector2(), 1.0f));
+    return Mouse.IsSet() ? (Plane.ToPlane(*Mouse) - Plane.ToPlane(Place.Location)).Rotated(-Plane.ToPlaneAngle(Place.Rotation)) : TOptional<FVector2>();
 }
 
 FVector LOutlineHandlesLibrary::ToWorld(FEntity Entity, FVector2 Point)
@@ -193,73 +170,6 @@ FVector LOutlineHandlesLibrary::ToWorld(FEntity Entity, FVector2 Point)
     const FScenePlane Plane = FScenePlane::Of(*Entity.GetWorld());
     const FTransform Place = Entity.ComputeWorldTransform();
     return Plane.FromPlane(Plane.ToPlane(Place.Location) + Point.Rotated(Plane.ToPlaneAngle(Place.Rotation)), Plane.GetDepth(Place.Location));
-}
-
-void LOutlineHandlesLibrary::BeginDrag(FOutlineHandlesData& Data, IEditorContext& Editor, const FToolViewInput& Input)
-{
-    const TOptional<FVector2> Mouse = FindPlace(Data.Entity, Input);
-    if (!Mouse.IsSet())
-    {
-        return;
-    }
-    Editor.GetTransactions().Begin(Data.Hover.bSide ? "Add Point" : "Move Point", EChangeSource::Editor);
-    Editor.GetTransactions().Modify(Data.Entity);
-    Data.Selected = Data.Hover;
-    if (Data.Hover.bSide)
-    {
-        // The new point is moved in the same step
-        Data.Selected.bSide = false;
-        Data.Selected.Point += 1;
-        EditPoints(Data.Entity, Data.Hover)->Insert(Data.Hover.Place, Data.Selected.Point);
-    }
-    Data.Grip = Data.Selected.Place - *Mouse;
-    Data.bDragging = true;
-}
-
-void LOutlineHandlesLibrary::UpdateDrag(const FOutlineHandlesData& Data, const FToolViewInput& Input)
-{
-    const TOptional<FVector2> Mouse = FindPlace(Data.Entity, Input);
-    if (!Mouse.IsSet() || (*Mouse + Data.Grip - Data.Selected.Place).Length() < Input.PixelSize)
-    {
-        return;
-    }
-    FVector2 Place = *Mouse + Data.Grip;
-    if (Input.SnapStep > 0.0f)
-    {
-        // On the grid of the world, so the corners of two entities meet
-        const FScenePlane Plane = FScenePlane::Of(*Data.Entity.GetWorld());
-        const FTransform World = Data.Entity.ComputeWorldTransform();
-        const FVector2 Shown = Plane.ToPlane(ToWorld(Data.Entity, Place)) / Input.SnapStep;
-        const FVector2 Snapped = FVector2(LMathLibrary::Round(Shown.X), LMathLibrary::Round(Shown.Y)) * Input.SnapStep;
-        Place = (Snapped - Plane.ToPlane(World.Location)).Rotated(-Plane.ToPlaneAngle(World.Rotation));
-    }
-    TArray<FVector2>* const Points = EditPoints(Data.Entity, Data.Selected);
-    if (Points != nullptr && Points->IsValidIndex(Data.Selected.Point))
-    {
-        (*Points)[Data.Selected.Point] = Place;
-    }
-}
-
-void LOutlineHandlesLibrary::EndDrag(FOutlineHandlesData& Data, IEditorContext& Editor, bool bCancel)
-{
-    if (!Data.bDragging)
-    {
-        return;
-    }
-    Data.bDragging = false;
-    if (!Editor.GetTransactions().IsOpen())
-    {
-        return;
-    }
-    if (bCancel)
-    {
-        (void)Editor.GetTransactions().Cancel();
-        Data.Selected = FOutlineSpot();
-        return;
-    }
-
-    // A click that moved nothing leaves no step
-    Editor.GetTransactions().End();
 }
 
 void LOutlineHandlesLibrary::RemoveSelected(FOutlineHandlesData& Data, IEditorContext& Editor)

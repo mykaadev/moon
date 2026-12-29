@@ -132,6 +132,12 @@ void MEditor::OnFixedUpdate(MApplication& InApplication, float FixedDeltaTime)
 
 void MEditor::OnUpdate(MApplication& InApplication, float DeltaTime)
 {
+    if (!bDragMoved)
+    {
+        // The viewport went away with the mouse in it
+        EndDrag(true);
+    }
+    bDragMoved = false;
     UpdateMode();
     for (const TUniquePtr<MEditorTool>& Tool : Tools)
     {
@@ -204,6 +210,7 @@ bool MEditor::OnCloseRequested(MApplication&)
 
 void MEditor::OnShutdown(MApplication& InApplication)
 {
+    EndDrag(true);
     Stop();
     InApplication.GetSubsystem<SPrefabLibrarySubsystem>().SetOnFilesChanged(nullptr);
     InApplication.GetConsole().UnregisterCommand("select");
@@ -297,6 +304,7 @@ void MEditor::SimulatePrefab()
     {
         return;
     }
+    EndDrag(true);
     KeepSelection();
     CopyIntoPlayWorld(Documents[ActiveDocument]->GetWorld());
     bSimulatingPrefab = true;
@@ -453,6 +461,8 @@ TArray<MEditorDocument*> MEditor::GetDocuments() const
 
 void MEditor::ActivateDocument(int32 Index)
 {
+    EndDrag(true);
+
     // A scene or prefab shows in the viewport, which comes in front of any other document
     if (Documents.IsValidIndex(Index))
     {

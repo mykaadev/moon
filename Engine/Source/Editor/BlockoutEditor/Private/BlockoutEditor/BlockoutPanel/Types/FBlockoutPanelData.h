@@ -64,32 +64,6 @@ struct FBlockoutParts final
     [[nodiscard]] bool IsEmpty() const { return Faces.IsEmpty() && Edges.IsEmpty() && Points.IsEmpty(); }
 };
 
-// A drag of the selected parts, from the press of the button to its release
-struct FBlockoutDrag final
-{
-    /** True between press and release */
-    bool bOn = false;
-
-    /** True once the parts moved, so there is a step to undo */
-    bool bMoved = false;
-
-    /** True to put new faces along the sides of what is pulled */
-    bool bExtrude = false;
-
-    /** The solid before it */
-    FBlockoutSolid Before;
-
-    /** Where the mouse took hold of the parts, in the world */
-    FVector Start;
-
-    /** The way that faces are pulled, in the world, and the direction in which the mouse says how far */
-    FVector Axis;
-    FVector PullAxis;
-
-    /** How far they were moved, in the world */
-    FVector Offset;
-};
-
 // What the Blockout panel keeps
 struct FBlockoutPanelData final
 {
@@ -113,10 +87,9 @@ struct FBlockoutPanelData final
     /** The selected blockout mesh, whose sides show while one works on parts */
     FEntity Main;
 
-    /** The selected parts, those under the mouse, and the drag of the selected ones */
+    /** The selected parts, and those under the mouse */
     FBlockoutParts Selected;
     FBlockoutParts Hover;
-    FBlockoutDrag Drag;
 
     /** Where Slice would cut the mesh of Hover: a place and a direction in its space */
     TOptional<FVector> SlicePoint;

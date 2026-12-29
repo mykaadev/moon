@@ -7,6 +7,7 @@
 #include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Core/CoreMinimal.h"
 #include "EditorFramework/EditorContext/Interfaces/IEditorContext.h"
+#include "EditorFramework/Panels/Objects/MViewDrag.h"
 #include "Game/Types/FCreateGameFunction.h"
 
 // The editor of a project: it edits documents through undoable commands and runs Play
@@ -184,7 +185,13 @@ public: // Functions
     [[nodiscard]] FName GetViewTool() const override { return ViewTool; }
 
     /** Gives the left button in the viewport to the tool Id; empty selects again */
-    void SetViewTool(FName Id) override { ViewTool = Id; }
+    void SetViewTool(FName Id) override;
+
+    /** Has InDrag follow the mouse in the viewport until the left button goes up, as one step to undo that is called Title */
+    void BeginDrag(FStringView Title, TUniquePtr<MViewDrag> InDrag) override;
+
+    /** Moves the drag that goes on, if any, or ends it as Input says; true while it has the mouse */
+    bool UpdateDrag(const FToolViewInput& Input);
 
     /** The open documents, the scene first */
     [[nodiscard]] TArray<class MEditorDocument*> GetDocuments() const override;
@@ -398,6 +405,9 @@ private: // Functions
     /** Makes every document's instances take the new values of the changed prefabs */
     void FollowChangedPrefabs();
 
+    /** Ends the drag that goes on, if any: keeps what it did, as one step to undo, or takes it back */
+    void EndDrag(bool bKeep);
+
 private: // Variables
     /** The log category of the editor */
     static constexpr FLogCategory LogEditor = FLogCategory("Editor");
@@ -419,6 +429,15 @@ private: // Variables
 
     /** The application's commands, from OnStart to OnShutdown */
     MCommandRegistry* Commands = nullptr;
+
+    /** The drag that goes on in the viewport; null for none */
+    TUniquePtr<MViewDrag> Drag;
+
+    /** The history that has its open step; null for none */
+    class MTransactions* DragTransactions = nullptr;
+
+    /** True when the viewport moved the drag since the last frame */
+    bool bDragMoved = false;
 
     /** What the authoring commands use, from the moment they are registered to OnShutdown */
     FAuthoringCommandContext AuthoringContext;

@@ -36,29 +36,17 @@ public: // Functions
     static void Change(class IEditorContext& Editor, FEntity Entity, FStringView Title,
         const TFunction<void(struct CSplineComponent&)>& Change);
 
+    /** The place under the mouse for something on Entity's spline */
+    [[nodiscard]] static TOptional<FVector> FindPlace(
+        class IEditorContext& Editor, FEntity Entity, const FToolViewInput& Input);
+
+    /** The two ends of the line across point Index of Entity's spline, in the world */
+    static void GetWidthEnds(FEntity Entity, int32 Index, FVector& OutLeft, FVector& OutRight);
+
 private: // Functions
     /** Draws: shows where the next point goes, and adds it with a press */
     static void Draw(FSplinePanelData& Data, class IEditorContext& Editor, const FToolViewInput& Input);
 
     /** The handle under the mouse */
     [[nodiscard]] static FSplineSpot FindSpot(const FSplinePanelData& Data, const FToolViewInput& Input);
-
-    /** Takes hold of the handle under the mouse */
-    static void BeginDrag(FSplinePanelData& Data, class IEditorContext& Editor, const FToolViewInput& Input);
-
-    /** Moves what is held to where the mouse is */
-    static void UpdateDrag(FSplinePanelData& Data, class IEditorContext& Editor, const FToolViewInput& Input);
-
-    /** Lets go, and keeps one undo step when something moved; bCancel takes the drag back instead */
-    static void EndDrag(FSplinePanelData& Data, class IEditorContext& Editor, bool bCancel);
-
-    /** The place under the mouse for something on Entity's spline */
-    [[nodiscard]] static TOptional<FVector> FindPlace(
-        class IEditorContext& Editor, FEntity Entity, const FToolViewInput& Input);
-
-    /** Where the sight line meets the flat plane at the height of Point */
-    [[nodiscard]] static TOptional<FVector> FindFlat(const FToolViewInput& Input, const FVector& Point);
-
-    /** The two ends of the line across point Index of Entity's spline, in the world */
-    static void GetWidthEnds(FEntity Entity, int32 Index, FVector& OutLeft, FVector& OutRight);
 };

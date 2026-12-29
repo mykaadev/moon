@@ -15,6 +15,7 @@
 #include "Terrain/Subsystems/STerrainSculptsSubsystem.h"
 #include "Terrain/Subsystems/STerrainSubsystem.h"
 #include "TerrainEditor/TerrainPanel/Modes/MTerrainMode.h"
+#include "TerrainEditor/TerrainPanel/Objects/MTerrainDrag.h"
 #include "TerrainEditor/TerrainPanel/Tools/MTerrainTool.h"
 #include "TerrainEditor/TerrainPieces/Libraries/LTerrainPiecesLibrary.h"
 #include "TerrainEditor/TerrainPieces/Registries/MTerrainPieceRegistry.h"
@@ -22,9 +23,6 @@
 #include "World/Components/CGeneratedComponent.h"
 #include "World/Debug/Types/DebugTypes.h"
 #include "World/Objects/MWorld.h"
-
-/** The longest frame that a stroke works for, in seconds, so a hitch digs no pit */
-static constexpr float LongestFrame = 0.1f;
 
 /** How far a sight line looks for ground, in centimeters */
 static constexpr float FarthestGround = 1.0e8f;
@@ -41,74 +39,37 @@ static constexpr int32 GroundTries = 8;
 
 bool LTerrainStrokesLibrary::HandleInput(FTerrainPanelData& Data, IEditorContext& Editor, const FToolViewInput& Input)
 {
-    // Also when the terrain itself was deleted under the brush
-    const bool bStroking = Data.Stroke.Sculpt.IsValid();
     if (!IsOn(Editor) || Editor.IsPlaying())
     {
         if (!IsOn(Editor))
         {
             Data.Piece = FName();
         }
-        End(Data, Editor);
         Data.Hover.Reset();
         return false;
     }
     if (!Data.Piece.IsEmpty())
     {
-        End(Data, Editor);
         HandlePlacing(Data, Editor, Input);
         return true;
     }
-    if (bStroking && !Input.bHeld)
-    {
-        End(Data, Editor);
-    }
-    else if (bStroking)
-    {
-        // Esc takes the stroke back, and does nothing else meanwhile
-        LUILibrary::HoldShortcut("Esc");
-        if (LUILibrary::IsShortcutPressed("Esc", true))
-        {
-            Cancel(Data, Editor);
-            return true;
-        }
-    }
-    Data.Hover = Input.bOver || bStroking ? FindSpot(Editor, Input) : TOptional<FTerrainSpot>();
+    Data.Hover = Input.bOver ? FindSpot(Editor, Input) : TOptional<FTerrainSpot>();
     if (!Data.Hover.IsSet() || Data.Hover->bOnWall)
     {
+        // Beside the ground and on the walls of caves, a click still selects
         Data.Hover.Reset();
-
-        // Beside the ground and on the walls of caves, a click still selects, and a stroke waits for the ground to come back
-        return bStroking;
+        return false;
     }
-    if (Input.bPressed && Input.bOver && !bStroking)
+    if (Input.bPressed && Input.bOver)
     {
         if (const TResult<void> Begun = Begin(Data, Editor, *Data.Hover); Begun.IsError())
         {
             LUILibrary::Notify(EUINotify::Error, Begun.GetError().Message);
         }
-    }
-    if (Data.Stroke.Terrain.IsValid() && Data.Hover->Terrain == Data.Stroke.Terrain)
-    {
-        // Shift turns a push around, as in other editors
-        FTerrainBrush Brush = Data.Brush;
-        if (Input.bShift && Brush.Kind == ETerrainBrush::Raise)
+        else
         {
-            Brush.Kind = ETerrainBrush::Lower;
+            Editor.BeginDrag("Sculpt", MakeUnique<MTerrainDrag>(Data, Editor));
         }
-        else if (Input.bShift && Brush.Kind == ETerrainBrush::Lower)
-        {
-            Brush.Kind = ETerrainBrush::Raise;
-        }
-        else if (Input.bShift && Brush.Kind == ETerrainBrush::Paint)
-        {
-            Brush.Kind = ETerrainBrush::Unpaint;
-        }
-        else if (Input.bShift && Brush.Kind == ETerrainBrush::Unpaint)
-        {
-            Brush.Kind = ETerrainBrush::Paint;
-        }
-        Continue(Data, Editor, Brush, Data.Hover->Point, LMathLibrary::Min(Input.DeltaTime, LongestFrame));
     }
     return true;
 }

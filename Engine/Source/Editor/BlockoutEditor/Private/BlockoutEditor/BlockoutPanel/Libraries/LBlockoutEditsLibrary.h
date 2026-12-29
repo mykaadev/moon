@@ -13,9 +13,6 @@ public: // Functions
     /** Selects, drags and slices parts with the mouse. True when the mouse belongs to them */
     [[nodiscard]] static bool HandleInput(FBlockoutPanelData& Data, class IEditorContext& Editor, const FToolViewInput& Input);
 
-    /** Lets go of the parts that are dragged, if any; bCancel puts them back */
-    static void EndDrag(FBlockoutPanelData& Data, class IEditorContext& Editor, bool bCancel);
-
     /** Forgets selected parts that are no more, such as after an undo, and those of another mesh than the selected one */
     static void UpdateSelection(FBlockoutPanelData& Data, const class IEditorContext& Editor);
 
@@ -57,6 +54,9 @@ public: // Functions
     /** Adds what Blockout mode shows in the viewport */
     static void AddShapes(const FBlockoutPanelData& Data, FColor Color, FColor CutColor, TArray<struct FDebugShape>& Out);
 
+    /** The points of Parts, once each */
+    [[nodiscard]] static TArray<int32> GetPoints(const FBlockoutSolid& Solid, const FBlockoutParts& Parts);
+
 private: // Functions
     /** The solid of Mesh, which stands at Space, once Solid of Material is worked into it as How says; unset when that
      * changes nothing */
@@ -72,15 +72,6 @@ private: // Functions
 
     /** Finds where Slice would cut */
     static void FindSlice(FBlockoutPanelData& Data, const FToolViewInput& Input);
-
-    /** Takes hold of the selected parts */
-    static void BeginDrag(FBlockoutPanelData& Data, const FToolViewInput& Input);
-
-    /** Moves the held parts to the mouse */
-    static void UpdateDrag(FBlockoutPanelData& Data, class IEditorContext& Editor, const FToolViewInput& Input);
-
-    /** The points of Parts, once each */
-    [[nodiscard]] static TArray<int32> GetPoints(const FBlockoutSolid& Solid, const FBlockoutParts& Parts);
 
     /** Adds Parts to Selected, or takes them out when they are all in it */
     static void Toggle(FBlockoutParts& Selected, const FBlockoutParts& Parts);

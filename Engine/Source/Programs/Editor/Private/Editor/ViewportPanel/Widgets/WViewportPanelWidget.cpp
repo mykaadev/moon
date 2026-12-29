@@ -236,6 +236,10 @@ bool WViewportPanelWidget::ShareMouseWithTools(const WUICanvasWidget& Canvas, co
         }
         return *Found;
     };
+    if (Editor.UpdateDrag(View))
+    {
+        return true;
+    }
     bool bTaken = false;
     for (const TUniquePtr<MEditorTool>& Tool : Editor.GetTools())
     {
@@ -247,6 +251,12 @@ bool WViewportPanelWidget::ShareMouseWithTools(const WUICanvasWidget& Canvas, co
             View.bHeld = false;
             View.bPressed = false;
         }
+    }
+    if (bTaken)
+    {
+        // A drag that began now follows the mouse from this frame on
+        View.bHeld = bFree && Input.bDraggingLeft;
+        (void)Editor.UpdateDrag(View);
     }
     return bTaken;
 }

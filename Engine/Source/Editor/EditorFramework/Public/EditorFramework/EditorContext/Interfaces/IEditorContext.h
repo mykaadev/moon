@@ -54,6 +54,9 @@ public: // Functions
     /** Gives the left button in the viewport to the tool Id; empty selects again. The mode that is on stays */
     virtual void SetViewTool(FName Id) = 0;
 
+    /** Has Drag follow the mouse until the left button goes up, as one step to undo that is called Title. Call it in the frame of the press */
+    virtual void BeginDrag(FStringView Title, TUniquePtr<class MViewDrag> Drag) = 0;
+
     /** The asset selected in the Content Browser, the last of several; none while it has no selection */
     [[nodiscard]] virtual FAssetId GetBrowsedAsset() const = 0;
 

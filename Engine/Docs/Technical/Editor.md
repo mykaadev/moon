@@ -527,7 +527,31 @@ To work on the scene with the mouse, such as with a brush, override these functi
 
 `Input.FindHit` gives what the sight line meets first. `Input.GetPixels(Point)` tells how far a point is from the mouse on the screen, to grab a handle. When your tool brings a new kind of ground, register an `FGroundFinderDesc` in `MGroundFinderRegistry`: then new entities, splines and pieces lie on it.
 
-The Terrain panel works this way. See `MTerrainTool` and `LTerrainStrokesLibrary` in `Engine/Source/Editor/TerrainEditor`.
+To move something while the button is held, derive a class from `MViewDrag`. Its constructor takes what your tool needs. Start it in the frame of the press:
+
+```cpp
+bool MPathTool::HandleViewInput(const FToolViewInput& Input)
+{
+    const int32 Point = FindPoint(Input);
+    if (Input.bPressed && Point != IndexNone)
+    {
+        Editor.BeginDrag("Move Path Point", MakeUnique<MPathDrag>(Editor, Path, Point));
+    }
+    return Point != IndexNone;
+}
+```
+
+| Function | Use |
+| --- | --- |
+| `Move(Input)` | Follows the mouse, each frame. Before you change an entity, call `Modify` of `GetTransactions()` |
+| `Finish()` | The button was let go. Return false to take everything back |
+| `TakeBack()` | The drag was taken back. The editor restores the scene; put back here what is only in your tool |
+
+The editor does the rest. The drag is one step to undo, `Esc` takes it back, and it ends when the game starts or another tool gets the mouse. While it runs, no other tool sees the mouse.
+
+`Input.FindNearest(A, B)` and `Input.FindOnPlane(Point, Normal)` find the place on a line or on a plane that the mouse points at.
+
+The Spline, Blockout and Terrain panels work this way. See `MSplineDrag` in `Engine/Source/Editor/SplineEditor` for a short one.
 
 ### Show a graph
 
