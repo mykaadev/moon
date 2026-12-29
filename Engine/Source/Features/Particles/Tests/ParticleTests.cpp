@@ -329,6 +329,13 @@ TEST_CASE("Particles.Play")
     CHECK(Effects.GetParticleCount() >= 99);
     CHECK(Wait(0.1f, FQuat::Identity()) == 1);
 
+    // While it rests it is moved to where somebody looks, and wakes there
+    CHECK(Wait(2.0f, Away) == 0);
+    Effects.Move(Play, FTransform(FVector(-1000.0f, 0.0f, 0.0f)));
+    CHECK(Wait(0.1f, Away) == 1);
+    Effects.Move(Play, FTransform());
+    CHECK(Wait(0.1f, FQuat::Identity()) == 1);
+
     // Its particles live on after Stop, and then it is over
     Effects.Stop(Play);
     CHECK(Wait(0.5f, FQuat::Identity()) == 1);

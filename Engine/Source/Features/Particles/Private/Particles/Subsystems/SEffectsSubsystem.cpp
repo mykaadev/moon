@@ -58,10 +58,10 @@ static bool MaySee(const ViewsType& Views, const FEmitterRun& Emitter)
         && Views.MaySee((Drawn.BoundsMin + Drawn.BoundsMax) * 0.5f, (Drawn.BoundsMax - Drawn.BoundsMin).Length() * 0.5f);
 }
 
-/** True when Views may see where Run plays, or some of its particles */
-static bool MaySee(const MWorldViews& Views, const FEffectRun& Run)
+/** True when Views may see Place, where Run is now, or some of its particles */
+static bool MaySee(const MWorldViews& Views, const FEffectRun& Run, const FParticlePlace& Place)
 {
-    return Views.MaySee(Run.Place.Location, RoomAround * LMathLibrary::Max(Run.Place.GetScale(), 1.0f))
+    return Views.MaySee(Place.Location, RoomAround * LMathLibrary::Max(Place.GetScale(), 1.0f))
         || Run.Emitters.ContainsByPredicate([&Views](const FEmitterRun& Emitter) { return MaySee(Views, Emitter); });
 }
 
@@ -324,15 +324,17 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
             continue;
         }
 
-        // One that never ends rests while nobody sees it, and catches up once somebody does
+        // One that never ends rests while nobody sees it, and catches up once somebody does. Run.Place stays where it began to rest, as
+        // particles that follow the effect move on from there
+        const FParticlePlace Place = Plane.bFlat ? FParticlePlace::MakeFlat(Run.Transform, Plane) : FParticlePlace::Make(Run.Transform);
         const bool bEndless = !Run.bStopped && !Effect->Emitters.ContainsByPredicate([](const FParticleEmitter& Emitter) { return !Emitter.bLoops && !Emitter.WaitsForOthers(); });
-        if (Run.bStarted && bEndless && !bKeepsMoving && !MaySee(World.GetViews(), Run))
+        if (Run.bStarted && bEndless && !bKeepsMoving && !MaySee(World.GetViews(), Run, Place))
         {
             Run.Rested += Passed;
             continue;
         }
         Run.Before = Run.Place;
-        Run.Place = Plane.bFlat ? FParticlePlace::MakeFlat(Run.Transform, Plane) : FParticlePlace::Make(Run.Transform);
+        Run.Place = Place;
         FWork Work;
         Work.Effect = Effect;
         Work.Run = &Run;
