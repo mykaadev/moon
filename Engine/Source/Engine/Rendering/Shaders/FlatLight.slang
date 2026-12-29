@@ -29,15 +29,16 @@ struct FFlatLight
     // How wide it is, in centimeters
     float Size;
 
-    // Where its distances start; NoShadows for none
-    uint FirstDistance;
+    // Where its closeness starts; NoShadows for none
+    uint FirstCloseness;
 };
 
 struct FFlatLightConstants
 {
-    // The lights of this view, and how far each of those with shadows shines in each of the Ways around it
+    // The lights of this view. For each with shadows, how close the first thing ends in each of the Ways around it, then how close it starts: 1
+    // over the distance in centimeters, 0 for nothing
     FFlatLight* Lights;
-    float* Distances;
+    float* Closeness;
 
     // How one centimeter to the right and one up on the plane move a point in clip space
     float3 Right;
@@ -85,53 +86,74 @@ FFlatLightOutput VertexMain(uint Vertex : SV_VertexID, uint Instance : SV_Instan
     return Output;
 }
 
-// How far the light shines in the way numbered Way
-float GetDistance(uint First, int Way)
+// How close the first thing in the way numbered Way ends, or starts when First is the first of those numbers
+float GetCloseness(uint First, int Way)
 {
-    return Constants.Distances[First + (uint(Way) & (Ways - 1))];
+    return Constants.Closeness[First + (uint(Way) & (Ways - 1))];
 }
 
-// How much of the lamp shows at Distance from it in the way Way, between two of the ways that are kept
-float Shows(uint First, float Way, float Distance)
+// Whether light in the way Way gets to a place that is Close, between two of the ways that are kept: 0 or 1 along the side of a thing, and
+// between them at its end
+float Shows(uint First, float Way, float Close)
 {
     const float Whole = floor(Way);
-    const float From = GetDistance(First, int(Whole)) >= Distance ? 1.0 : 0.0;
-    const float To = GetDistance(First, int(Whole) + 1) >= Distance ? 1.0 : 0.0;
-    return lerp(From, To, Way - Whole);
+    const float From = GetCloseness(First, int(Whole));
+    const float To = GetCloseness(First, int(Whole) + 1);
+    if (min(From, To) > 0.0)
+    {
+        return lerp(From, To, Way - Whole) <= Close ? 1.0 : 0.0;
+    }
+    return lerp(From <= Close ? 1.0 : 0.0, To <= Close ? 1.0 : 0.0, Way - Whole);
+}
+
+// How close on average what ends the light before a place that is Close is, looking from Middle as far as Search to both sides; 0 for nothing
+float FindMean(uint First, float Middle, float Search, float Close)
+{
+    float Sum = 0.0;
+    float Count = 0.0;
+    for (int Look = 0; Look < Looks; ++Look)
+    {
+        const float Found = GetCloseness(First, int(round(Middle + Search * (float(Look * 2 + 1) / float(Looks) - 1.0))));
+        if (Found > Close)
+        {
+            Sum += Found;
+            Count += 1.0;
+        }
+    }
+    return Sum / max(Count, 1.0);
 }
 
 // How much of the lamp shows at Offset from it. What stands in the way hides more of a wide lamp the closer it is to the lamp
 float GetShown(FFlatLight Light, float2 Offset)
 {
     const float Distance = max(length(Offset), 1.0);
+    const float Close = 1.0 / Distance;
     const float Middle = atan2(Offset.y, Offset.x) * (float(Ways) / (2.0 * Pi));
     const float Side = min(Light.Size * 0.5, Distance * 0.5) * (float(Ways) / (2.0 * Pi));
+    const float Search = Side * max(1.0 / max(Light.Size, Distance * 0.1) - Close, 0.0);
 
-    // How far away on average what stands in the way is
-    const float Closest = max(Light.Size, Distance * 0.1);
-    const float Search = Side * max(1.0 / Closest - 1.0 / Distance, 0.0);
-    float Sum = 0.0;
-    float Count = 0.0;
-    for (int Look = 0; Look < Looks; ++Look)
+    // Light ends where the first thing starts. Most places have nothing before them, and are done
+    const uint Ends = Light.FirstCloseness;
+    const uint Starts = Ends + Ways;
+    uint First = Starts;
+    float Mean = FindMean(First, Middle, Search, Close);
+    if (Mean > 0.0 && Shows(Starts, Middle, Close) < 0.5 && Shows(Ends, Middle, Close) >= 0.5)
     {
-        const float Found = GetDistance(Light.FirstDistance, int(round(Middle + Search * (float(Look * 2 + 1) / float(Looks) - 1.0))));
-        if (Found < Distance)
-        {
-            Sum += Found;
-            Count += 1.0;
-        }
+        // In a solid thing, which is lit itself up to its far side
+        First = Ends;
+        Mean = FindMean(First, Middle, Search, Close);
     }
-    if (Count == 0.0)
+    if (Mean == 0.0)
     {
         return 1.0;
     }
 
     // Then how much of the lamp shows past it
-    const float Spread = Side * max(Count / max(Sum, 1.0) - 1.0 / Distance, 0.0);
+    const float Spread = Side * max(Mean - Close, 0.0);
     float Shown = 0.0;
     for (int Look = 0; Look < Looks; ++Look)
     {
-        Shown += Shows(Light.FirstDistance, Middle + Spread * (float(Look * 2 + 1) / float(Looks) - 1.0), Distance);
+        Shown += Shows(First, Middle + Spread * (float(Look * 2 + 1) / float(Looks) - 1.0), Close);
     }
     return smoothstep(0.0, 1.0, Shown / float(Looks));
 }
@@ -165,7 +187,7 @@ float4 FragmentMain(FFlatLightOutput Input) : SV_Target
     {
         discard;
     }
-    if (Light.FirstDistance != NoShadows)
+    if (Light.FirstCloseness != NoShadows)
     {
         Strength *= GetShown(Light, Input.Offset);
     }
@@ -194,7 +216,7 @@ float4 FragmentOnBumps(FFlatLightOutput Input) : SV_Target
     {
         discard;
     }
-    if (Light.FirstDistance != NoShadows)
+    if (Light.FirstCloseness != NoShadows)
     {
         Strength *= GetShown(Light, Input.Offset);
     }

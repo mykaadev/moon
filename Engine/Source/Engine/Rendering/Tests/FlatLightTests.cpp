@@ -37,12 +37,16 @@ TEST_CASE("FlatLights.Shadows")
     const FSolidBody Bodies[] = {
         MakeBox(FVector2(400.0f, -60.0f), FVector2(500.0f, 140.0f)), MakeBox(FVector2(290.0f, 30.0f), FVector2(310.0f, 50.0f))};
     LFlatLightsLibrary::AddShadows(Bodies, 1.0f, Lights);
-    const auto GetDistance = [&Lights](float Turn) { return Lights.Distances[static_cast<int32>(Turn * FFlatLights::Ways) & (FFlatLights::Ways - 1)]; };
+    const auto GetDistance = [&Lights](float Turn) { return 1.0f / Lights.Closeness[static_cast<int32>(Turn * FFlatLights::Ways) & (FFlatLights::Ways - 1)]; };
     CHECK(GetDistance(0.0f) == doctest::Approx(200.0f));
     CHECK(GetDistance(1.0f / 16.0f) > 200.0f);
     CHECK(GetDistance(0.25f) > 10000.0f);
     CHECK(GetDistance(0.5f) > 10000.0f);
     CHECK(GetDistance(0.75f) > 10000.0f);
+
+    // The box starts at its near side
+    CHECK(Lights.Closeness[FFlatLights::Ways] == doctest::Approx(0.01f));
+    CHECK(Lights.Closeness[FFlatLights::Ways + FFlatLights::Ways / 2] == 0.0f);
 
     // Below the middle as above it, across the way where the numbers start again
     CHECK(GetDistance(0.98f) == doctest::Approx(GetDistance(0.02f)).epsilon(0.01));

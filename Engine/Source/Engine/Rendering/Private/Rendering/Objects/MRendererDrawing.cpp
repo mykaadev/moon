@@ -75,8 +75,8 @@ void MRenderer::SetFlatLights(const FFlatLights& Lights, const FCameraView& View
     Drawn.Up = ToClip(FVector2(0.0f, 1.0f)) - Origin;
     Drawn.FirstLight = DrawList->FlatLights.Num();
     Drawn.LightCount = Lights.Each.Num();
-    const uint32 FirstDistance = static_cast<uint32>(DrawList->FlatDistances.Num());
-    DrawList->FlatDistances.Append(Lights.Distances);
+    const uint32 FirstCloseness = static_cast<uint32>(DrawList->FlatCloseness.Num());
+    DrawList->FlatCloseness.Append(Lights.Closeness);
     for (const FFlatLight& Light : Lights.Each)
     {
         FDrawFlatLight& Each = DrawList->FlatLights.Emplace();
@@ -89,7 +89,7 @@ void MRenderer::SetFlatLights(const FFlatLights& Lights, const FCameraView& View
         Each.CosInner = Light.CosInner;
         Each.CosOuter = Light.CosOuter;
         Each.Size = Light.Size;
-        Each.FirstDistance = Light.FirstDistance != IndexNone ? FirstDistance + static_cast<uint32>(Light.FirstDistance) : FDrawFlatLight::NoShadows;
+        Each.FirstCloseness = Light.FirstCloseness != IndexNone ? FirstCloseness + static_cast<uint32>(Light.FirstCloseness) : FDrawFlatLight::NoShadows;
     }
 
     // The way to the sun as the picture shows it, as long as it is on the plane

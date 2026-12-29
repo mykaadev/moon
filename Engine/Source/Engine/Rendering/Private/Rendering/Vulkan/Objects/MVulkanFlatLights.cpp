@@ -22,7 +22,7 @@ MVulkanFlatLights::~MVulkanFlatLights()
     for (int32 Slot = 0; Slot < FramesInFlight; ++Slot)
     {
         Device.ReleaseLater(MoveTemp(Lights[Slot]));
-        Device.ReleaseLater(MoveTemp(Distances[Slot]));
+        Device.ReleaseLater(MoveTemp(Closeness[Slot]));
     }
 }
 
@@ -38,7 +38,7 @@ void MVulkanFlatLights::Upload(int32 Slot, const FDrawList& List)
         }
     };
     Copy(Lights[Slot], List.FlatLights.GetData(), static_cast<size_t>(List.FlatLights.Num()) * sizeof(FDrawFlatLight), "2D lights");
-    Copy(Distances[Slot], List.FlatDistances.GetData(), static_cast<size_t>(List.FlatDistances.Num()) * sizeof(float), "Distances of 2D lights");
+    Copy(Closeness[Slot], List.FlatCloseness.GetData(), static_cast<size_t>(List.FlatCloseness.Num()) * sizeof(float), "Closeness of 2D lights");
 }
 
 void MVulkanFlatLights::ReleaseUnused(uint64 Frame)
@@ -77,7 +77,7 @@ uint32 MVulkanFlatLights::Record(VkCommandBuffer Commands, MVulkanFrames& Frames
         Pipelines.Bind(Commands, bBumps ? EScenePipeline::FlatLightsOnBumps : EScenePipeline::FlatLights);
         FFlatLightConstants Constants;
         Constants.Lights = Lights[Slot]->Address + static_cast<VkDeviceSize>(View.FirstLight) * sizeof(FDrawFlatLight);
-        Constants.Distances = Distances[Slot].IsValid() ? Distances[Slot]->Address : 0;
+        Constants.Closeness = Closeness[Slot].IsValid() ? Closeness[Slot]->Address : 0;
         Constants.Right = View.Right;
         Constants.Up = View.Up;
         Constants.Bumps = BumpsIndex;

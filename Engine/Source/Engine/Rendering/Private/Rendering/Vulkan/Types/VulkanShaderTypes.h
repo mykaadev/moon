@@ -1307,9 +1307,9 @@ struct FSpriteConstants final
 // What the shader of the lights of 2D scenes gets
 struct FFlatLightConstants final
 {
-    /** Where the lights of the view are, and the distances of all lights with shadows */
+    /** Where the lights of the view are, and for those with shadows how close what stops them is */
     VkDeviceAddress Lights = 0;
-    VkDeviceAddress Distances = 0;
+    VkDeviceAddress Closeness = 0;
 
     /** How one centimeter to the right and one up on the plane move a point in clip space without depth */
     FVector Right;

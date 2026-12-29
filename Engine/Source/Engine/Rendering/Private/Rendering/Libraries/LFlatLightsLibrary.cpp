@@ -3,9 +3,6 @@
 #include "Rendering/Types/FRenderFrame.h"
 #include "World/Solids/Interfaces/ISolids.h"
 
-// How far a light shines where nothing is in the way, in centimeters
-static constexpr float Nothing = 1.0e9f;
-
 // At this many lux, times 2 to the exposure value, a sprite looks as its texture is. A white surface then sends the brightest light that a
 // camera keeps in a 3D scene
 static constexpr float LuxAtZero = 1.2f * LMathLibrary::Pi;
@@ -53,8 +50,8 @@ FFlatLights LFlatLightsLibrary::Make(const FRenderFrame& Frame, FVector2 Min, FV
         Flat.CosOuter = Light.CosOuter;
         if (Light.Flat.bCastShadows)
         {
-            Flat.FirstDistance = Made.Distances.Num();
-            Made.Distances.SetNum(Made.Distances.Num() + FFlatLights::Ways, Nothing);
+            Flat.FirstCloseness = Made.Closeness.Num();
+            Made.Closeness.SetNum(Made.Closeness.Num() + 2 * FFlatLights::Ways, 0.0f);
         }
     }
     return Made;
@@ -75,9 +72,9 @@ void LFlatLightsLibrary::AddShadows(TArrayView<const FSolidBody> Bodies, float A
         for (const FFlatLight& Light : Lights.Each)
         {
             const FVector2 Nearest = FVector2(LMathLibrary::Clamp(Light.Position.X, Min.X, Max.X), LMathLibrary::Clamp(Light.Position.Y, Min.Y, Max.Y));
-            if (Light.FirstDistance != IndexNone && (Nearest - Light.Position).LengthSquared() < Light.Range * Light.Range)
+            if (Light.FirstCloseness != IndexNone && (Nearest - Light.Position).LengthSquared() < Light.Range * Light.Range)
             {
-                AddShadow(Corners, Light, &Lights.Distances[Light.FirstDistance]);
+                AddShadow(Corners, Light, &Lights.Closeness[Light.FirstCloseness]);
             }
         }
     }
@@ -116,7 +113,7 @@ TArray<FVector2> LFlatLightsLibrary::GetOutline(const FSolidBody& Body, float Al
     return Corners;
 }
 
-void LFlatLightsLibrary::AddShadow(TArrayView<const FVector2> Corners, const FFlatLight& Light, float* Distances)
+void LFlatLightsLibrary::AddShadow(TArrayView<const FVector2> Corners, const FFlatLight& Light, float* Closeness)
 {
     static constexpr float ToWays = static_cast<float>(FFlatLights::Ways) / (2.0f * LMathLibrary::Pi);
 
@@ -131,7 +128,7 @@ void LFlatLightsLibrary::AddShadow(TArrayView<const FVector2> Corners, const FFl
         return Made;
     }();
 
-    // Only the edges at the far side keep light out. A light that has all edges at its far side is inside
+    // A light that has all edges at its far side is inside
     const auto GetAcross = [&Light, Corners](int32 Corner)
     {
         const FVector2 From = Corners[Corner] - Light.Position;
@@ -148,15 +145,18 @@ void LFlatLightsLibrary::AddShadow(TArrayView<const FVector2> Corners, const FFl
     }
     for (int32 Corner = 0; Corner < Corners.Num(); ++Corner)
     {
-        const float Across = GetAcross(Corner);
-        if (Across <= 0.0f)
+        const float Turn = GetAcross(Corner);
+        if (Turn == 0.0f)
         {
             continue;
         }
 
-        // Counterclockwise from one corner to the other, less than half around
-        const FVector2 From = Corners[Corner] - Light.Position;
-        const FVector2 To = Corners[(Corner + 1) % Corners.Num()] - Light.Position;
+        // Counterclockwise from one corner to the other, less than half around. Seen so, the edges at the near side go backwards
+        const bool bFar = Turn > 0.0f;
+        const float Share = 1.0f / LMathLibrary::Max(LMathLibrary::Abs(Turn), 1.0e-3f);
+        float* const Kept = bFar ? Closeness : Closeness + FFlatLights::Ways;
+        const FVector2 From = Corners[bFar ? Corner : (Corner + 1) % Corners.Num()] - Light.Position;
+        const FVector2 To = Corners[bFar ? (Corner + 1) % Corners.Num() : Corner] - Light.Position;
         const FVector2 Along = To - From;
         const float Start = LMathLibrary::Atan2(From.Y, From.X) * ToWays;
         float Stop = LMathLibrary::Atan2(To.Y, To.X) * ToWays;
@@ -165,10 +165,7 @@ void LFlatLightsLibrary::AddShadow(TArrayView<const FVector2> Corners, const FFl
         {
             const int32 Index = Way & (FFlatLights::Ways - 1);
             const float Facing = Cross(Ways[Index], Along);
-            if (Facing > 1.0e-6f)
-            {
-                Distances[Index] = LMathLibrary::Min(Distances[Index], Across / Facing);
-            }
+            Kept[Index] = LMathLibrary::Max(Kept[Index], Facing * Share);
         }
     }
 }

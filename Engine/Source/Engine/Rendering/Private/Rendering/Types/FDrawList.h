@@ -123,7 +123,7 @@ struct FDrawOver final
 // A light on the plane of a 2D scene, as its shader reads it
 struct FDrawFlatLight final
 {
-    /** Stands in FirstDistance for a light without shadows */
+    /** Stands in FirstCloseness for a light without shadows */
     static constexpr uint32 NoShadows = 0xFFFFFFFF;
 
     /** Where it is on the picture, in clip space without depth */
@@ -151,8 +151,8 @@ struct FDrawFlatLight final
     /** How wide it is, in centimeters */
     float Size = 0.0f;
 
-    /** Where in the list's FlatDistances its own start */
-    uint32 FirstDistance = NoShadows;
+    /** Where in the FlatCloseness of the list its own start */
+    uint32 FirstCloseness = NoShadows;
 };
 static_assert(sizeof(FDrawFlatLight) == 64, "The shader of 2D lights reads 64 bytes per light");
 
@@ -352,9 +352,9 @@ struct FDrawList final
     /** Three per triangle, each naming a vertex */
     TArray<uint32> Indices;
 
-    /** The lights of the 2D scenes in view, and how far those with shadows shine in each way */
+    /** The lights of the 2D scenes in view, and how close what stops those with shadows is in each way */
     TArray<FDrawFlatLight> FlatLights;
-    TArray<float> FlatDistances;
+    TArray<float> FlatCloseness;
 
     /** The grids of tiles, their chunks in view, and the cells of those */
     TArray<FDrawTiles> Tiles;

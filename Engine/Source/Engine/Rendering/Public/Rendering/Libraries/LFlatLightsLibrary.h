@@ -32,6 +32,6 @@ private: // Functions
     /** The corners of Body on Plane, counterclockwise */
     [[nodiscard]] static TArray<FVector2> GetOutline(const FSolidBody& Body, float Alpha, const FScenePlane& Plane);
 
-    /** Ends what Light reaches at the far edges of what has Corners */
-    static void AddShadow(TArrayView<const FVector2> Corners, const FFlatLight& Light, float* Distances);
+    /** Keeps in Closeness how close to Light the thing with Corners ends and starts, where nothing is closer */
+    static void AddShadow(TArrayView<const FVector2> Corners, const FFlatLight& Light, float* Closeness);
 };

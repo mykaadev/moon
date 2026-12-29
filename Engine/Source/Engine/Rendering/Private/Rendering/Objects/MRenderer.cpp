@@ -172,7 +172,7 @@ void MRenderer::BeginFrame(float DeltaTime)
     DrawList->Tiles.Clear();
     DrawList->TileChunks.Clear();
     DrawList->TileCells.Clear();
-    DrawList->FlatDistances.Clear();
+    DrawList->FlatCloseness.Clear();
     Target = nullptr;
     Viewport.Reset();
     UI = nullptr;

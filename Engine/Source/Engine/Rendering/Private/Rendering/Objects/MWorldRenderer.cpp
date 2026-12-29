@@ -381,7 +381,7 @@ bool MWorldRenderer::LightSprites(MWorld& World, const FRenderFrame& Frame, cons
     }
 
     FFlatLights Lights = LFlatLightsLibrary::Make(Frame, Min, Max);
-    if (!Lights.Distances.IsEmpty())
+    if (!Lights.Closeness.IsEmpty())
     {
         FVector2 Low = Min;
         FVector2 High = Max;

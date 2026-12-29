@@ -38,9 +38,9 @@ private: // Variables
     /** The device */
     MVulkanDevice& Device;
 
-    /** The lights and their distances, by frame in flight */
+    /** The lights and how close what stops them is, by frame in flight */
     TUniquePtr<FVulkanBuffer> Lights[FramesInFlight];
-    TUniquePtr<FVulkanBuffer> Distances[FramesInFlight];
+    TUniquePtr<FVulkanBuffer> Closeness[FramesInFlight];
 
     /** The light of each view: half as large as the view each way, or as large as it when its sprites have bumps */
     MVulkanViewPictures Pictures;

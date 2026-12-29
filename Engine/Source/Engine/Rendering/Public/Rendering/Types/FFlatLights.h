@@ -28,8 +28,8 @@ struct FFlatLight final
     float CosInner = -1.0f;
     float CosOuter = -2.0f;
 
-    /** Where in FFlatLights::Distances its own start; IndexNone for a light without shadows */
-    int32 FirstDistance = IndexNone;
+    /** Where in FFlatLights::Closeness its own start; IndexNone for a light without shadows */
+    int32 FirstCloseness = IndexNone;
 };
 
 // What lights the sprites of a 2D scene in one view
@@ -54,6 +54,8 @@ struct FFlatLights final
     /** The lights that reach the view */
     TArray<FFlatLight> Each;
 
-    /** For each light with shadows, how far away what it lights ends in each of the Ways, counterclockwise from the right of the plane */
-    TArray<float> Distances;
+    /** For each light with shadows, how close to it the first solid thing ends in each of the Ways, counterclockwise from the right of the plane,
+     * and after those how close the first one starts. Close is 1 over the distance in centimeters, and 0 where nothing stands: along a straight
+     * side it changes evenly from way to way */
+    TArray<float> Closeness;
 };
