@@ -124,7 +124,7 @@ TResult<TUniquePtr<ATextureAsset>> MRenderer::CreateRenderTarget(FVector2 Size)
     const uint32 Width = static_cast<uint32>(LMathLibrary::Max(static_cast<int32>(Size.X), 1));
     const uint32 Height = static_cast<uint32>(LMathLibrary::Max(static_cast<int32>(Size.Y), 1));
     TResult<TUniquePtr<FVulkanImage>> Created = Device->CreateImage(Width, Height, MVulkanFrames::ColorFormat,
-        VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, "Render target");
+        VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT, "Render target");
     ENGINE_RETURN_IF_ERROR(Created);
     TUniquePtr<FVulkanImage> GpuImage = Created.StealValue();
 

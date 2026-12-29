@@ -177,12 +177,13 @@ private:
     /** Records the passes of List */
     void RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, const struct FDrawList& List);
 
-    /** Records Pass into Target: scene image, sprite batches, then the scene's shapes on top. Lights are the pictures of its 2D lights */
+    /** Records Pass into Target: scene image, sprite batches with the post processes over them, then the scene's shapes on top. Lights are the
+     * pictures of its 2D lights */
     void RecordPass(VkCommandBuffer Commands, FFrameSlot& Slot, const struct FDrawPass& Pass,
         struct FVulkanImage& Target, uint64 ViewKey, TArrayView<const uint32> Lights);
 
-    /** Records Pass's sprite batches into Target, lit by Lights */
-    void RecordBatches(VkCommandBuffer Commands, FFrameSlot& Slot, const struct FDrawPass& Pass, const struct FVulkanImage& Target,
+    /** Records sprite batches into Target, lit by Lights */
+    void RecordBatches(VkCommandBuffer Commands, FFrameSlot& Slot, TArrayView<const struct FDrawBatch> Batches, const struct FVulkanImage& Target,
         TArrayView<const uint32> Lights);
 
     /** Adds the GPU times of Slot to the trace */
@@ -218,6 +219,9 @@ private: // Variables
 
     /** Draws the light of 2D scenes */
     TUniquePtr<class MVulkanFlatLights> FlatLights;
+
+    /** Runs the post processes of 2D scenes */
+    TUniquePtr<class MVulkanFlatPosts> FlatPosts;
 
     /** True while the UI draws with Vulkan */
     bool bUIStarted = false;

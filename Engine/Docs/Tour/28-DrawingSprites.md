@@ -64,7 +64,7 @@ When the meshes and the background are drawn, the sprites follow, and in a 2D sc
 
 ## One draw for many textures
 
-<!-- stop {"id": "sprites-batch", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MRendererDrawing.cpp", "from": "FDrawBatch& MRenderer::GetBatch(", "to": null, "mark": ["Last.ViewportPosition == Area.Position", "return Last;", "Batches.Emplace()"], "checked": "e2b04db3b5bd"} -->
+<!-- stop {"id": "sprites-batch", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MRendererDrawing.cpp", "from": "FDrawBatch& MRenderer::GetBatch(", "to": null, "mark": ["Last.ViewportPosition == Area.Position", "return Last;", "Batches.Emplace()"], "checked": "6bfe8bf45542"} -->
 
 Every 2D function asks here for a batch to add its triangles to. It gets the last one again, as long as the viewport, the target, the way of blending and the light are the same. A new texture does not end a batch, because each corner carries the number of its texture. So a thousand sprites with many textures, and the lines over them, can be one draw. Type `show draws` in the command bar to see each draw in its own color.
 

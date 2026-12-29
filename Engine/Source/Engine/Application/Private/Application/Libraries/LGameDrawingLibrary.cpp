@@ -32,6 +32,7 @@ FRenderFrame LGameDrawingLibrary::Draw(MApplicationClient& Client, MWorld& World
     Client.OnRenderBackground(Renderer);
     WorldRenderer.LightSprites(World, Frame, Renderer.GetCamera());
     WorldRenderer.DrawSprites(Frame);
+    Renderer.RunPostProcesses(Frame.FlatPostProcesses);
     Client.OnRender(Renderer);
     Renderer.SetViewMode(ESceneViewMode::Lit);
     WorldRenderer.DrawDebug(Frame);

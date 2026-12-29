@@ -44,6 +44,13 @@ void LSpriteBatchesLibrary::AddSprite(TArray<FRenderVertex>& Vertices, TArray<in
     // The sprite's right and up on the screen, turned counterclockwise by its angle
     const FVector2 Center = Camera.PlaneToScreen(Sprite.Center, OutputSize);
     const FVector2 Half = Sprite.Size * (Camera.PixelsPerCentimeter * 0.5f);
+
+    // Nothing of it reaches the picture, whichever way it is turned
+    const float Reach = Half.Length();
+    if (Center.X < -Reach || Center.Y < -Reach || Center.X > OutputSize.X + Reach || Center.Y > OutputSize.Y + Reach)
+    {
+        return;
+    }
     const float Cosine = LMathLibrary::Cos(Sprite.Angle);
     const float Sine = LMathLibrary::Sin(Sprite.Angle);
     const FVector2 Right = FVector2(Cosine, -Sine) * Half.X;

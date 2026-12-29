@@ -28,7 +28,7 @@ public: // Functions
     /** The runs of Sprites that share a texture, in drawing order */
     [[nodiscard]] static TArray<FSpriteBatch> MakeBatches(TArrayView<const FRenderSprite> Sprites);
 
-    /** Adds Sprite's four corners and two triangles, as Camera shows it on OutputSize */
+    /** Adds Sprite's four corners and two triangles, as Camera shows it on OutputSize; nothing for one that lies beside the picture */
     static void AddSprite(TArray<FRenderVertex>& Vertices, TArray<int32>& Indices, const FRenderSprite& Sprite,
         const FCameraView& Camera, FVector2 OutputSize, FVector2 TextureSize);
 
@@ -40,6 +40,7 @@ private: // Functions
     /** The same for particles that a band goes along */
     static void AddRibbons(TArray<FRenderVertex>& Vertices, TArray<int32>& Indices, const FRenderParticles& Particles,
         const FScenePlane& Plane, const FCameraView& Camera, FVector2 OutputSize);
+
     /** Adds a bent Sprite, which shows the texture from Min to Max, each from 0 to 1 */
     static void AddPosed(TArray<FRenderVertex>& Vertices, TArray<int32>& Indices, const FRenderSprite& Sprite, const FCameraView& Camera, FVector2 OutputSize,
         FVector2 Min, FVector2 Max);

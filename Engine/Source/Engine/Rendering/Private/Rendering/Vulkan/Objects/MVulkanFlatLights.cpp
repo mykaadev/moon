@@ -9,16 +9,17 @@
 
 #include <cstring>
 
+MVulkanFlatLights::MVulkanFlatLights(MVulkanDevice& InDevice)
+    : Device(InDevice), Pictures(InDevice, MVulkanScenePipelines::LightFormat, "Light of a 2D scene")
+{
+}
+
 MVulkanFlatLights::~MVulkanFlatLights()
 {
     for (int32 Slot = 0; Slot < FramesInFlight; ++Slot)
     {
         Device.ReleaseLater(MoveTemp(Lights[Slot]));
         Device.ReleaseLater(MoveTemp(Distances[Slot]));
-    }
-    for (FPicture& Picture : Pictures)
-    {
-        Device.ReleaseLater(MoveTemp(Picture.Image));
     }
 }
 
@@ -41,21 +42,9 @@ uint32 MVulkanFlatLights::Record(VkCommandBuffer Commands, MVulkanFrames& Frames
 {
     const MGpuZone Zone(Frames, Commands, "GPU.FlatLights");
     const VkExtent2D Size = VkExtent2D(LMathLibrary::Max((static_cast<uint32>(View.Size.X) + 1) / 2, 1u), LMathLibrary::Max((static_cast<uint32>(View.Size.Y) + 1) / 2, 1u));
-    FPicture* Picture = Pictures.FindByPredicate([Key](const FPicture& Each) { return Each.Key == Key; });
-    if (Picture == nullptr)
-    {
-        Picture = &Pictures.Emplace();
-        Picture->Key = Key;
-    }
-    Picture->Frame = Frame;
-    if (!Picture->Image.IsValid() || Picture->Image->Extent.width != Size.width || Picture->Image->Extent.height != Size.height)
-    {
-        Device.ReleaseLater(MoveTemp(Picture->Image));
-        Picture->Image = Device.MakeTarget(Size, MVulkanScenePipelines::LightFormat, "Light of a 2D scene");
-    }
 
     // The light that is everywhere, then what each light adds
-    FVulkanImage& Image = *Picture->Image;
+    FVulkanImage& Image = Pictures.Take(Key, Size, Frame);
     LVulkanBarriersLibrary::Use(Commands, Frame, FGpuAccess(Image, EGpuUse::ColorTarget));
     VkClearColorValue Even;
     Even.float32[0] = View.Even.R;
@@ -80,16 +69,4 @@ uint32 MVulkanFlatLights::Record(VkCommandBuffer Commands, MVulkanFrames& Frames
     vkCmdEndRendering(Commands);
     LVulkanBarriersLibrary::Use(Commands, Frame, FGpuAccess(Image, EGpuUse::ShaderRead));
     return Image.TextureIndex;
-}
-
-void MVulkanFlatLights::ReleaseUnused(uint64 Frame)
-{
-    for (int32 Index = Pictures.Num() - 1; Index >= 0; --Index)
-    {
-        if (Pictures[Index].Frame + 1 < Frame)
-        {
-            Device.ReleaseLater(MoveTemp(Pictures[Index].Image));
-            Pictures.RemoveAt(Index);
-        }
-    }
 }

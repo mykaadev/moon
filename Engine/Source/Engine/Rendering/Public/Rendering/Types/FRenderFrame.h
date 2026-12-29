@@ -85,6 +85,9 @@ struct FRenderFrame final
     /** True when the frame draws a 3D scene: meshes, 3D debug shapes, or a perspective camera */
     bool bScene = false;
 
+    /** The post processes of a 2D scene, which run over its sprites too. Those of a 3D scene are in Scene */
+    TArray<FPostProcessRun> FlatPostProcesses;
+
     /** True when effects lie among the sprites of a 2D scene; false when they are in the 3D scene */
     bool bFlatEffects = false;
 

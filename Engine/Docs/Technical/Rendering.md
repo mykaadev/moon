@@ -344,6 +344,7 @@ If a sprite does not appear, check these things:
 - Lights light sprites in a 2D scene only. In a 3D scene, sprites show as they are.
 - Colliders cast shadows, and sprites do not.
 - The sun and the sky of a 2D scene cast no shadows.
+- For a look of your own over all sprites, such as fewer colors or big pixels, [add a post process from a module](Renderer.md#add-a-post-process-from-a-module).
 - Sprites are always in front of 3D meshes.
 
 ## Source

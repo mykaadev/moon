@@ -328,6 +328,7 @@ The renderer makes the pipelines of every registered pass when it starts. A shad
 - Your struct may have up to 96 bytes. `FPostProcessParameters::Set` checks it when you build.
 - `Order` sets which pass runs first: lower first. Passes with the same order run in the order their modules registered them.
 - Post processes run in the lit view of the game, also when the editor plays it. They do not run in a view mode, because a view mode shows the scene's own values, and they do not run in the editor's edit view, which has no game camera.
+- In a [2D scene](Rendering.md#make-the-scene-a-2d-scene) they change the background, the sprites and the particles, with the light on them. Debug shapes and the interface stay as they are. A 2D scene has no depth, so `HasScene` is false there, also for a pass that asks for it.
 
 ### Read the scene's depth
 
@@ -341,7 +342,7 @@ A pass that does not set it costs nothing extra, and the functions below tell it
 
 | Function in `PostProcess.slang` | Result |
 |---|---|
-| `HasScene(Input)` | True when the pass registered with `bReadsDepth` |
+| `HasScene(Input)` | True when the pass registered with `bReadsDepth` and the scene is not a 2D scene |
 | `ShowsNothing(Input, Coordinate)` | True where the scene has nothing: only the sky or the background |
 | `ReadDistance(Input, Coordinate)` | How far in front of the camera it is, straight ahead, in centimeters. A wall that faces the camera has the same distance all over |
 | `ReadPositionFromEye(Input, Coordinate)` | Where it is, seen from the camera, along the world's axes. Its `length` is the real distance to the camera |

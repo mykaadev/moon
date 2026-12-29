@@ -100,6 +100,21 @@ void MRenderer::SetFlatLights(const FFlatLights& Lights, const FCameraView& View
     DrawList->Passes.Last().FlatViews.Add(Drawn);
 }
 
+void MRenderer::RunPostProcesses(TArrayView<const FPostProcessRun> Runs)
+{
+    if (Runs.IsEmpty())
+    {
+        return;
+    }
+    const FViewportArea Area = GetViewport();
+    FDrawPass& Pass = DrawList->Passes.Last();
+    FDrawOver& Over = Pass.Overs.Emplace();
+    Over.BatchCount = Pass.Batches.Num();
+    Over.ViewportPosition = Area.Position;
+    Over.ViewportSize = Area.Size;
+    Over.Runs.Append(Runs.GetData(), Runs.Num());
+}
+
 void MRenderer::DrawTriangles(const ATextureAsset* Texture, TArrayView<const FRenderVertex> Vertices, TArrayView<const int32> Indices, bool bAdds, bool bLit)
 {
     const uint32 TextureIndex = Texture != nullptr ? Texture->Image->TextureIndex : 0;
@@ -197,11 +212,12 @@ FColor MRenderer::GetViewColor(FColor Color, const FDrawBatch& Batch) const
 FDrawBatch& MRenderer::GetBatch(bool bAdds, bool bLit)
 {
     const FViewportArea Area = GetViewport();
-    TArray<FDrawBatch>& Batches = DrawList->Passes.Last().Batches;
+    FDrawPass& Pass = DrawList->Passes.Last();
+    TArray<FDrawBatch>& Batches = Pass.Batches;
     const uint32 NextIndex = static_cast<uint32>(DrawList->Indices.Num());
     const bool bLayers = LRenderViewsLibrary::HasLayers(ViewMode);
-    const int32 FlatView = bLit ? DrawList->Passes.Last().FlatViews.Num() - 1 : IndexNone;
-    if (!Batches.IsEmpty())
+    const int32 FlatView = bLit ? Pass.FlatViews.Num() - 1 : IndexNone;
+    if (Batches.Num() > (Pass.Overs.IsEmpty() ? 0 : Pass.Overs.Last().BatchCount))
     {
         FDrawBatch& Last = Batches.Last();
         if (Last.ViewportPosition == Area.Position && Last.ViewportSize == Area.Size

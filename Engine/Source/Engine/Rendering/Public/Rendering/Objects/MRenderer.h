@@ -193,6 +193,9 @@ public: // Functions
     /** Lights what is drawn lit from now on into the current target with Lights, on their plane as View sees it */
     void SetFlatLights(const struct FFlatLights& Lights, const FCameraView& View);
 
+    /** Runs post processes over all that the viewport shows by now. What is drawn later lies on top. They read no depth */
+    void RunPostProcesses(TArrayView<const struct FPostProcessRun> Runs);
+
     /** Draws screen-space triangles from Vertices, three Indices per triangle. With bAdds they add their light to what is there; with bLit the
      * lights that SetFlatLights gave light them */
     void DrawTriangles(const class ATextureAsset* Texture, TArrayView<const struct FRenderVertex> Vertices,

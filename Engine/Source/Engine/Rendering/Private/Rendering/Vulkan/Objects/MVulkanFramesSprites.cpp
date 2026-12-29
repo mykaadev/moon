@@ -8,6 +8,7 @@
 #include "Rendering/Vulkan/Objects/MGpuZone.h"
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
 #include "Rendering/Vulkan/Objects/MVulkanFlatLights.h"
+#include "Rendering/Vulkan/Objects/MVulkanFlatPosts.h"
 #include "Rendering/Vulkan/Objects/MVulkanScene.h"
 #include "Rendering/Vulkan/Objects/MVulkanScenePipelines.h"
 
@@ -33,7 +34,7 @@ void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, con
     TMap<uint64, int32> FlatViewsOfTarget;
     for (const FDrawPass& Pass : List.Passes)
     {
-        if (Pass.Batches.IsEmpty() && !Pass.Clear.IsSet() && !Pass.Scene.IsSet())
+        if (Pass.Batches.IsEmpty() && Pass.Overs.IsEmpty() && !Pass.Clear.IsSet() && !Pass.Scene.IsSet())
         {
             continue;
         }
@@ -68,6 +69,7 @@ void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, con
 void MVulkanFrames::RecordPass(
     VkCommandBuffer Commands, FFrameSlot& Slot, const FDrawPass& Pass, FVulkanImage& Target, uint64 ViewKey, TArrayView<const uint32> Lights)
 {
+    const uint64 TargetSerial = Pass.Target != nullptr ? Pass.Target->Serial : 0;
     LVulkanBarriersLibrary::Use(Commands, FrameNumber, FGpuAccess(Target, EGpuUse::ColorTarget));
     const FColor Clear = Pass.Clear.IsSet() ? Pass.Clear.GetValue() : FColor::Black();
     VkClearColorValue ClearColor;
@@ -83,7 +85,21 @@ void MVulkanFrames::RecordPass(
         const MGpuZone Zone(*this, Commands, "GPU.Tonemap");
         Scene->Composite(Commands, *this, Pass.Scene.GetValue(), ViewKey);
     }
-    RecordBatches(Commands, Slot, Pass, Target, Lights);
+
+    // Post processes read what is drawn by then, so the drawing stops for each
+    int32 Drawn = 0;
+    const TArrayView<const FDrawBatch> Batches = Pass.Batches;
+    for (int32 Index = 0; Index < Pass.Overs.Num(); ++Index)
+    {
+        const FDrawOver& Over = Pass.Overs[Index];
+        RecordBatches(Commands, Slot, Batches.Slice(Drawn, Over.BatchCount - Drawn), Target, Lights);
+        vkCmdEndRendering(Commands);
+        FlatPosts->Record(Commands, *this, Over, Target, (TargetSerial << 8) | static_cast<uint64>(LMathLibrary::Min(Index, 255)), FrameNumber);
+        LVulkanPipelinesLibrary::BeginRendering(
+            Commands, VkRect2D(VkOffset2D(0, 0), Target.Extent), Target.View, VK_NULL_HANDLE, VK_ATTACHMENT_LOAD_OP_LOAD);
+        Drawn = Over.BatchCount;
+    }
+    RecordBatches(Commands, Slot, Batches.Slice(Drawn, Batches.Num() - Drawn), Target, Lights);
 
     // The scene's shapes on top come last, over the 2D drawing too
     if (Pass.Scene.IsSet())
@@ -95,8 +111,12 @@ void MVulkanFrames::RecordPass(
 }
 
 void MVulkanFrames::RecordBatches(
-    VkCommandBuffer Commands, FFrameSlot& Slot, const FDrawPass& Pass, const FVulkanImage& Target, TArrayView<const uint32> Lights)
+    VkCommandBuffer Commands, FFrameSlot& Slot, TArrayView<const FDrawBatch> Batches, const FVulkanImage& Target, TArrayView<const uint32> Lights)
 {
+    if (Batches.IsEmpty())
+    {
+        return;
+    }
     const MVulkanScenePipelines& Pipelines = Scene->GetPipelines();
     const VkDeviceSize Offset = 0;
     EScenePipeline Bound = EScenePipeline::Sprites;
@@ -105,7 +125,7 @@ void MVulkanFrames::RecordBatches(
     vkCmdBindIndexBuffer(Commands, Slot.Indices->Buffer, 0, VK_INDEX_TYPE_UINT32);
     const int32 TargetWidth = static_cast<int32>(Target.Extent.width);
     const int32 TargetHeight = static_cast<int32>(Target.Extent.height);
-    for (const FDrawBatch& Batch : Pass.Batches)
+    for (const FDrawBatch& Batch : Batches)
     {
         if (const EScenePipeline Wanted = Batch.bLayers ? EScenePipeline::SpriteLayers
                 : Batch.bAdds ? EScenePipeline::AddedSprites : EScenePipeline::Sprites;

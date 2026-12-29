@@ -8,6 +8,7 @@
 #include "Rendering/Vulkan/Objects/MGpuZone.h"
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
 #include "Rendering/Vulkan/Objects/MVulkanFlatLights.h"
+#include "Rendering/Vulkan/Objects/MVulkanFlatPosts.h"
 #include "Rendering/Vulkan/Objects/MVulkanScene.h"
 #include "Rendering/Vulkan/Objects/MVulkanSwapchain.h"
 
@@ -35,7 +36,7 @@ TResult<TUniquePtr<MVulkanFrames>> MVulkanFrames::Create(
 }
 
 MVulkanFrames::MVulkanFrames(MVulkanDevice& InDevice, MVulkanSwapchain* InSwapchain)
-    : Device(InDevice), Swapchain(InSwapchain), FlatLights(MakeUnique<MVulkanFlatLights>(InDevice))
+    : Device(InDevice), Swapchain(InSwapchain), FlatLights(MakeUnique<MVulkanFlatLights>(InDevice)), FlatPosts(MakeUnique<MVulkanFlatPosts>(InDevice))
 {
 }
 
@@ -46,6 +47,7 @@ MVulkanFrames::~MVulkanFrames()
     StopUI();
     Scene.Reset();
     FlatLights.Reset();
+    FlatPosts.Reset();
     for (FFrameSlot& Slot : Slots)
     {
         vkDestroyCommandPool(Handle, Slot.Pool, nullptr);
@@ -80,6 +82,7 @@ void MVulkanFrames::BeginFrame(VkExtent2D Size)
     Device.BeginFrame(FrameNumber);
     Scene->ReleaseUnused(FrameNumber);
     FlatLights->ReleaseUnused(FrameNumber);
+    FlatPosts->ReleaseUnused(FrameNumber);
     Slot.FrameNumber = FrameNumber;
     AcquiredImage.Reset();
 

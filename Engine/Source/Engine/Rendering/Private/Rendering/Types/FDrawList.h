@@ -46,6 +46,20 @@ struct FDrawBatch final
     int32 FlatView = IndexNone;
 };
 
+// Post processes that run over all that a pass drew so far, in one part of its target
+struct FDrawOver final
+{
+    /** How many of the pass's batches they run over; those after it are drawn on top */
+    int32 BatchCount = 0;
+
+    /** The part of the target that they change, in pixels */
+    FVector2 ViewportPosition;
+    FVector2 ViewportSize;
+
+    /** The post processes, in order */
+    TArray<FPostProcessRun> Runs;
+};
+
 // A light on the plane of a 2D scene, as its shader reads it
 struct FDrawFlatLight final
 {
@@ -273,6 +287,9 @@ struct FDrawPass final
 
     /** The triangles, in order */
     TArray<FDrawBatch> Batches;
+
+    /** The post processes over them, in order */
+    TArray<FDrawOver> Overs;
 };
 
 // Everything drawn in a frame, before the GPU sees it

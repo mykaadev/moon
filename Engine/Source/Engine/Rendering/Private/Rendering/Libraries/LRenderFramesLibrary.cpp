@@ -42,6 +42,11 @@ FRenderFrame LRenderFramesLibrary::Build(
     if (PostProcesses != nullptr && Frame.Scene.ViewMode == ESceneViewMode::Lit && Frame.Camera.bValid)
     {
         AddPostProcesses(World, World.FindViewCamera(), *PostProcesses, Frame.Scene);
+        if (Frame.Plane.bFlat)
+        {
+            Frame.FlatPostProcesses = MoveTemp(Frame.Scene.PostProcesses);
+            Frame.Scene.PostProcesses = TArray<FPostProcessRun>();
+        }
     }
 
     Frame.bLightRanges = Debug != nullptr && Debug->IsShown(LRenderViewsLibrary::RangesCategory);
