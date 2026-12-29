@@ -2,10 +2,15 @@
 
 #include "Core/Misc/Libraries/LSystemLibrary.h"
 
+#include <algorithm>
 #include <condition_variable>
 #include <deque>
 #include <mutex>
 #include <thread>
+
+// How long a waiting thread looks whether a job is done before it sleeps, in nanoseconds. Most jobs of a frame end within it, and going to
+// sleep and waking up takes about as long
+static constexpr uint64 LookTime = 50'000;
 
 // The shared state of one job: its work, and how many of its batches are not done yet
 struct FJobState final
@@ -31,7 +36,7 @@ struct FJobBatch final
 // The workers and the batches waiting for them
 struct FJobQueue final
 {
-    /** Guards Batches and bStopping */
+    /** Guards all below but Workers */
     std::mutex Mutex;
 
     /** Wakes workers when batches arrive or the system stops */
@@ -39,6 +44,13 @@ struct FJobQueue final
 
     /** The batches waiting to run, oldest first */
     std::deque<FJobBatch> Batches;
+
+    /** Wakes the threads that sleep until a job is done */
+    std::condition_variable Done;
+
+    /** How many threads sleep until a job is done, and how many of them would run batches of other jobs */
+    int32 Sleeping = 0;
+    int32 SleepingHelpers = 0;
 
     /** True while the workers are asked to stop */
     bool bStopping = false;
@@ -50,11 +62,59 @@ struct FJobQueue final
 // The worker index of each thread; 0 for threads that are not workers
 static thread_local int32 ThreadWorkerIndex = 0;
 
-// Runs one batch and counts it done
-static void RunBatch(const FJobBatch& Batch)
+// Runs one batch and counts it done; the last one of a job wakes who waits for it
+static void RunBatch(FJobQueue& Queue, const FJobBatch& Batch)
 {
     Batch.State->Work(Batch.Begin, Batch.End, ThreadWorkerIndex);
-    Batch.State->Remaining.FetchAdd(-1);
+    if (Batch.State->Remaining.FetchAdd(-1) == 1)
+    {
+        const std::scoped_lock Lock(Queue.Mutex);
+        if (Queue.Sleeping > 0)
+        {
+            Queue.Done.notify_all();
+        }
+    }
+}
+
+// Takes a batch of Job out of the queue, else the oldest of any other job when bAnyJob; without a state when there is none
+static FJobBatch TakeBatch(FJobQueue& Queue, const FJobState& Job, bool bAnyJob)
+{
+    const std::scoped_lock Lock(Queue.Mutex);
+    auto Found = std::find_if(Queue.Batches.begin(), Queue.Batches.end(), [&Job](const FJobBatch& Batch) { return Batch.State.Get() == &Job; });
+    if (Found == Queue.Batches.end() && bAnyJob)
+    {
+        Found = Queue.Batches.begin();
+    }
+    FJobBatch Batch;
+    if (Found != Queue.Batches.end())
+    {
+        Batch = MoveTemp(*Found);
+        Queue.Batches.erase(Found);
+    }
+    return Batch;
+}
+
+// Waits until the workers have done Job, or until a batch of any job is there to run when bAnyJob. It never yields the core: when other programs
+// keep all cores busy, a thread that does gets it back only many milliseconds later, while one that is woken runs soon
+static void WaitForWorkers(FJobQueue& Queue, const FJobState& Job, bool bAnyJob)
+{
+    const uint64 Start = LSystemLibrary::GetMonotonicNanoseconds();
+    while (LSystemLibrary::GetMonotonicNanoseconds() - Start < LookTime)
+    {
+        if (Job.Remaining.Load() == 0)
+        {
+            return;
+        }
+    }
+    std::unique_lock Lock(Queue.Mutex);
+    ++Queue.Sleeping;
+    Queue.SleepingHelpers += bAnyJob ? 1 : 0;
+    Queue.Done.wait(Lock, [&Queue, &Job, bAnyJob]()
+    {
+        return Job.Remaining.Load() == 0 || (bAnyJob && !Queue.Batches.empty());
+    });
+    Queue.SleepingHelpers -= bAnyJob ? 1 : 0;
+    --Queue.Sleeping;
 }
 
 MJobSystem::MJobSystem(int32 WorkerCount)
@@ -81,7 +141,7 @@ MJobSystem::MJobSystem(int32 WorkerCount)
                     Batch = MoveTemp(Queue->Batches.front());
                     Queue->Batches.pop_front();
                 }
-                RunBatch(Batch);
+                RunBatch(*Queue, Batch);
             }
         });
     }
@@ -147,6 +207,10 @@ FJobHandle MJobSystem::Start(int32 Count, int32 MinBatch, FJobWork Work)
         {
             Queue->Batches.push_back(FJobBatch(State, Begin, LMathLibrary::Min(Begin + BatchSize, Count)));
         }
+        if (Queue->SleepingHelpers > 0)
+        {
+            Queue->Done.notify_all();
+        }
     }
 
     // One sleeping worker for each batch, as more would find nothing; one that is awake looks in the queue before it sleeps
@@ -181,43 +245,19 @@ void MJobSystem::WaitFor(const FJobHandle& Job, bool bAnyJob)
         return;
     }
 
-    // Take the job's own batches first, else any other when allowed
+    // A job queues all its batches at once, so when none of its own is left none will come
     bool bMayFind = true;
-    while (Job.State->Remaining.Load() > 0)
+    while (!IsDone(Job))
     {
-        FJobBatch Batch;
-        if (bMayFind)
-        {
-            const std::scoped_lock Lock(Queue->Mutex);
-            auto Found = Queue->Batches.end();
-            for (auto It = Queue->Batches.begin(); It != Queue->Batches.end(); ++It)
-            {
-                if (It->State == Job.State)
-                {
-                    Found = It;
-                    break;
-                }
-            }
-            if (Found == Queue->Batches.end() && bAnyJob)
-            {
-                Found = Queue->Batches.begin();
-            }
-            if (Found != Queue->Batches.end())
-            {
-                Batch = MoveTemp(*Found);
-                Queue->Batches.erase(Found);
-            }
-
-            // A job queues all its batches at once, so when none is left none will come
-            bMayFind = bAnyJob || Batch.State.IsValid();
-        }
+        const FJobBatch Batch = bMayFind ? TakeBatch(*Queue, *Job.State, bAnyJob) : FJobBatch();
+        bMayFind = bAnyJob || Batch.State.IsValid();
         if (Batch.State.IsValid())
         {
-            RunBatch(Batch);
+            RunBatch(*Queue, Batch);
         }
         else
         {
-            LSystemLibrary::YieldThread();
+            WaitForWorkers(*Queue, *Job.State, bAnyJob);
         }
     }
 }

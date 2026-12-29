@@ -36,7 +36,7 @@ A job is a function and a count of the batches that are not finished. A batch is
 
 ## Cutting the work
 
-<!-- stop {"id": "cores-cut", "file": "Engine/Source/Engine/Core/Private/Core/Jobs/Objects/MJobSystem.cpp", "from": "// Without workers the job runs now", "to": "return FJobHandle(State);", "mark": ["Queue->Workers.IsEmpty()", "Threads * 4", "std::scoped_lock", "notify_one", "notify_all"], "checked": "abae62451fc3"} -->
+<!-- stop {"id": "cores-cut", "file": "Engine/Source/Engine/Core/Private/Core/Jobs/Objects/MJobSystem.cpp", "from": "// Without workers the job runs now", "to": "return FJobHandle(State);", "mark": ["Queue->Workers.IsEmpty()", "Threads * 4", "std::scoped_lock", "notify_one", "notify_all"], "checked": "3f7d896128bf"} -->
 
 The size of a batch decides how well the cores share. One batch for each thread is bad: all wait for the slowest. Thus the engine makes about four for each thread, and a thread that ends early takes another one. `MinBatch` keeps the batches large enough to be worth the trip through the queue. A job of few batches wakes only that many workers. With no workers, the same call does all the work at once, so your code has one path.
 
@@ -44,9 +44,17 @@ The size of a batch decides how well the cores share. One batch for each thread 
 
 ## Waiting is also work
 
-<!-- stop {"id": "cores-wait", "file": "Engine/Source/Engine/Core/Private/Core/Jobs/Objects/MJobSystem.cpp", "from": "// Take the job's own batches first, else any other when allowed", "to": null, "mark": ["It->State == Job.State", "bAnyJob", "RunBatch(Batch)", "LSystemLibrary::YieldThread()"], "checked": "68f064719788"} -->
+<!-- stop {"id": "cores-wait", "file": "Engine/Source/Engine/Core/Private/Core/Jobs/Objects/MJobSystem.cpp", "from": "void MJobSystem::WaitFor(", "to": null, "mark": ["TakeBatch(*Queue, *Job.State, bAnyJob)", "RunBatch(*Queue, Batch)", "WaitForWorkers("], "checked": "db2787471596"} -->
 
-A thread that waits takes the batches of its own job first. `Wait` then takes any other batch from the queue. `WaitOwn` does not, because a long job of another system would hold it up. Since a thread that waits runs the batches itself, a job may start a second job and wait for it: even when all workers wait, the work goes on. When there is no batch to take, the thread gives its time to others and looks again, until the count is zero.
+A thread that waits takes the batches of its own job first. `Wait` then takes any other batch from the queue. `WaitOwn` does not, because a long job of another system would hold it up. Since a thread that waits runs the batches itself, a job may start a second job and wait for it: even when all workers wait, the work goes on. When there is no batch to take, the workers have the rest, and the thread waits for them.
+
+[`Engine/Source/Engine/Core/Private/Core/Jobs/Objects/MJobSystem.cpp`](../../Source/Engine/Core/Private/Core/Jobs/Objects/MJobSystem.cpp)
+
+## Sleeping until the last batch
+
+<!-- stop {"id": "cores-sleep", "file": "Engine/Source/Engine/Core/Private/Core/Jobs/Objects/MJobSystem.cpp", "from": "static void WaitForWorkers(", "to": null, "mark": ["LookTime", "++Queue.Sleeping", "Queue.Done.wait(Lock", "!Queue.Batches.empty()"], "checked": "143340c54563"} -->
+
+The last batches of a frame's job end very soon, so the thread first looks at the count for a moment. After that it sleeps, and the worker that ends the last batch wakes it. It does not offer its core to other programs and look again: on a computer that is busy with something else, it would get the core back long after the work is done, and the game would stutter. A thread in `Wait` also wakes when a new batch arrives, since it may run that one.
 
 [`Engine/Source/Engine/Core/Private/Core/Jobs/Objects/MJobSystem.cpp`](../../Source/Engine/Core/Private/Core/Jobs/Objects/MJobSystem.cpp)
 

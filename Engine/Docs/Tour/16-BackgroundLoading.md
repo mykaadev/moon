@@ -24,7 +24,7 @@ Worker threads read the files, so the game does not stop to wait. The main threa
 
 ## The worker threads
 
-<!-- stop {"id": "jobs", "file": "Engine/Source/Engine/Core/Private/Core/Jobs/Objects/MJobSystem.cpp", "from": "MJobSystem::MJobSystem(", "to": null, "mark": ["ThreadWorkerIndex = Index", "Wake.wait", "RunBatch(Batch)"], "checked": "884cc843ab56"} -->
+<!-- stop {"id": "jobs", "file": "Engine/Source/Engine/Core/Private/Core/Jobs/Objects/MJobSystem.cpp", "from": "MJobSystem::MJobSystem(", "to": null, "mark": ["ThreadWorkerIndex = Index", "Wake.wait", "RunBatch(*Queue, Batch)"], "checked": "4b3a37b41183"} -->
 
 Each worker thread sleeps until there is a job. Then it takes the oldest job and runs it.
 
