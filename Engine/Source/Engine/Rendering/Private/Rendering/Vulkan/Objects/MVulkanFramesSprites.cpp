@@ -14,6 +14,25 @@
 #include "Rendering/Vulkan/Objects/MVulkanTiles.h"
 #include "Rendering/Vulkan/Types/VulkanShaderTypes.h"
 
+/** The pipeline that draws Batch */
+static EScenePipeline GetPipeline(const FDrawBatch& Batch)
+{
+    if (Batch.Water != IndexNone)
+    {
+        return EScenePipeline::FlatWater;
+    }
+    const bool bFog = Batch.Fog > 0.0f;
+    if (Batch.Tiles != IndexNone)
+    {
+        return Batch.bLayers ? EScenePipeline::TileLayers : Batch.bNormals ? EScenePipeline::TileNormals : bFog ? EScenePipeline::FoggedTiles : EScenePipeline::Tiles;
+    }
+    if (Batch.bLayers || Batch.bNormals)
+    {
+        return Batch.bLayers ? EScenePipeline::SpriteLayers : EScenePipeline::SpriteNormals;
+    }
+    return Batch.bAdds ? (bFog ? EScenePipeline::FoggedAddedSprites : EScenePipeline::AddedSprites) : bFog ? EScenePipeline::FoggedSprites : EScenePipeline::Sprites;
+}
+
 TResult<void> MVulkanFrames::AddPostProcess(const FPostProcessDesc& Desc)
 {
     return Scene->AddPostProcess(Desc);
@@ -94,19 +113,28 @@ void MVulkanFrames::RecordPass(
         Scene->Composite(Commands, *this, Pass.Scene.GetValue(), ViewKey);
     }
 
-    // Post processes read what is drawn by then, so the drawing stops for each
+    // Post processes and water read what is drawn by then, so the drawing stops for each
+    static constexpr uint64 KeptPicture = 255;
     int32 Drawn = 0;
+    uint32 Behind = 0;
     for (int32 Index = 0; Index < Pass.Overs.Num(); ++Index)
     {
         const FDrawOver& Over = Pass.Overs[Index];
-        RecordBatches(Commands, Slot, List, Pass, Drawn, Over.BatchCount, Target, Lights);
+        RecordBatches(Commands, Slot, List, Pass, Drawn, Over.BatchCount, Target, Lights, Behind);
         vkCmdEndRendering(Commands);
-        FlatPosts->Record(Commands, *this, Over, Target, (TargetSerial << 8) | static_cast<uint64>(LMathLibrary::Min(Index, 255)), FrameNumber);
+        if (Over.Runs.IsEmpty())
+        {
+            Behind = FlatPosts->Keep(Commands, *this, Over, Target, (TargetSerial << 8) | KeptPicture, FrameNumber);
+        }
+        else
+        {
+            FlatPosts->Record(Commands, *this, Over, Target, (TargetSerial << 8) | LMathLibrary::Min(static_cast<uint64>(Index), KeptPicture - 1), FrameNumber);
+        }
         LVulkanPipelinesLibrary::BeginRendering(
             Commands, VkRect2D(VkOffset2D(0, 0), Target.Extent), Target.View, VK_NULL_HANDLE, VK_ATTACHMENT_LOAD_OP_LOAD);
         Drawn = Over.BatchCount;
     }
-    RecordBatches(Commands, Slot, List, Pass, Drawn, Pass.Batches.Num(), Target, Lights);
+    RecordBatches(Commands, Slot, List, Pass, Drawn, Pass.Batches.Num(), Target, Lights, Behind);
 
     // The scene's shapes on top come last, over the 2D drawing too
     if (Pass.Scene.IsSet())
@@ -135,7 +163,7 @@ FFlatShade MVulkanFrames::GetShade(const FDrawPass& Pass, const FDrawBatch& Batc
 }
 
 void MVulkanFrames::RecordBatches(VkCommandBuffer Commands, FFrameSlot& Slot, const FDrawList& List, const FDrawPass& Pass, int32 First, int32 End,
-    const FVulkanImage& Target, TArrayView<const uint32> Lights)
+    const FVulkanImage& Target, TArrayView<const uint32> Lights, uint32 Behind)
 {
     if (First == End)
     {
@@ -152,13 +180,7 @@ void MVulkanFrames::RecordBatches(VkCommandBuffer Commands, FFrameSlot& Slot, co
     for (int32 Index = First; Index < End; ++Index)
     {
         const FDrawBatch& Batch = Pass.Batches[Index];
-        const bool bTiles = Batch.Tiles != IndexNone;
-        if (const EScenePipeline Wanted = Batch.bLayers ? (bTiles ? EScenePipeline::TileLayers : EScenePipeline::SpriteLayers)
-                : Batch.bNormals ? (bTiles ? EScenePipeline::TileNormals : EScenePipeline::SpriteNormals)
-                : bTiles ? (Batch.Fog > 0.0f ? EScenePipeline::FoggedTiles : EScenePipeline::Tiles)
-                : Batch.bAdds ? (Batch.Fog > 0.0f ? EScenePipeline::FoggedAddedSprites : EScenePipeline::AddedSprites)
-                : Batch.Fog > 0.0f ? EScenePipeline::FoggedSprites : EScenePipeline::Sprites;
-            Wanted != Bound)
+        if (const EScenePipeline Wanted = GetPipeline(Batch); Wanted != Bound)
         {
             Bound = Wanted;
             Pipelines.Bind(Commands, Bound);
@@ -178,17 +200,24 @@ void MVulkanFrames::RecordBatches(VkCommandBuffer Commands, FFrameSlot& Slot, co
         vkCmdSetScissor(Commands, 0, 1, &Scissor);
 
         const FFlatShade Shade = GetShade(Pass, Batch, Lights);
-        if (bTiles)
+        if (Batch.Tiles != IndexNone)
         {
             Tiles->Record(Commands, *this, List, Batch.Tiles, Shade, Current);
             continue;
         }
-        FSpriteConstants Constants(Size);
-        Constants.FogColor = Shade.FogColor;
-        Constants.Fog = Shade.Fog;
-        Constants.Light = Shade.Light;
-        Constants.FogLooks = Shade.Looks;
-        Pipelines.PushConstants(Commands, Constants);
+        if (Batch.Water != IndexNone)
+        {
+            Pipelines.PushConstants(Commands, FFlatWaterConstants(Size, List.Waters[Batch.Water], Shade, Behind));
+        }
+        else
+        {
+            FSpriteConstants Constants(Size);
+            Constants.FogColor = Shade.FogColor;
+            Constants.Fog = Shade.Fog;
+            Constants.Light = Shade.Light;
+            Constants.FogLooks = Shade.Looks;
+            Pipelines.PushConstants(Commands, Constants);
+        }
         vkCmdDrawIndexed(Commands, Batch.IndexCount, 1, Batch.FirstIndex, 0, 0);
         CountDraws(1);
     }

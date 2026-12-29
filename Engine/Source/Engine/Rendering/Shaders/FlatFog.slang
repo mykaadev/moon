@@ -5,8 +5,8 @@ import Common;
 import Tonemappers;
 
 // The bits of Looks, as FFlatFogLook says
-static const uint GlowsBit = 1;
-static const uint UnlitBit = 2;
+public static const uint GlowsBit = 1;
+public static const uint UnlitBit = 2;
 
 // Display values of Color in the light and the fog of its place. Light is the picture of the light there, and in its last value how thick the
 // fog is at this height. Thickness is how much fog lies before it where the fog is thickest, and FogColor the color that it has

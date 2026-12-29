@@ -58,15 +58,15 @@ A sprite has no depth, so the order is the picture. First comes your `DrawOrder`
 
 <!-- stop {"id": "sprites-runs", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MWorldRenderer.cpp", "from": "void MWorldRenderer::DrawSpriteRun(", "to": null, "mark": ["MakeBatches(", "FindTexture(", "AddSprite(", "Renderer.DrawTriangles("], "checked": "59ed5073760d"} -->
 
-When the meshes and the background are drawn, the sprites follow, and in a 2D scene the [effects](../Technical/Effects.md) among them. The sprites are cut into runs that share a texture and are as deep in the [fog](../Technical/Fog.md), and each run is one call to `DrawTriangles`. The angle, the tint and the part of the texture are already in the corners, so sprites that look different still share a run. A texture that is not loaded yet is skipped and requested. Its sprites appear when it is ready, and the frame does not wait.
+When the meshes and the background are drawn, the sprites follow, and in a 2D scene the [water](../Technical/Water.md) and the [effects](../Technical/Effects.md) among them. The sprites are cut into runs that share a texture and are as deep in the [fog](../Technical/Fog.md), and each run is one call to `DrawTriangles`. The angle, the tint and the part of the texture are already in the corners, so sprites that look different still share a run. A texture that is not loaded yet is skipped and requested. Its sprites appear when it is ready, and the frame does not wait.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Objects/MWorldRenderer.cpp`](../../Source/Engine/Rendering/Private/Rendering/Objects/MWorldRenderer.cpp)
 
 ## One draw for many textures
 
-<!-- stop {"id": "sprites-batch", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MRendererDrawing.cpp", "from": "FDrawBatch& MRenderer::GetBatch(", "to": null, "mark": ["Last.ViewportPosition == Next.ViewportPosition", "return Last;", "return AddBatch("], "checked": "d1afda149183"} -->
+<!-- stop {"id": "sprites-batch", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MRendererDrawing.cpp", "from": "FDrawBatch& MRenderer::GetBatch(", "to": null, "mark": ["Last.ViewportPosition == Next.ViewportPosition", "return Last;", "return AddBatch("], "checked": "99a7cbec93ac"} -->
 
-Every 2D function asks here for a batch to add its triangles to. It gets the last one again, as long as the viewport, the target, the way of blending, the light and the fog are the same. A new texture does not end a batch, because each corner carries the number of its texture. So a thousand sprites with many textures, and the lines over them, can be one draw. A [tile layer](../Technical/Tiles.md) has a draw of its own, however many tiles it shows. Type `show draws` in the command bar to see each draw in its own color.
+Every 2D function asks here for a batch to add its triangles to. It gets the last one again, as long as the viewport, the target, the way of blending, the light and the fog are the same. A new texture does not end a batch, because each corner carries the number of its texture. So a thousand sprites with many textures, and the lines over them, can be one draw. A [tile layer](../Technical/Tiles.md) has a draw of its own, however many tiles it shows, and so has [water](../Technical/Water.md). Type `show draws` in the command bar to see each draw in its own color.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Objects/MRendererDrawing.cpp`](../../Source/Engine/Rendering/Private/Rendering/Objects/MRendererDrawing.cpp)
 

@@ -1,0 +1,11 @@
+[Object]
+Id = "bda40d7b-05ed-48a6-b460-9c9bda8f7600"
+Name = "Moonlight"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+
+[Components.SkyLight]
+Luminance = 45.0
+Color = "#9FB8E0FF"

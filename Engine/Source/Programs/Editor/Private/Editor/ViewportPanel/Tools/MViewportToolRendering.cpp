@@ -17,6 +17,7 @@
 #include "Rendering/Objects/MRenderer.h"
 #include "Rendering/Registries/MPostProcessRegistry.h"
 #include "Rendering/Registries/MRenderViewRegistry.h"
+#include "Rendering/Types/FFlatSprites.h"
 #include "Rendering/Types/FRenderFrame.h"
 #include "UI/Libraries/LUILibrary.h"
 #include "World/Debug/Subsystems/SDebugDrawSubsystem.h"
@@ -99,18 +100,19 @@ void MViewportTool::RenderEditView(MRenderer& Renderer, TOptional<FFrozenCulling
     Renderer.Clear(LRenderViewsLibrary::GetBackground(Mode.Look, LViewportDrawingLibrary::GetBackground(Editor, LUILibrary::GetStyle().Colors.Base)));
     Renderer.SetCamera(FCameraView());
     FRenderFrame Frame = RenderScene(Renderer, Mode, Frozen);
-    TArray<FRenderTiles>& Tiles = Frame.Scene.Tiles;
     DrawSceneOverlay(Renderer);
 
-    // The tiles and sprites, and what a dragged asset would place, faded, over the world
+    // The tiles, the water and the sprites, and what a dragged asset would place, faded, over the world
     const auto FindTexture = [this](FAssetId Id)
     {
         return WorldRenderer->FindTexture(Id);
     };
     TArray<FSpriteQuad> Quads = Data.bShowSprites ? LViewportDrawingLibrary::GatherSprites(Data, Editor, FindTexture) : TArray<FSpriteQuad>();
     Quads.Append(LViewportDrawingLibrary::GatherDropPreview(Data, Editor, FindTexture));
-    Tiles.RemoveAll([this](const FRenderTiles& Each) { return !Data.bShowSprites || (!Editor.IsPlaying() && Editor.IsHiddenInEditor(Each.Entity)); });
-    MWorldRenderer::SortTiles(Tiles);
+    const auto IsHidden = [this](const auto& Each) { return !Data.bShowSprites || (!Editor.IsPlaying() && Editor.IsHiddenInEditor(Each.Entity)); };
+    Frame.Scene.Tiles.RemoveAll(IsHidden);
+    Frame.Scene.Waters.RemoveAll(IsHidden);
+    Data.Waters = Frame.Scene.Waters;
     if (Frame.FlatFog.IsSet())
     {
         for (FSpriteQuad& Quad : Quads)
@@ -121,20 +123,13 @@ void MViewportTool::RenderEditView(MRenderer& Renderer, TOptional<FFrozenCulling
     Renderer.SetLook(Mode.Look);
     const TArrayView<const FSpriteQuad> Sprites = Quads;
     const bool bWireframe = Mode.Look.Surfaces == EViewSurfaces::Edges;
-    int32 Drawn = 0;
-    for (const FRenderTiles& Each : Tiles)
-    {
-        // Before the first sprite of their order, as in the game
-        int32 End = Drawn;
-        while (End < Sprites.Num() && Sprites[End].Order.DrawOrder < Each.DrawOrder)
-        {
-            ++End;
-        }
-        DrawSpriteQuads(Renderer, Sprites.Slice(Drawn, End - Drawn), bWireframe);
-        WorldRenderer->DrawTiles(Each, Data.GetPane().View.GetCameraView());
-        Drawn = End;
-    }
-    DrawSpriteQuads(Renderer, Sprites.Slice(Drawn, Sprites.Num() - Drawn), bWireframe);
+    FFlatSprites Among;
+    Among.Count = Sprites.Num();
+    Among.GetOrder = [Sprites](int32 Index) { return Sprites[Index].Order.DrawOrder; };
+    Among.Draw = [this, &Renderer, Sprites, bWireframe](int32 First, int32 Many) { DrawSpriteQuads(Renderer, Sprites.Slice(First, Many), bWireframe); };
+    Renderer.SetCamera(Data.GetPane().View.GetCameraView());
+    WorldRenderer->DrawFlat(Frame, Among);
+    Renderer.SetCamera(FCameraView());
     Renderer.SetLook(FViewLook());
 }
 

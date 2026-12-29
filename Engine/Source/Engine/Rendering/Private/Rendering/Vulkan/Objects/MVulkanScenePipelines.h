@@ -161,6 +161,10 @@ enum class EScenePipeline : uint8
     /** The ways that 2D sprites face, for the view that shows them */
     SpriteNormals,
 
+    /** Water drawn among them, over a copy of what is there, and its waves as bumps */
+    FlatWater,
+    FlatWaterBumps,
+
     /** Grids of tiles drawn among them, also behind fog, their layers added up, the ways that they face, and their bumps */
     Tiles,
     FoggedTiles,

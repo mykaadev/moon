@@ -1,0 +1,14 @@
+[Object]
+Id = "064c004b-3ab1-4fcd-8bff-2a38b3a3c5d6"
+Name = "Sky"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+Local.Location = [20000.0, 0.0, 60.0]
+
+[Components.Sprite]
+Texture = "cdcb21dd-361f-5dfd-ade1-78537d3ea80f"
+Size = [1300.0, 720.0]
+bLit = false
+DrawOrder = -100

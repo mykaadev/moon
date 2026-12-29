@@ -384,7 +384,7 @@ The subsystem finds the audio, the asset loader, the jobs and the other systems 
 | `Physics3D` | 3D collision and movement | `World` |
 | `MeshPartition` | Cuts any mesh into clusters, and keeps large surfaces as pieces that build and simplify on their own | `World` |
 | `Terrain` | Ground that you sculpt with brushes or shape from code | `World`, `Physics3D`, `MeshPartition`, `ProceduralContent` |
-| `Water` | Lakes, rivers, oceans and waterfalls | `World`, `MeshPartition` |
+| `Water` | Lakes, rivers, oceans and waterfalls | `World`, `Rendering`, `MeshPartition` |
 | `Atmosphere` | The sky and the light it gives, fog and wind | `World`, `Rendering` |
 | `Cloth` | Flags, curtains and capes | `World`, `Rendering`, `Atmosphere`, `Physics3D` |
 | `Particles` | Effects such as fire, smoke and sparks | `World`, `Rendering`, `Atmosphere` |

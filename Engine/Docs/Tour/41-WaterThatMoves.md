@@ -32,9 +32,9 @@ The waves that you see on water are not there. The surface is a mesh that stands
 
 ## From a spline to pieces
 
-<!-- stop {"id": "water-pieces", "file": "Engine/Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp", "from": "    FWaterSource Source;", "to": "    Made.Surface->ShowAll();", "mark": ["MSplinePath(", "MakeShared<const FWaterSource>", "Body->GetPieces(*Made.Source)", "Partition.SetPieces("], "checked": "d6f7a0792901"} -->
+<!-- stop {"id": "water-pieces", "file": "Engine/Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp", "from": "    FWaterSource Source;", "to": "    Made.Surface->ShowAll();", "mark": ["MSplinePath(", "MakeShared<const FWaterSource>", "Body->GetPieces(*Made.Source)", "Partition.SetPieces("], "checked": "8e63c3515f3f"} -->
 
-When the Water component or the spline beside it changes, this code runs. The body, such as a river or a lake, says which pieces its surface has. The [mesh partition](../Technical/MeshPartition.md) then builds the mesh of each piece on a worker thread. The source is shared and constant, so a build can still read it while you move the next point. Each piece carries a key made from its content, and a piece whose key is the same is not built again.
+When the Water component or the spline beside it changes, this code runs. The body, such as a river or a lake, says which pieces its surface has. The [mesh partition](../Technical/MeshPartition.md) then builds the mesh of each piece on a worker thread. The source is shared and constant, so a build can still read it while you move the next point. Each piece carries a key made from its content, and a piece whose key is the same is not built again. A 2D scene needs no pieces: there the same source becomes one flat mesh, drawn among the sprites.
 
 [`Engine/Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp`](../../Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp)
 
@@ -64,11 +64,11 @@ Water comes after everything solid. The shader of the water must not read the im
 
 ## Waves that are only light
 
-<!-- stop {"id": "water-waves", "file": "Engine/Source/Engine/Rendering/Shaders/SeeThrough.slang", "from": "FWaves GetWaves(", "to": null, "mark": ["Index < WaveCount", "sqrt(Gravity * Often)", "round(Speed * TimeAround", "exp(sin(Phase) - 1.0)", "Waves.Spread"], "checked": "058d691fdb34"} -->
+<!-- stop {"id": "water-waves", "file": "Engine/Source/Engine/Rendering/Shaders/Waves.slang", "from": "FWaves GetWaves(", "to": null, "mark": ["Index < Count", "sqrt(Gravity * Often)", "round(Speed * TimeAround", "exp(sin(Phase) - 1.0)", "Waves.Spread"], "checked": "6a48695fe3ab"} -->
 
-This function gives the slope of the water at a point, and no height for the mesh. It adds 14 waves, each shorter and lower than the one before, and each in another direction. Long waves run faster than short ones, as on a real sea. The flow of a river pushes them along. The exponent makes narrow crests and wide hollows. A wave finer than a pixel would flicker, so it is left out of the slope and makes the surface rougher instead. The time starts again after 4096 seconds, and each wave turns a whole number of times until then, so you see no jump.
+This function gives the slope of the water at a point, and no height for the mesh. It adds up to 14 waves, each shorter and lower than the one before, and each in another direction. Long waves run faster than short ones, as on a real sea. The flow of a river pushes them along. The exponent makes narrow crests and wide hollows. A wave finer than a pixel would flicker, so it is left out of the slope and makes the surface rougher instead. The time starts again after 4096 seconds, and each wave turns a whole number of times until then, so you see no jump. The water of a 2D scene has the same waves, but only as many as show there. Seen from the side, they are its edge.
 
-[`Engine/Source/Engine/Rendering/Shaders/SeeThrough.slang`](../../Source/Engine/Rendering/Shaders/SeeThrough.slang)
+[`Engine/Source/Engine/Rendering/Shaders/Waves.slang`](../../Source/Engine/Rendering/Shaders/Waves.slang)
 
 ## The color of depth
 
@@ -80,9 +80,9 @@ The depth behind the water, less its own, is how much water you look through. Th
 
 ## Asking for the surface
 
-<!-- stop {"id": "water-ask", "file": "Engine/Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp", "from": "TOptional<FWaterSurface> SWaterSubsystem::FindSurface(", "to": null, "mark": ["InverseTransformPosition(Point)", "Body->FindSurface", "Made.Values.Level", "Found.Velocity", "bNearer"], "checked": "732281fea492"} -->
+<!-- stop {"id": "water-ask", "file": "Engine/Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp", "from": "TOptional<FWaterSurface> SWaterSubsystem::FindSurface(", "to": null, "mark": ["InverseTransformPosition(Point)", "Body->FindSurface", "Made.Values.Level", "Found.Velocity", "bNearer"], "checked": "9bba8ac12a88"} -->
 
-Code does not ask the mesh. It asks the body, which knows its shape as a formula: the outline of a lake, or the nearest place of a spline. The answer has the location, the way the surface faces and the speed of the flow. Water can lie over water, such as a pool on a roof above a lake. So the function takes the lowest surface over the point, and only without one the highest below it. The engine itself never asks: this is for the code of a game. The waves are not in the answer, because they are not in the shape.
+Code does not ask the mesh. It asks the body, which knows its shape as a formula: the outline of a lake, or the nearest place of a spline. The answer has the location, the way the surface faces and the speed of the flow. Water can lie over water, such as a pool on a roof above a lake. So the function takes the lowest surface over the point, and only without one the highest below it. In a 2D scene seen from the side, it asks what one sees of the body there. In one seen from above, the depth is the distance from the shore. The engine itself only asks for the arrows of `show water`: this is for the code of a game. The waves are not in the answer, because they are not in the shape.
 
 [`Engine/Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp`](../../Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp)
 

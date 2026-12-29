@@ -1,0 +1,8 @@
+# Water in 2D from the side: a lake whose spline is its bed, with a swimmer in it and a lamp under water, and a stream that falls into it
+[Golden]
+Scene = "e89be2ce-b055-44ac-b774-4cdb71b9be24"
+Frames = 60
+Width = 640
+Height = 360
+Tolerance = 6
+MaxDifferentPercent = 0.5

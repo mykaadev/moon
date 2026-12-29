@@ -33,6 +33,8 @@
 #include "Shaders/Exposure.spv.h"
 #include "Shaders/FlatLight.layout.h"
 #include "Shaders/FlatLight.spv.h"
+#include "Shaders/FlatWater.layout.h"
+#include "Shaders/FlatWater.spv.h"
 #include "Shaders/Fog.layout.h"
 #include "Shaders/Fog.spv.h"
 #include "Shaders/GraphSort.layout.h"
@@ -173,6 +175,7 @@ static_assert(LShaderLayoutLibrary::Matches<FProbeConstants>(ProbeLayout, "FProb
 static_assert(LShaderLayoutLibrary::Matches<FProbeResult>(ProbeLayout, "FProbeResult"));
 static_assert(LShaderLayoutLibrary::Matches<FFlatLightConstants>(FlatLightLayout, "FFlatLightConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FDrawFlatLight>(FlatLightLayout, "FFlatLight"));
+static_assert(LShaderLayoutLibrary::Matches<FFlatWaterConstants>(FlatWaterLayout, "FFlatWaterConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FTileConstants>(TilesLayout, "FTileConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FDrawTileChunk>(TilesLayout, "FTileChunk"));
 static_assert(LShaderLayoutLibrary::Matches<FShapeConstants>(ShapesLayout, "FShapeConstants"));
@@ -590,6 +593,15 @@ void MVulkanScenePipelines::DescribeAll()
     Bumps.Fragment = "FragmentBumps";
     Bumps.Input = EVertexInput::Sprite;
     Bumps.Blend = EBlend::AlphaOver;
+
+    const FShaderCode Water = FShaderCode("FlatWater", FlatWaterSpirv);
+    FPipelineDesc& Waters = AddFullScreen(EScenePipeline::FlatWater, "Water of a 2D scene", Water, Target);
+    Waters.Input = EVertexInput::Sprite;
+    Waters.Blend = EBlend::AlphaOver;
+    FPipelineDesc& Waves = AddFullScreen(EScenePipeline::FlatWaterBumps, "Bumps of the water of a 2D scene", Water, BumpFormat);
+    Waves.Fragment = "FragmentBumps";
+    Waves.Input = EVertexInput::Sprite;
+    Waves.Blend = EBlend::AlphaOver;
 
     // Each draws tiles as the pipeline of the sprites beside them draws those
     const FShaderCode Tile = FShaderCode("Tiles", TilesSpirv);

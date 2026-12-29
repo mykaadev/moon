@@ -277,6 +277,7 @@ When you click **Play**, the viewport shows only the game, in the Lit mode and w
 | `show contacts` | **Contacts** | Where bodies touch |
 | `show velocities` | **Velocities** | The speed and direction of each body |
 | `show areas` | **Areas** | Where the terrain is clear or has a hole |
+| `show water` | **Water Surfaces** | Where the surface of each [water](Water.md) is, and which way it flows |
 
 ### Wind
 

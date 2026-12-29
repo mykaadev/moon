@@ -17,6 +17,10 @@ struct MSTRUCT(DisplayName("Water")) CWaterComponent final
     MPROPERTY(EditAnywhere, Units("cm"), Tooltip("Raises the surface over the entity or its Spline. Below 0: lowers it, such as in a river bed"))
     float Level = 0.0f;
 
+    /** Among the sprites of a 2D scene: over those of this order and of lower ones */
+    MPROPERTY(EditAnywhere, Tooltip("In a 2D scene: it covers the sprites of this order and of lower ones"))
+    int32 DrawOrder = 0;
+
     /** The color that deep water has */
     MPROPERTY(EditAnywhere, Tooltip("The color that deep water has. Brown for a muddy river"))
     FColor Color = FColor(24, 74, 72);

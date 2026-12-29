@@ -104,3 +104,13 @@ script.wait --seconds=0.6
 script.mouse --at=718,418
 script.wait --frames=8
 script.expect --selected=Lamp
+# So does the water of a 2D scene, but not before what lies over it
+scene.open --scene=Scenes/Terrain/Water2D --discard
+script.wait --frames=20
+select Lake
+view.focus
+select.none
+script.wait --seconds=0.6
+script.mouse --at=718,418
+script.wait --frames=8
+script.expect --selected=Lake

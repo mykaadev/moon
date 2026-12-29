@@ -236,7 +236,7 @@ FDrawBatch& MRenderer::GetBatch(const FFlatLook& FlatLook)
     const FDrawBatch Next = MakeBatch(FlatLook);
     FDrawBatch& Last = DrawList->Passes.Last().Batches.Last();
     const bool bJoins = Last.ViewportPosition == Next.ViewportPosition && Last.ViewportSize == Next.ViewportSize && Last.FirstIndex + Last.IndexCount == Next.FirstIndex
-        && Last.Tiles == IndexNone && Last.bLayers == Next.bLayers && Last.bNormals == Next.bNormals && Last.bAdds == Next.bAdds && Last.bLit == Next.bLit
+        && Last.Tiles == IndexNone && Last.Water == IndexNone && Last.bLayers == Next.bLayers && Last.bNormals == Next.bNormals && Last.bAdds == Next.bAdds && Last.bLit == Next.bLit
         && Last.Fog == Next.Fog && Last.FlatView == Next.FlatView;
     if (!bJoins)
     {

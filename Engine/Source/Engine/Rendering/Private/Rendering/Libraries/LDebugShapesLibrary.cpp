@@ -8,6 +8,8 @@
 
 void LDebugShapesLibrary::Draw(MRenderer& Renderer, const FScenePlane& Plane, const FDebugShape& Shape)
 {
+    // All of a 2D scene is on one plane, where nothing is in front of a line
+    const EDepthTest Depth = Shape.bOnTop || Plane.bFlat ? EDepthTest::OnTop : EDepthTest::Tested;
     switch (Shape.Type)
     {
     case EDebugShape::Line:
@@ -46,15 +48,14 @@ void LDebugShapesLibrary::Draw(MRenderer& Renderer, const FScenePlane& Plane, co
     }
     case EDebugShape::Line3D:
         Renderer.DrawLine3D(
-            Shape.From, Shape.To, Shape.Color, Shape.Thickness, Shape.bOnTop ? EDepthTest::OnTop : EDepthTest::Tested);
+            Shape.From, Shape.To, Shape.Color, Shape.Thickness, Depth);
         break;
     case EDebugShape::Arrow3D:
-        Renderer.DrawArrow3D(Shape.From, Shape.To, Shape.Color, Shape.Thickness, Shape.Head,
-            Shape.bOnTop ? EDepthTest::OnTop : EDepthTest::Tested);
+        Renderer.DrawArrow3D(Shape.From, Shape.To, Shape.Color, Shape.Thickness, Shape.Head, Depth);
         break;
     case EDebugShape::Point3D:
         Renderer.DrawPoint3D(
-            Shape.From, Shape.Color, Shape.Thickness, Shape.bOnTop ? EDepthTest::OnTop : EDepthTest::Tested);
+            Shape.From, Shape.Color, Shape.Thickness, Depth);
         break;
     case EDebugShape::Text: break;
     }

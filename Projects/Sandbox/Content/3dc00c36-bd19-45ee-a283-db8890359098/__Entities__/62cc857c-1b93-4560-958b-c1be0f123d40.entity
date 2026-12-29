@@ -1,0 +1,18 @@
+[Object]
+Id = "62cc857c-1b93-4560-958b-c1be0f123d40"
+Name = "World Settings"
+Format = 1
+
+[Components.SceneSettings]
+bFlat = true
+Notes = "Water in 2D, seen from above. It gets deeper with the distance from its shore, and the lamps shine on its waves."
+
+[Components.SoundSettings]
+
+[Components.PlantSettings]
+
+[Components.WindSettings]
+
+[Components.Physics3DSettings]
+
+[Components.FlowSettings]

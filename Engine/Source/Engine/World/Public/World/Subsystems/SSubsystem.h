@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/CoreMinimal.h"
+#include "World/Types/FEntity.h"
 #include "World/Types/WorldTypes.h"
 
 // A manager there is one of, found by its type, such as a score keeper or the physics
@@ -48,6 +49,13 @@ public: // Functions
 
     /** Adds to View what this subsystem gives the picture, such as a sky */
     virtual void AddToView([[maybe_unused]] class MWorld& World, [[maybe_unused]] struct FSceneView& View) const {}
+
+    /** Writes to OutMin and OutMax the box in the world around what this subsystem itself shows of Entity, for the editor to look at; false for
+     * nothing */
+    [[nodiscard]] virtual bool FindBounds([[maybe_unused]] FEntity Entity, [[maybe_unused]] FVector& OutMin, [[maybe_unused]] FVector& OutMax) const
+    {
+        return false;
+    }
 
     /** What it knows to be solid, for wind, particles and sounds to meet; null for nothing. The same all the time */
     [[nodiscard]] virtual class ISolids* GetSolids() { return nullptr; }

@@ -4,8 +4,10 @@
 #include "Assets/Types/FAssetsAssetTypes.h"
 #include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
+#include "Rendering/Types/RenderingTypes.h"
 #include "Water/Components/CWaterComponent.h"
 #include "Water/Subsystems/SWaterSubsystem.h"
+#include "World/Components/CSceneSettingsComponent.h"
 #include "World/Components/CStaticMeshComponent.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Libraries/LGeneratedChildrenLibrary.h"
@@ -155,4 +157,60 @@ TEST_CASE("The water that a point is in is the one with the lowest surface over 
     Test.Step();
     CHECK(LGeneratedChildrenLibrary::Gather(High).IsEmpty());
     CHECK(LGeneratedChildrenLibrary::Gather(Low).IsEmpty());
+}
+
+TEST_CASE("A 2D scene shows water cut through from the side, and as deep as it is away from its shore from above")
+{
+    MWaterTest Test;
+    const FEntity Settings = Test.World->CreateEntity("Settings");
+    Settings.AddComponent<CSceneSettingsComponent>().bFlat = true;
+    Settings.EditComponent<CSceneSettingsComponent>().Plane = EScenePlane::Side;
+    FWaterRectangle Rectangle;
+    Rectangle.Size = FVector2(1000.0f, 1000.0f);
+    Rectangle.Depth = 300.0f;
+    const FEntity Pool = Test.Add(Rectangle, FVector::Zero());
+
+    // The bed goes from the right to the left, with an island in the middle, and its left shore is lower
+    const FEntity Lake = Test.Add(FWaterLake(), FVector(0.0f, 3000.0f, 0.0f),
+        {FSplinePoint(FVector(0.0f, 1000.0f, 100.0f)), FSplinePoint(FVector(0.0f, 500.0f, -200.0f)), FSplinePoint(FVector(0.0f, 0.0f, 50.0f)),
+            FSplinePoint(FVector(0.0f, -500.0f, -200.0f)), FSplinePoint(FVector(0.0f, -1000.0f, 0.0f))});
+    Test.Step();
+    CHECK(LGeneratedChildrenLibrary::Gather(Pool).IsEmpty());
+    CHECK(Test.Waters->GetDepth(FVector(0.0f, 100.0f, -250.0f)) == doctest::Approx(250.0f));
+    CHECK_FALSE(Test.Waters->FindSurface(FVector(0.0f, 100.0f, -350.0f)).IsSet());
+    CHECK(Test.Waters->FindSurface(FVector(0.0f, 100.0f, 50.0f)).GetValue().Depth == 0.0f);
+    CHECK(Test.Waters->GetDepth(FVector(0.0f, 2500.0f, -150.0f)) == doctest::Approx(150.0f));
+    CHECK(Test.Waters->GetDepth(FVector(0.0f, 3000.0f, -20.0f)) == 0.0f);
+
+    // From above, every triangle of a round lake is as deep as its place, also in the middle, where no corner of the shore is
+    Settings.EditComponent<CSceneSettingsComponent>().Plane = EScenePlane::TopDown;
+    TArray<FSplinePoint> Shore;
+    for (int32 Corner = 0; Corner < 12; ++Corner)
+    {
+        const float Angle = static_cast<float>(Corner) / 12.0f * 2.0f * LMathLibrary::Pi;
+        Shore.Add(FSplinePoint(FVector(LMathLibrary::Cos(Angle), LMathLibrary::Sin(Angle), 0.0f) * 600.0f));
+    }
+    Lake.EditComponent<CSplineComponent>().Points = Shore;
+    Lake.EditComponent<CSplineComponent>().bClosed = true;
+    Test.Step();
+    CHECK(Test.Waters->GetDepth(FVector(0.0f, 3500.0f, 0.0f)) == doctest::Approx(100.0f).epsilon(0.05));
+    FSceneView View;
+    Test.Waters->AddToView(*Test.World, View);
+    REQUIRE(View.Waters.Num() == 2);
+    for (const FRenderFlatWater& Water : View.Waters)
+    {
+        float Area = 0.0f;
+        float Wrong = 0.0f;
+        for (int32 First = 0; First < Water.Mesh->Indices.Num(); First += 3)
+        {
+            const FFlatWaterCorner& A = Water.Mesh->Corners[Water.Mesh->Indices[First]];
+            const FFlatWaterCorner& B = Water.Mesh->Corners[Water.Mesh->Indices[First + 1]];
+            const FFlatWaterCorner& C = Water.Mesh->Corners[Water.Mesh->Indices[First + 2]];
+            const FVector Middle = Water.Place.TransformPosition((A.Place + B.Place + C.Place) / 3.0f);
+            Area += FVector::CrossProduct(B.Place - A.Place, C.Place - A.Place).Length() * 0.5f;
+            Wrong = LMathLibrary::Max(Wrong, LMathLibrary::Abs((A.Depth + B.Depth + C.Depth) / 3.0f - Test.Waters->GetDepth(Middle)));
+        }
+        CHECK(Area == doctest::Approx(Water.Entity == Pool ? 1000000.0f : LMathLibrary::Pi * 360000.0f).epsilon(0.02));
+        CHECK(Wrong < 15.0f);
+    }
 }

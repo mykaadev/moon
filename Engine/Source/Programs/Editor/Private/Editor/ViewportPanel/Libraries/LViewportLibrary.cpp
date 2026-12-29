@@ -403,10 +403,15 @@ FEntity LViewportLibrary::Pick(FViewportData& Data, MEditor& Editor, FVector2 Sc
             return Badge;
         }
     }
+    const FRenderFlatWater* const Water = LViewportSceneLibrary::FindWater(Data, Editor, Screen);
     const TArray<FSpriteQuad> Quads = LViewportDrawingLibrary::GatherSprites(Data, Editor, {});
     for (int32 Index = Quads.Num() - 1; Index >= 0; --Index)
     {
         const FSpriteQuad& Quad = Quads[Index];
+        if (Water != nullptr && Quad.Order.DrawOrder <= Water->DrawOrder)
+        {
+            break;
+        }
         if (Quad.bBehind || Editor.IsLockedInEditor(Quad.Entity))
         {
             continue;
@@ -415,6 +420,10 @@ FEntity LViewportLibrary::Pick(FViewportData& Data, MEditor& Editor, FVector2 Sc
         {
             return Quad.Entity;
         }
+    }
+    if (Water != nullptr)
+    {
+        return Water->Entity;
     }
     if (const FMeshHit Hit = Traced != nullptr ? *Traced : LViewportSceneLibrary::PickMesh(Data, Editor, Screen, bWait); Hit.Entity.IsValid())
     {

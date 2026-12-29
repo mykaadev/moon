@@ -180,6 +180,9 @@ public: // Functions
     /** Adds to View what each subsystem of this world and its session gives the picture */
     void AddToView(struct FSceneView& View);
 
+    /** The box around what a subsystem shows of Entity, such as water or tiles; false when none shows anything of it */
+    [[nodiscard]] bool FindBounds(FEntity Entity, FVector& OutMin, FVector& OutMax);
+
 private: // Types
     /** Which update of its subsystems and behaviors a step runs */
     enum class EStep : uint8

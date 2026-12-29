@@ -317,6 +317,16 @@ void MWorld::AddToView(FSceneView& View)
     });
 }
 
+bool MWorld::FindBounds(FEntity Entity, FVector& OutMin, FVector& OutMax)
+{
+    bool bFound = false;
+    ForEachSubsystem([Entity, &OutMin, &OutMax, &bFound](const SSubsystem& Subsystem)
+    {
+        bFound = bFound || Subsystem.FindBounds(Entity, OutMin, OutMax);
+    });
+    return bFound;
+}
+
 void MWorld::AttachBehavior(FEntity Entity, TUniquePtr<BBehavior> Behavior, FBehaviorSteps Steps)
 {
     Behavior->Entity = Entity;

@@ -210,6 +210,10 @@ public: // Functions
     /** Draws the chunks of Tiles that View sees with the pictures of Texture, as one draw, lit and behind fog as DrawTriangles does */
     void DrawTiles(const class ATextureAsset& Texture, const struct FRenderTiles& Tiles, const FCameraView& View, const FFlatLook& Look = FFlatLook());
 
+    /** Draws Water as View sees it Time seconds after its waves began, over what is drawn by now, which shows through it. Lit and behind fog as
+     * DrawTriangles does */
+    void DrawWater(const struct FRenderFlatWater& Water, const FCameraView& View, float Time);
+
     /** Draws a line in screen space, Thickness pixels wide */
     void DrawLine(FVector2 From, FVector2 To, FColor Color, float Thickness = 1.0f);
 
@@ -316,6 +320,9 @@ private:
 
     /** A new batch, which nothing drawn before joins */
     struct FDrawBatch& AddBatch(const FFlatLook& FlatLook);
+
+    /** Keeps the box from Min to Max of what the viewport shows by now, for the water that is drawn next */
+    void KeepPicture(FVector2 Min, FVector2 Max);
 
     /** The color a vertex of Color in Batch gets in the view mode of the 2D drawing */
     [[nodiscard]] FColor GetViewColor(FColor Color, const struct FDrawBatch& Batch) const;

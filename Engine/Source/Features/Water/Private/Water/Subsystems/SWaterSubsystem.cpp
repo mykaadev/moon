@@ -3,7 +3,13 @@
 #include "Assets/Objects/MAssetLoader.h"
 #include "Core/Jobs/Objects/MJobSystem.h"
 #include "Core/Misc/Libraries/LHashLibrary.h"
+#include "Rendering/Types/RenderingTypes.h"
 #include "Water/Components/CWaterComponent.h"
+#include "Water/Libraries/LFlatWaterLibrary.h"
+#include "World/Components/CTransformComponent.h"
+#include "World/Debug/Libraries/LDebugLinesLibrary.h"
+#include "World/Debug/Registries/MDebugCategoryRegistry.h"
+#include "World/Debug/Subsystems/SDebugDrawSubsystem.h"
 #include "World/Libraries/LGeneratedChildrenLibrary.h"
 #include "World/Objects/MSession.h"
 #include "World/Registries/MComponentRegistry.h"
@@ -12,6 +18,17 @@
 
 /** How far the pieces of a spline may stray from its curve, in centimeters */
 static constexpr float SplineError = 3.0f;
+
+/** The same in a 2D scene, where one is near and sees each corner of a shore */
+static constexpr float FlatSplineError = 0.4f;
+
+/** The overlay of the surfaces, as the console's show and the setting debug.Show write it, and its color */
+static constexpr FStringView SurfaceCategory = "water";
+static constexpr FColor SurfaceColor = FColor(90, 200, 255);
+
+/** How far apart the arrows of the flow are, and how long they are for each centimeter per second */
+static constexpr float ArrowSpacing = 300.0f;
+static constexpr float ArrowSeconds = 0.5f;
 
 SWaterSubsystem::~SWaterSubsystem() = default;
 
@@ -44,7 +61,17 @@ void SWaterSubsystem::OnUpdate(MWorld& World, float)
             LGeneratedChildrenLibrary::DestroyAll(Made.Entity);
         }
     };
-    (void)Waters.Follow(World, Leave, [this](FMade& Made) { SetPieces(Made); });
+    const FScenePlane Now = FScenePlane::Of(World);
+    const bool bOther = Now != Plane;
+    Plane = Now;
+    (void)Waters.Follow(World, Leave, [this](FMade& Made) { Make(Made); });
+    for (const TUniquePtr<FMade>& Made : Waters.GetRecords())
+    {
+        if (bOther && Made->Entity.IsValid())
+        {
+            Make(*Made);
+        }
+    }
     for (const TUniquePtr<FMade>& Made : Waters.GetRecords())
     {
         if (Made->Surface.IsValid())
@@ -80,12 +107,16 @@ TOptional<FWaterSurface> SWaterSubsystem::FindSurface(const FVector& Point) cons
         }
         const FTransform Space = Made.Entity.ComputeWorldTransform();
         const FVector Local = Space.InverseTransformPosition(Point);
+        const FVector2 Flat = FVector2(Local.X, Local.Y);
         FWaterSurface Found;
-        if (!Body->FindSurface(*Made.Source, FVector2(Local.X, Local.Y), Found))
+        if (Made.Cuts.IsEmpty() ? !Body->FindSurface(*Made.Source, Flat, Found) : !LFlatWaterLibrary::FindSurface(Made.Cuts, Made.Source->Flow, FVector2(Local.Y, Local.Z), Found))
         {
             continue;
         }
-        Found.Location = Space.TransformPosition(Found.Location + FVector(0.0f, 0.0f, Made.Values.Level));
+        Found.Location = Space.TransformPosition(Made.Cuts.IsEmpty() ? Found.Location + FVector(0.0f, 0.0f, Made.Values.Level) : Found.Location);
+        const bool bFromAbove = Plane.bFlat && Plane.Plane == EScenePlane::TopDown;
+        Found.Depth = bFromAbove ? LMathLibrary::Min(Body->GetShoreDistance(*Made.Source, Flat), GetReach(Made.Values))
+                                 : LMathLibrary::Max(Found.Location.Z - Point.Z, 0.0f);
         Found.Normal = Space.Rotation.RotateVector(Found.Normal);
         Found.Velocity = Space.Rotation.RotateVector(Found.Velocity);
 
@@ -104,7 +135,154 @@ TOptional<FWaterSurface> SWaterSubsystem::FindSurface(const FVector& Point) cons
 float SWaterSubsystem::GetDepth(const FVector& Point) const
 {
     const TOptional<FWaterSurface> Surface = FindSurface(Point);
-    return Surface.IsSet() ? LMathLibrary::Max(Surface.GetValue().Location.Z - Point.Z, 0.0f) : 0.0f;
+    return Surface.IsSet() ? Surface.GetValue().Depth : 0.0f;
+}
+
+void SWaterSubsystem::Make(FMade& Made) const
+{
+    Made.Values = Made.Entity.GetComponent<CWaterComponent>();
+    const CSplineComponent* const Spline = Made.Entity.FindComponent<CSplineComponent>();
+    FWaterSource Source;
+    Source.Spline = MSplinePath(Spline != nullptr ? *Spline : CSplineComponent(), FTransform(), Plane.bFlat ? FlatSplineError : SplineError);
+    Source.Level = Made.Values.Level;
+    Source.Flow = Made.Values.Look.Flow;
+    Source.Gravity = LMathLibrary::Max(-LSceneLibrary::GetGravity(*Made.Entity.GetWorld()).Z, 1.0f);
+    Made.Source = MakeShared<const FWaterSource>(MoveTemp(Source));
+    Made.Flat = nullptr;
+    Made.Cuts.Clear();
+    if (!Plane.bFlat)
+    {
+        SetPieces(Made);
+        return;
+    }
+    if (Made.Surface.IsValid())
+    {
+        Made.Surface.Reset();
+        LGeneratedChildrenLibrary::DestroyAll(Made.Entity);
+    }
+    SetFlat(Made);
+}
+
+float SWaterSubsystem::GetReach(const CWaterComponent& Values)
+{
+    return LMathLibrary::Max(Values.Look.Clearness * 6.0f, Values.Look.Foam);
+}
+
+void SWaterSubsystem::SetFlat(FMade& Made) const
+{
+    const FWaterBody* const Body = Made.Values.Body.Get();
+    if (Body == nullptr)
+    {
+        return;
+    }
+    ENGINE_TRACE_SCOPE("Water.MakeFlat");
+    if (Plane.Plane == EScenePlane::Side)
+    {
+        Made.Cuts = Body->GetCuts(*Made.Source);
+    }
+    static constexpr float LeastError = 4.0f;
+    const float Error = LMathLibrary::Max(Made.Values.Look.Foam * 0.25f, LeastError);
+    Made.Flat = MakeShared<const FFlatWaterMesh>(!Made.Cuts.IsEmpty() ? LFlatWaterLibrary::MakeCut(Made.Cuts, Made.Values.Look.WaveHeight)
+                                                                      : LFlatWaterLibrary::MakeSurface(*Body, *Made.Source, GetReach(Made.Values), Error));
+}
+
+void SWaterSubsystem::AddToView(MWorld& World, FSceneView& View) const
+{
+    const float Blend = World.GetDrawnBlend();
+    for (const TUniquePtr<FMade>& Made : Waters.GetRecords())
+    {
+        if (!Made->Flat.IsValid() || !Made->Entity.IsValid())
+        {
+            continue;
+        }
+        const CTransformComponent& Transform = Made->Entity.GetComponent<CTransformComponent>();
+        FRenderFlatWater& Water = View.Waters.Emplace();
+        Water.Entity = Made->Entity;
+        Water.Mesh = Made->Flat;
+        Water.Place = Transform.bMoved ? FTransform::Blend(Transform.PreviousWorld, Transform.World, Blend) : Transform.World;
+        Water.Color = FLinearColor::FromColor(Made->Values.Color);
+        Water.Look = Made->Values.Look;
+        Water.DrawOrder = Made->Values.DrawOrder;
+    }
+}
+
+bool SWaterSubsystem::FindBounds(FEntity Entity, FVector& OutMin, FVector& OutMax) const
+{
+    // In a 3D scene its surface is a child with a mesh, which has a box already
+    const TUniquePtr<FMade>* const Made = Waters.GetRecords().FindByPredicate([Entity](const TUniquePtr<FMade>& Each) { return Each->Entity == Entity; });
+    if (Made == nullptr || !(*Made)->Flat.IsValid() || (*Made)->Flat->Corners.IsEmpty())
+    {
+        return false;
+    }
+    const FTransform Space = Entity.ComputeWorldTransform();
+    OutMin = Space.TransformPosition((*Made)->Flat->Corners[0].Place);
+    OutMax = OutMin;
+    for (const FFlatWaterCorner& Corner : (*Made)->Flat->Corners)
+    {
+        const FVector Place = Space.TransformPosition(Corner.Place);
+        OutMin = FVector::Min(OutMin, Place);
+        OutMax = FVector::Max(OutMax, Place);
+    }
+    return true;
+}
+
+void SWaterSubsystem::RegisterCategory(MDebugCategoryRegistry& Categories)
+{
+    Categories.Register(FDebugCategory(FName::FromRuntime(SurfaceCategory), "Water Surfaces", "Water", SurfaceColor));
+}
+
+void SWaterSubsystem::AddDebugShapes(MWorld&, const SDebugDrawSubsystem& Debug, float, TArray<FDebugShape>& Out) const
+{
+    if (!Debug.IsShown(SurfaceCategory))
+    {
+        return;
+    }
+    for (const TUniquePtr<FMade>& Each : Waters.GetRecords())
+    {
+        const FMade& Made = *Each;
+        const FWaterBody* const Body = Made.Values.Body.Get();
+        if (Body == nullptr || !Made.Source.IsValid() || !Made.Entity.IsValid())
+        {
+            continue;
+        }
+
+        // The edge of what is shown: the sides that only one triangle has. A 2D scene has the triangles already
+        const FTransform Space = Made.Entity.ComputeWorldTransform();
+        const FFlatWaterMesh Mesh = Made.Flat.IsValid() ? *Made.Flat : LFlatWaterLibrary::MakeSurface(*Body, *Made.Source, 0.0f, 1.0f);
+        const FVector Raised = Made.Cuts.IsEmpty() ? FVector(0.0f, 0.0f, Made.Values.Level) : FVector();
+        TMap<uint64, int32> Uses;
+        const auto GetKey = [](int32 From, int32 To)
+        {
+            return static_cast<uint64>(LMathLibrary::Min(From, To)) << 32 | static_cast<uint64>(LMathLibrary::Max(From, To));
+        };
+        for (int32 Index = 0; Index < Mesh.Indices.Num(); ++Index)
+        {
+            ++Uses.FindOrAdd(GetKey(Mesh.Indices[Index], Mesh.Indices[Index - Index % 3 + (Index + 1) % 3]));
+        }
+        FVector Before = FVector(LMathLibrary::MaxFloat, 0.0f, 0.0f);
+        for (int32 Index = 0; Index < Mesh.Indices.Num(); ++Index)
+        {
+            const int32 From = Mesh.Indices[Index];
+            const int32 To = Mesh.Indices[Index - Index % 3 + (Index + 1) % 3];
+            const FVector Start = Space.TransformPosition(Mesh.Corners[From].Place + Raised);
+            if (*Uses.Find(GetKey(From, To)) == 1)
+            {
+                LDebugLinesLibrary::AddLine(Out, SurfaceColor, Start, Space.TransformPosition(Mesh.Corners[To].Place + Raised));
+            }
+
+            // How it flows, asked for as a game does
+            if (Made.Source->Flow == 0.0f || (Start - Before).Length() < ArrowSpacing)
+            {
+                continue;
+            }
+            Before = Start;
+            if (const TOptional<FWaterSurface> Surface = FindSurface(Start); Surface.IsSet())
+            {
+                const FVector& At = Surface.GetValue().Location;
+                LDebugLinesLibrary::AddArrow(Out, SurfaceColor, At, At + Surface.GetValue().Velocity * ArrowSeconds);
+            }
+        }
+    }
 }
 
 void SWaterSubsystem::SetPieces(FMade& Made) const
@@ -117,13 +295,6 @@ void SWaterSubsystem::SetPieces(FMade& Made) const
     {
         Made.Surface = MakeUnique<MPieceChildren>(Jobs, *Loader, Made.Entity, "Surface");
     }
-    Made.Values = Made.Entity.GetComponent<CWaterComponent>();
-    const CSplineComponent* const Spline = Made.Entity.FindComponent<CSplineComponent>();
-    FWaterSource Source;
-    Source.Spline = MSplinePath(Spline != nullptr ? *Spline : CSplineComponent(), FTransform(), SplineError);
-    Source.Flow = Made.Values.Look.Flow;
-    Source.Gravity = LMathLibrary::Max(-LSceneLibrary::GetGravity(*Made.Entity.GetWorld()).Z, 1.0f);
-    Made.Source = MakeShared<const FWaterSource>(MoveTemp(Source));
     TArray<FMeshPiece> Pieces;
     if (const FWaterBody* const Body = Made.Values.Body.Get())
     {

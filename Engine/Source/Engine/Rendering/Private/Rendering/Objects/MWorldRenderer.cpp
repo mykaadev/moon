@@ -16,6 +16,7 @@
 #include "Rendering/Objects/MRenderer.h"
 #include "Rendering/Subsystems/SRenderAssetsSubsystem.h"
 #include "Rendering/Types/FCameraView.h"
+#include "Rendering/Types/FFlatSprites.h"
 #include "Rendering/Types/FRenderFrame.h"
 #include "World/Components/CStaticMeshComponent.h"
 #include "World/Components/CTransformComponent.h"
@@ -23,6 +24,8 @@
 #include "World/Debug/Types/DebugTypes.h"
 #include "World/Objects/MWorld.h"
 #include "World/Solids/Objects/MWorldSolids.h"
+
+#include <tuple>
 
 static constexpr FLogCategory LogWorldRenderer = FLogCategory("World");
 
@@ -422,63 +425,82 @@ bool MWorldRenderer::LightSprites(MWorld& World, const FRenderFrame& Frame, cons
 
 void MWorldRenderer::DrawSprites(const FRenderFrame& Frame)
 {
-    const bool bEffects = Frame.bFlatEffects && !Frame.Scene.Particles.IsEmpty();
-    if (!bEffects && Frame.Scene.Tiles.IsEmpty())
-    {
-        DrawSpriteRun(Frame.Sprites);
-        return;
-    }
+    const TArrayView<const FRenderSprite> Sprites = Frame.Sprites;
+    FFlatSprites Among;
+    Among.Count = Sprites.Num();
+    Among.GetOrder = [Sprites](int32 Index) { return Sprites[Index].DrawOrder; };
+    Among.Draw = [this, Sprites](int32 First, int32 Many) { DrawSpriteRun(Sprites.Slice(First, Many)); };
+    DrawFlat(Frame, Among);
+}
 
-    // The tiles and the effects among the sprites: tiles before the first sprite of their order, effects before the first one in front of them
-    TArray<const FRenderParticles*> Effects;
+void MWorldRenderer::DrawFlat(const FRenderFrame& Frame, const FFlatSprites& Sprites)
+{
+    // Every part that is no sprite draws itself. Of one order, tiles are under the sprites, water is over them, and effects are over both
+    enum class EPlace : uint8
+    {
+        Tiles,
+        Water,
+        Effects,
+    };
+    struct FPart final
+    {
+        int32 DrawOrder = 0;
+        EPlace Place = EPlace::Tiles;
+
+        /** Makes those of one order and place the same in every frame */
+        uint32 Number = 0;
+        TFunction<void()> Draw;
+    };
+    TArray<FPart> Parts;
+    const auto Add = [&Parts](int32 DrawOrder, EPlace Place, uint32 Number, TFunction<void()> Draw)
+    {
+        FPart& Part = Parts.Emplace();
+        Part.DrawOrder = DrawOrder;
+        Part.Place = Place;
+        Part.Number = Number;
+        Part.Draw = MoveTemp(Draw);
+    };
+    const FCameraView& Camera = Renderer.GetCamera();
+    for (const FRenderTiles& Tiles : Frame.Scene.Tiles)
+    {
+        Add(Tiles.DrawOrder, EPlace::Tiles, Tiles.Entity.GetNumber(), [this, &Tiles, &Camera] { DrawTiles(Tiles, Camera); });
+    }
+    for (const FRenderFlatWater& Water : Frame.Scene.Waters)
+    {
+        Add(Water.DrawOrder, EPlace::Water, Water.Entity.GetNumber(), [this, &Water, &Camera, &Frame] { Renderer.DrawWater(Water, Camera, Frame.Scene.Time); });
+    }
     for (const FRenderParticles& Particles : Frame.Scene.Particles)
     {
         // Particles that are meshes are drawn with the meshes of the scene
-        if (bEffects && !Particles.Meshes.IsValid())
+        if (Frame.bFlatEffects && !Particles.Meshes.IsValid())
         {
-            Effects.Add(&Particles);
+            Add(Particles.DrawOrder, EPlace::Effects, 0, [this, &Particles, &Frame] { DrawFlatParticles(Particles, Frame.Plane); });
         }
     }
-    TArray<FRenderTiles> Layers = Frame.Scene.Tiles;
-    SortTiles(Layers);
-    Effects.StableSort([](const FRenderParticles* Left, const FRenderParticles* Right) { return Left->DrawOrder < Right->DrawOrder; });
-    const TArrayView<const FRenderSprite> Sprites = Frame.Sprites;
+    Parts.StableSort([](const FPart& Left, const FPart& Right)
+    {
+        return std::tie(Left.DrawOrder, Left.Place, Left.Number) < std::tie(Right.DrawOrder, Right.Place, Right.Number);
+    });
     int32 Drawn = 0;
-    const auto DrawUntil = [this, &Sprites, &Drawn](int32 DrawOrder, bool bWithIt)
+    const auto DrawUntil = [&Sprites, &Drawn](int32 End)
+    {
+        if (End > Drawn)
+        {
+            Sprites.Draw(Drawn, End - Drawn);
+            Drawn = End;
+        }
+    };
+    for (const FPart& Part : Parts)
     {
         int32 End = Drawn;
-        while (End < Sprites.Num() && (Sprites[End].DrawOrder < DrawOrder || (bWithIt && Sprites[End].DrawOrder == DrawOrder)))
+        while (End < Sprites.Count && Sprites.GetOrder(End) < Part.DrawOrder + (Part.Place == EPlace::Tiles ? 0 : 1))
         {
             ++End;
         }
-        DrawSpriteRun(Sprites.Slice(Drawn, End - Drawn));
-        Drawn = End;
-    };
-    int32 Layer = 0;
-    int32 Effect = 0;
-    while (Layer < Layers.Num() || Effect < Effects.Num())
-    {
-        if (Effect >= Effects.Num() || (Layer < Layers.Num() && Layers[Layer].DrawOrder <= Effects[Effect]->DrawOrder))
-        {
-            DrawUntil(Layers[Layer].DrawOrder, false);
-            DrawTiles(Layers[Layer], Renderer.GetCamera());
-            ++Layer;
-            continue;
-        }
-        DrawUntil(Effects[Effect]->DrawOrder, true);
-        DrawFlatParticles(*Effects[Effect], Frame.Plane);
-        ++Effect;
+        DrawUntil(End);
+        Part.Draw();
     }
-    DrawSpriteRun(Sprites.Slice(Drawn, Sprites.Num() - Drawn));
-}
-
-void MWorldRenderer::SortTiles(TArray<FRenderTiles>& Tiles)
-{
-    // The same in every frame, also for those of one order
-    Tiles.Sort([](const FRenderTiles& Left, const FRenderTiles& Right)
-    {
-        return Left.DrawOrder != Right.DrawOrder ? Left.DrawOrder < Right.DrawOrder : Left.Entity.GetNumber() < Right.Entity.GetNumber();
-    });
+    DrawUntil(Sprites.Count);
 }
 
 void MWorldRenderer::DrawTiles(const FRenderTiles& Tiles, const FCameraView& Camera)

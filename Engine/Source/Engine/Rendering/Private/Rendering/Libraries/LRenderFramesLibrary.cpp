@@ -73,6 +73,10 @@ void LRenderFramesLibrary::AddFlatFog(FRenderFrame& Frame)
     {
         Tiles.Fog = Fog.GetThickness(Frame.Plane.GetDepth(Tiles.Origin));
     }
+    for (FRenderFlatWater& Water : Frame.Scene.Waters)
+    {
+        Water.Fog = Fog.GetThickness(Frame.Plane.GetDepth(Water.Place.Location));
+    }
     for (FRenderParticles& Particles : Frame.Scene.Particles)
     {
         Particles.Fog = Fog.GetThickness(Frame.Plane.GetDepth(Particles.Place));

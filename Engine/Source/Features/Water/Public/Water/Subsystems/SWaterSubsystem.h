@@ -7,9 +7,10 @@
 #include "World/Objects/MWorld.h"
 #include "World/Splines/Components/CSplineComponent.h"
 #include "World/Subsystems/SSubsystem.h"
+#include "World/Types/FScenePlane.h"
 #include "World/Types/TEntityFollower.h"
 
-// Shows the water of a world as generated meshes, and says where its surface is
+// Shows the water of a world, as generated meshes or among the sprites of a 2D scene, and says where its surface is
 class SWaterSubsystem final : public SSubsystem
 {
 public: // Functions
@@ -23,11 +24,17 @@ public: // Functions
     void OnStart(MWorld& World) override;
     void OnUpdate(MWorld& World, float DeltaTime) override;
     void OnEditUpdate(MWorld& World, float DeltaTime) override;
+    void AddToView(MWorld& World, struct FSceneView& View) const override;
+    bool FindBounds(FEntity Entity, FVector& OutMin, FVector& OutMax) const override;
+    void AddDebugShapes(MWorld& World, const class SDebugDrawSubsystem& Debug, float Alpha, TArray<struct FDebugShape>& Out) const override;
+
+    /** Registers the overlay of the surfaces of water in Categories */
+    static void RegisterCategory(class MDebugCategoryRegistry& Categories);
 
     /** The surface of the water that Point is in, or else that of the highest water below it; unset with neither */
     [[nodiscard]] TOptional<FWaterSurface> FindSurface(const FVector& Point) const;
 
-    /** How deep Point is under water, in centimeters; 0 out of it */
+    /** How deep Point is under water, in centimeters; 0 out of it. In a 2D scene seen from above, how far it is from the shore */
     [[nodiscard]] float GetDepth(const FVector& Point) const;
 
     [[nodiscard]] bool IsLoading() const override;
@@ -45,13 +52,26 @@ private: // Types
         /** What its body gets, shared with the builds */
         TSharedPtr<const FWaterSource> Source;
 
-        /** Its surface */
+        /** Its surface in a 3D scene */
         TUniquePtr<MPieceChildren> Surface;
+
+        /** What a 2D scene shows of it in place of that, and the cuts through it when it is seen from the side */
+        TSharedPtr<const struct FFlatWaterMesh> Flat;
+        TArray<FWaterCut> Cuts;
     };
 
 private: // Functions
-    /** Gives Made the pieces of what its entity says now */
+    /** Makes Made anew from what its entity says now */
+    void Make(FMade& Made) const;
+
+    /** Gives Made its pieces, for a 3D scene */
     void SetPieces(FMade& Made) const;
+
+    /** Gives Made its triangles, for a 2D scene */
+    void SetFlat(FMade& Made) const;
+
+    /** From how deep on Values looks the same, in centimeters */
+    [[nodiscard]] static float GetReach(const CWaterComponent& Values);
 
     /** What the surface of Values looks like */
     [[nodiscard]] static FMeshMaterial MakeMaterial(const CWaterComponent& Values);
@@ -62,6 +82,9 @@ private: // Variables
 
     /** Keeps the meshes; the application owns it */
     class MAssetLoader* Loader = nullptr;
+
+    /** The plane of the scene that the water was made for */
+    FScenePlane Plane;
 
     /** Each body of water */
     TEntityFollower<FMade, CWaterComponent, CSplineComponent> Waters;

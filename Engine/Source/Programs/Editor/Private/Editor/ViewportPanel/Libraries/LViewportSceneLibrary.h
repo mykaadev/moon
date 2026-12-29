@@ -39,6 +39,9 @@ public: // Functions
     /** The entity whose badge is under Pixel, the nearest to it if there are several */
     [[nodiscard]] static FEntity PickBadge(const FViewportData& Data, class MEditor& Editor, FVector2 Pixel);
 
+    /** The water of a 2D scene that is in front at Pixel; null for none */
+    [[nodiscard]] static const struct FRenderFlatWater* FindWater(const FViewportData& Data, class MEditor& Editor, FVector2 Pixel);
+
     /** The box around Entities and what is under them; false when none has a place */
     [[nodiscard]] static bool GetBounds(
         class MEditor& Editor, TArrayView<const FEntity> Entities, FVector& OutMin, FVector& OutMax, bool& bOutLoading);

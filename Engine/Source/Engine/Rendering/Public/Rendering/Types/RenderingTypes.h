@@ -9,6 +9,7 @@
 #include "Core/Math/Types/FQuat.h"
 #include "Core/Math/Types/FTransform.h"
 #include "Core/Math/Types/FVector.h"
+#include "Rendering/Types/FRenderFlatWater.h"
 #include "Rendering/Types/FRenderParticles.h"
 #include "Rendering/Types/FRenderTiles.h"
 #include "World/Types/ComponentsTypes.h"
@@ -531,6 +532,9 @@ struct FSceneView final
 
     /** The grids of tiles, such as the ground of a 2D scene */
     TArray<FRenderTiles> Tiles;
+
+    /** The water among the sprites of a 2D scene */
+    TArray<FRenderFlatWater> Waters;
 
     /** How the eye exposes the scene's light and turns it into display colors */
     FExposureSettings Exposure;

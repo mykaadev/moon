@@ -1324,6 +1324,53 @@ struct FSpriteConstants final
 };
 static_assert(sizeof(FSpriteConstants) == 40, "The shader of sprites reads 40 bytes of push constants");
 
+// What the shader of the water of 2D scenes gets
+struct FFlatWaterConstants final
+{
+    /** For corners in the pixels of a view that is Size large, of Water in the light and the fog that Shade says, over the texture InBehind */
+    FFlatWaterConstants(FVector2 Size, const FDrawWater& Water, const FFlatShade& Shade, uint32 InBehind)
+        : Scale(FVector2(2.0f / Size.X, 2.0f / Size.Y)),
+          FogColor(Shade.FogColor),
+          Fog(Shade.Fog),
+          Color(FVector(Water.Color.R, Water.Color.G, Water.Color.B)),
+          Clearness(LMathLibrary::Max(Water.Look.Clearness, 1.0f)),
+          WaveHeight(LMathLibrary::Max(Water.Look.WaveHeight, 0.0f)),
+          WaveLength(LMathLibrary::Max(Water.Look.WaveLength, 1.0f)),
+          Flow(Water.Look.Flow),
+          Foam(LMathLibrary::Max(Water.Look.Foam, 0.0f)),
+          Light(Shade.Light),
+          FogLooks(Shade.Looks),
+          Behind(InBehind),
+          Time(Water.Time),
+          bCut(Water.bCut ? 1u : 0u)
+    {
+    }
+
+    /** Multiplies a position, then is added */
+    FVector2 Scale;
+    FVector2 Offset = FVector2(-1.0f, -1.0f);
+
+    /** What FFlatShade says */
+    FVector FogColor;
+    float Fog = 0.0f;
+
+    /** What FDrawWater says */
+    FVector Color;
+    float Clearness = 1.0f;
+    float WaveHeight = 0.0f;
+    float WaveLength = 1.0f;
+    float Flow = 0.0f;
+    float Foam = 0.0f;
+
+    /** What FFlatShade says, and the picture of what is behind the water, as large as the target, among all textures */
+    uint32 Light = 0;
+    uint32 FogLooks = 0;
+    uint32 Behind = 0;
+    float Time = 0.0f;
+    uint32 bCut = 0;
+};
+static_assert(sizeof(FFlatWaterConstants) == 84, "The shader of 2D water reads 84 bytes of push constants");
+
 // What the shader of the lights of 2D scenes gets
 struct FFlatLightConstants final
 {

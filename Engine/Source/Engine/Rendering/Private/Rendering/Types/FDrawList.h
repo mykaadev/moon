@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/Materials/Types/MaterialsTypes.h"
 #include "Core/CoreMinimal.h"
 #include "Core/Math/Types/FLinearColor.h"
 #include "Core/Math/Types/FMatrix44.h"
@@ -65,6 +66,9 @@ struct FDrawBatch final
 
     /** Which of the list's Tiles it draws in place of triangles; IndexNone for triangles */
     int32 Tiles = IndexNone;
+
+    /** Which of the list's Waters its triangles show; IndexNone for a texture */
+    int32 Water = IndexNone;
 };
 
 // A square of tiles in view, as the shader of tiles reads it
@@ -112,7 +116,23 @@ struct FDrawTiles final
     int32 ChunkCount = 0;
 };
 
-// Post processes that run over all that a pass drew so far, in one part of its target
+// The water that a batch of triangles shows. Of each corner, TextureCoordinate is then its place along the water, the red of Color how steep it
+// falls, and Texture with NormalMap the bits of its depth
+struct FDrawWater final
+{
+    /** The color that deep water has, and what the water looks like */
+    FLinearColor Color;
+    FWaterLook Look;
+
+    /** The time that waves go by, in seconds */
+    float Time = 0.0f;
+
+    /** True for water cut through, whose waves are its edge; false for a surface seen from above */
+    bool bCut = false;
+};
+
+// Post processes that run over all that a pass drew so far, in one part of its target. Without any, that picture is only kept, for the water
+// drawn next, which shows it bent
 struct FDrawOver final
 {
     /** How many of the pass's batches they run over; those after it are drawn on top */
@@ -124,6 +144,10 @@ struct FDrawOver final
 
     /** The post processes, in order */
     TArray<FPostProcessRun> Runs;
+
+    /** Without any: the box of that part that is kept, in its pixels */
+    FVector2 Min;
+    FVector2 Max;
 };
 
 // A light on the plane of a 2D scene, as its shader reads it
@@ -373,6 +397,9 @@ struct FDrawList final
     TArray<FDrawTiles> Tiles;
     TArray<FDrawTileChunk> TileChunks;
     TArray<TSharedPtr<const TArray<uint32>>> TileCells;
+
+    /** What the triangles of water look like */
+    TArray<FDrawWater> Waters;
 
     /** The passes, in order */
     TArray<FDrawPass> Passes;

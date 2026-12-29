@@ -1,0 +1,13 @@
+[Object]
+Id = "432aa393-11f6-435c-bca5-58663b811dcd"
+Name = "Lamp Under Water"
+Format = 1
+Folder = "Lights"
+
+[Components.Transform]
+Local.Location = [0.0, 190.0, -150.0]
+
+[Components.PointLight]
+Intensity = 90.0
+Color = "#70FFD0FF"
+Range = 320.0

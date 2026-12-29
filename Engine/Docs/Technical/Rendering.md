@@ -53,6 +53,8 @@ In a top-down game, a character must often cover the things behind it. Click an 
 
 Something that belongs to a character, such as a hat or a weapon, is a child entity with its own sprite. Turn on `bWithParent` for it, and both are drawn as one: what covers the character also covers the hat. Its `DrawOrder` then counts only among them. `1` is in front of the parent and `-1` is behind it.
 
+[Water](Water.md#put-water-in-a-2d-scene) lies among the sprites in the same way: it covers those of its `DrawOrder` and of lower ones.
+
 The depth of an entity does not change the order.
 
 ### Cut a texture into pieces
@@ -290,7 +292,7 @@ LDrawDebugLibrary::Arrow(World, From, To, Style);
 | `Segments` | 48 | How many straight pieces a circle in 3D has |
 | `NormalLength` | 40 | How long the arrow at the hit of a trace is, in centimeters |
 | `RestOpacity` | 0.33 | How much shows of the way that a trace did not reach |
-| `bOnTop` | false | Shows a 3D shape through walls |
+| `bOnTop` | false | Shows a 3D shape through walls. In a 2D scene, all shapes are over the sprites |
 
 #### Switch shapes on and off
 

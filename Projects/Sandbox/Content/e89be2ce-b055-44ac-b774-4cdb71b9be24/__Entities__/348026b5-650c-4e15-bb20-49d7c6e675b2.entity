@@ -1,0 +1,19 @@
+[Object]
+Id = "348026b5-650c-4e15-bb20-49d7c6e675b2"
+Name = "World Settings"
+Format = 1
+
+[Components.SceneSettings]
+bFlat = true
+Plane = "Side"
+Notes = "Water in 2D, seen from the side as if it were cut through. The bed of the lake is its spline, and the ground in front hides what goes too far. A stream flows along the cliff, and a sheet of water falls into the lake."
+
+[Components.SoundSettings]
+
+[Components.PlantSettings]
+
+[Components.WindSettings]
+
+[Components.Physics3DSettings]
+
+[Components.FlowSettings]

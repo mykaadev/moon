@@ -222,6 +222,35 @@ FEntity LViewportSceneLibrary::PickBadge(const FViewportData& Data, MEditor& Edi
     return Best;
 }
 
+const FRenderFlatWater* LViewportSceneLibrary::FindWater(const FViewportData& Data, MEditor& Editor, FVector2 Pixel)
+{
+    const FCameraView Camera = Data.GetPane().View.GetCameraView();
+    const FRenderFlatWater* Best = nullptr;
+    for (const FRenderFlatWater& Water : Data.Waters)
+    {
+        if (!Water.Entity.IsValid() || Editor.IsLockedInEditor(Water.Entity) || (Best != nullptr && Water.DrawOrder < Best->DrawOrder))
+        {
+            continue;
+        }
+        const FFlatWaterMesh& Mesh = *Water.Mesh;
+        for (int32 First = 0; First + 2 < Mesh.Indices.Num(); First += 3)
+        {
+            FVector2 Corners[3];
+            for (int32 Corner = 0; Corner < 3; ++Corner)
+            {
+                const FVector Place = Water.Place.TransformPosition(Mesh.Corners[Mesh.Indices[First + Corner]].Place);
+                Corners[Corner] = Camera.Project(Place, Data.GetPane().PictureSize).Screen;
+            }
+            if (LViewportGizmoLibrary::IsInside(Corners, Pixel))
+            {
+                Best = &Water;
+                break;
+            }
+        }
+    }
+    return Best;
+}
+
 bool LViewportSceneLibrary::GetBounds(MEditor& Editor, TArrayView<const FEntity> Entities, FVector& OutMin, FVector& OutMax, bool& bOutLoading)
 {
     OutMin = FVector(FLT_MAX, FLT_MAX, FLT_MAX);
@@ -291,7 +320,7 @@ bool LViewportSceneLibrary::GetEntityBounds(MEditor& Editor, FEntity Entity, FVe
             Min = Transform->World.Location - FVector(Half, Half, Half);
             Max = Transform->World.Location + FVector(Half, Half, Half);
         }
-        else if (!Editor.GetTools().ContainsByPredicate([Member, &Min, &Max](const TUniquePtr<MEditorTool>& Tool)
+        else if (!Editor.GetShownWorld().FindBounds(Member, Min, Max) && !Editor.GetTools().ContainsByPredicate([Member, &Min, &Max](const TUniquePtr<MEditorTool>& Tool)
                  {
                      return Tool->FindBounds(Member, Min, Max);
                  }))

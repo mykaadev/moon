@@ -118,13 +118,15 @@ uint32 MVulkanFlatLights::RecordBumps(VkCommandBuffer Commands, MVulkanFrames& F
     vkCmdBindIndexBuffer(Commands, Indices.Buffer, 0, VK_INDEX_TYPE_UINT32);
     for (const FDrawBatch& Batch : Pass.Batches)
     {
-        // A flat sprite hides the bumps behind it. One that only adds light has nothing to hide them with
-        if (Batch.FlatView != Index || !Batch.bLit || Batch.bAdds)
+        // A flat sprite hides the bumps behind it. One that only adds light has nothing to hide them with, and water cut through shows them
+        const FDrawWater* const Water = Batch.Water != IndexNone ? &List.Waters[Batch.Water] : nullptr;
+        if (Batch.FlatView != Index || !Batch.bLit || Batch.bAdds || (Water != nullptr && Water->bCut))
         {
             continue;
         }
         const bool bTiles = Batch.Tiles != IndexNone;
-        if (const EScenePipeline Wanted = bTiles ? EScenePipeline::TileBumps : EScenePipeline::SpriteBumps; Wanted != Bound)
+        if (const EScenePipeline Wanted = bTiles ? EScenePipeline::TileBumps : Water != nullptr ? EScenePipeline::FlatWaterBumps : EScenePipeline::SpriteBumps;
+            Wanted != Bound)
         {
             Bound = Wanted;
             Pipelines.Bind(Commands, Bound);
@@ -134,7 +136,14 @@ uint32 MVulkanFlatLights::RecordBumps(VkCommandBuffer Commands, MVulkanFrames& F
             Frames.GetTiles().Record(Commands, Frames, List, Batch.Tiles, FFlatShade(), Slot);
             continue;
         }
-        Pipelines.PushConstants(Commands, FSpriteConstants(Batch.ViewportSize));
+        if (Water != nullptr)
+        {
+            Pipelines.PushConstants(Commands, FFlatWaterConstants(Batch.ViewportSize, *Water, FFlatShade(), 0));
+        }
+        else
+        {
+            Pipelines.PushConstants(Commands, FSpriteConstants(Batch.ViewportSize));
+        }
         vkCmdDrawIndexed(Commands, Batch.IndexCount, 1, Batch.FirstIndex, 0, 0);
         Frames.CountDraws(1);
     }
