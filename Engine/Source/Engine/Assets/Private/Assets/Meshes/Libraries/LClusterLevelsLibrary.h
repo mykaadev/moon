@@ -44,6 +44,9 @@ private: // Types
         float Length = 0.0f;
         float Width = 0.0f;
 
+        /** The way across a flat or bent blade; zero for a piece that is no blade */
+        FVector Across;
+
         /** The way its triangles face, each as much as it is large: short when it has both sides of a blade */
         FVector Facing;
 
@@ -101,6 +104,9 @@ private: // Functions
      * corners that share it, and Locks is not 0 for corners that must stay */
     [[nodiscard]] static TArray<FPiece> FindLoose(TArrayView<const FMeshVertex> Vertices, TArrayView<const uint32> Corners,
         TArrayView<const uint32> Places, TArrayView<const uint8> Locks);
+
+    /** The way across Piece, whose Along is known; zero when it is no blade, such as a small stone */
+    [[nodiscard]] static FVector FindAcross(const FPiece& Piece, TArrayView<const FMeshVertex> Vertices, TArrayView<const uint32> Corners);
 
     /** Leaves out half of the pieces Loose and lets the others grow to the same area. False when that saves too little */
     [[nodiscard]] static bool Thin(FWork& Work, const FMeshData& Data, TArrayView<const FMeshVertex> Vertices,

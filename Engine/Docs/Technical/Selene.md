@@ -67,7 +67,7 @@ Three things make a part stray from its full shape:
 
 The leaves of a tree do not touch each other, so there is no surface to make simpler. Here the engine leaves out every second leaf and makes the others larger, until they cover the same area. It does so again and again: a far tree has few, large leaves, and looks as full as before. This starts where a leaf is about as wide as a pixel.
 
-It works for all pieces of a mesh that touch nothing else, such as blades of grass. You do nothing for it.
+It works for all pieces of a mesh that touch nothing else, such as blades of grass. A blade gets wider and not taller, and keeps its bend. You do nothing for it.
 
 If the model file has simpler copies made by hand, such as `Rock_LOD1`, the engine leaves them out.
 
