@@ -18,7 +18,7 @@ public: // Functions
      * Runs Edit on the values that the file of Asset holds now, and saves them as a change that undo takes back.
      * Title names it, or is empty for "Change" and the asset's name. Nothing changes when Edit fails
      */
-    [[nodiscard]] static TResult<void> Change(class MTransactions& Transactions, class MAssetRegistry& Assets,
+    [[nodiscard]] static TResult<void> Change(class MHistory& History, class MAssetRegistry& Assets,
         const class MComponentRegistry& Types, FStringView Title, FAssetId Asset, const TFunction<TResult<void>(const MStructObject& Values)>& Edit);
 
 private: // Functions

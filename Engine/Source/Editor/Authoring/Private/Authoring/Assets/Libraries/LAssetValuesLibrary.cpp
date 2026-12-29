@@ -4,6 +4,7 @@
 #include "Assets/Registries/MAssetTypeRegistry.h"
 #include "Assets/Types/FAssetsAssetTypes.h"
 #include "Authoring/Transactions/Libraries/LFileEditsLibrary.h"
+#include "Authoring/Transactions/Objects/MHistory.h"
 #include "Core/Reflection/Libraries/LPropertyIdsLibrary.h"
 #include "World/DataFiles/Libraries/LDataFilesLibrary.h"
 #include "World/Registries/MComponentRegistry.h"
@@ -20,7 +21,7 @@ TResult<MStructObject> LAssetValuesLibrary::Read(const MAssetRegistry& Assets, c
     return Parse(Assets, Types, *Entry, *Text);
 }
 
-TResult<void> LAssetValuesLibrary::Change(MTransactions& Transactions, MAssetRegistry& Assets, const MComponentRegistry& Types,
+TResult<void> LAssetValuesLibrary::Change(MHistory& History, MAssetRegistry& Assets, const MComponentRegistry& Types,
     FStringView Title, FAssetId Asset, const TFunction<TResult<void>(const MStructObject& Values)>& Edit)
 {
     const FAssetEntry* const Entry = Assets.FindAsset(Asset);
@@ -29,7 +30,7 @@ TResult<void> LAssetValuesLibrary::Change(MTransactions& Transactions, MAssetReg
         return MakeError("The asset is gone.");
     }
     const TResult<FString> Saved = LFileEditsLibrary::ChangeAsset(
-        Transactions, Assets, Title, Asset, Entry->Type, [&Assets, &Types, Entry, &Edit](const FString& Before) -> TResult<FString>
+        History, Assets, Title, Asset, Entry->Type, [&Assets, &Types, Entry, &Edit](const FString& Before) -> TResult<FString>
     {
         const TResult<MStructObject> Values = Parse(Assets, Types, *Entry, Before);
         ENGINE_RETURN_IF_ERROR(Values);

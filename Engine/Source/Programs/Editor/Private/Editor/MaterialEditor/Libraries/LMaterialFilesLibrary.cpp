@@ -27,7 +27,7 @@ TResult<void> LMaterialFilesLibrary::Write(MEditor& Editor, FAssetId Id, const F
         Edit.Before = *Before;
         Edit.After = *After;
         Edit.Asset = Id;
-        LFileEditsLibrary::Record(Editor.GetTransactions(), FString::Format("Change {}", MAssetRegistry::GetDisplayName(Entry)), EChangeSource::Editor, {Edit}, &Registry);
+        LFileEditsLibrary::Record(Editor.GetAssetHistory(Id), FString::Format("Change {}", MAssetRegistry::GetDisplayName(Entry)), EChangeSource::Editor, {Edit}, &Registry);
     }
     return {};
 }

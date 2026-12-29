@@ -1,7 +1,6 @@
 #include "Sandbox/Commands/Libraries/LSandboxCommandsLibrary.h"
 
 #include "Authoring/Commands/Libraries/LWorldCommandsLibrary.h"
-#include "Authoring/Transactions/Objects/MScopedTransaction.h"
 #include "Authoring/Transactions/Objects/MTransactions.h"
 #include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Core/Commands/Types/FCommandArguments.h"
@@ -51,6 +50,7 @@ void LSandboxCommandsLibrary::Register(MCommandRegistry& Commands)
         FCommandInput::MakeRequired("at", "vector2", "The place of the delay")};
     Delay.Menus = {"Graph.Flow.Link"};
     Delay.bUndoable = true;
+    Delay.ChangesInput = "graph";
     Delay.Run = [&Commands](const FCommandArguments& Arguments) -> TResult<FCommandResult>
     {
         const FString& Graph = Arguments.GetArgument("graph");
@@ -60,9 +60,8 @@ void LSandboxCommandsLibrary::Register(MCommandRegistry& Commands)
             return MakeError("A delay goes only between two steps that run.");
         }
 
-        // One transaction, so one undo takes back the node and its links. The new link from the first step replaces the old one
+        // One undo takes back all that the command changes. The new link from the first step replaces the old one
         const FString Id = FString::Format("delay-{}", Arguments.GetArgument("link"));
-        const MScopedTransaction Transaction(MTransactions::FromCommands(Commands), "Add Delay", EChangeSource::Editor);
         ENGINE_RETURN_IF_ERROR(Commands.Run("graph.add", FCommandArguments().SetArgument("graph", Graph).SetArgument("type", "FlowDelayStep")
             .SetArgument("id", Id).SetArgument("from", Arguments.GetArgument("from")).SetArgument("at", Arguments.GetArgument("at")), EChangeSource::Editor));
         ENGINE_RETURN_IF_ERROR(Commands.Run("graph.link", FCommandArguments().SetArgument("graph", Graph)

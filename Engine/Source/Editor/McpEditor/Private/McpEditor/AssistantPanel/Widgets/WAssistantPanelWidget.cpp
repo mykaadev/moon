@@ -1,5 +1,8 @@
 #include "McpEditor/AssistantPanel/Widgets/WAssistantPanelWidget.h"
 
+#include "Application/Objects/MApplication.h"
+#include "Assets/Registries/MAssetRegistry.h"
+#include "Authoring/Transactions/Objects/MHistory.h"
 #include "EditorFramework/EditorContext/Interfaces/IEditorContext.h"
 #include "McpEditor/AssistantPanel/Tools/MAssistantTool.h"
 #include "McpEditor/Assistants/Libraries/LAssistantAccessLibrary.h"
@@ -168,17 +171,17 @@ void WAssistantPanelWidget::DrawCall(int32 Index)
 
 void WAssistantPanelWidget::DrawOpenCall(const FAssistantCall& Call)
 {
-    const EAssistantUndo Undo = LAssistantUndoLibrary::GetState(Editor.GetTransactions(), Call.UndoTimes);
-    const int32 UndoCount = Call.UndoTimes.Num();
+    const TArray<MHistory*> Histories = Editor.GetHistories();
+    const EAssistantUndo Undo = LAssistantUndoLibrary::GetState(Histories, Call.UndoTimes);
     bool bUndo = false;
     if (Undo != EAssistantUndo::Nothing)
     {
-        const bool bReady = Undo == EAssistantUndo::Ready && Editor.GetCommands().CanRun("edit.undo");
+        const bool bReady = Undo == EAssistantUndo::Ready && !Editor.IsPlaying();
         {
             const MUIDisabledScope Disabled(!bReady);
             bUndo = LUILibrary::Button("Undo This", EUIButton::Outline, EUIIcon::Undo);
         }
-        LUILibrary::Tooltip(bReady ? "Take back what this request changed in the scene"
+        LUILibrary::Tooltip(bReady ? "Take back what this request changed"
             : Undo == EAssistantUndo::Covered ? "Something was changed after it. Undo that first, in Edit > Undo History"
                                               : "Stop the game to undo");
     }
@@ -199,8 +202,13 @@ void WAssistantPanelWidget::DrawOpenCall(const FAssistantCall& Call)
         LUILibrary::LogLine(Line);
     }
     LUILibrary::EndLog(false);
-    for (int32 Index = 0; bUndo && Index < UndoCount; ++Index)
+    if (bUndo)
     {
-        (void)Editor.RunCommand("edit.undo");
+        const TResult<void> Undone = LAssistantUndoLibrary::Undo(Histories, Call.UndoTimes);
+        Editor.GetApplication().GetSubsystem<MAssetRegistry>().PollSoon();
+        if (Undone.IsError())
+        {
+            LUILibrary::Notify(EUINotify::Warning, Undone.GetError().Message);
+        }
     }
 }

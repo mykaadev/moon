@@ -5,6 +5,7 @@
 #include "Authoring/Commands/Libraries/LWorldCommandsLibrary.h"
 #include "Authoring/SceneEditing/Objects/MSceneDocument.h"
 #include "Authoring/Transactions/Objects/MScopedTransaction.h"
+#include "Authoring/Transactions/Objects/MTransactions.h"
 #include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Core/Modules/Objects/MRegistries.h"
 #include "Core/Reflection/Libraries/LPropertyPathsLibrary.h"

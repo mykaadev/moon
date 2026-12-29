@@ -1,0 +1,38 @@
+# Each tab takes back its own changes, also after another tab was in front, and the scene behind them keeps its own
+scene.new
+entity.create Door
+asset.duplicate --asset=Items/Iron --folder=Content/Trial
+asset.duplicate --asset=Items/Ice --folder=Content/Trial
+asset.view Trial/Iron
+script.wait --frames=12
+asset.set Trial/Iron --path=Title --value=Old Iron
+asset.view Trial/Ice
+script.wait --frames=12
+asset.set Trial/Ice --path=Title --value=Cold Ice
+asset.view Trial/Iron
+script.wait --frames=12
+
+# The panel with the list belongs to no tab, so the asset stays in front
+edit.history
+script.wait --frames=4
+edit.undo --title=Set Asset Value
+script.wait --frames=10
+script.expect --asset=Trial/Iron --holds=Title = "Old Iron" --missing
+script.expect --asset=Trial/Ice --holds=Title = "Cold Ice"
+script.expect --entity=Door
+
+# After the last tab comes the scene, whose undo leaves the assets alone
+asset.view Trial/Ice
+script.wait --frames=4
+view.nextTab
+script.wait --frames=4
+edit.undo --title=Create Entity
+script.expect --entity=Door --missing
+script.expect --asset=Trial/Ice --holds=Title = "Cold Ice"
+view.nextTab
+script.wait --frames=4
+edit.redo
+script.wait --frames=10
+script.expect --asset=Trial/Iron --holds=Title = "Old Iron"
+folder.delete --folder=Content/Trial --force
+script.wait --frames=10

@@ -5,6 +5,7 @@
 #include "Assets/Registries/MAssetTypeRegistry.h"
 #include "Assets/Types/FAssetsAssetTypes.h"
 #include "Authoring/Transactions/Libraries/LFileEditsLibrary.h"
+#include "Authoring/Transactions/Objects/MHistory.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
 #include "Core/Reflection/Libraries/LPropertyTextLibrary.h"
 #include "Editor/Objects/MEditor.h"
@@ -194,7 +195,7 @@ TResult<FString> LDataEditorLibrary::Write(MEditor& Editor, FAssetId Asset, cons
     MAssetRegistry& Registry = Editor.GetApplication().GetSubsystem<MAssetRegistry>();
     const FAssetEntry* const Entry = Registry.FindAsset(Asset);
     return LFileEditsLibrary::ChangeAsset(
-        Editor.GetTransactions(), Registry, "", Asset, Entry != nullptr ? Entry->Type : FAssetsAssetTypes::Data, [&Struct, Values](const FString& Before)
+        Editor.GetAssetHistory(Asset), Registry, "", Asset, Entry != nullptr ? Entry->Type : FAssetsAssetTypes::Data, [&Struct, Values](const FString& Before)
     {
         return LDataFilesLibrary::Write(Struct, Values, Before);
     });

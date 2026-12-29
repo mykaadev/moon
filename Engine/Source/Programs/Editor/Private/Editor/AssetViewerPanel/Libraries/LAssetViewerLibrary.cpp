@@ -144,7 +144,7 @@ void LAssetViewerLibrary::Refresh(FAssetViewerData& Data, MEditor& Editor)
     }
 
     // Its file may have changed outside the tab or through undo; a change made here comes first
-    const uint64 Changes = Editor.GetTransactions().GetChangeCount();
+    const uint64 Changes = Editor.GetTransactions().GetChangeCount() + Data.History.GetChangeCount();
     const bool bChanges = Data.ReferencesAt != Changes;
     const bool bFile = Editor.GetApplication().GetSubsystem<MAssetRegistry>().GetChangedAssets().Contains(Data.Asset);
     if (!Data.bImportChanged && (bChanges || bFile))

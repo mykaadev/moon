@@ -99,6 +99,20 @@ TArray<FName> MUIContext::GetDocumentPanels() const
     return Ids;
 }
 
+FName MUIContext::FindFocusedPanel() const
+{
+    const ImGuiWindow* const Focused = ImGui::GetCurrentContext()->NavWindow;
+    if (Focused == nullptr)
+    {
+        return {};
+    }
+    const FUIPanel* const Found = Panels.GetPanels().FindByPredicate([Name = FStringView(Focused->RootWindow->Name)](const FUIPanel& Panel)
+    {
+        return Panel.bOpen && LUIDockTreesLibrary::GetWindowName(Panel.Desc) == Name;
+    });
+    return Found != nullptr ? Found->Desc.Id : FName();
+}
+
 FName MUIContext::GetFrontDocumentPanel() const
 {
     return MiddleOrder.Contains(MiddleFront) ? MiddleFront : FName();

@@ -3,7 +3,7 @@
 #include "Core/CoreMinimal.h"
 #include "Editor/HistoryPanel/Types/FHistoryData.h"
 
-// The History panel's logic: which transactions show their commands, and undo and redo
+// The logic of the History panel, which shows the history of the tab in front: which transactions show their commands, and undo and redo
 class LHistoryLibrary final
 {
 public: // Functions

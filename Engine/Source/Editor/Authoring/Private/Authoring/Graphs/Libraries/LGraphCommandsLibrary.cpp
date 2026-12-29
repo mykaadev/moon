@@ -163,6 +163,7 @@ void LGraphCommandsLibrary::RegisterLook(MCommandRegistry& Commands, const FAuth
 void LGraphCommandsLibrary::RegisterEdit(MCommandRegistry& Commands, const FAuthoringCommandContext& Context, FCommandDesc Desc, FEdit Edit)
 {
     Desc.Category = "Graph";
+    Desc.ChangesInput = "graph";
     Desc.Inputs.Insert(FCommandInput::MakeRequired("graph", "asset", "The graph's name, its path in Content, or its id"), 0);
     const FString Title = Desc.Title;
     const bool bPastes = Desc.Id == "graph.paste";
@@ -179,7 +180,7 @@ void LGraphCommandsLibrary::RegisterEdit(MCommandRegistry& Commands, const FAuth
             Whole.SetArgument("text", Context.GetClipboard());
         }
         FCommandResult Result;
-        ENGINE_RETURN_IF_ERROR(LGraphFilesLibrary::Change(MTransactions::FromCommands(Commands), Context,
+        ENGINE_RETURN_IF_ERROR(LGraphFilesLibrary::Change(MHistory::FromCommands(Commands), Context,
             FString::Format("{} in {}", Title, MAssetRegistry::GetDisplayName(*Entry)), *Entry, [&Whole, &Result, &Edit](const MGraph& Graph) -> TResult<void>
         {
             TResult<FCommandResult> Edited = Edit(Whole, Graph);

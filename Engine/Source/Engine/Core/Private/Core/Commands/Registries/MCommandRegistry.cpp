@@ -291,10 +291,13 @@ TResult<FCommandResult> MCommandRegistry::Run(FStringView Id, const FCommandArgu
     const bool bAnswersList = Command->bAnswersList;
     const TOptional<EChangeSource> Outer = RunningSource;
     RunningSource = Outer.IsSet() ? Outer : TOptional<EChangeSource>(Source);
+    ICommandHistory* const OuterHistory = RunningHistory;
+    RunningHistory = Command->bUndoable ? FindHistory(*Command, Arguments) : nullptr;
     if (!Command->bUndoable)
     {
         TResult<FCommandResult> Result = Function(Arguments);
         RunningSource = Outer;
+        RunningHistory = OuterHistory;
         if (bAnswersList && Result.IsOk())
         {
             const TResult<void> Cut = LCommandTablesLibrary::Cut(*Result, Arguments);
@@ -302,19 +305,28 @@ TResult<FCommandResult> MCommandRegistry::Run(FStringView Id, const FCommandArgu
         }
         return CountRun(Line, Source, MoveTemp(Result));
     }
-    ENGINE_CHECKF(History != nullptr, "The undoable command '{}' runs with no history. Give the commands one with SetHistory.", Id);
+    ICommandHistory* const Changed = RunningHistory;
+    ENGINE_CHECKF(Changed != nullptr, "The undoable command '{}' runs with no history. Give the commands one with SetHistory.", Id);
 
     // A command that another one runs is a change by whoever ran the outer one
-    History->Begin(Command->Title, RunningSource.GetValue());
+    Changed->Begin(Command->Title, RunningSource.GetValue());
     TResult<FCommandResult> Result = Function(Arguments);
     RunningSource = Outer;
+    RunningHistory = OuterHistory;
     ENGINE_CHECKF(Result.IsError() || !Result->Later, "The undoable command '{}' answers later, when its undo step is over.", Id);
     if (Result.IsOk())
     {
-        History->AddCommand(Line);
+        Changed->AddCommand(Line);
     }
-    History->End();
+    Changed->End();
     return CountRun(Line, Source, MoveTemp(Result));
+}
+
+ICommandHistory* MCommandRegistry::FindHistory(const FCommandDesc& Command, const FCommandArguments& Arguments) const
+{
+    const FString* const Changed = Command.ChangesInput.IsEmpty() ? nullptr : Arguments.FindArgument(Command.ChangesInput);
+    ICommandHistory* const Own = Changed != nullptr && HistoryFinder ? HistoryFinder(*Changed) : nullptr;
+    return Own != nullptr ? Own : History;
 }
 
 TResult<FCommandResult> MCommandRegistry::CountRun(FStringView Line, EChangeSource Source, TResult<FCommandResult> Result)

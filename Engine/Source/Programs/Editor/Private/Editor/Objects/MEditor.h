@@ -4,6 +4,7 @@
 #include "Assets/Types/FAssetId.h"
 #include "Authoring/Commands/Objects/MAssetMentions.h"
 #include "Authoring/Commands/Types/AuthoringCommandsTypes.h"
+#include "Authoring/Transactions/Objects/MHistory.h"
 #include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Core/CoreMinimal.h"
 #include "EditorFramework/EditorContext/Interfaces/IEditorContext.h"
@@ -168,6 +169,15 @@ public: // Functions
 
     /** The active document's undo history */
     [[nodiscard]] class MTransactions& GetTransactions() const override;
+
+    /** The undo history of the tab in front */
+    [[nodiscard]] class MHistory& GetHistory() const override;
+
+    /** The undo history of the tab of Asset, or the active document's */
+    [[nodiscard]] class MHistory& GetAssetHistory(FAssetId Asset) const override;
+
+    /** Every undo history, the documents' first */
+    [[nodiscard]] TArray<class MHistory*> GetHistories() const override;
 
     /** The file of the document that the panels show: the scene, or an open prefab */
     [[nodiscard]] class MSceneDocument& GetActiveFile() const;
@@ -440,7 +450,7 @@ private: // Variables
     FAuthoringCommandContext AuthoringContext;
 
     /** What the asset commands changed, for undoing it in the Content Browser */
-    FAssetHistory AssetHistory;
+    MHistory FileHistory;
 
     /** Which assets each asset's files name, for the lists of what uses an asset */
     MAssetMentions AssetMentions;

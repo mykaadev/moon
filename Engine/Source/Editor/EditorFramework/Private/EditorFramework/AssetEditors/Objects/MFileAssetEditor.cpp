@@ -3,6 +3,7 @@
 #include "Application/Objects/MApplication.h"
 #include "Assets/Registries/MAssetRegistry.h"
 #include "Authoring/Transactions/Libraries/LFileEditsLibrary.h"
+#include "Authoring/Transactions/Objects/MHistory.h"
 #include "Core/Commands/Types/FCommandArguments.h"
 #include "EditorFramework/AssetEditors/Types/FOpenAssetFile.h"
 #include "EditorFramework/AssetEditors/Widgets/WAssetFieldsWidget.h"
@@ -41,7 +42,7 @@ TResult<FString> MFileAssetEditor::Save()
 {
     MAssetRegistry& Registry = Context.GetApplication().GetSubsystem<MAssetRegistry>();
     const TResult<FString> Saved = LFileEditsLibrary::ChangeAsset(
-        Context.GetTransactions(), Registry, File.Title, File.Asset, Type, [this](const FString& Before) { return WriteText(Before); });
+        Context.GetAssetHistory(File.Asset), Registry, File.Title, File.Asset, Type, [this](const FString& Before) { return WriteText(Before); });
 
     // What the file says counts, also after a change that failed
     Read();

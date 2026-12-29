@@ -70,19 +70,19 @@ The undo step keeps the entity as text, in the format of the scene file. This wo
 
 ## Ending an undo step
 
-<!-- stop {"id": "end-edit", "file": "Engine/Source/Editor/Authoring/Private/Authoring/Transactions/Objects/MTransactions.cpp", "from": "void MTransactions::End()", "to": null, "mark": ["CaptureOpen()", "if (!bChanged)", "Records.Add"], "checked": "b2d3697d1853"} -->
+<!-- stop {"id": "end-edit", "file": "Engine/Source/Editor/Authoring/Private/Authoring/Transactions/Objects/MHistory.cpp", "from": "void MHistory::End()", "to": null, "mark": ["TakeOwn()", "IsEmpty()", "Records.Add"], "checked": "77292d12efc0"} -->
 
-The editor records the entity again after the edit. If an entity or a file changed, the step goes into the history, which holds the last 100 steps. If not, the editor deletes it.
+Each history is an MHistory, which keeps the files that changed. That of a scene also records each entity again after the edit: TakeOwn gives them, or nothing when they are the same. If an entity or a file changed, the step goes into the history, which holds the last 100 steps. If not, the editor deletes it.
 
 If you press `Esc` during a drag or a stroke, the entities go back to how they were, and the history stays the same. The editor then cancels the open step, or finds that nothing changed.
 
-[`Engine/Source/Editor/Authoring/Private/Authoring/Transactions/Objects/MTransactions.cpp`](../../Source/Editor/Authoring/Private/Authoring/Transactions/Objects/MTransactions.cpp)
+[`Engine/Source/Editor/Authoring/Private/Authoring/Transactions/Objects/MHistory.cpp`](../../Source/Editor/Authoring/Private/Authoring/Transactions/Objects/MHistory.cpp)
 
 ## The undo command
 
-<!-- stop {"id": "undo-cmd", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditorCommands.cpp", "from": "FCommandDesc UndoCommand(\"edit.undo\"", "to": 16, "mark": ["\"edit.undo\"", ".Shortcut", "RunUndo("], "checked": "debadcb8ae45"} -->
+<!-- stop {"id": "undo-cmd", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditorCommands.cpp", "from": "FCommandDesc UndoCommand(\"edit.undo\"", "to": 16, "mark": ["\"edit.undo\"", ".Shortcut", "RunUndo("], "checked": "70e316e7a03d"} -->
 
-Undo is a command, the same as the others. It has an id, a shortcut and a function.
+Undo is a command, the same as the others. It has an id, a shortcut and a function. It works on the history of the tab in front, because a scene, a prefab and each open asset have their own.
 
 [`Engine/Source/Programs/Editor/Private/Editor/Objects/MEditorCommands.cpp`](../../Source/Programs/Editor/Private/Editor/Objects/MEditorCommands.cpp)
 
@@ -92,11 +92,11 @@ Undo is a command, the same as the others. It has an id, a shortcut and a functi
 
 ## Undo
 
-<!-- stop {"id": "undo", "file": "Engine/Source/Editor/Authoring/Private/Authoring/Transactions/Objects/MTransactions.cpp", "from": "TResult<void> MTransactions::Undo()", "to": null, "mark": ["--DoneCount", "Apply("], "checked": "d56a9d7b47f1"} -->
+<!-- stop {"id": "undo", "file": "Engine/Source/Editor/Authoring/Private/Authoring/Transactions/Objects/MHistory.cpp", "from": "TResult<void> MHistory::Undo()", "to": null, "mark": ["RunKept(", "--DoneCount"], "checked": "70412c7e307f"} -->
 
-The editor goes back one step in the history and puts the entities back as they were. This also brings back deleted entities. If the step also changed files, such as those of a prefab, they go back first.
+The editor goes back one step in the history. The files of the step go back first, such as those of a prefab or a material. Then the history of a scene puts the entities back as they were, and also brings back deleted ones.
 
-[`Engine/Source/Editor/Authoring/Private/Authoring/Transactions/Objects/MTransactions.cpp`](../../Source/Editor/Authoring/Private/Authoring/Transactions/Objects/MTransactions.cpp)
+[`Engine/Source/Editor/Authoring/Private/Authoring/Transactions/Objects/MHistory.cpp`](../../Source/Editor/Authoring/Private/Authoring/Transactions/Objects/MHistory.cpp)
 
 ## Undo for your own edit
 

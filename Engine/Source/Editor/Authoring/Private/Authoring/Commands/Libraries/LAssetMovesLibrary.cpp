@@ -4,11 +4,10 @@
 #include "Authoring/Commands/Libraries/LAssetChangeFileLibrary.h"
 #include "Authoring/Commands/Objects/MFreePaths.h"
 #include "Authoring/SceneEditing/Objects/MSceneDocument.h"
+#include "Authoring/Transactions/Objects/MHistory.h"
+#include "Authoring/Transactions/Objects/MScopedTransaction.h"
 #include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
-
-/** The most changes of files that can be undone */
-static constexpr int32 MaxChanges = 100;
 
 TResult<void> LAssetMovesLibrary::Run(
     FStringView Label, TArray<FAssetMove> Moves, FAssetId Asset, const FAuthoringCommandContext& Context)
@@ -18,7 +17,7 @@ TResult<void> LAssetMovesLibrary::Run(
         ENGINE_RETURN_IF_ERROR(CheckNotOpen(Move.Before, Context));
     }
     ENGINE_RETURN_IF_ERROR(MoveAll(Moves, false, Context));
-    Remember(FAssetChange(FString(Label), MoveTemp(Moves), Asset), Context);
+    Remember(Label, MoveTemp(Moves), Asset, Context);
     return {};
 }
 
@@ -48,7 +47,7 @@ TResult<void> LAssetMovesLibrary::Finish(
     {
         return Fail(Cleared.GetError(), Context);
     }
-    Remember(FAssetChange(FString(Label), MoveTemp(Moves), Asset), Context);
+    Remember(Label, MoveTemp(Moves), Asset, Context);
     return {};
 }
 
@@ -101,42 +100,30 @@ TResult<FCommandResult> LAssetMovesLibrary::Redo(const FCommandArguments&, const
 TResult<FCommandResult> LAssetMovesLibrary::Replay(bool bRedo, const FAuthoringCommandContext& Context)
 {
     const FStringView Verb = bRedo ? "redo" : "undo";
-    if (Context.AssetHistory == nullptr || Context.Assets == nullptr)
-    {
-        return MakeError("This tool keeps no changes of assets to {}.", Verb);
-    }
-    TArray<FAssetChange>& From = bRedo ? Context.AssetHistory->Undone : Context.AssetHistory->Done;
-    TArray<FAssetChange>& To = bRedo ? Context.AssetHistory->Done : Context.AssetHistory->Undone;
-    if (From.IsEmpty())
+    MHistory* const History = Context.FileHistory;
+    if (History == nullptr || !(bRedo ? History->CanRedo() : History->CanUndo()))
     {
         return MakeError("There is no change of an asset to {}.", Verb);
     }
-    FAssetChange Change = From.Last();
-    for (const FAssetMove& Move : Change.Moves)
+    const FTransactionInfo Info = History->GetInfo(History->GetDoneCount() - (bRedo ? 0 : 1));
+    if (const TResult<void> Moved = bRedo ? History->Redo() : History->Undo(); Moved.IsError())
     {
-        ENGINE_RETURN_IF_ERROR(CheckNotOpen(bRedo ? Move.Before : Move.After, Context));
+        return MakeError("Cannot {} {}: {}", Verb, Info.Title, Moved.GetError().Message);
     }
-    FillMade(Change.Moves, Context);
-
-    if (const TResult<void> Moved = MoveAll(Change.Moves, !bRedo, Context); Moved.IsError())
-    {
-        // A change whose files are gone leaves the list; one merely in the way stays
-        const auto IsGone = [bRedo](const FAssetMove& Move)
-        {
-            return !LFileSystemLibrary::Exists(bRedo ? Move.Before : Move.After);
-        };
-        if (Change.Moves.ContainsByPredicate(IsGone))
-        {
-            From.RemoveAt(From.Num() - 1);
-        }
-        return MakeError("Cannot {} {}: {}", Verb, Change.Label, Moved.GetError().Message);
-    }
-    From.RemoveAt(From.Num() - 1);
-    FCommandResult Result = FCommandResult(FString::Format("{} {}.", bRedo ? "Redid" : "Undid", Change.Label));
-    Result.Asset = Change.Asset.Guid;
-    To.Add(MoveTemp(Change));
     NotifyChanged(Context);
+    FCommandResult Result = FCommandResult(FString::Format("{} {}.", bRedo ? "Redid" : "Undid", Info.Title));
+    Result.Asset = Info.Asset.Guid;
     return Result;
+}
+
+TResult<void> LAssetMovesLibrary::MoveAgain(TArray<FAssetMove>& Moves, bool bBack, const FAuthoringCommandContext& Context)
+{
+    for (const FAssetMove& Move : Moves)
+    {
+        ENGINE_RETURN_IF_ERROR(CheckNotOpen(bBack ? Move.After : Move.Before, Context));
+    }
+    FillMade(Moves, Context);
+    return MoveAll(Moves, bBack, Context);
 }
 
 void LAssetMovesLibrary::FillMade(TArray<FAssetMove>& Moves, const FAuthoringCommandContext& Context)
@@ -215,17 +202,18 @@ TResult<void> LAssetMovesLibrary::MoveOne(const FAssetMove& Move)
     return LFileSystemLibrary::Move(Move.Before, Move.After);
 }
 
-void LAssetMovesLibrary::Remember(FAssetChange Change, const FAuthoringCommandContext& Context)
+void LAssetMovesLibrary::Remember(FStringView Label, TArray<FAssetMove> Moves, FAssetId Asset, const FAuthoringCommandContext& Context)
 {
-    if (Context.AssetHistory != nullptr)
+    if (Context.FileHistory != nullptr)
     {
-        TArray<FAssetChange>& Done = Context.AssetHistory->Done;
-        Done.Add(MoveTemp(Change));
-        if (Done.Num() > MaxChanges)
-        {
-            Done.RemoveAt(0);
-        }
-        Context.AssetHistory->Undone.Clear();
+        const TSharedPtr<TArray<FAssetMove>> Kept = MakeShared<TArray<FAssetMove>>(MoveTemp(Moves));
+        const MScopedTransaction Transaction(*Context.FileHistory, Label, EChangeSource::Editor);
+        Context.FileHistory->AddStep({[Kept, Context]() { return MoveAgain(*Kept, true, Context); },
+            [Kept, Context]() { return MoveAgain(*Kept, false, Context); },
+            [Kept](bool bBack)
+            {
+                return Kept->ContainsByPredicate([bBack](const FAssetMove& Move) { return !LFileSystemLibrary::Exists(bBack ? Move.After : Move.Before); });
+            }}, Asset);
     }
     NotifyChanged(Context);
 }

@@ -35,12 +35,12 @@ void LHistoryLibrary::Redo(MEditor& Editor)
 TArray<FHistoryRowView> LHistoryLibrary::GetRows(const FHistoryData& Data, MEditor& Editor)
 {
     // The newest first; the line sits between the undone transactions and the done ones
-    const MTransactions& Transactions = Editor.GetTransactions();
-    const int32 Done = Transactions.GetDoneCount();
+    const MHistory& History = Editor.GetHistory();
+    const int32 Done = History.GetDoneCount();
     TArray<FHistoryRowView> Rows;
-    for (int32 Index = Transactions.Num() - 1; Index >= 0; --Index)
+    for (int32 Index = History.Num() - 1; Index >= 0; --Index)
     {
-        const FTransactionInfo& Info = Transactions.GetInfo(Index);
+        const FTransactionInfo& Info = History.GetInfo(Index);
         FHistoryRowView Row;
         Row.Time = Info.Time;
         Row.Title = Info.Title;
@@ -68,7 +68,7 @@ TArray<FHistoryRowView> LHistoryLibrary::GetRows(const FHistoryData& Data, MEdit
         Row.bUndone = Index >= Done;
         Row.bExpanded = Data.Expanded.Contains(Info.Time);
         Row.Commands = Info.Commands;
-        Row.bHereBelow = Index == Done && Done < Transactions.Num();
+        Row.bHereBelow = Index == Done && Done < History.Num();
         Rows.Add(MoveTemp(Row));
     }
     return Rows;
@@ -76,9 +76,14 @@ TArray<FHistoryRowView> LHistoryLibrary::GetRows(const FHistoryData& Data, MEdit
 
 FStringView LHistoryLibrary::GetEmptyMessage(MEditor& Editor)
 {
-    if (Editor.GetTransactions().Num() > 0)
+    const MHistory& History = Editor.GetHistory();
+    if (History.Num() > 0)
     {
         return {};
+    }
+    if (&History != &Editor.GetTransactions())
+    {
+        return "Changes to this asset appear here, and can be undone until its tab closes.";
     }
     return Editor.IsPlaying() ? FStringView("The play world keeps no history. Stop offers to keep the values you change by hand.")
                               : FStringView("Changes to the edit world appear here, and can be undone.");

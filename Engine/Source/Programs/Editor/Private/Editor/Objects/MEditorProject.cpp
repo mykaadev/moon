@@ -191,7 +191,7 @@ FAuthoringCommandContext MEditor::MakeAuthoringContext()
     };
     Context.Assets = &Application->GetSubsystem<MAssetRegistry>();
     Context.Mentions = &AssetMentions;
-    Context.AssetHistory = &AssetHistory;
+    Context.FileHistory = &FileHistory;
     Context.Types = &Application->GetComponentTypes();
     Context.GraphKinds = &Application->GetRegistries().GetRegistry<MGraphKindRegistry>();
     Context.CheckGraph = [this](const MGraph& Graph, TArray<FGraphProblem>& Out)

@@ -526,13 +526,11 @@ TArray<FMenuItem> MMainWindowTool::BuildFileMenu()
 TArray<FMenuItem> MMainWindowTool::BuildEditMenu()
 {
     TArray<FMenuItem> Items;
-    const MTransactions& Transactions = Editor.GetTransactions();
+    const MHistory& History = Editor.GetHistory();
     Items.Add(LMenusLibrary::Command(Editor, "edit.undo", {},
-        Transactions.CanUndo() ? FString::Format("Undo {}", Transactions.GetInfo(Transactions.GetDoneCount() - 1).Title)
-                               : FString("Undo")));
+        History.CanUndo() ? FString::Format("Undo {}", History.GetInfo(History.GetDoneCount() - 1).Title) : FString("Undo")));
     Items.Add(LMenusLibrary::Command(Editor, "edit.redo", {},
-        Transactions.CanRedo() ? FString::Format("Redo {}", Transactions.GetInfo(Transactions.GetDoneCount()).Title)
-                               : FString("Redo")));
+        History.CanRedo() ? FString::Format("Redo {}", History.GetInfo(History.GetDoneCount()).Title) : FString("Redo")));
     Items.Add(LMenusLibrary::Command(Editor, "edit.history"));
     Items.Add(LMenusLibrary::Separator());
     const bool bSelected = Editor.GetSelection().IsValid();

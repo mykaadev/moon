@@ -156,7 +156,7 @@ private: // Variables
 };
 ```
 
-`ReadText` takes in what the file says, and `WriteText` gives the text with the changes. `DrawFile` draws the asset, and `DrawFileFields` draws the fields beside it. When something changes, set `Data.bChanged`. The class then saves the file for undo, shows what is wrong with a file that it cannot read, and offers a copy of an asset that comes with the engine.
+`ReadText` takes in what the file says, and `WriteText` gives the text with the changes. `DrawFile` draws the asset, and `DrawFileFields` draws the fields beside it. When something changes, set `Data.bChanged`. The class then saves the file for undo in this tab, shows what is wrong with a file that it cannot read, and offers a copy of an asset that comes with the engine.
 
 Register the class in `MAssetEditorRegistry`:
 

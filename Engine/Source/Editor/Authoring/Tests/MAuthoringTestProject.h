@@ -64,7 +64,7 @@ public: // Functions
             return Shown != nullptr ? *Shown : *World;
         };
         Context.Assets = Registry.Get();
-        Context.AssetHistory = &History;
+        Context.FileHistory = &FileHistory;
         Context.Types = &Types;
         Context.Prefabs = Library;
         Context.OnFilesChanged = [this]()
@@ -261,8 +261,8 @@ public: // Variables
     /** The open scene */
     TUniquePtr<MSceneDocument> Document;
 
-    /** The changes of asset files */
-    FAssetHistory History;
+    /** The moves of asset files */
+    MHistory FileHistory;
 
     /** A second open document, such as the tab of a prefab; null without one */
     MSceneDocument* Other = nullptr;

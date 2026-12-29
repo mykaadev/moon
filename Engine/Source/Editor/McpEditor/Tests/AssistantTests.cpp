@@ -1,3 +1,4 @@
+#include "Authoring/Transactions/Objects/MScopedTransaction.h"
 #include "Authoring/Transactions/Objects/MTransactions.h"
 #include "Core/Commands/Interfaces/ICommandHistory.h"
 #include "Core/Commands/Registries/MCommandRegistry.h"
@@ -213,6 +214,8 @@ TEST_CASE("What a request changed can be undone while it is the newest change")
     const MComponentRegistry Types;
     const TUniquePtr<MWorld> World = MWorld::Create(&Types);
     MTransactions History(*World, Types);
+    MHistory AssetHistory;
+    const TArray<MHistory*> Histories = {&History, &AssetHistory};
     TArray<double> Times;
     const auto Change = [&World, &History, &Times](EChangeSource Source)
     {
@@ -221,23 +224,28 @@ TEST_CASE("What a request changed can be undone while it is the newest change")
         History.End();
         Times.Add(History.GetInfo(History.GetDoneCount() - 1).Time);
     };
-    CHECK_FALSE(LAssistantUndoLibrary::FindLastChange(History).IsSet());
+    int32 Value = 1;
     Change(EChangeSource::Assistant);
-    CHECK(LAssistantUndoLibrary::FindLastChange(History).IsSet());
-    Change(EChangeSource::Assistant);
-    CHECK(LAssistantUndoLibrary::GetState(History, Times) == EAssistantUndo::Ready);
-    CHECK(LAssistantUndoLibrary::GetState(History, {}) == EAssistantUndo::Nothing);
+    {
+        const MScopedTransaction Transaction(AssetHistory, "Set", EChangeSource::Assistant);
+        AssetHistory.AddStep({[&Value]() -> TResult<void> { Value = 0; return {}; }, [&Value]() -> TResult<void> { Value = 1; return {}; }});
+    }
+    Times.Add(AssetHistory.GetInfo(0).Time);
+    CHECK(LAssistantUndoLibrary::FindChanges(Histories, 0.0) == Times);
+    CHECK(LAssistantUndoLibrary::GetState(Histories, Times) == EAssistantUndo::Ready);
+    CHECK(LAssistantUndoLibrary::GetState(Histories, {}) == EAssistantUndo::Nothing);
 
     // The person changes something after it
     const TArray<double> Both = Times;
     Change(EChangeSource::Editor);
-    CHECK_FALSE(LAssistantUndoLibrary::FindLastChange(History).IsSet());
-    CHECK(LAssistantUndoLibrary::GetState(History, Both) == EAssistantUndo::Covered);
+    CHECK(LAssistantUndoLibrary::FindChanges(Histories, 0.0) == Both);
+    CHECK(LAssistantUndoLibrary::GetState(Histories, Both) == EAssistantUndo::Covered);
     REQUIRE(History.Undo().IsOk());
-    CHECK(LAssistantUndoLibrary::GetState(History, Both) == EAssistantUndo::Ready);
-    REQUIRE(History.Undo().IsOk());
-    REQUIRE(History.Undo().IsOk());
-    CHECK(LAssistantUndoLibrary::GetState(History, Both) == EAssistantUndo::Nothing);
+    CHECK(LAssistantUndoLibrary::GetState(Histories, Both) == EAssistantUndo::Ready);
+    REQUIRE(LAssistantUndoLibrary::Undo(Histories, Both).IsOk());
+    CHECK(Value == 0);
+    CHECK(World->GetEntityCount() == 0);
+    CHECK(LAssistantUndoLibrary::GetState(Histories, Both) == EAssistantUndo::Nothing);
 }
 
 TEST_CASE("The editor answers over its pipe, one program after the other, and Off closes it at once")

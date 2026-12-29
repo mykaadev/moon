@@ -1,5 +1,6 @@
 #include "Editor/HistoryPanel/Widgets/WHistoryPanelWidget.h"
 
+#include "Authoring/Transactions/Objects/MHistory.h"
 #include "Editor/HistoryPanel/Libraries/LHistoryLibrary.h"
 
 #include "Editor/Objects/MEditor.h"

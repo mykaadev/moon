@@ -8,6 +8,7 @@
 #include "Authoring/SceneEditing/Objects/MSceneDocument.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
 #include "Core/Settings/Registries/MSettingRegistry.h"
+#include "Editor/AssetTabs/Tools/MAssetTabsTool.h"
 #include "Editor/Autosave/Tools/MAutosaveTool.h"
 #include "Editor/Common/Libraries/LDebugTogglesLibrary.h"
 #include "Editor/Common/Libraries/LEditorFieldsLibrary.h"
@@ -58,6 +59,14 @@ void MEditor::OnStart(MApplication& InApplication)
         ModuleCommands.Add(Command.Id);
     }
     Commands->SetHistory(Documents[0]->GetTransactions());
+
+    // A command that changes an open asset records into the history of its tab
+    Commands->SetHistoryFinder([this](FStringView Changed) -> ICommandHistory*
+    {
+        const MAssetTabsTool* const AssetTabs = FindTool<MAssetTabsTool>();
+        const TResult<FAssetEntry> Entry = Application->GetSubsystem<MAssetRegistry>().Resolve(Changed);
+        return AssetTabs != nullptr && Entry.IsOk() ? AssetTabs->FindHistory(Entry->Id) : nullptr;
+    });
     OnSceneFilesAdded();
     CreateTools();
     LDebugTogglesLibrary::ShowEditorDefaults(*this);
@@ -238,6 +247,7 @@ void MEditor::OnShutdown(MApplication& InApplication)
     }
     ModuleCommands.SetNum(0);
     AuthoringContext = FAuthoringCommandContext();
+    Commands->SetHistoryFinder({});
     Commands = nullptr;
     Documents.Clear();
     Application = nullptr;
@@ -436,6 +446,33 @@ void MEditor::Stop()
 MTransactions& MEditor::GetTransactions() const
 {
     return Documents[ActiveDocument]->GetTransactions();
+}
+
+MHistory& MEditor::GetHistory() const
+{
+    const MAssetTabsTool* const AssetTabs = FindTool<MAssetTabsTool>();
+    return GetAssetHistory(AssetTabs != nullptr ? AssetTabs->FindActive() : FAssetId());
+}
+
+MHistory& MEditor::GetAssetHistory(FAssetId Asset) const
+{
+    const MAssetTabsTool* const AssetTabs = FindTool<MAssetTabsTool>();
+    MHistory* const Own = AssetTabs != nullptr ? AssetTabs->FindHistory(Asset) : nullptr;
+    return Own != nullptr ? *Own : GetTransactions();
+}
+
+TArray<MHistory*> MEditor::GetHistories() const
+{
+    TArray<MHistory*> Histories;
+    for (const TUniquePtr<MEditorDocument>& Document : Documents)
+    {
+        Histories.Add(&Document->GetTransactions());
+    }
+    if (const MAssetTabsTool* const AssetTabs = FindTool<MAssetTabsTool>())
+    {
+        Histories.Append(AssetTabs->GetHistories());
+    }
+    return Histories;
 }
 
 MSceneDocument& MEditor::GetActiveFile() const

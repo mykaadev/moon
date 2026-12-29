@@ -173,6 +173,9 @@ struct FCommandDesc final
     /** True when it changes the document, so it lands in the undo history */
     bool bUndoable = false;
 
+    /** The input that names what it changes, such as "graph", when that may have an undo history of its own; or empty */
+    FString ChangesInput;
+
     /** True when it removes things, such as entities */
     bool bDestructive = false;
 

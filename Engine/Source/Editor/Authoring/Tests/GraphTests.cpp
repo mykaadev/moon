@@ -128,7 +128,7 @@ struct FGraphProject final
         Project.AssetTypes.Register(MoveTemp(Type));
         FAuthoringCommandContext Context;
         Context.Assets = Project.Registry.Get();
-        Context.AssetHistory = &Project.History;
+        Context.FileHistory = &Project.FileHistory;
         Context.Types = &Project.Types;
         Context.GraphKinds = &Kinds.Registries.GetRegistry<MGraphKindRegistry>();
         Context.SetClipboard = [this](FStringView Text)

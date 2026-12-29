@@ -28,8 +28,11 @@ public: // Functions
     /** The id of the tab's panel */
     [[nodiscard]] FName GetPanelId() const { return FName::FromRuntime(PanelId); }
 
-    /** True when the tab had the keyboard the last time it was drawn */
-    [[nodiscard]] bool HadFocus() const { return bFocused; }
+    /** The tab's undo history */
+    [[nodiscard]] MHistory& GetHistory() { return Data.History; }
+
+    /** True when the tab also changes Asset, another one */
+    [[nodiscard]] bool Holds(FAssetId Asset) const { return Data.AssetEditor.IsValid() && Data.AssetEditor->Holds(Asset); }
 
     /** What the tab says: the type's icon and the asset's name */
     [[nodiscard]] FString GetTitle() const;
@@ -71,7 +74,4 @@ private: // Variables
 
     /** The registry's change count when the tab was last drawn */
     uint64 SeenChanges = 0;
-
-    /** True when the panel had the keyboard the last time it was drawn */
-    bool bFocused = false;
 };

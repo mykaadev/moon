@@ -3,6 +3,7 @@
 #include "Assets/Registries/MAssetRegistry.h"
 #include "Assets/Registries/MAssetTypeRegistry.h"
 #include "Authoring/Assets/Libraries/LAssetValuesLibrary.h"
+#include "Authoring/Transactions/Objects/MHistory.h"
 #include "World/Graphs/Registries/MGraphKindRegistry.h"
 
 TResult<const FGraphKindDesc*> LGraphFilesLibrary::FindKind(const FAuthoringCommandContext& Context, const FAssetEntry& Entry)
@@ -33,12 +34,12 @@ TArray<FGraphProblem> LGraphFilesLibrary::FindProblems(const FAuthoringCommandCo
     return Problems;
 }
 
-TResult<void> LGraphFilesLibrary::Change(MTransactions& Transactions, const FAuthoringCommandContext& Context, FStringView Title,
+TResult<void> LGraphFilesLibrary::Change(MHistory& History, const FAuthoringCommandContext& Context, FStringView Title,
     const FAssetEntry& Entry, const TFunction<TResult<void>(const MGraph& Graph)>& Edit)
 {
     const TResult<const FGraphKindDesc*> Kind = FindKind(Context, Entry);
     ENGINE_RETURN_IF_ERROR(Kind);
-    return LAssetValuesLibrary::Change(Transactions, *Context.Assets, *Context.Types, Title, Entry.Id, [&Kind, &Edit](const MStructObject& Values)
+    return LAssetValuesLibrary::Change(History, *Context.Assets, *Context.Types, Title, Entry.Id, [&Kind, &Edit](const MStructObject& Values)
     {
         return Edit(MGraph(**Kind, Values.Get()));
     });

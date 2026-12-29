@@ -39,8 +39,14 @@ public: // Functions
     /** The asset whose tab hides the viewport; invalid for none */
     [[nodiscard]] FAssetId FindViewed() const;
 
-    /** The asset whose tab has the keyboard or hides the viewport; invalid for none */
+    /** The asset whose tab is in front: the last one with the keyboard, or the one that hides the viewport; invalid while the scene is */
     [[nodiscard]] FAssetId FindActive() const;
+
+    /** The undo history that takes back changes of Asset: that of the tab in front when it holds Asset, else of its own tab; or null */
+    [[nodiscard]] class MHistory* FindHistory(FAssetId Asset) const;
+
+    /** The undo history of each tab, in the order they were opened */
+    [[nodiscard]] TArray<class MHistory*> GetHistories() const;
 
 private: // Functions
     /** Registers asset.open, asset.view, asset.play and material.makegraph */
@@ -64,4 +70,7 @@ private: // Variables
 
     /** The tabs, in the order they were opened */
     TArray<TUniquePtr<WAssetViewerPanelWidget>> Tabs;
+
+    /** The asset whose tab had the keyboard after every tab and panel of the scene; invalid when one of the scene had it */
+    FAssetId Front;
 };

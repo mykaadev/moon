@@ -21,6 +21,6 @@ public: // Functions
 
     /** Runs Edit on the graph that the file of Entry holds now, and saves it as the change Title, which undo takes back. Nothing
      * changes when Edit fails */
-    [[nodiscard]] static TResult<void> Change(class MTransactions& Transactions, const FAuthoringCommandContext& Context, FStringView Title,
+    [[nodiscard]] static TResult<void> Change(class MHistory& History, const FAuthoringCommandContext& Context, FStringView Title,
         const FAssetEntry& Entry, const TFunction<TResult<void>(const MGraph& Graph)>& Edit);
 };

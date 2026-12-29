@@ -80,7 +80,7 @@ An engine module has the same form as a game module. Register adds only the scen
 
 ## MEditor::OnStart
 
-<!-- stop {"id": "ed-start", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditor.cpp", "from": "void MEditor::OnStart(", "to": null, "mark": ["MakeDocument()", "GetRegistry<MCommandRegistry>()", "SetHistory", "CreateTools();", "RegisterCommands();", "OpenFirstScene();"], "checked": "b0374544630f"} -->
+<!-- stop {"id": "ed-start", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditor.cpp", "from": "void MEditor::OnStart(", "to": null, "mark": ["MakeDocument()", "GetRegistry<MCommandRegistry>()", "SetHistory", "CreateTools();", "RegisterCommands();", "OpenFirstScene();"], "checked": "21e1b4ae2c9b"} -->
 
 The editor opens a document for the scene, takes the commands, makes its tools with their panels, turns on its default views, and opens the first scene.
 

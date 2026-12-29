@@ -47,14 +47,14 @@ void MEditor::RegisterEditCommands()
     // Undo and redo, which the play world does not have
     FCommandDesc UndoCommand("edit.undo", "Undo");
     UndoCommand.Category = "Edit";
-    UndoCommand.Description = "Takes back the last change to the edit world.";
+    UndoCommand.Description = "Takes back the last change in the tab in front: of the scene or prefab, or of the asset.";
     UndoCommand.Shortcut = "Ctrl Z";
     UndoCommand.Inputs = {FCommandInput::MakeOptional(
         "title", "text", "Only if the last change has this title, so that nobody else's change is taken back")};
     UndoCommand.RunsWhen = "while the game is stopped and there is a change to take back";
     UndoCommand.CanRun = [this]()
     {
-        return CanEdit() && GetTransactions().CanUndo();
+        return CanEdit() && GetHistory().CanUndo();
     };
     UndoCommand.Run = [this](const FCommandArguments& Arguments)
     {
@@ -64,12 +64,12 @@ void MEditor::RegisterEditCommands()
 
     FCommandDesc RedoCommand("edit.redo", "Redo");
     RedoCommand.Category = "Edit";
-    RedoCommand.Description = "Makes the last change that was undone again.";
+    RedoCommand.Description = "Makes the change that was undone last in the tab in front again.";
     RedoCommand.Shortcut = "Ctrl Y";
     RedoCommand.RunsWhen = "while the game is stopped and a change was just taken back";
     RedoCommand.CanRun = [this]()
     {
-        return CanEdit() && GetTransactions().CanRedo();
+        return CanEdit() && GetHistory().CanRedo();
     };
     RedoCommand.Run = [this](const FCommandArguments&)
     {
@@ -80,12 +80,13 @@ void MEditor::RegisterEditCommands()
 
 TResult<FCommandResult> MEditor::RunUndo(const FCommandArguments& Arguments)
 {
-    const FString Title = GetTransactions().GetInfo(GetTransactions().GetDoneCount() - 1).Title;
+    MHistory& History = GetHistory();
+    const FString Title = History.GetInfo(History.GetDoneCount() - 1).Title;
     if (const FString* const Expected = Arguments.FindArgument("title"); Expected != nullptr && *Expected != Title)
     {
         return MakeError("The last change is '{}', not '{}'.", Title, *Expected);
     }
-    ENGINE_RETURN_IF_ERROR(GetTransactions().Undo());
+    ENGINE_RETURN_IF_ERROR(History.Undo());
 
     // What shows a file that came back reads it again at once, so the next change does not bring the undone value back
     Application->GetSubsystem<MAssetRegistry>().PollSoon();
@@ -94,8 +95,9 @@ TResult<FCommandResult> MEditor::RunUndo(const FCommandArguments& Arguments)
 
 TResult<FCommandResult> MEditor::RunRedo()
 {
-    const FString Title = GetTransactions().GetInfo(GetTransactions().GetDoneCount()).Title;
-    ENGINE_RETURN_IF_ERROR(GetTransactions().Redo());
+    MHistory& History = GetHistory();
+    const FString Title = History.GetInfo(History.GetDoneCount()).Title;
+    ENGINE_RETURN_IF_ERROR(History.Redo());
     Application->GetSubsystem<MAssetRegistry>().PollSoon();
     return FCommandResult(FString::Format("Redid {}.", Title));
 }

@@ -52,11 +52,14 @@ private: // Functions
     /** Moves the files from Before to After, which CheckMove allowed; Fail can undo a half move */
     [[nodiscard]] static TResult<void> MoveOne(const FAssetMove& Move);
 
-    /** Takes the latest change of From to the other list, back or forth with bRedo */
+    /** Takes back the latest change, or makes the last one that was taken back again with bRedo */
     [[nodiscard]] static TResult<FCommandResult> Replay(bool bRedo, const FAuthoringCommandContext& Context);
 
-    /** Adds Change to the history, ending what could be redone */
-    static void Remember(FAssetChange Change, const FAuthoringCommandContext& Context);
+    /** Makes the Moves of a kept change again, or backwards with bBack */
+    [[nodiscard]] static TResult<void> MoveAgain(TArray<FAssetMove>& Moves, bool bBack, const FAuthoringCommandContext& Context);
+
+    /** Keeps Moves, already made, in the history as a change named Label about Asset, and tells the tool */
+    static void Remember(FStringView Label, TArray<FAssetMove> Moves, FAssetId Asset, const FAuthoringCommandContext& Context);
 
     /** Tells the tool that the assets' files changed */
     static void NotifyChanged(const FAuthoringCommandContext& Context);

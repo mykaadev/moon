@@ -5,6 +5,7 @@
 #include "Authoring/Graphs/Libraries/LGraphFilesLibrary.h"
 #include "Authoring/Graphs/Libraries/LGraphLayoutLibrary.h"
 #include "Authoring/Graphs/Libraries/LGraphLevelsLibrary.h"
+#include "Authoring/Transactions/Objects/MHistory.h"
 #include "Authoring/Transactions/Objects/MScopedTransaction.h"
 #include "Core/Modules/Objects/MRegistries.h"
 #include "Core/Reflection/Libraries/LKindChoicesLibrary.h"
@@ -100,7 +101,7 @@ TResult<FString> LGraphEditorLibrary::Save(FGraphEditorData& Data, MEditor& Edit
     }
 
     // Only the part that shows on the side and the nodes with a new value in their boxes can have changed
-    const TResult<void> Saved = LGraphFilesLibrary::Change(Editor.GetTransactions(), Editor.GetAuthoringContext(), "", *Entry, [&Data](const MGraph& Graph) -> TResult<void>
+    const TResult<void> Saved = LGraphFilesLibrary::Change(Editor.GetAssetHistory(Data.Asset), Editor.GetAuthoringContext(), "", *Entry, [&Data](const MGraph& Graph) -> TResult<void>
     {
         const MGraph Own = GetGraph(Data);
         TArray<FString> Parts = Data.Edited;
@@ -507,7 +508,7 @@ void LGraphEditorLibrary::RunSteps(FGraphEditorData& Data, MEditor& Editor, FStr
     const TArray<FString> Before = GetIds(GetGraph(Data));
     if (!Steps.IsEmpty())
     {
-        const MScopedTransaction Transaction(Editor.GetTransactions(), Title, EChangeSource::Editor);
+        const MScopedTransaction Transaction(Editor.GetAssetHistory(Data.Asset), Title, EChangeSource::Editor);
         for (const FStep& Step : Steps)
         {
             FCommandArguments Arguments = FCommandArguments(Step.Arguments);

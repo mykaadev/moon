@@ -3,6 +3,7 @@
 #include "Assets/Types/FAssetId.h"
 #include "Assets/Types/FAssetMeta.h"
 #include "Authoring/Commands/Types/AuthoringCommandsTypes.h"
+#include "Authoring/Transactions/Objects/MHistory.h"
 #include "Core/CoreMinimal.h"
 #include "Core/Strings/Types/FName.h"
 #include "EditorFramework/AssetEditors/Objects/MAssetEditor.h"
@@ -13,6 +14,9 @@ struct FAssetViewerData final
 {
     /** The asset shown; invalid before one is opened */
     FAssetId Asset;
+
+    /** What undo takes back in the tab: each change of the asset's file since it opened */
+    MHistory History;
 
     /** The type of the asset shown */
     FName Type;
@@ -32,7 +36,7 @@ struct FAssetViewerData final
     /** What uses the asset, read when it opens and again after each change */
     FAssetUsers Users;
 
-    /** The change count Users was read at */
+    /** The change counts of the scene and the tab that Users was read at, together */
     uint64 ReferencesAt = 0;
 
     /** The state of the facts column: its search and folded sections */

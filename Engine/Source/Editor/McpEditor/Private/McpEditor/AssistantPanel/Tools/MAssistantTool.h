@@ -50,8 +50,8 @@ private: // Variables
     /** The pipe */
     MAssistantHost Host;
 
-    /** The undo steps that the running request made */
-    TArray<double> UndoTimes;
+    /** When the running request came, on the clock of FTransactionInfo::Time */
+    double WorkTime = 0.0;
 
     /** When the last request was answered, or 0 */
     uint64 AnsweredAt = 0;

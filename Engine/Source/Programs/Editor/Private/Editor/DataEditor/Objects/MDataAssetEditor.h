@@ -17,6 +17,11 @@ public: // Functions
 
     [[nodiscard]] TResult<FString> Save() override;
 
+    [[nodiscard]] bool Holds(FAssetId Asset) const override
+    {
+        return Data.Files.ContainsByPredicate([Asset](const FDataEditorFile& File) { return File.Asset == Asset; });
+    }
+
     void DrawView(FVector2 Size) override;
 
     void DrawFields(class WAssetFieldsWidget& Fields) override;

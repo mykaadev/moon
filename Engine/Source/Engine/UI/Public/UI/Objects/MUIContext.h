@@ -101,6 +101,9 @@ public: // Functions
     /** The panels in the documents' area, the middle of the main window, in their order */
     [[nodiscard]] TArray<FName> GetDocumentPanels() const;
 
+    /** The panel that has the keyboard; none for another window, such as a menu */
+    [[nodiscard]] FName FindFocusedPanel() const;
+
     /** The panel in front of the documents' area; none when it is empty */
     [[nodiscard]] FName GetFrontDocumentPanel() const;
 

@@ -22,7 +22,7 @@ A small window with the moon shows at once. It names the step that the editor is
 | **Content Browser** | Find, import, rename and delete assets |
 | **Output Log** | Read the messages of the engine and of your game |
 | **Problems** | Find errors in the scene, and repair them |
-| **History** | See each change, and undo it |
+| **History** | See each change of the tab in front, and undo it |
 | **Scenes** | See all scenes of the project |
 | **Audio Mixer** | Set the volume of the music, the effects and the interface, and see what plays |
 | **Lights** | See each light of the scene in one table. Change its values there, or turn it off. |
@@ -289,7 +289,15 @@ If another program changes the files of an open scene or prefab, such as a versi
 
 After **Overwrite with My Changes** or **Discard Mine and Reload**, the undo history of a document that opened again is empty.
 
-`Ctrl Z` and `Ctrl Y` undo and redo. Each tab has its own history.
+`Ctrl Z` and `Ctrl Y` undo and redo in the tab in front. Each tab has its own history: the scene, a prefab, a material, a graph, an effect. The **Edit** menu and the **History** panel show the one of the tab in front.
+
+| A change | Undo it in |
+| --- | --- |
+| Of an asset that is open in a tab | The tab of the asset |
+| Of the graph of a material, or of another file in the table of a data asset, made in that tab | That tab |
+| Of an asset that has no tab, such as one from **Shared Properties** or a command | The scene or the prefab |
+
+When you close the tab of an asset, its history goes away. The file keeps the changes. If a later change of the same file is in the history of another tab, undo that one first. Until then, the editor says that the file changed, and changes nothing.
 
 A deleted asset goes to the folder `Saved/Deleted` of the project. To get it back, click the Content Browser and press `Ctrl Z`. After a restart, move its `.asset` file back by hand. A scene or prefab also has its id folder there.
 
@@ -330,7 +338,7 @@ To change a shortcut, open **Edit > Settings > Keyboard Shortcuts**, click its k
 | `Ctrl S` | Save all |
 | `Ctrl Q` | Quit |
 | **Edit** | |
-| `Ctrl Z`, `Ctrl Y` | Undo, redo |
+| `Ctrl Z`, `Ctrl Y` | Undo, redo in the tab in front |
 | `Ctrl H` | Every change, to go back to one |
 | `Ctrl X`, `Ctrl C`, `Ctrl V` | Cut, copy, paste |
 | `Ctrl D`, `Del` | Duplicate, delete |
@@ -425,6 +433,8 @@ Greet.Run = [](const FCommandArguments& Arguments) -> TResult<FCommandResult>
 ```
 
 For a value that the user can leave out, use `MakeOptional`, and read it with `GetArgumentOr("name", "you")`, or a number with `ReadNumber("size", 100.0f)`.
+
+Set `bUndoable` for a command that changes the scene or an asset, so that one undo takes back all of it. If it changes an asset, write the name of the input with the asset in `ChangesInput`. The change then goes into the history of the tab of that asset. Panels do the same with `IEditorContext::GetAssetHistory`, and `GetHistory` gives the history of the tab in front. An asset editor that also changes other files says so in `Holds`.
 
 In the editor, the command `mygame.hello` is in the **Entity** menu. `Menus` can hold these names:
 

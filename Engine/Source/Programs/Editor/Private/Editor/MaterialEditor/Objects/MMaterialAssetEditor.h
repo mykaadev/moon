@@ -24,6 +24,8 @@ public: // Functions
 
     [[nodiscard]] TResult<FString> Save() override;
 
+    [[nodiscard]] bool Holds(FAssetId InAsset) const override { return Graph.IsValid() && Graph->GetAsset() == InAsset; }
+
     [[nodiscard]] TResult<void> Select(FStringView Name) override;
 
     void Update() override;

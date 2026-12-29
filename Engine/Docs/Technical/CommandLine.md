@@ -284,7 +284,7 @@ The editor closes at the end. Its exit code is `1` if a line failed, and the rep
 | `editor.state` | Show what is open, selected, playing and not saved |
 | `log.list --count=20` | Show the newest lines of the Output Log. `--level=warning` gives only problems, and `--since=120` only the lines after number 120 |
 | `setting.list --search=vsync`, `setting.set r.VSync --value=false` | Show settings, or change one until the editor closes |
-| `edit.undo --title=Rename Entity` | Undo the last change, but only if it has this title |
+| `edit.undo --title=Rename Entity` | Undo the last change of the tab in front, but only if it has this title |
 | `asset.view Sounds/Hit`, `asset.play` | Open a sound in its own tab and play it |
 | `asset.editTogether Rock,Tree` | Show the properties that several assets share, to change them at once |
 | `asset.open Rock`, `asset.references Rock` | Open an asset in its own tab, or show what uses it |

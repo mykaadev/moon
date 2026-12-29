@@ -1,7 +1,6 @@
 #include "Authoring/Transactions/Objects/MTransactions.h"
 
 #include "Core/Commands/Registries/MCommandRegistry.h"
-#include "Core/Profiling/Libraries/LTraceLibrary.h"
 #include "Core/Reflection/Libraries/LPropertyTextLibrary.h"
 #include "World/Components/CGeneratedComponent.h"
 #include "World/Components/CPrefabLinkComponent.h"
@@ -17,37 +16,14 @@ MTransactions::MTransactions(MWorld& InWorld, const MComponentRegistry& InTypes)
 
 MTransactions& MTransactions::FromCommands(const MCommandRegistry& Commands)
 {
-    ICommandHistory* const History = Commands.GetHistory();
-    ENGINE_CHECKF(History != nullptr, "The commands record into no history. Give them one with SetHistory.");
-    MTransactions* const Transactions = dynamic_cast<MTransactions*>(History);
-    ENGINE_CHECKF(Transactions != nullptr, "The commands record into a history that has no world. Give them a world's MTransactions.");
+    MTransactions* const Transactions = dynamic_cast<MTransactions*>(Commands.GetHistory());
+    ENGINE_CHECKF(Transactions != nullptr, "The commands record into no history of a world. Give them a world's MTransactions with SetHistory.");
     return *Transactions;
-}
-
-MTransactions::~MTransactions()
-{
-    // A history closed mid-change leaves that change in the world but out of any history
-    if (Depth > 0)
-    {
-        LLogLibrary::Warning(LogTransactions, "'{}' is dropped from the history: the history closed before it ended.", Open.Info.Title);
-    }
-}
-
-void MTransactions::Begin(FStringView Title, EChangeSource Source)
-{
-    if (Depth == 0)
-    {
-        Open = FRecord();
-        Open.Info.Title = FString(Title);
-        Open.Info.Source = Source;
-        Open.Info.Time = static_cast<double>(LTraceLibrary::Now()) * 1.0e-9;
-    }
-    ++Depth;
 }
 
 void MTransactions::Modify(FEntity Entity)
 {
-    if (Depth == 0 || !Entity.IsValid() || Entity.GetWorld() != &World)
+    if (!IsOpen() || !Entity.IsValid() || Entity.GetWorld() != &World)
     {
         return;
     }
@@ -75,179 +51,66 @@ void MTransactions::Modify(FEntity Entity)
 
 void MTransactions::Created(FEntity Entity)
 {
-    if (Depth == 0 || !Entity.IsValid() || Entity.GetWorld() != &World || IsKept(Entity))
+    if (!IsOpen() || !Entity.IsValid() || Entity.GetWorld() != &World || IsKept(Entity))
     {
         return;
     }
     Keep(Entity, FEntityState());
 }
 
-void MTransactions::AddStep(FTransactionStep Step)
-{
-    if (Depth > 0)
-    {
-        Open.Steps.Add(MoveTemp(Step));
-    }
-}
-
-void MTransactions::AddCommand(FStringView Line)
-{
-    if (Depth > 0)
-    {
-        Open.Info.Commands.Add(FString(Line));
-    }
-}
-
-void MTransactions::End()
-{
-    ENGINE_CHECKF(Depth > 0, "MTransactions::End was called without Begin.");
-    if (--Depth > 0)
-    {
-        return;
-    }
-
-    // Kept only if an entity changed or an outside step was made
-    Open.After = CaptureOpen();
-    const bool bChanged = !Open.Steps.IsEmpty() || !(Open.After == Open.Before);
-    OpenEntities.Clear();
-    OpenNumbers.Clear();
-    if (!bChanged)
-    {
-        Open = FRecord();
-        return;
-    }
-    Records.SetNum(DoneCount);
-    Records.Add(MoveTemp(Open));
-    Open = FRecord();
-    if (Records.Num() > MaxTransactions)
-    {
-        Records.RemoveAt(0);
-    }
-    DoneCount = Records.Num();
-    AddChange(Records.Last());
-}
-
 TResult<void> MTransactions::Cancel()
 {
-    if (Depth == 0)
-    {
-        return {};
-    }
-    FRecord Dropped = MoveTemp(Open);
-    Dropped.After = CaptureOpen();
-    Open = FRecord();
-    Open.Info.Title = Dropped.Info.Title;
-    Open.Info.Source = Dropped.Info.Source;
-    Open.Info.Time = Dropped.Info.Time;
-    OpenEntities.Clear();
-    OpenNumbers.Clear();
-    --Depth;
+    TArray<FEntityState> Kept = Before;
+    const TResult<void> Done = MHistory::Cancel();
 
-    // A step that cannot be taken back stays made
-    const TResult<void> Done = RunSteps(Dropped, true);
-    Apply(Dropped.Before, Dropped.After);
-
-    // An entity that was removed came back as another one, so whoever keeps entities looks again
-    if (!Dropped.Steps.IsEmpty() || !(Dropped.After == Dropped.Before))
+    // An entity that was removed came back as another one, so it is looked for again
+    for (int32 Index = 0; IsOpen() && Index < Kept.Num(); ++Index)
     {
-        AddChange(Dropped);
-    }
-
-    // The transactions around it still have the entities that they told of, so what these change from now on can be undone
-    for (int32 Index = 0; Depth > 0 && Index < Dropped.Before.Num(); ++Index)
-    {
-        if (Dropped.Before[Index].bAlive)
+        if (Kept[Index].bAlive)
         {
-            Keep(World.FindById(Dropped.Before[Index].Id), MoveTemp(Dropped.Before[Index]));
+            Keep(World.FindById(Kept[Index].Id), MoveTemp(Kept[Index]));
         }
     }
     return Done;
 }
 
-TArray<MTransactions::FEntityState> MTransactions::CaptureOpen()
-{
-    TArray<FEntityState> States;
-    for (const FEntity Entity : OpenEntities)
-    {
-        States.Add(Entity.IsValid() ? Capture(Entity) : FEntityState());
-    }
-    return States;
-}
-
-TResult<void> MTransactions::Undo()
-{
-    while (Depth > 0)
-    {
-        End();
-    }
-    if (!CanUndo())
-    {
-        return MakeError("There is nothing to undo.");
-    }
-    ENGINE_RETURN_IF_ERROR(RunSteps(Records[DoneCount - 1], true));
-    --DoneCount;
-    Apply(Records[DoneCount].Before, Records[DoneCount].After);
-    AddChange(Records[DoneCount]);
-    return {};
-}
-
-TResult<void> MTransactions::Redo()
-{
-    if (Depth > 0 || !CanRedo())
-    {
-        return MakeError("There is nothing to redo.");
-    }
-    ENGINE_RETURN_IF_ERROR(RunSteps(Records[DoneCount], false));
-    Apply(Records[DoneCount].After, Records[DoneCount].Before);
-    AddChange(Records[DoneCount]);
-    ++DoneCount;
-    return {};
-}
-
-TResult<void> MTransactions::RunSteps(const FRecord& Record, bool bUndo)
-{
-    const int32 Count = Record.Steps.Num();
-    const auto GetStep = [&Record, bUndo, Count](int32 Index) -> const FTransactionStep&
-    {
-        return Record.Steps[bUndo ? Count - 1 - Index : Index];
-    };
-    for (int32 Index = 0; Index < Count; ++Index)
-    {
-        const TResult<void> Done = bUndo ? GetStep(Index).Undo() : GetStep(Index).Redo();
-        if (Done.IsOk())
-        {
-            continue;
-        }
-        for (int32 Earlier = Index - 1; Earlier >= 0; --Earlier)
-        {
-            (void)(bUndo ? GetStep(Earlier).Redo() : GetStep(Earlier).Undo());
-        }
-        return Done;
-    }
-    return {};
-}
-
-const FTransactionInfo& MTransactions::GetInfo(int32 Index) const
-{
-    return Records[Index].Info;
-}
-
 void MTransactions::Clear()
 {
-    Records.SetNum(0);
-    DoneCount = 0;
-    Changes.SetNum(0);
-    ++ChangeCount;
+    Changes.Clear();
+    MHistory::Clear();
+}
+
+TFunction<void(bool bBack)> MTransactions::TakeOwn()
+{
+    TArray<FEntityState> After;
+    for (const FEntity Entity : OpenEntities)
+    {
+        After.Add(Entity.IsValid() ? Capture(Entity) : FEntityState());
+    }
+    OpenEntities.Clear();
+    OpenNumbers.Clear();
+    const TSharedPtr<FEntityStates> States = MakeShared<FEntityStates>(MoveTemp(Before), MoveTemp(After));
+    Before.Clear();
+    if (States->Before == States->After)
+    {
+        return {};
+    }
+    Touch(States->Before);
+    Touch(States->After);
+    return [this, States](bool bBack)
+    {
+        Apply(bBack ? States->Before : States->After, bBack ? States->After : States->Before);
+    };
 }
 
 TOptional<TSet<FEntityId>> MTransactions::FindChangedSince(uint64 Since) const
 {
-    if (Since > ChangeCount || ChangeCount - Since > static_cast<uint64>(Changes.Num()))
+    if (Since > GetChangeCount() || GetChangeCount() - Since > static_cast<uint64>(Changes.Num()))
     {
         return {};
     }
     TSet<FEntityId> Entities;
-    for (int32 Index = Changes.Num() - static_cast<int32>(ChangeCount - Since); Index < Changes.Num(); ++Index)
+    for (int32 Index = Changes.Num() - static_cast<int32>(GetChangeCount() - Since); Index < Changes.Num(); ++Index)
     {
         for (const FEntityId Id : Changes[Index])
         {
@@ -257,26 +120,27 @@ TOptional<TSet<FEntityId>> MTransactions::FindChangedSince(uint64 Since) const
     return Entities;
 }
 
-void MTransactions::AddChange(const FRecord& Record)
+void MTransactions::AddChange()
 {
-    TSet<FEntityId> Entities;
-    for (const TArray<FEntityState>* const States : {&Record.Before, &Record.After})
-    {
-        for (const FEntityState& State : *States)
-        {
-            // One that was made or removed has no id on one side
-            if (State.bAlive)
-            {
-                Entities.Add(State.Id);
-            }
-        }
-    }
-    Changes.Add(MoveTemp(Entities));
+    Changes.Add(MoveTemp(Touched));
+    Touched.Clear();
     if (Changes.Num() > MaxTransactions)
     {
         Changes.RemoveAt(0);
     }
-    ++ChangeCount;
+    MHistory::AddChange();
+}
+
+void MTransactions::Touch(const TArray<FEntityState>& States)
+{
+    for (const FEntityState& State : States)
+    {
+        // One that was made or removed has no id on one side
+        if (State.bAlive)
+        {
+            Touched.Add(State.Id);
+        }
+    }
 }
 
 MTransactions::FEntityState MTransactions::Capture(FEntity Entity)
@@ -323,6 +187,9 @@ MTransactions::FEntityState MTransactions::Capture(FEntity Entity)
 
 void MTransactions::Apply(const TArray<FEntityState>& Wanted, const TArray<FEntityState>& Current)
 {
+    Touch(Wanted);
+    Touch(Current);
+
     // Each entry's entity as it is now, found by the id it has now
     TArray<FEntity> Entities;
     for (const FEntityState& State : Current)
@@ -446,7 +313,7 @@ bool MTransactions::IsKept(FEntity Entity) const
 
 void MTransactions::Keep(FEntity Entity, FEntityState State)
 {
-    Open.Before.Add(MoveTemp(State));
+    Before.Add(MoveTemp(State));
     OpenEntities.Add(Entity);
     OpenNumbers.Add(Entity.GetNumber());
 }

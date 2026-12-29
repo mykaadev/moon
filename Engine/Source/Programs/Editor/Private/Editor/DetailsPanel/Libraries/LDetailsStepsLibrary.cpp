@@ -4,6 +4,7 @@
 #include "Assets/Registries/MAssetRegistry.h"
 #include "Authoring/Commands/Libraries/LWorldCommandsLibrary.h"
 #include "Authoring/Transactions/Objects/MScopedTransaction.h"
+#include "Authoring/Transactions/Objects/MTransactions.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
 #include "Core/Reflection/Libraries/LPropertyTextLibrary.h"
 #include "Core/Strings/Libraries/LTextSearchLibrary.h"

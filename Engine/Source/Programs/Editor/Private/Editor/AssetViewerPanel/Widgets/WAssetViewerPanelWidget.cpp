@@ -55,7 +55,6 @@ TResult<FString> WAssetViewerPanelWidget::Play()
 void WAssetViewerPanelWidget::Draw()
 {
     // The bar, then the asset with the facts column on its right
-    bFocused = LUILibrary::IsPanelFocused();
     LAssetViewerLibrary::Refresh(Data, Editor);
     if (!Data.Asset.IsValid())
     {

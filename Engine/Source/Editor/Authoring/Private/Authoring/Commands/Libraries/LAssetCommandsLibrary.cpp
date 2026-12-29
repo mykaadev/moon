@@ -102,9 +102,9 @@ void LAssetCommandsLibrary::Register(MCommandRegistry& Commands, const FAuthorin
     Undo.Description = "Takes back the latest import, copy, rename, move or delete of assets or folders. The scene's own "
         "history is apart: Undo.";
     Undo.RunsWhen = "while the game is stopped and there is a file change to take back";
-    Undo.CanRun = [CanEdit = Context.CanEdit, History = Context.AssetHistory]()
+    Undo.CanRun = [CanEdit = Context.CanEdit, History = Context.FileHistory]()
     {
-        return History != nullptr && !History->Done.IsEmpty() && (!CanEdit || CanEdit());
+        return History != nullptr && History->CanUndo() && (!CanEdit || CanEdit());
     };
     Undo.Run = MCommandRegistry::Bind(&LAssetMovesLibrary::Undo, Context);
     Commands.Register(MoveTemp(Undo));
@@ -113,9 +113,9 @@ void LAssetCommandsLibrary::Register(MCommandRegistry& Commands, const FAuthorin
     Redo.Category = "Asset";
     Redo.Description = "Does again the last file change that was undone.";
     Redo.RunsWhen = "while the game is stopped and a file change was just taken back";
-    Redo.CanRun = [CanEdit = Context.CanEdit, History = Context.AssetHistory]()
+    Redo.CanRun = [CanEdit = Context.CanEdit, History = Context.FileHistory]()
     {
-        return History != nullptr && !History->Undone.IsEmpty() && (!CanEdit || CanEdit());
+        return History != nullptr && History->CanRedo() && (!CanEdit || CanEdit());
     };
     Redo.Run = MCommandRegistry::Bind(&LAssetMovesLibrary::Redo, Context);
     Commands.Register(MoveTemp(Redo));

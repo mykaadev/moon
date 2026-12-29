@@ -5,6 +5,7 @@
 #include "Assets/Registries/MAssetTypeRegistry.h"
 #include "Assets/Types/FAssetsAssetTypes.h"
 #include "Audio/Types/FAudioAssetTypes.h"
+#include "Authoring/Transactions/Objects/MHistory.h"
 #include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Core/Commands/Types/FCommandArguments.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
@@ -123,7 +124,17 @@ void MAssetTabsTool::Update()
             continue;
         }
         UnregisterPanel(Panel);
+
+        // It may still save a change, which then goes to the scene's history, as its own ends here
+        const TUniquePtr<WAssetViewerPanelWidget> Closed = MoveTemp(Tabs[Index]);
         Tabs.RemoveAt(Index);
+    }
+
+    // A panel that belongs to no tab, such as History, leaves the one before it in front
+    if (const FUIPanel* const Panel = Registered.FindPanel(Editor.GetApplication().GetUI().FindFocusedPanel()))
+    {
+        const FAssetId Asset = FindAsset(Panel->Desc.Id);
+        Front = Asset.IsValid() || Panel->Desc.bShowsScene || Panel->Desc.bSceneOnly ? Asset : Front;
     }
 }
 
@@ -246,14 +257,31 @@ FAssetId MAssetTabsTool::FindViewed() const
 
 FAssetId MAssetTabsTool::FindActive() const
 {
+    const WAssetViewerPanelWidget* const Tab = Front.IsValid() ? FindTab(Front) : nullptr;
+    return Tab != nullptr && Editor.GetApplication().GetUI().IsPanelInFront(Tab->GetPanelId()) ? Front : FindViewed();
+}
+
+MHistory* MAssetTabsTool::FindHistory(FAssetId Asset) const
+{
+    if (!Asset.IsValid())
+    {
+        return nullptr;
+    }
+    WAssetViewerPanelWidget* const Own = FindTab(Asset);
+    const FAssetId Active = FindActive();
+    WAssetViewerPanelWidget* const Shown = Active.IsValid() ? FindTab(Active) : nullptr;
+    WAssetViewerPanelWidget* const Tab = Shown != nullptr && Shown->Holds(Asset) ? Shown : Own;
+    return Tab != nullptr ? &Tab->GetHistory() : nullptr;
+}
+
+TArray<MHistory*> MAssetTabsTool::GetHistories() const
+{
+    TArray<MHistory*> Histories;
     for (const TUniquePtr<WAssetViewerPanelWidget>& Tab : Tabs)
     {
-        if (Tab->HadFocus() && Editor.GetApplication().GetUI().IsPanelInFront(Tab->GetPanelId()))
-        {
-            return Tab->GetAsset();
-        }
+        Histories.Add(&Tab->GetHistory());
     }
-    return FindViewed();
+    return Histories;
 }
 
 TResult<FCommandResult> MAssetTabsTool::RunPlay()

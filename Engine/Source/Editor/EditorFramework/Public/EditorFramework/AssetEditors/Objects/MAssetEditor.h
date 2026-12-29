@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Assets/Types/FAssetId.h"
 #include "Core/CoreMinimal.h"
 
 // What shows and changes one open asset in its tab; a module adds one for an asset type
@@ -20,6 +21,9 @@ public: // Functions
 
     /** Writes the change into the file for undo; the text to show, or why it was dropped */
     [[nodiscard]] virtual TResult<FString> Save() = 0;
+
+    /** True when the tab also changes Asset, another one, such as the graph of a material; undo in the tab then takes that back too */
+    [[nodiscard]] virtual bool Holds([[maybe_unused]] FAssetId Asset) const { return false; }
 
     /** Plays the asset from its start; the text to show, or why it cannot play */
     [[nodiscard]] virtual TResult<FString> Play() { return MakeError("This asset does not play."); }

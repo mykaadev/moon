@@ -41,7 +41,7 @@ TEST_CASE("A move that cannot finish leaves every file where it was")
     REQUIRE(Project.Registry->Rescan().IsOk());
     CHECK(GetPlace(Project, First) == "First.asset");
     CHECK(GetPlace(Project, Second) == "Second.asset");
-    CHECK(Project.History.Done.IsEmpty());
+    CHECK(Project.FileHistory.Num() == 0);
 }
 
 /** What a start of a tool does after a crash */

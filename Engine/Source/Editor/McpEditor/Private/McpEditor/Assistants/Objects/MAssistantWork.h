@@ -42,7 +42,10 @@ private: // Functions
     [[nodiscard]] TResult<void> RunNext();
 
     /** Runs the edits from the next command on as one undo step; when one fails, takes all of them back */
-    [[nodiscard]] TResult<void> RunEdits(class ICommandHistory& History);
+    [[nodiscard]] TResult<void> RunEdits();
+
+    /** The undo history that the command at Index records into, or null */
+    [[nodiscard]] class ICommandHistory* FindHistory(int32 Index) const;
 
     /** Runs the command at Index and adds what it answers, unless it goes on: then Later is set */
     [[nodiscard]] TResult<void> RunCommand(int32 Index);
