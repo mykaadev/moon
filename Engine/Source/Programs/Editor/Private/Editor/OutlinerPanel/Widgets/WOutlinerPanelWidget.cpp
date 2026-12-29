@@ -5,6 +5,7 @@
 #include "Editor/OutlinerPanel/Libraries/LOutlinerLibrary.h"
 #include "EditorFramework/Menus/Widgets/WMenuListWidget.h"
 #include "UI/Libraries/LUILibrary.h"
+#include "UI/Objects/MUIScopes.h"
 #include "UI/Widgets/WUILongListWidget.h"
 
 // The ids of the panels and of their menus
@@ -211,6 +212,9 @@ void WOutlinerPanelWidget::DrawFolderRow(const FOutlinerFolderView& Folder)
         ContextFolder = Folder.Folder;
         OpenMenu = FolderMenuId;
     }
+
+    // The arrows of all rows have the same name
+    const MUIIdScope Scope(Folder.Folder);
     LUILibrary::TableColumn();
     if (LUILibrary::IconButton(Folder.bFolded ? EUIIcon::ChevronRight : EUIIcon::ChevronDown, Folder.bFolded ? "Expand" : "Collapse"))
     {
@@ -246,6 +250,9 @@ void WOutlinerPanelWidget::DrawEntityRow(const FOutlinerEntityView& Row, int32 D
         ContextEntity = Row.Entity;
         OpenMenu = EntityMenuId;
     }
+
+    // The eyes and arrows of all rows have the same names
+    const MUIIdScope Scope(FString::Format("{}", Row.Entity.GetNumber()));
     LUILibrary::Tooltip(FString::Format("{}\n{}", Row.Name, Row.Type));
     if (Row.bUnsaved)
     {
