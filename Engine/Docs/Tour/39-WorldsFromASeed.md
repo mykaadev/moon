@@ -102,11 +102,9 @@ This is the smallest generator of the engine: the Noise action of a terrain modi
 
 3. If you look at samples around a point, return how far in `GetReach`.
 
-4. Register it in `Register` of your module: `Registries.GetRegistry<MKindRegistry>().Register<FTerrainAction, FYourAction>("YourName");`. This needs `Core/Modules/Registries/MKindRegistry.h`.
+4. Add `Terrain` to the `Dependencies` of the module, and `ProceduralContent` for the noise.
 
-5. Add `Terrain` to the `Dependencies` of the module, and `ProceduralContent` for the noise.
-
-It then appears in the list of actions of the Terrain Modifier. To make the whole ground from code, use `LTerrainFillLibrary`. See [Kinds of values](../Technical/Reflection.md#hold-a-value-of-any-type-of-a-kind), [Terrain](../Technical/Terrain.md) and [Procedural content](../Technical/ProceduralContent.md).
+The build finds it, and it appears in the list of actions of the Terrain Modifier. To make the whole ground from code, use `LTerrainFillLibrary`. See [Kinds of values](../Technical/Reflection.md#hold-a-value-of-any-type-of-a-kind), [Terrain](../Technical/Terrain.md) and [Procedural content](../Technical/ProceduralContent.md).
 
 [`Engine/Source/Features/Terrain/Private/Terrain/Modifiers/Types/TerrainActions.cpp`](../../Source/Features/Terrain/Private/Terrain/Modifiers/Types/TerrainActions.cpp)
 

@@ -128,10 +128,10 @@ Your struct can now be a property of a component, an element of a list, or part 
 
 ## Your own type in the menu
 
-<!-- stop {"id": "values-own-kind", "file": "Engine/Source/Features/Blockout/Private/MBlockoutModule.cpp", "from": "class MBlockoutModule final", "to": null, "mark": ["GetRegistry<MKindRegistry>()", "Kinds.Register<FBlockoutForm, FBlockoutStairs>(\"Stairs\")"], "checked": "ebf5c729a132"} -->
+<!-- stop {"id": "values-own-kind", "file": "Engine/Source/Features/Blockout/Public/Blockout/Types/BlockoutForms.h", "from": "struct MSTRUCT(DisplayName(\"Stairs\")", "to": null, "mark": ["public FBlockoutForm", "MPROPERTY("], "checked": "6ddb2ce77c2d"} -->
 
-If your type derives from a kind that exists, one line in the Register of your module puts it into every menu of that kind. The name in quotes is what files store. If you change it later, give the old name too, as in `("Steps", {"Stairs"})`, or the files that hold it do not load the value.
+If your type derives from a kind that exists, the build finds it and puts it into every menu of that kind. You write no other line. Files store the name of the struct without its F, here BlockoutStairs. If you give the struct another name later, the files that hold the old one do not load the value.
 
 [Properties](../Technical/Reflection.md#hold-a-value-of-any-type-of-a-kind) shows how to make a kind of your own.
 
-[`Engine/Source/Features/Blockout/Private/MBlockoutModule.cpp`](../../Source/Features/Blockout/Private/MBlockoutModule.cpp)
+[`Engine/Source/Features/Blockout/Public/Blockout/Types/BlockoutForms.h`](../../Source/Features/Blockout/Public/Blockout/Types/BlockoutForms.h)

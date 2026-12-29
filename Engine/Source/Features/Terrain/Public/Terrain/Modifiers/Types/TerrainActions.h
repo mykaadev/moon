@@ -8,7 +8,7 @@
 
 // What a terrain modifier does to the ground in its area: a kind, to which any module can add types. Its functions run
 // on workers, so they only read
-struct MSTRUCT(DisplayName("Terrain Action")) FTerrainAction
+struct MSTRUCT(Kind, DisplayName("Terrain Action")) FTerrainAction
 {
     virtual ~FTerrainAction() = default;
 

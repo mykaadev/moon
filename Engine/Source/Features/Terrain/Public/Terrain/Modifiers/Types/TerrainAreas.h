@@ -17,7 +17,7 @@ struct FTerrainAreaSource final
 
 // The ground that a terrain modifier works on, seen from above: a kind, to which any module can add types. Its functions
 // run on workers, so they only read
-struct MSTRUCT(DisplayName("Terrain Area")) FTerrainArea
+struct MSTRUCT(Kind, DisplayName("Terrain Area")) FTerrainArea
 {
     virtual ~FTerrainArea() = default;
 

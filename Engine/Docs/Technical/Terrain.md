@@ -106,7 +106,7 @@ A piece is an entity with a **Terrain Modifier**, under the terrain. The modifie
 | **Smooth** | Evens out bumps |
 | **Paint** | Paints a surface, also only between two slopes |
 
-**Falloff** sets how far the edge fades out. In C++, derive a type from `FTerrainArea` or `FTerrainAction` and [register it](Reflection.md#hold-a-value-of-any-type-of-a-kind) in your module. It then appears in these lists. To add a button to the panel, register an `FTerrainPieceDesc` in `MTerrainPieceRegistry`. The water does this from its own module.
+**Falloff** sets how far the edge fades out. In C++, derive a type from `FTerrainArea` or `FTerrainAction`. The [build finds it](Reflection.md#hold-a-value-of-any-type-of-a-kind), and it appears in these lists. To add a button to the panel, register an `FTerrainPieceDesc` in `MTerrainPieceRegistry`. The water does this from its own module.
 
 ## Dig caves and tunnels
 

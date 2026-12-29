@@ -7,7 +7,7 @@
 
 // The shape of a body of water: a kind, to which any module can add types. All is in the space of its entity. MakePiece
 // runs on workers, so it only reads
-struct MSTRUCT(DisplayName("Water Body")) FWaterBody
+struct MSTRUCT(Kind, DisplayName("Water Body")) FWaterBody
 {
     virtual ~FWaterBody() = default;
 

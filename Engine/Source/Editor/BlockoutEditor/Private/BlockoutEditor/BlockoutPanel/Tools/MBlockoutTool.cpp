@@ -61,6 +61,21 @@ void MBlockoutTool::SetForm(const FKindType& Type)
     Data.Form.ChangeType(Type);
 }
 
+/** The blockout form whose button in the panel shows Name */
+static TResult<const FKindType*> FindForm(FStringView Name)
+{
+    TArray<FString> Names;
+    for (const FKindEntry& Entry : LReflectionLibrary::GetKind<FBlockoutForm>().GetEntries())
+    {
+        if (FStringView(Entry.Type->Struct->DisplayName) == Name)
+        {
+            return Entry.Type;
+        }
+        Names.Add(FString(Entry.Type->Struct->DisplayName));
+    }
+    return MakeError("There is no blockout form '{}'. There are {}.", Name, FString::Join(Names, ", "));
+}
+
 /** Reads the three numbers Name of Arguments, such as 200,100,300; Default when left out */
 static TResult<FVector> ReadVector(const FCommandArguments& Arguments, FStringView Name, const FVector& Default)
 {
@@ -281,12 +296,9 @@ TResult<FCommandResult> MBlockoutTool::StartDrawing(const FCommandArguments& Arg
     }
     else
     {
-        const FKindEntry* const Entry = LReflectionLibrary::GetKind<FBlockoutForm>().Find(Shape);
-        if (Entry == nullptr)
-        {
-            return MakeError("There is no blockout form '{}'.", Shape);
-        }
-        SetForm(*Entry->Type);
+        const TResult<const FKindType*> Type = FindForm(Shape);
+        ENGINE_RETURN_IF_ERROR(Type);
+        SetForm(**Type);
     }
     Data.Settings.Grid = LMathLibrary::Max(*Grid, 0.0f);
     Data.Result = Result;
@@ -297,12 +309,8 @@ TResult<FCommandResult> MBlockoutTool::StartDrawing(const FCommandArguments& Arg
 
 TResult<FCommandResult> MBlockoutTool::AddShape(const FCommandArguments& Arguments)
 {
-    const FString Shape = Arguments.GetArgument("shape");
-    const FKindEntry* const Entry = LReflectionLibrary::GetKind<FBlockoutForm>().Find(Shape);
-    if (Entry == nullptr)
-    {
-        return MakeError("There is no blockout form '{}'.", Shape);
-    }
+    const TResult<const FKindType*> Type = FindForm(Arguments.GetArgument("shape"));
+    ENGINE_RETURN_IF_ERROR(Type);
     const TResult<FVector> Size = ReadVector(Arguments, "size", FVector(100.0f, 100.0f, 100.0f));
     ENGINE_RETURN_IF_ERROR(Size);
     const TResult<FVector> At = ReadVector(Arguments, "at", FVector());
@@ -314,9 +322,9 @@ TResult<FCommandResult> MBlockoutTool::AddShape(const FCommandArguments& Argumen
         return MakeError("--size takes numbers above 0.");
     }
     TAnyOf<FBlockoutForm> Form = Data.Form;
-    if (Form.GetStruct() != Entry->Type->Struct)
+    if (Form.GetStruct() != (*Type)->Struct)
     {
-        Form.SetType(*Entry->Type);
+        Form.SetType(**Type);
     }
     const FBlockoutSolid Solid = Form.Get()->Make(*Size);
     const FTransform Place(*At, FQuat::FromAxisAngle(FVector::Up(), LMathLibrary::DegreesToRadians(*Turn)), FVector::One());
@@ -334,7 +342,7 @@ TResult<FCommandResult> MBlockoutTool::AddShape(const FCommandArguments& Argumen
             return MakeError("'{}' has no Blockout Mesh.", Entity.GetName());
         }
         const FString Name(Entity.GetName());
-        const TResult<bool> Changed = LBlockoutEditsLibrary::Combine(Editor, TArray<FEntity>({Entity}), Entry->Type->Struct->DisplayName,
+        const TResult<bool> Changed = LBlockoutEditsLibrary::Combine(Editor, TArray<FEntity>({Entity}), (*Type)->Struct->DisplayName,
             LBlockoutSolidsLibrary::Transform(Solid, Place), Data.Settings.Material, Way == "join" ? EBlockoutCombine::Join : EBlockoutCombine::Cut);
         ENGINE_RETURN_IF_ERROR(Changed);
         if (!*Changed)
@@ -343,7 +351,7 @@ TResult<FCommandResult> MBlockoutTool::AddShape(const FCommandArguments& Argumen
         }
         return FCommandResult(FString::Format("Changed '{}'.", Name));
     }
-    const TResult<FEntity> Made = LBlockoutEditsLibrary::Add(Editor, Entry->Type->Struct->DisplayName, Solid, Place, Data.Settings.Material);
+    const TResult<FEntity> Made = LBlockoutEditsLibrary::Add(Editor, (*Type)->Struct->DisplayName, Solid, Place, Data.Settings.Material);
     ENGINE_RETURN_IF_ERROR(Made);
     return FCommandResult(FString::Format("Added '{}'.", Made->GetName()));
 }

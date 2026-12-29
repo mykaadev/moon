@@ -8,7 +8,7 @@ Parent = "f7ccd10c-cd34-5cec-8788-5f037fa0c099"
 Local.Location = [-2300, -1300, 40]
 
 [Components.TerrainVolume]
-Shape = { Type = "Tunnel", Height = 520.0, Roundness = 0.9, Beyond = 500.0 }
+Shape = { Type = "TerrainTunnelShape", Height = 520.0, Roundness = 0.9, Beyond = 500.0 }
 Surface = 2
 Order = 0
 

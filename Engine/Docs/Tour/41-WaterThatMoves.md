@@ -32,7 +32,7 @@ The waves that you see on water are not there. The surface is a mesh that stands
 
 ## From a spline to pieces
 
-<!-- stop {"id": "water-pieces", "file": "Engine/Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp", "from": "    FWaterSource Source;", "to": "    Made.Surface->ShowAll();", "mark": ["MSplinePath(", "MakeShared<const FWaterSource>", "Body->GetPieces(*Made.Source)", "Partition.SetPieces("], "checked": "7c14fa0b37e8"} -->
+<!-- stop {"id": "water-pieces", "file": "Engine/Source/Features/Water/Private/Water/Subsystems/SWaterSubsystem.cpp", "from": "    FWaterSource Source;", "to": "    Made.Surface->ShowAll();", "mark": ["MSplinePath(", "MakeShared<const FWaterSource>", "Body->GetPieces(*Made.Source)", "Partition.SetPieces("], "checked": "d6f7a0792901"} -->
 
 When the Water component or the spline beside it changes, this code runs. The body, such as a river or a lake, says which pieces its surface has. The [mesh partition](../Technical/MeshPartition.md) then builds the mesh of each piece on a worker thread. The source is shared and constant, so a build can still read it while you move the next point. Each piece carries a key made from its content, and a piece whose key is the same is not built again.
 
@@ -116,8 +116,8 @@ A pool needs three functions, and so does a body of yours:
 
 4. `FindSurface` answers for a point seen from above.
 
-5. Register it in `Register` of your module: `Registries.GetRegistry<MKindRegistry>().Register<FWaterBody, FYourBody>("YourName");`. Include `Core/Modules/Registries/MKindRegistry.h`, and add `Water` to the `Dependencies`.
+5. Add `Water` to the `Dependencies` of your module.
 
-It then appears in the Body list of the component, and gets its waves, its color and its answers in code from the parts above. See [Water](../Technical/Water.md).
+The build finds it, and it appears in the Body list of the component, and gets its waves, its color and its answers in code from the parts above. See [Water](../Technical/Water.md).
 
 [`Engine/Source/Features/Water/Private/Water/Types/WaterBodies.cpp`](../../Source/Features/Water/Private/Water/Types/WaterBodies.cpp)

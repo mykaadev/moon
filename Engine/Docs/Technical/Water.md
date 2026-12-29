@@ -61,7 +61,7 @@ if (const TOptional<FWaterSurface> Surface = Water->FindSurface(Location); Surfa
 | `FindSurface(Point)` | The surface of the water that the point is in, or of the highest water below it |
 | `GetDepth(Point)` | How deep the point is under water, in centimeters. `0` out of it |
 
-Add `"Water"` to the `Dependencies` of your game module. To make a kind of water of your own, derive from `FWaterBody` and [register it](Reflection.md#hold-a-value-of-any-type-of-a-kind) in your module. It then appears in **Body**.
+Add `"Water"` to the `Dependencies` of your game module. To make a kind of water of your own, derive from `FWaterBody`. The [build finds it](Reflection.md#hold-a-value-of-any-type-of-a-kind), and it appears in **Body**.
 
 ## How it works
 

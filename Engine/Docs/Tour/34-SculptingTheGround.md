@@ -122,6 +122,6 @@ For your own button, make an editor module with `"Terrain"` and `"TerrainEditor"
 
 If no action does what you want, write one. This is all of Terrace, which cuts slopes into steps. An action gets a small patch of samples and moves them. Shares says how much the piece works on each sample, and fades out at the edge.
 
-Derive a struct from FTerrainAction, mark its values with MPROPERTY, and register it for that kind with `Kinds.Register<FTerrainAction, FMyAction>("MyAction")`. Do it in the module of your game, not in an editor module, because the game makes the ground too. [A type in the menu](31-EditingAnyValue.md#your-own-type-in-the-menu) shows the call. Apply runs on workers, so it must only read its own values and write the patch. If it looks at the samples around each one, return how many samples far in GetReach, or the tiles do not fit together.
+Derive a struct from FTerrainAction, and mark its values with MPROPERTY. The build finds it and puts it into the menu. Do it in the module of your game, not in an editor module, because the game makes the ground too. [A type in the menu](31-EditingAnyValue.md#your-own-type-in-the-menu) tells more. Apply runs on workers, so it must only read its own values and write the patch. If it looks at the samples around each one, return how many samples far in GetReach, or the tiles do not fit together.
 
 [`Engine/Source/Features/Terrain/Private/Terrain/Modifiers/Types/TerrainActions.cpp`](../../Source/Features/Terrain/Private/Terrain/Modifiers/Types/TerrainActions.cpp)
