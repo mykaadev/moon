@@ -446,6 +446,46 @@ const FComponentType* MComponentRegistry::FindPartType(FStringView Name, int32& 
     return FindByAnyName(Name);
 }
 
+void MComponentRegistry::PlaceSubsystemType(FSubsystemType Type)
+{
+    // The build registers what it finds first, so a module that registers one itself moves it
+    TArray<FSubsystemType> Earlier = MoveTemp(SubsystemTypes);
+    TArray<FSubsystemType> Later;
+    SubsystemTypes.Clear();
+    TArray<const void*> Behind = {Type.Key};
+    for (FSubsystemType& Each : Earlier)
+    {
+        if (Each.Key == Type.Key)
+        {
+            continue;
+        }
+        const bool bLater = Each.After.ContainsByPredicate([&Behind](const void* Key) { return Behind.Contains(Key); });
+        if (bLater)
+        {
+            ENGINE_CHECKF(!Type.After.Contains(Each.Key), "Two subsystems say that they run after each other.");
+            Behind.Add(Each.Key);
+        }
+        (bLater ? Later : SubsystemTypes).Add(MoveTemp(Each));
+    }
+    SubsystemTypes.Add(MoveTemp(Type));
+    for (FSubsystemType& Each : Later)
+    {
+        SubsystemTypes.Add(MoveTemp(Each));
+    }
+
+    // One that runs after a last one is a last one too
+    for (int32 Index = 0; Index < SubsystemTypes.Num(); ++Index)
+    {
+        FSubsystemType& Each = SubsystemTypes[Index];
+        Each.Index = Index;
+        Each.bLast = Each.bLast || Each.After.ContainsByPredicate([this](const void* Key)
+        {
+            const FSubsystemType* const Other = FindSubsystemType(Key);
+            return Other != nullptr && Other->bLast;
+        });
+    }
+}
+
 const FSubsystemType* MComponentRegistry::FindSubsystemType(const void* Key) const
 {
     return SubsystemTypes.FindByPredicate([Key](const FSubsystemType& Subsystem)

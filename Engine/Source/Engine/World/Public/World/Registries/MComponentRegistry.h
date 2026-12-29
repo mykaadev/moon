@@ -57,7 +57,7 @@ public: // Functions
         AddType(Type);
     }
 
-    /** Adds world subsystem SubsystemType, made in new worlds at once or with its first component */
+    /** Adds world subsystem SubsystemType, made in new worlds at once or with its first component; the last call for a type decides its place */
     template <typename SubsystemType>
     void RegisterSubsystem(FSubsystemType Type)
     {
@@ -71,14 +71,10 @@ public: // Functions
             return MakeUnique<SubsystemType>();
         };
         Type.Key = &SubsystemTypeKey<SubsystemType>;
-        Type.Index = SubsystemTypes.Num();
-        if (FindSubsystemType(Type.Key) == nullptr)
-        {
-            SubsystemTypes.Add(MoveTemp(Type));
-        }
+        PlaceSubsystemType(MoveTemp(Type));
     }
 
-    /** The registered subsystems, in the order they were registered and run in their group */
+    /** The registered subsystems, in the order they start and run in their group */
     [[nodiscard]] const TArray<FSubsystemType>& GetSubsystemTypes() const { return SubsystemTypes; }
 
     /** The registered subsystem whose type key is Key, or null */
@@ -302,6 +298,10 @@ private:
             Entity.RemoveBehavior(*static_cast<BehaviorType*>(Behavior));
         }
     }
+
+private: // Functions
+    /** Adds Type behind what it runs after and before what runs after it, in place of an earlier Type with its key */
+    void PlaceSubsystemType(FSubsystemType Type);
 
 private: // Variables
     /** The types, in the order they were registered */

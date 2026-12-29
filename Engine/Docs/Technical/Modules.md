@@ -353,6 +353,8 @@ void SWeatherSubsystem::RegisterSubsystem(MComponentRegistry& Types)
 }
 ```
 
+When a subsystem needs another one to start first, it names that one with `Type.RunAfter<SOtherSubsystem>()`. Refer to [World](World.md).
+
 A subsystem without that function is not registered. Your code then adds it to the worlds that need it, with `World.AddSubsystem`.
 
 | Phase | When `OnFrame` runs |

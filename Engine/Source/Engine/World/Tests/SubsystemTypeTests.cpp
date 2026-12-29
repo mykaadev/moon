@@ -117,6 +117,34 @@ TEST_CASE("An Edit world makes only the subsystems made for the editor, and runs
     CHECK(Test.Log == TArray<FString>{"Used edit"});
 }
 
+TEST_CASE("Subsystems run in the order of their last registration, and always after those they name")
+{
+    // The build registered all three; the module then registers one itself, which moves it to the end
+    MSubsystemTestTypes Test;
+    FSubsystemType Other;
+    Other.Group = ETickGroup::PrePhysics;
+    Test.Types.RegisterSubsystem<SOtherUsedTestSubsystem>(Other);
+    const auto Run = [&Test]()
+    {
+        Test.Log.Clear();
+        TUniquePtr<MWorld> World = MWorld::Create(&Test.Types);
+        World->CreateEntity("Used").AddComponent<CUsedTestComponent>();
+        World->FixedUpdate(1.0f / 60.0f);
+        return Test.Log;
+    };
+    CHECK(Run() == TArray<FString>{"Used", "Every", "Other"});
+
+    // One that names another follows it, also when that one is registered later
+    FSubsystemType Used;
+    Used.Group = ETickGroup::PrePhysics;
+    Used.RunAfter<SEveryWorldTestSubsystem>();
+    Test.Types.RegisterSubsystem<SUsedTestSubsystem>(Used);
+    FSubsystemType Every;
+    Every.Group = ETickGroup::PrePhysics;
+    Test.Types.RegisterSubsystem<SEveryWorldTestSubsystem>(Every);
+    CHECK(Run() == TArray<FString>{"Other", "Every", "Used"});
+}
+
 // Makes the generated children of every changed generator between edits, as a terrain does
 class SGeneratorTestSubsystem final : public SSubsystem
 {

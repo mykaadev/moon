@@ -230,6 +230,14 @@ void SScoreSubsystem::RegisterSubsystem(MComponentRegistry& Types)
 }
 ```
 
+Subsystems start, and run in their group, in the order in which they are registered. The build registers those that it finds in the order of their header files. When a subsystem needs another one to be ready first, it says so:
+
+```cpp
+Type.RunAfter<SLandSubsystem>();
+```
+
+Your module can also register its subsystems itself, with a call such as `SScoreSubsystem::RegisterSubsystem(Types)` in `Register`. The last call for a subsystem decides its place, so the order of these calls is the order in which they start.
+
 A session subsystem registered with a `Phase`, such as `EFramePhase::AfterWorld`, runs its `OnFrame` once in each frame, with real time, also when no world runs. `Initialize` runs when the session starts and `Deinitialize` when it stops. A world's own subsystem gets `Initialize` when the world makes it, and `Deinitialize` when the world ends. A world made without a session gives it an empty one.
 
 In `Initialize`, a subsystem finds the program's services, such as `Session.GetSubsystem<SAudioSubsystem>()`. A world's own subsystem uses `Session.FindSubsystem` and works without what is missing, as a tool's or a test's session may hold nothing. Its constructor takes no services. A game finds them with `Application.GetSubsystem<SAudioSubsystem>()`. `OnPaused` runs when the game world pauses and continues. The editor holds the game world while you edit, so a session service that tools use too, such as sound, ignores it.
