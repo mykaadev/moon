@@ -6,6 +6,7 @@
 #include "World/Objects/MWorld.h"
 #include "World/Types/FComponentPart.h"
 #include "World/Types/FComponentType.h"
+#include "World/Types/FEntityProperty.h"
 #include "World/Types/FSubsystemType.h"
 
 class MAssetTypeRegistry;
@@ -165,6 +166,10 @@ public: // Functions
     /** The type of the part that Name names, or null; and its place among the entity's of that type, such as 1 for "Spinner-2" */
     [[nodiscard]] const FComponentType* FindPartType(FStringView Name, int32& OutIndex) const;
 
+    /** What Path names on every entity with that component, as LEntityPropertiesLibrary::Parse finds it. It is kept, so to ask again is fast.
+     *  Any thread may ask, but not while types are registered */
+    [[nodiscard]] TResult<const FEntityProperty*> FindProperty(FStringView Path) const;
+
     /** The registered components of Entity in registration order, then its behaviors */
     [[nodiscard]] TArray<FComponentPart> GetParts(FEntity Entity) const;
 
@@ -309,6 +314,12 @@ private: // Variables
 
     /** The place in Types of each type, by its name, its key and its name for people */
     TMap<FString, int32> TypeNames;
+
+    /** The properties that were asked for, by their paths */
+    mutable TMap<FString, TUniquePtr<FEntityProperty>> Properties;
+
+    /** Guards Properties */
+    mutable MMutex PropertiesMutex;
 
     /** The world subsystems, in the order they were registered */
     TArray<FSubsystemType> SubsystemTypes;

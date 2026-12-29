@@ -21,6 +21,7 @@
 #include "World/Components/CStaticMeshComponent.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Flipbooks/Components/CFlipbookComponent.h"
+#include "World/Libraries/LEntityPropertiesLibrary.h"
 #include "World/Splines/Components/CSplineComponent.h"
 #include "World/Types/FEntityRef.h"
 
@@ -252,6 +253,21 @@ void MComponentRegistry::AddType(const FComponentType& Type)
         }
     }
     Types.Add(Type);
+
+    // They point at the types, which may lie elsewhere now
+    Properties.Clear();
+}
+
+TResult<const FEntityProperty*> MComponentRegistry::FindProperty(FStringView Path) const
+{
+    const MScopeLock Lock(PropertiesMutex);
+    if (const TUniquePtr<FEntityProperty>* const Known = Properties.Find(Path))
+    {
+        return Known->Get();
+    }
+    TResult<FEntityProperty> Found = LEntityPropertiesLibrary::Parse(*this, Path);
+    ENGINE_RETURN_IF_ERROR(Found);
+    return Properties.Add(FString(Path), MakeUnique<FEntityProperty>(MoveTemp(*Found))).Get();
 }
 
 FComponentPart MComponentRegistry::MakePart(const FComponentType& Type, void* Object, BBehavior* Behavior, int32 Index)

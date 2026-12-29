@@ -25,6 +25,13 @@ TEST_CASE("A path reads a number, a switch, a text and a value of an enum of an 
     CHECK(*LEntityPropertiesLibrary::ReadText(Door, "Sprite.DrawOrder") == "0");
     CHECK(*LEntityPropertiesLibrary::ReadText(Door, "Camera.Projection") == "Orthographic");
 
+    // To compare needs no text
+    CHECK(*LEntityPropertiesLibrary::Compare(Door, "Transform.Local.Location.Z", EComparison::More, " 12 "));
+    CHECK(*LEntityPropertiesLibrary::Compare(Door, "Sprite.DrawOrder", EComparison::Equal, "0"));
+    CHECK(*LEntityPropertiesLibrary::Compare(Door, "Sprite.bVisible", EComparison::Equal, "True"));
+    CHECK(*LEntityPropertiesLibrary::Compare(Door, "Camera.Projection", EComparison::NotEqual, "Perspective"));
+    CHECK(LEntityPropertiesLibrary::Compare(Door, "PointLight.Intensity", EComparison::More, "0").IsError());
+
     // What cannot be read says why
     CHECK(LEntityPropertiesLibrary::ReadText(Door, "Transform").GetError().Message.Contains("must name a component and a property"));
     CHECK(LEntityPropertiesLibrary::ReadText(Door, "Wings.Size").GetError().Message.Contains("No registered component is named 'Wings'"));

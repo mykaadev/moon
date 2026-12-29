@@ -52,8 +52,8 @@ void FValueCondition::AddValueNames(TArray<FString>& Out) const
 
 bool FPropertyCondition::IsTrue(const FConditionRun& Run) const
 {
-    const TResult<FString> Now = LEntityPropertiesLibrary::ReadText(Run.FindEntity(Who), Property);
-    return Now.IsOk() && LEntityPropertiesLibrary::Compare(*Now, Is, With);
+    const TResult<bool> Found = LEntityPropertiesLibrary::Compare(Run.FindEntity(Who), Property, Is, With);
+    return Found.IsOk() && *Found;
 }
 
 FString FPropertyCondition::GetText() const
