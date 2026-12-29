@@ -92,7 +92,7 @@ TResult<VkPipeline> LVulkanPipelinesLibrary::CreateGraphics(
     PipelineInfo.layout = Layout;
     VkPipeline Created = VK_NULL_HANDLE;
     const VkResult Result =
-        vkCreateGraphicsPipelines(Device.GetDevice(), VK_NULL_HANDLE, 1, &PipelineInfo, nullptr, &Created);
+        vkCreateGraphicsPipelines(Device.GetDevice(), Device.GetPipelineCache(), 1, &PipelineInfo, nullptr, &Created);
     vkDestroyShaderModule(Device.GetDevice(), Module.GetValue(), nullptr);
     if (bOther)
     {
@@ -113,7 +113,7 @@ TResult<VkPipeline> LVulkanPipelinesLibrary::CreateCompute(
     PipelineInfo.layout = Layout;
     VkPipeline Created = VK_NULL_HANDLE;
     const VkResult Result =
-        vkCreateComputePipelines(Device.GetDevice(), VK_NULL_HANDLE, 1, &PipelineInfo, nullptr, &Created);
+        vkCreateComputePipelines(Device.GetDevice(), Device.GetPipelineCache(), 1, &PipelineInfo, nullptr, &Created);
     vkDestroyShaderModule(Device.GetDevice(), Module.GetValue(), nullptr);
     return Finish(Device, Result, Created, Desc.Label);
 }

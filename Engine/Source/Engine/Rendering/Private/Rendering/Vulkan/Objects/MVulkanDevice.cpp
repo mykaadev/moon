@@ -38,6 +38,7 @@ MVulkanDevice::~MVulkanDevice()
     {
         vkDeviceWaitIdle(Device);
         CollectGarbage(UINT64_MAX);
+        Pipelines.Reset();
         vkDestroyCommandPool(Device, ImmediatePool, nullptr);
         vkDestroyDescriptorPool(Device, TexturePool, nullptr);
         vkDestroyDescriptorSetLayout(Device, TextureLayout, nullptr);

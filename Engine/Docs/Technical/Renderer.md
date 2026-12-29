@@ -191,6 +191,8 @@ Some files have no entry point, because other shaders import them:
 | `GraphVersion.slang` | The shaders of an empty graph, whose code tells this version of those shaders from others |
 | `PostProcess.slang` | What a module's post process reads: `FPostProcessInput`, `FPostProcessConstants`, `ReadPicture` and `ReadPixel`, and the functions that [read the scene's depth](#read-the-scenes-depth). It imports `Common` for you |
 
+The graphics driver turns shaders into pipelines when a program starts, which takes seconds. The engine keeps the result in a file for each program, so the next start only reads it. The files are in the folder `PipelineCache` of the engine's user folder, on Windows `%APPDATA%/Engine`. You can delete them at any time: the next start makes them again.
+
 A module's own shaders can import these files too. The build looks for them in the engine's `Shaders` folder.
 
 A struct that C++ sends to a shader exists in both languages. A `static_assert` with `LShaderLayoutLibrary::Matches` stops the build if the two differ. If you change such a struct, build again.
@@ -426,6 +428,7 @@ The mode then appears in the **Show** menu and in the `show` command. [View Mode
 | `LVulkanSceneGroupsLibrary`, `LVulkanDetailRulesLibrary`, `LVulkanCullingLibrary`, `LVulkanShadowsLibrary`, `LVulkanMeshPassLibrary`, `LVulkanSkyLibrary`, `LVulkanCloudsLibrary`, `LVulkanFogLibrary`, `LVulkanSeeThroughLibrary`, `LVulkanAntiAliasingLibrary`, `LVulkanPostProcessLibrary` | The passes. `LVulkanSeeThroughLibrary` draws water and glass |
 | `MVulkanScenePipelines` | The shaders and pipelines of the 3D passes, and of the post processes that modules add |
 | `MPostProcessRegistry`, `FPostProcessDesc` | The post processes that modules register |
+| `MVulkanPipelineCache` | The pipelines that the driver built before, in a file |
 | `MVulkanAssetStore` | Meshes, materials, and textures on the GPU |
 | `LLightCullingLibrary`, `LLightGridsLibrary` | The point and spot lights of a view, and the cells that they reach |
 | `LVulkanBarriersLibrary` | The barriers |

@@ -277,6 +277,7 @@ TResult<void> MVulkanDevice::CreateDevice()
     }
     volkLoadDevice(Device);
     vkGetDeviceQueue(Device, QueueFamily, 0, &Queue);
+    Pipelines = MakeUnique<MVulkanPipelineCache>(Device);
     return CreateAllocator();
 }
 

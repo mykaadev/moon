@@ -3,6 +3,7 @@
 #include "Core/CoreMinimal.h"
 #include "Rendering/Types/RenderingTypes.h"
 #include "Rendering/Vulkan/Libraries/LVulkanBarriersLibrary.h"
+#include "Rendering/Vulkan/Objects/MVulkanPipelineCache.h"
 
 #include <vk_mem_alloc.h>
 #include <volk.h>
@@ -116,6 +117,9 @@ public: // Functions
 
     /** The family of the graphics queue */
     [[nodiscard]] uint32 GetQueueFamily() const { return QueueFamily; }
+
+    /** What pipelines are created with, so that a later start finds them */
+    [[nodiscard]] VkPipelineCache GetPipelineCache() const { return Pipelines->Get(); }
 
     /** The graphics queue, which also presents */
     [[nodiscard]] VkQueue GetQueue() const { return Queue; }
@@ -404,6 +408,9 @@ private: // Variables
 
     /** The graphics queue */
     VkQueue Queue = VK_NULL_HANDLE;
+
+    /** The pipelines of earlier starts */
+    TUniquePtr<MVulkanPipelineCache> Pipelines;
 
     /** GPU memory */
     VmaAllocator Allocator = nullptr;
