@@ -3,6 +3,7 @@
 #include "Assets/Types/FAssetId.h"
 #include "Core/CoreMinimal.h"
 #include "Core/Math/Types/FTransform.h"
+#include "Rendering/Types/FFoundLights.h"
 #include "Rendering/Types/RenderingTypes.h"
 #include "World/Debug/Types/DebugTypes.h"
 #include "World/Types/FScenePlane.h"
@@ -91,14 +92,8 @@ struct FRenderFrame final
     /** True when effects lie among the sprites of a 2D scene; false when they are in the 3D scene */
     bool bFlatEffects = false;
 
-    /** True when the scene has a sun or a sky, whose light falls alike on all sprites of a 2D scene */
-    bool bEvenLight = false;
-
-    /** True when more than one directional light shines, of which only the brightest lights the scene */
-    bool bSeveralSuns = false;
-
-    /** True when more than one sky light is active, of which only the brightest lights the scene */
-    bool bSeveralSkies = false;
+    /** The suns and skies of the world */
+    FFoundLights Found;
 
     /** True when the reach of each point and spot light is drawn over the scene */
     bool bLightRanges = false;

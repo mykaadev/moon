@@ -5,6 +5,7 @@
 #include "Core/Math/Types/FMatrix44.h"
 #include "Rendering/Types/FDetailValues.h"
 #include "Rendering/Types/FLightGrid.h"
+#include "Rendering/Types/FRenderSettings.h"
 #include "Rendering/Types/RenderingTypes.h"
 
 // A corner of a triangle as the GPU reads it
@@ -209,29 +210,11 @@ struct FDrawScene final
     /** Seconds since the last frame, for automatic exposure and the shadow cache */
     float DeltaTime = 0.0f;
 
-    /** True when the pages of the sun's shadow map are kept over frames */
-    bool bShadowCache = true;
-
-    /** True to draw the clouds with fewer steps */
-    bool bFastClouds = false;
-
-    /** True when the camera skips meshes hidden behind what it saw last frame */
-    bool bOcclusionCulling = true;
-
-    /** True when each pixel's light is worked out once, after all meshes are drawn */
-    bool bVisibilityBuffer = true;
-
-    /** True when edges are smoothed over frames */
-    bool bAntiAliasing = true;
+    /** The settings, as they were when the scene was drawn */
+    FRenderSettings Settings;
 
     /** Which start of the smoothing this is; a view with the history of another one starts anew */
     uint32 SmoothingStart = 0;
-
-    /** The most clusters that the view has room for, its shadows included */
-    int32 MostClusters = 16777216;
-
-    /** The most pixels that what is drawn may stray from the full mesh */
-    float DetailError = 1.0f;
 
     /** What each of the detail rules gives in this view, by their number */
     TArray<FDetailValues> Detail;

@@ -135,7 +135,7 @@ bool LVulkanAntiAliasingLibrary::IsSmoothed(const FDrawScene& Scene)
     const ESceneViewMode Mode = Scene.View.ViewMode;
     const bool bShowsLight =
         Mode == ESceneViewMode::Lit || Mode == ESceneViewMode::ExposureFalseColor || ShowsSmoothing(Mode);
-    return Scene.bAntiAliasing && Scene.View.IsPerspective() && bShowsLight;
+    return Scene.Settings.bAntiAliasing && Scene.View.IsPerspective() && bShowsLight;
 }
 
 bool LVulkanAntiAliasingLibrary::ReserveImages(FVulkanScenePass& Pass)

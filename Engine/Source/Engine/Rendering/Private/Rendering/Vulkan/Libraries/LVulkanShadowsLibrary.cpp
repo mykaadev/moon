@@ -61,7 +61,7 @@ FVulkanShadowFrame LVulkanShadowsLibrary::Plan(FVulkanScenePass& Pass, const MIn
     Shadows.bTurned = !(Last.Sun == Now.Sun);
     const bool bSameCasters = Last.Scene == Now.Scene && (Last.Changes == Now.Changes || Last.Changes + 1 == Now.Changes);
     const bool bSameMap = !Shadows.bTurned && Last.Distance == Now.Distance && !Pass.bNewShadowRules;
-    Shadows.bForgetPages = Shadows.bForgetAll || !Scene.bShadowCache || !bSameCasters || !bSameMap || Pass.bLostOnGpu;
+    Shadows.bForgetPages = Shadows.bForgetAll || !Scene.Settings.bShadowCache || !bSameCasters || !bSameMap || Pass.bLostOnGpu;
 
     // The casters that changed, whose pages are drawn again. The GPU finds those that it moves
     Shadows.bMovesOnGpu = !Shadows.bForgetPages && Pass.Movements != 0 && Pass.bMovesOnGpu;
@@ -99,7 +99,7 @@ float LVulkanShadowsLibrary::GetCasterTexels(const FDrawScene& Scene)
 {
     // Two texels, which the biases cover
     const FShadowSettings& Shadows = Scene.View.Shadows;
-    return Scene.DetailError > 0.0f ? LMathLibrary::Min(2.0f, Shadows.DepthBias + Shadows.NormalBias) : 0.0f;
+    return Scene.Settings.DetailError > 0.0f ? LMathLibrary::Min(2.0f, Shadows.DepthBias + Shadows.NormalBias) : 0.0f;
 }
 
 FVector LVulkanShadowsLibrary::UpdateSun(FVulkanScenePass& Pass)
@@ -114,7 +114,7 @@ FVector LVulkanShadowsLibrary::UpdateSun(FVulkanScenePass& Pass)
         State.SunStep = Step;
     }
     const bool bSteady = State.BetweenSunSteps > SteadySunSeconds || State.SinceSunStep > SteadySunSeconds;
-    return Pass.Scene->bShadowCache && bSteady ? Step : LShadowPagesLibrary::GetSunDirection(Pass.Scene->View, false);
+    return Pass.Scene->Settings.bShadowCache && bSteady ? Step : LShadowPagesLibrary::GetSunDirection(Pass.Scene->View, false);
 }
 
 LVulkanShadowsLibrary::FLayout LVulkanShadowsLibrary::GetLayout(int32 LevelCount, int32 PageCount)

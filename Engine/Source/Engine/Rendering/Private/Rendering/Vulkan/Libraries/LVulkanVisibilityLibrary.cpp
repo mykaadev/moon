@@ -21,7 +21,7 @@ bool LVulkanVisibilityLibrary::IsUsed(const FVulkanScenePass& Pass)
     const ESceneViewMode Mode = Pass.Scene->View.ViewMode;
     const bool bDrawing = Mode == ESceneViewMode::Wireframe || Mode == ESceneViewMode::Complexity
         || Mode == ESceneViewMode::Overdraw;
-    return Pass.Scene->bVisibilityBuffer && !bDrawing;
+    return Pass.Scene->Settings.bVisibilityBuffer && !bDrawing;
 }
 
 void LVulkanVisibilityLibrary::Reserve(FVulkanScenePass& Pass)

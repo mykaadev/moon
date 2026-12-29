@@ -58,9 +58,9 @@ void MWorldRenderer::ApplyCamera(const FRenderFrame& Frame)
 
 void MWorldRenderer::DrawMeshes(MWorld& World, const FRenderFrame& Frame, MWorld* Overlay)
 {
-    WarnOnRise(Frame.bSeveralSuns, bSeveralSuns,
+    WarnOnRise(Frame.Found.SunCount > 1, bSeveralSuns,
         "The scene has several directional lights; only one lights it: the sun of its Sky, or the brightest without a Sky. Turn the others off or remove them.");
-    WarnOnRise(Frame.bSeveralSkies, bSeveralSkies,
+    WarnOnRise(Frame.Found.SkyCount > 1, bSeveralSkies,
         "The scene has several sky lights; only the brightest lights it. Turn the others off or remove them.");
     if (!Frame.bScene)
     {

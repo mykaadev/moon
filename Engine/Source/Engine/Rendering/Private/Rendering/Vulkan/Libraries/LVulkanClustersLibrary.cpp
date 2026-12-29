@@ -157,7 +157,7 @@ void LVulkanClustersLibrary::GrowRoom(FVulkanScenePass& Pass, uint64 Wanted)
         // The rest of the free memory is for textures and meshes that load later
         Room = LMathLibrary::Clamp(Wanted, Room, Room + Pass.Device->GetFreeMemory() / 4 / BytesEach);
     }
-    Room = LMathLibrary::Min(Room, static_cast<uint64>(Pass.Scene->MostClusters));
+    Room = LMathLibrary::Min(Room, static_cast<uint64>(Pass.Scene->Settings.MostClusters));
 }
 
 void LVulkanClustersLibrary::CopyUsed(FVulkanScenePass& Pass)

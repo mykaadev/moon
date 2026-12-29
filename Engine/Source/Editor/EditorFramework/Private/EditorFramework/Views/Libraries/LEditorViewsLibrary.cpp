@@ -7,6 +7,7 @@
 #include "World/Components/CCameraComponent.h"
 #include "World/Components/CSkyLightComponent.h"
 #include "World/Objects/MWorld.h"
+#include "World/Types/FScenePlane.h"
 
 // The light a scene with no lights of its own gets: a sun at noon from the side, and a clear sky
 static constexpr FVector DefaultSunDirection = FVector(-0.45f, -0.3f, -0.84f);
@@ -17,6 +18,7 @@ FRenderFrame LEditorViewsLibrary::MakeFrame(MWorld& World, const MEditorViewCame
 {
     FRenderFrame Frame;
     Frame.bScene = true;
+    Frame.Plane = FScenePlane::Of(World);
     FSceneView& Scene = Frame.Scene;
     Scene.Eye = View.GetPose().GetEye();
     Scene.Rotation = View.GetPose().GetRotation();
@@ -54,14 +56,11 @@ FRenderFrame LEditorViewsLibrary::MakeFrame(MWorld& World, const MEditorViewCame
     }
 
     // The scene's lights, or a sun and a sky, so a new scene is never black
-    const LRenderFramesLibrary::FFoundLights Found = LRenderFramesLibrary::AddLights(World, Scene);
-    if (!Found.bAny)
+    Frame.Found = LRenderFramesLibrary::AddLights(World, Scene);
+    if (!Frame.Found.bAny)
     {
         SetDefaultLight(Scene);
     }
-    Frame.bEvenLight = Found.bAny;
-    Frame.bSeveralSuns = Found.SunCount > 1;
-    Frame.bSeveralSkies = Found.SkyCount > 1;
     return Frame;
 }
 

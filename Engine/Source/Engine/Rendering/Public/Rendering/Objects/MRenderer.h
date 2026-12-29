@@ -373,32 +373,11 @@ private: // Variables
     /** True once the frame was sent to the GPU */
     bool bSubmitted = false;
 
-    /** True when the pages of the sun's shadow map are kept over frames */
-    bool bShadowCache = true;
-
     /** True once it was told that some mesh has no room for its pose */
     bool bToldNoRoomForPose = false;
 
-    /** True to draw the clouds with fewer steps */
-    bool bFastClouds = false;
-
-    /** True when the camera skips meshes hidden behind others */
-    bool bOcclusionCulling = true;
-
-    /** True when each pixel's light is worked out once, after all meshes are drawn */
-    bool bVisibilityBuffer = true;
-
-    /** True when edges are smoothed over frames */
-    bool bAntiAliasing = true;
-
     /** How often RestartSmoothing was called */
     uint32 SmoothingStart = 0;
-
-    /** The most clusters that one view has room for, its shadows included */
-    int32 MostClusters = 16777216;
-
-    /** The most pixels that what is drawn may stray from the full mesh */
-    float DetailError = 1.0f;
 
     /** The color that each frame starts with */
     FColor ClearColor = FColor::Black();

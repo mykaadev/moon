@@ -19,7 +19,7 @@ FPosedView LPosedDetailLibrary::MakeView(const FDrawScene& Scene)
     View.Eye = From.Eye;
     View.Planes = LRenderViewsLibrary::GetCullPlanes(From, Scene.ViewProjection);
     View.Pixel = LVulkanCullingLibrary::GetDetailView(Scene, 1.0f);
-    View.DetailError = Scene.DetailError;
+    View.DetailError = Scene.Settings.DetailError;
     View.Values = Scene.Detail;
     if (From.bSunShadows && From.Shadows.Distance > 0.0f)
     {

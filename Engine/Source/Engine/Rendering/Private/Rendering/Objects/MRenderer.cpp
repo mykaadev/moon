@@ -120,17 +120,10 @@ bool MRenderer::IsVSync() const
 
 void MRenderer::ApplySettings()
 {
-    const FRenderSettings& Values = Settings->GetSettings<FRenderSettings>();
-    bShadowCache = Values.bShadowCache;
-    bFastClouds = Values.bFastClouds;
-    bOcclusionCulling = Values.bOcclusionCulling;
-    bVisibilityBuffer = Values.bVisibilityBuffer;
-    bAntiAliasing = Values.bAntiAliasing;
-    MostClusters = LMathLibrary::Max(Values.MostClusters, 0);
-    DetailError = LMathLibrary::Max(Values.DetailError, 0.0f);
+    // Each scene takes the settings when it starts; only the swapchain must be told
     if (Swapchain.IsValid())
     {
-        Swapchain->SetVSync(Values.bVSync);
+        Swapchain->SetVSync(IsVSync());
     }
 }
 

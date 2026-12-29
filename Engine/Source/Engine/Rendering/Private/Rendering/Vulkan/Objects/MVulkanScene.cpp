@@ -270,7 +270,7 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
     LVulkanMeshPassLibrary::WriteConstants(Pass, Shadows);
 
     // The draws: a set for the camera and one for the shadow pages, with the second pass's set last
-    const bool bOcclusion = Scene.bOcclusionCulling && Scene.View.IsPerspective();
+    const bool bOcclusion = Scene.Settings.bOcclusionCulling && Scene.View.IsPerspective();
     Pass.SecondView = Shadows.bDrawn ? 2 : 1;
     const TArray<MInstanceScene::FBatch> Batches =
         LVulkanSceneDrawsLibrary::WriteDraws(Pass, Instances, Pass.SecondView + (bOcclusion ? 1 : 0), bOcclusion);

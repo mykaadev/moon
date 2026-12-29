@@ -9,20 +9,6 @@
 // Builds a world's render frame: the plain data that rendering reads instead of the world
 class LRenderFramesLibrary final
 {
-public: // Types
-    /** The sun and sky lights a world holds */
-    struct FFoundLights final
-    {
-        /** True when the world has an active sun, sky light or sky */
-        bool bAny = false;
-
-        /** The suns that shine */
-        int32 SunCount = 0;
-
-        /** The active sky lights */
-        int32 SkyCount = 0;
-    };
-
 public: // Functions
     LRenderFramesLibrary() = delete;
 
@@ -34,8 +20,8 @@ public: // Functions
     static void AddPostProcesses(
         class MWorld& World, FEntity Camera, const class MPostProcessRegistry& PostProcesses, FSceneView& View);
 
-    /** Adds the debug shapes of World's subsystems and Debug to Frame, placed at Alpha */
-    static void AddDebugShapes(const class SDebugDrawSubsystem& Debug, class MWorld& World, float Alpha, struct FRenderFrame& Frame);
+    /** Adds to Frame all that Debug shows over World, such as shapes and the reach of lights, placed at Alpha; nothing without Debug */
+    static void AddDebugViews(const class SDebugDrawSubsystem* Debug, class MWorld& World, float Alpha, FRenderFrame& Frame);
 
     /** Lights View with World's brightest sun and sky light; returns the lights found */
     static FFoundLights AddLights(class MWorld& World, FSceneView& View);

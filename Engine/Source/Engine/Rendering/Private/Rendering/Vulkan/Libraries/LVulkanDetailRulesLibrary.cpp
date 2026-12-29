@@ -21,7 +21,7 @@ void LVulkanDetailRulesLibrary::Plan(FVulkanScenePass& Pass)
     {
         const FDetailValues& Values = Scene.Detail[Index];
         FGpuDetailRule& Camera = Rules[Index];
-        Camera.Error = Scene.DetailError * Values.Camera.Error;
+        Camera.Error = Scene.Settings.DetailError * Values.Camera.Error;
         Camera.LeastSize = Values.Camera.LeastSize;
         FGpuDetailRule& Shadow = Rules[Count + Index];
         Shadow.Error = CasterTexels * Values.Shadows.Error;

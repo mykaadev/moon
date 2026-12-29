@@ -3,6 +3,7 @@
 #include "Assets/Meshes/Libraries/LMeshDetailLibrary.h"
 #include "Assets/Meshes/Types/FMeshData.h"
 #include "Assets/Meshes/Types/FMeshPose.h"
+#include "Core/Settings/Registries/MSettingRegistry.h"
 #include "Rendering/Assets/AMaterialAsset.h"
 #include "Rendering/Assets/AStaticMeshAsset.h"
 #include "Rendering/Assets/ATextureAsset.h"
@@ -27,14 +28,8 @@ void MRenderer::StartScene(const FSceneView& View, int32 InstanceScene)
     Scene.ViewportPosition = Area.Position;
     Scene.ViewportSize = Size;
     Scene.DeltaTime = FrameSeconds;
-    Scene.bShadowCache = bShadowCache;
-    Scene.bFastClouds = bFastClouds;
-    Scene.bOcclusionCulling = bOcclusionCulling;
-    Scene.bVisibilityBuffer = bVisibilityBuffer;
-    Scene.bAntiAliasing = bAntiAliasing;
+    Scene.Settings = Settings->GetSettings<FRenderSettings>();
     Scene.SmoothingStart = SmoothingStart;
-    Scene.MostClusters = MostClusters;
-    Scene.DetailError = DetailError;
     Scene.Detail = LDetailRulesLibrary::GetValues(*DetailRules, View);
     Scene.Instances = &GetInstanceScene(InstanceScene);
     for (const FRenderParticles& Particles : View.Particles)

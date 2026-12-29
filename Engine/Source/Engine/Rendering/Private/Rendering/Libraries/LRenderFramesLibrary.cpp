@@ -32,10 +32,7 @@ FRenderFrame LRenderFramesLibrary::Build(
     {
         World.GetViews().Add(Frame.Scene.GetWorldView());
     }
-    const FFoundLights Found = AddLights(World, Frame.Scene);
-    Frame.bEvenLight = Found.bAny;
-    Frame.bSeveralSuns = Found.SunCount > 1;
-    Frame.bSeveralSkies = Found.SkyCount > 1;
+    Frame.Found = AddLights(World, Frame.Scene);
     AddLocalLights(World, Alpha, Frame.Lights);
 
     // A view mode shows the scene's own colors, which a post process would change
@@ -49,18 +46,8 @@ FRenderFrame LRenderFramesLibrary::Build(
         }
     }
 
-    Frame.bLightRanges = Debug != nullptr && Debug->IsShown(LRenderViewsLibrary::RangesCategory);
-    Frame.bPartBoxes = Debug != nullptr && Debug->IsShown(LRenderViewsLibrary::PartsCategory);
-    Frame.WindView = LRenderViewsLibrary::GetWindView(Debug);
-
     AddSprites(World, Frame.Plane, Alpha, Frame.Sprites);
-
-    // Shipping draws no debug shapes, so it never asks the subsystems for theirs
-    if (Debug != nullptr && !ENGINE_BUILD_SHIPPING)
-    {
-        AddDebugShapes(*Debug, World, Alpha, Frame);
-    }
-
+    AddDebugViews(Debug, World, Alpha, Frame);
     Frame.bFlatEffects = Frame.Plane.bFlat && !Frame.Scene.IsPerspective();
 
     // A perspective camera shows a 3D scene even when it is empty
@@ -154,11 +141,24 @@ void LRenderFramesLibrary::AddSprites(
     }
 }
 
-void LRenderFramesLibrary::AddDebugShapes(const SDebugDrawSubsystem& Debug, MWorld& World, float Alpha, FRenderFrame& Frame)
+void LRenderFramesLibrary::AddDebugViews(const SDebugDrawSubsystem* Debug, MWorld& World, float Alpha, FRenderFrame& Frame)
 {
+    if (Debug == nullptr)
+    {
+        return;
+    }
+    Frame.bLightRanges = Debug->IsShown(LRenderViewsLibrary::RangesCategory);
+    Frame.bPartBoxes = Debug->IsShown(LRenderViewsLibrary::PartsCategory);
+    Frame.WindView = LRenderViewsLibrary::GetWindView(Debug);
+    if constexpr (ENGINE_BUILD_SHIPPING)
+    {
+        // Shipping draws no debug shapes, so it never asks the subsystems for theirs
+        return;
+    }
+
     // The subsystems' shapes first, so the ones gameplay asked for draw on top
-    World.AddDebugShapes(Debug, Alpha, Frame.DebugShapes);
-    for (const FDebugShape& Shape : Debug.GetShapes())
+    World.AddDebugShapes(*Debug, Alpha, Frame.DebugShapes);
+    for (const FDebugShape& Shape : Debug->GetShapes())
     {
         Frame.DebugShapes.Add(Shape);
     }
@@ -220,7 +220,7 @@ FCameraView LRenderFramesLibrary::GetPlaneView(const FRenderFrame& Frame, FVecto
         Frame.Plane, Frame.Camera.Center, LMathLibrary::Min(PictureSize.X, PictureSize.Y) / Frame.Camera.ViewSize);
 }
 
-LRenderFramesLibrary::FFoundLights LRenderFramesLibrary::AddLights(MWorld& World, FSceneView& View)
+FFoundLights LRenderFramesLibrary::AddLights(MWorld& World, FSceneView& View)
 {
     // The brightest sun and the brightest sky
     FFoundLights Found;

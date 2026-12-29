@@ -156,14 +156,7 @@ void MViewportTool::RenderScene(MRenderer& Renderer, const FRenderViewDesc& Mode
     {
         return Editor.IsPlaying() || !Editor.IsHiddenInEditor(Entity);
     });
-    Frame.bLightRanges = Debug != nullptr && Debug->IsShown(LRenderViewsLibrary::RangesCategory);
-    Frame.bPartBoxes = Debug != nullptr && Debug->IsShown(LRenderViewsLibrary::PartsCategory);
-    Frame.WindView = LRenderViewsLibrary::GetWindView(Debug);
-    Frame.Plane = FScenePlane::Of(World);
-    if (Debug != nullptr)
-    {
-        LRenderFramesLibrary::AddDebugShapes(*Debug, World, 1.0f, Frame);
-    }
+    LRenderFramesLibrary::AddDebugViews(Debug, World, 1.0f, Frame);
     Frame.Outline = LViewportSceneLibrary::MakeOutline(Data, Editor, LUILibrary::GetStyle().Colors.Accent);
     if (Data.bShowGrid)
     {

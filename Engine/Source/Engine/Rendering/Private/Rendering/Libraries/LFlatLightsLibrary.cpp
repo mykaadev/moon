@@ -18,14 +18,14 @@ static float Cross(FVector2 From, FVector2 To)
 
 bool LFlatLightsLibrary::AreLit(const FRenderFrame& Frame)
 {
-    return Frame.Plane.bFlat && Frame.Scene.ViewMode == ESceneViewMode::Lit && (Frame.bEvenLight || !Frame.Lights.IsEmpty());
+    return Frame.Plane.bFlat && Frame.Scene.ViewMode == ESceneViewMode::Lit && (Frame.Found.bAny || !Frame.Lights.IsEmpty());
 }
 
 FFlatLights LFlatLightsLibrary::Make(const FRenderFrame& Frame, FVector2 Min, FVector2 Max)
 {
     FFlatLights Made;
     Made.Plane = Frame.Plane;
-    if (Frame.bEvenLight)
+    if (Frame.Found.bAny)
     {
         // A sky of one brightness gives pi times its nits in lux
         Made.Even = Frame.Scene.SkyLight * LMathLibrary::Pi + Frame.Scene.SunLight;
