@@ -140,8 +140,9 @@ TEST_CASE("A model that is far away takes fewer poses, and moves softly between 
 {
     MAnimationTest Test;
     const FEntity Hero = BeginModel(Test);
-    FSceneView View;
+    FWorldView View;
     View.Eye = FVector(-100000.0f, 0.0f, 0.0f);
+    View.HalfHeightAway = 0.5f;
     LAnimatorsLibrary::Play(Hero, "Rise");
     const float Seconds = 1.0f / 60.0f;
     const CAnimatorPoseComponent* Pose = nullptr;
@@ -149,7 +150,7 @@ TEST_CASE("A model that is far away takes fewer poses, and moves softly between 
     int32 Made = 0;
     for (int32 Index = 1; Index <= 40; ++Index)
     {
-        Test.World->AddToView(View);
+        Test.World->GetViews().Add(View);
         const float Now = Step(Test, Hero, Seconds).Z;
         const float Late = static_cast<float>(Index) * Seconds * 100.0f - Now;
         CHECK(Now >= Last);
@@ -165,7 +166,7 @@ TEST_CASE("A model that is far away takes fewer poses, and moves softly between 
     View.Eye = FVector(-200.0f, 0.0f, 0.0f);
     for (int32 Index = 0; Index < 8; ++Index)
     {
-        Test.World->AddToView(View);
+        Test.World->GetViews().Add(View);
         Last = Step(Test, Hero, Seconds).Z;
     }
     CHECK(Last == doctest::Approx(80.0f));

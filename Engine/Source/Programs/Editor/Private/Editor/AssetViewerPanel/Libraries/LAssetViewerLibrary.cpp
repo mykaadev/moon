@@ -451,7 +451,10 @@ FRenderFrame LAssetViewerLibrary::MakeFrame(FAssetViewerData& Data, MEditor& Edi
     }
     if (Data.bSceneLight)
     {
+        // Its light and its air, but not the effects that play in it
+        TArray<FRenderParticles> Own = MoveTemp(Frame.Scene.Particles);
         (void)LRenderFramesLibrary::AddLights(Editor.GetShownWorld(), Frame.Scene);
+        Frame.Scene.Particles = MoveTemp(Own);
     }
     Frame.DebugShapes = Data.Shapes;
     if (Data.bShowGrid && Data.Preview.IsValid())

@@ -11,6 +11,7 @@
 #include "Core/Math/Types/FVector.h"
 #include "Rendering/Types/FRenderParticles.h"
 #include "World/Types/ComponentsTypes.h"
+#include "World/Views/Types/FWorldView.h"
 
 #include <cstring>
 #include <type_traits>
@@ -473,6 +474,9 @@ struct FSceneView final
 
     /** The tangent of half the vertical field of view, kept between 1 and 170 degrees */
     [[nodiscard]] float GetTanHalfFieldOfView() const;
+
+    /** The view as the systems of a world know it, whatever the shape of the picture */
+    [[nodiscard]] FWorldView GetWorldView() const;
 
     /** True with perspective, false for a flat view */
     [[nodiscard]] bool IsPerspective() const { return Projection == ECameraProjection::Perspective; }

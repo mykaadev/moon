@@ -50,25 +50,20 @@ struct FParticlePart final
     FVector Max = FVector::One() * -1.0e30f;
 };
 
-// True when some of the ball around Middle may be on the picture of View, whatever the shape of the picture
-static bool MayBeSeen(const FSceneView& View, const FVector& Middle, float Radius)
+/** True when Views, one or all of a world, may see particles of Emitter */
+template <typename ViewsType>
+static bool MaySee(const ViewsType& Views, const FEmitterRun& Emitter)
 {
-    if (!View.IsPerspective())
-    {
-        return true;
-    }
+    const FRenderParticles& Drawn = Emitter.Drawn;
+    return Emitter.Count > 0 && Emitter.Shown.IsValid()
+        && Views.MaySee((Drawn.BoundsMin + Drawn.BoundsMax) * 0.5f, (Drawn.BoundsMax - Drawn.BoundsMin).Length() * 0.5f);
+}
 
-    // The picture is taken to be at most this many times as wide as it is high
-    static constexpr float Widest = 2.6f;
-    const FVector Away = Middle - View.Eye;
-    const float Along = FVector::DotProduct(Away, View.GetForward());
-    if (Along < -Radius)
-    {
-        return false;
-    }
-    const float Slope = View.GetTanHalfFieldOfView() * Widest;
-    const float Aside = LMathLibrary::Sqrt(LMathLibrary::Max(FVector::DotProduct(Away, Away) - Along * Along, 0.0f));
-    return Aside <= LMathLibrary::Max(Along, 0.0f) * Slope + Radius * LMathLibrary::Sqrt(1.0f + Slope * Slope);
+/** True when Views may see where Run plays, or some of its particles */
+static bool MaySee(const MWorldViews& Views, const FEffectRun& Run)
+{
+    return Views.MaySee(Run.Place.Location, RoomAround * LMathLibrary::Max(Run.Place.GetScale(), 1.0f))
+        || Run.Emitters.ContainsByPredicate([&Views](const FEmitterRun& Emitter) { return MaySee(Views, Emitter); });
 }
 
 SEffectsSubsystem::SEffectsSubsystem() = default;
@@ -333,7 +328,7 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
 
         // One that never ends rests while nobody sees it, and catches up once somebody does
         const bool bEndless = !Run.bStopped && !Effect->Emitters.ContainsByPredicate([](const FParticleEmitter& Emitter) { return !Emitter.bLoops && !Emitter.WaitsForOthers(); });
-        if (Run.bStarted && !Run.bSeen && bEndless && !bKeepsMoving)
+        if (Run.bStarted && bEndless && !bKeepsMoving && !MaySee(World.GetViews(), Run))
         {
             Run.Rested += Passed;
             continue;
@@ -355,7 +350,6 @@ void SEffectsSubsystem::OnUpdate(MWorld& World, float DeltaTime)
         }
         Run.bStarted = true;
         Run.Rested = 0.0f;
-        Run.bSeen = Run.bSeen && Passed <= 0.0f;
         Run.Fall = Fall;
         Run.Scene = &Scene;
         Run.Wind = LWindsLibrary::GetVelocity(Wind, Run.Place.Location);
@@ -499,22 +493,16 @@ void SEffectsSubsystem::OnOriginShifted(MWorld&, const FVector& Offset)
     }
 }
 
-void SEffectsSubsystem::AddToView(MWorld&, FSceneView& View)
+void SEffectsSubsystem::AddToView(MWorld&, FSceneView& View) const
 {
+    const FWorldView Seen = View.GetWorldView();
     for (const TUniquePtr<FEffectRun>& Run : Runs)
     {
-        Run->bSeen = Run->bSeen || MayBeSeen(View, Run->Place.Location, RoomAround * LMathLibrary::Max(Run->Place.GetScale(), 1.0f));
         for (const FEmitterRun& Emitter : Run->Emitters)
         {
-            if (Emitter.Count > 0 && Emitter.Shown.IsValid()
-                && MayBeSeen(View, (Emitter.Drawn.BoundsMin + Emitter.Drawn.BoundsMax) * 0.5f, (Emitter.Drawn.BoundsMax - Emitter.Drawn.BoundsMin).Length() * 0.5f))
+            // The shadow of a mesh may be seen without it, and the views of the editor share the meshes that are kept
+            if (MaySee(Seen, Emitter) || (Emitter.Count > 0 && Emitter.Drawn.Meshes.IsValid()))
             {
-                Run->bSeen = true;
-                View.Particles.Add(Emitter.Drawn);
-            }
-            else if (Emitter.Count > 0 && Emitter.Drawn.Meshes.IsValid())
-            {
-                // Its shadow may still be seen, and the views of the editor share the meshes that are kept
                 View.Particles.Add(Emitter.Drawn);
             }
         }

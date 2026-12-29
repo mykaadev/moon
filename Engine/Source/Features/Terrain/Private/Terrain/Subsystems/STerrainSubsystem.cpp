@@ -673,11 +673,22 @@ void STerrainSubsystem::SetViews(MWorld& World, FMade& Made)
     const float Pixels = Made.Entity.IsValid() && Made.Entity.HasComponent<CTerrainComponent>()
         ? Made.Entity.GetComponent<CTerrainComponent>().DetailError
         : 0.0f;
-    const FEntity Camera =
-        World.GetType() != EWorldType::Edit && Pixels > 0.0f ? World.FindViewCamera() : FEntity();
-    if (Camera.IsValid())
+    if (World.GetType() != EWorldType::Edit && Pixels > 0.0f)
     {
-        Views.Add(LCamerasLibrary::GetDetailView(Camera, Pixels).ToLocal(Made.Entity.ComputeWorldTransform()));
+        const auto Add = [&Views, &Made, Pixels](const FWorldView& View)
+        {
+            Views.Add(View.GetDetailView(Pixels, MWorldViews::Lines).ToLocal(Made.Entity.ComputeWorldTransform()));
+        };
+        for (const FWorldView& View : World.GetViews().GetAll())
+        {
+            Add(View);
+        }
+
+        // Before the first picture, so that it needs no ground that nobody will see
+        if (const FEntity Camera = Views.IsEmpty() ? World.FindViewCamera() : FEntity(); Camera.IsValid())
+        {
+            Add(LCamerasLibrary::GetView(Camera));
+        }
     }
     if (Made.Chunks.IsValid())
     {

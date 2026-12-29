@@ -309,7 +309,9 @@ TEST_CASE("Particles.Play")
         View.Rotation = Looks;
         for (float Passed = 0.0f; Passed < Seconds; Passed += 1.0f / 60.0f)
         {
+            World->GetViews().EndFrame();
             Effects.OnUpdate(*World, 1.0f / 60.0f);
+            World->GetViews().Add(View.GetWorldView());
             View.Particles.Clear();
             Effects.AddToView(*World, View);
         }

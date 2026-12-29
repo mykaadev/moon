@@ -51,6 +51,7 @@ TEST_CASE("The wind goes around and over a wall: calm behind it, faster beside a
             World->Update(0.05f);
             View = FSceneView();
             View.Eye = Eye;
+            World->GetViews().Add(View.GetWorldView());
             LRenderFramesLibrary::AddLights(*World, View);
         }
         return View.Wind.GetValue();

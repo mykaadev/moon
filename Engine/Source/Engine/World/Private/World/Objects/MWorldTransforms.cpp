@@ -27,6 +27,7 @@ void MWorld::ShiftOrigin(const FVector& Offset)
         return;
     }
     Origin += FDoubleVector::From(Offset);
+    Views.Shift(Offset);
 
     // Children move with their parents, but one whose parent has no transform hangs from nothing
     for (const auto [Handle, Transform] : Registry.view<CTransformComponent>().each())

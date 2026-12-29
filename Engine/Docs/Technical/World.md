@@ -304,6 +304,33 @@ The connection ends with the behavior. To offer an event of your own, make a `TB
 
 `Entity.SetActive(false)` hides an entity and its children, and stops their behaviors. `SetEnabled(false)` stops one behavior only.
 
+### Rest while nobody looks
+
+What only looks good can rest while no picture shows it. The world knows from where the last frame was drawn:
+
+```cpp
+void SFirefliesSubsystem::OnUpdate(MWorld& World, float DeltaTime)
+{
+    const MWorldViews& Views = World.GetViews();
+    for (FSwarm& Swarm : Swarms)
+    {
+        if (Views.MaySee(Swarm.Middle, Swarm.Radius))
+        {
+            Move(Swarm, DeltaTime);
+        }
+    }
+}
+```
+
+| Function | Result |
+| --- | --- |
+| `MaySee(Middle, Radius)` | True when some of the ball may be in the picture |
+| `MaySeeWithShadow(Middle, Radius)` | The same for a thing whose shadow may be in the picture without it |
+| `GetDistance(Location)` | How far the closest eye is, in centimeters |
+| `GetPixels(Middle, Size)` | How large the thing is, in pixels of a picture that is 2160 high |
+
+They work in 2D and in 3D, and with several views. While nothing has drawn the world, as in a test, everything counts as seen from close up. Do not let the rules of the game depend on them: a hit must count behind the camera too.
+
 ### Animate a value
 
 `STweensSubsystem` changes a value during some time. This makes an entity grow and shrink one time:

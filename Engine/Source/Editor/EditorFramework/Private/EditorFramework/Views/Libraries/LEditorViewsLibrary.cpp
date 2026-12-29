@@ -25,6 +25,7 @@ FRenderFrame LEditorViewsLibrary::MakeFrame(MWorld& World, const MEditorViewCame
     Scene.ViewSize = LMathLibrary::Max(LMathLibrary::Min(PictureSize.X, PictureSize.Y), 1.0f) / LMathLibrary::Max(View.GetPose().PixelsPerCentimeter, 1.0e-6f);
     Scene.NearClip = 2.0f;
     LRenderViewsLibrary::SetMode(Mode, Scene);
+    World.GetViews().Add(Scene.GetWorldView());
 
     // A view that draws no light, such as Unlit, needs no point or spot light
     Frame.bLocalLights = LRenderViewsLibrary::HasSceneLight(Mode.Output);

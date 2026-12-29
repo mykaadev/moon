@@ -62,8 +62,6 @@ void SAnimatorsSubsystem::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
 
 void SAnimatorsSubsystem::OnUpdate(MWorld& World, float)
 {
-    Eyes = MoveTemp(NextEyes);
-    NextEyes.SetNum(0);
     Move(World, EWhich::InRealTime, Session != nullptr ? Session->GetFrameSeconds() : 0.0f);
     ShowPoses(World);
 }
@@ -184,13 +182,15 @@ bool SAnimatorsSubsystem::Prepare(FAnimatorMove& Move, float DeltaTime) const
     }
 
     // What hangs from a bone has to be there in each step
+    const MWorldViews& Views = Entity.GetWorld()->GetViews();
     Move.bHeld = LBoneAttachmentsLibrary::HasAny(Entity);
     Move.bSeen = Shown->bVisible || Move.bHeld;
-    if (const CTransformComponent* const Transform = Entity.FindComponent<CTransformComponent>(); Transform != nullptr && DeltaTime > 0.0f && !Eyes.IsEmpty() && !Move.bHeld && !Animator.bIgnoreTimeScale)
+    if (const CTransformComponent* const Transform = Entity.FindComponent<CTransformComponent>(); Transform != nullptr && DeltaTime > 0.0f && !Views.GetAll().IsEmpty() && !Move.bHeld && !Animator.bIgnoreTimeScale)
     {
         const FVector Scale = Transform->World.Scale;
         const float Size = (Move.Mesh->BoundsMax - Move.Mesh->BoundsMin).Length() * LMathLibrary::Max(LMathLibrary::Abs(Scale.X), LMathLibrary::Max(LMathLibrary::Abs(Scale.Y), LMathLibrary::Abs(Scale.Z)));
-        Move.StepsBetween = Size > 0.0f ? LPoseRatesLibrary::GetStepsBetween(LPoseRatesLibrary::GetPixels(Eyes, Transform->World.Location, Size), DeltaTime) : 1;
+        const float Pixels = Views.MaySeeWithShadow(Transform->World.Location, Size) ? Views.GetPixels(Transform->World.Location, Size) : 0.0f;
+        Move.StepsBetween = Size > 0.0f ? LPoseRatesLibrary::GetStepsBetween(Pixels, DeltaTime) : 1;
     }
     return true;
 }
@@ -438,26 +438,6 @@ void SAnimatorsSubsystem::WorkPose(CAnimatorPoseComponent& Pose)
     Pose.bShown = Pose.bShown && Pose.Last == Pose.Now;
     Pose.bDue = false;
     Pose.StepsPassed = 0;
-}
-
-void SAnimatorsSubsystem::AddToView(MWorld&, FSceneView& View)
-{
-    FPoseEye& Eye = NextEyes.Emplace();
-    Eye.Place = View.Eye;
-    Eye.bPerspective = View.Projection == ECameraProjection::Perspective;
-    const float Half = Eye.bPerspective ? View.GetTanHalfFieldOfView() : View.ViewSize * 0.5f;
-    Eye.PixelsPerCentimeter = LPoseRatesLibrary::ScreenLines * 0.5f / LMathLibrary::Max(Half, 1.0e-3f);
-}
-
-void SAnimatorsSubsystem::OnOriginShifted(MWorld&, const FVector& Offset)
-{
-    for (TArray<FPoseEye>* const Each : {&Eyes, &NextEyes})
-    {
-        for (FPoseEye& Eye : *Each)
-        {
-            Eye.Place = Eye.Place - Offset;
-        }
-    }
 }
 
 void SAnimatorsSubsystem::ShowPoses(MWorld& World)

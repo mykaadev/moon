@@ -22,7 +22,7 @@ public: // Functions
     void Initialize(class MSession& Session) override;
 
     /** Puts World's sky, sun and fog into View; leaves View alone without them */
-    void AddToView(class MWorld& World, struct FSceneView& View) override;
+    void AddToView(class MWorld& World, struct FSceneView& View) const override;
 
     /** Moves the clouds of World and the gusts of its wind, and lets the wind flow around what is solid */
     void OnUpdate(class MWorld& World, float DeltaTime) override;
@@ -50,24 +50,24 @@ private: // Types
 
 private: // Functions
     /** Puts World's sky and its sun into View */
-    void AddSky(class MWorld& World, struct FSceneView& View);
+    void AddSky(class MWorld& World, struct FSceneView& View) const;
 
     /** Puts World's stars and its moon into the sky of View */
-    void AddNight(class MWorld& World, struct FSceneView& View);
+    void AddNight(class MWorld& World, struct FSceneView& View) const;
 
     /** Lights View by the moon of Sky while that is up, its sun being down */
     static void UseMoonlight(struct FSceneView& View, struct FRenderSky& Sky);
 
     /** Puts World's clouds into the sky of View */
-    void AddClouds(class MWorld& World, struct FSceneView& View);
+    void AddClouds(class MWorld& World, struct FSceneView& View) const;
 
     /** Puts World's fog into View */
-    void AddFog(class MWorld& World, struct FSceneView& View);
+    void AddFog(class MWorld& World, struct FSceneView& View) const;
 
     /** Puts World's wind into View */
-    void AddWind(class MWorld& World, struct FSceneView& View);
+    void AddWind(class MWorld& World, struct FSceneView& View) const;
 
-    /** Lets Wind flow around the colliders of World for DeltaTime seconds, near the eye that saw it last */
+    /** Lets Wind flow around the colliders of World for DeltaTime seconds, near the eye of the first picture */
     void MoveAir(class MWorld& World, const FRenderWind& Wind, float DeltaTime);
 
     /** The wind of World, as if nothing stood in its way */
@@ -112,17 +112,13 @@ private: // Variables
     /** Shares the work of the air among threads; may be null */
     class MJobSystem* Jobs = nullptr;
 
-    /** Where the first view of the last frame looked from; unset before one did */
-    TOptional<FVector> AirEye;
-    bool bNewAirEye = true;
-
     /** How long ago something pushed plants aside, in seconds */
     float SincePush = FRenderWind::PushLasts;
 
     /** The last logged problem of the sky, night, clouds, fog and wind, so each logs once */
-    FStringView SkyProblem;
-    FStringView NightProblem;
-    FStringView CloudProblem;
-    FStringView FogProblem;
-    FStringView WindProblem;
+    mutable FStringView SkyProblem;
+    mutable FStringView NightProblem;
+    mutable FStringView CloudProblem;
+    mutable FStringView FogProblem;
+    mutable FStringView WindProblem;
 };

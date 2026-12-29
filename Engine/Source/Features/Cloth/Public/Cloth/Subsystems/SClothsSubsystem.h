@@ -21,7 +21,6 @@ public: // Functions
     void OnFixedUpdate(class MWorld& World, float FixedDeltaTime) override;
     void OnUpdate(MWorld& World, float DeltaTime) override;
     void OnOriginShifted(MWorld& World, const FVector& Offset) override;
-    void AddToView(MWorld& World, struct FSceneView& View) override;
     //~ End SSubsystem
 
 private: // Functions
@@ -43,10 +42,4 @@ private: // Variables
 
     /** The cloths that move, each at a place that stays */
     TArray<TUniquePtr<FClothState>> Cloths;
-
-    /** Where the views of the last frame look from; none before the first frame */
-    TArray<FVector> Eyes;
-
-    /** The same while the views of this frame are added */
-    TArray<FVector> NextEyes;
 };

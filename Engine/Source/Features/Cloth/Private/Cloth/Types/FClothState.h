@@ -28,6 +28,9 @@ struct FClothState final
     FTransform Place;
     FTransform PlaceBefore;
 
+    /** How far from its entity its farthest point is, in centimeters */
+    float Reach = 0.0f;
+
     /** How many teleports of the entity it has followed */
     uint32 Teleports = 0;
 
@@ -41,7 +44,7 @@ struct FClothState final
     /** The seconds that ripples go by */
     float Time = 0.0f;
 
-    /** True while it is too far away to move, and once it shows that */
+    /** True while it is too far away or out of sight, and does not move, and once it shows that */
     bool bRests = false;
     bool bShown = false;
 };

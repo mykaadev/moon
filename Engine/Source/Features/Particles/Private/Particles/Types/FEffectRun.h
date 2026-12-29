@@ -112,7 +112,6 @@ struct FEffectRun final
     bool bStarted = false;
     bool bStopped = false;
 
-    /** True when a view of the last frame may have shown it, and how long it has rested since one did, in seconds */
-    bool bSeen = true;
+    /** How long it has rested because nobody saw it, in seconds */
     float Rested = 0.0f;
 };

@@ -32,7 +32,7 @@ Top is along Z of the mesh. The side is the left one as you look at its front, a
 ## How it works
 
 1. **Points.** Corners of the mesh at the same place become one point. Threads run along the edges of the triangles, and across from one triangle to the next.
-2. **Steps.** In each fixed step, the engine solves the cloth in eight short parts. Gravity and air push the points. Then the threads pull them back to their length. Many short parts keep cloth from stretching like rubber.
+2. **Steps.** In each fixed step, the engine solves the cloth in eight short parts. The gravity of the scene and the air push the points. Then the threads pull them back to their length. Many short parts keep cloth from stretching like rubber.
 3. **Colliders.** The engine asks the [physics](Physics3D.md) once per step what is near, and pushes the points out of it.
 4. **Picture.** The corners go to the graphics card in each frame, between the last two steps. So cloth moves smoothly at any frame rate, and casts the shadow of its folds.
 
@@ -41,7 +41,7 @@ Top is along Z of the mesh. The side is the left one as you look at its front, a
 The cost grows with the number of points. Each cloth is one piece of work, so several of them share the processor's cores. The zones `Cloth.Move` and `Cloth.Show` tell the time. See [Profiling](Profiling.md).
 
 - A mesh has 8192 points at the most. The meshes `Sheet` and `SideSheet` have 625.
-- A cloth beyond `RestsBeyond`, or on an entity that is off, does not move and costs almost nothing.
+- A cloth beyond `RestsBeyond`, out of sight, or on an entity that is off, does not move and costs almost nothing. Near the edge of the picture it still moves, because its shadow may show.
 
 ## Limits
 

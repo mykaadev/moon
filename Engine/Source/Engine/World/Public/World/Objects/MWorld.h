@@ -11,6 +11,7 @@
 #include "World/Types/FSubsystemEntry.h"
 #include "World/Types/TEntityMap.h"
 #include "World/Types/WorldTypes.h"
+#include "World/Views/Objects/MWorldViews.h"
 
 // The entity storage, kept out of anything games use
 #include <entt/entt.hpp>
@@ -144,6 +145,9 @@ public: // Functions
 
     /** Makes Camera the view camera, switching it on and raising its priority above every other */
     void SetViewCamera(FEntity Camera);
+
+    /** Who looks at the world: what draws a picture of it adds itself, and what may rest unseen asks */
+    [[nodiscard]] MWorldViews& GetViews() { return Views; }
 
     /** Where the world's (0, 0, 0) is, in the universe */
     [[nodiscard]] const FDoubleVector& GetOrigin() const { return Origin; }
@@ -443,6 +447,9 @@ private: // Variables
 
     /** This world's serial number */
     uint64 WorldSerial = NextSerial.FetchAdd(1) + 1;
+
+    /** Who looks at the world */
+    MWorldViews Views;
 
     /** The change lists, by number */
     TArray<FChangeList> ChangeLists;

@@ -37,3 +37,12 @@ float FSceneView::GetTanHalfFieldOfView() const
 {
     return LMathLibrary::Tan(LMathLibrary::DegreesToRadians(LMathLibrary::Clamp(FieldOfView, MinFieldOfView, MaxFieldOfView)) * 0.5f);
 }
+
+FWorldView FSceneView::GetWorldView() const
+{
+    FWorldView View;
+    View.Eye = Eye;
+    View.Forward = GetForward();
+    (IsPerspective() ? View.HalfHeightAway : View.HalfHeight) = IsPerspective() ? GetTanHalfFieldOfView() : LMathLibrary::Max(ViewSize, 1.0f) * 0.5f;
+    return View;
+}

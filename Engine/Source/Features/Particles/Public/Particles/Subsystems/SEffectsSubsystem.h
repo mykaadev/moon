@@ -77,7 +77,7 @@ public: // Functions
     void OnUpdate(class MWorld& World, float DeltaTime) override;
     void OnEditUpdate(MWorld& World, float DeltaTime) override;
     void OnOriginShifted(MWorld& World, const FVector& Offset) override;
-    void AddToView(MWorld& World, struct FSceneView& View) override;
+    void AddToView(MWorld& World, struct FSceneView& View) const override;
     //~ End SSubsystem
 
 private: // Functions

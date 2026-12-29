@@ -27,6 +27,10 @@ FRenderFrame LRenderFramesLibrary::Build(
         Debug != nullptr && Views != nullptr ? Views->FindMode(Debug->GetMode()) : MRenderViewRegistry::Lit, Frame.Scene);
     Frame.Plane = FScenePlane::Of(World);
     AddCamera(World, Alpha, Frame);
+    if (Frame.Camera.bValid)
+    {
+        World.GetViews().Add(Frame.Scene.GetWorldView());
+    }
     const FFoundLights Found = AddLights(World, Frame.Scene);
     Frame.bSeveralSuns = Found.SunCount > 1;
     Frame.bSeveralSkies = Found.SkyCount > 1;

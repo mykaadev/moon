@@ -47,7 +47,7 @@ public: // Functions
     }
 
     /** Adds to View what this subsystem gives the picture, such as a sky */
-    virtual void AddToView([[maybe_unused]] class MWorld& World, [[maybe_unused]] struct FSceneView& View) {}
+    virtual void AddToView([[maybe_unused]] class MWorld& World, [[maybe_unused]] struct FSceneView& View) const {}
 
     /** True while it still makes something the picture will show, such as chunked ground */
     [[nodiscard]] virtual bool IsLoading() const { return false; }

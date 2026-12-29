@@ -99,7 +99,7 @@ Tell the partition what looks at the surface. Each piece then leaves out of memo
 #include "World/Libraries/LCamerasLibrary.h"
 
 // At most 1 pixel of error, in the space of the surface
-Partition.SetViews({LCamerasLibrary::GetDetailView(Camera, 1.0f).ToLocal(SurfaceTransform)});
+Partition.SetViews({LCamerasLibrary::GetView(Camera).GetDetailView(1.0f, MWorldViews::Lines).ToLocal(SurfaceTransform)});
 ```
 
 When the camera comes near, the piece is built again with more detail. When it goes away, the partition takes the clusters to keep from the mesh that it has. Without views, each piece keeps all of them.
@@ -233,7 +233,7 @@ Where two materials meet, the border stays as it is. An open edge, such as the s
 | --- | --- | --- |
 | `FMeshCluster`, `FMeshClusterGroup` | `Assets` | One cluster of a mesh, and clusters that get simpler together |
 | `FDetailView`, `LMeshDetailLibrary` | `Assets` | The rule that picks detail |
-| `LCamerasLibrary` | `World` | The rule for a camera of the world |
+| `LCamerasLibrary`, `FWorldView` | `World` | The rule for a camera of the world |
 | `LMeshClustersLibrary` | `Assets` | Splits, cuts and trims a mesh |
 | `LClusterLevelsLibrary` | `Assets` | Makes the simpler clusters |
 | `MMeshPartition` | `MeshPartition` | Builds and keeps the pieces of a surface |

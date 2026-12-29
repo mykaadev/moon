@@ -72,8 +72,6 @@ void SClothsSubsystem::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
 void SClothsSubsystem::OnUpdate(MWorld& World, float)
 {
     ENGINE_TRACE_SCOPE("Cloth.Show");
-    Eyes = MoveTemp(NextEyes);
-    NextEyes.SetNum(0);
     TArray<FClothState*> Shown;
     for (const TUniquePtr<FClothState>& Cloth : Cloths)
     {
@@ -88,13 +86,15 @@ void SClothsSubsystem::OnUpdate(MWorld& World, float)
     MJobSystem::RunEach(Jobs, Shown.Num(), 1, [&Shown, &Poses, Blend](int32 Index)
     {
         // Between the last two steps, as the entity itself is drawn
-        const FClothState& Cloth = *Shown[Index];
+        FClothState& Cloth = *Shown[Index];
         const CTransformComponent& Transform = Cloth.Entity.GetComponent<CTransformComponent>();
         const float Share = Cloth.bRests ? 1.0f : Blend;
         TArray<FVector> Points = Cloth.Points;
+        Cloth.Reach = 0.0f;
         for (int32 Point = 0; Point < Points.Num(); ++Point)
         {
             Points[Point] = Cloth.Before[Point] + (Points[Point] - Cloth.Before[Point]) * Share;
+            Cloth.Reach = LMathLibrary::Max(Cloth.Reach, (Points[Point] - Cloth.Place.Location).Length());
         }
         const TSharedPtr<FMeshPose> Pose = MakeShared<FMeshPose>();
         Pose->Mesh = Cloth.Mesh;
@@ -132,13 +132,6 @@ void SClothsSubsystem::OnOriginShifted(MWorld&, const FVector& Offset)
         Cloth->Place.Location = Cloth->Place.Location - Offset;
         Cloth->PlaceBefore.Location = Cloth->PlaceBefore.Location - Offset;
     }
-    Shift(Eyes);
-    Shift(NextEyes);
-}
-
-void SClothsSubsystem::AddToView(MWorld&, FSceneView& View)
-{
-    NextEyes.Add(View.Eye);
 }
 
 void SClothsSubsystem::FindCloths(MWorld& World)
@@ -225,16 +218,13 @@ bool SClothsSubsystem::Prepare(MWorld& World, const TOptional<FRenderWind>& Wind
     {
         return false;
     }
+    const MWorldViews& Views = World.GetViews();
     const CTransformComponent& Transform = Cloth.Entity.GetComponent<CTransformComponent>();
     const FTransform Last = Cloth.Place;
     Cloth.Place = GetPlace(Transform.World);
     Cloth.PlaceBefore = Last;
-    float Closest = Eyes.IsEmpty() ? 0.0f : 1.0e9f;
-    for (const FVector& Eye : Eyes)
-    {
-        Closest = LMathLibrary::Min(Closest, (Eye - Cloth.Place.Location).Length());
-    }
-    Cloth.bRests = !Cloth.Entity.IsActive() || Closest > Cloth.Settings.RestsBeyond;
+    const FVector& Place = Cloth.Place.Location;
+    Cloth.bRests = !Cloth.Entity.IsActive() || Views.GetDistance(Place) > Cloth.Settings.RestsBeyond || !Views.MaySeeWithShadow(Place, Cloth.Reach);
 
     // At rest, and through a portal, it goes along as it is
     if ((Cloth.bRests && !(Last == Cloth.Place)) || Cloth.Teleports != Transform.Teleports)
