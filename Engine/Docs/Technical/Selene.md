@@ -88,9 +88,9 @@ Selene helps the most when:
 
 - **Meshes are far away.** A mesh with many triangles that is only a few pixels large costs only its simplest clusters.
 - **Large meshes are close by.** Most of their clusters are out of view, behind other things, or show their backs.
-- **A scene has many copies of a detailed mesh.** The cost grows much slower than the number of triangles in the scene. It does grow: each far mesh still needs at least one cluster, and each one is tested on its own.
+- **A scene has many copies of a detailed mesh.** The cost grows much slower than the number of triangles in the scene. It does grow: each far mesh still needs at least one cluster.
 
-Two things keep the tests cheap. Blocks of clusters help large meshes close by, where most clusters are out of view. Testing small meshes together helps scenes with thousands of far meshes.
+Three things keep the tests cheap. Blocks of clusters help large meshes close by, where most clusters are out of view. A small or far mesh that shows just one cluster needs no test for its clusters at all. The other small meshes are tested together. Both help scenes with thousands of far meshes, such as fields of grass.
 
 When most time goes into the pixels and not into the triangles, simpler clusters bring little.
 
@@ -126,12 +126,12 @@ A view starts with little room, and gets more when its meshes need it, as long a
 ## How it works
 
 1. `LMeshClustersLibrary::Cut` cuts the mesh. It puts the triangles in the order of their clusters, so each cluster is one range of the index buffer. Then it makes simpler clusters from groups of clusters, again and again, until few are left. See [Clusters with levels](MeshPartition.md#clusters-with-levels). The cooked file keeps a sphere, a cone of directions and the two groups of each cluster.
-2. `GroupCull.slang` tests [groups of meshes](Renderer.md#how-culling-works), and `Cull.slang` the whole meshes in them, as for any mesh. It writes **tasks** instead of a draw, but for a part of a mesh that is one cluster. A task is up to 64 clusters of one mesh for one view. The simplest clusters come first in the list, so a far mesh needs only the first few of them. A quick search finds how many. A mesh that needs more than two blocks gets tasks of 64 blocks instead. A mesh that needs 16 clusters or fewer, as most far ones do, puts them in a list of **single clusters**.
+2. `GroupCull.slang` tests [groups of meshes](Renderer.md#how-culling-works), and `Cull.slang` the whole meshes in them, as for any mesh. It writes **tasks** instead of a draw, but for a part of a mesh that is one cluster. A task is up to 64 clusters of one mesh for one view. The simplest clusters come first in the list, so a far mesh needs only the first few of them. A quick search finds how many. A mesh that needs more than two blocks gets tasks of 64 blocks instead. A mesh that needs 16 clusters or fewer, as most far ones do, puts them in a list of **single clusters**. When the search leaves only one cluster that can show, the camera draws it at once. Shadows put just that one in the list.
 3. `BlockCull.slang` tests those blocks. A block has a sphere around its clusters, and the largest and the smallest error of their levels. So one test tells that all of them are out of view, hidden, too fine or too simple. Each other block becomes a task of 64 clusters.
 4. `ClusterCull.slang` runs one group for each task of clusters, and one for each 64 single clusters, whatever mesh they come from. So no group of the GPU runs almost empty. It first tests if the cluster has the right level: it is good enough, and the next simpler one is not. Then it tests if the cluster shows, and writes one draw for each row of clusters that follow each other.
 5. One indirect call draws all of them, for each view and each kind of material. The vertex and pixel shaders are the ones of every other mesh, so all view modes work.
 
-With a perspective camera, steps 2 to 5 run two times, as for whole meshes. The first time draws what the camera saw in the last frame. The second time tests everything against the depth of that, and draws what is new. Each cluster of each placed mesh has its own bit for this, so one half of a cliff can be hidden while the other half shows. The first time skips a block when none of its bits is set.
+With a perspective camera, steps 2 to 5 run two times, as for whole meshes. The first time draws what the camera saw in the last frame. The second time tests everything against the depth of that, and draws what is new. Each cluster of each placed mesh has its own bit for this, but for one that is drawn at once, so one half of a cliff can be hidden while the other half shows. The first time skips a block when none of its bits is set.
 
 A cluster's cone is tested in the space of its mesh, so it is right for a mesh that is stretched or mirrored.
 

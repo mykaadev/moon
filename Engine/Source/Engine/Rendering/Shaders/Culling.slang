@@ -300,6 +300,50 @@ public uint TakePlaces(FClusterDispatch* Dispatch, uint Count, uint GroupSize)
     return First;
 }
 
+// Adds a draw of triangles of section Section, which lie at most Stray from the full mesh, to Bin; gives its place among the draws
+public uint AddCameraDraw(FClusterWork* Work, uint* Visible, uint Section, uint Bin, uint IndexCount, uint FirstIndex,
+                          int VertexOffset, float Stray)
+{
+    // One add for all threads of the wave when their draws go into the same bin, as they mostly do
+    uint First = 0;
+    if (WaveActiveAllEqual(Bin))
+    {
+        const uint Starts = WaveActiveCountBits(true);
+        const uint Before = WavePrefixCountBits(true);
+        if (WaveIsFirstLane())
+        {
+            InterlockedAdd(Work.Bins[Bin].Count, Starts, First);
+        }
+        First = WaveReadLaneFirst(First) + Before;
+    }
+    else
+    {
+        InterlockedAdd(Work.Bins[Bin].Count, 1u, First);
+    }
+    const uint Place = Work.Bins[Bin].First + First;
+    FClusterDraw Draw;
+    Draw.IndexCount = IndexCount;
+    Draw.InstanceCount = 1;
+    Draw.FirstIndex = FirstIndex;
+    Draw.VertexOffset = VertexOffset;
+    Draw.FirstInstance = Work.FirstVisible + Place;
+    Draw.Stray = Stray;
+    Work.Draws[Place] = Draw;
+    Visible[Work.FirstVisible + Place] = Section;
+    return Place;
+}
+
+// How far Cluster of Primitive, drawn by Batch, lies from the full mesh at most, in centimeters of the world
+public float GetStray(FPrimitive Primitive, FBatchDraw Batch, FCluster Cluster)
+{
+    if (Cluster.Group == NoGroup)
+    {
+        return 0.0;
+    }
+    const float3 Axes = AxisLengths(Primitive);
+    return Batch.Groups[Cluster.Group].Error * sqrt(max(Axes.x, max(Axes.y, Axes.z)));
+}
+
 // Why the camera does not draw a cluster, in the high bits of FClusterWork's Shown
 public static const uint ClusterDrawn = 0;
 public static const uint ClusterOutside = 1;

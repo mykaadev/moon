@@ -82,14 +82,13 @@ static const uint FewBlocks = 2;
 // Up to this many clusters of a mesh are tested beside those of other meshes, as a group of their own is mostly empty
 static const uint FewClusters = 16;
 
-// How many of Batch's clusters View may show of Primitive: the first ones, as those whose simpler copy is good enough
-// even at the nearest point of the mesh come last. MostShown is how many of these it shows at most, each at one level only
-uint CountClusters(FCullView View, FPrimitive Primitive, FBatchDraw Batch, out uint MostShown)
+// The first group of Batch's clusters from which on View shows none of Primitive, as their simpler copies are good enough even
+// at the nearest point of the mesh; the count of groups when it may show all
+uint FindEndGroup(FCullView View, FPrimitive Primitive, FBatchDraw Batch)
 {
-    MostShown = Batch.MostShown;
     if (Batch.GroupCount == 0)
     {
-        return Batch.ClusterCount;
+        return 0;
     }
     const float Allowed =
         0.999 * GetAllowedError(View, Primitive, Batch, Constants.Eye, Batch.DetailCenter, Batch.DetailRadius);
@@ -107,17 +106,57 @@ uint CountClusters(FCullView View, FPrimitive Primitive, FBatchDraw Batch, out u
             High = Middle;
         }
     }
-    if (Low == Batch.GroupCount)
-    {
-        return Batch.ClusterCount;
-    }
-    MostShown = Batch.Groups[Low].LevelAndShown >> 8;
-    return Batch.Groups[Low].FirstCluster;
+    return Low;
 }
 
-// Adds tasks that test the first ClusterCount clusters of section Index of Batch for view View, drawn into view
-// Target, which shows MostShown of them at most; false when they do not fit, so the section is drawn whole and nothing goes missing
-bool AddTasks(uint View, uint Target, FBatchDraw Batch, uint Index, uint ClusterCount, uint MostShown)
+// The one cluster of Batch that View shows of Primitive, when it shows no more than one of those before group EndGroup. Such
+// clusters are a chain, each a finer copy of the one before it, and each but the first is a group of its own
+uint FindOnlyCluster(FCullView View, FPrimitive Primitive, FBatchDraw Batch, uint EndGroup)
+{
+    uint Finer = EndGroup;
+    while (Finer > 0)
+    {
+        const FClusterGroup Group = Batch.Groups[Finer - 1];
+        if (Group.Error > GetAllowedError(View, Primitive, Batch, Constants.Eye, Group.Center, Group.Radius))
+        {
+            return Group.FirstCluster;
+        }
+        --Finer;
+    }
+    return 0;
+}
+
+// Draws cluster Index of Batch, the only one that the camera shows of section Section, into view Target; false when it does not fit
+bool AddOnlyCluster(uint Target, FPrimitive Primitive, FBatchDraw Batch, uint Section, uint Index)
+{
+    FClusterWork* Work = Constants.Clusters;
+    const FDrawCommand Whole = Constants.Commands[Target * Constants.BatchCount + Batch.Draw];
+    uint Before;
+    InterlockedAdd(Work.Bins[Whole.Bin].Reserved, 1u, Before);
+    if (Before >= Work.Bins[Whole.Bin].Capacity)
+    {
+        return false;
+    }
+    const FCluster Cluster = Batch.Clusters[Index];
+    if (Constants.Counts != nullptr)
+    {
+        const uint Drawn = WaveActiveCountBits(true);
+        const uint Triangles = WaveActiveSum(Cluster.IndexCount / 3);
+        if (WaveIsFirstLane())
+        {
+            InterlockedAdd(Constants.Counts->Clusters, Drawn);
+            InterlockedAdd(Constants.Counts->Triangles, Triangles);
+        }
+    }
+    AddCameraDraw(Work, Constants.Visible, Section, Whole.Bin, Cluster.IndexCount, Cluster.FirstIndex, Whole.VertexOffset,
+                  GetStray(Primitive, Batch, Cluster));
+    return true;
+}
+
+// Adds tasks that test ClusterCount clusters of section Index of Batch, from FirstCluster on, for view View, drawn into view
+// Target, which shows MostShown of them at most; false when they do not fit, so the section is drawn whole and nothing goes missing.
+// More than FewClusters start at the first one
+bool AddTasks(uint View, uint Target, FBatchDraw Batch, uint Index, uint FirstCluster, uint ClusterCount, uint MostShown)
 {
     FClusterWork* Work = Constants.Clusters;
     const uint Bin = Constants.Commands[Target * Constants.BatchCount + Batch.Draw].Bin;
@@ -135,7 +174,7 @@ bool AddTasks(uint View, uint Target, FBatchDraw Batch, uint Index, uint Cluster
             {
                 FSingleCluster Single;
                 Single.Section = Index;
-                Single.Packed = Cluster | (View << 6) | (Target << 19);
+                Single.Packed = (FirstCluster + Cluster) | (View << 6) | (Target << 19);
                 Work.Singles[Start + Cluster] = Single;
             }
             return true;
@@ -251,21 +290,36 @@ void CullSection(uint Index, uint SeenBy)
     {
         return;
     }
+
+    // Most small or far meshes show just one cluster, so the finer and the simpler ones need no test. The camera draws it at once,
+    // unless a debug view asks about each cluster. A shadow still tests it, as its own sphere touches fewer pages than that of the mesh
+    const uint EndGroup = bClusters ? FindEndGroup(View, Primitive, Batch) : 0;
+    const bool bAll = EndGroup == Batch.GroupCount;
+    const uint MostShown = bAll ? Batch.MostShown : Batch.Groups[EndGroup].LevelAndShown >> 8;
+    const bool bOnlyOne = bClusters && MostShown == 1 && Constants.Clusters.ShowCulled == 0;
+    const bool bAtOnce = bOnlyOne && SeenBy == 0 && Constants.Clusters.Shown == nullptr;
+
     bool bNew = bInView;
     if (Constants.Pass == 2)
     {
         // A mesh seen before may show clusters it did not show then
         const uint Seen = bInView ? FindSeen(Occlusion, Section, Sphere) : SeenNot;
-        if (Seen != SeenNewly && !(bClusters && Seen == SeenAgain) && !bShowCulled)
+        if (Seen != SeenNewly && !(bClusters && !bAtOnce && Seen == SeenAgain) && !bShowCulled)
         {
             return;
         }
         bNew = Seen == SeenNewly;
         ViewIndex = Occlusion.SecondView;
     }
-    uint MostShown = 0;
-    const uint ClusterCount = bClusters ? CountClusters(View, Primitive, Batch, MostShown) : 0;
-    if (bClusters && AddTasks(SeenBy, ViewIndex, Batch, Index, ClusterCount, MostShown))
+    bool bAdded = false;
+    if (bClusters)
+    {
+        const uint End = bAll ? Batch.ClusterCount : Batch.Groups[EndGroup].FirstCluster;
+        const uint Only = bOnlyOne ? FindOnlyCluster(View, Primitive, Batch, EndGroup) : 0;
+        bAdded = bAtOnce ? AddOnlyCluster(ViewIndex, Primitive, Batch, Index, Only)
+                         : AddTasks(SeenBy, ViewIndex, Batch, Index, Only, bOnlyOne ? 1 : End, MostShown);
+    }
+    if (bAdded)
     {
         if (SeenBy == 0 && bNew && Constants.Counts != nullptr)
         {
