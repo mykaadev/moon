@@ -5,12 +5,10 @@
 #include "Assets/Registries/MAssetRegistry.h"
 #include "Authoring/Commands/Libraries/LAuthoringCommandsLibrary.h"
 #include "Authoring/SceneEditing/Objects/MSceneDocument.h"
-#include "Core/Commands/Libraries/LCommandTablesLibrary.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
 #include "Core/Settings/Registries/MSettingRegistry.h"
 #include "Editor/AssetTabs/Tools/MAssetTabsTool.h"
 #include "Editor/Builds/Tools/MBuildsTool.h"
-#include "Editor/Common/Libraries/LConsoleLinesLibrary.h"
 #include "Editor/Common/Libraries/LEditorStateLibrary.h"
 #include "Editor/Common/Libraries/LSelectionCommandsLibrary.h"
 #include "Editor/ContentBrowserPanel/Tools/MContentBrowserTool.h"
@@ -34,7 +32,6 @@ void MEditor::RegisterCommands()
     LAuthoringCommandsLibrary::RegisterAll(*Commands, AuthoringContext);
     RegisterEditCommands();
     LEditorStateLibrary::RegisterCommand(*this, *Commands);
-    LConsoleLinesLibrary::RegisterCommands(*this, *Commands);
     LSelectionCommandsLibrary::Register(*this, *Commands);
     RegisterPlayCommands();
     RegisterRunCommands();
@@ -469,16 +466,31 @@ TResult<FCommandResult> MEditor::RunNextTab()
 void MEditor::RegisterConsoleCommands()
 {
     // The short word for entity.select, whose names may hold spaces and commas
-    FConsoleCommandDesc SelectCommand;
-    SelectCommand.Name = "select";
-    SelectCommand.Arguments = "<name>[, <name>...]";
-    SelectCommand.Description =
-        "Select entities of the shown world by name or # and number, separated by commas; the last one is the primary";
-    SelectCommand.Run = [this](MConsole& InConsole, TArrayView<const FString> Words)
+    FCommandDesc SelectCommand("select", "Select by Name");
+    SelectCommand.Category = "Entity";
+    SelectCommand.Description = "Selects entities of the shown world by name, or by # and number. Without a name, nothing is selected.";
+    SelectCommand.Inputs = {FCommandInput::MakeOptional("names", "text", "The names, separated by commas; the last one is the primary")};
+    SelectCommand.Run = [this](const FCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        SelectFromConsole(InConsole, Words);
+        const FString Names = Arguments.GetArgumentOr("names", "");
+        if (Names.IsEmpty())
+        {
+            Select(FEntity());
+            return FCommandResult("Nothing is selected.");
+        }
+        return Commands->RunLine(FString::Format("entity.select {}", Names), EChangeSource::Console);
     };
-    Application->GetConsole().RegisterCommand(MoveTemp(SelectCommand));
+    Commands->Register(MoveTemp(SelectCommand));
+
+    FCommandDesc RunCommand("console.run", "Run a Console Line");
+    RunCommand.Category = "Console";
+    RunCommand.Description = "Runs a line as if it was typed in the console, such as r.VSync false to change a setting. It fails when the line fails.";
+    RunCommand.Inputs = {FCommandInput::MakeRequired("line", "text", "The line, such as r.VSync false")};
+    RunCommand.Run = [this](const FCommandArguments& Arguments)
+    {
+        return Application->GetConsole().Run(Arguments.GetArgument("line"));
+    };
+    Commands->Register(MoveTemp(RunCommand));
 }
 
 TResult<FCommandResult> MEditor::RunStep(const FCommandArguments& Arguments)
@@ -516,27 +528,6 @@ TResult<FCommandResult> MEditor::RunStep(const FCommandArguments& Arguments)
         return TResult<FCommandResult>(FCommandResult(FString::Format("The game ran {}.", FString::FormatCount(Count, "step", "steps"))));
     };
     return Result;
-}
-
-void MEditor::SelectFromConsole(MConsole& Console, TArrayView<const FString> Words)
-{
-    const FString Names = FString::Join(Words, " ").TrimStartAndEnd();
-    if (Names.IsEmpty())
-    {
-        Select(FEntity());
-        Console.Print("select needs a name, such as select Ship, or several, such as select Rock, Ship.", EConsoleTone::Warning);
-        return;
-    }
-    const TResult<FCommandResult> Result = Commands->RunLine(FString::Format("entity.select {}", Names), EChangeSource::Console);
-    if (Result.IsError())
-    {
-        Console.Print(Result.GetError().Message, EConsoleTone::Error);
-        return;
-    }
-    if (const FString Text = LCommandTablesLibrary::GetText(*Result); !Text.IsEmpty())
-    {
-        Console.Print(Text);
-    }
 }
 
 void MEditor::RegisterShortcutSettings()

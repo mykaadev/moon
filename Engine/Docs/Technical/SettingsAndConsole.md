@@ -203,36 +203,39 @@ A single setting with `bPreference` set to true is a person's own choice, such a
 Register a command when the game starts, and remove it when the game stops. The editor starts and stops your game each time that you play, and two commands cannot have the same name.
 
 ```cpp
-#include "Application/Console/Objects/MConsole.h"
+#include "Core/Commands/Registries/MCommandRegistry.h"
 
 void MMyGame::OnStart(MApplication& Application)
 {
-    FConsoleCommandDesc GiveOre;
-    GiveOre.Name = "give ore";
-    GiveOre.Arguments = "<count>";
-    GiveOre.Description = "Put ore in the hold of the ship";
+    FCommandDesc GiveOre("give ore", "Give Ore");
+    GiveOre.Category = "My Game";
+    GiveOre.Description = "Puts ore in the hold of the ship.";
+    GiveOre.Inputs = {FCommandInput::MakeRequired("count", "number", "How much ore")};
     GiveOre.bCheat = true;
-    GiveOre.Run = [this](MConsole& Console, TArrayView<const FString> Arguments)
+    GiveOre.Run = [this](const FCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        const TOptional<int32> Count = Arguments.IsEmpty() ? TOptional<int32>() : Arguments[0].ToInt32();
+        const TOptional<int32> Count = Arguments.GetArgument("count").ToInt32();
         if (!Count.IsSet())
         {
-            Console.Print("give ore needs a number, such as give ore 5.", EConsoleTone::Error);
-            return;
+            return MakeError("The ore is a whole number, such as give ore 5.");
         }
         AddOre(*Count);
-        Console.Print("Done.", EConsoleTone::Success);
+        return FCommandResult("Done.");
     };
-    Application.GetConsole().RegisterCommand(MoveTemp(GiveOre));
+    Application.GetRegistries().GetRegistry<MCommandRegistry>().Register(MoveTemp(GiveOre));
 }
 
 void MMyGame::OnShutdown(MApplication& Application)
 {
-    Application.GetConsole().UnregisterCommand("give ore");
+    Application.GetRegistries().GetRegistry<MCommandRegistry>().Unregister("give ore");
 }
 ```
 
-A name can have more than one word. `Arguments` contains the words after the name. A Shipping build does not run a command with `bCheat`.
+- The id can have more than one word. Type `give ore 5`: the first input needs no name. Type `give ore --count=5` to name it.
+- The engine checks the inputs before your function runs: a required one must be there, and a `number` must be a number.
+- Return an error when the command fails. The console shows it in red.
+- A Shipping build does not run a command with `bCheat`.
+- Your command also shows in the command bar, and an [AI program](../Toolkit/AIAssistants.md) can find and run it.
 
 ## Add your own command-line argument
 

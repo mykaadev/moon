@@ -142,7 +142,7 @@ bool LCommandBarLibrary::GoBack(FCommandBarData& Data)
     return false;
 }
 
-bool LCommandBarLibrary::Run(FCommandBarData& Data, TArrayView<MCommandBarSource* const> Sources, MCommandRegistry* Commands)
+bool LCommandBarLibrary::Run(FCommandBarData& Data, TArrayView<MCommandBarSource* const> Sources, MCommandRegistry& Commands)
 {
     const TArray<FCommandBarItem>& Items = GetItems(Data, Sources);
     if (Items.IsEmpty())
@@ -154,7 +154,7 @@ bool LCommandBarLibrary::Run(FCommandBarData& Data, TArrayView<MCommandBarSource
 
     // A command without its values waits for them; a line is only its id then
     const bool bCommand = Item.Kind == FCommandBarKinds::Command || Item.Kind == FCommandBarKinds::Line;
-    const FCommandDesc* const Command = bCommand && Commands != nullptr ? Commands->FindCommand(Item.Id) : nullptr;
+    const FCommandDesc* const Command = bCommand ? Commands.FindCommand(Item.Id) : nullptr;
     const FString Line = Item.Kind == FCommandBarKinds::Text ? Item.Id : Command != nullptr ? FCommandBarLines::GetLineToFill(*Command) : FString();
     if (!Line.IsEmpty() && Item.Reason.IsEmpty())
     {

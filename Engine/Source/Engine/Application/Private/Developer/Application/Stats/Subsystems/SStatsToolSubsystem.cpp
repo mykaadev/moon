@@ -1,15 +1,18 @@
 #include "Application/Stats/Subsystems/SStatsToolSubsystem.h"
 
-#include "Application/Console/Objects/MConsole.h"
 #include "Application/Objects/MFrameClock.h"
 #include "Application/Stats/Libraries/LStatsLibrary.h"
 #include "Application/Stats/Widgets/WStatsCornerWidget.h"
 #include "Application/Types/FApplicationPanels.h"
+#include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Core/Settings/Registries/MSettingRegistry.h"
 #include "Rendering/Objects/MRenderer.h"
 #include "UI/Registries/MUIPanelRegistry.h"
 #include "UI/Types/FUIPanelGroups.h"
 #include "World/Objects/MSession.h"
+
+/** The ids of the commands */
+static constexpr FStringView CommandNames[] = {"stat fps", "stat unit", "stat none"};
 
 SStatsToolSubsystem::SStatsToolSubsystem()
     : Panel(*this)
@@ -23,8 +26,8 @@ void SStatsToolSubsystem::Initialize(MSession& Session)
     Clock = Session.FindSubsystem<const MFrameClock>();
     Settings = Session.FindSubsystem<const MSettingRegistry>();
     Renderer = Session.FindSubsystem<const MRenderer>();
-    Console = Session.FindSubsystem<MConsole>();
-    if (SessionPanels == nullptr || Clock == nullptr || Settings == nullptr || Renderer == nullptr || Console == nullptr)
+    Commands = Session.FindSubsystem<MCommandRegistry>();
+    if (SessionPanels == nullptr || Clock == nullptr || Settings == nullptr || Renderer == nullptr || Commands == nullptr)
     {
         Deinitialize();
         return;
@@ -49,15 +52,16 @@ void SStatsToolSubsystem::Deinitialize()
     if (Panels != nullptr)
     {
         Panels->Unregister(FApplicationPanels::Stats);
-        Console->UnregisterCommand("stat fps");
-        Console->UnregisterCommand("stat unit");
-        Console->UnregisterCommand("stat none");
+        for (const FStringView Name : CommandNames)
+        {
+            Commands->Unregister(Name);
+        }
         Panels = nullptr;
     }
     Clock = nullptr;
     Settings = nullptr;
     Renderer = nullptr;
-    Console = nullptr;
+    Commands = nullptr;
 }
 
 void SStatsToolSubsystem::OnFrame(float)
@@ -71,30 +75,19 @@ void SStatsToolSubsystem::OnFrame(float)
 
 void SStatsToolSubsystem::RegisterCommands()
 {
-    FConsoleCommandDesc FrameRate;
-    FrameRate.Name = "stat fps";
-    FrameRate.Description = "Show or hide the frame rate";
-    FrameRate.Run = [this](MConsole&, TArrayView<const FString>)
+    const auto Add = [this](FStringView Id, FStringView Title, FStringView Description, const TFunction<void()>& Change)
     {
-        Corner.bFrameRate = !Corner.bFrameRate;
+        FCommandDesc Command(Id, Title);
+        Command.Category = "Stats";
+        Command.Description = FString(Description);
+        Command.Run = [Change](const FCommandArguments&)
+        {
+            Change();
+            return FCommandResult();
+        };
+        Commands->Register(MoveTemp(Command));
     };
-    Console->RegisterCommand(MoveTemp(FrameRate));
-
-    FConsoleCommandDesc FrameTimes;
-    FrameTimes.Name = "stat unit";
-    FrameTimes.Description = "Show or hide the frame, game, render and UI times";
-    FrameTimes.Run = [this](MConsole&, TArrayView<const FString>)
-    {
-        Corner.bFrameTimes = !Corner.bFrameTimes;
-    };
-    Console->RegisterCommand(MoveTemp(FrameTimes));
-
-    FConsoleCommandDesc HideStats;
-    HideStats.Name = "stat none";
-    HideStats.Description = "Hide the stats";
-    HideStats.Run = [this](MConsole&, TArrayView<const FString>)
-    {
-        Corner = FStatsCorner();
-    };
-    Console->RegisterCommand(MoveTemp(HideStats));
+    Add(CommandNames[0], "Show Frame Rate", "Shows or hides the frame rate.", [this]() { Corner.bFrameRate = !Corner.bFrameRate; });
+    Add(CommandNames[1], "Show Frame Times", "Shows or hides the frame, game, render and UI times.", [this]() { Corner.bFrameTimes = !Corner.bFrameTimes; });
+    Add(CommandNames[2], "Hide Stats", "Hides the stats.", [this]() { Corner = FStatsCorner(); });
 }

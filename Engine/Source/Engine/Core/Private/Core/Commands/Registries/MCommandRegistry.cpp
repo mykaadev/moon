@@ -6,6 +6,9 @@
 // The log category of failed commands
 static constexpr FLogCategory LogCommands = FLogCategory("Commands");
 
+/** The most words of an id, such as the two of "stat fps" */
+static constexpr int32 MostIdWords = 3;
+
 TResult<FCommandArguments> FCommandArguments::Parse(TArrayView<const FString> Words, const FCommandDesc& Command)
 {
     FCommandArguments Arguments;
@@ -189,6 +192,18 @@ const FCommandDesc* MCommandRegistry::FindCommand(FStringView Id) const
     return Index < 0 ? nullptr : &Commands[Index];
 }
 
+const FCommandDesc* MCommandRegistry::FindTyped(TArrayView<const FString> Words, int32& OutCount) const
+{
+    for (OutCount = LMathLibrary::Min(Words.Num(), MostIdWords); OutCount > 0; --OutCount)
+    {
+        if (const FCommandDesc* const Command = FindCommand(FString::Join(TArrayView<const FString>(Words.GetData(), OutCount), " ")))
+        {
+            return Command;
+        }
+    }
+    return nullptr;
+}
+
 int32 MCommandRegistry::FindIndex(FStringView Id) const
 {
     const int32* const Found = Indices.Find(FName::FromRuntime(Id).GetTypeHash());
@@ -223,6 +238,14 @@ TResult<FCommandResult> MCommandRegistry::Run(FStringView Id, const FCommandArgu
     if (Command == nullptr)
     {
         return CountRun(Line, Source, MakeError("There is no command '{}'.", Id));
+    }
+
+    if constexpr (ENGINE_BUILD_SHIPPING)
+    {
+        if (Command->bCheat)
+        {
+            return CountRun(Line, Source, MakeError("{} is a cheat, and Shipping builds have no cheats.", Id));
+        }
     }
 
     // The arguments must be inputs of the command, a switch must be on or off, and the required inputs must be there
@@ -312,18 +335,19 @@ TResult<FCommandResult> MCommandRegistry::RunLine(FStringView Line, EChangeSourc
     {
         return CountRun(Line, Source, MakeError("The line has no command."));
     }
-    const FCommandDesc* const Command = FindCommand(Words[0]);
+    int32 Count = 0;
+    const FCommandDesc* const Command = FindTyped(Words, Count);
     if (Command == nullptr)
     {
-        return CountRun(Line, Source, MakeError("There is no command '{}'.", Words[0]));
+        return CountRun(Line, Source, MakeError("There is no command '{}'. 'help' lists them.", Words[0]));
     }
     const TResult<FCommandArguments> Arguments =
-        FCommandArguments::Parse(TArrayView<const FString>(Words.GetData() + 1, Words.Num() - 1), *Command);
+        FCommandArguments::Parse(TArrayView<const FString>(Words.GetData() + Count, Words.Num() - Count), *Command);
     if (Arguments.IsError())
     {
         return CountRun(Line, Source, TResult<FCommandResult>(Arguments.GetError()));
     }
-    return Run(Words[0], *Arguments, Source);
+    return Run(FString(Command->Id), *Arguments, Source);
 }
 
 const FCommandInput* MCommandRegistry::FindPositionalInput(const FCommandDesc& Command)

@@ -18,11 +18,11 @@ public: // Functions
     void OnFrame(float DeltaTime) override;
 
 private:
-    /** Adds the trace.* console commands */
+    /** Adds the trace.* commands */
     void RegisterCommands();
 
 private: // Variables
-    /** The console commands' names, in the order they are added: save, open, export, live */
+    /** The commands' ids, in the order they are added: save, open, export, live */
     static constexpr FStringView CommandNames[] = {"trace.save", "trace.open", "trace.export", "trace.live"};
 
     /** The panels the panel was added to; null while it is not added, when nothing uses the objects below */
@@ -31,8 +31,8 @@ private: // Variables
     /** The UI, which focuses the panel */
     class MUIContext* UI = nullptr;
 
-    /** The console that has the commands */
-    class MConsole* Console = nullptr;
+    /** The registry that has the commands */
+    class MCommandRegistry* Commands = nullptr;
 
     /** Writes the live file on a worker */
     class MJobSystem* Jobs = nullptr;

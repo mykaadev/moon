@@ -18,9 +18,6 @@ public: // Functions
     /** Removes Source's rows */
     void RemoveSource(class MCommandBarSource& Source);
 
-    /** Adds Commands' commands, or none when null; WhyNot says why one cannot run now */
-    void SetCommands(class MCommandRegistry* Commands, TFunction<FString(const struct FCommandDesc&)> WhyNot = {});
-
     /** Adds a row for each setting; off where a source shows settings its own way */
     void SetSettingRows(bool bShown) { Lines.SetSettingRows(bShown); }
 

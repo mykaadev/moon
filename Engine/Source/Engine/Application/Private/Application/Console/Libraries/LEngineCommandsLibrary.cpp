@@ -1,6 +1,7 @@
 #include "Application/Console/Libraries/LEngineCommandsLibrary.h"
 
 #include "Application/Objects/MApplication.h"
+#include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Core/Reflection/Libraries/LReflectionLibrary.h"
 #include "Core/Settings/Registries/MSettingRegistry.h"
 #include "World/Components/CCameraComponent.h"
@@ -11,46 +12,38 @@ static constexpr FLogCategory LogApplication = FLogCategory("Application");
 
 void LEngineCommandsLibrary::Register(MApplication& Application)
 {
-    MConsole& Console = Application.GetConsole();
+    MCommandRegistry& Commands = Application.GetRegistries().GetRegistry<MCommandRegistry>();
 #if !ENGINE_BUILD_SHIPPING
-    FConsoleCommandDesc ShowCommand;
-    ShowCommand.Name = "show";
-    ShowCommand.Arguments = "[category | mode | all | none]";
-    ShowCommand.Description = "Switch a type of debug drawing on or off, such as colliders or contacts, or choose a view mode, such as unlit; alone, list them";
-    ShowCommand.Run = Bind(Application, &Show);
-    Console.RegisterCommand(MoveTemp(ShowCommand));
+    FCommandDesc ShowCommand("show", "Show Debug Drawing");
+    ShowCommand.Category = "Debug";
+    ShowCommand.Description = "Switches a type of debug drawing on or off, such as colliders or contacts, or chooses a view mode, such as unlit. Without a name, lists them.";
+    ShowCommand.Inputs = {FCommandInput::MakeOptional("name", "text", "The type of debug drawing or the view mode; all or none for every type")};
+    ShowCommand.Run = [&Application](const FCommandArguments& Arguments) { return Show(Application, Arguments.GetArgumentOr("name", "")); };
+    Commands.Register(MoveTemp(ShowCommand));
 
-    FConsoleCommandDesc CameraCommand;
-    CameraCommand.Name = "camera";
-    CameraCommand.Arguments = "[name]";
-    CameraCommand.Description = "View the world through the camera with this name; alone, list the cameras";
+    FCommandDesc CameraCommand("camera", "View Through a Camera");
+    CameraCommand.Category = "Debug";
+    CameraCommand.Description = "Views the world through the camera with a name. Without a name, lists the cameras.";
+    CameraCommand.Inputs = {FCommandInput::MakeOptional("name", "text", "The name of the camera's entity")};
     CameraCommand.bCheat = true;
-    CameraCommand.Run = Bind(Application, &Camera);
-    Console.RegisterCommand(MoveTemp(CameraCommand));
+    CameraCommand.Run = [&Application](const FCommandArguments& Arguments) { return Camera(Application, Arguments.GetArgumentOr("name", "")); };
+    Commands.Register(MoveTemp(CameraCommand));
 
-    FConsoleCommandDesc ExposureCommand;
-    ExposureCommand.Name = "exposure";
-    ExposureCommand.Arguments = "auto | <exposure value>";
-    ExposureCommand.Description = "Make the view camera's exposure automatic, or fix it at an exposure value such as 15 for a sunny day";
+    FCommandDesc ExposureCommand("exposure", "Set Exposure");
+    ExposureCommand.Category = "Debug";
+    ExposureCommand.Description = "Makes the view camera's exposure automatic, or fixes it at an exposure value.";
+    ExposureCommand.Inputs = {FCommandInput::MakeRequired("value", "text", "auto, or an exposure value, such as 15 for a sunny day")};
     ExposureCommand.bCheat = true;
-    ExposureCommand.Run = Bind(Application, &Exposure);
-    Console.RegisterCommand(MoveTemp(ExposureCommand));
+    ExposureCommand.Run = [&Application](const FCommandArguments& Arguments) { return Exposure(Application, Arguments.GetArgument("value")); };
+    Commands.Register(MoveTemp(ExposureCommand));
 #endif
-    FConsoleCommandDesc SlomoCommand;
-    SlomoCommand.Name = "slomo";
-    SlomoCommand.Arguments = "<scale>";
-    SlomoCommand.Description = "Set p.TimeScale: 0.5 is half speed, 1 is normal";
+    FCommandDesc SlomoCommand("slomo", "Set Game Speed");
+    SlomoCommand.Category = "Debug";
+    SlomoCommand.Description = "Sets p.TimeScale: 0.5 is half speed, and 1 is normal.";
+    SlomoCommand.Inputs = {FCommandInput::MakeOptional("scale", "number", "The speed; left out: 1")};
     SlomoCommand.bCheat = true;
-    SlomoCommand.Run = Bind(Application, &Slomo);
-    Console.RegisterCommand(MoveTemp(SlomoCommand));
-}
-
-TFunction<void(MConsole&, TArrayView<const FString>)> LEngineCommandsLibrary::Bind(MApplication& Application, void (*Command)(MApplication&, MConsole&, TArrayView<const FString>))
-{
-    return [&Application, Command](MConsole& Console, TArrayView<const FString> Arguments)
-    {
-        Command(Application, Console, Arguments);
-    };
+    SlomoCommand.Run = [&Application](const FCommandArguments& Arguments) { return Slomo(Application, Arguments.GetArgumentOr("scale", "1")); };
+    Commands.Register(MoveTemp(SlomoCommand));
 }
 
 void LEngineCommandsLibrary::RunStartCommands(MConsole& Console, const FApplicationDesc& Desc)
@@ -76,26 +69,30 @@ void LEngineCommandsLibrary::RunStartCommands(MConsole& Console, const FApplicat
 }
 
 #if !ENGINE_BUILD_SHIPPING
-void LEngineCommandsLibrary::Show(MApplication& Application, MConsole& Console, TArrayView<const FString> Arguments)
+TResult<FCommandResult> LEngineCommandsLibrary::Show(MApplication& Application, FStringView Name)
 {
     SDebugDrawSubsystem* const Debug = Application.GetSession().FindSubsystem<SDebugDrawSubsystem>();
     if (Debug == nullptr)
     {
-        return;
+        return MakeError("This program has no debug drawing.");
     }
-    if (Arguments.IsEmpty())
+    if (Name.IsEmpty())
     {
-        const FStringView Mode = Debug->GetMode();
+        FCommandTable Table;
+        Table.Columns = {"Name", "On", "What it shows", "Group"};
+        const FName Mode = FName::FromRuntime(Debug->GetMode());
         for (const FDebugCategory& Category : Debug->GetCategories())
         {
-            const bool bOn = Category.bMode ? Category.Name == FName::FromRuntime(Mode) : Debug->IsShown(Category.Name.GetText());
-            Console.Print(FString::Format("{} {} ({}, {}){}", bOn ? "on " : "off", Category.Name.GetText(), Category.Label, Category.Group, Category.bMode ? " [mode]" : ""));
+            const bool bOn = Category.bMode ? Category.Name == Mode : Debug->IsShown(Category.Name.GetText());
+            Table.Rows.Add({FString(Category.Name.GetText()), bOn ? "on" : "off", FString(Category.Label), Category.bMode ? FString("View Mode") : FString(Category.Group)});
         }
-        return;
+        Table.Total = Table.Rows.Num();
+        FCommandResult Result;
+        Result.Table = MoveTemp(Table);
+        return Result;
     }
 
     // A mode is chosen, never switched off; choosing another leaves it
-    const FString& Name = Arguments[0];
     const FDebugCategory* const Found = Debug->FindCategory(Name);
     if (Name.Equals("all", ECaseSensitivity::Insensitive) || Name.Equals("none", ECaseSensitivity::Insensitive))
     {
@@ -103,81 +100,78 @@ void LEngineCommandsLibrary::Show(MApplication& Application, MConsole& Console, 
     }
     else if (Found == nullptr)
     {
-        Console.Print(FString::Format("No debug drawing is named '{}'. 'show' lists them.", Name), EConsoleTone::Error);
-        return;
+        return MakeError("No debug drawing is named '{}'. 'show' lists them.", Name);
     }
     else if (Found->bMode)
     {
         Debug->SetShown(Name, true);
-        Console.Print(FString::Format("View mode = {}", Debug->GetMode()), EConsoleTone::Success);
-        return;
+        return FCommandResult(FString::Format("View mode = {}", Debug->GetMode()));
     }
     else
     {
         Debug->SetShown(Name, !Debug->IsShown(Name));
     }
     (void)Application.GetSubsystem<MSettingRegistry>().SetValue(FWorldDebugSettings::ShowName, Debug->GetShownList(), ESettingLayer::Console);
-    Console.Print(FString::Format("debug.Show = {}", Debug->GetShownList().IsEmpty() ? FString("(none)") : Debug->GetShownList()), EConsoleTone::Success);
+    return FCommandResult(FString::Format("debug.Show = {}", Debug->GetShownList().IsEmpty() ? FString("(none)") : Debug->GetShownList()));
 }
 
-void LEngineCommandsLibrary::Camera(MApplication& Application, MConsole& Console, TArrayView<const FString> Arguments)
+TResult<FCommandResult> LEngineCommandsLibrary::Camera(MApplication& Application, FStringView Name)
 {
     MWorld& World = Application.GetWorld();
-    if (Arguments.IsEmpty())
+    if (Name.IsEmpty())
     {
+        FCommandTable Table;
+        Table.Columns = {"Name", "Viewed", "Active", "Priority"};
         const FEntity Viewed = World.FindViewCamera();
-        World.Each<CCameraComponent>([&Console, Viewed](FEntity Entity, const CCameraComponent& Camera)
+        World.Each<CCameraComponent>([&Table, Viewed](FEntity Entity, const CCameraComponent& Camera)
         {
-            Console.Print(FString::Format("{} {} (priority {}{})", Entity == Viewed ? "view" : "    ", Entity.GetName(), Camera.Priority, Camera.bActive ? "" : ", off"));
+            Table.Rows.Add({FString(Entity.GetName()), Entity == Viewed ? "yes" : "", Camera.bActive ? "yes" : "", FString::Format("{}", Camera.Priority)});
         });
-        return;
+        Table.Total = Table.Rows.Num();
+        FCommandResult Result;
+        Result.Table = MoveTemp(Table);
+        return Result;
     }
-    const FString Name = FString::Join(Arguments, " ");
     const FEntity Chosen = World.FindEntity(Name);
     if (!Chosen.IsValid() || !Chosen.HasComponent<CCameraComponent>())
     {
-        Console.Print(FString::Format("No camera is named '{}'. 'camera' lists them.", Name), EConsoleTone::Error);
-        return;
+        return MakeError("No camera is named '{}'. 'camera' lists them.", Name);
     }
     World.SetViewCamera(Chosen);
-    Console.Print(FString::Format("Viewing the world through '{}'.", Name), EConsoleTone::Success);
+    return FCommandResult(FString::Format("Viewing the world through '{}'.", Name));
 }
 
-void LEngineCommandsLibrary::Exposure(MApplication& Application, MConsole& Console, TArrayView<const FString> Arguments)
+TResult<FCommandResult> LEngineCommandsLibrary::Exposure(MApplication& Application, FStringView Value)
 {
     const FEntity Camera = Application.GetWorld().FindViewCamera();
     if (!Camera.IsValid())
     {
-        Console.Print("exposure needs a world with a camera.", EConsoleTone::Error);
-        return;
+        return MakeError("exposure needs a world with a camera.");
     }
     CCameraComponent& Lens = Camera.EditComponent<CCameraComponent>();
-    if (Arguments.Num() == 1 && Arguments[0] == "auto")
+    if (Value == "auto")
     {
         Lens.Exposure.bAutomatic = true;
-        Console.Print(FString::Format("The exposure of '{}' is automatic.", Camera.GetName()), EConsoleTone::Success);
-        return;
+        return FCommandResult(FString::Format("The exposure of '{}' is automatic.", Camera.GetName()));
     }
     // The range also refuses numbers that are not finite
     const FPropertyInfo& Limits = *LReflectionLibrary::GetStruct<FExposureSettings>().Properties.FindByPredicate([](const FPropertyInfo& Property)
     {
         return Property.Name == "ExposureValue";
     });
-    const TOptional<double> Value = Arguments.Num() == 1 ? Arguments[0].View().ToDouble() : TOptional<double>();
-    if (!Value.IsSet() || !(Value.GetValue() >= Limits.ClampMin.GetValue() && Value.GetValue() <= Limits.ClampMax.GetValue()))
+    const TOptional<double> Number = Value.ToDouble();
+    if (!Number.IsSet() || !(*Number >= *Limits.ClampMin && *Number <= *Limits.ClampMax))
     {
-        Console.Print(FString::Format("exposure takes auto, or an exposure value from {} to {}, such as 15.", Limits.ClampMin.GetValue(), Limits.ClampMax.GetValue()), EConsoleTone::Error);
-        return;
+        return MakeError("exposure takes auto, or an exposure value from {} to {}, such as 15.", *Limits.ClampMin, *Limits.ClampMax);
     }
     Lens.Exposure.bAutomatic = false;
-    Lens.Exposure.ExposureValue = static_cast<float>(Value.GetValue());
-    Console.Print(FString::Format("The exposure of '{}' is fixed at EV {}.", Camera.GetName(), Lens.Exposure.ExposureValue), EConsoleTone::Success);
+    Lens.Exposure.ExposureValue = static_cast<float>(*Number);
+    return FCommandResult(FString::Format("The exposure of '{}' is fixed at EV {}.", Camera.GetName(), Lens.Exposure.ExposureValue));
 }
 #endif
 
-void LEngineCommandsLibrary::Slomo(MApplication& Application, MConsole& Console, TArrayView<const FString> Arguments)
+TResult<FCommandResult> LEngineCommandsLibrary::Slomo(MApplication& Application, FStringView Scale)
 {
-    const FString Scale = Arguments.IsEmpty() ? FString("1") : Arguments[0];
-    const TResult<void> Set = Application.GetSubsystem<MSettingRegistry>().SetValue(FTimeSettings::TimeScaleName, Scale, ESettingLayer::Console);
-    Console.PrintResult(Set, FString::Format("p.TimeScale = {}", Application.GetTimeScale()));
+    ENGINE_RETURN_IF_ERROR(Application.GetSubsystem<MSettingRegistry>().SetValue(FTimeSettings::TimeScaleName, Scale, ESettingLayer::Console));
+    return FCommandResult(FString::Format("p.TimeScale = {}", Application.GetTimeScale()));
 }

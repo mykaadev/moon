@@ -35,6 +35,10 @@ public: // Functions
     /** The command with Id, or null */
     [[nodiscard]] const FCommandDesc* FindCommand(FStringView Id) const;
 
+    /** The command that a typed line of Words starts with, or null; an id of several words, such as "stat fps", goes before a shorter one.
+     *  OutCount gets how many words the id has */
+    [[nodiscard]] const FCommandDesc* FindTyped(TArrayView<const FString> Words, int32& OutCount) const;
+
     /** The commands whose Menus name the extension point Menu, in the order they were registered */
     [[nodiscard]] TArray<const FCommandDesc*> GetMenuCommands(FStringView Menu) const;
 

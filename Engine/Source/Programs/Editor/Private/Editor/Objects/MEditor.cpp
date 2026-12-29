@@ -213,7 +213,6 @@ void MEditor::OnShutdown(MApplication& InApplication)
     EndDrag(true);
     Stop();
     InApplication.GetSubsystem<SPrefabLibrarySubsystem>().SetOnFilesChanged(nullptr);
-    InApplication.GetConsole().UnregisterCommand("select");
 
     // The tools stop their tasks and let go of their pictures' textures first
     DestroyTools();

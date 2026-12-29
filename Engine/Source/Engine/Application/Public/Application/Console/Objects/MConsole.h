@@ -1,33 +1,24 @@
 #pragma once
 
 #include "Application/Console/Types/ConsoleTypes.h"
-#include "Core/Commands/Types/CommandsTypes.h"
+#include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Core/CoreMinimal.h"
 #include "Core/Settings/Registries/MSettingRegistry.h"
 
-// The console: runs commands and reads or changes settings for the session; has no UI
+// The console: runs typed lines, which are commands or read and change settings for the session, and keeps what they said; has no UI
 class MConsole final
 {
 public: // Functions
-    /** A console that changes Settings, with its own commands registered */
-    explicit MConsole(MSettingRegistry& InSettings);
+    /** A console that changes InSettings and runs InCommands, to which it adds its own */
+    MConsole(MSettingRegistry& InSettings, MCommandRegistry& InCommands);
 
     MConsole(const class MConsole&) = delete;
     class MConsole& operator=(const class MConsole&) = delete;
 
-    /** Adds a command. Its name must be new */
-    void RegisterCommand(FConsoleCommandDesc Desc);
-
-    /** Also runs the commands of Registry, by their ids; null for none. A command of the console with the same name comes first */
-    void SetCommands(class MCommandRegistry* Registry) { Shared = Registry; }
-
-    /** Removes the command Name */
-    void UnregisterCommand(FStringView Name);
-
-    /** Runs one typed line: a setting, a setting with a value, or a command */
+    /** Runs one typed line: a setting, a setting with a value, or a command. Prints it with what it says */
     void Execute(FStringView Line);
 
-    /** Runs a line as Execute does, without a place among the typed ones, and gives what it printed; an error when it printed one */
+    /** Runs a line as Execute does, but gives what it says to the caller and prints nothing */
     [[nodiscard]] TResult<FCommandResult> Run(FStringView Line);
 
     /** Prints what Result says at the end, when its command goes on after it ran */
@@ -42,24 +33,6 @@ public: // Functions
     /** Adds a line of output */
     void Print(FStringView Text, EConsoleTone Tone = EConsoleTone::Normal);
 
-    /** Prints SuccessText and Result's value as a success, or its error */
-    template <typename ValueType>
-    void PrintResult(const TResult<ValueType>& Result, FStringView SuccessText)
-    {
-        if (Result.IsError())
-        {
-            Print(Result.GetError().Message, EConsoleTone::Error);
-        }
-        else if constexpr (std::is_void_v<ValueType>)
-        {
-            Print(SuccessText, EConsoleTone::Success);
-        }
-        else
-        {
-            Print(FString::Format("{} {}", SuccessText, Result.GetValue()), EConsoleTone::Success);
-        }
-    }
-
     /** Removes all output */
     void Clear();
 
@@ -72,39 +45,21 @@ public: // Functions
     /** The lines typed so far, newest first, without repeats */
     [[nodiscard]] const TArray<FString>& GetHistory() const { return History; }
 
-    /** The commands of the console itself, sorted by name, without those of SetCommands */
-    [[nodiscard]] TArray<const FConsoleCommandDesc*> GetCommands() const;
-
-private:
-    /** Runs Text, which is trimmed and not empty */
-    void RunText(const FString& Text);
-
-    /** Runs Text as a line of the shared commands, printing its result or error */
-    void RunShared(const FString& Text);
-
+private: // Functions
     /** Adds help, cvars, reset and clear */
     void RegisterOwnCommands();
 
-    /** help: prints the names of Console's commands */
-    static void ListCommands(MConsole& Console, TArrayView<const FString> Arguments);
+    /** What a line with the setting Info says: its value, or that it has Value from now on */
+    [[nodiscard]] TResult<FCommandResult> RunSetting(const FSettingInfo& Info, FStringView Value);
 
-    /** cvars <prefix>: prints the settings whose names start with the prefix, or all of them */
-    static void ListSettings(MConsole& Console, TArrayView<const FString> Arguments);
+    /** help: the names of the commands */
+    [[nodiscard]] TResult<FCommandResult> ListCommands() const;
 
-    /** reset <setting>: undoes the console's change to a setting */
-    static void ResetSetting(MConsole& Console, TArrayView<const FString> Arguments);
+    /** cvars: the settings whose names start with Prefix */
+    [[nodiscard]] TResult<FCommandResult> ListSettings(FStringView Prefix) const;
 
-    /** clear: removes Console's output */
-    static void ClearOutput(MConsole& Console, TArrayView<const FString> Arguments);
-
-    /** The command whose name matches the most leading Words, and how many */
-    [[nodiscard]] const FConsoleCommandDesc* FindCommand(TArrayView<const FString> Words, int32& NameWordCount) const;
-
-    /** Prints a setting's value, its default and the layer it comes from */
-    void PrintSetting(const FSettingInfo& Info);
-
-    /** The name of a setting type for people, such as "float" */
-    [[nodiscard]] static FStringView GetTypeName(ESettingType Type);
+    /** reset: undoes the console's change to the setting Name */
+    [[nodiscard]] TResult<FCommandResult> ResetSetting(FStringView Name);
 
 private: // Variables
     /** The most output lines kept; older ones are dropped */
@@ -116,11 +71,8 @@ private: // Variables
     /** The settings that typed names refer to */
     MSettingRegistry& Settings;
 
-    /** The commands, by name in lower case */
-    TMap<FString, FConsoleCommandDesc> Commands;
-
-    /** The commands of the program that the console runs too, or null */
-    MCommandRegistry* Shared = nullptr;
+    /** The commands that typed names refer to */
+    MCommandRegistry& Commands;
 
     /** The output, oldest first */
     TArray<FConsoleLine> Lines;

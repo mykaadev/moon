@@ -1,12 +1,12 @@
 #include "Flows/Subsystems/SFlowsToolSubsystem.h"
 
-#include "Application/Console/Objects/MConsole.h"
+#include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Flows/Libraries/LFlowsViewsLibrary.h"
 #include "Flows/Widgets/WFlowsViewWidget.h"
 #include "World/Objects/MSession.h"
 #include "World/Registries/MComponentRegistry.h"
 
-/** The name of the command */
+/** The id of the command */
 static constexpr FStringView CommandName = "flows";
 
 void SFlowsToolSubsystem::RegisterSubsystem(MComponentRegistry& Types)
@@ -20,27 +20,28 @@ void SFlowsToolSubsystem::RegisterSubsystem(MComponentRegistry& Types)
 
 void SFlowsToolSubsystem::Initialize(MSession& Session)
 {
-    Console = Session.FindSubsystem<MConsole>();
-    if (Console == nullptr)
+    Commands = Session.FindSubsystem<MCommandRegistry>();
+    if (Commands == nullptr)
     {
         return;
     }
-    FConsoleCommandDesc Show;
-    Show.Name = FString(CommandName);
-    Show.Description = "Show or hide every flow that runs, with the steps where it is";
-    Show.Run = [this](MConsole&, TArrayView<const FString>)
+    FCommandDesc Show(CommandName, "Show Flows");
+    Show.Category = "Debug";
+    Show.Description = "Shows or hides every flow that runs, with the steps where it is.";
+    Show.Run = [this](const FCommandArguments&)
     {
         bShown = !bShown;
+        return FCommandResult();
     };
-    Console->RegisterCommand(MoveTemp(Show));
+    Commands->Register(MoveTemp(Show));
 }
 
 void SFlowsToolSubsystem::Deinitialize()
 {
-    if (Console != nullptr)
+    if (Commands != nullptr)
     {
-        Console->UnregisterCommand(CommandName);
-        Console = nullptr;
+        Commands->Unregister(CommandName);
+        Commands = nullptr;
     }
 }
 

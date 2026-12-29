@@ -2,33 +2,30 @@
 
 #include "Core/CoreMinimal.h"
 
-// The console commands every application has
+// The commands that every application has
 class LEngineCommandsLibrary final
 {
 public: // Functions
     LEngineCommandsLibrary() = delete;
 
-    /** Adds the commands to Application's console; they act on Application, which must outlive them */
+    /** Adds the commands to Application's; they act on Application, which must outlive them */
     static void Register(class MApplication& Application);
 
     /** Runs a golden test's and -Exec commands in Console, logging what each printed last */
     static void RunStartCommands(class MConsole& Console, const struct FApplicationDesc& Desc);
 
-private:
-    /** A console command's run function that calls Command with Application */
-    [[nodiscard]] static TFunction<void(class MConsole&, TArrayView<const FString>)> Bind(class MApplication& Application, void (*Command)(class MApplication&, class MConsole&, TArrayView<const FString>));
-
+private: // Functions
 #if !ENGINE_BUILD_SHIPPING
-    /** Switches a type of debug drawing or a view mode; with no argument, lists them */
-    static void Show(class MApplication& Application, class MConsole& Console, TArrayView<const FString> Arguments);
+    /** show: switches the debug drawing or view mode Name on or off; without a name, lists them */
+    [[nodiscard]] static TResult<struct FCommandResult> Show(class MApplication& Application, FStringView Name);
 
-    /** camera [name]: views the world through the named camera; alone, lists the cameras */
-    static void Camera(class MApplication& Application, class MConsole& Console, TArrayView<const FString> Arguments);
+    /** camera: views the world through the camera Name; without a name, lists the cameras */
+    [[nodiscard]] static TResult<struct FCommandResult> Camera(class MApplication& Application, FStringView Name);
 
-    /** exposure auto | <exposure value>: makes the view camera's exposure automatic, or fixes it */
-    static void Exposure(class MApplication& Application, class MConsole& Console, TArrayView<const FString> Arguments);
+    /** exposure: makes the view camera's exposure automatic, or fixes it at the exposure value in Value */
+    [[nodiscard]] static TResult<struct FCommandResult> Exposure(class MApplication& Application, FStringView Value);
 #endif
 
-    /** slomo <scale>: sets p.TimeScale */
-    static void Slomo(class MApplication& Application, class MConsole& Console, TArrayView<const FString> Arguments);
+    /** slomo: sets p.TimeScale */
+    [[nodiscard]] static TResult<struct FCommandResult> Slomo(class MApplication& Application, FStringView Scale);
 };

@@ -1,12 +1,12 @@
 #include "Application/Insights/Subsystems/SInsightsToolSubsystem.h"
 
-#include "Application/Console/Objects/MConsole.h"
 #include "Application/Insights/Libraries/LInsightsLibrary.h"
 #include "Application/Insights/Libraries/LInsightsLinkLibrary.h"
 #include "Application/Insights/Widgets/WInsightsWidget.h"
 #include "Application/Objects/MFrameClock.h"
 #include "Application/Types/FApplicationDesc.h"
 #include "Application/Types/FApplicationPanels.h"
+#include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Core/Jobs/Objects/MJobSystem.h"
 #include "Platform/Objects/MWindow.h"
 #include "UI/Libraries/LUILibrary.h"
@@ -26,7 +26,7 @@ void SInsightsToolSubsystem::Initialize(MSession& Session)
         return;
     }
     UI = &Session.GetSubsystem<MUIContext>();
-    Console = &Session.GetSubsystem<MConsole>();
+    Commands = &Session.GetSubsystem<MCommandRegistry>();
     Jobs = &Session.GetSubsystem<MJobSystem>();
     Clock = &Session.GetSubsystem<const MFrameClock>();
     FUIPanelDesc Insights(FApplicationPanels::Insights, "Insights");
@@ -66,7 +66,7 @@ void SInsightsToolSubsystem::Deinitialize()
     Panels = nullptr;
     for (const FStringView Name : CommandNames)
     {
-        Console->UnregisterCommand(Name);
+        Commands->Unregister(Name);
     }
     LInsightsLinkLibrary::Stop(Data, *Jobs);
 }
@@ -90,46 +90,43 @@ void SInsightsToolSubsystem::OnFrame(float)
 
 void SInsightsToolSubsystem::RegisterCommands()
 {
-    FConsoleCommandDesc SaveCommand;
-    SaveCommand.Name = FString(CommandNames[0]);
-    SaveCommand.Description = "Save the frames Insights shows as an .mtrace file in the traces folder";
-    SaveCommand.Run = [this](MConsole& Out, TArrayView<const FString>)
+    // What a file function says: Text with the path that it gives, or its error
+    const auto Say = [](FStringView Text, const TResult<FString>& Path)
     {
-        Out.PrintResult(LInsightsLibrary::SaveTrace(Data), "Saved");
+        return Path.IsOk() ? TResult<FCommandResult>(FCommandResult(FString::Format("{} {}", Text, *Path))) : TResult<FCommandResult>(Path.GetError());
     };
-    Console->RegisterCommand(MoveTemp(SaveCommand));
+    FCommandDesc SaveCommand(CommandNames[0], "Save Trace");
+    SaveCommand.Category = "Insights";
+    SaveCommand.Description = "Saves the frames that Insights shows as an .mtrace file in the traces folder.";
+    SaveCommand.Run = [this, Say](const FCommandArguments&) { return Say("Saved", LInsightsLibrary::SaveTrace(Data)); };
+    Commands->Register(MoveTemp(SaveCommand));
 
-    FConsoleCommandDesc OpenCommand;
-    OpenCommand.Name = FString(CommandNames[1]);
-    OpenCommand.Arguments = "<file>";
-    OpenCommand.Description = "Show a saved trace in Insights: a path, or a name in the traces folder";
-    OpenCommand.Run = [this](MConsole& Out, TArrayView<const FString> Arguments)
+    FCommandDesc OpenCommand(CommandNames[1], "Open Trace");
+    OpenCommand.Category = "Insights";
+    OpenCommand.Description = "Shows a saved trace in Insights.";
+    OpenCommand.Inputs = {FCommandInput::MakeRequired("file", "path", "A path, or a name in the traces folder, such as Frames-1-600.mtrace")};
+    OpenCommand.Run = [this](const FCommandArguments& Arguments) -> TResult<FCommandResult>
     {
-        if (Arguments.IsEmpty())
-        {
-            Out.Print("trace.open needs a file, such as Frames-1-600.mtrace", EConsoleTone::Error);
-            return;
-        }
-        Out.PrintResult(LInsightsLibrary::OpenTrace(Data, Arguments[0]), FString::Format("Showing {}", Arguments[0]));
+        const FString& File = Arguments.GetArgument("file");
+        ENGINE_RETURN_IF_ERROR(LInsightsLibrary::OpenTrace(Data, File));
         UI->FocusPanel(FApplicationPanels::Insights);
+        return FCommandResult(FString::Format("Showing {}.", File));
     };
-    Console->RegisterCommand(MoveTemp(OpenCommand));
+    Commands->Register(MoveTemp(OpenCommand));
 
-    FConsoleCommandDesc ExportCommand;
-    ExportCommand.Name = FString(CommandNames[2]);
-    ExportCommand.Description = "Write the frames Insights shows as a Chrome trace JSON file, for chrome://tracing and Perfetto";
-    ExportCommand.Run = [this](MConsole& Out, TArrayView<const FString>)
-    {
-        Out.PrintResult(LInsightsLibrary::ExportTrace(Data), "Exported");
-    };
-    Console->RegisterCommand(MoveTemp(ExportCommand));
+    FCommandDesc ExportCommand(CommandNames[2], "Export Trace");
+    ExportCommand.Category = "Insights";
+    ExportCommand.Description = "Writes the frames that Insights shows as a Chrome trace JSON file, for chrome://tracing and Perfetto.";
+    ExportCommand.Run = [this, Say](const FCommandArguments&) { return Say("Exported", LInsightsLibrary::ExportTrace(Data)); };
+    Commands->Register(MoveTemp(ExportCommand));
 
-    FConsoleCommandDesc LiveCommand;
-    LiveCommand.Name = FString(CommandNames[3]);
-    LiveCommand.Description = "Show this program's trace in Insights again";
-    LiveCommand.Run = [this](MConsole&, TArrayView<const FString>)
+    FCommandDesc LiveCommand(CommandNames[3], "Show Live Trace");
+    LiveCommand.Category = "Insights";
+    LiveCommand.Description = "Shows this program's trace in Insights again.";
+    LiveCommand.Run = [this](const FCommandArguments&)
     {
         LInsightsLibrary::ShowLiveTrace(Data);
+        return FCommandResult();
     };
-    Console->RegisterCommand(MoveTemp(LiveCommand));
+    Commands->Register(MoveTemp(LiveCommand));
 }

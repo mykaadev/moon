@@ -41,7 +41,7 @@ public: // Functions
     [[nodiscard]] static bool GoBack(FCommandBarData& Data);
 
     /** Runs the chosen row; false when it put text in the search, which then stays open */
-    [[nodiscard]] static bool Run(FCommandBarData& Data, TArrayView<class MCommandBarSource* const> Sources, class MCommandRegistry* Commands);
+    [[nodiscard]] static bool Run(FCommandBarData& Data, TArrayView<class MCommandBarSource* const> Sources, class MCommandRegistry& Commands);
 
     /** Shows the chosen row where it is kept; false when no source can */
     [[nodiscard]] static bool Browse(FCommandBarData& Data, TArrayView<class MCommandBarSource* const> Sources);

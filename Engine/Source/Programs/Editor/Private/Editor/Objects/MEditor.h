@@ -372,9 +372,6 @@ private: // Functions
     /** Runs as many fixed steps of the paused game as frames of Arguments says, for play.step */
     TResult<FCommandResult> RunStep(const FCommandArguments& Arguments);
 
-    /** Selects the entities named in Words, separated by commas, printing what was found */
-    void SelectFromConsole(class MConsole& Console, TArrayView<const FString> Words);
-
     /** Runs the commands whose shortcuts were pressed; while the game has keys, only play controls */
     void RunShortcuts();
 

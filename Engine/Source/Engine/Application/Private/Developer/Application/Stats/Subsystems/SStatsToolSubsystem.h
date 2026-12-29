@@ -5,7 +5,7 @@
 #include "Core/CoreMinimal.h"
 #include "World/Subsystems/SSubsystem.h"
 
-// The Stats panel, the stats corner and its console commands, added when developer tool panels are on
+// The Stats panel, the stats corner and its commands, added when developer tool panels are on
 class SStatsToolSubsystem final : public SSubsystem
 {
 public: // Functions
@@ -34,7 +34,7 @@ public: // Functions
     [[nodiscard]] const class MRenderer& GetRenderer() const { return *Renderer; }
 
 private:
-    /** Adds the console commands stat fps, stat unit and stat none */
+    /** Adds the commands stat fps, stat unit and stat none */
     void RegisterCommands();
 
 private: // Variables
@@ -50,8 +50,8 @@ private: // Variables
     /** The renderer; null while the panel is not added */
     const class MRenderer* Renderer = nullptr;
 
-    /** The console that has the commands; null while the panel is not added */
-    class MConsole* Console = nullptr;
+    /** The registry that has the commands; null while the panel is not added */
+    class MCommandRegistry* Commands = nullptr;
 
     /** What the stats corner shows */
     FStatsCorner Corner;

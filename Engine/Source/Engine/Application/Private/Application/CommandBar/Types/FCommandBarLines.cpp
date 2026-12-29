@@ -12,14 +12,8 @@
 static constexpr FLogCategory LogCommandBar = FLogCategory("CommandBar");
 
 FCommandBarLines::FCommandBarLines(MApplication& InApplication)
-    : Application(InApplication)
+    : Application(InApplication), Commands(InApplication.GetRegistries().GetRegistry<MCommandRegistry>())
 {
-}
-
-void FCommandBarLines::SetCommands(MCommandRegistry* InCommands, TFunction<FString(const FCommandDesc&)> InWhyNot)
-{
-    Commands = InCommands;
-    WhyNot = MoveTemp(InWhyNot);
 }
 
 void FCommandBarLines::Find(FCommandBarSearch& Search)
@@ -27,7 +21,7 @@ void FCommandBarLines::Find(FCommandBarSearch& Search)
     if (Search.Wants(">"))
     {
         AddCommands(Search);
-        AddConsole(Search);
+        AddSettings(Search);
     }
 }
 
@@ -50,12 +44,8 @@ void FCommandBarLines::FindEmpty(FCommandBarSearch& Search)
 
 void FCommandBarLines::AddCommands(FCommandBarSearch& Search)
 {
-    if (Commands == nullptr)
-    {
-        return;
-    }
     const FColor Color = LUILibrary::GetStyle().Colors.TextMuted;
-    for (const FCommandDesc& Command : Commands->GetCommands())
+    for (const FCommandDesc& Command : Commands.GetCommands())
     {
         FCommandBarItem Item;
         Item.Kind = FCommandBarKinds::Command;
@@ -66,37 +56,24 @@ void FCommandBarLines::AddCommands(FCommandBarSearch& Search)
         Item.Tip = Command.Description;
         Item.Icon = EUIIcon::Terminal;
         Item.IconColor = Color;
-        if (!Commands->CanRun(Command.Id))
+        if (!Commands.CanRun(Command.Id))
         {
-            const FString Why = WhyNot ? WhyNot(Command) : FString();
-            const FString When = Command.RunsWhen.IsEmpty() ? FString("Not available now.") : FString::Format("Works only {}.", Command.RunsWhen);
-            Item.Reason = Why.IsEmpty() ? When : Why;
+            Item.Reason = Command.RunsWhen.IsEmpty() ? FString("Not available now.") : FString::Format("Works only {}.", Command.RunsWhen);
         }
         const bool bById = !Search.GetText().IsEmpty() && Command.Id.Contains(Search.GetText(), ECaseSensitivity::Insensitive);
         Search.Add(MoveTemp(Item), Search.GetData().Ran.Contains(Command.Id) ? -2 : 0, bById);
     }
 }
 
-void FCommandBarLines::AddConsole(FCommandBarSearch& Search)
+void FCommandBarLines::AddSettings(FCommandBarSearch& Search)
 {
-    // A command without arguments runs; one with them, and a setting, wait for what follows
-    const FColor Color = LUILibrary::GetStyle().Colors.TextMuted;
-    for (const FConsoleCommandDesc* const Command : Application.GetConsole().GetCommands())
-    {
-        FCommandBarItem Item;
-        Item.Kind = Command->Arguments.IsEmpty() ? FCommandBarKinds::Line : FCommandBarKinds::Text;
-        Item.Id = Command->Arguments.IsEmpty() ? Command->Name : FString::Format("{} ", Command->Name);
-        Item.Name = Command->Name;
-        Item.Context = Command->Arguments.IsEmpty() ? FString("Console") : FString::Format("Console \xC2\xB7 {}", Command->Arguments);
-        Item.Tip = Command->Description;
-        Item.Icon = EUIIcon::Terminal;
-        Item.IconColor = Color;
-        Search.Add(MoveTemp(Item), 1);
-    }
     if (!bSettingRows || !Search.GetSign().IsEmpty())
     {
         return;
     }
+
+    // One waits for its value
+    const FColor Color = LUILibrary::GetStyle().Colors.TextMuted;
     for (const FSettingInfo& Info : Application.GetSubsystem<MSettingRegistry>().GetSettings())
     {
         FCommandBarItem Item;
@@ -118,7 +95,8 @@ void FCommandBarLines::FindFirst(FCommandBarSearch& Search)
         return;
     }
     const FString Typed(Search.GetData().Query.View().RightChop(Search.GetSign().Len()).TrimStartAndEnd());
-    const FString First = Typed.Split(" ", true)[0];
+    const TArray<FString> Words = Typed.Split(" ", true);
+    int32 Count = 0;
     FCommandBarItem Item;
     Item.Kind = FCommandBarKinds::Line;
     Item.Id = Typed;
@@ -126,7 +104,7 @@ void FCommandBarLines::FindFirst(FCommandBarSearch& Search)
     Item.Key = "Enter";
     Item.Icon = EUIIcon::Terminal;
     Item.IconColor = LUILibrary::GetStyle().Colors.Accent;
-    if (const FCommandDesc* const Command = Commands != nullptr ? Commands->FindCommand(First) : nullptr)
+    if (const FCommandDesc* const Command = Commands.FindTyped(Words, Count))
     {
         Item.Context = FString(MCommandRegistry::GetUsage(*Command).View().Mid(Command->Id.Len()).TrimStartAndEnd());
         Item.Tip = Command->Description;
@@ -134,25 +112,18 @@ void FCommandBarLines::FindFirst(FCommandBarSearch& Search)
         return;
     }
 
-    // What the console knows: a setting, or one of its commands with what follows it
-    MConsole& Console = Application.GetConsole();
-    const bool bSetting = Application.GetSubsystem<MSettingRegistry>().FindSetting(First).IsSet();
-    const bool bCommand = Console.GetCommands().ContainsByPredicate([&Typed](const FConsoleCommandDesc* Command)
+    if (Application.GetSubsystem<MSettingRegistry>().FindSetting(Words[0]).IsSet())
     {
-        return Typed == Command->Name || Typed.StartsWith(FString::Format("{} ", Command->Name));
-    });
-    if (bSetting || bCommand)
-    {
-        Item.Context = "Console";
+        Item.Context = "Setting";
         Search.Insert(MoveTemp(Item), 0);
     }
 }
 
 TOptional<TResult<FString>> FCommandBarLines::Run(const FCommandBarItem& Item)
 {
-    if (Item.Kind == FCommandBarKinds::Command && Commands != nullptr)
+    if (Item.Kind == FCommandBarKinds::Command)
     {
-        const TResult<FCommandResult> Result = Commands->Run(Item.Id, {}, EChangeSource::Editor);
+        const TResult<FCommandResult> Result = Commands.Run(Item.Id, {}, EChangeSource::Editor);
         if (Result.IsOk())
         {
             Application.GetConsole().Follow(*Result);
@@ -168,28 +139,14 @@ TOptional<TResult<FString>> FCommandBarLines::Run(const FCommandBarItem& Item)
 
 TResult<FString> FCommandBarLines::RunLine(const FString& Line)
 {
-    if (Commands != nullptr && Commands->FindCommand(Line.Split(" ", true)[0]) != nullptr)
-    {
-        const TResult<FCommandResult> Result = Commands->RunLine(Line, EChangeSource::Editor);
-        ENGINE_RETURN_IF_ERROR(Result);
-        Application.GetConsole().Follow(*Result);
-        return ShowAnswer(*Result);
-    }
-
-    // The console answers with lines; the last one says how it went
+    int32 Count = 0;
+    const TArray<FString> Words = Line.Split(" ", true);
     MConsole& Console = Application.GetConsole();
-    const uint64 Before = Console.GetPrintCount();
-    Console.Execute(Line);
-    if (Console.GetLines().IsEmpty() || Console.GetPrintCount() == Before)
-    {
-        return FString();
-    }
-    const FConsoleLine& Answer = Console.GetLines().Last();
-    if (Answer.Tone == EConsoleTone::Error)
-    {
-        return MakeError("{}", Answer.Text);
-    }
-    return Answer.Tone == EConsoleTone::Input ? FString() : Answer.Text;
+    const TResult<FCommandResult> Result =
+        Commands.FindTyped(Words, Count) != nullptr ? Commands.RunLine(Line, EChangeSource::Editor) : Console.Run(Line);
+    ENGINE_RETURN_IF_ERROR(Result);
+    Console.Follow(*Result);
+    return ShowAnswer(*Result);
 }
 
 FString FCommandBarLines::ShowAnswer(const FCommandResult& Result)

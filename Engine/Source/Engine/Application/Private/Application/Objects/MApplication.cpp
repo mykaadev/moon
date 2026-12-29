@@ -188,7 +188,6 @@ void MApplication::StartSession()
     {
         Session.Seed(Registries.GetRegistry<MUIPanelRegistry>());
         Session.Seed(Registries.GetRegistry<MCommandRegistry>());
-        Console.SetCommands(&Registries.GetRegistry<MCommandRegistry>());
     }
     Session.Start(GetComponentTypes());
 }
