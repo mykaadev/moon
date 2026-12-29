@@ -15,6 +15,7 @@
 #include "Rendering/Types/FDrawList.h"
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
 #include "Rendering/Vulkan/Objects/MVulkanFrames.h"
+#include "World/Debug/Types/DebugTypes.h"
 
 static constexpr FLogCategory LogRenderer = FLogCategory("Rendering");
 
@@ -302,6 +303,17 @@ void MRenderer::DrawLine3D(const FVector& From, const FVector& To, FColor Color,
     AddShape(EShapeType::Line, 0, From, To, Color, Thickness, DepthTest);
 }
 
+void MRenderer::DrawArrow3D(const FVector& From, const FVector& To, FColor Color, float Thickness, const FDebugArrowHead& Head,
+    EDepthTest DepthTest)
+{
+    if (FDrawShape* const Shape = AddShape(EShapeType::Arrow, 0, From, To, Color, Thickness, DepthTest))
+    {
+        Shape->HeadLength = Head.Length;
+        Shape->HeadWidth = Head.Width;
+        Shape->HeadRound = Head.Round;
+    }
+}
+
 void MRenderer::DrawPoint3D(const FVector& At, FColor Color, float Size, EDepthTest DepthTest)
 {
     AddShape(EShapeType::Point, 0, At, At, Color, Size, DepthTest);
@@ -331,13 +343,13 @@ const FDrawScene* MRenderer::FindScene() const
     return &DrawList->Passes.Last().Scene.GetValue();
 }
 
-void MRenderer::AddShape(EShapeType Type, uint32 Texture, const FVector& From, const FVector& To, FColor Color,
+FDrawShape* MRenderer::AddShape(EShapeType Type, uint32 Texture, const FVector& From, const FVector& To, FColor Color,
     float Size, EDepthTest DepthTest)
 {
     FDrawScene* const Scene = FindScene();
     if (Scene == nullptr)
     {
-        return;
+        return nullptr;
     }
 
     // Relative to the eye, as the scene's meshes are
@@ -350,4 +362,5 @@ void MRenderer::AddShape(EShapeType Type, uint32 Texture, const FVector& From, c
     Shape.Texture = Texture;
     Shape.OnTop = DepthTest == EDepthTest::OnTop ? 1u : 0u;
     Scene->Shapes.Add(Shape);
+    return &Scene->Shapes.Last();
 }

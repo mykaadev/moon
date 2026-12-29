@@ -23,10 +23,10 @@ public: // Functions
         const struct FMeshData& Mesh, const FTransform& Where, FColor Color, TArray<FDebugShape>& Out);
 
     /** Draws a short-lived cross where Contact's bodies touched, with a line from A to B */
-    static void DrawContact(class SDebugDrawSubsystem& Debug, const struct FContact3D& Contact);
+    static void DrawContact(class MWorld& World, const struct FContact3D& Contact);
 
-    /** Draws in Debug the way a body at Location goes in a quarter of a second at Velocity */
-    static void DrawVelocity(class SDebugDrawSubsystem& Debug, const FVector& Location, const FVector& Velocity);
+    /** Draws in World the way a body at Location goes in a quarter of a second at Velocity */
+    static void DrawVelocity(class MWorld& World, const FVector& Location, const FVector& Velocity);
 
 private: // Functions
     /** Adds the debug lines of Entity's Collider at Blended, in its layer's color */

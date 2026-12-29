@@ -164,7 +164,7 @@ void LRenderFramesLibrary::AddDebugViews(const SDebugDrawSubsystem* Debug, MWorl
     }
     Frame.bScene = Frame.bScene || Frame.DebugShapes.ContainsByPredicate([](const FDebugShape& Shape)
     {
-        return Shape.Type == EDebugShape::Line3D || Shape.Type == EDebugShape::Point3D;
+        return Shape.Type == EDebugShape::Line3D || Shape.Type == EDebugShape::Arrow3D || Shape.Type == EDebugShape::Point3D;
     });
 }
 

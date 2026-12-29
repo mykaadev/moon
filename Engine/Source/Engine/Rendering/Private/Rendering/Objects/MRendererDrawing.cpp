@@ -44,7 +44,7 @@ void MRenderer::DrawSprite(const ATextureAsset& Texture, FVector2 Center, FVecto
         ScreenCenter - ScreenSize * 0.5f, ScreenSize, Tint, RotationRadians);
 }
 
-void MRenderer::DrawWorldCircle(FVector2 Center, float Radius, FColor Color)
+void MRenderer::DrawWorldCircle(FVector2 Center, float Radius, FColor Color, float Thickness)
 {
     static constexpr int32 SegmentCount = 64;
     const FVector2 OutputSize = GetOutputSize();
@@ -52,14 +52,14 @@ void MRenderer::DrawWorldCircle(FVector2 Center, float Radius, FColor Color)
     for (int32 Index = 0; Index + 1 < Ring.Num(); ++Index)
     {
         DrawLine(Camera.PlaneToScreen(Center + Ring[Index] * Radius, OutputSize),
-            Camera.PlaneToScreen(Center + Ring[Index + 1] * Radius, OutputSize), Color);
+            Camera.PlaneToScreen(Center + Ring[Index + 1] * Radius, OutputSize), Color, Thickness);
     }
 }
 
-void MRenderer::DrawWorldLine(FVector2 From, FVector2 To, FColor Color)
+void MRenderer::DrawWorldLine(FVector2 From, FVector2 To, FColor Color, float Thickness)
 {
     const FVector2 OutputSize = GetOutputSize();
-    DrawLine(Camera.PlaneToScreen(From, OutputSize), Camera.PlaneToScreen(To, OutputSize), Color);
+    DrawLine(Camera.PlaneToScreen(From, OutputSize), Camera.PlaneToScreen(To, OutputSize), Color, Thickness);
 }
 
 void MRenderer::SetFlatLights(const FFlatLights& Lights, const FCameraView& View)

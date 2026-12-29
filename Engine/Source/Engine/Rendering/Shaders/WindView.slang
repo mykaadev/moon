@@ -1,6 +1,7 @@
-// The wind over the ground, drawn over the tonemapped image: an arrow in each cell of the ground, how fast the air moves, and
-// what is pushed aside
+// The wind over the ground: how fast the air moves and what is pushed aside as colors over the tonemapped image, and an arrow in
+// each cell of the ground, which goes to the debug drawing
 
+import DebugDraw;
 import PostProcess;
 import Wind;
 
@@ -9,6 +10,9 @@ struct FWindViewConstants
     FWind* Wind;
     FPostProcessScene* Scene;
 
+    // Where the arrows go
+    FDebugShapes* Shapes;
+
     // The part of the target the scene covers, in pixels
     float2 ViewportPosition;
     float2 ViewportSize;
@@ -16,10 +20,12 @@ struct FWindViewConstants
     // What to draw, one bit for each
     uint Shown;
 
-    // The colors of the arrows, of those that a wind source moves, and of what is pushed aside, in eight bits per channel
+    // The colors of the arrows, of those that a wind source moves, and of what is pushed aside and its arrows, in eight bits per
+    // channel
     uint WindColor;
     uint SourceColor;
     uint PushColor;
+    uint PushArrowColor;
 
     // The colors of the speeds, from the slowest to the fastest
     uint SpeedColors[5];
@@ -63,25 +69,14 @@ static const float LongestArrow = 0.85;
 static const float HalfSpeed = 500.0;
 
 // How clear the arrow of the slowest air is, and from which speed on arrows are not see-through
-static const float LeastOpacity = 0.35;
+static const float LeastOpacity = 0.8;
 static const float ClearSpeed = 550.0;
 
-// Half of the width of an arrow's line, how long its head is at most, and how far the shade around it reaches, in pixels of a
-// picture that is 1080 high
-static const float LineSide = 2.0;
-static const float HeadLength = 15.0;
-static const float Shade = 3.0;
-
-// How much of the arrow its head takes at most, and how wide the head is on each side, as a share of its length
-static const float MostHead = 0.45;
-static const float HeadSide = 0.55;
-
-// A line is not thinner than in a picture of this share of that height, and on what is pushed aside arrows are smaller
+// How wide the lines of an arrow are, in pixels of a picture that is 1080 high, and on what is pushed aside. They are not thinner
+// than in a picture of the least share of that height
+static const float LineWidth = 3.5;
+static const float PushLineWidth = 2.5;
 static const float LeastScale = 0.7;
-static const float PushScale = 0.75;
-
-// How dark the shade around an arrow is, so that it shows on bright ground too
-static const float ShadeOpacity = 0.35;
 
 // The least push and the least speed that have an arrow
 static const float LeastPush = 0.08;
@@ -101,27 +96,6 @@ static const float HighestAngle = 1.0;
 // How high above the ground an arrow lies, as a share of its cell
 static const float ArrowHeight = 0.05;
 
-// A corner of the room for an arrow
-struct FArrowOutput
-{
-    float4 Position : SV_Position;
-
-    // Where it is on the picture, seen from the arrow's end: along the arrow, and across it, in pixels
-    noperspective float2 Place;
-
-    // How far in front of the eye it is, in centimeters
-    noperspective float Distance;
-
-    // How long the arrow is on the picture, in pixels, and how large a pixel of a picture that is 1080 high is
-    nointerpolation float Length;
-    nointerpolation float Scale;
-    nointerpolation float Opacity;
-    nointerpolation float3 Color;
-
-    // How far the scene can be in front of the arrow before it hides the arrow, in centimeters
-    nointerpolation float Hidden;
-};
-
 // The arrow of a cell
 struct FArrow
 {
@@ -132,7 +106,9 @@ struct FArrow
     float2 Way;
     float Length;
     float Opacity;
-    float3 Color;
+
+    // Red in the lowest byte
+    uint Color;
 };
 
 // One triangle that covers the scene's part of the target
@@ -312,7 +288,7 @@ FArrow GetWindArrow(FPostProcessInput Picture, int2 Cell, uint Level)
         const bool bSource = length(GetSourcesAir(Wind, At)) > LeastSourceSpeed;
         Arrow.Way = Air / Speed;
         Arrow.Length = lerp(ShortestArrow, LongestArrow, Speed / (Speed + HalfSpeed)) * Size;
-        Arrow.Color = UnpackColor(bSource ? Constants.SourceColor : Constants.WindColor).rgb;
+        Arrow.Color = bSource ? Constants.SourceColor : Constants.WindColor;
 
         // Far away even the largest cells are only a few pixels
         Arrow.Opacity = saturate(2.0 * GetCellPixels(Scene, Arrow.Middle, Size) / CellPixels - 1.0) * lerp(LeastOpacity, 1.0, saturate(Speed / ClearSpeed));
@@ -340,83 +316,38 @@ FArrow GetPushArrow(FPostProcessInput Picture, int2 Cell)
     {
         Arrow.Way = Push / Strength;
         Arrow.Length = LongestArrow * PushCell * sqrt(saturate(Strength));
-        Arrow.Color = lerp(UnpackColor(Constants.PushColor).rgb, float3(1.0), 0.7);
+        Arrow.Color = Constants.PushArrowColor;
         Arrow.Opacity = saturate(2.0 * GetCellPixels(Scene, Arrow.Middle, PushCell) / PushCellPixels - 1.0);
     }
     return Arrow;
 }
 
-// Two triangles for the arrow of each cell. The arrow is as thin on the picture far away as it is near
-[shader("vertex")]
-FArrowOutput ArrowVertexMain(uint Vertex : SV_VertexID, uint Index : SV_InstanceID)
+// Adds the arrow of each cell to the debug drawing: a square of cells for each size, then one for what is pushed aside
+[shader("compute")]
+[numthreads(8, 8, 1)]
+void ArrowMain(uint3 Thread : SV_DispatchThreadID)
 {
-    FPostProcessInput Picture = {};
-    Picture.Scene = Constants.Scene;
-    const FPostProcessScene Scene = *Constants.Scene;
-    const int2 Cell = int2(int(Index) % GridCells, int(Index) / GridCells % GridCells) - GridCells / 2;
-    const uint Level = Index / uint(GridCells * GridCells);
+    const uint Level = Thread.z;
     const bool bPush = Level == CellSizes;
-    FArrow Arrow = {};
-    if ((Constants.Shown & (bPush ? ShowPushes : ShowArrows)) != 0)
+    if ((Constants.Shown & (bPush ? ShowPushes : ShowArrows)) == 0)
     {
-        Arrow = bPush ? GetPushArrow(Picture, Cell) : GetWindArrow(Picture, Cell, Level);
+        return;
     }
-
-    // Behind the far end, so nothing is drawn
-    FArrowOutput Output = {};
-    Output.Position = float4(0.0, 0.0, 2.0, 1.0);
-    const float3 Half = float3(Arrow.Way, 0.0) * (0.5 * Arrow.Length);
-    const float3 From = GetPicturePlace(Scene, Arrow.Middle - Half);
-    const float3 To = GetPicturePlace(Scene, Arrow.Middle + Half);
-    const bool bBehindEye = Scene.OrthographicDepth <= 0.0 && min(From.z, To.z) <= Scene.NearClip;
-    if (Arrow.Length <= 0.0 || Arrow.Opacity <= 0.0 || bBehindEye)
-    {
-        return Output;
-    }
-    const float2 Pixels = 0.5 * Constants.ViewportSize;
-    const float2 Along = (To.xy - From.xy) * Pixels;
-    Output.Length = length(Along);
-    Output.Scale = max(Constants.ViewportSize.y / 1080.0, LeastScale) * (bPush ? PushScale : 1.0);
-    if (Output.Length < 2.0 * LineSide * Output.Scale)
-    {
-        return Output;
-    }
-    const float2 Way = Along / Output.Length;
-    const float2 Corner = float2(Vertex == 1 || Vertex == 2 || Vertex == 4 ? 1.0 : 0.0, Vertex == 2 || Vertex == 4 || Vertex == 5 ? 1.0 : -1.0);
-    const float Room = (HeadSide * HeadLength + Shade + 1.0) * Output.Scale;
-    Output.Place = float2(lerp(-Room, Output.Length + Room, Corner.x), Corner.y * Room);
-    Output.Position = float4(From.xy + (Way * Output.Place.x + float2(-Way.y, Way.x) * Output.Place.y) / Pixels, 0.5, 1.0);
-    Output.Distance = lerp(From.z, To.z, Corner.x);
-    Output.Opacity = Arrow.Opacity;
-    Output.Color = Arrow.Color;
-    Output.Hidden = 2.0 * (bPush ? PushCell : LeastCell * float(1u << Level));
-    return Output;
-}
-
-// How far Place is outside of an arrow of Length, in pixels; below 0 inside. Its line has round ends
-float GetDistanceTo(float2 Place, float Length, float Scale)
-{
-    const float Head = min(HeadLength * Scale, MostHead * Length);
-    const float ToLine = length(Place - float2(clamp(Place.x, 0.0, Length - 0.7 * Head), 0.0)) - LineSide * Scale;
-    const float ToHead = max(Length - Head - Place.x, (abs(Place.y) - HeadSide * (Length - Place.x)) / length(float2(1.0, HeadSide)));
-    return min(ToLine, ToHead);
-}
-
-// An arrow with a soft shade around it
-[shader("fragment")]
-float4 ArrowFragmentMain(FArrowOutput Input) : SV_Target
-{
     FPostProcessInput Picture = {};
     Picture.Scene = Constants.Scene;
-    const float2 Coordinate = (Input.Position.xy - Constants.ViewportPosition) / Constants.ViewportSize;
-    if (Input.Distance - ReadDistance(Picture, Coordinate) > Input.Hidden)
+    const int2 Cell = int2(Thread.xy) - GridCells / 2;
+    const FArrow Arrow = bPush ? GetPushArrow(Picture, Cell) : GetWindArrow(Picture, Cell, Level);
+    if (Arrow.Length <= 0.0 || Arrow.Opacity <= 0.0)
     {
-        discard;
+        return;
     }
-    const float Outside = GetDistanceTo(Input.Place, Input.Length, Input.Scale);
-    const float Dark = saturate(1.0 - Outside / (Shade * Input.Scale));
-    const float4 Shaded = PutOver(float4(0.0), float3(0.0), ShadeOpacity * Dark * Dark);
-    return PutOver(Shaded, Input.Color, saturate(0.5 - Outside)) * Input.Opacity;
+
+    // Only ground that the picture shows has one, so grass in front of it does not hide it
+    const float3 Half = float3(Arrow.Way, 0.0) * (0.5 * Arrow.Length);
+    const uint Opacity = uint(round(255.0 * Arrow.Opacity));
+    const float Scale = max(Constants.ViewportSize.y / 1080.0, LeastScale);
+    AddDebugArrow(Constants.Shapes, Arrow.Middle - Half, Arrow.Middle + Half, (Arrow.Color & 0xFFFFFF) | (Opacity << 24),
+        (bPush ? PushLineWidth : LineWidth) * Scale, true);
 }
 
 // The color of air that moves Speed centimeters per second

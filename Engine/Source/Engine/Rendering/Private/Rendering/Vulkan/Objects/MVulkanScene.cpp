@@ -70,6 +70,7 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
 
     // A scene with nothing to light only clears its depth for its grid and shapes
     Pass.GetSlot().ProbePixel.Reset();
+    Pass.GetSlot().bShaderShapes = false;
     if (IsEmpty(Scene))
     {
         State.ShadowKey.Reset();
@@ -97,10 +98,11 @@ void MVulkanScene::Composite(VkCommandBuffer Commands, MVulkanFrames& Frames, co
     if (!IsEmpty(Scene))
     {
         LVulkanPostProcessLibrary::DrawTonemap(Pass);
-        LVulkanWindViewLibrary::Draw(Pass);
+        LVulkanWindViewLibrary::DrawColors(Pass);
     }
     LVulkanGridLibrary::Draw(Pass);
     LVulkanShapesLibrary::Draw(Pass, 0, Pass.GetSlot().TestedShapes);
+    LVulkanShapesLibrary::DrawShaderShapes(Pass);
 
     // The outline goes over the grid and the shapes that test depth
     if (!IsEmpty(Scene))
@@ -325,6 +327,8 @@ void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
         FGpuAccess(*Pass.State->Exposure, EGpuUse::ShaderRead),
     };
     LVulkanBarriersLibrary::Use(Pass.Commands, Pass.Frame, Composited);
+    LVulkanWindViewLibrary::AddArrows(Pass);
+    LVulkanShapesLibrary::CloseShaderShapes(Pass);
 
     // The post processes read the tonemapped light and may read the depth, so they come once both are ready
     LVulkanPostProcessLibrary::RecordPostProcesses(Pass);

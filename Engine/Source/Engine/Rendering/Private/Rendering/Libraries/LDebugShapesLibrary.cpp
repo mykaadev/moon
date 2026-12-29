@@ -20,7 +20,7 @@ void LDebugShapesLibrary::Draw(MRenderer& Renderer, const FScenePlane& Plane, co
             const TArray<FVector> Points = GetPlaneSegments(Plane, Shape);
             for (int32 Index = 0; Index + 1 < Points.Num(); Index += 2)
             {
-                Renderer.DrawLine3D(Points[Index], Points[Index + 1], Shape.Color, 1.0f, EDepthTest::OnTop);
+                Renderer.DrawLine3D(Points[Index], Points[Index + 1], Shape.Color, Shape.Thickness, EDepthTest::OnTop);
             }
             break;
         }
@@ -28,18 +28,18 @@ void LDebugShapesLibrary::Draw(MRenderer& Renderer, const FScenePlane& Plane, co
         // Without one, a line or a circle of the 2D drawing, and a box as four of its lines
         if (Shape.Type == EDebugShape::Line)
         {
-            Renderer.DrawWorldLine(Plane.ToPlane(Shape.From), Plane.ToPlane(Shape.To), Shape.Color);
+            Renderer.DrawWorldLine(Plane.ToPlane(Shape.From), Plane.ToPlane(Shape.To), Shape.Color, Shape.Thickness);
         }
         else if (Shape.Type == EDebugShape::Circle)
         {
-            Renderer.DrawWorldCircle(Plane.ToPlane(Shape.From), Shape.Radius, Shape.Color);
+            Renderer.DrawWorldCircle(Plane.ToPlane(Shape.From), Shape.Radius, Shape.Color, Shape.Thickness);
         }
         else
         {
             const TArray<FVector> Points = GetPlaneSegments(Plane, Shape);
             for (int32 Index = 0; Index + 1 < Points.Num(); Index += 2)
             {
-                Renderer.DrawWorldLine(Plane.ToPlane(Points[Index]), Plane.ToPlane(Points[Index + 1]), Shape.Color);
+                Renderer.DrawWorldLine(Plane.ToPlane(Points[Index]), Plane.ToPlane(Points[Index + 1]), Shape.Color, Shape.Thickness);
             }
         }
         break;
@@ -47,6 +47,10 @@ void LDebugShapesLibrary::Draw(MRenderer& Renderer, const FScenePlane& Plane, co
     case EDebugShape::Line3D:
         Renderer.DrawLine3D(
             Shape.From, Shape.To, Shape.Color, Shape.Thickness, Shape.bOnTop ? EDepthTest::OnTop : EDepthTest::Tested);
+        break;
+    case EDebugShape::Arrow3D:
+        Renderer.DrawArrow3D(Shape.From, Shape.To, Shape.Color, Shape.Thickness, Shape.Head,
+            Shape.bOnTop ? EDepthTest::OnTop : EDepthTest::Tested);
         break;
     case EDebugShape::Point3D:
         Renderer.DrawPoint3D(
@@ -90,6 +94,7 @@ TArray<FVector> LDebugShapesLibrary::GetPlaneSegments(const FScenePlane& Plane, 
         break;
     }
     case EDebugShape::Line3D:
+    case EDebugShape::Arrow3D:
     case EDebugShape::Point3D:
     case EDebugShape::Text:    break;
     }

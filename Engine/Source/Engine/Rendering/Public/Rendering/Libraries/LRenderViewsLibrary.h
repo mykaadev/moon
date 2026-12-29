@@ -99,13 +99,13 @@ public: // Variables
 
     /** The colors of the wind's arrows, of what is pushed aside, and of the speed of the air: 125 centimeters per second, then twice
      * as fast for each color */
-    static constexpr FColor WindColor = FColor::FromHex(0xDCE6FF);
+    static constexpr FColor WindColor = FColor::FromHex(0xF0F5FF);
     static constexpr FColor PushColor = FColor::FromHex(0x9B6BFF);
     static constexpr FColor WindSpeedColors[] = {FColor::FromHex(0x2F78DE), FColor::FromHex(0x2AB0C8), FColor::FromHex(0xE6D04A),
         FColor::FromHex(0xF08C2E), FColor::FromHex(0xE04848)};
 
     /** The color of the air that a wind source moves, in every overlay of the wind */
-    static constexpr FColor WindSourceColor = FColor::FromHex(0xF2C46D);
+    static constexpr FColor WindSourceColor = FColor::FromHex(0xFFD23F);
 
     /** The mesh parts overlay's name, as the console's show and the setting debug.Show write it */
     static constexpr FStringView PartsCategory = "parts";

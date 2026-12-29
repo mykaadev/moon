@@ -131,7 +131,11 @@ public: // Functions
     void DrawLine3D(const FVector& From, const FVector& To, FColor Color, float Thickness = 1.0f,
         EDepthTest DepthTest = EDepthTest::Tested);
 
-    /** A square of Size pixels at At in the last 3D scene */
+    /** The same with the solid head Head at To */
+    void DrawArrow3D(const FVector& From, const FVector& To, FColor Color, float Thickness, const struct FDebugArrowHead& Head,
+        EDepthTest DepthTest = EDepthTest::Tested);
+
+    /** A round dot of Size pixels at At in the last 3D scene */
     void DrawPoint3D(const FVector& At, FColor Color, float Size = 6.0f, EDepthTest DepthTest = EDepthTest::Tested);
 
     /** Texture on a square of Size pixels at At in the last 3D scene, tinted by Tint */
@@ -185,11 +189,11 @@ public: // Functions
     void DrawSprite(const class ATextureAsset& Texture, FVector2 Center, FVector2 WorldSize, float RotationRadians = 0.0f,
         FColor Tint = FColor::White(), FVector2 RegionPosition = {}, FVector2 RegionSize = {});
 
-    /** Draws the outline of a circle in world space */
-    void DrawWorldCircle(FVector2 Center, float Radius, FColor Color);
+    /** Draws the outline of a circle in world space, Thickness pixels wide */
+    void DrawWorldCircle(FVector2 Center, float Radius, FColor Color, float Thickness = 1.0f);
 
-    /** Draws a line in world space, one pixel wide */
-    void DrawWorldLine(FVector2 From, FVector2 To, FColor Color);
+    /** Draws a line in world space, Thickness pixels wide */
+    void DrawWorldLine(FVector2 From, FVector2 To, FColor Color, float Thickness = 1.0f);
 
     /** Lights what is drawn lit from now on into the current target with Lights, on their plane as View sees it */
     void SetFlatLights(const struct FFlatLights& Lights, const FCameraView& View);
@@ -296,8 +300,8 @@ private:
     void AddQuad(const TStaticArray<FVector2, 4>& Corners, const TStaticArray<FVector2, 4>& Coordinates,
         FColor Color, uint32 Texture);
 
-    /** Adds a shape of Type to the last scene; nothing without a scene */
-    void AddShape(EShapeType Type, uint32 Texture, const FVector& From, const FVector& To, FColor Color, float Size,
+    /** Adds a shape of Type to the last scene and gives it back; null without a scene */
+    struct FDrawShape* AddShape(EShapeType Type, uint32 Texture, const FVector& From, const FVector& To, FColor Color, float Size,
         EDepthTest DepthTest);
 
     /** The batch that the next indices join; bAdds for triangles that add their light, bLit for those that the 2D lights light */

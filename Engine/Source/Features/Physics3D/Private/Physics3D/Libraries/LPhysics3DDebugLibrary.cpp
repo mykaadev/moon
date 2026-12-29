@@ -10,6 +10,7 @@
 #include "Physics3D/Subsystems/SPhysics3DSubsystem.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Debug/Libraries/LDebugLinesLibrary.h"
+#include "World/Debug/Libraries/LDrawDebugLibrary.h"
 #include "World/Debug/Registries/MDebugCategoryRegistry.h"
 #include "World/Debug/Subsystems/SDebugDrawSubsystem.h"
 #include "World/Objects/MWorld.h"
@@ -337,16 +338,18 @@ void LPhysics3DDebugLibrary::AddHeightField(const SPhysics3DSubsystem* Physics, 
     }
 }
 
-void LPhysics3DDebugLibrary::DrawContact(SDebugDrawSubsystem& Debug, const FContact3D& Contact)
+void LPhysics3DDebugLibrary::DrawContact(MWorld& World, const FContact3D& Contact)
 {
-    for (const FVector Axis : {FVector::Forward(), FVector::Right(), FVector::Up()})
-    {
-        Debug.Line3D(MDebugCategoryRegistry::Contacts, Contact.Point - Axis * 6.0f, Contact.Point + Axis * 6.0f, ContactDrawTime);
-    }
-    Debug.Line3D(MDebugCategoryRegistry::Contacts, Contact.Point, Contact.Point + Contact.Normal * 30.0f, ContactDrawTime);
+    FDebugStyle Style;
+    Style.Category = MDebugCategoryRegistry::Contacts;
+    Style.Seconds = ContactDrawTime;
+    LDrawDebugLibrary::Arrow(World, Contact.Point, Contact.Point + Contact.Normal * 30.0f, Style);
+    LDrawDebugLibrary::Point(World, Contact.Point, Style);
 }
 
-void LPhysics3DDebugLibrary::DrawVelocity(SDebugDrawSubsystem& Debug, const FVector& Location, const FVector& Velocity)
+void LPhysics3DDebugLibrary::DrawVelocity(MWorld& World, const FVector& Location, const FVector& Velocity)
 {
-    Debug.Line3D(MDebugCategoryRegistry::Velocities, Location, Location + Velocity * 0.25f);
+    FDebugStyle Style;
+    Style.Category = MDebugCategoryRegistry::Velocities;
+    LDrawDebugLibrary::Arrow(World, Location, Location + Velocity * 0.25f, Style);
 }

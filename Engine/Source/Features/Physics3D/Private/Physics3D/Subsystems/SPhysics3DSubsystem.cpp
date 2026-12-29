@@ -629,7 +629,7 @@ void SPhysics3DSubsystem::DrawDebug(MWorld& World)
     }
     for (const FContact3D& Contact : Contacts)
     {
-        LPhysics3DDebugLibrary::DrawContact(*Debug, Contact);
+        LPhysics3DDebugLibrary::DrawContact(World, Contact);
     }
     if (Debug->IsShown(MDebugCategoryRegistry::Velocities))
     {
@@ -637,7 +637,7 @@ void SPhysics3DSubsystem::DrawDebug(MWorld& World)
         {
             if (Body.Settings.IsSet() && Body.Settings->Type != EBody3DType::Static)
             {
-                LPhysics3DDebugLibrary::DrawVelocity(*Debug, Body.Transform.Location, Body.Settings->Velocity);
+                LPhysics3DDebugLibrary::DrawVelocity(World, Body.Transform.Location, Body.Settings->Velocity);
             }
         }
     }

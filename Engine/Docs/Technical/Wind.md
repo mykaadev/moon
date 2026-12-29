@@ -144,7 +144,7 @@ Four overlays show the wind over your own scene, in the editor and in a game. Tu
 | `show wind.sources` | How far each Wind Source reaches, and which way it moves the air |
 | `show wind.pushes` | Where something pushes plants aside |
 
-They read the same wind as the plants, on the GPU. While they are off they cost nothing. [View Modes](Views.md#wind) explains the colors.
+They read the same wind as the plants, on the GPU. The arrows are [debug shapes](Rendering.md#draw-debug-shapes). While the overlays are off they cost nothing. [View Modes](Views.md#wind) explains the colors.
 
 ## Cost
 
@@ -184,7 +184,7 @@ The scene `Atmosphere/Wilderness` of the project Sandbox has more than a hundred
 | `LVulkanWindLibrary` | Gives the wind to the passes, and what it moves to the shadows |
 | `Wind.slang` | Bends the corners |
 | `PushPlants.slang` | Makes the map of what is pushed aside |
-| `LVulkanWindViewLibrary`, `WindView.slang` | Draw the arrows, the colors of the speed and what is pushed aside over the scene |
+| `LVulkanWindViewLibrary`, `WindView.slang` | Draw the colors of the speed and of what is pushed aside over the scene, and add the arrows to the debug shapes |
 | `LWindShapesLibrary` | Draws the Wind Sources |
 
 The components are in `Engine/Source/Features/Atmosphere`. The renderer is in `Engine/Source/Engine/Rendering`.

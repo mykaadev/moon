@@ -115,7 +115,7 @@ enum class EScenePipeline : uint8
     /** The grid over the scene */
     Grid,
 
-    /** The wind over the ground, for the overlays that show it: its colors, and its arrows */
+    /** The wind over the ground, for the overlays that show it: its colors, and in compute its arrows */
     WindView,
     WindArrows,
 

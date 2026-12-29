@@ -4,7 +4,7 @@
 #include "World/Debug/Types/DebugTypes.h"
 #include "World/Objects/MWorld.h"
 
-// Debug drawing: shapes that code asks for in categories people switch on and off
+// Keeps the shapes that LDrawDebugLibrary draws, and the categories that people switch on and off
 class SDebugDrawSubsystem final : public SSubsystem
 {
 public: // Functions
@@ -50,31 +50,13 @@ public: // Functions
     /** Switches on exactly the categories in the comma-separated List; the mode stays as it is */
     void SetShownList(FStringView List);
 
-    /** A line from From to To, when Category is on, for Seconds of game time or until the next step */
-    void Line(FStringView Category, FVector From, FVector To, float Seconds = 0.0f);
-
-    /** Draws a 3D line from From to To, Thickness pixels wide, while Category is on */
-    void Line3D(FStringView Category, FVector From, FVector To, float Seconds = 0.0f, float Thickness = 1.0f, bool bOnTop = false);
-
-    /** Draws a 3D square of Size pixels at At while Category is on */
-    void Point3D(FStringView Category, FVector At, float Seconds = 0.0f, float Size = 6.0f, bool bOnTop = false);
-
-    /** A circle of Radius around Center, when Category is on, for Seconds of game time */
-    void Circle(FStringView Category, FVector Center, float Radius, float Seconds = 0.0f);
-
-    /** Draws a box of Size around Center facing Rotation while Category is on */
-    void Box(FStringView Category, FVector Center, FVector2 Size, FQuat Rotation, float Seconds = 0.0f);
-
-    /** Words centered on At, when Category is on, for Seconds of game time or until the next step */
-    void Text(FStringView Category, FVector At, FStringView Words, float Seconds = 0.0f);
+    /** Keeps Shape for as long as it says; never in Shipping. LDrawDebugLibrary makes the shapes */
+    void AddShape(FDebugShape Shape);
 
     /** The shapes of this step */
     [[nodiscard]] TArrayView<const FDebugShape> GetShapes() const { return Shapes; }
 
 private:
-    /** Keeps Shape, in Category's color, when Category is on */
-    void AddShape(FStringView Category, FDebugShape Shape);
-
     /** Shows the categories that the session's FWorldDebugSettings names */
     void ApplySettings();
 

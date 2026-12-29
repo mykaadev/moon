@@ -282,7 +282,7 @@ These four overlays show the [wind](Wind.md) that the plants feel. They are draw
 
 ![A meadow with two walls. Arrows and colors on the grass show that the air is slow behind the walls and fast in the gap between them](../Images/ViewWind.jpg)
 
-**Wind Arrows** puts an arrow on each square of the ground. Far away the squares are larger, so the arrows stay readable. A longer arrow means faster air, and slow air has a faint arrow. Gold arrows are where a Wind Source moves the air. The arrows lie flat, so they do not show air that goes up or down.
+**Wind Arrows** puts an arrow on each square of the ground. Far away the squares are larger, so the arrows stay readable. A longer arrow means faster air, and slow air has a faint arrow. Gold arrows are where a Wind Source moves the air. The arrows lie flat, so they do not show air that goes up or down. They are on the ground that the picture shows, and grass does not hide them.
 
 **Gust Map** has one color for each speed:
 
@@ -298,7 +298,7 @@ The colors show the air and not the plants. So a stone has a color too, although
 
 **Wind Sources** draws a ball around each Wind Source, as large as its `Radius`. The arrows in it show its `Flow`: along, outward or around.
 
-**Pushed Plants** is purple where something pushes plants aside. The stronger the color, the harder the push. It fades while the plants stand up again.
+**Pushed Plants** is purple where something pushes plants aside. The stronger the color, the harder the push. Small arrows show which way. Both fade while the plants stand up again.
 
 ### Magnified Pixel
 

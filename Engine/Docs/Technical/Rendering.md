@@ -231,7 +231,54 @@ void MMyGame::OnRender(MRenderer& Renderer)
 
 ### Draw debug shapes
 
-Debug shapes show what your code does, such as the path of an enemy. First, get `SDebugDrawSubsystem` and add a category:
+Debug shapes show what your code does, such as the path of an enemy. `LDrawDebugLibrary` draws them from anywhere, with one call and no setup:
+
+```cpp
+#include "World/Debug/Libraries/LDrawDebugLibrary.h"
+
+LDrawDebugLibrary::Arrow(World, EnemyLocation, TargetLocation);
+LDrawDebugLibrary::Sphere(World, TargetLocation, 50.0f, FColor::Red());
+LDrawDebugLibrary::Text(World, EnemyLocation, "Enemy 12");
+```
+
+| Call | Draws |
+|---|---|
+| `Line`, `Arrow` | A line or an arrow from one place to another |
+| `Point` | A dot |
+| `Trace` | A trace, such as a ray: the way to its hit, a dot and the direction of the surface there, and the rest of the way faint |
+| `Circle`, `Sphere`, `Box`, `Capsule` | The outline of a shape |
+| `Text` | Words, the same size at any distance |
+| `Line2D`, `Circle2D`, `Box2D` | The same on the plane of a 2D game |
+
+A shape stays until the next fixed step, so call it in each step. In a Shipping build the calls do nothing.
+
+The last argument is the style. It can be a color, a color with the seconds that the shape stays for, or an `FDebugStyle` in which you set only what you want to change:
+
+```cpp
+LDrawDebugLibrary::Line(World, From, To, FDebugStyle(FColor::Green(), 2.0f));
+
+FDebugStyle Style;
+Style.Thickness = 5.0f;
+Style.bOnTop = true;
+LDrawDebugLibrary::Arrow(World, From, To, Style);
+```
+
+| Property | Default | Effect |
+|---|---|---|
+| `Color` | one for each kind of shape | The color of the shape. A color with alpha is see-through |
+| `Seconds` | 0 | How long the shape stays, in game time. 0 keeps it until the next fixed step |
+| `Category` | none | Shows the shape only while this category is on |
+| `Thickness` | 2.5, for an arrow 3.5 | How wide the lines are, in pixels |
+| `Head` | 4.3 long, 4.6 wide, 0.3 round | The head of an arrow, as many times the width of its line. A length of 0 draws no head |
+| `PointSize` | 10 | How large a dot is, in pixels |
+| `Segments` | 48 | How many straight pieces a circle in 3D has |
+| `NormalLength` | 40 | How long the arrow at the hit of a trace is, in centimeters |
+| `RestOpacity` | 0.33 | How much shows of the way that a trace did not reach |
+| `bOnTop` | false | Shows a 3D shape through walls |
+
+#### Switch shapes on and off
+
+To switch your shapes on and off while the game runs, add a category once, and give its name to the style:
 
 ```cpp
 #include "World/Debug/Subsystems/SDebugDrawSubsystem.h"
@@ -240,23 +287,25 @@ if (SDebugDrawSubsystem* const Debug = World.FindSubsystem<SDebugDrawSubsystem>(
 {
     Debug->AddCategory(FDebugCategory("ai.paths", "AI Paths", "My Game", FColor::FromHex(0xF0AC46)));
 }
+
+FDebugStyle Style;
+Style.Category = "ai.paths";
+LDrawDebugLibrary::Line(World, EnemyLocation, TargetLocation, Style);
 ```
 
-Then draw in each fixed step:
+A category is off at the start. To see it, type `show ai.paths` in the command bar, or turn on **AI Paths** in the **Show** menu of the viewport. Its shapes have its color. Categories with `bCollision` switch together with the viewport's **Collision** toggle.
 
-```cpp
-if (SDebugDrawSubsystem* const Debug = World.FindSubsystem<SDebugDrawSubsystem>())
-{
-    Debug->Line("ai.paths", EnemyLocation, TargetLocation);
-    Debug->Circle("ai.paths", TargetLocation, 50.0f);
-}
-```
+A subsystem that shows its data in each frame, such as the colliders of the physics, overrides `AddDebugShapes(World, Debug, Alpha, Out)` instead. Each frame of the game and of the editor's viewport calls it, and draws the shapes of `LDrawDebugLibrary` on top. Shipping builds skip it. `LDebugLinesLibrary` builds the shapes for `Out`.
 
-A category is off at the start. To see it, type `show ai.paths` in the command bar, or turn on **AI Paths** in the **Show** menu of the viewport. Categories with `bCollision` switch together with the viewport's **Collision** toggle.
+#### From a shader
 
-A shape stays until the next fixed step. To keep it longer, give a number of seconds as the last argument.
-A subsystem that shows its data in each frame, such as the colliders of the physics, overrides `AddDebugShapes(World, Debug, Alpha, Out)` instead. Each frame of the game and of the editor's viewport calls it, and draws the shapes that gameplay asked for on top. Shipping builds skip it.
-In a Shipping build `SDebugDrawSubsystem` is there but keeps no shapes, so nothing is drawn. `FindSubsystem<SDebugDrawSubsystem>` can still return null in a world without a session, so check the pointer.
+Some things are only known on the GPU, such as where the ground is in the picture. In the renderer, a compute shader can add lines and arrows to the same drawing:
+
+1. In the shader, write `import DebugDraw;` and call `AddDebugLine` or `AddDebugArrow`. Places are relative to the eye.
+2. In C++, give the shader the address from `LVulkanShapesLibrary::OpenShaderShapes`. Ask for it only while the overlay is on, so that it costs nothing while it is off.
+3. Run the shader in `MVulkanScene::RecordLit`, before `LVulkanShapesLibrary::CloseShaderShapes`.
+
+A view has room for 65536 lines and arrows in a frame. What finds no room is not drawn. **Wind Arrows** in `WindView.slang` is an example.
 
 ## Reference
 
@@ -356,7 +405,11 @@ If a sprite does not appear, check these things:
 | `SFlipbooksSubsystem` | Plays the flipbooks |
 | `SSpriteSheetsSubsystem` | Finds the pieces of a texture by name |
 | `FScenePlane` | Converts between the 2D plane and the world |
-| `SDebugDrawSubsystem` | Keeps the debug shapes |
+| `LDrawDebugLibrary` | Draws debug shapes |
+| `SDebugDrawSubsystem` | Keeps the debug shapes and their categories |
+| `FDebugStyle` | How a debug shape looks |
+| `LDebugLinesLibrary` | Builds the debug shapes of subsystems and of the editor |
+| `DebugDraw.slang` | Adds lines and arrows from a shader |
 | `MRenderer` | Draws |
 
 The renderer is in `Engine/Source/Engine/Rendering`. The components are in `Engine/Source/Engine/World`.

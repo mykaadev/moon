@@ -166,6 +166,7 @@ static_assert(LShaderLayoutLibrary::Matches<FProbeResult>(ProbeLayout, "FProbeRe
 static_assert(LShaderLayoutLibrary::Matches<FFlatLightConstants>(FlatLightLayout, "FFlatLightConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FDrawFlatLight>(FlatLightLayout, "FFlatLight"));
 static_assert(LShaderLayoutLibrary::Matches<FShapeConstants>(ShapesLayout, "FShapeConstants"));
+static_assert(LShaderLayoutLibrary::Matches<FDrawShape>(ShapesLayout, "FShape"));
 static_assert(LShaderLayoutLibrary::Matches<FParticleConstants>(ParticlesLayout, "FParticleConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FDrawParticleGroup>(ParticlesLayout, "FParticleGroup"));
 static_assert(LShaderLayoutLibrary::Matches<FSceneConstants>(ParticlesLayout, "FSceneConstants"));
@@ -175,6 +176,7 @@ static_assert(LShaderLayoutLibrary::Matches<FOutlineMaskConstants>(OutlineMaskLa
 static_assert(LShaderLayoutLibrary::Matches<FOutlineConstants>(OutlineLayout, "FOutlineConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FGridConstants>(GridLayout, "FGridConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FWindViewConstants>(WindViewLayout, "FWindViewConstants"));
+static_assert(LShaderLayoutLibrary::Matches<FShaderShapes>(WindViewLayout, "FDebugShapes"));
 static_assert(LShaderLayoutLibrary::Matches<FWindConstants>(WindViewLayout, "FWind"));
 static_assert(LShaderLayoutLibrary::Matches<FPostProcessScene>(WindViewLayout, "FPostProcessScene"));
 static_assert(LShaderLayoutLibrary::Matches<FSkyTableConstants>(SkyTablesLayout, "FSkyTableConstants"));
@@ -513,10 +515,7 @@ void MVulkanScenePipelines::DescribeAll()
     AddFullScreen(EScenePipeline::Grid, "Grid", FShaderCode("Grid", GridSpirv), Target).Blend = EBlend::Over;
     const FShaderCode WindView = FShaderCode("WindView", WindViewSpirv);
     AddFullScreen(EScenePipeline::WindView, "Wind over the ground", WindView, Target).Blend = EBlend::Over;
-    FPipelineDesc& WindArrows = AddFullScreen(EScenePipeline::WindArrows, "Wind arrows", WindView, Target);
-    WindArrows.Vertex = "ArrowVertexMain";
-    WindArrows.Fragment = "ArrowFragmentMain";
-    WindArrows.Blend = EBlend::Over;
+    AddCompute(EScenePipeline::WindArrows, "Wind arrows", WindView, "ArrowMain");
 
     FPipelineDesc& FlatLights = AddFullScreen(EScenePipeline::FlatLights, "Lights of a 2D scene", FShaderCode("FlatLight", FlatLightSpirv), LightFormat);
     FlatLights.Blend = EBlend::Add;

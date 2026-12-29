@@ -5,6 +5,7 @@
 #include "Physics2D/Components/CJoint2DComponent.h"
 #include "Physics2D/Types/Physics2DTypes.h"
 #include "World/Components/CTransformComponent.h"
+#include "World/Debug/Libraries/LDrawDebugLibrary.h"
 #include "World/Debug/Registries/MDebugCategoryRegistry.h"
 #include "World/Debug/Subsystems/SDebugDrawSubsystem.h"
 #include "World/Objects/MWorld.h"
@@ -121,17 +122,22 @@ void LPhysics2DDebugLibrary::AddJointShapes(const SDebugDrawSubsystem& Debug, MW
     });
 }
 
-void LPhysics2DDebugLibrary::DrawContact(SDebugDrawSubsystem& Debug, const FScenePlane& Plane, const FContact2D& Contact)
+void LPhysics2DDebugLibrary::DrawContact(MWorld& World, const FScenePlane& Plane, const FContact2D& Contact)
 {
     const FVector Point = Plane.FromPlane(Contact.Point);
     const FVector Along = Plane.FromPlane(Contact.Point + Contact.Normal * 30.0f);
-    Debug.Circle(MDebugCategoryRegistry::Contacts, Point, 6.0f, ContactDrawTime);
-    Debug.Line(MDebugCategoryRegistry::Contacts, Point, Along, ContactDrawTime);
+    FDebugStyle Style;
+    Style.Category = MDebugCategoryRegistry::Contacts;
+    Style.Seconds = ContactDrawTime;
+    LDrawDebugLibrary::Circle2D(World, Point, 6.0f, Style);
+    LDrawDebugLibrary::Line2D(World, Point, Along, Style);
 }
 
 void LPhysics2DDebugLibrary::DrawVelocity(
-    SDebugDrawSubsystem& Debug, const FScenePlane& Plane, const FVector& Location, FVector2 Velocity)
+    MWorld& World, const FScenePlane& Plane, const FVector& Location, FVector2 Velocity)
 {
     const FVector2 Position = Plane.ToPlane(Location);
-    Debug.Line(MDebugCategoryRegistry::Velocities, Location, Plane.FromPlane(Position + Velocity * 0.25f, Plane.GetDepth(Location)));
+    FDebugStyle Style;
+    Style.Category = MDebugCategoryRegistry::Velocities;
+    LDrawDebugLibrary::Line2D(World, Location, Plane.FromPlane(Position + Velocity * 0.25f, Plane.GetDepth(Location)), Style);
 }

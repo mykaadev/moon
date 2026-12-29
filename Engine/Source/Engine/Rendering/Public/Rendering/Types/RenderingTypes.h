@@ -159,8 +159,9 @@ enum class EDepthTest : uint8
 enum class EShapeType : uint32
 {
     Line,      // A line between two points, some pixels wide
-    Point,     // A square some pixels across
+    Point,     // A dot some pixels across, or a square with a texture
     Billboard, // A textured square facing the eye, some centimeters across
+    Arrow,     // A line with a solid head at its end
 };
 
 // A rectangle of texels in a shadow map, from its top-left corner

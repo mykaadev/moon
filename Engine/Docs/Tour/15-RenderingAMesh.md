@@ -76,7 +76,7 @@ This list holds each mesh in the scene, in the form that the GPU uses. When one 
 
 ## The passes of a lit scene
 
-<!-- stop {"id": "record-lit", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanScene.cpp", "from": "LVulkanSkyLibrary::RecordTables(Pass);", "to": "LVulkanPostProcessLibrary::RecordPostProcesses(Pass);", "mark": ["LVulkanCullingLibrary::Record(", "LVulkanShadowsLibrary::Record(", "LVulkanMeshPassLibrary::Record(", "RecordExposure", "RecordBloom", "RecordPostProcesses"], "checked": "d4d4bf96fd2a"} -->
+<!-- stop {"id": "record-lit", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanScene.cpp", "from": "LVulkanSkyLibrary::RecordTables(Pass);", "to": "LVulkanPostProcessLibrary::RecordPostProcesses(Pass);", "mark": ["LVulkanCullingLibrary::Record(", "LVulkanShadowsLibrary::Record(", "LVulkanMeshPassLibrary::Record(", "RecordExposure", "RecordBloom", "RecordPostProcesses"], "checked": "d3b2c4485bae"} -->
 
 This is the order of a frame in 3D: the GPU finds what is visible, draws the shadows, and draws the meshes and the sky. Then it adds the water, the clouds, haze and fog, and the glass, smooths the edges, draws the particles of effects over them, and calculates exposure and bloom. The post processes come last.
 

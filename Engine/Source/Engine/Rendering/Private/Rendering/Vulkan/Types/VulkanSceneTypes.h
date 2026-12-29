@@ -59,6 +59,10 @@ struct FVulkanViewSlot final
     int32 ShapeCount = 0;
     uint32 TestedShapes = 0;
 
+    /** What shaders add to the shapes, as FShaderShapes, and whether one does in this frame; made the first time */
+    TUniquePtr<FVulkanBuffer> ShaderShapes;
+    bool bShaderShapes = false;
+
     /** The particles that the view sees and how each emitter's look; made the first time it sees some */
     TUniquePtr<FVulkanBuffer> Particles;
     TUniquePtr<FVulkanBuffer> ParticleGroups;
@@ -280,6 +284,9 @@ public: // Variables
 
     /** The detail rules that it was last drawn with, those of the camera first */
     TArray<FGpuDetailRule> Rules;
+
+    /** The shapes that shaders add; made the first time one does */
+    TUniquePtr<FVulkanBuffer> ShaderShapes;
 
     /** The target it is drawn into: its serial, 0 for the frame */
     uint64 TargetSerial = 0;

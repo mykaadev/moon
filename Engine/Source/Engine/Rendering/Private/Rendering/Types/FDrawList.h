@@ -121,10 +121,10 @@ struct FDrawShape final
     /** Where it is, relative to the eye */
     FVector From;
 
-    /** A line's width or a point's side in pixels, or a billboard's side in centimeters */
+    /** The width of a line or an arrow, or a point's side, in pixels, or a billboard's side in centimeters */
     float Size = 1.0f;
 
-    /** A line's end, relative to the eye */
+    /** The end of a line or an arrow, relative to the eye */
     FVector To;
 
     /** Its color, eight bits per channel, red lowest */
@@ -138,9 +138,14 @@ struct FDrawShape final
 
     /** 1 to draw it over the scene's surfaces */
     uint32 OnTop = 0;
-    uint32 Unused = 0;
+
+    /** An arrow's head: how long and wide it is and how round its corners are, as many times the width of its line */
+    float HeadLength = 0.0f;
+    float HeadWidth = 0.0f;
+    float HeadRound = 0.0f;
+    uint32 Unused[2] = {};
 };
-static_assert(sizeof(FDrawShape) == 48, "The shapes shader reads 48 bytes per shape");
+static_assert(sizeof(FDrawShape) == 64, "The shapes shader reads 64 bytes per shape");
 
 // How the particles of one emitter look, as their shader reads it
 struct FDrawParticleGroup final

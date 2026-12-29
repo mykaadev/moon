@@ -1250,6 +1250,22 @@ struct FShapeConstants final
 };
 static_assert(sizeof(FShapeConstants) == 128, "The shapes shader reads 128 bytes of push constants");
 
+// The debug shapes that the shaders of a view add in a frame, as DebugDraw.slang and indirect drawing read them
+struct FShaderShapes final
+{
+    /** The draw of all of them: a quad for each. Shaders raise the count from 0 */
+    uint32 Corners = 6;
+    uint32 Count = 0;
+    uint32 FirstCorner = 0;
+    uint32 FirstShape = 0;
+
+    /** Where they are, as FDrawShape, and how many there is room for */
+    VkDeviceAddress Shapes = 0;
+    uint32 Most = 0;
+    uint32 Unused = 0;
+};
+static_assert(sizeof(FShaderShapes) == 32, "The shaders that add debug shapes read 32 bytes");
+
 // What the particles' shader gets
 struct FParticleConstants final
 {
@@ -1400,9 +1416,10 @@ struct FGridConstants final
 // What the shader that draws the wind over the ground gets
 struct FWindViewConstants final
 {
-    /** Where FWindConstants and FPostProcessScene are */
+    /** Where FWindConstants and FPostProcessScene are, and FShaderShapes for the arrows */
     VkDeviceAddress Wind = 0;
     VkDeviceAddress Scene = 0;
+    VkDeviceAddress Shapes = 0;
 
     /** The part of the target the scene covers, in pixels */
     FVector2 ViewportPosition;
@@ -1411,10 +1428,11 @@ struct FWindViewConstants final
     /** What to draw: 1 for the arrows, 2 for the speed of the air, and 4 for what is pushed aside, added up */
     uint32 Shown = 0;
 
-    /** The colors of the arrows, of those that a wind source moves, of what is pushed aside, and of the speeds */
+    /** The colors of the arrows, of those that a wind source moves, of what is pushed aside and its arrows, and of the speeds */
     FColor WindColor;
     FColor SourceColor;
     FColor PushColor;
+    FColor PushArrowColor;
     FColor SpeedColors[5];
 };
 
