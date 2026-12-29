@@ -388,7 +388,7 @@ The subsystem finds the audio, the asset loader, the jobs and the other systems 
 | `Atmosphere` | The sky and the light it gives, fog and wind | `World`, `Rendering` |
 | `Cloth` | Flags, curtains and capes | `World`, `Rendering`, `Atmosphere`, `Physics3D` |
 | `Particles` | Effects such as fire, smoke and sparks | `World`, `Rendering`, `Atmosphere` |
-| `Gameplay` | Ready-made parts for 3D games, such as the character | `World`, `Input`, `Physics3D` |
+| `Gameplay` | Ready-made parts for 3D and 2D games, such as the character | `World`, `Input`, `Animation`, `Physics3D` |
 | `ProceduralContent` | Noise, grids, scatter, tubes, placement and assembly for content that code makes from a seed | `World`, `Assets` |
 | `Blockout` | Simple shapes to build a first level with, and meshes that you draw in Blockout mode | `World`, `MeshPartition`, `Physics3D` |
 | `Rendering` | Draws the world | `World`, `UI`, `Platform` |

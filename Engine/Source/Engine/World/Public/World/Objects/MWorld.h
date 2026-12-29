@@ -152,6 +152,7 @@ public: // Functions
 
     /** What is solid in the world, in 2D and in 3D */
     [[nodiscard]] const MWorldSolids& GetSolids() const { return Solids; }
+    [[nodiscard]] MWorldSolids& GetSolids() { return Solids; }
 
     /** Where the world's (0, 0, 0) is, in the universe */
     [[nodiscard]] const FDoubleVector& GetOrigin() const { return Origin; }

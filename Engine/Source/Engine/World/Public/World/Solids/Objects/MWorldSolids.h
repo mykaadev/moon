@@ -8,7 +8,7 @@ class MWorldSolids final : public ISolids
 {
 public: // Functions
     /** Adds what a subsystem knows. It lives as long as the world */
-    void Add(const ISolids& Solids) { All.Add(&Solids); }
+    void Add(ISolids& Solids) { All.Add(&Solids); }
 
     /** True when no subsystem of the world knows of solid things */
     [[nodiscard]] bool IsEmpty() const { return All.IsEmpty(); }
@@ -20,9 +20,12 @@ public: // Functions
     [[nodiscard]] bool MayHaveSolid(const FVector& Min, const FVector& Max) const override;
     [[nodiscard]] bool HasSolid(const FVector& Min, const FVector& Max) const override;
     void AddBodies(class MWorld& World, const FVector& Min, const FVector& Max, TArray<FSolidBody>& Out) const override;
+    [[nodiscard]] TOptional<FCharacterBody> FindCharacterBody(FEntity Entity) const override;
+    [[nodiscard]] FCharacterMoved MoveCharacter(const FCharacterMove& Move, float DeltaTime) const override;
+    TOptional<float> Push(FEntity Entity, const FVector& Direction, float Speed, float MostImpulse) override;
     //~ End ISolids
 
 private: // Variables
     /** What each subsystem knows */
-    TArray<const ISolids*> All;
+    TArray<ISolids*> All;
 };

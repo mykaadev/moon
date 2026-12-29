@@ -1,0 +1,12 @@
+[Object]
+Id = "ee6aa587-5211-55ce-abb4-07b4e04e3ad8"
+Name = "High Ledge"
+Format = 1
+Folder = "Ground"
+
+[Components.Transform]
+Local.Location = [0.0, 3350.0, 227.0]
+
+[Components.Collider2D]
+Shape = "Box"
+Size = [300.0, 24.0]

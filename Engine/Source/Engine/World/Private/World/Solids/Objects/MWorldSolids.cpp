@@ -54,3 +54,40 @@ void MWorldSolids::AddBodies(MWorld& World, const FVector& Min, const FVector& M
         Each->AddBodies(World, Min, Max, Out);
     }
 }
+
+TOptional<FCharacterBody> MWorldSolids::FindCharacterBody(FEntity Entity) const
+{
+    for (const ISolids* const Each : All)
+    {
+        if (const TOptional<FCharacterBody> Body = Each->FindCharacterBody(Entity); Body.IsSet())
+        {
+            return Body;
+        }
+    }
+    return {};
+}
+
+FCharacterMoved MWorldSolids::MoveCharacter(const FCharacterMove& Move, float DeltaTime) const
+{
+    // By the physics that its body is in
+    for (const ISolids* const Each : All)
+    {
+        if (Each->FindCharacterBody(Move.Character).IsSet())
+        {
+            return Each->MoveCharacter(Move, DeltaTime);
+        }
+    }
+    return ISolids::MoveCharacter(Move, DeltaTime);
+}
+
+TOptional<float> MWorldSolids::Push(FEntity Entity, const FVector& Direction, float Speed, float MostImpulse)
+{
+    for (ISolids* const Each : All)
+    {
+        if (const TOptional<float> Before = Each->Push(Entity, Direction, Speed, MostImpulse); Before.IsSet())
+        {
+            return Before;
+        }
+    }
+    return {};
+}

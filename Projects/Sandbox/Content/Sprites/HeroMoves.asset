@@ -1,0 +1,152 @@
+[Asset]
+Id = "1bfc2b36-502d-5274-967e-0f84344893e3"
+Type = "AnimationGraph"
+#~ data
+[AnimationGraph]
+Set = "0cb33566-11c8-5bb6-8f38-25595708312f"
+
+[[AnimationGraph.Values]]
+Name = "Speed"
+From = "Character.Velocity"
+
+[[AnimationGraph.Values]]
+Name = "OnGround"
+Kind = "Flag"
+Start = "true"
+From = "Character.bOnGround"
+
+[[AnimationGraph.Nodes]]
+Id = "Moves"
+Value = { Type = "StateMachineNode", Name = "Moves" }
+
+[[AnimationGraph.Nodes]]
+Id = "Result"
+Place = [340.0, 0.0]
+Value = { Type = "ResultNode" }
+
+[[AnimationGraph.Links]]
+Id = "MovesToResult"
+From = "Moves"
+Out = "Animation"
+To = "Result"
+In = "Animation"
+
+[[AnimationGraph.Nodes]]
+Id = "Entry"
+Inside = "Moves"
+Value = { Type = "EntryNode" }
+
+[[AnimationGraph.Nodes]]
+Id = "Any"
+Place = [260.0, 220.0]
+Inside = "Moves"
+Value = { Type = "AnyStateNode" }
+
+[[AnimationGraph.Nodes]]
+Id = "Idle"
+Place = [260.0, 0.0]
+Inside = "Moves"
+Value = { Type = "StateNode", Name = "Idle" }
+
+[[AnimationGraph.Nodes]]
+Id = "IdlePlay"
+Inside = "Idle"
+Value = { Type = "PlayNode", Sequence = "Idle" }
+
+[[AnimationGraph.Nodes]]
+Id = "IdleResult"
+Place = [320.0, 0.0]
+Inside = "Idle"
+Value = { Type = "ResultNode" }
+
+[[AnimationGraph.Links]]
+Id = "IdlePlayToResult"
+From = "IdlePlay"
+Out = "Animation"
+To = "IdleResult"
+In = "Animation"
+
+[[AnimationGraph.Nodes]]
+Id = "Walk"
+Place = [620.0, 0.0]
+Inside = "Moves"
+Value = { Type = "StateNode", Name = "Walk" }
+
+[[AnimationGraph.Nodes]]
+Id = "WalkPlay"
+Inside = "Walk"
+Value = { Type = "PlayNode", Sequence = "Walk" }
+
+[[AnimationGraph.Nodes]]
+Id = "WalkResult"
+Place = [320.0, 0.0]
+Inside = "Walk"
+Value = { Type = "ResultNode" }
+
+[[AnimationGraph.Links]]
+Id = "WalkPlayToResult"
+From = "WalkPlay"
+Out = "Animation"
+To = "WalkResult"
+In = "Animation"
+
+[[AnimationGraph.Nodes]]
+Id = "Air"
+Place = [620.0, 220.0]
+Inside = "Moves"
+Value = { Type = "StateNode", Name = "Air" }
+
+[[AnimationGraph.Nodes]]
+Id = "AirPlay"
+Inside = "Air"
+Value = { Type = "PlayNode", Sequence = "Air" }
+
+[[AnimationGraph.Nodes]]
+Id = "AirResult"
+Place = [320.0, 0.0]
+Inside = "Air"
+Value = { Type = "ResultNode" }
+
+[[AnimationGraph.Links]]
+Id = "AirPlayToResult"
+From = "AirPlay"
+Out = "Animation"
+To = "AirResult"
+In = "Animation"
+
+[[AnimationGraph.Links]]
+Id = "EntryToIdle"
+From = "Entry"
+To = "Idle"
+
+[[AnimationGraph.Links]]
+Id = "IdleToWalk"
+From = "Idle"
+To = "Walk"
+Rules = [
+    { Type = "ValueCondition", Name = "Speed", Is = "More", With = "10" },
+]
+
+[[AnimationGraph.Links]]
+Id = "WalkToIdle"
+From = "Walk"
+To = "Idle"
+Rules = [
+    { Type = "ValueCondition", Name = "Speed", Is = "AtMost", With = "10" },
+]
+
+[[AnimationGraph.Links]]
+Id = "AnyToAir"
+From = "Any"
+To = "Air"
+Rules = [
+    { Type = "ValueCondition", Name = "OnGround", Is = "Equal", With = "false" },
+]
+
+[[AnimationGraph.Links]]
+Id = "AirToIdle"
+From = "Air"
+To = "Idle"
+Rules = [
+    { Type = "ValueCondition", Name = "OnGround" },
+]

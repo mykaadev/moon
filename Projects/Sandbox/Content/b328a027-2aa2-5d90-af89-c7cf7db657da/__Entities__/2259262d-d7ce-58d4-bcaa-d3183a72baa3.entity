@@ -1,0 +1,15 @@
+[Object]
+Id = "2259262d-d7ce-58d4-bcaa-d3183a72baa3"
+Name = "Wall Left 0 21"
+Format = 1
+Folder = "Walls/Pictures"
+
+[Components.Transform]
+Local.Location = [600.0, -1020.0, 0.0]
+Local.Rotation = [0.0000000, 0.0000000, 0.7071068, 0.7071068]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [60.0, 60.0]
+DrawOrder = 1
+Tint = "#C8A080FF"

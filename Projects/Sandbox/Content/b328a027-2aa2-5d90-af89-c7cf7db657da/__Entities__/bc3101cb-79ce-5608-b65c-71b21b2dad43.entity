@@ -1,0 +1,15 @@
+[Object]
+Id = "bc3101cb-79ce-5608-b65c-71b21b2dad43"
+Name = "Wall Aslant 0 0"
+Format = 1
+Folder = "Walls/Pictures"
+
+[Components.Transform]
+Local.Location = [-402.22222222222223, 302.9459174485147, 0.0]
+Local.Rotation = [0.0000000, 0.0000000, 0.5000000, 0.8660254]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [51.111111111111114, 50.0]
+DrawOrder = 1
+Tint = "#C8A080FF"

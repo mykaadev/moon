@@ -19,6 +19,9 @@ public: // Functions
     /** A 2D vector in centimeters, in meters */
     [[nodiscard]] static b2Vec2 ToMeters(FVector2 Value);
 
+    /** A length in meters, in centimeters */
+    [[nodiscard]] static float FromMeters(float Meters);
+
     /** A 2D vector in meters, in centimeters */
     [[nodiscard]] static FVector2 FromMeters(b2Vec2 Value);
 
@@ -53,6 +56,12 @@ public: // Functions
 
     /** The entity of World whose body the shape Shape belongs to, or an invalid handle */
     [[nodiscard]] static FEntity FindEntity(class MWorld& World, b2ShapeId Shape);
+
+    /** The filter of a query that leaves out sensors */
+    [[nodiscard]] static b2QueryFilter GetSolidFilter();
+
+    /** True when Shape stops what moves, and is not of the body IgnoredBody, a stored id */
+    [[nodiscard]] static bool Stops(b2ShapeId Shape, uint64 IgnoredBody);
 
     /** The number of the entity that user data UserData names */
     [[nodiscard]] static uint32 FromUserData(void* UserData);

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/Math/Types/FTransform.h"
+#include "World/Solids/Types/FCharacterMove.h"
 #include "World/Types/FEntity.h"
 
 // Where a line meets something solid
@@ -36,7 +37,8 @@ struct FSolidBody final
     float HalfLength = 0.0f;
 };
 
-// What is solid in a world, such as the colliders of its physics. Several threads can ask it at once, while no step runs
+// What is solid in a world, such as the colliders of its physics, and how one moves through it. Several threads can ask it at once, while no
+// step runs
 class ISolids
 {
 public: // Functions
@@ -62,4 +64,14 @@ public: // Functions
     /** Adds the solid things in World that come close to the box from Min to Max and have a simple shape, so not the ground or a mesh. Those of
      * a 2D scene are there while the scene is edited too, when no physics runs */
     virtual void AddBodies(class MWorld&, const FVector&, const FVector&, TArray<FSolidBody>&) const {}
+
+    /** The capsule that Entity walks with; unset when it has none here, or no body that it moves itself */
+    [[nodiscard]] virtual TOptional<FCharacterBody> FindCharacterBody(FEntity) const { return {}; }
+
+    /** Where a character ends up for Move over DeltaTime seconds; it changes nothing */
+    [[nodiscard]] virtual FCharacterMoved MoveCharacter(const FCharacterMove& Move, float) const { return FCharacterMoved(Move.Location, Move.Velocity); }
+
+    /** Pushes Entity along Direction until it goes at Speed, with no more than MostImpulse, in kilograms times centimeters per second. Gives how
+     * fast it went that way before; unset for what nothing pushes */
+    virtual TOptional<float> Push(FEntity, const FVector&, float, float) { return {}; }
 };

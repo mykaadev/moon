@@ -1,0 +1,12 @@
+[Object]
+Id = "0b559f3b-752e-5e58-9a0c-756d7c2791b2"
+Name = "Ground Left"
+Format = 1
+Folder = "Ground"
+
+[Components.Transform]
+Local.Location = [0.0, -250.0, -100.0]
+
+[Components.Collider2D]
+Shape = "Box"
+Size = [1300.0, 200.0]

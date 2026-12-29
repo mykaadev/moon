@@ -1,0 +1,14 @@
+[Object]
+Id = "13ceadeb-daf0-53ee-8770-d470c058a972"
+Name = "Ledge 1 0"
+Format = 1
+Folder = "Ground/Pictures"
+
+[Components.Transform]
+Local.Location = [0.0, 2887.5, 112.0]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [25.0, 24.0]
+DrawOrder = 0
+Tint = "#C8A080FF"

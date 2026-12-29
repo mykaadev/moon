@@ -88,7 +88,7 @@ void MWorld::AddNewSubsystem(FSubsystemEntry Entry)
     NewSubsystems.Add(MoveTemp(Entry));
     InitializeOrder.Add(&Subsystem);
     Subsystem.Initialize(*Session);
-    if (const ISolids* const Known = Subsystem.GetSolids())
+    if (ISolids* const Known = Subsystem.GetSolids())
     {
         Solids.Add(*Known);
     }

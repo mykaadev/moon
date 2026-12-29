@@ -1,0 +1,14 @@
+[Object]
+Id = "63039419-eb43-5393-8912-c2e37b27ba62"
+Name = "Ground Right 9 1"
+Format = 1
+Folder = "Ground/Pictures"
+
+[Components.Transform]
+Local.Location = [0.0, 3550.0, -50.0]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [100.0, 100.0]
+DrawOrder = 0
+Tint = "#C8A080FF"

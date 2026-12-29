@@ -10,9 +10,13 @@ struct MSTRUCT(DisplayName("Collider 2D")) CCollider2DComponent final
     MPROPERTY(EditAnywhere)
     ECollider2DShape Shape = ECollider2DShape::Circle;
 
-    /** The radius of a circle, in centimeters */
-    MPROPERTY(EditAnywhere, ClampMin(0.1f), Units("cm"), EditCondition("Shape == Circle"))
+    /** The radius of a circle, or of the ends of a capsule, in centimeters */
+    MPROPERTY(EditAnywhere, ClampMin(0.1f), Units("cm"), EditCondition("Shape == Circle | Capsule"))
     float Radius = 50.0f;
+
+    /** The height of a capsule from end to end, in centimeters */
+    MPROPERTY(EditAnywhere, ClampMin(0.1f), Units("cm"), EditCondition("Shape == Capsule"))
+    float Height = 180.0f;
 
     /** The box size in centimeters: X along the entity's facing, Y across it */
     MPROPERTY(EditAnywhere, ClampMin(0.1f), Units("cm"), EditCondition("Shape == Box"))
@@ -37,6 +41,9 @@ struct MSTRUCT(DisplayName("Collider 2D")) CCollider2DComponent final
     /** True for a sensor, which touches nothing and only notices the bodies inside it */
     MPROPERTY(EditAnywhere, Tooltip("Touches nothing; it only notices the bodies inside it"))
     bool bSensor = false;
+
+    /** How far the middles of a capsule's ends are from its center, in centimeters; 0 for a circle */
+    [[nodiscard]] float GetHalfLine() const { return Shape == ECollider2DShape::Capsule ? LMathLibrary::Max(Height * 0.5f - Radius, 0.0f) : 0.0f; }
 
     /** True when every value is the same */
     [[nodiscard]] bool operator==(const CCollider2DComponent& Other) const = default;

@@ -1,0 +1,15 @@
+[Object]
+Id = "fa1f6124-84e9-5eb6-90f1-38167421c462"
+Name = "Ramp 3 0"
+Format = 1
+Folder = "Ground/Pictures"
+
+[Components.Transform]
+Local.Location = [0.0, 1020.2502584409594, 83.54614372134638]
+Local.Rotation = [-0.1784248, 0.0000000, 0.0000000, 0.9839536]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [38.83638066053423, 40.0]
+DrawOrder = 1
+Tint = "#C8A080FF"

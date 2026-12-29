@@ -1,11 +1,13 @@
 #include "Physics3D/Subsystems/SPhysics3DSubsystem.h"
 
 #include "Core/Misc/Libraries/LHashLibrary.h"
+#include "Physics3D/Components/CBody3DComponent.h"
 #include "Physics3D/Components/CCollider3DComponent.h"
 #include "Physics3D/Libraries/LBox3DLibrary.h"
-#include "Physics3D/Objects/MCharacterMover.h"
+#include "Physics3D/Objects/MCapsuleSpace3D.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Debug/Types/FDebugBodies.h"
+#include "World/Solids/Objects/MCharacterMover.h"
 
 #include <box3d/box3d.h>
 
@@ -228,33 +230,38 @@ TArray<FEntity> SPhysics3DSubsystem::OverlapProxy(const FVector& Center, const b
     return Found;
 }
 
-FCharacterMoved3D SPhysics3DSubsystem::MoveCharacter(const FCharacterMove3D& Move, float DeltaTime) const
+TOptional<FCharacterBody> SPhysics3DSubsystem::FindCharacterBody(FEntity Entity) const
+{
+    const CCollider3DComponent* const Collider = Entity.FindComponent<CCollider3DComponent>();
+    const CBody3DComponent* const Body = Entity.FindComponent<CBody3DComponent>();
+    if (Collider == nullptr || Body == nullptr || Collider->Shape != ECollider3DShape::Capsule || Body->Type != EBody3DType::Kinematic)
+    {
+        return {};
+    }
+    const CCollider3DComponent Capsule = GetScaledCollider(*Collider, Entity.ComputeWorldTransform().Scale);
+    return FCharacterBody(Capsule.Radius, Capsule.Height, Capsule.Offset, Body->GravityScale);
+}
+
+FCharacterMoved SPhysics3DSubsystem::MoveCharacter(const FCharacterMove& Move, float DeltaTime) const
 {
     const FBody* const Own = FindBody(Move.Character);
-    MCharacterMover Mover(b3LoadWorldId(WorldId), Origin, Own != nullptr ? Own->BodyId : 0, Move);
-    Mover.Run(DeltaTime);
+    const MCapsuleSpace3D Space(*this, b3LoadWorldId(WorldId), Origin, Own != nullptr ? Own->BodyId : 0, Move);
+    return MCharacterMover(Space, Move).Run(DeltaTime);
+}
 
-    FCharacterMoved3D Moved;
-    Moved.Location = Mover.GetLocation();
-    Moved.Velocity = Mover.GetVelocity();
-    Moved.Ground = Mover.GetGround().Shape != 0 ? FindShapeEntity(Mover.GetGround().Shape) : FEntity();
-    Moved.GroundNormal = Mover.GetGround().Normal;
-    for (const MCharacterMover::FMet& Met : Mover.GetTouches())
+TOptional<float> SPhysics3DSubsystem::Push(FEntity Entity, const FVector& Direction, float Speed, float MostImpulse)
+{
+    const CBody3DComponent* const Body = Entity.FindComponent<CBody3DComponent>();
+    if (Body == nullptr || Body->Type != EBody3DType::Dynamic)
     {
-        FHit3D Touch;
-        Touch.Entity = FindShapeEntity(Met.Shape);
-        Touch.Point = Met.Point;
-        Touch.Normal = Met.Normal;
-        const bool bKnown = Moved.Touches.ContainsByPredicate([&Touch](const FHit3D& Other)
-        {
-            return Other.Entity == Touch.Entity;
-        });
-        if (Touch.Entity.IsValid() && !bKnown)
-        {
-            Moved.Touches.Add(Touch);
-        }
+        return {};
     }
-    return Moved;
+    const float Before = FVector::DotProduct(Body->Velocity, Direction);
+    if (Speed > Before)
+    {
+        AddImpulse(Entity, Direction * LMathLibrary::Min((Speed - Before) * GetMass(Entity), MostImpulse));
+    }
+    return Before;
 }
 
 uint64 SPhysics3DSubsystem::GetLayerMask(FStringView Layer) const

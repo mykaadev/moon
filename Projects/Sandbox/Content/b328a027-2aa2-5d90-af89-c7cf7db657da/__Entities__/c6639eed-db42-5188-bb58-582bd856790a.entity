@@ -1,0 +1,13 @@
+[Object]
+Id = "c6639eed-db42-5188-bb58-582bd856790a"
+Name = "Wall Top"
+Format = 1
+Folder = "Walls"
+
+[Components.Transform]
+Local.Location = [720.0, 0.0, 0.0]
+Local.Rotation = [0.0000000, 0.0000000, 0.7071068, 0.7071068]
+
+[Components.Collider2D]
+Shape = "Box"
+Size = [2100.0, 60.0]

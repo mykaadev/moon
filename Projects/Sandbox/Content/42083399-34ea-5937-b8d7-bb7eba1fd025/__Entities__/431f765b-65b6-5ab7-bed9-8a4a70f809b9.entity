@@ -1,0 +1,13 @@
+[Object]
+Id = "431f765b-65b6-5ab7-bed9-8a4a70f809b9"
+Name = "Ramp"
+Format = 1
+Folder = "Ground"
+
+[Components.Transform]
+Local.Location = [0.0, 1092.9775311682322, 56.27341644861911]
+Local.Rotation = [-0.1784248, 0.0000000, 0.0000000, 0.9839536]
+
+[Components.Collider2D]
+Shape = "Box"
+Size = [427.20018726587654, 40.0]

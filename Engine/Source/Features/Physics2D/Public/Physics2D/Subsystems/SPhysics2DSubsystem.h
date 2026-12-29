@@ -55,8 +55,14 @@ public: // Functions
     [[nodiscard]] uint64 GetStillNumber(const FVector& Min, const FVector& Max) const override;
     [[nodiscard]] bool MayHaveSolid(const FVector& Min, const FVector& Max) const override;
     void AddBodies(MWorld& World, const FVector& Min, const FVector& Max, TArray<FSolidBody>& Out) const override;
+    [[nodiscard]] TOptional<FCharacterBody> FindCharacterBody(FEntity Entity) const override;
+    [[nodiscard]] FCharacterMoved MoveCharacter(const FCharacterMove& Move, float DeltaTime) const override;
+    TOptional<float> Push(FEntity Entity, const FVector& Direction, float Speed, float MostImpulse) override;
     //~ End ISolids
-    [[nodiscard]] const ISolids* GetSolids() const override { return this; }
+    [[nodiscard]] ISolids* GetSolids() override { return this; }
+
+    /** The entity of the body that the stored shape id ShapeId belongs to, or an invalid handle */
+    [[nodiscard]] FEntity FindShapeEntity(uint64 ShapeId) const;
 
     /** Adds every body and what touches now to Out, for a tool */
     void AddDebugBodies(struct FDebugBodies& Out) const;

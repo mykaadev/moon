@@ -1,0 +1,24 @@
+[Object]
+Id = "30998c41-5de0-566e-8da6-8f8de406774c"
+Name = "Crate 2"
+Format = 1
+Folder = "Crates"
+
+[Components.Transform]
+Local.Location = [-260.0, -30.0, 0.0]
+Local.Rotation = [0.0000000, 0.0000000, 0.7071068, 0.7071068]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [76.0, 76.0]
+DrawOrder = 1
+Tint = "#FFD9A0FF"
+
+[Components.Collider2D]
+Shape = "Box"
+Size = [76.0, 76.0]
+Density = 0.6
+
+[Components.Body2D]
+LinearDamping = 6.0
+AngularDamping = 6.0

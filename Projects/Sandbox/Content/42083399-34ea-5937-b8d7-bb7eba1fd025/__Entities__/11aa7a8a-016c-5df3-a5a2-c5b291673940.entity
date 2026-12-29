@@ -1,0 +1,12 @@
+[Object]
+Id = "11aa7a8a-016c-5df3-a5a2-c5b291673940"
+Name = "Stair 5"
+Format = 1
+Folder = "Ground"
+
+[Components.Transform]
+Local.Location = [0.0, 370.0, 75.0]
+
+[Components.Collider2D]
+Shape = "Box"
+Size = [60.0, 150.0]

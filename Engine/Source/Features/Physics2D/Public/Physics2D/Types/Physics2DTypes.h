@@ -82,6 +82,7 @@ enum class EBody2DType : uint8
 // The shape of a collider
 enum class ECollider2DShape : uint8
 {
-    Circle, // A circle of Radius
-    Box,    // A rectangle of Size
+    Circle,  // A circle of Radius
+    Box,     // A rectangle of Size
+    Capsule, // A rectangle with round ends, of Radius, standing Height tall, such as a character
 };

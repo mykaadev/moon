@@ -3,6 +3,7 @@
 #include "Gameplay/Characters/Behaviors/BCharacterBehavior.h"
 #include "Input/Subsystems/SInputSubsystem.h"
 #include "World/Objects/MWorld.h"
+#include "World/Types/FScenePlane.h"
 
 /** The log category of player controls */
 static constexpr FLogCategory LogPlayerControl = FLogCategory("PlayerControl");
@@ -63,12 +64,23 @@ void BPlayerControlBehavior::OnUpdate(float)
         return;
     }
 
-    // Forward is where the camera looks, along the ground
-    const FEntity Camera = GetWorld().FindViewCamera();
-    const FQuat Heading =
-        Camera.IsValid() ? Camera.ComputeWorldTransform().Rotation.GetYawOnly() : FQuat::Identity();
+    // Forward is where the camera looks, along the ground. In a 2D scene it is up in the picture
     const FVector2 Asked = Input->GetAxis2D(MoveAction);
-    Character->Move(Heading.RotateVector(FVector::Forward()) * Asked.Y + Heading.RotateVector(FVector::Right()) * Asked.X);
+    if (const FScenePlane Plane = FScenePlane::Of(GetWorld()); Plane.bFlat && Plane.Plane == EScenePlane::Side)
+    {
+        // Seen from the side it only goes left and right: up or down beside that, a diagonal, does not slow it
+        Character->Move(Plane.FromPlane(FVector2(Asked.X * LMathLibrary::Sqrt(2.0f), 0.0f)));
+    }
+    else if (Plane.bFlat)
+    {
+        Character->Move(Plane.FromPlane(Asked));
+    }
+    else
+    {
+        const FEntity Camera = GetWorld().FindViewCamera();
+        const FQuat Heading = Camera.IsValid() ? Camera.ComputeWorldTransform().Rotation.GetYawOnly() : FQuat::Identity();
+        Character->Move(Heading.RotateVector(FVector::Forward()) * Asked.Y + Heading.RotateVector(FVector::Right()) * Asked.X);
+    }
     Character->SetRunning(RunAction.IsValid() && Input->IsActionActive(RunAction));
     if (JumpAction.IsValid() && Input->WasActionPressed(JumpAction))
     {

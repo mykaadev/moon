@@ -35,15 +35,35 @@ void LPhysics2DDebugLibrary::AddColliderShapes(const SDebugDrawSubsystem& Debug,
 
         // The shape's center: its offset turns with the entity, X along its facing and Y to its left
         const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
-        const FVector2 Offset = Collider.Offset.Rotated(Plane.ToPlaneAngle(Blended.Rotation));
+        const float Angle = Plane.ToPlaneAngle(Blended.Rotation);
+        const FVector2 Offset = Collider.Offset.Rotated(Angle);
         FDebugShape Shape;
-        Shape.Type = Collider.Shape == ECollider2DShape::Circle ? EDebugShape::Circle : EDebugShape::Box;
+        Shape.Type = Collider.Shape == ECollider2DShape::Box ? EDebugShape::Box : EDebugShape::Circle;
         Shape.From = Plane.FromPlane(Plane.ToPlane(Blended.Location) + Offset, Plane.GetDepth(Blended.Location));
         Shape.Radius = Collider.Radius;
         Shape.Size = Collider.Size;
         Shape.Rotation = Blended.Rotation;
         Shape.Color = Found->Color;
-        Out.Add(Shape);
+        if (Collider.GetHalfLine() <= 0.0f)
+        {
+            Out.Add(Shape);
+            return;
+        }
+
+        // A capsule is the circles of its ends and the lines between them
+        const FVector Up = Plane.FromPlane(FVector2(0.0f, Collider.GetHalfLine()).Rotated(Angle));
+        const FVector Side = Plane.FromPlane(FVector2(Collider.Radius, 0.0f).Rotated(Angle));
+        const FVector Middle = Shape.From;
+        for (const float Sign : {-1.0f, 1.0f})
+        {
+            Shape.Type = EDebugShape::Circle;
+            Shape.From = Middle + Up * Sign;
+            Out.Add(Shape);
+            Shape.Type = EDebugShape::Line;
+            Shape.From = Middle + Side * Sign - Up;
+            Shape.To = Middle + Side * Sign + Up;
+            Out.Add(Shape);
+        }
     });
 }
 

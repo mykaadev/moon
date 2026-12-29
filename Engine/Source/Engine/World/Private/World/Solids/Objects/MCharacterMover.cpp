@@ -1,10 +1,11 @@
-#include "Physics3D/Objects/MCharacterMover.h"
+#include "World/Solids/Objects/MCharacterMover.h"
 
 /** How many times a move turns along what it meets before it ends */
 static constexpr int32 MaxSlides = 5;
 
-/** The most planes one place gathers: enough for any corner of a level */
-static constexpr int32 MaxPlanes = 32;
+/** How many times the planes around it push it until they agree, and how far they may still be apart then, in centimeters */
+static constexpr int32 MaxPushes = 20;
+static constexpr float PushSlack = 0.5f;
 
 /** A move this short counts as none, in centimeters */
 static constexpr float LeastMove = 0.05f;
@@ -21,24 +22,16 @@ static constexpr float LeastStride = 5.0f;
 /** The least upward part of the direction from an edge to a capsule standing on it */
 static constexpr float LeastEdgeUp = 0.2f;
 
-MCharacterMover::MCharacterMover(
-    b3WorldId InWorld, const FDoubleVector& InOrigin, uint64 InIgnoredBody, const FCharacterMove3D& InMove)
-    : World(InWorld),
-      Origin(InOrigin),
-      IgnoredBody(InIgnoredBody),
+MCharacterMover::MCharacterMover(const ICapsuleSpace& InSpace, const FCharacterMove& InMove)
+    : Space(InSpace),
       Move(InMove),
       Location(InMove.Location),
       Velocity(InMove.Velocity)
 {
-    const float HalfLine = LMathLibrary::Max(Move.Height * 0.5f - Move.Radius, 0.1f);
-    Capsule.center1 = LBox3DLibrary::ToMeters(FVector::Up() * -HalfLine);
-    Capsule.center2 = LBox3DLibrary::ToMeters(FVector::Up() * HalfLine);
-    Capsule.radius = LBox3DLibrary::ToMeters(Move.Radius);
-    Filter = LBox3DLibrary::GetQueryFilter(Move.Layers);
     StandableUp = LMathLibrary::Cos(LMathLibrary::DegreesToRadians(Move.MaxSlope));
 }
 
-void MCharacterMover::Run(float DeltaTime)
+FCharacterMoved MCharacterMover::Run(float DeltaTime)
 {
     if (Move.Carried != FVector::Zero())
     {
@@ -52,6 +45,29 @@ void MCharacterMover::Run(float DeltaTime)
     {
         Fly(DeltaTime);
     }
+    return GetMoved();
+}
+
+FCharacterMoved MCharacterMover::RunWithoutGround(float DeltaTime)
+{
+    // Nothing pulls it off the plane
+    Velocity.Z = 0.0f;
+    Location = Slide(Location, Move.Carried + Velocity * DeltaTime, false);
+    Velocity = Clip(Velocity);
+    FCharacterMoved Moved = GetMoved();
+    Moved.bOnGround = true;
+    return Moved;
+}
+
+FCharacterMoved MCharacterMover::GetMoved() const
+{
+    FCharacterMoved Moved;
+    Moved.Location = Location;
+    Moved.Velocity = Velocity;
+    Moved.bOnGround = Ground.Entity.IsValid();
+    Moved.Ground = Ground;
+    Moved.Touches = Touches;
+    return Moved;
 }
 
 void MCharacterMover::Walk(float DeltaTime)
@@ -123,7 +139,7 @@ void MCharacterMover::Fly(float DeltaTime)
 TOptional<MCharacterMover::FStand> MCharacterMover::StepUp(const FVector& From, const FVector& Delta)
 {
     // Up as far as there is room, over, then down onto the step
-    const TArray<FMet> Before = Touches;
+    const TArray<FCharacterTouch> Before = Touches;
     const FVector Raised = Slide(From, FVector::Up() * Move.StepHeight, false);
     const float Rise = Raised.Z - From.Z;
     const FVector Over = Slide(FVector(From.X, From.Y, Raised.Z), Delta, true);
@@ -143,17 +159,9 @@ FVector MCharacterMover::Slide(const FVector& From, const FVector& Delta, bool b
     {
         GatherPlanes(Place, bWalking);
         YieldCeilings(Target - Place);
-        const b3Vec3 Wanted = LBox3DLibrary::ToMeters(Target - Place);
-        const b3Vec3 Allowed = b3SolvePlanes(Wanted, Planes.GetData(), Planes.Num()).delta;
-        const float Fraction = b3World_CastMover(
-            World, LBox3DLibrary::ToPosition(Origin, Place), &Capsule, Allowed, Filter,
-            [](b3ShapeId Shape, void* Context)
-            {
-                return LBox3DLibrary::Stops(Shape, static_cast<const MCharacterMover*>(Context)->IgnoredBody);
-            },
-            this);
+        const FVector Allowed = Solve(Target - Place);
         KeepTouches();
-        const FVector Moved = LBox3DLibrary::FromMeters(Allowed) * Fraction;
+        const FVector Moved = Allowed * Space.CastCapsule(Place, Allowed);
         Place += Moved;
         if (Moved.LengthSquared() < LeastMove * LeastMove)
         {
@@ -166,23 +174,17 @@ FVector MCharacterMover::Slide(const FVector& From, const FVector& Delta, bool b
 TOptional<MCharacterMover::FStand> MCharacterMover::Drop(const FVector& From, float Distance) const
 {
     // A ball a little smaller than the capsule's foot goes down to the first surface
-    const b3Vec3 Center = b3Vec3(0.0f, 0.0f, 0.0f);
-    b3ShapeProxy Ball;
-    Ball.points = &Center;
-    Ball.count = 1;
-    Ball.radius = LBox3DLibrary::ToMeters(LMathLibrary::Max(Move.Radius - Skin, Move.Radius * 0.5f));
-    const FVector Foot = From + LBox3DLibrary::FromMeters(Capsule.center1);
+    const float Ball = LMathLibrary::Max(Move.Radius - Skin, Move.Radius * 0.5f);
+    const FVector Foot = From - FVector::Up() * LMathLibrary::Max(Move.Height * 0.5f - Move.Radius, 0.0f);
     const float Reach = Distance + Skin;
-    const LBox3DLibrary::FCast Hit = LBox3DLibrary::Cast(World, Origin, Foot, FVector::Up() * -Reach, &Ball, Filter, IgnoredBody);
-    if (!Hit.bHit)
+    const TOptional<FCapsuleHit> Hit = Space.CastBall(Foot, FVector::Up() * -Reach, Ball);
+    if (!Hit.IsSet())
     {
         return {};
     }
     FStand Stand;
-    Stand.Ground.Shape = b3StoreShapeId(Hit.Shape);
-    Stand.Ground.Point = LBox3DLibrary::FromPosition(Origin, Hit.Point);
-    Stand.Ground.Normal = LBox3DLibrary::FromDirection(Hit.Normal);
-    const float ContactUp = Stand.Ground.Normal.Z;
+    Stand.Ground = FCharacterTouch(Hit->Entity, Hit->Point, Hit->Normal);
+    const float ContactUp = Hit->Normal.Z;
     const FVector Facing = GetFacing(Stand.Ground);
     const bool bFacesUp = Facing.Z >= StandableUp;
     if (ContactUp < LeastEdgeUp || (!bFacesUp && ContactUp < StandableUp))
@@ -192,26 +194,26 @@ TOptional<MCharacterMover::FStand> MCharacterMover::Drop(const FVector& From, fl
     Stand.Ground.Normal = bFacesUp ? Facing : Stand.Ground.Normal;
 
     // The capsule meets the surface before the ball does, the sooner the steeper it is
-    const float Sooner = (Move.Radius - LBox3DLibrary::FromMeters(Ball.radius)) / ContactUp;
-    Stand.Location = From - FVector::Up() * (Reach * Hit.Fraction - Sooner);
+    const float Sooner = (Move.Radius - Ball) / ContactUp;
+    Stand.Location = From - FVector::Up() * (Reach * Hit->Fraction - Sooner);
     return Stand;
 }
 
-FVector MCharacterMover::GetFacing(const FMet& Met) const
+FVector MCharacterMover::GetFacing(const FCharacterTouch& Met) const
 {
     const FVector Outward = FVector(Met.Normal.X, Met.Normal.Y, 0.0f).GetSafeNormal();
     const FVector Above = Met.Point - Outward + FVector::Up() * Skin;
-    const LBox3DLibrary::FCast Face =
-        LBox3DLibrary::Cast(World, Origin, Above, FVector::Up() * (-2.0f * Skin), nullptr, Filter, IgnoredBody);
-    return Face.bHit ? LBox3DLibrary::FromDirection(Face.Normal) : Met.Normal;
+    const TOptional<FCapsuleHit> Face = Space.CastBall(Above, FVector::Up() * (-2.0f * Skin), 0.0f);
+    return Face.IsSet() ? Face->Normal : Met.Normal;
 }
 
-bool MCharacterMover::IsWall(const FVector& Place, const FMet& Met) const
+bool MCharacterMover::IsWall(const FVector& Place, const FCapsulePlane& Plane) const
 {
-    if (Met.Normal.Z < StandableUp)
+    if (Plane.Facing.Z < StandableUp)
     {
         return true;
     }
+    const FCharacterTouch Met = FCharacterTouch(Plane.Entity, Place + Plane.Point, Plane.Facing);
     const float Feet = Place.Z - Move.Height * 0.5f;
     return Met.Point.Z > Feet + Move.StepHeight + LeastMove && FVector::DotProduct(GetFacing(Met), Met.Normal) < 0.99f;
 }
@@ -219,79 +221,77 @@ bool MCharacterMover::IsWall(const FVector& Place, const FMet& Met) const
 void MCharacterMover::GatherPlanes(const FVector& Place, bool bWalking)
 {
     Planes.SetNum(0);
-    PlaneSources.SetNum(0);
-    b3World_CollideMover(World, LBox3DLibrary::ToPosition(Origin, Place), &Capsule, Filter, &OnPlanes, this);
-    for (int32 Index = 0; Index < Planes.Num(); ++Index)
+    Space.GatherPlanes(Place, Planes);
+    for (int32 Index = 0; Index < Planes.Num() && bWalking; ++Index)
     {
-        FMet& Source = PlaneSources[Index];
-        Source.Point += Place;
-        if (!bWalking)
+        FCapsulePlane& Plane = Planes[Index];
+        const FVector Upright = FVector(Plane.Facing.X, Plane.Facing.Y, 0.0f);
+        Plane.bStops = IsWall(Place, Plane);
+        if (Plane.bStops && Upright.LengthSquared() > 0.01f)
         {
-            continue;
-        }
-        const FVector Upright = FVector(Source.Normal.X, Source.Normal.Y, 0.0f);
-        const bool bWall = IsWall(Place, Source);
-        Planes[Index].clipVelocity = bWall;
-        if (bWall && Upright.LengthSquared() > 0.01f)
-        {
-            Planes[Index].plane.normal = LBox3DLibrary::ToDirection(Upright.GetSafeNormal());
+            Plane.Normal = Upright.GetSafeNormal();
         }
     }
 }
 
 void MCharacterMover::YieldCeilings(const FVector& Delta)
 {
-    for (b3CollisionPlane& Plane : Planes)
+    for (FCapsulePlane& Plane : Planes)
     {
-        const FVector Normal = LBox3DLibrary::FromDirection(Plane.plane.normal);
-        if (Move.bOnGround && Normal.Z < -StandableUp)
+        if (Move.bOnGround && Plane.Normal.Z < -StandableUp)
         {
-            Plane.pushLimit = LBox3DLibrary::ToMeters(LMathLibrary::Max(-FVector::DotProduct(Delta, Normal), 0.0f));
+            Plane.MostPush = LMathLibrary::Max(-FVector::DotProduct(Delta, Plane.Normal), 0.0f);
         }
     }
-}
-
-bool MCharacterMover::OnPlanes(b3ShapeId Shape, const b3PlaneResult* Results, int Count, void* Context)
-{
-    MCharacterMover& Mover = *static_cast<MCharacterMover*>(Context);
-    if (!LBox3DLibrary::Stops(Shape, Mover.IgnoredBody))
-    {
-        return true;
-    }
-    for (int32 Index = 0; Index < Count && Mover.Planes.Num() < MaxPlanes; ++Index)
-    {
-        FMet Source;
-        Source.Shape = b3StoreShapeId(Shape);
-        Source.Point = LBox3DLibrary::FromMeters(Results[Index].point);
-        Source.Normal = LBox3DLibrary::FromDirection(Results[Index].plane.normal);
-
-        b3CollisionPlane Plane;
-        Plane.plane = Results[Index].plane;
-        Plane.pushLimit = FLT_MAX;
-        Plane.clipVelocity = true;
-        Mover.Planes.Add(Plane);
-        Mover.PlaneSources.Add(Source);
-    }
-    return Mover.Planes.Num() < MaxPlanes;
 }
 
 void MCharacterMover::KeepTouches()
 {
-    for (int32 Index = 0; Index < Planes.Num(); ++Index)
+    for (const FCapsulePlane& Plane : Planes)
     {
-        const FMet& Source = PlaneSources[Index];
-        const bool bKnown = Touches.ContainsByPredicate([&Source](const FMet& Touch)
+        const bool bKnown = Touches.ContainsByPredicate([&Plane](const FCharacterTouch& Touch)
         {
-            return Touch.Shape == Source.Shape;
+            return Touch.Entity == Plane.Entity;
         });
-        if (Planes[Index].push > 0.0f && !bKnown)
+        if (Plane.Push > 0.0f && !bKnown)
         {
-            Touches.Add(Source);
+            Touches.Add(FCharacterTouch(Plane.Entity, Location + Plane.Point, Plane.Facing));
         }
     }
 }
 
+FVector MCharacterMover::Solve(const FVector& Delta)
+{
+    FVector Solved = Delta;
+    for (int32 Turn = 0; Turn < MaxPushes; ++Turn)
+    {
+        // Each plane pushes as far as it needs beyond what the others did, and takes back what it does not need any more
+        float Changed = 0.0f;
+        for (FCapsulePlane& Plane : Planes)
+        {
+            const float Needed = Plane.Depth - PushSlack - FVector::DotProduct(Solved, Plane.Normal);
+            const float Push = LMathLibrary::Clamp(Plane.Push + Needed, 0.0f, Plane.MostPush);
+            Solved += Plane.Normal * (Push - Plane.Push);
+            Changed += LMathLibrary::Abs(Push - Plane.Push);
+            Plane.Push = Push;
+        }
+        if (Changed < PushSlack)
+        {
+            break;
+        }
+    }
+    return Solved;
+}
+
 FVector MCharacterMover::Clip(const FVector& Value) const
 {
-    return LBox3DLibrary::FromMeters(b3ClipVector(LBox3DLibrary::ToMeters(Value), Planes.GetData(), Planes.Num()));
+    FVector Clipped = Value;
+    for (const FCapsulePlane& Plane : Planes)
+    {
+        if (Plane.Push > 0.0f && Plane.bStops)
+        {
+            Clipped -= Plane.Normal * LMathLibrary::Min(FVector::DotProduct(Clipped, Plane.Normal), 0.0f);
+        }
+    }
+    return Clipped;
 }

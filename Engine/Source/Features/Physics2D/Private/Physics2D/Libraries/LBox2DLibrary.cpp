@@ -8,6 +8,9 @@
 /** Centimeters in a meter: the engine measures in centimeters, the physics in meters */
 static constexpr float CentimetersPerMeter = 100.0f;
 
+/** The category of the shapes that are sensors, so that a query can leave them out */
+static constexpr uint64 SensorCategory = 2;
+
 float LBox2DLibrary::ToMeters(float Centimeters)
 {
     return Centimeters / CentimetersPerMeter;
@@ -16,6 +19,11 @@ float LBox2DLibrary::ToMeters(float Centimeters)
 b2Vec2 LBox2DLibrary::ToMeters(FVector2 Value)
 {
     return b2Vec2(ToMeters(Value.X), ToMeters(Value.Y));
+}
+
+float LBox2DLibrary::FromMeters(float Meters)
+{
+    return Meters * CentimetersPerMeter;
 }
 
 FVector2 LBox2DLibrary::FromMeters(b2Vec2 Value)
@@ -77,9 +85,19 @@ void LBox2DLibrary::AddShape(b2BodyId Body, const CCollider2DComponent& Collider
     Shape.material.friction = Collider.Friction;
     Shape.material.restitution = Collider.Restitution;
     Shape.isSensor = Collider.bSensor;
+    Shape.filter.categoryBits = Collider.bSensor ? SensorCategory : Shape.filter.categoryBits;
     Shape.enableSensorEvents = true;
     Shape.enableContactEvents = !Collider.bSensor;
-    if (Collider.Shape == ECollider2DShape::Circle)
+    if (Collider.GetHalfLine() > 0.0f)
+    {
+        b2Capsule Capsule;
+        Capsule.center1 = ToMeters(Collider.Offset - FVector2(0.0f, Collider.GetHalfLine()));
+        Capsule.center2 = ToMeters(Collider.Offset + FVector2(0.0f, Collider.GetHalfLine()));
+        Capsule.radius = ToMeters(Collider.Radius);
+        b2CreateCapsuleShape(Body, &Shape, &Capsule);
+        return;
+    }
+    if (Collider.Shape != ECollider2DShape::Box)
     {
         b2Circle Circle;
         Circle.center = ToMeters(Collider.Offset);
@@ -137,6 +155,18 @@ FEntity LBox2DLibrary::FindEntity(MWorld& World, b2ShapeId Shape)
         return FEntity();
     }
     return World.GetEntity(FromUserData(b2Body_GetUserData(b2Shape_GetBody(Shape))));
+}
+
+b2QueryFilter LBox2DLibrary::GetSolidFilter()
+{
+    b2QueryFilter Filter = b2DefaultQueryFilter();
+    Filter.maskBits = ~SensorCategory;
+    return Filter;
+}
+
+bool LBox2DLibrary::Stops(b2ShapeId Shape, uint64 IgnoredBody)
+{
+    return !b2Shape_IsSensor(Shape) && b2StoreBodyId(b2Shape_GetBody(Shape)) != IgnoredBody;
 }
 
 void* LBox2DLibrary::ToUserData(uint32 Number)

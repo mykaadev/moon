@@ -1,0 +1,15 @@
+[Object]
+Id = "596d5cee-4022-5e02-892b-36a72d3a282f"
+Name = "Floor 0 2"
+Format = 1
+Folder = "Floor"
+
+[Components.Transform]
+Local.Location = [0.0, -900.0, 0.0]
+Local.Rotation = [0.0000000, 0.0000000, 0.7071068, 0.7071068]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [300.0, 300.0]
+DrawOrder = -10
+Tint = "#56705AFF"

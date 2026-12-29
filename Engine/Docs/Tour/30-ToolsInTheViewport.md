@@ -90,7 +90,7 @@ The drag kept the transforms from its start, so it only has to write them back. 
 
 ## Changing the mode
 
-<!-- stop {"id": "viewtool-mode", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditorModes.cpp", "from": "void MEditor::SetMode(", "to": null, "mark": ["SetOpen(Before->Panel, false)", "ViewTool = FName();", "UI.FocusPanel(Next->Panel);"], "checked": "68dd282c2ff4"} -->
+<!-- stop {"id": "viewtool-mode", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditorModes.cpp", "from": "void MEditor::SetMode(", "to": null, "mark": ["SetOpen(Before->Panel, false)", "ViewTool = FName();", "UI.FocusPanel(Next->Panel);"], "checked": "089c29214777"} -->
 
 The gizmo needs no panel. A brush does, for its size and its strength, and it should not stay on when you go on to something else. So the brushes of a terrain and the tools of Blockout are modes. SetMode ends the old mode and closes its panel, begins the new one and opens its panel, and takes the viewport from the tool that had it.
 

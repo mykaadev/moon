@@ -137,6 +137,10 @@ It leaves out sensors, and a collider that the line starts in.
 
 Set the **Type** of the body to `Kinematic` and set a velocity. A kinematic body pushes dynamic bodies, and nothing pushes it back.
 
+### Move a character
+
+For a person or an animal that walks, runs and jumps, add a [Character](Gameplay.md#character). It needs no code. To make a different type of movement, [use `MoveCharacter`](Physics3D.md#move-a-character) yourself. It is the same in 2D and in 3D.
+
 ### Stop a bullet from going through a wall
 
 Set **Bullet** to on in the body of the small, fast object. This costs more time, so use it only where necessary.
@@ -160,8 +164,9 @@ Set **Bullet** to on in the body of the small, fast object. This costs more time
 
 | Property | Default | Meaning |
 | --- | --- | --- |
-| `Shape` | `Circle` | `Circle` or `Box` |
-| `Radius` | `50` | The radius of a circle, in centimeters |
+| `Shape` | `Circle` | `Circle`, `Box` or `Capsule` |
+| `Radius` | `50` | The radius of a circle, or of the round ends of a capsule, in centimeters |
+| `Height` | `180` | The height of a capsule from end to end, in centimeters |
 | `Size` | `(100, 100)` | The size of a box, in centimeters. X is along the direction that the entity faces |
 | `Offset` | `(0, 0)` | The center of the shape, measured from the entity |
 | `Density` | `1` | How heavy the shape is for its size |

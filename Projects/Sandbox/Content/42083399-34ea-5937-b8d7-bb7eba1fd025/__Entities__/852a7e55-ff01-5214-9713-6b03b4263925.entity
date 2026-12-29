@@ -1,0 +1,14 @@
+[Object]
+Id = "852a7e55-ff01-5214-9713-6b03b4263925"
+Name = "High Ledge 7 0"
+Format = 1
+Folder = "Ground/Pictures"
+
+[Components.Transform]
+Local.Location = [0.0, 3387.5, 227.0]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [25.0, 24.0]
+DrawOrder = 0
+Tint = "#C8A080FF"

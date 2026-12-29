@@ -50,7 +50,7 @@ public: // Functions
     virtual void AddToView([[maybe_unused]] class MWorld& World, [[maybe_unused]] struct FSceneView& View) const {}
 
     /** What it knows to be solid, for wind, particles and sounds to meet; null for nothing. The same all the time */
-    [[nodiscard]] virtual const class ISolids* GetSolids() const { return nullptr; }
+    [[nodiscard]] virtual class ISolids* GetSolids() { return nullptr; }
 
     /** True while it still makes something the picture will show, such as chunked ground */
     [[nodiscard]] virtual bool IsLoading() const { return false; }

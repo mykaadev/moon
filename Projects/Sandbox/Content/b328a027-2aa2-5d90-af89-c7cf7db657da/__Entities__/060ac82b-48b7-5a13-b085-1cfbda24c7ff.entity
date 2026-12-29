@@ -1,0 +1,13 @@
+[Object]
+Id = "060ac82b-48b7-5a13-b085-1cfbda24c7ff"
+Name = "Wall Inside"
+Format = 1
+Folder = "Walls"
+
+[Components.Transform]
+Local.Location = [250.0, -420.0, 0.0]
+Local.Rotation = [0.0000000, 0.0000000, 0.7071068, 0.7071068]
+
+[Components.Collider2D]
+Shape = "Box"
+Size = [500.0, 50.0]

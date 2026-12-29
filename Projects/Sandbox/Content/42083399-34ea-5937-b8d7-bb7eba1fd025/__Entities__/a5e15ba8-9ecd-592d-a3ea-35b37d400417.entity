@@ -1,0 +1,21 @@
+[Object]
+Id = "a5e15ba8-9ecd-592d-a3ea-35b37d400417"
+Name = "Crate 1"
+Format = 1
+Folder = "Crates"
+
+[Components.Transform]
+Local.Location = [0.0, 1500.0, 40.0]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [76.0, 76.0]
+DrawOrder = 1
+Tint = "#FFD9A0FF"
+
+[Components.Collider2D]
+Shape = "Box"
+Size = [76.0, 76.0]
+Density = 0.6
+
+[Components.Body2D]

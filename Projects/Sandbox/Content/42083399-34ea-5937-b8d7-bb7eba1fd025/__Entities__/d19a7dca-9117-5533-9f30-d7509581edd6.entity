@@ -1,0 +1,12 @@
+[Object]
+Id = "d19a7dca-9117-5533-9f30-d7509581edd6"
+Name = "Plateau"
+Format = 1
+Folder = "Ground"
+
+[Components.Transform]
+Local.Location = [0.0, 650.0, -25.0]
+
+[Components.Collider2D]
+Shape = "Box"
+Size = [500.0, 350.0]

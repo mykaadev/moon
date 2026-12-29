@@ -69,8 +69,14 @@ public: // Functions
     [[nodiscard]] bool MayHaveSolid(const FVector& Min, const FVector& Max) const override;
     [[nodiscard]] bool HasSolid(const FVector& Min, const FVector& Max) const override;
     void AddBodies(MWorld& World, const FVector& Min, const FVector& Max, TArray<FSolidBody>& Out) const override;
+    [[nodiscard]] TOptional<FCharacterBody> FindCharacterBody(FEntity Entity) const override;
+    [[nodiscard]] FCharacterMoved MoveCharacter(const FCharacterMove& Move, float DeltaTime) const override;
+    TOptional<float> Push(FEntity Entity, const FVector& Direction, float Speed, float MostImpulse) override;
     //~ End ISolids
-    [[nodiscard]] const ISolids* GetSolids() const override { return this; }
+    [[nodiscard]] ISolids* GetSolids() override { return this; }
+
+    /** The entity of the body that the stored shape id ShapeId belongs to, or an invalid handle */
+    [[nodiscard]] FEntity FindShapeEntity(uint64 ShapeId) const;
 
     /** Pushes Entity's dynamic body once at its center of mass; Impulse in kg times cm per second */
     void AddImpulse(FEntity Entity, const FVector& Impulse);
@@ -83,9 +89,6 @@ public: // Functions
 
     /** Pushes Entity's dynamic body through the next step at Point */
     void AddForceAt(FEntity Entity, const FVector& Force, const FVector& Point);
-
-    /** Where a character ends up for Move over DeltaTime seconds; it changes nothing */
-    [[nodiscard]] FCharacterMoved3D MoveCharacter(const FCharacterMove3D& Move, float DeltaTime) const;
 
     /** The bit of the collider layer named Layer, for casts and overlaps; 0 for an unused name */
     [[nodiscard]] uint64 GetLayerMask(FStringView Layer) const;
@@ -382,9 +385,6 @@ private: // Functions
     /** Each entity whose shapes overlap Proxy placed at Center, once, on the layers in Layers */
     [[nodiscard]] TArray<FEntity> OverlapProxy(
         const FVector& Center, const struct b3ShapeProxy& Proxy, uint64 Layers) const;
-
-    /** The entity of the body that the stored shape id ShapeId belongs to, or an invalid handle */
-    [[nodiscard]] FEntity FindShapeEntity(uint64 ShapeId) const;
 
     /** The entity of the body with the stored body id BodyId, or an invalid handle */
     [[nodiscard]] FEntity FindBodyEntity(uint64 BodyId) const;

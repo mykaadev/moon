@@ -1,4 +1,4 @@
 class Gameplay : Module
 {
-    string[] Dependencies = ["Core", "World", "Input", "Physics3D"];
+    string[] Dependencies = ["Core", "World", "Input", "Animation", "Physics3D"];
 }

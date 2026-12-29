@@ -1,0 +1,24 @@
+[Object]
+Id = "15b73cb9-dab1-5976-a2ce-bbb04f126b9a"
+Name = "Platform"
+Format = 1
+
+[Components.Transform]
+Local.Location = [0.0, 2020.0, -12.0]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [220.0, 24.0]
+DrawOrder = 1
+Tint = "#5C7CB0FF"
+
+[Components.Collider2D]
+Shape = "Box"
+Size = [220.0, 24.0]
+
+[Components.Body2D]
+Type = "Kinematic"
+
+[Components.Mover]
+EndOffset = [0.0, 460.0, 0.0]
+TravelTime = 3.0

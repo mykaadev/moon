@@ -116,7 +116,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 | [Cloth](Technical/Cloth.md) | flags, curtains and capes |
 | [Effects](Technical/Effects.md) | fire, smoke and sparks, and modules of your own |
 | [Flows](Technical/Flows.md) | steps that run one after the other, your own steps, and your own types of flow such as a dialogue |
-| [Gameplay Parts](Technical/Gameplay.md) | a ready-made character, camera, lift and more for a 3D game |
+| [Gameplay Parts](Technical/Gameplay.md) | a ready-made character, camera, lift and more for a 3D or 2D game |
 
 ### Tools
 

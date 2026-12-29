@@ -64,9 +64,9 @@ This is the module that a project gets with its first C++ code. Its components a
 
 ## A module's types
 
-<!-- stop {"id": "types-list", "file": "Engine/Source/Programs/MoonBuild/Generated.cs", "from": "foreach (string Each in ReflectionTables.GetHeaders(Unit))", "to": "Calls.Append(string.Concat(Lines));", "mark": ["HeaderReader.Get(Each)", "RegisterFoundSubsystem", "RegisterFoundBehavior", "RegisterFoundComponent"], "checked": "80a7f83192b0"} -->
+<!-- stop {"id": "types-list", "file": "Engine/Source/Programs/MoonBuild/Generated.cs", "from": "foreach (string Each in ReflectionTables.GetHeaders(Unit))", "to": "Calls.Append(string.Concat(Lines));", "mark": ["HeaderReader.Get(Each)", "RegisterFoundSubsystem", "RegisterFoundBehavior", "RegisterFoundComponent"], "checked": "1a45b43000ae"} -->
 
-Nobody lists a module's types by hand. The build reads the module's headers and writes one file that registers each subsystem, behavior and component they define. A subsystem is a class that derives from `SSubsystem` and says in its function `RegisterSubsystem` when it runs. A behavior is a class that derives from `BBehavior`, and a component is a struct named `F...Component` with at least one MPROPERTY. Then scenes can load them and the editor can show them.
+Nobody lists a module's types by hand. The build reads the module's headers and writes one file that registers each subsystem, behavior and component they define. A subsystem is a class that derives from `SSubsystem` and says in its function `RegisterSubsystem` when it runs. A behavior is a class that derives from `BBehavior`, and a component is a struct named `C...Component` with at least one MPROPERTY. Then scenes can load them and the editor can show them.
 
 [`Engine/Source/Programs/MoonBuild/Generated.cs`](../../Source/Programs/MoonBuild/Generated.cs)
 

@@ -1,0 +1,14 @@
+[Object]
+Id = "30b5234f-7b2e-5796-8514-c5bc2a761481"
+Name = "Pit 3 0"
+Format = 1
+Folder = "Ground/Pictures"
+
+[Components.Transform]
+Local.Location = [0.0, 2250.0, -155.0]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [100.0, 90.0]
+DrawOrder = 0
+Tint = "#8A6050FF"

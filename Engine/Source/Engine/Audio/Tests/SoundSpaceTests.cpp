@@ -26,7 +26,7 @@ public: // Types
 
 public: // Functions
     //~ Begin SSubsystem
-    const ISolids* GetSolids() const override { return this; }
+    ISolids* GetSolids() override { return this; }
     //~ End SSubsystem
 
     //~ Begin ISolids

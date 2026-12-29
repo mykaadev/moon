@@ -7,6 +7,7 @@
 #include "Physics3D/Subsystems/SPhysics3DSubsystem.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Objects/MWorld.h"
+#include "World/Types/FScenePlane.h"
 
 /** The log category of follow cameras */
 static constexpr FLogCategory LogFollowCamera = FLogCategory("FollowCamera");
@@ -54,18 +55,31 @@ void BFollowCameraBehavior::Look(float InYaw, float InPitch)
 void BFollowCameraBehavior::OnUpdate(float DeltaTime)
 {
     UpdateTarget(DeltaTime);
-    TurnByPlayer();
+    const FScenePlane Plane = FScenePlane::Of(GetWorld());
+    if (!Plane.bFlat)
+    {
+        TurnByPlayer();
+    }
     if (!Followed.IsValid())
     {
         return;
     }
 
     // Farther than it stays away in one frame is a teleport, which it does not trail behind
-    const FVector Wanted = Followed.ComputeDrawnTransform().Location + FVector::Up() * Height;
+    const bool bAbove = Plane.bFlat && Plane.Plane == EScenePlane::TopDown;
+    const FVector Wanted = Followed.ComputeDrawnTransform().Location + FVector::Up() * (bAbove ? 0.0f : Height);
     bJump = bJump || (Wanted - LastPivot).Length() > Distance;
     LastPivot = Wanted;
     const float Caught = bJump || FollowRate <= 0.0f ? 1.0f : 1.0f - LMathLibrary::Exp(-FollowRate * DeltaTime);
     Pivot += (Wanted - Pivot) * Caught;
+
+    if (Plane.bFlat)
+    {
+        bJump = false;
+        const FTransform Own = GetEntity().ComputeWorldTransform();
+        Show(Plane.FromPlane(Plane.ToPlane(Pivot), Plane.GetDepth(Own.Location)), Own.Rotation);
+        return;
+    }
 
     // Neither the lag nor the distance takes it through a wall. Out of one at once, and slowly back
     FRotator Facing;
@@ -79,8 +93,13 @@ void BFollowCameraBehavior::OnUpdate(float DeltaTime)
     Reach = LMathLibrary::Min(bJump ? Distance : Returned, Room);
     bJump = false;
 
-    // Shown where it is put, without blending from the last step
-    GetEntity().SetWorldPlace(Start + Behind * Reach, Rotation);
+    Show(Start + Behind * Reach, Rotation);
+}
+
+void BFollowCameraBehavior::Show(const FVector& Place, const FQuat& Rotation)
+{
+    // Where it is put, without blending from the last step
+    GetEntity().SetWorldPlace(Place, Rotation);
     GetEntity().EditComponent<CTransformComponent>().bTeleport = true;
 }
 

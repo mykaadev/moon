@@ -162,20 +162,22 @@ These functions ignore sensors.
 
 For a person or an animal that walks, runs and jumps, add a [Character](Gameplay.md#character). It needs no code. To make a different type of movement, use `MoveCharacter` yourself.
 
-A character is not a body that falls and rolls: your code decides where it goes. `MoveCharacter` moves a capsule for one fixed step. It slides along walls, walks up steps and slopes, and stops at what is too steep. It changes nothing in the world, so you put the result into the transform.
+A character is not a body that falls and rolls: your code decides where it goes. `MoveCharacter` of the solids of the world moves a capsule for one fixed step, in 3D and in 2D. It slides along walls, walks up steps and slopes, and stops at what is too steep. It changes nothing in the world, so you put the result into the transform.
 
 ```cpp
-FCharacterMove3D Move;
+#include "World/Solids/Objects/MWorldSolids.h"
+
+FCharacterMove Move;
 Move.Character = GetEntity();
 Move.Location = Middle;      // The middle of the capsule
 Move.Radius = 35.0f;
 Move.Height = 180.0f;
 Move.Velocity = Velocity;
 Move.bOnGround = bOnGround;
-const FCharacterMoved3D Moved = Physics->MoveCharacter(Move, FixedDeltaTime);
+const FCharacterMoved Moved = GetWorld().GetSolids().MoveCharacter(Move, FixedDeltaTime);
 ```
 
-`FCharacterMoved3D` contains the new location and velocity, the entity that the character stands on, and everything that it touched.
+`FCharacterMoved` contains the new location and velocity, the entity that the character stands on, and everything that it touched.
 
 ### Ignore some objects in a search
 
