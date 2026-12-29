@@ -4,8 +4,6 @@
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
 #include "Rendering/Vulkan/Types/VulkanShaderTypes.h"
 
-#include <cstring>
-
 void LVulkanLightGridLibrary::WriteConstants(FVulkanScenePass& Pass, FLightGridConstants& Constants)
 {
     const FLightGrid& Grid = Pass.Scene->LightGrid;
@@ -28,18 +26,7 @@ void LVulkanLightGridLibrary::WriteConstants(FVulkanScenePass& Pass, FLightGridC
     }
     FVulkanViewSlot& Slot = Pass.GetSlot();
     Constants.LightCount = static_cast<uint32>(Pass.Scene->Lights.Num());
-    Constants.Lights = Write<FDrawLight>(Pass, Slot.Lights, Pass.Scene->Lights, "Lights");
-    Constants.Cells = Write<FLightGridCell>(Pass, Slot.LightCells, Grid.Cells, "Light grid cells");
-    Constants.Names = Write<uint32>(Pass, Slot.LightNames, Grid.Lights, "Light grid names");
-}
-
-template <typename Type>
-VkDeviceAddress LVulkanLightGridLibrary::Write(
-    FVulkanScenePass& Pass, TUniquePtr<FVulkanBuffer>& Buffer, TArrayView<const Type> Items, FStringView Label)
-{
-    const uint64 Bytes = static_cast<uint64>(Items.Num()) * sizeof(Type);
-    Pass.Device->ReserveBuffer(Buffer, Bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, Label);
-    std::memcpy(Buffer->Mapped, Items.GetData(), Bytes);
-    Pass.Device->FlushBuffer(*Buffer);
-    return Buffer->Address;
+    Constants.Lights = Pass.Device->WriteBuffer<FDrawLight>(Slot.Lights, Pass.Scene->Lights, "Lights");
+    Constants.Cells = Pass.Device->WriteBuffer<FLightGridCell>(Slot.LightCells, Grid.Cells, "Light grid cells");
+    Constants.Names = Pass.Device->WriteBuffer<uint32>(Slot.LightNames, Grid.Lights, "Light grid names");
 }

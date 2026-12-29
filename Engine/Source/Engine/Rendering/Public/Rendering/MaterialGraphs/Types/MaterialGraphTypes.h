@@ -45,6 +45,9 @@ struct FMaterialSlot final
     /** What the code reads from an image */
     EMaterialImage Read = EMaterialImage::Color;
 
+    /** The scene value whose place on the GPU is here; empty for anything else */
+    FString SceneValue;
+
     [[nodiscard]] bool operator==(const FMaterialSlot& Other) const = default;
 };
 
@@ -60,6 +63,9 @@ struct FMaterialCode final
     /** Whether a solid surface has holes, and whether these change with the time or the eye */
     bool bHoles = false;
     bool bHolesMove = false;
+
+    /** The names of the scene values that the holes follow */
+    TArray<FString> HoleValues;
 
     /** The numbers beside a material, as the graph has them */
     TArray<float> Numbers;

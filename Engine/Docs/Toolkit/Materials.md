@@ -126,6 +126,30 @@ So one graph can serve many materials:
 
 Such materials share the work of the graph, so a project with many of them needs only one shader.
 
+## Change all materials of a scene at once
+
+Rain makes everything wet, not one wall. Let the materials read such a value from the scene:
+
+1. In the graph, add a **Scene Value**. Type the name `Snow Starts`, and link it where the number was.
+2. Set **Otherwise**. It is what the node gives in a scene that does not have the value, and in the pictures of the graph.
+
+   ![The node Scene Value with the name Snow Starts, linked to Add and Step](Images/Materials-SceneValue.png)
+
+3. In the scene, click an empty place in the viewport. **Details** shows the **World Settings**.
+4. Under **Scene Values**, add one with the same name, and change its number.
+
+   ![The World Settings with a scene value Snow Starts](Images/Materials-WorldSettings.png)
+
+Every material that reads this name changes at once, in the scene and in the game. A scene value is a number, a color or a vector, so give the node and the value the same **Kind**.
+
+The code of a game changes it while it runs, also every frame:
+
+```cpp
+#include "World/Scenes/Libraries/LSceneValuesLibrary.h"
+
+LSceneValuesLibrary::Set(GetWorld(), "Snow Starts", 0.2f);
+```
+
 ## Open the graph itself
 
 Double-click a **Material Graph** in the **Content Browser** to open it alone. The ball then shows it with the values of its nodes, and **Used By** lists the materials that it changes.
@@ -152,5 +176,6 @@ The project Sandbox has graphs to look at. The scene `Materials/MaterialGraph` s
 | A node has a red outline | Two values do not fit, or something is missing. Hold the mouse over it to read why. The material shows without its graph until you fix it |
 | A value is missing under **Graph Values** | Its node has no name, or nothing links it to **Surface** |
 | The surface is gone | What reaches **Opacity** is less than 0.5 everywhere |
+| A **Scene Value** always gives **Otherwise** | The **World Settings** of the scene have no value with exactly this name |
 | **Get Value** has a red outline | No **Set Value** of this graph has its name |
 | Two nodes change together | They have the same name |

@@ -23,7 +23,8 @@ public: // Functions
     /** Adds to Frame all that Debug shows over World, such as shapes and the reach of lights, placed at Alpha; nothing without Debug */
     static void AddDebugViews(const class SDebugDrawSubsystem* Debug, class MWorld& World, float Alpha, FRenderFrame& Frame);
 
-    /** Lights View with World's brightest sun and sky light; returns the lights found */
+    /** Lights View with World's brightest sun and sky light, and gives it the scene values and what the systems of World add, such as the wind;
+     * returns the lights found */
     static FFoundLights AddLights(class MWorld& World, FSceneView& View);
 
     /** Adds World's active point and spot lights to OutLights, placed at Alpha */

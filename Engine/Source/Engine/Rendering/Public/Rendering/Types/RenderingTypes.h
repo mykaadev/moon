@@ -11,6 +11,7 @@
 #include "Core/Math/Types/FVector.h"
 #include "Rendering/Types/FRenderParticles.h"
 #include "World/Types/ComponentsTypes.h"
+#include "World/Types/FSceneValue.h"
 #include "World/Views/Types/FWorldView.h"
 
 #include <cstring>
@@ -415,6 +416,9 @@ struct FSceneView final
 
     /** After this many seconds the time starts again at 0, with every wave where it began */
     static constexpr float TimeAround = 4096.0f;
+
+    /** The values that all materials of the scene can read */
+    TArray<FSceneValue> Values;
 
     /** The direction the sun's light travels */
     FVector SunDirection = FVector(0.0f, 0.0f, -1.0f);

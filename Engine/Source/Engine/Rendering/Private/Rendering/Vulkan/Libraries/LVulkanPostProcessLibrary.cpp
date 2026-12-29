@@ -229,11 +229,7 @@ VkDeviceAddress LVulkanPostProcessLibrary::WriteScene(FVulkanScenePass& Pass)
 {
     const FPostProcessScene Scene = LPostProcessScenesLibrary::Make(
         Pass.Scene->View, Pass.Images->Depth->TextureIndex, Pass.GetViewSize(), Pass.GetShift());
-    TUniquePtr<FVulkanBuffer>& Buffer = Pass.GetSlot().PostProcessScene;
-    Pass.Device->ReserveBuffer(Buffer, sizeof(Scene), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Post process scene");
-    std::memcpy(Buffer->Mapped, &Scene, sizeof(Scene));
-    Pass.Device->FlushBuffer(*Buffer);
-    return Buffer->Address;
+    return Pass.Device->WriteBuffer(Pass.GetSlot().PostProcessScene, TArrayView<const FPostProcessScene>(&Scene, 1), "Post process scene");
 }
 
 void LVulkanPostProcessLibrary::ReservePost(MVulkanDevice& Device, FVulkanSceneImages& Images)

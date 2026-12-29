@@ -60,6 +60,37 @@ void FMaterialColorNode::Write(MMaterialWriter& Writer) const
     Writer.Give("Color", Writer.Keep(Value, Name));
 }
 
+void FMaterialSceneValueNode::Describe(FGraphNodeDesc& Out) const
+{
+    // What it gives without the scene, and the pin, are of its kind
+    static constexpr FStringView Else[] = {"ElseNumber", "ElseColor", "ElseVector"};
+    static constexpr FName Types[] = {Number, Color, Three};
+    const int32 Index = static_cast<int32>(Kind);
+    Out.Icon = EUIIcon::Settings;
+    Out.Hue = EUIHue::Mint;
+    Out.AddField("Name");
+    Out.AddField(Else[Index]).Label = "Otherwise";
+    AddResult(Out, "Value", Types[Index]);
+}
+
+void FMaterialSceneValueNode::Write(MMaterialWriter& Writer) const
+{
+    FMaterialTerm Else;
+    switch (Kind)
+    {
+    case ESceneValueKind::Number:
+        Else = Writer.Keep(ElseNumber);
+        break;
+    case ESceneValueKind::Color:
+        Else = Writer.Keep(ElseColor);
+        break;
+    case ESceneValueKind::Vector:
+        Else = Writer.Keep(ElseVector);
+        break;
+    }
+    Writer.Give("Value", Writer.ReadScene(Name, Else));
+}
+
 void FMaterialImageNode::Describe(FGraphNodeDesc& Out) const
 {
     Out.Icon = EUIIcon::Image;

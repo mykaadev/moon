@@ -127,6 +127,9 @@ struct FSceneConstants
 
     // The wind; null when nothing sways
     FWind* Wind;
+
+    // The scene values that materials read, by their places
+    FSceneValue* Values;
 };
 
 // One point of a surface, as lighting sees it

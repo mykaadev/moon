@@ -5,8 +5,6 @@
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
 #include "Rendering/Vulkan/Types/VulkanShaderTypes.h"
 
-#include <cstring>
-
 void LVulkanDetailRulesLibrary::Plan(FVulkanScenePass& Pass)
 {
     // First those of the camera, then those of the shadows
@@ -39,12 +37,7 @@ void LVulkanDetailRulesLibrary::Plan(FVulkanScenePass& Pass)
     {
         Pass.bNewShadowRules = !(Last[Index] == Rules[Index]);
     }
-    const uint64 Bytes = static_cast<uint64>(Rules.Num()) * sizeof(FGpuDetailRule);
-    TUniquePtr<FVulkanBuffer>& Buffer = Pass.GetSlot().DetailRules;
-    Pass.Device->ReserveBuffer(Buffer, Bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, "Detail rules");
-    std::memcpy(Buffer->Mapped, Rules.GetData(), Bytes);
-    Pass.Device->FlushBuffer(*Buffer);
-    Pass.CameraRules.Address = Buffer->Address;
-    Pass.ShadowRules.Address = Buffer->Address + Bytes / 2;
+    Pass.CameraRules.Address = Pass.Device->WriteBuffer<FGpuDetailRule>(Pass.GetSlot().DetailRules, Rules, "Detail rules");
+    Pass.ShadowRules.Address = Pass.CameraRules.Address + static_cast<uint64>(Count) * sizeof(FGpuDetailRule);
     Last = MoveTemp(Rules);
 }

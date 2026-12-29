@@ -166,6 +166,7 @@ void MInstanceScene::Set(int32 Slot, const TSharedPtr<const AStaticMeshAsset>& M
     Poses[Slot] = Pose;
     SetPosed(Slot, Pose.IsValid());
     (void)SetListed(Slot, Material.IsValid() && Material->bHolesMove, MovingHoleSlots, MovingHolePlaces);
+    (void)SetListed(Slot, Material.IsValid() && !Material->HoleValues.IsEmpty(), ValuedHoleSlots, ValuedHolePlaces);
     if (Mesh != Meshes[Slot])
     {
         MeshesBefore[Slot].Reset();
@@ -264,6 +265,7 @@ void MInstanceScene::Remove(int32 Slot)
     MeshesBefore[Slot].Reset();
     SetPosed(Slot, false);
     (void)SetListed(Slot, false, MovingHoleSlots, MovingHolePlaces);
+    (void)SetListed(Slot, false, ValuedHoleSlots, ValuedHolePlaces);
     SetSwaying(Slot, {});
     Primitives[Slot] = {};
     MarkChanged(Slot, ChangedPrimitives, PrimitiveMarks);
@@ -440,6 +442,34 @@ void MInstanceScene::MarkMovingHoles(float Time, const FVector& Eye)
     }
 }
 
+void MInstanceScene::MarkValuedHoles(const TArray<FDrawSceneValue>& Values)
+{
+    if (ValuedHoleSlots.IsEmpty())
+    {
+        return;
+    }
+    TArray<int32> Changed;
+    for (int32 Place = 0; Place < Values.Num(); ++Place)
+    {
+        if (Place >= HoleValues.Num() || !(HoleValues[Place] == Values[Place]))
+        {
+            Changed.Add(Place);
+        }
+    }
+    if (Changed.IsEmpty())
+    {
+        return;
+    }
+    HoleValues = Values;
+    for (const int32 Slot : ValuedHoleSlots)
+    {
+        if (Materials[Slot]->HoleValues.ContainsByPredicate([&Changed](int32 Place) { return Changed.Contains(Place); }))
+        {
+            MarkCaster(Slot, LMathLibrary::MaxFloat);
+        }
+    }
+}
+
 void MInstanceScene::MarkPose(int32 Index, uint8 Mark)
 {
     if (PoseMarks[Index] == 0)
@@ -562,6 +592,7 @@ void MInstanceScene::AddPrimitives(int32 Index)
         Unseen.Add(0);
         PosedPlaces.Add(IndexNone);
         MovingHolePlaces.Add(IndexNone);
+        ValuedHolePlaces.Add(IndexNone);
     }
 }
 

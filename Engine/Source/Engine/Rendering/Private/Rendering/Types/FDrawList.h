@@ -4,6 +4,7 @@
 #include "Core/Math/Types/FLinearColor.h"
 #include "Core/Math/Types/FMatrix44.h"
 #include "Rendering/Types/FDetailValues.h"
+#include "Rendering/Types/FDrawSceneValue.h"
 #include "Rendering/Types/FLightGrid.h"
 #include "Rendering/Types/FRenderSettings.h"
 #include "Rendering/Types/RenderingTypes.h"
@@ -226,6 +227,9 @@ struct FDrawScene final
 
     /** The meshes, kept from frame to frame */
     class MInstanceScene* Instances = nullptr;
+
+    /** The values that its materials read, by the places of MSceneValuePlaces; made once submitted */
+    TArray<FDrawSceneValue> Values;
 
     /** The point and spot lights; once submitted, only those reaching the view, nearest first */
     TArray<FDrawLight> Lights;

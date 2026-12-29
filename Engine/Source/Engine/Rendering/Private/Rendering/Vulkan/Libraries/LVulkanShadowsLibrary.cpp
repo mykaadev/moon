@@ -413,6 +413,7 @@ void LVulkanShadowsLibrary::Record(FVulkanScenePass& Pass, const FVulkanShadowFr
     Constants.Materials = Pass.Meshes->GetMaterialBuffer().Address;
     Constants.Pages = Shadows.Pages;
     Constants.Wind = Pass.Wind;
+    Constants.Values = Pass.Values;
 
     // The casters' draws follow the camera's
     Pass.Pipelines->PushConstants(Commands, Constants);

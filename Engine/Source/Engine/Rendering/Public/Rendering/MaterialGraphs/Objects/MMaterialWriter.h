@@ -39,6 +39,9 @@ public: // Functions
     /** What the Set Value with the name Name keeps */
     [[nodiscard]] FMaterialTerm ReadNamed(FStringView Name);
 
+    /** The value that the scene has under Name; Else in a scene without it */
+    [[nodiscard]] FMaterialTerm ReadScene(FStringView Name, const FMaterialTerm& Else);
+
     /** Works out Code, which a person wrote, and gives its Width numbers. It knows each of Values by the name in Names at the same place */
     [[nodiscard]] FMaterialTerm Call(int32 Width, FStringView Code, const TArray<FString>& Names, const TArray<FMaterialTerm>& Values);
 
@@ -51,6 +54,7 @@ public: // Functions
     /** Keeps a value beside the material, and gives the code that reads it. With a Name materials can change it */
     [[nodiscard]] FMaterialTerm Keep(float Value, FStringView Name = "");
     [[nodiscard]] FMaterialTerm Keep(FVector2 Value);
+    [[nodiscard]] FMaterialTerm Keep(const FVector& Value);
     [[nodiscard]] FMaterialTerm Keep(FColor Value, FStringView Name = "");
 
     /** Keeps the image Id, of which the code reads Read, and gives the code of its number, which ReadImage in MaterialGraph.slang takes */

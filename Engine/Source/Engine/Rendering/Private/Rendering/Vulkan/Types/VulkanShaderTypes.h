@@ -433,8 +433,11 @@ struct FSceneConstants final
 
     /** Where FWindConstants is; zero when nothing sways */
     VkDeviceAddress Wind = 0;
+
+    /** Where the scene values are that materials read, as FDrawSceneValue */
+    VkDeviceAddress Values = 0;
 };
-static_assert(sizeof(FSceneConstants) == 896, "The mesh shader reads 896 bytes of scene constants");
+static_assert(sizeof(FSceneConstants) == 904, "The mesh shader reads 904 bytes of scene constants");
 
 // A ball of moving air, as the shaders read it
 struct FWindSource final
@@ -673,6 +676,9 @@ struct FShadowConstants final
 
     /** Where FWindConstants is; zero when nothing sways */
     VkDeviceAddress Wind = 0;
+
+    /** Where the scene values are that materials read, as FDrawSceneValue */
+    VkDeviceAddress Values = 0;
 };
 
 // What one kind of placed mesh gets in one view, as the shaders read it: FDetailValues in pixels of the view

@@ -7,6 +7,7 @@
 #include "Rendering/Assets/ATextureAsset.h"
 #include "Rendering/Libraries/LLightCullingLibrary.h"
 #include "Rendering/Libraries/LLightGridsLibrary.h"
+#include "Rendering/MaterialGraphs/Objects/MSceneValuePlaces.h"
 #include "Rendering/Objects/MInstanceScene.h"
 #include "Rendering/Objects/MShaderReloader.h"
 #include "Rendering/Registries/MDetailRulesRegistry.h"
@@ -87,7 +88,8 @@ TResult<TUniquePtr<MRenderer>> MRenderer::Create(
     return Renderer;
 }
 
-MRenderer::MRenderer(const MWindow& InWindow) : Window(InWindow), DrawList(MakeUnique<FDrawList>())
+MRenderer::MRenderer(const MWindow& InWindow)
+    : Window(InWindow), ScenePlaces(MakeUnique<MSceneValuePlaces>()), DrawList(MakeUnique<FDrawList>())
 {
 }
 
@@ -307,6 +309,8 @@ void MRenderer::Submit(bool bReadBack)
             {
                 Stats.MaskedDraws += (Batch.Run.State & MInstanceScene::StateMasked) != 0 ? Batch.Count : 0;
             }
+
+            Scene.Values = ScenePlaces->Arrange(Scene.View.Values);
 
             // Each view keeps the lights that reach into it, sorted into the cells of its grid
             int32 Dropped = 0;

@@ -3,6 +3,7 @@
 #include "Assets/Types/FAssetId.h"
 #include "Assets/Types/FAssetsAssetTypes.h"
 #include "Rendering/MaterialGraphs/Types/FMaterialNode.h"
+#include "World/Types/FSceneValue.h"
 
 // The nodes that come with the engine
 
@@ -58,6 +59,28 @@ struct MSTRUCT(DisplayName("Color"), Category("Values"), Tooltip("A color. With 
 
     MPROPERTY(EditAnywhere)
     FColor Value = FColor(200, 200, 200, 255);
+
+    void Describe(FGraphNodeDesc& Out) const override;
+    void Write(MMaterialWriter& Writer) const override;
+};
+
+// A value of the scene
+struct MSTRUCT(DisplayName("Scene Value"), Category("Values"), Tooltip("A value that the scene has once for all its materials, such as how wet the world is. The World Settings and the code of the game give it")) FMaterialSceneValueNode final : public FMaterialNode
+{
+    MPROPERTY(EditAnywhere, Tooltip("The name that the value has among the Scene Values of the World Settings"))
+    FString Name;
+
+    MPROPERTY(EditAnywhere)
+    ESceneValueKind Kind = ESceneValueKind::Number;
+
+    MPROPERTY(EditAnywhere, DisplayName("Otherwise"), EditCondition("Kind == Number"), Tooltip("What it gives in a scene without the value"))
+    float ElseNumber = 0.0f;
+
+    MPROPERTY(EditAnywhere, DisplayName("Otherwise"), EditCondition("Kind == Color"), Tooltip("What it gives in a scene without the value"))
+    FColor ElseColor = FColor::White();
+
+    MPROPERTY(EditAnywhere, DisplayName("Otherwise"), EditCondition("Kind == Vector"), Tooltip("What it gives in a scene without the value"))
+    FVector ElseVector;
 
     void Describe(FGraphNodeDesc& Out) const override;
     void Write(MMaterialWriter& Writer) const override;

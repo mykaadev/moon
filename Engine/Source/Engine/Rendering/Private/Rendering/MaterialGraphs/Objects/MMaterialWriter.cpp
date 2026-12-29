@@ -238,6 +238,21 @@ FMaterialTerm MMaterialWriter::ReadNamed(FStringView Name)
     return ReadOutput(*Node, "Value", Name);
 }
 
+FMaterialTerm MMaterialWriter::ReadScene(FStringView Name, const FMaterialTerm& Else)
+{
+    if (Name.IsEmpty())
+    {
+        Fail("It needs a name, which the World Settings or the code of the game give a value");
+        return Else;
+    }
+    FMaterialSlot Slot;
+    Slot.SceneValue = FString(Name);
+    const float None = 0.0f;
+    const FString Place = GetNumbers(KeepNumbers(TArrayView<const float>(&None, 1), MoveTemp(Slot)), 1);
+    const FString Value = FString::Format("ReadSceneValue(At, {}, {})", Place, Widen(Else, 3, Name));
+    return Set(Else.Width, Else.Width == 1 ? FString::Format("{}.x", Value) : Value);
+}
+
 FMaterialTerm MMaterialWriter::ReadOutput(int32 Node, FStringView Output, FStringView Input)
 {
     const FMaterialNode* const Value = Node != IndexNone ? Graph.Nodes[Node].Value.Get() : nullptr;
@@ -383,6 +398,12 @@ FMaterialTerm MMaterialWriter::Keep(FVector2 Value)
     return FMaterialTerm(GetNumbers(KeepNumbers(Numbers, FMaterialSlot()), 2), 2);
 }
 
+FMaterialTerm MMaterialWriter::Keep(const FVector& Value)
+{
+    const float Numbers[] = {Value.X, Value.Y, Value.Z};
+    return FMaterialTerm(GetNumbers(KeepNumbers(Numbers, FMaterialSlot()), 3), 3);
+}
+
 FMaterialTerm MMaterialWriter::Keep(FColor Value, FStringView Name)
 {
     const FLinearColor Color = FLinearColor::FromColor(Value);
@@ -476,7 +497,18 @@ void MMaterialWriter::WriteCover(FStringView Input, float Value, bool bGlass)
     const FString Cover = ReadAs(1, Input, Value);
     Finished += FString::Format("\nfloat GetCover(FGraphPoint At, float4* Numbers)\n{{\n{}    return {};\n}}\n", Functions.Last().Body, Cover);
     Functions.Pop();
-    Made.bHolesMove = Made.bHoles && bMoving;
+    if (!Made.bHoles)
+    {
+        return;
+    }
+    Made.bHolesMove = bMoving;
+    for (const FMaterialSlot& Slot : Made.Slots)
+    {
+        if (!Slot.SceneValue.IsEmpty())
+        {
+            Made.HoleValues.AddUnique(Slot.SceneValue);
+        }
+    }
 }
 
 bool MMaterialWriter::CutsHoles(FStringView Output) const

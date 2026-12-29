@@ -42,7 +42,12 @@ Value = { Type = "MaterialMultiplyNode" }
 [[MaterialGraph.Nodes]]
 Id = "cover"
 Place = [900.0, 120.0]
-Value = { Type = "MaterialOneMinusNode" }
+Value = { Type = "MaterialSubtractNode" }
+
+[[MaterialGraph.Nodes]]
+Id = "left"
+Place = [660.0, 0.0]
+Value = { Type = "MaterialSceneValueNode", Name = "Metal Left", ElseNumber = 1.25 }
 
 [[MaterialGraph.Links]]
 Id = "link-1"
@@ -84,7 +89,14 @@ Id = "link-6"
 From = "both"
 Out = "Result"
 To = "cover"
-In = "Value"
+In = "Second"
+
+[[MaterialGraph.Links]]
+Id = "link-9"
+From = "left"
+Out = "Value"
+To = "cover"
+In = "First"
 
 [[MaterialGraph.Links]]
 Id = "link-7"

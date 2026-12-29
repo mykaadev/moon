@@ -2,8 +2,9 @@
 
 #include "Core/CoreMinimal.h"
 #include "World/Types/ComponentsTypes.h"
+#include "World/Types/FSceneValue.h"
 
-// A scene's settings, held by one entity: 2D plane, gravity, background color and notes
+// A scene's settings, held by one entity: 2D plane, gravity, background color, values for materials and notes
 struct MSTRUCT(DisplayName("World Settings")) CSceneSettingsComponent final
 {
     /** True for a 2D scene: all of it happens on its plane */
@@ -22,6 +23,10 @@ struct MSTRUCT(DisplayName("World Settings")) CSceneSettingsComponent final
     /** The color where nothing is drawn */
     MPROPERTY(EditAnywhere, Tooltip("The color behind everything, where nothing is drawn. A Sky covers it"))
     FColor Background = FColor::FromHex(0x111317);
+
+    /** What all materials of the scene can read. Code changes them with LSceneValuesLibrary */
+    MPROPERTY(EditAnywhere, DisplayName("Scene Values"), Tooltip("Values that all materials of the scene can read, each with a Scene Value node of the same name"))
+    TArray<FSceneValue> Values;
 
     /** How sprites of the same draw order are ordered */
     MPROPERTY(EditAnywhere, Advanced, Category("Rendering"), Tooltip("Sprites of the same draw order: by texture, so they draw together, or lower on the screen on top"))

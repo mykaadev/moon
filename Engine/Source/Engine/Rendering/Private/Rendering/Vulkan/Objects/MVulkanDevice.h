@@ -8,6 +8,8 @@
 #include <vk_mem_alloc.h>
 #include <volk.h>
 
+#include <cstring>
+
 // An image in GPU memory with its view, as a texture or a render target holds it
 struct FVulkanImage final
 {
@@ -169,6 +171,17 @@ public: // Functions
 
     /** Makes what the CPU wrote into the mapped Buffer visible to the GPU */
     void FlushBuffer(const FVulkanBuffer& Buffer) const;
+
+    /** Copies Items, at least one, into Buffer, which grows to hold them; gives its address. For what the CPU makes anew each frame */
+    template <typename Type>
+    VkDeviceAddress WriteBuffer(TUniquePtr<FVulkanBuffer>& Buffer, TArrayView<const Type> Items, FStringView Label)
+    {
+        const uint64 Bytes = static_cast<uint64>(Items.Num()) * sizeof(Type);
+        ReserveBuffer(Buffer, Bytes, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true, Label);
+        std::memcpy(Buffer->Mapped, Items.GetData(), Bytes);
+        FlushBuffer(*Buffer);
+        return Buffer->Address;
+    }
 
     /** Makes what the GPU wrote into the mapped Buffer visible to the CPU */
     void InvalidateBuffer(const FVulkanBuffer& Buffer) const;

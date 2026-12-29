@@ -30,6 +30,9 @@ struct FVulkanViewSlot final
     TUniquePtr<FVulkanBuffer> LightCells;
     TUniquePtr<FVulkanBuffer> LightNames;
 
+    /** The scene values that materials read */
+    TUniquePtr<FVulkanBuffer> Values;
+
     /** The draws, each batch's draw and the sections each draw shows; camera first, then shadows */
     TUniquePtr<FVulkanBuffer> DrawCommands;
     TUniquePtr<FVulkanBuffer> BatchDraws;
@@ -483,6 +486,9 @@ struct FVulkanScenePass final
     /** Where FWindConstants is, zero when nothing sways, and the wind when the view was last drawn */
     VkDeviceAddress Wind = 0;
     TOptional<FRenderWind> LastWind;
+
+    /** Where the scene values are that materials read, as FDrawSceneValue; zero when no material reads one */
+    VkDeviceAddress Values = 0;
 
     /** Where it is what the wind does to each primitive, as FGpuSwayForce; zero when nothing sways */
     VkDeviceAddress SwayForces = 0;

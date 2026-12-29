@@ -3,11 +3,13 @@
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
 #include "Rendering/MaterialGraphs/Libraries/LMaterialGraphsLibrary.h"
 #include "Rendering/MaterialGraphs/Objects/MMaterialWriter.h"
+#include "Rendering/MaterialGraphs/Objects/MSceneValuePlaces.h"
 #include "Rendering/MaterialGraphs/Types/FMaterialGraph.h"
 #include "Rendering/MaterialGraphs/Types/FMaterialPreviews.h"
 #include "Rendering/MaterialGraphs/Types/MaterialNodes.h"
 #include "Rendering/Objects/MShaderCompile.h"
 #include "Rendering/Objects/MShaderReloader.h"
+#include "World/Scenes/Libraries/LSceneValuesLibrary.h"
 
 #include <chrono>
 #include <doctest/doctest.h>
@@ -75,7 +77,8 @@ TEST_CASE("Rendering - a number of a material graph changes without a new shader
     Blue.Kind = EMaterialValueKind::Color;
     Blue.Color = FColor(0, 0, 255, 255);
     TArray<TSharedPtr<class ATextureAsset>> Textures;
-    const TArray<float> Numbers = LMaterialGraphsLibrary::MakeNumbers(After, TArrayView<const FMaterialValue>(&Blue, 1), {}, Textures);
+    MSceneValuePlaces Places;
+    const TArray<float> Numbers = LMaterialGraphsLibrary::MakeNumbers(After, TArrayView<const FMaterialValue>(&Blue, 1), Places, {}, Textures);
     const FMaterialSlot* const Slot = After.Slots.FindByPredicate([](const FMaterialSlot& Each) { return Each.Value.Name == "Color"; });
     REQUIRE(Slot != nullptr);
     CHECK(Numbers[Slot->Place] == 0.0f);
@@ -190,6 +193,55 @@ TEST_CASE("Rendering - the code of every node of a material graph compiles")
     }
 }
 #endif
+
+TEST_CASE("Rendering - a material reads the values of the scene, and its holes say which ones they follow")
+{
+    FMaterialGraph Graph;
+    AddNode(Graph, "Surface", FMaterialSurfaceNode());
+    FMaterialSceneValueNode Value;
+    Value.Name = "Paint";
+    Value.Kind = ESceneValueKind::Color;
+    AddNode(Graph, "Paint", Value);
+    Value.Name = "There";
+    Value.Kind = ESceneValueKind::Number;
+    AddNode(Graph, "There", Value);
+    Value.Name = "Way";
+    Value.Kind = ESceneValueKind::Vector;
+    AddNode(Graph, "Way", Value);
+    AddLink(Graph, "Paint", "Value", "Surface", "Color");
+    AddLink(Graph, "There", "Value", "Surface", "Opacity");
+    AddLink(Graph, "Way", "Value", "Surface", "Glow");
+    const FMaterialCode Code = MMaterialWriter::Write(Graph);
+    CHECK(Code.Problems.IsEmpty());
+    CHECK((Code.bHoles && !Code.bHolesMove));
+    CHECK(Code.HoleValues == TArray<FString>({FString("There")}));
+#if !ENGINE_BUILD_SHIPPING
+    const FString Wrong = Compile(Code.Text);
+    CHECK_MESSAGE(Wrong.IsEmpty(), Wrong.GetCStr());
+#endif
+
+    // The material finds what the scene has. What no material reads is left out, and what the scene lacks says so
+    MSceneValuePlaces Places;
+    TArray<TSharedPtr<class ATextureAsset>> Textures;
+    const TArray<float> Numbers = LMaterialGraphsLibrary::MakeNumbers(Code, {}, Places, {}, Textures);
+    const FVector Way(1.0f, 2.0f, 3.0f);
+    const TUniquePtr<MWorld> World = MWorld::Create();
+    LSceneValuesLibrary::Set(*World, "Unread", 5.0f);
+    LSceneValuesLibrary::Set(*World, "Way", 7.0f);
+    LSceneValuesLibrary::Set(*World, "Way", Way);
+    const TArray<FSceneValue> Values = LSceneValuesLibrary::GetAll(*World);
+    const TArray<FDrawSceneValue> Arranged = Places.Arrange(Values);
+    CHECK(Arranged.Num() == 3);
+    for (const FMaterialSlot& Slot : Code.Slots)
+    {
+        if (!Slot.SceneValue.IsEmpty())
+        {
+            const FDrawSceneValue& Read = Arranged[static_cast<int32>(Numbers[Slot.Place])];
+            CHECK((Read.bGiven != 0) == (Slot.SceneValue == "Way"));
+            CHECK(Read.Value == (Slot.SceneValue == "Way" ? Way : FVector()));
+        }
+    }
+}
 
 TEST_CASE("Rendering - a material becomes a graph with the same values")
 {

@@ -345,6 +345,9 @@ private: // Variables
     /** Where meshes, materials and textures live on the GPU; dies after them, before the device */
     TUniquePtr<class MVulkanAssetStore> Store;
 
+    /** Where materials find the values of the scene */
+    TUniquePtr<class MSceneValuePlaces> ScenePlaces;
+
     /** The window's images, or null when nothing is shown, as in tests */
     TUniquePtr<class MVulkanSwapchain> Swapchain;
 

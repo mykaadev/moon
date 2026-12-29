@@ -59,6 +59,24 @@ script.wait --seconds=1
 script.wait --frames=8
 capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Materials-Values.png --panel=Asset.Trial/Bricks --area=1604,226,316,370
 script.wait --frames=4
+# The snow starts where the scene says, not where the graph does
+graph.remove Trial/BricksGraph --parts=starts
+graph.add Trial/BricksGraph --type=MaterialSceneValueNode --id=starts --at=[480, 90] --values={ Name = "Snow Starts", ElseNumber = 0.4 }
+graph.link Trial/BricksGraph --from=starts --to=ends.First
+graph.link Trial/BricksGraph --from=starts --to=step.From
+script.mouse --panel=Asset.Trial/Bricks --at=138,17
+script.wait --seconds=5
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Materials-SceneValue.png --panel=Asset.Trial/Bricks --around=facing,starts,ends,step,snow --margin=16
+script.wait --frames=4
+scene.open --scene=Scenes/Materials/GraphHolesAndGlass
+script.wait --seconds=2
+property.set --entity=World Settings --path=SceneSettings.Values --value=[{ Name = "Snow Starts", Number = 0.2 }]
+entity.select World Settings
+script.wait --seconds=1
+script.wait --frames=8
+capture.screenshot --file=../../Engine/Docs/Toolkit/Images/Materials-WorldSettings.png --panel=Scene.Details
+script.wait --frames=4
 asset.view Materials/RustyPaint
 script.wait --seconds=4
 script.wait --frames=8
@@ -81,6 +99,7 @@ graph.remove Trial/Perforated --parts=across
 graph.remove Trial/Perforated --parts=down
 graph.remove Trial/Perforated --parts=both
 graph.remove Trial/Perforated --parts=cover
+graph.remove Trial/Perforated --parts=left
 graph.add Trial/Perforated --type=MaterialNoiseNode --id=spots --at=[0, 0] --values={ Size = 40.0, Detail = 4 }
 graph.add Trial/Perforated --type=MaterialStepNode --id=step --at=[220, 0] --values={ From = 0.45, To = 0.6 }
 graph.link Trial/Perforated --from=spots --to=step.Value
@@ -113,6 +132,7 @@ graph.remove Trial/Code/Perforated --parts=across
 graph.remove Trial/Code/Perforated --parts=down
 graph.remove Trial/Code/Perforated --parts=both
 graph.remove Trial/Code/Perforated --parts=cover
+graph.remove Trial/Code/Perforated --parts=left
 graph.add Trial/Code/Perforated --type=MaterialColorNode --id=inner --at=[560, 120] --values={ Name = "Second", Value = "#1E6FE0FF" }
 graph.add Trial/Code/Perforated --type=MaterialCodeNode --id=rings --at=[900, 0] --values={ Name = "Rings", Code = "const float Way = length(At.Texture - 0.5);\nreturn lerp(A, B, sin(Way * 40.0 - At.Time * 2.0) * 0.5 + 0.5);" }
 graph.move Trial/Code/Perforated --parts=color --by=[-340, 120]

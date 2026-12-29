@@ -46,6 +46,9 @@ private: // Variables
     /** True when these change with the time or the eye */
     bool bHolesMove = false;
 
+    /** The scene values that these follow, by the places of MSceneValuePlaces */
+    TArray<int32> HoleValues;
+
     /** Its images, shared with whatever else shows them */
     TArray<TSharedPtr<class ATextureAsset>> Textures;
 

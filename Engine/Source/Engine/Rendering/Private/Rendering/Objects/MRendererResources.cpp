@@ -13,6 +13,7 @@
 #include "Rendering/MaterialGraphs/Libraries/LMaterialGraphsLibrary.h"
 #include "Rendering/MaterialGraphs/Objects/MMaterialShader.h"
 #include "Rendering/MaterialGraphs/Objects/MMaterialShaders.h"
+#include "Rendering/MaterialGraphs/Objects/MSceneValuePlaces.h"
 #include "Rendering/Vulkan/Objects/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
 #include "Rendering/Vulkan/Objects/MVulkanFrames.h"
@@ -189,7 +190,7 @@ TResult<TUniquePtr<AMaterialAsset>> MRenderer::CreateMaterial(
     if (Graph.Shader.IsValid())
     {
         Slots[0].Graph = Graph.Shader->GetNumber();
-        const TArray<float> Numbers = LMaterialGraphsLibrary::MakeNumbers(*Graph.Code, Graph.Values, FindAssetTexture, Textures);
+        const TArray<float> Numbers = LMaterialGraphsLibrary::MakeNumbers(*Graph.Code, Graph.Values, *ScenePlaces, FindAssetTexture, Textures);
         Slots.SetNum(1 + (Numbers.Num() + SlotNumbers - 1) / SlotNumbers);
         if (!Numbers.IsEmpty())
         {
@@ -198,7 +199,15 @@ TResult<TUniquePtr<AMaterialAsset>> MRenderer::CreateMaterial(
     }
     const TResult<FMaterialRange> Range = Store->AllocateMaterials(Slots);
     ENGINE_RETURN_IF_ERROR(Range);
-    return TUniquePtr<AMaterialAsset>(new AMaterialAsset(*Store, Range.GetValue(), MoveTemp(Textures), Material, Graph));
+    TUniquePtr<AMaterialAsset> Made(new AMaterialAsset(*Store, Range.GetValue(), MoveTemp(Textures), Material, Graph));
+    if (Graph.Shader.IsValid())
+    {
+        for (const FString& Name : Graph.Code->HoleValues)
+        {
+            Made->HoleValues.Add(ScenePlaces->FindOrAdd(Name));
+        }
+    }
+    return Made;
 }
 
 TUniquePtr<MMaterialShaders> MRenderer::CreateMaterialShaders(MJobSystem& Jobs, FStringView Folder)

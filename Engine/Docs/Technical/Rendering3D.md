@@ -137,6 +137,7 @@ A game that you [share](../Guides/11-SharingAGame.md) has no shader compiler, so
 |---|---|
 | **Surface** | Nothing: it takes the color, the metalness, the roughness, the normal, the glow, the opacity and the occlusion |
 | **Number**, **Color** | A value |
+| **Scene Value** | A value that the scene has once for all materials. See [Change all materials of a scene at once](../Toolkit/Materials.md#change-all-materials-of-a-scene-at-once) |
 | **Image** | The color of an image at a place, and each of its four channels. Turn on **Holds Numbers** for an image that is not a picture, such as a mask |
 | **Normal Image** | The bumps of a normal map |
 | **Texture Place**, **World Place** | A place on the texture of the mesh, or in the world in cm |
@@ -148,6 +149,8 @@ A game that you [share](../Guides/11-SharingAGame.md) has no shader compiler, so
 | **Noise**, **Edge Glow** | Soft spots, and a value that grows toward the edges of what you see |
 
 A single number fits every pin that takes more of them. A color and a place in the world both have three numbers, so they fit each other. When two values do not fit, the node says so, and the material shows without its graph until you fix it.
+
+To change something everywhere, such as how wet the world is, use one **Scene Value** and not the values of each material. A new number costs nothing for the materials that read it, so it can change every frame. Only the shadows of holes that follow it are drawn again.
 
 A link to **Opacity** of **Surface** cuts holes: there is a hole where it gets less than half. The shadow has the same holes, also while they move. With **Glass** on, the surface is glass instead, and **Opacity** says how much it hides of what lies behind it: 0 for clear glass, 1 for none.
 

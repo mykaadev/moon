@@ -3,6 +3,7 @@
 #include "Assets/Materials/Types/MaterialsTypes.h"
 #include "Core/CoreMinimal.h"
 #include "Rendering/Objects/MSceneGroups.h"
+#include "Rendering/Types/FDrawSceneValue.h"
 
 // The meshes one scene draws, kept by the renderer between frames in records the GPU reads
 class MInstanceScene final
@@ -215,6 +216,9 @@ public: // Functions
 
     /** Lists what has holes that change with the time or the eye among the changed casters, when Time or Eye is another one than the last time */
     void MarkMovingHoles(float Time, const FVector& Eye);
+
+    /** The same for what has holes that follow one of the scene values that changed since the last time */
+    void MarkValuedHoles(const TArray<FDrawSceneValue>& Values);
 
     /** Ends what the GPU was sent: the changed lists start empty */
     void FinishChanges();
@@ -445,6 +449,11 @@ private: // Variables
     TArray<int32> MovingHolePlaces;
     float HoleTime = 0.0f;
     FVector HoleEye;
+
+    /** The same for those with holes that follow scene values, and what these were the last time */
+    TArray<int32> ValuedHoleSlots;
+    TArray<int32> ValuedHolePlaces;
+    TArray<FDrawSceneValue> HoleValues;
 
     /** How the wind moves placed meshes, and by primitive record one more than the number of its kind, 0 for none */
     TArray<FSwayKind> SwayKinds;

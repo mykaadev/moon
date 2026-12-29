@@ -5,5 +5,6 @@ Format = 1
 Folder = "Setup"
 
 [Components.SceneSettings]
+Values = [{ Name = "Metal Left", Number = 1.0 }]
 Background = "#1B222CFF"
-Notes = "Holes and glass made of nodes. The box dissolves as its value Gone grows, and its shadow has the same holes. The sphere has a pattern of holes. The cylinder is glass, with stripes that hide more of what lies behind them."
+Notes = "Holes and glass made of nodes. The box dissolves as its value Gone grows, and its shadow has the same holes. The sphere has a pattern of holes, which grow as the scene value Metal Left falls. The cylinder is glass, with stripes that hide more of what lies behind them."

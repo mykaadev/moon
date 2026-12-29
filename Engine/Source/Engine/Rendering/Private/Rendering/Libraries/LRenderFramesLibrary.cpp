@@ -14,6 +14,7 @@
 #include "World/Components/CTransformComponent.h"
 #include "World/Debug/Subsystems/SDebugDrawSubsystem.h"
 #include "World/Objects/MWorld.h"
+#include "World/Scenes/Libraries/LSceneValuesLibrary.h"
 #include "World/Sprites/Components/CSpritePoseComponent.h"
 #include "World/Sprites/Libraries/LSpriteOrdersLibrary.h"
 #include "World/Sprites/Subsystems/SSpriteSheetsSubsystem.h"
@@ -261,6 +262,7 @@ FFoundLights LRenderFramesLibrary::AddLights(MWorld& World, FSceneView& View)
         }
     });
     World.AddToView(View);
+    View.Values = LSceneValuesLibrary::GetAll(World);
     Found.bAny = Found.bAny || View.Sky.IsSet();
     return Found;
 }
