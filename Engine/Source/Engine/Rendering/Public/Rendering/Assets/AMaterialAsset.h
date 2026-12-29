@@ -24,7 +24,7 @@ private:
     friend class MInstanceScene;
 
     /** The material Values placed at InRange in InStore, which shows InTextures and draws as InGraph says */
-    AMaterialAsset(class MVulkanAssetStore& InStore, const struct FMeshRange& InRange,
+    AMaterialAsset(class MVulkanAssetStore& InStore, const struct FMaterialRange& InRange,
         TArray<TSharedPtr<class ATextureAsset>> InTextures, const struct FMeshMaterial& Values, const struct FMaterialGraphUse& InGraph);
 
 private: // Variables
@@ -32,7 +32,7 @@ private: // Variables
     class MVulkanAssetStore* Store = nullptr;
 
     /** Where it lies in the GPU's material buffer */
-    TUniquePtr<struct FMeshRange> Range;
+    TUniquePtr<struct FMaterialRange> Range;
 
     /** What it is made of */
     EMaterialKind Kind = EMaterialKind::Solid;

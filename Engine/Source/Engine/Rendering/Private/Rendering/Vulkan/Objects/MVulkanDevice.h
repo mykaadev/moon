@@ -182,6 +182,10 @@ public: // Functions
     /** Copies the runs of Data to where Copies say before the next frame draws. Owner is a number for DropCopies */
     TResult<void> UploadLater(uint64 Owner, TArrayView<const uint8> Data, TArrayView<const FVulkanCopy> Copies);
 
+    /** The same for Bytes bytes that Fill writes into the memory they are copied from; reading that memory is slow */
+    TResult<void> UploadLater(uint64 Owner, VkDeviceSize Bytes, TArrayView<const FVulkanCopy> Copies,
+        const TFunction<void(uint8*)>& Fill);
+
     /** Copies Source into every size of Image, largest first, before the next frame draws */
     TResult<void> UploadImage(FVulkanImage& Image, const struct FImage& Source);
 
@@ -189,17 +193,21 @@ public: // Functions
     TResult<void> ChangeImage(
         FVulkanImage& Image, const struct FImage& Source, TArrayView<const struct FImageArea> Areas);
 
+    /** Makes Image, which holds nothing yet, one that shaders may read before the next frame draws */
+    void MakeReadable(FVulkanImage& Image);
+
     /** True when copies wait for RecordCopies */
     [[nodiscard]] bool HasCopies() const { return !BufferCopies.IsEmpty() || !ImageCopies.IsEmpty(); }
 
-    /** Records what UploadLater, UploadImage and ChangeImage were given since the last call */
-    void RecordCopies(VkCommandBuffer Commands);
+    /** True while so little waits to be copied that more of it does not hold up the next frame */
+    [[nodiscard]] bool HasCopyRoom() const;
+
+    /** Records what UploadLater, UploadImage, ChangeImage and MakeReadable were given since the last call. Gives the buffers it
+     * copies from, which live until the GPU has run Commands */
+    [[nodiscard]] TArray<TUniquePtr<FVulkanBuffer>> RecordCopies(VkCommandBuffer Commands);
 
     /** Forgets what waits to be copied for Owner, whose space goes away */
     void DropCopies(uint64 Owner);
-
-    /** Forgets what waits to be copied into Image, which goes away */
-    void DropCopies(const FVulkanImage& Image);
 
     /** The GPU memory Image takes, with the alignment and padding its allocation adds, in bytes */
     [[nodiscard]] uint64 GetImageBytes(const FVulkanImage& Image) const;
@@ -207,7 +215,7 @@ public: // Functions
     /** The GPU format of images stored as Format, read as sRGB when bSrgb */
     [[nodiscard]] static VkFormat GetTextureFormat(EImageFormat Format, bool bSrgb);
 
-    /** Releases Image once the frames that may use it have finished */
+    /** Forgets what waits to be copied into Image, and releases it once the frames that may use it have finished */
     void ReleaseLater(TUniquePtr<FVulkanImage> Image);
 
     /** Releases Buffer once the frames that may use it have finished */
@@ -309,7 +317,7 @@ private: // Types
         /** The image they go into */
         FVulkanImage* Image = nullptr;
 
-        /** The pixels, one region after the other */
+        /** The pixels, one region after the other; null when the image only becomes readable */
         TUniquePtr<FVulkanBuffer> Pixels;
 
         /** Where each region goes */
@@ -371,14 +379,26 @@ private:
     /** A buffer of Bytes that the CPU writes and copy commands read from */
     [[nodiscard]] TResult<TUniquePtr<FVulkanBuffer>> CreateStagingBuffer(VkDeviceSize Bytes);
 
-    /** Copies what waits at once when it takes much memory, such as while no frames draw */
+    /** Copies what waits at once when it takes much memory, waits for the GPU and frees that memory */
     TResult<void> LimitCopies(VkDeviceSize Added);
 
     /** Records the copies of Runs, which lie in From one after the other */
     static void RecordRuns(VkCommandBuffer Commands, const FVulkanBuffer& From, TArrayView<const FVulkanCopy> Runs);
 
-    /** Fills every smaller size of Image, a color image being copied into, from the one before */
-    static void RecordSmallerSizes(VkCommandBuffer Commands, FVulkanImage& Image);
+    /** Fills every smaller size of Image, a color image being copied into, from the one before, where Changed says that
+     * its largest size changed */
+    static void RecordSmallerSizes(
+        VkCommandBuffer Commands, FVulkanImage& Image, TArrayView<const VkBufferImageCopy> Changed);
+
+    /** The blits that fill the size after Level of Image where Areas of Level changed; makes Areas those of that size */
+    [[nodiscard]] static TArray<VkImageBlit> MakeSmallerBlits(
+        const FVulkanImage& Image, uint32 Level, TArray<VkRect2D>& Areas);
+
+    /** Width and height of the size Level of Image, in pixels */
+    [[nodiscard]] static VkExtent2D GetLevelSize(const FVulkanImage& Image, uint32 Level);
+
+    /** Forgets what waits to be copied into Image, which goes away */
+    void DropCopies(const FVulkanImage& Image);
 
     /** Releases Buffer now; the GPU must be done with it */
     void DestroyBuffer(FVulkanBuffer& Buffer);

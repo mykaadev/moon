@@ -96,14 +96,17 @@ TArray<int32> LVulkanPosingLibrary::WriteBones(
 void LVulkanPosingLibrary::UseCorners(VkCommandBuffer Commands, const MVulkanAssetStore& Meshes, uint64 Frame, EGpuUse Use)
 {
     TArray<FGpuAccess> Accesses;
-    for (int32 Index = 0; Index < Meshes.GetMeshPageCount(); ++Index)
+    for (const TUniquePtr<FMeshPage>& Page : Meshes.GetMeshPages())
     {
-        const FMeshPage& Page = Meshes.GetMeshPage(Index);
-        Accesses.Add(FGpuAccess(*Page.Positions, Use));
-        Accesses.Add(FGpuAccess(*Page.Attributes, Use));
-        if (Page.LastPositions.IsValid())
+        if (!Page.IsValid())
         {
-            Accesses.Add(FGpuAccess(*Page.LastPositions, Use));
+            continue;
+        }
+        Accesses.Add(FGpuAccess(*Page->Positions, Use));
+        Accesses.Add(FGpuAccess(*Page->Attributes, Use));
+        if (Page->LastPositions.IsValid())
+        {
+            Accesses.Add(FGpuAccess(*Page->LastPositions, Use));
         }
     }
     LVulkanBarriersLibrary::Use(Commands, Frame, Accesses);

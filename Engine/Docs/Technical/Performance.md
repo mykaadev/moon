@@ -81,7 +81,7 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 | Method | Benefit | Cost or limit | See it |
 | --- | --- | --- | --- |
 | Compressed textures | Less GPU memory | Only for the pictures in cooked models | `Render.TextureMemory` |
-| Release at scene load | Mesh data that the new scene does not need leaves the CPU memory | Meshes and textures stay in GPU memory | `show textures` |
+| Release at scene load | Textures, meshes and materials that the new scene does not need leave the memory once it has loaded | An asset that is needed again loads again. To keep one, hold the pointer that `LoadTexture` or `LoadMesh` gives | `show textures` |
 
 ## Tools
 

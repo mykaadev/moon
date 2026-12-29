@@ -91,8 +91,9 @@ private:
     /** Indices, smallest first */
     [[nodiscard]] static TArray<int32> GetSorted(TArrayView<const int32> Indices);
 
-    /** The state of the view Key drawn into the target TargetSerial, made the first time */
-    FVulkanViewState& FindView(uint64 Key, uint64 TargetSerial);
+    /** The state of the view Key drawn into the target TargetSerial, made the first time by Commands; Frame marks it
+     * used */
+    FVulkanViewState& FindView(VkCommandBuffer Commands, uint64 Key, uint64 TargetSerial, uint64 Frame);
 
     /** The images for views Size large, made the first time; Frame marks them used */
     FVulkanSceneImages& FindImages(VkExtent2D Size, uint64 Frame);

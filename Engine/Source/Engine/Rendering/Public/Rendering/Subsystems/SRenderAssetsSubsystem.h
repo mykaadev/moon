@@ -190,13 +190,13 @@ private: // Functions
     /** Shows what changed in the images made in code */
     void ShowImageChanges();
 
-    /** Turns the images that workers decoded into textures */
-    void FinishTextures();
+    /** Turns the images that workers decoded into textures: with bAll every one, else those the next frame has room for */
+    void FinishTextures(bool bAll);
 
     /** Keeps Texture, decoded for Pending */
     void KeepTexture(const FPendingTexture& Pending, TUniquePtr<class ATextureAsset> Texture);
 
-    /** Turns the meshes whose data and images are read into meshes */
+    /** Turns the meshes whose data and images are read into meshes, while the next frame has room for them */
     void FinishMeshes();
 
     /** Turns the mesh Id into one that draws, or notes that it failed; false while its data or images are missing */

@@ -72,6 +72,9 @@ private: // Types
         float Error = 0.0f;
         TSharedPtr<const FMeshData> Source;
 
+        /** The number of the triangles of Source when the mesh only gets other materials; else 0 */
+        uint64 Shape = 0;
+
         /** What replaces the materials of the mesh; null for nothing */
         TSharedPtr<const TArray<FMeshMaterial>> Materials;
 

@@ -154,7 +154,7 @@ TResult<TSharedPtr<ATextureAsset>> SRenderAssetsSubsystem::LoadTexture(FAssetId 
             const FJobHandle Job = Pending.Job;
             const TSharedPtr<FTextureDecode> Result = Pending.Result;
             Jobs->WaitOwn(Job);
-            FinishTextures();
+            FinishTextures(true);
             if (const TSharedPtr<ATextureAsset> Loaded = FindTexture(Id))
             {
                 return Loaded;
@@ -381,7 +381,7 @@ void SRenderAssetsSubsystem::OnFrame(float DeltaTime)
     }
     ShowImageChanges();
     Shaders->Update();
-    FinishTextures();
+    FinishTextures(false);
     Loader->Update();
     FinishMeshes();
     FreeUnused(DeltaTime);
@@ -445,13 +445,14 @@ void SRenderAssetsSubsystem::ShowImageChanges()
     }
 }
 
-void SRenderAssetsSubsystem::FinishTextures()
+void SRenderAssetsSubsystem::FinishTextures(bool bAll)
 {
-    for (int32 Index = PendingTextures.Num() - 1; Index >= 0; --Index)
+    for (int32 Index = 0; Index < PendingTextures.Num() && (bAll || Renderer->HasUploadRoom());)
     {
         const FPendingTexture& Pending = PendingTextures[Index];
         if (!MJobSystem::IsDone(Pending.Job))
         {
+            ++Index;
             continue;
         }
         TResult<TUniquePtr<ATextureAsset>> Created = Pending.Result->Image.IsSet()
@@ -527,12 +528,14 @@ TSharedPtr<AStaticMeshAsset> SRenderAssetsSubsystem::FindMesh(FAssetId Id) const
 
 void SRenderAssetsSubsystem::FinishMeshes()
 {
-    for (int32 Index = PendingMeshes.Num() - 1; Index >= 0; --Index)
+    for (int32 Index = 0; Index < PendingMeshes.Num() && Renderer->HasUploadRoom();)
     {
         if (FinishMesh(PendingMeshes[Index]))
         {
             PendingMeshes.RemoveAt(Index);
+            continue;
         }
+        ++Index;
     }
 }
 
@@ -581,7 +584,7 @@ TResult<TUniquePtr<AStaticMeshAsset>> SRenderAssetsSubsystem::MakeMesh(
         Data, Images, [this](FAssetId Image, EMaterialImage Read)
     {
         return FindMeshTexture(Image, Read);
-    }, GetDebugName(Id));
+    }, GetDebugName(Id), Loader->GetShape(Id));
 }
 
 TSharedPtr<AMaterialAsset> SRenderAssetsSubsystem::FindMaterial(FAssetId Id)

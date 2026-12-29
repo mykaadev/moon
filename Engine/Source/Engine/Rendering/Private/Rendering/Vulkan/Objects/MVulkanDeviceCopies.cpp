@@ -5,24 +5,35 @@
 
 #include <cstring>
 
-// The most bytes that wait for a frame, such as while the window is minimized and draws none
+// The most bytes that wait for a frame, such as while a game loads meshes before its first one
 static constexpr VkDeviceSize MostWaitingBytes = 128 * 1024 * 1024;
+
+// How many bytes one frame takes before what else is loaded waits for the next
+static constexpr VkDeviceSize FrameCopyBytes = 32 * 1024 * 1024;
 
 TResult<void> MVulkanDevice::UploadLater(
     uint64 Owner, TArrayView<const uint8> Data, TArrayView<const FVulkanCopy> Copies)
 {
-    if (Data.IsEmpty())
+    return UploadLater(Owner, static_cast<VkDeviceSize>(Data.Num()), Copies, [Data](uint8* Bytes)
+    {
+        std::memcpy(Bytes, Data.GetData(), Data.Num());
+    });
+}
+
+TResult<void> MVulkanDevice::UploadLater(uint64 Owner, VkDeviceSize Bytes, TArrayView<const FVulkanCopy> Copies,
+    const TFunction<void(uint8*)>& Fill)
+{
+    if (Bytes == 0)
     {
         return {};
     }
-    const VkDeviceSize Bytes = static_cast<VkDeviceSize>(Data.Num());
     TResult<TUniquePtr<FVulkanBuffer>> Staging = CreateStagingBuffer(Bytes);
     ENGINE_RETURN_IF_ERROR(Staging);
     FBufferCopy Copy;
     Copy.Owner = Owner;
     Copy.Bytes = Staging.StealValue();
     Copy.Runs.Append(Copies.GetData(), Copies.Num());
-    std::memcpy(Copy.Bytes->Mapped, Data.GetData(), Data.Num());
+    Fill(static_cast<uint8*>(Copy.Bytes->Mapped));
     FlushBuffer(*Copy.Bytes);
     BufferCopies.Add(MoveTemp(Copy));
     return LimitCopies(Bytes);
@@ -36,15 +47,14 @@ TResult<void> MVulkanDevice::UploadImage(FVulkanImage& Image, const FImage& Sour
     VkDeviceSize Offset = 0;
     for (uint32 Level = 0; Level < Image.MipLevels && Level < 32; ++Level)
     {
-        const uint32 Width = LMathLibrary::Max(Image.Extent.width >> Level, 1u);
-        const uint32 Height = LMathLibrary::Max(Image.Extent.height >> Level, 1u);
+        const VkExtent2D Size = GetLevelSize(Image, Level);
         VkBufferImageCopy Region;
         Region.bufferOffset = Offset;
         Region.imageSubresource = VkImageSubresourceLayers(VK_IMAGE_ASPECT_COLOR_BIT, Level, 0, 1);
-        Region.imageExtent = VkExtent3D(Width, Height, 1);
+        Region.imageExtent = VkExtent3D(Size.width, Size.height, 1);
         Regions.Add(Region);
         Offset += static_cast<VkDeviceSize>(
-            LImagesLibrary::GetByteCount(static_cast<int32>(Width), static_cast<int32>(Height), 1, Source.Format));
+            LImagesLibrary::GetByteCount(static_cast<int32>(Size.width), static_cast<int32>(Size.height), 1, Source.Format));
     }
     if (Offset != Bytes || Regions.Num() != static_cast<int32>(Image.MipLevels))
     {
@@ -105,6 +115,16 @@ TResult<void> MVulkanDevice::ChangeImage(FVulkanImage& Image, const FImage& Sour
     return LimitCopies(Bytes);
 }
 
+bool MVulkanDevice::HasCopyRoom() const
+{
+    return WaitingBytes < FrameCopyBytes;
+}
+
+void MVulkanDevice::MakeReadable(FVulkanImage& Image)
+{
+    ImageCopies.Emplace().Image = &Image;
+}
+
 TResult<void> MVulkanDevice::LimitCopies(VkDeviceSize Added)
 {
     WaitingBytes += Added;
@@ -112,18 +132,27 @@ TResult<void> MVulkanDevice::LimitCopies(VkDeviceSize Added)
     {
         return {};
     }
-    return SubmitNow([this](VkCommandBuffer Commands)
+
+    // Once it returns, the GPU is done with the copies, or was never given them
+    TArray<TUniquePtr<FVulkanBuffer>> Copied;
+    const TResult<void> Result = SubmitNow([this, &Copied](VkCommandBuffer Commands)
     {
-        RecordCopies(Commands);
+        Copied = RecordCopies(Commands);
     });
+    for (const TUniquePtr<FVulkanBuffer>& Buffer : Copied)
+    {
+        DestroyBuffer(*Buffer);
+    }
+    return Result;
 }
 
-void MVulkanDevice::RecordCopies(VkCommandBuffer Commands)
+TArray<TUniquePtr<FVulkanBuffer>> MVulkanDevice::RecordCopies(VkCommandBuffer Commands)
 {
+    TArray<TUniquePtr<FVulkanBuffer>> Copied;
     for (FBufferCopy& Copy : BufferCopies)
     {
         RecordRuns(Commands, *Copy.Bytes, Copy.Runs);
-        ReleaseLater(MoveTemp(Copy.Bytes));
+        Copied.Add(MoveTemp(Copy.Bytes));
     }
     if (!BufferCopies.IsEmpty())
     {
@@ -141,18 +170,22 @@ void MVulkanDevice::RecordCopies(VkCommandBuffer Commands)
     for (FImageCopy& Copy : ImageCopies)
     {
         FVulkanImage& Image = *Copy.Image;
-        LVulkanBarriersLibrary::Use(Commands, CurrentFrame, FGpuAccess(Image, EGpuUse::TransferWrite));
-        vkCmdCopyBufferToImage(Commands, Copy.Pixels->Buffer, Image.Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-            static_cast<uint32>(Copy.Regions.Num()), Copy.Regions.GetData());
-        if (Copy.bMakeSmaller)
+        if (Copy.Pixels.IsValid())
         {
-            RecordSmallerSizes(Commands, Image);
+            LVulkanBarriersLibrary::Use(Commands, CurrentFrame, FGpuAccess(Image, EGpuUse::TransferWrite));
+            vkCmdCopyBufferToImage(Commands, Copy.Pixels->Buffer, Image.Image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                static_cast<uint32>(Copy.Regions.Num()), Copy.Regions.GetData());
+            if (Copy.bMakeSmaller)
+            {
+                RecordSmallerSizes(Commands, Image, Copy.Regions);
+            }
+            Copied.Add(MoveTemp(Copy.Pixels));
         }
         LVulkanBarriersLibrary::Use(Commands, CurrentFrame, FGpuAccess(Image, EGpuUse::ShaderRead));
-        ReleaseLater(MoveTemp(Copy.Pixels));
     }
     ImageCopies.Clear();
     WaitingBytes = 0;
+    return Copied;
 }
 
 void MVulkanDevice::RecordRuns(VkCommandBuffer Commands, const FVulkanBuffer& From, TArrayView<const FVulkanCopy> Runs)
@@ -169,13 +202,15 @@ void MVulkanDevice::RecordRuns(VkCommandBuffer Commands, const FVulkanBuffer& Fr
     }
 }
 
-void MVulkanDevice::RecordSmallerSizes(VkCommandBuffer Commands, FVulkanImage& Image)
+void MVulkanDevice::RecordSmallerSizes(
+    VkCommandBuffer Commands, FVulkanImage& Image, TArrayView<const VkBufferImageCopy> Changed)
 {
-    const auto GetCorner = [&Image](uint32 Level)
+    TArray<VkRect2D> Areas;
+    for (const VkBufferImageCopy& Copy : Changed)
     {
-        return VkOffset3D(static_cast<int32>(LMathLibrary::Max(Image.Extent.width >> Level, 1u)),
-            static_cast<int32>(LMathLibrary::Max(Image.Extent.height >> Level, 1u)), 1);
-    };
+        Areas.Add(VkRect2D(VkOffset2D(Copy.imageOffset.x, Copy.imageOffset.y),
+            VkExtent2D(Copy.imageExtent.width, Copy.imageExtent.height)));
+    }
 
     // Each size is written, then read to fill the next; the GPU averages sRGB colors in linear light
     for (uint32 Level = 0; Level < Image.MipLevels; ++Level)
@@ -185,15 +220,55 @@ void MVulkanDevice::RecordSmallerSizes(VkCommandBuffer Commands, FVulkanImage& I
         {
             break;
         }
-        VkImageBlit Region;
-        Region.srcSubresource = VkImageSubresourceLayers(VK_IMAGE_ASPECT_COLOR_BIT, Level, 0, 1);
-        Region.srcOffsets[1] = GetCorner(Level);
-        Region.dstSubresource = VkImageSubresourceLayers(VK_IMAGE_ASPECT_COLOR_BIT, Level + 1, 0, 1);
-        Region.dstOffsets[1] = GetCorner(Level + 1);
+        const TArray<VkImageBlit> Blits = MakeSmallerBlits(Image, Level, Areas);
         vkCmdBlitImage(Commands, Image.Image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, Image.Image,
-            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &Region, VK_FILTER_LINEAR);
+            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, static_cast<uint32>(Blits.Num()), Blits.GetData(), VK_FILTER_LINEAR);
     }
     Image.LastUse = EGpuUse::TransferRead;
+}
+
+TArray<VkImageBlit> MVulkanDevice::MakeSmallerBlits(const FVulkanImage& Image, uint32 Level, TArray<VkRect2D>& Areas)
+{
+    const VkExtent2D From = GetLevelSize(Image, Level);
+    const VkExtent2D To = GetLevelSize(Image, Level + 1);
+    if (From.width % To.width != 0 || From.height % To.height != 0)
+    {
+        // Each smaller pixel mixes other shares of those under it, which a blit of an area alone would not
+        Areas = {VkRect2D(VkOffset2D(0, 0), From)};
+    }
+    const uint32 Across = From.width / To.width;
+    const uint32 Down = From.height / To.height;
+    const auto GetCorner = [&From, &To](uint32 X, uint32 Y, int32 Z)
+    {
+        return VkOffset3D(static_cast<int32>(X * From.width / To.width), static_cast<int32>(Y * From.height / To.height), Z);
+    };
+
+    TArray<VkImageBlit> Blits;
+    for (VkRect2D& Area : Areas)
+    {
+        // Every smaller pixel that has a changed one under it
+        const uint32 Left = static_cast<uint32>(Area.offset.x) / Across;
+        const uint32 Top = static_cast<uint32>(Area.offset.y) / Down;
+        const uint32 Right =
+            LMathLibrary::Min((static_cast<uint32>(Area.offset.x) + Area.extent.width + Across - 1) / Across, To.width);
+        const uint32 Bottom =
+            LMathLibrary::Min((static_cast<uint32>(Area.offset.y) + Area.extent.height + Down - 1) / Down, To.height);
+        VkImageBlit& Blit = Blits.Emplace();
+        Blit.srcSubresource = VkImageSubresourceLayers(VK_IMAGE_ASPECT_COLOR_BIT, Level, 0, 1);
+        Blit.srcOffsets[0] = GetCorner(Left, Top, 0);
+        Blit.srcOffsets[1] = GetCorner(Right, Bottom, 1);
+        Blit.dstSubresource = VkImageSubresourceLayers(VK_IMAGE_ASPECT_COLOR_BIT, Level + 1, 0, 1);
+        Blit.dstOffsets[0] = VkOffset3D(static_cast<int32>(Left), static_cast<int32>(Top), 0);
+        Blit.dstOffsets[1] = VkOffset3D(static_cast<int32>(Right), static_cast<int32>(Bottom), 1);
+        Area = VkRect2D(VkOffset2D(static_cast<int32>(Left), static_cast<int32>(Top)),
+            VkExtent2D(Right - Left, Bottom - Top));
+    }
+    return Blits;
+}
+
+VkExtent2D MVulkanDevice::GetLevelSize(const FVulkanImage& Image, uint32 Level)
+{
+    return VkExtent2D(LMathLibrary::Max(Image.Extent.width >> Level, 1u), LMathLibrary::Max(Image.Extent.height >> Level, 1u));
 }
 
 void MVulkanDevice::DropCopies(uint64 Owner)
@@ -215,8 +290,11 @@ void MVulkanDevice::DropCopies(const FVulkanImage& Image)
     {
         if (ImageCopies[Index].Image == &Image)
         {
-            WaitingBytes -= LMathLibrary::Min(WaitingBytes, ImageCopies[Index].Pixels->Size);
-            ReleaseLater(MoveTemp(ImageCopies[Index].Pixels));
+            if (TUniquePtr<FVulkanBuffer>& Pixels = ImageCopies[Index].Pixels; Pixels.IsValid())
+            {
+                WaitingBytes -= LMathLibrary::Min(WaitingBytes, Pixels->Size);
+                ReleaseLater(MoveTemp(Pixels));
+            }
             ImageCopies.RemoveAt(Index);
         }
     }

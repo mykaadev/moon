@@ -91,7 +91,7 @@ TArray<int32> MMeshPartition::Update()
             Piece.Build.Reset();
             if (!Loader.FindMeshData(Build->Id).IsValid())
             {
-                Loader.AddMeshData(Build->Id, MoveTemp(Build->Mesh));
+                Loader.AddMeshData(Build->Id, MoveTemp(Build->Mesh), Build->Shape);
             }
             Show(Piece, Build->Id, Build->Key, Build->Level);
         }
@@ -179,6 +179,7 @@ TSharedPtr<MMeshPartition::LBuildLibrary> MMeshPartition::MakeBuild(int32 Index)
     {
         Build->Source = Loader.FindMeshData(Piece.Shown);
         Build->Error = Piece.ShownLevel < Piece.Level ? Build->Error : 0.0f;
+        Build->Shape = Build->Error == 0.0f ? Loader.GetShape(Piece.Shown) : 0;
     }
     return Build;
 }
@@ -239,7 +240,7 @@ void MMeshPartition::Start(TArray<TSharedPtr<LBuildLibrary>> Builds)
     const int32 Count = Builds.Num();
     for (const TSharedPtr<LBuildLibrary>& Build : Builds)
     {
-        BuildCount += Build->Source.IsValid() && Build->Error == 0.0f ? 0 : 1;
+        BuildCount += Build->Shape != 0 ? 0 : 1;
     }
     const FJobWork Work = [Builds = MoveTemp(Builds), Make = BuildMesh, bCut = Use == EPieceUse::Draw](int32 Begin, int32 End, int32)
     {

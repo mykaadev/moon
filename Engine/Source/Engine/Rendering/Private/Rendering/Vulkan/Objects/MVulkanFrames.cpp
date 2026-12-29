@@ -123,7 +123,10 @@ void MVulkanFrames::Submit(const FDrawList& List, ImDrawData* UI, bool bReadBack
         if (Device.HasCopies())
         {
             const MGpuZone UploadZone(*this, Commands, "GPU.Upload");
-            Device.RecordCopies(Commands);
+            for (TUniquePtr<FVulkanBuffer>& Copied : Device.RecordCopies(Commands))
+            {
+                Device.ReleaseLater(MoveTemp(Copied));
+            }
         }
         {
             ENGINE_TRACE_SCOPE("Render.Record");

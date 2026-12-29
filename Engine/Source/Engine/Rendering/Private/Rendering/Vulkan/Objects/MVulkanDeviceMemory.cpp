@@ -258,6 +258,8 @@ void MVulkanDevice::ReleaseLater(TUniquePtr<FVulkanImage> Image)
 {
     if (Image.IsValid())
     {
+        // A copy that still waits, as after a failed upload, would use the image after it is gone
+        DropCopies(*Image);
         const TSharedPtr<FVulkanImage> Held(MoveTemp(Image));
         ReleaseLater([this, Held]
         {

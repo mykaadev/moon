@@ -1,5 +1,7 @@
 #include "Assets/Libraries/LAssetFileLibrary.h"
 #include "Assets/Meshes/Libraries/LMeshesLibrary.h"
+#include "Assets/Meshes/Types/FMeshCluster.h"
+#include "Assets/Meshes/Types/FMeshData.h"
 #include "Assets/Objects/MAssetLoader.h"
 #include "Assets/Registries/MAssetRegistry.h"
 #include "Assets/Registries/MAssetTypeRegistry.h"
@@ -19,6 +21,8 @@
 #include "Rendering/Registries/MDetailRulesRegistry.h"
 #include "Rendering/Subsystems/SRenderAssetsSubsystem.h"
 #include "Rendering/Types/FRenderSettings.h"
+#include "Rendering/Vulkan/Objects/MVulkanAssetStore.h"
+#include "Rendering/Vulkan/Objects/MVulkanDevice.h"
 #include "World/Objects/MSession.h"
 
 #include <doctest/doctest.h>
@@ -389,4 +393,46 @@ TEST_CASE("An image made in code draws at once, and the same texture shows what 
     Made.Assets.OnFrame(0.0f);
     CHECK_FALSE(Made.Assets.FindTexture(Id).IsValid());
     CHECK(Made.Assets.LoadTexture(Id).IsError());
+}
+
+TEST_CASE("Meshes with the same triangles share their place, and a page goes with its last mesh")
+{
+    TResult<TUniquePtr<MVulkanDevice>> Created = MVulkanDevice::Create(nullptr, false);
+    if (Created.IsError())
+    {
+        MESSAGE("Vulkan unavailable: ", Created.GetError().Message.GetCStr());
+        return;
+    }
+    const TUniquePtr<MVulkanDevice> Device = Created.StealValue();
+    const TUniquePtr<MVulkanAssetStore> Store = MVulkanAssetStore::Create(*Device).StealValue();
+
+    // Each fills the indices of a page
+    FMeshData Mesh;
+    Mesh.Vertices.SetNum(3);
+    Mesh.Indices.SetNum(4 * 1024 * 1024);
+    const auto Place = [&Store, &Mesh](uint64 Shape)
+    {
+        return Store->AllocateMesh(Mesh, {}, Shape).StealValue();
+    };
+    TSharedPtr<const FMeshRange> First = Place(5);
+    TSharedPtr<const FMeshRange> Second = Place(5);
+    TSharedPtr<const FMeshRange> Other = Place(0);
+    CHECK(First == Second);
+    CHECK(Other->Page != First->Page);
+
+    // One lets go while the other still draws
+    const int32 Page = First->Page;
+    Store->ReleaseLater(MoveTemp(First));
+    Device->CollectGarbage(UINT64_MAX);
+    CHECK(Store->GetMeshPages()[Page].IsValid());
+    Store->ReleaseLater(MoveTemp(Second));
+    Device->CollectGarbage(UINT64_MAX);
+    CHECK_FALSE(Store->GetMeshPages()[Page].IsValid());
+    CHECK(Store->GetMeshPages()[Other->Page].IsValid());
+
+    // The empty place is taken again, by a mesh that is new
+    TSharedPtr<const FMeshRange> New = Place(5);
+    CHECK(New->Page == Page);
+    Store->ReleaseLater(MoveTemp(New));
+    Store->ReleaseLater(MoveTemp(Other));
 }

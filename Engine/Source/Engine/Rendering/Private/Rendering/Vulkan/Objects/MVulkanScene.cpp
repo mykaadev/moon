@@ -61,8 +61,7 @@ MVulkanScene::~MVulkanScene()
 void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawScene& Scene, uint64 ViewKey,
     uint64 TargetSerial, uint64 Frame)
 {
-    FVulkanViewState& State = FindView(ViewKey, TargetSerial);
-    State.LastFrame = Frame;
+    FVulkanViewState& State = FindView(Commands, ViewKey, TargetSerial, Frame);
     FVulkanScenePass Pass = MakePass(Commands, Frames, Scene, State, FindImages(GetSize(Scene), Frame));
 
     // The placed meshes' changes, sent once a frame however many views draw them
@@ -494,10 +493,11 @@ TArray<int32> MVulkanScene::GetSorted(TArrayView<const int32> Indices)
     return Sorted;
 }
 
-FVulkanViewState& MVulkanScene::FindView(uint64 Key, uint64 TargetSerial)
+FVulkanViewState& MVulkanScene::FindView(VkCommandBuffer Commands, uint64 Key, uint64 TargetSerial, uint64 Frame)
 {
     FVulkanViewState& State = Views.FindOrAdd(Key);
     State.TargetSerial = TargetSerial;
+    State.LastFrame = Frame;
     if (State.Exposure.IsValid())
     {
         return State;
@@ -511,9 +511,9 @@ FVulkanViewState& MVulkanScene::FindView(uint64 Key, uint64 TargetSerial)
     Initial.Ev100 = SunnyEv100;
     Initial.Exposure = FExposureState::FromEv100(SunnyEv100);
     Initial.Scale = 1.0f;
-    const TResult<void> Uploaded = Device.Upload(
-        *State.Exposure, TArrayView<const uint8>(reinterpret_cast<const uint8*>(&Initial), sizeof(Initial)));
-    ENGINE_CHECKF(Uploaded.IsOk(), "{}", Uploaded.GetError().Message);
+    LVulkanBarriersLibrary::Use(Commands, Frame, FGpuAccess(*State.Exposure, EGpuUse::TransferWrite));
+    vkCmdUpdateBuffer(Commands, State.Exposure->Buffer, 0, sizeof(Initial), &Initial);
+    LVulkanBarriersLibrary::Use(Commands, Frame, FGpuAccess(*State.Exposure, EGpuUse::ShaderRead));
     for (FVulkanViewSlot& InFlight : State.Slots)
     {
         InFlight.Constants = Made(

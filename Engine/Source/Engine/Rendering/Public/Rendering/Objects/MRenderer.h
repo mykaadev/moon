@@ -51,11 +51,15 @@ public: // Functions
     /** Starts a UI frame */
     void NewUIFrame();
 
+    /** True while the next frame can take more textures and meshes without being held up; what may wait asks first */
+    [[nodiscard]] bool HasUploadRoom() const;
+
     /** A texture of Image with all its sizes; main thread only */
     [[nodiscard]] TResult<TUniquePtr<class ATextureAsset>> CreateTexture(const struct FImage& Image, FStringView Name);
 
     /** A texture of Image, RGBA8 pixels of one size, that ChangeTexture may change; bSrgb reads its colors as sRGB, and
-     * bSmallerSizes makes its smaller sizes on the GPU. Never waits for the GPU; main thread only */
+     * bSmallerSizes makes its smaller sizes on the GPU. Waits for the GPU only when very much waits to be
+     * copied; main thread only */
     [[nodiscard]] TResult<TUniquePtr<class ATextureAsset>> CreateChangingTexture(
         const struct FImage& Image, bool bSrgb, bool bSmallerSizes, FStringView Name);
 
@@ -66,9 +70,11 @@ public: // Functions
     /** The textures made from images that are still loaded, largest first */
     [[nodiscard]] TArray<FResidentTexture> GetResidentTextures() const;
 
-    /** A mesh of Data with its materials reading Images; main thread only */
+    /** A mesh of Data with its materials reading Images; main thread only. Meshes with the same triangles share them in
+     * GPU memory when they come with the same Shape, the number that MAssetLoader::GetShape gives */
     [[nodiscard]] TResult<TUniquePtr<class AStaticMeshAsset>> CreateMesh(const struct FMeshData& Data,
-        TArrayView<const struct FImage> Images, const FFindAssetTexture& FindAssetTexture, FStringView Name);
+        TArrayView<const struct FImage> Images, const FFindAssetTexture& FindAssetTexture, FStringView Name,
+        uint64 Shape = 0);
 
     /** Material on its own, to draw any mesh with, that looks as Graph says when it has a shader. Main thread only */
     [[nodiscard]] TResult<TUniquePtr<class AMaterialAsset>> CreateMaterial(
