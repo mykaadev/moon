@@ -1,0 +1,17 @@
+[Object]
+Id = "caf6d52c-ed77-5de4-825d-067effca08ba"
+Name = "Bell Post Left"
+Format = 1
+Folder = "Bell"
+
+[Components.Transform]
+Local.Location = [-752.5, -352.5, 0.0]
+Local.Scale = [0.15, 0.15, 2.2]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#6B4A2CFF"
+
+[Components.Collider3D]
+Shape = "Box"
+Offset = [0.0, 0.0, 50.0]

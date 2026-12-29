@@ -1,0 +1,17 @@
+[Object]
+Id = "38d6594c-d16d-50f6-ad7d-7ed6a5ed6b0f"
+Name = "Hut Table"
+Format = 1
+Folder = "Hut"
+
+[Components.Transform]
+Local.Location = [690.0, 1150.0, 0.0]
+Local.Scale = [0.8, 1.2, 0.75]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#5C3E22FF"
+
+[Components.Collider3D]
+Shape = "Box"
+Offset = [0.0, 0.0, 50.0]

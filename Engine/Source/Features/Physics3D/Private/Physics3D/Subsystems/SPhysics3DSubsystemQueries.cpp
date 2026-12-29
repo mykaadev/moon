@@ -151,13 +151,19 @@ bool SPhysics3DSubsystem::HasSolid(const FVector& Min, const FVector& Max) const
 
 TOptional<FSolidHit> SPhysics3DSubsystem::FindSolid(const FVector& From, const FVector& To) const
 {
-    // A shape around the start gives no way that its surface faces
-    const TOptional<FHit3D> Hit = CastRay(From, To);
-    if (!Hit.IsSet() || Hit->Distance <= 0.0f)
+    LBox3DLibrary::FCast Closest;
+    b3World_CastRay(b3LoadWorldId(WorldId), LBox3DLibrary::ToPosition(Origin, From), LBox3DLibrary::ToMeters(To - From),
+        LBox3DLibrary::GetQueryFilter(AllLayers), [](b3ShapeId Shape, b3Pos Point, b3Vec3 Normal, float Fraction, uint64_t Material, int Triangle, int Child, void* Context)
+    {
+        // The line goes on out of a shape that it starts in, such as the capsule of a character that listens
+        return Fraction <= 0.0f ? -1.0f : LBox3DLibrary::OnCastHit(Shape, Point, Normal, Fraction, Material, Triangle, Child, Context);
+    }, &Closest);
+    const FEntity Entity = Closest.bHit ? FindShapeEntity(b3StoreShapeId(Closest.Shape)) : FEntity();
+    if (!Entity.IsValid())
     {
         return {};
     }
-    return FSolidHit(Hit->Entity, Hit->Point, Hit->Normal, Hit->Distance);
+    return FSolidHit(Entity, LBox3DLibrary::FromPosition(Origin, Closest.Point), LBox3DLibrary::FromDirection(Closest.Normal), (To - From).Length() * Closest.Fraction);
 }
 
 TArray<FEntity> SPhysics3DSubsystem::OverlapSphere(const FVector& Center, float Radius, uint64 Layers) const

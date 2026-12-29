@@ -375,7 +375,7 @@ The subsystem finds the audio, the asset loader, the jobs and the other systems 
 | `Platform` | The window, processes, file dialogs | `Core` |
 | `UI` | Panels of the editor and of developer tools | `Core`, `Platform` |
 | `Input` | Keyboard, mouse and gamepad | `World`, `Platform`, `UI` (for the Input Monitor only) |
-| `Audio` | Sounds and music | `World` |
+| `Audio` | Sounds and music, and what walls and rooms do to them | `World` |
 | `Conditions` | Things that are true or not while the game runs, which people pick from a list | `World` |
 | `Flows` | Steps that run one after the other, such as those of a door or a quest | `World`, `Conditions`, and `Application` for the `flows` command |
 | `Animation` | Plays the animations of characters | `World`, `Conditions`, `Rendering` |

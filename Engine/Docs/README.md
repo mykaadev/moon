@@ -47,6 +47,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 | [Materials](Toolkit/Materials.md) | set how a surface looks, with a few values or with nodes |
 | [Packing a Game](Toolkit/PackingAGame.md) | encrypt a game, and split it into parts that players get later |
 | [Reference Viewer](Toolkit/ReferenceViewer.md) | see what uses an asset and what it uses, and repair links to assets that are gone |
+| [Sound](Toolkit/Sound.md) | give a scene sounds that walls muffle, rooms ring and far walls throw back |
 | [Wind](Toolkit/Wind.md) | let grass, trees and hanging signs sway |
 
 ## Technical pages
@@ -76,7 +77,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 | [Input](Technical/Input.md) | keyboard, mouse and gamepad |
 | [Game UI](Technical/GameUI.md) | menus and the HUD |
 | [Localization](Technical/Localization.md) | the words of your game in other languages |
-| [Audio](Technical/Audio.md) | sounds and music |
+| [Audio](Technical/Audio.md) | sounds and music, muffled by walls, with echoes and rooms |
 | [Save Games](Technical/SaveGames.md) | how to keep the progress of a player |
 | [Procedural Content](Technical/ProceduralContent.md) | noise, scatter, caves, rivers and structures that code makes from a seed |
 | [Settings and Console](Technical/SettingsAndConsole.md) | options, console commands and launch arguments |

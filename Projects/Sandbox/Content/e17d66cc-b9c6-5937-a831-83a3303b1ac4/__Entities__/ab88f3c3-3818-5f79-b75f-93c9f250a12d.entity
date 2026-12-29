@@ -1,0 +1,21 @@
+[Object]
+Id = "ab88f3c3-3818-5f79-b75f-93c9f250a12d"
+Name = "Hut Lintel"
+Format = 1
+Folder = "Hut"
+
+[Components.Transform]
+Local.Location = [307.5, 1150.0, 210.0]
+Local.Scale = [0.15, 1.2, 0.5]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#7A5532FF"
+
+[Components.Collider3D]
+Shape = "Box"
+Offset = [0.0, 0.0, 50.0]
+
+[Components.SoundSurface]
+Absorbs = 0.15
+LetsThrough = 0.3

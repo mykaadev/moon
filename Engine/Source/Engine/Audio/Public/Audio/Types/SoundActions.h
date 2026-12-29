@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Audio/Assets/ASoundAsset.h"
+#include "Audio/Types/AudioTypes.h"
 #include "World/Actions/Types/FAction.h"
 
 // The actions of sounds
@@ -13,6 +14,9 @@ struct MSTRUCT(DisplayName("Play Sound"), Category("Actions"), Tooltip("Plays a 
 
     MPROPERTY(EditAnywhere, ClampMin(0), ClampMax(1))
     float Volume = 1.0f;
+
+    MPROPERTY(EditAnywhere, Advanced, Tooltip("How far it carries"))
+    FSoundReach Reach;
 
     MPROPERTY(EditAnywhere, DisplayName("Entity"), Tooltip("Where: the name of a role, a child or any entity. Empty for the one that it is about"))
     FString Who;

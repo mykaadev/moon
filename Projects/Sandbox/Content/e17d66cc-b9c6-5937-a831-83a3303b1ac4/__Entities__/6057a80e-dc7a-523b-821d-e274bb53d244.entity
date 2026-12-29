@@ -1,0 +1,21 @@
+[Object]
+Id = "6057a80e-dc7a-523b-821d-e274bb53d244"
+Name = "Hut Roof"
+Format = 1
+Folder = "Hut"
+
+[Components.Transform]
+Local.Location = [550.0, 1150.0, 260.0]
+Local.Scale = [5.4, 5.4, 0.15]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#7A5532FF"
+
+[Components.Collider3D]
+Shape = "Box"
+Offset = [0.0, 0.0, 50.0]
+
+[Components.SoundSurface]
+Absorbs = 0.15
+LetsThrough = 0.3

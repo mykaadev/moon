@@ -15,7 +15,7 @@
 | `Languages` | The name of English, and the French words of the status screen |
 | `Terrain` | `Heights` and `Tint` |
 | `Prefabs` | A marker prefab |
-| `Sounds` | `Hit` and `Thrust` |
+| `Sounds` | `Bell`, `Drops`, `Hit`, `Thrust` and `Tune` |
 | `Input` | The input actions and their keys |
 
 Each asset is one `.asset` file that holds its id. A scene or prefab keeps its entities in a folder named by its id. Move and rename assets in the Content Browser.

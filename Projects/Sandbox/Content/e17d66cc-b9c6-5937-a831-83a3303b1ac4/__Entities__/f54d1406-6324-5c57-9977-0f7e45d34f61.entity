@@ -1,0 +1,16 @@
+[Object]
+Id = "f54d1406-6324-5c57-9977-0f7e45d34f61"
+Name = "Under Water"
+Format = 1
+Folder = "Pool"
+
+[Components.Transform]
+Local.Location = [0.0, -900.0, -140.0]
+
+[Components.SoundRoom]
+Size = [400.0, 400.0, 230.0]
+Fade = 20.0
+Decay = 1.2
+Amount = 0.25
+Brightness = 0.2
+Effects = [{ Type = "MuffleEffect" }]

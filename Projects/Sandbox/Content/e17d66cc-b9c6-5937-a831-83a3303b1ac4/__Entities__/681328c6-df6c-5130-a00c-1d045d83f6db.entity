@@ -1,0 +1,18 @@
+[Object]
+Id = "681328c6-df6c-5130-a00c-1d045d83f6db"
+Name = "Pool Ramp"
+Format = 1
+Folder = "Pool"
+
+[Components.Transform]
+Local.Location = [0.0, -1000.0, -145.0]
+Local.Rotation = [0.000000, 0.275637, 0.000000, 0.961262]
+Local.Scale = [4.8, 2.0, 0.2]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#7F98A0FF"
+
+[Components.Collider3D]
+Shape = "Box"
+Offset = [0.0, 0.0, 50.0]

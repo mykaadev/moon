@@ -1,0 +1,21 @@
+[Object]
+Id = "bc0b1a00-8f4e-58a5-a9b0-07f75206b929"
+Name = "Hall Roof"
+Format = 1
+Folder = "Hall"
+
+[Components.Transform]
+Local.Location = [1150.0, 0.0, 520.0]
+Local.Scale = [13.4, 11.6, 0.4]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#B9B2A6FF"
+
+[Components.Collider3D]
+Shape = "Box"
+Offset = [0.0, 0.0, 50.0]
+
+[Components.SoundSurface]
+Absorbs = 0.03
+LetsThrough = 0.05

@@ -1,0 +1,11 @@
+[Object]
+Id = "2e2c00c9-d77a-5274-bda1-c01fea9f0e6b"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+
+[Components.SceneSettings]
+Notes = "Sounds and walls: a bell whose echo comes back, a hall that rings, a hut that keeps its music, and a pool that muffles everything. WASD walks and Shift runs. Turn on Show > Sounds to see the ways of the sounds."

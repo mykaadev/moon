@@ -44,11 +44,11 @@ private: // Types
         /** Frees the samples */
         ~FSampleData();
 
-        /** The samples, as the file holds them, or decoded from it; SDL's memory */
-        uint8* Data = nullptr;
+        /** The samples, the channels in turns; SDL's memory */
+        int16* Data = nullptr;
 
-        /** How many bytes the samples take */
-        uint32 ByteCount = 0;
+        /** How many samples each channel has */
+        uint32 Frames = 0;
 
         /** Why the file cannot be decoded, when it cannot */
         FString Error;
@@ -58,9 +58,6 @@ private: // Types
     };
 
 private: // Functions
-    /** How many bytes one sample of every channel takes */
-    [[nodiscard]] int32 GetFrameBytes() const;
-
     /** The sound of Bytes, the Ogg Vorbis file at Path; a long one decodes on Jobs, when set */
     [[nodiscard]] static TResult<TUniquePtr<ASoundAsset>> LoadOgg(TArray<uint8> Bytes, FStringView Path, class MJobSystem* Jobs);
 
@@ -70,8 +67,8 @@ private: // Functions
     // The audio plays the samples
     friend class SAudioSubsystem;
 
-    /** A sound of the samples InSamples, in the format SDL names InFormatCode */
-    ASoundAsset(TSharedPtr<FSampleData> InSamples, int32 InFormatCode, int32 InChannels, int32 InSampleRate);
+    /** A sound of the samples InSamples */
+    ASoundAsset(TSharedPtr<FSampleData> InSamples, int32 InChannels, int32 InSampleRate);
 
     /** True once the samples are there, or the file turned out to be damaged; no worker touches them any more */
     [[nodiscard]] bool IsDecoded() const;
@@ -88,9 +85,6 @@ private: // Variables
 
     /** How many samples of each channel the file says it has, until it is decoded */
     uint32 FileFrames = 0;
-
-    /** The sample format, as SDL numbers it */
-    int32 FormatCode = 0;
 
     /** How many channels: 1 for mono, 2 for stereo */
     int32 Channels = 0;

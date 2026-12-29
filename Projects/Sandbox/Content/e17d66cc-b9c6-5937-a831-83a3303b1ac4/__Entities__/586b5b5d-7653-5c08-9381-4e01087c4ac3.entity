@@ -1,0 +1,18 @@
+[Object]
+Id = "586b5b5d-7653-5c08-9381-4e01087c4ac3"
+Name = "Bell"
+Format = 1
+Folder = "Bell"
+
+[Components.Transform]
+Local.Location = [-752.0, -300.0, 172.0]
+Local.Scale = [0.42, 0.42, 0.5]
+
+[Components.StaticMesh]
+Mesh = "4dc73459-90e0-4f82-8eba-4b5208d1ad08"
+Tint = "#D9A441FF"
+
+[Components.Sound]
+Sound.Sound = "9434ddbe-240f-5c65-a600-2337c88da9d2"
+Sound.Reach.Near = 500.0
+Sound.Reach.Far = 7000.0

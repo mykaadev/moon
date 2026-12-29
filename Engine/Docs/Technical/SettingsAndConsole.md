@@ -91,6 +91,7 @@ These settings of the engine are made for the options of a game. Change them wit
 | `r.AntiAliasing`, `r.FastClouds` | Smooth edges, and simpler clouds for slower computers |
 | `audio.Volume` | The volume of all sounds, from `0` to `1` |
 | `audio.MusicVolume`, `audio.EffectsVolume`, `audio.UIVolume` | The volume of one type of sound |
+| `audio.Headphones` | On for a player with headphones. Sounds then come from around the head, not from two speakers |
 | `text.Language` | The language. See [Let the player pick a language](Localization.md#let-the-player-pick-a-language) |
 
 ```cpp
@@ -285,6 +286,9 @@ if (Settings.IsError())
 | `p.TimeScale` | `1` | The speed of the game, from `0` to `10`. A cheat |
 | `audio.Volume` | `1` | The volume of all sounds, from `0` to `1` |
 | `audio.MusicVolume`, `audio.EffectsVolume`, `audio.UIVolume` | `1` | The volume of one type of sound |
+| `audio.Headphones` | `false` | Sounds come from around the head, for a player with headphones |
+| `audio.MostVoices` | `64` | How many sounds are heard at once. Of more, the quietest go on without being heard |
+| `audio.Rays` | `40` | How many lines a frame looks for walls with. More follow quick changes sooner, and cost more |
 | `assets.ReadCooked` | `true` | Read models from their cooked data when it is there. Read at the start |
 | `text.Language` | empty | The language that players see, such as `fr`. Empty is the language of the system. See [Localization](Localization.md#settings) |
 | `text.SourceLanguage` | `en` | The language that the texts of the project are written in |

@@ -3,7 +3,6 @@
 #include "Audio/Subsystems/SSoundPlayerSubsystem.h"
 #include "World/Graphs/Types/GraphKindTypes.h"
 #include "World/Objects/MWorld.h"
-#include "World/Types/FScenePlane.h"
 
 TResult<void> FPlaySoundAction::Run(const FActionRun& Run) const
 {
@@ -16,6 +15,7 @@ TResult<void> FPlaySoundAction::Run(const FActionRun& Run) const
     FSoundCue Cue;
     Cue.Sound = Sound;
     Cue.Volume = Volume;
+    Cue.Reach = Reach;
 
     // What is about no entity, such as the flow of a level, sounds everywhere
     if (bEverywhere || (Who.IsEmpty() && !Run.Entity.IsValid()))
@@ -25,7 +25,7 @@ TResult<void> FPlaySoundAction::Run(const FActionRun& Run) const
     }
     const TResult<FTransform> Place = Run.FindPlace(Who);
     ENGINE_RETURN_IF_ERROR(Place);
-    (void)Player->Play(Cue, FScenePlane::Of(*World).ToPlane(Place->Location));
+    (void)Player->Play(Cue, Place->Location);
     return {};
 }
 

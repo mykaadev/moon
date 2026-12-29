@@ -31,6 +31,7 @@ A Shipping build has no view modes.
 | Question | View |
 |---|---|
 | Why is this too dark or too bright? | `exposure`, `probe` |
+| Why is this sound soft or dull? | `sounds` |
 | Why does this shadow look bad? | `shadow.levels`, `shadow.pages` |
 | Why is the frame slow? | `complexity`, `overdraw`, `triangles`, `draws`, `clusterlevels`, `occlusion` |
 | Does this mesh draw in clusters, and which of them does the engine skip? | `clusters`, `clusterblocks`, `clustercull` |

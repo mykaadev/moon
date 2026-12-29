@@ -1,0 +1,21 @@
+[Object]
+Id = "80bccae3-c221-5ed5-9492-39f40e26bf58"
+Name = "Hut Back"
+Format = 1
+Folder = "Hut"
+
+[Components.Transform]
+Local.Location = [792.5, 1150.0, 0.0]
+Local.Scale = [0.15, 4.7, 2.6]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#7A5532FF"
+
+[Components.Collider3D]
+Shape = "Box"
+Offset = [0.0, 0.0, 50.0]
+
+[Components.SoundSurface]
+Absorbs = 0.15
+LetsThrough = 0.3

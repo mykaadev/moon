@@ -29,11 +29,32 @@ TResult<TUniquePtr<ASoundAsset>> ASoundAsset::Load(FStringView Path, MJobSystem*
     SDL_AudioSpec Spec;
     TSharedPtr<FSampleData> Samples = MakeShared<FSampleData>();
     SDL_IOStream* const Stream = SDL_IOFromConstMem(Bytes->GetData(), static_cast<size_t>(Bytes->Num()));
-    if (Stream == nullptr || !SDL_LoadWAV_IO(Stream, true, &Spec, &Samples->Data, &Samples->ByteCount))
+    Uint8* Read = nullptr;
+    Uint32 ReadBytes = 0;
+    if (Stream == nullptr || !SDL_LoadWAV_IO(Stream, true, &Spec, &Read, &ReadBytes))
     {
         return MakeError("The sound '{}' cannot be read: {}", Path, SDL_GetError());
     }
-    return TUniquePtr<ASoundAsset>(new ASoundAsset(MoveTemp(Samples), static_cast<int32>(Spec.format), Spec.channels, Spec.freq));
+
+    // The mixer knows one format: 16 bits, for one or two speakers
+    SDL_AudioSpec Wanted = Spec;
+    Wanted.format = SDL_AUDIO_S16;
+    Wanted.channels = LMathLibrary::Min(Spec.channels, 2);
+    int Bytes16 = static_cast<int>(ReadBytes);
+    if (Wanted.format != Spec.format || Wanted.channels != Spec.channels)
+    {
+        Uint8* Converted = nullptr;
+        const bool bConverted = SDL_ConvertAudioSamples(&Spec, Read, static_cast<int>(ReadBytes), &Wanted, &Converted, &Bytes16);
+        SDL_free(Read);
+        if (!bConverted)
+        {
+            return MakeError("The sound '{}' cannot be read: {}", Path, SDL_GetError());
+        }
+        Read = Converted;
+    }
+    Samples->Data = reinterpret_cast<int16*>(Read);
+    Samples->Frames = static_cast<uint32>(Bytes16) / (sizeof(int16) * static_cast<uint32>(Wanted.channels));
+    return TUniquePtr<ASoundAsset>(new ASoundAsset(MoveTemp(Samples), Wanted.channels, Wanted.freq));
 }
 
 TResult<TUniquePtr<ASoundAsset>> ASoundAsset::LoadOgg(TArray<uint8> Bytes, FStringView Path, MJobSystem* Jobs)
@@ -48,8 +69,7 @@ TResult<TUniquePtr<ASoundAsset>> ASoundAsset::LoadOgg(TArray<uint8> Bytes, FStri
         return MakeError("The sound '{}' cannot be read: it is not an Ogg Vorbis file, or it is damaged.", Path);
     }
     const stb_vorbis_info Info = stb_vorbis_get_info(Ogg);
-    TUniquePtr<ASoundAsset> Sound(
-        new ASoundAsset(Samples, static_cast<int32>(SDL_AUDIO_S16), Info.channels, static_cast<int32>(Info.sample_rate)));
+    TUniquePtr<ASoundAsset> Sound(new ASoundAsset(Samples, LMathLibrary::Min(Info.channels, 2), static_cast<int32>(Info.sample_rate)));
     Sound->FileFrames = Jobs != nullptr && bLong ? stb_vorbis_stream_length_in_samples(Ogg) : 0;
     if (Sound->FileFrames > 0)
     {
@@ -71,7 +91,7 @@ TResult<TUniquePtr<ASoundAsset>> ASoundAsset::LoadOgg(TArray<uint8> Bytes, FStri
 void ASoundAsset::DecodeOgg(stb_vorbis* Ogg, FStringView Path, FSampleData& Into)
 {
     // The memory doubles whenever the next frame may not fit, and is cut to size at the end
-    const int32 Channels = stb_vorbis_get_info(Ogg).channels;
+    const int32 Channels = LMathLibrary::Min(stb_vorbis_get_info(Ogg).channels, 2);
     const int32 Room = Channels * MaxOggFrame;
     short* Decoded = nullptr;
     int32 Size = 0;
@@ -104,9 +124,9 @@ void ASoundAsset::DecodeOgg(stb_vorbis* Ogg, FStringView Path, FSampleData& Into
         SDL_free(Decoded);
         return;
     }
-    Into.ByteCount = static_cast<uint32>(Used) * sizeof(short);
-    void* const Cut = SDL_realloc(Decoded, Into.ByteCount);
-    Into.Data = static_cast<uint8*>(Cut != nullptr ? Cut : Decoded);
+    Into.Frames = static_cast<uint32>(Used / Channels);
+    void* const Cut = SDL_realloc(Decoded, static_cast<size_t>(Used) * sizeof(short));
+    Into.Data = static_cast<int16*>(Cut != nullptr ? Cut : Decoded);
 }
 
 ASoundAsset::FSampleData::~FSampleData()
@@ -114,8 +134,8 @@ ASoundAsset::FSampleData::~FSampleData()
     SDL_free(Data);
 }
 
-ASoundAsset::ASoundAsset(TSharedPtr<FSampleData> InSamples, int32 InFormatCode, int32 InChannels, int32 InSampleRate)
-    : Samples(MoveTemp(InSamples)), FormatCode(InFormatCode), Channels(InChannels), SampleRate(InSampleRate)
+ASoundAsset::ASoundAsset(TSharedPtr<FSampleData> InSamples, int32 InChannels, int32 InSampleRate)
+    : Samples(MoveTemp(InSamples)), Channels(InChannels), SampleRate(InSampleRate)
 {
 }
 
@@ -131,18 +151,12 @@ FStringView ASoundAsset::GetProblem() const
 
 float ASoundAsset::GetDuration() const
 {
-    const int32 FrameBytes = GetFrameBytes();
-    if (FrameBytes <= 0 || SampleRate <= 0)
-    {
-        return 0.0f;
-    }
-    const uint32 ByteCount = IsDecoded() ? Samples->ByteCount : FileFrames * static_cast<uint32>(FrameBytes);
-    return static_cast<float>(ByteCount) / static_cast<float>(FrameBytes * SampleRate);
+    const uint32 Frames = IsDecoded() ? Samples->Frames : FileFrames;
+    return SampleRate > 0 ? static_cast<float>(Frames) / static_cast<float>(SampleRate) : 0.0f;
 }
 
 TArray<float> ASoundAsset::GetPeaks(int32 Count) const
 {
-    // The samples as 32-bit mono, then the loudest in each part
     TArray<float> Peaks;
     if (Count <= 0)
     {
@@ -153,34 +167,18 @@ TArray<float> ASoundAsset::GetPeaks(int32 Count) const
     {
         Jobs->WaitOwn(Decoding);
     }
-    SDL_AudioSpec Source;
-    Source.format = static_cast<SDL_AudioFormat>(FormatCode);
-    Source.channels = Channels;
-    Source.freq = SampleRate;
-    SDL_AudioSpec Mono;
-    Mono.format = SDL_AUDIO_F32;
-    Mono.channels = 1;
-    Mono.freq = SampleRate;
-    Uint8* Converted = nullptr;
-    int ConvertedBytes = 0;
-    if (!SDL_ConvertAudioSamples(&Source, Samples->Data, static_cast<int>(Samples->ByteCount), &Mono, &Converted, &ConvertedBytes))
+    const int64 Frames = Samples->Frames;
+    for (int64 Frame = 0; Frame < Frames; ++Frame)
     {
-        return Peaks;
+        float Middle = 0.0f;
+        for (int32 Channel = 0; Channel < Channels; ++Channel)
+        {
+            Middle += static_cast<float>(Samples->Data[Frame * Channels + Channel]);
+        }
+        float& Peak = Peaks[static_cast<int32>(Frame * Count / Frames)];
+        Peak = LMathLibrary::Max(Peak, LMathLibrary::Abs(Middle) / (32768.0f * static_cast<float>(Channels)));
     }
-    const float* const Values = reinterpret_cast<const float*>(Converted);
-    const int32 Frames = ConvertedBytes / static_cast<int32>(sizeof(float));
-    for (int32 Frame = 0; Frame < Frames; ++Frame)
-    {
-        const int32 Part = static_cast<int32>(static_cast<int64>(Frame) * Count / LMathLibrary::Max(Frames, 1));
-        Peaks[Part] = LMathLibrary::Max(Peaks[Part], LMathLibrary::Min(LMathLibrary::Abs(Values[Frame]), 1.0f));
-    }
-    SDL_free(Converted);
     return Peaks;
-}
-
-int32 ASoundAsset::GetFrameBytes() const
-{
-    return static_cast<int32>(SDL_AUDIO_BYTESIZE(static_cast<SDL_AudioFormat>(FormatCode))) * Channels;
 }
 
 FVector2 ASoundAsset::GetLevel(float Time) const
@@ -189,36 +187,14 @@ FVector2 ASoundAsset::GetLevel(float Time) const
     {
         return FVector2::Zero();
     }
-    const int32 FrameBytes = GetFrameBytes();
-    const int32 FrameCount = FrameBytes > 0 ? static_cast<int32>(Samples->ByteCount) / FrameBytes : 0;
-    const int32 First = LMathLibrary::Max(static_cast<int32>(Time * static_cast<float>(SampleRate)), 0);
-    const int32 Count = LMathLibrary::Min(static_cast<int32>(LevelSeconds * static_cast<float>(SampleRate)), FrameCount - First);
-    if (Count <= 0)
-    {
-        return FVector2::Zero();
-    }
-    SDL_AudioSpec Source;
-    Source.format = static_cast<SDL_AudioFormat>(FormatCode);
-    Source.channels = Channels;
-    Source.freq = SampleRate;
-    SDL_AudioSpec Stereo;
-    Stereo.format = SDL_AUDIO_F32;
-    Stereo.channels = 2;
-    Stereo.freq = SampleRate;
-    Uint8* Converted = nullptr;
-    int ConvertedBytes = 0;
-    if (!SDL_ConvertAudioSamples(&Source, Samples->Data + static_cast<size_t>(First) * static_cast<size_t>(FrameBytes), Count * FrameBytes, &Stereo,
-            &Converted, &ConvertedBytes))
-    {
-        return FVector2::Zero();
-    }
+    const int64 First = LMathLibrary::Max<int64>(static_cast<int64>(Time * static_cast<float>(SampleRate)), 0);
+    const int64 End = LMathLibrary::Min<int64>(First + static_cast<int64>(LevelSeconds * static_cast<float>(SampleRate)), Samples->Frames);
     FVector2 Level;
-    const float* const Values = reinterpret_cast<const float*>(Converted);
-    for (int32 Frame = 0; Frame < ConvertedBytes / static_cast<int32>(sizeof(float) * 2); ++Frame)
+    for (int64 Frame = First; Frame < End; ++Frame)
     {
-        Level.X = LMathLibrary::Max(Level.X, LMathLibrary::Abs(Values[Frame * 2]));
-        Level.Y = LMathLibrary::Max(Level.Y, LMathLibrary::Abs(Values[Frame * 2 + 1]));
+        const int16* const Sides = Samples->Data + Frame * Channels;
+        Level.X = LMathLibrary::Max(Level.X, LMathLibrary::Abs(static_cast<float>(Sides[0])));
+        Level.Y = LMathLibrary::Max(Level.Y, LMathLibrary::Abs(static_cast<float>(Sides[Channels - 1])));
     }
-    SDL_free(Converted);
-    return Level;
+    return Level * (1.0f / 32768.0f);
 }

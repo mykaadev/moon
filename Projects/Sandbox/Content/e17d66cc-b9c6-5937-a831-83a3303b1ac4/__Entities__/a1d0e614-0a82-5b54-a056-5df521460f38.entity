@@ -1,0 +1,13 @@
+[Object]
+Id = "a1d0e614-0a82-5b54-a056-5df521460f38"
+Name = "Hall Lamp"
+Format = 1
+Folder = "Hall"
+
+[Components.Transform]
+Local.Location = [1150.0, 0.0, 430.0]
+
+[Components.PointLight]
+Intensity = 900.0
+Color = "#FFD9A0FF"
+Range = 1600.0

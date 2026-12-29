@@ -32,7 +32,7 @@ void BSoundSwarmBehavior::OnFixedUpdate(float)
         const FEntity Copy = Copies[BStressGridBehavior::NextCopy(ShotCursor, Copies.Num())];
         if (const CTransformComponent* const Transform = Copy.FindComponent<CTransformComponent>())
         {
-            Sounds->Play(ShotSound, FVector2(Transform->Local.Location.X, Transform->Local.Location.Y));
+            Sounds->Play(ShotSound, Transform->World.Location);
         }
     }
 }

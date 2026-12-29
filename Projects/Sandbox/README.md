@@ -56,6 +56,7 @@ The reports go into a new folder in `Saved/Benchmarks`.
 | `Atmosphere/CloudsDay`, `CloudsSunset` | Clouds by day and at sunset |
 | `Atmosphere/NightMoon`, `NightStars`, `NightSpace` | The moon and the stars, from the ground and from space |
 | `Atmosphere/Fog...` | Fog in a valley, between walls, with and without light shafts, without a sky, and from space |
+| `Audio/Rooms` | Sounds with walls: a bell with an echo, a hall that rings, a hut and a pool that muffle |
 | `Audio/SoundSwarm` | 64 sound loops, and 16 short sounds in each step |
 | `CullingAndLod/CrateField` | 10,000 crates, pillars and spheres on a square of 400 m |
 | `CullingAndLod/OcclusionWall` | The same field, behind a wall |

@@ -1,0 +1,17 @@
+[Object]
+Id = "f2b901cd-5250-5da3-b526-527baa9c98d3"
+Name = "Ground West"
+Format = 1
+Folder = "Ground"
+
+[Components.Transform]
+Local.Location = [-1800.0, 0.0, -100.0]
+Local.Scale = [32.0, 36.0, 1.0]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+Tint = "#8C8A78FF"
+
+[Components.Collider3D]
+Shape = "Box"
+Offset = [0.0, 0.0, 50.0]
