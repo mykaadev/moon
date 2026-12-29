@@ -11,6 +11,10 @@
 // The 3D side of the editor's view: lighting, mesh picking, selection bounds and badges
 class LViewportSceneLibrary final
 {
+public: // Constants
+    /** How wide the badge of an entity is, in unscaled pixels */
+    static constexpr float BadgePixels = 28.0f;
+
 public: // Functions
     LViewportSceneLibrary() = delete;
 
@@ -32,7 +36,7 @@ public: // Functions
     /** Where something placed at Pixel in World lands: on a mesh, else the ground, else the plane */
     [[nodiscard]] static FVector FindPlacePoint(const FViewportData& Data, class MEditor& Editor, MWorld& World, FVector2 Pixel);
 
-    /** The nearest entity with a badge under Pixel in the perspective view */
+    /** The entity whose badge is under Pixel, the nearest to it if there are several */
     [[nodiscard]] static FEntity PickBadge(const FViewportData& Data, class MEditor& Editor, FVector2 Pixel);
 
     /** The box around Entities and what is under them; false when none has a place */

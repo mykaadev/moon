@@ -27,9 +27,6 @@
 
 #include <cfloat>
 
-// How near the mouse must be to a badge to take it
-static constexpr float BadgeReach = 12.0f;
-
 // Past this many selected entities, one box around all of them stands for their lines
 static constexpr int32 MaxSelectionShapes = 256;
 
@@ -204,7 +201,7 @@ FEntity LViewportSceneLibrary::PickBadge(const FViewportData& Data, MEditor& Edi
 {
     const FCameraView Camera = Data.GetPane().View.GetCameraView();
     FEntity Best;
-    float BestDistance = BadgeReach * Data.Density;
+    float BestDistance = BadgePixels * 0.5f * Data.Density;
     const MEntityKindRegistry& Kinds = GetKinds(Editor);
     const auto ConsiderBadge = [&Best, &BestDistance, &Camera, &Data, &Editor, &Kinds, Pixel](FEntity Entity, const CTransformComponent& Transform)
     {

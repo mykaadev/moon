@@ -127,7 +127,7 @@ A prefab opens in its own tab, next to the scene. To learn about the two, refer 
 
 ### Select entities
 
-Click an entity in the viewport or in the **Outliner**. Hold `Ctrl` to add or remove one. In the **Outliner**, hold `Shift` to select all entities between two clicks.
+Click an entity in the viewport or in the **Outliner**. In the viewport, the icon of a light, a camera or a sky comes before everything behind it. Hold `Ctrl` to add or remove one. In the **Outliner**, hold `Shift` to select all entities between two clicks.
 
 A prefab instance is one row in the **Outliner**, folded. Click its arrow to see its parts.
 

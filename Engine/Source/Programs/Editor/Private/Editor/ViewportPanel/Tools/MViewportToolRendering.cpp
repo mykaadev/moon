@@ -27,8 +27,7 @@
 #include "EditorFramework/Panels/Modes/MEditorMode.h"
 #include "Rendering/Objects/MWorldRenderer.h"
 
-// A badge's width, and a dot's side unselected and selected, in unscaled pixels
-static constexpr float BadgePixels = 28.0f;
+// A dot's side unselected and selected, in unscaled pixels
 static constexpr float DotPixels = 5.0f;
 static constexpr float SelectedDotPixels = 8.0f;
 
@@ -285,7 +284,7 @@ void MViewportTool::DrawMarkers(MRenderer& Renderer)
 int32 MViewportTool::MakeBadgeTextures(MRenderer& Renderer)
 {
     // Made again when the screen's density changes their size
-    const int32 BadgeSize = static_cast<int32>(LMathLibrary::Round(BadgePixels * Data.Density));
+    const int32 BadgeSize = static_cast<int32>(LMathLibrary::Round(LViewportSceneLibrary::BadgePixels * Data.Density));
     if (BadgeSize == BadgeTextureSize)
     {
         return BadgeSize;

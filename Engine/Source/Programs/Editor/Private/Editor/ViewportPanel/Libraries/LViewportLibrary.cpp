@@ -395,8 +395,9 @@ void LViewportLibrary::EndDropPreview(FViewportData& Data)
 FEntity LViewportLibrary::Pick(FViewportData& Data, MEditor& Editor, FVector2 Screen, const FMeshHit* Traced, bool bWait)
 {
     FViewportPane& Pane = Data.GetPane();
-    if (!Pane.View.GetPose().IsOrthographic() && Data.bShowIcons)
+    if (Data.bShowIcons)
     {
+        // A badge comes before all that is around it: in a 2D scene there is nearly always a sprite behind it
         if (const FEntity Badge = LViewportSceneLibrary::PickBadge(Data, Editor, Screen); Badge.IsValid())
         {
             return Badge;

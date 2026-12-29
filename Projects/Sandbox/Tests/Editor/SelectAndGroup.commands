@@ -93,3 +93,14 @@ script.wait --frames=4
 script.mouse --panel=Scene.Details --at=455,87
 script.wait --frames=4
 capture.screenshot --file=SelectAndGroup/Component.png --panel=window
+script.key Escape
+# The icon of a light in a 2D scene comes before the sprites behind it
+scene.open --scene=Scenes/Atmosphere/Fog2D --discard
+script.wait --frames=20
+select Lamp
+view.focus
+select.none
+script.wait --seconds=0.6
+script.mouse --at=718,418
+script.wait --frames=8
+script.expect --selected=Lamp
