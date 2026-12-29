@@ -8,6 +8,7 @@
 #include "Rendering/Types/FPostProcessDesc.h"
 #include "Rendering/Types/FDrawList.h"
 #include "Rendering/Types/FPostProcessScene.h"
+#include "Rendering/Types/FShaderStructs.h"
 #include "Rendering/Vulkan/Libraries/LVulkanPipelinesLibrary.h"
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
 #include "Rendering/Vulkan/Objects/MVulkanPipelineBatch.h"
@@ -36,6 +37,7 @@
 #include "Shaders/Fog.spv.h"
 #include "Shaders/GraphSort.layout.h"
 #include "Shaders/GraphSort.spv.h"
+#include "Shaders/GraphVersion.spv.h"
 #include "Shaders/Grid.layout.h"
 #include "Shaders/Grid.spv.h"
 #include "Shaders/GroupCull.layout.h"
@@ -268,7 +270,12 @@ TOptional<FString> MVulkanScenePipelines::TakeReloaded()
     // One shader at a time, so that they leave most cores to the program
     if (!Reloads[0]->Batch.IsValid())
     {
-        StartReload(*Reloads[0]);
+        const TResult<void> Started = StartReload(*Reloads[0]);
+        if (Started.IsError())
+        {
+            LLogLibrary::Error(LogPipelines, "The shader {} did not reload: {}", Reloads[0]->Name, Started.GetError().Message);
+            Reloads.RemoveAt(0);
+        }
         return {};
     }
     if (!Reloads[0]->Batch->IsDone())
@@ -298,7 +305,7 @@ TOptional<FString> MVulkanScenePipelines::TakeReloaded()
     return Done->Name;
 }
 
-void MVulkanScenePipelines::StartReload(FReload& Reload)
+TResult<void> MVulkanScenePipelines::StartReload(FReload& Reload)
 {
     TArray<FPipelineDesc> Matching;
     for (int32 Index = 0; Index < static_cast<int32>(EScenePipeline::Count); ++Index)
@@ -316,16 +323,24 @@ void MVulkanScenePipelines::StartReload(FReload& Reload)
             Reload.Targets.Add(&Post->Handle);
         }
     }
+    if (!Matching.IsEmpty())
+    {
+        ENGINE_RETURN_IF_ERROR(FShaderStructs(Reload.Spirv).Match(FShaderStructs(Matching[0].Spirv)));
+    }
     for (FPipelineDesc& Desc : Matching)
     {
         Desc.Spirv = Reload.Spirv;
     }
     const int32 WorkerCount = LMathLibrary::Clamp(MJobSystem::GetDefaultWorkerCount() / 2, 1, LMathLibrary::Max(Matching.Num(), 1));
     Reload.Batch = MakeUnique<MVulkanPipelineBatch>(Device, Layout, MoveTemp(Matching), WorkerCount);
+    return {};
 }
 
 TResult<VkPipeline> MVulkanScenePipelines::CreateGraph(EGraphPipeline Which, TArrayView<const uint32> Spirv, const char* Label) const
 {
+    // It is compiled from the shader files as they are now, or was at some time
+    static const FShaderStructs Built = FShaderStructs(GraphVersionSpirv);
+    ENGINE_RETURN_IF_ERROR(FShaderStructs(Spirv).Match(Built));
     FPipelineDesc Desc = DescribeGraph(Which);
     Desc.Label = Label;
     return LVulkanPipelinesLibrary::Create(Device, Desc, Spirv, Layout);

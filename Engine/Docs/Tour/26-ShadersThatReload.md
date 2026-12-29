@@ -30,7 +30,7 @@ A program needs no shader files beside it. The build compiles each .slang file t
 
 <!-- stop {"id": "shaders-match", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanScenePipelines.cpp", "from": "// Each struct the scene's shaders read places its fields where they do", "to": "Matches<FDrawLight>(", "mark": ["FSceneConstants", "FDrawLight", "MeshLayout"], "checked": "b5224d60cf0b"} -->
 
-C++ fills a struct, and the shader reads the same bytes. If someone adds a field on one side only, all later fields are wrong, and the picture shows strange things with no error. So the compiler compares the C++ struct with the list from the header. It finds the places of the members without any macro on them. A mistake stops the build and does not reach the screen. The check is part of the build only, so build again after you change such a struct, and do not only save the shader.
+C++ fills a struct, and the shader reads the same bytes. If someone adds a field on one side only, all later fields are wrong, and the picture shows strange things with no error. So the compiler compares the C++ struct with the list from the header. It finds the places of the members without any macro on them. A mistake stops the build and does not reach the screen. A program that runs checks a changed shader too: `FShaderStructs` reads the places of the fields from the compiled code and compares them with the shader in the program. If they differ, the old shader stays and the log says to build again.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanScenePipelines.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanScenePipelines.cpp)
 
@@ -72,7 +72,7 @@ The compiler is its own program, so the game goes on while it works. The engine 
 
 ## All pipelines or none
 
-<!-- stop {"id": "shaders-swap", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanScenePipelines.cpp", "from": "TOptional<FString> MVulkanScenePipelines::TakeReloaded()", "to": null, "mark": ["StartReload(*Reloads[0])", "Batch->IsDone()", "Batch->Take()", "Device.ReleaseLater(", "*Done->Targets[Index] = Made.GetValue()[Index];"], "checked": "af98331e5857"} -->
+<!-- stop {"id": "shaders-swap", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanScenePipelines.cpp", "from": "TOptional<FString> MVulkanScenePipelines::TakeReloaded()", "to": null, "mark": ["StartReload(*Reloads[0])", "Batch->IsDone()", "Batch->Take()", "Device.ReleaseLater(", "*Done->Targets[Index] = Made.GetValue()[Index];"], "checked": "a9fb1bc4b855"} -->
 
 One shader file can serve many pipelines. The graphics driver can take seconds to make one, so other threads do it, and the old pipelines draw until then. This function looks at them once each frame. Only when each new one works do they all take the place of the old ones, so the picture is never half old and half new. The GPU may still draw with the old pipelines, so they are destroyed a few frames later.
 

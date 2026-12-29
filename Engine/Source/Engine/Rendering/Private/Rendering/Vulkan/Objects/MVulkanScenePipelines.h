@@ -229,7 +229,8 @@ public: // Functions
      * pipelines. Call it each frame */
     [[nodiscard]] TOptional<FString> TakeReloaded();
 
-    /** One pipeline of the shader that a material graph wrote, for tools called Label. Any thread may call it */
+    /** One pipeline of the shader that a material graph wrote, for tools called Label. An error when it reads other structs than
+     * this program fills. Any thread may call it */
     [[nodiscard]] TResult<VkPipeline> CreateGraph(EGraphPipeline Which, TArrayView<const uint32> Spirv, const char* Label) const;
 
     /** Whether the shader of a graph has Which, for a surface of Kind, with holes or without */
@@ -346,8 +347,8 @@ private: // Functions
     /** Adds how the pipeline Index is made to OutDescs, and where it goes to OutHandles: twice for one that asks for the wind */
     void AddMakings(int32 Index, TArray<FPipelineDesc>& OutDescs, TArray<VkPipeline*>& OutHandles);
 
-    /** Starts to make the pipelines of Reload */
-    void StartReload(FReload& Reload);
+    /** Starts to make the pipelines of Reload; an error when it reads other structs than this program fills */
+    [[nodiscard]] TResult<void> StartReload(FReload& Reload);
 
     /** Describes every pipeline */
     void DescribeAll();

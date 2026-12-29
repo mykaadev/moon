@@ -195,7 +195,7 @@ The graphics driver turns shaders into pipelines when a program starts, which ta
 
 A module's own shaders can import these files too. The build looks for them in the engine's `Shaders` folder.
 
-A struct that C++ sends to a shader exists in both languages. A `static_assert` with `LShaderLayoutLibrary::Matches` stops the build if the two differ. If you change such a struct, build again.
+A struct that C++ sends to a shader exists in both languages. A `static_assert` with `LShaderLayoutLibrary::Matches` stops the build if the two differ. If you change such a struct, build again. A program that runs does not take a shader whose structs changed after it was built. The log names the struct, and the old shader stays.
 
 ## Add a pass
 

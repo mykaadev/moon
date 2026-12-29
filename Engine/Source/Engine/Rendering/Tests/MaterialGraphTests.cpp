@@ -9,6 +9,7 @@
 #include "Rendering/MaterialGraphs/Types/MaterialNodes.h"
 #include "Rendering/Objects/MShaderCompile.h"
 #include "Rendering/Objects/MShaderReloader.h"
+#include "Rendering/Types/FShaderStructs.h"
 #include "World/Scenes/Libraries/LSceneValuesLibrary.h"
 
 #include <chrono>
@@ -320,3 +321,28 @@ TEST_CASE("Rendering - a material graph reads named values and code that a perso
     CHECK_FALSE(MMaterialWriter::Write(Graph).Problems.IsEmpty());
 }
 #endif
+
+/** The start of a compiled shader with the struct "Ray", whose field "At" is Place bytes from its start, and its field "Far" after that */
+static TArray<uint32> MakeShader(uint32 Place)
+{
+    static constexpr uint32 Ray = 0x00796152;
+    static constexpr uint32 At = 0x00007441;
+    static constexpr uint32 Far = 0x00726146;
+    return {0x07230203, 0x00010500, 0, 2, 0,
+        3U << 16 | 5U, 1, Ray,
+        4U << 16 | 6U, 1, 0, At,
+        4U << 16 | 6U, 1, 1, Far,
+        5U << 16 | 72U, 1, 0, 35, Place,
+        5U << 16 | 72U, 1, 1, 35, Place + 12};
+}
+
+TEST_CASE("A shader whose structs changed after the program was built does not run")
+{
+    const TArray<uint32> Same = MakeShader(0);
+    const TArray<uint32> Moved = MakeShader(8);
+    const FShaderStructs Built = FShaderStructs(Same);
+    CHECK(FShaderStructs(Same).Match(Built).IsOk());
+    const TResult<void> Changed = FShaderStructs(Moved).Match(Built);
+    REQUIRE(Changed.IsError());
+    CHECK(Changed.GetError().Message.Contains("Ray"));
+}
