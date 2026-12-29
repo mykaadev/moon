@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Core/CoreMinimal.h"
+#include "World/Types/ComponentsTypes.h"
 
 // Cone light from one point, as from a flashlight
 struct CSpotLightComponent final
@@ -24,4 +25,8 @@ struct CSpotLightComponent final
     /** The angle from its axis where its light ends, in degrees */
     MPROPERTY(EditAnywhere, ClampMin(0.0f), ClampMax(89.0f), Units("\xC2\xB0"))
     float OuterConeAngle = 30.0f;
+
+    /** How it shines in a 2D scene */
+    MPROPERTY(EditAnywhere, DisplayName("In 2D Scenes"))
+    FFlatLightSettings Flat;
 };

@@ -138,7 +138,7 @@ void MViewportTool::DrawSpriteQuads(MRenderer& Renderer, const TArray<FSpriteQua
         {
             Vertices[Corner] = FRenderVertex(Quad.Corners[Corner], Quad.Tint, Coordinates[Corner]);
         }
-        Renderer.DrawTriangles(Quad.Texture, Vertices, Indices);
+        Renderer.DrawTriangles(Quad.Texture, Vertices, Indices, false, Quad.bLit && Quad.Texture != nullptr);
     }
 }
 
@@ -177,6 +177,7 @@ void MViewportTool::RenderScene(MRenderer& Renderer, const FRenderViewDesc& Mode
         Renderer.RequestLightProbe(Data.ProbePixel.GetValue());
     }
     WorldRenderer->DrawDebug(Frame);
+    WorldRenderer->LightSprites(World, Frame, Pane.View.GetCameraView());
 }
 
 void MViewportTool::UseMeshRules(bool bEdit)

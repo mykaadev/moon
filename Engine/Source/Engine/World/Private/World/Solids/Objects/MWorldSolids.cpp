@@ -46,3 +46,11 @@ bool MWorldSolids::HasSolid(const FVector& Min, const FVector& Max) const
 {
     return All.ContainsByPredicate([&](const ISolids* Each) { return Each->HasSolid(Min, Max); });
 }
+
+void MWorldSolids::AddBodies(MWorld& World, const FVector& Min, const FVector& Max, TArray<FSolidBody>& Out) const
+{
+    for (const ISolids* const Each : All)
+    {
+        Each->AddBodies(World, Min, Max, Out);
+    }
+}

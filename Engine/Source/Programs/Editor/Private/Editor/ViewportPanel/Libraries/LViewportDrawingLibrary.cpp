@@ -68,6 +68,7 @@ TArray<FSpriteQuad> LViewportDrawingLibrary::GatherWorldSprites(FViewportData& D
         Quad.Entity = Entity;
         Quad.Texture = Shown.Texture.IsValid() && Find.IsSet() ? Find(Shown.Texture) : nullptr;
         Quad.Tint = Sprite.Tint;
+        Quad.bLit = Sprite.bLit;
         Quad.Order = LSpriteOrdersLibrary::Make(Entity, Shown);
         if (bByHeight)
         {

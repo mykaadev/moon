@@ -374,6 +374,41 @@ void LRenderViewsLibrary::DrawFrozenCulling(const TOptional<FFrozenCulling>& Fro
     }
 }
 
+void LRenderViewsLibrary::DrawFlatLightRange(MRenderer& Renderer, const FScenePlane& Plane, const FRenderLight& Light)
+{
+    // Where it ends and where it is still bright, whole around or as wide as the cone
+    const bool bCone = Light.CosOuter >= -1.0f;
+    const FVector2 Way = Plane.ToPlane(Light.Direction);
+    const FVector2 Center = Plane.ToPlane(Light.Position);
+    const float Middle = LMathLibrary::Atan2(Way.Y, Way.X);
+    const auto DrawArc = [&](float Radius, float CosHalf, FColor Color)
+    {
+        static constexpr int32 Pieces = 48;
+        const float Half = bCone ? LMathLibrary::Acos(CosHalf) : LMathLibrary::Pi;
+        TArray<FVector2> Points;
+        for (int32 Piece = 0; Piece <= Pieces; ++Piece)
+        {
+            Points.Add(Center + FVector2::FromAngle(Middle - Half + 2.0f * Half * static_cast<float>(Piece) / Pieces) * Radius);
+        }
+        if (bCone)
+        {
+            Points.Add(Center);
+            Points.Add(Points[0]);
+        }
+        FDebugShape Line;
+        Line.Type = EDebugShape::Line;
+        Line.Color = Color;
+        for (int32 Point = 0; Point + 1 < Points.Num(); ++Point)
+        {
+            Line.From = Plane.FromPlane(Points[Point]);
+            Line.To = Plane.FromPlane(Points[Point + 1]);
+            LDebugShapesLibrary::Draw(Renderer, Plane, Line);
+        }
+    };
+    DrawArc(Light.Range, Light.CosOuter, RangeColor);
+    DrawArc(GetBrightRange(Light, BrightLux), Light.CosInner, BrightRangeColor);
+}
+
 void LRenderViewsLibrary::DrawLightRange(MRenderer& Renderer, const FRenderLight& Light)
 {
     const float Range = Light.Range;

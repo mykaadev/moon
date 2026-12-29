@@ -7,6 +7,7 @@
 #include "Rendering/Vulkan/Libraries/LVulkanPipelinesLibrary.h"
 #include "Rendering/Vulkan/Objects/MGpuZone.h"
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
+#include "Rendering/Vulkan/Objects/MVulkanFlatLights.h"
 #include "Rendering/Vulkan/Objects/MVulkanScene.h"
 #include "Rendering/Vulkan/Objects/MVulkanSwapchain.h"
 
@@ -34,7 +35,7 @@ TResult<TUniquePtr<MVulkanFrames>> MVulkanFrames::Create(
 }
 
 MVulkanFrames::MVulkanFrames(MVulkanDevice& InDevice, MVulkanSwapchain* InSwapchain)
-    : Device(InDevice), Swapchain(InSwapchain)
+    : Device(InDevice), Swapchain(InSwapchain), FlatLights(MakeUnique<MVulkanFlatLights>(InDevice))
 {
 }
 
@@ -44,6 +45,7 @@ MVulkanFrames::~MVulkanFrames()
     vkDeviceWaitIdle(Handle);
     StopUI();
     Scene.Reset();
+    FlatLights.Reset();
     for (FFrameSlot& Slot : Slots)
     {
         vkDestroyCommandPool(Handle, Slot.Pool, nullptr);
@@ -77,6 +79,7 @@ void MVulkanFrames::BeginFrame(VkExtent2D Size)
     Device.CollectGarbage(Slot.FrameNumber);
     Device.BeginFrame(FrameNumber);
     Scene->ReleaseUnused(FrameNumber);
+    FlatLights->ReleaseUnused(FrameNumber);
     Slot.FrameNumber = FrameNumber;
     AcquiredImage.Reset();
 
@@ -106,6 +109,7 @@ void MVulkanFrames::Submit(const FDrawList& List, ImDrawData* UI, bool bReadBack
     FFrameSlot& Slot = Slots[Current];
     vkResetFences(Device.GetDevice(), 1, &Slot.Done);
     UploadDrawList(Slot, List);
+    FlatLights->Upload(Current, List);
 
     vkResetCommandPool(Device.GetDevice(), Slot.Pool, 0);
     const VkCommandBuffer Commands = Slot.Commands;

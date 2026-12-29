@@ -4,6 +4,7 @@
 #include "Physics3D/Components/CCollider3DComponent.h"
 #include "Physics3D/Libraries/LBox3DLibrary.h"
 #include "Physics3D/Objects/MCharacterMover.h"
+#include "World/Components/CTransformComponent.h"
 #include "World/Debug/Types/FDebugBodies.h"
 
 #include <box3d/box3d.h>
@@ -292,4 +293,40 @@ float SPhysics3DSubsystem::GetMass(FEntity Entity) const
 {
     const FBody* const Body = FindBody(Entity);
     return Body != nullptr ? b3Body_GetMass(b3LoadBodyId(Body->BodyId)) : 0.0f;
+}
+
+void SPhysics3DSubsystem::AddBodies(MWorld&, const FVector& Min, const FVector& Max, TArray<FSolidBody>& Out) const
+{
+    for (const FEntity Entity : OverlapBox((Min + Max) * 0.5f, Max - Min, FQuat()))
+    {
+        const CCollider3DComponent* const Found = Entity.FindComponent<CCollider3DComponent>();
+        const CTransformComponent* const Where = Entity.FindComponent<CTransformComponent>();
+        if (Found == nullptr || Where == nullptr)
+        {
+            continue;
+        }
+        const CCollider3DComponent Collider = GetScaledCollider(*Found, Where->World.Scale);
+        const auto GetPlace = [&Collider](const FTransform& Transform)
+        {
+            FTransform Place = Transform;
+            Place.Scale = FVector::One();
+            Place.Location = Place.TransformPosition(Collider.Offset);
+            return Place;
+        };
+        FSolidBody Body;
+        Body.Entity = Entity;
+        Body.Now = GetPlace(Where->World);
+        Body.Before = Where->bMoved ? GetPlace(Where->PreviousWorld) : Body.Now;
+        switch (Collider.Shape)
+        {
+        case ECollider3DShape::Sphere: Body.Radius = Collider.Radius; break;
+        case ECollider3DShape::Box:    Body.HalfSize = Collider.Size * 0.5f; break;
+        case ECollider3DShape::Capsule:
+            Body.Radius = Collider.Radius;
+            Body.HalfLength = LMathLibrary::Max(Collider.Height * 0.5f - Collider.Radius, 0.0f);
+            break;
+        default: continue;
+        }
+        Out.Add(Body);
+    }
 }

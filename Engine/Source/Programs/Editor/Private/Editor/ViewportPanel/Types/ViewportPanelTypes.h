@@ -203,6 +203,9 @@ struct FSpriteQuad final
     /** The color the texture is multiplied by */
     FColor Tint = FColor::White();
 
+    /** True when the lights of a 2D scene light it */
+    bool bLit = true;
+
     /** The texture's coordinates at the top-left corner, from 0 to 1 */
     FVector2 TexelMin = FVector2(0.0f, 0.0f);
 

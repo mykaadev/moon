@@ -41,6 +41,24 @@ enum class ETonemapper : uint8
     PbrNeutral, // colors stay true up to bright highlights, for products and materials
 };
 
+// How a point or spot light shines in a 2D scene, where it hangs in front of the plane that all of the scene is on
+struct FFlatLightSettings final
+{
+    /** True when what is solid casts shadows in its light */
+    MPROPERTY(EditAnywhere, Tooltip("What is solid, such as 2D colliders, casts shadows in its light"))
+    bool bCastShadows = true;
+
+    /** How wide the lamp is, in centimeters: the wider, the softer its shadows */
+    MPROPERTY(EditAnywhere, Units("cm"), ClampMin(0.0f), EditCondition("bCastShadows"), Tooltip("How wide the lamp is. A wider one has softer shadows"))
+    float Size = 20.0f;
+
+    /** How far in front of the plane it hangs, in centimeters: the farther, the wider and the more even its light */
+    MPROPERTY(EditAnywhere, Units("cm"), ClampMin(1.0f), Tooltip("How far in front of the scene it hangs. A greater height gives a wider and more even light"))
+    float Height = 50.0f;
+
+    [[nodiscard]] bool operator==(const FFlatLightSettings& Other) const = default;
+};
+
 // How a camera exposes scene light and turns it into display colors
 struct FExposureSettings final
 {

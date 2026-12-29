@@ -28,6 +28,10 @@ public: // Functions
     /** Rules for tools: leaves out entities IsHidden accepts; bDimInactive draws them dark */
     void SetEditRules(TFunction<bool(FEntity)> IsHidden, bool bDimInactive);
 
+    /** Lights the lit sprites that are drawn next into the same target with the lights of Frame's 2D scene, and the shadows of what is solid in
+     * World, as Camera sees them. False, and nothing, for a scene whose sprites show as they are */
+    bool LightSprites(class MWorld& World, const struct FRenderFrame& Frame, const struct FCameraView& Camera);
+
     /** Draws Frame's sprites, in order, with the particles of a 2D scene among them */
     void DrawSprites(const struct FRenderFrame& Frame);
 
@@ -80,6 +84,9 @@ private: // Variables
 
     /** Where it reads mesh data */
     class MAssetLoader& Loader;
+
+    /** The exposure value of the 2D scene in each target, which follows its light; null for the window */
+    TMap<const class ATextureAsset*, float> FlatExposures;
 
     /** Finds what changed among the world's meshes */
     MMeshTracker Tracker;

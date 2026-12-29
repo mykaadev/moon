@@ -164,6 +164,12 @@ public: // Functions
     /** The camera that world-space drawing uses */
     [[nodiscard]] const FCameraView& GetCamera() const { return Camera; }
 
+    /** The render target drawn into, or null for the window */
+    [[nodiscard]] const class ATextureAsset* GetRenderTarget() const { return Target; }
+
+    /** The seconds since the last frame */
+    [[nodiscard]] float GetFrameSeconds() const { return FrameSeconds; }
+
     /** The drawable area in pixels, which changes when the window is resized */
     [[nodiscard]] FVector2 GetOutputSize() const;
 
@@ -184,9 +190,13 @@ public: // Functions
     /** Draws a line in world space, one pixel wide */
     void DrawWorldLine(FVector2 From, FVector2 To, FColor Color);
 
-    /** Draws screen-space triangles from Vertices, three Indices per triangle. With bAdds they add their light to what is there */
+    /** Lights what is drawn lit from now on into the current target with Lights, on their plane as View sees it */
+    void SetFlatLights(const struct FFlatLights& Lights, const FCameraView& View);
+
+    /** Draws screen-space triangles from Vertices, three Indices per triangle. With bAdds they add their light to what is there; with bLit the
+     * lights that SetFlatLights gave light them */
     void DrawTriangles(const class ATextureAsset* Texture, TArrayView<const struct FRenderVertex> Vertices,
-        TArrayView<const int32> Indices, bool bAdds = false);
+        TArrayView<const int32> Indices, bool bAdds = false, bool bLit = false);
 
     /** Draws a line in screen space, Thickness pixels wide */
     void DrawLine(FVector2 From, FVector2 To, FColor Color, float Thickness = 1.0f);
@@ -286,8 +296,8 @@ private:
     void AddShape(EShapeType Type, uint32 Texture, const FVector& From, const FVector& To, FColor Color, float Size,
         EDepthTest DepthTest);
 
-    /** The batch that the next indices join; bAdds for triangles that add their light */
-    struct FDrawBatch& GetBatch(bool bAdds = false);
+    /** The batch that the next indices join; bAdds for triangles that add their light, bLit for those that the 2D lights light */
+    struct FDrawBatch& GetBatch(bool bAdds = false, bool bLit = false);
 
     /** The color a vertex of Color in Batch gets in the view mode of the 2D drawing */
     [[nodiscard]] FColor GetViewColor(FColor Color, const struct FDrawBatch& Batch) const;

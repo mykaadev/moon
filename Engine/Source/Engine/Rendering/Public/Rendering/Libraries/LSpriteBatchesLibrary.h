@@ -5,11 +5,14 @@
 #include "Rendering/Types/FRenderFrame.h"
 #include "Rendering/Types/RenderingTypes.h"
 
-// A run of sprites in a frame that share a texture, which the renderer draws in one call
+// A run of sprites in a frame that share a texture and are all lit or all not, which the renderer draws in one call
 struct FSpriteBatch final
 {
     /** The texture they share */
     FAssetId Texture;
+
+    /** True when the lights of the scene light them */
+    bool bLit = true;
 
     /** The first sprite of the run, and how many there are */
     int32 First = 0;

@@ -1269,6 +1269,20 @@ struct FParticleConstants final
 };
 static_assert(sizeof(FParticleConstants) == 80, "The particles' shader reads 80 bytes of push constants");
 
+// What the shader of the lights of 2D scenes gets
+struct FFlatLightConstants final
+{
+    /** Where the lights of the view are, and the distances of all lights with shadows */
+    VkDeviceAddress Lights = 0;
+    VkDeviceAddress Distances = 0;
+
+    /** How one centimeter to the right and one up on the plane move a point in clip space without depth */
+    FVector Right;
+    float Unused = 0.0f;
+    FVector Up;
+    float AlsoUnused = 0.0f;
+};
+
 // What the outline's mask shader gets
 struct FOutlineMaskConstants final
 {

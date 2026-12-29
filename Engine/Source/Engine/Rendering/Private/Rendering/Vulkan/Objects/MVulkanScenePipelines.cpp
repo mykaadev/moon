@@ -29,6 +29,8 @@
 #include "Shaders/Cull.spv.h"
 #include "Shaders/Exposure.layout.h"
 #include "Shaders/Exposure.spv.h"
+#include "Shaders/FlatLight.layout.h"
+#include "Shaders/FlatLight.spv.h"
 #include "Shaders/Fog.layout.h"
 #include "Shaders/Fog.spv.h"
 #include "Shaders/GraphSort.layout.h"
@@ -161,6 +163,8 @@ static_assert(LShaderLayoutLibrary::Matches<FBloomConstants>(BloomLayout, "FBloo
 static_assert(LShaderLayoutLibrary::Matches<FExposureConstants>(ExposureLayout, "FExposureConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FProbeConstants>(ProbeLayout, "FProbeConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FProbeResult>(ProbeLayout, "FProbeResult"));
+static_assert(LShaderLayoutLibrary::Matches<FFlatLightConstants>(FlatLightLayout, "FFlatLightConstants"));
+static_assert(LShaderLayoutLibrary::Matches<FDrawFlatLight>(FlatLightLayout, "FFlatLight"));
 static_assert(LShaderLayoutLibrary::Matches<FShapeConstants>(ShapesLayout, "FShapeConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FParticleConstants>(ParticlesLayout, "FParticleConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FDrawParticleGroup>(ParticlesLayout, "FParticleGroup"));
@@ -513,6 +517,10 @@ void MVulkanScenePipelines::DescribeAll()
     WindArrows.Vertex = "ArrowVertexMain";
     WindArrows.Fragment = "ArrowFragmentMain";
     WindArrows.Blend = EBlend::Over;
+
+    FPipelineDesc& FlatLights = AddFullScreen(EScenePipeline::FlatLights, "Lights of a 2D scene", FShaderCode("FlatLight", FlatLightSpirv), LightFormat);
+    FlatLights.Blend = EBlend::Add;
+    FlatLights.bStrip = true;
 
     const FShaderCode Sprite = FShaderCode("Sprite", SpriteSpirv);
     FPipelineDesc& Sprites = AddFullScreen(EScenePipeline::Sprites, "Sprites", Sprite, Target);

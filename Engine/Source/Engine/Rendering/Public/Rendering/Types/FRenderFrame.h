@@ -31,6 +31,9 @@ struct FRenderSprite final
     /** The part of the texture it shows, in pixels; a zero size for the whole texture */
     FVector2 RegionPosition;
     FVector2 RegionSize;
+
+    /** False for one that the lights of the scene do not light */
+    bool bLit = true;
 };
 
 // The camera a frame is seen through
@@ -81,6 +84,9 @@ struct FRenderFrame final
 
     /** True when effects lie among the sprites of a 2D scene; false when they are in the 3D scene */
     bool bFlatEffects = false;
+
+    /** True when the scene has a sun or a sky, whose light falls alike on all sprites of a 2D scene */
+    bool bEvenLight = false;
 
     /** True when more than one directional light shines, of which only the brightest lights the scene */
     bool bSeveralSuns = false;

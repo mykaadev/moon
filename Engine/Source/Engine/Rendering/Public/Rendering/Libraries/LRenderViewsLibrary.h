@@ -35,6 +35,9 @@ public: // Functions
     /** Draws where Light is bright and where it ends with Renderer's depth-tested lines */
     static void DrawLightRange(class MRenderer& Renderer, const FRenderLight& Light);
 
+    /** The same on Plane, for a light of a 2D scene */
+    static void DrawFlatLightRange(class MRenderer& Renderer, const struct FScenePlane& Plane, const struct FRenderLight& Light);
+
     /** How far Light still gives Lux lux, in centimeters, with the shader's falloff; at most its range */
     [[nodiscard]] static float GetBrightRange(const FRenderLight& Light, float Lux);
 

@@ -174,6 +174,33 @@ if (View.IsSet() && View->bOrthographic)
 
 `X` of the result goes to the right of the picture, and `Y` goes up, both in centimeters. In a 3D game, use `GetRayStart` and `GetRayDirection` of the view, and cast a ray.
 
+### Light the sprites
+
+In a 2D scene, the lights of the scene light its sprites. A scene without lights shows each sprite as its texture is.
+
+![A street at night in 2D: a lamp, a flashlight and a fire light the wall, and the crates cast shadows](../Images/Street2D.jpg)
+
+1. Turn on **2D Scene** in the **World Settings**.
+2. Right-click in the viewport and select **Place Here > Point Light**. All but its surroundings is dark now.
+3. Add a **Sky Light** for the light that is everywhere. A **Luminance** of 1 is a dim evening, and 5000 a clear day.
+4. Set how bright the camera shows it: turn off **Automatic** in the **Exposure** of the camera, and set **Exposure Value**. 5 suits a lit street at night, and 15 a sunny day. While it is automatic, it follows what the camera sees.
+
+A **Point Light** shines all around, such as a lamp or a fire. A **Spot Light** shines as a cone, the way its entity faces, such as a flashlight or a lamp above a door. A **Sky Light** and a **Directional Light** light everything alike.
+
+What has a [Collider 2D](Physics2D.md) casts a shadow. It is lit itself, and the shadow starts behind it. A light inside a collider shines out of it, so a character can carry a lamp.
+
+Open **In 2D Scenes** of the light to change how it shines:
+
+| Property | Default | Effect |
+| --- | --- | --- |
+| `bCastShadows` | true | What is solid casts shadows in its light |
+| `Size` | 20 cm | How wide the lamp is. A wider one has softer shadows |
+| `Height` | 50 cm | How far in front of the scene it hangs. A greater height gives a wider and more even light |
+
+Turn off `bLit` of a sprite that shines by itself, such as a window or a sign. Particles are lit when **Lit** is on in the look of their emitter.
+
+Type `show lights` to see how far each light reaches.
+
 ### Draw a background
 
 Override `OnRenderBackground` to draw behind all sprites, and `OnRender` to draw over them. Both give you an `MRenderer`:
@@ -247,6 +274,7 @@ In a Shipping build `SDebugDrawSubsystem` is there but keeps no shapes, so nothi
 | `DrawOrder` | 0 | Higher numbers are on top |
 | `bWithParent` | false | Is drawn as one with the sprite of its parent. `DrawOrder` then counts only among them |
 | `bVisible` | true | Shows or hides the sprite |
+| `bLit` | true | The lights of a 2D scene light it. Turn it off for what shines by itself |
 
 ### Flipbook component
 
@@ -313,7 +341,9 @@ If a sprite does not appear, check these things:
 
 ## Limits
 
-- Sprites do not react to light or exposure.
+- Lights light sprites in a 2D scene only. In a 3D scene, sprites show as they are.
+- Colliders cast shadows, and sprites do not.
+- The sun and the sky of a 2D scene cast no shadows.
 - Sprites are always in front of 3D meshes.
 
 ## Source

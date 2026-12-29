@@ -7,6 +7,7 @@
 #include "Rendering/Vulkan/Libraries/LVulkanPipelinesLibrary.h"
 #include "Rendering/Vulkan/Objects/MGpuZone.h"
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
+#include "Rendering/Vulkan/Objects/MVulkanFlatLights.h"
 #include "Rendering/Vulkan/Objects/MVulkanScene.h"
 #include "Rendering/Vulkan/Objects/MVulkanScenePipelines.h"
 
@@ -29,6 +30,7 @@ void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, con
 {
     // How many scenes each target has had this frame, by its serial
     TMap<uint64, int32> ScenesOfTarget;
+    TMap<uint64, int32> FlatViewsOfTarget;
     for (const FDrawPass& Pass : List.Passes)
     {
         if (Pass.Batches.IsEmpty() && !Pass.Clear.IsSet() && !Pass.Scene.IsSet())
@@ -46,7 +48,14 @@ void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, con
             ++Index;
             Scene->Record(Commands, *this, Pass.Scene.GetValue(), ViewKey, TargetSerial, FrameNumber);
         }
-        RecordPass(Commands, Slot, Pass, Target, ViewKey);
+        TArray<uint32> Lights;
+        for (const FDrawFlatView& View : Pass.FlatViews)
+        {
+            int32& Index = FlatViewsOfTarget.FindOrAdd(TargetSerial);
+            Lights.Add(FlatLights->Record(Commands, *this, View, (TargetSerial << 8) | static_cast<uint64>(LMathLibrary::Min(Index, 255)), Current, FrameNumber));
+            ++Index;
+        }
+        RecordPass(Commands, Slot, Pass, Target, ViewKey, Lights);
 
         // A drawn target is ready to be read, by later passes or the UI
         if (Pass.Target != nullptr)
@@ -57,7 +66,7 @@ void MVulkanFrames::RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, con
 }
 
 void MVulkanFrames::RecordPass(
-    VkCommandBuffer Commands, FFrameSlot& Slot, const FDrawPass& Pass, FVulkanImage& Target, uint64 ViewKey)
+    VkCommandBuffer Commands, FFrameSlot& Slot, const FDrawPass& Pass, FVulkanImage& Target, uint64 ViewKey, TArrayView<const uint32> Lights)
 {
     LVulkanBarriersLibrary::Use(Commands, FrameNumber, FGpuAccess(Target, EGpuUse::ColorTarget));
     const FColor Clear = Pass.Clear.IsSet() ? Pass.Clear.GetValue() : FColor::Black();
@@ -74,7 +83,7 @@ void MVulkanFrames::RecordPass(
         const MGpuZone Zone(*this, Commands, "GPU.Tonemap");
         Scene->Composite(Commands, *this, Pass.Scene.GetValue(), ViewKey);
     }
-    RecordBatches(Commands, Slot, Pass, Target);
+    RecordBatches(Commands, Slot, Pass, Target, Lights);
 
     // The scene's shapes on top come last, over the 2D drawing too
     if (Pass.Scene.IsSet())
@@ -86,7 +95,7 @@ void MVulkanFrames::RecordPass(
 }
 
 void MVulkanFrames::RecordBatches(
-    VkCommandBuffer Commands, FFrameSlot& Slot, const FDrawPass& Pass, const FVulkanImage& Target)
+    VkCommandBuffer Commands, FFrameSlot& Slot, const FDrawPass& Pass, const FVulkanImage& Target, TArrayView<const uint32> Lights)
 {
     const MVulkanScenePipelines& Pipelines = Scene->GetPipelines();
     const VkDeviceSize Offset = 0;
@@ -122,6 +131,7 @@ void MVulkanFrames::RecordBatches(
         FSpriteConstants Constants;
         Constants.Scale = FVector2(2.0f / Size.X, 2.0f / Size.Y);
         Constants.Offset = FVector2(-1.0f, -1.0f);
+        Constants.Light = Lights.IsValidIndex(Batch.FlatView) ? Lights[Batch.FlatView] : 0;
         Pipelines.PushConstants(Commands, Constants);
         vkCmdDrawIndexed(Commands, Batch.IndexCount, 1, Batch.FirstIndex, 0, 0);
         CountDraws(1);

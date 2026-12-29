@@ -54,6 +54,7 @@ public: // Functions
     [[nodiscard]] TOptional<FVector> FindLastStill(const FVector& From, const FVector& To) const override;
     [[nodiscard]] uint64 GetStillNumber(const FVector& Min, const FVector& Max) const override;
     [[nodiscard]] bool MayHaveSolid(const FVector& Min, const FVector& Max) const override;
+    void AddBodies(MWorld& World, const FVector& Min, const FVector& Max, TArray<FSolidBody>& Out) const override;
     //~ End ISolids
     [[nodiscard]] const ISolids* GetSolids() const override { return this; }
 

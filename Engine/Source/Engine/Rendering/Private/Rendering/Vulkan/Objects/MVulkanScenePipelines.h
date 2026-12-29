@@ -142,6 +142,9 @@ enum class EScenePipeline : uint8
     CloudMarch,
     CloudSmooth,
 
+    /** The lights of a 2D scene, added up in a picture */
+    FlatLights,
+
     /** 2D sprites drawn over what is there, those whose light is added to it, and 2D layers added up */
     Sprites,
     AddedSprites,

@@ -30,6 +30,7 @@ FRenderFrame LGameDrawingLibrary::Draw(MApplicationClient& Client, MWorld& World
     // The game's own 2D drawing shows in the view mode too; the debug shapes draw over it as usual
     Renderer.SetViewMode(Frame.Scene.ViewMode);
     Client.OnRenderBackground(Renderer);
+    WorldRenderer.LightSprites(World, Frame, Renderer.GetCamera());
     WorldRenderer.DrawSprites(Frame);
     Client.OnRender(Renderer);
     Renderer.SetViewMode(ESceneViewMode::Lit);

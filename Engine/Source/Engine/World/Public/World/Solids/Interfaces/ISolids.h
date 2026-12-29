@@ -1,5 +1,6 @@
 #pragma once
 
+#include "Core/Math/Types/FTransform.h"
 #include "World/Types/FEntity.h"
 
 // Where a line meets something solid
@@ -14,6 +15,25 @@ struct FSolidHit final
 
     /** How far that is from the start of the line, in centimeters */
     float Distance = 0.0f;
+};
+
+// Something solid with a simple shape: a ball, a capsule or a box. In a 2D scene it reaches far to both sides of the plane, so a circle is a
+// capsule that points off the plane
+struct FSolidBody final
+{
+    /** What it belongs to */
+    FEntity Entity;
+
+    /** Where its middle was before the last step and is after it, with its turn and without a scale */
+    FTransform Before;
+    FTransform Now;
+
+    /** Half the size of a box; zero for what is round */
+    FVector HalfSize;
+
+    /** The radius of a ball or a capsule, and how far the two ends of a capsule are from its middle along Z, in centimeters */
+    float Radius = 0.0f;
+    float HalfLength = 0.0f;
 };
 
 // What is solid in a world, such as the colliders of its physics. Several threads can ask it at once, while no step runs
@@ -38,4 +58,8 @@ public: // Functions
 
     /** True when something solid is in the box from Min to Max */
     [[nodiscard]] virtual bool HasSolid(const FVector& Min, const FVector& Max) const { return MayHaveSolid(Min, Max); }
+
+    /** Adds the solid things in World that come close to the box from Min to Max and have a simple shape, so not the ground or a mesh. Those of
+     * a 2D scene are there while the scene is edited too, when no physics runs */
+    virtual void AddBodies(class MWorld&, const FVector&, const FVector&, TArray<FSolidBody>&) const {}
 };

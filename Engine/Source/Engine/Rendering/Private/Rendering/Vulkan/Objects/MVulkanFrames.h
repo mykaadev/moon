@@ -134,6 +134,9 @@ private: // Types
 
         /** Then is added */
         FVector2 Offset;
+
+        /** The picture of the light on them, among all textures; 0 for what shows as it is */
+        uint32 Light = 0;
     };
 
     /** What the frame drew, counted for Insights */
@@ -174,13 +177,13 @@ private:
     /** Records the passes of List */
     void RecordPasses(VkCommandBuffer Commands, FFrameSlot& Slot, const struct FDrawList& List);
 
-    /** Records Pass into Target: scene image, sprite batches, then the scene's shapes on top */
+    /** Records Pass into Target: scene image, sprite batches, then the scene's shapes on top. Lights are the pictures of its 2D lights */
     void RecordPass(VkCommandBuffer Commands, FFrameSlot& Slot, const struct FDrawPass& Pass,
-        struct FVulkanImage& Target, uint64 ViewKey);
+        struct FVulkanImage& Target, uint64 ViewKey, TArrayView<const uint32> Lights);
 
-    /** Records Pass's sprite batches into Target */
-    void RecordBatches(
-        VkCommandBuffer Commands, FFrameSlot& Slot, const struct FDrawPass& Pass, const struct FVulkanImage& Target);
+    /** Records Pass's sprite batches into Target, lit by Lights */
+    void RecordBatches(VkCommandBuffer Commands, FFrameSlot& Slot, const struct FDrawPass& Pass, const struct FVulkanImage& Target,
+        TArrayView<const uint32> Lights);
 
     /** Adds the GPU times of Slot to the trace */
     void TraceTimes(const FFrameSlot& Slot);
@@ -212,6 +215,9 @@ private: // Variables
 
     /** Draws 3D scenes */
     TUniquePtr<class MVulkanScene> Scene;
+
+    /** Draws the light of 2D scenes */
+    TUniquePtr<class MVulkanFlatLights> FlatLights;
 
     /** True while the UI draws with Vulkan */
     bool bUIStarted = false;

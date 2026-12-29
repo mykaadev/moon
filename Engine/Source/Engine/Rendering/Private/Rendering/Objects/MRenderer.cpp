@@ -180,6 +180,8 @@ void MRenderer::BeginFrame(float DeltaTime)
     DrawList->Vertices.Clear();
     DrawList->Indices.Clear();
     DrawList->Passes.Clear();
+    DrawList->FlatLights.Clear();
+    DrawList->FlatDistances.Clear();
     Target = nullptr;
     Viewport.Reset();
     UI = nullptr;

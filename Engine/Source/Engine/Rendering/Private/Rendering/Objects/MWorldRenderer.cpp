@@ -9,6 +9,7 @@
 #include "Rendering/Assets/AStaticMeshAsset.h"
 #include "Rendering/Assets/ATextureAsset.h"
 #include "Rendering/Libraries/LDebugShapesLibrary.h"
+#include "Rendering/Libraries/LFlatLightsLibrary.h"
 #include "Rendering/Libraries/LRenderFramesLibrary.h"
 #include "Rendering/Libraries/LRenderViewsLibrary.h"
 #include "Rendering/Libraries/LSpriteBatchesLibrary.h"
@@ -19,7 +20,9 @@
 #include "World/Components/CStaticMeshComponent.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Debug/Subsystems/SDebugDrawSubsystem.h"
+#include "World/Debug/Types/DebugTypes.h"
 #include "World/Objects/MWorld.h"
+#include "World/Solids/Objects/MWorldSolids.h"
 
 static constexpr FLogCategory LogWorldRenderer = FLogCategory("World");
 
@@ -201,7 +204,7 @@ void MWorldRenderer::DrawLights(const FRenderFrame& Frame)
         {
             Renderer.DrawLight(Light);
         }
-        if (Frame.bLightRanges)
+        if (Frame.bLightRanges && !Frame.Plane.bFlat)
         {
             LRenderViewsLibrary::DrawLightRange(Renderer, Light);
         }
@@ -352,6 +355,65 @@ void MWorldRenderer::TakeParticles(const FRenderFrame& Frame, TArray<FRenderPart
     });
 }
 
+bool MWorldRenderer::LightSprites(MWorld& World, const FRenderFrame& Frame, const FCameraView& Camera)
+{
+    if (!LFlatLightsLibrary::AreLit(Frame))
+    {
+        return false;
+    }
+    ENGINE_TRACE_SCOPE("Render.FlatLights");
+
+    // The box of the plane that the view sees. One that looks past the plane sees far, and light is not looked for beyond that
+    static constexpr float Farthest = 100000.0f;
+    const FVector2 Size = Renderer.GetOutputSize();
+    const FVector2 Eye = Frame.Plane.ToPlane(Camera.Location);
+    FVector2 Min = Eye;
+    FVector2 Max = Eye;
+    for (const FVector2 Corner : {FVector2(), FVector2(Size.X, 0.0f), Size, FVector2(0.0f, Size.Y)})
+    {
+        const FVector Start = Camera.GetRayStart(Corner, Size);
+        const FVector Way = Camera.GetRayDirection(Corner, Size);
+        const float Toward = Frame.Plane.GetDepth(Way);
+        const float Distance = LMathLibrary::Abs(Toward) > 1.0e-4f ? -Frame.Plane.GetDepth(Start) / Toward : -1.0f;
+        const FVector2 Seen = Frame.Plane.ToPlane(Start + Way * (Distance >= 0.0f || Camera.bOrthographic ? LMathLibrary::Clamp(Distance, -Farthest, Farthest) : Farthest));
+        Min = FVector2(LMathLibrary::Min(Min.X, Seen.X), LMathLibrary::Min(Min.Y, Seen.Y));
+        Max = FVector2(LMathLibrary::Max(Max.X, Seen.X), LMathLibrary::Max(Max.Y, Seen.Y));
+    }
+
+    FFlatLights Lights = LFlatLightsLibrary::Make(Frame, Min, Max);
+    if (!Lights.Distances.IsEmpty())
+    {
+        FVector2 Low = Min;
+        FVector2 High = Max;
+        for (const FFlatLight& Light : Lights.Each)
+        {
+            const FVector2 Reach = FVector2(Light.Range, Light.Range);
+            Low = FVector2(LMathLibrary::Min(Low.X, Light.Position.X - Reach.X), LMathLibrary::Min(Low.Y, Light.Position.Y - Reach.Y));
+            High = FVector2(LMathLibrary::Max(High.X, Light.Position.X + Reach.X), LMathLibrary::Max(High.Y, Light.Position.Y + Reach.Y));
+        }
+        TArray<FSolidBody> Bodies;
+        World.GetSolids().AddBodies(World, Frame.Plane.FromPlane(Low), Frame.Plane.FromPlane(High), Bodies);
+        LFlatLightsLibrary::AddShadows(Bodies, Frame.Alpha, Lights);
+        ENGINE_TRACE_COUNTER("Render.FlatBodies", Bodies.Num());
+    }
+
+    // The exposure follows the light of what is seen, as that of a 3D scene does
+    const FExposureSettings& Exposure = Frame.Scene.Exposure;
+    float Ev = Exposure.ExposureValue;
+    if (Exposure.bAutomatic)
+    {
+        const float Wanted = LMathLibrary::Clamp(LFlatLightsLibrary::Measure(Lights, Min, Max), Exposure.MinimumExposureValue,
+            LMathLibrary::Max(Exposure.MinimumExposureValue, Exposure.MaximumExposureValue));
+        const float* const Before = FlatExposures.Find(Renderer.GetRenderTarget());
+        Ev = Before != nullptr ? LMathLibrary::Lerp(*Before, Wanted, 1.0f - LMathLibrary::Exp(-Renderer.GetFrameSeconds() * Exposure.AdaptationSpeed)) : Wanted;
+        FlatExposures.Add(Renderer.GetRenderTarget(), Ev);
+    }
+    Lights.Exposure = LFlatLightsLibrary::GetScale(Ev - Exposure.Compensation);
+    Renderer.SetFlatLights(Lights, Camera);
+    ENGINE_TRACE_COUNTER("Render.FlatLights", Lights.Each.Num());
+    return true;
+}
+
 void MWorldRenderer::DrawSprites(const FRenderFrame& Frame)
 {
     if (!Frame.bFlatEffects || Frame.Scene.Particles.IsEmpty())
@@ -398,7 +460,7 @@ void MWorldRenderer::DrawFlatParticles(const FRenderParticles& Particles, const 
     TArray<FRenderVertex> Vertices;
     TArray<int32> Indices;
     LSpriteBatchesLibrary::AddParticles(Vertices, Indices, Particles, Plane, Renderer.GetCamera(), Renderer.GetOutputSize());
-    Renderer.DrawTriangles(Texture, Vertices, Indices, Particles.bAdds);
+    Renderer.DrawTriangles(Texture, Vertices, Indices, Particles.bAdds, Particles.bLit);
 }
 
 const ATextureAsset* MWorldRenderer::FindDot()
@@ -446,7 +508,7 @@ void MWorldRenderer::DrawSpriteRun(TArrayView<const FRenderSprite> Sprites)
         {
             LSpriteBatchesLibrary::AddQuad(Vertices, Indices, Sprites[Index], Camera, OutputSize, Texture->GetSize());
         }
-        Renderer.DrawTriangles(Texture, Vertices, Indices);
+        Renderer.DrawTriangles(Texture, Vertices, Indices, false, Batch.bLit);
     }
     ENGINE_TRACE_COUNTER("Render.Sprites", Sprites.Num());
     ENGINE_TRACE_COUNTER("Render.SpriteBatches", Batches.Num());
@@ -465,6 +527,13 @@ const ATextureAsset* MWorldRenderer::FindTexture(FAssetId Id)
 
 void MWorldRenderer::DrawDebug(const FRenderFrame& Frame)
 {
+    if (Frame.bLightRanges && Frame.Plane.bFlat)
+    {
+        for (const FRenderLight& Light : Frame.Lights)
+        {
+            LRenderViewsLibrary::DrawFlatLightRange(Renderer, Frame.Plane, Light);
+        }
+    }
     for (const FDebugShape& Shape : Frame.DebugShapes)
     {
         LDebugShapesLibrary::Draw(Renderer, Frame.Plane, Shape);

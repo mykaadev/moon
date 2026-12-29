@@ -32,6 +32,7 @@ FRenderFrame LRenderFramesLibrary::Build(
         World.GetViews().Add(Frame.Scene.GetWorldView());
     }
     const FFoundLights Found = AddLights(World, Frame.Scene);
+    Frame.bEvenLight = Found.bAny;
     Frame.bSeveralSuns = Found.SunCount > 1;
     Frame.bSeveralSkies = Found.SkyCount > 1;
     AddLocalLights(World, Alpha, Frame.Lights);
@@ -114,6 +115,7 @@ void LRenderFramesLibrary::AddSprites(
         Entry.Sprite.Texture = Sprite.Texture;
         Entry.Sprite.Angle = Plane.ToPlaneAngle(Blended.Rotation);
         Entry.Sprite.Tint = Sprite.Tint;
+        Entry.Sprite.bLit = Sprite.bLit;
         const FSpriteShape Shape = FindShape(Sprite, Blended);
         Entry.Sprite.Center = FindCenter(Shape, Blended);
         Entry.Sprite.Size = Shape.Size;
@@ -264,8 +266,8 @@ void LRenderFramesLibrary::AddLocalLights(
         if (Entity.IsActive() && Light.Intensity > 0.0f && (!IsShown.IsSet() || IsShown(Entity)))
         {
             const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
-            OutLights.Add(MakeLight(Blended.Location, FVector::Forward(), FLinearColor::FromColor(Light.Color),
-                Light.Intensity, Light.Range, 0.0f, 180.0f));
+            OutLights.Emplace(MakeLight(Blended.Location, FVector::Forward(), FLinearColor::FromColor(Light.Color),
+                Light.Intensity, Light.Range, 0.0f, 180.0f)).Flat = Light.Flat;
         }
     });
     World.Each<CSpotLightComponent, CTransformComponent>(
@@ -276,8 +278,8 @@ void LRenderFramesLibrary::AddLocalLights(
         {
             const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
             const FVector Axis = Blended.Rotation.RotateVector(FVector::Forward());
-            OutLights.Add(MakeLight(Blended.Location, Axis, FLinearColor::FromColor(Light.Color), Light.Intensity,
-                Light.Range, Light.InnerConeAngle, Light.OuterConeAngle));
+            OutLights.Emplace(MakeLight(Blended.Location, Axis, FLinearColor::FromColor(Light.Color), Light.Intensity,
+                Light.Range, Light.InnerConeAngle, Light.OuterConeAngle)).Flat = Light.Flat;
         }
     });
 }

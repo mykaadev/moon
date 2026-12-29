@@ -4,6 +4,7 @@
 #include "Rendering/Libraries/LDebugShapesLibrary.h"
 #include "Rendering/Libraries/LRenderViewsLibrary.h"
 #include "Rendering/Types/FDrawList.h"
+#include "Rendering/Types/FFlatLights.h"
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
 
 // The texture coordinates of a quad that shows a whole texture
@@ -61,11 +62,48 @@ void MRenderer::DrawWorldLine(FVector2 From, FVector2 To, FColor Color)
     DrawLine(Camera.PlaneToScreen(From, OutputSize), Camera.PlaneToScreen(To, OutputSize), Color);
 }
 
-void MRenderer::DrawTriangles(
-    const ATextureAsset* Texture, TArrayView<const FRenderVertex> Vertices, TArrayView<const int32> Indices, bool bAdds)
+void MRenderer::SetFlatLights(const FFlatLights& Lights, const FCameraView& View)
+{
+    // A point of the plane in clip space without depth. It moves evenly along the plane, in perspective too
+    const FVector2 Size = GetOutputSize();
+    const auto ToClip = [&View, &Lights, Size](FVector2 Point)
+    {
+        const FVector Offset = Lights.Plane.FromPlane(Point) - View.Location;
+        const float Scale = View.bOrthographic ? View.PixelsPerCentimeter : Size.Y * View.FocalPerHeight;
+        return FVector(FVector::DotProduct(Offset, View.Right) * Scale * 2.0f / Size.X, -FVector::DotProduct(Offset, View.Up) * Scale * 2.0f / Size.Y,
+            View.bOrthographic ? 1.0f : FVector::DotProduct(Offset, View.Forward));
+    };
+    const FVector Origin = ToClip(FVector2());
+    FDrawFlatView Drawn;
+    Drawn.Size = Size;
+    Drawn.Even = Lights.Even * Lights.Exposure;
+    Drawn.Right = ToClip(FVector2(1.0f, 0.0f)) - Origin;
+    Drawn.Up = ToClip(FVector2(0.0f, 1.0f)) - Origin;
+    Drawn.FirstLight = DrawList->FlatLights.Num();
+    Drawn.LightCount = Lights.Each.Num();
+    const uint32 FirstDistance = static_cast<uint32>(DrawList->FlatDistances.Num());
+    DrawList->FlatDistances.Append(Lights.Distances);
+    for (const FFlatLight& Light : Lights.Each)
+    {
+        FDrawFlatLight& Each = DrawList->FlatLights.Emplace();
+        Each.Clip = ToClip(Light.Position);
+        Each.Range = Light.Range;
+        Each.Intensity = FVector(Light.Intensity.R, Light.Intensity.G, Light.Intensity.B) * Lights.Exposure;
+        Each.Height = Light.Height;
+        Each.Direction = Light.Direction;
+        Each.Depth = Light.Depth;
+        Each.CosInner = Light.CosInner;
+        Each.CosOuter = Light.CosOuter;
+        Each.Size = Light.Size;
+        Each.FirstDistance = Light.FirstDistance != IndexNone ? FirstDistance + static_cast<uint32>(Light.FirstDistance) : FDrawFlatLight::NoShadows;
+    }
+    DrawList->Passes.Last().FlatViews.Add(Drawn);
+}
+
+void MRenderer::DrawTriangles(const ATextureAsset* Texture, TArrayView<const FRenderVertex> Vertices, TArrayView<const int32> Indices, bool bAdds, bool bLit)
 {
     const uint32 TextureIndex = Texture != nullptr ? Texture->Image->TextureIndex : 0;
-    FDrawBatch& Batch = GetBatch(bAdds);
+    FDrawBatch& Batch = GetBatch(bAdds, bLit);
     const uint32 First = static_cast<uint32>(DrawList->Vertices.Num());
     FDrawVertex Drawn;
     Drawn.Texture = TextureIndex;
@@ -156,17 +194,18 @@ FColor MRenderer::GetViewColor(FColor Color, const FDrawBatch& Batch) const
     return LRenderViewsLibrary::GetComplexityColor(1).WithAlpha(Color.A);
 }
 
-FDrawBatch& MRenderer::GetBatch(bool bAdds)
+FDrawBatch& MRenderer::GetBatch(bool bAdds, bool bLit)
 {
     const FViewportArea Area = GetViewport();
     TArray<FDrawBatch>& Batches = DrawList->Passes.Last().Batches;
     const uint32 NextIndex = static_cast<uint32>(DrawList->Indices.Num());
     const bool bLayers = LRenderViewsLibrary::HasLayers(ViewMode);
+    const int32 FlatView = bLit ? DrawList->Passes.Last().FlatViews.Num() - 1 : IndexNone;
     if (!Batches.IsEmpty())
     {
         FDrawBatch& Last = Batches.Last();
         if (Last.ViewportPosition == Area.Position && Last.ViewportSize == Area.Size
-            && Last.FirstIndex + Last.IndexCount == NextIndex && Last.bLayers == bLayers && Last.bAdds == bAdds)
+            && Last.FirstIndex + Last.IndexCount == NextIndex && Last.bLayers == bLayers && Last.bAdds == bAdds && Last.FlatView == FlatView)
         {
             return Last;
         }
@@ -177,5 +216,6 @@ FDrawBatch& MRenderer::GetBatch(bool bAdds)
     Batch.FirstIndex = NextIndex;
     Batch.bLayers = bLayers;
     Batch.bAdds = bAdds;
+    Batch.FlatView = FlatView;
     return Batch;
 }

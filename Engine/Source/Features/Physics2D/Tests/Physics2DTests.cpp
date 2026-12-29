@@ -5,6 +5,8 @@
 #include "Physics2D/Types/FBody2DEvents.h"
 #include "World/Components/CSceneSettingsComponent.h"
 #include "World/Components/CTransformComponent.h"
+#include "World/Scenes/Libraries/LSceneLibrary.h"
+#include "World/Solids/Interfaces/ISolids.h"
 #include "World/Types/FScenePlane.h"
 
 #include <doctest/doctest.h>
@@ -135,6 +137,16 @@ TEST_CASE("A dynamic body falls with the scene's gravity, in centimeters, and re
     CHECK(LMathLibrary::Abs(FPhysicsTest::GetPosition(Ball).X) < 0.01f);
     CHECK(Test.Physics.IsTouching(Ball, Floor));
     CHECK(FPhysicsTest::GetPosition(Floor) == FVector2(0.0f, 0.0f));
+
+    // Lights and cloth ask for what is near them in a 2D scene: the floor, but not the ball above it
+    TArray<FSolidBody> Near;
+    Test.Physics.AddBodies(*Test.World, FVector(-80.0f, 500.0f, 0.0f), FVector(20.0f, 600.0f, 0.0f), Near);
+    CHECK(Near.IsEmpty());
+    LSceneLibrary::FindSettings(*Test.World).EditComponent<CSceneSettingsComponent>().bFlat = true;
+    Test.Physics.AddBodies(*Test.World, FVector(-80.0f, 500.0f, 0.0f), FVector(20.0f, 600.0f, 0.0f), Near);
+    REQUIRE(Near.Num() == 1);
+    CHECK(Near[0].Entity == Floor);
+    CHECK(Near[0].Now.Rotation.RotateVector(FVector(Near[0].HalfSize.X, 0.0f, 0.0f)).Equals(FVector(0.0f, 1000.0f, 0.0f), 0.1f));
 }
 
 TEST_CASE("A body under another body goes where the physics takes it, also when it was made first")

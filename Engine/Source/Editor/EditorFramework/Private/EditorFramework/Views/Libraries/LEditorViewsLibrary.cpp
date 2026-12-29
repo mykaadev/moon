@@ -59,6 +59,7 @@ FRenderFrame LEditorViewsLibrary::MakeFrame(MWorld& World, const MEditorViewCame
     {
         SetDefaultLight(Scene);
     }
+    Frame.bEvenLight = Found.bAny;
     Frame.bSeveralSuns = Found.SunCount > 1;
     Frame.bSeveralSkies = Found.SkyCount > 1;
     return Frame;

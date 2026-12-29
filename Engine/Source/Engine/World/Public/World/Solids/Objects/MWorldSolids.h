@@ -19,6 +19,7 @@ public: // Functions
     [[nodiscard]] uint64 GetStillNumber(const FVector& Min, const FVector& Max) const override;
     [[nodiscard]] bool MayHaveSolid(const FVector& Min, const FVector& Max) const override;
     [[nodiscard]] bool HasSolid(const FVector& Min, const FVector& Max) const override;
+    void AddBodies(class MWorld& World, const FVector& Min, const FVector& Max, TArray<FSolidBody>& Out) const override;
     //~ End ISolids
 
 private: // Variables

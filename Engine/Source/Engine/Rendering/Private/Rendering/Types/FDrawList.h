@@ -41,6 +41,63 @@ struct FDrawBatch final
 
     /** True to add the light of each triangle to what is there, by its alpha */
     bool bAdds = false;
+
+    /** Which of the pass's FlatViews lights it; IndexNone for what shows as it is */
+    int32 FlatView = IndexNone;
+};
+
+// A light on the plane of a 2D scene, as its shader reads it
+struct FDrawFlatLight final
+{
+    /** Stands in FirstDistance for a light without shadows */
+    static constexpr uint32 NoShadows = 0xFFFFFFFF;
+
+    /** Where it is on the picture, in clip space without depth */
+    FVector Clip;
+
+    /** How far it reaches, in centimeters */
+    float Range = 0.0f;
+
+    /** Its brightness in candela, times its color and the exposure */
+    FVector Intensity;
+
+    /** How far in front of the plane it hangs, in centimeters */
+    float Height = 50.0f;
+
+    /** The way it shines: right and up on the plane, then off it */
+    FVector Direction;
+
+    /** How far off the plane its cone starts */
+    float Depth = 0.0f;
+
+    /** The cosines of the angles from its axis inside which it shines fully, and where its light ends */
+    float CosInner = -1.0f;
+    float CosOuter = -2.0f;
+
+    /** How wide it is, in centimeters */
+    float Size = 0.0f;
+
+    /** Where in the list's FlatDistances its own start */
+    uint32 FirstDistance = NoShadows;
+};
+static_assert(sizeof(FDrawFlatLight) == 64, "The shader of 2D lights reads 64 bytes per light");
+
+// The light on the plane of a 2D scene as one view sees it
+struct FDrawFlatView final
+{
+    /** The size of the view, in pixels */
+    FVector2 Size;
+
+    /** The light that falls everywhere alike, times the exposure */
+    FLinearColor Even;
+
+    /** How one centimeter to the right and one up on the plane move a point in clip space without depth */
+    FVector Right;
+    FVector Up;
+
+    /** Its run in the list's FlatLights */
+    int32 FirstLight = 0;
+    int32 LightCount = 0;
 };
 
 // A line, point or billboard in a 3D scene, as the shapes shader reads it
@@ -211,6 +268,9 @@ struct FDrawPass final
     /** The 3D scene drawn first, if any */
     TOptional<FDrawScene> Scene;
 
+    /** The lights of 2D scenes that Batches name */
+    TArray<FDrawFlatView> FlatViews;
+
     /** The triangles, in order */
     TArray<FDrawBatch> Batches;
 };
@@ -223,6 +283,10 @@ struct FDrawList final
 
     /** Three per triangle, each naming a vertex */
     TArray<uint32> Indices;
+
+    /** The lights of the 2D scenes in view, and how far those with shadows shine in each way */
+    TArray<FDrawFlatLight> FlatLights;
+    TArray<float> FlatDistances;
 
     /** The passes, in order */
     TArray<FDrawPass> Passes;

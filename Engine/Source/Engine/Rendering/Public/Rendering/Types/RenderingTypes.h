@@ -533,6 +533,9 @@ struct FRenderLight final
 
     /** The cosine of the angle where its light ends; below -1 for a point light */
     float CosOuter = -2.0f;
+
+    /** How it shines in a 2D scene */
+    FFlatLightSettings Flat;
 };
 
 // One mesh to draw and how it looks, as it is this frame

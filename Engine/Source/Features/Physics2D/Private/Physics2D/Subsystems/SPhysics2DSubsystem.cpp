@@ -508,6 +508,50 @@ bool SPhysics2DSubsystem::MayHaveSolid(const FVector& Min, const FVector& Max) c
     return !bNone;
 }
 
+void SPhysics2DSubsystem::AddBodies(MWorld& World, const FVector& Min, const FVector& Max, TArray<FSolidBody>& Out) const
+{
+    // Read from the colliders, since a scene that is edited has no bodies. In a 3D scene, what is on the plane is solid only for what is too
+    static constexpr float HalfDepth = 100000.0f;
+    const FScenePlane ScenePlane = FScenePlane::Of(World);
+    if (!ScenePlane.bFlat)
+    {
+        return;
+    }
+    const FVector2 Low = ScenePlane.ToPlane(Min);
+    const FVector2 High = ScenePlane.ToPlane(Max);
+    World.Each<CCollider2DComponent, CTransformComponent>(
+        [&ScenePlane, Low, High, &Out](FEntity Entity, const CCollider2DComponent& Collider, const CTransformComponent& Transform)
+    {
+        const bool bCircle = Collider.Shape == ECollider2DShape::Circle;
+        const float Reach = (bCircle ? Collider.Radius : Collider.Size.Length() * 0.5f) + Collider.Offset.Length();
+        const FVector2 Middle = ScenePlane.ToPlane(Transform.World.Location);
+        if (Collider.bSensor || Middle.X + Reach < Low.X || Middle.Y + Reach < Low.Y || Middle.X - Reach > High.X || Middle.Y - Reach > High.Y
+            || !Entity.IsActive())
+        {
+            return;
+        }
+
+        // A circle has its axis off the plane, and a box is as wide as it is deep there
+        const bool bSide = ScenePlane.Plane == EScenePlane::Side;
+        const auto GetPlace = [&](const FTransform& Place)
+        {
+            const float Angle = ScenePlane.ToPlaneAngle(Place.Rotation);
+            FTransform Made;
+            Made.Location = ScenePlane.FromPlane(ScenePlane.ToPlane(Place.Location) + Collider.Offset.Rotated(Angle));
+            Made.Rotation = !bCircle ? ScenePlane.FromPlaneAngle(Angle) : bSide ? FQuat::FromAxisAngle(FVector::Right(), LMathLibrary::Pi * 0.5f) : FQuat();
+            return Made;
+        };
+        FSolidBody& Body = Out.Emplace();
+        Body.Entity = Entity;
+        Body.Now = GetPlace(Transform.World);
+        Body.Before = Transform.bMoved ? GetPlace(Transform.PreviousWorld) : Body.Now;
+        const FVector2 Half = Collider.Size * 0.5f;
+        Body.HalfSize = bCircle ? FVector() : bSide ? FVector(HalfDepth, Half.X, Half.Y) : FVector(Half.X, Half.Y, HalfDepth);
+        Body.Radius = bCircle ? Collider.Radius : 0.0f;
+        Body.HalfLength = bCircle ? HalfDepth : 0.0f;
+    });
+}
+
 void SPhysics2DSubsystem::OverlapShapes(const FVector& Min, const FVector& Max, bool (*Found)(b2ShapeId Shape, void* Context), void* Context) const
 {
     if (Plane.bFlat)

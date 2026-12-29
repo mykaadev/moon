@@ -5,13 +5,14 @@ TArray<FSpriteBatch> LSpriteBatchesLibrary::MakeBatches(TArrayView<const FRender
     TArray<FSpriteBatch> Batches;
     for (int32 Index = 0; Index < Sprites.Num(); ++Index)
     {
-        if (!Batches.IsEmpty() && Batches.Last().Texture == Sprites[Index].Texture)
+        if (!Batches.IsEmpty() && Batches.Last().Texture == Sprites[Index].Texture && Batches.Last().bLit == Sprites[Index].bLit)
         {
             ++Batches.Last().Count;
             continue;
         }
         FSpriteBatch Batch;
         Batch.Texture = Sprites[Index].Texture;
+        Batch.bLit = Sprites[Index].bLit;
         Batch.First = Index;
         Batch.Count = 1;
         Batches.Add(Batch);
