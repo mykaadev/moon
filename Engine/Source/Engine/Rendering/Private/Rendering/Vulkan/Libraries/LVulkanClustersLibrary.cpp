@@ -92,9 +92,21 @@ void LVulkanClustersLibrary::Plan(FVulkanScenePass& Pass, TArrayView<const MInst
         }
     }
 
-    // When they ask for too much, those that used it last time come first, and what does not fit is drawn whole
-    const TArray<uint64> Used = ReadUsed(Pass, Asked.Num());
-    const TArray<uint64> Shares = LClusterRoomLibrary::Share(Asked, Used, static_cast<uint64>(Pass.Scene->MostClusters));
+    // What did not fit was drawn whole, so there is room for it from now on. When there cannot be, those that used it last time come first
+    FVulkanViewState& State = *Pass.State;
+    TArray<uint64> Used;
+    if (const TArray<FClusterBin> Last = ReadUsed(Pass, Asked.Num() + 1); !Last.IsEmpty())
+    {
+        for (int32 Index = 0; Index < Asked.Num(); ++Index)
+        {
+            Used.Add(Last[Index].Reserved);
+        }
+        const FClusterBin& Lack = Last[Asked.Num()];
+        State.TaskRoom = LMathLibrary::Max(State.TaskRoom, LClusterRoomLibrary::AddSpare(Lack.Reserved));
+        State.ShadowTaskRoom = LMathLibrary::Max(State.ShadowTaskRoom, LClusterRoomLibrary::AddSpare(Lack.Count));
+    }
+    GrowRoom(Pass, LClusterRoomLibrary::GetWanted(Asked, Used));
+    const TArray<uint64> Shares = LClusterRoomLibrary::Share(Asked, Used, State.ClusterRoom);
     uint64 ShadowDraws = 0;
     for (int32 Index = 0; Index < Asked.Num(); ++Index)
     {
@@ -106,8 +118,11 @@ void LVulkanClustersLibrary::Plan(FVulkanScenePass& Pass, TArrayView<const MInst
         Plan.DrawCapacity += Bin.Capacity;
         Plan.Bins.Add(Bin);
     }
-    Tasks = LMathLibrary::Min<uint64>(Tasks, MostTasks);
-    Plan.ShadowTaskCapacity = static_cast<uint32>(LMathLibrary::Min<uint64>(ShadowTasks, MostTasks - Tasks));
+    Plan.Bins.Emplace();
+    Tasks = LMathLibrary::Min(Tasks, LMathLibrary::Clamp(State.TaskRoom, FirstTaskRoom, MostTasks));
+    const uint64 Rest = FirstTaskRoom - LMathLibrary::Min(Tasks, FirstTaskRoom);
+    Plan.ShadowTaskCapacity =
+        static_cast<uint32>(LMathLibrary::Min(ShadowTasks, LMathLibrary::Clamp(State.ShadowTaskRoom, Rest, MostTasks)));
     Plan.TaskCapacity = static_cast<uint32>(Tasks) + Plan.ShadowTaskCapacity;
 
     // Few meshes need that many, and those past the half become tasks
@@ -118,22 +133,31 @@ void LVulkanClustersLibrary::Plan(FVulkanScenePass& Pass, TArrayView<const MInst
     Plan.ShadowCapacity = Pass.ShadowLevels > 0 ? static_cast<uint32>(ShadowDraws * 2 + LargeCasters) : 0;
 }
 
-TArray<uint64> LVulkanClustersLibrary::ReadUsed(FVulkanScenePass& Pass, int32 BinCount)
+TArray<FClusterBin> LVulkanClustersLibrary::ReadUsed(FVulkanScenePass& Pass, int32 BinCount)
 {
-    TArray<uint64> Used;
+    TArray<FClusterBin> Bins;
     const FVulkanViewSlot& InFlight = Pass.GetSlot();
-    if (InFlight.UsedBinCount == BinCount && BinCount > 0)
+    if (InFlight.UsedBinCount == BinCount)
     {
         Pass.Device->InvalidateBuffer(*InFlight.UsedBins);
-        TArray<FClusterBin> Bins;
         Bins.SetNum(BinCount);
         std::memcpy(Bins.GetData(), InFlight.UsedBins->Mapped, static_cast<size_t>(BinCount) * sizeof(FClusterBin));
-        for (const FClusterBin& Bin : Bins)
-        {
-            Used.Add(Bin.Reserved);
-        }
     }
-    return Used;
+    return Bins;
+}
+
+void LVulkanClustersLibrary::GrowRoom(FVulkanScenePass& Pass, uint64 Wanted)
+{
+    // Each has a draw and a place in the list of what is visible, and buffers grow by more than they need
+    static constexpr uint64 BytesEach = 2 * (sizeof(FClusterDraw) + sizeof(uint32));
+    uint64& Room = Pass.State->ClusterRoom;
+    Room = LMathLibrary::Max(Room, FirstClusterRoom);
+    if (Wanted > Room)
+    {
+        // The rest of the free memory is for textures and meshes that load later
+        Room = LMathLibrary::Clamp(Wanted, Room, Room + Pass.Device->GetFreeMemory() / 4 / BytesEach);
+    }
+    Room = LMathLibrary::Min(Room, static_cast<uint64>(Pass.Scene->MostClusters));
 }
 
 void LVulkanClustersLibrary::CopyUsed(FVulkanScenePass& Pass)
@@ -227,6 +251,7 @@ VkDeviceAddress LVulkanClustersLibrary::Prepare(FVulkanScenePass& Pass)
     }
     Work.TaskCapacity = Plan.TaskCapacity;
     Work.ShadowTaskCapacity = Plan.ShadowTaskCapacity;
+    Work.LackBin = static_cast<uint32>(Plan.Bins.Num() - 1);
     Work.SingleCapacity = Plan.SingleCapacity;
     Work.FirstVisible = Plan.FirstVisible;
     Work.ShowCulled = Pass.Scene->View.ViewMode == ESceneViewMode::ClusterCull ? 1u : 0u;

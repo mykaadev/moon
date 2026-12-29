@@ -136,6 +136,9 @@ public: // Functions
     /** The widest and tallest image the GPU takes, in pixels */
     [[nodiscard]] uint32 GetMaxImageSize() const { return MaxImageSize; }
 
+    /** How many bytes of the GPU's own memory are free, as its driver tells it */
+    [[nodiscard]] uint64 GetFreeMemory() const;
+
     /** The most draws one indirect call may issue */
     [[nodiscard]] uint32 GetMaxIndirectDraws() const { return MaxIndirectDraws; }
 

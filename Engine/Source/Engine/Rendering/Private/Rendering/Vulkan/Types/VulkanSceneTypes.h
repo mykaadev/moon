@@ -165,6 +165,11 @@ struct FVulkanViewState final
     TUniquePtr<FVulkanBuffer> ClusterDraws;
     TUniquePtr<FVulkanBuffer> ClusterShown;
 
+    /** For how many cluster draws, and tasks of the camera and of shadows, there is room. It grows with what the view asked for */
+    uint64 ClusterRoom = 0;
+    uint64 TaskRoom = 0;
+    uint64 ShadowTaskRoom = 0;
+
     /** Which of Seen holds last frame's answers */
     int32 LastSeen = 0;
 
@@ -362,7 +367,7 @@ struct FVulkanGpuScene final
 // The room one view's cluster culling has in one frame
 struct FVulkanClusterPlan final
 {
-    /** The bins, one per run of draws with clusters, and per run that casts shadows */
+    /** The bins, one per run of draws with clusters, and per run that casts shadows; then one for the tasks that did not fit */
     TArray<struct FClusterBin> Bins;
 
     /** By draw of every view in order: the bin of the run it starts, or -1 */

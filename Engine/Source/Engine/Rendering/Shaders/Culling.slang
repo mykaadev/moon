@@ -246,6 +246,10 @@ public struct FClusterWork
 
     // How many of the tasks shadows may take. The others are the camera's, so shadows never hide a mesh
     public uint ShadowTaskCapacity;
+
+    // The bin after those of the runs, which holds how many tasks were asked for when they did not fit: Reserved for the
+    // camera's and Count for those of shadows. The next frames make room for them
+    public uint LackBin;
 };
 
 // What the shaders that cull clusters and blocks of clusters get

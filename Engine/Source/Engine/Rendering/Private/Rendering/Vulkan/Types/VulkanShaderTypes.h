@@ -1069,6 +1069,9 @@ struct FClusterWork final
 
     /** How many of the tasks shadows may take; the others are the camera's */
     uint32 ShadowTaskCapacity = 0;
+
+    /** The bin after those of the runs, where culling writes how many tasks were asked for when they did not fit */
+    uint32 LackBin = 0;
 };
 
 // What the shaders that cull clusters and blocks of clusters get

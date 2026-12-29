@@ -148,11 +148,19 @@ bool AddTasks(uint View, uint Target, FBatchDraw Batch, uint Index, uint Cluster
         {
             InterlockedAdd(Work.Dispatch->Asked, BlockCount, Before);
             bFits = Before + BlockCount <= Work.TaskCapacity - Work.ShadowTaskCapacity;
+            if (!bFits)
+            {
+                InterlockedMax(Work.Bins[Work.LackBin].Reserved, Before + BlockCount);
+            }
         }
         else
         {
             InterlockedAdd(Work.Dispatch->ShadowAsked, BlockCount, Before);
             bFits = Before + BlockCount <= Work.ShadowTaskCapacity;
+            if (!bFits)
+            {
+                InterlockedMax(Work.Bins[Work.LackBin].Count, Before + BlockCount);
+            }
         }
     }
     if (!bFits)

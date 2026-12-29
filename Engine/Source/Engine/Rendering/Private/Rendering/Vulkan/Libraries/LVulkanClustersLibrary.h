@@ -42,8 +42,12 @@ public: // Functions
     static void Draw(FVulkanScenePass& Pass, int32 Command);
 
 public: // Variables
-    /** The most groups of clusters culled at once: 8 rows of the most that every GPU can start side by side */
-    static constexpr uint32 MostTasks = 65535 * 8;
+    /** How many cluster draws a view has room for at first, when its meshes could show that many */
+    static constexpr uint64 FirstClusterRoom = 1024 * 1024;
+
+    /** How many groups of clusters are culled at once at first, and at most for the camera and for shadows: rows of the most that every GPU can start side by side */
+    static constexpr uint64 FirstTaskRoom = 65535 * 8;
+    static constexpr uint64 MostTasks = 65535 * 64;
 
     /** How many clusters one group of the culling shader tests */
     static constexpr uint32 ClustersPerTask = LMeshDetailLibrary::BlockSize;
@@ -58,8 +62,11 @@ public: // Variables
     static constexpr int32 MostUsedBins = 4096;
 
 private: // Functions
-    /** How much room each bin took when this slot was last drawn; empty when it had other bins than BinCount */
-    [[nodiscard]] static TArray<uint64> ReadUsed(FVulkanScenePass& Pass, int32 BinCount);
+    /** The bins as culling left them when this slot was last drawn; empty when it had other bins than BinCount */
+    [[nodiscard]] static TArray<struct FClusterBin> ReadUsed(FVulkanScenePass& Pass, int32 BinCount);
+
+    /** Makes the room of the view as large as Wanted cluster draws, as far as the settings and the free memory of the GPU allow */
+    static void GrowRoom(FVulkanScenePass& Pass, uint64 Wanted);
 
     /** Culls whole blocks of clusters, which adds the tasks for the clusters of the others */
     static void RecordBlocks(FVulkanScenePass& Pass, const FCullConstants& Cull);

@@ -109,9 +109,9 @@ A mesh with more triangles takes longer to cook.
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `r.DetailError` | `1` | How many pixels a mesh may stray from its full shape |
-| `r.MostClusters` | `1048576` | The most clusters that one view has room for, its shadows included |
+| `r.MostClusters` | `16777216` | The most clusters that one view may keep room for, its shadows included |
 
-The engine shares this room between the camera and the shadows, by what each of them used in the frame before. A mesh that does not fit in that room draws whole, so nothing goes missing. The counter `Render.Clusters.DrawnWhole` shows how many did.
+A view starts with little room, and gets more when its meshes need it, as long as the graphics card has memory to spare. The engine shares the room between the camera and the shadows, by what each of them used in the frame before. A mesh that does not fit draws whole until there is more room, so nothing goes missing. The counter `Render.Clusters.DrawnWhole` shows how many did.
 
 ## Counters
 

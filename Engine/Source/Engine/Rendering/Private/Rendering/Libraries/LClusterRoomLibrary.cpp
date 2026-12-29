@@ -6,11 +6,10 @@ TArray<uint64> LClusterRoomLibrary::Share(TArrayView<const uint64> Asked, TArray
     Out.SetNum(Asked.Num());
     if (Used.Num() == Asked.Num())
     {
-        // Half as much again, for what a turn of the camera brings into view before the next answer
         TArray<uint64> Likely;
         for (int32 Index = 0; Index < Asked.Num(); ++Index)
         {
-            Likely.Add(LMathLibrary::Min(Asked[Index], Used[Index] + Used[Index] / 2));
+            Likely.Add(LMathLibrary::Min(Asked[Index], AddSpare(Used[Index])));
         }
         Divide(Likely, Most, Out);
     }
@@ -23,6 +22,16 @@ TArray<uint64> LClusterRoomLibrary::Share(TArrayView<const uint64> Asked, TArray
     }
     Divide(Left, Room, Out);
     return Out;
+}
+
+uint64 LClusterRoomLibrary::GetWanted(TArrayView<const uint64> Asked, TArrayView<const uint64> Used)
+{
+    uint64 Wanted = 0;
+    for (int32 Index = 0; Index < Used.Num(); ++Index)
+    {
+        Wanted += LMathLibrary::Min(Asked[Index], AddSpare(Used[Index]));
+    }
+    return Wanted;
 }
 
 void LClusterRoomLibrary::Divide(TArrayView<const uint64> Wanted, uint64 Room, TArray<uint64>& Out)

@@ -153,6 +153,23 @@ bool MVulkanDevice::ReserveBuffer(TUniquePtr<FVulkanBuffer>& Buffer, VkDeviceSiz
     return true;
 }
 
+uint64 MVulkanDevice::GetFreeMemory() const
+{
+    const VkPhysicalDeviceMemoryProperties* Memory = nullptr;
+    vmaGetMemoryProperties(Allocator, &Memory);
+    VmaBudget Budgets[VK_MAX_MEMORY_HEAPS];
+    vmaGetHeapBudgets(Allocator, Budgets);
+    uint64 Free = 0;
+    for (uint32 Heap = 0; Heap < Memory->memoryHeapCount; ++Heap)
+    {
+        if ((Memory->memoryHeaps[Heap].flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) != 0 && Budgets[Heap].budget > Budgets[Heap].usage)
+        {
+            Free = LMathLibrary::Max<uint64>(Free, Budgets[Heap].budget - Budgets[Heap].usage);
+        }
+    }
+    return Free;
+}
+
 void MVulkanDevice::FlushBuffer(const FVulkanBuffer& Buffer) const
 {
     vmaFlushAllocation(Allocator, Buffer.Allocation, 0, VK_WHOLE_SIZE);

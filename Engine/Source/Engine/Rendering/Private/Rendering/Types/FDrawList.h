@@ -157,7 +157,7 @@ struct FDrawScene final
     uint32 SmoothingStart = 0;
 
     /** The most clusters that the view has room for, its shadows included */
-    int32 MostClusters = 1048576;
+    int32 MostClusters = 16777216;
 
     /** The most pixels that what is drawn may stray from the full mesh */
     float DetailError = 1.0f;

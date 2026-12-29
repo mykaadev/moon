@@ -126,7 +126,7 @@ void MRenderer::ApplySettings()
     bOcclusionCulling = Values.bOcclusionCulling;
     bVisibilityBuffer = Values.bVisibilityBuffer;
     bAntiAliasing = Values.bAntiAliasing;
-    MostClusters = LMathLibrary::Clamp(Values.MostClusters, 0, 16 * 1024 * 1024);
+    MostClusters = LMathLibrary::Max(Values.MostClusters, 0);
     DetailError = LMathLibrary::Max(Values.DetailError, 0.0f);
     if (Swapchain.IsValid())
     {

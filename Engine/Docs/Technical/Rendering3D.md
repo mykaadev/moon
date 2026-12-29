@@ -375,7 +375,7 @@ In C++, the values are the struct `FMaterial`, and `LMaterialsLibrary` reads and
 |---|---|---|
 | `r.DetailError` | 1 | How far a mesh may stray from its full shape, in pixels. See [Selene](Selene.md) |
 | `r.OcclusionCulling` | true | Does not draw meshes that other meshes hide |
-| `r.MostClusters` | 1048576 | The most clusters that one view has room for, its shadows included |
+| `r.MostClusters` | 16777216 | The most clusters that one view may keep room for, its shadows included |
 | `r.VisibilityBuffer` | true | Works out the light of each pixel once, after all meshes are drawn. See [Inside the Renderer](Renderer.md#how-a-pixel-gets-its-light) |
 | `r.ShadowCache` | true | Keeps shadows from frame to frame |
 | `r.AntiAliasing` | true | [Smooths the edges](AntiAliasing.md) of views with perspective |

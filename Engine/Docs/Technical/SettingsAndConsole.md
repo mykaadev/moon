@@ -275,7 +275,7 @@ if (Settings.IsError())
 | `r.VSync` | `true` | Wait for the display between frames |
 | `r.DetailError` | `1` | How far a mesh may stray from its full shape, in pixels. `0` draws every triangle. See [Selene](Selene.md) |
 | `r.OcclusionCulling` | `true` | Do not draw meshes that other things hide |
-| `r.MostClusters` | `1048576` | The most clusters that one view has room for, its shadows included. Meshes that do not fit draw whole |
+| `r.MostClusters` | `16777216` | The most clusters that one view may keep room for, its shadows included. The room grows when meshes need it. Those that do not fit draw whole |
 | `r.VisibilityBuffer` | `true` | Work out the light of each pixel once, after all meshes are drawn. See [Inside the Renderer](Renderer.md#how-a-pixel-gets-its-light) |
 | `r.ShadowCache` | `true` | Keep shadows from frame to frame |
 | `r.AntiAliasing` | `true` | [Smooth the edges](AntiAliasing.md) of 3D views with perspective |
