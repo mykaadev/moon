@@ -174,6 +174,19 @@ Registries.GetRegistry<MAssetEditorRegistry>().Register(MoveTemp(Desc));
 
 The tab saves a change when the field is let go. For an asset that is not one text file, make the class from `MAssetEditor` in place of `MFileAssetEditor`, and write all of its functions: `Read`, `HasChange`, `Save`, `DrawView` and `DrawFields`.
 
+Any asset editor can have more:
+
+| Function | Use |
+| --- | --- |
+| `AddFacts` | Sections in the column on the right, such as the length of a sound or the triangles of a model |
+| `DrawBar` | Buttons in the bar over the view, after the name of the asset |
+| `HasShowMenu`, `DrawShowMenu` | A **Show** menu in the bar, to choose what the view draws |
+| `Play` | What the command `asset.play` does while the tab is in front |
+| `Update` | Runs in each frame while the tab shows |
+| `Render` | Draws the 3D pictures that the view shows |
+
+To show a model, put an `MPreviewScene` in your class. Call its `ShowMesh`, its `Draw` from `DrawView`, and its `Render` from `Render`. It moves with the mouse and fits the model.
+
 The other functions of `FAssetEditorDesc` say how the editor treats the type elsewhere. Set only those that you need:
 
 | Function | Use |

@@ -10,6 +10,8 @@
 #include "Editor/DataEditor/Objects/MDataAssetEditor.h"
 #include "Editor/FlipbookEditor/Objects/MFlipbookAssetEditor.h"
 #include "Editor/InputEditor/Objects/MInputAssetEditor.h"
+#include "Editor/MaterialEditor/Objects/MMaterialAssetEditor.h"
+#include "Editor/MeshEditor/Objects/MMeshAssetEditor.h"
 #include "Editor/Objects/MEditor.h"
 #include "Editor/SoundEditor/Objects/MSoundAssetEditor.h"
 #include "Editor/SpriteEditor/Objects/MSpriteAssetEditor.h"
@@ -21,6 +23,7 @@
 #include "Input/Types/FInputAssetTypes.h"
 #include "Rendering/Assets/AStaticMeshAsset.h"
 #include "Rendering/Assets/ATextureAsset.h"
+#include "Rendering/MaterialGraphs/Types/FMaterialGraph.h"
 #include "Rendering/Subsystems/SRenderAssetsSubsystem.h"
 #include "World/Flipbooks/Subsystems/SFlipbookLibrarySubsystem.h"
 #include "World/Flipbooks/Types/FFlipbook.h"
@@ -82,8 +85,7 @@ static FAssetEditorDesc MakeTexture()
 /** A model, which stands on the ground */
 static FAssetEditorDesc MakeMesh()
 {
-    FAssetEditorDesc Desc;
-    Desc.Type = FAssetsAssetTypes::Mesh;
+    FAssetEditorDesc Desc = MakeDesc<MMeshAssetEditor>(FAssetsAssetTypes::Mesh);
     Desc.Describe = &ShowItself;
     Desc.GetPlaced = [](IEditorContext& Editor, const FAssetEntry& Entry)
     {
@@ -108,8 +110,7 @@ static FAssetEditorDesc MakeMesh()
 /** A material, whose color fills its tile */
 static FAssetEditorDesc MakeMaterial()
 {
-    FAssetEditorDesc Desc;
-    Desc.Type = FAssetsAssetTypes::Material;
+    FAssetEditorDesc Desc = MakeDesc<MMaterialAssetEditor>(FAssetsAssetTypes::Material);
     Desc.Describe = [](IEditorContext& Editor, const FAssetEntry& Entry, FAssetThumbnailView& View)
     {
         if (const FMaterial* const Material = Editor.GetApplication().GetSubsystem<SRenderAssetsSubsystem>().FindMaterialValues(Entry.Id))
@@ -175,6 +176,7 @@ void LBuiltInAssetsLibrary::Register(MAssetEditorRegistry& Types)
     Types.Register(MakeTexture());
     Types.Register(MakeMesh());
     Types.Register(MakeMaterial());
+    Types.Register(MakeDesc<MMaterialAssetEditor>(FMaterialGraph::AssetType));
     Types.Register(MakeFlipbook());
     Types.Register(MakeSound());
 

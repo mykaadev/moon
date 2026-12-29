@@ -6,6 +6,7 @@
 #include "Editor/Thumbnails/Types/FAssetThumbnailData.h"
 #include "EditorFramework/Panels/Tools/MEditorTool.h"
 #include "EditorFramework/Thumbnails/Types/ThumbnailsTypes.h"
+#include "EditorFramework/Views/Objects/MWorldPainter.h"
 #include "Rendering/Assets/ATextureAsset.h"
 #include "World/Objects/MWorld.h"
 
@@ -129,8 +130,8 @@ private: // Variables
     /** The ids waiting to be drawn, the oldest first */
     TArray<FAssetId> Queue;
 
-    /** Draws the meshes into the pictures */
-    TUniquePtr<class MWorldRenderer> WorldRenderer;
+    /** Draws the pictures */
+    MWorldPainter Painter;
 
     /** The reload count of the render assets and the prefab forget count the pictures were drawn at */
     uint32 AssetReloads = 0;

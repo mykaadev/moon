@@ -4,8 +4,11 @@
 #include "Editor/Objects/MEditor.h"
 #include "Editor/SpriteEditor/Libraries/LSpriteEditorLibrary.h"
 #include "Editor/SpriteEditor/Widgets/WSpriteEditorWidget.h"
+#include "Editor/Thumbnails/Tools/MAssetThumbnailsTool.h"
+#include "EditorFramework/AssetEditors/Types/AssetEditorsTypes.h"
 #include "EditorFramework/AssetEditors/Widgets/WAssetFieldsWidget.h"
 #include "EditorFramework/Properties/Types/PropertiesTypes.h"
+#include "Rendering/Assets/ATextureAsset.h"
 
 MSpriteAssetEditor::MSpriteAssetEditor(MEditor& InEditor, FAssetId Asset)
     : Editor(InEditor)
@@ -34,6 +37,16 @@ void MSpriteAssetEditor::Read()
 TResult<FString> MSpriteAssetEditor::Save()
 {
     return LSpriteEditorLibrary::Save(Data, Editor);
+}
+
+void MSpriteAssetEditor::AddFacts(TArray<FAssetFactSectionView>& Sections) const
+{
+    FAssetFactSectionView& Image = Sections.Emplace("Image");
+    if (const TSharedPtr<ATextureAsset> Picture = Editor.GetTool<MAssetThumbnailsTool>().FindPicture(Data.Asset); Picture.IsValid())
+    {
+        const FVector2 Size = Picture->GetSize();
+        Image.AddFact("Size", FString::Format("{} \xC3\x97 {}", static_cast<int32>(Size.X), static_cast<int32>(Size.Y)));
+    }
 }
 
 void MSpriteAssetEditor::DrawView(FVector2 Size)

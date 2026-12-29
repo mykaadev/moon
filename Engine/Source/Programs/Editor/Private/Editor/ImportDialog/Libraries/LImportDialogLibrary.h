@@ -2,7 +2,7 @@
 
 #include "Core/Commands/Types/CommandsTypes.h"
 #include "Core/CoreMinimal.h"
-#include "Editor/AssetViewerPanel/Types/AssetViewerPanelTypes.h"
+#include "Editor/MeshEditor/Types/FAssetSizeHintView.h"
 #include "Editor/ImportDialog/Types/FImportDialogData.h"
 
 // Holds files that need a choice, such as model scale

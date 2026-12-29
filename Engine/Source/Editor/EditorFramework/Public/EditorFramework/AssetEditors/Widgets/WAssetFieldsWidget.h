@@ -28,6 +28,9 @@ public: // Functions
     /** The same for a part that a person can leave out or remove with Buttons. Title is what it says; Name tells it from other parts */
     [[nodiscard]] bool DrawPart(FStringView Name, FStringView Title, const FStructInfo& Struct, void* Object, FPropertyGridContext Context, FAssetSectionButtons& Buttons);
 
+    /** The column's state, such as its search */
+    [[nodiscard]] const FAssetFieldsData& GetData() const { return Data; }
+
     /** Draws the header row of the section Name at Top; a click folds or opens it */
     void DrawHeader(const class WUICanvasWidget& Canvas, FStringView Name, float Top);
 

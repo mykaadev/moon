@@ -8,9 +8,9 @@
 #include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Core/Commands/Types/FCommandArguments.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
-#include "Editor/AssetViewerPanel/Libraries/LMaterialGraphViewLibrary.h"
 #include "Editor/AssetViewerPanel/Widgets/WAssetViewerPanelWidget.h"
 #include "Editor/CommandBar/Tools/MCommandBarTool.h"
+#include "Editor/MaterialEditor/Libraries/LMaterialFilesLibrary.h"
 #include "Editor/Objects/MEditor.h"
 #include "Editor/SceneDialogs/Tools/MSceneDialogsTool.h"
 #include "EditorFramework/Panels/Types/FEditorPanels.h"
@@ -72,7 +72,7 @@ void MAssetTabsTool::RegisterCommands()
     {
         const TResult<FAssetEntry> Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().Resolve(Arguments.GetArgument("asset"), FAssetsAssetTypes::Material);
         ENGINE_RETURN_IF_ERROR(Entry);
-        TResult<FString> Made = LMaterialGraphViewLibrary::MakeGraph(Editor, Entry->Id);
+        TResult<FString> Made = LMaterialFilesLibrary::MakeGraph(Editor, Entry->Id);
         ENGINE_RETURN_IF_ERROR(Made);
         return FCommandResult(Made.StealValue());
     };

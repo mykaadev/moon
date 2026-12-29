@@ -1,4 +1,4 @@
-#include "Editor/AssetViewerPanel/Objects/MMaterialPreviewPane.h"
+#include "Editor/MaterialEditor/Objects/MMaterialPreviewPane.h"
 
 #include "Application/Objects/MApplication.h"
 #include "Assets/Materials/Types/FMaterial.h"

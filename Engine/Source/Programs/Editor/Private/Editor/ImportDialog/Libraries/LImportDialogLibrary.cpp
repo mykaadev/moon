@@ -10,7 +10,7 @@
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
 #include "Core/Jobs/Objects/MJobSystem.h"
 #include "Core/Reflection/Libraries/LPropertyTextLibrary.h"
-#include "Editor/AssetViewerPanel/Libraries/LAssetViewerLibrary.h"
+#include "Editor/MeshEditor/Libraries/LMeshFactsLibrary.h"
 #include "Editor/Common/Libraries/LEditorTextLibrary.h"
 #include "Editor/ContentBrowserPanel/Tools/MContentBrowserTool.h"
 #include "Editor/Objects/MEditor.h"
@@ -138,7 +138,7 @@ TOptional<FAssetSizeHintView> LImportDialogLibrary::FindSizeHint(const FImportDi
         {
             continue;
         }
-        if (TOptional<FAssetSizeHintView> Hint = LAssetViewerLibrary::FindSizeHint(*Measure); Hint.IsSet())
+        if (TOptional<FAssetSizeHintView> Hint = LMeshFactsLibrary::FindSizeHint(*Measure); Hint.IsSet())
         {
             Hint->Text = FString::Format("{}: {}", LPathLibrary::GetFileName(File.Import.Source), Hint->Text);
             return Hint;

@@ -11,7 +11,6 @@
 #include "Core/Jobs/Objects/MJobSystem.h"
 #include "Core/Math/Types/FQuat.h"
 #include "Core/Modules/Objects/MRegistries.h"
-#include "Editor/AssetViewerPanel/Libraries/LAssetViewerLibrary.h"
 #include "Editor/Objects/MEditor.h"
 #include "Editor/ViewportPanel/Libraries/LViewportSceneLibrary.h"
 #include "EditorFramework/EditorRegistries/Registries/MAssetEditorRegistry.h"
@@ -20,7 +19,6 @@
 #include "Rendering/Assets/ATextureAsset.h"
 #include "Rendering/Libraries/LRenderViewsLibrary.h"
 #include "Rendering/Objects/MRenderer.h"
-#include "Rendering/Objects/MWorldRenderer.h"
 #include "Rendering/Registries/MRenderViewRegistry.h"
 #include "Rendering/Subsystems/SRenderAssetsSubsystem.h"
 #include "Rendering/Types/FRenderFrame.h"
@@ -43,13 +41,13 @@ static constexpr int32 WaveformBars = 40;
 MAssetThumbnailsTool::MAssetThumbnailsTool(MEditor& InEditor)
     : MEditorTool(InEditor)
     , Editor(InEditor)
+    , Painter(InEditor.GetApplication())
 {
 }
 
 MAssetThumbnailsTool::~MAssetThumbnailsTool()
 {
     Drawn.Clear();
-    WorldRenderer.Reset();
 }
 
 const ATextureAsset* MAssetThumbnailsTool::FindDrawn(FAssetId Id, bool bPrefab, FColor Background)
@@ -126,7 +124,7 @@ MWorld* MAssetThumbnailsTool::FindWorld(FAssetId Id, FDrawnAsset& Asset)
     }
     if (!Asset.Preview.IsValid())
     {
-        Asset.Preview = LAssetViewerLibrary::MakePreview(Id, "Thumbnail");
+        Asset.Preview = MWorldPainter::MakeWorld(Id);
     }
     return Asset.Preview.Get();
 }
@@ -152,16 +150,10 @@ void MAssetThumbnailsTool::Draw(MRenderer& Renderer, FDrawnAsset& Asset, MWorld&
     const FVector2 Size = FVector2(PictureSize, PictureSize);
     FVector Min;
     FVector Max;
-    if (!LViewportSceneLibrary::GetMeshBounds(Editor, World, Min, Max) || !Renderer.FitRenderTarget(Asset.Picture, Size))
+    if (!LViewportSceneLibrary::GetMeshBounds(Editor, World, Min, Max))
     {
         Asset.bFailed = true;
         return;
-    }
-    if (!WorldRenderer.IsValid())
-    {
-        MApplication& Application = Editor.GetApplication();
-        WorldRenderer = MakeUnique<MWorldRenderer>(
-            Application.GetSubsystem<SRenderAssetsSubsystem>(), Application.GetSubsystem<MAssetLoader>(), Renderer);
     }
 
     // A little to the side and above, so the asset fills the picture but for a margin
@@ -193,11 +185,7 @@ void MAssetThumbnailsTool::Draw(MRenderer& Renderer, FDrawnAsset& Asset, MWorld&
     {
         Frame.Scene.SunDirection = (-TowardSun).GetSafeNormal();
     }
-    Renderer.SetRenderTarget(Asset.Picture.Get());
-    Renderer.Clear(LRenderViewsLibrary::GetBackground(Mode.Output, Asset.Background));
-    Renderer.SetCamera(FCameraView());
-    WorldRenderer->DrawMeshes(World, Frame);
-    Renderer.SetRenderTarget(nullptr);
+    Asset.bFailed = !Painter.Draw(Renderer, Asset.Picture, Size, World, Frame, LRenderViewsLibrary::GetBackground(Mode.Output, Asset.Background));
 }
 
 void MAssetThumbnailsTool::ForgetDrawn()
