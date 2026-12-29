@@ -131,6 +131,23 @@ struct FVulkanShadowKey final
 // What one view keeps from frame to frame
 struct FVulkanViewState final
 {
+public: // Functions
+    /** Forgets what the frames before left, as if the view was new */
+    void StartOver()
+    {
+        bStartsOver = true;
+        bSeenValid = false;
+        ShadowKey.Reset();
+        SinceSunStep = LongAgo;
+        BetweenSunSteps = LongAgo;
+        HistoryFrames = 0;
+        Turn = 0;
+    }
+
+public: // Variables
+    /** Seconds that nothing waits for */
+    static constexpr float LongAgo = 1.0e9f;
+
     /** The exposure */
     TUniquePtr<FVulkanBuffer> Exposure;
 
@@ -202,8 +219,8 @@ struct FVulkanViewState final
 
     /** The light's direction in steps last frame, and the seconds since its last step and between the last two */
     FVector SunStep;
-    float SinceSunStep = 1.0e9f;
-    float BetweenSunSteps = 1.0e9f;
+    float SinceSunStep = LongAgo;
+    float BetweenSunSteps = LongAgo;
 
     /** The sky's tables and the view around the eye; made the first time the view has a sky */
     TUniquePtr<FVulkanImage> SkyTransmittance;
@@ -218,22 +235,26 @@ struct FVulkanViewState final
     TUniquePtr<FVulkanImage> CloudShadow;
     TOptional<FVulkanCloudShadowKey> CloudShadowKey;
 
-    /** The smoothed picture of this frame and the last, which pixels show something thin, how many frames are in it, of which scene
-        and of which start */
+    /** The smoothed picture of this frame and the last, which pixels show something thin, how many frames are in it, and of which scene */
     TUniquePtr<FVulkanImage> History[2];
     TUniquePtr<FVulkanImage> ThinMarks[2];
     int32 LastHistory = 0;
     uint32 HistoryFrames = 0;
     uint64 HistoryScene = 0;
-    uint32 HistoryStart = 0;
 
-    /** True when the view's edges are smoothed; how far its picture is drawn aside, in pixels, and the next one's number */
+    /** Which start of the views its frames are of, and whether this is the first frame of it, when the exposure does not adapt slowly */
+    uint32 Start = 0;
+    bool bStartsOver = false;
+
+    /** How many frames it had since it started over, for what takes turns from frame to frame */
+    uint32 Turn = 0;
+
+    /** True when the view's edges are smoothed, and how far its picture is drawn aside, in pixels */
     bool bSmoothed = false;
 
     /** True when particles were drawn over a copy of the smoothed picture this frame */
     bool bLightHasParticles = false;
     FVector2 Shift;
-    uint32 ShiftFrame = 0;
 
     /** What the view was last drawn with, without the shift, and its eye; unset before its first frame */
     TOptional<FMatrix44> LastViewProjection;

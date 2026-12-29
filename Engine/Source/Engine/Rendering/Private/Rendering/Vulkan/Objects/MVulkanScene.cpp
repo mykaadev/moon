@@ -258,6 +258,13 @@ void MVulkanScene::RecordEmpty(FVulkanScenePass& Pass)
 void MVulkanScene::RecordLit(FVulkanScenePass& Pass, MInstanceScene& Instances)
 {
     const FDrawScene& Scene = *Pass.Scene;
+    Pass.State->bStartsOver = false;
+    ++Pass.State->Turn;
+    if (Pass.State->Start != Scene.ViewStart)
+    {
+        Pass.State->StartOver();
+        Pass.State->Start = Scene.ViewStart;
+    }
     LVulkanAntiAliasingLibrary::Plan(Pass, Instances);
     LVulkanVisibilityLibrary::Reserve(Pass);
     Pass.GroupCount = Instances.GetGroups().GetGroups().Num();

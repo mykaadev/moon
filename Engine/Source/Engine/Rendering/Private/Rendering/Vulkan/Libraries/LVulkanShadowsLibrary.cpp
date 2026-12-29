@@ -295,7 +295,7 @@ void LVulkanShadowsLibrary::RecordPages(FVulkanScenePass& Pass, const FVulkanSha
     Update.ChangedCount = static_cast<uint32>(Shadows.ChangedCount);
     Update.Primitives = Pass.Gpu->Primitives->Address;
     Update.Rules = Pass.ShadowRules.Address;
-    Update.Frame = static_cast<uint32>(Pass.Frame);
+    Update.Frame = State.Turn;
     Update.GroupCount = static_cast<uint32>(Pass.GroupCount);
     Update.Eye = Pass.Scene->View.Eye;
     Update.Turned = Shadows.bTurned ? 1u : 0u;
@@ -468,7 +468,7 @@ void LVulkanShadowsLibrary::Mark(FVulkanScenePass& Pass, const FVulkanShadowFram
     static constexpr uint32 GroupSize = 8;
     const FSceneView& View = Pass.Scene->View;
     const FVector2 Size = Pass.GetViewSize();
-    const uint32 Turn = static_cast<uint32>(Pass.Frame * 7 % (Step * Step));
+    const uint32 Turn = Pass.State->Turn * 7 % (Step * Step);
     FShadowMarkConstants Constants;
     Constants.Pages = Shadows.Pages;
     Constants.Depth = Pass.Images->Depth->TextureIndex;

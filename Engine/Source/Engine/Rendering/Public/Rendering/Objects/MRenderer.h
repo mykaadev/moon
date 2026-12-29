@@ -83,8 +83,9 @@ public: // Functions
     /** What makes the shaders of material graphs, on the threads of Jobs, and keeps them in Folder. It goes before the renderer */
     [[nodiscard]] TUniquePtr<class MMaterialShaders> CreateMaterialShaders(class MJobSystem& Jobs, FStringView Folder);
 
-    /** Forgets the frames that smooth edges, in every view, so the frames from now on alone make the picture */
-    void RestartSmoothing() { ++SmoothingStart; }
+    /** Makes every view forget what it keeps of the frames before: the smoothed edges, the exposure and the shadows. The frames from
+        now on alone make its picture */
+    void StartViewsOver() { ++ViewStart; }
 
     /** Starts a 3D scene in the current target, seen and lit as View says */
     void StartScene(const struct FSceneView& View, int32 InstanceScene);
@@ -376,8 +377,8 @@ private: // Variables
     /** True once it was told that some mesh has no room for its pose */
     bool bToldNoRoomForPose = false;
 
-    /** How often RestartSmoothing was called */
-    uint32 SmoothingStart = 0;
+    /** How often StartViewsOver was called */
+    uint32 ViewStart = 0;
 
     /** The color that each frame starts with */
     FColor ClearColor = FColor::Black();

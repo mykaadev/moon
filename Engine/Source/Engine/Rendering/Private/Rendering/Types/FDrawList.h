@@ -213,8 +213,8 @@ struct FDrawScene final
     /** The settings, as they were when the scene was drawn */
     FRenderSettings Settings;
 
-    /** Which start of the smoothing this is; a view with the history of another one starts anew */
-    uint32 SmoothingStart = 0;
+    /** Which start of the views this is; a view that keeps something of another one forgets it */
+    uint32 ViewStart = 0;
 
     /** What each of the detail rules gives in this view, by their number */
     TArray<FDetailValues> Detail;

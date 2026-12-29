@@ -30,13 +30,7 @@ void LVulkanAntiAliasingLibrary::Plan(FVulkanScenePass& Pass, const MInstanceSce
         State.HistoryFrames = 0;
         State.HistoryScene = Instances.GetSerial();
     }
-    if (State.HistoryStart != Scene.SmoothingStart)
-    {
-        State.HistoryStart = Scene.SmoothingStart;
-        State.HistoryFrames = 0;
-        State.ShiftFrame = 0;
-    }
-    State.Shift = LAntiAliasingLibrary::GetShift(State.ShiftFrame++);
+    State.Shift = LAntiAliasingLibrary::GetShift(State.Turn);
     const FVector2 Size = Pass.GetViewSize();
     const FVector2 Part = Pass.GetShift() * 2.0f;
     Pass.ViewProjection = LAntiAliasingLibrary::Shift(Scene.ViewProjection, State.Shift, Size);

@@ -29,7 +29,7 @@ void MRenderer::StartScene(const FSceneView& View, int32 InstanceScene)
     Scene.ViewportSize = Size;
     Scene.DeltaTime = FrameSeconds;
     Scene.Settings = Settings->GetSettings<FRenderSettings>();
-    Scene.SmoothingStart = SmoothingStart;
+    Scene.ViewStart = ViewStart;
     Scene.Detail = LDetailRulesLibrary::GetValues(*DetailRules, View);
     Scene.Instances = &GetInstanceScene(InstanceScene);
     for (const FRenderParticles& Particles : View.Particles)

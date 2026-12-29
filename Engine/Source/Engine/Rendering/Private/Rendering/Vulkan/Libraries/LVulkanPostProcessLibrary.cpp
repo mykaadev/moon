@@ -35,7 +35,7 @@ void LVulkanPostProcessLibrary::RecordExposure(FVulkanScenePass& Pass)
         FExposureConstants Exposure;
         Exposure.Exposure = State.Exposure->Address;
         Exposure.Texture = Light.TextureIndex;
-        Exposure.DeltaTime = Scene.DeltaTime;
+        Exposure.DeltaTime = State.bStartsOver ? FVulkanViewState::LongAgo : Scene.DeltaTime;
         Exposure.ManualEv100 = View.Exposure.ExposureValue;
         Exposure.Compensation = View.Exposure.Compensation;
         Exposure.Automatic = View.Exposure.bAutomatic ? 1u : 0u;
@@ -58,7 +58,7 @@ void LVulkanPostProcessLibrary::RecordExposure(FVulkanScenePass& Pass)
         Pass.GetSlot().ProbePixel = FVector2(static_cast<float>(Probe.X), static_cast<float>(Probe.Y));
         Pass.GetSlot().ProbeRequest = Scene.ProbeRequest;
         Pass.GetSlot().ProbeBackground = Scene.ProbeBackground;
-        Pass.GetSlot().ProbePlace = State.bSmoothed ? LAntiAliasingLibrary::GetPlace(State.ShiftFrame - 1) : TOptional<int32>();
+        Pass.GetSlot().ProbePlace = State.bSmoothed ? LAntiAliasingLibrary::GetPlace(State.Turn) : TOptional<int32>();
     }
 }
 
@@ -158,7 +158,7 @@ void LVulkanPostProcessLibrary::RecordPostProcesses(FVulkanScenePass& Pass)
         }
         FPostProcessConstants Constants;
         Constants.Input.Texture = Source.TextureIndex;
-        Constants.Input.Frame = static_cast<uint32>(Pass.Frame);
+        Constants.Input.Frame = Pass.State->Turn;
         Constants.Input.Size =
             FVector2(static_cast<float>(Source.Extent.width), static_cast<float>(Source.Extent.height));
         Constants.Input.Scene = bReadsDepth ? Scene : 0;
@@ -180,7 +180,7 @@ void LVulkanPostProcessLibrary::DrawTonemap(FVulkanScenePass& Pass)
         const FVulkanImage& Last = *Images.Post[Count % 2];
         FPostProcessInput Input;
         Input.Texture = Last.TextureIndex;
-        Input.Frame = static_cast<uint32>(Pass.Frame);
+        Input.Frame = Pass.State->Turn;
         Input.Size = FVector2(static_cast<float>(Last.Extent.width), static_cast<float>(Last.Extent.height));
         LVulkanSceneDrawsLibrary::Draw(Pass, EScenePipeline::PostComposite, Input);
         return;
