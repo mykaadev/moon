@@ -1,5 +1,6 @@
 #include "Physics2D/Libraries/LBox2DLibrary.h"
 
+#include "Core/Math/Libraries/LPolygonsLibrary.h"
 #include "Physics2D/Components/CBody2DComponent.h"
 #include "Physics2D/Components/CCollider2DComponent.h"
 #include "Physics2D/Subsystems/SPhysics2DSubsystem.h"
@@ -10,6 +11,18 @@ static constexpr float CentimetersPerMeter = 100.0f;
 
 /** The category of the shapes that are sensors, so that a query can leave them out */
 static constexpr uint64 SensorCategory = 2;
+
+/** The category of the shapes that stop only what comes from above */
+static constexpr uint64 OneWayCategory = 4;
+
+/** How steep a side that is one way may be and still stop: the least that it faces up */
+static constexpr float OneWayUp = 0.5f;
+
+/** How deep something may be in what is one way and still count as on it, in centimeters: what a step takes a runner into a ramp */
+static constexpr float OneWayDepth = 10.0f;
+
+/** How much larger than an outline the shape around it may be before it counts as bent inward, as a part of the outline */
+static constexpr float HullSlack = 0.001f;
 
 float LBox2DLibrary::ToMeters(float Centimeters)
 {
@@ -85,7 +98,8 @@ void LBox2DLibrary::AddShape(b2BodyId Body, const CCollider2DComponent& Collider
     Shape.material.friction = Collider.Friction;
     Shape.material.restitution = Collider.Restitution;
     Shape.isSensor = Collider.bSensor;
-    Shape.filter.categoryBits = Collider.bSensor ? SensorCategory : Shape.filter.categoryBits;
+    Shape.filter.categoryBits = Collider.bSensor ? SensorCategory : Collider.bOneWay ? OneWayCategory : Shape.filter.categoryBits;
+    Shape.enablePreSolveEvents = Collider.bOneWay;
     Shape.enableSensorEvents = true;
     Shape.enableContactEvents = !Collider.bSensor;
     if (Collider.GetHalfLine() > 0.0f)
@@ -95,6 +109,11 @@ void LBox2DLibrary::AddShape(b2BodyId Body, const CCollider2DComponent& Collider
         Capsule.center2 = ToMeters(Collider.Offset + FVector2(0.0f, Collider.GetHalfLine()));
         Capsule.radius = ToMeters(Collider.Radius);
         b2CreateCapsuleShape(Body, &Shape, &Capsule);
+        return;
+    }
+    if (Collider.Shape == ECollider2DShape::Polygon)
+    {
+        AddPolygon(Body, Shape, Collider.Points);
         return;
     }
     if (Collider.Shape != ECollider2DShape::Box)
@@ -108,6 +127,116 @@ void LBox2DLibrary::AddShape(b2BodyId Body, const CCollider2DComponent& Collider
     const FVector2 HalfSize = Collider.Size * ToMeters(0.5f);
     const b2Polygon Box = b2MakeOffsetBox(HalfSize.X, HalfSize.Y, ToMeters(Collider.Offset), b2Rot_identity);
     b2CreatePolygonShape(Body, &Shape, &Box);
+}
+
+void LBox2DLibrary::AddPolygon(b2BodyId Body, const b2ShapeDef& Shape, TArrayView<const FVector2> Points)
+{
+    // One part is steadier and cheaper than several, so the triangles are only for what the physics cannot take whole
+    const auto MakeHull = [](TArrayView<const FVector2> Corners)
+    {
+        b2Vec2 Hull[B2_MAX_POLYGON_VERTICES];
+        for (int32 Index = 0; Index < Corners.Num(); ++Index)
+        {
+            Hull[Index] = ToMeters(Corners[Index]);
+        }
+        return b2ComputeHull(Hull, Corners.Num());
+    };
+    const auto Add = [Body, &Shape](const b2Hull& Hull)
+    {
+        const b2Polygon Part = b2MakePolygon(&Hull, 0.0f);
+        b2CreatePolygonShape(Body, &Shape, &Part);
+    };
+    if (Points.Num() >= 3 && Points.Num() <= B2_MAX_POLYGON_VERTICES)
+    {
+        const b2Hull Whole = MakeHull(Points);
+        TArray<FVector2> Around;
+        for (int32 Index = 0; Index < Whole.count; ++Index)
+        {
+            Around.Add(FromMeters(Whole.points[Index]));
+        }
+        if (LPolygonsLibrary::GetArea(Around) <= LMathLibrary::Abs(LPolygonsLibrary::GetArea(Points)) * (1.0f + HullSlack))
+        {
+            if (Whole.count > 0)
+            {
+                Add(Whole);
+            }
+            return;
+        }
+    }
+    const TArray<uint32> Triangles = LPolygonsLibrary::Fill(Points);
+    for (int32 First = 0; First + 2 < Triangles.Num(); First += 3)
+    {
+        // A triangle too thin for the physics is nothing to stand on either
+        const FVector2 Corners[] = {Points[Triangles[First]], Points[Triangles[First + 1]], Points[Triangles[First + 2]]};
+        if (const b2Hull Part = MakeHull(Corners); Part.count > 0)
+        {
+            Add(Part);
+        }
+    }
+}
+
+void LBox2DLibrary::AllowOneWay(b2WorldId World)
+{
+    b2World_SetPreSolveCallback(World,
+        [](b2ShapeId A, b2ShapeId B, b2Manifold* Touch, void*)
+        {
+            float Depth = 0.0f;
+            for (int32 Index = 0; Index < Touch->pointCount; ++Index)
+            {
+                Depth = LMathLibrary::Max(Depth, -FromMeters(Touch->points[Index].separation));
+            }
+            Touch->pointCount = LetsThrough(A, B, FromDirection(Touch->normal), Depth) ? 0 : Touch->pointCount;
+        },
+        [](b2ShapeId A, b2ShapeId B, b2Pos, b2Vec2 Normal, void*)
+        {
+            return !LetsThrough(A, B, FromDirection(Normal), 0.0f);
+        }, nullptr);
+}
+
+bool LBox2DLibrary::LetsThrough(b2ShapeId A, b2ShapeId B, FVector2 Normal, float Depth)
+{
+    return (IsOneWay(A) && !StopsOneWay(Normal, Depth)) || (IsOneWay(B) && !StopsOneWay(-Normal, Depth));
+}
+
+bool LBox2DLibrary::StopsOneWay(FVector2 Normal, float Depth)
+{
+    return Normal.Y >= OneWayUp && Depth <= OneWayDepth;
+}
+
+bool LBox2DLibrary::IsOneWay(b2ShapeId Shape)
+{
+    return b2Shape_GetFilter(Shape).categoryBits == OneWayCategory;
+}
+
+bool LBox2DLibrary::IsInnerSide(b2ShapeId Shape, b2Pos Point, b2Vec2 Normal)
+{
+    const b2BodyId Body = b2Shape_GetBody(Shape);
+    const int32 Count = b2Body_GetShapeCount(Body);
+    if (Count < 2)
+    {
+        return false;
+    }
+    TArray<b2ShapeId> Parts;
+    Parts.SetNum(Count);
+    b2Body_GetShapes(Body, Parts.GetData(), Count);
+
+    // A little before the side, where the ground is free in front of an outer one
+    const b2Pos Before = b2OffsetPos(Point, b2MulSV(ToMeters(0.1f), Normal));
+    return Parts.ContainsByPredicate([Before](b2ShapeId Part) { return b2Shape_TestPoint(Part, Before); });
+}
+
+float LBox2DLibrary::GetReach(const CCollider2DComponent& Collider)
+{
+    if (Collider.Shape == ECollider2DShape::Polygon)
+    {
+        float Farthest = 0.0f;
+        for (const FVector2 Point : Collider.Points)
+        {
+            Farthest = LMathLibrary::Max(Farthest, Point.Length());
+        }
+        return Farthest;
+    }
+    return (Collider.Shape == ECollider2DShape::Box ? Collider.Size.Length() * 0.5f : Collider.Radius + Collider.GetHalfLine()) + Collider.Offset.Length();
 }
 
 void LBox2DLibrary::WakeAround(b2BodyId Body)
@@ -161,6 +290,13 @@ b2QueryFilter LBox2DLibrary::GetSolidFilter()
 {
     b2QueryFilter Filter = b2DefaultQueryFilter();
     Filter.maskBits = ~SensorCategory;
+    return Filter;
+}
+
+b2QueryFilter LBox2DLibrary::GetSolidFilter(bool bOneWay)
+{
+    b2QueryFilter Filter = b2DefaultQueryFilter();
+    Filter.maskBits = bOneWay ? OneWayCategory : ~(SensorCategory | OneWayCategory);
     return Filter;
 }
 

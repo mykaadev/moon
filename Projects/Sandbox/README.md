@@ -75,7 +75,7 @@ The reports go into a new folder in `Saved/Benchmarks`.
 | `Materials/NormalMap` | A normal image |
 | `Physics2D/BouncingCrates` | 3,000 bodies between four walls |
 | `Physics2D/Courtyard` | A 2D character that you move, seen from above |
-| `Physics2D/Platforms` | A 2D character that you move, seen from the side, with stairs, a ramp, crates and a moving platform |
+| `Physics2D/Platforms` | A 2D character that you move, seen from the side, with stairs, a ramp, a hill, crates, ledges to jump through and a moving platform |
 | `Physics3D/CrateStacks` | 200 stacks of 10 crates that fall |
 | `Rendering/DepthCheck` | A post process that reads the scene's depth and checks it. Green is right, blue has nothing, and other colors are wrong |
 | `Rendering/GlassAndWater` | Panes of glass and a pool, with things behind and in them |

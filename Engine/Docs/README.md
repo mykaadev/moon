@@ -45,6 +45,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 | [Flows](Toolkit/Flows.md) | make things happen one after the other: doors, talks, quests and cutscenes |
 | [Graph Editor](Toolkit/GraphEditor.md) | link nodes in assets such as skill trees, and keep big graphs easy to read |
 | [Materials](Toolkit/Materials.md) | set how a surface looks, with a few values or with nodes |
+| [Outlines](Toolkit/Outlines.md) | drag the corners of a hill, a slope or a rock in a 2D game |
 | [Packing a Game](Toolkit/PackingAGame.md) | encrypt a game, and split it into parts that players get later |
 | [Reference Viewer](Toolkit/ReferenceViewer.md) | see what uses an asset and what it uses, and repair links to assets that are gone |
 | [Sound](Toolkit/Sound.md) | give a scene sounds that walls muffle, rooms ring and far walls throw back |

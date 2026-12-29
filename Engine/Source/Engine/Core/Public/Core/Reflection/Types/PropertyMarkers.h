@@ -34,6 +34,7 @@ enum class EPropertySpecifier : uint8
     Options,         // the list that a string is picked from
     Suggestions,     // the list that helps to type a string
     MultiLine,       // a string whose field shows several lines
+    Outline,         // a list of 2D points that has handles in the viewport
     Localized,       // the category of the words for players that a string holds
     ClampMin,        // the smallest value the editor and a setting accept
     ClampMax,        // the largest value the editor and a setting accept
@@ -137,6 +138,10 @@ public: // Functions
 
     /** For a string with several lines, such as code: its field is as tall as the text */
     static constexpr FPropertySpecifier MultiLine = FPropertySpecifier(EPropertySpecifier::MultiLine);
+
+    /** For a TArray<FVector2>, the corners around an area on the scene's 2D plane, from the entity and turned with it: the viewport has handles to
+     * move, add and delete them */
+    static constexpr FPropertySpecifier Outline = FPropertySpecifier(EPropertySpecifier::Outline);
 
     /** For a text or a list of texts that players read, such as Localized("Items.Names"): languages translate it, under that category */
     static constexpr FPropertySpecifier Localized(FStringView Category) { return FPropertySpecifier(EPropertySpecifier::Localized, Category); }

@@ -1,0 +1,19 @@
+[Object]
+Id = "9cf707c5-4a9f-57f3-927a-49b67e7b84c0"
+Name = "Hill"
+Format = 1
+Folder = "Ground"
+
+[Components.Transform]
+Local.Location = [0.0, 3800.0, 0.0]
+
+[Components.Collider2D]
+Shape = "Polygon"
+Points = [
+    [300.0, 0.0],
+    [190.0, 80.0],
+    [80.0, 125.0],
+    [-60.0, 120.0],
+    [-180.0, 75.0],
+    [-300.0, 0.0],
+]

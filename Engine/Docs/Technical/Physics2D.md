@@ -164,15 +164,29 @@ Set **Bullet** to on in the body of the small, fast object. This costs more time
 
 | Property | Default | Meaning |
 | --- | --- | --- |
-| `Shape` | `Circle` | `Circle`, `Box` or `Capsule` |
+| `Shape` | `Circle` | `Circle`, `Box`, `Capsule` or `Polygon` |
 | `Radius` | `50` | The radius of a circle, or of the round ends of a capsule, in centimeters |
 | `Height` | `180` | The height of a capsule from end to end, in centimeters |
 | `Size` | `(100, 100)` | The size of a box, in centimeters. X is along the direction that the entity faces |
-| `Offset` | `(0, 0)` | The center of the shape, measured from the entity |
+| `Points` | empty | The corners of a polygon, one after the other around it, measured from the entity. It needs at least three |
+| `Offset` | `(0, 0)` | The center of the shape, measured from the entity. A polygon has none, because its points say where it is |
 | `Density` | `1` | How heavy the shape is for its size |
 | `Friction` | `0.6` | The grip. `0` is ice |
 | `Restitution` | `0` | The bounce, from `0` to `1`. The larger value of the two shapes applies |
 | `bSensor` | off | The collider only finds bodies and stops nothing |
+| `bOneWay` | off | The collider stops only what comes from above in the picture |
+
+### Polygons
+
+A polygon can bend inward, but its sides must not cross. In the viewport, drag its corners. Refer to the [picture guide](../Toolkit/Outlines.md).
+
+A polygon with up to eight corners that does not bend inward is one shape for the physics. All others are many triangles, so use fewer corners for a shape that you place many times.
+
+### One-way platforms
+
+Turn on **One Way** for a platform that a character jumps up through and stands on. It lets everything through from below and from the sides. A one-way slope stops what stands on it up to 60 degrees.
+
+The scene `Physics2D/Platforms` of the project Sandbox has two one-way ledges and a hill that is a polygon.
 
 ### Scene settings
 

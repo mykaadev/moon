@@ -107,6 +107,9 @@ public: // Variables
     /** True for a string whose field shows several lines: MultiLine */
     bool bMultiLine = false;
 
+    /** True for a list of 2D points around an area, which has handles in the viewport: Outline */
+    bool bOutline = false;
+
     /** True when the editor keeps it behind a More button until it is changed: Advanced */
     bool bAdvanced = false;
 

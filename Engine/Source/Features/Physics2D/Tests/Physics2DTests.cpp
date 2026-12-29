@@ -149,6 +149,49 @@ TEST_CASE("A dynamic body falls with the scene's gravity, in centimeters, and re
     CHECK(Near[0].Now.Rotation.RotateVector(FVector(Near[0].HalfSize.X, 0.0f, 0.0f)).Equals(FVector(0.0f, 1000.0f, 0.0f), 0.1f));
 }
 
+TEST_CASE("A polygon that bends inward is solid along its outline, and what is one way stops only what comes from above")
+{
+    const FPhysicsTest Test(FVector2(0.0f, -980.0f));
+    const auto Turn = [](FEntity Entity) { Entity.EditComponent<CTransformComponent>().Local.Rotation = FScenePlane().FromPlaneAngle(0.0f); };
+    const auto Throw = [&Test](FVector2 From, float Up)
+    {
+        const FEntity Ball = Test.Make("Ball", From);
+        Ball.AddComponent<CBody2DComponent>().Velocity.Y = Up;
+        Ball.AddComponent<CCollider2DComponent>().Radius = 20.0f;
+        return Ball;
+    };
+
+    // A cup: two high sides, and a floor between them that is 100 over its own bottom
+    const FEntity Cup = Test.Make("Cup", FVector2(1000.0f, 0.0f));
+    Turn(Cup);
+    CCollider2DComponent Outline;
+    Outline.Shape = ECollider2DShape::Polygon;
+    Outline.Points = {FVector2(-200.0f, 0.0f), FVector2(200.0f, 0.0f), FVector2(200.0f, 300.0f), FVector2(150.0f, 300.0f), FVector2(150.0f, 100.0f), FVector2(-150.0f, 100.0f),
+        FVector2(-150.0f, 300.0f), FVector2(-200.0f, 300.0f)};
+    Cup.AddComponent(Outline);
+    const FEntity Plank = Test.Make("Plank", FVector2(0.0f, 0.0f));
+    Turn(Plank);
+    CCollider2DComponent OneWay = FPhysicsTest::MakeBoxCollider(FVector2(400.0f, 20.0f));
+    OneWay.bOneWay = true;
+    Plank.AddComponent(OneWay);
+
+    // From below one ball goes through the plank and comes to rest on it; another one does not get high enough
+    const FEntity InCup = Throw(FVector2(1000.0f, 250.0f), 0.0f);
+    const FEntity Through = Throw(FVector2(0.0f, -100.0f), 700.0f);
+    const FEntity TooLow = Throw(FVector2(100.0f, -100.0f), 440.0f);
+    Test.Step(180);
+    CHECK(FPhysicsTest::GetPosition(InCup).Y == doctest::Approx(120.0f).epsilon(0.02));
+    CHECK(FPhysicsTest::GetPosition(Through).Y == doctest::Approx(30.0f).epsilon(0.05));
+    CHECK(FPhysicsTest::GetPosition(TooLow).Y < -500.0f);
+    CHECK(Test.Physics.IsTouching(InCup, Cup));
+
+    // A ray meets the outline and none of the seams inside
+    const TOptional<FHit2D> Hit = Test.Physics.CastRay(FVector2(900.0f, 500.0f), FVector2(900.0f, -500.0f));
+    REQUIRE(Hit.IsSet());
+    CHECK(Hit->Distance == doctest::Approx(400.0f));
+    CHECK_FALSE(Test.Physics.CastRay(FVector2(810.0f, 50.0f), FVector2(1190.0f, 50.0f)).IsSet());
+}
+
 TEST_CASE("A body under another body goes where the physics takes it, also when it was made first")
 {
     const FPhysicsTest Test(FVector2(0.0f, 0.0f));

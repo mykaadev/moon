@@ -1,0 +1,14 @@
+[Object]
+Id = "5aca926e-ea2c-5ba5-b8ae-f11d5a6b7cf6"
+Name = "Hill Fill 0 0"
+Format = 1
+Folder = "Ground/Pictures"
+
+[Components.Transform]
+Local.Location = [0.0, 3820.0, 20.0]
+
+[Components.Sprite]
+Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"
+Size = [40.0, 40.0]
+DrawOrder = 0
+Tint = "#C8A080FF"

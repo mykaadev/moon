@@ -10,3 +10,4 @@ Local.Location = [0.0, 3000.0, 112.0]
 [Components.Collider2D]
 Shape = "Box"
 Size = [300.0, 24.0]
+bOneWay = true

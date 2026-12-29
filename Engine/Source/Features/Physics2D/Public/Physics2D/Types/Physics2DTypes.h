@@ -85,4 +85,5 @@ enum class ECollider2DShape : uint8
     Circle,  // A circle of Radius
     Box,     // A rectangle of Size
     Capsule, // A rectangle with round ends, of Radius, standing Height tall, such as a character
+    Polygon, // The outline of Points, such as a hill
 };

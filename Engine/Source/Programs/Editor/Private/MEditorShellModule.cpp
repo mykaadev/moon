@@ -22,6 +22,7 @@
 #include "Editor/MainWindow/Tools/MEditorStatusBarTool.h"
 #include "Editor/MainWindow/Tools/MMainWindowTool.h"
 #include "Editor/Objects/MEditor.h"
+#include "Editor/OutlineHandles/Tools/MOutlineHandlesTool.h"
 #include "Editor/OutlinerPanel/Tools/MOutlinerTool.h"
 #include "Editor/PhysicsPanel/Tools/MPhysicsTool.h"
 #include "Editor/PlayChanges/Tools/MPlayChangesTool.h"
@@ -72,6 +73,7 @@ public: // Functions
         RegisterTool<MBuildsTool>(Tools);
         RegisterTool<MShareGameTool>(Tools);
         RegisterTool<MViewportTool>(Tools);
+        RegisterTool<MOutlineHandlesTool>(Tools);
         RegisterTool<MOutlinerTool>(Tools);
         RegisterTool<MDetailsTool>(Tools);
         RegisterTool<MContentBrowserTool>(Tools);

@@ -110,6 +110,17 @@ TEST_CASE("In a 2D scene seen from the side, a character climbs a step, pushes a
     CHECK(Player.IsOnGround());
     CHECK(Player.GetEntity().GetComponent<CSpriteComponent>().bMirror);
     CHECK(MGameplayTest::GetLocation(Player).X == MFlatGameplayTest::Depth);
+
+    // It jumps up through a platform that is one way, and stands on it
+    const FVector2 Below = Flat.GetPlace(Player.GetEntity());
+    Flat.MakeBox(Below + FVector2(0.0f, 60.0f), FVector2(400.0f, 20.0f)).EditComponent<CCollider2DComponent>().bOneWay = true;
+    Player.Move({});
+    Test.Step(30);
+    CHECK(Flat.GetPlace(Player.GetEntity()).Y == doctest::Approx(Below.Y).epsilon(0.02));
+    Player.Jump();
+    Test.Step(120);
+    CHECK(Player.IsOnGround());
+    CHECK(Flat.GetPlace(Player.GetEntity()).Y == doctest::Approx(Below.Y + 70.0f).epsilon(0.02));
 }
 
 TEST_CASE("In a 2D scene seen from above, a character walks in all directions, slides along a wall and never falls")

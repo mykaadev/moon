@@ -5,8 +5,9 @@ Format = 1
 Folder = "Ground"
 
 [Components.Transform]
-Local.Location = [0.0, 3350.0, 227.0]
+Local.Location = [0.0, 3150.0, 227.0]
 
 [Components.Collider2D]
 Shape = "Box"
 Size = [300.0, 24.0]
+bOneWay = true

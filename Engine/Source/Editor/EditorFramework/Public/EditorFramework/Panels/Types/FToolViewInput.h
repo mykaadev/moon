@@ -25,6 +25,9 @@ struct FToolViewInput final
     /** True while Ctrl is held */
     bool bCtrl = false;
 
+    /** The steps in which places snap, in centimeters; 0 while that is off */
+    float SnapStep = 0.0f;
+
     /** How long the frame is, in seconds */
     float DeltaTime = 0.0f;
 

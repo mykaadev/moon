@@ -368,6 +368,9 @@ void LReflectionLibrary::ApplySpecifier(FMemberList& List, FPropertyInfo& Proper
     case EPropertySpecifier::MultiLine:
         Property.bMultiLine = true;
         break;
+    case EPropertySpecifier::Outline:
+        Property.bOutline = true;
+        break;
     case EPropertySpecifier::Localized:
         ENGINE_CHECKF(!Text.IsEmpty(), "Localized on {}.{} has no category. Write one, such as Localized(\"Items.Names\").", List.Info.Name, Property.Name);
         Property.LocalizedCategory = Text;
@@ -394,6 +397,10 @@ FString LReflectionLibrary::FindSpecifierMistake(const FPropertyInfo& Property)
     if (Property.bMultiLine && Property.Type != EPropertyType::String)
     {
         return FString::Format("MultiLine is for an FString, not for the type {}.", GetTypeName(Property.Type));
+    }
+    if (Property.bOutline && (Property.List == nullptr || Property.List->Element.Type != EPropertyType::Vector2))
+    {
+        return FString::Format("Outline is for a TArray<FVector2>, not for the type {}.", GetTypeName(Property.Type));
     }
     if (Property.LocalizedCategory.IsEmpty())
     {

@@ -5,7 +5,7 @@ Format = 1
 Folder = "Ground/Pictures"
 
 [Components.Transform]
-Local.Location = [0.0, 3730.0, -50.0]
+Local.Location = [0.0, 4330.0, -50.0]
 
 [Components.Sprite]
 Texture = "8db1504f-cf35-4ce4-8a87-c44e37b64bd9"

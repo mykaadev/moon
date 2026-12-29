@@ -35,7 +35,10 @@ void MCapsuleSpace2D::GatherPlanes(const FVector& Place, TArray<FCapsulePlane>& 
         [](b2ShapeId Shape, const b2PlaneResult* Result, void* Context)
         {
             const FGather& To = *static_cast<const FGather*>(Context);
-            const FEntity Entity = Result->hit && LBox2DLibrary::Stops(Shape, To.Space.IgnoredBody) ? To.Space.Physics.FindShapeEntity(b2StoreShapeId(Shape)) : FEntity();
+            const bool bStops = Result->hit && LBox2DLibrary::Stops(Shape, To.Space.IgnoredBody)
+                && (!LBox2DLibrary::IsOneWay(Shape)
+                    || LBox2DLibrary::StopsOneWay(LBox2DLibrary::FromDirection(Result->plane.normal), LBox2DLibrary::FromMeters(Result->plane.offset)));
+            const FEntity Entity = bStops ? To.Space.Physics.FindShapeEntity(b2StoreShapeId(Shape)) : FEntity();
             if (Entity.IsValid())
             {
                 const FScenePlane& On = To.Space.Plane;
@@ -53,7 +56,23 @@ void MCapsuleSpace2D::GatherPlanes(const FVector& Place, TArray<FCapsulePlane>& 
 float MCapsuleSpace2D::CastCapsule(const FVector& Place, const FVector& Delta) const
 {
     // It leaves out what the capsule is in already, and so its own body; the planes hold it out of the rest
-    return b2World_CastMover(World, LBox2DLibrary::ToMeters(Plane.ToPlane(Place)), &Capsule, LBox2DLibrary::ToMeters(Plane.ToPlane(Delta)), LBox2DLibrary::GetSolidFilter());
+    const b2Pos Start = LBox2DLibrary::ToMeters(Plane.ToPlane(Place));
+    const b2Vec2 Way = LBox2DLibrary::ToMeters(Plane.ToPlane(Delta));
+    float Free = b2World_CastMover(World, Start, &Capsule, Way, LBox2DLibrary::GetSolidFilter(false));
+    if (Way.y < 0.0f)
+    {
+        // Only on the way down can something that is one way stop it
+        const b2Vec2 Ends[] = {Capsule.center1, Capsule.center2};
+        const b2ShapeProxy Shape = b2MakeProxy(Ends, 2, Capsule.radius);
+        b2World_CastShape(World, Start, &Shape, Way, LBox2DLibrary::GetSolidFilter(true),
+            [](b2ShapeId, b2Pos, b2Vec2 Normal, float Fraction, void* Context)
+            {
+                float& Kept = *static_cast<float*>(Context);
+                Kept = Fraction > 0.0f && LBox2DLibrary::StopsOneWay(LBox2DLibrary::FromDirection(Normal), 0.0f) ? LMathLibrary::Min(Kept, Fraction) : Kept;
+                return Kept;
+            }, &Free);
+    }
+    return Free;
 }
 
 TOptional<FCapsuleHit> MCapsuleSpace2D::CastBall(const FVector& From, const FVector& Delta, float Radius) const
@@ -69,7 +88,8 @@ TOptional<FCapsuleHit> MCapsuleSpace2D::CastBall(const FVector& From, const FVec
     const auto OnHit = [](b2ShapeId Shape, b2Pos Point, b2Vec2 Normal, float Fraction, void* Context)
     {
         FCast& Kept = *static_cast<FCast*>(Context);
-        if (!LBox2DLibrary::Stops(Shape, Kept.IgnoredBody))
+        if (!LBox2DLibrary::Stops(Shape, Kept.IgnoredBody)
+            || (LBox2DLibrary::IsOneWay(Shape) && (Fraction <= 0.0f || !LBox2DLibrary::StopsOneWay(LBox2DLibrary::FromDirection(Normal), 0.0f))))
         {
             return -1.0f;
         }

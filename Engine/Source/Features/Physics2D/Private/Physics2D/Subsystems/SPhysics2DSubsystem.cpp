@@ -1,6 +1,7 @@
 #include "Physics2D/Subsystems/SPhysics2DSubsystem.h"
 
 #include "Core/Jobs/Objects/MJobSystem.h"
+#include "Core/Math/Libraries/LPolygonsLibrary.h"
 #include "Core/Misc/Libraries/LHashLibrary.h"
 #include "Core/Profiling/Libraries/LTraceLibrary.h"
 #include "Physics2D/Components/CBody2DComponent.h"
@@ -60,7 +61,9 @@ void SPhysics2DSubsystem::MakePhysicsWorld()
             static_cast<SPhysics2DSubsystem*>(UserContext)->Jobs->WaitOwn(*static_cast<FJobHandle*>(UserTask));
         };
     }
-    WorldId = b2StoreWorldId(b2CreateWorld(&Definition));
+    const b2WorldId World = b2CreateWorld(&Definition);
+    LBox2DLibrary::AllowOneWay(World);
+    WorldId = b2StoreWorldId(World);
 }
 
 SPhysics2DSubsystem::~SPhysics2DSubsystem()
@@ -418,7 +421,7 @@ TOptional<FHit2D> SPhysics2DSubsystem::CastRay(FVector2 From, FVector2 To) const
     b2World_CastRay(b2LoadWorldId(WorldId), LBox2DLibrary::ToMeters(From), LBox2DLibrary::ToMeters(Path), b2DefaultQueryFilter(),
         [](b2ShapeId Shape, b2Pos Point, b2Vec2 Normal, float Fraction, void* Context)
         {
-            if (Fraction <= 0.0f || b2Shape_IsSensor(Shape))
+            if (Fraction <= 0.0f || b2Shape_IsSensor(Shape) || LBox2DLibrary::IsInnerSide(Shape, Point, Normal))
             {
                 return -1.0f;
             }
@@ -472,10 +475,10 @@ TOptional<FVector> SPhysics2DSubsystem::FindLastStill(const FVector& From, const
     }
     float Last = -1.0f;
     b2World_CastRay(b2LoadWorldId(WorldId), LBox2DLibrary::ToMeters(Start), LBox2DLibrary::ToMeters(Plane.ToPlane(To) - Start), b2DefaultQueryFilter(),
-        [](b2ShapeId Shape, b2Pos, b2Vec2, float Fraction, void* Context)
+        [](b2ShapeId Shape, b2Pos Point, b2Vec2 Normal, float Fraction, void* Context)
         {
             // Goes on through all of them
-            if (!b2Shape_IsSensor(Shape) && b2Body_GetType(b2Shape_GetBody(Shape)) != b2_dynamicBody)
+            if (!b2Shape_IsSensor(Shape) && b2Body_GetType(b2Shape_GetBody(Shape)) != b2_dynamicBody && !LBox2DLibrary::IsInnerSide(Shape, Point, Normal))
             {
                 float& Farthest = *static_cast<float*>(Context);
                 Farthest = LMathLibrary::Max(Farthest, Fraction);
@@ -520,6 +523,7 @@ void SPhysics2DSubsystem::AddBodies(MWorld& World, const FVector& Min, const FVe
 {
     // Read from the colliders, since a scene that is edited has no bodies. In a 3D scene, what is on the plane is solid only for what is too
     static constexpr float HalfDepth = 100000.0f;
+    static constexpr float HalfWall = 2.0f;
     const FScenePlane ScenePlane = FScenePlane::Of(World);
     if (!ScenePlane.bFlat)
     {
@@ -530,9 +534,8 @@ void SPhysics2DSubsystem::AddBodies(MWorld& World, const FVector& Min, const FVe
     World.Each<CCollider2DComponent, CTransformComponent>(
         [&ScenePlane, Low, High, &Out](FEntity Entity, const CCollider2DComponent& Collider, const CTransformComponent& Transform)
     {
-        const bool bCircle = Collider.Shape != ECollider2DShape::Box;
         const float HalfLine = Collider.GetHalfLine();
-        const float Reach = (bCircle ? Collider.Radius + HalfLine : Collider.Size.Length() * 0.5f) + Collider.Offset.Length();
+        const float Reach = LBox2DLibrary::GetReach(Collider);
         const FVector2 Middle = ScenePlane.ToPlane(Transform.World.Location);
         if (Collider.bSensor || Middle.X + Reach < Low.X || Middle.Y + Reach < Low.Y || Middle.X - Reach > High.X || Middle.Y - Reach > High.Y
             || !Entity.IsActive())
@@ -542,7 +545,7 @@ void SPhysics2DSubsystem::AddBodies(MWorld& World, const FVector& Min, const FVe
 
         // A circle has its axis off the plane, and a box is as wide as it is deep there
         const bool bSide = ScenePlane.Plane == EScenePlane::Side;
-        const auto Add = [&](FVector2 Offset, FVector2 Half)
+        const auto Add = [&](FVector2 Offset, FVector2 Half, float Turn = 0.0f)
         {
             const bool bRound = Half == FVector2();
             const auto GetPlace = [&](const FTransform& Place)
@@ -550,7 +553,7 @@ void SPhysics2DSubsystem::AddBodies(MWorld& World, const FVector& Min, const FVe
                 const float Angle = ScenePlane.ToPlaneAngle(Place.Rotation);
                 FTransform Made;
                 Made.Location = ScenePlane.FromPlane(ScenePlane.ToPlane(Place.Location) + Offset.Rotated(Angle));
-                Made.Rotation = !bRound ? ScenePlane.FromPlaneAngle(Angle) : bSide ? FQuat::FromAxisAngle(FVector::Right(), LMathLibrary::Pi * 0.5f) : FQuat();
+                Made.Rotation = !bRound ? ScenePlane.FromPlaneAngle(Angle + Turn) : bSide ? FQuat::FromAxisAngle(FVector::Right(), LMathLibrary::Pi * 0.5f) : FQuat();
                 return Made;
             };
             FSolidBody& Body = Out.Emplace();
@@ -561,9 +564,23 @@ void SPhysics2DSubsystem::AddBodies(MWorld& World, const FVector& Min, const FVe
             Body.Radius = bRound ? Collider.Radius : 0.0f;
             Body.HalfLength = bRound ? HalfDepth : 0.0f;
         };
-        if (!bCircle)
+        if (Collider.Shape == ECollider2DShape::Box)
         {
             Add(Collider.Offset, Collider.Size * 0.5f);
+            return;
+        }
+        if (Collider.Shape == ECollider2DShape::Polygon)
+        {
+            // A thin wall along each side, inside of the outline
+            const int32 Count = Collider.Points.Num();
+            const float Inward = LPolygonsLibrary::GetArea(Collider.Points) > 0.0f ? HalfWall : -HalfWall;
+            for (int32 Index = 0; Count >= 3 && Index < Count; ++Index)
+            {
+                const FVector2 Start = Collider.Points[Index];
+                const FVector2 Side = Collider.Points[(Index + 1) % Count] - Start;
+                const float Turn = Side.GetAngle();
+                Add(Start + Side * 0.5f + FVector2(0.0f, Inward).Rotated(Turn), FVector2(Side.Length() * 0.5f, HalfWall), Turn);
+            }
             return;
         }
 
@@ -583,8 +600,7 @@ TOptional<FCharacterBody> SPhysics2DSubsystem::FindCharacterBody(FEntity Entity)
     const CCollider2DComponent* const Collider = Entity.FindComponent<CCollider2DComponent>();
     const CBody2DComponent* const Body = Entity.FindComponent<CBody2DComponent>();
     const bool bSide = Plane.Plane == EScenePlane::Side;
-    if (!Plane.bFlat || Collider == nullptr || Body == nullptr || Body->Type != EBody2DType::Kinematic || Collider->Shape == ECollider2DShape::Box
-        || (!bSide && Collider->Shape == ECollider2DShape::Capsule))
+    if (!Plane.bFlat || Collider == nullptr || Body == nullptr || Body->Type != EBody2DType::Kinematic || (Collider->Shape != ECollider2DShape::Circle && (!bSide || Collider->Shape != ECollider2DShape::Capsule)))
     {
         return {};
     }

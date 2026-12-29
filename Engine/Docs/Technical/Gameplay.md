@@ -144,7 +144,7 @@ The size of the character is the capsule of its collider. **Gravity Scale** of i
 - Without a capsule and a kinematic body, the character gives one warning and stays still.
 - A door or a lift that moves into it pushes it aside. When there is no space, the two overlap and nothing hurts the character. Damage is for your game.
 - It does not climb or hang from a ledge.
-- In 2D, it does not walk through a platform from below.
+- In 2D, it jumps up through a platform only when the collider of the platform has **One Way** on. It cannot drop down through it.
 - It does not choose an animation. An [animation graph](../Toolkit/AnimatedModels.md#decide-what-plays) does that, and can follow `Character.Velocity` and `Character.bOnGround`.
 
 ## Player Control

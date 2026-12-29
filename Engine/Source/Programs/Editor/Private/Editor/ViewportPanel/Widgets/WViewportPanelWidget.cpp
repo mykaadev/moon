@@ -10,6 +10,7 @@
 #include "Editor/ViewportPanel/Libraries/LViewportMenusLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportNavigationLibrary.h"
 #include "Editor/ViewportPanel/Libraries/LViewportSceneLibrary.h"
+#include "Editor/ViewportPanel/Libraries/LViewportSnapsLibrary.h"
 #include "EditorFramework/Menus/Types/FEditorMenus.h"
 #include "EditorFramework/Menus/Widgets/WMenuListWidget.h"
 #include "EditorFramework/Panels/Modes/MEditorMode.h"
@@ -218,6 +219,7 @@ bool WViewportPanelWidget::ShareMouseWithTools(const WUICanvasWidget& Canvas, co
     bWasHeld = Input.bDraggingLeft;
     View.bShift = LUILibrary::IsShiftDown();
     View.bCtrl = Input.bCtrl;
+    View.SnapStep = LViewportSnapsLibrary::IsOn(Data, EViewportSnap::Location) ? LViewportSnapsLibrary::GetSize(Data, EViewportSnap::Location) : 0.0f;
     View.DeltaTime = LViewportNavigationLibrary::GetFrameSeconds(Editor);
     const FCameraView Camera = Pane.View.GetCameraView();
     View.PixelSize = LViewportGizmoLibrary::GetWorldPerPixel(Camera, Pane.PictureSize, Ray.Start) * Data.Density;

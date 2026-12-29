@@ -38,6 +38,23 @@ void LPhysics2DDebugLibrary::AddColliderShapes(const SDebugDrawSubsystem& Debug,
         const float Angle = Plane.ToPlaneAngle(Blended.Rotation);
         const FVector2 Offset = Collider.Offset.Rotated(Angle);
         FDebugShape Shape;
+        if (Collider.Shape == ECollider2DShape::Polygon)
+        {
+            Shape.Type = EDebugShape::Line;
+            Shape.Color = Found->Color;
+            const auto GetCorner = [&](int32 Index)
+            {
+                const FVector2 Point = Collider.Points[Index % Collider.Points.Num()];
+                return Plane.FromPlane(Plane.ToPlane(Blended.Location) + Point.Rotated(Angle), Plane.GetDepth(Blended.Location));
+            };
+            for (int32 Index = 0; Index < Collider.Points.Num(); ++Index)
+            {
+                Shape.From = GetCorner(Index);
+                Shape.To = GetCorner(Index + 1);
+                Out.Add(Shape);
+            }
+            return;
+        }
         Shape.Type = Collider.Shape == ECollider2DShape::Box ? EDebugShape::Box : EDebugShape::Circle;
         Shape.From = Plane.FromPlane(Plane.ToPlane(Blended.Location) + Offset, Plane.GetDepth(Blended.Location));
         Shape.Radius = Collider.Radius;
