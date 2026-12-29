@@ -44,6 +44,9 @@ public: // Functions
     /** Adds Collider's shape to the body Body; a polygon that bends inward, or has many corners, in parts */
     static void AddShape(b2BodyId Body, const CCollider2DComponent& Collider);
 
+    /** Adds the sides of Piece to the body Body, with the friction and restitution of Outlines, and their stored ids to Shapes */
+    static void AddOutline(b2BodyId Body, const struct COutlines2DComponent& Outlines, const struct FOutline2D& Piece, TArray<uint64>& Shapes);
+
     /** Lets what is one way in the physics world World stop only what comes from above */
     static void AllowOneWay(b2WorldId World);
 
@@ -61,6 +64,9 @@ public: // Functions
 
     /** Wakes the bodies in the box around the body Body */
     static void WakeAround(b2BodyId Body);
+
+    /** Wakes the bodies around Piece, a piece of the outline of the body Body */
+    static void WakeAround(b2BodyId Body, const struct FOutline2D& Piece);
 
     /** The contact of A and B that Event began */
     [[nodiscard]] static FContact2D MakeContact(FEntity A, FEntity B, const b2ContactBeginTouchEvent& Event);
@@ -87,6 +93,9 @@ public: // Functions
 private: // Functions
     /** True when A or B is one way and lets the other through. Normal points from A to B, and one is Depth centimeters in the other */
     [[nodiscard]] static bool LetsThrough(b2ShapeId A, b2ShapeId B, FVector2 Normal, float Depth);
+
+    /** Wakes the bodies of World that touch the box Box */
+    static void Wake(b2WorldId World, b2AABB Box);
 
     /** Adds the polygon of Points, in centimeters, to the body Body */
     static void AddPolygon(b2BodyId Body, const b2ShapeDef& Shape, TArrayView<const FVector2> Points);

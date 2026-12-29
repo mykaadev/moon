@@ -211,6 +211,10 @@ Turn on **One Way** for a platform that a character jumps up through and stands 
 
 The scene `Physics2D/Platforms` of the project Sandbox has two one-way ledges, a hill that is a polygon, and a chain with a weight.
 
+### Ground made of tiles
+
+A [tile layer](Tiles.md) is solid without a collider on its entity. Its tiles are joined, so a long floor is a few lines, and nothing trips where two tiles meet. The scene `Physics2D/TileLevel` of the project Sandbox shows it.
+
 ### Scene settings
 
 | Property | Default | Meaning |

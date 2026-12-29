@@ -10,6 +10,7 @@
 #include "Core/Math/Types/FTransform.h"
 #include "Core/Math/Types/FVector.h"
 #include "Rendering/Types/FRenderParticles.h"
+#include "Rendering/Types/FRenderTiles.h"
 #include "World/Types/ComponentsTypes.h"
 #include "World/Types/FSceneValue.h"
 #include "World/Views/Types/FWorldView.h"
@@ -527,6 +528,9 @@ struct FSceneView final
 
     /** The particles of effects, one entry per emitter */
     TArray<FRenderParticles> Particles;
+
+    /** The grids of tiles, such as the ground of a 2D scene */
+    TArray<FRenderTiles> Tiles;
 
     /** How the eye exposes the scene's light and turns it into display colors */
     FExposureSettings Exposure;

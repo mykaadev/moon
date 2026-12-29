@@ -207,6 +207,10 @@ public: // Functions
         TArrayView<const int32> Indices, bool bAdds = false, bool bLit = false,
         const class ATextureAsset* NormalMap = nullptr);
 
+    /** Draws the chunks of Tiles that View sees with the pictures of Texture, as one draw. With Tiles.bLit the lights that SetFlatLights gave
+     * light them, and shade the bumps that NormalMap holds */
+    void DrawTiles(const class ATextureAsset& Texture, const struct FRenderTiles& Tiles, const FCameraView& View, const class ATextureAsset* NormalMap = nullptr);
+
     /** Draws a line in screen space, Thickness pixels wide */
     void DrawLine(FVector2 From, FVector2 To, FColor Color, float Thickness = 1.0f);
 
@@ -307,6 +311,9 @@ private:
 
     /** The batch that the next indices join; bAdds for triangles that add their light, bLit for those that the 2D lights light */
     struct FDrawBatch& GetBatch(bool bAdds = false, bool bLit = false);
+
+    /** A new batch, which nothing drawn before joins */
+    struct FDrawBatch& AddBatch(bool bAdds, bool bLit);
 
     /** The color a vertex of Color in Batch gets in the view mode of the 2D drawing */
     [[nodiscard]] FColor GetViewColor(FColor Color, const struct FDrawBatch& Batch) const;

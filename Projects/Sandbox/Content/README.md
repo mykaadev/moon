@@ -17,6 +17,7 @@
 | `Prefabs` | A marker prefab |
 | `Sounds` | `Bell`, `Drops`, `Hit`, `Thrust` and `Tune` |
 | `Input` | The input actions and their keys |
+| `Tiles` | The tile set `LevelTiles` and its texture |
 
 Each asset is one `.asset` file that holds its id. A scene or prefab keeps its entities in a folder named by its id. Move and rename assets in the Content Browser.
 
@@ -26,5 +27,5 @@ Each asset is one `.asset` file that holds its id. A scene or prefab keeps its e
 | --- | --- |
 | Models | Original, made for the Sandbox |
 | `NsCharacter` | From the plugin NsCharacter by mykaa, MIT license. Its bones and clips are made for the Sandbox |
-| Characters | Original, drawn for the Sandbox |
+| Characters and tiles | Original, drawn for the Sandbox |
 | Sounds | Original, synthesized for `moon` |

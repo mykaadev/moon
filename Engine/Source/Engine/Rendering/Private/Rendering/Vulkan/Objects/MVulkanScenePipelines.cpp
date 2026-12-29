@@ -77,6 +77,8 @@
 #include "Shaders/Stars.spv.h"
 #include "Shaders/SwayForce.layout.h"
 #include "Shaders/SwayForce.spv.h"
+#include "Shaders/Tiles.layout.h"
+#include "Shaders/Tiles.spv.h"
 #include "Shaders/Tonemap.layout.h"
 #include "Shaders/Tonemap.spv.h"
 #include "Shaders/Visibility.layout.h"
@@ -165,6 +167,8 @@ static_assert(LShaderLayoutLibrary::Matches<FProbeConstants>(ProbeLayout, "FProb
 static_assert(LShaderLayoutLibrary::Matches<FProbeResult>(ProbeLayout, "FProbeResult"));
 static_assert(LShaderLayoutLibrary::Matches<FFlatLightConstants>(FlatLightLayout, "FFlatLightConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FDrawFlatLight>(FlatLightLayout, "FFlatLight"));
+static_assert(LShaderLayoutLibrary::Matches<FTileConstants>(TilesLayout, "FTileConstants"));
+static_assert(LShaderLayoutLibrary::Matches<FDrawTileChunk>(TilesLayout, "FTileChunk"));
 static_assert(LShaderLayoutLibrary::Matches<FShapeConstants>(ShapesLayout, "FShapeConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FDrawShape>(ShapesLayout, "FShape"));
 static_assert(LShaderLayoutLibrary::Matches<FParticleConstants>(ParticlesLayout, "FParticleConstants"));
@@ -545,6 +549,20 @@ void MVulkanScenePipelines::DescribeAll()
     Bumps.Fragment = "FragmentBumps";
     Bumps.Input = EVertexInput::Sprite;
     Bumps.Blend = EBlend::AlphaOver;
+
+    // Each draws tiles as the pipeline of the sprites beside them draws those
+    const FShaderCode Tile = FShaderCode("Tiles", TilesSpirv);
+    const auto AddTiles = [&](EScenePipeline Which, const char* Label, const char* Fragment, VkFormat Format, EBlend Blend)
+    {
+        FPipelineDesc& Tiles = AddFullScreen(Which, Label, Tile, Format);
+        Tiles.Fragment = Fragment;
+        Tiles.Blend = Blend;
+        Tiles.bStrip = true;
+    };
+    AddTiles(EScenePipeline::Tiles, "Tiles", "FragmentMain", Target, EBlend::AlphaOver);
+    AddTiles(EScenePipeline::TileLayers, "Tiles' layers", "FragmentLayers", Target, EBlend::AlphaAdd);
+    AddTiles(EScenePipeline::TileNormals, "Normals of tiles", "FragmentNormals", Target, EBlend::AlphaOver);
+    AddTiles(EScenePipeline::TileBumps, "Bumps of tiles", "FragmentBumps", BumpFormat, EBlend::AlphaOver);
 }
 
 void MVulkanScenePipelines::DescribeMeshes()

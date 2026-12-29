@@ -416,38 +416,71 @@ bool MWorldRenderer::LightSprites(MWorld& World, const FRenderFrame& Frame, cons
 
 void MWorldRenderer::DrawSprites(const FRenderFrame& Frame)
 {
-    if (!Frame.bFlatEffects || Frame.Scene.Particles.IsEmpty())
+    const bool bEffects = Frame.bFlatEffects && !Frame.Scene.Particles.IsEmpty();
+    if (!bEffects && Frame.Scene.Tiles.IsEmpty())
     {
         DrawSpriteRun(Frame.Sprites);
         return;
     }
 
-    // The effects among the sprites, each before the first sprite in front of it
+    // The tiles and the effects among the sprites: tiles before the first sprite of their order, effects before the first one in front of them
     TArray<const FRenderParticles*> Effects;
     for (const FRenderParticles& Particles : Frame.Scene.Particles)
     {
         // Particles that are meshes are drawn with the meshes of the scene
-        if (Particles.Meshes.IsValid())
+        if (bEffects && !Particles.Meshes.IsValid())
         {
-            continue;
+            Effects.Add(&Particles);
         }
-        Effects.Add(&Particles);
     }
+    TArray<FRenderTiles> Layers = Frame.Scene.Tiles;
+    SortTiles(Layers);
     Effects.StableSort([](const FRenderParticles* Left, const FRenderParticles* Right) { return Left->DrawOrder < Right->DrawOrder; });
     const TArrayView<const FRenderSprite> Sprites = Frame.Sprites;
     int32 Drawn = 0;
-    for (const FRenderParticles* const Particles : Effects)
+    const auto DrawUntil = [this, &Sprites, &Drawn](int32 DrawOrder, bool bWithIt)
     {
         int32 End = Drawn;
-        while (End < Sprites.Num() && Sprites[End].DrawOrder <= Particles->DrawOrder)
+        while (End < Sprites.Num() && (Sprites[End].DrawOrder < DrawOrder || (bWithIt && Sprites[End].DrawOrder == DrawOrder)))
         {
             ++End;
         }
         DrawSpriteRun(Sprites.Slice(Drawn, End - Drawn));
-        DrawFlatParticles(*Particles, Frame.Plane);
         Drawn = End;
+    };
+    int32 Layer = 0;
+    int32 Effect = 0;
+    while (Layer < Layers.Num() || Effect < Effects.Num())
+    {
+        if (Effect >= Effects.Num() || (Layer < Layers.Num() && Layers[Layer].DrawOrder <= Effects[Effect]->DrawOrder))
+        {
+            DrawUntil(Layers[Layer].DrawOrder, false);
+            DrawTiles(Layers[Layer], Renderer.GetCamera());
+            ++Layer;
+            continue;
+        }
+        DrawUntil(Effects[Effect]->DrawOrder, true);
+        DrawFlatParticles(*Effects[Effect], Frame.Plane);
+        ++Effect;
     }
     DrawSpriteRun(Sprites.Slice(Drawn, Sprites.Num() - Drawn));
+}
+
+void MWorldRenderer::SortTiles(TArray<FRenderTiles>& Tiles)
+{
+    // The same in every frame, also for those of one order
+    Tiles.Sort([](const FRenderTiles& Left, const FRenderTiles& Right)
+    {
+        return Left.DrawOrder != Right.DrawOrder ? Left.DrawOrder < Right.DrawOrder : Left.Entity.GetNumber() < Right.Entity.GetNumber();
+    });
+}
+
+void MWorldRenderer::DrawTiles(const FRenderTiles& Tiles, const FCameraView& Camera)
+{
+    if (const ATextureAsset* const Texture = Tiles.Texture.IsValid() ? FindTexture(Tiles.Texture) : nullptr)
+    {
+        Renderer.DrawTiles(*Texture, Tiles, Camera, FindNormalMap(*Texture, Tiles.bLit));
+    }
 }
 
 void MWorldRenderer::DrawFlatParticles(const FRenderParticles& Particles, const FScenePlane& Plane)

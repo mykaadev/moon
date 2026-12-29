@@ -1310,6 +1310,37 @@ struct FFlatLightConstants final
     float Unused = 0.0f;
 };
 
+// What the shader of tiles gets
+struct FTileConstants final
+{
+    /** Where the chunks in view are, and the cells of all of them */
+    VkDeviceAddress Chunks = 0;
+    VkDeviceAddress Cells = 0;
+
+    /** The bottom left of the cell 0, 0 in clip space without depth, and how one cell to the right and one up move a point there */
+    FVector Origin;
+    uint32 Texture = 0;
+    FVector Right;
+    uint32 Light = 0;
+    FVector Up;
+    uint32 Tint = 0;
+
+    /** The size of a picture, the way from one to the next, where the first starts, and the size of a pixel, as shares of the texture */
+    FVector2 PictureSize;
+    FVector2 Step;
+    FVector2 First;
+    FVector2 Pixel;
+
+    /** How many pictures a row of the texture has, and how many there are */
+    uint32 Columns = 1;
+    uint32 Count = 0;
+
+    /** The texture that holds the bumps, among all textures; 0 for flat tiles */
+    uint32 NormalMap = 0;
+    uint32 Unused = 0;
+};
+static_assert(sizeof(FTileConstants) == 112, "The shader of tiles reads 112 bytes of push constants");
+
 // What the outline's mask shader gets
 struct FOutlineMaskConstants final
 {

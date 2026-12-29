@@ -48,6 +48,9 @@ public: // Functions
     /** The pipelines that scenes draw with */
     [[nodiscard]] const class MVulkanScenePipelines& GetPipelines() const;
 
+    /** What draws the grids of tiles */
+    [[nodiscard]] const class MVulkanTiles& GetTiles() const;
+
     /** Starts a named region of Commands that the GPU times; Name must be a string literal */
     void BeginZone(VkCommandBuffer Commands, const char* Name);
 
@@ -166,11 +169,11 @@ private:
 
     /** Records Pass into Target: scene image, sprite batches with the post processes over them, then the scene's shapes on top. Lights are the
      * pictures of its 2D lights */
-    void RecordPass(VkCommandBuffer Commands, FFrameSlot& Slot, const struct FDrawPass& Pass,
+    void RecordPass(VkCommandBuffer Commands, FFrameSlot& Slot, const FDrawList& List, const struct FDrawPass& Pass,
         struct FVulkanImage& Target, uint64 ViewKey, TArrayView<const uint32> Lights);
 
-    /** Records sprite batches into Target, lit by Lights */
-    void RecordBatches(VkCommandBuffer Commands, FFrameSlot& Slot, TArrayView<const struct FDrawBatch> Batches, const struct FVulkanImage& Target,
+    /** Records batches of List into Target, lit by Lights */
+    void RecordBatches(VkCommandBuffer Commands, FFrameSlot& Slot, const FDrawList& List, TArrayView<const struct FDrawBatch> Batches, const struct FVulkanImage& Target,
         TArrayView<const uint32> Lights);
 
     /** Adds the GPU times of Slot to the trace */
@@ -209,6 +212,9 @@ private: // Variables
 
     /** Runs the post processes of 2D scenes */
     TUniquePtr<class MVulkanFlatPosts> FlatPosts;
+
+    /** Draws grids of tiles among the sprites */
+    TUniquePtr<class MVulkanTiles> Tiles;
 
     /** True while the UI draws with Vulkan */
     bool bUIStarted = false;

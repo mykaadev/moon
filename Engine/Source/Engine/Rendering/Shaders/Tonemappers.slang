@@ -60,3 +60,15 @@ public float3 ToPicture(float3 Exposed, uint Tonemapper)
 {
     return Tonemapper == 0 ? AgX(Exposed) : PbrNeutral(Exposed);
 }
+
+// Display values of a surface as they look under Light, where 1 leaves them as they are. What is too bright to show turns pale
+public float3 LightUp(float3 Color, float3 Light)
+{
+    float3 Lit = DisplayToLinear(Color) * Light;
+    const float Brightest = max(Lit.r, max(Lit.g, Lit.b));
+    if (Brightest > 1.0)
+    {
+        Lit = lerp(Lit / Brightest, float3(1.0), 0.6 * (1.0 - 1.0 / Brightest));
+    }
+    return ToDisplay(Lit);
+}

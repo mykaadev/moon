@@ -3,6 +3,7 @@
 #include "Physics2D/Components/CBody2DComponent.h"
 #include "Physics2D/Components/CCollider2DComponent.h"
 #include "Physics2D/Components/CJoint2DComponent.h"
+#include "Physics2D/Components/COutlines2DComponent.h"
 #include "Physics2D/Types/Physics2DTypes.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Debug/Libraries/LDrawDebugLibrary.h"
@@ -85,6 +86,49 @@ void LPhysics2DDebugLibrary::AddColliderShapes(const SDebugDrawSubsystem& Debug,
             Shape.From = Middle + Side * Sign - Up;
             Shape.To = Middle + Side * Sign + Up;
             Out.Add(Shape);
+        }
+    });
+}
+
+void LPhysics2DDebugLibrary::AddOutlineShapes(const SDebugDrawSubsystem& Debug, MWorld& World, float Alpha, TArray<FDebugShape>& Out)
+{
+    if (!Debug.IsShown(MDebugCategoryRegistry::Colliders) && !Debug.IsShown(MDebugCategoryRegistry::Bodies))
+    {
+        return;
+    }
+    const FScenePlane Plane = FScenePlane::Of(World);
+    World.Each<COutlines2DComponent, CTransformComponent>(
+        [&Debug, &World, Alpha, &Out, Plane](FEntity Entity, const COutlines2DComponent& Outlines, const CTransformComponent& Transform)
+    {
+        const CBody2DComponent* const Body = Entity.FindComponent<CBody2DComponent>();
+        const FStringView Category = Body != nullptr && Body->Type != EBody2DType::Static ? MDebugCategoryRegistry::Bodies : MDebugCategoryRegistry::Colliders;
+        const FDebugCategory* const Found = Debug.FindCategory(Category);
+        if (!Debug.IsShown(Category) || Found == nullptr || !Entity.IsActive())
+        {
+            return;
+        }
+        const FTransform Blended = FTransform::Blend(Transform.PreviousWorld, Transform.World, Alpha);
+        const float Angle = Plane.ToPlaneAngle(Blended.Rotation);
+        const auto GetPlace = [&](FVector2 Point)
+        {
+            return Plane.FromPlane(Plane.ToPlane(Blended.Location) + Point.Rotated(Angle), Plane.GetDepth(Blended.Location));
+        };
+        FDebugShape Shape;
+        Shape.Type = EDebugShape::Line;
+        Shape.Color = Found->Color;
+        for (const TSharedPtr<const FOutline2D>& Piece : Outlines.Pieces)
+        {
+            // Large ground has many sides, and only those in view are worth a line
+            if (!Piece.IsValid() || !World.GetViews().MaySee(GetPlace((Piece->Min + Piece->Max) * 0.5f), (Piece->Max - Piece->Min).Length() * 0.5f))
+            {
+                continue;
+            }
+            for (const FOutlineSide2D& Side : Piece->Sides)
+            {
+                Shape.From = GetPlace(Side.From);
+                Shape.To = GetPlace(Side.To);
+                Out.Add(Shape);
+            }
         }
     });
 }

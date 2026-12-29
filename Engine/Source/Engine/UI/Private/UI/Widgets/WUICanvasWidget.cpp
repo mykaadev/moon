@@ -148,6 +148,18 @@ void WUICanvasWidget::Image(uint64 TextureId, FVector2 Min, FVector2 Max, FColor
         ImVec2(0.0f, 0.0f), ImVec2(1.0f, 0.0f), ImVec2(1.0f, 1.0f), ImVec2(0.0f, 1.0f), LUIImGuiLibrary::ToU32(Tint));
 }
 
+void WUICanvasWidget::ImageCorners(uint64 TextureId, const FVector2 (&Corners)[4], const FVector2 (&Uvs)[4], FColor Tint) const
+{
+    if (TextureId == 0)
+    {
+        return;
+    }
+    const auto Place = [this, &Corners](int32 Index) { return LUIImGuiLibrary::ToVec2(Origin + Corners[Index]); };
+    const auto Uv = [&Uvs](int32 Index) { return LUIImGuiLibrary::ToVec2(Uvs[Index]); };
+    DrawList->AddImageQuad(ImTextureRef(static_cast<ImTextureID>(TextureId)), Place(0), Place(1), Place(2), Place(3), Uv(0), Uv(1), Uv(2), Uv(3),
+        LUIImGuiLibrary::ToU32(Tint));
+}
+
 void WUICanvasWidget::ImagePart(
     uint64 TextureId, FVector2 Min, FVector2 Max, FVector2 UvMin, FVector2 UvMax, FColor Tint) const
 {

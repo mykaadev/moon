@@ -33,6 +33,9 @@ public: // Functions
     /** The shapes of Entity are gone, and nothing tells of their ends: its pairs count anew in the next step */
     void Forget(FEntity Entity) { Forgotten.Add(Entity); }
 
+    /** One touching pair of shapes of A and B is gone, and nothing tells of its end. They still touch when the next step finds others that do */
+    void Lose(FEntity A, FEntity B);
+
     /** True while A and B touch, in either order */
     [[nodiscard]] bool Contains(FEntity A, FEntity B) const { return Places.Contains(GetKey(A, B)); }
 
@@ -61,6 +64,9 @@ private: // Variables
 
     /** The pairs that stopped touching in the last step */
     TArray<FPair> Ended;
+
+    /** The pairs that lost shapes since the last step, and how many */
+    TArray<FPair> Lost;
 
     /** The entities whose shapes went away since the last step */
     TSet<FEntity> Forgotten;

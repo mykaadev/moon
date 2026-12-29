@@ -51,11 +51,59 @@ struct FDrawBatch final
     /** True to add the light of each triangle to what is there, by its alpha */
     bool bAdds = false;
 
-    /** True when a triangle of it has bumps that light shades */
+    /** True when something of it has bumps that light shades */
     bool bBumps = false;
 
     /** Which of the pass's FlatViews lights it; IndexNone for what shows as it is */
     int32 FlatView = IndexNone;
+
+    /** Which of the list's Tiles it draws in place of triangles; IndexNone for triangles */
+    int32 Tiles = IndexNone;
+};
+
+// A square of tiles in view, as the shader of tiles reads it
+struct FDrawTileChunk final
+{
+    /** Where its bottom left is, in cells to the right and up */
+    int32 X = 0;
+    int32 Y = 0;
+
+    /** Where its cells start among those of all chunks in the list */
+    uint32 FirstCell = 0;
+    uint32 Unused = 0;
+};
+static_assert(sizeof(FDrawTileChunk) == 16, "The shader of tiles reads 16 bytes per chunk");
+
+// A grid of tiles as one view sees it
+struct FDrawTiles final
+{
+    /** The bottom left of the cell 0, 0 in clip space without depth, and how one cell to the right and one up move a point there */
+    FVector Origin;
+    FVector Right;
+    FVector Up;
+
+    /** The size of a picture, the way from one to the next, and where the first starts, as shares of the texture */
+    FVector2 PictureSize;
+    FVector2 Step;
+    FVector2 First;
+
+    /** The size of a pixel of the texture, as a share of it */
+    FVector2 Pixel;
+
+    /** The texture's place among all textures, and that of the one that holds its bumps; 0 for a flat one */
+    uint32 Texture = 0;
+    uint32 NormalMap = 0;
+
+    /** How many pictures a row of the texture has, and how many there are */
+    uint32 Columns = 1;
+    uint32 Count = 0;
+
+    /** Multiplies the texture */
+    FColor Tint;
+
+    /** Its run in the list's TileChunks */
+    int32 FirstChunk = 0;
+    int32 ChunkCount = 0;
 };
 
 // Post processes that run over all that a pass drew so far, in one part of its target
@@ -307,6 +355,11 @@ struct FDrawList final
     /** The lights of the 2D scenes in view, and how far those with shadows shine in each way */
     TArray<FDrawFlatLight> FlatLights;
     TArray<float> FlatDistances;
+
+    /** The grids of tiles, their chunks in view, and the cells of those */
+    TArray<FDrawTiles> Tiles;
+    TArray<FDrawTileChunk> TileChunks;
+    TArray<TSharedPtr<const TArray<uint32>>> TileCells;
 
     /** The passes, in order */
     TArray<FDrawPass> Passes;

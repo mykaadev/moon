@@ -81,6 +81,7 @@ SPhysics2DSubsystem::~SPhysics2DSubsystem()
 void SPhysics2DSubsystem::AddDebugShapes(MWorld& World, const SDebugDrawSubsystem& Debug, float Alpha, TArray<FDebugShape>& Out) const
 {
     LPhysics2DDebugLibrary::AddColliderShapes(Debug, World, Alpha, Out);
+    LPhysics2DDebugLibrary::AddOutlineShapes(Debug, World, Alpha, Out);
     LPhysics2DDebugLibrary::AddJointShapes(Debug, World, Alpha, Out);
 }
 
@@ -149,7 +150,7 @@ void SPhysics2DSubsystem::TakeFromEntities(MWorld& World)
     if (Changes == IndexNone)
     {
         Moves = World.WatchChanges<CTransformComponent>();
-        Changes = World.WatchChanges<CBody2DComponent, CCollider2DComponent, CJoint2DComponent>();
+        Changes = World.WatchChanges<CBody2DComponent, CCollider2DComponent, COutlines2DComponent, CJoint2DComponent>();
 
         // Every body has a transform, so the first list has them all, in the order they were made. The simulation keeps that order
         (void)World.TakeChanges(Changes);
@@ -237,7 +238,7 @@ bool SPhysics2DSubsystem::AddMoved(MWorld& World)
 bool SPhysics2DSubsystem::WantsBody(FEntity Entity)
 {
     return Entity.IsValid() && Entity.IsActive() && Entity.HasComponent<CTransformComponent>()
-        && (Entity.HasComponent<CBody2DComponent>() || Entity.HasComponent<CCollider2DComponent>());
+        && (Entity.HasComponent<CBody2DComponent>() || Entity.HasComponent<CCollider2DComponent>() || Entity.HasComponent<COutlines2DComponent>());
 }
 
 void SPhysics2DSubsystem::TakeEntity(FEntity Entity)
@@ -284,6 +285,7 @@ void SPhysics2DSubsystem::TakeEntity(FEntity Entity)
         Body = &Bodies.Last();
         MakeBody(*Body, Placed);
     }
+    TakeOutlines(*Body);
 
     // What gameplay changed since the last step
     const b2BodyId Id = b2LoadBodyId(Body->BodyId);
@@ -296,7 +298,7 @@ void SPhysics2DSubsystem::TakeEntity(FEntity Entity)
         if (b2Body_GetType(Id) == b2_staticBody)
         {
             b2Body_WakeTouching(Id);
-            if (Collider != nullptr && !Collider->bSensor)
+            if (Collider != nullptr ? !Collider->bSensor : !Body->Pieces.IsEmpty())
             {
                 LBox2DLibrary::WakeAround(Id);
             }
@@ -346,10 +348,69 @@ void SPhysics2DSubsystem::MakeBody(FBody& Body, const FTransform& WorldTransform
     const b2BodyDef Definition = LBox2DLibrary::MakeBodyDef(Plane, WorldTransform, Body.Settings, Body.Entity.GetNumber());
     const b2BodyId Id = b2CreateBody(b2LoadWorldId(WorldId), &Definition);
     Body.BodyId = b2StoreBodyId(Id);
+    Body.Pieces.Clear();
     if (Collider != nullptr)
     {
         LBox2DLibrary::AddShape(Id, *Collider);
     }
+}
+
+void SPhysics2DSubsystem::TakeOutlines(FBody& Body)
+{
+    const COutlines2DComponent* const Outlines = Body.Entity.FindComponent<COutlines2DComponent>();
+    if (Outlines == nullptr && Body.Pieces.IsEmpty())
+    {
+        return;
+    }
+    const b2BodyId Id = b2LoadBodyId(Body.BodyId);
+    const int32 Count = Outlines != nullptr ? Outlines->Pieces.Num() : 0;
+    const bool bSameFeel = Outlines != nullptr && Outlines->Friction == Body.OutlineFriction && Outlines->Restitution == Body.OutlineRestitution;
+    for (int32 Index = 0; Index < Body.Pieces.Num(); ++Index)
+    {
+        if (!bSameFeel || Index >= Count || Outlines->Pieces[Index] != Body.Pieces[Index].Piece)
+        {
+            RemovePiece(Body, Body.Pieces[Index]);
+        }
+    }
+    Body.Pieces.SetNum(Count);
+    for (int32 Index = 0; Index < Count; ++Index)
+    {
+        FOutlinePiece& Piece = Body.Pieces[Index];
+        if (Piece.Piece != Outlines->Pieces[Index])
+        {
+            Piece.Piece = Outlines->Pieces[Index];
+            LBox2DLibrary::AddOutline(Id, *Outlines, *Piece.Piece, Piece.Shapes);
+        }
+    }
+    if (Outlines != nullptr)
+    {
+        Body.OutlineFriction = Outlines->Friction;
+        Body.OutlineRestitution = Outlines->Restitution;
+    }
+}
+
+void SPhysics2DSubsystem::RemovePiece(const FBody& Body, FOutlinePiece& Piece)
+{
+    if (!Piece.Piece.IsValid())
+    {
+        return;
+    }
+    const b2BodyId Id = b2LoadBodyId(Body.BodyId);
+    LBox2DLibrary::WakeAround(Id, *Piece.Piece);
+    TArray<b2ContactData> Touching;
+    Touching.SetNum(b2Body_GetContactCapacity(Id));
+    for (const uint64 Stored : Piece.Shapes)
+    {
+        // Box2D tells of its ends without the entity, so they are counted here
+        const b2ShapeId Shape = b2LoadShapeId(Stored);
+        const int32 Count = Touching.IsEmpty() ? 0 : b2Shape_GetContactData(Shape, Touching.GetData(), Touching.Num());
+        for (const b2ContactData& Contact : TArrayView<const b2ContactData>(Touching.GetData(), Count))
+        {
+            Touches.Lose(FindShapeEntity(b2StoreShapeId(Contact.shapeIdA)), FindShapeEntity(b2StoreShapeId(Contact.shapeIdB)));
+        }
+        b2DestroyShape(Shape, false);
+    }
+    Piece = FOutlinePiece();
 }
 
 void SPhysics2DSubsystem::DestroyBody(const FBody& Body)
@@ -620,6 +681,44 @@ void SPhysics2DSubsystem::AddBodies(MWorld& World, const FVector& Min, const FVe
         {
             Add(Collider.Offset + FVector2(0.0f, HalfLine), FVector2());
             Add(Collider.Offset, FVector2(Collider.Radius, HalfLine));
+        }
+    });
+
+    // Of outlines, a thin wall along each side of the pieces that are near
+    World.Each<COutlines2DComponent, CTransformComponent>(
+        [&ScenePlane, Low, High, &Out](FEntity Entity, const COutlines2DComponent& Outlines, const CTransformComponent& Transform)
+    {
+        const FVector2 Place = ScenePlane.ToPlane(Transform.World.Location);
+        const float Angle = ScenePlane.ToPlaneAngle(Transform.World.Rotation);
+        for (const TSharedPtr<const FOutline2D>& Piece : Outlines.Pieces)
+        {
+            const FVector2 Middle = Piece.IsValid() ? Place + ((Piece->Min + Piece->Max) * 0.5f).Rotated(Angle) : FVector2();
+            const float Reach = Piece.IsValid() ? (Piece->Max - Piece->Min).Length() * 0.5f : 0.0f;
+            if (!Piece.IsValid() || Middle.X + Reach < Low.X || Middle.Y + Reach < Low.Y || Middle.X - Reach > High.X || Middle.Y - Reach > High.Y
+                || !Entity.IsActive())
+            {
+                continue;
+            }
+            for (const FOutlineSide2D& Side : Piece->Sides)
+            {
+                const FVector2 Way = Side.To - Side.From;
+                const float Turn = Way.GetAngle();
+                const FVector2 Offset = Side.From + Way * 0.5f + FVector2(0.0f, HalfWall).Rotated(Turn);
+                const auto GetPlace = [&](const FTransform& Moved)
+                {
+                    const float Turned = ScenePlane.ToPlaneAngle(Moved.Rotation);
+                    FTransform Made;
+                    Made.Location = ScenePlane.FromPlane(ScenePlane.ToPlane(Moved.Location) + Offset.Rotated(Turned));
+                    Made.Rotation = ScenePlane.FromPlaneAngle(Turned + Turn);
+                    return Made;
+                };
+                const float HalfLength = Way.Length() * 0.5f;
+                FSolidBody& Body = Out.Emplace();
+                Body.Entity = Entity;
+                Body.Now = GetPlace(Transform.World);
+                Body.Before = Transform.bMoved ? GetPlace(Transform.PreviousWorld) : Body.Now;
+                Body.HalfSize = ScenePlane.Plane == EScenePlane::Side ? FVector(HalfDepth, HalfLength, HalfWall) : FVector(HalfLength, HalfWall, HalfDepth);
+            }
         }
     });
 }

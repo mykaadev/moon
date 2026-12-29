@@ -49,6 +49,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 | [Packing a Game](Toolkit/PackingAGame.md) | encrypt a game, and split it into parts that players get later |
 | [Reference Viewer](Toolkit/ReferenceViewer.md) | see what uses an asset and what it uses, and repair links to assets that are gone |
 | [Sound](Toolkit/Sound.md) | give a scene sounds that walls muffle, rooms ring and far walls throw back |
+| [Tiles](Toolkit/Tiles.md) | paint the ground, the walls and the background of a 2D level |
 | [Widget Editor](Toolkit/WidgetEditor.md) | make scores, health bars, menus and inventories, and see them on different screens |
 | [Wind](Toolkit/Wind.md) | let grass, trees and hanging signs sway |
 
@@ -113,6 +114,7 @@ One page for each tool of the editor, with pictures of each step. Open a page wh
 | Page | What it covers |
 | --- | --- |
 | [2D Physics](Technical/Physics2D.md) | movement and collision in a flat game |
+| [Tile Layers](Technical/Tiles.md) | levels of 2D games made of tiles, and how your code changes them |
 | [3D Physics](Technical/Physics3D.md) | movement, collision, raycasts and wheels in a 3D game |
 | [Cloth](Technical/Cloth.md) | flags, curtains and capes |
 | [Effects](Technical/Effects.md) | fire, smoke and sparks, and modules of your own |

@@ -1,5 +1,6 @@
 // 2D sprite, shape and line vertices: color plus a texture index; index 0 is white
 
+import Bumps;
 import Common;
 import Tonemappers;
 
@@ -50,18 +51,6 @@ FVertexOutput VertexMain(FVertexInput Input)
     return Output;
 }
 
-// Display values of a surface as they look under Light, where 1 leaves them as they are. What is too bright to show turns pale
-float3 LightUp(float3 Color, float3 Light)
-{
-    float3 Lit = DisplayToLinear(Color) * Light;
-    const float Brightest = max(Lit.r, max(Lit.g, Lit.b));
-    if (Brightest > 1.0)
-    {
-        Lit = lerp(Lit / Brightest, float3(1.0), 0.6 * (1.0 - 1.0 / Brightest));
-    }
-    return ToDisplay(Lit);
-}
-
 [shader("fragment")]
 float4 FragmentMain(FVertexOutput Input) : SV_Target
 {
@@ -87,17 +76,8 @@ float4 GetBump(FVertexOutput Input)
     const float2 AcrossX = ddx(Input.TextureCoordinate);
     const float2 AcrossY = ddy(Input.TextureCoordinate);
     const float Coverage = Textures[NonUniformResourceIndex(Input.Texture)].Sample(Input.TextureCoordinate).a * Input.Color.a;
-    const float2 Bump = Textures[NonUniformResourceIndex(Input.NormalMap)].Sample(Input.TextureCoordinate).rg * 2.0 - 1.0;
-    const float Facing = AcrossX.x * AcrossY.y - AcrossX.y * AcrossY.x;
-    if (Input.NormalMap == 0 || Facing == 0.0)
-    {
-        return float4(0.0, 0.0, 0.0, Coverage);
-    }
-
-    // The ways that the right and the bottom of the texture show on the picture, so a turned or mirrored sprite tilts as it shows
-    const float2 Right = normalize(float2(AcrossY.y, -AcrossX.y) * sign(Facing));
-    const float2 Down = normalize(float2(-AcrossY.x, AcrossX.x) * sign(Facing));
-    return float4(Right * Bump.x - Down * Bump.y, 0.0, Coverage);
+    const float2 Bump = Textures[NonUniformResourceIndex(Input.NormalMap)].Sample(Input.TextureCoordinate).rg;
+    return float4(Input.NormalMap != 0 ? GetTilt(Bump, AcrossX, AcrossY) : float2(0.0), 0.0, Coverage);
 }
 
 // The tilt, over that of what is behind it
@@ -107,11 +87,10 @@ float4 FragmentBumps(FVertexOutput Input) : SV_Target
     return GetBump(Input);
 }
 
-// The way the surface faces in the colors of a normal map: red to the right, green up and blue to the front
+// The way the surface faces in the colors of a normal map
 [shader("fragment")]
 float4 FragmentNormals(FVertexOutput Input) : SV_Target
 {
     const float4 Bump = GetBump(Input);
-    const float3 Normal = float3(Bump.x, -Bump.y, sqrt(saturate(1.0 - dot(Bump.xy, Bump.xy))));
-    return float4(Normal * 0.5 + 0.5, Bump.w);
+    return float4(ShowTilt(Bump.xy), Bump.w);
 }

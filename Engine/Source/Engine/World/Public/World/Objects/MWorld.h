@@ -68,6 +68,14 @@ public: // Functions
     template <typename SubsystemType, typename... ArgumentTypes>
     SubsystemType& AddSubsystem(ETickGroup Group, ArgumentTypes&&... Arguments);
 
+    /** Makes the registered subsystem SubsystemType, when it still waits for the first component that it is used with: for a system that gives it
+     * work with components that are only made in code */
+    template <typename SubsystemType>
+    void NeedSubsystem()
+    {
+        NeedSubsystem(&SubsystemTypeKey<SubsystemType>);
+    }
+
     /** The subsystem of SubsystemType, the world's own or else the session's */
     template <typename SubsystemType>
     [[nodiscard]] SubsystemType* FindSubsystem() const;
@@ -294,6 +302,9 @@ private:
 
     /** The world's subsystem whose type key is Key, started or not, or null */
     [[nodiscard]] const FSubsystemEntry* FindOwnSubsystem(const void* Key) const;
+
+    /** Makes the registered subsystem whose type key is Key when it still waits */
+    void NeedSubsystem(const void* Key);
 
     /** Makes the waiting registered subsystems that are used with Struct */
     void MakeSubsystemsUsedWith(const struct FStructInfo& Struct);

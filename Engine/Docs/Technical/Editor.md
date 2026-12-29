@@ -106,6 +106,7 @@ A mode gives the viewport tools for one kind of work. The buttons are at the top
 | **Select** | `Alt 1` | Select entities and move them |
 | **Terrain** | `Alt 2` | Shape and paint the ground, and put hills, roads, caves and water on it. See [Terrain](Terrain.md) |
 | **Blockout** | `Alt 3` | Draw rooms, walls and stairs. See [Blockout](Blockout.md) |
+| **Tiles** | `Alt 4` | Paint the tiles of a 2D level. See [Tiles](../Toolkit/Tiles.md) |
 
 A mode opens its panel on the left. Close the panel, or go back to **Select**, to end the mode. A module can [add a mode](#add-a-mode) of its own.
 

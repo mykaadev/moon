@@ -85,6 +85,10 @@ public: // Functions
     void ImagePart(uint64 TextureId, FVector2 Min, FVector2 Max, FVector2 UvMin, FVector2 UvMax,
         FColor Tint = FColor::White()) const;
 
+    /** Draws a texture over the box with Corners, each of which shows the part of the texture at its place in Uvs; in order around the box. For
+     * parts that are mirrored or turned. Nothing for the texture 0 */
+    void ImageCorners(uint64 TextureId, const FVector2 (&Corners)[4], const FVector2 (&Uvs)[4], FColor Tint = FColor::White()) const;
+
     /** While bSharp, textures keep sharp pixels when drawn larger; end with false */
     void SetSharpPixels(bool bSharp) const;
 

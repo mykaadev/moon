@@ -46,7 +46,7 @@ Ship.EditComponent<CSpriteComponent>().bVisible = false;
 
 ### Choose which sprite is on top
 
-Set `DrawOrder`. A sprite with a higher number covers a sprite with a lower number.
+Set `DrawOrder`. A sprite with a higher number covers a sprite with a lower number. For the ground or the walls of a level, use one [tile layer](Tiles.md) and not many sprites.
 
 In a top-down game, a character must often cover the things behind it. Click an empty place so that nothing is selected. The **Details** panel then shows the **World Settings**. Set
 `SpriteSort` to `DrawOrderThenHeight`. Sprites with the same `DrawOrder` then sort by height on the screen, with the lower one on top.
@@ -208,7 +208,7 @@ With a normal map, the lights shade each side of what a sprite shows, so that a 
 1. Add the normal map to the project as a texture. It has the same layout as the picture: each pixel holds the bump of the pixel in the same place. Its green points up, as in OpenGL.
 2. Open the texture of the sprite, and pick the map in **Normal Map**.
 
-All that draws with this texture has the bumps now, such as each piece, each frame of a flipbook and lit particles. They turn with the sprite and swap sides with `bMirror`.
+All that draws with this texture has the bumps now, such as each piece, each frame of a flipbook, lit particles and the tiles of a [tile layer](Tiles.md). They turn with the sprite and swap sides with `bMirror`.
 
 - The side toward a lamp gets more light than a flat sprite, and the side away from it less or none. What faces you is as bright as before.
 - The **Height** of a light also says how much of its light comes from the side. A low lamp shows bumps more.

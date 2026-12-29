@@ -3,11 +3,19 @@
 void MTouchingPairs::StartStep()
 {
     Ended.Clear();
-    bForgot = !Forgotten.IsEmpty();
+    bForgot = !Forgotten.IsEmpty() || !Lost.IsEmpty();
     if (!bForgot)
     {
         return;
     }
+    for (const FPair& Pair : Lost)
+    {
+        if (const int32* const Place = Places.Find(GetKey(Pair.A, Pair.B)))
+        {
+            Pairs[*Place].ShapePairs -= Pair.ShapePairs;
+        }
+    }
+    Lost.Clear();
     for (FPair& Pair : Pairs)
     {
         if (Forgotten.Contains(Pair.A) || Forgotten.Contains(Pair.B))
@@ -16,6 +24,17 @@ void MTouchingPairs::StartStep()
         }
     }
     Forgotten.Clear();
+}
+
+void MTouchingPairs::Lose(FEntity A, FEntity B)
+{
+    if (A.IsValid() && B.IsValid())
+    {
+        FPair& Pair = Lost.Emplace();
+        Pair.A = A;
+        Pair.B = B;
+        Pair.ShapePairs = 1;
+    }
 }
 
 bool MTouchingPairs::SetTouching(FEntity A, FEntity B, bool bTouching)

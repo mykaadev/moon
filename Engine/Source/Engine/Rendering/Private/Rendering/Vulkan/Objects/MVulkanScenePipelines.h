@@ -155,6 +155,12 @@ enum class EScenePipeline : uint8
     /** The ways that 2D sprites face, for the view that shows them */
     SpriteNormals,
 
+    /** Grids of tiles drawn among them, their layers added up, the ways that they face, and their bumps */
+    Tiles,
+    TileLayers,
+    TileNormals,
+    TileBumps,
+
     /** How many pipelines there are; not a pipeline */
     Count,
 };

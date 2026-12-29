@@ -13,6 +13,10 @@ public: // Functions
     static void AddColliderShapes(
         const class SDebugDrawSubsystem& Debug, class MWorld& World, float Alpha, TArray<FDebugShape>& Out);
 
+    /** Adds the sides of the outlines in view, such as those of tile layers, while colliders or bodies are shown */
+    static void AddOutlineShapes(
+        const class SDebugDrawSubsystem& Debug, class MWorld& World, float Alpha, TArray<FDebugShape>& Out);
+
     /** Adds a line from each joint to the body that it holds on to, and a ring where a hinge turns, while bodies are shown */
     static void AddJointShapes(
         const class SDebugDrawSubsystem& Debug, class MWorld& World, float Alpha, TArray<FDebugShape>& Out);

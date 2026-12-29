@@ -32,8 +32,14 @@ public: // Functions
      * World, as Camera sees them. False, and nothing, for a scene whose sprites show as they are */
     bool LightSprites(class MWorld& World, const struct FRenderFrame& Frame, const struct FCameraView& Camera);
 
-    /** Draws Frame's sprites, in order, with the particles of a 2D scene among them */
+    /** Draws Frame's sprites, in order, with its tiles and the particles of a 2D scene among them */
     void DrawSprites(const struct FRenderFrame& Frame);
+
+    /** Puts Tiles in the order that they are drawn in, from the back to the front */
+    static void SortTiles(TArray<struct FRenderTiles>& Tiles);
+
+    /** Draws Tiles as Camera sees them, once their texture is loaded */
+    void DrawTiles(const struct FRenderTiles& Tiles, const struct FCameraView& Camera);
 
     /** Draws Frame's debug shapes, over the sprites */
     void DrawDebug(const struct FRenderFrame& Frame);

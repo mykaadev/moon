@@ -1,0 +1,65 @@
+[Asset]
+Id = "946950c8-e670-47f2-ac52-878bac78f885"
+Type = "TileSet"
+#~ data
+[TileSet]
+Texture = "0af3ff20-a423-4465-8278-5f27ec93f3be"
+
+[[TileSet.Tiles]]
+
+[[TileSet.Tiles]]
+Tile = 2
+
+[[TileSet.Tiles]]
+Tile = 3
+
+[[TileSet.Tiles]]
+Tile = 4
+
+[[TileSet.Tiles]]
+Tile = 5
+
+[[TileSet.Tiles]]
+Tile = 6
+Solid = "Outline"
+Points = [[0.0, 0.0], [1.0, 1.0], [1.0, 0.0]]
+
+[[TileSet.Tiles]]
+Tile = 7
+
+[[TileSet.Tiles]]
+Tile = 9
+
+[[TileSet.Tiles]]
+Tile = 10
+
+[[TileSet.Tiles]]
+Tile = 11
+
+[[TileSet.Tiles]]
+Tile = 12
+bOneWay = true
+
+[[TileSet.Tiles]]
+Tile = 13
+bOneWay = true
+
+[[TileSet.Tiles]]
+Tile = 14
+bOneWay = true
+
+[[TileSet.Tiles]]
+Tile = 15
+
+[[TileSet.Tiles]]
+Tile = 16
+
+[[TileSet.Tiles]]
+Tile = 25
+Solid = "Outline"
+Points = [[0.0, 0.0], [1.0, 0.5], [1.0, 0.0]]
+
+[[TileSet.Tiles]]
+Tile = 26
+Solid = "Outline"
+Points = [[0.0, 0.0], [0.0, 0.5], [1.0, 1.0], [1.0, 0.0]]

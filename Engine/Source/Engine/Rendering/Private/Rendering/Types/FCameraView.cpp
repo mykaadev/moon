@@ -82,6 +82,14 @@ FVector2 FCameraView::GetPlaneCenter() const
     return FVector2(FVector::DotProduct(Location, Right), FVector::DotProduct(Location, Up));
 }
 
+FVector FCameraView::ToClip(const FVector& Point, FVector2 PictureSize) const
+{
+    const FVector Offset = Point - Location;
+    const float Scale = bOrthographic ? PixelsPerCentimeter : PictureSize.Y * FocalPerHeight;
+    return FVector(FVector::DotProduct(Offset, Right) * Scale * 2.0f / PictureSize.X, -FVector::DotProduct(Offset, Up) * Scale * 2.0f / PictureSize.Y,
+        bOrthographic ? 1.0f : FVector::DotProduct(Offset, Forward));
+}
+
 FVector2 FCameraView::PlaneToScreen(FVector2 Position, FVector2 PictureSize) const
 {
     const FVector2 Center = GetPlaneCenter();

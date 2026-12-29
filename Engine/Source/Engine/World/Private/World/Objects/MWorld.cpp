@@ -125,6 +125,16 @@ const FSubsystemEntry* MWorld::FindOwnSubsystem(const void* Key) const
     return nullptr;
 }
 
+void MWorld::NeedSubsystem(const void* Key)
+{
+    const int32 Index = WaitingSubsystems.IndexOfByPredicate([Key](const FSubsystemType* Type) { return Type->Key == Key; });
+    if (Index != IndexNone)
+    {
+        MakeRegisteredSubsystem(*WaitingSubsystems[Index]);
+        WaitingSubsystems.RemoveAt(Index);
+    }
+}
+
 void MWorld::MakeSubsystemsUsedWith(const FStructInfo& Struct)
 {
     for (int32 Index = 0; Index < WaitingSubsystems.Num();)

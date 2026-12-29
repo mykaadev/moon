@@ -99,22 +99,39 @@ void MViewportTool::RenderEditView(MRenderer& Renderer, TOptional<FFrozenCulling
     const FRenderViewDesc& Mode = Editor.GetApplication().GetRegistries().GetRegistry<MRenderViewRegistry>().FindMode(LViewportMenusLibrary::GetMode(Editor));
     Renderer.Clear(LRenderViewsLibrary::GetBackground(Mode.Look, LViewportDrawingLibrary::GetBackground(Editor, LUILibrary::GetStyle().Colors.Base)));
     Renderer.SetCamera(FCameraView());
-    RenderScene(Renderer, Mode, Frozen);
+    TArray<FRenderTiles> Tiles = RenderScene(Renderer, Mode, Frozen);
     DrawSceneOverlay(Renderer);
 
-    // The sprites, and what a dragged asset would place, faded, over the world
+    // The tiles and sprites, and what a dragged asset would place, faded, over the world
     const auto FindTexture = [this](FAssetId Id)
     {
         return WorldRenderer->FindTexture(Id);
     };
     TArray<FSpriteQuad> Quads = Data.bShowSprites ? LViewportDrawingLibrary::GatherSprites(Data, Editor, FindTexture) : TArray<FSpriteQuad>();
     Quads.Append(LViewportDrawingLibrary::GatherDropPreview(Data, Editor, FindTexture));
+    Tiles.RemoveAll([this](const FRenderTiles& Each) { return !Data.bShowSprites || (!Editor.IsPlaying() && Editor.IsHiddenInEditor(Each.Entity)); });
+    MWorldRenderer::SortTiles(Tiles);
     Renderer.SetLook(Mode.Look);
-    DrawSpriteQuads(Renderer, Quads, Mode.Look.Surfaces == EViewSurfaces::Edges);
+    const TArrayView<const FSpriteQuad> Sprites = Quads;
+    const bool bWireframe = Mode.Look.Surfaces == EViewSurfaces::Edges;
+    int32 Drawn = 0;
+    for (const FRenderTiles& Each : Tiles)
+    {
+        // Before the first sprite of their order, as in the game
+        int32 End = Drawn;
+        while (End < Sprites.Num() && Sprites[End].Order.DrawOrder < Each.DrawOrder)
+        {
+            ++End;
+        }
+        DrawSpriteQuads(Renderer, Sprites.Slice(Drawn, End - Drawn), bWireframe);
+        WorldRenderer->DrawTiles(Each, Data.GetPane().View.GetCameraView());
+        Drawn = End;
+    }
+    DrawSpriteQuads(Renderer, Sprites.Slice(Drawn, Sprites.Num() - Drawn), bWireframe);
     Renderer.SetLook(FViewLook());
 }
 
-void MViewportTool::DrawSpriteQuads(MRenderer& Renderer, const TArray<FSpriteQuad>& Quads, bool bWireframe)
+void MViewportTool::DrawSpriteQuads(MRenderer& Renderer, TArrayView<const FSpriteQuad> Quads, bool bWireframe)
 {
     static constexpr int32 Indices[] = {0, 1, 2, 0, 2, 3};
     for (const FSpriteQuad& Quad : Quads)
@@ -142,7 +159,7 @@ void MViewportTool::DrawSpriteQuads(MRenderer& Renderer, const TArray<FSpriteQua
     }
 }
 
-void MViewportTool::RenderScene(MRenderer& Renderer, const FRenderViewDesc& Mode, TOptional<FFrozenCulling>& Frozen)
+TArray<FRenderTiles> MViewportTool::RenderScene(MRenderer& Renderer, const FRenderViewDesc& Mode, TOptional<FFrozenCulling>& Frozen)
 {
     // The shown world's meshes and the drop preview's, kept in one scene every pane shows
     MWorld& World = Editor.GetShownWorld();
@@ -171,6 +188,7 @@ void MViewportTool::RenderScene(MRenderer& Renderer, const FRenderViewDesc& Mode
     }
     WorldRenderer->DrawDebug(Frame);
     WorldRenderer->LightSprites(World, Frame, Pane.View.GetCameraView());
+    return MoveTemp(Frame.Scene.Tiles);
 }
 
 void MViewportTool::UseMeshRules(bool bEdit)

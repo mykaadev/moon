@@ -3,13 +3,14 @@
 #include "Core/CoreMinimal.h"
 #include "Physics2D/Components/CBody2DComponent.h"
 #include "Physics2D/Components/CCollider2DComponent.h"
+#include "Physics2D/Components/COutlines2DComponent.h"
 #include "Physics2D/Types/Physics2DTypes.h"
 #include "World/Objects/MTouchingPairs.h"
 #include "World/Objects/MWorld.h"
 #include "World/Types/FScenePlane.h"
 #include "World/Types/TEntityMap.h"
 
-// The 2D physics of a world: each entity with a Body 2D or Collider 2D has a body
+// The 2D physics of a world: each entity with a Body 2D, a Collider 2D or outlines has a body
 class SPhysics2DSubsystem final : public SSubsystem, public ISolids
 {
 public: // Functions
@@ -80,6 +81,13 @@ public: // Functions
     static constexpr int32 WorkToSplit = 4000;
 
 private: // Types
+    /** A piece of an outline, and the physics shapes of its sides, as stored ids */
+    struct FOutlinePiece
+    {
+        TSharedPtr<const FOutline2D> Piece;
+        TArray<uint64> Shapes;
+    };
+
     /** A body, and what the physics last took from its entity or wrote into it */
     struct FBody
     {
@@ -92,6 +100,11 @@ private: // Types
         /** The settings the body was made with, to notice when they change */
         TOptional<CBody2DComponent> Settings;
         TOptional<CCollider2DComponent> Collider;
+
+        /** The pieces of its outlines, and how those grip and bounce */
+        TArray<FOutlinePiece> Pieces;
+        float OutlineFriction = 0.0f;
+        float OutlineRestitution = 0.0f;
 
         /** The world transform, velocity and turning that the physics last took or wrote */
         FTransform Transform;
@@ -124,6 +137,12 @@ private: // Functions
 
     /** Makes the body of Body.Entity at WorldTransform, with its settings and collider */
     void MakeBody(FBody& Body, const FTransform& WorldTransform);
+
+    /** Gives the physics body of Body the pieces of its entity's outlines, and changes only those that are others than before */
+    void TakeOutlines(FBody& Body);
+
+    /** Takes the shapes of Piece, one of Body's, out of the physics world. What touched them is awake then */
+    void RemovePiece(const FBody& Body, FOutlinePiece& Piece);
 
     /** Destroys Body's physics body, and forgets what it touched */
     void DestroyBody(const FBody& Body);

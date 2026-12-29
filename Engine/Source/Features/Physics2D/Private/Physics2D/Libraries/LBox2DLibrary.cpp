@@ -3,6 +3,7 @@
 #include "Core/Math/Libraries/LPolygonsLibrary.h"
 #include "Physics2D/Components/CBody2DComponent.h"
 #include "Physics2D/Components/CCollider2DComponent.h"
+#include "Physics2D/Components/COutlines2DComponent.h"
 #include "Physics2D/Subsystems/SPhysics2DSubsystem.h"
 #include "World/Objects/MWorld.h"
 
@@ -23,6 +24,9 @@ static constexpr float OneWayDepth = 10.0f;
 
 /** How much larger than an outline the shape around it may be before it counts as bent inward, as a part of the outline */
 static constexpr float HullSlack = 0.001f;
+
+/** The longest side of an outline that is left out, in centimeters */
+static constexpr float ShortestSide = 1.0f;
 
 float LBox2DLibrary::ToMeters(float Centimeters)
 {
@@ -129,6 +133,34 @@ void LBox2DLibrary::AddShape(b2BodyId Body, const CCollider2DComponent& Collider
     b2CreatePolygonShape(Body, &Shape, &Box);
 }
 
+void LBox2DLibrary::AddOutline(b2BodyId Body, const COutlines2DComponent& Outlines, const FOutline2D& Piece, TArray<uint64>& Shapes)
+{
+    // Sensors do not notice ground, which is everywhere
+    b2ShapeDef Shape = b2DefaultShapeDef();
+    Shape.material.friction = Outlines.Friction;
+    Shape.material.restitution = Outlines.Restitution;
+    Shape.enableContactEvents = true;
+    Shape.updateBodyMass = false;
+    const uint64 Category = Shape.filter.categoryBits;
+    for (const FOutlineSide2D& Side : Piece.Sides)
+    {
+        // The physics takes no side that is almost a point
+        b2ChainSegment Segment;
+        Segment.ghost1 = ToMeters(Side.Before);
+        Segment.segment.point1 = ToMeters(Side.From);
+        Segment.segment.point2 = ToMeters(Side.To);
+        Segment.ghost2 = ToMeters(Side.After);
+        Segment.chainId = 0;
+        if (b2Distance(Segment.segment.point1, Segment.segment.point2) <= ToMeters(ShortestSide))
+        {
+            continue;
+        }
+        Shape.filter.categoryBits = Side.bOneWay ? OneWayCategory : Category;
+        Shape.enablePreSolveEvents = Side.bOneWay;
+        Shapes.Add(b2StoreShapeId(b2CreateChainSegmentShape(Body, &Shape, &Segment)));
+    }
+}
+
 void LBox2DLibrary::AddPolygon(b2BodyId Body, const b2ShapeDef& Shape, TArrayView<const FVector2> Points)
 {
     // One part is steadier and cheaper than several, so the triangles are only for what the physics cannot take whole
@@ -210,6 +242,11 @@ bool LBox2DLibrary::IsOneWay(b2ShapeId Shape)
 
 bool LBox2DLibrary::IsInnerSide(b2ShapeId Shape, b2Pos Point, b2Vec2 Normal)
 {
+    // An outline has only outer sides
+    if (b2Shape_GetType(Shape) == b2_chainSegmentShape)
+    {
+        return false;
+    }
     const b2BodyId Body = b2Shape_GetBody(Shape);
     const int32 Count = b2Body_GetShapeCount(Body);
     if (Count < 2)
@@ -241,13 +278,37 @@ float LBox2DLibrary::GetReach(const CCollider2DComponent& Collider)
 
 void LBox2DLibrary::WakeAround(b2BodyId Body)
 {
-    const auto Wake = [](b2ShapeId Shape, void*)
+    Wake(b2Body_GetWorld(Body), b2Body_ComputeBounds(Body));
+}
+
+void LBox2DLibrary::WakeAround(b2BodyId Body, const FOutline2D& Piece)
+{
+    // The body may be turned, so the box around the turned one
+    b2AABB Box;
+    Box.lowerBound = b2Body_GetWorldPoint(Body, ToMeters(Piece.Min));
+    Box.upperBound = Box.lowerBound;
+    for (const FVector2 Corner : {Piece.Max, FVector2(Piece.Min.X, Piece.Max.Y), FVector2(Piece.Max.X, Piece.Min.Y)})
+    {
+        const b2Vec2 Place = b2Body_GetWorldPoint(Body, ToMeters(Corner));
+        Box.lowerBound = b2Min(Box.lowerBound, Place);
+        Box.upperBound = b2Max(Box.upperBound, Place);
+    }
+
+    // What rests on it is a little beside it
+    const float Beside = ToMeters(5.0f);
+    Box.lowerBound = b2Sub(Box.lowerBound, b2Vec2(Beside, Beside));
+    Box.upperBound = b2Add(Box.upperBound, b2Vec2(Beside, Beside));
+    Wake(b2Body_GetWorld(Body), Box);
+}
+
+void LBox2DLibrary::Wake(b2WorldId World, b2AABB Box)
+{
+    const auto WakeOne = [](b2ShapeId Shape, void*)
     {
         b2Body_SetAwake(b2Shape_GetBody(Shape), true);
         return true;
     };
-    b2World_OverlapAABB(
-        b2Body_GetWorld(Body), b2Pos_zero, b2Body_ComputeBounds(Body), b2DefaultQueryFilter(), Wake, nullptr);
+    b2World_OverlapAABB(World, b2Pos_zero, Box, b2DefaultQueryFilter(), WakeOne, nullptr);
 }
 
 FContact2D LBox2DLibrary::MakeContact(FEntity A, FEntity B, const b2ContactBeginTouchEvent& Event)

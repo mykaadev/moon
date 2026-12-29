@@ -5,6 +5,7 @@
 #include "Rendering/Vulkan/Libraries/LVulkanPipelinesLibrary.h"
 #include "Rendering/Vulkan/Objects/MGpuZone.h"
 #include "Rendering/Vulkan/Objects/MVulkanScenePipelines.h"
+#include "Rendering/Vulkan/Objects/MVulkanTiles.h"
 #include "Rendering/Vulkan/Types/VulkanShaderTypes.h"
 
 #include <cstring>
@@ -46,10 +47,10 @@ void MVulkanFlatLights::ReleaseUnused(uint64 Frame)
     Bumps.ReleaseUnused(Frame);
 }
 
-uint32 MVulkanFlatLights::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawPass& Pass, int32 Index, const FVulkanBuffer& Vertices,
-    const FVulkanBuffer& Indices, uint64 Key, int32 Slot, uint64 Frame)
+uint32 MVulkanFlatLights::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawList& List, const FDrawPass& Pass, int32 Index,
+    const FVulkanBuffer& Vertices, const FVulkanBuffer& Indices, uint64 Key, int32 Slot, uint64 Frame)
 {
-    const uint32 BumpsIndex = RecordBumps(Commands, Frames, Pass, Index, Vertices, Indices, Key, Frame);
+    const uint32 BumpsIndex = RecordBumps(Commands, Frames, List, Pass, Index, Vertices, Indices, Key, Slot, Frame);
     const bool bBumps = BumpsIndex != 0;
     const MGpuZone Zone(Frames, Commands, "GPU.FlatLights");
 
@@ -89,8 +90,8 @@ uint32 MVulkanFlatLights::Record(VkCommandBuffer Commands, MVulkanFrames& Frames
     return Image.TextureIndex;
 }
 
-uint32 MVulkanFlatLights::RecordBumps(VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawPass& Pass, int32 Index, const FVulkanBuffer& Vertices,
-    const FVulkanBuffer& Indices, uint64 Key, uint64 Frame)
+uint32 MVulkanFlatLights::RecordBumps(VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawList& List, const FDrawPass& Pass, int32 Index,
+    const FVulkanBuffer& Vertices, const FVulkanBuffer& Indices, uint64 Key, int32 Slot, uint64 Frame)
 {
     if (!Pass.Batches.ContainsByPredicate([Index](const FDrawBatch& Batch) { return Batch.FlatView == Index && Batch.bBumps; }))
     {
@@ -104,7 +105,8 @@ uint32 MVulkanFlatLights::RecordBumps(VkCommandBuffer Commands, MVulkanFrames& F
     LVulkanPipelinesLibrary::BeginRendering(Commands, VkRect2D(VkOffset2D(0, 0), Size), Image.View, VK_NULL_HANDLE, VK_ATTACHMENT_LOAD_OP_CLEAR);
     LVulkanPipelinesLibrary::SetFullViewport(Commands, Size);
     const MVulkanScenePipelines& Pipelines = Frames.GetPipelines();
-    Pipelines.Bind(Commands, EScenePipeline::SpriteBumps);
+    EScenePipeline Bound = EScenePipeline::SpriteBumps;
+    Pipelines.Bind(Commands, Bound);
     const VkDeviceSize Offset = 0;
     vkCmdBindVertexBuffers(Commands, 0, 1, &Vertices.Buffer, &Offset);
     vkCmdBindIndexBuffer(Commands, Indices.Buffer, 0, VK_INDEX_TYPE_UINT32);
@@ -113,6 +115,17 @@ uint32 MVulkanFlatLights::RecordBumps(VkCommandBuffer Commands, MVulkanFrames& F
         // A flat sprite hides the bumps behind it. One that only adds light has nothing to hide them with
         if (Batch.FlatView != Index || Batch.bAdds)
         {
+            continue;
+        }
+        const bool bTiles = Batch.Tiles != IndexNone;
+        if (const EScenePipeline Wanted = bTiles ? EScenePipeline::TileBumps : EScenePipeline::SpriteBumps; Wanted != Bound)
+        {
+            Bound = Wanted;
+            Pipelines.Bind(Commands, Bound);
+        }
+        if (bTiles)
+        {
+            Frames.GetTiles().Record(Commands, Frames, List, Batch.Tiles, 0, Slot);
             continue;
         }
         Pipelines.PushConstants(Commands, FSpriteConstants(Batch.ViewportSize));

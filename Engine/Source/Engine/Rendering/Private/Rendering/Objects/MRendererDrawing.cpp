@@ -64,15 +64,8 @@ void MRenderer::DrawWorldLine(FVector2 From, FVector2 To, FColor Color, float Th
 
 void MRenderer::SetFlatLights(const FFlatLights& Lights, const FCameraView& View)
 {
-    // A point of the plane in clip space without depth. It moves evenly along the plane, in perspective too
     const FVector2 Size = GetOutputSize();
-    const auto ToClip = [&View, &Lights, Size](FVector2 Point)
-    {
-        const FVector Offset = Lights.Plane.FromPlane(Point) - View.Location;
-        const float Scale = View.bOrthographic ? View.PixelsPerCentimeter : Size.Y * View.FocalPerHeight;
-        return FVector(FVector::DotProduct(Offset, View.Right) * Scale * 2.0f / Size.X, -FVector::DotProduct(Offset, View.Up) * Scale * 2.0f / Size.Y,
-            View.bOrthographic ? 1.0f : FVector::DotProduct(Offset, View.Forward));
-    };
+    const auto ToClip = [&View, &Lights, Size](FVector2 Point) { return View.ToClip(Lights.Plane.FromPlane(Point), Size); };
     const FVector Origin = ToClip(FVector2());
     FDrawFlatView Drawn;
     Drawn.Size = Size;
@@ -208,8 +201,8 @@ FColor MRenderer::GetViewColor(FColor Color, const FDrawBatch& Batch) const
 {
     if (Look.Color == EViewColor::Draws)
     {
-        // A batch is one GPU draw; where its indices start tells it from the frame's other batches
-        return LRenderViewsLibrary::GetHashColor(Batch.FirstIndex).WithAlpha(Color.A);
+        // A batch is one GPU draw; where its indices start tells it from the frame's other batches, and the number of its tiles from those
+        return LRenderViewsLibrary::GetHashColor(Batch.Tiles != IndexNone ? ~static_cast<uint32>(Batch.Tiles) : Batch.FirstIndex).WithAlpha(Color.A);
     }
     if (!Look.HasLayers())
     {
@@ -232,18 +225,26 @@ FDrawBatch& MRenderer::GetBatch(bool bAdds, bool bLit)
     {
         FDrawBatch& Last = Batches.Last();
         if (Last.ViewportPosition == Area.Position && Last.ViewportSize == Area.Size
-            && Last.FirstIndex + Last.IndexCount == NextIndex && Last.bLayers == bLayers && Last.bNormals == bNormals && Last.bAdds == bAdds && Last.FlatView == FlatView)
+            && Last.FirstIndex + Last.IndexCount == NextIndex && Last.Tiles == IndexNone && Last.bLayers == bLayers && Last.bNormals == bNormals
+            && Last.bAdds == bAdds && Last.FlatView == FlatView)
         {
             return Last;
         }
     }
-    FDrawBatch& Batch = Batches.Emplace();
+    return AddBatch(bAdds, bLit);
+}
+
+FDrawBatch& MRenderer::AddBatch(bool bAdds, bool bLit)
+{
+    const FViewportArea Area = GetViewport();
+    FDrawPass& Pass = DrawList->Passes.Last();
+    FDrawBatch& Batch = Pass.Batches.Emplace();
     Batch.ViewportPosition = Area.Position;
     Batch.ViewportSize = Area.Size;
-    Batch.FirstIndex = NextIndex;
-    Batch.bLayers = bLayers;
-    Batch.bNormals = bNormals;
+    Batch.FirstIndex = static_cast<uint32>(DrawList->Indices.Num());
+    Batch.bLayers = Look.HasLayers();
+    Batch.bNormals = Look.Color == EViewColor::Normals;
     Batch.bAdds = bAdds;
-    Batch.FlatView = FlatView;
+    Batch.FlatView = bLit ? Pass.FlatViews.Num() - 1 : IndexNone;
     return Batch;
 }
