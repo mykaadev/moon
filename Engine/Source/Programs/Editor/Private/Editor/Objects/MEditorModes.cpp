@@ -36,13 +36,6 @@ void MEditor::SetMode(FName Id)
         }
         ViewTool = FName();
         Mode = Next != nullptr ? Next->Id : FName();
-        for (const TUniquePtr<MEditorTool>& Tool : Tools)
-        {
-            if (MEditorMode* const Begun = FindActiveMode(*Tool))
-            {
-                Begun->Enter();
-            }
-        }
     }
     if (Next != nullptr)
     {

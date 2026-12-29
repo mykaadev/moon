@@ -46,9 +46,6 @@ public: // Functions
     /** The mesh to show for piece Index: its last finished one; empty before the first */
     [[nodiscard]] FAssetId GetMesh(int32 Index) const { return Pieces[Index].Shown; }
 
-    /** How many times the triangles of piece Index are halved at least, as what is finer is left out */
-    [[nodiscard]] int32 GetFirstLevel(int32 Index) const { return Pieces[Index].Level; }
-
     /** True once every piece has a mesh to show, though perhaps not its last */
     [[nodiscard]] bool HasEveryMesh() const;
 

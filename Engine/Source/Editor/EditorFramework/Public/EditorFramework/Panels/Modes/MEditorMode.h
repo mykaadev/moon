@@ -16,9 +16,6 @@ public: // Functions
     /** The mode's id, that of its FEditorModeDesc */
     [[nodiscard]] FName GetId() const { return Id; }
 
-    /** The mode begins, after the one before it ended; nothing by default */
-    virtual void Enter() {}
-
     /** The mode ends: forgets what was half done; nothing by default */
     virtual void Leave() {}
 

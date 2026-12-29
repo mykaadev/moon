@@ -201,7 +201,6 @@ Where two materials meet, the border stays as it is. An open edge, such as the s
 | `Update()` | Takes the finished meshes. Gives the pieces that have a new mesh |
 | `Finish()` | Waits until each piece shows its last key |
 | `GetMesh(Piece)` | The mesh to show, as an asset id for a **Static Mesh** |
-| `GetFirstLevel(Piece)` | How many times the triangles that a piece keeps are halved at least. 0 for full detail |
 | `HasEveryMesh()` | True when each piece has a mesh to show |
 | `IsBuilding()` | True while a piece waits for its last mesh |
 | `GetBuildCount()` | How many meshes it built so far. Meshes that only got other materials do not count |
