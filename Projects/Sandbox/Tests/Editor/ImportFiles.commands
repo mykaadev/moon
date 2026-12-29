@@ -33,7 +33,9 @@ script.wait --frames=6
 script.expect --asset=Trial/Heights --path=bSharpPixels --value=true
 # A model: the Enter that ends the number is the number's own, and the question about its size puts it right
 script.drop --file=Files/Rock.glb
-script.wait --frames=30
+script.wait --frames=2
+script.wait --tasks
+script.wait --frames=6
 script.mouse --at=1051,594 --do=double
 script.wait --frames=4
 script.type 1000
