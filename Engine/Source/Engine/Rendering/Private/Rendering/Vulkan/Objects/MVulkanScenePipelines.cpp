@@ -498,6 +498,7 @@ void MVulkanScenePipelines::DescribeAll()
     AddCompute(EScenePipeline::ShadowMark, "Shadow pages marked", FShaderCode("ShadowMark", ShadowMarkSpirv), "MarkMain");
 
     const FShaderCode AntiAlias = FShaderCode("AntiAlias", AntiAliasSpirv);
+    AddFullScreen(EScenePipeline::AntiAliasTiles, "Anti-aliasing light tiles", AntiAlias, LightTileFormat).Fragment = "TilesMain";
     AddFullScreen(EScenePipeline::AntiAlias, "Anti-aliasing", AntiAlias, LightFormat).Second = ThinMarkFormat;
     AddFullScreen(EScenePipeline::AntiAliasView, "Anti-aliasing history", AntiAlias, LightFormat).Fragment = "ViewMain";
     AddFullScreen(EScenePipeline::AntiAliasThin, "Anti-aliasing thin pixels", AntiAlias, LightFormat).Fragment = "ThinMain";

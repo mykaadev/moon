@@ -11,6 +11,9 @@
 #include "Rendering/Vulkan/Objects/MVulkanFrames.h"
 #include "Rendering/Vulkan/Types/VulkanShaderTypes.h"
 
+/** How many pixels wide a tile is whose brightness is measured. AntiAlias.slang has the same number */
+static constexpr uint32 LightTileSize = 32;
+
 void LVulkanAntiAliasingLibrary::Plan(FVulkanScenePass& Pass, const MInstanceScene& Instances)
 {
     const FDrawScene& Scene = *Pass.Scene;
@@ -64,17 +67,8 @@ void LVulkanAntiAliasingLibrary::Record(FVulkanScenePass& Pass)
     FVulkanImage& Last = *State.History[State.LastHistory];
     FVulkanImage& Next = *State.History[1 - State.LastHistory];
     FVulkanImage& NextThin = *State.ThinMarks[1 - State.LastHistory];
-    const FGpuAccess Used[] = {
-        FGpuAccess(*Images.Light, EGpuUse::ShaderRead),
-        FGpuAccess(*Images.Depth, EGpuUse::ShaderRead),
-        FGpuAccess(*Images.Velocity, EGpuUse::ShaderRead),
-        FGpuAccess(*State.Exposure, EGpuUse::ShaderRead),
-        FGpuAccess(Last, EGpuUse::ShaderRead),
-        FGpuAccess(*State.ThinMarks[State.LastHistory], EGpuUse::ShaderRead),
-        FGpuAccess(Next, EGpuUse::ColorTarget),
-        FGpuAccess(NextThin, EGpuUse::ColorTarget),
-    };
-    LVulkanBarriersLibrary::Use(Pass.Commands, Pass.Frame, Used);
+    FVulkanImage& LastTiles = *State.LightTiles[State.LastHistory];
+    FVulkanImage& NextTiles = *State.LightTiles[1 - State.LastHistory];
     FAntiAliasConstants Constants;
     Constants.Scene = Pass.GetSlot().Constants->Address;
     Constants.Exposure = State.Exposure->Address;
@@ -86,8 +80,31 @@ void LVulkanAntiAliasingLibrary::Record(FVulkanScenePass& Pass)
     Constants.Velocity = Images.Velocity->TextureIndex;
     Constants.History = Last.TextureIndex;
     Constants.Thin = State.ThinMarks[State.LastHistory]->TextureIndex;
+    Constants.Tiles = NextTiles.TextureIndex;
+    Constants.LastTiles = LastTiles.TextureIndex;
     Constants.NearClip = LMathLibrary::Max(View.NearClip, 0.01f);
     Constants.Share = LAntiAliasingLibrary::GetShare(State.HistoryFrames);
+
+    // How bright this frame is around each place, before anything of the frames before goes into it
+    const FGpuAccess Measured[] = {
+        FGpuAccess(*Images.Light, EGpuUse::ShaderRead),
+        FGpuAccess(*Images.Depth, EGpuUse::ShaderRead),
+        FGpuAccess(*Images.Velocity, EGpuUse::ShaderRead),
+        FGpuAccess(*State.Exposure, EGpuUse::ShaderRead),
+        FGpuAccess(LastTiles, EGpuUse::ShaderRead),
+        FGpuAccess(NextTiles, EGpuUse::ColorTarget),
+    };
+    LVulkanBarriersLibrary::Use(Pass.Commands, Pass.Frame, Measured);
+    LVulkanSceneDrawsLibrary::DrawOver(Pass, NextTiles, EScenePipeline::AntiAliasTiles, Constants, false);
+
+    const FGpuAccess Used[] = {
+        FGpuAccess(Last, EGpuUse::ShaderRead),
+        FGpuAccess(*State.ThinMarks[State.LastHistory], EGpuUse::ShaderRead),
+        FGpuAccess(NextTiles, EGpuUse::ShaderRead),
+        FGpuAccess(Next, EGpuUse::ColorTarget),
+        FGpuAccess(NextThin, EGpuUse::ColorTarget),
+    };
+    LVulkanBarriersLibrary::Use(Pass.Commands, Pass.Frame, Used);
     LVulkanPipelinesLibrary::BeginRendering(Pass.Commands, VkRect2D(VkOffset2D(0, 0), Pass.Size), Next.View, VK_NULL_HANDLE,
         VK_ATTACHMENT_LOAD_OP_DONT_CARE, VkClearColorValue(), NextThin.View);
     LVulkanPipelinesLibrary::SetFullViewport(Pass.Commands, Pass.Size);
@@ -137,8 +154,11 @@ bool LVulkanAntiAliasingLibrary::ReserveImages(FVulkanScenePass& Pass)
     {
         return false;
     }
+    const VkExtent2D Tiles = VkExtent2D((Pass.Size.width + LightTileSize - 1) / LightTileSize, (Pass.Size.height + LightTileSize - 1) / LightTileSize);
     for (int32 Index = 0; Index < 2; ++Index)
     {
+        Pass.Device->ReleaseLater(MoveTemp(State.LightTiles[Index]));
+        State.LightTiles[Index] = Pass.Device->MakeTarget(Tiles, MVulkanScenePipelines::LightTileFormat, "Light tiles");
         Pass.Device->ReleaseLater(MoveTemp(State.History[Index]));
         Pass.Device->ReleaseLater(MoveTemp(State.ThinMarks[Index]));
         State.History[Index] = Pass.Device->MakeTarget(Pass.Size, MVulkanScenePipelines::LightFormat, "History", VK_IMAGE_USAGE_TRANSFER_SRC_BIT);

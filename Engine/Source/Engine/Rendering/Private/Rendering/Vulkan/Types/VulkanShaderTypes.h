@@ -1391,6 +1391,10 @@ struct FAntiAliasConstants final
     uint32 History = 0;
     uint32 Thin = 0;
 
+    /** How bright each tile of the picture was drawn in this frame and the last, and how much that changed */
+    uint32 Tiles = 0;
+    uint32 LastTiles = 0;
+
     /** The share of this frame in the new picture */
     float Share = 1.0f;
 

@@ -22,6 +22,10 @@ struct FAntiAliasConstants
     uint History;
     uint Thin;
 
+    // How bright each tile of the picture was drawn in this frame and the last, and how much that changed, in powers of two
+    uint Tiles;
+    uint LastTiles;
+
     // The share of this frame in the new picture; 1 for a view that starts anew
     float Share;
 
@@ -56,6 +60,14 @@ static const float ThinGrowth = 0.3;
 static const float ThinFade = 0.05;
 static const float ThinFadePerPixel = 0.1;
 static const float ThinEnough = 0.8;
+
+// The width of a tile in pixels, how many times it is read across, and the least brightness that counts in one: pixels that are black say nothing about the light
+static const uint TileSize = 32;
+static const uint TileReads = 8;
+static const float LeastTileLight = 1e-3;
+
+// From how large a change on, in powers of two, the light of all tiles around a pixel counts as another light; from twice that on it counts fully
+static const float LeastLightChange = 0.1;
 
 // How much of the depth of something thin that moves by itself its neighbors have at most: they lie behind it
 static const float BehindThin = 0.99;
@@ -301,6 +313,30 @@ float4 ReadHistory(float2 Pixel, float2 Size)
     return max(Color / Total, 0.0);
 }
 
+// How much brighter the light around Pixel is than last frame, as a factor. Something that comes or goes changes some of the tiles around it,
+// and another light changes all of them the same way
+float GetLightChange(float2 Pixel)
+{
+    static const int2 Cross[5] = { int2(0, 0), int2(-1, 0), int2(1, 0), int2(0, -1), int2(0, 1) };
+    const float2 Tiles = ceil(Constants.Scene.PictureSize / TileSize);
+    float Least = 100.0;
+    float Most = -100.0;
+    for (uint Index = 0; Index < 5; ++Index)
+    {
+        const int2 Tile = clamp(int2(Pixel / TileSize) + Cross[Index], int2(0), int2(Tiles) - 1);
+        const float Change = Textures[NonUniformResourceIndex(Constants.Tiles)].Load(int3(Tile, 0)).g;
+        Least = min(Least, Change);
+        Most = max(Most, Change);
+    }
+    const float Agreed = max(Least, -Most);
+    if (Agreed <= LeastLightChange)
+    {
+        return 1.0;
+    }
+    const float Change = Textures[NonUniformResourceIndex(Constants.Tiles)].SampleLevel(Pixel / (Tiles * TileSize), 0.0).g;
+    return exp2(Change * saturate(Agreed / LeastLightChange - 1.0));
+}
+
 // What of the history still holds at the middle of Pixel
 FKept GetKept(float2 Pixel, FAround Around)
 {
@@ -318,9 +354,11 @@ FKept GetKept(float2 Pixel, FAround Around)
         return Kept;
     }
 
-    // The history was exposed as last frame was
+    // The history was exposed as last frame was. Something thin that this frame missed is still there, in the light of this frame
+    const float Thin = Textures[NonUniformResourceIndex(Constants.Thin)].SampleLevel(Before / Size, 0.0).r;
+    const bool bKeepsThin = Thin > ThinEnough;
     float4 History = ReadHistory(Before, Size);
-    History.rgb *= Constants.Exposure.Scale;
+    History.rgb *= Constants.Exposure.Scale * (bKeepsThin ? GetLightChange(Pixel) : 1.0);
     const float4 Color = ToBrightness(Pack(History));
 
     // Moved straight toward the mean, until it is within what the pixels around allow
@@ -330,12 +368,35 @@ FKept GetKept(float2 Pixel, FAround Around)
     const float Most = max(max(Units.x, Units.y), max(Units.z, Units.w));
     const float4 Allowed = Most > 1.0 ? Around.Mean + Away / Most : Color;
 
-    // Something thin that this frame missed is still there
-    const float Thin = Textures[NonUniformResourceIndex(Constants.Thin)].SampleLevel(Before / Size, 0.0).r;
-    Kept.Color = Thin > ThinEnough ? Color : Allowed;
+    Kept.Color = bKeepsThin ? Color : Allowed;
     Kept.Thin = saturate(Kept.Thin + Thin - ThinFade - ThinFadePerPixel * Kept.Speed);
     Kept.Moved = length(Kept.Color.xyz - Color.xyz);
     return Kept;
+}
+
+// The mean brightness of a tile of the picture, and how much it changed since last frame, in powers of two. The mean of the powers keeps one very
+// bright point from outweighing the rest
+[shader("fragment")]
+float2 TilesMain(FScreenOutput Input) : SV_Target
+{
+    const float2 First = floor(Input.Position.xy) * TileSize;
+    const float2 Size = Constants.Scene.PictureSize;
+    float Sum = 0.0;
+    for (uint Index = 0; Index < TileReads * TileReads; ++Index)
+    {
+        // Each read lies between four pixels and gives their mean
+        const float2 Place = First + (float2(Index % TileReads, Index / TileReads) + 0.5) * (TileSize / TileReads);
+        const float4 Light = Textures[NonUniformResourceIndex(Constants.Light)].SampleLevel(min(Place, Size - 1.0) / Size, 0.0);
+        Sum += log2(max(Luminance(Light.rgb), LeastTileLight));
+    }
+    const float Now = Sum / (TileReads * TileReads);
+
+    // The last frame's tiles, where the middle of this one was then
+    const float2 Middle = min(First + TileSize / 2, Size - 1.0);
+    const float2 Before = Middle - GetVelocity(LookAround(int2(Middle), int2(Size) - 1));
+    const float2 Whole = ceil(Size / TileSize) * TileSize;
+    const float Then = Textures[NonUniformResourceIndex(Constants.LastTiles)].SampleLevel(Before / Whole, 0.0).r;
+    return float2(Now, Now - Then - log2(Constants.Exposure.Scale));
 }
 
 // The new picture, and which of its pixels show something thin

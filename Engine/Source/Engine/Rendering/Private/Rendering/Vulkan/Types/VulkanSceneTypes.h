@@ -245,6 +245,9 @@ public: // Variables
     /** The smoothed picture of this frame and the last, which pixels show something thin, how many frames are in it, and of which scene */
     TUniquePtr<FVulkanImage> History[2];
     TUniquePtr<FVulkanImage> ThinMarks[2];
+
+    /** How bright each tile of the picture was drawn, before the smoothing: a light that changes at once shows in all of them */
+    TUniquePtr<FVulkanImage> LightTiles[2];
     int32 LastHistory = 0;
     uint32 HistoryFrames = 0;
     uint64 HistoryScene = 0;

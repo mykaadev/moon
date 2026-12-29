@@ -18,6 +18,7 @@ enum class EScenePipeline : uint8
     MovingMaskedMesh,
 
     /** The smoothing of edges over frames, and the views of how much of the past it kept and of what it marked as thin */
+    AntiAliasTiles,
     AntiAlias,
     AntiAliasView,
     AntiAliasThin,
@@ -261,6 +262,9 @@ public: // Functions
 
     /** The format of the marks of pixels that show something thin */
     static constexpr VkFormat ThinMarkFormat = VK_FORMAT_R8_UNORM;
+
+    /** The brightness of the tiles that tell when the light changes, and its change */
+    static constexpr VkFormat LightTileFormat = VK_FORMAT_R16G16_SFLOAT;
 
     /** The format of the outline's mask: each outline's cover and whether the scene shows it */
     static constexpr VkFormat OutlineMaskFormat = VK_FORMAT_R8G8B8A8_UNORM;
