@@ -88,7 +88,7 @@ All of this is one undo step. The command that makes the entity has a step of it
 
 ## Pieces lie on top
 
-<!-- stop {"id": "terrain-above", "file": "Engine/Source/Features/Terrain/Private/Terrain/Objects/MTerrainModifiers.cpp", "from": "    FTerrainSculpt Made = bSame ? *Result : From;", "to": "    Ground.Sculpt = Result;", "mark": ["Made.Tiles[Index] = From.Tiles[Index];", "if (Covered[Index] != 0)", "MakeTile(Ground, From, Work[Index], Made);", "MJobSystem::RunEach("], "checked": "a26163bd4d66"} -->
+<!-- stop {"id": "terrain-above", "file": "Engine/Source/Features/Terrain/Private/Terrain/Objects/MTerrainModifiers.cpp", "from": "    FTerrainSculpt Made = bSame ? *Result : From;", "to": "    Ground.Sculpt = Result;", "mark": ["Made.Tiles[Index] = From.Tiles[Index];", "if (Covered[Index] != 0)", "MakeTile(Ground, From, bPainted, Work[Index], Made);", "MJobSystem::RunEach("], "checked": "67f3c874c05a"} -->
 
 From is what the brushes made, and it never changes here. The result begins as the last result, and only the tiles that are out of date go back to what the brushes made. Those under a piece are then made again, on workers.
 

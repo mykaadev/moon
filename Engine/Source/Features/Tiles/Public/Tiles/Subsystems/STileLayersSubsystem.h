@@ -26,6 +26,7 @@ public: // Functions
     void OnUpdate(MWorld& World, float DeltaTime) override;
     void OnEditUpdate(MWorld& World, float DeltaTime) override;
     void AddToView(MWorld& World, struct FSceneView& View) const override;
+    bool FindBounds(FEntity Entity, FVector& OutMin, FVector& OutMax) const override;
     //~ End SSubsystem
 
     /** How many chunks the last update worked on; 0 while no layer changes */

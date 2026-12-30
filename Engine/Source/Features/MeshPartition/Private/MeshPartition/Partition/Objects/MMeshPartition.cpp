@@ -16,6 +16,8 @@ MMeshPartition::MMeshPartition(MJobSystem* InJobs, MAssetLoader& InLoader, EPiec
 
 MMeshPartition::~MMeshPartition()
 {
+    // Only the meshes that are being made right now are waited for
+    Wanted->Store(false);
     for (const FJobHandle& Job : Running)
     {
         Jobs->Wait(Job);
@@ -242,9 +244,9 @@ void MMeshPartition::Start(TArray<TSharedPtr<LBuildLibrary>> Builds)
     {
         BuildCount += Build->Shape != 0 ? 0 : 1;
     }
-    const FJobWork Work = [Builds = MoveTemp(Builds), Make = BuildMesh, bCut = Use == EPieceUse::Draw](int32 Begin, int32 End, int32)
+    const FJobWork Work = [Builds = MoveTemp(Builds), Make = BuildMesh, Needed = Wanted, bCut = Use == EPieceUse::Draw](int32 Begin, int32 End, int32)
     {
-        for (int32 Index = Begin; Index < End; ++Index)
+        for (int32 Index = Begin; Index < End && Needed->Load(); ++Index)
         {
             ENGINE_TRACE_SCOPE("MeshPartition.Build");
             LBuildLibrary& Build = *Builds[Index];

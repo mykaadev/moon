@@ -7,6 +7,7 @@
 #include "MeshPartition/Partition/Objects/MMeshPartition.h"
 #include "MeshPartition/Partition/Objects/MPieceChildren.h"
 #include "Terrain/Objects/MTerrainModifiers.h"
+#include "Terrain/Objects/MTerrainRefiner.h"
 #include "Terrain/Subsystems/STerrainSculptsSubsystem.h"
 #include "Terrain/Types/FTerrainGround.h"
 #include "Terrain/Types/TerrainTypes.h"
@@ -34,6 +35,9 @@ public: // Functions
     void OnUpdate(class MWorld& World, float DeltaTime) override;
     void OnEditUpdate(class MWorld& World, float DeltaTime) override;
     void AddDebugShapes(class MWorld& World, const class SDebugDrawSubsystem& Debug, float Alpha, TArray<struct FDebugShape>& Out) const override;
+
+    /** The box around the lines of a modifier or a volume, such as a cave; the ground has meshes, which have boxes */
+    bool FindBounds(FEntity Entity, FVector& OutMin, FVector& OutMax) const override;
 
     /** True while the workers still build the chunks of a terrain */
     [[nodiscard]] bool IsLoading() const override;
@@ -74,6 +78,10 @@ private: // Types
         /** The ground the chunks are made from */
         TSharedPtr<const FTerrainGround> Ground;
 
+        /** What gives it more points than its heights have, and the ground with those, before the modifiers */
+        TUniquePtr<MTerrainRefiner> Refiner;
+        TSharedPtr<const FTerrainGround> Refined;
+
         /** The modifiers under it, whose result is the ground's sculpt */
         TUniquePtr<MTerrainModifiers> Modifiers;
 
@@ -99,8 +107,11 @@ private: // Types
         /** The chunks that show; with another Layout, all together once they are built */
         TUniquePtr<MPieceChildren> Chunks;
 
-        /** What bodies stand on in each chunk; null while the height image does that */
+        /** What bodies stand on in each chunk; null when the height image is enough */
         TUniquePtr<MMeshPartition> Collision;
+
+        /** True while the height image collides, also while the chunks that will take its place are built */
+        bool bField = false;
 
         /** The id of the height image with holes that collides; held in the loader */
         FAssetId Collider;
@@ -166,6 +177,9 @@ private: // Functions
 
     /** Makes Made's child that collides as a height field, or destroys it when Heights is empty */
     void SetHeightField(FMade& Made, FAssetId Heights);
+
+    /** Lets the chunks of Made collide instead of the height field */
+    void UseChunkColliders(FMade& Made);
 
     /** Gives Made's child for chunk Chunk the shape that was built for it to collide with */
     static void SetChunkCollider(FMade& Made, int32 Chunk);

@@ -302,7 +302,8 @@ void MTerrainModifiers::Apply(FTerrainGround& Ground, MJobSystem* Jobs, MAssetLo
             Work.Add(Index);
         }
     }
-    MJobSystem::RunEach(Jobs, Work.Num(), 4, [this, &Ground, &From, &Made, &Work](int32 Index) { MakeTile(Ground, From, Work[Index], Made); });
+    const bool bPainted = LTerrainPaintsLibrary::HasPaint(From);
+    MJobSystem::RunEach(Jobs, Work.Num(), 4, [&](int32 Index) { MakeTile(Ground, From, bPainted, Work[Index], Made); });
     TileCount += Work.Num();
     Last = Ground;
     Result = MakeShared<const FTerrainSculpt>(MoveTemp(Made));
@@ -312,9 +313,10 @@ void MTerrainModifiers::Apply(FTerrainGround& Ground, MJobSystem* Jobs, MAssetLo
 
 float MTerrainModifiers::SampleHeight(const FTerrainGround& Sculpted, FVector2 Point, FEntity Ignored) const
 {
-    // Only the tiles around the point are worked out
-    const FTerrainSculpt From = Sculpted.Sculpt.IsValid() ? *Sculpted.Sculpt : FTerrainSculpt(Sculpted.Columns, Sculpted.Rows);
-    FTerrainSculpt Made = From;
+    // Only the tiles around the point are worked out, without paint, and nothing reads the others
+    FTerrainSculpt Made = FTerrainSculpt(Sculpted.Columns, Sculpted.Rows);
+    const FTerrainSculpt Plain = Sculpted.Sculpt.IsValid() ? FTerrainSculpt() : Made;
+    const FTerrainSculpt& From = Sculpted.Sculpt.IsValid() ? *Sculpted.Sculpt : Plain;
     const FVector2 Place = LTerrainSurfaceLibrary::ToGrid(Sculpted, Point);
     const int32 Column = LMathLibrary::Clamp(static_cast<int32>(LMathLibrary::Floor(Place.X)), 0, Sculpted.Columns - 2);
     const int32 Row = LMathLibrary::Clamp(static_cast<int32>(LMathLibrary::Floor(Place.Y)), 0, Sculpted.Rows - 2);
@@ -322,7 +324,7 @@ float MTerrainModifiers::SampleHeight(const FTerrainGround& Sculpted, FVector2 P
     {
         for (int32 X = Column / Side; X <= (Column + 1) / Side; ++X)
         {
-            MakeTile(Sculpted, From, Y * From.GetTilesAcross() + X, Made, Ignored);
+            MakeTile(Sculpted, From, false, Y * From.GetTilesAcross() + X, Made, Ignored);
         }
     }
     FTerrainGround Ground = Sculpted;
@@ -416,7 +418,7 @@ bool MTerrainModifiers::FadeOut(FTerrainPatch& Patch, float Falloff)
 }
 
 void MTerrainModifiers::MakeTile(
-    const FTerrainGround& Ground, const FTerrainSculpt& From, int32 Index, FTerrainSculpt& Out, FEntity Ignored) const
+    const FTerrainGround& Ground, const FTerrainSculpt& From, bool bPainted, int32 Index, FTerrainSculpt& Out, FEntity Ignored) const
 {
     const int32 Across = From.GetTilesAcross();
     const int32 FirstColumn = Index % Across * Side;
@@ -446,7 +448,7 @@ void MTerrainModifiers::MakeTile(
     Patch.Places.SetNum(Count);
 
     // What brushes painted, which modifiers paint over
-    if (LTerrainPaintsLibrary::HasPaint(From))
+    if (bPainted)
     {
         Patch.Weights.SetNum(LTerrainPaintsLibrary::MaxSurfaces * Count);
         for (int32 Each = 0; Each < Patch.Weights.Num(); ++Each)

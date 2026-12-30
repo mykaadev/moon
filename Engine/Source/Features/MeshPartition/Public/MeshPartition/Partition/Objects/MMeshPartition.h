@@ -149,8 +149,9 @@ private: // Variables
     /** Makes the mesh of a piece for its last key */
     TSharedPtr<const FPieceBuild> BuildMesh;
 
-    /** The jobs that may still run */
+    /** The jobs that may still run, and whether they still have to make their meshes */
     TArray<FJobHandle> Running;
+    TSharedPtr<TAtomic<bool>> Wanted = MakeShared<TAtomic<bool>>(true);
 
     /** True while every piece shows what it wants and no view can change that, so there is nothing to look at */
     bool bSettled = false;

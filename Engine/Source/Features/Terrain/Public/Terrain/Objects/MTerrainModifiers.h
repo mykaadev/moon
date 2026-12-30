@@ -126,8 +126,9 @@ private: // Functions
     /** Marks the tiles of Ground whose samples can lie in the box from Min to Max */
     void Mark(const FTerrainGround& Ground, FVector2 Min, FVector2 Max, TArray<uint8>& Tiles) const;
 
-    /** Works out tile Index of Out from Ground, whose sculpt is what brushes made, without the modifier of Ignored */
-    void MakeTile(const FTerrainGround& Ground, const FTerrainSculpt& From, int32 Index, FTerrainSculpt& Out,
+    /** Works out tile Index of Out from Ground, whose sculpt is what brushes made, without the modifier of Ignored.
+     * bPainted tells that brushes painted From */
+    void MakeTile(const FTerrainGround& Ground, const FTerrainSculpt& From, bool bPainted, int32 Index, FTerrainSculpt& Out,
         FEntity Ignored = FEntity()) const;
 
     /** Sets the Shares of Patch from its Distances and Falloff; false when none is above 0 */

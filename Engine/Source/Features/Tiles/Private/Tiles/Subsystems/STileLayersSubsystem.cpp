@@ -5,6 +5,7 @@
 #include "Physics2D/Components/COutlines2DComponent.h"
 #include "Physics2D/Subsystems/SPhysics2DSubsystem.h"
 #include "Rendering/Types/RenderingTypes.h"
+#include "Tiles/Libraries/LTileLayersLibrary.h"
 #include "Tiles/Libraries/LTileOutlinesLibrary.h"
 #include "Tiles/Libraries/LTileTextLibrary.h"
 #include "Tiles/Types/FTileSet.h"
@@ -70,6 +71,26 @@ void STileLayersSubsystem::OnUpdate(MWorld& World, float)
 void STileLayersSubsystem::OnEditUpdate(MWorld& World, float)
 {
     Follow(World);
+}
+
+bool STileLayersSubsystem::FindBounds(FEntity Entity, FVector& OutMin, FVector& OutMax) const
+{
+    FTileCell Min;
+    FTileCell Max;
+    const CTileLayerComponent* const Layer = Entity.FindComponent<CTileLayerComponent>();
+    if (Layer == nullptr || !LTileLayersLibrary::FindBounds(*Layer, Min, Max))
+    {
+        return false;
+    }
+    OutMin = LTileLayersLibrary::GetMiddle(Entity, Min);
+    OutMax = OutMin;
+    for (const FTileCell Cell : {Max, FTileCell(Min.X, Max.Y), FTileCell(Max.X, Min.Y)})
+    {
+        const FVector Middle = LTileLayersLibrary::GetMiddle(Entity, Cell);
+        OutMin = FVector::Min(OutMin, Middle);
+        OutMax = FVector::Max(OutMax, Middle);
+    }
+    return true;
 }
 
 void STileLayersSubsystem::Follow(MWorld& World)
