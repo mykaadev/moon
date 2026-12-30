@@ -48,7 +48,7 @@ TResult<FString> LMaterialFilesLibrary::MakeGraph(MEditor& Editor, FAssetId Mate
     {
         return MakeError("{} has a graph already.", Name);
     }
-    if (Values->Kind == EMaterialKind::Water)
+    if (!LMaterialsLibrary::GetRules(Values->Kind).bGraphs)
     {
         return MakeError("Water cannot be made of nodes, only what is solid or glass.");
     }

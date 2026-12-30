@@ -1,0 +1,9 @@
+[Object]
+Id = "c17a2d08-19eb-5edf-8b08-729be2c38548"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "Panes of glass behind each other: on the left the green one is near, on the right the frosted one. In the middle, one frosted pane stands in the water of a pool, one lies on its ground, and a clear one stands before it."

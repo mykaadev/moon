@@ -413,7 +413,9 @@ struct FSceneConstants final
 
     /** The height that fog thins over, in centimeters */
     float FogHeight = 1.0f;
-    uint32 Unused14 = 0;
+
+    /** The image of the depth of the water alone; 0 when the view does not have both water and glass */
+    uint32 WaterDepth = 0;
 
     /** Where FWindConstants is; zero when nothing sways */
     VkDeviceAddress Wind = 0;
@@ -573,7 +575,9 @@ struct FMeshConstants final
     /** Where the FGraphPixels is, and the graph whose shader runs; zero for a view without materials made of nodes */
     VkDeviceAddress Graphs = 0;
     uint32 Graph = 0;
-    uint32 Unused = 0;
+
+    /** 1 while only the glass is drawn that lies behind water, which comes over it */
+    uint32 BehindWater = 0;
 };
 
 // Which pixels show materials made of nodes, by the material's shader. Each pixel's place and then its light follow it in memory

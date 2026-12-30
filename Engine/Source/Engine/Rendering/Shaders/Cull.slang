@@ -271,6 +271,10 @@ void CullSection(uint Index, uint SeenBy)
     const float4 Sphere = float4(Center, Primitive.Sphere.w + GetReach(Primitive, Constants.Movements, Section.Primitive));
     FOcclusion* Occlusion = Constants.Occlusion;
     const FBatchDraw Batch = Constants.Draws[Section.Batch];
+    if (SeenBy != 0 && (Batch.ClusterFlags & ClusterNoShadow) != 0)
+    {
+        return;
+    }
 
     // A cube that keeps its round edges is stretched where it is drawn, out of the spheres of its clusters
     const bool bClusters = (Primitive.Flags & InstanceKeepsRoundEdges) == 0 && Batch.ClusterCount > 0;

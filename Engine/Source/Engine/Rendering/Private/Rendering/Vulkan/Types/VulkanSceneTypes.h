@@ -313,6 +313,9 @@ struct FVulkanSceneImages final
     TUniquePtr<FVulkanImage> BehindLight;
     TUniquePtr<FVulkanImage> BehindDepth;
 
+    /** The depth of the water alone; made the first time a view has both water and glass */
+    TUniquePtr<FVulkanImage> WaterDepth;
+
     /** The visibility buffer: which triangle each pixel shows; made the first time a view needs it */
     TUniquePtr<FVulkanImage> Shown;
 
@@ -480,9 +483,11 @@ struct FVulkanScenePass final
     /** True when the camera's meshes are drawn in two passes, the second after occlusion culling */
     bool bTwoPasses = false;
 
-    /** True when water, or glass, is drawn after everything solid */
+    /** True when water is in view, which is drawn after everything solid */
     bool bWater = false;
-    bool bGlass = false;
+
+    /** The draws of the glass in view, which is drawn after everything solid too, the farthest first */
+    TArray<int32> Glass;
 
     /** The camera's second set of draws: after its first and that of the shadow pages */
     int32 SecondView = 0;
@@ -516,6 +521,12 @@ struct FVulkanScenePass final
     /** How many groups of sections the scene has, and how many primitive records, free ones too */
     int32 GroupCount = 0;
     int32 PrimitiveCount = 0;
+
+    /** True when water or glass is in view */
+    [[nodiscard]] bool HasSeeThrough() const { return bWater || !Glass.IsEmpty(); }
+
+    /** True when both are, so that some of the glass may lie behind the water */
+    [[nodiscard]] bool HasGlassAndWater() const { return bWater && !Glass.IsEmpty(); }
 
     /** Binds the pipeline Pipeline, the one for a wind when something in the scene sways in it */
     void Bind(EScenePipeline Pipeline) const { Pipelines->Bind(Commands, Pipeline, Wind != 0); }

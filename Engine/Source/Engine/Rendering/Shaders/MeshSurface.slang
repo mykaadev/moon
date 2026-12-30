@@ -78,7 +78,9 @@ public struct FMeshConstants
     // The pixels that show materials made of nodes, and the graph whose shader runs, counted from 1; null without any
     public FGraphPixels* Graphs;
     public uint Graph;
-    uint Unused;
+
+    // 1 while only the glass is drawn that lies behind water, which comes over it
+    public uint BehindWater;
 };
 
 [[vk::push_constant]]

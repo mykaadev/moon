@@ -1,6 +1,7 @@
 // The points of a mesh that is drawn right into the picture
 module MeshPoint;
 
+import Common;
 import Instance;
 import MeshSurface;
 import SeeThrough;
@@ -58,6 +59,16 @@ public FSurfaceChange GetChange(FVertexOutput Input)
     Change.PositionAcrossX = ddx(Input.WorldPosition);
     Change.PositionAcrossY = ddy(Input.WorldPosition);
     return Change;
+}
+
+// While only the glass behind water is drawn, leaves out its pixel at Position when no water lies in front of it
+public void KeepBehindWater(float4 Position)
+{
+    if (Draw.BehindWater != 0
+        && DepthMaps[NonUniformResourceIndex(Draw.Scene.WaterDepth)].Load(int3(int2(Position.xy), 0)) <= Position.z)
+    {
+        discard;
+    }
 }
 
 // What glass adds to a pixel, and how much of it stays

@@ -211,7 +211,7 @@ TResult<FString> MMaterialAssetEditor::ShowGraph(bool bGraph)
 
 bool MMaterialAssetEditor::HasGraph() const
 {
-    return Material.IsSet() && Material->Graph.IsValid() && Material->Kind != EMaterialKind::Water;
+    return Material.IsSet() && Material->Graph.IsValid() && LMaterialsLibrary::GetRules(Material->Kind).bGraphs;
 }
 
 FString MMaterialAssetEditor::GetName() const
@@ -341,7 +341,7 @@ void MMaterialAssetEditor::DrawGraphSwitch()
     const bool bGraph = HasGraph();
     const FAssetEntry* const Entry = Editor.GetApplication().GetSubsystem<MAssetRegistry>().FindAsset(Asset);
     const bool bFixed = Entry == nullptr || MAssetRegistry::CheckCanChange(*Entry).IsError();
-    const MUIDisabledScope Disabled(!bGraph && (bFixed || Material->Kind == EMaterialKind::Water));
+    const MUIDisabledScope Disabled(!bGraph && (bFixed || !LMaterialsLibrary::GetRules(Material->Kind).bGraphs));
     static constexpr FStringView Names[] = {"Simple", "Graph"};
     const FStringView Tips[] = {"Simple\nShows the values of the material.",
         bGraph ? FStringView("Graph\nShows the nodes that the material is made of.")

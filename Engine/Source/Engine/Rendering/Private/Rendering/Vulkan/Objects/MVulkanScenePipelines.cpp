@@ -652,7 +652,10 @@ void MVulkanScenePipelines::DescribeMeshes()
     MaskedVisible.Fragment = "MaskedMain";
     MaskedVisible.Input = EVertexInput::Mesh;
     Visible.Color = MaskedVisible.Color = ShownFormat;
-    Visible.Depth = MaskedVisible.Depth = DepthFormat;
+    FPipelineDesc& WaterDepth = Add(EScenePipeline::WaterDepth, "Water's depth", ShownCode);
+    WaterDepth.Input = EVertexInput::Position;
+    WaterDepth.bSetsFaces = true;
+    Visible.Depth = MaskedVisible.Depth = WaterDepth.Depth = DepthFormat;
     AddResolve(EScenePipeline::Resolve, EScenePipeline::GraphResolve, "Light of what is visible", "ResolveMain", VK_FORMAT_UNDEFINED);
     AddResolve(EScenePipeline::MovingResolve, EScenePipeline::MovingGraphResolve, "Light and movement of what is visible", "MovingResolveMain", VelocityFormat);
     AddResolve(EScenePipeline::DebugResolve, EScenePipeline::DebugGraphResolve, "What is visible in a view mode", "DebugResolveMain", VK_FORMAT_UNDEFINED);

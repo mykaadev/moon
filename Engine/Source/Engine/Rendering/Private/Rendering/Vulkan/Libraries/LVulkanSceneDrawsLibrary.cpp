@@ -1,5 +1,6 @@
 #include "Rendering/Vulkan/Libraries/LVulkanSceneDrawsLibrary.h"
 
+#include "Assets/Materials/Libraries/LMaterialsLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanBarriersLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanClustersLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanPipelinesLibrary.h"
@@ -102,81 +103,104 @@ TArray<MInstanceScene::FBatch> LVulkanSceneDrawsLibrary::WriteDraws(
 void LVulkanSceneDrawsLibrary::DrawBatches(FVulkanScenePass& Pass, int32 FirstCommand, EScenePipeline Pipeline)
 {
     const TArrayView<const MInstanceScene::FBatch> Batches = Pass.Batches;
-    const VkCommandBuffer Commands = Pass.Commands;
-    const VkDeviceSize Offsets[] = {0, 0};
     const bool bShadows = Pipeline == EScenePipeline::Shadow;
-    TOptional<EScenePipeline> Bound;
-    uint32 BoundGraph = 0;
-    int32 Start = 0;
-    while (Start < Batches.Num())
+    const bool bDebug = !bShadows && Pass.Scene->View.Look.Surfaces != EViewSurfaces::Lit;
+    FBound Bound;
+    for (int32 Start = 0; Start < Batches.Num();)
     {
-        const MInstanceScene::FBatch& First = Batches[Start];
         const int32 End = GetRunEnd(Batches, Start, bShadows);
-        if (!IsDrawnBy(First.Run.State, Pipeline))
+        if (bDebug || IsDrawnBy(Batches[Start].Run.State, Pipeline))
         {
-            Start = End;
-            continue;
+            DrawRun(Pass, FirstCommand, Start, End, Pipeline, Bound);
         }
-        const bool bMasked = (First.Run.State & MInstanceScene::StateMasked) != 0;
-        const EScenePipeline RunPipeline = GetRunPipeline(Pipeline, bMasked);
-        const TOptional<EGraphPipeline> Own = First.Run.Graph != 0 ? GetGraphPipeline(RunPipeline, Pass.Wind != 0) : TOptional<EGraphPipeline>();
-        const uint32 Graph = Own.IsSet() ? First.Run.Graph : 0;
-        if (!Bound.IsSet() || Bound.GetValue() != RunPipeline || BoundGraph != Graph)
+        Start = End;
+    }
+}
+
+void LVulkanSceneDrawsLibrary::DrawInOrder(FVulkanScenePass& Pass, TArrayView<const int32> Draws, EScenePipeline Pipeline)
+{
+    FBound Bound;
+    for (const int32 Draw : Draws)
+    {
+        // Beside what the second pass of occlusion culling found of it, so nothing nearer comes in between
+        DrawRun(Pass, 0, Draw, Draw + 1, Pipeline, Bound);
+        if (Pass.bTwoPasses)
         {
-            // Push constants stay across pipelines of the same layout
-            if (Own.IsSet())
-            {
-                Pass.Pipelines->BindGraph(Commands, Pass.Meshes->GetGraph(Graph), Own.GetValue());
-            }
-            else
-            {
-                Pass.Bind(RunPipeline);
-            }
-            Bound = RunPipeline;
-            BoundGraph = Graph;
-            if (RunPipeline == EScenePipeline::MaskedShadow)
-            {
-                // Shadows draw every face; each bind sets these again, as the plain pipeline drops them
-                vkCmdSetCullMode(Commands, VK_CULL_MODE_NONE);
-                vkCmdSetFrontFace(Commands, VK_FRONT_FACE_COUNTER_CLOCKWISE);
-            }
+            DrawRun(Pass, Pass.SecondView * Pass.Batches.Num(), Draw, Draw + 1, Pipeline, Bound);
         }
-        if (bShadows && bMasked)
+    }
+}
+
+void LVulkanSceneDrawsLibrary::DrawRun(
+    FVulkanScenePass& Pass, int32 FirstCommand, int32 Start, int32 End, EScenePipeline Pipeline, FBound& Bound)
+{
+    const VkCommandBuffer Commands = Pass.Commands;
+    const MInstanceScene::FMeshSection& Run = Pass.Batches[Start].Run;
+    const bool bShadows = Pipeline == EScenePipeline::Shadow;
+    const bool bMasked = (Run.State & MInstanceScene::StateMasked) != 0;
+    const EScenePipeline RunPipeline = GetRunPipeline(Pipeline, bMasked);
+    const TOptional<EGraphPipeline> Own = Run.Graph != 0 ? GetGraphPipeline(RunPipeline, Pass.Wind != 0) : TOptional<EGraphPipeline>();
+    const uint32 Graph = Own.IsSet() ? Run.Graph : 0;
+    if (!Bound.Pipeline.IsSet() || Bound.Pipeline.GetValue() != RunPipeline || Bound.Graph != Graph)
+    {
+        // Push constants stay across pipelines of the same layout
+        if (Own.IsSet())
         {
-            Pass.Frames->CountMaskedShadowDraws(1);
+            Pass.Pipelines->BindGraph(Commands, Pass.Meshes->GetGraph(Graph), Own.GetValue());
         }
-        else if (!bShadows)
+        else
         {
-            // A mirrored mesh's triangles wind the other way, so its front faces do too
-            const bool bTwoSided = (First.Run.State & MInstanceScene::StateTwoSided) != 0;
-            const bool bMirrored = (First.Run.State & MInstanceScene::StateMirrored) != 0;
-            vkCmdSetCullMode(Commands, bTwoSided ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT);
-            vkCmdSetFrontFace(Commands, bMirrored ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE);
+            Pass.Bind(RunPipeline);
         }
-        const bool bPositions = RunPipeline == EScenePipeline::Shadow || RunPipeline == EScenePipeline::Visible;
-        const FMeshPage& Page = Pass.Meshes->GetMeshPage(First.Run.Page);
+        Bound = FBound();
+        Bound.Pipeline = RunPipeline;
+        Bound.Graph = Graph;
+        if (RunPipeline == EScenePipeline::MaskedShadow)
+        {
+            // Shadows draw every face; each bind sets these again, as the plain pipeline drops them
+            vkCmdSetCullMode(Commands, VK_CULL_MODE_NONE);
+            vkCmdSetFrontFace(Commands, VK_FRONT_FACE_COUNTER_CLOCKWISE);
+        }
+    }
+    if (bShadows && bMasked)
+    {
+        Pass.Frames->CountMaskedShadowDraws(1);
+    }
+    else if (!bShadows)
+    {
+        // A mirrored mesh's triangles wind the other way, so its front faces do too
+        const bool bTwoSided = (Run.State & MInstanceScene::StateTwoSided) != 0;
+        const bool bMirrored = (Run.State & MInstanceScene::StateMirrored) != 0;
+        vkCmdSetCullMode(Commands, bTwoSided ? VK_CULL_MODE_NONE : VK_CULL_MODE_BACK_BIT);
+        vkCmdSetFrontFace(Commands, bMirrored ? VK_FRONT_FACE_CLOCKWISE : VK_FRONT_FACE_COUNTER_CLOCKWISE);
+    }
+    if (Bound.Page != Run.Page)
+    {
+        const VkDeviceSize Offsets[] = {0, 0};
+        const bool bPositions = RunPipeline == EScenePipeline::Shadow || RunPipeline == EScenePipeline::Visible
+            || RunPipeline == EScenePipeline::WaterDepth;
+        const FMeshPage& Page = Pass.Meshes->GetMeshPage(Run.Page);
         const VkBuffer Streams[] = {Page.Positions->Buffer, Page.Attributes->Buffer};
         vkCmdBindVertexBuffers(Commands, 0, bPositions ? 1 : 2, Streams, Offsets);
-        vkCmdBindIndexBuffer(
-            Commands, Pass.Meshes->GetMeshPage(First.Run.IndexPage).Indices->Buffer, 0, VK_INDEX_TYPE_UINT32);
+        Bound.Page = Run.Page;
+    }
+    if (Bound.IndexPage != Run.IndexPage)
+    {
+        vkCmdBindIndexBuffer(Commands, Pass.Meshes->GetMeshPage(Run.IndexPage).Indices->Buffer, 0, VK_INDEX_TYPE_UINT32);
+        Bound.IndexPage = Run.IndexPage;
+    }
 
-        // Casters are drawn into the pages they lie in, which culling makes draws of its own for
-        if (bShadows)
-        {
-            LVulkanClustersLibrary::Draw(Pass, FirstCommand + Start);
-            Start = End;
-            continue;
-        }
-
+    // Casters are drawn into the pages they lie in, which culling makes draws of its own for
+    if (!bShadows)
+    {
         // The run's first draw holds how many of its draws culling left work in; the rest are not issued
         const VkDeviceSize Offset = static_cast<VkDeviceSize>(FirstCommand + Start) * sizeof(FDrawCommand);
         const VkBuffer Draws = Pass.GetSlot().DrawCommands->Buffer;
         vkCmdDrawIndexedIndirectCount(Commands, Draws, Offset, Draws, Offset + offsetof(FDrawCommand, DrawCount),
             static_cast<uint32>(End - Start), sizeof(FDrawCommand));
         Pass.Frames->CountDraws(1);
-        LVulkanClustersLibrary::Draw(Pass, FirstCommand + Start);
-        Start = End;
     }
+    LVulkanClustersLibrary::Draw(Pass, FirstCommand + Start);
 }
 
 void LVulkanSceneDrawsLibrary::Draw(FVulkanScenePass& Pass, EScenePipeline Pipeline)
@@ -219,10 +243,14 @@ int32 LVulkanSceneDrawsLibrary::GetRunEnd(TArrayView<const MInstanceScene::FBatc
 {
     // Batches are sorted by their pages, then state, the cut-out ones last, then the graph that draws them
     static constexpr int32 MostDrawsPerCall = 65535;
-    static constexpr uint8 ShadowBits = MInstanceScene::StateMasked | MInstanceScene::StateSeeThrough;
-    const uint8 Bits = bShadows ? ShadowBits : 0xFF;
+    static constexpr uint8 PlainBits = MInstanceScene::StateTwoSided | MInstanceScene::StateMirrored;
+    const uint8 Bits = bShadows ? static_cast<uint8>(~PlainBits) : 0xFF;
     const MInstanceScene::FBatch& First = Batches[Start];
     int32 End = Start + 1;
+    if (!bShadows && LMaterialsLibrary::GetRules(MInstanceScene::GetKind(First.Run.State)).bSorted)
+    {
+        return End;
+    }
     while (End < Batches.Num() && End - Start < MostDrawsPerCall && Batches[End].Run.Page == First.Run.Page
         && Batches[End].Run.IndexPage == First.Run.IndexPage && Batches[End].Run.Graph == First.Run.Graph
         && ((Batches[End].Run.State ^ First.Run.State) & Bits) == 0)
@@ -248,21 +276,15 @@ void LVulkanSceneDrawsLibrary::MarkRuns(
 
 bool LVulkanSceneDrawsLibrary::IsDrawnBy(uint8 State, EScenePipeline Pipeline)
 {
-    const uint8 Kind = State & MInstanceScene::StateSeeThrough;
+    const EMaterialKind Kind = MInstanceScene::GetKind(State);
     switch (Pipeline)
     {
     case EScenePipeline::Water:
     case EScenePipeline::MovingWater:
-        return Kind == MInstanceScene::StateWater;
-    case EScenePipeline::Glass:
-        return Kind == MInstanceScene::StateGlass;
-    case EScenePipeline::Mesh:
-    case EScenePipeline::MovingMesh:
-    case EScenePipeline::Visible:
-    case EScenePipeline::Shadow:
-        return Kind == 0;
+    case EScenePipeline::WaterDepth:
+        return Kind == EMaterialKind::Water;
     default:
-        return true;
+        return Kind == EMaterialKind::Solid;
     }
 }
 

@@ -56,9 +56,9 @@ A long river has a piece about each 64 m, with a row of corners about each 2 m. 
 
 ## A copy of what lies behind
 
-<!-- stop {"id": "water-behind", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanSeeThroughLibrary.cpp", "from": "void LVulkanSeeThroughLibrary::CopyBehind(", "to": null, "mark": ["Images.BehindLight", "Images.BehindDepth", "EGpuUse::TransferRead", "vkCmdCopyImage"], "checked": "87fbf72e1cb3"} -->
+<!-- stop {"id": "water-behind", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanSeeThroughLibrary.cpp", "from": "void LVulkanSeeThroughLibrary::CopyBehind(", "to": null, "mark": ["Images.BehindLight", "Images.BehindDepth", "EGpuUse::TransferRead", "vkCmdCopyImage"], "checked": "0587fb0c1cad"} -->
 
-Water comes after everything solid. The shader of the water must not read the image that it draws into, so the engine first copies the light and the depth of the picture so far. The water then draws itself as a solid surface that looks up what is behind it. The copy happens only in a view with water or glass. It also sets a limit: water shows the ground, but no other water and no glass behind it.
+Water comes after everything solid. The shader of the water must not read the image that it draws into, so the engine first copies the light and the depth of the picture so far. The water then draws itself as a solid surface that looks up what is behind it. The copy happens only when the view sees water or glass. When it sees both, the engine first draws the glass that lies behind the water and copies the light once more. Water behind other water does not show.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanSeeThroughLibrary.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/Libraries/LVulkanSeeThroughLibrary.cpp)
 

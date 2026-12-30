@@ -123,7 +123,9 @@ struct FSceneConstants
 
     // The height that fog thins over, in centimeters
     float FogHeight;
-    uint Unused14;
+
+    // The image of the depth of the water alone; 0 when the view does not have both water and glass
+    uint WaterDepth;
 
     // The wind; null when nothing sways
     FWind* Wind;

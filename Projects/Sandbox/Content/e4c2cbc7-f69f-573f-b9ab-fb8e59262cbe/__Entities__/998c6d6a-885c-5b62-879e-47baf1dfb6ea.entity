@@ -1,0 +1,12 @@
+[Object]
+Id = "998c6d6a-885c-5b62-879e-47baf1dfb6ea"
+Name = "Pane In Water"
+Format = 1
+
+[Components.Transform]
+Local.Location = [130.0, -60.0, 50.0]
+Local.Scale = [0.06, 1.0, 1.2]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "046a5840-63d5-5ba9-aafc-ea60c2eccc6a"

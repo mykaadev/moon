@@ -99,6 +99,17 @@ TEST_CASE("Cutting a mesh orders its triangles by cluster and changes none of th
     // The tree of boxes names the triangles where they are now
     CHECK(Mesh.BvhTriangles.Num() == LMeshesLibrary::GetFullTriangles(Mesh).Num());
     CHECK(LMeshesLibrary::GetFullTriangles(Mesh).Num() == LMeshesLibrary::GetFullTriangles(Before).Num());
+
+    // A box is closed, but light passes through one of glass
+    for (const EMaterialKind Kind : {EMaterialKind::Solid, EMaterialKind::Glass})
+    {
+        FMeshData Box = LMeshesLibrary::MakeBox(100.0f);
+        Box.Materials.SetNum(1);
+        Box.Materials[0].Kind = Kind;
+        Box.Sections[0].Material = 0;
+        LMeshClustersLibrary::Cut(Box);
+        CHECK(Box.Sections[0].bClosed == (Kind == EMaterialKind::Solid));
+    }
 }
 
 TEST_CASE("No cluster that faces away has a triangle that shows its front, from any side")

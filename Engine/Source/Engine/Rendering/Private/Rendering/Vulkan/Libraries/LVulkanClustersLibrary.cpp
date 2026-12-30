@@ -54,6 +54,12 @@ void LVulkanClustersLibrary::Plan(FVulkanScenePass& Pass, TArrayView<const MInst
         for (int32 Start = 0; Start < Batches.Num();)
         {
             const int32 End = LVulkanSceneDrawsLibrary::GetRunEnd(Batches, Start, bShadows);
+            if (bShadows && !MInstanceScene::IsSolid(Batches[Start].Run))
+            {
+                // Culling adds no glass and no water to a shadow
+                Start = End;
+                continue;
+            }
             uint64 Clusters = 0;
             uint64 Whole = 0;
             for (int32 Index = Start; Index < End; ++Index)

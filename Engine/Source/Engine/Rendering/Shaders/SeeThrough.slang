@@ -279,9 +279,9 @@ public FGlassLight LitGlass(FSurfacePoint Input, FSurface Surface, float Cover)
     FGlassLight Light;
     Light.Added = (ShadeSurface(Surface, Scene) + Even) * Draw.Exposure.Exposure + Mirrored * Mirrors;
     Light.Kept = Tint * ((1.0 - Opacity) * (1.0 - Mirrors));
-    if (Scene.FogLoss > 0.0 && Scene.Orthographic == 0)
+    if (Draw.BehindWater == 0 && Scene.FogLoss > 0.0 && Scene.Orthographic == 0)
     {
-        // The picture has its fog already: that in front of the glass stays whole, and lies over the glass too
+        // The picture has its fog already, except behind water: that in front of the glass stays whole, and lies over the glass too
         const float Away = length(Surface.Position);
         const float Clear = exp(-Scene.FogLoss * CrossLayer(Scene.FogAbove, -ToEye.z, Away, Scene.FogHeight));
         const float3 Around = 0.5 * (Scene.AmbientSky.rgb + Scene.AmbientGround.rgb) + Scene.SunLight.rgb / (4.0 * Pi);

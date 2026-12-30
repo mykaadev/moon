@@ -18,6 +18,9 @@ public: // Functions
     /** Records one view's draws from FirstCommand with Pipeline: one call per run of batches, one more for clusters */
     static void DrawBatches(FVulkanScenePass& Pass, int32 FirstCommand, EScenePipeline Pipeline);
 
+    /** Records Draws of the camera with Pipeline, one after the other, each whole before the next */
+    static void DrawInOrder(FVulkanScenePass& Pass, TArrayView<const int32> Draws, EScenePipeline Pipeline);
+
     /** Limits drawing to the scene's part of the target; gives that part's size, at least one pixel */
     static FVector2 SetSceneViewport(FVulkanScenePass& Pass);
 
@@ -61,10 +64,26 @@ public: // Functions
         vkCmdDispatch(Pass.Commands, Groups.width, Groups.height, 1);
     }
 
-    /** Where the run of Batches from Start ends; bShadows counts only the bits of cut-out, glass and water */
+    /** Where the run of Batches from Start ends, which for glass is after one, so that each has its turn; bShadows counts only the bits of cut-out, glass and water */
     [[nodiscard]] static int32 GetRunEnd(TArrayView<const MInstanceScene::FBatch> Batches, int32 Start, bool bShadows);
 
-private:
+private: // Types
+    /** What the last run of draws bound, so that the next one binds only what differs */
+    struct FBound final
+    {
+        /** Its pipeline, and the graph whose shader that is or 0 */
+        TOptional<EScenePipeline> Pipeline;
+        uint32 Graph = 0;
+
+        /** Its mesh pages, for the corners and for the indices */
+        int32 Page = IndexNone;
+        int32 IndexPage = IndexNone;
+    };
+
+private: // Functions
+    /** Records the run of one view's draws from Start to End with Pipeline; FirstCommand is the first draw of the view */
+    static void DrawRun(FVulkanScenePass& Pass, int32 FirstCommand, int32 Start, int32 End, EScenePipeline Pipeline, FBound& Bound);
+
     /** Records and counts one draw of the pipeline bound last, with Instances times Corners corners */
     static void DrawBound(FVulkanScenePass& Pass, uint32 Corners, uint32 Instances);
 
@@ -75,7 +94,7 @@ private:
     static void MarkRuns(TArrayView<const MInstanceScene::FBatch> Batches, bool bShadows,
         TArray<struct FDrawCommand>& Draws, int32 FirstDraw);
 
-    /** True when Pipeline draws batches of State: solid ones, or water, or glass; the debug views draw all */
+    /** True when Pipeline draws batches of State in a lit view: solid ones, or water */
     [[nodiscard]] static bool IsDrawnBy(uint8 State, EScenePipeline Pipeline);
 
     /** The pipeline a run of draws with Pipeline binds, cut-out for a cut-out run */

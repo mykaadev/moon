@@ -57,10 +57,10 @@ The CPU can prepare one frame while the GPU draws the one before it.
 | Light | `GPU.Meshes.Resolve` | The light of each pixel, and how far the meshes that moved did so |
 | Sky | `GPU.Sky`, `GPU.Stars` | The sky, where no mesh is, and the stars over it |
 | Shadow marks | `GPU.Shadows.Mark` | The shadow pages that the picture needs, for the next frame |
-| Water | `GPU.CopyBehind`, `GPU.Water` | A copy of the picture and its depth, then the water over it. Only when the scene has water or glass |
+| Water | `GPU.CopyBehind`, `GPU.GlassBehindWater`, `GPU.Water` | A copy of the picture and its depth, with the glass that lies behind the water, then the water over it. Only when the view sees water or glass |
 | Clouds | `GPU.Clouds` | The clouds, in an image of half the size. See [Clouds](Clouds.md) |
 | Fog | `GPU.Fog`, `GPU.LightShafts` | Haze, fog, beams of sunlight and the clouds over the picture. See [Fog and haze](Fog.md) |
-| Glass | `GPU.Glass` | The glass, over the picture |
+| Glass | `GPU.Glass` | The glass that the view sees, over the picture, from far to near |
 | Smooth edges | `GPU.AntiAliasing` | The frame, blended into the ones before. See [Smooth Edges](AntiAliasing.md) |
 | Particles | `GPU.Particles` | The particles of effects, over the smoothed frame. See [Effects](Effects.md) |
 | Exposure | `GPU.Exposure` | The brightness of the picture |

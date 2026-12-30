@@ -14,19 +14,17 @@
 #include "Rendering/Vulkan/Objects/MVulkanFrames.h"
 #include "Rendering/Vulkan/Types/VulkanShaderTypes.h"
 
-void LVulkanSeeThroughLibrary::Plan(FVulkanScenePass& Pass, const MInstanceScene& Instances)
+void LVulkanSeeThroughLibrary::Plan(FVulkanScenePass& Pass, MInstanceScene& Instances)
 {
     // The debug views show them as they show everything else
     if (Pass.Scene->View.Look.Surfaces != EViewSurfaces::Lit)
     {
         return;
     }
-    for (const MInstanceScene::FBatch& Batch : Instances.GetBatches())
-    {
-        Pass.bWater = Pass.bWater || (Batch.Count > 0 && (Batch.Run.State & MInstanceScene::StateWater) != 0);
-        Pass.bGlass = Pass.bGlass || (Batch.Count > 0 && (Batch.Run.State & MInstanceScene::StateGlass) != 0);
-    }
-    if (!Pass.bWater && !Pass.bGlass)
+    const FDrawScene& Scene = *Pass.Scene;
+    Pass.bWater = Instances.IsWaterSeen(Scene.View, Scene.ViewProjection);
+    Pass.Glass = Instances.FindSeenGlass(Scene.View, Scene.ViewProjection);
+    if (!Pass.HasSeeThrough())
     {
         return;
     }
@@ -37,6 +35,10 @@ void LVulkanSeeThroughLibrary::Plan(FVulkanScenePass& Pass, const MInstanceScene
         Images.BehindLight = Pass.Device->MakeTarget(Pass.Size, MVulkanScenePipelines::LightFormat, "Light behind", Copied);
         Images.BehindDepth = Pass.Device->MakeTarget(Pass.Size, MVulkanScenePipelines::DepthFormat, "Depth behind", Copied);
     }
+    if (Pass.HasGlassAndWater() && !Images.WaterDepth.IsValid())
+    {
+        Images.WaterDepth = Pass.Device->MakeTarget(Pass.Size, MVulkanScenePipelines::DepthFormat, "Depth of the water");
+    }
     if (LVulkanSkyLibrary::IsLit(*Pass.Scene))
     {
         LVulkanSkyLibrary::ReserveTables(*Pass.Device, *Pass.State);
@@ -46,11 +48,12 @@ void LVulkanSeeThroughLibrary::Plan(FVulkanScenePass& Pass, const MInstanceScene
 void LVulkanSeeThroughLibrary::WriteConstants(const FVulkanScenePass& Pass, FSceneConstants& Constants)
 {
     const FSceneView& View = Pass.Scene->View;
-    const bool bSurfaces = Pass.bWater || Pass.bGlass;
+    const bool bSurfaces = Pass.HasSeeThrough();
     if (bSurfaces)
     {
         Constants.BehindLight = Pass.Images->BehindLight->TextureIndex;
         Constants.BehindDepth = Pass.Images->BehindDepth->TextureIndex;
+        Constants.WaterDepth = Pass.HasGlassAndWater() ? Pass.Images->WaterDepth->TextureIndex : 0;
         Constants.NearClip = LMathLibrary::Max(View.NearClip, 0.01f);
     }
     if (bSurfaces && LVulkanSkyLibrary::IsLit(*Pass.Scene))
@@ -73,11 +76,15 @@ void LVulkanSeeThroughLibrary::WriteConstants(const FVulkanScenePass& Pass, FSce
 
 void LVulkanSeeThroughLibrary::RecordWater(FVulkanScenePass& Pass, const FCullConstants& Cull)
 {
-    if (!Pass.bWater && !Pass.bGlass)
+    if (!Pass.HasSeeThrough())
     {
         return;
     }
-    CopyBehind(Pass);
+    CopyBehind(Pass, true);
+    if (Pass.HasGlassAndWater())
+    {
+        RecordBehindWater(Pass, Cull);
+    }
     if (Pass.bWater)
     {
         const MGpuZone Zone(*Pass.Frames, Pass.Commands, "GPU.Water");
@@ -87,37 +94,73 @@ void LVulkanSeeThroughLibrary::RecordWater(FVulkanScenePass& Pass, const FCullCo
 
 void LVulkanSeeThroughLibrary::RecordGlass(FVulkanScenePass& Pass, const FCullConstants& Cull)
 {
-    if (Pass.bGlass)
+    if (!Pass.Glass.IsEmpty())
     {
         const MGpuZone Zone(*Pass.Frames, Pass.Commands, "GPU.Glass");
         Record(Pass, Cull, EScenePipeline::Glass);
     }
 }
 
-void LVulkanSeeThroughLibrary::CopyBehind(FVulkanScenePass& Pass)
+void LVulkanSeeThroughLibrary::RecordBehindWater(FVulkanScenePass& Pass, const FCullConstants& Cull)
+{
+    const VkCommandBuffer Commands = Pass.Commands;
+    {
+        // The depth of the water alone, by which the glass behind it is found
+        const MGpuZone Zone(*Pass.Frames, Commands, "GPU.GlassBehindWater");
+        FVulkanImage& Depth = *Pass.Images->WaterDepth;
+        FGpuAccess Accesses[13] = {FGpuAccess(Depth, EGpuUse::DepthTarget)};
+        int32 Count = 1;
+        LVulkanMeshPassLibrary::AddDrawAccesses(Pass, Accesses, Count);
+        LVulkanBarriersLibrary::Use(Commands, Pass.Frame, TArrayView<const FGpuAccess>(Accesses, Count));
+        LVulkanPipelinesLibrary::BeginRendering(
+            Commands, VkRect2D(VkOffset2D(0, 0), Pass.Size), VK_NULL_HANDLE, Depth.View, VK_ATTACHMENT_LOAD_OP_CLEAR);
+        LVulkanPipelinesLibrary::SetFullViewport(Commands, Pass.Size);
+        Pass.Pipelines->PushConstants(Commands, LVulkanMeshPassLibrary::MakeConstants(Pass, Cull));
+        DrawWater(Pass, EScenePipeline::WaterDepth);
+        vkCmdEndRendering(Commands);
+        LVulkanBarriersLibrary::Use(Commands, Pass.Frame, FGpuAccess(Depth, EGpuUse::ShaderRead));
+        Record(Pass, Cull, EScenePipeline::Glass, true);
+    }
+    CopyBehind(Pass, false);
+}
+
+void LVulkanSeeThroughLibrary::DrawWater(FVulkanScenePass& Pass, EScenePipeline Pipeline)
+{
+    LVulkanSceneDrawsLibrary::DrawBatches(Pass, 0, Pipeline);
+    if (Pass.bTwoPasses)
+    {
+        LVulkanSceneDrawsLibrary::DrawBatches(Pass, Pass.SecondView * Pass.Batches.Num(), Pipeline);
+    }
+}
+
+void LVulkanSeeThroughLibrary::CopyBehind(FVulkanScenePass& Pass, bool bDepth)
 {
     const MGpuZone Zone(*Pass.Frames, Pass.Commands, "GPU.CopyBehind");
     const FVulkanSceneImages& Images = *Pass.Images;
     const FGpuAccess Copied[] = {
         FGpuAccess(*Images.Light, EGpuUse::TransferRead),
-        FGpuAccess(*Images.Depth, EGpuUse::TransferRead),
         FGpuAccess(*Images.BehindLight, EGpuUse::TransferWrite),
+        FGpuAccess(*Images.Depth, EGpuUse::TransferRead),
         FGpuAccess(*Images.BehindDepth, EGpuUse::TransferWrite),
     };
-    LVulkanBarriersLibrary::Use(Pass.Commands, Pass.Frame, Copied);
+    LVulkanBarriersLibrary::Use(Pass.Commands, Pass.Frame, TArrayView<const FGpuAccess>(Copied, bDepth ? 4 : 2));
     VkImageCopy Region = VkImageCopy();
     Region.srcSubresource = VkImageSubresourceLayers(VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1);
     Region.dstSubresource = Region.srcSubresource;
     Region.extent = VkExtent3D(Pass.Size.width, Pass.Size.height, 1);
     vkCmdCopyImage(Pass.Commands, Images.Light->Image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, Images.BehindLight->Image,
         VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &Region);
+    if (!bDepth)
+    {
+        return;
+    }
     Region.srcSubresource.aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT;
     Region.dstSubresource.aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT;
     vkCmdCopyImage(Pass.Commands, Images.Depth->Image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, Images.BehindDepth->Image,
         VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &Region);
 }
 
-void LVulkanSeeThroughLibrary::Record(FVulkanScenePass& Pass, const FCullConstants& Cull, EScenePipeline Pipeline)
+void LVulkanSeeThroughLibrary::Record(FVulkanScenePass& Pass, const FCullConstants& Cull, EScenePipeline Pipeline, bool bBehindWater)
 {
     const VkCommandBuffer Commands = Pass.Commands;
     const FVulkanSceneImages& Images = *Pass.Images;
@@ -140,12 +183,16 @@ void LVulkanSeeThroughLibrary::Record(FVulkanScenePass& Pass, const FCullConstan
         Images.Depth->View, VK_ATTACHMENT_LOAD_OP_LOAD, VkClearColorValue(),
         bMoving ? Images.Velocity->View : VK_NULL_HANDLE);
     LVulkanPipelinesLibrary::SetFullViewport(Commands, Pass.Size);
-    const FMeshConstants Constants = LVulkanMeshPassLibrary::MakeConstants(Pass, Cull);
+    FMeshConstants Constants = LVulkanMeshPassLibrary::MakeConstants(Pass, Cull);
+    Constants.BehindWater = bBehindWater ? 1 : 0;
     Pass.Pipelines->PushConstants(Commands, Constants);
-    LVulkanSceneDrawsLibrary::DrawBatches(Pass, 0, Pipeline);
-    if (Pass.bTwoPasses)
+    if (Pipeline == EScenePipeline::Glass)
     {
-        LVulkanSceneDrawsLibrary::DrawBatches(Pass, Pass.SecondView * Pass.Batches.Num(), Pipeline);
+        LVulkanSceneDrawsLibrary::DrawInOrder(Pass, Pass.Glass, Pipeline);
+    }
+    else
+    {
+        DrawWater(Pass, Pipeline);
     }
     vkCmdEndRendering(Commands);
 }

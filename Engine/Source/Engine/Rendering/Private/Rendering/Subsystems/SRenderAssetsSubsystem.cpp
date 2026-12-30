@@ -663,7 +663,7 @@ bool SRenderAssetsSubsystem::PlaceMaterial(FLoadedMaterial& Loaded)
     TArray<FAssetId> Images = RequestImages(TArrayView<const FMeshMaterial>(&Surface, 1));
     FMaterialGraphUse Use;
     bool bMaking = false;
-    if (Loaded.Values.Graph.IsValid() && Loaded.Values.Kind != EMaterialKind::Water)
+    if (Loaded.Values.Graph.IsValid() && LMaterialsLibrary::GetRules(Loaded.Values.Kind).bGraphs)
     {
         const FLoadedGraph& Graph = TakeGraph(Loaded.Values.Graph);
         for (const FMaterialSlot& Slot : Graph.Code.Slots)

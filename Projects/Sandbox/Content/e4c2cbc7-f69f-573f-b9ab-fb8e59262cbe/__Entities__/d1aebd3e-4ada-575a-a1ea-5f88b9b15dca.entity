@@ -1,0 +1,12 @@
+[Object]
+Id = "d1aebd3e-4ada-575a-a1ea-5f88b9b15dca"
+Name = "Frosted Pane Near"
+Format = 1
+
+[Components.Transform]
+Local.Location = [-200.0, 240.0, 70.0]
+Local.Scale = [0.06, 1.6, 1.6]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "046a5840-63d5-5ba9-aafc-ea60c2eccc6a"

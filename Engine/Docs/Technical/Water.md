@@ -102,7 +102,7 @@ In a 2D scene the water is drawn among the sprites. The renderer copies only the
 ## Limits
 
 - The waves only tilt the surface for the light. They do not move it. In a 2D scene seen from the side they move its edge, but `FindSurface` does not know that.
-- Water shows the solid things behind it, but no other water and no glass.
+- Water shows the solid things and the glass behind it, but no other water. In a 2D scene it shows all that was drawn before it.
 - Water casts no shadow. The camera does not see a special picture under water.
 - No foam appears where a waterfall lands.
 - An ocean fills each hollow that lies below its surface.

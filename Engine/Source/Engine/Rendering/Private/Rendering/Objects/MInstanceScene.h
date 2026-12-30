@@ -65,7 +65,7 @@ public: // Types
         uint32 FirstIndex = 0;
         uint32 IndexCount = 0;
 
-        /** How its material draws it, as StateMasked, StateTwoSided, StateGlass and StateWater bits */
+        /** How its material draws it, as StateMasked and StateTwoSided bits and its kind */
         uint8 State = 0;
 
         /** The shader of the graph that cuts its holes or makes it glass; 0 when the engine's own draws it */
@@ -87,7 +87,7 @@ public: // Types
         uint64 Clusters = 0;
         uint32 ClusterCount = 0;
 
-        /** What holds for its clusters, as ConeCamera, ConeShadow and PosedClusters bits */
+        /** What holds for its clusters, as ConeCamera, ConeShadow, PosedClusters and NoShadow bits */
         uint32 ClusterFlags = 0;
 
         /** The most of its clusters that one view can show: the finest ones */
@@ -106,7 +106,8 @@ public: // Types
         float DetailRadius = 0.0f;
     };
 
-    /** One draw: every section of one run of one mesh, drawn the same way */
+    /** One draw: every section of one run of one mesh, drawn the same way. Each section of glass has its own, so that a view can draw it
+     * in its turn */
     struct FBatch final
     {
         /** The run, its State with its primitives' StateMirrored bit */
@@ -114,6 +115,9 @@ public: // Types
 
         /** How many sections it has; 0 for a free batch */
         int32 Count = 0;
+
+        /** The primitive record of the one section of a batch of glass; -1 for any other batch */
+        int32 Primitive = IndexNone;
     };
 
     /** A mesh whose corners the GPU has to move into a pose */
@@ -174,7 +178,7 @@ public: // Functions
         const class AStaticMeshAsset& Mesh, int32 Part, const class AMaterialAsset* Material);
 
     /** Puts the part Part of Mesh, or its body for -1, into primitive record Slot; Mesh and Material are only held, so must outlive it. Pose is for a mesh with
-     * corners of its own, which follow it */
+     * corners of its own, which follow it. Without a solid section it casts no shadow */
     void Set(int32 Slot, const TSharedPtr<const class AStaticMeshAsset>& Mesh,
         const TSharedPtr<const class AMaterialAsset>& Material, TArrayView<const FMeshSection> Sections, int32 Part,
         const FPrimitive& Primitive, const TSharedPtr<const struct FMeshPose>& Pose = nullptr);
@@ -242,6 +246,12 @@ public: // Functions
     /** The numbers of batches with sections, by page, then state, then graph, then first index */
     [[nodiscard]] TArrayView<const int32> GetBatchOrder();
 
+    /** Whether View sees any water, as far as the spheres around it tell */
+    [[nodiscard]] bool IsWaterSeen(const struct FSceneView& View, const struct FMatrix44& ViewProjection) const;
+
+    /** Where in GetBatchOrder the glass is that View sees, the farthest first */
+    [[nodiscard]] TArray<int32> FindSeenGlass(const struct FSceneView& View, const struct FMatrix44& ViewProjection);
+
     /** The primitives and sections changed since FinishChanges, each once */
     [[nodiscard]] TArrayView<const int32> GetChangedPrimitives() const { return ChangedPrimitives; }
     [[nodiscard]] TArrayView<const int32> GetChangedSections() const { return ChangedSections; }
@@ -297,17 +307,14 @@ public: // Variables
     /** A batch state bit: the material cuts out pixels below an alpha cutoff */
     static constexpr uint8 StateMasked = 4;
 
-    /** A batch state bit: what lies behind its material shows through, with nothing in between */
-    static constexpr uint8 StateGlass = 8;
+    /** From this bit of a batch's state on: the kind of its material */
+    static constexpr uint8 KindShift = 3;
 
-    /** A batch state bit: its material is water */
-    static constexpr uint8 StateWater = 16;
+    /** Whether light does not pass through the material of Section, so it can cast a shadow */
+    [[nodiscard]] static bool IsSolid(const FMeshSection& Section);
 
-    /** The batch state bits of what is drawn after everything solid */
-    static constexpr uint8 StateSeeThrough = StateGlass | StateWater;
-
-    /** The batch state bits that say what Kind is */
-    [[nodiscard]] static uint8 GetKindState(EMaterialKind Kind);
+    /** The kind of material that a batch with State has */
+    [[nodiscard]] static constexpr EMaterialKind GetKind(uint8 State) { return static_cast<EMaterialKind>(State >> KindShift); }
 
     /** A cluster flag: its material shows one side, so the camera skips clusters that face away */
     static constexpr uint32 ConeCamera = 1;
@@ -317,6 +324,9 @@ public: // Variables
 
     /** A bit of a run's clusters: they follow a pose, so their spheres and cones do not hold */
     static constexpr uint32 PosedClusters = 4;
+
+    /** A bit of a run's clusters: light passes through its material, so shadows skip it, in clusters or whole */
+    static constexpr uint32 NoShadow = 8;
 
     /** The primitive of a free section */
     static constexpr uint32 FreeRecord = 0xFFFFFFFFu;
@@ -395,8 +405,14 @@ private: // Functions
     /** Lists the primitive record Index, no part of which moves farther than Moved, among the changed casters */
     void MarkCaster(int32 Index, float Moved);
 
-    /** The batch number for Section's run drawn with State, made the first time */
-    int32 FindBatch(const FMeshSection& Section, uint8 State);
+    /** The batch number for Section's run drawn with State in the primitive record Slot, made the first time and for each glass */
+    int32 FindBatch(const FMeshSection& Section, uint8 State, int32 Slot);
+
+    /** Whether a section in the primitive record Slot is solid */
+    [[nodiscard]] bool HasSolidSection(int32 Slot) const;
+
+    /** Whether the sphere around the primitive record Slot is inside Planes, which are around Eye */
+    [[nodiscard]] bool IsSeen(int32 Slot, const FVector& Eye, const TStaticArray<struct FPlane, 6>& Planes) const;
 
     /** What names the batch of Section drawn as State */
     [[nodiscard]] static FBatchKey GetBatchKey(const FMeshSection& Section, uint8 State);
@@ -443,6 +459,11 @@ private: // Variables
     /** The primitive records that follow a pose, and by record its place among them or IndexNone */
     TArray<int32> PosedSlots;
     TArray<int32> PosedPlaces;
+
+    /** The same for those with water, and how many batches of glass there are */
+    TArray<int32> WaterSlots;
+    TArray<int32> WaterPlaces;
+    int32 GlassCount = 0;
 
     /** The same for those with holes that change with the time or the eye, and what these were the last time */
     TArray<int32> MovingHoleSlots;

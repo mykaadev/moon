@@ -84,8 +84,8 @@ Set **Kind** of a material:
 | **Glass** | Shows what lies behind it, tinted by the color. **Opacity** sets how much it hides |
 | **Water** | Has waves, and the ground below fades into its color with depth. See [how water looks](Water.md#change-how-it-looks) |
 
-- You see one glass through another, but the engine does not sort them by distance, so a far one can lie over a near one.
-- Behind water, you do not see other water or glass.
+- You see one glass through another. The engine draws the glass whose middle is farthest from the camera first. When two large panes cross, or when a small one is close to a large one, the order can be wrong.
+- Behind water, you see glass, but no other water.
 - Glass and water cast no shadow.
 - Fog covers glass, but the haze of the sky does not.
 

@@ -1,0 +1,12 @@
+[Object]
+Id = "a851c778-6477-5d4c-9394-215b87f47de1"
+Name = "Pane Below Water"
+Format = 1
+
+[Components.Transform]
+Local.Location = [60.0, 60.0, 2.0]
+Local.Scale = [1.4, 0.9, 0.06]
+
+[Components.StaticMesh]
+Mesh = "4a40203b-7a97-4e2a-a2ef-15a40638ddd1"
+Material = "046a5840-63d5-5ba9-aafc-ea60c2eccc6a"

@@ -50,9 +50,10 @@ enum class EScenePipeline : uint8
     GraphOffset,
     GraphPlace,
 
-    /** Water over what lies behind it, the same with how far it moved, and glass */
+    /** Water over what lies behind it, the same with how far it moved, its depth alone, and glass */
     Water,
     MovingWater,
+    WaterDepth,
     Glass,
 
     /** Meshes in a debug view mode, their edges, their layers added up, and how often a pixel was drawn over */
