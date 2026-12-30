@@ -264,6 +264,55 @@ TOptional<float> SPhysics3DSubsystem::Push(FEntity Entity, const FVector& Direct
     return Before;
 }
 
+TOptional<FLooseBody> SPhysics3DSubsystem::FindLooseBody(FEntity Entity) const
+{
+    const FBody* const Body = FindBody(Entity);
+    const CBody3DComponent* const Settings = Entity.FindComponent<CBody3DComponent>();
+    if (Body == nullptr || !Body->bEnabled || Settings == nullptr || Settings->Type != EBody3DType::Dynamic)
+    {
+        return {};
+    }
+    const b3BodyId Id = b3LoadBodyId(Body->BodyId);
+    FLooseBody Found;
+    Found.bRests = !b3Body_IsAwake(Id);
+    Found.Place.Location = LBox3DLibrary::FromPosition(Origin, b3Body_GetPosition(Id));
+    Found.Place.Rotation = LBox3DLibrary::FromQuat(b3Body_GetRotation(Id));
+    Found.Middle = LBox3DLibrary::FromPosition(Origin, b3Body_GetWorldCenterOfMass(Id));
+    Found.Mass = b3Body_GetMass(Id);
+    Found.Velocity = Settings->Velocity;
+    Found.Turning = Settings->AngularVelocity;
+    Found.GravityScale = Settings->GravityScale;
+    bool bFirst = true;
+    for (const b3ShapeId Shape : LBox3DLibrary::GetShapes(Id))
+    {
+        // The other kinds are only for what never moves
+        b3AABB Box;
+        switch (b3Shape_GetType(Shape))
+        {
+        case b3_sphereShape:
+        {
+            const b3Sphere Sphere = b3Shape_GetSphere(Shape);
+            Box = b3ComputeSphereAABB(&Sphere, b3Transform_identity);
+            break;
+        }
+        case b3_capsuleShape:
+        {
+            const b3Capsule Capsule = b3Shape_GetCapsule(Shape);
+            Box = b3ComputeCapsuleAABB(&Capsule, b3Transform_identity);
+            break;
+        }
+        case b3_hullShape: Box = b3ComputeHullAABB(b3Shape_GetHull(Shape), b3Transform_identity); break;
+        default:           continue;
+        }
+        const FVector Low = LBox3DLibrary::FromMeters(Box.lowerBound);
+        const FVector High = LBox3DLibrary::FromMeters(Box.upperBound);
+        Found.Min = bFirst ? Low : FVector::Min(Found.Min, Low);
+        Found.Max = bFirst ? High : FVector::Max(Found.Max, High);
+        bFirst = false;
+    }
+    return Found;
+}
+
 uint64 SPhysics3DSubsystem::GetLayerMask(FStringView Layer) const
 {
     const int32 Index = LayerNames.Find(Layer);

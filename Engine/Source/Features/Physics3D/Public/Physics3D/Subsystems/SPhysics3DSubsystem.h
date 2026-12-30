@@ -72,6 +72,8 @@ public: // Functions
     [[nodiscard]] TOptional<FCharacterBody> FindCharacterBody(FEntity Entity) const override;
     [[nodiscard]] FCharacterMoved MoveCharacter(const FCharacterMove& Move, float DeltaTime) const override;
     TOptional<float> Push(FEntity Entity, const FVector& Direction, float Speed, float MostImpulse) override;
+    [[nodiscard]] TOptional<FLooseBody> FindLooseBody(FEntity Entity) const override;
+    void AddForceAt(FEntity Entity, const FVector& Force, const FVector& Point) override;
     //~ End ISolids
     [[nodiscard]] ISolids* GetSolids() override { return this; }
 
@@ -86,9 +88,6 @@ public: // Functions
 
     /** Pushes Entity's dynamic body through the next step; call it each fixed step it lasts */
     void AddForce(FEntity Entity, const FVector& Force);
-
-    /** Pushes Entity's dynamic body through the next step at Point */
-    void AddForceAt(FEntity Entity, const FVector& Force, const FVector& Point);
 
     /** The bit of the collider layer named Layer, for casts and overlaps; 0 for an unused name */
     [[nodiscard]] uint64 GetLayerMask(FStringView Layer) const;

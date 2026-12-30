@@ -1,0 +1,14 @@
+[Object]
+Id = "2723b0d3-6ff2-52d6-86bc-edcc79181bac"
+Name = "Pines 1"
+Format = 1
+Folder = "Trees"
+
+[Components.Transform]
+Local.Location = [2200.0, 380.0, 90.0]
+
+[Components.Sprite]
+Texture = "8937a360-ea06-5aac-a25b-2ca0de38e455"
+Size = [820.0, 410.0]
+Tint = "#8090A0FF"
+DrawOrder = -30

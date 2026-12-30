@@ -1,0 +1,9 @@
+[Object]
+Id = "e3751b09-048f-5f98-ada7-14a4ba0f2a1f"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Background = "#9DB8D9FF"
+Notes = "Crates and rafts that float down a river into a lake. Each has a Body 3D, a Collider 3D and a Floating component. The dark crates are heavier than water, so they sink."

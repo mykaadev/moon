@@ -37,6 +37,31 @@ struct FSolidBody final
     float HalfLength = 0.0f;
 };
 
+// A body that physics moves by itself, such as a crate, and that can be pushed
+struct FLooseBody final
+{
+    /** Where it is, without a scale */
+    FTransform Place;
+
+    /** The box around its shapes, in its own space, in centimeters. In a 2D scene it is flat */
+    FVector Min;
+    FVector Max;
+
+    /** The middle of its weight, in the world, and how heavy it is, in kilograms */
+    FVector Middle;
+    float Mass = 0.0f;
+
+    /** How fast it goes, in centimeters per second, and how fast it turns about the world's axes, in degrees per second */
+    FVector Velocity;
+    FVector Turning;
+
+    /** How strongly the scene's gravity pulls it: 1 fully, 0 not at all */
+    float GravityScale = 1.0f;
+
+    /** True when it lies still, so that physics leaves it out until something wakes it */
+    bool bRests = false;
+};
+
 // What is solid in a world, such as the colliders of its physics, and how one moves through it. Several threads can ask it at once, while no
 // step runs
 class ISolids
@@ -74,4 +99,11 @@ public: // Functions
     /** Pushes Entity along Direction until it goes at Speed, with no more than MostImpulse, in kilograms times centimeters per second. Gives how
      * fast it went that way before; unset for what nothing pushes */
     virtual TOptional<float> Push(FEntity, const FVector&, float, float) { return {}; }
+
+    /** The body of Entity that physics moves by itself; unset for what stands still, what code moves, and what has none here */
+    [[nodiscard]] virtual TOptional<FLooseBody> FindLooseBody(FEntity) const { return {}; }
+
+    /** Pushes the loose body of Entity at Point through the next step, and wakes it. Force is in kilograms times centimeters per second
+     * squared. Call it in each fixed step that it lasts */
+    virtual void AddForceAt(FEntity, const FVector&, const FVector&) {}
 };

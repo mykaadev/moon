@@ -3,9 +3,13 @@
 #include "Assets/Objects/MAssetLoader.h"
 #include "Core/Jobs/Objects/MJobSystem.h"
 #include "Core/Misc/Libraries/LHashLibrary.h"
+#include "Core/Profiling/Libraries/LTraceLibrary.h"
 #include "Rendering/Types/RenderingTypes.h"
 #include "Water/Components/CWaterComponent.h"
 #include "Water/Libraries/LFlatWaterLibrary.h"
+#include "Water/Libraries/LWaterMeshesLibrary.h"
+#include "Water/Libraries/LWavesLibrary.h"
+#include "Water/Objects/MFloatingBodies.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Debug/Libraries/LDebugLinesLibrary.h"
 #include "World/Debug/Registries/MDebugCategoryRegistry.h"
@@ -26,9 +30,18 @@ static constexpr float FlatSplineError = 0.4f;
 static constexpr FStringView SurfaceCategory = "water";
 static constexpr FColor SurfaceColor = FColor(90, 200, 255);
 
+/** The same for what floats */
+static constexpr FStringView FloatingCategory = "floating";
+static constexpr FColor FloatingColor = FColor(255, 190, 70);
+
 /** How far apart the arrows of the flow are, and how long they are for each centimeter per second */
 static constexpr float ArrowSpacing = 300.0f;
 static constexpr float ArrowSeconds = 0.5f;
+
+SWaterSubsystem::SWaterSubsystem()
+    : Floating(MakeUnique<MFloatingBodies>())
+{
+}
 
 SWaterSubsystem::~SWaterSubsystem() = default;
 
@@ -52,6 +65,31 @@ void SWaterSubsystem::OnStart(MWorld& World)
     OnUpdate(World, 0.0f);
 }
 
+void SWaterSubsystem::OnFixedUpdate(MWorld& World, float FixedDeltaTime)
+{
+    if (TakePlaces())
+    {
+        Floating->Wake();
+    }
+    WaveTime = LWavesLibrary::GetTime(World.GetTime());
+    Floating->Update(World, *this, Jobs, FixedDeltaTime);
+}
+
+bool SWaterSubsystem::TakePlaces()
+{
+    bool bMoved = false;
+    for (const TUniquePtr<FMade>& Made : Waters.GetRecords())
+    {
+        if (Made->Entity.IsValid())
+        {
+            const FTransform Now = Made->Entity.ComputeWorldTransform();
+            bMoved |= Now != Made->Space;
+            Made->Space = Now;
+        }
+    }
+    return bMoved;
+}
+
 void SWaterSubsystem::OnUpdate(MWorld& World, float)
 {
     const auto Leave = [](const FMade& Made)
@@ -64,7 +102,11 @@ void SWaterSubsystem::OnUpdate(MWorld& World, float)
     const FScenePlane Now = FScenePlane::Of(World);
     const bool bOther = Now != Plane;
     Plane = Now;
-    (void)Waters.Follow(World, Leave, [this](FMade& Made) { Make(Made); });
+    if (Waters.Follow(World, Leave, [this](FMade& Made) { Make(Made); }))
+    {
+        Floating->Wake();
+    }
+    (void)TakePlaces();
     for (const TUniquePtr<FMade>& Made : Waters.GetRecords())
     {
         if (bOther && Made->Entity.IsValid())
@@ -105,10 +147,12 @@ TOptional<FWaterSurface> SWaterSubsystem::FindSurface(const FVector& Point) cons
         {
             continue;
         }
-        const FTransform Space = Made.Entity.ComputeWorldTransform();
+        const FTransform& Space = Made.Space;
         const FVector Local = Space.InverseTransformPosition(Point);
         const FVector2 Flat = FVector2(Local.X, Local.Y);
         FWaterSurface Found;
+        Found.Water = Made.Entity;
+        Found.Along = Flat;
         if (Made.Cuts.IsEmpty() ? !Body->FindSurface(*Made.Source, Flat, Found) : !LFlatWaterLibrary::FindSurface(Made.Cuts, Made.Source->Flow, FVector2(Local.Y, Local.Z), Found))
         {
             continue;
@@ -138,12 +182,20 @@ float SWaterSubsystem::GetDepth(const FVector& Point) const
     return Surface.IsSet() ? Surface.GetValue().Depth : 0.0f;
 }
 
+float SWaterSubsystem::GetWaveHeight(const FWaterSurface& Surface) const
+{
+    const FMade* const Made = Waters.Find(Surface.Water);
+    return Made != nullptr ? LWavesLibrary::GetHeight(Made->Values.Look, Surface.Along, WaveTime) : 0.0f;
+}
+
 void SWaterSubsystem::Make(FMade& Made) const
 {
     Made.Values = Made.Entity.GetComponent<CWaterComponent>();
+    Made.Space = Made.Entity.ComputeWorldTransform();
     const CSplineComponent* const Spline = Made.Entity.FindComponent<CSplineComponent>();
     FWaterSource Source;
-    Source.Spline = MSplinePath(Spline != nullptr ? *Spline : CSplineComponent(), FTransform(), Plane.bFlat ? FlatSplineError : SplineError);
+    LWaterMeshesLibrary::SetSpline(
+        Source, MSplinePath(Spline != nullptr ? *Spline : CSplineComponent(), FTransform(), Plane.bFlat ? FlatSplineError : SplineError));
     Source.Level = Made.Values.Level;
     Source.Flow = Made.Values.Look.Flow;
     Source.Gravity = LMathLibrary::Max(-LSceneLibrary::GetGravity(*Made.Entity.GetWorld()).Z, 1.0f);
@@ -226,13 +278,18 @@ bool SWaterSubsystem::FindBounds(FEntity Entity, FVector& OutMin, FVector& OutMa
     return true;
 }
 
-void SWaterSubsystem::RegisterCategory(MDebugCategoryRegistry& Categories)
+void SWaterSubsystem::RegisterCategories(MDebugCategoryRegistry& Categories)
 {
     Categories.Register(FDebugCategory(FName::FromRuntime(SurfaceCategory), "Water Surfaces", "Water", SurfaceColor));
+    Categories.Register(FDebugCategory(FName::FromRuntime(FloatingCategory), "Floating Bodies", "Water", FloatingColor));
 }
 
 void SWaterSubsystem::AddDebugShapes(MWorld&, const SDebugDrawSubsystem& Debug, float, TArray<FDebugShape>& Out) const
 {
+    if (Debug.IsShown(FloatingCategory))
+    {
+        Floating->AddDebugShapes(FloatingColor, Out);
+    }
     if (!Debug.IsShown(SurfaceCategory))
     {
         return;

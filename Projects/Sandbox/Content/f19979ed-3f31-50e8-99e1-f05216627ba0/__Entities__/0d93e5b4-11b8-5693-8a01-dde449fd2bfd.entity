@@ -1,0 +1,24 @@
+[Object]
+Id = "0d93e5b4-11b8-5693-8a01-dde449fd2bfd"
+Name = "Raft"
+Format = 1
+Folder = "Floating"
+
+[Components.Transform]
+Local.Location = [0.0, -60.0, 20.0]
+Local.Rotation = [0.0000, 0.0, 0.0, 1.0000]
+
+[Components.Sprite]
+Texture = "c78e3ab3-cf2a-4363-be38-e80cd536948b"
+Size = [190.0, 24.0]
+Tint = "#FFFFFFFF"
+DrawOrder = -1
+
+[Components.Body2D]
+
+[Components.Collider2D]
+Shape = "Box"
+Size = [190.0, 24.0]
+
+[Components.Floating]
+UnderWater = 0.5

@@ -358,7 +358,7 @@ void SPhysics3DSubsystem::TakeTransform(FBody& Body, const CTransformComponent& 
     }
     else
     {
-        if (Type == b3_staticBody && StepTime > 0.0f && ++Body.StaticMoves == 2)
+        if (Type == b3_staticBody && StepTime > 0.0f && !bTeleported && ++Body.StaticMoves == 2)
         {
             LLogLibrary::Warning(LogPhysics3D,
                 "'{}' has a static body that moves again and again. Give it a Body 3D of type Kinematic, so it carries "

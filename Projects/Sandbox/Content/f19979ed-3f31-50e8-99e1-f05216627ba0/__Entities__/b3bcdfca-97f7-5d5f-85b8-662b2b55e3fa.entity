@@ -1,0 +1,22 @@
+[Object]
+Id = "b3bcdfca-97f7-5d5f-85b8-662b2b55e3fa"
+Name = "Bank Behind"
+Format = 1
+
+[Components.Transform]
+
+[Components.TileLayer]
+TileSet = "946950c8-e670-47f2-ac52-878bac78f885"
+TileSize = [40.0, 40.0]
+Tint = "#707C88FF"
+DrawOrder = -12
+bCollides = false
+
+[[Components.TileLayer.Chunks]]
+X = -1
+Y = -1
+Tiles = "886*0 10*4 22*0 10*4 22*0 10*4 22*0 10*2"
+
+[[Components.TileLayer.Chunks]]
+Y = -1
+Tiles = "864*0 9*4 23*0 9*4 23*0 9*4 23*0 9*2"

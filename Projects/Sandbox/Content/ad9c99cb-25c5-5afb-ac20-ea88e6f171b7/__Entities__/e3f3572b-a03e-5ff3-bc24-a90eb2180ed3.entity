@@ -1,0 +1,22 @@
+[Object]
+Id = "e3f3572b-a03e-5ff3-bc24-a90eb2180ed3"
+Name = "Crate"
+Format = 1
+Folder = "Floating"
+
+[Components.Transform]
+Local.Location = [-5678.8, 318.3, 730.0]
+Local.Rotation = [0.2833, -0.0355, -0.8343, 0.4716]
+Local.Scale = [1, 1, 1]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+
+[Components.Body3D]
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [100, 100, 100]
+
+[Components.Floating]
+UnderWater = 0.4

@@ -59,6 +59,8 @@ public: // Functions
     [[nodiscard]] TOptional<FCharacterBody> FindCharacterBody(FEntity Entity) const override;
     [[nodiscard]] FCharacterMoved MoveCharacter(const FCharacterMove& Move, float DeltaTime) const override;
     TOptional<float> Push(FEntity Entity, const FVector& Direction, float Speed, float MostImpulse) override;
+    [[nodiscard]] TOptional<FLooseBody> FindLooseBody(FEntity Entity) const override;
+    void AddForceAt(FEntity Entity, const FVector& Force, const FVector& Point) override;
     //~ End ISolids
     [[nodiscard]] ISolids* GetSolids() override { return this; }
 
@@ -116,6 +118,9 @@ private: // Types
     };
 
 private: // Functions
+    /** The body of Entity when physics moves it by itself, or null */
+    [[nodiscard]] const FBody* FindDynamic(FEntity Entity) const;
+
     /** Makes the Box2D world, which can split its step over Jobs when they have workers */
     void MakePhysicsWorld();
 

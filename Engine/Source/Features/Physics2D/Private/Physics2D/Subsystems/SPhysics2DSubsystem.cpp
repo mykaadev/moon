@@ -20,6 +20,9 @@
 #include "World/Scenes/Libraries/LSceneLibrary.h"
 #include "World/Solids/Objects/MCharacterMover.h"
 
+/** How many shapes of a loose body count for the box around it. More are rare, and lie in the same place */
+static constexpr int32 MaxLooseShapes = 32;
+
 void SPhysics2DSubsystem::RegisterSubsystem(MComponentRegistry& Types)
 {
     FSubsystemType Type;
@@ -748,12 +751,12 @@ FCharacterMoved SPhysics2DSubsystem::MoveCharacter(const FCharacterMove& Move, f
 
 TOptional<float> SPhysics2DSubsystem::Push(FEntity Entity, const FVector& Direction, float Speed, float MostImpulse)
 {
-    const int32* const Index = BodyIndices.Find(Entity.GetNumber());
-    if (Index == nullptr || !Bodies[*Index].Settings.IsSet() || Bodies[*Index].Settings->Type != EBody2DType::Dynamic)
+    const FBody* const Body = FindDynamic(Entity);
+    if (Body == nullptr)
     {
         return {};
     }
-    const b2BodyId Id = b2LoadBodyId(Bodies[*Index].BodyId);
+    const b2BodyId Id = b2LoadBodyId(Body->BodyId);
     const FVector2 Way = Plane.ToPlane(Direction);
     const float Before = FVector2::DotProduct(LBox2DLibrary::FromMeters(b2Body_GetLinearVelocity(Id)), Way);
     if (Speed > Before)
@@ -762,6 +765,94 @@ TOptional<float> SPhysics2DSubsystem::Push(FEntity Entity, const FVector& Direct
         b2Body_ApplyLinearImpulseToCenter(Id, LBox2DLibrary::ToMeters(Way * Impulse), true);
     }
     return Before;
+}
+
+const SPhysics2DSubsystem::FBody* SPhysics2DSubsystem::FindDynamic(FEntity Entity) const
+{
+    const int32* const Index = BodyIndices.Find(Entity.GetNumber());
+    const FBody* const Body = Index != nullptr ? &Bodies[*Index] : nullptr;
+    return Body != nullptr && Body->Settings.IsSet() && Body->Settings->Type == EBody2DType::Dynamic ? Body : nullptr;
+}
+
+TOptional<FLooseBody> SPhysics2DSubsystem::FindLooseBody(FEntity Entity) const
+{
+    const FBody* const Body = FindDynamic(Entity);
+    if (Body == nullptr)
+    {
+        return {};
+    }
+    const b2BodyId Id = b2LoadBodyId(Body->BodyId);
+    const float Off = Plane.GetDepth(Body->Transform.Location);
+    const b2Pos Middle = b2Body_GetWorldCenter(Id);
+    FLooseBody Found;
+    Found.bRests = !b2Body_IsAwake(Id);
+    Found.Place = Body->Transform;
+    Found.Place.Scale = FVector::One();
+    Found.Place.Rotation = Plane.FromPlaneAngle(Plane.ToPlaneAngle(Body->Transform.Rotation));
+    Found.Middle = Plane.FromPlane(LBox2DLibrary::FromMeters(b2ToVec2(Middle)), Off);
+    Found.Mass = b2Body_GetMass(Id);
+    Found.Velocity = Plane.FromPlane(Body->Velocity);
+    Found.Turning = Plane.Plane == EScenePlane::Side ? FVector(Body->AngularVelocity, 0.0f, 0.0f) : FVector(0.0f, 0.0f, -Body->AngularVelocity);
+    Found.GravityScale = Body->Settings->GravityScale;
+
+    // Box2D's own space has the angle 0 to the right, and an entity that is not turned faces that way too, up to its axes
+    b2ShapeId Shapes[MaxLooseShapes];
+    const int32 Count = b2Body_GetShapes(Id, Shapes, MaxLooseShapes);
+    FVector2 Low = FVector2(LMathLibrary::MaxFloat, LMathLibrary::MaxFloat);
+    FVector2 High = Low * -1.0f;
+    const auto Add = [&Low, &High](b2Vec2 Point, float Radius)
+    {
+        const FVector2 At = LBox2DLibrary::FromMeters(Point);
+        const float Around = LBox2DLibrary::FromMeters(Radius);
+        Low = FVector2(LMathLibrary::Min(Low.X, At.X - Around), LMathLibrary::Min(Low.Y, At.Y - Around));
+        High = FVector2(LMathLibrary::Max(High.X, At.X + Around), LMathLibrary::Max(High.Y, At.Y + Around));
+    };
+    for (int32 Index = 0; Index < Count; ++Index)
+    {
+        switch (b2Shape_GetType(Shapes[Index]))
+        {
+        case b2_circleShape:
+        {
+            const b2Circle Circle = b2Shape_GetCircle(Shapes[Index]);
+            Add(Circle.center, Circle.radius);
+            break;
+        }
+        case b2_capsuleShape:
+        {
+            const b2Capsule Capsule = b2Shape_GetCapsule(Shapes[Index]);
+            Add(Capsule.center1, Capsule.radius);
+            Add(Capsule.center2, Capsule.radius);
+            break;
+        }
+        case b2_polygonShape:
+        {
+            const b2Polygon Polygon = b2Shape_GetPolygon(Shapes[Index]);
+            for (int32 Corner = 0; Corner < Polygon.count; ++Corner)
+            {
+                Add(Polygon.vertices[Corner], Polygon.radius);
+            }
+            break;
+        }
+        default: break;
+        }
+    }
+    if (Low.X <= High.X)
+    {
+        const auto ToOwn = [this, &Found](FVector2 Point) { return Found.Place.Rotation.Inverse().RotateVector(Plane.FromPlane(Point.Rotated(Plane.ToPlaneAngle(Found.Place.Rotation)))); };
+        const FVector One = ToOwn(Low);
+        const FVector Other = ToOwn(High);
+        Found.Min = FVector::Min(One, Other);
+        Found.Max = FVector::Max(One, Other);
+    }
+    return Found;
+}
+
+void SPhysics2DSubsystem::AddForceAt(FEntity Entity, const FVector& Force, const FVector& Point)
+{
+    if (const FBody* const Body = FindDynamic(Entity))
+    {
+        b2Body_ApplyForce(b2LoadBodyId(Body->BodyId), LBox2DLibrary::ToMeters(Plane.ToPlane(Force)), b2ToPos(LBox2DLibrary::ToMeters(Plane.ToPlane(Point))), true);
+    }
 }
 
 void SPhysics2DSubsystem::OverlapShapes(const FVector& Min, const FVector& Max, bool (*Found)(b2ShapeId Shape, void* Context), void* Context) const

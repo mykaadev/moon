@@ -139,6 +139,18 @@ TEST_CASE("A dynamic body falls with the scene's gravity, in centimeters, and re
     CHECK(Test.Physics.IsTouching(Ball, Floor));
     CHECK(FPhysicsTest::GetPosition(Floor) == FVector2(0.0f, 0.0f));
 
+    // Water and the like ask for what lies loose, and push it: a force of twice its weight lifts it as fast as it fell
+    CHECK_FALSE(Test.Physics.FindLooseBody(Floor).IsSet());
+    const FLooseBody Loose = Test.Physics.FindLooseBody(Ball).GetValue();
+    CHECK(Loose.bRests);
+    CHECK((Loose.Max - Loose.Min).Equals(FScenePlane().FromPlane(FVector2(100.0f, 100.0f)), 0.1f));
+    for (int32 Index = 0; Index < 30; ++Index)
+    {
+        Test.Physics.AddForceAt(Ball, FScenePlane().FromPlane(FVector2(0.0f, 2.0f * 980.0f * Loose.Mass)), Loose.Middle);
+        Test.Step();
+    }
+    CHECK(Ball.GetComponent<CBody2DComponent>().Velocity.Y == doctest::Approx(490.0f).epsilon(0.02));
+
     // Lights and cloth ask for what is near them in a 2D scene: the floor, but not the ball above it
     TArray<FSolidBody> Near;
     Test.Physics.AddBodies(*Test.World, FVector(-80.0f, 500.0f, 0.0f), FVector(20.0f, 600.0f, 0.0f), Near);

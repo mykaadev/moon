@@ -5,13 +5,16 @@
 #include "Core/FileSystem/Libraries/LFileSystemLibrary.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
 #include "Rendering/Types/RenderingTypes.h"
+#include "Water/Components/CFloatingComponent.h"
 #include "Water/Components/CWaterComponent.h"
 #include "Water/Subsystems/SWaterSubsystem.h"
+#include "Water/Types/FFloatingEvents.h"
 #include "World/Components/CSceneSettingsComponent.h"
 #include "World/Components/CStaticMeshComponent.h"
 #include "World/Components/CTransformComponent.h"
 #include "World/Libraries/LGeneratedChildrenLibrary.h"
 #include "World/Objects/MSession.h"
+#include "World/Behaviors/BBehavior.h"
 #include "World/Objects/MWorld.h"
 #include "World/Splines/Components/CSplineComponent.h"
 #include "World/Splines/Types/FSplinePoint.h"
@@ -107,6 +110,135 @@ public: // Variables
     TUniquePtr<MWorld> World;
     SWaterSubsystem* Waters = nullptr;
 };
+
+// The simplest physics there is: one crate that falls and turns by the forces on it
+class MCrateSolids final : public ISolids
+{
+public: // Functions
+    [[nodiscard]] TOptional<FSolidHit> FindSolid(const FVector&, const FVector&) const override { return {}; }
+    [[nodiscard]] TOptional<FVector> FindLastStill(const FVector&, const FVector&) const override { return {}; }
+    [[nodiscard]] uint64 GetStillNumber(const FVector&, const FVector&) const override { return 0; }
+    [[nodiscard]] bool MayHaveSolid(const FVector&, const FVector&) const override { return false; }
+    [[nodiscard]] TOptional<FLooseBody> FindLooseBody(FEntity Entity) const override { return Entity == Crate ? Body : TOptional<FLooseBody>(); }
+    void AddForceAt(FEntity, const FVector& Force, const FVector& Point) override
+    {
+        Pushes += Force;
+        Twist += FVector::CrossProduct(Point - Body.Middle, Force);
+    }
+
+    /** Moves the crate on, which weighs as much as its box is large */
+    void Step(const FVector& Gravity, float DeltaTime)
+    {
+        const FVector Size = Body.Max - Body.Min;
+        const float Inertia = Body.Mass * Size.LengthSquared() / 18.0f;
+        Body.Velocity += (Gravity + Pushes / Body.Mass) * DeltaTime;
+        Body.Turning += Twist / Inertia * (DeltaTime * LMathLibrary::RadiansToDegrees(1.0f));
+        Body.Middle += Body.Velocity * DeltaTime;
+        Body.Place.Location = Body.Middle;
+        const float Turned = Body.Turning.Length() * LMathLibrary::DegreesToRadians(1.0f) * DeltaTime;
+        if (Turned > 0.0f)
+        {
+            Body.Place.Rotation = (FQuat::FromAxisAngle(Body.Turning.GetSafeNormal(), Turned) * Body.Place.Rotation).GetNormalized();
+        }
+        Pushes = FVector();
+        Twist = FVector();
+    }
+
+public: // Variables
+    /** The crate, and what pushes and turns it in this step */
+    FEntity Crate;
+    FLooseBody Body;
+    FVector Pushes;
+    FVector Twist;
+};
+
+// Counts how often its entity comes into water and leaves it
+class BSplashBehavior final : public BBehavior
+{
+public: // Functions
+    void OnStart() override
+    {
+        FFloatingEvents& Events = GetEntity().FindOrAddComponent<FFloatingEvents>();
+        Events.OnEnterWater.Add(this, &BSplashBehavior::OnEnter);
+        Events.OnLeaveWater.Add(this, &BSplashBehavior::OnLeave);
+    }
+
+public: // Variables
+    /** How often, and how fast it fell in the last time */
+    int32 Entered = 0;
+    int32 Left = 0;
+    float Fell = 0.0f;
+
+private: // Functions
+    /** Counts a touch */
+    void OnEnter(const FWaterTouch& Touch)
+    {
+        ++Entered;
+        Fell = -Touch.Velocity.Z;
+    }
+
+    /** Counts that it left */
+    void OnLeave() { ++Left; }
+};
+
+TEST_CASE("A crate floats as deep as it says, turns upright, drifts with a river and tells when it falls in, in 3D and in 2D")
+{
+    MWaterTest Test;
+    MCrateSolids Solids;
+    Test.World->GetSolids().Add(Solids);
+    FWaterRectangle Rectangle;
+    Rectangle.Size = FVector2(1000.0f, 1000.0f);
+    const FEntity Pool = Test.Add(Rectangle, FVector::Zero());
+    Pool.EditComponent<CWaterComponent>().Look.WaveHeight = 0.0f;
+    const FEntity River = Test.Add(FWaterRiver(), FVector(0.0f, 5000.0f, 0.0f), {FSplinePoint(FVector::Zero()), FSplinePoint(FVector(90000.0f, 0.0f, 0.0f))});
+    River.EditComponent<CWaterComponent>().Look.WaveHeight = 0.0f;
+    River.EditComponent<CWaterComponent>().Look.Flow = 200.0f;
+    Solids.Crate = Test.World->CreateEntity("Crate");
+    Solids.Crate.AddComponent<CTransformComponent>();
+    Solids.Crate.AddComponent<CFloatingComponent>().UnderWater = 0.25f;
+    const BSplashBehavior& Splash = Solids.Crate.AddBehavior<BSplashBehavior>();
+    const auto Drop = [&](const FVector& Place, const FVector& Half, const FQuat& Turn)
+    {
+        Solids.Body = FLooseBody();
+        Solids.Body.Mass = 20.0f;
+        Solids.Body.Min = -Half;
+        Solids.Body.Max = Half;
+        Solids.Body.Middle = Place;
+        Solids.Body.Place = FTransform(Place, Turn);
+        static constexpr float Step = 1.0f / 60.0f;
+        for (int32 Index = 0; Index < 1200; ++Index)
+        {
+            Test.World->FixedUpdate(Step);
+            Test.World->Update(Step);
+            Solids.Step(FVector(0.0f, 0.0f, -980.0f), Step);
+        }
+    };
+
+    // A flat raft, thrown in askew. A quarter of it is under water in the end
+    Drop(FVector(0.0f, 0.0f, 300.0f), FVector(100.0f, 100.0f, 20.0f), FQuat::FromAxisAngle(FVector::Forward(), 0.6f));
+    CHECK(Solids.Body.Place.Location.Z == doctest::Approx(10.0f).epsilon(0.05));
+    CHECK(Solids.Body.Place.Rotation.RotateVector(FVector::Up()).Z > 0.999f);
+    CHECK(Splash.Entered == Splash.Left + 1);
+    CHECK(Splash.Entered >= 1);
+
+    // The river takes it along
+    Drop(FVector(1000.0f, 5000.0f, 0.0f), FVector(50.0f, 50.0f, 50.0f), FQuat());
+    CHECK(Solids.Body.Velocity.X == doctest::Approx(200.0f).epsilon(0.02));
+
+    // What is heavier than water goes down
+    Solids.Crate.EditComponent<CFloatingComponent>().UnderWater = 1.5f;
+    Drop(FVector::Zero(), FVector(50.0f, 50.0f, 50.0f), FQuat());
+    CHECK(Solids.Body.Place.Location.Z < -1000.0f);
+
+    // Flat, in a 2D scene that shows the same pool from the side
+    const FEntity Settings = Test.World->CreateEntity("Settings");
+    Settings.AddComponent<CSceneSettingsComponent>().bFlat = true;
+    Settings.EditComponent<CSceneSettingsComponent>().Plane = EScenePlane::Side;
+    Solids.Crate.EditComponent<CFloatingComponent>().UnderWater = 0.75f;
+    Drop(FVector(0.0f, 0.0f, 100.0f), FVector(0.0f, 100.0f, 20.0f), FQuat::FromAxisAngle(FVector::Forward(), -0.4f));
+    CHECK(Solids.Body.Place.Location.Z == doctest::Approx(-10.0f).epsilon(0.05));
+    CHECK(Solids.Body.Place.Rotation.RotateVector(FVector::Up()).Z > 0.999f);
+}
 
 TEST_CASE("A river runs down its spline in pieces, and moving its end builds only the pieces near it")
 {

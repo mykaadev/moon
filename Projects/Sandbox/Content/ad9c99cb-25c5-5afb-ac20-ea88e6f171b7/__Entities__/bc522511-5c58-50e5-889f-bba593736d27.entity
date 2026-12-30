@@ -1,0 +1,13 @@
+[Object]
+Id = "bc522511-5c58-50e5-889f-bba593736d27"
+Name = "Sky"
+Format = 1
+Folder = "Setup"
+
+[Components.Transform]
+Local.Rotation = [0.12, 0.24, -0.42, 0.867]
+
+[Components.DirectionalLight]
+Shadows.Distance = 30000.0
+
+[Components.Sky]

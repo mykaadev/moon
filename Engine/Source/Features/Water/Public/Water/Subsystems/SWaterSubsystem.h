@@ -10,10 +10,13 @@
 #include "World/Types/FScenePlane.h"
 #include "World/Types/TEntityFollower.h"
 
-// Shows the water of a world, as generated meshes or among the sprites of a 2D scene, and says where its surface is
+// Shows the water of a world, as generated meshes or among the sprites of a 2D scene, says where its surface is, and holds up what floats
 class SWaterSubsystem final : public SSubsystem
 {
 public: // Functions
+    /** Constructor */
+    SWaterSubsystem();
+
     /** Lets go of the meshes */
     ~SWaterSubsystem() override;
 
@@ -22,20 +25,24 @@ public: // Functions
 
     void Initialize(class MSession& Session) override;
     void OnStart(MWorld& World) override;
+    void OnFixedUpdate(MWorld& World, float FixedDeltaTime) override;
     void OnUpdate(MWorld& World, float DeltaTime) override;
     void OnEditUpdate(MWorld& World, float DeltaTime) override;
     void AddToView(MWorld& World, struct FSceneView& View) const override;
     bool FindBounds(FEntity Entity, FVector& OutMin, FVector& OutMax) const override;
     void AddDebugShapes(MWorld& World, const class SDebugDrawSubsystem& Debug, float Alpha, TArray<struct FDebugShape>& Out) const override;
 
-    /** Registers the overlay of the surfaces of water in Categories */
-    static void RegisterCategory(class MDebugCategoryRegistry& Categories);
+    /** Registers the overlays of the surfaces of water and of what floats in Categories */
+    static void RegisterCategories(class MDebugCategoryRegistry& Categories);
 
-    /** The surface of the water that Point is in, or else that of the highest water below it; unset with neither */
+    /** The surface of the water that Point is in, or else that of the highest water below it; unset with neither. Waves are left out */
     [[nodiscard]] TOptional<FWaterSurface> FindSurface(const FVector& Point) const;
 
     /** How deep Point is under water, in centimeters; 0 out of it. In a 2D scene seen from above, how far it is from the shore */
     [[nodiscard]] float GetDepth(const FVector& Point) const;
+
+    /** How much higher the waves are now at Surface, which FindSurface gave, in centimeters; below 0 between two waves */
+    [[nodiscard]] float GetWaveHeight(const FWaterSurface& Surface) const;
 
     [[nodiscard]] bool IsLoading() const override;
 
@@ -45,6 +52,9 @@ private: // Types
     {
         /** Its entity */
         FEntity Entity;
+
+        /** Where that is */
+        FTransform Space;
 
         /** What it is made from */
         CWaterComponent Values;
@@ -61,6 +71,9 @@ private: // Types
     };
 
 private: // Functions
+    /** Finds out where each body of water is now. True when one moved */
+    bool TakePlaces();
+
     /** Makes Made anew from what its entity says now */
     void Make(FMade& Made) const;
 
@@ -88,4 +101,10 @@ private: // Variables
 
     /** Each body of water */
     TEntityFollower<FMade, CWaterComponent, CSplineComponent> Waters;
+
+    /** What floats on it */
+    TUniquePtr<class MFloatingBodies> Floating;
+
+    /** How far the waves are, in seconds, as the renderer counts it */
+    float WaveTime = 0.0f;
 };

@@ -1,0 +1,22 @@
+[Object]
+Id = "ef236d72-9463-589d-b99c-023d96fab857"
+Name = "Raft"
+Format = 1
+Folder = "Floating"
+
+[Components.Transform]
+Local.Location = [-5600.0, 900.0, 120.0]
+Local.Rotation = [0.0000, 0.0000, 0.0000, 1.0000]
+Local.Scale = [4, 3, 0.4]
+
+[Components.StaticMesh]
+Mesh = "08021b42-dda3-4325-8dfa-a3a978b69d34"
+
+[Components.Body3D]
+
+[Components.Collider3D]
+Shape = "Box"
+Size = [400, 300, 40.0]
+
+[Components.Floating]
+UnderWater = 0.45

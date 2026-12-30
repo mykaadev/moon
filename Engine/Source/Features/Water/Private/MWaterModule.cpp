@@ -9,7 +9,7 @@ class MWaterModule final : public MModule
 public: // Functions
     void Register(MRegistries& Registries) override
     {
-        SWaterSubsystem::RegisterCategory(Registries.GetRegistry<MDebugCategoryRegistry>());
+        SWaterSubsystem::RegisterCategories(Registries.GetRegistry<MDebugCategoryRegistry>());
     }
 };
 

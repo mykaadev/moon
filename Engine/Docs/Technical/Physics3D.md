@@ -91,7 +91,7 @@ Physics.AddForce(Balloon, FVector::Up() * 98000.0f);    // A steady push. Call i
 | `AddImpulse`, `AddImpulseAt` | Kilograms times centimeters per second | A kick, a shot, an explosion |
 | `AddForce`, `AddForceAt` | Kilograms times centimeters per second squared | Wind, a rocket, a magnet |
 
-The push happens in the next physics step. Only a `Dynamic` body moves.
+The push happens in the next physics step. Only a `Dynamic` body moves. To let it float on water, add a [Floating](Water.md#let-things-float) component.
 
 To move a body to a different place immediately, change its transform and set `bTeleport`. Without `bTeleport`, the picture shows the body as it slides to the new place.
 

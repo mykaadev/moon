@@ -1,0 +1,24 @@
+[Object]
+Id = "8e1e8832-cd72-54aa-9d3d-d48dc5a79e65"
+Name = "Load"
+Format = 1
+Folder = "Floating"
+
+[Components.Transform]
+Local.Location = [0.0, -60.0, 75.0]
+Local.Rotation = [0.0000, 0.0, 0.0, 1.0000]
+
+[Components.Sprite]
+Texture = "c78e3ab3-cf2a-4363-be38-e80cd536948b"
+Size = [46.0, 46.0]
+Tint = "#FFFFFFFF"
+DrawOrder = -1
+
+[Components.Body2D]
+
+[Components.Collider2D]
+Shape = "Box"
+Size = [46.0, 46.0]
+
+[Components.Floating]
+UnderWater = 0.4

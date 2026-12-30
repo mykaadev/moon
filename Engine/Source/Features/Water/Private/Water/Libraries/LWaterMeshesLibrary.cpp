@@ -1,6 +1,41 @@
 #include "Water/Libraries/LWaterMeshesLibrary.h"
 
 #include "Assets/Meshes/Libraries/LMeshesLibrary.h"
+#include "Water/Types/WaterTypes.h"
+
+void LWaterMeshesLibrary::SetSpline(FWaterSource& Source, MSplinePath Spline)
+{
+    // Places nearer to one another than this count as one, in centimeters
+    static constexpr float Same = 1.0f;
+    TArray<FVector2>& Outline = Source.Outline;
+    Outline.Clear();
+    Source.OutlineHeight = LMathLibrary::MaxFloat;
+    Source.Min = FVector2(LMathLibrary::MaxFloat, LMathLibrary::MaxFloat);
+    Source.Max = Source.Min * -1.0f;
+    for (const FSplinePlace& Place : Spline.GetPlaces())
+    {
+        const FVector2 Point = FVector2(Place.Location.X, Place.Location.Y);
+        const FVector2 Around = FVector2(Place.Width, Place.Width) * 0.5f;
+        const FVector2 Low = Point - Around;
+        const FVector2 High = Point + Around;
+        Source.Min = FVector2(LMathLibrary::Min(Source.Min.X, Low.X), LMathLibrary::Min(Source.Min.Y, Low.Y));
+        Source.Max = FVector2(LMathLibrary::Max(Source.Max.X, High.X), LMathLibrary::Max(Source.Max.Y, High.Y));
+        Source.OutlineHeight = LMathLibrary::Min(Source.OutlineHeight, Place.Location.Z);
+        if (Outline.IsEmpty() || (Point - Outline.Last()).LengthSquared() > Same)
+        {
+            Outline.Add(Point);
+        }
+    }
+    while (Outline.Num() > 1 && (Outline.Last() - Outline[0]).LengthSquared() <= Same)
+    {
+        Outline.Pop();
+    }
+    if (Outline.Num() < 3)
+    {
+        Outline.Clear();
+    }
+    Source.Spline = MoveTemp(Spline);
+}
 
 FMeshData LWaterMeshesLibrary::MakeSheet(TArray<FMeshVertex> Corners, int32 Columns)
 {

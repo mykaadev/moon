@@ -136,10 +136,14 @@ bool LFlatWaterLibrary::FindSurface(TArrayView<const FWaterCut> Cuts, float Flow
         bInside = LPolygonsLibrary::IsInside(Outline, Point);
     }
     bool bFound = false;
+    float Along = 0.0f;
+    float Length = 0.0f;
     for (int32 Index = 0; Index + 1 < Cuts.Num(); ++Index)
     {
         const FVector& From = Cuts[Index].Surface;
         const FVector& To = Cuts[Index + 1].Surface;
+        Along += Length;
+        Length = (To - From).Length();
         const float Width = To.Y - From.Y;
         const float Share = Width != 0.0f ? (Point.X - From.Y) / Width : -1.0f;
         const FVector Place = From + (To - From) * Share;
@@ -154,6 +158,7 @@ bool LFlatWaterLibrary::FindSurface(TArrayView<const FWaterCut> Cuts, float Flow
         Out.Location = Place;
         Out.Normal = Normal.Z < 0.0f ? -Normal : Normal;
         Out.Velocity = Way * Flow;
+        Out.Along = FVector2(0.0f, Along + Length * Share);
         Out.Depth = LMathLibrary::Max(Place.Z - Point.Y, 0.0f);
     }
     return bFound;

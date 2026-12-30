@@ -303,6 +303,8 @@ const bool bInShadow = Hit.IsSet();
 | `GetStillNumber(Min, Max)` | A number that changes when something in the box that does not move by itself came, went or moved |
 | `MayHaveSolid(Min, Max)` | False when nothing solid is near the box. It is quicker than a line, so ask it first when you have many of them |
 
+`FindLooseBody` gives the place, the size, the mass and the speed of a body that physics moves by itself, and `AddForceAt` pushes it through the next step. Call it in `OnFixedUpdate`, for a magnet or a fan that works in 2D and in 3D. [Things that float](Water.md#let-things-float) use nothing else.
+
 In a 2D scene, 2D colliders are solid as well. To make something of your own solid, derive a subsystem from `ISolids` too, and return it from its `GetSolids`.
 
 ### React to an event
