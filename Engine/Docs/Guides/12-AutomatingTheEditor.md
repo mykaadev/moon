@@ -1,6 +1,6 @@
 # 12. Automating the Editor
 
-**Guide 12 of 12** · Previous: [Sharing a Game](11-SharingAGame.md)
+**Guide 12 of 26** · Previous: [Sharing a Game](11-SharingAGame.md) · Next: [A New Place in 3D](13-ANewPlaceIn3D.md)
 
 In this guide, you change a scene without the mouse. This is useful when you must do the same job many times.
 
@@ -101,4 +101,4 @@ You can change and check scenes from a script. [Command line](../Technical/Comma
 
 ## Next
 
-You finished the guides. [The docs](../README.md) list the technical pages for each part of the engine.
+You finished the first course. The second one is about a 3D game: [Guide 13: A New Place in 3D](13-ANewPlaceIn3D.md)
