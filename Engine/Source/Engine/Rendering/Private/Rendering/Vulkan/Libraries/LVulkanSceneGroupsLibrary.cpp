@@ -45,6 +45,29 @@ VkDeviceAddress LVulkanSceneGroupsLibrary::Prepare(FVulkanScenePass& Pass)
     return Buffer->Address;
 }
 
+void LVulkanSceneGroupsLibrary::WriteConstants(FVulkanScenePass& Pass, FSceneConstants& Constants)
+{
+    if (Pass.Scene->View.Look.Color != EViewColor::SceneGroups)
+    {
+        return;
+    }
+    MInstanceScene& Instances = *Pass.Scene->Instances;
+    TUniquePtr<FVulkanBuffer>& Buffer = Pass.GetSlot().SectionGroups;
+    Pass.Device->ReserveBuffer(Buffer, static_cast<uint64>(Instances.GetSections().Num()) * sizeof(uint32), VK_BUFFER_USAGE_STORAGE_BUFFER_BIT, true,
+        "Groups of sections");
+    uint32* const Numbers = static_cast<uint32*>(Buffer->Mapped);
+    const TArrayView<const MSceneGroups::FGroup> Groups = Instances.GetGroups().GetGroups();
+    for (int32 Index = 0; Index < Groups.Num(); ++Index)
+    {
+        for (uint32 Member = 0; Member < Groups[Index].Count; ++Member)
+        {
+            Numbers[Groups[Index].Members[Member]] = static_cast<uint32>(Index);
+        }
+    }
+    Pass.Device->FlushBuffer(*Buffer);
+    Constants.SectionGroups = Buffer->Address;
+}
+
 void LVulkanSceneGroupsLibrary::Record(FVulkanScenePass& Pass, const FCullConstants& Cull)
 {
     const VkCommandBuffer Commands = Pass.Commands;

@@ -93,10 +93,14 @@ The CPU does not decide which meshes to draw. The GPU does it, and starts with w
 - A mesh that moved goes to a group with other meshes that move. So it does not make a group of still meshes larger.
 - A group has room for the farthest that the wind can move its plants, so a gust changes no group.
 
+`show groups` gives each group a color of its own. See [View Modes](Views.md#scene-groups).
+
 The `Cull` compute shader then tests each section of the groups that are left:
 
 1. It compares the bounding sphere with the view of the camera, and with the shadow pages that are drawn in this frame.
 2. It finds the clusters of the section that the view may need, or writes a draw command when it has only one.
+
+Many copies often show the same triangles, such as far plants. The threads of the shader that find this share one draw command with many copies. The shadow pages do the same.
 
 Occlusion culling then skips the meshes that are behind other meshes. It works in perspective views:
 

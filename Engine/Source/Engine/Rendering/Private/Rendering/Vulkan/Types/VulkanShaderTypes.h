@@ -64,6 +64,10 @@ struct FShadowPageCounts final
     uint32 LevelDrawn[16] = {};
     uint32 DrawnLevels[16] = {};
     uint32 DrawnLevelCount = 0;
+
+    /** By level: the blocks that cannot wait for a tile, and how many of them had their turn */
+    uint32 LevelBlocks[16] = {};
+    uint32 LevelTiles[16] = {};
 };
 
 // What the shadow pages keep between frames; the GPU alone writes it
@@ -422,8 +426,11 @@ struct FSceneConstants final
 
     /** Where the scene values are that materials read, as FDrawSceneValue */
     VkDeviceAddress Values = 0;
+
+    /** Where the group of each section is, as uint32; zero but in the view of the scene's groups */
+    VkDeviceAddress SectionGroups = 0;
 };
-static_assert(sizeof(FSceneConstants) == 904, "The mesh shader reads 904 bytes of scene constants");
+static_assert(sizeof(FSceneConstants) == 912, "The mesh shader reads 912 bytes of scene constants");
 
 // A ball of moving air, as the shaders read it
 struct FWindSource final

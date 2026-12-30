@@ -1,0 +1,8 @@
+[Object]
+Id = "3a299a80-5c47-570c-b5fa-6b57261295ff"
+Name = "World Settings"
+Format = 1
+Folder = "Setup"
+
+[Components.SceneSettings]
+Notes = "A meadow of 500,000 tufts of grass, 810 by 810 meters, in the wind. The grass grows when the game starts. Each tuft is an entity that bends by itself and casts a shadow. Change Spacing and Size of the entity Grass for more or fewer."

@@ -94,6 +94,9 @@ struct FVulkanViewSlot final
     /** What the test of the scene's groups reads: FGroupWork */
     TUniquePtr<FVulkanBuffer> GroupWork;
 
+    /** The group of each section, while the view shows the scene's groups */
+    TUniquePtr<FVulkanBuffer> SectionGroups;
+
     /** What the culling of clusters reads: FClusterWork, and the bins its draws go into */
     TUniquePtr<FVulkanBuffer> ClusterWork;
     TUniquePtr<FVulkanBuffer> ClusterBins;

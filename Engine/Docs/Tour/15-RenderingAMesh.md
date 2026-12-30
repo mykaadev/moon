@@ -26,7 +26,7 @@ A mesh goes from the world to a list of instances, and from there to the GPU and
 
 <!-- stop {"id": "render"} -->
 
-## [LGameDrawingLibrary::Draw](09-OneFrame.md#fgamedrawingdraw)
+## [LGameDrawingLibrary::Draw](09-OneFrame.md#lgamedrawinglibrarydraw)
 
 <!-- stop {"id": "game-draw"} -->
 

@@ -132,6 +132,9 @@ struct FSceneConstants
 
     // The scene values that materials read, by their places
     FSceneValue* Values;
+
+    // The group of each section; null but in the view of the scene's groups
+    uint* SectionGroups;
 };
 
 // One point of a surface, as lighting sees it

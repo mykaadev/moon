@@ -113,6 +113,10 @@ public struct FShadowPageCounts
     // The levels that draw a page, and how many they are
     public uint DrawnLevels[16];
     public uint DrawnLevelCount;
+
+    // By level: how many blocks cannot wait for their tile, and how many of those had their turn
+    public uint LevelBlocks[16];
+    public uint LevelTiles[16];
 };
 
 // What the pages keep from frame to frame

@@ -652,6 +652,7 @@ FDebugPixel MakeDebugPixel(
     Pixel.Shade = 0.35 + 0.65 * saturate(dot(Surface.Normal, normalize(Draw.Scene.Eye - Input.WorldPosition)));
     Pixel.Draw = Section.Batch;
     Pixel.Instance = Instance.Id;
+    Pixel.Group = Mode == DebugSceneGroups ? Draw.Scene.SectionGroups[Input.Section] : 0;
     Pixel.bMoved = (Instance.Flags & InstanceMoved) != 0;
     Pixel.bUploaded = Instance.UploadFrame == Draw.Frame;
     Pixel.bSecondPass = Source.bSecondPass;

@@ -127,7 +127,12 @@ void AddDrawn(uint Place, uint Index, uint Level, int2 FromEye, uint Asks)
     Pages.Drawn[Place] = Index;
     const int2 InSquare = FromEye + ShadowPagesAcross / 2;
     const uint Row = Level * uint(ShadowPagesAcross) + uint(InSquare.y);
-    InterlockedOr(Pages.Blocks[GetShadowBlock(Pages, Level, InSquare)], Asks);
+    uint Before;
+    InterlockedOr(Pages.Blocks[GetShadowBlock(Pages, Level, InSquare)], Asks, Before);
+    if ((Asks & ~Before & ShadowBlockMoved) != 0)
+    {
+        InterlockedAdd(Pages.Counts->LevelBlocks[Level], 1u);
+    }
     if (InSquare.x < 32)
     {
         InterlockedOr(Pages.Rows[Row].x, 1u << InSquare.x);
@@ -498,7 +503,8 @@ void GiveMain(uint3 Thread : SV_DispatchThreadID)
 }
 
 // Gives the blocks that ask with one bit their tiles: first those that cannot wait, then those that waited, then the others. A
-// block that asks with more than one bit gets its tile with the first
+// block that asks with more than one bit gets its tile with the first. Among those that cannot wait the coarser levels come first,
+// since a place without its page shows a coarser one, and with no page at all it would have no shadow
 [shader("compute")]
 [numthreads(64, 1, 1)]
 void TileMain(uint3 Thread : SV_DispatchThreadID)
@@ -519,6 +525,12 @@ void TileMain(uint3 Thread : SV_DispatchThreadID)
     if (Constants.Asking == ShadowBlockMoved)
     {
         InterlockedAdd(Pages.State->UrgentTiles, 1u);
+        const uint Level = Thread.x / ShadowBlocksPerLevel;
+        InterlockedAdd(Pages.Counts->LevelTiles[Level], 1u, Tile);
+        for (uint Coarser = Level + 1; Coarser < Pages.LevelCount; ++Coarser)
+        {
+            Tile += Pages.Counts->LevelBlocks[Coarser];
+        }
     }
     else
     {

@@ -71,6 +71,9 @@ public static const uint DebugVelocity = 21;
 // The way each surface faces, normal maps included
 public static const uint DebugNormals = 22;
 
+// Each scene group, which culling can skip as one, in a color of its own
+public static const uint DebugSceneGroups = 23;
+
 // The cluster of a pixel whose mesh is drawn whole
 public static const uint NoCluster = 0xFFFFFFFFu;
 
@@ -107,6 +110,9 @@ public struct FDebugPixel
     // Its draw among the scene's, and the lasting number of its placed mesh
     public uint Draw;
     public uint Instance;
+
+    // The scene group its placed mesh is in, only in the view of groups
+    public uint Group;
 
     // The number of its triangle among all in the view, only in the view of triangles
     public uint Triangle;
@@ -231,6 +237,8 @@ public float3 DebugColor(uint Mode, FDebugPixel Pixel, float4 Ramp[8])
         return SpeedColor(Pixel.Speed, Ramp) * Pixel.Shade;
     case DebugNormals:
         return Pixel.Normal * 0.5 + 0.5;
+    case DebugSceneGroups:
+        return HashColor(Pixel.Group) * Pixel.Shade;
     default:
         return float3(1.0, 0.0, 1.0);
     }

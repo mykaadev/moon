@@ -1,0 +1,22 @@
+[Object]
+Id = "86c2be17-e823-5181-95d3-41fa10f52a56"
+Name = "Grass"
+Format = 1
+Folder = "Plants"
+
+[Components.Transform]
+Local.Location = [0.0, 0.0, 0.0]
+Local.Rotation = [-0.000000, 0.000000, 0.000000, 1.000000]
+
+[Components.PlantField]
+Mesh = "91c0ff8d-90c4-567d-91f0-a4197f71b949"
+Material = "f4fa957b-0c7f-586c-bcf2-e9bbb46dc4b8"
+Size = 81000.0
+Spacing = 114.5
+Jitter.MinScale = 0.8
+Jitter.MaxScale = 1.3
+Woods.Scale = 6000.0
+Woods.Octaves = 3
+Cover = 1.0
+Clearing = 0.0
+Seed = 1

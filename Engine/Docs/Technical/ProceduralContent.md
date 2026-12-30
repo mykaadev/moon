@@ -141,6 +141,39 @@ The steps of `LPointsLibrary` change the points after scatter, each by the point
 | `Randomize(Points, Jitter)` | Moves, turns and sizes each point at random within an `FPointJitter` |
 | `PickWeighted(Point, Weights)` | An index for the point, such as which of several models it gets |
 
+### Make a field of plants
+
+Each plant is an entity with a **Static Mesh**. Half a million of them can stand in one scene, and each sways in the [wind](Wind.md) and casts a shadow. This behavior puts them there when the game starts:
+
+```cpp
+void BMeadowBehavior::OnStart()
+{
+    const FVector2 Half(Size * 0.5f, Size * 0.5f);
+    TArray<FProceduralPoint> Points = LScatterLibrary::JitteredGrid(-Half, Half, Spacing, 0.8f, Seed);
+    LPointsLibrary::Randomize(Points, Jitter);
+    for (const FProceduralPoint& Point : Points)
+    {
+        FEntity Plant = GetWorld().CreateEntity("Plant");
+        FTransform& Local = Plant.AddComponent<CTransformComponent>().Local;
+        Local.Location = FVector(Point.Location.X, Point.Location.Y, 0.0f);
+        Local.Rotation = FRotator(0.0f, Point.Yaw, 0.0f).ToQuat();
+        Local.Scale = FVector(Point.Scale, Point.Scale, Point.Scale);
+        CStaticMeshComponent& Shown = Plant.AddComponent<CStaticMeshComponent>();
+        Shown.Mesh = Mesh;
+        Shown.Material = Material;
+    }
+}
+```
+
+To keep a large field fast:
+
+- Use few different meshes and materials. The GPU draws all copies of one together.
+- Put a whole tuft in one mesh, not one blade of grass. A plant then costs one entity and not many.
+- Give the plants no collider and no behavior. To let the grass give way, add a **Plant Pusher** to what walks through it, see [Wind](Wind.md).
+- Make a very large field region by region, a few thousand plants in each frame.
+
+You do not have to group the plants or make simpler copies of them. [Selene](Selene.md#leaves-and-grass) gives far plants fewer triangles, and the renderer skips whole [groups](Renderer.md#how-culling-works) that are out of view. For other limits, use [Detail Rules](DetailRules.md).
+
 ## Bore a tube
 
 `LTubesLibrary::Walk` sends a walk from a start in a direction, and gives the tube that it leaves: a list of points, each with a radius. What the tube means is your choice: carve the ground below it, hollow voxels inside it, or lay a road along its middle.

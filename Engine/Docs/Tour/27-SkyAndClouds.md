@@ -26,7 +26,7 @@ There is no picture of a sky in the engine. The color comes from how air scatter
 
 <!-- stop {"id": "render"} -->
 
-## [LGameDrawingLibrary::Draw](09-OneFrame.md#fgamedrawingdraw)
+## [LGameDrawingLibrary::Draw](09-OneFrame.md#lgamedrawinglibrarydraw)
 
 <!-- stop {"id": "game-draw"} -->
 

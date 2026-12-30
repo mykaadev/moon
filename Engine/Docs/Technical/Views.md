@@ -34,6 +34,7 @@ A Shipping build has no view modes.
 | Why is this sound soft or dull? | `sounds` |
 | Why does this shadow look bad? | `shadow.levels`, `shadow.pages` |
 | Why is the frame slow? | `complexity`, `overdraw`, `triangles`, `draws`, `clusterlevels`, `occlusion` |
+| Which things does the engine skip together? | `groups` |
 | Does this mesh draw in clusters, and which of them does the engine skip? | `clusters`, `clusterblocks`, `clustercull` |
 | How exact is the shape of this far mesh? | `clusterlevels`, `detailerror` |
 | Is this texture too large? | `mips`, `textures` |
@@ -185,6 +186,12 @@ The blocks that you see are the cells of the light grid. See [Inside the Rendere
 | Blue | The mesh was also visible in the last frame |
 | Orange | The mesh came into view in this frame |
 
+## Scene Groups
+
+`show groups` gives one color to each scene group. A group holds up to 64 things that stand close together. The engine tests a group first, and the things in it only when the group can show.
+
+A good group is a small patch of the level. Very large things have groups of their own, and so do things that have moved. When many things of one color lie far apart, the engine can skip less.
+
 ## Clusters and Cluster Culling
 
 These modes show the parts that [Selene](Selene.md) cuts each mesh into.
@@ -278,6 +285,7 @@ When you click **Play**, the viewport shows only the game, in the Lit mode and w
 | `show velocities` | **Velocities** | The speed and direction of each body |
 | `show areas` | **Areas** | Where the terrain is clear or has a hole |
 | `show water` | **Water Surfaces** | Where the surface of each [water](Water.md) is, and which way it flows |
+| `show floating` | **Floating Bodies** | How strongly water pushes each thing that [floats](Water.md#let-things-float) |
 
 ### Wind
 

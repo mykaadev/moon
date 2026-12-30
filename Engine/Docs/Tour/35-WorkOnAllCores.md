@@ -96,7 +96,7 @@ Box3D, the physics library, can split its step, but it has no threads of its own
 
 ## The end of the owner
 
-<!-- stop {"id": "cores-owner", "file": "Engine/Source/Features/MeshPartition/Private/MeshPartition/Partition/Objects/MMeshPartition.cpp", "from": "MMeshPartition::~MMeshPartition()", "to": null, "mark": ["Running", "Jobs->Wait(Job)"], "checked": "7b66a12a422d"} -->
+<!-- stop {"id": "cores-owner", "file": "Engine/Source/Features/MeshPartition/Private/MeshPartition/Partition/Objects/MMeshPartition.cpp", "from": "MMeshPartition::~MMeshPartition()", "to": null, "mark": ["Running", "Jobs->Wait(Job)"], "checked": "9dfce86ea5b1"} -->
 
 A job cannot be stopped, so what it uses must live longer than the job. The surface of a terrain or a river keeps the handles of its running jobs, and its destructor waits for them. The other way is to give the job copies and shared pointers, so that it needs no owner. Choose one of the two each time you start a job and do not wait for it at once.
 

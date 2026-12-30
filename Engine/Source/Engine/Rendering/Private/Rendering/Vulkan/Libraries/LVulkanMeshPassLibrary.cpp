@@ -11,6 +11,7 @@
 #include "Rendering/Vulkan/Libraries/LVulkanNightLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanPipelinesLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanSceneDrawsLibrary.h"
+#include "Rendering/Vulkan/Libraries/LVulkanSceneGroupsLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanSeeThroughLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanShadowsLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanSkyLibrary.h"
@@ -66,6 +67,7 @@ void LVulkanMeshPassLibrary::WriteConstants(FVulkanScenePass& Pass, const FVulka
     LVulkanCloudsLibrary::WriteConstants(Pass, Constants.Clouds);
     LVulkanAntiAliasingLibrary::WriteConstants(Pass, Constants);
     LVulkanSeeThroughLibrary::WriteConstants(Pass, Constants);
+    LVulkanSceneGroupsLibrary::WriteConstants(Pass, Constants);
     FVulkanBuffer& Buffer = *Pass.GetSlot().Constants;
     std::memcpy(Buffer.Mapped, &Constants, sizeof(Constants));
     Pass.Device->FlushBuffer(Buffer);

@@ -572,7 +572,8 @@ public FShadowBlockRect GetBlockRect(FShadowPages* Shadows, FShadowRect Rect)
     return Blocks;
 }
 
-// Adds the draw of triangles of section Section into every one of Blocks of level Level that draws a page this frame
+// Adds the draw of triangles of section Section into every one of Blocks of level Level that draws a page this frame, with one draw for
+// all threads of the wave that show the same triangles of the same vertices
 public void AddShadowDraw(FClusterWork* Work, FShadowPages* Shadows, FCullCounts* Counts, uint Level,
                           FShadowBlockRect Blocks, uint Section, uint Bin, uint IndexCount, uint FirstIndex,
                           int VertexOffset)
@@ -591,39 +592,52 @@ public void AddShadowDraw(FClusterWork* Work, FShadowPages* Shadows, FCullCounts
         return;
     }
 
-    // One add for all threads of the wave
-    const uint Before = WavePrefixSum(Count);
-    const uint All = WaveActiveSum(Count);
+    const uint4 Shown = uint4(Bin, FirstIndex, IndexCount, uint(VertexOffset));
     uint First = 0;
-    if (WaveIsFirstLane())
+    bool bFits = false;
+    bool bStarts = false;
+    bool bAdded = false;
+    while (!bAdded)
     {
-        InterlockedAdd(Work.ShadowInstanceCount->Used, All, First);
-    }
-    First = WaveReadLaneFirst(First) + Before;
-    uint Place;
-    InterlockedAdd(Work.Bins[Bin].Count, 1u, Place);
+        // Each turn adds the draw of the first thread that is left, with all that show the same
+        if (all(WaveReadLaneFirst(Shown) == Shown))
+        {
+            const uint Copies = WaveActiveSum(Count);
+            uint Place = 0;
+            bStarts = WaveIsFirstLane();
+            if (bStarts)
+            {
+                InterlockedAdd(Work.ShadowInstanceCount->Used, Copies, First);
+                InterlockedAdd(Work.Bins[Bin].Count, 1u, Place);
+            }
+            First = WaveReadLaneFirst(First);
+            Place = WaveReadLaneFirst(Place);
 
-    // What does not fit is drawn next frame, with fewer pages at once
-    const bool bPlaced = Place < Work.Bins[Bin].Capacity;
-    const bool bFits = bPlaced && First + Count <= Work.ShadowCapacity;
+            // What does not fit is drawn next frame, with fewer pages at once
+            const bool bPlaced = Place < Work.Bins[Bin].Capacity;
+            bFits = bPlaced && First + Copies <= Work.ShadowCapacity;
+            if (bStarts && bPlaced)
+            {
+                FClusterDraw Draw;
+                Draw.IndexCount = IndexCount;
+                Draw.InstanceCount = bFits ? Copies : 0;
+                Draw.FirstIndex = FirstIndex;
+                Draw.VertexOffset = VertexOffset;
+                Draw.FirstInstance = bFits ? First : 0;
+                Work.Draws[Work.Bins[Bin].First + Place] = Draw;
+            }
+            First += WavePrefixSum(Count);
+            bAdded = true;
+        }
+    }
     if (!bFits)
     {
         Work.ShadowInstanceCount->Dropped = 1;
     }
-    if (bPlaced)
-    {
-        FClusterDraw Draw;
-        Draw.IndexCount = IndexCount;
-        Draw.InstanceCount = bFits ? Count : 0;
-        Draw.FirstIndex = FirstIndex;
-        Draw.VertexOffset = VertexOffset;
-        Draw.FirstInstance = bFits ? First : 0;
-        Work.Draws[Work.Bins[Bin].First + Place] = Draw;
-    }
     if (Counts != nullptr)
     {
         const uint Triangles = WaveActiveSum(bFits ? IndexCount / 3 * Count : 0u);
-        const uint Draws = WaveActiveCountBits(bFits);
+        const uint Draws = WaveActiveCountBits(bFits && bStarts);
         if (WaveIsFirstLane())
         {
             InterlockedAdd(Counts->ShadowTriangles, Triangles);

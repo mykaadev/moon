@@ -10,7 +10,7 @@ The column **See it** gives a [view](Views.md) to type in the console, a counter
 
 | Method | Benefit | Cost or limit | See it |
 | --- | --- | --- | --- |
-| GPU culling | The GPU skips whole groups of meshes that are out of view, then each part of a mesh. The CPU does not test objects | Does not apply to sprites | `show culling.freeze` |
+| GPU culling | The GPU skips whole groups of meshes that are out of view, then each part of a mesh. The CPU does not test objects | Does not apply to sprites | `show culling.freeze`, `show groups` |
 | Occlusion culling | Skips meshes that are behind other things | An extra GPU pass. Perspective cameras only | `show occlusion`, `r.OcclusionCulling` |
 | [Selene](Selene.md) clusters | Skips the parts of a mesh that are out of view, face away or are hidden, and uses fewer triangles for its far parts. For every mesh | Little gain when most of the mesh shows from close by | `show clustercull`, `show clusterlevels`, `show detailerror`, `r.DetailError` |
 | Instances | One draw call draws all copies of a mesh | The copies must have the same mesh and material | `show draws`, `show instances` |

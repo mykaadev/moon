@@ -229,6 +229,7 @@ void LRenderViewsLibrary::RegisterViews(MRegistries& Registries)
     AddMode(Registries, MoveTemp(Velocity));
 
     AddMode(Registries, FRenderViewDesc("normals", "Normals", EViewColor::Normals));
+    AddMode(Registries, FRenderViewDesc("groups", "Scene Groups", EViewColor::SceneGroups));
 
     FRenderViewDesc History("history", "Smoothing History");
     History.Look.Tonemap = ETonemapMode::Display;
