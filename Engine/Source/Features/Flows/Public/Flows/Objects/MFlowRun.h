@@ -128,6 +128,9 @@ private:
     friend class SFlowsSubsystem;
     friend class LFlowRunsLibrary;
 
+    /** Gives each value of the flow its start */
+    void ResetValues();
+
     /** A run of InFlow in InWorld */
     MFlowRun(class MWorld& InWorld, FFlow InFlow, FFlowPlay InPlay, int32 InId);
 

@@ -86,6 +86,12 @@ Open the console and type `flows`. Every flow that runs shows over the game: its
 
 ![The game with a list of its flows at the top left: the doors wait for the hero, and the talk waits for an answer](Images/Flows-All.png)
 
+### Play from any step
+
+Right-click a step and choose **Play From Here**. The game starts, and the flow is at this step at once. The steps on the shortest way to it leave the world as they would when they are over: a door is open, a lamp is on, a value has changed. When the game plays already, the flow goes there from where it is. When it is over, it starts again.
+
+![The menu of a step, with Play From Here](Images/Flows-PlayFrom.png)
+
 ## Keep the progress in a save
 
 Give the flow a **Save Name** in the World Settings: click **1 More** below the flow to see it. [Flows in code](../Technical/Flows.md#save-where-flows-are) shows how your game puts it in a save file.

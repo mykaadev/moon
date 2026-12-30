@@ -167,6 +167,17 @@ bool SFlowsSubsystem::Skip(int32 Id)
     return true;
 }
 
+bool SFlowsSubsystem::Jump(int32 Id, FStringView Node)
+{
+    MFlowRun* const Run = Find(Id);
+    if (Run == nullptr || Run->bOver || !LFlowRunsLibrary::Jump(*Run, Node, [this](const FFlowEvent& Event, bool bLeft) { Tell(Event, bLeft); }))
+    {
+        return false;
+    }
+    Run->bWaits = false;
+    return true;
+}
+
 void SFlowsSubsystem::Answer(int32 Id, FStringView Node, FStringView Exit)
 {
     if (MFlowRun* const Run = Find(Id))

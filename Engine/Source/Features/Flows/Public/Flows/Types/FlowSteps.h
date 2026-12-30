@@ -203,6 +203,7 @@ struct MSTRUCT(DisplayName("Set Value"), Tooltip("Changes a value of the flow"))
 
     void Describe(FGraphNodeDesc& Out) const override;
     void Update(MFlowRun& Flow) const override;
+    void Settle(MFlowRun& Flow) const override;
     void AddValueNames(TArray<FString>& Out) const override;
 };
 

@@ -11,6 +11,12 @@ MFlowRun::MFlowRun(MWorld& InWorld, FFlow InFlow, FFlowPlay InPlay, int32 InId)
     , Id(InId)
 {
     bAbout = Play.Entity.IsValid();
+    ResetValues();
+}
+
+void MFlowRun::ResetValues()
+{
+    Values.Clear();
     for (const FFlowValue& Value : Flow.Values)
     {
         FNamedValue& Added = Values.Emplace();

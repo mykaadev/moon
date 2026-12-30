@@ -34,6 +34,10 @@ public: // Functions
     /** Takes the run Id to the next step that needs a player, as if all before were over. False for a flow that cannot be skipped */
     bool Skip(int32 Id);
 
+    /** Takes the run Id to the step Node, as if the flow had come there by the shortest way: each step on it makes the world as it leaves it.
+     * False when no way leads there */
+    bool Jump(int32 Id, FStringView Node);
+
     /** Leaves the step Node of the run Id by Exit, such as when a player chose an answer */
     void Answer(int32 Id, FStringView Node, FStringView Exit);
 

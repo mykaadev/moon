@@ -403,13 +403,18 @@ void FFlowSetValueStep::Describe(FGraphNodeDesc& Out) const
 
 void FFlowSetValueStep::Update(MFlowRun& Flow) const
 {
+    Settle(Flow);
+    Flow.Exit();
+}
+
+void FFlowSetValueStep::Settle(MFlowRun& Flow) const
+{
     const FNamedValue* const Value = Flow.FindValue(Name);
     const FString New = GetChanged(Value != nullptr ? Value->ToText() : FString(), Change, Flow.FindInput("To").Get(To));
     if (const TResult<void> Set = Flow.SetValue(Name, New); Set.IsError())
     {
         Flow.Warn(Set.GetError().Message);
     }
-    Flow.Exit();
 }
 
 void FFlowSetValueStep::AddValueNames(TArray<FString>& Out) const

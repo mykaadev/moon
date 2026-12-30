@@ -76,6 +76,95 @@ void LFlowRunsLibrary::Skip(MFlowRun& Run, const FListener& Listener)
     }
 }
 
+bool LFlowRunsLibrary::Jump(MFlowRun& Run, FStringView Id, const FListener& Listener)
+{
+    const TArray<const FGraphLink*> Links = FindWay(Run, Id);
+    if (Links.IsEmpty())
+    {
+        return false;
+    }
+
+    // What the run did so far does not count
+    EndSteps(Run);
+    Run.Nodes.Clear();
+    Run.Answers.Clear();
+    Run.ResetValues();
+    Run.Steps = 0;
+    TArray<FWay> Ways;
+    for (const FGraphLink* const Link : Links)
+    {
+        if (Link->To == Id)
+        {
+            FWay& Way = Ways.Emplace();
+            Way.Node = Link->To;
+            Way.Link = Link->Id;
+        }
+        FFlowNodeState& State = EditNode(Run, Link->From);
+        State.Exit = Link->Out;
+        if (State.Count == 0)
+        {
+            State.Count = 1;
+            With(Run, Link->From, [&Run](const FFlowStep& Step) { Step.Settle(Run); });
+        }
+    }
+    Go(Run, MoveTemp(Ways), Listener);
+    return true;
+}
+
+TArray<const FGraphLink*> LFlowRunsLibrary::FindWay(const MFlowRun& Run, FStringView Id)
+{
+    // From the start on, the link that led to each node first is on the shortest way to it
+    TArray<const FGraphLink*> First;
+    TArray<FStringView> Seen;
+    if (const FFlowNode* const Start = Run.Flow.Nodes.FindByPredicate([](const FFlowNode& Node) { return Node.Value.Find<FFlowStartStep>() != nullptr; }))
+    {
+        Seen.Add(Start->Id);
+    }
+    for (int32 Index = 0; Index < Seen.Num(); ++Index)
+    {
+        for (const FGraphLink& Link : Run.Flow.Links)
+        {
+            if (Link.From == Seen[Index] && Link.In == "Execute" && !Seen.Contains(Link.To) && FindStep(Run, Link.To) != nullptr)
+            {
+                Seen.Add(Link.To);
+                First.Add(&Link);
+            }
+        }
+    }
+
+    // Back from the node. A Wait for All needs each of its lines
+    TArray<const FGraphLink*> Back;
+    TArray<FStringView> Wanted = {Id};
+    for (int32 Index = 0; Index < Wanted.Num(); ++Index)
+    {
+        const FFlowNode* const Node = Run.Flow.Nodes.FindByPredicate([&Wanted, Index](const FFlowNode& Each) { return Each.Id == Wanted[Index]; });
+        const bool bJoins = Node != nullptr && Node->Value.Find<FFlowWaitForAllStep>() != nullptr;
+        for (const FGraphLink& Link : Run.Flow.Links)
+        {
+            const bool bComes = Link.To == Wanted[Index] && Link.In == "Execute" && Seen.Contains(Link.From);
+            if (bComes && (bJoins || First.Contains(&Link)))
+            {
+                Back.Add(&Link);
+                Wanted.AddUnique(Link.From);
+            }
+        }
+    }
+
+    // Each step finds the world as those before left it
+    TArray<const FGraphLink*> Way;
+    for (const FStringView Each : Seen)
+    {
+        for (const FGraphLink* const Link : Back)
+        {
+            if (Link->From == Each)
+            {
+                Way.Add(Link);
+            }
+        }
+    }
+    return Way;
+}
+
 void LFlowRunsLibrary::EndSteps(MFlowRun& Run)
 {
     for (const FString& Id : GetActive(Run))
@@ -89,11 +178,6 @@ void LFlowRunsLibrary::Restore(MFlowRun& Run, const FFlowState& State)
 {
     Run.Signals = State.Signals;
     Run.Ending = State.Ending;
-    for (const FFlowOutput& Value : State.Values)
-    {
-        // A value that the flow no longer has, or of another kind now, keeps its start
-        (void)Run.SetValue(Value.Name, Value.Text);
-    }
     for (const FFlowNodeState& Node : State.Nodes)
     {
         const FFlowStep* const Step = FindStep(Run, Node.Id);
@@ -106,6 +190,12 @@ void LFlowRunsLibrary::Restore(MFlowRun& Run, const FFlowState& State)
         {
             With(Run, Node.Id, [&Run](const FFlowStep& Each) { Each.Settle(Run); });
         }
+    }
+
+    // After the steps, which change values too. A value that the flow no longer has, or of another kind now, keeps its start
+    for (const FFlowOutput& Value : State.Values)
+    {
+        (void)Run.SetValue(Value.Name, Value.Text);
     }
     const bool bWasActive = State.Nodes.ContainsByPredicate([](const FFlowNodeState& Node) { return Node.bActive; });
     if (GetActive(Run).IsEmpty())
