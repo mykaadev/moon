@@ -9,34 +9,33 @@
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
 #include "Core/Settings/Registries/MSettingRegistry.h"
 #include "Editor/AssetTabs/Tools/MAssetTabsTool.h"
-#include "Editor/Autosave/Tools/MAutosaveTool.h"
 #include "Editor/Common/Libraries/LDebugTogglesLibrary.h"
 #include "Editor/Common/Libraries/LEditorFieldsLibrary.h"
-#include "Editor/DetailsPanel/Libraries/LDetailsLibrary.h"
 #include "Editor/DetailsPanel/Tools/MDetailsTool.h"
 #include "Editor/Restart/Libraries/LEditorSessionsLibrary.h"
 #include "Editor/Restart/Types/FEditorSession.h"
 #include "Editor/SceneDialogs/Tools/MSceneDialogsTool.h"
 #include "Editor/Scripts/Tools/MScriptsTool.h"
 #include "Editor/Thumbnails/Tools/MAssetThumbnailsTool.h"
+#include "Editor/ViewportPanel/Tools/MViewportTool.h"
 #include "EditorFramework/Documents/Objects/MEditorDocument.h"
 #include "EditorFramework/EditorRegistries/Registries/MEditorToolRegistry.h"
 #include "EditorFramework/Panels/Modes/MEditorMode.h"
 #include "EditorFramework/Panels/Tools/MEditorTool.h"
 #include "EditorFramework/Panels/Types/FEditorPanels.h"
-#include "EditorFramework/Properties/Types/PropertiesTypes.h"
-#include "Input/Subsystems/SInputSubsystem.h"
 #include "ProjectBuild/Objects/MProjectBuildTask.h"
 #include "Rendering/Subsystems/SRenderAssetsSubsystem.h"
 #include "UI/Libraries/LUILibrary.h"
 #include "UI/Objects/MUIContext.h"
+#include "World/Components/CTransformComponent.h"
 #include "World/Debug/Subsystems/SDebugDrawSubsystem.h"
 #include "World/Objects/MWorld.h"
 #include "World/Prefabs/Subsystems/SPrefabLibrarySubsystem.h"
-#include "World/Scenes/Libraries/LSceneLibrary.h"
+#include "World/Types/FScenePlane.h"
 
 MEditor::MEditor(FStringView InProjectFile, FStringView InProjectTitle, FCreateGameFunction InCreateGame)
-    : ProjectFile(InProjectFile), ProjectName(LPathLibrary::GetBaseFileName(InProjectFile)), ProjectTitle(InProjectTitle), CreateGame(InCreateGame)
+    : ProjectFile(InProjectFile), ProjectName(LPathLibrary::GetBaseFileName(InProjectFile)), ProjectTitle(InProjectTitle), CreateGame(InCreateGame),
+      Play(*this), Selected([this]() { ShowSelection(); })
 {
 }
 
@@ -115,7 +114,7 @@ void MEditor::ReadCommandLine()
     // -Play starts the game at once, for scripts and screenshots
     if (Application->GetCommandLine().HasFlag("Play"))
     {
-        Play();
+        Play.Start();
     }
 
     // -RunFile runs a command file and exits with code 1 when a line failed
@@ -133,7 +132,7 @@ void MEditor::ReadCommandLine()
 void MEditor::OnFixedUpdate(MApplication& InApplication, float FixedDeltaTime)
 {
     // The game takes a fixed step exactly when its world does: always while running, once for Step
-    if (Game.IsValid() && InApplication.IsWorldSteppingNow())
+    if (MGame* const Game = Play.GetGame(); Game != nullptr && InApplication.IsWorldSteppingNow())
     {
         Game->OnFixedUpdate(InApplication, FixedDeltaTime);
     }
@@ -169,7 +168,7 @@ void MEditor::OnUpdate(MApplication& InApplication, float DeltaTime)
     {
         Tool->DrawOverlay();
     }
-    if (Game.IsValid() && !bPaused)
+    if (MGame* const Game = Play.GetGame(); Game != nullptr && !Play.IsPaused())
     {
         Game->OnUpdate(InApplication, DeltaTime);
     }
@@ -195,14 +194,14 @@ void MEditor::OnRender(MRenderer& Renderer)
 void MEditor::OnWorldReset()
 {
     // Also when the game replaces its own world, such as to play again
-    SetSelection({}, SelectedFolder);
+    Selected.ClearEntities();
 }
 
 void MEditor::OnQuitGame(MApplication&, int32 /*ExitCode*/)
 {
     if (IsPlaying())
     {
-        Stop();
+        Play.Stop();
     }
 }
 
@@ -220,7 +219,7 @@ bool MEditor::OnCloseRequested(MApplication&)
 void MEditor::OnShutdown(MApplication& InApplication)
 {
     EndDrag(true);
-    Stop();
+    Play.Stop();
     InApplication.GetSubsystem<SPrefabLibrarySubsystem>().SetOnFilesChanged(nullptr);
 
     // The tools stop their tasks and let go of their pictures' textures first
@@ -280,167 +279,6 @@ void MEditor::DestroyTools()
         Tools.RemoveAt(Tools.Num() - 1);
         ToolIds.RemoveAt(ToolIds.Num() - 1);
     }
-}
-
-void MEditor::Play(bool bSimulate, TOptional<FVector> Start)
-{
-    if (Game.IsValid())
-    {
-        return;
-    }
-
-    // A game that crashes takes the editor with it
-    GetTool<MAutosaveTool>().CopyBefore();
-
-    // The game plays the scene, so the scene's tab shows
-    ActivateDocument(0);
-    KeepSelection();
-
-    // The play world starts as a copy of the edit world, as a saved scene would load
-    CopyIntoPlayWorld(Documents[0]->GetWorld());
-    Application->SetPlayStart(Start);
-    Game = CreateGame();
-    ENGINE_CHECKF(Game.IsValid(), "CreateGame() returned nothing for the project '{}'.", ProjectName);
-    LLogLibrary::Info(LogEditor, "{} {}.", bSimulate ? "Simulating" : "Playing", ProjectTitle);
-    Game->OnStart(*Application);
-    SetEjected(bSimulate);
-    ShowKeptSelection();
-}
-
-void MEditor::SimulatePrefab()
-{
-    if (IsPlaying() || ActiveDocument <= 0)
-    {
-        return;
-    }
-    EndDrag(true);
-    KeepSelection();
-    CopyIntoPlayWorld(Documents[ActiveDocument]->GetWorld());
-    bSimulatingPrefab = true;
-    SetEjected(false);
-    ShowKeptSelection();
-    LLogLibrary::Info(LogEditor, "Simulating {}.", GetActiveFile().GetName());
-}
-
-void MEditor::CopyIntoPlayWorld(MWorld& World)
-{
-    Application->ResetWorld();
-    Application->SetWorldRunning(true);
-    Application->AddProjectInputActions();
-    bPaused = false;
-    TArray<FString> Objects;
-    for (const FEntity Entity : LSceneLibrary::GetObjectEntities(World))
-    {
-        Objects.Add(LSceneLibrary::WriteObject(Entity, Application->GetComponentTypes(), &Application->GetSubsystem<SPrefabLibrarySubsystem>()));
-    }
-    if (const TResult<TArray<FEntity>> Copied = LSceneLibrary::ReadObjects(
-            Application->GetWorld(), Application->GetComponentTypes(), Objects, &Application->GetSubsystem<SPrefabLibrarySubsystem>());
-        Copied.IsError())
-    {
-        LLogLibrary::Error(LogEditor, "The objects cannot be copied into the play world: {}", Copied.GetError().Message);
-    }
-    Application->ApplySceneBackground();
-
-    // The keys go to the game at once, whichever panel had them
-    Application->GetUI().FocusPanel(FEditorPanels::Viewport);
-}
-
-void MEditor::SetEjected(bool bInEjected)
-{
-    bEjected = Game.IsValid() && bInEjected;
-
-    // Nobody plays a simulation, so the keys stay with the editor
-    Application->GetSubsystem<SInputSubsystem>().SetActionsMuted(bEjected || bSimulatingPrefab);
-    SwapDebugDrawing();
-}
-
-void MEditor::SwapDebugDrawing()
-{
-    SDebugDrawSubsystem* const Debug = GetDebugDraw();
-    if (Debug == nullptr || bGameDebug == IsViewingGame())
-    {
-        return;
-    }
-    bGameDebug = IsViewingGame();
-    const FString Shown = Debug->GetShownList();
-    const FString ShownMode = FString(Debug->GetMode());
-    Debug->SetShownList(OtherDebugShown);
-
-    // Leaving a mode goes back to the normal picture
-    Debug->SetShown(OtherDebugMode.IsEmpty() ? ShownMode : OtherDebugMode, !OtherDebugMode.IsEmpty());
-    OtherDebugShown = Shown;
-    OtherDebugMode = ShownMode;
-}
-
-float MEditor::GetTimeScale() const
-{
-    return Application->GetTimeScale();
-}
-
-void MEditor::SetTimeScale(float Scale)
-{
-    if (const TResult<void> Set =
-            Application->GetSubsystem<MSettingRegistry>().SetValue(FTimeSettings::TimeScaleName, FString::Format("{}", Scale), ESettingLayer::Console);
-        Set.IsError())
-    {
-        LLogLibrary::Warning(LogEditor, "{}", Set.GetError().Message);
-    }
-}
-
-void MEditor::TogglePause()
-{
-    if (!IsPlaying())
-    {
-        return;
-    }
-    bPaused = !bPaused;
-    Application->SetWorldRunning(!bPaused);
-}
-
-void MEditor::Step()
-{
-    if (IsPlaying() && bPaused)
-    {
-        Application->StepWorld();
-    }
-}
-
-void MEditor::Stop()
-{
-    if (bSimulatingPrefab)
-    {
-        Application->ResetWorld();
-        Application->GetSubsystem<SInputSubsystem>().ClearActions();
-        Application->GetSubsystem<SInputSubsystem>().SetMouseFreed(false);
-        Application->SetWorldRunning(true);
-        bSimulatingPrefab = false;
-        bPaused = false;
-        SetEjected(false);
-        ShowKeptSelection();
-        LLogLibrary::Info(LogEditor, "Stopped the simulation; its world is gone.");
-        return;
-    }
-    if (!Game.IsValid())
-    {
-        return;
-    }
-
-    // The game ends first, then its world, so behaviors still have the game
-    Game->OnShutdown(*Application);
-    Application->ResetWorld();
-    Application->GetSubsystem<SInputSubsystem>().ClearActions();
-    Application->GetSubsystem<SInputSubsystem>().SetMouseFreed(false);
-    Application->SetWorldRunning(true);
-    Game.Reset();
-    bPaused = false;
-    SetEjected(false);
-
-    // The next game starts with nothing on again
-    OtherDebugShown = FString();
-    OtherDebugMode = FString();
-    Application->SetPlayStart({});
-    ShowKeptSelection();
-    LLogLibrary::Info(LogEditor, "Stopped {}; the play world is gone.", ProjectTitle);
 }
 
 MTransactions& MEditor::GetTransactions() const
@@ -508,15 +346,29 @@ void MEditor::ActivateDocument(int32 Index)
     {
         return;
     }
-    if (bSimulatingPrefab)
+    if (Play.IsSimulatingPrefab())
     {
-        Stop();
+        Play.Stop();
     }
     KeepSelection();
     ActiveDocument = Index;
     Commands->SetHistory(Documents[Index]->GetTransactions());
     ShowKeptSelection();
     ++ActivationCount;
+}
+
+void MEditor::ShowSelection()
+{
+    // A new selection is edited in the viewport and Details, so the viewport comes to front
+    if (FindViewedAsset().IsValid())
+    {
+        Application->GetUI().FocusPanel(FEditorPanels::Viewport);
+    }
+}
+
+TUniquePtr<MGame> MEditor::MakeGame() const
+{
+    return CreateGame();
 }
 
 void MEditor::KeepSelection()
@@ -526,7 +378,7 @@ void MEditor::KeepSelection()
         return;
     }
     MEditorDocument& Document = *Documents[ActiveDocument];
-    Document.SelectedFolder = SelectedFolder;
+    Document.SelectedFolder = Selected.GetFolder();
     Document.Selected.SetNum(0);
     for (const FEntity Entity : GetSelectedEntities())
     {
@@ -538,7 +390,7 @@ void MEditor::ShowKeptSelection()
 {
     // While the game plays, the same entities of its own world
     const MEditorDocument& Document = *Documents[ActiveDocument];
-    SetSelection(FindByIds(GetShownWorld(), Document.Selected), Document.SelectedFolder);
+    Selected.Set(FindByIds(GetShownWorld(), Document.Selected), Document.SelectedFolder);
 }
 
 TResult<int32> MEditor::OpenPrefabDocument(FStringView File)
@@ -577,9 +429,9 @@ void MEditor::CloseDocument(int32 Index)
     {
         return;
     }
-    if (bSimulatingPrefab)
+    if (Play.IsSimulatingPrefab())
     {
-        Stop();
+        Play.Stop();
     }
     KeepSelection();
     const int32 Next = ActiveDocument == Index ? Index - 1 : (ActiveDocument > Index ? ActiveDocument - 1 : ActiveDocument);
@@ -605,7 +457,7 @@ void MEditor::ReopenSavedPrefabs()
             (void)File.Open(File.GetSceneFile());
             if (Index == ActiveDocument)
             {
-                SetSelection({}, SelectedFolder);
+                Selected.ClearEntities();
             }
         }
     }
@@ -667,4 +519,34 @@ bool MEditor::IsUnattended() const
 FPropertyGridContext MEditor::MakeGridContext()
 {
     return LEditorFieldsLibrary::MakeContext(*this);
+}
+
+MWorld& MEditor::GetShownWorld()
+{
+    return IsPlaying() ? Application->GetWorld() : Documents[ActiveDocument]->GetWorld();
+}
+
+FEntity MEditor::AddEntity(const FVector& Location)
+{
+    if (!IsPlaying())
+    {
+        const TOptional<FCommandResult> Result = RunCommand("entity.create",
+            FCommandArguments().SetArgument("location", FString::Format("[{}, {}, {}]", Location.X, Location.Y, Location.Z)));
+        return Result.IsSet() ? LWorldCommandsLibrary::GetResultEntity(GetTransactions().GetWorld(), *Result) : FEntity();
+    }
+
+    // The play world keeps no history
+    MWorld& World = GetShownWorld();
+    const FEntity Entity = World.CreateEntity(LWorldCommandsLibrary::MakeUniqueName(World, "Entity"));
+    Entity.AddComponent<CTransformComponent>().Local.Location = Location;
+    Select(Entity);
+    return Entity;
+}
+
+FVector MEditor::GetViewCenter() const
+{
+    // On the scene's 2D plane: the ground from above, and at the height that is seen in a side view
+    MWorld& World = IsPlaying() ? Application->GetWorld() : Documents[ActiveDocument]->GetWorld();
+    const FScenePlane Plane = FScenePlane::Of(World);
+    return Plane.FromPlane(Plane.ToPlane(GetTool<MViewportTool>().GetViewCenter()));
 }

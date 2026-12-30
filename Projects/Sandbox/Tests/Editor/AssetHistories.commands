@@ -1,6 +1,23 @@
 # Each tab takes back its own changes, also after another tab was in front, and the scene behind them keeps its own
 scene.new
 entity.create Door
+
+# A double-click on a change goes to it, back and forward, in one go
+entity.create Lamp
+entity.create Stone
+edit.history
+script.wait --frames=6
+script.mouse --on=History.2 --do=double
+script.wait --frames=4
+script.expect --entity=Door
+script.expect --entity=Lamp --missing
+script.expect --entity=Stone --missing
+script.mouse --on=History.0 --do=double
+script.wait --frames=4
+script.expect --entity=Stone
+edit.undo
+edit.undo
+
 asset.duplicate --asset=Items/Iron --folder=Content/Trial
 asset.duplicate --asset=Items/Ice --folder=Content/Trial
 asset.view Trial/Iron

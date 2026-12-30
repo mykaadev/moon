@@ -1,0 +1,30 @@
+# Building without the mouse: a wall with a door, and two blocks that become one and grow
+scene.new
+script.wait --frames=5
+mode.blockout
+blockout.add Box --size=400,20,300 --at=0,0,0
+script.wait --frames=5
+blockout.add Box --size=100,60,220 --at=0,0,-10 --cut=Box
+script.wait --frames=5
+script.expect --entity=Box 2 --missing
+script.expect --entity=Box --path=BlockoutMesh.Solid.Points[10] --value=[-50.0, -10.0, 0.0]
+script.expect --entity=Box --path=BlockoutMesh.Solid.Points[12] --value=[50.0, -10.0, 210.0]
+script.expect --entity=Box --path=BlockoutMesh.Solid.Faces[9].Side --value=0
+# The sides where the two blocks touch are gone from the joined one
+blockout.add Box --size=100,100,100 --at=0,400,0
+blockout.add Box --size=100,100,100 --at=100,400,0
+script.wait --frames=5
+entity.select Box 2,Box 3
+blockout.combine
+script.wait --frames=5
+script.expect --entity=Box 2 --missing
+script.expect --entity=Box 3 --path=BlockoutMesh.Solid.Points[9] --value=[-150.0, 50.0, 100.0]
+script.expect --entity=Box 3 --path=BlockoutMesh.Solid.Faces[9].Side --value=0
+# Both of its top faces go up together, and one undo takes that back
+blockout.extrude --distance=50 --facing=0,0,1
+script.wait --frames=5
+script.expect --entity=Box 3 --path=BlockoutMesh.Solid.Points[12] --value=[-50.0, -50.0, 150.0]
+script.expect --entity=Box 3 --path=BlockoutMesh.Solid.Faces[15].Side --value=1
+script.key Ctrl Z
+script.wait --frames=5
+script.expect --entity=Box 3 --path=BlockoutMesh.Solid.Points[9] --value=[-150.0, 50.0, 100.0]

@@ -238,7 +238,7 @@ bool WDetailsPanelWidget::DrawComponentHeader(const FDetailsComponentView& Block
 void WDetailsPanelWidget::DrawFolder()
 {
     // The folder's name, which renames it for every entity in it
-    const FString Folder = Editor.GetSelectedFolder();
+    const FString Folder = Editor.GetSelected().GetFolder();
     LUILibrary::Icon(EUIIcon::FolderOpen, LUILibrary::GetStyle().Colors.Folder);
     LUILibrary::SameLine();
     LUILibrary::SetNextWidth(LUILibrary::GetAvailableSize().X);

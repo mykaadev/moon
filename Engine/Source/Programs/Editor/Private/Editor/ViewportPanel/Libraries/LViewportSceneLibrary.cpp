@@ -70,7 +70,7 @@ FMeshHit LViewportSceneLibrary::PickMesh(const FViewportData& Data, MEditor& Edi
     const FViewportPane& Pane = Data.GetPane();
     const TOptional<FMeshHit> Hit =
         TraceMeshes(Editor, Editor.GetShownWorld(), LViewportGizmoLibrary::GetRay(Pane.View.GetCameraView(), Pane.PictureSize, Pixel),
-            Editor.GetLockedInEditor(), bWait);
+            Editor.GetMarks().GetLocked(), bWait);
     return Hit.IsSet() ? Hit.GetValue() : FMeshHit();
 }
 
@@ -109,7 +109,7 @@ TOptional<FMeshHit> LViewportSceneLibrary::TraceMeshes(
         }
 
         // Asked only of the few whose box the line meets, since it looks at every parent
-        if ((bEditWorld && Editor.IsHiddenInEditor(Candidate.Entity)) || IsUnderAny(Candidate.Entity, Ignored))
+        if ((bEditWorld && Editor.GetMarks().IsHidden(Candidate.Entity)) || IsUnderAny(Candidate.Entity, Ignored))
         {
             continue;
         }
@@ -206,7 +206,7 @@ FEntity LViewportSceneLibrary::PickBadge(const FViewportData& Data, MEditor& Edi
     const auto ConsiderBadge = [&Best, &BestDistance, &Camera, &Data, &Editor, &Kinds, Pixel](FEntity Entity, const CTransformComponent& Transform)
     {
         const FEntityKindDesc* const Kind = Kinds.FindKind(Entity);
-        if (Kind == nullptr || !Kind->PaintBadge.IsSet() || (!Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity)) || Editor.IsLockedInEditor(Entity))
+        if (Kind == nullptr || !Kind->PaintBadge.IsSet() || (!Editor.IsPlaying() && Editor.GetMarks().IsHidden(Entity)) || Editor.GetMarks().IsLocked(Entity))
         {
             return;
         }
@@ -228,7 +228,7 @@ const FRenderFlatWater* LViewportSceneLibrary::FindWater(const FViewportData& Da
     const FRenderFlatWater* Best = nullptr;
     for (const FRenderFlatWater& Water : Data.Waters)
     {
-        if (!Water.Entity.IsValid() || Editor.IsLockedInEditor(Water.Entity) || (Best != nullptr && Water.DrawOrder < Best->DrawOrder))
+        if (!Water.Entity.IsValid() || Editor.GetMarks().IsLocked(Water.Entity) || (Best != nullptr && Water.DrawOrder < Best->DrawOrder))
         {
             continue;
         }
@@ -320,10 +320,7 @@ bool LViewportSceneLibrary::GetEntityBounds(MEditor& Editor, FEntity Entity, FVe
             Min = Transform->World.Location - FVector(Half, Half, Half);
             Max = Transform->World.Location + FVector(Half, Half, Half);
         }
-        else if (!Editor.GetShownWorld().FindBounds(Member, Min, Max) && !Editor.GetTools().ContainsByPredicate([Member, &Min, &Max](const TUniquePtr<MEditorTool>& Tool)
-                 {
-                     return Tool->FindBounds(Member, Min, Max);
-                 }))
+        else if (!Editor.GetShownWorld().FindBounds(Member, Min, Max))
         {
             continue;
         }
@@ -389,7 +386,7 @@ void LViewportSceneLibrary::AddSelectionLines(
     TArray<FEntity> Shown;
     for (const FEntity Entity : Editor.GetSelectedEntities())
     {
-        if (Entity.HasComponent<CTransformComponent>() && (Editor.IsPlaying() || !Editor.IsHiddenInEditor(Entity)))
+        if (Entity.HasComponent<CTransformComponent>() && (Editor.IsPlaying() || !Editor.GetMarks().IsHidden(Entity)))
         {
             Shown.Add(Entity);
         }
@@ -406,7 +403,7 @@ FRenderOutline LViewportSceneLibrary::MakeOutline(const FViewportData& Data, MEd
     FRenderOutline Outline;
     Outline.Color = Accent;
     Outline.Scale = Data.Density;
-    if (Editor.IsViewingGame())
+    if (Editor.GetPlay().IsViewingGame())
     {
         return Outline;
     }

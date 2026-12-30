@@ -86,7 +86,7 @@ Undo is a command, the same as the others. It has an id, a shortcut and a functi
 
 [`Engine/Source/Programs/Editor/Private/Editor/Objects/MEditorCommands.cpp`](../../Source/Programs/Editor/Private/Editor/Objects/MEditorCommands.cpp)
 
-## [MCommandRegistry::Run](12-PlayInTheEditor.md#mcommandsrun)
+## [MCommandRegistry::Run](12-PlayInTheEditor.md#mcommandregistryrun)
 
 <!-- stop {"id": "run-command"} -->
 

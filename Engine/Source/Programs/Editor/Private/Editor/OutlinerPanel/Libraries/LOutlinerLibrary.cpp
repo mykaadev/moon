@@ -82,7 +82,7 @@ void LOutlinerLibrary::Refresh(FOutlinerData& Data, MEditor& Editor, bool bPress
 {
     // A new selection unfolds the way to its primary entity once
     const FEntity Primary = Editor.GetSelection();
-    const bool bFollow = Follow(Data, Editor.GetSelectionSerial(), Primary);
+    const bool bFollow = Follow(Data, Editor.GetSelected().GetSerial(), Primary);
 
     // The world tells which rows changed, and the document what else the list shows
     const bool bRowsChanged = LOutlinerStepsLibrary::UpdateRows(Data, Editor.GetShownWorld(), bPressed);
@@ -96,7 +96,7 @@ void LOutlinerLibrary::Refresh(FOutlinerData& Data, MEditor& Editor, bool bPress
         BuildLines(Data, List);
         Data.ListKey = Key;
     }
-    Data.RevealLine = bFollow ? FindSelectionLine(Data.List, Primary, Editor.GetSelectedFolder()) : IndexNone;
+    Data.RevealLine = bFollow ? FindSelectionLine(Data.List, Primary, Editor.GetSelected().GetFolder()) : IndexNone;
 }
 
 bool LOutlinerLibrary::Follow(FOutlinerData& Data, uint64 Serial, FEntity Primary)
@@ -222,8 +222,8 @@ FOutlinerEntityView LOutlinerLibrary::DescribeEntity(const FOutlinerData& Data, 
     View.Icon = LEntityIconsLibrary::GetIcon(Editor, Entity);
     View.IconColor = LEntityIconsLibrary::GetColor(Editor, Entity);
     View.bSelected = Editor.IsSelected(Entity);
-    View.bHidden = Editor.IsHiddenInEditor(Entity);
-    View.bLocked = Editor.IsLockedInEditor(Entity);
+    View.bHidden = Editor.GetMarks().IsHidden(Entity);
+    View.bLocked = Editor.GetMarks().IsLocked(Entity);
     View.NameTone = View.bHidden ? EUITone::Quiet : EUITone::Normal;
     View.bUnsaved = Row.bUnsaved;
     View.bHasChildren = Line.bHasChildren;
@@ -242,7 +242,7 @@ FOutlinerFolderView LOutlinerLibrary::DescribeFolder(const FOutlinerData& Data, 
     const FString& Folder = Data.List.Folders[Line.Index];
     FOutlinerFolderView View;
     View.Folder = Folder;
-    View.bSelected = Editor.GetSelectedFolder() == Folder;
+    View.bSelected = Editor.GetSelected().GetFolder() == Folder;
     View.bFolded = Line.bFolded;
     return View;
 }
@@ -304,13 +304,13 @@ void LOutlinerLibrary::Click(FOutlinerData& Data, MEditor& Editor, FEntity Entit
     if (bShift && !bCtrl && Data.Anchor.IsValid())
     {
         const TArray<FEntity> Range = GetRange(Data.List, Data.Anchor, Entity);
-        Editor.SelectMany(Range);
+        Editor.GetSelected().SelectMany(Range);
     }
     else
     {
         if (bCtrl)
         {
-            Editor.ToggleSelected(Entity);
+            Editor.GetSelected().Toggle(Entity);
         }
         else
         {
@@ -320,7 +320,7 @@ void LOutlinerLibrary::Click(FOutlinerData& Data, MEditor& Editor, FEntity Entit
     }
 
     // The Outliner made this change, so it does not scroll to it
-    Data.SeenSelection = Editor.GetSelectionSerial();
+    Data.SeenSelection = Editor.GetSelected().GetSerial();
 }
 
 void LOutlinerLibrary::RightClick(FOutlinerData& Data, MEditor& Editor, FEntity Entity)
@@ -330,19 +330,19 @@ void LOutlinerLibrary::RightClick(FOutlinerData& Data, MEditor& Editor, FEntity 
         Editor.Select(Entity);
         Data.Anchor = Entity;
     }
-    Data.SeenSelection = Editor.GetSelectionSerial();
+    Data.SeenSelection = Editor.GetSelected().GetSerial();
 }
 
 void LOutlinerLibrary::ClickFolder(FOutlinerData& Data, MEditor& Editor, FStringView Folder)
 {
-    Editor.SelectFolder(Folder);
+    Editor.GetSelected().SelectFolder(Folder);
     Data.Anchor = FEntity();
-    Data.SeenSelection = Editor.GetSelectionSerial();
+    Data.SeenSelection = Editor.GetSelected().GetSerial();
 }
 
 void LOutlinerLibrary::ToggleHidden(MEditor& Editor, FEntity Entity)
 {
-    Editor.SetHiddenInEditor(Entity, !Editor.IsHiddenInEditor(Entity));
+    Editor.GetMarks().SetHidden(Entity, !Editor.GetMarks().IsHidden(Entity));
 }
 
 void LOutlinerLibrary::ToggleFolded(FOutlinerData& Data, FEntity Entity)

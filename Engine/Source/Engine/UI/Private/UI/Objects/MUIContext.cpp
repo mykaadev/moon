@@ -77,9 +77,18 @@ MUIContext::~MUIContext()
     ImGui::DestroyContext(ImGuiState);
 }
 
-void MUIContext::BeginFrame()
+double MUIContext::GetTime() const
+{
+    return ImGui::GetTime();
+}
+
+void MUIContext::BeginFrame(float DeltaTime)
 {
     ImGui_ImplSDL3_NewFrame();
+
+    // SDL measures the time itself, but the UI goes by the clock of the program, which can have a fixed step
+    static constexpr float LeastTime = 1.0e-4f;
+    ImGui::GetIO().DeltaTime = LMathLibrary::Max(DeltaTime, LeastTime);
     bPassesMouse = false;
     FramesSinceGame = bGameInPanel ? LMathLibrary::Min(FramesSinceGame + 1, 2) : 0;
 

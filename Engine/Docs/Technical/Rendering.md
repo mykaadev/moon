@@ -313,7 +313,7 @@ LDrawDebugLibrary::Line(World, EnemyLocation, TargetLocation, Style);
 
 A category is off at the start. To see it, type `show ai.paths` in the command bar, or turn on **AI Paths** in the **Show** menu of the viewport. Its shapes have its color. Categories with `bCollision` switch together with the viewport's **Collision** toggle.
 
-A subsystem that shows its data in each frame, such as the colliders of the physics, overrides `AddDebugShapes(World, Debug, Alpha, Out)` instead. Each frame of the game and of the editor's viewport calls it, and draws the shapes of `LDrawDebugLibrary` on top. Shipping builds skip it. `LDebugLinesLibrary` builds the shapes for `Out`.
+A subsystem that shows its data in each frame, such as the colliders of the physics, overrides `AddDebugShapes(World, Debug, Alpha, Out)` instead. For an entity without a mesh or a sprite, `FindBounds(Entity, OutMin, OutMax)` gives the box around it, so that `F` in the editor can show it. Each frame of the game and of the editor's viewport calls `AddDebugShapes`, and draws the shapes of `LDrawDebugLibrary` on top. Shipping builds skip it. `LDebugLinesLibrary` builds the shapes for `Out`.
 
 #### From a shader
 

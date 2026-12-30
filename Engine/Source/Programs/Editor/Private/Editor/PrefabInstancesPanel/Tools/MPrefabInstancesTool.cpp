@@ -12,6 +12,7 @@ MPrefabInstancesTool::MPrefabInstancesTool(MEditor& InEditor)
     InstancesPanel.bListed = false;
     InstancesPanel.Icon = EUIIcon::Layers;
     InstancesPanel.DefaultDock = EUIDock::Bottom;
+    InstancesPanel.DefaultSize = FVector2(820.0f, 360.0f);
     InstancesPanel.bOpenByDefault = false;
     InstancesPanel.Draw = [this]()
     {

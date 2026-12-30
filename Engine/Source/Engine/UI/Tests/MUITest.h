@@ -43,7 +43,7 @@ public: // Functions
     {
         for (int32 Frame = 0; Frame < Frames; ++Frame)
         {
-            UI->BeginFrame();
+            UI->BeginFrame(1.0f / 60.0f);
             LUILibrary::BeginFullWindow("Test");
             Content();
             LUILibrary::EndFullWindow();

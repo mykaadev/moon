@@ -36,7 +36,7 @@ The viewport has one mouse, and many things want it: the camera, the gizmo, the 
 
 ## One mouse for everyone
 
-<!-- stop {"id": "viewtool-share", "file": "Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Widgets/WViewportPanelWidget.cpp", "from": "bool WViewportPanelWidget::ShareMouseWithTools(", "to": null, "mark": ["const bool bFree", "View.FindHit = [", "Tool->HandleViewInput(View)", "View.bOver = false;"], "checked": "f02a75298d40"} -->
+<!-- stop {"id": "viewtool-share", "file": "Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Widgets/WViewportPanelWidget.cpp", "from": "bool WViewportPanelWidget::ShareMouseWithTools(", "to": null, "mark": ["const bool bFree", "View.FindHit = [", "Tool->HandleViewInput(View)", "View.bOver = false;"], "checked": "c03cb8c4bc7d"} -->
 
 Each frame, every tool of the editor gets the mouse as a line into the scene. A tool that uses it returns true. The tools after it then see a mouse that is elsewhere, and the gizmo and the selection do not see the left button.
 

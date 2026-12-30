@@ -1,74 +1,38 @@
-#include "Editor/Objects/MEditor.h"
+#include "Editor/Objects/MEditorSelection.h"
 
-#include "Application/Objects/MApplication.h"
-#include "Assets/Registries/MAssetRegistry.h"
-#include "Authoring/Commands/Libraries/LWorldCommandsLibrary.h"
-#include "Editor/ViewportPanel/Libraries/LViewportLibrary.h"
-#include "Editor/ViewportPanel/Tools/MViewportTool.h"
-#include "EditorFramework/Documents/Objects/MEditorDocument.h"
-#include "EditorFramework/Panels/Types/FEditorPanels.h"
-#include "UI/Objects/MUIContext.h"
 #include "World/Components/CGeneratedComponent.h"
-#include "World/Components/CTransformComponent.h"
 #include "World/Objects/MWorld.h"
-#include "World/Types/FScenePlane.h"
 
-MWorld& MEditor::GetShownWorld()
+MEditorSelection::MEditorSelection(TFunction<void()> InOnSelected) : OnSelected(MoveTemp(InOnSelected))
 {
-    return IsPlaying() ? Application->GetWorld() : Documents[ActiveDocument]->GetWorld();
 }
 
-FEntity MEditor::AddEntity(const FVector& Location)
+FEntity MEditorSelection::GetPrimary() const
 {
-    if (!IsPlaying())
+    for (int32 Index = Entities.Num() - 1; Index >= 0; --Index)
     {
-        const TOptional<FCommandResult> Result = RunCommand("entity.create",
-            FCommandArguments().SetArgument("location", FString::Format("[{}, {}, {}]", Location.X, Location.Y, Location.Z)));
-        return Result.IsSet() ? LWorldCommandsLibrary::GetResultEntity(GetTransactions().GetWorld(), *Result) : FEntity();
-    }
-
-    // The play world keeps no history
-    MWorld& World = GetShownWorld();
-    const FEntity Entity = World.CreateEntity(LWorldCommandsLibrary::MakeUniqueName(World, "Entity"));
-    Entity.AddComponent<CTransformComponent>().Local.Location = Location;
-    Select(Entity);
-    return Entity;
-}
-
-FVector MEditor::GetViewCenter() const
-{
-    // On the scene's 2D plane: the ground from above, and at the height that is seen in a side view
-    MWorld& World = IsPlaying() ? Application->GetWorld() : Documents[ActiveDocument]->GetWorld();
-    const FScenePlane Plane = FScenePlane::Of(World);
-    return Plane.FromPlane(Plane.ToPlane(GetTool<MViewportTool>().GetViewCenter()));
-}
-
-FEntity MEditor::GetSelection() const
-{
-    for (int32 Index = Selected.Num() - 1; Index >= 0; --Index)
-    {
-        if (Selected[Index].IsValid())
+        if (Entities[Index].IsValid())
         {
-            return Selected[Index];
+            return Entities[Index];
         }
     }
     return FEntity();
 }
 
-TArray<FEntity> MEditor::GetSelectedEntities() const
+TArray<FEntity> MEditorSelection::GetEntities() const
 {
-    TArray<FEntity> Entities;
-    for (const FEntity Entity : Selected)
+    TArray<FEntity> Existing;
+    for (const FEntity Entity : Entities)
     {
         if (Entity.IsValid())
         {
-            Entities.Add(Entity);
+            Existing.Add(Entity);
         }
     }
-    return Entities;
+    return Existing;
 }
 
-FEntity MEditor::GetSelectable(FEntity Entity)
+FEntity MEditorSelection::GetSelectable(FEntity Entity)
 {
     while (Entity.IsValid() && Entity.HasComponent<CGeneratedComponent>())
     {
@@ -77,167 +41,100 @@ FEntity MEditor::GetSelectable(FEntity Entity)
     return Entity;
 }
 
-void MEditor::Select(FEntity Entity)
+void MEditorSelection::Select(FEntity Entity)
 {
     Entity = GetSelectable(Entity);
-    SetSelection(Entity.IsValid() ? TArray<FEntity>{Entity} : TArray<FEntity>{}, {});
+    Set(Entity.IsValid() ? TArray<FEntity>{Entity} : TArray<FEntity>{}, {});
 }
 
-void MEditor::ToggleSelected(FEntity Entity)
+void MEditorSelection::Toggle(FEntity Entity)
 {
     Entity = GetSelectable(Entity);
     if (!Entity.IsValid())
     {
         return;
     }
-    TArray<FEntity> Entities = Selected;
-    if (Entities.Remove(Entity) == 0)
+    TArray<FEntity> Many = Entities;
+    if (Many.Remove(Entity) == 0)
     {
-        Entities.Add(Entity);
+        Many.Add(Entity);
     }
-    SetSelection(MoveTemp(Entities), {});
+    Set(MoveTemp(Many), {});
 }
 
-void MEditor::SelectMany(TArrayView<const FEntity> Entities)
+void MEditorSelection::SelectMany(TArrayView<const FEntity> Many)
 {
     TArray<FEntity> Selectable;
     TSet<FEntity> Known;
-    for (const FEntity Entity : Entities)
+    for (const FEntity Entity : Many)
     {
         if (const FEntity Found = GetSelectable(Entity); Found.IsValid() && Known.Add(Found))
         {
             Selectable.Add(Found);
         }
     }
-    SetSelection(MoveTemp(Selectable), {});
+    Set(MoveTemp(Selectable), {});
 }
 
-void MEditor::SetSelection(TArray<FEntity> Entities, FStringView Folder)
+void MEditorSelection::Set(TArray<FEntity> Many, FStringView InFolder)
 {
-    if (Entities == Selected && Folder == SelectedFolder)
+    if (Many == Entities && InFolder == Folder)
     {
         return;
     }
-    if (!Selected.IsEmpty())
+    if (!Entities.IsEmpty())
     {
         static constexpr int32 MaxKept = 50;
-        SelectedBefore.Add(Selected);
-        SelectedAfter.SetNum(0);
-        if (SelectedBefore.Num() > MaxKept)
+        Before.Add(Entities);
+        After.SetNum(0);
+        if (Before.Num() > MaxKept)
         {
-            SelectedBefore.RemoveAt(0);
+            Before.RemoveAt(0);
         }
     }
-    Selected = MoveTemp(Entities);
-    SelectedLookup.Clear();
-    for (const FEntity Entity : Selected)
+    Entities = MoveTemp(Many);
+    Lookup.Clear();
+    for (const FEntity Entity : Entities)
     {
-        SelectedLookup.Add(Entity);
+        Lookup.Add(Entity);
     }
-    SelectedFolder = FString(Folder);
-    ++SelectionSerial;
-
-    // A new selection is edited in the viewport and Details, so the viewport comes to front
-    if (!Selected.IsEmpty() && FindViewedAsset().IsValid())
+    Folder = FString(InFolder);
+    ++Serial;
+    if (!Entities.IsEmpty())
     {
-        Application->GetUI().FocusPanel(FEditorPanels::Viewport);
+        OnSelected();
     }
 }
 
-bool MEditor::StepSelection(bool bForward)
+bool MEditorSelection::Step(bool bForward, const MWorld& World)
 {
-    // Entities that are gone, or of a world that is not shown, are skipped
-    TArray<TArray<FEntity>>& From = bForward ? SelectedAfter : SelectedBefore;
+    // Entities that are gone, or of another world, are skipped
+    TArray<TArray<FEntity>>& From = bForward ? After : Before;
     while (!From.IsEmpty())
     {
         TArray<FEntity> Found;
         for (const FEntity Entity : From.Last())
         {
-            if (Entity.GetWorld() == &GetShownWorld() && Entity.IsValid())
+            if (Entity.GetWorld() == &World && Entity.IsValid())
             {
                 Found.Add(Entity);
             }
         }
         From.RemoveAt(From.Num() - 1);
-        if (Found.IsEmpty() || Found == Selected)
+        if (Found.IsEmpty() || Found == Entities)
         {
             continue;
         }
-        TArray<TArray<FEntity>> Before = MoveTemp(SelectedBefore);
-        TArray<TArray<FEntity>> After = MoveTemp(SelectedAfter);
-        if (!Selected.IsEmpty())
+        TArray<TArray<FEntity>> Earlier = MoveTemp(Before);
+        TArray<TArray<FEntity>> Later = MoveTemp(After);
+        if (!Entities.IsEmpty())
         {
-            (bForward ? Before : After).Add(Selected);
+            (bForward ? Earlier : Later).Add(Entities);
         }
-        SetSelection(MoveTemp(Found), {});
-        SelectedBefore = MoveTemp(Before);
-        SelectedAfter = MoveTemp(After);
+        Set(MoveTemp(Found), {});
+        Before = MoveTemp(Earlier);
+        After = MoveTemp(Later);
         return true;
     }
     return false;
-}
-
-bool MEditor::IsHiddenInEditor(FEntity Entity) const
-{
-    for (FEntity Current = Entity; Current.IsValid() && !HiddenInEditor.IsEmpty(); Current = Current.GetParent())
-    {
-        if (HiddenInEditor.Contains(Current))
-        {
-            return true;
-        }
-    }
-    return false;
-}
-
-void MEditor::SetHiddenInEditor(FEntity Entity, bool bHidden)
-{
-    ++HiddenChanges;
-    if (bHidden)
-    {
-        HiddenInEditor.Add(Entity);
-    }
-    else
-    {
-        HiddenInEditor.Remove(Entity);
-    }
-}
-
-void MEditor::HideOnly(TArrayView<const FEntity> Entities)
-{
-    ++HiddenChanges;
-    for (const FEntity Entity : HiddenInEditor.ToArray())
-    {
-        if (Entity.GetWorld() == &GetShownWorld())
-        {
-            HiddenInEditor.Remove(Entity);
-        }
-    }
-    for (const FEntity Entity : Entities)
-    {
-        HiddenInEditor.Add(Entity);
-    }
-}
-
-bool MEditor::IsLockedInEditor(FEntity Entity) const
-{
-    for (FEntity Current = Entity; Current.IsValid() && !LockedInEditor.IsEmpty(); Current = Current.GetParent())
-    {
-        if (LockedInEditor.Contains(Current))
-        {
-            return true;
-        }
-    }
-    return false;
-}
-
-void MEditor::SetLockedInEditor(FEntity Entity, bool bLocked)
-{
-    if (bLocked)
-    {
-        LockedInEditor.Add(Entity);
-    }
-    else
-    {
-        LockedInEditor.Remove(Entity);
-    }
 }

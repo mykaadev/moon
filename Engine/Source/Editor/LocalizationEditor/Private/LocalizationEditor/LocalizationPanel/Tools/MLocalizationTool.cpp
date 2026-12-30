@@ -15,6 +15,7 @@
 #include "LocalizationEditor/LocalizationPanel/Widgets/WAddLanguageDialogWidget.h"
 #include "LocalizationEditor/TextLists/Libraries/LTextListsLibrary.h"
 #include "UI/Libraries/LUILibrary.h"
+#include "UI/Objects/MUIContext.h"
 #include "UI/Types/FUIPanelDesc.h"
 
 MLocalizationTool::MLocalizationTool(IEditorContext& InEditor)
@@ -65,8 +66,9 @@ void MLocalizationTool::Update()
     {
         Translations.Refresh();
     }
-    Translations.Update(static_cast<float>(LSystemLibrary::GetSecondsSince(UpdatedAt)));
-    UpdatedAt = LSystemLibrary::GetMonotonicNanoseconds();
+    const double Now = Editor.GetApplication().GetUI().GetTime();
+    Translations.Update(static_cast<float>(Now - UpdatedAt));
+    UpdatedAt = Now;
     for (const FString& Message : Translations.TakeMessages())
     {
         LUILibrary::Notify(EUINotify::Warning, Message);

@@ -117,7 +117,7 @@ TArray<FMenuItem> MMainWindowTool::BuildPlayOptions()
     Items.Add(LMenusLibrary::Command(Editor, "play.keep"));
     Items.Add(LMenusLibrary::Separator());
     Items.Add(LMenusLibrary::SubmenuBegin("Game Speed"));
-    const float Current = Editor.GetTimeScale();
+    const float Current = Editor.GetPlay().GetTimeScale();
     for (const FStringView Scale : {"0.1", "0.25", "0.5", "1", "2"})
     {
         const TOptional<double> Parsed = FString(Scale).ToDouble();
@@ -183,7 +183,7 @@ TResult<FString> MMainWindowTool::RunMenuItem(const FMenuItem& Item)
 FPlayControlsView MMainWindowTool::GetPlayControls()
 {
     const bool bPlaying = Editor.IsPlaying();
-    const bool bPaused = Editor.IsPaused();
+    const bool bPaused = Editor.GetPlay().IsPaused();
     const FStringView PlayTip = "Play the game in the viewport, in a world of its own (Alt P)\nStop offers to keep the values you change by hand";
     const FStringView PauseOnTip = "Pause the game\nStop offers to keep the values you change by hand";
     const FStringView PauseOffTip = "Let the game run again\nStop offers to keep the values you change by hand";
@@ -194,7 +194,7 @@ FPlayControlsView MMainWindowTool::GetPlayControls()
     View.PlayTooltip = FString(bPlaying ? (bPaused ? PauseOffTip : PauseOnTip) : PlayTip);
     View.bCanStep = Editor.GetCommands().CanRun("play.step");
     View.bCanStop = Editor.GetCommands().CanRun("play.stop");
-    View.bEjected = Editor.IsEjected();
+    View.bEjected = Editor.GetPlay().IsEjected();
     View.bPlaying = bPlaying;
     return View;
 }
@@ -413,7 +413,7 @@ FStatusBarView MMainWindowTool::GetStatusBar()
     }
     else if (Editor.IsPlaying())
     {
-        View.State = Editor.IsPaused() ? "Paused" : "Playing";
+        View.State = Editor.GetPlay().IsPaused() ? "Paused" : "Playing";
         View.StateTone = EUITone::Warning;
     }
     else if (Build != nullptr && Build->GetState() == EBuildState::Failed)

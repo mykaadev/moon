@@ -58,7 +58,7 @@ void WViewportPanelWidget::Draw()
     DrawToolBar();
 
     // The panes in a row or a grid; the game takes the whole panel in the active pane
-    const int32 Count = Editor.IsViewingGame() ? 1 : LViewportLibrary::GetPaneCount(Data);
+    const int32 Count = Editor.GetPlay().IsViewingGame() ? 1 : LViewportLibrary::GetPaneCount(Data);
     const FVector2 Room = LUILibrary::GetAvailableSize();
     const float Gap = LUILibrary::Scaled(2.0f);
     const int32 Columns = Count >= 2 ? 2 : 1;
@@ -71,7 +71,7 @@ void WViewportPanelWidget::Draw()
     // The marks are the same in every pane, so they are made once a frame
     const FUIColors& Colors = LUILibrary::GetStyle().Colors;
     PaneRenders.SetNum(Data.Panes.Num());
-    Marks = Editor.IsViewingGame() ? FViewportOverlayView() : LViewportDrawingLibrary::GetMarks(Data, Editor, Colors.Accent, Colors.TextFaint);
+    Marks = Editor.GetPlay().IsViewingGame() ? FViewportOverlayView() : LViewportDrawingLibrary::GetMarks(Data, Editor, Colors.Accent, Colors.TextFaint);
     for (int32 Place = 0; Place < Count; ++Place)
     {
         if (Place % Columns != 0)
@@ -119,7 +119,7 @@ bool WViewportPanelWidget::DrawPane(int32 Index, FVector2 Size, bool bSplit)
     {
         Canvas.Image(Picture->GetUITextureId(), FVector2::Zero(), Size);
     }
-    const bool bViewingGame = Editor.IsViewingGame();
+    const bool bViewingGame = Editor.GetPlay().IsViewingGame();
     if (bViewingGame)
     {
         DrawGameUI(Canvas, Index);
@@ -174,7 +174,7 @@ bool WViewportPanelWidget::DrawPane(int32 Index, FVector2 Size, bool bSplit)
 
 bool WViewportPanelWidget::HandlePaneInput(const WUICanvasWidget& Canvas, bool bOverNavigation)
 {
-    const bool bViewingGame = Editor.IsViewingGame();
+    const bool bViewingGame = Editor.GetPlay().IsViewingGame();
     FViewportInput Input = LViewportNavigationLibrary::ReadInput(Canvas, Editor);
     const bool bDragging = Input.bDraggingLeft || Input.bDraggingRight || Input.bDraggingMiddle;
 
@@ -205,7 +205,7 @@ bool WViewportPanelWidget::HandlePaneInput(const WUICanvasWidget& Canvas, bool b
 bool WViewportPanelWidget::ShareMouseWithTools(const WUICanvasWidget& Canvas, const FViewportInput& Input, bool bOverNavigation)
 {
     // Not while the game shows, the gizmo is held, or the view moves: then the tools see the mouse elsewhere
-    const bool bFree = !Editor.IsViewingGame() && Data.Drag.Part == EGizmoPart::None && !Data.bFlying && !Data.bOrbiting
+    const bool bFree = !Editor.GetPlay().IsViewingGame() && Data.Drag.Part == EGizmoPart::None && !Data.bFlying && !Data.bOrbiting
         && !Data.bDiscHeld && !Input.bAlt && !Input.bDraggingRight && !Input.bDraggingMiddle;
     const FViewportPane& Pane = Data.GetPane();
     const FViewRay Ray =
@@ -272,7 +272,7 @@ void WViewportPanelWidget::DrawGameUI(const WUICanvasWidget& Canvas, int32 Index
     {
         LDebugShapesLibrary::DrawTexts(Debug->GetShapes(), Data.PlayView, Canvas, Font);
     }
-    Editor.GetGame()->OnDrawUI(Canvas, Data.PlayView);
+    Editor.GetPlay().GetGame()->OnDrawUI(Canvas, Data.PlayView);
     if (!bTools)
     {
         return;

@@ -7,6 +7,9 @@
 #include "Authoring/Transactions/Objects/MHistory.h"
 #include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Core/CoreMinimal.h"
+#include "Editor/Objects/MEditorMarks.h"
+#include "Editor/Objects/MEditorPlay.h"
+#include "Editor/Objects/MEditorSelection.h"
 #include "EditorFramework/EditorContext/Interfaces/IEditorContext.h"
 #include "EditorFramework/Panels/Objects/MViewDrag.h"
 #include "Game/Types/FCreateGameFunction.h"
@@ -44,44 +47,15 @@ public: // Functions
     [[nodiscard]] bool IsLoading() const override;
     //~ End MApplicationClient
 
-    /** Starts the game in a new play world; bSimulate runs it without the game's controls */
-    void Play(bool bSimulate = false, TOptional<FVector> Start = {});
+    /** The game that plays, or the prefab that runs, and what starts and ends them */
+    [[nodiscard]] MEditorPlay& GetPlay() { return Play; }
+    [[nodiscard]] const MEditorPlay& GetPlay() const { return Play; }
 
-    /** Runs the active prefab's copy in the play world, with no game; Stop ends it */
-    void SimulatePrefab();
-
-    /** True while a prefab's copy runs in the play world */
-    [[nodiscard]] bool IsSimulatingPrefab() const { return bSimulatingPrefab; }
-
-    /** True while the game plays and the view has left the game's camera */
-    [[nodiscard]] bool IsEjected() const { return Game.IsValid() && bEjected; }
-
-    /** True while the viewport shows the game through its own camera, with its controls */
-    [[nodiscard]] bool IsViewingGame() const { return Game.IsValid() && !bEjected; }
-
-    /** Leaves the game's camera and mutes its controls, or takes them back */
-    void SetEjected(bool bInEjected);
-
-    /** True while the debug drawing is what was chosen for the running game's view, which lasts until it stops */
-    [[nodiscard]] bool IsGameDebug() const { return bGameDebug; }
-
-    /** Game time for each second of real time, the setting p.TimeScale */
-    [[nodiscard]] float GetTimeScale() const;
-
-    /** Sets the game's time scale for this run of the editor */
-    void SetTimeScale(float Scale);
-
-    /** Pauses the game, or lets it run again */
-    void TogglePause();
-
-    /** While paused, runs the game for one fixed step */
-    void Step();
-
-    /** Ends the game or the prefab's simulation and throws the play world away */
-    void Stop();
+    /** A new game of the project, which has not started */
+    [[nodiscard]] TUniquePtr<class MGame> MakeGame() const;
 
     /** True while the play world shows, for the game or a prefab's simulation, paused or not */
-    [[nodiscard]] bool IsPlaying() const override { return Game.IsValid() || bSimulatingPrefab; }
+    [[nodiscard]] bool IsPlaying() const override { return Play.IsPlaying(); }
 
     /** True when nobody is there to answer a question: a command file runs, or another program runs a command */
     [[nodiscard]] bool IsUnattended() const;
@@ -89,77 +63,40 @@ public: // Functions
     /** True while the open documents can change: no play world shows */
     [[nodiscard]] bool CanEdit() const { return !IsPlaying(); }
 
-    /** True while the game is paused */
-    [[nodiscard]] bool IsPaused() const { return bPaused; }
-
-    /** The game while it plays, or null */
-    [[nodiscard]] class MGame* GetGame() const { return Game.Get(); }
-
     /** The world the panels show: the play world while it runs, the edit world otherwise */
     [[nodiscard]] MWorld& GetShownWorld() override;
 
+    /** What is selected: entities, or a folder of the Outliner */
+    [[nodiscard]] MEditorSelection& GetSelected() { return Selected; }
+    [[nodiscard]] const MEditorSelection& GetSelected() const { return Selected; }
+
+    /** What the viewport hides, and what it cannot pick */
+    [[nodiscard]] MEditorMarks& GetMarks() { return Marks; }
+    [[nodiscard]] const MEditorMarks& GetMarks() const { return Marks; }
+
     /** The primary selected entity, the one picked last, or an invalid handle when nothing is selected */
-    [[nodiscard]] FEntity GetSelection() const override;
+    [[nodiscard]] FEntity GetSelection() const override { return Selected.GetPrimary(); }
 
     /** Every selected entity that still exists, the primary one last */
-    [[nodiscard]] TArray<FEntity> GetSelectedEntities() const override;
+    [[nodiscard]] TArray<FEntity> GetSelectedEntities() const override { return Selected.GetEntities(); }
+
+    /** True when Entity is one of the selected entities */
+    [[nodiscard]] bool IsSelected(FEntity Entity) const override { return Selected.Contains(Entity); }
+
+    /** Selects Entity alone, or nothing when invalid; a generated entity selects its real parent */
+    void Select(FEntity Entity) override { Selected.Select(Entity); }
+
+    /** Remembers the selection in the active document; not while playing */
+    void KeepSelection();
+
+    /** Selects again what the active document remembers, in the world that the panels show */
+    void ShowKeptSelection();
 
     /** The asset whose tab hides the viewport; none otherwise */
     [[nodiscard]] FAssetId FindViewedAsset() const;
 
     /** The asset of the scene or prefab File, or null while it is untitled or not imported yet */
     [[nodiscard]] const struct FAssetEntry* FindDocumentAsset(const class MSceneDocument& File) const;
-
-    /** True when Entity is one of the selected entities */
-    [[nodiscard]] bool IsSelected(FEntity Entity) const override { return Entity.IsValid() && SelectedLookup.Contains(Entity); }
-
-    /** Entity, or for a generated entity the nearest parent that is not generated */
-    [[nodiscard]] static FEntity GetSelectable(FEntity Entity);
-
-    /** Selects Entity alone, or nothing when invalid; a generated entity selects its real parent */
-    void Select(FEntity Entity) override;
-
-    /** Adds Entity to the selection as the primary one, or takes it out; for Ctrl-click */
-    void ToggleSelected(FEntity Entity);
-
-    /** Selects Entities, the last one primary; for Shift and a click over a range */
-    void SelectMany(TArrayView<const FEntity> Entities);
-
-    /** Selects the Outliner folder Folder instead of an entity */
-    void SelectFolder(FStringView Folder) { SetSelection({}, Folder); }
-
-    /** The selected Outliner folder, or empty */
-    [[nodiscard]] const FString& GetSelectedFolder() const { return SelectedFolder; }
-
-    /** A number that grows each time the selection changes, so a panel can follow it by comparing */
-    [[nodiscard]] uint64 GetSelectionSerial() const { return SelectionSerial; }
-
-    /** True when Entity, or one of its parents, is hidden in the editor's viewport */
-    [[nodiscard]] bool IsHiddenInEditor(FEntity Entity) const;
-
-    /** Hides Entity in the editor's viewport, or shows it again */
-    void SetHiddenInEditor(FEntity Entity, bool bHidden);
-
-    /** Hides these entities in the editor's viewport, and shows every other of the shown world */
-    void HideOnly(TArrayView<const FEntity> Entities);
-
-    /** True when the viewport cannot pick Entity, because it or one of its parents is locked */
-    [[nodiscard]] bool IsLockedInEditor(FEntity Entity) const;
-
-    /** Keeps the viewport from picking Entity, or lets it again */
-    void SetLockedInEditor(FEntity Entity, bool bLocked);
-
-    /** The entities that the viewport cannot pick */
-    [[nodiscard]] const TSet<FEntity>& GetLockedInEditor() const { return LockedInEditor; }
-
-    /** Selects what was selected before, or with bForward what was after; false when there is nothing */
-    bool StepSelection(bool bForward);
-
-    /** True when StepSelection has a selection to go to */
-    [[nodiscard]] bool CanStepSelection(bool bForward) const { return !(bForward ? SelectedAfter : SelectedBefore).IsEmpty(); }
-
-    /** How many times what the editor hides changed, so views know to look again */
-    [[nodiscard]] uint32 GetHiddenChanges() const { return HiddenChanges; }
 
     /** Runs the command Id for a person; a failure goes to the log and a notice */
     TOptional<FCommandResult> RunCommand(FStringView Id, const FCommandArguments& Arguments = {}) override;
@@ -202,6 +139,9 @@ public: // Functions
 
     /** Moves the drag that goes on, if any, or ends it as Input says; true while it has the mouse */
     bool UpdateDrag(const FToolViewInput& Input);
+
+    /** Ends the drag that goes on, if any: keeps what it did, as one step to undo, or takes it back */
+    void EndDrag(bool bKeep);
 
     /** The open documents, the scene first */
     [[nodiscard]] TArray<class MEditorDocument*> GetDocuments() const override;
@@ -289,26 +229,14 @@ public: // Functions
     [[nodiscard]] const FAuthoringCommandContext& GetAuthoringContext() const override { return AuthoringContext; }
 
 private: // Functions
-    /** Selects Entities, the last one primary, or the folder Folder */
-    void SetSelection(TArray<FEntity> Entities, FStringView Folder);
+    /** Brings the viewport to the front when something else covers it, as a new selection is edited there */
+    void ShowSelection();
 
     /** Keeps the mode and its panel together: opening the panel turns the mode on, closing it ends the mode */
     void UpdateMode();
 
-    /** Remembers the selection in the active document; not while playing */
-    void KeepSelection();
-
-    /** Selects again what the active document remembers, in the world that the panels show */
-    void ShowKeptSelection();
-
-    /** Fills the play world, made fresh, with copies of the objects of World */
-    void CopyIntoPlayWorld(MWorld& World);
-
     /** Makes each registered tool, in registration order */
     void CreateTools();
-
-    /** Gives the game's view its own debug drawing, with nothing on at first, and the editor's view its own back */
-    void SwapDebugDrawing();
 
     /** Destroys the tools in reverse registration order */
     void DestroyTools();
@@ -334,12 +262,6 @@ private: // Functions
     /** Registers undo and redo */
     void RegisterEditCommands();
 
-    /** Registers Play, Free the View and the game speed */
-    void RegisterPlayCommands();
-
-    /** Registers pause, step, stop and the prefab simulation */
-    void RegisterRunCommands();
-
     /** Registers the startup scene */
     void RegisterProjectCommands();
 
@@ -361,26 +283,8 @@ private: // Functions
     /** Makes the last undone change of the active document again, for edit.redo */
     TResult<FCommandResult> RunRedo();
 
-    /** Plays the game as simulate and here of Arguments say, for play.start */
-    TResult<FCommandResult> RunPlay(const FCommandArguments& Arguments);
-
-    /** Leaves the game's camera or takes it back, for play.eject */
-    TResult<FCommandResult> RunEject();
-
-    /** Sets the time scale to scale of Arguments, from 0 to 10, for play.timeScale */
-    TResult<FCommandResult> RunTimeScale(const FCommandArguments& Arguments);
-
-    /** Pauses the game or lets it run again, for play.pause */
-    TResult<FCommandResult> RunPause(const FCommandArguments& Arguments);
-
-    /** Runs a copy of the open prefab, for prefab.simulate */
-    TResult<FCommandResult> RunSimulatePrefab();
-
     /** view.nextTab */
     [[nodiscard]] TResult<FCommandResult> RunNextTab();
-
-    /** Runs as many fixed steps of the paused game as frames of Arguments says, for play.step */
-    TResult<FCommandResult> RunStep(const FCommandArguments& Arguments);
 
     /** Runs the commands whose shortcuts were pressed; while the game has keys, only play controls */
     void RunShortcuts();
@@ -411,9 +315,6 @@ private: // Functions
 
     /** Makes every document's instances take the new values of the changed prefabs */
     void FollowChangedPrefabs();
-
-    /** Ends the drag that goes on, if any: keeps what it did, as one step to undo, or takes it back */
-    void EndDrag(bool bKeep);
 
 private: // Variables
     /** The log category of the editor */
@@ -476,51 +377,14 @@ private: // Variables
     /** The ids of the commands the modules registered before the editor started, which outlive it */
     TArray<FString> ModuleCommands;
 
-    /** The game while it plays */
-    TUniquePtr<class MGame> Game;
+    /** The game that plays, or the prefab that runs */
+    MEditorPlay Play;
 
-    /** True while the play world is paused */
-    bool bPaused = false;
+    /** What is selected */
+    MEditorSelection Selected;
 
-    /** True while a prefab's copy runs in the play world */
-    bool bSimulatingPrefab = false;
-
-    /** True while the view has left the game's camera */
-    bool bEjected = false;
-
-    /** True while the debug drawing shows what was chosen for the game's own view, not for the editor's */
-    bool bGameDebug = false;
-
-    /** The debug drawing of the view that does not show now: the names that are on, joined by commas, and the view mode */
-    FString OtherDebugShown;
-    FString OtherDebugMode;
-
-    /** The selected entities, the primary one last */
-    TArray<FEntity> Selected;
-
-    /** The same entities, to ask fast whether one is selected */
-    TSet<FEntity> SelectedLookup;
-
-    /** The selected Outliner folder */
-    FString SelectedFolder;
-
-    /** How many times the selection changed */
-    uint64 SelectionSerial = 0;
-
-    /** The earlier selections, the latest last */
-    TArray<TArray<FEntity>> SelectedBefore;
-
-    /** The selections that were stepped back from, the next one last */
-    TArray<TArray<FEntity>> SelectedAfter;
-
-    /** The entities that the viewport cannot pick */
-    TSet<FEntity> LockedInEditor;
-
-    /** The entities hidden in the editor's viewport */
-    TSet<FEntity> HiddenInEditor;
-
-    /** How many times HiddenInEditor changed */
-    uint32 HiddenChanges = 0;
+    /** What the viewport hides and cannot pick */
+    MEditorMarks Marks;
 
     /** The tools, made from their registered descs in registration order */
     TArray<TUniquePtr<class MEditorTool>> Tools;

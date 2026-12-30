@@ -1,7 +1,6 @@
 #pragma once
 
 #include "Core/CoreMinimal.h"
-#include "Core/Misc/Libraries/LSystemLibrary.h"
 #include "EditorFramework/Panels/Tools/MEditorTool.h"
 #include "LocalizationEditor/LocalizationPanel/Types/FLocalizationPanelData.h"
 #include "LocalizationEditor/LocalizationPanel/Widgets/WLocalizationPanelWidget.h"
@@ -44,8 +43,8 @@ private: // Variables
     /** Tells whether a translation fits where it shows */
     MTextFits Fits;
 
-    /** When Update ran last, as LSystemLibrary::GetMonotonicNanoseconds gives it */
-    uint64 UpdatedAt = LSystemLibrary::GetMonotonicNanoseconds();
+    /** When Update ran last, by the clock of the UI */
+    double UpdatedAt = 0.0;
 
     /** Watches the code of the project; null when it has none */
     TUniquePtr<class MFileWatcher> Code;

@@ -50,7 +50,7 @@ TEST_CASE("Text fits: a translation is measured in the widget that shows it, and
     Place.Name = "Quit";
     const auto Check = [&Fits, &Text, &UI](const FString& Words)
     {
-        UI->BeginFrame();
+        UI->BeginFrame(1.0f / 60.0f);
         const TArray<FTextFit> Found = Fits.Check(Text, Words);
         (void)UI->EndFrame();
         return Found;

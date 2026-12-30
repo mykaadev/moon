@@ -149,8 +149,11 @@ public: // Functions
     /** Shows a short corner message for a few seconds */
     void Notify(EUINotify Type, FStringView Text, FUINotifyAction Action = FUINotifyAction());
 
-    /** Starts the UI's frame, before anything builds its windows */
-    void BeginFrame();
+    /** Starts the UI's frame, DeltaTime seconds after the last one, before anything builds its windows */
+    void BeginFrame(float DeltaTime);
+
+    /** The seconds that all frames took together, by the clock of the program */
+    [[nodiscard]] double GetTime() const;
 
     /** Draws panels, dialogs and notifications on top and ends the frame */
     [[nodiscard]] struct ImDrawData* EndFrame();

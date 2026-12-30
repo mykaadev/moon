@@ -18,7 +18,6 @@ public: // Functions
 
     MEditorMode* GetMode() override { return &Mode; }
 
-    bool FindBounds(FEntity Entity, FVector& OutMin, FVector& OutMax) const override;
 
 private: // Functions
     /** Registers tiles.create, tiles.tool, tiles.brush, tiles.paint, tiles.fill and tiles.pick */

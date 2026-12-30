@@ -617,7 +617,9 @@ bool MUIContext::IsPanelShown(FName Id) const
         return false;
     }
     const ImGuiWindow* const Window = ImGui::FindWindowByName(LUIDockTreesLibrary::GetWindowName(Panel->Desc).GetCStr());
-    return Window != nullptr && (Window->DockIsActive ? Window->DockTabIsVisible : Window->Active && !Window->Collapsed);
+
+    // A window is only active once it drew in this frame, so before that the last frame counts
+    return Window != nullptr && (Window->DockIsActive ? Window->DockTabIsVisible : (Window->Active || Window->WasActive) && !Window->Collapsed);
 }
 
 bool MUIContext::FindPanelArea(FName Id, FVector2& OutPosition, FVector2& OutSize) const

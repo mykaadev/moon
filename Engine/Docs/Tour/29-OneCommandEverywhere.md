@@ -86,7 +86,7 @@ An id that no command has gives a gray entry that says so. The menu still opens 
 
 [`Engine/Source/Editor/EditorFramework/Private/EditorFramework/Menus/Libraries/LMenusLibrary.cpp`](../../Source/Editor/EditorFramework/Private/EditorFramework/Menus/Libraries/LMenusLibrary.cpp)
 
-## [MCommandRegistry::Run](12-PlayInTheEditor.md#mcommandsrun)
+## [MCommandRegistry::Run](12-PlayInTheEditor.md#mcommandregistryrun)
 
 <!-- stop {"id": "run-command"} -->
 

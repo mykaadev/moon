@@ -345,6 +345,19 @@ void MAssetThumbnailsTool::ShowFlipbook(const FAssetEntry& Entry, FAssetThumbnai
     View.PictureUvMax = FVector2((Piece->Position.X + Piece->Size.X) / SheetSize.X, (Piece->Position.Y + Piece->Size.Y) / SheetSize.Y);
 }
 
+void MAssetThumbnailsTool::ShowTexture(FAssetId Texture, FColor Tint, FAssetThumbnailView& View)
+{
+    if (const TSharedPtr<ATextureAsset> Picture = RequestPicture(Texture); Picture.IsValid())
+    {
+        FAssetPicturePart Part;
+        Part.PictureId = Picture->GetUITextureId();
+        Part.Max = FVector2(1.0f, 1.0f);
+        Part.Tint = Tint;
+        View.Parts.Add(Part);
+        View.bSharpPixels = Picture->HasSharpPixels();
+    }
+}
+
 void MAssetThumbnailsTool::ShowPrefab(const FAssetEntry& Entry, FAssetThumbnailView& View)
 {
     // Sprites lay out flat; a prefab without them is drawn from its meshes, if it has any

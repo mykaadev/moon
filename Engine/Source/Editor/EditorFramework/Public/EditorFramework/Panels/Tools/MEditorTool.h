@@ -39,10 +39,6 @@ public: // Functions
     /** Adds what the tool shows in the viewport's scene, such as the ring of a brush; nothing by default */
     virtual void AddViewShapes(TArray<struct FDebugShape>& /*Out*/) const {}
 
-    /** Sets the box around what Entity makes, in the world's space, for the view to frame; false when the tool knows none.
-     * For entities without a mesh of their own, such as a cave in a terrain */
-    virtual bool FindBounds(FEntity /*Entity*/, FVector& /*OutMin*/, FVector& /*OutMax*/) const { return false; }
-
     /** Changes Sprite, a copy of the one of Entity, to what it shows after Seconds of play, while the game does not run;
      * false when the tool has nothing to say about it. For components that change a sprite only in play */
     virtual bool ShowSprite(FEntity /*Entity*/, float /*Seconds*/, struct CSpriteComponent& /*Sprite*/) const { return false; }

@@ -206,7 +206,7 @@ TResult<FString> LOutlinerLibrary::RunMenuItem(FOutlinerData& Data, MEditor& Edi
         LOutlinerStepsLibrary::MoveToNewFolder(Data, Editor);
         break;
     case EOutlinerAction::RenameFolder:
-        Editor.SelectFolder(Item.Value);
+        Editor.GetSelected().SelectFolder(Item.Value);
         (void)Editor.RunCommand("panel.show", FCommandArguments().SetArgument("panel", FEditorPanels::Details.GetText()));
         break;
     }

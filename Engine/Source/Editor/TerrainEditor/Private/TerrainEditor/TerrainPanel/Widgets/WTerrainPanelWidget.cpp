@@ -7,6 +7,7 @@
 #include "EditorFramework/EditorContext/Interfaces/IEditorContext.h"
 #include "Terrain/Components/CTerrainComponent.h"
 #include "Terrain/Libraries/LTerrainBrushesLibrary.h"
+#include "Terrain/Libraries/LTerrainOutlinesLibrary.h"
 #include "TerrainEditor/TerrainPanel/Libraries/LTerrainStrokesLibrary.h"
 #include "TerrainEditor/TerrainPanel/Tools/MTerrainTool.h"
 #include "TerrainEditor/TerrainPieces/Libraries/LTerrainPiecesLibrary.h"
@@ -73,7 +74,7 @@ void WTerrainPanelWidget::Draw()
                             : "Hold the left button over the ground to sculpt. Shift turns Raise and Lower around.",
         EUITone::Muted);
     LUILibrary::Space();
-    const FEntity Selected = LTerrainPiecesLibrary::FindTerrain(Editor.GetSelection());
+    const FEntity Selected = LTerrainOutlinesLibrary::FindTerrain(Editor.GetSelection());
     LUILibrary::TextWrapped(Selected.IsValid()
             ? FString::Format("The brush keeps to '{}', because it is selected.", Selected.GetName())
             : FString("The brush works on the terrain under the mouse. Select one to keep to it."),

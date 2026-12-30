@@ -29,4 +29,7 @@ public: // Functions
 
     /** Makes the change that was undone last again, through the commands */
     static void Redo(class MEditor& Editor);
+
+    /** Undoes or redoes, so that the transaction made at Time is the last one that counts */
+    static void GoTo(class MEditor& Editor, double Time);
 };

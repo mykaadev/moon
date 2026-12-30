@@ -47,7 +47,7 @@ FCommandTable LEditorStateLibrary::Describe(MEditor& Editor)
         {"Project", FString(Editor.GetProjectName())},
         {"Open", FString::Format("{} {}", File.IsPrefab() ? "prefab" : "scene", File.GetName())},
         {"Game", DescribePlay(Editor)},
-        {"Speed", FString::Format("{}", Editor.GetTimeScale())},
+        {"Speed", FString::Format("{}", Editor.GetPlay().GetTimeScale())},
         {"Selected", FString::Join(Selected, ", ")},
         {"Unsaved", FString::Join(Unsaved, ", ")},
         {"Tasks", FString::Join(Tasks, ", ")},
@@ -62,6 +62,6 @@ FString LEditorStateLibrary::DescribePlay(const MEditor& Editor)
     {
         return "stopped";
     }
-    const FStringView What = Editor.IsSimulatingPrefab() ? "simulating a prefab" : "playing";
-    return FString::Format("{}{}", What, Editor.IsPaused() ? ", paused" : "");
+    const FStringView What = Editor.GetPlay().IsSimulatingPrefab() ? "simulating a prefab" : "playing";
+    return FString::Format("{}{}", What, Editor.GetPlay().IsPaused() ? ", paused" : "");
 }

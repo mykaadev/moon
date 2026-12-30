@@ -45,6 +45,9 @@ public: // Functions
     /** Shows the prefab Entry in View: its sprites side by side, else a drawing of its meshes */
     void ShowPrefab(const struct FAssetEntry& Entry, FAssetThumbnailView& View);
 
+    /** Shows the texture Texture in View, times Tint, once a worker read it */
+    void ShowTexture(FAssetId Texture, FColor Tint, FAssetThumbnailView& View);
+
     /** True while a worker still makes a waveform */
     [[nodiscard]] bool IsLoading() const;
 

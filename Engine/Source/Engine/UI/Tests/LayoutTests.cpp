@@ -36,7 +36,7 @@ TEST_CASE("Layouts: a maximized panel is saved at the size it goes back to, also
     {
         for (int32 Frame = 0; Frame < Frames; ++Frame)
         {
-            UI->BeginFrame();
+            UI->BeginFrame(1.0f / 60.0f);
             (void)UI->EndFrame();
         }
     };

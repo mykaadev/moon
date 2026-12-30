@@ -50,7 +50,7 @@ void LDebugTogglesLibrary::ShowEditorDefaults(MEditor& Editor)
 void LDebugTogglesLibrary::Save(MEditor& Editor)
 {
     // What is chosen for a running game lasts until it stops
-    if (Editor.IsGameDebug())
+    if (Editor.GetPlay().IsGameDebug())
     {
         return;
     }

@@ -10,6 +10,7 @@
 #include "EditorFramework/EditorContext/Interfaces/IEditorContext.h"
 #include "Terrain/Components/CTerrainComponent.h"
 #include "Terrain/Libraries/LTerrainBrushesLibrary.h"
+#include "Terrain/Libraries/LTerrainOutlinesLibrary.h"
 #include "Terrain/Libraries/LTerrainSurfaceLibrary.h"
 #include "Terrain/Libraries/LTerrainVolumesLibrary.h"
 #include "Terrain/Subsystems/STerrainSculptsSubsystem.h"
@@ -123,7 +124,7 @@ void LTerrainStrokesLibrary::SetOn(FTerrainPanelData& Data, IEditorContext& Edit
 TOptional<FVector> LTerrainStrokesLibrary::FindGroundPlace(FEntity Entity, const FToolViewHit& Hit, const FToolViewInput& Input)
 {
     const FEntity Terrain = Hit.Entity.IsValid() && Hit.Entity.HasComponent<CGeneratedComponent>()
-        ? LTerrainPiecesLibrary::FindTerrain(Hit.Entity)
+        ? LTerrainOutlinesLibrary::FindTerrain(Hit.Entity)
         : FEntity();
     const STerrainSubsystem* const Terrains = Terrain.IsValid() ? Terrain.GetWorld()->FindSubsystem<STerrainSubsystem>() : nullptr;
     if (Terrains == nullptr)
@@ -283,7 +284,7 @@ void LTerrainStrokesLibrary::Cancel(FTerrainPanelData& Data, IEditorContext& Edi
 TOptional<FTerrainSpot> LTerrainStrokesLibrary::FindSpot(IEditorContext& Editor, const FToolViewInput& Input)
 {
     TArray<FEntity> Terrains;
-    if (const FEntity Selected = LTerrainPiecesLibrary::FindTerrain(Editor.GetSelection()); Selected.IsValid())
+    if (const FEntity Selected = LTerrainOutlinesLibrary::FindTerrain(Editor.GetSelection()); Selected.IsValid())
     {
         Terrains.Add(Selected);
     }

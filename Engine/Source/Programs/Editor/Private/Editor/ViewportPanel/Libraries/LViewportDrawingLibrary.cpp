@@ -55,7 +55,7 @@ TArray<FSpriteQuad> LViewportDrawingLibrary::GatherWorldSprites(FViewportData& D
     const bool bByHeight = LSpriteOrdersLibrary::IsByHeight(Editor.GetShownWorld());
     const auto AddSprite = [&Pane, &Editor, &Sheets, &Plane, bEditWorld, bByHeight, &Find, &Quads](FEntity Entity, const CSpriteComponent& Sprite, const CTransformComponent& Transform)
     {
-        if (!Sprite.bVisible || (bEditWorld && !Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity)))
+        if (!Sprite.bVisible || (bEditWorld && !Editor.IsPlaying() && Editor.GetMarks().IsHidden(Entity)))
         {
             return;
         }
@@ -198,7 +198,7 @@ FViewportOverlayView LViewportDrawingLibrary::GetMarks(const FViewportData& Data
         {
             const FEntityKindDesc* const Kind = Kinds.FindKind(Entity);
             const bool bBadge = Kind != nullptr && Kind->PaintBadge.IsSet();
-            if ((!bBadge && Kind != nullptr && Kind->bShows) || Editor.IsHiddenInEditor(Entity))
+            if ((!bBadge && Kind != nullptr && Kind->bShows) || Editor.GetMarks().IsHidden(Entity))
             {
                 return;
             }
@@ -219,7 +219,7 @@ FViewportOverlayView LViewportDrawingLibrary::GetMarks(const FViewportData& Data
     {
         const CSpriteComponent* const Sprite = Entity.FindComponent<CSpriteComponent>();
         const CTransformComponent* const Transform = Entity.FindComponent<CTransformComponent>();
-        if (Sprite == nullptr || Transform == nullptr || Editor.IsHiddenInEditor(Entity))
+        if (Sprite == nullptr || Transform == nullptr || Editor.GetMarks().IsHidden(Entity))
         {
             continue;
         }

@@ -32,6 +32,31 @@ void LHistoryLibrary::Redo(MEditor& Editor)
     Editor.RunCommand("edit.redo");
 }
 
+void LHistoryLibrary::GoTo(MEditor& Editor, double Time)
+{
+    const MHistory& History = Editor.GetHistory();
+    int32 Wanted = History.Num();
+    while (Wanted > 0 && History.GetInfo(Wanted - 1).Time != Time)
+    {
+        --Wanted;
+    }
+
+    // A step that cannot be taken, such as one of a file that changed since, ends the way there
+    for (int32 Done = History.GetDoneCount(), Before = IndexNone; Wanted > 0 && Done != Wanted && Done != Before; )
+    {
+        Before = Done;
+        if (Done > Wanted)
+        {
+            Undo(Editor);
+        }
+        else
+        {
+            Redo(Editor);
+        }
+        Done = History.GetDoneCount();
+    }
+}
+
 TArray<FHistoryRowView> LHistoryLibrary::GetRows(const FHistoryData& Data, MEditor& Editor)
 {
     // The newest first; the line sits between the undone transactions and the done ones

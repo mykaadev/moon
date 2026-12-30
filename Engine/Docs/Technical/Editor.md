@@ -534,7 +534,6 @@ To work on the scene with the mouse, such as with a brush, override these functi
 | --- | --- |
 | `HandleViewInput(Input)` | Gets the sight line under the mouse and the left button, each frame. Return true to keep the button from selecting and from moving the gizmo |
 | `AddViewShapes(Out)` | Adds lines and shapes to the scene in the viewport, such as the ring of a brush |
-| `FindBounds(Entity, OutMin, OutMax)` | Gives the box around an entity without a mesh of its own, such as a cave, so that `F` can show it |
 
 `Input.FindHit` gives what the sight line meets first. `Input.GetPixels(Point)` tells how far a point is from the mouse on the screen, to grab a handle. When your tool brings a new kind of ground, register an `FGroundFinderDesc` in `MGroundFinderRegistry`: then new entities, splines and pieces lie on it.
 

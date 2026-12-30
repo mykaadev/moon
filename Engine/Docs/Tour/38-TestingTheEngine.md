@@ -68,9 +68,9 @@ Some faults only show in the picture. For each file in `Tests/Golden` of a proje
 
 ## The same frame each time
 
-<!-- stop {"id": "testing-steps", "file": "Engine/Source/Engine/Application/Private/Application/Objects/MApplicationFrame.cpp", "from": "const float DeltaTime = Clock.BeginFrame(", "to": "RunFixedSteps(Client, GameDeltaTime);", "mark": ["Desc.Golden.IsSet()", "bGameClockStill", "GameDeltaTime"], "checked": "ea79fd8337f4"} -->
+<!-- stop {"id": "testing-steps", "file": "Engine/Source/Engine/Application/Private/Application/Objects/MApplicationFrame.cpp", "from": "const float DeltaTime = Clock.BeginFrame(", "to": "RunFixedSteps(Client, GameDeltaTime);", "mark": ["bFixedStep", "bGameClockStill", "GameDeltaTime"], "checked": "bc7c2e8255b4"} -->
 
-Frame 60 of a normal run differs from run to run, because each frame takes a different time. In a picture test or a benchmark, each frame counts as one fixed step, however long it took. The clock of the game also stands still while the first assets load, so a slow disk does not change what the picture shows.
+Frame 60 of a normal run differs from run to run, because each frame takes a different time. In a picture test, a benchmark or a file of commands, each frame counts as one fixed step, however long it took. The clock of the game also stands still while the first assets load, so a slow disk does not change what the picture shows.
 
 [`Engine/Source/Engine/Application/Private/Application/Objects/MApplicationFrame.cpp`](../../Source/Engine/Application/Private/Application/Objects/MApplicationFrame.cpp)
 

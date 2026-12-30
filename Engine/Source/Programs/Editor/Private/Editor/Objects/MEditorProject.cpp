@@ -148,7 +148,7 @@ bool MEditor::ReopenChangedDocument(int32 Index, const TArray<FFileChange>& Chan
     if (bActive)
     {
         const TArray<FEntity> Found = FindByIds(Documents[Index]->GetWorld(), Ids);
-        SelectMany(Found);
+        GetSelected().SelectMany(Found);
     }
     const FStringView Reason = bChanged ? "it changed on disk" : "a missing prefab is back";
     LLogLibrary::Info(LogEditor, "Reopened {}: {}.", File.GetName(), Reason);
@@ -247,7 +247,7 @@ FAuthoringCommandContext MEditor::MakeAuthoringContext()
     };
     Context.SelectMany = [this](TArrayView<const FEntity> Entities)
     {
-        SelectMany(Entities);
+        GetSelected().SelectMany(Entities);
     };
     Context.GetNewLocation = [this]()
     {

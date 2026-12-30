@@ -19,9 +19,6 @@ public: // Functions
     /** The ground of Terrain as its world shows it; null before it is made */
     [[nodiscard]] static TSharedPtr<const struct FTerrainGround> FindGround(FEntity Terrain);
 
-    /** The terrain that Entity is, or whose ground it is a part of; invalid when neither */
-    [[nodiscard]] static FEntity FindTerrain(FEntity Entity);
-
     /** The place of Terrain at Point, seen from above in its space; unset without ground */
     [[nodiscard]] static TOptional<FTerrainSpot> FindSpot(FEntity Terrain, FVector2 Point);
 

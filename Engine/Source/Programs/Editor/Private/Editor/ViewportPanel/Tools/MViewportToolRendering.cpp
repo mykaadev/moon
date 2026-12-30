@@ -61,7 +61,7 @@ void MViewportTool::RenderPane(MRenderer& Renderer, FViewportPaneRender& Pane)
         return;
     }
     Renderer.SetRenderTarget(Pane.Picture.Get());
-    if (MGame* const Game = Editor.GetGame(); Game != nullptr && !Editor.IsEjected())
+    if (MGame* const Game = Editor.GetPlay().GetGame(); Game != nullptr && !Editor.GetPlay().IsEjected())
     {
         RenderGame(Renderer, *Game, PictureSize, Pane.Frozen);
     }
@@ -76,12 +76,12 @@ void MViewportTool::RenderGame(MRenderer& Renderer, MGame& Game, FVector2 Pictur
 {
     // The game as it draws itself: camera, backdrop, sprites and overlay
     MWorld& World = Editor.GetShownWorld();
-    if (Editor.IsPaused())
+    if (Editor.GetPlay().IsPaused())
     {
         World.RefreshTransforms();
     }
     FGameDrawOptions Options;
-    Options.Alpha = Editor.IsPaused() ? 1.0f : Editor.GetApplication().GetFixedStepAlpha();
+    Options.Alpha = Editor.GetPlay().IsPaused() ? 1.0f : Editor.GetApplication().GetFixedStepAlpha();
     Options.PictureSize = PictureSize;
     Options.bEmptyCamera = true;
     Options.ProbePixel = Data.ProbePixel;
@@ -109,7 +109,7 @@ void MViewportTool::RenderEditView(MRenderer& Renderer, TOptional<FFrozenCulling
     };
     TArray<FSpriteQuad> Quads = Data.bShowSprites ? LViewportDrawingLibrary::GatherSprites(Data, Editor, FindTexture) : TArray<FSpriteQuad>();
     Quads.Append(LViewportDrawingLibrary::GatherDropPreview(Data, Editor, FindTexture));
-    const auto IsHidden = [this](const auto& Each) { return !Data.bShowSprites || (!Editor.IsPlaying() && Editor.IsHiddenInEditor(Each.Entity)); };
+    const auto IsHidden = [this](const auto& Each) { return !Data.bShowSprites || (!Editor.IsPlaying() && Editor.GetMarks().IsHidden(Each.Entity)); };
     Frame.Scene.Tiles.RemoveAll(IsHidden);
     Frame.Scene.Waters.RemoveAll(IsHidden);
     Data.Waters = Frame.Scene.Waters;
@@ -173,7 +173,7 @@ FRenderFrame MViewportTool::RenderScene(MRenderer& Renderer, const FRenderViewDe
     // Lights of entities hidden in the editor give no light, as their meshes draw nothing
     LRenderFramesLibrary::AddLocalLights(World, 1.0f, Frame.Lights, [this](FEntity Entity)
     {
-        return Editor.IsPlaying() || !Editor.IsHiddenInEditor(Entity);
+        return Editor.IsPlaying() || !Editor.GetMarks().IsHidden(Entity);
     });
     LRenderFramesLibrary::AddDebugViews(Debug, World, 1.0f, Frame);
     Frame.Outline = LViewportSceneLibrary::MakeOutline(Data, Editor, LUILibrary::GetStyle().Colors.Accent);
@@ -195,7 +195,7 @@ FRenderFrame MViewportTool::RenderScene(MRenderer& Renderer, const FRenderViewDe
 
 void MViewportTool::UseMeshRules(bool bEdit)
 {
-    const uint64 Rules = bEdit ? (static_cast<uint64>(Editor.GetHiddenChanges()) * 2 + (Editor.IsPlaying() ? 1 : 0)) * 2 + 1 : 0;
+    const uint64 Rules = bEdit ? (static_cast<uint64>(Editor.GetMarks().GetHiddenChanges()) * 2 + (Editor.IsPlaying() ? 1 : 0)) * 2 + 1 : 0;
     if (Rules == MeshRules)
     {
         return;
@@ -210,7 +210,7 @@ void MViewportTool::UseMeshRules(bool bEdit)
     // While the game plays, nothing is hidden
     WorldRenderer->SetEditRules([this](FEntity Entity)
     {
-        return !Editor.IsPlaying() && Editor.IsHiddenInEditor(Entity);
+        return !Editor.IsPlaying() && Editor.GetMarks().IsHidden(Entity);
     }, true);
 }
 

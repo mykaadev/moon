@@ -80,6 +80,7 @@ bool WHistoryPanelWidget::DrawRow(const FHistoryRowView& Info, int32 Row)
     const float Height = LUILibrary::Scaled(22.0f);
     const WUICanvasWidget Canvas(FString::Format("History.{}", Row), FVector2(LUILibrary::GetAvailableSize().X, Height));
     const FVector2 Size = Canvas.GetSize();
+    Canvas.Record("HistoryRow", FString::Format("History.{}", Row), FVector2::Zero(), Size, "Hover, Text", Canvas.IsHovered());
     Canvas.FillRect(FVector2(0.0f, 0.0f), Size, Canvas.IsHovered() ? Colors.Hover : (Row % 2 == 1 ? Colors.RowAlt : Colors.Panel));
     const uint8 Alpha = bUndone ? 115 : 255;
     const float Padding = LUILibrary::Scaled(10.0f);
@@ -118,7 +119,12 @@ bool WHistoryPanelWidget::DrawRow(const FHistoryRowView& Info, int32 Row)
         Canvas.Line(FVector2(X, Size.Y * 0.5f), FVector2(X + TitleWidth, Size.Y * 0.5f), Colors.Text.WithAlpha(Alpha));
     }
     const bool bClicked = Canvas.WasClicked();
-    LUILibrary::Tooltip(bExpanded ? "Hide the commands" : "Show the commands");
+    if (Canvas.WasDoubleClicked())
+    {
+        // The list is another one then, so the rest of this row waits for the next frame
+        LHistoryLibrary::GoTo(Editor, Info.Time);
+    }
+    LUILibrary::Tooltip(bExpanded ? "Hide the commands\nDouble-click to go back to here." : "Show the commands\nDouble-click to go back to here.");
 
     // The commands, under the title
     if (bExpanded)

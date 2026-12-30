@@ -35,24 +35,6 @@ MTilesTool::MTilesTool(IEditorContext& InEditor)
     RegisterCommands();
 }
 
-bool MTilesTool::FindBounds(FEntity Entity, FVector& OutMin, FVector& OutMax) const
-{
-    FTileCell Min;
-    FTileCell Max;
-    if (!Entity.HasComponent<CTileLayerComponent>() || !LTileLayersLibrary::FindBounds(Entity.GetComponent<CTileLayerComponent>(), Min, Max))
-    {
-        return false;
-    }
-    OutMin = LTileLayersLibrary::GetMiddle(Entity, Min);
-    OutMax = OutMin;
-    for (const FTileCell Cell : {Max, FTileCell(Min.X, Max.Y), FTileCell(Max.X, Min.Y)})
-    {
-        OutMin = FVector::Min(OutMin, LTileLayersLibrary::GetMiddle(Entity, Cell));
-        OutMax = FVector::Max(OutMax, LTileLayersLibrary::GetMiddle(Entity, Cell));
-    }
-    return true;
-}
-
 /** The cell that Text says, such as "3,-1" */
 static TResult<FTileCell> ReadCell(FStringView Text)
 {

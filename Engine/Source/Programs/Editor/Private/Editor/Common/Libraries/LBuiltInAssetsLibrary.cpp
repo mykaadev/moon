@@ -107,7 +107,7 @@ static FAssetEditorDesc MakeMesh()
     return Desc;
 }
 
-/** A material, whose color fills its tile */
+/** A material, whose color fills its tile, with its color image in it */
 static FAssetEditorDesc MakeMaterial()
 {
     FAssetEditorDesc Desc = MakeDesc<MMaterialAssetEditor>(FAssetsAssetTypes::Material);
@@ -117,6 +117,7 @@ static FAssetEditorDesc MakeMaterial()
         {
             View.Background = FColor(Material->Color.R, Material->Color.G, Material->Color.B, 255);
             View.Icon = EUIIcon::None;
+            GetPictures(Editor).ShowTexture(Material->ColorMap, View.Background, View);
         }
     };
     return Desc;

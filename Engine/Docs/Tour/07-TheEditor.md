@@ -76,7 +76,7 @@ This function runs one time in each frame. It updates the client, then the world
 
 ## MEditor::OnUpdate
 
-<!-- stop {"id": "ed-update", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditor.cpp", "from": "void MEditor::OnUpdate(", "to": null, "mark": ["RunShortcuts();", "Tool->DrawOverlay();", "Game->OnUpdate", "EditUpdate"], "checked": "16ef5eadb97c"} -->
+<!-- stop {"id": "ed-update", "file": "Engine/Source/Programs/Editor/Private/Editor/Objects/MEditor.cpp", "from": "void MEditor::OnUpdate(", "to": null, "mark": ["RunShortcuts();", "Tool->DrawOverlay();", "Game->OnUpdate", "EditUpdate"], "checked": "5270013381d5"} -->
 
 The editor updates its tools, runs its shortcuts and lets each tool draw its bars and dialogs. During play it also updates the game, but not while you pause it. When nothing plays, it updates each open scene instead, so that the subsystems with an edit update, such as the terrain, follow your edits.
 
@@ -92,7 +92,7 @@ Each open panel draws itself again in each frame. Before its first draw, a panel
 
 ## The viewport
 
-<!-- stop {"id": "ed-view", "file": "Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Tools/MViewportToolRendering.cpp", "from": "void MViewportTool::RenderPane(", "to": null, "mark": ["SetRenderTarget(Pane.Picture", "RenderGame(", "RenderEditView("], "checked": "cb3125aa6204"} -->
+<!-- stop {"id": "ed-view", "file": "Engine/Source/Programs/Editor/Private/Editor/ViewportPanel/Tools/MViewportToolRendering.cpp", "from": "void MViewportTool::RenderPane(", "to": null, "mark": ["SetRenderTarget(Pane.Picture", "RenderGame(", "RenderEditView("], "checked": "bd819dab50dd"} -->
 
 The viewport draws a world into an image, and the panel shows that image. During play, it draws the game. At other times, it draws the scene that you edit.
 
