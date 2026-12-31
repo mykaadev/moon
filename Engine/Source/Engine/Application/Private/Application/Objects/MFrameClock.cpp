@@ -8,6 +8,23 @@ void MFrameClock::Start()
     FrameTime = StartTime;
 }
 
+void MFrameClock::WaitForRate(int32 MaxRate)
+{
+    if (MaxRate <= 0)
+    {
+        return;
+    }
+    const uint64 Now = LSystemLibrary::GetMonotonicNanoseconds();
+    if (Now < NextFrameTime)
+    {
+        LSystemLibrary::Sleep(static_cast<double>(NextFrameTime - Now) / 1.0e9);
+    }
+
+    // Counted from when the frame should have begun, so waits that end a little late do not add up; a slow frame is not made up for
+    const uint64 Period = 1'000'000'000ull / static_cast<uint64>(MaxRate);
+    NextFrameTime = LMathLibrary::Max(NextFrameTime, Now - LMathLibrary::Min(Now, Period)) + Period;
+}
+
 void MFrameClock::Skip()
 {
     FrameTime = LSystemLibrary::GetMonotonicNanoseconds();

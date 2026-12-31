@@ -49,7 +49,7 @@ public: // Functions
     /** The local time now, written to fit in a file name and sort by time: 2026-12-08 14-05-09 */
     [[nodiscard]] static FString GetLocalFileStamp();
 
-    /** Pauses the calling thread for at least Seconds */
+    /** Pauses the calling thread for at least Seconds, and usually less than a millisecond more */
     static void Sleep(double Seconds);
 
     /** Lets other threads run on this core for the rest of the calling thread's time slice */

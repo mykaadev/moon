@@ -87,7 +87,9 @@ These settings of the engine are made for the options of a game. Change them wit
 | --- | --- |
 | `window.Mode` | `Windowed` or `BorderlessFullScreen` |
 | `window.Width`, `window.Height` | The size of the window while it is not full screen |
+| `window.PauseWithoutFocus` | The game waits while the player is in another window |
 | `r.VSync` | Wait for the display, or draw as fast as possible |
+| `r.MaxFrameRate` | The most frames in a second, to save power. `0` is no limit |
 | `r.AntiAliasing`, `r.FastClouds` | Smooth edges, and simpler clouds for slower computers |
 | `audio.Volume` | The volume of all sounds, from `0` to `1` |
 | `audio.MusicVolume`, `audio.EffectsVolume`, `audio.UIVolume` | The volume of one type of sound |

@@ -21,15 +21,15 @@ public: // Functions
     /** What pipelines are created with; null when Vulkan could not make it, which only costs time */
     [[nodiscard]] VkPipelineCache Get() const { return Cache; }
 
+    /** Writes the pipelines to their file when there are more than it holds */
+    void Save();
+
 private: // Functions
     /** The file for this program; empty when the user has no folder */
     [[nodiscard]] static FString FindPath();
 
     /** What the file at Path holds; nothing when there is none, it is damaged or it became too large */
     [[nodiscard]] static TArray<uint8> Load(FStringView Path);
-
-    /** Writes the pipelines to Path when there are more than at the start */
-    void Save() const;
 
 private: // Variables
     /** The device */
@@ -41,6 +41,6 @@ private: // Variables
     /** Where they are kept */
     FString Path;
 
-    /** How many bytes they took at the start */
-    size_t LoadedBytes = 0;
+    /** How many bytes the file holds of them */
+    size_t SavedBytes = 0;
 };

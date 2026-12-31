@@ -105,6 +105,17 @@ void MWorld::SetPaused(bool bPaused)
     }
 }
 
+void MWorld::SetAway(bool bAway)
+{
+    for (const TArray<FSubsystemEntry>* const List : {&Subsystems, &NewSubsystems})
+    {
+        for (const FSubsystemEntry& Entry : *List)
+        {
+            Entry.Subsystem->OnAway(bAway);
+        }
+    }
+}
+
 bool MWorld::IsRegisteredSubsystem(const void* Key) const
 {
     return Types != nullptr && Types->FindSubsystemType(Key) != nullptr;

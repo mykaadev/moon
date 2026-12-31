@@ -128,6 +128,14 @@ void MEditorPlay::DropPlayWorld()
     bPaused = false;
 }
 
+void MEditorPlay::TellAway(bool bAway)
+{
+    if (Game.IsValid())
+    {
+        Game->OnAway(Editor.GetApplication(), bAway);
+    }
+}
+
 void MEditorPlay::TogglePause()
 {
     if (!IsPlaying())

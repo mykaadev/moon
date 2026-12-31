@@ -9,6 +9,9 @@ public: // Functions
     /** Starts the clock now: the run's first frame begins here */
     void Start();
 
+    /** Waits until a frame that begins now keeps to MaxRate frames per second; 0 for no limit */
+    void WaitForRate(int32 MaxRate);
+
     /** Moves the frame's start to now, so a pause never arrives as one long frame */
     void Skip();
 
@@ -45,6 +48,9 @@ private: // Variables
 
     /** When the last frame began, in nanoseconds of the system's steady clock */
     uint64 FrameTime = 0;
+
+    /** When the next frame may begin while there is a limit, in nanoseconds of the system's steady clock */
+    uint64 NextFrameTime = 0;
 
     /** Frames completed since the clock started */
     uint64 FrameCount = 0;

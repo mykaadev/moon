@@ -374,14 +374,14 @@ void SAudioSubsystem::SetPaused(FSoundHandle Handle, bool bPaused)
     }
 }
 
-void SAudioSubsystem::SetHeld(bool bInHeld)
+void SAudioSubsystem::OnAway(bool bAway)
 {
     // Without a device, only Update moves the sounds
-    if (Stream == nullptr || bHeld == bInHeld)
+    if (Stream == nullptr || bHeld == bAway)
     {
         return;
     }
-    bHeld = bInHeld;
+    bHeld = bAway;
     if (bHeld)
     {
         SDL_PauseAudioStreamDevice(Stream);

@@ -29,4 +29,8 @@ struct FWindowSettings final
     /** The height while it is not full screen, in screen points */
     MPROPERTY(Setting, ClampMin(240.0f), Units("px"), Tooltip("The height of the game's window while it is not full screen. A display with less room makes it smaller"))
     int32 Height = 720;
+
+    /** True when the game waits while the player is in another window */
+    MPROPERTY(Setting, DisplayName("Pause Without Focus"), Tooltip("The game waits, without a sound, while the player is in another window"))
+    bool bPauseWithoutFocus = false;
 };

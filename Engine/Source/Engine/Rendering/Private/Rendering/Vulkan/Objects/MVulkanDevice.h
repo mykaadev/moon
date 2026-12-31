@@ -126,8 +126,11 @@ public: // Functions
     /** The graphics queue, which also presents */
     [[nodiscard]] VkQueue GetQueue() const { return Queue; }
 
-    /** The window's surface, or null without a window */
-    [[nodiscard]] VkSurfaceKHR GetSurface() const { return Surface; }
+    /** Gives away the window's surface, which the GPU was picked for; null without a window */
+    [[nodiscard]] VkSurfaceKHR TakeSurface() { return std::exchange(Surface, VK_NULL_HANDLE); }
+
+    /** Waits for the GPU and saves the pipelines made so far */
+    void PrepareAway();
 
     /** The GPU's name, such as "NVIDIA GeForce RTX 4060" */
     [[nodiscard]] const FString& GetName() const { return Name; }

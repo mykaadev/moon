@@ -4,6 +4,7 @@
 #include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Core/Reflection/Libraries/LReflectionLibrary.h"
 #include "Core/Settings/Registries/MSettingRegistry.h"
+#include "Rendering/Objects/MRenderer.h"
 #include "World/Components/CCameraComponent.h"
 #include "World/Debug/Subsystems/SDebugDrawSubsystem.h"
 #include "World/Types/FWorldDebugSettings.h"
@@ -28,6 +29,23 @@ void LEngineCommandsLibrary::Register(MApplication& Application)
     CameraCommand.bCheat = true;
     CameraCommand.Run = [&Application](const FCommandArguments& Arguments) { return Camera(Application, Arguments.GetArgumentOr("name", "")); };
     Commands.Register(MoveTemp(CameraCommand));
+
+    FCommandDesc AwayCommand("away", "Go Away");
+    AwayCommand.Category = "Debug";
+    AwayCommand.Description = "Lets the program go away for some time and come back, as with a minimized window or on a phone, to try what the game does then.";
+    AwayCommand.Inputs = {FCommandInput::MakeOptional("seconds", "number", "How long; left out: 1")};
+    AwayCommand.Run = [&Application](const FCommandArguments& Arguments) { return Away(Application, Arguments.GetArgumentOr("seconds", "1")); };
+    Commands.Register(MoveTemp(AwayCommand));
+
+    FCommandDesc SurfaceCommand("surface.drop", "Drop the Window's Surface");
+    SurfaceCommand.Category = "Debug";
+    SurfaceCommand.Description = "Takes the surface that the window shows its picture on, as a phone does. The next frame makes it again.";
+    SurfaceCommand.Run = [&Application](const FCommandArguments&) -> TResult<FCommandResult>
+    {
+        Application.GetSubsystem<MRenderer>().DropSurface();
+        return FCommandResult(FString("Dropped the window's surface."));
+    };
+    Commands.Register(MoveTemp(SurfaceCommand));
 
     FCommandDesc ExposureCommand("exposure", "Set Exposure");
     ExposureCommand.Category = "Debug";
@@ -139,6 +157,17 @@ TResult<FCommandResult> LEngineCommandsLibrary::Camera(MApplication& Application
     }
     World.SetViewCamera(Chosen);
     return FCommandResult(FString::Format("Viewing the world through '{}'.", Name));
+}
+
+TResult<FCommandResult> LEngineCommandsLibrary::Away(MApplication& Application, FStringView Seconds)
+{
+    const TOptional<double> Time = Seconds.ToDouble();
+    if (!Time.IsSet() || *Time <= 0.0 || *Time > 60.0)
+    {
+        return MakeError("--seconds takes a number above 0, up to 60, not '{}'.", Seconds);
+    }
+    Application.GoAway(*Time);
+    return FCommandResult(FString::Format("Away for {} s.", *Time));
 }
 
 TResult<FCommandResult> LEngineCommandsLibrary::Exposure(MApplication& Application, FStringView Value)

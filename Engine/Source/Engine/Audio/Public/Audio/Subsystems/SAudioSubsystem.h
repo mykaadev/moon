@@ -37,6 +37,9 @@ public: // Functions
     /** Says anew how each sound is heard, and drops finished ones */
     void OnFrame(float DeltaTime) override;
 
+    /** Holds every sound where it is while the program is away, as loops need frames to go on */
+    void OnAway(bool bAway) override;
+
     /** The sound asset Id of Assets, loaded once while anything still holds it; a long .ogg file decodes on a worker afterwards */
     [[nodiscard]] TResult<TSharedPtr<class ASoundAsset>> LoadSound(const MAssetRegistry& Assets, FAssetId Id);
 
@@ -51,9 +54,6 @@ public: // Functions
 
     /** Holds the sound of Handle where it is, or lets it go on */
     void SetPaused(FSoundHandle Handle, bool bPaused);
-
-    /** Holds every sound where it is while the application runs no frames, or lets them go on */
-    void SetHeld(bool bInHeld);
 
     /** Changes how loud the sound of Handle plays, from 0 to 1 */
     void SetVolume(FSoundHandle Handle, float Volume);

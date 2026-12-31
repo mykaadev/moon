@@ -21,6 +21,7 @@
 #include "Rendering/Registries/MRenderViewRegistry.h"
 #include "Rendering/Subsystems/SRenderAssetsSubsystem.h"
 #include "Rendering/Types/FRenderFrame.h"
+#include "Rendering/Types/FRenderSettings.h"
 #include "Rendering/Widgets/WViewOverlayWidget.h"
 #include "UI/Libraries/LUILibrary.h"
 #include "UI/Objects/MUIContext.h"
@@ -90,6 +91,12 @@ void MApplication::EndSplash()
 void MApplication::RunFrame(MApplicationClient& Client)
 {
     ENGINE_TRACE_FRAME();
+    if (!Desc.IsAutomated())
+    {
+        // Before the input is read, so what the player does is as new as it can be in the frame
+        ENGINE_TRACE_SCOPE("FrameLimit");
+        Clock.WaitForRate(Settings.GetSettings<FRenderSettings>().MaxFrameRate);
+    }
     StartBenchmarkPhase(EBenchmarkPhase::Frame);
     Session.GetSubsystem<SInputSubsystem>().BeginFrame();
     bool bCloseRequested = false;
@@ -109,12 +116,11 @@ void MApplication::RunFrame(MApplicationClient& Client)
         return;
     }
 
-    // A minimized window shows nothing, so wait instead of spinning; the sounds wait too, as loops need frames to go on
-    const bool bMinimized = Window->IsMinimized();
-    Session.GetSubsystem<SAudioSubsystem>().SetHeld(bMinimized);
-    if (bMinimized)
+    // Nobody sees it, so it waits for the system in place of drawing
+    SetAway(Client, ShouldBeAway());
+    if (bAway)
     {
-        LSystemLibrary::Sleep(0.01);
+        Window->WaitForEvents(AwayWaitSeconds);
         Clock.Skip();
         return;
     }
@@ -153,6 +159,12 @@ void MApplication::RunFrame(MApplicationClient& Client)
     {
         ENGINE_TRACE_SCOPE("Present");
         Renderer->EndFrame();
+    }
+    if (Renderer->HasStopped())
+    {
+        // In the usual way, so the game still saves
+        LLogLibrary::Error(LogApplication, "The graphics driver stopped, so the program ends. Start it again.");
+        RequestExit(1);
     }
     if (Splash.IsValid())
     {

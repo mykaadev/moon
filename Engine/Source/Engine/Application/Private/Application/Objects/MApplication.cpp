@@ -18,6 +18,7 @@
 #include "Core/Commands/Registries/MCommandRegistry.h"
 #include "Core/FileSystem/Libraries/LPathLibrary.h"
 #include "Core/Jobs/Objects/MJobSystem.h"
+#include "Core/Misc/Libraries/LSystemLibrary.h"
 #include "Core/Misc/Libraries/LTerminalLibrary.h"
 #include "Core/Modules/Objects/MModule.h"
 #include "Input/Subsystems/SInputSubsystem.h"
@@ -267,6 +268,39 @@ void MApplication::SetWorldRunning(bool bRunning)
     bWorldRunning = bRunning;
     Session.SetPaused(!bRunning);
     GameWorld->SetPaused(!bRunning);
+}
+
+void MApplication::GoAway(double Seconds)
+{
+    AwayUntil = LSystemLibrary::GetMonotonicNanoseconds() + static_cast<uint64>(LMathLibrary::Max(Seconds, 0.0) * 1.0e9);
+}
+
+bool MApplication::ShouldBeAway() const
+{
+    // A window that did not show yet has no focus either
+    const bool bOtherWindow = Desc.FollowsWindowSettings() && Settings.GetSettings<FWindowSettings>().bPauseWithoutFocus && !Window->IsHidden() && !Window->HasFocus();
+    return Window->IsMinimized() || bOtherWindow || LSystemLibrary::GetMonotonicNanoseconds() < AwayUntil;
+}
+
+void MApplication::SetAway(MApplicationClient& Client, bool bInAway)
+{
+    if (bAway == bInAway)
+    {
+        return;
+    }
+    bAway = bInAway;
+    if (bAway)
+    {
+        // The game goes first, while all that it may save still is as it left it
+        Client.OnAway(*this, true);
+        GameWorld->SetAway(true);
+        Session.SetAway(true);
+        Renderer->PrepareAway();
+        return;
+    }
+    Session.SetAway(false);
+    GameWorld->SetAway(false);
+    Client.OnAway(*this, false);
 }
 
 void MApplication::SetUserSetting(FStringView Name, FStringView Value)

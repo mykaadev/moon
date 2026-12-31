@@ -165,6 +165,7 @@ public: // Functions
 
     /** Tells what is on the screen of its presses, reads the gamepad and the fingers, then evaluates the actions */
     void OnFrame(float DeltaTime) override;
+    void OnAway(bool bAway) override;
 
     /** The key for a platform scancode, or nothing for a key that has no EKey */
     [[nodiscard]] static TOptional<EKey> FindKey(uint32 Scancode);

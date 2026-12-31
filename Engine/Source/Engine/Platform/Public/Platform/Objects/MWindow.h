@@ -37,6 +37,12 @@ public: // Functions
     /** True while the window is minimized and shows nothing */
     [[nodiscard]] bool IsMinimized() const;
 
+    /** True while the keyboard goes to this window */
+    [[nodiscard]] bool HasFocus() const;
+
+    /** Waits for the next platform event, at most for Seconds; PumpEvents then hands it out */
+    void WaitForEvents(double Seconds) const;
+
     /** The UI's scale on this display, without pixel density; at least 1 */
     [[nodiscard]] float GetUIScale() const;
 

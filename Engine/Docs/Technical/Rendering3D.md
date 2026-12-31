@@ -384,6 +384,7 @@ In C++, the values are the struct `FMaterial`, and `LMaterialsLibrary` reads and
 | `r.AntiAliasing` | true | [Smooths the edges](AntiAliasing.md) of views with perspective |
 | `r.FastClouds` | false | Draws the [clouds](Clouds.md) with fewer steps |
 | `r.VSync` | true | Waits for the display between frames |
+| `r.MaxFrameRate` | 0 | The most frames in a second. 0 is no limit |
 
 The rendering module registers these settings as the struct `FRenderSettings`, in the `Rendering` section. `MRenderer` reads them as it starts and again after each change.
 

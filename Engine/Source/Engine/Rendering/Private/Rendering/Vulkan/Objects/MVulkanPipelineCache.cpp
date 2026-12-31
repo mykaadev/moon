@@ -30,7 +30,7 @@ MVulkanPipelineCache::MVulkanPipelineCache(VkDevice InDevice)
         Cache = VK_NULL_HANDLE;
         return;
     }
-    vkGetPipelineCacheData(Device, Cache, &LoadedBytes, nullptr);
+    vkGetPipelineCacheData(Device, Cache, &SavedBytes, nullptr);
 }
 
 MVulkanPipelineCache::~MVulkanPipelineCache()
@@ -72,10 +72,10 @@ TArray<uint8> MVulkanPipelineCache::Load(FStringView Path)
     return LHashLibrary::Bytes(0, Bytes) == Hash ? Bytes : TArray<uint8>();
 }
 
-void MVulkanPipelineCache::Save() const
+void MVulkanPipelineCache::Save()
 {
     size_t Count = 0;
-    if (Path.IsEmpty() || vkGetPipelineCacheData(Device, Cache, &Count, nullptr) != VK_SUCCESS || Count <= LoadedBytes)
+    if (Path.IsEmpty() || vkGetPipelineCacheData(Device, Cache, &Count, nullptr) != VK_SUCCESS || Count <= SavedBytes)
     {
         return;
     }
@@ -94,5 +94,7 @@ void MVulkanPipelineCache::Save() const
     if (const TResult<void> Written = LFileSystemLibrary::WriteBinaryFile(Path, File); Written.IsError())
     {
         LLogLibrary::Warning(LogPipelineCache, "The next start takes longer: {}", Written.GetError().Message);
+        return;
     }
+    SavedBytes = Count;
 }

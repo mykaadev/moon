@@ -25,6 +25,15 @@ public: // Functions
     /** True when frames wait for the display, as r.VSync asks */
     [[nodiscard]] bool IsVSync() const;
 
+    /** True once the GPU took a frame no more, as when its driver ended. The program can only end then */
+    [[nodiscard]] bool HasStopped() const;
+
+    /** Waits for the GPU and keeps the pipelines made so far, as the program may be ended while it is away */
+    void PrepareAway();
+
+    /** Drops the surface of the window, as a phone does; the next frame makes it again. For tests */
+    void DropSurface();
+
     /** Draws the game into the part of the window at Position, Size pixels, until ResetViewport */
     void SetViewport(FVector2 Position, FVector2 Size);
 

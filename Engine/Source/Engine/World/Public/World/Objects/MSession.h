@@ -56,6 +56,9 @@ public: // Functions
     /** Tells each subsystem, through OnPaused, that the game holds or goes on */
     void SetPaused(bool bPaused);
 
+    /** Tells each subsystem, through OnAway, that the program goes away or is back */
+    void SetAway(bool bAway);
+
 private:
     // Worlds run the session's subsystems
     friend class MWorld;

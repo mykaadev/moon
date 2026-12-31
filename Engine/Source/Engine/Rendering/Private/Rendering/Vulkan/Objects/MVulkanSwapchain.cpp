@@ -2,50 +2,31 @@
 
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
 
+#include <SDL3/SDL_vulkan.h>
+
 static constexpr FLogCategory LogVulkan = FLogCategory("Vulkan");
 
-MVulkanSwapchain::MVulkanSwapchain(MVulkanDevice& InDevice)
-    : Device(InDevice)
+MVulkanSwapchain::MVulkanSwapchain(MVulkanDevice& InDevice, SDL_Window& InWindow, VkSurfaceKHR InSurface)
+    : Device(InDevice), Window(InWindow), Surface(InSurface)
 {
 }
 
 MVulkanSwapchain::~MVulkanSwapchain()
 {
-    vkDeviceWaitIdle(Device.GetDevice());
-    DestroySemaphores();
-    if (Swapchain != VK_NULL_HANDLE)
-    {
-        vkDestroySwapchainKHR(Device.GetDevice(), Swapchain, nullptr);
-    }
+    DropSurface();
 }
 
 bool MVulkanSwapchain::Acquire(VkExtent2D Size, VkSemaphore Ready, uint32& OutImage)
 {
-    if (Size.width == 0 || Size.height == 0)
+    if (Size.width == 0 || Size.height == 0 || (Surface == VK_NULL_HANDLE && !MakeSurface()))
     {
         return false;
     }
-    if ((bStale || Size.width != Extent.width || Size.height != Extent.height) && !Recreate(Size))
+    if ((bStale || Size.width != AskedSize.width || Size.height != AskedSize.height) && !Recreate(Size))
     {
         return false;
     }
-    const VkResult Result =
-        vkAcquireNextImageKHR(Device.GetDevice(), Swapchain, UINT64_MAX, Ready, VK_NULL_HANDLE, &OutImage);
-    if (Result == VK_ERROR_OUT_OF_DATE_KHR)
-    {
-        bStale = true;
-        return false;
-    }
-    if (Result == VK_SUBOPTIMAL_KHR)
-    {
-        bStale = true;
-    }
-    else if (Result != VK_SUCCESS)
-    {
-        LLogLibrary::Warning(LogVulkan, "Cannot take the next window image: Vulkan error {}.", static_cast<int32>(Result));
-        return false;
-    }
-    return true;
+    return Check(vkAcquireNextImageKHR(Device.GetDevice(), Swapchain, UINT64_MAX, Ready, VK_NULL_HANDLE, &OutImage), "take the next window image");
 }
 
 void MVulkanSwapchain::Present(uint32 Image)
@@ -58,15 +39,65 @@ void MVulkanSwapchain::Present(uint32 Image)
     Info.swapchainCount = 1;
     Info.pSwapchains = &Swapchain;
     Info.pImageIndices = &Image;
-    const VkResult Result = vkQueuePresentKHR(Device.GetQueue(), &Info);
-    if (Result == VK_ERROR_OUT_OF_DATE_KHR || Result == VK_SUBOPTIMAL_KHR)
+    Check(vkQueuePresentKHR(Device.GetQueue(), &Info), "show the frame");
+}
+
+bool MVulkanSwapchain::Check(VkResult Result, FStringView Doing)
+{
+    switch (Result)
     {
+    case VK_SUCCESS:
+        return true;
+    case VK_SUBOPTIMAL_KHR:
         bStale = true;
+        return true;
+    case VK_ERROR_OUT_OF_DATE_KHR:
+        bStale = true;
+        return false;
+    case VK_ERROR_SURFACE_LOST_KHR:
+        DropSurface();
+        return false;
+    default:
+        LLogLibrary::Warning(LogVulkan, "Cannot {}: Vulkan error {}.", Doing, static_cast<int32>(Result));
+        return false;
     }
-    else if (Result != VK_SUCCESS)
+}
+
+bool MVulkanSwapchain::MakeSurface()
+{
+    // Without a word when it fails: a phone's window has none for a moment
+    if (!SDL_Vulkan_CreateSurface(&Window, Device.GetInstance(), nullptr, &Surface))
     {
-        LLogLibrary::Warning(LogVulkan, "Cannot show the frame: Vulkan error {}.", static_cast<int32>(Result));
+        Surface = VK_NULL_HANDLE;
+        return false;
     }
+    VkBool32 bPresents = VK_FALSE;
+    vkGetPhysicalDeviceSurfaceSupportKHR(Device.GetPhysicalDevice(), Device.GetQueueFamily(), Surface, &bPresents);
+    if (bPresents == VK_FALSE)
+    {
+        DropSurface();
+        return false;
+    }
+    LLogLibrary::Info(LogVulkan, "Made the window's surface again.");
+    return true;
+}
+
+void MVulkanSwapchain::DropSurface()
+{
+    vkDeviceWaitIdle(Device.GetDevice());
+    DestroySemaphores();
+    Images.Clear();
+    if (Swapchain != VK_NULL_HANDLE)
+    {
+        vkDestroySwapchainKHR(Device.GetDevice(), Swapchain, nullptr);
+        Swapchain = VK_NULL_HANDLE;
+    }
+    if (Surface != VK_NULL_HANDLE)
+    {
+        vkDestroySurfaceKHR(Device.GetInstance(), Surface, nullptr);
+        Surface = VK_NULL_HANDLE;
+    }
+    bStale = true;
 }
 
 void MVulkanSwapchain::SetVSync(bool bEnabled)
@@ -81,9 +112,11 @@ void MVulkanSwapchain::SetVSync(bool bEnabled)
 bool MVulkanSwapchain::Recreate(VkExtent2D Size)
 {
     const VkPhysicalDevice PhysicalDevice = Device.GetPhysicalDevice();
-    const VkSurfaceKHR Surface = Device.GetSurface();
     VkSurfaceCapabilitiesKHR Capabilities;
-    vkGetPhysicalDeviceSurfaceCapabilitiesKHR(PhysicalDevice, Surface, &Capabilities);
+    if (!Check(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(PhysicalDevice, Surface, &Capabilities), "ask what the window can show"))
+    {
+        return false;
+    }
 
     // The surface may fix the size; otherwise the window's
     VkExtent2D NewExtent = Capabilities.currentExtent;
@@ -125,7 +158,7 @@ bool MVulkanSwapchain::Recreate(VkExtent2D Size)
     Info.imageUsage = VK_IMAGE_USAGE_TRANSFER_DST_BIT;
     Info.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
     Info.preTransform = Capabilities.currentTransform;
-    Info.compositeAlpha = VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR;
+    Info.compositeAlpha = PickAlpha(Capabilities.supportedCompositeAlpha);
     Info.presentMode = Mode;
     Info.clipped = VK_TRUE;
     Info.oldSwapchain = Old;
@@ -140,12 +173,13 @@ bool MVulkanSwapchain::Recreate(VkExtent2D Size)
     if (Result != VK_SUCCESS)
     {
         Swapchain = VK_NULL_HANDLE;
-        LLogLibrary::Error(LogVulkan, "Cannot create the window's images: Vulkan error {}.", static_cast<int32>(Result));
-        return false;
+        bStale = true;
+        return Check(Result, "create the window's images");
     }
 
     ReadImages();
     Extent = NewExtent;
+    AskedSize = Size;
     bStale = false;
     return true;
 }
@@ -153,7 +187,7 @@ bool MVulkanSwapchain::Recreate(VkExtent2D Size)
 VkSurfaceFormatKHR MVulkanSwapchain::PickFormat() const
 {
     const TArray<VkSurfaceFormatKHR> Formats = MVulkanDevice::GetList<VkSurfaceFormatKHR>(
-        vkGetPhysicalDeviceSurfaceFormatsKHR, Device.GetPhysicalDevice(), Device.GetSurface());
+        vkGetPhysicalDeviceSurfaceFormatsKHR, Device.GetPhysicalDevice(), Surface);
     for (const VkSurfaceFormatKHR& Candidate : Formats)
     {
         if ((Candidate.format == VK_FORMAT_B8G8R8A8_UNORM || Candidate.format == VK_FORMAT_R8G8B8A8_UNORM)
@@ -166,6 +200,18 @@ VkSurfaceFormatKHR MVulkanSwapchain::PickFormat() const
     return Formats.IsEmpty() ? Fallback : Formats[0];
 }
 
+VkCompositeAlphaFlagBitsKHR MVulkanSwapchain::PickAlpha(VkCompositeAlphaFlagsKHR Supported)
+{
+    for (const VkCompositeAlphaFlagBitsKHR Alpha : {VK_COMPOSITE_ALPHA_OPAQUE_BIT_KHR, VK_COMPOSITE_ALPHA_INHERIT_BIT_KHR, VK_COMPOSITE_ALPHA_PRE_MULTIPLIED_BIT_KHR})
+    {
+        if ((Supported & Alpha) != 0)
+        {
+            return Alpha;
+        }
+    }
+    return VK_COMPOSITE_ALPHA_POST_MULTIPLIED_BIT_KHR;
+}
+
 VkPresentModeKHR MVulkanSwapchain::PickPresentMode() const
 {
     if (bVSync)
@@ -173,7 +219,7 @@ VkPresentModeKHR MVulkanSwapchain::PickPresentMode() const
         return VK_PRESENT_MODE_FIFO_KHR;
     }
     const TArray<VkPresentModeKHR> Modes = MVulkanDevice::GetList<VkPresentModeKHR>(
-        vkGetPhysicalDeviceSurfacePresentModesKHR, Device.GetPhysicalDevice(), Device.GetSurface());
+        vkGetPhysicalDeviceSurfacePresentModesKHR, Device.GetPhysicalDevice(), Surface);
     for (const VkPresentModeKHR Mode : {VK_PRESENT_MODE_MAILBOX_KHR, VK_PRESENT_MODE_IMMEDIATE_KHR})
     {
         if (Modes.Contains(Mode))

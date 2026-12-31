@@ -25,6 +25,9 @@ public: // Functions
     /** Ends the game or the prefab's simulation and throws the play world away */
     void Stop();
 
+    /** Tells the game, if one plays, that the editor goes away or is back */
+    void TellAway(bool bAway);
+
     /** Pauses the game, or lets it run again */
     void TogglePause();
 

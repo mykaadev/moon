@@ -67,6 +67,12 @@ MVulkanDevice::~MVulkanDevice()
     }
 }
 
+void MVulkanDevice::PrepareAway()
+{
+    vkDeviceWaitIdle(Device);
+    Pipelines->Save();
+}
+
 TOptional<int64> MVulkanDevice::GetTraceOffset(uint64& OutGpuTicks) const
 {
     if (!bCalibratedTimestamps)

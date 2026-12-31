@@ -272,7 +272,12 @@ void MVulkanFrames::SubmitCommands(FFrameSlot& Slot)
         ENGINE_TRACE_SCOPE("Render.Submit");
         Result = vkQueueSubmit2(Device.GetQueue(), 1, &SubmitInfo, Slot.Done);
     }
-    ENGINE_CHECKF(Result == VK_SUCCESS, "Cannot submit the frame: Vulkan error {}.", static_cast<int32>(Result));
+    if (Result != VK_SUCCESS)
+    {
+        LLogLibrary::Error(LogVulkanFrames, "Cannot submit the frame: Vulkan error {}.", static_cast<int32>(Result));
+        bStopped = true;
+        return;
+    }
     Slot.bTimed = Device.CanTimestamp();
     Slot.TraceFrame = LTraceLibrary::GetFrameIndex();
     Slot.SubmitNanoseconds = LTraceLibrary::Now();
@@ -325,7 +330,7 @@ TOptional<FLightProbe> MVulkanFrames::GetLightProbe(const FVulkanImage* Target) 
 
 TResult<FImage> MVulkanFrames::ReadBack()
 {
-    if (!ReadBackBuffer.IsValid())
+    if (!ReadBackBuffer.IsValid() || bStopped)
     {
         return MakeError("No frame was read back.");
     }
@@ -346,7 +351,7 @@ TResult<FImage> MVulkanFrames::ReadBack()
 
 void MVulkanFrames::Present()
 {
-    if (AcquiredImage.IsSet())
+    if (AcquiredImage.IsSet() && !bStopped)
     {
         ENGINE_TRACE_SCOPE("Render.QueuePresent");
         Swapchain->Present(AcquiredImage.GetValue());

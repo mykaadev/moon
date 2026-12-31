@@ -22,6 +22,9 @@ private: // Functions
     /** camera: views the world through the camera Name; without a name, lists the cameras */
     [[nodiscard]] static TResult<struct FCommandResult> Camera(class MApplication& Application, FStringView Name);
 
+    /** away: lets the program go away for Seconds */
+    [[nodiscard]] static TResult<struct FCommandResult> Away(class MApplication& Application, FStringView Seconds);
+
     /** exposure: makes the view camera's exposure automatic, or fixes it at the exposure value in Value */
     [[nodiscard]] static TResult<struct FCommandResult> Exposure(class MApplication& Application, FStringView Value);
 #endif

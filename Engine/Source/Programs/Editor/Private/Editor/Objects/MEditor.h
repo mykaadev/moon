@@ -37,6 +37,7 @@ public: // Functions
     void OnUpdate(class MApplication& InApplication, float DeltaTime) override;
     void OnRender(class MRenderer& Renderer) override;
     void OnWorldReset() override;
+    void OnAway(class MApplication& InApplication, bool bAway) override;
     bool OnCloseRequested(class MApplication& InApplication) override;
 
     /** A game that quits stops Play; the editor stays open */

@@ -151,14 +151,14 @@ TEST_CASE("Held sounds wait on the device and go on afterwards")
     REQUIRE(Audio.HasDevice());
 
     // The last tenth of a second is still there after three times as long
-    Audio.SetHeld(true);
+    Audio.OnAway(true);
     const FSoundHandle Handle = Audio.Play(FAudioTest::MakeSound());
     Audio.Seek(Handle, 0.9f);
     LSystemLibrary::Sleep(0.3);
     Audio.Update(0.0f);
     CHECK(Audio.IsPlaying(Handle));
 
-    Audio.SetHeld(false);
+    Audio.OnAway(false);
     for (int32 Attempt = 0; Attempt < 100 && Audio.IsPlaying(Handle); ++Attempt)
     {
         LSystemLibrary::Sleep(0.05);

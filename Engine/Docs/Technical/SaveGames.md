@@ -52,6 +52,8 @@ const TResult<void> Saved = Application.GetSaveGames().Save("Progress", Progress
 
 A save replaces the one before it. If the game stops in the middle of a save, the old save stays good.
 
+To save when the player leaves the game, use `OnAway`. Refer to [When the game goes away](Architecture.md#when-the-game-goes-away).
+
 ## Common tasks
 
 ### Offer more than one slot

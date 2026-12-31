@@ -512,6 +512,15 @@ void SInputSubsystem::CloseGamepad()
     Current.GamepadAxes.Fill(0.0f);
 }
 
+void SInputSubsystem::OnAway(bool bAway)
+{
+    // What the player lets go of meanwhile never sends an event
+    if (bAway)
+    {
+        ReleaseAll();
+    }
+}
+
 void SInputSubsystem::ReleaseAll()
 {
     Current.Keys.Fill(false);

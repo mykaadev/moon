@@ -172,6 +172,16 @@ bool MWindow::IsMinimized() const
     return (SDL_GetWindowFlags(Handle) & SDL_WINDOW_MINIMIZED) != 0;
 }
 
+bool MWindow::HasFocus() const
+{
+    return (SDL_GetWindowFlags(Handle) & SDL_WINDOW_INPUT_FOCUS) != 0;
+}
+
+void MWindow::WaitForEvents(double Seconds) const
+{
+    SDL_WaitEventTimeout(nullptr, static_cast<Sint32>(Seconds * 1000.0));
+}
+
 float MWindow::GetUIScale() const
 {
     const float PixelDensity = LMathLibrary::Max(SDL_GetWindowPixelDensity(Handle), 1.0f);

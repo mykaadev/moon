@@ -88,6 +88,14 @@ void MSession::SetPaused(bool bPaused)
     }
 }
 
+void MSession::SetAway(bool bAway)
+{
+    for (int32 Index = 0; Index < Subsystems.Num(); ++Index)
+    {
+        Subsystems[Index].Subsystem->OnAway(bAway);
+    }
+}
+
 void MSession::TakeUnstarted(TArray<SSubsystem*>& OutStarting)
 {
     for (FSubsystemEntry& Entry : Subsystems)

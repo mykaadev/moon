@@ -197,6 +197,11 @@ void MEditor::OnWorldReset()
     Selected.ClearEntities();
 }
 
+void MEditor::OnAway(MApplication&, bool bAway)
+{
+    Play.TellAway(bAway);
+}
+
 void MEditor::OnQuitGame(MApplication&, int32 /*ExitCode*/)
 {
     if (IsPlaying())

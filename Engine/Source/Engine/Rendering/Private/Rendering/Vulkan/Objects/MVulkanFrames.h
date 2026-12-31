@@ -39,6 +39,9 @@ public: // Functions
     /** Shows the submitted frame in the window, if there is one */
     void Present();
 
+    /** True once the GPU refused a frame, as when its driver ended; nothing is drawn from then on */
+    [[nodiscard]] bool HasStopped() const { return bStopped; }
+
     /** Makes the pipeline of a pass after the tonemap; passes are numbered in the order they are added */
     TResult<void> AddPostProcess(const struct FPostProcessDesc& Desc);
 
@@ -218,6 +221,9 @@ private: // Variables
 
     /** Draws grids of tiles among the sprites */
     TUniquePtr<class MVulkanTiles> Tiles;
+
+    /** True once the GPU refused a frame */
+    bool bStopped = false;
 
     /** True while the UI draws with Vulkan */
     bool bUIStarted = false;

@@ -130,6 +130,27 @@ A fixed step and an update use the same order:
 
 In each group, subsystems run before behaviors.
 
+### When the game goes away
+
+A minimized window shows nothing, so the game runs no frames then, and all sounds hold. A phone does the same with a game in the background, and it may end the game there without a word. So save in `OnAway`, the last function that is sure to run:
+
+```cpp
+void MMyGame::OnAway(MApplication& Application, bool bAway)
+{
+    if (bAway)
+    {
+        SaveProgress(Application);
+        OpenPauseMenu();
+    }
+}
+```
+
+It runs again with `false` when the game is back. Subsystems have the same function: `SSubsystem::OnAway`.
+
+By default, a game goes on while the player is in another window. To let it wait then too, turn on **Pause Without Focus** in **Edit > Settings > Window**.
+
+To try it, type `away` in the command bar while the game plays. The game goes away for a second.
+
 ## Threads
 
 | Thread | Work |

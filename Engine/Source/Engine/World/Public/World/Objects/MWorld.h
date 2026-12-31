@@ -83,6 +83,9 @@ public: // Functions
     /** Tells each of the world's own subsystems through OnPaused that the game holds or goes on */
     void SetPaused(bool bPaused);
 
+    /** Tells each of the world's own subsystems through OnAway that the program goes away or is back */
+    void SetAway(bool bAway);
+
     /** Runs Function for every entity with all the components */
     template <typename... ComponentTypes, typename FunctionType>
     void Each(FunctionType&& Function);

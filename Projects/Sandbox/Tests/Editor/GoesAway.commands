@@ -1,0 +1,22 @@
+# The program goes away in the middle of a game, as a phone does with it, and takes the game up where it was
+scene.open --scene=Scenes/Rendering/LightReference
+play.start
+script.wait --frames=6
+script.key --key=W --down
+script.wait --frames=3
+script.expect --action=FreeCameraMove
+away --seconds=0.3
+script.wait --frames=2
+# The key that was down when it went away is up: nobody tells when it is let go meanwhile
+script.expect --action=FreeCameraMove --missing
+script.key --key=W --up
+script.wait --frames=3
+surface.drop
+script.wait --frames=3
+script.key --key=W --down
+script.wait --frames=10
+script.expect --action=FreeCameraMove
+script.expect --entity=Camera --moved
+script.key --key=W --up
+script.wait --frames=3
+play.stop

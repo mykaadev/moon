@@ -30,6 +30,10 @@ public: // Functions
     /** Called before the game's world is replaced, while its entities exist */
     virtual void OnWorldReset() {}
 
+    /** Called when the program goes away, such as a minimized window or a game in the background of a phone, and when it is back. No frame runs in
+     * between, and a phone may end the program there, so a game saves here */
+    virtual void OnAway(class MApplication& /*Application*/, bool /*bAway*/) {}
+
     /** Called after an update in which the game called QuitGame; the default exits */
     virtual void OnQuitGame(class MApplication& Application, int32 ExitCode);
 

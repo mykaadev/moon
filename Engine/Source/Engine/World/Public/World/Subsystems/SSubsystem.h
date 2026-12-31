@@ -26,6 +26,10 @@ public: // Functions
     /** Runs when the game world holds or goes on; the editor holds it while editing */
     virtual void OnPaused([[maybe_unused]] bool bPaused) {}
 
+    /** Runs when the program goes away, such as a minimized window or a game in the background of a phone, and when it is back. No frame runs in
+     * between, and a phone may end the program there, so what must be kept is saved here */
+    virtual void OnAway([[maybe_unused]] bool bAway) {}
+
     /** Runs once in World, before the subsystem's first step there */
     virtual void OnStart([[maybe_unused]] class MWorld& World) {}
 

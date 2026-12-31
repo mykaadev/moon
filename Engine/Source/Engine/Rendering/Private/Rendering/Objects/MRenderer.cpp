@@ -44,7 +44,7 @@ TResult<TUniquePtr<MRenderer>> MRenderer::Create(
     Renderer->Store = Store.StealValue();
     if (bShows)
     {
-        Renderer->Swapchain = MakeUnique<MVulkanSwapchain>(*Renderer->Device);
+        Renderer->Swapchain = MakeUnique<MVulkanSwapchain>(*Renderer->Device, *Window.GetPlatformHandle(), Renderer->Device->TakeSurface());
     }
     Renderer->ApplySettings();
     TResult<TUniquePtr<MVulkanFrames>> Frames = MVulkanFrames::Create(
@@ -118,6 +118,24 @@ TResult<void> MRenderer::AddPostProcesses(const MPostProcessRegistry& PostProces
 bool MRenderer::IsVSync() const
 {
     return Settings->GetSettings<FRenderSettings>().bVSync;
+}
+
+bool MRenderer::HasStopped() const
+{
+    return Frames->HasStopped();
+}
+
+void MRenderer::PrepareAway()
+{
+    Device->PrepareAway();
+}
+
+void MRenderer::DropSurface()
+{
+    if (Swapchain.IsValid())
+    {
+        Swapchain->DropSurface();
+    }
 }
 
 void MRenderer::ApplySettings()

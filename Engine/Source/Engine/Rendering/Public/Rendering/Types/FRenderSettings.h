@@ -18,6 +18,10 @@ struct FRenderSettings final
     MPROPERTY(Setting, Tooltip("Wait for the display between frames"))
     bool bVSync = true;
 
+    /** The most frames in a second; 0 for as many as there can be */
+    MPROPERTY(Setting, ClampMin(0), Tooltip("The most frames in a second, to save power and heat. 0 is no limit"))
+    int32 MaxFrameRate = 0;
+
     /** True when the pages of the sun's shadow map are kept over frames */
     MPROPERTY(Setting, Advanced, Tooltip("Keep the pages of the sun's shadow map over frames, drawing again only where casters changed"))
     bool bShadowCache = true;

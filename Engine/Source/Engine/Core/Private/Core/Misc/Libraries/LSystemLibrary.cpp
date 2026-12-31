@@ -62,6 +62,21 @@ FString LSystemLibrary::GetLocalFileStamp()
 
 void LSystemLibrary::Sleep(double Seconds)
 {
+#if defined(_WIN32)
+    // The usual sleep of Windows ends up to 15 milliseconds late
+    if (const HANDLE Timer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION, TIMER_ALL_ACCESS); Timer != nullptr)
+    {
+        // In steps of 100 nanoseconds, negative for a time from now
+        LARGE_INTEGER Due;
+        Due.QuadPart = -static_cast<LONGLONG>(Seconds * 1.0e7);
+        const bool bSlept = SetWaitableTimer(Timer, &Due, 0, nullptr, nullptr, FALSE) != 0 && WaitForSingleObject(Timer, INFINITE) == WAIT_OBJECT_0;
+        CloseHandle(Timer);
+        if (bSlept)
+        {
+            return;
+        }
+    }
+#endif
     std::this_thread::sleep_for(std::chrono::duration<double>(Seconds));
 }
 

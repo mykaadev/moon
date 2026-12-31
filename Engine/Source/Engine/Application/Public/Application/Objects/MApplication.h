@@ -101,6 +101,13 @@ public: // Functions
     /** Stops or resumes stepping the game's world and holds its sounds */
     void SetWorldRunning(bool bRunning);
 
+    /** True while the program is away: its window is minimized, it is in the background of a phone, or the player is in another window and
+     * window.PauseWithoutFocus is on. No frame runs then */
+    [[nodiscard]] bool IsAway() const { return bAway; }
+
+    /** Goes away for Seconds, as if the window were minimized, to try what the game does then */
+    void GoAway(double Seconds);
+
     /** While the world is stopped, takes the next Count fixed steps of it */
     void StepWorld(int32 Count = 1) { WorldStepsLeft = Count; }
 
@@ -246,6 +253,12 @@ private:
     /** Starts timing Phase of the frame in the benchmark, when there is one */
     void StartBenchmarkPhase(EBenchmarkPhase Phase);
 
+    /** True while there is a reason to be away */
+    [[nodiscard]] bool ShouldBeAway() const;
+
+    /** Tells Client, the world and the session that the program goes away or is back, when that changed */
+    void SetAway(class MApplicationClient& Client, bool bInAway);
+
     /** Ends the benchmark's frame, spent waiting for assets or not; ends the run when it is done */
     void EndBenchmarkFrame(bool bWaiting);
 
@@ -253,6 +266,9 @@ private:
     void UpdateLoadWait();
 
 private: // Variables
+    /** How long the program waits for an event at a time while it is away, in seconds */
+    static constexpr double AwayWaitSeconds = 0.1;
+
     /** The settings the application started with */
     FApplicationDesc Desc;
 
@@ -315,6 +331,12 @@ private: // Variables
 
     /** True while the loop steps the game's world */
     bool bWorldRunning = true;
+
+    /** True while the program is away */
+    bool bAway = false;
+
+    /** Until when GoAway asked for it, in nanoseconds of the system's steady clock */
+    uint64 AwayUntil = 0;
 
     /** How many of the next fixed steps a stopped world takes */
     int32 WorldStepsLeft = 0;
