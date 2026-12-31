@@ -41,6 +41,19 @@ Window
 
 The CPU can prepare one frame while the GPU draws the one before it.
 
+## What the graphics card must have
+
+The engine has two lists of features, in `MVulkanDeviceStartup.cpp`:
+
+- **Base**: what each program needs. 2D scenes, tiles, 2D lights, fog and water, and the UI draw with it.
+- **Scene**: what 3D scenes need besides, such as geometry shaders and 64-bit numbers.
+
+A graphics card without the scene features still runs the engine and draws 2D. A 3D scene stays empty there, and the log says why. If the computer has more than one graphics card, the engine prefers one that draws 3D.
+
+The pipelines follow the same split. `MVulkanFramePipelines` holds those that need only the base, and the engine makes them when it starts. `MVulkanScenePipelines` holds the 3D ones, and the engine makes them when the first 3D view draws. So a 2D game never waits for them.
+
+To try a game with the base alone, start it with `-GpuBase`. A `static_assert` in each of the two files stops the build when a shader asks for more than its list gives.
+
 ## The 3D passes
 
 `MVulkanScene::RecordLit` runs these passes in order. The zone is the name that you see in [Profiling](Profiling.md).
@@ -195,7 +208,7 @@ Some files have no entry point, because other shaders import them:
 | `GraphVersion.slang` | The shaders of an empty graph, whose code tells this version of those shaders from others |
 | `PostProcess.slang` | What a module's post process reads: `FPostProcessInput`, `FPostProcessConstants`, `ReadPicture` and `ReadPixel`, and the functions that [read the scene's depth](#read-the-scenes-depth). It imports `Common` for you |
 
-The graphics driver turns shaders into pipelines when a program starts, which takes seconds. The engine keeps the result in a file for each program, so the next start only reads it. The files are in the folder `PipelineCache` of the engine's user folder, on Windows `%APPDATA%/Engine`. You can delete them at any time: the next start makes them again.
+The build checks that each compiled shader keeps the rules of SPIR-V, the format that the driver reads. The graphics driver turns the shaders into pipelines, which takes seconds the first time. The engine keeps the result in a file for each program, so the next start only reads it. The files are in the folder `PipelineCache` of the engine's user folder, on Windows `%APPDATA%/Engine`. You can delete them at any time: the next start makes them again.
 
 A module's own shaders can import these files too. The build looks for them in the engine's `Shaders` folder.
 
@@ -210,7 +223,7 @@ This example adds a pass named `Contours`. It draws one triangle that covers the
 3. Add the constants of the shader to `Vulkan/VulkanShaderTypes.h`, with the same fields.
 4. Add `Contours` to the `EScenePipeline` enum.
 5. In `MVulkanScenePipelines.cpp`, include the two files that the build makes: `Shaders/Contours.spv.h` and `Shaders/Contours.layout.h`.
-6. In the same file, check the constants:
+6. In the same file, add `ContoursSpirv` to the `static_assert` with `AsksOnly`, and check the constants:
 
    ```cpp
    static_assert(LShaderLayoutLibrary::Matches<FContoursConstants>(ContoursLayout, "FContoursConstants"));
@@ -444,7 +457,9 @@ The mode then appears in the **Show** menu and in the `show` command. [View Mode
 | `MVulkanFrames` | Records and sends the GPU commands |
 | `MVulkanScene` | Runs the 3D passes |
 | `LVulkanSceneGroupsLibrary`, `LVulkanDetailRulesLibrary`, `LVulkanCullingLibrary`, `LVulkanShadowsLibrary`, `LVulkanMeshPassLibrary`, `LVulkanSkyLibrary`, `LVulkanCloudsLibrary`, `LVulkanFogLibrary`, `LVulkanSeeThroughLibrary`, `LVulkanAntiAliasingLibrary`, `LVulkanPostProcessLibrary` | The passes. `LVulkanSeeThroughLibrary` draws water and glass |
-| `MVulkanScenePipelines` | The shaders and pipelines of the 3D passes, and of the post processes that modules add |
+| `MVulkanFramePipelines` | The shaders and pipelines of 2D scenes, and of the post processes that modules add |
+| `MVulkanScenePipelines` | The shaders and pipelines of the 3D passes |
+| `MVulkanPipelines` | What both do: make pipelines, bind them, and make them again when a shader changes |
 | `MVulkanPipelineBatch` | Pipelines that threads of their own make while the frames go on |
 | `MPostProcessRegistry`, `FPostProcessDesc` | The post processes that modules register |
 | `MVulkanPipelineCache` | The pipelines that the driver built before, in a file |

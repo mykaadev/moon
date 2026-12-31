@@ -101,7 +101,7 @@ TResult<void> MApplication::StartPlatform()
     }
 
     TResult<TUniquePtr<MRenderer>> NewRenderer = MRenderer::Create(
-        *Window, Settings, Registries.GetRegistry<MDetailRulesRegistry>(), Desc.bValidation);
+        *Window, Settings, Registries.GetRegistry<MDetailRulesRegistry>(), Desc.Renderer);
     ENGINE_RETURN_IF_ERROR(NewRenderer);
     Renderer = NewRenderer.StealValue();
     ENGINE_RETURN_IF_ERROR(Renderer->AddPostProcesses(Registries.GetRegistry<MPostProcessRegistry>()));

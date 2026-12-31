@@ -9,9 +9,9 @@
 class MRenderer final
 {
 public: // Functions
-    /** Starts the GPU for Window, and follows Settings and the detail rules in Rules; all three must outlive the renderer */
+    /** Starts the GPU as Desc says for Window, and follows Settings and the detail rules in Rules; all three must outlive the renderer */
     [[nodiscard]] static TResult<TUniquePtr<MRenderer>> Create(const class MWindow& Window, class MSettingRegistry& Settings,
-        const class MDetailRulesRegistry& Rules, bool bValidation);
+        const class MDetailRulesRegistry& Rules, const struct FRendererDesc& Desc);
 
     /** Waits for the GPU, then releases it */
     ~MRenderer();

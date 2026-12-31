@@ -9,6 +9,7 @@
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
 #include "Rendering/Vulkan/Objects/MVulkanFlatLights.h"
 #include "Rendering/Vulkan/Objects/MVulkanFlatPosts.h"
+#include "Rendering/Vulkan/Objects/MVulkanFramePipelines.h"
 #include "Rendering/Vulkan/Objects/MVulkanScene.h"
 #include "Rendering/Vulkan/Objects/MVulkanSwapchain.h"
 #include "Rendering/Vulkan/Objects/MVulkanTiles.h"
@@ -50,6 +51,7 @@ MVulkanFrames::~MVulkanFrames()
     FlatLights.Reset();
     FlatPosts.Reset();
     Tiles.Reset();
+    Pipelines.Reset();
     for (FFrameSlot& Slot : Slots)
     {
         vkDestroyCommandPool(Handle, Slot.Pool, nullptr);
@@ -85,6 +87,7 @@ void MVulkanFrames::BeginFrame(VkExtent2D Size)
     Scene->ReleaseUnused(FrameNumber);
     FlatLights->ReleaseUnused(FrameNumber);
     FlatPosts->ReleaseUnused(FrameNumber);
+    (void)Pipelines->TakeReloaded();
     Scene->UseReloaded();
     Slot.FrameNumber = FrameNumber;
     AcquiredImage.Reset();
@@ -420,6 +423,9 @@ TResult<void> MVulkanFrames::CreateObjects(const MVulkanAssetStore& Meshes)
             return MakeError("Cannot allocate a frame's command buffer.");
         }
     }
+    TResult<TUniquePtr<MVulkanFramePipelines>> CreatedPipelines = MVulkanFramePipelines::Create(Device);
+    ENGINE_RETURN_IF_ERROR(CreatedPipelines);
+    Pipelines = CreatedPipelines.StealValue();
     TResult<TUniquePtr<MVulkanScene>> CreatedScene = MVulkanScene::Create(Device, Meshes);
     ENGINE_RETURN_IF_ERROR(CreatedScene);
     Scene = CreatedScene.StealValue();

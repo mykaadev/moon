@@ -8,6 +8,7 @@
 #include "Rendering/Vulkan/Libraries/LVulkanSceneDrawsLibrary.h"
 #include "Rendering/Vulkan/Objects/MGpuZone.h"
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
+#include "Rendering/Vulkan/Objects/MVulkanFramePipelines.h"
 #include "Rendering/Vulkan/Objects/MVulkanFrames.h"
 
 #include <cstring>
@@ -151,7 +152,7 @@ void LVulkanPostProcessLibrary::RecordPostProcesses(FVulkanScenePass& Pass)
         LVulkanBarriersLibrary::Use(Commands, Pass.Frame, Used);
 
         // Written once for the first pass that reads depth; the others keep address 0
-        const bool bReadsDepth = Pass.Pipelines->ReadsDepth(Run.Pass);
+        const bool bReadsDepth = Pass.Frames->GetPipelines().ReadsDepth(Run.Pass);
         if (bReadsDepth && Scene == 0)
         {
             Scene = WriteScene(Pass);
@@ -182,7 +183,7 @@ void LVulkanPostProcessLibrary::DrawTonemap(FVulkanScenePass& Pass)
         Input.Texture = Last.TextureIndex;
         Input.Frame = Pass.State->Turn;
         Input.Size = FVector2(static_cast<float>(Last.Extent.width), static_cast<float>(Last.Extent.height));
-        LVulkanSceneDrawsLibrary::Draw(Pass, EScenePipeline::PostComposite, Input);
+        LVulkanSceneDrawsLibrary::DrawPostComposite(Pass, Input);
         return;
     }
     LVulkanSceneDrawsLibrary::Draw(Pass, EScenePipeline::Tonemap, GetTonemapConstants(Pass));
@@ -222,7 +223,7 @@ int32 LVulkanPostProcessLibrary::CountPostProcesses(const FVulkanScenePass& Pass
 
 bool LVulkanPostProcessLibrary::HasPipeline(const FVulkanScenePass& Pass, const FPostProcessRun& Run)
 {
-    return Run.Pass >= 0 && Run.Pass < Pass.Pipelines->GetPostProcessCount();
+    return Run.Pass >= 0 && Run.Pass < Pass.Frames->GetPipelines().GetPostProcessCount();
 }
 
 VkDeviceAddress LVulkanPostProcessLibrary::WriteScene(FVulkanScenePass& Pass)

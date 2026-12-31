@@ -7,6 +7,7 @@
 #include "Rendering/Vulkan/Libraries/LVulkanVisibilityLibrary.h"
 #include "Rendering/Vulkan/Objects/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
+#include "Rendering/Vulkan/Objects/MVulkanFramePipelines.h"
 #include "Rendering/Vulkan/Objects/MVulkanFrames.h"
 #include "Rendering/Vulkan/Types/VulkanShaderTypes.h"
 
@@ -220,10 +221,19 @@ void LVulkanSceneDrawsLibrary::DrawPostProcess(
     FVulkanScenePass& Pass, FVulkanImage& Target, int32 Index, const FPostProcessConstants& Constants)
 {
     BeginOver(Pass, Target, false);
-    Pass.Pipelines->BindPostProcess(Pass.Commands, Index);
-    Pass.Pipelines->PushConstants(Pass.Commands, Constants);
+    const MVulkanFramePipelines& Pipelines = Pass.Frames->GetPipelines();
+    Pipelines.BindPostProcess(Pass.Commands, Index);
+    Pipelines.PushConstants(Pass.Commands, Constants);
     DrawBound(Pass, 3, 1);
     vkCmdEndRendering(Pass.Commands);
+}
+
+void LVulkanSceneDrawsLibrary::DrawPostComposite(FVulkanScenePass& Pass, const FPostProcessInput& Input)
+{
+    const MVulkanFramePipelines& Pipelines = Pass.Frames->GetPipelines();
+    Pipelines.Bind(Pass.Commands, EFramePipeline::PostComposite);
+    Pipelines.PushConstants(Pass.Commands, Input);
+    DrawBound(Pass, 3, 1);
 }
 
 void LVulkanSceneDrawsLibrary::DrawBound(FVulkanScenePass& Pass, uint32 Corners, uint32 Instances)

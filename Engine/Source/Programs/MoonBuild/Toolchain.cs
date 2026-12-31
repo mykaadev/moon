@@ -68,6 +68,9 @@ static class Toolchain
             File.Move(Partial, Copy, true);
         }
         Environment.SetEnvironmentVariable("PATH", $"{Folder};{Search}");
+
+        // The shader compiler then looks its own output over. A shader that breaks the rules of SPIR-V can crash the driver
+        Environment.SetEnvironmentVariable("SLANG_RUN_SPIRV_VALIDATION", "1");
     }
 
     /** Runs Program with Arguments in Folder and gives its exit code. Written gets each line of its output, which goes to ours without it */

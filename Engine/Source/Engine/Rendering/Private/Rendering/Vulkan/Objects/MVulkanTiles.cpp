@@ -2,7 +2,7 @@
 
 #include "Rendering/Types/FDrawList.h"
 #include "Rendering/Types/FRenderTiles.h"
-#include "Rendering/Vulkan/Objects/MVulkanScenePipelines.h"
+#include "Rendering/Vulkan/Objects/MVulkanFramePipelines.h"
 #include "Rendering/Vulkan/Types/VulkanShaderTypes.h"
 
 #include <cstring>

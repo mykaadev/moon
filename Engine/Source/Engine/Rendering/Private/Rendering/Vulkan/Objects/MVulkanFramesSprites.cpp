@@ -9,36 +9,37 @@
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
 #include "Rendering/Vulkan/Objects/MVulkanFlatLights.h"
 #include "Rendering/Vulkan/Objects/MVulkanFlatPosts.h"
+#include "Rendering/Vulkan/Objects/MVulkanFramePipelines.h"
 #include "Rendering/Vulkan/Objects/MVulkanScene.h"
 #include "Rendering/Vulkan/Objects/MVulkanScenePipelines.h"
 #include "Rendering/Vulkan/Objects/MVulkanTiles.h"
 #include "Rendering/Vulkan/Types/VulkanShaderTypes.h"
 
 /** The pipeline that draws Batch */
-static EScenePipeline GetPipeline(const FDrawBatch& Batch)
+static EFramePipeline GetPipeline(const FDrawBatch& Batch)
 {
     if (Batch.Water != IndexNone)
     {
-        return EScenePipeline::FlatWater;
+        return EFramePipeline::FlatWater;
     }
     const bool bFog = Batch.Fog > 0.0f;
     if (Batch.Tiles != IndexNone)
     {
-        return Batch.bLayers ? EScenePipeline::TileLayers : Batch.bNormals ? EScenePipeline::TileNormals : bFog ? EScenePipeline::FoggedTiles : EScenePipeline::Tiles;
+        return Batch.bLayers ? EFramePipeline::TileLayers : Batch.bNormals ? EFramePipeline::TileNormals : bFog ? EFramePipeline::FoggedTiles : EFramePipeline::Tiles;
     }
     if (Batch.bLayers || Batch.bNormals)
     {
-        return Batch.bLayers ? EScenePipeline::SpriteLayers : EScenePipeline::SpriteNormals;
+        return Batch.bLayers ? EFramePipeline::SpriteLayers : EFramePipeline::SpriteNormals;
     }
-    return Batch.bAdds ? (bFog ? EScenePipeline::FoggedAddedSprites : EScenePipeline::AddedSprites) : bFog ? EScenePipeline::FoggedSprites : EScenePipeline::Sprites;
+    return Batch.bAdds ? (bFog ? EFramePipeline::FoggedAddedSprites : EFramePipeline::AddedSprites) : bFog ? EFramePipeline::FoggedSprites : EFramePipeline::Sprites;
 }
 
 TResult<void> MVulkanFrames::AddPostProcess(const FPostProcessDesc& Desc)
 {
-    return Scene->AddPostProcess(Desc);
+    return Pipelines->AddPostProcess(Desc);
 }
 
-const MVulkanScenePipelines& MVulkanFrames::GetPipelines() const
+const MVulkanScenePipelines& MVulkanFrames::GetScenePipelines() const
 {
     return Scene->GetPipelines();
 }
@@ -50,6 +51,11 @@ const MVulkanTiles& MVulkanFrames::GetTiles() const
 
 void MVulkanFrames::ReloadShader(FStringView Name, TArray<uint32> Spirv)
 {
+    if (Pipelines->Uses(Name))
+    {
+        Pipelines->Reload(Name, MoveTemp(Spirv));
+        return;
+    }
     Scene->ReloadShader(Name, MoveTemp(Spirv));
 }
 
@@ -169,10 +175,9 @@ void MVulkanFrames::RecordBatches(VkCommandBuffer Commands, FFrameSlot& Slot, co
     {
         return;
     }
-    const MVulkanScenePipelines& Pipelines = Scene->GetPipelines();
     const VkDeviceSize Offset = 0;
-    EScenePipeline Bound = EScenePipeline::Sprites;
-    Pipelines.Bind(Commands, Bound);
+    EFramePipeline Bound = EFramePipeline::Sprites;
+    Pipelines->Bind(Commands, Bound);
     vkCmdBindVertexBuffers(Commands, 0, 1, &Slot.Vertices->Buffer, &Offset);
     vkCmdBindIndexBuffer(Commands, Slot.Indices->Buffer, 0, VK_INDEX_TYPE_UINT32);
     const int32 TargetWidth = static_cast<int32>(Target.Extent.width);
@@ -180,10 +185,10 @@ void MVulkanFrames::RecordBatches(VkCommandBuffer Commands, FFrameSlot& Slot, co
     for (int32 Index = First; Index < End; ++Index)
     {
         const FDrawBatch& Batch = Pass.Batches[Index];
-        if (const EScenePipeline Wanted = GetPipeline(Batch); Wanted != Bound)
+        if (const EFramePipeline Wanted = GetPipeline(Batch); Wanted != Bound)
         {
             Bound = Wanted;
-            Pipelines.Bind(Commands, Bound);
+            Pipelines->Bind(Commands, Bound);
         }
         const FVector2 Size = FVector2(LMathLibrary::Max(Batch.ViewportSize.X, 1.0f), LMathLibrary::Max(Batch.ViewportSize.Y, 1.0f));
         const VkViewport Viewport =
@@ -207,7 +212,7 @@ void MVulkanFrames::RecordBatches(VkCommandBuffer Commands, FFrameSlot& Slot, co
         }
         if (Batch.Water != IndexNone)
         {
-            Pipelines.PushConstants(Commands, FFlatWaterConstants(Size, List.Waters[Batch.Water], Shade, Behind));
+            Pipelines->PushConstants(Commands, FFlatWaterConstants(Size, List.Waters[Batch.Water], Shade, Behind));
         }
         else
         {
@@ -216,7 +221,7 @@ void MVulkanFrames::RecordBatches(VkCommandBuffer Commands, FFrameSlot& Slot, co
             Constants.Fog = Shade.Fog;
             Constants.Light = Shade.Light;
             Constants.FogLooks = Shade.Looks;
-            Pipelines.PushConstants(Commands, Constants);
+            Pipelines->PushConstants(Commands, Constants);
         }
         vkCmdDrawIndexed(Commands, Batch.IndexCount, 1, Batch.FirstIndex, 0, 0);
         CountDraws(1);

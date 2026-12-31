@@ -14,6 +14,7 @@
 #include "Rendering/Registries/MPostProcessRegistry.h"
 #include "Rendering/Types/FDrawList.h"
 #include "Rendering/Types/FRenderSettings.h"
+#include "Rendering/Types/FRendererDesc.h"
 #include "Rendering/Vulkan/Objects/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
 #include "Rendering/Vulkan/Objects/MVulkanFrames.h"
@@ -27,7 +28,7 @@
 static constexpr FLogCategory LogRendering = FLogCategory("Rendering");
 
 TResult<TUniquePtr<MRenderer>> MRenderer::Create(
-    const MWindow& Window, MSettingRegistry& Settings, const MDetailRulesRegistry& Rules, bool bValidation)
+    const MWindow& Window, MSettingRegistry& Settings, const MDetailRulesRegistry& Rules, const FRendererDesc& Desc)
 {
     ENGINE_CHECKF(!Rules.GetAll().IsEmpty() && Rules.GetAll().Num() <= MDetailRulesRegistry::MaxRules,
         "There must be 1 to {} detail rules, and there are {}.", MDetailRulesRegistry::MaxRules, Rules.GetAll().Num());
@@ -36,7 +37,7 @@ TResult<TUniquePtr<MRenderer>> MRenderer::Create(
     Renderer->DetailRules = &Rules;
     const bool bShows = (SDL_GetWindowFlags(Window.GetPlatformHandle()) & SDL_WINDOW_VULKAN) != 0;
     TResult<TUniquePtr<MVulkanDevice>> Device =
-        MVulkanDevice::Create(bShows ? Window.GetPlatformHandle() : nullptr, bValidation);
+        MVulkanDevice::Create(bShows ? Window.GetPlatformHandle() : nullptr, Desc);
     ENGINE_RETURN_IF_ERROR(Device);
     Renderer->Device = Device.StealValue();
     TResult<TUniquePtr<MVulkanAssetStore>> Store = MVulkanAssetStore::Create(*Renderer->Device);

@@ -4,7 +4,7 @@
 #include "Rendering/Vulkan/Libraries/LVulkanBarriersLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanPipelinesLibrary.h"
 #include "Rendering/Vulkan/Objects/MGpuZone.h"
-#include "Rendering/Vulkan/Objects/MVulkanScenePipelines.h"
+#include "Rendering/Vulkan/Objects/MVulkanFramePipelines.h"
 #include "Rendering/Vulkan/Objects/MVulkanTiles.h"
 #include "Rendering/Vulkan/Types/VulkanShaderTypes.h"
 
@@ -12,8 +12,8 @@
 
 MVulkanFlatLights::MVulkanFlatLights(MVulkanDevice& InDevice)
     : Device(InDevice),
-      Pictures(InDevice, MVulkanScenePipelines::LightFormat, "Light of a 2D scene"),
-      Bumps(InDevice, MVulkanScenePipelines::BumpFormat, "Bumps of a 2D scene")
+      Pictures(InDevice, MVulkanFramePipelines::LightFormat, "Light of a 2D scene"),
+      Bumps(InDevice, MVulkanFramePipelines::BumpFormat, "Bumps of a 2D scene")
 {
 }
 
@@ -71,13 +71,13 @@ uint32 MVulkanFlatLights::Record(VkCommandBuffer Commands, MVulkanFrames& Frames
     Clear.float32[3] = View.bFogThins ? 0.0f : 1.0f;
     LVulkanPipelinesLibrary::BeginRendering(Commands, VkRect2D(VkOffset2D(0, 0), Size), Image.View, VK_NULL_HANDLE, VK_ATTACHMENT_LOAD_OP_CLEAR, Clear);
     LVulkanPipelinesLibrary::SetFullViewport(Commands, Size);
-    const auto Draw = [&](EScenePipeline Pipeline, int32 First, int32 Count)
+    const auto Draw = [&](EFramePipeline Pipeline, int32 First, int32 Count)
     {
         if (Count == 0)
         {
             return;
         }
-        const MVulkanScenePipelines& Pipelines = Frames.GetPipelines();
+        const MVulkanFramePipelines& Pipelines = Frames.GetPipelines();
         Pipelines.Bind(Commands, Pipeline);
         FFlatLightConstants Constants;
         Constants.Lights = Lights[Slot]->Address + static_cast<VkDeviceSize>(First) * sizeof(FDrawFlatLight);
@@ -89,8 +89,8 @@ uint32 MVulkanFlatLights::Record(VkCommandBuffer Commands, MVulkanFrames& Frames
         vkCmdDraw(Commands, 4, static_cast<uint32>(Count), 0, 0);
         Frames.CountDraws(1);
     };
-    Draw(bBumps ? EScenePipeline::FlatLightsOnBumps : EScenePipeline::FlatLights, View.FirstLight, View.LightCount + (bBumps ? 1 : 0));
-    Draw(EScenePipeline::FlatFog, View.FirstLight + View.LightCount + 1, View.bFogThins ? 1 : 0);
+    Draw(bBumps ? EFramePipeline::FlatLightsOnBumps : EFramePipeline::FlatLights, View.FirstLight, View.LightCount + (bBumps ? 1 : 0));
+    Draw(EFramePipeline::FlatFog, View.FirstLight + View.LightCount + 1, View.bFogThins ? 1 : 0);
     vkCmdEndRendering(Commands);
     LVulkanBarriersLibrary::Use(Commands, Frame, FGpuAccess(Image, EGpuUse::ShaderRead));
     return Image.TextureIndex;
@@ -110,8 +110,8 @@ uint32 MVulkanFlatLights::RecordBumps(VkCommandBuffer Commands, MVulkanFrames& F
     LVulkanBarriersLibrary::Use(Commands, Frame, FGpuAccess(Image, EGpuUse::ColorTarget));
     LVulkanPipelinesLibrary::BeginRendering(Commands, VkRect2D(VkOffset2D(0, 0), Size), Image.View, VK_NULL_HANDLE, VK_ATTACHMENT_LOAD_OP_CLEAR);
     LVulkanPipelinesLibrary::SetFullViewport(Commands, Size);
-    const MVulkanScenePipelines& Pipelines = Frames.GetPipelines();
-    EScenePipeline Bound = EScenePipeline::SpriteBumps;
+    const MVulkanFramePipelines& Pipelines = Frames.GetPipelines();
+    EFramePipeline Bound = EFramePipeline::SpriteBumps;
     Pipelines.Bind(Commands, Bound);
     const VkDeviceSize Offset = 0;
     vkCmdBindVertexBuffers(Commands, 0, 1, &Vertices.Buffer, &Offset);
@@ -125,7 +125,7 @@ uint32 MVulkanFlatLights::RecordBumps(VkCommandBuffer Commands, MVulkanFrames& F
             continue;
         }
         const bool bTiles = Batch.Tiles != IndexNone;
-        if (const EScenePipeline Wanted = bTiles ? EScenePipeline::TileBumps : Water != nullptr ? EScenePipeline::FlatWaterBumps : EScenePipeline::SpriteBumps;
+        if (const EFramePipeline Wanted = bTiles ? EFramePipeline::TileBumps : Water != nullptr ? EFramePipeline::FlatWaterBumps : EFramePipeline::SpriteBumps;
             Wanted != Bound)
         {
             Bound = Wanted;

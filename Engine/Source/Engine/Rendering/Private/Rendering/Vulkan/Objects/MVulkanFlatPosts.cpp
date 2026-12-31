@@ -5,7 +5,7 @@
 #include "Rendering/Vulkan/Libraries/LVulkanPipelinesLibrary.h"
 #include "Rendering/Vulkan/Objects/MGpuZone.h"
 #include "Rendering/Vulkan/Objects/MVulkanFrames.h"
-#include "Rendering/Vulkan/Objects/MVulkanScenePipelines.h"
+#include "Rendering/Vulkan/Objects/MVulkanFramePipelines.h"
 #include "Rendering/Vulkan/Types/VulkanShaderTypes.h"
 
 MVulkanFlatPosts::MVulkanFlatPosts(MVulkanDevice& InDevice)
@@ -36,7 +36,7 @@ void MVulkanFlatPosts::Record(
     Copy(Commands, Target, Part, *Source, VkOffset2D(0, 0), Frame);
 
     // Each post process over the picture of the one before, and the last picture over the target
-    const MVulkanScenePipelines& Pipelines = Frames.GetPipelines();
+    const MVulkanFramePipelines& Pipelines = Frames.GetPipelines();
     FPostProcessConstants Constants;
     Constants.Input.Frame = static_cast<uint32>(Frame);
     Constants.Input.Size = FVector2(static_cast<float>(Size.width), static_cast<float>(Size.height));
@@ -66,7 +66,7 @@ void MVulkanFlatPosts::Record(
     const VkViewport Viewport = VkViewport(static_cast<float>(Left), static_cast<float>(Top), Constants.Input.Size.X, Constants.Input.Size.Y, 0.0f, 1.0f);
     vkCmdSetViewport(Commands, 0, 1, &Viewport);
     vkCmdSetScissor(Commands, 0, 1, &Part);
-    Pipelines.Bind(Commands, EScenePipeline::PostComposite);
+    Pipelines.Bind(Commands, EFramePipeline::PostComposite);
     Constants.Input.Texture = Source->TextureIndex;
     Pipelines.PushConstants(Commands, Constants.Input);
     vkCmdDraw(Commands, 3, 1, 0, 0);

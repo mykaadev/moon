@@ -14,6 +14,9 @@ TResult<TUniquePtr<MShaderCompile>> MShaderCompile::Start(FStringView Compiler, 
     FProcessDesc Desc;
     Desc.Arguments = {FString(Compiler), FString(Source), "-I", FString(Folder), "-target", "spirv", "-fvk-use-entrypoint-name", "-O2", "-o",
         FString(Output)};
+
+    // It then looks its own output over. A shader that breaks the rules of SPIR-V can crash the driver
+    Desc.Variables.Add("SLANG_RUN_SPIRV_VALIDATION", "1");
     TResult<TUniquePtr<MProcess>> Process = MProcess::Create(Desc);
     ENGINE_RETURN_IF_ERROR(Process);
     return TUniquePtr<MShaderCompile>(new MShaderCompile(Process.StealValue(), Output));

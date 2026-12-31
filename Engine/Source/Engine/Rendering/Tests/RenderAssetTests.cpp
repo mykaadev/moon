@@ -21,6 +21,7 @@
 #include "Rendering/Registries/MDetailRulesRegistry.h"
 #include "Rendering/Subsystems/SRenderAssetsSubsystem.h"
 #include "Rendering/Types/FRenderSettings.h"
+#include "Rendering/Types/FRendererDesc.h"
 #include "Rendering/Vulkan/Objects/MVulkanAssetStore.h"
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
 #include "World/Objects/MSession.h"
@@ -48,7 +49,7 @@ public: // Functions
         Window = Created.StealValue();
         (void)Settings.Register<FRenderSettings>();
         LDetailRulesLibrary::RegisterRules(Rules);
-        TResult<TUniquePtr<MRenderer>> Made = MRenderer::Create(*Window, Settings, Rules, false);
+        TResult<TUniquePtr<MRenderer>> Made = MRenderer::Create(*Window, Settings, Rules, FRendererDesc());
         if (Made.IsError())
         {
             MESSAGE("Vulkan unavailable: ", Made.GetError().Message.GetCStr());
@@ -397,7 +398,7 @@ TEST_CASE("An image made in code draws at once, and the same texture shows what 
 
 TEST_CASE("Meshes with the same triangles share their place, and a page goes with its last mesh")
 {
-    TResult<TUniquePtr<MVulkanDevice>> Created = MVulkanDevice::Create(nullptr, false);
+    TResult<TUniquePtr<MVulkanDevice>> Created = MVulkanDevice::Create(nullptr, FRendererDesc());
     if (Created.IsError())
     {
         MESSAGE("Vulkan unavailable: ", Created.GetError().Message.GetCStr());

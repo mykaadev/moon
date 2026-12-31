@@ -60,7 +60,8 @@ TResult<void> LApplicationCommandLineLibrary::Apply(FApplicationDesc& Desc, cons
     ENGINE_RETURN_IF_ERROR(ApplyGolden(Desc, CommandLine));
     ENGINE_RETURN_IF_ERROR(ApplyBenchmark(Desc, CommandLine));
     Desc.bOffscreen = CommandLine.HasFlag("Offscreen");
-    Desc.bValidation = Desc.bValidation || CommandLine.HasFlag("Validation");
+    Desc.Renderer.bValidation = ENGINE_BUILD_DEBUG != 0 || CommandLine.HasFlag("Validation");
+    Desc.Renderer.bOnlyBase = Desc.CommandLine.HasFlag("GpuBase");
     if (CommandLine.HasFlag("NoSound"))
     {
         SAudioSubsystem::PlayUnheard();

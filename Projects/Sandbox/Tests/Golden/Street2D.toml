@@ -1,6 +1,7 @@
 # A 2D street at night after two seconds: a lamp, a flashlight and a fire light the sprites, colliders cast shadows, and two banners hang
 [Golden]
 Scene = "3e7ffeb5-ca6e-59c2-9416-d0bba536a088"
+Arguments = "-GpuBase"
 Frames = 120
 Width = 640
 Height = 360

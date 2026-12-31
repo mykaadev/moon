@@ -64,19 +64,19 @@ Most lighting code is in files that other shaders import. Such a file has no ent
 
 ## Compiling beside the game
 
-<!-- stop {"id": "shaders-compile", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MShaderCompile.cpp", "from": "MShaderCompile::Start(", "to": null, "mark": ["Desc.Arguments", "MProcess::Create(Desc)"], "checked": "401bafe19446"} -->
+<!-- stop {"id": "shaders-compile", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Objects/MShaderCompile.cpp", "from": "MShaderCompile::Start(", "to": null, "mark": ["Desc.Arguments", "MProcess::Create(Desc)"], "checked": "607b06425774"} -->
 
-The compiler is its own program, so the game goes on while it works. The engine keeps the object that this function returns, and looks at it each frame. If you save again before it is done, the engine lets go of that object. This stops the old run, because its result is already out of date. The target and the optimization are the same as in the build, so the shader that you see now is the one that you get when you build.
+The compiler is its own program, so the game goes on while it works. The engine keeps the object that this function returns, and looks at it each frame. If you save again before it is done, the engine lets go of that object. This stops the old run, because its result is already out of date. The target and the optimization are the same as in the build, so the shader that you see now is the one that you get when you build. The compiler also looks its own output over, because a shader that breaks the rules can crash the graphics driver.
 
 [`Engine/Source/Engine/Rendering/Private/Rendering/Objects/MShaderCompile.cpp`](../../Source/Engine/Rendering/Private/Rendering/Objects/MShaderCompile.cpp)
 
 ## All pipelines or none
 
-<!-- stop {"id": "shaders-swap", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanScenePipelines.cpp", "from": "TOptional<FString> MVulkanScenePipelines::TakeReloaded()", "to": null, "mark": ["StartReload(*Reloads[0])", "Batch->IsDone()", "Batch->Take()", "Device.ReleaseLater(", "*Done->Targets[Index] = Made.GetValue()[Index];"], "checked": "a9fb1bc4b855"} -->
+<!-- stop {"id": "shaders-swap", "file": "Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanPipelines.cpp", "from": "TOptional<FString> MVulkanPipelines::TakeReloaded()", "to": null, "mark": ["StartReload(*Reloads[0])", "Batch->IsDone()", "Batch->Take()", "Device.ReleaseLater(", "*Done->Targets[Index] = Made.GetValue()[Index];"], "checked": "38dac65908ab"} -->
 
 One shader file can serve many pipelines. The graphics driver can take seconds to make one, so other threads do it, and the old pipelines draw until then. This function looks at them once each frame. Only when each new one works do they all take the place of the old ones, so the picture is never half old and half new. The GPU may still draw with the old pipelines, so they are destroyed a few frames later.
 
-[`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanScenePipelines.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanScenePipelines.cpp)
+[`Engine/Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanPipelines.cpp`](../../Source/Engine/Rendering/Private/Rendering/Vulkan/Objects/MVulkanPipelines.cpp)
 
 ## Images from the old shader
 

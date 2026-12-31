@@ -45,18 +45,27 @@ public uint2 UnpackPlace(uint Packed)
     return uint2(Packed & 0xFFFF, Packed >> 16);
 }
 
+// Two numbers as halves in one, the first in the low half. Packed in one step, it asks the GPU for no numbers of 16 bits
+uint PackHalves(float2 Numbers)
+{
+    return spirv_asm { OpExtInst $$uint result glsl450 PackHalf2x16 $Numbers };
+}
+
+float2 UnpackHalves(uint Packed)
+{
+    return spirv_asm { OpExtInst $$float2 result glsl450 UnpackHalf2x16 $Packed };
+}
+
 // Keeps Light and Velocity in the three numbers of a pixel, as exact as the images that they end in
 public void WritePixelLight(uint* Numbers, float3 Light, float2 Velocity)
 {
-    Numbers[0] = f32tof16(Light.x) | (f32tof16(Light.y) << 16);
-    Numbers[1] = f32tof16(Light.z);
-    Numbers[2] = f32tof16(Velocity.x) | (f32tof16(Velocity.y) << 16);
+    Numbers[0] = PackHalves(Light.xy);
+    Numbers[1] = PackHalves(float2(Light.z, 0.0));
+    Numbers[2] = PackHalves(Velocity);
 }
 
 public void ReadPixelLight(uint* Numbers, out float3 Light, out float2 Velocity)
 {
-    const uint First = Numbers[0];
-    const uint Moved = Numbers[2];
-    Light = float3(f16tof32(First & 0xFFFF), f16tof32(First >> 16), f16tof32(Numbers[1]));
-    Velocity = float2(f16tof32(Moved & 0xFFFF), f16tof32(Moved >> 16));
+    Light = float3(UnpackHalves(Numbers[0]), UnpackHalves(Numbers[1]).x);
+    Velocity = UnpackHalves(Numbers[2]);
 }

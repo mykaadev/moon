@@ -1,7 +1,6 @@
 #include "Rendering/Vulkan/Objects/MVulkanScene.h"
 
 #include "Rendering/Types/FDrawList.h"
-#include "Rendering/Types/FPostProcessDesc.h"
 #include "Rendering/Vulkan/Libraries/LVulkanAntiAliasingLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanBarriersLibrary.h"
 #include "Rendering/Vulkan/Libraries/LVulkanCloudsLibrary.h"
@@ -34,6 +33,8 @@
 #include <meta>
 #include <type_traits>
 
+static constexpr FLogCategory LogScene = FLogCategory("Rendering");
+
 TResult<TUniquePtr<MVulkanScene>> MVulkanScene::Create(MVulkanDevice& InDevice, const MVulkanAssetStore& InMeshes)
 {
     TResult<TUniquePtr<MVulkanScenePipelines>> Pipelines = MVulkanScenePipelines::Create(InDevice);
@@ -61,6 +62,10 @@ MVulkanScene::~MVulkanScene()
 void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawScene& Scene, uint64 ViewKey,
     uint64 TargetSerial, uint64 Frame)
 {
+    if (!MakePipelines())
+    {
+        return;
+    }
     FVulkanViewState& State = FindView(Commands, ViewKey, TargetSerial, Frame);
     FVulkanScenePass Pass = MakePass(Commands, Frames, Scene, State, FindImages(GetSize(Scene), Frame));
 
@@ -83,6 +88,25 @@ void MVulkanScene::Record(VkCommandBuffer Commands, MVulkanFrames& Frames, const
         return;
     }
     RecordLit(Pass, Instances);
+}
+
+bool MVulkanScene::MakePipelines()
+{
+    if (Pipelines->IsMade())
+    {
+        return true;
+    }
+    if (bRefused)
+    {
+        return false;
+    }
+    const TResult<void> Made = Device.DrawsScenes() ? Pipelines->Make() : TResult<void>(MakeError("it lacks features that 3D scenes need"));
+    if (Made.IsError())
+    {
+        bRefused = true;
+        LLogLibrary::Error(LogScene, "This graphics card cannot draw 3D: {}. 2D scenes still draw.", Made.GetError().Message);
+    }
+    return !bRefused;
 }
 
 void MVulkanScene::Composite(VkCommandBuffer Commands, MVulkanFrames& Frames, const FDrawScene& Scene, uint64 ViewKey)
@@ -166,11 +190,6 @@ TOptional<FLightProbe> MVulkanScene::GetLightProbe(uint64 TargetSerial) const
         return {};
     }
     return Latest->Probe;
-}
-
-TResult<void> MVulkanScene::AddPostProcess(const FPostProcessDesc& Desc)
-{
-    return Pipelines->AddPostProcess(Desc);
 }
 
 void MVulkanScene::ReloadShader(FStringView Name, TArray<uint32> Spirv)

@@ -54,6 +54,9 @@ public: // Functions
     static void DrawPostProcess(
         FVulkanScenePass& Pass, struct FVulkanImage& Target, int32 Index, const struct FPostProcessConstants& Constants);
 
+    /** Draws the last picture of the post processes over the bound target */
+    static void DrawPostComposite(FVulkanScenePass& Pass, const struct FPostProcessInput& Input);
+
     /** Records the compute pipeline Pipeline with its Constants, over Groups groups across and down */
     template <typename ConstantsType>
     static void Dispatch(FVulkanScenePass& Pass, EScenePipeline Pipeline, const ConstantsType& Constants,

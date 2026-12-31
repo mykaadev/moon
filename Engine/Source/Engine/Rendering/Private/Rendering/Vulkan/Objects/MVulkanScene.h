@@ -44,22 +44,22 @@ public: // Functions
     /** The light last read back from a scene drawn into the target TargetSerial */
     [[nodiscard]] TOptional<FLightProbe> GetLightProbe(uint64 TargetSerial) const;
 
-    /** Makes the pipeline of a pass after the tonemap; passes are numbered in the order they are added */
-    TResult<void> AddPostProcess(const struct FPostProcessDesc& Desc);
-
     /** Starts to make every pipeline of the shader Name again, from Spirv, beside the frames */
     void ReloadShader(FStringView Name, TArray<uint32> Spirv);
 
     /** Uses the pipelines that ReloadShader started and that are ready now, and draws again what older ones left */
     void UseReloaded();
 
-    /** The pipelines every pass draws with, the 2D sprites' too */
+    /** The pipelines every pass draws with, made once the first scene draws */
     [[nodiscard]] const class MVulkanScenePipelines& GetPipelines() const { return *Pipelines; }
 
 private:
     /** Constructor */
     MVulkanScene(class MVulkanDevice& InDevice, const class MVulkanAssetStore& InMeshes,
         TUniquePtr<class MVulkanScenePipelines> InPipelines);
+
+    /** Makes the pipelines the first time; false when this GPU cannot draw 3D, which is told once */
+    [[nodiscard]] bool MakePipelines();
 
     /** What the passes of one view share, when the view and its size's images exist */
     [[nodiscard]] TOptional<FVulkanScenePass> FindPass(
@@ -132,6 +132,9 @@ private: // Variables
 
     /** The meshes and materials the passes draw */
     const class MVulkanAssetStore& Meshes;
+
+    /** True once it was told that 3D cannot be drawn here */
+    bool bRefused = false;
 
     /** The pipelines every pass draws with */
     TUniquePtr<class MVulkanScenePipelines> Pipelines;

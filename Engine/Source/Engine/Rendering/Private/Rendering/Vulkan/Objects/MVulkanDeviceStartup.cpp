@@ -13,22 +13,11 @@ static constexpr const char* ValidationLayer = "VK_LAYER_KHRONOS_validation";
 // The most samples along a slanted view that textures take, when the GPU allows as many
 static constexpr float MostAnisotropy = 16.0f;
 
-// The features the renderer needs; a GPU without one is not picked
-static constexpr VkBool32 VkPhysicalDeviceFeatures::* NeededFeatures[] = {
-    &VkPhysicalDeviceFeatures::dualSrcBlend,
-    &VkPhysicalDeviceFeatures::multiDrawIndirect,
-    &VkPhysicalDeviceFeatures::drawIndirectFirstInstance,
-    &VkPhysicalDeviceFeatures::fillModeNonSolid,
-    &VkPhysicalDeviceFeatures::samplerAnisotropy,
-
-    // Fragment shaders may ask for the number of their triangle only with it
-    &VkPhysicalDeviceFeatures::geometryShader,
-    &VkPhysicalDeviceFeatures::textureCompressionBC,
-    &VkPhysicalDeviceFeatures::shaderInt64,
-    &VkPhysicalDeviceFeatures::shaderClipDistance,
+// What the engine itself needs, 2D scenes too; a GPU without one is not picked
+static constexpr VkBool32 VkPhysicalDeviceVulkan11Features::* BaseFeatures11[] = {
+    &VkPhysicalDeviceVulkan11Features::shaderDrawParameters,
 };
-static constexpr VkBool32 VkPhysicalDeviceVulkan12Features::* NeededFeatures12[] = {
-    &VkPhysicalDeviceVulkan12Features::drawIndirectCount,
+static constexpr VkBool32 VkPhysicalDeviceVulkan12Features::* BaseFeatures12[] = {
     &VkPhysicalDeviceVulkan12Features::descriptorIndexing,
     &VkPhysicalDeviceVulkan12Features::shaderSampledImageArrayNonUniformIndexing,
     &VkPhysicalDeviceVulkan12Features::descriptorBindingSampledImageUpdateAfterBind,
@@ -37,9 +26,53 @@ static constexpr VkBool32 VkPhysicalDeviceVulkan12Features::* NeededFeatures12[]
     &VkPhysicalDeviceVulkan12Features::runtimeDescriptorArray,
     &VkPhysicalDeviceVulkan12Features::bufferDeviceAddress,
 };
-static constexpr VkBool32 VkPhysicalDeviceVulkan13Features::* NeededFeatures13[] = {
+static constexpr VkBool32 VkPhysicalDeviceVulkan13Features::* BaseFeatures13[] = {
     &VkPhysicalDeviceVulkan13Features::synchronization2,
     &VkPhysicalDeviceVulkan13Features::dynamicRendering,
+};
+
+// What 3D scenes need besides
+static constexpr VkBool32 VkPhysicalDeviceFeatures::* SceneFeatures[] = {
+    &VkPhysicalDeviceFeatures::dualSrcBlend,
+    &VkPhysicalDeviceFeatures::multiDrawIndirect,
+    &VkPhysicalDeviceFeatures::drawIndirectFirstInstance,
+    &VkPhysicalDeviceFeatures::fillModeNonSolid,
+
+    // Fragment shaders may ask for the number of their triangle only with it
+    &VkPhysicalDeviceFeatures::geometryShader,
+    &VkPhysicalDeviceFeatures::shaderInt64,
+    &VkPhysicalDeviceFeatures::shaderClipDistance,
+};
+static constexpr VkBool32 VkPhysicalDeviceVulkan12Features::* SceneFeatures12[] = {
+    &VkPhysicalDeviceVulkan12Features::drawIndirectCount,
+    &VkPhysicalDeviceVulkan12Features::scalarBlockLayout,
+};
+static constexpr VkSubgroupFeatureFlags SceneSubgroups =
+    VK_SUBGROUP_FEATURE_BASIC_BIT | VK_SUBGROUP_FEATURE_VOTE_BIT | VK_SUBGROUP_FEATURE_ARITHMETIC_BIT | VK_SUBGROUP_FEATURE_BALLOT_BIT;
+
+// The features of a GPU, or those that a device is made with
+struct FGpuFeatures final
+{
+    /** Links the parts into one chain, which therefore stays where it is */
+    FGpuFeatures()
+    {
+        Core.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+        Vulkan11.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES;
+        Vulkan12.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
+        Vulkan13.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
+        Core.pNext = &Vulkan11;
+        Vulkan11.pNext = &Vulkan12;
+        Vulkan12.pNext = &Vulkan13;
+    }
+
+    FGpuFeatures(const FGpuFeatures&) = delete;
+    FGpuFeatures& operator=(const FGpuFeatures&) = delete;
+
+    /** The features by the version of Vulkan that brought them */
+    VkPhysicalDeviceFeatures2 Core;
+    VkPhysicalDeviceVulkan11Features Vulkan11;
+    VkPhysicalDeviceVulkan12Features Vulkan12;
+    VkPhysicalDeviceVulkan13Features Vulkan13;
 };
 
 TResult<void> MVulkanDevice::CreateInstance(SDL_Window* Window, bool bValidation)
@@ -125,21 +158,25 @@ TArray<const char*> MVulkanDevice::GetValidationLayers(bool bValidation)
     return {ValidationLayer};
 }
 
-TResult<void> MVulkanDevice::PickPhysicalDevice()
+TResult<void> MVulkanDevice::PickPhysicalDevice(bool bOnlyBase)
 {
     int32 BestScore = -1;
     for (const VkPhysicalDevice Candidate : GetList<VkPhysicalDevice>(vkEnumeratePhysicalDevices, Instance))
     {
-        const int32 Family = HasFeatures(Candidate) ? FindQueueFamily(Candidate) : IndexNone;
+        const int32 Family = HasBaseFeatures(Candidate) ? FindQueueFamily(Candidate) : IndexNone;
         if (Family == IndexNone)
         {
             continue;
         }
         VkPhysicalDeviceProperties Properties;
         vkGetPhysicalDeviceProperties(Candidate, &Properties);
-        const int32 Score = Properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU ? 2
-            : Properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU             ? 1
-                                                                                          : 0;
+
+        // One that draws 3D goes before a faster one that does not
+        const bool bScenes = !bOnlyBase && HasSceneFeatures(Candidate);
+        const int32 Score = (bScenes ? 3 : 0)
+            + (Properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU         ? 2
+                    : Properties.deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU ? 1
+                                                                                      : 0);
         if (Score > BestScore)
         {
             BestScore = Score;
@@ -153,19 +190,18 @@ TResult<void> MVulkanDevice::PickPhysicalDevice()
             bTimestamps = GetList<VkQueueFamilyProperties>(vkGetPhysicalDeviceQueueFamilyProperties, Candidate)[Family]
                               .timestampValidBits
                 > 0;
+            bDrawsScenes = bScenes;
         }
     }
     if (PhysicalDevice == VK_NULL_HANDLE)
     {
-        return MakeError(
-            "No GPU here can run Vulkan 1.3 with dynamic rendering, bindless textures, anisotropic filtering and BC "
-            "texture compression{}. Update the graphics driver.",
+        return MakeError("No GPU here can run Vulkan 1.3 with dynamic rendering and bindless textures{}. Update the graphics driver.",
             Surface != VK_NULL_HANDLE ? " and show in the window" : "");
     }
     return {};
 }
 
-bool MVulkanDevice::HasFeatures(VkPhysicalDevice Candidate)
+bool MVulkanDevice::HasBaseFeatures(VkPhysicalDevice Candidate)
 {
     VkPhysicalDeviceProperties Properties;
     vkGetPhysicalDeviceProperties(Candidate, &Properties);
@@ -173,17 +209,24 @@ bool MVulkanDevice::HasFeatures(VkPhysicalDevice Candidate)
     {
         return false;
     }
-    VkPhysicalDeviceVulkan12Features Features12;
-    Features12.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
-    VkPhysicalDeviceVulkan13Features Features13;
-    Features13.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
-    Features13.pNext = &Features12;
-    VkPhysicalDeviceFeatures2 Features;
-    Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
-    Features.pNext = &Features13;
-    vkGetPhysicalDeviceFeatures2(Candidate, &Features);
-    return HasAll(Features.features, NeededFeatures) && HasAll(Features12, NeededFeatures12)
-        && HasAll(Features13, NeededFeatures13);
+    FGpuFeatures Features;
+    vkGetPhysicalDeviceFeatures2(Candidate, &Features.Core);
+    return HasAll(Features.Vulkan11, BaseFeatures11) && HasAll(Features.Vulkan12, BaseFeatures12) && HasAll(Features.Vulkan13, BaseFeatures13);
+}
+
+bool MVulkanDevice::HasSceneFeatures(VkPhysicalDevice Candidate)
+{
+    FGpuFeatures Features;
+    vkGetPhysicalDeviceFeatures2(Candidate, &Features.Core);
+    VkPhysicalDeviceVulkan11Properties Properties11;
+    Properties11.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_PROPERTIES;
+    VkPhysicalDeviceProperties2 Properties;
+    Properties.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
+    Properties.pNext = &Properties11;
+    vkGetPhysicalDeviceProperties2(Candidate, &Properties);
+    return HasAll(Features.Core.features, SceneFeatures) && HasAll(Features.Vulkan12, SceneFeatures12)
+        && (Properties11.subgroupSupportedStages & VK_SHADER_STAGE_COMPUTE_BIT) != 0
+        && (Properties11.subgroupSupportedOperations & SceneSubgroups) == SceneSubgroups;
 }
 
 template <typename FeaturesType, size_t Count>
@@ -247,17 +290,22 @@ TResult<void> MVulkanDevice::CreateDevice()
         Extensions.Add(VK_KHR_CALIBRATED_TIMESTAMPS_EXTENSION_NAME);
     }
 
-    VkPhysicalDeviceVulkan12Features Features12;
-    Features12.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES;
-    TurnOn(Features12, NeededFeatures12);
-    VkPhysicalDeviceVulkan13Features Features13;
-    Features13.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES;
-    Features13.pNext = &Features12;
-    TurnOn(Features13, NeededFeatures13);
-    VkPhysicalDeviceFeatures2 Features;
-    Features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
-    Features.pNext = &Features13;
-    TurnOn(Features.features, NeededFeatures);
+    // Both lists, and what is used where the GPU has it. Nothing else may be used
+    FGpuFeatures Has;
+    vkGetPhysicalDeviceFeatures2(PhysicalDevice, &Has.Core);
+    FGpuFeatures Features;
+    TurnOn(Features.Vulkan11, BaseFeatures11);
+    TurnOn(Features.Vulkan12, BaseFeatures12);
+    TurnOn(Features.Vulkan13, BaseFeatures13);
+    if (bDrawsScenes)
+    {
+        TurnOn(Features.Core.features, SceneFeatures);
+        TurnOn(Features.Vulkan12, SceneFeatures12);
+    }
+    bCompressedTextures = Has.Core.features.textureCompressionBC != VK_FALSE;
+    bAnisotropy = Has.Core.features.samplerAnisotropy != VK_FALSE;
+    Features.Core.features.textureCompressionBC = Has.Core.features.textureCompressionBC;
+    Features.Core.features.samplerAnisotropy = Has.Core.features.samplerAnisotropy;
     const float Priority = 1.0f;
     VkDeviceQueueCreateInfo QueueInfo;
     QueueInfo.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
@@ -266,7 +314,7 @@ TResult<void> MVulkanDevice::CreateDevice()
     QueueInfo.pQueuePriorities = &Priority;
     VkDeviceCreateInfo DeviceInfo;
     DeviceInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
-    DeviceInfo.pNext = &Features;
+    DeviceInfo.pNext = &Features.Core;
     DeviceInfo.queueCreateInfoCount = 1;
     DeviceInfo.pQueueCreateInfos = &QueueInfo;
     DeviceInfo.enabledExtensionCount = static_cast<uint32>(Extensions.Num());
@@ -322,8 +370,8 @@ TResult<void> MVulkanDevice::CreateSamplers()
     SamplerInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
     SamplerInfo.addressModeV = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
     SamplerInfo.addressModeW = VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE;
-    SamplerInfo.anisotropyEnable = VK_TRUE;
-    SamplerInfo.maxAnisotropy = LMathLibrary::Min(MostAnisotropy, MaxAnisotropy);
+    SamplerInfo.anisotropyEnable = bAnisotropy ? VK_TRUE : VK_FALSE;
+    SamplerInfo.maxAnisotropy = bAnisotropy ? LMathLibrary::Min(MostAnisotropy, MaxAnisotropy) : 1.0f;
     SamplerInfo.maxLod = VK_LOD_CLAMP_NONE;
     VkSamplerCreateInfo RepeatInfo = SamplerInfo;
     RepeatInfo.addressModeU = VK_SAMPLER_ADDRESS_MODE_REPEAT;

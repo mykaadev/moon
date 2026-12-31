@@ -38,6 +38,10 @@ TResult<TUniquePtr<FVulkanImage>> MRenderer::MakeTextureImage(
         return MakeError("The {} bytes of '{}' do not make a {}x{} {} image with {} sizes.", Image.Pixels.Num(), Name,
             Image.Width, Image.Height, LImagesLibrary::GetFormatName(Image.Format), Image.MipCount);
     }
+    if (Image.Format == EImageFormat::Bc7 && !Device->HasCompressedTextures())
+    {
+        return MakeError("The image '{}' is packed as {}, which this GPU does not read.", Name, LImagesLibrary::GetFormatName(Image.Format));
+    }
     const uint32 Largest = Device->GetMaxImageSize();
     if (static_cast<uint32>(Image.Width) > Largest || static_cast<uint32>(Image.Height) > Largest)
     {
@@ -214,7 +218,7 @@ TResult<TUniquePtr<AMaterialAsset>> MRenderer::CreateMaterial(
 
 TUniquePtr<MMaterialShaders> MRenderer::CreateMaterialShaders(MJobSystem& Jobs, FStringView Folder)
 {
-    return MakeUnique<MMaterialShaders>(*Store, Frames->GetPipelines(), Jobs, Folder);
+    return MakeUnique<MMaterialShaders>(*Store, Frames->GetScenePipelines(), Jobs, Folder);
 }
 
 TArray<uint32> MRenderer::CreateImageTextures(TArrayView<const FImage> Images, FStringView Name, AStaticMeshAsset& Mesh)

@@ -99,8 +99,8 @@ struct FVulkanCopy final
 class MVulkanDevice final
 {
 public: // Functions
-    /** Starts Vulkan for Window, or with no window when null; Validation adds the checking layer */
-    [[nodiscard]] static TResult<TUniquePtr<MVulkanDevice>> Create(struct SDL_Window* Window, bool bValidation);
+    /** Starts Vulkan as Desc says for Window, or with no window when null */
+    [[nodiscard]] static TResult<TUniquePtr<MVulkanDevice>> Create(struct SDL_Window* Window, const struct FRendererDesc& Desc);
 
     /** Waits for the GPU, then releases everything */
     ~MVulkanDevice();
@@ -122,6 +122,12 @@ public: // Functions
 
     /** What pipelines are created with, so that a later start finds them */
     [[nodiscard]] VkPipelineCache GetPipelineCache() const { return Pipelines->Get(); }
+
+    /** Whether this GPU has what 3D scenes need; every GPU here draws 2D */
+    [[nodiscard]] bool DrawsScenes() const { return bDrawsScenes; }
+
+    /** Whether it reads textures in blocks of BC7 */
+    [[nodiscard]] bool HasCompressedTextures() const { return bCompressedTextures; }
 
     /** The graphics queue, which also presents */
     [[nodiscard]] VkQueue GetQueue() const { return Queue; }
@@ -351,8 +357,8 @@ private:
     /** Creates the instance with the extensions that Window needs */
     TResult<void> CreateInstance(struct SDL_Window* Window, bool bValidation);
 
-    /** Picks a GPU with Vulkan 1.3 that can draw, and present to the surface if there is one */
-    TResult<void> PickPhysicalDevice();
+    /** Picks a GPU with Vulkan 1.3 that can draw, and present to the surface if there is one; with bOnlyBase as if none could draw 3D */
+    TResult<void> PickPhysicalDevice(bool bOnlyBase);
 
     /** Creates the device, its queue and the allocator */
     TResult<void> CreateDevice();
@@ -363,8 +369,11 @@ private:
     /** The checking layer, with bValidation and when it is installed; else none */
     [[nodiscard]] static TArray<const char*> GetValidationLayers(bool bValidation);
 
-    /** True when Candidate has Vulkan 1.3 and every feature the renderer uses */
-    [[nodiscard]] static bool HasFeatures(VkPhysicalDevice Candidate);
+    /** True when Candidate has Vulkan 1.3 and every feature that the engine itself uses, 2D scenes too */
+    [[nodiscard]] static bool HasBaseFeatures(VkPhysicalDevice Candidate);
+
+    /** True when Candidate has what 3D scenes use besides */
+    [[nodiscard]] static bool HasSceneFeatures(VkPhysicalDevice Candidate);
 
     /** True when Features has every one of Needed */
     template <typename FeaturesType, size_t Count>
@@ -469,6 +478,11 @@ private: // Variables
 
     /** How many samples along a slanted view textures take at most */
     float MaxAnisotropy = 1.0f;
+
+    /** Whether it has what 3D scenes need, the textures in blocks of BC7, and textures that stay sharp at a slant */
+    bool bDrawsScenes = false;
+    bool bCompressedTextures = false;
+    bool bAnisotropy = false;
 
     /** True when debug names and labels are on */
     bool bDebugUtils = false;

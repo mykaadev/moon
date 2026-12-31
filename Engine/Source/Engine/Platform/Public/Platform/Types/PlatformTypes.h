@@ -30,6 +30,9 @@ struct FProcessDesc final
 
     /** The directory the program starts in. Empty means the current directory */
     FString WorkingDirectory;
+
+    /** Environment variables that it gets besides those of this program, by name */
+    TMap<FString, FString> Variables;
 };
 
 // How to open the program's window

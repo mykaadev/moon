@@ -48,8 +48,11 @@ public: // Functions
     /** Uses the shader Name from Spirv as soon as its pipelines are made; on an error the old one stays */
     void ReloadShader(FStringView Name, TArray<uint32> Spirv);
 
-    /** The pipelines that scenes draw with */
-    [[nodiscard]] const class MVulkanScenePipelines& GetPipelines() const;
+    /** The pipelines that any frame may need */
+    [[nodiscard]] const class MVulkanFramePipelines& GetPipelines() const { return *Pipelines; }
+
+    /** The pipelines of 3D scenes, which are made when the first one draws */
+    [[nodiscard]] const class MVulkanScenePipelines& GetScenePipelines() const;
 
     /** What draws the grids of tiles */
     [[nodiscard]] const class MVulkanTiles& GetTiles() const;
@@ -209,6 +212,9 @@ private: // Variables
 
     /** Where ReadBack finds the frame's pixels */
     TUniquePtr<struct FVulkanBuffer> ReadBackBuffer;
+
+    /** The pipelines that any frame may need; those who draw with them end first */
+    TUniquePtr<class MVulkanFramePipelines> Pipelines;
 
     /** Draws 3D scenes */
     TUniquePtr<class MVulkanScene> Scene;

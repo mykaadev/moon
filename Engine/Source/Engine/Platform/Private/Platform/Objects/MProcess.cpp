@@ -168,6 +168,16 @@ TResult<SDL_Process*> MProcess::CreatePlatformProcess(const FProcessDesc& Desc, 
         SDL_SetStringProperty(Properties, SDL_PROP_PROCESS_CREATE_WORKING_DIRECTORY_STRING, Desc.WorkingDirectory.GetCStr());
     }
 
+    SDL_Environment* const Environment = Desc.Variables.IsEmpty() ? nullptr : SDL_CreateEnvironment(true);
+    for (const auto& [Name, Value] : Desc.Variables)
+    {
+        SDL_SetEnvironmentVariable(Environment, Name.GetCStr(), Value.GetCStr(), true);
+    }
+    if (Environment != nullptr)
+    {
+        SDL_SetPointerProperty(Properties, SDL_PROP_PROCESS_CREATE_ENVIRONMENT_POINTER, Environment);
+    }
+
     if (bCaptureOutput)
     {
         SDL_SetNumberProperty(Properties, SDL_PROP_PROCESS_CREATE_STDIN_NUMBER, SDL_PROCESS_STDIO_NULL);
@@ -181,6 +191,7 @@ TResult<SDL_Process*> MProcess::CreatePlatformProcess(const FProcessDesc& Desc, 
 
     SDL_Process* const Created = SDL_CreateProcessWithProperties(Properties);
     SDL_DestroyProperties(Properties);
+    SDL_DestroyEnvironment(Environment);
     if (Created == nullptr)
     {
         return MakeError("Cannot start '{}': {}.", Desc.Arguments[0], SDL_GetError());

@@ -1,6 +1,7 @@
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
 
 #include "Core/Profiling/Libraries/LTraceLibrary.h"
+#include "Rendering/Types/FRendererDesc.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_vulkan.h>
@@ -12,22 +13,22 @@
 
 static constexpr FLogCategory LogVulkan = FLogCategory("Vulkan");
 
-TResult<TUniquePtr<MVulkanDevice>> MVulkanDevice::Create(SDL_Window* Window, bool bValidation)
+TResult<TUniquePtr<MVulkanDevice>> MVulkanDevice::Create(SDL_Window* Window, const FRendererDesc& Desc)
 {
     if (volkInitialize() != VK_SUCCESS)
     {
         return MakeError("Cannot find Vulkan: install a graphics driver with Vulkan 1.3.");
     }
     TUniquePtr<MVulkanDevice> Device(new MVulkanDevice());
-    ENGINE_RETURN_IF_ERROR(Device->CreateInstance(Window, bValidation));
+    ENGINE_RETURN_IF_ERROR(Device->CreateInstance(Window, Desc.bValidation));
     if (Window != nullptr && !SDL_Vulkan_CreateSurface(Window, Device->Instance, nullptr, &Device->Surface))
     {
         return MakeError("Cannot create the window's Vulkan surface: {}.", SDL_GetError());
     }
-    ENGINE_RETURN_IF_ERROR(Device->PickPhysicalDevice());
+    ENGINE_RETURN_IF_ERROR(Device->PickPhysicalDevice(Desc.bOnlyBase));
     ENGINE_RETURN_IF_ERROR(Device->CreateDevice());
     ENGINE_RETURN_IF_ERROR(Device->CreateSharedObjects());
-    LLogLibrary::Info(LogVulkan, "Using {} through Vulkan 1.3{}.", Device->Name,
+    LLogLibrary::Info(LogVulkan, "Using {} through Vulkan 1.3{}{}.", Device->Name, Device->bDrawsScenes ? "" : ", for 2D only",
         Device->Surface == VK_NULL_HANDLE ? ", with no window to show" : "");
     return Device;
 }

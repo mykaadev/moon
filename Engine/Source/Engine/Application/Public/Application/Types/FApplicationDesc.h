@@ -7,6 +7,7 @@
 #include "Input/Types/InputTypes.h"
 #include "Platform/Types/PlatformTypes.h"
 #include "Rendering/Types/FGoldenImage.h"
+#include "Rendering/Types/FRendererDesc.h"
 
 // The settings an application starts with
 struct FApplicationDesc final
@@ -47,8 +48,8 @@ struct FApplicationDesc final
     /** True to draw without showing a window */
     bool bOffscreen = false;
 
-    /** True to check every GPU call with the Vulkan validation layer, if installed */
-    bool bValidation = ENGINE_BUILD_DEBUG != 0;
+    /** How the renderer starts */
+    FRendererDesc Renderer;
 
     /** True for a run driven by a command file, which reads and saves no user settings either */
     bool bScripted = false;

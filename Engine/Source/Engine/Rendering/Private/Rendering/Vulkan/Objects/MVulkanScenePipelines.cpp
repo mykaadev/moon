@@ -1,17 +1,14 @@
 #include "Rendering/Vulkan/Objects/MVulkanScenePipelines.h"
 
 #include "Assets/Meshes/Types/FMeshData.h"
-#include "Core/Jobs/Objects/MJobSystem.h"
 #include "Rendering/Libraries/LShaderLayoutLibrary.h"
 #include "Rendering/Libraries/LStarCatalogLibrary.h"
 #include "Rendering/Objects/MInstanceScene.h"
-#include "Rendering/Types/FPostProcessDesc.h"
 #include "Rendering/Types/FDrawList.h"
 #include "Rendering/Types/FPostProcessScene.h"
 #include "Rendering/Types/FShaderStructs.h"
 #include "Rendering/Vulkan/Libraries/LVulkanPipelinesLibrary.h"
 #include "Rendering/Vulkan/Objects/MVulkanDevice.h"
-#include "Rendering/Vulkan/Objects/MVulkanPipelineBatch.h"
 #include "Rendering/Vulkan/Objects/MVulkanFrames.h"
 #include "Rendering/Vulkan/Types/VulkanShaderTypes.h"
 
@@ -31,10 +28,6 @@
 #include "Shaders/Cull.spv.h"
 #include "Shaders/Exposure.layout.h"
 #include "Shaders/Exposure.spv.h"
-#include "Shaders/FlatLight.layout.h"
-#include "Shaders/FlatLight.spv.h"
-#include "Shaders/FlatWater.layout.h"
-#include "Shaders/FlatWater.spv.h"
 #include "Shaders/Fog.layout.h"
 #include "Shaders/Fog.spv.h"
 #include "Shaders/GraphSort.layout.h"
@@ -59,8 +52,6 @@
 #include "Shaders/Posing.spv.h"
 #include "Shaders/PushPlants.layout.h"
 #include "Shaders/PushPlants.spv.h"
-#include "Shaders/PostComposite.layout.h"
-#include "Shaders/PostComposite.spv.h"
 #include "Shaders/Probe.layout.h"
 #include "Shaders/Probe.spv.h"
 #include "Shaders/Shadow.layout.h"
@@ -77,13 +68,10 @@
 #include "Shaders/SkyLight.spv.h"
 #include "Shaders/SkyTables.layout.h"
 #include "Shaders/SkyTables.spv.h"
-#include "Shaders/Sprite.spv.h"
 #include "Shaders/Stars.layout.h"
 #include "Shaders/Stars.spv.h"
 #include "Shaders/SwayForce.layout.h"
 #include "Shaders/SwayForce.spv.h"
-#include "Shaders/Tiles.layout.h"
-#include "Shaders/Tiles.spv.h"
 #include "Shaders/Tonemap.layout.h"
 #include "Shaders/Tonemap.spv.h"
 #include "Shaders/Visibility.layout.h"
@@ -93,7 +81,16 @@
 
 #include <cstddef>
 
-static constexpr FLogCategory LogPipelines = FLogCategory("Rendering");
+// They ask for no more than the base and the scene features of MVulkanDevice give
+static constexpr EShaderCapability SceneCapabilities[] = {EShaderCapability::Shader, EShaderCapability::ImageQuery, EShaderCapability::DrawParameters,
+    EShaderCapability::NonUniform, EShaderCapability::RuntimeDescriptorArray, EShaderCapability::NonUniformImages, EShaderCapability::BufferAddresses,
+    EShaderCapability::Geometry, EShaderCapability::Int64, EShaderCapability::ClipDistance, EShaderCapability::Subgroups,
+    EShaderCapability::SubgroupVote, EShaderCapability::SubgroupArithmetic, EShaderCapability::SubgroupBallot};
+static_assert(LShaderLayoutLibrary::AsksOnly(SceneCapabilities,
+    AntiAliasSpirv, BlockCullSpirv, BloomSpirv, CloudMarchSpirv, CloudNoiseSpirv, ClusterCullSpirv, CullSpirv, ExposureSpirv, FogSpirv,
+    GraphSortSpirv, GraphVersionSpirv, GridSpirv, GroupCullSpirv, HzbSpirv, MeshSpirv, MilkyWaySpirv, OutlineSpirv, OutlineMaskSpirv,
+    ParticlesSpirv, PosingSpirv, PushPlantsSpirv, ProbeSpirv, ShadowSpirv, ShadowMarkSpirv, ShadowUpdateSpirv, ShapesSpirv, SkySpirv,
+    SkyLightSpirv, SkyTablesSpirv, StarsSpirv, SwayForceSpirv, TonemapSpirv, VisibilitySpirv, WindViewSpirv));
 
 // Each struct the scene's shaders read places its fields where they do
 static_assert(LShaderLayoutLibrary::Matches<FSceneConstants>(MeshLayout, "FSceneConstants"));
@@ -167,17 +164,10 @@ static_assert(LShaderLayoutLibrary::Matches<FWindConstants>(ShadowLayout, "FWind
 static_assert(LShaderLayoutLibrary::Matches<FAntiAliasConstants>(AntiAliasLayout, "FAntiAliasConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FSceneConstants>(AntiAliasLayout, "FSceneConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FTonemapConstants>(TonemapLayout, "FTonemapConstants"));
-static_assert(LShaderLayoutLibrary::Matches<FPostProcessInput>(PostCompositeLayout, "FPostProcessInput"));
-static_assert(LShaderLayoutLibrary::Matches<FPostProcessScene>(PostCompositeLayout, "FPostProcessScene"));
 static_assert(LShaderLayoutLibrary::Matches<FBloomConstants>(BloomLayout, "FBloomConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FExposureConstants>(ExposureLayout, "FExposureConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FProbeConstants>(ProbeLayout, "FProbeConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FProbeResult>(ProbeLayout, "FProbeResult"));
-static_assert(LShaderLayoutLibrary::Matches<FFlatLightConstants>(FlatLightLayout, "FFlatLightConstants"));
-static_assert(LShaderLayoutLibrary::Matches<FDrawFlatLight>(FlatLightLayout, "FFlatLight"));
-static_assert(LShaderLayoutLibrary::Matches<FFlatWaterConstants>(FlatWaterLayout, "FFlatWaterConstants"));
-static_assert(LShaderLayoutLibrary::Matches<FTileConstants>(TilesLayout, "FTileConstants"));
-static_assert(LShaderLayoutLibrary::Matches<FDrawTileChunk>(TilesLayout, "FTileChunk"));
 static_assert(LShaderLayoutLibrary::Matches<FShapeConstants>(ShapesLayout, "FShapeConstants"));
 static_assert(LShaderLayoutLibrary::Matches<FDrawShape>(ShapesLayout, "FShape"));
 static_assert(LShaderLayoutLibrary::Matches<FParticleConstants>(ParticlesLayout, "FParticleConstants"));
@@ -209,287 +199,12 @@ static_assert(LShaderLayoutLibrary::Matches<FSceneConstants>(CloudMarchLayout, "
 TResult<TUniquePtr<MVulkanScenePipelines>> MVulkanScenePipelines::Create(MVulkanDevice& InDevice)
 {
     TUniquePtr<MVulkanScenePipelines> Pipelines(new MVulkanScenePipelines(InDevice));
-    ENGINE_RETURN_IF_ERROR(Pipelines->CreateAll());
+    ENGINE_RETURN_IF_ERROR(Pipelines->CreateLayout());
     return Pipelines;
 }
 
 MVulkanScenePipelines::MVulkanScenePipelines(MVulkanDevice& InDevice)
-    : Device(InDevice)
-{
-}
-
-MVulkanScenePipelines::~MVulkanScenePipelines()
-{
-    Reloads.Clear();
-    const VkDevice Handle = Device.GetDevice();
-    for (const VkPipeline Pipeline : Handles)
-    {
-        vkDestroyPipeline(Handle, Pipeline, nullptr);
-    }
-    for (const VkPipeline Pipeline : WindHandles)
-    {
-        vkDestroyPipeline(Handle, Pipeline, nullptr);
-    }
-    for (const TUniquePtr<FPostPipeline>& Post : PostProcesses)
-    {
-        vkDestroyPipeline(Handle, Post->Handle, nullptr);
-    }
-    vkDestroyPipelineLayout(Handle, Layout, nullptr);
-}
-
-void MVulkanScenePipelines::Bind(VkCommandBuffer Commands, EScenePipeline Pipeline, bool bWindBlows) const
-{
-    const int32 Index = static_cast<int32>(Pipeline);
-    const VkPipelineBindPoint BindPoint =
-        Descs[Index].Compute != nullptr ? VK_PIPELINE_BIND_POINT_COMPUTE : VK_PIPELINE_BIND_POINT_GRAPHICS;
-    const VkDescriptorSet TextureSet = Device.GetTextureSet();
-    vkCmdBindPipeline(Commands, BindPoint, bWindBlows && Descs[Index].bAsksWind ? WindHandles[Index] : Handles[Index]);
-    vkCmdBindDescriptorSets(Commands, BindPoint, Layout, 0, 1, &TextureSet, 0, nullptr);
-}
-
-void MVulkanScenePipelines::Reload(FStringView Name, TArray<uint32> Spirv)
-{
-    // What still waits for its turn is out of date
-    for (int32 Index = Reloads.Num() - 1; Index >= 0; --Index)
-    {
-        if (Reloads[Index]->Name == Name && !Reloads[Index]->Batch.IsValid())
-        {
-            Reloads.RemoveAt(Index);
-        }
-    }
-    TUniquePtr<FReload> Reload = MakeUnique<FReload>();
-    Reload->Name = FString(Name);
-    Reload->Spirv = MoveTemp(Spirv);
-    Reloads.Add(MoveTemp(Reload));
-}
-
-TOptional<FString> MVulkanScenePipelines::TakeReloaded()
-{
-    if (Reloads.IsEmpty())
-    {
-        return {};
-    }
-
-    // One shader at a time, so that they leave most cores to the program
-    if (!Reloads[0]->Batch.IsValid())
-    {
-        const TResult<void> Started = StartReload(*Reloads[0]);
-        if (Started.IsError())
-        {
-            LLogLibrary::Error(LogPipelines, "The shader {} did not reload: {}", Reloads[0]->Name, Started.GetError().Message);
-            Reloads.RemoveAt(0);
-        }
-        return {};
-    }
-    if (!Reloads[0]->Batch->IsDone())
-    {
-        return {};
-    }
-
-    // Every pipeline of the file changes, or none
-    const TUniquePtr<FReload> Done = MoveTemp(Reloads[0]);
-    Reloads.RemoveAt(0);
-    const TResult<TArray<VkPipeline>> Made = Done->Batch->Take();
-    if (Made.IsError() || Made.GetValue().IsEmpty())
-    {
-        LLogLibrary::Error(LogPipelines, "The shader {} did not reload: {}", Done->Name,
-            Made.IsError() ? FString(Made.GetError().Message) : FString("no pipeline uses it."));
-        return {};
-    }
-    for (int32 Index = 0; Index < Done->Targets.Num(); ++Index)
-    {
-        Device.ReleaseLater([Handle = Device.GetDevice(), Old = *Done->Targets[Index]]
-        {
-            vkDestroyPipeline(Handle, Old, nullptr);
-        });
-        *Done->Targets[Index] = Made.GetValue()[Index];
-    }
-    LLogLibrary::Info(LogPipelines, "Reloaded the shader {}.", Done->Name);
-    return Done->Name;
-}
-
-TResult<void> MVulkanScenePipelines::StartReload(FReload& Reload)
-{
-    TArray<FPipelineDesc> Matching;
-    for (int32 Index = 0; Index < static_cast<int32>(EScenePipeline::Count); ++Index)
-    {
-        if (FStringView(Descs[Index].Shader) == Reload.Name)
-        {
-            AddMakings(Index, Matching, Reload.Targets);
-        }
-    }
-    for (const TUniquePtr<FPostPipeline>& Post : PostProcesses)
-    {
-        if (Post->Shader == Reload.Name)
-        {
-            Matching.Add(Post->Desc);
-            Reload.Targets.Add(&Post->Handle);
-        }
-    }
-    if (!Matching.IsEmpty())
-    {
-        ENGINE_RETURN_IF_ERROR(FShaderStructs(Reload.Spirv).Match(FShaderStructs(Matching[0].Spirv)));
-    }
-    for (FPipelineDesc& Desc : Matching)
-    {
-        Desc.Spirv = Reload.Spirv;
-    }
-    const int32 WorkerCount = LMathLibrary::Clamp(MJobSystem::GetDefaultWorkerCount() / 2, 1, LMathLibrary::Max(Matching.Num(), 1));
-    Reload.Batch = MakeUnique<MVulkanPipelineBatch>(Device, Layout, MoveTemp(Matching), WorkerCount);
-    return {};
-}
-
-TResult<VkPipeline> MVulkanScenePipelines::CreateGraph(EGraphPipeline Which, TArrayView<const uint32> Spirv, const char* Label) const
-{
-    // It is compiled from the shader files as they are now, or was at some time
-    static const FShaderStructs Built = FShaderStructs(GraphVersionSpirv);
-    ENGINE_RETURN_IF_ERROR(FShaderStructs(Spirv).Match(Built));
-    FPipelineDesc Desc = DescribeGraph(Which);
-    Desc.Label = Label;
-    return LVulkanPipelinesLibrary::Create(Device, Desc, Spirv, Layout);
-}
-
-FPipelineDesc MVulkanScenePipelines::DescribeGraph(EGraphPipeline Which) const
-{
-    // What draws triangles is made like the engine's own, whose shader places the corners
-    const auto MakeDrawn = [this](EScenePipeline Like, const char* Vertex, const char* Fragment, bool bWind)
-    {
-        FPipelineDesc Desc = Descs[static_cast<int32>(Like)];
-        Desc.VertexSpirv = Desc.Spirv;
-        Desc.Vertex = Vertex;
-        Desc.Fragment = Fragment;
-        Desc.bWindBlows = bWind;
-        return Desc;
-    };
-    switch (Which)
-    {
-    case EGraphPipeline::Holes:
-    case EGraphPipeline::HolesInWind:
-        return MakeDrawn(EScenePipeline::MaskedVisible, "HoleVertexMain", "HolesMain", Which == EGraphPipeline::HolesInWind);
-    case EGraphPipeline::HoleShadows:
-    case EGraphPipeline::HoleShadowsInWind:
-        return MakeDrawn(EScenePipeline::MaskedShadow, "HoleVertexMain", "HoleShadowMain", Which == EGraphPipeline::HoleShadowsInWind);
-    case EGraphPipeline::Glass:
-    case EGraphPipeline::GlassInWind:
-        return MakeDrawn(EScenePipeline::Glass, "VertexMain", "GlassMain", Which == EGraphPipeline::GlassInWind);
-    default:
-        break;
-    }
-    FPipelineDesc Desc;
-    Desc.Compute = "ShadeMain";
-    Desc.bWindBlows = Which != EGraphPipeline::Lit;
-    Desc.bShowsView = Which == EGraphPipeline::View;
-    return Desc;
-}
-
-bool MVulkanScenePipelines::HasGraph(EGraphPipeline Which, EMaterialKind Kind, bool bHoles)
-{
-    switch (Which)
-    {
-    case EGraphPipeline::Lit:
-    case EGraphPipeline::LitInWind:
-    case EGraphPipeline::View:
-        return Kind == EMaterialKind::Solid;
-    case EGraphPipeline::Holes:
-    case EGraphPipeline::HolesInWind:
-    case EGraphPipeline::HoleShadows:
-    case EGraphPipeline::HoleShadowsInWind:
-        return Kind == EMaterialKind::Solid && bHoles;
-    case EGraphPipeline::Glass:
-    case EGraphPipeline::GlassInWind:
-        return Kind == EMaterialKind::Glass;
-    default:
-        return false;
-    }
-}
-
-void MVulkanScenePipelines::BindGraph(VkCommandBuffer Commands, const FGraphPipelines& Graph, EGraphPipeline Which) const
-{
-    const VkPipelineBindPoint BindPoint = Which <= EGraphPipeline::View ? VK_PIPELINE_BIND_POINT_COMPUTE : VK_PIPELINE_BIND_POINT_GRAPHICS;
-    const VkDescriptorSet TextureSet = Device.GetTextureSet();
-    vkCmdBindPipeline(Commands, BindPoint, Graph.Handles[static_cast<int32>(Which)]);
-    vkCmdBindDescriptorSets(Commands, BindPoint, Layout, 0, 1, &TextureSet, 0, nullptr);
-}
-
-TResult<void> MVulkanScenePipelines::AddPostProcess(const FPostProcessDesc& Desc)
-{
-    if (Desc.Spirv.IsEmpty())
-    {
-        return MakeError("The post process {} has no SPIR-V.", Desc.Name.GetText());
-    }
-
-    // Drawn over a whole image of the target's format, each pixel replaced
-    TUniquePtr<FPostPipeline> Post = MakeUnique<FPostPipeline>();
-    Post->Shader = Desc.Shader;
-    Post->Label = Desc.Label.IsEmpty() ? FString(Desc.Name.GetText()) : Desc.Label;
-    Post->Fragment = Desc.Fragment;
-    Post->bReadsDepth = Desc.bReadsDepth;
-    Post->Desc.Shader = Post->Shader.GetCStr();
-    Post->Desc.Spirv = Desc.Spirv;
-    Post->Desc.Fragment = Post->Fragment.GetCStr();
-    Post->Desc.Color = MVulkanFrames::ColorFormat;
-    Post->Desc.Label = Post->Label.GetCStr();
-    TResult<VkPipeline> Made = LVulkanPipelinesLibrary::Create(Device, Post->Desc, Desc.Spirv, Layout);
-    if (Made.IsError())
-    {
-        return MakeError("Cannot make the post process {}: {}", Desc.Name.GetText(), Made.GetError().Message);
-    }
-    Post->Handle = Made.GetValue();
-    PostProcesses.Add(MoveTemp(Post));
-    return {};
-}
-
-void MVulkanScenePipelines::BindPostProcess(VkCommandBuffer Commands, int32 Index) const
-{
-    const VkDescriptorSet TextureSet = Device.GetTextureSet();
-    vkCmdBindPipeline(Commands, VK_PIPELINE_BIND_POINT_GRAPHICS, PostProcesses[Index]->Handle);
-    vkCmdBindDescriptorSets(Commands, VK_PIPELINE_BIND_POINT_GRAPHICS, Layout, 0, 1, &TextureSet, 0, nullptr);
-}
-
-TResult<void> MVulkanScenePipelines::CreateAll()
-{
-    const VkDescriptorSetLayout TextureLayout = Device.GetTextureLayout();
-    const VkPushConstantRange PushRange = VkPushConstantRange(PushStages, 0, PushConstantBytes);
-    VkPipelineLayoutCreateInfo LayoutInfo;
-    LayoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
-    LayoutInfo.setLayoutCount = 1;
-    LayoutInfo.pSetLayouts = &TextureLayout;
-    LayoutInfo.pushConstantRangeCount = 1;
-    LayoutInfo.pPushConstantRanges = &PushRange;
-    if (vkCreatePipelineLayout(Device.GetDevice(), &LayoutInfo, nullptr, &Layout) != VK_SUCCESS)
-    {
-        return MakeError("Cannot create the 3D pipelines' layout.");
-    }
-    DescribeAll();
-    TArray<FPipelineDesc> AllDescs;
-    TArray<VkPipeline*> All;
-    for (int32 Index = 0; Index < static_cast<int32>(EScenePipeline::Count); ++Index)
-    {
-        ENGINE_CHECKF(!Descs[Index].Spirv.IsEmpty(), "The pipeline {} of EScenePipeline has no description.", Index);
-        AddMakings(Index, AllDescs, All);
-    }
-    const int32 WorkerCount = LMathLibrary::Min(MJobSystem::GetDefaultWorkerCount(), AllDescs.Num() - 1);
-    const TResult<TArray<VkPipeline>> Created = MVulkanPipelineBatch(Device, Layout, MoveTemp(AllDescs), WorkerCount).Take();
-    ENGINE_RETURN_IF_ERROR(Created);
-    for (int32 Made = 0; Made < All.Num(); ++Made)
-    {
-        *All[Made] = Created.GetValue()[Made];
-    }
-    return {};
-}
-
-void MVulkanScenePipelines::AddMakings(int32 Index, TArray<FPipelineDesc>& OutDescs, TArray<VkPipeline*>& OutHandles)
-{
-    OutDescs.Add(Descs[Index]);
-    OutHandles.Add(&Handles[Index]);
-    if (Descs[Index].bAsksWind)
-    {
-        OutDescs.Emplace(Descs[Index]).bWindBlows = true;
-        OutHandles.Add(&WindHandles[Index]);
-    }
-}
-
-void MVulkanScenePipelines::DescribeAll()
+    : TVulkanPipelines(InDevice)
 {
     static constexpr VkFormat Target = MVulkanFrames::ColorFormat;
     DescribeMeshes();
@@ -543,8 +258,6 @@ void MVulkanScenePipelines::DescribeAll()
     // Drawn over the target
     const FShaderCode Tonemap = FShaderCode("Tonemap", TonemapSpirv);
     AddFullScreen(EScenePipeline::Tonemap, "Tonemap", Tonemap, Target).Blend = EBlend::Over;
-    AddFullScreen(EScenePipeline::PostComposite, "Post processes", FShaderCode("PostComposite", PostCompositeSpirv),
-        Target).Blend = EBlend::Over;
     AddFullScreen(EScenePipeline::Shapes, "Shapes", FShaderCode("Shapes", ShapesSpirv), Target).Blend = EBlend::Over;
     AddFullScreen(EScenePipeline::Outline, "Outline", FShaderCode("Outline", OutlineSpirv), Target).Blend =
         EBlend::Over;
@@ -552,71 +265,83 @@ void MVulkanScenePipelines::DescribeAll()
     const FShaderCode WindView = FShaderCode("WindView", WindViewSpirv);
     AddFullScreen(EScenePipeline::WindView, "Wind over the ground", WindView, Target).Blend = EBlend::Over;
     AddCompute(EScenePipeline::WindArrows, "Wind arrows", WindView, "ArrowMain");
+}
 
-    for (const bool bBumps : {false, true})
+TResult<VkPipeline> MVulkanScenePipelines::CreateGraph(EGraphPipeline Which, TArrayView<const uint32> Spirv, const char* Label) const
+{
+    if (!GetDevice().DrawsScenes())
     {
-        FPipelineDesc& FlatLights = AddFullScreen(bBumps ? EScenePipeline::FlatLightsOnBumps : EScenePipeline::FlatLights,
-            bBumps ? "Lights on bumps of a 2D scene" : "Lights of a 2D scene", FShaderCode("FlatLight", FlatLightSpirv), LightFormat);
-        FlatLights.Fragment = bBumps ? "FragmentOnBumps" : "FragmentMain";
-        FlatLights.Blend = EBlend::Add;
-        FlatLights.bStrip = true;
+        return MakeError("This graphics card cannot draw 3D.");
     }
-    FPipelineDesc& Fog = AddFullScreen(EScenePipeline::FlatFog, "Heights of the fog of a 2D scene", FShaderCode("FlatLight", FlatLightSpirv), LightFormat);
-    Fog.Fragment = "FragmentFog";
-    Fog.Blend = EBlend::Add;
-    Fog.bStrip = true;
 
-    const FShaderCode Sprite = FShaderCode("Sprite", SpriteSpirv);
-    FPipelineDesc& Sprites = AddFullScreen(EScenePipeline::Sprites, "Sprites", Sprite, Target);
-    Sprites.Input = EVertexInput::Sprite;
-    Sprites.Blend = EBlend::AlphaOver;
-    FPipelineDesc& Added = AddFullScreen(EScenePipeline::AddedSprites, "Sprites that add light", Sprite, Target);
-    Added.Input = EVertexInput::Sprite;
-    Added.Blend = EBlend::AlphaAdd;
-    for (const bool bAdds : {false, true})
+    // It is compiled from the shader files as they are now, or was at some time
+    static const FShaderStructs Built = FShaderStructs(GraphVersionSpirv);
+    ENGINE_RETURN_IF_ERROR(FShaderStructs(Spirv).Match(Built));
+    FPipelineDesc Desc = DescribeGraph(Which);
+    Desc.Label = Label;
+    return LVulkanPipelinesLibrary::Create(GetDevice(), Desc, Spirv, GetLayout());
+}
+
+FPipelineDesc MVulkanScenePipelines::DescribeGraph(EGraphPipeline Which) const
+{
+    // What draws triangles is made like the engine's own, whose shader places the corners
+    const auto MakeDrawn = [this](EScenePipeline Like, const char* Vertex, const char* Fragment, bool bWind)
     {
-        FPipelineDesc& Fogged = AddFullScreen(bAdds ? EScenePipeline::FoggedAddedSprites : EScenePipeline::FoggedSprites,
-            bAdds ? "Sprites that add light in fog" : "Sprites in fog", Sprite, Target);
-        Fogged.Fragment = "FragmentInFog";
-        Fogged.Input = EVertexInput::Sprite;
-        Fogged.Blend = bAdds ? EBlend::AlphaAdd : EBlend::AlphaOver;
-    }
-    FPipelineDesc& Layers = AddFullScreen(EScenePipeline::SpriteLayers, "Sprites' layers", Sprite, Target);
-    Layers.Fragment = "FragmentLayers";
-    Layers.Input = EVertexInput::Sprite;
-    Layers.Blend = EBlend::AlphaAdd;
-    FPipelineDesc& Normals = AddFullScreen(EScenePipeline::SpriteNormals, "Normals of sprites", Sprite, Target);
-    Normals.Fragment = "FragmentNormals";
-    Normals.Input = EVertexInput::Sprite;
-    Normals.Blend = EBlend::AlphaOver;
-    FPipelineDesc& Bumps = AddFullScreen(EScenePipeline::SpriteBumps, "Bumps of sprites", Sprite, BumpFormat);
-    Bumps.Fragment = "FragmentBumps";
-    Bumps.Input = EVertexInput::Sprite;
-    Bumps.Blend = EBlend::AlphaOver;
-
-    const FShaderCode Water = FShaderCode("FlatWater", FlatWaterSpirv);
-    FPipelineDesc& Waters = AddFullScreen(EScenePipeline::FlatWater, "Water of a 2D scene", Water, Target);
-    Waters.Input = EVertexInput::Sprite;
-    Waters.Blend = EBlend::AlphaOver;
-    FPipelineDesc& Waves = AddFullScreen(EScenePipeline::FlatWaterBumps, "Bumps of the water of a 2D scene", Water, BumpFormat);
-    Waves.Fragment = "FragmentBumps";
-    Waves.Input = EVertexInput::Sprite;
-    Waves.Blend = EBlend::AlphaOver;
-
-    // Each draws tiles as the pipeline of the sprites beside them draws those
-    const FShaderCode Tile = FShaderCode("Tiles", TilesSpirv);
-    const auto AddTiles = [&](EScenePipeline Which, const char* Label, const char* Fragment, VkFormat Format, EBlend Blend)
-    {
-        FPipelineDesc& Tiles = AddFullScreen(Which, Label, Tile, Format);
-        Tiles.Fragment = Fragment;
-        Tiles.Blend = Blend;
-        Tiles.bStrip = true;
+        FPipelineDesc Desc = GetDesc(Like);
+        Desc.VertexSpirv = Desc.Spirv;
+        Desc.Vertex = Vertex;
+        Desc.Fragment = Fragment;
+        Desc.bWindBlows = bWind;
+        return Desc;
     };
-    AddTiles(EScenePipeline::Tiles, "Tiles", "FragmentMain", Target, EBlend::AlphaOver);
-    AddTiles(EScenePipeline::FoggedTiles, "Tiles in fog", "FragmentInFog", Target, EBlend::AlphaOver);
-    AddTiles(EScenePipeline::TileLayers, "Tiles' layers", "FragmentLayers", Target, EBlend::AlphaAdd);
-    AddTiles(EScenePipeline::TileNormals, "Normals of tiles", "FragmentNormals", Target, EBlend::AlphaOver);
-    AddTiles(EScenePipeline::TileBumps, "Bumps of tiles", "FragmentBumps", BumpFormat, EBlend::AlphaOver);
+    switch (Which)
+    {
+    case EGraphPipeline::Holes:
+    case EGraphPipeline::HolesInWind:
+        return MakeDrawn(EScenePipeline::MaskedVisible, "HoleVertexMain", "HolesMain", Which == EGraphPipeline::HolesInWind);
+    case EGraphPipeline::HoleShadows:
+    case EGraphPipeline::HoleShadowsInWind:
+        return MakeDrawn(EScenePipeline::MaskedShadow, "HoleVertexMain", "HoleShadowMain", Which == EGraphPipeline::HoleShadowsInWind);
+    case EGraphPipeline::Glass:
+    case EGraphPipeline::GlassInWind:
+        return MakeDrawn(EScenePipeline::Glass, "VertexMain", "GlassMain", Which == EGraphPipeline::GlassInWind);
+    default:
+        break;
+    }
+    FPipelineDesc Desc;
+    Desc.Compute = "ShadeMain";
+    Desc.bWindBlows = Which != EGraphPipeline::Lit;
+    Desc.bShowsView = Which == EGraphPipeline::View;
+    return Desc;
+}
+
+bool MVulkanScenePipelines::HasGraph(EGraphPipeline Which, EMaterialKind Kind, bool bHoles)
+{
+    switch (Which)
+    {
+    case EGraphPipeline::Lit:
+    case EGraphPipeline::LitInWind:
+    case EGraphPipeline::View:
+        return Kind == EMaterialKind::Solid;
+    case EGraphPipeline::Holes:
+    case EGraphPipeline::HolesInWind:
+    case EGraphPipeline::HoleShadows:
+    case EGraphPipeline::HoleShadowsInWind:
+        return Kind == EMaterialKind::Solid && bHoles;
+    case EGraphPipeline::Glass:
+    case EGraphPipeline::GlassInWind:
+        return Kind == EMaterialKind::Glass;
+    default:
+        return false;
+    }
+}
+
+void MVulkanScenePipelines::BindGraph(VkCommandBuffer Commands, const FGraphPipelines& Graph, EGraphPipeline Which) const
+{
+    const VkPipelineBindPoint BindPoint = Which <= EGraphPipeline::View ? VK_PIPELINE_BIND_POINT_COMPUTE : VK_PIPELINE_BIND_POINT_GRAPHICS;
+    const VkDescriptorSet TextureSet = GetDevice().GetTextureSet();
+    vkCmdBindPipeline(Commands, BindPoint, Graph.Handles[static_cast<int32>(Which)]);
+    vkCmdBindDescriptorSets(Commands, BindPoint, GetLayout(), 0, 1, &TextureSet, 0, nullptr);
 }
 
 void MVulkanScenePipelines::DescribeMeshes()
@@ -722,16 +447,6 @@ void MVulkanScenePipelines::DescribeAir()
     AddFullScreen(EScenePipeline::CloudSmooth, "Clouds smoothed", Clouds, Light).Fragment = "SmoothMain";
 }
 
-FPipelineDesc& MVulkanScenePipelines::Add(EScenePipeline Pipeline, const char* Label, const FShaderCode& Shader)
-{
-    FPipelineDesc& Desc = Descs[static_cast<int32>(Pipeline)];
-    Desc.Shader = Shader.Name;
-    Desc.Spirv = Shader.Spirv;
-    Desc.Label = Label;
-    Desc.bAsksWind = Shader.bAsksWind;
-    return Desc;
-}
-
 FPipelineDesc& MVulkanScenePipelines::AddMesh(EScenePipeline Pipeline, const char* Label, const char* Fragment)
 {
     FPipelineDesc& Desc = Add(Pipeline, Label, FShaderCode("Mesh", MeshSpirv, true));
@@ -752,21 +467,4 @@ void MVulkanScenePipelines::AddResolve(EScenePipeline Pipeline, EScenePipeline G
         Desc.Second = Second;
         Desc.bHasGraphs = Each == Graphs;
     }
-}
-
-FPipelineDesc& MVulkanScenePipelines::AddFullScreen(
-    EScenePipeline Pipeline, const char* Label, const FShaderCode& Shader, VkFormat Color)
-{
-    FPipelineDesc& Desc = Add(Pipeline, Label, Shader);
-    Desc.Fragment = "FragmentMain";
-    Desc.Color = Color;
-    return Desc;
-}
-
-FPipelineDesc& MVulkanScenePipelines::AddCompute(
-    EScenePipeline Pipeline, const char* Label, const FShaderCode& Shader, const char* Entry)
-{
-    FPipelineDesc& Desc = Add(Pipeline, Label, Shader);
-    Desc.Compute = Entry;
-    return Desc;
 }

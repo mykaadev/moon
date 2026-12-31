@@ -338,6 +338,7 @@ Each area is a settings struct of the module that owns it: `FWindowSettings`, `F
 | `-BenchmarkReport=File` | Write the result of the benchmark to this file. Needs `-Benchmark` |
 | `-Golden=File` | Do a picture test. `-GoldenOutput=Folder` selects where the pictures go |
 | `-Validation` | Check the calls to the graphics card. Debug builds always do this |
+| `-GpuBase` | Use only the graphics features that 2D scenes need, to see how a game runs on a card that cannot draw 3D |
 | `-ShowPanels=Id,Id` | Open these tool panels |
 | `-Layout=Name` | Start with this panel layout |
 | `-Trace=File` | Open a profiling trace |
